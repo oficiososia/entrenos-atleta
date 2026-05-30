@@ -135,8 +135,7 @@ function LooseActivityMini({
 }) {
   const meta = act.discipline_code ? DISCIPLINE_META[act.discipline_code] : null;
   return (
-    <Link
-      href={`/strava/actividad/${act.id}`}
+    <div
       className="flex items-center gap-1 truncate rounded border-l-2 border-[#FC4C02]/40 bg-orange-50/60 px-1.5 py-1 text-[10px] leading-tight"
       title={act.name ?? "Actividad"}
     >
@@ -144,7 +143,7 @@ function LooseActivityMini({
       <span className="truncate text-neutral-800">
         {act.name ?? "Actividad"}
       </span>
-    </Link>
+    </div>
   );
 }
 
@@ -161,12 +160,15 @@ function DayCell({
   const assignments = data?.assignments ?? [];
   const loose = data?.loose_activities ?? [];
   const dayNum = Number(date.slice(8, 10));
+  const hasAny = assignments.length > 0 || loose.length > 0;
 
   return (
-    <div
-      className={`flex min-h-[120px] flex-col gap-1 rounded-lg border bg-neutral-50/40 p-1.5 ${
+    <Link
+      href={`/calendario/dia/${date}`}
+      className={`flex min-h-[120px] flex-col gap-1 rounded-lg border bg-neutral-50/40 p-1.5 transition hover:border-neutral-400 hover:bg-white ${
         !inMonth ? "opacity-40" : ""
       } ${today ? "border-neutral-900" : "border-neutral-100"}`}
+      aria-label={`Ver detalle del día ${dayNum}`}
     >
       <div className="mb-0.5 flex items-center justify-between">
         <span
@@ -178,6 +180,11 @@ function DayCell({
         >
           {dayNum}
         </span>
+        {hasAny && (
+          <span className="text-[9px] text-neutral-400" aria-hidden>
+            →
+          </span>
+        )}
       </div>
 
       <div className="flex flex-col gap-1">
@@ -193,7 +200,7 @@ function DayCell({
           <LooseActivityMini key={act.id} act={act} />
         ))}
       </div>
-    </div>
+    </Link>
   );
 }
 

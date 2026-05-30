@@ -346,15 +346,18 @@ export default async function ActivityDetailPage({
         </div>
       )}
 
-      {cfg.showLaps && detail?.laps && detail.laps.length > 0 && !cfg.showSwimLengths && (
-        <div className="mb-6">
-          <LapsTable
-            laps={detail.laps as LapRow[]}
-            discipline={cfg.discipline}
-            title="Laps del dispositivo"
-          />
-        </div>
-      )}
+      {cfg.showLaps &&
+        detail?.laps &&
+        detail.laps.length > 1 &&
+        !cfg.showSwimLengths && (
+          <div className="mb-6">
+            <LapsTable
+              laps={detail.laps as LapRow[]}
+              discipline={cfg.discipline}
+              title={`Vueltas (${detail.laps.length})`}
+            />
+          </div>
+        )}
 
       {cfg.showBestEfforts && detail?.best_efforts && detail.best_efforts.length > 0 && (
         <div className="mb-6">
