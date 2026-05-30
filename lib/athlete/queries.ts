@@ -9,11 +9,21 @@ import {
   stringifyStructure,
   type DisciplineCode,
 } from "@/lib/workouts/stringify";
+import {
+  computePlannedTotals,
+  type PlannedTotals,
+} from "@/lib/workouts/totals";
 import { sportToDiscipline } from "@/lib/strava/discipline";
 import { computeVerdict, type Verdict } from "@/lib/strava/match";
-import type { ZoneBucket, ZoneRange } from "@/lib/strava/zones";
+import type { ZoneBucket } from "@/lib/strava/zones";
 
 export type AssignmentStatus = "planned" | "completed" | "skipped";
+export type AthleteFeeling =
+  | "very_bad"
+  | "bad"
+  | "normal"
+  | "good"
+  | "very_good";
 
 export interface StravaActivityLite {
   id: number;
@@ -30,8 +40,23 @@ export interface StravaActivityLite {
   max_watts: number | null;
   calories: number | null;
   has_heartrate: boolean | null;
-  /** Buckets de FC inyectados desde strava_activity_details si están. */
   hr_zone_buckets?: ZoneBucket[] | null;
+}
+
+export type ComplianceKind =
+  | "ok"
+  | "partial"
+  | "off"
+  | "missed"
+  | "pending"
+  | "unplanned";
+
+export interface ComplianceState {
+  kind: ComplianceKind;
+  /** % sobre la métrica primaria (distancia si hay; si no tiempo). */
+  pct: number | null;
+  /** Métrica usada como base ("distancia" o "tiempo"). */
+  basis: "distance" | "duration" | null;
 }
 
 export interface AthleteAssignment {
@@ -40,14 +65,17 @@ export interface AthleteAssignment {
   scheduled_time: string | null;
   status: AssignmentStatus;
   athlete_feedback: string | null;
+  athlete_rpe: number | null;
+  athlete_feeling: AthleteFeeling | null;
   title: string;
   discipline_code: DisciplineCode | null;
   description: string;
-  /** Lista de matches con su veredicto individual. */
+  planned: PlannedTotals | null;
   strava_matches: Array<{
     activity: StravaActivityLite;
     verdict: Verdict;
   }>;
+  compliance: ComplianceState;
 }
 
 const DISCIPLINES: DisciplineCode[] = ["natacion", "ciclismo", "carrera"];
@@ -76,6 +104,8 @@ interface RawAssignment {
   scheduled_time: string | null;
   status: string;
   athlete_feedback: string | null;
+  athlete_rpe: number | null;
+  athlete_feeling: string | null;
   custom_description: string | null;
   workouts: {
     description: string;
@@ -98,15 +128,69 @@ const ACTIVITY_FIELDS =
   "average_watts, max_watts, calories, has_heartrate, " +
   "strava_activity_details ( hr_zone_buckets )";
 
+/**
+ * Calcula compliance comparando la actividad principal con los totales planeados.
+ * Tolerancia ±20% verde, ±50% amarillo, fuera de ±50% naranja.
+ */
+function computeCompliance(args: {
+  status: AssignmentStatus;
+  scheduled_date: string;
+  planned: PlannedTotals | null;
+  match: StravaActivityLite | null;
+}): ComplianceState {
+  const { status, planned, match } = args;
+
+  if (status === "skipped") {
+    return { kind: "missed", pct: null, basis: null };
+  }
+  if (status === "planned" && !match) {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const due = new Date(args.scheduled_date);
+    if (due < today) return { kind: "missed", pct: null, basis: null };
+    return { kind: "pending", pct: null, basis: null };
+  }
+  if (!planned) {
+    // Sin plan estructurado: si hay actividad la marcamos como ok genérico
+    if (match) return { kind: "unplanned", pct: null, basis: null };
+    return { kind: "pending", pct: null, basis: null };
+  }
+
+  const basis: "distance" | "duration" =
+    planned.distance_m > 0 ? "distance" : "duration";
+  const plannedVal =
+    basis === "distance" ? planned.distance_m : planned.duration_s;
+  const actualVal =
+    basis === "distance"
+      ? (match?.distance_m ?? null)
+      : (match?.moving_time_s ?? null);
+
+  if (actualVal == null || plannedVal <= 0) {
+    return {
+      kind: status === "completed" ? "unplanned" : "pending",
+      pct: null,
+      basis,
+    };
+  }
+
+  const pct = (actualVal / plannedVal) * 100;
+  let kind: ComplianceKind;
+  if (pct >= 80 && pct <= 120) kind = "ok";
+  else if ((pct >= 50 && pct < 80) || (pct > 120 && pct <= 150)) kind = "partial";
+  else kind = "off";
+  return { kind, pct, basis };
+}
+
 export async function fetchMyAssignments(): Promise<AthleteAssignment[]> {
   const supabase = await createClient();
 
-  const [assignmentsRes, activitiesRes, athleteMetaRes] = await Promise.all([
+  const [assignmentsRes, activitiesRes] = await Promise.all([
     supabase
       .from("workout_assignments")
       .select(
         `
-        id, scheduled_date, scheduled_time, status, athlete_feedback, custom_description,
+        id, scheduled_date, scheduled_time, status, athlete_feedback,
+        athlete_rpe, athlete_feeling, custom_description,
         workouts (
           description, structure,
           workout_blocks ( disciplines ( code ) )
@@ -119,15 +203,14 @@ export async function fetchMyAssignments(): Promise<AthleteAssignment[]> {
       )
       .order("scheduled_date", { ascending: true }),
     supabase.from("strava_activities").select(ACTIVITY_FIELDS),
-    supabase.from("strava_athlete_meta").select("hr_zones").maybeSingle(),
   ]);
 
   if (assignmentsRes.error || !assignmentsRes.data) {
-    if (assignmentsRes.error) console.error("[fetchMyAssignments]", assignmentsRes.error);
+    if (assignmentsRes.error)
+      console.error("[fetchMyAssignments]", assignmentsRes.error);
     return [];
   }
 
-  // Buckets de zona embedded por el join
   type Joined = StravaActivityLite & {
     strava_activity_details: { hr_zone_buckets: ZoneBucket[] | null } | null;
   };
@@ -150,7 +233,6 @@ export async function fetchMyAssignments(): Promise<AthleteAssignment[]> {
     hr_zone_buckets: r.strava_activity_details?.hr_zone_buckets ?? null,
   }));
 
-  // Index por fecha local
   const activitiesByDate = new Map<string, StravaActivityLite[]>();
   for (const a of activities) {
     const date = isoDate(a.start_date_local);
@@ -158,10 +240,6 @@ export async function fetchMyAssignments(): Promise<AthleteAssignment[]> {
     list.push(a);
     activitiesByDate.set(date, list);
   }
-
-  const hrZones = (athleteMetaRes.data?.hr_zones as { zones?: ZoneRange[] } | null)
-    ?.zones ?? null;
-  void hrZones; // reservado por si en el futuro afinamos verdict con zonas custom
 
   return (assignmentsRes.data as unknown as RawAssignment[]).map<AthleteAssignment>(
     (a) => {
@@ -182,8 +260,8 @@ export async function fetchMyAssignments(): Promise<AthleteAssignment[]> {
       const structure = isValidStructure(a.workouts?.structure)
         ? (a.workouts!.structure as WorkoutStructure)
         : null;
+      const planned = computePlannedTotals(structure);
 
-      // Emparejar por fecha; si hay disciplina, preferir las que encajan.
       const dateActivities = activitiesByDate.get(a.scheduled_date) ?? [];
       let matches: StravaActivityLite[] = dateActivities;
       if (discipline) {
@@ -204,16 +282,30 @@ export async function fetchMyAssignments(): Promise<AthleteAssignment[]> {
         }),
       }));
 
+      const primaryMatch = strava_matches[0]?.activity ?? null;
+      const status =
+        (a.status as AssignmentStatus | undefined) ?? "planned";
+      const compliance = computeCompliance({
+        status,
+        scheduled_date: a.scheduled_date,
+        planned,
+        match: primaryMatch,
+      });
+
       return {
         id: a.id,
         scheduled_date: a.scheduled_date,
         scheduled_time: a.scheduled_time,
-        status: (a.status as AssignmentStatus) ?? "planned",
+        status,
         athlete_feedback: a.athlete_feedback,
+        athlete_rpe: a.athlete_rpe,
+        athlete_feeling: (a.athlete_feeling as AthleteFeeling | null) ?? null,
         title,
         discipline_code: discipline,
         description,
+        planned,
         strava_matches,
+        compliance,
       };
     },
   );
@@ -231,23 +323,33 @@ export async function fetchMyActivitiesForSummary(): Promise<
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("strava_activities")
-    .select("start_date_local, sport_type, distance_m, moving_time_s, total_elevation_gain")
+    .select(
+      "start_date_local, sport_type, distance_m, moving_time_s, total_elevation_gain",
+    )
     .order("start_date_local", { ascending: false })
     .limit(100);
   if (error || !data) return [];
   return data;
 }
 
+export interface LogAssignmentParams {
+  status?: AssignmentStatus | null;
+  feedback?: string | null;
+  rpe?: number | null;
+  feeling?: AthleteFeeling | null;
+}
+
 export async function logAssignment(
   assignmentId: string,
-  status: AssignmentStatus,
-  feedback: string | null,
+  params: LogAssignmentParams,
 ): Promise<{ ok: boolean; error?: string }> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("athlete_log_assignment", {
     p_assignment_id: assignmentId,
-    p_status: status,
-    p_feedback: feedback,
+    p_status: params.status ?? null,
+    p_feedback: params.feedback ?? null,
+    p_rpe: params.rpe ?? null,
+    p_feeling: params.feeling ?? null,
   });
   if (error) {
     console.error("[logAssignment]", error);

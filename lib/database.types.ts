@@ -228,6 +228,8 @@ export type Database = {
       workout_assignments: {
         Row: {
           athlete_feedback: string | null
+          athlete_feeling: string | null
+          athlete_rpe: number | null
           created_at: string
           custom_description: string | null
           id: string
@@ -554,7 +556,13 @@ export type Database = {
     Functions: {
       athlete_can_register: { Args: { p_email: string }; Returns: boolean }
       athlete_log_assignment: {
-        Args: { p_assignment_id: string; p_feedback: string; p_status: string }
+        Args: {
+          p_assignment_id: string
+          p_status: string | null
+          p_feedback: string | null
+          p_rpe?: number | null
+          p_feeling?: string | null
+        }
         Returns: undefined
       }
       strava_status: {
