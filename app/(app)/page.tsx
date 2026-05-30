@@ -17,6 +17,7 @@ import {
   formatHR,
 } from "@/lib/strava/format";
 import { WeeklySummary } from "@/components/strava/weekly-summary";
+import { WorkoutProfile } from "@/components/workout-profile";
 import {
   saveAssignmentFeedback,
   updateAssignmentStatus,
@@ -243,6 +244,13 @@ export default async function MyTrainingsPage() {
                           {STATUS_LABEL[a.status]}
                         </span>
                       </div>
+
+                      {/* Workout profile (mini gráfico de la forma) */}
+                      {a.structure && (
+                        <div className="mb-3">
+                          <WorkoutProfile structure={a.structure} height={56} />
+                        </div>
+                      )}
 
                       {/* Realizado / Planeado */}
                       <div className="mb-3 grid grid-cols-3 gap-3 rounded-md bg-neutral-50 px-3 py-2">

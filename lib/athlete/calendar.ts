@@ -6,14 +6,20 @@ import {
   type WorkoutStructure,
 } from "@/lib/workouts/structure";
 import { type DisciplineCode } from "@/lib/workouts/stringify";
+import {
+  computePlannedTotals,
+  type PlannedTotals,
+} from "@/lib/workouts/totals";
 import { sportToDiscipline } from "@/lib/strava/discipline";
 
-export interface CalendarAssignment {
-  id: string;
-  status: "planned" | "completed" | "skipped";
-  discipline_code: DisciplineCode | null;
-  title: string;
-}
+export type CalendarAssignmentStatus = "planned" | "completed" | "skipped";
+export type CalendarComplianceKind =
+  | "ok"
+  | "partial"
+  | "off"
+  | "missed"
+  | "pending"
+  | "unplanned";
 
 export interface CalendarActivity {
   id: number;
@@ -24,18 +30,30 @@ export interface CalendarActivity {
   distance_m: number | null;
 }
 
+export interface CalendarAssignment {
+  id: string;
+  status: CalendarAssignmentStatus;
+  discipline_code: DisciplineCode | null;
+  title: string;
+  structure: WorkoutStructure | null;
+  planned: PlannedTotals | null;
+  primary_match: CalendarActivity | null;
+  compliance: CalendarComplianceKind;
+  compliance_pct: number | null;
+}
+
 export interface CalendarDay {
-  date: string; // YYYY-MM-DD
+  date: string;
   assignments: CalendarAssignment[];
-  activities: CalendarActivity[];
+  /** Actividades del día que no se emparejaron con ninguna asignación. */
+  loose_activities: CalendarActivity[];
 }
 
 export interface CalendarMonth {
   year: number;
-  month: number; // 1..12
-  firstDay: string; // YYYY-MM-01
-  lastDay: string; // YYYY-MM-DD del último día
-  /** Map por fecha. */
+  month: number;
+  firstDay: string;
+  lastDay: string;
   days: Map<string, CalendarDay>;
 }
 
@@ -54,38 +72,29 @@ function asDiscipline(code: string | null | undefined): DisciplineCode | null {
     : null;
 }
 
-/**
- * Resuelve el rango ISO del mes [first, lastInclusive].
- */
 export function monthRange(
   year: number,
   month: number,
 ): { first: string; last: string } {
   const first = `${year}-${pad2(month)}-01`;
-  const lastDate = new Date(Date.UTC(year, month, 0)); // día 0 del mes siguiente
+  const lastDate = new Date(Date.UTC(year, month, 0));
   const last = isoDay(lastDate);
   return { first, last };
 }
 
-/**
- * Devuelve las celdas necesarias para pintar el mes con semanas lunes→domingo.
- * Incluye días "ghost" de meses adyacentes.
- */
 export function buildMonthGrid(year: number, month: number): {
-  rows: string[][]; // cada fila 7 fechas YYYY-MM-DD
+  rows: string[][];
   monthFirst: string;
   monthLast: string;
 } {
   const { first, last } = monthRange(year, month);
   const firstDate = new Date(`${first}T00:00:00Z`);
-  // dayOfWeek con lunes=0 .. domingo=6
   const dow = (firstDate.getUTCDay() + 6) % 7;
   const start = new Date(firstDate);
   start.setUTCDate(start.getUTCDate() - dow);
 
   const rows: string[][] = [];
-  let cursor = new Date(start);
-  // Pinta 6 semanas siempre (42 días) para evitar saltos de altura entre meses.
+  const cursor = new Date(start);
   for (let r = 0; r < 6; r++) {
     const row: string[] = [];
     for (let d = 0; d < 7; d++) {
@@ -113,9 +122,50 @@ interface RawAssignment {
   } | null;
 }
 
-/**
- * Carga el mes completo (assignments + actividades) en una sola pasada.
- */
+interface RawActivity {
+  id: number;
+  name: string | null;
+  sport_type: string | null;
+  start_date_local: string;
+  moving_time_s: number | null;
+  distance_m: number | null;
+}
+
+function computeCompliance(
+  status: CalendarAssignmentStatus,
+  scheduled_date: string,
+  planned: PlannedTotals | null,
+  match: CalendarActivity | null,
+): { kind: CalendarComplianceKind; pct: number | null } {
+  if (status === "skipped") return { kind: "missed", pct: null };
+  if (status === "planned" && !match) {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const due = new Date(scheduled_date);
+    return { kind: due < today ? "missed" : "pending", pct: null };
+  }
+  if (!planned) {
+    return { kind: match ? "unplanned" : "pending", pct: null };
+  }
+  const basis = planned.distance_m > 0 ? "distance" : "duration";
+  const plannedVal = basis === "distance" ? planned.distance_m : planned.duration_s;
+  const actualVal =
+    basis === "distance"
+      ? (match?.distance_m ?? null)
+      : (match?.moving_time_s ?? null);
+  if (actualVal == null || plannedVal <= 0) {
+    return {
+      kind: status === "completed" ? "unplanned" : "pending",
+      pct: null,
+    };
+  }
+  const pct = (actualVal / plannedVal) * 100;
+  if (pct >= 80 && pct <= 120) return { kind: "ok", pct };
+  if ((pct >= 50 && pct < 80) || (pct > 120 && pct <= 150))
+    return { kind: "partial", pct };
+  return { kind: "off", pct };
+}
+
 export async function fetchCalendarMonth(
   year: number,
   month: number,
@@ -142,15 +192,34 @@ export async function fetchCalendarMonth(
       .lte("start_date_local", `${last}T23:59:59`),
   ]);
 
+  // Index activities por fecha local
+  const activitiesByDate = new Map<string, CalendarActivity[]>();
+  for (const a of (sRes.data ?? []) as RawActivity[]) {
+    const date = a.start_date_local.slice(0, 10);
+    const list = activitiesByDate.get(date) ?? [];
+    list.push({
+      id: a.id,
+      name: a.name,
+      sport_type: a.sport_type,
+      discipline_code: sportToDiscipline(a.sport_type),
+      moving_time_s: a.moving_time_s,
+      distance_m: a.distance_m,
+    });
+    activitiesByDate.set(date, list);
+  }
+
   const days = new Map<string, CalendarDay>();
   function dayOf(date: string): CalendarDay {
     let cell = days.get(date);
     if (!cell) {
-      cell = { date, assignments: [], activities: [] };
+      cell = { date, assignments: [], loose_activities: [] };
       days.set(date, cell);
     }
     return cell;
   }
+
+  // Tracking actividades emparejadas por id para detectar las sueltas.
+  const consumedActivityIds = new Set<number>();
 
   for (const raw of (aRes.data ?? []) as unknown as RawAssignment[]) {
     const discipline =
@@ -161,33 +230,92 @@ export async function fetchCalendarMonth(
       (discipline
         ? discipline.charAt(0).toUpperCase() + discipline.slice(1)
         : "Entreno");
+    const status =
+      (raw.status as CalendarAssignmentStatus | undefined) ?? "planned";
+    const structure = isValidStructure(raw.workouts?.structure)
+      ? (raw.workouts!.structure as WorkoutStructure)
+      : null;
+    const planned = computePlannedTotals(structure);
+
+    // Empareja por fecha (+ disciplina si encaja)
+    const dateActivities = activitiesByDate.get(raw.scheduled_date) ?? [];
+    let pool = dateActivities;
+    if (discipline) {
+      const byDisc = dateActivities.filter((x) => x.discipline_code === discipline);
+      if (byDisc.length > 0) pool = byDisc;
+    }
+    const primary_match = pool.find((x) => !consumedActivityIds.has(x.id)) ?? null;
+    if (primary_match) consumedActivityIds.add(primary_match.id);
+
+    const compl = computeCompliance(status, raw.scheduled_date, planned, primary_match);
+
     dayOf(raw.scheduled_date).assignments.push({
       id: raw.id,
-      status:
-        (raw.status as "planned" | "completed" | "skipped") ?? "planned",
+      status,
       discipline_code: discipline,
       title,
+      structure,
+      planned,
+      primary_match,
+      compliance: compl.kind,
+      compliance_pct: compl.pct,
     });
   }
 
-  for (const a of (sRes.data ?? []) as Array<{
-    id: number;
-    name: string | null;
-    sport_type: string | null;
-    start_date_local: string;
-    moving_time_s: number | null;
-    distance_m: number | null;
-  }>) {
-    const date = a.start_date_local.slice(0, 10);
-    dayOf(date).activities.push({
-      id: a.id,
-      name: a.name,
-      sport_type: a.sport_type,
-      discipline_code: sportToDiscipline(a.sport_type),
-      moving_time_s: a.moving_time_s,
-      distance_m: a.distance_m,
-    });
+  // Actividades sin assignment emparejado → loose
+  for (const [date, list] of activitiesByDate) {
+    for (const a of list) {
+      if (!consumedActivityIds.has(a.id)) {
+        dayOf(date).loose_activities.push(a);
+      }
+    }
   }
 
   return { year, month, firstDay: first, lastDay: last, days };
+}
+
+/* -------------------------------------------------------------------------- */
+/* Totales agregados por semana / dia                                          */
+/* -------------------------------------------------------------------------- */
+
+export interface WeekTotals {
+  planned_count: number;
+  completed_count: number;
+  planned_duration_s: number;
+  done_duration_s: number;
+  planned_distance_m: number;
+  done_distance_m: number;
+}
+
+export function weekTotals(
+  dates: string[],
+  data: CalendarMonth,
+): WeekTotals {
+  const t: WeekTotals = {
+    planned_count: 0,
+    completed_count: 0,
+    planned_duration_s: 0,
+    done_duration_s: 0,
+    planned_distance_m: 0,
+    done_distance_m: 0,
+  };
+  for (const date of dates) {
+    const cell = data.days.get(date);
+    if (!cell) continue;
+    for (const a of cell.assignments) {
+      t.planned_count++;
+      if (a.status === "completed") t.completed_count++;
+      if (a.planned?.duration_s) t.planned_duration_s += a.planned.duration_s;
+      if (a.planned?.distance_m) t.planned_distance_m += a.planned.distance_m;
+      if (a.primary_match?.moving_time_s)
+        t.done_duration_s += a.primary_match.moving_time_s;
+      if (a.primary_match?.distance_m)
+        t.done_distance_m += a.primary_match.distance_m;
+    }
+    for (const act of cell.loose_activities) {
+      if (act.moving_time_s) t.done_duration_s += act.moving_time_s;
+      if (act.distance_m) t.done_distance_m += act.distance_m;
+    }
+  }
+  return t;
 }

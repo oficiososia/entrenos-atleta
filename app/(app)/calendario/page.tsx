@@ -3,9 +3,14 @@ import Link from "next/link";
 import {
   buildMonthGrid,
   fetchCalendarMonth,
+  weekTotals,
+  type CalendarAssignment,
+  type CalendarComplianceKind,
   type CalendarDay,
 } from "@/lib/athlete/calendar";
 import { DISCIPLINE_META } from "@/lib/strava/discipline";
+import { formatDistance, formatDuration } from "@/lib/strava/format";
+import { WorkoutProfile } from "@/components/workout-profile";
 
 export const dynamic = "force-dynamic";
 
@@ -23,6 +28,24 @@ const MONTH_NAMES = [
   "noviembre",
   "diciembre",
 ];
+
+const COMPLIANCE_BORDER: Record<CalendarComplianceKind, string> = {
+  ok: "border-emerald-300",
+  partial: "border-amber-300",
+  off: "border-orange-300",
+  missed: "border-red-200",
+  pending: "border-neutral-200",
+  unplanned: "border-sky-200",
+};
+
+const COMPLIANCE_DOT: Record<CalendarComplianceKind, string> = {
+  ok: "bg-emerald-400",
+  partial: "bg-amber-400",
+  off: "bg-orange-400",
+  missed: "bg-red-300",
+  pending: "bg-neutral-300",
+  unplanned: "bg-sky-400",
+};
 
 function parseYm(input: string | undefined): { year: number; month: number } {
   const now = new Date();
@@ -42,14 +65,10 @@ function pad2(n: number): string {
 }
 
 function nextYm(year: number, month: number) {
-  return month === 12
-    ? `${year + 1}-01`
-    : `${year}-${pad2(month + 1)}`;
+  return month === 12 ? `${year + 1}-01` : `${year}-${pad2(month + 1)}`;
 }
 function prevYm(year: number, month: number) {
-  return month === 1
-    ? `${year - 1}-12`
-    : `${year}-${pad2(month - 1)}`;
+  return month === 1 ? `${year - 1}-12` : `${year}-${pad2(month - 1)}`;
 }
 
 function dayInMonth(date: string, monthFirst: string): boolean {
@@ -64,6 +83,71 @@ function isToday(date: string): boolean {
   );
 }
 
+function AssignmentMini({ a }: { a: CalendarAssignment }) {
+  const meta = a.discipline_code ? DISCIPLINE_META[a.discipline_code] : null;
+  const border = COMPLIANCE_BORDER[a.compliance];
+  const done = a.primary_match;
+  return (
+    <div
+      className={`flex flex-col gap-1 rounded border-l-2 ${border} bg-white px-1.5 py-1 text-[10px] leading-tight shadow-sm`}
+      title={a.title}
+    >
+      <div className="flex items-center gap-1">
+        <span aria-hidden>{meta?.emoji ?? "•"}</span>
+        <span className="truncate font-medium text-neutral-900">{a.title}</span>
+        <span
+          className={`ml-auto inline-block size-1.5 rounded-full ${COMPLIANCE_DOT[a.compliance]}`}
+          aria-hidden
+        />
+      </div>
+      {a.structure && <WorkoutProfile structure={a.structure} height={24} />}
+      {(a.planned || done) && (
+        <div className="flex items-center gap-1.5 text-[9px] tabular-nums text-neutral-600">
+          {done?.moving_time_s != null || a.planned?.duration_s != null ? (
+            <span>
+              {done?.moving_time_s != null && (
+                <strong className="text-neutral-900">
+                  {formatDuration(done.moving_time_s)}
+                </strong>
+              )}
+              {a.planned?.duration_s != null && (
+                <>
+                  {done?.moving_time_s != null && (
+                    <span className="text-neutral-400"> / </span>
+                  )}
+                  <span className="text-neutral-500">
+                    {formatDuration(a.planned.duration_s)}
+                  </span>
+                </>
+              )}
+            </span>
+          ) : null}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function LooseActivityMini({
+  act,
+}: {
+  act: CalendarDay["loose_activities"][number];
+}) {
+  const meta = act.discipline_code ? DISCIPLINE_META[act.discipline_code] : null;
+  return (
+    <Link
+      href={`/strava/actividad/${act.id}`}
+      className="flex items-center gap-1 truncate rounded border-l-2 border-[#FC4C02]/40 bg-orange-50/60 px-1.5 py-1 text-[10px] leading-tight"
+      title={act.name ?? "Actividad"}
+    >
+      <span aria-hidden>{meta?.emoji ?? "🟠"}</span>
+      <span className="truncate text-neutral-800">
+        {act.name ?? "Actividad"}
+      </span>
+    </Link>
+  );
+}
+
 function DayCell({
   date,
   data,
@@ -75,30 +159,16 @@ function DayCell({
 }) {
   const today = isToday(date);
   const assignments = data?.assignments ?? [];
-  const activities = data?.activities ?? [];
+  const loose = data?.loose_activities ?? [];
   const dayNum = Number(date.slice(8, 10));
-
-  const completedCount = assignments.filter((a) => a.status === "completed").length;
-  const hasActivities = activities.length > 0;
-  const hasAny = assignments.length > 0 || activities.length > 0;
-
-  // Estado dominante para el color del borde
-  let borderClass = "border-neutral-100";
-  if (assignments.length > 0 && completedCount === assignments.length) {
-    borderClass = "border-emerald-300";
-  } else if (assignments.length > 0 && hasActivities) {
-    borderClass = "border-amber-300";
-  } else if (assignments.length > 0) {
-    borderClass = "border-neutral-200";
-  } else if (hasActivities) {
-    borderClass = "border-orange-200";
-  }
 
   return (
     <div
-      className={`relative flex min-h-[88px] flex-col gap-1 rounded-lg border bg-white p-1.5 text-xs ${borderClass} ${!inMonth ? "opacity-40" : ""}`}
+      className={`flex min-h-[120px] flex-col gap-1 rounded-lg border bg-neutral-50/40 p-1.5 ${
+        !inMonth ? "opacity-40" : ""
+      } ${today ? "border-neutral-900" : "border-neutral-100"}`}
     >
-      <div className="flex items-center justify-between">
+      <div className="mb-0.5 flex items-center justify-between">
         <span
           className={`text-[11px] font-semibold tabular-nums ${
             today
@@ -108,75 +178,82 @@ function DayCell({
         >
           {dayNum}
         </span>
-        {hasAny && (
-          <span className="text-[9px] tabular-nums text-neutral-400">
-            {activities.length > 0 && (
-              <span className="text-[#FC4C02]">●</span>
-            )}{" "}
-            {assignments.length > 0 && (
-              <span>
-                {completedCount}/{assignments.length}
-              </span>
-            )}
-          </span>
-        )}
       </div>
 
-      {/* Planeado */}
-      {assignments.length > 0 && (
-        <ul className="flex flex-col gap-0.5">
-          {assignments.slice(0, 3).map((a) => {
-            const meta = a.discipline_code
-              ? DISCIPLINE_META[a.discipline_code]
-              : null;
-            const done = a.status === "completed";
-            const skipped = a.status === "skipped";
-            return (
-              <li
-                key={a.id}
-                className={`flex items-center gap-1 truncate rounded px-1 py-0.5 text-[10px] leading-tight ${
-                  done
-                    ? "bg-emerald-50 text-emerald-800"
-                    : skipped
-                      ? "bg-amber-50 text-amber-800"
-                      : meta
-                        ? `${meta.bg} ${meta.fg}`
-                        : "bg-neutral-100 text-neutral-700"
-                }`}
-                title={`${a.title} · ${a.status}`}
-              >
-                <span aria-hidden>{meta?.emoji ?? "•"}</span>
-                <span className="truncate">{a.title}</span>
-              </li>
-            );
-          })}
-          {assignments.length > 3 && (
-            <li className="text-[9px] text-neutral-500">
-              +{assignments.length - 3} más
-            </li>
-          )}
-        </ul>
-      )}
+      <div className="flex flex-col gap-1">
+        {assignments.slice(0, 3).map((a) => (
+          <AssignmentMini key={a.id} a={a} />
+        ))}
+        {assignments.length > 3 && (
+          <span className="text-[9px] text-neutral-500">
+            +{assignments.length - 3} más
+          </span>
+        )}
+        {loose.slice(0, 2).map((act) => (
+          <LooseActivityMini key={act.id} act={act} />
+        ))}
+      </div>
+    </div>
+  );
+}
 
-      {/* Actividades (si hay y NO hay assignments visibles ya) */}
-      {activities.length > 0 && assignments.length === 0 && (
-        <ul className="flex flex-col gap-0.5">
-          {activities.slice(0, 2).map((act) => {
-            const meta = act.discipline_code
-              ? DISCIPLINE_META[act.discipline_code]
-              : null;
-            return (
-              <li
-                key={act.id}
-                className="flex items-center gap-1 truncate rounded bg-orange-50 px-1 py-0.5 text-[10px] leading-tight text-orange-900"
-                title={act.name ?? "Actividad"}
-              >
-                <span aria-hidden>{meta?.emoji ?? "🟠"}</span>
-                <span className="truncate">{act.name ?? "Actividad"}</span>
-              </li>
-            );
-          })}
-        </ul>
+function WeekTotalsCell({
+  totals,
+}: {
+  totals: ReturnType<typeof weekTotals>;
+}) {
+  const empty =
+    totals.planned_count === 0 &&
+    totals.done_distance_m === 0 &&
+    totals.done_duration_s === 0;
+  return (
+    <div className="flex min-h-[120px] flex-col gap-1 rounded-lg border border-neutral-100 bg-white/60 p-1.5 text-[10px]">
+      <span className="text-[9px] font-medium uppercase tracking-wide text-neutral-500">
+        Semana
+      </span>
+      {empty ? (
+        <span className="text-neutral-400">—</span>
+      ) : (
+        <>
+          {totals.planned_count > 0 && (
+            <span className="text-neutral-700">
+              <strong className="text-neutral-900 tabular-nums">
+                {totals.completed_count}/{totals.planned_count}
+              </strong>{" "}
+              entrenos
+            </span>
+          )}
+          {(totals.done_duration_s > 0 || totals.planned_duration_s > 0) && (
+            <span className="tabular-nums text-neutral-700">
+              <strong className="text-neutral-900">
+                {formatDuration(totals.done_duration_s)}
+              </strong>
+              {totals.planned_duration_s > 0 && (
+                <span className="text-neutral-400">
+                  {" / "}
+                  <span className="text-neutral-500">
+                    {formatDuration(totals.planned_duration_s)}
+                  </span>
+                </span>
+              )}
+            </span>
+          )}
+          {(totals.done_distance_m > 0 || totals.planned_distance_m > 0) && (
+            <span className="tabular-nums text-neutral-700">
+              <strong className="text-neutral-900">
+                {formatDistance(totals.done_distance_m)}
+              </strong>
+              {totals.planned_distance_m > 0 && (
+                <span className="text-neutral-400">
+                  {" / "}
+                  <span className="text-neutral-500">
+                    {formatDistance(totals.planned_distance_m)}
+                  </span>
+                </span>
+              )}
+            </span>
+          )}
+        </>
       )}
     </div>
   );
@@ -193,8 +270,8 @@ export default async function CalendarPage({
   const data = await fetchCalendarMonth(year, month);
 
   return (
-    <div className="mx-auto w-full max-w-5xl px-4 py-6">
-      <header className="mb-4 flex items-center justify-between">
+    <div className="mx-auto w-full max-w-7xl px-4 py-6">
+      <header className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-2xl font-semibold capitalize">
           {MONTH_NAMES[month - 1]} {year}
         </h1>
@@ -220,8 +297,8 @@ export default async function CalendarPage({
         </div>
       </header>
 
-      {/* Cabecera de días */}
-      <div className="mb-1 grid grid-cols-7 gap-1 text-center text-[10px] font-medium uppercase tracking-wide text-neutral-500">
+      {/* Cabecera de columnas (7 días + columna semana) */}
+      <div className="mb-1 grid grid-cols-[repeat(7,minmax(0,1fr))_140px] gap-1 text-center text-[10px] font-medium uppercase tracking-wide text-neutral-500">
         <div>Lun</div>
         <div>Mar</div>
         <div>Mié</div>
@@ -229,41 +306,50 @@ export default async function CalendarPage({
         <div>Vie</div>
         <div>Sáb</div>
         <div>Dom</div>
+        <div className="text-right pr-2">Semana</div>
       </div>
 
-      {/* Grid del mes */}
       <div className="flex flex-col gap-1">
-        {rows.map((row, ri) => (
-          <div key={ri} className="grid grid-cols-7 gap-1">
-            {row.map((date) => (
-              <DayCell
-                key={date}
-                date={date}
-                data={data.days.get(date)}
-                inMonth={dayInMonth(date, monthFirst)}
-              />
-            ))}
-          </div>
-        ))}
+        {rows.map((row, ri) => {
+          const tot = weekTotals(row, data);
+          return (
+            <div
+              key={ri}
+              className="grid grid-cols-[repeat(7,minmax(0,1fr))_140px] gap-1"
+            >
+              {row.map((date) => (
+                <DayCell
+                  key={date}
+                  date={date}
+                  data={data.days.get(date)}
+                  inMonth={dayInMonth(date, monthFirst)}
+                />
+              ))}
+              <WeekTotalsCell totals={tot} />
+            </div>
+          );
+        })}
       </div>
 
       {/* Leyenda */}
       <footer className="mt-4 flex flex-wrap items-center gap-3 text-[11px] text-neutral-600">
         <span className="flex items-center gap-1">
-          <span className="size-2 rounded-full bg-[#FC4C02]" /> Actividad de
-          Strava
+          <span className="size-2 rounded-full bg-emerald-400" /> Cumplido
         </span>
         <span className="flex items-center gap-1">
-          <span className="size-2 rounded border border-emerald-400 bg-emerald-50" />{" "}
-          Todo cumplido
+          <span className="size-2 rounded-full bg-amber-400" /> Parcial
         </span>
         <span className="flex items-center gap-1">
-          <span className="size-2 rounded border border-amber-400 bg-amber-50" />{" "}
-          Parcial
+          <span className="size-2 rounded-full bg-orange-400" /> Fuera de rango
         </span>
         <span className="flex items-center gap-1">
-          <span className="size-2 rounded border border-neutral-300 bg-white" />{" "}
-          Planeado sin hacer
+          <span className="size-2 rounded-full bg-red-300" /> No realizado
+        </span>
+        <span className="flex items-center gap-1">
+          <span className="size-2 rounded-full bg-sky-400" /> Solo Strava
+        </span>
+        <span className="flex items-center gap-1">
+          <span className="size-2 rounded-full bg-neutral-300" /> Pendiente
         </span>
       </footer>
     </div>

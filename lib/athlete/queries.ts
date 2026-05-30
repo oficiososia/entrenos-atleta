@@ -70,6 +70,8 @@ export interface AthleteAssignment {
   title: string;
   discipline_code: DisciplineCode | null;
   description: string;
+  /** Estructura cruda — para pintar el workout profile. */
+  structure: WorkoutStructure | null;
   planned: PlannedTotals | null;
   strava_matches: Array<{
     activity: StravaActivityLite;
@@ -303,6 +305,7 @@ export async function fetchMyAssignments(): Promise<AthleteAssignment[]> {
         title,
         discipline_code: discipline,
         description,
+        structure,
         planned,
         strava_matches,
         compliance,
