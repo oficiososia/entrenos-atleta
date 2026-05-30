@@ -16,21 +16,43 @@ interface SeriesSpec {
   label: string;
   color: string;
   unit: string;
+  /** Si la serie es plana en cero hasta cierto punto, no tiene sentido. */
+  treatZeroAsMissing?: boolean;
 }
 
-const COMMON_SERIES: SeriesSpec[] = [
-  { key: "heartrate", label: "FC", color: "#EF4444", unit: "bpm" },
+const SERIES: SeriesSpec[] = [
+  { key: "heartrate", label: "Frecuencia cardiaca", color: "#EF4444", unit: "bpm" },
   { key: "watts", label: "Potencia", color: "#8B5CF6", unit: "W" },
+  { key: "velocity_smooth", label: "Velocidad", color: "#10B981", unit: "m/s" },
   { key: "altitude", label: "Altitud", color: "#94A3B8", unit: "m" },
+  { key: "cadence", label: "Cadencia", color: "#F59E0B", unit: "rpm" },
 ];
 
-function buildPath(
+function safeRound(n: number): string {
+  // Evita "-0" cuando el valor está muy cerca de cero.
+  const v = Math.round(n);
+  return Object.is(v, -0) ? "0" : String(v);
+}
+
+interface PanelData {
+  spec: SeriesSpec;
+  path: string;
+  area: string;
+  min: number;
+  max: number;
+}
+
+function buildPanel(
+  spec: SeriesSpec,
   values: number[],
   times: number[],
   width: number,
   height: number,
-  padding: number,
-): { path: string; min: number; max: number } | null {
+  paddingL: number,
+  paddingR: number,
+  paddingT: number,
+  paddingB: number,
+): PanelData | null {
   const valid: { t: number; v: number }[] = [];
   for (let i = 0; i < values.length; i++) {
     const v = values[i];
@@ -50,139 +72,216 @@ function buildPath(
     min -= 1;
     max += 1;
   }
-  const tMin = valid[0].t;
-  const tMax = valid[valid.length - 1].t;
-  const innerW = width - padding * 2;
-  const innerH = height - padding * 2;
+  const tMin = times[0];
+  const tMax = times[times.length - 1];
+  const innerW = width - paddingL - paddingR;
+  const innerH = height - paddingT - paddingB;
   const xOf = (t: number) =>
-    padding + ((t - tMin) / Math.max(tMax - tMin, 1)) * innerW;
+    paddingL + ((t - tMin) / Math.max(tMax - tMin, 1)) * innerW;
   const yOf = (v: number) =>
-    padding + innerH - ((v - min) / (max - min)) * innerH;
+    paddingT + innerH - ((v - min) / (max - min)) * innerH;
 
   const path = valid
-    .map((p, i) => `${i === 0 ? "M" : "L"}${xOf(p.t).toFixed(1)},${yOf(p.v).toFixed(1)}`)
+    .map(
+      (p, i) =>
+        `${i === 0 ? "M" : "L"}${xOf(p.t).toFixed(1)},${yOf(p.v).toFixed(1)}`,
+    )
     .join(" ");
-  return { path, min, max };
+  // Área debajo de la curva (relleno suave)
+  const first = valid[0];
+  const last = valid[valid.length - 1];
+  const area =
+    `M${xOf(first.t).toFixed(1)},${(paddingT + innerH).toFixed(1)} ` +
+    valid
+      .map(
+        (p) =>
+          `L${xOf(p.t).toFixed(1)},${yOf(p.v).toFixed(1)}`,
+      )
+      .join(" ") +
+    ` L${xOf(last.t).toFixed(1)},${(paddingT + innerH).toFixed(1)} Z`;
+
+  return { spec, path, area, min, max };
 }
 
 export function StreamsChart({ streams }: { streams: CompactStreams }) {
   if (!streams || !streams.sampled_at_s?.length) return null;
 
+  const PANEL_H = 70;
+  const PADDING_L = 56;
+  const PADDING_R = 16;
+  const PADDING_T = 8;
+  const PADDING_B = 4;
+  const TIME_AXIS_H = 18;
   const width = 720;
-  const height = 220;
-  const padding = 28;
+
   const tMin = streams.sampled_at_s[0];
   const tMax = streams.sampled_at_s[streams.sampled_at_s.length - 1];
 
-  const present = COMMON_SERIES.filter(
-    (s) => Array.isArray(streams[s.key]) && (streams[s.key] as number[]).length > 0,
-  );
-  if (present.length === 0) return null;
+  const panels: PanelData[] = [];
+  for (const spec of SERIES) {
+    const data = streams[spec.key] as number[] | undefined;
+    if (!data || data.length === 0) continue;
+    const built = buildPanel(
+      spec,
+      data,
+      streams.sampled_at_s,
+      width,
+      PANEL_H,
+      PADDING_L,
+      PADDING_R,
+      PADDING_T,
+      PADDING_B,
+    );
+    if (built) panels.push(built);
+  }
+  if (panels.length === 0) return null;
 
-  // Etiquetas de tiempo en eje X
+  const totalHeight =
+    panels.length * PANEL_H + TIME_AXIS_H + panels.length * 4 /* gap */;
+
+  // Eje X
   const ticks = 4;
   const tStep = (tMax - tMin) / ticks;
+  const xAt = (t: number) =>
+    PADDING_L + ((t - tMin) / Math.max(tMax - tMin, 1)) * (width - PADDING_L - PADDING_R);
 
   return (
     <section className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
-      <div className="mb-3 flex flex-wrap items-center gap-3">
-        <h3 className="text-sm font-semibold text-neutral-900">Evolución</h3>
-        <ul className="flex flex-wrap items-center gap-3 text-xs text-neutral-600">
-          {present.map((s) => (
-            <li key={s.key} className="flex items-center gap-1.5">
-              <span
-                className="inline-block h-2 w-3 rounded-sm"
-                style={{ backgroundColor: s.color }}
-              />
-              {s.label}
-            </li>
-          ))}
-        </ul>
-      </div>
+      <h3 className="mb-3 text-sm font-semibold text-neutral-900">
+        Evolución de la actividad
+      </h3>
 
       <div className="w-full overflow-x-auto">
         <svg
-          viewBox={`0 0 ${width} ${height}`}
-          className="block h-[220px] w-full min-w-[420px]"
+          viewBox={`0 0 ${width} ${totalHeight}`}
+          className="block w-full min-w-[420px]"
+          style={{ height: totalHeight }}
           role="img"
-          aria-label="Evolución de la actividad"
+          aria-label="Evolución de la actividad por métrica"
         >
-          {/* Cuadrícula horizontal */}
-          {[0.25, 0.5, 0.75].map((p) => (
-            <line
-              key={p}
-              x1={padding}
-              x2={width - padding}
-              y1={padding + (height - padding * 2) * p}
-              y2={padding + (height - padding * 2) * p}
-              stroke="#E5E7EB"
-              strokeWidth={1}
-            />
-          ))}
-
-          {/* Series */}
-          {present.map((s) => {
-            const data = streams[s.key] as number[];
-            const built = buildPath(
-              data,
-              streams.sampled_at_s,
-              width,
-              height,
-              padding,
-            );
-            if (!built) return null;
+          {panels.map((p, i) => {
+            const offsetY = i * (PANEL_H + 4);
             return (
-              <g key={s.key}>
+              <g key={p.spec.key} transform={`translate(0, ${offsetY})`}>
+                {/* Fondo del panel */}
+                <rect
+                  x={PADDING_L}
+                  y={PADDING_T}
+                  width={width - PADDING_L - PADDING_R}
+                  height={PANEL_H - PADDING_T - PADDING_B}
+                  fill={p.spec.color}
+                  fillOpacity={0.04}
+                  stroke="#E5E7EB"
+                  strokeWidth={0.5}
+                />
+
+                {/* Línea media */}
+                <line
+                  x1={PADDING_L}
+                  x2={width - PADDING_R}
+                  y1={PADDING_T + (PANEL_H - PADDING_T - PADDING_B) / 2}
+                  y2={PADDING_T + (PANEL_H - PADDING_T - PADDING_B) / 2}
+                  stroke="#E5E7EB"
+                  strokeDasharray="2 3"
+                  strokeWidth={0.5}
+                />
+
+                {/* Etiqueta de la serie */}
+                <text
+                  x={8}
+                  y={PADDING_T + 12}
+                  fontSize="10"
+                  fontWeight="600"
+                  fill={p.spec.color}
+                >
+                  {p.spec.label}
+                </text>
+                <text
+                  x={8}
+                  y={PADDING_T + 24}
+                  fontSize="9"
+                  fill="#94A3B8"
+                >
+                  {p.spec.unit}
+                </text>
+
+                {/* Valor máx y mín (con padding) */}
+                <text
+                  x={PADDING_L - 4}
+                  y={PADDING_T + 10}
+                  textAnchor="end"
+                  fontSize="9"
+                  fill={p.spec.color}
+                  fontWeight="600"
+                >
+                  {safeRound(p.max)}
+                </text>
+                <text
+                  x={PADDING_L - 4}
+                  y={PANEL_H - PADDING_B - 2}
+                  textAnchor="end"
+                  fontSize="9"
+                  fill="#94A3B8"
+                >
+                  {safeRound(p.min)}
+                </text>
+
+                {/* Área suave */}
+                <path d={p.area} fill={p.spec.color} fillOpacity={0.12} />
+                {/* Línea */}
                 <path
-                  d={built.path}
+                  d={p.path}
                   fill="none"
-                  stroke={s.color}
+                  stroke={p.spec.color}
                   strokeWidth={1.5}
                   strokeLinecap="round"
                   strokeLinejoin="round"
                 />
-                {/* Min/max en eje Y a la izquierda */}
-                <text
-                  x={padding - 4}
-                  y={padding + 10}
-                  textAnchor="end"
-                  fontSize="9"
-                  fill={s.color}
-                >
-                  {Math.round(built.max)}
-                </text>
-                <text
-                  x={padding - 4}
-                  y={height - padding - 2}
-                  textAnchor="end"
-                  fontSize="9"
-                  fill={s.color}
-                >
-                  {Math.round(built.min)}
-                </text>
               </g>
             );
           })}
 
-          {/* Eje X: tiempos */}
-          {Array.from({ length: ticks + 1 }, (_, i) => {
-            const t = tMin + i * tStep;
-            const x = padding + ((t - tMin) / Math.max(tMax - tMin, 1)) * (width - padding * 2);
-            return (
-              <text
-                key={i}
-                x={x}
-                y={height - 8}
-                textAnchor="middle"
-                fontSize="9"
-                fill="#64748B"
-              >
-                {formatDuration(t)}
-              </text>
-            );
-          })}
+          {/* Eje X de tiempo bajo el último panel */}
+          <g transform={`translate(0, ${panels.length * (PANEL_H + 4)})`}>
+            <line
+              x1={PADDING_L}
+              x2={width - PADDING_R}
+              y1={0}
+              y2={0}
+              stroke="#E5E7EB"
+              strokeWidth={1}
+            />
+            {Array.from({ length: ticks + 1 }, (_, i) => {
+              const t = tMin + i * tStep;
+              return (
+                <g key={i}>
+                  <line
+                    x1={xAt(t)}
+                    x2={xAt(t)}
+                    y1={0}
+                    y2={4}
+                    stroke="#CBD5E1"
+                    strokeWidth={1}
+                  />
+                  <text
+                    x={xAt(t)}
+                    y={14}
+                    textAnchor="middle"
+                    fontSize="9"
+                    fill="#64748B"
+                  >
+                    {formatDuration(t)}
+                  </text>
+                </g>
+              );
+            })}
+          </g>
         </svg>
       </div>
+
+      <p className="mt-2 text-[10px] text-neutral-500">
+        Cada panel tiene su propia escala. Bucket de muestreo: {streams.bucket_s}s.
+      </p>
     </section>
   );
 }
