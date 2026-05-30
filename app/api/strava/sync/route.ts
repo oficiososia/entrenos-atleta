@@ -3,6 +3,10 @@ import { NextResponse, type NextRequest } from "next/server";
 import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { stravaFetch } from "@/lib/strava/client";
+import {
+  fetchAndStoreActivityDetail,
+  fetchAndStoreAthleteMeta,
+} from "@/lib/strava/detail";
 
 interface StravaSummaryActivity {
   id: number;
@@ -28,9 +32,13 @@ interface StravaSummaryActivity {
 }
 
 /**
- * POST /api/strava/sync — trae las últimas 50 actividades del atleta
- * autenticado y las upsertea via RPC. Incluye métricas extra (FC, potencia,
- * calorías) que la UI muestra en las tarjetas.
+ * POST /api/strava/sync
+ * 1) Trae las últimas 50 actividades (summary).
+ * 2) Upsertea cada una.
+ * 3) Refresca meta del atleta (zones + stats).
+ * 4) Pide detalle+streams+zones para las 8 más recientes (3 calls c/u).
+ *
+ * Cuesta hasta ~50 + 2 + 8*3 = ~76 calls. Margen de sobra en 200/15min.
  */
 export async function POST(request: NextRequest) {
   await requireUser();
@@ -81,9 +89,32 @@ export async function POST(request: NextRequest) {
     }
   }
 
+  // Meta del atleta (zonas personales + totales)
+  const metaResult = await fetchAndStoreAthleteMeta();
+  if (!metaResult.ok) console.warn("[strava.sync] meta:", metaResult.error);
+
+  // Detalle pesado SOLO para las 8 más recientes
+  const top = activities.slice(0, 8);
+  let detailOk = 0;
+  let detailFail = 0;
+  for (const a of top) {
+    const r = await fetchAndStoreActivityDetail(a.id);
+    if (r.ok) detailOk++;
+    else {
+      detailFail++;
+      console.warn("[strava.sync] detail", a.id, r.error);
+    }
+  }
+
   const wantsJson = request.headers.get("accept")?.includes("application/json");
   if (wantsJson) {
-    return NextResponse.json({ ok: true, inserted, failed });
+    return NextResponse.json({
+      ok: true,
+      inserted,
+      failed,
+      details_ok: detailOk,
+      details_failed: detailFail,
+    });
   }
   return NextResponse.redirect(
     new URL(`/strava?synced=${inserted}`, request.url),

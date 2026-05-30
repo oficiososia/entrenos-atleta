@@ -1,6 +1,10 @@
 import { createClient } from "@/lib/supabase/server";
 import { ActivityCard, type ActivityForCard } from "@/components/strava/activity-card";
 import { WeeklySummary } from "@/components/strava/weekly-summary";
+import {
+  AthleteStatsHeader,
+  type AthleteStats,
+} from "@/components/strava/athlete-stats-header";
 
 export const dynamic = "force-dynamic";
 
@@ -34,6 +38,15 @@ async function getActivities(): Promise<ActivityForCard[]> {
     .limit(30);
   if (error || !data) return [];
   return data as unknown as ActivityForCard[];
+}
+
+async function getAthleteStats(): Promise<AthleteStats | null> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("strava_athlete_meta")
+    .select("stats")
+    .maybeSingle();
+  return (data?.stats as AthleteStats | null) ?? null;
 }
 
 const ERROR_MESSAGES: Record<string, string> = {
@@ -72,7 +85,9 @@ export default async function StravaPage({
 }) {
   const params = await searchParams;
   const status = await getStatus();
-  const activities = status.connected ? await getActivities() : [];
+  const [activities, stats] = status.connected
+    ? await Promise.all([getActivities(), getAthleteStats()])
+    : [[], null];
   const grouped = groupByDay(activities);
   const errorMsg = params.error
     ? (ERROR_MESSAGES[params.error] ?? `Error: ${params.error}`)
@@ -100,7 +115,6 @@ export default async function StravaPage({
 
       {status.connected ? (
         <>
-          {/* Cabecera de conexión con acciones */}
           <header className="mb-6 flex flex-col gap-3 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-3">
               <div className="flex size-10 items-center justify-center rounded-lg bg-[#FC4C02]/10 text-xl">
@@ -139,12 +153,16 @@ export default async function StravaPage({
             </div>
           </header>
 
-          {/* Resumen semanal */}
+          {stats && (
+            <div className="mb-6">
+              <AthleteStatsHeader stats={stats} />
+            </div>
+          )}
+
           <div className="mb-6">
             <WeeklySummary activities={activities} />
           </div>
 
-          {/* Actividades */}
           <section>
             <h2 className="mb-3 text-sm font-medium uppercase tracking-wide text-neutral-500">
               Actividades recientes

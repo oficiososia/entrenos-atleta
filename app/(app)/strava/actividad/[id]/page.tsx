@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { createClient } from "@/lib/supabase/server";
+import { fetchAndStoreActivityDetail } from "@/lib/strava/detail";
 import {
   DISCIPLINE_META,
   sportLabel,
@@ -19,10 +20,19 @@ import {
   formatTimeShort,
   intensityLabel,
 } from "@/lib/strava/format";
+import { ActivityMap } from "@/components/strava/activity-map";
+import { ZoneBars } from "@/components/strava/zone-bars";
+import { SplitsTable, type SplitMetric } from "@/components/strava/splits-table";
+import { BestEfforts, type BestEffort } from "@/components/strava/best-efforts";
+import {
+  StreamsChart,
+  type CompactStreams,
+} from "@/components/strava/streams-chart";
+import type { ZoneBucket } from "@/lib/strava/zones";
 
 export const dynamic = "force-dynamic";
 
-interface ActivityDetail {
+interface ActivityFull {
   id: number;
   name: string | null;
   sport_type: string | null;
@@ -42,6 +52,44 @@ interface ActivityDetail {
   has_heartrate: boolean | null;
   trainer: boolean | null;
   commute: boolean | null;
+  description: string | null;
+  suffer_score: number | null;
+  device_name: string | null;
+  map_polyline: string | null;
+}
+
+interface DetailRow {
+  hr_zone_buckets: ZoneBucket[] | null;
+  power_zone_buckets: ZoneBucket[] | null;
+  splits_metric: SplitMetric[] | null;
+  best_efforts: BestEffort[] | null;
+  streams: CompactStreams | null;
+}
+
+async function fetchActivity(id: number): Promise<ActivityFull | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("strava_activities")
+    .select(
+      "id, name, sport_type, start_date_local, distance_m, moving_time_s, elapsed_time_s, " +
+        "total_elevation_gain, average_speed_ms, average_heartrate, max_heartrate, " +
+        "average_watts, weighted_average_watts, max_watts, kilojoules, calories, " +
+        "has_heartrate, trainer, commute, description, suffer_score, device_name, map_polyline",
+    )
+    .eq("id", id)
+    .maybeSingle();
+  if (error || !data) return null;
+  return data as unknown as ActivityFull;
+}
+
+async function fetchDetail(id: number): Promise<DetailRow | null> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("strava_activity_details")
+    .select("hr_zone_buckets, power_zone_buckets, splits_metric, best_efforts, streams")
+    .eq("activity_id", id)
+    .maybeSingle();
+  return (data as unknown as DetailRow) ?? null;
 }
 
 export default async function ActivityDetailPage({
@@ -53,24 +101,22 @@ export default async function ActivityDetailPage({
   const numericId = Number(id);
   if (!Number.isFinite(numericId)) notFound();
 
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("strava_activities")
-    .select(
-      "id, name, sport_type, start_date_local, distance_m, moving_time_s, elapsed_time_s, " +
-        "total_elevation_gain, average_speed_ms, average_heartrate, max_heartrate, " +
-        "average_watts, weighted_average_watts, max_watts, kilojoules, calories, " +
-        "has_heartrate, trainer, commute",
-    )
-    .eq("id", numericId)
-    .maybeSingle();
+  let activity = await fetchActivity(numericId);
+  if (!activity) notFound();
 
-  if (error || !data) notFound();
+  let detail = await fetchDetail(numericId);
+  // Autofetch one-shot si no hay detalle todavía
+  if (!detail) {
+    const r = await fetchAndStoreActivityDetail(numericId);
+    if (r.ok) {
+      detail = await fetchDetail(numericId);
+      activity = (await fetchActivity(numericId)) ?? activity;
+    }
+  }
 
-  const a = data as unknown as ActivityDetail;
-  const discipline = sportToDiscipline(a.sport_type);
+  const discipline = sportToDiscipline(activity.sport_type);
   const meta = discipline ? DISCIPLINE_META[discipline] : null;
-  const stravaUrl = `https://www.strava.com/activities/${a.id}`;
+  const stravaUrl = `https://www.strava.com/activities/${activity.id}`;
 
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-6">
@@ -94,83 +140,153 @@ export default async function ActivityDetailPage({
               <span
                 className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${meta?.bg ?? "bg-neutral-100"} ${meta?.fg ?? "text-neutral-700"}`}
               >
-                {sportLabel(a.sport_type)}
+                {sportLabel(activity.sport_type)}
               </span>
-              {a.trainer && (
+              {activity.trainer && (
                 <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] text-neutral-700">
                   indoor
                 </span>
               )}
-              {a.commute && (
+              {activity.commute && (
                 <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] text-neutral-700">
                   commute
                 </span>
               )}
+              {activity.suffer_score != null && (
+                <span className="rounded-full bg-red-50 px-2 py-0.5 text-[10px] font-semibold text-red-700">
+                  Sufrimiento {activity.suffer_score}
+                </span>
+              )}
             </div>
             <h1 className="mt-1 text-xl font-semibold text-neutral-900">
-              {a.name ?? "Actividad sin nombre"}
+              {activity.name ?? "Actividad sin nombre"}
             </h1>
             <p className="text-xs text-neutral-500">
-              {formatDateLong(a.start_date_local)} ·{" "}
-              {formatTimeShort(a.start_date_local)}
+              {formatDateLong(activity.start_date_local)} ·{" "}
+              {formatTimeShort(activity.start_date_local)}
+              {activity.device_name && <> · {activity.device_name}</>}
             </p>
           </div>
         </div>
+        {activity.description && (
+          <p className="rounded-md bg-neutral-50 px-3 py-2 text-sm text-neutral-700 whitespace-pre-wrap">
+            {activity.description}
+          </p>
+        )}
       </header>
+
+      {/* Mapa */}
+      {activity.map_polyline && (
+        <div className="mb-6">
+          <ActivityMap polyline={activity.map_polyline} />
+        </div>
+      )}
 
       {/* Métricas principales */}
       <section className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Tile label="Distancia" value={formatDistance(a.distance_m)} primary />
-        <Tile label="Tiempo móvil" value={formatDuration(a.moving_time_s)} primary />
+        <Tile label="Distancia" value={formatDistance(activity.distance_m)} primary />
+        <Tile label="Tiempo móvil" value={formatDuration(activity.moving_time_s)} primary />
         <Tile
           label={intensityLabel(discipline)}
-          value={formatIntensity(a.average_speed_ms, discipline)}
+          value={formatIntensity(activity.average_speed_ms, discipline)}
           primary
         />
-        <Tile label="Desnivel+" value={formatElevation(a.total_elevation_gain)} primary />
+        <Tile label="Desnivel+" value={formatElevation(activity.total_elevation_gain)} primary />
 
-        {a.elapsed_time_s != null && a.elapsed_time_s !== a.moving_time_s && (
-          <Tile
-            label="Tiempo total"
-            value={formatDuration(a.elapsed_time_s)}
-          />
-        )}
-        {a.has_heartrate && (
+        {activity.elapsed_time_s != null &&
+          activity.elapsed_time_s !== activity.moving_time_s && (
+            <Tile label="Tiempo total" value={formatDuration(activity.elapsed_time_s)} />
+          )}
+        {activity.has_heartrate && (
           <>
-            <Tile label="FC media" value={formatHR(a.average_heartrate)} />
-            <Tile label="FC máxima" value={formatHR(a.max_heartrate)} />
+            <Tile label="FC media" value={formatHR(activity.average_heartrate)} />
+            <Tile label="FC máxima" value={formatHR(activity.max_heartrate)} />
           </>
         )}
-        {discipline === "ciclismo" && a.average_watts != null && (
+        {discipline === "ciclismo" && activity.average_watts != null && (
           <>
-            <Tile label="Potencia media" value={formatPower(a.average_watts)} />
-            {a.weighted_average_watts != null && (
+            <Tile label="Potencia media" value={formatPower(activity.average_watts)} />
+            {activity.weighted_average_watts != null && (
               <Tile
-                label="Potencia normalizada"
-                value={formatPower(a.weighted_average_watts)}
+                label="Potencia norm."
+                value={formatPower(activity.weighted_average_watts)}
               />
             )}
-            {a.max_watts != null && (
-              <Tile label="Potencia máx" value={formatPower(a.max_watts)} />
+            {activity.max_watts != null && (
+              <Tile label="Potencia máx" value={formatPower(activity.max_watts)} />
             )}
-            {a.kilojoules != null && (
-              <Tile label="Trabajo" value={`${Math.round(a.kilojoules)} kJ`} />
+            {activity.kilojoules != null && (
+              <Tile label="Trabajo" value={`${Math.round(activity.kilojoules)} kJ`} />
             )}
           </>
         )}
-        {a.calories != null && (
-          <Tile label="Calorías" value={formatCalories(a.calories)} />
+        {activity.calories != null && (
+          <Tile label="Calorías" value={formatCalories(activity.calories)} />
         )}
       </section>
 
-      <a
-        href={stravaUrl}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="inline-flex items-center gap-2 rounded-md bg-[#FC4C02] px-4 py-2 text-sm font-medium text-white hover:bg-[#e34602]"
-      >
-        Ver en Strava ↗
-      </a>
+      {/* Tiempo en zonas */}
+      {(detail?.hr_zone_buckets?.length || detail?.power_zone_buckets?.length) && (
+        <div className="mb-6 grid grid-cols-1 gap-3 lg:grid-cols-2">
+          {detail.hr_zone_buckets && detail.hr_zone_buckets.length > 0 && (
+            <ZoneBars
+              buckets={detail.hr_zone_buckets}
+              kind="hr"
+              title="Tiempo en zonas de FC"
+            />
+          )}
+          {detail.power_zone_buckets && detail.power_zone_buckets.length > 0 && (
+            <ZoneBars
+              buckets={detail.power_zone_buckets}
+              kind="power"
+              title="Tiempo en zonas de potencia"
+            />
+          )}
+        </div>
+      )}
+
+      {/* Streams chart */}
+      {detail?.streams && (
+        <div className="mb-6">
+          <StreamsChart streams={detail.streams} />
+        </div>
+      )}
+
+      {/* Splits */}
+      {detail?.splits_metric && detail.splits_metric.length > 0 && (
+        <div className="mb-6">
+          <h3 className="mb-2 text-sm font-medium uppercase tracking-wide text-neutral-500">
+            Splits por km
+          </h3>
+          <SplitsTable splits={detail.splits_metric} />
+        </div>
+      )}
+
+      {/* Best efforts */}
+      {detail?.best_efforts && detail.best_efforts.length > 0 && (
+        <div className="mb-6">
+          <BestEfforts efforts={detail.best_efforts} />
+        </div>
+      )}
+
+      <div className="flex flex-wrap items-center gap-2">
+        <a
+          href={stravaUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-2 rounded-md bg-[#FC4C02] px-4 py-2 text-sm font-medium text-white hover:bg-[#e34602]"
+        >
+          Ver en Strava ↗
+        </a>
+        <form action={`/api/strava/activity/${activity.id}/sync`} method="POST">
+          <button
+            type="submit"
+            className="rounded-md border border-neutral-300 px-4 py-2 text-sm text-neutral-700 hover:bg-neutral-100"
+          >
+            Re-sincronizar detalle
+          </button>
+        </form>
+      </div>
     </div>
   );
 }

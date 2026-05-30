@@ -10,6 +10,8 @@ import {
   type DisciplineCode,
 } from "@/lib/workouts/stringify";
 import { sportToDiscipline } from "@/lib/strava/discipline";
+import { computeVerdict, type Verdict } from "@/lib/strava/match";
+import type { ZoneBucket, ZoneRange } from "@/lib/strava/zones";
 
 export type AssignmentStatus = "planned" | "completed" | "skipped";
 
@@ -28,6 +30,8 @@ export interface StravaActivityLite {
   max_watts: number | null;
   calories: number | null;
   has_heartrate: boolean | null;
+  /** Buckets de FC inyectados desde strava_activity_details si están. */
+  hr_zone_buckets?: ZoneBucket[] | null;
 }
 
 export interface AthleteAssignment {
@@ -39,7 +43,11 @@ export interface AthleteAssignment {
   title: string;
   discipline_code: DisciplineCode | null;
   description: string;
-  strava_matches: StravaActivityLite[];
+  /** Lista de matches con su veredicto individual. */
+  strava_matches: Array<{
+    activity: StravaActivityLite;
+    verdict: Verdict;
+  }>;
 }
 
 const DISCIPLINES: DisciplineCode[] = ["natacion", "ciclismo", "carrera"];
@@ -87,12 +95,13 @@ function isoDate(ts: string): string {
 const ACTIVITY_FIELDS =
   "id, name, sport_type, start_date_local, distance_m, moving_time_s, " +
   "total_elevation_gain, average_speed_ms, average_heartrate, max_heartrate, " +
-  "average_watts, max_watts, calories, has_heartrate";
+  "average_watts, max_watts, calories, has_heartrate, " +
+  "strava_activity_details ( hr_zone_buckets )";
 
 export async function fetchMyAssignments(): Promise<AthleteAssignment[]> {
   const supabase = await createClient();
 
-  const [assignmentsRes, activitiesRes] = await Promise.all([
+  const [assignmentsRes, activitiesRes, athleteMetaRes] = await Promise.all([
     supabase
       .from("workout_assignments")
       .select(
@@ -110,6 +119,7 @@ export async function fetchMyAssignments(): Promise<AthleteAssignment[]> {
       )
       .order("scheduled_date", { ascending: true }),
     supabase.from("strava_activities").select(ACTIVITY_FIELDS),
+    supabase.from("strava_athlete_meta").select("hr_zones").maybeSingle(),
   ]);
 
   if (assignmentsRes.error || !assignmentsRes.data) {
@@ -117,9 +127,30 @@ export async function fetchMyAssignments(): Promise<AthleteAssignment[]> {
     return [];
   }
 
-  const activities = (activitiesRes.data ?? []) as unknown as StravaActivityLite[];
+  // Buckets de zona embedded por el join
+  type Joined = StravaActivityLite & {
+    strava_activity_details: { hr_zone_buckets: ZoneBucket[] | null } | null;
+  };
+  const rawActivities = (activitiesRes.data ?? []) as unknown as Joined[];
+  const activities: StravaActivityLite[] = rawActivities.map((r) => ({
+    id: r.id,
+    name: r.name,
+    sport_type: r.sport_type,
+    start_date_local: r.start_date_local,
+    distance_m: r.distance_m,
+    moving_time_s: r.moving_time_s,
+    total_elevation_gain: r.total_elevation_gain,
+    average_speed_ms: r.average_speed_ms,
+    average_heartrate: r.average_heartrate,
+    max_heartrate: r.max_heartrate,
+    average_watts: r.average_watts,
+    max_watts: r.max_watts,
+    calories: r.calories,
+    has_heartrate: r.has_heartrate,
+    hr_zone_buckets: r.strava_activity_details?.hr_zone_buckets ?? null,
+  }));
 
-  // Indexa actividades por fecha local (YYYY-MM-DD)
+  // Index por fecha local
   const activitiesByDate = new Map<string, StravaActivityLite[]>();
   for (const a of activities) {
     const date = isoDate(a.start_date_local);
@@ -127,6 +158,10 @@ export async function fetchMyAssignments(): Promise<AthleteAssignment[]> {
     list.push(a);
     activitiesByDate.set(date, list);
   }
+
+  const hrZones = (athleteMetaRes.data?.hr_zones as { zones?: ZoneRange[] } | null)
+    ?.zones ?? null;
+  void hrZones; // reservado por si en el futuro afinamos verdict con zonas custom
 
   return (assignmentsRes.data as unknown as RawAssignment[]).map<AthleteAssignment>(
     (a) => {
@@ -144,6 +179,10 @@ export async function fetchMyAssignments(): Promise<AthleteAssignment[]> {
         ? renderWorkout(a.workouts.structure, a.workouts.description, discipline)
         : (a.custom_description?.trim() ?? "");
 
+      const structure = isValidStructure(a.workouts?.structure)
+        ? (a.workouts!.structure as WorkoutStructure)
+        : null;
+
       // Emparejar por fecha; si hay disciplina, preferir las que encajan.
       const dateActivities = activitiesByDate.get(a.scheduled_date) ?? [];
       let matches: StravaActivityLite[] = dateActivities;
@@ -154,6 +193,17 @@ export async function fetchMyAssignments(): Promise<AthleteAssignment[]> {
         if (byDisc.length > 0) matches = byDisc;
       }
 
+      const strava_matches = matches.map((m) => ({
+        activity: m,
+        verdict: computeVerdict({
+          expectedStructure: structure,
+          expectedDiscipline: discipline,
+          actualDiscipline: sportToDiscipline(m.sport_type),
+          hrZoneBuckets: m.hr_zone_buckets ?? null,
+          actualMovingTime: m.moving_time_s ?? null,
+        }),
+      }));
+
       return {
         id: a.id,
         scheduled_date: a.scheduled_date,
@@ -163,13 +213,12 @@ export async function fetchMyAssignments(): Promise<AthleteAssignment[]> {
         title,
         discipline_code: discipline,
         description,
-        strava_matches: matches,
+        strava_matches,
       };
     },
   );
 }
 
-/** Para el resumen semanal de Mis entrenos. */
 export async function fetchMyActivitiesForSummary(): Promise<
   Array<{
     start_date_local: string;

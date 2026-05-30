@@ -20,6 +20,8 @@ import {
   intensityLabel,
 } from "@/lib/strava/format";
 import { WeeklySummary } from "@/components/strava/weekly-summary";
+import { VerdictBadge } from "@/components/strava/verdict-badge";
+import type { Verdict } from "@/lib/strava/match";
 
 const STATUS_LABEL: Record<AthleteAssignment["status"], string> = {
   planned: "Pendiente",
@@ -53,24 +55,15 @@ function groupByDate(items: AthleteAssignment[]) {
   return Array.from(map.entries()).sort(([a], [b]) => a.localeCompare(b));
 }
 
-/**
- * Bloque "Hecho" con métricas reales — compara visualmente con el planeado de
- * arriba. Si la disciplina de la actividad no coincide con la planeada, marca
- * "disciplina distinta".
- */
 function ActualBlock({
   match,
-  expectedDiscipline,
+  verdict,
 }: {
   match: StravaActivityLite;
-  expectedDiscipline: AthleteAssignment["discipline_code"];
+  verdict: Verdict;
 }) {
   const actualDiscipline = sportToDiscipline(match.sport_type);
   const meta = actualDiscipline ? DISCIPLINE_META[actualDiscipline] : null;
-  const mismatch =
-    expectedDiscipline != null &&
-    actualDiscipline != null &&
-    expectedDiscipline !== actualDiscipline;
   const showPower =
     actualDiscipline === "ciclismo" && match.average_watts != null;
 
@@ -79,7 +72,7 @@ function ActualBlock({
       href={`/strava/actividad/${match.id}`}
       className="mt-3 block rounded-lg border border-[#FC4C02]/30 bg-orange-50/40 p-3 transition hover:border-[#FC4C02]/50"
     >
-      <div className="mb-2 flex items-center justify-between">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <span className="text-base" aria-hidden>
             {meta?.emoji ?? "🟠"}
@@ -87,13 +80,9 @@ function ActualBlock({
           <span className="text-xs font-semibold text-[#9c2f01]">
             Hecho · Strava
           </span>
-          {mismatch && (
-            <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-medium text-amber-800">
-              disciplina distinta
-            </span>
-          )}
+          <VerdictBadge verdict={verdict} />
         </div>
-        <span className="truncate text-xs text-neutral-600">
+        <span className="max-w-[60%] truncate text-xs text-neutral-600">
           {match.name ?? "Actividad"}
         </span>
       </div>
@@ -115,6 +104,11 @@ function ActualBlock({
           <Mini label="Potencia" value={formatPower(match.average_watts)} />
         )}
       </div>
+      {verdict.reasons.length > 0 && (
+        <p className="mt-2 text-[10px] italic text-neutral-500">
+          {verdict.reasons[0]}
+        </p>
+      )}
     </Link>
   );
 }
@@ -168,7 +162,6 @@ export default async function MyTrainingsPage() {
                       key={a.id}
                       className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm"
                     >
-                      {/* Cabecera del entreno planeado */}
                       <div className="mb-2 flex items-start justify-between gap-2">
                         <div className="flex items-center gap-2">
                           {expectedMeta && (
@@ -196,7 +189,6 @@ export default async function MyTrainingsPage() {
                         </span>
                       </div>
 
-                      {/* Descripción del entreno planeado */}
                       {a.description ? (
                         <div className="rounded-md bg-neutral-50 px-3 py-2">
                           <div className="text-[10px] font-medium uppercase tracking-wide text-neutral-500">
@@ -212,12 +204,11 @@ export default async function MyTrainingsPage() {
                         </p>
                       )}
 
-                      {/* Bloque "Hecho" con actividades de Strava emparejadas */}
                       {a.strava_matches.map((m) => (
                         <ActualBlock
-                          key={m.id}
-                          match={m}
-                          expectedDiscipline={a.discipline_code}
+                          key={m.activity.id}
+                          match={m.activity}
+                          verdict={m.verdict}
                         />
                       ))}
 

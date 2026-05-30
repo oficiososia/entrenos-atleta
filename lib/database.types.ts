@@ -333,6 +333,60 @@ export type Database = {
         }
         Relationships: []
       }
+      strava_activity_details: {
+        Row: {
+          activity_id: number
+          best_efforts: Json | null
+          hr_zone_buckets: Json | null
+          power_zone_buckets: Json | null
+          splits_metric: Json | null
+          streams: Json | null
+          updated_at: string
+        }
+        Insert: {
+          activity_id: number
+          best_efforts?: Json | null
+          hr_zone_buckets?: Json | null
+          power_zone_buckets?: Json | null
+          splits_metric?: Json | null
+          streams?: Json | null
+          updated_at?: string
+        }
+        Update: {
+          activity_id?: number
+          best_efforts?: Json | null
+          hr_zone_buckets?: Json | null
+          power_zone_buckets?: Json | null
+          splits_metric?: Json | null
+          streams?: Json | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      strava_athlete_meta: {
+        Row: {
+          athlete_id: string
+          hr_zones: Json | null
+          power_zones: Json | null
+          stats: Json | null
+          updated_at: string
+        }
+        Insert: {
+          athlete_id: string
+          hr_zones?: Json | null
+          power_zones?: Json | null
+          stats?: Json | null
+          updated_at?: string
+        }
+        Update: {
+          athlete_id?: string
+          hr_zones?: Json | null
+          power_zones?: Json | null
+          stats?: Json | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       strava_activities: {
         Row: {
           athlete_id: string
@@ -341,12 +395,16 @@ export type Database = {
           average_watts: number | null
           calories: number | null
           commute: boolean | null
+          description: string | null
+          device_name: string | null
           distance_m: number | null
           elapsed_time_s: number | null
           fetched_at: string
+          gear_id: string | null
           has_heartrate: boolean | null
           id: number
           kilojoules: number | null
+          map_polyline: string | null
           matched_assignment_id: string | null
           max_heartrate: number | null
           max_watts: number | null
@@ -355,6 +413,7 @@ export type Database = {
           sport_type: string | null
           start_date: string
           start_date_local: string
+          suffer_score: number | null
           total_elevation_gain: number | null
           trainer: boolean | null
           weighted_average_watts: number | null
@@ -366,12 +425,16 @@ export type Database = {
           average_watts?: number | null
           calories?: number | null
           commute?: boolean | null
+          description?: string | null
+          device_name?: string | null
           distance_m?: number | null
           elapsed_time_s?: number | null
           fetched_at?: string
+          gear_id?: string | null
           has_heartrate?: boolean | null
           id: number
           kilojoules?: number | null
+          map_polyline?: string | null
           matched_assignment_id?: string | null
           max_heartrate?: number | null
           max_watts?: number | null
@@ -380,6 +443,7 @@ export type Database = {
           sport_type?: string | null
           start_date: string
           start_date_local: string
+          suffer_score?: number | null
           total_elevation_gain?: number | null
           trainer?: boolean | null
           weighted_average_watts?: number | null
@@ -391,12 +455,16 @@ export type Database = {
           average_watts?: number | null
           calories?: number | null
           commute?: boolean | null
+          description?: string | null
+          device_name?: string | null
           distance_m?: number | null
           elapsed_time_s?: number | null
           fetched_at?: string
+          gear_id?: string | null
           has_heartrate?: boolean | null
           id?: number
           kilojoules?: number | null
+          map_polyline?: string | null
           matched_assignment_id?: string | null
           max_heartrate?: number | null
           max_watts?: number | null
@@ -405,6 +473,7 @@ export type Database = {
           sport_type?: string | null
           start_date?: string
           start_date_local?: string
+          suffer_score?: number | null
           total_elevation_gain?: number | null
           trainer?: boolean | null
           weighted_average_watts?: number | null
@@ -518,6 +587,30 @@ export type Database = {
         Returns: undefined
       }
       strava_disconnect: { Args: Record<string, never>; Returns: undefined }
+      strava_upsert_activity_details: {
+        Args: {
+          p_id: number
+          p_description: string | null
+          p_suffer_score: number | null
+          p_device_name: string | null
+          p_gear_id: string | null
+          p_map_polyline: string | null
+          p_hr_zone_buckets: Json | null
+          p_power_zone_buckets: Json | null
+          p_splits_metric: Json | null
+          p_best_efforts: Json | null
+          p_streams: Json | null
+        }
+        Returns: undefined
+      }
+      strava_upsert_athlete_meta: {
+        Args: {
+          p_hr_zones: Json | null
+          p_power_zones: Json | null
+          p_stats: Json | null
+        }
+        Returns: undefined
+      }
       strava_upsert_activity: {
         Args: {
           p_id: number
