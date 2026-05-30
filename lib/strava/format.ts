@@ -13,7 +13,7 @@ export function formatDistance(m: number | null | undefined): string {
   return `${Math.round(m)} m`;
 }
 
-/* Duración: "1h 23min" / "45 min" / "30 s" */
+/* Duración humana redondeada: "1h 23min" / "45 min" / "30 s" — para resúmenes */
 export function formatDuration(s: number | null | undefined): string {
   if (s == null) return "—";
   const total = Math.round(s);
@@ -24,21 +24,51 @@ export function formatDuration(s: number | null | undefined): string {
   return `${m} min`;
 }
 
+/**
+ * Duración precisa: "4:59", "45:32", "1:23:45" — para splits/laps donde los
+ * segundos importan. SIEMPRE muestra segundos.
+ */
+export function formatTimePrecise(s: number | null | undefined): string {
+  if (s == null) return "—";
+  const total = Math.round(s);
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const sec = total % 60;
+  if (h > 0) {
+    return `${h}:${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
+  }
+  return `${m}:${String(sec).padStart(2, "0")}`;
+}
+
+/** Convierte segundos a "M:SS" arreglando el caso de carry (59.6 → 1:00). */
+function secondsToMmSs(secondsFloat: number): { min: number; sec: number } {
+  let min = Math.floor(secondsFloat / 60);
+  let sec = Math.round(secondsFloat % 60);
+  if (sec === 60) {
+    sec = 0;
+    min += 1;
+  }
+  return { min, sec };
+}
+
 /* Pace running: min:ss/km a partir de speed (m/s) */
 export function formatPace(speed_ms: number | null | undefined): string {
   if (!speed_ms || speed_ms <= 0) return "—";
-  const secPerKm = 1000 / speed_ms;
-  const min = Math.floor(secPerKm / 60);
-  const sec = Math.round(secPerKm % 60);
+  const { min, sec } = secondsToMmSs(1000 / speed_ms);
   return `${min}:${String(sec).padStart(2, "0")}/km`;
 }
 
 /* Pace natación: min:ss/100m */
 export function formatSwimPace(speed_ms: number | null | undefined): string {
   if (!speed_ms || speed_ms <= 0) return "—";
-  const secPer100 = 100 / speed_ms;
-  const min = Math.floor(secPer100 / 60);
-  const sec = Math.round(secPer100 % 60);
+  const { min, sec } = secondsToMmSs(100 / speed_ms);
+  return `${min}:${String(sec).padStart(2, "0")}/100m`;
+}
+
+/** Pace /100m a partir de segundos por 100m. */
+export function formatPaceFromSec(secPer100: number | null | undefined): string {
+  if (secPer100 == null || !Number.isFinite(secPer100) || secPer100 <= 0) return "—";
+  const { min, sec } = secondsToMmSs(secPer100);
   return `${min}:${String(sec).padStart(2, "0")}/100m`;
 }
 
@@ -94,6 +124,14 @@ export function formatPower(w: number | null | undefined): string {
 export function formatElevation(m: number | null | undefined): string {
   if (m == null) return "—";
   return `${Math.round(m)} m`;
+}
+
+/** Diferencia de elevación con signo correcto (sin "+0 m" raros). */
+export function formatElevationDelta(m: number | null | undefined): string {
+  if (m == null) return "—";
+  const r = Math.round(m);
+  if (r === 0) return "0 m";
+  return `${r > 0 ? "+" : ""}${r} m`;
 }
 
 export function formatCalories(c: number | null | undefined): string {

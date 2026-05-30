@@ -1,8 +1,9 @@
 import {
   formatDistance,
-  formatDuration,
+  formatElevationDelta,
   formatHR,
   formatPace,
+  formatTimePrecise,
 } from "@/lib/strava/format";
 
 export interface SplitMetric {
@@ -43,7 +44,7 @@ export function SplitsTable({ splits }: { splits: SplitMetric[] }) {
                   {s.split}
                 </td>
                 <td className="px-3 py-2 tabular-nums text-neutral-700">
-                  {formatDuration(s.moving_time)}
+                  {formatTimePrecise(s.moving_time)}
                 </td>
                 <td className="px-3 py-2 tabular-nums text-neutral-700">
                   {formatPace(s.average_speed)}
@@ -52,9 +53,7 @@ export function SplitsTable({ splits }: { splits: SplitMetric[] }) {
                   {formatHR(s.average_heartrate ?? null)}
                 </td>
                 <td className="px-3 py-2 text-right tabular-nums text-neutral-700">
-                  {s.elevation_difference != null
-                    ? `${s.elevation_difference > 0 ? "+" : ""}${Math.round(s.elevation_difference)} m`
-                    : "—"}
+                  {formatElevationDelta(s.elevation_difference ?? null)}
                 </td>
                 <td className="px-3 py-2">
                   <div className="h-1.5 w-24 rounded-full bg-neutral-100">

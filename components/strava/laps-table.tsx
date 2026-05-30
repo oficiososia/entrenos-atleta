@@ -1,10 +1,11 @@
 import {
   formatDistance,
-  formatDuration,
+  formatElevationDelta,
   formatHR,
   formatPace,
   formatPower,
   formatSpeed,
+  formatTimePrecise,
 } from "@/lib/strava/format";
 import type { DisciplineCode } from "@/lib/workouts/stringify";
 
@@ -69,7 +70,7 @@ export function LapsTable({
                 {formatDistance(l.distance)}
               </td>
               <td className="px-3 py-2 tabular-nums text-neutral-700">
-                {formatDuration(l.moving_time)}
+                {formatTimePrecise(l.moving_time)}
               </td>
               <td className="px-3 py-2 tabular-nums text-neutral-700">
                 {intensityFmt(l.average_speed ?? null)}
@@ -83,9 +84,7 @@ export function LapsTable({
                 </td>
               )}
               <td className="px-3 py-2 text-right tabular-nums text-neutral-700">
-                {l.total_elevation_gain != null
-                  ? `${l.total_elevation_gain > 0 ? "+" : ""}${Math.round(l.total_elevation_gain)} m`
-                  : "—"}
+                {formatElevationDelta(l.total_elevation_gain ?? null)}
               </td>
             </tr>
           ))}

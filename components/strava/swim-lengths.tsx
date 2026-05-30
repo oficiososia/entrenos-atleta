@@ -1,12 +1,8 @@
-import { formatDuration } from "@/lib/strava/format";
+import {
+  formatPaceFromSec,
+  formatTimePrecise,
+} from "@/lib/strava/format";
 import type { SwimLengthRow } from "@/lib/strava/swim";
-
-function formatPaceSec(secPer100: number | null): string {
-  if (secPer100 == null || !Number.isFinite(secPer100)) return "—";
-  const min = Math.floor(secPer100 / 60);
-  const sec = Math.round(secPer100 % 60);
-  return `${min}:${String(sec).padStart(2, "0")}/100m`;
-}
 
 export function SwimLengths({ rows }: { rows: SwimLengthRow[] }) {
   if (!rows || rows.length === 0) return null;
@@ -43,10 +39,10 @@ export function SwimLengths({ rows }: { rows: SwimLengthRow[] }) {
                   {r.index}
                 </td>
                 <td className="px-3 py-2 tabular-nums text-neutral-700">
-                  {formatDuration(Math.round(r.moving_time))}
+                  {formatTimePrecise(r.moving_time)}
                 </td>
                 <td className="px-3 py-2 tabular-nums text-neutral-700">
-                  {formatPaceSec(r.pace_per_100m)}
+                  {formatPaceFromSec(r.pace_per_100m)}
                 </td>
                 <td className="px-3 py-2 tabular-nums text-neutral-700">
                   {r.strokes ?? "—"}

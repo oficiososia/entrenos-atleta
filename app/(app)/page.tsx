@@ -22,6 +22,7 @@ import {
 import { WeeklySummary } from "@/components/strava/weekly-summary";
 import { VerdictBadge } from "@/components/strava/verdict-badge";
 import type { Verdict } from "@/lib/strava/match";
+import { updateAssignmentStatus } from "./actions";
 
 const STATUS_LABEL: Record<AthleteAssignment["status"], string> = {
   planned: "Pendiente",
@@ -211,6 +212,43 @@ export default async function MyTrainingsPage() {
                           verdict={m.verdict}
                         />
                       ))}
+
+                      <form
+                        action={updateAssignmentStatus}
+                        className="mt-3 flex flex-wrap gap-1.5"
+                      >
+                        <input type="hidden" name="id" value={a.id} />
+                        {a.status !== "completed" && (
+                          <button
+                            type="submit"
+                            name="status"
+                            value="completed"
+                            className="rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-700"
+                          >
+                            ✓ Marcar hecho
+                          </button>
+                        )}
+                        {a.status !== "skipped" && (
+                          <button
+                            type="submit"
+                            name="status"
+                            value="skipped"
+                            className="rounded-md border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-800 hover:bg-amber-100"
+                          >
+                            Saltar
+                          </button>
+                        )}
+                        {a.status !== "planned" && (
+                          <button
+                            type="submit"
+                            name="status"
+                            value="planned"
+                            className="rounded-md border border-neutral-300 px-3 py-1.5 text-xs font-medium text-neutral-700 hover:bg-neutral-100"
+                          >
+                            ↺ Reabrir
+                          </button>
+                        )}
+                      </form>
 
                       {a.athlete_feedback && (
                         <p className="mt-2 rounded-md bg-neutral-50 px-3 py-2 text-sm text-neutral-700">
