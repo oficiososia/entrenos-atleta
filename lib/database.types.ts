@@ -336,48 +336,78 @@ export type Database = {
       strava_activities: {
         Row: {
           athlete_id: string
+          average_heartrate: number | null
           average_speed_ms: number | null
+          average_watts: number | null
+          calories: number | null
+          commute: boolean | null
           distance_m: number | null
           elapsed_time_s: number | null
           fetched_at: string
+          has_heartrate: boolean | null
           id: number
+          kilojoules: number | null
           matched_assignment_id: string | null
+          max_heartrate: number | null
+          max_watts: number | null
           moving_time_s: number | null
           name: string | null
           sport_type: string | null
           start_date: string
           start_date_local: string
           total_elevation_gain: number | null
+          trainer: boolean | null
+          weighted_average_watts: number | null
         }
         Insert: {
           athlete_id: string
+          average_heartrate?: number | null
           average_speed_ms?: number | null
+          average_watts?: number | null
+          calories?: number | null
+          commute?: boolean | null
           distance_m?: number | null
           elapsed_time_s?: number | null
           fetched_at?: string
+          has_heartrate?: boolean | null
           id: number
+          kilojoules?: number | null
           matched_assignment_id?: string | null
+          max_heartrate?: number | null
+          max_watts?: number | null
           moving_time_s?: number | null
           name?: string | null
           sport_type?: string | null
           start_date: string
           start_date_local: string
           total_elevation_gain?: number | null
+          trainer?: boolean | null
+          weighted_average_watts?: number | null
         }
         Update: {
           athlete_id?: string
+          average_heartrate?: number | null
           average_speed_ms?: number | null
+          average_watts?: number | null
+          calories?: number | null
+          commute?: boolean | null
           distance_m?: number | null
           elapsed_time_s?: number | null
           fetched_at?: string
+          has_heartrate?: boolean | null
           id?: number
+          kilojoules?: number | null
           matched_assignment_id?: string | null
+          max_heartrate?: number | null
+          max_watts?: number | null
           moving_time_s?: number | null
           name?: string | null
           sport_type?: string | null
           start_date?: string
           start_date_local?: string
           total_elevation_gain?: number | null
+          trainer?: boolean | null
+          weighted_average_watts?: number | null
         }
         Relationships: []
       }
@@ -500,6 +530,16 @@ export type Database = {
           p_elapsed_time_s: number | null
           p_total_elevation_gain: number | null
           p_average_speed_ms: number | null
+          p_average_heartrate?: number | null
+          p_max_heartrate?: number | null
+          p_average_watts?: number | null
+          p_weighted_average_watts?: number | null
+          p_max_watts?: number | null
+          p_kilojoules?: number | null
+          p_calories?: number | null
+          p_has_heartrate?: boolean | null
+          p_trainer?: boolean | null
+          p_commute?: boolean | null
         }
         Returns: undefined
       }

@@ -15,12 +15,22 @@ interface StravaSummaryActivity {
   elapsed_time: number | null;
   total_elevation_gain: number | null;
   average_speed: number | null;
+  average_heartrate?: number | null;
+  max_heartrate?: number | null;
+  average_watts?: number | null;
+  weighted_average_watts?: number | null;
+  max_watts?: number | null;
+  kilojoules?: number | null;
+  calories?: number | null;
+  has_heartrate?: boolean | null;
+  trainer?: boolean | null;
+  commute?: boolean | null;
 }
 
 /**
- * POST /api/strava/sync
- * Trae la ultima pagina de actividades del atleta autenticado desde Strava
- * y las upsertea en strava_activities via RPC.
+ * POST /api/strava/sync — trae las últimas 50 actividades del atleta
+ * autenticado y las upsertea via RPC. Incluye métricas extra (FC, potencia,
+ * calorías) que la UI muestra en las tarjetas.
  */
 export async function POST(request: NextRequest) {
   await requireUser();
@@ -52,6 +62,16 @@ export async function POST(request: NextRequest) {
       p_elapsed_time_s: a.elapsed_time,
       p_total_elevation_gain: a.total_elevation_gain,
       p_average_speed_ms: a.average_speed,
+      p_average_heartrate: a.average_heartrate ?? null,
+      p_max_heartrate: a.max_heartrate ?? null,
+      p_average_watts: a.average_watts ?? null,
+      p_weighted_average_watts: a.weighted_average_watts ?? null,
+      p_max_watts: a.max_watts ?? null,
+      p_kilojoules: a.kilojoules ?? null,
+      p_calories: a.calories ?? null,
+      p_has_heartrate: a.has_heartrate ?? false,
+      p_trainer: a.trainer ?? false,
+      p_commute: a.commute ?? false,
     });
     if (error) {
       console.error("[strava.sync] upsert", a.id, error);
@@ -61,7 +81,6 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  // Si la llamada viene de un form HTML, redirige; si es fetch JSON, responde JSON.
   const wantsJson = request.headers.get("accept")?.includes("application/json");
   if (wantsJson) {
     return NextResponse.json({ ok: true, inserted, failed });

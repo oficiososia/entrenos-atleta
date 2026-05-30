@@ -9,6 +9,7 @@ import {
   stringifyStructure,
   type DisciplineCode,
 } from "@/lib/workouts/stringify";
+import { sportToDiscipline } from "@/lib/strava/discipline";
 
 export type AssignmentStatus = "planned" | "completed" | "skipped";
 
@@ -16,9 +17,17 @@ export interface StravaActivityLite {
   id: number;
   name: string | null;
   sport_type: string | null;
+  start_date_local: string;
   distance_m: number | null;
   moving_time_s: number | null;
   total_elevation_gain: number | null;
+  average_speed_ms: number | null;
+  average_heartrate: number | null;
+  max_heartrate: number | null;
+  average_watts: number | null;
+  max_watts: number | null;
+  calories: number | null;
+  has_heartrate: boolean | null;
 }
 
 export interface AthleteAssignment {
@@ -30,7 +39,6 @@ export interface AthleteAssignment {
   title: string;
   discipline_code: DisciplineCode | null;
   description: string;
-  /** Actividades de Strava que coinciden por fecha (y disciplina si encaja). */
   strava_matches: StravaActivityLite[];
 }
 
@@ -40,28 +48,6 @@ function asDiscipline(code: string | null | undefined): DisciplineCode | null {
   return code && (DISCIPLINES as string[]).includes(code)
     ? (code as DisciplineCode)
     : null;
-}
-
-/** Mapea el sport_type de Strava a la disciplina interna. */
-function sportToDiscipline(sport: string | null): DisciplineCode | null {
-  if (!sport) return null;
-  switch (sport) {
-    case "Run":
-    case "TrailRun":
-    case "VirtualRun":
-      return "carrera";
-    case "Ride":
-    case "VirtualRide":
-    case "GravelRide":
-    case "MountainBikeRide":
-    case "EBikeRide":
-    case "EMountainBikeRide":
-      return "ciclismo";
-    case "Swim":
-      return "natacion";
-    default:
-      return null;
-  }
 }
 
 function renderWorkout(
@@ -94,20 +80,14 @@ interface RawAssignment {
   } | null;
 }
 
-interface RawStravaActivity {
-  id: number;
-  name: string | null;
-  sport_type: string | null;
-  start_date_local: string;
-  distance_m: number | null;
-  moving_time_s: number | null;
-  total_elevation_gain: number | null;
-}
-
-/** Devuelve "YYYY-MM-DD" en UTC del timestamp dado. */
 function isoDate(ts: string): string {
   return ts.slice(0, 10);
 }
+
+const ACTIVITY_FIELDS =
+  "id, name, sport_type, start_date_local, distance_m, moving_time_s, " +
+  "total_elevation_gain, average_speed_ms, average_heartrate, max_heartrate, " +
+  "average_watts, max_watts, calories, has_heartrate";
 
 export async function fetchMyAssignments(): Promise<AthleteAssignment[]> {
   const supabase = await createClient();
@@ -129,11 +109,7 @@ export async function fetchMyAssignments(): Promise<AthleteAssignment[]> {
       `,
       )
       .order("scheduled_date", { ascending: true }),
-    supabase
-      .from("strava_activities")
-      .select(
-        "id, name, sport_type, start_date_local, distance_m, moving_time_s, total_elevation_gain",
-      ),
+    supabase.from("strava_activities").select(ACTIVITY_FIELDS),
   ]);
 
   if (assignmentsRes.error || !assignmentsRes.data) {
@@ -141,9 +117,11 @@ export async function fetchMyAssignments(): Promise<AthleteAssignment[]> {
     return [];
   }
 
+  const activities = (activitiesRes.data ?? []) as unknown as StravaActivityLite[];
+
   // Indexa actividades por fecha local (YYYY-MM-DD)
-  const activitiesByDate = new Map<string, RawStravaActivity[]>();
-  for (const a of (activitiesRes.data ?? []) as RawStravaActivity[]) {
+  const activitiesByDate = new Map<string, StravaActivityLite[]>();
+  for (const a of activities) {
     const date = isoDate(a.start_date_local);
     const list = activitiesByDate.get(date) ?? [];
     list.push(a);
@@ -168,7 +146,7 @@ export async function fetchMyAssignments(): Promise<AthleteAssignment[]> {
 
       // Emparejar por fecha; si hay disciplina, preferir las que encajan.
       const dateActivities = activitiesByDate.get(a.scheduled_date) ?? [];
-      let matches: RawStravaActivity[] = dateActivities;
+      let matches: StravaActivityLite[] = dateActivities;
       if (discipline) {
         const byDisc = dateActivities.filter(
           (x) => sportToDiscipline(x.sport_type) === discipline,
@@ -185,17 +163,30 @@ export async function fetchMyAssignments(): Promise<AthleteAssignment[]> {
         title,
         discipline_code: discipline,
         description,
-        strava_matches: matches.map<StravaActivityLite>((m) => ({
-          id: m.id,
-          name: m.name,
-          sport_type: m.sport_type,
-          distance_m: m.distance_m,
-          moving_time_s: m.moving_time_s,
-          total_elevation_gain: m.total_elevation_gain,
-        })),
+        strava_matches: matches,
       };
     },
   );
+}
+
+/** Para el resumen semanal de Mis entrenos. */
+export async function fetchMyActivitiesForSummary(): Promise<
+  Array<{
+    start_date_local: string;
+    sport_type: string | null;
+    distance_m: number | null;
+    moving_time_s: number | null;
+    total_elevation_gain: number | null;
+  }>
+> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("strava_activities")
+    .select("start_date_local, sport_type, distance_m, moving_time_s, total_elevation_gain")
+    .order("start_date_local", { ascending: false })
+    .limit(100);
+  if (error || !data) return [];
+  return data;
 }
 
 export async function logAssignment(

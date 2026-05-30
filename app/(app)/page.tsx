@@ -1,8 +1,25 @@
+import Link from "next/link";
+
 import {
   fetchMyAssignments,
+  fetchMyActivitiesForSummary,
   type AthleteAssignment,
   type StravaActivityLite,
 } from "@/lib/athlete/queries";
+import {
+  DISCIPLINE_META,
+  sportToDiscipline,
+} from "@/lib/strava/discipline";
+import {
+  formatDistance,
+  formatDuration,
+  formatElevation,
+  formatHR,
+  formatIntensity,
+  formatPower,
+  intensityLabel,
+} from "@/lib/strava/format";
+import { WeeklySummary } from "@/components/strava/weekly-summary";
 
 const STATUS_LABEL: Record<AthleteAssignment["status"], string> = {
   planned: "Pendiente",
@@ -11,33 +28,19 @@ const STATUS_LABEL: Record<AthleteAssignment["status"], string> = {
 };
 
 const STATUS_STYLE: Record<AthleteAssignment["status"], string> = {
-  planned: "bg-neutral-100 text-neutral-700",
-  completed: "bg-emerald-100 text-emerald-800",
-  skipped: "bg-amber-100 text-amber-800",
+  planned: "bg-neutral-100 text-neutral-700 ring-1 ring-neutral-200",
+  completed: "bg-emerald-100 text-emerald-800 ring-1 ring-emerald-200",
+  skipped: "bg-amber-100 text-amber-800 ring-1 ring-amber-200",
 };
 
 function formatDate(iso: string): string {
   const [y, m, d] = iso.split("-").map(Number);
-  const date = new Date(Date.UTC(y, m - 1, d));
-  return date.toLocaleDateString("es-ES", {
-    weekday: "short",
+  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("es-ES", {
+    weekday: "long",
     day: "numeric",
-    month: "short",
+    month: "long",
     timeZone: "UTC",
   });
-}
-
-function formatDistance(m: number | null): string {
-  if (m == null) return "";
-  if (m >= 1000) return `${(m / 1000).toFixed(1)} km`;
-  return `${Math.round(m)} m`;
-}
-
-function formatDuration(s: number | null): string {
-  if (s == null) return "";
-  const h = Math.floor(s / 3600);
-  const min = Math.floor((s % 3600) / 60);
-  return h > 0 ? `${h}h ${min}m` : `${min} min`;
 }
 
 function groupByDate(items: AthleteAssignment[]) {
@@ -50,32 +53,99 @@ function groupByDate(items: AthleteAssignment[]) {
   return Array.from(map.entries()).sort(([a], [b]) => a.localeCompare(b));
 }
 
-function StravaMatchBadge({ activity }: { activity: StravaActivityLite }) {
-  const distance = formatDistance(activity.distance_m);
-  const duration = formatDuration(activity.moving_time_s);
-  const parts = [duration, distance].filter(Boolean);
+/**
+ * Bloque "Hecho" con métricas reales — compara visualmente con el planeado de
+ * arriba. Si la disciplina de la actividad no coincide con la planeada, marca
+ * "disciplina distinta".
+ */
+function ActualBlock({
+  match,
+  expectedDiscipline,
+}: {
+  match: StravaActivityLite;
+  expectedDiscipline: AthleteAssignment["discipline_code"];
+}) {
+  const actualDiscipline = sportToDiscipline(match.sport_type);
+  const meta = actualDiscipline ? DISCIPLINE_META[actualDiscipline] : null;
+  const mismatch =
+    expectedDiscipline != null &&
+    actualDiscipline != null &&
+    expectedDiscipline !== actualDiscipline;
+  const showPower =
+    actualDiscipline === "ciclismo" && match.average_watts != null;
+
   return (
-    <div className="mt-2 flex items-center gap-2 rounded-md border border-[#FC4C02]/30 bg-orange-50/60 px-3 py-1.5 text-xs">
-      <span
-        className="inline-block size-2 rounded-full bg-[#FC4C02]"
-        aria-hidden
-      />
-      <span className="font-medium text-[#9c2f01]">Strava</span>
-      <span className="text-neutral-700">
-        {activity.name ?? activity.sport_type ?? "Actividad"} ·{" "}
-        {parts.join(" · ")}
+    <Link
+      href={`/strava/actividad/${match.id}`}
+      className="mt-3 block rounded-lg border border-[#FC4C02]/30 bg-orange-50/40 p-3 transition hover:border-[#FC4C02]/50"
+    >
+      <div className="mb-2 flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <span className="text-base" aria-hidden>
+            {meta?.emoji ?? "🟠"}
+          </span>
+          <span className="text-xs font-semibold text-[#9c2f01]">
+            Hecho · Strava
+          </span>
+          {mismatch && (
+            <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-medium text-amber-800">
+              disciplina distinta
+            </span>
+          )}
+        </div>
+        <span className="truncate text-xs text-neutral-600">
+          {match.name ?? "Actividad"}
+        </span>
+      </div>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <Mini label="Distancia" value={formatDistance(match.distance_m)} />
+        <Mini label="Tiempo" value={formatDuration(match.moving_time_s)} />
+        <Mini
+          label={intensityLabel(actualDiscipline)}
+          value={formatIntensity(match.average_speed_ms, actualDiscipline)}
+        />
+        <Mini label="Desnivel" value={formatElevation(match.total_elevation_gain)} />
+        {match.has_heartrate && (
+          <>
+            <Mini label="FC media" value={formatHR(match.average_heartrate)} />
+            <Mini label="FC máx" value={formatHR(match.max_heartrate)} />
+          </>
+        )}
+        {showPower && (
+          <Mini label="Potencia" value={formatPower(match.average_watts)} />
+        )}
+      </div>
+    </Link>
+  );
+}
+
+function Mini({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex flex-col">
+      <span className="text-[9px] font-medium uppercase tracking-wide text-neutral-500">
+        {label}
+      </span>
+      <span className="text-sm font-medium tabular-nums text-neutral-900">
+        {value}
       </span>
     </div>
   );
 }
 
 export default async function MyTrainingsPage() {
-  const assignments = await fetchMyAssignments();
+  const [assignments, summaryActivities] = await Promise.all([
+    fetchMyAssignments(),
+    fetchMyActivitiesForSummary(),
+  ]);
   const groups = groupByDate(assignments);
 
   return (
-    <div className="mx-auto w-full max-w-2xl px-4 py-6">
-      <h1 className="mb-6 text-2xl font-semibold">Mis entrenos</h1>
+    <div className="mx-auto w-full max-w-3xl px-4 py-6">
+      <h1 className="mb-4 text-2xl font-semibold">Mis entrenos</h1>
+
+      <div className="mb-6">
+        <WeeklySummary activities={summaryActivities} />
+      </div>
 
       {groups.length === 0 ? (
         <p className="rounded-md bg-white p-6 text-center text-neutral-600 shadow-sm">
@@ -89,38 +159,76 @@ export default async function MyTrainingsPage() {
                 {formatDate(date)}
               </h2>
               <ul className="flex flex-col gap-2">
-                {items.map((a) => (
-                  <li
-                    key={a.id}
-                    className="rounded-lg border border-neutral-200 bg-white p-4 shadow-sm"
-                  >
-                    <div className="mb-1 flex items-center justify-between gap-2">
-                      <h3 className="font-medium">{a.title}</h3>
-                      <span
-                        className={`rounded-full px-2 py-0.5 text-xs ${STATUS_STYLE[a.status]}`}
-                      >
-                        {STATUS_LABEL[a.status]}
-                      </span>
-                    </div>
-                    {a.description ? (
-                      <p className="whitespace-pre-wrap text-sm text-neutral-700">
-                        {a.description}
-                      </p>
-                    ) : (
-                      <p className="text-sm italic text-neutral-400">
-                        Sin descripción.
-                      </p>
-                    )}
-                    {a.strava_matches.map((m) => (
-                      <StravaMatchBadge key={m.id} activity={m} />
-                    ))}
-                    {a.athlete_feedback && (
-                      <p className="mt-2 rounded-md bg-neutral-50 px-3 py-2 text-sm text-neutral-700">
-                        <strong>Tu feedback:</strong> {a.athlete_feedback}
-                      </p>
-                    )}
-                  </li>
-                ))}
+                {items.map((a) => {
+                  const expectedMeta = a.discipline_code
+                    ? DISCIPLINE_META[a.discipline_code]
+                    : null;
+                  return (
+                    <li
+                      key={a.id}
+                      className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm"
+                    >
+                      {/* Cabecera del entreno planeado */}
+                      <div className="mb-2 flex items-start justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          {expectedMeta && (
+                            <span className="text-base" aria-hidden>
+                              {expectedMeta.emoji}
+                            </span>
+                          )}
+                          <div>
+                            <h3 className="font-semibold text-neutral-900">
+                              {a.title}
+                            </h3>
+                            {expectedMeta && (
+                              <span
+                                className={`mt-0.5 inline-block rounded-full px-2 py-0.5 text-[10px] font-medium ${expectedMeta.bg} ${expectedMeta.fg}`}
+                              >
+                                {expectedMeta.label}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                        <span
+                          className={`shrink-0 rounded-full px-2 py-0.5 text-xs ${STATUS_STYLE[a.status]}`}
+                        >
+                          {STATUS_LABEL[a.status]}
+                        </span>
+                      </div>
+
+                      {/* Descripción del entreno planeado */}
+                      {a.description ? (
+                        <div className="rounded-md bg-neutral-50 px-3 py-2">
+                          <div className="text-[10px] font-medium uppercase tracking-wide text-neutral-500">
+                            Planeado
+                          </div>
+                          <p className="whitespace-pre-wrap text-sm text-neutral-800">
+                            {a.description}
+                          </p>
+                        </div>
+                      ) : (
+                        <p className="text-sm italic text-neutral-400">
+                          Sin descripción.
+                        </p>
+                      )}
+
+                      {/* Bloque "Hecho" con actividades de Strava emparejadas */}
+                      {a.strava_matches.map((m) => (
+                        <ActualBlock
+                          key={m.id}
+                          match={m}
+                          expectedDiscipline={a.discipline_code}
+                        />
+                      ))}
+
+                      {a.athlete_feedback && (
+                        <p className="mt-2 rounded-md bg-neutral-50 px-3 py-2 text-sm text-neutral-700">
+                          <strong>Tu feedback:</strong> {a.athlete_feedback}
+                        </p>
+                      )}
+                    </li>
+                  );
+                })}
               </ul>
             </li>
           ))}
