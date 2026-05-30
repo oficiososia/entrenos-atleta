@@ -17,6 +17,7 @@ interface StravaDetailedActivity {
   map?: { summary_polyline?: string | null; polyline?: string | null } | null;
   splits_metric?: unknown;
   best_efforts?: unknown;
+  laps?: unknown;
 }
 
 interface StravaZoneResponse {
@@ -169,6 +170,7 @@ export async function fetchAndStoreActivityDetail(
       p_splits_metric: (detail.splits_metric as unknown) ?? null,
       p_best_efforts: (detail.best_efforts as unknown) ?? null,
       p_streams: (compact as unknown) ?? null,
+      p_laps: (detail.laps as unknown) ?? null,
     });
     if (error) return { ok: false, error: error.message };
     return { ok: true };

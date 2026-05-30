@@ -6,9 +6,11 @@ import { fetchAndStoreActivityDetail } from "@/lib/strava/detail";
 import {
   DISCIPLINE_META,
   sportLabel,
-  sportToDiscipline,
 } from "@/lib/strava/discipline";
+import { getSportConfig } from "@/lib/strava/discipline-config";
 import {
+  cadenceLabel,
+  formatCadence,
   formatCalories,
   formatDateLong,
   formatDistance,
@@ -17,9 +19,11 @@ import {
   formatHR,
   formatIntensity,
   formatPower,
+  formatSpeed,
   formatTimeShort,
   intensityLabel,
 } from "@/lib/strava/format";
+import { lapsToLengths, totalLengths, averageSwolf, type SwimLap } from "@/lib/strava/swim";
 import { ActivityMap } from "@/components/strava/activity-map";
 import { ZoneBars } from "@/components/strava/zone-bars";
 import { SplitsTable, type SplitMetric } from "@/components/strava/splits-table";
@@ -28,6 +32,8 @@ import {
   StreamsChart,
   type CompactStreams,
 } from "@/components/strava/streams-chart";
+import { LapsTable, type LapRow } from "@/components/strava/laps-table";
+import { SwimLengths } from "@/components/strava/swim-lengths";
 import type { ZoneBucket } from "@/lib/strava/zones";
 
 export const dynamic = "force-dynamic";
@@ -42,6 +48,11 @@ interface ActivityFull {
   elapsed_time_s: number | null;
   total_elevation_gain: number | null;
   average_speed_ms: number | null;
+  max_speed: number | null;
+  average_cadence: number | null;
+  average_swim_cadence: number | null;
+  pool_length: number | null;
+  device_watts: boolean | null;
   average_heartrate: number | null;
   max_heartrate: number | null;
   average_watts: number | null;
@@ -64,6 +75,7 @@ interface DetailRow {
   splits_metric: SplitMetric[] | null;
   best_efforts: BestEffort[] | null;
   streams: CompactStreams | null;
+  laps: LapRow[] | null;
 }
 
 async function fetchActivity(id: number): Promise<ActivityFull | null> {
@@ -72,9 +84,11 @@ async function fetchActivity(id: number): Promise<ActivityFull | null> {
     .from("strava_activities")
     .select(
       "id, name, sport_type, start_date_local, distance_m, moving_time_s, elapsed_time_s, " +
-        "total_elevation_gain, average_speed_ms, average_heartrate, max_heartrate, " +
-        "average_watts, weighted_average_watts, max_watts, kilojoules, calories, " +
-        "has_heartrate, trainer, commute, description, suffer_score, device_name, map_polyline",
+        "total_elevation_gain, average_speed_ms, max_speed, average_cadence, " +
+        "average_swim_cadence, pool_length, device_watts, " +
+        "average_heartrate, max_heartrate, average_watts, weighted_average_watts, " +
+        "max_watts, kilojoules, calories, has_heartrate, trainer, commute, " +
+        "description, suffer_score, device_name, map_polyline",
     )
     .eq("id", id)
     .maybeSingle();
@@ -86,7 +100,9 @@ async function fetchDetail(id: number): Promise<DetailRow | null> {
   const supabase = await createClient();
   const { data } = await supabase
     .from("strava_activity_details")
-    .select("hr_zone_buckets, power_zone_buckets, splits_metric, best_efforts, streams")
+    .select(
+      "hr_zone_buckets, power_zone_buckets, splits_metric, best_efforts, streams, laps",
+    )
     .eq("activity_id", id)
     .maybeSingle();
   return (data as unknown as DetailRow) ?? null;
@@ -105,7 +121,6 @@ export default async function ActivityDetailPage({
   if (!activity) notFound();
 
   let detail = await fetchDetail(numericId);
-  // Autofetch one-shot si no hay detalle todavía
   if (!detail) {
     const r = await fetchAndStoreActivityDetail(numericId);
     if (r.ok) {
@@ -114,9 +129,24 @@ export default async function ActivityDetailPage({
     }
   }
 
-  const discipline = sportToDiscipline(activity.sport_type);
-  const meta = discipline ? DISCIPLINE_META[discipline] : null;
+  const cfg = getSportConfig(activity.sport_type);
+  const meta = cfg.discipline ? DISCIPLINE_META[cfg.discipline] : null;
   const stravaUrl = `https://www.strava.com/activities/${activity.id}`;
+
+  // Cálculos específicos de natación
+  const swimLengths = cfg.showSwimLengths
+    ? lapsToLengths(detail?.laps as unknown as SwimLap[] | null, activity.pool_length)
+    : [];
+  const swolfAvg = cfg.showSwimLengths ? averageSwolf(swimLengths) : null;
+  const lengthsCount =
+    cfg.showSwimLengths ? totalLengths(activity.distance_m, activity.pool_length) : null;
+
+  const showMap = cfg.showMap && !!activity.map_polyline;
+  const showPower = cfg.showPower && activity.average_watts != null;
+  const cadenceValue =
+    cfg.cadenceKind === "strokes"
+      ? activity.average_swim_cadence
+      : activity.average_cadence;
 
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-6">
@@ -157,6 +187,14 @@ export default async function ActivityDetailPage({
                   Sufrimiento {activity.suffer_score}
                 </span>
               )}
+              {cfg.discipline === "ciclismo" && activity.device_watts === false && (
+                <span
+                  className="rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] text-neutral-700"
+                  title="Potencia estimada sin medidor real"
+                >
+                  potencia estimada
+                </span>
+              )}
             </div>
             <h1 className="mt-1 text-xl font-semibold text-neutral-900">
               {activity.name ?? "Actividad sin nombre"}
@@ -165,6 +203,9 @@ export default async function ActivityDetailPage({
               {formatDateLong(activity.start_date_local)} ·{" "}
               {formatTimeShort(activity.start_date_local)}
               {activity.device_name && <> · {activity.device_name}</>}
+              {cfg.showSwimLengths && activity.pool_length && (
+                <> · Piscina {Math.round(activity.pool_length)}m</>
+              )}
             </p>
           </div>
         </div>
@@ -175,35 +216,60 @@ export default async function ActivityDetailPage({
         )}
       </header>
 
-      {/* Mapa */}
-      {activity.map_polyline && (
+      {/* Mapa si aplica */}
+      {showMap && (
         <div className="mb-6">
           <ActivityMap polyline={activity.map_polyline} />
         </div>
       )}
 
-      {/* Métricas principales */}
+      {/* Tiles principales */}
       <section className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Tile label="Distancia" value={formatDistance(activity.distance_m)} primary />
         <Tile label="Tiempo móvil" value={formatDuration(activity.moving_time_s)} primary />
         <Tile
-          label={intensityLabel(discipline)}
-          value={formatIntensity(activity.average_speed_ms, discipline)}
+          label={intensityLabel(cfg.discipline)}
+          value={formatIntensity(activity.average_speed_ms, cfg.discipline)}
           primary
         />
-        <Tile label="Desnivel+" value={formatElevation(activity.total_elevation_gain)} primary />
+        {cfg.showElevation ? (
+          <Tile
+            label="Desnivel+"
+            value={formatElevation(activity.total_elevation_gain)}
+            primary
+          />
+        ) : cfg.showSwimLengths ? (
+          <Tile
+            label="Largos"
+            value={lengthsCount != null ? String(lengthsCount) : "—"}
+            primary
+          />
+        ) : (
+          <Tile label="Calorías" value={formatCalories(activity.calories)} primary />
+        )}
 
+        {/* Secundarias */}
         {activity.elapsed_time_s != null &&
           activity.elapsed_time_s !== activity.moving_time_s && (
             <Tile label="Tiempo total" value={formatDuration(activity.elapsed_time_s)} />
           )}
+        {cfg.showMaxSpeed && activity.max_speed != null && (
+          <Tile
+            label={cfg.discipline === "carrera" ? "Ritmo máx" : "Vel. máx"}
+            value={
+              cfg.discipline === "carrera"
+                ? formatIntensity(activity.max_speed, cfg.discipline)
+                : formatSpeed(activity.max_speed)
+            }
+          />
+        )}
         {activity.has_heartrate && (
           <>
             <Tile label="FC media" value={formatHR(activity.average_heartrate)} />
             <Tile label="FC máxima" value={formatHR(activity.max_heartrate)} />
           </>
         )}
-        {discipline === "ciclismo" && activity.average_watts != null && (
+        {showPower && (
           <>
             <Tile label="Potencia media" value={formatPower(activity.average_watts)} />
             {activity.weighted_average_watts != null && (
@@ -220,12 +286,22 @@ export default async function ActivityDetailPage({
             )}
           </>
         )}
-        {activity.calories != null && (
+        {cfg.cadenceKind != null && cadenceValue != null && (
+          <Tile
+            label={cadenceLabel(cfg.cadenceKind)}
+            value={formatCadence(cadenceValue, cfg.cadenceKind)}
+          />
+        )}
+        {cfg.showSwimLengths && swolfAvg != null && (
+          <Tile label="SWOLF medio" value={String(swolfAvg)} />
+        )}
+        {/* Calorias como tile secundario salvo si ya está como primario en swim */}
+        {!cfg.showSwimLengths && cfg.showElevation && activity.calories != null && (
           <Tile label="Calorías" value={formatCalories(activity.calories)} />
         )}
       </section>
 
-      {/* Tiempo en zonas */}
+      {/* Zonas */}
       {(detail?.hr_zone_buckets?.length || detail?.power_zone_buckets?.length) && (
         <div className="mb-6 grid grid-cols-1 gap-3 lg:grid-cols-2">
           {detail.hr_zone_buckets && detail.hr_zone_buckets.length > 0 && (
@@ -235,25 +311,33 @@ export default async function ActivityDetailPage({
               title="Tiempo en zonas de FC"
             />
           )}
-          {detail.power_zone_buckets && detail.power_zone_buckets.length > 0 && (
-            <ZoneBars
-              buckets={detail.power_zone_buckets}
-              kind="power"
-              title="Tiempo en zonas de potencia"
-            />
-          )}
+          {cfg.showPower &&
+            detail.power_zone_buckets &&
+            detail.power_zone_buckets.length > 0 && (
+              <ZoneBars
+                buckets={detail.power_zone_buckets}
+                kind="power"
+                title="Tiempo en zonas de potencia"
+              />
+            )}
         </div>
       )}
 
-      {/* Streams chart */}
+      {/* Gráfica de evolución */}
       {detail?.streams && (
         <div className="mb-6">
           <StreamsChart streams={detail.streams} />
         </div>
       )}
 
-      {/* Splits */}
-      {detail?.splits_metric && detail.splits_metric.length > 0 && (
+      {/* Sección específica por deporte */}
+      {cfg.showSwimLengths && swimLengths.length > 0 && (
+        <div className="mb-6">
+          <SwimLengths rows={swimLengths} />
+        </div>
+      )}
+
+      {cfg.showSplitsKm && detail?.splits_metric && detail.splits_metric.length > 0 && (
         <div className="mb-6">
           <h3 className="mb-2 text-sm font-medium uppercase tracking-wide text-neutral-500">
             Splits por km
@@ -262,8 +346,17 @@ export default async function ActivityDetailPage({
         </div>
       )}
 
-      {/* Best efforts */}
-      {detail?.best_efforts && detail.best_efforts.length > 0 && (
+      {cfg.showLaps && detail?.laps && detail.laps.length > 0 && !cfg.showSwimLengths && (
+        <div className="mb-6">
+          <LapsTable
+            laps={detail.laps as LapRow[]}
+            discipline={cfg.discipline}
+            title="Laps del dispositivo"
+          />
+        </div>
+      )}
+
+      {cfg.showBestEfforts && detail?.best_efforts && detail.best_efforts.length > 0 && (
         <div className="mb-6">
           <BestEfforts efforts={detail.best_efforts} />
         </div>

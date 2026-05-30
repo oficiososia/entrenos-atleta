@@ -19,6 +19,8 @@ interface StravaSummaryActivity {
   elapsed_time: number | null;
   total_elevation_gain: number | null;
   average_speed: number | null;
+  max_speed?: number | null;
+  average_cadence?: number | null;
   average_heartrate?: number | null;
   max_heartrate?: number | null;
   average_watts?: number | null;
@@ -29,17 +31,11 @@ interface StravaSummaryActivity {
   has_heartrate?: boolean | null;
   trainer?: boolean | null;
   commute?: boolean | null;
+  device_watts?: boolean | null;
+  pool_length?: number | null;
+  average_swim_cadence?: number | null;
 }
 
-/**
- * POST /api/strava/sync
- * 1) Trae las últimas 50 actividades (summary).
- * 2) Upsertea cada una.
- * 3) Refresca meta del atleta (zones + stats).
- * 4) Pide detalle+streams+zones para las 8 más recientes (3 calls c/u).
- *
- * Cuesta hasta ~50 + 2 + 8*3 = ~76 calls. Margen de sobra en 200/15min.
- */
 export async function POST(request: NextRequest) {
   await requireUser();
 
@@ -80,6 +76,11 @@ export async function POST(request: NextRequest) {
       p_has_heartrate: a.has_heartrate ?? false,
       p_trainer: a.trainer ?? false,
       p_commute: a.commute ?? false,
+      p_max_speed: a.max_speed ?? null,
+      p_average_cadence: a.average_cadence ?? null,
+      p_pool_length: a.pool_length ?? null,
+      p_average_swim_cadence: a.average_swim_cadence ?? null,
+      p_device_watts: a.device_watts ?? null,
     });
     if (error) {
       console.error("[strava.sync] upsert", a.id, error);
@@ -89,11 +90,9 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  // Meta del atleta (zonas personales + totales)
   const metaResult = await fetchAndStoreAthleteMeta();
   if (!metaResult.ok) console.warn("[strava.sync] meta:", metaResult.error);
 
-  // Detalle pesado SOLO para las 8 más recientes
   const top = activities.slice(0, 8);
   let detailOk = 0;
   let detailFail = 0;

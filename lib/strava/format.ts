@@ -101,6 +101,40 @@ export function formatCalories(c: number | null | undefined): string {
   return `${Math.round(c)} kcal`;
 }
 
+/**
+ * Formato de cadencia según deporte. Strava devuelve para Run la cadencia
+ * de un solo pie (strides/min) — multiplicamos por 2 para mostrarla en ppm.
+ */
+export function formatCadence(
+  value: number | null | undefined,
+  kind: "ppm" | "rpm" | "strokes" | null,
+): string {
+  if (value == null || !kind) return "—";
+  switch (kind) {
+    case "ppm":
+      return `${Math.round(value * 2)} ppm`;
+    case "rpm":
+      return `${Math.round(value)} rpm`;
+    case "strokes":
+      return `${Math.round(value)} br/min`;
+  }
+}
+
+export function cadenceLabel(
+  kind: "ppm" | "rpm" | "strokes" | null,
+): string {
+  switch (kind) {
+    case "ppm":
+      return "Cadencia";
+    case "rpm":
+      return "Cadencia";
+    case "strokes":
+      return "Brazadas";
+    default:
+      return "Cadencia";
+  }
+}
+
 export function formatDateShort(iso: string): string {
   // "lun 1 jun"
   const d = new Date(iso);
