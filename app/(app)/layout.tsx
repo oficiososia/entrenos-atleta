@@ -18,6 +18,12 @@ export default async function AppLayout({
           Entrenos · Atleta
         </Link>
         <div className="flex items-center gap-4 text-sm">
+          <Link href="/" className="text-neutral-700 hover:underline">
+            Entrenos
+          </Link>
+          <Link href="/calendario" className="text-neutral-700 hover:underline">
+            Calendario
+          </Link>
           <Link href="/strava" className="text-neutral-700 hover:underline">
             Strava
           </Link>
