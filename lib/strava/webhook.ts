@@ -1,0 +1,320 @@
+import "server-only";
+
+import { createAdminClient } from "@/lib/supabase/admin";
+import type { Json } from "@/lib/database.types";
+import { refreshToken, STRAVA_API_BASE } from "./oauth";
+
+/* -------------------------------------------------------------------------- */
+/* Tipos del evento de Strava                                                 */
+/* -------------------------------------------------------------------------- */
+
+export interface StravaWebhookEvent {
+  aspect_type: "create" | "update" | "delete";
+  event_time: number;
+  object_id: number;
+  object_type: "activity" | "athlete";
+  owner_id: number;
+  subscription_id: number;
+  updates?: Record<string, string | undefined>;
+}
+
+interface ConnRow {
+  athlete_id: string;
+  strava_athlete_id: number;
+  access_token: string;
+  refresh_token: string;
+  expires_at: string;
+}
+
+interface StravaDetailedActivity {
+  id: number;
+  start_date: string;
+  start_date_local: string;
+  name: string | null;
+  sport_type: string | null;
+  distance: number | null;
+  moving_time: number | null;
+  elapsed_time: number | null;
+  total_elevation_gain: number | null;
+  average_speed: number | null;
+  max_speed: number | null;
+  average_cadence: number | null;
+  average_heartrate: number | null;
+  max_heartrate: number | null;
+  average_watts: number | null;
+  weighted_average_watts: number | null;
+  max_watts: number | null;
+  kilojoules: number | null;
+  calories: number | null;
+  has_heartrate: boolean | null;
+  trainer: boolean | null;
+  commute: boolean | null;
+  device_watts: boolean | null;
+  pool_length: number | null;
+  average_swim_cadence: number | null;
+  description: string | null;
+  suffer_score: number | null;
+  device_name: string | null;
+  gear_id: string | null;
+  map: { summary_polyline?: string | null; polyline?: string | null } | null;
+  splits_metric: unknown;
+  best_efforts: unknown;
+  laps: unknown;
+}
+
+interface StravaZoneResponse {
+  type: "heartrate" | "power";
+  distribution_buckets: Array<{ min: number; max: number; time: number }>;
+}
+
+interface StravaStreams {
+  [key: string]: { data: number[] };
+}
+
+/* -------------------------------------------------------------------------- */
+/* Helpers Strava                                                             */
+/* -------------------------------------------------------------------------- */
+
+async function stravaApi<T>(token: string, path: string): Promise<T> {
+  const url = path.startsWith("http") ? path : `${STRAVA_API_BASE}${path}`;
+  const res = await fetch(url, {
+    headers: { Authorization: `Bearer ${token}` },
+    cache: "no-store",
+  });
+  if (!res.ok) {
+    throw new Error(`Strava ${res.status} ${path}: ${await res.text()}`);
+  }
+  return (await res.json()) as T;
+}
+
+const BUCKET_SECONDS = 30;
+const STREAM_KEYS = [
+  "heartrate",
+  "watts",
+  "velocity_smooth",
+  "altitude",
+  "cadence",
+  "grade_smooth",
+] as const;
+type StreamKey = (typeof STREAM_KEYS)[number];
+
+interface CompactStreams {
+  bucket_s: number;
+  sampled_at_s: number[];
+  heartrate?: number[];
+  watts?: number[];
+  velocity_smooth?: number[];
+  altitude?: number[];
+  cadence?: number[];
+  grade_smooth?: number[];
+}
+
+function resampleStreams(raw: StravaStreams): CompactStreams | null {
+  const time = raw.time?.data;
+  if (!time || time.length === 0) return null;
+  const seen = STREAM_KEYS.filter(
+    (k) => raw[k]?.data?.length === time.length,
+  ) as StreamKey[];
+  const buckets: number[] = [];
+  const acc: Record<string, { sum: number; count: number }[]> = {};
+  for (const k of seen) acc[k] = [];
+  let current = -1;
+  for (let i = 0; i < time.length; i++) {
+    const b = Math.floor(time[i] / BUCKET_SECONDS);
+    if (b !== current) {
+      buckets.push(b * BUCKET_SECONDS);
+      for (const k of seen) acc[k].push({ sum: 0, count: 0 });
+      current = b;
+    }
+    const last = buckets.length - 1;
+    for (const k of seen) {
+      const v = raw[k].data[i];
+      if (typeof v === "number" && !Number.isNaN(v)) {
+        acc[k][last].sum += v;
+        acc[k][last].count += 1;
+      }
+    }
+  }
+  const out: CompactStreams = { bucket_s: BUCKET_SECONDS, sampled_at_s: buckets };
+  const w = out as unknown as Record<string, unknown>;
+  for (const k of seen) {
+    w[k] = acc[k].map((b) =>
+      b.count > 0 ? +(b.sum / b.count).toFixed(2) : Number.NaN,
+    );
+  }
+  return out;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Token management (service-role)                                            */
+/* -------------------------------------------------------------------------- */
+
+type AdminSupabase = ReturnType<typeof createAdminClient>;
+
+async function getValidToken(
+  supabase: AdminSupabase,
+  stravaAthleteId: number,
+): Promise<ConnRow | null> {
+  const { data, error } = await supabase
+    .from("strava_connections")
+    .select(
+      "athlete_id, strava_athlete_id, access_token, refresh_token, expires_at",
+    )
+    .eq("strava_athlete_id", stravaAthleteId)
+    .maybeSingle();
+  if (error || !data) return null;
+  const row = data as ConnRow;
+  if (new Date(row.expires_at).getTime() > Date.now() + 60_000) return row;
+
+  // Refresh
+  const fresh = await refreshToken(row.refresh_token);
+  const newExpiresAt = new Date(fresh.expires_at * 1000).toISOString();
+  await supabase
+    .from("strava_connections")
+    .update({
+      access_token: fresh.access_token,
+      refresh_token: fresh.refresh_token,
+      expires_at: newExpiresAt,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("strava_athlete_id", stravaAthleteId);
+  return {
+    ...row,
+    access_token: fresh.access_token,
+    refresh_token: fresh.refresh_token,
+    expires_at: newExpiresAt,
+  };
+}
+
+/* -------------------------------------------------------------------------- */
+/* Upsert de actividad completa (summary + detail + zones + streams)          */
+/* -------------------------------------------------------------------------- */
+
+async function syncActivityFromStrava(
+  supabase: AdminSupabase,
+  conn: ConnRow,
+  activityId: number,
+): Promise<void> {
+  // 1) Detail (incluye campos summary + description, splits, best_efforts, laps, map)
+  const detail = await stravaApi<StravaDetailedActivity>(
+    conn.access_token,
+    `/activities/${activityId}?include_all_efforts=true`,
+  );
+
+  // 2) Upsert summary (bypass RLS via service role)
+  const { error: aErr } = await supabase.from("strava_activities").upsert({
+    id: detail.id,
+    athlete_id: conn.athlete_id,
+    start_date: detail.start_date,
+    start_date_local: detail.start_date_local,
+    name: detail.name ?? null,
+    sport_type: detail.sport_type ?? null,
+    distance_m: detail.distance ?? null,
+    moving_time_s: detail.moving_time ?? null,
+    elapsed_time_s: detail.elapsed_time ?? null,
+    total_elevation_gain: detail.total_elevation_gain ?? null,
+    average_speed_ms: detail.average_speed ?? null,
+    max_speed: detail.max_speed ?? null,
+    average_cadence: detail.average_cadence ?? null,
+    average_heartrate: detail.average_heartrate ?? null,
+    max_heartrate: detail.max_heartrate ?? null,
+    average_watts: detail.average_watts ?? null,
+    weighted_average_watts: detail.weighted_average_watts ?? null,
+    max_watts: detail.max_watts ?? null,
+    kilojoules: detail.kilojoules ?? null,
+    calories: detail.calories ?? null,
+    has_heartrate: !!detail.has_heartrate,
+    trainer: !!detail.trainer,
+    commute: !!detail.commute,
+    device_watts: detail.device_watts ?? null,
+    pool_length: detail.pool_length ?? null,
+    average_swim_cadence: detail.average_swim_cadence ?? null,
+    description: detail.description ?? null,
+    suffer_score: detail.suffer_score ?? null,
+    device_name: detail.device_name ?? null,
+    gear_id: detail.gear_id ?? null,
+    map_polyline:
+      detail.map?.summary_polyline ?? detail.map?.polyline ?? null,
+    fetched_at: new Date().toISOString(),
+  });
+  if (aErr) throw new Error(`upsert summary: ${aErr.message}`);
+
+  // 3) Zones + streams (en paralelo, tolerantes a fallo)
+  const [zones, streamsRaw] = await Promise.all([
+    stravaApi<StravaZoneResponse[]>(
+      conn.access_token,
+      `/activities/${activityId}/zones`,
+    ).catch(() => [] as StravaZoneResponse[]),
+    stravaApi<StravaStreams>(
+      conn.access_token,
+      `/activities/${activityId}/streams?keys=time,heartrate,watts,velocity_smooth,altitude,cadence,grade_smooth&key_by_type=true`,
+    ).catch(() => ({}) as StravaStreams),
+  ]);
+  const hrBuckets =
+    zones.find((z) => z.type === "heartrate")?.distribution_buckets ?? null;
+  const powerBuckets =
+    zones.find((z) => z.type === "power")?.distribution_buckets ?? null;
+  const streams = resampleStreams(streamsRaw);
+
+  const { error: dErr } = await supabase
+    .from("strava_activity_details")
+    .upsert({
+      activity_id: detail.id,
+      hr_zone_buckets: (hrBuckets as Json | null) ?? null,
+      power_zone_buckets: (powerBuckets as Json | null) ?? null,
+      splits_metric: (detail.splits_metric as Json | null) ?? null,
+      best_efforts: (detail.best_efforts as Json | null) ?? null,
+      streams: (streams as Json | null) ?? null,
+      laps: (detail.laps as Json | null) ?? null,
+      updated_at: new Date().toISOString(),
+    });
+  if (dErr) throw new Error(`upsert detail: ${dErr.message}`);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Handler de eventos                                                         */
+/* -------------------------------------------------------------------------- */
+
+export async function handleStravaEvent(
+  event: StravaWebhookEvent,
+): Promise<void> {
+  const supabase = createAdminClient();
+
+  // Deauthorization
+  if (
+    event.object_type === "athlete" &&
+    event.updates?.authorized === "false"
+  ) {
+    await supabase
+      .from("strava_connections")
+      .delete()
+      .eq("strava_athlete_id", event.owner_id);
+    console.info("[strava.webhook] deauth", event.owner_id);
+    return;
+  }
+
+  if (event.object_type !== "activity") return;
+
+  if (event.aspect_type === "delete") {
+    await supabase
+      .from("strava_activities")
+      .delete()
+      .eq("id", event.object_id);
+    console.info("[strava.webhook] deleted activity", event.object_id);
+    return;
+  }
+
+  // create | update
+  const conn = await getValidToken(supabase, event.owner_id);
+  if (!conn) {
+    console.warn("[strava.webhook] sin conexion para owner", event.owner_id);
+    return;
+  }
+  await syncActivityFromStrava(supabase, conn, event.object_id);
+  console.info(
+    "[strava.webhook] synced",
+    event.object_id,
+    "athlete",
+    conn.athlete_id,
+  );
+}

@@ -133,7 +133,7 @@ export default async function StravaPage({
                 )}
               </div>
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <form action="/api/strava/sync" method="POST">
                 <button
                   type="submit"
@@ -142,6 +142,12 @@ export default async function StravaPage({
                   Sincronizar
                 </button>
               </form>
+              <a
+                href="/strava/webhook"
+                className="rounded-md border border-neutral-300 px-3 py-2 text-sm text-neutral-700 hover:bg-neutral-100"
+              >
+                Auto-sync (webhook)
+              </a>
               <form action="/api/strava/disconnect" method="POST">
                 <button
                   type="submit"

@@ -350,6 +350,7 @@ export type Database = {
           activity_id: number
           best_efforts?: Json | null
           hr_zone_buckets?: Json | null
+          laps?: Json | null
           power_zone_buckets?: Json | null
           splits_metric?: Json | null
           streams?: Json | null
@@ -359,6 +360,7 @@ export type Database = {
           activity_id?: number
           best_efforts?: Json | null
           hr_zone_buckets?: Json | null
+          laps?: Json | null
           power_zone_buckets?: Json | null
           splits_metric?: Json | null
           streams?: Json | null
@@ -428,13 +430,16 @@ export type Database = {
         }
         Insert: {
           athlete_id: string
+          average_cadence?: number | null
           average_heartrate?: number | null
           average_speed_ms?: number | null
+          average_swim_cadence?: number | null
           average_watts?: number | null
           calories?: number | null
           commute?: boolean | null
           description?: string | null
           device_name?: string | null
+          device_watts?: boolean | null
           distance_m?: number | null
           elapsed_time_s?: number | null
           fetched_at?: string
@@ -445,9 +450,11 @@ export type Database = {
           map_polyline?: string | null
           matched_assignment_id?: string | null
           max_heartrate?: number | null
+          max_speed?: number | null
           max_watts?: number | null
           moving_time_s?: number | null
           name?: string | null
+          pool_length?: number | null
           sport_type?: string | null
           start_date: string
           start_date_local: string
@@ -458,13 +465,16 @@ export type Database = {
         }
         Update: {
           athlete_id?: string
+          average_cadence?: number | null
           average_heartrate?: number | null
           average_speed_ms?: number | null
+          average_swim_cadence?: number | null
           average_watts?: number | null
           calories?: number | null
           commute?: boolean | null
           description?: string | null
           device_name?: string | null
+          device_watts?: boolean | null
           distance_m?: number | null
           elapsed_time_s?: number | null
           fetched_at?: string
@@ -475,9 +485,11 @@ export type Database = {
           map_polyline?: string | null
           matched_assignment_id?: string | null
           max_heartrate?: number | null
+          max_speed?: number | null
           max_watts?: number | null
           moving_time_s?: number | null
           name?: string | null
+          pool_length?: number | null
           sport_type?: string | null
           start_date?: string
           start_date_local?: string
