@@ -2,12 +2,22 @@
  * Aplana la estructura del entreno a una secuencia lineal de bloques
  * (expandiendo `repeat` × reps) para pintar el "workout profile thumbnail"
  * — esos mini-gráficos de barras que muestran la forma del entreno.
+ *
+ * Diseñado para parecerse a cómo lo muestran TrainingPeaks e intervals.icu:
+ *   - Cada interval es una barra colorida con altura proporcional a la zona.
+ *   - Los send-off de natación (c/X'XX") se convierten en una barra-rest
+ *     gris a la derecha del interval, representando la recuperación.
+ *   - Entre iteraciones de un repeat externo se mete un "spacer" para que
+ *     visualmente se distinga 3x(5x...) como 3 grupos en vez de un bloque.
+ *   - Los rest explicitos (R=...) se renderizan como barra-rest gris.
  */
 
 import type { Step, WorkoutStructure } from "./structure";
 
+export type BlockKind = "interval" | "rest" | "ramp" | "spacer";
+
 export interface ProfileBlock {
-  kind: "interval" | "rest" | "ramp";
+  kind: BlockKind;
   /** Etiqueta corta (Z1..Z7) o null si no hay zona. */
   zone: string | null;
   /** Peso relativo: duracion_s o distance_m del paso (lo que esté). */
@@ -25,7 +35,6 @@ function blockOfLeaf(step: Step): ProfileBlock | null {
     };
   }
   if (step.type === "ramp") {
-    // sin distancia/tiempo conocidos → asumimos un peso pequeño solo para mostrarlo
     return {
       kind: "ramp",
       zone: step.ramp_to?.zone ?? step.ramp_from?.zone ?? null,
@@ -35,18 +44,56 @@ function blockOfLeaf(step: Step): ProfileBlock | null {
   return null;
 }
 
+/**
+ * Estima el "peso" de una recuperación implícita de send-off para visualizar
+ * el descanso entre intervals dentro de un set de natación.
+ *
+ * `5x50Z6 c/1'30"` → tras cada 50m hay una pausa hasta cumplir 1'30".
+ * Para un nadador entrenado, 50m Z6 ≈ 40-50s → rest ≈ 40-50s también.
+ * Como heurística visual usamos rest_weight ≈ 0.5 × interval_weight: queda
+ * un descanso claramente visible sin dominar el dibujo.
+ */
+function sendOffRestWeight(step: Step): number {
+  const base = step.distance_m ?? step.duration_s ?? 50;
+  return Math.max(base * 0.5, 10);
+}
+
 function expand(steps: Step[]): ProfileBlock[] {
   const out: ProfileBlock[] = [];
+
   for (const step of steps) {
     if (step.type === "repeat") {
-      const inner = expand(step.children ?? []);
       const reps = step.reps ?? 1;
-      for (let i = 0; i < reps; i++) out.push(...inner);
-    } else {
-      const b = blockOfLeaf(step);
-      if (b) out.push(b);
+      const inner = expand(step.children ?? []);
+      const innerWeight = inner.reduce((s, b) => s + b.weight, 0);
+      for (let i = 0; i < reps; i++) {
+        out.push(...inner);
+        // Separador visual entre iteraciones (excepto tras la última).
+        if (i < reps - 1) {
+          out.push({
+            kind: "spacer",
+            zone: null,
+            weight: Math.max(innerWeight * 0.04, 6),
+          });
+        }
+      }
+    } else if (step.type === "interval") {
+      const block = blockOfLeaf(step);
+      if (block) out.push(block);
+      // send_off_s → recuperación implícita entre repeticiones.
+      if (step.send_off_s != null) {
+        out.push({
+          kind: "rest",
+          zone: null,
+          weight: sendOffRestWeight(step),
+        });
+      }
+    } else if (step.type === "rest" || step.type === "ramp") {
+      const block = blockOfLeaf(step);
+      if (block) out.push(block);
     }
   }
+
   return out;
 }
 

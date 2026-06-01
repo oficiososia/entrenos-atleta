@@ -11,7 +11,13 @@ import type { WorkoutStructure } from "@/lib/workouts/structure";
  * de la estructura como una barra coloreada por zona, ancho proporcional a
  * su peso (distancia o duración) y altura proporcional a la intensidad.
  *
- * Render SVG puro, sin JS. Estilo intervals.icu/TrainingPeaks.
+ * Estilo intervals.icu / TrainingPeaks:
+ *   - Bars con gap visible entre cada una (no se funden en un bloque uniforme).
+ *   - Send-off rests (`c/X'XX"`) se ven como barra-rest gris baja.
+ *   - "Spacer" blocks (entre iteraciones de outer repeat) son huecos
+ *     verticales con una marca punteada para separar grupos.
+ *   - Rest blocks tienen patrón de líneas diagonales sutil para distinguir
+ *     de los intervals (estilo intervals.icu).
  */
 export function WorkoutProfile({
   structure,
@@ -31,8 +37,10 @@ export function WorkoutProfile({
   if (totalWeight <= 0) return null;
 
   const padTop = 4;
-  const padBottom = 8;
+  const padBottom = 10;
   const innerH = height - padTop - padBottom;
+  // Hueco visible entre bars (px del viewBox).
+  const GAP = 1.5;
 
   let cursorX = 0;
 
@@ -44,7 +52,22 @@ export function WorkoutProfile({
       aria-label="Perfil del entreno planeado"
       preserveAspectRatio="none"
     >
-      {/* Base */}
+      <defs>
+        {/* Patrón diagonal sutil para los rests, da look "rayado" tipo intervals.icu */}
+        <pattern
+          id="restStripes"
+          x="0"
+          y="0"
+          width="4"
+          height="4"
+          patternUnits="userSpaceOnUse"
+          patternTransform="rotate(45)"
+        >
+          <line x1="0" y1="0" x2="0" y2="4" stroke="#94A3B8" strokeWidth="1.5" strokeOpacity="0.5" />
+        </pattern>
+      </defs>
+
+      {/* Línea base */}
       <line
         x1={0}
         x2={width}
@@ -53,75 +76,75 @@ export function WorkoutProfile({
         stroke="#E5E7EB"
         strokeWidth={1}
       />
+
       {blocks.map((b, i) => {
         const w = (b.weight / totalWeight) * width;
-        const h = innerH * zoneHeight(b.zone);
         const x = cursorX;
         cursorX += w;
+
+        if (b.kind === "spacer") {
+          // Separador vertical punteado en el centro del spacer
+          const cx = x + w / 2;
+          return (
+            <line
+              key={i}
+              x1={cx}
+              x2={cx}
+              y1={padTop}
+              y2={height - padBottom}
+              stroke="#94A3B8"
+              strokeOpacity="0.4"
+              strokeWidth="1"
+              strokeDasharray="2 2"
+            />
+          );
+        }
+
+        const h = innerH * zoneHeight(b.zone);
         const y = height - padBottom - h;
+        const drawW = Math.max(w - GAP, 0.8);
+        const isRest = b.kind === "rest";
+
         return (
-          <BarBlock
-            key={i}
-            block={b}
-            x={x}
-            y={y}
-            w={w}
-            h={h}
-            innerH={innerH}
-            padTop={padTop}
-            padBottom={padBottom}
-            height={height}
-          />
+          <g key={i}>
+            {/* Fill base */}
+            <rect
+              x={x}
+              y={y}
+              width={drawW}
+              height={h}
+              fill={isRest ? "#CBD5E1" : zoneColor(b.zone, b.kind)}
+              fillOpacity={isRest ? 0.55 : 1}
+              rx={1.5}
+            />
+            {/* Para rests, capa de rayas diagonales encima */}
+            {isRest && (
+              <rect
+                x={x}
+                y={y}
+                width={drawW}
+                height={h}
+                fill="url(#restStripes)"
+                rx={1.5}
+              />
+            )}
+            {/* Etiqueta de zona si la barra es lo bastante ancha */}
+            {w > 22 && b.zone && !isRest && (
+              <text
+                x={x + drawW / 2}
+                y={y + h / 2 + 3}
+                textAnchor="middle"
+                fontSize="9"
+                fontWeight="700"
+                fill="white"
+                style={{ pointerEvents: "none" }}
+              >
+                {b.zone}
+              </text>
+            )}
+          </g>
         );
       })}
     </svg>
-  );
-}
-
-function BarBlock({
-  block: b,
-  x,
-  y,
-  w,
-  h,
-}: {
-  block: ProfileBlock;
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-  innerH: number;
-  padTop: number;
-  padBottom: number;
-  height: number;
-}) {
-  const fill = zoneColor(b.zone, b.kind);
-  const isRest = b.kind === "rest";
-  return (
-    <g>
-      <rect
-        x={x}
-        y={y}
-        width={Math.max(w - 0.5, 0.5)}
-        height={h}
-        fill={fill}
-        fillOpacity={isRest ? 0.4 : 1}
-        rx={1}
-      />
-      {/* Si la barra es ancha, dibujamos la etiqueta de zona dentro */}
-      {w > 24 && b.zone && (
-        <text
-          x={x + w / 2}
-          y={y + h / 2 + 3}
-          textAnchor="middle"
-          fontSize="9"
-          fontWeight="600"
-          fill="white"
-          style={{ pointerEvents: "none" }}
-        >
-          {b.zone}
-        </text>
-      )}
-    </g>
   );
 }
