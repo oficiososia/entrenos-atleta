@@ -1,4 +1,7 @@
+"use client";
+
 import { Activity } from "lucide-react";
+import { useMemo, useRef, useState } from "react";
 
 import { formatDuration } from "@/lib/strava/format";
 
@@ -30,10 +33,34 @@ const SERIES: SeriesSpec[] = [
   { key: "cadence", label: "Cadencia", color: "#F59E0B", unit: "rpm" },
 ];
 
+/** Series adicionales solo para tooltip (sin panel). */
+const TOOLTIP_EXTRA: SeriesSpec[] = [
+  { key: "grade_smooth", label: "Pendiente", color: "#0EA5E9", unit: "%" },
+];
+
 function safeRound(n: number): string {
   // Evita "-0" cuando el valor está muy cerca de cero.
   const v = Math.round(n);
   return Object.is(v, -0) ? "0" : String(v);
+}
+
+function formatSeriesValue(key: SeriesSpec["key"], value: number): string {
+  switch (key) {
+    case "heartrate":
+      return `${safeRound(value)} bpm`;
+    case "watts":
+      return `${safeRound(value)} W`;
+    case "velocity_smooth":
+      return `${value.toFixed(1)} m/s`;
+    case "altitude":
+      return `${safeRound(value)} m`;
+    case "cadence":
+      return `${safeRound(value)} rpm`;
+    case "grade_smooth":
+      return `${value.toFixed(1)} %`;
+    default:
+      return String(value);
+  }
 }
 
 interface PanelData {
@@ -42,6 +69,8 @@ interface PanelData {
   area: string;
   min: number;
   max: number;
+  /** Valores por índice del array original (NaN si faltan), para mapear el crosshair. */
+  values: (number | null)[];
 }
 
 function buildPanel(
@@ -56,10 +85,12 @@ function buildPanel(
   paddingB: number,
 ): PanelData | null {
   const valid: { t: number; v: number }[] = [];
+  const byIndex: (number | null)[] = new Array(values.length).fill(null);
   for (let i = 0; i < values.length; i++) {
     const v = values[i];
     if (typeof v === "number" && !Number.isNaN(v)) {
       valid.push({ t: times[i], v });
+      byIndex[i] = v;
     }
   }
   if (valid.length < 2) return null;
@@ -102,11 +133,14 @@ function buildPanel(
       .join(" ") +
     ` L${xOf(last.t).toFixed(1)},${(paddingT + innerH).toFixed(1)} Z`;
 
-  return { spec, path, area, min, max };
+  return { spec, path, area, min, max, values: byIndex };
 }
 
 export function StreamsChart({ streams }: { streams: CompactStreams }) {
-  if (!streams || !streams.sampled_at_s?.length) return null;
+  const svgRef = useRef<SVGSVGElement | null>(null);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const [hoverIndex, setHoverIndex] = useState<number | null>(null);
+  const [pointerClientX, setPointerClientX] = useState<number | null>(null);
 
   const PANEL_H = 70;
   const PADDING_L = 56;
@@ -116,36 +150,129 @@ export function StreamsChart({ streams }: { streams: CompactStreams }) {
   const TIME_AXIS_H = 18;
   const width = 720;
 
-  const tMin = streams.sampled_at_s[0];
-  const tMax = streams.sampled_at_s[streams.sampled_at_s.length - 1];
+  const layout = useMemo(() => {
+    if (!streams || !streams.sampled_at_s?.length) return null;
+    const tMin = streams.sampled_at_s[0];
+    const tMax = streams.sampled_at_s[streams.sampled_at_s.length - 1];
+    const panels: PanelData[] = [];
+    for (const spec of SERIES) {
+      const data = streams[spec.key] as number[] | undefined;
+      if (!data || data.length === 0) continue;
+      const built = buildPanel(
+        spec,
+        data,
+        streams.sampled_at_s,
+        width,
+        PANEL_H,
+        PADDING_L,
+        PADDING_R,
+        PADDING_T,
+        PADDING_B,
+      );
+      if (built) panels.push(built);
+    }
+    if (panels.length === 0) return null;
+    const totalHeight =
+      panels.length * PANEL_H + TIME_AXIS_H + panels.length * 4;
+    return { tMin, tMax, panels, totalHeight };
+  }, [streams]);
 
-  const panels: PanelData[] = [];
-  for (const spec of SERIES) {
-    const data = streams[spec.key] as number[] | undefined;
-    if (!data || data.length === 0) continue;
-    const built = buildPanel(
-      spec,
-      data,
-      streams.sampled_at_s,
-      width,
-      PANEL_H,
-      PADDING_L,
-      PADDING_R,
-      PADDING_T,
-      PADDING_B,
-    );
-    if (built) panels.push(built);
-  }
-  if (panels.length === 0) return null;
-
-  const totalHeight =
-    panels.length * PANEL_H + TIME_AXIS_H + panels.length * 4 /* gap */;
+  if (!layout) return null;
+  const { tMin, tMax, panels, totalHeight } = layout;
 
   // Eje X
   const ticks = 4;
   const tStep = (tMax - tMin) / ticks;
   const xAt = (t: number) =>
     PADDING_L + ((t - tMin) / Math.max(tMax - tMin, 1)) * (width - PADDING_L - PADDING_R);
+
+  // Convierte coord X de cliente (px) a índice del bucket más cercano.
+  function indexFromClientX(clientX: number): number | null {
+    const svg = svgRef.current;
+    if (!svg) return null;
+    const rect = svg.getBoundingClientRect();
+    if (rect.width === 0) return null;
+    const ratio = width / rect.width; // viewBox.width / svg.clientWidth
+    const xInViewBox = (clientX - rect.left) * ratio;
+    // Clamp al área de dibujo
+    const usableLeft = PADDING_L;
+    const usableRight = width - PADDING_R;
+    const clampedX = Math.min(Math.max(xInViewBox, usableLeft), usableRight);
+    const span = tMax - tMin;
+    if (span <= 0) return 0;
+    const t = tMin + ((clampedX - usableLeft) / (usableRight - usableLeft)) * span;
+    // Búsqueda binaria del bucket más cercano en sampled_at_s
+    const arr = streams.sampled_at_s;
+    let lo = 0;
+    let hi = arr.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (arr[mid] < t) lo = mid + 1;
+      else hi = mid;
+    }
+    // Comparar con vecino para devolver el más cercano
+    if (lo > 0 && Math.abs(arr[lo - 1] - t) < Math.abs(arr[lo] - t)) {
+      return lo - 1;
+    }
+    return lo;
+  }
+
+  function handleMove(clientX: number) {
+    const idx = indexFromClientX(clientX);
+    setHoverIndex(idx);
+    setPointerClientX(clientX);
+  }
+
+  function handleLeave() {
+    setHoverIndex(null);
+    setPointerClientX(null);
+  }
+
+  // Datos para el tooltip
+  const hoverEntries: { spec: SeriesSpec; value: number }[] = [];
+  if (hoverIndex !== null) {
+    for (const p of panels) {
+      const v = p.values[hoverIndex];
+      if (v !== null && typeof v === "number" && !Number.isNaN(v)) {
+        hoverEntries.push({ spec: p.spec, value: v });
+      }
+    }
+    // Series solo-tooltip (e.g. grade)
+    for (const spec of TOOLTIP_EXTRA) {
+      const data = streams[spec.key] as number[] | undefined;
+      if (!data) continue;
+      const v = data[hoverIndex];
+      if (typeof v === "number" && !Number.isNaN(v)) {
+        hoverEntries.push({ spec, value: v });
+      }
+    }
+  }
+
+  // Coordenada X (en viewBox) del crosshair
+  const hoverT = hoverIndex !== null ? streams.sampled_at_s[hoverIndex] : null;
+  const hoverX = hoverT !== null ? xAt(hoverT) : null;
+
+  // Posición del tooltip en px relativos al contenedor
+  let tooltipStyle: React.CSSProperties | null = null;
+  if (hoverIndex !== null && pointerClientX !== null && containerRef.current && svgRef.current) {
+    const containerRect = containerRef.current.getBoundingClientRect();
+    const svgRect = svgRef.current.getBoundingClientRect();
+    const relX = pointerClientX - containerRect.left;
+    const containerWidth = containerRect.width;
+    // Si está cerca del borde derecho, mostrar a la izquierda del cursor
+    const TOOLTIP_W_ESTIMATE = 180;
+    const OFFSET = 12;
+    const showLeft = relX + OFFSET + TOOLTIP_W_ESTIMATE > containerWidth;
+    const left = showLeft ? Math.max(0, relX - OFFSET - TOOLTIP_W_ESTIMATE) : relX + OFFSET;
+    const topRel = svgRect.top - containerRect.top + 4;
+    tooltipStyle = {
+      position: "absolute",
+      left,
+      top: topRel,
+      pointerEvents: "none",
+      zIndex: 10,
+    };
+  }
 
   return (
     <section className="rounded-xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-4 shadow-sm">
@@ -154,13 +281,25 @@ export function StreamsChart({ streams }: { streams: CompactStreams }) {
         Evolución de la actividad
       </h3>
 
-      <div className="w-full overflow-x-auto">
+      <div
+        ref={containerRef}
+        className="relative w-full overflow-x-auto"
+      >
         <svg
+          ref={svgRef}
           viewBox={`0 0 ${width} ${totalHeight}`}
           className="block w-full min-w-[420px]"
-          style={{ height: totalHeight }}
+          style={{ height: totalHeight, touchAction: "pan-y" }}
           role="img"
           aria-label="Evolución de la actividad por métrica"
+          onMouseMove={(e) => handleMove(e.clientX)}
+          onMouseLeave={handleLeave}
+          onTouchMove={(e) => {
+            const touch = e.touches[0];
+            if (touch) handleMove(touch.clientX);
+          }}
+          onTouchEnd={handleLeave}
+          onTouchCancel={handleLeave}
         >
           {panels.map((p, i) => {
             const offsetY = i * (PANEL_H + 4);
@@ -279,7 +418,75 @@ export function StreamsChart({ streams }: { streams: CompactStreams }) {
               );
             })}
           </g>
+
+          {/* Crosshair: línea vertical + puntos sobre cada panel */}
+          {hoverX !== null && hoverIndex !== null && (
+            <g pointerEvents="none">
+              <line
+                x1={hoverX}
+                x2={hoverX}
+                y1={0}
+                y2={panels.length * (PANEL_H + 4)}
+                className="stroke-black/40 dark:stroke-white/40"
+                strokeWidth={1}
+              />
+              {panels.map((p, i) => {
+                const v = p.values[hoverIndex];
+                if (v === null || typeof v !== "number" || Number.isNaN(v)) return null;
+                const innerH = PANEL_H - PADDING_T - PADDING_B;
+                const offsetY = i * (PANEL_H + 4);
+                const y =
+                  offsetY +
+                  PADDING_T +
+                  innerH -
+                  ((v - p.min) / (p.max - p.min)) * innerH;
+                return (
+                  <circle
+                    key={p.spec.key}
+                    cx={hoverX}
+                    cy={y}
+                    r={4}
+                    fill="#fff"
+                    stroke={p.spec.color}
+                    strokeWidth={2}
+                  />
+                );
+              })}
+            </g>
+          )}
         </svg>
+
+        {/* Tooltip flotante */}
+        {hoverIndex !== null && hoverEntries.length > 0 && tooltipStyle && (
+          <div
+            style={tooltipStyle}
+            className="rounded-md border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-2 text-xs shadow-md"
+          >
+            <div className="mb-1 font-semibold text-[color:var(--color-fg)]">
+              {formatDuration(streams.sampled_at_s[hoverIndex])}
+            </div>
+            <ul className="space-y-0.5">
+              {hoverEntries.map((entry) => (
+                <li
+                  key={entry.spec.key}
+                  className="flex items-center gap-2 text-[color:var(--color-fg)]"
+                >
+                  <span
+                    aria-hidden
+                    className="inline-block size-2 rounded-full"
+                    style={{ backgroundColor: entry.spec.color }}
+                  />
+                  <span className="text-[color:var(--color-fg-muted)]">
+                    {entry.spec.label}:
+                  </span>
+                  <span className="font-medium tabular-nums">
+                    {formatSeriesValue(entry.spec.key, entry.value)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </div>
 
       <p className="mt-2 text-[10px] text-[color:var(--color-fg-muted)]">
