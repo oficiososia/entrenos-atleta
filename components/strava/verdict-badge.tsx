@@ -1,13 +1,25 @@
-import { VERDICT_STYLE, type Verdict } from "@/lib/strava/match";
+import { Check, CircleDot, Minus, TriangleAlert, X } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+
+import { VERDICT_STYLE, type Verdict, type VerdictKind } from "@/lib/strava/match";
+
+const VERDICT_ICON: Record<VerdictKind, LucideIcon> = {
+  ok: Check,
+  partial: Minus,
+  off: X,
+  mismatch: TriangleAlert,
+  "no-data": CircleDot,
+};
 
 export function VerdictBadge({ verdict, compact }: { verdict: Verdict; compact?: boolean }) {
   const style = VERDICT_STYLE[verdict.kind];
+  const Icon = VERDICT_ICON[verdict.kind];
   return (
     <span
       title={verdict.reasons.join(" ")}
-      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ring-1 ${style.bg} ${style.fg} ${style.ring}`}
+      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset ${style.bg} ${style.fg} ${style.ring}`}
     >
-      <span aria-hidden>{style.icon}</span>
+      <Icon className="size-3" aria-hidden />
       {compact ? null : verdict.label}
     </span>
   );

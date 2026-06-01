@@ -1,32 +1,34 @@
 import Link from "next/link";
+import { UserX } from "lucide-react";
+
 import { logoutAction } from "../(auth)/actions";
+import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 
 export default function NotLinkedPage() {
   return (
-    <div className="flex min-h-svh items-center justify-center bg-neutral-50 px-6 py-12 text-neutral-900">
-      <div className="w-full max-w-md rounded-lg bg-white p-6 shadow-sm">
-        <h1 className="mb-3 text-xl font-semibold">Cuenta sin vincular</h1>
-        <p className="mb-4 text-sm text-neutral-700">
-          Tu cuenta existe pero todavía no está vinculada a ningún atleta. Pide a
-          tu entrenador que te dé de alta con este mismo email y vuelve a
-          intentarlo.
-        </p>
-        <div className="flex gap-2">
-          <Link
-            href="/"
-            className="rounded-md border border-neutral-300 px-3 py-2 text-sm hover:bg-neutral-100"
-          >
-            Reintentar
-          </Link>
-          <form action={logoutAction}>
-            <button
-              type="submit"
-              className="rounded-md bg-neutral-900 px-3 py-2 text-sm text-white"
-            >
-              Salir
-            </button>
-          </form>
-        </div>
+    <div className="flex min-h-svh items-center justify-center bg-[color:var(--color-bg)] px-6 py-12 text-[color:var(--color-fg)]">
+      <div className="w-full max-w-md">
+        <EmptyState
+          icon={UserX}
+          title="Cuenta sin vincular"
+          description="Tu cuenta existe pero todavía no está vinculada a ningún atleta. Pide a tu entrenador que te dé de alta con este mismo email y vuelve a intentarlo."
+          action={
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <Link
+                href="/"
+                className="inline-flex h-9 cursor-pointer items-center justify-center gap-2 rounded-md border border-[color:var(--color-border)] bg-transparent px-4 text-sm font-medium text-[color:var(--color-fg)] transition-colors duration-150 hover:bg-[color:var(--color-surface-2)]"
+              >
+                Reintentar
+              </Link>
+              <form action={logoutAction}>
+                <Button type="submit" variant="brand" size="md" formAware>
+                  Salir
+                </Button>
+              </form>
+            </div>
+          }
+        />
       </div>
     </div>
   );

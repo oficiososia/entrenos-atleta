@@ -1,3 +1,7 @@
+import { Activity, Calendar, Trophy, Route, Mountain } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatDistance, formatDuration } from "@/lib/strava/format";
 
 interface PeriodTotals {
@@ -55,52 +59,73 @@ export function AthleteStatsHeader({
   const recent = sumPeriod(stats, "recent");
   const all = sumPeriod(stats, "all");
 
+  const hasExtras =
+    stats.biggest_ride_distance != null ||
+    stats.biggest_climb_elevation_gain != null;
+
   return (
-    <section className="rounded-xl border border-neutral-200 bg-gradient-to-br from-orange-50 to-amber-50 p-4 shadow-sm">
-      <h2 className="mb-3 text-sm font-semibold text-neutral-900">
-        Tus totales
-      </h2>
-      <div className="grid grid-cols-3 gap-3">
-        <Period title="4 sem" data={recent} />
-        <Period title="Año" data={ytd} />
-        <Period title="Total" data={all} />
-      </div>
-      {(stats.biggest_ride_distance || stats.biggest_climb_elevation_gain) && (
-        <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-orange-100 pt-3 text-xs text-neutral-600">
-          {stats.biggest_ride_distance != null && (
-            <span>
-              🚴 Ruta más larga:{" "}
-              <strong>{formatDistance(stats.biggest_ride_distance)}</strong>
-            </span>
-          )}
-          {stats.biggest_climb_elevation_gain != null && (
-            <span>
-              ⛰️ Mayor subida:{" "}
-              <strong>{Math.round(stats.biggest_climb_elevation_gain)} m</strong>
-            </span>
-          )}
+    <Card>
+      <CardHeader>
+        <CardTitle>Tus totales</CardTitle>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <PeriodCard icon={Activity} title="4 semanas" data={recent} />
+          <PeriodCard icon={Calendar} title="Este año" data={ytd} />
+          <PeriodCard icon={Trophy} title="Total" data={all} />
         </div>
-      )}
-    </section>
+
+        {hasExtras && (
+          <div className="flex flex-wrap items-center gap-4 border-t border-[color:var(--color-border-subtle)] pt-3 text-xs text-[color:var(--color-fg-muted)]">
+            {stats.biggest_ride_distance != null && (
+              <span className="inline-flex items-center gap-1.5">
+                <Route className="size-3.5 text-[color:var(--color-fg-subtle)]" aria-hidden />
+                Ruta más larga:{" "}
+                <strong className="text-[color:var(--color-fg)] tabular-nums">
+                  {formatDistance(stats.biggest_ride_distance)}
+                </strong>
+              </span>
+            )}
+            {stats.biggest_climb_elevation_gain != null && (
+              <span className="inline-flex items-center gap-1.5">
+                <Mountain className="size-3.5 text-[color:var(--color-fg-subtle)]" aria-hidden />
+                Mayor subida:{" "}
+                <strong className="text-[color:var(--color-fg)] tabular-nums">
+                  {Math.round(stats.biggest_climb_elevation_gain)} m
+                </strong>
+              </span>
+            )}
+          </div>
+        )}
+      </CardContent>
+    </Card>
   );
 }
 
-function Period({
+function PeriodCard({
+  icon: Icon,
   title,
   data,
 }: {
+  icon: LucideIcon;
   title: string;
   data: { distance: number; time: number; elev: number; count: number };
 }) {
   return (
-    <div className="flex flex-col rounded-lg bg-white/60 px-3 py-2">
-      <span className="text-[10px] font-medium uppercase tracking-wide text-neutral-500">
-        {title}
-      </span>
-      <span className="text-lg font-semibold tabular-nums text-neutral-900">
-        {formatDistance(data.distance)}
-      </span>
-      <span className="text-[11px] tabular-nums text-neutral-600">
+    <div className="flex flex-col gap-2 rounded-lg border border-[color:var(--color-border-subtle)] bg-[color:var(--color-surface-2)]/40 p-3">
+      <Icon
+        className="size-5 text-[color:var(--color-brand)]"
+        aria-hidden
+      />
+      <div className="flex flex-col">
+        <span className="text-xl font-semibold tabular-nums text-[color:var(--color-fg)]">
+          {formatDistance(data.distance)}
+        </span>
+        <span className="text-[10px] font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
+          {title}
+        </span>
+      </div>
+      <span className="text-[11px] tabular-nums text-[color:var(--color-fg-muted)]">
         {formatDuration(data.time)} · {data.count} ent.
       </span>
     </div>

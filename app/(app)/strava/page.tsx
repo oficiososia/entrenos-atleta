@@ -1,4 +1,13 @@
+import Link from "next/link";
+import { Zap, RefreshCcw, Webhook, Unplug, CheckCircle2, AlertCircle } from "lucide-react";
+
 import { createClient } from "@/lib/supabase/server";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { cn } from "@/lib/utils";
+import { sportToDiscipline } from "@/lib/strava/discipline";
 import { ActivityCard, type ActivityForCard } from "@/components/strava/activity-card";
 import { WeeklySummary } from "@/components/strava/weekly-summary";
 import {
@@ -78,86 +87,134 @@ function formatGroupDate(iso: string): string {
   });
 }
 
+type SportFilter = "all" | "run" | "ride" | "swim";
+
+const SPORT_FILTERS: Array<{
+  key: SportFilter;
+  label: string;
+}> = [
+  { key: "all", label: "Todos" },
+  { key: "run", label: "Carrera" },
+  { key: "ride", label: "Ciclismo" },
+  { key: "swim", label: "Natación" },
+];
+
+function parseSportFilter(value: string | undefined): SportFilter {
+  if (value === "run" || value === "ride" || value === "swim" || value === "all") {
+    return value;
+  }
+  return "all";
+}
+
+function filterBySport(
+  activities: ActivityForCard[],
+  filter: SportFilter,
+): ActivityForCard[] {
+  if (filter === "all") return activities;
+  const target =
+    filter === "run" ? "carrera" : filter === "ride" ? "ciclismo" : "natacion";
+  return activities.filter((a) => sportToDiscipline(a.sport_type) === target);
+}
+
 export default async function StravaPage({
   searchParams,
 }: {
-  searchParams: Promise<{ connected?: string; error?: string; synced?: string }>;
+  searchParams: Promise<{
+    connected?: string;
+    error?: string;
+    synced?: string;
+    sport?: string;
+  }>;
 }) {
   const params = await searchParams;
   const status = await getStatus();
   const [activities, stats] = status.connected
     ? await Promise.all([getActivities(), getAthleteStats()])
-    : [[], null];
-  const grouped = groupByDay(activities);
+    : [[] as ActivityForCard[], null];
+
+  const sportFilter = parseSportFilter(params.sport);
+  const filteredActivities = filterBySport(activities, sportFilter);
+  const grouped = groupByDay(filteredActivities);
   const errorMsg = params.error
     ? (ERROR_MESSAGES[params.error] ?? `Error: ${params.error}`)
     : null;
 
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-6">
-      <h1 className="mb-6 text-2xl font-semibold">Strava</h1>
+      <h1 className="mb-6 text-2xl font-semibold text-[color:var(--color-fg)]">
+        Strava
+      </h1>
 
       {params.connected === "1" && !errorMsg && (
-        <div className="mb-4 rounded-md bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+        <div className="mb-4 flex items-center gap-2 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-700 dark:text-emerald-400">
+          <CheckCircle2 className="size-4" aria-hidden />
           Conexión con Strava completada.
         </div>
       )}
       {params.synced && (
-        <div className="mb-4 rounded-md bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+        <div className="mb-4 flex items-center gap-2 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-700 dark:text-emerald-400">
+          <CheckCircle2 className="size-4" aria-hidden />
           Sincronizadas {params.synced} actividades.
         </div>
       )}
       {errorMsg && (
-        <div className="mb-4 rounded-md bg-red-50 px-4 py-3 text-sm text-red-700">
+        <div className="mb-4 flex items-center gap-2 rounded-md border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-700 dark:text-red-400">
+          <AlertCircle className="size-4" aria-hidden />
           {errorMsg}
         </div>
       )}
 
       {status.connected ? (
         <>
-          <header className="mb-6 flex flex-col gap-3 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-3">
-              <div className="flex size-10 items-center justify-center rounded-lg bg-[#FC4C02]/10 text-xl">
-                🟠
-              </div>
-              <div>
-                <p className="text-sm font-medium text-neutral-900">
-                  Conectado a Strava
-                </p>
-                {status.strava_athlete_id != null && (
-                  <p className="text-xs text-neutral-500">
-                    ID #{status.strava_athlete_id}
-                    {status.connected_at &&
-                      ` · desde ${new Date(status.connected_at).toLocaleDateString("es-ES")}`}
+          {/* Header de conexión */}
+          <Card className="mb-6">
+            <CardContent className="flex flex-col gap-3 p-4 pt-4 sm:flex-row sm:items-center sm:justify-between sm:p-5 sm:pt-5">
+              <div className="flex items-center gap-3">
+                <div className="flex size-10 items-center justify-center rounded-lg bg-[color:var(--color-brand-soft)]">
+                  <Zap
+                    className="size-5 text-[color:var(--color-brand)]"
+                    aria-hidden
+                  />
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-[color:var(--color-fg)]">
+                    Conectado a Strava
                   </p>
-                )}
+                  {status.strava_athlete_id != null && (
+                    <p className="text-xs text-[color:var(--color-fg-subtle)]">
+                      ID #{status.strava_athlete_id}
+                      {status.connected_at &&
+                        ` · desde ${new Date(status.connected_at).toLocaleDateString("es-ES")}`}
+                    </p>
+                  )}
+                </div>
               </div>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <form action="/api/strava/sync" method="POST">
-                <button
-                  type="submit"
-                  className="rounded-md bg-neutral-900 px-3 py-2 text-sm font-medium text-white hover:bg-neutral-800"
+              <div className="flex flex-wrap gap-2">
+                <form action="/api/strava/sync" method="POST">
+                  <Button type="submit" variant="brand" size="sm" formAware>
+                    <RefreshCcw className="size-4" aria-hidden />
+                    Sincronizar
+                  </Button>
+                </form>
+                <Link
+                  href="/strava/webhook"
+                  className={cn(
+                    "inline-flex h-8 cursor-pointer items-center justify-center gap-2 rounded-md px-3 text-xs font-medium transition-colors duration-150",
+                    "border border-[color:var(--color-border)] bg-transparent text-[color:var(--color-fg)] hover:bg-[color:var(--color-surface-2)]",
+                  )}
                 >
-                  Sincronizar
-                </button>
-              </form>
-              <a
-                href="/strava/webhook"
-                className="rounded-md border border-neutral-300 px-3 py-2 text-sm text-neutral-700 hover:bg-neutral-100"
-              >
-                Auto-sync (webhook)
-              </a>
-              <form action="/api/strava/disconnect" method="POST">
-                <button
-                  type="submit"
-                  className="rounded-md border border-neutral-300 px-3 py-2 text-sm text-neutral-700 hover:bg-neutral-100"
-                >
-                  Desconectar
-                </button>
-              </form>
-            </div>
-          </header>
+                  <Webhook className="size-4" aria-hidden />
+                  Auto-sync
+                </Link>
+                <form action="/api/strava/disconnect" method="POST">
+                  <Button type="submit" variant="ghost" size="sm" formAware>
+                    <Unplug className="size-4" aria-hidden />
+                    Desconectar
+                  </Button>
+                </form>
+              </div>
+            </CardContent>
+          </Card>
 
           {stats && (
             <div className="mb-6">
@@ -170,18 +227,54 @@ export default async function StravaPage({
           </div>
 
           <section>
-            <h2 className="mb-3 text-sm font-medium uppercase tracking-wide text-neutral-500">
-              Actividades recientes
-            </h2>
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-sm font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
+                Actividades recientes
+              </h2>
+              <div className="flex flex-wrap gap-1.5">
+                {SPORT_FILTERS.map((f) => {
+                  const active = f.key === sportFilter;
+                  return (
+                    <Link
+                      key={f.key}
+                      href={f.key === "all" ? "/strava" : `/strava?sport=${f.key}`}
+                      scroll={false}
+                      className="cursor-pointer transition-all duration-150"
+                    >
+                      <Badge
+                        tone={active ? "brand" : "default"}
+                        className={cn(
+                          "cursor-pointer ring-1",
+                          active ? "" : "hover:bg-[color:var(--color-border)]",
+                        )}
+                      >
+                        {f.label}
+                      </Badge>
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+
             {grouped.length === 0 ? (
-              <p className="rounded-md bg-white p-4 text-sm text-neutral-600 shadow-sm">
-                Pulsa &laquo;Sincronizar&raquo; para traer tus actividades.
-              </p>
+              <EmptyState
+                icon={Zap}
+                title={
+                  sportFilter === "all"
+                    ? "Sin actividades todavía"
+                    : "Sin actividades de este deporte"
+                }
+                description={
+                  sportFilter === "all"
+                    ? "Pulsa «Sincronizar» para traer tus actividades desde Strava."
+                    : "Prueba con otro filtro o sincroniza tus actividades."
+                }
+              />
             ) : (
               <ul className="flex flex-col gap-6">
                 {grouped.map(([day, items]) => (
                   <li key={day} className="flex flex-col gap-2">
-                    <h3 className="text-xs font-medium uppercase tracking-wide text-neutral-500">
+                    <h3 className="text-xs font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
                       {formatGroupDate(day)}
                     </h3>
                     <ul className="flex flex-col gap-2">
@@ -201,22 +294,23 @@ export default async function StravaPage({
           </section>
         </>
       ) : (
-        <div className="rounded-xl border border-neutral-200 bg-white p-6 shadow-sm">
-          <p className="mb-4 text-sm text-neutral-700">
-            Conecta tu cuenta de Strava para que tus actividades aparezcan junto
-            a los entrenos que te asigna tu entrenador.
-          </p>
-          <a
-            href="/api/strava/authorize"
-            className="inline-flex items-center gap-2 rounded-md bg-[#FC4C02] px-4 py-2 text-sm font-medium text-white hover:bg-[#e34602]"
-          >
-            Conectar con Strava
-          </a>
-          <p className="mt-3 text-xs text-neutral-500">
-            Permisos: leer tus actividades (incluidas privadas). Puedes
-            desconectar cuando quieras.
-          </p>
-        </div>
+        <EmptyState
+          icon={Zap}
+          title="Conecta con Strava"
+          description="Conecta tu cuenta de Strava para que tus actividades aparezcan junto a los entrenos que te asigna tu entrenador. Permisos: leer tus actividades (incluidas privadas). Puedes desconectar cuando quieras."
+          action={
+            <a
+              href="/api/strava/authorize"
+              className={cn(
+                "inline-flex h-9 cursor-pointer items-center justify-center gap-2 rounded-md px-4 text-sm font-medium transition-colors duration-150",
+                "bg-[color:var(--color-brand)] text-white hover:bg-[color:var(--color-brand-hover)]",
+              )}
+            >
+              <Zap className="size-4" aria-hidden />
+              Conectar con Strava
+            </a>
+          }
+        />
       )}
     </div>
   );

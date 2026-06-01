@@ -1,3 +1,5 @@
+import { Activity } from "lucide-react";
+
 import { formatDuration } from "@/lib/strava/format";
 
 export interface CompactStreams {
@@ -146,8 +148,9 @@ export function StreamsChart({ streams }: { streams: CompactStreams }) {
     PADDING_L + ((t - tMin) / Math.max(tMax - tMin, 1)) * (width - PADDING_L - PADDING_R);
 
   return (
-    <section className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
-      <h3 className="mb-3 text-sm font-semibold text-neutral-900">
+    <section className="rounded-xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-4 shadow-sm">
+      <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-[color:var(--color-fg)]">
+        <Activity className="size-4 text-[color:var(--color-fg-muted)]" aria-hidden />
         Evolución de la actividad
       </h3>
 
@@ -279,7 +282,7 @@ export function StreamsChart({ streams }: { streams: CompactStreams }) {
         </svg>
       </div>
 
-      <p className="mt-2 text-[10px] text-neutral-500">
+      <p className="mt-2 text-[10px] text-[color:var(--color-fg-muted)]">
         Cada panel tiene su propia escala. Bucket de muestreo: {streams.bucket_s}s.
       </p>
     </section>

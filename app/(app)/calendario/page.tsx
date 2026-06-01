@@ -1,4 +1,16 @@
 import Link from "next/link";
+import {
+  Calendar,
+  CalendarX2,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  CircleDashed,
+  CircleDot,
+  CircleSlash,
+  Clock,
+  XCircle,
+} from "lucide-react";
 
 import {
   buildMonthGrid,
@@ -7,10 +19,15 @@ import {
   type CalendarAssignment,
   type CalendarComplianceKind,
   type CalendarDay,
+  type CalendarMonth,
 } from "@/lib/athlete/calendar";
-import { DISCIPLINE_META } from "@/lib/strava/discipline";
 import { formatDistance, formatDuration } from "@/lib/strava/format";
 import { WorkoutProfile } from "@/components/workout-profile";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
+import { SportIcon, SPORT_COLOR } from "@/components/icons/sport";
+import { cn } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -29,22 +46,34 @@ const MONTH_NAMES = [
   "diciembre",
 ];
 
+/** Borde lateral según estado de cumplimiento. */
 const COMPLIANCE_BORDER: Record<CalendarComplianceKind, string> = {
-  ok: "border-emerald-300",
-  partial: "border-amber-300",
-  off: "border-orange-300",
-  missed: "border-red-200",
-  pending: "border-neutral-200",
-  unplanned: "border-sky-200",
+  ok: "border-emerald-500/70",
+  partial: "border-amber-500/70",
+  off: "border-orange-500/70",
+  missed: "border-red-500/60",
+  pending: "border-[color:var(--color-border)]",
+  unplanned: "border-sky-500/60",
 };
 
-const COMPLIANCE_DOT: Record<CalendarComplianceKind, string> = {
-  ok: "bg-emerald-400",
-  partial: "bg-amber-400",
-  off: "bg-orange-400",
-  missed: "bg-red-300",
-  pending: "bg-neutral-300",
-  unplanned: "bg-sky-400",
+/** Color del punto/badge resumen por estado. */
+const COMPLIANCE_TEXT: Record<CalendarComplianceKind, string> = {
+  ok: "text-emerald-500",
+  partial: "text-amber-500",
+  off: "text-orange-500",
+  missed: "text-red-500",
+  pending: "text-[color:var(--color-fg-subtle)]",
+  unplanned: "text-sky-500",
+};
+
+/** Rango de prioridad para "estado dominante" de una celda. */
+const COMPLIANCE_PRIORITY: Record<CalendarComplianceKind, number> = {
+  off: 5,
+  missed: 4,
+  partial: 3,
+  unplanned: 2,
+  ok: 1,
+  pending: 0,
 };
 
 function parseYm(input: string | undefined): { year: number; month: number } {
@@ -83,39 +112,66 @@ function isToday(date: string): boolean {
   );
 }
 
+/** Estado "dominante" de la celda para colorear el borde lateral. */
+function dominantCompliance(
+  assignments: CalendarAssignment[],
+  hasLoose: boolean,
+): CalendarComplianceKind | null {
+  if (assignments.length === 0) {
+    return hasLoose ? "unplanned" : null;
+  }
+  let best: CalendarComplianceKind = assignments[0].compliance;
+  for (const a of assignments) {
+    if (COMPLIANCE_PRIORITY[a.compliance] > COMPLIANCE_PRIORITY[best]) {
+      best = a.compliance;
+    }
+  }
+  return best;
+}
+
 function AssignmentMini({ a }: { a: CalendarAssignment }) {
-  const meta = a.discipline_code ? DISCIPLINE_META[a.discipline_code] : null;
   const border = COMPLIANCE_BORDER[a.compliance];
+  const dotColor = COMPLIANCE_TEXT[a.compliance];
+  const sportColor = a.discipline_code ? SPORT_COLOR[a.discipline_code] : "text-[color:var(--color-fg-muted)]";
   const done = a.primary_match;
   return (
     <div
-      className={`flex flex-col gap-1 rounded border-l-2 ${border} bg-white px-1.5 py-1 text-[10px] leading-tight shadow-sm`}
+      className={cn(
+        "flex flex-col gap-1 rounded-md border-l-2 bg-[color:var(--color-surface)] px-1.5 py-1 text-[10px] leading-tight shadow-sm",
+        border,
+      )}
       title={a.title}
     >
       <div className="flex items-center gap-1">
-        <span aria-hidden>{meta?.emoji ?? "•"}</span>
-        <span className="truncate font-medium text-neutral-900">{a.title}</span>
-        <span
-          className={`ml-auto inline-block size-1.5 rounded-full ${COMPLIANCE_DOT[a.compliance]}`}
+        <SportIcon
+          discipline={a.discipline_code}
+          className={cn("size-3 shrink-0", sportColor)}
+          aria-hidden
+        />
+        <span className="truncate font-medium text-[color:var(--color-fg)]">
+          {a.title}
+        </span>
+        <CircleDot
+          className={cn("ml-auto size-2 shrink-0 fill-current", dotColor)}
           aria-hidden
         />
       </div>
       {a.structure && <WorkoutProfile structure={a.structure} height={24} />}
       {(a.planned || done) && (
-        <div className="flex items-center gap-1.5 text-[9px] tabular-nums text-neutral-600">
+        <div className="flex items-center gap-1.5 text-[9px] tabular-nums text-[color:var(--color-fg-muted)]">
           {done?.moving_time_s != null || a.planned?.duration_s != null ? (
             <span>
               {done?.moving_time_s != null && (
-                <strong className="text-neutral-900">
+                <strong className="text-[color:var(--color-fg)]">
                   {formatDuration(done.moving_time_s)}
                 </strong>
               )}
               {a.planned?.duration_s != null && (
                 <>
                   {done?.moving_time_s != null && (
-                    <span className="text-neutral-400"> / </span>
+                    <span className="text-[color:var(--color-fg-subtle)]"> / </span>
                   )}
-                  <span className="text-neutral-500">
+                  <span className="text-[color:var(--color-fg-subtle)]">
                     {formatDuration(a.planned.duration_s)}
                   </span>
                 </>
@@ -133,14 +189,20 @@ function LooseActivityMini({
 }: {
   act: CalendarDay["loose_activities"][number];
 }) {
-  const meta = act.discipline_code ? DISCIPLINE_META[act.discipline_code] : null;
+  const sportColor = act.discipline_code
+    ? SPORT_COLOR[act.discipline_code]
+    : "text-[color:var(--color-brand)]";
   return (
     <div
-      className="flex items-center gap-1 truncate rounded border-l-2 border-[#FC4C02]/40 bg-orange-50/60 px-1.5 py-1 text-[10px] leading-tight"
+      className="flex items-center gap-1 truncate rounded-md border-l-2 border-sky-500/50 bg-sky-500/5 px-1.5 py-1 text-[10px] leading-tight"
       title={act.name ?? "Actividad"}
     >
-      <span aria-hidden>{meta?.emoji ?? "🟠"}</span>
-      <span className="truncate text-neutral-800">
+      <SportIcon
+        discipline={act.discipline_code}
+        className={cn("size-3 shrink-0", sportColor)}
+        aria-hidden
+      />
+      <span className="truncate text-[color:var(--color-fg)]">
         {act.name ?? "Actividad"}
       </span>
     </div>
@@ -161,29 +223,39 @@ function DayCell({
   const loose = data?.loose_activities ?? [];
   const dayNum = Number(date.slice(8, 10));
   const hasAny = assignments.length > 0 || loose.length > 0;
+  const dom = dominantCompliance(assignments, loose.length > 0);
+  const sideBorder = dom
+    ? COMPLIANCE_BORDER[dom]
+    : "border-[color:var(--color-border-subtle)]";
 
   return (
     <Link
       href={`/calendario/dia/${date}`}
-      className={`flex min-h-[120px] flex-col gap-1 rounded-lg border bg-neutral-50/40 p-1.5 transition hover:border-neutral-400 hover:bg-white ${
-        !inMonth ? "opacity-40" : ""
-      } ${today ? "border-neutral-900" : "border-neutral-100"}`}
+      className={cn(
+        "group flex min-h-[120px] flex-col gap-1 rounded-lg border border-[color:var(--color-border-subtle)] border-l-2 bg-[color:var(--color-surface)] p-1.5 transition-colors duration-150",
+        "hover:border-[color:var(--color-border)] hover:bg-[color:var(--color-surface-2)]",
+        sideBorder,
+        !inMonth && "opacity-40",
+        today && "ring-1 ring-[color:var(--color-brand)]",
+      )}
       aria-label={`Ver detalle del día ${dayNum}`}
     >
       <div className="mb-0.5 flex items-center justify-between">
         <span
-          className={`text-[11px] font-semibold tabular-nums ${
+          className={cn(
+            "text-[11px] font-semibold tabular-nums",
             today
-              ? "rounded-full bg-neutral-900 px-1.5 text-white"
-              : "text-neutral-700"
-          }`}
+              ? "text-[color:var(--color-brand)]"
+              : "text-[color:var(--color-fg)]",
+          )}
         >
           {dayNum}
         </span>
         {hasAny && (
-          <span className="text-[9px] text-neutral-400" aria-hidden>
-            →
-          </span>
+          <ChevronRight
+            className="size-3 text-[color:var(--color-fg-subtle)] opacity-0 transition-opacity group-hover:opacity-100"
+            aria-hidden
+          />
         )}
       </div>
 
@@ -192,7 +264,7 @@ function DayCell({
           <AssignmentMini key={a.id} a={a} />
         ))}
         {assignments.length > 3 && (
-          <span className="text-[9px] text-neutral-500">
+          <span className="text-[9px] text-[color:var(--color-fg-muted)]">
             +{assignments.length - 3} más
           </span>
         )}
@@ -204,67 +276,160 @@ function DayCell({
   );
 }
 
+/** Sparkline SVG inline — tiempo total (s) por día (7 puntos). */
+function Sparkline({ values }: { values: number[] }) {
+  const W = 64;
+  const H = 24;
+  const max = Math.max(1, ...values);
+  const step = values.length > 1 ? W / (values.length - 1) : W;
+  const pts = values.map((v, i) => {
+    const x = i * step;
+    const y = H - (v / max) * (H - 2) - 1;
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  });
+  const hasAny = values.some((v) => v > 0);
+  return (
+    <svg
+      viewBox={`0 0 ${W} ${H}`}
+      width={W}
+      height={H}
+      className="text-[color:var(--color-brand)]"
+      aria-hidden
+    >
+      {hasAny ? (
+        <>
+          <polyline
+            points={pts.join(" ")}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={1.25}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          {values.map((v, i) => {
+            if (v === 0) return null;
+            const x = i * step;
+            const y = H - (v / max) * (H - 2) - 1;
+            return (
+              <circle key={i} cx={x} cy={y} r={1.2} fill="currentColor" />
+            );
+          })}
+        </>
+      ) : (
+        <line
+          x1={0}
+          y1={H / 2}
+          x2={W}
+          y2={H / 2}
+          stroke="currentColor"
+          strokeWidth={1}
+          strokeDasharray="2 2"
+          opacity={0.3}
+        />
+      )}
+    </svg>
+  );
+}
+
 function WeekTotalsCell({
   totals,
+  daySeconds,
 }: {
   totals: ReturnType<typeof weekTotals>;
+  daySeconds: number[];
 }) {
   const empty =
     totals.planned_count === 0 &&
     totals.done_distance_m === 0 &&
     totals.done_duration_s === 0;
+  const pct =
+    totals.planned_count > 0
+      ? (totals.completed_count / totals.planned_count) * 100
+      : 0;
+  const accent =
+    totals.planned_count === 0
+      ? "border-[color:var(--color-border-subtle)]"
+      : pct >= 80
+        ? "border-emerald-500/60"
+        : pct >= 50
+          ? "border-amber-500/60"
+          : "border-orange-500/60";
+
   return (
-    <div className="flex min-h-[120px] flex-col gap-1 rounded-lg border border-neutral-100 bg-white/60 p-1.5 text-[10px]">
-      <span className="text-[9px] font-medium uppercase tracking-wide text-neutral-500">
+    <div
+      className={cn(
+        "flex min-h-[120px] flex-col gap-1 rounded-lg border border-[color:var(--color-border-subtle)] border-l-2 bg-[color:var(--color-surface)] p-1.5 text-[10px]",
+        accent,
+      )}
+    >
+      <span className="text-[9px] font-medium uppercase tracking-wider text-[color:var(--color-fg-subtle)]">
         Semana
       </span>
       {empty ? (
-        <span className="text-neutral-400">—</span>
+        <span className="text-[color:var(--color-fg-subtle)]">—</span>
       ) : (
         <>
           {totals.planned_count > 0 && (
-            <span className="text-neutral-700">
-              <strong className="text-neutral-900 tabular-nums">
+            <span className="text-[color:var(--color-fg-muted)]">
+              <strong className="tabular-nums text-[color:var(--color-fg)]">
                 {totals.completed_count}/{totals.planned_count}
               </strong>{" "}
               entrenos
             </span>
           )}
           {(totals.done_duration_s > 0 || totals.planned_duration_s > 0) && (
-            <span className="tabular-nums text-neutral-700">
-              <strong className="text-neutral-900">
+            <span className="tabular-nums text-[color:var(--color-fg-muted)]">
+              <strong className="text-[color:var(--color-fg)]">
                 {formatDuration(totals.done_duration_s)}
               </strong>
               {totals.planned_duration_s > 0 && (
-                <span className="text-neutral-400">
+                <span className="text-[color:var(--color-fg-subtle)]">
                   {" / "}
-                  <span className="text-neutral-500">
-                    {formatDuration(totals.planned_duration_s)}
-                  </span>
+                  {formatDuration(totals.planned_duration_s)}
                 </span>
               )}
             </span>
           )}
           {(totals.done_distance_m > 0 || totals.planned_distance_m > 0) && (
-            <span className="tabular-nums text-neutral-700">
-              <strong className="text-neutral-900">
+            <span className="tabular-nums text-[color:var(--color-fg-muted)]">
+              <strong className="text-[color:var(--color-fg)]">
                 {formatDistance(totals.done_distance_m)}
               </strong>
               {totals.planned_distance_m > 0 && (
-                <span className="text-neutral-400">
+                <span className="text-[color:var(--color-fg-subtle)]">
                   {" / "}
-                  <span className="text-neutral-500">
-                    {formatDistance(totals.planned_distance_m)}
-                  </span>
+                  {formatDistance(totals.planned_distance_m)}
                 </span>
               )}
             </span>
           )}
+          <div className="mt-auto pt-1">
+            <Sparkline values={daySeconds} />
+          </div>
         </>
       )}
     </div>
   );
 }
+
+/** Devuelve los segundos totales del día (assignments + loose). */
+function daySeconds(date: string, data: CalendarMonth): number {
+  const cell = data.days.get(date);
+  if (!cell) return 0;
+  let s = 0;
+  for (const a of cell.assignments) {
+    if (a.primary_match?.moving_time_s) s += a.primary_match.moving_time_s;
+    else if (a.planned?.duration_s) s += a.planned.duration_s;
+  }
+  for (const act of cell.loose_activities) {
+    if (act.moving_time_s) s += act.moving_time_s;
+  }
+  return s;
+}
+
+const WEEKDAYS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
+
+const GRID = "grid grid-cols-[repeat(7,minmax(0,1fr))_minmax(72px,96px)] gap-1";
 
 export default async function CalendarPage({
   searchParams,
@@ -276,54 +441,74 @@ export default async function CalendarPage({
   const { rows, monthFirst } = buildMonthGrid(year, month);
   const data = await fetchCalendarMonth(year, month);
 
+  const monthHasAny = Array.from(data.days.values()).some(
+    (d) => d.assignments.length > 0 || d.loose_activities.length > 0,
+  );
+
   return (
     <div className="mx-auto w-full max-w-7xl px-4 py-6">
-      <header className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-semibold capitalize">
-          {MONTH_NAMES[month - 1]} {year}
-        </h1>
-        <div className="flex items-center gap-2">
-          <Link
-            href={`/calendario?ym=${prevYm(year, month)}`}
-            className="rounded-md border border-neutral-300 px-3 py-1.5 text-sm hover:bg-neutral-100"
-          >
-            ← Anterior
+      <header className="mb-5 flex flex-wrap items-end justify-between gap-3">
+        <div className="flex flex-col gap-0.5">
+          <span className="text-[11px] font-medium uppercase tracking-wider text-[color:var(--color-fg-subtle)]">
+            Calendario
+          </span>
+          <h1 className="text-2xl font-semibold capitalize text-[color:var(--color-fg)] sm:text-3xl">
+            {MONTH_NAMES[month - 1]}{" "}
+            <span className="tabular-nums text-[color:var(--color-fg-muted)]">
+              {year}
+            </span>
+          </h1>
+        </div>
+        <div className="flex items-center gap-1.5">
+          <Link href={`/calendario?ym=${prevYm(year, month)}`} aria-label="Mes anterior">
+            <Button variant="outline" size="sm" className="min-h-9 px-2">
+              <ChevronLeft className="size-4" aria-hidden />
+            </Button>
           </Link>
-          <Link
-            href="/calendario"
-            className="rounded-md border border-neutral-300 px-3 py-1.5 text-sm hover:bg-neutral-100"
-          >
-            Hoy
+          <Link href="/calendario">
+            <Button variant="outline" size="sm" className="min-h-9 gap-1.5">
+              <Calendar className="size-4" aria-hidden />
+              Hoy
+            </Button>
           </Link>
-          <Link
-            href={`/calendario?ym=${nextYm(year, month)}`}
-            className="rounded-md border border-neutral-300 px-3 py-1.5 text-sm hover:bg-neutral-100"
-          >
-            Siguiente →
+          <Link href={`/calendario?ym=${nextYm(year, month)}`} aria-label="Mes siguiente">
+            <Button variant="outline" size="sm" className="min-h-9 px-2">
+              <ChevronRight className="size-4" aria-hidden />
+            </Button>
           </Link>
         </div>
       </header>
 
+      {!monthHasAny && (
+        <div className="mb-4">
+          <EmptyState
+            icon={CalendarX2}
+            title="Sin entrenos este mes"
+            description="Tu coach aún no ha programado entrenos para este mes y no hay actividades sincronizadas."
+          />
+        </div>
+      )}
+
       {/* Cabecera de columnas (7 días + columna semana) */}
-      <div className="mb-1 grid grid-cols-[repeat(7,minmax(0,1fr))_140px] gap-1 text-center text-[10px] font-medium uppercase tracking-wide text-neutral-500">
-        <div>Lun</div>
-        <div>Mar</div>
-        <div>Mié</div>
-        <div>Jue</div>
-        <div>Vie</div>
-        <div>Sáb</div>
-        <div>Dom</div>
-        <div className="text-right pr-2">Semana</div>
+      <div
+        className={cn(
+          "mb-1.5",
+          GRID,
+          "text-center font-mono text-[10px] font-medium uppercase tracking-wider text-[color:var(--color-fg-subtle)]",
+        )}
+      >
+        {WEEKDAYS.map((d) => (
+          <div key={d}>{d}</div>
+        ))}
+        <div className="pr-1 text-right">Semana</div>
       </div>
 
       <div className="flex flex-col gap-1">
         {rows.map((row, ri) => {
           const tot = weekTotals(row, data);
+          const series = row.map((date) => daySeconds(date, data));
           return (
-            <div
-              key={ri}
-              className="grid grid-cols-[repeat(7,minmax(0,1fr))_140px] gap-1"
-            >
+            <div key={ri} className={GRID}>
               {row.map((date) => (
                 <DayCell
                   key={date}
@@ -332,31 +517,35 @@ export default async function CalendarPage({
                   inMonth={dayInMonth(date, monthFirst)}
                 />
               ))}
-              <WeekTotalsCell totals={tot} />
+              <WeekTotalsCell totals={tot} daySeconds={series} />
             </div>
           );
         })}
       </div>
 
       {/* Leyenda */}
-      <footer className="mt-4 flex flex-wrap items-center gap-3 text-[11px] text-neutral-600">
-        <span className="flex items-center gap-1">
-          <span className="size-2 rounded-full bg-emerald-400" /> Cumplido
-        </span>
-        <span className="flex items-center gap-1">
-          <span className="size-2 rounded-full bg-amber-400" /> Parcial
-        </span>
-        <span className="flex items-center gap-1">
-          <span className="size-2 rounded-full bg-orange-400" /> Fuera de rango
-        </span>
-        <span className="flex items-center gap-1">
-          <span className="size-2 rounded-full bg-red-300" /> No realizado
-        </span>
-        <span className="flex items-center gap-1">
-          <span className="size-2 rounded-full bg-sky-400" /> Solo Strava
-        </span>
-        <span className="flex items-center gap-1">
-          <span className="size-2 rounded-full bg-neutral-300" /> Pendiente
+      <footer className="mt-5 flex flex-wrap items-center gap-2 text-[11px]">
+        <Badge tone="success" className="gap-1.5">
+          <CheckCircle2 className="size-3" aria-hidden /> Cumplido
+        </Badge>
+        <Badge tone="warning" className="gap-1.5">
+          <CircleDot className="size-3" aria-hidden /> Parcial
+        </Badge>
+        <Badge tone="brand" className="gap-1.5">
+          <CircleSlash className="size-3" aria-hidden /> Fuera de rango
+        </Badge>
+        <Badge tone="danger" className="gap-1.5">
+          <XCircle className="size-3" aria-hidden /> No realizado
+        </Badge>
+        <Badge tone="info" className="gap-1.5">
+          <CircleDot className="size-3" aria-hidden /> Solo Strava
+        </Badge>
+        <Badge tone="neutral" className="gap-1.5">
+          <CircleDashed className="size-3" aria-hidden /> Pendiente
+        </Badge>
+        <span className="ml-auto flex items-center gap-1 text-[color:var(--color-fg-subtle)]">
+          <Clock className="size-3" aria-hidden />
+          <span>Tiempo por día en la columna Semana</span>
         </span>
       </footer>
     </div>

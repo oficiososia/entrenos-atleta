@@ -40,14 +40,14 @@ export function LapsTable({
         : formatSpeed;
 
   return (
-    <section className="overflow-x-auto rounded-xl border border-neutral-200 bg-white shadow-sm">
+    <section className="overflow-x-auto rounded-xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)] shadow-sm">
       {title && (
-        <h3 className="border-b border-neutral-100 px-3 py-2 text-sm font-semibold text-neutral-900">
+        <h3 className="border-b border-[color:var(--color-border-subtle)] px-3 py-2 text-sm font-semibold text-[color:var(--color-fg)]">
           {title}
         </h3>
       )}
       <table className="w-full text-sm">
-        <thead className="bg-neutral-50/50 text-left text-[10px] uppercase tracking-wide text-neutral-500">
+        <thead className="bg-[color:var(--color-surface-2)] text-left text-[10px] uppercase tracking-wide text-[color:var(--color-fg-muted)]">
           <tr>
             <th className="px-3 py-2 font-medium">#</th>
             <th className="px-3 py-2 font-medium">Distancia</th>
@@ -60,30 +60,33 @@ export function LapsTable({
             <th className="px-3 py-2 font-medium text-right">+ elev</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-neutral-100">
+        <tbody className="divide-y divide-[color:var(--color-border-subtle)]">
           {laps.map((l) => (
-            <tr key={l.lap_index} className="hover:bg-neutral-50/50">
-              <td className="px-3 py-2 font-medium tabular-nums text-neutral-900">
+            <tr
+              key={l.lap_index}
+              className="transition-colors duration-150 hover:bg-[color:var(--color-surface-2)]"
+            >
+              <td className="px-3 py-2 font-medium tabular-nums text-[color:var(--color-fg)]">
                 {l.lap_index}
               </td>
-              <td className="px-3 py-2 tabular-nums text-neutral-700">
+              <td className="px-3 py-2 tabular-nums text-[color:var(--color-fg-muted)]">
                 {formatDistance(l.distance)}
               </td>
-              <td className="px-3 py-2 tabular-nums text-neutral-700">
+              <td className="px-3 py-2 tabular-nums text-[color:var(--color-fg-muted)]">
                 {formatTimePrecise(l.moving_time)}
               </td>
-              <td className="px-3 py-2 tabular-nums text-neutral-700">
+              <td className="px-3 py-2 tabular-nums text-[color:var(--color-fg-muted)]">
                 {intensityFmt(l.average_speed ?? null)}
               </td>
-              <td className="px-3 py-2 tabular-nums text-neutral-700">
+              <td className="px-3 py-2 tabular-nums text-[color:var(--color-fg-muted)]">
                 {formatHR(l.average_heartrate ?? null)}
               </td>
               {showPower && (
-                <td className="px-3 py-2 tabular-nums text-neutral-700">
+                <td className="px-3 py-2 tabular-nums text-[color:var(--color-fg-muted)]">
                   {formatPower(l.average_watts ?? null)}
                 </td>
               )}
-              <td className="px-3 py-2 text-right tabular-nums text-neutral-700">
+              <td className="px-3 py-2 text-right tabular-nums text-[color:var(--color-fg-muted)]">
                 {formatElevationDelta(l.total_elevation_gain ?? null)}
               </td>
             </tr>

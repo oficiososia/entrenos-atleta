@@ -1,6 +1,18 @@
+import { Activity, Clock, Mountain } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { SportIcon, SPORT_BG, SPORT_COLOR } from "@/components/icons/sport";
+import { cn } from "@/lib/utils";
 import { DISCIPLINE_META, sportToDiscipline } from "@/lib/strava/discipline";
 import { formatDistance, formatDuration } from "@/lib/strava/format";
 import type { DisciplineCode } from "@/lib/workouts/stringify";
+
+const SPORT_BAR_BG: Record<DisciplineCode, string> = {
+  natacion: "bg-sky-500",
+  ciclismo: "bg-orange-500",
+  carrera: "bg-emerald-500",
+};
 
 export interface ActivityForSummary {
   start_date_local: string;
@@ -63,68 +75,126 @@ export function WeeklySummary({
     byDiscipline.set(disc, acc);
   }
 
+  const weekRange = `${weekStart.toLocaleDateString("es-ES", {
+    day: "numeric",
+    month: "short",
+  })} – ${new Date(nextWeek.getTime() - 1).toLocaleDateString("es-ES", {
+    day: "numeric",
+    month: "short",
+  })}`;
+
   if (totalCount === 0) {
     return (
-      <section className="rounded-xl border border-dashed border-neutral-200 bg-white p-4 text-sm text-neutral-500">
-        Aún no tienes actividades esta semana. Cuando subas alguna a Strava
-        aparecerá aquí.
-      </section>
+      <Card className="border-dashed">
+        <CardContent className="p-4 pt-4 text-sm text-[color:var(--color-fg-muted)]">
+          Aún no tienes actividades esta semana. Cuando subas alguna a Strava
+          aparecerá aquí.
+        </CardContent>
+      </Card>
     );
   }
 
+  // Distancia máxima entre disciplinas para la barra de progreso comparativa.
+  const maxDistance = Math.max(
+    ...Array.from(byDiscipline.values()).map((t) => t.distance_m),
+    1,
+  );
+
   return (
-    <section className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
-      <div className="mb-3 flex items-baseline justify-between">
-        <h2 className="text-sm font-semibold text-neutral-900">Esta semana</h2>
-        <span className="text-xs text-neutral-500">
-          {weekStart.toLocaleDateString("es-ES", { day: "numeric", month: "short" })}{" "}
-          –{" "}
-          {new Date(nextWeek.getTime() - 1).toLocaleDateString("es-ES", {
-            day: "numeric",
-            month: "short",
-          })}
+    <Card>
+      <CardHeader className="flex flex-row items-baseline justify-between">
+        <CardTitle>Esta semana</CardTitle>
+        <span className="text-xs text-[color:var(--color-fg-subtle)]">
+          {weekRange}
         </span>
-      </div>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4">
+        {/* KPIs principales */}
+        <div className="grid grid-cols-3 gap-3">
+          <Kpi icon={Activity} label="Entrenos" value={String(totalCount)} />
+          <Kpi icon={Clock} label="Tiempo" value={formatDuration(totalTime)} />
+          <Kpi
+            icon={Mountain}
+            label="Desnivel"
+            value={`${Math.round(totalElev)} m`}
+          />
+        </div>
 
-      <div className="mb-3 grid grid-cols-3 gap-3">
-        <Stat label="Entrenos" value={String(totalCount)} />
-        <Stat label="Tiempo" value={formatDuration(totalTime)} />
-        <Stat label="Desnivel" value={`${Math.round(totalElev)} m`} />
-      </div>
-
-      <ul className="flex flex-col divide-y divide-neutral-100">
-        {Array.from(byDiscipline.entries()).map(([disc, t]) => {
-          const meta = DISCIPLINE_META[disc];
-          return (
-            <li key={disc} className="flex items-center justify-between py-2">
-              <div className="flex items-center gap-2">
-                <span className="text-base" aria-hidden>
-                  {meta.emoji}
-                </span>
-                <span className="text-sm text-neutral-700">{meta.label}</span>
-                <span className="text-xs text-neutral-500">×{t.count}</span>
-              </div>
-              <div className="flex items-center gap-3 text-xs tabular-nums text-neutral-700">
-                <span>{formatDistance(t.distance_m)}</span>
-                <span className="text-neutral-300">·</span>
-                <span>{formatDuration(t.time_s)}</span>
-              </div>
-            </li>
-          );
-        })}
-      </ul>
-    </section>
+        {/* Detalle por disciplina con barra de progreso */}
+        <ul className="flex flex-col divide-y divide-[color:var(--color-border-subtle)]">
+          {Array.from(byDiscipline.entries()).map(([disc, t]) => {
+            const meta = DISCIPLINE_META[disc];
+            const pct = Math.max(4, (t.distance_m / maxDistance) * 100);
+            return (
+              <li key={disc} className="flex flex-col gap-1.5 py-2.5">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={cn(
+                        "flex size-6 items-center justify-center rounded-md",
+                        SPORT_BG[disc],
+                      )}
+                      aria-hidden
+                    >
+                      <SportIcon
+                        discipline={disc}
+                        className={cn("size-3.5", SPORT_COLOR[disc])}
+                      />
+                    </span>
+                    <span className="text-sm font-medium text-[color:var(--color-fg)]">
+                      {meta.label}
+                    </span>
+                    <span className="text-xs text-[color:var(--color-fg-subtle)]">
+                      ×{t.count}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2 text-xs tabular-nums text-[color:var(--color-fg-muted)]">
+                    <span className="font-medium text-[color:var(--color-fg)]">
+                      {formatDistance(t.distance_m)}
+                    </span>
+                    <span className="text-[color:var(--color-border)]">·</span>
+                    <span>{formatDuration(t.time_s)}</span>
+                  </div>
+                </div>
+                {/* Barra horizontal proporcional */}
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-[color:var(--color-surface-2)]">
+                  <div
+                    className={cn(
+                      "h-full rounded-full transition-all duration-300",
+                      SPORT_BAR_BG[disc],
+                    )}
+                    style={{ width: `${pct}%` }}
+                  />
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </CardContent>
+    </Card>
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
+function Kpi({
+  icon: Icon,
+  label,
+  value,
+}: {
+  icon: LucideIcon;
+  label: string;
+  value: string;
+}) {
   return (
-    <div className="flex flex-col">
-      <span className="text-[10px] font-medium uppercase tracking-wide text-neutral-500">
-        {label}
-      </span>
-      <span className="text-base font-semibold tabular-nums text-neutral-900">
+    <div className="flex flex-col gap-1 rounded-lg border border-[color:var(--color-border-subtle)] bg-[color:var(--color-surface-2)]/40 p-3">
+      <Icon
+        className="size-4 text-[color:var(--color-fg-subtle)]"
+        aria-hidden
+      />
+      <span className="text-xl font-semibold tabular-nums text-[color:var(--color-fg)]">
         {value}
+      </span>
+      <span className="text-[10px] font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
+        {label}
       </span>
     </div>
   );

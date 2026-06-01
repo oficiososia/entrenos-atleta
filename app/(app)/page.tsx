@@ -1,3 +1,5 @@
+import { CalendarX2, Footprints } from "lucide-react";
+
 import {
   fetchMyAssignments,
   fetchMyActivitiesForSummary,
@@ -5,6 +7,7 @@ import {
 } from "@/lib/athlete/queries";
 import { WeeklySummary } from "@/components/strava/weekly-summary";
 import { AssignmentCard } from "@/components/assignment-card";
+import { EmptyState } from "@/components/ui/empty-state";
 
 function formatDate(iso: string): string {
   const [y, m, d] = iso.split("-").map(Number);
@@ -34,35 +37,56 @@ export default async function MyTrainingsPage() {
   const groups = groupByDate(assignments);
 
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 py-6">
-      <h1 className="mb-4 text-2xl font-semibold">Mis entrenos</h1>
-
-      <div className="mb-6">
-        <WeeklySummary activities={summaryActivities} />
+    <div className="mx-auto w-full max-w-6xl px-4 py-6">
+      <div className="mb-5 flex items-center gap-2">
+        <Footprints
+          className="size-6 text-[color:var(--color-brand)]"
+          aria-hidden
+        />
+        <h1 className="text-2xl font-semibold text-[color:var(--color-fg)]">
+          Mis entrenos
+        </h1>
       </div>
 
-      {groups.length === 0 ? (
-        <p className="rounded-md bg-white p-6 text-center text-neutral-600 shadow-sm">
-          Aún no tienes entrenos asignados.
-        </p>
-      ) : (
-        <ul className="flex flex-col gap-6">
-          {groups.map(([date, items]) => (
-            <li key={date} className="flex flex-col gap-2">
-              <h2 className="text-xs font-medium uppercase tracking-wide text-neutral-500">
-                {formatDate(date)}
-              </h2>
-              <ul className="flex flex-col gap-3">
-                {items.map((a) => (
-                  <li key={a.id}>
-                    <AssignmentCard a={a} />
-                  </li>
-                ))}
-              </ul>
-            </li>
-          ))}
-        </ul>
-      )}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        {/* En mobile/tablet WeeklySummary va arriba; en desktop a la derecha sticky */}
+        <div className="order-1 lg:hidden">
+          <WeeklySummary activities={summaryActivities} />
+        </div>
+
+        <div className="order-2 lg:order-1 lg:col-span-2">
+          {groups.length === 0 ? (
+            <EmptyState
+              icon={CalendarX2}
+              title="Aún no tienes entrenos asignados"
+              description="Cuando tu coach te asigne entrenos aparecerán aquí."
+            />
+          ) : (
+            <ul className="flex flex-col gap-6">
+              {groups.map(([date, items]) => (
+                <li key={date} className="flex flex-col gap-2">
+                  <h2 className="text-xs font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
+                    {formatDate(date)}
+                  </h2>
+                  <ul className="flex flex-col gap-3">
+                    {items.map((a) => (
+                      <li key={a.id}>
+                        <AssignmentCard a={a} />
+                      </li>
+                    ))}
+                  </ul>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        <aside className="order-3 hidden lg:order-2 lg:col-span-1 lg:block">
+          <div className="sticky top-6">
+            <WeeklySummary activities={summaryActivities} />
+          </div>
+        </aside>
+      </div>
     </div>
   );
 }

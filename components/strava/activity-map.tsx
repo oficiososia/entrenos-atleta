@@ -22,7 +22,7 @@ export function ActivityMap({
   return (
     <section
       className={
-        "overflow-hidden rounded-xl border border-neutral-200 bg-gradient-to-br from-emerald-50 to-sky-50 shadow-sm " +
+        "overflow-hidden rounded-xl border border-[color:var(--color-border)] bg-gradient-to-br from-emerald-500/10 to-sky-500/10 shadow-sm " +
         (className ?? "")
       }
     >

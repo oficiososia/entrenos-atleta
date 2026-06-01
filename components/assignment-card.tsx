@@ -1,4 +1,13 @@
 import Link from "next/link";
+import {
+  Check,
+  Clock,
+  ExternalLink,
+  Heart,
+  MapPin,
+  RotateCcw,
+  SkipForward,
+} from "lucide-react";
 
 import {
   type AthleteAssignment,
@@ -11,7 +20,12 @@ import {
   formatDuration,
   formatHR,
 } from "@/lib/strava/format";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { SPORT_BG, SPORT_COLOR, SportIcon } from "@/components/icons/sport";
 import { WorkoutProfile } from "@/components/workout-profile";
+import { cn } from "@/lib/utils";
 import {
   saveAssignmentFeedback,
   updateAssignmentStatus,
@@ -23,10 +37,13 @@ const STATUS_LABEL: Record<AthleteAssignment["status"], string> = {
   skipped: "Omitido",
 };
 
-const STATUS_STYLE: Record<AthleteAssignment["status"], string> = {
-  planned: "bg-neutral-100 text-neutral-700",
-  completed: "bg-emerald-100 text-emerald-800",
-  skipped: "bg-amber-100 text-amber-800",
+const STATUS_TONE: Record<
+  AthleteAssignment["status"],
+  "neutral" | "success" | "warning"
+> = {
+  planned: "neutral",
+  completed: "success",
+  skipped: "warning",
 };
 
 const COMPLIANCE_LABEL: Record<ComplianceKind, string> = {
@@ -38,22 +55,29 @@ const COMPLIANCE_LABEL: Record<ComplianceKind, string> = {
   unplanned: "Realizado",
 };
 
-const COMPLIANCE_CARD_BORDER: Record<ComplianceKind, string> = {
-  ok: "border-emerald-300",
-  partial: "border-amber-300",
-  off: "border-orange-300",
-  missed: "border-red-200",
-  pending: "border-neutral-200",
-  unplanned: "border-sky-200",
+const COMPLIANCE_TONE: Record<
+  ComplianceKind,
+  "success" | "warning" | "danger" | "info" | "neutral"
+> = {
+  ok: "success",
+  partial: "warning",
+  off: "warning",
+  missed: "danger",
+  pending: "neutral",
+  unplanned: "info",
 };
 
-const COMPLIANCE_PILL: Record<ComplianceKind, string> = {
-  ok: "bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200",
-  partial: "bg-amber-50 text-amber-800 ring-1 ring-amber-200",
-  off: "bg-orange-50 text-orange-800 ring-1 ring-orange-200",
-  missed: "bg-red-50 text-red-800 ring-1 ring-red-200",
-  pending: "bg-neutral-50 text-neutral-700 ring-1 ring-neutral-200",
-  unplanned: "bg-sky-50 text-sky-800 ring-1 ring-sky-200",
+/**
+ * Color de la barra lateral y de la barra de progreso compliance.
+ * Usa CSS vars del sistema visual.
+ */
+const COMPLIANCE_COLOR_VAR: Record<ComplianceKind, string> = {
+  ok: "var(--color-success)",
+  partial: "var(--color-warning)",
+  off: "var(--color-warning)",
+  missed: "var(--color-danger)",
+  pending: "var(--color-border)",
+  unplanned: "var(--color-info)",
 };
 
 const FEELING_EMOJI: Record<string, string> = {
@@ -72,58 +96,99 @@ const FEELING_LABEL: Record<string, string> = {
   very_good: "Muy bien",
 };
 
-function PairCell({
-  label,
-  actual,
-  planned,
-  format,
-}: {
+interface MetricRowProps {
+  icon: typeof Clock;
   label: string;
   actual: number | null | undefined;
   planned: number | null | undefined;
   format: (n: number | null | undefined) => string;
-}) {
+}
+
+function MetricRow({
+  icon: Icon,
+  label,
+  actual,
+  planned,
+  format,
+}: MetricRowProps) {
   const hasActual = actual != null;
   const hasPlanned = planned != null && planned > 0;
   return (
-    <div className="flex flex-col">
-      <span className="text-[10px] font-medium uppercase tracking-wide text-neutral-500">
+    <div className="flex items-center gap-2 text-sm">
+      <Icon
+        className="size-3.5 shrink-0 text-[color:var(--color-fg-subtle)]"
+        aria-hidden
+      />
+      <span className="text-[11px] uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
         {label}
       </span>
-      <span className="text-sm tabular-nums text-neutral-900">
+      <span className="ml-auto tabular-nums">
         {hasActual && hasPlanned ? (
           <>
-            <strong className="font-semibold">{format(actual)}</strong>
-            <span className="text-neutral-400"> / </span>
-            <span className="text-neutral-500">{format(planned)}</span>
+            <strong className="font-semibold text-[color:var(--color-fg)]">
+              {format(actual)}
+            </strong>
+            <span className="text-[color:var(--color-fg-subtle)]"> / </span>
+            <span className="text-[color:var(--color-fg-muted)]">
+              {format(planned)}
+            </span>
           </>
         ) : hasActual ? (
-          <strong className="font-semibold">{format(actual)}</strong>
+          <strong className="font-semibold text-[color:var(--color-fg)]">
+            {format(actual)}
+          </strong>
         ) : hasPlanned ? (
-          <span className="text-neutral-500">{format(planned)} plan</span>
+          <span className="text-[color:var(--color-fg-muted)]">
+            {format(planned)}{" "}
+            <span className="text-[color:var(--color-fg-subtle)]">plan</span>
+          </span>
         ) : (
-          <span className="text-neutral-400">—</span>
+          <span className="text-[color:var(--color-fg-subtle)]">—</span>
         )}
       </span>
     </div>
   );
 }
 
-function ActualLink({ match }: { match: StravaActivityLite }) {
+function ActualLink({
+  match,
+  expectedDiscipline,
+}: {
+  match: StravaActivityLite;
+  expectedDiscipline: AthleteAssignment["discipline_code"];
+}) {
   const actualDiscipline = sportToDiscipline(match.sport_type);
-  const meta = actualDiscipline ? DISCIPLINE_META[actualDiscipline] : null;
+  const mismatched =
+    expectedDiscipline != null &&
+    actualDiscipline != null &&
+    actualDiscipline !== expectedDiscipline;
   return (
     <Link
       href={`/strava/actividad/${match.id}`}
-      className="mt-2 inline-flex items-center gap-1.5 rounded-md border border-[#FC4C02]/30 bg-orange-50/40 px-2 py-1 text-xs text-[#9c2f01] hover:border-[#FC4C02]/60"
+      className={cn(
+        "mt-3 inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-2 py-1 text-xs transition-colors",
+        "border-[color:var(--color-brand)]/30 bg-[color:var(--color-brand-soft)] text-[color:var(--color-brand)] hover:border-[color:var(--color-brand)]/60",
+      )}
     >
-      <span aria-hidden>{meta?.emoji ?? "🟠"}</span>
+      <SportIcon
+        discipline={actualDiscipline}
+        className="size-3.5"
+        aria-hidden
+      />
       <span className="font-medium">Strava</span>
-      <span className="text-neutral-600">·</span>
-      <span className="max-w-[16rem] truncate text-neutral-700">
+      <span className="text-[color:var(--color-fg-subtle)]">·</span>
+      <span className="max-w-[16rem] truncate text-[color:var(--color-fg-muted)]">
         {match.name ?? "Actividad"}
       </span>
-      <span className="text-neutral-400">→</span>
+      {mismatched && (
+        <Badge tone="warning" className="ml-1">
+          disciplina distinta
+        </Badge>
+      )}
+      <ExternalLink
+        className="size-3 text-[color:var(--color-fg-subtle)]"
+        aria-hidden
+      />
     </Link>
   );
 }
@@ -134,215 +199,285 @@ export function AssignmentCard({ a }: { a: AthleteAssignment }) {
     : null;
   const primary = a.strava_matches[0]?.activity ?? null;
   const compliance = a.compliance;
-  const borderClass = COMPLIANCE_CARD_BORDER[compliance.kind];
+  const complianceColor = COMPLIANCE_COLOR_VAR[compliance.kind];
+  const complianceLabel = COMPLIANCE_LABEL[compliance.kind];
+  const compliancePct = compliance.pct != null ? compliance.pct : null;
+  const progressPct =
+    compliance.kind === "pending"
+      ? 0
+      : compliancePct != null
+        ? Math.max(0, Math.min(100, compliancePct))
+        : compliance.kind === "ok"
+          ? 100
+          : compliance.kind === "missed"
+            ? 0
+            : 50;
+
+  const discipline = a.discipline_code;
+  const sportBg = discipline
+    ? SPORT_BG[discipline]
+    : "bg-[color:var(--color-surface-2)]";
+  const sportFg = discipline
+    ? SPORT_COLOR[discipline]
+    : "text-[color:var(--color-fg-muted)]";
 
   return (
-    <article
-      className={`rounded-xl border-l-4 border-y border-r bg-white p-4 shadow-sm ${borderClass}`}
+    <Card
+      className="relative overflow-hidden border-l-4 p-0"
+      style={{ borderLeftColor: complianceColor }}
     >
-      {/* Cabecera */}
-      <div className="mb-3 flex items-start justify-between gap-2">
-        <div className="flex items-center gap-2">
-          {expectedMeta && (
-            <span className="text-base" aria-hidden>
-              {expectedMeta.emoji}
-            </span>
-          )}
-          <div>
-            <h3 className="font-semibold text-neutral-900">{a.title}</h3>
-            <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
-              {expectedMeta && (
-                <span
-                  className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-medium ${expectedMeta.bg} ${expectedMeta.fg}`}
+      <div className="p-4 sm:p-5">
+        {/* Cabecera */}
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <div
+              className={cn(
+                "flex size-9 shrink-0 items-center justify-center rounded-lg",
+                sportBg,
+              )}
+              aria-hidden
+            >
+              <SportIcon
+                discipline={discipline}
+                className={cn("size-5", sportFg)}
+              />
+            </div>
+            <div className="min-w-0">
+              <h3 className="truncate font-semibold text-[color:var(--color-fg)]">
+                {a.title}
+              </h3>
+              <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                {expectedMeta && (
+                  <Badge tone="neutral">{expectedMeta.label}</Badge>
+                )}
+                <Badge
+                  tone={COMPLIANCE_TONE[compliance.kind]}
+                  title={
+                    compliance.pct != null
+                      ? `${compliance.pct.toFixed(0)}% sobre ${
+                          compliance.basis === "distance"
+                            ? "distancia"
+                            : "tiempo"
+                        } planeada`
+                      : undefined
+                  }
                 >
-                  {expectedMeta.label}
+                  {complianceLabel}
+                  {compliance.pct != null
+                    ? ` · ${compliance.pct.toFixed(0)}%`
+                    : ""}
+                </Badge>
+              </div>
+            </div>
+          </div>
+          <Badge tone={STATUS_TONE[a.status]} className="shrink-0">
+            {STATUS_LABEL[a.status]}
+          </Badge>
+        </div>
+
+        {/* Barra de progreso compliance */}
+        <div className="mt-3 h-1 w-full overflow-hidden rounded-full bg-[color:var(--color-surface-2)]">
+          <div
+            className="h-full rounded-full transition-[width] duration-300"
+            style={{
+              width: `${progressPct}%`,
+              backgroundColor: complianceColor,
+            }}
+            aria-hidden
+          />
+        </div>
+
+        {a.structure && (
+          <div className="mt-4">
+            <WorkoutProfile structure={a.structure} height={56} />
+          </div>
+        )}
+
+        {/* Métricas inline */}
+        <div className="mt-4 flex flex-col gap-1.5 rounded-md border border-[color:var(--color-border-subtle)] bg-[color:var(--color-surface-2)] px-3 py-2">
+          <MetricRow
+            icon={Clock}
+            label="Tiempo"
+            actual={primary?.moving_time_s ?? null}
+            planned={a.planned?.duration_s ?? null}
+            format={(n) => formatDuration(n ?? null)}
+          />
+          <MetricRow
+            icon={MapPin}
+            label="Distancia"
+            actual={primary?.distance_m ?? null}
+            planned={a.planned?.distance_m ?? null}
+            format={(n) => formatDistance(n ?? null)}
+          />
+          <MetricRow
+            icon={Heart}
+            label="FC media"
+            actual={primary?.average_heartrate ?? null}
+            planned={null}
+            format={(n) => formatHR(n ?? null)}
+          />
+        </div>
+
+        {a.description && (
+          <div className="mt-3">
+            <div className="text-[10px] font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
+              Planeado
+            </div>
+            <p className="whitespace-pre-wrap text-sm text-[color:var(--color-fg)]">
+              {a.description}
+            </p>
+          </div>
+        )}
+
+        {primary && (
+          <ActualLink match={primary} expectedDiscipline={discipline} />
+        )}
+
+        {(a.athlete_rpe != null ||
+          a.athlete_feeling ||
+          a.athlete_feedback) && (
+          <div className="mt-3 rounded-md border border-[color:var(--color-border-subtle)] bg-[color:var(--color-surface-2)] px-3 py-2 text-sm text-[color:var(--color-fg)]">
+            <div className="mb-1 flex flex-wrap items-center gap-2 text-xs">
+              {a.athlete_rpe != null && (
+                <span className="rounded bg-[color:var(--color-surface)] px-2 py-0.5 ring-1 ring-[color:var(--color-border)]">
+                  RPE {a.athlete_rpe}/10
                 </span>
               )}
-              <span
-                className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-semibold ${COMPLIANCE_PILL[compliance.kind]}`}
-                title={
-                  compliance.pct != null
-                    ? `${compliance.pct.toFixed(0)}% sobre ${compliance.basis === "distance" ? "distancia" : "tiempo"} planeada`
-                    : undefined
-                }
-              >
-                {COMPLIANCE_LABEL[compliance.kind]}
-                {compliance.pct != null ? ` · ${compliance.pct.toFixed(0)}%` : ""}
-              </span>
+              {a.athlete_feeling && (
+                <span className="rounded bg-[color:var(--color-surface)] px-2 py-0.5 ring-1 ring-[color:var(--color-border)]">
+                  {FEELING_EMOJI[a.athlete_feeling]}{" "}
+                  {FEELING_LABEL[a.athlete_feeling]}
+                </span>
+              )}
             </div>
-          </div>
-        </div>
-        <span
-          className={`shrink-0 rounded-full px-2 py-0.5 text-xs ${STATUS_STYLE[a.status]}`}
-        >
-          {STATUS_LABEL[a.status]}
-        </span>
-      </div>
-
-      {a.structure && (
-        <div className="mb-3">
-          <WorkoutProfile structure={a.structure} height={56} />
-        </div>
-      )}
-
-      <div className="mb-3 grid grid-cols-3 gap-3 rounded-md bg-neutral-50 px-3 py-2">
-        <PairCell
-          label="Tiempo"
-          actual={primary?.moving_time_s ?? null}
-          planned={a.planned?.duration_s ?? null}
-          format={(n) => formatDuration(n ?? null)}
-        />
-        <PairCell
-          label="Distancia"
-          actual={primary?.distance_m ?? null}
-          planned={a.planned?.distance_m ?? null}
-          format={(n) => formatDistance(n ?? null)}
-        />
-        <PairCell
-          label="FC media"
-          actual={primary?.average_heartrate ?? null}
-          planned={null}
-          format={(n) => formatHR(n ?? null)}
-        />
-      </div>
-
-      {a.description && (
-        <div className="mb-2">
-          <div className="text-[10px] font-medium uppercase tracking-wide text-neutral-500">
-            Planeado
-          </div>
-          <p className="whitespace-pre-wrap text-sm text-neutral-800">
-            {a.description}
-          </p>
-        </div>
-      )}
-
-      {primary && <ActualLink match={primary} />}
-
-      {(a.athlete_rpe != null ||
-        a.athlete_feeling ||
-        a.athlete_feedback) && (
-        <div className="mt-3 rounded-md bg-neutral-50 px-3 py-2 text-sm text-neutral-700">
-          <div className="mb-1 flex flex-wrap items-center gap-2 text-xs">
-            {a.athlete_rpe != null && (
-              <span className="rounded bg-white px-2 py-0.5 ring-1 ring-neutral-200">
-                RPE {a.athlete_rpe}/10
-              </span>
-            )}
-            {a.athlete_feeling && (
-              <span className="rounded bg-white px-2 py-0.5 ring-1 ring-neutral-200">
-                {FEELING_EMOJI[a.athlete_feeling]}{" "}
-                {FEELING_LABEL[a.athlete_feeling]}
-              </span>
+            {a.athlete_feedback && (
+              <p className="whitespace-pre-wrap">{a.athlete_feedback}</p>
             )}
           </div>
-          {a.athlete_feedback && (
-            <p className="whitespace-pre-wrap">{a.athlete_feedback}</p>
-          )}
-        </div>
-      )}
+        )}
 
-      <form
-        action={updateAssignmentStatus}
-        className="mt-3 flex flex-wrap gap-1.5"
-      >
-        <input type="hidden" name="id" value={a.id} />
-        {a.status !== "completed" && (
-          <button
-            type="submit"
-            name="status"
-            value="completed"
-            className="rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-700"
-          >
-            ✓ Marcar hecho
-          </button>
-        )}
-        {a.status !== "skipped" && (
-          <button
-            type="submit"
-            name="status"
-            value="skipped"
-            className="rounded-md border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-800 hover:bg-amber-100"
-          >
-            Saltar
-          </button>
-        )}
-        {a.status !== "planned" && (
-          <button
-            type="submit"
-            name="status"
-            value="planned"
-            className="rounded-md border border-neutral-300 px-3 py-1.5 text-xs font-medium text-neutral-700 hover:bg-neutral-100"
-          >
-            ↺ Reabrir
-          </button>
-        )}
-      </form>
-
-      <details className="group mt-2">
-        <summary className="cursor-pointer select-none text-xs text-neutral-500 hover:underline">
-          {a.athlete_rpe != null || a.athlete_feeling || a.athlete_feedback
-            ? "✎ Editar feedback"
-            : "+ Añadir RPE / feeling / nota"}
-        </summary>
+        {/* Acciones de estado */}
         <form
-          action={saveAssignmentFeedback}
-          className="mt-2 flex flex-col gap-2 rounded-md bg-neutral-50 p-3"
+          action={updateAssignmentStatus}
+          className="mt-4 flex flex-wrap gap-1.5"
         >
           <input type="hidden" name="id" value={a.id} />
-          <label className="flex items-center gap-2 text-xs text-neutral-700">
-            <span className="w-24 shrink-0">RPE (0-10)</span>
-            <select
-              name="rpe"
-              defaultValue={a.athlete_rpe != null ? String(a.athlete_rpe) : ""}
-              className="rounded-md border border-neutral-300 bg-white px-2 py-1 text-sm tabular-nums"
+          {a.status !== "completed" && (
+            <Button
+              type="submit"
+              name="status"
+              value="completed"
+              variant="success"
+              size="sm"
+              formAware
             >
-              <option value="">—</option>
-              {Array.from({ length: 11 }, (_, i) => (
-                <option key={i} value={i}>
-                  {i}
-                </option>
-              ))}
-            </select>
-          </label>
-          <div className="flex items-center gap-2 text-xs text-neutral-700">
-            <span className="w-24 shrink-0">Cómo te ha ido</span>
-            <div className="flex gap-1">
-              {(
-                ["very_bad", "bad", "normal", "good", "very_good"] as const
-              ).map((f) => (
-                <label
-                  key={f}
-                  className="cursor-pointer rounded-md border border-neutral-300 bg-white px-2 py-1 text-base has-[:checked]:border-neutral-900 has-[:checked]:bg-neutral-100"
-                  title={FEELING_LABEL[f]}
-                >
-                  <input
-                    type="radio"
-                    name="feeling"
-                    value={f}
-                    defaultChecked={a.athlete_feeling === f}
-                    className="sr-only"
-                  />
-                  <span aria-hidden>{FEELING_EMOJI[f]}</span>
-                </label>
-              ))}
-            </div>
-          </div>
-          <textarea
-            name="feedback"
-            defaultValue={a.athlete_feedback ?? ""}
-            rows={2}
-            placeholder="Notas: cómo estuvo el entreno, sensaciones, condiciones..."
-            className="rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm"
-          />
-          <button
-            type="submit"
-            className="self-end rounded-md bg-neutral-900 px-3 py-1.5 text-xs font-medium text-white"
-          >
-            Guardar
-          </button>
+              <Check className="size-3.5" aria-hidden />
+              Marcar hecho
+            </Button>
+          )}
+          {a.status !== "skipped" && (
+            <Button
+              type="submit"
+              name="status"
+              value="skipped"
+              variant="outline"
+              size="sm"
+              formAware
+            >
+              <SkipForward className="size-3.5" aria-hidden />
+              Saltar
+            </Button>
+          )}
+          {a.status !== "planned" && (
+            <Button
+              type="submit"
+              name="status"
+              value="planned"
+              variant="ghost"
+              size="sm"
+              formAware
+            >
+              <RotateCcw className="size-3.5" aria-hidden />
+              Reabrir
+            </Button>
+          )}
         </form>
-      </details>
-    </article>
+
+        {/* Feedback */}
+        <details className="group mt-3">
+          <summary className="cursor-pointer select-none text-xs text-[color:var(--color-fg-muted)] hover:text-[color:var(--color-fg)] hover:underline">
+            {a.athlete_rpe != null || a.athlete_feeling || a.athlete_feedback
+              ? "Editar feedback"
+              : "Añadir RPE / feeling / nota"}
+          </summary>
+          <form
+            action={saveAssignmentFeedback}
+            className="mt-2 flex flex-col gap-2 rounded-md border border-[color:var(--color-border-subtle)] bg-[color:var(--color-surface-2)] p-3"
+          >
+            <input type="hidden" name="id" value={a.id} />
+            <label className="flex items-center gap-2 text-xs text-[color:var(--color-fg)]">
+              <span className="w-24 shrink-0 text-[color:var(--color-fg-muted)]">
+                RPE (0-10)
+              </span>
+              <select
+                name="rpe"
+                defaultValue={
+                  a.athlete_rpe != null ? String(a.athlete_rpe) : ""
+                }
+                className="cursor-pointer rounded-md border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-2 py-1 text-sm tabular-nums text-[color:var(--color-fg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-brand)] focus-visible:ring-offset-1"
+              >
+                <option value="">—</option>
+                {Array.from({ length: 11 }, (_, i) => (
+                  <option key={i} value={i}>
+                    {i}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div className="flex items-center gap-2 text-xs text-[color:var(--color-fg)]">
+              <span className="w-24 shrink-0 text-[color:var(--color-fg-muted)]">
+                Cómo te ha ido
+              </span>
+              <div className="flex gap-1">
+                {(
+                  ["very_bad", "bad", "normal", "good", "very_good"] as const
+                ).map((f) => (
+                  <label
+                    key={f}
+                    className="cursor-pointer rounded-md border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-2 py-1 text-base transition-colors has-[:checked]:border-[color:var(--color-fg)] has-[:checked]:bg-[color:var(--color-surface-2)]"
+                    title={FEELING_LABEL[f]}
+                  >
+                    <input
+                      type="radio"
+                      name="feeling"
+                      value={f}
+                      defaultChecked={a.athlete_feeling === f}
+                      className="sr-only"
+                    />
+                    <span aria-hidden>{FEELING_EMOJI[f]}</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+            <textarea
+              name="feedback"
+              defaultValue={a.athlete_feedback ?? ""}
+              rows={2}
+              placeholder="Notas: cómo estuvo el entreno, sensaciones, condiciones..."
+              className="rounded-md border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-3 py-2 text-sm text-[color:var(--color-fg)] placeholder:text-[color:var(--color-fg-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-brand)] focus-visible:ring-offset-1"
+            />
+            <Button
+              type="submit"
+              variant="brand"
+              size="sm"
+              formAware
+              className="self-end"
+            >
+              Guardar
+            </Button>
+          </form>
+        </details>
+      </div>
+    </Card>
   );
 }

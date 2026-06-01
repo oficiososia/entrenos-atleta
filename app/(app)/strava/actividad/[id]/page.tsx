@@ -1,12 +1,28 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import {
+  Activity,
+  ArrowLeft,
+  Bolt,
+  Briefcase,
+  Clock,
+  ExternalLink,
+  Flame,
+  Gauge,
+  Heart,
+  Home,
+  MapPin,
+  Mountain,
+  RefreshCcw,
+  RotateCw,
+  Waves,
+  Zap,
+  type LucideIcon,
+} from "lucide-react";
 
 import { createClient } from "@/lib/supabase/server";
 import { fetchAndStoreActivityDetail } from "@/lib/strava/detail";
-import {
-  DISCIPLINE_META,
-  sportLabel,
-} from "@/lib/strava/discipline";
+import { sportLabel } from "@/lib/strava/discipline";
 import { getSportConfig } from "@/lib/strava/discipline-config";
 import {
   cadenceLabel,
@@ -23,7 +39,12 @@ import {
   formatTimeShort,
   intensityLabel,
 } from "@/lib/strava/format";
-import { lapsToLengths, totalLengths, averageSwolf, type SwimLap } from "@/lib/strava/swim";
+import {
+  lapsToLengths,
+  totalLengths,
+  averageSwolf,
+  type SwimLap,
+} from "@/lib/strava/swim";
 import { ActivityMap } from "@/components/strava/activity-map";
 import { ZoneBars } from "@/components/strava/zone-bars";
 import { SplitsTable, type SplitMetric } from "@/components/strava/splits-table";
@@ -35,6 +56,10 @@ import {
 import { LapsTable, type LapRow } from "@/components/strava/laps-table";
 import { SwimLengths } from "@/components/strava/swim-lengths";
 import type { ZoneBucket } from "@/lib/strava/zones";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { SportIcon, SPORT_BG, SPORT_COLOR } from "@/components/icons/sport";
 
 export const dynamic = "force-dynamic";
 
@@ -130,7 +155,6 @@ export default async function ActivityDetailPage({
   }
 
   const cfg = getSportConfig(activity.sport_type);
-  const meta = cfg.discipline ? DISCIPLINE_META[cfg.discipline] : null;
   const stravaUrl = `https://www.strava.com/activities/${activity.id}`;
 
   // Cálculos específicos de natación
@@ -148,58 +172,60 @@ export default async function ActivityDetailPage({
       ? activity.average_swim_cadence
       : activity.average_cadence;
 
+  const sportBg = cfg.discipline ? SPORT_BG[cfg.discipline] : "bg-[color:var(--color-surface-2)]";
+  const sportColor = cfg.discipline ? SPORT_COLOR[cfg.discipline] : "text-[color:var(--color-fg-muted)]";
+
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-6">
       <Link
         href="/strava"
-        className="mb-4 inline-block text-sm text-neutral-500 hover:underline"
+        className="mb-4 inline-flex items-center gap-1 text-sm text-[color:var(--color-fg-muted)] transition-colors duration-150 hover:text-[color:var(--color-fg)]"
       >
-        ← Volver a Strava
+        <ArrowLeft className="size-4" aria-hidden />
+        Volver
       </Link>
 
       {/* Cabecera */}
-      <header className="mb-6 flex flex-col gap-3 rounded-xl border border-neutral-200 bg-white p-5 shadow-sm">
+      <Card className="mb-6 p-5 sm:p-6">
         <div className="flex items-start gap-4">
           <div
-            className={`flex size-14 shrink-0 items-center justify-center rounded-xl text-3xl ${meta?.bg ?? "bg-neutral-100"}`}
+            className={`flex size-14 shrink-0 items-center justify-center rounded-xl ${sportBg}`}
           >
-            {meta?.emoji ?? "🏅"}
+            <SportIcon
+              discipline={cfg.discipline}
+              className={`size-7 ${sportColor}`}
+              aria-hidden
+            />
           </div>
           <div className="flex flex-1 flex-col">
-            <div className="flex flex-wrap items-center gap-2">
-              <span
-                className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${meta?.bg ?? "bg-neutral-100"} ${meta?.fg ?? "text-neutral-700"}`}
-              >
-                {sportLabel(activity.sport_type)}
-              </span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <Badge tone="neutral">{sportLabel(activity.sport_type)}</Badge>
               {activity.trainer && (
-                <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] text-neutral-700">
-                  indoor
-                </span>
+                <Badge tone="neutral">
+                  <Home className="size-3" aria-hidden /> Indoor
+                </Badge>
               )}
               {activity.commute && (
-                <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] text-neutral-700">
-                  commute
-                </span>
+                <Badge tone="neutral">
+                  <Briefcase className="size-3" aria-hidden /> Commute
+                </Badge>
               )}
               {activity.suffer_score != null && (
-                <span className="rounded-full bg-red-50 px-2 py-0.5 text-[10px] font-semibold text-red-700">
-                  Sufrimiento {activity.suffer_score}
-                </span>
+                <Badge tone="danger">
+                  <Flame className="size-3" aria-hidden /> Sufrimiento{" "}
+                  {activity.suffer_score}
+                </Badge>
               )}
               {cfg.discipline === "ciclismo" && activity.device_watts === false && (
-                <span
-                  className="rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] text-neutral-700"
-                  title="Potencia estimada sin medidor real"
-                >
-                  potencia estimada
-                </span>
+                <Badge tone="neutral" title="Potencia estimada sin medidor real">
+                  <Bolt className="size-3" aria-hidden /> Potencia estimada
+                </Badge>
               )}
             </div>
-            <h1 className="mt-1 text-xl font-semibold text-neutral-900">
+            <h1 className="mt-1.5 text-xl font-semibold tracking-tight text-[color:var(--color-fg)] sm:text-2xl">
               {activity.name ?? "Actividad sin nombre"}
             </h1>
-            <p className="text-xs text-neutral-500">
+            <p className="text-xs text-[color:var(--color-fg-muted)]">
               {formatDateLong(activity.start_date_local)} ·{" "}
               {formatTimeShort(activity.start_date_local)}
               {activity.device_name && <> · {activity.device_name}</>}
@@ -210,11 +236,11 @@ export default async function ActivityDetailPage({
           </div>
         </div>
         {activity.description && (
-          <p className="rounded-md bg-neutral-50 px-3 py-2 text-sm text-neutral-700 whitespace-pre-wrap">
+          <p className="mt-4 whitespace-pre-wrap rounded-md bg-[color:var(--color-surface-2)] px-3 py-2 text-sm text-[color:var(--color-fg-muted)]">
             {activity.description}
           </p>
         )}
-      </header>
+      </Card>
 
       {/* Mapa si aplica */}
       {showMap && (
@@ -225,36 +251,49 @@ export default async function ActivityDetailPage({
 
       {/* Tiles principales */}
       <section className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Tile label="Distancia" value={formatDistance(activity.distance_m)} primary />
-        <Tile label="Tiempo móvil" value={formatDuration(activity.moving_time_s)} primary />
+        <Tile icon={MapPin} label="Distancia" value={formatDistance(activity.distance_m)} primary />
+        <Tile icon={Clock} label="Tiempo móvil" value={formatDuration(activity.moving_time_s)} primary />
         <Tile
+          icon={Gauge}
           label={intensityLabel(cfg.discipline)}
           value={formatIntensity(activity.average_speed_ms, cfg.discipline)}
           primary
         />
         {cfg.showElevation ? (
           <Tile
+            icon={Mountain}
             label="Desnivel+"
             value={formatElevation(activity.total_elevation_gain)}
             primary
           />
         ) : cfg.showSwimLengths ? (
           <Tile
+            icon={Waves}
             label="Largos"
             value={lengthsCount != null ? String(lengthsCount) : "—"}
             primary
           />
         ) : (
-          <Tile label="Calorías" value={formatCalories(activity.calories)} primary />
+          <Tile
+            icon={Flame}
+            label="Calorías"
+            value={formatCalories(activity.calories)}
+            primary
+          />
         )}
 
         {/* Secundarias */}
         {activity.elapsed_time_s != null &&
           activity.elapsed_time_s !== activity.moving_time_s && (
-            <Tile label="Tiempo total" value={formatDuration(activity.elapsed_time_s)} />
+            <Tile
+              icon={Clock}
+              label="Tiempo total"
+              value={formatDuration(activity.elapsed_time_s)}
+            />
           )}
         {cfg.showMaxSpeed && activity.max_speed != null && (
           <Tile
+            icon={Gauge}
             label={cfg.discipline === "carrera" ? "Ritmo máx" : "Vel. máx"}
             value={
               cfg.discipline === "carrera"
@@ -265,39 +304,44 @@ export default async function ActivityDetailPage({
         )}
         {activity.has_heartrate && (
           <>
-            <Tile label="FC media" value={formatHR(activity.average_heartrate)} />
-            <Tile label="FC máxima" value={formatHR(activity.max_heartrate)} />
+            <Tile icon={Heart} label="FC media" value={formatHR(activity.average_heartrate)} />
+            <Tile icon={Heart} label="FC máxima" value={formatHR(activity.max_heartrate)} />
           </>
         )}
         {showPower && (
           <>
-            <Tile label="Potencia media" value={formatPower(activity.average_watts)} />
+            <Tile icon={Zap} label="Potencia media" value={formatPower(activity.average_watts)} />
             {activity.weighted_average_watts != null && (
               <Tile
+                icon={Zap}
                 label="Potencia norm."
                 value={formatPower(activity.weighted_average_watts)}
               />
             )}
             {activity.max_watts != null && (
-              <Tile label="Potencia máx" value={formatPower(activity.max_watts)} />
+              <Tile icon={Zap} label="Potencia máx" value={formatPower(activity.max_watts)} />
             )}
             {activity.kilojoules != null && (
-              <Tile label="Trabajo" value={`${Math.round(activity.kilojoules)} kJ`} />
+              <Tile
+                icon={Zap}
+                label="Trabajo"
+                value={`${Math.round(activity.kilojoules)} kJ`}
+              />
             )}
           </>
         )}
         {cfg.cadenceKind != null && cadenceValue != null && (
           <Tile
+            icon={RotateCw}
             label={cadenceLabel(cfg.cadenceKind)}
             value={formatCadence(cadenceValue, cfg.cadenceKind)}
           />
         )}
         {cfg.showSwimLengths && swolfAvg != null && (
-          <Tile label="SWOLF medio" value={String(swolfAvg)} />
+          <Tile icon={Activity} label="SWOLF medio" value={String(swolfAvg)} />
         )}
-        {/* Calorias como tile secundario salvo si ya está como primario en swim */}
         {!cfg.showSwimLengths && cfg.showElevation && activity.calories != null && (
-          <Tile label="Calorías" value={formatCalories(activity.calories)} />
+          <Tile icon={Flame} label="Calorías" value={formatCalories(activity.calories)} />
         )}
       </section>
 
@@ -339,7 +383,7 @@ export default async function ActivityDetailPage({
 
       {cfg.showSplitsKm && detail?.splits_metric && detail.splits_metric.length > 0 && (
         <div className="mb-6">
-          <h3 className="mb-2 text-sm font-medium uppercase tracking-wide text-neutral-500">
+          <h3 className="mb-2 text-sm font-medium uppercase tracking-wide text-[color:var(--color-fg-muted)]">
             Splits por km
           </h3>
           <SplitsTable splits={detail.splits_metric} />
@@ -370,17 +414,16 @@ export default async function ActivityDetailPage({
           href={stravaUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-2 rounded-md bg-[#FC4C02] px-4 py-2 text-sm font-medium text-white hover:bg-[#e34602]"
+          className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-md bg-[color:var(--color-brand)] px-6 text-base font-medium text-white transition-colors duration-150 hover:bg-[color:var(--color-brand-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-brand)] focus-visible:ring-offset-2"
         >
-          Ver en Strava ↗
+          Ver en Strava
+          <ExternalLink className="size-4" aria-hidden />
         </a>
         <form action={`/api/strava/activity/${activity.id}/sync`} method="POST">
-          <button
-            type="submit"
-            className="rounded-md border border-neutral-300 px-4 py-2 text-sm text-neutral-700 hover:bg-neutral-100"
-          >
-            Re-sincronizar detalle
-          </button>
+          <Button type="submit" variant="outline" size="lg" formAware>
+            <RefreshCcw className="size-4" aria-hidden />
+            Re-sincronizar
+          </Button>
         </form>
       </div>
     </div>
@@ -388,28 +431,34 @@ export default async function ActivityDetailPage({
 }
 
 function Tile({
+  icon: Icon,
   label,
   value,
   primary,
 }: {
+  icon: LucideIcon;
   label: string;
   value: string;
   primary?: boolean;
 }) {
   return (
-    <div className="flex flex-col rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
-      <span className="text-[10px] font-medium uppercase tracking-wide text-neutral-500">
-        {label}
-      </span>
+    <Card className="flex flex-col gap-1 p-4">
+      <Icon
+        className="size-4 text-[color:var(--color-fg-subtle)]"
+        aria-hidden
+      />
       <span
         className={
           primary
-            ? "mt-1 text-2xl font-semibold tabular-nums text-neutral-900"
-            : "mt-1 text-base tabular-nums text-neutral-900"
+            ? "mt-0.5 text-2xl font-semibold tabular-nums text-[color:var(--color-fg)]"
+            : "mt-0.5 text-base tabular-nums text-[color:var(--color-fg)]"
         }
       >
         {value}
       </span>
-    </div>
+      <span className="text-[10px] font-medium uppercase tracking-wide text-[color:var(--color-fg-muted)]">
+        {label}
+      </span>
+    </Card>
   );
 }

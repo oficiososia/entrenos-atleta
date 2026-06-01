@@ -1,6 +1,16 @@
 import Link from "next/link";
+import {
+  ArrowLeft,
+  CheckCircle2,
+  Info,
+  TriangleAlert,
+  Webhook,
+  XCircle,
+} from "lucide-react";
 
 import { requireUser } from "@/lib/auth";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export const dynamic = "force-dynamic";
 
@@ -46,7 +56,7 @@ async function getCurrent(): Promise<{
 }
 
 const MESSAGES: Record<string, string> = {
-  activado: "✓ Webhook activado. A partir de ahora las actividades se sincronizan solas.",
+  activado: "Webhook activado. A partir de ahora las actividades se sincronizan solas.",
   desactivado: "Webhook desactivado.",
   "ya-existe": "Ya había una suscripción activa.",
   "ya-borrado": "No había ninguna suscripción que borrar.",
@@ -71,118 +81,126 @@ export default async function WebhookAdminPage({
     <div className="mx-auto w-full max-w-2xl px-4 py-6">
       <Link
         href="/strava"
-        className="mb-4 inline-block text-sm text-neutral-500 hover:underline"
+        className="mb-4 inline-flex items-center gap-1 text-sm text-[color:var(--color-fg-muted)] transition-colors duration-150 hover:text-[color:var(--color-fg)]"
       >
-        ← Volver a Strava
+        <ArrowLeft className="size-4" aria-hidden />
+        Volver a Strava
       </Link>
-      <h1 className="mb-2 text-2xl font-semibold">Webhook de Strava</h1>
-      <p className="mb-6 text-sm text-neutral-700">
+      <h1 className="mb-2 text-2xl font-semibold tracking-tight text-[color:var(--color-fg)]">
+        Webhook de Strava
+      </h1>
+      <p className="mb-6 text-sm text-[color:var(--color-fg-muted)]">
         Activa el webhook para que las actividades nuevas o editadas en Strava
         se sincronicen al instante — sin pulsar &laquo;Sincronizar&raquo;.
       </p>
 
       {params.ok && MESSAGES[params.ok] && (
-        <div className="mb-4 rounded-md bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
-          {MESSAGES[params.ok]}
-        </div>
+        <Alert tone="success">{MESSAGES[params.ok]}</Alert>
       )}
       {params.info && MESSAGES[params.info] && (
-        <div className="mb-4 rounded-md bg-neutral-50 px-4 py-3 text-sm text-neutral-700">
-          {MESSAGES[params.info]}
-        </div>
+        <Alert tone="info">{MESSAGES[params.info]}</Alert>
       )}
-      {params.error && (
-        <div className="mb-4 rounded-md bg-red-50 px-4 py-3 text-sm text-red-700">
-          Error: {params.error}
-        </div>
-      )}
-      {error && (
-        <div className="mb-4 rounded-md bg-amber-50 px-4 py-3 text-sm text-amber-800">
-          {error}
-        </div>
-      )}
+      {params.error && <Alert tone="danger">Error: {params.error}</Alert>}
+      {error && <Alert tone="warning">{error}</Alert>}
 
-      <section className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
-        {current ? (
-          <>
-            <div className="mb-3 flex items-center gap-2">
-              <span className="size-2.5 rounded-full bg-emerald-500" />
-              <strong className="text-neutral-900">Activo</strong>
-            </div>
-            <dl className="space-y-1 text-sm text-neutral-700">
-              <div>
-                <dt className="inline font-medium">ID suscripción:</dt>{" "}
-                <dd className="inline tabular-nums">{current.id}</dd>
-              </div>
-              <div>
-                <dt className="inline font-medium">Callback:</dt>{" "}
-                <dd className="inline break-all text-xs">
-                  {current.callback_url}
-                </dd>
-              </div>
-              {current.created_at && (
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-3">
+            <span
+              className={
+                current
+                  ? "flex size-10 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                  : "flex size-10 items-center justify-center rounded-lg bg-[color:var(--color-surface-2)] text-[color:var(--color-fg-subtle)]"
+              }
+            >
+              <Webhook className="size-5" aria-hidden />
+            </span>
+            <span>{current ? "Webhook activo" : "Sin webhook activo"}</span>
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          {current ? (
+            <>
+              <dl className="space-y-1 text-sm text-[color:var(--color-fg-muted)]">
                 <div>
-                  <dt className="inline font-medium">Creado:</dt>{" "}
-                  <dd className="inline">
-                    {new Date(current.created_at).toLocaleString("es-ES")}
+                  <dt className="inline font-medium text-[color:var(--color-fg)]">
+                    ID suscripción:
+                  </dt>{" "}
+                  <dd className="inline tabular-nums">{current.id}</dd>
+                </div>
+                <div>
+                  <dt className="inline font-medium text-[color:var(--color-fg)]">
+                    Callback:
+                  </dt>{" "}
+                  <dd className="inline break-all text-xs">
+                    {current.callback_url}
                   </dd>
                 </div>
+                {current.created_at && (
+                  <div>
+                    <dt className="inline font-medium text-[color:var(--color-fg)]">
+                      Creado:
+                    </dt>{" "}
+                    <dd className="inline">
+                      {new Date(current.created_at).toLocaleString("es-ES")}
+                    </dd>
+                  </div>
+                )}
+              </dl>
+              <form
+                action="/api/strava/webhook/admin"
+                method="POST"
+                className="mt-4"
+              >
+                <input type="hidden" name="action" value="delete" />
+                <Button type="submit" variant="danger" size="md" formAware>
+                  Desactivar webhook
+                </Button>
+              </form>
+            </>
+          ) : (
+            <>
+              <p className="mb-4 text-sm text-[color:var(--color-fg-muted)]">
+                Strava nos llamará al callback abajo para verificar que somos
+                los dueños. Si todo va bien, a partir de ese momento las
+                actividades de todos los atletas conectados llegan solas.
+              </p>
+              <form action="/api/strava/webhook/admin" method="POST">
+                <Button
+                  type="submit"
+                  variant="brand"
+                  size="md"
+                  formAware
+                  disabled={!hasServiceRole || !hasVerifyToken}
+                >
+                  Activar webhook
+                </Button>
+              </form>
+              {!hasServiceRole && (
+                <EnvWarning>
+                  Falta <code>SUPABASE_SERVICE_ROLE_KEY</code> en Vercel — el
+                  webhook necesita escribir en la BD sin sesión de usuario.
+                </EnvWarning>
               )}
-            </dl>
-            <form action="/api/strava/webhook/admin" method="POST" className="mt-4">
-              <input type="hidden" name="action" value="delete" />
-              <button
-                type="submit"
-                className="rounded-md border border-red-300 px-3 py-2 text-sm text-red-700 hover:bg-red-50"
-              >
-                Desactivar webhook
-              </button>
-            </form>
-          </>
-        ) : (
-          <>
-            <div className="mb-3 flex items-center gap-2">
-              <span className="size-2.5 rounded-full bg-neutral-300" />
-              <strong className="text-neutral-900">Sin webhook activo</strong>
-            </div>
-            <p className="mb-3 text-sm text-neutral-600">
-              Strava nos llamará al callback abajo para verificar que somos los
-              dueños. Si todo va bien, a partir de ese momento las actividades
-              de todos los atletas conectados llegan solas.
-            </p>
-            <form action="/api/strava/webhook/admin" method="POST">
-              <button
-                type="submit"
-                disabled={!hasServiceRole || !hasVerifyToken}
-                className="rounded-md bg-[#FC4C02] px-4 py-2 text-sm font-medium text-white hover:bg-[#e34602] disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                Activar webhook
-              </button>
-            </form>
-            {!hasServiceRole && (
-              <p className="mt-3 rounded bg-amber-50 px-3 py-2 text-xs text-amber-800">
-                ⚠️ Falta <code>SUPABASE_SERVICE_ROLE_KEY</code> en Vercel —
-                el webhook necesita escribir en la BD sin sesión de usuario.
-              </p>
-            )}
-            {!hasVerifyToken && (
-              <p className="mt-3 rounded bg-amber-50 px-3 py-2 text-xs text-amber-800">
-                ⚠️ Falta <code>STRAVA_WEBHOOK_VERIFY_TOKEN</code> en Vercel —
-                cadena aleatoria que tú eliges; Strava la usa para verificar
-                que la suscripción es tuya.
-              </p>
-            )}
-          </>
-        )}
-      </section>
+              {!hasVerifyToken && (
+                <EnvWarning>
+                  Falta <code>STRAVA_WEBHOOK_VERIFY_TOKEN</code> en Vercel —
+                  cadena aleatoria que tú eliges; Strava la usa para verificar
+                  que la suscripción es tuya.
+                </EnvWarning>
+              )}
+            </>
+          )}
+        </CardContent>
+      </Card>
 
-      <details className="mt-4 rounded-md bg-neutral-50 p-3">
-        <summary className="cursor-pointer select-none text-xs font-medium text-neutral-600 hover:underline">
+      <details className="mt-4 rounded-md border border-[color:var(--color-border-subtle)] bg-[color:var(--color-surface-2)] p-3">
+        <summary className="cursor-pointer select-none text-xs font-medium text-[color:var(--color-fg-muted)] hover:text-[color:var(--color-fg)]">
           Detalle técnico
         </summary>
-        <div className="mt-2 space-y-2 text-xs text-neutral-700">
+        <div className="mt-2 space-y-2 text-xs text-[color:var(--color-fg-muted)]">
           <p>
-            <strong>Callback URL:</strong>{" "}
+            <strong className="text-[color:var(--color-fg)]">Callback URL:</strong>{" "}
             <code className="break-all">{callbackUrl}</code>
           </p>
           <p>
@@ -201,6 +219,62 @@ export default async function WebhookAdminPage({
           </p>
         </div>
       </details>
+    </div>
+  );
+}
+
+type AlertTone = "success" | "info" | "warning" | "danger";
+
+const ALERT_STYLE: Record<
+  AlertTone,
+  { wrapper: string; Icon: React.ComponentType<{ className?: string }> }
+> = {
+  success: {
+    wrapper:
+      "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
+    Icon: CheckCircle2,
+  },
+  info: {
+    wrapper:
+      "border-[color:var(--color-border)] bg-[color:var(--color-surface-2)] text-[color:var(--color-fg)]",
+    Icon: Info,
+  },
+  warning: {
+    wrapper:
+      "border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-400",
+    Icon: TriangleAlert,
+  },
+  danger: {
+    wrapper:
+      "border-[color:var(--color-danger)]/30 bg-[color:var(--color-danger)]/10 text-[color:var(--color-danger)]",
+    Icon: XCircle,
+  },
+};
+
+function Alert({
+  tone,
+  children,
+}: {
+  tone: AlertTone;
+  children: React.ReactNode;
+}) {
+  const { wrapper, Icon } = ALERT_STYLE[tone];
+  return (
+    <div
+      role="status"
+      className={`mb-4 flex items-start gap-2 rounded-md border px-4 py-3 text-sm ${wrapper}`}
+    >
+      <Icon className="mt-0.5 size-4 shrink-0" aria-hidden />
+      <span>{children}</span>
+    </div>
+  );
+}
+
+function EnvWarning({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="mt-3 flex items-start gap-2 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-400">
+      <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+      <span>{children}</span>
     </div>
   );
 }

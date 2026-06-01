@@ -1,3 +1,5 @@
+import { Heart, Zap } from "lucide-react";
+
 import {
   HR_ZONE_COLORS,
   POWER_ZONE_COLORS,
@@ -5,6 +7,7 @@ import {
   type ZoneBucket,
 } from "@/lib/strava/zones";
 import { formatDuration } from "@/lib/strava/format";
+import { Card } from "@/components/ui/card";
 
 export function ZoneBars({
   buckets,
@@ -18,19 +21,23 @@ export function ZoneBars({
   const total = totalZoneTime(buckets);
   if (total <= 0) return null;
   const colors = kind === "hr" ? HR_ZONE_COLORS : POWER_ZONE_COLORS;
+  const Icon = kind === "hr" ? Heart : Zap;
 
   return (
-    <section className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
+    <Card className="p-4">
       <div className="mb-3 flex items-baseline justify-between">
-        <h3 className="text-sm font-semibold text-neutral-900">{title}</h3>
-        <span className="text-xs text-neutral-500">
+        <h3 className="flex items-center gap-2 text-sm font-semibold text-[color:var(--color-fg)]">
+          <Icon className="size-4 text-[color:var(--color-fg-muted)]" aria-hidden />
+          {title}
+        </h3>
+        <span className="text-xs text-[color:var(--color-fg-muted)]">
           Total {formatDuration(total)}
         </span>
       </div>
 
       {/* Barra apilada total */}
       <div
-        className="mb-3 flex h-3 w-full overflow-hidden rounded-full bg-neutral-100"
+        className="mb-3 flex h-3 w-full overflow-hidden rounded-full bg-[color:var(--color-surface-2)]"
         role="img"
         aria-label={`Distribución de tiempo en zonas de ${kind === "hr" ? "FC" : "potencia"}`}
       >
@@ -67,10 +74,10 @@ export function ZoneBars({
                 style={{ backgroundColor: color }}
                 aria-hidden
               />
-              <span className="w-7 font-semibold text-neutral-700">
+              <span className="w-7 font-semibold text-[color:var(--color-fg)]">
                 Z{i + 1}
               </span>
-              <span className="w-20 tabular-nums text-neutral-500">
+              <span className="w-20 tabular-nums text-[color:var(--color-fg-muted)]">
                 {rangeLabel}
               </span>
               <span className="flex-1">
@@ -83,16 +90,17 @@ export function ZoneBars({
                   }}
                 />
               </span>
-              <span className="w-12 text-right tabular-nums text-neutral-700">
+              <span className="w-12 text-right tabular-nums text-[color:var(--color-fg)]">
                 {formatDuration(t)}
               </span>
-              <span className="w-10 text-right tabular-nums text-neutral-500">
+              <span className="w-10 text-right tabular-nums text-[color:var(--color-fg-muted)]">
                 {pct.toFixed(0)}%
               </span>
             </li>
           );
         })}
       </ul>
-    </section>
+    </Card>
   );
 }
+
