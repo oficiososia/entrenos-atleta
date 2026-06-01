@@ -1,13 +1,25 @@
 import Link from "next/link";
-import { Zap, RefreshCcw, Webhook, Unplug, CheckCircle2, AlertCircle } from "lucide-react";
+import {
+  Zap,
+  RefreshCcw,
+  Webhook,
+  Unplug,
+  CheckCircle2,
+  AlertCircle,
+  Footprints,
+  Bike,
+  Waves,
+  type LucideIcon,
+} from "lucide-react";
 
 import { createClient } from "@/lib/supabase/server";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { cn } from "@/lib/utils";
 import { sportToDiscipline } from "@/lib/strava/discipline";
+import { SportIcon } from "@/components/icons/sport";
+import type { DisciplineCode } from "@/lib/workouts/stringify";
 import { ActivityCard, type ActivityForCard } from "@/components/strava/activity-card";
 import { WeeklySummary } from "@/components/strava/weekly-summary";
 import {
@@ -92,11 +104,13 @@ type SportFilter = "all" | "run" | "ride" | "swim";
 const SPORT_FILTERS: Array<{
   key: SportFilter;
   label: string;
+  discipline: DisciplineCode | null;
+  icon: LucideIcon | null;
 }> = [
-  { key: "all", label: "Todos" },
-  { key: "run", label: "Carrera" },
-  { key: "ride", label: "Ciclismo" },
-  { key: "swim", label: "Natación" },
+  { key: "all", label: "Todos", discipline: null, icon: null },
+  { key: "run", label: "Carrera", discipline: "carrera", icon: Footprints },
+  { key: "ride", label: "Ciclismo", discipline: "ciclismo", icon: Bike },
+  { key: "swim", label: "Natación", discipline: "natacion", icon: Waves },
 ];
 
 function parseSportFilter(value: string | undefined): SportFilter {
@@ -114,6 +128,24 @@ function filterBySport(
   const target =
     filter === "run" ? "carrera" : filter === "ride" ? "ciclismo" : "natacion";
   return activities.filter((a) => sportToDiscipline(a.sport_type) === target);
+}
+
+function countByFilter(
+  activities: ActivityForCard[],
+): Record<SportFilter, number> {
+  const counts: Record<SportFilter, number> = {
+    all: activities.length,
+    run: 0,
+    ride: 0,
+    swim: 0,
+  };
+  for (const a of activities) {
+    const d = sportToDiscipline(a.sport_type);
+    if (d === "carrera") counts.run++;
+    else if (d === "ciclismo") counts.ride++;
+    else if (d === "natacion") counts.swim++;
+  }
+  return counts;
 }
 
 export default async function StravaPage({
@@ -135,6 +167,8 @@ export default async function StravaPage({
   const sportFilter = parseSportFilter(params.sport);
   const filteredActivities = filterBySport(activities, sportFilter);
   const grouped = groupByDay(filteredActivities);
+  const sportCounts = countByFilter(activities);
+  const activeFilterMeta = SPORT_FILTERS.find((f) => f.key === sportFilter);
   const errorMsg = params.error
     ? (ERROR_MESSAGES[params.error] ?? `Error: ${params.error}`)
     : null;
@@ -227,49 +261,70 @@ export default async function StravaPage({
           </div>
 
           <section>
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-              <h2 className="text-sm font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
-                Actividades recientes
-              </h2>
-              <div className="flex flex-wrap gap-1.5">
-                {SPORT_FILTERS.map((f) => {
-                  const active = f.key === sportFilter;
-                  return (
-                    <Link
-                      key={f.key}
-                      href={f.key === "all" ? "/strava" : `/strava?sport=${f.key}`}
-                      scroll={false}
-                      className="cursor-pointer transition-all duration-150"
+            <h2 className="mb-3 text-sm font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
+              Actividades recientes
+            </h2>
+
+            <div
+              className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              role="tablist"
+              aria-label="Filtrar por deporte"
+            >
+              {SPORT_FILTERS.map((f) => {
+                const active = f.key === sportFilter;
+                const count = sportCounts[f.key];
+                return (
+                  <Link
+                    key={f.key}
+                    href={f.key === "all" ? "/strava" : `/strava?sport=${f.key}`}
+                    scroll={false}
+                    role="tab"
+                    aria-selected={active}
+                    className={cn(
+                      "inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3.5 min-h-[40px] sm:min-h-[36px] text-sm font-medium",
+                      "transition-colors duration-150",
+                      active
+                        ? "bg-[color:var(--color-brand-soft)] text-[color:var(--color-brand)] ring-1 ring-[color:var(--color-brand)]/30"
+                        : "bg-[color:var(--color-surface-2)] text-[color:var(--color-fg-muted)] hover:text-[color:var(--color-fg)]",
+                    )}
+                  >
+                    {f.discipline && (
+                      <SportIcon
+                        discipline={f.discipline}
+                        className="size-4"
+                        aria-hidden
+                      />
+                    )}
+                    <span>{f.label}</span>
+                    <span
+                      className={cn(
+                        "text-xs",
+                        active
+                          ? "text-[color:var(--color-brand)]/70"
+                          : "text-[color:var(--color-fg-subtle)]",
+                      )}
                     >
-                      <Badge
-                        tone={active ? "brand" : "default"}
-                        className={cn(
-                          "cursor-pointer ring-1",
-                          active ? "" : "hover:bg-[color:var(--color-border)]",
-                        )}
-                      >
-                        {f.label}
-                      </Badge>
-                    </Link>
-                  );
-                })}
-              </div>
+                      ({count})
+                    </span>
+                  </Link>
+                );
+              })}
             </div>
 
             {grouped.length === 0 ? (
-              <EmptyState
-                icon={Zap}
-                title={
-                  sportFilter === "all"
-                    ? "Sin actividades todavía"
-                    : "Sin actividades de este deporte"
-                }
-                description={
-                  sportFilter === "all"
-                    ? "Pulsa «Sincronizar» para traer tus actividades desde Strava."
-                    : "Prueba con otro filtro o sincroniza tus actividades."
-                }
-              />
+              activities.length === 0 ? (
+                <EmptyState
+                  icon={Zap}
+                  title="Sin actividades todavía"
+                  description="Pulsa «Sincronizar» para traer tus actividades desde Strava."
+                />
+              ) : (
+                <EmptyState
+                  icon={activeFilterMeta?.icon ?? Zap}
+                  title="Sin actividades en este deporte"
+                  description="Prueba con otro filtro o sincroniza tus actividades."
+                />
+              )
             ) : (
               <ul className="flex flex-col gap-6">
                 {grouped.map(([day, items]) => (

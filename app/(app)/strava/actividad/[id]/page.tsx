@@ -20,6 +20,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import { cn } from "@/lib/utils";
+
 import { createClient } from "@/lib/supabase/server";
 import { fetchAndStoreActivityDetail } from "@/lib/strava/detail";
 import { sportLabel } from "@/lib/strava/discipline";
@@ -133,10 +135,22 @@ async function fetchDetail(id: number): Promise<DetailRow | null> {
   return (data as unknown as DetailRow) ?? null;
 }
 
+type TabKey = "resumen" | "zonas" | "splits" | "vueltas" | "mapa";
+
+const TAB_LABELS: Record<TabKey, string> = {
+  resumen: "Resumen",
+  zonas: "Zonas",
+  splits: "Splits",
+  vueltas: "Vueltas",
+  mapa: "Mapa",
+};
+
 export default async function ActivityDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ tab?: string }>;
 }) {
   const { id } = await params;
   const numericId = Number(id);
@@ -174,6 +188,64 @@ export default async function ActivityDetailPage({
 
   const sportBg = cfg.discipline ? SPORT_BG[cfg.discipline] : "bg-[color:var(--color-surface-2)]";
   const sportColor = cfg.discipline ? SPORT_COLOR[cfg.discipline] : "text-[color:var(--color-fg-muted)]";
+
+  // ---- Tabs (mobile only) ----
+  const hasHrZones = !!detail?.hr_zone_buckets?.length;
+  const hasPowerZones = !!(cfg.showPower && detail?.power_zone_buckets?.length);
+  const hasStreams = !!detail?.streams;
+  const hasZonesTab = hasHrZones || hasPowerZones || hasStreams;
+
+  const hasSwimLengthsContent = cfg.showSwimLengths && swimLengths.length > 0;
+  const hasSplitsContent =
+    cfg.showSplitsKm && !!detail?.splits_metric && detail.splits_metric.length > 0;
+  const hasSplitsTab = hasSwimLengthsContent || hasSplitsContent;
+
+  const hasLapsContent =
+    cfg.showLaps &&
+    !!detail?.laps &&
+    detail.laps.length > 1 &&
+    !cfg.showSwimLengths;
+  const hasBestEffortsContent =
+    cfg.showBestEfforts && !!detail?.best_efforts && detail.best_efforts.length > 0;
+  const hasVueltasTab = hasLapsContent || hasBestEffortsContent;
+
+  const hasMapaTab = showMap;
+
+  // Orden por disciplina (los no disponibles se filtran)
+  const orderByDiscipline: TabKey[] =
+    cfg.discipline === "natacion"
+      ? ["resumen", "zonas", "splits", "mapa"]
+      : cfg.discipline === "ciclismo"
+        ? ["resumen", "zonas", "vueltas", "mapa"]
+        : cfg.discipline === "carrera"
+          ? ["resumen", "zonas", "splits", "vueltas", "mapa"]
+          : ["resumen", "zonas", "vueltas", "mapa"];
+
+  const tabAvailable: Record<TabKey, boolean> = {
+    resumen: true,
+    zonas: hasZonesTab,
+    splits: hasSplitsTab,
+    vueltas: hasVueltasTab,
+    mapa: hasMapaTab,
+  };
+
+  const availableTabs = orderByDiscipline.filter((k) => tabAvailable[k]);
+
+  const rawTab = (await searchParams).tab;
+  const requested = (rawTab ?? "resumen") as TabKey;
+  const activeTab: TabKey = availableTabs.includes(requested)
+    ? requested
+    : "resumen";
+
+  // Helpers para clases responsive: en `< lg` solo se ve el tab activo;
+  // en `≥ lg` todo está apilado vertical como antes.
+  const tabClass = (k: TabKey) =>
+    cn(activeTab === k ? "block" : "hidden", "lg:block");
+
+  const tabHref = (k: TabKey) =>
+    k === "resumen"
+      ? `/strava/actividad/${activity.id}`
+      : `/strava/actividad/${activity.id}?tab=${k}`;
 
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-6">
@@ -242,14 +314,45 @@ export default async function ActivityDetailPage({
         )}
       </Card>
 
-      {/* Mapa si aplica */}
+      {/* Tabs (solo mobile / < lg) */}
+      {availableTabs.length > 1 && (
+        <nav
+          className="sticky top-0 z-10 mb-4 -mx-4 border-b border-[color:var(--color-border)] bg-[color:var(--color-bg)]/95 px-4 py-2 backdrop-blur lg:hidden"
+          aria-label="Secciones de la actividad"
+        >
+          <div className="flex gap-1 overflow-x-auto [&::-webkit-scrollbar]:hidden">
+            {availableTabs.map((k) => {
+              const isActive = k === activeTab;
+              return (
+                <Link
+                  key={k}
+                  href={tabHref(k)}
+                  scroll={false}
+                  prefetch={false}
+                  aria-current={isActive ? "page" : undefined}
+                  className={cn(
+                    "shrink-0 whitespace-nowrap px-3 py-2 text-sm transition-colors duration-150 border-b-2",
+                    isActive
+                      ? "border-[color:var(--color-brand)] font-medium text-[color:var(--color-fg)]"
+                      : "border-transparent text-[color:var(--color-fg-muted)] hover:text-[color:var(--color-fg)]",
+                  )}
+                >
+                  {TAB_LABELS[k]}
+                </Link>
+              );
+            })}
+          </div>
+        </nav>
+      )}
+
+      {/* Mapa si aplica → tab "Mapa" */}
       {showMap && (
-        <div className="mb-6">
+        <div className={cn("mb-6", tabClass("mapa"))}>
           <ActivityMap polyline={activity.map_polyline} />
         </div>
       )}
 
-      {/* Tiles principales */}
+      {/* Tiles principales — SIEMPRE visibles (no tabbed) */}
       <section className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Tile icon={MapPin} label="Distancia" value={formatDistance(activity.distance_m)} primary />
         <Tile icon={Clock} label="Tiempo móvil" value={formatDuration(activity.moving_time_s)} primary />
@@ -281,8 +384,15 @@ export default async function ActivityDetailPage({
             primary
           />
         )}
+      </section>
 
-        {/* Secundarias */}
+      {/* Tiles secundarias → tab "Resumen" */}
+      <section
+        className={cn(
+          "mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4",
+          tabClass("resumen"),
+        )}
+      >
         {activity.elapsed_time_s != null &&
           activity.elapsed_time_s !== activity.moving_time_s && (
             <Tile
@@ -345,9 +455,14 @@ export default async function ActivityDetailPage({
         )}
       </section>
 
-      {/* Zonas */}
+      {/* Zonas (FC + potencia) → tab "Zonas" */}
       {(detail?.hr_zone_buckets?.length || detail?.power_zone_buckets?.length) && (
-        <div className="mb-6 grid grid-cols-1 gap-3 lg:grid-cols-2">
+        <div
+          className={cn(
+            "mb-6 grid grid-cols-1 gap-3 lg:grid-cols-2",
+            tabClass("zonas"),
+          )}
+        >
           {detail.hr_zone_buckets && detail.hr_zone_buckets.length > 0 && (
             <ZoneBars
               buckets={detail.hr_zone_buckets}
@@ -367,22 +482,23 @@ export default async function ActivityDetailPage({
         </div>
       )}
 
-      {/* Gráfica de evolución */}
+      {/* Gráfica de evolución → tab "Zonas" */}
       {detail?.streams && (
-        <div className="mb-6">
+        <div className={cn("mb-6", tabClass("zonas"))}>
           <StreamsChart streams={detail.streams} />
         </div>
       )}
 
-      {/* Sección específica por deporte */}
+      {/* Largos de natación → tab "Splits" */}
       {cfg.showSwimLengths && swimLengths.length > 0 && (
-        <div className="mb-6">
+        <div className={cn("mb-6", tabClass("splits"))}>
           <SwimLengths rows={swimLengths} />
         </div>
       )}
 
+      {/* Splits por km → tab "Splits" */}
       {cfg.showSplitsKm && detail?.splits_metric && detail.splits_metric.length > 0 && (
-        <div className="mb-6">
+        <div className={cn("mb-6", tabClass("splits"))}>
           <h3 className="mb-2 text-sm font-medium uppercase tracking-wide text-[color:var(--color-fg-muted)]">
             Splits por km
           </h3>
@@ -390,11 +506,12 @@ export default async function ActivityDetailPage({
         </div>
       )}
 
+      {/* Vueltas del dispositivo → tab "Vueltas" */}
       {cfg.showLaps &&
         detail?.laps &&
         detail.laps.length > 1 &&
         !cfg.showSwimLengths && (
-          <div className="mb-6">
+          <div className={cn("mb-6", tabClass("vueltas"))}>
             <LapsTable
               laps={detail.laps as LapRow[]}
               discipline={cfg.discipline}
@@ -403,8 +520,9 @@ export default async function ActivityDetailPage({
           </div>
         )}
 
+      {/* Mejores marcas → tab "Vueltas" */}
       {cfg.showBestEfforts && detail?.best_efforts && detail.best_efforts.length > 0 && (
-        <div className="mb-6">
+        <div className={cn("mb-6", tabClass("vueltas"))}>
           <BestEfforts efforts={detail.best_efforts} />
         </div>
       )}
