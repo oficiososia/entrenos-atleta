@@ -46,6 +46,21 @@ const STATUS_TONE: Record<
   skipped: "warning",
 };
 
+/**
+ * Si el atleta no ha marcado el entreno y la fecha ya pasó sin match de
+ * Strava, mostramos "Atrasado" en vez de "Pendiente" para reflejar que el
+ * tiempo de hacerlo se ha pasado. El compliance pill ya da el detalle.
+ */
+function getStatusBadge(
+  status: AthleteAssignment["status"],
+  compliance: AthleteAssignment["compliance"],
+): { label: string; tone: "neutral" | "success" | "warning" | "danger" } {
+  if (status === "planned" && compliance.kind === "missed") {
+    return { label: "Atrasado", tone: "danger" };
+  }
+  return { label: STATUS_LABEL[status], tone: STATUS_TONE[status] };
+}
+
 const COMPLIANCE_LABEL: Record<ComplianceKind, string> = {
   ok: "Cumplido",
   partial: "Parcial",
@@ -270,9 +285,14 @@ export function AssignmentCard({ a }: { a: AthleteAssignment }) {
               </div>
             </div>
           </div>
-          <Badge tone={STATUS_TONE[a.status]} className="shrink-0">
-            {STATUS_LABEL[a.status]}
-          </Badge>
+          {(() => {
+            const sb = getStatusBadge(a.status, compliance);
+            return (
+              <Badge tone={sb.tone} className="shrink-0">
+                {sb.label}
+              </Badge>
+            );
+          })()}
         </div>
 
         {/* Barra de progreso compliance */}
