@@ -87,6 +87,85 @@
   color: var(--color-fg-subtle);
 }
 
+/* ─────────────────────────────────────────────────────────  WoW trend arrows */
+.trendIcon {
+  width: 12px;
+  height: 12px;
+  margin-left: 3px;
+  flex-shrink: 0;
+}
+.trendUp {
+  color: var(--color-success);
+}
+.trendDown {
+  color: var(--color-danger);
+}
+.trendFlat {
+  color: var(--color-fg-subtle);
+}
+
+/* ───────────────────────────────────────────────────────────  TSS target box */
+.tssTarget {
+  margin-top: 14px;
+  padding: 10px 12px;
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+}
+.tssTargetRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.tssTargetLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--color-fg);
+}
+.tssTargetLabel svg {
+  color: var(--color-fg-subtle);
+}
+.tssTargetLabel b {
+  font-weight: 600;
+  color: var(--color-fg);
+}
+.tssTargetPct {
+  color: var(--color-fg-muted);
+  font-weight: 400;
+}
+.tssTargetBar {
+  margin-top: 8px;
+  height: 6px;
+  background: var(--color-border-subtle);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.tssTargetFill {
+  display: block;
+  height: 100%;
+  background: var(--color-brand);
+  border-radius: 999px;
+  transition: width 0.4s ease;
+}
+.rampBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-warning) 18%, transparent);
+  color: var(--color-warning);
+  border: 1px solid
+    color-mix(in srgb, var(--color-warning) 30%, transparent);
+}
+
 /* segmented compliance bar */
 .wcompl {
   display: flex;

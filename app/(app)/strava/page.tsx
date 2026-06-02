@@ -12,6 +12,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import { getCurrentAthlete } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -21,11 +22,16 @@ import { sportToDiscipline } from "@/lib/strava/discipline";
 import { SportIcon } from "@/components/icons/sport";
 import type { DisciplineCode } from "@/lib/workouts/stringify";
 import { ActivityCard, type ActivityForCard } from "@/components/strava/activity-card";
+import { RepairButton } from "@/components/strava/repair-button";
 import { WeeklySummary } from "@/components/strava/weekly-summary";
+import { AthleteStatsHeader } from "@/components/strava/athlete-stats-header";
+import { PmcChart } from "@/components/strava/pmc-chart";
+import type { PmcPoint } from "@/lib/strava/metrics";
 import {
-  AthleteStatsHeader,
-  type AthleteStats,
-} from "@/components/strava/athlete-stats-header";
+  getActivitiesForAthlete,
+  getAthleteStatsForAthlete,
+  getPmcForecastForAthlete,
+} from "@/lib/strava/cached-queries";
 
 export const dynamic = "force-dynamic";
 
@@ -43,31 +49,6 @@ async function getStatus(): Promise<StatusRow> {
   return (
     row ?? { connected: false, strava_athlete_id: null, connected_at: null, scope: null }
   );
-}
-
-const ACTIVITY_FIELDS =
-  "id, name, sport_type, start_date_local, distance_m, moving_time_s, " +
-  "total_elevation_gain, average_speed_ms, average_heartrate, max_heartrate, " +
-  "average_watts, max_watts, calories, has_heartrate";
-
-async function getActivities(): Promise<ActivityForCard[]> {
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("strava_activities")
-    .select(ACTIVITY_FIELDS)
-    .order("start_date_local", { ascending: false })
-    .limit(30);
-  if (error || !data) return [];
-  return data as unknown as ActivityForCard[];
-}
-
-async function getAthleteStats(): Promise<AthleteStats | null> {
-  const supabase = await createClient();
-  const { data } = await supabase
-    .from("strava_athlete_meta")
-    .select("stats")
-    .maybeSingle();
-  return (data?.stats as AthleteStats | null) ?? null;
 }
 
 const ERROR_MESSAGES: Record<string, string> = {
@@ -160,9 +141,24 @@ export default async function StravaPage({
 }) {
   const params = await searchParams;
   const status = await getStatus();
-  const [activities, stats] = status.connected
-    ? await Promise.all([getActivities(), getAthleteStats()])
-    : [[] as ActivityForCard[], null];
+  // El athlete se lee FUERA del scope cacheado (los helpers `'use cache'`
+  // no pueden invocar `cookies()` indirectamente vía `createClient` SSR).
+  // Pasamos `athlete.id` como argumento → forma parte de la cache key.
+  const athlete = status.connected ? await getCurrentAthlete() : null;
+  const [activities, stats, pmc] =
+    status.connected && athlete
+      ? await Promise.all([
+          getActivitiesForAthlete(athlete.id),
+          getAthleteStatsForAthlete(athlete.id),
+          getPmcForecastForAthlete(athlete.id, 90, 60),
+        ])
+      : [
+          [] as ActivityForCard[],
+          null,
+          { historical: [] as PmcPoint[], forecast: [] as PmcPoint[] },
+        ];
+  const pmcPoints = pmc.historical;
+  const pmcForecast = pmc.forecast;
 
   const sportFilter = parseSportFilter(params.sport);
   const filteredActivities = filterBySport(activities, sportFilter);
@@ -230,6 +226,7 @@ export default async function StravaPage({
                     Sincronizar
                   </Button>
                 </form>
+                <RepairButton />
                 <Link
                   href="/strava/webhook"
                   className={cn(
@@ -259,6 +256,21 @@ export default async function StravaPage({
           <div className="mb-6">
             <WeeklySummary activities={activities} />
           </div>
+
+          <section className="mb-6">
+            <h2 className="mb-3 text-sm font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
+              PMC 90 días + proyección 60 días
+            </h2>
+            <Card>
+              <CardContent className="p-4 sm:p-5">
+                <PmcChart
+                  points={pmcPoints}
+                  forecast={pmcForecast}
+                  variant="full"
+                />
+              </CardContent>
+            </Card>
+          </section>
 
           <section>
             <h2 className="mb-3 text-sm font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">

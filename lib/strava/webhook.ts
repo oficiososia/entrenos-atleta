@@ -1,8 +1,11 @@
 import "server-only";
 
+import { revalidateTag } from "next/cache";
+
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { Json } from "@/lib/database.types";
 import { refreshToken, STRAVA_API_BASE } from "./oauth";
+import { stravaAthleteTag } from "./cached-queries";
 
 /* -------------------------------------------------------------------------- */
 /* Tipos del evento de Strava                                                 */
@@ -296,10 +299,17 @@ export async function handleStravaEvent(
   if (event.object_type !== "activity") return;
 
   if (event.aspect_type === "delete") {
+    // Resolvemos athlete_id antes del delete para poder invalidar el cache.
+    const { data: row } = await supabase
+      .from("strava_activities")
+      .select("athlete_id")
+      .eq("id", event.object_id)
+      .maybeSingle();
     await supabase
       .from("strava_activities")
       .delete()
       .eq("id", event.object_id);
+    if (row?.athlete_id) revalidateTag(stravaAthleteTag(row.athlete_id), "max");
     console.info("[strava.webhook] deleted activity", event.object_id);
     return;
   }
@@ -311,6 +321,7 @@ export async function handleStravaEvent(
     return;
   }
   await syncActivityFromStrava(supabase, conn, event.object_id);
+  revalidateTag(stravaAthleteTag(conn.athlete_id), "max");
   console.info(
     "[strava.webhook] synced",
     event.object_id,

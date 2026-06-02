@@ -1,12 +1,15 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { revalidateTag } from "next/cache";
 
-import { requireUser } from "@/lib/auth";
+import { getCurrentAthlete, requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { stravaFetch } from "@/lib/strava/client";
 import {
   fetchAndStoreActivityDetail,
   fetchAndStoreAthleteMeta,
 } from "@/lib/strava/detail";
+import { backfillTssForAthlete } from "@/lib/strava/metrics-backfill";
+import { stravaAthleteTag } from "@/lib/strava/cached-queries";
 
 interface StravaSummaryActivity {
   id: number;
@@ -54,6 +57,10 @@ export async function POST(request: NextRequest) {
   let inserted = 0;
   let failed = 0;
 
+  // Pairing: the AFTER INSERT/UPDATE trigger `strava_activities_auto_match`
+  // fires on every upsert below and populates `matched_assignment_id` via
+  // `auto_match_activity_to_assignment(activity_id)` — no explicit pairing
+  // pass is needed here. Activities flagged `manual_pair=true` are preserved.
   for (const a of activities) {
     const { error } = await supabase.rpc("strava_upsert_activity", {
       p_id: a.id,
@@ -105,6 +112,25 @@ export async function POST(request: NextRequest) {
     }
   }
 
+  // Recalcula TSS/IF para las actividades del atleta actual que no lo tengan.
+  // No es bloqueante: si falla no rompe el sync.
+  let tssUpdated = 0;
+  let tssUnscored = 0;
+  try {
+    const athlete = await getCurrentAthlete();
+    if (athlete) {
+      const r = await backfillTssForAthlete(supabase, athlete.id);
+      tssUpdated = r.updated;
+      tssUnscored = r.unscored;
+      // Invalida el cache del feed Strava de este atleta: tras el upsert
+      // masivo + backfill, las cached queries (`getActivitiesForAthlete`,
+      // `getAthleteStatsForAthlete`, `getPmcForAthlete`) deben revalidar.
+      revalidateTag(stravaAthleteTag(athlete.id), "max");
+    }
+  } catch (e) {
+    console.warn("[strava.sync] tss backfill:", e);
+  }
+
   const wantsJson = request.headers.get("accept")?.includes("application/json");
   if (wantsJson) {
     return NextResponse.json({
@@ -113,6 +139,8 @@ export async function POST(request: NextRequest) {
       failed,
       details_ok: detailOk,
       details_failed: detailFail,
+      tss_updated: tssUpdated,
+      tss_unscored: tssUnscored,
     });
   }
   return NextResponse.redirect(

@@ -40,6 +40,8 @@ export interface StravaActivityLite {
   max_watts: number | null;
   calories: number | null;
   has_heartrate: boolean | null;
+  /** TSS (training stress score) calculado en pipeline Strava — null si no aplicable. */
+  tss: number | null;
   hr_zone_buckets?: ZoneBucket[] | null;
 }
 
@@ -120,14 +122,10 @@ interface RawAssignment {
   } | null;
 }
 
-function isoDate(ts: string): string {
-  return ts.slice(0, 10);
-}
-
 const ACTIVITY_FIELDS =
   "id, name, sport_type, start_date_local, distance_m, moving_time_s, " +
   "total_elevation_gain, average_speed_ms, average_heartrate, max_heartrate, " +
-  "average_watts, max_watts, calories, has_heartrate, " +
+  "average_watts, max_watts, calories, has_heartrate, tss, matched_assignment_id, " +
   "strava_activity_details ( hr_zone_buckets )";
 
 /**
@@ -186,11 +184,14 @@ function computeCompliance(args: {
 export async function fetchMyAssignments(): Promise<AthleteAssignment[]> {
   const supabase = await createClient();
 
-  const [assignmentsRes, activitiesRes] = await Promise.all([
-    supabase
-      .from("workout_assignments")
-      .select(
-        `
+  // Pairing is now persistent via strava_activities.matched_assignment_id (set
+  // by the auto_match_activity_to_assignment trigger on INSERT/UPDATE). We
+  // fetch assignments first and then only the activities linked to them — no
+  // more date+discipline groupBy on the client side.
+  const assignmentsRes = await supabase
+    .from("workout_assignments")
+    .select(
+      `
         id, scheduled_date, scheduled_time, status, athlete_feedback,
         athlete_rpe, athlete_feeling, custom_description,
         workouts (
@@ -202,10 +203,8 @@ export async function fetchMyAssignments(): Promise<AthleteAssignment[]> {
           disciplines ( code )
         )
       `,
-      )
-      .order("scheduled_date", { ascending: true }),
-    supabase.from("strava_activities").select(ACTIVITY_FIELDS),
-  ]);
+    )
+    .order("scheduled_date", { ascending: true });
 
   if (assignmentsRes.error || !assignmentsRes.data) {
     if (assignmentsRes.error)
@@ -213,37 +212,56 @@ export async function fetchMyAssignments(): Promise<AthleteAssignment[]> {
     return [];
   }
 
+  const rawAssignments = assignmentsRes.data as unknown as RawAssignment[];
+  const assignmentIds = rawAssignments.map((a) => a.id);
+
   type Joined = StravaActivityLite & {
+    matched_assignment_id: string | null;
     strava_activity_details: { hr_zone_buckets: ZoneBucket[] | null } | null;
   };
-  const rawActivities = (activitiesRes.data ?? []) as unknown as Joined[];
-  const activities: StravaActivityLite[] = rawActivities.map((r) => ({
-    id: r.id,
-    name: r.name,
-    sport_type: r.sport_type,
-    start_date_local: r.start_date_local,
-    distance_m: r.distance_m,
-    moving_time_s: r.moving_time_s,
-    total_elevation_gain: r.total_elevation_gain,
-    average_speed_ms: r.average_speed_ms,
-    average_heartrate: r.average_heartrate,
-    max_heartrate: r.max_heartrate,
-    average_watts: r.average_watts,
-    max_watts: r.max_watts,
-    calories: r.calories,
-    has_heartrate: r.has_heartrate,
-    hr_zone_buckets: r.strava_activity_details?.hr_zone_buckets ?? null,
-  }));
 
-  const activitiesByDate = new Map<string, StravaActivityLite[]>();
-  for (const a of activities) {
-    const date = isoDate(a.start_date_local);
-    const list = activitiesByDate.get(date) ?? [];
-    list.push(a);
-    activitiesByDate.set(date, list);
+  let rawActivities: Joined[] = [];
+  if (assignmentIds.length > 0) {
+    const activitiesRes = await supabase
+      .from("strava_activities")
+      .select(ACTIVITY_FIELDS)
+      .in("matched_assignment_id", assignmentIds);
+    if (activitiesRes.error) {
+      console.error("[fetchMyAssignments] activities", activitiesRes.error);
+    } else {
+      rawActivities = (activitiesRes.data ?? []) as unknown as Joined[];
+    }
   }
 
-  return (assignmentsRes.data as unknown as RawAssignment[]).map<AthleteAssignment>(
+  // Bucket activities by their persistent FK to the assignment.
+  const activitiesByAssignment = new Map<string, StravaActivityLite[]>();
+  for (const r of rawActivities) {
+    const assignmentId = r.matched_assignment_id;
+    if (!assignmentId) continue;
+    const lite: StravaActivityLite = {
+      id: r.id,
+      name: r.name,
+      sport_type: r.sport_type,
+      start_date_local: r.start_date_local,
+      distance_m: r.distance_m,
+      moving_time_s: r.moving_time_s,
+      total_elevation_gain: r.total_elevation_gain,
+      average_speed_ms: r.average_speed_ms,
+      average_heartrate: r.average_heartrate,
+      max_heartrate: r.max_heartrate,
+      average_watts: r.average_watts,
+      max_watts: r.max_watts,
+      calories: r.calories,
+      has_heartrate: r.has_heartrate,
+      tss: r.tss ?? null,
+      hr_zone_buckets: r.strava_activity_details?.hr_zone_buckets ?? null,
+    };
+    const list = activitiesByAssignment.get(assignmentId) ?? [];
+    list.push(lite);
+    activitiesByAssignment.set(assignmentId, list);
+  }
+
+  return rawAssignments.map<AthleteAssignment>(
     (a) => {
       const discipline =
         asDiscipline(a.workouts?.workout_blocks?.disciplines?.code) ??
@@ -264,14 +282,7 @@ export async function fetchMyAssignments(): Promise<AthleteAssignment[]> {
         : null;
       const planned = computePlannedTotals(structure);
 
-      const dateActivities = activitiesByDate.get(a.scheduled_date) ?? [];
-      let matches: StravaActivityLite[] = dateActivities;
-      if (discipline) {
-        const byDisc = dateActivities.filter(
-          (x) => sportToDiscipline(x.sport_type) === discipline,
-        );
-        if (byDisc.length > 0) matches = byDisc;
-      }
+      const matches = activitiesByAssignment.get(a.id) ?? [];
 
       const strava_matches = matches.map((m) => ({
         activity: m,

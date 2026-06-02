@@ -24,6 +24,7 @@ import {
   formatPower,
   intensityLabel,
 } from "@/lib/strava/format";
+import { PairModal } from "@/components/strava/pair-modal";
 
 export interface ActivityForCard {
   id: number;
@@ -40,6 +41,8 @@ export interface ActivityForCard {
   max_watts: number | null;
   calories: number | null;
   has_heartrate: boolean | null;
+  matched_assignment_id?: string | null;
+  manual_pair?: boolean | null;
 }
 
 function Metric({
@@ -197,6 +200,24 @@ export function ActivityCard({
           <Metric icon={Flame} label="Calorías" value={formatCalories(activity.calories)} />
         )}
       </div>
+
+      {/* Footer: emparejamiento manual */}
+      <footer
+        className="flex items-center justify-end"
+        onClick={(e) => {
+          // The card may be inside a <Link>; stop the bubble so opening the
+          // modal doesn't navigate to the activity detail.
+          e.preventDefault();
+          e.stopPropagation();
+        }}
+      >
+        <PairModal
+          activityId={activity.id}
+          activityDateIso={activity.start_date_local}
+          currentAssignmentId={activity.matched_assignment_id ?? null}
+          isManual={!!activity.manual_pair}
+        />
+      </footer>
     </article>
   );
 

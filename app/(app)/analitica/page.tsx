@@ -1,0 +1,257 @@
+import Link from "next/link";
+import { BarChart3, Activity, TrendingUp, Trophy, LineChart } from "lucide-react";
+
+import { requireAthlete } from "@/lib/auth";
+import { createClient } from "@/lib/supabase/server";
+import { Card, CardContent } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import {
+  getZonesAggregateForAthlete,
+  getMmpForAthlete,
+  getBestEffortsForAthlete,
+} from "@/lib/strava/cached-queries";
+import { getAthleteThresholds } from "@/lib/strava/metrics-sql";
+import { fitPowerDurationModel } from "@/lib/strava/power-duration";
+import type { DisciplineCode } from "@/lib/workouts/stringify";
+import type { ZoneMetric } from "@/lib/strava/zones-aggregate";
+import { ZonesAggregateChart } from "@/components/strava/zones-aggregate-chart";
+import { MmpCurveChart } from "@/components/strava/mmp-curve-chart";
+import { PaceCurveChart } from "@/components/strava/pace-curve-chart";
+import { PowerDurationCurve } from "@/components/strava/power-duration-curve";
+import {
+  ZonesAggregateControls,
+  type MetricKey,
+  type RangeKey,
+  type SportFilterKey,
+} from "@/components/strava/zones-aggregate-controls";
+
+export const dynamic = "force-dynamic";
+
+function parseRange(v: string | undefined): RangeKey {
+  switch (v) {
+    case "7":
+      return 7;
+    case "90":
+      return 90;
+    case "9999":
+      return 9999;
+    case "30":
+    default:
+      return 30;
+  }
+}
+
+function parseMetric(v: string | undefined): MetricKey {
+  if (v === "power" || v === "pace" || v === "hr") return v;
+  return "hr";
+}
+
+function parseSport(v: string | undefined): SportFilterKey {
+  if (v === "carrera" || v === "ciclismo" || v === "natacion" || v === "all") {
+    return v;
+  }
+  return "all";
+}
+
+function sportToDisciplineKey(s: SportFilterKey): DisciplineCode | "all" {
+  return s === "all" ? "all" : s;
+}
+
+/** Banner si la combinación métrica × deporte no aplica (potencia en swim, etc.). */
+function incompatibilityNotice(
+  metric: MetricKey,
+  sport: SportFilterKey,
+): string | null {
+  if (metric === "power" && sport === "natacion") {
+    return "Strava no expone zonas de potencia en natación.";
+  }
+  if (metric === "power" && sport === "carrera") {
+    return "Las zonas de potencia en carrera no suelen estar disponibles en Strava.";
+  }
+  if (metric === "pace") {
+    return "El tiempo en zonas de ritmo aún no se persiste. Por ahora muestra 0 actividades.";
+  }
+  return null;
+}
+
+export default async function AnaliticaPage({
+  searchParams,
+}: {
+  searchParams: Promise<{
+    range?: string;
+    metric?: string;
+    sport?: string;
+    compare?: string;
+  }>;
+}) {
+  const athlete = await requireAthlete();
+  const params = await searchParams;
+
+  const range = parseRange(params.range);
+  const metric = parseMetric(params.metric);
+  const sport = parseSport(params.sport);
+  const compare = params.compare === "true" || params.compare === "1";
+
+  const discipline = sportToDisciplineKey(sport);
+  const supabase = await createClient();
+  // MMP/best-efforts siempre sobre los últimos 90 días (independiente del control de zonas).
+  const [data, mmp, efforts, thresholds] = await Promise.all([
+    getZonesAggregateForAthlete(
+      athlete.id,
+      range,
+      metric as ZoneMetric,
+      discipline,
+    ),
+    getMmpForAthlete(athlete.id, 90),
+    getBestEffortsForAthlete(athlete.id, 90),
+    getAthleteThresholds(supabase, athlete.id),
+  ]);
+
+  const pdcModel = fitPowerDurationModel(mmp.current);
+
+  const showCycling = sport === "ciclismo" || sport === "all";
+  const showRunning = sport === "carrera" || sport === "all";
+
+  const notice = incompatibilityNotice(metric, sport);
+
+  // Toggle href for ?compare
+  const compareToggleHref = (() => {
+    const p = new URLSearchParams();
+    p.set("range", String(range));
+    p.set("metric", metric);
+    p.set("sport", sport);
+    if (!compare) p.set("compare", "true");
+    return `/analitica?${p.toString()}`;
+  })();
+
+  return (
+    <div className="mx-auto w-full max-w-3xl px-4 py-6">
+      <header className="mb-6 flex items-center gap-3">
+        <div className="flex size-10 items-center justify-center rounded-lg bg-[color:var(--color-brand-soft)]">
+          <BarChart3
+            className="size-5 text-[color:var(--color-brand)]"
+            aria-hidden
+          />
+        </div>
+        <div>
+          <h1 className="text-2xl font-semibold text-[color:var(--color-fg)]">
+            Analítica
+          </h1>
+          <p className="text-xs text-[color:var(--color-fg-muted)]">
+            Distribución agregada de tu carga por zonas.
+          </p>
+        </div>
+      </header>
+
+      <section className="mb-6">
+        <h2 className="mb-3 text-sm font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
+          Tiempo en zonas
+        </h2>
+
+        <Card className="mb-4">
+          <CardContent className="p-4 sm:p-5">
+            <ZonesAggregateControls
+              current={{ range, metric, sport }}
+            />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent className="p-4 sm:p-5">
+            {notice && (
+              <p className="mb-4 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-400">
+                {notice}
+              </p>
+            )}
+            {data.activitiesIncluded === 0 ? (
+              <EmptyState
+                icon={Activity}
+                title="Sin datos para esta selección"
+                description="Cambia el periodo, la métrica o el deporte. Si acabas de conectar Strava, sincroniza para traer los detalles de zonas de tus actividades."
+              />
+            ) : (
+              <>
+                <ZonesAggregateChart data={data} metric={metric as ZoneMetric} />
+                <p className="mt-4 text-[11px] text-[color:var(--color-fg-subtle)]">
+                  Calculado sobre {data.activitiesIncluded}{" "}
+                  {data.activitiesIncluded === 1 ? "actividad" : "actividades"}.
+                </p>
+              </>
+            )}
+          </CardContent>
+        </Card>
+      </section>
+
+      {showCycling && (
+        <section className="mb-6">
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <h2 className="flex items-center gap-2 text-sm font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
+              <TrendingUp className="size-4" aria-hidden />
+              Curva de potencia
+            </h2>
+            <Link
+              href={compareToggleHref}
+              scroll={false}
+              className="text-[11px] font-medium text-[color:var(--color-brand)] hover:underline"
+            >
+              {compare ? "Ocultar comparación" : "vs. periodo anterior"}
+            </Link>
+          </div>
+
+          <Card>
+            <CardContent className="p-4 sm:p-5">
+              <MmpCurveChart
+                current={mmp.current}
+                previous={compare ? mmp.previous : undefined}
+              />
+              <p className="mt-3 text-[11px] text-[color:var(--color-fg-subtle)]">
+                Últimos 90 días. Solo actividades de ciclismo con datos de
+                potencia.
+              </p>
+            </CardContent>
+          </Card>
+
+          <div className="mt-6">
+            <h2 className="mb-3 flex items-center gap-2 text-sm font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
+              <LineChart className="size-4" aria-hidden />
+              Modelo de potencia
+            </h2>
+            <Card>
+              <CardContent className="p-4 sm:p-5">
+                <PowerDurationCurve
+                  mmp={mmp.current}
+                  model={pdcModel}
+                  currentFtp={thresholds.ftpWatts}
+                />
+                <p className="mt-3 text-[11px] text-[color:var(--color-fg-subtle)]">
+                  Modelo Monod-Scherrer P(t) = CP + W&apos;/t ajustado sobre
+                  esfuerzos de 2–20 min.
+                </p>
+              </CardContent>
+            </Card>
+          </div>
+        </section>
+      )}
+
+      {showRunning && (
+        <section className="mb-6">
+          <h2 className="mb-3 flex items-center gap-2 text-sm font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
+            <Trophy className="size-4" aria-hidden />
+            Mejores marcas (carrera)
+          </h2>
+
+          <Card>
+            <CardContent className="p-4 sm:p-5">
+              <PaceCurveChart efforts={efforts} />
+              {efforts.length > 0 && (
+                <p className="mt-3 text-[11px] text-[color:var(--color-fg-subtle)]">
+                  Mejor tiempo por distancia en los últimos 90 días.
+                </p>
+              )}
+            </CardContent>
+          </Card>
+        </section>
+      )}
+    </div>
+  );
+}

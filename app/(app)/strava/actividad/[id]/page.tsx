@@ -55,6 +55,16 @@ import {
   StreamsChart,
   type CompactStreams,
 } from "@/components/strava/streams-chart";
+import { ComplianceRibbon } from "@/components/strava/compliance-ribbon";
+import { AutoIntervalsList } from "@/components/strava/auto-intervals-list";
+import { buildOverlay, type OverlaySpan } from "@/lib/strava/overlay";
+import { detectIntervals } from "@/lib/strava/intervals-detect";
+import { getAthleteThresholds } from "@/lib/strava/metrics-sql";
+import { requireAthlete } from "@/lib/auth";
+import {
+  isValidStructure,
+  type WorkoutStructure,
+} from "@/lib/workouts/structure";
 import { LapsTable, type LapRow } from "@/components/strava/laps-table";
 import { SwimLengths } from "@/components/strava/swim-lengths";
 import type { ZoneBucket } from "@/lib/strava/zones";
@@ -94,6 +104,7 @@ interface ActivityFull {
   suffer_score: number | null;
   device_name: string | null;
   map_polyline: string | null;
+  matched_assignment_id: string | null;
 }
 
 interface DetailRow {
@@ -115,12 +126,36 @@ async function fetchActivity(id: number): Promise<ActivityFull | null> {
         "average_swim_cadence, pool_length, device_watts, " +
         "average_heartrate, max_heartrate, average_watts, weighted_average_watts, " +
         "max_watts, kilojoules, calories, has_heartrate, trainer, commute, " +
-        "description, suffer_score, device_name, map_polyline",
+        "description, suffer_score, device_name, map_polyline, matched_assignment_id",
     )
     .eq("id", id)
     .maybeSingle();
   if (error || !data) return null;
   return data as unknown as ActivityFull;
+}
+
+/**
+ * Carga la `WorkoutStructure` del entreno emparejado con esta actividad
+ * (vía `strava_activities.matched_assignment_id` → `workout_assignments.workout_id`
+ * → `workouts.structure`). Devuelve null si no hay match o la estructura no es
+ * válida.
+ *
+ * Consulta dedicada para no acoplar este page a `lib/athlete/queries.ts` (que
+ * está siendo refactorizado en paralelo).
+ */
+async function fetchMatchedStructure(
+  matchedAssignmentId: string | null,
+): Promise<WorkoutStructure | null> {
+  if (!matchedAssignmentId) return null;
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("workout_assignments")
+    .select("workouts ( structure )")
+    .eq("id", matchedAssignmentId)
+    .maybeSingle();
+  const structure = (data as { workouts: { structure: unknown } | null } | null)
+    ?.workouts?.structure;
+  return isValidStructure(structure) ? (structure as WorkoutStructure) : null;
 }
 
 async function fetchDetail(id: number): Promise<DetailRow | null> {
@@ -156,20 +191,60 @@ export default async function ActivityDetailPage({
   const numericId = Number(id);
   if (!Number.isFinite(numericId)) notFound();
 
-  let activity = await fetchActivity(numericId);
-  if (!activity) notFound();
+  // Lanzamos fetchActivity y fetchDetail en paralelo (son independientes). Si
+  // no llega detail, hacemos el fallback `fetchAndStoreActivityDetail` de forma
+  // secuencial — ese path es excepcional y necesita el resultado.
+  const [firstActivity, firstDetail] = await Promise.all([
+    fetchActivity(numericId),
+    fetchDetail(numericId),
+  ]);
+  if (!firstActivity) notFound();
 
-  let detail = await fetchDetail(numericId);
+  let activity: ActivityFull = firstActivity;
+  let detail: DetailRow | null = firstDetail;
+
   if (!detail) {
     const r = await fetchAndStoreActivityDetail(numericId);
     if (r.ok) {
-      detail = await fetchDetail(numericId);
-      activity = (await fetchActivity(numericId)) ?? activity;
+      const [refetchedActivity, refetchedDetail] = await Promise.all([
+        fetchActivity(numericId),
+        fetchDetail(numericId),
+      ]);
+      activity = refetchedActivity ?? activity;
+      detail = refetchedDetail;
     }
   }
 
   const cfg = getSportConfig(activity.sport_type);
   const stravaUrl = `https://www.strava.com/activities/${activity.id}`;
+
+  // Overlay del plan: aplanamos la `WorkoutStructure` del entreno emparejado
+  // y la estiramos a la duración real de la actividad para pintarla sobre los
+  // streams. Si no hay match o estructura, no se pinta nada.
+  // (Va después porque depende de `activity.matched_assignment_id`.)
+  const matchedStructure = await fetchMatchedStructure(
+    activity.matched_assignment_id,
+  );
+  const overlay: OverlaySpan[] =
+    matchedStructure && cfg.discipline && activity.moving_time_s
+      ? buildOverlay(matchedStructure, activity.moving_time_s, cfg.discipline)
+      : [];
+
+  // Intervalos auto-detectados sobre los streams reales. Pasamos los umbrales
+  // fisiológicos del atleta autenticado (la página exige sesión arriba en el
+  // árbol — no recargamos sesión si ya tenemos `requireAthlete` cacheado).
+  const athlete = await requireAthlete();
+  const physiology = await getAthleteThresholds(
+    await createClient(),
+    athlete.id,
+  );
+  const autoIntervals = detail?.streams
+    ? detectIntervals(detail.streams, cfg.discipline, physiology)
+    : [];
+  const intervalMarkers = autoIntervals.map((iv) => ({
+    at_s: iv.start_s,
+    label: iv.zone != null ? `Z${iv.zone}` : undefined,
+  }));
 
   // Cálculos específicos de natación
   const swimLengths = cfg.showSwimLengths
@@ -485,7 +560,27 @@ export default async function ActivityDetailPage({
       {/* Gráfica de evolución → tab "Zonas" */}
       {detail?.streams && (
         <div className={cn("mb-6", tabClass("zonas"))}>
-          <StreamsChart streams={detail.streams} />
+          <StreamsChart
+            streams={detail.streams}
+            overlay={overlay.length > 0 ? overlay : undefined}
+            discipline={cfg.discipline}
+            markers={intervalMarkers.length > 0 ? intervalMarkers : undefined}
+          />
+          {overlay.length > 0 && (
+            <ComplianceRibbon
+              overlay={overlay}
+              streams={detail.streams}
+              discipline={cfg.discipline}
+            />
+          )}
+          {autoIntervals.length > 0 && (
+            <div className="mt-3">
+              <AutoIntervalsList
+                intervals={autoIntervals}
+                discipline={cfg.discipline}
+              />
+            </div>
+          )}
         </div>
       )}
 

@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { ArrowLeft, CalendarX2, Footprints, Target } from "lucide-react";
 
@@ -5,21 +6,39 @@ import {
   fetchMyAssignments,
   type AthleteAssignment,
 } from "@/lib/athlete/queries";
+import { getCurrentAthlete } from "@/lib/auth";
+import { createClient } from "@/lib/supabase/server";
+import { getAthletePMC } from "@/lib/strava/metrics-sql";
+import { PmcChart } from "@/components/strava/pmc-chart";
 import {
   dayNum,
   groupByDate,
+  isoOfUtc,
   monthName,
+  parseIso,
   relativeDay,
   todayIso as computeTodayIso,
   weekdayTinyFromIso,
+  weeklySummary,
   weekIsosOf,
 } from "@/lib/athlete/agenda";
+import { fetchCurrentMicrocycleTarget } from "@/lib/athlete/microcycle";
+import {
+  eventsByDateSet,
+  fetchMyGoalEvents,
+  nextAEvent,
+} from "@/lib/athlete/goal-events";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Badge } from "@/components/ui/badge";
 import { CompactCard } from "@/components/agenda/compact-card";
+import { GoalCard } from "@/components/agenda/goal-card";
 import { HeroCard } from "@/components/agenda/hero-card";
 import { WeekHeader } from "@/components/agenda/week-header";
 import { WeekStrip } from "@/components/agenda/week-strip";
+import {
+  AgendaSkeleton,
+  MiniPmcSkeleton,
+} from "@/components/agenda/agenda-skeleton";
 
 import styles from "@/components/agenda/agenda.module.css";
 
@@ -30,7 +49,13 @@ import styles from "@/components/agenda/agenda.module.css";
  * el toggle del FeedbackEditor (componente "use client"). El filtro de día
  * se pasa por `?day=YYYY-MM-DD` y el toggle de detalles de cada CompactCard
  * usa `<details>` HTML nativo.
+ *
+ * Streaming: el shell (header "Mis entrenos") renderea de inmediato; los
+ * bloques pesados (`fetchMyAssignments` y `getAthletePMC`) viven en
+ * componentes async envueltos en <Suspense> para que cada uno stream cuando
+ * está listo, en lugar de bloquear toda la página al request más lento.
  */
+
 export default async function MyTrainingsPage({
   searchParams,
 }: {
@@ -41,17 +66,86 @@ export default async function MyTrainingsPage({
   const filterDate =
     rawDay && /^\d{4}-\d{2}-\d{2}$/.test(rawDay) ? rawDay : null;
 
-  const assignments = await fetchMyAssignments();
+  return (
+    <div className={styles.wrap}>
+      <header className={styles.pageHead}>
+        <Footprints className={`size-6 ${styles.pageHeadIcon}`} aria-hidden />
+        <h1>Mis entrenos</h1>
+      </header>
+
+      <Suspense fallback={<MiniPmcSkeleton />}>
+        <MiniPmcSection />
+      </Suspense>
+
+      <Suspense fallback={<AgendaSkeleton />}>
+        <AgendaSections filterDate={filterDate} />
+      </Suspense>
+    </div>
+  );
+}
+
+async function MiniPmcSection() {
+  const athlete = await getCurrentAthlete();
+  if (!athlete) return null;
+  const supabase = await createClient();
+  const pmcPoints = await getAthletePMC(supabase, athlete.id, 28);
+  if (pmcPoints.length === 0) return null;
+
+  return (
+    <section className={styles.panel} aria-label="Carga 28 días">
+      <div className="mb-2 flex items-baseline justify-between">
+        <h2 className="text-xs font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
+          Carga · 28 días
+        </h2>
+        <Link
+          href="/strava"
+          className="text-xs text-[color:var(--color-fg-subtle)] hover:text-[color:var(--color-fg)]"
+        >
+          Ver PMC completa →
+        </Link>
+      </div>
+      <PmcChart points={pmcPoints} variant="mini" />
+    </section>
+  );
+}
+
+async function AgendaSections({ filterDate }: { filterDate: string | null }) {
+  const [assignments, athlete] = await Promise.all([
+    fetchMyAssignments(),
+    getCurrentAthlete(),
+  ]);
   const todayIso = computeTodayIso();
   const weekIsos = weekIsosOf(todayIso);
+
+  // ── Prev week (lunes-domingo de la semana anterior) para WoW arrows.
+  const monday = parseIso(weekIsos[0]);
+  monday.setUTCDate(monday.getUTCDate() - 7);
+  const prevWeekIsos = weekIsosOf(isoOfUtc(monday));
+  const currSummary = weeklySummary(assignments, weekIsos);
+  const prevSummary = weeklySummary(assignments, prevWeekIsos);
+
+  // ── Target TSS del microciclo activo (puede ser null si no hay periodización).
+  let targetTss: number | null = null;
+  // ── Eventos objetivo (A/B/C) — para hero card "X semanas hasta tu A race"
+  //    y para el anillo dorado en la tira semanal.
+  let nextA = null as ReturnType<typeof nextAEvent>;
+  let eventsByDate = new Map() as ReturnType<typeof eventsByDateSet>;
+  if (athlete) {
+    const supabase = await createClient();
+    const [meta, goalEvents] = await Promise.all([
+      fetchCurrentMicrocycleTarget(supabase, athlete.id, weekIsos[0]),
+      fetchMyGoalEvents(supabase, athlete.id),
+    ]);
+    targetTss = meta?.targetTss ?? null;
+    nextA = nextAEvent(goalEvents, todayIso);
+    eventsByDate = eventsByDateSet(goalEvents);
+  }
 
   // Restringe la barra "compliance segmentada" y la tira a los assignments
   // que caen dentro de la semana actual; el timeline puede mostrar todo lo
   // que devuelva la query (que de hecho ya viene ordenado por fecha).
   const focusDate = filterDate ?? todayIso;
-  const dayItems = assignments.filter(
-    (a) => a.scheduled_date === focusDate,
-  );
+  const dayItems = assignments.filter((a) => a.scheduled_date === focusDate);
   const hero: AthleteAssignment | null =
     dayItems.find((a) => a.status === "planned") ?? dayItems[0] ?? null;
 
@@ -71,19 +165,27 @@ export default async function MyTrainingsPage({
     `${dayNum(focusDate)} ${monthName(focusDate)}`;
 
   return (
-    <div className={styles.wrap}>
-      <header className={styles.pageHead}>
-        <Footprints className={`size-6 ${styles.pageHeadIcon}`} aria-hidden />
-        <h1>Mis entrenos</h1>
-      </header>
+    <>
+      {nextA && (
+        <section className="mb-4">
+          <GoalCard nextA={nextA} todayIso={todayIso} />
+        </section>
+      )}
 
       <section className={styles.panel}>
-        <WeekHeader assignments={assignments} weekIsos={weekIsos} />
+        <WeekHeader
+          assignments={assignments}
+          weekIsos={weekIsos}
+          targetTss={targetTss}
+          actualTss={currSummary.tss}
+          prevWeek={prevSummary}
+        />
         <WeekStrip
           assignments={assignments}
           weekIsos={weekIsos}
           todayIso={todayIso}
           filterDate={filterDate}
+          eventsByDate={eventsByDate}
         />
       </section>
 
@@ -141,7 +243,7 @@ export default async function MyTrainingsPage({
           description="Cuando tu coach te asigne entrenos aparecerán aquí."
         />
       )}
-    </div>
+    </>
   );
 }
 

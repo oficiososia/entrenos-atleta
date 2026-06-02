@@ -1,7 +1,47 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // Cache Components (Next 16): habilita la directiva `'use cache'`,
+  // `cacheTag` / `cacheLife` / `revalidateTag`. Los helpers cacheados
+  // del feed Strava viven en `lib/strava/cached-queries.ts` y son
+  // por-atleta (tag `strava:athlete:<id>`).
+  cacheComponents: true,
+
+  // Bundle JS más pequeño: tree-shaking agresivo de paquetes con muchos
+  // named exports. `lucide-react` ya está optimizado por defecto en Next 16,
+  // pero añadir `sonner` evita arrastrar utilidades no usadas.
+  experimental: {
+    optimizePackageImports: ["sonner", "lucide-react"],
+  },
+
+  // Soporta avatares/fotos remotas de Strava si en el futuro usamos
+  // <Image src="https://..." /> (mapa de polyline incluido).
+  images: {
+    remotePatterns: [
+      { protocol: "https", hostname: "*.cloudfront.net" },
+      { protocol: "https", hostname: "dgalywyr863hv.cloudfront.net" },
+      { protocol: "https", hostname: "strava-photos.s3.amazonaws.com" },
+    ],
+  },
+
+  // Cabeceras de cache para assets estáticos del PWA.
+  async headers() {
+    return [
+      {
+        source: "/icon.svg",
+        headers: [{ key: "Cache-Control", value: "public, max-age=86400, immutable" }],
+      },
+      {
+        source: "/manifest.webmanifest",
+        headers: [{ key: "Cache-Control", value: "public, max-age=3600" }],
+      },
+      {
+        source: "/sw.js",
+        // El SW se busca activamente; no cachear duro para que se actualice.
+        headers: [{ key: "Cache-Control", value: "public, max-age=0, must-revalidate" }],
+      },
+    ];
+  },
 };
 
 export default nextConfig;

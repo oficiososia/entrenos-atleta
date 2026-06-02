@@ -129,6 +129,7 @@ interface RawActivity {
   start_date_local: string;
   moving_time_s: number | null;
   distance_m: number | null;
+  matched_assignment_id: string | null;
 }
 
 function computeCompliance(
@@ -186,26 +187,36 @@ export async function fetchCalendarMonth(
     supabase
       .from("strava_activities")
       .select(
-        "id, name, sport_type, start_date_local, moving_time_s, distance_m",
+        "id, name, sport_type, start_date_local, moving_time_s, distance_m, matched_assignment_id",
       )
       .gte("start_date_local", `${first}T00:00:00`)
       .lte("start_date_local", `${last}T23:59:59`),
   ]);
 
-  // Index activities por fecha local
-  const activitiesByDate = new Map<string, CalendarActivity[]>();
+  // Pairing is persistent: strava_activities.matched_assignment_id is set by
+  // the auto_match_activity_to_assignment trigger. Bucket activities by that
+  // FK rather than re-deriving by date+discipline at read time.
+  const activitiesByAssignment = new Map<string, CalendarActivity[]>();
+  const looseByDate = new Map<string, CalendarActivity[]>();
   for (const a of (sRes.data ?? []) as RawActivity[]) {
-    const date = a.start_date_local.slice(0, 10);
-    const list = activitiesByDate.get(date) ?? [];
-    list.push({
+    const lite: CalendarActivity = {
       id: a.id,
       name: a.name,
       sport_type: a.sport_type,
       discipline_code: sportToDiscipline(a.sport_type),
       moving_time_s: a.moving_time_s,
       distance_m: a.distance_m,
-    });
-    activitiesByDate.set(date, list);
+    };
+    if (a.matched_assignment_id) {
+      const list = activitiesByAssignment.get(a.matched_assignment_id) ?? [];
+      list.push(lite);
+      activitiesByAssignment.set(a.matched_assignment_id, list);
+    } else {
+      const date = a.start_date_local.slice(0, 10);
+      const list = looseByDate.get(date) ?? [];
+      list.push(lite);
+      looseByDate.set(date, list);
+    }
   }
 
   const days = new Map<string, CalendarDay>();
@@ -217,9 +228,6 @@ export async function fetchCalendarMonth(
     }
     return cell;
   }
-
-  // Tracking actividades emparejadas por id para detectar las sueltas.
-  const consumedActivityIds = new Set<number>();
 
   for (const raw of (aRes.data ?? []) as unknown as RawAssignment[]) {
     const discipline =
@@ -237,15 +245,8 @@ export async function fetchCalendarMonth(
       : null;
     const planned = computePlannedTotals(structure);
 
-    // Empareja por fecha (+ disciplina si encaja)
-    const dateActivities = activitiesByDate.get(raw.scheduled_date) ?? [];
-    let pool = dateActivities;
-    if (discipline) {
-      const byDisc = dateActivities.filter((x) => x.discipline_code === discipline);
-      if (byDisc.length > 0) pool = byDisc;
-    }
-    const primary_match = pool.find((x) => !consumedActivityIds.has(x.id)) ?? null;
-    if (primary_match) consumedActivityIds.add(primary_match.id);
+    const matched = activitiesByAssignment.get(raw.id) ?? [];
+    const primary_match = matched[0] ?? null;
 
     const compl = computeCompliance(status, raw.scheduled_date, planned, primary_match);
 
@@ -262,13 +263,9 @@ export async function fetchCalendarMonth(
     });
   }
 
-  // Actividades sin assignment emparejado → loose
-  for (const [date, list] of activitiesByDate) {
-    for (const a of list) {
-      if (!consumedActivityIds.has(a.id)) {
-        dayOf(date).loose_activities.push(a);
-      }
-    }
+  // Actividades sin assignment emparejado (matched_assignment_id IS NULL).
+  for (const [date, list] of looseByDate) {
+    for (const a of list) dayOf(date).loose_activities.push(a);
   }
 
   return { year, month, firstDay: first, lastDay: last, days };

@@ -4,6 +4,12 @@ import { Activity } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 
 import { formatDuration } from "@/lib/strava/format";
+import type { DisciplineCode } from "@/lib/workouts/stringify";
+import {
+  zoneCssVar,
+  zoneRatioBand,
+  type OverlaySpan,
+} from "@/lib/strava/overlay";
 
 export interface CompactStreams {
   bucket_s: number;
@@ -136,11 +142,46 @@ function buildPanel(
   return { spec, path, area, min, max, values: byIndex };
 }
 
-export function StreamsChart({ streams }: { streams: CompactStreams }) {
+/** Métrica primaria por disciplina (sobre la que se pinta el overlay del plan). */
+function primaryMetricFor(discipline: DisciplineCode | null | undefined):
+  | "heartrate"
+  | "watts"
+  | "velocity_smooth"
+  | null {
+  if (discipline === "ciclismo") return "watts";
+  if (discipline === "carrera" || discipline === "natacion") return "heartrate";
+  return null;
+}
+
+export interface StreamMarker {
+  /** Tiempo absoluto en s desde el inicio (mismo eje que `sampled_at_s`). */
+  at_s: number;
+  /** Etiqueta opcional para futuros tooltips; ahora no se renderiza. */
+  label?: string;
+}
+
+export function StreamsChart({
+  streams,
+  overlay,
+  discipline,
+  markers,
+}: {
+  streams: CompactStreams;
+  /** Overlay del entreno planificado (TrainingPeaks-style). */
+  overlay?: OverlaySpan[];
+  /** Disciplina interna; determina qué panel recibe el overlay. */
+  discipline?: DisciplineCode | null;
+  /**
+   * Líneas verticales sutiles (e.g. inicios de intervalos auto-detectados).
+   * Solo visual — no interceptan eventos.
+   */
+  markers?: StreamMarker[];
+}) {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
   const [pointerClientX, setPointerClientX] = useState<number | null>(null);
+  const [showOverlay, setShowOverlay] = useState(true);
 
   const PANEL_H = 70;
   const PADDING_L = 56;
@@ -179,6 +220,16 @@ export function StreamsChart({ streams }: { streams: CompactStreams }) {
 
   if (!layout) return null;
   const { tMin, tMax, panels, totalHeight } = layout;
+
+  // ¿Qué panel recibe el overlay del plan? El de la métrica primaria de la
+  // disciplina (HR para correr/nadar, watts para bici). Si no existe el panel
+  // (e.g. corredor sin pulsómetro), no se pinta nada.
+  const primaryMetric = primaryMetricFor(discipline);
+  const overlayPanelIndex = primaryMetric
+    ? panels.findIndex((p) => p.spec.key === primaryMetric)
+    : -1;
+  const overlayPanel =
+    overlayPanelIndex >= 0 ? panels[overlayPanelIndex] : null;
 
   // Eje X
   const ticks = 4;
@@ -276,10 +327,32 @@ export function StreamsChart({ streams }: { streams: CompactStreams }) {
 
   return (
     <section className="rounded-xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-4 shadow-sm">
-      <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-[color:var(--color-fg)]">
-        <Activity className="size-4 text-[color:var(--color-fg-muted)]" aria-hidden />
-        Evolución de la actividad
-      </h3>
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <h3 className="flex items-center gap-2 text-sm font-semibold text-[color:var(--color-fg)]">
+          <Activity className="size-4 text-[color:var(--color-fg-muted)]" aria-hidden />
+          Evolución de la actividad
+        </h3>
+        {overlay && overlay.length > 0 && primaryMetric && (
+          <button
+            type="button"
+            onClick={() => setShowOverlay((v) => !v)}
+            className="inline-flex items-center gap-1.5 rounded-md border border-[color:var(--color-border)] px-2 py-1 text-xs text-[color:var(--color-fg-muted)] transition-colors hover:bg-[color:var(--color-surface-2)] hover:text-[color:var(--color-fg)]"
+            aria-pressed={showOverlay}
+            title="Mostrar / ocultar el entreno planificado"
+          >
+            <span
+              aria-hidden
+              className="size-2 rounded-sm"
+              style={{
+                backgroundColor: showOverlay
+                  ? "var(--color-brand)"
+                  : "var(--color-fg-subtle)",
+              }}
+            />
+            Plan
+          </button>
+        )}
+      </div>
 
       <div
         ref={containerRef}
@@ -303,6 +376,9 @@ export function StreamsChart({ streams }: { streams: CompactStreams }) {
         >
           {panels.map((p, i) => {
             const offsetY = i * (PANEL_H + 4);
+            const isOverlayPanel =
+              showOverlay && overlay && overlay.length > 0 && overlayPanel === p;
+            const innerH = PANEL_H - PADDING_T - PADDING_B;
             return (
               <g key={p.spec.key} transform={`translate(0, ${offsetY})`}>
                 {/* Fondo del panel */}
@@ -316,6 +392,97 @@ export function StreamsChart({ streams }: { streams: CompactStreams }) {
                   stroke="#E5E7EB"
                   strokeWidth={0.5}
                 />
+
+                {/* Overlay del plan (DETRÁS de la curva real) */}
+                {isOverlayPanel && (
+                  <g pointerEvents="none">
+                    {overlay!.map((span, si) => {
+                      const x1 = xAt(tMin + span.startS);
+                      const x2 = xAt(tMin + span.endS);
+                      const w = Math.max(x2 - x1, 0);
+                      if (w <= 0) return null;
+
+                      // Banda Y: si hay targetMin/Max numérico, mapeamos contra
+                      // la escala del panel. Si no, usamos zoneRatioBand como
+                      // fallback visual. Si no hay zona, banda completa al 8%.
+                      const isRest = span.kind === "rest";
+                      let yTop = PADDING_T;
+                      let yBot = PADDING_T + innerH;
+                      let opacity = 0.18;
+                      let dashedBounds = false;
+                      let color = isRest ? "var(--color-fg-subtle)" : zoneCssVar(span.zone);
+
+                      if (
+                        span.targetMin != null &&
+                        span.targetMax != null &&
+                        p.max > p.min
+                      ) {
+                        const yOf = (v: number) =>
+                          PADDING_T +
+                          innerH -
+                          ((v - p.min) / (p.max - p.min)) * innerH;
+                        const hi = Math.min(span.targetMax, p.max);
+                        const lo = Math.max(span.targetMin, p.min);
+                        yTop = Math.min(yOf(hi), yOf(lo));
+                        yBot = Math.max(yOf(hi), yOf(lo));
+                        dashedBounds = true;
+                      } else if (!isRest && span.zone) {
+                        const band = zoneRatioBand(span.zone);
+                        if (band) {
+                          // band.lo / band.hi son ratios 0..1 sobre el rango
+                          // visible; los proyectamos al panel.
+                          yTop = PADDING_T + innerH * (1 - band.hi);
+                          yBot = PADDING_T + innerH * (1 - band.lo);
+                          opacity = 0.16;
+                        } else {
+                          opacity = 0.08;
+                        }
+                      } else if (isRest) {
+                        opacity = 0.08;
+                      } else {
+                        opacity = 0.08;
+                      }
+
+                      const h = Math.max(yBot - yTop, 1);
+                      return (
+                        <g key={si}>
+                          <rect
+                            x={x1}
+                            y={yTop}
+                            width={w}
+                            height={h}
+                            fill={color}
+                            fillOpacity={opacity}
+                          />
+                          {dashedBounds && (
+                            <>
+                              <line
+                                x1={x1}
+                                x2={x2}
+                                y1={yTop}
+                                y2={yTop}
+                                stroke={color}
+                                strokeOpacity={0.6}
+                                strokeWidth={0.75}
+                                strokeDasharray="3 3"
+                              />
+                              <line
+                                x1={x1}
+                                x2={x2}
+                                y1={yBot}
+                                y2={yBot}
+                                stroke={color}
+                                strokeOpacity={0.6}
+                                strokeWidth={0.75}
+                                strokeDasharray="3 3"
+                              />
+                            </>
+                          )}
+                        </g>
+                      );
+                    })}
+                  </g>
+                )}
 
                 {/* Línea media */}
                 <line
@@ -418,6 +585,30 @@ export function StreamsChart({ streams }: { streams: CompactStreams }) {
               );
             })}
           </g>
+
+          {/* Markers verticales (e.g. intervalos auto-detectados).
+              Detrás del crosshair pero por encima de las series. */}
+          {markers && markers.length > 0 && (
+            <g pointerEvents="none" aria-hidden>
+              {markers.map((m, i) => {
+                if (m.at_s < tMin || m.at_s > tMax) return null;
+                const x = xAt(m.at_s);
+                return (
+                  <line
+                    key={`marker-${i}-${m.at_s}`}
+                    x1={x}
+                    x2={x}
+                    y1={0}
+                    y2={panels.length * (PANEL_H + 4)}
+                    stroke="var(--color-brand)"
+                    strokeOpacity={0.4}
+                    strokeWidth={1}
+                    strokeDasharray="2 4"
+                  />
+                );
+              })}
+            </g>
+          )}
 
           {/* Crosshair: línea vertical + puntos sobre cada panel */}
           {hoverX !== null && hoverIndex !== null && (

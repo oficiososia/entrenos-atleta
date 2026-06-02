@@ -152,11 +152,15 @@ export interface WeeklySummary {
   time_s: number;
   elev_m: number;
   distance_m: number;
+  tss: number;
 }
 
 /**
  * Resumen semanal sólo con entrenos completados y con match de Strava
  * dentro de los 7 días de la semana actual.
+ *
+ * `tss` agrega `strava_activities.tss` (NULL → 0) del match principal de cada
+ * assignment completado. Se redondea al entero más cercano al devolver.
  */
 export function weeklySummary(
   items: AthleteAssignment[],
@@ -167,6 +171,7 @@ export function weeklySummary(
   let time_s = 0;
   let elev_m = 0;
   let distance_m = 0;
+  let tss = 0;
   for (const a of items) {
     if (a.status !== "completed") continue;
     const m = a.strava_matches[0]?.activity;
@@ -176,8 +181,84 @@ export function weeklySummary(
     time_s += m.moving_time_s ?? 0;
     elev_m += m.total_elevation_gain ?? 0;
     distance_m += m.distance_m ?? 0;
+    tss += m.tss ?? 0;
   }
-  return { count, time_s, elev_m, distance_m };
+  return { count, time_s, elev_m, distance_m, tss: Math.round(tss) };
+}
+
+// ─────────────────────────────────────────────────────────  WoW trend helper
+
+export type Trend = "up" | "down" | "flat";
+
+export interface WeekTrendResult {
+  entrenos: Trend;
+  time: Trend;
+  elev: Trend;
+  distance: Trend;
+  tss: Trend;
+  /** Cambios porcentuales reales (con signo) para tooltip. NaN si prev=0 y curr>0. */
+  pct: {
+    entrenos: number;
+    time: number;
+    elev: number;
+    distance: number;
+    tss: number;
+  };
+}
+
+const TREND_PCT_THRESHOLD = 0.05; // 5%
+
+function pctChange(curr: number, prev: number): number {
+  if (prev === 0) return curr === 0 ? 0 : Number.POSITIVE_INFINITY;
+  return (curr - prev) / prev;
+}
+
+function classifyPct(curr: number, prev: number): Trend {
+  if (prev === 0 && curr === 0) return "flat";
+  if (prev === 0) return curr > 0 ? "up" : "down";
+  const delta = (curr - prev) / prev;
+  if (Math.abs(delta) < TREND_PCT_THRESHOLD) return "flat";
+  return delta > 0 ? "up" : "down";
+}
+
+function classifyCount(curr: number, prev: number): Trend {
+  const diff = curr - prev;
+  if (Math.abs(diff) < 1) return "flat";
+  return diff > 0 ? "up" : "down";
+}
+
+/**
+ * Compara dos resúmenes semanales y devuelve tendencia + % real por KPI.
+ *
+ * Convención:
+ * - `entrenos` (count): umbral por número absoluto, diff ≥ 1 → up/down.
+ * - resto (time/elev/distance/tss): umbral 5% sobre prev.
+ * - prev=0 y curr=0 → "flat".
+ * - prev=0 y curr>0 → "up" (pct = Infinity, el caller decide cómo mostrarlo).
+ *
+ * Ejemplos:
+ *   weekTrend({count:5,tss:300,...}, {count:3,tss:200,...}) → entrenos:'up', tss:'up'
+ *   weekTrend({count:5,tss:280,...}, {count:5,tss:290,...}) → entrenos:'flat', tss:'flat' (<5%)
+ *   weekTrend({count:0,tss:0,...},   {count:0,tss:0,...})   → todos 'flat'
+ */
+export function weekTrend(
+  curr: WeeklySummary,
+  prev: WeeklySummary,
+): WeekTrendResult {
+  return {
+    entrenos: classifyCount(curr.count, prev.count),
+    time: classifyPct(curr.time_s, prev.time_s),
+    elev: classifyPct(curr.elev_m, prev.elev_m),
+    distance: classifyPct(curr.distance_m, prev.distance_m),
+    tss: classifyPct(curr.tss, prev.tss),
+    pct: {
+      entrenos: pctChange(curr.count, prev.count),
+      time: pctChange(curr.time_s, prev.time_s),
+      elev: pctChange(curr.elev_m, prev.elev_m),
+      distance: pctChange(curr.distance_m, prev.distance_m),
+      tss: pctChange(curr.tss, prev.tss),
+    },
+  };
 }
 
 /** Carga por día (segundos): real si hay match, planeada si no (salvo skipped). */
