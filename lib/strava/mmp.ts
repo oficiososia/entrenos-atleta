@@ -2,8 +2,8 @@
  * Mean Maximal Power (MMP) curve helper — Phase C2.
  *
  * Función pura. No depende de Supabase. Recibe streams ya resampleados a
- * buckets fijos (5s, ver `lib/strava/detail.ts`) y calcula la mejor potencia
- * media sostenida para 19 ventanas en escala logarítmica (5s–1h).
+ * buckets fijos (1s, ver `lib/strava/detail.ts`) y calcula la mejor potencia
+ * media sostenida para 22 ventanas en escala logarítmica (1s–1h).
  *
  * Algoritmo: rolling sum O(n) por actividad, tracking del mejor avg + activity
  * donde se logró. `degraded=true` si `window_s < bucket_s` (precisión limitada).
@@ -28,7 +28,7 @@ export interface MmpPoint {
 }
 
 export const STANDARD_WINDOWS_S = [
-  5, 10, 15, 20, 30, 45,
+  1, 2, 3, 5, 10, 15, 20, 30, 45,
   60, 90, 120, 180, 240,
   300, 480, 600, 900,
   1200, 1800, 2700, 3600,

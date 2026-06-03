@@ -23,6 +23,9 @@ const PAD_TOP = 16;
 const PAD_BOTTOM = 36;
 
 const TICK_LABELS: Array<{ s: number; label: string }> = [
+  { s: 1, label: "1s" },
+  { s: 2, label: "2s" },
+  { s: 3, label: "3s" },
   { s: 5, label: "5s" },
   { s: 30, label: "30s" },
   { s: 60, label: "1m" },
@@ -63,11 +66,9 @@ export function MmpCurveChart({
     );
   }
 
-  // Solo mostramos warning si hay puntos degraded Y la ventana degraded es > 5s
-  // (con buckets de 5s todos los puntos ≥5s tienen precisión completa).
-  const degraded = current.some(
-    (p) => p.degraded && p.duration_s > 5,
-  );
+  // Mostramos warning si algún punto viene de streams con bucket_s > 1
+  // (actividades sincronizadas antes del cambio a resolución 1s).
+  const degraded = current.some((p) => p.degraded);
 
   // Build domains
   const allPoints = [
@@ -174,7 +175,7 @@ export function MmpCurveChart({
     <div className="flex flex-col gap-3">
       {degraded && (
         <p className="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-400">
-          Algunas actividades tienen streams con buckets de 30s — re-sincroniza para mayor precisión.
+          Algunas actividades tienen streams con menor resolución — re-sincroniza para mayor precisión.
         </p>
       )}
 

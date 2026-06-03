@@ -52,10 +52,10 @@ interface StravaAthleteStats {
 }
 
 /* -------------------------------------------------------------------------- */
-/* Resampler de streams (a 5s buckets para curva MMP precisa)                 */
+/* Resampler de streams (a 1s buckets para curva MMP idéntica a Strava)      */
 /* -------------------------------------------------------------------------- */
 
-const BUCKET_SECONDS = 5;
+const BUCKET_SECONDS = 1;
 const STREAM_KEYS = [
   "time",
   "heartrate",
