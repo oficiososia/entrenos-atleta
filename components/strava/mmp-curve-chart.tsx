@@ -27,7 +27,9 @@ const TICK_LABELS: Array<{ s: number; label: string }> = [
   { s: 30, label: "30s" },
   { s: 60, label: "1m" },
   { s: 300, label: "5m" },
+  { s: 600, label: "10m" },
   { s: 1200, label: "20m" },
+  { s: 1800, label: "30m" },
   { s: 3600, label: "1h" },
 ];
 
@@ -61,7 +63,11 @@ export function MmpCurveChart({
     );
   }
 
-  const degraded = current.some((p) => p.degraded);
+  // Solo mostramos warning si hay puntos degraded Y la ventana degraded es > 5s
+  // (con buckets de 5s todos los puntos ≥5s tienen precisión completa).
+  const degraded = current.some(
+    (p) => p.degraded && p.duration_s > 5,
+  );
 
   // Build domains
   const allPoints = [
@@ -89,12 +95,69 @@ export function MmpCurveChart({
     return PAD_TOP + innerH - t * innerH;
   }
 
+  /**
+   * Construye un path SVG con interpolación monotone cubic (Fritsch-Carlson).
+   * Produce una curva suave sin oscilaciones, similar a la curva de Strava.
+   */
   function pathFor(points: MmpPoint[]): string {
-    const filtered = points.filter((p) => p.max_watts > 0);
-    if (filtered.length === 0) return "";
-    return filtered
-      .map((p, i) => `${i === 0 ? "M" : "L"} ${xOf(p.duration_s).toFixed(1)} ${yOf(p.max_watts).toFixed(1)}`)
-      .join(" ");
+    const pts = points
+      .filter((p) => p.max_watts > 0)
+      .map((p) => [xOf(p.duration_s), yOf(p.max_watts)] as [number, number]);
+    if (pts.length === 0) return "";
+    if (pts.length === 1) return `M ${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
+
+    // Monotone cubic — compute tangents using Fritsch-Carlson method.
+    const n = pts.length;
+    const dx = new Array<number>(n - 1);
+    const dy = new Array<number>(n - 1);
+    const slope = new Array<number>(n - 1);
+    for (let i = 0; i < n - 1; i++) {
+      dx[i] = pts[i + 1][0] - pts[i][0];
+      dy[i] = pts[i + 1][1] - pts[i][1];
+      slope[i] = dy[i] / dx[i];
+    }
+
+    // Tangent at each point.
+    const m = new Array<number>(n);
+    m[0] = slope[0];
+    m[n - 1] = slope[n - 2];
+    for (let i = 1; i < n - 1; i++) {
+      if (slope[i - 1] * slope[i] <= 0) {
+        m[i] = 0;
+      } else {
+        m[i] = (slope[i - 1] + slope[i]) / 2;
+      }
+    }
+
+    // Enforce monotonicity.
+    for (let i = 0; i < n - 1; i++) {
+      if (Math.abs(slope[i]) < 1e-9) {
+        m[i] = m[i + 1] = 0;
+      } else {
+        const alpha = m[i] / slope[i];
+        const beta = m[i + 1] / slope[i];
+        const mag = alpha * alpha + beta * beta;
+        if (mag > 9) {
+          const tau = 3 / Math.sqrt(mag);
+          m[i] = tau * alpha * slope[i];
+          m[i + 1] = tau * beta * slope[i];
+        }
+      }
+    }
+
+    // Build cubic bezier path.
+    let d = `M ${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
+    for (let i = 0; i < n - 1; i++) {
+      const x0 = pts[i][0], y0 = pts[i][1];
+      const x1 = pts[i + 1][0], y1 = pts[i + 1][1];
+      const t = dx[i] / 3;
+      const cx1 = x0 + t;
+      const cy1 = y0 + m[i] * t;
+      const cx2 = x1 - t;
+      const cy2 = y1 - m[i + 1] * t;
+      d += ` C ${cx1.toFixed(1)} ${cy1.toFixed(1)}, ${cx2.toFixed(1)} ${cy2.toFixed(1)}, ${x1.toFixed(1)} ${y1.toFixed(1)}`;
+    }
+    return d;
   }
 
   const dCurrent = pathFor(current);
@@ -111,7 +174,7 @@ export function MmpCurveChart({
     <div className="flex flex-col gap-3">
       {degraded && (
         <p className="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-400">
-          Precisión ≤30s aproximada — streams resampleados a buckets de 30s.
+          Algunas actividades tienen streams con buckets de 30s — re-sincroniza para mayor precisión.
         </p>
       )}
 

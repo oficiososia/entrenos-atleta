@@ -2,9 +2,8 @@
  * Mean Maximal Power (MMP) curve helper — Phase C2.
  *
  * Función pura. No depende de Supabase. Recibe streams ya resampleados a
- * buckets fijos (típicamente 30s, ver `lib/strava/detail.ts`) y calcula la
- * mejor potencia media sostenida para una serie de ventanas estándar
- * (5s, 10s, 30s, 1min, 5min, 10min, 20min, 1h).
+ * buckets fijos (5s, ver `lib/strava/detail.ts`) y calcula la mejor potencia
+ * media sostenida para 19 ventanas en escala logarítmica (5s–1h).
  *
  * Algoritmo: rolling sum O(n) por actividad, tracking del mejor avg + activity
  * donde se logró. `degraded=true` si `window_s < bucket_s` (precisión limitada).
@@ -13,7 +12,7 @@
 export interface MmpStreamInput {
   activity_id: number;
   start_date_local: string;
-  /** Tamaño de bucket en segundos (30 con el shape actual). */
+  /** Tamaño de bucket en segundos (5 con el shape actual). */
   bucket_s: number;
   /** Serie de potencia ya resampleada (W medios por bucket). */
   watts: number[];
@@ -28,7 +27,12 @@ export interface MmpPoint {
   degraded: boolean;
 }
 
-export const STANDARD_WINDOWS_S = [5, 10, 30, 60, 300, 600, 1200, 3600];
+export const STANDARD_WINDOWS_S = [
+  5, 10, 15, 20, 30, 45,
+  60, 90, 120, 180, 240,
+  300, 480, 600, 900,
+  1200, 1800, 2700, 3600,
+];
 
 /**
  * Por cada `window`, busca la mejor media móvil de `windowBuckets` consecutivos
