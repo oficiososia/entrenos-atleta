@@ -133,7 +133,8 @@ export async function getPmcForecastForAthlete(
 ): Promise<{ historical: PmcPoint[]; forecast: PmcPoint[] }> {
   "use cache";
   cacheTag(stravaAthleteTag(athleteId));
-  cacheLife("minutes");
+  // PMC forecast changes at most after a sync — 30 min revalidation is plenty.
+  cacheLife({ stale: 300, revalidate: 1800, expire: 86400 });
 
   const supabase = createAdminClient();
   return getAthletePmcForecast(supabase, athleteId, historicalDays, futureDays);
@@ -296,7 +297,8 @@ export async function getMmpForAthlete(
 ): Promise<{ current: MmpPoint[]; previous: MmpPoint[] }> {
   "use cache";
   cacheTag(stravaAthleteTag(athleteId));
-  cacheLife({ stale: 600, revalidate: 3600, expire: 86400 });
+  // MMP from historical activities barely changes — cache for 24h.
+  cacheLife({ stale: 3600, revalidate: 86400, expire: 172800 });
 
   const supabase = createAdminClient();
 
@@ -356,7 +358,8 @@ export async function getBestEffortsForAthlete(
 ): Promise<AggregatedBestEffort[]> {
   "use cache";
   cacheTag(stravaAthleteTag(athleteId));
-  cacheLife({ stale: 600, revalidate: 3600, expire: 86400 });
+  // Best efforts from historical runs barely change — cache for 24h.
+  cacheLife({ stale: 3600, revalidate: 86400, expire: 172800 });
 
   const supabase = createAdminClient();
   const since = new Date();

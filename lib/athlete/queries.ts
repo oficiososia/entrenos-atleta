@@ -181,14 +181,16 @@ function computeCompliance(args: {
   return { kind, pct, basis };
 }
 
-export async function fetchMyAssignments(): Promise<AthleteAssignment[]> {
+export async function fetchMyAssignments(
+  range?: { from?: string; to?: string },
+): Promise<AthleteAssignment[]> {
   const supabase = await createClient();
 
   // Pairing is now persistent via strava_activities.matched_assignment_id (set
   // by the auto_match_activity_to_assignment trigger on INSERT/UPDATE). We
   // fetch assignments first and then only the activities linked to them — no
   // more date+discipline groupBy on the client side.
-  const assignmentsRes = await supabase
+  let assignmentsQuery = supabase
     .from("workout_assignments")
     .select(
       `
@@ -205,6 +207,15 @@ export async function fetchMyAssignments(): Promise<AthleteAssignment[]> {
       `,
     )
     .order("scheduled_date", { ascending: true });
+
+  if (range?.from) {
+    assignmentsQuery = assignmentsQuery.gte("scheduled_date", range.from);
+  }
+  if (range?.to) {
+    assignmentsQuery = assignmentsQuery.lte("scheduled_date", range.to);
+  }
+
+  const assignmentsRes = await assignmentsQuery;
 
   if (assignmentsRes.error || !assignmentsRes.data) {
     if (assignmentsRes.error)

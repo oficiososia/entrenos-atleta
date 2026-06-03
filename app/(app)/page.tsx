@@ -110,8 +110,17 @@ async function MiniPmcSection() {
 }
 
 async function AgendaSections({ filterDate }: { filterDate: string | null }) {
+  // Only fetch ±7 days from today (enough for the weekly agenda view).
+  const todayDate = new Date();
+  const fromDate = new Date(todayDate);
+  fromDate.setUTCDate(fromDate.getUTCDate() - 7);
+  const toDate = new Date(todayDate);
+  toDate.setUTCDate(toDate.getUTCDate() + 7);
+  const fromIso = fromDate.toISOString().slice(0, 10);
+  const toIso = toDate.toISOString().slice(0, 10);
+
   const [assignments, athlete] = await Promise.all([
-    fetchMyAssignments(),
+    fetchMyAssignments({ from: fromIso, to: toIso }),
     getCurrentAthlete(),
   ]);
   const todayIso = computeTodayIso();

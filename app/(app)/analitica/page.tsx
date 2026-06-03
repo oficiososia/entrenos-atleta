@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { BarChart3, Activity, TrendingUp, Trophy, LineChart } from "lucide-react";
 
@@ -72,6 +73,99 @@ function incompatibilityNotice(
   return null;
 }
 
+const chartSkeleton = (
+  <div className="h-64 animate-pulse rounded-lg bg-[color:var(--color-surface-2)]" />
+);
+
+/* --------------------------------------------------------------------------
+ * Async sub-components — stream in after the lighter zones section renders.
+ * -------------------------------------------------------------------------- */
+
+async function MmpSection({
+  athleteId,
+  compare,
+  compareToggleHref,
+}: {
+  athleteId: string;
+  compare: boolean;
+  compareToggleHref: string;
+}) {
+  const supabase = await createClient();
+  const [mmp, thresholds] = await Promise.all([
+    getMmpForAthlete(athleteId, 90),
+    getAthleteThresholds(supabase, athleteId),
+  ]);
+  const pdcModel = fitPowerDurationModel(mmp.current);
+
+  return (
+    <>
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <h2 className="flex items-center gap-2 text-sm font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
+          <TrendingUp className="size-4" aria-hidden />
+          Curva de potencia
+        </h2>
+        <Link
+          href={compareToggleHref}
+          scroll={false}
+          className="text-[11px] font-medium text-[color:var(--color-brand)] hover:underline"
+        >
+          {compare ? "Ocultar comparación" : "vs. periodo anterior"}
+        </Link>
+      </div>
+
+      <Card>
+        <CardContent className="p-4 sm:p-5">
+          <MmpCurveChart
+            current={mmp.current}
+            previous={compare ? mmp.previous : undefined}
+          />
+          <p className="mt-3 text-[11px] text-[color:var(--color-fg-subtle)]">
+            Últimos 90 días. Solo actividades de ciclismo con datos de
+            potencia.
+          </p>
+        </CardContent>
+      </Card>
+
+      <div className="mt-6">
+        <h2 className="mb-3 flex items-center gap-2 text-sm font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
+          <LineChart className="size-4" aria-hidden />
+          Modelo de potencia
+        </h2>
+        <Card>
+          <CardContent className="p-4 sm:p-5">
+            <PowerDurationCurve
+              mmp={mmp.current}
+              model={pdcModel}
+              currentFtp={thresholds.ftpWatts}
+            />
+            <p className="mt-3 text-[11px] text-[color:var(--color-fg-subtle)]">
+              Modelo Monod-Scherrer P(t) = CP + W&apos;/t ajustado sobre
+              esfuerzos de 2–20 min.
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+    </>
+  );
+}
+
+async function BestEffortsSection({ athleteId }: { athleteId: string }) {
+  const efforts = await getBestEffortsForAthlete(athleteId, 90);
+
+  return (
+    <Card>
+      <CardContent className="p-4 sm:p-5">
+        <PaceCurveChart efforts={efforts} />
+        {efforts.length > 0 && (
+          <p className="mt-3 text-[11px] text-[color:var(--color-fg-subtle)]">
+            Mejor tiempo por distancia en los últimos 90 días.
+          </p>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
 export default async function AnaliticaPage({
   searchParams,
 }: {
@@ -91,21 +185,14 @@ export default async function AnaliticaPage({
   const compare = params.compare === "true" || params.compare === "1";
 
   const discipline = sportToDisciplineKey(sport);
-  const supabase = await createClient();
-  // MMP/best-efforts siempre sobre los últimos 90 días (independiente del control de zonas).
-  const [data, mmp, efforts, thresholds] = await Promise.all([
-    getZonesAggregateForAthlete(
-      athlete.id,
-      range,
-      metric as ZoneMetric,
-      discipline,
-    ),
-    getMmpForAthlete(athlete.id, 90),
-    getBestEffortsForAthlete(athlete.id, 90),
-    getAthleteThresholds(supabase, athlete.id),
-  ]);
 
-  const pdcModel = fitPowerDurationModel(mmp.current);
+  // Fetch only zone aggregates eagerly — they are fast (aggregated counts, no streams).
+  const data = await getZonesAggregateForAthlete(
+    athlete.id,
+    range,
+    metric as ZoneMetric,
+    discipline,
+  );
 
   const showCycling = sport === "ciclismo" || sport === "all";
   const showRunning = sport === "carrera" || sport === "all";
@@ -141,6 +228,7 @@ export default async function AnaliticaPage({
         </div>
       </header>
 
+      {/* Zone aggregates — fast, renders first */}
       <section className="mb-6">
         <h2 className="mb-3 text-sm font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
           Tiempo en zonas
@@ -180,74 +268,29 @@ export default async function AnaliticaPage({
         </Card>
       </section>
 
+      {/* MMP + Power Duration — expensive (stream data), deferred via Suspense */}
       {showCycling && (
         <section className="mb-6">
-          <div className="mb-3 flex items-center justify-between gap-3">
-            <h2 className="flex items-center gap-2 text-sm font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
-              <TrendingUp className="size-4" aria-hidden />
-              Curva de potencia
-            </h2>
-            <Link
-              href={compareToggleHref}
-              scroll={false}
-              className="text-[11px] font-medium text-[color:var(--color-brand)] hover:underline"
-            >
-              {compare ? "Ocultar comparación" : "vs. periodo anterior"}
-            </Link>
-          </div>
-
-          <Card>
-            <CardContent className="p-4 sm:p-5">
-              <MmpCurveChart
-                current={mmp.current}
-                previous={compare ? mmp.previous : undefined}
-              />
-              <p className="mt-3 text-[11px] text-[color:var(--color-fg-subtle)]">
-                Últimos 90 días. Solo actividades de ciclismo con datos de
-                potencia.
-              </p>
-            </CardContent>
-          </Card>
-
-          <div className="mt-6">
-            <h2 className="mb-3 flex items-center gap-2 text-sm font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
-              <LineChart className="size-4" aria-hidden />
-              Modelo de potencia
-            </h2>
-            <Card>
-              <CardContent className="p-4 sm:p-5">
-                <PowerDurationCurve
-                  mmp={mmp.current}
-                  model={pdcModel}
-                  currentFtp={thresholds.ftpWatts}
-                />
-                <p className="mt-3 text-[11px] text-[color:var(--color-fg-subtle)]">
-                  Modelo Monod-Scherrer P(t) = CP + W&apos;/t ajustado sobre
-                  esfuerzos de 2–20 min.
-                </p>
-              </CardContent>
-            </Card>
-          </div>
+          <Suspense fallback={chartSkeleton}>
+            <MmpSection
+              athleteId={athlete.id}
+              compare={compare}
+              compareToggleHref={compareToggleHref}
+            />
+          </Suspense>
         </section>
       )}
 
+      {/* Best efforts — expensive (stream data), deferred via Suspense */}
       {showRunning && (
         <section className="mb-6">
           <h2 className="mb-3 flex items-center gap-2 text-sm font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
             <Trophy className="size-4" aria-hidden />
             Mejores marcas (carrera)
           </h2>
-
-          <Card>
-            <CardContent className="p-4 sm:p-5">
-              <PaceCurveChart efforts={efforts} />
-              {efforts.length > 0 && (
-                <p className="mt-3 text-[11px] text-[color:var(--color-fg-subtle)]">
-                  Mejor tiempo por distancia en los últimos 90 días.
-                </p>
-              )}
-            </CardContent>
-          </Card>
+          <Suspense fallback={chartSkeleton}>
+            <BestEffortsSection athleteId={athlete.id} />
+          </Suspense>
         </section>
       )}
     </div>

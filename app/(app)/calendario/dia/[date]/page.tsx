@@ -2,7 +2,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { fetchMyAssignments } from "@/lib/athlete/queries";
-import { fetchCalendarMonth } from "@/lib/athlete/calendar";
 import { AssignmentCard } from "@/components/assignment-card";
 import {
   ActivityCard,
@@ -38,12 +37,11 @@ export default async function DayPage({
   const { date } = await params;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) notFound();
 
-  const [y, m] = date.split("-").map(Number);
   const supabase = await createClient();
 
-  const [assignments, calendar, looseActivitiesRes] = await Promise.all([
-    fetchMyAssignments(),
-    fetchCalendarMonth(y, m),
+  // Fetch only this day's assignments (not the whole month).
+  const [dayAssignments, looseActivitiesRes] = await Promise.all([
+    fetchMyAssignments({ from: date, to: date }),
     supabase
       .from("strava_activities")
       .select(ACTIVITY_FIELDS)
@@ -52,16 +50,12 @@ export default async function DayPage({
       .order("start_date_local", { ascending: true }),
   ]);
 
-  const dayAssignments = assignments.filter((a) => a.scheduled_date === date);
   const matchedIds = new Set<number>(
     dayAssignments.flatMap((a) => a.strava_matches.map((m) => m.activity.id)),
   );
-  const dayCell = calendar.days.get(date);
   // Las "loose" son las que no están emparejadas con ningún assignment del día.
   const allActivities = (looseActivitiesRes.data ?? []) as unknown as ActivityForCard[];
   const loose = allActivities.filter((a) => !matchedIds.has(a.id));
-
-  void dayCell; // reservado por si quieres ampliar luego
 
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-6">
