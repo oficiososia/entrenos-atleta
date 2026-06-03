@@ -23,6 +23,7 @@ import { SportIcon } from "@/components/icons/sport";
 import type { DisciplineCode } from "@/lib/workouts/stringify";
 import { ActivityCard, type ActivityForCard } from "@/components/strava/activity-card";
 import { RepairButton } from "@/components/strava/repair-button";
+import { ResyncStreamsButton } from "@/components/strava/resync-streams-button";
 import { WeeklySummary } from "@/components/strava/weekly-summary";
 import { AthleteStatsHeader } from "@/components/strava/athlete-stats-header";
 import { PmcChart } from "@/components/strava/pmc-chart";
@@ -225,6 +226,7 @@ export default async function StravaPage({
                   </Button>
                 </form>
                 <RepairButton />
+                <ResyncStreamsButton />
                 <Link
                   href="/strava/webhook"
                   className={cn(
