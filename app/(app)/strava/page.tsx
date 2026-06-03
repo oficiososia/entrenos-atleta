@@ -33,8 +33,6 @@ import {
   getPmcForecastForAthlete,
 } from "@/lib/strava/cached-queries";
 
-export const dynamic = "force-dynamic";
-
 interface StatusRow {
   connected: boolean;
   strava_athlete_id: number | null;

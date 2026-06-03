@@ -14,8 +14,6 @@ import { createClient } from "@/lib/supabase/server";
 import { EventForm } from "./event-form";
 import { EventRow } from "./event-row";
 
-export const dynamic = "force-dynamic";
-
 const MONTHS_LONG = [
   "enero",
   "febrero",

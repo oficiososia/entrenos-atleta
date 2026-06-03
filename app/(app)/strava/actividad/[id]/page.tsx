@@ -73,8 +73,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { SportIcon, SPORT_BG, SPORT_COLOR } from "@/components/icons/sport";
 
-export const dynamic = "force-dynamic";
-
 interface ActivityFull {
   id: number;
   name: string | null;

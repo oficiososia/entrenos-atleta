@@ -29,8 +29,6 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { SportIcon, SPORT_COLOR } from "@/components/icons/sport";
 import { cn } from "@/lib/utils";
 
-export const dynamic = "force-dynamic";
-
 const MONTH_NAMES = [
   "enero",
   "febrero",

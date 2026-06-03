@@ -12,8 +12,6 @@ import { requireUser } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
-export const dynamic = "force-dynamic";
-
 const STRAVA_API = "https://www.strava.com/api/v3";
 
 interface Subscription {

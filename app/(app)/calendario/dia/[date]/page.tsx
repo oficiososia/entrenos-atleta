@@ -10,8 +10,6 @@ import {
 } from "@/components/strava/activity-card";
 import { createClient } from "@/lib/supabase/server";
 
-export const dynamic = "force-dynamic";
-
 const ACTIVITY_FIELDS =
   "id, name, sport_type, start_date_local, distance_m, moving_time_s, " +
   "total_elevation_gain, average_speed_ms, average_heartrate, max_heartrate, " +

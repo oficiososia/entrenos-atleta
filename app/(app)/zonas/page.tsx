@@ -8,8 +8,6 @@ import { Card, CardContent } from "@/components/ui/card";
 import { PhysiologyForm, type PhysiologyInitial } from "./physiology-form";
 import { FtpDriftSuggestion } from "./ftp-drift-suggestion";
 
-export const dynamic = "force-dynamic";
-
 async function getPhysiology(athleteId: string): Promise<PhysiologyInitial> {
   const supabase = await createClient();
   const { data } = await supabase

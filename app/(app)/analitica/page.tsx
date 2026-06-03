@@ -25,8 +25,6 @@ import {
   type SportFilterKey,
 } from "@/components/strava/zones-aggregate-controls";
 
-export const dynamic = "force-dynamic";
-
 function parseRange(v: string | undefined): RangeKey {
   switch (v) {
     case "7":
