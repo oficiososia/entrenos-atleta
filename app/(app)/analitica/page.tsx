@@ -163,7 +163,7 @@ export default async function AnaliticaPage({
             )}
             {data.activitiesIncluded === 0 ? (
               <EmptyState
-                icon={Activity}
+                icon={<Activity className="size-6" aria-hidden />}
                 title="Sin datos para esta selección"
                 description="Cambia el periodo, la métrica o el deporte. Si acabas de conectar Strava, sincroniza para traer los detalles de zonas de tus actividades."
               />

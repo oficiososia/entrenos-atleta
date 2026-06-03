@@ -49,7 +49,7 @@ export function PaceCurveChart({
   if (efforts.length === 0) {
     return (
       <EmptyState
-        icon={Trophy}
+        icon={<Trophy className="size-6" aria-hidden />}
         title="Sin mejores marcas todavía"
         description="Sincroniza actividades de carrera para ver tus mejores tiempos por distancia."
       />

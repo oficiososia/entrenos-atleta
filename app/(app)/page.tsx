@@ -238,7 +238,7 @@ async function AgendaSections({ filterDate }: { filterDate: string | null }) {
 
       {!hero && groups.length === 0 && !filterDate && (
         <EmptyState
-          icon={CalendarX2}
+          icon={<CalendarX2 className="size-6" aria-hidden />}
           title="Aún no tienes entrenos esta semana"
           description="Cuando tu coach te asigne entrenos aparecerán aquí."
         />

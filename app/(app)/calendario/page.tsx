@@ -480,7 +480,7 @@ export default async function CalendarPage({
       {!monthHasAny && (
         <div className="mb-4">
           <EmptyState
-            icon={CalendarX2}
+            icon={<CalendarX2 className="size-6" aria-hidden />}
             title="Sin entrenos este mes"
             description="Tu coach aún no ha programado entrenos para este mes y no hay actividades sincronizadas."
           />

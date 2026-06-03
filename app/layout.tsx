@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { Suspense } from "react";
 import { Toaster } from "sonner";
 import "./globals.css";
 import { ServiceWorkerRegister } from "./sw-register";
@@ -86,7 +87,9 @@ export default function RootLayout({
         )}
       </head>
       <body className="min-h-full flex flex-col bg-[color:var(--color-bg)] text-[color:var(--color-fg)]">
-        {children}
+        <Suspense>
+          {children}
+        </Suspense>
         <Toaster
           richColors
           closeButton

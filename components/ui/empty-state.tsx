@@ -1,11 +1,10 @@
-import type { LucideIcon } from "lucide-react";
 import { Inbox } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
 
 interface EmptyStateProps {
-  icon?: LucideIcon;
+  icon?: ReactNode;
   title: string;
   description?: string;
   action?: ReactNode;
@@ -13,7 +12,7 @@ interface EmptyStateProps {
 }
 
 export function EmptyState({
-  icon: Icon = Inbox,
+  icon = <Inbox className="size-6" aria-hidden />,
   title,
   description,
   action,
@@ -27,7 +26,7 @@ export function EmptyState({
       )}
     >
       <div className="flex size-12 items-center justify-center rounded-full bg-[color:var(--color-surface-2)] text-[color:var(--color-fg-muted)]">
-        <Icon className="size-6" aria-hidden />
+        {icon}
       </div>
       <div className="flex flex-col gap-1">
         <h3 className="text-sm font-semibold text-[color:var(--color-fg)]">

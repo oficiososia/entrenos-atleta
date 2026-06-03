@@ -324,13 +324,13 @@ export default async function StravaPage({
             {grouped.length === 0 ? (
               activities.length === 0 ? (
                 <EmptyState
-                  icon={Zap}
+                  icon={<Zap className="size-6" aria-hidden />}
                   title="Sin actividades todavía"
                   description="Pulsa «Sincronizar» para traer tus actividades desde Strava."
                 />
               ) : (
                 <EmptyState
-                  icon={activeFilterMeta?.icon ?? Zap}
+                  icon={(() => { const I = activeFilterMeta?.icon ?? Zap; return <I className="size-6" aria-hidden />; })()}
                   title="Sin actividades en este deporte"
                   description="Prueba con otro filtro o sincroniza tus actividades."
                 />
@@ -360,7 +360,7 @@ export default async function StravaPage({
         </>
       ) : (
         <EmptyState
-          icon={Zap}
+          icon={<Zap className="size-6" aria-hidden />}
           title="Conecta con Strava"
           description="Conecta tu cuenta de Strava para que tus actividades aparezcan junto a los entrenos que te asigna tu entrenador. Permisos: leer tus actividades (incluidas privadas). Puedes desconectar cuando quieras."
           action={

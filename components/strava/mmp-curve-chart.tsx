@@ -54,7 +54,7 @@ export function MmpCurveChart({
   if (!hasCurrent) {
     return (
       <EmptyState
-        icon={Activity}
+        icon={<Activity className="size-6" aria-hidden />}
         title="Aún no hay datos suficientes"
         description="Sincroniza salidas de ciclismo con potencia para ver tu curva MMP."
       />

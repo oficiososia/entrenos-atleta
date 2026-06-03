@@ -52,7 +52,7 @@ export function PowerDurationCurve({ mmp, model, currentFtp }: Props) {
   if (!model) {
     return (
       <EmptyState
-        icon={LineChart}
+        icon={<LineChart className="size-6" aria-hidden />}
         title="Modelo no disponible"
         description="Necesitas al menos un esfuerzo máximo de 5min y otro de 20min recientes (no degradados) para modelar tu curva de potencia."
       />
@@ -64,7 +64,7 @@ export function PowerDurationCurve({ mmp, model, currentFtp }: Props) {
   if (visible.length === 0) {
     return (
       <EmptyState
-        icon={LineChart}
+        icon={<LineChart className="size-6" aria-hidden />}
         title="Sin datos de potencia"
         description="No hay actividades de ciclismo con potencia en los últimos 90 días."
       />

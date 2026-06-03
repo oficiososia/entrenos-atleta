@@ -94,7 +94,7 @@ export default async function ObjetivosPage() {
         </h2>
         {future.length === 0 ? (
           <EmptyState
-            icon={Trophy}
+            icon={<Trophy className="size-6" aria-hidden />}
             title="Sin eventos planificados"
             description="Añade tu próxima carrera para enfocar el plan."
           />

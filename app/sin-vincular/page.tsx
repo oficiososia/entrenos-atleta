@@ -10,7 +10,7 @@ export default function NotLinkedPage() {
     <div className="flex min-h-svh items-center justify-center bg-[color:var(--color-bg)] px-6 py-12 text-[color:var(--color-fg)]">
       <div className="w-full max-w-md">
         <EmptyState
-          icon={UserX}
+          icon={<UserX className="size-6" aria-hidden />}
           title="Cuenta sin vincular"
           description="Tu cuenta existe pero todavía no está vinculada a ningún atleta. Pide a tu entrenador que te dé de alta con este mismo email y vuelve a intentarlo."
           action={
