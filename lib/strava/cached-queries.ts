@@ -1,8 +1,8 @@
 import "server-only";
 
-import { cacheTag, cacheLife } from "next/cache";
+import { cache } from "react";
 
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
 import { getAthletePMC, getAthletePmcForecast } from "@/lib/strava/metrics-sql";
 import type { PmcPoint } from "@/lib/strava/metrics";
 import type { ActivityForCard } from "@/components/strava/activity-card";
@@ -27,25 +27,15 @@ import {
 } from "@/lib/strava/best-efforts-aggregate";
 
 /**
- * Helpers cacheados (`'use cache'`) para el feed Strava del atleta.
+ * Helpers para el feed Strava del atleta.
  *
  * Diseño:
- * - Cada función recibe `athleteId` como argumento, por lo que es parte
- *   de la cache key. Nunca leen `cookies()` ni `headers()` — el caller
- *   resuelve el athlete con `getCurrentAthlete()` FUERA del scope cacheado.
- * - Usan el cliente service-role (`createAdminClient`) porque dentro de
- *   `'use cache'` no podemos invocar `cookies()` (lo hace `createClient`
- *   de SSR). La seguridad la garantiza el filtro explícito
- *   `.eq("athlete_id", athleteId)` en cada query.
- * - Invalidación por tag: `strava:athlete:<athleteId>`. Llamar
- *   `revalidateTag("strava:athlete:" + athleteId)` después de cualquier
- *   mutación de actividades de ese atleta (sync, repair, pair manual,
- *   recompute-tss, webhook de Strava).
- *
- * Lo que NO se cachea aquí:
- * - `getStatus()` (RPC `strava_status`): depende de la sesión y es barato.
- * - Banner de errores / mensajes vía `searchParams`: el shell sigue siendo
- *   dinámico — solo cacheamos las queries pesadas.
+ * - Cada función recibe `athleteId` como argumento para filtrar explícitamente.
+ * - Usan `createClient()` (cliente anon con RLS) en lugar de `createAdminClient()`.
+ *   RLS filtra por `auth.uid()` y el filtro `.eq("athlete_id", athleteId)` es
+ *   una defensa adicional en profundidad.
+ * - `React.cache()` deduplica llamadas dentro del mismo render tree (mismo request).
+ *   No hay caché cross-request — las Suspense boundaries proveen la UX progresiva.
  */
 
 const ACTIVITY_FIELDS =
@@ -60,16 +50,12 @@ export function stravaAthleteTag(athleteId: string): string {
 
 /**
  * Lista las últimas 30 actividades del atleta para el feed.
- * Cacheada por athleteId. Invalidar con `revalidateTag(stravaAthleteTag(id))`.
+ * Deduplicada dentro del mismo request con React.cache().
  */
-export async function getActivitiesForAthlete(
+export const getActivitiesForAthlete = cache(async (
   athleteId: string,
-): Promise<ActivityForCard[]> {
-  "use cache";
-  cacheTag(stravaAthleteTag(athleteId));
-  cacheLife("minutes");
-
-  const supabase = createAdminClient();
+): Promise<ActivityForCard[]> => {
+  const supabase = await createClient();
   const { data, error } = await supabase
     .from("strava_activities")
     .select(ACTIVITY_FIELDS)
@@ -78,91 +64,66 @@ export async function getActivitiesForAthlete(
     .limit(30);
   if (error || !data) return [];
   return data as unknown as ActivityForCard[];
-}
+});
 
 /**
  * Stats agregados del atleta (recent/ytd/all-time totals) que vienen del meta.
- * Cacheada por athleteId.
+ * Deduplicada dentro del mismo request con React.cache().
  */
-export async function getAthleteStatsForAthlete(
+export const getAthleteStatsForAthlete = cache(async (
   athleteId: string,
-): Promise<AthleteStats | null> {
-  "use cache";
-  cacheTag(stravaAthleteTag(athleteId));
-  cacheLife("minutes");
-
-  const supabase = createAdminClient();
+): Promise<AthleteStats | null> => {
+  const supabase = await createClient();
   const { data } = await supabase
     .from("strava_athlete_meta")
     .select("stats")
     .eq("athlete_id", athleteId)
     .maybeSingle();
   return (data?.stats as AthleteStats | null) ?? null;
-}
+});
 
 /**
  * Serie PMC (CTL/ATL/TSB) de los últimos `days` días.
- * Cacheada por (athleteId, days).
+ * Deduplicada dentro del mismo request con React.cache().
  */
-export async function getPmcForAthlete(
+export const getPmcForAthlete = cache(async (
   athleteId: string,
   days = 90,
-): Promise<PmcPoint[]> {
-  "use cache";
-  cacheTag(stravaAthleteTag(athleteId));
-  cacheLife("minutes");
-
-  const supabase = createAdminClient();
+): Promise<PmcPoint[]> => {
+  const supabase = await createClient();
   return getAthletePMC(supabase, athleteId, days);
-}
+});
 
 /**
  * PMC histórico + forecast a partir de assignments planificados.
- * Cacheada por (athleteId, historicalDays, futureDays). Comparte el mismo tag
- * `strava:athlete:<id>` que el resto: cualquier sync invalida ambos.
+ * Deduplicada dentro del mismo request con React.cache().
  *
  * NOTA: el forecast también depende de cambios en planificación (assignments).
- * Cuando el coach modifica el plan deberíamos invalidar este tag para que el
- * atleta vea la proyección actualizada. Para el sprint actual nos basta con
- * que `cacheLife("minutes")` haga el refresh natural.
  */
-export async function getPmcForecastForAthlete(
+export const getPmcForecastForAthlete = cache(async (
   athleteId: string,
   historicalDays = 30,
   futureDays = 60,
-): Promise<{ historical: PmcPoint[]; forecast: PmcPoint[] }> {
-  "use cache";
-  cacheTag(stravaAthleteTag(athleteId));
-  // PMC forecast changes at most after a sync — 30 min revalidation is plenty.
-  cacheLife({ stale: 300, revalidate: 1800, expire: 86400 });
-
-  const supabase = createAdminClient();
+): Promise<{ historical: PmcPoint[]; forecast: PmcPoint[] }> => {
+  const supabase = await createClient();
   return getAthletePmcForecast(supabase, athleteId, historicalDays, futureDays);
-}
+});
 
 /**
  * Tiempo-en-zonas agregado para un atleta sobre los últimos `days` días
  * (use `9999` para "All"). Filtra por disciplina y métrica.
  *
- * Cacheada por (athleteId, days, metric, discipline). Comparte tag
- * `strava:athlete:<id>` con el resto: cualquier sync/repair invalida.
- *
  * NOTA: lee `strava_activity_details` (PK `activity_id`) join lógico con
  * `strava_activities` para filtrar por `athlete_id` y rango temporal.
- * El filtro por athlete_id se aplica explícitamente — el cliente
- * service-role bypasea RLS.
+ * RLS filtra por `auth.uid()` adicionalmente.
  */
-export async function getZonesAggregateForAthlete(
+export const getZonesAggregateForAthlete = cache(async (
   athleteId: string,
   days: number,
   metric: ZoneMetric,
   discipline: DisciplineCode | "all",
-): Promise<AggregatedZones> {
-  "use cache";
-  cacheTag(stravaAthleteTag(athleteId));
-  cacheLife("minutes");
-
-  const supabase = createAdminClient();
+): Promise<AggregatedZones> => {
+  const supabase = await createClient();
 
   // Query: las filas necesarias vienen de strava_activities (athlete_id +
   // sport_type + start_date_local) y de strava_activity_details (buckets).
@@ -216,7 +177,7 @@ export async function getZonesAggregateForAthlete(
   });
 
   return aggregateZones(rows, metric, discipline);
-}
+});
 
 /* --------------------------------------------------------------------------
  * Phase C2 — Mean Maximal Power curve & aggregated Best Efforts.
@@ -226,7 +187,6 @@ export async function getZonesAggregateForAthlete(
  * típicamente ~120 buckets de 30s para una salida de 1h (~480 bytes serializados
  * por stream). 90 days × ~1-2 activities/day = ~120 streams → ~50KB total.
  * Manejable para Postgres; el bottleneck real sería deserialización en Node.
- * Cacheamos con `cacheLife({ revalidate: 3600 })` (1h) por eso.
  * -------------------------------------------------------------------------- */
 
 interface CompactStreamsShape {
@@ -291,16 +251,11 @@ const RUNNING_SPORTS = ["Run", "TrailRun", "VirtualRun"];
  * actividades con potencia, devuelve listas con `max_watts=0` en todos los
  * windows — el componente trata eso como empty state.
  */
-export async function getMmpForAthlete(
+export const getMmpForAthlete = cache(async (
   athleteId: string,
   days = 90,
-): Promise<{ current: MmpPoint[]; previous: MmpPoint[] }> {
-  "use cache";
-  cacheTag(stravaAthleteTag(athleteId));
-  // MMP from historical activities barely changes — cache for 24h.
-  cacheLife({ stale: 3600, revalidate: 86400, expire: 172800 });
-
-  const supabase = createAdminClient();
+): Promise<{ current: MmpPoint[]; previous: MmpPoint[] }> => {
+  const supabase = await createClient();
 
   const now = new Date();
   const currentSince = new Date(now);
@@ -346,22 +301,17 @@ export async function getMmpForAthlete(
   const current = computeMmp(toMmpInputs(currentRows));
   const previous = computeMmp(toMmpInputs(previousRows));
   return { current, previous };
-}
+});
 
 /**
  * Best efforts agregados (running) del atleta en los últimos `days` días.
  * Devuelve sorted por distancia ascendente.
  */
-export async function getBestEffortsForAthlete(
+export const getBestEffortsForAthlete = cache(async (
   athleteId: string,
   days = 90,
-): Promise<AggregatedBestEffort[]> {
-  "use cache";
-  cacheTag(stravaAthleteTag(athleteId));
-  // Best efforts from historical runs barely change — cache for 24h.
-  cacheLife({ stale: 3600, revalidate: 86400, expire: 172800 });
-
-  const supabase = createAdminClient();
+): Promise<AggregatedBestEffort[]> => {
+  const supabase = await createClient();
   const since = new Date();
   since.setUTCDate(since.getUTCDate() - days);
 
@@ -405,4 +355,4 @@ export async function getBestEffortsForAthlete(
   });
 
   return computeBestEffortsAggregated(rows);
-}
+});
