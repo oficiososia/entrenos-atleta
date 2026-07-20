@@ -7,9 +7,9 @@ import { requireAthlete, type Athlete } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { backfillTssForAthlete } from "@/lib/strava/metrics-backfill";
 import {
-  buildThresholdMirrorRows,
+  buildThresholdProposals,
   type PhysiologyChangeInput,
-} from "@/lib/athlete/threshold-mirror";
+} from "@/lib/athlete/threshold-proposal";
 import type { Database } from "@/lib/database.types";
 
 export type SaveResult =
@@ -57,8 +57,8 @@ function parsePositiveInt(value: string | null): number | null {
  * no se llama a la BD ni se aplican migraciones aquí).
  *
  * Si el atleta no tiene peso informado (columna null) esto es simplemente
- * `null` y el espejo de ciclismo se omite sin romper nada — ver
- * `buildThresholdMirrorRows` en `lib/athlete/threshold-mirror.ts`.
+ * `null` y la propuesta de ciclismo se omite sin romper nada — ver
+ * `buildThresholdProposals` en `lib/athlete/threshold-proposal.ts`.
  */
 function extractBodyWeightKg(athlete: Athlete): number | null {
   const raw = (athlete as unknown as { body_weight_kg?: unknown })
@@ -79,60 +79,81 @@ function changedOrUndefined(
 }
 
 /**
- * Espejo best-effort `athlete_physiology → athlete_thresholds` (Hallazgo
- * "Riesgo #1", `docs/specs/app-atleta/mapa-y-divergencias.md` en el repo
- * coach — ver `lib/athlete/threshold-mirror.ts` para el porqué completo).
+ * Argumentos de `athlete_propose_threshold`.
  *
- * NUNCA debe romper el guardado principal del atleta: cualquier fallo
- * (RLS, columna inexistente, red...) se loguea con `console.warn` y se
- * ignora en silencio para el usuario (la fisiología/TSS ya se guardó bien
- * antes de llamar aquí).
- *
- * Estado conocido a día de hoy (2026-07-20): `athlete_thresholds` solo
- * tiene la policy `athlete_thresholds_coach_rw` (`coach_id = auth.uid()`,
- * `entrenos-online/supabase/migrations/20260528000000_athlete_thresholds_and_zones.sql`).
- * El atleta NO tiene policy de escritura (ni lectura) propia todavía sobre
- * esa tabla, así que este upsert fallará por RLS en producción hasta que
- * se añada una policy `athlete_thresholds_athlete_write` análoga a
- * `athlete_physiology_athlete_write` (mismo patrón `user_id = auth.uid()`
- * vía join a `athletes`). Se deja detrás de este try/catch a propósito:
- * cuando esa policy se añada, el espejo empieza a funcionar sin tocar este
- * fichero de nuevo.
+ * La RPC es NUEVA — la crea
+ * `entrenos-online/supabase/migrations/20260720120000_athlete_threshold_proposals.sql`,
+ * PENDIENTE DE APLICAR — y además `lib/database.types.ts` de este repo no se
+ * regenera desde 2026-06-02, así que el tipo `Database` no la declara. Se
+ * tipa a mano y se llama con un cast defensivo, exactamente el mismo patrón
+ * (y por el mismo motivo) que `extractBodyWeightKg` de arriba. Cuando se
+ * regeneren los tipos, el cast se puede borrar sin tocar nada más.
  */
-async function mirrorPhysiologyToThresholds(
+interface ProposeThresholdArgs {
+  p_athlete_id: string;
+  p_discipline_id: number;
+  p_pace_seconds: number | null;
+  p_cycling_decimal: number | null;
+  p_source: string;
+}
+
+type ProposeThresholdClient = {
+  rpc: (
+    fn: "athlete_propose_threshold",
+    args: ProposeThresholdArgs,
+  ) => PromiseLike<{ error: { message: string } | null }>;
+};
+
+/**
+ * Registra la PROPUESTA de umbral del atleta para que el coach la vea
+ * (Hallazgo "Riesgo #1", `docs/specs/app-atleta/mapa-y-divergencias.md` en
+ * el repo coach — ver `lib/athlete/threshold-proposal.ts` para el porqué
+ * completo).
+ *
+ * OJO — esto NO escribe `athlete_thresholds`. Manda el ENTRENADOR: el valor
+ * del atleta se queda en `athlete_threshold_proposals` (vía RPC SECURITY
+ * DEFINER, única superficie de escritura del atleta) y el coach decide si
+ * lo adopta desde su panel de umbrales. Un espejo directo pisaría al coach
+ * en silencio, que es peor que el problema que resuelve.
+ *
+ * NUNCA debe romper el guardado principal del atleta: cualquier fallo (RPC
+ * todavía no aplicada, permisos, red...) se loguea con `console.warn` y se
+ * ignora en silencio para el usuario — la fisiología/TSS ya se guardó bien
+ * antes de llamar aquí.
+ */
+async function proposeThresholdsToCoach(
   supabase: SupabaseClient<Database>,
   athlete: Athlete,
   input: Omit<PhysiologyChangeInput, "bodyWeightKg">,
+  source: "athlete_zones" | "athlete_modeled_ftp",
 ): Promise<void> {
   try {
-    const rows = buildThresholdMirrorRows({
+    const proposals = buildThresholdProposals({
       ...input,
       bodyWeightKg: extractBodyWeightKg(athlete),
     });
-    if (rows.length === 0) return;
+    if (proposals.length === 0) return;
 
-    const nowIso = new Date().toISOString();
-    for (const row of rows) {
-      const { error } = await supabase.from("athlete_thresholds").upsert(
-        {
-          athlete_id: athlete.id,
-          discipline_id: row.disciplineId,
-          threshold_pace_seconds: row.thresholdPaceSeconds,
-          threshold_cycling_decimal: row.thresholdCyclingDecimal,
-          updated_at: nowIso,
-        },
-        { onConflict: "athlete_id,discipline_id" },
-      );
+    const client = supabase as unknown as ProposeThresholdClient;
+
+    for (const proposal of proposals) {
+      const { error } = await client.rpc("athlete_propose_threshold", {
+        p_athlete_id: athlete.id,
+        p_discipline_id: proposal.disciplineId,
+        p_pace_seconds: proposal.proposedPaceSeconds,
+        p_cycling_decimal: proposal.proposedCyclingDecimal,
+        p_source: source,
+      });
       if (error) {
         console.warn(
-          `[zonas.mirror] no se pudo espejar ${row.disciplineCode} a athlete_thresholds (guardado principal OK; el coach no verá este cambio en sus zonas):`,
+          `[zonas.propose] no se pudo registrar la propuesta de ${proposal.disciplineCode} (guardado principal OK; el coach no verá este cambio):`,
           error.message,
         );
       }
     }
   } catch (e) {
     console.warn(
-      "[zonas.mirror] excepción inesperada espejando a athlete_thresholds (guardado principal OK):",
+      "[zonas.propose] excepción inesperada registrando la propuesta de umbral (guardado principal OK):",
       e,
     );
   }
@@ -155,8 +176,8 @@ export async function saveAthletePhysiology(
   );
   const cssSwim = parseMmSs(formData.get("css_swim") as string | null);
 
-  // Estado previo — para espejar a athlete_thresholds solo lo que de
-  // verdad cambia en este guardado (ver mirrorPhysiologyToThresholds).
+  // Estado previo — para proponer al coach solo lo que de verdad cambia en
+  // este guardado (ver proposeThresholdsToCoach).
   const { data: before } = await supabase
     .from("athlete_physiology")
     .select("ftp_watts, threshold_pace_s_per_km, css_swim_s_per_100m")
@@ -183,16 +204,21 @@ export async function saveAthletePhysiology(
     return { ok: false, error: error.message };
   }
 
-  // Espejo best-effort hacia athlete_thresholds (zonas Z1-Z8 del coach) —
-  // nunca puede tumbar este guardado, ver mirrorPhysiologyToThresholds.
-  await mirrorPhysiologyToThresholds(supabase, athlete, {
-    cssSwimSPer100m: changedOrUndefined(cssSwim, before?.css_swim_s_per_100m),
-    thresholdPaceSPerKm: changedOrUndefined(
-      thresholdPace,
-      before?.threshold_pace_s_per_km,
-    ),
-    ftpWatts: changedOrUndefined(ftpWatts, before?.ftp_watts),
-  });
+  // Propuesta best-effort al coach (él decide si la adopta en sus zonas
+  // Z1-Z8) — nunca puede tumbar este guardado, ver proposeThresholdsToCoach.
+  await proposeThresholdsToCoach(
+    supabase,
+    athlete,
+    {
+      cssSwimSPer100m: changedOrUndefined(cssSwim, before?.css_swim_s_per_100m),
+      thresholdPaceSPerKm: changedOrUndefined(
+        thresholdPace,
+        before?.threshold_pace_s_per_km,
+      ),
+      ftpWatts: changedOrUndefined(ftpWatts, before?.ftp_watts),
+    },
+    "athlete_zones",
+  );
 
   // Recompute TSS for all activities — thresholds may have changed.
   let tssUpdated = 0;
@@ -260,9 +286,14 @@ export async function applyModeledFtp(mFtp: number): Promise<SaveResult> {
   }
 
   // Este flujo SOLO cambia ftp_watts (por diseño, ver comentario de esta
-  // función) — se espeja directo a ciclismo, sin comparar "antes": aplicar
+  // función) — se propone directo en ciclismo, sin comparar "antes": aplicar
   // el mFTP sugerido es siempre una acción explícita del atleta.
-  await mirrorPhysiologyToThresholds(supabase, athlete, { ftpWatts: ftp });
+  await proposeThresholdsToCoach(
+    supabase,
+    athlete,
+    { ftpWatts: ftp },
+    "athlete_modeled_ftp",
+  );
 
   let tssUpdated = 0;
   let unscored = 0;
