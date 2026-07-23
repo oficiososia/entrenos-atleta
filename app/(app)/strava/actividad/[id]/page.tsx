@@ -45,6 +45,7 @@ import {
   lapsToLengths,
   totalLengths,
   averageSwolf,
+  isOpenWaterSwim,
   type SwimLap,
 } from "@/lib/strava/swim";
 import { ActivityMap } from "@/components/strava/activity-map";
@@ -67,6 +68,7 @@ import {
 } from "@/lib/workouts/structure";
 import { LapsTable, type LapRow } from "@/components/strava/laps-table";
 import { SwimLengths } from "@/components/strava/swim-lengths";
+import { SwimOpenWater } from "@/components/strava/swim-open-water";
 import type { ZoneBucket } from "@/lib/strava/zones";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -244,15 +246,29 @@ export default async function ActivityDetailPage({
     label: iv.zone != null ? `Z${iv.zone}` : undefined,
   }));
 
-  // Cálculos específicos de natación
-  const swimLengths = cfg.showSwimLengths
-    ? lapsToLengths(detail?.laps as unknown as SwimLap[] | null, activity.pool_length)
-    : [];
-  const swolfAvg = cfg.showSwimLengths ? averageSwolf(swimLengths) : null;
-  const lengthsCount =
-    cfg.showSwimLengths ? totalLengths(activity.distance_m, activity.pool_length) : null;
+  // Aguas abiertas: natación con GPS y sin piscina. Se detecta a nivel de página
+  // (la config de disciplina no ve los datos de la actividad, solo el sport_type).
+  const isOpenWater = isOpenWaterSwim({
+    discipline: cfg.discipline,
+    poolLength: activity.pool_length,
+    mapPolyline: activity.map_polyline,
+  });
 
-  const showMap = cfg.showMap && !!activity.map_polyline;
+  // Cálculos específicos de natación EN PISCINA (en aguas abiertas no hay largos).
+  const swimLengths =
+    cfg.showSwimLengths && !isOpenWater
+      ? lapsToLengths(detail?.laps as unknown as SwimLap[] | null, activity.pool_length)
+      : [];
+  const swolfAvg =
+    cfg.showSwimLengths && !isOpenWater ? averageSwolf(swimLengths) : null;
+  const lengthsCount =
+    cfg.showSwimLengths && !isOpenWater
+      ? totalLengths(activity.distance_m, activity.pool_length)
+      : null;
+
+  // El mapa se muestra para las disciplinas con GPS y, además, para la natación
+  // en aguas abiertas (que la config marca sin mapa por defecto por la piscina).
+  const showMap = (cfg.showMap || isOpenWater) && !!activity.map_polyline;
   const showPower = cfg.showPower && activity.average_watts != null;
   const cadenceValue =
     cfg.cadenceKind === "strokes"
@@ -271,7 +287,7 @@ export default async function ActivityDetailPage({
   const hasSwimLengthsContent = cfg.showSwimLengths && swimLengths.length > 0;
   const hasSplitsContent =
     cfg.showSplitsKm && !!detail?.splits_metric && detail.splits_metric.length > 0;
-  const hasSplitsTab = hasSwimLengthsContent || hasSplitsContent;
+  const hasSplitsTab = hasSwimLengthsContent || hasSplitsContent || isOpenWater;
 
   const hasLapsContent =
     cfg.showLaps &&
@@ -366,6 +382,11 @@ export default async function ActivityDetailPage({
                   <Bolt className="size-3" aria-hidden /> Potencia estimada
                 </Badge>
               )}
+              {isOpenWater && (
+                <Badge tone="info" title="Nado con GPS (sin piscina)">
+                  <Waves className="size-3" aria-hidden /> Aguas abiertas
+                </Badge>
+              )}
             </div>
             <h1 className="mt-1.5 text-xl font-semibold tracking-tight text-[color:var(--color-fg)] sm:text-2xl">
               {activity.name ?? "Actividad sin nombre"}
@@ -442,7 +463,7 @@ export default async function ActivityDetailPage({
             value={formatElevation(activity.total_elevation_gain)}
             primary
           />
-        ) : cfg.showSwimLengths ? (
+        ) : cfg.showSwimLengths && !isOpenWater ? (
           <Tile
             icon={Waves}
             label="Largos"
@@ -586,6 +607,18 @@ export default async function ActivityDetailPage({
       {cfg.showSwimLengths && swimLengths.length > 0 && (
         <div className={cn("mb-6", tabClass("splits"))}>
           <SwimLengths rows={swimLengths} />
+        </div>
+      )}
+
+      {/* Aguas abiertas: métricas GPS en vez de largos → tab "Splits" */}
+      {isOpenWater && (
+        <div className={cn("mb-6", tabClass("splits"))}>
+          <SwimOpenWater
+            distanceM={activity.distance_m}
+            movingTimeS={activity.moving_time_s}
+            avgSpeedMs={activity.average_speed_ms}
+            avgHr={activity.has_heartrate ? activity.average_heartrate : null}
+          />
         </div>
       )}
 

@@ -46,9 +46,24 @@ interface Props {
   model: PdcModel | null;
   /** FTP actual del atleta (athlete_physiology.ftp_watts) para detectar drift. */
   currentFtp?: number | null;
+  /**
+   * Disciplina de la curva. Solo cambia los textos de los empty states (bici vs
+   * carrera). El modelo matemático es idéntico. Default: "cycling".
+   */
+  sport?: "cycling" | "running";
 }
 
-export function PowerDurationCurve({ mmp, model, currentFtp }: Props) {
+export function PowerDurationCurve({
+  mmp,
+  model,
+  currentFtp,
+  sport = "cycling",
+}: Props) {
+  const noDataDescription =
+    sport === "running"
+      ? "No hay carreras con potencia (p. ej. Stryd) en los últimos 90 días."
+      : "No hay actividades de ciclismo con potencia en los últimos 90 días.";
+
   if (!model) {
     return (
       <EmptyState
@@ -66,7 +81,7 @@ export function PowerDurationCurve({ mmp, model, currentFtp }: Props) {
       <EmptyState
         icon={<LineChart className="size-6" aria-hidden />}
         title="Sin datos de potencia"
-        description="No hay actividades de ciclismo con potencia en los últimos 90 días."
+        description={noDataDescription}
       />
     );
   }

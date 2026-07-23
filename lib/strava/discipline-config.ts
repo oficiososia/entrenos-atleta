@@ -46,7 +46,10 @@ export function getSportConfig(
       cadenceKind: "strokes",
       showElevation: false,
       showPower: false,
-      showMap: false, // piscina; aguas abiertas se podría detectar por polyline no nulo
+      // Piscina: sin mapa. Las aguas abiertas SÍ traen GPS y se detectan a nivel
+      // de página con `isOpenWaterSwim()` (lib/strava/swim.ts) — ahí se activa el
+      // mapa y la vista de métricas GPS en lugar de la tabla de largos.
+      showMap: false,
       showSplitsKm: false,
       showBestEfforts: false,
       showLaps: true,

@@ -64,3 +64,65 @@ export function totalZoneTime(buckets: ZoneBucket[] | null | undefined): number 
   if (!buckets) return 0;
   return buckets.reduce((s, b) => s + (b.time ?? 0), 0);
 }
+
+/* -------------------------------------------------------------------------- */
+/* Zonas de potencia derivadas de un umbral (FTP / potencia crítica)          */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Límites inferiores de las 7 zonas de potencia como fracción del umbral (FTP),
+ * modelo clásico de Coggan. La zona 1 arranca en 0; la zona 7 es abierta.
+ *   Z1 <55% · Z2 55–75% · Z3 75–90% · Z4 90–105% · Z5 105–120% · Z6 120–150% · Z7 >150%
+ *
+ * Strava NO expone `power_zone_buckets` para carrera (solo ciclismo), así que
+ * cuando el atleta corre con potenciómetro (p. ej. Stryd) reconstruimos el
+ * tiempo-en-zona a partir del stream de vatios anclando estas fracciones a un
+ * umbral MEDIDO (la potencia crítica de su curva). Son zonas *estimadas*, no las
+ * que Strava calcula, y deben etiquetarse como tales en la UI.
+ */
+export const POWER_ZONE_FTP_BOUNDS = [
+  0.55, 0.75, 0.9, 1.05, 1.2, 1.5,
+] as const;
+
+interface WattsStream {
+  watts: number[];
+  bucket_s: number;
+}
+
+/**
+ * Reconstruye los 7 buckets de tiempo-en-zona de potencia a partir de uno o
+ * varios streams de vatios ya resampleados (ver `lib/strava/detail.ts`) y de un
+ * umbral `ftp` (W). Cada muestra finita aporta `bucket_s` segundos a su zona.
+ *
+ * Devuelve `[]` si `ftp` no es positivo (sin ancla no hay zonas honestas).
+ * Las muestras NaN (buckets vacíos del resampler) se ignoran.
+ */
+export function buildPowerZoneBuckets(
+  streams: WattsStream[] | null | undefined,
+  ftp: number,
+): ZoneBucket[] {
+  if (!streams || streams.length === 0 || !(ftp > 0)) return [];
+
+  const bounds = POWER_ZONE_FTP_BOUNDS;
+  const mins = [0, ...bounds.map((b) => Math.round(b * ftp))];
+  const maxs = [...bounds.map((b) => Math.round(b * ftp)), -1];
+  const time = new Array<number>(mins.length).fill(0);
+
+  for (const s of streams) {
+    if (!Array.isArray(s.watts) || !(s.bucket_s > 0)) continue;
+    for (const w of s.watts) {
+      if (!Number.isFinite(w)) continue;
+      const frac = w / ftp;
+      let zi: number = bounds.length; // por defecto la última zona (abierta)
+      for (let i = 0; i < bounds.length; i++) {
+        if (frac < bounds[i]) {
+          zi = i;
+          break;
+        }
+      }
+      time[zi] += s.bucket_s;
+    }
+  }
+
+  return mins.map((min, i) => ({ min, max: maxs[i], time: Math.round(time[i]) }));
+}

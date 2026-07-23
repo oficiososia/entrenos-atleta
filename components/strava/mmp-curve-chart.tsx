@@ -51,9 +51,12 @@ function fmtDuration(s: number): string {
 export function MmpCurveChart({
   current,
   previous,
+  emptyDescription = "Sincroniza salidas de ciclismo con potencia para ver tu curva MMP.",
 }: {
   current: MmpPoint[];
   previous?: MmpPoint[];
+  /** Texto del empty state (bici por defecto; carrera pasa el suyo). */
+  emptyDescription?: string;
 }) {
   const hasCurrent = current.some((p) => p.max_watts > 0);
   if (!hasCurrent) {
@@ -61,7 +64,7 @@ export function MmpCurveChart({
       <EmptyState
         icon={<Activity className="size-6" aria-hidden />}
         title="Aún no hay datos suficientes"
-        description="Sincroniza salidas de ciclismo con potencia para ver tu curva MMP."
+        description={emptyDescription}
       />
     );
   }

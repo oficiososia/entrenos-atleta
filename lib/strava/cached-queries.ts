@@ -21,6 +21,14 @@ import {
   STANDARD_WINDOWS_S,
 } from "@/lib/strava/mmp";
 import {
+  fitPowerDurationModel,
+  type PdcModel,
+} from "@/lib/strava/power-duration";
+import {
+  buildPowerZoneBuckets,
+  type ZoneBucket,
+} from "@/lib/strava/zones";
+import {
   computeBestEffortsAggregated,
   type AggregatedBestEffort,
   type BestEffortRow,
@@ -355,4 +363,100 @@ export const getBestEffortsForAthlete = cache(async (
   });
 
   return computeBestEffortsAggregated(rows);
+});
+
+/* --------------------------------------------------------------------------
+ * Potencia de CARRERA (Stryd u otro potenciómetro de footpod).
+ *
+ * Strava sí sincroniza el stream de `watts` para carrera (ver detail.ts), pero
+ * NO expone zonas de potencia de carrera vía /activities/{id}/zones (solo bici).
+ * Aquí reconstruimos la analítica de potencia de carrera del atleta:
+ *   1. MMP (curva potencia-duración) sobre las carreras con vatios.
+ *   2. Modelo crítico (CP, W', mFTP) con el mismo ajuste que en bici.
+ *   3. Zonas de potencia ESTIMADAS anclando el modelo Coggan al mFTP medido y
+ *      contando el tiempo-en-zona real desde los streams.
+ *
+ * Si el atleta no corre con potencia, `hasPower=false` y la UI oculta la
+ * sección entera (nada de zonas a 0 ni curvas vacías).
+ * -------------------------------------------------------------------------- */
+
+export interface RunPowerAnalytics {
+  /** ¿Hay al menos una carrera con datos de potencia en la ventana? */
+  hasPower: boolean;
+  /** Nº de carreras con stream de vatios usadas en el cálculo. */
+  activitiesWithPower: number;
+  /** Curva MMP (mean maximal power) de carrera. */
+  mmp: MmpPoint[];
+  /** Modelo crítico ajustado, o null si no hay esfuerzos suficientes. */
+  model: PdcModel | null;
+  /** Tiempo-en-zona de potencia (7 zonas) estimado desde mFTP, o null. */
+  powerZoneBuckets: ZoneBucket[] | null;
+}
+
+function emptyRunPower(): RunPowerAnalytics {
+  return {
+    hasPower: false,
+    activitiesWithPower: 0,
+    mmp: STANDARD_WINDOWS_S.map((w) => ({
+      duration_s: w,
+      max_watts: 0,
+      achieved_in_activity_id: null,
+      achieved_at: null,
+      degraded: false,
+    })),
+    model: null,
+    powerZoneBuckets: null,
+  };
+}
+
+/**
+ * Analítica de potencia de carrera del atleta en los últimos `days` días.
+ * Deduplicada dentro del mismo request con React.cache().
+ */
+export const getRunPowerForAthlete = cache(async (
+  athleteId: string,
+  days = 90,
+): Promise<RunPowerAnalytics> => {
+  const supabase = await createClient();
+  const since = new Date();
+  since.setUTCDate(since.getUTCDate() - days);
+
+  const { data, error } = await supabase
+    .from("strava_activities")
+    .select(
+      "id, sport_type, start_date_local, strava_activity_details ( streams )",
+    )
+    .eq("athlete_id", athleteId)
+    .in("sport_type", RUNNING_SPORTS)
+    .gte("start_date_local", since.toISOString())
+    .order("start_date_local", { ascending: false });
+
+  if (error || !data) {
+    if (error) console.error("[getRunPowerForAthlete]", error);
+    return emptyRunPower();
+  }
+
+  const inputs = toMmpInputs(data as unknown as MmpRowRaw[]);
+  if (inputs.length === 0) return emptyRunPower();
+
+  const mmp = computeMmp(inputs);
+  const hasPower = mmp.some((p) => p.max_watts > 0);
+  if (!hasPower) return emptyRunPower();
+
+  const model = fitPowerDurationModel(mmp);
+  const buckets =
+    model && model.mFtp > 0
+      ? buildPowerZoneBuckets(
+          inputs.map((i) => ({ watts: i.watts, bucket_s: i.bucket_s })),
+          model.mFtp,
+        )
+      : [];
+
+  return {
+    hasPower,
+    activitiesWithPower: inputs.length,
+    mmp,
+    model,
+    powerZoneBuckets: buckets.length > 0 ? buckets : null,
+  };
 });

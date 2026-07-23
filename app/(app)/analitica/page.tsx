@@ -1,6 +1,13 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { BarChart3, Activity, TrendingUp, Trophy, LineChart } from "lucide-react";
+import {
+  BarChart3,
+  Activity,
+  TrendingUp,
+  Trophy,
+  LineChart,
+  Zap,
+} from "lucide-react";
 
 import { requireAthlete } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -10,6 +17,7 @@ import {
   getZonesAggregateForAthlete,
   getMmpForAthlete,
   getBestEffortsForAthlete,
+  getRunPowerForAthlete,
 } from "@/lib/strava/cached-queries";
 import { getAthleteThresholds } from "@/lib/strava/metrics-sql";
 import { fitPowerDurationModel } from "@/lib/strava/power-duration";
@@ -19,6 +27,7 @@ import { ZonesAggregateChart } from "@/components/strava/zones-aggregate-chart";
 import { MmpCurveChart } from "@/components/strava/mmp-curve-chart";
 import { PaceCurveChart } from "@/components/strava/pace-curve-chart";
 import { PowerDurationCurve } from "@/components/strava/power-duration-curve";
+import { ZoneBars } from "@/components/strava/zone-bars";
 import {
   ZonesAggregateControls,
   type MetricKey,
@@ -166,6 +175,74 @@ async function BestEffortsSection({ athleteId }: { athleteId: string }) {
   );
 }
 
+/**
+ * Potencia de carrera (Stryd). Solo aparece si el atleta corre con
+ * potenciómetro — si no hay datos, no renderiza nada (sin secciones vacías).
+ */
+async function RunPowerSection({ athleteId }: { athleteId: string }) {
+  const data = await getRunPowerForAthlete(athleteId, 90);
+  if (!data.hasPower) return null;
+
+  return (
+    <section className="mb-6">
+      <h2 className="mb-3 flex items-center gap-2 text-sm font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
+        <Zap className="size-4" aria-hidden />
+        Potencia de carrera (Stryd)
+      </h2>
+
+      <Card>
+        <CardContent className="p-4 sm:p-5">
+          <MmpCurveChart
+            current={data.mmp}
+            emptyDescription="Sincroniza carreras con potencia (Stryd) para ver tu curva."
+          />
+          <p className="mt-3 text-[11px] text-[color:var(--color-fg-subtle)]">
+            Últimos 90 días. Solo carreras con potencia —{" "}
+            {data.activitiesWithPower}{" "}
+            {data.activitiesWithPower === 1 ? "carrera" : "carreras"}.
+          </p>
+        </CardContent>
+      </Card>
+
+      <div className="mt-6">
+        <h2 className="mb-3 flex items-center gap-2 text-sm font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
+          <LineChart className="size-4" aria-hidden />
+          Modelo de potencia (carrera)
+        </h2>
+        <Card>
+          <CardContent className="p-4 sm:p-5">
+            <PowerDurationCurve mmp={data.mmp} model={data.model} sport="running" />
+            <p className="mt-3 text-[11px] text-[color:var(--color-fg-subtle)]">
+              Modelo Monod-Scherrer P(t) = CP + W&apos;/t ajustado sobre
+              esfuerzos de 2–20 min de carrera.
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {data.powerZoneBuckets && data.model && (
+        <div className="mt-6">
+          <h2 className="mb-3 flex items-center gap-2 text-sm font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
+            <Zap className="size-4" aria-hidden />
+            Zonas de potencia (carrera)
+          </h2>
+          <ZoneBars
+            buckets={data.powerZoneBuckets}
+            kind="power"
+            title="Tiempo en zonas de potencia"
+          />
+          <p className="mt-2 text-[11px] text-[color:var(--color-fg-subtle)]">
+            Strava no calcula zonas de potencia de carrera. Estas son{" "}
+            <strong>estimadas</strong>: anclamos el modelo de zonas a tu mFTP de
+            carrera medido ({data.model.mFtp} W) y contamos el tiempo real de tus
+            streams.
+          </p>
+        </div>
+      )}
+    </section>
+  );
+}
+
 export default async function AnaliticaPage({
   searchParams,
 }: {
@@ -292,6 +369,13 @@ export default async function AnaliticaPage({
             <BestEffortsSection athleteId={athlete.id} />
           </Suspense>
         </section>
+      )}
+
+      {/* Potencia de carrera (Stryd) — se auto-oculta si no hay datos. */}
+      {showRunning && (
+        <Suspense fallback={chartSkeleton}>
+          <RunPowerSection athleteId={athlete.id} />
+        </Suspense>
       )}
     </div>
   );

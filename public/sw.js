@@ -70,3 +70,67 @@ self.addEventListener("fetch", (event) => {
     );
   }
 });
+
+// --- Avisos push (M5) -------------------------------------------------------
+// El envío real (cron + web-push + VAPID) es el paso diferido; ver
+// docs/specs/app-atleta/m5-push/. Aquí solo se PINTA lo que llegue.
+//
+// Contrato del payload (JSON): { title, body, url?, tag?, icon?, badge? }.
+
+self.addEventListener("push", (event) => {
+  /** @type {{ title?: string, body?: string, url?: string, tag?: string, icon?: string, badge?: string }} */
+  let payload = {};
+  if (event.data) {
+    try {
+      payload = event.data.json();
+    } catch {
+      // Si el cuerpo no es JSON, trátalo como texto plano del body.
+      payload = { body: event.data.text() };
+    }
+  }
+
+  const title = payload.title || "Entrenos";
+  const options = {
+    body: payload.body || "",
+    icon: payload.icon || "/icon.svg",
+    badge: payload.badge || "/icon.svg",
+    // `tag` agrupa/colapsa avisos del mismo tipo (p.ej. el entreno de un día).
+    tag: payload.tag,
+    // La URL de destino viaja en `data` para leerla en notificationclick.
+    data: { url: payload.url || "/" },
+  };
+
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+
+  const data = event.notification.data || {};
+  const targetUrl = new URL(data.url || "/", self.location.origin).href;
+
+  event.waitUntil(
+    self.clients
+      .matchAll({ type: "window", includeUncontrolled: true })
+      .then((clientList) => {
+        // Si ya hay una ventana de la app abierta, enfócala (y navégala si el
+        // destino es otro), en vez de abrir una pestaña nueva.
+        for (const client of clientList) {
+          if (new URL(client.url).origin !== self.location.origin) continue;
+          if ("focus" in client) {
+            const focused = client.focus();
+            if (client.url !== targetUrl && "navigate" in client) {
+              return Promise.resolve(focused).then(() =>
+                client.navigate(targetUrl),
+              );
+            }
+            return focused;
+          }
+        }
+        if (self.clients.openWindow) {
+          return self.clients.openWindow(targetUrl);
+        }
+        return undefined;
+      }),
+  );
+});

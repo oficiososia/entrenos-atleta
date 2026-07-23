@@ -3,6 +3,27 @@
  * `total_strokes`. SWOLF = (segundos por largo) + (brazadas por largo).
  */
 
+import type { DisciplineCode } from "@/lib/workouts/stringify";
+
+/**
+ * ¿Es un nado en AGUAS ABIERTAS? Strava no marca un flag explícito, así que lo
+ * inferimos: es natación, trae trazado GPS (`map_polyline`) y NO tiene longitud
+ * de piscina (`pool_length`) — las sesiones de piscina siempre traen
+ * `pool_length` y nunca un polyline real. En aguas abiertas no hay "largos" ni
+ * SWOLF; el valor está en el mapa y las métricas GPS (distancia, ritmo, tiempo).
+ */
+export function isOpenWaterSwim(params: {
+  discipline: DisciplineCode | null;
+  poolLength: number | null | undefined;
+  mapPolyline: string | null | undefined;
+}): boolean {
+  const { discipline, poolLength, mapPolyline } = params;
+  if (discipline !== "natacion") return false;
+  const hasGps = typeof mapPolyline === "string" && mapPolyline.trim().length > 0;
+  const hasPool = poolLength != null && poolLength > 0;
+  return hasGps && !hasPool;
+}
+
 export interface SwimLap {
   lap_index: number;
   distance: number; // m
