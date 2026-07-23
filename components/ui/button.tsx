@@ -40,52 +40,44 @@ const sizeClasses: Record<Size, string> = {
 };
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
-  function Button(
-    {
-      variant = "default",
-      size = "md",
-      className,
-      loading,
-      formAware,
-      disabled,
-      children,
-      ...rest
-    },
-    ref,
-  ) {
-    return (
-      <ButtonInner
-        ref={ref}
-        variant={variant}
-        size={size}
-        className={className}
-        loading={loading}
-        formAware={formAware}
-        disabled={disabled}
-        {...rest}
-      >
-        {children}
-      </ButtonInner>
-    );
+  function Button({ formAware, ...props }, ref) {
+    // `useFormStatus` no puede llamarse condicionalmente. En vez de eso,
+    // elegimos QUÉ componente renderizar: el form-aware llama al hook siempre
+    // (solo existe dentro de un <form>), el base nunca lo llama.
+    if (formAware) {
+      return <FormAwareButton ref={ref} {...props} />;
+    }
+    return <BaseButton ref={ref} {...props} />;
   },
 );
 
-const ButtonInner = forwardRef<HTMLButtonElement, ButtonProps>(
-  function ButtonInner(
+/**
+ * Variante que refleja el `pending` del <form> padre. Solo se renderiza cuando
+ * `formAware` es true, así que `useFormStatus` se llama SIEMPRE e
+ * incondicionalmente en el nivel superior del componente (reglas de hooks OK).
+ * El `pending` del form se funde con el `loading` explícito.
+ */
+const FormAwareButton = forwardRef<HTMLButtonElement, Omit<ButtonProps, "formAware">>(
+  function FormAwareButton({ loading, ...props }, ref) {
+    const { pending } = useFormStatus();
+    return <BaseButton ref={ref} loading={loading || pending} {...props} />;
+  },
+);
+
+const BaseButton = forwardRef<HTMLButtonElement, Omit<ButtonProps, "formAware">>(
+  function BaseButton(
     {
       variant = "default",
       size = "md",
       className,
       loading,
-      formAware,
       disabled,
       children,
       ...rest
     },
     ref,
   ) {
-    const formStatus = formAware ? useFormStatusSafe() : null;
-    const isLoading = loading || (formStatus?.pending ?? false);
+    const isLoading = loading ?? false;
     const isDisabled = disabled || isLoading;
     return (
       <button
@@ -107,11 +99,3 @@ const ButtonInner = forwardRef<HTMLButtonElement, ButtonProps>(
     );
   },
 );
-
-function useFormStatusSafe() {
-  try {
-    return useFormStatus();
-  } catch {
-    return null;
-  }
-}

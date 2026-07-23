@@ -105,7 +105,7 @@ export function ComplianceRibbon({
       }
 
       // Muestreamos values en [startS, endS] (tiempos absolutos = t0 + offset)
-      let counts: Record<Exclude<Severity, "neutral">, number> = {
+      const counts: Record<Exclude<Severity, "neutral">, number> = {
         ok: 0,
         warn: 0,
         off: 0,

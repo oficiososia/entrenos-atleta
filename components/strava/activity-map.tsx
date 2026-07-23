@@ -3,7 +3,7 @@
 import "leaflet/dist/leaflet.css";
 
 import dynamic from "next/dynamic";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 import type { LatLngBoundsExpression, LatLngTuple, Map as LeafletMap } from "leaflet";
 
 import { decodePolyline } from "@/lib/strava/polyline";
@@ -26,6 +26,26 @@ const CircleMarker = dynamic(
   { ssr: false },
 );
 
+// Suscripción a `prefers-color-scheme` vía useSyncExternalStore: evita
+// setState dentro de un efecto y es SSR-safe (snapshot de servidor = claro).
+const DARK_QUERY = "(prefers-color-scheme: dark)";
+
+function subscribeColorScheme(onStoreChange: () => void): () => void {
+  if (typeof window === "undefined" || !window.matchMedia) return () => {};
+  const mq = window.matchMedia(DARK_QUERY);
+  mq.addEventListener("change", onStoreChange);
+  return () => mq.removeEventListener("change", onStoreChange);
+}
+
+function getColorSchemeSnapshot(): boolean {
+  if (typeof window === "undefined" || !window.matchMedia) return false;
+  return window.matchMedia(DARK_QUERY).matches;
+}
+
+function getColorSchemeServerSnapshot(): boolean {
+  return false;
+}
+
 /**
  * Mapa real con Leaflet + OpenStreetMap tiles (o CartoDB Dark Matter en dark mode).
  * Mantiene la API anterior: <ActivityMap polyline={...} className?={...} />.
@@ -44,15 +64,11 @@ export function ActivityMap({
     return pts.map(([lat, lng]) => [lat, lng] as LatLngTuple);
   }, [polyline]);
 
-  const [isDark, setIsDark] = useState(false);
-  useEffect(() => {
-    if (typeof window === "undefined" || !window.matchMedia) return;
-    const mq = window.matchMedia("(prefers-color-scheme: dark)");
-    setIsDark(mq.matches);
-    const onChange = (e: MediaQueryListEvent) => setIsDark(e.matches);
-    mq.addEventListener("change", onChange);
-    return () => mq.removeEventListener("change", onChange);
-  }, []);
+  const isDark = useSyncExternalStore(
+    subscribeColorScheme,
+    getColorSchemeSnapshot,
+    getColorSchemeServerSnapshot,
+  );
 
   if (!coords) return null;
 

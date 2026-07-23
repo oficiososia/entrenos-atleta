@@ -12,7 +12,6 @@ import type {
   ComplianceKind,
   StravaActivityLite,
 } from "@/lib/athlete/queries";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { SportIcon } from "@/components/icons/sport";
 import { sportToDiscipline } from "@/lib/strava/discipline";

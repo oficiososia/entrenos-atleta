@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { Link as LinkIcon, X, CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -36,8 +36,11 @@ export function PairModal({
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
-  useEffect(() => {
-    if (!open) return;
+  // Abrir el modal es una acción del usuario: el fetch va en el handler (no en
+  // un efecto), evitando setState dentro de un efecto ("you might not need an
+  // effect"). Se recargan candidatos cada vez que se abre.
+  const openModal = () => {
+    setOpen(true);
     setLoading(true);
     setError(null);
     const dateOnly = activityDateIso.slice(0, 10);
@@ -45,7 +48,7 @@ export function PairModal({
       .then((c) => setCandidates(c))
       .catch((e) => setError(e instanceof Error ? e.message : String(e)))
       .finally(() => setLoading(false));
-  }, [open, activityDateIso]);
+  };
 
   const handlePair = (assignmentId: string | null) => {
     setError(null);
@@ -63,7 +66,7 @@ export function PairModal({
     <>
       <button
         type="button"
-        onClick={() => setOpen(true)}
+        onClick={openModal}
         className={cn(
           "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium transition-colors",
           "border border-[color:var(--color-border)] bg-[color:var(--color-surface-2)] text-[color:var(--color-fg-muted)] hover:text-[color:var(--color-fg)]",

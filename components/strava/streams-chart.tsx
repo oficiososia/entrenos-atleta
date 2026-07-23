@@ -180,7 +180,7 @@ export function StreamsChart({
   const svgRef = useRef<SVGSVGElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
-  const [pointerClientX, setPointerClientX] = useState<number | null>(null);
+  const [tooltipPos, setTooltipPos] = useState<{ left: number; top: number } | null>(null);
   const [showOverlay, setShowOverlay] = useState(true);
 
   const PANEL_H = 70;
@@ -271,12 +271,32 @@ export function StreamsChart({
   function handleMove(clientX: number) {
     const idx = indexFromClientX(clientX);
     setHoverIndex(idx);
-    setPointerClientX(clientX);
+
+    // La posición del tooltip depende de getBoundingClientRect(): se calcula
+    // aquí (event handler, acceso a refs válido) y se guarda en estado, en
+    // lugar de leer las refs durante el render.
+    const container = containerRef.current;
+    const svg = svgRef.current;
+    if (idx === null || !container || !svg) {
+      setTooltipPos(null);
+      return;
+    }
+    const containerRect = container.getBoundingClientRect();
+    const svgRect = svg.getBoundingClientRect();
+    const relX = clientX - containerRect.left;
+    const containerWidth = containerRect.width;
+    // Si está cerca del borde derecho, mostrar a la izquierda del cursor
+    const TOOLTIP_W_ESTIMATE = 180;
+    const OFFSET = 12;
+    const showLeft = relX + OFFSET + TOOLTIP_W_ESTIMATE > containerWidth;
+    const left = showLeft ? Math.max(0, relX - OFFSET - TOOLTIP_W_ESTIMATE) : relX + OFFSET;
+    const topRel = svgRect.top - containerRect.top + 4;
+    setTooltipPos({ left, top: topRel });
   }
 
   function handleLeave() {
     setHoverIndex(null);
-    setPointerClientX(null);
+    setTooltipPos(null);
   }
 
   // Datos para el tooltip
@@ -303,27 +323,17 @@ export function StreamsChart({
   const hoverT = hoverIndex !== null ? streams.sampled_at_s[hoverIndex] : null;
   const hoverX = hoverT !== null ? xAt(hoverT) : null;
 
-  // Posición del tooltip en px relativos al contenedor
-  let tooltipStyle: React.CSSProperties | null = null;
-  if (hoverIndex !== null && pointerClientX !== null && containerRef.current && svgRef.current) {
-    const containerRect = containerRef.current.getBoundingClientRect();
-    const svgRect = svgRef.current.getBoundingClientRect();
-    const relX = pointerClientX - containerRect.left;
-    const containerWidth = containerRect.width;
-    // Si está cerca del borde derecho, mostrar a la izquierda del cursor
-    const TOOLTIP_W_ESTIMATE = 180;
-    const OFFSET = 12;
-    const showLeft = relX + OFFSET + TOOLTIP_W_ESTIMATE > containerWidth;
-    const left = showLeft ? Math.max(0, relX - OFFSET - TOOLTIP_W_ESTIMATE) : relX + OFFSET;
-    const topRel = svgRect.top - containerRect.top + 4;
-    tooltipStyle = {
-      position: "absolute",
-      left,
-      top: topRel,
-      pointerEvents: "none",
-      zIndex: 10,
-    };
-  }
+  // Posición del tooltip en px relativos al contenedor: calculada en el
+  // handler de movimiento (ver handleMove) y guardada en estado.
+  const tooltipStyle: React.CSSProperties | null = tooltipPos
+    ? {
+        position: "absolute",
+        left: tooltipPos.left,
+        top: tooltipPos.top,
+        pointerEvents: "none",
+        zIndex: 10,
+      }
+    : null;
 
   return (
     <section className="rounded-xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-4 shadow-sm">
@@ -410,7 +420,7 @@ export function StreamsChart({
                       let yBot = PADDING_T + innerH;
                       let opacity = 0.18;
                       let dashedBounds = false;
-                      let color = isRest ? "var(--color-fg-subtle)" : zoneCssVar(span.zone);
+                      const color = isRest ? "var(--color-fg-subtle)" : zoneCssVar(span.zone);
 
                       if (
                         span.targetMin != null &&

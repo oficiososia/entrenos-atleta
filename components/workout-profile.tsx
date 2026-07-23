@@ -2,7 +2,6 @@ import {
   flattenStructure,
   zoneColor,
   zoneHeight,
-  type ProfileBlock,
 } from "@/lib/workouts/profile";
 import type { WorkoutStructure } from "@/lib/workouts/structure";
 
@@ -42,7 +41,12 @@ export function WorkoutProfile({
   // Hueco visible entre bars (px del viewBox).
   const GAP = 1.5;
 
-  let cursorX = 0;
+  // Anchos y desplazamientos acumulados precomputados. No mutamos una variable
+  // durante el render (regla react-hooks/immutability).
+  const widths = blocks.map((b) => (b.weight / totalWeight) * width);
+  const offsets = widths.map((_, i) =>
+    widths.slice(0, i).reduce((s, ww) => s + ww, 0),
+  );
 
   return (
     <svg
@@ -78,9 +82,8 @@ export function WorkoutProfile({
       />
 
       {blocks.map((b, i) => {
-        const w = (b.weight / totalWeight) * width;
-        const x = cursorX;
-        cursorX += w;
+        const w = widths[i];
+        const x = offsets[i];
 
         if (b.kind === "spacer") {
           // Separador vertical punteado en el centro del spacer

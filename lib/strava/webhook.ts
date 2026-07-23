@@ -189,6 +189,29 @@ async function getValidToken(
   };
 }
 
+/**
+ * Resuelve el `athlete_id` interno a partir del `owner_id` de Strava sin tocar
+ * los tokens (evita un refresh innecesario para operaciones destructivas como
+ * delete/deauth). Devuelve null si NO hay conexión para ese owner_id.
+ *
+ * Es la pieza de AUTORIZACIÓN del webhook: Strava no firma los eventos, así que
+ * la única defensa contra eventos forjados (los object_id/owner_id son
+ * enumerables) es no actuar sobre owners desconocidos y acotar cada borrado al
+ * atleta dueño de la conexión.
+ */
+async function resolveConnectionAthleteId(
+  supabase: AdminSupabase,
+  stravaAthleteId: number,
+): Promise<string | null> {
+  const { data, error } = await supabase
+    .from("strava_connections")
+    .select("athlete_id")
+    .eq("strava_athlete_id", stravaAthleteId)
+    .maybeSingle();
+  if (error || !data) return null;
+  return (data as { athlete_id: string }).athlete_id;
+}
+
 /* -------------------------------------------------------------------------- */
 /* Upsert de actividad completa (summary + detail + zones + streams)          */
 /* -------------------------------------------------------------------------- */
@@ -283,38 +306,84 @@ export async function handleStravaEvent(
 ): Promise<void> {
   const supabase = createAdminClient();
 
-  // Deauthorization
+  // Deauthorization: sólo borramos la conexión si EXISTE una para ese owner_id.
+  // Así no operamos a ciegas sobre owner_id desconocidos/forjados.
   if (
     event.object_type === "athlete" &&
     event.updates?.authorized === "false"
   ) {
-    await supabase
+    const athleteId = await resolveConnectionAthleteId(supabase, event.owner_id);
+    if (!athleteId) {
+      console.warn(
+        "[strava.webhook] deauth ignorado: sin conexion para owner",
+        event.owner_id,
+      );
+      return;
+    }
+    const { error: deErr } = await supabase
       .from("strava_connections")
       .delete()
       .eq("strava_athlete_id", event.owner_id);
-    console.info("[strava.webhook] deauth", event.owner_id);
+    if (deErr) {
+      throw new Error(`deauth owner ${event.owner_id}: ${deErr.message}`);
+    }
+    revalidateTag(stravaAthleteTag(athleteId), "max");
+    console.info("[strava.webhook] deauth", event.owner_id, "athlete", athleteId);
     return;
   }
 
   if (event.object_type !== "activity") return;
 
   if (event.aspect_type === "delete") {
-    // Resolvemos athlete_id antes del delete para poder invalidar el cache.
-    const { data: row } = await supabase
+    // AUTORIZACIÓN: los object_id de Strava son enumerables y el webhook no va
+    // firmado, así que un delete filtrado sólo por `id` permitiría a un tercero
+    // borrar actividades ajenas. Resolvemos primero la conexión del owner del
+    // evento y acotamos el delete a `id` + `athlete_id`: si la actividad no
+    // pertenece a ese owner (o no hay conexión), no se borra nada.
+    const athleteId = await resolveConnectionAthleteId(supabase, event.owner_id);
+    if (!athleteId) {
+      console.warn(
+        "[strava.webhook] delete ignorado: sin conexion para owner",
+        event.owner_id,
+        "activity",
+        event.object_id,
+      );
+      return;
+    }
+    const { error: delErr, count } = await supabase
       .from("strava_activities")
-      .select("athlete_id")
+      .delete({ count: "exact" })
       .eq("id", event.object_id)
-      .maybeSingle();
-    await supabase
-      .from("strava_activities")
-      .delete()
-      .eq("id", event.object_id);
-    if (row?.athlete_id) revalidateTag(stravaAthleteTag(row.athlete_id), "max");
-    console.info("[strava.webhook] deleted activity", event.object_id);
+      .eq("athlete_id", athleteId);
+    if (delErr) {
+      throw new Error(`delete activity ${event.object_id}: ${delErr.message}`);
+    }
+    if (count && count > 0) {
+      revalidateTag(stravaAthleteTag(athleteId), "max");
+      console.info(
+        "[strava.webhook] deleted activity",
+        event.object_id,
+        "athlete",
+        athleteId,
+      );
+    } else {
+      // Evento válido pero sin efecto: la actividad no existe o no es del owner.
+      console.warn(
+        "[strava.webhook] delete sin efecto (actividad no pertenece al owner)",
+        event.object_id,
+        "owner",
+        event.owner_id,
+      );
+    }
     return;
   }
 
   // create | update
+  // Autorizado por construcción: resolvemos la conexión del owner y la actividad
+  // se descarga de Strava con el access_token de ESE owner (Strava devuelve 404/
+  // 403 si no es suya) y se persiste bajo `conn.athlete_id`, nunca bajo un id que
+  // venga en el evento. Un evento forjado, en el peor caso, re-sincroniza una
+  // actividad que ya es del propio owner; no puede escribir sobre otro atleta.
   const conn = await getValidToken(supabase, event.owner_id);
   if (!conn) {
     console.warn("[strava.webhook] sin conexion para owner", event.owner_id);

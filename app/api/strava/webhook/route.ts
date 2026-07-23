@@ -45,9 +45,21 @@ export async function POST(request: NextRequest) {
   try {
     await handleStravaEvent(event);
   } catch (e) {
-    console.error("[strava.webhook] handle:", e);
-    // Devolvemos 200 igualmente para que Strava no reintente indefinidamente.
+    // Strava exige un 200 rápido; si respondemos 5xx reintenta y acaba
+    // desactivando la suscripción. Por eso NO propagamos el error como status
+    // de error. Pero tampoco lo enterramos: lo registramos con el contexto del
+    // evento (aspect/object/owner/subscription) para poder rastrear el fallo, y
+    // marcamos `processed: false` en el cuerpo para distinguirlo de un éxito.
+    console.error("[strava.webhook] handleStravaEvent falló", {
+      aspect_type: event?.aspect_type,
+      object_type: event?.object_type,
+      object_id: event?.object_id,
+      owner_id: event?.owner_id,
+      subscription_id: event?.subscription_id,
+      error: e instanceof Error ? e.message : String(e),
+    });
+    return NextResponse.json({ ok: true, processed: false }, { status: 200 });
   }
 
-  return NextResponse.json({ ok: true });
+  return NextResponse.json({ ok: true, processed: true });
 }

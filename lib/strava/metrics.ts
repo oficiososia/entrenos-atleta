@@ -331,10 +331,7 @@ function stepDurationS(
  *   zone (Z1..Z7)    → IF tabulado
  *   sin info         → 0.70 (Z2 fallback)
  */
-function planIfFromStep(
-  step: Step,
-  _discipline: DisciplineCode | null,
-): number {
+function planIfFromStep(step: Step): number {
   let target = step.target;
   if (step.type === "ramp") {
     const fromIf = ifFactorForZone(step.ramp_from?.zone);
@@ -398,7 +395,7 @@ export function estimatePlannedTss(
       const z = ifFactorForZone(leaf.target?.zone);
       ifFactor = z != null ? z : 0.5;
     } else {
-      ifFactor = planIfFromStep(leaf, discipline);
+      ifFactor = planIfFromStep(leaf);
     }
     totalSeconds += durS;
     tssAccum += (durS * ifFactor * ifFactor) / 3600 * 100;

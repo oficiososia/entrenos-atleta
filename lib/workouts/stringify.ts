@@ -97,7 +97,6 @@ function stringifyRamp(step: Step): string {
 function stringifySequence(
   steps: Step[],
   discipline: DisciplineCode,
-  insideRepeat: boolean,
 ): string {
   const parts: string[] = []
   for (let i = 0; i < steps.length; i++) {
@@ -155,7 +154,7 @@ function stringifyRepeat(step: Step, discipline: DisciplineCode): string {
     trailingRest = inner[inner.length - 1]
     inner = inner.slice(0, -1)
   }
-  const body = stringifySequence(inner, discipline, true)
+  const body = stringifySequence(inner, discipline)
   let out = `${reps}x(${body})`
   if (trailingRest) {
     out += stringifyRest(trailingRest, discipline, "R")
@@ -171,5 +170,5 @@ export function stringifyStructure(
   s: WorkoutStructure,
   disciplineCode: DisciplineCode,
 ): string {
-  return stringifySequence(s.steps, disciplineCode, false)
+  return stringifySequence(s.steps, disciplineCode)
 }

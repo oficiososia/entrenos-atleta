@@ -56,7 +56,12 @@ function HeroProfile({
   const innerH = height - padTop - padBottom;
   const GAP = 2.5;
   const levels = ["Z1", "Z2", "Z3", "Z4", "Z5"];
-  let x = 0;
+  // Anchos y desplazamientos acumulados precomputados. No mutamos una variable
+  // durante el render (regla react-hooks/immutability).
+  const widths = blocks.map((b) => (b.weight / totalW) * W);
+  const offsets = widths.map((_, i) =>
+    widths.slice(0, i).reduce((s, ww) => s + ww, 0),
+  );
   return (
     <svg
       viewBox={`0 0 ${W} ${height}`}
@@ -109,9 +114,8 @@ function HeroProfile({
         strokeWidth={1.5}
       />
       {blocks.map((b, i) => {
-        const w = (b.weight / totalW) * W;
-        const bx = x;
-        x += w;
+        const w = widths[i];
+        const bx = offsets[i];
         if (b.kind === "spacer") {
           const cx = bx + w / 2;
           return (

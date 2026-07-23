@@ -7,12 +7,6 @@ import { requireUser } from "@/lib/auth";
 
 const STATE_COOKIE = "strava_oauth_state";
 
-function errorRedirect(reason: string): NextResponse {
-  const url = new URL("/strava", "http://localhost"); // base se sobreescribe
-  url.searchParams.set("error", reason);
-  return NextResponse.redirect(url);
-}
-
 export async function GET(request: NextRequest) {
   // El callback exige que el atleta siga logueado para guardar la conexion en su nombre.
   await requireUser();
