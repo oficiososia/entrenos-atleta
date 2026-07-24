@@ -1,8 +1,15 @@
 import "server-only";
 
 import { cache } from "react";
+import { cacheLife, cacheTag } from "next/cache";
 
 import { createClient } from "@/lib/supabase/server";
+import { getAccessToken } from "@/lib/strava/client";
+import {
+  fetchAthleteStats,
+  parseAthleteTotals,
+  type AthleteTotals,
+} from "@/lib/strava/stats";
 import { getAthletePMC, getAthletePmcForecast } from "@/lib/strava/metrics-sql";
 import type { PmcPoint } from "@/lib/strava/metrics";
 import type { ActivityForCard } from "@/components/strava/activity-card";
@@ -88,6 +95,151 @@ export const getAthleteStatsForAthlete = cache(async (
     .eq("athlete_id", athleteId)
     .maybeSingle();
   return (data?.stats as AthleteStats | null) ?? null;
+});
+
+/* --------------------------------------------------------------------------
+ * Totales del atleta — `GET /athletes/{id}/stats`.
+ *
+ * Es la única fuente del "de siempre": nosotros solo sincronizamos una ventana
+ * de actividades, así que el histórico completo lo tiene Strava y nadie más.
+ *
+ * CACHÉ (generosa a propósito): estos totales se mueven poco y los límites de
+ * Strava son 200 req/15min y 2000/día para TODA la app, no por atleta. Por eso:
+ *   - `'use cache'` con `cacheLife` largo (revalida a las 6 h, expira al día).
+ *   - `cacheTag(stravaAthleteTag(athleteId))`: el webhook ya llama a
+ *     `revalidateTag(tag, "max")` cuando entra/cambia una actividad, así que los
+ *     totales se refrescan solos tras entrenar sin que preguntemos más veces.
+ *   - Un fallo (429/red) se cachea con perfil corto: reintentamos pronto, pero
+ *     no en cada request.
+ *
+ * El token y el `strava_athlete_id` se resuelven FUERA del scope cacheado: un
+ * `'use cache'` no puede invocar `cookies()` (ni vía el cliente Supabase SSR).
+ * El token va como argumento y por tanto forma parte de la cache key: cuando
+ * Strava lo rota (cada ~6 h) se paga UNA llamada extra. Asumido.
+ *
+ * NOTA de despliegue: en serverless la caché de `'use cache'` es memoria del
+ * proceso y puede no sobrevivir entre requests. Si algún día apretaran los
+ * rate limits, el salto es `'use cache: remote'` (mismo código, cache handler
+ * de la plataforma) — ver docs de Next, "When remote caching makes sense".
+ * -------------------------------------------------------------------------- */
+
+/** Perfil largo: 1 h fresco en cliente, revalida a las 6 h, expira al día. */
+const TOTALS_CACHE_PROFILE = {
+  stale: 60 * 60,
+  revalidate: 60 * 60 * 6,
+  expire: 60 * 60 * 24,
+};
+
+export type AthleteTotalsResult =
+  /** El atleta no tiene Strava conectado: la sección ni aparece. */
+  | { state: "disconnected" }
+  /** Conectado, pero ahora mismo no hay totales que enseñar sin inventar. */
+  | { state: "unavailable" }
+  | {
+      state: "ok";
+      totals: AthleteTotals;
+      /** `strava` = recién leído de la API; `stored` = foto del último sync. */
+      source: "strava" | "stored";
+      /** ISO del momento al que corresponden los datos (null si no consta). */
+      asOf: string | null;
+    };
+
+/**
+ * Llamada cacheada a Strava. Devuelve `null` si la API falló — el llamante
+ * degrada a la foto guardada.
+ */
+async function fetchAthleteTotalsCached(
+  athleteId: string,
+  stravaAthleteId: number,
+  accessToken: string,
+): Promise<{ totals: AthleteTotals | null; fetchedAt: string } | null> {
+  "use cache";
+  cacheTag(stravaAthleteTag(athleteId));
+
+  try {
+    const raw = await fetchAthleteStats(stravaAthleteId, accessToken);
+    cacheLife(TOTALS_CACHE_PROFILE);
+    // Guardamos ya parseado: la entrada de caché ocupa lo mínimo.
+    return { totals: parseAthleteTotals(raw), fetchedAt: new Date().toISOString() };
+  } catch (err) {
+    console.error("[getAthleteTotalsForAthlete] GET /athletes/{id}/stats", err);
+    cacheLife("minutes");
+    return null;
+  }
+}
+
+/** Última foto de totales que dejó el sync en `strava_athlete_meta.stats`. */
+async function readStoredTotals(
+  athleteId: string,
+): Promise<AthleteTotalsResult | null> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("strava_athlete_meta")
+    .select("stats, updated_at")
+    .eq("athlete_id", athleteId)
+    .maybeSingle();
+
+  const totals = parseAthleteTotals(data?.stats ?? null);
+  if (!totals) return null;
+  return {
+    state: "ok",
+    totals,
+    source: "stored",
+    asOf: data?.updated_at ?? null,
+  };
+}
+
+/**
+ * Totales por disciplina del atleta (4 semanas / año / siempre).
+ *
+ * Degradación honesta, en este orden:
+ *   1. Sin conexión Strava → `disconnected` (la sección no se pinta).
+ *   2. Strava responde → esos totales.
+ *   3. Strava falla (429, red, token) → la foto guardada por el último sync,
+ *      etiquetada como tal con su fecha.
+ *   4. Ni una cosa ni otra → `unavailable`, con vacío explicado. Nunca ceros.
+ */
+export const getAthleteTotalsForAthlete = cache(async (
+  athleteId: string,
+): Promise<AthleteTotalsResult> => {
+  const supabase = await createClient();
+
+  const { data: statusRows, error } = await supabase.rpc("strava_status");
+  if (error) console.error("[getAthleteTotalsForAthlete] strava_status", error);
+  const status = (statusRows ?? [])[0];
+  if (!status?.connected || !status.strava_athlete_id) {
+    return { state: "disconnected" };
+  }
+
+  // Fuera del scope cacheado: puede refrescar el token contra Strava y
+  // persistirlo (RPC `strava_update_tokens`).
+  let token: string | null = null;
+  try {
+    token = await getAccessToken();
+  } catch (err) {
+    console.error("[getAthleteTotalsForAthlete] getAccessToken", err);
+  }
+
+  if (token) {
+    const live = await fetchAthleteTotalsCached(
+      athleteId,
+      status.strava_athlete_id,
+      token,
+    );
+    if (live?.totals) {
+      return {
+        state: "ok",
+        totals: live.totals,
+        source: "strava",
+        asOf: live.fetchedAt,
+      };
+    }
+    // `live` no-null con `totals` null = Strava contestó y el atleta no tiene
+    // NADA registrado. No hay foto mejor que buscar.
+    if (live) return { state: "unavailable" };
+  }
+
+  return (await readStoredTotals(athleteId)) ?? { state: "unavailable" };
 });
 
 /**

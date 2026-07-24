@@ -35,14 +35,22 @@ export async function getAccessToken(): Promise<string | null> {
   return fresh.access_token;
 }
 
-/** fetch tipado contra la API de Strava con auto-refresh. */
-export async function stravaFetch<T = unknown>(
+/**
+ * fetch tipado contra la API de Strava con un access_token YA resuelto.
+ *
+ * Existe separado de `stravaFetch` porque un scope `'use cache'` no puede
+ * invocar `cookies()` — ni directamente ni a través del cliente Supabase SSR
+ * que usa `getAccessToken()`. El token se resuelve FUERA del scope cacheado y
+ * se pasa aquí como argumento.
+ *
+ * `cache: "no-store"` es deliberado: quien cachea es la capa de arriba
+ * (`'use cache'` con su `cacheLife`/`cacheTag`), no la caché de `fetch`.
+ */
+export async function stravaFetchWithToken<T = unknown>(
   path: string,
+  token: string,
   init: RequestInit = {},
 ): Promise<T> {
-  const token = await getAccessToken();
-  if (!token) throw new Error("No hay conexion Strava para el usuario actual");
-
   const url = path.startsWith("http") ? path : `${STRAVA_API_BASE}${path}`;
   const res = await fetch(url, {
     ...init,
@@ -58,4 +66,15 @@ export async function stravaFetch<T = unknown>(
     throw new Error(`Strava API ${res.status}: ${txt}`);
   }
   return (await res.json()) as T;
+}
+
+/** fetch tipado contra la API de Strava con auto-refresh. */
+export async function stravaFetch<T = unknown>(
+  path: string,
+  init: RequestInit = {},
+): Promise<T> {
+  const token = await getAccessToken();
+  if (!token) throw new Error("No hay conexion Strava para el usuario actual");
+
+  return stravaFetchWithToken<T>(path, token, init);
 }

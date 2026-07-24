@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 /**
  * Tests del GUARD de propietario del webhook de Strava (fix P0/G07).
@@ -26,6 +26,7 @@ vi.mock("@/lib/strava/cached-queries", () => ({
 
 import { handleStravaEvent, type StravaWebhookEvent } from "@/lib/strava/webhook";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { refreshToken } from "@/lib/strava/oauth";
 import { revalidateTag } from "next/cache";
 
 /* -------------------------------------------------------------------------- */
@@ -45,6 +46,7 @@ function makeBuilder(cfg: BuilderConfig) {
   b.select = vi.fn(() => b);
   b.delete = vi.fn(() => b);
   b.update = vi.fn(() => b);
+  b.upsert = vi.fn(() => b);
   b.eq = vi.fn(() => b);
   b.maybeSingle = vi.fn(() =>
     Promise.resolve(cfg.maybeSingle ?? { data: null, error: null }),
@@ -77,6 +79,10 @@ const baseDeleteEvent: StravaWebhookEvent = {
 
 beforeEach(() => {
   vi.clearAllMocks();
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
 });
 
 /* -------------------------------------------------------------------------- */
@@ -142,5 +148,191 @@ describe("handleStravaEvent — guard de propietario en delete", () => {
 
     expect(activities.delete).toHaveBeenCalled();
     expect(revalidateTag).toHaveBeenCalledWith("strava:athlete:athlete-A", "max");
+  });
+});
+
+/* -------------------------------------------------------------------------- */
+/* Idempotencia del re-fetch en create|update                                 */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Sincronizar cuesta 3 llamadas a Strava (detail + zones + streams) sobre un
+ * límite de 200/15min. Un evento duplicado (reintento de Strava o uno de los
+ * "varios eventos por guardado") no debe volver a pagarlas. La prueba de que se
+ * omitió es que NO se toca la red: espiamos `fetch`.
+ */
+const baseCreateEvent: StravaWebhookEvent = {
+  aspect_type: "create",
+  event_time: 0, // lo fija cada test
+  object_id: 111_222_333,
+  object_type: "activity",
+  owner_id: 424_242,
+  subscription_id: 1,
+};
+
+/** Conexión con token aún válido → `ensureFreshToken` no debe refrescar. */
+function freshConnRow() {
+  return {
+    athlete_id: "athlete-A",
+    strava_athlete_id: 424_242,
+    access_token: "tok",
+    refresh_token: "ref",
+    expires_at: new Date(Date.now() + 3_600_000).toISOString(),
+  };
+}
+
+function jsonRes(body: unknown) {
+  return {
+    ok: true,
+    status: 200,
+    json: async () => body,
+    text: async () => "",
+  } as unknown as Response;
+}
+
+/** Mock de la API de Strava: detail + zones + streams, todos válidos. */
+function stubStravaFetch() {
+  const fetchMock = vi.fn(async (input: unknown) => {
+    const url = String(input);
+    if (url.includes("/zones")) return jsonRes([]);
+    if (url.includes("/streams")) return jsonRes({});
+    return jsonRes({
+      id: baseCreateEvent.object_id,
+      start_date: "2026-07-24T06:00:00Z",
+      start_date_local: "2026-07-24T08:00:00",
+    });
+  });
+  vi.stubGlobal("fetch", fetchMock);
+  return fetchMock;
+}
+
+describe("handleStravaEvent — idempotencia del re-fetch (create|update)", () => {
+  it("evento duplicado dentro de la ventana: NO re-sincroniza (0 llamadas a Strava)", async () => {
+    const connections = makeBuilder({
+      maybeSingle: { data: freshConnRow(), error: null },
+    });
+    // Sincronizada hace 5s; el evento se generó hace 20s → nuestra foto ya es
+    // posterior al evento ⇒ es un reintento / duplicado del mismo guardado.
+    const activities = makeBuilder({
+      maybeSingle: {
+        data: { fetched_at: new Date(Date.now() - 5_000).toISOString() },
+        error: null,
+      },
+    });
+    vi.mocked(createAdminClient).mockReturnValue(
+      makeClient({
+        strava_connections: connections,
+        strava_activities: activities,
+      }) as unknown as ReturnType<typeof createAdminClient>,
+    );
+    const fetchMock = stubStravaFetch();
+
+    await handleStravaEvent({
+      ...baseCreateEvent,
+      event_time: Math.floor((Date.now() - 20_000) / 1000),
+    });
+
+    // Se consultó `fetched_at` acotado a id + athlete_id...
+    const eqFields = activities.eq.mock.calls.map((c: unknown[]) => c[0]);
+    expect(eqFields).toContain("id");
+    expect(eqFields).toContain("athlete_id");
+    // ...y se cortó ANTES de gastar nada: ni red, ni escritura, ni revalidación.
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(refreshToken).not.toHaveBeenCalled();
+    expect(activities.upsert).not.toHaveBeenCalled();
+    expect(revalidateTag).not.toHaveBeenCalled();
+  });
+
+  it("edición legítima posterior (event_time > fetched_at): SÍ sincroniza aunque esté dentro de la ventana", async () => {
+    const connections = makeBuilder({
+      maybeSingle: { data: freshConnRow(), error: null },
+    });
+    const activities = makeBuilder({
+      maybeSingle: {
+        data: { fetched_at: new Date(Date.now() - 5_000).toISOString() },
+        error: null,
+      },
+      terminal: { error: null },
+    });
+    const details = makeBuilder({ terminal: { error: null } });
+    vi.mocked(createAdminClient).mockReturnValue(
+      makeClient({
+        strava_connections: connections,
+        strava_activities: activities,
+        strava_activity_details: details,
+      }) as unknown as ReturnType<typeof createAdminClient>,
+    );
+    const fetchMock = stubStravaFetch();
+
+    // El atleta edita AHORA: event_time posterior a nuestro último fetch.
+    await handleStravaEvent({
+      ...baseCreateEvent,
+      aspect_type: "update",
+      event_time: Math.floor(Date.now() / 1000) + 1,
+      updates: { title: "Nuevo titulo" },
+    });
+
+    // No se descarta: se baja el detalle y se persiste.
+    expect(fetchMock).toHaveBeenCalled();
+    expect(activities.upsert).toHaveBeenCalled();
+    expect(revalidateTag).toHaveBeenCalledWith("strava:athlete:athlete-A", "max");
+  });
+
+  it("pasada la ventana: SÍ re-sincroniza aunque el evento sea viejo", async () => {
+    const connections = makeBuilder({
+      maybeSingle: { data: freshConnRow(), error: null },
+    });
+    // Sincronizada hace 10 min → fuera de la ventana de 60s.
+    const activities = makeBuilder({
+      maybeSingle: {
+        data: { fetched_at: new Date(Date.now() - 600_000).toISOString() },
+        error: null,
+      },
+      terminal: { error: null },
+    });
+    const details = makeBuilder({ terminal: { error: null } });
+    vi.mocked(createAdminClient).mockReturnValue(
+      makeClient({
+        strava_connections: connections,
+        strava_activities: activities,
+        strava_activity_details: details,
+      }) as unknown as ReturnType<typeof createAdminClient>,
+    );
+    const fetchMock = stubStravaFetch();
+
+    await handleStravaEvent({
+      ...baseCreateEvent,
+      event_time: Math.floor((Date.now() - 700_000) / 1000),
+    });
+
+    expect(fetchMock).toHaveBeenCalled();
+    expect(activities.upsert).toHaveBeenCalled();
+  });
+
+  it("actividad nunca vista: no hay dedup posible, sincroniza", async () => {
+    const connections = makeBuilder({
+      maybeSingle: { data: freshConnRow(), error: null },
+    });
+    const activities = makeBuilder({
+      maybeSingle: { data: null, error: null },
+      terminal: { error: null },
+    });
+    const details = makeBuilder({ terminal: { error: null } });
+    vi.mocked(createAdminClient).mockReturnValue(
+      makeClient({
+        strava_connections: connections,
+        strava_activities: activities,
+        strava_activity_details: details,
+      }) as unknown as ReturnType<typeof createAdminClient>,
+    );
+    const fetchMock = stubStravaFetch();
+
+    await handleStravaEvent({
+      ...baseCreateEvent,
+      event_time: Math.floor(Date.now() / 1000),
+    });
+
+    expect(fetchMock).toHaveBeenCalled();
+    expect(activities.upsert).toHaveBeenCalled();
   });
 });

@@ -6,6 +6,7 @@ import {
   TrendingUp,
   Trophy,
   LineChart,
+  Sigma,
   Zap,
 } from "lucide-react";
 
@@ -18,6 +19,7 @@ import {
   getMmpForAthlete,
   getBestEffortsForAthlete,
   getRunPowerForAthlete,
+  getAthleteTotalsForAthlete,
 } from "@/lib/strava/cached-queries";
 import { getAthleteThresholds } from "@/lib/strava/metrics-sql";
 import { fitPowerDurationModel } from "@/lib/strava/power-duration";
@@ -28,6 +30,7 @@ import { MmpCurveChart } from "@/components/strava/mmp-curve-chart";
 import { PaceCurveChart } from "@/components/strava/pace-curve-chart";
 import { PowerDurationCurve } from "@/components/strava/power-duration-curve";
 import { ZoneBars } from "@/components/strava/zone-bars";
+import { TotalsByDiscipline } from "@/components/strava/totals-by-discipline";
 import {
   ZonesAggregateControls,
   type MetricKey,
@@ -86,9 +89,32 @@ const chartSkeleton = (
   <div className="h-64 animate-pulse rounded-lg bg-[color:var(--color-surface-2)]" />
 );
 
+const totalsSkeleton = (
+  <div className="h-44 animate-pulse rounded-xl bg-[color:var(--color-surface-2)]" />
+);
+
 /* --------------------------------------------------------------------------
  * Async sub-components — stream in after the lighter zones section renders.
  * -------------------------------------------------------------------------- */
+
+/**
+ * Totales por disciplina (Strava `GET /athletes/{id}/stats`). Va en Suspense
+ * porque sale a la red; si el atleta no tiene Strava conectado no pinta nada.
+ */
+async function TotalsSection({ athleteId }: { athleteId: string }) {
+  const result = await getAthleteTotalsForAthlete(athleteId);
+  if (result.state === "disconnected") return null;
+
+  return (
+    <section className="mb-6">
+      <h2 className="mb-3 flex items-center gap-2 text-sm font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
+        <Sigma className="size-4" aria-hidden />
+        Totales por disciplina
+      </h2>
+      <TotalsByDiscipline result={result} />
+    </section>
+  );
+}
 
 async function MmpSection({
   athleteId,
@@ -304,6 +330,11 @@ export default async function AnaliticaPage({
           </p>
         </div>
       </header>
+
+      {/* Totales de Strava — red, así que difiere en Suspense */}
+      <Suspense fallback={totalsSkeleton}>
+        <TotalsSection athleteId={athlete.id} />
+      </Suspense>
 
       {/* Zone aggregates — fast, renders first */}
       <section className="mb-6">

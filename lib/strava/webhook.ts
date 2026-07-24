@@ -154,7 +154,14 @@ function resampleStreams(raw: StravaStreams): CompactStreams | null {
 
 type AdminSupabase = ReturnType<typeof createAdminClient>;
 
-async function getValidToken(
+/**
+ * Lee la conexión del owner SIN tocar la red. Separado de `ensureFreshToken`
+ * a propósito: el webhook necesita saber de qué atleta es el evento *antes* de
+ * decidir si vale la pena gastar llamadas a Strava (ver dedup en
+ * `wasSyncedRecently`). Refrescar el token de un evento que vamos a descartar
+ * sería justo el gasto que intentamos evitar.
+ */
+async function loadConnection(
   supabase: AdminSupabase,
   stravaAthleteId: number,
 ): Promise<ConnRow | null> {
@@ -166,7 +173,15 @@ async function getValidToken(
     .eq("strava_athlete_id", stravaAthleteId)
     .maybeSingle();
   if (error || !data) return null;
-  const row = data as ConnRow;
+  return data as ConnRow;
+}
+
+/** Devuelve la conexión con un access_token válido, refrescándolo si caduca ya. */
+async function ensureFreshToken(
+  supabase: AdminSupabase,
+  row: ConnRow,
+): Promise<ConnRow> {
+  const stravaAthleteId = row.strava_athlete_id;
   if (new Date(row.expires_at).getTime() > Date.now() + 60_000) return row;
 
   // Refresh
@@ -210,6 +225,81 @@ async function resolveConnectionAthleteId(
     .maybeSingle();
   if (error || !data) return null;
   return (data as { athlete_id: string }).athlete_id;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Idempotencia del re-fetch                                                  */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Ventana de idempotencia (ms) para el trabajo caro de `create|update`.
+ *
+ * Por qué existe: sincronizar una actividad cuesta 3 llamadas a Strava (detail
+ * + zones + streams) contra un límite de 200/15min y 2000/día. Y el mismo
+ * `object_id` nos puede llegar varias veces seguidas por dos motivos:
+ *   1. Reintentos: Strava reintenta el evento hasta 3 veces si no ve un 200 en
+ *      <2s (ya lo evitamos respondiendo antes de procesar, pero un cold start
+ *      o un hipo de plataforma todavía puede disparar uno).
+ *   2. "Varios eventos por guardado": un único guardado del atleta genera
+ *      varios eventos porque Strava actualiza atributos de forma asíncrona.
+ * Sin freno, cada duplicado multiplica ×3 el consumo de rate limit.
+ *
+ * Por qué 60s: es un orden de magnitud más que la ráfaga (reintentos y eventos
+ * del mismo guardado llegan en segundos) y un orden de magnitud menos que el
+ * tiempo humano de volver a Strava a editar la actividad. Y es un techo duro:
+ * pasada la ventana SIEMPRE se re-sincroniza, así que ningún desfase de reloj
+ * ni error de lógica puede dejar datos rancios de forma permanente.
+ */
+const SYNC_DEDUPE_WINDOW_MS = 60_000;
+
+/**
+ * ¿Este evento es un duplicado de un trabajo que acabamos de hacer?
+ *
+ * Exige DOS condiciones (AND), y la segunda es la que protege las ediciones
+ * legítimas:
+ *
+ *  1. `fetched_at` dentro de `SYNC_DEDUPE_WINDOW_MS` → el trabajo caro se hizo
+ *     hace nada.
+ *  2. `fetched_at >= event_time` → nuestra foto de la actividad es POSTERIOR al
+ *     instante en que Strava generó el evento, luego ya incluye lo que el
+ *     evento anuncia.
+ *
+ * La condición (2) es lo que distingue un REINTENTO de una EDICIÓN POSTERIOR:
+ * un reintento repite el `event_time` original (siempre anterior a nuestro
+ * fetch, porque fetcheamos *después* de recibirlo), mientras que una edición
+ * real del atleta trae un `event_time` nuevo y mayor que `fetched_at`. Por eso
+ * una edición legítima NUNCA se descarta, ni siquiera si llega 5 segundos
+ * después de la creación — sólo se descarta lo que ya está reflejado.
+ *
+ * Fail-open: ante cualquier error/lectura rara devolvemos `false`. El dedup es
+ * un ahorro, nunca puede impedir una sincronización.
+ */
+async function wasSyncedRecently(
+  supabase: AdminSupabase,
+  activityId: number,
+  athleteId: string,
+  eventTimeSeconds: number,
+): Promise<boolean> {
+  const { data, error } = await supabase
+    .from("strava_activities")
+    .select("fetched_at")
+    .eq("id", activityId)
+    .eq("athlete_id", athleteId)
+    .maybeSingle();
+  if (error || !data) return false;
+
+  const fetchedAtMs = new Date(
+    (data as { fetched_at: string | null }).fetched_at ?? "",
+  ).getTime();
+  if (!Number.isFinite(fetchedAtMs)) return false;
+
+  // (1) ventana: negativo = fetched_at en el futuro (reloj raro) → procesamos.
+  const ageMs = Date.now() - fetchedAtMs;
+  if (ageMs < 0 || ageMs >= SYNC_DEDUPE_WINDOW_MS) return false;
+
+  // (2) nuestra foto ya es posterior al evento. NaN (event_time ausente en un
+  // evento forjado/malformado) hace false la comparación → procesamos.
+  return fetchedAtMs >= eventTimeSeconds * 1000;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -384,17 +474,41 @@ export async function handleStravaEvent(
   // 403 si no es suya) y se persiste bajo `conn.athlete_id`, nunca bajo un id que
   // venga en el evento. Un evento forjado, en el peor caso, re-sincroniza una
   // actividad que ya es del propio owner; no puede escribir sobre otro atleta.
-  const conn = await getValidToken(supabase, event.owner_id);
+  const conn = await loadConnection(supabase, event.owner_id);
   if (!conn) {
     console.warn("[strava.webhook] sin conexion para owner", event.owner_id);
     return;
   }
-  await syncActivityFromStrava(supabase, conn, event.object_id);
-  revalidateTag(stravaAthleteTag(conn.athlete_id), "max");
+
+  // IDEMPOTENCIA: antes de gastar red (refresh + detail + zones + streams),
+  // comprobamos si este evento ya está reflejado en lo que guardamos. Corta la
+  // tormenta de reintentos y los eventos repetidos de un mismo guardado.
+  if (
+    await wasSyncedRecently(
+      supabase,
+      event.object_id,
+      conn.athlete_id,
+      event.event_time,
+    )
+  ) {
+    console.info(
+      "[strava.webhook] omitido por duplicado (sincronizado hace <60s y posterior al evento)",
+      event.object_id,
+      "athlete",
+      conn.athlete_id,
+      "aspect",
+      event.aspect_type,
+    );
+    return;
+  }
+
+  const fresh = await ensureFreshToken(supabase, conn);
+  await syncActivityFromStrava(supabase, fresh, event.object_id);
+  revalidateTag(stravaAthleteTag(fresh.athlete_id), "max");
   console.info(
     "[strava.webhook] synced",
     event.object_id,
     "athlete",
-    conn.athlete_id,
+    fresh.athlete_id,
   );
 }
