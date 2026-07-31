@@ -72,7 +72,9 @@ export default async function WebhookAdminPage({
   const callbackUrl =
     (process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") ??
       "http://localhost:3000") + "/api/strava/webhook";
-  const hasServiceRole = !!process.env.SUPABASE_SERVICE_ROLE_KEY;
+  // El webhook ya no usa service role: escribe con la clave anon a través de
+  // las RPCs `strava_webhook_*`, que se autorizan con este secreto.
+  const hasDbSecret = !!process.env.STRAVA_WEBHOOK_DB_SECRET;
   const hasVerifyToken = !!process.env.STRAVA_WEBHOOK_VERIFY_TOKEN;
 
   return (
@@ -169,15 +171,17 @@ export default async function WebhookAdminPage({
                   variant="brand"
                   size="md"
                   formAware
-                  disabled={!hasServiceRole || !hasVerifyToken}
+                  disabled={!hasDbSecret || !hasVerifyToken}
                 >
                   Activar webhook
                 </Button>
               </form>
-              {!hasServiceRole && (
+              {!hasDbSecret && (
                 <EnvWarning>
-                  Falta <code>SUPABASE_SERVICE_ROLE_KEY</code> en Vercel — el
-                  webhook necesita escribir en la BD sin sesión de usuario.
+                  Falta <code>STRAVA_WEBHOOK_DB_SECRET</code> en Vercel — es lo
+                  que autoriza al webhook a escribir en la BD sin sesión de
+                  usuario. Tiene que coincidir con el secreto sembrado en la BD
+                  (<code>private.set_webhook_secret</code>).
                 </EnvWarning>
               )}
               {!hasVerifyToken && (

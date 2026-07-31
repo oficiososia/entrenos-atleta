@@ -2,7 +2,7 @@ import "server-only";
 
 import { revalidateTag } from "next/cache";
 
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createWebhookClient, type WebhookClient } from "@/lib/supabase/webhook";
 import type { Json } from "@/lib/database.types";
 import { refreshToken, STRAVA_API_BASE } from "./oauth";
 import { stravaAthleteTag } from "./cached-queries";
@@ -149,10 +149,18 @@ function resampleStreams(raw: StravaStreams): CompactStreams | null {
 }
 
 /* -------------------------------------------------------------------------- */
-/* Token management (service-role)                                            */
+/* Acceso a BD: RPCs `strava_webhook_*` (security definer), clave anon         */
 /* -------------------------------------------------------------------------- */
 
-type AdminSupabase = ReturnType<typeof createAdminClient>;
+/**
+ * Nada de esto usa ya el service role. El webhook habla con la BD como `anon` y
+ * cada operación es una RPC `security definer` que valida por dentro el secreto
+ * `STRAVA_WEBHOOK_DB_SECRET` y DERIVA el `athlete_id` del `owner_id` del evento.
+ *
+ * Consecuencia de diseño: es imposible, desde aquí, escribir o borrar datos de
+ * un atleta que no sea el dueño de esa conexión de Strava — no porque este
+ * fichero lo compruebe, sino porque el `athlete_id` nunca viaja como argumento.
+ */
 
 /**
  * Lee la conexión del owner SIN tocar la red. Separado de `ensureFreshToken`
@@ -162,23 +170,24 @@ type AdminSupabase = ReturnType<typeof createAdminClient>;
  * sería justo el gasto que intentamos evitar.
  */
 async function loadConnection(
-  supabase: AdminSupabase,
+  { supabase, secret }: WebhookClient,
   stravaAthleteId: number,
 ): Promise<ConnRow | null> {
-  const { data, error } = await supabase
-    .from("strava_connections")
-    .select(
-      "athlete_id, strava_athlete_id, access_token, refresh_token, expires_at",
-    )
-    .eq("strava_athlete_id", stravaAthleteId)
-    .maybeSingle();
-  if (error || !data) return null;
-  return data as ConnRow;
+  const { data, error } = await supabase.rpc("strava_webhook_get_connection", {
+    p_secret: secret,
+    p_owner_id: stravaAthleteId,
+  });
+  if (error) {
+    throw new Error(`get connection ${stravaAthleteId}: ${error.message}`);
+  }
+  const row = data?.[0];
+  if (!row) return null;
+  return row as ConnRow;
 }
 
 /** Devuelve la conexión con un access_token válido, refrescándolo si caduca ya. */
 async function ensureFreshToken(
-  supabase: AdminSupabase,
+  client: WebhookClient,
   row: ConnRow,
 ): Promise<ConnRow> {
   const stravaAthleteId = row.strava_athlete_id;
@@ -187,15 +196,16 @@ async function ensureFreshToken(
   // Refresh
   const fresh = await refreshToken(row.refresh_token);
   const newExpiresAt = new Date(fresh.expires_at * 1000).toISOString();
-  await supabase
-    .from("strava_connections")
-    .update({
-      access_token: fresh.access_token,
-      refresh_token: fresh.refresh_token,
-      expires_at: newExpiresAt,
-      updated_at: new Date().toISOString(),
-    })
-    .eq("strava_athlete_id", stravaAthleteId);
+  const { error } = await client.supabase.rpc("strava_webhook_update_tokens", {
+    p_secret: client.secret,
+    p_owner_id: stravaAthleteId,
+    p_access_token: fresh.access_token,
+    p_refresh_token: fresh.refresh_token,
+    p_expires_at: newExpiresAt,
+  });
+  if (error) {
+    throw new Error(`update tokens ${stravaAthleteId}: ${error.message}`);
+  }
   return {
     ...row,
     access_token: fresh.access_token,
@@ -215,16 +225,17 @@ async function ensureFreshToken(
  * atleta dueño de la conexión.
  */
 async function resolveConnectionAthleteId(
-  supabase: AdminSupabase,
+  { supabase, secret }: WebhookClient,
   stravaAthleteId: number,
 ): Promise<string | null> {
-  const { data, error } = await supabase
-    .from("strava_connections")
-    .select("athlete_id")
-    .eq("strava_athlete_id", stravaAthleteId)
-    .maybeSingle();
-  if (error || !data) return null;
-  return (data as { athlete_id: string }).athlete_id;
+  const { data, error } = await supabase.rpc("strava_webhook_resolve_athlete", {
+    p_secret: secret,
+    p_owner_id: stravaAthleteId,
+  });
+  if (error) {
+    throw new Error(`resolve athlete ${stravaAthleteId}: ${error.message}`);
+  }
+  return data ?? null;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -275,22 +286,24 @@ const SYNC_DEDUPE_WINDOW_MS = 60_000;
  * un ahorro, nunca puede impedir una sincronización.
  */
 async function wasSyncedRecently(
-  supabase: AdminSupabase,
+  { supabase, secret }: WebhookClient,
   activityId: number,
-  athleteId: string,
+  stravaAthleteId: number,
   eventTimeSeconds: number,
 ): Promise<boolean> {
-  const { data, error } = await supabase
-    .from("strava_activities")
-    .select("fetched_at")
-    .eq("id", activityId)
-    .eq("athlete_id", athleteId)
-    .maybeSingle();
+  // La RPC acota la lectura al atleta dueño de esa conexión: no se puede
+  // sondear el `fetched_at` de la actividad de otro.
+  const { data, error } = await supabase.rpc(
+    "strava_webhook_activity_fetched_at",
+    {
+      p_secret: secret,
+      p_owner_id: stravaAthleteId,
+      p_activity_id: activityId,
+    },
+  );
   if (error || !data) return false;
 
-  const fetchedAtMs = new Date(
-    (data as { fetched_at: string | null }).fetched_at ?? "",
-  ).getTime();
+  const fetchedAtMs = new Date(data).getTime();
   if (!Number.isFinite(fetchedAtMs)) return false;
 
   // (1) ventana: negativo = fetched_at en el futuro (reloj raro) → procesamos.
@@ -307,7 +320,7 @@ async function wasSyncedRecently(
 /* -------------------------------------------------------------------------- */
 
 async function syncActivityFromStrava(
-  supabase: AdminSupabase,
+  { supabase, secret }: WebhookClient,
   conn: ConnRow,
   activityId: number,
 ): Promise<void> {
@@ -317,41 +330,43 @@ async function syncActivityFromStrava(
     `/activities/${activityId}?include_all_efforts=true`,
   );
 
-  // 2) Upsert summary (bypass RLS via service role)
-  const { error: aErr } = await supabase.from("strava_activities").upsert({
-    id: detail.id,
-    athlete_id: conn.athlete_id,
-    start_date: detail.start_date,
-    start_date_local: detail.start_date_local,
-    name: detail.name ?? null,
-    sport_type: detail.sport_type ?? null,
-    distance_m: detail.distance ?? null,
-    moving_time_s: detail.moving_time ?? null,
-    elapsed_time_s: detail.elapsed_time ?? null,
-    total_elevation_gain: detail.total_elevation_gain ?? null,
-    average_speed_ms: detail.average_speed ?? null,
-    max_speed: detail.max_speed ?? null,
-    average_cadence: detail.average_cadence ?? null,
-    average_heartrate: detail.average_heartrate ?? null,
-    max_heartrate: detail.max_heartrate ?? null,
-    average_watts: detail.average_watts ?? null,
-    weighted_average_watts: detail.weighted_average_watts ?? null,
-    max_watts: detail.max_watts ?? null,
-    kilojoules: detail.kilojoules ?? null,
-    calories: detail.calories ?? null,
-    has_heartrate: !!detail.has_heartrate,
-    trainer: !!detail.trainer,
-    commute: !!detail.commute,
-    device_watts: detail.device_watts ?? null,
-    pool_length: detail.pool_length ?? null,
-    average_swim_cadence: detail.average_swim_cadence ?? null,
-    description: detail.description ?? null,
-    suffer_score: detail.suffer_score ?? null,
-    device_name: detail.device_name ?? null,
-    gear_id: detail.gear_id ?? null,
-    map_polyline:
+  // 2) Upsert summary. El `athlete_id` NO se manda: la RPC lo deriva del
+  // `owner_id`, así que la actividad sólo puede caer bajo el atleta dueño de
+  // esta conexión de Strava.
+  const { error: aErr } = await supabase.rpc("strava_webhook_upsert_activity", {
+    p_secret: secret,
+    p_owner_id: conn.strava_athlete_id,
+    p_id: detail.id,
+    p_start_date: detail.start_date,
+    p_start_date_local: detail.start_date_local,
+    p_name: detail.name ?? null,
+    p_sport_type: detail.sport_type ?? null,
+    p_distance_m: detail.distance ?? null,
+    p_moving_time_s: detail.moving_time ?? null,
+    p_elapsed_time_s: detail.elapsed_time ?? null,
+    p_total_elevation_gain: detail.total_elevation_gain ?? null,
+    p_average_speed_ms: detail.average_speed ?? null,
+    p_max_speed: detail.max_speed ?? null,
+    p_average_cadence: detail.average_cadence ?? null,
+    p_average_heartrate: detail.average_heartrate ?? null,
+    p_max_heartrate: detail.max_heartrate ?? null,
+    p_average_watts: detail.average_watts ?? null,
+    p_weighted_average_watts: detail.weighted_average_watts ?? null,
+    p_max_watts: detail.max_watts ?? null,
+    p_kilojoules: detail.kilojoules ?? null,
+    p_calories: detail.calories ?? null,
+    p_has_heartrate: !!detail.has_heartrate,
+    p_trainer: !!detail.trainer,
+    p_commute: !!detail.commute,
+    p_device_watts: detail.device_watts ?? null,
+    p_pool_length: detail.pool_length ?? null,
+    p_average_swim_cadence: detail.average_swim_cadence ?? null,
+    p_description: detail.description ?? null,
+    p_suffer_score: detail.suffer_score ?? null,
+    p_device_name: detail.device_name ?? null,
+    p_gear_id: detail.gear_id ?? null,
+    p_map_polyline:
       detail.map?.summary_polyline ?? detail.map?.polyline ?? null,
-    fetched_at: new Date().toISOString(),
   });
   if (aErr) throw new Error(`upsert summary: ${aErr.message}`);
 
@@ -372,18 +387,23 @@ async function syncActivityFromStrava(
     zones.find((z) => z.type === "power")?.distribution_buckets ?? null;
   const streams = resampleStreams(streamsRaw);
 
-  const { error: dErr } = await supabase
-    .from("strava_activity_details")
-    .upsert({
-      activity_id: detail.id,
-      hr_zone_buckets: (hrBuckets as Json | null) ?? null,
-      power_zone_buckets: (powerBuckets as Json | null) ?? null,
-      splits_metric: (detail.splits_metric as Json | null) ?? null,
-      best_efforts: (detail.best_efforts as Json | null) ?? null,
-      streams: (streams as Json | null) ?? null,
-      laps: (detail.laps as Json | null) ?? null,
-      updated_at: new Date().toISOString(),
-    });
+  // La RPC comprueba que la actividad es del atleta de esta conexión antes de
+  // escribir. El upsert directo que sustituye sólo filtraba por `activity_id`,
+  // sin mirar de quién era.
+  const { error: dErr } = await supabase.rpc(
+    "strava_webhook_upsert_activity_details",
+    {
+      p_secret: secret,
+      p_owner_id: conn.strava_athlete_id,
+      p_activity_id: detail.id,
+      p_hr_zone_buckets: (hrBuckets as Json | null) ?? null,
+      p_power_zone_buckets: (powerBuckets as Json | null) ?? null,
+      p_splits_metric: (detail.splits_metric as Json | null) ?? null,
+      p_best_efforts: (detail.best_efforts as Json | null) ?? null,
+      p_streams: (streams as Json | null) ?? null,
+      p_laps: (detail.laps as Json | null) ?? null,
+    },
+  );
   if (dErr) throw new Error(`upsert detail: ${dErr.message}`);
 }
 
@@ -394,28 +414,32 @@ async function syncActivityFromStrava(
 export async function handleStravaEvent(
   event: StravaWebhookEvent,
 ): Promise<void> {
-  const supabase = createAdminClient();
+  const client = createWebhookClient();
+  const { supabase, secret } = client;
 
   // Deauthorization: sólo borramos la conexión si EXISTE una para ese owner_id.
   // Así no operamos a ciegas sobre owner_id desconocidos/forjados.
+  //
+  // Una sola llamada: la RPC borra y devuelve el `athlete_id` afectado (NULL si
+  // no había conexión). Antes eran dos viajes —resolver y luego borrar— con una
+  // ventana entre medias en la que la conexión podía cambiar.
   if (
     event.object_type === "athlete" &&
     event.updates?.authorized === "false"
   ) {
-    const athleteId = await resolveConnectionAthleteId(supabase, event.owner_id);
+    const { data: athleteId, error: deErr } = await supabase.rpc(
+      "strava_webhook_delete_connection",
+      { p_secret: secret, p_owner_id: event.owner_id },
+    );
+    if (deErr) {
+      throw new Error(`deauth owner ${event.owner_id}: ${deErr.message}`);
+    }
     if (!athleteId) {
       console.warn(
         "[strava.webhook] deauth ignorado: sin conexion para owner",
         event.owner_id,
       );
       return;
-    }
-    const { error: deErr } = await supabase
-      .from("strava_connections")
-      .delete()
-      .eq("strava_athlete_id", event.owner_id);
-    if (deErr) {
-      throw new Error(`deauth owner ${event.owner_id}: ${deErr.message}`);
     }
     revalidateTag(stravaAthleteTag(athleteId), "max");
     console.info("[strava.webhook] deauth", event.owner_id, "athlete", athleteId);
@@ -430,7 +454,7 @@ export async function handleStravaEvent(
     // borrar actividades ajenas. Resolvemos primero la conexión del owner del
     // evento y acotamos el delete a `id` + `athlete_id`: si la actividad no
     // pertenece a ese owner (o no hay conexión), no se borra nada.
-    const athleteId = await resolveConnectionAthleteId(supabase, event.owner_id);
+    const athleteId = await resolveConnectionAthleteId(client, event.owner_id);
     if (!athleteId) {
       console.warn(
         "[strava.webhook] delete ignorado: sin conexion para owner",
@@ -440,11 +464,17 @@ export async function handleStravaEvent(
       );
       return;
     }
-    const { error: delErr, count } = await supabase
-      .from("strava_activities")
-      .delete({ count: "exact" })
-      .eq("id", event.object_id)
-      .eq("athlete_id", athleteId);
+    // El acotado a `id` + atleta dueño ya no lo hace este fichero con dos `.eq`:
+    // vive dentro de la RPC, que deriva el atleta del `owner_id`. Devuelve las
+    // filas borradas (0 = la actividad no era de ese owner).
+    const { data: count, error: delErr } = await supabase.rpc(
+      "strava_webhook_delete_activity",
+      {
+        p_secret: secret,
+        p_owner_id: event.owner_id,
+        p_activity_id: event.object_id,
+      },
+    );
     if (delErr) {
       throw new Error(`delete activity ${event.object_id}: ${delErr.message}`);
     }
@@ -474,7 +504,7 @@ export async function handleStravaEvent(
   // 403 si no es suya) y se persiste bajo `conn.athlete_id`, nunca bajo un id que
   // venga en el evento. Un evento forjado, en el peor caso, re-sincroniza una
   // actividad que ya es del propio owner; no puede escribir sobre otro atleta.
-  const conn = await loadConnection(supabase, event.owner_id);
+  const conn = await loadConnection(client, event.owner_id);
   if (!conn) {
     console.warn("[strava.webhook] sin conexion para owner", event.owner_id);
     return;
@@ -485,9 +515,9 @@ export async function handleStravaEvent(
   // tormenta de reintentos y los eventos repetidos de un mismo guardado.
   if (
     await wasSyncedRecently(
-      supabase,
+      client,
       event.object_id,
-      conn.athlete_id,
+      conn.strava_athlete_id,
       event.event_time,
     )
   ) {
@@ -502,8 +532,8 @@ export async function handleStravaEvent(
     return;
   }
 
-  const fresh = await ensureFreshToken(supabase, conn);
-  await syncActivityFromStrava(supabase, fresh, event.object_id);
+  const fresh = await ensureFreshToken(client, conn);
+  await syncActivityFromStrava(client, fresh, event.object_id);
   revalidateTag(stravaAthleteTag(fresh.athlete_id), "max");
   console.info(
     "[strava.webhook] synced",

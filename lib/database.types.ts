@@ -1633,6 +1633,93 @@ export type Database = {
         Args: { p_hr_zones: Json; p_power_zones: Json; p_stats: Json }
         Returns: undefined
       }
+      strava_webhook_activity_fetched_at: {
+        Args: { p_activity_id: number; p_owner_id: number; p_secret: string }
+        Returns: string | null
+      }
+      strava_webhook_delete_activity: {
+        Args: { p_activity_id: number; p_owner_id: number; p_secret: string }
+        Returns: number
+      }
+      strava_webhook_delete_connection: {
+        Args: { p_owner_id: number; p_secret: string }
+        Returns: string | null
+      }
+      strava_webhook_get_connection: {
+        Args: { p_owner_id: number; p_secret: string }
+        Returns: {
+          access_token: string
+          athlete_id: string
+          expires_at: string
+          refresh_token: string
+          strava_athlete_id: number
+        }[]
+      }
+      strava_webhook_resolve_athlete: {
+        Args: { p_owner_id: number; p_secret: string }
+        Returns: string | null
+      }
+      strava_webhook_update_tokens: {
+        Args: {
+          p_access_token: string
+          p_expires_at: string
+          p_owner_id: number
+          p_refresh_token: string
+          p_secret: string
+        }
+        Returns: undefined
+      }
+      strava_webhook_upsert_activity: {
+        Args: {
+          p_average_cadence: number | null
+          p_average_heartrate: number | null
+          p_average_speed_ms: number | null
+          p_average_swim_cadence: number | null
+          p_average_watts: number | null
+          p_calories: number | null
+          p_commute: boolean
+          p_description: string | null
+          p_device_name: string | null
+          p_device_watts: boolean | null
+          p_distance_m: number | null
+          p_elapsed_time_s: number | null
+          p_gear_id: string | null
+          p_has_heartrate: boolean
+          p_id: number
+          p_kilojoules: number | null
+          p_map_polyline: string | null
+          p_max_heartrate: number | null
+          p_max_speed: number | null
+          p_max_watts: number | null
+          p_moving_time_s: number | null
+          p_name: string | null
+          p_owner_id: number
+          p_pool_length: number | null
+          p_secret: string
+          p_sport_type: string | null
+          p_start_date: string
+          p_start_date_local: string
+          p_suffer_score: number | null
+          p_total_elevation_gain: number | null
+          p_trainer: boolean
+          p_weighted_average_watts: number | null
+        }
+        Returns: undefined
+      }
+      strava_webhook_upsert_activity_details: {
+        Args: {
+          p_activity_id: number
+          p_best_efforts: Json
+          p_hr_zone_buckets: Json
+          p_laps: Json
+          p_owner_id: number
+          p_power_zone_buckets: Json
+          p_secret: string
+          p_splits_metric: Json
+          p_streams: Json
+        }
+        Returns: undefined
+      }
       undo_accept_proposal: {
         Args: { p_proposal_id: string }
         Returns: boolean

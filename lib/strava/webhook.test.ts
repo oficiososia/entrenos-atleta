@@ -1,21 +1,25 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 /**
- * Tests del GUARD de propietario del webhook de Strava (fix P0/G07).
+ * Tests del webhook de Strava: guard de propietario e idempotencia del re-fetch.
  *
- * Strava no firma los eventos y los object_id/owner_id son enumerables, así que
- * la defensa contra eventos forjados es AUTORIZAR cada acción destructiva contra
- * la conexión del owner. Aquí probamos que un `delete` forjado sobre una
- * actividad ajena NO borra nada.
+ * Contexto de seguridad: Strava no firma los eventos y los object_id/owner_id
+ * son enumerables, así que la defensa contra eventos forjados es AUTORIZAR cada
+ * acción contra la conexión del owner.
  *
- * Mock ligero del cliente admin de Supabase: un builder encadenable
- * (`from().select().eq().maybeSingle()` y `from().delete().eq().eq()`) que además
- * es "thenable" para poder `await` la cadena de delete. Todo lo que tocaría red o
- * entorno (oauth, next/cache, cached-queries) va mockeado.
+ * Desde que el webhook dejó el service role, ese guard ya NO vive en este
+ * fichero sino dentro de las RPCs `strava_webhook_*` (security definer), que
+ * derivan el `athlete_id` del `owner_id`. Por eso los tests cambiaron de forma:
+ * antes comprobaban que el `.delete()` llevaba dos `.eq()`; ahora comprueban la
+ * propiedad que hace ese guard inevitable —que NINGUNA llamada puede elegir el
+ * atleta— y que el webhook respeta la respuesta de la RPC.
+ *
+ * Todo lo que tocaría red o entorno (oauth, next/cache, cached-queries) va
+ * mockeado, y el cliente de Supabase se reduce a un `rpc()` programable.
  */
 
 vi.mock("next/cache", () => ({ revalidateTag: vi.fn() }));
-vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: vi.fn() }));
+vi.mock("@/lib/supabase/webhook", () => ({ createWebhookClient: vi.fn() }));
 vi.mock("@/lib/strava/oauth", () => ({
   refreshToken: vi.fn(),
   STRAVA_API_BASE: "https://www.strava.com/api/v3",
@@ -25,48 +29,49 @@ vi.mock("@/lib/strava/cached-queries", () => ({
 }));
 
 import { handleStravaEvent, type StravaWebhookEvent } from "@/lib/strava/webhook";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createWebhookClient } from "@/lib/supabase/webhook";
 import { refreshToken } from "@/lib/strava/oauth";
 import { revalidateTag } from "next/cache";
 
 /* -------------------------------------------------------------------------- */
-/* Mock del query-builder de Supabase                                         */
+/* Mock del cliente: sólo `rpc()`                                             */
 /* -------------------------------------------------------------------------- */
 
-interface BuilderConfig {
-  /** Resultado de `.maybeSingle()` (para resolver la conexión del owner). */
-  maybeSingle?: { data: unknown; error: unknown };
-  /** Resultado al `await` la cadena (delete/update con `{ count }`). */
-  terminal?: { error: unknown; count?: number };
+const SECRET = "secreto-de-pruebas-con-longitud-suficiente";
+
+type RpcResult = { data?: unknown; error?: unknown };
+
+/**
+ * Devuelve un cliente cuyo `rpc(fn, args)` resuelve según `results[fn]`.
+ * Una función no declarada explota: así un cambio que llame a una RPC nueva
+ * (o que se salte una) no pasa desapercibido.
+ */
+function makeClient(results: Record<string, RpcResult>) {
+  const rpc = vi.fn(async (fn: string) => {
+    const r = results[fn];
+    if (!r) throw new Error(`RPC inesperada en el mock: ${fn}`);
+    return { data: r.data ?? null, error: r.error ?? null };
+  });
+  return { supabase: { rpc }, secret: SECRET };
 }
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
-function makeBuilder(cfg: BuilderConfig) {
-  const b: any = {};
-  b.select = vi.fn(() => b);
-  b.delete = vi.fn(() => b);
-  b.update = vi.fn(() => b);
-  b.upsert = vi.fn(() => b);
-  b.eq = vi.fn(() => b);
-  b.maybeSingle = vi.fn(() =>
-    Promise.resolve(cfg.maybeSingle ?? { data: null, error: null }),
+function install(results: Record<string, RpcResult>) {
+  const client = makeClient(results);
+  vi.mocked(createWebhookClient).mockReturnValue(
+    client as unknown as ReturnType<typeof createWebhookClient>,
   );
-  // Thenable: `await from(...).delete().eq().eq()` resuelve el terminal.
-  b.then = (onF: (v: unknown) => unknown, onR?: (e: unknown) => unknown) =>
-    Promise.resolve(cfg.terminal ?? { error: null, count: 0 }).then(onF, onR);
-  return b;
+  return client;
 }
 
-function makeClient(tables: Record<string, ReturnType<typeof makeBuilder>>) {
-  return {
-    from: vi.fn((table: string) => {
-      const t = tables[table];
-      if (!t) throw new Error(`tabla inesperada en el mock: ${table}`);
-      return t;
-    }),
-  };
+/** Llamadas hechas a una RPC concreta, con sus argumentos. */
+function callsTo(
+  client: ReturnType<typeof makeClient>,
+  fn: string,
+): Record<string, unknown>[] {
+  return client.supabase.rpc.mock.calls
+    .filter((c: unknown[]) => c[0] === fn)
+    .map((c: unknown[]) => (c[1] ?? {}) as Record<string, unknown>);
 }
-/* eslint-enable @typescript-eslint/no-explicit-any */
 
 const baseDeleteEvent: StravaWebhookEvent = {
   aspect_type: "delete",
@@ -86,67 +91,117 @@ afterEach(() => {
 });
 
 /* -------------------------------------------------------------------------- */
+/* Invariante estructural: nadie puede elegir el atleta ni saltarse el secreto */
+/* -------------------------------------------------------------------------- */
+
+describe("handleStravaEvent — contrato de las RPCs", () => {
+  it("ninguna llamada manda un athlete_id: siempre se deriva del owner_id", async () => {
+    const client = install({
+      strava_webhook_resolve_athlete: { data: "athlete-A" },
+      strava_webhook_delete_activity: { data: 1 },
+    });
+
+    await handleStravaEvent(baseDeleteEvent);
+
+    const args = client.supabase.rpc.mock.calls.map(
+      (c: unknown[]) => (c[1] ?? {}) as Record<string, unknown>,
+    );
+    expect(args.length).toBeGreaterThan(0);
+    for (const a of args) {
+      // El atleta interno nunca viaja como argumento — si viajase, un evento
+      // forjado podría apuntar a la cuenta de otro.
+      expect(Object.keys(a)).not.toContain("p_athlete_id");
+      // Y toda RPC va autorizada con el secreto de servidor.
+      expect(a.p_secret).toBe(SECRET);
+      expect(a.p_owner_id).toBe(baseDeleteEvent.owner_id);
+    }
+  });
+});
+
+/* -------------------------------------------------------------------------- */
 /* Guard: borrado de actividad ajena NO procede                               */
 /* -------------------------------------------------------------------------- */
 
 describe("handleStravaEvent — guard de propietario en delete", () => {
   it("owner SIN conexión: no se intenta borrar la actividad en absoluto", async () => {
-    const connections = makeBuilder({ maybeSingle: { data: null, error: null } });
-    const activities = makeBuilder({ terminal: { error: null, count: 0 } });
-    vi.mocked(createAdminClient).mockReturnValue(
-      makeClient({
-        strava_connections: connections,
-        strava_activities: activities,
-      }) as unknown as ReturnType<typeof createAdminClient>,
-    );
+    const client = install({
+      strava_webhook_resolve_athlete: { data: null },
+    });
 
     await handleStravaEvent(baseDeleteEvent);
 
-    // Se consultó la conexión del owner...
-    expect(connections.select).toHaveBeenCalled();
-    // ...y al no existir, NUNCA se llama al delete de actividades ni se revalida.
-    expect(activities.delete).not.toHaveBeenCalled();
+    // Se resolvió la conexión del owner...
+    expect(callsTo(client, "strava_webhook_resolve_athlete")).toHaveLength(1);
+    // ...y al no existir, NUNCA se llama al borrado ni se revalida.
+    expect(callsTo(client, "strava_webhook_delete_activity")).toHaveLength(0);
     expect(revalidateTag).not.toHaveBeenCalled();
   });
 
-  it("owner conectado pero id ajeno (count 0): el delete se acota a id+athlete_id y no revalida", async () => {
-    const connections = makeBuilder({
-      maybeSingle: { data: { athlete_id: "athlete-A" }, error: null },
+  it("owner conectado pero id ajeno (0 filas): no revalida", async () => {
+    const client = install({
+      strava_webhook_resolve_athlete: { data: "athlete-A" },
+      strava_webhook_delete_activity: { data: 0 },
     });
-    const activities = makeBuilder({ terminal: { error: null, count: 0 } });
-    vi.mocked(createAdminClient).mockReturnValue(
-      makeClient({
-        strava_connections: connections,
-        strava_activities: activities,
-      }) as unknown as ReturnType<typeof createAdminClient>,
-    );
 
     await handleStravaEvent({ ...baseDeleteEvent, owner_id: 555 });
 
-    // El delete existe pero está acotado a id + athlete_id (dos .eq).
-    expect(activities.delete).toHaveBeenCalledWith({ count: "exact" });
-    const eqFields = activities.eq.mock.calls.map((c: unknown[]) => c[0]);
-    expect(eqFields).toContain("id");
-    expect(eqFields).toContain("athlete_id");
-    // count 0 → la actividad no era del owner → no se revalida caché.
+    // El borrado se pide acotado al owner del evento y a esa actividad.
+    expect(callsTo(client, "strava_webhook_delete_activity")).toEqual([
+      {
+        p_secret: SECRET,
+        p_owner_id: 555,
+        p_activity_id: baseDeleteEvent.object_id,
+      },
+    ]);
+    // 0 filas → la actividad no era del owner → no se revalida caché.
     expect(revalidateTag).not.toHaveBeenCalled();
   });
 
-  it("delete legítimo (actividad del propio owner, count 1): borra y revalida", async () => {
-    const connections = makeBuilder({
-      maybeSingle: { data: { athlete_id: "athlete-A" }, error: null },
+  it("delete legítimo (1 fila): borra y revalida", async () => {
+    install({
+      strava_webhook_resolve_athlete: { data: "athlete-A" },
+      strava_webhook_delete_activity: { data: 1 },
     });
-    const activities = makeBuilder({ terminal: { error: null, count: 1 } });
-    vi.mocked(createAdminClient).mockReturnValue(
-      makeClient({
-        strava_connections: connections,
-        strava_activities: activities,
-      }) as unknown as ReturnType<typeof createAdminClient>,
-    );
 
     await handleStravaEvent({ ...baseDeleteEvent, owner_id: 555, object_id: 999 });
 
-    expect(activities.delete).toHaveBeenCalled();
+    expect(revalidateTag).toHaveBeenCalledWith("strava:athlete:athlete-A", "max");
+  });
+});
+
+/* -------------------------------------------------------------------------- */
+/* Desautorización (athlete.update con authorized=false)                      */
+/* -------------------------------------------------------------------------- */
+
+const deauthEvent: StravaWebhookEvent = {
+  aspect_type: "update",
+  event_time: 1_700_000_000,
+  object_id: 424_242,
+  object_type: "athlete",
+  owner_id: 424_242,
+  subscription_id: 1,
+  updates: { authorized: "false" },
+};
+
+describe("handleStravaEvent — desautorización", () => {
+  it("sin conexión para ese owner: no revalida nada", async () => {
+    install({ strava_webhook_delete_connection: { data: null } });
+
+    await handleStravaEvent(deauthEvent);
+
+    expect(revalidateTag).not.toHaveBeenCalled();
+  });
+
+  it("con conexión: borra y revalida el atleta que devuelve la RPC", async () => {
+    const client = install({
+      strava_webhook_delete_connection: { data: "athlete-A" },
+    });
+
+    await handleStravaEvent(deauthEvent);
+
+    expect(callsTo(client, "strava_webhook_delete_connection")).toEqual([
+      { p_secret: SECRET, p_owner_id: deauthEvent.owner_id },
+    ]);
     expect(revalidateTag).toHaveBeenCalledWith("strava:athlete:athlete-A", "max");
   });
 });
@@ -206,24 +261,22 @@ function stubStravaFetch() {
   return fetchMock;
 }
 
+/** RPCs necesarias para un sync completo, con `fetched_at` parametrizable. */
+function syncResults(fetchedAt: string | null): Record<string, RpcResult> {
+  return {
+    strava_webhook_get_connection: { data: [freshConnRow()] },
+    strava_webhook_activity_fetched_at: { data: fetchedAt },
+    strava_webhook_upsert_activity: { data: null },
+    strava_webhook_upsert_activity_details: { data: null },
+  };
+}
+
 describe("handleStravaEvent — idempotencia del re-fetch (create|update)", () => {
   it("evento duplicado dentro de la ventana: NO re-sincroniza (0 llamadas a Strava)", async () => {
-    const connections = makeBuilder({
-      maybeSingle: { data: freshConnRow(), error: null },
-    });
     // Sincronizada hace 5s; el evento se generó hace 20s → nuestra foto ya es
     // posterior al evento ⇒ es un reintento / duplicado del mismo guardado.
-    const activities = makeBuilder({
-      maybeSingle: {
-        data: { fetched_at: new Date(Date.now() - 5_000).toISOString() },
-        error: null,
-      },
-    });
-    vi.mocked(createAdminClient).mockReturnValue(
-      makeClient({
-        strava_connections: connections,
-        strava_activities: activities,
-      }) as unknown as ReturnType<typeof createAdminClient>,
+    const client = install(
+      syncResults(new Date(Date.now() - 5_000).toISOString()),
     );
     const fetchMock = stubStravaFetch();
 
@@ -232,35 +285,24 @@ describe("handleStravaEvent — idempotencia del re-fetch (create|update)", () =
       event_time: Math.floor((Date.now() - 20_000) / 1000),
     });
 
-    // Se consultó `fetched_at` acotado a id + athlete_id...
-    const eqFields = activities.eq.mock.calls.map((c: unknown[]) => c[0]);
-    expect(eqFields).toContain("id");
-    expect(eqFields).toContain("athlete_id");
+    // Se consultó `fetched_at` acotado al owner y a la actividad...
+    expect(callsTo(client, "strava_webhook_activity_fetched_at")).toEqual([
+      {
+        p_secret: SECRET,
+        p_owner_id: baseCreateEvent.owner_id,
+        p_activity_id: baseCreateEvent.object_id,
+      },
+    ]);
     // ...y se cortó ANTES de gastar nada: ni red, ni escritura, ni revalidación.
     expect(fetchMock).not.toHaveBeenCalled();
     expect(refreshToken).not.toHaveBeenCalled();
-    expect(activities.upsert).not.toHaveBeenCalled();
+    expect(callsTo(client, "strava_webhook_upsert_activity")).toHaveLength(0);
     expect(revalidateTag).not.toHaveBeenCalled();
   });
 
   it("edición legítima posterior (event_time > fetched_at): SÍ sincroniza aunque esté dentro de la ventana", async () => {
-    const connections = makeBuilder({
-      maybeSingle: { data: freshConnRow(), error: null },
-    });
-    const activities = makeBuilder({
-      maybeSingle: {
-        data: { fetched_at: new Date(Date.now() - 5_000).toISOString() },
-        error: null,
-      },
-      terminal: { error: null },
-    });
-    const details = makeBuilder({ terminal: { error: null } });
-    vi.mocked(createAdminClient).mockReturnValue(
-      makeClient({
-        strava_connections: connections,
-        strava_activities: activities,
-        strava_activity_details: details,
-      }) as unknown as ReturnType<typeof createAdminClient>,
+    const client = install(
+      syncResults(new Date(Date.now() - 5_000).toISOString()),
     );
     const fetchMock = stubStravaFetch();
 
@@ -274,29 +316,17 @@ describe("handleStravaEvent — idempotencia del re-fetch (create|update)", () =
 
     // No se descarta: se baja el detalle y se persiste.
     expect(fetchMock).toHaveBeenCalled();
-    expect(activities.upsert).toHaveBeenCalled();
+    expect(callsTo(client, "strava_webhook_upsert_activity")).toHaveLength(1);
+    expect(
+      callsTo(client, "strava_webhook_upsert_activity_details"),
+    ).toHaveLength(1);
     expect(revalidateTag).toHaveBeenCalledWith("strava:athlete:athlete-A", "max");
   });
 
   it("pasada la ventana: SÍ re-sincroniza aunque el evento sea viejo", async () => {
-    const connections = makeBuilder({
-      maybeSingle: { data: freshConnRow(), error: null },
-    });
     // Sincronizada hace 10 min → fuera de la ventana de 60s.
-    const activities = makeBuilder({
-      maybeSingle: {
-        data: { fetched_at: new Date(Date.now() - 600_000).toISOString() },
-        error: null,
-      },
-      terminal: { error: null },
-    });
-    const details = makeBuilder({ terminal: { error: null } });
-    vi.mocked(createAdminClient).mockReturnValue(
-      makeClient({
-        strava_connections: connections,
-        strava_activities: activities,
-        strava_activity_details: details,
-      }) as unknown as ReturnType<typeof createAdminClient>,
+    const client = install(
+      syncResults(new Date(Date.now() - 600_000).toISOString()),
     );
     const fetchMock = stubStravaFetch();
 
@@ -306,25 +336,11 @@ describe("handleStravaEvent — idempotencia del re-fetch (create|update)", () =
     });
 
     expect(fetchMock).toHaveBeenCalled();
-    expect(activities.upsert).toHaveBeenCalled();
+    expect(callsTo(client, "strava_webhook_upsert_activity")).toHaveLength(1);
   });
 
   it("actividad nunca vista: no hay dedup posible, sincroniza", async () => {
-    const connections = makeBuilder({
-      maybeSingle: { data: freshConnRow(), error: null },
-    });
-    const activities = makeBuilder({
-      maybeSingle: { data: null, error: null },
-      terminal: { error: null },
-    });
-    const details = makeBuilder({ terminal: { error: null } });
-    vi.mocked(createAdminClient).mockReturnValue(
-      makeClient({
-        strava_connections: connections,
-        strava_activities: activities,
-        strava_activity_details: details,
-      }) as unknown as ReturnType<typeof createAdminClient>,
-    );
+    const client = install(syncResults(null));
     const fetchMock = stubStravaFetch();
 
     await handleStravaEvent({
@@ -333,6 +349,23 @@ describe("handleStravaEvent — idempotencia del re-fetch (create|update)", () =
     });
 
     expect(fetchMock).toHaveBeenCalled();
-    expect(activities.upsert).toHaveBeenCalled();
+    expect(callsTo(client, "strava_webhook_upsert_activity")).toHaveLength(1);
+  });
+
+  it("el upsert manda el owner_id de la conexión, no uno del evento", async () => {
+    const client = install(syncResults(null));
+    stubStravaFetch();
+
+    // Evento cuyo owner_id coincide con la conexión (es el único caso posible:
+    // la conexión se busca por ese mismo owner_id).
+    await handleStravaEvent({
+      ...baseCreateEvent,
+      event_time: Math.floor(Date.now() / 1000),
+    });
+
+    const [args] = callsTo(client, "strava_webhook_upsert_activity");
+    expect(args.p_owner_id).toBe(freshConnRow().strava_athlete_id);
+    expect(args.p_id).toBe(baseCreateEvent.object_id);
+    expect(args.p_secret).toBe(SECRET);
   });
 });
