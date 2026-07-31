@@ -26,6 +26,16 @@ function creds(): { id: string; secret: string; verify: string } {
   return { id, secret, verify };
 }
 
+/**
+ * 303 explícito: sin esto, `NextResponse.redirect` conserva el método
+ * original (POST) al seguir la redirección, y la página de destino (que solo
+ * sirve GET) responde 405. 303 fuerza GET en el salto, que es lo que un
+ * post-then-redirect siempre quiere.
+ */
+function redirectTo(url: URL): NextResponse {
+  return NextResponse.redirect(url, 303);
+}
+
 async function listSubscriptions(): Promise<Subscription[]> {
   const { id, secret } = creds();
   const res = await fetch(
@@ -58,9 +68,7 @@ export async function POST(request: NextRequest) {
     if (action === "delete") {
       const subs = await listSubscriptions();
       if (subs.length === 0) {
-        return NextResponse.redirect(
-          new URL("/strava/webhook?info=ya-borrado", request.url),
-        );
+        return redirectTo(new URL("/strava/webhook?info=ya-borrado", request.url));
       }
       const { id, secret } = creds();
       const params = new URLSearchParams({ client_id: id, client_secret: secret });
@@ -70,24 +78,17 @@ export async function POST(request: NextRequest) {
       );
       if (!res.ok) {
         const err = await res.text();
-        return NextResponse.redirect(
-          new URL(
-            `/strava/webhook?error=${encodeURIComponent(err)}`,
-            request.url,
-          ),
+        return redirectTo(
+          new URL(`/strava/webhook?error=${encodeURIComponent(err)}`, request.url),
         );
       }
-      return NextResponse.redirect(
-        new URL("/strava/webhook?ok=desactivado", request.url),
-      );
+      return redirectTo(new URL("/strava/webhook?ok=desactivado", request.url));
     }
 
     // subscribe
     const existing = await listSubscriptions();
     if (existing.length > 0) {
-      return NextResponse.redirect(
-        new URL("/strava/webhook?info=ya-existe", request.url),
-      );
+      return redirectTo(new URL("/strava/webhook?info=ya-existe", request.url));
     }
     const { id, secret, verify } = creds();
     const body = new URLSearchParams({
@@ -108,19 +109,17 @@ export async function POST(request: NextRequest) {
         (json as { message?: string }).message ??
         (await res.text().catch(() => "")) ??
         "error desconocido";
-      return NextResponse.redirect(
+      return redirectTo(
         new URL(
           `/strava/webhook?error=${encodeURIComponent(JSON.stringify(detail))}`,
           request.url,
         ),
       );
     }
-    return NextResponse.redirect(
-      new URL("/strava/webhook?ok=activado", request.url),
-    );
+    return redirectTo(new URL("/strava/webhook?ok=activado", request.url));
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
-    return NextResponse.redirect(
+    return redirectTo(
       new URL(`/strava/webhook?error=${encodeURIComponent(msg)}`, request.url),
     );
   }
