@@ -1,31 +1,19 @@
 import type { DisciplineCode } from "@/lib/workouts/stringify";
 
-/** Metadatos visuales por disciplina interna. */
-export const DISCIPLINE_META: Record<
-  DisciplineCode,
-  { label: string; emoji: string; bg: string; fg: string; ring: string }
-> = {
-  natacion: {
-    label: "Natación",
-    emoji: "🏊",
-    bg: "bg-sky-100",
-    fg: "text-sky-800",
-    ring: "ring-sky-300",
-  },
-  ciclismo: {
-    label: "Ciclismo",
-    emoji: "🚴",
-    bg: "bg-orange-100",
-    fg: "text-orange-800",
-    ring: "ring-orange-300",
-  },
-  carrera: {
-    label: "Carrera",
-    emoji: "🏃",
-    bg: "bg-emerald-100",
-    fg: "text-emerald-800",
-    ring: "ring-emerald-300",
-  },
+/**
+ * Nombre legible de cada disciplina.
+ *
+ * Llevaba además `emoji` y una paleta propia (`bg`/`fg`/`ring` en clases fijas
+ * de Tailwind) — la QUINTA paleta de disciplina del repo, sin variante oscura
+ * y sin un solo consumidor: en toda la app solo se leía `.label`. El color de
+ * disciplina vive ahora en `lib/design/tokens.ts` (`DISCIPLINE_TEXT`/`_BG`),
+ * que sí tiene par claro/oscuro. Los emojis se sustituyeron hace tiempo por
+ * los iconos de `components/icons/sport.tsx`.
+ */
+export const DISCIPLINE_META: Record<DisciplineCode, { label: string }> = {
+  natacion: { label: "Natación" },
+  ciclismo: { label: "Ciclismo" },
+  carrera: { label: "Carrera" },
 };
 
 /** Mapea sport_type de Strava a la disciplina interna. */

@@ -44,7 +44,11 @@ export function SwimLengths({ rows }: { rows: SwimLengthRow[] }) {
               {r.swolf != null && (
                 <div className="mt-2 h-1.5 w-full rounded-full bg-[color:var(--color-surface-2)]">
                   <div
-                    className="h-full rounded-full bg-sky-500"
+                    // Magnitud (eficiencia SWOLF relativa), no intensidad: va
+                    // en el neutro de datos. Era `bg-sky-500`, el color viejo
+                    // de natación — teñir una barra de «cuánto» con el color
+                    // del deporte la hacía parecer una escala de zona.
+                    className="h-full rounded-full bg-data-bar"
                     style={{ width: `${100 - pctSwolf}%` }}
                   />
                 </div>

@@ -128,6 +128,13 @@ export function zoneHeight(zone: string | null): number {
     case 6:
       return 0.95;
     case 7:
+    case 8:
+      // La silueta SATURA aquí: por encima de VO2 la altura ya no distingue
+      // nada útil, y quien separa Z7 de Z8 es el COLOR (rojo claro contra
+      // rosa), no el alto. Z8 caía antes al `default` de 0.3 y se dibujaba
+      // como un muñón MÁS BAJO que un Z1 de recuperación: la zona más dura
+      // del plan parecía la más suave. Mismo origen que el resto del bug de
+      // zonas — el modelo de este repo solo tenía siete.
       return 1.0;
     default:
       return 0.3;
