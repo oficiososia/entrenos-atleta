@@ -1,6 +1,7 @@
 import Link from "next/link";
 import {
   Calendar,
+  CalendarCheck2,
   CalendarX2,
   CheckCircle2,
   ChevronLeft,
@@ -21,6 +22,7 @@ import {
   type CalendarDay,
   type CalendarMonth,
 } from "@/lib/athlete/calendar";
+import { fetchNextScheduledDate } from "@/lib/athlete/queries";
 import { formatDistance, formatDuration } from "@/lib/strava/format";
 import { WorkoutProfile } from "@/components/workout-profile";
 import { Badge } from "@/components/ui/badge";
@@ -73,6 +75,47 @@ const COMPLIANCE_PRIORITY: Record<CalendarComplianceKind, number> = {
   ok: 1,
   pending: 0,
 };
+
+/**
+ * Mes sin nada que enseñar. Igual que en la pantalla de inicio, son DOS
+ * situaciones distintas que se contaban como una: a un atleta con el plan
+ * entero montado —pero que arranca en septiembre— se le decía en agosto que
+ * su entrenador no había programado nada. Ahora, si hay entrenos por delante,
+ * se dice CUÁNDO y se ofrece el salto a ese mes, que además le ahorra ir
+ * pinchando la flecha a ciegas.
+ */
+async function EmptyMonth({ year, month }: { year: number; month: number }) {
+  // Último día del mes visible: buscamos el primer entreno POSTERIOR a él.
+  const lastOfMonth = `${year}-${pad2(month)}-31`;
+  const nextIso = await fetchNextScheduledDate(lastOfMonth);
+
+  if (!nextIso) {
+    return (
+      <EmptyState
+        icon={<CalendarX2 className="size-6" aria-hidden />}
+        title={`Sin entrenos en ${MONTH_NAMES[month - 1]}`}
+        description="Tu coach aún no ha programado entrenos para este mes y no hay actividades sincronizadas."
+      />
+    );
+  }
+
+  const [ny, nm, nd] = nextIso.split("-").map(Number);
+  return (
+    <EmptyState
+      icon={<CalendarCheck2 className="size-6" aria-hidden />}
+      title={`Sin entrenos en ${MONTH_NAMES[month - 1]}`}
+      description={`Tu plan continúa el ${nd} de ${MONTH_NAMES[nm - 1]}${ny !== year ? ` de ${ny}` : ""}. Este mes no tienes nada programado.`}
+      action={
+        <Link
+          href={`/calendario?ym=${nextIso.slice(0, 7)}`}
+          className="inline-flex min-h-11 items-center justify-center rounded-md border border-[color:var(--color-border)] px-4 text-sm font-medium text-[color:var(--color-fg)] transition-colors duration-150 hover:bg-[color:var(--color-surface-2)]"
+        >
+          Ir a {MONTH_NAMES[nm - 1]}
+        </Link>
+      }
+    />
+  );
+}
 
 function parseYm(input: string | undefined): { year: number; month: number } {
   const now = new Date();
@@ -479,11 +522,7 @@ export default async function CalendarPage({
 
       {!monthHasAny && (
         <div className="mb-4">
-          <EmptyState
-            icon={<CalendarX2 className="size-6" aria-hidden />}
-            title="Sin entrenos este mes"
-            description="Tu coach aún no ha programado entrenos para este mes y no hay actividades sincronizadas."
-          />
+          <EmptyMonth year={year} month={month} />
         </div>
       )}
 
