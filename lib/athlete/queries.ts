@@ -364,6 +364,41 @@ export interface LogAssignmentParams {
   feeling?: AthleteFeeling | null;
 }
 
+/**
+ * Fecha del PRIMER entreno programado a partir de `fromIso` (excluido), o
+ * `null` si no hay ninguno por delante.
+ *
+ * Existe para que la pantalla vacía pueda decir la verdad. La agenda solo mira
+ * ±7 días alrededor de hoy, así que un atleta cuyo plan arranca dentro de un
+ * mes veía «Aún no tienes entrenos — cuando tu coach te asigne entrenos
+ * aparecerán aquí»: le estábamos diciendo que su entrenador no había hecho
+ * nada, cuando en realidad tenía el plan entero montado y solo faltaba que
+ * llegara la fecha. Con esto se distingue «no hay plan» de «el plan empieza
+ * el día X», que son dos situaciones muy distintas para quien lo lee.
+ *
+ * `null` tambien cuando la consulta falla — el llamador no puede distinguirlo
+ * de «no hay nada», así que el error se registra aquí para que al menos quede
+ * rastro en el servidor.
+ */
+export async function fetchNextScheduledDate(
+  fromIso: string,
+): Promise<string | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("workout_assignments")
+    .select("scheduled_date")
+    .gt("scheduled_date", fromIso)
+    .order("scheduled_date", { ascending: true })
+    .limit(1)
+    .maybeSingle();
+
+  if (error) {
+    console.error("[fetchNextScheduledDate]", error);
+    return null;
+  }
+  return data?.scheduled_date ?? null;
+}
+
 export async function logAssignment(
   assignmentId: string,
   params: LogAssignmentParams,

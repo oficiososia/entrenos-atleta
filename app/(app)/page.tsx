@@ -1,9 +1,16 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { ArrowLeft, CalendarX2, Footprints, Target } from "lucide-react";
+import {
+  ArrowLeft,
+  CalendarCheck2,
+  CalendarX2,
+  Footprints,
+  Target,
+} from "lucide-react";
 
 import {
   fetchMyAssignments,
+  fetchNextScheduledDate,
   type AthleteAssignment,
 } from "@/lib/athlete/queries";
 import { getCurrentAthlete } from "@/lib/auth";
@@ -18,6 +25,7 @@ import {
   parseIso,
   relativeDay,
   todayIso as computeTodayIso,
+  weekdayLongFromIso,
   weekdayTinyFromIso,
   weeklySummary,
   weekIsosOf,
@@ -246,13 +254,59 @@ async function AgendaSections({ filterDate }: { filterDate: string | null }) {
       )}
 
       {!hero && groups.length === 0 && !filterDate && (
-        <EmptyState
-          icon={<CalendarX2 className="size-6" aria-hidden />}
-          title="Aún no tienes entrenos esta semana"
-          description="Cuando tu coach te asigne entrenos aparecerán aquí."
-        />
+        <EmptyWeek todayIso={todayIso} />
       )}
     </>
+  );
+}
+
+/**
+ * Semana sin entrenos. Son DOS situaciones distintas y hasta ahora se contaban
+ * como una sola: «tu coach no te ha asignado nada» se le mostraba también al
+ * atleta que tiene el plan entero montado y solo espera a que arranque. A quien
+ * tiene un Ironman con 38 semanas generadas, decirle que su entrenador no ha
+ * hecho nada no es un matiz: es lo contrario de la verdad.
+ */
+async function EmptyWeek({ todayIso }: { todayIso: string }) {
+  const nextIso = await fetchNextScheduledDate(todayIso);
+
+  if (!nextIso) {
+    return (
+      <EmptyState
+        icon={<CalendarX2 className="size-6" aria-hidden />}
+        title="Aún no tienes entrenos"
+        description="Cuando tu coach te asigne entrenos aparecerán aquí."
+      />
+    );
+  }
+
+  const days = Math.round(
+    (parseIso(nextIso).getTime() - parseIso(todayIso).getTime()) / 86_400_000,
+  );
+  const weeks = Math.floor(days / 7);
+  const cuando =
+    days <= 1
+      ? "mañana"
+      : days < 7
+        ? `en ${days} días`
+        : weeks === 1
+          ? "en 1 semana"
+          : `en ${weeks} semanas`;
+
+  return (
+    <EmptyState
+      icon={<CalendarCheck2 className="size-6" aria-hidden />}
+      title="Tu plan todavía no ha arrancado"
+      description={`Tu primer entreno es el ${weekdayLongFromIso(nextIso)} ${dayNum(nextIso)} de ${monthName(nextIso)} — ${cuando}. Hasta entonces no tienes nada programado.`}
+      action={
+        <Link
+          href={`/calendario?ym=${nextIso.slice(0, 7)}`}
+          className="inline-flex min-h-11 items-center justify-center rounded-md border border-[color:var(--color-border)] px-4 text-sm font-medium text-[color:var(--color-fg)] transition-colors duration-150 hover:bg-[color:var(--color-surface-2)]"
+        >
+          Ver el plan completo
+        </Link>
+      }
+    />
   );
 }
 
