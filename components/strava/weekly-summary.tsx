@@ -8,12 +8,6 @@ import { DISCIPLINE_META, sportToDiscipline } from "@/lib/strava/discipline";
 import { formatDistance, formatDuration } from "@/lib/strava/format";
 import type { DisciplineCode } from "@/lib/workouts/stringify";
 
-const SPORT_BAR_BG: Record<DisciplineCode, string> = {
-  natacion: "bg-sky-500",
-  ciclismo: "bg-orange-500",
-  carrera: "bg-emerald-500",
-};
-
 export interface ActivityForSummary {
   start_date_local: string;
   sport_type: string | null;
@@ -156,13 +150,13 @@ export function WeeklySummary({
                     <span>{formatDuration(t.time_s)}</span>
                   </div>
                 </div>
-                {/* Barra horizontal proporcional */}
+                {/* Barra horizontal proporcional. Mide CUÁNTA distancia, no a
+                    qué intensidad, así que va en el neutro de magnitud: la
+                    disciplina ya la dicen el icono y su color, y teñir la barra
+                    de disciplina hacía competir dos escalas en el mismo sitio. */}
                 <div className="h-1.5 w-full overflow-hidden rounded-full bg-[color:var(--color-surface-2)]">
                   <div
-                    className={cn(
-                      "h-full rounded-full transition-all duration-300",
-                      SPORT_BAR_BG[disc],
-                    )}
+                    className="h-full rounded-full bg-data-bar transition-all duration-300"
                     style={{ width: `${pct}%` }}
                   />
                 </div>

@@ -12,6 +12,8 @@
  *   - Los rest explicitos (R=...) se renderizan como barra-rest gris.
  */
 
+import { zoneColor as zoneTokenColor } from "@/lib/design/tokens";
+
 import type { Step, WorkoutStructure } from "./structure";
 
 export type BlockKind = "interval" | "rest" | "ramp" | "spacer";
@@ -132,19 +134,13 @@ export function zoneHeight(zone: string | null): number {
   }
 }
 
-/** Color por zona (consistente con HR_ZONE_COLORS de strava/zones.ts). */
-export const ZONE_COLORS: Record<string, string> = {
-  Z1: "#94A3B8",
-  Z2: "#60A5FA",
-  Z3: "#34D399",
-  Z4: "#F59E0B",
-  Z5: "#EF4444",
-  Z6: "#F97316",
-  Z7: "#EF4444",
-};
-
+/**
+ * Color de un bloque del perfil. Delega en `lib/design/tokens.ts` (fuente
+ * única) y solo añade lo que es propio de este dibujo: un bloque `rest` no es
+ * una zona, es la ausencia de esfuerzo, así que se pinta con el neutro del
+ * sistema en vez de con un color de intensidad.
+ */
 export function zoneColor(zone: string | null, kind: ProfileBlock["kind"]): string {
-  if (kind === "rest") return "#CBD5E1";
-  if (!zone) return "#94A3B8";
-  return ZONE_COLORS[zone] ?? "#94A3B8";
+  if (kind === "rest") return "var(--color-border)";
+  return zoneTokenColor(zone);
 }

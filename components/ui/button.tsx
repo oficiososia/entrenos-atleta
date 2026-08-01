@@ -32,12 +32,48 @@ const variantClasses: Record<Variant, string> = {
     "bg-[color:var(--color-success)] text-white hover:opacity-90",
 };
 
+/**
+ * Alturas por tamaño. Esta app se usa con el móvil en la mano, muchas veces
+ * mojado y al borde de la piscina: por debajo de `sm:` (640px) TODOS los
+ * tamaños miden 44px de alto, el mínimo táctil de Apple HIG y de WCAG 2.5.5
+ * (Target Size). A partir de `sm:` recuperan la densidad de escritorio, que
+ * es donde apretar sí compensa (ratón = precisión de un píxel).
+ *
+ * `lg` ya medía 44px: se queda igual en los dos lados.
+ */
 const sizeClasses: Record<Size, string> = {
-  sm: "h-8 px-3 text-xs",
-  md: "h-9 px-4 text-sm",
+  sm: "h-11 px-3 text-xs sm:h-8",
+  md: "h-11 px-4 text-sm sm:h-9",
   lg: "h-11 px-6 text-base",
-  icon: "size-9 p-0",
+  icon: "size-11 p-0 sm:size-9",
 };
+
+/**
+ * Clases compartidas por todas las variantes. `max-sm:min-w-11` cierra el otro
+ * eje del objetivo táctil: 44px de ANCHO en móvil, para que un botón con una
+ * etiqueta cortísima no acabe siendo una diana de 30px. Va con `max-sm:` (y no
+ * mobile-first con un reset en `sm:`) a propósito: `min-width` ganaría al
+ * `width` de `size-9` y deformaría el botón de icono en escritorio.
+ */
+const baseClasses =
+  "inline-flex cursor-pointer items-center justify-center gap-2 rounded-md font-medium transition-colors duration-150 max-sm:min-w-11 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-brand)] focus-visible:ring-offset-2";
+
+/**
+ * Las mismas clases del botón, para elementos que NO son `<button>` y no
+ * pueden serlo: un `<Link>` de navegación, por ejemplo. Sin esto cada pantalla
+ * se copia el string a mano y el suelo táctil de 44px se pierde en la copia.
+ */
+export function buttonClassName({
+  variant = "default",
+  size = "md",
+  className,
+}: {
+  variant?: Variant;
+  size?: Size;
+  className?: string;
+} = {}): string {
+  return cn(baseClasses, variantClasses[variant], sizeClasses[size], className);
+}
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
   function Button({ formAware, ...props }, ref) {
@@ -83,14 +119,7 @@ const BaseButton = forwardRef<HTMLButtonElement, Omit<ButtonProps, "formAware">>
       <button
         ref={ref}
         disabled={isDisabled}
-        className={cn(
-          "inline-flex cursor-pointer items-center justify-center gap-2 rounded-md font-medium transition-colors duration-150",
-          "disabled:cursor-not-allowed disabled:opacity-50",
-          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-brand)] focus-visible:ring-offset-2",
-          variantClasses[variant],
-          sizeClasses[size],
-          className,
-        )}
+        className={buttonClassName({ variant, size, className })}
         {...rest}
       >
         {isLoading && <Loader2 className="size-4 animate-spin" aria-hidden />}

@@ -106,17 +106,38 @@ export function ActivityMap({
           }}
         >
           <TileLayer url={tileUrl} attribution={attribution} />
+          {/* La ruta iba en el naranja de Strava (#FC4C02). Ese naranja ahora
+              significa UNA sola cosa —«esto te lleva a Strava»— y un recorrido
+              no es un enlace: es dato propio del atleta. Va al acento de
+              marca.
+
+              Leaflet acepta `var()` aquí porque su renderer SVG escribe el
+              color como atributo de presentación (`path.setAttribute('stroke',
+              options.color)`, leaflet-src.js:13322), y los atributos de
+              presentación se resuelven como CSS. No hace falta
+              `getComputedStyle`: además así el color sigue al tema solo. Esto
+              dejaría de valer si el mapa pasara a `preferCanvas`/`L.canvas()`,
+              donde el color va a `ctx.strokeStyle` y `var()` no resuelve. */}
           <Polyline
             positions={coords}
-            pathOptions={{ color: "#FC4C02", weight: 4, opacity: 0.9 }}
+            pathOptions={{ color: "var(--color-brand)", weight: 4, opacity: 0.9 }}
           />
+          {/* Inicio verde / fin rojo: el par de siempre en mapas de ruta.
+              El fin era #0F172A, casi negro — invisible sobre las teselas
+              oscuras del modo oscuro.
+
+              El aro NO usa --color-surface: su trabajo es despegar el punto de
+              las TESELAS, y las teselas cambian con el tema igual que la
+              superficie. --color-fg es el único token que va en sentido
+              contrario (tinta oscura sobre mapa claro, casi blanca sobre mapa
+              oscuro). */}
           <CircleMarker
             center={start}
             radius={6}
             pathOptions={{
-              color: "#ffffff",
+              color: "var(--color-fg)",
               weight: 2,
-              fillColor: "#10B981",
+              fillColor: "var(--color-success)",
               fillOpacity: 1,
             }}
           />
@@ -124,9 +145,9 @@ export function ActivityMap({
             center={end}
             radius={6}
             pathOptions={{
-              color: "#ffffff",
+              color: "var(--color-fg)",
               weight: 2,
-              fillColor: "#0F172A",
+              fillColor: "var(--color-danger)",
               fillOpacity: 1,
             }}
           />

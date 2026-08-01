@@ -1,3 +1,4 @@
+import { zoneFgColor } from "@/lib/design/tokens";
 import {
   flattenStructure,
   zoneColor,
@@ -67,7 +68,15 @@ export function WorkoutProfile({
           patternUnits="userSpaceOnUse"
           patternTransform="rotate(45)"
         >
-          <line x1="0" y1="0" x2="0" y2="4" stroke="#94A3B8" strokeWidth="1.5" strokeOpacity="0.5" />
+          <line
+            x1="0"
+            y1="0"
+            x2="0"
+            y2="4"
+            stroke="var(--color-fg-subtle)"
+            strokeWidth="1.5"
+            strokeOpacity="0.5"
+          />
         </pattern>
       </defs>
 
@@ -77,7 +86,7 @@ export function WorkoutProfile({
         x2={width}
         y1={height - padBottom + 0.5}
         y2={height - padBottom + 0.5}
-        stroke="#E5E7EB"
+        stroke="var(--color-border)"
         strokeWidth={1}
       />
 
@@ -95,7 +104,7 @@ export function WorkoutProfile({
               x2={cx}
               y1={padTop}
               y2={height - padBottom}
-              stroke="#94A3B8"
+              stroke="var(--color-fg-subtle)"
               strokeOpacity="0.4"
               strokeWidth="1"
               strokeDasharray="2 2"
@@ -116,7 +125,7 @@ export function WorkoutProfile({
               y={y}
               width={drawW}
               height={h}
-              fill={isRest ? "#CBD5E1" : zoneColor(b.zone, b.kind)}
+              fill={zoneColor(b.zone, b.kind)}
               fillOpacity={isRest ? 0.55 : 1}
               rx={1.5}
             />
@@ -139,7 +148,7 @@ export function WorkoutProfile({
                 textAnchor="middle"
                 fontSize="9"
                 fontWeight="700"
-                fill="white"
+                fill={zoneFgColor(b.zone)}
                 style={{ pointerEvents: "none" }}
               >
                 {b.zone}

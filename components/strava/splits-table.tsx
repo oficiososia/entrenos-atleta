@@ -52,7 +52,11 @@ export function SplitsTable({ splits }: { splits: SplitMetric[] }) {
                   className="h-full rounded-full"
                   style={{
                     width: `${widthPct}%`,
-                    backgroundColor: "var(--zone-3)",
+                    // Barra de MAGNITUD (largo relativo del parcial), no de
+                    // intensidad: va en el neutro de datos. Antes usaba color
+                    // de zona, que además ya no existe tras unificar la paleta
+                    // con la app del entrenador — se pintaba negro en silencio.
+                    backgroundColor: "var(--data-bar)",
                   }}
                 />
               </div>
@@ -103,7 +107,9 @@ export function SplitsTable({ splits }: { splits: SplitMetric[] }) {
                         className="h-full rounded-full"
                         style={{
                           width: `${widthPct}%`,
-                          backgroundColor: "var(--zone-3)",
+                          // Mismo caso que la vista compacta de arriba: es
+                          // magnitud, no intensidad → neutro de datos.
+                          backgroundColor: "var(--data-bar)",
                         }}
                       />
                     </div>

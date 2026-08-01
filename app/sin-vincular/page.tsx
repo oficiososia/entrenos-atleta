@@ -17,7 +17,10 @@ export default function NotLinkedPage() {
             <div className="flex flex-wrap items-center justify-center gap-2">
               <Link
                 href="/"
-                className="inline-flex h-9 cursor-pointer items-center justify-center gap-2 rounded-md border border-[color:var(--color-border)] bg-transparent px-4 text-sm font-medium text-[color:var(--color-fg)] transition-colors duration-150 hover:bg-[color:var(--color-surface-2)]"
+                // Copia manual del estilo de botón: se quedaba en 36 px, por
+                // debajo del mínimo táctil. `h-11` da los 44 px en móvil y
+                // `sm:h-9` devuelve la densidad en escritorio.
+                className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-md border border-[color:var(--color-border)] bg-transparent px-4 text-sm font-medium text-[color:var(--color-fg)] transition-colors duration-150 hover:bg-[color:var(--color-surface-2)] sm:h-9"
               >
                 Reintentar
               </Link>

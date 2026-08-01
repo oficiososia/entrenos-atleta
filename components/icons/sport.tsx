@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { forwardRef } from "react";
 
+import { DISCIPLINE_BG, DISCIPLINE_TEXT } from "@/lib/design/tokens";
 import type { DisciplineCode } from "@/lib/workouts/stringify";
 
 /**
@@ -20,17 +21,18 @@ export const SPORT_ICON: Record<DisciplineCode, LucideIcon> = {
   carrera: Footprints,
 };
 
-export const SPORT_COLOR: Record<DisciplineCode, string> = {
-  natacion: "text-sky-500",
-  ciclismo: "text-orange-500",
-  carrera: "text-emerald-500",
-};
+/**
+ * Color e icono de fondo por disciplina. Son RE-EXPORTS de
+ * `lib/design/tokens.ts` con los nombres que ya usan los consumidores: la
+ * fuente es el token, no este fichero.
+ *
+ * Antes eran `text-sky-500` / `text-orange-500` / `text-emerald-500`, sin
+ * variante oscura y con la bici heredando el naranja de marca. Los tokens
+ * `--discipline-*` traen par claro/oscuro y desacoplan la bici de la marca.
+ */
+export const SPORT_COLOR = DISCIPLINE_TEXT;
 
-export const SPORT_BG: Record<DisciplineCode, string> = {
-  natacion: "bg-sky-500/10",
-  ciclismo: "bg-orange-500/10",
-  carrera: "bg-emerald-500/10",
-};
+export const SPORT_BG = DISCIPLINE_BG;
 
 export interface SportIconProps extends LucideProps {
   discipline: DisciplineCode | null;

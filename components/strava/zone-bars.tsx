@@ -1,11 +1,7 @@
 import { Heart, Zap } from "lucide-react";
 
-import {
-  HR_ZONE_COLORS,
-  POWER_ZONE_COLORS,
-  totalZoneTime,
-  type ZoneBucket,
-} from "@/lib/strava/zones";
+import { stravaBucketColor } from "@/lib/design/tokens";
+import { totalZoneTime, type ZoneBucket } from "@/lib/strava/zones";
 import { formatDuration } from "@/lib/strava/format";
 import { Card } from "@/components/ui/card";
 
@@ -20,8 +16,11 @@ export function ZoneBars({
 }) {
   const total = totalZoneTime(buckets);
   if (total <= 0) return null;
-  const colors = kind === "hr" ? HR_ZONE_COLORS : POWER_ZONE_COLORS;
   const Icon = kind === "hr" ? Heart : Zap;
+  // Strava manda 5 buckets de FC / 7 de potencia; el color sale de traducir
+  // cada uno a la zona del entrenador que significa esa misma intensidad
+  // (ver `stravaBucketToZone`), no de un índice crudo de paleta.
+  const colorOf = (i: number) => stravaBucketColor(i, buckets.length);
 
   return (
     <Card className="p-4">
@@ -49,7 +48,7 @@ export function ZoneBars({
               key={i}
               style={{
                 width: `${w}%`,
-                backgroundColor: colors[i] ?? colors[colors.length - 1],
+                backgroundColor: colorOf(i),
               }}
               title={`Z${i + 1}: ${formatDuration(b.time)}`}
             />
@@ -62,7 +61,7 @@ export function ZoneBars({
         {buckets.map((b, i) => {
           const t = b.time ?? 0;
           const pct = total > 0 ? (t / total) * 100 : 0;
-          const color = colors[i] ?? colors[colors.length - 1];
+          const color = colorOf(i);
           const rangeLabel =
             b.max === -1
               ? `${b.min}+`

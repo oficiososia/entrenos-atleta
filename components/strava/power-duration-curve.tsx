@@ -17,10 +17,23 @@ import type { PdcModel } from "@/lib/strava/power-duration";
 
 const WIDTH = 560;
 const HEIGHT = 280;
-const PAD_LEFT = 48;
+/**
+ * 68 (antes 48). Medido en Geist: «1200W» a 18 unidades ocupa 60.2, y la
+ * etiqueta va alineada a la derecha en `PAD_LEFT - 6`. Con 48 se salía del
+ * viewBox por la izquierda en cuanto el atleta tiene un pico de sprint ≥950 W.
+ */
+const PAD_LEFT = 68;
 const PAD_RIGHT = 16;
 const PAD_TOP = 16;
 const PAD_BOTTOM = 36;
+
+/**
+ * Texto de ejes en UNIDADES DE viewBox, no píxeles. El SVG es `w-full` sobre
+ * un viewBox de 560, así que en móvil (columna de ~326 px) la escala real es
+ * 0.58: el `fontSize="10"` que había aquí se veía a 5.8 px. A 18 unidades se
+ * ve a 10.5 px, que ya es leíble con el móvil en la mano.
+ */
+const FONT_AXIS = 18;
 
 const TICK_LABELS: Array<{ s: number; label: string }> = [
   { s: 5, label: "5s" },
@@ -138,10 +151,12 @@ export function PowerDurationCurve({
   const driftPct = drift != null ? Math.round(drift * 100) : null;
   const showDrift = drift != null && Math.abs(drift) > 0.03;
 
+  // Sin fallback hex: los tokens existen siempre, y un fallback solo sirve
+  // para que un valor se quede viejo sin que nadie se entere.
   const qualityColor: Record<typeof model.fitQuality, string> = {
-    good: "var(--color-success, #16a34a)",
-    fair: "var(--color-warning, #d97706)",
-    poor: "var(--color-danger, #dc2626)",
+    good: "var(--color-success)",
+    fair: "var(--color-warning)",
+    poor: "var(--color-danger)",
   };
   const qualityLabel: Record<typeof model.fitQuality, string> = {
     good: "Buen ajuste",
@@ -174,9 +189,9 @@ export function PowerDurationCurve({
                 />
                 <text
                   x={PAD_LEFT - 6}
-                  y={y + 3}
+                  y={y + 6}
                   textAnchor="end"
-                  fontSize="10"
+                  fontSize={FONT_AXIS}
                   fill="var(--color-fg-subtle)"
                 >
                   {w}W
@@ -209,9 +224,9 @@ export function PowerDurationCurve({
                 />
                 <text
                   x={x}
-                  y={HEIGHT - PAD_BOTTOM + 16}
+                  y={HEIGHT - PAD_BOTTOM + 22}
                   textAnchor="middle"
-                  fontSize="10"
+                  fontSize={FONT_AXIS}
                   fill="var(--color-fg-subtle)"
                 >
                   {t.label}

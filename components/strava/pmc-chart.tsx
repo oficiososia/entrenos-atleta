@@ -1,6 +1,17 @@
 import type { PmcPoint } from "@/lib/strava/metrics";
 
 /**
+ * Tamaño del texto de ejes y leyenda, en UNIDADES DE viewBox.
+ *
+ * Aquí el SVG lleva `preserveAspectRatio="none"` y una altura en px igual a
+ * la altura del viewBox, así que la escala vertical es exactamente 1: 9
+ * unidades eran 9 px de alto. Lo que sí se deforma es el ANCHO (720 unidades
+ * en ~326 px de móvil ⇒ los glifos salen al 45% de su anchura). Subir a 12
+ * recupera altura; la compresión horizontal es estructural (ver informe).
+ */
+const FONT_AXIS = 12;
+
+/**
  * Performance Management Chart (PMC) — gráfico inline SVG sin librería.
  *
  * Renderiza la curva CTL (fitness, 42d), ATL (fatiga, 7d) y barras diarias
@@ -47,7 +58,9 @@ export function PmcChart({
   const W = 720;
   const H = variant === "mini" ? 140 : 220;
   const padL = variant === "mini" ? 24 : 36;
-  const padR = variant === "mini" ? 24 : 36;
+  // 48 (antes 36) para que «TSB 0», que se dibuja FUERA del área a la derecha,
+  // no se salga del viewBox al crecer la letra de 9 a 12.
+  const padR = variant === "mini" ? 24 : 48;
   const padT = 12;
   const padB = variant === "mini" ? 18 : 32;
 
@@ -116,9 +129,29 @@ export function PmcChart({
 
   // Etiquetas eje X cada ~7 días.
   const tickEvery = Math.max(1, Math.floor(n / 8));
-  const xTicks = all
-    .map((p, i) => ({ i, p }))
-    .filter(({ i }) => i % tickEvery === 0 || i === n - 1);
+  /**
+   * «MM-DD» a 12 unidades mide 33.8 (medido en Geist); 44 deja aire.
+   *
+   * La última marca se fuerza siempre (`i === n - 1`) y casi nunca cae en el
+   * múltiplo: con 90 puntos y paso 11 quedaban dos etiquetas a 7 unidades una
+   * de otra, ilegibles ya con la letra a 9. Al subir a 12 se solapan del todo,
+   * así que se reduce la CANTIDAD de marcas en vez de encoger el texto.
+   */
+  const MIN_TICK_GAP = 44;
+  const xTicks = (() => {
+    const candidates = all
+      .map((p, i) => ({ i, p }))
+      .filter(({ i }) => i % tickEvery === 0 || i === n - 1);
+    // Barrido de derecha a izquierda: manda la última marca (es «hoy» o el
+    // final de la proyección) y cae la vecina que se le echaría encima.
+    const kept: typeof candidates = [];
+    for (let k = candidates.length - 1; k >= 0; k--) {
+      const c = candidates[k];
+      const last = kept[kept.length - 1];
+      if (!last || xFor(last.i) - xFor(c.i) >= MIN_TICK_GAP) kept.push(c);
+    }
+    return kept.reverse();
+  })();
 
   // Ticks eje Y carga: 0, ~50, ~100, máx redondeado.
   const yTickValues = (() => {
@@ -160,9 +193,19 @@ export function PmcChart({
             />
           </clipPath>
         </defs>
+        {/* TSB positivo = fresco, TSB negativo = fatigado. Es SEMÁNTICA de
+            estado, no color de métrica: van a los tokens de estado. */}
         <g opacity={0.18}>
-          <path d={tsbAreaPath} fill="#10b981" clipPath="url(#pmc-clip-pos)" />
-          <path d={tsbAreaPath} fill="#ef4444" clipPath="url(#pmc-clip-neg)" />
+          <path
+            d={tsbAreaPath}
+            fill="var(--color-success)"
+            clipPath="url(#pmc-clip-pos)"
+          />
+          <path
+            d={tsbAreaPath}
+            fill="var(--color-danger)"
+            clipPath="url(#pmc-clip-neg)"
+          />
         </g>
 
         {/* Ejes carga (izquierda) */}
@@ -180,8 +223,8 @@ export function PmcChart({
               />
               <text
                 x={padL - 6}
-                y={yLoadFor(v) + 3}
-                fontSize="9"
+                y={yLoadFor(v) + 4}
+                fontSize={FONT_AXIS}
                 textAnchor="end"
                 fill="currentColor"
                 opacity={0.55}
@@ -205,8 +248,8 @@ export function PmcChart({
             />
             <text
               x={W - padR + 4}
-              y={tsbZero + 3}
-              fontSize="9"
+              y={tsbZero + 4}
+              fontSize={FONT_AXIS}
               textAnchor="start"
               fill="currentColor"
               opacity={0.55}
@@ -262,11 +305,13 @@ export function PmcChart({
           strokeLinejoin="round"
           strokeLinecap="round"
         />
-        {/* ATL histórico */}
+        {/* ATL histórico = fatiga aguda. Comparte tinta con el TSB negativo
+            por coherencia (las dos cosas dicen «fatiga») y con la convención
+            CTL/ATL que el atleta ya trae de TrainingPeaks. */}
         <path
           d={atlPath}
           fill="none"
-          stroke="#ef4444"
+          stroke="var(--color-danger)"
           strokeWidth={1.5}
           strokeLinejoin="round"
           strokeLinecap="round"
@@ -289,7 +334,7 @@ export function PmcChart({
             <path
               d={atlFutPath}
               fill="none"
-              stroke="#ef4444"
+              stroke="var(--color-danger)"
               strokeWidth={1.5}
               strokeOpacity={0.85}
               strokeLinejoin="round"
@@ -310,7 +355,7 @@ export function PmcChart({
               <text
                 x={todayX + 4}
                 y={padT + 10}
-                fontSize="9"
+                fontSize={FONT_AXIS}
                 fill="currentColor"
                 opacity={0.6}
               >
@@ -327,7 +372,7 @@ export function PmcChart({
               key={`xt-${p.date}`}
               x={xFor(i)}
               y={H - padB + 14}
-              fontSize="9"
+              fontSize={FONT_AXIS}
               textAnchor="middle"
               fill="currentColor"
               opacity={0.55}
@@ -340,14 +385,33 @@ export function PmcChart({
         {variant === "full" && (
           <g transform={`translate(${W - padR - 200}, ${padT + 4})`}>
             <rect width={200} height={20} fill="var(--color-surface)" opacity={0.7} rx={4} />
-            <g transform="translate(8, 13)" fontSize="10" fill="currentColor">
-              <line x1={0} x2={14} y1={-3} y2={-3} stroke="var(--color-brand)" strokeWidth={2} />
+            <g
+              transform="translate(8, 13)"
+              fontSize={FONT_AXIS}
+              fill="currentColor"
+            >
+              <line x1={0} x2={14} y1={-4} y2={-4} stroke="var(--color-brand)" strokeWidth={2} />
               <text x={18} y={0}>CTL</text>
-              <line x1={50} x2={64} y1={-3} y2={-3} stroke="#ef4444" strokeWidth={1.5} strokeDasharray="3 2" />
+              <line
+                x1={50}
+                x2={64}
+                y1={-4}
+                y2={-4}
+                stroke="var(--color-danger)"
+                strokeWidth={1.5}
+                strokeDasharray="3 2"
+              />
               <text x={68} y={0}>ATL</text>
-              <rect x={102} y={-7} width={10} height={8} fill="currentColor" opacity={0.22} />
+              <rect x={102} y={-8} width={10} height={8} fill="currentColor" opacity={0.22} />
               <text x={116} y={0}>TSS</text>
-              <rect x={144} y={-7} width={10} height={8} fill="#10b981" opacity={0.4} />
+              <rect
+                x={144}
+                y={-8}
+                width={10}
+                height={8}
+                fill="var(--color-success)"
+                opacity={0.4}
+              />
               <text x={158} y={0}>TSB</text>
             </g>
           </g>
@@ -365,9 +429,14 @@ export function PmcChart({
           </span>
           <span>
             TSB{" "}
+            {/* Mismo par semántico que el tinte del área: fresco / fatigado.
+                `text-emerald-600` y `text-red-600` eran valores fijos de la
+                paleta de Tailwind, ciegos al tema y ajenos a los tokens. */}
             <b
               className={
-                last.tsb >= 0 ? "text-emerald-600" : "text-red-600"
+                last.tsb >= 0
+                  ? "text-[color:var(--color-success)]"
+                  : "text-[color:var(--color-danger)]"
               }
             >
               {last.tsb >= 0 ? "+" : ""}

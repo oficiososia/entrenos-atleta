@@ -14,6 +14,7 @@ import type {
 } from "@/lib/athlete/queries";
 import { Button } from "@/components/ui/button";
 import { SportIcon } from "@/components/icons/sport";
+import { disciplineColor, type DisciplineCode } from "@/lib/design/tokens";
 import { sportToDiscipline } from "@/lib/strava/discipline";
 import { updateAssignmentStatus } from "@/app/(app)/actions";
 
@@ -67,14 +68,18 @@ export function statusBadge(
 
 /* ─────────────────────────────────────────────────  discipline glow color */
 /**
- * Color HEX por disciplina, usado en el gradient de la cabecera del hero
- * (`--disc` custom prop). No depende de un token CSS porque `globals.css`
- * no expone `--disc-*`.
+ * Color de disciplina para el gradient de la cabecera del hero (custom prop
+ * `--disc`, que `agenda.module.css` mete en un `color-mix`).
+ *
+ * Antes eran tres hex sueltos sin variante oscura, y la bici compartía el
+ * naranja con la marca y con Z6. Ahora son referencias a
+ * `--discipline-*`: el `color-mix` recibe la variable y el modo oscuro lo
+ * resuelve el CSS.
  */
-export const DISCIPLINE_GLOW: Record<string, string> = {
-  natacion: "#0ea5e9",
-  ciclismo: "#f97316",
-  carrera: "#10b981",
+export const DISCIPLINE_GLOW: Record<DisciplineCode, string> = {
+  natacion: disciplineColor("natacion"),
+  ciclismo: disciplineColor("ciclismo"),
+  carrera: disciplineColor("carrera"),
 };
 
 export const DISCIPLINE_LABEL: Record<string, string> = {
@@ -212,7 +217,9 @@ export function SportTile({
   size?: number;
   radius?: number;
 }) {
-  const color = discipline ? DISCIPLINE_GLOW[discipline] : "#71717a";
+  // `disciplineColor` ya resuelve el caso sin disciplina (neutro del sistema),
+  // así que no hace falta un gris suelto de reserva.
+  const color = disciplineColor(discipline);
   return (
     <span
       className={styles.cardSport}

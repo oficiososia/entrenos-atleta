@@ -8,10 +8,13 @@ import {
 } from "@/lib/athlete/agenda";
 import { describeSteps } from "@/lib/workouts/describe";
 import {
+  zoneColor as zoneTokenColor,
+  zoneFgColor,
+} from "@/lib/design/tokens";
+import {
   flattenStructure,
   zoneColor,
   zoneHeight,
-  ZONE_COLORS,
 } from "@/lib/workouts/profile";
 import {
   formatDistance,
@@ -82,7 +85,7 @@ function HeroProfile({
             y1="0"
             x2="0"
             y2="5"
-            stroke="#94A3B8"
+            stroke="var(--color-fg-subtle)"
             strokeWidth="2"
             strokeOpacity="0.5"
           />
@@ -125,7 +128,7 @@ function HeroProfile({
               x2={cx}
               y1={padTop}
               y2={height - padBottom}
-              stroke="#94A3B8"
+              stroke="var(--color-fg-subtle)"
               strokeOpacity="0.4"
               strokeWidth="1.5"
               strokeDasharray="3 3"
@@ -143,7 +146,7 @@ function HeroProfile({
               y={y}
               width={drawW}
               height={h}
-              fill={isRest ? "#CBD5E1" : zoneColor(b.zone, b.kind)}
+              fill={zoneColor(b.zone, b.kind)}
               fillOpacity={isRest ? 0.5 : 1}
               rx={2.5}
             />
@@ -164,7 +167,7 @@ function HeroProfile({
                 textAnchor="middle"
                 fontSize="11"
                 fontWeight="700"
-                fill="#fff"
+                fill={zoneFgColor(b.zone)}
                 style={{ pointerEvents: "none" }}
               >
                 {b.zone}
@@ -276,7 +279,7 @@ export function HeroCard({
         <Target
           label="Zona principal"
           value={mainZone ?? "—"}
-          accent={mainZone ? ZONE_COLORS[mainZone] : undefined}
+          accent={mainZone ? zoneTokenColor(mainZone) : undefined}
         />
         {primary && (
           <Target
@@ -300,7 +303,7 @@ export function HeroCard({
                 className={styles.stepDot}
                 style={{
                   background: st.zone
-                    ? (ZONE_COLORS[st.zone] ?? "var(--color-border)")
+                    ? zoneTokenColor(st.zone)
                     : "var(--color-border)",
                 }}
                 aria-hidden

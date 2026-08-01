@@ -5,10 +5,33 @@
  * Data-Dense Dashboard inspirado en TrainingPeaks / intervals.icu / Garmin Connect).
  */
 :root {
-  /* Marca */
-  --color-brand: #fc4c02;
-  --color-brand-hover: #e34602;
-  --color-brand-soft: rgba(252, 76, 2, 0.12);
+  /* ---------------------------------------------------------------------
+   * MARCA — violeta-índigo, el MISMO acento que la app del entrenador
+   * (`entrenos-online/app/globals.css` → `--primary`). Coach y atleta son
+   * un solo producto; compartir la tinta de acento es lo que lo hace obvio.
+   *
+   * Antes esto era el naranja de Strava (#fc4c02) y hacía CUATRO trabajos a
+   * la vez: marca, disciplina ciclismo, zona Z6 y —a un tono de distancia—
+   * el color de aviso. Un color que significa cuatro cosas no significa
+   * ninguna. Ahora el naranja vive SOLO en `--color-strava`.
+   * ------------------------------------------------------------------ */
+  --color-brand: oklch(0.53 0.15 286);
+  --color-brand-hover: oklch(0.47 0.15 286);
+  --color-brand-soft: oklch(0.53 0.15 286 / 0.12);
+  --color-brand-fg: oklch(0.985 0 0);
+
+  /* Naranja de Strava: afordancia EXTERNA, no marca. Su único uso legítimo
+   * es señalar «esto te lleva a Strava» (botón «Ver en Strava», origen de
+   * una actividad importada). Nunca como color de acción propia.
+   *
+   * Medido: como TEXTO o borde sobre el fondo oscuro da 5.85:1 (AA ✓), que es
+   * el uso preferente — «Ver en Strava» es una acción secundaria (te saca de
+   * la app) y no debería competir en peso con el violeta, que es la acción
+   * propia. Si aun así se rellena un botón con él, el blanco encima da 3.43:1
+   * y NO pasa AA: para ese caso está `--color-strava-fg` (tinta oscura, 5.01:1).
+   */
+  --color-strava: #fc4c02;
+  --color-strava-fg: #0f172a;
 
   /* Superficie (light por defecto, mismas variables cambian en dark) */
   --color-bg: #fafafa;
@@ -20,7 +43,7 @@
   /* Texto */
   --color-fg: #09090b;
   --color-fg-muted: #52525b;
-  --color-fg-subtle: #71717a;
+  --color-fg-subtle: #71717a; /* 4.84:1 sobre #ffffff — AA ✓ */
 
   /* Estado */
   --color-success: #22c55e;
@@ -28,14 +51,87 @@
   --color-danger: #ef4444;
   --color-info: #3b82f6;
 
-  /* Zonas FC/potencia (consistentes con lib/strava/zones.ts) */
-  --zone-1: #64748b;
-  --zone-2: #3b82f6;
-  --zone-3: #10b981;
-  --zone-4: #f59e0b;
-  --zone-5: #ef4444;
-  --zone-6: #f97316;
-  --zone-7: #dc2626;
+  /* Tinta SOBRE un relleno de estado. Los cuatro son colores CLAROS, así que
+   * el blanco encima falla WCAG AA en todos: verde 2.28:1, ámbar 2.15:1,
+   * rojo 3.76:1, azul 3.68:1 (mínimo exigido 4.5:1). Con tinta oscura pasan
+   * los cuatro: 7.48 · 7.94 · 4.53 · 4.64. Un badge en blanco sobre verde se
+   * lee bien en la maqueta y mal en el móvil al sol, que es justo donde esta
+   * app se usa. */
+  --color-success-fg: #0f172a;
+  --color-warning-fg: #0f172a;
+  --color-danger-fg: #0f172a;
+  --color-info-fg: #0f172a;
+
+  /* ---------------------------------------------------------------------
+   * ZONAS Z1–Z8 — hex EXACTOS de la app del entrenador
+   * (`entrenos-online/app/globals.css` → `--zone-z1..z8`).
+   *
+   * Esto NO es cosmética: es que la misma zona signifique lo mismo en las
+   * dos apps. Antes convivían CUATRO paletas contradictorias en este repo
+   * (`--zone-1..7` aquí, HR_ZONE_COLORS y POWER_ZONE_COLORS en
+   * lib/strava/zones.ts, ZONE_COLORS en lib/workouts/profile.ts) y Z3 tenía
+   * TRES valores distintos según el fichero. Peor: Z5 y Z7 compartían el
+   * mismo rojo, y Z8 no existía. El entrenador decía «Z4» viendo verde y el
+   * atleta abría su app y veía ámbar.
+   *
+   * ESTA ES LA ÚNICA FUENTE. Nadie vuelve a escribir un hex de zona.
+   * ------------------------------------------------------------------ */
+  --zone-z1: #94a3b8;
+  --zone-z2: #60a5fa;
+  --zone-z3: #22d3ee;
+  --zone-z4: #34d399;
+  --zone-z5: #fbbf24;
+  --zone-z6: #fb923c;
+  --zone-z7: #f87171;
+  --zone-z8: #e11d48;
+
+  /* Texto SOBRE el color de zona, elegido por luminancia medida (no a ojo).
+   * Z1–Z7 son claros → tinta oscura (Z6 con blanco daría 2.26:1, ilegible).
+   * Z8 (#e11d48) es oscuro → blanco, 4.70:1 ✓. */
+  --zone-z1-fg: #0f172a;
+  --zone-z2-fg: #0f172a;
+  --zone-z3-fg: #0f172a;
+  --zone-z4-fg: #0f172a;
+  --zone-z5-fg: #0f172a;
+  --zone-z6-fg: #0f172a;
+  --zone-z7-fg: #0f172a;
+  --zone-z8-fg: #ffffff;
+
+  /* ---------------------------------------------------------------------
+   * DISCIPLINAS — par claro/oscuro del entrenador. Tokenizadas para que la
+   * bici deje de heredar el naranja de marca (y de Z6): antes estaban
+   * hardcodeadas en hex en cuatro sitios distintos, sin variante oscura.
+   * ------------------------------------------------------------------ */
+  --discipline-natacion: #0891b2;
+  --discipline-ciclismo: #d97706;
+  --discipline-carrera: #16a34a;
+
+  /* Barras de MAGNITUD (volumen, duración, distancia). Deliberadamente
+   * neutro: una barra que mide «cuánto» no debe teñirse de color de zona,
+   * que significa «a qué intensidad». Mezclar las dos escalas fue una de
+   * las razones de que los gráficos se leyeran como decorativos. */
+  --data-bar: #a1a1aa;
+
+  /* ---------------------------------------------------------------------
+   * MÉTRICAS de un entreno (series del gráfico de una actividad).
+   *
+   * Tercera familia, distinta de zonas y de disciplinas: aquí el color no
+   * dice «qué intensidad» ni «qué deporte», dice «qué se está midiendo».
+   * Se respetan las convenciones que el atleta ya trae aprendidas de otras
+   * apps (pulso rojo, potencia púrpura, cadencia ámbar): romperlas sería
+   * originalidad a costa de legibilidad.
+   *
+   * La potencia era #8B5CF6, que ahora chocaría de frente con el violeta de
+   * marca — una serie de datos no puede leerse como «esto es pulsable». Se
+   * mueve a fucsia: sigue en la familia púrpura que la convención espera,
+   * pero ya no se confunde con el acento.
+   * ------------------------------------------------------------------ */
+  --metric-hr: #dc2626;
+  --metric-power: #c026d3;
+  --metric-speed: #059669;
+  --metric-altitude: #94a3b8;
+  --metric-cadence: #d97706;
+  --metric-grade: #0284c7;
 
   /* Radii */
   --radius-sm: 6px;
@@ -46,6 +142,10 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
+    --color-brand: oklch(0.66 0.16 286);
+    --color-brand-hover: oklch(0.72 0.16 286);
+    --color-brand-soft: oklch(0.66 0.16 286 / 0.16);
+
     --color-bg: #09090b;
     --color-surface: #18181b;
     --color-surface-2: #27272a;
@@ -53,7 +153,32 @@
     --color-border-subtle: #27272a;
     --color-fg: #fafafa;
     --color-fg-muted: #a1a1aa;
-    --color-fg-subtle: #71717a;
+    /* Era #71717a → 3.66:1 sobre #18181b: FALLABA WCAG AA (mín. 4.5:1) y era
+     * el color de ejes, leyendas y unidades, justo lo que más cuesta leer.
+     * #8b8b94 da 5.25:1 y sigue por debajo de `--color-fg-muted` (6.91:1),
+     * así que la jerarquía de tres niveles se conserva. */
+    --color-fg-subtle: #8b8b94;
+
+    /* Z8 se aclara en oscuro (#f43f5e) para no empastarse con el fondo; a
+     * ese tono la tinta que pasa AA es la oscura (4.64:1), no el blanco. */
+    --zone-z8: #f43f5e;
+    --zone-z8-fg: #0f172a;
+
+    --discipline-natacion: #22d3ee;
+    --discipline-ciclismo: #fbbf24;
+    --discipline-carrera: #4ade80;
+
+    --data-bar: #52525b;
+
+    /* Las métricas suben de luminosidad en oscuro: los tonos medios que
+     * funcionan sobre blanco se apagan sobre #09090b y las series finas
+     * (1-2 px) dejan de distinguirse entre sí. */
+    --metric-hr: #f87171;
+    --metric-power: #e879f9;
+    --metric-speed: #34d399;
+    --metric-altitude: #64748b;
+    --metric-cadence: #fbbf24;
+    --metric-grade: #38bdf8;
   }
 }
 
@@ -68,10 +193,50 @@
   --color-fg-subtle: var(--color-fg-subtle);
   --color-brand: var(--color-brand);
   --color-brand-hover: var(--color-brand-hover);
+  --color-brand-soft: var(--color-brand-soft);
+  --color-brand-fg: var(--color-brand-fg);
+  --color-strava: var(--color-strava);
+  --color-strava-fg: var(--color-strava-fg);
   --color-success: var(--color-success);
   --color-warning: var(--color-warning);
   --color-danger: var(--color-danger);
   --color-info: var(--color-info);
+  --color-success-fg: var(--color-success-fg);
+  --color-warning-fg: var(--color-warning-fg);
+  --color-danger-fg: var(--color-danger-fg);
+  --color-info-fg: var(--color-info-fg);
+
+  /* Zonas como utilidades Tailwind: `bg-zone-z4`, `text-zone-z4-fg`,
+   * `border-zone-z4`. Sin esto los consumidores volverían a escribir hex. */
+  --color-zone-z1: var(--zone-z1);
+  --color-zone-z2: var(--zone-z2);
+  --color-zone-z3: var(--zone-z3);
+  --color-zone-z4: var(--zone-z4);
+  --color-zone-z5: var(--zone-z5);
+  --color-zone-z6: var(--zone-z6);
+  --color-zone-z7: var(--zone-z7);
+  --color-zone-z8: var(--zone-z8);
+  --color-zone-z1-fg: var(--zone-z1-fg);
+  --color-zone-z2-fg: var(--zone-z2-fg);
+  --color-zone-z3-fg: var(--zone-z3-fg);
+  --color-zone-z4-fg: var(--zone-z4-fg);
+  --color-zone-z5-fg: var(--zone-z5-fg);
+  --color-zone-z6-fg: var(--zone-z6-fg);
+  --color-zone-z7-fg: var(--zone-z7-fg);
+  --color-zone-z8-fg: var(--zone-z8-fg);
+
+  --color-discipline-natacion: var(--discipline-natacion);
+  --color-discipline-ciclismo: var(--discipline-ciclismo);
+  --color-discipline-carrera: var(--discipline-carrera);
+  --color-data-bar: var(--data-bar);
+
+  --color-metric-hr: var(--metric-hr);
+  --color-metric-power: var(--metric-power);
+  --color-metric-speed: var(--metric-speed);
+  --color-metric-altitude: var(--metric-altitude);
+  --color-metric-cadence: var(--metric-cadence);
+  --color-metric-grade: var(--metric-grade);
+
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }

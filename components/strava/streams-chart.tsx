@@ -31,18 +31,72 @@ interface SeriesSpec {
   treatZeroAsMissing?: boolean;
 }
 
+/**
+ * Cada serie toma su color de la familia `--metric-*`: el color aquí no dice
+ * «qué intensidad» (eso son las zonas) ni «qué deporte» (eso son las
+ * disciplinas), dice QUÉ SE MIDE. Los tokens tienen par claro/oscuro, así que
+ * las series dejan de apagarse contra el fondo casi negro.
+ *
+ * La potencia era `#8B5CF6` (violeta) y ahora la MARCA es violeta: una serie
+ * de datos se leía como «esto es pulsable». `--metric-power` es fucsia: sigue
+ * en la familia púrpura que el atleta espera de otras apps, sin colisionar
+ * con el acento interactivo.
+ */
 const SERIES: SeriesSpec[] = [
-  { key: "heartrate", label: "Frecuencia cardiaca", color: "#EF4444", unit: "bpm" },
-  { key: "watts", label: "Potencia", color: "#8B5CF6", unit: "W" },
-  { key: "velocity_smooth", label: "Velocidad", color: "#10B981", unit: "m/s" },
-  { key: "altitude", label: "Altitud", color: "#94A3B8", unit: "m" },
-  { key: "cadence", label: "Cadencia", color: "#F59E0B", unit: "rpm" },
+  {
+    key: "heartrate",
+    label: "Frecuencia cardiaca",
+    color: "var(--metric-hr)",
+    unit: "bpm",
+  },
+  { key: "watts", label: "Potencia", color: "var(--metric-power)", unit: "W" },
+  {
+    key: "velocity_smooth",
+    label: "Velocidad",
+    color: "var(--metric-speed)",
+    unit: "m/s",
+  },
+  {
+    key: "altitude",
+    label: "Altitud",
+    color: "var(--metric-altitude)",
+    unit: "m",
+  },
+  {
+    key: "cadence",
+    label: "Cadencia",
+    color: "var(--metric-cadence)",
+    unit: "rpm",
+  },
 ];
 
 /** Series adicionales solo para tooltip (sin panel). */
 const TOOLTIP_EXTRA: SeriesSpec[] = [
-  { key: "grade_smooth", label: "Pendiente", color: "#0EA5E9", unit: "%" },
+  {
+    key: "grade_smooth",
+    label: "Pendiente",
+    color: "var(--metric-grade)",
+    unit: "%",
+  },
 ];
+
+/**
+ * Tipografía del SVG. OJO: son UNIDADES DE viewBox, no píxeles.
+ *
+ * El SVG se dibuja con `preserveAspectRatio` por defecto (`xMidYMid meet`)
+ * dentro de una caja de `min-w-[420px]` sobre un viewBox de 720 de ancho, así
+ * que en móvil la escala real es 420/720 = 0.583 (medido). Los 9 y 10 que
+ * había aquí se veían a 5.2 px y 5.8 px con el móvil en la mano — por debajo
+ * de cualquier mínimo legible. A 13 se ven a 7.6 px.
+ *
+ * Un único tamaño, también para el nombre de la serie: el canalón de la
+ * izquierda solo tiene `PADDING_L` = 56 unidades y ya hoy no le caben las
+ * cuatro cosas que mete (nombre, unidad, máx y mín). Cada unidad de más ensancha
+ * un solape que ya existe, así que la jerarquía la llevan el peso y el color,
+ * no el tamaño. (Ver informe: el arreglo de verdad es sacar nombre+unidad del
+ * canalón, y eso es rediseño.)
+ */
+const FONT_AXIS = 13;
 
 function safeRound(n: number): string {
   // Evita "-0" cuando el valor está muy cerca de cero.
@@ -188,7 +242,9 @@ export function StreamsChart({
   const PADDING_R = 16;
   const PADDING_T = 8;
   const PADDING_B = 4;
-  const TIME_AXIS_H = 18;
+  // Sube de 18 a 22 para dejar sitio a la etiqueta de tiempo, que pasa de 9 a
+  // 13 unidades de viewBox (descendentes incluidas).
+  const TIME_AXIS_H = 22;
   const width = 720;
 
   const layout = useMemo(() => {
@@ -399,7 +455,10 @@ export function StreamsChart({
                   height={PANEL_H - PADDING_T - PADDING_B}
                   fill={p.spec.color}
                   fillOpacity={0.04}
-                  stroke="#E5E7EB"
+                  // Marco del panel = estructura de fondo, no eje. En oscuro
+                  // el #E5E7EB anterior era una rejilla casi blanca sobre
+                  // fondo casi negro: chillaba más que los propios datos.
+                  stroke="var(--color-border-subtle)"
                   strokeWidth={0.5}
                 />
 
@@ -500,7 +559,7 @@ export function StreamsChart({
                   x2={width - PADDING_R}
                   y1={PADDING_T + (PANEL_H - PADDING_T - PADDING_B) / 2}
                   y2={PADDING_T + (PANEL_H - PADDING_T - PADDING_B) / 2}
-                  stroke="#E5E7EB"
+                  stroke="var(--color-border-subtle)"
                   strokeDasharray="2 3"
                   strokeWidth={0.5}
                 />
@@ -509,7 +568,7 @@ export function StreamsChart({
                 <text
                   x={8}
                   y={PADDING_T + 12}
-                  fontSize="10"
+                  fontSize={FONT_AXIS}
                   fontWeight="600"
                   fill={p.spec.color}
                 >
@@ -517,9 +576,11 @@ export function StreamsChart({
                 </text>
                 <text
                   x={8}
-                  y={PADDING_T + 24}
-                  fontSize="9"
-                  fill="#94A3B8"
+                  // Baja de +24 a +26: con el nombre de la serie a 13
+                  // unidades, su descendente pisaba la línea de la unidad.
+                  y={PADDING_T + 26}
+                  fontSize={FONT_AXIS}
+                  fill="var(--color-fg-subtle)"
                 >
                   {p.spec.unit}
                 </text>
@@ -529,7 +590,7 @@ export function StreamsChart({
                   x={PADDING_L - 4}
                   y={PADDING_T + 10}
                   textAnchor="end"
-                  fontSize="9"
+                  fontSize={FONT_AXIS}
                   fill={p.spec.color}
                   fontWeight="600"
                 >
@@ -539,8 +600,8 @@ export function StreamsChart({
                   x={PADDING_L - 4}
                   y={PANEL_H - PADDING_B - 2}
                   textAnchor="end"
-                  fontSize="9"
-                  fill="#94A3B8"
+                  fontSize={FONT_AXIS}
+                  fill="var(--color-fg-subtle)"
                 >
                   {safeRound(p.min)}
                 </text>
@@ -567,7 +628,9 @@ export function StreamsChart({
               x2={width - PADDING_R}
               y1={0}
               y2={0}
-              stroke="#E5E7EB"
+              // Este SÍ es un eje principal (la línea de tiempo), no rejilla
+              // de fondo: va a --color-border, un punto por encima.
+              stroke="var(--color-border)"
               strokeWidth={1}
             />
             {Array.from({ length: ticks + 1 }, (_, i) => {
@@ -579,15 +642,15 @@ export function StreamsChart({
                     x2={xAt(t)}
                     y1={0}
                     y2={4}
-                    stroke="#CBD5E1"
+                    stroke="var(--color-border)"
                     strokeWidth={1}
                   />
                   <text
                     x={xAt(t)}
-                    y={14}
+                    y={17}
                     textAnchor="middle"
-                    fontSize="9"
-                    fill="#64748B"
+                    fontSize={FONT_AXIS}
+                    fill="var(--color-fg-subtle)"
                   >
                     {formatDuration(t)}
                   </text>
@@ -647,7 +710,10 @@ export function StreamsChart({
                     cx={hoverX}
                     cy={y}
                     r={4}
-                    fill="#fff"
+                    // El punto es un «hueco» sobre la tarjeta, no un disco
+                    // blanco: en oscuro el #fff era el objeto más brillante
+                    // de todo el gráfico.
+                    fill="var(--color-surface)"
                     stroke={p.spec.color}
                     strokeWidth={2}
                   />

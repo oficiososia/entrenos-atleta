@@ -21,24 +21,13 @@ export function zoneLabel(index: number, total: number): string {
   return `Z${Math.min(index + 1, total)}`;
 }
 
-/** Color por zona (escala perceptible 1→5/7). */
-export const HR_ZONE_COLORS = [
-  "#94A3B8", // slate-400 (Z1 recuperación)
-  "#60A5FA", // blue-400 (Z2 fondo)
-  "#34D399", // emerald-400 (Z3 tempo)
-  "#F59E0B", // amber-500 (Z4 umbral)
-  "#EF4444", // red-500 (Z5 VO2)
-] as const;
-
-export const POWER_ZONE_COLORS = [
-  "#94A3B8",
-  "#60A5FA",
-  "#22D3EE",
-  "#34D399",
-  "#F59E0B",
-  "#F97316",
-  "#EF4444",
-] as const;
+/**
+ * El COLOR de cada bucket NO vive aquí. Este módulo es el modelo de zonas de
+ * Strava (rangos, índices, reconstrucción de buckets); pintar es otro problema.
+ * Para el color usa `stravaBucketColor(index, total)` de `lib/design/tokens.ts`,
+ * que traduce los 5 buckets de FC / 7 de potencia a las 8 zonas del entrenador
+ * por SIGNIFICADO de intensidad.
+ */
 
 /**
  * Devuelve el índice de zona (0-based) para un valor bpm/W dado.

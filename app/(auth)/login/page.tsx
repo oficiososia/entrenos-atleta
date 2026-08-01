@@ -6,6 +6,8 @@ import { Lock, Mail, TriangleAlert } from "lucide-react";
 
 import { loginAction } from "../actions";
 import { Button } from "@/components/ui/button";
+import { inputClassName } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
 
 const initial: { error?: string } = {};
 
@@ -59,7 +61,11 @@ export default function LoginPage() {
         ¿Aún no tienes cuenta?{" "}
         <Link
           href="/register"
-          className="font-medium text-[color:var(--color-brand)] underline-offset-4 hover:underline"
+          // La zona pulsable era de 18 px de alto: en un móvil es un objetivo
+          // que se falla. `py-3 -my-3` la sube a 44 px SIN mover el texto de
+          // sitio (el margen negativo devuelve el espacio que añade el
+          // relleno), así la frase sigue leyéndose como una sola línea.
+          className="-my-3 inline-flex min-h-11 items-center py-3 font-medium text-[color:var(--color-brand)] underline-offset-4 hover:underline"
         >
           Regístrate
         </Link>
@@ -93,7 +99,11 @@ function Field({ label, name, type, required, autoComplete, minLength, icon: Ico
           required={required}
           autoComplete={autoComplete}
           minLength={minLength}
-          className="w-full rounded-md border border-[color:var(--color-border)] bg-[color:var(--color-surface)] py-2 pl-9 pr-3 text-sm text-[color:var(--color-fg)] placeholder:text-[color:var(--color-fg-subtle)] transition-colors duration-150 focus:border-[color:var(--color-brand)] focus:outline-none focus:ring-2 focus:ring-[color:var(--color-brand)]/30"
+          // `pl-9` deja hueco al icono; tailwind-merge lo antepone al `px-3` de
+          // `inputClassName`, que además impone los 44 px de alto y los 16 px de
+          // fuente en móvil: por debajo de 16, iOS Safari hace zoom automático
+          // al enfocar y descoloca la pantalla de acceso entera.
+          className={cn(inputClassName, "pl-9 pr-3")}
         />
       </div>
     </label>

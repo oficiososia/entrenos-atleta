@@ -15,8 +15,8 @@ import {
   formatPower,
   formatTimePrecise,
 } from "@/lib/strava/format";
+import { zoneColor, zoneFgColor } from "@/lib/design/tokens";
 import type { AutoInterval } from "@/lib/strava/intervals-detect";
-import { zoneCssVar } from "@/lib/strava/overlay";
 import type { DisciplineCode } from "@/lib/workouts/stringify";
 
 export interface AutoIntervalsListProps {
@@ -98,9 +98,17 @@ export function AutoIntervalsList({
 
       <ul className="space-y-1.5">
         {intervals.map((iv, i) => {
-          const zoneLabel = iv.zone != null ? `Z${iv.zone}` : "—";
-          const zoneColor =
-            iv.zone != null ? zoneCssVar(`Z${iv.zone}`) : "var(--color-fg-subtle)";
+          const zoneCode = iv.zone != null ? `Z${iv.zone}` : null;
+          const zoneLabel = zoneCode ?? "—";
+          // La tinta la decide el token, no el gusto: con la paleta del
+          // entrenador Z1–Z7 son tonos claros y el blanco de antes quedaba
+          // ilegible encima (Z6 daba 2.26:1).
+          const badgeBg = zoneCode
+            ? zoneColor(zoneCode)
+            : "var(--color-fg-subtle)";
+          const badgeFg = zoneCode
+            ? zoneFgColor(zoneCode)
+            : "var(--color-brand-fg)";
           const showHrSecondary =
             iv.basis !== "hr" && iv.mean_hr != null && iv.mean_hr > 0;
 
@@ -111,8 +119,8 @@ export function AutoIntervalsList({
               className="flex items-center gap-3 rounded-md border border-[color:var(--color-border)]/60 bg-[color:var(--color-surface-2)]/50 px-3 py-2 text-sm"
             >
               <span
-                className="inline-flex h-6 min-w-[2.25rem] items-center justify-center rounded px-1.5 text-[11px] font-semibold tabular-nums text-white"
-                style={{ backgroundColor: zoneColor }}
+                className="inline-flex h-6 min-w-[2.25rem] items-center justify-center rounded px-1.5 text-[11px] font-semibold tabular-nums"
+                style={{ backgroundColor: badgeBg, color: badgeFg }}
                 aria-label={`Zona ${zoneLabel}`}
               >
                 {zoneLabel}

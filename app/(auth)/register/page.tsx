@@ -6,6 +6,8 @@ import { Lock, Mail, TriangleAlert } from "lucide-react";
 
 import { registerAction } from "../actions";
 import { Button } from "@/components/ui/button";
+import { inputClassName } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
 
 const initial: { error?: string } = {};
 
@@ -60,7 +62,9 @@ export default function RegisterPage() {
         ¿Ya tienes cuenta?{" "}
         <Link
           href="/login"
-          className="font-medium text-[color:var(--color-brand)] underline-offset-4 hover:underline"
+          // Mismo criterio que en la pantalla de acceso: 44 px de zona pulsable
+          // sin desplazar el texto (el `-my-3` compensa el `py-3`).
+          className="-my-3 inline-flex min-h-11 items-center py-3 font-medium text-[color:var(--color-brand)] underline-offset-4 hover:underline"
         >
           Inicia sesión
         </Link>
@@ -94,7 +98,9 @@ function Field({ label, name, type, required, autoComplete, minLength, icon: Ico
           required={required}
           autoComplete={autoComplete}
           minLength={minLength}
-          className="w-full rounded-md border border-[color:var(--color-border)] bg-[color:var(--color-surface)] py-2 pl-9 pr-3 text-sm text-[color:var(--color-fg)] placeholder:text-[color:var(--color-fg-subtle)] transition-colors duration-150 focus:border-[color:var(--color-brand)] focus:outline-none focus:ring-2 focus:ring-[color:var(--color-brand)]/30"
+          // Mismo criterio que en la pantalla de acceso: 44 px de alto y 16 px
+          // de fuente en móvil para que iOS no haga zoom al enfocar.
+          className={cn(inputClassName, "pl-9 pr-3")}
         />
       </div>
     </label>

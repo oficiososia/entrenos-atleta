@@ -46,9 +46,9 @@ import {
  *
  * Diseño:
  * - Cada función recibe `athleteId` como argumento para filtrar explícitamente.
- * - Usan `createClient()` (cliente anon con RLS) en lugar de `createAdminClient()`.
- *   RLS filtra por `auth.uid()` y el filtro `.eq("athlete_id", athleteId)` es
- *   una defensa adicional en profundidad.
+ * - Usan `createClient()` (cliente anon con la sesión del atleta), nunca un
+ *   cliente con service role: RLS filtra por `auth.uid()` y el filtro
+ *   `.eq("athlete_id", athleteId)` es una defensa adicional en profundidad.
  * - `React.cache()` deduplica llamadas dentro del mismo render tree (mismo request).
  *   No hay caché cross-request — las Suspense boundaries proveen la UX progresiva.
  */

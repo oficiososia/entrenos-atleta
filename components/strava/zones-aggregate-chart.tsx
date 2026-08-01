@@ -1,3 +1,4 @@
+import { zoneColor } from "@/lib/design/tokens";
 import { formatDuration } from "@/lib/strava/format";
 import type {
   AggregatedZones,
@@ -6,7 +7,12 @@ import type {
 
 /**
  * Server component: barra horizontal apilada (rounded-full h-8) con leyenda.
- * Colores vía CSS vars `--zone-1`..`--zone-7` definidas en `globals.css`.
+ *
+ * El color va por `zoneColor()` (fuente única, `lib/design/tokens.ts`). Antes
+ * componía el nombre del token a mano —`var(--zone-${b.z})`— contra la paleta
+ * vieja de 7 zonas; al unificarla con la del entrenador, este gráfico entero
+ * se quedó SIN color y en silencio, porque una variable CSS inexistente no
+ * lanza error: la propiedad simplemente no se aplica.
  */
 export function ZonesAggregateChart({
   data,
@@ -42,7 +48,7 @@ export function ZonesAggregateChart({
               key={b.z}
               style={{
                 width: `${b.pct}%`,
-                backgroundColor: `var(--zone-${b.z})`,
+                backgroundColor: zoneColor(`Z${b.z}`),
               }}
               title={`Z${b.z}: ${formatDuration(b.seconds)} (${b.pct.toFixed(0)}%)`}
             />
@@ -55,7 +61,7 @@ export function ZonesAggregateChart({
           <li key={b.z} className="flex items-center gap-2 text-xs">
             <span
               className="inline-block size-2.5 shrink-0 rounded-sm"
-              style={{ backgroundColor: `var(--zone-${b.z})` }}
+              style={{ backgroundColor: zoneColor(`Z${b.z}`) }}
               aria-hidden
             />
             <span className="w-7 font-semibold text-[color:var(--color-fg)]">

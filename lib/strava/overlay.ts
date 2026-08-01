@@ -24,6 +24,7 @@
  * que dibujar.
  */
 
+import { zoneColor } from "@/lib/design/tokens";
 import type { DisciplineCode } from "@/lib/workouts/stringify";
 import type {
   Step,
@@ -291,11 +292,20 @@ export function zoneRatioBand(zone: string | null): ZoneRatioBand | null {
   }
 }
 
-/** Color CSS por zona usando los design tokens definidos en globals.css. */
+/**
+ * Color CSS por zona. Delega en la fuente única (`lib/design/tokens.ts`).
+ *
+ * Antes componía el nombre a mano —`var(--zone-${n})`, con tope en 7— contra
+ * la paleta vieja de este repo. Al unificar las zonas con la app del entrenador
+ * esos tokens dejaron de existir y la superposición del entreno se quedó SIN
+ * color EN SILENCIO: `var(--zone-4)` no resuelve a nada y el navegador no
+ * avisa de una variable inexistente. Componer nombres de variable por
+ * concatenación es justo lo que impide que un renombrado se note; ahora pasa
+ * por la función, que solo conoce zonas válidas (y ya son ocho, no siete).
+ */
 export function zoneCssVar(zone: string | null): string {
   if (!zone) return "var(--color-fg-subtle)";
   const n = parseInt(zone.replace(/[^0-9]/g, ""), 10);
   if (!Number.isFinite(n) || n < 1) return "var(--color-fg-subtle)";
-  const clamped = Math.min(n, 7);
-  return `var(--zone-${clamped})`;
+  return zoneColor(`Z${Math.min(n, 8)}`);
 }
