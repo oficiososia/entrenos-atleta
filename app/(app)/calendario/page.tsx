@@ -10,6 +10,7 @@ import {
   CircleDot,
   CircleSlash,
   Clock,
+  type LucideIcon,
   XCircle,
 } from "lucide-react";
 
@@ -46,25 +47,116 @@ const MONTH_NAMES = [
   "diciembre",
 ];
 
-/** Borde lateral según estado de cumplimiento. */
-const COMPLIANCE_BORDER: Record<CalendarComplianceKind, string> = {
-  ok: "border-emerald-500/70",
-  partial: "border-amber-500/70",
-  off: "border-orange-500/70",
-  missed: "border-red-500/60",
-  pending: "border-[color:var(--color-border)]",
-  unplanned: "border-sky-500/60",
+interface ComplianceSwatch {
+  label: string;
+  icon: LucideIcon;
+  /** Borde lateral de la celda / mini-tarjeta del calendario. */
+  border: string;
+  /** Color del punto/icono — EL MISMO en la celda del calendario y en el
+   * icono de la leyenda. */
+  text: string;
+  /** Fondo + anillo suaves del badge de la leyenda. El texto del badge se
+   * queda neutro (ver `tone="neutral"` donde se usa): a 11px, teñir el
+   * TEXTO con estos tokens baja el contraste por debajo de AA (p.ej. verde
+   * sobre blanco da ~2.3:1, medido igual que en globals.css). El icono, al
+   * ser un elemento pequeño/decorativo, sí puede llevar el color pleno. */
+  badgeTint: string;
+}
+
+/**
+ * Fuente ÚNICA de color por estado de cumplimiento. De aquí salen tanto el
+ * borde/punto de las celdas del calendario como la leyenda de abajo — antes
+ * eran dos listas independientes (esta y el JSX de `<footer>`) que había que
+ * sincronizar a mano. Cuando `--color-brand` pasó de naranja a violeta, la
+ * leyenda de "Fuera de rango" (que usaba `tone="brand"`) quedó violeta
+ * mientras el calendario seguía marcando naranja: la única forma de que eso
+ * no vuelva a pasar es que no exista una segunda lista que se pueda olvidar.
+ *
+ * Los 4 estados con token de estado (`--color-success/warning/danger/info`)
+ * lo usan, igual que `COMPLIANCE_COLOR_VAR` en `components/assignment-card.tsx`.
+ * "off" (fuera de rango) NO tiene token propio — solo existen esos 4 — así
+ * que se queda en el naranja de Tailwind que ya tenía: nunca `--color-brand`
+ * (significa "acción propia", no un estado) y nunca un hex nuevo. Ese
+ * naranja es justo lo que pide la distinción de 6 estados: entre "partial"
+ * (ámbar) y "missed" (rojo), no confundible con ninguno de los dos.
+ *
+ * ── LAS CLASES VAN LITERALES, NUNCA COMPUESTAS ─────────────────────────────
+ * Aquí había un helper `tokenSwatch(cssVar, opacidad)` que construía las
+ * clases interpolando (`text-[color:${ref}]`). Se veía más limpio y estaba
+ * ROTO: Tailwind v4 escanea el código FUENTE en busca de nombres de clase, y
+ * una clase que solo existe tras evaluar una plantilla en tiempo de ejecución
+ * es invisible para ese escaneo — nunca llega a generarse en el CSS.
+ *
+ * El fallo no saltaba a la vista porque tres de los cuatro tokens colaban de
+ * rebote: `text-[color:var(--color-success)]` y sus hermanos SÍ aparecen
+ * literales en otros ficheros del repo, así que Tailwind ya los había
+ * generado. `--color-info` no aparecía en ninguno, así que su clase no
+ * existía y el icono de "Solo Strava" caía al color heredado: se pintaba
+ * BLANCO en vez de azul, sin error, sin aviso y sin fallar ningún test.
+ *
+ * Misma familia que componer nombres de variable CSS (`var(--zone-${n})`):
+ * fabricar identificadores en ejecución rompe cualquier análisis estático y
+ * el fallo es siempre silencioso. La fuente única se conserva —de este mapa
+ * salen el calendario y la leyenda— pero cada clase se escribe entera.
+ */
+const COMPLIANCE_SWATCH: Record<CalendarComplianceKind, ComplianceSwatch> = {
+  ok: {
+    label: "Cumplido",
+    icon: CheckCircle2,
+    border: "border-[color:var(--color-success)]/70",
+    text: "text-[color:var(--color-success)]",
+    badgeTint:
+      "bg-[color:var(--color-success)]/10 ring-[color:var(--color-success)]/30",
+  },
+  partial: {
+    label: "Parcial",
+    icon: CircleDot,
+    border: "border-[color:var(--color-warning)]/70",
+    text: "text-[color:var(--color-warning)]",
+    badgeTint:
+      "bg-[color:var(--color-warning)]/10 ring-[color:var(--color-warning)]/30",
+  },
+  off: {
+    label: "Fuera de rango",
+    icon: CircleSlash,
+    border: "border-orange-500/70",
+    text: "text-orange-500",
+    badgeTint: "bg-orange-500/10 ring-orange-500/30",
+  },
+  missed: {
+    label: "No realizado",
+    icon: XCircle,
+    border: "border-[color:var(--color-danger)]/60",
+    text: "text-[color:var(--color-danger)]",
+    badgeTint:
+      "bg-[color:var(--color-danger)]/10 ring-[color:var(--color-danger)]/30",
+  },
+  pending: {
+    label: "Pendiente",
+    icon: CircleDashed,
+    border: "border-[color:var(--color-border)]",
+    text: "text-[color:var(--color-fg-subtle)]",
+    badgeTint: "bg-[color:var(--color-surface-2)] ring-[color:var(--color-border)]",
+  },
+  unplanned: {
+    label: "Solo Strava",
+    icon: CircleDot,
+    border: "border-[color:var(--color-info)]/60",
+    text: "text-[color:var(--color-info)]",
+    badgeTint:
+      "bg-[color:var(--color-info)]/10 ring-[color:var(--color-info)]/30",
+  },
 };
 
-/** Color del punto/badge resumen por estado. */
-const COMPLIANCE_TEXT: Record<CalendarComplianceKind, string> = {
-  ok: "text-emerald-500",
-  partial: "text-amber-500",
-  off: "text-orange-500",
-  missed: "text-red-500",
-  pending: "text-[color:var(--color-fg-subtle)]",
-  unplanned: "text-sky-500",
-};
+/** Orden de la leyenda (de "mejor" a "peor", con Pendiente al final). */
+const COMPLIANCE_LEGEND_ORDER: CalendarComplianceKind[] = [
+  "ok",
+  "partial",
+  "off",
+  "missed",
+  "unplanned",
+  "pending",
+];
 
 /** Rango de prioridad para "estado dominante" de una celda. */
 const COMPLIANCE_PRIORITY: Record<CalendarComplianceKind, number> = {
@@ -171,8 +263,9 @@ function dominantCompliance(
 }
 
 function AssignmentMini({ a }: { a: CalendarAssignment }) {
-  const border = COMPLIANCE_BORDER[a.compliance];
-  const dotColor = COMPLIANCE_TEXT[a.compliance];
+  const swatch = COMPLIANCE_SWATCH[a.compliance];
+  const border = swatch.border;
+  const dotColor = swatch.text;
   const sportColor = a.discipline_code ? SPORT_COLOR[a.discipline_code] : "text-[color:var(--color-fg-muted)]";
   const done = a.primary_match;
   return (
@@ -266,7 +359,7 @@ function DayCell({
   const hasAny = assignments.length > 0 || loose.length > 0;
   const dom = dominantCompliance(assignments, loose.length > 0);
   const sideBorder = dom
-    ? COMPLIANCE_BORDER[dom]
+    ? COMPLIANCE_SWATCH[dom].border
     : "border-[color:var(--color-border-subtle)]";
 
   return (
@@ -560,26 +653,24 @@ export default async function CalendarPage({
         })}
       </div>
 
-      {/* Leyenda */}
+      {/* Leyenda — generada desde COMPLIANCE_SWATCH, la MISMA fuente que
+          colorea las celdas de arriba. No hay una segunda lista que
+          mantener sincronizada a mano. */}
       <footer className="mt-5 flex flex-wrap items-center gap-2 text-[11px]">
-        <Badge tone="success" className="gap-1.5">
-          <CheckCircle2 className="size-3" aria-hidden /> Cumplido
-        </Badge>
-        <Badge tone="warning" className="gap-1.5">
-          <CircleDot className="size-3" aria-hidden /> Parcial
-        </Badge>
-        <Badge tone="brand" className="gap-1.5">
-          <CircleSlash className="size-3" aria-hidden /> Fuera de rango
-        </Badge>
-        <Badge tone="danger" className="gap-1.5">
-          <XCircle className="size-3" aria-hidden /> No realizado
-        </Badge>
-        <Badge tone="info" className="gap-1.5">
-          <CircleDot className="size-3" aria-hidden /> Solo Strava
-        </Badge>
-        <Badge tone="neutral" className="gap-1.5">
-          <CircleDashed className="size-3" aria-hidden /> Pendiente
-        </Badge>
+        {COMPLIANCE_LEGEND_ORDER.map((kind) => {
+          const s = COMPLIANCE_SWATCH[kind];
+          const Icon = s.icon;
+          return (
+            <Badge
+              key={kind}
+              tone="neutral"
+              className={cn(s.badgeTint, "gap-1.5")}
+            >
+              <Icon className={cn("size-3", s.text)} aria-hidden />
+              {s.label}
+            </Badge>
+          );
+        })}
         <span className="ml-auto flex items-center gap-1 text-[color:var(--color-fg-subtle)]">
           <Clock className="size-3" aria-hidden />
           <span>Tiempo por día en la columna Semana</span>

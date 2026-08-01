@@ -3,12 +3,8 @@ import { Trophy } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { requireAthlete } from "@/lib/auth";
-import {
-  fetchMyGoalEvents,
-  weeksUntil,
-  type GoalEvent,
-} from "@/lib/athlete/goal-events";
-import { todayIso } from "@/lib/athlete/agenda";
+import { fetchMyGoalEvents, type GoalEvent } from "@/lib/athlete/goal-events";
+import { eventCountdownLabel, todayIso } from "@/lib/athlete/agenda";
 import { createClient } from "@/lib/supabase/server";
 
 import { EventForm } from "./event-form";
@@ -32,18 +28,6 @@ const MONTHS_LONG = [
 function formatDateLong(iso: string): string {
   const [y, m, d] = iso.split("-").map(Number);
   return `${d} ${MONTHS_LONG[m - 1]} ${y}`;
-}
-
-function relativeLabel(eventIso: string, today: string): string {
-  if (eventIso < today) return "Pasado";
-  if (eventIso === today) return "Hoy";
-  const weeks = weeksUntil(eventIso, today);
-  if (weeks === 1) return "En 1 semana";
-  if (weeks <= 12) return `En ${weeks} semanas`;
-  // > 3 meses → muestra meses aproximados
-  const months = Math.round(weeks / 4.345);
-  if (months <= 12) return `En ${months} meses`;
-  return "Más de un año";
 }
 
 export default async function ObjetivosPage() {
@@ -104,7 +88,7 @@ export default async function ObjetivosPage() {
               <EventRow
                 key={e.id}
                 event={e}
-                relative={relativeLabel(e.event_date, today)}
+                relative={eventCountdownLabel(e.event_date, today)}
                 dateLabel={formatDateLong(e.event_date)}
               />
             ))}
@@ -125,7 +109,7 @@ export default async function ObjetivosPage() {
                 <EventRow
                   key={e.id}
                   event={e}
-                  relative="Pasado"
+                  relative={eventCountdownLabel(e.event_date, today)}
                   dateLabel={formatDateLong(e.event_date)}
                 />
               ))}

@@ -41,6 +41,42 @@ export interface AggregatedZones {
  * `pace_zone_buckets` persistido en `strava_activity_details`. Cuando se
  * añadan habrá que extender `AggregateZoneRow` y el switch interno.
  */
+const MS_PER_DAY = 86_400_000;
+
+/**
+ * Periodo por defecto cuando el atleta no ha elegido ninguno explícitamente:
+ * el más corto de los fijos (7/30/90/Todo) que SÍ contiene su última
+ * actividad conocida.
+ *
+ * Sin esto, un atleta cuya última actividad tiene más de 30 días (fuera de
+ * temporada, lesión, viaje...) abría "Tiempo en zonas" en blanco por
+ * defecto aunque tuviera historial de sobra un poco más atrás — el filtro
+ * más corto no es "el normal", es simplemente el primero que probamos.
+ *
+ * `lastActivityIso === null` (nunca ha sincronizado nada) cae en "Todo":
+ * ningún periodo más corto va a encontrar algo que el más largo no
+ * encuentre. El llamante debe tratar ese mismo `null` como señal para
+ * explicar el vacío como "no hay actividades" y no como "cambia el
+ * filtro" — ver `AnaliticaPage`.
+ *
+ * Pura y sin acceso a datos a propósito: quien la llama decide CÓMO
+ * consigue `lastActivityIso` (una sola fila, sin disparar el agregado de
+ * zonas una vez por cada rango candidato).
+ */
+export function pickDefaultTimeframe(
+  lastActivityIso: string | null,
+  now: Date = new Date(),
+): Timeframe {
+  if (!lastActivityIso) return 9999;
+  const lastMs = new Date(lastActivityIso).getTime();
+  if (Number.isNaN(lastMs)) return 9999;
+  const daysSince = (now.getTime() - lastMs) / MS_PER_DAY;
+  if (daysSince <= 7) return 7;
+  if (daysSince <= 30) return 30;
+  if (daysSince <= 90) return 90;
+  return 9999;
+}
+
 export function aggregateZones(
   rows: AggregateZoneRow[],
   metric: ZoneMetric,

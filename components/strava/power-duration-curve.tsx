@@ -1,18 +1,31 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { LineChart } from "lucide-react";
 
 import { EmptyState } from "@/components/ui/empty-state";
 import type { MmpPoint } from "@/lib/strava/mmp";
-import type { PdcModel } from "@/lib/strava/power-duration";
+import type { FitQuality, PdcModel } from "@/lib/strava/power-duration";
 
 /**
- * Curva Power-Duration con modelo Monod-Scherrer superpuesto — server component.
+ * Curva Power-Duration con modelo Monod-Scherrer superpuesto — client component.
  *
  * - Scatter de los puntos MMP (5s..1h) en eje X log-scale, eje Y watts.
  * - Línea del modelo `P(t) = CP + W'/t` evaluada en 50 puntos log-spaced
  *   entre 60s y 1800s (rango válido del modelo).
  * - Sidebar con CP, W', mFTP, R² y badge de calidad de ajuste.
  * - Banner CTA si `currentFtp` está y el drift modelo↔actual supera ±3%.
+ *
+ * Interacción: cada punto del scatter mide ~5px de diámetro (WIDTH=560 en un
+ * contenedor móvil de ~326px), muy por debajo de cualquier diana táctil. En
+ * vez de agrandar cada círculo (se solaparían: el hueco mínimo entre puntos
+ * en escala log ronda los 13 unidades de viewBox, ~7.5px), hay una capa de
+ * impacto invisible sobre TODO el área de dibujo que resuelve al punto más
+ * cercano al toque/click — igual que en `pmc-chart.tsx`. Tocar FIJA el
+ * tooltip; tocar fuera lo suelta. El ratón sigue funcionando por hover. La
+ * misma capa es un control de teclado (`role="slider"`, flechas). El
+ * `<title>` nativo por punto se conserva pero deja de ser la única vía.
  */
 
 const WIDTH = 560;
@@ -48,10 +61,37 @@ const MODEL_T_MIN = 60;
 const MODEL_T_MAX = 1800;
 const MODEL_SAMPLES = 50;
 
+// Sin fallback hex: los tokens existen siempre, y un fallback solo sirve
+// para que un valor se quede viejo sin que nadie se entere. Definidos a
+// nivel de módulo (no dependen de `model`, solo de su tipo) para poder
+// referenciarlos antes de que `model` esté descartado como no-null.
+const QUALITY_COLOR: Record<FitQuality, string> = {
+  good: "var(--color-success)",
+  fair: "var(--color-warning)",
+  poor: "var(--color-danger)",
+};
+const QUALITY_LABEL: Record<FitQuality, string> = {
+  good: "Buen ajuste",
+  fair: "Ajuste regular",
+  poor: "Ajuste débil",
+};
+
 function fmtDuration(s: number): string {
   if (s < 60) return `${s}s`;
   if (s < 3600) return `${Math.round(s / 60)}min`;
   return `${(s / 3600).toFixed(s % 3600 === 0 ? 0 : 1)}h`;
+}
+
+/** Descripción hablada de un punto — mismo contenido que el `<title>`
+ * nativo, ahora también como `aria-valuetext` del control de teclado. */
+function describePoint(p: MmpPoint): string {
+  return `${fmtDuration(p.duration_s)}, ${p.max_watts} vatios${p.degraded ? " — aproximado, datos de menor resolución" : ""}.`;
+}
+
+interface TooltipPos {
+  left: number;
+  top: number;
+  align: "left" | "center" | "right";
 }
 
 interface Props {
@@ -77,33 +117,16 @@ export function PowerDurationCurve({
       ? "No hay carreras con potencia (p. ej. Stryd) en los últimos 90 días."
       : "No hay actividades de ciclismo con potencia en los últimos 90 días.";
 
-  if (!model) {
-    return (
-      <EmptyState
-        icon={<LineChart className="size-6" aria-hidden />}
-        title="Modelo no disponible"
-        description="Necesitas al menos un esfuerzo máximo de 5min y otro de 20min recientes (no degradados) para modelar tu curva de potencia."
-      />
-    );
-  }
-
-  // Dominios — solo puntos con datos.
+  // Dominios — solo puntos con datos. Se calcula siempre (independiente de
+  // `model`) porque los hooks de más abajo deben ser incondicionales; los
+  // dos `return` de estado vacío llegan DESPUÉS de todos los hooks.
   const visible = mmp.filter((p) => p.max_watts > 0);
-  if (visible.length === 0) {
-    return (
-      <EmptyState
-        icon={<LineChart className="size-6" aria-hidden />}
-        title="Sin datos de potencia"
-        description={noDataDescription}
-      />
-    );
-  }
 
   const minDuration = Math.min(...visible.map((p) => p.duration_s), MODEL_T_MIN);
   const maxDuration = Math.max(...visible.map((p) => p.duration_s), MODEL_T_MAX);
   const maxWatts = Math.max(
     ...visible.map((p) => p.max_watts),
-    model.evalAt(MODEL_T_MIN),
+    model ? model.evalAt(MODEL_T_MIN) : 0,
   );
 
   const logMin = Math.log10(minDuration);
@@ -121,21 +144,24 @@ export function PowerDurationCurve({
     return PAD_TOP + innerH - t * innerH;
   }
 
-  // 50 puntos log-spaced para la línea del modelo.
-  const modelPathD = (() => {
-    const samples: string[] = [];
-    const lo = Math.log10(MODEL_T_MIN);
-    const hi = Math.log10(MODEL_T_MAX);
-    for (let i = 0; i < MODEL_SAMPLES; i++) {
-      const lt = lo + ((hi - lo) * i) / (MODEL_SAMPLES - 1);
-      const t = Math.pow(10, lt);
-      const w = model.evalAt(t);
-      samples.push(
-        `${i === 0 ? "M" : "L"} ${xOf(t).toFixed(1)} ${yOf(w).toFixed(1)}`,
-      );
-    }
-    return samples.join(" ");
-  })();
+  // 50 puntos log-spaced para la línea del modelo (solo si hay modelo).
+  const modelPathD = model
+    ? (() => {
+        const samples: string[] = [];
+        const lo = Math.log10(MODEL_T_MIN);
+        const hi = Math.log10(MODEL_T_MAX);
+        const m = model;
+        for (let i = 0; i < MODEL_SAMPLES; i++) {
+          const lt = lo + ((hi - lo) * i) / (MODEL_SAMPLES - 1);
+          const t = Math.pow(10, lt);
+          const w = m.evalAt(t);
+          samples.push(
+            `${i === 0 ? "M" : "L"} ${xOf(t).toFixed(1)} ${yOf(w).toFixed(1)}`,
+          );
+        }
+        return samples.join(" ");
+      })()
+    : "";
 
   const yTickCount = 4;
   const yTicks: number[] = [];
@@ -145,32 +171,137 @@ export function PowerDurationCurve({
 
   // Drift vs. FTP actual.
   const drift =
-    currentFtp != null && currentFtp > 0
+    model && currentFtp != null && currentFtp > 0
       ? (model.mFtp - currentFtp) / currentFtp
       : null;
   const driftPct = drift != null ? Math.round(drift * 100) : null;
   const showDrift = drift != null && Math.abs(drift) > 0.03;
 
-  // Sin fallback hex: los tokens existen siempre, y un fallback solo sirve
-  // para que un valor se quede viejo sin que nadie se entere.
-  const qualityColor: Record<typeof model.fitQuality, string> = {
-    good: "var(--color-success)",
-    fair: "var(--color-warning)",
-    poor: "var(--color-danger)",
-  };
-  const qualityLabel: Record<typeof model.fitQuality, string> = {
-    good: "Buen ajuste",
-    fair: "Ajuste regular",
-    poor: "Ajuste débil",
-  };
+  // -----------------------------------------------------------------------
+  // Interacción táctil/ratón/teclado. Hooks incondicionales (antes de los
+  // `return` de estado vacío) — ver nota arriba sobre por qué `visible` y el
+  // resto de geometría se calculan siempre, con guardas contra `model=null`.
+  // -----------------------------------------------------------------------
+  const svgRef = useRef<SVGSVGElement | null>(null);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const [hoverIndex, setHoverIndex] = useState<number | null>(null);
+  const [pinnedIndex, setPinnedIndex] = useState<number | null>(null);
+  const [tooltipPos, setTooltipPos] = useState<TooltipPos | null>(null);
+
+  const activeIndex = hoverIndex ?? pinnedIndex;
+  const activePoint = activeIndex !== null ? (visible[activeIndex] ?? null) : null;
+  // Posición (unidades viewBox) del punto activo, ya resuelta: se pasa como
+  // dependencia PRIMITIVA al efecto (no `xOf`/`yOf`, que son funciones nuevas
+  // en cada render y dispararían el efecto sin motivo).
+  const activeVbX = activePoint ? xOf(activePoint.duration_s) : null;
+  const activeVbY = activePoint ? yOf(activePoint.max_watts) : null;
+
+  // Reposiciona el tooltip HTML cuando cambia el punto activo o el layout.
+  useEffect(() => {
+    function recompute() {
+      if (activeVbX === null || activeVbY === null) {
+        setTooltipPos(null);
+        return;
+      }
+      const svg = svgRef.current;
+      const container = containerRef.current;
+      if (!svg || !container) return;
+      const svgRect = svg.getBoundingClientRect();
+      const containerRect = container.getBoundingClientRect();
+      if (svgRect.width === 0) return;
+      const scaleX = svgRect.width / WIDTH;
+      const TOOLTIP_W_ESTIMATE = 168;
+      const rawLeft = svgRect.left - containerRect.left + activeVbX * scaleX;
+      const containerWidth = containerRect.width;
+      let align: TooltipPos["align"] = "center";
+      if (rawLeft - TOOLTIP_W_ESTIMATE / 2 < 0) align = "left";
+      else if (rawLeft + TOOLTIP_W_ESTIMATE / 2 > containerWidth) align = "right";
+      setTooltipPos({
+        left: rawLeft,
+        top: svgRect.top - containerRect.top + 4,
+        align,
+      });
+    }
+    recompute();
+    window.addEventListener("resize", recompute);
+    return () => window.removeEventListener("resize", recompute);
+  }, [activeVbX, activeVbY]);
+
+  // Tap/click FUERA del gráfico suelta el pin (no al levantar el dedo
+  // DENTRO, que es el fallo que tiene StreamsChart en esta misma app).
+  useEffect(() => {
+    if (pinnedIndex === null) return;
+    function handlePointerDownOutside(e: PointerEvent) {
+      const container = containerRef.current;
+      if (!container) return;
+      if (e.target instanceof Node && !container.contains(e.target)) {
+        setPinnedIndex(null);
+      }
+    }
+    document.addEventListener("pointerdown", handlePointerDownOutside);
+    return () => document.removeEventListener("pointerdown", handlePointerDownOutside);
+  }, [pinnedIndex]);
+
+  if (!model) {
+    return (
+      <EmptyState
+        icon={<LineChart className="size-6" aria-hidden />}
+        title="Modelo no disponible"
+        description="Necesitas al menos un esfuerzo máximo de 5min y otro de 20min recientes (no degradados) para modelar tu curva de potencia."
+      />
+    );
+  }
+
+  if (visible.length === 0) {
+    return (
+      <EmptyState
+        icon={<LineChart className="size-6" aria-hidden />}
+        title="Sin datos de potencia"
+        description={noDataDescription}
+      />
+    );
+  }
+
+  // Punto más cercano a una coordenada de cliente — no hace falta acertar
+  // el círculo de 4px, solo aproximarse en el eje X (escala log).
+  function nearestIndexFromClientX(clientX: number): number {
+    const svg = svgRef.current;
+    if (!svg || visible.length === 0) return 0;
+    const rect = svg.getBoundingClientRect();
+    if (rect.width === 0) return 0;
+    const ratio = WIDTH / rect.width;
+    const vbX = (clientX - rect.left) * ratio;
+    let best = 0;
+    let bestDist = Infinity;
+    visible.forEach((p, i) => {
+      const d = Math.abs(xOf(p.duration_s) - vbX);
+      if (d < bestDist) {
+        bestDist = d;
+        best = i;
+      }
+    });
+    return best;
+  }
+
+  function moveActive(delta: number) {
+    setHoverIndex(null);
+    setPinnedIndex((cur) => {
+      const base = cur ?? 0;
+      return Math.min(visible.length - 1, Math.max(0, base + delta));
+    });
+  }
+
+  const describedIndex = activeIndex ?? 0;
+  const describedPoint = visible[describedIndex];
 
   return (
     <div className="grid gap-4 md:grid-cols-[1fr_220px]">
-      <div className="flex flex-col gap-3">
+      <div className="relative flex flex-col gap-3" ref={containerRef}>
         <svg
+          ref={svgRef}
           viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
           className="w-full"
-          role="img"
+          role="group"
           aria-label="Curva de potencia con modelo Monod-Scherrer"
         >
           {/* Y grid */}
@@ -265,7 +396,107 @@ export function PowerDurationCurve({
               </circle>
             );
           })}
+
+          {/* Resalte del punto activo (tap/hover/teclado). */}
+          {activePoint && (
+            <circle
+              cx={xOf(activePoint.duration_s)}
+              cy={yOf(activePoint.max_watts)}
+              r="8"
+              fill="none"
+              stroke="var(--color-brand)"
+              strokeWidth="2"
+              pointerEvents="none"
+            />
+          )}
+
+          {/*
+           * Capa de impacto — cubre TODO el área de dibujo, no cada círculo
+           * (4px de diámetro real en móvil; el hueco mínimo entre puntos
+           * vecinos en escala log ronda los 7.5px, así que ni agrandarlos
+           * evita el solape). Resuelve al punto más cercano en X. También es
+           * el control de teclado (`role="slider"`, flechas).
+           */}
+          <rect
+            x={PAD_LEFT}
+            y={PAD_TOP}
+            width={innerW}
+            height={innerH}
+            fill="transparent"
+            tabIndex={0}
+            role="slider"
+            aria-orientation="horizontal"
+            aria-label="Explorar curva de potencia por duración"
+            aria-valuemin={0}
+            aria-valuemax={Math.max(0, visible.length - 1)}
+            aria-valuenow={describedIndex}
+            aria-valuetext={describedPoint ? describePoint(describedPoint) : undefined}
+            className="cursor-pointer"
+            style={{ touchAction: "manipulation" }}
+            onMouseMove={(e) => setHoverIndex(nearestIndexFromClientX(e.clientX))}
+            onMouseLeave={() => setHoverIndex(null)}
+            onClick={(e) => setPinnedIndex(nearestIndexFromClientX(e.clientX))}
+            onFocus={() => setPinnedIndex((cur) => cur ?? 0)}
+            onBlur={() => setPinnedIndex(null)}
+            onKeyDown={(e) => {
+              switch (e.key) {
+                case "ArrowLeft":
+                  e.preventDefault();
+                  moveActive(-1);
+                  break;
+                case "ArrowRight":
+                  e.preventDefault();
+                  moveActive(1);
+                  break;
+                case "Home":
+                  e.preventDefault();
+                  setHoverIndex(null);
+                  setPinnedIndex(0);
+                  break;
+                case "End":
+                  e.preventDefault();
+                  setHoverIndex(null);
+                  setPinnedIndex(visible.length - 1);
+                  break;
+                case "Escape":
+                  setHoverIndex(null);
+                  setPinnedIndex(null);
+                  break;
+                default:
+                  break;
+              }
+            }}
+          />
         </svg>
+
+        {/* Tooltip HTML — visual únicamente (aria-hidden): el anuncio a
+            lector de pantalla ya lo hace `aria-valuetext` del control de
+            arriba. */}
+        {activePoint && tooltipPos && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute z-10 rounded-md border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-3 py-2 text-xs shadow-md"
+            style={{
+              left: tooltipPos.left,
+              top: tooltipPos.top,
+              transform:
+                tooltipPos.align === "center"
+                  ? "translateX(-50%)"
+                  : tooltipPos.align === "right"
+                    ? "translateX(-100%)"
+                    : "translateX(0)",
+            }}
+          >
+            <div className="font-semibold tabular-nums text-[color:var(--color-fg)]">
+              {fmtDuration(activePoint.duration_s)} · {activePoint.max_watts} W
+            </div>
+            {activePoint.degraded && (
+              <div className="mt-0.5 max-w-[11rem] text-[11px] text-[color:var(--color-fg-subtle)]">
+                Aproximado — datos de menor resolución
+              </div>
+            )}
+          </div>
+        )}
 
         <div className="flex items-center gap-4 text-[11px] text-[color:var(--color-fg-muted)]">
           <span className="flex items-center gap-1.5">
@@ -327,11 +558,11 @@ export function PowerDurationCurve({
           <span
             className="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide"
             style={{
-              backgroundColor: qualityColor[model.fitQuality],
+              backgroundColor: QUALITY_COLOR[model.fitQuality],
               color: "white",
             }}
           >
-            {qualityLabel[model.fitQuality]}
+            {QUALITY_LABEL[model.fitQuality]}
           </span>
           <span className="text-[11px] text-[color:var(--color-fg-muted)]">
             R² = {model.r2.toFixed(2)}

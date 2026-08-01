@@ -1,7 +1,7 @@
 "use client";
 
 import { Activity } from "lucide-react";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { formatDuration } from "@/lib/strava/format";
 import type { DisciplineCode } from "@/lib/workouts/stringify";
@@ -85,16 +85,23 @@ const TOOLTIP_EXTRA: SeriesSpec[] = [
  *
  * El SVG se dibuja con `preserveAspectRatio` por defecto (`xMidYMid meet`)
  * dentro de una caja de `min-w-[420px]` sobre un viewBox de 720 de ancho, así
- * que en móvil la escala real es 420/720 = 0.583 (medido). Los 9 y 10 que
- * había aquí se veían a 5.2 px y 5.8 px con el móvil en la mano — por debajo
- * de cualquier mínimo legible. A 13 se ven a 7.6 px.
+ * que en móvil la escala real es 420/720 = 0.583 (medido con
+ * `getScreenCTM()`). A 13 unidades el texto de eje renderiza a 7.58 px reales
+ * — por debajo de cualquier mínimo legible, pero es un límite del ANCHO
+ * disponible en el teléfono (720 unidades de viewBox contra ~420 px de caja),
+ * no de la altura: por eso el fix de letterboxing de más abajo (`aspectRatio`
+ * en vez de `height` fija) no cambia este número, solo elimina el hueco en
+ * blanco arriba/abajo.
  *
- * Un único tamaño, también para el nombre de la serie: el canalón de la
- * izquierda solo tiene `PADDING_L` = 56 unidades y ya hoy no le caben las
- * cuatro cosas que mete (nombre, unidad, máx y mín). Cada unidad de más ensancha
- * un solape que ya existe, así que la jerarquía la llevan el peso y el color,
- * no el tamaño. (Ver informe: el arreglo de verdad es sacar nombre+unidad del
- * canalón, y eso es rediseño.)
+ * El nombre de cada serie y su unidad YA NO viven en el canalón izquierdo:
+ * antes competían con el valor máx/mín por los mismos `PADDING_L` = 56
+ * unidades — medido, «Frecuencia cardiaca» a tamaño 13 ocupa 124,9 unidades y
+ * su borde derecho caía en x≈133, muy dentro del área de datos (que empieza
+ * en x=56). Subir el tamaño de letra empeoraba ese solape porque la etiqueta
+ * es lo ancho, no lo alto. Ahora viven en la leyenda (dot + nombre + unidad)
+ * encima del gráfico, una vez para todos los paneles; el canalón solo aloja
+ * el valor máx/mín (números tabulares, ancho fijo por dígito), así que
+ * `PADDING_L` puede bajar a lo que esos números necesitan.
  */
 const FONT_AXIS = 13;
 
@@ -236,9 +243,38 @@ export function StreamsChart({
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
   const [tooltipPos, setTooltipPos] = useState<{ left: number; top: number } | null>(null);
   const [showOverlay, setShowOverlay] = useState(true);
+  // Tooltip "fijado" por un tap en táctil: sobrevive a que el dedo se levante
+  // (ver handleTouchStart/onTouchEnd más abajo). En ratón nunca se activa —
+  // el hover de escritorio ya se sostiene solo mientras el puntero está encima.
+  const [pinned, setPinned] = useState(false);
+  // Un tap sobre el punto YA fijado debe soltarlo; este ref evita que un
+  // touchmove minúsculo (temblor del dedo) dentro del MISMO gesto lo reviva.
+  const touchDismissRef = useRef(false);
+
+  // Tap fuera del gráfico con el tooltip fijado → soltarlo. Solo se suscribe
+  // mientras `pinned` es true, así que no añade coste cuando no aplica.
+  useEffect(() => {
+    if (!pinned) return;
+    function onPointerDownOutside(ev: PointerEvent) {
+      const container = containerRef.current;
+      if (container && ev.target instanceof Node && container.contains(ev.target)) {
+        return;
+      }
+      setHoverIndex(null);
+      setTooltipPos(null);
+      setPinned(false);
+    }
+    document.addEventListener("pointerdown", onPointerDownOutside);
+    return () => document.removeEventListener("pointerdown", onPointerDownOutside);
+  }, [pinned]);
 
   const PANEL_H = 70;
-  const PADDING_L = 56;
+  // Ya no aloja nombre+unidad de la serie (ver comentario de FONT_AXIS): solo
+  // el valor máx/mín, números tabulares de hasta 4 cifras (+ signo). Medido:
+  // "3500"/"1500" ocupan 32,45 unidades a tamaño 13 negrita; con
+  // PADDING_L=44 el hueco disponible (PADDING_L-4=40) deja margen de sobra,
+  // incluso para el caso límite de 5 caracteres ("-1234" = 37,88).
+  const PADDING_L = 44;
   const PADDING_R = 16;
   const PADDING_T = 8;
   const PADDING_B = 4;
@@ -325,6 +361,9 @@ export function StreamsChart({
   }
 
   function handleMove(clientX: number) {
+    // Cualquier movimiento en vivo (ratón u dedo arrastrando) manda sobre un
+    // fijado anterior: deja de estar "fijo" mientras hay contacto activo.
+    setPinned(false);
     const idx = indexFromClientX(clientX);
     setHoverIndex(idx);
 
@@ -353,6 +392,23 @@ export function StreamsChart({
   function handleLeave() {
     setHoverIndex(null);
     setTooltipPos(null);
+    setPinned(false);
+  }
+
+  // Tap táctil: si ya había un tooltip FIJADO y este tap cae sobre el mismo
+  // punto, se suelta (toggle off). En cualquier otro caso (primer tap, o tap
+  // sobre un punto distinto mientras hay uno fijado) arranca/mueve el
+  // seguimiento en vivo, igual que un touchmove — ver onTouchEnd, que es
+  // quien FIJA el resultado al levantar el dedo.
+  function handleTouchStart(clientX: number) {
+    touchDismissRef.current = false;
+    const idx = indexFromClientX(clientX);
+    if (pinned && idx !== null && idx === hoverIndex) {
+      touchDismissRef.current = true;
+      handleLeave();
+      return;
+    }
+    handleMove(clientX);
   }
 
   // Datos para el tooltip
@@ -420,6 +476,29 @@ export function StreamsChart({
         )}
       </div>
 
+      {/* Leyenda: nombre + unidad de cada serie, UNA vez para todos los
+          paneles. Antes esto vivía duplicado dentro del canalón izquierdo de
+          cada panel SVG y desbordaba (ver FONT_AXIS); aquí es HTML normal,
+          así que envuelve en vez de invadir el área de datos. */}
+      <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+        {panels.map((p) => (
+          <span
+            key={p.spec.key}
+            className="inline-flex items-center gap-1.5 text-xs text-[color:var(--color-fg-muted)]"
+          >
+            <span
+              aria-hidden
+              className="inline-block size-2 shrink-0 rounded-full"
+              style={{ backgroundColor: p.spec.color }}
+            />
+            <span className="font-medium text-[color:var(--color-fg)]">
+              {p.spec.label}
+            </span>
+            <span>({p.spec.unit})</span>
+          </span>
+        ))}
+      </div>
+
       <div
         ref={containerRef}
         className="relative w-full overflow-x-auto"
@@ -428,17 +507,49 @@ export function StreamsChart({
           ref={svgRef}
           viewBox={`0 0 ${width} ${totalHeight}`}
           className="block w-full min-w-[420px]"
-          style={{ height: totalHeight, touchAction: "pan-y" }}
+          // `aspectRatio` (en vez de una altura fija en px) es lo que hace
+          // que el SVG "use la caja que tiene": con altura fija, en móvil el
+          // ancho se escalaba a 0,583 (min-w-420 / 720) pero el alto se
+          // quedaba a escala 1, así que `meet` centraba el dibujo dejando
+          // ~82px en blanco arriba y abajo (medido). Con aspect-ratio el alto
+          // SIGUE al ancho en la misma proporción que el viewBox, así que las
+          // dos escalas coinciden (medido: scaleX=scaleY=0,5833 vía
+          // `getScreenCTM()`, cssHeight = ancho×(alto/720) exacto) y no queda
+          // hueco que rellenar. `preserveAspectRatio` se deja en su valor por
+          // defecto (`meet`): con las dos escalas iguales, "meet" / "slice" /
+          // "none" dan el mismo resultado, así que no hace falta tocarlo (y
+          // "none" seguiría deformando si algún día dejan de coincidir).
+          style={{ aspectRatio: `${width} / ${totalHeight}`, touchAction: "pan-y" }}
           role="img"
           aria-label="Evolución de la actividad por métrica"
           onMouseMove={(e) => handleMove(e.clientX)}
           onMouseLeave={handleLeave}
+          onTouchStart={(e) => {
+            const touch = e.touches[0];
+            if (touch) handleTouchStart(touch.clientX);
+          }}
           onTouchMove={(e) => {
+            // Gesto ya resuelto como "soltar" en touchstart: un temblor del
+            // dedo no debe revivir el tooltip dentro del mismo gesto.
+            if (touchDismissRef.current) return;
             const touch = e.touches[0];
             if (touch) handleMove(touch.clientX);
           }}
-          onTouchEnd={handleLeave}
-          onTouchCancel={handleLeave}
+          onTouchEnd={() => {
+            if (touchDismissRef.current) {
+              touchDismissRef.current = false;
+              return;
+            }
+            // Al levantar el dedo, FIJA el tooltip en vez de ocultarlo (era
+            // el bug: para leer un valor había que tapar el dato con el
+            // propio dedo). Tap fuera o sobre el mismo punto lo suelta —
+            // ver handleTouchStart y el listener de "tap fuera" más arriba.
+            if (hoverIndex !== null) setPinned(true);
+          }}
+          onTouchCancel={() => {
+            touchDismissRef.current = false;
+            handleLeave();
+          }}
         >
           {panels.map((p, i) => {
             const offsetY = i * (PANEL_H + 4);
@@ -564,28 +675,8 @@ export function StreamsChart({
                   strokeWidth={0.5}
                 />
 
-                {/* Etiqueta de la serie */}
-                <text
-                  x={8}
-                  y={PADDING_T + 12}
-                  fontSize={FONT_AXIS}
-                  fontWeight="600"
-                  fill={p.spec.color}
-                >
-                  {p.spec.label}
-                </text>
-                <text
-                  x={8}
-                  // Baja de +24 a +26: con el nombre de la serie a 13
-                  // unidades, su descendente pisaba la línea de la unidad.
-                  y={PADDING_T + 26}
-                  fontSize={FONT_AXIS}
-                  fill="var(--color-fg-subtle)"
-                >
-                  {p.spec.unit}
-                </text>
-
-                {/* Valor máx y mín (con padding) */}
+                {/* Valor máx y mín. El nombre+unidad de la serie vive en la
+                    leyenda de arriba, no aquí — ver comentario de PADDING_L. */}
                 <text
                   x={PADDING_L - 4}
                   y={PADDING_T + 10}

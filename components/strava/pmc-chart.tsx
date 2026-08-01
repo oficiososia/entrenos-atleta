@@ -1,3 +1,8 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+
+import { cn } from "@/lib/utils";
 import type { PmcPoint } from "@/lib/strava/metrics";
 
 /**
@@ -12,13 +17,50 @@ import type { PmcPoint } from "@/lib/strava/metrics";
 const FONT_AXIS = 12;
 
 /**
+ * Fecha "YYYY-MM-DD" → etiqueta corta en es-ES. Parseo en UTC (no
+ * `new Date(iso)` a secas): `p.date` es una fecha de calendario, no un
+ * instante, y sin `timeZone: "UTC"` un atleta en UTC-N vería el día anterior.
+ * Mismo patrón que `formatGroupDate` en `app/(app)/strava/page.tsx`.
+ */
+function formatPmcDate(iso: string, withYear = false): string {
+  if (!iso) return "";
+  const [y, m, d] = iso.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("es-ES", {
+    day: "numeric",
+    month: "short",
+    year: withYear ? "numeric" : undefined,
+    timeZone: "UTC",
+  });
+}
+
+/** Descripción hablada de un día — la misma información que antes solo vivía
+ * en el `<title>` nativo de la barra, ahora también como `aria-valuetext`. */
+function describeDay(p: PmcPoint, isFuture: boolean): string {
+  const sign = p.tsb >= 0 ? "+" : "";
+  return `${formatPmcDate(p.date, true)}${isFuture ? " (plan)" : ""}. TSS ${p.tss}, CTL ${p.ctl}, ATL ${p.atl}, TSB ${sign}${p.tsb}.`;
+}
+
+interface TooltipPos {
+  left: number;
+  top: number;
+  align: "left" | "center" | "right";
+}
+
+/**
  * Performance Management Chart (PMC) — gráfico inline SVG sin librería.
  *
  * Renderiza la curva CTL (fitness, 42d), ATL (fatiga, 7d) y barras diarias
  * de TSS. El eje secundario muestra TSB con un tinte verde/rojo.
  *
- * Server component — sin interactividad. Tooltip vía <title> nativo en cada
- * día.
+ * Client component — el único dato por día (TSS/CTL/ATL/TSB) se consulta con
+ * el dedo: hay una capa de impacto invisible sobre TODO el área de dibujo
+ * (mucho más grande que cada barra, que en el caso de 90+60 días mide ~1-2px
+ * de ancho) que resuelve al día más cercano al toque/click. Tocar FIJA un
+ * tooltip HTML; tocar fuera del gráfico lo suelta. El ratón sigue
+ * funcionando por hover, sin click. El área es además un control de teclado
+ * (`role="slider"`, flechas para moverse, Home/End a los extremos). El
+ * `<title>` nativo por barra se conserva (accesibilidad residual) pero deja
+ * de ser la única vía.
  *
  * Forecast (A3): si se pasa `forecast`, se concatena al histórico. Las
  * líneas futuras se pintan con stroke-dasharray, hay un sombreado de fondo
@@ -29,6 +71,8 @@ export function PmcChart({
   forecast,
   variant = "full",
   className,
+  windowDays,
+  lastActivityDate,
 }: {
   points: PmcPoint[];
   /** Proyección PMC a futuro (TSS planeado de assignments). */
@@ -36,20 +80,26 @@ export function PmcChart({
   /** "full" muestra ejes y leyenda; "mini" solo las dos líneas. */
   variant?: "full" | "mini";
   className?: string;
+  /**
+   * Nº de días de la ventana consultada por el caller (90 en /strava, 28 en
+   * el resumen de inicio). Opcional — solo cambia la redacción del mensaje
+   * vacío ("en los últimos N días" vs. "en este periodo"). Sin este dato el
+   * mensaje sigue siendo honesto, solo menos específico.
+   */
+  windowDays?: number;
+  /**
+   * Fecha ISO de la actividad más reciente del atleta en TODA su historia
+   * (no solo dentro de la ventana de `points`). `null` = ya se comprobó que
+   * nunca ha entrenado. `undefined` (default) = el caller todavía no pasa
+   * este dato — el mensaje vacío entonces no afirma ni una cosa ni la otra.
+   *
+   * Sin esto, "Sin datos de carga todavía" le decía a un atleta con miles de
+   * actividades (solo fuera de la ventana de 90 días) que nunca había
+   * entrenado. Ver `docs/…` — el fetch de esta fecha vive fuera de este
+   * fichero (`lib/strava/metrics-sql.ts` / los `page.tsx` que llaman aquí).
+   */
+  lastActivityDate?: string | null;
 }) {
-  if (points.length === 0) {
-    return (
-      <div
-        className={
-          "rounded-md border border-[color:var(--color-border)] bg-[color:var(--color-surface-2)] p-6 text-center text-sm text-[color:var(--color-fg-subtle)] " +
-          (className ?? "")
-        }
-      >
-        Sin datos de carga todavía.
-      </div>
-    );
-  }
-
   const histN = points.length;
   const futN = forecast?.length ?? 0;
   const all: PmcPoint[] = futN > 0 ? [...points, ...forecast!] : points;
@@ -161,17 +211,147 @@ export function PmcChart({
     return ticks;
   })();
 
-  // Leyenda numérica = último histórico (CTL/ATL/TSB de HOY).
-  const last = points[histN - 1];
+  // Leyenda numérica = último histórico (CTL/ATL/TSB de HOY). Fallback
+  // defensivo: con `points` vacío (rama sin datos, más abajo) `histN` es 0 y
+  // este acceso sería `undefined` — nunca se RENDERIZA en ese caso, pero se
+  // CALCULA siempre (los hooks de abajo deben ir antes de cualquier return).
+  const last: PmcPoint = points[histN - 1] ?? {
+    date: "",
+    tss: 0,
+    ctl: 0,
+    atl: 0,
+    tsb: 0,
+  };
+
+  // -----------------------------------------------------------------------
+  // Interacción táctil/ratón/teclado — capa de impacto sobre el área de
+  // dibujo. Todos los hooks van ANTES del `return` de "sin datos" (reglas de
+  // hooks: no pueden ser condicionales), por eso toda la geometría de arriba
+  // se calcula incondicionalmente y con guardas (`Math.max(1, …)`, fallback
+  // de `last`) para que nunca explote con `points=[]`.
+  // -----------------------------------------------------------------------
+  const svgRef = useRef<SVGSVGElement | null>(null);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const [hoverIndex, setHoverIndex] = useState<number | null>(null);
+  const [pinnedIndex, setPinnedIndex] = useState<number | null>(null);
+  const [tooltipPos, setTooltipPos] = useState<TooltipPos | null>(null);
+
+  // Hover (ratón) manda sobre el pin (tap/teclado) mientras dura; al salir el
+  // ratón, si había algo fijado por tap/teclado, reaparece.
+  const activeIndex = hoverIndex ?? pinnedIndex;
+  // Posición X (unidades viewBox) del día activo, ya resuelta: se pasa como
+  // dependencia PRIMITIVA al efecto de abajo en vez de `xFor` (una función
+  // nueva cada render, que dispararía el efecto en cada render sin motivo y
+  // que exhaustive-deps marcaría como dependencia inestable).
+  const activeVbX = activeIndex !== null ? xFor(activeIndex) : null;
+
+  // Reposiciona el tooltip HTML cuando cambia el día activo o el layout.
+  useEffect(() => {
+    function recompute() {
+      if (activeVbX === null || n === 0) {
+        setTooltipPos(null);
+        return;
+      }
+      const svg = svgRef.current;
+      const container = containerRef.current;
+      if (!svg || !container) return;
+      const svgRect = svg.getBoundingClientRect();
+      const containerRect = container.getBoundingClientRect();
+      if (svgRect.width === 0) return;
+      const scaleX = svgRect.width / W;
+      const TOOLTIP_W_ESTIMATE = 176;
+      const rawLeft = svgRect.left - containerRect.left + activeVbX * scaleX;
+      const containerWidth = containerRect.width;
+      let align: TooltipPos["align"] = "center";
+      if (rawLeft - TOOLTIP_W_ESTIMATE / 2 < 0) align = "left";
+      else if (rawLeft + TOOLTIP_W_ESTIMATE / 2 > containerWidth) align = "right";
+      setTooltipPos({
+        left: rawLeft,
+        top: svgRect.top - containerRect.top + 4,
+        align,
+      });
+    }
+    recompute();
+    window.addEventListener("resize", recompute);
+    return () => window.removeEventListener("resize", recompute);
+  }, [activeVbX, n, W]);
+
+  // Tap/click FUERA del gráfico suelta el pin — el otro gráfico de esta app
+  // (StreamsChart) solo suelta al levantar el dedo DENTRO; aquí el pin
+  // sobrevive a soltar el dedo y solo se cierra al tocar fuera.
+  useEffect(() => {
+    if (pinnedIndex === null) return;
+    function handlePointerDownOutside(e: PointerEvent) {
+      const container = containerRef.current;
+      if (!container) return;
+      if (e.target instanceof Node && !container.contains(e.target)) {
+        setPinnedIndex(null);
+      }
+    }
+    document.addEventListener("pointerdown", handlePointerDownOutside);
+    return () => document.removeEventListener("pointerdown", handlePointerDownOutside);
+  }, [pinnedIndex]);
+
+  if (points.length === 0) {
+    const scope =
+      typeof windowDays === "number" ? `en los últimos ${windowDays} días` : "en este periodo";
+    let message: string;
+    if (lastActivityDate === null) {
+      message = "Sin datos de carga todavía. Sincroniza tu primera actividad para ver la curva.";
+    } else if (lastActivityDate) {
+      message = `Sin datos de carga ${scope}. Última actividad registrada el ${formatPmcDate(lastActivityDate, true)}.`;
+    } else {
+      message = `Sin datos de carga ${scope}.`;
+    }
+    return (
+      <div
+        className={cn(
+          "rounded-md border border-[color:var(--color-border)] bg-[color:var(--color-surface-2)] p-6 text-center text-sm text-[color:var(--color-fg-subtle)]",
+          className,
+        )}
+      >
+        {message}
+      </div>
+    );
+  }
+
+  // Día más cercano a una coordenada de cliente (misma idea que el
+  // crosshair de StreamsChart, pero sin búsqueda binaria: aquí el paso entre
+  // días es constante).
+  function indexFromClientX(clientX: number): number {
+    const svg = svgRef.current;
+    if (!svg) return histN - 1;
+    const rect = svg.getBoundingClientRect();
+    if (rect.width === 0) return histN - 1;
+    const ratio = W / rect.width;
+    const vbX = (clientX - rect.left) * ratio;
+    const clamped = Math.min(Math.max(vbX, padL), W - padR);
+    const rawIndex = (clamped - padL) / xStep;
+    return Math.min(n - 1, Math.max(0, Math.round(rawIndex)));
+  }
+
+  function moveActive(delta: number) {
+    setHoverIndex(null);
+    setPinnedIndex((cur) => {
+      const base = cur ?? histN - 1;
+      return Math.min(n - 1, Math.max(0, base + delta));
+    });
+  }
+
+  const describedIndex = activeIndex ?? Math.max(0, histN - 1);
+  const describedDay = all[describedIndex];
+  const activeDay = activeIndex !== null ? all[activeIndex] : null;
+  const activeIsFuture = activeIndex !== null && activeIndex >= histN;
 
   return (
-    <div className={className}>
+    <div className={cn("relative", className)} ref={containerRef}>
       <svg
+        ref={svgRef}
         viewBox={`0 0 ${W} ${H}`}
         preserveAspectRatio="none"
         className="w-full"
         style={{ height: variant === "mini" ? 140 : 220 }}
-        role="img"
+        role="group"
         aria-label={`Curva de carga (PMC). CTL actual ${last.ctl}, ATL ${last.atl}, TSB ${last.tsb}.`}
       >
         {/* Tinte de TSB (debajo de todo) */}
@@ -287,11 +467,13 @@ export function PmcChart({
               fill="currentColor"
               opacity={isFuture ? 0.10 : 0.22}
             >
-              <title>
-                {p.date}
-                {isFuture ? " (plan)" : ""} — TSS {p.tss} · CTL {p.ctl} · ATL{" "}
-                {p.atl} · TSB {p.tsb}
-              </title>
+              {/* Un solo string, no varios hijos JSX: React 19 vacía
+                  silenciosamente cualquier <title> (HTML o SVG) cuyos
+                  `children` sean un array — con hijos sueltos como antes,
+                  esto renderizaba `<title></title>`, es decir, SIN texto.
+                  El `<title>` nativo llevaba tiempo sin decir nada a nadie,
+                  ni con ratón ni con lector de pantalla. */}
+              <title>{`${p.date}${isFuture ? " (plan)" : ""} — TSS ${p.tss} · CTL ${p.ctl} · ATL ${p.atl} · TSB ${p.tsb}`}</title>
             </rect>
           );
         })}
@@ -416,7 +598,137 @@ export function PmcChart({
             </g>
           </g>
         )}
+
+        {/* Guía vertical del día activo (tap/hover/teclado). */}
+        {activeIndex !== null && (
+          <line
+            x1={xFor(activeIndex)}
+            x2={xFor(activeIndex)}
+            y1={padT}
+            y2={padT + innerH}
+            stroke="var(--color-brand)"
+            strokeOpacity={0.6}
+            strokeWidth={1.5}
+            pointerEvents="none"
+          />
+        )}
+
+        {/*
+         * Capa de impacto — cubre TODO el área de dibujo (no cada barra: con
+         * 90+60 días cada banda mide ~2px de ancho en un móvil de 326px,
+         * imposible de tocar con precisión). Al tocar/hacer click resuelve
+         * al día MÁS CERCANO, así que no hace falta acertar el píxel.
+         * También es el control de teclado (`role="slider"`, flechas).
+         */}
+        <rect
+          x={padL}
+          y={padT}
+          width={innerW}
+          height={innerH}
+          fill="transparent"
+          tabIndex={0}
+          role="slider"
+          aria-orientation="horizontal"
+          aria-label="Explorar carga por día"
+          aria-valuemin={0}
+          aria-valuemax={Math.max(0, n - 1)}
+          aria-valuenow={describedIndex}
+          aria-valuetext={describedDay ? describeDay(describedDay, describedIndex >= histN) : undefined}
+          className="cursor-pointer"
+          style={{ touchAction: "manipulation" }}
+          onMouseMove={(e) => setHoverIndex(indexFromClientX(e.clientX))}
+          onMouseLeave={() => setHoverIndex(null)}
+          onClick={(e) => setPinnedIndex(indexFromClientX(e.clientX))}
+          onFocus={() => setPinnedIndex((cur) => cur ?? histN - 1)}
+          onBlur={() => setPinnedIndex(null)}
+          onKeyDown={(e) => {
+            switch (e.key) {
+              case "ArrowLeft":
+                e.preventDefault();
+                moveActive(-1);
+                break;
+              case "ArrowRight":
+                e.preventDefault();
+                moveActive(1);
+                break;
+              case "Home":
+                e.preventDefault();
+                setHoverIndex(null);
+                setPinnedIndex(0);
+                break;
+              case "End":
+                e.preventDefault();
+                setHoverIndex(null);
+                setPinnedIndex(n - 1);
+                break;
+              case "Escape":
+                setHoverIndex(null);
+                setPinnedIndex(null);
+                break;
+              default:
+                break;
+            }
+          }}
+        />
       </svg>
+
+      {/* Tooltip HTML — visual únicamente (aria-hidden): el anuncio a lector
+          de pantalla ya lo hace `aria-valuetext` del control de arriba. */}
+      {activeDay && tooltipPos && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute z-10 min-w-[9.5rem] rounded-md border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-3 py-2 text-xs shadow-md"
+          style={{
+            left: tooltipPos.left,
+            top: tooltipPos.top,
+            transform:
+              tooltipPos.align === "center"
+                ? "translateX(-50%)"
+                : tooltipPos.align === "right"
+                  ? "translateX(-100%)"
+                  : "translateX(0)",
+          }}
+        >
+          <div className="mb-1 flex items-center justify-between gap-3">
+            <span className="font-semibold text-[color:var(--color-fg)]">
+              {formatPmcDate(activeDay.date)}
+            </span>
+            {activeIsFuture && (
+              <span className="rounded-full bg-[color:var(--color-surface-2)] px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
+                plan
+              </span>
+            )}
+          </div>
+          <dl className="grid grid-cols-2 gap-x-3 gap-y-0.5 tabular-nums">
+            <dt className="text-[color:var(--color-fg-muted)]">TSS</dt>
+            <dd className="text-right font-medium text-[color:var(--color-fg)]">
+              {activeDay.tss}
+            </dd>
+            <dt className="font-medium" style={{ color: "var(--color-brand)" }}>
+              CTL
+            </dt>
+            <dd className="text-right font-medium" style={{ color: "var(--color-brand)" }}>
+              {activeDay.ctl}
+            </dd>
+            <dt className="font-medium" style={{ color: "var(--color-danger)" }}>
+              ATL
+            </dt>
+            <dd className="text-right font-medium" style={{ color: "var(--color-danger)" }}>
+              {activeDay.atl}
+            </dd>
+            <dt className="text-[color:var(--color-fg-muted)]">TSB</dt>
+            <dd
+              className="text-right font-medium"
+              style={{
+                color: activeDay.tsb >= 0 ? "var(--color-success)" : "var(--color-danger)",
+              }}
+            >
+              {activeDay.tsb >= 0 ? "+" : ""}
+              {activeDay.tsb}
+            </dd>
+          </dl>
+        </div>
+      )}
 
       {variant === "full" && (
         <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[color:var(--color-fg-subtle)] tabular-nums">

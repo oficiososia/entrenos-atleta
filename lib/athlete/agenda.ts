@@ -135,6 +135,49 @@ export function relativeDay(iso: string, todayIsoStr: string): string | null {
   return null;
 }
 
+/**
+ * Cuenta atrás legible hasta un evento, en UNA escala coherente en vez de
+ * conmutar de unidad según la pantalla.
+ *
+ * Antes esto vivía duplicado con reglas distintas: la portada (`GoalCard`)
+ * medía siempre en semanas — un evento a 44 semanas leía "en 44 semanas" — y
+ * `/objetivos` cambiaba a meses pasadas las 12 semanas — el MISMO evento leía
+ * "En 10 meses" ahí. Mismo dato, misma pantalla de producto, dos unidades:
+ * hacía dudar de si eran la misma cosa.
+ *
+ * La escala no es arbitraria:
+ * - Días solo para lo inminente (<7): "en 3 días" orienta más que "en 1
+ *   semana" redondeando hacia arriba, y "Hoy"/"Mañana" reutilizan la misma
+ *   fórmula que ya usa el resto de la app (ver `relativeDay`).
+ * - Semanas es la unidad PRINCIPAL —de 1 a 12— porque el plan de un
+ *   triatleta se organiza en semanas (micro/mesociclos): "en 6 semanas" dice
+ *   "quedan N bloques de carga" de un vistazo; "en mes y medio" no.
+ * - Meses solo cuando faltan más de 12 semanas: para un objetivo a un año
+ *   vista, "en 44 semanas" no orienta más que "en 10 meses" y es más ruido
+ *   visual sin más información real.
+ */
+export function eventCountdownLabel(eventIso: string, todayIso: string): string {
+  if (eventIso < todayIso) return "Pasado";
+  if (eventIso === todayIso) return "Hoy";
+
+  const diffDays = Math.round(
+    (parseIso(eventIso).getTime() - parseIso(todayIso).getTime()) / 86_400_000,
+  );
+
+  if (diffDays === 1) return "Mañana";
+  if (diffDays < 7) return `En ${diffDays} días`;
+
+  const weeks = Math.ceil(diffDays / 7);
+  if (weeks <= 12) return weeks === 1 ? "En 1 semana" : `En ${weeks} semanas`;
+
+  // A partir de aquí `weeks` es siempre ≥13 (la rama de arriba se queda con
+  // todo lo ≤12), así que `months` nunca baja de 3: no hace falta singular.
+  const months = Math.round(weeks / 4.345);
+  if (months <= 12) return `En ${months} meses`;
+
+  return "Más de un año";
+}
+
 export function groupByDate(
   items: AthleteAssignment[],
 ): Array<[string, AthleteAssignment[]]> {

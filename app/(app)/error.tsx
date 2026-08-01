@@ -7,10 +7,11 @@ import { Button } from "@/components/ui/button";
 
 export default function ErrorBoundary({
   error,
-  reset,
+  unstable_retry,
 }: {
   error: Error & { digest?: string };
-  reset: () => void;
+  /** Next 16.2+: reintenta re-renderizando el árbol. Sustituye a reset(). */
+  unstable_retry: () => void;
 }) {
   useEffect(() => {
     console.error("[app-error]", error);
@@ -25,7 +26,7 @@ export default function ErrorBoundary({
       <p className="text-sm text-[color:var(--color-fg-muted)]">
         {error.message || "No hemos podido cargar esta pantalla."}
       </p>
-      <Button variant="brand" onClick={reset}>
+      <Button variant="brand" onClick={() => unstable_retry()}>
         <RotateCcw className="size-4" aria-hidden />
         Reintentar
       </Button>

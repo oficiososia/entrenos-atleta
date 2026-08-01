@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { Pencil, Trash2, X } from "lucide-react";
 
+import { AlertDialog } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { GoalEvent } from "@/lib/athlete/goal-events";
@@ -35,11 +36,11 @@ interface EventRowProps {
 
 export function EventRow({ event, relative, dateLabel }: EventRowProps) {
   const [editing, setEditing] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
-  function handleDelete() {
-    if (!window.confirm(`¿Eliminar "${event.name}"?`)) return;
+  function confirmDelete() {
     setError(null);
     startTransition(async () => {
       const r = await deleteGoalEvent(event.id);
@@ -114,7 +115,7 @@ export function EventRow({ event, relative, dateLabel }: EventRowProps) {
           type="button"
           variant="ghost"
           size="sm"
-          onClick={handleDelete}
+          onClick={() => setConfirmingDelete(true)}
           disabled={isPending}
           className="text-red-600 hover:bg-red-500/10 dark:text-red-400"
         >
@@ -122,6 +123,17 @@ export function EventRow({ event, relative, dateLabel }: EventRowProps) {
           Eliminar
         </Button>
       </div>
+
+      <AlertDialog
+        open={confirmingDelete}
+        onOpenChange={setConfirmingDelete}
+        title={`Eliminar "${event.name}"`}
+        description="Esta acción no se puede deshacer."
+        confirmLabel="Eliminar"
+        cancelLabel="Cancelar"
+        confirmTone="danger"
+        onConfirm={confirmDelete}
+      />
     </li>
   );
 }

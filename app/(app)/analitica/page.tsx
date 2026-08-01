@@ -24,7 +24,7 @@ import {
 import { getAthleteThresholds } from "@/lib/strava/metrics-sql";
 import { fitPowerDurationModel } from "@/lib/strava/power-duration";
 import type { DisciplineCode } from "@/lib/workouts/stringify";
-import type { ZoneMetric } from "@/lib/strava/zones-aggregate";
+import { pickDefaultTimeframe, type ZoneMetric } from "@/lib/strava/zones-aggregate";
 import { ZonesAggregateChart } from "@/components/strava/zones-aggregate-chart";
 import { MmpCurveChart } from "@/components/strava/mmp-curve-chart";
 import { PaceCurveChart } from "@/components/strava/pace-curve-chart";
@@ -38,18 +38,40 @@ import {
   type SportFilterKey,
 } from "@/components/strava/zones-aggregate-controls";
 
-function parseRange(v: string | undefined): RangeKey {
+/** Solo reconoce valores EXPLÍCITOS; `null` = ausente o irreconocible. */
+function parseRangeParam(v: string | undefined): RangeKey | null {
   switch (v) {
     case "7":
       return 7;
+    case "30":
+      return 30;
     case "90":
       return 90;
     case "9999":
       return 9999;
-    case "30":
     default:
-      return 30;
+      return null;
   }
+}
+
+/**
+ * Fecha (ISO) de la actividad más reciente del atleta, o `null` si no tiene
+ * ninguna sincronizada. Una sola fila (`limit(1)`, solo `start_date_local`)
+ * — así elegimos el periodo por defecto sin disparar el agregado de zonas
+ * una vez por cada rango candidato (7/30/90/Todo); ver `pickDefaultTimeframe`.
+ * La misma fecha también sirve para no confundir, en el estado vacío de
+ * abajo, "nada en este filtro" con "nada en absoluto".
+ */
+async function fetchLastActivityIso(athleteId: string): Promise<string | null> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("strava_activities")
+    .select("start_date_local")
+    .eq("athlete_id", athleteId)
+    .order("start_date_local", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  return data?.start_date_local ?? null;
 }
 
 function parseMetric(v: string | undefined): MetricKey {
@@ -282,12 +304,29 @@ export default async function AnaliticaPage({
   const athlete = await requireAthlete();
   const params = await searchParams;
 
-  const range = parseRange(params.range);
   const metric = parseMetric(params.metric);
   const sport = parseSport(params.sport);
   const compare = params.compare === "true" || params.compare === "1";
 
   const discipline = sportToDisciplineKey(sport);
+
+  // Periodo: si viene explícito en la URL (el atleta tocó un chip, o es un
+  // enlace compartido) se respeta tal cual — incluye "30" a propósito. Si
+  // no viene (aterrizaje en frío en /analitica), se calcula el más corto
+  // que SÍ contiene la última actividad conocida, en vez de asumir 30 y
+  // enseñar la pantalla estrella de analítica vacía a cualquiera que lleve
+  // más de un mes sin sincronizar. `lastActivityIso` solo se pide cuando
+  // hace falta (coste: cero consultas extra si el rango ya viene en la URL,
+  // una fila si no).
+  const explicitRange = parseRangeParam(params.range);
+  let lastActivityIso: string | null | undefined;
+  let range: RangeKey;
+  if (explicitRange != null) {
+    range = explicitRange;
+  } else {
+    lastActivityIso = await fetchLastActivityIso(athlete.id);
+    range = pickDefaultTimeframe(lastActivityIso);
+  }
 
   // Fetch only zone aggregates eagerly — they are fast (aggregated counts, no streams).
   const data = await getZonesAggregateForAthlete(
@@ -301,6 +340,19 @@ export default async function AnaliticaPage({
   const showRunning = sport === "carrera" || sport === "all";
 
   const notice = incompatibilityNotice(metric, sport);
+
+  // Vacío honesto: si de verdad no hay NINGUNA actividad sincronizada (en
+  // ningún periodo/deporte/métrica), lo decimos así en vez de sugerir
+  // "cambia el filtro", que no arreglaría nada. Reutiliza la consulta de
+  // arriba si ya se hizo (rango implícito); si el rango vino explícito y
+  // aun así salió vacío, se pregunta ahora — una sola vez, y solo entonces.
+  let neverSynced = false;
+  if (data.activitiesIncluded === 0) {
+    if (lastActivityIso === undefined) {
+      lastActivityIso = await fetchLastActivityIso(athlete.id);
+    }
+    neverSynced = lastActivityIso === null;
+  }
 
   // Toggle href for ?compare
   const compareToggleHref = (() => {
@@ -358,11 +410,27 @@ export default async function AnaliticaPage({
               </p>
             )}
             {data.activitiesIncluded === 0 ? (
-              <EmptyState
-                icon={<Activity className="size-6" aria-hidden />}
-                title="Sin datos para esta selección"
-                description="Cambia el periodo, la métrica o el deporte. Si acabas de conectar Strava, sincroniza para traer los detalles de zonas de tus actividades."
-              />
+              neverSynced ? (
+                <EmptyState
+                  icon={<Activity className="size-6" aria-hidden />}
+                  title="Todavía no hay actividades sincronizadas"
+                  description="Esto no depende del periodo, la métrica o el deporte elegidos: no hay ninguna actividad de Strava registrada para tu cuenta."
+                  action={
+                    <Link
+                      href="/strava"
+                      className="inline-flex min-h-11 items-center justify-center rounded-md border border-[color:var(--color-border)] px-4 text-sm font-medium text-[color:var(--color-fg)] transition-colors duration-150 hover:bg-[color:var(--color-surface-2)]"
+                    >
+                      Ir a Strava
+                    </Link>
+                  }
+                />
+              ) : (
+                <EmptyState
+                  icon={<Activity className="size-6" aria-hidden />}
+                  title="Sin datos para esta selección"
+                  description="Cambia el periodo, la métrica o el deporte. Si acabas de conectar Strava, sincroniza para traer los detalles de zonas de tus actividades."
+                />
+              )
             ) : (
               <>
                 <ZonesAggregateChart data={data} metric={metric as ZoneMetric} />

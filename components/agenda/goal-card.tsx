@@ -2,7 +2,8 @@ import Link from "next/link";
 import { Trophy } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
-import { weeksUntil, type GoalEvent } from "@/lib/athlete/goal-events";
+import { eventCountdownLabel } from "@/lib/athlete/agenda";
+import type { GoalEvent } from "@/lib/athlete/goal-events";
 
 const MONTHS_SHORT = [
   "ene",
@@ -33,12 +34,6 @@ function formatShort(iso: string): string {
   return `${d} ${MONTHS_SHORT[m - 1]} ${y}`;
 }
 
-function weekLabel(weeks: number): string {
-  if (weeks === 0) return "esta semana";
-  if (weeks === 1) return "en 1 semana";
-  return `en ${weeks} semanas`;
-}
-
 interface GoalCardProps {
   nextA: GoalEvent | null;
   todayIso: string;
@@ -46,21 +41,21 @@ interface GoalCardProps {
 
 /**
  * Hero card que muestra el próximo evento de prioridad A (carrera objetivo)
- * con "cuenta atrás" en semanas. Si no hay → no renderiza nada.
+ * con "cuenta atrás". Si no hay → no renderiza nada.
  *
  * Render server-only (sin estado), accesible al teclado vía link a /objetivos.
  */
 export function GoalCard({ nextA, todayIso }: GoalCardProps) {
   if (!nextA) return null;
 
-  const weeks = weeksUntil(nextA.event_date, todayIso);
+  const countdown = eventCountdownLabel(nextA.event_date, todayIso);
   const dateLabel = formatShort(nextA.event_date);
 
   return (
     <Link
       href="/objetivos"
       className="group block rounded-xl border border-[color:var(--color-brand)]/30 bg-[color:var(--color-brand-soft)] p-4 shadow-sm transition-colors hover:border-[color:var(--color-brand)]/50 sm:p-5"
-      aria-label={`Próxima carrera A: ${nextA.name}, ${weekLabel(weeks)}`}
+      aria-label={`Próxima carrera A: ${nextA.name}, ${countdown}`}
     >
       <div className="flex items-start gap-3">
         <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-[color:var(--color-brand)] text-white shadow-sm">
@@ -78,7 +73,7 @@ export function GoalCard({ nextA, todayIso }: GoalCardProps) {
           </h2>
           <p className="text-sm text-[color:var(--color-fg-muted)]">
             <span className="font-semibold text-[color:var(--color-fg)]">
-              {weekLabel(weeks)}
+              {countdown}
             </span>{" "}
             · {dateLabel}
             {nextA.sport && ` · ${SPORT_LABEL[nextA.sport]}`}
