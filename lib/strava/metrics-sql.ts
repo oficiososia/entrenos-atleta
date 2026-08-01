@@ -168,7 +168,7 @@ export async function getAthletePmcForecast(
           structure,
           workout_blocks ( disciplines ( code ) )
         ),
-        workout_sessions (
+        workout_sessions!workout_assignments_session_id_fkey (
           disciplines ( code )
         ),
         microcycles!inner (

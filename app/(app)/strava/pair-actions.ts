@@ -102,7 +102,7 @@ export async function fetchPairingCandidates(
         workouts (
           workout_blocks ( disciplines ( code ) )
         ),
-        workout_sessions (
+        workout_sessions!workout_assignments_session_id_fkey (
           name,
           disciplines ( code )
         )

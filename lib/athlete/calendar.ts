@@ -180,7 +180,7 @@ export async function fetchCalendarMonth(
       .select(
         `id, scheduled_date, status, custom_description,
          workouts ( structure, description, workout_blocks ( disciplines ( code ) ) ),
-         workout_sessions ( name, disciplines ( code ) )`,
+         workout_sessions!workout_assignments_session_id_fkey ( name, disciplines ( code ) )`,
       )
       .gte("scheduled_date", first)
       .lte("scheduled_date", last),
