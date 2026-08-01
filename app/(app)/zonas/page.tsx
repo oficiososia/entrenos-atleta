@@ -1,12 +1,14 @@
 import { Suspense } from "react";
 import { Activity } from "lucide-react";
 
-import { requireAthlete } from "@/lib/auth";
+import { requireAthlete, type Athlete } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { getAthleteZones } from "@/lib/athlete/zones-queries";
 import { Card, CardContent } from "@/components/ui/card";
 
 import { PhysiologyForm, type PhysiologyInitial } from "./physiology-form";
 import { FtpDriftSuggestion } from "./ftp-drift-suggestion";
+import { ZonesTables } from "./zones-table";
 
 async function getPhysiology(athleteId: string): Promise<PhysiologyInitial> {
   const supabase = await createClient();
@@ -27,9 +29,37 @@ async function getPhysiology(athleteId: string): Promise<PhysiologyInitial> {
   };
 }
 
+/**
+ * `athletes.body_weight_kg` — solo hace falta para traducir el FTP en vatios
+ * a los W/kg con los que planifica el entrenador. Se lee con el MISMO cast
+ * defensivo (y por el mismo motivo) que `extractBodyWeightKg` en
+ * `./actions.ts`: la columna existe en la BD real desde
+ * `20260701090000_athlete_profile_v2.sql` (repo coach) pero el
+ * `database.types.ts` de este repo está congelado en 2026-06-02 y todavía no
+ * la declara. `requireAthlete()` hace `select("*")`, así que en runtime viene.
+ */
+function extractBodyWeightKg(athlete: Athlete): number | null {
+  const raw = (athlete as unknown as { body_weight_kg?: unknown })
+    .body_weight_kg;
+  return typeof raw === "number" && Number.isFinite(raw) && raw > 0
+    ? raw
+    : null;
+}
+
 export default async function ZonasPage() {
   const athlete = await requireAthlete();
   const initial = await getPhysiology(athlete.id);
+
+  // Las zonas salen de los MISMOS umbrales que edita el formulario de abajo,
+  // así que se reutiliza `initial` en vez de volver a consultarlos: la única
+  // consulta extra es la de `zone_definitions` (24 filas, tabla de catálogo).
+  const supabase = await createClient();
+  const disciplines = await getAthleteZones(supabase, {
+    cssSwimSPer100m: initial.css_swim_s_per_100m,
+    thresholdPaceSPerKm: initial.threshold_pace_s_per_km,
+    ftpWatts: initial.ftp_watts,
+    bodyWeightKg: extractBodyWeightKg(athlete),
+  });
 
   return (
     <div className="mx-auto w-full max-w-2xl px-4 py-6">
@@ -45,7 +75,8 @@ export default async function ZonasPage() {
             Zonas y umbrales
           </h1>
           <p className="text-sm text-[color:var(--color-fg-subtle)]">
-            Sin estos valores no podemos calcular TSS, IF ni la curva PMC.
+            Tus umbrales traducen las zonas que te prescribe tu entrenador. Sin
+            ellos tampoco hay TSS, IF ni curva PMC.
           </p>
         </div>
       </header>
@@ -65,6 +96,8 @@ export default async function ZonasPage() {
         recalcula automáticamente la carga de entrenamiento de tus actividades
         de Strava.
       </p>
+
+      <ZonesTables disciplines={disciplines} />
     </div>
   );
 }

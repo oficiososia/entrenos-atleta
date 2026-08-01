@@ -120,10 +120,17 @@ function NumberField({
           inputMode="numeric"
           step="1"
           min="0"
+          id={name}
           name={name}
           defaultValue={defaultValue}
           placeholder={placeholder}
-          className="flex-1 bg-transparent px-3 py-2 text-base text-[color:var(--color-fg)] outline-none placeholder:text-[color:var(--color-fg-subtle)]"
+          /* El `id` es la diana de los enlaces «falta este dato» de la tabla de
+           * zonas (`zones-table.tsx` → `#${name}`). Al saltar aquí el navegador
+           * además FOCALIZA el campo, así que se puede escribir directamente.
+           * `scroll-mt-24` deja hueco para el Topbar pegajoso (h-14) y para la
+           * etiqueta del campo — sin él, el salto deja el input pegado al borde
+           * superior y no se ve de qué campo se trata. */
+          className="flex-1 scroll-mt-24 bg-transparent px-3 py-2 text-base text-[color:var(--color-fg)] outline-none placeholder:text-[color:var(--color-fg-subtle)]"
         />
         {suffix && (
           <span className="flex items-center bg-[color:var(--color-surface-2)] px-3 text-sm text-[color:var(--color-fg-muted)]">
@@ -163,10 +170,12 @@ function PaceField({
           type="text"
           inputMode="numeric"
           pattern="[0-9]{1,2}:[0-9]{2}"
+          id={name}
           name={name}
           defaultValue={defaultValue}
           placeholder="mm:ss"
-          className="flex-1 bg-transparent px-3 py-2 text-base tabular-nums text-[color:var(--color-fg)] outline-none placeholder:text-[color:var(--color-fg-subtle)]"
+          /* Ver la nota de `id` + `scroll-mt-24` en NumberField: mismo motivo. */
+          className="flex-1 scroll-mt-24 bg-transparent px-3 py-2 text-base tabular-nums text-[color:var(--color-fg)] outline-none placeholder:text-[color:var(--color-fg-subtle)]"
         />
         {suffix && (
           <span className="flex items-center bg-[color:var(--color-surface-2)] px-3 text-sm text-[color:var(--color-fg-muted)]">
