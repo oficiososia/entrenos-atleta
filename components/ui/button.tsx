@@ -26,10 +26,14 @@ const variantClasses: Record<Variant, string> = {
     "bg-transparent text-[color:var(--color-fg-muted)] hover:bg-[color:var(--color-surface-2)] hover:text-[color:var(--color-fg)]",
   outline:
     "border border-[color:var(--color-border)] bg-transparent text-[color:var(--color-fg)] hover:bg-[color:var(--color-surface-2)]",
+  // La tinta sale del token `-fg` de cada color, no de `text-white`: los dos
+  // rellenos son CLAROS y el blanco encima falla WCAG AA (rojo 3.76:1, verde
+  // 2.28:1 — este último es prácticamente ilegible al sol, que es donde se usa
+  // esta app). Con la tinta oscura pasan: 4.53:1 y 7.48:1, medidos.
   danger:
-    "bg-[color:var(--color-danger)] text-white hover:opacity-90",
+    "bg-[color:var(--color-danger)] text-[color:var(--color-danger-fg)] hover:opacity-90",
   success:
-    "bg-[color:var(--color-success)] text-white hover:opacity-90",
+    "bg-[color:var(--color-success)] text-[color:var(--color-success-fg)] hover:opacity-90",
 };
 
 /**

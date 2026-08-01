@@ -72,11 +72,11 @@ const COMPLIANCE_LABEL: Record<ComplianceKind, string> = {
 
 const COMPLIANCE_TONE: Record<
   ComplianceKind,
-  "success" | "warning" | "danger" | "info" | "neutral"
+  "success" | "warning" | "offrange" | "danger" | "info" | "neutral"
 > = {
   ok: "success",
   partial: "warning",
-  off: "warning",
+  off: "offrange",
   missed: "danger",
   pending: "neutral",
   unplanned: "info",
@@ -89,7 +89,11 @@ const COMPLIANCE_TONE: Record<
 const COMPLIANCE_COLOR_VAR: Record<ComplianceKind, string> = {
   ok: "var(--color-success)",
   partial: "var(--color-warning)",
-  off: "var(--color-warning)",
+  // Antes era `--color-warning`, EXACTAMENTE el mismo valor que `partial`: en
+  // la tarjeta de entreno el atleta no podía distinguir «lo hice a medias» de
+  // «lo hice, pero fuera del rango prescrito», que para su entrenador son dos
+  // cosas distintas. Ya tiene token propio (naranja, entre ámbar y rojo).
+  off: "var(--color-offrange)",
   missed: "var(--color-danger)",
   pending: "var(--color-border)",
   unplanned: "var(--color-info)",

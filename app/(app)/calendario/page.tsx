@@ -72,13 +72,15 @@ interface ComplianceSwatch {
  * mientras el calendario seguía marcando naranja: la única forma de que eso
  * no vuelva a pasar es que no exista una segunda lista que se pueda olvidar.
  *
- * Los 4 estados con token de estado (`--color-success/warning/danger/info`)
- * lo usan, igual que `COMPLIANCE_COLOR_VAR` en `components/assignment-card.tsx`.
- * "off" (fuera de rango) NO tiene token propio — solo existen esos 4 — así
- * que se queda en el naranja de Tailwind que ya tenía: nunca `--color-brand`
- * (significa "acción propia", no un estado) y nunca un hex nuevo. Ese
- * naranja es justo lo que pide la distinción de 6 estados: entre "partial"
- * (ámbar) y "missed" (rojo), no confundible con ninguno de los dos.
+ * Cada estado usa su token semántico, igual que `COMPLIANCE_COLOR_VAR` en
+ * `components/assignment-card.tsx`. «Fuera de rango» tiene el suyo propio
+ * (`--color-offrange`, naranja): antes no existía y eso obligaba a meter aquí
+ * una clase suelta de Tailwind, y en la tarjeta de entreno hacía que «off»
+ * cayera sobre `--color-warning`, el MISMO que «parcial» — el atleta no podía
+ * distinguir «lo hice a medias» de «lo hice, pero fuera de lo prescrito». El
+ * naranja es justo lo que pide la distinción de 6 estados: cae entre el ámbar
+ * de «parcial» y el rojo de «no realizado», sin confundirse con ninguno.
+ * Nunca `--color-brand`, que significa «acción propia», no un estado.
  *
  * ── LAS CLASES VAN LITERALES, NUNCA COMPUESTAS ─────────────────────────────
  * Aquí había un helper `tokenSwatch(cssVar, opacidad)` que construía las
@@ -119,9 +121,10 @@ const COMPLIANCE_SWATCH: Record<CalendarComplianceKind, ComplianceSwatch> = {
   off: {
     label: "Fuera de rango",
     icon: CircleSlash,
-    border: "border-orange-500/70",
-    text: "text-orange-500",
-    badgeTint: "bg-orange-500/10 ring-orange-500/30",
+    border: "border-[color:var(--color-offrange)]/70",
+    text: "text-[color:var(--color-offrange)]",
+    badgeTint:
+      "bg-[color:var(--color-offrange)]/10 ring-[color:var(--color-offrange)]/30",
   },
   missed: {
     label: "No realizado",

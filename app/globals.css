@@ -62,6 +62,18 @@
   --color-danger-fg: #0f172a;
   --color-info-fg: #0f172a;
 
+  /* «Fuera de rango»: lo hiciste, pero fuera de lo prescrito. Es un estado de
+   * cumplimiento por derecho propio y necesitaba su token — sin él, el
+   * calendario tuvo que tirar de una clase suelta de Tailwind y la tarjeta de
+   * entreno acabó colapsándolo contra `warning`, de modo que «parcial» y
+   * «fuera de rango» se pintaban idénticos y el atleta no podía distinguir
+   * «lo hice a medias» de «lo hice, pero no como tocaba». Naranja a propósito:
+   * cae entre el ámbar de «parcial» y el rojo de «no realizado», sin
+   * confundirse con ninguno. Blanco encima da 2.80:1 (falla AA); la tinta
+   * oscura, 6.08:1. */
+  --color-offrange: #f97316;
+  --color-offrange-fg: #0f172a;
+
   /* ---------------------------------------------------------------------
    * ZONAS Z1–Z8 — hex EXACTOS de la app del entrenador
    * (`entrenos-online/app/globals.css` → `--zone-z1..z8`).
@@ -205,6 +217,8 @@
   --color-warning-fg: var(--color-warning-fg);
   --color-danger-fg: var(--color-danger-fg);
   --color-info-fg: var(--color-info-fg);
+  --color-offrange: var(--color-offrange);
+  --color-offrange-fg: var(--color-offrange-fg);
 
   /* Zonas como utilidades Tailwind: `bg-zone-z4`, `text-zone-z4-fg`,
    * `border-zone-z4`. Sin esto los consumidores volverían a escribir hex. */
