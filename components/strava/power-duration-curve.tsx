@@ -6,7 +6,11 @@ import { LineChart } from "lucide-react";
 
 import { EmptyState } from "@/components/ui/empty-state";
 import type { MmpPoint } from "@/lib/strava/mmp";
-import type { FitQuality, PdcModel } from "@/lib/strava/power-duration";
+import {
+  evalPdc,
+  type FitQuality,
+  type PdcModel,
+} from "@/lib/strava/power-duration";
 
 /**
  * Curva Power-Duration con modelo Monod-Scherrer superpuesto — client component.
@@ -126,7 +130,7 @@ export function PowerDurationCurve({
   const maxDuration = Math.max(...visible.map((p) => p.duration_s), MODEL_T_MAX);
   const maxWatts = Math.max(
     ...visible.map((p) => p.max_watts),
-    model ? model.evalAt(MODEL_T_MIN) : 0,
+    model ? evalPdc(model, MODEL_T_MIN) : 0,
   );
 
   const logMin = Math.log10(minDuration);
@@ -154,7 +158,7 @@ export function PowerDurationCurve({
         for (let i = 0; i < MODEL_SAMPLES; i++) {
           const lt = lo + ((hi - lo) * i) / (MODEL_SAMPLES - 1);
           const t = Math.pow(10, lt);
-          const w = m.evalAt(t);
+          const w = evalPdc(m, t);
           samples.push(
             `${i === 0 ? "M" : "L"} ${xOf(t).toFixed(1)} ${yOf(w).toFixed(1)}`,
           );
@@ -568,9 +572,13 @@ export function PowerDurationCurve({
             R² = {model.r2.toFixed(2)}
           </span>
         </div>
+        {/* Todo el texto en una sola expresión: partir el plural en dos líneas
+            de JSX metía un espacio entre medias y en pantalla se leía
+            «8 punto s». */}
         <p className="text-[11px] text-[color:var(--color-fg-subtle)]">
-          Calculado sobre {model.pointsUsed} punto
-          {model.pointsUsed === 1 ? "" : "s"} (2–20 min, no degradados).
+          {`Calculado sobre ${model.pointsUsed} ${
+            model.pointsUsed === 1 ? "punto" : "puntos"
+          } (2–20 min, no degradados).`}
         </p>
 
         {showDrift && currentFtp != null && (
