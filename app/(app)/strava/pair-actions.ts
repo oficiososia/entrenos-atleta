@@ -16,8 +16,16 @@ export type PairResult = { ok: true } | { ok: false; error: string };
  * - If `assignmentId` is `null` -> clear pairing and `manual_pair = false`,
  *   letting the trigger auto-pair again next time.
  *
- * RLS already restricts updates to the activity's owner; we additionally guard
- * via `athlete_id = current athlete`.
+ * RLS restringe el UPDATE al dueño de la actividad —
+ * `strava_activities_athlete_update`, y las columnas están acotadas por grant,
+ * en 20260802140000_strava_activities_athlete_writes.sql. Aquí se filtra
+ * ADEMÁS por `athlete_id` explícitamente.
+ *
+ * Hasta esa migración esa frase era falsa: la tabla solo tenía políticas de
+ * SELECT, así que este UPDATE casaba con cero filas y PostgREST respondía 204
+ * sin error. Emparejar a mano no hacía nada y la pantalla decía que sí. De ahí
+ * el `.select("id")`: una respuesta vacía significa que no se tocó la fila, y
+ * eso tiene que llegar al usuario como un fallo, no como un éxito.
  */
 export async function manuallyPairActivity(
   activityId: number,
@@ -33,15 +41,27 @@ export async function manuallyPairActivity(
       ? { matched_assignment_id: null, manual_pair: false }
       : { matched_assignment_id: assignmentId, manual_pair: true };
 
-  const { error } = await supabase
+  const { data: touched, error } = await supabase
     .from("strava_activities")
     .update(patch)
     .eq("id", activityId)
-    .eq("athlete_id", athlete.id);
+    .eq("athlete_id", athlete.id)
+    .select("id");
 
   if (error) {
     console.error("[manuallyPairActivity]", activityId, assignmentId, error);
     return { ok: false, error: error.message };
+  }
+
+  if ((touched?.length ?? 0) === 0) {
+    console.error(
+      `[manuallyPairActivity] el UPDATE no tocó ninguna fila (actividad ${activityId}, atleta ${athlete.id}). ` +
+        "Sin error de PostgREST: o la actividad no es de este atleta, o falta el permiso de UPDATE.",
+    );
+    return {
+      ok: false,
+      error: "No se pudo guardar el emparejamiento de esta actividad.",
+    };
   }
 
   // If we just unpaired, give the trigger a chance via the SQL function so it

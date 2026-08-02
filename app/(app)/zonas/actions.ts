@@ -13,7 +13,7 @@ import {
 import type { Database } from "@/lib/database.types";
 
 export type SaveResult =
-  | { ok: true; tssUpdated: number; unscored: number }
+  | { ok: true; tssUpdated: number; unscored: number; blocked: number }
   | { ok: false; error: string };
 
 function parseMmSs(value: string | null): number | null {
@@ -223,12 +223,14 @@ export async function saveAthletePhysiology(
   // Recompute TSS for all activities — thresholds may have changed.
   let tssUpdated = 0;
   let unscored = 0;
+  let blocked = 0;
   try {
     const r = await backfillTssForAthlete(supabase, athlete.id, {
       forceAll: true,
     });
     tssUpdated = r.updated;
     unscored = r.unscored;
+    blocked = r.blocked;
   } catch (e) {
     console.warn("[zonas.save] backfill", e);
   }
@@ -237,7 +239,7 @@ export async function saveAthletePhysiology(
   revalidatePath("/strava");
   revalidatePath("/");
 
-  return { ok: true, tssUpdated, unscored };
+  return { ok: true, tssUpdated, unscored, blocked };
 }
 
 /**
@@ -297,12 +299,14 @@ export async function applyModeledFtp(mFtp: number): Promise<SaveResult> {
 
   let tssUpdated = 0;
   let unscored = 0;
+  let blocked = 0;
   try {
     const r = await backfillTssForAthlete(supabase, athlete.id, {
       forceAll: true,
     });
     tssUpdated = r.updated;
     unscored = r.unscored;
+    blocked = r.blocked;
   } catch (e) {
     console.warn("[zonas.applyModeledFtp] backfill", e);
   }
@@ -312,5 +316,5 @@ export async function applyModeledFtp(mFtp: number): Promise<SaveResult> {
   revalidatePath("/strava");
   revalidatePath("/");
 
-  return { ok: true, tssUpdated, unscored };
+  return { ok: true, tssUpdated, unscored, blocked };
 }

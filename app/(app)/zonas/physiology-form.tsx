@@ -70,15 +70,31 @@ export function PhysiologyForm({ initial }: { initial: PhysiologyInitial }) {
         hint="Critical Swim Speed: ritmo mm:ss/100m sostenible."
       />
 
-      {state?.ok === true && (
-        <div className="flex items-center gap-2 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-700 dark:text-emerald-400">
+      {state?.ok === true && state.blocked === 0 && (
+        <div className="flex items-center gap-2 rounded-md border border-[color:var(--color-success)]/30 bg-[color:var(--color-success)]/10 px-3 py-2 text-sm text-[color:var(--color-success-text)]">
           <CheckCircle2 className="size-4" aria-hidden />
           Umbrales guardados. TSS recalculado: {state.tssUpdated} actualizadas
           {state.unscored > 0 ? ` · ${state.unscored} sin base de cálculo` : ""}.
         </div>
       )}
+      {/* Guardar los umbrales y recalcular el TSS son dos cosas distintas, y
+          antes las dos salían en verde pasara lo que pasara. Si la escritura
+          del TSS se queda a cero se dice, con su tono propio: lo primero sí
+          funcionó, lo segundo no, y no es culpa de los datos del atleta. */}
+      {state?.ok === true && state.blocked > 0 && (
+        <div className="flex items-start gap-2 rounded-md border border-[color:var(--color-warning)]/30 bg-[color:var(--color-warning)]/10 px-3 py-2 text-sm text-[color:var(--color-warning-text)]">
+          <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
+          <span>
+            Umbrales guardados, pero el TSS no se pudo escribir en{" "}
+            {state.blocked}{" "}
+            {state.blocked === 1 ? "actividad" : "actividades"}. Es un problema
+            de permisos de la aplicación, no de tus datos — avisa a tu
+            entrenador.
+          </span>
+        </div>
+      )}
       {state?.ok === false && (
-        <div className="flex items-center gap-2 rounded-md border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-700 dark:text-red-400">
+        <div className="flex items-center gap-2 rounded-md border border-[color:var(--color-danger)]/30 bg-[color:var(--color-danger)]/10 px-3 py-2 text-sm text-[color:var(--color-danger-text)]">
           <AlertCircle className="size-4" aria-hidden />
           {state.error}
         </div>

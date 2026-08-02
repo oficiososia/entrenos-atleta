@@ -25,9 +25,25 @@ export function FtpDriftBanner({ modeledFtp, currentFtp, driftPct }: Props) {
   const [pending, startTransition] = useTransition();
 
   if (dismissed || result?.ok === true) {
+    // El FTP se guarda por un camino y el TSS se escribe por otro. Si el
+    // segundo no toca ninguna fila, decirlo — ver el mismo reparto en
+    // `physiology-form.tsx`.
+    if (result?.ok === true && result.blocked > 0) {
+      return (
+        <div className="mb-4 flex items-start gap-2 rounded-md border border-[color:var(--color-warning)]/30 bg-[color:var(--color-warning)]/10 px-3 py-2 text-sm text-[color:var(--color-warning-text)]">
+          <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
+          <span>
+            FTP actualizado a {modeledFtp}W, pero el TSS no se pudo escribir en{" "}
+            {result.blocked}{" "}
+            {result.blocked === 1 ? "actividad" : "actividades"}. Es un problema
+            de permisos de la aplicación — avisa a tu entrenador.
+          </span>
+        </div>
+      );
+    }
     if (result?.ok === true) {
       return (
-        <div className="mb-4 flex items-center gap-2 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-700 dark:text-emerald-400">
+        <div className="mb-4 flex items-center gap-2 rounded-md border border-[color:var(--color-success)]/30 bg-[color:var(--color-success)]/10 px-3 py-2 text-sm text-[color:var(--color-success-text)]">
           <CheckCircle2 className="size-4" aria-hidden />
           FTP actualizado a {modeledFtp}W. TSS recalculado:{" "}
           {result.tssUpdated} actualizadas.
