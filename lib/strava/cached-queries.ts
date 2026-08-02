@@ -40,6 +40,10 @@ import {
   type AggregatedBestEffort,
   type BestEffortRow,
 } from "@/lib/strava/best-efforts-aggregate";
+import {
+  computeActivitySparkline,
+  type SparklineStreams,
+} from "@/lib/strava/sparkline";
 
 /**
  * Helpers para el feed Strava del atleta.
@@ -63,9 +67,36 @@ export function stravaAthleteTag(athleteId: string): string {
   return `strava:athlete:${athleteId}`;
 }
 
+type ActivitySparklineDetailsRow = { streams: SparklineStreams | null };
+
+/**
+ * Fila cruda de `strava_activities` con el embed de detalle usado SOLO para
+ * calcular el sparkline — nunca se devuelve tal cual (ver el `.map` de abajo).
+ */
+type ActivityRowWithDetails = ActivityForCard & {
+  strava_activity_details:
+    | ActivitySparklineDetailsRow
+    | ActivitySparklineDetailsRow[]
+    | null;
+};
+
 /**
  * Lista las últimas 30 actividades del atleta para el feed.
  * Deduplicada dentro del mismo request con React.cache().
+ *
+ * NOTA sparkline (payload): el embed trae el `streams` COMPLETO de
+ * `strava_activity_details` (mismo patrón que `getMmpForAthlete` /
+ * `getRunPowerForAthlete` más abajo, ya en uso en este fichero) en vez de
+ * proyectar solo heartrate/watts/velocity_smooth en la propia query: no hay
+ * forma verificable de expresar "coalesce entre 3 claves jsonb" en la
+ * sintaxis `select` de PostgREST sin poder probarlo contra el endpoint real
+ * (un alias mal formado tumbaría TODA la lista, no solo el sparkline — ver
+ * `if (error || !data) return []`). El array crudo (hasta ~7856 muestras/h a
+ * 1s de resolución en salidas largas) vive solo dentro de esta función: se
+ * reduce a ~24 puntos con `computeActivitySparkline` y se descarta el resto
+ * antes de construir el `ActivityForCard` que sale de aquí — nunca llega al
+ * árbol de componentes ni al cliente. Acotado además por el `.limit(30)` y
+ * por cuántas de esas 30 tengan siquiera fila de detalle (12/54 hoy).
  */
 export const getActivitiesForAthlete = cache(async (
   athleteId: string,
@@ -73,12 +104,22 @@ export const getActivitiesForAthlete = cache(async (
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("strava_activities")
-    .select(ACTIVITY_FIELDS)
+    .select(`${ACTIVITY_FIELDS}, strava_activity_details ( streams )`)
     .eq("athlete_id", athleteId)
     .order("start_date_local", { ascending: false })
     .limit(30);
   if (error || !data) return [];
-  return data as unknown as ActivityForCard[];
+
+  return (data as unknown as ActivityRowWithDetails[]).map((row) => {
+    const { strava_activity_details, ...activity } = row;
+    const det = Array.isArray(strava_activity_details)
+      ? strava_activity_details[0]
+      : strava_activity_details;
+    return {
+      ...activity,
+      sparkline: computeActivitySparkline(det?.streams ?? null),
+    };
+  });
 });
 
 /**

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { CalendarX2 } from "lucide-react";
 
 import { fetchMyAssignments } from "@/lib/athlete/queries";
 import { AssignmentCard } from "@/components/assignment-card";
@@ -7,6 +8,7 @@ import {
   ActivityCard,
   type ActivityForCard,
 } from "@/components/strava/activity-card";
+import { EmptyState } from "@/components/ui/empty-state";
 import { createClient } from "@/lib/supabase/server";
 
 const ACTIVITY_FIELDS =
@@ -62,7 +64,7 @@ export default async function DayPage({
       <div className="mb-4 flex items-center justify-between">
         <Link
           href={`/calendario?ym=${ymOf(date)}`}
-          className="text-sm text-neutral-500 hover:underline"
+          className="text-sm text-[color:var(--color-fg-muted)] hover:text-[color:var(--color-fg)] hover:underline"
         >
           ← Volver al calendario
         </Link>
@@ -72,14 +74,15 @@ export default async function DayPage({
       </h1>
 
       {dayAssignments.length === 0 && loose.length === 0 ? (
-        <p className="rounded-md bg-white p-6 text-center text-neutral-600 shadow-sm">
-          No hay entrenos ni actividades este día.
-        </p>
+        <EmptyState
+          icon={<CalendarX2 className="size-6" aria-hidden />}
+          title="No hay entrenos ni actividades este día"
+        />
       ) : (
         <div className="flex flex-col gap-6">
           {dayAssignments.length > 0 && (
             <section>
-              <h2 className="mb-2 text-xs font-medium uppercase tracking-wide text-neutral-500">
+              <h2 className="mb-2 text-xs font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
                 Entrenos del día
               </h2>
               <ul className="flex flex-col gap-3">
@@ -94,7 +97,7 @@ export default async function DayPage({
 
           {loose.length > 0 && (
             <section>
-              <h2 className="mb-2 text-xs font-medium uppercase tracking-wide text-neutral-500">
+              <h2 className="mb-2 text-xs font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
                 Actividades de Strava sin emparejar
               </h2>
               <ul className="flex flex-col gap-2">

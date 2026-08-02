@@ -18,15 +18,38 @@ interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
   tone?: Tone;
 }
 
+/**
+ * Fondo + anillo: tinte al 10%/30% del token semántico de estado
+ * (`--color-success/warning/offrange/danger/info`, definidos en
+ * `app/globals.css`) — el mismo patrón que ya usa `badgeTint` en la leyenda
+ * del calendario (`app/(app)/calendario/page.tsx`).
+ *
+ * Texto: NO puede llevar esos mismos tokens tal cual. Son colores de
+ * RELLENO (claros, pensados para tinta oscura encima de un fondo SÓLIDO),
+ * y aquí el fondo real bajo el texto sigue siendo la superficie de la app
+ * (el tinte es solo al 10%). Antes esto tiraba de clases crudas de Tailwind
+ * — un tono por color con variante aparte para tema oscuro — que en tema
+ * claro fallaban AA sobre `--color-surface-2` (éxito 3.65:1 sobre blanco /
+ * 3.32:1 sobre surface-2, peligro 4.77/4.34 — mínimo exigido 4.5:1) y solo
+ * pasaban en oscuro de rebote. Los `--color-*-text` son la variante de
+ * texto por estado — oscura en claro, clara en oscuro — calibrada contra
+ * AMBAS superficies (medidas y comentario completo junto a su definición
+ * en `app/globals.css`).
+ */
 const toneClasses: Record<Tone, string> = {
   default:
     "bg-[color:var(--color-surface-2)] text-[color:var(--color-fg-muted)] ring-[color:var(--color-border)]",
   brand: "bg-[color:var(--color-brand-soft)] text-[color:var(--color-brand)] ring-[color:var(--color-brand)]/30",
-  success: "bg-emerald-500/10 text-emerald-600 ring-emerald-500/30 dark:text-emerald-400",
-  warning: "bg-amber-500/10 text-amber-700 ring-amber-500/30 dark:text-amber-400",
-  offrange: "bg-orange-500/10 text-orange-700 ring-orange-500/30 dark:text-orange-400",
-  danger: "bg-red-500/10 text-red-600 ring-red-500/30 dark:text-red-400",
-  info: "bg-sky-500/10 text-sky-700 ring-sky-500/30 dark:text-sky-400",
+  success:
+    "bg-[color:var(--color-success)]/10 text-[color:var(--color-success-text)] ring-[color:var(--color-success)]/30",
+  warning:
+    "bg-[color:var(--color-warning)]/10 text-[color:var(--color-warning-text)] ring-[color:var(--color-warning)]/30",
+  offrange:
+    "bg-[color:var(--color-offrange)]/10 text-[color:var(--color-offrange-text)] ring-[color:var(--color-offrange)]/30",
+  danger:
+    "bg-[color:var(--color-danger)]/10 text-[color:var(--color-danger-text)] ring-[color:var(--color-danger)]/30",
+  info:
+    "bg-[color:var(--color-info)]/10 text-[color:var(--color-info-text)] ring-[color:var(--color-info)]/30",
   neutral:
     "bg-[color:var(--color-surface-2)] text-[color:var(--color-fg)] ring-[color:var(--color-border)]",
 };

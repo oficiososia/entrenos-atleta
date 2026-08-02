@@ -26,6 +26,7 @@ import {
   formatPower,
   intensityLabel,
 } from "@/lib/strava/format";
+import type { ActivitySparkline } from "@/lib/strava/sparkline";
 import { PairModal } from "@/components/strava/pair-modal";
 
 export interface ActivityForCard {
@@ -45,6 +46,14 @@ export interface ActivityForCard {
   has_heartrate: boolean | null;
   matched_assignment_id?: string | null;
   manual_pair?: boolean | null;
+  /**
+   * Perfil real de la actividad (FC/potencia/velocidad), ya reducido a un
+   * puñado de puntos en el servidor — ver lib/strava/sparkline.ts y
+   * `getActivitiesForAthlete`. Opcional: el llamador de
+   * calendario/dia/[date] todavía no lo rellena, así que aquí llega
+   * `undefined` — se trata igual que "sin streams": no se dibuja nada.
+   */
+  sparkline?: ActivitySparkline | null;
 }
 
 function Metric({
@@ -79,33 +88,69 @@ function Metric({
 }
 
 /**
- * Sparkline decorativo: SVG inline, sin datos reales. Da look "data-dense".
+ * Color por MÉTRICA (qué se mide), no por marca ni por disciplina — misma
+ * familia de tokens que components/strava/streams-chart.tsx, con par
+ * claro/oscuro ya calibrado para no apagarse contra el fondo casi negro.
  */
-function Sparkline({ seed }: { seed: number }) {
-  // Genera un patrón determinista basado en seed (id de actividad).
+const SPARKLINE_COLOR: Record<ActivitySparkline["metric"], string> = {
+  heartrate: "var(--metric-hr)",
+  watts: "var(--metric-power)",
+  velocity_smooth: "var(--metric-speed)",
+};
+
+/**
+ * Sparkline REAL: perfil de la métrica elegida por
+ * `computeActivitySparkline` (FC > potencia > velocidad), ya reducido a
+ * ~20-40 puntos en el servidor. Antes esto era ruido determinista sembrado
+ * con el id de la actividad — ver historial. Sin dato no se llama a este
+ * componente en absoluto (ver `showSparkline` en `ActivityCard`).
+ */
+function Sparkline({ data }: { data: ActivitySparkline }) {
   const W = 80;
   const H = 40;
-  const N = 14;
-  const points: string[] = [];
-  for (let i = 0; i < N; i++) {
-    const x = (i / (N - 1)) * W;
-    // Pseudo-random determinista
-    const r = Math.sin(seed * 0.013 + i * 0.9) * 0.5 + 0.5;
-    const y = H - (r * (H - 8) + 4);
-    points.push(`${x.toFixed(1)},${y.toFixed(1)}`);
+  const PAD = 4;
+  const values = data.points;
+  const n = values.length;
+
+  let min = Infinity;
+  let max = -Infinity;
+  for (const v of values) {
+    if (v < min) min = v;
+    if (v > max) max = v;
   }
+  if (min === max) {
+    // Serie plana de verdad (p. ej. ritmo constante en pista): no dividir
+    // por cero, dibujar una línea recta a media altura en vez de nada.
+    min -= 1;
+    max += 1;
+  }
+
+  const points = values.map((v, i) => {
+    const x = (i / (n - 1)) * W;
+    const y = H - PAD - ((v - min) / (max - min)) * (H - PAD * 2);
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  });
   const path = `M ${points.join(" L ")}`;
   const area = `${path} L ${W},${H} L 0,${H} Z`;
+  const color = SPARKLINE_COLOR[data.metric];
+
   return (
     <svg
       width={W}
       height={H}
       viewBox={`0 0 ${W} ${H}`}
-      className="shrink-0 text-[color:var(--color-brand)] opacity-70"
+      className="shrink-0"
       aria-hidden
     >
-      <path d={area} fill="currentColor" fillOpacity={0.12} />
-      <path d={path} fill="none" stroke="currentColor" strokeWidth={1.5} />
+      <path d={area} fill={color} fillOpacity={0.15} />
+      <path
+        d={path}
+        fill="none"
+        stroke={color}
+        strokeWidth={1.5}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }
@@ -119,7 +164,10 @@ export function ActivityCard({
 }) {
   const discipline = sportToDiscipline(activity.sport_type);
   const showPower = discipline === "ciclismo" && activity.average_watts != null;
-  const showSparkline = activity.has_heartrate && activity.average_heartrate != null;
+  const sparkline = activity.sparkline;
+  // Sin streams reales (actividad sin detalle, o serie sin puntos válidos
+  // suficientes) no se dibuja nada — nunca una línea plana inventada.
+  const showSparkline = !!sparkline && sparkline.points.length >= 2;
 
   const card = (
     <article
@@ -159,7 +207,7 @@ export function ActivityCard({
             {activity.name ?? "Actividad sin nombre"}
           </h3>
         </div>
-        {showSparkline && <Sparkline seed={activity.id} />}
+        {showSparkline && sparkline && <Sparkline data={sparkline} />}
       </header>
 
       {/* Métricas */}
