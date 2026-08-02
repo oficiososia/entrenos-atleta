@@ -20,6 +20,16 @@
   --color-brand-soft: oklch(0.53 0.15 286 / 0.12);
   --color-brand-fg: oklch(0.985 0 0);
 
+  /* RELLENO del botón principal, separado del acento. El mismo token no puede
+   * hacer los dos trabajos: como TEXTO o icono sobre el fondo oscuro el
+   * violeta necesita ser CLARO (6.10:1), y ese mismo violeta claro con texto
+   * blanco encima se queda en 3.26:1, por debajo de AA. Oscurecer el token
+   * único arreglaría el botón y estropearía los enlaces.
+   * En tema claro el acento ya pasa con blanco (5.56:1), así que aquí solo se
+   * separa; el valor cambia en oscuro. */
+  --color-brand-solid: oklch(0.53 0.15 286);
+  --color-brand-solid-hover: oklch(0.47 0.15 286);
+
   /* Naranja de Strava: afordancia EXTERNA, no marca. Su único uso legítimo
    * es señalar «esto te lleva a Strava» (botón «Ver en Strava», origen de
    * una actividad importada). Nunca como color de acción propia.
@@ -154,9 +164,21 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
+    /* Acento: CLARO a propósito, para leerse sobre el fondo oscuro (6.10:1
+     * como texto). No se toca. */
     --color-brand: oklch(0.66 0.16 286);
     --color-brand-hover: oklch(0.72 0.16 286);
     --color-brand-soft: oklch(0.66 0.16 286 / 0.16);
+
+    /* Relleno del botón: más oscuro que el acento para que el texto blanco
+     * encima pase AA. Medido en el navegador barriendo la luminosidad: 0.66
+     * da 3.26:1 (falla), 0.58 es el primer valor que pasa (4.53:1) y 0.56 da
+     * margen real (4.93:1) sin que el botón deje de leerse como el mismo
+     * violeta. El hover baja más todavía, en vez de aclarar como hacía antes
+     * —aclarar un relleno hunde el contraste del texto justo cuando el dedo
+     * está encima. */
+    --color-brand-solid: oklch(0.56 0.16 286);
+    --color-brand-solid-hover: oklch(0.51 0.16 286);
 
     --color-bg: #09090b;
     --color-surface: #18181b;
@@ -207,6 +229,8 @@
   --color-brand-hover: var(--color-brand-hover);
   --color-brand-soft: var(--color-brand-soft);
   --color-brand-fg: var(--color-brand-fg);
+  --color-brand-solid: var(--color-brand-solid);
+  --color-brand-solid-hover: var(--color-brand-solid-hover);
   --color-strava: var(--color-strava);
   --color-strava-fg: var(--color-strava-fg);
   --color-success: var(--color-success);
