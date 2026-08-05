@@ -2,15 +2,17 @@ import type { Metadata } from "next";
 import { Settings } from "lucide-react";
 
 import { requireAthlete } from "@/lib/auth";
+import { getIntervalsIcuStatus } from "@/lib/intervals-icu/status";
 import { NotificationOptIn } from "@/components/notifications/notification-opt-in";
+import { IntervalsIcuStatusCard } from "@/components/intervals-icu/status-card";
 
 export const metadata: Metadata = {
   title: "Ajustes",
 };
 
 /**
- * Ajustes del atleta. Hoy solo alberga el opt-in de avisos push (M5); es el
- * hogar natural de futuras preferencias del dispositivo.
+ * Ajustes del atleta: cómo recibir los entrenos en el reloj (intervals.icu) y
+ * el opt-in de avisos push (M5) — el hogar natural de futuras preferencias.
  *
  * No está enlazada aún desde la navegación (ver README de m5-push): se llega
  * por URL `/ajustes` mientras la feature termina de encenderse.
@@ -18,6 +20,7 @@ export const metadata: Metadata = {
 export default async function AjustesPage() {
   // Puerta de sesión coherente con el resto de la app (redirige si procede).
   await requireAthlete();
+  const intervalsIcu = await getIntervalsIcuStatus();
 
   return (
     <div className="mx-auto w-full max-w-2xl px-4 py-6">
@@ -33,12 +36,15 @@ export default async function AjustesPage() {
             Ajustes
           </h1>
           <p className="text-sm text-[color:var(--color-fg-subtle)]">
-            Preferencias de este dispositivo.
+            Preferencias y conexiones de tu cuenta.
           </p>
         </div>
       </header>
 
-      <NotificationOptIn />
+      <div className="flex flex-col gap-6">
+        <IntervalsIcuStatusCard configured={intervalsIcu.configured} />
+        <NotificationOptIn />
+      </div>
     </div>
   );
 }
