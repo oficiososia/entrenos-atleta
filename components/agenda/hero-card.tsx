@@ -21,6 +21,7 @@ import {
   formatDuration,
   formatHR,
 } from "@/lib/strava/format";
+import { formatRest, formatStrengthDose } from "@/lib/athlete/strength";
 import { Badge } from "@/components/ui/badge";
 
 import {
@@ -293,6 +294,33 @@ export function HeroCard({
         <div className={styles.heroChart}>
           <HeroProfile structure={a.structure} height={150} />
         </div>
+      )}
+
+      {/* FUERZA — sus ejercicios. No pasa por `steps` porque no tiene
+          `structure`: ese modelo es de zonas y distancias, y una serie de
+          fuerza es series × reps × %1RM. Antes de esto el atleta veía
+          «Entreno» y la dosis suelta, sin saber qué ejercicio hacía. */}
+      {a.strength.length > 0 && (
+        <ol className={styles.strength}>
+          {a.strength.map((item) => (
+            <li key={item.ord} className={styles.strengthItem}>
+              <span className={styles.strengthName}>
+                <span className={styles.strengthOrd}>{item.ord}.</span>{" "}
+                {item.name}
+                {item.principal && (
+                  <span className={styles.strengthPrincipal}>Principal</span>
+                )}
+              </span>
+              <span className={styles.strengthDose}>
+                {formatStrengthDose(item)}
+              </span>
+              <span className={styles.strengthRest}>
+                Descanso {formatRest(item.rest_s)}
+              </span>
+              {item.note && <p className={styles.strengthNote}>{item.note}</p>}
+            </li>
+          ))}
+        </ol>
       )}
 
       {steps.length > 0 && (

@@ -469,6 +469,72 @@
 .stepLabel {
   color: var(--color-fg-muted);
 }
+
+/* ───────────────────────────────────────────────────────────────  fuerza
+   Los ejercicios de una sesión de gimnasio. La resistencia se resume en
+   `.steps` (una línea por bloque); la fuerza necesita DOS columnas porque el
+   ejercicio y su dosis se leen por separado: el atleta busca «qué toca» y
+   luego «cuánto». En una sola línea habría que leer la frase entera. */
+.strength {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.strengthItem {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: 4px 12px;
+  padding: 8px 10px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 8px;
+  background: var(--color-surface);
+}
+.strengthName {
+  font-size: 13px;
+  color: var(--color-fg);
+}
+.strengthOrd {
+  color: var(--color-fg-subtle);
+  font-variant-numeric: tabular-nums;
+}
+/* El principal lleva la carga del día: si el atleta va justo de tiempo, es el
+   que NO debe saltarse. */
+.strengthPrincipal {
+  margin-left: 6px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--color-brand-soft);
+  color: var(--color-brand);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  vertical-align: middle;
+}
+.strengthDose {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-fg);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.strengthRest {
+  grid-column: 1 / -1;
+  font-size: 11px;
+  color: var(--color-fg-muted);
+}
+.strengthNote {
+  grid-column: 1 / -1;
+  margin: 2px 0 0;
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--color-fg-subtle);
+}
+
 .heroStrava {
   margin-top: 16px;
 }

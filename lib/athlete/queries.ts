@@ -14,6 +14,11 @@ import {
   type PlannedTotals,
 } from "@/lib/workouts/totals";
 import { sportToDiscipline } from "@/lib/strava/discipline";
+import {
+  toStrengthItems,
+  type RawStrengthItem,
+  type StrengthItem,
+} from "@/lib/athlete/strength";
 import { computeVerdict, type Verdict } from "@/lib/strava/match";
 import type { ZoneBucket } from "@/lib/strava/zones";
 
@@ -74,6 +79,12 @@ export interface AthleteAssignment {
   description: string;
   /** Estructura cruda — para pintar el workout profile. */
   structure: WorkoutStructure | null;
+  /**
+   * Los ejercicios, si es una sesión de FUERZA. Vacío en las de resistencia.
+   * La fuerza no tiene `structure` (ese modelo es de zonas y distancias), así
+   * que es la única forma de que el atleta vea qué hace en el gimnasio.
+   */
+  strength: StrengthItem[];
   planned: PlannedTotals | null;
   strava_matches: Array<{
     activity: StravaActivityLite;
@@ -120,6 +131,7 @@ interface RawAssignment {
     name: string;
     disciplines: { code: string } | null;
   } | null;
+  strength_session_items: RawStrengthItem[] | null;
 }
 
 const ACTIVITY_FIELDS =
@@ -203,6 +215,10 @@ export async function fetchMyAssignments(
         workout_sessions!workout_assignments_session_id_fkey (
           name,
           disciplines ( code )
+        ),
+        strength_session_items (
+          ord, sets, reps, duration_s, pct_1rm, rest_s, principal, note,
+          strength_exercises ( name, regimen, note )
         )
       `,
     )
@@ -278,11 +294,19 @@ export async function fetchMyAssignments(
         asDiscipline(a.workouts?.workout_blocks?.disciplines?.code) ??
         asDiscipline(a.workout_sessions?.disciplines?.code);
 
+      const strength = toStrengthItems(a.strength_session_items);
+
+      // Una sesión con ejercicios de fuerza SÍ sabe lo que es. Antes caía al
+      // fallback "Entreno" porque el gimnasio no tiene fila en `disciplines`
+      // dentro de esta query (no viene por `workouts` ni por
+      // `workout_sessions`), y el atleta veía una tarjeta anónima.
       const title =
         a.workout_sessions?.name ??
         (discipline
           ? discipline.charAt(0).toUpperCase() + discipline.slice(1)
-          : "Entreno");
+          : strength.length > 0
+            ? "Fuerza"
+            : "Entreno");
 
       const description = a.workouts
         ? renderWorkout(a.workouts.structure, a.workouts.description, discipline)
@@ -328,6 +352,7 @@ export async function fetchMyAssignments(
         discipline_code: discipline,
         description,
         structure,
+        strength,
         planned,
         strava_matches,
         compliance,

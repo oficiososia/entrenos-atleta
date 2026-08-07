@@ -14,6 +14,7 @@ import {
 import {
   accentVarForAssignment,
 } from "@/lib/athlete/agenda";
+import { formatRest, formatStrengthDose } from "@/lib/athlete/strength";
 
 import {
   COMPLIANCE_LABEL,
@@ -134,6 +135,30 @@ export function CompactCard({ a }: { a: AthleteAssignment }) {
 
       <div className={styles.cardDetail}>
         {a.description && <p className={styles.cardDesc}>{a.description}</p>}
+
+        {/* Los ejercicios de fuerza van dentro del desplegable, igual que el
+            resto del detalle: en la tarjeta cerrada solo cabe el resumen. */}
+        {a.strength.length > 0 && (
+          <ol className={styles.strength}>
+            {a.strength.map((item) => (
+              <li key={item.ord} className={styles.strengthItem}>
+                <span className={styles.strengthName}>
+                  <span className={styles.strengthOrd}>{item.ord}.</span>{" "}
+                  {item.name}
+                  {item.principal && (
+                    <span className={styles.strengthPrincipal}>Principal</span>
+                  )}
+                </span>
+                <span className={styles.strengthDose}>
+                  {formatStrengthDose(item)}
+                </span>
+                <span className={styles.strengthRest}>
+                  Descanso {formatRest(item.rest_s)}
+                </span>
+              </li>
+            ))}
+          </ol>
+        )}
         <div className={styles.cardMetricsFull}>
           <DetailMetric
             icon={Clock}

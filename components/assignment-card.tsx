@@ -23,6 +23,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { StrengthList } from "@/components/strength-list";
 import { SPORT_BG, SPORT_COLOR, SportIcon } from "@/components/icons/sport";
 import { WorkoutProfile } from "@/components/workout-profile";
 import { cn } from "@/lib/utils";
@@ -352,6 +353,11 @@ export function AssignmentCard({ a }: { a: AthleteAssignment }) {
             </p>
           </div>
         )}
+
+        {/* La fuerza no tiene `structure` (ese modelo es de zonas y distancias),
+            así que sus ejercicios van aparte. `a.description` sigue arriba: es
+            la dosis en el formato literal del entrenador y no se sustituye. */}
+        <StrengthList items={a.strength} />
 
         {primary && (
           <ActualLink match={primary} expectedDiscipline={discipline} />
