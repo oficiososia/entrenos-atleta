@@ -36,6 +36,10 @@
   overflow-x: hidden;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior-y: contain;
+  /* Reserva espacio al fondo equivalente a la TabBar (44px mínimo táctil +
+   * safe-bottom) para que el último elemento de la página no quede tapado.
+   * Las páginas que añaden su propio pb- no acumulan: el mayor de los dos gana. */
+  padding-bottom: calc(var(--touch) + var(--safe-bottom, 0px) + 8px);
 }
 
 /**

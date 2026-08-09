@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { Settings } from "lucide-react";
+import Link from "next/link";
+import { Activity, Settings } from "lucide-react";
 
 import { requireAthlete } from "@/lib/auth";
 import { getIntervalsIcuStatus } from "@/lib/intervals-icu/status";
@@ -51,6 +52,29 @@ export default async function AjustesPage() {
             instalada, la tarjeta no se renderiza. */}
         <InstallCard />
         <NotificationOptIn />
+
+        {/* Accesos rápidos a pantallas sin pestaña propia en el nuevo marco */}
+        <section>
+          <h2 className="mb-3 text-xs font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
+            Más opciones
+          </h2>
+          <div className="flex flex-col gap-2">
+            <Link
+              href="/zonas"
+              className="flex items-center gap-3 rounded-lg border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-4 py-3 text-sm font-medium text-[color:var(--color-fg)] transition-colors hover:bg-[color:var(--color-surface-2)]"
+            >
+              <Activity className="size-4 shrink-0 text-[color:var(--color-brand)]" aria-hidden />
+              Zonas y umbrales
+            </Link>
+            <Link
+              href="/strava"
+              className="flex items-center gap-3 rounded-lg border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-4 py-3 text-sm font-medium text-[color:var(--color-fg)] transition-colors hover:bg-[color:var(--color-surface-2)]"
+            >
+              <Activity className="size-4 shrink-0 text-[color:var(--color-strava)]" aria-hidden />
+              Strava
+            </Link>
+          </div>
+        </section>
       </div>
     </div>
   );
