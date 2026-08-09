@@ -18,6 +18,7 @@ import { disciplineColor, type DisciplineCode } from "@/lib/design/tokens";
 import { sportToDiscipline } from "@/lib/strava/discipline";
 import { updateAssignmentStatus } from "@/app/(app)/actions";
 
+import { AssignmentActionForm } from "./assignment-action-form";
 import styles from "./agenda.module.css";
 
 /* ────────────────────────────────────────────────────────  labels & tones */
@@ -158,6 +159,10 @@ export function FeedbackTags({ a }: { a: AthleteAssignment }) {
 /**
  * Formulario único con 3 submit buttons. Variant "compact" muestra labels
  * pequeños; "hero" muestra los botones grandes del CTA principal.
+ *
+ * Sin `successMessage`: al acertar, el propio badge de estado cambia en la
+ * tarjeta tras revalidar. Esa es la confirmación; un toast encima sobraría.
+ * El fallo sí avisa — lo pinta `AssignmentActionForm`.
  */
 export function StatusActions({
   a,
@@ -168,7 +173,10 @@ export function StatusActions({
 }) {
   const size = variant === "hero" ? "lg" : "sm";
   return (
-    <form action={updateAssignmentStatus} className={styles.statusActions}>
+    <AssignmentActionForm
+      action={updateAssignmentStatus}
+      className={styles.statusActions}
+    >
       <input type="hidden" name="id" value={a.id} />
       {a.status !== "completed" && (
         <Button
@@ -209,7 +217,7 @@ export function StatusActions({
           Reabrir
         </Button>
       )}
-    </form>
+    </AssignmentActionForm>
   );
 }
 

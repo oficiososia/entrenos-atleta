@@ -6,7 +6,23 @@ import {
   logAssignment,
   type AssignmentStatus,
   type AthleteFeeling,
+  type LogAssignmentResult,
 } from "@/lib/athlete/queries";
+
+/**
+ * Resultado de las escrituras del atleta sobre una asignación.
+ *
+ * Misma forma que `SaveResult` (zonas) y `GoalEventActionResult` (objetivos):
+ * unión discriminada por `ok`, con el mensaje ya listo para pintar. Antes estas
+ * dos actions devolvían `void` y un fallo de la RPC solo dejaba rastro en un
+ * `console.error` del servidor: el atleta marcaba "hecho", no se guardaba nada
+ * y la pantalla se quedaba muda.
+ */
+export type AssignmentActionResult =
+  | { ok: true }
+  | { ok: false; error: string };
+
+const VALID_STATUS: AssignmentStatus[] = ["planned", "completed", "skipped"];
 
 const VALID_FEELING: AthleteFeeling[] = [
   "very_bad",
@@ -16,54 +32,120 @@ const VALID_FEELING: AthleteFeeling[] = [
   "very_good",
 ];
 
-function parseFeeling(value: FormDataEntryValue | null): AthleteFeeling | null {
-  if (typeof value !== "string" || !value) return null;
+/**
+ * Resultado de parsear un campo OPCIONAL del formulario.
+ *
+ * Hay que distinguir tres casos, no dos: el campo puede venir ausente (el
+ * atleta no tocó el selector), venir con un valor bueno, o venir con basura.
+ * Antes los tres colapsaban en `null` y la basura se descartaba en silencio.
+ */
+type Parsed<T> = { ok: true; value: T | null } | { ok: false };
+
+function parseFeeling(value: FormDataEntryValue | null): Parsed<AthleteFeeling> {
+  if (value == null || value === "") return { ok: true, value: null };
+  if (typeof value !== "string") return { ok: false };
   return VALID_FEELING.includes(value as AthleteFeeling)
-    ? (value as AthleteFeeling)
-    : null;
+    ? { ok: true, value: value as AthleteFeeling }
+    : { ok: false };
 }
 
-function parseRpe(value: FormDataEntryValue | null): number | null {
-  if (typeof value !== "string" || !value) return null;
+function parseRpe(value: FormDataEntryValue | null): Parsed<number> {
+  if (value == null || value === "") return { ok: true, value: null };
+  if (typeof value !== "string") return { ok: false };
   const n = Number(value);
-  if (!Number.isFinite(n) || n < 0 || n > 10) return null;
-  return Math.round(n);
+  if (!Number.isFinite(n) || n < 0 || n > 10) return { ok: false };
+  return { ok: true, value: Math.round(n) };
 }
 
+/**
+ * Traduce el fallo de la RPC a algo que el atleta pueda leer y accionar.
+ *
+ * El mensaje crudo de Postgres ("asignacion no encontrada o sin permiso") ya va
+ * al log del servidor desde `logAssignment`; aquí solo se elige el copy.
+ */
+function explainFailure(res: Extract<LogAssignmentResult, { ok: false }>): string {
+  const raw = res.error.toLowerCase();
+
+  // `raise exception` de la propia RPC cuando el UPDATE afecta a 0 filas:
+  // la asignación no existe, o existe pero es de otro atleta.
+  if (raw.includes("no encontrada") || raw.includes("sin permiso")) {
+    return "No se ha podido guardar: este entreno ya no existe o no es tuyo. Recarga la página.";
+  }
+  // La RPC no está publicada en este entorno (PostgREST no la encuentra).
+  if (res.code === "PGRST202") {
+    return "No se ha podido guardar: el servidor no acepta cambios ahora mismo. Inténtalo más tarde.";
+  }
+  // Sesión caducada / sin permiso de ejecución.
+  if (res.code === "42501" || raw.includes("jwt") || raw.includes("permission")) {
+    return "Tu sesión ha caducado. Vuelve a entrar e inténtalo de nuevo.";
+  }
+  return "No se ha podido guardar el entreno. Inténtalo de nuevo.";
+}
+
+function revalidateAgenda(): void {
+  revalidatePath("/");
+  revalidatePath("/calendario");
+}
+
+/**
+ * Marca una asignación como hecha / omitida / pendiente.
+ */
 export async function updateAssignmentStatus(
   formData: FormData,
-): Promise<void> {
-  const id = String(formData.get("id") ?? "");
-  const status = String(formData.get("status") ?? "") as AssignmentStatus;
+): Promise<AssignmentActionResult> {
+  const id = String(formData.get("id") ?? "").trim();
+  const status = String(formData.get("status") ?? "").trim();
 
-  if (!id || !["planned", "completed", "skipped"].includes(status)) return;
+  if (!id) {
+    return { ok: false, error: "No se ha podido identificar el entreno." };
+  }
+  if (!VALID_STATUS.includes(status as AssignmentStatus)) {
+    return { ok: false, error: "Estado de entreno no válido." };
+  }
 
-  const res = await logAssignment(id, { status });
-  if (!res.ok) console.error("[updateAssignmentStatus]", res.error);
-  revalidatePath("/");
-  revalidatePath("/calendario");
+  const res = await logAssignment(id, { status: status as AssignmentStatus });
+  if (!res.ok) return { ok: false, error: explainFailure(res) };
+
+  revalidateAgenda();
+  return { ok: true };
 }
 
+/**
+ * Guarda el feedback subjetivo (nota + RPE + sensación) de una asignación.
+ */
 export async function saveAssignmentFeedback(
   formData: FormData,
-): Promise<void> {
-  const id = String(formData.get("id") ?? "");
-  if (!id) return;
-  const feedbackRaw = formData.get("feedback");
-  const feedback =
-    typeof feedbackRaw === "string" ? feedbackRaw.trim() : null;
-  const rpe = parseRpe(formData.get("rpe"));
-  const feeling = parseFeeling(formData.get("feeling"));
+): Promise<AssignmentActionResult> {
+  const id = String(formData.get("id") ?? "").trim();
+  if (!id) {
+    return { ok: false, error: "No se ha podido identificar el entreno." };
+  }
 
-  // Si todos vacíos no hacemos nada
-  if (!feedback && rpe == null && feeling == null) return;
+  const feedbackRaw = formData.get("feedback");
+  const feedback = typeof feedbackRaw === "string" ? feedbackRaw.trim() : null;
+
+  const rpe = parseRpe(formData.get("rpe"));
+  if (!rpe.ok) return { ok: false, error: "El RPE debe ser un número del 0 al 10." };
+
+  const feeling = parseFeeling(formData.get("feeling"));
+  if (!feeling.ok) return { ok: false, error: "Sensación no válida." };
+
+  // Un submit sin nada dentro no es un guardado correcto: no escribe, así que
+  // decirle "guardado" al atleta sería mentirle igual que el silencio de antes.
+  if (!feedback && rpe.value == null && feeling.value == null) {
+    return {
+      ok: false,
+      error: "Añade RPE, sensación o una nota antes de guardar.",
+    };
+  }
 
   const res = await logAssignment(id, {
-    feedback: feedback != null ? feedback : null,
-    rpe,
-    feeling,
+    feedback,
+    rpe: rpe.value,
+    feeling: feeling.value,
   });
-  if (!res.ok) console.error("[saveAssignmentFeedback]", res.error);
-  revalidatePath("/");
-  revalidatePath("/calendario");
+  if (!res.ok) return { ok: false, error: explainFailure(res) };
+
+  revalidateAgenda();
+  return { ok: true };
 }

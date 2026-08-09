@@ -1,0 +1,207 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+
+/**
+ * Tests de las dos escrituras del atleta sobre una asignación.
+ *
+ * Lo que se protege aquí es UNA propiedad: que un fallo NUNCA se cuele como
+ * éxito. Antes ambas actions devolvían `void`, así que si la RPC fallaba el
+ * atleta marcaba "hecho", no se guardaba nada y la pantalla se quedaba muda.
+ * El caso que más importa es el 0-filas de RLS (la asignación no es suya): la
+ * RPC lo convierte en `raise exception`, y aquí se comprueba que ese error
+ * llega al llamador como `{ok:false}` con un mensaje legible.
+ *
+ * `logAssignment` va mockeado — su contrato con la RPC se testea aparte, en
+ * `lib/athlete/queries.test.ts`. Aquí sólo se verifica la traducción de su
+ * resultado y la validación de la FormData.
+ */
+
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("@/lib/athlete/queries", () => ({ logAssignment: vi.fn() }));
+
+import {
+  updateAssignmentStatus,
+  saveAssignmentFeedback,
+} from "@/app/(app)/actions";
+import { logAssignment } from "@/lib/athlete/queries";
+import { revalidatePath } from "next/cache";
+
+const ID = "11111111-2222-3333-4444-555555555555";
+
+/** Error real de la RPC cuando el UPDATE no casa ninguna fila (RLS / id ajeno). */
+const NOT_FOUND = {
+  ok: false as const,
+  error: "asignacion no encontrada o sin permiso",
+  code: "P0001",
+};
+
+function form(entries: Record<string, string>): FormData {
+  const fd = new FormData();
+  for (const [k, v] of Object.entries(entries)) fd.set(k, v);
+  return fd;
+}
+
+function mockLog(result: Awaited<ReturnType<typeof logAssignment>>) {
+  vi.mocked(logAssignment).mockResolvedValue(result);
+}
+
+beforeEach(() => {
+  vi.mocked(logAssignment).mockReset();
+  vi.mocked(revalidatePath).mockClear();
+});
+
+/* -------------------------------------------------------------------------- */
+/* updateAssignmentStatus                                                     */
+/* -------------------------------------------------------------------------- */
+
+describe("updateAssignmentStatus", () => {
+  it("marca el entreno y devuelve ok, revalidando agenda y calendario", async () => {
+    mockLog({ ok: true });
+
+    const res = await updateAssignmentStatus(
+      form({ id: ID, status: "completed" }),
+    );
+
+    expect(res).toEqual({ ok: true });
+    expect(logAssignment).toHaveBeenCalledWith(ID, { status: "completed" });
+    const paths = vi.mocked(revalidatePath).mock.calls.map((c) => c[0]);
+    expect(paths).toContain("/");
+    expect(paths).toContain("/calendario");
+  });
+
+  it.each(["planned", "completed", "skipped"] as const)(
+    "acepta el estado %s",
+    async (status) => {
+      mockLog({ ok: true });
+      const res = await updateAssignmentStatus(form({ id: ID, status }));
+      expect(res.ok).toBe(true);
+    },
+  );
+
+  it("EL CASO CLAVE: 0 filas por RLS se reporta como fallo, no como éxito", async () => {
+    mockLog(NOT_FOUND);
+
+    const res = await updateAssignmentStatus(
+      form({ id: ID, status: "completed" }),
+    );
+
+    expect(res.ok).toBe(false);
+    // El atleta tiene que entender que su entreno no se ha guardado.
+    expect(res.ok === false && res.error).toMatch(/no existe o no es tuyo/i);
+    // Y no se revalida: no hay nada nuevo que pintar.
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("no filtra el mensaje crudo de Postgres al atleta", async () => {
+    mockLog(NOT_FOUND);
+    const res = await updateAssignmentStatus(
+      form({ id: ID, status: "completed" }),
+    );
+    expect(res.ok === false && res.error).not.toContain("asignacion");
+  });
+
+  it("traduce la sesión caducada a un mensaje accionable", async () => {
+    mockLog({ ok: false, error: "JWT expired", code: "PGRST301" });
+    const res = await updateAssignmentStatus(
+      form({ id: ID, status: "completed" }),
+    );
+    expect(res.ok === false && res.error).toMatch(/sesión ha caducado/i);
+  });
+
+  it("cualquier otro error de la RPC sigue siendo un fallo", async () => {
+    mockLog({ ok: false, error: "deadlock detected", code: "40P01" });
+    const res = await updateAssignmentStatus(
+      form({ id: ID, status: "completed" }),
+    );
+    expect(res.ok).toBe(false);
+    expect(res.ok === false && res.error.length).toBeGreaterThan(0);
+  });
+
+  it("rechaza la falta de id sin llamar a la RPC", async () => {
+    const res = await updateAssignmentStatus(form({ status: "completed" }));
+    expect(res.ok).toBe(false);
+    expect(logAssignment).not.toHaveBeenCalled();
+  });
+
+  it("rechaza un estado inventado sin llamar a la RPC", async () => {
+    const res = await updateAssignmentStatus(
+      form({ id: ID, status: "terminado" }),
+    );
+    expect(res.ok).toBe(false);
+    expect(res.ok === false && res.error).toMatch(/no válido/i);
+    expect(logAssignment).not.toHaveBeenCalled();
+  });
+});
+
+/* -------------------------------------------------------------------------- */
+/* saveAssignmentFeedback                                                     */
+/* -------------------------------------------------------------------------- */
+
+describe("saveAssignmentFeedback", () => {
+  it("guarda RPE, sensación y nota", async () => {
+    mockLog({ ok: true });
+
+    const res = await saveAssignmentFeedback(
+      form({ id: ID, rpe: "7", feeling: "good", feedback: "  duro pero bien " }),
+    );
+
+    expect(res).toEqual({ ok: true });
+    expect(logAssignment).toHaveBeenCalledWith(ID, {
+      feedback: "duro pero bien",
+      rpe: 7,
+      feeling: "good",
+    });
+  });
+
+  it("permite guardar sólo uno de los tres campos", async () => {
+    mockLog({ ok: true });
+    const res = await saveAssignmentFeedback(form({ id: ID, rpe: "0" }));
+    expect(res.ok).toBe(true);
+    expect(logAssignment).toHaveBeenCalledWith(ID, {
+      feedback: null,
+      rpe: 0,
+      feeling: null,
+    });
+  });
+
+  it("EL CASO CLAVE: el fallo de la RPC no se traga en silencio", async () => {
+    mockLog(NOT_FOUND);
+
+    const res = await saveAssignmentFeedback(
+      form({ id: ID, rpe: "7", feedback: "nota que no se debe perder" }),
+    );
+
+    expect(res.ok).toBe(false);
+    expect(res.ok === false && res.error).toMatch(/no existe o no es tuyo/i);
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("un submit vacío no se hace pasar por guardado", async () => {
+    const res = await saveAssignmentFeedback(
+      form({ id: ID, rpe: "", feedback: "   " }),
+    );
+    expect(res.ok).toBe(false);
+    expect(res.ok === false && res.error).toMatch(/añade rpe/i);
+    expect(logAssignment).not.toHaveBeenCalled();
+  });
+
+  it("rechaza un RPE fuera de 0-10 en vez de descartarlo callando", async () => {
+    const res = await saveAssignmentFeedback(form({ id: ID, rpe: "99" }));
+    expect(res.ok).toBe(false);
+    expect(res.ok === false && res.error).toMatch(/0 al 10/);
+    expect(logAssignment).not.toHaveBeenCalled();
+  });
+
+  it("rechaza una sensación inventada", async () => {
+    const res = await saveAssignmentFeedback(
+      form({ id: ID, feeling: "euforico" }),
+    );
+    expect(res.ok).toBe(false);
+    expect(logAssignment).not.toHaveBeenCalled();
+  });
+
+  it("rechaza la falta de id", async () => {
+    const res = await saveAssignmentFeedback(form({ rpe: "5" }));
+    expect(res.ok).toBe(false);
+    expect(logAssignment).not.toHaveBeenCalled();
+  });
+});

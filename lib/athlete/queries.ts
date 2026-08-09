@@ -424,10 +424,46 @@ export async function fetchNextScheduledDate(
   return data?.scheduled_date ?? null;
 }
 
+/**
+ * Resultado de `logAssignment`. Unión discriminada como el resto de escrituras
+ * del atleta (`SaveResult` en zonas, `GoalEventActionResult` en objetivos).
+ *
+ * `code` es el SQLSTATE que devuelve PostgREST — se propaga porque es lo que
+ * permite distinguir "la RPC no existe" (PGRST202) de "esta asignación no es
+ * tuya" (P0001, el `raise exception` de la propia función). El llamador lo
+ * traduce a un mensaje para el atleta; aquí no se decide copy.
+ */
+export type LogAssignmentResult =
+  | { ok: true }
+  | { ok: false; error: string; code: string | null };
+
+/**
+ * Escribe estado/RPE/sensación/nota de una asignación vía la RPC
+ * `athlete_log_assignment` (SECURITY DEFINER, única superficie de escritura
+ * del atleta sobre `workout_assignments`).
+ *
+ * EL 0-FILAS SÍ SE DETECTA. La RPC (`supabase/migrations/
+ * 20260530193219_athlete_rpe_feeling.sql`) no se limita a hacer el UPDATE:
+ * termina con `if not found then raise exception 'asignacion no encontrada o
+ * sin permiso'`. Es decir, si el `where ... and exists (…a.user_id =
+ * auth.uid())` no casa ninguna fila, la función LANZA, PostgREST responde 400
+ * y `error` llega no nulo aquí. Sin ese `if not found` el `returns void` sería
+ * indistinguible del éxito y este resultado sería una mentira tipada — es la
+ * misma trampa que ya nos costó un bug en el repo del coach (un UPDATE que RLS
+ * reduce a 0 filas devuelve 204 y se contaba como escrito).
+ */
 export async function logAssignment(
   assignmentId: string,
   params: LogAssignmentParams,
-): Promise<{ ok: boolean; error?: string }> {
+): Promise<LogAssignmentResult> {
+  if (!assignmentId) {
+    return {
+      ok: false,
+      error: "falta el identificador de la asignación",
+      code: null,
+    };
+  }
+
   const supabase = await createClient();
   const { error } = await supabase.rpc("athlete_log_assignment", {
     p_assignment_id: assignmentId,
@@ -438,7 +474,11 @@ export async function logAssignment(
   });
   if (error) {
     console.error("[logAssignment]", error);
-    return { ok: false, error: error.message };
+    return {
+      ok: false,
+      error: error.message,
+      code: error.code ?? null,
+    };
   }
   return { ok: true };
 }

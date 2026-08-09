@@ -7,6 +7,7 @@ import type { AthleteAssignment } from "@/lib/athlete/queries";
 import { Button } from "@/components/ui/button";
 import { saveAssignmentFeedback } from "@/app/(app)/actions";
 
+import { AssignmentActionForm } from "./assignment-action-form";
 import styles from "./agenda.module.css";
 
 const FEELING_EMOJI: Record<string, string> = {
@@ -79,12 +80,14 @@ export function FeedbackDisclosure({
   }
 
   return (
-    <form
-      action={async (formData) => {
-        await saveAssignmentFeedback(formData);
-        setOpen(false);
-      }}
+    // El editor se cierra SOLO si el guardado fue bien. Antes se cerraba
+    // siempre: si la escritura fallaba, el atleta perdía de vista la nota que
+    // acababa de escribir y encima nadie le decía que no se había guardado.
+    <AssignmentActionForm
+      action={saveAssignmentFeedback}
       className={styles.fbEdit}
+      successMessage="Feedback guardado"
+      onSuccess={() => setOpen(false)}
     >
       <input type="hidden" name="id" value={assignment.id} />
       <label className={styles.fbEditField}>
@@ -142,6 +145,6 @@ export function FeedbackDisclosure({
           Guardar
         </Button>
       </div>
-    </form>
+    </AssignmentActionForm>
   );
 }

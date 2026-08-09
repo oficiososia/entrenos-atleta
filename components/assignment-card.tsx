@@ -31,6 +31,7 @@ import {
   saveAssignmentFeedback,
   updateAssignmentStatus,
 } from "@/app/(app)/actions";
+import { AssignmentActionForm } from "@/components/agenda/assignment-action-form";
 
 const STATUS_LABEL: Record<AthleteAssignment["status"], string> = {
   planned: "Pendiente",
@@ -386,8 +387,9 @@ export function AssignmentCard({ a }: { a: AthleteAssignment }) {
           </div>
         )}
 
-        {/* Acciones de estado */}
-        <form
+        {/* Acciones de estado. Sin confirmación al acertar: el badge de estado
+            de la tarjeta ya cambia al revalidar. El fallo sí avisa. */}
+        <AssignmentActionForm
           action={updateAssignmentStatus}
           className="mt-4 flex flex-wrap gap-1.5"
         >
@@ -431,7 +433,7 @@ export function AssignmentCard({ a }: { a: AthleteAssignment }) {
               Reabrir
             </Button>
           )}
-        </form>
+        </AssignmentActionForm>
 
         {/* Feedback */}
         <details className="group mt-3">
@@ -440,8 +442,9 @@ export function AssignmentCard({ a }: { a: AthleteAssignment }) {
               ? "Editar feedback"
               : "Añadir RPE / feeling / nota"}
           </summary>
-          <form
+          <AssignmentActionForm
             action={saveAssignmentFeedback}
+            successMessage="Feedback guardado"
             className="mt-2 flex flex-col gap-2 rounded-md border border-[color:var(--color-border-subtle)] bg-[color:var(--color-surface-2)] p-3"
           >
             <input type="hidden" name="id" value={a.id} />
@@ -505,7 +508,7 @@ export function AssignmentCard({ a }: { a: AthleteAssignment }) {
             >
               Guardar
             </Button>
-          </form>
+          </AssignmentActionForm>
         </details>
       </div>
     </Card>
