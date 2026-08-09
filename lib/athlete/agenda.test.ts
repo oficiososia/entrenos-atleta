@@ -1,15 +1,25 @@
 /**
- * `eventCountdownLabel` — antes vivía duplicado con reglas distintas en dos
- * pantallas del mismo producto: la portada (`GoalCard`) medía siempre en
- * semanas y `/objetivos` cambiaba a meses pasadas las 12 semanas. El mismo
- * evento (ej. una carrera a 44 semanas) leía "en 44 semanas" en una pantalla
- * y "En 10 meses" en la otra. Estos tests fijan la escala ÚNICA resultante
- * para que no vuelva a divergir.
+ * Tests de `agenda.ts`.
+ *
+ * ## `eventCountdownLabel`
+ * Antes vivía duplicado con reglas distintas en dos pantallas del mismo
+ * producto: la portada (`GoalCard`) medía siempre en semanas y `/objetivos`
+ * cambiaba a meses pasadas las 12 semanas. El mismo evento (ej. una carrera a
+ * 44 semanas) leía "en 44 semanas" en una pantalla y "En 10 meses" en la otra.
+ * Estos tests fijan la escala ÚNICA resultante para que no vuelva a divergir.
+ *
+ * ## `weeklySummary`
+ * Bug original (agosto 2026): `count` solo incrementaba si el assignment tenía
+ * match de Strava — así que una sesión de FUERZA marcada como hecha nunca
+ * contaba. Fix: `count` = declaración del atleta (`status === "completed"`);
+ * `tss`/tiempo/distancia/desnivel = solo de la actividad de Strava (cada número
+ * dice la verdad de su fuente y no se mezclan).
  */
 
 import { describe, expect, it } from "vitest";
 
-import { eventCountdownLabel } from "./agenda";
+import { eventCountdownLabel, weeklySummary } from "./agenda";
+import type { AthleteAssignment } from "./queries";
 
 const TODAY = "2026-01-01";
 
@@ -70,5 +80,238 @@ describe("eventCountdownLabel", () => {
   it("a un año o más, sin desglosar meses de más", () => {
     expect(eventCountdownLabel(plusDays(364), TODAY)).toBe("En 12 meses");
     expect(eventCountdownLabel(plusDays(400), TODAY)).toBe("Más de un año");
+  });
+});
+
+// ─────────────────────────────────────────────────── weeklySummary tests ─────
+
+/**
+ * Fixture mínimo de AthleteAssignment. Solo los campos que usa `weeklySummary`.
+ * Todos los demás quedan vacíos/null para no enmascarar el campo que se testa.
+ */
+function makeAssignment(
+  overrides: Partial<AthleteAssignment> & {
+    scheduled_date: string;
+    status: AthleteAssignment["status"];
+  },
+): AthleteAssignment {
+  const base: AthleteAssignment = {
+    id: "test-id",
+    scheduled_date: overrides.scheduled_date,
+    scheduled_time: null,
+    status: overrides.status,
+    athlete_feedback: null,
+    athlete_rpe: null,
+    athlete_feeling: null,
+    title: "Test",
+    discipline_code: null,
+    description: "",
+    structure: null,
+    strength: [],
+    planned: null,
+    strava_matches: [],
+    compliance: { kind: "pending", pct: null, basis: null },
+  };
+  return { ...base, ...overrides };
+}
+
+/** Actividad de Strava mínima para los tests. */
+function makeActivity(
+  overrides: Partial<{
+    moving_time_s: number;
+    total_elevation_gain: number;
+    distance_m: number;
+    tss: number;
+  }> = {},
+) {
+  return {
+    id: 1,
+    name: "Test activity",
+    sport_type: "Run",
+    start_date_local: "2026-01-05T10:00:00",
+    distance_m: overrides.distance_m ?? null,
+    moving_time_s: overrides.moving_time_s ?? null,
+    total_elevation_gain: overrides.total_elevation_gain ?? null,
+    average_speed_ms: null,
+    average_heartrate: null,
+    max_heartrate: null,
+    average_watts: null,
+    max_watts: null,
+    calories: null,
+    has_heartrate: null,
+    tss: overrides.tss ?? null,
+  };
+}
+
+const WEEK = ["2026-01-05", "2026-01-06", "2026-01-07", "2026-01-08", "2026-01-09", "2026-01-10", "2026-01-11"];
+
+describe("weeklySummary — dos fuentes, dos verdades", () => {
+  it("EL BUG: fuerza marcada como hecha sin match de Strava DEBE contar en 'count'", () => {
+    // Este es el caso que motivó todo. Antes `count` permanecía en 0 porque el
+    // loop hacía `if (!m) continue` antes de incrementarlo.
+    const items: AthleteAssignment[] = [
+      makeAssignment({
+        id: "fuerza-1",
+        scheduled_date: "2026-01-06",
+        status: "completed",
+        title: "Fuerza",
+        strava_matches: [], // sin GPS, sin match
+      }),
+    ];
+
+    const result = weeklySummary(items, WEEK);
+
+    expect(result.count).toBe(1); // el atleta lo marcó hecho → cuenta
+    expect(result.tss).toBe(0);   // sin actividad medida → 0, no inventado
+    expect(result.time_s).toBe(0);
+    expect(result.elev_m).toBe(0);
+    expect(result.distance_m).toBe(0);
+  });
+
+  it("REGRESIÓN: un entreno con match de Strava sigue contando en AMBAS fuentes", () => {
+    // Verifica que la separación no rompe el caso normal: un entreno de
+    // resistencia con actividad Strava debe contar en count Y aportar métricas.
+    const items: AthleteAssignment[] = [
+      makeAssignment({
+        id: "run-1",
+        scheduled_date: "2026-01-07",
+        status: "completed",
+        title: "Carrera",
+        strava_matches: [
+          {
+            activity: makeActivity({
+              moving_time_s: 3600,
+              total_elevation_gain: 150,
+              distance_m: 12000,
+              tss: 85,
+            }),
+            verdict: { kind: "ok", label: "ok", reasons: [], expectedZones: [] },
+          },
+        ],
+      }),
+    ];
+
+    const result = weeklySummary(items, WEEK);
+
+    expect(result.count).toBe(1);
+    expect(result.time_s).toBe(3600);
+    expect(result.elev_m).toBe(150);
+    expect(result.distance_m).toBe(12000);
+    expect(result.tss).toBe(85);
+  });
+
+  it("semana mixta: fuerza (sin GPS) + carrera (con Strava) — count=2, TSS solo de la carrera", () => {
+    // El caso más representativo de una semana real de triatleta.
+    const items: AthleteAssignment[] = [
+      makeAssignment({
+        id: "fuerza-1",
+        scheduled_date: "2026-01-05",
+        status: "completed",
+        title: "Fuerza",
+        strava_matches: [], // sin GPS
+      }),
+      makeAssignment({
+        id: "run-1",
+        scheduled_date: "2026-01-07",
+        status: "completed",
+        title: "Carrera",
+        strava_matches: [
+          {
+            activity: makeActivity({ moving_time_s: 2700, tss: 60, distance_m: 9000, total_elevation_gain: 50 }),
+            verdict: { kind: "ok", label: "ok", reasons: [], expectedZones: [] },
+          },
+        ],
+      }),
+    ];
+
+    const result = weeklySummary(items, WEEK);
+
+    expect(result.count).toBe(2);       // fuerza + carrera, ambos hechos
+    expect(result.tss).toBe(60);         // solo de la carrera; fuerza aporta 0
+    expect(result.time_s).toBe(2700);    // solo de la carrera
+    expect(result.distance_m).toBe(9000);
+    expect(result.elev_m).toBe(50);
+  });
+
+  it("un entreno planeado (status 'planned') NO cuenta aunque tenga match de Strava", () => {
+    // El match puede existir (autolinkado), pero si el atleta no marcó 'completed'
+    // no suma al resumen semanal de hechos.
+    const items: AthleteAssignment[] = [
+      makeAssignment({
+        id: "planned-1",
+        scheduled_date: "2026-01-08",
+        status: "planned",
+        strava_matches: [
+          {
+            activity: makeActivity({ moving_time_s: 3600, tss: 100 }),
+            verdict: { kind: "ok", label: "ok", reasons: [], expectedZones: [] },
+          },
+        ],
+      }),
+    ];
+
+    const result = weeklySummary(items, WEEK);
+    expect(result.count).toBe(0);
+    expect(result.tss).toBe(0);
+  });
+
+  it("un entreno 'skipped' NO cuenta en hechos ni aporta métricas", () => {
+    const items: AthleteAssignment[] = [
+      makeAssignment({
+        id: "skipped-1",
+        scheduled_date: "2026-01-09",
+        status: "skipped",
+        strava_matches: [],
+      }),
+    ];
+
+    const result = weeklySummary(items, WEEK);
+    expect(result.count).toBe(0);
+    expect(result.tss).toBe(0);
+  });
+
+  it("entrenos FUERA de la semana no se cuentan aunque estén completados", () => {
+    const items: AthleteAssignment[] = [
+      makeAssignment({
+        id: "outside",
+        scheduled_date: "2026-01-12", // fuera de WEEK (2026-01-05 a 11)
+        status: "completed",
+        strava_matches: [],
+      }),
+    ];
+
+    const result = weeklySummary(items, WEEK);
+    expect(result.count).toBe(0);
+  });
+
+  it("múltiples sesiones de fuerza en la misma semana acumulan en count correctamente", () => {
+    const items: AthleteAssignment[] = [
+      makeAssignment({ id: "f1", scheduled_date: "2026-01-06", status: "completed", strava_matches: [] }),
+      makeAssignment({ id: "f2", scheduled_date: "2026-01-09", status: "completed", strava_matches: [] }),
+      makeAssignment({ id: "f3", scheduled_date: "2026-01-11", status: "completed", strava_matches: [] }),
+    ];
+
+    const result = weeklySummary(items, WEEK);
+    expect(result.count).toBe(3);
+    expect(result.tss).toBe(0);
+  });
+
+  it("tss se redondea al entero más cercano (comportamiento pre-existente conservado)", () => {
+    const items: AthleteAssignment[] = [
+      makeAssignment({
+        id: "r1",
+        scheduled_date: "2026-01-07",
+        status: "completed",
+        strava_matches: [
+          {
+            activity: makeActivity({ tss: 84.6 }),
+            verdict: { kind: "ok", label: "ok", reasons: [], expectedZones: [] },
+          },
+        ],
+      }),
+    ];
+
+    const result = weeklySummary(items, WEEK);
+    expect(result.tss).toBe(85);
   });
 });
