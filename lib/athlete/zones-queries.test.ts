@@ -10,13 +10,15 @@
  * DISTINTOS en cada campo: si se cruzan, salta.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { formatZoneRange } from "@/lib/zones";
 import {
   buildAthleteZones,
+  getAthleteZones,
   type AthleteThresholdInput,
   type ZoneDefinitionRow,
+  type ZoneOverrideRow,
 } from "./zones-queries";
 
 /** Seed real de `zone_definitions`: mismos % para las 3 disciplinas. */
@@ -200,5 +202,284 @@ describe("bordes", () => {
       "ciclismo",
       "carrera",
     ]);
+  });
+});
+
+/* ==========================================================================
+ * OVERRIDES DEL ENTRENADOR (`athlete_zone_overrides`)
+ *
+ * El valor que el coach retoca a mano MANDA sobre el calculado. Lo que se fija
+ * aquí no es la aritmética (eso ya está arriba) sino las tres cosas que se
+ * rompen en silencio:
+ *   1. que el override gane Y quede MARCADO (si no, la UI miente sin saberlo),
+ *   2. que el merge sea CAMPO A CAMPO (un `low` suelto no puede borrar el
+ *      `high` calculado — las dos columnas son nullable por separado),
+ *   3. que SIN overrides la salida sea la de siempre, byte a byte: es el
+ *      estado real mientras la policy de lectura no esté aplicada.
+ * ========================================================================== */
+
+const buildWith = (
+  thresholds: Partial<AthleteThresholdInput>,
+  overrides: ZoneOverrideRow[],
+) =>
+  Object.fromEntries(
+    buildAthleteZones({
+      thresholds: { ...EMPTY, ...thresholds },
+      definitions: DEFINITIONS,
+      overrides,
+    }).map((d) => [d.disciplineKind, d]),
+  );
+
+describe("overrides del entrenador", () => {
+  const THRESHOLDS = {
+    cssSwimSPer100m: 70,
+    thresholdPaceSPerKm: 240,
+    ftpWatts: 250,
+    bodyWeightKg: 70,
+  };
+
+  it("una zona con override sale con el valor del COACH, no con el calculado", () => {
+    // Natación Z2: calculada = 70/0.75 … 70/0.85 = 93.33 … 82.35 seg.
+    const z = buildWith(THRESHOLDS, [
+      { discipline_id: 1, zone_code: "Z2", low_value: 100, high_value: 90 },
+    ]).natacion;
+
+    expect(z.zones[1].zoneCode).toBe("Z2");
+    expect(z.zones[1].low).toBe(100);
+    expect(z.zones[1].high).toBe(90);
+  });
+
+  it("y queda MARCADA como override, para que la UI pueda ser honesta", () => {
+    const z = buildWith(THRESHOLDS, [
+      { discipline_id: 1, zone_code: "Z2", low_value: 100, high_value: 90 },
+    ]).natacion;
+
+    expect(z.zones[1].source).toBe("override");
+  });
+
+  it("las zonas SIN override siguen calculadas y sin marca de origen", () => {
+    const z = buildWith(THRESHOLDS, [
+      { discipline_id: 1, zone_code: "Z2", low_value: 100, high_value: 90 },
+    ]).natacion;
+
+    // Z4 (índice 3) no se tocó: mismo rango que sin overrides, y `source`
+    // ausente. `undefined` es el contrato de "calculada".
+    expect(formatZoneRange(z.zones[3], "natacion")).toBe("1:07–1:14 /100m");
+    expect(z.zones[3].source).toBeUndefined();
+  });
+
+  it("el override de una disciplina NO se cuela en otra (misma zone_code)", () => {
+    // El índice de overrides es (discipline_id, zone_code) — la PK de la tabla.
+    // Con solo `zone_code` se pintaría el ritmo de nado en la carrera.
+    const z = buildWith(THRESHOLDS, [
+      { discipline_id: 1, zone_code: "Z2", low_value: 100, high_value: 90 },
+    ]);
+    expect(z.carrera.zones[1].source).toBeUndefined();
+    expect(z.carrera.zones[1].low).toBeCloseTo(240 / 0.75, 6);
+  });
+
+  it("ciclismo: el override está en W/kg → manda en `zones`…", () => {
+    // Evidencia de la unidad: `upsertZoneOverride` (repo coach) documenta
+    // "Ciclismo (2): low/high en W/kg" y su formulario valida "decimales en
+    // W/kg, p.ej. 3.80".
+    const bici = buildWith(THRESHOLDS, [
+      { discipline_id: 2, zone_code: "Z4", low_value: 3.4, high_value: 3.9 },
+    ]).ciclismo;
+
+    expect(bici.zones[3].low).toBe(3.4);
+    expect(bici.zones[3].high).toBe(3.9);
+    expect(bici.zones[3].source).toBe("override");
+  });
+
+  it("…y NO toca los vatios absolutos, que el coach nunca escribió", () => {
+    // `wattZones` se queda calculada desde el FTP. Convertir 3.40 W/kg × peso
+    // sería inventar un número. Limitación declarada, fijada aquí.
+    const bici = buildWith(THRESHOLDS, [
+      { discipline_id: 2, zone_code: "Z4", low_value: 3.4, high_value: 3.9 },
+    ]).ciclismo;
+
+    expect(bici.wattZones[3].low).toBe(235); // 250 × 0.94
+    expect(bici.wattZones[3].high).toBe(262.5); // 250 × 1.05
+    expect(bici.wattZones[3].source).toBeUndefined();
+  });
+
+  it("override PARCIAL (solo low): no pisa el high calculado", () => {
+    const z = buildWith(THRESHOLDS, [
+      { discipline_id: 1, zone_code: "Z4", low_value: 80, high_value: null },
+    ]).natacion;
+
+    expect(z.zones[3].low).toBe(80);
+    expect(z.zones[3].high).toBeCloseTo(70 / 1.05, 6); // el calculado, intacto
+    expect(z.zones[3].source).toBe("override");
+  });
+
+  it("override PARCIAL (solo high): simétrico", () => {
+    const z = buildWith(THRESHOLDS, [
+      { discipline_id: 1, zone_code: "Z4", low_value: null, high_value: 60 },
+    ]).natacion;
+
+    expect(z.zones[3].low).toBeCloseTo(70 / 0.94, 6);
+    expect(z.zones[3].high).toBe(60);
+  });
+
+  it("una fila con AMBOS extremos a null se ignora: no marca nada", () => {
+    // Marcarla como override sería mentir: el rango sigue siendo el calculado.
+    const z = buildWith(THRESHOLDS, [
+      { discipline_id: 1, zone_code: "Z4", low_value: null, high_value: null },
+    ]).natacion;
+
+    expect(z.zones[3].source).toBeUndefined();
+    expect(formatZoneRange(z.zones[3], "natacion")).toBe("1:07–1:14 /100m");
+  });
+
+  it("sin umbral no hay rango sobre el que mergear: el override no inventa zonas", () => {
+    const z = buildWith({}, [
+      { discipline_id: 1, zone_code: "Z4", low_value: 80, high_value: 60 },
+    ]).natacion;
+
+    expect(z.zones).toEqual([]);
+  });
+
+  it("CERO overrides (migración sin aplicar) → salida IDÉNTICA a la de siempre", () => {
+    // Este es el contrato de degradación: mientras la policy de lectura no
+    // esté en la BD, la consulta devuelve [] por RLS y aquí no cambia NADA.
+    const sinOverrides = buildAthleteZones({
+      thresholds: { ...EMPTY, ...THRESHOLDS },
+      definitions: DEFINITIONS,
+    });
+    const conArrayVacio = buildAthleteZones({
+      thresholds: { ...EMPTY, ...THRESHOLDS },
+      definitions: DEFINITIONS,
+      overrides: [],
+    });
+
+    expect(conArrayVacio).toEqual(sinOverrides);
+    // Y ninguna zona lleva marca de origen: todas calculadas.
+    for (const d of conArrayVacio) {
+      for (const z of [...d.zones, ...d.wattZones]) {
+        expect(z.source).toBeUndefined();
+      }
+    }
+  });
+});
+
+/* ==========================================================================
+ * getAthleteZones: la capa de consulta y su degradación
+ * ========================================================================== */
+
+type QueryResult = { data: unknown; error: unknown };
+
+/** Builder mínimo tipo PostgREST: `.select().order().eq()` y awaitable. */
+function fakeQuery(result: QueryResult) {
+  const builder = {
+    select: () => builder,
+    order: () => builder,
+    eq: () => builder,
+    then: (
+      onOk: (v: QueryResult) => unknown,
+      onErr?: (e: unknown) => unknown,
+    ) => Promise.resolve(result).then(onOk, onErr),
+  };
+  return builder;
+}
+
+const DEF_ROWS = DEFINITIONS.map((d) => ({ ...d }));
+
+/** Cliente falso: solo sabe responder a las dos tablas que se consultan. */
+function fakeClient(overrides: QueryResult | (() => never)) {
+  return {
+    from(table: string) {
+      if (table === "zone_definitions") {
+        return fakeQuery({ data: DEF_ROWS, error: null });
+      }
+      if (table === "athlete_zone_overrides") {
+        if (typeof overrides === "function") return overrides();
+        return fakeQuery(overrides);
+      }
+      throw new Error(`tabla inesperada: ${table}`);
+    },
+  } as unknown as Parameters<typeof getAthleteZones>[0];
+}
+
+const THRESHOLDS_Q: AthleteThresholdInput = {
+  ...EMPTY,
+  cssSwimSPer100m: 70,
+};
+
+describe("getAthleteZones: degradación de los overrides", () => {
+  it("aplica los overrides que devuelve la BD", async () => {
+    const out = await getAthleteZones(
+      fakeClient({
+        data: [
+          { discipline_id: 1, zone_code: "Z4", low_value: 80, high_value: 60 },
+        ],
+        error: null,
+      }),
+      THRESHOLDS_Q,
+    );
+
+    const nado = out.find((d) => d.disciplineKind === "natacion")!;
+    expect(nado.zones[3].low).toBe(80);
+    expect(nado.zones[3].source).toBe("override");
+  });
+
+  it("CERO filas (policy sin aplicar) → todo calculado, sin ruido", async () => {
+    const out = await getAthleteZones(
+      fakeClient({ data: [], error: null }),
+      THRESHOLDS_Q,
+    );
+
+    const nado = out.find((d) => d.disciplineKind === "natacion")!;
+    expect(formatZoneRange(nado.zones[3], "natacion")).toBe("1:07–1:14 /100m");
+    expect(nado.zones[3].source).toBeUndefined();
+    // Y es exactamente lo que produce el núcleo puro sin overrides.
+    expect(out).toEqual(
+      buildAthleteZones({ thresholds: THRESHOLDS_Q, definitions: DEFINITIONS }),
+    );
+  });
+
+  it("ERROR en la consulta de overrides → cae a calculado, no lanza", async () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const out = await getAthleteZones(
+        fakeClient({
+          data: null,
+          error: { message: 'permission denied for table', code: "42501" },
+        }),
+        THRESHOLDS_Q,
+      );
+
+      expect(out).toEqual(
+        buildAthleteZones({
+          thresholds: THRESHOLDS_Q,
+          definitions: DEFINITIONS,
+        }),
+      );
+      expect(spy).toHaveBeenCalled();
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it("EXCEPCIÓN cruda del cliente (tabla inexistente) → tampoco revienta", async () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const out = await getAthleteZones(
+        fakeClient(() => {
+          throw new Error("relation athlete_zone_overrides does not exist");
+        }),
+        THRESHOLDS_Q,
+      );
+
+      expect(out).toEqual(
+        buildAthleteZones({
+          thresholds: THRESHOLDS_Q,
+          definitions: DEFINITIONS,
+        }),
+      );
+      expect(spy).toHaveBeenCalled();
+    } finally {
+      spy.mockRestore();
+    }
   });
 });
