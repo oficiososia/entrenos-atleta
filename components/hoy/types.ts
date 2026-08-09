@@ -1,0 +1,114 @@
+/**
+ * Forma de la vista «Hoy» — la frontera entre servidor y cliente.
+ *
+ * Vive aparte de `view-model.ts` porque ese fichero es `server-only` (importa
+ * `lib/athlete/agenda.ts`) y el componente que pinta la pantalla es de
+ * cliente. Aquí solo hay tipos y etiquetas: ni una consulta, ni un cálculo.
+ *
+ * Promovido tal cual desde `app/preview-diseno/full/types.ts`. Lo único que se
+ * ha añadido son los campos que la app real necesita y el banco de pruebas no
+ * tenía: el evento objetivo del día (`eventLabel`) y el día en foco cuando el
+ * atleta navega con `?day=`.
+ */
+import type { AthleteAssignment } from "@/lib/athlete/queries";
+import type { Trend } from "@/lib/athlete/agenda";
+import type { WorkoutStructure } from "@/lib/workouts/structure";
+
+export type { Trend };
+
+export interface WeekKpi {
+  key: "entrenos" | "tiempo" | "desnivel" | "tss";
+  value: string;
+  /** Sufijo en tinta apagada, si lo hay (" entrenos"). */
+  suffix: string;
+  /** `null` cuando no hay semana anterior con la que comparar. */
+  trend: Trend | null;
+}
+
+export interface DayCell {
+  iso: string;
+  weekday: string;
+  day: number;
+  isToday: boolean;
+  /** El día que se está mirando (hoy, o el que llega por `?day=`). */
+  isFocused: boolean;
+  /** Altura de la barra de carga, en px. 0 = día sin nada. */
+  barPx: number;
+  durationLabel: string;
+  /** Color de disciplina del entreno dominante del día. */
+  accent: string;
+  /** Evento objetivo (A/B/C) en ese día, si lo hay. Anillo dorado en la tira. */
+  eventLabel: string | null;
+}
+
+export interface ListItem {
+  id: string;
+  title: string;
+  whenLabel: string;
+  durationLabel: string;
+  distanceLabel: string;
+  discipline: AthleteAssignment["discipline_code"];
+  /** Color de cumplimiento — el filete izquierdo de la tarjeta. */
+  accent: string;
+  complianceKind: AthleteAssignment["compliance"]["kind"];
+  compliancePct: number | null;
+  /** Hecho pero sin RPE ni sensación: el coach se queda sin la mitad del dato. */
+  needsFeedback: boolean;
+  /** Fecha ISO — para enlazar al detalle del día. */
+  iso: string;
+}
+
+export interface HeroView {
+  id: string;
+  title: string;
+  description: string;
+  whenLabel: string;
+  statusLabel: string;
+  status: AthleteAssignment["status"];
+  done: boolean;
+  discipline: AthleteAssignment["discipline_code"];
+  durationLabel: string;
+  distanceLabel: string | null;
+  structure: WorkoutStructure | null;
+  strength: AthleteAssignment["strength"];
+  /** Fecha ISO del entreno en foco — para el enlace «Ver». */
+  iso: string;
+  /** Valores ya guardados, para que la hoja no los pierda al reabrirse. */
+  rpe: number | null;
+  feeling: AthleteAssignment["athlete_feeling"];
+  feedback: string | null;
+}
+
+export interface HoyView {
+  phaseLabel: string | null;
+  weekRange: string;
+  doneCount: number;
+  weekCount: number;
+  kpis: WeekKpi[];
+  targetTss: number | null;
+  actualTss: number;
+  /** % del target cumplido. `null` si el coach no fijó target. */
+  tssPct: number | null;
+  segments: Array<{ id: string; color: string; label: string }>;
+  days: DayCell[];
+  hero: HeroView | null;
+  rest: ListItem[];
+  /** Día en foco (hoy, o el de `?day=`). */
+  focusIso: string;
+  /** "Hoy" · "Ayer" · "12 ago" — el rótulo de «En foco». */
+  focusLabel: string;
+  /** `true` cuando el foco es hoy: no hay filtro `?day=` activo. */
+  focusIsToday: boolean;
+}
+
+export const COMPLIANCE_LABEL: Record<
+  AthleteAssignment["compliance"]["kind"],
+  string
+> = {
+  ok: "Cumplido",
+  partial: "Parcial",
+  off: "Fuera de rango",
+  missed: "No realizado",
+  pending: "Pendiente",
+  unplanned: "Realizado",
+};

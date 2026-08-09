@@ -1,0 +1,629 @@
+"use client";
+
+import { useCallback, useState } from "react";
+import Link from "next/link";
+import {
+  Activity,
+  ArrowLeft,
+  Check,
+  Clock,
+  Moon,
+  Mountain,
+  RotateCcw,
+  SkipForward,
+  Target,
+  TrendingDown,
+  TrendingUp,
+  Zap,
+  type LucideIcon,
+} from "lucide-react";
+
+import { useToast } from "@/components/ui/app-shell";
+import { Sheet } from "@/components/ui/sheet";
+import { Badge } from "@/components/ui/badge";
+import { SportIcon } from "@/components/icons/sport";
+import { WorkoutProfile } from "@/components/workout-profile";
+import { AssignmentActionForm } from "@/components/agenda/assignment-action-form";
+import { updateAssignmentStatus } from "@/app/(app)/actions";
+import { disciplineColor, zoneColor } from "@/lib/design/tokens";
+import { describeSteps } from "@/lib/workouts/describe";
+import { formatRest, formatStrengthDose } from "@/lib/athlete/strength";
+import { cn } from "@/lib/utils";
+import type { AthleteAssignment } from "@/lib/athlete/queries";
+
+import { FeedbackSheet, type FeedbackTarget } from "./feedback-sheet";
+import {
+  COMPLIANCE_LABEL,
+  type HeroView,
+  type HoyView,
+  type ListItem,
+  type WeekKpi,
+} from "./types";
+import styles from "./hoy.module.css";
+
+/**
+ * Pantalla «Hoy» — promovida desde `app/preview-diseno/full/full-app.tsx`.
+ *
+ * Diferencias con el banco de pruebas, todas por la misma razón (esto ya no es
+ * una maqueta, es la app):
+ *
+ *  · **No monta el `AppShell`.** La cabecera, la barra de pestañas y el
+ *    `ToastProvider` los pone `app/(app)/layout.tsx`. Aquí solo va el cuerpo.
+ *  · **La tira de días son enlaces `?day=`,** no estado de React. Ese filtro ya
+ *    existía en la pantalla anterior: es navegable, compartible y funciona sin
+ *    JS. El botón con `useState` del prototipo perdía las tres cosas.
+ *  · **Los botones de estado son formularios nativos** contra
+ *    `updateAssignmentStatus`, la misma action que ya usaba la agenda.
+ *
+ * Este fichero PINTA. Todo número viene ya masticado por `view-model.ts`, que
+ * a su vez solo llama a funciones que ya existían en `lib/athlete/*`.
+ */
+
+const KPI_ICON: Record<WeekKpi["key"], LucideIcon> = {
+  entrenos: Activity,
+  tiempo: Clock,
+  desnivel: Mountain,
+  tss: Zap,
+};
+
+const COMPLIANCE_TONE: Record<
+  AthleteAssignment["compliance"]["kind"],
+  "success" | "warning" | "offrange" | "danger" | "info" | "default"
+> = {
+  ok: "success",
+  partial: "warning",
+  off: "offrange",
+  missed: "danger",
+  pending: "default",
+  unplanned: "info",
+};
+
+const FEELING_EMOJI: Record<string, string> = {
+  very_bad: "😖",
+  bad: "😕",
+  normal: "😐",
+  good: "🙂",
+  very_good: "😄",
+};
+
+const FEELING_LABEL: Record<string, string> = {
+  very_bad: "Muy mal",
+  bad: "Mal",
+  normal: "Normal",
+  good: "Bien",
+  very_good: "Muy bien",
+};
+
+export function HoyScreen({
+  view,
+  children,
+}: {
+  view: HoyView;
+  /** Bloques de servidor que se apilan al final (mini-PMC). */
+  children?: React.ReactNode;
+}) {
+  const [sheetFor, setSheetFor] = useState<FeedbackTarget | null>(null);
+  const toast = useToast();
+
+  const close = useCallback(() => setSheetFor(null), []);
+  const saved = useCallback(() => {
+    setSheetFor(null);
+    toast.show("Feedback enviado a tu entrenador");
+  }, [toast]);
+
+  return (
+    <>
+      <WeekCard view={view} />
+      <DayStrip view={view} />
+
+      {view.hero ? (
+        <FocusBlock view={view} hero={view.hero} onFeedback={setSheetFor} />
+      ) : (
+        <RestDay view={view} />
+      )}
+
+      <RestOfWeek items={view.rest} />
+
+      {children}
+
+      <Sheet open={sheetFor != null} onClose={close} label="Cómo fue el entreno">
+        {sheetFor ? (
+          // `key` por entreno: abrir la hoja de OTRA sesión no debe heredar ni
+          // el RPE ni el error de la anterior.
+          <FeedbackSheet
+            key={sheetFor.id}
+            target={sheetFor}
+            onCancel={close}
+            onSaved={saved}
+          />
+        ) : null}
+      </Sheet>
+    </>
+  );
+}
+
+/* ─────────────────────────────────────────────────────────  Esta semana */
+
+function WeekCard({ view }: { view: HoyView }) {
+  return (
+    <section className={styles.weekCard} aria-label="Resumen de la semana">
+      <div className={styles.weekTop}>
+        <div className={styles.weekHeading}>
+          <h2 className={styles.weekTitle}>Esta semana</h2>
+          <span className={styles.weekRange}>{view.weekRange}</span>
+        </div>
+        <span className={styles.weekCount}>
+          {view.doneCount}
+          <span>/{view.weekCount} hechos</span>
+        </span>
+      </div>
+
+      <div className={styles.kpis}>
+        {view.kpis.map((k) => {
+          const Icon = KPI_ICON[k.key];
+          return (
+            <span key={k.key} className={styles.kpi}>
+              <span className={styles.kpiIcon}>
+                <Icon className="size-[13px]" aria-hidden />
+              </span>
+              <b>{k.value}</b>
+              {k.suffix}
+              {k.trend === "up" && (
+                <span className={styles.trendUp}>
+                  <TrendingUp
+                    className="size-3"
+                    aria-label="sube respecto a la semana pasada"
+                  />
+                </span>
+              )}
+              {k.trend === "down" && (
+                <span className={styles.trendDown}>
+                  <TrendingDown
+                    className="size-3"
+                    aria-label="baja respecto a la semana pasada"
+                  />
+                </span>
+              )}
+            </span>
+          );
+        })}
+      </div>
+
+      {view.targetTss != null && (
+        <div className={styles.tssBox}>
+          <div className={styles.tssLine}>
+            <span>
+              <b>{view.targetTss}</b> TSS objetivo · <b>{view.actualTss}</b> real
+              {view.tssPct != null && (
+                <span className={styles.tssPct}> ({view.tssPct}%)</span>
+              )}
+            </span>
+          </div>
+          <div className={styles.tssTrack}>
+            <span
+              className={styles.tssFill}
+              style={{ width: `${Math.min(view.tssPct ?? 0, 100)}%` }}
+            />
+          </div>
+        </div>
+      )}
+
+      {view.segments.length > 0 && (
+        <div className={styles.segments} aria-hidden>
+          {view.segments.map((s) => (
+            <span
+              key={s.id}
+              className={styles.segment}
+              style={{ background: s.color }}
+              title={s.label}
+            />
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+/* ──────────────────────────────────────────────────────────  Tira de días */
+
+function DayStrip({ view }: { view: HoyView }) {
+  return (
+    <nav className={styles.strip} aria-label="Días de la semana">
+      {view.days.map((d) => {
+        // Un segundo toque sobre el día ya seleccionado quita el filtro — la
+        // misma regla que tenía la tira anterior.
+        const href = d.isFocused ? "/" : `/?day=${d.iso}`;
+        return (
+          <Link
+            key={d.iso}
+            href={href}
+            scroll={false}
+            aria-current={d.isFocused ? "date" : undefined}
+            title={d.eventLabel ?? undefined}
+            className={cn(styles.day, d.isFocused && styles.dayOn)}
+          >
+            <span className={styles.dayWd}>{d.weekday}</span>
+            <span
+              className={cn(
+                styles.dayNum,
+                d.isToday && styles.dayNumToday,
+                d.eventLabel && styles.dayEvent,
+              )}
+            >
+              {d.day}
+            </span>
+            <span className={styles.dayBarBox}>
+              {d.barPx > 0 && (
+                <span
+                  className={styles.dayBar}
+                  style={{ height: d.barPx, background: d.accent }}
+                  aria-hidden
+                />
+              )}
+            </span>
+            <span className={styles.dayDur}>{d.durationLabel}</span>
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+/* ────────────────────────────────────────────────────────────────  Hero */
+
+function SportTile({
+  discipline,
+  size = 28,
+}: {
+  discipline: AthleteAssignment["discipline_code"];
+  size?: number;
+}) {
+  const color = disciplineColor(discipline);
+  return (
+    <span
+      aria-hidden
+      style={{
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        flexShrink: 0,
+        width: size,
+        height: size,
+        borderRadius: size > 30 ? 10 : 9,
+        background: `color-mix(in srgb, ${color} 14%, transparent)`,
+        color,
+      }}
+    >
+      {discipline ? (
+        <SportIcon
+          discipline={discipline}
+          style={{ width: size * 0.54, height: size * 0.54 }}
+        />
+      ) : (
+        <Activity style={{ width: size * 0.54, height: size * 0.54 }} />
+      )}
+    </span>
+  );
+}
+
+function FocusBlock({
+  view,
+  hero,
+  onFeedback,
+}: {
+  view: HoyView;
+  hero: HeroView;
+  onFeedback: (t: FeedbackTarget) => void;
+}) {
+  const steps = describeSteps(hero.structure);
+  const hasFeedback =
+    hero.rpe != null || hero.feeling != null || !!hero.feedback;
+
+  return (
+    <div>
+      <div className={styles.focusRow}>
+        <span className={styles.focusLabel}>
+          <Target className="size-[13px]" aria-hidden />
+          En foco · {view.focusLabel}
+        </span>
+        {!view.focusIsToday && (
+          <Link href="/" scroll={false} className={styles.backToToday}>
+            <ArrowLeft className="size-3.5" aria-hidden />
+            Volver a hoy
+          </Link>
+        )}
+      </div>
+
+      <article
+        className={styles.hero}
+        style={
+          { "--disc": disciplineColor(hero.discipline) } as React.CSSProperties
+        }
+      >
+        <span className={styles.heroGlow} aria-hidden />
+        <div className={styles.heroInner}>
+          <div className={styles.heroTop}>
+            <SportTile discipline={hero.discipline} />
+            <span className={styles.heroWhen}>{hero.whenLabel}</span>
+            <Badge tone="neutral">{hero.statusLabel}</Badge>
+          </div>
+
+          <h2 className={styles.heroTitle}>{hero.title}</h2>
+          {hero.description && (
+            <p className={styles.heroDesc}>{hero.description}</p>
+          )}
+
+          <div className={styles.targets}>
+            <span className={styles.target}>
+              <span className={styles.targetLabel}>Tiempo objetivo</span>
+              <span className={`${styles.targetValue} tabular-nums`}>
+                {hero.durationLabel}
+              </span>
+            </span>
+            {hero.distanceLabel && (
+              <span className={styles.target}>
+                <span className={styles.targetLabel}>Distancia</span>
+                <span className={`${styles.targetValue} tabular-nums`}>
+                  {hero.distanceLabel}
+                </span>
+              </span>
+            )}
+            {/*
+              Tercer dato del prototipo: «Zona principal · Z4». Se deja fuera
+              por orden expresa. Es DERIVABLE de `structure`, pero no hay ningún
+              campo que diga cuál es la zona principal de la sesión, y «la más
+              alta» es una convención, no un dato.
+            */}
+          </div>
+
+          {hero.structure && (
+            <div className={styles.profile}>
+              <WorkoutProfile structure={hero.structure} height={96} />
+            </div>
+          )}
+
+          {/* FUERZA — sus ejercicios. No pasa por `steps` porque no tiene
+              `structure`: ese modelo es de zonas y distancias, y una serie de
+              fuerza es series × reps × %1RM. */}
+          {hero.strength.length > 0 && (
+            <ol className={styles.strength}>
+              {hero.strength.map((item) => (
+                <li key={item.ord} className={styles.strengthItem}>
+                  <span className={`${styles.strengthDose} tabular-nums`}>
+                    {formatStrengthDose(item)}
+                  </span>
+                  <span className={styles.strengthName}>
+                    {item.name} · descanso {formatRest(item.rest_s)}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          )}
+
+          {steps.length > 0 && (
+            <ul className={styles.steps}>
+              {steps.map((s, i) => (
+                <li key={i} className={styles.step}>
+                  <span
+                    className={styles.stepDot}
+                    style={{
+                      background: s.zone
+                        ? zoneColor(s.zone)
+                        : "var(--color-fg-subtle)",
+                    }}
+                    aria-hidden
+                  />
+                  {s.reps != null && (
+                    <b className={`${styles.stepReps} tabular-nums`}>
+                      {s.reps}×
+                    </b>
+                  )}
+                  <span className={styles.stepLabel}>{s.label}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {hasFeedback && (
+            <div className={styles.fbTags}>
+              {hero.rpe != null && (
+                <span className={`${styles.chip} tabular-nums`}>
+                  RPE {hero.rpe}/10
+                </span>
+              )}
+              {hero.feeling && (
+                <span className={styles.chip}>
+                  <span aria-hidden>{FEELING_EMOJI[hero.feeling]}</span>
+                  {FEELING_LABEL[hero.feeling]}
+                </span>
+              )}
+              {hero.feedback && (
+                <p className={styles.fbNote}>{hero.feedback}</p>
+              )}
+            </div>
+          )}
+
+          <AssignmentActionForm
+            action={updateAssignmentStatus}
+            className={styles.heroActions}
+          >
+            <input type="hidden" name="id" value={hero.id} />
+            {hero.done ? (
+              <button
+                type="button"
+                className={styles.primary}
+                onClick={() =>
+                  onFeedback({
+                    id: hero.id,
+                    title: hero.title,
+                    when: hero.whenLabel,
+                    rpe: hero.rpe,
+                    feeling: hero.feeling,
+                    feedback: hero.feedback,
+                  })
+                }
+              >
+                <Check className="size-[17px]" aria-hidden strokeWidth={2.5} />
+                Editar cómo fue
+              </button>
+            ) : (
+              <button
+                type="submit"
+                name="status"
+                value="completed"
+                className={styles.primary}
+              >
+                <Check className="size-[17px]" aria-hidden strokeWidth={2.5} />
+                Marcar hecho
+              </button>
+            )}
+            <Link
+              href={`/calendario/dia/${hero.iso}`}
+              className={styles.secondary}
+            >
+              Ver
+            </Link>
+          </AssignmentActionForm>
+
+          {/* Acciones secundarias de estado + la hoja de feedback. El prototipo
+              solo dibujaba dos botones; «Saltar» y «Reabrir» existen desde
+              antes y quitarlos dejaría al atleta sin forma de corregirse. */}
+          <AssignmentActionForm
+            action={updateAssignmentStatus}
+            className={styles.heroMinor}
+          >
+            <input type="hidden" name="id" value={hero.id} />
+            {!hero.done && (
+              <button
+                type="button"
+                className={styles.minorBtn}
+                onClick={() =>
+                  onFeedback({
+                    id: hero.id,
+                    title: hero.title,
+                    when: hero.whenLabel,
+                    rpe: hero.rpe,
+                    feeling: hero.feeling,
+                    feedback: hero.feedback,
+                  })
+                }
+              >
+                {hasFeedback ? "Editar cómo fue" : "Añadir cómo fue"}
+              </button>
+            )}
+            {hero.status !== "skipped" && (
+              <button
+                type="submit"
+                name="status"
+                value="skipped"
+                className={styles.minorBtn}
+              >
+                <SkipForward className="size-3.5" aria-hidden />
+                Saltar
+              </button>
+            )}
+            {hero.status !== "planned" && (
+              <button
+                type="submit"
+                name="status"
+                value="planned"
+                className={styles.minorBtn}
+              >
+                <RotateCcw className="size-3.5" aria-hidden />
+                Reabrir
+              </button>
+            )}
+          </AssignmentActionForm>
+        </div>
+      </article>
+    </div>
+  );
+}
+
+/* ──────────────────────────────────────────────────────  Día de descanso */
+
+/**
+ * El día en foco no tiene entreno. El diseño lo modela como «hero vacío»; aquí
+ * se DICE, porque un hueco mudo se lee como pantalla rota. Y se distingue el
+ * día de descanso de hoy del día vacío al que has navegado con `?day=`.
+ */
+function RestDay({ view }: { view: HoyView }) {
+  return (
+    <div>
+      <div className={styles.focusRow}>
+        <span className={styles.focusLabel}>
+          <Target className="size-[13px]" aria-hidden />
+          En foco · {view.focusLabel}
+        </span>
+        {!view.focusIsToday && (
+          <Link href="/" scroll={false} className={styles.backToToday}>
+            <ArrowLeft className="size-3.5" aria-hidden />
+            Volver a hoy
+          </Link>
+        )}
+      </div>
+
+      <section className={styles.restDay}>
+        <span className={styles.restIcon}>
+          <Moon className="size-5" aria-hidden />
+        </span>
+        <span className={styles.restTitle}>
+          {view.focusIsToday
+            ? "Hoy toca descansar"
+            : `Sin entrenos el ${view.focusLabel}`}
+        </span>
+        <span className={styles.restText}>
+          {view.focusIsToday
+            ? "No hay nada programado para hoy. El descanso también entrena: es cuando el cuerpo asimila lo de los días anteriores."
+            : "Ese día no tienes nada programado. Toca otro día de la tira para verlo."}
+        </span>
+      </section>
+    </div>
+  );
+}
+
+/* ─────────────────────────────────────────────────────────  Resto semana */
+
+function RestOfWeek({ items }: { items: ListItem[] }) {
+  if (items.length === 0) return null;
+  return (
+    <div>
+      <div className={styles.sectionLabel}>Toda la semana</div>
+      <div className={styles.list}>
+        {items.map((a) => (
+          <Link
+            key={a.id}
+            href={`/calendario/dia/${a.iso}`}
+            className={styles.row}
+            style={{ ["--accent" as string]: a.accent }}
+          >
+            <SportTile discipline={a.discipline} size={32} />
+            <span className={styles.rowMain}>
+              <span className={styles.rowTitle}>{a.title}</span>
+              <span className={styles.rowMeta}>
+                <span className={styles.rowWhen}>{a.whenLabel}</span>
+                <Badge tone={COMPLIANCE_TONE[a.complianceKind]}>
+                  {COMPLIANCE_LABEL[a.complianceKind]}
+                  {a.compliancePct != null
+                    ? ` · ${Math.round(a.compliancePct)}%`
+                    : ""}
+                </Badge>
+                {a.needsFeedback && <Badge tone="brand">Sin rellenar</Badge>}
+              </span>
+            </span>
+            <span className={styles.rowSide}>
+              <span className={`${styles.rowDur} tabular-nums`}>
+                {a.durationLabel}
+              </span>
+              {a.distanceLabel && (
+                <span className={`${styles.rowDist} tabular-nums`}>
+                  {a.distanceLabel}
+                </span>
+              )}
+            </span>
+          </Link>
+        ))}
+      </div>
+    </div>
+  );
+}
