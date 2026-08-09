@@ -1,0 +1,1251 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet data-dc-atomics>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+--bg:#fafafa;--surface:#ffffff;--surface2:#f4f4f5;--border:#e4e4e7;--border-sub:#f4f4f5;
+--fg:#09090b;--fg-muted:#52525b;--fg-subtle:#6b6b73;
+--brand:oklch(0.53 0.15 286);--brand-soft:oklch(0.53 0.15 286 / 0.12);--brand-solid:oklch(0.53 0.15 286);--brand-fg:oklch(0.985 0 0);--brand-text:oklch(0.53 0.15 286);
+--success:#22c55e;--warning:#f59e0b;--danger:#ef4444;--info:#3b82f6;--offrange:#f97316;
+--success-text:#147739;--warning-text:#915e06;--offrange-text:#af4a04;--danger-text:#d01212;--info-text:#0b5ee7;
+--z1:#94a3b8;--z2:#60a5fa;--z3:#22d3ee;--z4:#34d399;--z5:#fbbf24;--z6:#fb923c;--z7:#f87171;--z8:#e11d48;
+--d-nat:#0891b2;--d-cic:#d97706;--d-car:#16a34a;--data-bar:#a1a1aa;
+--z1-fg:#0f172a;--z2-fg:#0f172a;--z3-fg:#0f172a;--z4-fg:#0f172a;--z5-fg:#0f172a;--z6-fg:#0f172a;--z7-fg:#0f172a;--z8-fg:#ffffff;
+--strava:#fc4c02;
+--metric-hr:#dc2626;--metric-power:#c026d3;--metric-speed:#059669;--metric-cadence:#d97706;
+--r-sm:6px;--r-md:8px;--r-lg:12px;--r-xl:16px;
+}
+[data-th="dark"]{
+--bg:#09090b;--surface:#18181b;--surface2:#27272a;--border:#3f3f46;--border-sub:#27272a;
+--fg:#fafafa;--fg-muted:#a1a1aa;--fg-subtle:#94949d;
+--brand:oklch(0.66 0.16 286);--brand-soft:oklch(0.66 0.16 286 / 0.16);--brand-solid:oklch(0.56 0.16 286);--brand-text:oklch(0.73 0.12 286);
+--success-text:#22c55e;--warning-text:#f59e0b;--offrange-text:#f97316;--danger-text:#f26c6c;--info-text:#5895f7;
+--metric-hr:#f87171;--metric-power:#e879f9;--metric-speed:#34d399;--metric-cadence:#fbbf24;
+--z8:#f43f5e;--z8-fg:#0f172a;--d-nat:#22d3ee;--d-cic:#fbbf24;--d-car:#4ade80;--data-bar:#52525b;
+}
+@keyframes sheetUp{from{transform:translateY(102%)}to{transform:translateY(0)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes slideIn{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:translateX(0)}}
+body{margin:0}
+*{scrollbar-width:none}
+*::-webkit-scrollbar{display:none;width:0;height:0}
+a{color:var(--brand-text);text-decoration:none}
+a:hover{color:var(--brand)}
+</style>
+</helmet>
+<div data-th="{{ theme }}" style="height:100%;display:flex;flex-direction:column;background:var(--bg);color:var(--fg);font-family:Geist,-apple-system,system-ui,sans-serif;font-feature-settings:'tnum' 1;overflow:hidden;position:relative">
+
+  <div style="flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch">
+
+    <sc-if value="{{ isHome }}" hint-placeholder-val="{{ true }}">
+    <div>
+      <div style="position:sticky;top:0;z-index:20;padding:56px 16px 10px;background:var(--bg);border-bottom:1px solid var(--border-sub)">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+          <div style="display:flex;flex-direction:column;gap:1px">
+            <span style="font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--fg-subtle)">{{ todayLabel }}</span>
+            <h1 style="margin:0;font-size:24px;font-weight:700;letter-spacing:-.025em">{{ homeTitle }}</h1>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px">
+            <div style="display:flex;align-items:center;gap:5px;height:32px;padding:0 10px;border-radius:999px;white-space:nowrap;background:var(--surface2);border:1px solid var(--border-sub)">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--offrange)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"></path></svg>
+              <span style="font-size:12.5px;font-weight:700">{{ streak }}</span>
+            </div>
+            <button onClick="{{ openAjustes }}" style="width:36px;height:36px;border-radius:999px;border:1px solid var(--border);background:var(--brand-soft);color:var(--brand-text);font-family:inherit;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;cursor:pointer">MI</button>
+            <button onClick="{{ goChat }}" style="position:relative;width:36px;height:36px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--fg-muted);display:flex;align-items:center;justify-content:center;cursor:pointer">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+              <span style="position:absolute;top:-2px;right:-2px;min-width:16px;height:16px;padding:0 4px;border-radius:999px;background:var(--danger);color:#fff;font-size:9.5px;font-weight:700;display:flex;align-items:center;justify-content:center;border:2px solid var(--bg)">1</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div style="padding:14px 16px 8px;display:flex;flex-direction:column;gap:14px">
+
+        <sc-if value="{{ showBanner }}" hint-placeholder-val="{{ true }}">
+        <div style="display:flex;align-items:flex-start;gap:11px;padding:12px 13px;border:1px solid color-mix(in srgb, var(--brand) 30%, transparent);background:var(--brand-soft);border-radius:var(--r-lg)">
+          <span style="flex-shrink:0;width:30px;height:30px;border-radius:9px;background:var(--brand-solid);color:var(--brand-fg);display:flex;align-items:center;justify-content:center">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.268 21a2 2 0 0 0 3.464 0"></path><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"></path></svg>
+          </span>
+          <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:6px">
+            <span style="font-size:13px;font-weight:600;line-height:1.35">Que no se te pase rellenar</span>
+            <span style="font-size:12px;line-height:1.4;color:var(--fg-muted);text-wrap:pretty">Activa el aviso y te recordamos por la noche los entrenos hechos que siguen sin RPE.</span>
+            <span style="display:flex;gap:8px;margin-top:2px">
+              <button onClick="{{ enableNotif }}" style="min-height:36px;padding:0 14px;border:none;border-radius:var(--r-md);background:var(--brand-solid);color:var(--brand-fg);font-family:inherit;font-size:12.5px;font-weight:600;white-space:nowrap;cursor:pointer">Activar avisos</button>
+              <button onClick="{{ dismissBanner }}" style="min-height:36px;padding:0 12px;border:none;background:none;color:var(--fg-muted);font-family:inherit;font-size:12.5px;font-weight:500;white-space:nowrap;cursor:pointer">Ahora no</button>
+            </span>
+          </span>
+        </div>
+        </sc-if>
+
+        <sc-if value="{{ isFoco }}" hint-placeholder-val="{{ false }}">
+        <div style="display:flex;flex-direction:column;gap:14px">
+          <sc-if value="{{ pendingCount }}" hint-placeholder-val="{{ 0 }}">
+          <div style="border:1px solid var(--border);border-radius:var(--r-xl);background:var(--surface);overflow:hidden">
+            <div style="display:flex;align-items:center;gap:8px;padding:12px 14px 10px">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--warning)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v4l3 2"></path><circle cx="12" cy="12" r="10"></circle></svg>
+              <span style="font-size:11.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--fg)">Te falta rellenar</span>
+              <span style="margin-left:auto;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:color-mix(in srgb, var(--warning) 12%, transparent);color:var(--warning-text);box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--warning) 30%, transparent)">{{ pendingCount }}</span>
+            </div>
+            <sc-for list="{{ pending }}" as="p" hint-placeholder-count="2">
+            <button onClick="{{ p.onFill }}" style="width:100%;display:flex;align-items:center;gap:12px;padding:11px 14px;border:none;border-top:1px solid var(--border-sub);background:var(--surface);text-align:left;cursor:pointer;min-height:56px">
+              <span style="flex-shrink:0;width:32px;height:32px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:{{ p.tint }};color:{{ p.color }}" dangerouslySetInnerHTML="{{ p.icon }}"></span>
+              <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px">
+                <span style="font-size:13.5px;font-weight:600;color:var(--fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ p.title }}</span>
+                <span style="font-size:11.5px;color:var(--fg-subtle)">{{ p.when }} · {{ p.dur }}</span>
+              </span>
+              <span style="flex-shrink:0;font-size:12px;font-weight:600;color:var(--brand-text);padding:8px 10px;border-radius:var(--r-md);background:var(--brand-soft)">Rellenar</span>
+            </button>
+            </sc-for>
+          </div>
+          </sc-if>
+        </div>
+        </sc-if>
+
+        <sc-if value="{{ isAgenda }}" hint-placeholder-val="{{ true }}">
+        <div style="border:1px solid var(--border);border-radius:var(--r-xl);background:var(--surface);padding:14px;box-shadow:0 1px 2px rgba(0,0,0,.04)">
+          <div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px">
+            <div style="display:flex;align-items:baseline;gap:8px">
+              <h2 style="margin:0;font-size:15px;font-weight:600">Esta semana</h2>
+              <span style="font-size:11.5px;white-space:nowrap;color:var(--fg-subtle)">{{ weekRange }}</span>
+            </div>
+            <span style="font-size:11.5px;font-weight:600;white-space:nowrap;color:var(--fg)">{{ doneCount }}<span style="color:var(--fg-subtle);font-weight:400">/{{ weekCount }} hechos</span></span>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:10px">
+            <sc-for list="{{ kpis }}" as="k" hint-placeholder-count="4">
+            <span style="display:inline-flex;align-items:center;gap:5px;font-size:12px;white-space:nowrap;color:var(--fg-muted)">
+              <span style="color:var(--fg-subtle);display:flex" dangerouslySetInnerHTML="{{ k.icon }}"></span>
+              <b style="color:var(--fg);font-weight:600">{{ k.value }}</b>{{ k.label }}
+              <span style="color:{{ k.trendColor }};display:flex" dangerouslySetInnerHTML="{{ k.trendIcon }}"></span>
+            </span>
+            </sc-for>
+          </div>
+          <div style="margin-top:12px;padding:10px 12px;background:var(--surface2);border:1px solid var(--border-sub);border-radius:var(--r-md)">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+              <span style="font-size:12px;color:var(--fg)">
+                <b style="font-weight:600">{{ targetTss }}</b> TSS target · <b style="font-weight:600">{{ actualTss }}</b> actual
+                <span style="color:var(--fg-muted)"> ({{ tssPct }}%)</span>
+              </span>
+              <span style="display:inline-flex;align-items:center;gap:3px;font-size:9.5px;font-weight:700;letter-spacing:.05em;padding:2px 7px;border-radius:999px;background:color-mix(in srgb, var(--warning) 18%, transparent);color:var(--warning);border:1px solid color-mix(in srgb, var(--warning) 30%, transparent)">RAMP</span>
+            </div>
+            <div style="margin-top:8px;height:6px;background:var(--border-sub);border-radius:999px;overflow:hidden">
+              <span style="display:block;height:100%;width:{{ tssPctW }};background:var(--brand);border-radius:999px"></span>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:3px;height:8px;margin-top:12px">
+            <sc-for list="{{ complianceSegs }}" as="s" hint-placeholder-count="6">
+            <span style="flex:1;height:8px;border-radius:999px;background:{{ s.color }}"></span>
+            </sc-for>
+          </div>
+        </div>
+        </sc-if>
+
+        <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:5px">
+          <sc-for list="{{ days }}" as="d" hint-placeholder-count="7">
+          <button onClick="{{ d.onPick }}" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:7px 2px 6px;border:1px solid {{ d.borderColor }};border-radius:var(--r-lg);background:{{ d.bg }};cursor:pointer;font-family:inherit">
+            <span style="font-size:9.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--fg-subtle)">{{ d.wd }}</span>
+            <span style="width:24px;height:24px;display:flex;align-items:center;justify-content:center;border-radius:999px;font-size:14px;font-weight:600;background:{{ d.numBg }};color:{{ d.numFg }}">{{ d.n }}</span>
+            <span style="height:38px;display:flex;align-items:flex-end;justify-content:center">
+              <span style="width:8px;height:{{ d.barH }};border-radius:999px 999px 2px 2px;background:{{ d.accent }}"></span>
+            </span>
+            <span style="font-size:9px;color:var(--fg-muted);min-height:11px">{{ d.dur }}</span>
+          </button>
+          </sc-for>
+        </div>
+
+        <div>
+          <div style="display:flex;align-items:center;gap:7px;margin-bottom:9px">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--brand)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="6"></circle><circle cx="12" cy="12" r="2"></circle></svg>
+            <span style="font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;color:var(--brand-text)">En foco · {{ focusLabel }}</span>
+          </div>
+
+          <div style="position:relative;overflow:hidden;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-xl);box-shadow:0 4px 14px rgba(0,0,0,.06);padding:16px">
+            <div style="position:absolute;top:0;right:0;width:70%;height:150px;pointer-events:none;background:radial-gradient(120% 120% at 100% 0%, {{ heroGlow }}, transparent 70%)"></div>
+            <div style="position:relative">
+              <div style="display:flex;align-items:center;gap:9px;flex-wrap:wrap">
+                <span style="width:28px;height:28px;border-radius:9px;display:flex;align-items:center;justify-content:center;background:{{ hero.tint }};color:{{ hero.color }}" dangerouslySetInnerHTML="{{ hero.icon }}"></span>
+                <span style="font-size:11px;font-weight:600;letter-spacing:.03em;text-transform:uppercase;color:var(--fg-muted)">{{ hero.when }}</span>
+                <span style="display:inline-flex;align-items:center;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:500;background:var(--surface2);color:var(--fg);box-shadow:inset 0 0 0 1px var(--border)">{{ hero.status }}</span>
+              </div>
+              <h2 style="margin:12px 0 0;font-size:23px;font-weight:700;letter-spacing:-.025em;line-height:1.12;text-wrap:pretty">{{ hero.title }}</h2>
+              <p style="margin:7px 0 0;font-size:13.5px;line-height:1.45;color:var(--fg-muted);text-wrap:pretty">{{ hero.desc }}</p>
+
+              <div style="display:flex;flex-wrap:wrap;gap:14px 24px;margin-top:14px;padding:12px 0;border-top:1px solid var(--border-sub);border-bottom:1px solid var(--border-sub)">
+                <sc-for list="{{ hero.targets }}" as="t" hint-placeholder-count="3">
+                <span style="display:flex;flex-direction:column;gap:2px">
+                  <span style="font-size:9.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--fg-subtle)">{{ t.label }}</span>
+                  <span style="font-size:19px;font-weight:700;letter-spacing:-.01em;color:{{ t.color }}">{{ t.value }}</span>
+                </span>
+                </sc-for>
+              </div>
+
+              <div style="display:flex;align-items:flex-end;gap:3px;height:96px;margin-top:14px;padding-bottom:6px;border-bottom:1px solid var(--border)">
+                <sc-for list="{{ hero.blocks }}" as="b" hint-placeholder-count="8">
+                <span style="flex:{{ b.w }};height:{{ b.h }};border-radius:3px 3px 0 0;background:{{ b.c }};opacity:{{ b.o }}"></span>
+                </sc-for>
+              </div>
+
+              <div style="display:flex;flex-direction:column;gap:7px;margin-top:13px">
+                <sc-for list="{{ hero.steps }}" as="s" hint-placeholder-count="4">
+                <span style="display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--fg)">
+                  <span style="width:9px;height:9px;border-radius:3px;flex-shrink:0;background:{{ s.color }}"></span>
+                  <b style="font-weight:700">{{ s.reps }}</b>
+                  <span style="color:var(--fg-muted)">{{ s.label }}</span>
+                </span>
+                </sc-for>
+              </div>
+
+              <div style="display:flex;gap:9px;margin-top:16px">
+                <button onClick="{{ hero.onDone }}" style="flex:1;min-height:48px;border:none;border-radius:var(--r-lg);background:var(--brand-solid);color:var(--brand-fg);font-family:inherit;font-size:15px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:7px;cursor:pointer">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg>
+                  Marcar hecho
+                </button>
+                <button onClick="{{ hero.onOpen }}" style="min-height:48px;padding:0 16px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--surface);color:var(--fg);font-family:inherit;font-size:15px;font-weight:500;cursor:pointer">Ver</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div style="font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--fg-subtle);margin-bottom:11px">{{ listLabel }}</div>
+          <div style="display:flex;flex-direction:column;gap:9px">
+            <sc-for list="{{ rest }}" as="a" hint-placeholder-count="5">
+            <button onClick="{{ a.onOpen }}" style="display:flex;align-items:center;gap:11px;width:100%;padding:11px 12px;text-align:left;border:1px solid var(--border);border-left:3px solid {{ a.accent }};border-radius:var(--r-lg);background:var(--surface);box-shadow:0 1px 2px rgba(0,0,0,.04);cursor:pointer;font-family:inherit;min-height:60px">
+              <span style="flex-shrink:0;width:32px;height:32px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:{{ a.tint }};color:{{ a.color }}" dangerouslySetInnerHTML="{{ a.icon }}"></span>
+              <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px">
+                <span style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px">
+                  <span style="font-size:13.5px;font-weight:600;letter-spacing:-.01em;color:var(--fg)">{{ a.title }}</span>
+                </span>
+                <span style="display:flex;flex-wrap:wrap;gap:5px;align-items:center">
+                  <span style="font-size:10.5px;font-weight:500;color:var(--fg-subtle)">{{ a.when }}</span>
+                  <span style="display:inline-flex;align-items:center;border-radius:999px;padding:1px 7px;font-size:10.5px;font-weight:500;background:{{ a.badgeBg }};color:{{ a.badgeFg }};box-shadow:inset 0 0 0 1px {{ a.badgeRing }}">{{ a.badge }}</span>
+                  <sc-if value="{{ a.needsFb }}" hint-placeholder-val="{{ false }}">
+                  <span style="display:inline-flex;align-items:center;gap:3px;border-radius:999px;padding:1px 7px;font-size:10.5px;font-weight:600;background:var(--brand-soft);color:var(--brand-text)">Sin rellenar</span>
+                  </sc-if>
+                </span>
+              </span>
+              <span style="flex-shrink:0;display:flex;flex-direction:column;align-items:flex-end;gap:3px">
+                <span style="font-size:12px;font-weight:600;color:var(--fg)">{{ a.dur }}</span>
+                <span style="font-size:10.5px;color:var(--fg-subtle)">{{ a.dist }}</span>
+              </span>
+            </button>
+            </sc-for>
+          </div>
+        </div>
+
+        <div style="height:8px"></div>
+      </div>
+    </div>
+    </sc-if>
+
+    <sc-if value="{{ isCal }}" hint-placeholder-val="{{ false }}">
+    <div>
+      <div style="position:sticky;top:0;z-index:20;padding:56px 16px 12px;background:var(--bg);border-bottom:1px solid var(--border-sub);display:flex;align-items:flex-end;justify-content:space-between;gap:10px">
+        <div style="display:flex;flex-direction:column;gap:1px">
+          <span style="font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--fg-subtle)">Calendario</span>
+          <h1 style="margin:0;font-size:23px;font-weight:700;letter-spacing:-.025em">agosto <span style="color:var(--fg-muted);font-weight:600">2026</span></h1>
+        </div>
+        <div style="display:flex;gap:6px">
+          <span style="width:36px;height:36px;border:1px solid var(--border);border-radius:var(--r-md);display:flex;align-items:center;justify-content:center;color:var(--fg-muted)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"></path></svg>
+          </span>
+          <span style="width:36px;height:36px;border:1px solid var(--border);border-radius:var(--r-md);display:flex;align-items:center;justify-content:center;color:var(--fg-muted)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"></path></svg>
+          </span>
+        </div>
+      </div>
+      <div style="padding:12px 12px 8px">
+        <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-bottom:6px">
+          <sc-for list="{{ weekdays }}" as="w" hint-placeholder-count="7">
+          <span style="text-align:center;font-family:'Geist Mono',ui-monospace,monospace;font-size:9.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--fg-subtle)">{{ w }}</span>
+          </sc-for>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px">
+          <sc-for list="{{ monthCells }}" as="c" hint-placeholder-count="35">
+          <button onClick="{{ c.onOpen }}" style="min-height:56px;display:flex;flex-direction:column;gap:3px;padding:4px 3px;border:1px solid var(--border-sub);border-left:2px solid {{ c.side }};border-radius:var(--r-md);background:var(--surface);opacity:{{ c.op }};box-shadow:{{ c.ring }};text-align:left;font-family:inherit;cursor:pointer">
+            <span style="font-size:10.5px;font-weight:600;color:{{ c.numColor }}">{{ c.n }}</span>
+            <sc-for list="{{ c.dots }}" as="dot" hint-placeholder-count="1">
+            <span style="height:4px;border-radius:999px;background:{{ dot }}"></span>
+            </sc-for>
+          </button>
+          </sc-for>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:14px">
+          <sc-for list="{{ legend }}" as="l" hint-placeholder-count="5">
+          <span style="display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:3px 9px;font-size:10.5px;font-weight:500;background:{{ l.bg }};color:var(--fg);box-shadow:inset 0 0 0 1px {{ l.ring }}">
+            <span style="width:7px;height:7px;border-radius:999px;background:{{ l.color }}"></span>{{ l.label }}
+          </span>
+          </sc-for>
+        </div>
+      </div>
+    </div>
+    </sc-if>
+
+    <sc-if value="{{ isProg }}" hint-placeholder-val="{{ false }}">
+    <div>
+      <div style="position:sticky;top:0;z-index:20;padding:56px 16px 12px;background:var(--bg);border-bottom:1px solid var(--border-sub)">
+        <span style="font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--fg-subtle)">Analítica</span>
+        <h1 style="margin:1px 0 0;font-size:23px;font-weight:700;letter-spacing:-.025em">Tu forma</h1>
+      </div>
+      <div style="padding:14px 16px 8px;display:flex;flex-direction:column;gap:14px">
+        <div style="border:1px solid var(--border);border-radius:var(--r-xl);background:var(--surface);padding:14px">
+          <div style="display:flex;align-items:baseline;justify-content:space-between">
+            <h2 style="margin:0;font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--fg-subtle)">Carga · 28 días</h2>
+            <span style="font-size:11px;color:var(--fg-subtle)">PMC</span>
+          </div>
+          <div style="display:flex;align-items:flex-end;gap:2px;height:96px;margin-top:12px;position:relative">
+            <span style="position:absolute;left:0;right:0;bottom:44px;height:1px;background:var(--brand);opacity:.55"></span>
+            <span style="position:absolute;left:0;right:0;bottom:56px;height:1px;background:var(--danger);opacity:.45;border-top:1px dashed transparent"></span>
+            <sc-for list="{{ pmcBars }}" as="b" hint-placeholder-count="28">
+            <span style="flex:1;height:{{ b.h }};border-radius:2px 2px 0 0;background:{{ b.c }}"></span>
+            </sc-for>
+          </div>
+          <div style="display:flex;gap:1px;margin-top:12px;border:1px solid var(--border-sub);border-radius:var(--r-md);overflow:hidden;background:var(--border-sub)">
+            <sc-for list="{{ pmcKpis }}" as="k" hint-placeholder-count="3">
+            <span style="flex:1;display:flex;flex-direction:column;gap:2px;padding:9px 10px;background:var(--surface2)">
+              <span style="font-size:9.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--fg-subtle)">{{ k.label }}</span>
+              <span style="font-size:17px;font-weight:700;color:{{ k.color }}">{{ k.value }}</span>
+              <span style="font-size:10px;color:var(--fg-subtle)">{{ k.hint }}</span>
+            </span>
+            </sc-for>
+          </div>
+        </div>
+
+        <div style="border:1px solid var(--border);border-radius:var(--r-xl);background:var(--surface);padding:14px">
+          <h2 style="margin:0 0 12px;font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--fg-subtle)">Adherencia · 6 semanas</h2>
+          <div style="display:flex;flex-direction:column;gap:9px">
+            <sc-for list="{{ adherence }}" as="w" hint-placeholder-count="6">
+            <span style="display:flex;align-items:center;gap:10px">
+              <span style="width:46px;font-size:11px;color:var(--fg-subtle)">{{ w.label }}</span>
+              <span style="flex:1;height:8px;border-radius:999px;background:var(--border-sub);overflow:hidden;display:block">
+                <span style="display:block;height:100%;width:{{ w.pct }};background:{{ w.color }};border-radius:999px"></span>
+              </span>
+              <span style="width:44px;text-align:right;font-size:11.5px;font-weight:600;color:var(--fg)">{{ w.txt }}</span>
+            </span>
+            </sc-for>
+          </div>
+        </div>
+
+        <div style="border:1px solid var(--border);border-radius:var(--r-xl);background:var(--surface);padding:14px">
+          <div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:12px">
+            <h2 style="margin:0;font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--fg-subtle)">Zonas · potencia</h2>
+            <span style="font-size:11.5px;color:var(--fg-muted)">FTP <b style="color:var(--fg)">248 W</b></span>
+          </div>
+          <button onClick="{{ openZonas }}" style="width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;margin-bottom:4px;padding:0;border:none;background:none;font-family:inherit;cursor:pointer">
+            <span style="font-size:12.5px;font-weight:500;color:var(--brand-text)">Ver todas mis zonas y umbrales</span>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--brand-text)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"></path></svg>
+          </button>
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <sc-for list="{{ zones }}" as="z" hint-placeholder-count="8">
+            <span style="display:flex;align-items:center;gap:10px">
+              <span style="width:22px;height:22px;border-radius:var(--r-sm);display:flex;align-items:center;justify-content:center;font-size:10.5px;font-weight:700;background:{{ z.color }};color:{{ z.fg }}">{{ z.code }}</span>
+              <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px">
+                <span style="font-size:12px;color:var(--fg)">{{ z.name }}</span>
+                <span style="font-size:10.5px;color:var(--fg-subtle);font-family:'Geist Mono',ui-monospace,monospace">{{ z.range }}</span>
+              </span>
+              <span style="width:64px;height:6px;border-radius:999px;background:var(--border-sub);overflow:hidden;display:block">
+                <span style="display:block;height:100%;width:{{ z.time }};background:{{ z.color }}"></span>
+              </span>
+            </span>
+            </sc-for>
+          </div>
+        </div>
+        <div style="border:1px solid var(--border);border-radius:var(--r-xl);background:var(--surface);padding:14px">
+          <h2 style="margin:0 0 12px;font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--fg-subtle)">Totales · 4 semanas</h2>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <sc-for list="{{ totals }}" as="t" hint-placeholder-count="3">
+            <span style="display:flex;align-items:center;gap:11px;padding:10px 11px;border:1px solid var(--border-sub);border-radius:var(--r-md);background:var(--surface2)">
+              <span style="width:28px;height:28px;flex-shrink:0;border-radius:9px;display:flex;align-items:center;justify-content:center;background:{{ t.tint }};color:{{ t.color }}" dangerouslySetInnerHTML="{{ t.icon }}"></span>
+              <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px">
+                <span style="font-size:12.5px;font-weight:600;color:var(--fg)">{{ t.name }}</span>
+                <span style="font-size:10.5px;color:var(--fg-subtle)">{{ t.count }} · {{ t.elev }} desnivel</span>
+              </span>
+              <span style="text-align:right;display:flex;flex-direction:column;gap:2px">
+                <span style="font-size:12.5px;font-weight:700;color:var(--fg)">{{ t.dist }}</span>
+                <span style="font-size:10.5px;color:var(--fg-subtle)">{{ t.time }}</span>
+              </span>
+            </span>
+            </sc-for>
+          </div>
+          <p style="margin:10px 0 0;font-size:10.5px;line-height:1.4;color:var(--fg-subtle)">Totales que calcula Strava · leídos hoy a las 08:12.</p>
+        </div>
+        <div style="height:8px"></div>
+      </div>
+    </div>
+    </sc-if>
+
+    <sc-if value="{{ isObj }}" hint-placeholder-val="{{ false }}">
+    <div>
+      <div style="position:sticky;top:0;z-index:20;padding:56px 16px 12px;background:var(--bg);border-bottom:1px solid var(--border-sub)">
+        <span style="font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--fg-subtle)">Objetivos</span>
+        <h1 style="margin:1px 0 0;font-size:23px;font-weight:700;letter-spacing:-.025em">Tus carreras</h1>
+      </div>
+      <div style="padding:14px 16px 8px;display:flex;flex-direction:column;gap:12px">
+        <div style="border:1px solid color-mix(in srgb, var(--brand) 30%, transparent);background:var(--brand-soft);border-radius:var(--r-xl);padding:16px">
+          <div style="display:flex;align-items:flex-start;gap:12px">
+            <span style="width:40px;height:40px;flex-shrink:0;border-radius:var(--r-lg);background:var(--brand-solid);color:#fff;display:flex;align-items:center;justify-content:center">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path><path d="M4 22h16"></path><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"></path><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"></path><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"></path></svg>
+            </span>
+            <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px">
+              <span style="display:flex;align-items:center;gap:7px">
+                <span style="display:inline-flex;border-radius:999px;padding:1px 8px;font-size:10.5px;font-weight:600;background:color-mix(in srgb, var(--danger) 12%, transparent);color:var(--danger-text);box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--danger) 30%, transparent)">A</span>
+                <span style="font-size:10.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--brand-text)">Carrera objetivo</span>
+              </span>
+              <span style="font-size:18px;font-weight:700;letter-spacing:-.02em">Half Ironman Barcelona</span>
+              <span style="font-size:13px;color:var(--fg-muted)"><b style="color:var(--fg);font-weight:600">en 8 semanas</b> · 4 oct 2026 · Triatlón</span>
+            </span>
+          </div>
+          <div style="margin-top:14px;height:6px;background:color-mix(in srgb, var(--brand) 18%, transparent);border-radius:999px;overflow:hidden">
+            <span style="display:block;height:100%;width:64%;background:var(--brand-solid);border-radius:999px"></span>
+          </div>
+          <div style="display:flex;justify-content:space-between;margin-top:6px;font-size:10.5px;color:var(--fg-muted)">
+            <span>Semana 14 de 22 · Construcción</span><span>64%</span>
+          </div>
+        </div>
+        <sc-for list="{{ events }}" as="e" hint-placeholder-count="3">
+        <span style="display:flex;align-items:center;gap:12px;padding:13px 14px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--surface)">
+          <span style="display:inline-flex;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:600;background:{{ e.badgeBg }};color:{{ e.badgeFg }};box-shadow:inset 0 0 0 1px {{ e.badgeRing }}">{{ e.prio }}</span>
+          <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px">
+            <span style="font-size:14px;font-weight:600">{{ e.name }}</span>
+            <span style="font-size:11.5px;color:var(--fg-subtle)">{{ e.date }} · {{ e.sport }}</span>
+          </span>
+          <span style="font-size:12px;font-weight:600;color:var(--fg-muted)">{{ e.count }}</span>
+        </span>
+        </sc-for>
+        <div style="height:8px"></div>
+      </div>
+    </div>
+    </sc-if>
+
+    <sc-if value="{{ isChat }}" hint-placeholder-val="{{ false }}">
+    <div style="display:flex;flex-direction:column;min-height:100%">
+      <div style="position:sticky;top:0;z-index:20;padding:56px 16px 12px;background:var(--bg);border-bottom:1px solid var(--border-sub);display:flex;align-items:center;gap:11px">
+        <span style="width:38px;height:38px;border-radius:999px;background:var(--brand-soft);color:var(--brand-text);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700">DR</span>
+        <span style="display:flex;flex-direction:column;gap:1px">
+          <span style="font-size:15px;font-weight:600">David Ruiz</span>
+          <span style="font-size:11px;color:var(--fg-subtle)">Tu entrenador · en línea</span>
+        </span>
+      </div>
+      <div style="flex:1;padding:14px 16px;display:flex;flex-direction:column;gap:10px">
+        <sc-for list="{{ messages }}" as="m" hint-placeholder-count="5">
+        <span style="display:block;max-width:80%;align-self:{{ m.align }};padding:10px 13px;border-radius:{{ m.radius }};background:{{ m.bg }};color:{{ m.fg }};font-size:13.5px;line-height:1.45;box-shadow:{{ m.ring }}">
+          {{ m.text }}
+          <span style="display:block;margin-top:4px;font-size:10px;opacity:.65">{{ m.time }}</span>
+        </span>
+        </sc-for>
+        <span style="align-self:flex-start;max-width:80%;padding:10px 12px;border-radius:14px 14px 14px 4px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--border);font-size:12px;color:var(--fg-muted)">
+          Adjunto: <b style="color:var(--brand-text)">Rodaje largo Z2 · dom 9</b>
+        </span>
+      </div>
+      <div style="position:sticky;bottom:0;padding:10px 16px 14px;background:var(--bg);border-top:1px solid var(--border-sub);display:flex;gap:9px;align-items:center">
+        <input value="{{ draft }}" onChange="{{ onDraft }}" placeholder="Escribe a David…" style="flex:1;min-width:0;min-height:44px;padding:0 14px;border-radius:999px;background:var(--surface2);border:1px solid var(--border-sub);font-family:inherit;font-size:13px;color:var(--fg);outline:none">
+        <button onClick="{{ sendChat }}" style="width:44px;height:44px;flex-shrink:0;border:none;border-radius:999px;background:var(--brand-solid);color:var(--brand-fg);display:flex;align-items:center;justify-content:center;cursor:pointer">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 14-7-7 14-2-5z"></path></svg>
+        </button>
+      </div>
+    </div>
+    </sc-if>
+
+  </div>
+
+  <sc-if value="{{ detail }}" hint-placeholder-val="{{ false }}">
+  <div style="position:absolute;inset:0;z-index:60;background:var(--bg);display:flex;flex-direction:column;animation:slideIn .22s ease-out">
+    <div style="flex-shrink:0;padding:56px 12px 10px;background:var(--bg);border-bottom:1px solid var(--border-sub);display:flex;align-items:center;gap:6px">
+      <button onClick="{{ closeDetail }}" style="display:flex;align-items:center;gap:3px;min-height:40px;padding:0 8px;border:none;background:none;color:var(--brand-text);font-family:inherit;font-size:15px;font-weight:500;cursor:pointer">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"></path></svg>
+        Entrenos
+      </button>
+    </div>
+    <div style="flex:1;min-height:0;overflow:auto;padding:14px 16px 24px;display:flex;flex-direction:column;gap:14px">
+      <div>
+        <div style="display:flex;align-items:center;gap:9px;flex-wrap:wrap">
+          <span style="width:30px;height:30px;border-radius:9px;display:flex;align-items:center;justify-content:center;background:{{ detail.tint }};color:{{ detail.color }}" dangerouslySetInnerHTML="{{ detail.icon }}"></span>
+          <span style="font-size:11px;font-weight:600;letter-spacing:.03em;text-transform:uppercase;color:var(--fg-muted)">{{ detail.when }}</span>
+          <span style="display:inline-flex;border-radius:999px;padding:2px 8px;font-size:10.5px;font-weight:500;background:{{ detail.badgeBg }};color:{{ detail.badgeFg }};box-shadow:inset 0 0 0 1px {{ detail.badgeRing }}">{{ detail.badge }}</span>
+        </div>
+        <h1 style="margin:11px 0 0;font-size:25px;font-weight:700;letter-spacing:-.025em;line-height:1.12">{{ detail.title }}</h1>
+        <p style="margin:7px 0 0;font-size:13.5px;line-height:1.5;color:var(--fg-muted);text-wrap:pretty">{{ detail.desc }}</p>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--border-sub);border:1px solid var(--border-sub);border-radius:var(--r-md);overflow:hidden">
+        <sc-for list="{{ detail.metrics }}" as="m" hint-placeholder-count="3">
+        <span style="display:flex;flex-direction:column;gap:3px;padding:10px 11px;background:var(--surface2)">
+          <span style="font-size:9.5px;font-weight:500;letter-spacing:.04em;text-transform:uppercase;color:var(--fg-subtle)">{{ m.label }}</span>
+          <span style="font-size:14px;color:var(--fg)"><b style="font-weight:700">{{ m.actual }}</b><span style="color:var(--fg-muted);font-size:12px"> {{ m.planned }}</span></span>
+        </span>
+        </sc-for>
+      </div>
+
+      <div style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--surface);padding:13px">
+        <span style="font-size:10px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--fg-subtle)">Perfil planeado</span>
+        <div style="display:flex;align-items:flex-end;gap:3px;height:82px;margin-top:10px;border-bottom:1px solid var(--border)">
+          <sc-for list="{{ detail.blocks }}" as="b" hint-placeholder-count="6">
+          <span style="flex:{{ b.w }};height:{{ b.h }};border-radius:3px 3px 0 0;background:{{ b.c }};opacity:{{ b.o }}"></span>
+          </sc-for>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:7px;margin-top:12px">
+          <sc-for list="{{ detail.steps }}" as="s" hint-placeholder-count="4">
+          <span style="display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--fg)">
+            <span style="width:9px;height:9px;border-radius:3px;flex-shrink:0;background:{{ s.color }}"></span>
+            <b style="font-weight:700">{{ s.reps }}</b>
+            <span style="color:var(--fg-muted)">{{ s.label }}</span>
+          </span>
+          </sc-for>
+        </div>
+      </div>
+
+      <sc-if value="{{ detail.hasStrava }}" hint-placeholder-val="{{ false }}">
+      <div style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--surface);overflow:hidden">
+        <div style="display:flex;align-items:center;gap:8px;padding:11px 13px;border-bottom:1px solid var(--border-sub)">
+          <span style="width:18px;height:18px;border-radius:5px;background:var(--strava);display:flex;align-items:center;justify-content:center">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="#fff"><path d="M15.387 17.944l-2.089-4.116h-3.065L15.387 24l5.15-10.172h-3.066m-7.008-5.599l2.836 5.598h4.172L10.463 0l-7 13.828h4.169"></path></svg>
+          </span>
+          <span style="font-size:12.5px;font-weight:600;color:var(--fg)">Strava</span>
+          <span style="font-size:12.5px;color:var(--fg-subtle);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">· {{ detail.stravaName }}</span>
+          <span style="margin-left:auto;font-size:11px;color:var(--brand-text);font-weight:500">Abrir</span>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:1px;background:var(--border-sub)">
+          <sc-for list="{{ detail.stravaStats }}" as="s" hint-placeholder-count="4">
+          <span style="display:flex;flex-direction:column;gap:2px;padding:10px 13px;background:var(--surface)">
+            <span style="font-size:9.5px;font-weight:500;letter-spacing:.04em;text-transform:uppercase;color:var(--fg-subtle)">{{ s.label }}</span>
+            <span style="font-size:15px;font-weight:700;color:{{ s.color }}">{{ s.value }}</span>
+          </span>
+          </sc-for>
+        </div>
+        <div style="padding:11px 13px;border-top:1px solid var(--border-sub)">
+          <span style="font-size:9.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--fg-subtle)">Tiempo en zona</span>
+          <div style="display:flex;gap:2px;height:10px;margin-top:8px;border-radius:999px;overflow:hidden">
+            <sc-for list="{{ detail.zoneTime }}" as="z" hint-placeholder-count="5">
+            <span style="flex:{{ z.w }};background:{{ z.c }}"></span>
+            </sc-for>
+          </div>
+        </div>
+      </div>
+      </sc-if>
+
+      <sc-if value="{{ detail.feedback }}" hint-placeholder-val="{{ false }}">
+      <div style="border:1px solid var(--border-sub);background:var(--surface2);border-radius:var(--r-md);padding:11px 13px">
+        <div style="display:flex;flex-wrap:wrap;gap:7px">
+          <span style="display:inline-flex;align-items:center;gap:4px;border-radius:var(--r-sm);background:var(--surface);box-shadow:inset 0 0 0 1px var(--border);padding:3px 9px;font-size:12px">RPE {{ detail.feedback.rpe }}/10</span>
+          <span style="display:inline-flex;align-items:center;gap:5px;border-radius:var(--r-sm);background:var(--surface);box-shadow:inset 0 0 0 1px var(--border);padding:3px 9px;font-size:12px">{{ detail.feedback.emoji }} {{ detail.feedback.label }}</span>
+        </div>
+        <p style="margin:8px 0 0;font-size:12.5px;line-height:1.45;color:var(--fg)">{{ detail.feedback.note }}</p>
+      </div>
+      </sc-if>
+
+      <div style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--surface);padding:13px">
+        <div style="display:flex;align-items:center;gap:7px;margin-bottom:10px">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--fg-subtle)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+          <span style="font-size:10px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--fg-subtle)">Comentarios de este entreno</span>
+        </div>
+        <sc-if value="{{ hasComments }}" hint-placeholder-val="{{ false }}">
+        <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:10px">
+          <sc-for list="{{ detailComments }}" as="c" hint-placeholder-count="1">
+          <span style="display:flex;flex-direction:column;gap:3px;padding:9px 11px;border-radius:var(--r-md);background:{{ c.bg }}">
+            <span style="font-size:10.5px;font-weight:600;color:var(--fg-muted)">{{ c.who }} · {{ c.time }}</span>
+            <span style="font-size:12.5px;line-height:1.45;color:{{ c.fg }}">{{ c.text }}</span>
+          </span>
+          </sc-for>
+        </div>
+        </sc-if>
+        <div style="display:flex;gap:8px;align-items:center">
+          <input value="{{ commentDraft }}" onChange="{{ onCommentDraft }}" placeholder="Pregunta algo a David sobre este entreno…" style="flex:1;min-width:0;min-height:44px;padding:0 12px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface2);font-family:inherit;font-size:12.5px;color:var(--fg);outline:none">
+          <button onClick="{{ sendComment }}" style="width:44px;height:44px;flex-shrink:0;border:none;border-radius:var(--r-md);background:var(--brand-solid);color:var(--brand-fg);display:flex;align-items:center;justify-content:center;cursor:pointer">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 14-7-7 14-2-5z"></path></svg>
+          </button>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:9px;margin-top:2px">
+        <button onClick="{{ detail.onPrimary }}" style="flex:1;min-height:48px;border:none;border-radius:var(--r-lg);background:var(--brand-solid);color:var(--brand-fg);font-family:inherit;font-size:15px;font-weight:600;cursor:pointer">{{ detail.primaryLabel }}</button>
+        <button style="min-height:48px;padding:0 16px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--surface);color:var(--fg-muted);font-family:inherit;font-size:15px;font-weight:500;cursor:pointer">Saltar</button>
+      </div>
+    </div>
+  </div>
+  </sc-if>
+
+  <sc-if value="{{ isPushZonas }}" hint-placeholder-val="{{ false }}">
+  <div style="position:absolute;inset:0;z-index:62;background:var(--bg);display:flex;flex-direction:column;animation:slideIn .22s ease-out">
+    <div style="flex-shrink:0;padding:56px 12px 10px;border-bottom:1px solid var(--border-sub);display:flex;align-items:center;gap:6px">
+      <button onClick="{{ closePush }}" style="display:flex;align-items:center;gap:3px;min-height:40px;padding:0 8px;border:none;background:none;color:var(--brand-text);font-family:inherit;font-size:15px;font-weight:500;cursor:pointer">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"></path></svg>
+        Analítica
+      </button>
+      <span style="margin-left:auto;margin-right:12px;font-size:15px;font-weight:600">Zonas</span>
+    </div>
+    <div style="flex:1;min-height:0;overflow:auto;padding:14px 16px 24px;display:flex;flex-direction:column;gap:14px">
+      <div style="display:flex;gap:3px;padding:3px;border-radius:10px;background:var(--surface2)">
+        <sc-for list="{{ zoneDiscTabs }}" as="d" hint-placeholder-count="3">
+        <button onClick="{{ d.onPick }}" style="flex:1;min-height:36px;border:none;border-radius:8px;background:{{ d.bg }};color:{{ d.fg }};box-shadow:{{ d.ring }};font-family:inherit;font-size:12.5px;font-weight:600;cursor:pointer">{{ d.label }}</button>
+        </sc-for>
+      </div>
+
+      <sc-if value="{{ showFtpBanner }}" hint-placeholder-val="{{ true }}">
+      <div style="display:flex;align-items:flex-start;gap:10px;padding:12px 13px;border:1px solid color-mix(in srgb, var(--warning) 30%, transparent);background:color-mix(in srgb, var(--warning) 10%, transparent);border-radius:var(--r-lg)">
+        <svg width="16" height="16" style="flex-shrink:0;margin-top:1px" viewBox="0 0 24 24" fill="none" stroke="var(--warning)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></svg>
+        <span style="flex:1;display:flex;flex-direction:column;gap:5px">
+          <span style="font-size:12.5px;font-weight:600;color:var(--fg)">Tu FTP se ha quedado corto</span>
+          <span style="font-size:11.5px;line-height:1.45;color:var(--fg-muted);text-wrap:pretty">Tus últimos 42 días dan un umbral estimado de <b style="color:var(--fg)">261 W</b>, 13 W por encima del que tienes guardado. Los Z4 te están saliendo fáciles.</span>
+          <span style="display:flex;gap:8px;margin-top:3px">
+            <button style="min-height:34px;padding:0 12px;border:none;border-radius:var(--r-md);background:var(--brand-solid);color:var(--brand-fg);font-family:inherit;font-size:12px;font-weight:600;white-space:nowrap;cursor:pointer">Actualizar a 261 W</button>
+            <button style="min-height:34px;padding:0 10px;border:none;background:none;color:var(--fg-muted);font-family:inherit;font-size:12px;font-weight:500;cursor:pointer">Ignorar</button>
+          </span>
+        </span>
+      </div>
+      </sc-if>
+
+      <div style="border:1px solid var(--border);border-radius:var(--r-xl);background:var(--surface);overflow:hidden">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;border-bottom:1px solid var(--border-sub)">
+          <span style="font-size:12.5px;font-weight:600;white-space:nowrap">{{ zoneUnit }}</span>
+          <span style="font-size:10.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--fg-subtle)">{{ zoneHead }}</span>
+        </div>
+        <sc-for list="{{ zoneRows }}" as="z" hint-placeholder-count="8">
+        <span style="display:flex;align-items:center;gap:11px;padding:10px 14px;border-top:1px solid var(--border-sub)">
+          <span style="width:26px;height:26px;flex-shrink:0;border-radius:var(--r-sm);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;background:{{ z.color }};color:{{ z.fg }}">{{ z.code }}</span>
+          <span style="flex:1;min-width:0;font-size:12.5px;color:var(--fg)">{{ z.name }}</span>
+          <span style="text-align:right;display:flex;flex-direction:column;gap:1px">
+            <span style="font-size:12.5px;font-weight:600;color:var(--fg);font-family:'Geist Mono',ui-monospace,monospace">{{ z.value }}</span>
+            <span style="font-size:10px;color:var(--fg-subtle);font-family:'Geist Mono',ui-monospace,monospace">{{ z.aside }}</span>
+          </span>
+        </span>
+        </sc-for>
+      </div>
+      <p style="margin:0;font-size:11px;line-height:1.5;color:var(--fg-subtle);text-wrap:pretty">Cuando tu entrenador te prescribe «Z4», esto es a lo que va. Los rangos salen de tus umbrales; cámbialos y las ocho zonas se recalculan.</p>
+    </div>
+  </div>
+  </sc-if>
+
+  <sc-if value="{{ isPushDia }}" hint-placeholder-val="{{ false }}">
+  <div style="position:absolute;inset:0;z-index:62;background:var(--bg);display:flex;flex-direction:column;animation:slideIn .22s ease-out">
+    <div style="flex-shrink:0;padding:56px 12px 10px;border-bottom:1px solid var(--border-sub);display:flex;align-items:center;gap:6px">
+      <button onClick="{{ closePush }}" style="display:flex;align-items:center;gap:3px;min-height:40px;padding:0 8px;border:none;background:none;color:var(--brand-text);font-family:inherit;font-size:15px;font-weight:500;cursor:pointer">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"></path></svg>
+        agosto
+      </button>
+    </div>
+    <div style="flex:1;min-height:0;overflow:auto;padding:14px 16px 24px;display:flex;flex-direction:column;gap:12px">
+      <div>
+        <h1 style="margin:0;font-size:22px;font-weight:700;letter-spacing:-.025em">{{ day.title }}</h1>
+        <span style="font-size:12px;color:var(--fg-subtle)">{{ day.count }}</span>
+      </div>
+      <sc-for list="{{ day.items }}" as="a" hint-placeholder-count="1">
+      <button onClick="{{ a.onOpen }}" style="display:flex;flex-direction:column;gap:8px;width:100%;padding:13px;text-align:left;border:1px solid var(--border);border-left:3px solid {{ a.accent }};border-radius:var(--r-lg);background:var(--surface);font-family:inherit;cursor:pointer">
+        <span style="display:flex;align-items:center;gap:10px;width:100%">
+          <span style="width:30px;height:30px;flex-shrink:0;border-radius:9px;display:flex;align-items:center;justify-content:center;background:{{ a.tint }};color:{{ a.color }}" dangerouslySetInnerHTML="{{ a.icon }}"></span>
+          <span style="flex:1;min-width:0;font-size:13.5px;font-weight:600;color:var(--fg)">{{ a.title }}</span>
+          <span style="display:inline-flex;border-radius:999px;padding:1px 8px;font-size:10.5px;font-weight:500;background:{{ a.badgeBg }};color:{{ a.badgeFg }};box-shadow:inset 0 0 0 1px {{ a.badgeRing }}">{{ a.badge }}</span>
+        </span>
+        <span style="font-size:12px;line-height:1.45;color:var(--fg-muted)">{{ a.desc }}</span>
+        <span style="display:flex;gap:14px;font-size:11.5px;color:var(--fg-subtle)">{{ a.dur }} · {{ a.dist }}</span>
+      </button>
+      </sc-for>
+      <sc-if value="{{ day.empty }}" hint-placeholder-val="{{ false }}">
+      <div style="display:flex;flex-direction:column;align-items:center;gap:6px;padding:36px 20px;border:1px dashed var(--border);border-radius:var(--r-lg);text-align:center">
+        <span style="font-size:13px;font-weight:600">Día de descanso</span>
+        <span style="font-size:12px;color:var(--fg-muted);text-wrap:pretty">Tu entrenador no ha programado nada. Descansar también entrena.</span>
+      </div>
+      </sc-if>
+    </div>
+  </div>
+  </sc-if>
+
+  <sc-if value="{{ isPushAjustes }}" hint-placeholder-val="{{ false }}">
+  <div style="position:absolute;inset:0;z-index:62;background:var(--bg);display:flex;flex-direction:column;animation:slideIn .22s ease-out">
+    <div style="flex-shrink:0;padding:56px 12px 10px;border-bottom:1px solid var(--border-sub);display:flex;align-items:center;gap:6px">
+      <button onClick="{{ closePush }}" style="display:flex;align-items:center;gap:3px;min-height:40px;padding:0 8px;border:none;background:none;color:var(--brand-text);font-family:inherit;font-size:15px;font-weight:500;cursor:pointer">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"></path></svg>
+        Entrenos
+      </button>
+      <span style="margin-left:auto;margin-right:12px;font-size:15px;font-weight:600">Ajustes</span>
+    </div>
+    <div style="flex:1;min-height:0;overflow:auto;padding:16px 16px 24px;display:flex;flex-direction:column;gap:16px">
+      <div style="display:flex;align-items:center;gap:12px">
+        <span style="width:52px;height:52px;border-radius:999px;background:var(--brand-soft);color:var(--brand-text);display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:700">MI</span>
+        <span style="display:flex;flex-direction:column;gap:2px">
+          <span style="font-size:17px;font-weight:700;letter-spacing:-.02em">Marta Ibáñez</span>
+          <span style="font-size:12px;color:var(--fg-subtle)">marta.ibanez@correo.com</span>
+          <span style="font-size:11.5px;color:var(--fg-muted)">Entrena con David Ruiz desde feb 2025</span>
+        </span>
+      </div>
+
+      <div>
+        <span style="display:block;font-size:10.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--fg-subtle);margin-bottom:8px">Avisos</span>
+        <div style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--surface);overflow:hidden">
+          <sc-for list="{{ notifRows }}" as="r" hint-placeholder-count="3">
+          <button onClick="{{ r.onToggle }}" style="display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border:none;border-top:1px solid var(--border-sub);background:var(--surface);text-align:left;font-family:inherit;cursor:pointer;min-height:56px">
+            <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px">
+              <span style="font-size:13.5px;font-weight:500;color:var(--fg)">{{ r.label }}</span>
+              <span style="font-size:11.5px;line-height:1.4;color:var(--fg-subtle)">{{ r.hint }}</span>
+            </span>
+            <span style="flex-shrink:0;position:relative;width:44px;height:26px;border-radius:999px;background:{{ r.track }};transition:background .18s">
+              <span style="position:absolute;top:2px;left:{{ r.knobX }};width:22px;height:22px;border-radius:999px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:left .18s"></span>
+            </span>
+          </button>
+          </sc-for>
+        </div>
+      </div>
+
+      <div>
+        <span style="display:block;font-size:10.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--fg-subtle);margin-bottom:8px">Conexiones</span>
+        <div style="display:flex;flex-direction:column;gap:9px">
+          <span style="display:flex;align-items:center;gap:11px;padding:13px 14px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--surface)">
+            <span style="width:30px;height:30px;flex-shrink:0;border-radius:9px;background:var(--strava);display:flex;align-items:center;justify-content:center">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="#fff"><path d="M15.387 17.944l-2.089-4.116h-3.065L15.387 24l5.15-10.172h-3.066m-7.008-5.599l2.836 5.598h4.172L10.463 0l-7 13.828h4.169"></path></svg>
+            </span>
+            <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px">
+              <span style="font-size:13.5px;font-weight:600">Strava</span>
+              <span style="font-size:11.5px;color:var(--fg-subtle)">Conectado · última sincronización hace 2 h</span>
+            </span>
+            <span style="display:inline-flex;border-radius:999px;padding:2px 9px;font-size:10.5px;font-weight:600;background:color-mix(in srgb, var(--success) 10%, transparent);color:var(--success-text);box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--success) 30%, transparent)">Activo</span>
+          </span>
+          <span style="display:flex;align-items:center;gap:11px;padding:13px 14px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--surface)">
+            <span style="width:30px;height:30px;flex-shrink:0;border-radius:9px;background:var(--surface2);color:var(--fg-muted);display:flex;align-items:center;justify-content:center">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path></svg>
+            </span>
+            <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px">
+              <span style="font-size:13.5px;font-weight:600">intervals.icu</span>
+              <span style="font-size:11.5px;color:var(--fg-subtle)">Envía los entrenos a tu Garmin</span>
+            </span>
+            <span style="font-size:12px;font-weight:600;color:var(--brand-text)">Conectar</span>
+          </span>
+        </div>
+      </div>
+
+      <button style="min-height:48px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--surface);color:var(--danger-text);font-family:inherit;font-size:14.5px;font-weight:500;cursor:pointer">Cerrar sesión</button>
+    </div>
+  </div>
+  </sc-if>
+
+  <sc-if value="{{ sheet }}" hint-placeholder-val="{{ false }}">
+  <div style="position:absolute;inset:0;z-index:80;display:flex;flex-direction:column;justify-content:flex-end">
+    <button onClick="{{ closeSheet }}" style="position:absolute;inset:0;border:none;background:rgba(0,0,0,.45);animation:fadeIn .2s ease-out;cursor:pointer"></button>
+    <div style="position:relative;background:var(--surface);border-radius:22px 22px 0 0;padding:10px 18px 30px;box-shadow:0 -12px 40px rgba(0,0,0,.28);animation:sheetUp .28s cubic-bezier(.32,.72,0,1)">
+      <span style="display:block;width:38px;height:5px;border-radius:999px;background:var(--border);margin:0 auto 14px"></span>
+      <div style="display:flex;align-items:flex-start;gap:10px;margin-bottom:16px">
+        <span style="width:32px;height:32px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:{{ sheet.tint }};color:{{ sheet.color }}" dangerouslySetInnerHTML="{{ sheet.icon }}"></span>
+        <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px">
+          <span style="font-size:16px;font-weight:700;letter-spacing:-.02em">{{ sheet.title }}</span>
+          <span style="font-size:11.5px;color:var(--fg-subtle)">{{ sheet.when }} · {{ sheet.dur }}</span>
+        </span>
+      </div>
+
+      <span style="display:block;font-size:10.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--fg-subtle);margin-bottom:8px">Esfuerzo percibido (RPE)</span>
+      <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin-bottom:6px">
+        <sc-for list="{{ rpeOptions }}" as="r" hint-placeholder-count="11">
+        <button onClick="{{ r.onPick }}" style="min-height:44px;border:1px solid {{ r.border }};border-radius:9px;background:{{ r.bg }};color:{{ r.fg }};font-family:'Geist Mono',ui-monospace,monospace;font-size:13.5px;font-weight:600;cursor:pointer;padding:0">{{ r.n }}</button>
+        </sc-for>
+      </div>
+      <span style="display:block;font-size:11.5px;color:var(--fg-muted);margin-bottom:16px">{{ rpeHint }}</span>
+
+      <span style="display:block;font-size:10.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--fg-subtle);margin-bottom:8px">Cómo te ha ido</span>
+      <div style="display:flex;gap:8px;margin-bottom:16px">
+        <sc-for list="{{ feelingOptions }}" as="f" hint-placeholder-count="5">
+        <button onClick="{{ f.onPick }}" style="flex:1;min-height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:1px solid {{ f.border }};border-radius:var(--r-lg);background:{{ f.bg }};cursor:pointer;font-family:inherit;padding:0">
+          <span style="font-size:22px;line-height:1">{{ f.emoji }}</span>
+          <span style="font-size:9px;font-weight:600;color:{{ f.fg }}">{{ f.label }}</span>
+        </button>
+        </sc-for>
+      </div>
+
+      <span style="display:block;font-size:10.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--fg-subtle);margin-bottom:8px">Nota para tu entrenador</span>
+      <textarea value="{{ noteValue }}" onChange="{{ onNote }}" rows="2" placeholder="Cuenta cómo fue: sensaciones, condiciones, si tuviste que cambiar algo…" style="width:100%;box-sizing:border-box;min-height:64px;padding:11px 13px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--surface2);font-family:inherit;font-size:13px;line-height:1.45;color:var(--fg);margin-bottom:18px;resize:none;outline:none"></textarea>
+
+      <div style="display:flex;gap:9px">
+        <button onClick="{{ closeSheet }}" style="min-height:50px;padding:0 20px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--surface);color:var(--fg-muted);font-family:inherit;font-size:15px;font-weight:500;cursor:pointer">Cancelar</button>
+        <button onClick="{{ saveSheet }}" style="flex:1;min-height:50px;border:none;border-radius:var(--r-lg);background:var(--brand-solid);color:var(--brand-fg);font-family:inherit;font-size:15px;font-weight:600;cursor:pointer">Guardar</button>
+      </div>
+    </div>
+  </div>
+  </sc-if>
+
+  <sc-if value="{{ toast }}" hint-placeholder-val="{{ false }}">
+  <div style="position:absolute;left:16px;right:16px;bottom:104px;z-index:90;display:flex;align-items:center;gap:9px;padding:12px 14px;border-radius:var(--r-lg);background:var(--fg);color:var(--bg);font-size:13px;font-weight:500;box-shadow:0 10px 30px rgba(0,0,0,.3);animation:fadeIn .2s ease-out">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg>
+    {{ toast }}
+  </div>
+  </sc-if>
+
+  <div style="flex-shrink:0;display:flex;align-items:stretch;padding-bottom:22px;background:color-mix(in srgb, var(--surface) 92%, transparent);backdrop-filter:blur(16px);border-top:1px solid var(--border)">
+    <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="5">
+    <button onClick="{{ t.onPick }}" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:8px 0 4px;border:none;background:none;color:{{ t.color }};font-family:inherit;cursor:pointer;min-height:48px">
+      <span style="display:flex" dangerouslySetInnerHTML="{{ t.icon }}"></span>
+      <span style="font-size:9.5px;font-weight:600;letter-spacing:.01em">{{ t.label }}</span>
+    </button>
+    </sc-for>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:402,&quot;height&quot;:874},&quot;variant&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;agenda&quot;,&quot;foco&quot;],&quot;default&quot;:&quot;agenda&quot;,&quot;tsType&quot;:&quot;'agenda' | 'foco'&quot;},&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;light&quot;,&quot;dark&quot;],&quot;default&quot;:&quot;light&quot;,&quot;tsType&quot;:&quot;'light' | 'dark'&quot;}}">
+const H = h => ({ __html: h });
+const ICON = {
+  nat: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"></path><path d="M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"></path><path d="M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"></path></svg>',
+  cic: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18.5" cy="17.5" r="3.5"></circle><circle cx="5.5" cy="17.5" r="3.5"></circle><circle cx="15" cy="5" r="1"></circle><path d="M12 17.5V14l-3-3 4-3 2 3h2"></path></svg>',
+  car: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z"></path><path d="M20 20v-2.38c0-1.12 1.03-2.12 1-4.62-.03-2.72-1.49-6-4.5-6C14.63 7 14 8.8 14 10.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z"></path><path d="M16 17h4"></path><path d="M4 13h4"></path></svg>',
+  fue: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.4 14.4 9.6 9.6"></path><path d="M18.657 21.485a2 2 0 1 1-2.829-2.828l-1.767 1.768a2 2 0 1 1-2.829-2.829l6.364-6.364a2 2 0 1 1 2.829 2.829l-1.768 1.767a2 2 0 1 1 2.828 2.829z"></path><path d="m21.5 21.5-1.4-1.4"></path><path d="M3.9 3.9 2.5 2.5"></path><path d="M6.404 12.768a2 2 0 1 1-2.829-2.829l1.768-1.767a2 2 0 1 1-2.828-2.829l2.828-2.828a2 2 0 1 1 2.829 2.828l1.767-1.768a2 2 0 1 1 2.829 2.829z"></path></svg>',
+};
+const TAB_ICON = {
+  hoy: '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><path d="M9 22V12h6v10"></path></svg>',
+  cal: '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"></rect><path d="M16 2v4"></path><path d="M8 2v4"></path><path d="M3 10h18"></path></svg>',
+  prog: '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v16a2 2 0 0 0 2 2h16"></path><path d="M18 17V9"></path><path d="M13 17V5"></path><path d="M8 17v-3"></path></svg>',
+  obj: '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path><path d="M4 22h16"></path><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"></path><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"></path><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"></path></svg>',
+  chat: '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>',
+};
+const KPI_ICON = {
+  act: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"></path></svg>',
+  clock: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path></svg>',
+  mtn: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m8 3 4 8 5-5 5 15H2L8 3z"></path></svg>',
+  zap: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"></path></svg>',
+};
+const UP = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M16 7h6v6"></path><path d="m22 7-8.5 8.5-5-5L2 17"></path></svg>';
+const DOWN = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M16 17h6v-6"></path><path d="m22 17-8.5-8.5-5 5L2 7"></path></svg>';
+
+const DISC = {
+  natacion: { c: 'var(--d-nat)', icon: ICON.nat },
+  ciclismo: { c: 'var(--d-cic)', icon: ICON.cic },
+  carrera: { c: 'var(--d-car)', icon: ICON.car },
+  fuerza: { c: 'var(--fg-muted)', icon: ICON.fue },
+};
+const TONE = {
+  success: ['var(--success)', 'var(--success-text)'],
+  warning: ['var(--warning)', 'var(--warning-text)'],
+  offrange: ['var(--offrange)', 'var(--offrange-text)'],
+  danger: ['var(--danger)', 'var(--danger-text)'],
+  info: ['var(--info)', 'var(--info-text)'],
+};
+function tint(tone) {
+  const t = TONE[tone];
+  if (!t) return { bg: 'var(--surface2)', fg: 'var(--fg)', ring: 'var(--border)' };
+  return {
+    bg: 'color-mix(in srgb, ' + t[0] + ' 10%, transparent)',
+    fg: t[1],
+    ring: 'color-mix(in srgb, ' + t[0] + ' 30%, transparent)',
+  };
+}
+const Z = n => 'var(--z' + n + ')';
+
+// bloques de perfil: [peso, zona, tipo]
+const P_LARGO = [[3,1,'w'],[10,2,'s'],[1,1,'r'],[1,4,'s'],[1,1,'r'],[1,4,'s'],[1,1,'r'],[1,4,'s'],[1,1,'r'],[1,4,'s'],[2,1,'w']];
+const P_SWEET = [[3,1,'w'],[4,4,'s'],[1.5,1,'r'],[4,4,'s'],[1.5,1,'r'],[4,4,'s'],[2,1,'w']];
+const P_TECNICA = [[2,1,'w'],[2,2,'s'],[1,1,'r'],[2,3,'s'],[1,1,'r'],[2,3,'s'],[1,1,'r'],[3,2,'s'],[1.5,1,'w']];
+const P_SUAVE = [[2,1,'w'],[8,2,'s'],[2,1,'w']];
+const P_SERIES = [[2,1,'w'],[1.5,5,'s'],[1,1,'r'],[1.5,5,'s'],[1,1,'r'],[1.5,5,'s'],[1,1,'r'],[1.5,5,'s'],[2,2,'w']];
+
+const DATA = [
+  { id:'l3', disc:'natacion', wd:'Lun', n:3, when:'Lun 3 ago', title:'Natación · Técnica y ritmo',
+    desc:'Bloque técnico de brazada larga y dos series a ritmo de competición.', dur:'1:05', durS:3900, dist:'2,6 km',
+    status:'done', comp:'ok', compPct:100, profile:P_TECNICA,
+    steps:[['','400 m Z1 calentamiento',1],['4×','75 m técnica Z2',2],['2×','400 m Z3 ritmo',3],['','300 m Z2 suelto',2]],
+    fb:{ rpe:5, emoji:'🙂', label:'Bien', note:'Buenas sensaciones, la brazada larga sale sola.' } },
+  { id:'m4', disc:'ciclismo', wd:'Mar', n:4, when:'Mar 4 ago', title:'Ciclismo · Sweet spot 3×12′',
+    desc:'Tres bloques en sweet spot con cadencia alta. Mantén la potencia estable.', dur:'1:45', durS:6300, dist:'52,4 km',
+    status:'done', comp:'ok', compPct:104, profile:P_SWEET,
+    steps:[['','15′ Z1 calentamiento',1],['3×','12′ Z4 sweet spot',4],['','5′ Z1 entre series',1],['','10′ Z1 vuelta a la calma',1]],
+    strava:{ name:'Sweet spot mañanero', stats:[['Tiempo','1:47','var(--fg)'],['Distancia','52,4 km','var(--fg)'],['Potencia media','214 W','var(--metric-power)'],['FC media','148 ppm','var(--danger-text)']],
+      zoneTime:[[22,Z(1)],[30,Z(2)],[12,Z(3)],[32,Z(4)],[4,Z(5)]] },
+    fb:{ rpe:7, emoji:'🙂', label:'Bien', note:'El tercer bloque costó, pero aguanté los vatios.' } },
+  { id:'x5', disc:'carrera', wd:'Mié', n:5, when:'Mié 5 ago', title:'Carrera · Rodaje suave',
+    desc:'Rodaje de recuperación en Z2, sin mirar el ritmo.', dur:'0:50', durS:3000, dist:'9,2 km',
+    status:'done', comp:'partial', compPct:82, profile:P_SUAVE,
+    steps:[['','10′ Z1 progresivo',1],['','35′ Z2 fondo',2],['','5′ Z1 caminar',1]],
+    strava:{ name:'Rodaje de tarde', stats:[['Tiempo','0:41','var(--fg)'],['Distancia','7,6 km','var(--fg)'],['Ritmo medio','5:24 /km','var(--fg)'],['FC media','139 ppm','var(--danger-text)']],
+      zoneTime:[[30,Z(1)],[55,Z(2)],[15,Z(3)]] },
+    fb:{ rpe:3, emoji:'😐', label:'Normal', note:'Corté antes, gemelo algo cargado.' } },
+  { id:'j6', disc:'fuerza', wd:'Jue', n:6, when:'Jue 6 ago', title:'Fuerza · Fuerza máxima',
+    desc:'Sesión de gimnasio: sentadilla como ejercicio principal.', dur:'0:45', durS:2700, dist:'—',
+    status:'done', comp:'pending', compPct:null, profile:null,
+    steps:[['1.','Sentadilla trasera · 4×5 @ 82% · descanso 3′',null],['2.','Peso muerto rumano · 3×8 @ 70%',null],['3.','Zancadas con mancuernas · 3×10',null],['4.','Core anti-rotación · 3×30″',null]],
+    fb:null },
+  { id:'v7', disc:'natacion', wd:'Vie', n:7, when:'Vie 7 ago', title:'Natación · Series 100',
+    desc:'8×100 fuerte con descanso corto. Sal a tope desde la primera.', dur:'1:00', durS:3600, dist:'2,8 km',
+    status:'done', comp:'off', compPct:118, profile:P_SERIES,
+    steps:[['','500 m Z1 calentamiento',1],['8×','100 m Z5 fuerte',5],['','20″ descanso entre series',1],['','300 m Z2 suelto',2]],
+    fb:{ rpe:8, emoji:'😄', label:'Muy bien', note:'Me vine arriba y metí 10 series en vez de 8.' } },
+  { id:'s8', disc:'ciclismo', wd:'Sáb', n:8, when:'Sáb 8 ago', title:'Ciclismo · Salida larga con grupo',
+    desc:'Fondo largo en Z2 con el grupo. Come cada 40 minutos.', dur:'3:20', durS:12000, dist:'95,0 km',
+    status:'done', comp:'ok', compPct:99, profile:[[2,1,'w'],[14,2,'s'],[2,3,'s'],[6,2,'s'],[2,1,'w']],
+    steps:[['','20′ Z1 calentamiento',1],['','2h40′ Z2 fondo',2],['','3× 5′ Z3 en los repechos',3],['','15′ Z1 vuelta',1]],
+    strava:{ name:'Salida larga Montseny', stats:[['Tiempo','3:18','var(--fg)'],['Distancia','94,2 km','var(--fg)'],['Desnivel','1 240 m','var(--fg)'],['FC media','141 ppm','var(--danger-text)']],
+      zoneTime:[[18,Z(1)],[58,Z(2)],[16,Z(3)],[8,Z(4)]] },
+    fb:null },
+  { id:'d9', disc:'carrera', wd:'Dom', n:9, when:'Hoy · domingo 9 agosto', title:'Rodaje largo Z2 + progresivos',
+    desc:'La sesión clave de la semana: fondo estable y cuatro progresivos al final para acostumbrar la pierna.',
+    dur:'1:30', durS:5400, dist:'18,0 km', status:'planned', comp:'pending', compPct:null, profile:P_LARGO,
+    steps:[['','15′ Z1 calentamiento',1],['','55′ Z2 fondo estable',2],['4×','45″ Z4 progresivos + 2′ Z1',4],['','10′ Z1 vuelta a la calma',1]],
+    fb:null },
+];
+
+const COMP_LABEL = { ok:'Cumplido', partial:'Parcial', off:'Fuera de rango', missed:'No realizado', pending:'Pendiente', unplanned:'Realizado' };
+const COMP_TONE = { ok:'success', partial:'warning', off:'offrange', missed:'danger', pending:'neutral', unplanned:'info' };
+const COMP_COLOR = { ok:'var(--success)', partial:'var(--warning)', off:'var(--offrange)', missed:'var(--danger)', pending:'var(--border)', unplanned:'var(--info)' };
+const RPE_HINT = ['Sin esfuerzo','Muy muy suave','Muy suave','Suave','Moderado','Algo duro','Duro','Muy duro','Muy muy duro','Casi máximo','Máximo esfuerzo'];
+const FEELINGS = [['very_bad','😖','Muy mal'],['bad','😕','Mal'],['normal','😐','Normal'],['good','🙂','Bien'],['very_good','😄','Muy bien']];
+
+const ZONE_TABLES = {
+  ciclismo: { unit:'FTP 248 W', head:'Potencia', rows:[
+    ['Z1','Recuperación','< 137 W','< 1,9 W/kg'],['Z2','Fondo','138 – 186 W','1,9 – 2,6 W/kg'],
+    ['Z3','Tempo','187 – 223 W','2,6 – 3,1 W/kg'],['Z4','Umbral','224 – 260 W','3,1 – 3,6 W/kg'],
+    ['Z5','VO₂ máx','261 – 297 W','3,6 – 4,1 W/kg'],['Z6','Anaeróbico','298 – 372 W','4,1 – 5,2 W/kg'],
+    ['Z7','Neuromuscular','373 – 496 W','5,2 – 6,9 W/kg'],['Z8','Sprint','> 496 W','máximo'] ] },
+  carrera: { unit:'Ritmo umbral 4:12 /km', head:'Ritmo', rows:[
+    ['Z1','Recuperación','> 5:45 /km',null],['Z2','Fondo','5:44 – 5:02 /km',null],
+    ['Z3','Tempo','5:01 – 4:34 /km',null],['Z4','Umbral','4:33 – 4:12 /km',null],
+    ['Z5','VO₂ máx','4:11 – 3:54 /km',null],['Z6','Anaeróbico','3:53 – 3:36 /km',null],
+    ['Z7','Neuromuscular','3:35 – 3:14 /km',null],['Z8','Sprint','< 3:14 /km',null] ] },
+  natacion: { unit:'CSS 1:38 /100 m', head:'Ritmo', rows:[
+    ['Z1','Recuperación','> 1:52 /100 m',null],['Z2','Fondo','1:51 – 1:44 /100 m',null],
+    ['Z3','Tempo','1:43 – 1:40 /100 m',null],['Z4','Umbral','1:39 – 1:36 /100 m',null],
+    ['Z5','VO₂ máx','1:35 – 1:32 /100 m',null],['Z6','Anaeróbico','1:31 – 1:27 /100 m',null],
+    ['Z7','Neuromuscular','1:26 – 1:21 /100 m',null],['Z8','Sprint','< 1:21 /100 m',null] ] },
+};
+const TOTALS = [
+  ['natacion','Natación','12 sesiones','31,4 km','14h 02m',null],
+  ['ciclismo','Ciclismo','18 salidas','1 486 km','52h 18m','14 820 m'],
+  ['carrera','Carrera','21 salidas','248,6 km','21h 45m','2 940 m'],
+];
+const DAY_ITEMS = { '2026-08-08':['s8'], '2026-08-09':['d9'], '2026-08-07':['v7'], '2026-08-06':['j6'], '2026-08-05':['x5'], '2026-08-04':['m4'], '2026-08-03':['l3'] };
+
+class Component extends DCLogic {
+  state = { tab:'hoy', detailId:null, sheetId:null, rpe:null, feeling:null, sel:'d9', toast:null, saved:{}, done:{},
+    push:null, zoneDisc:'ciclismo', dayIso:null, note:'', draft:'', chat:[], comments:{}, commentDraft:'',
+    notif:{ dia:true, feedback:true, plan:false }, bannerOff:false };
+
+  fbOf(a) {
+    const s = this.state.saved[a.id];
+    if (s) return s;
+    return a.fb;
+  }
+  statusOf(a) {
+    return this.state.done[a.id] ? 'done' : a.status;
+  }
+  openSheet(id) {
+    const a = DATA.find(x => x.id === id);
+    const fb = this.fbOf(a);
+    this.setState({ sheetId:id, rpe: fb ? fb.rpe : null, feeling: fb ? fb.label : null, note: fb ? fb.note : '' });
+  }
+  flash(msg) {
+    this.setState({ toast: msg });
+    clearTimeout(this._t);
+    this._t = setTimeout(() => this.setState({ toast:null }), 2200);
+  }
+
+  discOf(a) {
+    const d = DISC[a.disc] || DISC.fuerza;
+    return { color:d.c, tint:'color-mix(in srgb, ' + d.c + ' 14%, transparent)', icon:H(d.icon) };
+  }
+  blocksOf(profile) {
+    if (!profile) return [];
+    const H = { 1:26, 2:42, 3:58, 4:74, 5:90 };
+    return profile.map(b => ({ w:b[0], h:(H[b[1]] || 30) + '%', c:Z(b[1]), o: b[2] === 'r' ? 0.45 : 1 }));
+  }
+  stepsOf(a) {
+    return a.steps.map(s => ({ reps:s[0], label:s[1], color: s[2] ? Z(s[2]) : 'var(--fg-subtle)' }));
+  }
+
+  renderVals() {
+    const st = this.state;
+    const variant = this.props.variant || 'agenda';
+    const isFoco = variant === 'foco';
+    const tabs = [['hoy','Hoy'],['cal','Calendario'],['prog','Analítica'],['obj','Objetivos'],['chat','Coach']].map(t => ({
+      label:t[1], icon:H(TAB_ICON[t[0]]), color: st.tab === t[0] ? 'var(--brand-text)' : 'var(--fg-subtle)',
+      onPick: () => this.setState({ tab:t[0], detailId:null }),
+    }));
+
+    const hero = DATA.find(a => a.id === 'd9');
+    const heroDisc = this.discOf(hero);
+    const rest = DATA.filter(a => a.id !== 'd9').slice().reverse().map(a => {
+      const d = this.discOf(a);
+      const t = tint(COMP_TONE[a.comp]);
+      const done = this.statusOf(a) === 'done';
+      return {
+        title:a.title, when:a.when, dur:a.dur, dist:a.dist, icon:d.icon, color:d.color, tint:d.tint,
+        accent: COMP_COLOR[a.comp], badge: COMP_LABEL[a.comp] + (a.compPct != null ? ' · ' + a.compPct + '%' : ''),
+        badgeBg:t.bg, badgeFg:t.fg, badgeRing:t.ring,
+        needsFb: done && !this.fbOf(a),
+        onOpen: () => this.setState({ detailId:a.id }),
+      };
+    });
+
+    const pendList = DATA.filter(a => this.statusOf(a) === 'done' && !this.fbOf(a));
+    const pending = pendList.map(a => {
+      const d = this.discOf(a);
+      return { title:a.title, when:a.when, dur:a.dur, icon:d.icon, color:d.color, tint:d.tint, onFill: () => this.openSheet(a.id) };
+    });
+
+    const maxS = 12000;
+    const days = DATA.map(a => {
+      const isToday = a.id === 'd9';
+      const sel = st.sel === a.id;
+      const d = this.discOf(a);
+      return {
+        wd:a.wd, n:a.n, dur:a.dur, barH: Math.max(8, (a.durS / maxS) * 36) + 'px', accent:d.color,
+        bg: sel ? 'var(--brand-soft)' : 'var(--surface2)',
+        borderColor: sel ? 'var(--brand)' : 'transparent',
+        numBg: isToday ? 'var(--brand-solid)' : 'transparent',
+        numFg: isToday ? 'var(--brand-fg)' : 'var(--fg)',
+        onPick: () => this.setState({ sel:a.id, detailId: a.id === 'd9' ? null : a.id }),
+      };
+    });
+
+    const kpis = [
+      { icon:H(KPI_ICON.act), value:'7', label:' entrenos', trendIcon:H(UP), trendColor:'var(--success)' },
+      { icon:H(KPI_ICON.clock), value:'10h 15m', label:'', trendIcon:H(UP), trendColor:'var(--success)' },
+      { icon:H(KPI_ICON.mtn), value:'1 240 m', label:'', trendIcon:H(DOWN), trendColor:'var(--danger)' },
+      { icon:H(KPI_ICON.zap), value:'612 TSS', label:'', trendIcon:H(UP), trendColor:'var(--success)' },
+    ];
+    const complianceSegs = DATA.map(a => ({ color: COMP_COLOR[a.comp] }));
+
+    const detailA = st.detailId ? DATA.find(a => a.id === st.detailId) : null;
+    let detail = null;
+    if (detailA) {
+      const d = this.discOf(detailA);
+      const t = tint(COMP_TONE[detailA.comp]);
+      const fb = this.fbOf(detailA);
+      const done = this.statusOf(detailA) === 'done';
+      detail = {
+        title:detailA.title, desc:detailA.desc, when:detailA.when, icon:d.icon, color:d.color, tint:d.tint,
+        badge: COMP_LABEL[detailA.comp] + (detailA.compPct != null ? ' · ' + detailA.compPct + '%' : ''),
+        badgeBg:t.bg, badgeFg:t.fg, badgeRing:t.ring,
+        blocks:this.blocksOf(detailA.profile), steps:this.stepsOf(detailA),
+        metrics:[
+          { label:'Tiempo', actual: detailA.strava ? detailA.strava.stats[0][1] : detailA.dur, planned: detailA.strava ? '/ ' + detailA.dur : 'plan' },
+          { label:'Distancia', actual: detailA.strava ? detailA.strava.stats[1][1] : detailA.dist, planned: detailA.strava ? '/ ' + detailA.dist : 'plan' },
+          { label:'FC media', actual: detailA.strava ? detailA.strava.stats[3][1] : '—', planned:'' },
+        ],
+        hasStrava: !!detailA.strava,
+        stravaName: detailA.strava ? detailA.strava.name : '',
+        stravaStats: detailA.strava ? detailA.strava.stats.map(s => ({ label:s[0], value:s[1], color:s[2] })) : [],
+        zoneTime: detailA.strava ? detailA.strava.zoneTime.map(z => ({ w:z[0], c:z[1] })) : [],
+        feedback: fb ? { rpe:fb.rpe, emoji:fb.emoji, label:fb.label, note:fb.note } : null,
+        primaryLabel: done ? (fb ? 'Editar feedback' : 'Rellenar cómo fue') : 'Marcar hecho',
+        onPrimary: () => { if (!done) this.setState({ done: Object.assign({}, this.state.done, { [detailA.id]:true }) }); this.openSheet(detailA.id); },
+      };
+    }
+
+    const sheetA = st.sheetId ? DATA.find(a => a.id === st.sheetId) : null;
+    let sheet = null;
+    if (sheetA) {
+      const d = this.discOf(sheetA);
+      sheet = { title:sheetA.title, when:sheetA.when, dur:sheetA.dur, icon:d.icon, color:d.color, tint:d.tint };
+    }
+    const rpeOptions = Array.from({ length:11 }, (_, i) => {
+      const on = st.rpe === i;
+      return {
+        n:i, bg: on ? 'var(--brand-solid)' : 'var(--surface2)', fg: on ? 'var(--brand-fg)' : 'var(--fg-muted)',
+        border: on ? 'var(--brand-solid)' : 'var(--border-sub)',
+        onPick: () => this.setState({ rpe:i }),
+      };
+    });
+    const feelingOptions = FEELINGS.map(f => {
+      const on = st.feeling === f[2];
+      return {
+        emoji:f[1], label:f[2], bg: on ? 'var(--brand-soft)' : 'var(--surface2)',
+        border: on ? 'var(--brand)' : 'var(--border-sub)', fg: on ? 'var(--brand-text)' : 'var(--fg-subtle)',
+        onPick: () => this.setState({ feeling:f[2] }),
+      };
+    });
+
+    const weekdays = ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
+    const monthPlan = { 3:'ok', 4:'ok', 5:'partial', 6:'pending', 7:'off', 8:'ok', 9:'pending',
+      1:'ok', 2:'missed', 10:'pending', 11:'pending', 12:'pending', 13:'pending', 15:'pending', 16:'pending',
+      27:'ok', 28:'ok', 29:'partial', 30:'ok', 31:'ok', 24:'ok', 25:'ok', 26:'missed' };
+    const monthCells = [];
+    for (let i = 0; i < 42; i++) {
+      const day = i - 4; // 1 ago 2026 = sábado (col 6)
+      const inMonth = day >= 1 && day <= 31;
+      const k = inMonth ? monthPlan[day] : null;
+      monthCells.push({
+        n: inMonth ? day : (day < 1 ? 27 + day + 4 : day - 31),
+        op: inMonth ? '1' : '0.35',
+        side: k ? COMP_COLOR[k] : 'var(--border-sub)',
+        numColor: day === 9 ? 'var(--brand-text)' : 'var(--fg)',
+        ring: day === 9 ? 'inset 0 0 0 1.5px var(--brand)' : 'none',
+        dots: k ? [COMP_COLOR[k]] : [],
+        onOpen: inMonth ? (() => this.setState({ push:'dia', dayIso:'2026-08-' + String(day).padStart(2,'0') })) : (() => {}),
+      });
+    }
+    const legend = ['ok','partial','off','missed','pending'].map(k => ({
+      label: COMP_LABEL[k], color: COMP_COLOR[k],
+      bg: k === 'pending' ? 'var(--surface2)' : 'color-mix(in srgb, ' + COMP_COLOR[k] + ' 10%, transparent)',
+      ring: k === 'pending' ? 'var(--border)' : 'color-mix(in srgb, ' + COMP_COLOR[k] + ' 30%, transparent)',
+    }));
+
+    const pmcSeries = [42,0,58,71,0,96,64,38,0,74,88,0,52,110,45,0,66,82,0,58,124,0,49,71,96,0,88,142];
+    const pmcBars = pmcSeries.map(v => ({ h: v === 0 ? '2px' : Math.max(6, (v / 142) * 92) + 'px', c: v === 0 ? 'var(--border)' : 'var(--data-bar)' }));
+    const pmcKpis = [
+      { label:'CTL forma', value:'78', hint:'+4 vs 7 d', color:'var(--brand-text)' },
+      { label:'ATL fatiga', value:'92', hint:'+11 vs 7 d', color:'var(--danger-text)' },
+      { label:'TSB frescura', value:'−14', hint:'zona óptima', color:'var(--warning-text)' },
+    ];
+    const adherence = [
+      ['S27','86%',86,'var(--success)'],['S28','100%',100,'var(--success)'],['S29','71%',71,'var(--warning)'],
+      ['S30','92%',92,'var(--success)'],['S31','100%',100,'var(--success)'],['S32','86%',86,'var(--success)'],
+    ].map(w => ({ label:w[0], txt:w[1], pct:w[2] + '%', color:w[3] }));
+    const zones = [
+      ['Z1','Recuperación','< 137 W',18],['Z2','Fondo','138–186 W',72],['Z3','Tempo','187–223 W',40],
+      ['Z4','Umbral','224–260 W',54],['Z5','VO₂ máx','261–297 W',22],['Z6','Anaeróbico','298–372 W',10],
+      ['Z7','Neuromuscular','> 373 W',5],['Z8','Sprint','máximo',2],
+    ].map((z, i) => ({ code:z[0], name:z[1], range:z[2], time:z[3] + '%', color:Z(i + 1), fg:'var(--z' + (i + 1) + '-fg, #0f172a)' }));
+
+    const events = [
+      { prio:'B', name:'Triatlón Olímpico de Banyoles', date:'6 sep 2026', sport:'Triatlón', count:'en 4 sem' },
+      { prio:'C', name:'10K Nocturna de Girona', date:'22 ago 2026', sport:'Carrera', count:'en 2 sem' },
+      { prio:'C', name:'Travesía Cap de Creus 5 km', date:'30 ago 2026', sport:'Natación', count:'en 3 sem' },
+    ].map(e => {
+      const t = tint(e.prio === 'B' ? 'warning' : 'info');
+      return Object.assign({}, e, { badgeBg:t.bg, badgeFg:t.fg, badgeRing:t.ring });
+    });
+
+    const messages = [
+      { who:'c', text:'La salida de ayer fue muy sólida. ¿Cómo acabaste de piernas?', time:'09:12' },
+      { who:'m', text:'Bien, algo cargado el gemelo derecho pero nada raro.', time:'09:31' },
+      { who:'c', text:'Perfecto. Hoy el largo lo haces MUY tranquilo en Z2 y solo aprietas en los 4 progresivos del final.', time:'09:34' },
+      { who:'c', text:'Y rellena el feedback de la salida cuando puedas, que quiero ver tu RPE antes de montar la semana que viene.', time:'09:35' },
+    ].concat(st.chat).map(m => (m.who === 'c'
+      ? { text:m.text, time:m.time, align:'flex-start', radius:'14px 14px 14px 4px', bg:'var(--surface)', fg:'var(--fg)', ring:'inset 0 0 0 1px var(--border)' }
+      : { text:m.text, time:m.time, align:'flex-end', radius:'14px 14px 4px 14px', bg:'var(--brand-solid)', fg:'var(--brand-fg)', ring:'none' }));
+
+    // ── Zonas (pantalla apilada)
+    const zt = ZONE_TABLES[st.zoneDisc];
+    const zoneDiscTabs = [['natacion','Natación'],['ciclismo','Ciclismo'],['carrera','Carrera']].map(d => {
+      const on = st.zoneDisc === d[0];
+      return { label:d[1], bg: on ? 'var(--surface)' : 'transparent', fg: on ? 'var(--fg)' : 'var(--fg-subtle)',
+        ring: on ? 'inset 0 0 0 1px var(--border)' : 'none', onPick: () => this.setState({ zoneDisc:d[0] }) };
+    });
+    const zoneRows = zt.rows.map((r, i) => ({
+      code:r[0], name:r[1], value:r[2], aside:r[3] || '',
+      color:Z(i + 1), fg:'var(--z' + (i + 1) + '-fg)',
+    }));
+
+    // ── Totales por disciplina (4 semanas)
+    const totals = TOTALS.map(t => {
+      const d = DISC[t[0]];
+      return { name:t[1], count:t[2], dist:t[3], time:t[4], elev:t[5] || '—',
+        icon:H(d.icon), color:d.c, tint:'color-mix(in srgb, ' + d.c + ' 14%, transparent)' };
+    });
+
+    // ── Día del calendario (pantalla apilada)
+    let day = null;
+    if (st.dayIso) {
+      const ids = DAY_ITEMS[st.dayIso] || [];
+      const items = ids.map(id => DATA.find(a => a.id === id)).filter(Boolean).map(a => {
+        const d = this.discOf(a);
+        const t = tint(COMP_TONE[a.comp]);
+        return { title:a.title, dur:a.dur, dist:a.dist, desc:a.desc, icon:d.icon, color:d.color, tint:d.tint,
+          accent:COMP_COLOR[a.comp], badge:COMP_LABEL[a.comp], badgeBg:t.bg, badgeFg:t.fg, badgeRing:t.ring,
+          onOpen: () => this.setState({ detailId:a.id, push:'detail' }) };
+      });
+      const n = Number(st.dayIso.slice(8, 10));
+      day = { title: n + ' de agosto de 2026', count: items.length ? items.length + ' entreno(s)' : 'Día de descanso', items,
+        empty: items.length === 0 };
+    }
+
+    // ── Ajustes
+    const notifRows = [
+      ['dia','Entreno del día','Un aviso a las 7:00 con lo que toca hoy'],
+      ['feedback','Recordatorio de feedback','Si a las 21:00 sigue sin rellenar un entreno hecho'],
+      ['plan','Plan de la semana','Cuando tu entrenador publica la semana nueva'],
+    ].map(r => {
+      const on = !!st.notif[r[0]];
+      return { label:r[1], hint:r[2], on,
+        track: on ? 'var(--brand-solid)' : 'var(--border)',
+        knobX: on ? '20px' : '2px',
+        onToggle: () => this.setState({ notif: Object.assign({}, this.state.notif, { [r[0]]: !on }) }) };
+    });
+
+    // ── Comentarios del entreno abierto
+    const detailComments = detailA
+      ? (st.comments[detailA.id] || []).map(c => ({ text:c.text, who:c.who === 'c' ? 'David Ruiz' : 'Tú', time:c.time,
+          bg: c.who === 'c' ? 'var(--surface2)' : 'var(--brand-soft)',
+          fg: c.who === 'c' ? 'var(--fg)' : 'var(--fg)' }))
+      : [];
+
+    const noteSaved = st.sheetId && this.state.saved[st.sheetId];
+    return {
+      push: st.push,
+      isPushZonas: st.push === 'zonas', isPushAjustes: st.push === 'ajustes', isPushDia: st.push === 'dia',
+      closePush: () => this.setState({ push:null, dayIso:null }),
+      openAjustes: () => this.setState({ push:'ajustes' }),
+      openZonas: () => this.setState({ push:'zonas' }),
+      zoneDiscTabs, zoneRows, zoneUnit: zt.unit, zoneHead: zt.head,
+      showFtpBanner: st.zoneDisc === 'ciclismo',
+      totals, day, notifRows,
+      detailComments, hasComments: detailComments.length > 0,
+      commentDraft: st.commentDraft,
+      onCommentDraft: e => this.setState({ commentDraft: e.target.value }),
+      sendComment: () => {
+        const txt = st.commentDraft.trim();
+        if (!txt || !detailA) return;
+        const list = (this.state.comments[detailA.id] || []).concat([{ who:'m', text:txt, time:'ahora' }]);
+        this.setState({ comments: Object.assign({}, this.state.comments, { [detailA.id]: list }), commentDraft:'' });
+        this.flash('Comentario enviado a David');
+      },
+      draft: st.draft,
+      onDraft: e => this.setState({ draft: e.target.value }),
+      sendChat: () => {
+        const txt = st.draft.trim();
+        if (!txt) return;
+        this.setState({ chat: this.state.chat.concat([{ who:'m', text:txt, time:'ahora' }]), draft:'' });
+      },
+      noteValue: st.note,
+      onNote: e => this.setState({ note: e.target.value }),
+      bannerOff: st.bannerOff,
+      showBanner: !st.bannerOff,
+      dismissBanner: () => this.setState({ bannerOff:true }),
+      enableNotif: () => { this.setState({ bannerOff:true, notif:{ dia:true, feedback:true, plan:true } }); this.flash('Avisos activados'); },
+      theme: this.props.theme || 'light',
+      isAgenda: !isFoco, isFoco,
+      isHome: st.tab === 'hoy', isCal: st.tab === 'cal', isProg: st.tab === 'prog', isObj: st.tab === 'obj', isChat: st.tab === 'chat',
+      tabs, goChat: () => this.setState({ tab:'chat', detailId:null }),
+      todayLabel: isFoco ? 'Domingo 9 agosto' : 'Semana 32 · construcción',
+      homeTitle: isFoco ? 'Hoy' : 'Mis entrenos',
+      streak: '12 sem',
+      weekRange: '3 – 9 ago', doneCount:6, weekCount:7,
+      kpis, complianceSegs, targetTss:640, actualTss:612, tssPct:96, tssPctW:'96%',
+      days, focusLabel: isFoco ? 'lo de hoy' : 'hoy',
+      listLabel: isFoco ? 'El resto de la semana' : 'Toda la semana',
+      hero: {
+        title:hero.title, desc:hero.desc, when:hero.when, status:'Pendiente',
+        icon:heroDisc.icon, color:heroDisc.color, tint:heroDisc.tint,
+        targets:[
+          { label:'Tiempo objetivo', value:hero.dur, color:'var(--fg)' },
+          { label:'Distancia', value:hero.dist, color:'var(--fg)' },
+          { label:'Zona principal', value:'Z4', color:Z(4) },
+        ],
+        blocks:this.blocksOf(hero.profile), steps:this.stepsOf(hero),
+        onDone: () => { this.setState({ done: Object.assign({}, this.state.done, { d9:true }) }); this.openSheet('d9'); },
+        onOpen: () => this.setState({ detailId:'d9' }),
+      },
+      heroGlow: 'color-mix(in srgb, ' + heroDisc.color + ' 15%, transparent)',
+      rest, pending, pendingCount: pending.length,
+      weekdays, monthCells, legend, pmcBars, pmcKpis, adherence, zones, events, messages,
+      detail, closeDetail: () => this.setState({ detailId:null }),
+      sheet, rpeOptions, feelingOptions,
+      rpeHint: st.rpe == null ? 'Toca un número del 0 al 10' : st.rpe + ' · ' + RPE_HINT[st.rpe],
+      noteText: noteSaved ? noteSaved.note : 'Cuenta cómo fue: sensaciones, condiciones, si tuviste que cambiar algo…',
+      noteColor: noteSaved ? 'var(--fg)' : 'var(--fg-subtle)',
+      closeSheet: () => this.setState({ sheetId:null }),
+      saveSheet: () => {
+        const id = st.sheetId;
+        const f = FEELINGS.find(x => x[2] === st.feeling);
+        const saved = Object.assign({}, this.state.saved);
+        saved[id] = { rpe: st.rpe == null ? 6 : st.rpe, emoji: f ? f[1] : '🙂', label: f ? f[2] : 'Bien',
+          note: (this.state.note || '').trim() || 'Sin nota.' };
+        this.setState({ saved, sheetId:null, note:'', done: Object.assign({}, this.state.done, { [id]:true }) });
+        this.flash('Feedback enviado a tu entrenador');
+      },
+      toast: st.toast,
+    };
+  }
+}
+</script>
+</body>
+</html>

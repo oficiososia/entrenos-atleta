@@ -3,8 +3,37 @@
 /**
  * Design tokens — sistema visual de entrenos-atleta (dark-first, estilo
  * Data-Dense Dashboard inspirado en TrainingPeaks / intervals.icu / Garmin Connect).
+ *
+ * ---------------------------------------------------------------------------
+ * TEMA: sistema por defecto + conmutador manual
+ * ---------------------------------------------------------------------------
+ * Antes el par claro/oscuro vivía en DOS bloques: `:root` y un
+ * `@media (prefers-color-scheme: dark)`. Eso solo sabe seguir al sistema; en
+ * cuanto el atleta quiere forzar «siempre oscuro» desde Ajustes hacen falta
+ * DOS palettes más (manual-claro bajo sistema-oscuro y viceversa) y los
+ * valores se duplican — justo lo que el resto de este fichero prohíbe
+ * («ESTA ES LA ÚNICA FUENTE»). Un token duplicado se desincroniza y vuelve el
+ * bug de las cuatro paletas.
+ *
+ * Ahora cada token con par claro/oscuro se declara UNA vez con `light-dark()`,
+ * y quien decide qué rama se usa es `color-scheme`:
+ *
+ *   auto (por defecto)  →  :root { color-scheme: light dark }   ← sigue al SO
+ *   claro manual        →  <html data-theme="light">
+ *   oscuro manual       →  <html data-theme="dark">
+ *
+ * Sin JS, sin flash y sin repetir un solo valor. Efecto lateral deseable:
+ * `color-scheme` también arregla los controles NATIVOS — hasta ahora, en modo
+ * oscuro, un `<input type="date">` o un `<select>` se pintaban blancos porque
+ * el UA no sabía en qué esquema estaba.
+ *
+ * Los VALORES son exactamente los mismos que antes de la migración: el primer
+ * argumento de cada `light-dark()` es lo que había en `:root`, el segundo lo
+ * que había en el bloque `@media`.
  */
 :root {
+  color-scheme: light dark;
+
   /* ---------------------------------------------------------------------
    * MARCA — violeta-índigo, el MISMO acento que la app del entrenador
    * (`entrenos-online/app/globals.css` → `--primary`). Coach y atleta son
@@ -14,10 +43,16 @@
    * la vez: marca, disciplina ciclismo, zona Z6 y —a un tono de distancia—
    * el color de aviso. Un color que significa cuatro cosas no significa
    * ninguna. Ahora el naranja vive SOLO en `--color-strava`.
+   *
+   * En oscuro el acento es CLARO a propósito, para leerse sobre el fondo
+   * oscuro (6.10:1 como texto). No se toca.
    * ------------------------------------------------------------------ */
-  --color-brand: oklch(0.53 0.15 286);
-  --color-brand-hover: oklch(0.47 0.15 286);
-  --color-brand-soft: oklch(0.53 0.15 286 / 0.12);
+  --color-brand: light-dark(oklch(0.53 0.15 286), oklch(0.66 0.16 286));
+  --color-brand-hover: light-dark(oklch(0.47 0.15 286), oklch(0.72 0.16 286));
+  --color-brand-soft: light-dark(
+    oklch(0.53 0.15 286 / 0.12),
+    oklch(0.66 0.16 286 / 0.16)
+  );
   --color-brand-fg: oklch(0.985 0 0);
 
   /* RELLENO del botón principal, separado del acento. El mismo token no puede
@@ -26,9 +61,18 @@
    * blanco encima se queda en 3.26:1, por debajo de AA. Oscurecer el token
    * único arreglaría el botón y estropearía los enlaces.
    * En tema claro el acento ya pasa con blanco (5.56:1), así que aquí solo se
-   * separa; el valor cambia en oscuro. */
-  --color-brand-solid: oklch(0.53 0.15 286);
-  --color-brand-solid-hover: oklch(0.47 0.15 286);
+   * separa; el valor cambia en oscuro.
+   *
+   * El valor OSCURO salió de barrer la luminosidad en el navegador: 0.66 da
+   * 3.26:1 (falla), 0.58 es el primer valor que pasa (4.53:1) y 0.56 da margen
+   * real (4.93:1) sin que el botón deje de leerse como el mismo violeta. El
+   * hover baja más todavía, en vez de aclarar como hacía antes — aclarar un
+   * relleno hunde el contraste del texto justo cuando el dedo está encima. */
+  --color-brand-solid: light-dark(oklch(0.53 0.15 286), oklch(0.56 0.16 286));
+  --color-brand-solid-hover: light-dark(
+    oklch(0.47 0.15 286),
+    oklch(0.51 0.16 286)
+  );
 
   /* Tinta de TEXTO de marca cuando el texto va sobre un relleno TINTADO al
    * 10-16% (`--color-brand-soft`): el chip «Strava · <actividad>» y el badge
@@ -43,8 +87,21 @@
    * método que arrastraba `--color-fg-subtle`: medir contra una sola
    * superficie. Barrido y medido en las cinco combinaciones a L=0.515:
    * 5.02:1 sobre el tinte en surface, 4.58:1 sobre el tinte en surface-2,
-   * 5.91:1 sobre surface, 5.38:1 sobre surface-2 y 5.66:1 sobre bg. */
-  --color-brand-text: oklch(0.515 0.15 286);
+   * 5.91:1 sobre surface, 5.38:1 sobre surface-2 y 5.66:1 sobre bg.
+   *
+   * En OSCURO el acento también se queda corto: `--color-brand` como texto
+   * sobre `--color-brand-soft` (el tinte al 16% compuesto sobre la superficie)
+   * da 4.33:1, por debajo del mínimo AA — y ese es el fondo del chip de Strava
+   * y del badge «Principal». Barriendo la luminosidad, 0.73 es el primer valor
+   * con margen real: 5.73:1 sobre `--color-brand-soft`, 7.20:1 sobre
+   * `--color-surface` y 6.05:1 sobre `--color-surface-2`. El croma baja de
+   * 0.16 a 0.12 porque a esa luminosidad el violeta saturado se sale del gamut
+   * y se lee lavado.
+   *
+   * OJO: el prototipo del rediseño (`diseno/AtletaAppFull.dc.html`) trae 0.53
+   * en claro. Ese valor da 4.34:1 sobre el tinte en `--color-surface-2` y
+   * revierte este arreglo. Se queda 0.515. */
+  --color-brand-text: light-dark(oklch(0.515 0.15 286), oklch(0.73 0.12 286));
 
   /* Naranja de Strava: afordancia EXTERNA, no marca. Su único uso legítimo
    * es señalar «esto te lleva a Strava» (botón «Ver en Strava», origen de
@@ -59,16 +116,16 @@
   --color-strava: #fc4c02;
   --color-strava-fg: #0f172a;
 
-  /* Superficie (light por defecto, mismas variables cambian en dark) */
-  --color-bg: #fafafa;
-  --color-surface: #ffffff;
-  --color-surface-2: #f4f4f5;
-  --color-border: #e4e4e7;
-  --color-border-subtle: #f4f4f5;
+  /* Superficie */
+  --color-bg: light-dark(#fafafa, #09090b);
+  --color-surface: light-dark(#ffffff, #18181b);
+  --color-surface-2: light-dark(#f4f4f5, #27272a);
+  --color-border: light-dark(#e4e4e7, #3f3f46);
+  --color-border-subtle: light-dark(#f4f4f5, #27272a);
 
   /* Texto */
-  --color-fg: #09090b;
-  --color-fg-muted: #52525b;
+  --color-fg: light-dark(#09090b, #fafafa);
+  --color-fg-muted: light-dark(#52525b, #a1a1aa);
   /* Tercer nivel de la jerarquía de texto (fg > fg-muted > fg-subtle).
    * Era #71717a, y el comentario solo lo medía contra `--color-surface`
    * (#ffffff, 4.84:1 ✓) — nunca contra `--color-surface-2`. Ahí es donde
@@ -79,8 +136,15 @@
    * #6b6b73 se mide ahora contra las TRES superficies: 5.28:1 sobre
    * `--color-surface`, 4.81:1 sobre `--color-surface-2` y 5.06:1 sobre
    * `--color-bg`. Sigue por debajo de `--color-fg-muted`, así que la
-   * jerarquía de tres niveles se conserva. */
-  --color-fg-subtle: #6b6b73;
+   * jerarquía de tres niveles se conserva.
+   *
+   * En OSCURO la historia se repitió igual: primero #71717a → 3.66:1 sobre
+   * #18181b (fallaba de calle); después #8b8b94, que SÍ pasaba sobre
+   * `--color-surface` (5.25:1) pero se quedaba en 4.41:1 sobre
+   * `--color-surface-2`. #94949d se mide contra las TRES superficies:
+   * 5.89:1 / 4.95:1 / 6.61:1, y sigue por debajo de `--color-fg-muted`
+   * (6.91:1). */
+  --color-fg-subtle: light-dark(#6b6b73, #94949d);
 
   /* Estado */
   --color-success: #22c55e;
@@ -147,19 +211,30 @@
    * sobre el chip real, peligro (claro) e info (oscuro) se caían por debajo de
    * 4.5:1 y se han recalibrado; ver la nota junto a cada uno. La regla para
    * quien venga: mide contra el fondo COMPUESTO que verá el ojo, no contra el
-   * token de superficie. */
-  --color-success-text: #147739;
-  --color-warning-text: #915e06;
-  --color-offrange-text: #af4a04;
+   * token de superficie.
+   *
+   * En OSCURO, éxito/aviso/fuera-de-rango YA pasan AA con su propio tono base
+   * sin aclarar nada — por eso la rama oscura de los tres vale literalmente lo
+   * mismo que `--color-success/warning/offrange` — pero se declaran los 5
+   * igual para que el badge no tenga que preguntar «¿este estado tiene
+   * override en oscuro o no?». */
+  --color-success-text: light-dark(#147739, #22c55e);
+  --color-warning-text: light-dark(#915e06, #f59e0b);
+  --color-offrange-text: light-dark(#af4a04, #f97316);
   /* Peligro se oscurece de #d01212 a #c30000. Las medidas de arriba se
    * tomaron contra la superficie DESNUDA, y el badge nunca pinta ahí: pinta
    * sobre su propio chip tintado al 10%, que ya oscurece el fondo. Medido
    * sobre el chip: #d01212 daba 4.87:1 sobre `--color-surface`, 4.46:1 sobre
    * `--color-surface-2` y 4.05:1 dentro de la GoalCard (donde el chip se
    * compone sobre `--color-brand-soft`, no sobre la superficie) — los dos
-   * últimos por debajo de AA. Con #c30000: 5.54 / 5.07 / 4.60. */
-  --color-danger-text: #c30000;
-  --color-info-text: #0b5ee7;
+   * últimos por debajo de AA. Con #c30000: 5.54 / 5.07 / 4.60.
+   * (El prototipo del rediseño trae #d01212; se queda #c30000.) */
+  --color-danger-text: light-dark(#c30000, #f26c6c);
+  /* Info se aclara un punto en oscuro (#5895f7 → #5b98fa) por la misma razón
+   * que peligro en claro: medido sobre el CHIP tintado, no sobre la superficie
+   * desnuda, se quedaba en 4.45:1 sobre `--color-surface-2`. Ahora 5.48:1
+   * sobre surface y 4.61:1 sobre surface-2. */
+  --color-info-text: light-dark(#0b5ee7, #5b98fa);
 
   /* ---------------------------------------------------------------------
    * ZONAS Z1–Z8 — hex EXACTOS de la app del entrenador
@@ -182,11 +257,13 @@
   --zone-z5: #fbbf24;
   --zone-z6: #fb923c;
   --zone-z7: #f87171;
-  --zone-z8: #e11d48;
+  /* Z8 se aclara en oscuro para no empastarse con el fondo. */
+  --zone-z8: light-dark(#e11d48, #f43f5e);
 
   /* Texto SOBRE el color de zona, elegido por luminancia medida (no a ojo).
    * Z1–Z7 son claros → tinta oscura (Z6 con blanco daría 2.26:1, ilegible).
-   * Z8 (#e11d48) es oscuro → blanco, 4.70:1 ✓. */
+   * Z8 (#e11d48) es oscuro → blanco, 4.70:1 ✓. En tema oscuro Z8 se aclara a
+   * #f43f5e y ahí la tinta que pasa AA es la oscura (4.64:1), no el blanco. */
   --zone-z1-fg: #0f172a;
   --zone-z2-fg: #0f172a;
   --zone-z3-fg: #0f172a;
@@ -194,22 +271,22 @@
   --zone-z5-fg: #0f172a;
   --zone-z6-fg: #0f172a;
   --zone-z7-fg: #0f172a;
-  --zone-z8-fg: #ffffff;
+  --zone-z8-fg: light-dark(#ffffff, #0f172a);
 
   /* ---------------------------------------------------------------------
    * DISCIPLINAS — par claro/oscuro del entrenador. Tokenizadas para que la
    * bici deje de heredar el naranja de marca (y de Z6): antes estaban
    * hardcodeadas en hex en cuatro sitios distintos, sin variante oscura.
    * ------------------------------------------------------------------ */
-  --discipline-natacion: #0891b2;
-  --discipline-ciclismo: #d97706;
-  --discipline-carrera: #16a34a;
+  --discipline-natacion: light-dark(#0891b2, #22d3ee);
+  --discipline-ciclismo: light-dark(#d97706, #fbbf24);
+  --discipline-carrera: light-dark(#16a34a, #4ade80);
 
   /* Barras de MAGNITUD (volumen, duración, distancia). Deliberadamente
    * neutro: una barra que mide «cuánto» no debe teñirse de color de zona,
    * que significa «a qué intensidad». Mezclar las dos escalas fue una de
    * las razones de que los gráficos se leyeran como decorativos. */
-  --data-bar: #a1a1aa;
+  --data-bar: light-dark(#a1a1aa, #52525b);
 
   /* ---------------------------------------------------------------------
    * MÉTRICAS de un entreno (series del gráfico de una actividad).
@@ -224,107 +301,76 @@
    * marca — una serie de datos no puede leerse como «esto es pulsable». Se
    * mueve a fucsia: sigue en la familia púrpura que la convención espera,
    * pero ya no se confunde con el acento.
+   *
+   * En oscuro TODAS suben de luminosidad: los tonos medios que funcionan sobre
+   * blanco se apagan sobre #09090b y las series finas (1-2 px) dejan de
+   * distinguirse entre sí.
    * ------------------------------------------------------------------ */
-  --metric-hr: #dc2626;
-  --metric-power: #c026d3;
-  --metric-speed: #059669;
-  --metric-altitude: #94a3b8;
-  --metric-cadence: #d97706;
-  --metric-grade: #0284c7;
+  --metric-hr: light-dark(#dc2626, #f87171);
+  --metric-power: light-dark(#c026d3, #e879f9);
+  --metric-speed: light-dark(#059669, #34d399);
+  --metric-altitude: light-dark(#94a3b8, #64748b);
+  --metric-cadence: light-dark(#d97706, #fbbf24);
+  --metric-grade: light-dark(#0284c7, #38bdf8);
 
   /* Radii */
   --radius-sm: 6px;
   --radius-md: 8px;
   --radius-lg: 12px;
   --radius-xl: 16px;
+
+  /* ---------------------------------------------------------------------
+   * RAMPA TIPOGRÁFICA — 8 escalones
+   *
+   * El prototipo del rediseño usa VEINTIÚN tamaños distintos entre 9 y 25px
+   * (9, 9.5, 10, 10.5, 11, 11.5, 12, 12.5, 13, 13.5, 14, 14.5, 15, 16, 17,
+   * 19, 21, 22, 23, 24, 25). Medio punto de diferencia no comunica jerarquía:
+   * comunica que se ajustó a ojo. Consolidados a 8 escalones conservando el
+   * ORDEN que él quiso, no las cifras:
+   *
+   *   9 · 9.5 · 10 · 10.5 · 11   → --fs-1 (11px)
+   *   11.5 · 12                  → --fs-2 (12px)
+   *   12.5 · 13                  → --fs-3 (13px)
+   *   13.5 · 14                  → --fs-4 (14px)
+   *   14.5 · 15 · 16             → --fs-5 (16px)
+   *   17 · 19                    → --fs-6 (19px)
+   *   21 · 22                    → --fs-7 (21px)
+   *   23 · 24 · 25               → --fs-8 (24px)
+   *
+   * Dos decisiones no son de gusto:
+   *  · El suelo es 11px, no 9. A 9px la etiqueta de la barra de pestañas y el
+   *    día de la tira se leen mal con el móvil en la mano y al sol.
+   *  · `--fs-5` vale 16px EXACTOS y es el escalón de CONTROLES y CAMPOS. iOS
+   *    Safari hace zoom automático al enfocar cualquier campo por debajo de
+   *    16px y el salto de layout te saca de la pantalla. El prototipo tiene
+   *    tres campos a 13 / 12.5 / 13.
+   * ------------------------------------------------------------------ */
+  --fs-1: 11px;
+  --fs-2: 12px;
+  --fs-3: 13px;
+  --fs-4: 14px;
+  --fs-5: 16px;
+  --fs-6: 19px;
+  --fs-7: 21px;
+  --fs-8: 24px;
+
+  /* Suelo táctil (Apple HIG y WCAG 2.5.5 Target Size). Se usa como
+   * `min-height`/`min-width` en cualquier control del rediseño: el prototipo
+   * trae ONCE controles por debajo (34-40px), entre ellos el botón «atrás»,
+   * que es el más pulsado de la app. */
+  --touch: 44px;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    /* Acento: CLARO a propósito, para leerse sobre el fondo oscuro (6.10:1
-     * como texto). No se toca. */
-    --color-brand: oklch(0.66 0.16 286);
-    --color-brand-hover: oklch(0.72 0.16 286);
-    --color-brand-soft: oklch(0.66 0.16 286 / 0.16);
-
-    /* Relleno del botón: más oscuro que el acento para que el texto blanco
-     * encima pase AA. Medido en el navegador barriendo la luminosidad: 0.66
-     * da 3.26:1 (falla), 0.58 es el primer valor que pasa (4.53:1) y 0.56 da
-     * margen real (4.93:1) sin que el botón deje de leerse como el mismo
-     * violeta. El hover baja más todavía, en vez de aclarar como hacía antes
-     * —aclarar un relleno hunde el contraste del texto justo cuando el dedo
-     * está encima. */
-    --color-brand-solid: oklch(0.56 0.16 286);
-    --color-brand-solid-hover: oklch(0.51 0.16 286);
-
-    /* Aquí el acento SÍ se queda corto: `--color-brand` como texto sobre
-     * `--color-brand-soft` (el tinte al 16% compuesto sobre la superficie) da
-     * 4.33:1, por debajo del mínimo AA de 4.5:1 — y ese es el fondo del chip
-     * de Strava y del badge «Principal». Barriendo la luminosidad, 0.73 es el
-     * primer valor con margen real: 5.73:1 sobre `--color-brand-soft`,
-     * 7.20:1 sobre `--color-surface` y 6.05:1 sobre `--color-surface-2`.
-     * El croma baja de 0.16 a 0.12 porque a esa luminosidad el violeta
-     * saturado se sale del gamut y se lee lavado. */
-    --color-brand-text: oklch(0.73 0.12 286);
-
-    --color-bg: #09090b;
-    --color-surface: #18181b;
-    --color-surface-2: #27272a;
-    --color-border: #3f3f46;
-    --color-border-subtle: #27272a;
-    --color-fg: #fafafa;
-    --color-fg-muted: #a1a1aa;
-    /* Tercer nivel de la jerarquía de texto (fg > fg-muted > fg-subtle).
-     * Primero fue #71717a → 3.66:1 sobre #18181b: fallaba WCAG AA de calle.
-     * Después #8b8b94, que SÍ pasaba sobre `--color-surface` (5.25:1) — pero
-     * ese era el único fondo que se midió. Sobre `--color-surface-2` (#27272a)
-     * se quedaba en 4.41:1, por debajo del mínimo de 4.5:1, y `surface-2` es
-     * exactamente donde viven la tira de días (`.dayWd`, `.dayRest`) y las
-     * etiquetas de métrica de la tarjeta expandida (`.dmH`, `.dmNone`).
-     * #94949d se mide contra las TRES superficies: 5.89:1 sobre
-     * `--color-surface`, 4.95:1 sobre `--color-surface-2` y 6.61:1 sobre
-     * `--color-bg`. Sigue por debajo de `--color-fg-muted` (6.91:1), así que
-     * la jerarquía de tres niveles se conserva. */
-    --color-fg-subtle: #94949d;
-
-    /* Ver el comentario junto a la definición en claro (`--color-*-text`
-     * arriba en `:root`). En oscuro, éxito/aviso/fuera-de-rango YA pasan AA
-     * con su propio tono base sin aclarar nada — por eso valen literalmente
-     * lo mismo que `--color-success/warning/offrange` — pero se listan los
-     * 5 igual para que el badge no tenga que preguntar "¿este estado tiene
-     * override en oscuro o no?". Peligro e info sí se aclaran: su tono base
-     * se queda corto sobre `--color-surface-2` oscuro. */
-    --color-success-text: #22c55e;
-    --color-warning-text: #f59e0b;
-    --color-offrange-text: #f97316;
-    --color-danger-text: #f26c6c;
-    /* Info se aclara un punto (#5895f7 → #5b98fa) por la misma razón que
-     * peligro en claro: medido sobre el CHIP tintado, no sobre la superficie
-     * desnuda, se quedaba en 4.45:1 sobre `--color-surface-2` — justo por
-     * debajo de AA. Ahora 5.48:1 sobre surface y 4.61:1 sobre surface-2. */
-    --color-info-text: #5b98fa;
-
-    /* Z8 se aclara en oscuro (#f43f5e) para no empastarse con el fondo; a
-     * ese tono la tinta que pasa AA es la oscura (4.64:1), no el blanco. */
-    --zone-z8: #f43f5e;
-    --zone-z8-fg: #0f172a;
-
-    --discipline-natacion: #22d3ee;
-    --discipline-ciclismo: #fbbf24;
-    --discipline-carrera: #4ade80;
-
-    --data-bar: #52525b;
-
-    /* Las métricas suben de luminosidad en oscuro: los tonos medios que
-     * funcionan sobre blanco se apagan sobre #09090b y las series finas
-     * (1-2 px) dejan de distinguirse entre sí. */
-    --metric-hr: #f87171;
-    --metric-power: #e879f9;
-    --metric-speed: #34d399;
-    --metric-altitude: #64748b;
-    --metric-cadence: #fbbf24;
-    --metric-grade: #38bdf8;
-  }
+/* ---------------------------------------------------------------------------
+ * Conmutador manual de tema. `light-dark()` resuelve por `color-scheme`, así
+ * que forzar el tema es forzar el esquema — no repetir la paleta.
+ * Sin `data-theme` (el caso por defecto) manda el sistema.
+ * ------------------------------------------------------------------------ */
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
 }
 
 @theme inline {

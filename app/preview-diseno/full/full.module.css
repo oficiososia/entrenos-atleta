@@ -1,0 +1,760 @@
+/**
+ * TEMPORAL — pantalla «Hoy» del rediseño. Se promueve a `app/(app)` cuando el
+ * entrenador la dé por buena.
+ *
+ * Tres reglas que NO se negocian y que el prototipo no cumplía:
+ *  1. Ningún tamaño de letra fuera de la rampa `--fs-1..--fs-8`.
+ *  2. Ningún control con área menor que `--touch` (44px).
+ *  3. Ningún color a mano: todo sale de los tokens de `globals.css`.
+ */
+
+/* ─────────────────────────────────────────────────────────────  Cabecera */
+.headTitles {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.kicker {
+  font-size: var(--fs-1);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-fg-subtle);
+}
+
+.h1 {
+  margin: 0;
+  font-size: var(--fs-8);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+.headActions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+/**
+ * Avatar y campana. En el prototipo miden 36px; el disco visible se queda en
+ * 36 y lo que crece hasta 44 es el ÁREA PULSABLE, con relleno transparente.
+ * Así se cumple WCAG 2.5.5 sin engordar la cabecera.
+ */
+.roundBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--touch);
+  height: var(--touch);
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.roundBtn > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  border: 1px solid var(--color-border);
+}
+
+.avatarGlyph {
+  background: var(--color-brand-soft);
+  color: var(--color-brand-text);
+  font-size: var(--fs-2);
+  font-weight: 700;
+}
+
+.chatGlyph {
+  background: var(--color-surface);
+  color: var(--color-fg-muted);
+}
+
+/* ────────────────────────────────────────────────────────────────  Cuerpo */
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 14px 16px 8px;
+}
+
+/* ─────────────────────────────────────────────────────────  Esta semana */
+.weekCard {
+  padding: 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
+}
+
+.weekTop {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.weekTitle {
+  margin: 0;
+  font-size: var(--fs-5);
+  font-weight: 600;
+}
+
+.weekRange {
+  font-size: var(--fs-2);
+  white-space: nowrap;
+  color: var(--color-fg-subtle);
+}
+
+.weekCount {
+  font-size: var(--fs-2);
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--color-fg);
+}
+
+.weekCount span {
+  font-weight: 400;
+  color: var(--color-fg-subtle);
+}
+
+.kpis {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin-top: 10px;
+}
+
+.kpi {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--fs-2);
+  white-space: nowrap;
+  color: var(--color-fg-muted);
+}
+
+.kpiIcon {
+  display: flex;
+  color: var(--color-fg-subtle);
+}
+
+.kpi b {
+  font-weight: 600;
+  color: var(--color-fg);
+}
+
+/* Flechas de tendencia. El verde/rojo crudos son colores de RELLENO; como
+ * grafismo sobre la superficie hay que usar la variante de texto. */
+.trendUp {
+  display: flex;
+  color: var(--color-success-text);
+}
+.trendDown {
+  display: flex;
+  color: var(--color-danger-text);
+}
+
+.tssBox {
+  margin-top: 12px;
+  padding: 10px 12px;
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.tssLine {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: var(--fs-2);
+  color: var(--color-fg);
+}
+
+.tssLine b {
+  font-weight: 600;
+}
+
+.tssPct {
+  color: var(--color-fg-muted);
+}
+
+.tssTrack {
+  margin-top: 8px;
+  height: 6px;
+  background: var(--color-border-subtle);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.tssFill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--color-brand);
+}
+
+.segments {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: 8px;
+  margin-top: 12px;
+}
+
+.segment {
+  flex: 1;
+  height: 8px;
+  border-radius: 999px;
+}
+
+/* ──────────────────────────────────────────────────────────  Tira de días */
+.strip {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 5px;
+}
+
+.day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-height: var(--touch);
+  padding: 7px 2px 6px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-2);
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.dayOn {
+  border-color: var(--color-brand);
+  background: var(--color-brand-soft);
+}
+
+.dayWd {
+  font-size: var(--fs-1);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-fg-subtle);
+}
+
+/**
+ * El día SELECCIONADO cambia el sustrato: `--color-brand-soft` sobre
+ * `--color-bg` oscurece el fondo lo justo para que `--color-fg-subtle` caiga a
+ * 4.31:1 en tema claro (medido), por debajo de AA. Sube un nivel de la
+ * jerarquía de texto solo en ese estado: 6.31:1. Es el mismo error de método
+ * que ya arregló `--color-fg-subtle` en su día — medir contra UNA superficie
+ * y olvidar que el tinte desplaza el fondo real.
+ */
+.dayOn .dayWd {
+  color: var(--color-fg-muted);
+}
+
+.dayNum {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  font-size: var(--fs-4);
+  font-weight: 600;
+  color: var(--color-fg);
+}
+
+.dayNumToday {
+  background: var(--color-brand-solid);
+  color: var(--color-brand-fg);
+}
+
+.dayBarBox {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: 38px;
+}
+
+.dayBar {
+  width: 8px;
+  border-radius: 999px 999px 2px 2px;
+}
+
+.dayDur {
+  font-size: var(--fs-1);
+  min-height: 13px;
+  white-space: nowrap;
+  color: var(--color-fg-muted);
+}
+
+/* ────────────────────────────────────────────────────────────────  Hero */
+.focusLabel {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 9px;
+  font-size: var(--fs-1);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--color-brand-text);
+}
+
+.hero {
+  position: relative;
+  overflow: hidden;
+  padding: 16px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.06);
+}
+
+/* El resplandor de disciplina del prototipo. Decorativo: no lleva
+ * información que no esté también en el icono. */
+.heroGlow {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 70%;
+  height: 150px;
+  pointer-events: none;
+  background: radial-gradient(
+    120% 120% at 100% 0%,
+    color-mix(in srgb, var(--disc) 15%, transparent),
+    transparent 70%
+  );
+}
+
+.heroInner {
+  position: relative;
+}
+
+.heroTop {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+
+.heroWhen {
+  font-size: var(--fs-1);
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--color-fg-muted);
+}
+
+.heroTitle {
+  margin: 12px 0 0;
+  font-size: var(--fs-8);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.12;
+  text-wrap: pretty;
+}
+
+.heroDesc {
+  margin: 7px 0 0;
+  font-size: var(--fs-4);
+  line-height: 1.45;
+  color: var(--color-fg-muted);
+  text-wrap: pretty;
+}
+
+.targets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 24px;
+  margin-top: 14px;
+  padding: 12px 0;
+  border-top: 1px solid var(--color-border-subtle);
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.target {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.targetLabel {
+  font-size: var(--fs-1);
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--color-fg-subtle);
+}
+
+.targetValue {
+  font-size: var(--fs-6);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+/**
+ * `WorkoutProfile` trae la altura clavada en su clase (`h-[64px]`) y no expone
+ * un `style`, así que la altura del prototipo (96px) se impone desde fuera.
+ * No se toca el componente: lo usan ya cuatro pantallas de la app.
+ */
+.profile {
+  margin-top: 14px;
+}
+
+.profile svg {
+  height: 96px;
+}
+
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-top: 13px;
+}
+
+.step {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--fs-3);
+  color: var(--color-fg);
+}
+
+.stepDot {
+  flex-shrink: 0;
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+}
+
+.stepReps {
+  font-weight: 700;
+}
+
+.stepLabel {
+  color: var(--color-fg-muted);
+}
+
+.heroActions {
+  display: flex;
+  gap: 9px;
+  margin-top: 16px;
+}
+
+.primary {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 48px;
+  border: none;
+  border-radius: var(--radius-lg);
+  background: var(--color-brand-solid);
+  color: var(--color-brand-fg);
+  font-family: inherit;
+  font-size: var(--fs-5);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  min-width: var(--touch);
+  padding: 0 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-fg);
+  font-family: inherit;
+  font-size: var(--fs-5);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+/* ─────────────────────────────────────────────────────────  Resto semana */
+.sectionLabel {
+  margin-bottom: 11px;
+  font-size: var(--fs-1);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-fg-subtle);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  min-height: 60px;
+  padding: 11px 12px;
+  text-align: left;
+  border: 1px solid var(--color-border);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.rowMain {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.rowTitle {
+  font-size: var(--fs-4);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--color-fg);
+}
+
+.rowMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+}
+
+.rowWhen {
+  font-size: var(--fs-1);
+  font-weight: 500;
+  color: var(--color-fg-subtle);
+}
+
+.rowSide {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+}
+
+.rowDur {
+  font-size: var(--fs-2);
+  font-weight: 600;
+  color: var(--color-fg);
+}
+
+.rowDist {
+  font-size: var(--fs-1);
+  color: var(--color-fg-subtle);
+}
+
+/* ───────────────────────────────────────────────────  Hoja de feedback */
+.sheetHead {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.sheetTitle {
+  font-size: var(--fs-5);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.sheetWhen {
+  font-size: var(--fs-2);
+  color: var(--color-fg-subtle);
+}
+
+.fieldLabel {
+  display: block;
+  margin-bottom: 8px;
+  font-size: var(--fs-1);
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--color-fg-subtle);
+}
+
+.rpeGrid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 5px;
+  margin-bottom: 6px;
+}
+
+.rpe {
+  min-height: var(--touch);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 9px;
+  background: var(--color-surface-2);
+  color: var(--color-fg-muted);
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-size: var(--fs-4);
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0;
+}
+
+.rpeOn {
+  border-color: var(--color-brand-solid);
+  background: var(--color-brand-solid);
+  color: var(--color-brand-fg);
+}
+
+.rpeHint {
+  display: block;
+  margin-bottom: 16px;
+  font-size: var(--fs-2);
+  color: var(--color-fg-muted);
+}
+
+.feelings {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.feeling {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 60px;
+  padding: 0;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-2);
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.feelingOn {
+  border-color: var(--color-brand);
+  background: var(--color-brand-soft);
+}
+
+.feelingEmoji {
+  font-size: var(--fs-7);
+  line-height: 1;
+}
+
+.feelingLabel {
+  font-size: var(--fs-1);
+  font-weight: 600;
+  color: var(--color-fg-subtle);
+}
+
+.feelingOn .feelingLabel {
+  color: var(--color-brand-text);
+}
+
+/**
+ * El prototipo pone este campo a 13px. iOS Safari hace zoom al enfocar
+ * cualquier campo por debajo de 16px y el salto te saca de la hoja: va a
+ * `--fs-5`, que vale 16 exactos.
+ */
+.note {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 72px;
+  margin-bottom: 18px;
+  padding: 11px 13px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-2);
+  color: var(--color-fg);
+  font-family: inherit;
+  font-size: var(--fs-5);
+  line-height: 1.45;
+  resize: none;
+  outline: none;
+}
+
+.note::placeholder {
+  color: var(--color-fg-subtle);
+}
+
+.note:focus {
+  border-color: var(--color-brand);
+}
+
+.sheetActions {
+  display: flex;
+  gap: 9px;
+}
+
+.sheetCancel {
+  min-height: 50px;
+  min-width: var(--touch);
+  padding: 0 20px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-fg-muted);
+  font-family: inherit;
+  font-size: var(--fs-5);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.sheetSave {
+  flex: 1;
+  min-height: 50px;
+  border: none;
+  border-radius: var(--radius-lg);
+  background: var(--color-brand-solid);
+  color: var(--color-brand-fg);
+  font-family: inherit;
+  font-size: var(--fs-5);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* ───────────────────────────────────────────────────  Pantallas en obra */
+.stub {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin: 40px 16px;
+  padding: 40px 20px;
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-lg);
+  text-align: center;
+}
+
+.stubTitle {
+  font-size: var(--fs-4);
+  font-weight: 600;
+}
+
+.stubText {
+  font-size: var(--fs-3);
+  line-height: 1.45;
+  color: var(--color-fg-muted);
+  text-wrap: pretty;
+}

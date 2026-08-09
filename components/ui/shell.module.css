@@ -1,0 +1,256 @@
+/**
+ * Chrome de la app-móvil: AppShell, TabBar, PushScreen, Sheet y Toast.
+ *
+ * Las cuatro piezas comparten hoja porque comparten el mismo marco: se apilan
+ * DENTRO del shell (`position:absolute` sobre él), no sobre el viewport. Eso
+ * es lo que permite que el banco de pruebas las meta en un marco de 402×874 y
+ * se vean donde se van a ver de verdad, en vez de escaparse a la esquina de la
+ * ventana.
+ *
+ * Regla dura en todo el fichero: ningún control por debajo de `--touch`
+ * (44px). El prototipo traía once que no llegaban.
+ */
+
+/* ─────────────────────────────────────────────────────────────  AppShell */
+.shell {
+  /* Insets de seguridad. El valor real lo pone el dispositivo; el banco de
+   * pruebas los sobreescribe para simular la barra de estado del iPhone. */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--color-bg);
+  color: var(--color-fg);
+  font-feature-settings: "tnum" 1;
+}
+
+.scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+}
+
+/**
+ * Cabecera. 56px de ALTO ÚTIL (el mínimo cómodo para un título y dos
+ * controles de 44px), más el inset de la barra de estado por encima: si se
+ * sumaran los dos en una sola medida, en un móvil con notch la cabecera se
+ * comería 100px y en el navegador 56px, y el diseño solo cuadraría en uno.
+ */
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  flex-shrink: 0;
+  padding: calc(var(--safe-top) + 8px) 16px 10px;
+  background: var(--color-bg);
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.headerRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 56px;
+}
+
+/* ───────────────────────────────────────────────────────────────  TabBar */
+.tabs {
+  flex-shrink: 0;
+  display: flex;
+  align-items: stretch;
+  padding-bottom: var(--safe-bottom);
+  /* El color-mix + blur es del prototipo: la barra deja entrever el contenido
+   * que pasa por debajo sin dejar de ser una superficie. */
+  background: color-mix(in srgb, var(--color-surface) 92%, transparent);
+  backdrop-filter: blur(16px);
+  border-top: 1px solid var(--color-border);
+}
+
+.tab {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: var(--touch);
+  padding: 8px 0 6px;
+  border: none;
+  background: none;
+  font-family: inherit;
+  /* El prototipo pone 9.5px aquí. Es el texto más pequeño de toda la app y va
+   * en el control que más se usa: sube al primer escalón de la rampa. */
+  font-size: var(--fs-1);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--color-fg-subtle);
+  cursor: pointer;
+}
+
+.tabOn {
+  color: var(--color-brand-text);
+}
+
+.tabIcon {
+  display: flex;
+  width: 21px;
+  height: 21px;
+}
+
+/* ────────────────────────────────────────────────────────────  PushScreen */
+.push {
+  position: absolute;
+  inset: 0;
+  z-index: 62;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-bg);
+  animation: pushIn 0.22s ease-out;
+}
+
+.pushHeader {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: calc(var(--safe-top) + 8px) 12px 10px;
+  border-bottom: 1px solid var(--color-border-subtle);
+  background: var(--color-bg);
+}
+
+/**
+ * Botón «atrás». En el prototipo mide 40px de alto y es, con diferencia, el
+ * control más pulsado de la app. Sube a 44 SIN agrandar la flecha ni la
+ * etiqueta: lo que crece es el área, con relleno transparente.
+ */
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-height: var(--touch);
+  min-width: var(--touch);
+  padding: 0 10px;
+  margin-left: -10px;
+  border: none;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--color-brand-text);
+  font-family: inherit;
+  font-size: var(--fs-5);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.pushTitle {
+  margin-left: auto;
+  margin-right: 12px;
+  font-size: var(--fs-5);
+  font-weight: 600;
+}
+
+.pushBody {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px 16px calc(24px + var(--safe-bottom));
+}
+
+/* ──────────────────────────────────────────────────────────────────  Sheet */
+.sheetLayer {
+  position: absolute;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.scrim {
+  position: absolute;
+  inset: 0;
+  border: none;
+  padding: 0;
+  background: rgb(0 0 0 / 0.45);
+  animation: shellFade 0.2s ease-out;
+  cursor: pointer;
+}
+
+.sheet {
+  position: relative;
+  max-height: 92%;
+  overflow-y: auto;
+  padding: 10px 18px calc(30px + var(--safe-bottom));
+  background: var(--color-surface);
+  border-radius: 22px 22px 0 0;
+  box-shadow: 0 -12px 40px rgb(0 0 0 / 0.28);
+  animation: sheetUp 0.28s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.grabber {
+  display: block;
+  width: 38px;
+  height: 5px;
+  margin: 0 auto 14px;
+  border-radius: 999px;
+  background: var(--color-border);
+}
+
+/* ──────────────────────────────────────────────────────────────────  Toast */
+.toast {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  /* Por encima de la barra de pestañas, nunca tapándola. */
+  bottom: calc(var(--safe-bottom) + 84px);
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 12px 14px;
+  border-radius: var(--radius-lg);
+  /* Inversión de la superficie: el tema oscuro lo resuelve `light-dark()` en
+   * los propios tokens, así que aquí no hace falta un par de colores. */
+  background: var(--color-fg);
+  color: var(--color-bg);
+  font-size: var(--fs-3);
+  font-weight: 500;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.3);
+  animation: shellFade 0.2s ease-out;
+  pointer-events: none;
+}
+
+@keyframes sheetUp {
+  from {
+    transform: translateY(102%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+@keyframes shellFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes pushIn {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
