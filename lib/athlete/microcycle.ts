@@ -27,6 +27,15 @@ interface RawMicrocycleRow {
 }
 
 /**
+ * Resultado discriminado de `fetchCurrentMicrocycleTargetResult`.
+ * `ok: true` + `data: null` significa "no hay microciclo para esa semana" —
+ * situación válida, no un error. `ok: false` indica fallo de BD.
+ */
+export type FetchMicrocycleResult =
+  | { ok: true; data: CurrentMicrocycleTarget | null }
+  | { ok: false; error: string };
+
+/**
  * Devuelve el microciclo activo para el atleta y la semana dada.
  *
  * Une `microcycles → mesocycles → periodizations` filtrando por
@@ -39,12 +48,39 @@ interface RawMicrocycleRow {
  *   - El atleta no tiene microciclo para ese lunes.
  *
  * `targetTss` puede ser `null` aunque haya microciclo (= coach no lo fijó).
+ *
+ * Envuelve `fetchCurrentMicrocycleTargetResult`, que es la implementación
+ * ÚNICA (una sola copia del `.select()` con sus embeds): aquí el fallo de BD se
+ * colapsa a `null`, indistinguible de "no hay microciclo", y por eso se
+ * registra.
  */
 export async function fetchCurrentMicrocycleTarget(
   supabase: SupabaseClient<Database>,
   athleteId: string,
   weekStartIso: string,
 ): Promise<CurrentMicrocycleTarget | null> {
+  const res = await fetchCurrentMicrocycleTargetResult(
+    supabase,
+    athleteId,
+    weekStartIso,
+  );
+  if (res.ok) return res.data;
+  console.error("[fetchCurrentMicrocycleTarget]", res.error);
+  return null;
+}
+
+/**
+ * Implementación única, en forma de Result.
+ *
+ * - `{ ok: true, data: CurrentMicrocycleTarget }` → microciclo encontrado
+ * - `{ ok: true, data: null }` → no hay microciclo para esa semana (válido)
+ * - `{ ok: false, error: string }` → fallo de BD distinguible del "sin datos"
+ */
+export async function fetchCurrentMicrocycleTargetResult(
+  supabase: SupabaseClient<Database>,
+  athleteId: string,
+  weekStartIso: string,
+): Promise<FetchMicrocycleResult> {
   const { data, error } = await supabase
     .from("microcycles")
     .select(
@@ -62,21 +98,23 @@ export async function fetchCurrentMicrocycleTarget(
     .maybeSingle();
 
   if (error) {
-    console.error("[fetchCurrentMicrocycleTarget]", error);
-    return null;
+    return { ok: false, error: error.message };
   }
-  if (!data) return null;
+  if (!data) return { ok: true, data: null };
 
   const raw = data as unknown as RawMicrocycleRow;
-  if (!raw.mesocycles?.periodizations) return null;
+  if (!raw.mesocycles?.periodizations) return { ok: true, data: null };
 
   const phaseName = raw.mesocycles.training_phases?.name ?? null;
   const mesoNotes = raw.mesocycles.notes?.trim() || null;
 
   return {
-    targetTss: raw.target_tss,
-    microcycleId: raw.id,
-    mesocycleLabel: mesoNotes ?? phaseName,
-    weekStart: raw.week_start,
+    ok: true,
+    data: {
+      targetTss: raw.target_tss,
+      microcycleId: raw.id,
+      mesocycleLabel: mesoNotes ?? phaseName,
+      weekStart: raw.week_start,
+    },
   };
 }

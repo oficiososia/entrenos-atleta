@@ -193,8 +193,26 @@ function computeCompliance(args: {
   return { kind, pct, basis };
 }
 
-export async function fetchMyAssignments(
-  range?: { from?: string; to?: string },
+/**
+ * Implementación ÚNICA de la lectura de asignaciones del atleta.
+ *
+ * Las dos variantes públicas (`fetchMyAssignments` y `fetchMyAssignmentsOrThrow`)
+ * se apoyan aquí para que exista UNA sola copia del `.select()` con sus embeds
+ * de PostgREST. El bug más caro de este proyecto fue justamente un embed
+ * ambiguo (PGRST201) que tumbaba la consulta entera: con dos copias, arreglar
+ * una y olvidar la gemela deja rota precisamente la variante que existe para
+ * detectar errores.
+ *
+ * `strictActivities` es el ÚNICO punto donde las dos variantes difieren, y es
+ * deliberado: la segunda query (actividades de Strava) no es crítica para
+ * `fetchMyAssignments` — si falla, el atleta ve sus entrenos sin los
+ * emparejamientos, que es mucho mejor que ver la agenda vacía. La variante
+ * `OrThrow` sí lanza ahí, porque su contrato es "cualquier fallo de BD es
+ * visible".
+ */
+async function loadAssignments(
+  range: { from?: string; to?: string } | undefined,
+  opts: { strictActivities: boolean },
 ): Promise<AthleteAssignment[]> {
   const supabase = await createClient();
 
@@ -233,13 +251,11 @@ export async function fetchMyAssignments(
 
   const assignmentsRes = await assignmentsQuery;
 
-  if (assignmentsRes.error || !assignmentsRes.data) {
-    if (assignmentsRes.error)
-      console.error("[fetchMyAssignments]", assignmentsRes.error);
-    return [];
+  if (assignmentsRes.error) {
+    throw new Error(assignmentsRes.error.message);
   }
 
-  const rawAssignments = assignmentsRes.data as unknown as RawAssignment[];
+  const rawAssignments = (assignmentsRes.data ?? []) as unknown as RawAssignment[];
   const assignmentIds = rawAssignments.map((a) => a.id);
 
   type Joined = StravaActivityLite & {
@@ -254,6 +270,9 @@ export async function fetchMyAssignments(
       .select(ACTIVITY_FIELDS)
       .in("matched_assignment_id", assignmentIds);
     if (activitiesRes.error) {
+      // Ver la nota de `strictActivities` arriba: para la variante tolerante
+      // este fallo NO aborta — se pierden los emparejamientos, no la agenda.
+      if (opts.strictActivities) throw new Error(activitiesRes.error.message);
       console.error("[fetchMyAssignments] activities", activitiesRes.error);
     } else {
       rawActivities = (activitiesRes.data ?? []) as unknown as Joined[];
@@ -361,14 +380,47 @@ export async function fetchMyAssignments(
   );
 }
 
-export async function fetchMyActivitiesForSummary(): Promise<
-  Array<{
-    start_date_local: string;
-    sport_type: string | null;
-    distance_m: number | null;
-    moving_time_s: number | null;
-    total_elevation_gain: number | null;
-  }>
+/**
+ * Las asignaciones del atleta, tolerante a fallos: cualquier error de BD se
+ * registra y se devuelve `[]`. Es lo que consumen las páginas, que prefieren
+ * una agenda vacía a una pantalla de error.
+ */
+export async function fetchMyAssignments(
+  range?: { from?: string; to?: string },
+): Promise<AthleteAssignment[]> {
+  try {
+    return await loadAssignments(range, { strictActivities: false });
+  } catch (e) {
+    console.error("[fetchMyAssignments]", e);
+    return [];
+  }
+}
+
+/**
+ * Igual que `fetchMyAssignments` pero LANZA ante cualquier fallo de BD, para
+ * que un error deje de ser indistinguible de "no hay datos".
+ */
+export async function fetchMyAssignmentsOrThrow(
+  range?: { from?: string; to?: string },
+): Promise<AthleteAssignment[]> {
+  return loadAssignments(range, { strictActivities: true });
+}
+
+/** Fila mínima de actividad que consume el resumen semanal. */
+export interface ActivitySummaryRow {
+  start_date_local: string;
+  sport_type: string | null;
+  distance_m: number | null;
+  moving_time_s: number | null;
+  total_elevation_gain: number | null;
+}
+
+/**
+ * Las últimas 100 actividades del atleta. Implementación única: lanza si la
+ * consulta falla, para que el error no se confunda con "no hay actividades".
+ */
+export async function fetchMyActivitiesForSummaryOrThrow(): Promise<
+  ActivitySummaryRow[]
 > {
   const supabase = await createClient();
   const { data, error } = await supabase
@@ -378,8 +430,22 @@ export async function fetchMyActivitiesForSummary(): Promise<
     )
     .order("start_date_local", { ascending: false })
     .limit(100);
-  if (error || !data) return [];
-  return data;
+  if (error) throw new Error(error.message);
+  return data ?? [];
+}
+
+/**
+ * Variante tolerante: cualquier fallo devuelve `[]`. No loguea — el silencio
+ * es el comportamiento histórico de esta función y no se cambia aquí.
+ */
+export async function fetchMyActivitiesForSummary(): Promise<
+  ActivitySummaryRow[]
+> {
+  try {
+    return await fetchMyActivitiesForSummaryOrThrow();
+  } catch {
+    return [];
+  }
 }
 
 export interface LogAssignmentParams {
@@ -408,6 +474,22 @@ export interface LogAssignmentParams {
 export async function fetchNextScheduledDate(
   fromIso: string,
 ): Promise<string | null> {
+  try {
+    return await fetchNextScheduledDateOrThrow(fromIso);
+  } catch (e) {
+    console.error("[fetchNextScheduledDate]", e);
+    return null;
+  }
+}
+
+/**
+ * Implementación única de lo anterior: lanza en vez de devolver `null` en caso
+ * de error. `null` sigue siendo un resultado válido cuando no hay ningún
+ * entreno programado por delante.
+ */
+export async function fetchNextScheduledDateOrThrow(
+  fromIso: string,
+): Promise<string | null> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("workout_assignments")
@@ -418,8 +500,7 @@ export async function fetchNextScheduledDate(
     .maybeSingle();
 
   if (error) {
-    console.error("[fetchNextScheduledDate]", error);
-    return null;
+    throw new Error(error.message);
   }
   return data?.scheduled_date ?? null;
 }

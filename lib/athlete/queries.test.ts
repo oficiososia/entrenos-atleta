@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, type Mock } from "vitest";
 
 /**
  * Contrato de `logAssignment` con la RPC `athlete_log_assignment`.
@@ -19,7 +19,13 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 
 vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }));
 
-import { logAssignment } from "@/lib/athlete/queries";
+import {
+  logAssignment,
+  fetchMyAssignments,
+  fetchMyAssignmentsOrThrow,
+  fetchNextScheduledDateOrThrow,
+  fetchMyActivitiesForSummaryOrThrow,
+} from "@/lib/athlete/queries";
 import { createClient } from "@/lib/supabase/server";
 
 const ID = "11111111-2222-3333-4444-555555555555";
@@ -103,5 +109,190 @@ describe("logAssignment", () => {
       p_rpe: 7,
       p_feeling: "good",
     });
+  });
+});
+
+/* ------------------------------------------------------------------ */
+/* Helpers para query encadenada                                        */
+/* ------------------------------------------------------------------ */
+
+type QueryResult = { data: unknown; error: unknown };
+
+/**
+ * Construye un objeto que simula una query de Supabase encadenada
+ * (`.from().select().gte()...`). Cada método devuelve el mismo objeto para
+ * permitir el encadenado; cuando se hace `await chain` se resuelve con
+ * `result`.
+ */
+function makeChain(result: QueryResult) {
+  const methods = [
+    "select",
+    "gte",
+    "lte",
+    "order",
+    "limit",
+    "maybeSingle",
+    "in",
+    "eq",
+    "single",
+    "gt",
+  ] as const;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const chain: any = {};
+  for (const m of methods) {
+    chain[m] = vi.fn(() => chain);
+  }
+  // Make it thenable (awaitable)
+  chain.then = (
+    resolve: (v: QueryResult) => unknown,
+    reject: (e: unknown) => unknown,
+  ) => Promise.resolve(result).then(resolve, reject);
+  return chain;
+}
+
+/** Instala un cliente cuyo `from()` siempre devuelve `chain`. */
+function installChain(result: QueryResult) {
+  const chain = makeChain(result);
+  const from = vi.fn(() => chain);
+  vi.mocked(createClient).mockResolvedValue(
+    { from } as unknown as Awaited<ReturnType<typeof createClient>>,
+  );
+  return { from, chain };
+}
+
+/* ------------------------------------------------------------------ */
+/* fetchMyAssignmentsOrThrow                                            */
+/* ------------------------------------------------------------------ */
+
+describe("fetchMyAssignmentsOrThrow", () => {
+  it("lanza cuando la BD devuelve error", async () => {
+    installChain({ data: null, error: { message: "DB error" } });
+    await expect(fetchMyAssignmentsOrThrow()).rejects.toThrow("DB error");
+  });
+
+  it("devuelve los datos cuando la BD no falla (sin actividades vinculadas)", async () => {
+    // Primera llamada: assignments (vacía → no hace segunda llamada)
+    installChain({ data: [], error: null });
+    const result = await fetchMyAssignmentsOrThrow();
+    expect(result).toEqual([]);
+  });
+});
+
+/* ------------------------------------------------------------------ */
+/* La asimetría deliberada de las dos variantes                         */
+/* ------------------------------------------------------------------ */
+
+/**
+ * `fetchMyAssignments` y `fetchMyAssignmentsOrThrow` comparten una única
+ * implementación (`loadAssignments`), y el ÚNICO punto en que difieren es qué
+ * hacen si falla la SEGUNDA query, la de `strava_activities`:
+ *
+ *   - la tolerante sigue adelante y devuelve las asignaciones sin matches,
+ *   - la `OrThrow` lanza, porque su contrato es "todo fallo de BD es visible".
+ *
+ * Este bloque fija esa asimetría. Sin él, unificar las dos funciones sobre la
+ * que lanza haría que la agenda del atleta se vaciara entera cada vez que
+ * fallase la consulta de actividades, que es un dato accesorio.
+ */
+describe("fetchMyAssignments vs OrThrow cuando falla SOLO la query de actividades", () => {
+  const ASSIGNMENT_ROW = {
+    id: "asg-1",
+    scheduled_date: "2026-01-10",
+    scheduled_time: null,
+    status: "planned",
+    athlete_feedback: null,
+    athlete_rpe: null,
+    athlete_feeling: null,
+    custom_description: "Rodaje suave 45'",
+    workouts: null,
+    workout_sessions: null,
+    strength_session_items: null,
+  };
+
+  /** 1ª llamada a `from()` → assignments OK; 2ª → actividades con error. */
+  function installActivitiesFailure() {
+    let call = 0;
+    const from = vi.fn(() => {
+      call++;
+      if (call === 1) return makeChain({ data: [ASSIGNMENT_ROW], error: null });
+      return makeChain({ data: null, error: { message: "activities boom" } });
+    });
+    vi.mocked(createClient).mockResolvedValue(
+      { from } as unknown as Awaited<ReturnType<typeof createClient>>,
+    );
+  }
+
+  it("la tolerante SIGUE devolviendo las asignaciones (no `[]`), sin matches", async () => {
+    installActivitiesFailure();
+
+    const result = await fetchMyAssignments();
+
+    expect(result).toHaveLength(1);
+    expect(result[0].id).toBe("asg-1");
+    expect(result[0].strava_matches).toEqual([]);
+    expect(console.error).toHaveBeenCalledWith(
+      "[fetchMyAssignments] activities",
+      expect.objectContaining({ message: "activities boom" }),
+    );
+  });
+
+  it("la variante OrThrow sí lanza", async () => {
+    installActivitiesFailure();
+
+    await expect(fetchMyAssignmentsOrThrow()).rejects.toThrow("activities boom");
+  });
+});
+
+/* ------------------------------------------------------------------ */
+/* fetchNextScheduledDateOrThrow                                        */
+/* ------------------------------------------------------------------ */
+
+describe("fetchNextScheduledDateOrThrow", () => {
+  it("lanza cuando la BD devuelve error", async () => {
+    installChain({ data: null, error: { message: "connection refused" } });
+    await expect(fetchNextScheduledDateOrThrow("2026-01-01")).rejects.toThrow(
+      "connection refused",
+    );
+  });
+
+  it("devuelve null cuando no hay entrenos programados (dato válido)", async () => {
+    installChain({ data: null, error: null });
+    const result = await fetchNextScheduledDateOrThrow("2026-01-01");
+    expect(result).toBeNull();
+  });
+
+  it("devuelve la fecha del próximo entreno", async () => {
+    installChain({
+      data: { scheduled_date: "2026-01-15" },
+      error: null,
+    });
+    const result = await fetchNextScheduledDateOrThrow("2026-01-01");
+    expect(result).toBe("2026-01-15");
+  });
+});
+
+/* ------------------------------------------------------------------ */
+/* fetchMyActivitiesForSummaryOrThrow                                  */
+/* ------------------------------------------------------------------ */
+
+describe("fetchMyActivitiesForSummaryOrThrow", () => {
+  it("lanza cuando la BD devuelve error", async () => {
+    installChain({ data: null, error: { message: "timeout" } });
+    await expect(fetchMyActivitiesForSummaryOrThrow()).rejects.toThrow("timeout");
+  });
+
+  it("devuelve los datos cuando la BD no falla", async () => {
+    const rows = [
+      {
+        start_date_local: "2026-01-10T08:00:00",
+        sport_type: "Run",
+        distance_m: 10000,
+        moving_time_s: 3600,
+        total_elevation_gain: 50,
+      },
+    ];
+    installChain({ data: rows, error: null });
+    const result = await fetchMyActivitiesForSummaryOrThrow();
+    expect(result).toEqual(rows);
   });
 });

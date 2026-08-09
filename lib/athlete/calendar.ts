@@ -167,7 +167,40 @@ function computeCompliance(
   return { kind: "off", pct };
 }
 
+/**
+ * El mes del calendario, tolerante a fallos.
+ *
+ * Envuelve `fetchCalendarMonthOrThrow` — que es la implementación ÚNICA, con
+ * una sola copia de cada `.select()` con sus embeds de PostgREST. Ante un fallo
+ * devuelve un `CalendarMonth` VÁLIDO pero vacío: `weekTotals` y la página
+ * iteran `days` sin comprobar nada, así que la estructura tiene que estar bien
+ * formada aunque no haya datos.
+ */
 export async function fetchCalendarMonth(
+  year: number,
+  month: number,
+): Promise<CalendarMonth> {
+  const { first, last } = monthRange(year, month);
+  try {
+    return await fetchCalendarMonthOrThrow(year, month);
+  } catch (e) {
+    console.error("[fetchCalendarMonth]", e);
+    return {
+      year,
+      month,
+      firstDay: first,
+      lastDay: last,
+      days: new Map<string, CalendarDay>(),
+    };
+  }
+}
+
+/**
+ * Implementación ÚNICA del mes del calendario: lanza si alguna de las dos
+ * queries de BD falla, en vez de continuar silenciosamente con datos vacíos.
+ * `fetchCalendarMonth` la envuelve para la variante tolerante.
+ */
+export async function fetchCalendarMonthOrThrow(
   year: number,
   month: number,
 ): Promise<CalendarMonth> {
@@ -193,9 +226,9 @@ export async function fetchCalendarMonth(
       .lte("start_date_local", `${last}T23:59:59`),
   ]);
 
-  // Pairing is persistent: strava_activities.matched_assignment_id is set by
-  // the auto_match_activity_to_assignment trigger. Bucket activities by that
-  // FK rather than re-deriving by date+discipline at read time.
+  if (aRes.error) throw new Error(aRes.error.message);
+  if (sRes.error) throw new Error(sRes.error.message);
+
   const activitiesByAssignment = new Map<string, CalendarActivity[]>();
   const looseByDate = new Map<string, CalendarActivity[]>();
   for (const a of (sRes.data ?? []) as RawActivity[]) {
@@ -263,7 +296,6 @@ export async function fetchCalendarMonth(
     });
   }
 
-  // Actividades sin assignment emparejado (matched_assignment_id IS NULL).
   for (const [date, list] of looseByDate) {
     for (const a of list) dayOf(date).loose_activities.push(a);
   }
