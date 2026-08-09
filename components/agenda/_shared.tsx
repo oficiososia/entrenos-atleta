@@ -95,7 +95,13 @@ export function StravaLink({ match }: { match: StravaActivityLite }) {
     <Link href={`/strava/actividad/${match.id}`} className={styles.strava}>
       <SportIcon discipline={disc} className="size-3.5" aria-hidden />
       <span style={{ fontWeight: 600 }}>Strava</span>
-      <span style={{ color: "var(--color-fg-subtle)" }}>·</span>
+      {/* Separador decorativo. Iba en `--color-fg-subtle` y sobre el tinte de
+          `--color-brand-soft` medía 4.48:1 en claro — por debajo de AA por dos
+          centésimas. Sube un nivel de la jerarquía y se marca `aria-hidden`
+          para que el lector de pantalla no lea un punto suelto. */}
+      <span aria-hidden style={{ color: "var(--color-fg-muted)" }}>
+        ·
+      </span>
       <span className={styles.stravaName}>{match.name ?? "Actividad"}</span>
       <ExternalLink className="size-3" aria-hidden />
     </Link>

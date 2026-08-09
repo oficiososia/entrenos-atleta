@@ -30,6 +30,22 @@
   --color-brand-solid: oklch(0.53 0.15 286);
   --color-brand-solid-hover: oklch(0.47 0.15 286);
 
+  /* Tinta de TEXTO de marca cuando el texto va sobre un relleno TINTADO al
+   * 10-16% (`--color-brand-soft`): el chip «Strava · <actividad>» y el badge
+   * «Principal». Misma distinción que en la familia `--color-*-text`: `-text`
+   * es para texto sobre un tinte (el fondo REAL sigue siendo la superficie,
+   * el tinte solo la desplaza un poco), mientras que `-fg` es la tinta para
+   * encima de un relleno SÓLIDO (ahí manda `--color-brand-fg`).
+   * En claro NO basta con reusar `--color-brand`. Con L=0.53 el tinte sobre
+   * `--color-surface` da 4.72:1 (pasa), pero ese MISMO tinte sobre
+   * `--color-surface-2` se queda en 4.31:1 y FALLA — y surface-2 es donde
+   * viven el chip del badge y las celdas de la tira. Es el mismo error de
+   * método que arrastraba `--color-fg-subtle`: medir contra una sola
+   * superficie. Barrido y medido en las cinco combinaciones a L=0.515:
+   * 5.02:1 sobre el tinte en surface, 4.58:1 sobre el tinte en surface-2,
+   * 5.91:1 sobre surface, 5.38:1 sobre surface-2 y 5.66:1 sobre bg. */
+  --color-brand-text: oklch(0.515 0.15 286);
+
   /* Naranja de Strava: afordancia EXTERNA, no marca. Su único uso legítimo
    * es señalar «esto te lleva a Strava» (botón «Ver en Strava», origen de
    * una actividad importada). Nunca como color de acción propia.
@@ -53,7 +69,18 @@
   /* Texto */
   --color-fg: #09090b;
   --color-fg-muted: #52525b;
-  --color-fg-subtle: #71717a; /* 4.84:1 sobre #ffffff — AA ✓ */
+  /* Tercer nivel de la jerarquía de texto (fg > fg-muted > fg-subtle).
+   * Era #71717a, y el comentario solo lo medía contra `--color-surface`
+   * (#ffffff, 4.84:1 ✓) — nunca contra `--color-surface-2`. Ahí es donde
+   * FALLABA: 4.40:1 sobre #f4f4f5, por debajo del mínimo AA de 4.5:1. Y
+   * `--color-surface-2` es justo el fondo de la tira de días (`.dayWd`,
+   * `.dayRest`) y de las métricas de la tarjeta expandida (`.dmH`, `.dmNone`):
+   * ~34 nodos de texto reales, no un caso de laboratorio.
+   * #6b6b73 se mide ahora contra las TRES superficies: 5.28:1 sobre
+   * `--color-surface`, 4.81:1 sobre `--color-surface-2` y 5.06:1 sobre
+   * `--color-bg`. Sigue por debajo de `--color-fg-muted`, así que la
+   * jerarquía de tres niveles se conserva. */
+  --color-fg-subtle: #6b6b73;
 
   /* Estado */
   --color-success: #22c55e;
@@ -112,11 +139,26 @@
    * aviso/fuera-de-rango ya cumplían en oscuro con el tono base sin
    * tocarlo; peligro e info sí necesitaron aclararse porque el rojo y el
    * azul pesan menos que el verde o el ámbar en la fórmula de luminancia
-   * relativa (0.2126R + 0.7152G + 0.0722B). */
+   * relativa (0.2126R + 0.7152G + 0.0722B).
+   *
+   * CORRECCIÓN posterior: esas cifras se midieron contra la superficie
+   * DESNUDA, y el badge nunca pinta ahí — pinta sobre su propio chip tintado
+   * al 10%, que ya oscurece (o aclara) el fondo unos décimas de punto. Medido
+   * sobre el chip real, peligro (claro) e info (oscuro) se caían por debajo de
+   * 4.5:1 y se han recalibrado; ver la nota junto a cada uno. La regla para
+   * quien venga: mide contra el fondo COMPUESTO que verá el ojo, no contra el
+   * token de superficie. */
   --color-success-text: #147739;
   --color-warning-text: #915e06;
   --color-offrange-text: #af4a04;
-  --color-danger-text: #d01212;
+  /* Peligro se oscurece de #d01212 a #c30000. Las medidas de arriba se
+   * tomaron contra la superficie DESNUDA, y el badge nunca pinta ahí: pinta
+   * sobre su propio chip tintado al 10%, que ya oscurece el fondo. Medido
+   * sobre el chip: #d01212 daba 4.87:1 sobre `--color-surface`, 4.46:1 sobre
+   * `--color-surface-2` y 4.05:1 dentro de la GoalCard (donde el chip se
+   * compone sobre `--color-brand-soft`, no sobre la superficie) — los dos
+   * últimos por debajo de AA. Con #c30000: 5.54 / 5.07 / 4.60. */
+  --color-danger-text: #c30000;
   --color-info-text: #0b5ee7;
 
   /* ---------------------------------------------------------------------
@@ -215,6 +257,16 @@
     --color-brand-solid: oklch(0.56 0.16 286);
     --color-brand-solid-hover: oklch(0.51 0.16 286);
 
+    /* Aquí el acento SÍ se queda corto: `--color-brand` como texto sobre
+     * `--color-brand-soft` (el tinte al 16% compuesto sobre la superficie) da
+     * 4.33:1, por debajo del mínimo AA de 4.5:1 — y ese es el fondo del chip
+     * de Strava y del badge «Principal». Barriendo la luminosidad, 0.73 es el
+     * primer valor con margen real: 5.73:1 sobre `--color-brand-soft`,
+     * 7.20:1 sobre `--color-surface` y 6.05:1 sobre `--color-surface-2`.
+     * El croma baja de 0.16 a 0.12 porque a esa luminosidad el violeta
+     * saturado se sale del gamut y se lee lavado. */
+    --color-brand-text: oklch(0.73 0.12 286);
+
     --color-bg: #09090b;
     --color-surface: #18181b;
     --color-surface-2: #27272a;
@@ -222,11 +274,18 @@
     --color-border-subtle: #27272a;
     --color-fg: #fafafa;
     --color-fg-muted: #a1a1aa;
-    /* Era #71717a → 3.66:1 sobre #18181b: FALLABA WCAG AA (mín. 4.5:1) y era
-     * el color de ejes, leyendas y unidades, justo lo que más cuesta leer.
-     * #8b8b94 da 5.25:1 y sigue por debajo de `--color-fg-muted` (6.91:1),
-     * así que la jerarquía de tres niveles se conserva. */
-    --color-fg-subtle: #8b8b94;
+    /* Tercer nivel de la jerarquía de texto (fg > fg-muted > fg-subtle).
+     * Primero fue #71717a → 3.66:1 sobre #18181b: fallaba WCAG AA de calle.
+     * Después #8b8b94, que SÍ pasaba sobre `--color-surface` (5.25:1) — pero
+     * ese era el único fondo que se midió. Sobre `--color-surface-2` (#27272a)
+     * se quedaba en 4.41:1, por debajo del mínimo de 4.5:1, y `surface-2` es
+     * exactamente donde viven la tira de días (`.dayWd`, `.dayRest`) y las
+     * etiquetas de métrica de la tarjeta expandida (`.dmH`, `.dmNone`).
+     * #94949d se mide contra las TRES superficies: 5.89:1 sobre
+     * `--color-surface`, 4.95:1 sobre `--color-surface-2` y 6.61:1 sobre
+     * `--color-bg`. Sigue por debajo de `--color-fg-muted` (6.91:1), así que
+     * la jerarquía de tres niveles se conserva. */
+    --color-fg-subtle: #94949d;
 
     /* Ver el comentario junto a la definición en claro (`--color-*-text`
      * arriba en `:root`). En oscuro, éxito/aviso/fuera-de-rango YA pasan AA
@@ -239,7 +298,11 @@
     --color-warning-text: #f59e0b;
     --color-offrange-text: #f97316;
     --color-danger-text: #f26c6c;
-    --color-info-text: #5895f7;
+    /* Info se aclara un punto (#5895f7 → #5b98fa) por la misma razón que
+     * peligro en claro: medido sobre el CHIP tintado, no sobre la superficie
+     * desnuda, se quedaba en 4.45:1 sobre `--color-surface-2` — justo por
+     * debajo de AA. Ahora 5.48:1 sobre surface y 4.61:1 sobre surface-2. */
+    --color-info-text: #5b98fa;
 
     /* Z8 se aclara en oscuro (#f43f5e) para no empastarse con el fondo; a
      * ese tono la tinta que pasa AA es la oscura (4.64:1), no el blanco. */
@@ -279,6 +342,7 @@
   --color-brand-fg: var(--color-brand-fg);
   --color-brand-solid: var(--color-brand-solid);
   --color-brand-solid-hover: var(--color-brand-solid-hover);
+  --color-brand-text: var(--color-brand-text);
   --color-strava: var(--color-strava);
   --color-strava-fg: var(--color-strava-fg);
   --color-success: var(--color-success);
