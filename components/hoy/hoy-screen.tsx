@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   Activity,
@@ -227,12 +227,26 @@ function WeekCard({ view }: { view: HoyView }) {
 /* ──────────────────────────────────────────────────────────  Tira de días */
 
 function DayStrip({ view }: { view: HoyView }) {
+  const activeRef = useRef<HTMLAnchorElement | null>(null);
+
+  // Al montar (y cada vez que cambie el día en foco), centra la celda activa
+  // dentro del contenedor con scroll. `block:"nearest"` evita que la página
+  // se mueva verticalmente; `inline:"center"` centra la celda horizontalmente.
+  useEffect(() => {
+    activeRef.current?.scrollIntoView({
+      behavior: "instant",
+      block: "nearest",
+      inline: "center",
+    });
+  }, [view.days]);
+
   return (
     <nav className={styles.strip} aria-label="Días de la semana">
       {view.days.map((d) => {
         // Un segundo toque sobre el día ya seleccionado quita el filtro — la
         // misma regla que tenía la tira anterior.
         const href = d.isFocused ? "/" : `/?day=${d.iso}`;
+        const isActive = d.isFocused || d.isToday;
         return (
           <Link
             key={d.iso}
@@ -241,6 +255,7 @@ function DayStrip({ view }: { view: HoyView }) {
             aria-current={d.isFocused ? "date" : undefined}
             title={d.eventLabel ?? undefined}
             className={cn(styles.day, d.isFocused && styles.dayOn)}
+            ref={isActive ? activeRef : undefined}
           >
             <span className={styles.dayWd}>{d.weekday}</span>
             <span

@@ -6,6 +6,13 @@
  *  2. Ningún control con área menor que `--touch` (44px).
  *  3. Ningún color a mano: todo sale de los tokens de `globals.css`.
  *
+ * Regla 2 en la tira de días: en pantallas <390px los 7 días con gap:5px caen
+ * por debajo de 44px (360px → ~43px; 320px → ~37px). La solución es scroll
+ * horizontal con ancho mínimo fijo de 44px por celda. El día de hoy (o el
+ * seleccionado) queda centrado al cargar gracias a `scrollIntoView` en
+ * `DayStrip`. `scroll-snap` hace que el scroll se detenga limpiamente en
+ * cualquier celda.
+ *
  * Lo que había en el banco de pruebas para la CABECERA del shell (avatar,
  * botón de chat) no está aquí: en la app real la cabecera la monta
  * `app/(app)/layout.tsx`. Lo que sí se conserva es el par kicker + título,
@@ -182,10 +189,25 @@
 }
 
 /* ──────────────────────────────────────────────────────────  Tira de días */
+/**
+ * Scroll horizontal para garantizar ≥44px por celda en cualquier viewport.
+ * Con grid 1fr y gap:5px, en 320px cada celda cae a ~37px (incumple --touch).
+ * La solución: contenedor scrollable + min-width:44px por celda.
+ * `scroll-snap-type` para paradas limpias; el día activo se centra via JS
+ * (`scrollIntoView` en DayStrip). `-ms-overflow-style:none` y
+ * `scrollbar-width:none` ocultan la barra en desktop sin perder funcionalidad.
+ */
 .strip {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  display: flex;
   gap: 5px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.strip::-webkit-scrollbar {
+  display: none;
 }
 
 /**
@@ -194,12 +216,21 @@
  * el banco de pruebas; en la app el filtro vive en la URL, así que el día es
  * navegable, compartible y funciona sin JS. `display:flex` lo saca del flujo
  * de texto del enlace.
+ *
+ * `flex: 1` + `min-width: var(--touch)` garantizan ≥44px en cualquier
+ * viewport. `flex-shrink: 0` impide que el contenedor comprima la celda por
+ * debajo del mínimo cuando el espacio es escaso (es el contenedor .strip
+ * quien scrollea, no la celda quien se encoge). `scroll-snap-align: start`
+ * hace que el scroll se detenga alineado al borde de cada celda.
  */
 .day {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 4px;
+  flex: 1;
+  min-width: var(--touch);
+  flex-shrink: 0;
   min-height: var(--touch);
   padding: 7px 2px 6px;
   border: 1px solid transparent;
@@ -209,6 +240,7 @@
   text-decoration: none;
   color: inherit;
   cursor: pointer;
+  scroll-snap-align: start;
 }
 
 .dayOn {
@@ -1067,9 +1099,14 @@
  * al llegar el dato no salte nada.
  */
 .skelStrip {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  display: flex;
   gap: 5px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.skelStrip::-webkit-scrollbar {
+  display: none;
 }
 
 .skelDay {
@@ -1077,6 +1114,9 @@
   flex-direction: column;
   align-items: center;
   gap: 4px;
+  flex: 1;
+  min-width: var(--touch);
+  flex-shrink: 0;
   min-height: 96px;
   padding: 7px 2px 6px;
   border: 1px solid transparent;
