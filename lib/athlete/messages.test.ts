@@ -1,0 +1,106 @@
+/**
+ * Tests de `lib/athlete/messages.ts` — capa de datos del canal coach↔atleta.
+ *
+ * Solo se testean las funciones PURAS de validación y transformación.
+ * Las funciones que llaman a Supabase (fetchChannelMessages, etc.) se testean
+ * con el servidor real en integración — aquí no se mockea Supabase porque el
+ * valor de testear el mock de Supabase es cercano a cero.
+ *
+ * Qué se testea:
+ * 1. `postMessage` rechaza body vacío o demasiado largo en el cliente.
+ * 2. `markChannelRead` rechaza athleteId vacío.
+ * 3. `fetchChannelMessages` rechaza athleteId vacío.
+ *
+ * Por qué estos tres: son los guards de client-side que la BD NO puede cubrir
+ * porque la BD solo ve la llamada a la RPC, no la validación previa. Si un
+ * caller pasa string vacío, la RPC lanzaría una excepción — mejor fallarlo
+ * antes, sin round-trip.
+ */
+
+import { describe, expect, it, vi, afterEach } from "vitest";
+
+// Stub del módulo Supabase server para que los tests no necesiten red real.
+// Devuelve error en todos los casos que NO lleguemos a probar aquí.
+vi.mock("@/lib/supabase/server", () => ({
+  createClient: vi.fn(() =>
+    Promise.resolve({
+      from: () => ({
+        select: () => ({
+          eq: () => ({
+            is: () => ({
+              /* count query */
+            }),
+            order: () => Promise.resolve({ data: [], error: null }),
+          }),
+          order: () => Promise.resolve({ data: [], error: null }),
+        }),
+      }),
+      rpc: () => Promise.resolve({ data: null, error: null }),
+    }),
+  ),
+}));
+
+import {
+  fetchChannelMessages,
+  postMessage,
+  markChannelRead,
+} from "./messages";
+
+afterEach(() => {
+  vi.clearAllMocks();
+});
+
+describe("fetchChannelMessages", () => {
+  it("devuelve error si athleteId está vacío", async () => {
+    const result = await fetchChannelMessages("");
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.error).toMatch(/athleteId/i);
+    }
+  });
+});
+
+describe("postMessage", () => {
+  it("devuelve error si el body está vacío", async () => {
+    const result = await postMessage("athlete-uuid", "");
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.error).toMatch(/vacío/i);
+    }
+  });
+
+  it("devuelve error si el body supera 2000 caracteres", async () => {
+    const result = await postMessage("athlete-uuid", "x".repeat(2001));
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.error).toMatch(/2000/);
+    }
+  });
+
+  it("devuelve error si athleteId está vacío", async () => {
+    const result = await postMessage("", "hola");
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.error).toMatch(/athleteId/i);
+    }
+  });
+
+  it("acepta un mensaje en el límite superior (2000 caracteres)", async () => {
+    // El mock de Supabase devuelve { data: null, error: null } — simula RPC ok.
+    // 2000 caracteres exactos debe pasar la validación de client-side.
+    const result = await postMessage("athlete-uuid", "x".repeat(2000));
+    // El mock rpc devuelve data: null, así que el id sería "null" (String(null)).
+    // Solo comprobamos que no falla por el guard de longitud.
+    expect(result.ok).toBe(true);
+  });
+});
+
+describe("markChannelRead", () => {
+  it("devuelve error si athleteId está vacío", async () => {
+    const result = await markChannelRead("");
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.error).toMatch(/athleteId/i);
+    }
+  });
+});
