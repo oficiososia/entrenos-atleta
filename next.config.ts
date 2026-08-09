@@ -32,6 +32,22 @@ const nextConfig: NextConfig = {
         headers: [{ key: "Cache-Control", value: "public, max-age=86400, immutable" }],
       },
       {
+        // Iconos PNG del PWA (icon-192, icon-512, icon-maskable-512).
+        // Son inmutables: si cambia el logo, cambia el nombre del fichero.
+        source: "/:icon(icon-.*\\.png)",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
+      {
+        // iOS lo pide por su nombre fijo; cachear un año.
+        source: "/apple-touch-icon.png",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
+      {
+        // Splash screens de iOS: pesados y nunca cambian sin renombrar.
+        source: "/splash/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
+      {
         source: "/manifest.webmanifest",
         headers: [{ key: "Cache-Control", value: "public, max-age=3600" }],
       },

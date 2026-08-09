@@ -5,17 +5,20 @@ import { requireAthlete } from "@/lib/auth";
 import { getIntervalsIcuStatus } from "@/lib/intervals-icu/status";
 import { NotificationOptIn } from "@/components/notifications/notification-opt-in";
 import { IntervalsIcuStatusCard } from "@/components/intervals-icu/status-card";
+import { InstallCard } from "@/components/pwa/install-card";
 
 export const metadata: Metadata = {
   title: "Ajustes",
 };
 
 /**
- * Ajustes del atleta: cómo recibir los entrenos en el reloj (intervals.icu) y
- * el opt-in de avisos push (M5) — el hogar natural de futuras preferencias.
+ * Ajustes del atleta: cómo recibir los entrenos en el reloj (intervals.icu),
+ * cómo instalar la app y el opt-in de avisos push (M5) — el hogar natural de
+ * futuras preferencias.
  *
- * No está enlazada aún desde la navegación (ver README de m5-push): se llega
- * por URL `/ajustes` mientras la feature termina de encenderse.
+ * Enlazada desde la navegación (`components/layout/nav-config.ts`): antes solo
+ * se llegaba escribiendo `/ajustes` a mano, lo que dejaba los avisos push
+ * efectivamente escondidos.
  */
 export default async function AjustesPage() {
   // Puerta de sesión coherente con el resto de la app (redirige si procede).
@@ -43,6 +46,10 @@ export default async function AjustesPage() {
 
       <div className="flex flex-col gap-6">
         <IntervalsIcuStatusCard configured={intervalsIcu.configured} />
+        {/* Va justo antes del opt-in: en iOS los avisos push SOLO funcionan
+            con la app instalada, así que este es el paso previo. Si ya está
+            instalada, la tarjeta no se renderiza. */}
+        <InstallCard />
         <NotificationOptIn />
       </div>
     </div>
