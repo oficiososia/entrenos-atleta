@@ -13,6 +13,10 @@
 # testing
 /coverage
 
+# playwright — session files must not be committed (contain auth tokens)
+/tests/.auth/session.json
+/tests/reports/
+
 # next.js
 /.next/
 /out/

@@ -1,0 +1,2 @@
+Para grabar una sesión manualmente: levanta `npm run dev`, luego ejecuta `npx playwright codegen --save-storage=tests/.auth/session.json http://localhost:3000/login` e inicia sesión en el navegador que abre Playwright; cierra la ventana cuando termines.
+Para correr los tests: `npx playwright test --project=chromium` (requiere `tests/.auth/session.json` o credenciales en `.env.test` con `ATHLETE_EMAIL` y `ATHLETE_PASSWORD`).
