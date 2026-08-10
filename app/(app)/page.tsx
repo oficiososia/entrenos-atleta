@@ -2,7 +2,10 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
 
-import { fetchMyAssignments } from "@/lib/athlete/queries";
+import {
+  fetchMyAssignments,
+  fetchMyAssignmentsOrThrow,
+} from "@/lib/athlete/queries";
 import { requireAthlete } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { getAthletePMC } from "@/lib/strava/metrics-sql";
@@ -34,7 +37,7 @@ import styles from "@/components/hoy/hoy.module.css";
  *
  * Es una PROMOCIÓN, no una reescritura: `buildHoyView()` ya recibía justo lo
  * que produce la app real, así que lo único que cambia respecto al banco de
- * pruebas es de dónde vienen los datos —`fetchMyAssignments`,
+ * pruebas es de dónde vienen los datos —`loadAssignmentsWindow`,
  * `fetchCurrentMicrocycleTarget`, `requireAthlete`— y ni una fórmula.
  *
  * Los cuatro estados que el diseño no dibuja, y que un atleta se encuentra el
@@ -156,11 +159,79 @@ function PageHead({ phaseLabel }: { phaseLabel: string | null }) {
 
 /* ─────────────────────────────────────────────────────────────────  Datos */
 
+type Assignments = Awaited<ReturnType<typeof fetchMyAssignments>>;
+
 interface Loaded {
-  assignments: Awaited<ReturnType<typeof fetchMyAssignments>>;
-  previousWeek: Awaited<ReturnType<typeof fetchMyAssignments>>;
+  assignments: Assignments;
+  previousWeek: Assignments;
   micro: Awaited<ReturnType<typeof fetchCurrentMicrocycleTarget>>;
   goalEvents: Awaited<ReturnType<typeof fetchMyGoalEvents>>;
+}
+
+/**
+ * Techo para reintentar en modo tolerante. Ver `loadAssignmentsWindow`.
+ *
+ * No es un timeout: es la frontera entre «esto ha fallado rápido» (PGRST, red,
+ * permisos… repetir cuesta calderilla) y «esto ha AGOTADO el tiempo» (57014,
+ * unos 10 s de reloj de pared… repetir cuesta otros diez). Un statement timeout
+ * de Postgres nunca vuelve en menos de esto; un embed mal escrito nunca tarda
+ * tanto.
+ */
+const FAST_FAILURE_MS = 3_000;
+
+/**
+ * Las asignaciones de la ventana, con UN solo viaje a la base de datos en el
+ * camino normal y en el peor camino.
+ *
+ * Aquí vivía una SONDA: como `fetchMyAssignments` se traga su error y devuelve
+ * `[]`, desde la página un fallo de BD y un atleta sin plan eran el mismo valor,
+ * así que ante un `[]` se lanzaba una segunda consulta `head` solo para
+ * preguntarle a la base de datos si seguía viva. El caso que la sonda tenía que
+ * cubrir —el statement timeout (57014)— es justo aquel en el que hacía daño: la
+ * consulta original expiraba a los ~11 s, la sonda expiraba otros ~10 s, y el
+ * atleta pagaba la espera DOBLE para acabar viendo el mismo error. Se ha
+ * eliminado: `fetchMyAssignmentsOrThrow` (commit dbb9476) ya distingue «vacío»
+ * de «falló» sin preguntar dos veces.
+ *
+ * El matiz está en que la variante `OrThrow` usa `strictActivities: true`, y eso
+ * incluye la SEGUNDA query de `loadAssignments`, la de actividades de Strava —
+ * un dato accesorio cuyo fallo antes solo se logueaba. Adoptarla a pelo cambiaba
+ * «tu plan, sin los emparejamientos» por la pantalla de error: una regresión
+ * real, aunque `lib/athlete/queries.ts` no se pueda tocar desde aquí.
+ *
+ * La composición que la evita sin un segundo viaje en el caso caro:
+ *
+ *   · Si `OrThrow` tarda en fallar (≥ FAST_FAILURE_MS) fue un timeout: se
+ *     propaga SIN reintentar. Es el caso que motivó todo esto — media espera.
+ *   · Si falla rápido, se reintenta con la tolerante, y su resultado DESAMBIGUA
+ *     cuál de las dos queries se cayó, porque `loadAssignments` solo pide
+ *     actividades `if (assignmentIds.length > 0)`:
+ *       – devuelve filas → las asignaciones estaban bien y lo que falló fueron
+ *         las actividades → se pinta el plan degradado, como antes.
+ *       – devuelve `[]`  → la query de asignaciones se cayó (con `[]` no habría
+ *         llegado a pedir actividades) → se propaga el error original.
+ *     Ese `[]` NUNCA puede ser un vacío legítimo: un vacío legítimo no lanza.
+ */
+async function loadAssignmentsWindow(range: {
+  from: string;
+  to: string;
+}): Promise<Assignments> {
+  const startedAt = Date.now();
+  try {
+    return await fetchMyAssignmentsOrThrow(range);
+  } catch (e) {
+    unstable_rethrow(e);
+    if (Date.now() - startedAt >= FAST_FAILURE_MS) throw e;
+
+    const tolerant = await fetchMyAssignments(range);
+    if (tolerant.length === 0) throw e;
+
+    console.error(
+      "[loadHoy] las asignaciones cargan, falló un dato accesorio — se pinta el plan sin emparejamientos de Strava",
+      e,
+    );
+    return tolerant;
+  }
 }
 
 /**
@@ -181,31 +252,10 @@ async function loadHoy(athleteId: string, weekIsos: string[]): Promise<Loaded> {
 
   const supabase = await createClient();
   const [all, micro, goalEvents] = await Promise.all([
-    fetchMyAssignments({ from: prevWeekIsos[0], to: weekIsos[6] }),
+    loadAssignmentsWindow({ from: prevWeekIsos[0], to: weekIsos[6] }),
     fetchCurrentMicrocycleTarget(supabase, athleteId, weekIsos[0]),
     fetchMyGoalEvents(supabase, athleteId),
   ]);
-
-  // SONDA. `fetchMyAssignments` se traga su propio error y devuelve `[]`
-  // (lib/athlete/queries.ts: `if (assignmentsRes.error) … return []`), así que
-  // desde aquí un fallo de base de datos y un atleta sin plan son literalmente
-  // el mismo valor. Eso es lo que hacía que un error se disfrazara del peor
-  // mensaje posible: «tu coach no te ha asignado nada».
-  //
-  // No se toca esa función —no es de este cambio arreglarla— pero sí se
-  // comprueba, SOLO cuando no ha vuelto nada, que la base de datos contesta.
-  // Si no contesta, esto lanza y la página pinta el estado de error en vez del
-  // vacío. Una consulta `head` extra en el único caso en que hace falta.
-  if (all.length === 0) {
-    const probe = await supabase
-      .from("workout_assignments")
-      .select("id", { count: "exact", head: true });
-    if (probe.error) {
-      throw new Error(
-        `No se ha podido consultar tus entrenos: ${probe.error.message}`,
-      );
-    }
-  }
 
   const weekSet = new Set(weekIsos);
   const prevSet = new Set(prevWeekIsos);
