@@ -4,7 +4,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
 
-import styles from "./shell.module.css";
+import styles from "./sheet.module.css";
 
 /**
  * Sheet — hoja inferior modal, anclada al shell (no al viewport).

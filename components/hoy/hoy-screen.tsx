@@ -18,7 +18,11 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-import { useToast } from "@/components/ui/app-shell";
+// Desde `ui/toast`, NO desde `ui/app-shell`: importarlo de app-shell arrastra
+// `shell.module.css` al grafo de cliente de esta pantalla, y Turbopack funde en
+// un mismo chunk todo el CSS que cuelga del mismo grafo. Resultado medido: el
+// CSS de «Hoy» (133 de 151 reglas) viajaba BLOQUEANTE en las 8 pantallas.
+import { useToast } from "@/components/ui/toast";
 import { Sheet } from "@/components/ui/sheet";
 import { Badge } from "@/components/ui/badge";
 import { SportIcon } from "@/components/icons/sport";

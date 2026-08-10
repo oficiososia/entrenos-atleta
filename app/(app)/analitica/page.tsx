@@ -14,6 +14,7 @@ import { requireAthlete } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { Card, CardContent } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   getZonesAggregateForAthlete,
   getMmpForAthlete,
@@ -111,8 +112,45 @@ const chartSkeleton = (
   <div className="h-64 animate-pulse rounded-lg bg-[color:var(--color-surface-2)]" />
 );
 
+/**
+ * Silueta de «Totales por disciplina».
+ *
+ * Tiene el MISMO esqueleto que lo que va a llegar —titulillo, tarjeta y tres
+ * bloques de disciplina— porque la versión anterior era una caja de 176 px y
+ * la sección real mide 492: al resolverse, empujaba 316 px hacia abajo todo lo
+ * que venía después. Medido en 390×844: CLS 0,2175, casi todo por este salto.
+ * Un esqueleto que miente sobre su tamaño se percibe peor que no poner ninguno.
+ */
 const totalsSkeleton = (
-  <div className="h-44 animate-pulse rounded-xl bg-[color:var(--color-surface-2)]" />
+  <section className="mb-6" aria-hidden>
+    <div className="mb-3 flex items-center gap-2">
+      <Skeleton className="size-4 rounded" />
+      <Skeleton className="h-4 w-44" />
+    </div>
+    <Card>
+      <CardContent className="flex flex-col gap-3 p-4 sm:p-5">
+        {["nat", "bici", "carrera"].map((d) => (
+          <div
+            key={d}
+            className="rounded-lg border border-[color:var(--color-border-subtle)] bg-[color:var(--color-surface-2)]/40 p-3"
+          >
+            <Skeleton className="mb-2 h-4 w-28" />
+            <div className="grid grid-cols-3 gap-2">
+              {[0, 1, 2].map((c) => (
+                <div key={c} className="flex min-w-0 flex-col gap-1">
+                  <Skeleton className="h-2.5 w-16" />
+                  <Skeleton className="h-4 w-20" />
+                  <Skeleton className="h-3 w-14" />
+                  <Skeleton className="h-3 w-16" />
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+        <Skeleton className="h-3 w-3/4" />
+      </CardContent>
+    </Card>
+  </section>
 );
 
 /* --------------------------------------------------------------------------

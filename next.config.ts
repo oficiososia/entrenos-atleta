@@ -28,8 +28,18 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
-        source: "/icon.svg",
+        // `icon.svg` e `icon-maskable.svg`: los dos los pide el manifest y los
+        // dos los guarda el service worker. La regla de abajo solo cubre los
+        // PNG, así que sin este comodín el maskable se servía con
+        // `max-age=0, must-revalidate` (el defecto de Vercel para /public).
+        source: "/:icon(icon.*\\.svg)",
         headers: [{ key: "Cache-Control", value: "public, max-age=86400, immutable" }],
+      },
+      {
+        // El navegador lo pide por su nombre fijo aunque no esté en el HTML.
+        // Un día, sin `immutable`: puede cambiar sin cambiar de nombre.
+        source: "/favicon.ico",
+        headers: [{ key: "Cache-Control", value: "public, max-age=86400" }],
       },
       {
         // Iconos PNG del PWA (icon-192, icon-512, icon-maskable-512).

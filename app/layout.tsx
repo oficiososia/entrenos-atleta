@@ -20,6 +20,14 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
   display: "swap",
   weight: ["400", "500", "600"],
+  // Sin precarga, A PROPÓSITO. Medido en las nueve pantallas: la mono solo
+  // llega a pintar algo en dos —las iniciales de los días en /calendario y una
+  // etiqueta en /objetivos— y en «Hoy» únicamente en la pantalla de error.
+  // Precargada, sus 23.108 B viajaban en la ruta crítica de las nueve (un ~10%
+  // de la primera carga) para no verse. Así baja solo donde una regla la
+  // reclama y, con `display: swap`, mientras tanto se lee en la mono del
+  // sistema. `adjustFontFallback` no aplica: no es la fuente del cuerpo.
+  preload: false,
 });
 
 // El dominio Supabase es el primer fetch en cada request autenticada;

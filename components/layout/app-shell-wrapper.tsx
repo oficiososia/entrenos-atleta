@@ -4,9 +4,10 @@
  * AppShellWrapper — une el AppShell de diseño con la navegación real de Next.js.
  *
  * El AppShell (components/ui/app-shell.tsx) fue construido agnóstico a las
- * rutas: recibe `activeTab` y `onTabChange` como estado, para que el banco de
- * pruebas pueda usarlo sin router. Aquí lo conectamos con `usePathname()` y
- * `<Link>`, de forma que cada pestaña navega a su ruta sin recargar la página.
+ * rutas: recibe `activeTab` como estado, para que un banco de pruebas pueda
+ * usarlo sin router. Aquí lo conectamos con `usePathname()` y, vía `renderTab`,
+ * con `<Link>`: cada pestaña es un enlace de verdad, así que navega sin
+ * recargar, funciona antes de que hidrate y Next precarga el destino.
  *
  * El layout (app/(app)/layout.tsx) es un Server Component: pasa `fullName` e
  * `initials` desde el servidor; este wrapper los recibe y los pinta en la
@@ -14,7 +15,7 @@
  */
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { User } from "lucide-react";
 
 import { AppShell, ToastProvider } from "@/components/ui/app-shell";
@@ -25,6 +26,15 @@ interface AppShellWrapperProps {
   fullName: string;
   initials: string;
 }
+
+/** Destino de cada pestaña. Fuera del componente: es una constante. */
+const TAB_HREF: Record<ShellTabId, string> = {
+  hoy: "/",
+  calendario: "/calendario",
+  analitica: "/analitica",
+  objetivos: "/objetivos",
+  coach: "/coach",
+};
 
 /**
  * Determina qué pestaña está activa según la ruta actual.
@@ -54,22 +64,7 @@ export function AppShellWrapper({
   initials,
 }: AppShellWrapperProps) {
   const pathname = usePathname();
-  const router = useRouter();
   const activeTab = activeTabFromPath(pathname);
-
-  /** Pestaña href por id — centralizado aquí para no repetirlo. */
-  const HREF: Record<ShellTabId, string> = {
-    hoy: "/",
-    calendario: "/calendario",
-    analitica: "/analitica",
-    objetivos: "/objetivos",
-    coach: "/coach",
-  };
-
-  function handleTabChange(id: string) {
-    const href = HREF[id as ShellTabId];
-    if (href) router.push(href);
-  }
 
   /** Cabecera del shell: logo + título + avatar → /ajustes */
   const header = (
@@ -120,7 +115,18 @@ export function AppShellWrapper({
         <AppShell
           tabs={SHELL_TABS}
           activeTab={activeTab}
-          onTabChange={handleTabChange}
+          // Sin `renderTab` el shell pinta `<button>`; aquí lo sustituimos por
+          // `<Link>`. Ver el comentario de `renderTab` en app-shell.tsx: es lo
+          // que le devuelve a Next la precarga de la ruta destino.
+          renderTab={({ tab, active, className, children }) => (
+            <Link
+              href={TAB_HREF[tab.id as ShellTabId]}
+              className={className}
+              aria-current={active ? "page" : undefined}
+            >
+              {children}
+            </Link>
+          )}
           header={header}
         >
           {children}

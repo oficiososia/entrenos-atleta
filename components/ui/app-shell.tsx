@@ -1,19 +1,11 @@
 "use client";
 
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import { Fragment, useContext, type ReactNode } from "react";
 import { Check, type LucideIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
+import { ToastContext } from "./toast";
 import styles from "./shell.module.css";
 
 /**
@@ -39,10 +31,32 @@ export interface ShellTab {
   icon: LucideIcon;
 }
 
+/** Lo que el shell entrega a `renderTab` para que pinte la pestaña. */
+export interface ShellTabRender {
+  tab: ShellTab;
+  active: boolean;
+  /** Clases del CSS module del shell — el que envuelve no las conoce. */
+  className: string;
+  /** Icono + etiqueta, ya montados. */
+  children: ReactNode;
+}
+
 interface AppShellProps {
   tabs: ShellTab[];
   activeTab: string;
-  onTabChange: (id: string) => void;
+  /** Solo se usa en el camino `<button>`, es decir cuando NO hay `renderTab`. */
+  onTabChange?: (id: string) => void;
+  /**
+   * Envuelve cada pestaña. Sin él, el shell pinta un `<button>` que llama a
+   * `onTabChange` — lo que necesita un banco de pruebas sin rutas.
+   *
+   * La app real pasa aquí un `<Link>`. No es cosmético: con `<button>` la
+   * navegación NO existe hasta que hidrata y Next no puede precargar nada,
+   * así que cada toque en una pestaña se comía un viaje completo al servidor
+   * (medido: 219-443 ms en 3G antes de que cambiara un solo píxel). Con
+   * `<Link>` el destino se precarga solo y el toque pinta al instante.
+   */
+  renderTab?: (render: ShellTabRender) => ReactNode;
   /** Contenido de la cabecera pegada. Si falta, no se pinta cabecera. */
   header?: ReactNode;
   children: ReactNode;
@@ -55,6 +69,7 @@ export function AppShell({
   tabs,
   activeTab,
   onTabChange,
+  renderTab,
   header,
   children,
   overlay,
@@ -88,16 +103,31 @@ export function AppShell({
         {tabs.map((t) => {
           const Icon = t.icon;
           const on = t.id === activeTab;
+          const className = cn(styles.tab, on && styles.tabOn);
+          const content = (
+            <>
+              <Icon className={styles.tabIcon} aria-hidden strokeWidth={2} />
+              <span>{t.label}</span>
+            </>
+          );
+
+          if (renderTab) {
+            return (
+              <Fragment key={t.id}>
+                {renderTab({ tab: t, active: on, className, children: content })}
+              </Fragment>
+            );
+          }
+
           return (
             <button
               key={t.id}
               type="button"
-              onClick={() => onTabChange(t.id)}
+              onClick={() => onTabChange?.(t.id)}
               aria-current={on ? "page" : undefined}
-              className={cn(styles.tab, on && styles.tabOn)}
+              className={className}
             >
-              <Icon className={styles.tabIcon} aria-hidden strokeWidth={2} />
-              <span>{t.label}</span>
+              {content}
             </button>
           );
         })}
@@ -108,47 +138,11 @@ export function AppShell({
 
 /* ─────────────────────────────────────────────────────────────────  Toast */
 
-interface ToastApi {
-  message: string | null;
-  show: (message: string) => void;
-}
-
-const ToastContext = createContext<ToastApi | null>(null);
-
 /**
- * Toast del shell. NO usa `sonner` a propósito: el Toaster de sonner se ancla
- * al viewport (`position: fixed`), así que dentro del marco de 402px del banco
- * de pruebas el aviso se escaparía a la esquina de la ventana. Este vive en el
- * contexto y lo PINTA el `AppShell`, así que aparece justo encima de la barra
- * de pestañas, que es donde el prototipo lo pone.
- *
- * Va por FUERA del shell (`<ToastProvider><AppShell/></ToastProvider>`) para
- * que cualquier pantalla apilada pueda avisar sin volver a montarlo.
+ * El estado del toast se mudó a `./toast` — un módulo SIN hoja de estilo.
+ * Aquí solo se PINTA (arriba, dentro del shell). Se reexporta para no romper a
+ * quien lo importaba desde este fichero, pero lo correcto es tirar de
+ * `@/components/ui/toast`: importarlo desde aquí arrastra `shell.module.css`
+ * al trozo de CSS de quien lo use. Ver el comentario de `./toast`.
  */
-export function ToastProvider({ children }: { children: ReactNode }) {
-  const [message, setMessage] = useState<string | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const show = useCallback((msg: string) => {
-    setMessage(msg);
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => setMessage(null), 2200);
-  }, []);
-
-  useEffect(
-    () => () => {
-      if (timer.current) clearTimeout(timer.current);
-    },
-    [],
-  );
-
-  const api = useMemo(() => ({ message, show }), [message, show]);
-
-  return <ToastContext.Provider value={api}>{children}</ToastContext.Provider>;
-}
-
-export function useToast(): ToastApi {
-  const ctx = useContext(ToastContext);
-  if (!ctx) throw new Error("useToast() fuera de <ToastProvider>");
-  return ctx;
-}
+export { ToastProvider, useToast, type ToastApi } from "./toast";

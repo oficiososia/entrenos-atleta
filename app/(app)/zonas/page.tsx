@@ -81,7 +81,13 @@ export default async function ZonasPage() {
         </div>
       </header>
 
-      <Suspense fallback={<FtpDriftSkeleton />}>
+      {/* Sin esqueleto, A PROPÓSITO. `FtpDriftSuggestion` devuelve `null` en el
+          caso normal —el FTP modelado no se ha ido más de un ±3% del guardado—,
+          así que un hueco reservado se desplomaba al resolverse y empujaba
+          hacia arriba todo lo de debajo: 96 px de salto, CLS 0,0735 medido en
+          390×844. Reservar sitio para algo que casi nunca llega es además una
+          promesa falsa: una caja que late y luego no trae nada. */}
+      <Suspense fallback={null}>
         <FtpDriftSuggestion />
       </Suspense>
 
@@ -99,15 +105,5 @@ export default async function ZonasPage() {
 
       <ZonesTables disciplines={disciplines} />
     </div>
-  );
-}
-
-/** Skeleton mientras carga el modelo PDC (MMP 90d → puede tardar ~200-500ms). */
-function FtpDriftSkeleton() {
-  return (
-    <div
-      className="mb-4 h-20 animate-pulse rounded-lg bg-[color:var(--color-surface-2)]"
-      aria-hidden
-    />
   );
 }
