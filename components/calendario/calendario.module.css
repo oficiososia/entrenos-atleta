@@ -1,0 +1,473 @@
+/**
+ * Pantalla «Calendario» — port de la pantalla `cal` del diseño
+ * (`diseno/AtletaAppFull.dc.html`, variante `agenda`).
+ *
+ * Las tres reglas de la casa, iguales que en `hoy.module.css`:
+ *  1. Ningún tamaño de letra fuera de la rampa `--fs-1..--fs-8`.
+ *  2. Ningún control con área menor que `--touch` (44px).
+ *  3. Ningún color a mano: todo sale de los tokens de `globals.css`.
+ *
+ * ── Regla 2 en la rejilla del mes ──────────────────────────────────────────
+ * Siete columnas de 44px con 3px de hueco necesitan 326px de ancho ÚTIL. Un
+ * iPhone SE da 320px de viewport, o sea 296px una vez descontado el padding
+ * lateral de 12px: faltan 30px. No hay forma de que quepan; lo que sí hay es
+ * la solución que ya se usó en la tira de días de Hoy — el contenedor
+ * scrollea, la celda NO se encoge:
+ *
+ *   .monthScroll  →  overflow-x: auto
+ *   .month        →  width: max(100%, 7·--touch + 6·gap)
+ *
+ * A partir de 360px de viewport (336px útiles) la rejilla ya cabe entera y el
+ * `max()` la deja en el 100%: no hay scroll y las columnas reparten TODO el
+ * ancho, que es como la dibujó el entrenador. El scroll solo aparece donde de
+ * verdad no cabe.
+ *
+ * ── Regla 3: la barra de estado es un GRÁFICO, no un adorno ────────────────
+ * En la rejilla, el color de la barra es lo ÚNICO que dice en qué estado está
+ * el día: WCAG 1.4.11 le exige 3:1 contra el fondo. Medido con aritmética
+ * sRGB (el canvas devuelve 21:1 falso cuando Chromium rechaza el color), los
+ * tokens que usa el prototipo NO pasan en tema claro:
+ *
+ *   --color-success  2.28:1   --color-warning  2.15:1   --color-offrange 2.80:1
+ *   --color-border («pendiente»)  1.15:1 claro · 1.70:1 oscuro
+ *
+ * Por eso el color de la barra sale de la familia `--color-*-text` (5.02–6.32
+ * en claro, 5.06–8.25 en oscuro) y el de «pendiente» de `--color-fg-subtle`.
+ * Ver `compliance.ts`, que es donde vive el mapa.
+ *
+ * Lo que SÍ conserva los tokens del prototipo es lo decorativo: el borde
+ * lateral de un día pendiente (`--color-border`) y el relleno/anillo del chip
+ * de la leyenda, donde el estado lo dice la etiqueta y no el color.
+ */
+
+/* ───────────────────────────────────────────────────────────────  Cuerpo */
+.screen {
+  display: flex;
+  flex-direction: column;
+  padding: 12px 12px 8px;
+}
+
+/* ─────────────────────────────────────────────────────────────  Cabecera */
+.head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 4px 12px;
+}
+
+.headText {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.kicker {
+  font-size: var(--fs-1);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-fg-subtle);
+}
+
+.h1 {
+  margin: 0;
+  font-size: var(--fs-8);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  text-transform: lowercase;
+}
+
+.year {
+  font-weight: 600;
+  color: var(--color-fg-muted);
+}
+
+/**
+ * Las flechas del prototipo son `<span>` de 36px sin `onClick`: ni son
+ * controles ni llegan al suelo táctil. Aquí son enlaces reales a
+ * `/calendario?ym=YYYY-MM` — navegación de verdad, con teclado, con menú
+ * contextual y sin depender de JS — y miden `--touch` (44px), no 36.
+ */
+.monthNav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.navBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--touch);
+  height: var(--touch);
+  flex-shrink: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-fg-muted);
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.navBtn:hover {
+  background: var(--color-surface-2);
+  color: var(--color-fg);
+}
+
+/* ──────────────────────────────────────────────────────  Rejilla del mes */
+/**
+ * Aviso de que hay más a la derecha. Solo por debajo de 350px de viewport, que
+ * es EXACTAMENTE donde la rejilla deja de caber: ancho útil = viewport − 24 de
+ * padding, y hacen falta 326 (7·44 + 6·3). A 350px justos ya entra entera y el
+ * degradado desaparece; por debajo, la columna del domingo se corta y sin este
+ * velo no hay nada que diga que se puede arrastrar.
+ */
+.monthWrap {
+  position: relative;
+}
+
+@media (max-width: 349.98px) {
+  .monthWrap::after {
+    content: "";
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: 20px;
+    pointer-events: none;
+    background: linear-gradient(to left, var(--color-bg), transparent);
+  }
+}
+
+.monthScroll {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.monthScroll::-webkit-scrollbar {
+  display: none;
+}
+
+/**
+ * UNA sola rejilla para la fila de cabecera y las de días: dos rejillas
+ * separadas dentro del mismo scroller se desalinean en cuanto una de las dos
+ * resuelve sus columnas con un ancho distinto.
+ *
+ * `grid-template-rows: auto` describe SOLO la primera fila (la de LUN…DOM,
+ * que se ajusta a su texto); las filas de días son implícitas y las gobierna
+ * `grid-auto-rows`, de ahí que la cabecera no herede los 56px.
+ */
+.month {
+  --cal-gap: 3px;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-rows: auto;
+  grid-auto-rows: minmax(56px, auto);
+  gap: var(--cal-gap);
+  width: max(100%, calc(7 * var(--touch) + 6 * var(--cal-gap)));
+}
+
+.wd {
+  padding-bottom: 3px;
+  text-align: center;
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-size: var(--fs-1);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-fg-subtle);
+}
+
+/* ──────────────────────────────────────────────────────  Celda de un día */
+.cell {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  min-height: var(--touch);
+  padding: 4px 3px;
+  border: 1px solid var(--color-border-subtle);
+  border-left: 2px solid var(--cell-side, var(--color-border-subtle));
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  font-family: inherit;
+  text-align: left;
+  text-decoration: none;
+  color: inherit;
+  /* Sin esto, un día con 3 barras + «+2» empuja la celda y desborda: es
+   * exactamente lo que se veía en la captura del entrenador («1h», «52»,
+   * «4h 0min» cortados por abajo). El contenido que no cabe se recorta, y lo
+   * que no cabe está capado antes en el componente. */
+  overflow: hidden;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.cell:hover {
+  background: var(--color-surface-2);
+  border-color: var(--color-border);
+}
+
+.cell:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 1px;
+}
+
+/**
+ * Días de otro mes. El prototipo los apaga con `opacity: .35`, que hunde el
+ * contraste del número muy por debajo de AA. Aquí se apagan cambiando de
+ * TOKEN (fondo `--color-bg`, número `--color-fg-subtle`, que sí está medido)
+ * y, como en el prototipo, NO son pulsables: el `onOpen` del diseño es un
+ * no-op para ellos, así que aquí son `<span>` y no `<a>`.
+ */
+.cellOut {
+  background: var(--color-bg);
+  border-color: transparent;
+  border-left-color: transparent;
+  cursor: default;
+}
+
+.cellToday {
+  box-shadow: inset 0 0 0 1.5px var(--color-brand);
+}
+
+.cellHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px;
+  min-width: 0;
+}
+
+.num {
+  font-size: var(--fs-1);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-fg);
+}
+
+.numToday {
+  color: var(--color-brand-text);
+}
+
+.numOut {
+  color: var(--color-fg-subtle);
+}
+
+.more {
+  font-size: var(--fs-1);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-fg-subtle);
+}
+
+.bars {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.bar {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--bar-color, var(--color-fg-subtle));
+}
+
+/**
+ * Actividad de Strava que no casó con ningún entreno. El diseño no la
+ * contempla en el calendario, pero está en su modelo (`unplanned`, tono
+ * `info`) y tirarla en silencio sería mentir sobre lo que el atleta hizo.
+ * Se pinta RAYADA para que no se confunda con una barra de estado maciza:
+ * «esto lo hiciste, pero no responde a nada que estuviera prescrito».
+ */
+.barLoose {
+  height: 4px;
+  border-radius: 999px;
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--color-info-text) 0,
+    var(--color-info-text) 2px,
+    transparent 2px,
+    transparent 4px
+  );
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-info-text) 55%, transparent);
+}
+
+/* ────────────────────────────────────────────────────────────── Leyenda */
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 14px;
+  padding: 0 2px;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: 999px;
+  padding: 4px 9px;
+  font-size: var(--fs-1);
+  font-weight: 500;
+  /* El texto va SIEMPRE en `--color-fg` sobre un tinte al 10%: teñir la
+   * etiqueta con el color de estado la deja en ~2.3:1 a este tamaño. El punto,
+   * al ser un elemento gráfico y no texto, sí lleva el color pleno. */
+  color: var(--color-fg);
+  background: var(--pill-bg, var(--color-surface-2));
+  box-shadow: inset 0 0 0 1px var(--pill-ring, var(--color-border));
+}
+
+.pillDot {
+  width: 7px;
+  height: 7px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: var(--pill-color, var(--color-fg-subtle));
+}
+
+.pillDotLoose {
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--color-info-text) 0,
+    var(--color-info-text) 1.5px,
+    transparent 1.5px,
+    transparent 3px
+  );
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-info-text) 55%, transparent);
+}
+
+/* ───────────────────────────────────────────────────────────  Nota vacía */
+.note {
+  margin-top: 12px;
+}
+
+/* ──────────────────────────────────────────────────────  Error de carga */
+/**
+ * Cargar mal NO es no tener nada. Un mes vacío se dibuja con la rejilla
+ * entera y una nota discreta; un fallo de consulta sustituye a la rejilla por
+ * esta tarjeta de borde rojo, con el motivo y un botón de reintento. Nunca se
+ * pinta un mes en blanco fingiendo que el plan está vacío.
+ */
+.loadError {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 28px 20px;
+  border: 1px solid color-mix(in srgb, var(--color-danger) 45%, transparent);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+  text-align: center;
+}
+
+.loadErrorIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-danger) 12%, transparent);
+  color: var(--color-danger-text);
+}
+
+.loadErrorTitle {
+  font-size: var(--fs-6);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--color-fg);
+}
+
+.loadErrorText {
+  max-width: 40ch;
+  font-size: var(--fs-3);
+  line-height: 1.45;
+  color: var(--color-fg-muted);
+  text-wrap: pretty;
+}
+
+.loadErrorDetail {
+  max-width: 40ch;
+  font-size: var(--fs-2);
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  color: var(--color-fg-subtle);
+  overflow-wrap: anywhere;
+}
+
+.loadErrorActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 9px;
+  margin-top: 6px;
+}
+
+.retry {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: var(--touch);
+  padding: 0 18px;
+  border: none;
+  border-radius: var(--radius-lg);
+  background: var(--color-brand-solid);
+  color: var(--color-brand-fg);
+  font-family: inherit;
+  font-size: var(--fs-5);
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.retry:disabled {
+  opacity: 0.7;
+  cursor: progress;
+}
+
+.secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--touch);
+  padding: 0 18px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-fg);
+  font-family: inherit;
+  font-size: var(--fs-5);
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+/* ─────────────────────────────────────────────────────────────  Esqueleto */
+.skelCell {
+  min-height: 56px;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-2);
+  animation: calPulse 1.4s ease-in-out infinite;
+}
+
+@keyframes calPulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skelCell {
+    animation: none;
+  }
+}
