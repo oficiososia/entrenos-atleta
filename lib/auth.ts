@@ -52,6 +52,28 @@ export const getCurrentAthlete = cache(async (): Promise<Athlete | null> => {
   return data;
 });
 
+/**
+ * El id del atleta autenticado, o `null` si no se puede resolver.
+ *
+ * Existe SOLO para ESTRECHAR ÍNDICES en consultas que ya están protegidas por
+ * RLS. `strava_activities` tiene un único índice —`(athlete_id,
+ * start_date_local desc)`— y una consulta que no nombra `athlete_id` no puede
+ * usarlo: se queda en recorrido completo, con la policy evaluándose fila a fila
+ * sobre las actividades de TODOS los atletas. Nombrarlo no cambia qué filas se
+ * devuelven (eso lo decide la policy, no el `where`), solo el plan.
+ *
+ * Por eso NUNCA lanza: si la sesión no se puede resolver, el llamador omite el
+ * filtro y la consulta queda exactamente como estaba. Este valor no es una
+ * guarda de seguridad y no debe usarse como tal.
+ */
+export async function currentAthleteIdOrNull(): Promise<string | null> {
+  try {
+    return (await getCurrentAthlete())?.id ?? null;
+  } catch {
+    return null;
+  }
+}
+
 /** Requires an authenticated user, else redirects to /login. */
 export async function requireUser(): Promise<User> {
   const user = await getCurrentUser();

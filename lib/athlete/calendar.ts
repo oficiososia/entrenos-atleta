@@ -1,5 +1,6 @@
 import "server-only";
 
+import { currentAthleteIdOrNull } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import {
   isValidStructure,
@@ -207,24 +208,42 @@ export async function fetchCalendarMonthOrThrow(
   const supabase = await createClient();
   const { first, last } = monthRange(year, month);
 
-  const [aRes, sRes] = await Promise.all([
-    supabase
-      .from("workout_assignments")
-      .select(
-        `id, scheduled_date, status, custom_description,
+  // ESTRECHAMIENTO DE ÍNDICE, NO GUARDA DE SEGURIDAD. El aislamiento ya lo pone
+  // RLS (`strava_activities_athlete_read`), y sin este filtro la consulta
+  // devuelve exactamente las mismas filas. Lo que cambia es el PLAN: el único
+  // índice de la tabla es `strava_activities_athlete_date_idx (athlete_id,
+  // start_date_local desc)` y un rango sobre `start_date_local` a secas no
+  // puede usarlo — se queda en recorrido completo, con la policy evaluándose
+  // fila a fila sobre TODAS las actividades de TODOS los atletas del mes.
+  // Nombrando `athlete_id` el índice compuesto entra por su columna guía.
+  //
+  // `getCurrentAthlete()` va memoizado con `React.cache`: el layout del grupo
+  // (app) ya lo ha resuelto en este mismo request, así que no añade viaje. Y es
+  // OPCIONAL a propósito: si no se puede resolver (sin sesión, cliente sin
+  // `auth`), se omite el filtro y la consulta queda EXACTAMENTE como estaba —
+  // RLS sigue siendo quien decide qué filas se ven.
+  const athleteId = await currentAthleteIdOrNull();
+
+  const assignmentsQuery = supabase
+    .from("workout_assignments")
+    .select(
+      `id, scheduled_date, status, custom_description,
          workouts ( structure, description, workout_blocks ( disciplines ( code ) ) ),
          workout_sessions!workout_assignments_session_id_fkey ( name, disciplines ( code ) )`,
-      )
-      .gte("scheduled_date", first)
-      .lte("scheduled_date", last),
-    supabase
-      .from("strava_activities")
-      .select(
-        "id, name, sport_type, start_date_local, moving_time_s, distance_m, matched_assignment_id",
-      )
-      .gte("start_date_local", `${first}T00:00:00`)
-      .lte("start_date_local", `${last}T23:59:59`),
-  ]);
+    )
+    .gte("scheduled_date", first)
+    .lte("scheduled_date", last);
+
+  let activitiesQuery = supabase
+    .from("strava_activities")
+    .select(
+      "id, name, sport_type, start_date_local, moving_time_s, distance_m, matched_assignment_id",
+    )
+    .gte("start_date_local", `${first}T00:00:00`)
+    .lte("start_date_local", `${last}T23:59:59`);
+  if (athleteId) activitiesQuery = activitiesQuery.eq("athlete_id", athleteId);
+
+  const [aRes, sRes] = await Promise.all([assignmentsQuery, activitiesQuery]);
 
   if (aRes.error) throw new Error(aRes.error.message);
   if (sRes.error) throw new Error(sRes.error.message);

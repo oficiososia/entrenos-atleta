@@ -143,26 +143,27 @@ export async function getAthletePmcForecast(
   historicalDays = 30,
   futureDays = 60,
 ): Promise<{ historical: PmcPoint[]; forecast: PmcPoint[] }> {
-  // 1. histórico
-  const historical = await getAthletePMC(supabase, athleteId, historicalDays);
+  // Las TRES lecturas son independientes entre sí: el histórico no condiciona
+  // qué assignments se piden (la ventana futura sale de la fecha de hoy, no del
+  // último punto de la serie) y los umbrales no dependen de ninguna de las dos.
+  // Encadenarlas con `await` sumaba tres viajes a la base de datos en serie —
+  // en una conexión con 80 ms de ida y vuelta eso son ~160 ms regalados en
+  // CADA carga de /strava. Se piden a la vez y se paga el más lento, no la suma.
+  //
+  // El orden de evaluación no cambia ningún resultado: `lastH`, el filtro de
+  // fechas y la estimación de TSS se calculan igual después, con los tres
+  // valores ya resueltos.
   const today = todayIso();
-  const lastH: PmcPoint =
-    historical.at(-1) ?? {
-      date: today,
-      tss: 0,
-      ctl: 0,
-      atl: 0,
-      tsb: 0,
-    };
-
-  // 2. assignments futuros (today+1 .. today+futureDays).
+  // Ventana futura: today+1 .. today+futureDays.
   const fromIso = addDaysIso(today, 1);
   const toIso = addDaysIso(today, futureDays);
 
-  const { data, error } = await supabase
-    .from("workout_assignments")
-    .select(
-      `
+  const [historical, assignmentsRes, thresholds] = await Promise.all([
+    getAthletePMC(supabase, athleteId, historicalDays),
+    supabase
+      .from("workout_assignments")
+      .select(
+        `
         scheduled_date,
         workouts (
           structure,
@@ -177,18 +178,29 @@ export async function getAthletePmcForecast(
           )
         )
       `,
-    )
-    .gte("scheduled_date", fromIso)
-    .lte("scheduled_date", toIso)
-    .eq("microcycles.mesocycles.periodizations.athlete_id", athleteId);
+      )
+      .gte("scheduled_date", fromIso)
+      .lte("scheduled_date", toIso)
+      .eq("microcycles.mesocycles.periodizations.athlete_id", athleteId),
+    // Los umbrales no se usan en la fórmula relativa, pero forman parte de la
+    // API de `estimatePlannedTss`.
+    getAthleteThresholds(supabase, athleteId),
+  ]);
 
+  const lastH: PmcPoint =
+    historical.at(-1) ?? {
+      date: today,
+      tss: 0,
+      ctl: 0,
+      atl: 0,
+      tsb: 0,
+    };
+
+  const { data, error } = assignmentsRes;
   if (error) {
     console.error("[metrics-sql.getAthletePmcForecast]", error);
     return { historical, forecast: [] };
   }
-
-  // 3. thresholds (no se usan en la fórmula relativa, pero parte de la API).
-  const thresholds = await getAthleteThresholds(supabase, athleteId);
 
   // 4. estimar TSS por assignment y agregar por fecha.
   const plannedByDate = new Map<string, number>();

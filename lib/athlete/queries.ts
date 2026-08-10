@@ -1,5 +1,6 @@
 import "server-only";
 
+import { currentAthleteIdOrNull } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import {
   isValidStructure,
@@ -20,7 +21,6 @@ import {
   type StrengthItem,
 } from "@/lib/athlete/strength";
 import { computeVerdict, type Verdict } from "@/lib/strava/match";
-import type { ZoneBucket } from "@/lib/strava/zones";
 
 export type AssignmentStatus = "planned" | "completed" | "skipped";
 export type AthleteFeeling =
@@ -47,7 +47,6 @@ export interface StravaActivityLite {
   has_heartrate: boolean | null;
   /** TSS (training stress score) calculado en pipeline Strava — null si no aplicable. */
   tss: number | null;
-  hr_zone_buckets?: ZoneBucket[] | null;
 }
 
 export type ComplianceKind =
@@ -134,11 +133,36 @@ interface RawAssignment {
   strength_session_items: RawStrengthItem[] | null;
 }
 
+/**
+ * Columnas de `strava_activities` que pide la agenda.
+ *
+ * SIN el embed `strava_activity_details ( hr_zone_buckets )` que había aquí, y
+ * conviene saber por qué antes de volver a ponerlo:
+ *
+ *   · Su ÚNICO consumidor era `computeVerdict` → `strava_matches[].verdict`.
+ *   · `verdict` solo lo pinta `components/strava/verdict-badge.tsx`, y ese
+ *     componente NO lo importa NINGUNA página ni componente del repo
+ *     (comprobado por búsqueda de `VerdictBadge` en `app/` y `components/`).
+ *     Ni «Hoy» (`components/hoy/view-model.ts` no lo toca), ni la tarjeta de
+ *     `components/assignment-card.tsx`, que solo lee `moving_time_s`,
+ *     `distance_m` y `average_heartrate` del match.
+ *   · O sea: se pagaba un JOIN contra una tabla con RLS propia —cuya policy es
+ *     un `exists` sobre `strava_activities` + `athletes`, las dos también con
+ *     RLS, o sea expansión de políticas en cascada— por un dato que no llega a
+ *     ningún píxel.
+ *
+ * `computeVerdict` SIGUE llamándose y sigue detectando el caso que sí importa
+ * sin buckets (disciplina distinta, vía `sport_type`); sin ellos cae en su rama
+ * ya existente y honesta: «Registrado — falta detalle de zonas para juzgar».
+ *
+ * SI ALGÚN DÍA SE PINTA EL VEREDICTO, que sea en el DETALLE de la actividad
+ * (`/strava/actividad/[id]`, que ya carga `hr_zone_buckets` por su cuenta), no
+ * en la lista: la lista multiplica el join por cada entreno de la ventana.
+ */
 const ACTIVITY_FIELDS =
   "id, name, sport_type, start_date_local, distance_m, moving_time_s, " +
   "total_elevation_gain, average_speed_ms, average_heartrate, max_heartrate, " +
-  "average_watts, max_watts, calories, has_heartrate, tss, matched_assignment_id, " +
-  "strava_activity_details ( hr_zone_buckets )";
+  "average_watts, max_watts, calories, has_heartrate, tss, matched_assignment_id";
 
 /**
  * Calcula compliance comparando la actividad principal con los totales planeados.
@@ -260,15 +284,22 @@ async function loadAssignments(
 
   type Joined = StravaActivityLite & {
     matched_assignment_id: string | null;
-    strava_activity_details: { hr_zone_buckets: ZoneBucket[] | null } | null;
   };
 
   let rawActivities: Joined[] = [];
   if (assignmentIds.length > 0) {
-    const activitiesRes = await supabase
+    // `athlete_id` es ESTRECHAMIENTO DE ÍNDICE, no guarda: RLS ya devuelve solo
+    // las actividades del atleta. Sin él, `matched_assignment_id` (que no tiene
+    // índice) obliga a recorrer la tabla entera; nombrando `athlete_id` entra
+    // el índice `(athlete_id, start_date_local desc)` por su columna guía y el
+    // `in(...)` se resuelve sobre las filas de este atleta y nada más.
+    const athleteId = await currentAthleteIdOrNull();
+    let activitiesQuery = supabase
       .from("strava_activities")
       .select(ACTIVITY_FIELDS)
       .in("matched_assignment_id", assignmentIds);
+    if (athleteId) activitiesQuery = activitiesQuery.eq("athlete_id", athleteId);
+    const activitiesRes = await activitiesQuery;
     if (activitiesRes.error) {
       // Ver la nota de `strictActivities` arriba: para la variante tolerante
       // este fallo NO aborta — se pierden los emparejamientos, no la agenda.
@@ -300,7 +331,6 @@ async function loadAssignments(
       calories: r.calories,
       has_heartrate: r.has_heartrate,
       tss: r.tss ?? null,
-      hr_zone_buckets: r.strava_activity_details?.hr_zone_buckets ?? null,
     };
     const list = activitiesByAssignment.get(assignmentId) ?? [];
     list.push(lite);
@@ -344,7 +374,12 @@ async function loadAssignments(
           expectedStructure: structure,
           expectedDiscipline: discipline,
           actualDiscipline: sportToDiscipline(m.sport_type),
-          hrZoneBuckets: m.hr_zone_buckets ?? null,
+          // La agenda NO carga los buckets de zona (ver `ACTIVITY_FIELDS`): el
+          // veredicto fino no se pinta en ninguna pantalla y el join que hacía
+          // falta para calcularlo se pagaba por cada entreno de la ventana.
+          // Sin ellos el veredicto sigue detectando la disciplina cruzada y,
+          // si no, cae en «Registrado», que es la rama honesta que ya existía.
+          hrZoneBuckets: null,
           actualMovingTime: m.moving_time_s ?? null,
         }),
       }));
