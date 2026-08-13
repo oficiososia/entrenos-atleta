@@ -1,6 +1,7 @@
+import { distanciaHaversineM } from "@/lib/geo";
+
 import type { Instalacion, Vaso } from "./tipos";
 import { parsearEquipamiento } from "./texto-libre";
-import { distanciaHaversineM } from "./overpass";
 import centrosMadrid from "./__fixtures__/madrid-polideportivos.json";
 
 /**

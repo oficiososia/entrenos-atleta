@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { construirConsulta, distanciaHaversineM, mapearElemento } from "./overpass";
+import { distanciaHaversineM } from "@/lib/geo";
+
+import { construirConsulta, mapearElemento } from "./overpass";
 
 const LEIDO_EN = "2026-08-13T00:00:00.000Z";
 const SOL = { lat: 40.4169, lon: -3.7035 };

@@ -1,5 +1,7 @@
 import "server-only";
 
+import { distanciaHaversineM } from "@/lib/geo";
+
 import type { Instalacion, TipoInstalacion } from "./tipos";
 
 /**
@@ -66,22 +68,6 @@ type ElementoOverpass = {
   center?: { lat: number; lon: number };
   tags?: Record<string, string>;
 };
-
-const RADIO_TIERRA_M = 6_371_000;
-
-/** Distancia en línea recta. No es distancia de camino, y se dice así arriba. */
-export function distanciaHaversineM(
-  a: { lat: number; lon: number },
-  b: { lat: number; lon: number },
-): number {
-  const rad = Math.PI / 180;
-  const dLat = (b.lat - a.lat) * rad;
-  const dLon = (b.lon - a.lon) * rad;
-  const s =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLon / 2) ** 2;
-  return Math.round(2 * RADIO_TIERRA_M * Math.asin(Math.sqrt(s)));
-}
 
 /**
  * Rejilla a la que se redondea el centro de la consulta: 0,001° ≈ 111 m.
