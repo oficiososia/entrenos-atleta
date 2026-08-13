@@ -43,6 +43,7 @@ import {
   type ListItem,
   type WeekKpi,
 } from "./types";
+import { BannerDondeEntrenar } from "./banner-donde-entrenar";
 import styles from "./hoy.module.css";
 
 /**
@@ -124,6 +125,18 @@ export function HoyScreen({
         <FocusBlock view={view} hero={view.hero} onFeedback={setSheetFor} />
       ) : (
         <RestDay view={view} />
+      )}
+
+      {/* Debajo del entreno en foco y no encima: primero QUÉ toca, después
+          DÓNDE hacerlo. Y solo si está por hacer — a quien ya ha entrenado no
+          se le ofrece buscar sitio. En día de descanso o de bici no sale. */}
+      {view.hero && !view.hero.done && (
+        <BannerDondeEntrenar
+          sesion={{
+            discipline: view.hero.discipline,
+            ejerciciosDeFuerza: view.hero.strength.length,
+          }}
+        />
       )}
 
       <RestOfWeek items={view.rest} />

@@ -87,8 +87,10 @@ function motivoGeo(error: GeolocationPositionError): { motivo: string; reintenta
   }
 }
 
-export function Buscador() {
-  const [tipos, setTipos] = useState<TipoInstalacion[]>(["piscina"]);
+export function Buscador({ tipoInicial }: { tipoInicial?: TipoInstalacion | null }) {
+  // El banner de «Hoy» llega con el tipo que toca ya elegido; entrando a pelo,
+  // piscina, que es el caso con más información que dar.
+  const [tipos, setTipos] = useState<TipoInstalacion[]>([tipoInicial ?? "piscina"]);
   const [estado, setEstado] = useState<Estado>({ fase: "inicial" });
   const [, startTransition] = useTransition();
 
