@@ -6,24 +6,28 @@ import { fetchMyAssignments } from "@/lib/athlete/queries";
 import { getAthleteZones } from "@/lib/athlete/zones-queries";
 import { todayIso } from "@/lib/athlete/agenda";
 import { exigenciaPrincipal } from "@/lib/rutas/exigencia";
+import { distanciaObjetivo } from "@/lib/rutas/distancia-sesion";
 import type { TipoActividad } from "@/lib/rutas/segmentos";
 import { EmptyState } from "@/components/ui/empty-state";
 
+import { BuscadorRutas } from "./buscador-rutas";
 import { BuscadorTramos } from "./buscador-tramos";
 
-export const metadata = { title: "Dónde hacer las series" };
+export const metadata = { title: "Tu ruta de hoy" };
 
 /**
- * «Dónde hacer las series» — el prototipo que va del entreno al terreno.
+ * «Tu ruta de hoy» — del entreno al terreno.
  *
- * Es la mitad que no tiene nadie. Strava, Komoot y Garmin generan rutas por
- * distancia y desnivel total; ninguno sabe que hoy son 6×3' en Z4 y que por
- * tanto hace falta un llano de ~800 m repetible seis veces. Aquí la sesión del
- * entrenador se convierte en una condición sobre el mapa y se busca quién la
- * cumple.
+ * Dos respuestas a la misma pregunta, y ese orden es deliberado:
  *
- * De momento se apoya en los segmentos de Strava, que es un ATAJO para saber
- * si esto le sirve al atleta antes de construir el índice propio sobre OSM.
+ *  1. **La ruta entera.** Un bucle que sale de donde está el atleta, mide lo
+ *     que pide la sesión completa —calentamiento, series, descansos y vuelta a
+ *     la calma— y termina en el mismo sitio. Es lo que resuelve el día.
+ *  2. **Los tramos para las series**, cuando la sesión tiene. Es el detalle
+ *     fino: dónde caben esos 6×3' sin cruces y en llano.
+ *
+ * Lo que NO tiene nadie es que las dos salgan del entreno del entrenador y no
+ * de un número que el atleta escribe a mano.
  */
 
 /** Solo carrera y bici salen a la calle. La natación tiene su propia pantalla. */
@@ -32,7 +36,7 @@ const ACTIVIDAD: Partial<Record<string, TipoActividad>> = {
   ciclismo: "riding",
 };
 
-export default async function TramosPage() {
+export default async function RutaDeHoyPage() {
   const athlete = await requireAthlete();
   const hoy = todayIso();
 
@@ -45,22 +49,79 @@ export default async function TramosPage() {
     (a) => a.discipline_code != null && ACTIVIDAD[a.discipline_code] != null,
   );
 
-  if (!sesion || !sesion.discipline_code) {
+  if (!sesion?.discipline_code) {
     return (
       <Marco>
         <EmptyState
           icon={<Route className="size-6" aria-hidden />}
           title="Hoy no toca calle"
-          description="Esta pantalla busca dónde hacer las series de carrera o de bici. Hoy no tienes ninguna asignada."
+          description="Esta pantalla traza la ruta de las sesiones de carrera o de bici. Hoy no tienes ninguna asignada."
         />
       </Marco>
     );
   }
 
+  const esCarrera = sesion.discipline_code === "carrera";
+  const tipo = ACTIVIDAD[sesion.discipline_code]!;
+
+  /**
+   * Solo se pasan zonas de RITMO. Las de ciclismo vienen en W/kg y la potencia
+   * no da velocidad sin conocer pendiente, viento y posición, así que en bici
+   * se pide con la lista vacía: eso deja pasar lo prescrito en metros —que sí
+   * se sabe— y descarta lo que viene en minutos, en vez de inventar un ritmo.
+   */
+  const zonasDeRitmo = esCarrera ? await zonasDeCarrera(supabase, athlete.id) : [];
+
+  const objetivo = distanciaObjetivo(sesion.structure, zonasDeRitmo);
+  const exigencia = exigenciaPrincipal(sesion.structure, zonasDeRitmo);
+
+  return (
+    <Marco>
+      <div className="flex flex-col gap-8">
+        {objetivo ? (
+          <BuscadorRutas objetivo={objetivo} tipo={tipo} />
+        ) : (
+          <EmptyState
+            icon={<Route className="size-6" aria-hidden />}
+            title="No se puede medir esta sesión"
+            description={
+              esCarrera
+                ? "Falta tu ritmo de umbral para saber cuántos kilómetros ocupa. Pídeselo a tu entrenador."
+                : "En bici las series vienen en minutos y tus zonas están en vatios, así que todavía no se pueden traducir a kilómetros."
+            }
+          />
+        )}
+
+        {exigencia && (
+          <section className="flex flex-col gap-4">
+            <div>
+              <h2 className="text-base font-semibold text-[color:var(--color-fg)]">
+                Y para las series
+              </h2>
+              <p className="text-sm text-[color:var(--color-fg-muted)]">
+                Tramos concretos donde caben, sin cruces y con la pendiente que pide.
+              </p>
+            </div>
+            <BuscadorTramos
+              exigencia={exigencia}
+              tipo={tipo}
+              tituloSesion={sesion.title}
+            />
+          </section>
+        )}
+      </div>
+    </Marco>
+  );
+}
+
+async function zonasDeCarrera(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  athleteId: string,
+) {
   const { data: fisiologia } = await supabase
     .from("athlete_physiology")
-    .select("ftp_watts, threshold_hr, max_hr, threshold_pace_s_per_km, css_swim_s_per_100m")
-    .eq("athlete_id", athlete.id)
+    .select("ftp_watts, threshold_pace_s_per_km, css_swim_s_per_100m")
+    .eq("athlete_id", athleteId)
     .maybeSingle();
 
   const disciplinas = await getAthleteZones(supabase, {
@@ -70,39 +131,7 @@ export default async function TramosPage() {
     bodyWeightKg: null,
   });
 
-  /**
-   * Solo se pasan zonas de RITMO. Las de ciclismo vienen en W/kg y meterlas
-   * aquí calcularía metros absurdos — `exigencia.ts` lo rechaza igualmente,
-   * pero es mejor no llegar a pedírselo.
-   */
-  const zonasDeRitmo =
-    sesion.discipline_code === "carrera"
-      ? (disciplinas.find((d) => d.disciplineKind === "carrera")?.zones ?? [])
-      : [];
-
-  const exigencia = exigenciaPrincipal(sesion.structure, zonasDeRitmo);
-
-  return (
-    <Marco>
-      {exigencia === null ? (
-        <EmptyState
-          icon={<Route className="size-6" aria-hidden />}
-          title="Esta sesión no pide un tramo concreto"
-          description={
-            sesion.discipline_code === "ciclismo"
-              ? "En bici las series vienen en minutos y tus zonas están en vatios, así que no se pueden traducir a metros todavía."
-              : "No hay series en zona alta, o falta tu ritmo de umbral para saber cuántos metros ocupan."
-          }
-        />
-      ) : (
-        <BuscadorTramos
-          exigencia={exigencia}
-          tipo={ACTIVIDAD[sesion.discipline_code]!}
-          tituloSesion={sesion.title}
-        />
-      )}
-    </Marco>
-  );
+  return disciplinas.find((d) => d.disciplineKind === "carrera")?.zones ?? [];
 }
 
 function Marco({ children }: { children: React.ReactNode }) {
@@ -114,10 +143,10 @@ function Marco({ children }: { children: React.ReactNode }) {
         </div>
         <div>
           <h1 className="text-lg font-semibold text-[color:var(--color-fg)]">
-            Dónde hacer las series
+            Tu ruta de hoy
           </h1>
           <p className="text-sm text-[color:var(--color-fg-muted)]">
-            Tramos que aguantan tu sesión de hoy.
+            Trazada a la medida de tu sesión.
           </p>
         </div>
       </header>

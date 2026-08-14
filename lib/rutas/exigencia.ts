@@ -97,6 +97,27 @@ function esRitmoCreible(ritmo: number): boolean {
   return Number.isFinite(ritmo) && ritmo >= RITMO_MIN_S_KM && ritmo <= RITMO_MAX_S_KM;
 }
 
+/**
+ * Metros que recorre el atleta en `segundos` a su ritmo de `zonaCodigo`.
+ * `null` si no hay zona para ese código o su valor no parece un ritmo.
+ *
+ * Lo usa también `distancia-sesion.ts`: es el mismo cálculo y, sobre todo, el
+ * mismo guardia contra las zonas en W/kg.
+ */
+export function metrosEnZona(
+  segundos: number,
+  zonaCodigo: string,
+  zonas: readonly ZoneRange[],
+): number | null {
+  const zona = zonas.find((z) => z.zoneCode.toUpperCase() === zonaCodigo.toUpperCase());
+  if (!zona) return null;
+
+  const ritmo = ritmoMedio(zona);
+  if (!esRitmoCreible(ritmo)) return null;
+
+  return Math.round((segundos / ritmo) * 1000);
+}
+
 type Bruto = {
   zona: string;
   modifier: string | undefined;
