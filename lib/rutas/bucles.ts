@@ -89,13 +89,36 @@ export function destino(origen: Punto, rumbo: number, metros: number): Punto {
 }
 
 /**
- * Los cinco puntos que se le pasan al motor: el atleta, tres vértices y otra
- * vez el atleta. Cerrar en el origen es lo que lo convierte en bucle.
+ * Rejilla a la que se redondea el punto de salida: 0,0005° ≈ 55 m.
+ *
+ * A BRouter, que es un tercero, no se le manda el portal de casa del atleta.
+ * Es la misma decisión que en las consultas a Overpass, y aquí pesa más: una
+ * ruta empieza donde vives, y eso es el dato más sensible que genera esta app.
+ * Strava se comió un escándalo por exactamente esto.
+ *
+ * La casilla es la MITAD de fina que la de Overpass (55 m frente a 111 m)
+ * porque aquí el punto no solo sirve para buscar: es donde arranca el trazado.
+ * A 55 m el atleta sale de su puerta y se incorpora al bucle sin enterarse;
+ * a 110 m ya empezaría a notarse en una ruta corta.
+ *
+ * De regalo, hace que la caché sirva: dos búsquedas desde el mismo barrio
+ * comparten respuesta en vez de volver a pedirle una ruta al servidor de otro.
+ */
+const REJILLA_GRADOS = 0.0005;
+
+function aRejilla(grado: number): number {
+  return Math.round(grado / REJILLA_GRADOS) * REJILLA_GRADOS;
+}
+
+/**
+ * Los cinco puntos que se le pasan al motor: la salida, tres vértices y otra
+ * vez la salida. Cerrar donde se empieza es lo que lo convierte en bucle.
  */
 export function puntosDelBucle(origen: Punto, objetivoM: number, rumbo: number): Punto[] {
+  const salida = { lat: aRejilla(origen.lat), lon: aRejilla(origen.lon) };
   const radio = objetivoM / PERIMETRO_POR_RADIO / FACTOR_RODEO;
-  const vertices = [0, 120, 240].map((giro) => destino(origen, (rumbo + giro) % 360, radio));
-  return [origen, ...vertices, origen];
+  const vertices = [0, 120, 240].map((giro) => destino(salida, (rumbo + giro) % 360, radio));
+  return [salida, ...vertices, salida];
 }
 
 export function construirUrl(puntos: Punto[], perfil: string): string {

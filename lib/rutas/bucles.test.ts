@@ -28,16 +28,18 @@ describe("destino", () => {
 });
 
 describe("puntosDelBucle", () => {
-  it("son cinco: el atleta, tres vértices y vuelta al atleta", () => {
+  it("son cinco: la salida, tres vértices y vuelta a la salida", () => {
     const p = puntosDelBucle(SOL, 8000, 0);
     expect(p).toHaveLength(5);
-    expect(p[0]).toEqual(SOL);
-    expect(p[4]).toEqual(SOL);
+    // El primero y el último son el MISMO punto: eso es lo que lo cierra.
+    expect(p[4]).toEqual(p[0]);
+    // Y ese punto es la casilla del atleta, no su coordenada exacta.
+    expect(distanciaHaversineM(SOL, p[0])).toBeLessThan(60);
   });
 
-  it("los tres vértices están a la misma distancia del centro", () => {
-    const [, a, b, c] = puntosDelBucle(SOL, 8000, 0);
-    const radios = [a, b, c].map((v) => distanciaHaversineM(SOL, v));
+  it("los tres vértices están a la misma distancia de la salida", () => {
+    const [salida, a, b, c] = puntosDelBucle(SOL, 8000, 0);
+    const radios = [a, b, c].map((v) => distanciaHaversineM(salida, v));
     expect(Math.max(...radios) - Math.min(...radios)).toBeLessThan(10);
   });
 
@@ -46,6 +48,22 @@ describe("puntosDelBucle", () => {
     const [, v] = puntosDelBucle(SOL, 8000, 0);
     const radioIdeal = 8000 / (3 * Math.sqrt(3));
     expect(distanciaHaversineM(SOL, v)).toBeLessThan(radioIdeal);
+  });
+
+  it("la salida se redondea: a BRouter no le llega el portal de casa", () => {
+    const exacto = { lat: 40.416912, lon: -3.703488 };
+    const salida = puntosDelBucle(exacto, 8000, 0)[0];
+
+    expect(salida.lat).not.toBe(exacto.lat);
+    expect(salida.lon).not.toBe(exacto.lon);
+    // Pero cerca: a 55 m se sale de la puerta y se coge el bucle sin enterarse.
+    expect(distanciaHaversineM(exacto, salida)).toBeLessThan(60);
+  });
+
+  it("dos vecinos de la misma casilla comparten ruta —y caché", () => {
+    const a = puntosDelBucle({ lat: 40.41682, lon: -3.70342 }, 8000, 0);
+    const b = puntosDelBucle({ lat: 40.41695, lon: -3.70355 }, 8000, 0);
+    expect(construirUrl(a, "hiking-beta")).toBe(construirUrl(b, "hiking-beta"));
   });
 
   it("un objetivo mayor da un triángulo mayor", () => {
@@ -62,7 +80,8 @@ describe("construirUrl", () => {
 
     expect(lonlats).toHaveLength(5);
     expect(lonlats[0]).toBe(lonlats[4]);
-    expect(lonlats[0]).toBe("-3.703500,40.416900");
+    // Sol es 40.4169; la casilla de 0,0005° lo lleva a 40.4170.
+    expect(lonlats[0]).toBe("-3.703500,40.417000");
   });
 });
 
