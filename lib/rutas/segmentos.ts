@@ -11,10 +11,33 @@ import type { Exigencia } from "./exigencia";
  * que buscamos: un tramo con nombre que la gente repite, con su distancia y su
  * pendiente media ya medidas.
  *
- * Esto es un ATAJO PARA VALIDAR, no la arquitectura final. Sigue sujeto a los
- * términos de Strava: no cachear más de 7 días, enseñárselo solo al atleta que
- * autenticó, y no meterlo en un prompt. El índice propio sobre OSM lo sustituye
- * cuando la idea esté probada, y entonces deja de depender de nadie.
+ * ─────────────────────────────────────────────────────────────────────────
+ * CONTRATO DE USO — LEER ANTES DE TOCAR NADA DE ESTE FICHERO
+ * ─────────────────────────────────────────────────────────────────────────
+ *
+ * Esta función cumple los términos de Strava (API Policy, versión vigente en
+ * agosto de 2026) POR CÓMO ESTÁ CONSTRUIDA, no por casualidad. Cuatro
+ * propiedades la sostienen, y cada una responde a una cláusula distinta:
+ *
+ *   1. Se consulta EN VIVO, por petición del atleta. No hay catálogo propio de
+ *      segmentos. → §5.7, que prohíbe agregar, cachear o almacenar información
+ *      de geolocalización.
+ *   2. NO SE PERSISTE NADA. Lo que devuelve viaja a la pantalla y se olvida.
+ *      → §6.2, que topa la caché en siete días.
+ *   3. Se le enseña SOLO al atleta que autenticó su cuenta. → §2.3 y §6.2.
+ *   4. NO ENTRA EN NINGÚN PROMPT. → §5.3, que prohíbe el uso de sus datos en
+ *      la operación de cualquier aplicación de IA, nombrando explícitamente
+ *      *grounding*, *embeddings*, RAG y «ingestion into a context window».
+ *
+ * Lo que ROMPERÍA el contrato, y por tanto NO se puede hacer aquí ni aguas
+ * abajo: guardar estos tramos en Supabase, enseñárselos al ENTRENADOR, pasarlos
+ * al copiloto, o precalcular un índice con ellos.
+ *
+ * Y un techo que no es legal sino comercial: desde el 1 de junio de 2026 el
+ * Standard Tier de Strava topa en DIEZ ATLETAS. Pasar de ahí exige solicitar el
+ * Extended Access. Por eso esto es un ATAJO PARA VALIDAR y no la arquitectura
+ * final: el sustituto es el índice propio sobre OSM + elevación del CNIG, que
+ * no depende de nadie y no tiene tope.
  */
 
 /** Lo que devuelve `segments/explore`, recortado a lo que se usa. */
