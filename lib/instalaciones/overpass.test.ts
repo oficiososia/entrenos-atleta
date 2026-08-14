@@ -50,9 +50,14 @@ describe("construirConsulta", () => {
   });
 
   it("combina varios tipos en una sola consulta", () => {
-    const q = construirConsulta(SOL.lat, SOL.lon, 1000, ["gimnasio", "pista-atletismo"]);
+    const q = construirConsulta(SOL.lat, SOL.lon, 1000, ["gimnasio", "piscina"]);
     expect(q).toContain("fitness_centre");
-    expect(q).toContain("leisure=track");
+    expect(q).toContain("swimming_pool");
+  });
+
+  it("no pide pistas a Overpass: van empotradas en `pistas.ts`", () => {
+    const q = construirConsulta(SOL.lat, SOL.lon, 1000, ["pista-atletismo"]);
+    expect(q).not.toContain("leisure=track");
   });
 });
 

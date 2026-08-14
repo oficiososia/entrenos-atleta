@@ -45,7 +45,7 @@ export type ResultadoBusqueda =
  * marcadas como públicas (5.546) más los polideportivos con natación (1.930),
  * que son los que de verdad se pueden usar.
  */
-const FILTROS: Record<TipoInstalacion, string[]> = {
+const FILTROS: Partial<Record<TipoInstalacion, string[]>> = {
   gimnasio: [
     'nwr[leisure=fitness_centre]',
     'nwr[leisure=sports_centre][sport~"fitness|gym"]',
@@ -54,11 +54,16 @@ const FILTROS: Record<TipoInstalacion, string[]> = {
     'nwr[leisure=sports_centre][sport~"swimming"]',
     'nwr[leisure=swimming_pool][access~"^(yes|public|customers|permissive)$"]',
   ],
-  "pista-atletismo": [
-    'nwr[leisure=track][sport~"athletics|running"]',
-    'nwr[leisure=pitch][sport~"athletics"]',
-  ],
+  // `pista-atletismo` NO está aquí a propósito: son 1.430 en toda España y van
+  // empotradas en `./pistas.ts`, sin salir a la red. Ver el porqué allí.
 };
+
+/** Los tipos que sí hay que ir a preguntar a Overpass. */
+export function necesitanOverpass(
+  tipos: readonly TipoInstalacion[],
+): TipoInstalacion[] {
+  return tipos.filter((t) => FILTROS[t] !== undefined);
+}
 
 type ElementoOverpass = {
   type: "node" | "way" | "relation";
@@ -105,7 +110,9 @@ export function construirConsulta(
 
   const cuerpo = tipos
     .flatMap((tipo) =>
-      FILTROS[tipo].map((filtro) => `${filtro}(around:${radio},${centroLat},${centroLon});`),
+      (FILTROS[tipo] ?? []).map(
+        (filtro) => `${filtro}(around:${radio},${centroLat},${centroLon});`,
+      ),
     )
     .join("\n  ");
 

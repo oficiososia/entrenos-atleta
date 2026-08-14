@@ -130,7 +130,23 @@ export function enriquecer(instalacion: Instalacion, leidoEn: string): Instalaci
 
   const { centro, censo } = hallazgo;
   const ficha = parsearEquipamiento(centro.equipamiento);
-  const vasos: Vaso[] = ficha.vasos.length > 0 ? ficha.vasos : instalacion.vasos;
+
+  /**
+   * Los vasos SOLO viajan a una piscina.
+   *
+   * Un polideportivo tiene pista, piscina y gimnasio bajo el mismo nombre y la
+   * misma coordenada, así que el cruce acierta para los tres. Pero el
+   * equipamiento describe TODO el centro: sin este filtro, la pista de
+   * atletismo del CDM Orcasitas salía anunciando «50 m de vaso, al aire libre».
+   * Se vio en pantalla. El horario, la web y el precio sí son del centro entero
+   * y esos sí se heredan.
+   */
+  const vasos: Vaso[] =
+    instalacion.tipo !== "piscina"
+      ? instalacion.vasos
+      : ficha.vasos.length > 0
+        ? ficha.vasos
+        : instalacion.vasos;
 
   return {
     ...instalacion,

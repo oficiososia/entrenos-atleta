@@ -3,7 +3,12 @@
 import { z } from "zod";
 
 import { requireAthlete } from "@/lib/auth";
-import { buscarInstalaciones, type ResultadoBusqueda } from "@/lib/instalaciones/overpass";
+import {
+  buscarInstalaciones,
+  necesitanOverpass,
+  type ResultadoBusqueda,
+} from "@/lib/instalaciones/overpass";
+import { pistasCerca } from "@/lib/instalaciones/pistas";
 import { enriquecerTodas } from "@/lib/instalaciones/municipal";
 import { ordenarParaElAtleta, TIPOS_INSTALACION } from "@/lib/instalaciones/tipos";
 
@@ -35,7 +40,20 @@ export async function buscarCerca(entrada: unknown): Promise<ResultadoBusqueda> 
     return { estado: "error", motivo: "La ubicación recibida no es válida." };
   }
 
-  const resultado = await buscarInstalaciones(parseada.data);
+  const { lat, lon, radioM, tipos } = parseada.data;
+
+  // Las pistas salen del fichero empotrado y no de la red. Si el atleta solo
+  // pidió pistas, esto no hace NINGUNA llamada: se resuelve en memoria.
+  const pistas = tipos.includes("pista-atletismo")
+    ? pistasCerca({ lat, lon }, radioM)
+    : [];
+
+  const porRed = necesitanOverpass(tipos);
+  const resultado =
+    porRed.length > 0
+      ? await buscarInstalaciones({ lat, lon, radioM, tipos: porRed })
+      : ({ estado: "ok", instalaciones: [] } as const);
+
   // El error se propaga TAL CUAL. Convertirlo aquí en una lista vacía es
   // justo el fallo que este proyecto arrastra fichado: la consulta falla y al
   // usuario se le enseña «no hay nada».
@@ -43,8 +61,11 @@ export async function buscarCerca(entrada: unknown): Promise<ResultadoBusqueda> 
 
   // El orden se decide DESPUÉS de enriquecer: hasta que no se cruza con el
   // censo no se sabe cuáles traen medida de vaso, que es lo que sube arriba.
+  // Las pistas también pasan por el censo: en Madrid les pone nombre y horario.
   return {
     estado: "ok",
-    instalaciones: ordenarParaElAtleta(enriquecerTodas(resultado.instalaciones)),
+    instalaciones: ordenarParaElAtleta(
+      enriquecerTodas([...resultado.instalaciones, ...pistas]),
+    ),
   };
 }

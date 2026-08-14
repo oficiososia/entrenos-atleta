@@ -88,6 +88,24 @@ describe("enriquecer — lo que ve el atleta", () => {
     expect(rica.fuentes[1].ref).toMatch(/^madrid:200186:\d+$/);
   });
 
+  it("una PISTA en un polideportivo con piscina no hereda los vasos", () => {
+    // Bug real visto en pantalla: la pista del CDM Orcasitas salía anunciando
+    // «50 m de vaso, al aire libre», porque el equipamiento del censo describe
+    // el centro entero y el cruce por coordenada acierta para las dos.
+    const pista: Instalacion = {
+      ...LA_CEBADA,
+      id: "osm:way/999",
+      tipo: "pista-atletismo",
+      vasos: [],
+    };
+
+    const rica = enriquecer(pista, LEIDO_EN);
+    expect(rica.vasos).toEqual([]);
+    // Pero el resto de la ficha sí es del centro y sí se hereda.
+    expect(rica.horario).not.toBeNull();
+    expect(rica.acceso).toBe("pago");
+  });
+
   it("la privada se queda tal cual, sin campos inventados", () => {
     const rica = enriquecer(BAHIA, LEIDO_EN);
     expect(rica).toEqual(BAHIA);
