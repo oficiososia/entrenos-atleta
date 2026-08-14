@@ -175,11 +175,17 @@ export function parsearBucle(
 }
 
 /**
- * Rumbos de salida que se prueban. Seis repartidos: más candidatos serían más
- * llamadas a un servicio público gratuito que no es nuestro, y con seis ya
- * salen bucles bien distintos —el barrio de cada lado no se parece.
+ * Rumbos de salida que se prueban: los cuatro puntos cardinales.
+ *
+ * Empezó en seis y se bajó a cuatro a propósito. Cada rumbo es una llamada a un
+ * servicio público y gratuito que no es nuestro, así que seis eran 600 llamadas
+ * diarias con 100 búsquedas al día y cuatro son 400 — un tercio menos por un
+ * bucle menos donde elegir. Con cuatro ya salen rutas bien distintas: el barrio
+ * de cada lado no se parece.
+ *
+ * Es el dial obvio si algún día hay que apretar o soltar.
  */
-const RUMBOS = [0, 60, 120, 180, 240, 300];
+const RUMBOS = [0, 90, 180, 270];
 
 /**
  * Ordena por lo que le importa al atleta: primero que mida lo que tiene que

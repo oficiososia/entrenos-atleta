@@ -161,8 +161,9 @@ describe("buscarBucles", () => {
 
     expect(r.estado).toBe("ok");
     if (r.estado !== "ok") return;
-    expect(r.bucles).toHaveLength(6);
-    expect(new Set(urls).size).toBe(6);
+    expect(r.bucles).toHaveLength(4);
+    // Cuatro rumbos distintos, cuatro URLs distintas: nada se pide dos veces.
+    expect(new Set(urls).size).toBe(4);
   });
 
   it("un rumbo que falla no tumba la búsqueda", async () => {
@@ -178,7 +179,8 @@ describe("buscarBucles", () => {
     });
 
     if (r.estado !== "ok") throw new Error("esperaba ok");
-    expect(r.bucles).toHaveLength(4);
+    // Fallan 2 de los 4 rumbos y quedan 2 rutas: con eso el atleta sale igual.
+    expect(r.bucles).toHaveLength(2);
   });
 
   it("si fallan TODOS sí se avisa, en vez de devolver lista vacía", async () => {
