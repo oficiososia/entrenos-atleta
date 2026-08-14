@@ -22,7 +22,10 @@ import {
   fetchMyGoalEvents,
   nextAEvent,
 } from "@/lib/athlete/goal-events";
+import { getAthleteZones } from "@/lib/athlete/zones-queries";
+import { exigenciaPrincipal, type Exigencia } from "@/lib/rutas/exigencia";
 import { GoalCard } from "@/components/agenda/goal-card";
+import { BannerDondeEntrenar } from "@/components/hoy/banner-donde-entrenar";
 import { buildHoyView } from "@/components/hoy/view-model";
 import { HoyScreen } from "@/components/hoy/hoy-screen";
 import { HoySkeleton } from "@/components/hoy/hoy-skeleton";
@@ -136,10 +139,79 @@ async function HoyContent({ filterDate }: { filterDate: string | null }) {
           {pmc}
         </>
       ) : (
-        <HoyScreen view={view}>{pmc}</HoyScreen>
+        <HoyScreen view={view} banner={await bannerDondeEntrenar(athlete.id, view, assignments)}>
+          {pmc}
+        </HoyScreen>
       )}
     </div>
   );
+}
+
+/**
+ * «Dónde entrenar hoy» — se construye AQUÍ, en el servidor, y no dentro de
+ * `HoyScreen`, porque decidir si ofrecer tramos exige traducir la sesión a
+ * metros y eso necesita las zonas del atleta. Mandar zonas al cliente para
+ * pintar una franja sería pagar dos veces por lo mismo.
+ *
+ * Coste: una consulta extra a `athlete_physiology` y otra a `zone_definitions`,
+ * y SOLO cuando el día en foco es de carrera. En bici la exigencia sale de la
+ * estructura sin zonas (ver abajo) y en el resto de días no se toca la BD.
+ */
+async function bannerDondeEntrenar(
+  athleteId: string,
+  view: ReturnType<typeof buildHoyView>,
+  assignments: Assignments,
+) {
+  if (!view.hero) return null;
+
+  const sesion = assignments.find((a) => a.id === view.hero!.id) ?? null;
+  if (!sesion) return null;
+
+  return (
+    <BannerDondeEntrenar
+      sesion={{
+        discipline: sesion.discipline_code,
+        ejerciciosDeFuerza: sesion.strength.length,
+        exigencia: await exigenciaDeSesion(athleteId, sesion),
+      }}
+    />
+  );
+}
+
+/**
+ * Lo que el terreno tiene que dar hoy. `null` cuando la sesión no lo pide o no
+ * se puede saber.
+ *
+ * La asimetría entre carrera y bici NO es un olvido: las zonas de ciclismo
+ * están en W/kg y la potencia no da velocidad sin conocer pendiente, viento y
+ * posición. Por eso en bici se llama con la lista de zonas VACÍA, lo que deja
+ * pasar solo las series prescritas en metros —esas sí se saben— y descarta las
+ * que vienen en minutos, en vez de inventarse un ritmo.
+ */
+async function exigenciaDeSesion(
+  athleteId: string,
+  sesion: Assignments[number],
+): Promise<Exigencia | null> {
+  const disciplina = sesion.discipline_code;
+  if (disciplina !== "carrera" && disciplina !== "ciclismo") return null;
+  if (disciplina === "ciclismo") return exigenciaPrincipal(sesion.structure, []);
+
+  const supabase = await createClient();
+  const { data: fisiologia } = await supabase
+    .from("athlete_physiology")
+    .select("ftp_watts, threshold_pace_s_per_km, css_swim_s_per_100m")
+    .eq("athlete_id", athleteId)
+    .maybeSingle();
+
+  const disciplinas = await getAthleteZones(supabase, {
+    cssSwimSPer100m: fisiologia?.css_swim_s_per_100m ?? null,
+    thresholdPaceSPerKm: fisiologia?.threshold_pace_s_per_km ?? null,
+    ftpWatts: fisiologia?.ftp_watts ?? null,
+    bodyWeightKg: null,
+  });
+
+  const zonasDeRitmo = disciplinas.find((d) => d.disciplineKind === "carrera")?.zones ?? [];
+  return exigenciaPrincipal(sesion.structure, zonasDeRitmo);
 }
 
 /**
