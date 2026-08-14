@@ -10,7 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { MapaBucle } from "@/components/rutas/mapa-bucle";
 import type { Bucle } from "@/lib/rutas/bucles";
 import type { DistanciaObjetivo } from "@/lib/rutas/distancia-sesion";
-import type { TipoActividad } from "@/lib/rutas/segmentos";
+import type { TipoActividad } from "@/lib/rutas/bucles";
 
 import { buscarRutasCerca } from "./acciones-rutas";
 
@@ -25,17 +25,20 @@ function km(m: number): string {
   return `${(m / 1000).toFixed(1).replace(".", ",")} km`;
 }
 
-const RUMBO_A_TEXTO: Array<[number, string]> = [
-  [0, "hacia el norte"],
-  [60, "hacia el nordeste"],
-  [120, "hacia el sudeste"],
-  [180, "hacia el sur"],
-  [240, "hacia el suroeste"],
-  [300, "hacia el noroeste"],
-];
+/**
+ * Los cuatro rumbos que genera `bucles.ts`, en palabras. Si allí se cambian,
+ * aquí hay que seguirlos: al pasar de seis rumbos a cuatro, el este y el oeste
+ * se quedaron sin etiqueta y salían como «rumbo 90°».
+ */
+const RUMBO_A_TEXTO: Record<number, string> = {
+  0: "hacia el norte",
+  90: "hacia el este",
+  180: "hacia el sur",
+  270: "hacia el oeste",
+};
 
 function haciaDonde(rumbo: number): string {
-  return RUMBO_A_TEXTO.find(([r]) => r === rumbo)?.[1] ?? `rumbo ${rumbo}°`;
+  return RUMBO_A_TEXTO[rumbo] ?? `rumbo ${rumbo}°`;
 }
 
 export function BuscadorRutas({

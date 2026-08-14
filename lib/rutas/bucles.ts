@@ -38,12 +38,15 @@ const FACTOR_RODEO = 1.315;
 
 const ENDPOINT = "https://brouter.de/brouter";
 
+/** Las dos disciplinas que salen a la calle. La natación tiene su pantalla. */
+export type TipoActividad = "running" | "riding";
+
 /**
  * Perfiles de BRouter por disciplina. `hiking-beta` es el de a pie;
  * `trekking` es bici de paseo y evita el tráfico denso, que es lo que quiere
  * un ciclista entrenando y no compitiendo.
  */
-export const PERFIL: Record<"running" | "riding", string> = {
+export const PERFIL: Record<TipoActividad, string> = {
   running: "hiking-beta",
   riding: "trekking",
 };

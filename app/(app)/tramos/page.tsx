@@ -7,7 +7,7 @@ import { getAthleteZones } from "@/lib/athlete/zones-queries";
 import { todayIso } from "@/lib/athlete/agenda";
 import { exigenciaPrincipal } from "@/lib/rutas/exigencia";
 import { distanciaObjetivo } from "@/lib/rutas/distancia-sesion";
-import type { TipoActividad } from "@/lib/rutas/segmentos";
+import type { TipoActividad } from "@/lib/rutas/bucles";
 import { EmptyState } from "@/components/ui/empty-state";
 
 import { BuscadorRutas } from "./buscador-rutas";
@@ -102,11 +102,7 @@ export default async function RutaDeHoyPage() {
                 Tramos concretos donde caben, sin cruces y con la pendiente que pide.
               </p>
             </div>
-            <BuscadorTramos
-              exigencia={exigencia}
-              tipo={tipo}
-              tituloSesion={sesion.title}
-            />
+            <BuscadorTramos exigencia={exigencia} />
           </section>
         )}
       </div>
