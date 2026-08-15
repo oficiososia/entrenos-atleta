@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CalendarRange, Activity, Settings } from "lucide-react";
+import { Activity, ChevronRight, Settings, UserRound } from "lucide-react";
 
 import { requireAthlete } from "@/lib/auth";
 import { getIntervalsIcuStatus } from "@/lib/intervals-icu/status";
@@ -46,6 +46,27 @@ export default async function AjustesPage() {
       </header>
 
       <div className="flex flex-col gap-6">
+        {/* Lo del ATLETA va arriba y agrupado; lo de abajo es de la APP.
+            Antes estaban mezclados y por eso el perfil parecía disperso. */}
+        <Link
+          href="/perfil"
+          className="flex items-center gap-3 rounded-xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-4 transition-colors hover:border-[color:var(--color-fg-subtle)]"
+        >
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[color:var(--color-brand-soft)] text-[color:var(--color-brand)]">
+            <UserRound className="size-4.5" aria-hidden />
+          </span>
+          <span className="flex min-w-0 flex-col">
+            <span className="text-sm font-medium text-[color:var(--color-fg)]">Mi perfil</span>
+            <span className="text-xs text-[color:var(--color-fg-muted)]">
+              Tu semana, tus umbrales y tus carreras
+            </span>
+          </span>
+          <ChevronRight
+            className="ml-auto size-4 shrink-0 text-[color:var(--color-fg-subtle)]"
+            aria-hidden
+          />
+        </Link>
+
         <IntervalsIcuStatusCard configured={intervalsIcu.configured} />
         {/* Va justo antes del opt-in: en iOS los avisos push SOLO funcionan
             con la app instalada, así que este es el paso previo. Si ya está
@@ -59,20 +80,9 @@ export default async function AjustesPage() {
             Más opciones
           </h2>
           <div className="flex flex-col gap-2">
-            <Link
-              href="/mi-semana"
-              className="flex items-center gap-3 rounded-lg border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-4 py-3 text-sm font-medium text-[color:var(--color-fg)] transition-colors hover:bg-[color:var(--color-surface-2)]"
-            >
-              <CalendarRange className="size-4 shrink-0 text-[color:var(--color-brand)]" aria-hidden />
-              Mi semana
-            </Link>
-            <Link
-              href="/zonas"
-              className="flex items-center gap-3 rounded-lg border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-4 py-3 text-sm font-medium text-[color:var(--color-fg)] transition-colors hover:bg-[color:var(--color-surface-2)]"
-            >
-              <Activity className="size-4 shrink-0 text-[color:var(--color-brand)]" aria-hidden />
-              Zonas y umbrales
-            </Link>
+            {/* «Mi semana» y «Zonas» ya no cuelgan de aquí: viven en /perfil,
+                que además dice cuáles están a medias. Duplicar el acceso solo
+                haría más difícil saber cuál es el sitio bueno. */}
             <Link
               href="/strava"
               className="flex items-center gap-3 rounded-lg border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-4 py-3 text-sm font-medium text-[color:var(--color-fg)] transition-colors hover:bg-[color:var(--color-surface-2)]"
