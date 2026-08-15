@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 
 import { requireAthlete } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { esDistanciaValida } from "@/lib/athlete/goal-distances";
 
 /**
  * Server actions para CRUD de eventos objetivo del atleta.
@@ -33,6 +34,7 @@ function readForm(formData: FormData): {
   event_date: string;
   priority: string;
   sport: string | null;
+  distance: string | null;
   notes: string | null;
 } {
   const trim = (v: FormDataEntryValue | null): string | null => {
@@ -46,6 +48,7 @@ function readForm(formData: FormData): {
     event_date: String(formData.get("event_date") ?? "").trim(),
     priority: String(formData.get("priority") ?? "").trim(),
     sport: trim(formData.get("sport")),
+    distance: trim(formData.get("distance")),
     notes: trim(formData.get("notes")),
   };
 }
@@ -55,6 +58,7 @@ function validate(input: {
   event_date: string;
   priority: string;
   sport: string | null;
+  distance: string | null;
 }): string | null {
   if (input.name.length === 0) return "El nombre del evento es obligatorio.";
   if (input.name.length > 200) return "Nombre demasiado largo (máx. 200).";
@@ -66,6 +70,11 @@ function validate(input: {
   }
   if (input.sport != null && !SPORTS.has(input.sport)) {
     return "Deporte inválido.";
+  }
+  // Un codigo que el motor no reconozca cae a la banda generica SIN avisar, asi
+  // que aqui se corta: mejor un error visible que un plan peor en silencio.
+  if (input.distance != null && !esDistanciaValida(input.distance)) {
+    return "Distancia inválida.";
   }
   return null;
 }
@@ -86,6 +95,7 @@ export async function createGoalEvent(
     event_date: input.event_date,
     priority: input.priority,
     sport: input.sport,
+    distance: input.distance,
     notes: input.notes,
     created_by: athlete.user_id,
   });
@@ -121,6 +131,7 @@ export async function updateGoalEvent(
       event_date: input.event_date,
       priority: input.priority,
       sport: input.sport,
+      distance: input.distance,
       notes: input.notes,
     })
     .eq("id", id);

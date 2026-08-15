@@ -7,6 +7,7 @@ import { AlertDialog } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { GoalEvent } from "@/lib/athlete/goal-events";
+import { etiquetaDistancia } from "@/lib/athlete/goal-distances";
 
 import { deleteGoalEvent } from "./actions";
 import { EventForm } from "./event-form";
@@ -87,6 +88,18 @@ export function EventRow({ event, relative, dateLabel }: EventRowProps) {
           {event.sport && (
             <span className="text-xs text-[color:var(--color-fg-subtle)]">
               · {SPORT_LABEL[event.sport]}
+            </span>
+          )}
+          {event.distance ? (
+            <span className="text-xs text-[color:var(--color-fg-subtle)]">
+              · {etiquetaDistancia(event.distance)}
+            </span>
+          ) : (
+            // Sin distancia, el plan se siembra con la plantilla de zonas
+            // genérica. Se dice AQUÍ porque es el único sitio donde el atleta
+            // puede arreglarlo, y hasta hoy la carencia era invisible.
+            <span className="text-xs text-[color:var(--color-warning-text)]">
+              · falta la distancia
             </span>
           )}
         </div>

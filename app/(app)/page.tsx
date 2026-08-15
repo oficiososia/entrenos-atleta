@@ -6,7 +6,7 @@ import {
   fetchMyAssignments,
   fetchMyAssignmentsOrThrow,
 } from "@/lib/athlete/queries";
-import { requireAthlete } from "@/lib/auth";
+import { requireAthlete, type Athlete } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { getAthletePMC } from "@/lib/strava/metrics-sql";
 import { PmcChart } from "@/components/strava/pmc-chart";
@@ -25,6 +25,7 @@ import {
 import { getAthleteZones } from "@/lib/athlete/zones-queries";
 import { exigenciaPrincipal, type Exigencia } from "@/lib/rutas/exigencia";
 import { GoalCard } from "@/components/agenda/goal-card";
+import { AvisoMiSemana } from "@/components/hoy/aviso-mi-semana";
 import { BannerDondeEntrenar } from "@/components/hoy/banner-donde-entrenar";
 import { buildHoyView } from "@/components/hoy/view-model";
 import { HoyScreen } from "@/components/hoy/hoy-screen";
@@ -131,6 +132,10 @@ async function HoyContent({ filterDate }: { filterDate: string | null }) {
     <div className={styles.body}>
       <PageHead phaseLabel={view.phaseLabel ?? view.weekRange} />
 
+      {/* Antes que nada: si el plan se esta calculando con horas inventadas,
+          eso importa mas que cualquier otra cosa de la pantalla. */}
+      <AvisoMiSemana faltanHoras={faltanHorasObjetivo(athlete)} />
+
       {nextA && <GoalCard nextA={nextA} todayIso={todayIso} />}
 
       {assignments.length === 0 ? (
@@ -145,6 +150,20 @@ async function HoyContent({ filterDate }: { filterDate: string | null }) {
       )}
     </div>
   );
+}
+
+/**
+ * `weekly_hours_target` es el input número uno del reparto de horas: sin él, el
+ * sembrador asume 7 h/semana de principiante y TODO el plan cuelga de una cifra
+ * inventada. Por eso es lo único que dispara el aviso.
+ *
+ * Se lee con el mismo cast defensivo que el resto de columnas nuevas: existe en
+ * la BD pero el `database.types.ts` de este repo está congelado en 2026-06-02.
+ */
+function faltanHorasObjetivo(athlete: Athlete): boolean {
+  const horas = (athlete as unknown as { weekly_hours_target?: unknown })
+    .weekly_hours_target;
+  return typeof horas !== "number" || horas <= 0;
 }
 
 /**

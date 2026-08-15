@@ -148,6 +148,7 @@ describe("buildHoyView · tira de días", () => {
       name: "Triatlón de Pamplona",
       priority: "A",
       sport: "triathlon",
+      distance: null,
       notes: null,
       created_by: null,
       created_at: "",

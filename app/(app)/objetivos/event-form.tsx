@@ -5,6 +5,7 @@ import { AlertCircle, CheckCircle2, Save } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import type { GoalEvent, GoalPriority, GoalSport } from "@/lib/athlete/goal-events";
+import { distanciasDe, type GoalDistance } from "@/lib/athlete/goal-distances";
 
 import {
   createGoalEvent,
@@ -56,6 +57,10 @@ const SPORT_OPTIONS: Array<{ value: GoalSport; label: string }> = [
 
 export function EventForm({ initial, onDone }: EventFormProps) {
   const mode: "create" | "edit" = initial ? "edit" : "create";
+
+  // Controlados porque la lista de distancias depende del deporte elegido.
+  const [sport, setSport] = useState<GoalSport | "">(initial?.sport ?? "");
+  const [distancia, setDistancia] = useState<GoalDistance | "">(initial?.distance ?? "");
 
   // useActionState con la action concreta del modo. El parámetro `_prev`
   // es ignorado porque cada submit es independiente (no acumulamos estado).
@@ -116,7 +121,17 @@ export function EventForm({ initial, onDone }: EventFormProps) {
           </span>
           <select
             name="sport"
-            defaultValue={initial?.sport ?? ""}
+            value={sport}
+            onChange={(e) => {
+              const nuevo = e.target.value as GoalSport | "";
+              setSport(nuevo);
+              // Cambiar de deporte puede dejar la distancia sin sentido —un
+              // maratón en un triatlón—, así que se limpia en vez de mandar
+              // una combinación que el motor no sabe leer.
+              if (distancia && !distanciasDe(nuevo).some((d) => d.value === distancia)) {
+                setDistancia("");
+              }
+            }}
             className="rounded-md border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-3 py-2 text-base text-[color:var(--color-fg)] outline-none focus:border-[color:var(--color-brand)]"
           >
             <option value="">Sin especificar</option>
@@ -128,6 +143,31 @@ export function EventForm({ initial, onDone }: EventFormProps) {
           </select>
         </label>
       </div>
+
+      {/* La distancia decide la plantilla de zonas de cada fase del plan. Sin
+          ella se siembra la genérica y el pico de un olímpico pierde el Z5,
+          sin que nadie se entere. Por eso se pide, y se explica. */}
+      <label className="flex flex-col gap-1.5">
+        <span className="text-xs font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
+          Distancia
+        </span>
+        <select
+          name="distance"
+          value={distancia}
+          onChange={(e) => setDistancia(e.target.value as GoalDistance | "")}
+          className="rounded-md border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-3 py-2 text-base text-[color:var(--color-fg)] outline-none focus:border-[color:var(--color-brand)]"
+        >
+          <option value="">Sin especificar</option>
+          {distanciasDe(sport).map((d) => (
+            <option key={d.value} value={d.value}>
+              {d.label}
+            </option>
+          ))}
+        </select>
+        <span className="text-xs text-[color:var(--color-fg-subtle)]">
+          De aquí sale el tipo de trabajo que llevará tu plan según se acerque la fecha.
+        </span>
+      </label>
 
       <fieldset className="flex flex-col gap-1.5">
         <legend className="text-xs font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">

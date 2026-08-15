@@ -3,6 +3,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Database } from "@/lib/database.types";
+import { esDistanciaValida, type GoalDistance } from "./goal-distances";
 
 /**
  * Eventos objetivo del atleta (carreras A/B/C).
@@ -29,6 +30,12 @@ export interface GoalEvent {
   name: string;
   priority: GoalPriority;
   sport: GoalSport | null;
+  /**
+   * De aqui sale la BANDA de distancia que elige la plantilla de zonas de
+   * cada fase. Sin ella el plan se siembra con la banda generica y el pico de
+   * un olimpico pierde el Z5 — y no avisa.
+   */
+  distance: GoalDistance | null;
   notes: string | null;
   created_by: string | null;
   created_at: string;
@@ -80,7 +87,7 @@ export async function fetchMyGoalEvents(
   let q = supabase
     .from("athlete_goal_events")
     .select(
-      "id, athlete_id, event_date, name, priority, sport, notes, created_by, created_at, updated_at",
+      "id, athlete_id, event_date, name, priority, sport, distance, notes, created_by, created_at, updated_at",
     )
     .eq("athlete_id", athleteId)
     .order("event_date", { ascending: true });
@@ -96,17 +103,35 @@ export async function fetchMyGoalEvents(
     return [];
   }
 
-  return data.map<GoalEvent>((row) => ({
-    id: row.id,
-    athlete_id: row.athlete_id,
-    event_date: row.event_date,
-    name: row.name,
-    priority: coercePriority(row.priority),
+  /**
+   * `distance` EXISTE en la tabla (comprobado en remoto: `text`, nullable) pero
+   * el `database.types.ts` de este repo está congelado desde 2026-06-02 y no la
+   * declara, así que el tipado de la respuesta se vuelve un `SelectQueryError`.
+   *
+   * Mismo cast defensivo, y por el mismo motivo, que el de `body_weight_kg` en
+   * `/zonas`. Se quita en cuanto se regeneren los tipos.
+   */
+  const filas = data as unknown as Array<
+    Record<string, string | null> & { distance?: string | null }
+  >;
+
+  return filas.map<GoalEvent>((row) => ({
+    id: row.id!,
+    athlete_id: row.athlete_id!,
+    event_date: row.event_date!,
+    name: row.name!,
+    priority: coercePriority(row.priority ?? ""),
     sport: coerceSport(row.sport),
+    // Lo que no reconoce el motor se trata como «sin distancia»: es lo mismo
+    // que hará `distanceToBand`, y así la pantalla no enseña un código raro.
+    distance:
+      typeof row.distance === "string" && esDistanciaValida(row.distance)
+        ? row.distance
+        : null,
     notes: row.notes,
     created_by: row.created_by,
-    created_at: row.created_at,
-    updated_at: row.updated_at,
+    created_at: row.created_at!,
+    updated_at: row.updated_at!,
   }));
 }
 
