@@ -19,6 +19,8 @@ type Estado =
   | { fase: "ubicando" }
   | { fase: "buscando" }
   | { fase: "ok"; tramos: TramoEncontrado[] }
+  /** Por aquí no hay zona calculada. NO es lo mismo que «no hay tramos». */
+  | { fase: "sin-zona" }
   | { fase: "error"; motivo: string; reintentable: boolean };
 
 function distancia(m: number): string {
@@ -53,7 +55,9 @@ export function BuscadorTramos({ exigencia }: { exigencia: Exigencia }) {
           setEstado(
             r.estado === "ok"
               ? { fase: "ok", tramos: r.tramos }
-              : { fase: "error", motivo: r.motivo, reintentable: true },
+              : r.estado === "sin-zona"
+                ? { fase: "sin-zona" }
+                : { fase: "error", motivo: r.motivo, reintentable: true },
           );
         });
       },
@@ -89,7 +93,7 @@ export function BuscadorTramos({ exigencia }: { exigencia: Exigencia }) {
         {estado.fase === "ubicando"
           ? "Localizándote…"
           : estado.fase === "buscando"
-            ? "Midiendo el terreno…"
+            ? "Buscando…"
             : "Buscar tramos cerca"}
       </Button>
 
@@ -102,6 +106,16 @@ export function BuscadorTramos({ exigencia }: { exigencia: Exigencia }) {
       )}
 
       <div aria-live="polite" className="flex flex-col gap-3">
+        {/* «No hemos mirado» y «no hay nada» son cosas distintas, y confundirlas
+            haría creer al atleta que su barrio no tiene un solo tramo bueno. */}
+        {estado.fase === "sin-zona" && (
+          <EmptyState
+            icon={<Route className="size-6" aria-hidden />}
+            title="Por aquí todavía no hemos mirado"
+            description="Los tramos se calculan zona a zona y la tuya aún no está hecha. Dile a tu entrenador dónde entrenas y la añadimos."
+          />
+        )}
+
         {estado.fase === "error" && (
           <div className="flex flex-col items-start gap-3 rounded-xl border border-[color:var(--color-danger)]/30 bg-[color:var(--color-danger)]/10 p-4">
             <p className="text-sm text-[color:var(--color-fg)]">{estado.motivo}</p>

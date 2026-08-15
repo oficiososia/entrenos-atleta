@@ -47,7 +47,7 @@ export const metadata = { title: "Tu ruta de hoy" };
  * en Supabase: el pipeline de `lib/rutas/osm/` no cambia, solo cambia quién lo
  * ejecuta y cuándo. Poner esto a `true` es todo lo que hará falta.
  */
-const TRAMOS_ACTIVOS = false;
+const TRAMOS_ACTIVOS = true;
 
 /** Solo carrera y bici salen a la calle. La natación tiene su propia pantalla. */
 const ACTIVIDAD: Partial<Record<string, TipoActividad>> = {
