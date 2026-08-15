@@ -30,6 +30,25 @@ export const metadata = { title: "Tu ruta de hoy" };
  * de un número que el atleta escribe a mano.
  */
 
+/**
+ * La sección de tramos está APAGADA, y no por estar a medias.
+ *
+ * Funciona —encuentra Zurbano, Lagasca y Madrid Río, medidos con el desnivel
+ * real del IGN—, pero depende de traerse la red viaria entera de Overpass en
+ * vivo, y eso no aguanta: medido el 2026-08-14 contra tres servidores, uno
+ * respondió con 10,4 MB en 35 s y los otros dos dieron 504. Adelgazar la
+ * consulta no arregla nada porque el tiempo lo pone la carga del servidor y no
+ * el tamaño (741 KB tardaron 27 s; 1,35 MB, 18 s).
+ *
+ * Una función que falla la mitad de las veces y tarda medio minuto la otra
+ * mitad es peor que no tenerla.
+ *
+ * Se enciende sola en cuanto los tramos estén PRECALCULADOS por zona de atleta
+ * en Supabase: el pipeline de `lib/rutas/osm/` no cambia, solo cambia quién lo
+ * ejecuta y cuándo. Poner esto a `true` es todo lo que hará falta.
+ */
+const TRAMOS_ACTIVOS = false;
+
 /** Solo carrera y bici salen a la calle. La natación tiene su propia pantalla. */
 const ACTIVIDAD: Partial<Record<string, TipoActividad>> = {
   carrera: "running",
@@ -92,7 +111,7 @@ export default async function RutaDeHoyPage() {
           />
         )}
 
-        {exigencia && (
+        {TRAMOS_ACTIVOS && exigencia && (
           <section className="flex flex-col gap-4">
             <div>
               <h2 className="text-base font-semibold text-[color:var(--color-fg)]">
