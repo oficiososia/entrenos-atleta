@@ -3,7 +3,7 @@ import "server-only";
 import { revalidateTag } from "next/cache";
 
 import { createWebhookClient, type WebhookClient } from "@/lib/supabase/webhook";
-import type { Json } from "@/lib/database.types";
+import type { Database, Json } from "@/lib/database.types";
 import { obtenerCondicionEn } from "@/lib/meteo/open-meteo";
 import { calcularWbgt } from "@/lib/meteo/wbgt";
 import { refreshToken, STRAVA_API_BASE } from "./oauth";
@@ -337,7 +337,18 @@ async function syncActivityFromStrava(
   // 2) Upsert summary. El `athlete_id` NO se manda: la RPC lo deriva del
   // `owner_id`, así que la actividad sólo puede caer bajo el atleta dueño de
   // esta conexión de Strava.
-  const { error: aErr } = await supabase.rpc("strava_webhook_upsert_activity", {
+  // El `as` de abajo, explicado — no es pereza:
+  //
+  // Una funcion de Postgres NO declara si un parametro admite NULL: `p_name text`
+  // acepta NULL perfectamente, pero el generador de tipos de Supabase no tiene
+  // forma de saberlo y lo emite como `p_name: string` a secas. Como Strava manda
+  // media docena de campos opcionales, aqui se pasan nulls que en la base de
+  // datos son validos y que TypeScript rechaza.
+  //
+  // Es una limitacion conocida del generador, no un fallo de este codigo: la RPC
+  // se disenio para recibir nulls (ver 20260731120000_strava_webhook_rpcs.sql) y
+  // asi lleva funcionando desde entonces. Acotado a esta llamada.
+  const argsUpsert = {
     p_secret: secret,
     p_owner_id: conn.strava_athlete_id,
     p_id: detail.id,
@@ -370,7 +381,11 @@ async function syncActivityFromStrava(
     p_device_name: detail.device_name ?? null,
     p_gear_id: detail.gear_id ?? null,
     p_map_polyline: mapPolyline,
-  });
+  };
+  const { error: aErr } = await supabase.rpc(
+    "strava_webhook_upsert_activity",
+    argsUpsert as unknown as Database["public"]["Functions"]["strava_webhook_upsert_activity"]["Args"],
+  );
   if (aErr) throw new Error(`upsert summary: ${aErr.message}`);
 
   // 3) Zones + streams + clima (en paralelo, tolerantes a fallo).

@@ -2,7 +2,7 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import type { Database } from "@/lib/database.types";
+import type { Database, Json } from "@/lib/database.types";
 import type { CondicionMeteo } from "@/lib/meteo/tipos";
 import type { ResultadoWbgt } from "@/lib/meteo/wbgt";
 import { debeCapturar, primerPuntoDeRuta, type PuntoDeCaptura } from "./weather-geo";
@@ -245,20 +245,15 @@ export async function capturarClimaDeActividad(
       instanteConsultadoIso: actividad.startDateLocal,
     };
 
-    // `database.types.ts` todavía no conoce la columna `weather` — se
-    // regenera (`supabase gen types`) cuando la migración
-    // `20260815120000_strava_activities_weather.sql` se aplique de verdad, no
-    // antes (esta tarea la deja sin aplicar a propósito). El cliente de
-    // Supabase tipa `.update()` con un `RejectExcessProperties` que rechaza
-    // CUALQUIER columna fuera del esquema conocido, incluso pasada por una
-    // intersección de tipos — así que el único hueco honesto hasta el
-    // recodegen es este `as`, acotado a esta única llamada (no un `any` que
-    // se filtre al resto del fichero). Se retira solo con volver a generar
-    // `database.types.ts`.
-    type UpdateConClima = Database["public"]["Tables"]["strava_activities"]["Update"] & {
-      weather: RegistroClimaActividad;
-    };
-    const patch: UpdateConClima = { weather: registro };
+    // `database.types.ts` ya conoce la columna (regenerado tras aplicar
+    // `20260815120000_strava_activities_weather.sql`), y la tipa como `Json`.
+    //
+    // Queda una conversión, y no es un apaño: el `Json` recursivo de Supabase
+    // no admite una `interface` de TypeScript por una limitación conocida del
+    // lenguaje —las interfaces no tienen firma de índice implícita, los `type`
+    // sí—, aunque `RegistroClimaActividad` sea estructuralmente JSON puro.
+    // Acotada a esta línea; el tipo de verdad lo garantiza `registro` arriba.
+    const patch = { weather: registro as unknown as Json };
 
     // `.select("id")` es deliberado, no cosmético: cuando RLS o un grant de
     // columna dejan un UPDATE en 0 filas, PostgREST responde 204 SIN error
@@ -270,7 +265,7 @@ export async function capturarClimaDeActividad(
     // nada".
     const { data: tocado, error } = await supabase
       .from("strava_activities")
-      .update(patch as unknown as Database["public"]["Tables"]["strava_activities"]["Update"])
+      .update(patch)
       .eq("id", actividad.id)
       .eq("athlete_id", actividad.athleteId)
       .select("id");
