@@ -243,6 +243,92 @@ export async function saveAthletePhysiology(
 }
 
 /**
+ * Aplica el pulso máximo estimado del histórico, y con él el pulso de umbral.
+ *
+ * NO pasa por `proposeThresholdsToCoach`: ni `max_hr` ni `threshold_hr` tienen
+ * contraparte en `athlete_thresholds` (esa tabla no guarda campos de FC — ver
+ * la cabecera de `lib/athlete/threshold-proposal.ts`). No hay nada que
+ * proponerle al entrenador por ese canal.
+ *
+ * SÍ recalcula TSS, y no por costumbre: `threshold_hr` es el denominador del
+ * hrTSS (`IF = avgHr / thresholdHr`, ver `lib/strava/metrics.ts`). Para un
+ * atleta sin potenciómetro y sin umbral de ritmo, este número es lo ÚNICO que
+ * hace que su carga de entrenamiento exista.
+ *
+ * `thresholdHr` es opcional a propósito: el atleta puede querer guardar solo su
+ * máximo (que es un dato medido) sin adoptar el umbral (que es una estimación
+ * por ancla de población).
+ */
+export async function applyEstimatedMaxHr(
+  maxHr: number,
+  thresholdHr: number | null,
+): Promise<SaveResult> {
+  const athlete = await requireAthlete();
+  const supabase = await createClient();
+
+  if (!Number.isFinite(maxHr) || maxHr <= 0) {
+    return { ok: false, error: "Pulso máximo estimado inválido." };
+  }
+  if (
+    thresholdHr != null &&
+    (!Number.isFinite(thresholdHr) || thresholdHr <= 0 || thresholdHr >= maxHr)
+  ) {
+    // Un umbral por encima del máximo es imposible por definición: si llega
+    // aquí, algo se ha roto aguas arriba y es mejor parar que persistirlo.
+    return { ok: false, error: "Pulso de umbral estimado inválido." };
+  }
+
+  const { data: current } = await supabase
+    .from("athlete_physiology")
+    .select(
+      "ftp_watts, threshold_hr, threshold_pace_s_per_km, css_swim_s_per_100m",
+    )
+    .eq("athlete_id", athlete.id)
+    .maybeSingle();
+
+  const { error } = await supabase.from("athlete_physiology").upsert(
+    {
+      athlete_id: athlete.id,
+      ftp_watts: current?.ftp_watts ?? null,
+      // Si el atleta solo adopta el máximo, se respeta el umbral que ya tenía.
+      threshold_hr: thresholdHr ?? current?.threshold_hr ?? null,
+      max_hr: Math.round(maxHr),
+      threshold_pace_s_per_km: current?.threshold_pace_s_per_km ?? null,
+      css_swim_s_per_100m: current?.css_swim_s_per_100m ?? null,
+      updated_by: athlete.user_id,
+    },
+    { onConflict: "athlete_id" },
+  );
+
+  if (error) {
+    console.error("[zonas.applyEstimatedMaxHr] upsert", error);
+    return { ok: false, error: error.message };
+  }
+
+  let tssUpdated = 0;
+  let unscored = 0;
+  let blocked = 0;
+  try {
+    const r = await backfillTssForAthlete(supabase, athlete.id, {
+      forceAll: true,
+    });
+    tssUpdated = r.updated;
+    unscored = r.unscored;
+    blocked = r.blocked;
+  } catch (e) {
+    console.warn("[zonas.applyEstimatedMaxHr] backfill", e);
+  }
+
+  revalidatePath("/zonas");
+  revalidatePath("/perfil");
+  revalidatePath("/analitica");
+  revalidatePath("/strava");
+  revalidatePath("/");
+
+  return { ok: true, tssUpdated, unscored, blocked };
+}
+
+/**
  * Aplica el FTP sugerido por el modelo PDC (mFTP).
  *
  * Solo actualiza `ftp_watts` — el resto de umbrales se mantienen.

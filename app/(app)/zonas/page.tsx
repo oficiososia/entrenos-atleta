@@ -8,6 +8,7 @@ import { Card, CardContent } from "@/components/ui/card";
 
 import { PhysiologyForm, type PhysiologyInitial } from "./physiology-form";
 import { FtpDriftSuggestion } from "./ftp-drift-suggestion";
+import { MaxHrSuggestion } from "./max-hr-suggestion";
 import { ZonesTables } from "./zones-table";
 
 async function getPhysiology(athleteId: string): Promise<PhysiologyInitial> {
@@ -87,6 +88,10 @@ export default async function ZonasPage() {
           hacia arriba todo lo de debajo: 96 px de salto, CLS 0,0735 medido en
           390×844. Reservar sitio para algo que casi nunca llega es además una
           promesa falsa: una caja que late y luego no trae nada. */}
+      <Suspense fallback={null}>
+        <MaxHrSuggestion />
+      </Suspense>
+
       <Suspense fallback={null}>
         <FtpDriftSuggestion />
       </Suspense>
