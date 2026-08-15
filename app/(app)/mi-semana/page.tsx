@@ -1,0 +1,71 @@
+import { CalendarRange } from "lucide-react";
+
+import { requireAthlete, type Athlete } from "@/lib/auth";
+
+import { FormularioMiSemana, type ValoresIniciales } from "./formulario";
+
+export const metadata = { title: "Mi semana" };
+
+/**
+ * «Mi semana» — la disponibilidad del atleta, que es lo que el motor de
+ * periodización necesita y hasta hoy no tenía forma de preguntarle.
+ *
+ * Vive en la app del ATLETA y no en el `/perfil` del repo del entrenador, que
+ * la propia documentación del proyecto declara superficie residual porque el
+ * atleta real no entra ahí. Y hay una razón más dura: la RPC sobre la que se
+ * apoya ese perfil (`upsert_athlete_field_atomic`) resultó ser SECURITY
+ * INVOKER, y como el atleta no tenía permiso de escritura sobre `athletes`,
+ * esa pantalla estaba rota para él.
+ */
+
+/**
+ * `athletes` trae más columnas de las que declara `database.types.ts` en este
+ * repo, congelado desde 2026-06-02. Se leen con el MISMO cast defensivo que ya
+ * usa `/zonas` para `body_weight_kg`, y por el mismo motivo: en runtime vienen
+ * —`requireAthlete()` hace `select("*")`— pero el tipo no las conoce.
+ */
+function leer<T>(athlete: Athlete, campo: string, porDefecto: T): T {
+  const valor = (athlete as unknown as Record<string, unknown>)[campo];
+  return (valor ?? porDefecto) as T;
+}
+
+function diasDe(equipo: Record<string, unknown> | null, clave: string): number[] {
+  const dias = equipo?.[clave];
+  return Array.isArray(dias) ? dias.filter((d): d is number => typeof d === "number") : [];
+}
+
+export default async function MiSemanaPage() {
+  const athlete = await requireAthlete();
+
+  const equipo = leer<Record<string, unknown> | null>(athlete, "equipment_profile", null);
+
+  const iniciales: ValoresIniciales = {
+    // La base trae `{1..7}` por defecto, que es justamente el «no me lo han
+    // dicho» que esta pantalla viene a arreglar.
+    diasDisponibles: leer<number[]>(athlete, "available_days", [1, 2, 3, 4, 5, 6, 7]),
+    horasObjetivo: leer<number | null>(athlete, "weekly_hours_target", null),
+    horasMinimo: leer<number | null>(athlete, "min_weekly_hours", null),
+    horasMaximo: leer<number | null>(athlete, "max_weekly_hours", null),
+    haceGimnasio: leer<boolean>(athlete, "includes_gym", false),
+    diasGimnasio: diasDe(equipo, "gym_dias"),
+    diasPiscina: diasDe(equipo, "pool_days"),
+  };
+
+  return (
+    <div className="mx-auto w-full max-w-2xl px-4 py-6">
+      <header className="mb-8 flex items-center gap-3">
+        <div className="flex size-10 items-center justify-center rounded-lg bg-[color:var(--color-brand-soft)]">
+          <CalendarRange className="size-5 text-[color:var(--color-brand)]" aria-hidden />
+        </div>
+        <div>
+          <h1 className="text-2xl font-semibold text-[color:var(--color-fg)]">Mi semana</h1>
+          <p className="text-sm text-[color:var(--color-fg-subtle)]">
+            Cuánto y cuándo puedes entrenar. De aquí sale tu plan.
+          </p>
+        </div>
+      </header>
+
+      <FormularioMiSemana iniciales={iniciales} />
+    </div>
+  );
+}

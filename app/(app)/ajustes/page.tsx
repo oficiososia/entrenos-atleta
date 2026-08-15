@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Activity, Settings } from "lucide-react";
+import { CalendarRange, Activity, Settings } from "lucide-react";
 
 import { requireAthlete } from "@/lib/auth";
 import { getIntervalsIcuStatus } from "@/lib/intervals-icu/status";
@@ -59,6 +59,13 @@ export default async function AjustesPage() {
             Más opciones
           </h2>
           <div className="flex flex-col gap-2">
+            <Link
+              href="/mi-semana"
+              className="flex items-center gap-3 rounded-lg border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-4 py-3 text-sm font-medium text-[color:var(--color-fg)] transition-colors hover:bg-[color:var(--color-surface-2)]"
+            >
+              <CalendarRange className="size-4 shrink-0 text-[color:var(--color-brand)]" aria-hidden />
+              Mi semana
+            </Link>
             <Link
               href="/zonas"
               className="flex items-center gap-3 rounded-lg border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-4 py-3 text-sm font-medium text-[color:var(--color-fg)] transition-colors hover:bg-[color:var(--color-surface-2)]"
