@@ -10,6 +10,9 @@ import {
 } from "@/lib/strava/detail";
 import { backfillTssForAthlete } from "@/lib/strava/metrics-backfill";
 import { stravaAthleteTag } from "@/lib/strava/cached-queries";
+import { capturarClimaDeActividad } from "@/lib/strava/weather-capture";
+import { obtenerCondicionEn } from "@/lib/meteo/open-meteo";
+import { calcularWbgt } from "@/lib/meteo/wbgt";
 
 interface StravaSummaryActivity {
   id: number;
@@ -112,6 +115,73 @@ export async function POST(request: NextRequest) {
     }
   }
 
+  // Clima de las actividades cuyo detalle se acaba de traer.
+  //
+  // VA AQUÍ Y NO EN EL BUCLE DEL UPSERT por un motivo concreto: la coordenada
+  // sale de `map_polyline`, y esa columna la escribe `fetchAndStoreActivityDetail`
+  // (ver `lib/strava/detail.ts`), no el upsert masivo. Antes de este punto la
+  // polilínea todavía no existe y la captura no tendría dónde mirar.
+  //
+  // Queda además acotado solo: son las mismas `top` 8 actividades del detalle,
+  // así que como mucho 8 consultas meteorológicas por sincronización — muy
+  // dentro del plan gratuito. Y la idempotencia de `capturarClimaDeActividad`
+  // hace que las que ya tengan clima no vuelvan a pedirlo nunca.
+  //
+  // NUNCA puede tumbar el sync: la función no lanza, y aun así va envuelta.
+  let climaCapturado = 0;
+  try {
+    const athleteParaClima = await getCurrentAthlete();
+    if (athleteParaClima && top.length > 0) {
+      const { data: filas, error } = await supabase
+        .from("strava_activities")
+        .select("id, map_polyline, start_date_local, weather")
+        .eq("athlete_id", athleteParaClima.id)
+        .in(
+          "id",
+          top.map((a) => a.id),
+        );
+
+      if (error) {
+        // «La consulta falló» no es «no hay actividades»: se dice. Y si lo que
+        // falta es la columna, se dice ESO en vez de dejar un error que parece
+        // un bug — la migración se entrega sin aplicar a propósito.
+        const faltaColumna = /column .*weather.* does not exist/i.test(
+          error.message,
+        );
+        console.warn(
+          faltaColumna
+            ? "[strava.sync] clima: la columna `weather` todavía no existe. Falta aplicar " +
+                "supabase/migrations/20260815120000_strava_activities_weather.sql. " +
+                "El sync sigue funcionando; solo no se guarda el tiempo."
+            : `[strava.sync] clima, releyendo actividades: ${error.message}`,
+        );
+      } else {
+        for (const f of (filas ?? []) as unknown as Array<{
+          id: number;
+          map_polyline: string | null;
+          start_date_local: string | null;
+          weather: unknown;
+        }>) {
+          if (!f.start_date_local) continue;
+          const r = await capturarClimaDeActividad(
+            supabase,
+            {
+              id: f.id,
+              athleteId: athleteParaClima.id,
+              mapPolyline: f.map_polyline,
+              startDateLocal: f.start_date_local,
+              weatherActual: f.weather,
+            },
+            { obtenerCondicionEn, calcularWbgt },
+          );
+          if (r.estado === "capturado") climaCapturado++;
+        }
+      }
+    }
+  } catch (e) {
+    console.warn("[strava.sync] clima:", e);
+  }
+
   // Recalcula TSS/IF para las actividades del atleta actual que no lo tengan.
   // No es bloqueante: si falla no rompe el sync.
   let tssUpdated = 0;
@@ -141,6 +211,7 @@ export async function POST(request: NextRequest) {
       details_failed: detailFail,
       tss_updated: tssUpdated,
       tss_unscored: tssUnscored,
+      clima_capturado: climaCapturado,
     });
   }
   return NextResponse.redirect(
