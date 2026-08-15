@@ -142,6 +142,66 @@ describe("ordenarBucles", () => {
     const orden = ordenarBucles([bucle("cuestas", 2, 180), bucle("llano", 2, 40)]);
     expect(orden[0].id).toBe("llano");
   });
+
+  it("sin viento, el orden es EXACTAMENTE el de siempre", () => {
+    const bucles = [bucle("a", 12, 0), bucle("b", -3, 0), bucle("c", 8, 0)];
+    expect(ordenarBucles(bucles, undefined)).toEqual(ordenarBucles(bucles));
+  });
+
+  it("con viento, desempata a igualdad de ajuste hacia el rumbo más de cara", () => {
+    function bucleConRumbo(id: string, rumbo: number): Bucle {
+      return { id, largoM: 8000, desnivelM: 0, rumbo, desvioPct: 2, coords: [] };
+    }
+    // Viento fuerte del norte: rumbo 0 (de cara) debe ganar a rumbo 180 (a favor).
+    const orden = ordenarBucles(
+      [bucleConRumbo("favor", 180), bucleConRumbo("cara", 0)],
+      { velocidadKmh: 20, direccionGrados: 0 },
+    );
+    expect(orden[0].id).toBe("cara");
+  });
+
+  /**
+   * Sin la banda de tolerancia este criterio estaría MUERTO: con `desvioPct`
+   * redondeado a entero, un −1 % ganaría siempre a un −2 % y el viento no
+   * llegaría a opinar nunca. Y 1 % en una tirada de 10 km son 100 metros.
+   */
+  it("un pelo de ajuste NO puede tapar al viento: −1 % y −2 % son lo mismo", () => {
+    function b(id: string, desvioPct: number, rumbo: number): Bucle {
+      return { id, largoM: 8000, desnivelM: 0, rumbo, desvioPct, coords: [] };
+    }
+    // "casi" mide un pelo mejor, pero sale a FAVOR (rumbo 180) con viento del
+    // norte: volvería de cara y cansado. Gana el que sale de cara.
+    const orden = ordenarBucles([b("casi", -1, 180), b("cara", -2, 0)], {
+      velocidadKmh: 20,
+      direccionGrados: 0,
+    });
+    expect(orden[0].id).toBe("cara");
+  });
+
+  it("la tolerancia es de doctrina: a 1 punto, el ajuste vuelve a mandar", () => {
+    function b(id: string, desvioPct: number, rumbo: number): Bucle {
+      return { id, largoM: 8000, desnivelM: 0, rumbo, desvioPct, coords: [] };
+    }
+    const orden = ordenarBucles(
+      [b("casi", -1, 180), b("cara", -2, 0)],
+      { velocidadKmh: 20, direccionGrados: 0 },
+      1,
+    );
+    expect(orden[0].id).toBe("casi");
+  });
+
+  it("el viento NUNCA gana a un mejor ajuste de distancia", () => {
+    function bucleConRumbo(id: string, desvioPct: number, rumbo: number): Bucle {
+      return { id, largoM: 8000, desnivelM: 0, rumbo, desvioPct, coords: [] };
+    }
+    // "peorAjuste" sale de cara (rumbo 0) pero mide fatal; "mejorAjuste" mide
+    // bien pero sale a favor (rumbo 180). El ajuste manda igualmente.
+    const orden = ordenarBucles(
+      [bucleConRumbo("peorAjuste", 20, 0), bucleConRumbo("mejorAjuste", 1, 180)],
+      { velocidadKmh: 20, direccionGrados: 0 },
+    );
+    expect(orden[0].id).toBe("mejorAjuste");
+  });
 });
 
 describe("buscarBucles", () => {

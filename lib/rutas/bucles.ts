@@ -1,5 +1,7 @@
 import type { Punto } from "@/lib/geo";
 
+import { puntuarRumboPorViento, type VientoEnRuta } from "./viento";
+
 /**
  * Genera BUCLES: rutas circulares que salen de donde está el atleta, miden lo
  * que pide su sesión de hoy y vuelven al mismo sitio.
@@ -191,18 +193,67 @@ export function parsearBucle(
 const RUMBOS = [0, 90, 180, 270];
 
 /**
+ * Ancho de la banda de ajuste, en puntos de %. Dos bucles cuyo desvío cae en la
+ * misma banda se consideran igual de buenos midiendo, y entonces decide el
+ * viento (ver `ordenarBucles`).
+ *
+ * 3 % de una sesión de 10 km son 300 m: por debajo de eso, al atleta no le
+ * cambia el entreno. Es un parámetro de doctrina — el entrenador lo aprieta o
+ * lo suelta.
+ */
+const TOLERANCIA_AJUSTE_PCT = 3;
+
+/**
  * Ordena por lo que le importa al atleta: primero que mida lo que tiene que
- * medir, y a igualdad de ajuste, el más llano.
+ * medir; a igualdad de ajuste, el que salga más de CARA (si hay dato de
+ * viento); y a igualdad de eso, el más llano.
  *
  * El desnivel NO se usa para descartar. Un bucle con cuestas puede ser justo
  * lo que pide la sesión, y quien decide eso es la pantalla, que conoce el
  * entreno; aquí solo se ordena de forma sensata por defecto.
+ *
+ * `viento` es OPCIONAL a propósito: sin él, el orden es EXACTAMENTE el de
+ * siempre (ajuste, luego desnivel) — nadie que ya llame a esto sin viento
+ * nota el cambio. Con viento flojo (por debajo del umbral de
+ * `puntuarRumboPorViento`) la puntuación es 0 para todos y tampoco cambia nada.
+ *
+ * POR QUÉ EL AJUSTE SE COMPARA POR BANDAS Y NO EXACTO. Si el viento solo
+ * desempatara con el `desvioPct` idéntico, sería un criterio casi muerto: un
+ * bucle al −1 % ganaría siempre a uno al −2 % y el viento no llegaría a opinar.
+ * Y ese 1 % son 100 metros en una tirada de 10 km —da igual—, mientras que
+ * salir a favor y volver de cara convierte el último tercio en otra sesión.
+ * Así que los ajustes que caen en la MISMA banda se consideran igual de buenos
+ * y ahí decide el viento.
+ *
+ * Se agrupa en bandas discretas, y NO se compara «si difieren en menos de X»,
+ * porque un comparador con banda deslizante no es transitivo (a≈b, b≈c, pero
+ * a<c) y produce ordenaciones inconsistentes.
  */
-export function ordenarBucles(bucles: Bucle[]): Bucle[] {
-  return [...bucles].sort(
-    (a, b) =>
-      Math.abs(a.desvioPct) - Math.abs(b.desvioPct) || a.desnivelM - b.desnivelM,
-  );
+export function ordenarBucles(
+  bucles: Bucle[],
+  viento?: VientoEnRuta,
+  toleranciaAjustePct: number = TOLERANCIA_AJUSTE_PCT,
+): Bucle[] {
+  const tolerancia = Math.max(1, toleranciaAjustePct);
+  const banda = (b: Bucle) => Math.floor(Math.abs(b.desvioPct) / tolerancia);
+
+  return [...bucles].sort((a, b) => {
+    const porBanda = banda(a) - banda(b);
+    if (porBanda !== 0) return porBanda;
+
+    if (viento) {
+      const porViento =
+        puntuarRumboPorViento(b.rumbo, viento) -
+        puntuarRumboPorViento(a.rumbo, viento);
+      if (porViento !== 0) return porViento;
+    }
+
+    // Dentro de la misma banda y a igualdad de viento sigue mandando el ajuste
+    // fino: entre dos igual de expuestos, el que mida mejor.
+    return (
+      Math.abs(a.desvioPct) - Math.abs(b.desvioPct) || a.desnivelM - b.desnivelM
+    );
+  });
 }
 
 export async function buscarBucles(opciones: {
@@ -211,8 +262,10 @@ export async function buscarBucles(opciones: {
   perfil: string;
   consultar: (url: string) => Promise<RespuestaBrouter>;
   rumbos?: readonly number[];
+  /** Opcional: si se conoce el viento en el punto de salida, desempata el orden hacia salir de cara. Ver `ordenarBucles`. */
+  viento?: VientoEnRuta;
 }): Promise<ResultadoBucles> {
-  const { origen, objetivoM, perfil, consultar, rumbos = RUMBOS } = opciones;
+  const { origen, objetivoM, perfil, consultar, rumbos = RUMBOS, viento } = opciones;
 
   const intentos = await Promise.all(
     rumbos.map(async (rumbo) => {
@@ -237,5 +290,5 @@ export async function buscarBucles(opciones: {
     };
   }
 
-  return { estado: "ok", bucles: ordenarBucles(bucles) };
+  return { estado: "ok", bucles: ordenarBucles(bucles, viento) };
 }
