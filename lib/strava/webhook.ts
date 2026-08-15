@@ -4,8 +4,11 @@ import { revalidateTag } from "next/cache";
 
 import { createWebhookClient, type WebhookClient } from "@/lib/supabase/webhook";
 import type { Json } from "@/lib/database.types";
+import { obtenerCondicionEn } from "@/lib/meteo/open-meteo";
+import { calcularWbgt } from "@/lib/meteo/wbgt";
 import { refreshToken, STRAVA_API_BASE } from "./oauth";
 import { stravaAthleteTag } from "./cached-queries";
+import { capturarClimaDeActividadWebhook } from "./weather-capture-webhook";
 
 /* -------------------------------------------------------------------------- */
 /* Tipos del evento de Strava                                                 */
@@ -329,6 +332,7 @@ async function syncActivityFromStrava(
     conn.access_token,
     `/activities/${activityId}?include_all_efforts=true`,
   );
+  const mapPolyline = detail.map?.summary_polyline ?? detail.map?.polyline ?? null;
 
   // 2) Upsert summary. El `athlete_id` NO se manda: la RPC lo deriva del
   // `owner_id`, así que la actividad sólo puede caer bajo el atleta dueño de
@@ -365,13 +369,21 @@ async function syncActivityFromStrava(
     p_suffer_score: detail.suffer_score ?? null,
     p_device_name: detail.device_name ?? null,
     p_gear_id: detail.gear_id ?? null,
-    p_map_polyline:
-      detail.map?.summary_polyline ?? detail.map?.polyline ?? null,
+    p_map_polyline: mapPolyline,
   });
   if (aErr) throw new Error(`upsert summary: ${aErr.message}`);
 
-  // 3) Zones + streams (en paralelo, tolerantes a fallo)
-  const [zones, streamsRaw] = await Promise.all([
+  // 3) Zones + streams + clima (en paralelo, tolerantes a fallo).
+  //
+  // El clima entra aquí y no antes/después a propósito: solo puede pedirse
+  // una vez que `map_polyline` existe en BD (es la coordenada que consulta
+  // Open-Meteo — ver `aErr` arriba, que ya la persistió), y no hace falta
+  // esperar a que termine para seguir: `capturarClimaDeActividadWebhook`
+  // NUNCA lanza (ver su cabecera), así que meterla en el mismo `Promise.all`
+  // que zones/streams reduce la latencia total del `after()` sin añadir
+  // ningún riesgo nuevo de tumbar el webhook — el `.catch()` de zones/streams
+  // ya demuestra que este bloque tolera fallos parciales.
+  const [zones, streamsRaw, climaResultado] = await Promise.all([
     stravaApi<StravaZoneResponse[]>(
       conn.access_token,
       `/activities/${activityId}/zones`,
@@ -380,7 +392,29 @@ async function syncActivityFromStrava(
       conn.access_token,
       `/activities/${activityId}/streams?keys=time,heartrate,watts,velocity_smooth,altitude,cadence,grade_smooth&key_by_type=true`,
     ).catch(() => ({}) as StravaStreams),
+    capturarClimaDeActividadWebhook(
+      { supabase, secret },
+      conn.strava_athlete_id,
+      {
+        id: detail.id,
+        mapPolyline,
+        startDateLocal: detail.start_date_local,
+      },
+      { obtenerCondicionEn, calcularWbgt },
+    ),
   ]);
+  if (climaResultado.estado === "capturado") {
+    console.info("[strava.webhook] clima capturado", activityId);
+  } else if (climaResultado.estado === "fallo") {
+    // El motivo detallado ya se registró dentro de weather-capture-webhook.ts
+    // con console.warn; aquí solo se deja constancia de que el sync general
+    // siguió adelante pese a ello.
+    console.warn(
+      "[strava.webhook] clima no capturado (el sync de la actividad sigue OK)",
+      activityId,
+      climaResultado.motivo,
+    );
+  }
   const hrBuckets =
     zones.find((z) => z.type === "heartrate")?.distribution_buckets ?? null;
   const powerBuckets =

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { MapPin, Mountain, Route } from "lucide-react";
+import { MapPin, Mountain, Route, Wind } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -11,14 +11,16 @@ import { MapaBucle } from "@/components/rutas/mapa-bucle";
 import type { Bucle } from "@/lib/rutas/bucles";
 import type { DistanciaObjetivo } from "@/lib/rutas/distancia-sesion";
 import type { TipoActividad } from "@/lib/rutas/bucles";
+import type { VientoEnRuta } from "@/lib/rutas/viento";
 
 import { buscarRutasCerca } from "./acciones-rutas";
+import { describirViento } from "./viento-texto";
 
 type Estado =
   | { fase: "inicial" }
   | { fase: "ubicando" }
   | { fase: "buscando" }
-  | { fase: "ok"; bucles: Bucle[] }
+  | { fase: "ok"; bucles: Bucle[]; viento: VientoEnRuta | null }
   | { fase: "error"; motivo: string; reintentable: boolean };
 
 function km(m: number): string {
@@ -75,7 +77,7 @@ export function BuscadorRutas({
 
           setEstado(
             r.estado === "ok"
-              ? { fase: "ok", bucles: r.bucles }
+              ? { fase: "ok", bucles: r.bucles, viento: r.viento }
               : { fase: "error", motivo: r.motivo, reintentable: true },
           );
         });
@@ -152,13 +154,16 @@ export function BuscadorRutas({
               description="Puede que no haya suficientes calles o caminos alrededor. Prueba desde otro sitio."
             />
           ) : (
-            <ul className="flex flex-col gap-4">
-              {estado.bucles.map((bucle) => (
-                <li key={bucle.id}>
-                  <FichaBucle bucle={bucle} objetivoM={objetivo.metros} />
-                </li>
-              ))}
-            </ul>
+            <>
+              <ResumenVientoBanner viento={estado.viento} rumboSalida={estado.bucles[0].rumbo} />
+              <ul className="flex flex-col gap-4">
+                {estado.bucles.map((bucle) => (
+                  <li key={bucle.id}>
+                    <FichaBucle bucle={bucle} objetivoM={objetivo.metros} />
+                  </li>
+                ))}
+              </ul>
+            </>
           ))}
       </div>
 
@@ -174,6 +179,40 @@ export function BuscadorRutas({
         </a>
         . Tu ubicación no se guarda.
       </p>
+    </div>
+  );
+}
+
+/**
+ * El aviso de viento, justo encima de la lista de rutas.
+ *
+ * `describirViento` ya decide si hay algo que decir (viento por debajo del
+ * umbral de doctrina, o sin dato → no se pinta nada: silencio es mejor que
+ * ruido). Cuando sí hay algo, se cuenta con las palabras del atleta —de
+ * dónde viene y cuánto sopla— y, si la primera ruta sale de cara, por qué eso
+ * es justo lo que conviene.
+ */
+function ResumenVientoBanner({
+  viento,
+  rumboSalida,
+}: {
+  viento: VientoEnRuta | null;
+  rumboSalida: number;
+}) {
+  const resumen = describirViento(viento, rumboSalida);
+  if (!resumen) return null;
+
+  return (
+    <div className="flex items-start gap-2.5 rounded-xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-3">
+      <Wind className="mt-0.5 size-4 shrink-0 text-[color:var(--color-fg-muted)]" aria-hidden />
+      <div>
+        <p className="text-sm text-[color:var(--color-fg)]">{resumen.frase}</p>
+        {resumen.explicacionSalida && (
+          <p className="mt-0.5 text-xs text-[color:var(--color-fg-muted)]">
+            {resumen.explicacionSalida}
+          </p>
+        )}
+      </div>
     </div>
   );
 }

@@ -35,6 +35,8 @@ import { formatRest, formatStrengthDose } from "@/lib/athlete/strength";
 import { cn } from "@/lib/utils";
 import type { AthleteAssignment } from "@/lib/athlete/queries";
 
+import { AjusteCalorBanner } from "./ajuste-calor-banner";
+import { esSesionContinua } from "./ajuste-calor";
 import { FeedbackSheet, type FeedbackTarget } from "./feedback-sheet";
 import {
   COMPLIANCE_LABEL,
@@ -128,6 +130,23 @@ export function HoyScreen({
       ) : (
         <RestDay view={view} />
       )}
+
+      {/* Ajuste de ritmo por calor — solo carrera, solo HOY (la ubicación y el
+          WBGT son de "ahora mismo", no tienen sentido para un `?day=` que no
+          sea hoy) y solo si queda por hacer. `paceTargetSKm` ya viene `null`
+          si la disciplina no es carrera o si la sesión no tiene distancia
+          planificada, así que ese único check basta como puerta. El propio
+          `AjusteCalorBanner` pide el permiso de ubicación y no pinta nada si
+          no lo hay, si el día está fresco, o si algo falla — ver su cabecera. */}
+      {view.hero &&
+        !view.hero.done &&
+        view.focusIsToday &&
+        view.hero.discipline === "carrera" && (
+          <AjusteCalorBanner
+            ritmoObjetivoSKm={view.hero.paceTargetSKm}
+            esContinua={esSesionContinua(view.hero.structure)}
+          />
+        )}
 
       {/* Debajo del entreno en foco y no encima: primero QUÉ toca, después
           DÓNDE hacerlo. Y solo si está por hacer — a quien ya ha entrenado no

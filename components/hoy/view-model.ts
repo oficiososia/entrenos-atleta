@@ -21,6 +21,7 @@ import type { GoalEvent } from "@/lib/athlete/goal-events";
 import { disciplineColor } from "@/lib/design/tokens";
 import { formatDistance, formatDuration } from "@/lib/strava/format";
 
+import { ritmoObjetivoDeSesion } from "./ajuste-calor";
 import {
   COMPLIANCE_LABEL,
   type DayCell,
@@ -178,6 +179,16 @@ export function buildHoyView({
           : null,
         structure: heroA.structure,
         strength: heroA.strength,
+        // SOLO carrera: `ritmoObjetivoDeSesion` no sabe de disciplinas (es
+        // aritmética pura, duración/distancia), así que el guardia va aquí.
+        // Sin él, una bici o una natación con distancia planificada también
+        // sacarían un número con pinta de ritmo — y `AjusteCalorBanner` solo
+        // vuelve a comprobar la disciplina dentro de la server action, no en
+        // esta puerta de `HoyScreen`.
+        paceTargetSKm:
+          heroA.discipline_code === "carrera"
+            ? ritmoObjetivoDeSesion(heroA.planned)
+            : null,
         iso: heroA.scheduled_date,
         rpe: heroA.athlete_rpe,
         feeling: heroA.athlete_feeling,

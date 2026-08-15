@@ -3,7 +3,9 @@
 import { z } from "zod";
 
 import { requireAthlete } from "@/lib/auth";
-import { buscarBucles, PERFIL, type ResultadoBucles } from "@/lib/rutas/bucles";
+import { obtenerCondicionEn } from "@/lib/meteo/open-meteo";
+import { buscarBucles, PERFIL, type Bucle } from "@/lib/rutas/bucles";
+import type { VientoEnRuta } from "@/lib/rutas/viento";
 
 /**
  * Genera bucles con BRouter. La ubicación viaja en el cuerpo de la action y no
@@ -26,7 +28,64 @@ const Entrada = z.object({
 
 const TIMEOUT_MS = 25_000;
 
-export async function buscarRutasCerca(entrada: unknown): Promise<ResultadoBucles> {
+/**
+ * `ResultadoBucles` (en `lib/rutas/bucles.ts`, que no es de este agente) no
+ * lleva viento — solo bucles. Aquí se envuelve para que la pantalla también
+ * reciba el viento que se usó para ordenarlos, sin tocar aquel tipo.
+ *
+ * `viento: null` cubre TRES casos a la vez, y a la pantalla no le hace falta
+ * distinguirlos: no se pidió condición (fuera del alcance del pronóstico),
+ * la petición falló, o el proveedor no tenía dato para esta hora exacta. En
+ * los tres, `ordenarBucles` ya recibió `viento: undefined` y ordenó igual que
+ * siempre — ver `obtenerVientoActual`.
+ */
+export type ResultadoBusquedaRutas =
+  | { estado: "ok"; bucles: Bucle[]; viento: VientoEnRuta | null }
+  | { estado: "error"; motivo: string };
+
+/**
+ * Pide el viento actual en el punto de salida, para que `buscarBucles` pueda
+ * usarlo como desempate (ver `ordenarBucles` en `lib/rutas/bucles.ts`).
+ *
+ * REGLA DURA: esto nunca puede tumbar la búsqueda de rutas, que es la función
+ * principal de esta pantalla. Cualquier fallo —red, forma de la respuesta,
+ * fuera del alcance del pronóstico gratuito— se loguea con `console.warn` y
+ * se resuelve a `undefined`; quien llama entonces sigue exactamente con el
+ * comportamiento de siempre (mismo patrón que `proposeThresholdsToCoach` en
+ * `entrenos-online/app/(app)/zonas/actions.ts`: el guardado/búsqueda
+ * principal no puede depender de un servicio de terceros que no es el core).
+ */
+async function obtenerVientoActual(lat: number, lon: number): Promise<VientoEnRuta | undefined> {
+  try {
+    const resultado = await obtenerCondicionEn(lat, lon, new Date().toISOString());
+
+    if (!resultado.ok) {
+      console.warn(
+        "[tramos.buscarRutasCerca] no se pudo obtener el viento (la búsqueda de rutas sigue igual):",
+        resultado.error,
+      );
+      return undefined;
+    }
+
+    // `condicion: null` es "la petición funcionó pero no hay dato para esta
+    // hora" (ver la nota grande en obtenerCondicionEn) — no es un fallo, pero
+    // tampoco hay con qué desempatar.
+    if (resultado.condicion === null) return undefined;
+
+    return {
+      velocidadKmh: resultado.condicion.vientoKmh,
+      direccionGrados: resultado.condicion.vientoDirGrados,
+    };
+  } catch (e) {
+    console.warn(
+      "[tramos.buscarRutasCerca] excepción inesperada pidiendo el viento (la búsqueda de rutas sigue igual):",
+      e,
+    );
+    return undefined;
+  }
+}
+
+export async function buscarRutasCerca(entrada: unknown): Promise<ResultadoBusquedaRutas> {
   await requireAthlete();
 
   const parseada = Entrada.safeParse(entrada);
@@ -36,7 +95,9 @@ export async function buscarRutasCerca(entrada: unknown): Promise<ResultadoBucle
 
   const { lat, lon, objetivoM, tipo } = parseada.data;
 
-  return buscarBucles({
+  const viento = await obtenerVientoActual(lat, lon);
+
+  const resultado = await buscarBucles({
     origen: { lat, lon },
     objetivoM,
     perfil: PERFIL[tipo],
@@ -56,5 +117,9 @@ export async function buscarRutasCerca(entrada: unknown): Promise<ResultadoBucle
       if (!respuesta.ok) throw new Error(`brouter ${respuesta.status}`);
       return respuesta.json();
     },
+    viento,
   });
+
+  if (resultado.estado === "error") return resultado;
+  return { estado: "ok", bucles: resultado.bucles, viento: viento ?? null };
 }

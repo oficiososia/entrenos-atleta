@@ -49,6 +49,7 @@ import {
   type SwimLap,
 } from "@/lib/strava/swim";
 import { ActivityMap } from "@/components/strava/activity-map";
+import { ActivityWeather } from "@/components/strava/activity-weather";
 import { ZoneBars } from "@/components/strava/zone-bars";
 import { SplitsTable, type SplitMetric } from "@/components/strava/splits-table";
 import { BestEfforts, type BestEffort } from "@/components/strava/best-efforts";
@@ -61,6 +62,7 @@ import { AutoIntervalsList } from "@/components/strava/auto-intervals-list";
 import { buildOverlay, type OverlaySpan } from "@/lib/strava/overlay";
 import { detectIntervals } from "@/lib/strava/intervals-detect";
 import { getAthleteThresholds } from "@/lib/strava/metrics-sql";
+import { comoRegistroClima } from "@/lib/strava/weather-view";
 import { requireAthlete } from "@/lib/auth";
 import {
   isValidStructure,
@@ -105,6 +107,13 @@ interface ActivityFull {
   device_name: string | null;
   map_polyline: string | null;
   matched_assignment_id: string | null;
+  /**
+   * `unknown` a propósito: `database.types.ts` todavía no conoce esta
+   * columna (ver la nota grande en `lib/strava/weather-capture.ts`), así que
+   * el `select` de abajo la trae igualmente pero sin tipar. Se valida con
+   * `comoRegistroClima` antes de tratarla como `RegistroClimaActividad`.
+   */
+  weather: unknown;
 }
 
 interface DetailRow {
@@ -126,7 +135,7 @@ async function fetchActivity(id: number): Promise<ActivityFull | null> {
         "average_swim_cadence, pool_length, device_watts, " +
         "average_heartrate, max_heartrate, average_watts, weighted_average_watts, " +
         "max_watts, kilojoules, calories, has_heartrate, trainer, commute, " +
-        "description, suffer_score, device_name, map_polyline, matched_assignment_id",
+        "description, suffer_score, device_name, map_polyline, matched_assignment_id, weather",
     )
     .eq("id", id)
     .maybeSingle();
@@ -217,6 +226,12 @@ export default async function ActivityDetailPage({
 
   const cfg = getSportConfig(activity.sport_type);
   const stravaUrl = `https://www.strava.com/activities/${activity.id}`;
+
+  // `null` es el caso normal para media app: rodillo, piscina, o actividad
+  // anterior a que se empezara a capturar clima. `comoRegistroClima` también
+  // descarta cualquier forma que no sea de verdad un `RegistroClimaActividad`
+  // (ver su cabecera) — nunca se confía a ciegas en el jsonb crudo.
+  const clima = comoRegistroClima(activity.weather);
 
   // Overlay del plan: aplanamos la `WorkoutStructure` del entreno emparejado
   // y la estiramos a la duración real de la actividad para pintarla sobre los
@@ -548,6 +563,14 @@ export default async function ActivityDetailPage({
           <Tile icon={Flame} label="Calorías" value={formatCalories(activity.calories)} />
         )}
       </section>
+
+      {/* Clima → tab "Resumen". `null` sin captura (rodillo, piscina, actividad
+          anterior a la captura): el propio componente no pinta nada entonces. */}
+      {clima && (
+        <div className={cn("mb-6", tabClass("resumen"))}>
+          <ActivityWeather weather={clima} />
+        </div>
+      )}
 
       {/* Zonas (FC + potencia) → tab "Zonas" */}
       {(detail?.hr_zone_buckets?.length || detail?.power_zone_buckets?.length) && (

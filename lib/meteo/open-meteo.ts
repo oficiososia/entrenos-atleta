@@ -43,6 +43,18 @@ import type { CondicionMeteo } from "./tipos";
  */
 export const ATRIBUCION_OPEN_METEO = "Weather data by Open-Meteo.com (https://open-meteo.com/), CC BY 4.0.";
 
+/**
+ * La MISMA atribución para cuando el texto ya es un enlace a open-meteo.com.
+ *
+ * La CC BY exige nombrar la fuente, enlazarla y decir la licencia. Metido
+ * dentro de un `<a href="https://open-meteo.com/">`, el enlace ya está, y
+ * repetir la URL entre paréntesis la deja escrita dos veces en pantalla.
+ * `ATRIBUCION_OPEN_METEO` (con la URL dentro) se queda para donde NO se pueda
+ * enlazar: texto plano, una exportación, un pie de gráfico.
+ */
+export const ATRIBUCION_OPEN_METEO_ENLACE =
+  "Weather data by Open-Meteo.com, CC BY 4.0.";
+
 // Plan gratuito, no comercial. Cambiar aquí (+ clave) el día que la app cobre.
 const ENDPOINT = "https://api.open-meteo.com/v1/forecast";
 

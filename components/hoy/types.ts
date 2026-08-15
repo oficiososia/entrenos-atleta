@@ -71,6 +71,13 @@ export interface HeroView {
   distanceLabel: string | null;
   structure: WorkoutStructure | null;
   strength: AthleteAssignment["strength"];
+  /**
+   * Ritmo objetivo de la sesión, en segundos/km — solo tiene sentido con
+   * distancia planificada. Lo usa `AjusteCalorBanner` para calcular el
+   * ajuste por calor (SOLO carrera, ver `lib/meteo/ajuste-ritmo.ts`); en
+   * cualquier otra disciplina va `null` y el banner ni se monta.
+   */
+  paceTargetSKm: number | null;
   /** Fecha ISO del entreno en foco — para el enlace «Ver». */
   iso: string;
   /** Valores ya guardados, para que la hoja no los pierda al reabrirse. */
