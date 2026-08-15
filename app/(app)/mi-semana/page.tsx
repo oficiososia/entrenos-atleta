@@ -34,6 +34,20 @@ function diasDe(equipo: Record<string, unknown> | null, clave: string): number[]
   return Array.isArray(dias) ? dias.filter((d): d is number => typeof d === "number") : [];
 }
 
+/** Solo los booleanos: el resto de `equipment_profile` son días y medidas. */
+function materialDe(equipo: Record<string, unknown> | null): Record<string, boolean> {
+  const salida: Record<string, boolean> = {};
+  for (const [clave, valor] of Object.entries(equipo ?? {})) {
+    if (typeof valor === "boolean") salida[clave] = valor;
+  }
+  return salida;
+}
+
+function vasoDe(equipo: Record<string, unknown> | null): 25 | 33 | 50 | null {
+  const largo = equipo?.pool_length_m;
+  return largo === 25 || largo === 33 || largo === 50 ? largo : null;
+}
+
 export default async function MiSemanaPage() {
   const athlete = await requireAthlete();
 
@@ -49,6 +63,9 @@ export default async function MiSemanaPage() {
     haceGimnasio: leer<boolean>(athlete, "includes_gym", false),
     diasGimnasio: diasDe(equipo, "gym_dias"),
     diasPiscina: diasDe(equipo, "pool_days"),
+    largoVaso: vasoDe(equipo),
+    pesoKg: leer<number | null>(athlete, "body_weight_kg", null),
+    material: materialDe(equipo),
   };
 
   return (

@@ -21,16 +21,63 @@ import { createClient } from "@/lib/supabase/server";
  * todo había ido bien.
  */
 
+/**
+ * Las claves de material que ya usa el motor. Se enumeran en vez de aceptar un
+ * jsonb libre: así un campo nuevo del formulario no puede colarse en la ficha
+ * sin pasar por aquí.
+ *
+ * Los booleanos de gimnasio los lee `assign-strength-sessions.ts` para filtrar
+ * los ejercicios por lo que el atleta tiene de verdad.
+ */
+const MATERIAL = [
+  "barra",
+  "mancuernas",
+  "maquina",
+  "polea",
+  "gomas",
+  "cajon",
+  "comba",
+  "barra_fija",
+  "rueda",
+  "rodillo",
+  "bici_exterior",
+  "potenciometro",
+  "pulsometro",
+  "cinta",
+  "entorno_cuestas",
+] as const;
+
+const dias = z.array(z.number().int().min(1).max(7)).max(7);
+
 const Entrada = z.object({
   // 1 = lunes … 7 = domingo, como en la base.
-  diasDisponibles: z.array(z.number().int().min(1).max(7)).min(1).max(7),
+  diasDisponibles: dias.min(1),
   horasObjetivo: z.number().min(0).max(40),
   horasMinimo: z.number().min(0).max(40).nullable(),
   horasMaximo: z.number().min(0).max(40).nullable(),
   haceGimnasio: z.boolean(),
-  diasGimnasio: z.array(z.number().int().min(1).max(7)).max(7),
-  diasPiscina: z.array(z.number().int().min(1).max(7)).max(7),
+  diasGimnasio: dias,
+  diasPiscina: dias,
+  /** 25, 33 o 50 m. `null` = no consta. */
+  largoVaso: z.union([z.literal(25), z.literal(33), z.literal(50)]).nullable(),
+  pesoKg: z.number().min(25).max(250).nullable(),
+  /**
+   * Se valida como diccionario libre y la lista blanca se aplica DESPUÉS, en
+   * `soloMaterialConocido`. Con `z.record(z.enum(MATERIAL), …)` zod exige que
+   * estén TODAS las claves, y el formulario solo manda las que el atleta ha
+   * tocado: rechazaba un guardado perfectamente válido con «dato fuera de
+   * rango».
+   */
+  material: z.record(z.string(), z.boolean()),
 });
+
+/** Descarta cualquier clave que no sea material conocido. */
+function soloMaterialConocido(entrada: Record<string, boolean>): Record<string, boolean> {
+  const permitidas = new Set<string>(MATERIAL);
+  return Object.fromEntries(
+    Object.entries(entrada).filter(([clave]) => permitidas.has(clave)),
+  );
+}
 
 export type ResultadoGuardado = { ok: true } | { ok: false; motivo: string };
 
@@ -64,11 +111,17 @@ export async function guardarMiSemana(entrada: unknown): Promise<ResultadoGuarda
     return { ok: false, motivo: "No se ha podido leer tu ficha. Inténtalo en un momento." };
   }
 
-  const equipo = {
+  const equipo: Record<string, unknown> = {
     ...((actual?.equipment_profile as Record<string, unknown>) ?? {}),
+    ...soloMaterialConocido(d.material),
     pool_days: d.diasPiscina,
     gym_dias: d.diasGimnasio,
   };
+
+  // `null` = el atleta no lo sabe. Se BORRA la clave en vez de guardar null,
+  // para que la ficha no acumule campos vacíos que luego hay que interpretar.
+  if (d.largoVaso === null) delete equipo.pool_length_m;
+  else equipo.pool_length_m = d.largoVaso;
 
   const { data, error } = await supabase.rpc("athlete_update_own_profile", {
     p_available_days: d.diasDisponibles,
@@ -77,7 +130,7 @@ export async function guardarMiSemana(entrada: unknown): Promise<ResultadoGuarda
     p_max_weekly_hours: d.horasMaximo,
     p_includes_gym: d.haceGimnasio,
     p_equipment_profile: equipo,
-    p_body_weight_kg: null,
+    p_body_weight_kg: d.pesoKg,
   });
 
   if (error) {
