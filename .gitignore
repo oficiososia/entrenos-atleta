@@ -44,3 +44,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Basura del CLI de Supabase (ref del proyecto y version del binario)
+supabase/.temp/
