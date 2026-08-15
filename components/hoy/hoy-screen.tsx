@@ -100,9 +100,12 @@ const FEELING_LABEL: Record<string, string> = {
 
 export function HoyScreen({
   view,
+  banner,
   children,
 }: {
   view: HoyView;
+  /** «Dónde entrenar hoy», construido en el servidor. Ver dónde se pinta. */
+  banner?: React.ReactNode;
   /** Bloques de servidor que se apilan al final (mini-PMC). */
   children?: React.ReactNode;
 }) {
@@ -125,6 +128,15 @@ export function HoyScreen({
       ) : (
         <RestDay view={view} />
       )}
+
+      {/* Debajo del entreno en foco y no encima: primero QUÉ toca, después
+          DÓNDE hacerlo. Y solo si está por hacer — a quien ya ha entrenado no
+          se le ofrece buscar sitio.
+
+          Llega YA CONSTRUIDO desde el servidor porque para saber si ofrecer
+          tramos hay que traducir la sesión a metros, y eso necesita las zonas
+          del atleta: no es algo que deba viajar al cliente. */}
+      {view.hero && !view.hero.done && banner}
 
       <RestOfWeek items={view.rest} />
 

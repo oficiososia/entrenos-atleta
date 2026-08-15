@@ -1,0 +1,431 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { Dumbbell, ExternalLink, MapPin, Timer, Waves } from "lucide-react";
+
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
+import { CardSkeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
+import {
+  etiquetaVaso,
+  TIPOS_INSTALACION,
+  vasosDeNado,
+  type Instalacion,
+  type TipoInstalacion,
+} from "@/lib/instalaciones/tipos";
+
+import { buscarCerca } from "./actions";
+
+/**
+ * Cada tipo habla el color de SU disciplina, con los tokens que ya usa el
+ * resto de la app (`--color-discipline-*`, los mismos del hero de la agenda y
+ * del calendario). Así una piscina es del azul de natación aquí y allí.
+ *
+ * El gimnasio se queda en `--color-brand` porque la fuerza no tiene token de
+ * disciplina en el sistema: inventarle un color nuevo aquí crearía una cuarta
+ * paleta suelta, que es justo lo que `lib/design/tokens.ts` vino a matar.
+ */
+const CONFIG: Record<
+  TipoInstalacion,
+  { etiqueta: string; singular: string; icono: typeof Waves; color: string }
+> = {
+  piscina: {
+    etiqueta: "Piscinas",
+    singular: "piscina",
+    icono: Waves,
+    color: "var(--color-discipline-natacion)",
+  },
+  gimnasio: {
+    etiqueta: "Gimnasios",
+    singular: "gimnasio",
+    icono: Dumbbell,
+    color: "var(--color-brand)",
+  },
+  "pista-atletismo": {
+    etiqueta: "Pistas",
+    singular: "pista",
+    icono: Timer,
+    color: "var(--color-discipline-carrera)",
+  },
+};
+
+const RADIO_M = 5_000;
+
+/**
+ * Estados de la búsqueda. `error` NO comparte sitio con «no hay resultados»:
+ * el atleta tiene que poder distinguir «no hay piscinas a 5 km» de «no he
+ * podido mirar».
+ */
+type Estado =
+  | { fase: "inicial" }
+  | { fase: "ubicando" }
+  | { fase: "buscando" }
+  | { fase: "ok"; instalaciones: Instalacion[] }
+  | { fase: "error"; motivo: string; reintentable: boolean };
+
+function distancia(m: number): string {
+  return m < 1000 ? `${m} m` : `${(m / 1000).toFixed(1).replace(".", ",")} km`;
+}
+
+function motivoGeo(error: GeolocationPositionError): { motivo: string; reintentable: boolean } {
+  switch (error.code) {
+    case error.PERMISSION_DENIED:
+      return {
+        motivo:
+          "Has denegado el permiso de ubicación. Actívalo desde el icono de la barra de direcciones y vuelve a intentarlo.",
+        reintentable: false,
+      };
+    case error.POSITION_UNAVAILABLE:
+      return {
+        motivo: "Tu dispositivo no ha podido determinar dónde estás ahora mismo.",
+        reintentable: true,
+      };
+    default:
+      return { motivo: "Ha tardado demasiado en localizarte.", reintentable: true };
+  }
+}
+
+export function Buscador({ tipoInicial }: { tipoInicial?: TipoInstalacion | null }) {
+  // El banner de «Hoy» llega con el tipo que toca ya elegido; entrando a pelo,
+  // piscina, que es el caso con más información que dar.
+  const [tipos, setTipos] = useState<TipoInstalacion[]>([tipoInicial ?? "piscina"]);
+  const [estado, setEstado] = useState<Estado>({ fase: "inicial" });
+  const [, startTransition] = useTransition();
+
+  function alternar(tipo: TipoInstalacion) {
+    setTipos((previos) =>
+      previos.includes(tipo) ? previos.filter((t) => t !== tipo) : [...previos, tipo],
+    );
+  }
+
+  function buscar() {
+    if (!("geolocation" in navigator)) {
+      setEstado({
+        fase: "error",
+        motivo: "Este navegador no permite compartir tu ubicación.",
+        reintentable: false,
+      });
+      return;
+    }
+
+    setEstado({ fase: "ubicando" });
+    navigator.geolocation.getCurrentPosition(
+      (posicion) => {
+        setEstado({ fase: "buscando" });
+        startTransition(async () => {
+          const resultado = await buscarCerca({
+            lat: posicion.coords.latitude,
+            lon: posicion.coords.longitude,
+            radioM: RADIO_M,
+            tipos,
+          });
+
+          setEstado(
+            resultado.estado === "ok"
+              ? { fase: "ok", instalaciones: resultado.instalaciones }
+              : { fase: "error", motivo: resultado.motivo, reintentable: true },
+          );
+        });
+      },
+      (error) => setEstado({ fase: "error", ...motivoGeo(error) }),
+      { enableHighAccuracy: false, timeout: 15_000, maximumAge: 300_000 },
+    );
+  }
+
+  const ocupado = estado.fase === "ubicando" || estado.fase === "buscando";
+
+  return (
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-wrap gap-2">
+        {TIPOS_INSTALACION.map((tipo) => {
+          const { etiqueta, icono: Icono, color } = CONFIG[tipo];
+          const activo = tipos.includes(tipo);
+          return (
+            <button
+              key={tipo}
+              type="button"
+              onClick={() => alternar(tipo)}
+              aria-pressed={activo}
+              style={activo ? { borderColor: color, color } : undefined}
+              className={cn(
+                // 44px de alto mínimo: es un control primario en móvil.
+                "inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-4",
+                "text-sm transition-colors duration-200",
+                "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--color-brand)]",
+                activo
+                  ? "font-medium"
+                  : "border-[color:var(--color-border)] text-[color:var(--color-fg-muted)] hover:border-[color:var(--color-fg-subtle)]",
+              )}
+            >
+              <Icono className="size-4 shrink-0" aria-hidden />
+              {etiqueta}
+            </button>
+          );
+        })}
+      </div>
+
+      <Button onClick={buscar} disabled={ocupado || tipos.length === 0} className="min-h-11">
+        <MapPin className="size-4" aria-hidden />
+        {estado.fase === "ubicando"
+          ? "Localizándote…"
+          : estado.fase === "buscando"
+            ? "Buscando…"
+            : "Buscar cerca de mí"}
+      </Button>
+
+      {/* Reserva de espacio mientras carga: sin esto la lista aparece de golpe
+          y empuja el resto de la página hacia abajo. */}
+      {ocupado && (
+        <div className="flex flex-col gap-3" aria-hidden>
+          {Array.from({ length: 3 }, (_, i) => (
+            <CardSkeleton key={i} rows={1} />
+          ))}
+        </div>
+      )}
+
+      <div aria-live="polite">
+        {estado.fase === "error" && (
+          <div className="flex flex-col items-start gap-3 rounded-xl border border-[color:var(--color-danger)]/30 bg-[color:var(--color-danger)]/10 p-4">
+            <p className="text-sm text-[color:var(--color-fg)]">{estado.motivo}</p>
+            {estado.reintentable && (
+              <Button variant="outline" size="sm" onClick={buscar} className="min-h-11">
+                Reintentar
+              </Button>
+            )}
+          </div>
+        )}
+
+        {estado.fase === "ok" && <Resultados instalaciones={estado.instalaciones} tipos={tipos} />}
+      </div>
+
+      <p className="text-xs leading-relaxed text-[color:var(--color-fg-subtle)]">
+        Ubicaciones de{" "}
+        <a
+          className="underline decoration-dotted underline-offset-2 hover:text-[color:var(--color-fg-muted)]"
+          href="https://www.openstreetmap.org/copyright"
+          target="_blank"
+          rel="noreferrer"
+        >
+          OpenStreetMap
+        </a>
+        . Horarios y medidas de vaso, del censo municipal. Tu ubicación no se guarda.
+      </p>
+    </div>
+  );
+}
+
+/**
+ * Agrupa por tipo cuando hay más de uno seleccionado.
+ *
+ * No es un capricho: con los tres tipos a la vez la primera prueba en vivo
+ * devolvió 191 fichas seguidas. Una lista plana de 191 elementos sin ninguna
+ * separación no se lee — hay que poder saltar a «Pistas» sin recorrer 150
+ * gimnasios.
+ */
+function Resultados({
+  instalaciones,
+  tipos,
+}: {
+  instalaciones: Instalacion[];
+  tipos: TipoInstalacion[];
+}) {
+  if (instalaciones.length === 0) {
+    return (
+      <EmptyState
+        icon={<MapPin className="size-6" aria-hidden />}
+        title="Nada a 5 km"
+        description="No hay instalaciones de ese tipo cerca de ti en el mapa. Prueba con otro tipo."
+      />
+    );
+  }
+
+  const conSecciones = tipos.length > 1;
+  if (!conSecciones) {
+    return <Lista instalaciones={instalaciones} />;
+  }
+
+  return (
+    <div className="flex flex-col gap-6">
+      {TIPOS_INSTALACION.filter((t) => tipos.includes(t)).map((tipo) => {
+        const delTipo = instalaciones.filter((i) => i.tipo === tipo);
+        if (delTipo.length === 0) return null;
+        const { etiqueta, icono: Icono, color } = CONFIG[tipo];
+
+        return (
+          <section key={tipo} className="flex flex-col gap-3">
+            <h2 className="flex items-center gap-2 text-sm font-semibold text-[color:var(--color-fg)]">
+              <Icono className="size-4 shrink-0" style={{ color }} aria-hidden />
+              {etiqueta}
+              <span className="font-normal text-[color:var(--color-fg-subtle)]">
+                {delTipo.length}
+              </span>
+            </h2>
+            <Lista instalaciones={delTipo} />
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+
+/**
+ * Cuántas fichas se enseñan antes de pedir «ver más».
+ *
+ * En vivo, 5 km alrededor de Sol devuelven 165 gimnasios. Una lista de 165
+ * tarjetas no se recorre: el atleta quiere las de al lado, y si no le sirven
+ * ninguna, cambia de tipo. El resto no se esconde en silencio —el botón dice
+ * cuántas faltan— porque un tope callado se lee como «esto es todo lo que hay».
+ */
+const TOPE_INICIAL = 8;
+
+function Lista({ instalaciones }: { instalaciones: Instalacion[] }) {
+  const [ampliada, setAmpliada] = useState(false);
+  const ocultas = instalaciones.length - TOPE_INICIAL;
+  const visibles = ampliada ? instalaciones : instalaciones.slice(0, TOPE_INICIAL);
+
+  return (
+    <div className="flex flex-col gap-3">
+      <ul className="flex flex-col gap-3">
+        {visibles.map((instalacion) => (
+          <li key={instalacion.id}>
+            <Ficha instalacion={instalacion} />
+          </li>
+        ))}
+      </ul>
+      {!ampliada && ocultas > 0 && (
+        <Button variant="outline" size="sm" className="min-h-11" onClick={() => setAmpliada(true)}>
+          Ver {ocultas === 1 ? "la restante" : `las ${ocultas} restantes`}
+        </Button>
+      )}
+    </div>
+  );
+}
+
+const ETIQUETA_ACCESO: Record<Instalacion["acceso"], string | null> = {
+  libre: "Acceso libre",
+  pago: "De pago",
+  socios: "Solo socios",
+  // `desconocido` no pinta nada: un hueco honesto es mejor que una etiqueta
+  // que parezca información.
+  desconocido: null,
+};
+
+function Ficha({ instalacion }: { instalacion: Instalacion }) {
+  const { color, singular } = CONFIG[instalacion.tipo];
+  const vaso = etiquetaVaso(instalacion);
+  const acceso = ETIQUETA_ACCESO[instalacion.acceso];
+  const tieneFicha = instalacion.fuentes.some((f) => f.origen === "municipal");
+
+  // El vaso que se enseña es el más largo, y puede estar al aire libre. En el
+  // censo real de Madrid pasa: el CDM Moscardó tiene 25 m cubierta y 50 m
+  // descubierta. Enseñar «50 m» a secas manda al atleta en enero a una piscina
+  // que abre en junio, así que la descubierta SIEMPRE se avisa, y si hay una
+  // cubierta detrás se dice cuál es.
+  const nado = vasosDeNado(instalacion);
+  const principal = nado.at(0) ?? null;
+  const alAireLibre = principal?.cubierto === false;
+  const cubiertaAlternativa = alAireLibre
+    ? (nado.find((v) => v.cubierto === true && v.largoM !== null) ?? null)
+    : null;
+
+  return (
+    <article
+      className={cn(
+        "relative overflow-hidden rounded-xl border border-[color:var(--color-border)]",
+        "bg-[color:var(--color-surface)] p-3.5 pl-5 shadow-sm",
+        instalacion.web &&
+          "transition-colors duration-200 hover:border-[color:var(--color-fg-subtle)]",
+      )}
+    >
+      {/* Raíl de disciplina: identifica el tipo de un vistazo al recorrer la
+          lista, sin gastar una línea de texto en repetir «piscina». */}
+      <span
+        className="absolute inset-y-0 left-0 w-1"
+        style={{ backgroundColor: color }}
+        aria-hidden
+      />
+
+      <div className="flex items-baseline justify-between gap-3">
+        <h3 className="text-sm font-medium text-[color:var(--color-fg)]">
+          {instalacion.nombre ?? `Sin nombre en el mapa`}
+        </h3>
+        <span className="shrink-0 text-xs tabular-nums text-[color:var(--color-fg-muted)]">
+          {distancia(instalacion.distanciaM)}
+        </span>
+      </div>
+
+      {/* El vaso es EL dato de esta pantalla para natación: si lo sabemos, se
+          ve antes que nada. Por eso va con el color de la disciplina y no como
+          un badge gris más entre los otros. */}
+      {vaso && (
+        <>
+          <p className="mt-2 flex items-baseline gap-1.5">
+            <span className="text-xl font-semibold tabular-nums" style={{ color }}>
+              {vaso}
+            </span>
+            <span className="text-xs text-[color:var(--color-fg-muted)]">
+              de vaso{alAireLibre ? ", al aire libre" : ""}
+            </span>
+          </p>
+          {cubiertaAlternativa && (
+            <p className="text-xs text-[color:var(--color-fg-muted)]">
+              Cubierta todo el año: {cubiertaAlternativa.largoM} m.
+            </p>
+          )}
+        </>
+      )}
+
+      {(acceso || alAireLibre || instalacion.superficie || instalacion.calles !== null) && (
+        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+          {alAireLibre && <Badge tone="warning">Temporada de verano</Badge>}
+          {acceso && <Badge tone="neutral">{acceso}</Badge>}
+          {instalacion.superficie && <Badge tone="neutral">{instalacion.superficie}</Badge>}
+          {instalacion.calles !== null && (
+            <Badge tone="neutral">{instalacion.calles} calles</Badge>
+          )}
+        </div>
+      )}
+
+      {/* El caso que más importa decir bien: hay piscina, pero no sabemos de
+          cuánto es el vaso. Callarlo haría creer que la lista está completa. */}
+      {instalacion.tipo === "piscina" && vaso === null && (
+        <p className="mt-2 text-xs text-[color:var(--color-fg-subtle)]">
+          {tieneFicha
+            ? "Sin vaso de nado: el censo solo recoge vasos de recreo o enseñanza."
+            : "Medida del vaso sin datos."}
+        </p>
+      )}
+
+      {/* El destino táctil es la TARJETA ENTERA, no el enlace de abajo.
+          Antes el enlace llevaba `min-h-11` para cumplir los 44 px de área
+          táctil y eso inflaba la tarjeta: un gimnasio con nombre y distancia
+          ocupaba lo mismo que una piscina con ficha completa. Estirando el
+          ancla sobre la tarjeta el área táctil pasa de 44 px a toda la caja y
+          la lista recupera densidad. El texto de abajo se queda como pista
+          visual, ya anunciado por el `aria-label` del ancla. */}
+      {instalacion.web && (
+        <>
+          <a
+            href={instalacion.web}
+            target="_blank"
+            rel="noreferrer"
+            aria-label={`Horarios y tarifas de ${instalacion.nombre ?? singular} (abre en otra pestaña)`}
+            className={cn(
+              "absolute inset-0 rounded-xl",
+              "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[color:var(--color-brand)]",
+            )}
+          />
+          <p
+            className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-[color:var(--color-brand-text)]"
+            aria-hidden
+          >
+            Ver horarios y tarifas
+            <ExternalLink className="size-3 shrink-0" />
+          </p>
+        </>
+      )}
+    </article>
+  );
+}

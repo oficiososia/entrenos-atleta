@@ -1123,3 +1123,111 @@
   border-radius: var(--radius-lg);
   background: var(--color-surface-2);
 }
+
+/* ─────────────────────────────────────────  Banner «dónde entrenar hoy» */
+
+/**
+ * Lleva a /instalaciones con el tipo que toca hoy ya elegido. Es un enlace,
+ * no una tarjeta con botón: toda la caja navega, que es lo que un pulgar
+ * espera de una franja así en móvil.
+ *
+ * `--disc` lo inyecta el componente con el color de la disciplina del día,
+ * igual que hace el hero de la agenda. El fondo va por `color-mix` para que
+ * el tinte funcione en claro y en oscuro sin dos declaraciones.
+ */
+.dondeEntrenar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 14px;
+  border: 1px solid color-mix(in oklab, var(--disc) 30%, transparent);
+  border-radius: var(--radius-xl);
+  background: color-mix(in oklab, var(--disc) 8%, var(--color-surface));
+  text-decoration: none;
+  transition: border-color 200ms;
+}
+
+.dondeEntrenar:hover {
+  border-color: color-mix(in oklab, var(--disc) 55%, transparent);
+}
+
+.dondeEntrenarIcon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius-lg);
+  background: color-mix(in oklab, var(--disc) 16%, transparent);
+  color: var(--disc);
+}
+
+.dondeEntrenarTexto {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.dondeEntrenarTitulo {
+  font-size: var(--fs-2);
+  font-weight: 600;
+  color: var(--color-fg);
+}
+
+.dondeEntrenarDetalle {
+  font-size: var(--fs-1);
+  color: var(--color-fg-muted);
+}
+
+.dondeEntrenarChevron {
+  flex: none;
+  margin-left: auto;
+  color: var(--color-fg-subtle);
+}
+
+/**
+ * Variante con DOS destinos: la pregunta de las series de carrera (pista o
+ * calle). Comparte el tinte de disciplina con la franja simple, pero se abre
+ * en dos filas pulsables en vez de ser un solo enlace.
+ */
+.dondeEntrenarGrupo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 13px 14px;
+  border: 1px solid color-mix(in oklab, var(--disc) 30%, transparent);
+  border-radius: var(--radius-xl);
+  background: color-mix(in oklab, var(--disc) 8%, var(--color-surface));
+}
+
+.dondeEntrenarPregunta {
+  margin-top: -6px;
+  font-size: var(--fs-1);
+  color: var(--color-fg-muted);
+}
+
+.dondeEntrenarOpciones {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dondeEntrenarOpcion {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  /* 44px de alto mínimo: es el destino táctil real de la decisión. */
+  min-height: 44px;
+  padding: 9px 11px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  text-decoration: none;
+  transition: border-color 200ms;
+}
+
+.dondeEntrenarOpcion:hover {
+  border-color: color-mix(in oklab, var(--disc) 55%, transparent);
+}
