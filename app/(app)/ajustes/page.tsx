@@ -4,6 +4,7 @@ import { Activity, ChevronRight, Settings, UserRound } from "lucide-react";
 
 import { requireAthlete } from "@/lib/auth";
 import { getIntervalsIcuStatus } from "@/lib/intervals-icu/status";
+import { icuOAuthDisponible } from "@/lib/intervals-icu/oauth";
 import { NotificationOptIn } from "@/components/notifications/notification-opt-in";
 import { IntervalsIcuStatusCard } from "@/components/intervals-icu/status-card";
 import { InstallCard } from "@/components/pwa/install-card";
@@ -67,7 +68,15 @@ export default async function AjustesPage() {
           />
         </Link>
 
-        <IntervalsIcuStatusCard configured={intervalsIcu.configured} />
+        <IntervalsIcuStatusCard
+          configured={intervalsIcu.configured}
+          icuAthleteId={intervalsIcu.icuAthleteId}
+          hasToken={intervalsIcu.hasToken}
+          conectadas={intervalsIcu.estado?.conectadas ?? null}
+          llegaAlDispositivo={intervalsIcu.estado?.llegaAlDispositivo ?? false}
+          platformsCheckedAt={intervalsIcu.platformsCheckedAt}
+          oauthDisponible={icuOAuthDisponible()}
+        />
         {/* Va justo antes del opt-in: en iOS los avisos push SOLO funcionan
             con la app instalada, así que este es el paso previo. Si ya está
             instalada, la tarjeta no se renderiza. */}

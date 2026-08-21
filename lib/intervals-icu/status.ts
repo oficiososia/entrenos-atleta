@@ -1,21 +1,43 @@
 import "server-only";
 
 import { getCurrentAthlete, type Athlete } from "@/lib/auth";
+import { getIcuStatusRow } from "@/lib/intervals-icu/rpc";
+import {
+  flagsFromStored,
+  resumirCadena,
+  type EstadoCadena,
+} from "@/lib/intervals-icu/platforms";
 
 /**
- * Estado de la conexión del atleta con intervals.icu — el puente por el que
- * el entrenador publica la semana y esta acaba en su reloj (Garmin, COROS,
- * Wahoo, Suunto). El entrenador escribe con SU clave de API; el atleta no
- * conecta nada en esta app, solo sigue unos pasos dentro de intervals.icu y le
- * pasa su ID a su entrenador.
+ * Estado de la conexión del atleta con intervals.icu — el puente por el que su
+ * entrenador le publica la semana y esta acaba en su reloj (Garmin, COROS,
+ * Wahoo, Suunto, Hammerhead).
  *
- * `athletes.intervals_icu_athlete_id` la rellena el entrenador desde su ficha
- * en la app del entrenador (`entrenos-online`), una vez el atleta le da su
- * ID. Vacío = todavía no está configurado.
+ * TRES COSAS DISTINTAS, y antes se confundían en una:
+ *
+ *  1. **`configured`** — su id está en la ficha. Es lo único que sabía la
+ *     versión anterior de este fichero, y significa nada más que "el entrenador
+ *     puede intentar publicarle".
+ *  2. **`hasToken`** — nos ha dado permiso por OAuth. Entonces no hace falta ni
+ *     pasarle el id a nadie ni aceptar a nadie como «coach» dentro de
+ *     intervals.icu, que era el paso que más fallaba.
+ *  3. **`estado`** — qué plataformas tiene enlazadas ALLÍ de verdad. Es la
+ *     mitad que decide si el entreno baja al reloj o se queda en un calendario.
+ *     Sale de `GET /athlete/{id}/connections` y se guarda cacheada.
+ *
+ * Sin (3), la app le decía "conectado" a un atleta cuyo reloj no iba a recibir
+ * nada. Ahora se dice lo que hay.
  */
 export interface IntervalsIcuStatus {
-  /** true = el entrenador ya enlazó la cuenta; puede publicarle semanas. */
+  /** true = el entrenador ya puede publicarle semanas. */
   configured: boolean;
+  /** Id en intervals.icu, si lo hay. */
+  icuAthleteId: string | null;
+  /** true = nos ha dado permiso por OAuth (no hace falta el paso manual). */
+  hasToken: boolean;
+  /** Última foto de sus plataformas. `null` = nunca se ha comprobado. */
+  estado: EstadoCadena | null;
+  platformsCheckedAt: string | null;
 }
 
 /**
@@ -26,15 +48,15 @@ export interface IntervalsIcuStatus {
  */
 export function deriveIntervalsIcuStatus(
   intervalsIcuAthleteId: string | null | undefined,
-): IntervalsIcuStatus {
+): { configured: boolean } {
   return { configured: (intervalsIcuAthleteId ?? "").trim().length > 0 };
 }
 
 /**
  * `intervals_icu_athlete_id` todavía no está en `lib/database.types.ts`: es
- * una columna añadida directamente en Supabase y los tipos generados no se
- * han vuelto a regenerar desde entonces. Mismo problema y mismo remedio que
- * `PushRpcClient` en `lib/push/actions.ts` — cast puntual con TODO.
+ * una columna añadida desde el repo del entrenador y los tipos generados de
+ * aquí no se han regenerado desde entonces. Mismo remedio que en
+ * `lib/intervals-icu/rpc.ts` — cast puntual con TODO.
  *
  * TODO(intervals-icu): al regenerar `lib/database.types.ts`, borrar este cast
  * y leer `athlete.intervals_icu_athlete_id` ya tipado.
@@ -44,12 +66,36 @@ type AthleteWithIntervalsIcu = Athlete & {
 };
 
 /**
- * Estado de conexión del atleta autenticado. `configured: false` si no hay
- * sesión o atleta vinculado (mismo "falla honesto" que el resto de `lib/auth`).
+ * Estado del atleta autenticado. Falla honesto, como el resto de `lib/auth`:
+ * sin sesión o sin atleta vinculado, todo apagado.
  */
 export async function getIntervalsIcuStatus(): Promise<IntervalsIcuStatus> {
   const athlete = await getCurrentAthlete();
-  const raw = (athlete as AthleteWithIntervalsIcu | null)
-    ?.intervals_icu_athlete_id;
-  return deriveIntervalsIcuStatus(raw);
+  const raw = (athlete as AthleteWithIntervalsIcu | null)?.intervals_icu_athlete_id;
+  const { configured } = deriveIntervalsIcuStatus(raw);
+
+  const base: IntervalsIcuStatus = {
+    configured,
+    icuAthleteId: (raw ?? "").trim() || null,
+    hasToken: false,
+    estado: null,
+    platformsCheckedAt: null,
+  };
+
+  if (!athlete) return base;
+
+  // La foto de plataformas se lee de NUESTRA base de datos, no de su API:
+  // pintar ajustes no puede depender de que intervals.icu conteste, ni gastar
+  // su cuota (100 peticiones por usuario y día) en cada visita a una pantalla.
+  const row = await getIcuStatusRow(athlete.id);
+  if (!row) return base;
+
+  const flags = row.platforms ? flagsFromStored(row.platforms) : null;
+
+  return {
+    ...base,
+    hasToken: row.has_token === true,
+    estado: flags ? resumirCadena(flags) : null,
+    platformsCheckedAt: row.platforms_checked_at,
+  };
 }
