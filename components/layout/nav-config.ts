@@ -2,9 +2,12 @@ import {
   Activity,
   BarChart3,
   Calendar,
+  CalendarRange,
   Gauge,
   Home,
+  MapPin,
   MessageSquare,
+  Route,
   Settings,
   Trophy,
   type LucideIcon,
@@ -12,38 +15,148 @@ import {
 
 import type { ShellTab } from "@/components/ui/app-shell";
 
+/**
+ * La navegación de la app del atleta. ÚNICA FUENTE: la barra de 5 pestañas del
+ * móvil y la barra lateral de escritorio salen las dos de aquí.
+ *
+ * Antes había dos listas que no se hablaban: `SHELL_TABS` (las cinco pestañas
+ * reales) y `NAV_ITEMS` (una lista legada de siete entradas que solo usaban un
+ * `Sidebar` y un `BottomNav` que ya no montaba nadie). Discrepaban en lo
+ * evidente —la primera entrada se llamaba «Hoy» en una y «Entrenos» en la
+ * otra— y en lo que importa: `NAV_ITEMS` no tenía ni Coach ni Mi semana. Los
+ * tres componentes muertos se han borrado y con ellos esa segunda lista.
+ *
+ * ─────────────────────────────────────────────────────────────────────────
+ * POR QUÉ DOS GRUPOS Y NO UNO
+ * ─────────────────────────────────────────────────────────────────────────
+ * En móvil caben cinco pestañas y por eso `/zonas`, `/strava`, `/mi-semana`,
+ * `/tramos` e `/instalaciones` no tienen entrada propia: se llega a ellas de
+ * rebote. Y dos de ellas ni eso — `/tramos` e `/instalaciones` son hoy rutas
+ * HUÉRFANAS: existen, funcionan, y no hay un solo enlace en toda la app que
+ * lleve a ninguna de las dos.
+ *
+ * En escritorio no hay límite de cinco. La barra lateral las recupera todas,
+ * repartidas en «Principal» (lo que se abre a diario) y «Más» (lo que se
+ * consulta de vez en cuando), con Ajustes anclado al pie.
+ */
 export interface NavItem {
+  /**
+   * Identidad estable de la entrada, independiente de su ruta. Es lo que
+   * `AppShell` usa como `id` de pestaña, así que cambiar un `href` no obliga a
+   * tocar nada más.
+   */
+  id: string;
   href: string;
   label: string;
   icon: LucideIcon;
 }
 
 /**
- * Barra de 5 pestañas del AppShell nuevo.
- * Las rutas que ya no tienen pestaña propia (/strava, /zonas, /ajustes) siguen
- * existiendo; se llega a ellas desde Analítica y desde Ajustes (avatar del header).
+ * Grupo PRINCIPAL — lo que el atleta abre a diario.
+ *
+ * Estas cinco entradas, en este orden, son TAMBIÉN la barra de pestañas del
+ * móvil (ver `SHELL_TABS` más abajo). No es una coincidencia que haya que
+ * mantener a mano: la barra de pestañas se DERIVA de esta lista, de modo que
+ * no pueden desincronizarse. Y por eso mismo esta lista no puede crecer sin
+ * pensarlo: una sexta entrada aquí sería una sexta pestaña en el móvil, y ahí
+ * sí hay límite.
  */
-export type ShellTabId = "hoy" | "calendario" | "analitica" | "objetivos" | "coach";
-
-export const SHELL_TABS: ShellTab[] = [
-  { id: "hoy", label: "Hoy", icon: Home },
-  { id: "calendario", label: "Calendario", icon: Calendar },
-  { id: "analitica", label: "Analítica", icon: BarChart3 },
-  { id: "objetivos", label: "Objetivos", icon: Trophy },
-  { id: "coach", label: "Coach", icon: MessageSquare },
+export const NAV_PRINCIPAL: NavItem[] = [
+  { id: "hoy", href: "/", label: "Hoy", icon: Home },
+  { id: "calendario", href: "/calendario", label: "Calendario", icon: Calendar },
+  { id: "analitica", href: "/analitica", label: "Analítica", icon: BarChart3 },
+  { id: "objetivos", href: "/objetivos", label: "Objetivos", icon: Trophy },
+  { id: "coach", href: "/coach", label: "Coach", icon: MessageSquare },
 ];
 
 /**
- * Lista legada — la mantiene el Sidebar (desktop) y el BottomNav antiguo.
- * Se conserva por compatibilidad mientras esos componentes no se eliminen del
- * árbol; en mobile ya no se usa (el layout solo monta AppShellWrapper).
+ * Grupo MÁS — lo que se consulta de vez en cuando. Solo existe en escritorio.
+ *
+ * Las etiquetas son las que ya usa cada pantalla en su propio `<h1>`, no unas
+ * inventadas aquí: «Mi semana» lleva la ese minúscula porque así se llama la
+ * pantalla desde que se escribió.
  */
-export const NAV_ITEMS: NavItem[] = [
-  { href: "/", label: "Entrenos", icon: Home },
-  { href: "/calendario", label: "Calendario", icon: Calendar },
-  { href: "/objetivos", label: "Objetivos", icon: Trophy },
-  { href: "/strava", label: "Strava", icon: Activity },
-  { href: "/analitica", label: "Analítica", icon: BarChart3 },
-  { href: "/zonas", label: "Zonas", icon: Gauge },
-  { href: "/ajustes", label: "Ajustes", icon: Settings },
+export const NAV_MAS: NavItem[] = [
+  { id: "zonas", href: "/zonas", label: "Zonas", icon: Gauge },
+  { id: "strava", href: "/strava", label: "Strava", icon: Activity },
+  {
+    id: "mi-semana",
+    href: "/mi-semana",
+    label: "Mi semana",
+    icon: CalendarRange,
+  },
+  { id: "tramos", href: "/tramos", label: "Tramos", icon: Route },
+  {
+    id: "instalaciones",
+    href: "/instalaciones",
+    label: "Instalaciones",
+    icon: MapPin,
+  },
 ];
+
+/**
+ * Ajustes va aparte porque va aparte EN PANTALLA: anclado al pie de la barra
+ * lateral, separado de los dos grupos. Meterlo dentro de `NAV_MAS` lo dejaría
+ * en medio de una lista y perdería justo lo que lo hace fácil de encontrar —
+ * que siempre está en el mismo sitio, abajo del todo.
+ */
+export const NAV_AJUSTES: NavItem = {
+  id: "ajustes",
+  href: "/ajustes",
+  label: "Ajustes",
+  icon: Settings,
+};
+
+/** Los identificadores de las cinco pestañas del móvil. */
+export type ShellTabId = (typeof NAV_PRINCIPAL)[number]["id"];
+
+/**
+ * Barra de 5 pestañas del móvil, DERIVADA del grupo principal.
+ *
+ * `ShellTab` es un tipo del shell, que a propósito no sabe nada de rutas: solo
+ * quiere `id`, `label` e `icon`. El `href` se lo pone quien monta el shell
+ * (`app-shell-wrapper.tsx`), buscando por `id` en `NAV_PRINCIPAL`.
+ */
+export const SHELL_TABS: ShellTab[] = NAV_PRINCIPAL.map(
+  ({ id, label, icon }) => ({ id, label, icon }),
+);
+
+/**
+ * ¿Está la ruta actual DENTRO de esta entrada de navegación?
+ *
+ * La regla la traía ya el `BottomNav` viejo y sigue siendo la correcta: «/» es
+ * EXACTA —si no, estaría encendida en todas las pantallas de la app— y el
+ * resto va por prefijo, para que `/calendario/dia/2026-08-26` mantenga
+ * Calendario encendido y `/strava/actividad/123` mantenga Strava.
+ *
+ * El prefijo se compara con la barra puesta (`/strava/`) además de con la ruta
+ * exacta. Sin eso, una futura `/strava-webhooks` encendería Strava.
+ */
+export function esRutaActiva(href: string, pathname: string): boolean {
+  if (href === "/") return pathname === "/";
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+/**
+ * El título de la ruta actual, para la cabecera de PÁGINA de escritorio.
+ *
+ * En móvil la cabecera lleva la marca y el avatar; a partir de 1024px la marca
+ * se muda a la barra lateral y la cabecera pasa a decir en qué pantalla estás.
+ * Ese texto sale de aquí y no de cada página por una razón práctica: si cada
+ * ruta tuviera que empujar su propio título al shell haría falta un contexto
+ * de cliente atravesando catorce Server Components, y el título YA está
+ * escrito — es la etiqueta de su entrada de navegación.
+ *
+ * Devuelve cadena vacía para las rutas que no están en ninguna lista
+ * (`/perfil`, por ejemplo): mejor una cabecera sin título que una cabecera que
+ * miente. Cuando encajan varias, gana la más específica: `/calendario/dia/…`
+ * encaja solo con Calendario, pero la ordenación por longitud de `href`
+ * protege el día en que dos entradas compartan prefijo.
+ */
+export function tituloDeRuta(pathname: string): string {
+  const todas = [...NAV_PRINCIPAL, ...NAV_MAS, NAV_AJUSTES];
+  const encontrada = todas
+    .filter((item) => esRutaActiva(item.href, pathname))
+    .sort((a, b) => b.href.length - a.href.length)[0];
+  return encontrada?.label ?? "";
+}

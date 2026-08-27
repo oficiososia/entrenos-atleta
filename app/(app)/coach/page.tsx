@@ -4,6 +4,8 @@ import { fetchChannelMessages, fetchUnreadCount } from "@/lib/athlete/messages";
 import { markCoachMessagesRead } from "@/app/(app)/coach/actions";
 import { CoachChatView } from "@/components/coach-chat/coach-chat-view";
 
+import styles from "@/components/coach-chat/coach-chat.module.css";
+
 /**
  * Obtiene el nombre y las iniciales del entrenador desde `profiles`.
  *
@@ -87,39 +89,18 @@ export default async function CoachPage() {
   }
 
   // Estado de error: la consulta de mensajes falló.
+  //
+  // Estaba escrito con `style={{}}` en línea, con un `15px` y un `13px` fuera
+  // de la rampa `--fs-*` que respeta el resto de la app. Un atributo `style` no
+  // admite `@media`, así que mientras esas reglas vivieran ahí este trozo de
+  // `/coach` no podía tener escritorio — el mismo bloqueo que tenían las tres
+  // vistas del canal y que se resolvió del mismo modo. Las clases y el porqué
+  // de cada tamaño están en `coach-chat.module.css`.
   if (!messagesResult.ok) {
     return (
-      <div
-        style={{
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          justifyContent: "center",
-          height: "100%",
-          padding: "32px 24px",
-          textAlign: "center",
-          gap: "12px",
-        }}
-      >
-        <p
-          style={{
-            fontSize: "15px",
-            fontWeight: 600,
-            color: "var(--color-fg)",
-            margin: 0,
-          }}
-        >
-          No se pudo cargar la conversación
-        </p>
-        <p
-          style={{
-            fontSize: "13px",
-            color: "var(--color-fg-muted)",
-            margin: 0,
-            maxWidth: "22rem",
-            lineHeight: 1.5,
-          }}
-        >
+      <div className={styles.fallo}>
+        <p className={styles.falloTitulo}>No se pudo cargar la conversación</p>
+        <p className={styles.falloTexto}>
           Comprueba tu conexión e inténtalo de nuevo. Si el problema persiste,
           avisa a tu entrenador.
         </p>

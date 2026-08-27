@@ -14,6 +14,7 @@ import {
 
 import { getCurrentAthlete } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { Deck, Page } from "@/components/layout/layouts";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -169,7 +170,21 @@ export default async function StravaPage({
     : null;
 
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 py-6">
+    /* `<Page>` sustituye al `max-w-3xl` de siempre. Esta pantalla tiene tres
+     * clases de contenido y cada una responde distinto al ancho:
+     *
+     *  · Tarjetas-resumen (totales de la cuenta, resumen de la semana): iguales
+     *    entre sí y de altura parecida. Iban apiladas y piden ir en fila —
+     *    `<Deck>`.
+     *  · La curva PMC: SVG con `preserveAspectRatio="none"` y altura clavada.
+     *    Es la ÚNICA gráfica de la app que al ensancharse no se escala sino que
+     *    se ESTIRA (1,94× solo en horizontal a 1400px). Lleva su techo de 760px
+     *    dentro del propio componente.
+     *  · La lista de actividades: agrupada por día. Cada grupo es una casilla
+     *    de un `<Deck>`, así que en un monitor se leen tres días de golpe
+     *    donde antes había uno.
+     */
+    <Page>
       <h1 className="mb-6 text-2xl font-semibold text-[color:var(--color-fg)]">
         Strava
       </h1>
@@ -247,15 +262,33 @@ export default async function StravaPage({
             </CardContent>
           </Card>
 
-          {stats && (
+          {/* Totales de la cuenta y resumen de la semana, lado a lado desde los
+              640px. Son dos tarjetas de la misma familia —cifras grandes en
+              rejilla de tres, altura casi idéntica— y apiladas gastaban una
+              pantalla entera de alto en repetir dos veces la misma forma. Es
+              justo lo que `<Deck>` existe para arreglar.
+
+              EL `mb-3 sm:mb-0` DE LA PRIMERA NO ES DECORACIÓN, es la invariante
+              del móvil. Antes cada tarjeta iba en su `<div className="mb-6">`,
+              o sea 24px entre las dos; el hueco base de `<Deck>` son 12, y las
+              primitivas no aceptan el hueco por parámetro (con razón: en cuanto
+              una ruta puede elegirlo, catorce rutas eligen catorce). Los 12
+              que faltan se ponen aquí, y solo aquí: 12 + 12 = 24, el teléfono no
+              se mueve un píxel. De 640 para arriba las dos van en columnas
+              distintas, ya no hay nada vertical que separar y el margen se
+              apaga. */}
+          {stats ? (
+            <Deck className="mb-6">
+              <div className="mb-3 sm:mb-0">
+                <AthleteStatsHeader stats={stats} />
+              </div>
+              <WeeklySummary activities={activities} />
+            </Deck>
+          ) : (
             <div className="mb-6">
-              <AthleteStatsHeader stats={stats} />
+              <WeeklySummary activities={activities} />
             </div>
           )}
-
-          <div className="mb-6">
-            <WeeklySummary activities={activities} />
-          </div>
 
           <section className="mb-6">
             <h2 className="mb-3 text-sm font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
@@ -277,8 +310,25 @@ export default async function StravaPage({
               Actividades recientes
             </h2>
 
+            {/* El `-mx-4 px-4` es el truco de siempre para que una tira que
+                scrollea horizontalmente sangre hasta el borde de la pantalla en
+                vez de cortarse en el margen: se sale 16px por cada lado y los
+                devuelve como relleno interno, así la última ficha se ve asomar.
+
+                El problema es que 16px era el relleno del lienzo cuando el
+                lienzo SIEMPRE tenía 16px. Con `<Page>` son 16 en teléfono, 24 a
+                partir de 640 y 32 a partir de 1024, así que a esos dos anchos
+                la tira se salía menos de lo que el lienzo sangra y las fichas
+                caían dentro del canalón, desalineadas respecto a todo lo demás
+                de la página. Cada escalón devuelve ahora su propio número
+                (mx-6 = 24, mx-8 = 32) y la tira vuelve a cuadrar.
+
+                El `overflow-x-auto` se queda: de 640 para arriba las cinco
+                fichas caben de sobra y no llega a disparar nunca —es peso
+                muerto, pero inofensivo—, y por debajo es lo que hace que se
+                pueda arrastrar la tira con el pulgar. */}
             <div
-              className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
               role="tablist"
               aria-label="Filtrar por deporte"
             >
@@ -379,6 +429,6 @@ export default async function StravaPage({
           }
         />
       )}
-    </div>
+    </Page>
   );
 }

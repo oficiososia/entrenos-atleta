@@ -1,8 +1,11 @@
 import Link from "next/link";
 import { Activity } from "lucide-react";
 
+import { cn } from "@/lib/utils";
 import { EmptyState } from "@/components/ui/empty-state";
 import type { MmpPoint } from "@/lib/strava/mmp";
+
+import styles from "./strava.module.css";
 
 /**
  * Curva MMP (Mean Maximal Power) — server component, SVG inline.
@@ -175,7 +178,13 @@ export function MmpCurveChart({
   }
 
   return (
-    <div className="flex flex-col gap-3">
+    /* Techo de 760px sobre el BLOQUE entero (aviso de resolución incluido) y no
+     * solo sobre el SVG: el aviso es el pie de la gráfica, y una línea de texto
+     * que se estirase 400px más allá del dibujo al que acompaña se leería como
+     * dos piezas distintas. El porqué del techo —esta gráfica escala uniforme,
+     * así que crecer de ancho le crece también la altura y la tipografía, que
+     * van en unidades de viewBox— está en `strava.module.css`. */
+    <div className={cn("flex flex-col gap-3", styles.grafica)}>
       {degraded && (
         <p className="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-400">
           Algunas actividades tienen streams con menor resolución — re-sincroniza para mayor precisión.

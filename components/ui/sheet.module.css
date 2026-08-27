@@ -68,3 +68,97 @@
     opacity: 1;
   }
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+ * ESCRITORIO — la misma hoja, comportándose como diálogo centrado
+ * ═══════════════════════════════════════════════════════════════════════════
+ *
+ * Una hoja de 1600px de ancho asomando por el borde inferior de un monitor es
+ * lo que más delata a una app de móvil estirada. A partir de 1024px la misma
+ * pieza se centra, se acota y entra por escala en vez de deslizándose.
+ *
+ * LO QUE NO HAY AQUÍ, y es la parte importante: ni un componente nuevo, ni una
+ * rama en JS, ni un `useMediaQuery`. `components/ui/sheet.tsx` no cambia una
+ * línea. Todo lo de abajo es CSS dentro de una media query, así que el
+ * comportamiento en móvil no puede romperse por accidente — la regla que lo
+ * pinta ni siquiera existe en esa pantalla.
+ *
+ * Tampoco se inventa un modelo de diálogo: el repo ya tenía DOS precedentes
+ * correctos y esto los copia.
+ *  · `components/ui/alert-dialog.tsx:98` — `<dialog>` + `showModal()`,
+ *    centrado con `m-auto`, acotado con `max-w-sm`. Es la única capa de la app
+ *    que ya se comportaba como diálogo de escritorio.
+ *  · `components/strava/pair-modal.tsx:87` — `items-end sm:items-center`,
+ *    `max-w-md`, esquinas `rounded-t-2xl sm:rounded-2xl`. Ya hacía justo este
+ *    salto de hoja a diálogo, y de él salen el radio (16px = `--radius-xl`, su
+ *    `rounded-2xl`) y la idea de cambiar la alineación en vez del componente.
+ *
+ * Los 560px de ancho máximo son más que los 384 del `alert-dialog` y los 448
+ * del `pair-modal` a propósito: aquellos preguntan una cosa, esta lleva
+ * contenido —el detalle de un entreno, un formulario de feedback— y a 448px
+ * empieza a hacer scroll por gusto.
+ */
+@media (min-width: 1024px) {
+  .sheetLayer {
+    /* De «pegada al borde de abajo» a «centrada en las dos direcciones». El
+     * contenedor sigue siendo el MISMO `position: absolute; inset: 0` sobre el
+     * shell: la capa no se muda al viewport, solo cambia dónde coloca a su
+     * hijo. */
+    justify-content: center;
+    align-items: center;
+    /* Aire contra los bordes del shell, para que un diálogo alto no quede
+     * pegado a la cabecera ni a la barra lateral. */
+    padding: 24px;
+  }
+
+  .sheet {
+    /* `width: 100%` + `max-width` en vez de un ancho fijo: dentro de un shell
+     * estrecho (una ventana de 1024px con la barra lateral puesta deja 784px)
+     * el diálogo se encoge en vez de desbordarse. */
+    width: 100%;
+    max-width: 560px;
+    /* El 92% de antes se medía contra una capa anclada abajo; centrada, ese
+     * mismo 92% dejaría 4% de aire arriba y abajo y el diálogo volvería a
+     * parecer una hoja. */
+    max-height: 80%;
+    /* Las cuatro esquinas, no solo las de arriba. */
+    border-radius: var(--radius-xl);
+    /* El relleno de abajo dejaba de tener sentido: los `30px + safe-bottom`
+     * eran para despegarse del borde inferior de un móvil con gesto de inicio.
+     * Aquí no hay borde inferior que esquivar. */
+    padding: 20px 24px 24px;
+    /* La sombra dejaba de apuntar hacia arriba (`0 -12px`), que es como se
+     * sombrea algo que sube desde abajo. Centrada, cae hacia abajo. */
+    box-shadow: 0 24px 60px rgb(0 0 0 / 0.35);
+    animation: sheetPop 0.18s cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  /* El tirador fuera: es la afordancia de «arrástrame hacia abajo para
+   * cerrar», y un diálogo centrado no se arrastra. Dejarlo sería prometer un
+   * gesto que no existe. */
+  .grabber {
+    display: none;
+  }
+}
+
+/**
+ * Entrada del diálogo. Escala y no deslizamiento: `sheetUp` traduce un 102%
+ * hacia arriba porque la hoja viene de fuera de la pantalla, y aplicado a algo
+ * ya centrado lo haría subir desde el borde inferior — el mismo gesto de móvil
+ * que este bloque existe para quitar.
+ *
+ * El 0.96 es un salto pequeño a propósito: lo justo para que el ojo registre
+ * que algo ha aparecido delante, sin el efecto de zoom que hace que una
+ * interfaz parezca de juguete. `prefers-reduced-motion` la deja en 0.01ms por
+ * la regla global de `app/globals.css`.
+ */
+@keyframes sheetPop {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}

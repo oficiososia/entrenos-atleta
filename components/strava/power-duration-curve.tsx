@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { LineChart } from "lucide-react";
 
+import { cn } from "@/lib/utils";
 import { EmptyState } from "@/components/ui/empty-state";
 import type { MmpPoint } from "@/lib/strava/mmp";
 import {
@@ -11,6 +12,8 @@ import {
   type FitQuality,
   type PdcModel,
 } from "@/lib/strava/power-duration";
+
+import styles from "./strava.module.css";
 
 /**
  * Curva Power-Duration con modelo Monod-Scherrer superpuesto — client component.
@@ -299,306 +302,327 @@ export function PowerDurationCurve({
   const describedPoint = visible[describedIndex];
 
   return (
-    <div className="grid gap-4 md:grid-cols-[1fr_220px]">
-      <div className="relative flex flex-col gap-3" ref={containerRef}>
-        <svg
-          ref={svgRef}
-          viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-          className="w-full"
-          role="group"
-          aria-label="Curva de potencia con modelo Monod-Scherrer"
+    /* Dos envoltorios y no uno, y no es un div de más por descuido: el de
+     * fuera es el CONTENEDOR que se consulta y el de dentro la rejilla que
+     * responde a esa consulta. Un elemento no puede preguntar por su propio
+     * ancho —el ancho dependería de la respuesta— así que tienen que ser dos.
+     *
+     * Antes esto era `md:grid-cols-[1fr_220px]`: la ficha de la derecha se
+     * abría en cuanto la VENTANA pasaba de 768px, sin enterarse de que la
+     * gráfica podía estar viviendo dentro de una columna de 371px. Con la
+     * barra lateral de escritorio puesta eso pasa constantemente. Ahora la
+     * pregunta es «¿cuánto mido YO?» y no «¿cuánto mide la pantalla?». El
+     * porqué largo y el cálculo del umbral están en `strava.module.css`. */
+    <div className={styles.consulta}>
+      <div className={styles.partidoCurva}>
+        {/* El techo de 760px va AQUÍ, en el div de referencia del puntero, y no
+            en el `<svg>`: `nearestIndexFromClientX` y la posición del tooltip se
+            calculan contra el rectángulo de este div, así que si el dibujo se
+            quedara en 760 mientras la caja mide 900 el globo aparecería
+            desplazado respecto al punto que describe. */}
+        <div
+          className={cn("relative flex flex-col gap-3", styles.grafica)}
+          ref={containerRef}
         >
-          {/* Y grid */}
-          {yTicks.map((w, i) => {
-            const y = yOf(w);
-            return (
-              <g key={`y-${i}`}>
-                <line
-                  x1={PAD_LEFT}
-                  x2={WIDTH - PAD_RIGHT}
-                  y1={y}
-                  y2={y}
-                  stroke="var(--color-border)"
-                  strokeWidth="0.5"
-                  strokeDasharray="2 3"
-                />
-                <text
-                  x={PAD_LEFT - 6}
-                  y={y + 6}
-                  textAnchor="end"
-                  fontSize={FONT_AXIS}
-                  fill="var(--color-fg-subtle)"
-                >
-                  {w}W
-                </text>
-              </g>
-            );
-          })}
+          <svg
+            ref={svgRef}
+            viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+            className="w-full"
+            role="group"
+            aria-label="Curva de potencia con modelo Monod-Scherrer"
+          >
+            {/* Y grid */}
+            {yTicks.map((w, i) => {
+              const y = yOf(w);
+              return (
+                <g key={`y-${i}`}>
+                  <line
+                    x1={PAD_LEFT}
+                    x2={WIDTH - PAD_RIGHT}
+                    y1={y}
+                    y2={y}
+                    stroke="var(--color-border)"
+                    strokeWidth="0.5"
+                    strokeDasharray="2 3"
+                  />
+                  <text
+                    x={PAD_LEFT - 6}
+                    y={y + 6}
+                    textAnchor="end"
+                    fontSize={FONT_AXIS}
+                    fill="var(--color-fg-subtle)"
+                  >
+                    {w}W
+                  </text>
+                </g>
+              );
+            })}
 
-          {/* X axis */}
-          <line
-            x1={PAD_LEFT}
-            x2={WIDTH - PAD_RIGHT}
-            y1={HEIGHT - PAD_BOTTOM}
-            y2={HEIGHT - PAD_BOTTOM}
-            stroke="var(--color-border)"
-            strokeWidth="1"
-          />
-          {TICK_LABELS.map((t) => {
-            if (t.s < minDuration || t.s > maxDuration) return null;
-            const x = xOf(t.s);
-            return (
-              <g key={`x-${t.s}`}>
-                <line
-                  x1={x}
-                  x2={x}
-                  y1={HEIGHT - PAD_BOTTOM}
-                  y2={HEIGHT - PAD_BOTTOM + 4}
-                  stroke="var(--color-border)"
-                  strokeWidth="1"
-                />
-                <text
-                  x={x}
-                  y={HEIGHT - PAD_BOTTOM + 22}
-                  textAnchor="middle"
-                  fontSize={FONT_AXIS}
-                  fill="var(--color-fg-subtle)"
-                >
-                  {t.label}
-                </text>
-              </g>
-            );
-          })}
+            {/* X axis */}
+            <line
+              x1={PAD_LEFT}
+              x2={WIDTH - PAD_RIGHT}
+              y1={HEIGHT - PAD_BOTTOM}
+              y2={HEIGHT - PAD_BOTTOM}
+              stroke="var(--color-border)"
+              strokeWidth="1"
+            />
+            {TICK_LABELS.map((t) => {
+              if (t.s < minDuration || t.s > maxDuration) return null;
+              const x = xOf(t.s);
+              return (
+                <g key={`x-${t.s}`}>
+                  <line
+                    x1={x}
+                    x2={x}
+                    y1={HEIGHT - PAD_BOTTOM}
+                    y2={HEIGHT - PAD_BOTTOM + 4}
+                    stroke="var(--color-border)"
+                    strokeWidth="1"
+                  />
+                  <text
+                    x={x}
+                    y={HEIGHT - PAD_BOTTOM + 22}
+                    textAnchor="middle"
+                    fontSize={FONT_AXIS}
+                    fill="var(--color-fg-subtle)"
+                  >
+                    {t.label}
+                  </text>
+                </g>
+              );
+            })}
 
-          {/* Línea del modelo */}
-          <path
-            d={modelPathD}
-            fill="none"
-            stroke="var(--color-brand)"
-            strokeWidth="1.5"
-            strokeDasharray="4 3"
-            opacity="0.7"
-          />
-
-          {/* Scatter dots */}
-          {visible.map((p) => {
-            const cx = xOf(p.duration_s);
-            const cy = yOf(p.max_watts);
-            const tooltip = `${fmtDuration(p.duration_s)} · ${p.max_watts}W${p.degraded ? " (aprox.)" : ""}`;
-            return (
-              <circle
-                key={`pt-${p.duration_s}`}
-                cx={cx}
-                cy={cy}
-                r="4"
-                fill="var(--color-brand)"
-                stroke="var(--color-bg)"
-                strokeWidth="1.5"
-                opacity={p.degraded ? 0.45 : 1}
-              >
-                <title>{tooltip}</title>
-              </circle>
-            );
-          })}
-
-          {/* Resalte del punto activo (tap/hover/teclado). */}
-          {activePoint && (
-            <circle
-              cx={xOf(activePoint.duration_s)}
-              cy={yOf(activePoint.max_watts)}
-              r="8"
+            {/* Línea del modelo */}
+            <path
+              d={modelPathD}
               fill="none"
               stroke="var(--color-brand)"
-              strokeWidth="2"
-              pointerEvents="none"
+              strokeWidth="1.5"
+              strokeDasharray="4 3"
+              opacity="0.7"
             />
+
+            {/* Scatter dots */}
+            {visible.map((p) => {
+              const cx = xOf(p.duration_s);
+              const cy = yOf(p.max_watts);
+              const tooltip = `${fmtDuration(p.duration_s)} · ${p.max_watts}W${p.degraded ? " (aprox.)" : ""}`;
+              return (
+                <circle
+                  key={`pt-${p.duration_s}`}
+                  cx={cx}
+                  cy={cy}
+                  r="4"
+                  fill="var(--color-brand)"
+                  stroke="var(--color-bg)"
+                  strokeWidth="1.5"
+                  opacity={p.degraded ? 0.45 : 1}
+                >
+                  <title>{tooltip}</title>
+                </circle>
+              );
+            })}
+
+            {/* Resalte del punto activo (tap/hover/teclado). */}
+            {activePoint && (
+              <circle
+                cx={xOf(activePoint.duration_s)}
+                cy={yOf(activePoint.max_watts)}
+                r="8"
+                fill="none"
+                stroke="var(--color-brand)"
+                strokeWidth="2"
+                pointerEvents="none"
+              />
+            )}
+
+            {/*
+             * Capa de impacto — cubre TODO el área de dibujo, no cada círculo
+             * (4px de diámetro real en móvil; el hueco mínimo entre puntos
+             * vecinos en escala log ronda los 7.5px, así que ni agrandarlos
+             * evita el solape). Resuelve al punto más cercano en X. También es
+             * el control de teclado (`role="slider"`, flechas).
+             */}
+            <rect
+              x={PAD_LEFT}
+              y={PAD_TOP}
+              width={innerW}
+              height={innerH}
+              fill="transparent"
+              tabIndex={0}
+              role="slider"
+              aria-orientation="horizontal"
+              aria-label="Explorar curva de potencia por duración"
+              aria-valuemin={0}
+              aria-valuemax={Math.max(0, visible.length - 1)}
+              aria-valuenow={describedIndex}
+              aria-valuetext={describedPoint ? describePoint(describedPoint) : undefined}
+              className="cursor-pointer"
+              style={{ touchAction: "manipulation" }}
+              onMouseMove={(e) => setHoverIndex(nearestIndexFromClientX(e.clientX))}
+              onMouseLeave={() => setHoverIndex(null)}
+              onClick={(e) => setPinnedIndex(nearestIndexFromClientX(e.clientX))}
+              onFocus={() => setPinnedIndex((cur) => cur ?? 0)}
+              onBlur={() => setPinnedIndex(null)}
+              onKeyDown={(e) => {
+                switch (e.key) {
+                  case "ArrowLeft":
+                    e.preventDefault();
+                    moveActive(-1);
+                    break;
+                  case "ArrowRight":
+                    e.preventDefault();
+                    moveActive(1);
+                    break;
+                  case "Home":
+                    e.preventDefault();
+                    setHoverIndex(null);
+                    setPinnedIndex(0);
+                    break;
+                  case "End":
+                    e.preventDefault();
+                    setHoverIndex(null);
+                    setPinnedIndex(visible.length - 1);
+                    break;
+                  case "Escape":
+                    setHoverIndex(null);
+                    setPinnedIndex(null);
+                    break;
+                  default:
+                    break;
+                }
+              }}
+            />
+          </svg>
+
+          {/* Tooltip HTML — visual únicamente (aria-hidden): el anuncio a
+              lector de pantalla ya lo hace `aria-valuetext` del control de
+              arriba. */}
+          {activePoint && tooltipPos && (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute z-10 rounded-md border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-3 py-2 text-xs shadow-md"
+              style={{
+                left: tooltipPos.left,
+                top: tooltipPos.top,
+                transform:
+                  tooltipPos.align === "center"
+                    ? "translateX(-50%)"
+                    : tooltipPos.align === "right"
+                      ? "translateX(-100%)"
+                      : "translateX(0)",
+              }}
+            >
+              <div className="font-semibold tabular-nums text-[color:var(--color-fg)]">
+                {fmtDuration(activePoint.duration_s)} · {activePoint.max_watts} W
+              </div>
+              {activePoint.degraded && (
+                <div className="mt-0.5 max-w-[11rem] text-[11px] text-[color:var(--color-fg-subtle)]">
+                  Aproximado — datos de menor resolución
+                </div>
+              )}
+            </div>
           )}
 
-          {/*
-           * Capa de impacto — cubre TODO el área de dibujo, no cada círculo
-           * (4px de diámetro real en móvil; el hueco mínimo entre puntos
-           * vecinos en escala log ronda los 7.5px, así que ni agrandarlos
-           * evita el solape). Resuelve al punto más cercano en X. También es
-           * el control de teclado (`role="slider"`, flechas).
-           */}
-          <rect
-            x={PAD_LEFT}
-            y={PAD_TOP}
-            width={innerW}
-            height={innerH}
-            fill="transparent"
-            tabIndex={0}
-            role="slider"
-            aria-orientation="horizontal"
-            aria-label="Explorar curva de potencia por duración"
-            aria-valuemin={0}
-            aria-valuemax={Math.max(0, visible.length - 1)}
-            aria-valuenow={describedIndex}
-            aria-valuetext={describedPoint ? describePoint(describedPoint) : undefined}
-            className="cursor-pointer"
-            style={{ touchAction: "manipulation" }}
-            onMouseMove={(e) => setHoverIndex(nearestIndexFromClientX(e.clientX))}
-            onMouseLeave={() => setHoverIndex(null)}
-            onClick={(e) => setPinnedIndex(nearestIndexFromClientX(e.clientX))}
-            onFocus={() => setPinnedIndex((cur) => cur ?? 0)}
-            onBlur={() => setPinnedIndex(null)}
-            onKeyDown={(e) => {
-              switch (e.key) {
-                case "ArrowLeft":
-                  e.preventDefault();
-                  moveActive(-1);
-                  break;
-                case "ArrowRight":
-                  e.preventDefault();
-                  moveActive(1);
-                  break;
-                case "Home":
-                  e.preventDefault();
-                  setHoverIndex(null);
-                  setPinnedIndex(0);
-                  break;
-                case "End":
-                  e.preventDefault();
-                  setHoverIndex(null);
-                  setPinnedIndex(visible.length - 1);
-                  break;
-                case "Escape":
-                  setHoverIndex(null);
-                  setPinnedIndex(null);
-                  break;
-                default:
-                  break;
-              }
-            }}
-          />
-        </svg>
+          <div className="flex items-center gap-4 text-[11px] text-[color:var(--color-fg-muted)]">
+            <span className="flex items-center gap-1.5">
+              <span
+                className="inline-block size-2 rounded-full"
+                style={{ backgroundColor: "var(--color-brand)" }}
+                aria-hidden
+              />
+              MMP medida
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span
+                className="inline-block h-0.5 w-4 border-t border-dashed"
+                style={{ borderColor: "var(--color-brand)" }}
+                aria-hidden
+              />
+              Modelo CP + W&apos;/t
+            </span>
+          </div>
+        </div>
 
-        {/* Tooltip HTML — visual únicamente (aria-hidden): el anuncio a
-            lector de pantalla ya lo hace `aria-valuetext` del control de
-            arriba. */}
-        {activePoint && tooltipPos && (
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute z-10 rounded-md border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-3 py-2 text-xs shadow-md"
-            style={{
-              left: tooltipPos.left,
-              top: tooltipPos.top,
-              transform:
-                tooltipPos.align === "center"
-                  ? "translateX(-50%)"
-                  : tooltipPos.align === "right"
-                    ? "translateX(-100%)"
-                    : "translateX(0)",
-            }}
-          >
-            <div className="font-semibold tabular-nums text-[color:var(--color-fg)]">
-              {fmtDuration(activePoint.duration_s)} · {activePoint.max_watts} W
+        {/* Sidebar tarjeta */}
+        <aside className="flex flex-col gap-3 rounded-lg border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-4">
+          <div>
+            <div className="text-[11px] uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
+              Potencia crítica
             </div>
-            {activePoint.degraded && (
-              <div className="mt-0.5 max-w-[11rem] text-[11px] text-[color:var(--color-fg-subtle)]">
-                Aproximado — datos de menor resolución
-              </div>
-            )}
-          </div>
-        )}
-
-        <div className="flex items-center gap-4 text-[11px] text-[color:var(--color-fg-muted)]">
-          <span className="flex items-center gap-1.5">
-            <span
-              className="inline-block size-2 rounded-full"
-              style={{ backgroundColor: "var(--color-brand)" }}
-              aria-hidden
-            />
-            MMP medida
-          </span>
-          <span className="flex items-center gap-1.5">
-            <span
-              className="inline-block h-0.5 w-4 border-t border-dashed"
-              style={{ borderColor: "var(--color-brand)" }}
-              aria-hidden
-            />
-            Modelo CP + W&apos;/t
-          </span>
-        </div>
-      </div>
-
-      {/* Sidebar tarjeta */}
-      <aside className="flex flex-col gap-3 rounded-lg border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-4">
-        <div>
-          <div className="text-[11px] uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
-            Potencia crítica
-          </div>
-          <div className="text-2xl font-semibold tabular-nums text-[color:var(--color-fg)]">
-            {model.cp}{" "}
-            <span className="text-sm font-medium text-[color:var(--color-fg-muted)]">
-              W
-            </span>
-          </div>
-        </div>
-        <div>
-          <div className="text-[11px] uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
-            W&apos; (anaeróbico)
-          </div>
-          <div className="text-base font-semibold tabular-nums text-[color:var(--color-fg)]">
-            {(model.wPrime / 1000).toFixed(1)}{" "}
-            <span className="text-xs font-medium text-[color:var(--color-fg-muted)]">
-              kJ
-            </span>
-          </div>
-        </div>
-        <div>
-          <div className="text-[11px] uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
-            mFTP (CP × 0.95)
-          </div>
-          <div className="text-base font-semibold tabular-nums text-[color:var(--color-fg)]">
-            {model.mFtp}{" "}
-            <span className="text-xs font-medium text-[color:var(--color-fg-muted)]">
-              W
-            </span>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2 pt-1">
-          <span
-            className="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide"
-            style={{
-              backgroundColor: QUALITY_COLOR[model.fitQuality],
-              color: "white",
-            }}
-          >
-            {QUALITY_LABEL[model.fitQuality]}
-          </span>
-          <span className="text-[11px] text-[color:var(--color-fg-muted)]">
-            R² = {model.r2.toFixed(2)}
-          </span>
-        </div>
-        {/* Todo el texto en una sola expresión: partir el plural en dos líneas
-            de JSX metía un espacio entre medias y en pantalla se leía
-            «8 punto s». */}
-        <p className="text-[11px] text-[color:var(--color-fg-subtle)]">
-          {`Calculado sobre ${model.pointsUsed} ${
-            model.pointsUsed === 1 ? "punto" : "puntos"
-          } (2–20 min, no degradados).`}
-        </p>
-
-        {showDrift && currentFtp != null && (
-          <div className="mt-1 flex flex-col gap-2 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-400">
-            <span>
-              <strong>Modelado: {model.mFtp}W</strong>{" "}
-              <span className="text-amber-700/80 dark:text-amber-400/80">
-                (actual: {currentFtp}W {driftPct! > 0 ? "+" : ""}
-                {driftPct}%)
+            <div className="text-2xl font-semibold tabular-nums text-[color:var(--color-fg)]">
+              {model.cp}{" "}
+              <span className="text-sm font-medium text-[color:var(--color-fg-muted)]">
+                W
               </span>
-            </span>
-            <Link
-              href="/zonas"
-              className="font-medium underline-offset-2 hover:underline"
-            >
-              Actualizar en /zonas →
-            </Link>
+            </div>
           </div>
-        )}
-      </aside>
+          <div>
+            <div className="text-[11px] uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
+              W&apos; (anaeróbico)
+            </div>
+            <div className="text-base font-semibold tabular-nums text-[color:var(--color-fg)]">
+              {(model.wPrime / 1000).toFixed(1)}{" "}
+              <span className="text-xs font-medium text-[color:var(--color-fg-muted)]">
+                kJ
+              </span>
+            </div>
+          </div>
+          <div>
+            <div className="text-[11px] uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
+              mFTP (CP × 0.95)
+            </div>
+            <div className="text-base font-semibold tabular-nums text-[color:var(--color-fg)]">
+              {model.mFtp}{" "}
+              <span className="text-xs font-medium text-[color:var(--color-fg-muted)]">
+                W
+              </span>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 pt-1">
+            <span
+              className="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide"
+              style={{
+                backgroundColor: QUALITY_COLOR[model.fitQuality],
+                color: "white",
+              }}
+            >
+              {QUALITY_LABEL[model.fitQuality]}
+            </span>
+            <span className="text-[11px] text-[color:var(--color-fg-muted)]">
+              R² = {model.r2.toFixed(2)}
+            </span>
+          </div>
+          {/* Todo el texto en una sola expresión: partir el plural en dos líneas
+              de JSX metía un espacio entre medias y en pantalla se leía
+              «8 punto s». */}
+          <p className="text-[11px] text-[color:var(--color-fg-subtle)]">
+            {`Calculado sobre ${model.pointsUsed} ${
+              model.pointsUsed === 1 ? "punto" : "puntos"
+            } (2–20 min, no degradados).`}
+          </p>
+
+          {showDrift && currentFtp != null && (
+            <div className="mt-1 flex flex-col gap-2 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-400">
+              <span>
+                <strong>Modelado: {model.mFtp}W</strong>{" "}
+                <span className="text-amber-700/80 dark:text-amber-400/80">
+                  (actual: {currentFtp}W {driftPct! > 0 ? "+" : ""}
+                  {driftPct}%)
+                </span>
+              </span>
+              <Link
+                href="/zonas"
+                className="font-medium underline-offset-2 hover:underline"
+              >
+                Actualizar en /zonas →
+              </Link>
+            </div>
+          )}
+        </aside>
+      </div>
     </div>
   );
 }

@@ -12,7 +12,9 @@ import {
 
 import { requireAthlete } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { Page } from "@/components/layout/layouts";
 import { Card, CardContent } from "@/components/ui/card";
+import chartStyles from "@/components/strava/strava.module.css";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -210,14 +212,25 @@ async function MmpSection({
 
       <Card>
         <CardContent className="p-4 sm:p-5">
-          <MmpCurveChart
-            current={mmp.current}
-            previous={compare ? mmp.previous : undefined}
-          />
-          <p className="mt-3 text-[11px] text-[color:var(--color-fg-subtle)]">
-            Últimos 90 días. Solo actividades de ciclismo con datos de
-            potencia.
-          </p>
+          {/* La gráfica y su pie, uno al lado del otro en cuanto la tarjeta
+              pasa de 660px. En un teléfono es exactamente lo de siempre —el
+              dibujo y debajo el párrafo, con los mismos 12px de separación que
+              daba su `mt-3`, que por eso ya no está—; en un lienzo de 1136px la
+              curva se queda en sus 720-760 buenos (su texto de ejes está
+              calibrado para ese ancho) y el pie ocupa el tercio que si no
+              sobraría. Ver `.partidoNota` en strava.module.css. */}
+          <div className={chartStyles.consulta}>
+            <div className={chartStyles.partidoNota}>
+              <MmpCurveChart
+                current={mmp.current}
+                previous={compare ? mmp.previous : undefined}
+              />
+              <p className="text-[11px] text-[color:var(--color-fg-subtle)]">
+                Últimos 90 días. Solo actividades de ciclismo con datos de
+                potencia.
+              </p>
+            </div>
+          </div>
         </CardContent>
       </Card>
 
@@ -278,15 +291,21 @@ async function RunPowerSection({ athleteId }: { athleteId: string }) {
 
       <Card>
         <CardContent className="p-4 sm:p-5">
-          <MmpCurveChart
-            current={data.mmp}
-            emptyDescription="Sincroniza carreras con potencia (Stryd) para ver tu curva."
-          />
-          <p className="mt-3 text-[11px] text-[color:var(--color-fg-subtle)]">
-            Últimos 90 días. Solo carreras con potencia —{" "}
-            {data.activitiesWithPower}{" "}
-            {data.activitiesWithPower === 1 ? "carrera" : "carreras"}.
-          </p>
+          {/* Mismo reparto gráfica/pie que en la curva de ciclismo — ver el
+              comentario largo de `MmpSection`. */}
+          <div className={chartStyles.consulta}>
+            <div className={chartStyles.partidoNota}>
+              <MmpCurveChart
+                current={data.mmp}
+                emptyDescription="Sincroniza carreras con potencia (Stryd) para ver tu curva."
+              />
+              <p className="text-[11px] text-[color:var(--color-fg-subtle)]">
+                Últimos 90 días. Solo carreras con potencia —{" "}
+                {data.activitiesWithPower}{" "}
+                {data.activitiesWithPower === 1 ? "carrera" : "carreras"}.
+              </p>
+            </div>
+          </div>
         </CardContent>
       </Card>
 
@@ -403,7 +422,24 @@ export default async function AnaliticaPage({
   })();
 
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 py-6">
+    /* `<Page>` en vez del `mx-auto w-full max-w-3xl px-4 py-6` de siempre.
+     *
+     * Esta ruta era de las que se AHOGABAN: 768px centrados dejaban 336px de
+     * canalón muerto por lado a 1440, y dentro, hasta ocho tarjetas en una sola
+     * columna. Lo que suelta `<Page>` se reparte de dos maneras distintas según
+     * la pieza, y la distinción es la que manda en toda esta pantalla:
+     *
+     *  · Lo que es HTML —el reparto de tiempo en zonas, sus barras y su
+     *    leyenda, los totales por disciplina— crece con el lienzo sin pagar
+     *    nada. Ahí ancho es información: la barra apilada gana resolución y la
+     *    leyenda pasa de dos columnas a tres.
+     *  · Lo que es SVG NO. Todas las gráficas de aquí llevan viewBox y `w-full`
+     *    sin `ResizeObserver`, así que no se ensanchan: se escalan enteras,
+     *    altura y tipografía incluidas. Cada una lleva su techo de 760px y, en
+     *    vez de dejar el resto de la tarjeta vacío, comparte fila con su pie o
+     *    con su ficha de datos.
+     */
+    <Page>
       <header className="mb-6 flex items-center gap-3">
         <div className="flex size-10 items-center justify-center rounded-lg bg-[color:var(--color-brand-soft)]">
           <BarChart3
@@ -514,6 +550,6 @@ export default async function AnaliticaPage({
           <RunPowerSection athleteId={athlete.id} />
         </Suspense>
       )}
-    </div>
+    </Page>
   );
 }

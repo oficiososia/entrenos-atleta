@@ -9,7 +9,36 @@ import {
   type ActivityForCard,
 } from "@/components/strava/activity-card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Deck, Page } from "@/components/layout/layouts";
 import { createClient } from "@/lib/supabase/server";
+
+/**
+ * ── EL DÍA, EN EL EJE DE ANCHOS ───────────────────────────────────────────
+ * Esta era la ÚNICA página del núcleo que la auditoría dio por buena: ya se
+ * centraba y ya se acotaba, con un `mx-auto w-full max-w-3xl px-4 py-6`
+ * escrito a mano. El cambio aquí no es de composición sino de procedencia —
+ * ese ancho pasa a salir de `<Page>`, que es la misma primitiva que usan las
+ * otras trece rutas y el esqueleto de carga. Escribir el número dos veces es
+ * lo que produjo el salto de 96px entre el esqueleto global y las cinco
+ * páginas que cubre; aquí no se repite.
+ *
+ * Pero unificar el envoltorio tiene una consecuencia que hay que atender y no
+ * dejar pasar: `max-w-3xl` son 768px y `<Page>` da 1136px de contenido útil a
+ * 1440 de ventana. Dejar la lista de entrenos como estaba —`flex flex-col`—
+ * habría convertido una página sana en un caso de la «enfermedad A»: tarjetas
+ * de 1136px con el título pegado al borde izquierdo y la duración a un palmo
+ * largo de distancia. Por eso los entrenos del día pasan a `<Deck>`: son
+ * tarjetas IGUALES, que es literalmente para lo que existe la baraja, y a
+ * 390px el resultado es el MISMO píxel (una columna, hueco de 12px, que es
+ * exactamente el `gap-3` que tenían).
+ *
+ * Las actividades de Strava sin emparejar se quedan como estaban, en su `flex
+ * flex-col gap-2`, y la asimetría es deliberada: son una nota al pie —lo que
+ * el atleta hizo y no casó con nada prescrito—, van con un ritmo más apretado
+ * (8px, no 12) que la línea base de móvil fija, y una nota al pie no necesita
+ * tres columnas. Meterlas en `<Deck>` habría movido el móvil 4px por hueco
+ * para ganar una rejilla que nadie ha pedido.
+ */
 
 const ACTIVITY_FIELDS =
   "id, name, sport_type, start_date_local, distance_m, moving_time_s, " +
@@ -60,7 +89,7 @@ export default async function DayPage({
   const loose = allActivities.filter((a) => !matchedIds.has(a.id));
 
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 py-6">
+    <Page>
       <div className="mb-4 flex items-center justify-between">
         <Link
           href={`/calendario?ym=${ymOf(date)}`}
@@ -85,13 +114,22 @@ export default async function DayPage({
               <h2 className="mb-2 text-xs font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
                 Entrenos del día
               </h2>
-              <ul className="flex flex-col gap-3">
-                {dayAssignments.map((a) => (
-                  <li key={a.id}>
-                    <AssignmentCard a={a} />
-                  </li>
-                ))}
-              </ul>
+              {/* `display: contents` (la clase `contents`) hace desaparecer la
+                  CAJA del <ul> sin desaparecer el <ul>: los <li> pasan a ser
+                  casillas de la rejilla del `<Deck>` —cosa que un envoltorio
+                  normal impediría, colapsando las N tarjetas en UNA sola
+                  casilla— y la lista sigue anunciándose como lista de N
+                  elementos en un lector de pantalla. Mismo truco que en
+                  /objetivos, y por el mismo motivo. */}
+              <Deck>
+                <ul className="contents">
+                  {dayAssignments.map((a) => (
+                    <li key={a.id}>
+                      <AssignmentCard a={a} />
+                    </li>
+                  ))}
+                </ul>
+              </Deck>
             </section>
           )}
 
@@ -114,6 +152,6 @@ export default async function DayPage({
           )}
         </div>
       )}
-    </div>
+    </Page>
   );
 }

@@ -6,8 +6,9 @@ import { MapPin, Mountain, Route, Wind } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Deck, Prose } from "@/components/layout/layouts";
 import { MapaBucle } from "@/components/rutas/mapa-bucle";
+import { EsqueletoFichaMapa } from "@/components/rutas/esqueleto-ficha-mapa";
 import type { Bucle } from "@/lib/rutas/bucles";
 import type { DistanciaObjetivo } from "@/lib/rutas/distancia-sesion";
 import type { TipoActividad } from "@/lib/rutas/bucles";
@@ -97,27 +98,42 @@ export function BuscadorRutas({
 
   return (
     <div className="flex flex-col gap-4">
-      <section className="rounded-xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-4">
-        <p className="text-sm text-[color:var(--color-fg)]">
-          Tu sesión de hoy son{" "}
-          <b className="text-[color:var(--color-brand-text)]">{km(objetivo.metros)}</b>.
-          Estas rutas salen y terminan donde estés.
-        </p>
-        {objetivo.origen === "tiempo" && (
-          <p className="mt-1 text-xs text-[color:var(--color-fg-muted)]">
-            Calculado con tus ritmos por zona, descansos incluidos.
+      {/* Todo lo que es TEXTO va en `<Prose>`: el contrato no admite una línea
+          por encima de 90 caracteres, y sin tope este párrafo mediría 1136px a
+          1440 de ventana, o sea ~167 caracteres a `text-sm`. `<Prose>` no
+          acota nada por debajo de 1024px, así que en el móvil y en la tablet
+          esta caja sigue midiendo exactamente lo que medía. Y no se centra a sí
+          mismo a propósito: deja libre lo que queda a su derecha. */}
+      <Prose>
+        <section className="rounded-xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-4">
+          <p className="text-sm text-[color:var(--color-fg)]">
+            Tu sesión de hoy son{" "}
+            <b className="text-[color:var(--color-brand-text)]">{km(objetivo.metros)}</b>.
+            Estas rutas salen y terminan donde estés.
           </p>
-        )}
-        {objetivo.segundosSinConvertir > 0 && (
-          // Callar esto haría creer que la cifra es la sesión entera.
-          <p className="mt-1 text-xs text-[color:var(--color-fg-subtle)]">
-            Faltan {Math.round(objetivo.segundosSinConvertir / 60)} min de la sesión que no
-            se han podido pasar a metros, así que la ruta se queda algo corta.
-          </p>
-        )}
-      </section>
+          {objetivo.origen === "tiempo" && (
+            <p className="mt-1 text-xs text-[color:var(--color-fg-muted)]">
+              Calculado con tus ritmos por zona, descansos incluidos.
+            </p>
+          )}
+          {objetivo.segundosSinConvertir > 0 && (
+            // Callar esto haría creer que la cifra es la sesión entera.
+            <p className="mt-1 text-xs text-[color:var(--color-fg-subtle)]">
+              Faltan {Math.round(objetivo.segundosSinConvertir / 60)} min de la sesión que no
+              se han podido pasar a metros, así que la ruta se queda algo corta.
+            </p>
+          )}
+        </section>
+      </Prose>
 
-      <Button onClick={buscar} disabled={ocupado} className="min-h-11">
+      {/* Fuera el `min-h-11`. `Button` ya mide 44px de alto por debajo de 640
+          (`h-11` en los cuatro tamaños) y baja a 36 a partir de ahí con su
+          `lg:h-9`; el `min-h-11` de encima anulaba justo esa segunda mitad y
+          dejaba en escritorio un botón de 44px de alto y 1136 de ancho. El
+          `sm:self-start` es la otra mitad del mismo problema: en una columna
+          flex el botón se estira a todo lo ancho, que en el móvil es lo que se
+          quiere y en un monitor es una diana absurda. */}
+      <Button onClick={buscar} disabled={ocupado} className="sm:self-start">
         <MapPin className="size-4" aria-hidden />
         {estado.fase === "ubicando"
           ? "Localizándote…"
@@ -126,24 +142,35 @@ export function BuscadorRutas({
             : "Buscar rutas desde aquí"}
       </Button>
 
+      {/* El hueco reservado tiene ahora la forma de la ficha —mapa incluido— y
+          va en la MISMA rejilla que los resultados. Antes eran dos rectángulos
+          de 280px en columna para unas fichas de ~310px que además iban a salir
+          en dos o tres columnas: el contenido saltaba dos veces, de alto y de
+          reparto. Ver `esqueleto-ficha-mapa.tsx`. */}
       {ocupado && (
-        <div className="flex flex-col gap-3" aria-hidden>
-          {Array.from({ length: 2 }, (_, i) => (
-            <Skeleton key={i} className="h-[280px] w-full rounded-xl" />
-          ))}
+        <div aria-hidden>
+          <Deck>
+            {Array.from({ length: 2 }, (_, i) => (
+              <div key={i} className="mb-1 last:mb-0 sm:mb-0">
+                <EsqueletoFichaMapa />
+              </div>
+            ))}
+          </Deck>
         </div>
       )}
 
       <div aria-live="polite" className="flex flex-col gap-3">
         {estado.fase === "error" && (
-          <div className="flex flex-col items-start gap-3 rounded-xl border border-[color:var(--color-danger)]/30 bg-[color:var(--color-danger)]/10 p-4">
-            <p className="text-sm text-[color:var(--color-fg)]">{estado.motivo}</p>
-            {estado.reintentable && (
-              <Button variant="outline" size="sm" onClick={buscar} className="min-h-11">
-                Reintentar
-              </Button>
-            )}
-          </div>
+          <Prose>
+            <div className="flex flex-col items-start gap-3 rounded-xl border border-[color:var(--color-danger)]/30 bg-[color:var(--color-danger)]/10 p-4">
+              <p className="text-sm text-[color:var(--color-fg)]">{estado.motivo}</p>
+              {estado.reintentable && (
+                <Button variant="outline" size="sm" onClick={buscar}>
+                  Reintentar
+                </Button>
+              )}
+            </div>
+          </Prose>
         )}
 
         {estado.fase === "ok" &&
@@ -156,29 +183,52 @@ export function BuscadorRutas({
           ) : (
             <>
               <ResumenVientoBanner viento={estado.viento} rumboSalida={estado.bucles[0].rumbo} />
-              <ul className="flex flex-col gap-4">
-                {estado.bucles.map((bucle) => (
-                  <li key={bucle.id}>
-                    <FichaBucle bucle={bucle} objetivoM={objetivo.metros} />
-                  </li>
-                ))}
-              </ul>
+              {/* Las rutas son tarjetas IGUALES —mapa, distancia, dos
+                  insignias—, que es la definición literal de lo que `<Deck>`
+                  reparte: 1 columna en el móvil, 2 desde 640 y hasta 3 en un
+                  monitor. En columna única a 1440 cada ficha medía 1136px de
+                  ancho para un mapa de 220 de alto, y ahí el bucle se quedaba
+                  perdido en el centro entre teselas vacías.
+
+                  EL `contents` DEL `<ul>` no es un truco de estilo: hace
+                  desaparecer la CAJA de la lista sin desaparecer la lista, así
+                  que los `<li>` pasan a ser casillas de la rejilla y un lector
+                  de pantalla sigue anunciando «lista de N elementos». Sin él
+                  habría que elegir entre la rejilla y la semántica.
+
+                  Y EL `mb-1 last:mb-0` ES LA INVARIANTE DEL MÓVIL: esta lista
+                  iba con `gap-4` (16px) y el hueco base de `<Deck>` son 12,
+                  porque las primitivas no aceptan el hueco por parámetro. Los
+                  4px que faltan se ponen aquí y solo por debajo de 640 —el
+                  último no lo lleva, o el hueco con el pie de página también
+                  cambiaría—: 12 + 4 = 16 y el teléfono no se mueve. */}
+              <Deck>
+                <ul className="contents">
+                  {estado.bucles.map((bucle) => (
+                    <li key={bucle.id} className="mb-1 last:mb-0 sm:mb-0">
+                      <FichaBucle bucle={bucle} objetivoM={objetivo.metros} />
+                    </li>
+                  ))}
+                </ul>
+              </Deck>
             </>
           ))}
       </div>
 
-      <p className="text-xs leading-relaxed text-[color:var(--color-fg-subtle)]">
-        Rutas trazadas con BRouter sobre datos de{" "}
-        <a
-          className="underline decoration-dotted underline-offset-2"
-          href="https://www.openstreetmap.org/copyright"
-          target="_blank"
-          rel="noreferrer"
-        >
-          OpenStreetMap
-        </a>
-        . Tu ubicación no se guarda.
-      </p>
+      <Prose>
+        <p className="text-xs leading-relaxed text-[color:var(--color-fg-subtle)]">
+          Rutas trazadas con BRouter sobre datos de{" "}
+          <a
+            className="underline decoration-dotted underline-offset-2"
+            href="https://www.openstreetmap.org/copyright"
+            target="_blank"
+            rel="noreferrer"
+          >
+            OpenStreetMap
+          </a>
+          . Tu ubicación no se guarda.
+        </p>
+      </Prose>
     </div>
   );
 }
@@ -202,18 +252,22 @@ function ResumenVientoBanner({
   const resumen = describirViento(viento, rumboSalida);
   if (!resumen) return null;
 
+  // `<Prose>` por lo mismo que el resto del texto de la pantalla: la frase del
+  // viento pasa de los 90 caracteres en cuanto se suelta a ancho de `<Page>`.
   return (
-    <div className="flex items-start gap-2.5 rounded-xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-3">
-      <Wind className="mt-0.5 size-4 shrink-0 text-[color:var(--color-fg-muted)]" aria-hidden />
-      <div>
-        <p className="text-sm text-[color:var(--color-fg)]">{resumen.frase}</p>
-        {resumen.explicacionSalida && (
-          <p className="mt-0.5 text-xs text-[color:var(--color-fg-muted)]">
-            {resumen.explicacionSalida}
-          </p>
-        )}
+    <Prose>
+      <div className="flex items-start gap-2.5 rounded-xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-3">
+        <Wind className="mt-0.5 size-4 shrink-0 text-[color:var(--color-fg-muted)]" aria-hidden />
+        <div>
+          <p className="text-sm text-[color:var(--color-fg)]">{resumen.frase}</p>
+          {resumen.explicacionSalida && (
+            <p className="mt-0.5 text-xs text-[color:var(--color-fg-muted)]">
+              {resumen.explicacionSalida}
+            </p>
+          )}
+        </div>
       </div>
-    </div>
+    </Prose>
   );
 }
 

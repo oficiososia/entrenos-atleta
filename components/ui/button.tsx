@@ -40,29 +40,42 @@ const variantClasses: Record<Variant, string> = {
 
 /**
  * Alturas por tamaño. Esta app se usa con el móvil en la mano, muchas veces
- * mojado y al borde de la piscina: por debajo de `sm:` (640px) TODOS los
- * tamaños miden 44px de alto, el mínimo táctil de Apple HIG y de WCAG 2.5.5
- * (Target Size). A partir de `sm:` recuperan la densidad de escritorio, que
- * es donde apretar sí compensa (ratón = precisión de un píxel).
+ * mojado y al borde de la piscina: TODOS los tamaños miden 44px de alto hasta
+ * `lg:` (1024px), el mínimo táctil de Apple HIG y de WCAG 2.5.5 (Target Size).
+ * A partir de ahí recuperan la densidad de escritorio, que es donde apretar sí
+ * compensa (ratón = precisión de un píxel).
  *
- * `lg` ya medía 44px: se queda igual en los dos lados.
+ * EL CORTE ERA `sm:` (640px) Y SE MOVIÓ A `lg:` EN EL REDISEÑO POR ANCHOS.
+ * El 640 se eligió cuando «≥640» significaba de hecho «escritorio». Al definir
+ * los tres escalones —móvil <640, tablet 640-1023, escritorio ≥1024— ese
+ * supuesto dejó de ser cierto: una tablet de 834px se toca con el DEDO, y allí
+ * los controles bajaban a 36px. Se vio midiendo `/objetivos`, cuyos campos
+ * pasaron de 42px a todos los anchos (mal, por debajo del suelo) a 44 en móvil
+ * y 36 en tablet (peor todavía en tablet que antes del rediseño).
+ *
+ * La densidad no la pide el ancho de la pantalla: la pide el RATÓN. Y el ratón
+ * aparece en el mismo sitio donde aparece la barra lateral.
+ *
+ * `lg` ya medía 44px: se queda igual en los tres escalones.
  */
 const sizeClasses: Record<Size, string> = {
-  sm: "h-11 px-3 text-xs sm:h-8",
-  md: "h-11 px-4 text-sm sm:h-9",
+  sm: "h-11 px-3 text-xs lg:h-8",
+  md: "h-11 px-4 text-sm lg:h-9",
   lg: "h-11 px-6 text-base",
-  icon: "size-11 p-0 sm:size-9",
+  icon: "size-11 p-0 lg:size-9",
 };
 
 /**
- * Clases compartidas por todas las variantes. `max-sm:min-w-11` cierra el otro
- * eje del objetivo táctil: 44px de ANCHO en móvil, para que un botón con una
- * etiqueta cortísima no acabe siendo una diana de 30px. Va con `max-sm:` (y no
- * mobile-first con un reset en `sm:`) a propósito: `min-width` ganaría al
- * `width` de `size-9` y deformaría el botón de icono en escritorio.
+ * Clases compartidas por todas las variantes. `max-lg:min-w-11` cierra el otro
+ * eje del objetivo táctil: 44px de ANCHO mientras haya dedo —móvil y tablet—,
+ * para que un botón con una etiqueta cortísima no acabe siendo una diana de
+ * 30px. Va con `max-lg:` (y no mobile-first con un reset en `lg:`) a propósito:
+ * `min-width` ganaría al `width` de `size-9` y deformaría el botón de icono en
+ * escritorio. El corte era `max-sm:` y se movió con el resto; el porqué está
+ * sobre `sizeClasses`.
  */
 const baseClasses =
-  "inline-flex cursor-pointer items-center justify-center gap-2 rounded-md font-medium transition-colors duration-150 max-sm:min-w-11 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-brand)] focus-visible:ring-offset-2";
+  "inline-flex cursor-pointer items-center justify-center gap-2 rounded-md font-medium transition-colors duration-150 max-lg:min-w-11 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-brand)] focus-visible:ring-offset-2";
 
 /**
  * Las mismas clases del botón, para elementos que NO son `<button>` y no

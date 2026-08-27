@@ -17,6 +17,17 @@
 /tests/.auth/session.json
 /tests/reports/
 
+# Capturas del arnés de anchos: 94 PNG y ~17 MB de material GENERADO, no
+# fuente. Se rehacen con `npx playwright test tests/e2e/capturas-anchos.spec.ts
+# --project=movil --project=tablet --project=escritorio --no-deps`, y la línea
+# base del «antes» se rehace igual desde un worktree en el commit previo al
+# rediseño (receta en docs/specs/rediseno-anchos/). Meterlas en git engordaría
+# el repo para siempre a cambio de algo que se regenera en dos minutos.
+/diseno/capturas-anchos/
+
+# Salida de Playwright cuando un test falla (trazas, vídeo, capturas del fallo).
+/test-results/
+
 # next.js
 /.next/
 /out/

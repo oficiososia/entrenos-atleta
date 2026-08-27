@@ -1,6 +1,7 @@
 import { Gauge } from "lucide-react";
 
 import { SPORT_BG, SPORT_COLOR, SportIcon } from "@/components/icons/sport";
+import { Deck } from "@/components/layout/layouts";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import type { AthleteDisciplineZones } from "@/lib/athlete/zones-queries";
@@ -160,14 +161,32 @@ export function ZonesTables({
           Tus zonas Z1–Z8
         </h2>
       </header>
-      <p className="-mt-1 text-xs text-[color:var(--color-fg-subtle)]">
+      {/* 60ch. A 1440px esta frase cabía entera en una línea de 1136px, o sea
+          ~110 caracteres, veinte por encima del techo del contrato. Como la de
+          la cabecera de la página, el tope entra en `sm:`: el escalón que hace
+          daño es tablet, y a 390px el texto ya solo dispone de 358px. */}
+      <p className="-mt-1 text-xs text-[color:var(--color-fg-subtle)] sm:max-w-[var(--layout-measure-desc)]">
         Lo que significa cada zona que te prescribe tu entrenador, traducido a
         tus números con los umbrales de arriba.
       </p>
 
-      {disciplines.map((d) => (
-        <DisciplineZones key={d.disciplineId} discipline={d} />
-      ))}
+      {/* Las TRES tablas son idénticas en estructura —mismo encabezado de
+          disciplina, mismas tres columnas, mismas ocho filas Z1–Z8— y hasta
+          ahora iban apiladas una debajo de otra. Es el caso de manual de
+          `<Deck>`: tarjetas iguales. Medido con la barra lateral descontada, a
+          1440px de ventana salen las tres en fila, a 363px cada una, y el
+          atleta puede comparar de un vistazo a qué ritmo nada, a qué vatios
+          rueda y a qué ritmo corre su Z4 — que es exactamente la pregunta que
+          se hace quien entra aquí, y que antes obligaba a scrollear 1.200px
+          para responderla.
+
+          A 390px NO se mueve un píxel: `<Deck>` en móvil es una columna con
+          hueco de 12px, que es el `gap-3` que la sección ya tenía. */}
+      <Deck>
+        {disciplines.map((d) => (
+          <DisciplineZones key={d.disciplineId} discipline={d} />
+        ))}
+      </Deck>
     </section>
   );
 }
@@ -221,7 +240,7 @@ function DisciplineZones({
             action={
               <a
                 href={`#${ui.fieldId}`}
-                className="inline-flex h-11 min-w-11 items-center justify-center rounded-md border border-[color:var(--color-border)] px-4 text-sm font-medium text-[color:var(--color-fg)] transition-colors hover:bg-[color:var(--color-surface-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-brand)] sm:h-9"
+                className="inline-flex h-11 min-w-11 items-center justify-center rounded-md border border-[color:var(--color-border)] px-4 text-sm font-medium text-[color:var(--color-fg)] transition-colors hover:bg-[color:var(--color-surface-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-brand)] lg:h-9"
               >
                 {ui.cta}
               </a>
@@ -229,7 +248,18 @@ function DisciplineZones({
           />
         </div>
       ) : (
-        /* Si algo desborda a 375px, scrollea ESTE contenedor — nunca la página. */
+        /* Si algo desborda, scrollea ESTE contenedor — nunca la página.
+         *
+         * El informe de auditoría marcó este `overflow-x-auto` como peso
+         * muerto, y lo era mientras la tabla ocupaba una columna de 672px.
+         * Desde que las tres van en `<Deck>` ha dejado de serlo: la columna
+         * más ESTRECHA del reparto son 288px (ventana de 640, dos columnas),
+         * que descontado el relleno de la tarjeta deja 256px para tres
+         * columnas de las que una —la del valor— lleva `whitespace-nowrap`
+         * porque «1:28–1:35 /100m» partido por la mitad no se lee. Ahí el
+         * desbordamiento es posible, y sin este contenedor lo pagaría la
+         * página entera con una barra horizontal. Se queda, y ahora con
+         * motivo. */
         <div className="overflow-x-auto px-4 pb-4 sm:px-5 sm:pb-5">
           <table className="w-full border-collapse text-sm">
             <caption className="sr-only">

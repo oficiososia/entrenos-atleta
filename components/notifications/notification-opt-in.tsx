@@ -182,7 +182,13 @@ export function NotificationOptIn() {
         </span>
         <div className="flex flex-col gap-1">
           <CardTitle>Avisos de entrenos</CardTitle>
-          <CardDescription>
+          {/* Rediseño por ancho: 87 caracteres en una sola línea a 834px de
+              tablet, rozando la regla de los 90 sin llegar a romperla. Se
+              acota igual que las otras dos tarjetas de `/ajustes` —60ch de
+              `--layout-measure-desc`, en `sm:`— para que las tres descripciones
+              de la pantalla se corten por el mismo sitio y ninguna dependa de
+              cuántas palabras tenga hoy. */}
+          <CardDescription className="sm:max-w-[var(--layout-measure-desc)]">
             Recibe un aviso en este dispositivo cuando tu entrenador te asigne o
             cambie un entreno.
           </CardDescription>

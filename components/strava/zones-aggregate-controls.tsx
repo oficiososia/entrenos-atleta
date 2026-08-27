@@ -90,7 +90,24 @@ function ChipGroup<T extends string | number>({
 
 export function ZonesAggregateControls({ current }: { current: ZonesControlsState }) {
   return (
-    <div className="flex flex-col gap-3">
+    /* Tres grupos apilados en el teléfono; en fila a partir de 1024px.
+     *
+     * El motivo es una medida concreta y bastante ridícula: en escritorio esta
+     * pieza vive dentro de una tarjeta que ocupa el ancho del lienzo, y las
+     * once fichas de aquí abajo sumadas no llegan a 300px. Apiladas dejaban
+     * ~440px de tarjeta vacía a la derecha y tres renglones de alto para lo que
+     * es, ni más ni menos, una barra de herramientas: periodo, métrica y
+     * deporte. En fila ocupa un renglón, se lee de un vistazo y deja de haber
+     * hueco muerto.
+     *
+     * A 640-1023 se quedan apiladas a propósito y no es pereza: ahí el lienzo
+     * son 592-975px, y los tres grupos en fila (unos 580px de fichas más los
+     * dos huecos) caben tan justos que el grupo «Deporte», que es el más ancho,
+     * empieza a partirse en dos líneas y la fila deja de leerse como una fila.
+     * Es la clase de sitio donde un tercer corte de eje resolvería el detalle
+     * a cambio de un eje que ya nadie verifica entero; el contrato dice que no,
+     * y aquí el precio de obedecerlo es bajo. */
+    <div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:gap-8">
       <ChipGroup
         label="Periodo"
         options={RANGES}

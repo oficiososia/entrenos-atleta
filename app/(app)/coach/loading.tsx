@@ -1,123 +1,91 @@
+import { cn } from "@/lib/utils";
+
+import styles from "@/components/coach-chat/coach-chat.module.css";
+
 /**
  * loading.tsx — esqueleto de carga del canal coach↔atleta.
  *
  * Aparece mientras `page.tsx` espera los datos (historial + nombre del coach).
  * Imita la estructura de la pantalla real: cabecera + burbujas + compositor.
+ *
+ * ─────────────────────────────────────────────────────────────────────────
+ * POR QUÉ YA NO HAY UN SOLO `style={{}}` DE MAQUETA NI UN `<style>` AQUÍ
+ * ─────────────────────────────────────────────────────────────────────────
+ * Estaba escrito entero en línea, y eso traía dos problemas distintos:
+ *
+ *  1. El `<style>` del final inyectaba `@keyframes pulse` SIN prefijo, o sea
+ *     en el espacio de nombres global de toda la aplicación. Cualquier otro
+ *     `pulse` de cualquier otra hoja —el `animate-pulse` de Tailwind se llama
+ *     exactamente así— pisaba a este o al revés según qué CSS entrara último.
+ *     Ahora la animación (`pulsoCoach`) vive en el CSS module y sale con
+ *     sufijo de hash: no puede chocar con nada.
+ *
+ *  2. La maqueta estaba copiada A MANO de la vista real. Un esqueleto que
+ *     duplica las medidas de la pantalla que imita se desincroniza a la
+ *     primera —es literalmente el salto de 96px que la auditoría midió en
+ *     `app/(app)/loading.tsx`—, y esta pantalla acaba de estrenar vista de
+ *     escritorio, así que el esqueleto se habría quedado en el móvil para
+ *     siempre. Aquí se REUTILIZAN las clases de maqueta del componente real
+ *     (`.view`, `.head`, `.log`, `.list`, `.row`, `.rowMine`, `.rowTheirs`,
+ *     `.bar`, `.form`) y solo se aportan las cajas grises. La geometría no
+ *     puede desincronizarse porque es la misma regla, media queries incluidas.
  */
+
+/**
+ * Las cuatro burbujas de relleno. El ancho y el lado son DATOS de cada una
+ * —no reglas de maqueta—, así que se quedan en línea: no hay nada que una
+ * `@media` pudiera querer decir sobre ellos, y el `min(82%, 560px)` que `.row`
+ * pone a partir de 640px ya los acota en tablet y en escritorio.
+ */
+const BURBUJAS = [
+  { ancho: "65%", mia: false },
+  { ancho: "48%", mia: true },
+  { ancho: "72%", mia: false },
+  { ancho: "55%", mia: true },
+];
 
 export default function CoachLoading() {
   return (
-    <div
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        height: "100%",
-        background: "var(--color-bg)",
-      }}
-    >
+    <div className={styles.view}>
       {/* Cabecera */}
-      <div
-        style={{
-          flexShrink: 0,
-          display: "flex",
-          alignItems: "center",
-          gap: "11px",
-          padding: "12px 16px",
-          borderBottom: "1px solid var(--color-border-subtle)",
-        }}
-      >
-        <div
-          style={{
-            width: "38px",
-            height: "38px",
-            borderRadius: "999px",
-            background: "var(--color-surface-2)",
-            animation: "pulse 1.5s ease-in-out infinite",
-          }}
-        />
-        <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-          <div
-            style={{
-              width: "120px",
-              height: "14px",
-              borderRadius: "4px",
-              background: "var(--color-surface-2)",
-              animation: "pulse 1.5s ease-in-out infinite",
-            }}
-          />
-          <div
-            style={{
-              width: "80px",
-              height: "10px",
-              borderRadius: "4px",
-              background: "var(--color-surface-2)",
-              animation: "pulse 1.5s ease-in-out infinite",
-            }}
-          />
+      <div className={styles.head}>
+        <div className={cn(styles.skelAvatar, styles.pulso)} />
+        <div className={styles.skelIdentity}>
+          <div className={cn(styles.skelNombre, styles.pulso)} />
+          <div className={cn(styles.skelEstado, styles.pulso)} />
         </div>
       </div>
 
-      {/* Burbujas de skeleton */}
-      <div style={{ flex: 1, padding: "14px 16px", display: "flex", flexDirection: "column", gap: "10px" }}>
-        {[
-          { width: "65%", align: "flex-start" },
-          { width: "48%", align: "flex-end" },
-          { width: "72%", align: "flex-start" },
-          { width: "55%", align: "flex-end" },
-        ].map(({ width, align }, i) => (
-          <div
-            // eslint-disable-next-line react/no-array-index-key
-            key={i}
-            style={{
-              width,
-              height: "44px",
-              borderRadius: "14px",
-              background: "var(--color-surface-2)",
-              alignSelf: align,
-              animation: "pulse 1.5s ease-in-out infinite",
-              animationDelay: `${i * 0.12}s`,
-            }}
-          />
-        ))}
+      {/* Burbujas, en el mismo contenedor con scroll que usa el hilo real */}
+      <div className={styles.log}>
+        <div className={styles.list}>
+          {BURBUJAS.map(({ ancho, mia }, i) => (
+            <div
+              key={ancho}
+              className={cn(
+                styles.row,
+                mia ? styles.rowMine : styles.rowTheirs,
+                styles.skelBurbuja,
+                styles.pulso,
+              )}
+              style={{
+                width: ancho,
+                // El desfase por burbuja es lo que convierte cuatro cajas
+                // parpadeando a la vez en una onda que se lee como «cargando».
+                animationDelay: `${i * 0.12}s`,
+              }}
+            />
+          ))}
+        </div>
       </div>
 
-      {/* Compositor de skeleton */}
-      <div
-        style={{
-          flexShrink: 0,
-          padding: "10px 16px 14px",
-          borderTop: "1px solid var(--color-border-subtle)",
-          display: "flex",
-          gap: "9px",
-          alignItems: "center",
-        }}
-      >
-        <div
-          style={{
-            flex: 1,
-            height: "44px",
-            borderRadius: "999px",
-            background: "var(--color-surface-2)",
-            animation: "pulse 1.5s ease-in-out infinite",
-          }}
-        />
-        <div
-          style={{
-            width: "44px",
-            height: "44px",
-            borderRadius: "999px",
-            background: "var(--color-surface-2)",
-            animation: "pulse 1.5s ease-in-out infinite",
-          }}
-        />
+      {/* Compositor */}
+      <div className={styles.bar}>
+        <div className={styles.form}>
+          <div className={cn(styles.skelCampo, styles.pulso)} />
+          <div className={cn(styles.skelEnviar, styles.pulso)} />
+        </div>
       </div>
-
-      <style>{`
-        @keyframes pulse {
-          0%, 100% { opacity: 1; }
-          50% { opacity: 0.5; }
-        }
-      `}</style>
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import { Trophy } from "lucide-react";
 
+import { Deck, Page, Prose } from "@/components/layout/layouts";
 import { Card, CardContent } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { requireAthlete } from "@/lib/auth";
@@ -30,6 +31,36 @@ function formatDateLong(iso: string): string {
   return `${d} ${MONTHS_LONG[m - 1]} ${y}`;
 }
 
+/**
+ * ─────────────────────────────────────────────────────────────────────────
+ * POR QUÉ ESTA PANTALLA SE COMPONE ASÍ (rediseño por ancho, fase de rutas)
+ * ─────────────────────────────────────────────────────────────────────────
+ * Esta ruta padecía la «enfermedad B» del informe de auditoría: no se estiraba
+ * sin freno, se ahogaba. Todo vivía dentro de un `mx-auto w-full max-w-2xl`
+ * —672px— así que a 1440px de ventana dejaba 336px de canalón muerto POR LADO.
+ * No se veía rota; se veía desaprovechada.
+ *
+ * La página tiene DOS materias distintas y por eso lleva DOS primitivas:
+ *
+ *  · El formulario de alta va en `<Prose>` (68ch ≈ 605px a partir de 1024px).
+ *    Un formulario es texto seguido con huecos: la medida de lectura es la que
+ *    manda, no el ancho del monitor. Estirarlo a los 1136px de contenido útil
+ *    que da `<Page>` a 1440 sería poner un `<select>` de seis opciones —«Media
+ *    maratón», «Olímpico»…— sobre un riel de más de un metro de píxeles.
+ *    Ese es justo el defecto que este rediseño persigue, no uno que repetir.
+ *
+ *  · Las carreras van en `<Deck>`: son tarjetas IGUALES, que es literalmente
+ *    para lo que existe la baraja. Medido con la barra lateral descontada: 1
+ *    columna hasta 640, 2 de 288-480px hasta 1370 y 3 de 363px a 1440. Cada
+ *    ficha queda en un ancho donde el nombre de la carrera, su fecha y sus dos
+ *    botones se leen juntos, en vez de una fila de 1136px con el nombre pegado
+ *    al borde izquierdo y «Eliminar» a un palmo largo de distancia — que es el
+ *    mismo defecto del chevron huérfano que /ajustes y /perfil arrastraban.
+ *
+ * A 390px NO se mueve un píxel: `<Page>` pinta el mismo `px-4 py-6` que había
+ * escrito a mano, `<Prose>` no acota nada por debajo de 1024 y el hueco de
+ * `<Deck>` en móvil (12px) es exactamente el `gap-3` que tenían las dos listas.
+ */
 export default async function ObjetivosPage() {
   const athlete = await requireAthlete();
   const supabase = await createClient();
@@ -44,7 +75,7 @@ export default async function ObjetivosPage() {
   const past = events.filter((e) => e.event_date < today);
 
   return (
-    <div className="mx-auto w-full max-w-2xl px-4 py-6">
+    <Page>
       <header className="mb-6 flex items-center gap-3">
         <div className="flex size-10 items-center justify-center rounded-lg bg-[color:var(--color-brand-soft)]">
           <Trophy
@@ -56,21 +87,37 @@ export default async function ObjetivosPage() {
           <h1 className="text-2xl font-semibold text-[color:var(--color-fg)]">
             Objetivos
           </h1>
-          <p className="text-sm text-[color:var(--color-fg-subtle)]">
+          {/* 60ch (`--layout-measure-desc`) y no el ancho del lienzo. Medido en
+              la línea base: esta frase daba 84 caracteres en una sola línea de
+              539px, y con el tope de `<Page>` suelto llegaría a 1136px, o sea
+              a ~180 caracteres. El tope entra en `sm:` —no en `lg:`— porque el
+              escalón que más daño hace es el de tablet: a 834px de ventana el
+              contenido útil son 786px y esta misma frase se leería de un tirón
+              de borde a borde. Por debajo de 640 no muerde: a 390px el texto
+              ya solo dispone de 358px. */}
+          <p className="text-sm text-[color:var(--color-fg-subtle)] sm:max-w-[var(--layout-measure-desc)]">
             Carreras A/B/C y tests planificados. Sirven para enfocar el bloque
             de entrenamiento.
           </p>
         </div>
       </header>
 
-      <Card className="mb-6">
-        <CardContent className="p-4 sm:p-5">
-          <h2 className="mb-3 text-sm font-semibold text-[color:var(--color-fg)]">
-            Añadir nuevo evento
-          </h2>
-          <EventForm initial={null} />
-        </CardContent>
-      </Card>
+      {/* El alta de una carrera es un formulario, así que va a medida de
+          lectura y deja libre lo que queda a su derecha. `<Prose>` no se centra
+          a sí mismo a propósito: vive dentro de `<Page>`, que ya está centrado.
+          El `mb-6` es el que llevaba la tarjeta; se sube al envoltorio para que
+          la separación siga siendo de 24px y no dependa del colapso de
+          márgenes. */}
+      <Prose className="mb-6">
+        <Card>
+          <CardContent className="p-4 sm:p-5">
+            <h2 className="mb-3 text-sm font-semibold text-[color:var(--color-fg)]">
+              Añadir nuevo evento
+            </h2>
+            <EventForm initial={null} />
+          </CardContent>
+        </Card>
+      </Prose>
 
       <section className="mb-6">
         <h2 className="mb-3 text-xs font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
@@ -83,16 +130,26 @@ export default async function ObjetivosPage() {
             description="Añade tu próxima carrera para enfocar el plan."
           />
         ) : (
-          <ul className="flex flex-col gap-3">
-            {future.map((e: GoalEvent) => (
-              <EventRow
-                key={e.id}
-                event={e}
-                relative={eventCountdownLabel(e.event_date, today)}
-                dateLabel={formatDateLong(e.event_date)}
-              />
-            ))}
-          </ul>
+          <Deck>
+            {/* `display: contents` (la clase `contents` de Tailwind) hace
+                desaparecer la CAJA del <ul> sin desaparecer el <ul>: los <li>
+                pasan a ser casillas de la rejilla del `<Deck>` —cosa que un
+                envoltorio normal impediría, colapsando las N tarjetas en UNA
+                sola casilla— y la lista sigue anunciándose como lista de N
+                elementos en un lector de pantalla. Sin este truco habría que
+                elegir entre la rejilla y la semántica, y ninguna de las dos
+                sobra. */}
+            <ul className="contents">
+              {future.map((e: GoalEvent) => (
+                <EventRow
+                  key={e.id}
+                  event={e}
+                  relative={eventCountdownLabel(e.event_date, today)}
+                  dateLabel={formatDateLong(e.event_date)}
+                />
+              ))}
+            </ul>
+          </Deck>
         )}
       </section>
 
@@ -101,21 +158,23 @@ export default async function ObjetivosPage() {
           <h2 className="mb-3 text-xs font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
             Pasados
           </h2>
-          <ul className="flex flex-col gap-3">
-            {past
-              .slice()
-              .reverse()
-              .map((e: GoalEvent) => (
-                <EventRow
-                  key={e.id}
-                  event={e}
-                  relative={eventCountdownLabel(e.event_date, today)}
-                  dateLabel={formatDateLong(e.event_date)}
-                />
-              ))}
-          </ul>
+          <Deck>
+            <ul className="contents">
+              {past
+                .slice()
+                .reverse()
+                .map((e: GoalEvent) => (
+                  <EventRow
+                    key={e.id}
+                    event={e}
+                    relative={eventCountdownLabel(e.event_date, today)}
+                    dateLabel={formatDateLong(e.event_date)}
+                  />
+                ))}
+            </ul>
+          </Deck>
         </section>
       )}
-    </div>
+    </Page>
   );
 }

@@ -28,6 +28,40 @@ const Polyline = dynamic(() => import("react-leaflet").then((m) => m.Polyline), 
 const CircleMarker = dynamic(() => import("react-leaflet").then((m) => m.CircleMarker), {
   ssr: false,
 });
+/**
+ * Reencuadra el bucle cuando la ficha cambia de ancho. Va en su propio fichero
+ * porque necesita `useMap()` —y con él un import estático de `react-leaflet`—,
+ * que en el servidor revienta al tocar `document`. El porqué completo, allí.
+ */
+const AjusteDeTamano = dynamic(
+  () => import("./ajuste-de-tamano").then((m) => m.AjusteDeTamano),
+  { ssr: false },
+);
+
+/**
+ * El ALTO del mapa, en un solo sitio.
+ *
+ * Se exporta porque los esqueletos de carga de `/tramos` lo necesitan y hasta
+ * ahora se lo inventaban: `buscador-rutas.tsx` reservaba 280px y
+ * `buscador-tramos.tsx` 260 para un mapa que medía 220. Eso es un salto de
+ * maqueta de 40-60px al terminar de cargar, y existía YA EN MÓVIL. La regla es
+ * la de siempre —un número de maqueta duplicado se desincroniza—, así que el
+ * esqueleto no vuelve a copiar la cifra: importa esta constante.
+ *
+ * POR QUÉ PASA DE ALTURA FIJA A PROPORCIÓN. Leaflet encuadra con `fitBounds`
+ * contra la dimensión LIMITANTE de la caja. Con 220px clavados de alto y un
+ * contenedor que se ensancha manda siempre la altura: el bucle se queda pequeño
+ * en el centro y los lados se llenan de teselas vacías. A 672px de ancho la
+ * ficha ya iba a 3,05:1. Con la proporción, la caja crece con la columna y el
+ * bucle sigue ocupándola entera.
+ *
+ * Los 16/10 no son un número de catálogo: son la proporción que la ficha YA
+ * tiene en el móvil (358px de ancho útil ÷ 220 de alto = 1,627; 16/10 = 1,6).
+ * O sea que de 640 para arriba la ficha no cambia de forma, solo de tamaño. Y
+ * por debajo de 640 no se toca nada: ahí sigue el `h-[220px]` literal, que es
+ * la línea base del móvil.
+ */
+export const ALTO_MAPA = "h-[220px] sm:h-auto sm:aspect-[16/10]";
 
 const DARK_QUERY = "(prefers-color-scheme: dark)";
 
@@ -57,13 +91,18 @@ export function MapaBucle({
   const salida = posiciones[0];
 
   return (
-    <div className={`h-[220px] w-full overflow-hidden rounded-lg ${className ?? ""}`}>
+    <div className={`${ALTO_MAPA} w-full overflow-hidden rounded-lg ${className ?? ""}`}>
       <MapContainer
         bounds={posiciones as LatLngBoundsExpression}
         boundsOptions={{ padding: [16, 16] }}
         scrollWheelZoom={false}
         style={{ height: "100%", width: "100%" }}
       >
+        {/* Sin esto el mapa se queda con el tamaño que tenía al crearse: ni
+            reajusta las teselas ni vuelve a encuadrar el bucle cuando la ficha
+            cambia de ancho (rejilla que pasa de 2 a 3 columnas, ventana que se
+            arrastra). Ver `ajuste-de-tamano.tsx`. */}
+        <AjusteDeTamano bounds={posiciones as LatLngBoundsExpression} />
         <TileLayer
           url={
             isDark

@@ -24,6 +24,16 @@ export default function GlobalError({
   return (
     // Al reemplazar el layout raíz, esta pantalla declara su propio documento.
     <html lang="es">
+      {/* EL `min-h-svh` SE QUEDA, y conviene dejarlo escrito porque parece el
+          mismo defecto que se acaba de corregir en `app/not-found.tsx` y en
+          `app/sin-vincular/page.tsx` y NO lo es. Allí el `min-h-svh` iba en un
+          `<div>` DENTRO del `<body className="min-h-full flex flex-col">` del
+          layout raíz, o sea que la altura de la ventana se pedía dos veces y
+          las dos medidas se sumaban. Aquí no hay layout raíz —`global-error` lo
+          sustituye, de ahí el `<html>` y el `<body>` propios— y este ES el
+          body: sin `min-h-svh` no habría nada que llenara la ventana y el aviso
+          quedaría pegado al borde de arriba. Es la única de las tres pantallas
+          donde la regla es correcta. */}
       <body
         className="flex min-h-svh items-center justify-center bg-[color:var(--color-bg)] px-6 py-16 text-[color:var(--color-fg)]"
         // La fuente de la app la inyecta `next/font` desde el layout raíz, que

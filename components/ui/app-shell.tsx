@@ -12,6 +12,14 @@ import styles from "./shell.module.css";
  * AppShell — el marco de la app del atleta: cabecera pegada arriba, área de
  * scroll en medio y barra de 5 pestañas abajo.
  *
+ * A partir de 1024px ese marco cambia de forma sin cambiar de componente: las
+ * pestañas se apagan, entra una barra lateral por la izquierda con la
+ * navegación entera (en escritorio no hay límite de cinco destinos) y la
+ * cabecera pasa de llevar la marca a llevar el título de la página. Todo eso
+ * lo decide el CSS en `shell.module.css`; aquí lo único que aparece es el prop
+ * `sidebar`, que es un hueco opcional. No hay `useMediaQuery` en ninguna
+ * parte, ni una rama en JS: el ancho lo sabe el navegador.
+ *
  * Es un CONTENEDOR, no una pantalla: no sabe nada de entrenos. Lo que aporta
  * es el marco de referencia para lo que se apila encima (`PushScreen`,
  * `Sheet`, `Toast`), que se posiciona respecto a ÉL y no respecto al viewport.
@@ -62,6 +70,21 @@ interface AppShellProps {
   children: ReactNode;
   /** Pantallas apiladas / hojas / cualquier capa por encima del scroll. */
   overlay?: ReactNode;
+  /**
+   * Barra lateral de ESCRITORIO. Solo se ve a partir de 1024px: por debajo su
+   * hueco está en `display: none`, así que pasarla no cambia un píxel del
+   * móvil ni añade nada al orden de tabulación.
+   *
+   * Es opcional por el mismo motivo por el que la navegación entra como
+   * estado y no leyendo la URL: el shell tiene que seguir sirviendo a un banco
+   * de pruebas sin rutas, donde no hay ninguna barra lateral que montar. Sin
+   * ella, el shell se comporta exactamente como antes de este rediseño.
+   *
+   * El shell pone el HUECO y su borde; el contenido —marca, grupos de
+   * navegación, Ajustes al pie— lo pone quien lo monta, porque eso sí sabe de
+   * rutas. Ver `components/layout/desktop-sidebar.tsx`.
+   */
+  sidebar?: ReactNode;
   className?: string;
 }
 
@@ -73,6 +96,7 @@ export function AppShell({
   header,
   children,
   overlay,
+  sidebar,
   className,
 }: AppShellProps) {
   // El toast se pinta AQUÍ dentro, no donde vive su estado: solo así queda
@@ -81,6 +105,12 @@ export function AppShell({
 
   return (
     <div className={cn(styles.shell, className)}>
+      {/* Primera en el DOM porque a partir de 1024px es la primera columna de
+          la fila, y porque en un lector de pantalla la navegación del sitio se
+          anuncia antes que el contenido de la página. Por debajo de 1024px el
+          hueco está apagado y no existe para nadie. */}
+      {sidebar ? <div className={styles.sidebarSlot}>{sidebar}</div> : null}
+
       <div className={styles.scroll}>
         {header ? (
           <header className={styles.header}>

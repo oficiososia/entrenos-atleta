@@ -5,6 +5,8 @@ import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import type { PmcPoint } from "@/lib/strava/metrics";
 
+import styles from "./strava.module.css";
+
 /**
  * Tamaño del texto de ejes y leyenda, en UNIDADES DE viewBox.
  *
@@ -344,7 +346,19 @@ export function PmcChart({
   const activeIsFuture = activeIndex !== null && activeIndex >= histN;
 
   return (
-    <div className={cn("relative", className)} ref={containerRef}>
+    /* ESTA es la gráfica que peor lleva que la suelten, y por eso el techo de
+     * 760px no es opcional aquí: el `preserveAspectRatio="none"` de abajo
+     * combinado con una altura clavada en píxeles significa que el dibujo NO
+     * escala, se ESTIRA. La escala vertical se queda en 1 pase lo que pase y la
+     * horizontal crece con la caja: medido, a 1400px de ancho el estirón es de
+     * 1,94× solo en X — letras al doble de ancho y trazos verticales al doble
+     * de grosor mientras los horizontales siguen finos. Es el único fallo de
+     * este rediseño que se ve a primera vista sin medir nada.
+     *
+     * Va en el div del `ref`, no en el `<svg>`: la posición del tooltip se
+     * calcula contra el rectángulo de ESTE div, así que si la caja midiera
+     * 1136 y el dibujo 760 el globo saldría desplazado del día que describe. */
+    <div className={cn("relative", styles.grafica, className)} ref={containerRef}>
       <svg
         ref={svgRef}
         viewBox={`0 0 ${W} ${H}`}

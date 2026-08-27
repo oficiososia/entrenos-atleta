@@ -175,7 +175,18 @@ export function InstallCard() {
         </span>
         <div className="flex flex-1 flex-col gap-1">
           <CardTitle>Instala la app</CardTitle>
-          <CardDescription>
+          {/* Rediseño por ancho: ESTA era la línea más larga de todo `/ajustes`
+              —86 caracteres en 535px a 1440px de ventana, con el `max-w-2xl`
+              todavía puesto (tests/reports/anchos-BASE.json)— y a 834px de
+              tablet, donde el lienzo da 786px útiles, se iba a 109.
+
+              60ch (`--layout-measure-desc`) es el token que existe justo para
+              una descripción debajo de un título. Ojo con la aritmética, que
+              no es la que parece: el `ch` de la Geist mide 0,663em, así que
+              60ch son ~90 caracteres de texto corrido, no 60. En `sm:` porque
+              por debajo de 640px no se toca nada — a 390px este texto solo
+              dispone de ~300px y el tope no llega a morder. */}
+          <CardDescription className="sm:max-w-[var(--layout-measure-desc)]">
             Añádela a tu pantalla de inicio: se abre a pantalla completa,
             arranca más rápido y es lo que permite recibir los avisos de
             entrenos.

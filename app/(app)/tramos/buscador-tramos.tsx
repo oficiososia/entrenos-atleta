@@ -6,8 +6,9 @@ import { Check, MapPin, Route } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Deck, Prose } from "@/components/layout/layouts";
 import { MapaBucle } from "@/components/rutas/mapa-bucle";
+import { EsqueletoFichaMapa } from "@/components/rutas/esqueleto-ficha-mapa";
 import { cn } from "@/lib/utils";
 import type { Exigencia } from "@/lib/rutas/exigencia";
 import type { TramoEncontrado } from "@/lib/rutas/osm/buscar";
@@ -77,18 +78,33 @@ export function BuscadorTramos({ exigencia }: { exigencia: Exigencia }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <section className="rounded-xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-4">
-        <p className="text-sm text-[color:var(--color-fg)]">
-          <b>{exigencia.etiqueta}</b> necesitan un tramo de{" "}
-          <b className="text-[color:var(--color-brand-text)]">{exigencia.largoM} m</b>{" "}
-          {exigencia.pendiente.min < 0
-            ? "llano y sin cruces"
-            : `en cuesta del ${exigencia.pendiente.min} al ${exigencia.pendiente.max}%`}
-          .
-        </p>
-      </section>
+      {/* Mismo criterio que en el buscador de rutas: el texto va en `<Prose>`,
+          que no acota nada por debajo de 1024px —el móvil y la tablet quedan
+          igual— y a partir de ahí impide que esta frase se estire a los 1136px
+          de `<Page>`, que son ~167 caracteres a `text-sm`. */}
+      <Prose>
+        <section className="rounded-xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-4">
+          <p className="text-sm text-[color:var(--color-fg)]">
+            <b>{exigencia.etiqueta}</b> necesitan un tramo de{" "}
+            <b className="text-[color:var(--color-brand-text)]">{exigencia.largoM} m</b>{" "}
+            {exigencia.pendiente.min < 0
+              ? "llano y sin cruces"
+              : `en cuesta del ${exigencia.pendiente.min} al ${exigencia.pendiente.max}%`}
+            .
+          </p>
+        </section>
+      </Prose>
 
-      <Button onClick={buscar} disabled={ocupado} variant="outline" className="min-h-11">
+      {/* Sin `min-h-11`: `Button` ya da los 44px táctiles por debajo de 640 y
+          recupera densidad con su `lg:h-9`, que es justo lo que ese `min-h-11`
+          anulaba. Y `sm:self-start` para que en un monitor no sea un botón de
+          1136px de ancho. */}
+      <Button
+        onClick={buscar}
+        disabled={ocupado}
+        variant="outline"
+        className="sm:self-start"
+      >
         <MapPin className="size-4" aria-hidden />
         {estado.fase === "ubicando"
           ? "Localizándote…"
@@ -97,11 +113,18 @@ export function BuscadorTramos({ exigencia }: { exigencia: Exigencia }) {
             : "Buscar tramos cerca"}
       </Button>
 
+      {/* El hueco reservado medía 260px para una ficha de ~310 y en columna
+          única; ahora tiene la forma de la ficha y va en la misma rejilla, así
+          que al llegar los tramos no salta ni de alto ni de reparto. */}
       {ocupado && (
-        <div className="flex flex-col gap-3" aria-hidden>
-          {Array.from({ length: 2 }, (_, i) => (
-            <Skeleton key={i} className="h-[260px] w-full rounded-xl" />
-          ))}
+        <div aria-hidden>
+          <Deck>
+            {Array.from({ length: 2 }, (_, i) => (
+              <div key={i} className="mb-1 last:mb-0 sm:mb-0">
+                <EsqueletoFichaMapa />
+              </div>
+            ))}
+          </Deck>
         </div>
       )}
 
@@ -117,14 +140,16 @@ export function BuscadorTramos({ exigencia }: { exigencia: Exigencia }) {
         )}
 
         {estado.fase === "error" && (
-          <div className="flex flex-col items-start gap-3 rounded-xl border border-[color:var(--color-danger)]/30 bg-[color:var(--color-danger)]/10 p-4">
-            <p className="text-sm text-[color:var(--color-fg)]">{estado.motivo}</p>
-            {estado.reintentable && (
-              <Button variant="outline" size="sm" onClick={buscar} className="min-h-11">
-                Reintentar
-              </Button>
-            )}
-          </div>
+          <Prose>
+            <div className="flex flex-col items-start gap-3 rounded-xl border border-[color:var(--color-danger)]/30 bg-[color:var(--color-danger)]/10 p-4">
+              <p className="text-sm text-[color:var(--color-fg)]">{estado.motivo}</p>
+              {estado.reintentable && (
+                <Button variant="outline" size="sm" onClick={buscar}>
+                  Reintentar
+                </Button>
+              )}
+            </div>
+          </Prose>
         )}
 
         {estado.fase === "ok" &&
@@ -141,29 +166,40 @@ export function BuscadorTramos({ exigencia }: { exigencia: Exigencia }) {
                   ? "Ninguno de los tramos de alrededor aguanta la serie entera."
                   : `${sirven.length} ${sirven.length === 1 ? "tramo aguanta" : "tramos aguantan"} la serie entera.`}
               </p>
-              <ul className="flex flex-col gap-4">
-                {estado.tramos.map((tramo) => (
-                  <li key={tramo.id}>
-                    <FichaTramo tramo={tramo} />
-                  </li>
-                ))}
-              </ul>
+              {/* Tarjetas iguales —mapa, nombre, insignias—: van a `<Deck>`,
+                  igual que las rutas de arriba. El `<ul className="contents">`
+                  conserva la lista para el lector de pantalla haciendo
+                  desaparecer solo su caja, y el `mb-1 last:mb-0 sm:mb-0`
+                  devuelve por debajo de 640px los 4px que separan el `gap-4`
+                  que había del `gap` de 12 que trae `<Deck>`: el móvil no se
+                  mueve un píxel. */}
+              <Deck>
+                <ul className="contents">
+                  {estado.tramos.map((tramo) => (
+                    <li key={tramo.id} className="mb-1 last:mb-0 sm:mb-0">
+                      <FichaTramo tramo={tramo} />
+                    </li>
+                  ))}
+                </ul>
+              </Deck>
             </>
           ))}
       </div>
 
-      <p className="text-xs leading-relaxed text-[color:var(--color-fg-subtle)]">
-        Trazado de{" "}
-        <a
-          className="underline decoration-dotted underline-offset-2"
-          href="https://www.openstreetmap.org/copyright"
-          target="_blank"
-          rel="noreferrer"
-        >
-          OpenStreetMap
-        </a>
-        . Alturas: obra derivada de MDT05 CC-BY 4.0 scne.es.
-      </p>
+      <Prose>
+        <p className="text-xs leading-relaxed text-[color:var(--color-fg-subtle)]">
+          Trazado de{" "}
+          <a
+            className="underline decoration-dotted underline-offset-2"
+            href="https://www.openstreetmap.org/copyright"
+            target="_blank"
+            rel="noreferrer"
+          >
+            OpenStreetMap
+          </a>
+          . Alturas: obra derivada de MDT05 CC-BY 4.0 scne.es.
+        </p>
+      </Prose>
     </div>
   );
 }

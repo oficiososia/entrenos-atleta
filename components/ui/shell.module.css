@@ -29,6 +29,20 @@
   font-feature-settings: "tnum" 1;
 }
 
+/**
+ * Hueco de la barra lateral de escritorio. Apagado por defecto.
+ *
+ * Es la ÚNICA regla nueva de este fichero que vive fuera de una media query, y
+ * está bien que así sea: apaga un elemento que antes no existía, así que por
+ * debajo de 1024px no pinta un solo píxel — ni siquiera aparece en el orden de
+ * tabulación ni en el árbol de accesibilidad, que es lo que `display: none`
+ * hace y `visibility: hidden` no haría. Encenderlo es cosa del bloque de
+ * escritorio del final del fichero.
+ */
+.sidebarSlot {
+  display: none;
+}
+
 .scroll {
   flex: 1;
   min-height: 0;
@@ -216,5 +230,127 @@
   to {
     opacity: 1;
     transform: translateX(0);
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+ * ESCRITORIO — a partir de 1024px esto deja de ser un teléfono
+ * ═══════════════════════════════════════════════════════════════════════════
+ *
+ * El diagnóstico era literal: la app del atleta no tenía una vista de
+ * escritorio MAL HECHA, es que no tenía vista de escritorio. A 1600px hacía
+ * exactamente lo mismo que a 390px — `h-dvh overflow-hidden`, scroll interno,
+ * el logo pegado a un borde, el avatar al otro y cinco pestañas estiradas a lo
+ * ancho de todo el monitor.
+ *
+ * Lo que cambia aquí abajo es solo el MARCO. Tres cosas:
+ *
+ *  1. El shell pasa de columna a FILA: barra lateral fija a la izquierda y el
+ *     área de scroll ocupando el resto.
+ *  2. La barra de pestañas se apaga —en escritorio no hay límite de cinco
+ *     destinos, así que la navegación entera cabe en la lateral— y con ella se
+ *     va el hueco que `.scroll` le reservaba al fondo.
+ *  3. La cabecera pegada deja de llevar la marca (ya está en la lateral) y
+ *     pasa a ser cabecera de PÁGINA.
+ *
+ * Lo que NO cambia, y es la propiedad de la que cuelga todo lo demás: el shell
+ * sigue siendo `position: relative`, y las capas (`Sheet`, `PushScreen`, el
+ * toast) siguen ancladas a ÉL y no al viewport. Es lo que permite encuadrar el
+ * shell entero dentro de un marco y ver las capas donde se van a ver de
+ * verdad. Ni una regla de aquí abajo la toca.
+ */
+@media (min-width: 1024px) {
+  .shell {
+    /* De columna a fila. Las capas de encima (`.push`, `.sheetLayer`,
+     * `.toast`) son todas `position: absolute`, así que quedan fuera del flujo
+     * de la fila y no hay que tocarlas: la fila la componen exactamente dos
+     * hijos, la barra lateral y el área de scroll. */
+    flex-direction: row;
+  }
+
+  /* Hueco de la barra lateral. El SLOT es del shell y el contenido lo pone
+   * quien lo monte (`components/layout/desktop-sidebar.tsx`): así el shell
+   * sigue sin saber nada de rutas ni de entrenos, que es lo que le permite
+   * servir también a un banco de pruebas. */
+  .sidebarSlot {
+    flex-shrink: 0;
+    width: var(--layout-sidebar);
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    border-right: 1px solid var(--color-border);
+    background: var(--color-surface);
+  }
+
+  .scroll {
+    /* Gemelo horizontal del `min-height: 0` que ya tenía: sin él, un hijo
+     * ancho (una tabla, una gráfica) empuja la columna hacia fuera y se lleva
+     * por delante el ancho de la barra lateral. */
+    min-width: 0;
+    /* Fuera el hueco de la barra de pestañas. Reservaba
+     * `--touch + safe-bottom + 8px` para que el último elemento de la página
+     * no quedara tapado por una barra que aquí ya no existe; dejarlo pondría
+     * 52px de vacío al final de cada pantalla. El aire de abajo lo pone
+     * `<Page>` con sus 24px, igual que en móvil. */
+    padding-bottom: 0;
+  }
+
+  .tabs {
+    display: none;
+  }
+
+  .header {
+    /* El relleno lateral BAJA a `.headerRow`, y no es un capricho de
+     * anidamiento: la cabecera lleva el fondo y la línea de abajo, y esos dos
+     * tienen que ir de borde a borde del área de contenido. Si el relleno se
+     * quedara aquí, la franja se cortaría 32px antes por cada lado. */
+    padding-inline: 0;
+  }
+
+  /**
+   * La fila de la cabecera recibe EXACTAMENTE la geometría de `<Page>`: mismo
+   * tope de 1440px, mismo centrado y mismo relleno de 32px. El tope sale del
+   * mismo token, así que no pueden desincronizarse.
+   *
+   * Las tres propiedades tienen que ir JUNTAS aquí, no repartidas entre la
+   * cabecera y su fila. Medido a 1920px con el tope en la fila y el relleno en
+   * la cabecera: el título arrancaba en x=120 y el contenido de la página en
+   * x=152. Treinta y dos píxeles de desalineación entre el título de la
+   * pantalla y la pantalla — de esas cosas que no se saben nombrar pero se
+   * ven. Con las tres juntas, los dos arrancan en el mismo sitio a los tres
+   * anchos: x=32 a 1024, x=32 a 1440 y x=152 a 1920.
+   */
+  .headerRow {
+    width: 100%;
+    max-width: var(--layout-page-max);
+    margin-inline: auto;
+    padding-inline: 32px;
+  }
+
+  /* El toast dejaba de tener sentido en cuanto se va la barra de pestañas:
+   * `left: 16px; right: 16px` lo estiraba a lo ancho de todo el monitor para
+   * decir «Guardado», y el `bottom: calc(… + 84px)` medía la altura de una
+   * barra que aquí no está, así que flotaba a 84px del borde sin nada debajo.
+   * Se ancla abajo a la derecha, que es además donde ya salen los avisos de
+   * Sonner (`<Toaster position="bottom-right">` en `app/layout.tsx`): dos
+   * sistemas de aviso saliendo por esquinas distintas es peor que cualquiera
+   * de los dos. */
+  .toast {
+    left: auto;
+    right: 24px;
+    bottom: 24px;
+    max-width: 420px;
+  }
+
+  /* `PushScreen` sigue siendo, con razón, una pantalla completa dentro del
+   * shell: para una vista de detalle eso está bien también en escritorio. Lo
+   * que no puede seguir igual es su CUERPO, que con 16px de relleno daría una
+   * línea de texto de ~1400px. Recibe la misma medida que `<Page>`. */
+  .pushBody {
+    padding: 24px 32px;
+  }
+
+  .pushHeader {
+    padding-inline: 32px;
   }
 }

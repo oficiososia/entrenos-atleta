@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { CardSkeleton } from "@/components/ui/skeleton";
+import { Deck, Prose } from "@/components/layout/layouts";
 import { cn } from "@/lib/utils";
 import {
   etiquetaVaso,
@@ -138,80 +139,122 @@ export function Buscador({ tipoInicial }: { tipoInicial?: TipoInstalacion | null
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex flex-wrap gap-2">
-        {TIPOS_INSTALACION.map((tipo) => {
-          const { etiqueta, icono: Icono, color } = CONFIG[tipo];
-          const activo = tipos.includes(tipo);
-          return (
-            <button
-              key={tipo}
-              type="button"
-              onClick={() => alternar(tipo)}
-              aria-pressed={activo}
-              style={activo ? { borderColor: color, color } : undefined}
-              className={cn(
-                // 44px de alto mínimo: es un control primario en móvil.
-                "inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-4",
-                "text-sm transition-colors duration-200",
-                "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--color-brand)]",
-                activo
-                  ? "font-medium"
-                  : "border-[color:var(--color-border)] text-[color:var(--color-fg-muted)] hover:border-[color:var(--color-fg-subtle)]",
-              )}
-            >
-              <Icono className="size-4 shrink-0" aria-hidden />
-              {etiqueta}
-            </button>
-          );
-        })}
+      {/* LOS TRES CHIPS Y LA LLAMADA, EN LA MISMA FILA A PARTIR DE 640px.
+          Apilados dejaban ~380px vacíos a la derecha de «Piscinas · Gimnasios ·
+          Pistas» y otra fila entera para un botón estirado de borde a borde. Es
+          además donde va la acción de esta pantalla: primera fila del
+          contenido, a la derecha, que es la convención del rediseño mientras el
+          shell no tenga hueco de acciones en su cabecera.
+
+          En el móvil no cambia nada: `flex-col` y el mismo `gap-5` de 20px que
+          separaba a los dos hermanos cuando eran hijos sueltos del contenedor
+          de arriba. */}
+      <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+        <div className="flex flex-wrap gap-2">
+          {TIPOS_INSTALACION.map((tipo) => {
+            const { etiqueta, icono: Icono, color } = CONFIG[tipo];
+            const activo = tipos.includes(tipo);
+            return (
+              <button
+                key={tipo}
+                type="button"
+                onClick={() => alternar(tipo)}
+                aria-pressed={activo}
+                style={activo ? { borderColor: color, color } : undefined}
+                className={cn(
+                  // 44px de alto mínimo mientras haya dedo —móvil Y tablet—, y
+                  // 36 solo de 1024 para arriba, que es donde el ratón da
+                  // precisión de un píxel y tres píldoras seguidas se leen como
+                  // una barra de herramientas.
+                  //
+                  // El corte era `sm:` (640) y se movió a `lg:` con el de
+                  // `button.tsx` e `input.tsx`; este se quedó atrás en aquel
+                  // barrido y lo cazó el verificador midiendo la tablet: era el
+                  // ÚNICO `sm:` de control vivo que quedaba en el repo, y dejaba
+                  // estos tres chips a 36px en toda la franja de 640 a 1023.
+                  // El porqué del corte, en el comentario de `sizeClasses`.
+                  "inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-4",
+                  "lg:min-h-9",
+                  "text-sm transition-colors duration-200",
+                  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--color-brand)]",
+                  activo
+                    ? "font-medium"
+                    : "border-[color:var(--color-border)] text-[color:var(--color-fg-muted)] hover:border-[color:var(--color-fg-subtle)]",
+                )}
+              >
+                <Icono className="size-4 shrink-0" aria-hidden />
+                {etiqueta}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Sin `min-h-11`: `Button` ya da 44px por debajo de 640 con su `h-11`,
+            y el `min-h-11` anulaba justo el `lg:h-9` que le devuelve la
+            densidad en escritorio — dejaba un botón de 672×44. `sm:shrink-0`
+            para que la fila no se lo coma cuando los chips ocupan mucho. */}
+        <Button
+          onClick={buscar}
+          disabled={ocupado || tipos.length === 0}
+          className="sm:shrink-0"
+        >
+          <MapPin className="size-4" aria-hidden />
+          {estado.fase === "ubicando"
+            ? "Localizándote…"
+            : estado.fase === "buscando"
+              ? "Buscando…"
+              : "Buscar cerca de mí"}
+        </Button>
       </div>
 
-      <Button onClick={buscar} disabled={ocupado || tipos.length === 0} className="min-h-11">
-        <MapPin className="size-4" aria-hidden />
-        {estado.fase === "ubicando"
-          ? "Localizándote…"
-          : estado.fase === "buscando"
-            ? "Buscando…"
-            : "Buscar cerca de mí"}
-      </Button>
-
       {/* Reserva de espacio mientras carga: sin esto la lista aparece de golpe
-          y empuja el resto de la página hacia abajo. */}
+          y empuja el resto de la página hacia abajo. Va en el MISMO `<Deck>`
+          que los resultados, o el hueco reservado tendría un reparto (una
+          columna) y lo que llega otro (dos o tres). */}
       {ocupado && (
-        <div className="flex flex-col gap-3" aria-hidden>
-          {Array.from({ length: 3 }, (_, i) => (
-            <CardSkeleton key={i} rows={1} />
-          ))}
+        <div aria-hidden>
+          <Deck>
+            {Array.from({ length: 3 }, (_, i) => (
+              <CardSkeleton key={i} rows={1} />
+            ))}
+          </Deck>
         </div>
       )}
 
       <div aria-live="polite">
         {estado.fase === "error" && (
-          <div className="flex flex-col items-start gap-3 rounded-xl border border-[color:var(--color-danger)]/30 bg-[color:var(--color-danger)]/10 p-4">
-            <p className="text-sm text-[color:var(--color-fg)]">{estado.motivo}</p>
-            {estado.reintentable && (
-              <Button variant="outline" size="sm" onClick={buscar} className="min-h-11">
-                Reintentar
-              </Button>
-            )}
-          </div>
+          <Prose>
+            <div className="flex flex-col items-start gap-3 rounded-xl border border-[color:var(--color-danger)]/30 bg-[color:var(--color-danger)]/10 p-4">
+              <p className="text-sm text-[color:var(--color-fg)]">{estado.motivo}</p>
+              {estado.reintentable && (
+                <Button variant="outline" size="sm" onClick={buscar}>
+                  Reintentar
+                </Button>
+              )}
+            </div>
+          </Prose>
         )}
 
         {estado.fase === "ok" && <Resultados instalaciones={estado.instalaciones} tipos={tipos} />}
       </div>
 
-      <p className="text-xs leading-relaxed text-[color:var(--color-fg-subtle)]">
-        Ubicaciones de{" "}
-        <a
-          className="underline decoration-dotted underline-offset-2 hover:text-[color:var(--color-fg-muted)]"
-          href="https://www.openstreetmap.org/copyright"
-          target="_blank"
-          rel="noreferrer"
-        >
-          OpenStreetMap
-        </a>
-        . Horarios y medidas de vaso, del censo municipal. Tu ubicación no se guarda.
-      </p>
+      {/* El pie es texto seguido: a 1440 sin tope daría ~205 caracteres en una
+          línea. `<Prose>` no acota nada por debajo de 1024, así que el móvil
+          queda idéntico. */}
+      <Prose>
+        <p className="text-xs leading-relaxed text-[color:var(--color-fg-subtle)]">
+          Ubicaciones de{" "}
+          <a
+            className="underline decoration-dotted underline-offset-2 hover:text-[color:var(--color-fg-muted)]"
+            href="https://www.openstreetmap.org/copyright"
+            target="_blank"
+            rel="noreferrer"
+          >
+            OpenStreetMap
+          </a>
+          . Horarios y medidas de vaso, del censo municipal. Tu ubicación no se guarda.
+        </p>
+      </Prose>
     </div>
   );
 }
@@ -287,15 +330,39 @@ function Lista({ instalaciones }: { instalaciones: Instalacion[] }) {
 
   return (
     <div className="flex flex-col gap-3">
-      <ul className="flex flex-col gap-3">
-        {visibles.map((instalacion) => (
-          <li key={instalacion.id}>
-            <Ficha instalacion={instalacion} />
-          </li>
-        ))}
-      </ul>
+      {/* Las fichas son tarjetas IGUALES —título, distancia, dos o tres
+          insignias—, o sea exactamente lo que `<Deck>` reparte: 1 columna en el
+          móvil, 2 desde 640 y hasta 3 en un monitor. En columna única a 1440
+          cada ficha medía 1136px de ancho para tres palabras, con el raíl de
+          color de la disciplina a la izquierda y la distancia perdida a un
+          metro de distancia a la derecha.
+
+          A 390px NO se mueve un píxel: el hueco base de `<Deck>` son 12px, que
+          es el `gap-3` que esta lista ya tenía.
+
+          El `<ul className="contents">` hace desaparecer la CAJA de la lista
+          sin desaparecer la lista: los `<li>` pasan a ser casillas de la
+          rejilla —un envoltorio normal las colapsaría todas en UNA casilla— y
+          un lector de pantalla sigue anunciando «lista de N elementos». */}
+      <Deck>
+        <ul className="contents">
+          {visibles.map((instalacion) => (
+            <li key={instalacion.id}>
+              <Ficha instalacion={instalacion} />
+            </li>
+          ))}
+        </ul>
+      </Deck>
+      {/* Sin `min-h-11` (anulaba el `lg:h-9` del botón) y anclado a la
+          izquierda en escritorio: estirado a tres columnas era una diana de
+          1136px para cuatro palabras. */}
       {!ampliada && ocultas > 0 && (
-        <Button variant="outline" size="sm" className="min-h-11" onClick={() => setAmpliada(true)}>
+        <Button
+          variant="outline"
+          size="sm"
+          className="sm:self-start"
+          onClick={() => setAmpliada(true)}
+        >
           Ver {ocultas === 1 ? "la restante" : `las ${ocultas} restantes`}
         </Button>
       )}

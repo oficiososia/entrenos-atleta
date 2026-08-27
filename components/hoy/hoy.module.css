@@ -20,11 +20,69 @@
  */
 
 /* ────────────────────────────────────────────────────────────────  Cuerpo */
+/**
+ * El cuerpo de la pantalla. Desde el rediseño por anchos esta clase va SOBRE
+ * el elemento que pinta `<Page>` (`<Page className={styles.body}>`), no dentro
+ * de él: la primitiva aporta el tope de 1440px, el centrado y el relleno
+ * lateral que crece 16 → 24 → 32, y esta clase aporta lo que es de «Hoy» — la
+ * columna y su aire de 14px.
+ *
+ * El relleno ya NO vive en el bloque base, y el porqué conviene decirlo entero
+ * porque es lo único incómodo del fichero:
+ *
+ * `<Page>` está calibrado para las ONCE rutas que hoy pintan `px-4 py-6`, o
+ * sea 24px arriba y abajo. «Hoy» nunca ha pintado eso: pinta `14px 16px 8px`.
+ * A 390px los laterales coinciden (16 = 16) pero el vertical NO (14 arriba,
+ * 8 abajo), y el contrato exige que por debajo de 640px la captura salga
+ * idéntica a la línea base, píxel a píxel. Así que el relleno de móvil se
+ * CLAVA más abajo, en el único `@media (max-width: …)` del fichero, y de 640
+ * para arriba manda `<Page>` sin que aquí se repita ni uno de sus números —
+ * que es justo lo que evita la desincronización que ya costó el salto de 96px
+ * del esqueleto de carga.
+ */
 .body {
   display: flex;
   flex-direction: column;
   gap: 14px;
-  padding: 14px 16px 8px;
+}
+
+/**
+ * Columna interior de cada mitad del `<MainAside>`.
+ *
+ * `<MainAside>` envuelve cada mitad en un `<div>` pelado, sin `gap`: si las
+ * piezas le cuelgan directamente, se pegan unas a otras y la pantalla cambia
+ * en los TRES anchos, móvil incluido. Este `gap: 14px` es EXACTAMENTE el que
+ * `.body` daba a esas mismas piezas cuando colgaban de él, así que a 390px el
+ * resultado es el mismo píxel. Clase nueva, valor viejo: no toca el móvil, lo
+ * conserva.
+ */
+.col {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/**
+ * Gancho para el `<MainAside>` que parte la pantalla en escritorio. Lo único
+ * que esta clase llega a declarar de verdad es el `gap` de móvil, y lo hace
+ * más abajo, en el bloque que clava el móvil; de 640 para arriba manda la
+ * primitiva entera y aquí no se toca nada.
+ *
+ * La declaración de este bloque es deliberadamente inocua —`min-width: 0` en
+ * un elemento que ya se estira al ancho de su contenedor no mueve un píxel— y
+ * existe por la misma razón que el `.prose` de `layouts.module.css`: una regla
+ * vacía se la comen algunos minificadores, y con ella el nombre de clase que
+ * el módulo CSS tiene que exportar. Sin esto `styles.split` podría salir
+ * `undefined` en producción y no en `dev`, que es la peor clase de fallo.
+ *
+ * Ojo con la tentación de escribir aquí `gap: 14px`: `.split` y `.mainAside`
+ * caen en el MISMO elemento con la misma especificidad, así que un `gap` en el
+ * bloque base ganaría también a los 16px de 640 y a los 24px de 1024 según
+ * cómo se concatenen los módulos. Por eso el valor de móvil vive dentro de su
+ * media query y con doble clase.
+ */
+.split {
+  min-width: 0;
 }
 
 /* ─────────────────────────────────────────────────────────  Título página */
@@ -1064,6 +1122,17 @@
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
 }
 
+/**
+ * Envoltorio del dibujo, no de la tarjeta. En móvil no hace absolutamente
+ * nada (`none` es el valor por defecto de `max-width`) y de 640 para arriba le
+ * pone el techo de 760px que el contrato exige a toda gráfica. La declaración
+ * inocua está aquí a propósito: sin bloque base, el nombre de clase podría
+ * desaparecer al minificar. Ver el bloque de anchos al final del fichero.
+ */
+.pmcChart {
+  max-width: none;
+}
+
 .pmcHead {
   display: flex;
   align-items: center;
@@ -1230,4 +1299,177 @@
 
 .dondeEntrenarOpcion:hover {
   border-color: color-mix(in oklab, var(--disc) 55%, transparent);
+}
+
+/* ═══════════════════════════════════════════════  El eje de anchos de «Hoy» */
+/**
+ * Hasta el rediseño este fichero tenía 1229 líneas y CERO media queries: a
+ * 1920px pintaba lo mismo que a 390px, solo que estirado. Lo medido antes de
+ * tocar nada, con la barra lateral ya puesta y la ventana a 1440: una sola
+ * columna de 1168px donde la descripción del hero daba ~190 caracteres por
+ * línea, «Marcar hecho» medía 1150px, las filas de «Toda la semana» obligaban
+ * al ojo a cruzar la pantalla entera para emparejar título y duración, y la
+ * mini-PMC —que es un SVG con `preserveAspectRatio="none"`— se estiraba a
+ * 1168px, o sea 1,6× el techo de 760px que el contrato le pone a una gráfica.
+ *
+ * Lo que sigue son las DOS únicas fronteras del rediseño (640 y 1024) más un
+ * tercer bloque que no es una frontera sino un SEGURO, y que conviene explicar
+ * porque a primera vista contradice al contrato:
+ *
+ *   @media (max-width: 639.98px)  →  no cambia nada; CLAVA lo que ya había.
+ *
+ * El contrato pide que toda regla NUEVA vaya en un `min-width`, y la razón es
+ * que el móvil no se mueva. Aquí pasa lo contrario: adoptar `<Page>` mete un
+ * relleno de 24px que el móvil de «Hoy» nunca tuvo, y la única forma de que la
+ * captura de 390px siga siendo idéntica a la línea base es volver a poner el
+ * valor viejo por debajo de 640. Ese bloque existe para CONSERVAR, no para
+ * cambiar; y a cambio, de 640 para arriba no queda ni un número de `<Page>`
+ * duplicado en este fichero. El mismo patrón está en `calendario.module.css`,
+ * y por el mismo motivo. Precedente en la casa: la `@media (max-width:
+ * 349.98px)` que ya vivía en ese fichero.
+ */
+
+@media (max-width: 639.98px) {
+  /**
+   * Doble clase a propósito. `.page` y `.body` acaban en el MISMO elemento y
+   * las dos valen (0,1,0), así que quién gana lo decidiría el orden en que
+   * Turbopack concatene los dos módulos CSS — que no está garantizado y que
+   * cambia entre `dev` y `build`. `.body.body` vale (0,2,0) y gana siempre.
+   */
+  .body.body {
+    padding: 14px 16px 8px;
+  }
+
+  /**
+   * `<MainAside>` separa sus dos mitades con 12px por defecto (el `gap-3` que
+   * usan las otras once rutas). «Hoy» respira a 14px desde que existe, y esa
+   * costura —la que hay entre el bloque en foco y «Toda la semana»— es una de
+   * las que la captura de 390px compara. Dos píxeles bastan para que el diff
+   * salga rojo.
+   */
+  .split.split {
+    gap: 14px;
+  }
+}
+
+@media (min-width: 640px) {
+  /**
+   * LA REGLA QUE SALVA LAS GRÁFICAS, aplicada a mano en los dos sitios donde
+   * hace falta, y desde 640 y no desde 1024 porque el problema empieza antes
+   * de lo que parece: a 834px de ventana `<Page>` deja 786px de contenido, ya
+   * por encima del techo de 760.
+   *
+   * `WorkoutProfile` es el caso feo. Su SVG lleva `viewBox="0 0 320 64"` y
+   * `preserveAspectRatio="none"`, con la altura clavada a 96px desde
+   * `.profile svg`: al ensancharlo NO crece en proporción, se DEFORMA solo en
+   * horizontal. A 741px (la columna principal del `<MainAside>` a 1440 de
+   * ventana) cada barra del perfil saldría 2,3× más ancha de lo que se dibujó,
+   * y a 901px —lo que da esa misma columna a 1920— 2,8×. La rejilla no protege
+   * aquí: `<Deck>` sí, `<MainAside>` no, y esto vive en un `<MainAside>`.
+   *
+   * La mini-PMC es el mismo caso (`pmc-chart.tsx`, viewBox de 720 y el mismo
+   * `preserveAspectRatio="none"`), solo que el tope se le pone al envoltorio y
+   * no a la tarjeta: así la tarjeta sigue llenando su columna y lo único que
+   * se planta a 760 es el dibujo.
+   */
+  .profile,
+  .pmcChart {
+    max-width: var(--layout-chart-max);
+  }
+
+  /**
+   * La tira de días deja de ser un carrusel.
+   *
+   * El `overflow-x: auto` y el `scroll-snap-type: x mandatory` del bloque base
+   * existen para una sola cosa: por debajo de 360px de viewport los 7 días con
+   * su suelo táctil de 44px suman 338px y no caben. De 640 para arriba sobran
+   * 250px como poco, así que el contenedor no scrollea nunca — y un
+   * `scroll-snap` sobre algo que no scrollea no es inofensivo: secuestra la
+   * rueda del ratón y el trackpad si el usuario pasa por encima. Se apaga.
+   *
+   * El `scrollIntoView` que lo acompañaba se apaga en `hoy-screen.tsx`, y allí
+   * con una comprobación de verdad (`scrollWidth > clientWidth`) en vez de un
+   * ancho: es el navegador quien sabe si eso scrollea.
+   */
+  .strip {
+    overflow-x: visible;
+    scroll-snap-type: none;
+  }
+
+  /**
+   * La descripción del entreno, a medida de lectura. `--layout-measure-desc`
+   * (60ch) es el token que globals.css reserva para exactamente esto —una
+   * descripción bajo un título DENTRO de una tarjeta— y sale de
+   * `agenda.module.css:423`, que es diseño de escritorio ya decidido en esta
+   * casa y nunca enchufado. Medido antes: 190 caracteres por línea a 1440.
+   */
+  .heroDesc {
+    max-width: var(--layout-measure-desc);
+  }
+
+  /**
+   * «Marcar hecho» deja de estirarse. En móvil el botón ocupa todo el ancho
+   * porque es LA acción de la pantalla y el pulgar la busca ahí; en un ratón
+   * un botón de 1150px no es más fácil de pulsar, solo más raro. Pasa a medir
+   * lo que mide su texto más 24px por lado, y la fila se alinea a la
+   * izquierda para que «Ver» siga a su lado en vez de irse al otro extremo.
+   */
+  .heroActions {
+    justify-content: flex-start;
+  }
+
+  .primary {
+    flex: 0 0 auto;
+    padding: 0 24px;
+  }
+}
+
+@media (min-width: 1024px) {
+  /**
+   * En escritorio la pantalla se parte en dos: el entreno del día manda en la
+   * columna de 2fr y la semana acompaña en la de 1fr. La composición y el
+   * porqué del reparto están escritos en `hoy-screen.tsx`, que es donde se
+   * decide; aquí solo queda el aire entre las piezas de cada columna, que
+   * sube de 14 a 16px para acompañar al de la propia rejilla (24px). No es
+   * gratis: con 741px de ancho, las mismas piezas separadas por 14px se leen
+   * apretadas contra un canalón de 24.
+   */
+  .col {
+    gap: 16px;
+  }
+
+  /**
+   * Las filas de «Toda la semana» pasan a vivir en la columna estrecha (232px
+   * a 1024 de ventana, 371px a 1440), y ahí el reparto de móvil —icono,
+   * título y duración en UNA línea— asfixia al título: con la duración y la
+   * distancia comiéndose 48px por la derecha quedan 103px para el nombre del
+   * entreno, que se parte en cuatro líneas.
+   *
+   * Se resuelve dando la vuelta al problema que tenía el escritorio ANTES:
+   * allí título y duración estaban a 1100px de distancia y el ojo tenía que
+   * cruzar la pantalla para emparejarlos; aquí la duración BAJA a su propia
+   * línea, alineada a la derecha justo debajo. El emparejamiento pasa a ser
+   * vertical y de dos centímetros.
+   *
+   * El `calc(100% - 43px)` no es un número mágico: son los 32px del icono de
+   * disciplina más los 11px de `gap` de la fila. Con eso, icono y bloque
+   * principal suman exactamente el 100% y no queda ni un píxel para que la
+   * duración se cuele en la primera línea.
+   */
+  .row {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+
+  .rowMain {
+    flex-basis: calc(100% - 43px);
+  }
+
+  .rowSide {
+    flex-basis: 100%;
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: flex-end;
+    gap: 8px;
+  }
 }

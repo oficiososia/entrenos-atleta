@@ -9,6 +9,7 @@ import { exigenciaPrincipal } from "@/lib/rutas/exigencia";
 import { distanciaObjetivo } from "@/lib/rutas/distancia-sesion";
 import type { TipoActividad } from "@/lib/rutas/bucles";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Page } from "@/components/layout/layouts";
 
 import { BuscadorRutas } from "./buscador-rutas";
 import { BuscadorTramos } from "./buscador-tramos";
@@ -149,9 +150,20 @@ async function zonasDeCarrera(
   return disciplinas.find((d) => d.disciplineKind === "carrera")?.zones ?? [];
 }
 
+/**
+ * El lienzo de la ruta. Era un `mx-auto w-full max-w-2xl px-4 py-6` escrito a
+ * mano —el mismo string que otras dieciséis veces en la app, y con dos anchos
+ * distintos según quién lo hubiera copiado— y ahora es `<Page>`.
+ *
+ * A 390px no se mueve un píxel: `<Page>` pinta exactamente ese `px-4 py-6`, y
+ * un tope de 672px nunca llegaba a morder en un teléfono. Lo que cambia es de
+ * 640 para arriba, donde ese `max-w-2xl` dejaba 336px de canalón muerto POR
+ * LADO a 1440 — y donde las fichas de ruta, que son tarjetas con mapa todas
+ * iguales, son justo lo que un `<Deck>` sabe repartir.
+ */
 function Marco({ children }: { children: React.ReactNode }) {
   return (
-    <div className="mx-auto w-full max-w-2xl px-4 py-6">
+    <Page>
       <header className="mb-6 flex items-center gap-3">
         <div className="flex size-10 items-center justify-center rounded-lg bg-[color:var(--color-brand-soft)]">
           <Route className="size-5 text-[color:var(--color-brand)]" aria-hidden />
@@ -166,6 +178,6 @@ function Marco({ children }: { children: React.ReactNode }) {
         </div>
       </header>
       {children}
-    </div>
+    </Page>
   );
 }

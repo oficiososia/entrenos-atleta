@@ -359,6 +359,122 @@
    * trae ONCE controles por debajo (34-40px), entre ellos el botón «atrás»,
    * que es el más pulsado de la app. */
   --touch: 44px;
+
+  /* ---------------------------------------------------------------------
+   * MARCO POR ANCHO DE PANTALLA — las medidas del rediseño de escritorio
+   *
+   * Estos seis valores son la ÚNICA fuente de las medidas de maqueta, por la
+   * misma razón que los colores lo son de la paleta: hasta ahora cada ruta
+   * escribía su propio `max-w-2xl` o `max-w-3xl` suelto, y el resultado fue
+   * que el esqueleto de carga (`app/(app)/loading.tsx`, a `max-w-3xl` = 768px)
+   * y las cinco páginas que cubre (a `max-w-2xl` = 672px) NO coincidían: al
+   * terminar la carga el contenido encogía 96px de golpe. Un número de maqueta
+   * duplicado se desincroniza exactamente igual que un color duplicado.
+   *
+   * Quien los consume son las cuatro primitivas de
+   * `components/layout/layouts.tsx`. Ninguna ruta vuelve a escribir un ancho.
+   *
+   * Ojo con una cosa: declarar aquí un token NO pinta nada. Todos se aplican
+   * dentro de `@media (min-width: …)`, porque la invariante del rediseño es
+   * que por debajo de 640px la app queda pixel a pixel como está hoy.
+   * ------------------------------------------------------------------ */
+
+  /* Tope del lienzo de una ruta. A 1920px de ventana, con la barra lateral
+   * puesta, quedan 1680px libres: sin tope la línea de texto se va a ~250
+   * caracteres (medido hoy en `/` y en `/coach`, que no tienen `max-width`
+   * en ninguna parte). 1440px es el ancho de trabajo que fija el contrato. */
+  --layout-page-max: 1440px;
+
+  /* Barra lateral de escritorio. En 240px caben las diez entradas de
+   * navegación con su icono y su etiqueta sin partir ninguna en dos líneas
+   * —«Instalaciones» es la más larga— y sobra hueco para el bloque de
+   * identidad del pie. */
+  --layout-sidebar: 240px;
+
+  /* Medida de lectura de `<Prose>`: texto seguido y formularios.
+   *
+   * RECALIBRADO 27-ago, de 68ch a 48ch, porque el 68 estaba mal por DOS
+   * motivos y los dos se midieron en navegador, no se estimaron. El comentario
+   * anterior decía «68ch a 16px son ~578px»: falso. El `ch` de la Geist mide
+   * 0,663em, o sea 10,61px a 16px de cuerpo, así que 68ch son **721px**. Tres
+   * agentes lo midieron por separado (721 · 708 · 721) antes de que nadie lo
+   * creyera.
+   *
+   * El segundo motivo es más sutil y es el que de verdad rompía la cuenta: el
+   * `ch` se resuelve contra el tamaño de letra del PROPIO elemento que lleva el
+   * tope. `<Prose>` hereda 16px, pero el texto de dentro suele ser `text-sm`
+   * (14px). El tope se calcula con el `ch` grande y los caracteres se cuentan
+   * con el pequeño, así que 721px daban **115 caracteres** de texto a 14px —
+   * muy por encima del techo de 90 del contrato, y peor que el `max-w-2xl`
+   * que `<Prose>` venía a sustituir.
+   *
+   * 48ch = 509px, que a 14px son ~81 caracteres y a 16px ~72. Por debajo del
+   * techo en los dos escalones tipográficos que esta app usa para texto
+   * seguido, que era la condición. */
+  --layout-measure: 48ch;
+
+  /* Medida CORTA, para la descripción que va debajo de un título DENTRO de
+   * una tarjeta. Salía de `components/agenda/agenda.module.css:423`
+   * (`.heroDesc { max-width: 60ch }`), diseño de escritorio ya decidido en su
+   * día y nunca enchufado. Se minó en vez de reinventarlo — pero al medirlo
+   * resultó que 60ch aterrizan en **87-90 caracteres**, es decir EXACTAMENTE
+   * sobre el techo de 90 del contrato, sin un pelo de margen. Se vio porque
+   * `/perfil` y `/mi-semana` marcaban 90 clavados y ninguna de las dos bajaba
+   * de ahí por mucho que se compusiera la página.
+   *
+   * Aquí el `ch` sí se comporta: el tope se aplica SOBRE el texto, así que el
+   * cociente caracteres/ch se mantiene en ~1,48 tanto a 12px como a 14px. De
+   * ahí sale el número: 52ch ≈ 77 caracteres, que deja margen real en vez de
+   * rozar el límite. Sigue siendo más estrecha que `--layout-measure` a
+   * propósito — una descripción secundaria se lee de un vistazo, no en
+   * párrafos. */
+  --layout-measure-desc: 52ch;
+
+  /* Rejilla de piezas PEQUEÑAS repetidas (los pasos de un entreno, los chips
+   * de una lista): `repeat(auto-fill, minmax(var(--layout-grid-min), 1fr))`.
+   * De `agenda.module.css:530` (`.steps`, a partir de 640px). No confundir
+   * con `<Deck>`, que baraja TARJETAS y va a 1/2/3 columnas fijas: aquí el
+   * número de columnas lo decide el ancho disponible, porque las piezas son
+   * de una línea y no tienen por qué caer de tres en tres. */
+  --layout-grid-min: 220px;
+
+  /* Columna MÍNIMA de un `<Deck>` en escritorio. Es OTRO número que
+   * `--layout-grid-min`, y la diferencia está medida, no supuesta.
+   *
+   * La tentación es reutilizar los 220px de `.steps`, que es la rejilla
+   * autorregulada que el diseño de escritorio ya traía resuelta. Pero
+   * `.steps` reparte piezas de UNA LÍNEA («4× 400m Z3») y un `<Deck>` reparte
+   * tarjetas con título, cifra y etiqueta. Con 220px la cuenta sale así —área
+   * de contenido de `<Page>`, con la barra lateral ya descontada y huecos de
+   * 24px:
+   *
+   *     ventana   1024    1200    1280    1440    1680    1920
+   *     220px     3×224   3×283   4×226   4×266   5×256   5×256
+   *     340px     2×348   2×436   2×476   3×363   3×443   3×443
+   *
+   * O sea: los 220px no arreglan nada en la ventana estrecha —dan las mismas
+   * tres columnas de 224px que una rejilla fija— y encima se desmandan hacia
+   * arriba, hasta cinco columnas de 256px en un monitor grande. Con 340px la
+   * tarjeta nunca baja de 348px y las columnas nunca pasan de tres: cuatro
+   * pedirían 4×340 + 3×24 = 1432px y el contenido de `<Page>` se queda en
+   * 1376px como máximo, así que el tope de página cierra esa puerta él solo.
+   *
+   * Y 360px tampoco vale: a 1024 de ventana no le caben dos columnas y deja
+   * UNA tarjeta estirada a 720px, que es peor que los dos males anteriores.
+   */
+  --layout-deck-min: 340px;
+
+  /* TECHO DURO DE UNA GRÁFICA. No es estética. Todas las gráficas de la app
+   * son SVG con `viewBox` de 720 ó 560 y `className="w-full"`, SIN
+   * `ResizeObserver`: escalan uniforme, así que al ensanchar crecen también
+   * la altura y la tipografía. Medido: soltar `streams-chart` a 1400px lo
+   * lleva de 224px de alto a 451px con la fuente del eje a 25px, y
+   * `pmc-chart` —que usa `preserveAspectRatio="none"`— se estira 1,94× SOLO
+   * en horizontal (letras al doble de ancho, trazos verticales al doble de
+   * grueso). Hoy no se ve roto únicamente porque el `max-w-3xl` las mantiene
+   * cerca de su ancho nativo; ensanchar sin este techo introduce un daño que
+   * hoy NO existe. */
+  --layout-chart-max: 760px;
 }
 
 /* ---------------------------------------------------------------------------

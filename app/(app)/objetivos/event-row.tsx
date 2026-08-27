@@ -51,7 +51,16 @@ export function EventRow({ event, relative, dateLabel }: EventRowProps) {
 
   if (editing) {
     return (
-      <li className="rounded-lg border border-[color:var(--color-brand)]/40 bg-[color:var(--color-surface)] p-4 sm:p-5">
+      // `sm:col-span-2`: el editor en línea ocupa DOS casillas de la baraja.
+      // Dentro de una sola columna (363px a 1440px de ventana) el formulario
+      // tendría que meter «Fecha» y «Deporte» en ~160px cada uno, y un campo
+      // de fecha ahí dentro se lee a duras penas. Con dos columnas dispone de
+      // 750px a 1440, 720px a 1024 y 592px en tablet — el mismo ancho que
+      // tenía la pantalla entera antes del rediseño. Va en `sm:` y no suelto
+      // porque a menos de 640px la rejilla tiene UNA columna explícita y un
+      // «span 2» le inventaría una segunda columna implícita, desbordando la
+      // pantalla. Es colocación de una casilla, no una rejilla propia.
+      <li className="min-w-0 rounded-lg border border-[color:var(--color-brand)]/40 bg-[color:var(--color-surface)] p-4 sm:col-span-2 sm:p-5">
         <div className="mb-3 flex items-center justify-between">
           <h3 className="text-sm font-semibold text-[color:var(--color-fg)]">
             Editar evento
@@ -72,7 +81,18 @@ export function EventRow({ event, relative, dateLabel }: EventRowProps) {
   }
 
   return (
-    <li className="flex flex-col gap-3 rounded-lg border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-4 sm:p-5 sm:flex-row sm:items-center sm:justify-between">
+    /* Antes esta ficha se reordenaba a FILA en `sm:` (`sm:flex-row
+       sm:items-center sm:justify-between`), y era una buena idea mientras la
+       pantalla era una sola columna de 672px. Dentro de la baraja deja de
+       serlo: la columna más ancha que llega a dar `<Deck>` son 480px, y una
+       fila ahí dentro reparte ~176px a los dos botones y deja el nombre de la
+       carrera en 130px, truncado. Apilada —que es exactamente como se ve HOY
+       en el móvil, sin mover un píxel por debajo de 640— cabe entera en
+       cualquiera de los tres escalones. `min-w-0` porque la ficha es ahora
+       casilla de rejilla: sin él, `min-width: auto` deja que el nombre de una
+       carrera sin espacios reviente su columna hacia fuera, y el `truncate`
+       del <h3> no llega a activarse nunca. */
+    <li className="flex min-w-0 flex-col gap-3 rounded-lg border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-4 sm:p-5">
       <div className="flex min-w-0 flex-col gap-1">
         <div className="flex flex-wrap items-center gap-2">
           <Badge tone={PRIORITY_TONE[event.priority]}>{event.priority}</Badge>
@@ -109,11 +129,17 @@ export function EventRow({ event, relative, dateLabel }: EventRowProps) {
           </p>
         )}
         {error && (
-          <p className="text-xs text-red-600 dark:text-red-400">{error}</p>
+          // `--color-danger-text` y no `text-red-600 dark:text-red-400`: es la
+          // tinta de peligro calibrada contra AMBAS superficies de la app
+          // (5,54:1 sobre `--color-surface`, 5,07:1 sobre `--color-surface-2`),
+          // mientras que el rojo crudo de Tailwind medía 4,34:1 sobre
+          // surface-2 y fallaba AA en tema claro. El detalle está junto a la
+          // definición del token, en `app/globals.css`.
+          <p className="text-xs text-[color:var(--color-danger-text)]">{error}</p>
         )}
       </div>
 
-      <div className="flex shrink-0 gap-2 self-end sm:self-center">
+      <div className="flex shrink-0 gap-2 self-end">
         <Button
           type="button"
           variant="outline"
@@ -130,7 +156,7 @@ export function EventRow({ event, relative, dateLabel }: EventRowProps) {
           size="sm"
           onClick={() => setConfirmingDelete(true)}
           disabled={isPending}
-          className="text-red-600 hover:bg-red-500/10 dark:text-red-400"
+          className="text-[color:var(--color-danger-text)] hover:bg-[color:var(--color-danger)]/10"
         >
           <Trash2 className="size-3.5" aria-hidden />
           Eliminar

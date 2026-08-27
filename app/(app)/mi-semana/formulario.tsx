@@ -29,6 +29,56 @@ import { guardarMiSemana } from "./actions";
  *    quince casillas verticales asustan, quince fichas se barren de un vistazo.
  *  · Cada sección dice PARA QUÉ sirve, en una línea. Nadie rellena esto por
  *    gusto, pero sí cuando entiende que de ahí sale su plan.
+ *
+ * ─────────────────────────────────────────────────────────────────────────
+ * POR QUÉ ESTA PANTALLA SE COMPONE ASÍ (rediseño por ancho, fase de rutas)
+ * ─────────────────────────────────────────────────────────────────────────
+ * ESTO ES UN FORMULARIO, no una baraja de tarjetas, y esa frase decide las
+ * tres cosas que cambian aquí.
+ *
+ * 1. LA PRIMITIVA ES `<Prose>` (68ch ≈ 605px a partir de 1024px), la misma
+ *    que `/objetivos` usa para su alta de carrera. Un formulario es texto
+ *    seguido con huecos: manda la medida de lectura, no el ancho del monitor.
+ *    Se descartaron las otras dos a conciencia:
+ *
+ *      · `<Deck>` habría partido las seis preguntas en dos y tres columnas.
+ *        Un formulario a varias columnas tiene orden de lectura ambiguo y se
+ *        salta campos; además el bloque de gimnasio CRECE al marcarlo (añade
+ *        siete casillas de día y nueve fichas de material), así que las
+ *        columnas darían un salto de altura cada vez que se toca el
+ *        interruptor. Y el propio `<Deck>` está documentado para «tarjetas
+ *        IGUALES», que estas seis secciones no son.
+ *      · `<MainAside>` pedía una pieza que MANDE y otra que ACOMPAÑE, y aquí
+ *        no hay tal: las seis preguntas pesan lo mismo. El único candidato a
+ *        acompañante era la barra de guardar, y puesta en la columna estrecha
+ *        se quedaría arriba a la derecha, a ~1.200px por encima del final del
+ *        formulario (`.mainAside` alinea a `start`, así que un `sticky` ahí
+ *        dentro no tendría recorrido: la casilla mide lo que su contenido).
+ *
+ *    El precio, dicho en voz alta: a 1440px el formulario ocupa 605px de los
+ *    1136 útiles y deja el resto libre a su derecha. Es deliberado —`<Prose>`
+ *    no se centra a propósito— y es lo que corresponde a una pantalla cuyos
+ *    controles TODOS tienen tamaño natural: el campo de horas son 96px, las
+ *    fichas de material se ajustan a su texto y la tira de días mide 356px.
+ *    Estirarlos era el defecto, no la cura.
+ *
+ * 2. LA TIRA DE SIETE DÍAS VUELVE A SER CUADRADA. Medido: a 390px cada
+ *    casilla mide 44,3 × 44px —un cuadrado, que es como se lee un día— y a
+ *    672px se estiraba a 88 × 44, un rectángulo 2:1 que ya no parece una
+ *    casilla de calendario. La altura estaba clavada (`h-11`) y el ancho era
+ *    `w-full`, así que crecía sola. Ahora la REJILLA tiene tope: 7 × 44px de
+ *    casilla + 6 × 8px de hueco = 356px, escrito con `--touch` para que el
+ *    día siga siendo exactamente un objetivo táctil. Ver `SelectorDias`.
+ *
+ * 3. LOS TEXTOS TIENEN MEDIDA. La línea más larga de toda la ruta era el
+ *    «para qué» del bloque de horas: 98 caracteres en 592px a 1440px de
+ *    ventana (tests/reports/anchos-BASE.json), o sea que la regla de los 90
+ *    ya se incumplía ANTES del rediseño, con el `max-w-2xl` puesto. Las
+ *    explicaciones se acotan a 60ch (`--layout-measure-desc`), que es el
+ *    token que existe justo para una descripción bajo un título.
+ *
+ * Todo lo nuevo entra con prefijo `sm:`: por debajo de 640px esta pantalla es
+ * píxel por píxel la que estaba calibrada.
  */
 
 export type Material = Record<string, boolean>;
@@ -129,7 +179,31 @@ function SelectorDias({
   color?: string;
 }) {
   return (
-    <div className="grid grid-cols-7 gap-2" role="group" aria-label={etiqueta}>
+    /**
+     * EL TOPE DE 356px ES LA CASILLA CUADRADA, no un ancho estético.
+     *
+     * `Ficha ancho="cuadrada"` es `h-11 w-full`: la altura está clavada en
+     * 44px y el ancho lo pone la rejilla. Medido en la línea base: a 390px de
+     * ventana la tira dispone de 358px y cada casilla sale a 44,3 × 44px —un
+     * cuadrado—, pero a 672px (el viejo `max-w-2xl`) salía a 88 × 44 y a los
+     * 1136px útiles de `<Page>` habría llegado a ~155 × 44. Siete rectángulos
+     * 3:1 con una letra dentro dejan de leerse como los siete días.
+     *
+     * La cuenta del tope: 7 casillas × `--touch` (44px) + 6 huecos × 0.5rem
+     * (el `gap-2`) = 308 + 48 = 356px. Se escribe con el token y no con el
+     * número para que, si algún día el suelo táctil cambia, la tira siga
+     * siendo exactamente siete objetivos táctiles y no una cifra congelada.
+     *
+     * Entra en `sm:` por dos razones: por debajo de 640px no se toca nada, y
+     * además el tope solo empieza a morder cuando hay más de 356px para la
+     * tira — a 390px de ventana hay 358, o sea que aun sin el prefijo el
+     * móvil se movería 2px. Con `sm:` no se mueve ninguno.
+     */
+    <div
+      className="grid grid-cols-7 gap-2 sm:max-w-[calc(7*var(--touch)+6*0.5rem)]"
+      role="group"
+      aria-label={etiqueta}
+    >
       {DIAS.map((dia) => (
         <span key={dia.n} aria-label={dia.largo}>
           <Ficha
@@ -242,7 +316,15 @@ function Bloque({
         </span>
         <div className="min-w-0">
           <h2 className="text-base font-semibold text-[color:var(--color-fg)]">{titulo}</h2>
-          <p className="mt-0.5 text-sm leading-relaxed text-[color:var(--color-fg-muted)]">
+          {/* Aquí vivía la peor línea de la ruta: el «para qué» del bloque de
+              horas daba 98 caracteres en 592px a 1440px de ventana, con el
+              `max-w-2xl` todavía puesto. 60ch (`--layout-measure-desc`) es el
+              token pensado exactamente para esto —una descripción debajo de un
+              título— y con la fuente de 14px de este `<p>` sale a ~420px y
+              ~60 caracteres por línea. En `sm:` para no tocar el móvil, donde
+              el texto ya solo dispone de 315px (358 menos el icono de 32 y su
+              hueco de 12). */}
+          <p className="mt-0.5 text-sm leading-relaxed text-[color:var(--color-fg-muted)] sm:max-w-[var(--layout-measure-desc)]">
             {porQue}
           </p>
         </div>
@@ -364,7 +446,11 @@ export function FormularioMiSemana({ iniciales }: { iniciales: ValoresIniciales 
             />
           </div>
         </div>
-        <p className="text-xs text-[color:var(--color-fg-subtle)]">
+        {/* 88 caracteres de una tacada: sin tope caben en UNA línea en cuanto
+            hay 560px, que es lo que pasa desde 640px de ventana para arriba.
+            Rozaba la regla de los 90 sin llegar a romperla; con 60ch parte en
+            dos y se lee. */}
+        <p className="text-xs text-[color:var(--color-fg-subtle)] sm:max-w-[var(--layout-measure-desc)]">
           El techo evita que una semana de carga se te vaya de las manos. Hoy, sin él, no hay tope.
         </p>
       </Bloque>
@@ -404,7 +490,7 @@ export function FormularioMiSemana({ iniciales }: { iniciales: ValoresIniciales 
               />
             </div>
             <div className="flex flex-col gap-2">
-              <p className="text-sm text-[color:var(--color-fg-muted)]">
+              <p className="text-sm text-[color:var(--color-fg-muted)] sm:max-w-[var(--layout-measure-desc)]">
                 ¿Qué tienes? Con esto se eligen los ejercicios que puedes hacer de verdad.
               </p>
               <FichasMaterial
@@ -488,10 +574,27 @@ export function FormularioMiSemana({ iniciales }: { iniciales: ValoresIniciales 
       </Bloque>
 
       <div className="flex flex-col gap-3 border-t border-[color:var(--color-border)] pt-6">
+        {/* DOS DEFECTOS EN UN BOTÓN (HALLAZGOS §6), y ninguno se ve en móvil:
+
+            · `min-h-11` ANULABA el `lg:h-9` de `button.tsx:52`. El tamaño
+              `md` del componente ya es `h-11 px-4 text-sm lg:h-9`: 44px de
+              suelo táctil en móvil y 36px de densidad de escritorio. Un
+              `min-height` de 44px gana siempre a un `height` de 36, así que
+              en escritorio este botón seguía midiendo 44px. Quitarlo no mueve
+              un píxel por debajo de 640 —donde `h-11` ya son los mismos 44px—
+              y devuelve la densidad de arriba.
+            · Estaba dentro de un `flex flex-col`, cuyo `align-items: stretch`
+              lo estiraba a los 672px enteros del contenedor. Un CTA táctil a
+              ancho completo es correcto en el móvil, donde se pulsa con el
+              pulgar y no hay dónde fallar; en escritorio es una barra de más
+              de medio metro de píxeles para la palabra «Guardar». Con
+              `sm:self-start` recupera su ancho natural (~90px) a partir de
+              640px, que es exactamente donde el propio componente cambia de
+              altura: un solo escalón, no dos. */}
         <Button
           onClick={guardar}
           disabled={guardando || sinDias || faltaObjetivo}
-          className="min-h-11"
+          className="sm:self-start"
         >
           {guardando ? "Guardando…" : "Guardar"}
         </Button>

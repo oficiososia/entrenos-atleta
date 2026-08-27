@@ -12,6 +12,20 @@
  * El layout (app/(app)/layout.tsx) es un Server Component: pasa `fullName` e
  * `initials` desde el servidor; este wrapper los recibe y los pinta en la
  * cabecera del shell sin hacer ninguna petición adicional desde el cliente.
+ *
+ * ─────────────────────────────────────────────────────────────────────────
+ * LO QUE CAMBIA A PARTIR DE 1024px, Y CÓMO
+ * ─────────────────────────────────────────────────────────────────────────
+ * La cabecera pegada deja de llevar la marca —que se muda a la barra lateral,
+ * donde solo hace falta una vez— y pasa a ser cabecera de PÁGINA: dice en qué
+ * pantalla estás. El avatar se muda con ella, al pie de la lateral.
+ *
+ * Los tres cambios se hacen con `lg:hidden` / `hidden lg:block` y NADA MÁS. No
+ * hay `useMediaQuery`, ni una rama en JS, ni dos cabeceras distintas: los tres
+ * trozos están siempre en el DOM y es el navegador quien decide cuál se pinta.
+ * Con una rama en JS, el HTML del servidor se renderizaría con la variante
+ * equivocada y parpadearía al hidratar — y en la cabecera, que es lo primero
+ * que se ve, ese parpadeo se nota entero.
  */
 
 import Link from "next/link";
@@ -19,7 +33,14 @@ import { usePathname } from "next/navigation";
 import { User } from "lucide-react";
 
 import { AppShell, ToastProvider } from "@/components/ui/app-shell";
-import { SHELL_TABS, type ShellTabId } from "./nav-config";
+import { DesktopSidebar } from "./desktop-sidebar";
+import {
+  NAV_PRINCIPAL,
+  esRutaActiva,
+  tituloDeRuta,
+  SHELL_TABS,
+  type ShellTabId,
+} from "./nav-config";
 
 interface AppShellWrapperProps {
   children: React.ReactNode;
@@ -27,30 +48,33 @@ interface AppShellWrapperProps {
   initials: string;
 }
 
-/** Destino de cada pestaña. Fuera del componente: es una constante. */
-const TAB_HREF: Record<ShellTabId, string> = {
-  hoy: "/",
-  calendario: "/calendario",
-  analitica: "/analitica",
-  objetivos: "/objetivos",
-  coach: "/coach",
-};
+/**
+ * Destino de cada pestaña, sacado de `NAV_PRINCIPAL` en vez de escrito otra
+ * vez aquí. Antes era una constante a mano (`TAB_HREF`), que es exactamente el
+ * tipo de duplicado que dejó la app con dos listas de navegación que no
+ * coincidían. Fuera del componente: se calcula una vez al cargar el módulo.
+ */
+const TAB_HREF: Record<string, string> = Object.fromEntries(
+  NAV_PRINCIPAL.map((item) => [item.id, item.href]),
+);
 
 /**
  * Determina qué pestaña está activa según la ruta actual.
- * La regla es la misma que el BottomNav viejo: "/" es exacto, el resto
- * con startsWith para que /calendario/dia/[date] siga activo en Calendario.
- * La pestaña /coach también usa startsWith.
+ *
+ * La regla base la pone `esRutaActiva` («/» exacta, el resto por prefijo).
+ * Encima va una capa que solo existe en MÓVIL: las rutas que no tienen pestaña
+ * propia porque no caben cinco más. `/zonas` y `/strava` se cuelgan de
+ * Analítica, que es su punto de entrada natural. En escritorio esto no hace
+ * falta y no se usa — allí cada una tiene su propia entrada en la barra
+ * lateral, y por eso el resalte de la lateral lo calcula `esRutaActiva`
+ * directamente y no esta función.
  */
 function activeTabFromPath(pathname: string): ShellTabId {
-  if (pathname === "/") return "hoy";
-  if (pathname.startsWith("/calendario")) return "calendario";
-  if (pathname.startsWith("/analitica")) return "analitica";
-  if (pathname.startsWith("/objetivos")) return "objetivos";
-  if (pathname.startsWith("/coach")) return "coach";
-  // Rutas "dentro" de otras pestañas — no tienen pestaña propia pero hay que
-  // evitar que no resalte ninguna. Asignamos la pestaña más próxima:
-  // /zonas y /strava caen bajo Analítica (el punto de entrada natural).
+  const directa = NAV_PRINCIPAL.find((item) =>
+    esRutaActiva(item.href, pathname),
+  );
+  if (directa) return directa.id;
+
   if (pathname.startsWith("/zonas") || pathname.startsWith("/strava")) {
     return "analitica";
   }
@@ -65,12 +89,19 @@ export function AppShellWrapper({
 }: AppShellWrapperProps) {
   const pathname = usePathname();
   const activeTab = activeTabFromPath(pathname);
+  const titulo = tituloDeRuta(pathname);
 
-  /** Cabecera del shell: logo + título + avatar → /ajustes */
+  /**
+   * Cabecera del shell. Tres piezas, cada una con su escalón:
+   *  · marca + avatar → solo por debajo de 1024px;
+   *  · título de la página → solo a partir de 1024px.
+   */
   const header = (
     <>
-      {/* Logo + marca */}
-      <div className="flex items-center gap-2">
+      {/* Marca. `lg:hidden` porque a partir de 1024px ya está arriba del todo
+          en la barra lateral, y repetirla en cada pantalla gastaría la fila
+          que debería decir dónde estás. */}
+      <div className="flex items-center gap-2 lg:hidden">
         <span
           className="inline-flex size-7 items-center justify-center rounded-md text-white text-xs font-bold"
           style={{ background: "var(--color-brand-solid)" }}
@@ -86,11 +117,27 @@ export function AppShellWrapper({
         </span>
       </div>
 
-      {/* Avatar → Ajustes */}
+      {/* Título de la página, solo en escritorio. Es un `<h1>` de verdad: la
+          cabecera es lo primero del documento y hasta ahora lo primero que
+          anunciaba era el logo. Si la ruta no está en la navegación (por
+          ejemplo `/perfil`) no se pinta nada, y la página seguirá teniendo su
+          propio encabezado dentro. */}
+      {titulo ? (
+        <h1
+          className="hidden text-base font-semibold tracking-tight lg:block"
+          style={{ color: "var(--color-fg)" }}
+        >
+          {titulo}
+        </h1>
+      ) : null}
+
+      {/* Avatar → Ajustes. También `lg:hidden`: en escritorio la identidad vive
+          al pie de la barra lateral, junto a Ajustes, y esta esquina queda
+          libre para las acciones de cada pantalla. */}
       <Link
         href="/ajustes"
         aria-label={`Ajustes de ${fullName || "tu cuenta"}`}
-        className="flex size-9 items-center justify-center rounded-full text-xs font-semibold transition-opacity hover:opacity-80"
+        className="flex size-9 items-center justify-center rounded-full text-xs font-semibold transition-opacity hover:opacity-80 lg:hidden"
         style={{
           background: "var(--color-surface-2)",
           color: "var(--color-fg)",
@@ -110,6 +157,11 @@ export function AppShellWrapper({
     // h-dvh asegura que el shell llene el viewport en móvil incluso cuando el
     // browser chrome (barra URL de Safari) aparece/desaparece; overflow-hidden
     // evita que el scroll del body compita con el scroll interno del shell.
+    //
+    // En escritorio hace exactamente el mismo trabajo y por eso no se toca: es
+    // lo que mantiene la barra lateral fija a toda la altura sin recurrir a
+    // `position: fixed`, y con ello la propiedad de la que cuelga todo el
+    // sistema de capas — que se anclan al SHELL y no al viewport.
     <div className="h-dvh overflow-hidden">
       <ToastProvider>
         <AppShell
@@ -120,7 +172,7 @@ export function AppShellWrapper({
           // que le devuelve a Next la precarga de la ruta destino.
           renderTab={({ tab, active, className, children }) => (
             <Link
-              href={TAB_HREF[tab.id as ShellTabId]}
+              href={TAB_HREF[tab.id]}
               className={className}
               aria-current={active ? "page" : undefined}
             >
@@ -128,6 +180,7 @@ export function AppShellWrapper({
             </Link>
           )}
           header={header}
+          sidebar={<DesktopSidebar fullName={fullName} initials={initials} />}
         >
           {children}
         </AppShell>

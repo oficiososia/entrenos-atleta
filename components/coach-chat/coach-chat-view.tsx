@@ -14,6 +14,10 @@
  *   - NO hay deduplicación compleja: el hook escucha INSERT y UPDATE, y se
  *     hace `upsert` por `id` — si llega el mismo id dos veces (INSERT + UPDATE
  *     de read_at), la segunda reemplaza a la primera sin duplicar.
+ *
+ * Los estilos viven en `coach-chat.module.css`, compartido con `channel-thread`
+ * y `composer`. Estaban en `style={{}}` en línea y por eso `/coach` no podía
+ * tener breakpoints; el porqué completo está en la cabecera de ese fichero.
  */
 
 import * as React from "react";
@@ -22,6 +26,8 @@ import type { ChannelMessage } from "@/lib/athlete/messages";
 import { ChannelThread } from "@/components/coach-chat/channel-thread";
 import { Composer } from "@/components/coach-chat/composer";
 import { useCoachChannelRealtime } from "@/components/coach-chat/use-coach-channel-realtime";
+
+import styles from "./coach-chat.module.css";
 
 interface CoachChatViewProps {
   /** Historial inicial cargado en el servidor. */
@@ -61,11 +67,30 @@ export function CoachChatView({
 }: CoachChatViewProps) {
   const [messages, setMessages] = React.useState<ChannelMessage[]>(initialMessages);
 
-  // Actualizar si el padre re-renderiza con nuevos mensajes iniciales.
-  // (Puede pasar si el Server Component revalida — raro, pero defensivo.)
-  React.useEffect(() => {
+  /**
+   * Resincronizar cuando el padre re-renderiza con otro historial inicial.
+   * (Pasa si el Server Component revalida — raro, pero hay que sostenerlo: sin
+   * esto el hilo se quedaría congelado en la lista con la que se montó.)
+   *
+   * Esto ERA un `useEffect` que llamaba a `setMessages` en su cuerpo, y
+   * `react-hooks/set-state-in-effect` lo marcaba con razón: un `setState`
+   * síncrono dentro de un efecto encadena un segundo render DESPUÉS de haber
+   * pintado, así que el atleta llega a ver un fotograma con el hilo viejo antes
+   * del bueno. El patrón de abajo es el que documenta React para «ajustar
+   * estado cuando cambian las props»: se compara la prop con la copia anterior
+   * durante el render y, si difieren, se corrige ahí mismo. React descarta el
+   * render a medias y reintenta con el valor nuevo sin llegar a pintar nada, de
+   * modo que no hay fotograma intermedio ni efecto que ejecutar.
+   *
+   * La comparación es por IDENTIDAD del array, que es justo lo que se quiere:
+   * mientras el servidor no mande una lista nueva, los mensajes que va
+   * acumulando Realtime no se tocan.
+   */
+  const [historialPrevio, setHistorialPrevio] = React.useState(initialMessages);
+  if (historialPrevio !== initialMessages) {
+    setHistorialPrevio(initialMessages);
     setMessages(initialMessages);
-  }, [initialMessages]);
+  }
 
   const handleMessage = React.useCallback((message: ChannelMessage) => {
     // Solo mensajes del canal de ESTE atleta.
@@ -79,70 +104,19 @@ export function CoachChatView({
   });
 
   return (
-    <div
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        height: "100%",
-        background: "var(--color-bg)",
-      }}
-    >
+    <div className={styles.view}>
       {/* Cabecera: avatar de iniciales + nombre del coach */}
-      <header
-        style={{
-          flexShrink: 0,
-          display: "flex",
-          alignItems: "center",
-          gap: "11px",
-          padding: "12px 16px",
-          background: "var(--color-bg)",
-          borderBottom: "1px solid var(--color-border-subtle)",
-        }}
-      >
-        <div
-          aria-hidden="true"
-          style={{
-            width: "38px",
-            height: "38px",
-            borderRadius: "999px",
-            background: "var(--color-brand-soft)",
-            color: "var(--color-brand-text)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            fontSize: "14px",
-            fontWeight: 700,
-            flexShrink: 0,
-          }}
-        >
+      <header className={styles.head}>
+        <div aria-hidden="true" className={styles.avatar}>
           {coachInitials}
         </div>
-        <div style={{ display: "flex", flexDirection: "column", gap: "1px" }}>
-          <span style={{ fontSize: "15px", fontWeight: 600 }}>
-            {coachDisplayName}
-          </span>
-          <span
-            style={{
-              fontSize: "11px",
-              color: "var(--color-fg-subtle)",
-              display: "flex",
-              alignItems: "center",
-              gap: "5px",
-            }}
-          >
+        <div className={styles.identity}>
+          <span className={styles.name}>{coachDisplayName}</span>
+          <span className={styles.status}>
             Tu entrenador
             {realtimeStatus === "live" ? (
               <>
-                <span
-                  aria-hidden="true"
-                  style={{
-                    width: "6px",
-                    height: "6px",
-                    borderRadius: "999px",
-                    background: "var(--color-success)",
-                    display: "inline-block",
-                  }}
-                />
+                <span aria-hidden="true" className={styles.liveDot} />
                 <span className="sr-only">Canal en vivo</span>
               </>
             ) : null}
@@ -155,12 +129,7 @@ export function CoachChatView({
         role="log"
         aria-label="Canal con tu entrenador"
         aria-live="polite"
-        style={{
-          flex: 1,
-          minHeight: 0,
-          overflowY: "auto",
-          WebkitOverflowScrolling: "touch",
-        }}
+        className={styles.log}
       >
         <ChannelThread messages={messages} viewerRole="athlete" />
       </div>

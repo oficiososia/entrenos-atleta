@@ -3,6 +3,7 @@
 import { Activity } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { cn } from "@/lib/utils";
 import { formatDuration } from "@/lib/strava/format";
 import type { DisciplineCode } from "@/lib/workouts/stringify";
 import {
@@ -10,6 +11,8 @@ import {
   zoneRatioBand,
   type OverlaySpan,
 } from "@/lib/strava/overlay";
+
+import styles from "./strava.module.css";
 
 export interface CompactStreams {
   bucket_s: number;
@@ -499,9 +502,20 @@ export function StreamsChart({
         ))}
       </div>
 
+      {/* Techo de 760px. Esta gráfica es la que más crece si se la suelta:
+          medido, a 1400px de ancho pasa de 224 a 451px de alto y la fuente del
+          eje de 13 unidades de viewBox se ve a 25px. Con el techo puesto, a
+          1440px de ventana se queda en 741px (dentro de la columna principal de
+          un `<MainAside>`), que es prácticamente su ancho nativo de 720.
+
+          Va en el div del `ref` y no en el `<svg>`: `handleMove` convierte la X
+          del puntero a índice de muestra usando el rectángulo de ESTA caja, así
+          que caja y dibujo tienen que medir lo mismo o el crosshair se desplaza.
+          El `min-w-[420px]` y el `overflow-x-auto` siguen ahí para el teléfono:
+          por debajo de 420px la gráfica no encoge, scrollea. */}
       <div
         ref={containerRef}
-        className="relative w-full overflow-x-auto"
+        className={cn("relative w-full overflow-x-auto", styles.grafica)}
       >
         <svg
           ref={svgRef}

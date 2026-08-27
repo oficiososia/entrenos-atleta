@@ -1,0 +1,611 @@
+/**
+ * Canal coach↔atleta (`/coach`) — estilos de `coach-chat-view`, `channel-thread`
+ * y `composer`.
+ *
+ * POR QUÉ EXISTE ESTE FICHERO. Las tres vistas estaban escritas ENTERAS con
+ * `style={{}}` en línea. Un estilo en línea no admite `@media`: mientras las
+ * reglas vivieran en el atributo `style` no había un solo sitio donde enganchar
+ * un breakpoint, y `/coach` era la única pantalla de la app que no podía tener
+ * vista de escritorio. Esto no es un rediseño — las reglas se han MOVIDO, no
+ * reescrito, y la pantalla en móvil se ve igual que antes salvo por lo que se
+ * documenta abajo.
+ *
+ * DELIBERADAMENTE NO HAY MEDIA QUERIES AQUÍ. Las primitivas de rejilla de
+ * escritorio se están construyendo aparte; escribir aquí un breakpoint de
+ * adelanto chocaría con ellas. Este fichero solo deja la superficie preparada.
+ *
+ * LO ÚNICO QUE CAMBIA DE VALOR: los tamaños de letra fuera de la rampa. El
+ * resto de la app se mide con `--fs-1..--fs-8` de `app/globals.css` y estas
+ * tres vistas traían literales sueltos. Cada uno va al escalón MÁS CERCANO, y
+ * donde la distancia empata manda la tabla de consolidación que la propia
+ * rampa documenta en `globals.css`:
+ *
+ *   15px   → --fs-5 (16px)  ·  .name       — empate a 1px entre 14 y 16; la
+ *                              tabla de la rampa mete «14.5 · 15 · 16» en
+ *                              --fs-5. Además el nombre del coach es el título
+ *                              de la cabecera: bajarlo a 14px lo dejaría del
+ *                              mismo tamaño que las iniciales del avatar y
+ *                              borraría el contraste de jerarquía.
+ *   13.5px → --fs-4 (14px)  ·  .body       — el caso interesante. Empata a
+ *                              0.5px entre --fs-3 (13) y --fs-4 (14). Se sube:
+ *                              (1) la tabla de la rampa ya lo decidió
+ *                              («13.5 · 14 → --fs-4»); (2) es el texto del
+ *                              MENSAJE, lo más leído de la pantalla, y a 13px
+ *                              quedaría igual de grande que el texto de estado
+ *                              vacío — el cuerpo no puede empatar con lo
+ *                              accesorio.
+ *   11px   → --fs-1 (11px)  ·  .status, .pinned — coincidencia exacta, cero
+ *                              cambio de píxel.
+ *   10px   → --fs-1 (11px)  ·  .dayLabel, .meta — el suelo de la rampa es
+ *                              11px a propósito (a menos no se lee con el
+ *                              móvil en la mano y al sol). Crecen 1px.
+ *   14px / 13px / 12px / 16px ya caían justo en --fs-4 / --fs-3 / --fs-2 /
+ *                              --fs-5: se tokenizan sin mover nada.
+ *
+ * Colores: no había ni un hex crudo que rescatar — las tres vistas ya salían
+ * enteras de los tokens de `globals.css`. Se copian tal cual.
+ */
+
+/* ══════════════════════════════════════════════  coach-chat-view.tsx  ══════ */
+
+.view {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--color-bg);
+}
+
+/* Cabecera PROPIA de la vista: con quién estás hablando.
+ *
+ * LAS DOS CABECERAS APILADAS, Y CÓMO SE RESUELVEN. El shell de
+ * `app/(app)/layout.tsx` pinta una cabecera pegada arriba, así que aquí había
+ * —y en móvil sigue habiendo— dos franjas con línea inferior una debajo de
+ * otra. En móvil eso se queda como está: la de arriba lleva la marca y el
+ * avatar, no dice la ruta, y el móvil no entra en esta obra.
+ *
+ * En escritorio la de arriba SÍ dice la ruta («Coach», sacado de
+ * `nav-config.ts`), y entonces dos franjas seguidas son literalmente dos
+ * cabeceras diciendo lo mismo con distinta letra. La salida no es esconder
+ * ninguna de las dos —el nombre del entrenador y el punto de «canal en vivo»
+ * son información que no está en ninguna otra parte— sino que esta DEJE DE SER
+ * UNA FRANJA: a partir de 1024px pierde la línea de abajo, gana aire, alinea
+ * con el mismo canalón de 32px que usa el título de arriba y se va con el
+ * scroll. El resultado es una sola cabecera de app y, debajo, el encabezado de
+ * la página. El bloque de escritorio del final del fichero lo hace. */
+.head {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 12px 16px;
+  background: var(--color-bg);
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  background: var(--color-brand-soft);
+  color: var(--color-brand-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--fs-4); /* era 14px literal — mismo valor */
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.identity {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.name {
+  font-size: var(--fs-5); /* era 15px → 16px (ver cabecera) */
+  font-weight: 600;
+}
+
+.status {
+  font-size: var(--fs-1); /* era 11px literal — mismo valor */
+  color: var(--color-fg-subtle);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* Punto verde de «canal en vivo». Sin `--fs`: es una forma, no texto. */
+.liveDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--color-success);
+  display: inline-block;
+}
+
+/* El área de mensajes es la que scrollea, no la página. `min-height: 0` es
+ * obligatorio: sin él un hijo flexible con contenido largo se niega a
+ * encogerse por debajo de su tamaño intrínseco y el scroll se va al body,
+ * llevándose el compositor fuera de la pantalla. */
+.log {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* ═══════════════════════════════════════════════  channel-thread.tsx  ══════ */
+
+.emptyText {
+  max-width: 22rem;
+  font-size: var(--fs-3); /* era 13px literal — mismo valor */
+  line-height: 1.5;
+  color: var(--color-fg-muted);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+  margin: 0;
+  list-style: none;
+}
+
+.daySep {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0;
+}
+
+.dayRule {
+  height: 1px;
+  flex: 1;
+  background: var(--color-border);
+}
+
+.dayLabel {
+  font-size: var(--fs-1); /* era 10px → 11px, suelo de la rampa */
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-fg-subtle);
+}
+
+/* Fila de un mensaje. El lado lo decidía un ternario `mine ?` en JS; ahora son
+ * dos modificadores, que es justo lo que permitirá voltear la burbuja o
+ * cambiar el ancho por breakpoint sin volver a tocar el componente. */
+.row {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  max-width: 82%;
+}
+
+.rowMine {
+  align-items: flex-end;
+  align-self: flex-end;
+}
+
+.rowTheirs {
+  align-items: flex-start;
+  align-self: flex-start;
+}
+
+.meta {
+  font-size: var(--fs-1); /* era 10px → 11px, suelo de la rampa */
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-fg-subtle);
+}
+
+.bubble {
+  padding: 10px 13px;
+  color: var(--color-fg);
+}
+
+/* La burbuja propia NO lleva borde y la del coach SÍ: son 2px de caja de
+ * diferencia entre las dos, y eso estaba así antes. Se copia igual. */
+.bubbleMine {
+  border-radius: 14px 14px 4px 14px;
+  background: var(--color-brand-soft);
+  border: none;
+}
+
+.bubbleTheirs {
+  border-radius: 14px 14px 14px 4px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+}
+
+.pinned {
+  margin-bottom: 6px;
+  padding-left: 8px;
+  border-left: 2px solid var(--color-brand-text);
+  font-size: var(--fs-1); /* era 11px literal — mismo valor */
+  color: var(--color-fg-muted);
+}
+
+.body {
+  margin: 0;
+  font-size: var(--fs-4); /* era 13.5px → 14px (ver cabecera) */
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* ═══════════════════════════════════════════════════  composer.tsx  ═══════ */
+
+.bar {
+  flex-shrink: 0;
+  padding: 10px 16px 14px;
+  background: var(--color-bg);
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+/* `--color-danger-text` y no `--color-danger`. Los dos existen y no son
+ * intercambiables: `--color-danger` (#ef4444) es el RELLENO de un botón o de
+ * una insignia, pensado para llevar tinta oscura encima; como color de TEXTO
+ * sobre `--color-bg` se queda en 3,76:1 y no llega al 4,5:1 de WCAG AA.
+ * `--color-danger-text` está declarado en `globals.css` justo para este caso,
+ * con un par claro/oscuro (`light-dark(#c30000, #f26c6c)`) que sí pasa. La
+ * conversión a CSS module copió el token equivocado tal cual venía del estilo
+ * en línea; esto lo corrige. */
+.error {
+  margin: 0 0 8px;
+  font-size: var(--fs-2); /* era 12px literal — mismo valor */
+  color: var(--color-danger-text);
+  line-height: 1.4;
+}
+
+.form {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+}
+
+/* 44px = `--touch`. Se deja el literal a propósito: esta conversión no cambia
+ * ni un valor, y sustituir la cifra por el token es una decisión del rediseño.
+ * Lo mismo con los 44×44 y los 17×17 de abajo. */
+.input {
+  flex: 1;
+  min-width: 0;
+  /* --fs-5 vale 16px EXACTOS y es el escalón de campos: por debajo de 16px iOS
+   * Safari hace zoom al enfocar y el salto de layout te saca de la pantalla. */
+  font-size: var(--fs-5);
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border-subtle);
+  font-family: inherit;
+  color: var(--color-fg);
+  outline: none;
+  opacity: 1;
+}
+
+/* ─────────────────────────────────────────────  El foco y la regla global
+ *
+ * `globals.css` trae `*:focus-visible { outline: 2px solid …; outline-offset:
+ * 2px; border-radius: 4px }`. Tres declaraciones, y las TRES las ganaba antes
+ * el estilo en línea, porque un estilo en línea gana a cualquier selector. Al
+ * mover las reglas a clases el empate de especificidad pasa a (0,1,0) contra
+ * (0,1,0) y lo desharía el ORDEN en que Turbopack junte los ficheros: es decir,
+ * el aspecto del foco cambiaría por accidente, en un cambio que no puede
+ * cambiar el aspecto. Los dos controles se fijan con (0,2,0).
+ *
+ * 1. El campo. `outline: none` venía en línea, así que hoy el anillo global
+ *    NUNCA llega a pintarse y el campo no marca el foco de teclado. Eso es un
+ *    DEFECTO conservado a propósito (WCAG 2.4.7), no una decisión de diseño.
+ *    Al que rediseñe: borra el `outline: none` de estas dos reglas y el anillo
+ *    vuelve solo.
+ * 2. El radio. Campo y botón son PÍLDORAS de 999px. Sin fijarlo aquí, al
+ *    enfocarlos con el teclado se redondearían a 4px —la píldora se volvería
+ *    un rectángulo— justo mientras el atleta los está usando con teclado.
+ * ─────────────────────────────────────────────────────────────────────────── */
+.input:focus-visible {
+  outline: none;
+  border-radius: 999px;
+}
+
+/* Antes: `opacity: isPending ? 0.6 : 1`. El `disabled` del input sale del mismo
+ * `isPending`, así que `:disabled` da el mismo resultado sin pasar por JS. */
+.input:disabled {
+  opacity: 0.6;
+}
+
+.send {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border: none;
+  border-radius: 999px;
+  background: var(--color-brand-solid);
+  color: var(--color-brand-fg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+/* El botón SÍ tenía anillo de foco (nunca llevó `outline: none` en línea) y lo
+ * conserva: aquí solo se fija el radio, por lo explicado arriba. */
+.send:focus-visible {
+  border-radius: 999px;
+}
+
+/* Antes: los ternarios `isPending ?` de fondo y cursor. Mismo origen que
+ * arriba — el botón está `disabled` exactamente cuando `isPending`. */
+.send:disabled {
+  background: var(--color-fg-subtle);
+  cursor: not-allowed;
+}
+
+.sendIcon {
+  width: 17px;
+  height: 17px;
+}
+
+/* ═══════════════════════════════════════  app/(app)/coach/page.tsx  ═══════ */
+/**
+ * Estado de error de la RUTA: la consulta del historial falló y no hay
+ * conversación que pintar.
+ *
+ * Vivía en `style={{}}` dentro de `page.tsx` con dos tamaños fuera de la rampa
+ * (15px y 13px). Es el mismo bloqueo que tenían las tres vistas y por el mismo
+ * motivo: un atributo `style` no admite `@media`, así que mientras estuviera
+ * ahí esta pantalla no podía tener escritorio. Los dos literales van al escalón
+ * que manda la tabla de consolidación de la cabecera de este fichero —15 →
+ * `--fs-5`, 13 → `--fs-3`— y ninguno de los dos mueve un píxel visible: el
+ * primero sube 1px (el mismo caso que `.name`) y el segundo es coincidencia
+ * exacta.
+ *
+ * `page.tsx` es un Server Component y esto es una hoja de estilos: importarla
+ * desde allí no arrastra ni un byte de JavaScript al navegador.
+ */
+.fallo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding: 32px 24px;
+  text-align: center;
+  gap: 12px;
+}
+
+.falloTitulo {
+  margin: 0;
+  font-size: var(--fs-5); /* era 15px → 16px, igual que `.name` */
+  font-weight: 600;
+  color: var(--color-fg);
+}
+
+/* El `max-width: 22rem` es el mismo de `.emptyText`: 352px, unos 50 caracteres
+ * a 13px. No hace falta soltarlo en escritorio —un aviso de dos frases se lee
+ * mejor estrecho— y así cumple la regla de los 90 caracteres a los tres anchos
+ * sin una sola media query. */
+.falloTexto {
+  margin: 0;
+  max-width: 22rem;
+  font-size: var(--fs-3); /* era 13px literal — mismo valor */
+  line-height: 1.5;
+  color: var(--color-fg-muted);
+}
+
+/* ══════════════════════════════════════  app/(app)/coach/loading.tsx  ═════ */
+/**
+ * Esqueleto de carga. Traía DOS problemas, y los dos del mismo tipo: algo
+ * escrito en línea que se escapa del sistema.
+ *
+ *  1. Un `<style>` suelto inyectaba `@keyframes pulse` SIN prefijo, o sea en
+ *     el espacio de nombres global de la aplicación entera. Cualquier otro
+ *     `pulse` de cualquier otra hoja —el `animate-pulse` de Tailwind se llama
+ *     exactamente así— pisaba a este o al revés según qué CSS entrara último,
+ *     y una animación que cambia de forma según el orden de los bundles es un
+ *     fallo que solo aparece en producción. Aquí el nombre lo cierra el CSS
+ *     module: `pulsoCoach` sale con sufijo de hash y no puede chocar con nada.
+ *  2. La maqueta estaba copiada A MANO del componente real (`padding: 12px
+ *     16px`, `gap: 11px`, `flex-shrink: 0`…), así que cualquier cambio de
+ *     escritorio en la vista buena dejaba atrás al esqueleto y el contenido
+ *     saltaba al terminar de cargar. Es el mismo defecto que la auditoría
+ *     midió en `app/(app)/loading.tsx`: 96px de salto por un tope duplicado.
+ *
+ * La cura del punto 2 es que el esqueleto REUTILICE las clases de maqueta de
+ * la vista real —`.view`, `.head`, `.log`, `.list`, `.bar`, `.form`— y solo
+ * aporte las cajas grises. Así la geometría no puede desincronizarse: es
+ * literalmente la misma regla, media queries de escritorio incluidas.
+ */
+@keyframes pulsoCoach {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+.pulso {
+  background: var(--color-surface-2);
+  animation: pulsoCoach 1.5s ease-in-out infinite;
+}
+
+/* Mismas medidas que `.avatar` de la vista real: círculo de 38px. */
+.skelAvatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+/* Espeja a `.identity`, con 6px de hueco en vez de 1: dos barras grises
+ * pegadas se leerían como una sola caja. */
+.skelIdentity {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.skelNombre {
+  width: 120px;
+  height: 14px;
+  border-radius: 4px;
+}
+
+.skelEstado {
+  width: 80px;
+  height: 10px;
+  border-radius: 4px;
+}
+
+/* La altura sale de la burbuja real: 10px de relleno arriba, 10 abajo y una
+ * línea de `--fs-4` con interlineado 1,45 ≈ 20px. */
+.skelBurbuja {
+  height: 44px;
+  border-radius: 14px;
+}
+
+.skelCampo {
+  flex: 1;
+  height: 44px;
+  border-radius: 999px;
+}
+
+.skelEnviar {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 999px;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+ * ESCRITORIO — de conversación estirada a columna de lectura
+ * ═══════════════════════════════════════════════════════════════════════════
+ *
+ * LO QUE HABÍA, MEDIDO A 1440px. Las burbujas iban a `max-width: 82%` de un
+ * contenedor sin tope: 1550px de burbuja y ~230 caracteres por línea. Dos
+ * veces y media el máximo de 90 que fija el contrato, y más del doble de lo
+ * que un ojo sigue sin perder el renglón al volver. El campo de escribir medía
+ * ~1830px con el botón de enviar clavado en la esquina de la ventana, a un
+ * palmo de donde estaba la última letra tecleada. Y el separador de día eran
+ * dos rayas de ~950px a los lados de la palabra «Hoy».
+ *
+ * LAS DOS CABECERAS APILADAS. `/coach` pintaba dos franjas con línea inferior,
+ * una debajo de otra: la del shell y la propia de la vista. En móvil pasa
+ * desapercibido porque la de arriba lleva la marca y el avatar y no dice la
+ * ruta. A partir de 1024px la de arriba SÍ dice la ruta («Coach», sacado de
+ * `nav-config.ts`), y entonces son dos cabeceras diciendo lo mismo con distinta
+ * letra, una encima de otra, gastando 110px de alto en la única pantalla de la
+ * app cuyo contenido —una conversación— quiere todo el alto que pueda.
+ *
+ * No se esconde ninguna de las dos. La de arriba es del marco y no es mía; la
+ * de abajo lleva el nombre del entrenador y el punto de «canal en vivo», que no
+ * están en ninguna otra parte de la pantalla. Lo que se hace es que la de abajo
+ * DEJE DE SER UNA FRANJA: pierde la línea inferior, gana aire vertical y se
+ * alinea con el mismo canalón de 32px que usa el título de arriba —`.headerRow`
+ * de `shell.module.css` fija ahí estas tres mismas propiedades—. El resultado
+ * se lee como una sola cabecera de app y, debajo, el encabezado de la página:
+ * con quién hablas y si está en vivo.
+ *
+ * LA COLUMNA. `--chat-col` acota a la vez el encabezado, el hilo y el campo de
+ * escribir, de modo que los tres arrancan en el mismo píxel. NO se centra, y
+ * eso es doctrina de la casa y no gusto: `<Prose>` tampoco se centra («vive
+ * dentro de `<Page>`, que ya está centrado, y deja libre lo que queda a su
+ * derecha»). Centrar la columna la despegaría del título «Coach» de la cabecera
+ * del shell, que arranca en x=32; así los dos empiezan donde mismo.
+ */
+@media (min-width: 640px) {
+  /**
+   * El relleno lateral sube de los tres hijos a la vista, que es quien puede
+   * darle el mismo tratamiento que `<Page>`: 16 → 24 → 32px. Los hijos lo
+   * ponen a cero para no sumarlo dos veces.
+   *
+   * `.view` NO puede ser un `<Page>` de verdad, y conviene decir por qué: esta
+   * es la única pantalla de la app cuyo scroll es SUYO y no del shell —el hilo
+   * scrollea dentro de `.log` y el compositor se queda abajo—, y eso exige una
+   * cadena de `height: 100%` que los `padding: 24px` de `<Page>` romperían. Lo
+   * que se copia es su GEOMETRÍA (tope, centrado y canalón), que es lo que hace
+   * que la ruta alinee con el resto de la app.
+   */
+  .view {
+    padding-inline: 24px;
+  }
+
+  .head,
+  .list,
+  .bar {
+    padding-inline: 0;
+  }
+
+  /**
+   * El tope de la burbuja deja de ser solo un porcentaje.
+   *
+   * Con el 82% a secas, a 834px de tablet la burbuja daría ~110 caracteres por
+   * línea y a 1440 se iba a 230. Los 520px salen de la cuenta al revés, con una
+   * cifra MEDIDA en esta app y no estimada a ojo: una línea de 115 caracteres a
+   * 14px ocupa 696px en `/privacidad`, o sea 6,05px por carácter con la Geist —
+   * y 14px es justo el tamaño del cuerpo del mensaje (`--fs-4`). Así que
+   * 520 − 26 de relleno = 494px de texto ≈ 82 caracteres: por debajo de los 90
+   * del contrato con margen, y en la banda de 65-85 que la tipografía clásica
+   * considera cómoda.
+   *
+   * (Ojo si alguien vuelve a tocar esta cifra: el «~6,8px por carácter» que
+   * parece razonable para una fuente de 14px se queda corto en un 12%, y con él
+   * la cuenta daba 78 caracteres donde de verdad había 88. Esa diferencia se
+   * come el margen entero.)
+   *
+   * El `min()` conserva el 82% para las pantallas estrechas, donde manda él: la
+   * burbuja sigue sin llegar al borde y se ve de un vistazo de quién es cada
+   * mensaje.
+   */
+  .row {
+    max-width: min(82%, 520px);
+  }
+}
+
+@media (min-width: 1024px) {
+  .view {
+    /* Ancho de columna del hilo. Vive aquí y no en `globals.css` porque es una
+     * medida de ESTA pantalla y no del sistema: el hilo no es texto seguido
+     * (`--layout-measure`) ni una tarjeta de rejilla (`--layout-deck-min`).
+     * 720px dan sitio de sobra a la burbuja de 520 más su sangrado del 18%, y
+     * dejan que las dos orillas —la del entrenador a la izquierda, la tuya a la
+     * derecha— se distingan de un golpe de vista, que es lo único que ese
+     * sangrado hace. */
+    --chat-col: 720px;
+
+    max-width: var(--layout-page-max);
+    margin-inline: auto;
+    padding-inline: 32px;
+  }
+
+  /* Deja de ser una franja: sin línea inferior y con aire. Es la mitad de la
+   * respuesta a las dos cabeceras apiladas; la otra mitad es la alineación con
+   * el canalón de 32px que pone `.view`. */
+  .head {
+    padding-block: 20px 16px;
+    border-bottom: none;
+  }
+
+  /* Encabezado, hilo y campo de escribir comparten columna y arrancan los tres
+   * en el mismo píxel, alineados con el título de la cabecera pegada. `.bar` se
+   * queda a lo ancho a propósito: su borde superior es la línea que separa la
+   * conversación de lo que se escribe, y una línea que solo cubriera 720 de los
+   * 1136px se leería como un subrayado del compositor. */
+  .head,
+  .list,
+  .form {
+    max-width: var(--chat-col);
+  }
+
+  .list {
+    padding-block: 16px 24px;
+  }
+
+  .bar {
+    padding-block: 14px 20px;
+  }
+}

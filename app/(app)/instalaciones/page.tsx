@@ -1,6 +1,7 @@
 import { MapPin } from "lucide-react";
 
 import { requireAthlete } from "@/lib/auth";
+import { Page } from "@/components/layout/layouts";
 import { TIPOS_INSTALACION, type TipoInstalacion } from "@/lib/instalaciones/tipos";
 
 import { Buscador } from "./buscador";
@@ -36,8 +37,18 @@ export default async function InstalacionesPage({
   await requireAthlete();
   const tipoInicial = tipoDeParams((await searchParams).tipo);
 
+  /**
+   * `<Page>` en vez del `mx-auto w-full max-w-2xl px-4 py-6` de siempre.
+   *
+   * A 390px pinta exactamente lo mismo —ese `px-4 py-6`, y un tope de 672px no
+   * llega a morder en un teléfono—, así que el móvil no se mueve. Lo que se
+   * gana es de 640 para arriba: ese `max-w-2xl` dejaba 336px de canalón muerto
+   * POR LADO a 1440, con las fichas de instalación una debajo de otra en una
+   * columna de 672 donde el raíl de color de la izquierda quedaba a 660px del
+   * contenido de la derecha. Las fichas se reparten ahora en `<Deck>`.
+   */
   return (
-    <div className="mx-auto w-full max-w-2xl px-4 py-6">
+    <Page>
       <header className="mb-6 flex items-center gap-3">
         <div className="flex size-10 items-center justify-center rounded-lg bg-[color:var(--color-brand-soft)]">
           <MapPin className="size-5 text-[color:var(--color-brand)]" aria-hidden />
@@ -53,6 +64,6 @@ export default async function InstalacionesPage({
       </header>
 
       <Buscador tipoInicial={tipoInicial} />
-    </div>
+    </Page>
   );
 }

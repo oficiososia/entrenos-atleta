@@ -145,7 +145,14 @@ export function IntervalsIcuStatusCard({
             <CardTitle>Entrenos en tu reloj</CardTitle>
             <Badge tone={tone}>{etiqueta}</Badge>
           </div>
-          <CardDescription>
+          {/* Rediseño por ancho: 99 caracteres de una tacada a 834px de tablet
+              y 88 en la columna principal de `/ajustes` a 1440px. Es la
+              tarjeta que MANDA en esa pantalla —va en la columna ancha— y por
+              eso es también la que más se beneficia de que su descripción
+              tenga medida propia: el ancho lo pide la lista de estados y los
+              botones de abajo, no esta frase. 60ch
+              (`--layout-measure-desc`), en `sm:` para no tocar el móvil. */}
+          <CardDescription className="sm:max-w-[var(--layout-measure-desc)]">
             Así llegan a tu Garmin, COROS, Wahoo, Suunto o Hammerhead los entrenos
             que te asigna tu entrenador.
           </CardDescription>

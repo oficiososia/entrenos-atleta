@@ -72,10 +72,13 @@ import { LapsTable, type LapRow } from "@/components/strava/laps-table";
 import { SwimLengths } from "@/components/strava/swim-lengths";
 import { SwimOpenWater } from "@/components/strava/swim-open-water";
 import type { ZoneBucket } from "@/lib/strava/zones";
+import { Page } from "@/components/layout/layouts";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { SportIcon, SPORT_BG, SPORT_COLOR } from "@/components/icons/sport";
+
+import styles from "@/components/strava/strava.module.css";
 
 interface ActivityFull {
   id: number;
@@ -341,8 +344,16 @@ export default async function ActivityDetailPage({
     ? requested
     : "resumen";
 
-  // Helpers para clases responsive: en `< lg` solo se ve el tab activo;
-  // en `≥ lg` todo está apilado vertical como antes.
+  // Visibilidad por pestaña: por debajo de 1024px solo se ve la sección de la
+  // pestaña activa; a partir de ahí se ve TODO, porque en escritorio no hay
+  // pestañas (la barra lleva `lg:hidden`) y el documento se reparte en filas.
+  //
+  // Ojo al escribir JSX con esto: `tabClass` mete `block`/`hidden`, y `cn` es
+  // `twMerge`, así que si la misma cadena de clases trae además un `grid` o un
+  // `flex` sin prefijo, twMerge se queda con el último y el otro no llega nunca
+  // al navegador. La regla de la pantalla es tenerlos separados: la visibilidad
+  // en un elemento, la maqueta en otro (o con prefijo `sm:`/`lg:`, que twMerge
+  // no cruza con las clases sin prefijo).
   const tabClass = (k: TabKey) =>
     cn(activeTab === k ? "block" : "hidden", "lg:block");
 
@@ -352,348 +363,510 @@ export default async function ActivityDetailPage({
       : `/strava/actividad/${activity.id}?tab=${k}`;
 
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 py-6">
-      <Link
-        href="/strava"
-        className="mb-4 inline-flex items-center gap-1 text-sm text-[color:var(--color-fg-muted)] transition-colors duration-150 hover:text-[color:var(--color-fg)]"
-      >
-        <ArrowLeft className="size-4" aria-hidden />
-        Volver
-      </Link>
+    /* `<Page>` sustituye al `mx-auto w-full max-w-3xl px-4 py-6` de siempre, y
+     * `.documento` es la rejilla que convierte lo que había —un documento
+     * apilado en 736px— en una pantalla de escritorio. El porqué de cada clase
+     * de `strava.module.css` está escrito allí; aquí solo van las decisiones
+     * que son de ESTA pantalla y no del CSS.
+     *
+     * LA DECISIÓN DE FONDO: las pestañas siguen apagadas en escritorio
+     * ────────────────────────────────────────────────────────────────
+     * Se ha mantenido lo que `tabClass` ya hacía (`lg:block` a todas las
+     * secciones, `lg:hidden` a la barra de pestañas) y no porque estuviera bien
+     * —el diagnóstico era exacto: el monitor recibía MENOS estructura que el
+     * teléfono— sino porque el defecto no eran las pestañas apagadas, era que
+     * al apagarlas no se ponía nada en su lugar. Quien abre el detalle de un
+     * entreno en un monitor viene a verlo entero y a comparar la gráfica con
+     * los intervalos y las zonas con el clima; y cada pestaña de aquí es una
+     * navegación de servidor con `?tab=`, o sea que en escritorio esconder
+     * contenido cuesta un viaje de ida y vuelta a cambio de nada.
+     *
+     * Lo que sí cambia es que el documento deja de ser una columna: seis filas
+     * que emparejan lo que se explica junto —el clima con las zonas, la gráfica
+     * con sus intervalos, la tabla de vueltas con las mejores marcas— y un muro
+     * único de fichas donde antes había dos rejillas con su fila huérfana.
+     */
+    <Page>
+      <div className={styles.documento}>
+        <Link
+          href="/strava"
+          className={cn(
+            "mb-4 inline-flex items-center gap-1 text-sm text-[color:var(--color-fg-muted)] transition-colors duration-150 hover:text-[color:var(--color-fg)]",
+            styles.volver,
+          )}
+        >
+          <ArrowLeft className="size-4" aria-hidden />
+          Volver
+        </Link>
 
-      {/* Cabecera */}
-      <Card className="mb-6 p-5 sm:p-6">
-        <div className="flex items-start gap-4">
-          <div
-            className={`flex size-14 shrink-0 items-center justify-center rounded-xl ${sportBg}`}
-          >
-            <SportIcon
-              discipline={cfg.discipline}
-              className={`size-7 ${sportColor}`}
-              aria-hidden
-            />
+        {/* Cabecera */}
+        <Card className="mb-6 p-5 sm:p-6">
+          <div className="flex items-start gap-4">
+            <div
+              className={`flex size-14 shrink-0 items-center justify-center rounded-xl ${sportBg}`}
+            >
+              <SportIcon
+                discipline={cfg.discipline}
+                className={`size-7 ${sportColor}`}
+                aria-hidden
+              />
+            </div>
+            <div className="flex flex-1 flex-col">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <Badge tone="neutral">{sportLabel(activity.sport_type)}</Badge>
+                {activity.trainer && (
+                  <Badge tone="neutral">
+                    <Home className="size-3" aria-hidden /> Indoor
+                  </Badge>
+                )}
+                {activity.commute && (
+                  <Badge tone="neutral">
+                    <Briefcase className="size-3" aria-hidden /> Commute
+                  </Badge>
+                )}
+                {activity.suffer_score != null && (
+                  <Badge tone="danger">
+                    <Flame className="size-3" aria-hidden /> Sufrimiento{" "}
+                    {activity.suffer_score}
+                  </Badge>
+                )}
+                {cfg.discipline === "ciclismo" &&
+                  activity.device_watts === false && (
+                    <Badge
+                      tone="neutral"
+                      title="Potencia estimada sin medidor real"
+                    >
+                      <Bolt className="size-3" aria-hidden /> Potencia estimada
+                    </Badge>
+                  )}
+                {isOpenWater && (
+                  <Badge tone="info" title="Nado con GPS (sin piscina)">
+                    <Waves className="size-3" aria-hidden /> Aguas abiertas
+                  </Badge>
+                )}
+              </div>
+              <h1 className="mt-1.5 text-xl font-semibold tracking-tight text-[color:var(--color-fg)] sm:text-2xl">
+                {activity.name ?? "Actividad sin nombre"}
+              </h1>
+              <p className="text-xs text-[color:var(--color-fg-muted)]">
+                {formatDateLong(activity.start_date_local)} ·{" "}
+                {formatTimeShort(activity.start_date_local)}
+                {activity.device_name && <> · {activity.device_name}</>}
+                {cfg.showSwimLengths && activity.pool_length && (
+                  <> · Piscina {Math.round(activity.pool_length)}m</>
+                )}
+              </p>
+            </div>
           </div>
-          <div className="flex flex-1 flex-col">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <Badge tone="neutral">{sportLabel(activity.sport_type)}</Badge>
-              {activity.trainer && (
-                <Badge tone="neutral">
-                  <Home className="size-3" aria-hidden /> Indoor
-                </Badge>
+          {activity.description && (
+            /* `medidaDesc` acota la línea a 60ch en escritorio: es el único
+               texto seguido de la pantalla y sin tope se lleva los 1376px del
+               lienzo, ~215 caracteres por línea contra los 90 que fija el
+               contrato. */
+            <p
+              className={cn(
+                "mt-4 whitespace-pre-wrap rounded-md bg-[color:var(--color-surface-2)] px-3 py-2 text-sm text-[color:var(--color-fg-muted)]",
+                styles.medidaDesc,
               )}
-              {activity.commute && (
-                <Badge tone="neutral">
-                  <Briefcase className="size-3" aria-hidden /> Commute
-                </Badge>
+            >
+              {activity.description}
+            </p>
+          )}
+        </Card>
+
+        {/* Tabs (solo mobile / < lg).
+
+            El `-mx-6 px-6` de tablet no es simetría por gusto: la barra se
+            sangra en negativo para llegar a los bordes del lienzo, y el lienzo
+            dejó de tener 16px de relleno a partir de 640 —`<Page>` pone 24—, así
+            que con el `-mx-4` de siempre se quedaba 8px corta por cada lado y la
+            línea inferior no llegaba al borde. */}
+        {availableTabs.length > 1 && (
+          <nav
+            className="sticky top-0 z-10 mb-4 -mx-4 border-b border-[color:var(--color-border)] bg-[color:var(--color-bg)]/95 px-4 py-2 backdrop-blur sm:-mx-6 sm:px-6 lg:hidden"
+            aria-label="Secciones de la actividad"
+          >
+            <div className="flex gap-1 overflow-x-auto [&::-webkit-scrollbar]:hidden">
+              {availableTabs.map((k) => {
+                const isActive = k === activeTab;
+                return (
+                  <Link
+                    key={k}
+                    href={tabHref(k)}
+                    scroll={false}
+                    prefetch={false}
+                    aria-current={isActive ? "page" : undefined}
+                    className={cn(
+                      "shrink-0 whitespace-nowrap px-3 py-2 text-sm transition-colors duration-150 border-b-2",
+                      isActive
+                        ? "border-[color:var(--color-brand)] font-medium text-[color:var(--color-fg)]"
+                        : "border-transparent text-[color:var(--color-fg-muted)] hover:text-[color:var(--color-fg)]",
+                    )}
+                  >
+                    {TAB_LABELS[k]}
+                  </Link>
+                );
+              })}
+            </div>
+          </nav>
+        )}
+
+        {/* Mapa si aplica → tab "Mapa".
+
+            Se queda a fila entera y no emparejado con nada: es la única pieza de
+            la pantalla que gana de verdad con el monitor, y su altura de 460px
+            en escritorio está calibrada contra el lienzo completo (1136px a
+            1440 de ventana ⇒ 2,5:1, la relación en la que una traza urbana deja
+            de aplastarse). Meterlo en media fila lo devolvería a la rendija que
+            era. */}
+        {showMap && (
+          <div className={cn("mb-6", tabClass("mapa"))}>
+            <ActivityMap polyline={activity.map_polyline} />
+          </div>
+        )}
+
+        {/* EL MURO DE FICHAS — las principales (siempre visibles) y las
+            secundarias (pestaña "Resumen") en una sola rejilla a partir de
+            1024px. El mecanismo y la cuenta de la fila huérfana están en
+            `.fichas` (strava.module.css); aquí basta con saber que las dos
+            <section> de dentro no se tocan y que el envoltorio no lleva margen
+            —el `mb-6` tiene que seguir viviendo en la sección que lleva el
+            `hidden` de la pestaña, o una sección oculta dejaría aire fantasma
+            en el teléfono—. */}
+        <div className={styles.fichas}>
+          {/* Tiles principales — SIEMPRE visibles (no tabbed) */}
+          <section className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <Tile icon={MapPin} label="Distancia" value={formatDistance(activity.distance_m)} primary />
+            <Tile icon={Clock} label="Tiempo móvil" value={formatDuration(activity.moving_time_s)} primary />
+            <Tile
+              icon={Gauge}
+              label={intensityLabel(cfg.discipline)}
+              value={formatIntensity(activity.average_speed_ms, cfg.discipline)}
+              primary
+            />
+            {cfg.showElevation ? (
+              <Tile
+                icon={Mountain}
+                label="Desnivel+"
+                value={formatElevation(activity.total_elevation_gain)}
+                primary
+              />
+            ) : cfg.showSwimLengths && !isOpenWater ? (
+              <Tile
+                icon={Waves}
+                label="Largos"
+                value={lengthsCount != null ? String(lengthsCount) : "—"}
+                primary
+              />
+            ) : (
+              <Tile
+                icon={Flame}
+                label="Calorías"
+                value={formatCalories(activity.calories)}
+                primary
+              />
+            )}
+          </section>
+
+          {/* Tiles secundarias → tab "Resumen".
+
+              EL `sm:grid` NO SOBRA, y esta es la historia: `cn` es `twMerge`, y
+              `twMerge` resuelve el conflicto entre el `grid` de esta lista y el
+              `block`/`hidden` que le añade `tabClass` quedándose con el último
+              — o sea que el `grid` de aquí NUNCA ha llegado al navegador y estas
+              fichas llevan desde siempre apiladas a una por fila, a cualquier
+              ancho, mientras las principales de arriba iban a dos columnas. Es
+              un fallo real, pero arreglarlo de frente (separar la visibilidad
+              del display) movería el teléfono, y el teléfono no se toca en esta
+              obra. `sm:grid` lleva prefijo, así que `twMerge` no lo cruza con el
+              `block` sin prefijo y sobrevive: por debajo de 640 queda
+              exactamente lo de hoy, de 640 a 1023 vuelven las cuatro columnas
+              que esta línea siempre quiso, y de 1024 para arriba manda `.fichas`
+              con su `display: contents`. Queda anotado para quien decida tocar
+              la línea base del móvil. */}
+          <section
+            className={cn(
+              "mb-6 grid grid-cols-2 gap-3 sm:grid sm:grid-cols-4",
+              tabClass("resumen"),
+            )}
+          >
+            {activity.elapsed_time_s != null &&
+              activity.elapsed_time_s !== activity.moving_time_s && (
+                <Tile
+                  icon={Clock}
+                  label="Tiempo total"
+                  value={formatDuration(activity.elapsed_time_s)}
+                />
               )}
-              {activity.suffer_score != null && (
-                <Badge tone="danger">
-                  <Flame className="size-3" aria-hidden /> Sufrimiento{" "}
-                  {activity.suffer_score}
-                </Badge>
-              )}
-              {cfg.discipline === "ciclismo" && activity.device_watts === false && (
-                <Badge tone="neutral" title="Potencia estimada sin medidor real">
-                  <Bolt className="size-3" aria-hidden /> Potencia estimada
-                </Badge>
-              )}
-              {isOpenWater && (
-                <Badge tone="info" title="Nado con GPS (sin piscina)">
-                  <Waves className="size-3" aria-hidden /> Aguas abiertas
-                </Badge>
+            {cfg.showMaxSpeed && activity.max_speed != null && (
+              <Tile
+                icon={Gauge}
+                label={cfg.discipline === "carrera" ? "Ritmo máx" : "Vel. máx"}
+                value={
+                  cfg.discipline === "carrera"
+                    ? formatIntensity(activity.max_speed, cfg.discipline)
+                    : formatSpeed(activity.max_speed)
+                }
+              />
+            )}
+            {activity.has_heartrate && (
+              <>
+                <Tile icon={Heart} label="FC media" value={formatHR(activity.average_heartrate)} />
+                <Tile icon={Heart} label="FC máxima" value={formatHR(activity.max_heartrate)} />
+              </>
+            )}
+            {showPower && (
+              <>
+                <Tile icon={Zap} label="Potencia media" value={formatPower(activity.average_watts)} />
+                {activity.weighted_average_watts != null && (
+                  <Tile
+                    icon={Zap}
+                    label="Potencia norm."
+                    value={formatPower(activity.weighted_average_watts)}
+                  />
+                )}
+                {activity.max_watts != null && (
+                  <Tile icon={Zap} label="Potencia máx" value={formatPower(activity.max_watts)} />
+                )}
+                {activity.kilojoules != null && (
+                  <Tile
+                    icon={Zap}
+                    label="Trabajo"
+                    value={`${Math.round(activity.kilojoules)} kJ`}
+                  />
+                )}
+              </>
+            )}
+            {cfg.cadenceKind != null && cadenceValue != null && (
+              <Tile
+                icon={RotateCw}
+                label={cadenceLabel(cfg.cadenceKind)}
+                value={formatCadence(cadenceValue, cfg.cadenceKind)}
+              />
+            )}
+            {cfg.showSwimLengths && swolfAvg != null && (
+              <Tile icon={Activity} label="SWOLF medio" value={String(swolfAvg)} />
+            )}
+            {!cfg.showSwimLengths && cfg.showElevation && activity.calories != null && (
+              <Tile icon={Flame} label="Calorías" value={formatCalories(activity.calories)} />
+            )}
+          </section>
+        </div>
+
+        {/* CLIMA + ZONAS — comparten fila en escritorio, con el clima en la
+            columna estrecha (1fr) y las zonas en la ancha (2fr).
+
+            El orden del DOM es el del móvil y no se toca: el clima pertenece a
+            la pestaña "Resumen" y las zonas a la pestaña "Zonas". Da la
+            casualidad de que el orden bueno para el teléfono es el inverso del
+            bueno para el monitor —el clima es una tarjeta compacta calibrada
+            para 358px y las zonas son las que quieren sitio—, y de ahí que la
+            clase sea `parejaInversa` y no `pareja`. Los cuatro casos (los dos,
+            uno, el otro, ninguno) los resuelve el CSS; aquí no hay ni una rama.
+
+            El `consulta` de fuera es lo que convierte esta caja en contenedor
+            consultable: la fila se parte según lo que mida ELLA (1044px), no
+            según lo que mida la ventana, y el porqué de ese número está en
+            `.pareja` — se midió en pantalla que partir a 1024 dejaba la tarjeta
+            de clima en 232px con las etiquetas solapadas.
+
+            `null` sin captura (rodillo, piscina, actividad anterior a que se
+            empezara a guardar el clima): el propio componente no pinta nada. */}
+        <div className={styles.consulta}>
+          <div className={styles.parejaInversa}>
+            {clima && (
+              <div className={cn("mb-6", tabClass("resumen"))}>
+                <ActivityWeather weather={clima} />
+              </div>
+            )}
+
+            {/* Zonas (FC + potencia) → tab "Zonas".
+
+                EL `lg:grid` VA DESPUÉS DE `tabClass` A PROPÓSITO: `cn` es
+                `twMerge` y ante dos utilidades de `display` con el MISMO
+                prefijo se queda con la última. El `grid` sin prefijo que había
+                aquí lo pisaba el `block`/`hidden` de la pestaña, así que estas
+                dos tarjetas nunca han llegado a repartirse en dos columnas —ni
+                en escritorio, donde el `lg:grid-cols-2` no tenía rejilla sobre
+                la que actuar—. Poniendo el `lg:grid` detrás, gana él sobre el
+                `lg:block` y la fila de zonas funciona; y como lleva prefijo, el
+                teléfono no se entera de nada. */}
+            {(detail?.hr_zone_buckets?.length ||
+              detail?.power_zone_buckets?.length) && (
+              <div
+                className={cn(
+                  "mb-6 grid-cols-1 gap-3",
+                  tabClass("zonas"),
+                  "lg:grid lg:grid-cols-2",
+                  styles.ancha,
+                )}
+              >
+                {detail.hr_zone_buckets && detail.hr_zone_buckets.length > 0 && (
+                  <ZoneBars
+                    buckets={detail.hr_zone_buckets}
+                    kind="hr"
+                    title="Tiempo en zonas de FC"
+                  />
+                )}
+                {cfg.showPower &&
+                  detail.power_zone_buckets &&
+                  detail.power_zone_buckets.length > 0 && (
+                    <ZoneBars
+                      buckets={detail.power_zone_buckets}
+                      kind="power"
+                      title="Tiempo en zonas de potencia"
+                    />
+                  )}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* GRÁFICA DE SERIES + INTERVALOS DETECTADOS → tab "Zonas".
+
+            Es la fila donde la regla del techo de 760px deja de ser una
+            limitación y pasa a ser una maqueta: la gráfica no puede crecer (SVG
+            de viewBox 720 sin `ResizeObserver`; soltada a 1400px pasa de 224 a
+            451px de alto con la fuente del eje a 25px), así que en un lienzo de
+            1136-1376px sobraba un tercio de fila. Ese tercio es exactamente
+            donde cabe la lista de intervalos que la propia gráfica marca con sus
+            `markers`: se leen juntas o no se leen.
+
+            El umbral es de CONTENEDOR y no de ventana, y el porqué está en
+            `.parejaSerie`. La cinta de cumplimiento va DENTRO de la celda de la
+            gráfica —describe el mismo eje de tiempo, no puede acabar en otra
+            columna—; de ahí el div que las agrupa. */}
+        {detail?.streams && (
+          <div className={cn("mb-6", tabClass("zonas"), styles.consulta)}>
+            <div className={styles.parejaSerie}>
+              <div>
+                <StreamsChart
+                  streams={detail.streams}
+                  overlay={overlay.length > 0 ? overlay : undefined}
+                  discipline={cfg.discipline}
+                  markers={
+                    intervalMarkers.length > 0 ? intervalMarkers : undefined
+                  }
+                />
+                {overlay.length > 0 && (
+                  <ComplianceRibbon
+                    overlay={overlay}
+                    streams={detail.streams}
+                    discipline={cfg.discipline}
+                  />
+                )}
+              </div>
+              {autoIntervals.length > 0 && (
+                <div className="mt-3">
+                  <AutoIntervalsList
+                    intervals={autoIntervals}
+                    discipline={cfg.discipline}
+                  />
+                </div>
               )}
             </div>
-            <h1 className="mt-1.5 text-xl font-semibold tracking-tight text-[color:var(--color-fg)] sm:text-2xl">
-              {activity.name ?? "Actividad sin nombre"}
-            </h1>
-            <p className="text-xs text-[color:var(--color-fg-muted)]">
-              {formatDateLong(activity.start_date_local)} ·{" "}
-              {formatTimeShort(activity.start_date_local)}
-              {activity.device_name && <> · {activity.device_name}</>}
-              {cfg.showSwimLengths && activity.pool_length && (
-                <> · Piscina {Math.round(activity.pool_length)}m</>
-              )}
-            </p>
           </div>
-        </div>
-        {activity.description && (
-          <p className="mt-4 whitespace-pre-wrap rounded-md bg-[color:var(--color-surface-2)] px-3 py-2 text-sm text-[color:var(--color-fg-muted)]">
-            {activity.description}
-          </p>
         )}
-      </Card>
 
-      {/* Tabs (solo mobile / < lg) */}
-      {availableTabs.length > 1 && (
-        <nav
-          className="sticky top-0 z-10 mb-4 -mx-4 border-b border-[color:var(--color-border)] bg-[color:var(--color-bg)]/95 px-4 py-2 backdrop-blur lg:hidden"
-          aria-label="Secciones de la actividad"
-        >
-          <div className="flex gap-1 overflow-x-auto [&::-webkit-scrollbar]:hidden">
-            {availableTabs.map((k) => {
-              const isActive = k === activeTab;
-              return (
-                <Link
-                  key={k}
-                  href={tabHref(k)}
-                  scroll={false}
-                  prefetch={false}
-                  aria-current={isActive ? "page" : undefined}
-                  className={cn(
-                    "shrink-0 whitespace-nowrap px-3 py-2 text-sm transition-colors duration-150 border-b-2",
-                    isActive
-                      ? "border-[color:var(--color-brand)] font-medium text-[color:var(--color-fg)]"
-                      : "border-transparent text-[color:var(--color-fg-muted)] hover:text-[color:var(--color-fg)]",
-                  )}
-                >
-                  {TAB_LABELS[k]}
-                </Link>
-              );
-            })}
+        {/* Largos de natación → tab "Splits" */}
+        {cfg.showSwimLengths && swimLengths.length > 0 && (
+          <div className={cn("mb-6", tabClass("splits"))}>
+            <SwimLengths rows={swimLengths} />
           </div>
-        </nav>
-      )}
-
-      {/* Mapa si aplica → tab "Mapa" */}
-      {showMap && (
-        <div className={cn("mb-6", tabClass("mapa"))}>
-          <ActivityMap polyline={activity.map_polyline} />
-        </div>
-      )}
-
-      {/* Tiles principales — SIEMPRE visibles (no tabbed) */}
-      <section className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Tile icon={MapPin} label="Distancia" value={formatDistance(activity.distance_m)} primary />
-        <Tile icon={Clock} label="Tiempo móvil" value={formatDuration(activity.moving_time_s)} primary />
-        <Tile
-          icon={Gauge}
-          label={intensityLabel(cfg.discipline)}
-          value={formatIntensity(activity.average_speed_ms, cfg.discipline)}
-          primary
-        />
-        {cfg.showElevation ? (
-          <Tile
-            icon={Mountain}
-            label="Desnivel+"
-            value={formatElevation(activity.total_elevation_gain)}
-            primary
-          />
-        ) : cfg.showSwimLengths && !isOpenWater ? (
-          <Tile
-            icon={Waves}
-            label="Largos"
-            value={lengthsCount != null ? String(lengthsCount) : "—"}
-            primary
-          />
-        ) : (
-          <Tile
-            icon={Flame}
-            label="Calorías"
-            value={formatCalories(activity.calories)}
-            primary
-          />
         )}
-      </section>
 
-      {/* Tiles secundarias → tab "Resumen" */}
-      <section
-        className={cn(
-          "mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4",
-          tabClass("resumen"),
-        )}
-      >
-        {activity.elapsed_time_s != null &&
-          activity.elapsed_time_s !== activity.moving_time_s && (
-            <Tile
-              icon={Clock}
-              label="Tiempo total"
-              value={formatDuration(activity.elapsed_time_s)}
+        {/* Aguas abiertas: métricas GPS en vez de largos → tab "Splits" */}
+        {isOpenWater && (
+          <div className={cn("mb-6", tabClass("splits"))}>
+            <SwimOpenWater
+              distanceM={activity.distance_m}
+              movingTimeS={activity.moving_time_s}
+              avgSpeedMs={activity.average_speed_ms}
+              avgHr={activity.has_heartrate ? activity.average_heartrate : null}
             />
-          )}
-        {cfg.showMaxSpeed && activity.max_speed != null && (
-          <Tile
-            icon={Gauge}
-            label={cfg.discipline === "carrera" ? "Ritmo máx" : "Vel. máx"}
-            value={
-              cfg.discipline === "carrera"
-                ? formatIntensity(activity.max_speed, cfg.discipline)
-                : formatSpeed(activity.max_speed)
-            }
-          />
+          </div>
         )}
-        {activity.has_heartrate && (
-          <>
-            <Tile icon={Heart} label="FC media" value={formatHR(activity.average_heartrate)} />
-            <Tile icon={Heart} label="FC máxima" value={formatHR(activity.max_heartrate)} />
-          </>
-        )}
-        {showPower && (
-          <>
-            <Tile icon={Zap} label="Potencia media" value={formatPower(activity.average_watts)} />
-            {activity.weighted_average_watts != null && (
-              <Tile
-                icon={Zap}
-                label="Potencia norm."
-                value={formatPower(activity.weighted_average_watts)}
-              />
-            )}
-            {activity.max_watts != null && (
-              <Tile icon={Zap} label="Potencia máx" value={formatPower(activity.max_watts)} />
-            )}
-            {activity.kilojoules != null && (
-              <Tile
-                icon={Zap}
-                label="Trabajo"
-                value={`${Math.round(activity.kilojoules)} kJ`}
-              />
-            )}
-          </>
-        )}
-        {cfg.cadenceKind != null && cadenceValue != null && (
-          <Tile
-            icon={RotateCw}
-            label={cadenceLabel(cfg.cadenceKind)}
-            value={formatCadence(cadenceValue, cfg.cadenceKind)}
-          />
-        )}
-        {cfg.showSwimLengths && swolfAvg != null && (
-          <Tile icon={Activity} label="SWOLF medio" value={String(swolfAvg)} />
-        )}
-        {!cfg.showSwimLengths && cfg.showElevation && activity.calories != null && (
-          <Tile icon={Flame} label="Calorías" value={formatCalories(activity.calories)} />
-        )}
-      </section>
 
-      {/* Clima → tab "Resumen". `null` sin captura (rodillo, piscina, actividad
-          anterior a la captura): el propio componente no pinta nada entonces. */}
-      {clima && (
-        <div className={cn("mb-6", tabClass("resumen"))}>
-          <ActivityWeather weather={clima} />
+        {/* Splits por km → tab "Splits". A fila entera: es una tabla, y una
+            tabla es de las pocas piezas que convierte ancho en información
+            (más columnas visibles sin scroll horizontal). */}
+        {cfg.showSplitsKm && detail?.splits_metric && detail.splits_metric.length > 0 && (
+          <div className={cn("mb-6", tabClass("splits"))}>
+            <h3 className="mb-2 text-sm font-medium uppercase tracking-wide text-[color:var(--color-fg-muted)]">
+              Splits por km
+            </h3>
+            <SplitsTable splits={detail.splits_metric} />
+          </div>
+        )}
+
+        {/* VUELTAS + MEJORES MARCAS — la tabla manda (2fr) y las seis fichas de
+            marcas acompañan (1fr). Las dos son de la pestaña "Vueltas", están
+            pegadas en el DOM y se miran juntas: cuál fue la vuelta buena y qué
+            récord cayó. Sueltas, las marcas son seis fichas de una línea que a
+            1376px se estiran a 450px cada una.
+
+            El `consulta` de fuera, otra vez, es para que el reparto lo decida
+            esta caja y no la ventana: por debajo de 1044px las marcas se quedan
+            sin sitio y se apilan enteras, que es lo correcto. */}
+        <div className={styles.consulta}>
+          <div className={styles.pareja}>
+            {cfg.showLaps &&
+              detail?.laps &&
+              detail.laps.length > 1 &&
+              !cfg.showSwimLengths && (
+                <div className={cn("mb-6", tabClass("vueltas"))}>
+                  <LapsTable
+                    laps={detail.laps as LapRow[]}
+                    discipline={cfg.discipline}
+                    title={`Vueltas (${detail.laps.length})`}
+                  />
+                </div>
+              )}
+
+            {cfg.showBestEfforts &&
+              detail?.best_efforts &&
+              detail.best_efforts.length > 0 && (
+                <div className={cn("mb-6", tabClass("vueltas"))}>
+                  <BestEfforts efforts={detail.best_efforts} />
+                </div>
+              )}
+          </div>
         </div>
-      )}
 
-      {/* Zonas (FC + potencia) → tab "Zonas" */}
-      {(detail?.hr_zone_buckets?.length || detail?.power_zone_buckets?.length) && (
+        {/* ACCIONES DE PANTALLA — últimas en el DOM, arriba a la derecha en
+            escritorio.
+
+            En el teléfono este es su sitio: el pulgar llega al final del
+            documento y ahí están. En un monitor el final del documento está
+            detrás de una gráfica y tres tablas, o sea en ninguna parte. La
+            cabecera pegada del shell no tiene API para acciones de pantalla
+            —hueco conocido, PRIMITIVAS §4— y no se inventa una; la rejilla de
+            `.documento` las coloca en la primera fila sin moverlas del DOM, que
+            además deja el orden de tabulación donde estaba. */}
         <div
           className={cn(
-            "mb-6 grid grid-cols-1 gap-3 lg:grid-cols-2",
-            tabClass("zonas"),
+            "flex flex-wrap items-center gap-2",
+            styles.acciones,
           )}
         >
-          {detail.hr_zone_buckets && detail.hr_zone_buckets.length > 0 && (
-            <ZoneBars
-              buckets={detail.hr_zone_buckets}
-              kind="hr"
-              title="Tiempo en zonas de FC"
-            />
-          )}
-          {cfg.showPower &&
-            detail.power_zone_buckets &&
-            detail.power_zone_buckets.length > 0 && (
-              <ZoneBars
-                buckets={detail.power_zone_buckets}
-                kind="power"
-                title="Tiempo en zonas de potencia"
-              />
-            )}
+          <a
+            href={stravaUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-md bg-[color:var(--color-brand)] px-6 text-base font-medium text-white transition-colors duration-150 hover:bg-[color:var(--color-brand-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-brand)] focus-visible:ring-offset-2"
+          >
+            Ver en Strava
+            <ExternalLink className="size-4" aria-hidden />
+          </a>
+          <form action={`/api/strava/activity/${activity.id}/sync`} method="POST">
+            <Button type="submit" variant="outline" size="lg" formAware>
+              <RefreshCcw className="size-4" aria-hidden />
+              Re-sincronizar
+            </Button>
+          </form>
         </div>
-      )}
-
-      {/* Gráfica de evolución → tab "Zonas" */}
-      {detail?.streams && (
-        <div className={cn("mb-6", tabClass("zonas"))}>
-          <StreamsChart
-            streams={detail.streams}
-            overlay={overlay.length > 0 ? overlay : undefined}
-            discipline={cfg.discipline}
-            markers={intervalMarkers.length > 0 ? intervalMarkers : undefined}
-          />
-          {overlay.length > 0 && (
-            <ComplianceRibbon
-              overlay={overlay}
-              streams={detail.streams}
-              discipline={cfg.discipline}
-            />
-          )}
-          {autoIntervals.length > 0 && (
-            <div className="mt-3">
-              <AutoIntervalsList
-                intervals={autoIntervals}
-                discipline={cfg.discipline}
-              />
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Largos de natación → tab "Splits" */}
-      {cfg.showSwimLengths && swimLengths.length > 0 && (
-        <div className={cn("mb-6", tabClass("splits"))}>
-          <SwimLengths rows={swimLengths} />
-        </div>
-      )}
-
-      {/* Aguas abiertas: métricas GPS en vez de largos → tab "Splits" */}
-      {isOpenWater && (
-        <div className={cn("mb-6", tabClass("splits"))}>
-          <SwimOpenWater
-            distanceM={activity.distance_m}
-            movingTimeS={activity.moving_time_s}
-            avgSpeedMs={activity.average_speed_ms}
-            avgHr={activity.has_heartrate ? activity.average_heartrate : null}
-          />
-        </div>
-      )}
-
-      {/* Splits por km → tab "Splits" */}
-      {cfg.showSplitsKm && detail?.splits_metric && detail.splits_metric.length > 0 && (
-        <div className={cn("mb-6", tabClass("splits"))}>
-          <h3 className="mb-2 text-sm font-medium uppercase tracking-wide text-[color:var(--color-fg-muted)]">
-            Splits por km
-          </h3>
-          <SplitsTable splits={detail.splits_metric} />
-        </div>
-      )}
-
-      {/* Vueltas del dispositivo → tab "Vueltas" */}
-      {cfg.showLaps &&
-        detail?.laps &&
-        detail.laps.length > 1 &&
-        !cfg.showSwimLengths && (
-          <div className={cn("mb-6", tabClass("vueltas"))}>
-            <LapsTable
-              laps={detail.laps as LapRow[]}
-              discipline={cfg.discipline}
-              title={`Vueltas (${detail.laps.length})`}
-            />
-          </div>
-        )}
-
-      {/* Mejores marcas → tab "Vueltas" */}
-      {cfg.showBestEfforts && detail?.best_efforts && detail.best_efforts.length > 0 && (
-        <div className={cn("mb-6", tabClass("vueltas"))}>
-          <BestEfforts efforts={detail.best_efforts} />
-        </div>
-      )}
-
-      <div className="flex flex-wrap items-center gap-2">
-        <a
-          href={stravaUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-md bg-[color:var(--color-brand)] px-6 text-base font-medium text-white transition-colors duration-150 hover:bg-[color:var(--color-brand-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-brand)] focus-visible:ring-offset-2"
-        >
-          Ver en Strava
-          <ExternalLink className="size-4" aria-hidden />
-        </a>
-        <form action={`/api/strava/activity/${activity.id}/sync`} method="POST">
-          <Button type="submit" variant="outline" size="lg" formAware>
-            <RefreshCcw className="size-4" aria-hidden />
-            Re-sincronizar
-          </Button>
-        </form>
       </div>
-    </div>
+    </Page>
   );
 }
 

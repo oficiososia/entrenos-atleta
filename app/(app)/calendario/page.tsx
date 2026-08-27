@@ -23,6 +23,7 @@ import {
   prevYm,
 } from "@/components/calendario/labels";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Page } from "@/components/layout/layouts";
 import styles from "@/components/calendario/calendario.module.css";
 
 /**
@@ -49,6 +50,27 @@ import styles from "@/components/calendario/calendario.module.css";
  * cayó la base de datos» y «no tienes nada» serían el mismo píxel. Con la
  * variante que lanza, el fallo llega hasta aquí y se pinta como fallo (borde
  * rojo, motivo y reintento), nunca como un mes en blanco.
+ *
+ * ── POR QUÉ ESTA PANTALLA NO LLEVA REJILLA (rediseño por ancho) ────────────
+ * El calendario era una de las TRES rutas de la «enfermedad A» del informe:
+ * `.screen` no tenía `max-width` en ninguna parte, así que a 1920px las siete
+ * columnas se repartían 1870px y salían celdas de 268×56 —4,8:1— con un número
+ * de 11px dentro. `<Page>` le pone el freno que le faltaba: tope de 1440px,
+ * centrado, y de 640 para arriba el relleno lateral que crece 24 → 32.
+ *
+ * Y se queda AHÍ, sin `<Deck>` ni `<MainAside>`, que es la decisión que hay
+ * que justificar porque la tentación es evidente —la leyenda parece un
+ * acompañante de manual—. La cuenta lo desaconseja: la columna principal de un
+ * `<MainAside>` a 1440 de ventana mide 741px, y meter ahí las siete columnas
+ * del mes devolvería celdas de ~102px, MÁS ESTRECHAS que las de hoy en tablet.
+ * El mes es una rejilla de siete columnas por definición; encajarlo dentro de
+ * otra rejilla es quitarle el ancho que este rediseño existe para darle. La
+ * leyenda es una tira de píldoras que envuelve sola y no necesita columna.
+ *
+ * Lo que sí cambia de fondo en escritorio es la CELDA, y eso vive donde tiene
+ * que vivir: en `month-grid.tsx` (el par 3/4 de marcas) y en
+ * `calendario.module.css` (la ficha con el nombre del entreno dentro, y los
+ * 96px de fila que la sostienen). Aquí no hay ni una medida.
  */
 
 function parseYm(input: string | undefined): { year: number; month: number } {
@@ -136,7 +158,13 @@ export default async function CalendarPage({
     );
 
   return (
-    <div className={styles.screen}>
+    /* `<Page className={styles.screen}>` y no un `<Page>` con el div dentro:
+       envolverlo dejaría el `padding` de las dos cajas sumándose (12 + 16 a
+       los lados en móvil) y la captura de 390px ya no sería la de la línea
+       base. Es el «error típico» que `PRIMITIVAS.md` §2 avisa: se SUSTITUYE el
+       envoltorio, no se envuelve. `.screen` conserva la columna flex y su
+       relleno de móvil, clavado en la media query del final de su fichero. */
+    <Page className={styles.screen}>
       <header className={styles.head}>
         <div className={styles.headText}>
           <span className={styles.kicker}>Calendario</span>
@@ -191,6 +219,6 @@ export default async function CalendarPage({
           <Legend />
         </>
       )}
-    </div>
+    </Page>
   );
 }

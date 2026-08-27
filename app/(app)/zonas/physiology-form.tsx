@@ -29,46 +29,74 @@ export function PhysiologyForm({ initial }: { initial: PhysiologyInitial }) {
 
   return (
     <form action={formAction} className="flex flex-col gap-4">
-      <NumberField
-        name="ftp_watts"
-        label="FTP (W) — ciclismo"
-        defaultValue={initial.ftp_watts != null ? String(initial.ftp_watts) : ""}
-        placeholder="ej. 245"
-        suffix="W"
-        hint="Functional Threshold Power: potencia que puedes sostener ~1 hora."
-      />
-      <NumberField
-        name="threshold_hr"
-        label="FC umbral (lpm)"
-        defaultValue={
-          initial.threshold_hr != null ? String(initial.threshold_hr) : ""
-        }
-        placeholder="ej. 168"
-        suffix="lpm"
-        hint="Frecuencia cardíaca de tu umbral (LT2 / FC máx sostenible ~1h)."
-      />
-      <NumberField
-        name="max_hr"
-        label="FC máxima (lpm)"
-        defaultValue={initial.max_hr != null ? String(initial.max_hr) : ""}
-        placeholder="ej. 188"
-        suffix="lpm"
-        hint="Pico de pulsaciones que has visto en un test máximo."
-      />
-      <PaceField
-        name="threshold_pace"
-        label="Ritmo umbral — carrera"
-        defaultValue={formatSecondsToMmSs(initial.threshold_pace_s_per_km)}
-        suffix="/ km"
-        hint="Ritmo en mm:ss/km que puedes sostener ~1h."
-      />
-      <PaceField
-        name="css_swim"
-        label="CSS — natación"
-        defaultValue={formatSecondsToMmSs(initial.css_swim_s_per_100m)}
-        suffix="/ 100m"
-        hint="Critical Swim Speed: ritmo mm:ss/100m sostenible."
-      />
+      {/* ── LOS CINCO CAMPOS, EN DOS COLUMNAS A PARTIR DE 640px ─────────────
+          Este formulario no tenía UNA SOLA variante por ancho, y era el sitio
+          donde más se notaba: son cinco cifras cortas —«245», «168», «188»,
+          «4:15», «1:35»— y cada `<input>` se estiraba a casi 600px dentro del
+          `max-w-2xl` de la página. Un riel de medio metro de píxeles para
+          escribir tres dígitos, con el cursor perdido en el extremo izquierdo
+          y el sufijo («W», «lpm») a un palmo de distancia.
+
+          El reparto en dos columnas los deja en ~274px dentro del `<Prose>`
+          que la página pone alrededor (605px de tarjeta menos su relleno), y
+          ~365px en tablet. Doscientos setenta y cuatro es el ancho de un campo
+          numérico honrado: la cifra, su sufijo pegado y el ojo sin viajar.
+
+          Dos columnas CLAVADAS y no una rejilla auto-regulada con
+          `--layout-grid-min`: ese token (220px) está calibrado para piezas de
+          UNA LÍNEA, y estos campos son tres —etiqueta, campo y la frase de
+          ayuda—, así que a 220px la ayuda se parte en tres renglones y el
+          formulario se vuelve una pared de texto. Cinco campos en dos columnas
+          dejan la quinta fila a medias, con el hueco a la derecha del CSS de
+          natación; ordenarlos para «cuadrar» habría cambiado el orden de
+          lectura en móvil, que es el que la línea base fija.
+
+          `grid` con una columna y `gap-4` es exactamente lo que pintaba el
+          `flex flex-col gap-4` que había: a 390px no se mueve un píxel. */}
+      <div className="grid gap-4 sm:grid-cols-2">
+        <NumberField
+          name="ftp_watts"
+          label="FTP (W) — ciclismo"
+          defaultValue={
+            initial.ftp_watts != null ? String(initial.ftp_watts) : ""
+          }
+          placeholder="ej. 245"
+          suffix="W"
+          hint="Functional Threshold Power: potencia que puedes sostener ~1 hora."
+        />
+        <NumberField
+          name="threshold_hr"
+          label="FC umbral (lpm)"
+          defaultValue={
+            initial.threshold_hr != null ? String(initial.threshold_hr) : ""
+          }
+          placeholder="ej. 168"
+          suffix="lpm"
+          hint="Frecuencia cardíaca de tu umbral (LT2 / FC máx sostenible ~1h)."
+        />
+        <NumberField
+          name="max_hr"
+          label="FC máxima (lpm)"
+          defaultValue={initial.max_hr != null ? String(initial.max_hr) : ""}
+          placeholder="ej. 188"
+          suffix="lpm"
+          hint="Pico de pulsaciones que has visto en un test máximo."
+        />
+        <PaceField
+          name="threshold_pace"
+          label="Ritmo umbral — carrera"
+          defaultValue={formatSecondsToMmSs(initial.threshold_pace_s_per_km)}
+          suffix="/ km"
+          hint="Ritmo en mm:ss/km que puedes sostener ~1h."
+        />
+        <PaceField
+          name="css_swim"
+          label="CSS — natación"
+          defaultValue={formatSecondsToMmSs(initial.css_swim_s_per_100m)}
+          suffix="/ 100m"
+          hint="Critical Swim Speed: ritmo mm:ss/100m sostenible."
+        />
+      </div>
 
       {state?.ok === true && state.blocked === 0 && (
         <div className="flex items-center gap-2 rounded-md border border-[color:var(--color-success)]/30 bg-[color:var(--color-success)]/10 px-3 py-2 text-sm text-[color:var(--color-success-text)]">
@@ -84,7 +112,12 @@ export function PhysiologyForm({ initial }: { initial: PhysiologyInitial }) {
       {state?.ok === true && state.blocked > 0 && (
         <div className="flex items-start gap-2 rounded-md border border-[color:var(--color-warning)]/30 bg-[color:var(--color-warning)]/10 px-3 py-2 text-sm text-[color:var(--color-warning-text)]">
           <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
-          <span>
+          {/* 60ch sobre el texto, no sobre la caja: el aviso son ~155
+              caracteres y el `<Prose>` que la página pone alrededor mide 708px
+              reales, donde a un `text-sm` le caben ~100 por línea. El `ch`
+              solo cuenta caracteres bien si vive donde vive el texto — ver la
+              nota larga de `page.tsx`. */}
+          <span className="sm:max-w-[var(--layout-measure-desc)]">
             Umbrales guardados, pero el TSS no se pudo escribir en{" "}
             {state.blocked}{" "}
             {state.blocked === 1 ? "actividad" : "actividades"}. Es un problema
@@ -96,7 +129,15 @@ export function PhysiologyForm({ initial }: { initial: PhysiologyInitial }) {
       {state?.ok === false && (
         <div className="flex items-center gap-2 rounded-md border border-[color:var(--color-danger)]/30 bg-[color:var(--color-danger)]/10 px-3 py-2 text-sm text-[color:var(--color-danger-text)]">
           <AlertCircle className="size-4" aria-hidden />
-          {state.error}
+          {/* El mensaje viene de la acción de servidor y puede tener el largo
+              que quiera, así que se envuelve para poder acotarlo: un texto
+              suelto dentro de un flex es un ítem anónimo y no admite clase.
+              Envolverlo no mueve nada —un ítem anónimo ya se comporta como
+              ítem de flex— y a cambio deja de poder pasarse de 90 caracteres
+              cuando la acción devuelva un motivo largo. */}
+          <span className="sm:max-w-[var(--layout-measure-desc)]">
+            {state.error}
+          </span>
         </div>
       )}
 

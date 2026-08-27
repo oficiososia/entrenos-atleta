@@ -1,5 +1,6 @@
 import { CalendarRange } from "lucide-react";
 
+import { Page, Prose } from "@/components/layout/layouts";
 import { requireAthlete, type Athlete } from "@/lib/auth";
 
 import { FormularioMiSemana, type ValoresIniciales } from "./formulario";
@@ -69,20 +70,28 @@ export default async function MiSemanaPage() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-2xl px-4 py-6">
+    <Page>
       <header className="mb-8 flex items-center gap-3">
         <div className="flex size-10 items-center justify-center rounded-lg bg-[color:var(--color-brand-soft)]">
           <CalendarRange className="size-5 text-[color:var(--color-brand)]" aria-hidden />
         </div>
         <div>
           <h1 className="text-2xl font-semibold text-[color:var(--color-fg)]">Mi semana</h1>
-          <p className="text-sm text-[color:var(--color-fg-subtle)]">
+          {/* 60ch (`--layout-measure-desc`), el mismo tope que la descripción
+              de `/objetivos` y `/perfil`. Son 54 caracteres, así que hoy no
+              muerde ni a 834 ni a 1440; está para que no pueda morder mañana.
+              En `sm:` para no tocar el móvil, donde solo hay 358px. */}
+          <p className="text-sm text-[color:var(--color-fg-subtle)] sm:max-w-[var(--layout-measure-desc)]">
             Cuánto y cuándo puedes entrenar. De aquí sale tu plan.
           </p>
         </div>
       </header>
 
-      <FormularioMiSemana iniciales={iniciales} />
-    </div>
+      {/* El formulario va en `<Prose>`. El porqué largo está en el propio
+          `formulario.tsx`, junto a las medidas de sus controles. */}
+      <Prose>
+        <FormularioMiSemana iniciales={iniciales} />
+      </Prose>
+    </Page>
   );
 }

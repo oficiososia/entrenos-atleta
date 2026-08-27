@@ -1,0 +1,250 @@
+/**
+ * Las cuatro primitivas de composición del rediseño por ancho de pantalla:
+ * `<Page>`, `<Deck>`, `<MainAside>` y `<Prose>`.
+ *
+ * Por qué existen, en una frase: hasta hoy cada una de las catorce rutas
+ * escribía su propia maqueta con clases sueltas (`mx-auto w-full max-w-2xl
+ * px-4 py-6`, repetido diecisiete veces con dos anchos distintos), y el
+ * resultado medido fue que ni siquiera el esqueleto de carga coincidía con las
+ * páginas que cubre. Aquí ese ancho se decide UNA vez.
+ *
+ * ─────────────────────────────────────────────────────────────────────────
+ * LA INVARIANTE, dicha antes que nada: POR DEBAJO DE 640px NO SE TOCA NADA.
+ * ─────────────────────────────────────────────────────────────────────────
+ * El móvil es lo que el atleta usa de verdad y ya está calibrado (contraste
+ * medido token a token, suelo táctil de 44px, insets de seguridad). No entra
+ * en esta obra. Por eso el bloque base de cada primitiva reproduce EXACTAMENTE
+ * lo que las rutas pintan hoy —`px-4 py-6` y ningún tope de ancho, porque un
+ * `max-w-2xl` de 672px nunca llega a morder en una pantalla de 390px— y todo
+ * lo demás vive dentro de un `@media (min-width: …)`.
+ *
+ * Solo hay dos fronteras, 640 y 1024, y son las que
+ * `components/agenda/agenda.module.css` ya usaba en sus 20 media queries. No
+ * se inventa ninguna: un eje con cinco cortes es un eje que nadie verifica
+ * entero.
+ *
+ * ─────────────────────────────────────────────────────────────────────────
+ * NINGUNA ACEPTA UN ANCHO POR PARÁMETRO
+ * ─────────────────────────────────────────────────────────────────────────
+ * Ni prop, ni variante, ni `className` con un `max-w-*` colado dentro. En
+ * cuanto una ruta puede decidir su propio ancho vuelve el problema que estas
+ * primitivas existen para cerrar. Si a una pantalla le hace falta una medida
+ * que aquí no está, se pide; no se añade por la puerta de atrás.
+ */
+
+/* ═══════════════════════════════════════════════════════════════════ Page */
+/**
+ * `<Page>` — el lienzo de una ruta. Envuelve TODA ruta, sin excepción.
+ *
+ * Hace dos trabajos OPUESTOS a la vez, y esto es lo que la auditoría obligó a
+ * entender antes de escribir una línea:
+ *
+ *  · FRENA a las tres rutas que hoy se estiran sin freno (`/`, `/calendario`
+ *    y `/coach` no tienen `max-width` en ninguna parte: a 1920px la
+ *    descripción del hero da ~250 caracteres por línea y el botón «Marcar
+ *    hecho» mide ~1800px).
+ *  · SUELTA a las once que hoy se ahogan en `max-w-2xl` / `max-w-3xl` y dejan
+ *    336px de canalón muerto POR LADO a 1440px. Ahí el trabajo no es acotar
+ *    sino repartir en rejilla y ganar densidad.
+ *
+ * El relleno crece con la pantalla, con una decisión deliberada: el relleno
+ * VERTICAL se queda clavado en 24px en los tres escalones. Los 24px son los
+ * que las once rutas pintan hoy (`py-6`) —así que a 390px no se mueve un
+ * píxel— y una página cuyo aire de arriba ENCOGE según crece la ventana se
+ * lee como un fallo, no como un diseño. Lo que crece es el relleno LATERAL:
+ * 16 → 24 → 32px, y el 32 no es un número elegido hoy sino el que
+ * `agenda.module.css:13` ya fijaba para ≥1024px.
+ */
+.page {
+  width: 100%;
+  /* `margin-inline: auto` desde el primer píxel: hoy ya lo hacen las rutas con
+   * `mx-auto`, y sin tope de ancho no centra nada — es un no-op en móvil que
+   * evita tener que volver a declararlo dentro de la media query. */
+  margin-inline: auto;
+  padding: 24px 16px;
+}
+
+@media (min-width: 640px) {
+  .page {
+    padding-inline: 24px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .page {
+    /* El tope incluye el relleno (`box-sizing: border-box`, que Tailwind pone
+     * a todo): el contenido útil son 1440 − 64 = 1376px como máximo. Así se
+     * cumple al pie de la letra el «ningún elemento más ancho de 1440px». */
+    max-width: var(--layout-page-max);
+    padding-inline: 32px;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════ Deck */
+/**
+ * `<Deck>` — una baraja de tarjetas IGUALES: 1 columna en móvil, 2 en tablet,
+ * 3 en escritorio. Es la primitiva que convierte las once rutas de columna
+ * única en algo que aprovecha el monitor.
+ *
+ * El hueco de 12px en móvil no es un número nuevo: es el `gap-3` que la app ya
+ * usa en 34 listas de tarjetas (frente a 15 con `gap-4`), así que una ruta que
+ * cambie su `flex flex-col gap-3` por `<Deck>` no mueve un píxel a 390px.
+ *
+ * LA REGLA QUE SALVA LAS GRÁFICAS vive aquí: una gráfica NUNCA va suelta a
+ * ancho de `<Page>`, va siempre dentro de una columna de esta rejilla. Medido
+ * con la barra lateral puesta, la columna MÁS ANCHA que llega a dar el
+ * `<Deck>` son 476px (a 1280 de ventana, donde caben dos) — muy por debajo del
+ * techo de 760px, o sea que la rejilla PROTEGE a las gráficas por
+ * construcción, a cualquier ancho. Ensanchar una gráfica a una sola columna de
+ * 1440px sería peor que no tocar nada.
+ */
+.deck {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+/**
+ * Sin esto, cualquier hijo con contenido que no sabe encogerse —una tabla, un
+ * `<pre>`, una palabra larga sin guiones, un SVG con ancho intrínseco— revienta
+ * su columna hacia fuera. Es el `min-width: auto` por defecto de los ítems de
+ * rejilla, y es la causa número uno de que una maqueta de tres columnas
+ * aparezca de pronto con barra de scroll horizontal. Se apaga una vez, aquí,
+ * en vez de que cada ruta lo descubra por su cuenta.
+ */
+.deck > * {
+  min-width: 0;
+}
+
+@media (min-width: 640px) {
+  .deck {
+    /* `minmax(0, 1fr)` y no `1fr` a secas por la misma razón que el
+     * `min-width: 0` de arriba: `1fr` es en realidad `minmax(auto, 1fr)`. */
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+}
+
+/**
+ * En escritorio la rejilla se AUTORREGULA en vez de clavar tres columnas.
+ *
+ * El contrato pide «3 columnas» a partir de 1024px, y clavarlas tiene un
+ * precio que solo se ve haciendo la cuenta: a 1024px de ventana, con la barra
+ * lateral de 240px descontada y los 32px de relleno de `<Page>`, quedan 720px
+ * de contenido, y tres columnas con dos huecos de 24 dejan tarjetas de 224px.
+ * Doscientos veinticuatro píxeles para un título, una cifra y una etiqueta. Y
+ * 1024-1200 no es un ancho de laboratorio: es media pantalla de un portátil.
+ *
+ * Con `auto-fill` el número de columnas lo decide el ancho disponible, y las
+ * tres del contrato pasan de ser una obligación a ser un TECHO — que además se
+ * cierra solo: cuatro columnas pedirían 4×340 + 3×24 = 1432px y el tope de
+ * `<Page>` deja el contenido en 1376px como mucho. Medido, con los huecos de
+ * 24px puestos:
+ *
+ *     ventana    1024    1200    1280    1440    1680    1920
+ *     columnas   2×348   2×436   2×476   3×363   3×443   3×443
+ *
+ * El mínimo NO son los 220px de `.steps` (`agenda.module.css:530`), y ese fue
+ * el punto delicado de esta decisión: aquel número está calibrado para piezas
+ * de una línea, y aplicado aquí devuelve exactamente las mismas tres columnas
+ * de 224px que se querían evitar, además de desmandarse a cinco columnas de
+ * 256px en un monitor grande. Se mina el MECANISMO —que es lo que ese fichero
+ * tenía bien resuelto— y no la cifra. La tabla entera, en
+ * `--layout-deck-min` (app/globals.css).
+ */
+@media (min-width: 1024px) {
+  .deck {
+    grid-template-columns: repeat(
+      auto-fill,
+      minmax(var(--layout-deck-min), 1fr)
+    );
+    gap: 24px;
+  }
+}
+
+/* ══════════════════════════════════════════════════════════════ MainAside */
+/**
+ * `<MainAside>` — cuando una pieza MANDA y otra ACOMPAÑA: el detalle de una
+ * actividad y su ficha de datos, la gráfica y su leyenda, el formulario y su
+ * ayuda. Apilado por debajo de 1024px (primero la principal), 2fr/1fr a
+ * partir de ahí.
+ *
+ * AVISO MEDIDO, y es el punto donde el contrato se muerde la cola: la columna
+ * principal cruza el techo de 760px de las gráficas por encima de ~1468px de
+ * ventana. Con la barra lateral de 240px descontada y el tope de `<Page>`
+ * puesto, la principal mide 464px a 1024 de ventana, 741px a 1440 y 901px a
+ * 1920. Los 901px pasan del techo. Una gráfica dentro de la columna principal
+ * de un `<MainAside>` necesita, ADEMÁS, su propio
+ * `max-width: var(--layout-chart-max)`. Dentro de un `<Deck>` no hace falta.
+ */
+.mainAside {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+.mainAside > * {
+  min-width: 0;
+}
+
+@media (min-width: 640px) {
+  .mainAside {
+    /* Sigue apilado —el contrato solo abre las dos columnas a partir de
+     * 1024— pero el hueco acompaña al del `<Deck>` para que dos secciones de
+     * la misma página no respiren distinto. */
+    gap: 16px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .mainAside {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    gap: 24px;
+    /* `start` y no el `stretch` por defecto: el acompañante casi siempre es
+     * más corto que la pieza principal, y estirado hasta igualar su altura se
+     * convierte en una caja medio vacía con el contenido flotando arriba. */
+    align-items: start;
+  }
+}
+
+/* ══════════════════════════════════════════════════════════════════ Prose */
+/**
+ * `<Prose>` — texto seguido y formularios. Lo único que hace es poner un techo
+ * a la MEDIDA de lectura a partir de 640px.
+ *
+ * ESE 640 ES UNA CORRECCIÓN DEL 27-ago; antes ponía 1024. El fallo se vio en
+ * `/privacidad`: seguir la primitiva al pie de la letra la EMPEORABA en tablet.
+ * Entre 640 y 1023 `<Prose>` no ponía techo ninguno, y el lienzo de `<Page>` a
+ * 834px da 786px útiles → 127 caracteres por línea. El `max-w-2xl` (672px) que
+ * `<Prose>` venía a sustituir frenaba mejor que su sustituto justo en ese
+ * tramo. Una primitiva que en un escalón entero es peor que lo que reemplaza
+ * no es una primitiva: es una regresión con nombre bonito.
+ *
+ * La medida en sí también se recalibró (68ch → 48ch); el porqué, con las tres
+ * mediciones independientes que lo destaparon, está en `app/globals.css` sobre
+ * `--layout-measure`.
+ *
+ * La regla que cumple es dura y no admite excepciones: ninguna línea de texto
+ * por encima de 90 caracteres. Sin esto, la misma pantalla que a 390px se lee
+ * de maravilla da ~230 caracteres por línea a 1920px, que es literalmente lo
+ * que hoy hace `/coach` con sus burbujas al 82%.
+ *
+ * NO se centra a sí mismo. Vive DENTRO de `<Page>`, que ya está centrado, y
+ * una columna de texto alineada a la izquierda de su lienzo deja sitio a su
+ * derecha para lo que la ruta quiera poner al lado. Centrarlo aquí sería una
+ * decisión que la ruta ya no podría deshacer.
+ */
+.prose {
+  /* Declaración deliberadamente no-op: `none` es el valor por defecto de
+   * `max-width`. Está para que por debajo de 640px la clase exista y no
+   * pinte NADA —el ancho es libre, exactamente como en el móvil de hoy— sin
+   * dejar la regla vacía, que algunos minificadores eliminan y con ella el
+   * nombre de clase que el CSS module tiene que exportar. */
+  max-width: none;
+}
+
+@media (min-width: 640px) {
+  .prose {
+    max-width: var(--layout-measure);
+  }
+}

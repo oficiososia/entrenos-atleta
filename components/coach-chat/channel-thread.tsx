@@ -17,11 +17,17 @@
  *   (3.25:1), que cae por debajo de AA. Se corrije aquí y no en el diseño.
  *
  * - Auto-scroll al fondo cuando la lista crece (mensaje nuevo por Realtime).
+ *
+ * Los estilos viven en `coach-chat.module.css`. El lado de la burbuja, que era
+ * un ternario `mine ?` dentro de `style={{}}`, es ahora un par de
+ * modificadores (`rowMine`/`rowTheirs`, `bubbleMine`/`bubbleTheirs`).
  */
 
 import * as React from "react";
 
 import type { ChannelMessage, MessageSenderRole } from "@/lib/athlete/messages";
+
+import styles from "./coach-chat.module.css";
 
 /* ─── Helpers de fecha ────────────────────────────────────────────────────── */
 
@@ -95,14 +101,7 @@ export function ChannelThread({ messages, viewerRole }: ChannelThreadProps) {
         className="flex flex-1 items-center justify-center p-6 text-center"
         role="status"
       >
-        <p
-          style={{
-            maxWidth: "22rem",
-            fontSize: "13px",
-            lineHeight: 1.5,
-            color: "var(--color-fg-muted)",
-          }}
-        >
+        <p className={styles.emptyText}>
           Aún no tienes mensajes con tu entrenador. Escribe abajo para empezar.
         </p>
       </div>
@@ -110,121 +109,39 @@ export function ChannelThread({ messages, viewerRole }: ChannelThreadProps) {
   }
 
   return (
-    <ol
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        gap: "8px",
-        padding: "14px 16px",
-        margin: 0,
-        listStyle: "none",
-      }}
-    >
+    <ol className={styles.list}>
       {items.map(({ message: m, day, showDay }) => {
         const mine = m.sender_role === viewerRole;
 
         return (
           <React.Fragment key={m.id}>
             {showDay && day ? (
-              <li
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "8px",
-                  margin: "4px 0",
-                }}
-                aria-hidden="true"
-              >
-                <span
-                  style={{
-                    height: "1px",
-                    flex: 1,
-                    background: "var(--color-border)",
-                  }}
-                />
-                <span
-                  style={{
-                    fontSize: "10px",
-                    textTransform: "uppercase",
-                    letterSpacing: "0.06em",
-                    color: "var(--color-fg-subtle)",
-                  }}
-                >
-                  {day}
-                </span>
-                <span
-                  style={{
-                    height: "1px",
-                    flex: 1,
-                    background: "var(--color-border)",
-                  }}
-                />
+              <li className={styles.daySep} aria-hidden="true">
+                <span className={styles.dayRule} />
+                <span className={styles.dayLabel}>{day}</span>
+                <span className={styles.dayRule} />
               </li>
             ) : null}
 
             <li
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                gap: "3px",
-                maxWidth: "82%",
-                alignItems: mine ? "flex-end" : "flex-start",
-                alignSelf: mine ? "flex-end" : "flex-start",
-              }}
+              className={`${styles.row} ${mine ? styles.rowMine : styles.rowTheirs}`}
             >
               {/* Etiqueta de autor + hora */}
-              <span
-                style={{
-                  fontSize: "10px",
-                  textTransform: "uppercase",
-                  letterSpacing: "0.05em",
-                  color: "var(--color-fg-subtle)",
-                }}
-              >
+              <span className={styles.meta}>
                 {mine ? "Tú" : "Tu entrenador"}
                 {m.created_at ? ` · ${formatStamp(m.created_at)}` : null}
               </span>
 
               {/* Burbuja */}
               <div
-                style={{
-                  padding: "10px 13px",
-                  borderRadius: mine
-                    ? "14px 14px 4px 14px"
-                    : "14px 14px 14px 4px",
-                  background: mine
-                    ? "var(--color-brand-soft)"
-                    : "var(--color-surface)",
-                  border: mine ? "none" : "1px solid var(--color-border)",
-                  color: "var(--color-fg)",
-                }}
+                className={`${styles.bubble} ${mine ? styles.bubbleMine : styles.bubbleTheirs}`}
               >
                 {/* Sesión anclada: mostrar indicador */}
                 {m.assignment_id ? (
-                  <div
-                    style={{
-                      marginBottom: "6px",
-                      paddingLeft: "8px",
-                      borderLeft: "2px solid var(--color-brand-text)",
-                      fontSize: "11px",
-                      color: "var(--color-fg-muted)",
-                    }}
-                  >
-                    Sesión asociada
-                  </div>
+                  <div className={styles.pinned}>Sesión asociada</div>
                 ) : null}
 
-                <p
-                  style={{
-                    margin: 0,
-                    fontSize: "13.5px",
-                    lineHeight: 1.45,
-                    whiteSpace: "pre-wrap",
-                    wordBreak: "break-word",
-                  }}
-                >
-                  {m.body}
-                </p>
+                <p className={styles.body}>{m.body}</p>
               </div>
             </li>
           </React.Fragment>

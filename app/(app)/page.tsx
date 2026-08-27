@@ -24,6 +24,7 @@ import {
 } from "@/lib/athlete/goal-events";
 import { getAthleteZones } from "@/lib/athlete/zones-queries";
 import { exigenciaPrincipal, type Exigencia } from "@/lib/rutas/exigencia";
+import { Page } from "@/components/layout/layouts";
 import { GoalCard } from "@/components/agenda/goal-card";
 import { AvisoMiSemana } from "@/components/hoy/aviso-mi-semana";
 import { BannerDondeEntrenar } from "@/components/hoy/banner-donde-entrenar";
@@ -95,12 +96,12 @@ async function HoyContent({ filterDate }: { filterDate: string | null }) {
     unstable_rethrow(e);
     console.error("[HoyPage] carga fallida", e);
     return (
-      <div className={styles.body}>
+      <Page className={styles.body}>
         <PageHead phaseLabel={null} />
         <HoyLoadError
           detail={e instanceof Error ? e.message : undefined}
         />
-      </div>
+      </Page>
     );
   }
 
@@ -129,7 +130,12 @@ async function HoyContent({ filterDate }: { filterDate: string | null }) {
   );
 
   return (
-    <div className={styles.body}>
+    // `<Page>` es la primitiva que envuelve las catorce rutas: aporta el tope
+    // de 1440px, el centrado y el relleno lateral que crece con la pantalla.
+    // `styles.body` viaja como `className` porque lo que sigue siendo de
+    // «Hoy» —la columna y su aire de 14px— no es asunto de la primitiva. El
+    // porqué del relleno, en la cabecera de `.body` en hoy.module.css.
+    <Page className={styles.body}>
       <PageHead phaseLabel={view.phaseLabel ?? view.weekRange} />
 
       {/* Antes que nada: si el plan se esta calculando con horas inventadas,
@@ -148,7 +154,7 @@ async function HoyContent({ filterDate }: { filterDate: string | null }) {
           {pmc}
         </HoyScreen>
       )}
-    </div>
+    </Page>
   );
 }
 
@@ -380,7 +386,18 @@ async function MiniPmcSection({ athleteId }: { athleteId: string }) {
           Ver PMC completa →
         </Link>
       </div>
-      <PmcChart points={pmcPoints} variant="mini" />
+      {/* El envoltorio existe SOLO para ponerle techo al dibujo. `pmc-chart`
+          es un SVG con `viewBox` de 720 y `preserveAspectRatio="none"`, o sea
+          que al ensancharlo no escala: se ESTIRA en horizontal y solo en
+          horizontal — letras al doble de ancho, trazos verticales al doble de
+          grosor. Medido antes del rediseño, a 1440px de ventana esta gráfica
+          recibía 1168px, 1,6× el techo de 760 que el contrato le pone a
+          cualquier gráfica. El tope va aquí y no en `.pmcCard` para que la
+          tarjeta siga llenando su columna y lo único que se plante sea el
+          dibujo. Ver `.pmcChart` en hoy.module.css. */}
+      <div className={styles.pmcChart}>
+        <PmcChart points={pmcPoints} variant="mini" />
+      </div>
     </section>
   );
 }

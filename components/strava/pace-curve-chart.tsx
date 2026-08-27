@@ -1,9 +1,12 @@
 import Link from "next/link";
 import { Trophy } from "lucide-react";
 
+import { cn } from "@/lib/utils";
 import { EmptyState } from "@/components/ui/empty-state";
 import { formatTimePrecise } from "@/lib/strava/format";
 import type { AggregatedBestEffort } from "@/lib/strava/best-efforts-aggregate";
+
+import styles from "./strava.module.css";
 
 /**
  * Curva tiempo↔distancia para mejores marcas (running). Server SVG inline.
@@ -96,127 +99,144 @@ export function PaceCurveChart({
   }
 
   return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[2fr_1fr]">
-      <svg
-        viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-        className="w-full"
-        role="img"
-        aria-label="Curva de mejores marcas por distancia"
-      >
-        {yTicks.map((s, i) => {
-          const y = yOf(s);
-          return (
-            <g key={`y-${i}`}>
-              <line
-                x1={PAD_LEFT}
-                x2={WIDTH - PAD_RIGHT}
-                y1={y}
-                y2={y}
-                stroke="var(--color-border)"
-                strokeWidth="0.5"
-                strokeDasharray="2 3"
-              />
-              <text
-                x={PAD_LEFT - 6}
-                y={y + 3}
-                textAnchor="end"
-                fontSize="10"
-                fill="var(--color-fg-subtle)"
-              >
-                {formatTimePrecise(s)}
-              </text>
-            </g>
-          );
-        })}
+    /* El `lg:grid-cols-[2fr_1fr]` que había aquí disparaba por VENTANA: a
+     * 1024px de pantalla se abría la lista lateral aunque la gráfica estuviera
+     * metida en una columna de 700px, y la lista se comía un tercio del dibujo
+     * justo cuando menos sitio sobraba. Ahora la pregunta la hace la CAJA
+     * (`@container`), y el umbral —660px— está calculado para que el dibujo
+     * nunca baje de los ~430px que tiene en un teléfono. Detalle en
+     * `strava.module.css`.
+     *
+     * Son dos divs porque un elemento no puede consultar su propio ancho: el
+     * de fuera es el contenedor, el de dentro la rejilla que responde. */
+    <div className={styles.consulta}>
+      <div className={styles.partidoMarcas}>
+        {/* Techo de 760px. Sin él, a 1920px de ventana esta columna llega a 880px
+            y el SVG escala entero con ella: el texto de los ejes, que va en
+            unidades de viewBox, pasaría de ~10 a ~12px y la altura de 280 a 342.
+            Aquí el techo puede ir en el propio `<svg>` porque esta gráfica no
+            tiene puntero ni tooltip que posicionar contra una caja. */}
+        <svg
+          viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+          className={cn("w-full", styles.grafica)}
+          role="img"
+          aria-label="Curva de mejores marcas por distancia"
+        >
+          {yTicks.map((s, i) => {
+            const y = yOf(s);
+            return (
+              <g key={`y-${i}`}>
+                <line
+                  x1={PAD_LEFT}
+                  x2={WIDTH - PAD_RIGHT}
+                  y1={y}
+                  y2={y}
+                  stroke="var(--color-border)"
+                  strokeWidth="0.5"
+                  strokeDasharray="2 3"
+                />
+                <text
+                  x={PAD_LEFT - 6}
+                  y={y + 3}
+                  textAnchor="end"
+                  fontSize="10"
+                  fill="var(--color-fg-subtle)"
+                >
+                  {formatTimePrecise(s)}
+                </text>
+              </g>
+            );
+          })}
 
-        <line
-          x1={PAD_LEFT}
-          x2={WIDTH - PAD_RIGHT}
-          y1={HEIGHT - PAD_BOTTOM}
-          y2={HEIGHT - PAD_BOTTOM}
-          stroke="var(--color-border)"
-          strokeWidth="1"
-        />
-        {xTicks.map((e) => {
-          const x = xOf(e.distance_m);
-          return (
-            <g key={`x-${e.distance_m}`}>
-              <line
-                x1={x}
-                x2={x}
-                y1={HEIGHT - PAD_BOTTOM}
-                y2={HEIGHT - PAD_BOTTOM + 4}
-                stroke="var(--color-border)"
-                strokeWidth="1"
-              />
-              <text
-                x={x}
-                y={HEIGHT - PAD_BOTTOM + 16}
-                textAnchor="middle"
-                fontSize="10"
-                fill="var(--color-fg-subtle)"
+          <line
+            x1={PAD_LEFT}
+            x2={WIDTH - PAD_RIGHT}
+            y1={HEIGHT - PAD_BOTTOM}
+            y2={HEIGHT - PAD_BOTTOM}
+            stroke="var(--color-border)"
+            strokeWidth="1"
+          />
+          {xTicks.map((e) => {
+            const x = xOf(e.distance_m);
+            return (
+              <g key={`x-${e.distance_m}`}>
+                <line
+                  x1={x}
+                  x2={x}
+                  y1={HEIGHT - PAD_BOTTOM}
+                  y2={HEIGHT - PAD_BOTTOM + 4}
+                  stroke="var(--color-border)"
+                  strokeWidth="1"
+                />
+                <text
+                  x={x}
+                  y={HEIGHT - PAD_BOTTOM + 16}
+                  textAnchor="middle"
+                  fontSize="10"
+                  fill="var(--color-fg-subtle)"
+                >
+                  {fmtDistance(e.distance_m)}
+                </text>
+              </g>
+            );
+          })}
+
+          <path
+            d={d}
+            fill="none"
+            stroke="var(--color-brand)"
+            strokeWidth="2"
+          />
+
+          {efforts.map((e) => {
+            const cx = xOf(e.distance_m);
+            const cy = yOf(e.best_seconds);
+            const tooltip = `${fmtDistance(e.distance_m)} · ${formatTimePrecise(e.best_seconds)} · ${fmtDate(e.achieved_at)}`;
+            return (
+              <Link
+                key={`pt-${e.distance_m}`}
+                href={`/strava/actividad/${e.activity_id}`}
+                aria-label={tooltip}
               >
+                <circle
+                  cx={cx}
+                  cy={cy}
+                  r="4"
+                  fill="var(--color-brand)"
+                  stroke="var(--color-bg)"
+                  strokeWidth="1.5"
+                >
+                  <title>{tooltip}</title>
+                </circle>
+              </Link>
+            );
+          })}
+        </svg>
+
+        <ul className="flex flex-col gap-1 text-xs">
+          {efforts.map((e) => (
+            <li
+              key={`row-${e.distance_m}`}
+              className="flex items-center justify-between gap-2 rounded-md border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-3 py-2"
+            >
+              <span className="w-12 font-semibold text-[color:var(--color-fg)]">
                 {fmtDistance(e.distance_m)}
-              </text>
-            </g>
-          );
-        })}
-
-        <path
-          d={d}
-          fill="none"
-          stroke="var(--color-brand)"
-          strokeWidth="2"
-        />
-
-        {efforts.map((e) => {
-          const cx = xOf(e.distance_m);
-          const cy = yOf(e.best_seconds);
-          const tooltip = `${fmtDistance(e.distance_m)} · ${formatTimePrecise(e.best_seconds)} · ${fmtDate(e.achieved_at)}`;
-          return (
-            <Link
-              key={`pt-${e.distance_m}`}
-              href={`/strava/actividad/${e.activity_id}`}
-              aria-label={tooltip}
-            >
-              <circle
-                cx={cx}
-                cy={cy}
-                r="4"
-                fill="var(--color-brand)"
-                stroke="var(--color-bg)"
-                strokeWidth="1.5"
+              </span>
+              <Link
+                href={`/strava/actividad/${e.activity_id}`}
+                className="flex-1 truncate text-[color:var(--color-fg-muted)] hover:text-[color:var(--color-fg)] hover:underline"
               >
-                <title>{tooltip}</title>
-              </circle>
-            </Link>
-          );
-        })}
-      </svg>
-
-      <ul className="flex flex-col gap-1 text-xs">
-        {efforts.map((e) => (
-          <li
-            key={`row-${e.distance_m}`}
-            className="flex items-center justify-between gap-2 rounded-md border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-3 py-2"
-          >
-            <span className="w-12 font-semibold text-[color:var(--color-fg)]">
-              {fmtDistance(e.distance_m)}
-            </span>
-            <Link
-              href={`/strava/actividad/${e.activity_id}`}
-              className="flex-1 truncate text-[color:var(--color-fg-muted)] hover:text-[color:var(--color-fg)] hover:underline"
-            >
-              <span className="tabular-nums">
-                {formatTimePrecise(e.best_seconds)}
-              </span>
-              <span className="ml-1 text-[10px] text-[color:var(--color-fg-subtle)]">
-                {fmtDate(e.achieved_at)}
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
+                <span className="tabular-nums">
+                  {formatTimePrecise(e.best_seconds)}
+                </span>
+                <span className="ml-1 text-[10px] text-[color:var(--color-fg-subtle)]">
+                  {fmtDate(e.achieved_at)}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
     </div>
   );
 }

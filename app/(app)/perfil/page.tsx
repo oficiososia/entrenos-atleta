@@ -9,6 +9,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import { Deck, Page } from "@/components/layout/layouts";
 import { requireAthlete, type Athlete } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { fetchMyGoalEvents } from "@/lib/athlete/goal-events";
@@ -186,6 +187,33 @@ function estadoObjetivos(
 
 /* ── Página ──────────────────────────────────────────────────────────────── */
 
+/**
+ * ─────────────────────────────────────────────────────────────────────────
+ * POR QUÉ ESTA PANTALLA SE COMPONE ASÍ (rediseño por ancho, fase de rutas)
+ * ─────────────────────────────────────────────────────────────────────────
+ * «Mi perfil» padecía la «enfermedad B» del informe: no se estiraba, se
+ * ahogaba. Todo vivía dentro de un `mx-auto w-full max-w-2xl` —672px— así que
+ * a 1440px de ventana dejaba 336px de canalón muerto POR LADO, y sus tres
+ * fichas se pintaban como tres barras de 672px con el icono pegado al borde
+ * izquierdo y el chevron (`ml-auto`) a ~600px del texto que anuncia.
+ *
+ * La primitiva es `<Deck>`, y la razón es una medida, no un gusto: a 390px
+ * —donde esta pantalla está calibrada y se lee perfecta— cada ficha mide
+ * 358px. Una columna del `<Deck>` mide 363px a 1440 (tres columnas), 385px a
+ * 834 (dos) y 348-476px en toda la banda de portátil. Es decir: la baraja
+ * devuelve a la ficha EXACTAMENTE la proporción con la que fue diseñada, en
+ * vez de estirarla a 672 ó 1136px. El chevron vuelve a estar a un palmo de su
+ * etiqueta sin tocar una sola clase de `<Tarjeta>`.
+ *
+ * Y son tarjetas IGUALES —mismo icono, mismo título, misma línea de estado—,
+ * que es literalmente el caso de uso del `<Deck>` y no el de `<MainAside>`:
+ * aquí ninguna de las tres manda sobre las otras dos. Se compone igual que la
+ * ruta hermana `/objetivos`, que baraja sus carreras con el mismo criterio.
+ *
+ * A 390px NO se mueve un píxel: `<Page>` pinta el mismo `px-4 py-6` que había
+ * escrito a mano, y el hueco del `<Deck>` en móvil (12px) es exactamente el
+ * `gap-3` que tenía la lista.
+ */
 export default async function PerfilPage() {
   const athlete = await requireAthlete();
   const supabase = await createClient();
@@ -208,14 +236,23 @@ export default async function PerfilPage() {
   const huecos = [semana, umbrales, objetivos].filter((e) => !e.completo).length;
 
   return (
-    <div className="mx-auto w-full max-w-2xl px-4 py-6">
+    <Page>
       <header className="mb-6 flex items-center gap-3">
         <div className="flex size-10 items-center justify-center rounded-lg bg-[color:var(--color-brand-soft)]">
           <UserRound className="size-5 text-[color:var(--color-brand)]" aria-hidden />
         </div>
         <div>
           <h1 className="text-2xl font-semibold text-[color:var(--color-fg)]">Mi perfil</h1>
-          <p className="text-sm text-[color:var(--color-fg-subtle)]">
+          {/* 60ch (`--layout-measure-desc`) y no el ancho del lienzo, igual que
+              en `/objetivos`. La frase más larga que puede salir aquí —«Faltan
+              3 cosas por decirle a tu entrenador.»— son 42 caracteres y hoy no
+              llega a morder, pero el tope es barato y evita que la próxima
+              variante de este texto se lea de borde a borde de un monitor. El
+              corte entra en `sm:` —no en `lg:`— porque el escalón que más daño
+              hace es el de tablet: a 834px el lienzo son 786px útiles. Por
+              debajo de 640 no muerde: a 390px el texto ya solo dispone de
+              358px. */}
+          <p className="text-sm text-[color:var(--color-fg-subtle)] sm:max-w-[var(--layout-measure-desc)]">
             {huecos === 0
               ? "Tu entrenador lo tiene todo."
               : huecos === 1
@@ -225,7 +262,10 @@ export default async function PerfilPage() {
         </div>
       </header>
 
-      <div className="flex flex-col gap-3">
+      {/* Las tres fichas son iguales entre sí, así que van en baraja. El hueco
+          del `<Deck>` en móvil son 12px = el `gap-3` que tenía este div, de
+          modo que a 390px la pantalla es la misma imagen de antes. */}
+      <Deck>
         <Tarjeta
           href="/mi-semana"
           icono={CalendarRange}
@@ -234,17 +274,30 @@ export default async function PerfilPage() {
         />
         <Tarjeta href="/zonas" icono={Activity} titulo="Zonas y umbrales" estado={umbrales} />
         <Tarjeta href="/objetivos" icono={Target} titulo="Mis carreras" estado={objetivos} />
-      </div>
+      </Deck>
 
       {/* Se dice POR QUÉ importa. Un perfil incompleto no es un formulario a
-          medias: es un plan calculado con supuestos. */}
+          medias: es un plan calculado con supuestos.
+
+          ESTA es la línea que el medidor cazó como la peor de toda la app:
+          113 caracteres en 600px a 1440px de ventana (tests/reports/anchos-BASE
+          .json), o sea que la regla de los 90 ya se incumplía ANTES del
+          rediseño, con el `max-w-2xl` puesto. Soltarla al lienzo entero la
+          habría llevado a ~200.
+
+          El tope va en el propio `<p>` y no en un `<Prose>`, y la diferencia
+          está medida: `<Prose>` acota a 68ch resueltos con la fuente del
+          contenedor (16px → ~605px), y este párrafo es de 12px, así que dentro
+          de un `<Prose>` seguiría dando ~100 caracteres por línea. `ch` se
+          resuelve con la fuente del ELEMENTO, de modo que 60ch aquí son ~372px
+          y 60 caracteres. Con `sm:` para no tocar el móvil. */}
       {huecos > 0 && (
-        <p className="mt-6 text-xs leading-relaxed text-[color:var(--color-fg-subtle)]">
+        <p className="mt-6 text-xs leading-relaxed text-[color:var(--color-fg-subtle)] sm:max-w-[var(--layout-measure-desc)]">
           Cada hueco lo rellena el plan por su cuenta con un supuesto — horas de
           principiante, todos los días libres, o el trabajo genérico de cualquier
           distancia. Cuanto más le digas, menos tiene que adivinar.
         </p>
       )}
-    </div>
+    </Page>
   );
 }

@@ -25,6 +25,7 @@ import {
 import { useToast } from "@/components/ui/toast";
 import { Sheet } from "@/components/ui/sheet";
 import { Badge } from "@/components/ui/badge";
+import { MainAside } from "@/components/layout/layouts";
 import { SportIcon } from "@/components/icons/sport";
 import { WorkoutProfile } from "@/components/workout-profile";
 import { AssignmentActionForm } from "@/components/agenda/assignment-action-form";
@@ -120,8 +121,12 @@ export function HoyScreen({
     toast.show("Feedback enviado a tu entrenador");
   }, [toast]);
 
-  return (
-    <>
+  /**
+   * LA MITAD QUE MANDA. El entreno del día, con la semana en curso encima
+   * («Esta semana» y la tira de siete) y sus dos franjas debajo.
+   */
+  const principal = (
+    <div className={styles.col}>
       <WeekCard view={view} />
       <DayStrip view={view} />
 
@@ -156,10 +161,58 @@ export function HoyScreen({
           tramos hay que traducir la sesión a metros, y eso necesita las zonas
           del atleta: no es algo que deba viajar al cliente. */}
       {view.hero && !view.hero.done && banner}
+    </div>
+  );
 
+  /**
+   * LA MITAD QUE ACOMPAÑA. «Toda la semana» —la lista con el cumplimiento de
+   * cada sesión— y la carga de 28 días, que llega como `children` desde el
+   * servidor.
+   */
+  const acompanante = (
+    <div className={styles.col}>
       <RestOfWeek items={view.rest} />
-
       {children}
+    </div>
+  );
+
+  return (
+    <>
+      {/**
+       * ESCRITORIO: dos columnas, 2fr para el entreno y 1fr para la semana.
+       *
+       * Por qué el reparto es este y no el otro, que es la pregunta obvia:
+       * `<MainAside>` pinta SIEMPRE la mitad principal antes que la
+       * acompañante, a los tres anchos, porque es una rejilla de una sola
+       * columna por debajo de 1024. Meter «Esta semana» y la tira de días en
+       * la mitad acompañante —que es donde mejor caerían, con celdas de ~48px
+       * en vez de ~101px— los mandaría DEBAJO del entreno a 390px, y el
+       * contrato pide que la captura de móvil salga idéntica a la línea base.
+       * Así que el corte se hace en el único sitio donde el orden de lectura
+       * de móvil se conserva intacto: todo lo que ya iba antes del hero se
+       * queda con él en la columna ancha, y lo que iba después pasa a la
+       * estrecha.
+       *
+       * Lo que se gana igual: el entreno del día deja de compartir 1168px con
+       * una lista de filas de 60px, la lista deja de obligar al ojo a cruzar
+       * la pantalla, y la mini-PMC cae en una columna de 371px, muy por debajo
+       * de su techo de 760.
+       *
+       * Y si no hay acompañante, no hay `<MainAside>`: una semana sin ninguna
+       * sesión que listar dejaría una columna vacía de 371px, y un
+       * `<MainAside>` sin acompañante es un div (PRIMITIVAS §1). En ese caso
+       * la pantalla vuelve al flujo de siempre.
+       */}
+      {view.rest.length > 0 ? (
+        <MainAside className={styles.split} aside={acompanante}>
+          {principal}
+        </MainAside>
+      ) : (
+        <>
+          {principal}
+          {acompanante}
+        </>
+      )}
 
       <Sheet open={sheetFor != null} onClose={close} label="Cómo fue el entreno">
         {sheetFor ? (
@@ -267,8 +320,25 @@ function DayStrip({ view }: { view: HoyView }) {
   // Al montar (y cada vez que cambie el día en foco), centra la celda activa
   // dentro del contenedor con scroll. `block:"nearest"` evita que la página
   // se mueva verticalmente; `inline:"center"` centra la celda horizontalmente.
+  //
+  // Con una condición que antes no estaba: SOLO si la tira scrollea de verdad.
+  // El scroll horizontal existe para los viewports por debajo de 360px, donde
+  // los siete días con su suelo táctil de 44px suman 338px y no caben; de 640
+  // para arriba el `overflow-x` se apaga en CSS y la tira no scrollea nunca.
+  // Un `scrollIntoView` sobre un contenedor que no scrollea no es un no-op
+  // inofensivo: el navegador sube por la cadena de ancestros buscando algo que
+  // SÍ pueda desplazar, y el candidato es el área de scroll del shell — o sea
+  // que la pantalla puede saltar sola nada más cargar. Se lo pregunta al
+  // navegador (`scrollWidth > clientWidth`) en vez de deducirlo de un ancho:
+  // es él quien lo sabe, y así la comprobación vale también para el usuario
+  // que reduce la ventana a mano.
   useEffect(() => {
-    activeRef.current?.scrollIntoView({
+    const celda = activeRef.current;
+    const tira = celda?.parentElement;
+    if (!celda || !tira) return;
+    if (tira.scrollWidth <= tira.clientWidth) return;
+
+    celda.scrollIntoView({
       behavior: "instant",
       block: "nearest",
       inline: "center",
