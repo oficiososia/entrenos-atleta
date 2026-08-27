@@ -578,6 +578,17 @@
     --chat-col: 720px;
 
     max-width: var(--layout-page-max);
+
+    /* `width: 100%` NO es redundante, y omitirlo costó una regresión medida.
+     * `.scroll` es una rejilla (ver `shell.module.css`), y en rejilla —igual
+     * que en flex— una margen automática DESACTIVA el estirado: el elemento
+     * pasa a medir su contenido. En bloque el ancho completo venía solo; aquí
+     * hay que pedirlo. Sin esta línea, esta columna caía de 1200px a 464 y el
+     * chat quedaba encogido en el centro de la pantalla.
+     *
+     * `.page` de `layouts.module.css` ya lo declara por lo mismo, desde antes:
+     * es el patrón, no un parche de esta pantalla. */
+    width: 100%;
     margin-inline: auto;
     padding-inline: 32px;
   }

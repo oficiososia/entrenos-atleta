@@ -46,6 +46,49 @@
 .scroll {
   flex: 1;
   min-height: 0;
+
+  /* Rejilla de dos filas: la cabecera pegada ocupa `auto` y lo que venga
+   * detrás se lleva EXACTAMENTE el resto.
+   *
+   * Antes esto era un bloque normal, y ahí había un fallo silencioso que costó
+   * una pantalla entera. La cabecera vive DENTRO del área de scroll, así que
+   * un hijo con `height: 100%` medía el alto COMPLETO del área —los 900px— y
+   * se sumaba a los 75 de la cabecera: 975 de contenido en 900 de caja, 75px
+   * de desborde permanente. En casi todas las rutas eso solo era un pelo de
+   * scroll de más; en `/coach`, que es la única con una cadena de alturas de
+   * arriba abajo, dejaba el campo de escribir en y=911 con el pliegue en 900.
+   * Con mensajes el hilo hace auto-scroll y el campo asoma; con el canal VACÍO
+   * no hay nada que scrollear y no aparece nunca. O sea: el primer día de un
+   * atleta, el chat no tenía forma de escribir. En móvil pasaba igual (919 de
+   * contenido en 844 de caja) y llevaba ahí desde antes de este rediseño.
+   *
+   * `minmax(0, 1fr)` y no `1fr` a secas: sin el mínimo en cero, una ruta con
+   * contenido más alto que la caja no podría encogerse por debajo de su
+   * `min-content` y volvería a desbordar por otro sitio. Con él, las rutas
+   * largas siguen scrolleando igual —la fila crece— y las que caben dejan de
+   * empujar. */
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+
+  /* Y LA COLUMNA HAY QUE DECLARARLA. Sin esta línea, la rejilla crea una
+   * columna implícita `auto`, que se dimensiona a MIN-CONTENT: el contenido
+   * ancho estira la pista más allá del contenedor y, como aquí hay
+   * `overflow-x: hidden`, el resultado no es una barra de scroll sino un
+   * RECORTE MUDO. Medido al meter la rejilla sin ella: a 390px la pista de
+   * `/strava` se iba a 532px y la de `/` a 401 — en `/strava` desaparecían de
+   * la vista los filtros «Todos · Carrera · Ciclismo» y se cortaba el borde
+   * derecho de todas las tarjetas.
+   *
+   * El detalle fino, que es el que engaña: `width: 100%` en el hijo NO protege
+   * de esto. Ese 100% es el 100% de la PISTA, no del contenedor, así que un
+   * hijo obediente se estira igual. `width: 100%` evita que el hijo se encoja
+   * (ver `.view` en coach-chat); `minmax(0, 1fr)` evita que la pista se
+   * agrande. Hacen falta las dos: son problemas distintos.
+   *
+   * El `0` del `minmax` es lo que permite que un scroller interno legítimo
+   * —la fila de chips de `/strava`, la tira de días de `/`— siga scrolleando
+   * DENTRO de su caja en vez de empujar la página. */
+  grid-template-columns: minmax(0, 1fr);
   overflow-y: auto;
   overflow-x: hidden;
   -webkit-overflow-scrolling: touch;

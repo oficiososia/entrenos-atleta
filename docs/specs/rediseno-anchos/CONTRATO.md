@@ -92,6 +92,46 @@ Cualquier otra diferencia a 390px es un fallo, no una excepción.
    regresión** — y de paso recupera el `sm:h-9 sm:text-sm` que el formulario
    se estaba perdiendo por no usar la primitiva.
 
+## 2 bis. El escritorio habla el idioma del móvil
+
+> Directriz del dueño del producto, 27-ago, después de ver las primeras
+> capturas: **«hay que mantener el estilo de la parte móvil»**.
+
+Es la regla que faltaba, y va antes que todo lo que sigue porque las gobierna.
+El escritorio tiene que parecer **la misma app, más ancha**. No un producto
+distinto que casualmente comparte la base de datos.
+
+La invariante del §2 protege el móvil de que el rediseño lo estropee. Ésta
+protege lo contrario: que el escritorio no se vaya por su cuenta.
+
+**Lo que está prohibido, en orden de gravedad:**
+
+1. **Inventar vocabulario visual.** Si a ≥640 o ≥1024 aparece un elemento que
+   en móvil no existe —una etiqueta, un badge, un separador, un adorno, un
+   contenedor— está mal, aunque se vea bien. El caso que destapó la regla: en
+   `/calendario` la celda de móvil lleva una barra rayada **anónima** de 4px, y
+   el escritorio la convirtió en una ficha con el **nombre del entreno** dentro,
+   con su raíl y su tinte. Eso no es la misma app más ancha: es otra celda.
+2. **Traicionar la densidad.** Esta app es compacta en el móvil. El escritorio
+   debe ser compacto **y** ancho, no espaciado. Celdas altas y medio vacías,
+   rellenos que crecen «porque hay sitio» y huecos que pasan de 12 a 32px sin
+   una razón son el fallo típico: convierten el ancho ganado en aire, que es
+   justo lo contrario de lo que el ancho servía.
+3. **Cambiar la jerarquía.** Un título que salta dos escalones de la rampa al
+   ensancharse, o un elemento secundario que en escritorio pesa más que el
+   principal, reordena la lectura sin permiso.
+4. **Romper el modelo mental.** Piezas que en móvil van una debajo de otra
+   porque son una secuencia —pasos de un entreno, orden temporal— no pueden
+   ponerse en paralelo: se pierde la lectura que justificaba el orden.
+
+**Lo que sí es legítimo**, y es todo lo que hace falta: repartir en columnas lo
+que ya existe, dejar de estirar lo que no debe estirarse, mostrar a la vez lo
+que en móvil obligaba a navegar, y quitar los afordances que solo tienen sentido
+con un dedo. Ninguna de esas cuatro cosas inventa nada.
+
+**La prueba**: pon la captura de móvil al lado de la de escritorio. Si alguien
+que conoce la app tiene que preguntar si son el mismo producto, está mal.
+
 ## 3. El marco en escritorio
 
 A `≥1024px` el `AppShell` deja de ser un teléfono y pasa a ser un panel:
