@@ -242,10 +242,24 @@ export default async function StravaPage({
                 </form>
                 <RepairButton />
                 <ResyncStreamsButton />
+                {/* A diferencia de las píldoras de filtro de más abajo, este
+                    enlace vive EN LA MISMA fila que Sincronizar/Reparar/
+                    Resync/Desconectar — los cuatro son `<Button size="sm">`,
+                    que ya mide 44px de alto por debajo de `lg:` (ver
+                    `components/ui/button.tsx`). "Auto-sync" imita a mano el
+                    aspecto de un Button (border, rounded-md, mismo padding)
+                    pero es un `<Link>` suelto que se quedó en `h-8` fijo, sin
+                    el `lg:` que sí tiene su primitiva hermana. Es la excepción
+                    a la regla de "píldora de filtro" de este encargo: aquí
+                    crecer de verdad (opción a, no el `::after` de
+                    `pair-modal.tsx`) es lo que toca, porque lo contrario
+                    dejaría un botón visiblemente más bajo que sus cuatro
+                    vecinos en la misma fila. Mismos números que
+                    `size="sm"` para que la fila quede uniforme. */}
                 <Link
                   href="/strava/webhook"
                   className={cn(
-                    "inline-flex h-8 cursor-pointer items-center justify-center gap-2 rounded-md px-3 text-xs font-medium transition-colors duration-150",
+                    "inline-flex h-11 max-lg:min-w-11 cursor-pointer items-center justify-center gap-2 rounded-md px-3 text-xs font-medium transition-colors duration-150 lg:h-8",
                     "border border-[color:var(--color-border)] bg-transparent text-[color:var(--color-fg)] hover:bg-[color:var(--color-surface-2)]",
                   )}
                 >
@@ -365,6 +379,22 @@ export default async function StravaPage({
                 const active = f.key === sportFilter;
                 const count = sportCounts[f.key];
                 return (
+                  /* Píldoras de filtro — mismo espíritu que el ChipGroup de
+                     /analitica (no "tochos" de botón), pero AQUÍ no vale el
+                     truco del `::after` de `pair-modal.tsx`: esta fila es
+                     `overflow-x-auto` para poder arrastrarla con el pulgar, y
+                     el CSS del propio scroll lo impide — cuando un eje del
+                     overflow no es `visible`, la spec obliga al OTRO eje
+                     (aquí el vertical, que nunca se toca) a computarse como
+                     `auto`, no `visible`. Medido: el `::after` sí crecía en
+                     el CSSOM (48px/44px "efectivos") pero el contenedor lo
+                     RECORTABA — `elementFromPoint` fallaba en el borde en
+                     los tres anchos. Por eso aquí sí se sube la píldora de
+                     verdad (opción a), como `<Button size="sm">`: `min-h-11`
+                     hasta `lg:`, y en vez de `sm:min-h-[36px]` (el corte
+                     viejo, antes del rediseño por anchos) pasa a
+                     `lg:min-h-9` — 36px en escritorio, IGUAL que hoy; nada
+                     cambia a partir de 1024px. */
                   <Link
                     key={f.key}
                     href={f.key === "all" ? "/strava" : `/strava?sport=${f.key}`}
@@ -372,7 +402,7 @@ export default async function StravaPage({
                     role="tab"
                     aria-selected={active}
                     className={cn(
-                      "inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3.5 min-h-[40px] sm:min-h-[36px] text-sm font-medium",
+                      "inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3.5 min-h-11 lg:min-h-9 text-sm font-medium",
                       "transition-colors duration-150",
                       active
                         ? "bg-[color:var(--color-brand-soft)] text-[color:var(--color-brand)] ring-1 ring-[color:var(--color-brand)]/30"

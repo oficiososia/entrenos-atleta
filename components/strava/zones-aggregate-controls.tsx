@@ -58,13 +58,41 @@ function ChipGroup<T extends string | number>({
         {label}
       </span>
       <div
-        className="flex flex-wrap gap-1.5"
+        /* `gap-y-4` (no `gap-1.5` en ambos ejes): a 320px el grupo "Deporte"
+           (4 píldoras) SÍ envuelve a dos líneas — ya lo hacía antes de este
+           cambio. Con gap-1.5 (6px) de por medio y el `::after` de abajo
+           creciendo 6px hacia arriba y hacia abajo, las dos líneas quedaban
+           a 6+6=12px de solape justo donde el hueco medía 6. Medido con
+           `elementFromPoint`: "Todos"/"Carrera" (línea 1) invadían a
+           "Natación" (línea 2). El gap HORIZONTAL entre píldoras de la
+           MISMA línea se queda en 6px (`gap-x-1.5`, cero cambio visual: el
+           `::after` no crece a los lados, `inset-x-0`); solo el vertical
+           entre líneas sube a 16px, y solo se nota cuando ya envolvía. */
+        className="flex flex-wrap gap-x-1.5 gap-y-4"
         role="tablist"
         aria-label={label}
       >
         {options.map((o) => {
           const active = o.key === current;
           return (
+            /* Estas píldoras miden 32px de alto — por debajo de los 44px de
+               `--touch` — y NO se suben a 44 en sí: son píldoras de FILTRO,
+               no botones de acción (`<Button size="sm">` sí crece a `h-11
+               lg:h-8`, pero esa receta es para acciones; aquí "7d" pasaría a
+               medir 44×39 y dejaría de leerse como píldora). Mismo remedio
+               que `components/strava/pair-modal.tsx` ("el precedente de la
+               casa"): el área que responde al dedo crece con un `::after`
+               absoluto, la píldora visual no se mueve un píxel a NINGÚN
+               ancho (ni siquiera hace falta un corte `lg:`).
+               Sin `border` (el estado activo usa `ring-1`, que es
+               box-shadow y no consume caja), así que no hay que restar el
+               pixel que sí se comía el borde de 1px en pair-modal: -6px de
+               inset da 32+6+6 = 44 exactos. `inset-x-0` (no expande a los
+               lados) a propósito — los grupos van en fila con solo 6px de
+               hueco (`gap-1.5`) y crecer también en horizontal solapa la
+               píldora vecina. Medido con `elementFromPoint` a 320/390/834:
+               44px reales, sin solape entre píldoras contiguas ni entre
+               líneas cuando "Deporte" pasa a dos renglones a 320px. */
             <Link
               key={String(o.key)}
               href={hrefFor(o.key)}
@@ -72,8 +100,9 @@ function ChipGroup<T extends string | number>({
               role="tab"
               aria-selected={active}
               className={cn(
-                "inline-flex h-8 cursor-pointer items-center justify-center rounded-full px-3 text-xs font-medium",
+                "relative inline-flex h-8 cursor-pointer items-center justify-center rounded-full px-3 text-xs font-medium",
                 "transition-colors duration-150",
+                "after:absolute after:-inset-y-[6px] after:inset-x-0 after:content-['']",
                 active
                   ? "bg-[color:var(--color-brand-soft)] text-[color:var(--color-brand)] ring-1 ring-[color:var(--color-brand)]/30"
                   : "bg-[color:var(--color-surface-2)] text-[color:var(--color-fg-muted)] hover:text-[color:var(--color-fg)]",
