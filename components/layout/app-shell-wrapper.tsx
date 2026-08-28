@@ -16,14 +16,22 @@
  * ─────────────────────────────────────────────────────────────────────────
  * LO QUE CAMBIA A PARTIR DE 1024px, Y CÓMO
  * ─────────────────────────────────────────────────────────────────────────
- * La cabecera pegada deja de llevar la marca —que se muda a la barra lateral,
- * donde solo hace falta una vez— y pasa a ser cabecera de PÁGINA: dice en qué
- * pantalla estás. El avatar se muda con ella, al pie de la lateral.
+ * La cabecera pegada desaparece. La marca se muda a la barra lateral —donde
+ * solo hace falta una vez— y el avatar se muda con ella, a su pie. Como no
+ * queda nada más dentro, la franja se apaga entera en `shell.module.css`.
  *
- * Los tres cambios se hacen con `lg:hidden` / `hidden lg:block` y NADA MÁS. No
- * hay `useMediaQuery`, ni una rama en JS, ni dos cabeceras distintas: los tres
- * trozos están siempre en el DOM y es el navegador quien decide cuál se pinta.
- * Con una rama en JS, el HTML del servidor se renderizaría con la variante
+ * Hubo un intermedio que duró un día: la cabecera se quedaba y pasaba a ser
+ * cabecera de PÁGINA, con el título de la ruta. Se quitó el 27-ago porque ese
+ * título salía DOS VECES en seis pantallas —aquí y como `<h1>` de la propia
+ * página— y porque en `/perfil`, que no está en la navegación, dejaba una
+ * franja de 72px vacía. El título lo lleva la página, en los tres anchos; el
+ * de aquí nacía en `lg:` y en el teléfono no existía. Ver el §2 bis del
+ * contrato y el comentario de `.header` en `shell.module.css`.
+ *
+ * Los dos cambios que quedan se hacen con `lg:hidden` y NADA MÁS. No hay
+ * `useMediaQuery`, ni una rama en JS, ni dos cabeceras distintas: los trozos
+ * están siempre en el DOM y es el navegador quien decide cuál se pinta. Con
+ * una rama en JS, el HTML del servidor se renderizaría con la variante
  * equivocada y parpadearía al hidratar — y en la cabecera, que es lo primero
  * que se ve, ese parpadeo se nota entero.
  */
@@ -37,7 +45,6 @@ import { DesktopSidebar } from "./desktop-sidebar";
 import {
   NAV_PRINCIPAL,
   esRutaActiva,
-  tituloDeRuta,
   SHELL_TABS,
   type ShellTabId,
 } from "./nav-config";
@@ -89,12 +96,13 @@ export function AppShellWrapper({
 }: AppShellWrapperProps) {
   const pathname = usePathname();
   const activeTab = activeTabFromPath(pathname);
-  const titulo = tituloDeRuta(pathname);
 
   /**
-   * Cabecera del shell. Tres piezas, cada una con su escalón:
-   *  · marca + avatar → solo por debajo de 1024px;
-   *  · título de la página → solo a partir de 1024px.
+   * Cabecera del shell. Dos piezas, las dos del MISMO escalón: marca a la
+   * izquierda y avatar a la derecha, y las dos solo por debajo de 1024px. De
+   * ahí para arriba las dos viven en la barra lateral y la franja se apaga en
+   * CSS, así que esta cabecera es, literalmente, la cabecera del móvil y nada
+   * más. No hay una versión de escritorio de esta fila: ese fue el fallo.
    */
   const header = (
     <>
@@ -117,27 +125,13 @@ export function AppShellWrapper({
         </span>
       </div>
 
-      {/* Título de la página, solo en escritorio. Es un `<h1>` de verdad: la
-          cabecera es lo primero del documento y hasta ahora lo primero que
-          anunciaba era el logo. Si la ruta no está en la navegación (por
-          ejemplo `/perfil`) no se pinta nada, y la página seguirá teniendo su
-          propio encabezado dentro. */}
-      {titulo ? (
-        <h1
-          className="hidden text-base font-semibold tracking-tight lg:block"
-          style={{ color: "var(--color-fg)" }}
-        >
-          {titulo}
-        </h1>
-      ) : null}
-
       {/* Avatar → Ajustes. También `lg:hidden`: en escritorio la identidad vive
           al pie de la barra lateral, junto a Ajustes, y esta esquina queda
           libre para las acciones de cada pantalla. */}
       <Link
         href="/ajustes"
         aria-label={`Ajustes de ${fullName || "tu cuenta"}`}
-        className="flex size-9 items-center justify-center rounded-full text-xs font-semibold transition-opacity hover:opacity-80 lg:hidden"
+        className="flex size-11 items-center justify-center rounded-full text-xs font-semibold transition-opacity hover:opacity-80 lg:hidden"
         style={{
           background: "var(--color-surface-2)",
           color: "var(--color-fg)",

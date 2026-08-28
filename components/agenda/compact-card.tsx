@@ -10,6 +10,7 @@ import {
   formatDistance,
   formatDuration,
   formatHR,
+  formatPercent,
 } from "@/lib/strava/format";
 import {
   accentVarForAssignment,
@@ -103,7 +104,7 @@ export function CompactCard({ a }: { a: AthleteAssignment }) {
               <Badge tone={COMPLIANCE_TONE[a.compliance.kind]}>
                 {COMPLIANCE_LABEL[a.compliance.kind]}
                 {a.compliance.pct != null
-                  ? ` · ${a.compliance.pct.toFixed(0)}%`
+                  ? ` · ${formatPercent(a.compliance.pct)}`
                   : ""}
               </Badge>
             </div>

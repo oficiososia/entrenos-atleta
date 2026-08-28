@@ -18,6 +18,8 @@ import {
 import type { AthleteTotalsResult } from "@/lib/strava/cached-queries";
 import type { DisciplineCode } from "@/lib/workouts/stringify";
 
+import styles from "./totals-by-discipline.module.css";
+
 /**
  * Totales del atleta por disciplina (4 semanas / año / siempre), tal y como los
  * calcula Strava en `GET /athletes/{id}/stats`.
@@ -56,9 +58,15 @@ export function TotalsByDiscipline({ result }: { result: AthleteTotalsResult }) 
   return (
     <Card>
       <CardContent className="flex flex-col gap-3 p-4 sm:p-5">
-        {totals.disciplines.map((d) => (
-          <DisciplineBlock key={d.discipline} data={d} />
-        ))}
+        {/* `.disciplines` reparte las fichas en columnas a partir de 1024px
+            — ver el porqué largo (con las cifras del fallo medido) en
+            `totals-by-discipline.module.css`. Envuelve SOLO las fichas y no
+            el párrafo de fuente/fecha: ese sigue a todo lo ancho, debajo. */}
+        <div className={styles.disciplines}>
+          {totals.disciplines.map((d) => (
+            <DisciplineBlock key={d.discipline} data={d} />
+          ))}
+        </div>
 
         <p className="text-[11px] text-[color:var(--color-fg-subtle)]">
           {source === "strava" ? (

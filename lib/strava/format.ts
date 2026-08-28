@@ -5,12 +5,53 @@
 
 import type { DisciplineCode } from "@/lib/workouts/stringify";
 
-/* Distancia */
+/**
+ * Número en formato español: coma decimal, y el punto de millar que ya
+ * decide la propia locale `es-ES` — SIN pasar `useGrouping`.
+ *
+ * ESTO NO ES UN DESCUIDO. `Intl` con `es-ES` agrupa con la convención RAE
+ * (`minimumGroupingDigits = 2` de CLDR): un número de 4 cifras sale SIN
+ * punto ("2122"), y uno de 5 SÍ lo lleva ("28.741"). Esa decisión NO nace en
+ * este fichero — ya vivía, documentada, en `localeNumber` de
+ * `lib/strava/stats.ts`. Aquí hubo brevemente una segunda convención
+ * (`useGrouping: "always"`, que agrupa desde 4 cifras) porque el primer
+ * encargo de este arreglo puso "2.122 km" como ejemplo literal sin caer en
+ * que el repo ya había resuelto esto — un error detectado y corregido el
+ * mismo día (2026-08-28). Si vuelves a ver "2.122" en un ejemplo y te tienta
+ * "arreglarlo": NO — es "2122 km", y así lo fija el test.
+ *
+ * Duplicado a propósito del helper homónimo de `stats.ts`: aquel fichero es
+ * `server-only` y este vive también en cliente, así que no puede importarlo.
+ */
+function localeNumber(n: number, fractionDigits = 0): string {
+  return n.toLocaleString("es-ES", {
+    minimumFractionDigits: fractionDigits,
+    maximumFractionDigits: fractionDigits,
+  });
+}
+
+/**
+ * Distancia de una sesión o actividad (no de un total: para eso está
+ * `formatTotalDistance` en `lib/strava/stats.ts`, con su propio criterio).
+ *
+ * Decimales que escalan con la magnitud del km mostrado:
+ *   - < 1.000 m         → metros enteros ("950 m") — nunca cambia de unidad.
+ *   - 1.000 m – 999,9 km → 1 decimal ("90,7 km"): es la cifra que comprueba
+ *     un atleta mirando su sesión, y un segundo decimal no añade nada.
+ *   - ≥ 1.000 km         → sin decimales ("2122 km", "9999 km", "28.741 km"):
+ *     a partir de mil kilómetros el decimal deja de ser legible, así que
+ *     este tramo comparte criterio con el de ≥10.000 en vez de saltar de
+ *     estilo dos veces en la misma función. El punto de millar en sí lo
+ *     decide `localeNumber` con la convención RAE (ver su comentario): entra
+ *     solo a partir de 5 cifras, así que "2122 km" no lo lleva y "28.741 km"
+ *     sí.
+ */
 export function formatDistance(m: number | null | undefined): string {
   if (m == null) return "—";
-  if (m >= 10000) return `${(m / 1000).toFixed(1)} km`;
-  if (m >= 1000) return `${(m / 1000).toFixed(2)} km`;
-  return `${Math.round(m)} m`;
+  if (m < 1000) return `${localeNumber(Math.round(m))} m`;
+  const km = m / 1000;
+  if (km >= 1000) return `${localeNumber(Math.round(km))} km`;
+  return `${localeNumber(km, 1)} km`;
 }
 
 /* Duración humana redondeada: "1h 23min" / "45 min" / "30 s" — para resúmenes */
@@ -72,11 +113,11 @@ export function formatPaceFromSec(secPer100: number | null | undefined): string 
   return `${min}:${String(sec).padStart(2, "0")}/100m`;
 }
 
-/* Velocidad ciclismo: km/h */
+/* Velocidad ciclismo: km/h — 1 decimal, nunca pasa de 3 cifras enteras. */
 export function formatSpeed(speed_ms: number | null | undefined): string {
   if (!speed_ms || speed_ms <= 0) return "—";
   const kmh = speed_ms * 3.6;
-  return `${kmh.toFixed(1)} km/h`;
+  return `${localeNumber(kmh, 1)} km/h`;
 }
 
 /**
@@ -113,17 +154,19 @@ export function intensityLabel(discipline: DisciplineCode | null): string {
 
 export function formatHR(bpm: number | null | undefined): string {
   if (!bpm) return "—";
-  return `${Math.round(bpm)} bpm`;
+  return `${localeNumber(Math.round(bpm))} bpm`;
 }
 
+/** Vatios: sin decimales. Agrupa por si acaso (picos de sprint ≥ 1.000 W). */
 export function formatPower(w: number | null | undefined): string {
   if (!w) return "—";
-  return `${Math.round(w)} W`;
+  return `${localeNumber(Math.round(w))} W`;
 }
 
+/** Desnivel: sin decimales. Un puerto largo agrupa igual que una distancia. */
 export function formatElevation(m: number | null | undefined): string {
   if (m == null) return "—";
-  return `${Math.round(m)} m`;
+  return `${localeNumber(Math.round(m))} m`;
 }
 
 /** Diferencia de elevación con signo correcto (sin "+0 m" raros). */
@@ -131,12 +174,22 @@ export function formatElevationDelta(m: number | null | undefined): string {
   if (m == null) return "—";
   const r = Math.round(m);
   if (r === 0) return "0 m";
-  return `${r > 0 ? "+" : ""}${r} m`;
+  const signo = r > 0 ? "+" : "-";
+  return `${signo}${localeNumber(Math.abs(r))} m`;
 }
 
 export function formatCalories(c: number | null | undefined): string {
   if (!c) return "—";
-  return `${Math.round(c)} kcal`;
+  return `${localeNumber(Math.round(c))} kcal`;
+}
+
+/**
+ * Porcentaje de cumplimiento (0–100, a veces algo más si se pasa del plan).
+ * Sin decimales: nadie necesita "87,3%" para saber si cumplió la sesión.
+ */
+export function formatPercent(pct: number | null | undefined): string {
+  if (pct == null || !Number.isFinite(pct)) return "—";
+  return `${localeNumber(Math.round(pct))}%`;
 }
 
 /**
@@ -150,11 +203,11 @@ export function formatCadence(
   if (value == null || !kind) return "—";
   switch (kind) {
     case "ppm":
-      return `${Math.round(value * 2)} ppm`;
+      return `${localeNumber(Math.round(value * 2))} ppm`;
     case "rpm":
-      return `${Math.round(value)} rpm`;
+      return `${localeNumber(Math.round(value))} rpm`;
     case "strokes":
-      return `${Math.round(value)} br/min`;
+      return `${localeNumber(Math.round(value))} br/min`;
   }
 }
 

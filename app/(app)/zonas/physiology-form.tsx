@@ -167,7 +167,18 @@ function NumberField({
   hint?: string;
 }) {
   return (
-    <label className="flex flex-col gap-1.5">
+    /* `min-w-0`: el `<label>` es el ITEM del grid (`grid sm:grid-cols-2` en
+     * el padre). Sin él, el grid usa el ancho «automático mínimo» del label
+     * para decidir cuánto puede encoger la columna — y ese mínimo, por
+     * defecto, es el min-content del label entero (306px, medido), NO 0. El
+     * `<input>` de abajo ya tenía `min-w-0` y el `<span>` que lo envuelve ya
+     * llevaba `overflow-hidden` (que igual pone su propio mínimo automático a
+     * cero), pero ninguno de los dos alcanza al ABUELO: el label, como es
+     * `overflow: visible` (nunca se tocó), seguía imponiendo 306px al grid
+     * aunque sus hijos ya supieran encoger. Es este nivel — y no el input —
+     * el que de verdad estaba forzando el desborde de +19px en `/zonas` a
+     * 320px. */
+    <label className="min-w-0 flex flex-col gap-1.5">
       <span className="text-xs font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
         {label}
       </span>
@@ -186,8 +197,23 @@ function NumberField({
            * además FOCALIZA el campo, así que se puede escribir directamente.
            * `scroll-mt-24` deja hueco para el Topbar pegajoso (h-14) y para la
            * etiqueta del campo — sin él, el salto deja el input pegado al borde
-           * superior y no se ve de qué campo se trata. */
-          className="flex-1 scroll-mt-24 bg-transparent px-3 py-2 text-base text-[color:var(--color-fg)] outline-none placeholder:text-[color:var(--color-fg-subtle)]"
+           * superior y no se ve de qué campo se trata.
+           *
+           * `py-2.5` (antes `py-2`): 10+24+10 = 44px de alto, el suelo táctil
+           * del contrato — antes eran 40px (8+24+8). El sufijo de al lado
+           * (`items-stretch` en el `<span>` padre) se estira solo a la par, sin
+           * tocarlo.
+           *
+           * `min-w-0` AQUÍ no es el que arregla el desborde de `/zonas` — ese
+           * fix vive en el `<label>` de más abajo, y la nota larga está ahí.
+           * Este es el complemento defensivo: el `<span>` padre lleva
+           * `overflow-hidden`, así que si el propio `<input>` se negara a
+           * encoger por debajo de su mínimo de navegador, el resultado no
+           * sería desbordar la página sino RECORTAR el número por dentro de su
+           * caja — invisible en este muestreo (180-285px de sitio siempre
+           * sobró en los cuatro anchos medidos) pero real en cualquier
+           * contenedor más estrecho todavía. */
+          className="min-w-0 flex-1 scroll-mt-24 bg-transparent px-3 py-2.5 text-base text-[color:var(--color-fg)] outline-none placeholder:text-[color:var(--color-fg-subtle)]"
         />
         {suffix && (
           <span className="flex items-center bg-[color:var(--color-surface-2)] px-3 text-sm text-[color:var(--color-fg-muted)]">
@@ -218,7 +244,8 @@ function PaceField({
   hint?: string;
 }) {
   return (
-    <label className="flex flex-col gap-1.5">
+    // `min-w-0` en el label: ver la nota larga en NumberField — mismo motivo.
+    <label className="min-w-0 flex flex-col gap-1.5">
       <span className="text-xs font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
         {label}
       </span>
@@ -231,8 +258,13 @@ function PaceField({
           name={name}
           defaultValue={defaultValue}
           placeholder="mm:ss"
-          /* Ver la nota de `id` + `scroll-mt-24` en NumberField: mismo motivo. */
-          className="flex-1 scroll-mt-24 bg-transparent px-3 py-2 text-base tabular-nums text-[color:var(--color-fg)] outline-none placeholder:text-[color:var(--color-fg-subtle)]"
+          /* Ver la nota de `id` + `scroll-mt-24` en NumberField: mismo motivo.
+           * `py-2.5` (suelo táctil de 44px) + `min-w-0` (encogido defensivo,
+           * NO el fix del desborde — ese está en el `<label>`): mismo cambio y
+           * mismo porqué que en NumberField. Este campo (CSS — natación,
+           * sufijo «/ 100m») era el más ancho de los cinco y el que más cerca
+           * estaba de reventar el contenedor antes del fix del `<label>`. */
+          className="min-w-0 flex-1 scroll-mt-24 bg-transparent px-3 py-2.5 text-base tabular-nums text-[color:var(--color-fg)] outline-none placeholder:text-[color:var(--color-fg-subtle)]"
         />
         {suffix && (
           <span className="flex items-center bg-[color:var(--color-surface-2)] px-3 text-sm text-[color:var(--color-fg-muted)]">

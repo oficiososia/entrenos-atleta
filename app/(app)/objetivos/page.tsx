@@ -42,12 +42,14 @@ function formatDateLong(iso: string): string {
  *
  * La página tiene DOS materias distintas y por eso lleva DOS primitivas:
  *
- *  · El formulario de alta va en `<Prose>` (68ch ≈ 605px a partir de 1024px).
- *    Un formulario es texto seguido con huecos: la medida de lectura es la que
- *    manda, no el ancho del monitor. Estirarlo a los 1136px de contenido útil
- *    que da `<Page>` a 1440 sería poner un `<select>` de seis opciones —«Media
- *    maratón», «Olímpico»…— sobre un riel de más de un metro de píxeles.
- *    Ese es justo el defecto que este rediseño persigue, no uno que repetir.
+ *  · El formulario de alta va en `<Prose>` (48ch = 509,17px medidos, a partir
+ *    de 640px). Un formulario es texto seguido con huecos: la medida de
+ *    lectura es la que manda, no el ancho del monitor. Estirarlo a los 1136px
+ *    de contenido útil que da `<Page>` a 1440 sería poner un `<select>` de
+ *    seis opciones —«Media maratón», «Olímpico»…— sobre un riel de más de un
+ *    metro de píxeles. Ese es justo el defecto que este rediseño persigue, no
+ *    uno que repetir. Y de ese mismo número sale que el formulario NO se parta
+ *    en dos columnas dentro: el porqué, medido, en `event-form.tsx`.
  *
  *  · Las carreras van en `<Deck>`: son tarjetas IGUALES, que es literalmente
  *    para lo que existe la baraja. Medido con la barra lateral descontada: 1

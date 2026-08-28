@@ -277,8 +277,25 @@ export default async function StravaPage({
               se mueve un píxel. De 640 para arriba las dos van en columnas
               distintas, ya no hay nada vertical que separar y el margen se
               apaga. */}
+          {/* `items-start`: SIN esto, una «Esta semana» vacía —el aviso de una
+              línea que pinta `WeeklySummary` cuando `activities` no tiene nada
+              en la semana en curso— se ESTIRA por el `align-items: stretch`
+              que trae `<Deck>` por defecto, hasta igualar la altura de «Tus
+              totales» (que si hay `stats` puede rondar los 300px con sus tres
+              periodos). El resultado, medido por el auditor el 28-ago: un
+              aviso de una línea flotando arriba de una caja de ~300px que se
+              queda casi entera vacía — un vacío ascendido a pieza de primer
+              nivel, del mismo tamaño que la tarjeta con datos de verdad.
+              `items-start` deja que cada columna del Deck mida lo que su
+              contenido pida: la tarjeta con datos sigue a su altura y el
+              aviso vacío vuelve a ser un aviso, no una caja casi en blanco.
+              No hace falta saber POR ADELANTADO si la semana está vacía —
+              `WeeklySummary` decide eso dentro— así que no hay que duplicar
+              su cálculo de "lunes de esta semana" aquí para ramificar la
+              maqueta: una sola clase resuelve el caso vacío Y el caso con
+              datos a la vez. */}
           {stats ? (
-            <Deck className="mb-6">
+            <Deck className="mb-6 items-start">
               <div className="mb-3 sm:mb-0">
                 <AthleteStatsHeader stats={stats} />
               </div>
@@ -294,7 +311,19 @@ export default async function StravaPage({
             <h2 className="mb-3 text-sm font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
               PMC 90 días + proyección 60 días
             </h2>
-            <Card>
+            {/* EXTRA no pedido en los 5 fallos, mismo patrón que el nº5 de
+                «Hoy» — se anota aparte en el informe. `PmcChart` ya se capa a
+                sí mismo a 760px (`styles.grafica` en `pmc-chart.tsx`), pero
+                esta `<Card>` cuelga suelta bajo `<Page>` sin `<Deck>` ni
+                `<MainAside>`: sin este tope se estira a los 1336px del
+                lienzo con el dibujo pegado a la izquierda y ~536px de tarjeta
+                vacía a la derecha — el mismo «dos tercios vacíos» que el
+                fallo 5 mide en la mini-PMC de Hoy, aquí en la PMC completa.
+                El +40px compensa el `p-4 sm:p-5` de `CardContent` para que el
+                DIBUJO siga llegando a sus 760px llenos y no se quede 40px
+                corto por culpa del propio relleno de la tarjeta — mismo
+                cálculo que ya usa `.partidoCurva` en `strava.module.css`. */}
+            <Card className="max-w-[calc(var(--layout-chart-max)+40px)]">
               <CardContent className="p-4 sm:p-5">
                 <PmcChart
                   points={pmcPoints}

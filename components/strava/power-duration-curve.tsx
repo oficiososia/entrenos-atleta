@@ -52,8 +52,70 @@ const PAD_BOTTOM = 36;
  * un viewBox de 560, así que en móvil (columna de ~326 px) la escala real es
  * 0.58: el `fontSize="10"` que había aquí se veía a 5.8 px. A 18 unidades se
  * ve a 10.5 px, que ya es leíble con el móvil en la mano.
+ *
+ * FALLO MEDIDO EL 28-ago EN ESCRITORIO, Y POR QUÉ 18 DEJÓ DE BASTAR
+ * ───────────────────────────────────────────────────────────────
+ * Un viewBox escala TODO lo que dibuja —también el texto— con el ancho REAL
+ * de la caja, y esa caja no tiene techo propio salvo el de `--layout-chart-
+ * max` (760px, en `.grafica` de `strava.module.css`). A 760px esas mismas 18
+ * unidades salen a 24,4px: por ENCIMA del titular «Mis entrenos» (26px) y más
+ * del doble del epígrafe (11px) — el rótulo más grande de toda la app, y por
+ * accidente. La gráfica hermana (`mmp-curve-chart`) no lo sufre porque su
+ * viewBox es 720 y su fuente 10 unidades, una combinación que por casualidad
+ * no se dispara tanto; aquí sí hacía falta arreglarlo de verdad.
+ *
+ * LA CURA: una FUNCIÓN del ancho real, no una constante de viewBox
+ * ──────────────────────────────────────────────────────────────
+ * `fontAxisFor` despeja cuántas unidades de viewBox hacen falta para que el
+ * texto SIGA saliendo a `FONT_AXIS_TARGET_PX` reales, sea cual sea el ancho
+ * medido de la caja:
+ *
+ *   unidades = objetivo_px × WIDTH / ancho_real_px
+ *
+ * Con el objetivo en 12px (mitad de la banda 10-13 que pide el contrato): a
+ * 444px de caja (la columna de la gráfica cuando SÍ hay ficha lateral, hacia
+ * 1024-1280 de ventana) salen ~15,1 unidades → 12px reales; a 760px (el
+ * techo) salen ~8,8 unidades → 12px reales también. Es una fórmula continua
+ * a propósito, no un escalón de `@container`: vale para cualquier ancho
+ * intermedio y no solo para los que alguien pensó en medir.
+ *
+ * POR QUÉ EL CORTE ES LA VENTANA Y NO LA CAJA
+ * ─────────────────────────────────────────────
+ * La invariante del móvil (CONTRATO §2) se define por VENTANA —por debajo de
+ * 640px no se toca ni un píxel— y esta gráfica no vive dentro de un `<Deck>`
+ * ni de un `<MainAside>`: cuelga suelta de `<Page>` con solo `CardContent`
+ * (`p-4 sm:p-5`) alrededor, así que su ancho real puede llegar hasta ~576px
+ * CON LA VENTANA TODAVÍA POR DEBAJO DE 640 (justo antes de que `<Page>` y la
+ * tarjeta suban su relleno). Cortar por ancho de CAJA en vez de por ventana
+ * metería la corrección DENTRO del propio móvil —a partir de cierto ancho de
+ * teléfono grande ya "contaría" como ancho de escritorio— y movería un píxel
+ * que el contrato prohíbe tocar. Cortando por
+ * `matchMedia("(min-width: 640px)")`, que es el mismo eje que usa `<Page>`,
+ * el móvil se queda exactamente como estaba sin excepción, y la fórmula solo
+ * entra en juego donde el contrato SÍ deja mover algo.
  */
-const FONT_AXIS = 18;
+const FONT_AXIS_MOBILE = 18;
+const FONT_AXIS_TARGET_PX = 12;
+/** Suelo de seguridad: nunca menos legible que esto, aunque el ancho medido
+ * sea 0 por un instante (primer render, antes de que dispare el
+ * `ResizeObserver`). En la práctica no se alcanza — es una defensa, no un
+ * valor que se vaya a ver en pantalla. */
+const FONT_AXIS_MIN = 8;
+
+/**
+ * `containerWidthPx` llega de un `ResizeObserver` sobre la caja (`null`
+ * mientras no se ha medido todavía) e `isDesktopViewport`, de
+ * `matchMedia("(min-width: 640px)")`. Con la ventana por debajo de 640, o
+ * mientras no hay medida, se devuelve la constante de móvil sin condición.
+ */
+function fontAxisFor(
+  containerWidthPx: number | null,
+  isDesktopViewport: boolean,
+): number {
+  if (!isDesktopViewport || !containerWidthPx) return FONT_AXIS_MOBILE;
+  const scaled = (FONT_AXIS_TARGET_PX * WIDTH) / containerWidthPx;
+  return Math.min(FONT_AXIS_MOBILE, Math.max(FONT_AXIS_MIN, scaled));
+}
 
 const TICK_LABELS: Array<{ s: number; label: string }> = [
   { s: 5, label: "5s" },
@@ -194,6 +256,36 @@ export function PowerDurationCurve({
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
   const [pinnedIndex, setPinnedIndex] = useState<number | null>(null);
   const [tooltipPos, setTooltipPos] = useState<TooltipPos | null>(null);
+
+  // Ancho real de `containerRef` (el mismo div que sirve de referencia al
+  // puntero, ver el techo de 760px más abajo) y si la ventana está en el
+  // tramo "no-móvil" del contrato. Los dos alimentan `fontAxisFor` — el
+  // porqué completo, junto a esa función, arriba del fichero.
+  const [containerWidthPx, setContainerWidthPx] = useState<number | null>(
+    null,
+  );
+  const [isDesktopViewport, setIsDesktopViewport] = useState(false);
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver((entries) => {
+      const w = entries[0]?.contentRect.width;
+      if (w) setContainerWidthPx(w);
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const mql = window.matchMedia("(min-width: 640px)");
+    const update = () => setIsDesktopViewport(mql.matches);
+    update();
+    mql.addEventListener("change", update);
+    return () => mql.removeEventListener("change", update);
+  }, []);
+
+  const fontAxis = fontAxisFor(containerWidthPx, isDesktopViewport);
 
   const activeIndex = hoverIndex ?? pinnedIndex;
   const activePoint = activeIndex !== null ? (visible[activeIndex] ?? null) : null;
@@ -349,7 +441,7 @@ export function PowerDurationCurve({
                     x={PAD_LEFT - 6}
                     y={y + 6}
                     textAnchor="end"
-                    fontSize={FONT_AXIS}
+                    fontSize={fontAxis}
                     fill="var(--color-fg-subtle)"
                   >
                     {w}W
@@ -384,7 +476,7 @@ export function PowerDurationCurve({
                     x={x}
                     y={HEIGHT - PAD_BOTTOM + 22}
                     textAnchor="middle"
-                    fontSize={FONT_AXIS}
+                    fontSize={fontAxis}
                     fill="var(--color-fg-subtle)"
                   >
                     {t.label}

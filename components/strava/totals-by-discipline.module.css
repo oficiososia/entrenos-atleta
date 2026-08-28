@@ -1,0 +1,72 @@
+/**
+ * `.disciplines` — envoltorio de las hasta tres fichas de disciplina
+ * («Natación», «Ciclismo», «Carrera») que pinta `TotalsByDiscipline`.
+ *
+ * EL FALLO MEDIDO (auditoría del 28-ago, `/analitica` a 1440px)
+ * ─────────────────────────────────────────────────────────────
+ * Antes de esta clase, las tres fichas colgaban SUELTAS de un
+ * `flex flex-col gap-3` — apiladas verticalmente, cada una a todo el ancho de
+ * la tarjeta. En un teléfono eso es correcto (326px de columna, cada ficha ya
+ * ocupa lo que puede). En escritorio, con `<Page>` soltando hasta 1336px de
+ * lienzo dentro de la tarjeta, cada ficha se ESTIRABA a esa misma anchura, y
+ * dentro de cada una su propia rejilla de tres periodos (`grid-cols-3`, en
+ * `totals-by-discipline.tsx` más abajo, SIN tope) repartía ese ancho entre
+ * tres números cortos: «4 SEMANAS» y «SIEMPRE» acababan a 880px de distancia
+ * en la misma fila, con ~360px de hueco muerto entre cada periodo.
+ *
+ * LA CURA: repartir las DISCIPLINAS en paralelo, no estirar los PERIODOS
+ * ─────────────────────────────────────────────────────────────────────
+ * El ancho de sobra estaba entrando por el sitio equivocado. Esta clase lo
+ * desvía: en vez de una ficha por fila a todo lo ancho, las hasta tres fichas
+ * se reparten en columnas — y AL QUEDAR cada ficha más estrecha, su propia
+ * rejilla interna de periodos (que sigue siendo `grid-cols-3` sin cambios, no
+ * hace falta tocarla) deja de tener 1336px que repartir y vuelve a números
+ * pegados a su etiqueta, exactamente como en el móvil pero con más aire.
+ *
+ * `auto-fit` y no `auto-fill`: hay como mucho tres disciplinas, nunca una
+ * lista larga. Con `auto-fill` un atleta con solo natación y ciclismo (dos
+ * fichas) dejaría un tercer hueco de columna VACÍO a la derecha —el mismo
+ * defecto de raíz que el propio fallo, en miniatura—; `auto-fit` colapsa las
+ * columnas que no tienen ficha y deja que las que sí hay se repartan el
+ * ancho entero.
+ *
+ * SOLO A PARTIR DE 1024px, y no antes
+ * ────────────────────────────────────
+ * La auditoría solo midió el daño en escritorio. En tablet (640–1023) esta
+ * tarjeta ya reparte 720px de lienzo entre tres periodos sin romperse — no es
+ * lo mismo que el desastre de 1336px, y tocar un ancho que nadie midió como
+ * roto es el error de método contrario: arreglar algo que no estaba mal.
+ */
+.disciplines {
+  display: flex;
+  flex-direction: column;
+  /* Mismo valor que el `gap-3` de Tailwind que llevaba `CardContent` entre
+   * TODOS sus hijos (las fichas y el párrafo final). Al envolver solo las
+   * fichas en este `<div>`, ese gap-3 de fuera sigue separando el envoltorio
+   * del párrafo (un hueco, sin cambios); el que hacía falta ENTRE fichas se
+   * repone aquí, con el mismo número, para que el móvil no se entere de que
+   * ahora hay un nivel más de anidamiento. */
+  gap: 12px;
+}
+
+/* Ítem de rejilla sin esto: `min-width: auto` por defecto deja que una ficha
+ * con contenido ancho (una cifra larga, «12.450 m») reviente su columna hacia
+ * fuera en vez de encogerse. Mismo motivo que `.deck > *` en
+ * `layouts.module.css`. */
+.disciplines > * {
+  min-width: 0;
+}
+
+@media (min-width: 1024px) {
+  .disciplines {
+    display: grid;
+    /* 220px de suelo: lo que le hace falta a una ficha de disciplina para
+     * enseñar su cabecera (icono + nombre) y sus tres periodos sin que los
+     * números vuelvan a apretarse. Con las tres fichas puestas, a 1336px de
+     * lienzo (1440 de ventana) el reparto da columnas de ~437px — de sobra
+     * para que cada periodo interno respire sin acercarse al problema que
+     * esta clase viene a corregir. */
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+  }
+}

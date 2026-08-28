@@ -105,29 +105,45 @@ export function EventForm({ initial, onDone }: EventFormProps) {
   return (
     <form action={formAction} className="flex flex-col gap-4">
       {/*
-        LA MAQUETA DEL FORMULARIO, Y POR QUÉ TIENE ESTA FORMA
-        ─────────────────────────────────────────────────────
-        Este formulario se quedaba congelado en la maqueta de 640px: una sola
-        columna, con un `sm:grid-cols-2` que solo alcanzaba a «Fecha» y
-        «Deporte» y ahí se acababa. El resultado, medido, era que «Distancia»
-        —un `<select>` de seis opciones— y las tres fichas de prioridad
-        ocupaban una fila entera cada una y dejaban ~450px de vacío a su
-        derecha. Un desplegable de seis opciones sobre un riel de 600px no es
-        un campo cómodo: es un campo que hay que recorrer con la vista.
+        LA MAQUETA DEL FORMULARIO: UNA COLUMNA A TODOS LOS ANCHOS
+        ─────────────────────────────────────────────────────────
+        Aquí había un `grid grid-cols-1 gap-4 sm:grid-cols-2` que repartía en
+        dos columnas los cuatro campos cortos (fecha, deporte, distancia y
+        prioridad). Sobre el papel era lo razonable; medido en el navegador era
+        el defecto que este rediseño persigue, y con el número exacto:
 
-        Ahora los CUATRO campos cortos —fecha, deporte, distancia y
-        prioridad— comparten la misma rejilla de dos columnas, y solo los dos
-        que sí piden anchura se quedan a línea completa: el nombre de la
-        carrera (que puede ser largo) y las notas (que son varias líneas).
+          · El formulario vive dentro de `<Prose>` (ver `page.tsx`), que a
+            partir de 640px lo acota a `--layout-measure` = 48ch. Medido a
+            1440: la tarjeta son 509,17px y el `<form>` de dentro 467,17px una
+            vez descontado el `sm:p-5` de la tarjeta.
+          · Partirlo en dos con `gap-4` deja columnas de 225,59px. Un teléfono
+            de 390px da 358px de contenido útil. O sea que la maqueta «de
+            escritorio» metía cada campo en una caja MÁS ESTRECHA que la del
+            móvil, un 37% más estrecha.
 
-        Por debajo de 640px la rejilla es de UNA columna con el mismo `gap-4`
-        que ya separaba estos campos cuando eran hermanos sueltos del `<form>`:
-        el orden del DOM no cambia y el móvil se pinta exactamente igual que
-        antes. Todo el rediseño vive dentro del `sm:`.
+        Y se notaba en las tres cosas que se midieron: las tres fichas de
+        prioridad —que en el móvil son una fila envuelta, «A B / C»— caían una
+        debajo de otra en un fieldset de 225,59 × 164px; la ayuda de DISTANCIA
+        pasaba de 2 líneas a 3; y el formulario entero se leía más apretado en
+        un monitor de 1440 que en un teléfono.
 
-        El formulario entero va dentro de `<Prose>` (ver `page.tsx`), así que
-        su ancho máximo a partir de 1024px son 68ch ≈ 605px: dos columnas de
-        ~290px, que es un ancho de campo de verdad.
+        LA REGLA QUE SALE DE AQUÍ, y que vale para cualquier pantalla de esta
+        app: NO SE PARTE EN DOS COLUMNAS NINGUNA CAJA QUE NO LLEGUE AL ANCHO DE
+        UN TELÉFONO. Con `gap-4` de por medio hacen falta 2×358 + 16 = 732px
+        para que las dos mitades no sean peores que un móvil, y `<Prose>` da
+        509. No llega, así que no se parte.
+
+        El resultado es exactamente lo que pide el CONTRATO §2 bis: el
+        escritorio es LA MISMA APP, MÁS ANCHA. Este formulario se lee en
+        escritorio igual que en el móvil —mismo orden, mismos saltos de línea,
+        las tres fichas de prioridad envueltas— solo que en 467px en vez de
+        358. Nada de lo que se ve aquí existe únicamente en escritorio.
+
+        A 390px no se mueve un píxel, y no por suerte: el `<form>` ya era un
+        `flex flex-col gap-4`, y el `<div>` que envolvía a los cuatro campos
+        cortos separaba a sus hijos con ese MISMO `gap-4`. Quitarlo deja los
+        seis campos como hermanos sueltos del formulario con los mismos 16px
+        entre uno y otro.
       */}
       <label className="flex flex-col gap-1.5">
         <span className="text-xs font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
@@ -161,133 +177,153 @@ export function EventForm({ initial, onDone }: EventFormProps) {
         />
       </label>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <label className="flex flex-col gap-1.5">
-          <span className="text-xs font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
-            Fecha
-          </span>
-          <input
-            type="date"
-            name="event_date"
-            required
-            defaultValue={initial?.event_date ?? ""}
-            className={inputClassName}
-          />
-        </label>
+      <label className="flex flex-col gap-1.5">
+        <span className="text-xs font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
+          Fecha
+        </span>
+        <input
+          type="date"
+          name="event_date"
+          required
+          defaultValue={initial?.event_date ?? ""}
+          className={inputClassName}
+        />
+      </label>
 
-        <label className="flex flex-col gap-1.5">
-          <span className="text-xs font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
-            Deporte
-          </span>
-          <select
-            name="sport"
-            value={sport}
-            onChange={(e) => {
-              const nuevo = e.target.value as GoalSport | "";
-              setSport(nuevo);
-              // Cambiar de deporte puede dejar la distancia sin sentido —un
-              // maratón en un triatlón—, así que se limpia en vez de mandar
-              // una combinación que el motor no sabe leer.
-              if (distancia && !distanciasDe(nuevo).some((d) => d.value === distancia)) {
-                setDistancia("");
-              }
-            }}
-            className={inputClassName}
-          >
-            <option value="">Sin especificar</option>
-            {SPORT_OPTIONS.map((s) => (
-              <option key={s.value} value={s.value}>
-                {s.label}
-              </option>
-            ))}
-          </select>
-        </label>
+      <label className="flex flex-col gap-1.5">
+        <span className="text-xs font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
+          Deporte
+        </span>
+        <select
+          name="sport"
+          value={sport}
+          onChange={(e) => {
+            const nuevo = e.target.value as GoalSport | "";
+            setSport(nuevo);
+            // Cambiar de deporte puede dejar la distancia sin sentido —un
+            // maratón en un triatlón—, así que se limpia en vez de mandar
+            // una combinación que el motor no sabe leer.
+            if (distancia && !distanciasDe(nuevo).some((d) => d.value === distancia)) {
+              setDistancia("");
+            }
+          }}
+          className={inputClassName}
+        >
+          <option value="">Sin especificar</option>
+          {SPORT_OPTIONS.map((s) => (
+            <option key={s.value} value={s.value}>
+              {s.label}
+            </option>
+          ))}
+        </select>
+      </label>
 
-        {/* La distancia decide la plantilla de zonas de cada fase del plan. Sin
-            ella se siembra la genérica y el pico de un olímpico pierde el Z5,
-            sin que nadie se entere. Por eso se pide, y se explica. */}
-        <label className="flex flex-col gap-1.5">
-          <span className="text-xs font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
-            Distancia
-          </span>
-          <select
-            name="distance"
-            value={distancia}
-            onChange={(e) => setDistancia(e.target.value as GoalDistance | "")}
-            className={inputClassName}
-          >
-            <option value="">Sin especificar</option>
-            {distanciasDe(sport).map((d) => (
-              <option key={d.value} value={d.value}>
-                {d.label}
-              </option>
-            ))}
-          </select>
-          <span className="text-xs text-[color:var(--color-fg-subtle)]">
-            De aquí sale el tipo de trabajo que llevará tu plan según se acerque la fecha.
-          </span>
-        </label>
+      {/* La distancia decide la plantilla de zonas de cada fase del plan. Sin
+          ella se siembra la genérica y el pico de un olímpico pierde el Z5,
+          sin que nadie se entere. Por eso se pide, y se explica. */}
+      <label className="flex flex-col gap-1.5">
+        <span className="text-xs font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
+          Distancia
+        </span>
+        <select
+          name="distance"
+          value={distancia}
+          onChange={(e) => setDistancia(e.target.value as GoalDistance | "")}
+          className={inputClassName}
+        >
+          <option value="">Sin especificar</option>
+          {distanciasDe(sport).map((d) => (
+            <option key={d.value} value={d.value}>
+              {d.label}
+            </option>
+          ))}
+        </select>
+        <span className="text-xs text-[color:var(--color-fg-subtle)]">
+          De aquí sale el tipo de trabajo que llevará tu plan según se acerque la fecha.
+        </span>
+      </label>
 
-        <fieldset className="flex flex-col gap-1.5">
-          <legend className="text-xs font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
-            Prioridad
-          </legend>
-          <div className="flex flex-wrap gap-2">
-            {PRIORITY_OPTIONS.map((opt) => {
-              const selected = priority === opt.value;
-              return (
-                <label
-                  key={opt.value}
-                  /*
-                    `sm:min-h-11`: estas fichas miden 38px de alto (texto de
-                    14px + `py-2` + borde), por debajo de los 44px que el
-                    contrato exige a cualquier control en móvil y en tablet.
-                    El suelo se pone a partir de 640px y no antes por una razón
-                    incómoda pero explícita: por debajo de 640 la captura de
-                    referencia del móvil manda y no se toca ni para mejorar.
-                    Queda anotado como deuda: en móvil siguen siendo dianas de
-                    38px, y ahí es donde se tocan con el dedo.
-                  */
-                  className={cn(
-                    "relative inline-flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm transition-colors sm:min-h-11",
-                    selected
-                      ? opt.tone + " font-semibold"
-                      : "border-[color:var(--color-border)] bg-[color:var(--color-surface)] text-[color:var(--color-fg-muted)] hover:text-[color:var(--color-fg)]",
-                  )}
-                >
-                  <input
-                    type="radio"
-                    name="priority"
-                    value={opt.value}
-                    checked={selected}
-                    onChange={() => setPriority(opt.value)}
-                    className="sr-only"
-                  />
-                  <span className="font-mono">{opt.label}</span>
-                  <span className="text-xs opacity-80">{opt.hint}</span>
-                </label>
-              );
-            })}
-          </div>
-        </fieldset>
-      </div>
+      <fieldset className="flex flex-col gap-1.5">
+        <legend className="text-xs font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
+          Prioridad
+        </legend>
+        <div className="flex flex-wrap gap-2">
+          {PRIORITY_OPTIONS.map((opt) => {
+            const selected = priority === opt.value;
+            return (
+              <label
+                key={opt.value}
+                /*
+                  `sm:min-h-11 lg:min-h-9`: estas fichas miden 38px de alto
+                  por su contenido (texto de 14px + `py-2` + borde), por debajo
+                  de los 44px que el contrato exige a cualquier control mientras
+                  haya dedo — o sea en móvil Y en tablet, hasta 1023px.
+
+                  El suelo entra a partir de 640px y no antes por una razón
+                  incómoda pero explícita: por debajo de 640 la captura de
+                  referencia del móvil manda y no se toca ni para mejorar.
+                  Queda anotado como deuda: en móvil siguen siendo dianas de
+                  38px, y ahí es donde se tocan con el dedo.
+
+                  Y a partir de 1024 el suelo se levanta (`lg:min-h-9`, 36px,
+                  que no llega a morder porque el contenido ya pide 38): ahí hay
+                  ratón, la densidad de la app baja —`button.tsx` e `input.tsx`
+                  cortan en el mismo sitio— y una ficha de 44px al lado de un
+                  `<select>` de 36 se lee como otra cosa. Con esto la ficha mide
+                  en escritorio exactamente los 38px que mide en el teléfono,
+                  que es lo que pide el CONTRATO §2 bis: la misma app, más
+                  ancha.
+                */
+                className={cn(
+                  "relative inline-flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm transition-colors sm:min-h-11 lg:min-h-9",
+                  selected
+                    ? opt.tone + " font-semibold"
+                    : "border-[color:var(--color-border)] bg-[color:var(--color-surface)] text-[color:var(--color-fg-muted)] hover:text-[color:var(--color-fg)]",
+                )}
+              >
+                <input
+                  type="radio"
+                  name="priority"
+                  value={opt.value}
+                  checked={selected}
+                  onChange={() => setPriority(opt.value)}
+                  className="sr-only"
+                />
+                <span className="font-mono">{opt.label}</span>
+                <span className="text-xs opacity-80">{opt.hint}</span>
+              </label>
+            );
+          })}
+        </div>
+      </fieldset>
 
       <label className="flex flex-col gap-1.5">
         <span className="text-xs font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
           Notas
         </span>
         {/* El textarea comparte la base del campo pero le quita la altura fija:
-            su alto lo decide `rows={3}`. Se anulan LAS DOS alturas —`h-11` y
-            `lg:h-9`— porque tailwind-merge resuelve cada variante por separado,
-            y dejar viva la de `sm:` clavaría el área de texto en 36px. El
-            `py-2` reproduce el relleno vertical que tenía antes, de modo que en
-            móvil el campo sigue midiendo los mismos 90px de siempre. */}
+            su alto lo decide `rows={3}`. Hay que anular LAS DOS alturas de
+            `inputClassName` —`h-11` y `lg:h-9`— porque tailwind-merge resuelve
+            cada variante por separado: `h-auto` mata a `h-11` pero NO toca a
+            `lg:h-9`.
+
+            AQUÍ HABÍA UN FALLO MEDIDO, y es de la clase que solo se ve mirando
+            la pantalla. Ponía `sm:h-auto`, que era la variante correcta cuando
+            `input.tsx` cortaba en `sm:`; al mover ese corte a `lg:` —el suelo
+            táctil de 44px llega hasta 1023, CONTRATO §8— el `sm:h-auto` dejó
+            de anular nada y el `lg:h-9` volvió a mandar. Resultado medido a
+            1440: el área de NOTAS medía 467,17 × 36px, UN renglón, mientras en
+            el móvil son tres. Con `lg:h-auto` vuelve a medir lo que dice
+            `rows`.
+
+            El `py-2` reproduce el relleno vertical que tenía antes, de modo que
+            en móvil el campo sigue midiendo los mismos 90px de siempre. */}
         <textarea
           name="notes"
           rows={3}
           defaultValue={initial?.notes ?? ""}
           placeholder="Distancia objetivo, tiempo, observaciones…"
-          className={cn(inputClassName, "h-auto py-2 sm:h-auto")}
+          className={cn(inputClassName, "h-auto py-2 lg:h-auto")}
         />
       </label>
 

@@ -319,23 +319,21 @@
 }
 
 /**
- * El nombre del entreno dentro de la barra. En móvil NO existe: la barra mide
- * 4px de alto y ahí no cabe ni una letra de 11px. Se apaga con `display: none`
- * en vez de no pintarlo, porque quien decide si se ve es el ancho de la
- * ventana y en este rediseño no hay ni un `useMediaQuery` — un componente que
- * elige su maqueta en JS pinta primero la variante equivocada y parpadea al
- * hidratar. El coste es un `<span>` vacío por barra; se ve en el HTML y no en
- * la pantalla.
- */
-.barText {
-  display: none;
-}
-
-/**
- * La CUARTA marca del día. Solo se enciende a partir de 1024px, que es donde
- * la celda pasa de 56px a 92px de alto y le caben cuatro fichas en vez de tres
- * barras. Por debajo se apaga entera, y por eso el «+N» de móvil sigue
- * contando sobre tres.
+ * La CUARTA marca del día. Solo se enciende a partir de 1024px.
+ *
+ * Y no porque allí la celda sea más alta —no lo es: mide los mismos 56px que
+ * en el móvil—, sino porque el contenido cabe igual. La cuenta, con los
+ * valores de este mismo fichero: 4px de relleno + 17 de la línea del número
+ * + 3 de hueco + 22 de las cuatro barras (4·4 + 3·2) + 4 de relleno = 50px,
+ * seis por debajo del suelo de 56 que fija `grid-auto-rows`. La fila no se
+ * mueve. En móvil la cuarta se apaga porque a 390px la celda mide 47px de
+ * ancho y cuatro rayas ahí dentro se leen como una trama, no como cuatro
+ * cosas; por eso el «+N» del móvil sigue contando sobre tres.
+ *
+ * Esto NO es vocabulario inventado, que es lo que el contrato prohíbe: es la
+ * MISMA marca anónima de color, una más. «Mostrar a la vez lo que en móvil
+ * obligaba a navegar» es uno de los cuatro usos que el contrato da por
+ * legítimos para el ancho ganado.
  */
 .barExtra {
   display: none;
@@ -541,15 +539,33 @@
  * `max-width: 349.98px`: o sea que de 350px en adelante pintaba lo mismo a 390
  * que a 1920, solo que estirado. Lo medido antes de tocar nada, con la ventana
  * a 1920: `.screen` sin `max-width` en ninguna parte, siete columnas
- * repartiéndose 1870px y celdas de 268×56 px —relación 4,8:1— con un número de
- * 11px arriba a la izquierda y hasta tres barras de 4px que no dicen QUÉ
- * entreno es. Ciento sesenta píxeles de ancho desaprovechados en cada uno de
- * los 35 huecos del mes, y el nombre del entreno viajando hasta aquí dentro de
- * `CalendarAssignment.title` para tirarse a la basura.
+ * repartiéndose 1870px y celdas de 268×56 px —relación 4,8:1—. Con `<Page>`
+ * puesto, ese estiramiento se acaba solo: el tope de 1440 y la barra lateral
+ * de 240 dejan celdas de 157×56 a 1440 y de 191×56 a 1920.
  *
- * Lo que sigue son las dos fronteras del rediseño (640 y 1024) más un tercer
- * bloque que no es una frontera sino un SEGURO, y que a primera vista
- * contradice al contrato:
+ * ── LO QUE ESTE BLOQUE YA NO HACE, Y POR QUÉ ───────────────────────────────
+ * La primera versión del escritorio hizo otra cosa con ese ancho: convirtió
+ * la barra anónima de 4px en una FICHA de 18px con el NOMBRE del entreno
+ * dentro, raíl de color de 3px y tinte al 14%, y subió la celda de 56 a 96px
+ * para que cupieran tres. Se revirtió entero el 27-ago por la directriz del
+ * dueño del producto —«hay que mantener el estilo de la parte móvil»— que el
+ * contrato recogió como §2 bis.
+ *
+ * No era un fallo de gusto: era el caso que DESTAPÓ la regla. La ficha con
+ * nombre es un elemento que nace en `lg:` y que en el teléfono no existe ni
+ * existió nunca; a 834px la celda seguía siendo la barra anónima. Poner las
+ * dos capturas al lado —390 y 1440— y preguntar «¿es la misma app?» tenía
+ * respuesta: no, es otra celda. Y arrastraba el segundo defecto de la lista,
+ * el de la densidad: 96px de alto para 50 de contenido son 46px de aire por
+ * fila y 276 por mes, en una app que en el móvil es compacta a propósito.
+ *
+ * Lo que queda es la lectura estricta del contrato: el ancho ganado se gasta
+ * en AIRE para la rejilla (el hueco entre celdas, 3 → 6px) y en enseñar la
+ * cuarta marca del día sin tener que entrar en él. Nada más. El nombre del
+ * entreno se lee donde siempre se leyó, entrando en el día.
+ *
+ * Quedan, pues, dos fronteras (640 y 1024) más un tercer bloque que no es una
+ * frontera sino un SEGURO, y que a primera vista contradice al contrato:
  *
  *   @media (max-width: 639.98px)  →  no cambia nada; CLAVA lo que ya había.
  *
@@ -605,64 +621,41 @@
 
 @media (min-width: 1024px) {
   /**
-   * ── LA CELDA DEJA DE SER UNA FRANJA ─────────────────────────────────────
+   * ── LA CELDA ES LA MISMA QUE EN EL MÓVIL, Y SOLO MÁS ANCHA ──────────────
    *
-   * Este es el cambio de fondo del calendario en escritorio, y el número que
-   * lo justifica no es una estimación de diseño: está contado en la base de
-   * datos. Agrupando TODAS las asignaciones por microciclo y día, ningún día
-   * del histórico entero pasa de DOS sesiones prescritas —1.556 días con una,
-   * 584 con dos, cero con tres—; y contando las actividades de Strava por
-   * atleta y día, 63 días tienen una, 10 tienen dos y UN solo día tiene tres.
-   * El techo real de un día son dos entrenos más lo que Strava no haya
-   * conseguido emparejar.
+   * Este bloque tiene cuatro reglas y ninguna toca lo que la celda DICE. Es
+   * deliberado: cuando este calendario tuvo un bloque de escritorio de
+   * cuarenta reglas —altura de fila, relleno, tamaño del número, la barra
+   * partida en raíl + tinte y el nombre del entreno dentro— el resultado no
+   * era la misma app más ancha, era otra celda. Ver el comentario del eje,
+   * justo arriba, para la lista de lo que se quitó y por qué.
    *
-   * De ahí salen los dos números de `month-grid.tsx`: se pintan hasta CUATRO
-   * fichas (`BARRAS_ESCRITORIO`), que cubre con margen cualquier día que
-   * exista hoy, y el «+N» se queda vivo para el caso patológico en vez de
-   * desaparecer. Subirlo a seis habría sido reservar dos huecos que nunca se
-   * llenan; dejarlo en los tres de móvil habría mantenido un «+N» que aquí ya
-   * no hace falta.
+   * Lo que sí cambia con el ancho, y es todo lo que el contrato da por
+   * legítimo aquí:
    *
-   * Y de ahí sale la altura de fila. La cuenta, con los valores de abajo:
-   * 12px de relleno vertical + 16 de la línea del número + 5 de hueco + 3
-   * fichas de 18px con sus 2 huecos de 3 = 91px. Los 96 dejan holgura para esa
-   * tercera ficha sin empujar; la CUARTA hace crecer la fila, que es el
-   * comportamiento correcto de un calendario —una semana con un día cargado se
-   * ensancha entera— y por eso el `minmax()` acaba en `auto` y no en un
-   * segundo número clavado.
+   *  1. El HUECO de la rejilla, 3 → 6px. Es «dar aire a la rejilla», que es
+   *     literalmente uno de los cuatro usos sancionados del ancho ganado. No
+   *     entra dentro de la celda: es lo que la separa de la de al lado.
+   *  2. La CUARTA marca del día se enciende, y con ella el «+N» pasa a
+   *     contar sobre cuatro en vez de sobre tres. Misma marca anónima de
+   *     color, una más; ver `.barExtra` arriba para la cuenta de que cabe en
+   *     los mismos 56px sin empujar la fila.
    *
-   * Lo que sale por pantalla, medido con la barra lateral de 240px descontada
-   * y el tope de `<Page>` puesto:
+   * Lo que NO cambia, y hay que dejarlo dicho para que nadie lo «arregle»
+   * otra vez: la altura de fila (56px, del `grid-auto-rows` base), el relleno
+   * de la celda (4px 3px), el hueco entre barras (2px), el tamaño del número
+   * (`--fs-1`), la altura de la barra (4px) y su forma de píldora. Todo eso
+   * sale del bloque base y vale igual a 390 que a 1920. Un relleno que crece
+   * «porque hay sitio» es el anti-patrón que el contrato nombra por su
+   * nombre.
    *
-   *     ventana        1024      1440      1920
-   *     celda          98×96    157×96    191×96
-   *     relación      1,02:1    1,64:1    1,99:1     (antes: 4,8:1)
-   *
-   * El `overflow: hidden` de `.cell` NO se toca, aunque la auditoría lo señale
-   * como «recorta lo que a escritorio cabría»: es exactamente lo que impide
-   * que vuelva el fallo de la captura del entrenador —«1h», «52», «4h 0min»
-   * cortados por abajo porque la celda pintaba contenido sin techo—. Lo que
-   * cabe se decide antes, en el componente, con el par 3/4; el `hidden` es la
-   * red por si un título larguísimo se pasa de listo.
+   * El nombre del entreno sigue viajando hasta la vista dentro de
+   * `CalendarAssignment.title` y sigue sin pintarse en la rejilla, en los
+   * tres escalones por igual. Donde se lee es entrando en el día
+   * (`/calendario/dia/YYYY-MM-DD`), que es como se lee en el teléfono.
    */
   .month {
     --cal-gap: 6px;
-    grid-auto-rows: minmax(96px, auto);
-  }
-
-  .cell {
-    gap: 5px;
-    padding: 6px;
-  }
-
-  /**
-   * El número del día sube de 11px a 13px. No es cosmética: a 11px dentro de
-   * una celda de 191px de ancho el número se leía como una errata, y la rampa
-   * `--fs-*` no tiene nada entre medias. Sigue saliendo de la rampa, que es la
-   * regla 1 de la casa.
-   */
-  .num {
-    font-size: var(--fs-3);
   }
 
   /** Se cambia el chip que se enseña: aquí el resto se cuenta sobre CUATRO. */
@@ -674,98 +667,8 @@
     display: inline;
   }
 
-  .bars {
-    gap: 3px;
-  }
-
-  /**
-   * La barra anónima pasa a ser una FICHA con el nombre del entreno dentro.
-   *
-   * El color de estado NO se puede quedar de relleno macizo: encima va a ir
-   * texto, y los tokens de los que sale ese color (`--color-*-text`, 5,02–6,32
-   * de contraste en claro) están elegidos para ser el color de un GRÁFICO
-   * sobre el fondo de la celda, no el fondo de un texto. Así que se parte en
-   * dos: un raíl izquierdo de 3px con el color pleno —que es el que sigue
-   * cumpliendo el 3:1 de WCAG 1.4.11 que la rejilla necesita, exactamente el
-   * mismo papel que hacía la barra— y un tinte al 14% detrás del texto, que a
-   * esa dilución deja el `--color-fg` donde estaba.
-   *
-   * El tinte se mezcla contra `transparent` y no contra `--color-surface` a
-   * propósito: así la ficha compone sobre el fondo que tenga la celda debajo,
-   * incluido el `--color-surface-2` del `:hover`, en vez de quedarse pegada a
-   * un fondo que ya no está.
-   *
-   * Y el radio baja de 999px a 3px: una píldora con texto dentro se lee como
-   * una etiqueta de estado, y esto no es una etiqueta, es una línea de agenda.
-   */
-  .bar {
-    height: auto;
-    min-height: 18px;
-    padding: 1px 6px;
-    border-left: 3px solid var(--bar-color, var(--color-fg-subtle));
-    border-radius: 3px;
-    background: color-mix(
-      in srgb,
-      var(--bar-color, var(--color-fg-subtle)) 14%,
-      transparent
-    );
-  }
-
-  /**
-   * La actividad de Strava sin emparejar conserva su rayado —«esto lo hiciste,
-   * pero no responde a nada que estuviera prescrito»— solo que diluido al 16%
-   * para que el nombre se lea por encima. El raíl se pone a mano porque una
-   * marca suelta no trae `--bar-color`: `month-grid.tsx` le pasa `undefined`
-   * como `style`, así que sin esta línea heredaría el gris de reserva y
-   * perdería el tono `info` que la distingue en la leyenda.
-   *
-   * El `box-shadow` de anillo se apaga: existía para dar cuerpo a una barra de
-   * 4px que sin él casi no se veía. Una ficha de 18px con raíl no lo necesita,
-   * y sumado al borde izquierdo se veía como un marco doble.
-   */
-  .barLoose {
-    height: auto;
-    border-left-color: var(--color-info-text);
-    background: repeating-linear-gradient(
-      -45deg,
-      color-mix(in srgb, var(--color-info-text) 16%, transparent) 0,
-      color-mix(in srgb, var(--color-info-text) 16%, transparent) 3px,
-      transparent 3px,
-      transparent 6px
-    );
-    box-shadow: none;
-  }
-
-  /**
-   * El nombre del entreno, por fin visible. Una sola línea con puntos
-   * suspensivos: la celda más estrecha de este escalón mide 98px (ventana de
-   * 1024), donde caben ~9 caracteres, y la más ancha 191px, donde caben ~22.
-   * Dejarlo envolver a dos líneas haría crecer la fila entera del mes por un
-   * título largo, que es justo el fallo que la celda ya tuvo una vez.
-   */
-  .barText {
-    display: block;
-    overflow: hidden;
-    font-size: var(--fs-1);
-    font-weight: 500;
-    line-height: 16px;
-    color: var(--color-fg);
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
   /** Aquí sí: la cuarta marca cabe, y por eso se enciende. */
   .barExtra {
     display: block;
-  }
-
-  /**
-   * El esqueleto sigue al `grid-auto-rows` de arriba. Si la silueta midiera
-   * 56px y la rejilla 96, la carga terminaría con un brinco de 40px por fila —
-   * el mismo defecto que la auditoría encontró entre el esqueleto global y las
-   * cinco páginas que cubre.
-   */
-  .skelCell {
-    min-height: 96px;
   }
 }

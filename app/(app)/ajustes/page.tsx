@@ -32,16 +32,55 @@ export const metadata: Metadata = {
  * líneas de texto y un chevron `ml-auto` empujado a ~600px de lo que anuncia.
  *
  * La primitiva es `<MainAside>` porque esta pantalla SÍ tiene una pieza que
- * manda y otra que acompaña, y no dos mitades iguales:
+ * manda y otra que acompaña, y no dos mitades iguales. Lo que cambió el
+ * 27-ago es QUÉ va en cada columna, y por qué.
  *
- *  · PRINCIPAL (741px a 1440) — lo del ATLETA y su plan: el acceso a «Mi
- *    perfil» y la tarjeta de intervals.icu, que es la que decide si el
- *    entreno llega o no al reloj. Es la única pieza con estado, fechas,
- *    botones y avisos: la que de verdad necesita ancho.
- *  · ACOMPAÑANTE (371px a 1440) — lo de la APP: instalar la PWA, los avisos
- *    push y el atajo a Strava. Tres piezas cortas que en 371px se leen igual
- *    de bien que en el móvil, y que sacadas de la columna principal dejan de
- *    empujar la tarjeta de intervals.icu 600px hacia abajo.
+ * ─────────────────────────────────────────────────────────────────────────
+ * EL PRIMER REPARTO ESTABA DEL REVÉS. MEDIDO.
+ * ─────────────────────────────────────────────────────────────────────────
+ * El criterio era temático —«lo del ATLETA» a la izquierda, «lo de la APP» a
+ * la derecha— y sonaba bien. En pantalla, a 1440px, salía esto:
+ *
+ *     columna principal (2fr)     746,66 × 324px
+ *     columna acompañante (1fr)   373,34 × 712px
+ *
+ * O sea: la columna que ACOMPAÑA medía 388px MÁS que la que MANDA, y debajo
+ * de la principal quedaba ese vacío de casi 400px mirando al lector. Una
+ * pieza que acompaña no puede pesar el doble que la principal; si lo hace, no
+ * es la acompañante.
+ *
+ * Y había un segundo daño, peor porque es de jerarquía y no de hueco:
+ * «MÁS OPCIONES» es una sección de PRIMER NIVEL —su `<h2>` está al mismo
+ * nivel que los de arriba— y al caer al pie del raíl derecho, justo debajo de
+ * la tarjeta de avisos, se leía como una nota al pie de «Avisos». El CONTRATO
+ * §2 bis lo llama por su nombre: cambiar la jerarquía reordena la lectura sin
+ * permiso.
+ *
+ * ─────────────────────────────────────────────────────────────────────────
+ * EL REPARTO DE AHORA, Y LA RESTRICCIÓN QUE LO DECIDE
+ * ─────────────────────────────────────────────────────────────────────────
+ *  · PRINCIPAL (746px a 1440) — «Mi perfil», la tarjeta de intervals.icu y
+ *    «Instala la app». Las tres son piezas con PASOS y ESTADO: la de
+ *    intervals decide si el entreno llega al reloj, y la de instalar lleva dos
+ *    listas numeradas («Toca Compartir en la barra del navegador») que en
+ *    373px se partían en dos renglones cada una. En 746px caben de una línea.
+ *  · ACOMPAÑANTE (373px a 1440) — los avisos push. Una tarjeta corta, con una
+ *    frase y un botón, que en 373px se lee igual de bien que en el móvil. Eso
+ *    sí es acompañar.
+ *  · «MÁS OPCIONES» sale de la columna estrecha y pasa a ser una sección de
+ *    ancho completo DEBAJO de las dos columnas, que es lo que su `<h2>` dice
+ *    que es.
+ *
+ * LA RESTRICCIÓN, y explica por qué no hay más combinaciones posibles:
+ * `<MainAside>` apila la principal PRIMERA por debajo de 1024px, así que el
+ * orden del DOM es «los hijos de la principal, luego los del acompañante». En
+ * móvil eso ES el orden de lectura, y el móvil no se toca: tiene que seguir
+ * siendo Mi perfil → intervals.icu → instalar → avisos → Más opciones. O sea
+ * que la principal solo puede llevarse un PREFIJO de esa secuencia y el
+ * acompañante el resto. Mover «Instala la app» a la principal es el único
+ * corte que reequilibra las alturas sin reordenar nada; y «Más opciones», que
+ * es el último de la fila, es justamente el que puede salirse por abajo sin
+ * moverse de sitio.
  *
  * `<Deck>` quedaba descartado por dos motivos, uno de doctrina y otro medido:
  * su documentación lo reserva para «tarjetas IGUALES» y estas cinco piezas
@@ -49,15 +88,13 @@ export const metadata: Metadata = {
  * 12px mientras esta pantalla usa `gap-6` (24px), así que barajarla habría
  * movido el móvil, que es justo lo que el contrato prohíbe.
  *
- * EL ORDEN DEL DOM NO CAMBIA, y eso no es casualidad sino la restricción que
- * eligió el reparto: `<MainAside>` apila la principal PRIMERA por debajo de
- * 1024px, así que en móvil se sigue leyendo Mi perfil → intervals.icu →
- * instalar → avisos → Más opciones, exactamente como antes. Lo único que
- * había que devolver es el hueco entre la última pieza de una columna y la
- * primera de la otra: `<MainAside>` separa 12px en móvil y 16px en tablet, y
- * aquí toca 24px. De ahí el `mt-3 sm:mt-2 lg:mt-0` del acompañante — 12+12 y
- * 16+8 dan los 24px de siempre, y en escritorio se apaga porque ya no hay
- * nada encima.
+ * LOS HUECOS, PARA QUE EL MÓVIL NO SE MUEVA NI UN PÍXEL. Toda esta pantalla
+ * respira de 24 en 24. `<MainAside>` separa sus dos casillas 12px en móvil y
+ * 16px en tablet, de ahí el `mt-3 sm:mt-2 lg:mt-0` del acompañante (12+12 y
+ * 16+8 dan los 24 de siempre, y en escritorio se apaga porque ya no hay nada
+ * encima). Y la sección de «Más opciones», que antes heredaba sus 24px del
+ * `gap-6` del raíl derecho, ahora los pone ella con un `mt-6` que vale igual
+ * a los tres anchos.
  */
 export default async function AjustesPage() {
   // Puerta de sesión coherente con el resto de la app (redirige si procede).
@@ -89,35 +126,13 @@ export default async function AjustesPage() {
 
       <MainAside
         aside={
-          /* Lo de la APP. El `mt-3 sm:mt-2 lg:mt-0` devuelve los 24px que este
-             boque tenía con el `gap-6` de la columna única: `<MainAside>`
-             separa 12px en móvil y 16px en tablet, y en escritorio ya no hay
-             nada encima porque esto pasa a ser la segunda columna. */
-          <div className="mt-3 flex flex-col gap-6 sm:mt-2 lg:mt-0">
-            {/* Va justo antes del opt-in: en iOS los avisos push SOLO funcionan
-                con la app instalada, así que este es el paso previo. Si ya está
-                instalada, la tarjeta no se renderiza. */}
-            <InstallCard />
+          /* LO QUE ACOMPAÑA: los avisos push, y nada más. El `mt-3 sm:mt-2
+             lg:mt-0` devuelve los 24px que este bloque tenía cuando la página
+             era una columna sola con `gap-6`: `<MainAside>` separa 12px en
+             móvil y 16px en tablet, y en escritorio se apaga porque ya no hay
+             nada encima —esto pasa a ser la segunda columna. */
+          <div className="mt-3 sm:mt-2 lg:mt-0">
             <NotificationOptIn />
-
-            {/* Accesos rápidos a pantallas sin pestaña propia en el nuevo marco */}
-            <section>
-              <h2 className="mb-3 text-xs font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
-                Más opciones
-              </h2>
-              <div className="flex flex-col gap-2">
-                {/* «Mi semana» y «Zonas» ya no cuelgan de aquí: viven en /perfil,
-                    que además dice cuáles están a medias. Duplicar el acceso solo
-                    haría más difícil saber cuál es el sitio bueno. */}
-                <Link
-                  href="/strava"
-                  className="flex items-center gap-3 rounded-lg border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-4 py-3 text-sm font-medium text-[color:var(--color-fg)] transition-colors hover:bg-[color:var(--color-surface-2)]"
-                >
-                  <Activity className="size-4 shrink-0 text-[color:var(--color-strava)]" aria-hidden />
-                  Strava
-                </Link>
-              </div>
-            </section>
           </div>
         }
       >
@@ -166,8 +181,59 @@ export default async function AjustesPage() {
             platformsCheckedAt={intervalsIcu.platformsCheckedAt}
             oauthDisponible={icuOAuthDisponible()}
           />
+
+          {/* Va justo antes del opt-in de avisos —que es el primer bloque de la
+              columna de al lado, y por tanto el siguiente en el orden de
+              lectura del móvil— porque en iOS los avisos push SOLO funcionan
+              con la app instalada: éste es el paso previo. Si ya está
+              instalada, la tarjeta no se renderiza y la columna se queda con
+              dos piezas.
+
+              Está en la columna PRINCIPAL y no en la estrecha por una razón
+              medida: sus dos listas numeradas («Toca Compartir en la barra del
+              navegador», «Elige Añadir a pantalla de inicio y confirma») se
+              partían en dos renglones cada una dentro de los 373px del raíl
+              derecho, y son instrucciones que se siguen paso a paso. En los
+              746px de aquí caben de una línea. */}
+          <InstallCard />
         </div>
       </MainAside>
+
+      {/* «MÁS OPCIONES», DE NOTA AL PIE A SECCIÓN DE PRIMER NIVEL.
+
+          Vivía dentro del raíl derecho, debajo de la tarjeta de avisos, y ahí
+          su `<h2>` no se leía como lo que es: parecía un apéndice de «Avisos».
+          Ahora ocupa el ancho entero por debajo de las dos columnas, que es
+          donde una sección hermana de las de arriba tiene que estar.
+
+          En móvil NO se mueve: sigue siendo el último bloque de la página, y
+          los 24px que la separaban del opt-in por el `gap-6` del raíl los pone
+          ahora su propio `mt-6`, que vale igual a los tres anchos.
+
+          La rejilla de los atajos es la auto-regulada de `--layout-grid-min`
+          (220px), que el repo reserva justo para esto: piezas de UNA LÍNEA. Sin
+          ella, un enlace con la palabra «Strava» se estiraba a los 1136px del
+          lienzo; con ella mide ~209px a 1440 y ~245px en tablet, y si mañana
+          cuelgan más atajos se ordenan solos en fila. Entra en `sm:` porque por
+          debajo de 640 la columna única del `flex flex-col gap-2` es lo que
+          fija la línea base. */}
+      <section className="mt-6">
+        <h2 className="mb-3 text-xs font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
+          Más opciones
+        </h2>
+        <div className="flex flex-col gap-2 sm:grid sm:grid-cols-[repeat(auto-fill,minmax(var(--layout-grid-min),1fr))]">
+          {/* «Mi semana» y «Zonas» ya no cuelgan de aquí: viven en /perfil, que
+              además dice cuáles están a medias. Duplicar el acceso solo haría
+              más difícil saber cuál es el sitio bueno. */}
+          <Link
+            href="/strava"
+            className="flex items-center gap-3 rounded-lg border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-4 py-3 text-sm font-medium text-[color:var(--color-fg)] transition-colors hover:bg-[color:var(--color-surface-2)]"
+          >
+            <Activity className="size-4 shrink-0 text-[color:var(--color-strava)]" aria-hidden />
+            Strava
+          </Link>
+        </div>
+      </section>
     </Page>
   );
 }

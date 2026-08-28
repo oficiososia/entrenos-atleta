@@ -64,12 +64,27 @@ export function PairModal({
 
   return (
     <>
+      {/* La píldora visual mide 22px de alto — por debajo de los 44px de
+          `--touch`. Crecerla rompería el diseño de la tarjeta, así que el
+          área que responde al dedo crece aparte: un `::after` absoluto que
+          se sale arriba y abajo sin tocar el ancho, que ya sobra (91px). El
+          pie de la tarjeta deja 12px arriba (gap-3) y 16px abajo (p-4) sin
+          ningún otro control, así que el hueco cabe de sobra.
+          El inset es -12px y NO -11px: el botón tiene `border` (1px), y el
+          `::after` absoluto se coloca respecto al PADDING edge de su
+          ancestro posicionado (el propio botón), no respecto al borde
+          visible — el spec de CSS lo llama así, "containing block = padding
+          edge". Con -11px medía en el navegador real 22+10+10 = 42px (el
+          borde de 1px se comía 1px por lado); confirmado con
+          `elementFromPoint` a los tres anchos antes de subirlo a -12px, que
+          sí da 22+11+11 = 44 real. */}
       <button
         type="button"
         onClick={openModal}
         className={cn(
-          "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium transition-colors",
+          "relative inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium transition-colors",
           "border border-[color:var(--color-border)] bg-[color:var(--color-surface-2)] text-[color:var(--color-fg-muted)] hover:text-[color:var(--color-fg)]",
+          "after:absolute after:-inset-y-[12px] after:inset-x-0 after:content-['']",
         )}
         aria-label="Cambiar emparejamiento"
       >

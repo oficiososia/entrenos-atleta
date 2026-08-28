@@ -137,9 +137,15 @@
  *
  * Con `auto-fill` el número de columnas lo decide el ancho disponible, y las
  * tres del contrato pasan de ser una obligación a ser un TECHO — que además se
- * cierra solo: cuatro columnas pedirían 4×340 + 3×24 = 1432px y el tope de
- * `<Page>` deja el contenido en 1376px como mucho. Medido, con los huecos de
- * 24px puestos:
+ * cierra solo: cuatro columnas pedirían 4×340 + 3×16 = 1408px y el tope de
+ * `<Page>` deja el contenido en 1376px como mucho. El margen es de 32px, más
+ * estrecho que antes —el hueco bajó de 24 a 16 el 27-ago, ver más abajo— pero
+ * el techo de tres sigue cerrándose por aritmética y no por una regla escrita.
+ *
+ * La tabla de abajo se midió con los huecos de 24px. Los anchos de columna
+ * suben unos pocos píxeles con los de 16 (el hueco que se ahorra se reparte
+ * entre las columnas) y el NÚMERO de columnas no cambia en ningún escalón, que
+ * es lo que esta tabla demuestra:
  *
  *     ventana    1024    1200    1280    1440    1680    1920
  *     columnas   2×348   2×436   2×476   3×363   3×443   3×443
@@ -158,7 +164,21 @@
       auto-fill,
       minmax(var(--layout-deck-min), 1fr)
     );
-    gap: 24px;
+    /* 16px y no 24, CORREGIDO EL 27-ago tras la directriz «hay que mantener el
+     * estilo de la parte móvil» (CONTRATO §2 bis).
+     *
+     * Estaba en 24 y era el doblado exacto de los 12 del teléfono. Suena
+     * inofensivo y no lo es: el ancho que se gana en escritorio se estaba
+     * gastando en AIRE entre tarjetas en vez de en contenido, que es lo
+     * contrario de para lo que servía ensancharse. Esta app es compacta en el
+     * móvil; en escritorio tiene que ser compacta Y ancha.
+     *
+     * Se queda en los 16 del escalón de tablet, que es la franja que el
+     * auditor de estilo señaló como fiel al móvil de punta a punta. El canalón
+     * de `<Page>` SÍ sigue en 32: ese número no es invención de esta obra,
+     * sale de `agenda.module.css:13` —diseño de escritorio ya decidido en su
+     * día— y separa el contenido del borde, no las piezas entre sí. */
+    gap: 16px;
   }
 }
 
@@ -199,7 +219,21 @@
 @media (min-width: 1024px) {
   .mainAside {
     grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-    gap: 24px;
+    /* 16px y no 24, CORREGIDO EL 27-ago tras la directriz «hay que mantener el
+     * estilo de la parte móvil» (CONTRATO §2 bis).
+     *
+     * Estaba en 24 y era el doblado exacto de los 12 del teléfono. Suena
+     * inofensivo y no lo es: el ancho que se gana en escritorio se estaba
+     * gastando en AIRE entre tarjetas en vez de en contenido, que es lo
+     * contrario de para lo que servía ensancharse. Esta app es compacta en el
+     * móvil; en escritorio tiene que ser compacta Y ancha.
+     *
+     * Se queda en los 16 del escalón de tablet, que es la franja que el
+     * auditor de estilo señaló como fiel al móvil de punta a punta. El canalón
+     * de `<Page>` SÍ sigue en 32: ese número no es invención de esta obra,
+     * sale de `agenda.module.css:13` —diseño de escritorio ya decidido en su
+     * día— y separa el contenido del borde, no las piezas entre sí. */
+    gap: 16px;
     /* `start` y no el `stretch` por defecto: el acompañante casi siempre es
      * más corto que la pieza principal, y estirado hasta igualar su altura se
      * convierte en una caja medio vacía con el contenido flotando arriba. */

@@ -293,8 +293,9 @@
  *  2. La barra de pestañas se apaga —en escritorio no hay límite de cinco
  *     destinos, así que la navegación entera cabe en la lateral— y con ella se
  *     va el hueco que `.scroll` le reservaba al fondo.
- *  3. La cabecera pegada deja de llevar la marca (ya está en la lateral) y
- *     pasa a ser cabecera de PÁGINA.
+ *  3. La cabecera pegada se apaga. Llevaba la marca, y la marca se ha mudado
+ *     a la lateral; lo que quedaba dentro era un título de ruta que repetía
+ *     el <h1> de la propia página. Ver el comentario de `.header` abajo.
  *
  * Lo que NO cambia, y es la propiedad de la que cuelga todo lo demás: el shell
  * sigue siendo `position: relative`, y las capas (`Sheet`, `PushScreen`, el
@@ -342,32 +343,65 @@
     display: none;
   }
 
+  /**
+   * ── LA FRANJA DE CABECERA SE APAGA, Y NO SE QUEDA VACÍA ─────────────────
+   *
+   * Aquí hubo una cabecera de PÁGINA: la marca se mudaba a la barra lateral y
+   * esta fila pasaba a decir el título de la ruta. Sonaba bien y estaba en el
+   * §3 del contrato. Se cayó el 27-ago contra el §2 bis, que gobierna al §3, y
+   * por dos medidas concretas:
+   *
+   *  1. TÍTULO DUPLICADO EN SEIS PANTALLAS. En `/analitica`, `/objetivos`,
+   *     `/ajustes`, `/mi-semana`, `/strava` y `/calendario` la misma palabra
+   *     salía DOS VECES SEGUIDAS y en dos tamaños: aquí a `--fs-5` y 40px más
+   *     abajo como `<h1>` de la propia página, con su icono y su subtítulo.
+   *     En móvil no pasa nunca, porque en móvil esta fila lleva la marca.
+   *  2. FRANJA VACÍA DE 72px EN `/perfil`. `/perfil` no está en `nav-config`,
+   *     `tituloDeRuta` devolvía "" y la franja se pintaba igual: 8 + 56 + 10
+   *     de relleno más el borde, con contraste 0 de lado a lado. Era la única
+   *     ruta así, pero la causa no era `/perfil`: era que la franja tenía
+   *     alto propio independientemente de si había algo dentro.
+   *
+   * De los dos dueños posibles del título gana LA PÁGINA, y no por descarte:
+   * el `<h1>` de la página existe en los tres anchos, trae icono y subtítulo,
+   * y es el que el atleta ya conoce del teléfono. El de aquí nacía en `lg:` —
+   * justo lo que el §2 bis llama vocabulario inventado. Quitando ése no se
+   * pierde nada a ningún ancho; quitando el de la página, seis pantallas se
+   * quedarían sin encabezado por debajo de 1024.
+   *
+   * Y con el título fuera, en esta franja no queda NADA: la marca y el avatar
+   * son `lg:hidden` desde que los dos se mudaron a la barra lateral. Una
+   * franja de 75px sin contenido no es una cabecera, es el defecto de
+   * `/perfil` repetido catorce veces. Así que se apaga.
+   *
+   * ── POR QUÉ NO `display: none` EN `.header` ─────────────────────────────
+   * Porque `.scroll` es una rejilla de DOS filas (`auto minmax(0, 1fr)`) y la
+   * cabecera es la que ocupa la primera. Con `display: none` el elemento deja
+   * de ser ítem de rejilla, el contenido se coloca solo en la fila 1 —la
+   * `auto`— y toda la cadena de alturas de `/coach` vuelve a medir contra una
+   * fila que se dimensiona por contenido: exactamente el P0 que documenta el
+   * comentario largo de `.scroll`, el del compositor que desaparecía.
+   *
+   * Lo que se hace en su lugar es dejar el elemento EN la rejilla y vaciarlo:
+   * sin relleno y sin borde mide 0px, la fila 1 vale 0 y la fila 2 sigue
+   * siendo `minmax(0, 1fr)` con el alto entero. El resultado en pantalla es el
+   * mismo que apagarla, y `/coach` gana los 75px que la franja se comía.
+   */
   .header {
-    /* El relleno lateral BAJA a `.headerRow`, y no es un capricho de
-     * anidamiento: la cabecera lleva el fondo y la línea de abajo, y esos dos
-     * tienen que ir de borde a borde del área de contenido. Si el relleno se
-     * quedara aquí, la franja se cortaría 32px antes por cada lado. */
-    padding-inline: 0;
+    padding: 0;
+    border-bottom: 0;
   }
 
   /**
-   * La fila de la cabecera recibe EXACTAMENTE la geometría de `<Page>`: mismo
-   * tope de 1440px, mismo centrado y mismo relleno de 32px. El tope sale del
-   * mismo token, así que no pueden desincronizarse.
-   *
-   * Las tres propiedades tienen que ir JUNTAS aquí, no repartidas entre la
-   * cabecera y su fila. Medido a 1920px con el tope en la fila y el relleno en
-   * la cabecera: el título arrancaba en x=120 y el contenido de la página en
-   * x=152. Treinta y dos píxeles de desalineación entre el título de la
-   * pantalla y la pantalla — de esas cosas que no se saben nombrar pero se
-   * ven. Con las tres juntas, los dos arrancan en el mismo sitio a los tres
-   * anchos: x=32 a 1024, x=32 a 1440 y x=152 a 1920.
+   * La fila sí se apaga del todo. Sus tres hijos son la marca, el título y el
+   * avatar; el título ya no se pinta (ver `nav-config.ts`) y los otros dos
+   * llevan `lg:hidden`, así que lo único que quedaba era su `min-height: 56px`
+   * empujando a la franja de vuelta. Con `display: none` desaparece también
+   * del árbol de accesibilidad, que es lo que hace que a partir de 1024px el
+   * único `<h1>` del documento sea el de la página.
    */
   .headerRow {
-    width: 100%;
-    max-width: var(--layout-page-max);
-    margin-inline: auto;
-    padding-inline: 32px;
+    display: none;
   }
 
   /* El toast dejaba de tener sentido en cuanto se va la barra de pestañas:

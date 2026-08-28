@@ -117,8 +117,10 @@ describe("emparejamiento columna ↔ disciplina (el cruce silencioso)", () => {
   it("ftp_watts + peso → ciclismo en W/kg (250 W / 70 kg = 3.57)", () => {
     expect(zones.ciclismo.thresholdWatts).toBe(250);
     expect(zones.ciclismo.thresholdCyclingDecimal).toBe(3.57);
+    // Coma decimal (es-ES) desde el arreglo de formato profesional del
+    // 2026-08-28 en `lib/zones.ts` — el valor no cambió, solo el separador.
     expect(formatZoneRange(zones.ciclismo.zones[3], "ciclismo")).toBe(
-      "3.36–3.75 W/kg",
+      "3,36–3,75 W/kg",
     );
   });
 

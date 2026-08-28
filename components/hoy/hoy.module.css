@@ -1354,10 +1354,10 @@
 
 @media (min-width: 640px) {
   /**
-   * LA REGLA QUE SALVA LAS GRÁFICAS, aplicada a mano en los dos sitios donde
-   * hace falta, y desde 640 y no desde 1024 porque el problema empieza antes
-   * de lo que parece: a 834px de ventana `<Page>` deja 786px de contenido, ya
-   * por encima del techo de 760.
+   * LA REGLA QUE SALVA LAS GRÁFICAS, aplicada a mano en los sitios donde hace
+   * falta, y desde 640 y no desde 1024 porque el problema empieza antes de lo
+   * que parece: a 834px de ventana `<Page>` deja 786px de contenido, ya por
+   * encima del techo de 760.
    *
    * `WorkoutProfile` es el caso feo. Su SVG lleva `viewBox="0 0 320 64"` y
    * `preserveAspectRatio="none"`, con la altura clavada a 96px desde
@@ -1371,9 +1371,24 @@
    * `preserveAspectRatio="none"`), solo que el tope se le pone al envoltorio y
    * no a la tarjeta: así la tarjeta sigue llenando su columna y lo único que
    * se planta a 760 es el dibujo.
+   *
+   * `.pmcCard` SE SUMA AQUÍ (fallo nº5 del 28-ago) — Y ESTE SÍ VA EN LA
+   * TARJETA ENTERA, NO SOLO EN EL DIBUJO
+   * ─────────────────────────────────────────────────────────────────
+   * Cuando `assignments.length > 0`, `.pmcCard` vive DENTRO del `<MainAside>`
+   * (la mitad acompañante, ~371px a 1440), así que este tope es un no-op ahí:
+   * la columna ya es más estrecha que 760. Pero cuando el atleta NO tiene
+   * ningún entreno esa semana, `page.tsx` pinta `<HoyEmpty>` seguido de esta
+   * MISMA tarjeta colgando SUELTA bajo `<Page>` —sin `<Deck>` ni
+   * `<MainAside>` de por medio—, y ahí medía 1136px con el dibujo ya capado a
+   * 760: 376px de tarjeta en blanco a la derecha, dos tercios vacíos. Por eso
+   * el tope va en la SECTION (`.pmcCard`) y no solo en `.pmcChart`: para que
+   * el borde y el fondo de la tarjeta se ajusten al dibujo que contienen en
+   * vez de sobrarles un tercio de sí mismos.
    */
   .profile,
-  .pmcChart {
+  .pmcChart,
+  .pmcCard {
     max-width: var(--layout-chart-max);
   }
 

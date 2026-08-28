@@ -69,7 +69,26 @@ export function AthleteStatsHeader({
         <CardTitle>Tus totales</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        {/* Los tres periodos se quedan SIEMPRE apilados — el `sm:grid-cols-3`
+            que había aquí es viewport, no caja, y esta tarjeta vive dentro de
+            la columna de un `<Deck>` (`strava/page.tsx`, junto a
+            «Esta semana»). Una columna de Deck mide como mucho ~518px (el
+            límite matemático de sus dos columnas antes de que aparezca la
+            tercera: `3×340 + 2×16 = 1052`, justo por debajo de eso el reparto
+            a dos da `(1051-16)/2 ≈ 517px`) y a partir de 1024 puede bajar
+            hasta 340px. El `sm:` no sabe nada de eso: se disparaba por
+            VENTANA, así que a 1440 de pantalla partía esta tarjeta en tres
+            columnas de ~78px con «90.7 km» roto en dos líneas — MÁS apretado
+            que en el teléfono, donde cada periodo tiene toda la fila para
+            él. Medido por el auditor el 28-ago.
+            Regla del encargo: no se parte en columnas una caja que no llegue
+            al ancho de un teléfono (390px). Como esta tarjeta SIEMPRE vive en
+            una columna de Deck —nunca a ancho de página—, sus tres periodos
+            se quedan apilados sin condición; es la opción "b" de las dos que
+            deja el informe, y no hace falta una consulta de contenedor
+            porque el otro caso (la tarjeta a ancho de página) no se da hoy en
+            ningún sitio de la app. */}
+        <div className="grid grid-cols-1 gap-3">
           <PeriodCard icon={Activity} title="4 semanas" data={recent} />
           <PeriodCard icon={Calendar} title="Este año" data={ytd} />
           <PeriodCard icon={Trophy} title="Total" data={all} />

@@ -13,6 +13,7 @@ import type { Bucle } from "@/lib/rutas/bucles";
 import type { DistanciaObjetivo } from "@/lib/rutas/distancia-sesion";
 import type { TipoActividad } from "@/lib/rutas/bucles";
 import type { VientoEnRuta } from "@/lib/rutas/viento";
+import { formatDistance } from "@/lib/strava/format";
 
 import { buscarRutasCerca } from "./acciones-rutas";
 import { describirViento } from "./viento-texto";
@@ -23,10 +24,6 @@ type Estado =
   | { fase: "buscando" }
   | { fase: "ok"; bucles: Bucle[]; viento: VientoEnRuta | null }
   | { fase: "error"; motivo: string; reintentable: boolean };
-
-function km(m: number): string {
-  return `${(m / 1000).toFixed(1).replace(".", ",")} km`;
-}
 
 /**
  * Los cuatro rumbos que genera `bucles.ts`, en palabras. Si allí se cambian,
@@ -108,7 +105,7 @@ export function BuscadorRutas({
         <section className="rounded-xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-4">
           <p className="text-sm text-[color:var(--color-fg)]">
             Tu sesión de hoy son{" "}
-            <b className="text-[color:var(--color-brand-text)]">{km(objetivo.metros)}</b>.
+            <b className="text-[color:var(--color-brand-text)]">{formatDistance(objetivo.metros)}</b>.
             Estas rutas salen y terminan donde estés.
           </p>
           {objetivo.origen === "tiempo" && (
@@ -283,7 +280,7 @@ function FichaBucle({ bucle, objetivoM }: { bucle: Bucle; objetivoM: number }) {
       <div className="flex flex-col gap-2 p-4">
         <div className="flex items-baseline justify-between gap-3">
           <p className="text-lg font-semibold tabular-nums text-[color:var(--color-fg)]">
-            {km(bucle.largoM)}
+            {formatDistance(bucle.largoM)}
           </p>
           <span className="text-xs text-[color:var(--color-fg-muted)]">
             {haciaDonde(bucle.rumbo)}

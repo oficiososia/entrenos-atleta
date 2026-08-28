@@ -20,6 +20,7 @@ import {
   formatDistance,
   formatDuration,
   formatHR,
+  formatPercent,
 } from "@/lib/strava/format";
 import { formatRest, formatStrengthDose } from "@/lib/athlete/strength";
 import { Badge } from "@/components/ui/badge";
@@ -299,7 +300,7 @@ export function HeroCard({
             tone={COMPLIANCE_TONE[a.compliance.kind]}
             title={
               a.compliance.pct != null
-                ? `${a.compliance.pct.toFixed(0)}% sobre ${
+                ? `${formatPercent(a.compliance.pct)} sobre ${
                     a.compliance.basis === "distance" ? "distancia" : "tiempo"
                   } planeada`
                 : undefined
@@ -307,7 +308,7 @@ export function HeroCard({
           >
             {COMPLIANCE_LABEL[a.compliance.kind]}
             {a.compliance.pct != null
-              ? ` · ${a.compliance.pct.toFixed(0)}%`
+              ? ` · ${formatPercent(a.compliance.pct)}`
               : ""}
           </Badge>
         </div>

@@ -12,6 +12,7 @@ import { EsqueletoFichaMapa } from "@/components/rutas/esqueleto-ficha-mapa";
 import { cn } from "@/lib/utils";
 import type { Exigencia } from "@/lib/rutas/exigencia";
 import type { TramoEncontrado } from "@/lib/rutas/osm/buscar";
+import { formatDistance } from "@/lib/strava/format";
 
 import { buscarTramosCerca } from "./acciones-tramos";
 
@@ -23,10 +24,6 @@ type Estado =
   /** Por aquí no hay zona calculada. NO es lo mismo que «no hay tramos». */
   | { fase: "sin-zona" }
   | { fase: "error"; motivo: string; reintentable: boolean };
-
-function distancia(m: number): string {
-  return m < 1000 ? `${m} m` : `${(m / 1000).toFixed(1).replace(".", ",")} km`;
-}
 
 export function BuscadorTramos({ exigencia }: { exigencia: Exigencia }) {
   const [estado, setEstado] = useState<Estado>({ fase: "inicial" });
@@ -222,7 +219,7 @@ function FichaTramo({ tramo }: { tramo: TramoEncontrado }) {
             {tramo.nombre ?? "Sin nombre en el mapa"}
           </h3>
           <span className="shrink-0 text-xs tabular-nums text-[color:var(--color-fg-muted)]">
-            a {distancia(tramo.distanciaM)}
+            a {formatDistance(tramo.distanciaM)}
           </span>
         </div>
 

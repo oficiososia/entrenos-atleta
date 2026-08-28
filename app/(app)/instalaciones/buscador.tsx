@@ -16,6 +16,7 @@ import {
   type Instalacion,
   type TipoInstalacion,
 } from "@/lib/instalaciones/tipos";
+import { formatDistance } from "@/lib/strava/format";
 
 import { buscarCerca } from "./actions";
 
@@ -65,10 +66,6 @@ type Estado =
   | { fase: "buscando" }
   | { fase: "ok"; instalaciones: Instalacion[] }
   | { fase: "error"; motivo: string; reintentable: boolean };
-
-function distancia(m: number): string {
-  return m < 1000 ? `${m} m` : `${(m / 1000).toFixed(1).replace(".", ",")} km`;
-}
 
 function motivoGeo(error: GeolocationPositionError): { motivo: string; reintentable: boolean } {
   switch (error.code) {
@@ -139,17 +136,34 @@ export function Buscador({ tipoInicial }: { tipoInicial?: TipoInstalacion | null
 
   return (
     <div className="flex flex-col gap-5">
-      {/* LOS TRES CHIPS Y LA LLAMADA, EN LA MISMA FILA A PARTIR DE 640px.
-          Apilados dejaban ~380px vacíos a la derecha de «Piscinas · Gimnasios ·
-          Pistas» y otra fila entera para un botón estirado de borde a borde. Es
-          además donde va la acción de esta pantalla: primera fila del
-          contenido, a la derecha, que es la convención del rediseño mientras el
-          shell no tenga hueco de acciones en su cabecera.
+      {/* LOS TRES CHIPS Y LA LLAMADA, EN LA MISMA FILA A PARTIR DE 640px Y
+          PEGADA A ELLOS.
+
+          Apilados dejaban ~380px vacíos a la derecha de «Gimnasios · Piscinas ·
+          Pistas» y otra fila entera para un botón estirado de borde a borde, así
+          que juntarlos en una fila estaba bien. Lo que estaba mal era el
+          `sm:justify-between`, y se vio midiendo: repartía el sobrante ENTRE los
+          dos, y a 1440 dejaba el botón arrancando en x=1227 mientras los chips
+          acababan en x≈620. SEISCIENTOS PÍXELES de vacío entre una acción y
+          exactamente lo que esa acción usa. Desterrado al extremo derecho, y en
+          gris, «Buscar cerca de mí» dejaba de parecer la llamada principal de la
+          pantalla para parecer un control de esquina.
+
+          En el móvil es una barra de ancho completo justo debajo de los chips:
+          pegada a ellos. Aquí se conserva esa misma relación —la acción al lado
+          de lo que filtra— y el ancho sobrante se va todo a la derecha, que es
+          donde no molesta. Es el CONTRATO §2 bis en una línea: la misma app, más
+          ancha; no una app distinta que reparte sus piezas por el monitor.
+
+          El hueco es `sm:gap-3` (12px) y no los 24 de antes: los chips se
+          separan 8px entre sí, así que 12 es lo justo para que el botón se lea
+          como OTRA cosa —una acción, no un cuarto filtro— sin despegarse del
+          grupo.
 
           En el móvil no cambia nada: `flex-col` y el mismo `gap-5` de 20px que
           separaba a los dos hermanos cuando eran hijos sueltos del contenedor
           de arriba. */}
-      <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+      <div className="flex flex-col gap-5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
         <div className="flex flex-wrap gap-2">
           {TIPOS_INSTALACION.map((tipo) => {
             const { etiqueta, icono: Icono, color } = CONFIG[tipo];
@@ -419,7 +433,7 @@ function Ficha({ instalacion }: { instalacion: Instalacion }) {
           {instalacion.nombre ?? `Sin nombre en el mapa`}
         </h3>
         <span className="shrink-0 text-xs tabular-nums text-[color:var(--color-fg-muted)]">
-          {distancia(instalacion.distanciaM)}
+          {formatDistance(instalacion.distanciaM)}
         </span>
       </div>
 

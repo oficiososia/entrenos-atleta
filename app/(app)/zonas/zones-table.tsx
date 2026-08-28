@@ -6,7 +6,7 @@ import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import type { AthleteDisciplineZones } from "@/lib/athlete/zones-queries";
 import { zoneColor, zoneFgColor } from "@/lib/design/tokens";
-import { formatPace } from "@/lib/format";
+import { formatCyclingPower, formatPace } from "@/lib/format";
 import { formatZoneRange, type DisciplineKind, type ZoneRange } from "@/lib/zones";
 import { cn } from "@/lib/utils";
 
@@ -136,7 +136,7 @@ function thresholdSummary(d: AthleteDisciplineZones): string | null {
       if (d.thresholdWatts == null) return null;
       const wkg =
         d.thresholdCyclingDecimal != null
-          ? ` · ${d.thresholdCyclingDecimal.toFixed(2)} W/kg`
+          ? ` · ${formatCyclingPower(d.thresholdCyclingDecimal)}`
           : "";
       return `FTP ${d.thresholdWatts} W${wkg}`;
     }
@@ -181,7 +181,24 @@ export function ZonesTables({
           para responderla.
 
           A 390px NO se mueve un píxel: `<Deck>` en móvil es una columna con
-          hueco de 12px, que es el `gap-3` que la sección ya tenía. */}
+          hueco de 12px, que es el `gap-3` que la sección ya tenía.
+
+          EL `self-start` DE CADA TARJETA, que es lo que faltaba: una casilla de
+          rejilla se estira por defecto (`align-items: stretch`) hasta igualar
+          la altura de la más alta de su fila. Ciclismo lleva los W/kg debajo de
+          los vatios en cada una de sus ocho filas, así que mide 527,91px;
+          Natación y Carrera piden ~398 y se estiraban a esos mismos 527,91,
+          arrastrando ~130px de blanco DENTRO de su borde y por debajo de la
+          última zona. Una tarjeta con un tercio de aire al pie no se lee como
+          una tarjeta bien alineada: se lee como una tarjeta a la que le falta
+          algo. Y el CONTRATO §2 bis lo llama traicionar la densidad: el ancho
+          ganado se convierte en aire.
+
+          Va en cada tarjeta y no como `items-start` en el `<Deck>` a propósito:
+          el `<Deck>` es del marco y una ruta no le cambia el comportamiento
+          desde fuera. Cada casilla decide si quiere estirarse; ésta no quiere.
+          En móvil no toca nada, porque con una sola columna cada fila tiene una
+          única casilla y no hay altura ajena que igualar. */}
       <Deck>
         {disciplines.map((d) => (
           <DisciplineZones key={d.disciplineId} discipline={d} />
@@ -202,7 +219,7 @@ function DisciplineZones({
   const summary = thresholdSummary(discipline);
 
   return (
-    <Card>
+    <Card className="self-start">
       <div className="flex items-center justify-between gap-3 p-4 pb-3 sm:p-5 sm:pb-3">
         <div className="flex min-w-0 items-center gap-2.5">
           <span

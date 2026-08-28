@@ -20,23 +20,30 @@ import styles from "./calendario.module.css";
  * Lo que dibuja cada celda, en el orden del prototipo:
  *   · borde lateral de 2px teñido con el estado DOMINANTE del día,
  *   · el número del día arriba a la izquierda,
- *   · una barra horizontal de 4px por sesión (máx. 3) con su color de estado.
+ *   · una barra horizontal de 4px por sesión con su color de estado.
  *
  * Las sesiones que no caben se cuentan en un «+N» junto al número, en vez de
  * empujar la celda: la captura del entrenador mostraba justo eso —«1h», «52»,
  * «4h 0min» cortados por abajo— porque la celda pintaba contenido sin techo.
  *
- * ── LO QUE CAMBIA EN ESCRITORIO ────────────────────────────────────────────
- * A partir de 1024px la celda deja de ser una franja. Medido antes de tocar
- * nada: 268×56px a 1920 de ventana —relación 4,8:1— con un número de 11px
- * dentro y hasta tres barras de 4px que no dicen QUÉ entreno es. Había 160px
- * de ancho desaprovechados en cada uno de los 35 huecos del mes.
+ * ── LO QUE CAMBIA EN ESCRITORIO: CASI NADA, Y ES A PROPÓSITO ───────────────
+ * La celda de ≥1024px es la MISMA celda: 56px de alto, número de 11px y
+ * barras anónimas de 4px. Lo único que cambia con el ancho es que se enciende
+ * la CUARTA barra (`BARRAS_ESCRITORIO`) y que el hueco de la rejilla pasa de
+ * 3 a 6px.
  *
- * La barra anónima pasa a ser una FICHA con el nombre del entreno dentro, el
- * color de estado como raíl a la izquierda, y la celda crece a 88px de alto.
- * El nombre no es un dato nuevo: `CalendarAssignment.title` ya viajaba hasta
- * aquí y se tiraba. En móvil no cambia un píxel — el texto de la ficha va en
- * `display: none` por debajo de 1024 y la barra sigue midiendo 4px.
+ * Hubo una versión anterior que hacía mucho más: la barra se convertía en una
+ * ficha de 18px con el NOMBRE del entreno dentro, raíl de color y tinte al
+ * 14%, y la celda subía a 96px para que cupieran tres. Se revirtió entera el
+ * 27-ago. El motivo está escrito en el §2 bis del contrato y este fue el caso
+ * que lo destapó: un elemento que nace en `lg:` y que en el teléfono no
+ * existe —a 834px la celda seguía siendo la barra anónima— no es la misma app
+ * más ancha, es otra celda. Y de paso traicionaba la densidad: 96px de alto
+ * para 50 de contenido.
+ *
+ * `CalendarAssignment.title` vuelve, por tanto, a no usarse aquí. No es un
+ * dato tirado: es un dato que se lee entrando en el día
+ * (`/calendario/dia/YYYY-MM-DD`), exactamente igual que en el móvil.
  */
 
 /** Marca pintable dentro de una celda. `loose` no es un estado del modelo:
@@ -44,15 +51,13 @@ import styles from "./calendario.module.css";
 interface Mark {
   key: string;
   kind: CalendarComplianceKind | "loose";
-  /** Lo que se lee dentro de la ficha en escritorio. Invisible en móvil. */
-  label: string;
 }
 
-/** Cuántas barras caben en una celda de 56px sin empujarla. */
+/** Cuántas barras caben en una celda de 56px a 390px de ancho de ventana. */
 const BARRAS_MOVIL = 3;
 
 /**
- * Cuántas fichas se pintan en la celda de escritorio, y de dónde sale el 4.
+ * Cuántas barras se pintan a partir de 1024px, y de dónde sale el 4.
  *
  * No es una estimación: es lo que hay en la base de datos. Contadas TODAS las
  * asignaciones agrupadas por microciclo y día, ningún día del histórico entero
@@ -61,11 +66,16 @@ const BARRAS_MOVIL = 3;
  * una, 10 tienen dos y UN solo día tiene tres.
  *
  * O sea que el techo real de un día es dos entrenos más lo que Strava no haya
- * conseguido emparejar. Cuatro fichas cubren cualquier día que exista hoy con
+ * conseguido emparejar. Cuatro barras cubren cualquier día que exista hoy con
  * margen, y el «+N» se queda vivo para el caso patológico en vez de
- * desaparecer: subirlo a seis habría sido pintar dos huecos que nunca se
- * llenan, y dejarlo en tres habría mantenido un «+N» que en escritorio ya no
- * hace falta.
+ * desaparecer.
+ *
+ * Y cuatro CABEN sin mover la celda, que es lo que permite que la altura siga
+ * siendo la misma que en móvil: 4px de relleno + 17 de la línea del número
+ * + 3 de hueco + 22 de las cuatro barras (4·4 + 3·2) + 4 de relleno = 50px,
+ * dentro de los 56 del `grid-auto-rows`. La razón de no pintarlas también en
+ * el móvil no es la altura sino el ANCHO: a 390px la celda mide 47px y cuatro
+ * rayas ahí dentro se leen como una trama, no como cuatro cosas.
  */
 const BARRAS_ESCRITORIO = 4;
 
@@ -147,6 +157,13 @@ function Bars({ marks }: { marks: Mark[] }) {
             ? `${styles.bar} ${styles.barLoose}${extra}`
             : `${styles.bar}${extra}`;
         return (
+          // La barra es una marca ANÓNIMA de color a los tres anchos: lo que
+          // dice es «aquí hay algo y está en este estado», y el estado lo
+          // dice el color. El nombre del entreno NO entra aquí ni siquiera en
+          // escritorio (ver la cabecera del fichero). `aria-hidden` porque el
+          // nombre accesible de la celda ya lo pone su `aria-label`, que
+          // cuenta las sesiones por estado — que es exactamente la
+          // información que estas barras dan a la vista.
           <span
             key={m.key}
             className={clase}
@@ -158,14 +175,7 @@ function Bars({ marks }: { marks: Mark[] }) {
                   } as CSSProperties)
             }
             aria-hidden
-          >
-            {/* El nombre del entreno solo se ve a partir de 1024px. Va SIEMPRE
-                en el HTML —no detrás de una condición de ancho— porque quien
-                decide si se ve es el CSS; y va dentro de un `aria-hidden`
-                porque el nombre accesible de la celda ya lo pone su
-                `aria-label`, que cuenta las sesiones por estado. */}
-            <span className={styles.barText}>{m.label}</span>
-          </span>
+          />
         );
       })}
     </span>
@@ -200,18 +210,8 @@ function DayCell({
   const assignments = day?.assignments ?? [];
   const loose = day?.loose_activities ?? [];
   const marks: Mark[] = [
-    ...assignments.map(
-      (a): Mark => ({ key: a.id, kind: a.compliance, label: a.title }),
-    ),
-    ...loose.map(
-      (a): Mark => ({
-        key: `s${a.id}`,
-        kind: "loose",
-        // Una actividad de Strava puede venir sin nombre. «Actividad» a secas
-        // dice lo justo y no finge un dato que no está.
-        label: a.name ?? "Actividad",
-      }),
-    ),
+    ...assignments.map((a): Mark => ({ key: a.id, kind: a.compliance })),
+    ...loose.map((a): Mark => ({ key: `s${a.id}`, kind: "loose" })),
   ];
   const dom = dominant(marks);
   // DOS cuentas de lo que no cabe, no una. El techo de la celda es distinto en

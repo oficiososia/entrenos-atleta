@@ -34,8 +34,11 @@ import styles from "@/components/coach-chat/coach-chat.module.css";
 /**
  * Las cuatro burbujas de relleno. El ancho y el lado son DATOS de cada una
  * —no reglas de maqueta—, así que se quedan en línea: no hay nada que una
- * `@media` pudiera querer decir sobre ellos, y el `min(82%, 560px)` que `.row`
- * pone a partir de 640px ya los acota en tablet y en escritorio.
+ * `@media` pudiera querer decir sobre ellos, y el `min(82%, 520px)` que `.row`
+ * pone a partir de 640px ya los acota en tablet y en escritorio. Los cuatro
+ * porcentajes están elegidos para no rozar ese tope: hasta el más ancho (72%)
+ * se queda en ~518px de los 720 de `--chat-col`, así que ninguna burbuja de
+ * relleno se recorta contra el `min()`.
  */
 const BURBUJAS = [
   { ancho: "65%", mia: false },

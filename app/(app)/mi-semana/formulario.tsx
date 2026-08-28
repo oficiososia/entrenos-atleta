@@ -36,9 +36,9 @@ import { guardarMiSemana } from "./actions";
  * ESTO ES UN FORMULARIO, no una baraja de tarjetas, y esa frase decide las
  * tres cosas que cambian aquí.
  *
- * 1. LA PRIMITIVA ES `<Prose>` (68ch ≈ 605px a partir de 1024px), la misma
- *    que `/objetivos` usa para su alta de carrera. Un formulario es texto
- *    seguido con huecos: manda la medida de lectura, no el ancho del monitor.
+ * 1. LA PRIMITIVA ES `<Prose>` (48ch = 509,17px medidos, a partir de 640px),
+ *    la misma que `/objetivos` usa para su alta de carrera. Un formulario es
+ *    texto seguido con huecos: manda la medida de lectura, no la del monitor.
  *    Se descartaron las otras dos a conciencia:
  *
  *      · `<Deck>` habría partido las seis preguntas en dos y tres columnas.
@@ -55,7 +55,7 @@ import { guardarMiSemana } from "./actions";
  *        formulario (`.mainAside` alinea a `start`, así que un `sticky` ahí
  *        dentro no tendría recorrido: la casilla mide lo que su contenido).
  *
- *    El precio, dicho en voz alta: a 1440px el formulario ocupa 605px de los
+ *    El precio, dicho en voz alta: a 1440px el formulario ocupa 509px de los
  *    1136 útiles y deja el resto libre a su derecha. Es deliberado —`<Prose>`
  *    no se centra a propósito— y es lo que corresponde a una pantalla cuyos
  *    controles TODOS tienen tamaño natural: el campo de horas son 96px, las
@@ -574,28 +574,38 @@ export function FormularioMiSemana({ iniciales }: { iniciales: ValoresIniciales 
       </Bloque>
 
       <div className="flex flex-col gap-3 border-t border-[color:var(--color-border)] pt-6">
-        {/* DOS DEFECTOS EN UN BOTÓN (HALLAZGOS §6), y ninguno se ve en móvil:
+        {/* EL BOTÓN QUE CIERRA EL FORMULARIO: BARRA, COMO EN EL MÓVIL.
 
-            · `min-h-11` ANULABA el `lg:h-9` de `button.tsx:52`. El tamaño
-              `md` del componente ya es `h-11 px-4 text-sm lg:h-9`: 44px de
-              suelo táctil en móvil y 36px de densidad de escritorio. Un
-              `min-height` de 44px gana siempre a un `height` de 36, así que
-              en escritorio este botón seguía midiendo 44px. Quitarlo no mueve
-              un píxel por debajo de 640 —donde `h-11` ya son los mismos 44px—
-              y devuelve la densidad de arriba.
-            · Estaba dentro de un `flex flex-col`, cuyo `align-items: stretch`
-              lo estiraba a los 672px enteros del contenedor. Un CTA táctil a
-              ancho completo es correcto en el móvil, donde se pulsa con el
-              pulgar y no hay dónde fallar; en escritorio es una barra de más
-              de medio metro de píxeles para la palabra «Guardar». Con
-              `sm:self-start` recupera su ancho natural (~90px) a partir de
-              640px, que es exactamente donde el propio componente cambia de
-              altura: un solo escalón, no dos. */}
-        <Button
-          onClick={guardar}
-          disabled={guardando || sinDias || faltaObjetivo}
-          className="sm:self-start"
-        >
+            Aquí hubo dos defectos (HALLAZGOS §6) y una sobrecorrección, y las
+            tres cosas conviene dejarlas escritas porque la buena es la de en
+            medio.
+
+            · El defecto que SÍ era defecto: `min-h-11` ANULABA el `lg:h-9` de
+              `button.tsx:63`. El tamaño `md` del componente ya es `h-11 px-4
+              text-sm lg:h-9` —44px de suelo táctil mientras hay dedo, 36px de
+              densidad de ratón—, y un `min-height` de 44 gana siempre a un
+              `height` de 36, así que en escritorio este botón seguía midiendo
+              44px. Quitarlo no mueve un píxel por debajo de 1024 y devuelve la
+              densidad de arriba. Se queda quitado.
+
+            · La sobrecorrección: `sm:self-start`. Nació de que el botón se
+              estiraba a los 672px del viejo `max-w-2xl`, y era verdad. Pero el
+              remedio se aplicó al botón cuando el problema estaba en el
+              contenedor, y a `<Prose>` le tocó DESPUÉS bajar de 68ch a 48ch,
+              que es lo que de verdad lo arreglaba. Con `self-start` el
+              resultado medido a 1440 era un botón de 84,78 × 36px abajo a la
+              izquierda de una columna de 509: una píldora pequeña que se lee
+              como acción secundaria, cuando es la ÚNICA acción de la pantalla
+              y la que cierra seis bloques de formulario.
+
+            Así que vuelve a ser lo que es en el móvil: una barra de ancho
+            completo que cierra el formulario. «Completo» aquí son los 509px de
+            `<Prose>`, no los 1136 del lienzo ni los 672 de antes —y con la
+            altura de 36px que le toca en escritorio, no un tocho táctil de 44—.
+            Es exactamente el CONTRATO §2 bis: la misma app, más ancha. Y en
+            móvil no se mueve un píxel, porque ahí `sm:self-start` no llegaba a
+            aplicar. */}
+        <Button onClick={guardar} disabled={guardando || sinDias || faltaObjetivo}>
           {guardando ? "Guardando…" : "Guardar"}
         </Button>
 

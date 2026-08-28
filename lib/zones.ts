@@ -180,7 +180,7 @@ export function computeAthleteZones(input: {
  * Formato legible de un ZoneRange reusando lib/format.
  *   natación → "1:25–1:32 /100m"
  *   carrera  → "4:05–4:18 /km"
- *   ciclismo → "3.80–4.10 W/kg"
+ *   ciclismo → "3,80–4,10 W/kg"
  *
  * Para pace mostramos del más rápido al más lento (high→low en segundos),
  * que es el orden natural de lectura "X a Y".
@@ -190,7 +190,11 @@ export function formatZoneRange(
   discipline: DisciplineKind,
 ): string {
   if (discipline === "ciclismo") {
-    return `${range.low.toFixed(2)}–${range.high.toFixed(2)} W/kg`;
+    // formatCyclingPower devuelve "3,80 W/kg"; se pela el " W/kg" de cada
+    // extremo para no repetir la unidad dos veces, igual que abajo con pace.
+    const low = formatCyclingPower(range.low).replace(" W/kg", "");
+    const high = formatCyclingPower(range.high).replace(" W/kg", "");
+    return `${low}–${high} W/kg`;
   }
 
   const unit = discipline === "natacion" ? "100m" : "km";

@@ -10,6 +10,22 @@
  * NO se "mejoran" aquí. Si el entrenador los cambia, se vuelven a copiar. Si
  * hace falta un formateador nuevo que no está en su fichero, va en otro sitio.
  *
+ * EXCEPCIÓN EXPLÍCITA (números profesionales, 2026-08-28): `formatCyclingPower`
+ * pasó de `.toFixed(2)` crudo (punto inglés: "3.80 W/kg") a `Intl.NumberFormat
+ * "es-ES"` (coma: "3,80 W/kg"), encargado expresamente por el dueño de esta
+ * app y aplicado por igual a TODOS los formateadores del repo, mirror
+ * incluido. `formatPace` no cambió: su mm:ss ya no tenía el bug. Esto SÍ crea
+ * una divergencia real con `entrenos-online/lib/format.ts`, que a fecha de
+ * este cambio sigue con `.toFixed(2)` sin corregir — hay que llevar el mismo
+ * arreglo allí para que el mirror vuelva a ser literal.
+ *
+ * El punto de millar NO se fuerza (`useGrouping` no se pasa): sigue el
+ * default de la locale `es-ES`, que agrupa a partir de 5 cifras (convención
+ * RAE, ya documentada en `lib/strava/stats.ts`). En W/kg (rango real 0–10)
+ * esto nunca se nota, pero se deja igual que el resto del repo para que no
+ * haya dos criterios de agrupación conviviendo — ese fue el error que se
+ * corrigió el mismo día en `lib/strava/format.ts`.
+ *
  * ---------------------------------------------------------------------------
  * OJO — HAY DOS `formatPace` EN ESTE REPO Y NO SON LA MISMA FUNCIÓN:
  *
@@ -46,5 +62,8 @@ export function formatPace(
  */
 export function formatCyclingPower(v: number | null | undefined): string {
   if (v == null || Number.isNaN(v)) return "—";
-  return `${v.toFixed(2)} W/kg`;
+  return `${v.toLocaleString("es-ES", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })} W/kg`;
 }

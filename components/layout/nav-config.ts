@@ -38,6 +38,24 @@ import type { ShellTab } from "@/components/ui/app-shell";
  * En escritorio no hay límite de cinco. La barra lateral las recupera todas,
  * repartidas en «Principal» (lo que se abre a diario) y «Más» (lo que se
  * consulta de vez en cuando), con Ajustes anclado al pie.
+ *
+ * ─────────────────────────────────────────────────────────────────────────
+ * AQUÍ VIVÍA `tituloDeRuta`, Y POR QUÉ YA NO
+ * ─────────────────────────────────────────────────────────────────────────
+ * Hubo una función que devolvía la etiqueta de la ruta actual para pintarla en
+ * la cabecera pegada a partir de 1024px. Se borró el 27-ago con la cabecera
+ * misma. El defecto que la tumbó se ve en las capturas: en `/analitica`,
+ * `/objetivos`, `/ajustes`, `/mi-semana`, `/strava` y `/calendario` la misma
+ * palabra salía dos veces seguidas y en dos tamaños —una aquí y otra como
+ * `<h1>` de la página—, y en `/perfil`, que no está en ninguna de estas
+ * listas, devolvía cadena vacía y dejaba una franja de 72px sin nada dentro.
+ *
+ * El título lo lleva LA PÁGINA, en los tres anchos. Es la aplicación directa
+ * del §2 bis del contrato: el título de la cabecera nacía en `lg:` y en el
+ * teléfono no existe, así que era vocabulario inventado. Si algún día hace
+ * falta saber en qué pantalla estás sin mirar el contenido, ya está resuelto y
+ * sin texto nuevo: la entrada encendida de la barra lateral, que sale de estas
+ * mismas listas vía `esRutaActiva`.
  */
 export interface NavItem {
   /**
@@ -135,28 +153,4 @@ export const SHELL_TABS: ShellTab[] = NAV_PRINCIPAL.map(
 export function esRutaActiva(href: string, pathname: string): boolean {
   if (href === "/") return pathname === "/";
   return pathname === href || pathname.startsWith(`${href}/`);
-}
-
-/**
- * El título de la ruta actual, para la cabecera de PÁGINA de escritorio.
- *
- * En móvil la cabecera lleva la marca y el avatar; a partir de 1024px la marca
- * se muda a la barra lateral y la cabecera pasa a decir en qué pantalla estás.
- * Ese texto sale de aquí y no de cada página por una razón práctica: si cada
- * ruta tuviera que empujar su propio título al shell haría falta un contexto
- * de cliente atravesando catorce Server Components, y el título YA está
- * escrito — es la etiqueta de su entrada de navegación.
- *
- * Devuelve cadena vacía para las rutas que no están en ninguna lista
- * (`/perfil`, por ejemplo): mejor una cabecera sin título que una cabecera que
- * miente. Cuando encajan varias, gana la más específica: `/calendario/dia/…`
- * encaja solo con Calendario, pero la ordenación por longitud de `href`
- * protege el día en que dos entradas compartan prefijo.
- */
-export function tituloDeRuta(pathname: string): string {
-  const todas = [...NAV_PRINCIPAL, ...NAV_MAS, NAV_AJUSTES];
-  const encontrada = todas
-    .filter((item) => esRutaActiva(item.href, pathname))
-    .sort((a, b) => b.href.length - a.href.length)[0];
-  return encontrada?.label ?? "";
 }

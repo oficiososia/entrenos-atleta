@@ -88,6 +88,31 @@ export default function PrivacidadPage() {
      * sitio donde se arregla es el token, no la ruta — que es exactamente la
      * lección que costó descubrir esto.
      *
+     * ─────────────────────────────────────────────────────────────────────
+     * EL `mx-auto` DEL `<Prose>`: LO ÚNICO QUE ESTA RUTA DECIDE SOBRE ANCHO
+     * ─────────────────────────────────────────────────────────────────────
+     * `<Prose>` NO se centra a sí mismo, y eso es deliberado y está justificado
+     * en `layouts.module.css`: vive dentro de `<Page>`, que ya centra, y dejar
+     * libre lo que queda a su derecha permite que una ruta ponga algo al lado.
+     * La primitiva hace bien en no decidirlo. Lo que pasa es que ALGUIEN tiene
+     * que decidirlo, y aquí ese alguien es esta página.
+     *
+     * Porque esta ruta tiene una particularidad que ninguna otra de texto
+     * seguido tiene: va FUERA del shell (es pública, sin sesión, sin barra
+     * lateral), así que su `<Page>` se centra respecto al monitor entero. A
+     * 1440 el lienzo son los 1440 completos y `<Prose>` medía 509,17px pegados
+     * al borde izquierdo, con 899px de vacío a la derecha. Nueve páginas de
+     * texto legal en una cinta arrimada a un lado de la pantalla: era el hueco
+     * muerto más grande de la app.
+     *
+     * `mx-auto` lo centra, y no se salta la regla de que a estas primitivas no
+     * se les cuela el ancho por `className`: no toca el ancho —lo sigue
+     * poniendo `--layout-measure`—, solo reparte el sobrante en dos mitades de
+     * 433px en vez de dejarlo todo a un lado. Y en móvil es un no-op exacto:
+     * por debajo de 640px `.prose` es `max-width: none`, o sea ancho completo,
+     * y un margen automático sobre una caja que ya ocupa todo su contenedor no
+     * mueve nada. La línea base a 390px no se entera.
+     *
      * EL `my-2` ES LA INVARIANTE DEL MÓVIL, no un margen decorativo. Esta
      * página iba con `py-8` (32px arriba y abajo) mientras que `<Page>` pinta
      * `py-6` (24px) a los tres anchos —y eso último es deliberado: son los 24
@@ -99,7 +124,7 @@ export default function PrivacidadPage() {
      * compite con nada: 8 + 24 = 32, y a 390px la captura no se mueve un píxel.
      */
     <Page className="my-2">
-      <Prose>
+      <Prose className="mx-auto">
         {/* El `flex flex-col gap-6` es de esta columna de texto y no de
             `<Page>`, que es un lienzo y no una maqueta. El ancho ya no se toca
             aquí: lo pone `<Prose>` desde que se corrigió el token. */}

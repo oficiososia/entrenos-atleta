@@ -174,16 +174,21 @@ describe("dirección del ritmo (la zona más dura es la de MENOS segundos)", () 
 /* ========================================================================== */
 
 describe("ciclismo · FTP 4.00 W/kg", () => {
+  // Coma decimal (es-ES) desde el arreglo de formato profesional del
+  // 2026-08-28: los VALORES no cambiaron un ápice (ver "fija los W/kg
+  // crudos" debajo, que sigue en punto porque son números, no texto) — solo
+  // cómo se escriben. Si esto falla por el separador, no es paridad rota con
+  // el entrenador; es que `formatCyclingPower` volvió a escribir en inglés.
   it("produce estos 8 rangos exactos en W/kg", () => {
     expect(rendered("ciclismo", 4)).toEqual([
-      "Z1 2.40–3.00 W/kg",
-      "Z2 3.00–3.40 W/kg",
-      "Z3 3.40–3.76 W/kg",
-      "Z4 3.76–4.20 W/kg",
-      "Z5 4.20–4.48 W/kg",
-      "Z6 4.48–4.80 W/kg",
-      "Z7 4.80–5.40 W/kg",
-      "Z8 5.40–6.40 W/kg",
+      "Z1 2,40–3,00 W/kg",
+      "Z2 3,00–3,40 W/kg",
+      "Z3 3,40–3,76 W/kg",
+      "Z4 3,76–4,20 W/kg",
+      "Z5 4,20–4,48 W/kg",
+      "Z6 4,48–4,80 W/kg",
+      "Z7 4,80–5,40 W/kg",
+      "Z8 5,40–6,40 W/kg",
     ]);
   });
 
@@ -358,8 +363,8 @@ describe("contrato del módulo", () => {
   });
 
   it("formatPowerValue es el helper puntual de W/kg", () => {
-    expect(formatPowerValue(4)).toBe("4.00 W/kg");
-    expect(formatPowerValue(3.756)).toBe("3.76 W/kg");
+    expect(formatPowerValue(4)).toBe("4,00 W/kg");
+    expect(formatPowerValue(3.756)).toBe("3,76 W/kg");
     expect(formatPowerValue(null)).toBe("—");
     expect(formatPowerValue(undefined)).toBe("—");
   });
@@ -393,12 +398,16 @@ describe("lib/format.ts · espejo parcial del formato del entrenador", () => {
     expect(formatPace(NaN, "km")).toBe("—");
   });
 
-  it("formatCyclingPower da siempre 2 decimales, y raya si no hay dato", () => {
-    expect(formatCyclingPower(4)).toBe("4.00 W/kg");
-    expect(formatCyclingPower(3.7)).toBe("3.70 W/kg");
-    expect(formatCyclingPower(0)).toBe("0.00 W/kg");
+  it("formatCyclingPower da siempre 2 decimales con coma, y raya si no hay dato", () => {
+    expect(formatCyclingPower(4)).toBe("4,00 W/kg");
+    expect(formatCyclingPower(3.7)).toBe("3,70 W/kg");
+    expect(formatCyclingPower(0)).toBe("0,00 W/kg");
     expect(formatCyclingPower(null)).toBe("—");
     expect(formatCyclingPower(NaN)).toBe("—");
+  });
+
+  it("4 cifras no agrupan (RAE, igual que el resto del repo) — el rango real es 0–10 W/kg, pero el formateador no lo asume", () => {
+    expect(formatCyclingPower(1234.5)).toBe("1234,50 W/kg");
   });
 
   it("NO es el formatPace de lib/strava/format: aquel toma m/s", () => {

@@ -19,6 +19,7 @@ import {
   formatDistance,
   formatDuration,
   formatHR,
+  formatPercent,
 } from "@/lib/strava/format";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -275,7 +276,7 @@ export function AssignmentCard({ a }: { a: AthleteAssignment }) {
                   tone={COMPLIANCE_TONE[compliance.kind]}
                   title={
                     compliance.pct != null
-                      ? `${compliance.pct.toFixed(0)}% sobre ${
+                      ? `${formatPercent(compliance.pct)} sobre ${
                           compliance.basis === "distance"
                             ? "distancia"
                             : "tiempo"
@@ -285,7 +286,7 @@ export function AssignmentCard({ a }: { a: AthleteAssignment }) {
                 >
                   {complianceLabel}
                   {compliance.pct != null
-                    ? ` · ${compliance.pct.toFixed(0)}%`
+                    ? ` · ${formatPercent(compliance.pct)}`
                     : ""}
                 </Badge>
               </div>
