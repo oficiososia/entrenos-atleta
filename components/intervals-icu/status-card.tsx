@@ -26,6 +26,7 @@ import {
   comprobarConexionesIcu,
   desconectarIcu,
 } from "@/app/(app)/ajustes/intervals-icu-actions";
+import type { AvisoDeAlta } from "@/lib/intervals-icu/desenlace-alta";
 import {
   ICU_CONNECTIONS_URL,
   ICU_PLATFORMS,
@@ -62,6 +63,13 @@ export interface IntervalsIcuStatusCardProps {
   platformsCheckedAt: string | null;
   /** ¿Está la app dada de alta en intervals.icu? Si no, solo hay camino manual. */
   oauthDisponible: boolean;
+  /**
+   * Cómo acabó el alta, si el atleta viene de intentarla (`?icu=…`). `null` en
+   * la visita normal. Hasta el 2026-08-29 este dato se tiraba: volvía de
+   * autorizar y la pantalla estaba exactamente igual que al irse — ni «listo»
+   * ni «no ha podido ser», ni en el caso bueno ni en ninguno de los siete malos.
+   */
+  desenlace?: AvisoDeAlta | null;
 }
 
 /** Los destinos confirmados, para decirle cuál le vale. */
@@ -75,6 +83,7 @@ export function IntervalsIcuStatusCard({
   llegaAlDispositivo,
   platformsCheckedAt,
   oauthDisponible,
+  desenlace = null,
 }: IntervalsIcuStatusCardProps) {
   const toast = useToast();
   const [pending, startTransition] = useTransition();
@@ -160,6 +169,10 @@ export function IntervalsIcuStatusCard({
       </CardHeader>
 
       <CardContent>
+        {/* Lo primero de la tarjeta y no lo último: quien vuelve de autorizar
+            entra buscando aquí si ha salido bien. */}
+        {desenlace ? <AvisoDelAlta aviso={desenlace} /> : null}
+
         {hasToken ? (
           <ConectadoState
             icuAthleteId={icuAthleteId}
@@ -178,6 +191,60 @@ export function IntervalsIcuStatusCard({
         )}
       </CardContent>
     </Card>
+  );
+}
+
+/**
+ * El desenlace del alta, en la voz de la app y con el tono que le corresponde.
+ *
+ * Tres tonos y no dos, porque «has dicho que no» no es un error: es una
+ * respuesta legítima y pintarla en rojo sería regañarle por ejercerla. Y los
+ * que se arreglan volviendo a darle al botón lo dicen con el botón, no con una
+ * frase — el que no se arregla así (no hay alta todavía) no lo lleva.
+ */
+function AvisoDelAlta({ aviso }: { aviso: AvisoDeAlta }) {
+  // Clases LITERALES y no compuestas: Tailwind lee el fuente, y una clase
+  // construida con una plantilla (`--color-${tono}`) no existe al compilar y
+  // sale sin estilo. Es el gotcha clásico y aquí se caza mirándolo en pantalla.
+  const PALETA = {
+    exito: {
+      caja: "border-[color:var(--color-success)]/30 bg-[color:var(--color-success)]/10",
+      texto: "text-[color:var(--color-success-text)]",
+    },
+    aviso: {
+      caja: "border-[color:var(--color-warning)]/30 bg-[color:var(--color-warning)]/10",
+      texto: "text-[color:var(--color-warning-text)]",
+    },
+    error: {
+      caja: "border-[color:var(--color-danger)]/30 bg-[color:var(--color-danger)]/10",
+      texto: "text-[color:var(--color-danger-text)]",
+    },
+  } as const;
+
+  const paleta = PALETA[aviso.tono];
+  const Icono = aviso.tono === "exito" ? CheckCircle2 : AlertCircle;
+
+  return (
+    <div
+      // `role="status"` y no `alert`: esto se pinta al cargar la pantalla, no
+      // interrumpe nada. Un lector de pantalla lo anuncia sin cortar.
+      role="status"
+      className={`mb-4 flex flex-col items-start gap-2 rounded-md border px-3 py-2 ${paleta.caja}`}
+    >
+      <p className={`flex items-start gap-2 text-sm ${paleta.texto}`}>
+        <Icono className="mt-0.5 size-4 shrink-0" aria-hidden />
+        <span>{aviso.mensaje}</span>
+      </p>
+      {aviso.reintentable ? (
+        <a
+          href="/api/intervals-icu/authorize"
+          className={buttonClassName({ variant: "outline", size: "sm" })}
+        >
+          <RefreshCw className="size-4" aria-hidden />
+          Volver a intentarlo
+        </a>
+      ) : null}
+    </div>
   );
 }
 

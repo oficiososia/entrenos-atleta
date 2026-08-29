@@ -6,6 +6,7 @@ import { MainAside, Page } from "@/components/layout/layouts";
 import { requireAthlete } from "@/lib/auth";
 import { getIntervalsIcuStatus } from "@/lib/intervals-icu/status";
 import { icuOAuthDisponible } from "@/lib/intervals-icu/oauth";
+import { avisoDeAlta } from "@/lib/intervals-icu/desenlace-alta";
 import { NotificationOptIn } from "@/components/notifications/notification-opt-in";
 import { IntervalsIcuStatusCard } from "@/components/intervals-icu/status-card";
 import { InstallCard } from "@/components/pwa/install-card";
@@ -96,9 +97,19 @@ export const metadata: Metadata = {
  * `gap-6` del raíl derecho, ahora los pone ella con un `mt-6` que vale igual
  * a los tres anchos.
  */
-export default async function AjustesPage() {
+export default async function AjustesPage({
+  searchParams,
+}: {
+  /**
+   * `?icu=…` — cómo acabó el alta de intervals.icu. Lo escriben las dos rutas
+   * del OAuth al devolver aquí, y hasta el 2026-08-29 nadie lo leía: el atleta
+   * volvía de autorizar y no veía ni un «listo» ni un «no ha podido ser».
+   */
+  searchParams: Promise<{ icu?: string }>;
+}) {
   // Puerta de sesión coherente con el resto de la app (redirige si procede).
   await requireAthlete();
+  const { icu } = await searchParams;
   const intervalsIcu = await getIntervalsIcuStatus();
 
   return (
@@ -180,6 +191,7 @@ export default async function AjustesPage() {
             llegaAlDispositivo={intervalsIcu.estado?.llegaAlDispositivo ?? false}
             platformsCheckedAt={intervalsIcu.platformsCheckedAt}
             oauthDisponible={icuOAuthDisponible()}
+            desenlace={avisoDeAlta(icu)}
           />
 
           {/* Va justo antes del opt-in de avisos —que es el primer bloque de la
