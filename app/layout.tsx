@@ -1,32 +1,47 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import { Suspense } from "react";
 import { Toaster } from "sonner";
 import "./globals.css";
 import { ServiceWorkerRegister } from "./sw-register";
 
-const geistSans = Geist({
+// Fuentes servidas desde el repo, no desde Google. El 2026-10-11 un despliegue
+// de Vercel falló porque el build no pudo descargar Geist Mono de Google Fonts
+// («next/font/google queries have exactly one entry»): con `next/font/google`
+// cada build depende de la red de Google, y su caída tumba el despliegue
+// aunque el código esté bien. Los ficheros salen del paquete npm `geist`
+// (los mismos woff2 que publica Vercel) y `next/font/local` los copia al
+// build, así que el build no sale a la red.
+//
+// Se usa `localFont` sobre los ficheros del paquete y no sus exports
+// `GeistSans`/`GeistMono` porque estos fijan las opciones (precargan las dos)
+// y la mono debe ir sin precarga (ver abajo). Son las fuentes VARIABLES
+// (pesos 100-900), así que cubren los 400-700 que se pedían a Google: el
+// resultado visual es el mismo. Lo que cambia es el tamaño: Google servía
+// recortado al subconjunto latino y el paquete trae el juego completo
+// (~70 KB por fuente en vez de ~25 KB).
+const geistSans = localFont({
+  src: "../node_modules/geist/dist/fonts/geist-sans/Geist-Variable.woff2",
   variable: "--font-geist-sans",
-  subsets: ["latin"],
+  weight: "100 900",
   display: "swap",
   // Reduce el CLS aplicando métricas del fallback más cercanas a Geist.
-  adjustFontFallback: true,
-  // Pre-render solo los pesos que usamos; el resto se carga bajo demanda.
-  weight: ["400", "500", "600", "700"],
+  adjustFontFallback: "Arial",
 });
 
-const geistMono = Geist_Mono({
+const geistMono = localFont({
+  src: "../node_modules/geist/dist/fonts/geist-mono/GeistMono-Variable.woff2",
   variable: "--font-geist-mono",
-  subsets: ["latin"],
+  weight: "100 900",
   display: "swap",
-  weight: ["400", "500", "600"],
   // Sin precarga, A PROPÓSITO. Medido en las nueve pantallas: la mono solo
   // llega a pintar algo en dos —las iniciales de los días en /calendario y una
   // etiqueta en /objetivos— y en «Hoy» únicamente en la pantalla de error.
-  // Precargada, sus 23.108 B viajaban en la ruta crítica de las nueve (un ~10%
-  // de la primera carga) para no verse. Así baja solo donde una regla la
-  // reclama y, con `display: swap`, mientras tanto se lee en la mono del
-  // sistema. `adjustFontFallback` no aplica: no es la fuente del cuerpo.
+  // Precargada, viajaba en la ruta crítica de las nueve (con Google eran
+  // 23.108 B, un ~10% de la primera carga) para no verse. Así baja solo donde
+  // una regla la reclama y, con `display: swap`, mientras tanto se lee en la
+  // mono del sistema. `adjustFontFallback` no aplica: no es la fuente del cuerpo.
+  adjustFontFallback: false,
   preload: false,
 });
 
