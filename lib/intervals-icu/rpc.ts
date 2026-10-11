@@ -5,7 +5,7 @@ import "server-only";
  *
  * Las funciones (`icu_save_connection`, `icu_get_token`, `icu_status`,
  * `icu_save_platforms`, `icu_disconnect`) se crearon en la migración
- * `20260821151500_intervals_icu_connections.sql`, que vive en el repo del
+ * `20260821151251_intervals_icu_connections.sql`, que vive en el repo del
  * ENTRENADOR — la base de datos es la misma para las dos apps. Desde que
  * `lib/database.types.ts` se regeneró, el compilador comprueba nombres y
  * argumentos contra la base de datos real: ya no hay cliente forzado.

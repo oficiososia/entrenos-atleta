@@ -5,7 +5,7 @@ import "server-only";
  * para deduplicar.
  *
  * La tabla se creó desde el repo del entrenador (migración
- * `20260821160000_intervals_activities.sql`); desde que se regeneraron los
+ * `20260821155415_intervals_activities.sql`); desde que se regeneraron los
  * tipos de esta app, el `upsert` va por el cliente tipado y el compilador
  * comprueba que cada fila encaja con las columnas reales.
  */

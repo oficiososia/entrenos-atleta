@@ -7,7 +7,7 @@ import "server-only";
  * COROS, Wahoo, Polar, Suunto, Zwift y Concept2. Una sola conexión cubre los
  * relojes que Strava solo ve de rebote. Y porque no conviene que el histórico
  * del atleta cuelgue de una sola plataforma cuyas condiciones se han endurecido
- * (ver la migración `20260821160000_intervals_activities.sql`).
+ * (ver la migración `20260821155415_intervals_activities.sql`).
  *
  * NO SUSTITUYE A STRAVA: conviven. Lo que llega por las dos vías se marca como
  * la misma sesión (`matched_strava_id`), no se suma dos veces.
