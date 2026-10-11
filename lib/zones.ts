@@ -1,3 +1,4 @@
+// ESPEJO de entrenos-online/lib/zones.ts — adaptado: aquí sobra formatPowerValue y faltan zoneNumber, isHighIntensityZone y ThresholdSource, que este repo no usa; las funciones comunes son literales. Un arreglo aquí debe llevarse allí (y al revés).
 /* =============================================================================
  * ESPEJO de `entrenos-online/lib/zones.ts` (repo del ENTRENADOR).
  * NO SE TOCA SIN SINCRONIZAR EL OTRO. Los dos ficheros van juntos o no van.

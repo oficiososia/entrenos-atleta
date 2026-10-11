@@ -1,3 +1,4 @@
+// ESPEJO de entrenos-online/lib/workouts/structure.ts — idéntico. Un arreglo aquí debe llevarse allí (y al revés).
 /**
  * Modelo de datos PURO para entrenos estructurados (árbol de pasos parseable).
  *

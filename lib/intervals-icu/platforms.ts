@@ -1,3 +1,4 @@
+// ESPEJO de entrenos-online/lib/intervals/platforms.ts — idéntico. Un arreglo aquí debe llevarse allí (y al revés).
 /**
  * Catálogo de las plataformas que intervals.icu sabe enchufar. PURO (sin red,
  * sin BD).

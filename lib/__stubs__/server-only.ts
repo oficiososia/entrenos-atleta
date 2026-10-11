@@ -1,3 +1,4 @@
+// ESPEJO de entrenos-online/lib/__stubs__/server-only.ts — idéntico. Un arreglo aquí debe llevarse allí (y al revés).
 /**
  * Stub de `server-only` para Vitest.
  *

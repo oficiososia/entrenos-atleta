@@ -1,3 +1,4 @@
+// ESPEJO de entrenos-online/components/strava/mmp-curve-chart.tsx — adaptado: mismo gráfico y mismos datos, con los tokens visuales de esta app (allí, los de shadcn). Un arreglo aquí debe llevarse allí (y al revés).
 import Link from "next/link";
 import { Activity } from "lucide-react";
 

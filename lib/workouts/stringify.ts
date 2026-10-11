@@ -1,3 +1,4 @@
+// ESPEJO de entrenos-online/lib/workouts/stringify.ts — idéntico. Un arreglo aquí debe llevarse allí (y al revés).
 /**
  * Stringify PURO: `WorkoutStructure` → texto en la notación de Borja.
  *

@@ -1,3 +1,4 @@
+// ESPEJO de entrenos-online/lib/strava/zones-aggregate.ts — adaptado: + pickDefaultTimeframe, el rango por defecto de /analitica. Un arreglo aquí debe llevarse allí (y al revés).
 /**
  * Agregador puro de tiempo-en-zonas a partir de filas de
  * `strava_activity_details` (join con `strava_activities`).

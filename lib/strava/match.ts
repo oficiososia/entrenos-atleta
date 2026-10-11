@@ -1,3 +1,4 @@
+// ESPEJO de entrenos-online/lib/strava/match.ts — adaptado: + VERDICT_STYLE, que solo usa components/strava/verdict-badge.tsx. Un arreglo aquí debe llevarse allí (y al revés).
 /**
  * Comparativa "planeado vs hecho" entre la estructura del entreno asignado
  * por el coach y la actividad real de Strava.

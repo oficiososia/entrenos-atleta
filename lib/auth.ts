@@ -1,3 +1,4 @@
+// ESPEJO de entrenos-online/lib/auth.ts — adaptado: aquí se resuelve la fila de `athletes` (getCurrentAthlete, requireAthlete) y allí el `profiles` del entrenador; getCurrentUser y requireUser son los mismos. Un arreglo aquí debe llevarse allí (y al revés).
 import "server-only";
 
 import { cache } from "react";

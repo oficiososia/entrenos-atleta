@@ -1,3 +1,4 @@
+// ESPEJO de entrenos-online/lib/intervals/platforms.test.ts — idéntico. Un arreglo aquí debe llevarse allí (y al revés).
 import { describe, expect, it } from "vitest";
 
 import {

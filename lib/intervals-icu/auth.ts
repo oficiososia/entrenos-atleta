@@ -1,3 +1,4 @@
+// ESPEJO de entrenos-online/lib/intervals/auth.ts — idéntico. Un arreglo aquí debe llevarse allí (y al revés).
 /**
  * Credenciales de intervals.icu — forma de la cabecera. PURO (sin red, sin BD,
  * sin entorno).

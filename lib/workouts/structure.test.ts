@@ -1,3 +1,4 @@
+// ESPEJO de entrenos-online/lib/workouts/structure.test.ts — idéntico. Un arreglo aquí debe llevarse allí (y al revés).
 import { describe, it, expect } from "vitest"
 import {
   workoutStructureSchema,

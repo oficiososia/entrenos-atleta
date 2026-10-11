@@ -1,3 +1,4 @@
+// ESPEJO de entrenos-online/lib/intervals/connections.ts — idéntico. Un arreglo aquí debe llevarse allí (y al revés).
 import "server-only";
 
 /**

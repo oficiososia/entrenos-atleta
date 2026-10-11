@@ -35,10 +35,26 @@ Hay que tener presente lo siguiente:
 - Parte del DDL del que depende esta app vive **solo** en `entrenos-online`:
   la mensajería, las RPC `icu_*`, `intervals_activities`… Antes de cambiar una
   tabla o una RPC, mira si la usa el otro repo.
-- Hay código copiado entre los dos repos: `lib/strava/*`, `lib/workouts/*`,
-  `lib/zones.ts` y `components/ui/*`. Además, `lib/intervals-icu/*` de este
-  repo es casi igual que `lib/intervals/*` del entrenador. Un arreglo en un
-  repo **no llega solo** al otro.
+- Hay código copiado entre los dos repos, y un arreglo en un repo **no llega
+  solo** al otro (el CTL del atleta salió a la mitad un mes por eso). No se
+  comparte por paquete a propósito: son dos despliegues independientes.
+  Cada fichero copiado lleva en su primera línea de dónde viene y cómo:
+
+  ```ts
+  // ESPEJO de entrenos-online/<ruta> — idéntico. Un arreglo aquí debe llevarse allí (y al revés).
+  // ESPEJO de entrenos-online/<ruta> — adaptado: <por qué>. Un arreglo aquí …
+  ```
+
+  `npm run espejo:check` lo comprueba si tienes los dos repos uno al lado del
+  otro (`../entrenos-online`, o `-- --hermano <ruta>`): compara los marcados
+  «idéntico» con su original ignorando formato (comillas, `;`, comentarios,
+  coma final) y las rutas de import que se llaman distinto
+  (`lib/intervals-icu/` ↔ `lib/intervals/`), y lista las funciones exportadas
+  con el mismo nombre que difieren. Sale con 1 si un «idéntico» ha divergido.
+  Sin el repo hermano (CI, Vercel) avisa y sale con 0. Los «adaptado» no se
+  comparan enteros: su diferencia es a propósito y la cabecera dice cuál.
+  `components/ui/*` NO es copia: comparte nombres con el del entrenador, pero
+  allí es shadcn y aquí es propio.
 - `lib/database.types.ts` se genera; se regenera contra la base compartida.
 
 ## Arrancarla en local
@@ -73,6 +89,7 @@ Los secretos no llevan `NEXT_PUBLIC_`.
 | `npm run lint` | ESLint |
 | `npm test` | Tests unitarios con Vitest, una sola pasada |
 | `npm run test:watch` | Vitest en modo vigilancia |
+| `npm run espejo:check` | Compara las copias marcadas `ESPEJO` con `../entrenos-online` (ver arriba) |
 
 Para comprobar los tipos: `npx tsc --noEmit -p .`. Los tests de extremo a
 extremo usan Playwright y necesitan una sesión iniciada; ver `tests/README.md`.

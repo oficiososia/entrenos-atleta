@@ -1,3 +1,4 @@
+// ESPEJO de entrenos-online/lib/strava/metrics-sql.ts — adaptado: + getAthletePmcVisible (el arranque del CTL, bd9b5a2) y las tres lecturas del forecast en paralelo (413be85); allí el arranque lo pasa el llamador. Un arreglo aquí debe llevarse allí (y al revés).
 import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";

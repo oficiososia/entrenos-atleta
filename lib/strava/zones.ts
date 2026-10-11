@@ -1,3 +1,4 @@
+// ESPEJO de entrenos-online/lib/strava/zones.ts — adaptado: + totalZoneTime y buildPowerZoneBuckets, las zonas de potencia calculadas desde los streams. Un arreglo aquí debe llevarse allí (y al revés).
 /**
  * Modelo y helpers para zonas (FC y potencia) — viene tanto de
  * /athlete/zones (las configuradas por el atleta) como de

@@ -1,3 +1,4 @@
+// ESPEJO de entrenos-online/lib/supabase/server.ts — idéntico. Un arreglo aquí debe llevarse allí (y al revés).
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 

@@ -1,3 +1,4 @@
+// ESPEJO de entrenos-online/lib/format.ts — adaptado: solo los formateadores de los que tira lib/zones.ts (formatNumber, formatPaceValue, formatPace, formatCyclingPower), copiados literal; el resto de aquel fichero no se usa aquí. Un arreglo aquí debe llevarse allí (y al revés).
 /**
  * ESPEJO PARCIAL de `entrenos-online/lib/format.ts` (repo del ENTRENADOR).
  *

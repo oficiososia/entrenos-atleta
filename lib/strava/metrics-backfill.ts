@@ -1,3 +1,4 @@
+// ESPEJO de entrenos-online/lib/strava/metrics-backfill.ts — adaptado: los UPDATE van en tandas de 8 concurrentes (413be85); allí siguen en serie. Un arreglo aquí debe llevarse allí (y al revés).
 import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";

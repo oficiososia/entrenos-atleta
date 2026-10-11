@@ -1,3 +1,4 @@
+// ESPEJO de entrenos-online/lib/strava/best-efforts-aggregate.ts — idéntico. Un arreglo aquí debe llevarse allí (y al revés).
 /**
  * Aggregated Best Efforts (running) helper — Phase C2.
  *

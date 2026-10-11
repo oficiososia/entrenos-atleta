@@ -1,3 +1,4 @@
+// ESPEJO de entrenos-online/lib/strava/metrics.ts — idéntico. Un arreglo aquí debe llevarse allí (y al revés).
 /**
  * Métricas derivadas de actividades de Strava: TSS (Training Stress Score),
  * IF (Intensity Factor) y la curva PMC (Performance Management Chart) con

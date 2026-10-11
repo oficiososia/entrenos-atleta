@@ -1,3 +1,4 @@
+// ESPEJO de entrenos-online/lib/strava/discipline.ts — adaptado: + DISCIPLINE_META, las etiquetas que pinta la app del atleta. Un arreglo aquí debe llevarse allí (y al revés).
 import type { DisciplineCode } from "@/lib/workouts/stringify";
 
 /**

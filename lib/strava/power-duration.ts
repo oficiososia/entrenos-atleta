@@ -1,3 +1,4 @@
+// ESPEJO de entrenos-online/lib/strava/power-duration.ts — idéntico. Un arreglo aquí debe llevarse allí (y al revés).
 /**
  * Power Duration Curve helper — Phase C3.
  *

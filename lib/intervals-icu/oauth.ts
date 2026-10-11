@@ -1,3 +1,4 @@
+// ESPEJO de entrenos-online/lib/intervals/oauth.ts — adaptado: aquí vive el OAuth de verdad (authorize, callback, canje del code); allí solo el trámite del alta y la ruta de vuelta. Un arreglo aquí debe llevarse allí (y al revés).
 import "server-only";
 
 /**

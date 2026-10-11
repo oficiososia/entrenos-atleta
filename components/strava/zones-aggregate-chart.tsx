@@ -1,3 +1,4 @@
+// ESPEJO de entrenos-online/components/strava/zones-aggregate-chart.tsx — adaptado: mismo gráfico y mismos datos, con los tokens visuales de esta app (allí, los de shadcn). Un arreglo aquí debe llevarse allí (y al revés).
 import { zoneColor } from "@/lib/design/tokens";
 import { formatDuration } from "@/lib/strava/format";
 import type {
