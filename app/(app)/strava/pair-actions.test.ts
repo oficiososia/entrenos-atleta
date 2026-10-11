@@ -28,11 +28,17 @@ const ASIGNACION = {
   workout_sessions: { name: "Rodaje", disciplines: { code: "carrera" } },
 };
 
+const filtros: Array<{ tabla: string; col: string; val: unknown }> = [];
+
 function usar(porTabla: Record<string, Resultado>) {
+  filtros.length = 0;
   const builder = (tabla: string) => {
     const b: Record<string, unknown> = {
       select: () => b,
-      eq: () => b,
+      eq: (col: string, val: unknown) => {
+        filtros.push({ tabla, col, val });
+        return b;
+      },
       gte: () => b,
       lte: () => b,
       in: () => b,
@@ -90,6 +96,25 @@ describe("fetchPairingCandidates", () => {
       candidates: [
         expect.objectContaining({ id: "asig-1", title: "Rodaje", is_taken: true }),
       ],
+    });
+  });
+});
+
+describe("fetchPairingCandidates — filtra por el atleta por donde de verdad cuelga", () => {
+  it("NO por `workout_assignments.athlete_id` (no existe: 42703 en cada apertura), sino por su plan", async () => {
+    usar({
+      workout_assignments: { data: [ASIGNACION], error: null },
+      strava_activities: { data: [], error: null },
+    });
+
+    await fetchPairingCandidates("2026-10-10");
+
+    const deAsignaciones = filtros.filter((f) => f.tabla === "workout_assignments");
+    expect(deAsignaciones.map((f) => f.col)).not.toContain("athlete_id");
+    expect(deAsignaciones).toContainEqual({
+      tabla: "workout_assignments",
+      col: "microcycles.mesocycles.periodizations.athlete_id",
+      val: "atleta-1",
     });
   });
 });

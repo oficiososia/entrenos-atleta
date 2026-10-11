@@ -13,6 +13,10 @@ export type PairResult = { ok: true } | { ok: false; error: string };
  *
  * - If `assignmentId` is a string -> set `matched_assignment_id` AND
  *   `manual_pair = true`. The trigger will respect this on future syncs.
+ *   Emparejar da la sesión por HECHA (status 'completed', completed_at = fecha
+ *   de la actividad, actual_tss = su TSS) — lo hace la base, trigger
+ *   `strava_activities_sincronizar_hecho` (entrenos-online, 20261011110100);
+ *   desemparejar retira lo que puso el emparejado.
  * - If `assignmentId` is `null` -> clear pairing and `manual_pair = false`,
  *   letting the trigger auto-pair again next time.
  *
@@ -80,6 +84,9 @@ export async function manuallyPairActivity(
   updateTag(stravaAthleteTag(athlete.id));
   revalidatePath("/strava");
   revalidatePath("/");
+  // Emparejar cambia el «hecho» de la sesión (trigger de la base): el
+  // calendario también.
+  revalidatePath("/calendario");
   revalidatePath(`/strava/actividad/${activityId}`);
   return { ok: true };
 }
@@ -137,10 +144,18 @@ export async function fetchPairingCandidates(
         workout_sessions!workout_assignments_session_id_fkey (
           name,
           disciplines ( code )
+        ),
+        microcycles!inner (
+          mesocycles!inner ( periodizations!inner ( athlete_id ) )
         )
       `,
     )
-    .eq("athlete_id", athlete.id)
+    // `workout_assignments` NO tiene `athlete_id`: el atleta cuelga del plan
+    // (microciclo → mesociclo → periodización). Filtrar por una columna que no
+    // existe daba 42703 en CADA apertura del modal, y el atleta leía «no hemos
+    // podido cargar tus entrenos»: emparejar a mano no funcionaba nunca. RLS
+    // (`wa_athlete_read`) ya limita a lo suyo; esto es el cinturón.
+    .eq("microcycles.mesocycles.periodizations.athlete_id", athlete.id)
     .gte("scheduled_date", fromIso)
     .lte("scheduled_date", toIso)
     .order("scheduled_date", { ascending: true });
