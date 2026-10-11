@@ -13,6 +13,7 @@
 
 import type { Step, WorkoutStructure } from "@/lib/workouts/structure";
 import type { DisciplineCode } from "@/lib/workouts/stringify";
+import { ALPHA_ATL, ALPHA_CTL, pasoEwma } from "@/lib/planning/doctrina-carga";
 import { sportToDiscipline } from "./discipline";
 
 /** Umbrales fisiológicos del atleta (opcionales, todos nullables). */
@@ -206,9 +207,6 @@ export interface PmcPoint {
   tsb: number;
 }
 
-const CTL_TAU = 42;
-const ATL_TAU = 7;
-
 /**
  * CUÁNTA HISTORIA HAY QUE PEDIR PARA QUE EL CTL SIGNIFIQUE ALGO.
  *
@@ -220,26 +218,48 @@ const ATL_TAU = 7;
  * atleta lleva hecho. Recortarlo por la izquierda no contesta otra pregunta:
  * contesta la misma peor.
  *
- * Medido en el repo del entrenador (commit `f3033aa`, 2026-09-11) sobre un
- * atleta real — mismo día, mismo motor, misma fuente; sólo cambia la ventana:
+ * Medido el 2026-08-30 sobre un atleta real (f9c8…, 86 actividades con TSS,
+ * mismo día, mismo motor, misma fuente — sólo cambia la ventana pedida):
  *
- *   ventana pedida →  CTL
- *      42 d        →   7,0
- *      60 d        →  10,6
- *      90 d        →  15,4
+ *   ventana pedida →  CTL      quién la pedía
+ *      42 d        →   7,0     el roster del dashboard
+ *      60 d        →  10,6     el PMC «Global con proyección»
+ *      90 d        →  15,4     lo que su rótulo decía
  *     120 d        →  17,9
- *     180 d        →  19,9   ← converge; 365 d y toda la historia dan lo mismo
+ *     180 d        →  19,9     ← converge; 365 d y toda la historia dan lo mismo
+ *
+ * Tres pantallas daban 7, 10,6 y 15,8 del MISMO atleta el MISMO día, y las
+ * tres se quedaban cortas. No eran tres preguntas: era una con tres
+ * calentamientos distintos.
  *
  * 180 d = **4·tau + un poco**: el residuo del arranque en cero cae a
  * `e^(−180/42)` ≈ 1,4%, por debajo del ruido del propio TSS. Más historia no
- * mueve la cifra y sí cuesta filas.
+ * mueve la cifra (medido arriba) y sí cuesta filas.
  *
- * Aquí la app del atleta pedía 28 días («Carga · 28 días» en «Hoy») y 90 (la
- * PMC de /strava): un CTL al 49% y al 88% de su valor. El arranque y la
- * ventana que se pinta van separados: `getAthletePmcVisible` en
- * `metrics-sql.ts`.
+ * **Quien pida menos de esto, que diga en pantalla que su número está frío.**
  */
 export const CTL_WARMUP_DAYS = 180;
+
+/**
+ * LA VENTANA MÁS LARGA QUE SE PINTA (un año). Con ella se fija el arranque.
+ */
+export const PMC_VENTANA_MAX_DIAS = 365;
+
+/**
+ * EL ARRANQUE ÚNICO DEL PMC: la EWMA empieza SIEMPRE `PMC_ARRANQUE_DIAS` antes
+ * de hoy, pida quien pida y para la ventana que sea (2026-10-11).
+ *
+ * Con un arranque por llamada —«lo que vaya a pintar, más 180 días»— dos
+ * pantallas que piden ventanas distintas calientan la EWMA desde días
+ * distintos, y su CTL de HOY difiere en el residuo del arranque (hasta un
+ * `e^(−180/42)` ≈ 1,4% del CTL de entonces: una décima que se ve). Con un
+ * arranque fijo el CTL de un día es UNA función de los datos: el motor, la
+ * ficha del entrenador y la app del atleta dan el mismo número.
+ *
+ * `CTL_WARMUP_DAYS + PMC_VENTANA_MAX_DIAS`: cualquier ventana de hasta un año
+ * llega con al menos 180 días de calentamiento detrás.
+ */
+export const PMC_ARRANQUE_DIAS = CTL_WARMUP_DAYS + PMC_VENTANA_MAX_DIAS;
 
 function addDaysIso(iso: string, days: number): string {
   const [y, m, d] = iso.split("-").map(Number);
@@ -250,6 +270,11 @@ function addDaysIso(iso: string, days: number): string {
 
 /**
  * Calcula CTL/ATL/TSB diarios con EWMA (42/7) sobre la serie de TSS dada.
+ *
+ * La recursión es la de `@/lib/planning/doctrina-carga` (`pasoEwma` con
+ * `ALPHA_CTL = 1 − e^(−1/42)`), la misma del motor de periodización. Hasta el
+ * 2026-10-11 esta función usaba `1/42` y el PMC por disciplina del entrenador
+ * la exponencial: el mismo atleta, el mismo día, dos CTL un 1,2% distintos.
  * Rellena huecos con TSS=0 entre la primera y la última fecha de la serie.
  * Si `daily` está vacío, devuelve `[]`.
  *
@@ -284,8 +309,8 @@ export function computePMC(
   let cursor = firstDate;
   while (cursor <= lastDate) {
     const tss = byDate.get(cursor) ?? 0;
-    ctl = ctl + (tss - ctl) / CTL_TAU;
-    atl = atl + (tss - atl) / ATL_TAU;
+    ctl = pasoEwma(ctl, tss, ALPHA_CTL);
+    atl = pasoEwma(atl, tss, ALPHA_ATL);
     points.push({
       date: cursor,
       tss: round1(tss),
@@ -313,6 +338,7 @@ function pseudoPaceSPerM(discipline: DisciplineCode | null): number {
     case "carrera":
       return 0.30;
     default:
+      // fallback razonable cuando no conocemos la disciplina
       return 0.20;
   }
 }
@@ -359,19 +385,25 @@ function stepDurationS(
 }
 
 /**
- * IF planeado de un step. Cadena de fallbacks:
- *   pct_low/pct_high → midpoint/100
- *   zone (Z1..Z7)    → IF tabulado
- *   sin info         → 0.70 (Z2 fallback)
+ * IF planeado de un step según los thresholds disponibles. Cadena de fallbacks:
+ *
+ *   ciclismo  → pct_low/high del target → midpoint/100 (ej: pct=90..95 → IF=0.925)
+ *   carrera   → si target.pct_low/high → midpoint/100 sobre umbral (≈ IF)
+ *   natación  → idem
+ *   any       → si target.zone (Z1..Z7) → IF tabulado
+ *   no info   → 0.70 (Z2 fallback)
+ *
+ * NOTA: para ramp tomamos la zona "más alta" entre `ramp_from` y `ramp_to`,
+ * y como aproximación el IF tabulado por zona.
  */
-// `_discipline` no se usa todavía (la fórmula relativa IF² no la necesita),
-// pero la firma es la del entrenador para que la copia siga siendo literal.
 function planIfFromStep(
   step: Step,
   _discipline: DisciplineCode | null,
 ): number {
+  // Target principal (interval/rest) o el "más alto" del ramp.
   let target = step.target;
   if (step.type === "ramp") {
+    // El IF representativo del ramp lo estimamos como promedio de from/to.
     const fromIf = ifFactorForZone(step.ramp_from?.zone);
     const toIf = ifFactorForZone(step.ramp_to?.zone);
     if (fromIf != null && toIf != null) return (fromIf + toIf) / 2;
@@ -381,6 +413,7 @@ function planIfFromStep(
   }
 
   if (target) {
+    // pct_low/pct_high: midpoint sobre 100.
     const lo = target.pct_low;
     const hi = target.pct_high;
     if (typeof lo === "number" && typeof hi === "number") {
@@ -388,12 +421,19 @@ function planIfFromStep(
     }
     if (typeof lo === "number") return lo / 100;
     if (typeof hi === "number") return hi / 100;
+    // zone tabulado
     const z = ifFactorForZone(target.zone);
     if (z != null) return z;
   }
+
+  // fallback Z2
   return 0.70;
 }
 
+/**
+ * Aplana el árbol de `WorkoutStructure` a hojas (interval/rest/ramp) en orden,
+ * expandiendo `repeat.children` × `reps`.
+ */
 function flattenSteps(steps: Step[]): Step[] {
   const out: Step[] = [];
   for (const s of steps) {
@@ -409,10 +449,19 @@ function flattenSteps(steps: Step[]): Step[] {
 }
 
 /**
- * Estima TSS planeado a partir de la estructura del workout. Devuelve null si
- * la estructura es vacía o no se puede medir.
+ * Estima TSS planeado a partir de la estructura del workout.
  *
- *   TSS = Σ (durSeg · IF²) / 3600 · 100  (cap 700)
+ * Algoritmo (mismo "peso" temporal que `overlay.buildOverlay`, pero sin estirar
+ * a tiempo real — usamos la duración planificada directamente):
+ *   1. Aplanar el árbol → hojas (interval/rest/ramp).
+ *   2. Para cada hoja: duración planificada (s) e IF planeado (via cadena de
+ *      fallbacks: pct_low/high → zone tabulada → 0.70).
+ *   3. TSS = Σ (durSeg · IF²) / 3600 · 100, cap 700.
+ *   4. Devuelve null si no hay nada que medir (estructura vacía, sin spans
+ *      con duración o distancia, etc.).
+ *
+ * Los `thresholds` se aceptan por compatibilidad — la fórmula relativa (IF²)
+ * no los necesita salvo que más adelante refinemos pct vs unidad absoluta.
  */
 export function estimatePlannedTss(
   structure: WorkoutStructure | null | undefined,
@@ -428,6 +477,7 @@ export function estimatePlannedTss(
   for (const leaf of leaves) {
     const durS = stepDurationS(leaf, discipline);
     if (durS <= 0) continue;
+    // rest cuenta como IF muy bajo: lo tratamos como Z1.
     let ifFactor: number;
     if (leaf.type === "rest") {
       const z = ifFactorForZone(leaf.target?.zone);
@@ -446,9 +496,11 @@ export function estimatePlannedTss(
 /* ---------------------------------------------------------- PMC forecast --- */
 
 /**
- * Extiende EWMA forward usando TSS planeado de assignments futuros. Toma el
- * último punto histórico (CTL/ATL hoy) y proyecta `futureDays`. NO incluye el
- * histórico en el output — el caller los concatena.
+ * Extiende la EWMA forward usando TSS planeado de assignments futuros.
+ * Toma el último punto histórico (CTL/ATL hoy) y proyecta `futureDays`.
+ * NO incluye el histórico en el output — el caller los concatena si quiere.
+ *
+ * Si `plannedTssByDate` no tiene entrada para un día, se asume TSS=0 (off).
  */
 export function computePmcForecast(
   lastHistorical: PmcPoint,
@@ -463,8 +515,8 @@ export function computePmcForecast(
   for (let i = 1; i <= futureDays; i++) {
     const date = addDaysIso(todayIso, i);
     const tss = plannedTssByDate.get(date) ?? 0;
-    ctl = ctl + (tss - ctl) / CTL_TAU;
-    atl = atl + (tss - atl) / ATL_TAU;
+    ctl = pasoEwma(ctl, tss, ALPHA_CTL);
+    atl = pasoEwma(atl, tss, ALPHA_ATL);
     out.push({
       date,
       tss: round1(tss),
@@ -474,4 +526,135 @@ export function computePmcForecast(
     });
   }
   return out;
+}
+
+/* ------------------------------------------------- Carga diaria (fuente) --- */
+
+/** Las tres disciplinas del PMC: 1 natación, 2 ciclismo, 3 carrera. */
+export type DisciplinaPmc = 1 | 2 | 3;
+
+const DISCIPLINA_PMC: Record<DisciplineCode, DisciplinaPmc> = {
+  natacion: 1,
+  ciclismo: 2,
+  carrera: 3,
+};
+
+/** Una actividad de Strava con su TSS ya calculado. */
+export interface ActividadConCarga {
+  start_date_local: string;
+  sport_type: string | null;
+  tss: number | string | null;
+  matched_assignment_id: string | null;
+}
+
+/**
+ * Una CORRECCIÓN A MANO del entrenador: `workout_assignments.actual_tss` con
+ * `actual_tss_source = 'coach'`, de una sesión hecha. (El `actual_tss` que
+ * copia el emparejado con Strava NO es corrección: su carga ya está en la
+ * actividad.)
+ */
+export interface CorreccionDeCarga {
+  assignment_id: string;
+  scheduled_date: string;
+  discipline_id: number | null;
+  actual_tss: number | string;
+}
+
+/** Carga de un día por disciplina. */
+export type CargaDelDia = Partial<Record<DisciplinaPmc, number>>;
+
+/**
+ * QUÉ CARGA CUENTA Y EN QUÉ DÍA. La fuente única de las dos apps: el PMC del
+ * entrenador, el CTL que lee su motor y el de la app del atleta salen de aquí.
+ *
+ *   · Una corrección del entrenador cuenta en el día de su sesión, y MANDA: la
+ *     actividad de Strava emparejada con esa sesión se descarta (no se cuenta
+ *     la misma sesión dos veces).
+ *   · Una actividad cuenta en su día, en su disciplina, si tiene TSS > 0.
+ *   · Solo natación, ciclismo y carrera: el gimnasio y los deportes sin
+ *     disciplina no entran en el PMC.
+ */
+export function cargaDiaria(
+  actividades: ReadonlyArray<ActividadConCarga>,
+  correcciones: ReadonlyArray<CorreccionDeCarga>,
+): Map<string, CargaDelDia> {
+  const porDia = new Map<string, CargaDelDia>();
+  const sumar = (fecha: string, d: DisciplinaPmc, tss: number) => {
+    const dia = porDia.get(fecha) ?? {};
+    dia[d] = (dia[d] ?? 0) + tss;
+    porDia.set(fecha, dia);
+  };
+
+  const corregidas = new Set<string>();
+  for (const c of correcciones) {
+    const d = c.discipline_id;
+    if (d !== 1 && d !== 2 && d !== 3) continue;
+    const tss = Number(c.actual_tss);
+    if (!Number.isFinite(tss) || tss < 0) continue;
+    sumar(c.scheduled_date.slice(0, 10), d, tss);
+    corregidas.add(c.assignment_id);
+  }
+
+  for (const a of actividades) {
+    if (a.matched_assignment_id && corregidas.has(a.matched_assignment_id)) continue;
+    const tss = Number(a.tss);
+    if (a.tss == null || !Number.isFinite(tss) || tss <= 0) continue;
+    const code = sportToDiscipline(a.sport_type);
+    if (!code) continue;
+    sumar(a.start_date_local.slice(0, 10), DISCIPLINA_PMC[code], tss);
+  }
+
+  return porDia;
+}
+
+/** Primer día de la EWMA para un «hoy» dado (`PMC_ARRANQUE_DIAS` antes). */
+export function arranqueDelPmc(hoyIso: string): string {
+  return addDaysIso(hoyIso, -PMC_ARRANQUE_DIAS);
+}
+
+/**
+ * El PMC de una serie (la global, o la de una disciplina) desde el ARRANQUE
+ * ÚNICO hasta hoy, ambos incluidos. `disciplina` ausente = global (la suma de
+ * las tres).
+ */
+export function pmcDesdeElArranque(
+  carga: ReadonlyMap<string, CargaDelDia>,
+  hoyIso: string,
+  disciplina?: DisciplinaPmc,
+): PmcPoint[] {
+  const desde = arranqueDelPmc(hoyIso);
+  const serie: { date: string; tss: number }[] = [
+    { date: desde, tss: 0 },
+    { date: hoyIso, tss: 0 },
+  ];
+  for (const [fecha, dia] of carga) {
+    if (fecha < desde || fecha > hoyIso) continue;
+    const tss =
+      disciplina != null
+        ? (dia[disciplina] ?? 0)
+        : (dia[1] ?? 0) + (dia[2] ?? 0) + (dia[3] ?? 0);
+    if (tss > 0) serie.push({ date: fecha, tss });
+  }
+  return computePMC(serie);
+}
+
+/** El CTL de hoy y lo que lo respalda. */
+export interface CtlDeHoy {
+  /** CTL global del último día de la serie. */
+  ctl: number;
+  /** Días con carga (TSS > 0) de la serie global entera, calentamiento incluido. */
+  diasConCarga: number;
+  /** El día al que corresponde (hoy). */
+  fecha: string;
+}
+
+/** Último punto de la serie global + cuántos días con carga lo sostienen. */
+export function ctlDeHoyDeLaSerie(global: ReadonlyArray<PmcPoint>): CtlDeHoy | null {
+  const ultimo = global.at(-1);
+  if (!ultimo) return null;
+  return {
+    ctl: ultimo.ctl,
+    diasConCarga: global.filter((p) => p.tss > 0).length,
+    fecha: ultimo.date,
+  };
 }
