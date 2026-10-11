@@ -156,7 +156,7 @@ export async function POST(request: NextRequest) {
             : `[strava.sync] clima, releyendo actividades: ${error.message}`,
         );
       } else {
-        for (const f of (filas ?? []) as unknown as Array<{
+        for (const f of (filas ?? []) as Array<{
           id: number;
           map_polyline: string | null;
           start_date_local: string | null;

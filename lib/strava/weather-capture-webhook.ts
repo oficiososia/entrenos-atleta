@@ -1,8 +1,6 @@
 import "server-only";
 
-import type { SupabaseClient } from "@supabase/supabase-js";
-
-import type { Database, Json } from "@/lib/database.types";
+import type { Json } from "@/lib/database.types";
 import type { ResultadoWbgt } from "@/lib/meteo/wbgt";
 import type { WebhookClient } from "@/lib/supabase/webhook";
 import type {
@@ -80,36 +78,6 @@ export interface ActividadWebhookParaCapturaClima {
   startDateLocal: string;
 }
 
-/**
- * `database.types.ts` todavía no conoce las RPCs `strava_webhook_activity_weather`
- * / `strava_webhook_update_weather` — se regeneran (`supabase gen types`)
- * cuando la migración `20260815130000_strava_webhook_weather_rpc.sql` se
- * aplique de verdad (esta tarea la deja sin aplicar a propósito, igual que
- * `20260815120000_strava_activities_weather.sql`). Mismo criterio que el `as`
- * acotado de `weather-capture.ts` para la columna `weather`: esta extensión
- * de tipo vive SOLO en este fichero, no se filtra a nada más, y se retira sin
- * más que volver a generar `database.types.ts`.
- */
-type DatabaseConWeatherRpc = Database & {
-  public: Database["public"] & {
-    Functions: Database["public"]["Functions"] & {
-      strava_webhook_activity_weather: {
-        Args: { p_secret: string; p_owner_id: number; p_activity_id: number };
-        Returns: Json | null;
-      };
-      strava_webhook_update_weather: {
-        Args: {
-          p_secret: string;
-          p_owner_id: number;
-          p_activity_id: number;
-          p_weather: Json;
-        };
-        Returns: number;
-      };
-    };
-  };
-};
-
 function mensajeError(e: unknown): string {
   return e instanceof Error ? e.message : String(e);
 }
@@ -126,10 +94,6 @@ export async function capturarClimaDeActividadWebhook(
   actividad: ActividadWebhookParaCapturaClima,
   deps: DependenciasClima,
 ): Promise<ResultadoCaptura> {
-  // Único cast del fichero, acotado a esta llamada — ver el porqué en el
-  // comentario de `DatabaseConWeatherRpc` arriba.
-  const rpc = supabase as unknown as SupabaseClient<DatabaseConWeatherRpc>;
-
   try {
     const punto = primerPuntoDeRuta(actividad.mapPolyline);
     if (!punto) {
@@ -145,7 +109,7 @@ export async function capturarClimaDeActividadWebhook(
     // dedicada — ver la cabecera del fichero.
     let weatherActual: Json | null;
     try {
-      const { data, error } = await rpc.rpc("strava_webhook_activity_weather", {
+      const { data, error } = await supabase.rpc("strava_webhook_activity_weather", {
         p_secret: secret,
         p_owner_id: ownerId,
         p_activity_id: actividad.id,
@@ -216,7 +180,7 @@ export async function capturarClimaDeActividadWebhook(
     };
 
     try {
-      const { data: filas, error } = await rpc.rpc("strava_webhook_update_weather", {
+      const { data: filas, error } = await supabase.rpc("strava_webhook_update_weather", {
         p_secret: secret,
         p_owner_id: ownerId,
         p_activity_id: actividad.id,

@@ -33,16 +33,10 @@ async function getPhysiology(athleteId: string): Promise<PhysiologyInitial> {
 
 /**
  * `athletes.body_weight_kg` — solo hace falta para traducir el FTP en vatios
- * a los W/kg con los que planifica el entrenador. Se lee con el MISMO cast
- * defensivo (y por el mismo motivo) que `extractBodyWeightKg` en
- * `./actions.ts`: la columna existe en la BD real desde
- * `20260701090000_athlete_profile_v2.sql` (repo coach) pero el
- * `database.types.ts` de este repo está congelado en 2026-06-02 y todavía no
- * la declara. `requireAthlete()` hace `select("*")`, así que en runtime viene.
+ * a los W/kg con los que planifica el entrenador.
  */
 function extractBodyWeightKg(athlete: Athlete): number | null {
-  const raw = (athlete as unknown as { body_weight_kg?: unknown })
-    .body_weight_kg;
+  const raw = athlete.body_weight_kg;
   return typeof raw === "number" && Number.isFinite(raw) && raw > 0
     ? raw
     : null;

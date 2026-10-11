@@ -162,13 +162,9 @@ async function HoyContent({ filterDate }: { filterDate: string | null }) {
  * `weekly_hours_target` es el input número uno del reparto de horas: sin él, el
  * sembrador asume 7 h/semana de principiante y TODO el plan cuelga de una cifra
  * inventada. Por eso es lo único que dispara el aviso.
- *
- * Se lee con el mismo cast defensivo que el resto de columnas nuevas: existe en
- * la BD pero el `database.types.ts` de este repo está congelado en 2026-06-02.
  */
 function faltanHorasObjetivo(athlete: Athlete): boolean {
-  const horas = (athlete as unknown as { weekly_hours_target?: unknown })
-    .weekly_hours_target;
+  const horas = athlete.weekly_hours_target;
   return typeof horas !== "number" || horas <= 0;
 }
 

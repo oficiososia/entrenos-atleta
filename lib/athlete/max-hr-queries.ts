@@ -33,7 +33,7 @@ export async function fetchActividadesConPulso(
     return { ok: false, error: error.message };
   }
 
-  const filas = (data ?? []) as unknown as Array<{
+  const filas = (data ?? []) as Array<{
     sport_type: string | null;
     max_heartrate: number | null;
     start_date_local: string | null;

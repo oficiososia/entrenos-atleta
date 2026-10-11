@@ -4,27 +4,15 @@ import "server-only";
  * Guardar en `intervals_activities` y leer lo justo de `strava_activities`
  * para deduplicar.
  *
- * Casts por la misma razón que en `lib/intervals-icu/rpc.ts`: la tabla se creó
- * desde el repo del entrenador (migración `20260821160000_intervals_activities.sql`)
- * y los tipos generados de esta app no se han regenerado.
- *
- * TODO(intervals-icu): al regenerar `lib/database.types.ts`, borrar los casts.
+ * La tabla se creó desde el repo del entrenador (migración
+ * `20260821160000_intervals_activities.sql`); desde que se regeneraron los
+ * tipos de esta app, el `upsert` va por el cliente tipado y el compilador
+ * comprueba que cada fila encaja con las columnas reales.
  */
 
 import { createClient } from "@/lib/supabase/server";
 import type { IcuActivityRow } from "@/lib/intervals-icu/activities";
 import type { StravaCandidata } from "@/lib/intervals-icu/dedupe";
-
-type QueryError = { message: string } | null;
-
-type StoreClient = {
-  from: (table: "intervals_activities") => {
-    upsert: (
-      rows: unknown[],
-      options: { onConflict: string },
-    ) => PromiseLike<{ error: QueryError }>;
-  };
-};
 
 /**
  * Actividades de Strava del atleta en una ventana, con lo mínimo para
@@ -68,7 +56,7 @@ export async function upsertIcuActivities(
 ): Promise<{ ok: boolean; message?: string }> {
   if (rows.length === 0) return { ok: true };
 
-  const supabase = (await createClient()) as unknown as StoreClient;
+  const supabase = await createClient();
   const { error } = await supabase
     .from("intervals_activities")
     .upsert(rows, { onConflict: "id" });

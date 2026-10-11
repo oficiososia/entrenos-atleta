@@ -103,23 +103,11 @@ export async function fetchMyGoalEvents(
     return [];
   }
 
-  /**
-   * `distance` EXISTE en la tabla (comprobado en remoto: `text`, nullable) pero
-   * el `database.types.ts` de este repo está congelado desde 2026-06-02 y no la
-   * declara, así que el tipado de la respuesta se vuelve un `SelectQueryError`.
-   *
-   * Mismo cast defensivo, y por el mismo motivo, que el de `body_weight_kg` en
-   * `/zonas`. Se quita en cuanto se regeneren los tipos.
-   */
-  const filas = data as unknown as Array<
-    Record<string, string | null> & { distance?: string | null }
-  >;
-
-  return filas.map<GoalEvent>((row) => ({
-    id: row.id!,
-    athlete_id: row.athlete_id!,
-    event_date: row.event_date!,
-    name: row.name!,
+  return data.map<GoalEvent>((row) => ({
+    id: row.id,
+    athlete_id: row.athlete_id,
+    event_date: row.event_date,
+    name: row.name,
     priority: coercePriority(row.priority ?? ""),
     sport: coerceSport(row.sport),
     // Lo que no reconoce el motor se trata como «sin distancia»: es lo mismo
@@ -130,8 +118,8 @@ export async function fetchMyGoalEvents(
         : null,
     notes: row.notes,
     created_by: row.created_by,
-    created_at: row.created_at!,
-    updated_at: row.updated_at!,
+    created_at: row.created_at,
+    updated_at: row.updated_at,
   }));
 }
 

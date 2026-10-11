@@ -33,9 +33,9 @@ export const metadata = { title: "Mi perfil" };
  * Strava, intervals.icu— y deja de hacer dos trabajos a la vez.
  */
 
-/** Columnas que el `database.types.ts` de este repo no declara (congelado). */
-function leer<T>(athlete: Athlete, campo: string, porDefecto: T): T {
-  const valor = (athlete as unknown as Record<string, unknown>)[campo];
+/** Lee una columna de `athletes`; `campo` es una clave real de la fila. */
+function leer<T>(athlete: Athlete, campo: keyof Athlete, porDefecto: T): T {
+  const valor: unknown = athlete[campo];
   return (valor ?? porDefecto) as T;
 }
 

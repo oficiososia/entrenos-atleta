@@ -139,7 +139,7 @@ export async function fetchPairingCandidates(
   }
 
   // Find which assignments already have an activity matched to them.
-  const ids = (data as unknown as { id: string }[]).map((a) => a.id);
+  const ids = (data as { id: string }[]).map((a) => a.id);
   const takenIds = new Set<string>();
   if (ids.length > 0) {
     const { data: paired } = await supabase

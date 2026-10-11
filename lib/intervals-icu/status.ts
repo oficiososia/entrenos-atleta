@@ -1,6 +1,6 @@
 import "server-only";
 
-import { getCurrentAthlete, type Athlete } from "@/lib/auth";
+import { getCurrentAthlete } from "@/lib/auth";
 import { getIcuStatusRow } from "@/lib/intervals-icu/rpc";
 import {
   flagsFromStored,
@@ -53,25 +53,12 @@ export function deriveIntervalsIcuStatus(
 }
 
 /**
- * `intervals_icu_athlete_id` todavía no está en `lib/database.types.ts`: es
- * una columna añadida desde el repo del entrenador y los tipos generados de
- * aquí no se han regenerado desde entonces. Mismo remedio que en
- * `lib/intervals-icu/rpc.ts` — cast puntual con TODO.
- *
- * TODO(intervals-icu): al regenerar `lib/database.types.ts`, borrar este cast
- * y leer `athlete.intervals_icu_athlete_id` ya tipado.
- */
-type AthleteWithIntervalsIcu = Athlete & {
-  intervals_icu_athlete_id: string | null;
-};
-
-/**
  * Estado del atleta autenticado. Falla honesto, como el resto de `lib/auth`:
  * sin sesión o sin atleta vinculado, todo apagado.
  */
 export async function getIntervalsIcuStatus(): Promise<IntervalsIcuStatus> {
   const athlete = await getCurrentAthlete();
-  const raw = (athlete as AthleteWithIntervalsIcu | null)?.intervals_icu_athlete_id;
+  const raw = athlete?.intervals_icu_athlete_id;
   const { configured } = deriveIntervalsIcuStatus(raw);
 
   const base: IntervalsIcuStatus = {

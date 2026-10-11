@@ -102,7 +102,7 @@ export async function fetchCurrentMicrocycleTargetResult(
   }
   if (!data) return { ok: true, data: null };
 
-  const raw = data as unknown as RawMicrocycleRow;
+  const raw = data as RawMicrocycleRow;
   if (!raw.mesocycles?.periodizations) return { ok: true, data: null };
 
   const phaseName = raw.mesocycles.training_phases?.name ?? null;

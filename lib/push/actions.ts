@@ -9,19 +9,13 @@ import type { PushSubscriptionPayload } from "./subscription";
 /**
  * Persistencia de suscripciones push del atleta (server action).
  *
- * ⚠️ La tabla `push_subscriptions` y las RPC `athlete_upsert_push_subscription`
- * / `athlete_delete_push_subscription` TODAVÍA NO EXISTEN en la BD. El borrador
- * de migración está en
- * `docs/specs/app-atleta/m5-push/push_subscriptions.draft.sql` (a propósito
- * FUERA de `supabase/migrations` para que nadie lo aplique por error).
+ * La tabla `push_subscriptions` y las RPC `athlete_upsert_push_subscription`
+ * / `athlete_delete_push_subscription` existen (migración
+ * `20260809120000_push_subscriptions.sql`) y van por el cliente tipado.
  *
- * Hasta que se aplique, estas acciones COMPILAN y FALLAN CON GRACIA: detectan
- * el "relation/function does not exist" y devuelven `reason: "not_configured"`
- * en vez de reventar, para que la UI muestre un aviso honesto ("pendiente de
- * activar") sin fingir éxito.
- *
- * TODO(m5-push): al aplicar la migración y regenerar `lib/database.types.ts`,
- * borrar los casts `PushRpcClient` y usar `supabase.rpc` tipado directamente.
+ * Se conserva el reconocimiento de "relation/function does not exist" →
+ * `reason: "not_configured"`: si un entorno (una rama de Supabase, una BD local)
+ * no tiene la migración, la UI muestra un aviso honesto en vez de reventar.
  */
 
 export type SavePushResult =
@@ -47,34 +41,14 @@ const PayloadSchema = z.object({
   auth: z.string().min(1).max(512),
 });
 
-/**
- * Argumentos de las RPC nuevas (aún sin tipar en `database.types.ts`, igual que
- * `athlete_propose_threshold` en `app/(app)/zonas/actions.ts`).
- */
-interface UpsertPushArgs {
-  p_athlete_id: string;
-  p_endpoint: string;
-  p_p256dh: string;
-  p_auth: string;
-}
-interface DeletePushArgs {
-  p_athlete_id: string;
-  p_endpoint: string;
-}
-type RpcError = { message: string; code?: string } | null;
-type PushRpcClient = {
-  rpc: (
-    fn: "athlete_upsert_push_subscription" | "athlete_delete_push_subscription",
-    args: UpsertPushArgs | DeletePushArgs,
-  ) => PromiseLike<{ error: RpcError }>;
-};
+type RpcError = { message: string; code?: string };
 
 /**
  * ¿El error es "la tabla/función todavía no existe"? Cubre tanto el código de
  * Postgres (undefined_table / undefined_function) como los de PostgREST cuando
  * no encuentra el objeto en su cache de esquema.
  */
-function isNotConfigured(error: NonNullable<RpcError>): boolean {
+function isNotConfigured(error: RpcError): boolean {
   const code = error.code ?? "";
   const message = (error.message ?? "").toLowerCase();
   return (
@@ -114,7 +88,7 @@ export async function savePushSubscription(
   }
 
   try {
-    const supabase = (await createClient()) as unknown as PushRpcClient;
+    const supabase = await createClient();
     const { error } = await supabase.rpc("athlete_upsert_push_subscription", {
       p_athlete_id: athlete.id,
       p_endpoint: parsed.data.endpoint,
@@ -176,7 +150,7 @@ export async function deletePushSubscription(
   }
 
   try {
-    const supabase = (await createClient()) as unknown as PushRpcClient;
+    const supabase = await createClient();
     const { error } = await supabase.rpc("athlete_delete_push_subscription", {
       p_athlete_id: athlete.id,
       p_endpoint: parsed.data,

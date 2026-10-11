@@ -110,7 +110,7 @@ export const getActivitiesForAthlete = cache(async (
     .limit(30);
   if (error || !data) return [];
 
-  return (data as unknown as ActivityRowWithDetails[]).map((row) => {
+  return (data as ActivityRowWithDetails[]).map((row) => {
     const { strava_activity_details, ...activity } = row;
     const det = Array.isArray(strava_activity_details)
       ? strava_activity_details[0]
@@ -347,7 +347,7 @@ export const getZonesAggregateForAthlete = cache(async (
       | null;
   };
 
-  const rows: AggregateZoneRow[] = (data as unknown as Joined[]).map((r) => {
+  const rows: AggregateZoneRow[] = (data as Joined[]).map((r) => {
     // El embed puede venir como objeto o array (depende de cardinalidad
     // inferida). Normalizamos a un único registro de details o null.
     const detRaw = Array.isArray(r.strava_activity_details)
@@ -482,7 +482,7 @@ export const getMmpForAthlete = cache(async (
     };
   }
 
-  const rows = data as unknown as MmpRowRaw[];
+  const rows = data as MmpRowRaw[];
   const currentIso = currentSince.toISOString();
   const currentRows = rows.filter((r) => r.start_date_local >= currentIso);
   const previousRows = rows.filter((r) => r.start_date_local < currentIso);
@@ -529,7 +529,7 @@ export const getBestEffortsForAthlete = cache(async (
       | null;
   };
 
-  const rows: BestEffortRow[] = (data as unknown as Joined[]).map((r) => {
+  const rows: BestEffortRow[] = (data as Joined[]).map((r) => {
     const det = Array.isArray(r.strava_activity_details)
       ? r.strava_activity_details[0]
       : r.strava_activity_details;
@@ -617,7 +617,7 @@ export const getRunPowerForAthlete = cache(async (
     return emptyRunPower();
   }
 
-  const inputs = toMmpInputs(data as unknown as MmpRowRaw[]);
+  const inputs = toMmpInputs(data as MmpRowRaw[]);
   if (inputs.length === 0) return emptyRunPower();
 
   const mmp = computeMmp(inputs);

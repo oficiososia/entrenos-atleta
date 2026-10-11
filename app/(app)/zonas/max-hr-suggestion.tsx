@@ -30,9 +30,9 @@ import { MaxHrBanner } from "./max-hr-banner";
 /** Sube el umbral de «se ha movido» para no dar la lata por 1-2 latidos. */
 const DIFERENCIA_MINIMA_LPM = 5;
 
-/** `athletes.gender` — cast defensivo, mismo motivo que `body_weight_kg`: los tipos de este repo están congelados en 2026-06-02 y `requireAthlete()` hace `select("*")`, así que en runtime la columna viene. */
+/** `athletes.gender`, tal cual: texto libre, lo interpreta quien lo usa. */
 function extraerSexo(athlete: Athlete): unknown {
-  return (athlete as unknown as { gender?: unknown }).gender;
+  return athlete.gender;
 }
 
 export async function MaxHrSuggestion() {

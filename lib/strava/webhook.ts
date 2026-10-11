@@ -384,7 +384,7 @@ async function syncActivityFromStrava(
   };
   const { error: aErr } = await supabase.rpc(
     "strava_webhook_upsert_activity",
-    argsUpsert as unknown as Database["public"]["Functions"]["strava_webhook_upsert_activity"]["Args"],
+    argsUpsert as Database["public"]["Functions"]["strava_webhook_upsert_activity"]["Args"],
   );
   if (aErr) throw new Error(`upsert summary: ${aErr.message}`);
 

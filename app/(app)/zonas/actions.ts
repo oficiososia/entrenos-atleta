@@ -44,25 +44,13 @@ function parsePositiveInt(value: string | null): number | null {
 }
 
 /**
- * `athletes.body_weight_kg` — añadida por
- * `entrenos-online/supabase/migrations/20260701090000_athlete_profile_v2.sql`
- * (repo coach). CONFIRMADO aplicada a la BD real compartida: el commit que
- * la introduce dice "migracion aplicada" y `database.types.ts` DEL REPO
- * COACH (regenerado 2026-07-18) ya la declara en `athletes`. El
- * `database.types.ts` DE ESTE repo no se ha regenerado desde 2026-06-02
- * (anterior a esa migración), así que el tipo `Athlete` de aquí todavía no
- * la conoce — pero `requireAthlete()` hace `select("*")`, así que la fila
- * real SÍ trae la columna en runtime. Se lee con un cast defensivo en vez
- * de esperar a la regeneración de tipos (fuera de alcance de esta tarea:
- * no se llama a la BD ni se aplican migraciones aquí).
- *
- * Si el atleta no tiene peso informado (columna null) esto es simplemente
- * `null` y la propuesta de ciclismo se omite sin romper nada — ver
+ * `athletes.body_weight_kg` (migración `20260701090000_athlete_profile_v2.sql`,
+ * repo coach). Si el atleta no tiene peso informado esto es `null` y la
+ * propuesta de ciclismo se omite sin romper nada — ver
  * `buildThresholdProposals` en `lib/athlete/threshold-proposal.ts`.
  */
 function extractBodyWeightKg(athlete: Athlete): number | null {
-  const raw = (athlete as unknown as { body_weight_kg?: unknown })
-    .body_weight_kg;
+  const raw = athlete.body_weight_kg;
   return typeof raw === "number" && Number.isFinite(raw) && raw > 0
     ? raw
     : null;
@@ -77,32 +65,6 @@ function changedOrUndefined(
   if (next === (prev ?? null)) return undefined;
   return next;
 }
-
-/**
- * Argumentos de `athlete_propose_threshold`.
- *
- * La RPC es NUEVA — la crea
- * `entrenos-online/supabase/migrations/20260720120000_athlete_threshold_proposals.sql`,
- * PENDIENTE DE APLICAR — y además `lib/database.types.ts` de este repo no se
- * regenera desde 2026-06-02, así que el tipo `Database` no la declara. Se
- * tipa a mano y se llama con un cast defensivo, exactamente el mismo patrón
- * (y por el mismo motivo) que `extractBodyWeightKg` de arriba. Cuando se
- * regeneren los tipos, el cast se puede borrar sin tocar nada más.
- */
-interface ProposeThresholdArgs {
-  p_athlete_id: string;
-  p_discipline_id: number;
-  p_pace_seconds: number | null;
-  p_cycling_decimal: number | null;
-  p_source: string;
-}
-
-type ProposeThresholdClient = {
-  rpc: (
-    fn: "athlete_propose_threshold",
-    args: ProposeThresholdArgs,
-  ) => PromiseLike<{ error: { message: string } | null }>;
-};
 
 /**
  * Registra la PROPUESTA de umbral del atleta para que el coach la vea
@@ -134,14 +96,15 @@ async function proposeThresholdsToCoach(
     });
     if (proposals.length === 0) return;
 
-    const client = supabase as unknown as ProposeThresholdClient;
-
     for (const proposal of proposals) {
-      const { error } = await client.rpc("athlete_propose_threshold", {
+      // Los argumentos opcionales de la RPC tienen `default null` en SQL: el
+      // tipo generado los da como `number | undefined`, así que el «no aplica»
+      // viaja como ausente y Postgres pone el null.
+      const { error } = await supabase.rpc("athlete_propose_threshold", {
         p_athlete_id: athlete.id,
         p_discipline_id: proposal.disciplineId,
-        p_pace_seconds: proposal.proposedPaceSeconds,
-        p_cycling_decimal: proposal.proposedCyclingDecimal,
+        p_pace_seconds: proposal.proposedPaceSeconds ?? undefined,
+        p_cycling_decimal: proposal.proposedCyclingDecimal ?? undefined,
         p_source: source,
       });
       if (error) {

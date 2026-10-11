@@ -3,16 +3,12 @@ import "server-only";
 /**
  * Puerta a las RPCs de intervals.icu en Supabase.
  *
- * POR QUÉ CASTS Y NO TIPOS: las funciones (`icu_save_connection`,
- * `icu_get_token`, `icu_status`, `icu_save_platforms`, `icu_disconnect`) se
- * crearon en la migración `20260821151500_intervals_icu_connections.sql`, que
- * vive en el repo del ENTRENADOR — la base de datos es la misma para las dos
- * apps, pero `lib/database.types.ts` de aquí no se ha regenerado desde
- * entonces. Mismo problema y mismo remedio que `PushRpcClient` en
- * `lib/push/actions.ts`.
- *
- * TODO(intervals-icu): al regenerar `lib/database.types.ts`, borrar estos casts
- * y llamar a `supabase.rpc` tipado.
+ * Las funciones (`icu_save_connection`, `icu_get_token`, `icu_status`,
+ * `icu_save_platforms`, `icu_disconnect`) se crearon en la migración
+ * `20260821151500_intervals_icu_connections.sql`, que vive en el repo del
+ * ENTRENADOR — la base de datos es la misma para las dos apps. Desde que
+ * `lib/database.types.ts` se regeneró, el compilador comprueba nombres y
+ * argumentos contra la base de datos real: ya no hay cliente forzado.
  *
  * SEGURIDAD: la tabla `intervals_icu_connections` tiene RLS y CERO policies —
  * nadie la lee por PostgREST. Las RPCs son `security definer` y comprueban que
@@ -22,8 +18,6 @@ import "server-only";
 
 import { createClient } from "@/lib/supabase/server";
 
-type RpcError = { message: string; code?: string } | null;
-
 interface IcuSaveConnectionArgs {
   p_athlete_id: string;
   p_icu_athlete_id: string;
@@ -31,15 +25,12 @@ interface IcuSaveConnectionArgs {
   p_scope: string;
 }
 
-interface IcuSavePlatformsArgs {
-  p_athlete_id: string;
-  p_platforms: Record<string, boolean>;
-}
-
-interface IcuAthleteArgs {
-  p_athlete_id: string;
-}
-
+/**
+ * Lo que devuelve `icu_status`. Los tipos generados dan las columnas como no
+ * nulas porque Postgres no marca la nulabilidad de un `returns table`; en la
+ * práctica `scope`, `connected_at`, `platforms`… llegan a `null` cuando el
+ * atleta no ha conectado o no se ha mirado nunca. Esta forma es la honesta.
+ */
 export interface IcuStatusRow {
   has_token: boolean;
   scope: string | null;
@@ -48,27 +39,11 @@ export interface IcuStatusRow {
   platforms_checked_at: string | null;
 }
 
-type IcuRpcClient = {
-  rpc: (
-    fn:
-      | "icu_save_connection"
-      | "icu_save_platforms"
-      | "icu_get_token"
-      | "icu_status"
-      | "icu_disconnect",
-    args: IcuSaveConnectionArgs | IcuSavePlatformsArgs | IcuAthleteArgs,
-  ) => PromiseLike<{ data: unknown; error: RpcError }>;
-};
-
-async function client(): Promise<IcuRpcClient> {
-  return (await createClient()) as unknown as IcuRpcClient;
-}
-
 /** Guarda el permiso del atleta y deja su id en la ficha. */
 export async function saveIcuConnection(
   args: IcuSaveConnectionArgs,
 ): Promise<{ ok: boolean; message?: string }> {
-  const supabase = await client();
+  const supabase = await createClient();
   const { error } = await supabase.rpc("icu_save_connection", args);
   if (error) {
     console.error("[icu.saveConnection]", error);
@@ -79,7 +54,7 @@ export async function saveIcuConnection(
 
 /** El token del atleta, o `null` si no ha conectado. */
 export async function getIcuToken(athleteId: string): Promise<string | null> {
-  const supabase = await client();
+  const supabase = await createClient();
   const { data, error } = await supabase.rpc("icu_get_token", {
     p_athlete_id: athleteId,
   });
@@ -94,7 +69,7 @@ export async function getIcuToken(athleteId: string): Promise<string | null> {
 export async function getIcuStatusRow(
   athleteId: string,
 ): Promise<IcuStatusRow | null> {
-  const supabase = await client();
+  const supabase = await createClient();
   const { data, error } = await supabase.rpc("icu_status", {
     p_athlete_id: athleteId,
   });
@@ -111,7 +86,7 @@ export async function saveIcuPlatforms(
   athleteId: string,
   platforms: Record<string, boolean>,
 ): Promise<{ ok: boolean }> {
-  const supabase = await client();
+  const supabase = await createClient();
   const { error } = await supabase.rpc("icu_save_platforms", {
     p_athlete_id: athleteId,
     p_platforms: platforms,
@@ -125,7 +100,7 @@ export async function saveIcuPlatforms(
 
 /** Retira el permiso. El id se queda: el entrenador puede seguir publicando. */
 export async function disconnectIcu(athleteId: string): Promise<{ ok: boolean }> {
-  const supabase = await client();
+  const supabase = await createClient();
   const { error } = await supabase.rpc("icu_disconnect", {
     p_athlete_id: athleteId,
   });

@@ -179,7 +179,7 @@ async function fetchDetail(id: number): Promise<DetailRow | null> {
     )
     .eq("activity_id", id)
     .maybeSingle();
-  return (data as unknown as DetailRow) ?? null;
+  return (data as DetailRow) ?? null;
 }
 
 type TabKey = "resumen" | "zonas" | "splits" | "vueltas" | "mapa";

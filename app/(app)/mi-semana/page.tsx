@@ -20,13 +20,11 @@ export const metadata = { title: "Mi semana" };
  */
 
 /**
- * `athletes` trae más columnas de las que declara `database.types.ts` en este
- * repo, congelado desde 2026-06-02. Se leen con el MISMO cast defensivo que ya
- * usa `/zonas` para `body_weight_kg`, y por el mismo motivo: en runtime vienen
- * —`requireAthlete()` hace `select("*")`— pero el tipo no las conoce.
+ * Lee una columna de `athletes` con su valor por defecto. `campo` es una clave
+ * real de la fila: si alguien escribe mal el nombre, no compila.
  */
-function leer<T>(athlete: Athlete, campo: string, porDefecto: T): T {
-  const valor = (athlete as unknown as Record<string, unknown>)[campo];
+function leer<T>(athlete: Athlete, campo: keyof Athlete, porDefecto: T): T {
+  const valor: unknown = athlete[campo];
   return (valor ?? porDefecto) as T;
 }
 

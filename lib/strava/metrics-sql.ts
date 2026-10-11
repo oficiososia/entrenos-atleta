@@ -234,7 +234,7 @@ export async function getAthletePmcForecast(
 
   // 4. estimar TSS por assignment y agregar por fecha.
   const plannedByDate = new Map<string, number>();
-  for (const row of (data ?? []) as unknown as FutureAssignmentRow[]) {
+  for (const row of (data ?? []) as FutureAssignmentRow[]) {
     if (!row.workouts) continue;
     const structure = isValidStructure(row.workouts.structure)
       ? (row.workouts.structure as WorkoutStructure)
