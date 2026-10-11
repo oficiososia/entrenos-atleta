@@ -13,7 +13,12 @@ import { describe, expect, it, vi } from "vitest";
 
 import { formatZoneRange } from "@/lib/zones";
 import { resolveAthleteZones, type ZoneDefRow } from "./zones-cascade";
-import { conVatios, getAthleteZones, umbralesEnPantalla } from "./zones-queries";
+import {
+  conVatios,
+  getAthleteZones,
+  getUmbralesVigentes,
+  umbralesEnPantalla,
+} from "./zones-queries";
 
 /** Seed real de `zone_definitions`: mismos % para las 3 disciplinas. */
 const PCTS = [
@@ -60,6 +65,10 @@ const TABLAS: Record<string, unknown[]> = {
   ],
   zone_definitions: DEFINITIONS,
   athlete_zone_overrides: [],
+  // Lo que escribió el atleta el 29-ago (193 W, 3:40) y su FC.
+  athlete_physiology: [
+    { ftp_watts: 193, threshold_hr: 168, max_hr: 190, threshold_pace_s_per_km: 220 },
+  ],
 };
 
 type QueryResult = { data: unknown[] | null; error: { message: string } | null };
@@ -69,6 +78,7 @@ function fakeQuery(result: QueryResult) {
     select: () => builder,
     eq: () => builder,
     order: () => builder,
+    maybeSingle: async () => ({ data: result.data?.[0] ?? null, error: result.error }),
     then: (onOk: (v: QueryResult) => unknown, onErr?: (e: unknown) => unknown) =>
       Promise.resolve(result).then(onOk, onErr),
   };
@@ -127,7 +137,13 @@ describe("getAthleteZones — el atleta ve lo que le prescribe su entrenador", (
   it("si CUALQUIER lectura falla devuelve null — no una tabla vacía que parezca «no tienes zonas»", async () => {
     const spy = vi.spyOn(console, "error").mockImplementation(() => {});
     try {
-      for (const tabla of Object.keys(TABLAS)) {
+      for (const tabla of [
+        "athlete_thresholds",
+        "athlete_discipline_levels",
+        "level_thresholds",
+        "zone_definitions",
+        "athlete_zone_overrides",
+      ]) {
         const out = await getAthleteZones(fakeClient(tabla), "f9c8", {
           ftpWattsEspejo: null,
           bodyWeightKg: null,
@@ -210,5 +226,28 @@ describe("conVatios — lo único propio de esta app", () => {
       thresholdPaceSPerKm: 200,
       ftpWatts: 377,
     });
+  });
+});
+
+describe("getUmbralesVigentes — lo que usan perfil, actividad y analítica", () => {
+  it("FTP, ritmo y CSS de la cascada (los de su entrenador); la FC, la suya", async () => {
+    const v = await getUmbralesVigentes(fakeClient(), "f9c8", 72.5);
+    expect(v).toEqual({
+      ftpWatts: 377,
+      thresholdHr: 168,
+      maxHr: 190,
+      thresholdPaceSPerKm: 200,
+      cssSwimSPer100m: 70,
+    });
+  });
+
+  it("si una lectura falla, null (no unos umbrales a medias)", async () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      expect(await getUmbralesVigentes(fakeClient("athlete_physiology"), "f9c8", 72.5)).toBeNull();
+      expect(await getUmbralesVigentes(fakeClient("athlete_thresholds"), "f9c8", 72.5)).toBeNull();
+    } finally {
+      spy.mockRestore();
+    }
   });
 });

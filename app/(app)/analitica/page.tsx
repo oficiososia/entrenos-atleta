@@ -24,7 +24,7 @@ import {
   getRunPowerForAthlete,
   getAthleteTotalsForAthlete,
 } from "@/lib/strava/cached-queries";
-import { getAthleteThresholds } from "@/lib/strava/metrics-sql";
+import { getUmbralesVigentes } from "@/lib/athlete/zones-queries";
 import { fitPowerDurationModel } from "@/lib/strava/power-duration";
 import type { DisciplineCode } from "@/lib/workouts/stringify";
 import { pickDefaultTimeframe, type ZoneMetric } from "@/lib/strava/zones-aggregate";
@@ -197,10 +197,20 @@ async function MmpSection({
   compareToggleHref: string;
 }) {
   const supabase = await createClient();
-  const [mmp, thresholds] = await Promise.all([
+  const athlete = await requireAthlete();
+  // «Su FTP» es el VIGENTE, el de sus zonas (el de su entrenador): la curva
+  // compara con lo mismo que enseña /zonas.
+  const [mmp, vigentes] = await Promise.all([
     getMmpForAthlete(athleteId, 90),
-    getAthleteThresholds(supabase, athleteId),
+    getUmbralesVigentes(
+      supabase,
+      athleteId,
+      typeof athlete.body_weight_kg === "number" && athlete.body_weight_kg > 0
+        ? athlete.body_weight_kg
+        : null,
+    ),
   ]);
+  const thresholds = { ftpWatts: vigentes?.ftpWatts ?? null };
   const pdcModel = fitPowerDurationModel(mmp.current);
 
   return (

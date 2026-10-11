@@ -61,7 +61,7 @@ import { ComplianceRibbon } from "@/components/strava/compliance-ribbon";
 import { AutoIntervalsList } from "@/components/strava/auto-intervals-list";
 import { buildOverlay, type OverlaySpan } from "@/lib/strava/overlay";
 import { detectIntervals } from "@/lib/strava/intervals-detect";
-import { getAthleteThresholds } from "@/lib/strava/metrics-sql";
+import { getUmbralesVigentes } from "@/lib/athlete/zones-queries";
 import { comoRegistroClima } from "@/lib/strava/weather-view";
 import { requireAthlete } from "@/lib/auth";
 import {
@@ -273,13 +273,20 @@ export default async function ActivityDetailPage({
   // fisiológicos del atleta autenticado (la página exige sesión arriba en el
   // árbol — no recargamos sesión si ya tenemos `requireAthlete` cacheado).
   const athlete = await requireAthlete();
-  const physiology = await getAthleteThresholds(
+  // Los umbrales VIGENTES (los de sus zonas, los de su entrenador): las
+  // etiquetas Z1–Z8 de los intervalos tienen que decir lo mismo que /zonas.
+  // Si no se pueden leer, no se etiqueta nada antes que etiquetar con otros.
+  const physiology = await getUmbralesVigentes(
     await createClient(),
     athlete.id,
+    typeof athlete.body_weight_kg === "number" && athlete.body_weight_kg > 0
+      ? athlete.body_weight_kg
+      : null,
   );
-  const autoIntervals = detail?.streams
-    ? detectIntervals(detail.streams, cfg.discipline, physiology)
-    : [];
+  const autoIntervals =
+    detail?.streams && physiology
+      ? detectIntervals(detail.streams, cfg.discipline, physiology)
+      : [];
   const intervalMarkers = autoIntervals.map((iv) => ({
     at_s: iv.start_s,
     label: iv.zone != null ? `Z${iv.zone}` : undefined,

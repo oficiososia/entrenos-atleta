@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Database } from "@/lib/database.types";
 import { computeAthleteZones, type ZoneRange } from "@/lib/zones";
+import type { PhysiologyThresholds } from "@/lib/strava/metrics";
 import {
   resolveAthleteZones,
   type AthleteDisciplineZones as ZonasDeLaCascada,
@@ -119,6 +120,47 @@ export function umbralesEnPantalla(
     cssSwimSPer100m: de("natacion")?.thresholdPaceSeconds ?? null,
     thresholdPaceSPerKm: de("carrera")?.thresholdPaceSeconds ?? null,
     ftpWatts: de("ciclismo")?.thresholdWatts ?? null,
+  };
+}
+
+/**
+ * Los umbrales VIGENTES del atleta en la forma de `PhysiologyThresholds`: FTP,
+ * ritmo y CSS de la cascada (los de su entrenador, los de sus zonas) y la FC
+ * de su `athlete_physiology` (que es suya). Es lo que deben usar las pantallas
+ * que CLASIFICAN por zonas o comparan con «su FTP» (detección de intervalos,
+ * curva de potencia, resumen del perfil), para que digan lo mismo que /zonas.
+ *
+ * El TSS NO pasa por aquí: lo calcula `getAthleteThresholds` sobre
+ * physiology, que es el espejo del umbral del entrenador para el TSS.
+ *
+ * `null` si alguna lectura falla.
+ */
+export async function getUmbralesVigentes(
+  supabase: SC,
+  athleteId: string,
+  bodyWeightKg: number | null,
+): Promise<PhysiologyThresholds | null> {
+  const { data: fc, error } = await supabase
+    .from("athlete_physiology")
+    .select("ftp_watts, threshold_hr, max_hr")
+    .eq("athlete_id", athleteId)
+    .maybeSingle();
+  if (error) {
+    console.error("[zones-queries.getUmbralesVigentes] athlete_physiology", error);
+    return null;
+  }
+  const zonas = await getAthleteZones(supabase, athleteId, {
+    ftpWattsEspejo: fc?.ftp_watts ?? null,
+    bodyWeightKg,
+  });
+  if (!zonas) return null;
+  const v = umbralesEnPantalla(zonas);
+  return {
+    ftpWatts: v.ftpWatts,
+    thresholdHr: fc?.threshold_hr ?? null,
+    maxHr: fc?.max_hr ?? null,
+    thresholdPaceSPerKm: v.thresholdPaceSPerKm,
+    cssSwimSPer100m: v.cssSwimSPer100m,
   };
 }
 

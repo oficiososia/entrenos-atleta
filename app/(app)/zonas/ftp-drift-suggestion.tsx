@@ -1,8 +1,7 @@
 import { requireAthlete } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { getMmpForAthlete } from "@/lib/strava/cached-queries";
-import { getAthleteThresholds } from "@/lib/strava/metrics-sql";
-import { getAthleteZones } from "@/lib/athlete/zones-queries";
+import { getUmbralesVigentes } from "@/lib/athlete/zones-queries";
 import { fitPowerDurationModel } from "@/lib/strava/power-duration";
 
 import { FtpDriftBanner } from "./ftp-drift-banner";
@@ -17,22 +16,20 @@ export async function FtpDriftSuggestion() {
   const athlete = await requireAthlete();
   const supabase = await createClient();
 
-  const [mmp, thresholds] = await Promise.all([
-    getMmpForAthlete(athlete.id, 90),
-    getAthleteThresholds(supabase, athlete.id),
-  ]);
   // Se compara con el FTP de su ENTRENADOR —el de sus zonas—, no con el que
   // tuviera escrito en physiology: lo que se le ofrece es proponérselo.
-  const zonas = await getAthleteZones(supabase, athlete.id, {
-    ftpWattsEspejo: thresholds.ftpWatts,
-    bodyWeightKg:
+  const [mmp, vigentes] = await Promise.all([
+    getMmpForAthlete(athlete.id, 90),
+    getUmbralesVigentes(
+      supabase,
+      athlete.id,
       typeof athlete.body_weight_kg === "number" && athlete.body_weight_kg > 0
         ? athlete.body_weight_kg
         : null,
-  });
-  if (!zonas) return null;
-  const ftpVigente =
-    zonas.find((z) => z.disciplineKind === "ciclismo")?.thresholdWatts ?? null;
+    ),
+  ]);
+  if (!vigentes) return null;
+  const ftpVigente = vigentes.ftpWatts;
 
   const model = fitPowerDurationModel(mmp.current);
   if (!model) return null;

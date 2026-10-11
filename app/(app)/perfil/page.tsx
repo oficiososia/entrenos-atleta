@@ -13,6 +13,7 @@ import { Deck, Page } from "@/components/layout/layouts";
 import { requireAthlete, type Athlete } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { fetchMyGoalEvents } from "@/lib/athlete/goal-events";
+import { getUmbralesVigentes } from "@/lib/athlete/zones-queries";
 import { todayIso } from "@/lib/athlete/agenda";
 import { cn } from "@/lib/utils";
 
@@ -224,24 +225,30 @@ export default async function PerfilPage() {
   const athlete = await requireAthlete();
   const supabase = await createClient();
 
-  const [fisiologiaRes, eventos] = await Promise.all([
-    supabase
-      .from("athlete_physiology")
-      .select("ftp_watts, threshold_hr, max_hr, threshold_pace_s_per_km, css_swim_s_per_100m")
-      .eq("athlete_id", athlete.id)
-      .maybeSingle(),
+  // Los umbrales VIGENTES (los de sus zonas, los de su entrenador) y su FC:
+  // el resumen tiene que decir lo mismo que /zonas.
+  const [vigentes, eventos] = await Promise.all([
+    getUmbralesVigentes(
+      supabase,
+      athlete.id,
+      typeof athlete.body_weight_kg === "number" && athlete.body_weight_kg > 0
+        ? athlete.body_weight_kg
+        : null,
+    ),
     fetchMyGoalEvents(supabase, athlete.id, { futureOnly: true, todayIso: todayIso() }),
   ]);
 
   const semana = estadoSemana(athlete);
   // Un fallo de lectura no es «sin ningún umbral» ni «ninguna carrera
   // apuntada»: la tarjeta dice que no se ha podido comprobar.
-  if (fisiologiaRes.error) console.error("[perfil] athlete_physiology", fisiologiaRes.error);
-  const umbrales = fisiologiaRes.error
-    ? NO_COMPROBADO
-    : estadoUmbrales(
-        (fisiologiaRes.data as Record<string, number | null> | null) ?? null,
-      );
+  const umbrales = vigentes
+    ? estadoUmbrales({
+        ftp_watts: vigentes.ftpWatts,
+        threshold_hr: vigentes.thresholdHr,
+        threshold_pace_s_per_km: vigentes.thresholdPaceSPerKm,
+        css_swim_s_per_100m: vigentes.cssSwimSPer100m,
+      })
+    : NO_COMPROBADO;
   const objetivos = eventos === null ? NO_COMPROBADO : estadoObjetivos(eventos);
 
   // Lo no comprobado no cuenta como hueco: no se sabe si falta.
