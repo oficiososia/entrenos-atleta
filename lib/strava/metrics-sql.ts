@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Database } from "@/lib/database.types";
 import {
+  CTL_WARMUP_DAYS,
   computePMC,
   computePmcForecast,
   estimatePlannedTss,
@@ -114,6 +115,34 @@ export async function getAthletePMC(
   return computePMC(series, days);
 }
 
+/**
+ * La PMC que se PINTA: los últimos `visibleDays` días, pero calculados con
+ * `CTL_WARMUP_DAYS` de historia detrás.
+ *
+ * `getAthletePMC(…, days)` arranca la EWMA en cero `days` días atrás, así que
+ * pedirle la ventana que se va a enseñar —28, 90— devuelve un CTL frío y BAJO
+ * (al 49% y al 88% de su valor real, respectivamente). Aquí se lee la historia
+ * larga para calentar el modelo y se recorta DESPUÉS de calcular: el recorte
+ * es de lo que se ve, no de lo que se suma. Es el arreglo de `f3033aa` en el
+ * repo del entrenador, que esta app no había recibido.
+ *
+ * 180 días de un solo atleta quedan muy por debajo del tope de 1.000 filas de
+ * PostgREST (haría falta más de cinco actividades al día); si eso cambiara,
+ * el síntoma sería un CTL bajo SIN error, así que habría que paginar.
+ */
+export async function getAthletePmcVisible(
+  supabase: SC,
+  athleteId: string,
+  visibleDays: number,
+): Promise<PmcPoint[]> {
+  const points = await getAthletePMC(
+    supabase,
+    athleteId,
+    Math.max(visibleDays, CTL_WARMUP_DAYS),
+  );
+  return points.slice(-visibleDays);
+}
+
 /* -------------------------------------------------------- Forecast (A3) ---- */
 
 interface FutureAssignmentRow {
@@ -128,7 +157,8 @@ interface FutureAssignmentRow {
 }
 
 /**
- * Devuelve histórico real (últimos `historicalDays`) + forecast futuro
+ * Devuelve histórico real (últimos `historicalDays`, calentados con
+ * `CTL_WARMUP_DAYS`: ver `getAthletePmcVisible`) + forecast futuro
  * (`futureDays`) usando TSS planeado de los `workout_assignments` futuros
  * del atleta.
  *
@@ -159,7 +189,7 @@ export async function getAthletePmcForecast(
   const toIso = addDaysIso(today, futureDays);
 
   const [historical, assignmentsRes, thresholds] = await Promise.all([
-    getAthletePMC(supabase, athleteId, historicalDays),
+    getAthletePmcVisible(supabase, athleteId, historicalDays),
     supabase
       .from("workout_assignments")
       .select(

@@ -8,7 +8,7 @@ import {
 } from "@/lib/athlete/queries";
 import { requireAthlete, type Athlete } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { getAthletePMC } from "@/lib/strava/metrics-sql";
+import { getAthletePmcVisible } from "@/lib/strava/metrics-sql";
 import { PmcChart } from "@/components/strava/pmc-chart";
 import {
   isoOfUtc,
@@ -375,7 +375,11 @@ async function loadHoy(athleteId: string, weekIsos: string[]): Promise<Loaded> {
  */
 async function MiniPmcSection({ athleteId }: { athleteId: string }) {
   const supabase = await createClient();
-  const pmcPoints = await getAthletePMC(supabase, athleteId, 28);
+  // 28 días a la vista, pero calculados sobre `CTL_WARMUP_DAYS` (180) de
+  // historia. Pedirle 28 a `getAthletePMC` arrancaba el CTL en cero hace cuatro
+  // semanas y lo dejaba a la mitad de su valor: el 42 del CTL es su tau, no su
+  // ventana. Ver `getAthletePmcVisible` y el commit `f3033aa` del entrenador.
+  const pmcPoints = await getAthletePmcVisible(supabase, athleteId, 28);
   if (pmcPoints.length === 0) return null;
 
   return (

@@ -150,6 +150,10 @@ export default async function StravaPage({
       ? await Promise.all([
           getActivitiesForAthlete(athlete.id),
           getAthleteStatsForAthlete(athlete.id),
+          // 90 días A LA VISTA. El histórico se calcula sobre 180 detrás
+          // (`CTL_WARMUP_DAYS`, dentro de `getAthletePmcForecast`): antes la
+          // EWMA arrancaba en cero hace 90 días y el CTL salía al 88% de su
+          // valor. El arreglo es el de `f3033aa` en el repo del entrenador.
           getPmcForecastForAthlete(athlete.id, 90, 60),
         ])
       : [

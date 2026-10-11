@@ -208,6 +208,38 @@ export interface PmcPoint {
 const CTL_TAU = 42;
 const ATL_TAU = 7;
 
+/**
+ * CUÁNTA HISTORIA HAY QUE PEDIR PARA QUE EL CTL SIGNIFIQUE ALGO.
+ *
+ * `computePMC` arranca la EWMA en `ctl = 0` en el borde izquierdo de la serie
+ * que le den. Como el CTL tiene tau = 42 d, ese cero tarda en olvidarse: con
+ * `n` días de historia el valor sale a `1 − e^(−n/42)` de lo que vale de
+ * verdad. **El 42 del CTL es su tau, no su ventana**: el CTL no es «la carga
+ * de las últimas 6 semanas», es un promedio exponencial de TODO lo que el
+ * atleta lleva hecho. Recortarlo por la izquierda no contesta otra pregunta:
+ * contesta la misma peor.
+ *
+ * Medido en el repo del entrenador (commit `f3033aa`, 2026-09-11) sobre un
+ * atleta real — mismo día, mismo motor, misma fuente; sólo cambia la ventana:
+ *
+ *   ventana pedida →  CTL
+ *      42 d        →   7,0
+ *      60 d        →  10,6
+ *      90 d        →  15,4
+ *     120 d        →  17,9
+ *     180 d        →  19,9   ← converge; 365 d y toda la historia dan lo mismo
+ *
+ * 180 d = **4·tau + un poco**: el residuo del arranque en cero cae a
+ * `e^(−180/42)` ≈ 1,4%, por debajo del ruido del propio TSS. Más historia no
+ * mueve la cifra y sí cuesta filas.
+ *
+ * Aquí la app del atleta pedía 28 días («Carga · 28 días» en «Hoy») y 90 (la
+ * PMC de /strava): un CTL al 49% y al 88% de su valor. El arranque y la
+ * ventana que se pinta van separados: `getAthletePmcVisible` en
+ * `metrics-sql.ts`.
+ */
+export const CTL_WARMUP_DAYS = 180;
+
 function addDaysIso(iso: string, days: number): string {
   const [y, m, d] = iso.split("-").map(Number);
   const dt = new Date(Date.UTC(y, m - 1, d));
