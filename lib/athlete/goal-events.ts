@@ -76,6 +76,10 @@ function todayIsoLocal(): string {
 /**
  * Lee los eventos objetivo del atleta ordenados por fecha ascendente.
  *
+ * `null` = la consulta FALLÓ. Antes volvía `[]` y /objetivos decía «sin
+ * eventos planificados» y /perfil «ninguna carrera apuntada» a quien sí las
+ * tenía. Cada pantalla decide qué pinta ante el fallo.
+ *
  * RLS hace todo el trabajo de aislamiento — basta con pasar el `athleteId`
  * para filtrar también explícitamente y mantener el query plan estable.
  */
@@ -83,7 +87,7 @@ export async function fetchMyGoalEvents(
   supabase: SupabaseClient<Database>,
   athleteId: string,
   opts: FetchGoalEventsOpts = {},
-): Promise<GoalEvent[]> {
+): Promise<GoalEvent[] | null> {
   let q = supabase
     .from("athlete_goal_events")
     .select(
@@ -98,10 +102,11 @@ export async function fetchMyGoalEvents(
   }
 
   const { data, error } = await q;
-  if (error || !data) {
-    if (error) console.error("[fetchMyGoalEvents]", error);
-    return [];
+  if (error) {
+    console.error("[fetchMyGoalEvents]", error);
+    return null;
   }
+  if (!data) return [];
 
   return data.map<GoalEvent>((row) => ({
     id: row.id,

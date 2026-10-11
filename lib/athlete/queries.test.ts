@@ -23,6 +23,7 @@ import {
   logAssignment,
   fetchMyAssignments,
   fetchMyAssignmentsOrThrow,
+  fetchNextScheduledDate,
   fetchNextScheduledDateOrThrow,
   fetchMyActivitiesForSummaryOrThrow,
 } from "@/lib/athlete/queries";
@@ -268,6 +269,25 @@ describe("fetchNextScheduledDateOrThrow", () => {
     });
     const result = await fetchNextScheduledDateOrThrow("2026-01-01");
     expect(result).toBe("2026-01-15");
+  });
+});
+
+/**
+ * El envoltorio que usan Hoy y /calendario. Antes devolvía `null` también ante
+ * un fallo, y la pantalla decía «aún no tienes entrenos».
+ */
+describe("fetchNextScheduledDate", () => {
+  it("un fallo de consulta es ok:false, NO «no hay próximos entrenos»", async () => {
+    installChain({ data: null, error: { message: "statement timeout" } });
+    expect(await fetchNextScheduledDate("2026-01-01")).toEqual({ ok: false });
+  });
+
+  it("sin entrenos por delante es ok:true con iso null", async () => {
+    installChain({ data: null, error: null });
+    expect(await fetchNextScheduledDate("2026-01-01")).toEqual({
+      ok: true,
+      iso: null,
+    });
   });
 });
 

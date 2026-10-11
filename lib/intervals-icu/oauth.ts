@@ -165,11 +165,17 @@ export async function fetchIcuAthleteIdForToken(
       headers: { Authorization: `Bearer ${accessToken}`, Accept: "application/json" },
       cache: "no-store",
     });
-    if (!response.ok) return null;
+    if (!response.ok) {
+      console.warn("[icu.oauth] perfil del token", response.status);
+      return null;
+    }
     const json = (await response.json()) as { athlete?: { id?: unknown }; id?: unknown };
     const id = json?.athlete?.id ?? json?.id;
     return typeof id === "string" ? id : typeof id === "number" ? String(id) : null;
-  } catch {
+  } catch (e) {
+    // `null` = «no se ha podido saber de quién es», que el llamador ya trata
+    // como fallo del alta. Lo que faltaba era el rastro.
+    console.warn("[icu.oauth] perfil del token", e);
     return null;
   }
 }

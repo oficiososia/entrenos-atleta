@@ -144,7 +144,11 @@ export function NotificationOptIn() {
 
       // Otros fallos del servidor: deshaz el alta del navegador para no dejar
       // una suscripción huérfana que nadie podrá usar.
-      await unsubscribeFromPush().catch(() => {});
+      // Limpieza best-effort: el atleta ya va a ver el error de arriba; si
+      // además falla deshacer el alta, solo queda dejar rastro.
+      await unsubscribeFromPush().catch((e) => {
+        console.warn("[push] no se pudo deshacer el alta del navegador", e);
+      });
       setStatus("error");
       setDetail(result.message);
     } catch (err) {
@@ -164,7 +168,15 @@ export function NotificationOptIn() {
     try {
       const endpoint = await unsubscribeFromPush();
       if (endpoint) {
-        await deletePushSubscription(endpoint).catch(() => {});
+        // La baja que importa es la del navegador (ya hecha): sin ella no
+        // llega ningún aviso. Si el servidor no borra la fila, se queda un
+        // endpoint muerto en la tabla — se registra, no se le
+        // cuenta al atleta como fallo.
+        const r = await deletePushSubscription(endpoint).catch((e: unknown) => ({
+          ok: false as const,
+          message: e instanceof Error ? e.message : String(e),
+        }));
+        if (!r.ok) console.warn("[push] baja en el servidor", r.message);
       }
       setStatus("idle");
       toast.success("Avisos desactivados.");

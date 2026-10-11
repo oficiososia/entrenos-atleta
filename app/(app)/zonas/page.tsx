@@ -6,21 +6,35 @@ import { createClient } from "@/lib/supabase/server";
 import { getAthleteZones } from "@/lib/athlete/zones-queries";
 import { Card, CardContent } from "@/components/ui/card";
 import { Page, Prose } from "@/components/layout/layouts";
+import { LecturaFallida } from "@/components/ui/lectura-fallida";
 
 import { PhysiologyForm, type PhysiologyInitial } from "./physiology-form";
 import { FtpDriftSuggestion } from "./ftp-drift-suggestion";
 import { MaxHrSuggestion } from "./max-hr-suggestion";
 import { ZonesTables } from "./zones-table";
 
-async function getPhysiology(athleteId: string): Promise<PhysiologyInitial> {
+/**
+ * `null` = la consulta FALLÓ (no «no tiene umbrales», que es una fila vacía y
+ * vuelve como objeto con todo a `null`). La diferencia importa aquí más que en
+ * ninguna otra pantalla: pintar el formulario en blanco ante un fallo invita a
+ * guardarlo, y guardarlo borraría los umbrales de verdad.
+ */
+async function getPhysiology(
+  athleteId: string,
+): Promise<PhysiologyInitial | null> {
   const supabase = await createClient();
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("athlete_physiology")
     .select(
       "ftp_watts, threshold_hr, max_hr, threshold_pace_s_per_km, css_swim_s_per_100m",
     )
     .eq("athlete_id", athleteId)
     .maybeSingle();
+
+  if (error) {
+    console.error("[zonas.page] athlete_physiology", error);
+    return null;
+  }
 
   return {
     ftp_watts: data?.ftp_watts ?? null,
@@ -45,6 +59,17 @@ function extractBodyWeightKg(athlete: Athlete): number | null {
 export default async function ZonasPage() {
   const athlete = await requireAthlete();
   const initial = await getPhysiology(athlete.id);
+
+  if (!initial) {
+    return (
+      <Page>
+        <h1 className="mb-6 text-2xl font-semibold text-[color:var(--color-fg)]">
+          Zonas y umbrales
+        </h1>
+        <LecturaFallida titulo="No hemos podido cargar tus umbrales" />
+      </Page>
+    );
+  }
 
   // Las zonas salen de los MISMOS umbrales que edita el formulario de abajo,
   // así que se reutiliza `initial` en vez de volver a consultarlos: la única

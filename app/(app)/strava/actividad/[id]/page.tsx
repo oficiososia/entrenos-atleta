@@ -142,7 +142,13 @@ async function fetchActivity(id: number): Promise<ActivityFull | null> {
     )
     .eq("id", id)
     .maybeSingle();
-  if (error || !data) return null;
+  // Un fallo de consulta NO es «esta actividad no existe»: lanzar lleva al
+  // `error.tsx` de (app), que ofrece reintentar, en vez de a un 404.
+  if (error) {
+    console.error("[actividad] strava_activities", error);
+    throw new Error("No hemos podido cargar esta actividad.");
+  }
+  if (!data) return null;
   return data as unknown as ActivityFull;
 }
 
@@ -160,25 +166,40 @@ async function fetchMatchedStructure(
 ): Promise<WorkoutStructure | null> {
   if (!matchedAssignmentId) return null;
   const supabase = await createClient();
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("workout_assignments")
     .select("workouts ( structure )")
     .eq("id", matchedAssignmentId)
     .maybeSingle();
+  // Accesorio: sin estructura la pantalla solo deja de comparar con lo
+  // prescrito. Se registra y se sigue.
+  if (error) {
+    console.warn("[actividad] estructura emparejada", error);
+    return null;
+  }
   const structure = (data as { workouts: { structure: unknown } | null } | null)
     ?.workouts?.structure;
   return isValidStructure(structure) ? (structure as WorkoutStructure) : null;
 }
 
+/**
+ * `null` = no hay detalle guardado, y entonces la página lo pide a Strava.
+ * Un FALLO de consulta lanza: confundirlo con «no hay detalle» gastaría cuota
+ * de la API de Strava en traer algo que quizá ya está guardado.
+ */
 async function fetchDetail(id: number): Promise<DetailRow | null> {
   const supabase = await createClient();
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("strava_activity_details")
     .select(
       "hr_zone_buckets, power_zone_buckets, splits_metric, best_efforts, streams, laps",
     )
     .eq("activity_id", id)
     .maybeSingle();
+  if (error) {
+    console.error("[actividad] strava_activity_details", error);
+    throw new Error("No hemos podido cargar el detalle de esta actividad.");
+  }
   return (data as DetailRow) ?? null;
 }
 

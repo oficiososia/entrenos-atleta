@@ -41,6 +41,12 @@ function leer<T>(athlete: Athlete, campo: keyof Athlete, porDefecto: T): T {
 
 type Estado = { completo: boolean; resumen: string };
 
+/** Lo que dice una tarjeta cuando su consulta falla. */
+const NO_COMPROBADO: Estado = {
+  completo: false,
+  resumen: "No se ha podido comprobar — recarga la página",
+};
+
 function Tarjeta({
   href,
   icono: Icono,
@@ -228,12 +234,20 @@ export default async function PerfilPage() {
   ]);
 
   const semana = estadoSemana(athlete);
-  const umbrales = estadoUmbrales(
-    (fisiologiaRes.data as Record<string, number | null> | null) ?? null,
-  );
-  const objetivos = estadoObjetivos(eventos);
+  // Un fallo de lectura no es «sin ningún umbral» ni «ninguna carrera
+  // apuntada»: la tarjeta dice que no se ha podido comprobar.
+  if (fisiologiaRes.error) console.error("[perfil] athlete_physiology", fisiologiaRes.error);
+  const umbrales = fisiologiaRes.error
+    ? NO_COMPROBADO
+    : estadoUmbrales(
+        (fisiologiaRes.data as Record<string, number | null> | null) ?? null,
+      );
+  const objetivos = eventos === null ? NO_COMPROBADO : estadoObjetivos(eventos);
 
-  const huecos = [semana, umbrales, objetivos].filter((e) => !e.completo).length;
+  // Lo no comprobado no cuenta como hueco: no se sabe si falta.
+  const huecos = [semana, umbrales, objetivos].filter(
+    (e) => !e.completo && e !== NO_COMPROBADO,
+  ).length;
 
   return (
     <Page>

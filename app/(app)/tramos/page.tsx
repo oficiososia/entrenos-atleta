@@ -8,6 +8,7 @@ import { todayIso } from "@/lib/athlete/agenda";
 import { exigenciaPrincipal } from "@/lib/rutas/exigencia";
 import { distanciaObjetivo } from "@/lib/rutas/distancia-sesion";
 import type { TipoActividad } from "@/lib/rutas/bucles";
+import { LecturaFallida } from "@/components/ui/lectura-fallida";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Page } from "@/components/layout/layouts";
 
@@ -92,6 +93,16 @@ export default async function RutaDeHoyPage() {
    */
   const zonasDeRitmo = esCarrera ? await zonasDeCarrera(supabase, athlete.id) : [];
 
+  // Si la lectura de umbrales falla, NO se puede decir «falta tu ritmo de
+  // umbral»: quizá lo tiene y simplemente no ha llegado.
+  if (zonasDeRitmo === null) {
+    return (
+      <Marco>
+        <LecturaFallida titulo="No hemos podido cargar tus zonas" />
+      </Marco>
+    );
+  }
+
   const objetivo = distanciaObjetivo(sesion.structure, zonasDeRitmo);
   const exigencia = exigenciaPrincipal(sesion.structure, zonasDeRitmo);
 
@@ -134,11 +145,15 @@ async function zonasDeCarrera(
   supabase: Awaited<ReturnType<typeof createClient>>,
   athleteId: string,
 ) {
-  const { data: fisiologia } = await supabase
+  const { data: fisiologia, error } = await supabase
     .from("athlete_physiology")
     .select("ftp_watts, threshold_pace_s_per_km, css_swim_s_per_100m")
     .eq("athlete_id", athleteId)
     .maybeSingle();
+  if (error) {
+    console.error("[tramos] athlete_physiology", error);
+    return null;
+  }
 
   const disciplinas = await getAthleteZones(supabase, {
     cssSwimSPer100m: fisiologia?.css_swim_s_per_100m ?? null,

@@ -73,11 +73,14 @@ export async function POST(request: NextRequest) {
     }
     repaired++;
     if (sample.length < 5) {
-      const { data: row } = await supabase
+      // Solo alimenta la muestra de diagnóstico de la respuesta: si falla, se
+      // registra y la reparación sigue contando como hecha.
+      const { data: row, error: sampleErr } = await supabase
         .from("strava_activities")
         .select("id, matched_assignment_id")
         .eq("id", id)
         .maybeSingle();
+      if (sampleErr) console.warn("[strava.repair] muestra", id, sampleErr.message);
       if (row) {
         sample.push({
           id: row.id as number,

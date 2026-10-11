@@ -218,11 +218,17 @@ async function exigenciaDeSesion(
   if (disciplina === "ciclismo") return exigenciaPrincipal(sesion.structure, []);
 
   const supabase = await createClient();
-  const { data: fisiologia } = await supabase
+  const { data: fisiologia, error } = await supabase
     .from("athlete_physiology")
     .select("ftp_watts, threshold_pace_s_per_km, css_swim_s_per_100m")
     .eq("athlete_id", athleteId)
     .maybeSingle();
+  // Sin umbrales leídos no se ofrece «dónde entrenar»: medir la sesión sin
+  // zonas descartaría las series en minutos y daría una exigencia a medias.
+  if (error) {
+    console.error("[hoy] athlete_physiology", error);
+    return null;
+  }
 
   const disciplinas = await getAthleteZones(supabase, {
     cssSwimSPer100m: fisiologia?.css_swim_s_per_100m ?? null,
@@ -258,7 +264,7 @@ interface Loaded {
   assignments: Assignments;
   previousWeek: Assignments;
   micro: Awaited<ReturnType<typeof fetchCurrentMicrocycleTarget>>;
-  goalEvents: Awaited<ReturnType<typeof fetchMyGoalEvents>>;
+  goalEvents: NonNullable<Awaited<ReturnType<typeof fetchMyGoalEvents>>>;
 }
 
 /**
@@ -357,7 +363,9 @@ async function loadHoy(athleteId: string, weekIsos: string[]): Promise<Loaded> {
     assignments: all.filter((a) => weekSet.has(a.scheduled_date)),
     previousWeek: all.filter((a) => prevSet.has(a.scheduled_date)),
     micro,
-    goalEvents,
+    // Si la lectura falla, Hoy solo pierde las marcas de carrera y la cuenta
+    // atrás —no afirma que no haya ninguna—; el fallo ya quedó registrado.
+    goalEvents: goalEvents ?? [],
   };
 }
 

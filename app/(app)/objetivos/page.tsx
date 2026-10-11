@@ -3,6 +3,7 @@ import { Trophy } from "lucide-react";
 import { Deck, Page, Prose } from "@/components/layout/layouts";
 import { Card, CardContent } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { LecturaFallida } from "@/components/ui/lectura-fallida";
 import { requireAthlete } from "@/lib/auth";
 import { fetchMyGoalEvents, type GoalEvent } from "@/lib/athlete/goal-events";
 import { eventCountdownLabel, todayIso } from "@/lib/athlete/agenda";
@@ -71,7 +72,9 @@ export default async function ObjetivosPage() {
   // Carga eventos de los próximos 12 meses (futureOnly) + pasados recientes
   // por si el atleta quiere repasar lo hecho. Para mantenerlo simple: mostramos
   // todos los del atleta ordenados por fecha; el chip "Pasado" diferencia.
-  const events = await fetchMyGoalEvents(supabase, athlete.id);
+  const leidos = await fetchMyGoalEvents(supabase, athlete.id);
+  const lecturaFallida = leidos === null;
+  const events = leidos ?? [];
 
   const future = events.filter((e) => e.event_date >= today);
   const past = events.filter((e) => e.event_date < today);
@@ -125,7 +128,9 @@ export default async function ObjetivosPage() {
         <h2 className="mb-3 text-xs font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
           Próximos
         </h2>
-        {future.length === 0 ? (
+        {lecturaFallida ? (
+          <LecturaFallida titulo="No hemos podido cargar tus objetivos" />
+        ) : future.length === 0 ? (
           <EmptyState
             icon={<Trophy className="size-6" aria-hidden />}
             title="Sin eventos planificados"

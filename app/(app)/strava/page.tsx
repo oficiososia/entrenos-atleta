@@ -18,6 +18,7 @@ import { Deck, Page } from "@/components/layout/layouts";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { LecturaFallida } from "@/components/ui/lectura-fallida";
 import { cn } from "@/lib/utils";
 import { sportToDiscipline } from "@/lib/strava/discipline";
 import { SportIcon } from "@/components/icons/sport";
@@ -42,9 +43,18 @@ interface StatusRow {
   scope: string | null;
 }
 
-async function getStatus(): Promise<StatusRow> {
+/**
+ * `null` = la consulta FALLÓ. No se puede traducir en «no conectado»: le
+ * pondría el botón de conectar a quien ya lo está, y conectar otra vez no
+ * arregla un timeout.
+ */
+async function getStatus(): Promise<StatusRow | null> {
   const supabase = await createClient();
-  const { data } = await supabase.rpc("strava_status");
+  const { data, error } = await supabase.rpc("strava_status");
+  if (error) {
+    console.error("[strava.page] strava_status", error);
+    return null;
+  }
   const row = (data ?? [])[0] as StatusRow | undefined;
   return (
     row ?? { connected: false, strava_athlete_id: null, connected_at: null, scope: null }
@@ -141,6 +151,16 @@ export default async function StravaPage({
 }) {
   const params = await searchParams;
   const status = await getStatus();
+  if (!status) {
+    return (
+      <Page>
+        <h1 className="mb-6 text-2xl font-semibold text-[color:var(--color-fg)]">
+          Strava
+        </h1>
+        <LecturaFallida titulo="No hemos podido comprobar tu conexión con Strava" />
+      </Page>
+    );
+  }
   // El athlete se lee FUERA del scope cacheado (los helpers `'use cache'`
   // no pueden invocar `cookies()` indirectamente vía `createClient` SSR).
   // Pasamos `athlete.id` como argumento → forma parte de la cache key.

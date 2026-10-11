@@ -39,11 +39,18 @@ export async function MaxHrSuggestion() {
   const athlete = await requireAthlete();
   const supabase = await createClient();
 
-  const { data: fisiologia } = await supabase
+  const { data: fisiologia, error: fisiologiaError } = await supabase
     .from("athlete_physiology")
     .select("max_hr, threshold_hr")
     .eq("athlete_id", athlete.id)
     .maybeSingle();
+
+  // Sin leer los valores guardados no se puede saber si hay algo que sugerir:
+  // con `null` se propondría un umbral encima de uno que quizá ya existe.
+  if (fisiologiaError) {
+    console.warn("[zonas.maxHr] no se pudo leer la fisiología:", fisiologiaError);
+    return null;
+  }
 
   const maxHrActual = fisiologia?.max_hr ?? null;
   const umbralActual = fisiologia?.threshold_hr ?? null;

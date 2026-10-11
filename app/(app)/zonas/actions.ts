@@ -16,6 +16,17 @@ export type SaveResult =
   | { ok: true; tssUpdated: number; unscored: number; blocked: number }
   | { ok: false; error: string };
 
+/**
+ * Las tres acciones LEEN la fila actual antes de escribirla: o para conservar
+ * los umbrales que no tocan (`applyEstimatedMaxHr`, `applyModeledFtp`) o para
+ * saber qué ha cambiado (`saveAthletePhysiology`). Si esa lectura falla, `data`
+ * llega a `null` —igual que si el atleta no tuviera fila— y el upsert de
+ * después escribía `null` sobre el FTP, el ritmo y la CSS que sí tenía. Por eso
+ * un fallo de lectura PARA el guardado: mejor no guardar que borrar.
+ */
+const LECTURA_PREVIA_FALLIDA =
+  "No hemos podido leer tus umbrales actuales, así que no se ha guardado nada. Inténtalo de nuevo.";
+
 function parseMmSs(value: string | null): number | null {
   if (!value) return null;
   const trimmed = value.trim();
@@ -141,11 +152,15 @@ export async function saveAthletePhysiology(
 
   // Estado previo — para proponer al coach solo lo que de verdad cambia en
   // este guardado (ver proposeThresholdsToCoach).
-  const { data: before } = await supabase
+  const { data: before, error: readError } = await supabase
     .from("athlete_physiology")
     .select("ftp_watts, threshold_pace_s_per_km, css_swim_s_per_100m")
     .eq("athlete_id", athlete.id)
     .maybeSingle();
+  if (readError) {
+    console.error("[zonas.save] lectura previa", readError);
+    return { ok: false, error: LECTURA_PREVIA_FALLIDA };
+  }
 
   const { error } = await supabase
     .from("athlete_physiology")
@@ -241,13 +256,17 @@ export async function applyEstimatedMaxHr(
     return { ok: false, error: "Pulso de umbral estimado inválido." };
   }
 
-  const { data: current } = await supabase
+  const { data: current, error: readError } = await supabase
     .from("athlete_physiology")
     .select(
       "ftp_watts, threshold_hr, threshold_pace_s_per_km, css_swim_s_per_100m",
     )
     .eq("athlete_id", athlete.id)
     .maybeSingle();
+  if (readError) {
+    console.error("[zonas.applyEstimatedMaxHr] lectura previa", readError);
+    return { ok: false, error: LECTURA_PREVIA_FALLIDA };
+  }
 
   const { error } = await supabase.from("athlete_physiology").upsert(
     {
@@ -308,13 +327,17 @@ export async function applyModeledFtp(mFtp: number): Promise<SaveResult> {
   const ftp = Math.round(mFtp);
 
   // Upsert manteniendo el resto de umbrales — leemos primero la fila actual.
-  const { data: current } = await supabase
+  const { data: current, error: readError } = await supabase
     .from("athlete_physiology")
     .select(
       "threshold_hr, max_hr, threshold_pace_s_per_km, css_swim_s_per_100m",
     )
     .eq("athlete_id", athlete.id)
     .maybeSingle();
+  if (readError) {
+    console.error("[zonas.applyModeledFtp] lectura previa", readError);
+    return { ok: false, error: LECTURA_PREVIA_FALLIDA };
+  }
 
   const { error } = await supabase
     .from("athlete_physiology")

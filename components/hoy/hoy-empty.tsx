@@ -11,6 +11,7 @@ import {
   weekdayLongFromIso,
 } from "@/lib/athlete/agenda";
 import { EmptyState } from "@/components/ui/empty-state";
+import { LecturaFallida } from "@/components/ui/lectura-fallida";
 
 /**
  * Semana sin entrenos. Son DOS situaciones distintas y durante mucho tiempo se
@@ -23,8 +24,14 @@ import { EmptyState } from "@/components/ui/empty-state";
  * Lo único que cambia es dónde vive.
  */
 export async function HoyEmpty({ todayIso }: { todayIso: string }) {
-  const nextIso = await fetchNextScheduledDate(todayIso);
+  const next = await fetchNextScheduledDate(todayIso);
 
+  // Si no se pudo mirar lo que viene, no se puede decir que no viene nada.
+  if (!next.ok) {
+    return <LecturaFallida titulo="No hemos podido cargar tus entrenos" />;
+  }
+
+  const nextIso = next.iso;
   if (!nextIso) {
     return (
       <EmptyState

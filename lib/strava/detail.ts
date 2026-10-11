@@ -144,12 +144,19 @@ export async function fetchAndStoreActivityDetail(
       stravaFetch<StravaDetailedActivity>(
         `/activities/${activityId}?include_all_efforts=true`,
       ),
+      // Best-effort: la RPC hace `coalesce`, así que vacío conserva lo guardado.
       stravaFetch<StravaZoneResponse[]>(`/activities/${activityId}/zones`).catch(
-        () => [] as StravaZoneResponse[],
+        (e) => {
+          console.warn("[strava.detail] zones", activityId, e);
+          return [] as StravaZoneResponse[];
+        },
       ),
       stravaFetch<StravaStreamsResponse>(
         `/activities/${activityId}/streams?keys=time,heartrate,watts,velocity_smooth,altitude,cadence,grade_smooth&key_by_type=true`,
-      ).catch(() => ({}) as StravaStreamsResponse),
+      ).catch((e) => {
+        console.warn("[strava.detail] streams", activityId, e);
+        return {} as StravaStreamsResponse;
+      }),
     ]);
 
     const hr = zones.find((z) => z.type === "heartrate");
@@ -187,12 +194,19 @@ export async function fetchAndStoreAthleteMeta(): Promise<{
   try {
     const supabase = await createClient();
 
+    // Best-effort: `strava_upsert_athlete_meta` hace `coalesce` con lo que ya
+    // había, así que un `null` aquí CONSERVA las zonas guardadas en vez de
+    // borrarlas. Lo que no puede es ser mudo.
     const zones = await stravaFetch<StravaAthleteZones>("/athlete/zones").catch(
-      () => null,
+      (e) => {
+        console.warn("[strava.detail] /athlete/zones", e);
+        return null;
+      },
     );
 
     // Para /athletes/{id}/stats necesitamos el strava_athlete_id de la conexion
-    const { data: statusData } = await supabase.rpc("strava_status");
+    const { data: statusData, error: statusError } = await supabase.rpc("strava_status");
+    if (statusError) console.warn("[strava.detail] strava_status", statusError.message);
     const stravaAthleteId = (statusData ?? [])[0]?.strava_athlete_id as
       | number
       | null
@@ -202,7 +216,10 @@ export async function fetchAndStoreAthleteMeta(): Promise<{
     if (stravaAthleteId) {
       stats = await stravaFetch<StravaAthleteStats>(
         `/athletes/${stravaAthleteId}/stats`,
-      ).catch(() => null);
+      ).catch((e) => {
+        console.warn("[strava.detail] /athletes/{id}/stats", e);
+        return null;
+      });
     }
 
     const { error } = await supabase.rpc("strava_upsert_athlete_meta", {

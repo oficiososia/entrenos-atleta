@@ -402,11 +402,21 @@ async function syncActivityFromStrava(
     stravaApi<StravaZoneResponse[]>(
       conn.access_token,
       `/activities/${activityId}/zones`,
-    ).catch(() => [] as StravaZoneResponse[]),
+    ).catch((e) => {
+      // OJO: `strava_webhook_upsert_activity_details` NO hace `coalesce` (la
+      // de la app sí): un fallo aquí escribe `null` sobre las zonas que ya
+      // hubiera (pasa en los eventos `update` de una actividad ya guardada). Arreglarlo es cambiar la RPC; mientras, que al menos conste.
+      console.warn("[strava.webhook] zones", activityId, e);
+      return [] as StravaZoneResponse[];
+    }),
     stravaApi<StravaStreams>(
       conn.access_token,
       `/activities/${activityId}/streams?keys=time,heartrate,watts,velocity_smooth,altitude,cadence,grade_smooth&key_by_type=true`,
-    ).catch(() => ({}) as StravaStreams),
+    ).catch((e) => {
+      // Mismo riesgo que `zones`: vacío acaba en `streams = null` en la fila.
+      console.warn("[strava.webhook] streams", activityId, e);
+      return {} as StravaStreams;
+    }),
     capturarClimaDeActividadWebhook(
       { supabase, secret },
       conn.strava_athlete_id,

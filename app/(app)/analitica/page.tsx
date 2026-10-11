@@ -64,17 +64,26 @@ function parseRangeParam(v: string | undefined): RangeKey | null {
  * una vez por cada rango candidato (7/30/90/Todo); ver `pickDefaultTimeframe`.
  * La misma fecha también sirve para no confundir, en el estado vacío de
  * abajo, "nada en este filtro" con "nada en absoluto".
+ *
+ * `ok: false` cuando la consulta FALLA: entonces no se sabe si hay actividades,
+ * y la pantalla no puede decir «aún no has sincronizado nada».
  */
-async function fetchLastActivityIso(athleteId: string): Promise<string | null> {
+async function fetchLastActivityIso(
+  athleteId: string,
+): Promise<{ ok: true; iso: string | null } | { ok: false }> {
   const supabase = await createClient();
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("strava_activities")
     .select("start_date_local")
     .eq("athlete_id", athleteId)
     .order("start_date_local", { ascending: false })
     .limit(1)
     .maybeSingle();
-  return data?.start_date_local ?? null;
+  if (error) {
+    console.error("[analitica] última actividad", error);
+    return { ok: false };
+  }
+  return { ok: true, iso: data?.start_date_local ?? null };
 }
 
 function parseMetric(v: string | undefined): MetricKey {
@@ -376,13 +385,14 @@ export default async function AnaliticaPage({
   // hace falta (coste: cero consultas extra si el rango ya viene en la URL,
   // una fila si no).
   const explicitRange = parseRangeParam(params.range);
-  let lastActivityIso: string | null | undefined;
+  let lastActivity: Awaited<ReturnType<typeof fetchLastActivityIso>> | undefined;
   let range: RangeKey;
   if (explicitRange != null) {
     range = explicitRange;
   } else {
-    lastActivityIso = await fetchLastActivityIso(athlete.id);
-    range = pickDefaultTimeframe(lastActivityIso);
+    lastActivity = await fetchLastActivityIso(athlete.id);
+    // Si la consulta falla, el periodo más amplio: es el que no esconde nada.
+    range = pickDefaultTimeframe(lastActivity.ok ? lastActivity.iso : null);
   }
 
   // Fetch only zone aggregates eagerly — they are fast (aggregated counts, no streams).
@@ -405,10 +415,12 @@ export default async function AnaliticaPage({
   // aun así salió vacío, se pregunta ahora — una sola vez, y solo entonces.
   let neverSynced = false;
   if (data.activitiesIncluded === 0) {
-    if (lastActivityIso === undefined) {
-      lastActivityIso = await fetchLastActivityIso(athlete.id);
+    if (lastActivity === undefined) {
+      lastActivity = await fetchLastActivityIso(athlete.id);
     }
-    neverSynced = lastActivityIso === null;
+    // Solo se afirma «nunca has sincronizado» si la consulta lo ha DICHO; si
+    // ha fallado, se queda el vacío genérico del filtro.
+    neverSynced = lastActivity.ok && lastActivity.iso === null;
   }
 
   // Toggle href for ?compare

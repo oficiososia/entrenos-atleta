@@ -45,7 +45,13 @@ export function PairModal({
     setError(null);
     const dateOnly = activityDateIso.slice(0, 10);
     fetchPairingCandidates(dateOnly, 3)
-      .then((c) => setCandidates(c))
+      .then((r) => {
+        if (r.ok) setCandidates(r.candidates);
+        else {
+          setCandidates([]);
+          setError(r.error);
+        }
+      })
       .catch((e) => setError(e instanceof Error ? e.message : String(e)))
       .finally(() => setLoading(false));
   };

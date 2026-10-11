@@ -130,11 +130,17 @@ export const getAthleteStatsForAthlete = cache(async (
   athleteId: string,
 ): Promise<AthleteStats | null> => {
   const supabase = await createClient();
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("strava_athlete_meta")
     .select("stats")
     .eq("athlete_id", athleteId)
     .maybeSingle();
+  // `null` solo oculta la cabecera de totales (no afirma nada), pero el fallo
+  // tiene que quedar registrado.
+  if (error) {
+    console.error("[getAthleteStatsForAthlete]", error);
+    return null;
+  }
   return (data?.stats as AthleteStats | null) ?? null;
 });
 
@@ -214,11 +220,17 @@ async function readStoredTotals(
   athleteId: string,
 ): Promise<AthleteTotalsResult | null> {
   const supabase = await createClient();
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("strava_athlete_meta")
     .select("stats, updated_at")
     .eq("athlete_id", athleteId)
     .maybeSingle();
+  // Último recurso tras fallar Strava: `null` acaba en `unavailable`, que es
+  // exactamente lo que es. Se registra para que no sea un fallo mudo.
+  if (error) {
+    console.error("[readStoredTotals]", error);
+    return null;
+  }
 
   const totals = parseAthleteTotals(data?.stats ?? null);
   if (!totals) return null;

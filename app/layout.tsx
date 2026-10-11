@@ -36,6 +36,8 @@ const SUPABASE_HOST = (() => {
   try {
     return new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").origin;
   } catch {
+    // Deliberado: sin URL válida solo se pierde el `preconnect`, que es una
+    // optimización. El fallo de verdad lo dará el cliente de Supabase.
     return null;
   }
 })();

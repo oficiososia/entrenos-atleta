@@ -94,19 +94,31 @@ export interface CandidateAssignment {
   is_taken: boolean;
 }
 
+export type PairingCandidatesResult =
+  | { ok: true; candidates: CandidateAssignment[] }
+  | { ok: false; error: string };
+
+const CANDIDATOS_NO_LEIDOS =
+  "No hemos podido cargar tus entrenos cercanos. Inténtalo de nuevo.";
+
 /**
  * Returns assignments within ±days around `aroundDate` for the current athlete.
  * Used to populate the manual pairing modal.
+ *
+ * `ok: false` si alguna de las dos lecturas falla. Un `[]` ahí se pintaba como
+ * «no hay entrenos cerca»; y si fallaba solo la segunda (qué entrenos ya están
+ * emparejados), todos salían como libres y el atleta podía emparejar con uno
+ * que ya tenía actividad.
  */
 export async function fetchPairingCandidates(
   aroundDateIso: string,
   days = 3,
-): Promise<CandidateAssignment[]> {
+): Promise<PairingCandidatesResult> {
   const athlete = await requireAthlete();
   const supabase = await createClient();
 
   const around = new Date(`${aroundDateIso}T00:00:00Z`);
-  if (Number.isNaN(around.getTime())) return [];
+  if (Number.isNaN(around.getTime())) return { ok: true, candidates: [] };
   const from = new Date(around);
   from.setUTCDate(from.getUTCDate() - days);
   const to = new Date(around);
@@ -133,19 +145,24 @@ export async function fetchPairingCandidates(
     .lte("scheduled_date", toIso)
     .order("scheduled_date", { ascending: true });
 
-  if (error || !data) {
-    if (error) console.error("[fetchPairingCandidates]", error);
-    return [];
+  if (error) {
+    console.error("[fetchPairingCandidates]", error);
+    return { ok: false, error: CANDIDATOS_NO_LEIDOS };
   }
+  if (!data) return { ok: true, candidates: [] };
 
   // Find which assignments already have an activity matched to them.
   const ids = (data as { id: string }[]).map((a) => a.id);
   const takenIds = new Set<string>();
   if (ids.length > 0) {
-    const { data: paired } = await supabase
+    const { data: paired, error: pairedError } = await supabase
       .from("strava_activities")
       .select("matched_assignment_id")
       .in("matched_assignment_id", ids);
+    if (pairedError) {
+      console.error("[fetchPairingCandidates] emparejados", pairedError);
+      return { ok: false, error: CANDIDATOS_NO_LEIDOS };
+    }
     for (const row of paired ?? []) {
       if (row.matched_assignment_id) takenIds.add(row.matched_assignment_id);
     }
@@ -164,7 +181,7 @@ export async function fetchPairingCandidates(
     } | null;
   }
 
-  return (data as unknown as Raw[]).map((a) => {
+  const candidates = (data as unknown as Raw[]).map((a) => {
     const discipline =
       a.workouts?.workout_blocks?.disciplines?.code ??
       a.workout_sessions?.disciplines?.code ??
@@ -183,4 +200,5 @@ export async function fetchPairingCandidates(
       is_taken: takenIds.has(a.id),
     };
   });
+  return { ok: true, candidates };
 }

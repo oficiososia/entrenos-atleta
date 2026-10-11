@@ -81,6 +81,13 @@ export default async function DayPage({
       .order("start_date_local", { ascending: true }),
   ]);
 
+  // Un fallo aquí dejaría el día sin sus actividades sueltas y parecería que
+  // no se hizo nada: mejor la pantalla de error de (app), que deja reintentar.
+  if (looseActivitiesRes.error) {
+    console.error("[calendario.dia] strava_activities", looseActivitiesRes.error);
+    throw new Error("No hemos podido cargar las actividades de este día.");
+  }
+
   const matchedIds = new Set<number>(
     dayAssignments.flatMap((a) => a.strava_matches.map((m) => m.activity.id)),
   );

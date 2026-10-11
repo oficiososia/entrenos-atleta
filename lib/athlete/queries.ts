@@ -488,18 +488,18 @@ export interface LogAssignmentParams {
  * llegara la fecha. Con esto se distingue «no hay plan» de «el plan empieza
  * el día X», que son dos situaciones muy distintas para quien lo lee.
  *
- * `null` tambien cuando la consulta falla — el llamador no puede distinguirlo
- * de «no hay nada», así que el error se registra aquí para que al menos quede
- * rastro en el servidor.
+ * `ok: false` cuando la consulta FALLA. Antes volvía `null` también ahí, y el
+ * llamador pintaba «aún no tienes entrenos — cuando tu coach te asigne…»: el
+ * mismo error que esta función existe para evitar, solo que por otra puerta.
  */
 export async function fetchNextScheduledDate(
   fromIso: string,
-): Promise<string | null> {
+): Promise<{ ok: true; iso: string | null } | { ok: false }> {
   try {
-    return await fetchNextScheduledDateOrThrow(fromIso);
+    return { ok: true, iso: await fetchNextScheduledDateOrThrow(fromIso) };
   } catch (e) {
     console.error("[fetchNextScheduledDate]", e);
-    return null;
+    return { ok: false };
   }
 }
 

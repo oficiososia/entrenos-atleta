@@ -23,6 +23,7 @@ import {
   prevYm,
 } from "@/components/calendario/labels";
 import { EmptyState } from "@/components/ui/empty-state";
+import { LecturaFallida } from "@/components/ui/lectura-fallida";
 import { Page } from "@/components/layout/layouts";
 import styles from "@/components/calendario/calendario.module.css";
 
@@ -99,8 +100,14 @@ function parseYm(input: string | undefined): { year: number; month: number } {
  */
 async function EmptyMonth({ year, month }: { year: number; month: number }) {
   // Último día real del mes visible: buscamos el primer entreno POSTERIOR.
-  const nextIso = await fetchNextScheduledDate(monthRange(year, month).last);
+  const next = await fetchNextScheduledDate(monthRange(year, month).last);
 
+  // Un fallo de consulta no es «tu coach aún no ha programado nada».
+  if (!next.ok) {
+    return <LecturaFallida titulo="No hemos podido comprobar tus próximos entrenos" />;
+  }
+
+  const nextIso = next.iso;
   if (!nextIso) {
     return (
       <EmptyState
