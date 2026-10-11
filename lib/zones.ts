@@ -39,7 +39,7 @@
  *   - Ciclismo trabaja en W/kg directos: zona_wkg = pct * ftp_wkg (sin invertir).
  */
 
-import { formatPace, formatCyclingPower } from "@/lib/format";
+import { formatCyclingPower, formatNumber, formatPace, formatPaceValue } from "@/lib/format";
 
 export type DisciplineKind = "natacion" | "ciclismo" | "carrera";
 
@@ -181,26 +181,37 @@ export function computeAthleteZones(input: {
  *
  * Para pace mostramos del más rápido al más lento (high→low en segundos),
  * que es el orden natural de lectura "X a Y".
+ *
+ * Los W/kg salen de `formatNumber` — la MISMA fuente que `formatCyclingPower`
+ * en `lib/format.ts`. Antes esta función se formateaba los suyos por su cuenta
+ * con `.toFixed(2)`, así que la ficha del atleta podía enseñar el rango de la
+ * zona en inglés (`3.80–4.10`) y la potencia de esa misma zona en castellano
+ * dos líneas más abajo.
+ *
+ * Un extremo que no sea un número positivo devuelve `"—"` ENTERO, no un rango
+ * de guiones: cuando el atleta no tiene umbral, `computePaceZone` propaga 0 y
+ * esto imprimía `"—–—"` — tres rayas seguidas que no se leen como "no hay
+ * dato" sino como texto roto.
  */
 export function formatZoneRange(
   range: ZoneRange,
   discipline: DisciplineKind,
 ): string {
+  const missing = (v: number) => !Number.isFinite(v) || v <= 0;
+  if (missing(range.low) || missing(range.high)) return "—";
+
   if (discipline === "ciclismo") {
-    // formatCyclingPower devuelve "3,80 W/kg"; se pela el " W/kg" de cada
-    // extremo para no repetir la unidad dos veces, igual que abajo con pace.
-    const low = formatCyclingPower(range.low).replace(" W/kg", "");
-    const high = formatCyclingPower(range.high).replace(" W/kg", "");
-    return `${low}–${high} W/kg`;
+    return `${formatNumber(range.low, 2)}–${formatNumber(range.high, 2)} W/kg`;
   }
 
   const unit = discipline === "natacion" ? "100m" : "km";
-  // formatPace devuelve "m:ss /unit"; extraemos solo el "m:ss" del primero
-  // para no repetir la unidad en ambos extremos.
-  const fastest = formatPace(range.high, unit); // "4:05 /km"
+  // El extremo rápido va SIN unidad para no repetirla; el lento la lleva.
+  // `formatPaceValue` da ese número desnudo — antes se obtenía partiendo la
+  // salida de `formatPace` por el espacio, una ida y vuelta que se rompía en
+  // silencio si cambiaba el separador.
+  const fastest = formatPaceValue(range.high); // "4:05"
   const slowest = formatPace(range.low, unit); // "4:18 /km"
-  const fastestValue = fastest.split(" ")[0]; // "4:05"
-  return `${fastestValue}–${slowest}`; // "4:05–4:18 /km"
+  return `${fastest}–${slowest}`; // "4:05–4:18 /km"
 }
 
 /**

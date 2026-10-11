@@ -43,7 +43,7 @@ const ACTIVIDADES = Array.from({ length: 270 }, (_, i) => ({
  * test recibiría siempre los 270 días y no vería el arranque en frío, que es
  * justo lo que pasa en la base de verdad cuando se pide una ventana corta.
  */
-function clienteFalso() {
+function clienteFalso(asignaciones: unknown[] = []) {
   const desdes: string[] = [];
   function from(tabla: string) {
     let desde: string | null = null;
@@ -67,7 +67,9 @@ function clienteFalso() {
         const data =
           tabla === "strava_activities"
             ? ACTIVIDADES.filter((a) => desde === null || a.start_date_local >= desde)
-            : [];
+            : tabla === "workout_assignments"
+              ? asignaciones
+              : [];
         return Promise.resolve({ data, error: null }).then(onFulfilled, onRejected);
       },
     };
@@ -140,5 +142,42 @@ describe("getAthletePmcForecast — la PMC de /strava (90 días + 60 de proyecci
     expect(desdes[0].slice(0, 10)).toBe(isoBack(CTL_WARMUP_DAYS));
     // Con 90 días de arranque valía 30 · (1 − e^(−90/42)) ≈ 26,5.
     expect(historical.at(-1)!.ctl).toBeGreaterThan(29);
+  });
+});
+
+describe("getAthletePmcForecast — la estructura que vive solo en el bloque", () => {
+  // Con las familias de bloques del entrenador, `workouts.structure` puede
+  // venir vacía y la estructura estar en `workout_blocks.structure`. El
+  // entrenador ya caía al bloque (`d8e2e69`); esta copia no, y ese entreno no
+  // sumaba TSS a la proyección.
+  const MANANA = (() => {
+    const d = new Date(`${HOY}T00:00:00Z`);
+    d.setUTCDate(d.getUTCDate() + 1);
+    return d.toISOString().slice(0, 10);
+  })();
+  const fila = (estructuraWorkout: unknown, estructuraBloque: unknown) => ({
+    id: "a1",
+    scheduled_date: MANANA,
+    workouts: {
+      structure: estructuraWorkout,
+      workout_blocks: { structure: estructuraBloque, disciplines: { code: "ciclismo" } },
+    },
+    workout_sessions: null,
+  });
+  const hora = { version: 1, steps: [{ type: "interval", duration_s: 3600, target: { zone: "Z4" } }] };
+  const media = { version: 1, steps: [{ type: "interval", duration_s: 1800, target: { zone: "Z4" } }] };
+  const tssDeManana = (r: { forecast: { date: string; tss: number }[] }) =>
+    r.forecast.find((p) => p.date === MANANA)?.tss ?? 0;
+
+  it("si la del entreno no vale, usa la del bloque", async () => {
+    const r = await getAthletePmcForecast(clienteFalso([fila(null, hora)]).supabase, ATLETA, 90, 60);
+    expect(tssDeManana(r)).toBeGreaterThan(0);
+  });
+
+  it("si la del entreno vale, manda ella (el bloque no se suma encima)", async () => {
+    const soloEntreno = await getAthletePmcForecast(clienteFalso([fila(media, null)]).supabase, ATLETA, 90, 60);
+    const conBloque = await getAthletePmcForecast(clienteFalso([fila(media, hora)]).supabase, ATLETA, 90, 60);
+    expect(tssDeManana(soloEntreno)).toBeGreaterThan(0);
+    expect(tssDeManana(conBloque)).toBe(tssDeManana(soloEntreno));
   });
 });

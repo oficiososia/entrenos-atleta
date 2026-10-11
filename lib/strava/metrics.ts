@@ -363,7 +363,12 @@ function stepDurationS(
  *   zone (Z1..Z7)    → IF tabulado
  *   sin info         → 0.70 (Z2 fallback)
  */
-function planIfFromStep(step: Step): number {
+// `_discipline` no se usa todavía (la fórmula relativa IF² no la necesita),
+// pero la firma es la del entrenador para que la copia siga siendo literal.
+function planIfFromStep(
+  step: Step,
+  _discipline: DisciplineCode | null,
+): number {
   let target = step.target;
   if (step.type === "ramp") {
     const fromIf = ifFactorForZone(step.ramp_from?.zone);
@@ -427,7 +432,7 @@ export function estimatePlannedTss(
       const z = ifFactorForZone(leaf.target?.zone);
       ifFactor = z != null ? z : 0.5;
     } else {
-      ifFactor = planIfFromStep(leaf);
+      ifFactor = planIfFromStep(leaf, discipline);
     }
     totalSeconds += durS;
     tssAccum += (durS * ifFactor * ifFactor) / 3600 * 100;

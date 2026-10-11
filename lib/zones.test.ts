@@ -417,3 +417,25 @@ describe("lib/format.ts · espejo parcial del formato del entrenador", () => {
     expect(formatPace(4.1, "km")).toBe("0:04 /km");
   });
 });
+
+describe("formatZoneRange sin umbral — el arreglo del entrenador que no había cruzado", () => {
+  // Sin umbral, `computePaceZone` propaga 0 y esto imprimía "—–—": tres rayas
+  // que se leen como texto roto, no como "no hay dato". El entrenador lo
+  // arregló el 2026-08-29 (`d58beed`); la copia de aquí seguía igual.
+  const vacia = { zoneCode: "Z4", label: "Umbral", low: 0, high: 0 };
+
+  it("un extremo a 0 devuelve una sola raya", () => {
+    expect(formatZoneRange(vacia, "carrera")).toBe("—");
+    expect(formatZoneRange(vacia, "natacion")).toBe("—");
+    expect(formatZoneRange(vacia, "ciclismo")).toBe("—");
+  });
+
+  it("un extremo no finito también", () => {
+    expect(formatZoneRange({ ...vacia, low: 240, high: Number.NaN }, "carrera")).toBe("—");
+  });
+
+  it("con datos, el formato no cambia (coma decimal en W/kg)", () => {
+    expect(formatZoneRange({ ...vacia, low: 3.8, high: 4.1 }, "ciclismo")).toBe("3,80–4,10 W/kg");
+    expect(formatZoneRange({ ...vacia, low: 258, high: 245 }, "carrera")).toBe("4:05–4:18 /km");
+  });
+});

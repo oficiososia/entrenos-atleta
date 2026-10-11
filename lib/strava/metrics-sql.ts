@@ -149,7 +149,10 @@ interface FutureAssignmentRow {
   scheduled_date: string;
   workouts: {
     structure: unknown;
-    workout_blocks: { disciplines: { code: string } | null } | null;
+    workout_blocks: {
+      structure: unknown;
+      disciplines: { code: string } | null;
+    } | null;
   } | null;
   workout_sessions: {
     disciplines: { code: string } | null;
@@ -197,7 +200,7 @@ export async function getAthletePmcForecast(
         scheduled_date,
         workouts (
           structure,
-          workout_blocks ( disciplines ( code ) )
+          workout_blocks ( structure, disciplines ( code ) )
         ),
         workout_sessions!workout_assignments_session_id_fkey (
           disciplines ( code )
@@ -236,9 +239,16 @@ export async function getAthletePmcForecast(
   const plannedByDate = new Map<string, number>();
   for (const row of (data ?? []) as FutureAssignmentRow[]) {
     if (!row.workouts) continue;
+    // Coalesce: usa workouts.structure si es válida; si no, cae a
+    // workout_blocks.structure. Es el arreglo del entrenador (`d8e2e69`,
+    // 2026-06-21: con las familias de bloques la estructura puede vivir solo en
+    // el bloque) que esta copia no había recibido: sin él, ese entreno no
+    // sumaba TSS a la proyección.
     const structure = isValidStructure(row.workouts.structure)
       ? (row.workouts.structure as WorkoutStructure)
-      : null;
+      : isValidStructure(row.workouts.workout_blocks?.structure)
+        ? (row.workouts.workout_blocks!.structure as WorkoutStructure)
+        : null;
     const discipline =
       asDiscipline(row.workouts.workout_blocks?.disciplines?.code) ??
       asDiscipline(row.workout_sessions?.disciplines?.code);

@@ -10,14 +10,12 @@
  * NO se "mejoran" aquí. Si el entrenador los cambia, se vuelven a copiar. Si
  * hace falta un formateador nuevo que no está en su fichero, va en otro sitio.
  *
- * EXCEPCIÓN EXPLÍCITA (números profesionales, 2026-08-28): `formatCyclingPower`
- * pasó de `.toFixed(2)` crudo (punto inglés: "3.80 W/kg") a `Intl.NumberFormat
- * "es-ES"` (coma: "3,80 W/kg"), encargado expresamente por el dueño de esta
- * app y aplicado por igual a TODOS los formateadores del repo, mirror
- * incluido. `formatPace` no cambió: su mm:ss ya no tenía el bug. Esto SÍ crea
- * una divergencia real con `entrenos-online/lib/format.ts`, que a fecha de
- * este cambio sigue con `.toFixed(2)` sin corregir — hay que llevar el mismo
- * arreglo allí para que el mirror vuelva a ser literal.
+ La coma decimal (`"3,80 W/kg"`) entró aquí el 2026-08-28 y en el entrenador
+ * el 2026-08-29 (`d58beed`), que además la llevó a `formatNumber`. Desde el
+ * lote A3 (2026-10-11) los cinco de aquí abajo (`formatNumber`,
+ * `formatPaceValue`, `formatPace`, `formatCyclingPower` y el ayudante de
+ * decimales) son otra vez copia LITERAL de los suyos; `npm run espejo:check`
+ * lo comprueba.
  *
  * El punto de millar NO se fuerza (`useGrouping` no se pasa): sigue el
  * default de la locale `es-ES`, que agrupa a partir de 5 cifras (convención
@@ -41,6 +39,99 @@
  */
 
 /**
+ * UN número escrito como se escribe en castellano: **coma decimal** y punto de
+ * millar. `formatNumber(0.65, 2)` → `"0,65"`; `formatNumber(21556)` → `"21.556"`.
+ *
+ * FUENTE ÚNICA de la coma decimal en pantalla. Antes los dos criterios
+ * convivían dentro del MISMO fichero (`lib/library/matriz-celda.ts` mezclaba
+ * castellano e inglés en la misma prosa que lee el entrenador, y la rejilla
+ * imprimía `+14.3%` justo al lado de un `+14,3%` escrito a mano), y catorce
+ * sitios repetían a mano el mismo `.toFixed(n).replace(".", ",")`.
+ *
+ * **El agrupamiento de millar es el de `es-ES`, y que los números de CUATRO
+ * cifras no lo lleven es CORRECTO.** `es-ES` define `minimumGroupingDigits = 2`
+ * (la convención de la RAE): a partir de cinco cifras se agrupa y por debajo
+ * no. Así, `1490` se escribe `"1490"` y `21556` se escribe `"21.556"`.
+ * **No es un bug: NO lo "arregles" forzando `useGrouping: "always"`** ni
+ * metiendo el punto a mano. En el repo hermano se perdieron horas haciendo
+ * justo eso, y el resultado fue dejar las dos convenciones conviviendo — peor
+ * que cualquiera de las dos por separado.
+ *
+ * Sólo para PANTALLA y prosa. La notación de entreno (parser, `stringify`,
+ * intervals.icu, `.zwo`, los prompts de `lib/ai/`) escribe el punto inglés a
+ * propósito y tiene sus propios formateadores: ver la nota de
+ * `formatDuration`.
+ *
+ * ── `decimals: "auto"` — LOS QUE EL NÚMERO TRAIGA (2026-08-30) ───────────────
+ * Cuando en la MISMA fila conviven números de precisiones distintas, no hay un
+ * `decimals` fijo que valga: cualquiera que elijas miente en la mitad de los
+ * casos. El panel de cumplimiento es el caso puro — su fila es
+ * «23,33% obj / 18,8% plan · −4,5%» y ahí conviven tres precisiones:
+ * `target_pct` viene de `microcycle_zone_targets` (**medido: 965 filas con dos
+ * decimales y 35 con uno**), mientras que `plan_pct` y `delta` los calcula
+ * `compliance.ts` con `Math.round(x * 10) / 10`, o sea uno como mucho. Con
+ * `2` fijo, esas 35 estrenarían un decimal que el entrenador no escribió; con
+ * `1` fijo, las otras 965 perderían el que sí escribió.
+ *
+ * **Los decimales se LEEN de `String(value)`, no se calculan.** Calcularlos
+ * (`v % 1`, `v * 100`…) mete ruido de coma flotante: `0.02 * 100` es
+ * `2.0000000000000004` en IEEE-754, y de ahí saldría un tercer decimal que no
+ * escribió nadie. Por eso el tope de `MAX_DECIMALES_AUTO`: si un valor llega ya
+ * contaminado, se corta donde `Intl` corta por defecto en vez de escupir sus
+ * dieciséis dígitos de basura.
+ *
+ * `"auto"` es para eso y sólo para eso. Si sabes la precisión de lo que
+ * escribes —W/kg son dos, la continuidad de la rejilla son tres—, **pásala como
+ * número**: es más explícita y no depende de cómo llegue el dato.
+ */
+export function formatNumber(
+  value: number | null | undefined,
+  decimals: number | "auto" = 0,
+): string {
+  if (value == null || !Number.isFinite(value)) return "—";
+  const d = decimals === "auto" ? decimalesQueTrae(value) : decimals;
+  return value.toLocaleString("es-ES", {
+    minimumFractionDigits: d,
+    maximumFractionDigits: d,
+  });
+}
+
+/**
+ * Tope de `decimals: "auto"`. Es el `maximumFractionDigits` que `Intl` usa por
+ * defecto, así que cortar aquí no inventa un criterio nuevo: reproduce el que
+ * ya aplicaría `toLocaleString` sin opciones.
+ */
+const MAX_DECIMALES_AUTO = 3;
+
+/** Cuántos decimales TRAE escritos un número, leídos de `String(v)`. */
+function decimalesQueTrae(value: number): number {
+  const s = String(value);
+  // Notación exponencial (`1e-7`): no hay decimales que leer en el texto.
+  if (s.includes("e") || s.includes("E")) return MAX_DECIMALES_AUTO;
+  const punto = s.indexOf(".");
+  if (punto === -1) return 0;
+  return Math.min(s.length - punto - 1, MAX_DECIMALES_AUTO);
+}
+
+/**
+ * El VALOR de un pace, sin unidad: `245` → `"4:05"`.
+ *
+ * Existe para que quien necesite el número desnudo (los dos extremos de un
+ * rango de zona, que no repiten la unidad) NO tenga que partir la salida de
+ * `formatPace` por el espacio. Ese `split(" ")[0]` vivía en
+ * `lib/zones.ts:formatZoneRange` y era una ida y vuelta silenciosa: bastaba
+ * cambiar el separador de `formatPace` para que el rango pasara a leerse
+ * `"4:05 /km–4:18 /km"` sin que fallara ningún tipo ni ningún test.
+ */
+export function formatPaceValue(seconds: number | null | undefined): string {
+  if (seconds == null || !Number.isFinite(seconds) || seconds <= 0) return "—";
+  const s = Math.round(seconds);
+  const mm = Math.floor(s / 60);
+  const ss = s % 60;
+  return `${mm}:${String(ss).padStart(2, "0")}`;
+}
+
+/**
  * Formatea un pace en segundos como `mm:ss /unidad`.
  *   formatPace(120, "100m") → "2:00 /100m"
  *   formatPace(360, "km")   → "6:00 /km"
@@ -49,21 +140,15 @@ export function formatPace(
   seconds: number | null | undefined,
   unit: "100m" | "km",
 ): string {
-  if (seconds == null || Number.isNaN(seconds) || seconds <= 0) return "—";
-  const s = Math.round(seconds);
-  const mm = Math.floor(s / 60);
-  const ss = s % 60;
-  return `${mm}:${String(ss).padStart(2, "0")} /${unit}`;
+  const value = formatPaceValue(seconds);
+  if (value === "—") return "—";
+  return `${value} /${unit}`;
 }
 
 /**
  * Ciclismo: W/kg sostenibles en una zona (Z4 = umbral funcional / FTP,
- * Z6 = VO2max).
+ * Z6 = VO2max). En castellano: `"4,00 W/kg"`.
  */
 export function formatCyclingPower(v: number | null | undefined): string {
-  if (v == null || Number.isNaN(v)) return "—";
-  return `${v.toLocaleString("es-ES", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })} W/kg`;
+  return v == null || !Number.isFinite(v) ? "—" : `${formatNumber(v, 2)} W/kg`;
 }
