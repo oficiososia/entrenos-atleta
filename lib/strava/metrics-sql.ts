@@ -1,4 +1,4 @@
-// ESPEJO de entrenos-online/lib/strava/metrics-sql.ts — adaptado: + getAthletePmcVisible (el arranque del CTL, bd9b5a2) y las tres lecturas del forecast en paralelo (413be85); allí el arranque lo pasa el llamador. Un arreglo aquí debe llevarse allí (y al revés).
+// ESPEJO de entrenos-online/lib/strava/metrics-sql.ts — adaptado: + getAthletePmcVisible (el arranque del CTL, bd9b5a2), que el forecast usa para su histórico; allí el arranque lo pasa el llamador. Las tres lecturas del forecast en paralelo (413be85) ya están en los dos. Un arreglo aquí debe llevarse allí (y al revés).
 import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -238,7 +238,7 @@ export async function getAthletePmcForecast(
 
   // 4. estimar TSS por assignment y agregar por fecha.
   const plannedByDate = new Map<string, number>();
-  for (const row of (data ?? []) as FutureAssignmentRow[]) {
+  for (const row of (data ?? []) as unknown as FutureAssignmentRow[]) {
     if (!row.workouts) continue;
     // Coalesce: usa workouts.structure si es válida; si no, cae a
     // workout_blocks.structure. Es el arreglo del entrenador (`d8e2e69`,
