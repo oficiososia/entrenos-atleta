@@ -1,36 +1,114 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# entrenos-atleta
 
-## Getting Started
+La app del **atleta**. Es la parte que abre en el móvil quien entrena con un
+entrenador que usa `entrenos-online`. Aquí el atleta:
 
-First, run the development server:
+- ve lo que le toca hoy y esta semana,
+- marca cada entreno como hecho, con su sensación y su RPE,
+- habla con su entrenador,
+- conecta Strava e intervals.icu,
+- mira su carga (PMC) y sus zonas,
+- y encuentra dónde entrenar: instalaciones y tramos cerca.
+
+Es una PWA hecha con Next.js 16.2, React 19, Supabase y Tailwind 4. El service
+worker está en `public/sw.js`. La suscripción a notificaciones push ya existe,
+pero todavía no hay nada que envíe notificaciones.
+
+> Esta versión de Next trae cambios respecto a lo habitual. Antes de tocar
+> convenciones, lee la guía que corresponda en `node_modules/next/dist/docs/`
+> (ver `AGENTS.md`).
+
+## Relación con `entrenos-online` y la base de datos compartida
+
+Son **dos repos y dos despliegues sobre la MISMA base de Supabase**:
+
+- `entrenos-online` es la app del entrenador. Planifica, asigna entrenos y es
+  dueña de casi todo el esquema: planes, catálogo, asignaciones, mensajes,
+  intervals.icu…
+- `entrenos-atleta`, este repo, lee lo que asigna el entrenador y escribe lo
+  que es del atleta. Sus migraciones (`supabase/migrations/`) crean lo que solo
+  usa él: `strava_activities` y sus detalles, `athlete_physiology`,
+  `push_subscriptions` y las RPC `strava_*` y `athlete_*`.
+
+Hay que tener presente lo siguiente:
+
+- Parte del DDL del que depende esta app vive **solo** en `entrenos-online`:
+  la mensajería, las RPC `icu_*`, `intervals_activities`… Antes de cambiar una
+  tabla o una RPC, mira si la usa el otro repo.
+- Hay código copiado entre los dos repos: `lib/strava/*`, `lib/workouts/*`,
+  `lib/zones.ts` y `components/ui/*`. Además, `lib/intervals-icu/*` de este
+  repo es casi igual que `lib/intervals/*` del entrenador. Un arreglo en un
+  repo **no llega solo** al otro.
+- `lib/database.types.ts` se genera; se regenera contra la base compartida.
+
+## Arrancarla en local
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env.local   # y rellénalo
+npm run dev                  # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Si la app del entrenador ya ocupa el puerto 3000, arranca esta en otro puerto
+(`npm run dev -- -p 3001`). Ajusta también `NEXT_PUBLIC_APP_URL`, para que los
+callbacks de OAuth vuelvan a esta app y no a la otra.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Variables que lee el código:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+- `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_VAPID_PUBLIC_KEY`
+- `STRAVA_CLIENT_ID`, `STRAVA_CLIENT_SECRET`, `STRAVA_WEBHOOK_VERIFY_TOKEN`,
+  `STRAVA_WEBHOOK_DB_SECRET`
+- `INTERVALS_ICU_CLIENT_ID`, `INTERVALS_ICU_CLIENT_SECRET`
 
-## Learn More
+Los secretos no llevan `NEXT_PUBLIC_`.
 
-To learn more about Next.js, take a look at the following resources:
+## Scripts
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| Script | Qué hace |
+|---|---|
+| `npm run dev` | Servidor de desarrollo |
+| `npm run build` | Build de producción (`next build`) |
+| `npm run start` | Sirve el build |
+| `npm run lint` | ESLint |
+| `npm test` | Tests unitarios con Vitest, una sola pasada |
+| `npm run test:watch` | Vitest en modo vigilancia |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Para comprobar los tipos: `npx tsc --noEmit -p .`. Los tests de extremo a
+extremo usan Playwright y necesitan una sesión iniciada; ver `tests/README.md`.
 
-## Deploy on Vercel
+## Despliegue
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Se despliega en Vercel, en **entrenos-atleta.vercel.app**. Cada push a `main`
+se despliega solo. No hay `vercel.json` ni crons.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Estructura
+
+```
+app/
+  (app)/          pantallas con sesión: Hoy (page.tsx), calendario, mi-semana,
+                  objetivos, coach, strava, analitica, zonas, perfil, ajustes,
+                  instalaciones, tramos
+  (auth)/         login y registro
+  api/            rutas de Strava (OAuth, sync, webhook) y de intervals.icu
+  privacidad/     política de privacidad
+components/       una carpeta por dominio (hoy/, calendario/, coach-chat/,
+                  strava/, rutas/, intervals-icu/…), más ui/ (primitivas) y
+                  layout/ (el shell)
+lib/
+  athlete/        consultas y lógica del atleta: agenda, objetivos, zonas, FC
+  strava/         integración con Strava: OAuth, webhook, métricas, TSS, PMC
+  intervals-icu/  conexión con intervals.icu, el puente al reloj
+  meteo/          previsión y ajuste por calor (WBGT)
+  rutas/          tramos y bucles sobre OpenStreetMap
+  instalaciones/  piscinas y pistas cerca del atleta
+  push/           suscripciones a notificaciones
+  workouts/       modelo de entreno estructurado (compartido con el entrenador)
+  supabase/       clientes de Supabase (navegador, servidor, webhook)
+supabase/migrations/  el DDL propio de esta app (ver arriba)
+scripts/          precalcular-tramos.ts: genera los tramos de cada zona, offline
+tests/            Playwright (e2e); los unitarios van junto a su código (*.test.ts)
+diseno/           referencia de diseño (AtletaAppFull.dc.html) y capturas
+docs/specs/       especificaciones y notas de obras anteriores
+proxy.ts          refresca la sesión de Supabase en cada petición
+```
