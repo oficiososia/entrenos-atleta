@@ -15,8 +15,9 @@ interface Props {
 /**
  * Banner sugerencia mFTP — solo aparece cuando |drift| > 3%.
  *
- * Botón "Aplicar" llama a `applyModeledFtp` (server action), que actualiza
- * `athlete_physiology.ftp_watts` y recalcula TSS.
+ * Botón "Proponer" llama a `applyModeledFtp` (server action), que se lo
+ * PROPONE al entrenador: el FTP es suyo (`athlete_thresholds`). Si lo adopta,
+ * sus zonas y su TSS cambian.
  * Botón "Mantener" oculta el banner durante la sesión actual.
  */
 export function FtpDriftBanner({ modeledFtp, currentFtp, driftPct }: Props) {
@@ -25,31 +26,13 @@ export function FtpDriftBanner({ modeledFtp, currentFtp, driftPct }: Props) {
   const [pending, startTransition] = useTransition();
 
   if (dismissed || result?.ok === true) {
-    // El FTP se guarda por un camino y el TSS se escribe por otro. Si el
-    // segundo no toca ninguna fila, decirlo — ver el mismo reparto en
-    // `physiology-form.tsx`.
-    if (result?.ok === true && result.blocked > 0) {
-      return (
-        <div className="mb-4 flex items-start gap-2 rounded-md border border-[color:var(--color-warning)]/30 bg-[color:var(--color-warning)]/10 px-3 py-2 text-sm text-[color:var(--color-warning-text)]">
-          <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
-          {/* 60ch. Este aviso son ~145 caracteres: sin tope se leía de un
-              tirón de borde a borde del monitor. Ver la nota larga del cuerpo
-              del banner, más abajo. */}
-          <span className="sm:max-w-[var(--layout-measure-desc)]">
-            FTP actualizado a {modeledFtp}W, pero el TSS no se pudo escribir en{" "}
-            {result.blocked}{" "}
-            {result.blocked === 1 ? "actividad" : "actividades"}. Es un problema
-            de permisos de la aplicación — avisa a tu entrenador.
-          </span>
-        </div>
-      );
-    }
     if (result?.ok === true) {
       return (
         <div className="mb-4 flex items-center gap-2 rounded-md border border-[color:var(--color-success)]/30 bg-[color:var(--color-success)]/10 px-3 py-2 text-sm text-[color:var(--color-success-text)]">
           <CheckCircle2 className="size-4" aria-hidden />
-          FTP actualizado a {modeledFtp}W. TSS recalculado:{" "}
-          {result.tssUpdated} actualizadas.
+          {result.propuestas.length > 0
+            ? `FTP de ${modeledFtp}W enviado a tu entrenador. Tus zonas cambiarán cuando lo adopte.`
+            : `Tu entrenador ya tiene ${modeledFtp}W como FTP.`}
         </div>
       );
     }
@@ -86,7 +69,7 @@ export function FtpDriftBanner({ modeledFtp, currentFtp, driftPct }: Props) {
             Tu curva de potencia sugiere FTP = {modeledFtp}W
           </p>
           <p className="mt-0.5 text-xs text-[color:var(--color-fg-muted)] sm:max-w-[var(--layout-measure-desc)]">
-            Actual: {currentFtp}W{" "}
+            El de tu entrenador: {currentFtp}W{" "}
             {/* DEFECTO CONOCIDO, DELIBERADAMENTE SIN TOCAR: esto es paleta
                 cruda («emerald-700 dark:emerald-400» / «amber-700
                 dark:amber-400») donde la casa usa tokens, el mismo defecto que
@@ -139,7 +122,7 @@ export function FtpDriftBanner({ modeledFtp, currentFtp, driftPct }: Props) {
               {pending ? (
                 <Loader2 className="size-3.5 animate-spin" aria-hidden />
               ) : null}
-              Aplicar {modeledFtp}W
+              Proponer {modeledFtp}W
             </Button>
             <Button
               type="button"

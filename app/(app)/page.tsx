@@ -174,8 +174,9 @@ function faltanHorasObjetivo(athlete: Athlete): boolean {
  * metros y eso necesita las zonas del atleta. Mandar zonas al cliente para
  * pintar una franja sería pagar dos veces por lo mismo.
  *
- * Coste: una consulta extra a `athlete_physiology` y otra a `zone_definitions`,
- * y SOLO cuando el día en foco es de carrera. En bici la exigencia sale de la
+ * Coste: las cinco lecturas (en paralelo) de la cascada de zonas —umbral,
+ * nivel, catálogo, definiciones y retoques—, y SOLO cuando el día en foco es
+ * de carrera. En bici la exigencia sale de la
  * estructura sin zonas (ver abajo) y en el resto de días no se toca la BD.
  */
 async function bannerDondeEntrenar(
@@ -218,24 +219,15 @@ async function exigenciaDeSesion(
   if (disciplina === "ciclismo") return exigenciaPrincipal(sesion.structure, []);
 
   const supabase = await createClient();
-  const { data: fisiologia, error } = await supabase
-    .from("athlete_physiology")
-    .select("ftp_watts, threshold_pace_s_per_km, css_swim_s_per_100m")
-    .eq("athlete_id", athleteId)
-    .maybeSingle();
-  // Sin umbrales leídos no se ofrece «dónde entrenar»: medir la sesión sin
-  // zonas descartaría las series en minutos y daría una exigencia a medias.
-  if (error) {
-    console.error("[hoy] athlete_physiology", error);
-    return null;
-  }
-
-  const disciplinas = await getAthleteZones(supabase, {
-    cssSwimSPer100m: fisiologia?.css_swim_s_per_100m ?? null,
-    thresholdPaceSPerKm: fisiologia?.threshold_pace_s_per_km ?? null,
-    ftpWatts: fisiologia?.ftp_watts ?? null,
+  // Las zonas de su entrenador (la cascada única). Solo hacen falta las de
+  // carrera, en segundos: los vatios no entran, de ahí el `null`.
+  const disciplinas = await getAthleteZones(supabase, athleteId, {
+    ftpWattsEspejo: null,
     bodyWeightKg: null,
   });
+  // Sin umbrales leídos no se ofrece «dónde entrenar»: medir la sesión sin
+  // zonas descartaría las series en minutos y daría una exigencia a medias.
+  if (!disciplinas) return null;
 
   const zonasDeRitmo = disciplinas.find((d) => d.disciplineKind === "carrera")?.zones ?? [];
   return exigenciaPrincipal(sesion.structure, zonasDeRitmo);

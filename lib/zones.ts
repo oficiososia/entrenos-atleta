@@ -1,4 +1,4 @@
-// ESPEJO de entrenos-online/lib/zones.ts — adaptado: aquí sobra formatPowerValue y faltan zoneNumber, isHighIntensityZone y ThresholdSource, que este repo no usa; las funciones comunes son literales. Un arreglo aquí debe llevarse allí (y al revés).
+// ESPEJO de entrenos-online/lib/zones.ts — adaptado: aquí sobra formatPowerValue y faltan zoneNumber e isHighIntensityZone, que este repo no usa; las funciones y tipos comunes son literales (ThresholdSource incluido: lo usa la cascada, `lib/athlete/zones-cascade.ts`). Un arreglo aquí debe llevarse allí (y al revés).
 /* =============================================================================
  * ESPEJO de `entrenos-online/lib/zones.ts` (repo del ENTRENADOR).
  * NO SE TOCA SIN SINCRONIZAR EL OTRO. Los dos ficheros van juntos o no van.
@@ -51,6 +51,9 @@ export type DisciplineKind = "natacion" | "ciclismo" | "carrera";
  *   - "override": valor manual editado para esa zona concreta.
  */
 export type ZoneSource = "level" | "athlete_threshold" | "override";
+
+/** Origen del umbral efectivo de una disciplina (cascada de precedencia). */
+export type ThresholdSource = "athlete" | "level" | "none";
 
 /** Mapa de discipline_id (DB) → kind. natacion=1, ciclismo=2, carrera=3. */
 export const DISCIPLINE_KIND_BY_ID: Record<number, DisciplineKind> = {

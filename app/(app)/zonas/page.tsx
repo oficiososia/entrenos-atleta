@@ -3,31 +3,37 @@ import { Activity } from "lucide-react";
 
 import { requireAthlete, type Athlete } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { getAthleteZones } from "@/lib/athlete/zones-queries";
+import {
+  getAthleteZones,
+  umbralesEnPantalla,
+} from "@/lib/athlete/zones-queries";
 import { Card, CardContent } from "@/components/ui/card";
 import { Page, Prose } from "@/components/layout/layouts";
 import { LecturaFallida } from "@/components/ui/lectura-fallida";
 
-import { PhysiologyForm, type PhysiologyInitial } from "./physiology-form";
+import {
+  PhysiologyForm,
+  type PhysiologyInitial,
+  type PropuestaPendiente,
+} from "./physiology-form";
 import { FtpDriftSuggestion } from "./ftp-drift-suggestion";
 import { MaxHrSuggestion } from "./max-hr-suggestion";
 import { ZonesTables } from "./zones-table";
 
 /**
- * `null` = la consulta FALLÓ (no «no tiene umbrales», que es una fila vacía y
- * vuelve como objeto con todo a `null`). La diferencia importa aquí más que en
- * ninguna otra pantalla: pintar el formulario en blanco ante un fallo invita a
- * guardarlo, y guardarlo borraría los umbrales de verdad.
+ * La FC (suya) y el FTP espejo (el del TSS) de `athlete_physiology`.
+ * `null` = la consulta FALLÓ (no «no tiene fila», que vuelve con todo a
+ * `null`). Pintar el formulario en blanco ante un fallo invita a guardarlo.
  */
-async function getPhysiology(
-  athleteId: string,
-): Promise<PhysiologyInitial | null> {
+async function getPhysiology(athleteId: string): Promise<{
+  ftp_watts: number | null;
+  threshold_hr: number | null;
+  max_hr: number | null;
+} | null> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("athlete_physiology")
-    .select(
-      "ftp_watts, threshold_hr, max_hr, threshold_pace_s_per_km, css_swim_s_per_100m",
-    )
+    .select("ftp_watts, threshold_hr, max_hr")
     .eq("athlete_id", athleteId)
     .maybeSingle();
 
@@ -40,9 +46,33 @@ async function getPhysiology(
     ftp_watts: data?.ftp_watts ?? null,
     threshold_hr: data?.threshold_hr ?? null,
     max_hr: data?.max_hr ?? null,
-    threshold_pace_s_per_km: data?.threshold_pace_s_per_km ?? null,
-    css_swim_s_per_100m: data?.css_swim_s_per_100m ?? null,
   };
+}
+
+/**
+ * Las propuestas de umbral que el atleta tiene pendientes con su entrenador.
+ * `null` = no se han podido leer (se dice en la página, no se calla).
+ */
+async function getPropuestasPendientes(
+  athleteId: string,
+): Promise<PropuestaPendiente[] | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("athlete_threshold_proposals")
+    .select("discipline_id, proposed_pace_seconds, proposed_cycling_decimal, proposed_at")
+    .eq("athlete_id", athleteId)
+    .eq("status", "pending");
+  if (error) {
+    console.error("[zonas.page] athlete_threshold_proposals", error);
+    return null;
+  }
+  return (data ?? []).map((r) => ({
+    disciplineId: r.discipline_id,
+    paceSeconds: r.proposed_pace_seconds,
+    cyclingDecimal:
+      r.proposed_cycling_decimal != null ? Number(r.proposed_cycling_decimal) : null,
+    proposedAt: r.proposed_at,
+  }));
 }
 
 /**
@@ -58,9 +88,23 @@ function extractBodyWeightKg(athlete: Athlete): number | null {
 
 export default async function ZonasPage() {
   const athlete = await requireAthlete();
-  const initial = await getPhysiology(athlete.id);
+  const bodyWeightKg = extractBodyWeightKg(athlete);
+  const [physiology, pendientes] = await Promise.all([
+    getPhysiology(athlete.id),
+    getPropuestasPendientes(athlete.id),
+  ]);
+  // Las zonas salen del umbral del ENTRENADOR (la misma cascada que ve él);
+  // de physiology solo se toma el FTP en vatios del TSS para los vatios de la
+  // bici. Ver `lib/athlete/zones-queries.ts`.
+  const supabase = await createClient();
+  const disciplines = physiology
+    ? await getAthleteZones(supabase, athlete.id, {
+        ftpWattsEspejo: physiology.ftp_watts,
+        bodyWeightKg,
+      })
+    : null;
 
-  if (!initial) {
+  if (!physiology || !disciplines) {
     return (
       <Page>
         <h1 className="mb-6 text-2xl font-semibold text-[color:var(--color-fg)]">
@@ -71,16 +115,14 @@ export default async function ZonasPage() {
     );
   }
 
-  // Las zonas salen de los MISMOS umbrales que edita el formulario de abajo,
-  // así que se reutiliza `initial` en vez de volver a consultarlos: la única
-  // consulta extra es la de `zone_definitions` (24 filas, tabla de catálogo).
-  const supabase = await createClient();
-  const disciplines = await getAthleteZones(supabase, {
-    cssSwimSPer100m: initial.css_swim_s_per_100m,
-    thresholdPaceSPerKm: initial.threshold_pace_s_per_km,
-    ftpWatts: initial.ftp_watts,
-    bodyWeightKg: extractBodyWeightKg(athlete),
-  });
+  const vigente = umbralesEnPantalla(disciplines);
+  const initial: PhysiologyInitial = {
+    ftp_watts: vigente.ftpWatts,
+    threshold_hr: physiology.threshold_hr,
+    max_hr: physiology.max_hr,
+    threshold_pace_s_per_km: vigente.thresholdPaceSPerKm,
+    css_swim_s_per_100m: vigente.cssSwimSPer100m,
+  };
 
   return (
     <Page>
@@ -157,7 +199,11 @@ export default async function ZonasPage() {
       <Prose>
         <Card>
           <CardContent className="p-4 sm:p-5">
-            <PhysiologyForm initial={initial} />
+            <PhysiologyForm
+              initial={initial}
+              pendientes={pendientes}
+              bodyWeightKg={bodyWeightKg}
+            />
           </CardContent>
         </Card>
 
@@ -179,9 +225,10 @@ export default async function ZonasPage() {
             de otro tamaño de letra miente. Por eso el tope va aquí y no en el
             `<Prose>` de fuera. */}
         <p className="mt-4 text-xs text-[color:var(--color-fg-subtle)] sm:max-w-[var(--layout-measure-desc)]">
-          Estos valores los puede ver y editar tu entrenador. Cualquier cambio
-          recalcula automáticamente la carga de entrenamiento de tus actividades
-          de Strava.
+          Tu umbral (FTP, ritmo y CSS) lo fija tu entrenador: lo que cambies
+          aquí le llega como propuesta y, si la adopta, tus zonas y tu carga de
+          entrenamiento se recalculan. La frecuencia cardiaca es tuya y se
+          guarda al momento.
         </p>
       </Prose>
 

@@ -121,8 +121,18 @@ function rowsOf(d: AthleteDisciplineZones): Row[] {
   }));
 }
 
-/** Resumen del umbral del que salen estas zonas ("umbral 1:10 /100m"). */
+/**
+ * Resumen del umbral del que salen estas zonas ("umbral 1:10 /100m"). Si
+ * sale de su NIVEL —su entrenador aún no le ha fijado uno propio— se dice:
+ * es un ancla de catálogo, no una medición suya.
+ */
 function thresholdSummary(d: AthleteDisciplineZones): string | null {
+  const resumen = thresholdValue(d);
+  if (resumen == null) return null;
+  return d.thresholdSource === "level" ? `${resumen} · de tu nivel` : resumen;
+}
+
+function thresholdValue(d: AthleteDisciplineZones): string | null {
   switch (d.disciplineKind) {
     case "natacion":
       return d.thresholdPaceSeconds != null

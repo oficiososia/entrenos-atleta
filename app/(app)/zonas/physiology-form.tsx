@@ -13,6 +13,11 @@ function formatSecondsToMmSs(secs: number | null): string {
   return `${m}:${String(s).padStart(2, "0")}`;
 }
 
+/**
+ * Lo que el formulario enseña al abrirse. FTP, ritmo y CSS son el umbral
+ * VIGENTE —el que le prescribe su entrenador, el de sus zonas—; la FC es la
+ * suya, de `athlete_physiology`.
+ */
 export interface PhysiologyInitial {
   ftp_watts: number | null;
   threshold_hr: number | null;
@@ -21,11 +26,62 @@ export interface PhysiologyInitial {
   css_swim_s_per_100m: number | null;
 }
 
-export function PhysiologyForm({ initial }: { initial: PhysiologyInitial }) {
+/** Una propuesta de umbral que el entrenador aún no ha resuelto. */
+export interface PropuestaPendiente {
+  disciplineId: number;
+  paceSeconds: number | null;
+  cyclingDecimal: number | null;
+  proposedAt: string;
+}
+
+const NOMBRE_PROPUESTA: Record<string, string> = {
+  natacion: "CSS",
+  carrera: "ritmo umbral",
+  ciclismo: "FTP",
+};
+
+/** "FTP 193 W (2,66 W/kg)" · "ritmo umbral 3:40 /km" · "CSS 1:10 /100m". */
+function describirPendiente(
+  p: PropuestaPendiente,
+  bodyWeightKg: number | null,
+): string | null {
+  switch (p.disciplineId) {
+    case 1:
+      return p.paceSeconds != null ? `CSS ${formatSecondsToMmSs(p.paceSeconds)} /100m` : null;
+    case 3:
+      return p.paceSeconds != null ? `ritmo umbral ${formatSecondsToMmSs(p.paceSeconds)} /km` : null;
+    case 2: {
+      if (p.cyclingDecimal == null) return null;
+      const wkg = p.cyclingDecimal.toLocaleString("es-ES", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      });
+      return bodyWeightKg != null
+        ? `FTP ${Math.round(p.cyclingDecimal * bodyWeightKg)} W (${wkg} W/kg)`
+        : `FTP ${wkg} W/kg`;
+    }
+    default:
+      return null;
+  }
+}
+
+export function PhysiologyForm({
+  initial,
+  pendientes,
+  bodyWeightKg,
+}: {
+  initial: PhysiologyInitial;
+  /** `null` = no se han podido leer. */
+  pendientes: PropuestaPendiente[] | null;
+  bodyWeightKg: number | null;
+}) {
   const [state, formAction] = useActionState<SaveResult | null, FormData>(
     saveAthletePhysiology,
     null,
   );
+  const textosPendientes = (pendientes ?? [])
+    .map((p) => describirPendiente(p, bodyWeightKg))
+    .filter((t): t is string => t != null);
 
   return (
     <form action={formAction} className="flex flex-col gap-4">
@@ -62,7 +118,7 @@ export function PhysiologyForm({ initial }: { initial: PhysiologyInitial }) {
           }
           placeholder="ej. 245"
           suffix="W"
-          hint="Functional Threshold Power: potencia que puedes sostener ~1 hora."
+          hint="Lo fija tu entrenador. Si lo cambias, se lo propones."
         />
         <NumberField
           name="threshold_hr"
@@ -87,24 +143,47 @@ export function PhysiologyForm({ initial }: { initial: PhysiologyInitial }) {
           label="Ritmo umbral — carrera"
           defaultValue={formatSecondsToMmSs(initial.threshold_pace_s_per_km)}
           suffix="/ km"
-          hint="Ritmo en mm:ss/km que puedes sostener ~1h."
+          hint="Lo fija tu entrenador. Si lo cambias, se lo propones."
         />
         <PaceField
           name="css_swim"
           label="CSS — natación"
           defaultValue={formatSecondsToMmSs(initial.css_swim_s_per_100m)}
           suffix="/ 100m"
-          hint="Critical Swim Speed: ritmo mm:ss/100m sostenible."
+          hint="Lo fija tu entrenador. Si lo cambias, se lo propones."
         />
       </div>
+
+      {pendientes === null && (
+        <p className="text-xs text-[color:var(--color-warning-text)]">
+          No hemos podido comprobar si tienes propuestas pendientes con tu
+          entrenador.
+        </p>
+      )}
+      {textosPendientes.length > 0 && (
+        <p className="text-sm text-[color:var(--color-fg-muted)] sm:max-w-[var(--layout-measure-desc)]">
+          Pendiente de que tu entrenador lo revise: {textosPendientes.join(" · ")}.
+        </p>
+      )}
 
       {state?.ok === true && state.blocked === 0 && (
         <div className="flex items-center gap-2 rounded-md border border-[color:var(--color-success)]/30 bg-[color:var(--color-success)]/10 px-3 py-2 text-sm text-[color:var(--color-success-text)]">
           <CheckCircle2 className="size-4" aria-hidden />
-          Umbrales guardados. TSS recalculado: {state.tssUpdated} actualizadas
-          {state.unscored > 0 ? ` · ${state.unscored} sin base de cálculo` : ""}.
+          <span className="sm:max-w-[var(--layout-measure-desc)]">
+            {resumenGuardado(state)}
+          </span>
         </div>
       )}
+      {state?.ok === true &&
+        state.avisos.map((aviso) => (
+          <div
+            key={aviso}
+            className="flex items-start gap-2 rounded-md border border-[color:var(--color-warning)]/30 bg-[color:var(--color-warning)]/10 px-3 py-2 text-sm text-[color:var(--color-warning-text)]"
+          >
+            <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
+            <span className="sm:max-w-[var(--layout-measure-desc)]">{aviso}</span>
+          </div>
+        ))}
       {/* Guardar los umbrales y recalcular el TSS son dos cosas distintas, y
           antes las dos salían en verde pasara lo que pasara. Si la escritura
           del TSS se queda a cero se dice, con su tono propio: lo primero sí
@@ -118,7 +197,7 @@ export function PhysiologyForm({ initial }: { initial: PhysiologyInitial }) {
               solo cuenta caracteres bien si vive donde vive el texto — ver la
               nota larga de `page.tsx`. */}
           <span className="sm:max-w-[var(--layout-measure-desc)]">
-            Umbrales guardados, pero el TSS no se pudo escribir en{" "}
+            Frecuencia cardiaca guardada, pero el TSS no se pudo escribir en{" "}
             {state.blocked}{" "}
             {state.blocked === 1 ? "actividad" : "actividades"}. Es un problema
             de permisos de la aplicación, no de tus datos — avisa a tu
@@ -144,11 +223,30 @@ export function PhysiologyForm({ initial }: { initial: PhysiologyInitial }) {
       <div className="flex justify-end pt-1">
         <Button type="submit" variant="brand" size="md" formAware>
           <Save className="size-4" aria-hidden />
-          Guardar y recalcular TSS
+          Guardar
         </Button>
       </div>
     </form>
   );
+}
+
+/** Qué pasó en el guardado, en una frase. */
+function resumenGuardado(state: Extract<SaveResult, { ok: true }>): string {
+  const partes: string[] = [];
+  if (state.propuestas.length > 0) {
+    partes.push(
+      `Enviado a tu entrenador: ${state.propuestas.map((c) => NOMBRE_PROPUESTA[c] ?? c).join(", ")}. Tus zonas cambiarán cuando lo adopte`,
+    );
+  }
+  if (state.tssRecalculado) {
+    partes.push(
+      `Frecuencia cardiaca guardada y TSS recalculado: ${state.tssUpdated} actualizadas${
+        state.unscored > 0 ? ` · ${state.unscored} sin base de cálculo` : ""
+      }`,
+    );
+  }
+  if (partes.length === 0) return "No había nada nuevo que guardar.";
+  return `${partes.join(". ")}.`;
 }
 
 function NumberField({

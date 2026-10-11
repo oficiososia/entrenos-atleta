@@ -145,22 +145,12 @@ async function zonasDeCarrera(
   supabase: Awaited<ReturnType<typeof createClient>>,
   athleteId: string,
 ) {
-  const { data: fisiologia, error } = await supabase
-    .from("athlete_physiology")
-    .select("ftp_watts, threshold_pace_s_per_km, css_swim_s_per_100m")
-    .eq("athlete_id", athleteId)
-    .maybeSingle();
-  if (error) {
-    console.error("[tramos] athlete_physiology", error);
-    return null;
-  }
-
-  const disciplinas = await getAthleteZones(supabase, {
-    cssSwimSPer100m: fisiologia?.css_swim_s_per_100m ?? null,
-    thresholdPaceSPerKm: fisiologia?.threshold_pace_s_per_km ?? null,
-    ftpWatts: fisiologia?.ftp_watts ?? null,
+  // Las zonas de su entrenador (la cascada única); `null` si la lectura falla.
+  const disciplinas = await getAthleteZones(supabase, athleteId, {
+    ftpWattsEspejo: null,
     bodyWeightKg: null,
   });
+  if (!disciplinas) return null;
 
   return disciplinas.find((d) => d.disciplineKind === "carrera")?.zones ?? [];
 }

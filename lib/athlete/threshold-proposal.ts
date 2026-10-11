@@ -1,44 +1,32 @@
 /**
- * Lógica PURA de PROPUESTA de umbral atleta→coach.
+ * Lógica PURA de PROPUESTA de umbral atleta→entrenador.
  *
- * Antes este fichero se llamaba `threshold-mirror.ts` y hacía un espejo de
- * verdad: escribía el valor del atleta directamente en `athlete_thresholds`
- * (commit `06f0fa3`). Eso se ha revertido a propósito — "espejo" ya no
- * describe lo que pasa, de ahí el rename. El motivo está abajo.
+ * MANDA EL ENTRENADOR. El umbral de cada disciplina vive en
+ * `athlete_thresholds` (lo escribe él) y `athlete_physiology` es su espejo de
+ * un solo sentido para el TSS. El atleta NO escribe ninguna de las dos: lo que
+ * teclea en /zonas se registra como PROPUESTA en `athlete_threshold_proposals`
+ * vía la RPC `athlete_propose_threshold` (SECURITY DEFINER, su única
+ * superficie de escritura —
+ * `entrenos-online/supabase/migrations/20260720120000_athlete_threshold_proposals.sql`)
+ * y el entrenador la adopta o la descarta desde su panel de umbrales.
  *
- * CONTEXTO. Dos tablas del MISMO proyecto Supabase guardan el mismo concepto
- * físico con propósitos distintos:
- *   - `athlete_thresholds` (una fila por disciplina) — CANÓNICA. Alimenta las
- *     zonas Z1-Z8 con las que el COACH planifica. Solo la escribe el coach
- *     (policy `athlete_thresholds_coach_rw`).
- *   - `athlete_physiology` (una fila por atleta) — alimenta TSS/PMC de Strava
- *     en esta app. Ciclismo en vatios ABSOLUTOS (Strava reporta potencia
- *     normalizada en W, no W/kg).
+ * HISTORIA (2026-10-11). Hasta hoy el atleta escribía physiology y ADEMÁS
+ * proponía, pero solo lo que cambiaba respecto a SU PROPIA fila anterior de
+ * physiology. Un valor tecleado antes de que existieran las propuestas, o
+ * vuelto a guardar igual, no se proponía nunca —el atleta real f9c8… llevaba
+ * desde el 29-ago con 193 W y 3:40/km que su entrenador no había visto: 0
+ * propuestas en la base— y cualquier fallo de la RPC se tragaba con un
+ * `console.warn`. Ahora se compara con lo VIGENTE (el umbral del entrenador,
+ * el que ve en sus zonas) y un fallo se le dice.
  *
- * `entrenos-online/lib/athletes/threshold-sync.ts` (repo coach) ya espeja
- * coach→atleta (`athlete_thresholds → athlete_physiology`). Faltaba el camino
- * inverso: si el atleta se remide y guarda `/zonas`, el coach no se entera y
- * sigue planificando con umbrales viejos.
+ * Solo 3 de los 5 campos de /zonas tienen contraparte en `athlete_thresholds`:
+ *   - CSS (seg/100m)           ↔ `threshold_pace_seconds`     (natación, 1)
+ *   - ritmo umbral (seg/km)    ↔ `threshold_pace_seconds`     (carrera,  3)
+ *   - FTP (W absolutos)        ↔ `threshold_cycling_decimal`  (ciclismo, 2, W/kg)
+ * La FC umbral y la máxima no tienen contraparte: son del atleta y se guardan
+ * en physiology sin pasar por aquí.
  *
- * DECISIÓN DE PRODUCTO: GANA EL ENTRENADOR. El valor del atleta NO sobrescribe
- * `athlete_thresholds` — pisaría al coach en silencio, que es peor que el
- * problema original. Se registra como PROPUESTA en
- * `athlete_threshold_proposals` vía la RPC `athlete_propose_threshold`
- * (SECURITY DEFINER, única superficie de escritura del atleta — ver
- * `entrenos-online/supabase/migrations/20260720120000_athlete_threshold_proposals.sql`).
- * El coach la ve en su panel de umbrales y decide si la adopta.
- *
- * Solo 3 de los 5 campos de `athlete_physiology` tienen contraparte real en
- * `athlete_thresholds` (esa tabla no guarda campos de FC — confirmado por
- * `entrenos-online/app/(app)/athletes/[id]/physiology-actions.ts:20-22`):
- *   - `css_swim_s_per_100m`   (seg/100m) ↔ `threshold_pace_seconds`      (natación, discipline_id=1)
- *   - `threshold_pace_s_per_km` (seg/km) ↔ `threshold_pace_seconds`      (carrera,  discipline_id=3)
- *   - `ftp_watts`           (W absolutos) ↔ `threshold_cycling_decimal`  (ciclismo, discipline_id=2, W/kg)
- * `threshold_hr` / `max_hr` NO tienen contraparte — nunca se proponen.
- *
- * Este módulo NO toca DB ni importa nada de servidor/cliente — mismo criterio
- * que `threshold-sync.ts` del coach: plano, importable desde Server
- * Components, Client Components y Server Actions por igual.
+ * Sin DB ni imports de servidor/cliente.
  */
 
 /** IDs de `disciplines` (fijos, misma BD compartida — ver `entrenos-online/lib/zones.ts:34`). */
@@ -50,25 +38,19 @@ export const DISCIPLINE_ID = {
 
 export type ProposalDisciplineCode = keyof typeof DISCIPLINE_ID;
 
-/**
- * Campos de `athlete_physiology` a proponer en ESTE guardado.
- *
- * Convención: `undefined` (clave ausente) = "no proponer nada para esta
- * disciplina" (no cambió, o esta acción no la toca — p.ej. `applyModeledFtp`
- * solo cambia ciclismo). Un `null` explícito se trata exactamente igual que
- * `undefined` (ver `buildThresholdProposals`): NUNCA se propaga un null, para
- * no proponerle al coach que borre un umbral que ya tiene guardado.
- */
-export interface PhysiologyChangeInput {
-  cssSwimSPer100m?: number | null;
-  thresholdPaceSPerKm?: number | null;
-  ftpWatts?: number | null;
-  /**
-   * `athletes.body_weight_kg` — solo relevante para ciclismo (deriva W/kg
-   * desde vatios absolutos). `null` si no se conoce (atleta sin peso
-   * informado). Ver nota sobre esta columna en
-   * `app/(app)/zonas/actions.ts` (`extractBodyWeightKg`).
-   */
+/** Los tres umbrales en la moneda de /zonas (segundos y vatios absolutos). */
+export interface UmbralesEnPantalla {
+  cssSwimSPer100m: number | null;
+  thresholdPaceSPerKm: number | null;
+  ftpWatts: number | null;
+}
+
+export interface PropuestaInput {
+  /** Lo que el atleta acaba de escribir. `null` = campo vacío: no se propone nada. */
+  escrito: UmbralesEnPantalla;
+  /** Lo vigente: el umbral efectivo que le prescribe su entrenador hoy. */
+  vigente: UmbralesEnPantalla;
+  /** `athletes.body_weight_kg` — para pasar vatios a W/kg. */
   bodyWeightKg: number | null;
 }
 
@@ -82,12 +64,33 @@ export interface ThresholdProposal {
   proposedCyclingDecimal: number | null;
 }
 
-/**
- * Vatios absolutos ÷ peso(kg) → W/kg (2 decimales).
- *
- * Copia exacta de `deriveCyclingWkg` en `threshold-sync.ts` (repo coach) —
- * misma matemática pura, ~10 líneas, sin dependencias.
- */
+export interface PropuestasCalculadas {
+  propuestas: ThresholdProposal[];
+  /**
+   * El atleta cambió su FTP pero no sabemos su peso: no se puede pasar a W/kg,
+   * que es la moneda del entrenador. Antes esto se omitía en silencio; ahora
+   * quien llama lo tiene que decir.
+   */
+  ftpSinPeso: boolean;
+}
+
+/** W/kg × peso(kg) → vatios absolutos (redondeado). Copia de `threshold-sync.ts` del entrenador. */
+export function deriveCyclingWatts(
+  wkg: number | null,
+  bodyWeightKg: number | null,
+): number | null {
+  if (wkg == null || !Number.isFinite(wkg) || wkg <= 0) return null;
+  if (
+    bodyWeightKg == null ||
+    !Number.isFinite(bodyWeightKg) ||
+    bodyWeightKg <= 0
+  ) {
+    return null;
+  }
+  return Math.round(wkg * bodyWeightKg);
+}
+
+/** Vatios absolutos ÷ peso(kg) → W/kg (2 decimales). Copia de `threshold-sync.ts` del entrenador. */
 export function deriveCyclingWkg(
   watts: number | null,
   bodyWeightKg: number | null,
@@ -103,44 +106,45 @@ export function deriveCyclingWkg(
   return Math.round((watts / bodyWeightKg) * 100) / 100;
 }
 
+function cambia(escrito: number | null, vigente: number | null): escrito is number {
+  return escrito != null && escrito > 0 && escrito !== vigente;
+}
+
 /**
- * A partir de lo que cambió en `athlete_physiology`, calcula las propuestas
- * de umbral a registrar para el coach.
- *
- * Parcial y no destructivo:
- *   - Un campo `undefined`/`null` NO genera propuesta — nunca se propone un
- *     null (nunca se le sugiere al coach que borre lo que tiene).
- *   - Ciclismo se omite si no se puede derivar W/kg (típicamente por falta de
- *     `bodyWeightKg`) — mismo criterio: mejor no proponer nada que proponerle
- *     al coach un ancla de zonas incorrecta.
+ * Qué proponerle al entrenador: cada umbral escrito que difiere del vigente.
+ * Un campo vacío no propone nada (nunca se le sugiere borrar su umbral).
  */
 export function buildThresholdProposals(
-  input: PhysiologyChangeInput,
-): ThresholdProposal[] {
-  const proposals: ThresholdProposal[] = [];
+  input: PropuestaInput,
+): PropuestasCalculadas {
+  const { escrito, vigente } = input;
+  const propuestas: ThresholdProposal[] = [];
+  let ftpSinPeso = false;
 
-  if (input.cssSwimSPer100m != null) {
-    proposals.push({
+  if (cambia(escrito.cssSwimSPer100m, vigente.cssSwimSPer100m)) {
+    propuestas.push({
       disciplineId: DISCIPLINE_ID.natacion,
       disciplineCode: "natacion",
-      proposedPaceSeconds: input.cssSwimSPer100m,
+      proposedPaceSeconds: escrito.cssSwimSPer100m,
       proposedCyclingDecimal: null,
     });
   }
 
-  if (input.thresholdPaceSPerKm != null) {
-    proposals.push({
+  if (cambia(escrito.thresholdPaceSPerKm, vigente.thresholdPaceSPerKm)) {
+    propuestas.push({
       disciplineId: DISCIPLINE_ID.carrera,
       disciplineCode: "carrera",
-      proposedPaceSeconds: input.thresholdPaceSPerKm,
+      proposedPaceSeconds: escrito.thresholdPaceSPerKm,
       proposedCyclingDecimal: null,
     });
   }
 
-  if (input.ftpWatts != null) {
-    const wkg = deriveCyclingWkg(input.ftpWatts, input.bodyWeightKg);
-    if (wkg != null) {
-      proposals.push({
+  if (cambia(escrito.ftpWatts, vigente.ftpWatts)) {
+    const wkg = deriveCyclingWkg(escrito.ftpWatts, input.bodyWeightKg);
+    if (wkg == null) {
+      ftpSinPeso = true;
+    } else {
+      propuestas.push({
         disciplineId: DISCIPLINE_ID.ciclismo,
         disciplineCode: "ciclismo",
         proposedPaceSeconds: null,
@@ -149,5 +153,5 @@ export function buildThresholdProposals(
     }
   }
 
-  return proposals;
+  return { propuestas, ftpSinPeso };
 }
