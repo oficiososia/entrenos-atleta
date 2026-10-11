@@ -57,16 +57,6 @@ const MONTH_SHORT = [
   "dic",
 ] as const;
 
-const WEEKDAY_TINY = [
-  "dom",
-  "lun",
-  "mar",
-  "mié",
-  "jue",
-  "vie",
-  "sáb",
-] as const;
-
 function pad2(n: number): string {
   return String(n).padStart(2, "0");
 }
@@ -118,10 +108,6 @@ export function monthName(iso: string): string {
 
 export function weekdayLongFromIso(iso: string): string {
   return WEEKDAY_LONG[parseIso(iso).getUTCDay()];
-}
-
-export function weekdayTinyFromIso(iso: string): string {
-  return WEEKDAY_TINY[parseIso(iso).getUTCDay()];
 }
 
 /** "Hoy" | "Ayer" | "Mañana" | null. */
@@ -176,18 +162,6 @@ export function eventCountdownLabel(eventIso: string, todayIso: string): string 
   if (months <= 12) return `En ${months} meses`;
 
   return "Más de un año";
-}
-
-export function groupByDate(
-  items: AthleteAssignment[],
-): Array<[string, AthleteAssignment[]]> {
-  const map = new Map<string, AthleteAssignment[]>();
-  for (const it of items) {
-    const list = map.get(it.scheduled_date) ?? [];
-    list.push(it);
-    map.set(it.scheduled_date, list);
-  }
-  return Array.from(map.entries()).sort(([a], [b]) => a.localeCompare(b));
 }
 
 export interface WeeklySummary {
@@ -376,17 +350,6 @@ export function weekLoad(
   });
 }
 
-/** Color de "acento" para el día/segmento — refleja status manual si compliance pending. */
-export function accentVarForAssignment(a: AthleteAssignment): string {
-  const k = a.compliance.kind;
-  if (k === "pending") {
-    if (a.status === "completed") return "var(--color-success)";
-    if (a.status === "skipped") return "var(--color-warning)";
-    return "var(--color-border)";
-  }
-  return complianceColorVar(k);
-}
-
 export function complianceColorVar(kind: ComplianceKind): string {
   switch (kind) {
     case "ok":
@@ -402,32 +365,6 @@ export function complianceColorVar(kind: ComplianceKind): string {
     default:
       return "var(--color-border)";
   }
-}
-
-/** Color "dominante" de un grupo de entrenos del mismo día. */
-export function dayAccent(items: AthleteAssignment[]): string {
-  const prio: Record<string, number> = {
-    missed: 4,
-    off: 3,
-    partial: 3,
-    pending: 1,
-    ok: 2,
-    unplanned: 2,
-  };
-  let best: ComplianceKind | null = null;
-  let bestP = -1;
-  for (const a of items) {
-    const k: ComplianceKind =
-      a.compliance.kind === "pending" && a.status === "completed"
-        ? "ok"
-        : a.compliance.kind;
-    const p = prio[k] ?? 0;
-    if (p > bestP) {
-      bestP = p;
-      best = k;
-    }
-  }
-  return best ? complianceColorVar(best) : "var(--color-border)";
 }
 
 export function weekRangeLabel(weekIsos: string[]): string {

@@ -194,7 +194,7 @@ export async function POST(request: NextRequest) {
       tssUnscored = r.unscored;
       // Invalida el cache del feed Strava de este atleta: tras el upsert
       // masivo + backfill, las cached queries (`getActivitiesForAthlete`,
-      // `getAthleteStatsForAthlete`, `getPmcForAthlete`) deben revalidar.
+      // `getAthleteStatsForAthlete`) deben revalidar.
       revalidateTag(stravaAthleteTag(athlete.id), "max");
     }
   } catch (e) {

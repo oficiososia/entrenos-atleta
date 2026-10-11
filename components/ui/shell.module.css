@@ -1,7 +1,7 @@
 /**
- * Chrome de la app-móvil: AppShell, TabBar, PushScreen, Sheet y Toast.
+ * Chrome de la app-móvil: AppShell, TabBar y Toast.
  *
- * Las cuatro piezas comparten hoja porque comparten el mismo marco: se apilan
+ * Las piezas comparten hoja porque comparten el mismo marco: se apilan
  * DENTRO del shell (`position:absolute` sobre él), no sobre el viewport. Eso
  * es lo que permite que el banco de pruebas las meta en un marco de 402×874 y
  * se vean donde se van a ver de verdad, en vez de escaparse a la esquina de la
@@ -170,64 +170,6 @@
   height: 21px;
 }
 
-/* ────────────────────────────────────────────────────────────  PushScreen */
-.push {
-  position: absolute;
-  inset: 0;
-  z-index: 62;
-  display: flex;
-  flex-direction: column;
-  background: var(--color-bg);
-  animation: pushIn 0.22s ease-out;
-}
-
-.pushHeader {
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: calc(var(--safe-top) + 8px) 12px 10px;
-  border-bottom: 1px solid var(--color-border-subtle);
-  background: var(--color-bg);
-}
-
-/**
- * Botón «atrás». En el prototipo mide 40px de alto y es, con diferencia, el
- * control más pulsado de la app. Sube a 44 SIN agrandar la flecha ni la
- * etiqueta: lo que crece es el área, con relleno transparente.
- */
-.back {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  min-height: var(--touch);
-  min-width: var(--touch);
-  padding: 0 10px;
-  margin-left: -10px;
-  border: none;
-  border-radius: var(--radius-md);
-  background: none;
-  color: var(--color-brand-text);
-  font-family: inherit;
-  font-size: var(--fs-5);
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.pushTitle {
-  margin-left: auto;
-  margin-right: 12px;
-  font-size: var(--fs-5);
-  font-weight: 600;
-}
-
-.pushBody {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  padding: 16px 16px calc(24px + var(--safe-bottom));
-}
-
 /* La hoja inferior (`.sheetLayer` / `.scrim` / `.sheet` / `.grabber`) se mudó
  * a `sheet.module.css`: la usan pantallas de contenido, y tenerla aquí soldaba
  * su CSS al del shell, que va en todas las rutas. Ver la cabecera de ese
@@ -265,16 +207,6 @@
     opacity: 1;
   }
 }
-@keyframes pushIn {
-  from {
-    opacity: 0;
-    transform: translateX(24px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
 
 /* ═══════════════════════════════════════════════════════════════════════════
  * ESCRITORIO — a partir de 1024px esto deja de ser un teléfono
@@ -298,14 +230,14 @@
  *     el <h1> de la propia página. Ver el comentario de `.header` abajo.
  *
  * Lo que NO cambia, y es la propiedad de la que cuelga todo lo demás: el shell
- * sigue siendo `position: relative`, y las capas (`Sheet`, `PushScreen`, el
- * toast) siguen ancladas a ÉL y no al viewport. Es lo que permite encuadrar el
- * shell entero dentro de un marco y ver las capas donde se van a ver de
- * verdad. Ni una regla de aquí abajo la toca.
+ * sigue siendo `position: relative`, y las capas (`Sheet`, el toast) siguen
+ * ancladas a ÉL y no al viewport. Es lo que permite encuadrar el shell entero
+ * dentro de un marco y ver las capas donde se van a ver de verdad. Ni una
+ * regla de aquí abajo la toca.
  */
 @media (min-width: 1024px) {
   .shell {
-    /* De columna a fila. Las capas de encima (`.push`, `.sheetLayer`,
+    /* De columna a fila. Las capas de encima (`.sheetLayer`,
      * `.toast`) son todas `position: absolute`, así que quedan fuera del flujo
      * de la fila y no hay que tocarlas: la fila la componen exactamente dos
      * hijos, la barra lateral y el área de scroll. */
@@ -417,17 +349,5 @@
     right: 24px;
     bottom: 24px;
     max-width: 420px;
-  }
-
-  /* `PushScreen` sigue siendo, con razón, una pantalla completa dentro del
-   * shell: para una vista de detalle eso está bien también en escritorio. Lo
-   * que no puede seguir igual es su CUERPO, que con 16px de relleno daría una
-   * línea de texto de ~1400px. Recibe la misma medida que `<Page>`. */
-  .pushBody {
-    padding: 24px 32px;
-  }
-
-  .pushHeader {
-    padding-inline: 32px;
   }
 }

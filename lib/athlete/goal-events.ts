@@ -152,26 +152,6 @@ export function nextAEvent(
 }
 
 /**
- * Semanas redondeadas hacia arriba entre `todayIso` y `eventIso`. Si el
- * evento ya pasó devuelve 0 (no negativos — la card se ocultaría antes).
- */
-export function weeksUntil(eventIso: string, todayIso: string): number {
-  const t = Date.UTC(
-    Number(todayIso.slice(0, 4)),
-    Number(todayIso.slice(5, 7)) - 1,
-    Number(todayIso.slice(8, 10)),
-  );
-  const e = Date.UTC(
-    Number(eventIso.slice(0, 4)),
-    Number(eventIso.slice(5, 7)) - 1,
-    Number(eventIso.slice(8, 10)),
-  );
-  const diffDays = (e - t) / 86_400_000;
-  if (diffDays <= 0) return 0;
-  return Math.ceil(diffDays / 7);
-}
-
-/**
  * Indexa los eventos por fecha. Cada fecha puede tener varios.
  */
 export function eventsByDateSet(

@@ -16,7 +16,9 @@ import type { Punto } from "@/lib/geo";
  * 20 m que no existen. El MDT05 es del terreno.
  *
  * Gratis, sin clave y sin registro, con licencia CC-BY 4.0 que permite uso
- * comercial. La atribución es obligatoria y va en la pantalla.
+ * comercial. La atribución es obligatoria y va en la pantalla: la pinta
+ * `app/(app)/tramos/buscador-tramos.tsx` («Obra derivada de MDT05 CC-BY 4.0
+ * scne.es»).
  */
 
 const ENDPOINT = "https://api-processes.idee.es/processes/elevationProfile/execution";
@@ -111,6 +113,3 @@ async function consultarCnig(cuerpo: unknown): Promise<RespuestaCnig> {
   if (!respuesta.ok) throw new Error(`cnig ${respuesta.status}`);
   return respuesta.json();
 }
-
-/** Atribución obligatoria de la licencia CC-BY 4.0 del IGN. */
-export const ATRIBUCION_CNIG = "Obra derivada de MDT05 CC-BY 4.0 scne.es";

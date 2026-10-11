@@ -10,7 +10,7 @@ import {
   parseAthleteTotals,
   type AthleteTotals,
 } from "@/lib/strava/stats";
-import { getAthletePMC, getAthletePmcForecast } from "@/lib/strava/metrics-sql";
+import { getAthletePmcForecast } from "@/lib/strava/metrics-sql";
 import type { PmcPoint } from "@/lib/strava/metrics";
 import type { ActivityForCard } from "@/components/strava/activity-card";
 import type { AthleteStats } from "@/components/strava/athlete-stats-header";
@@ -281,18 +281,6 @@ export const getAthleteTotalsForAthlete = cache(async (
   }
 
   return (await readStoredTotals(athleteId)) ?? { state: "unavailable" };
-});
-
-/**
- * Serie PMC (CTL/ATL/TSB) de los últimos `days` días.
- * Deduplicada dentro del mismo request con React.cache().
- */
-export const getPmcForAthlete = cache(async (
-  athleteId: string,
-  days = 90,
-): Promise<PmcPoint[]> => {
-  const supabase = await createClient();
-  return getAthletePMC(supabase, athleteId, days);
 });
 
 /**

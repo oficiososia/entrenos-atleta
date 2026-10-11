@@ -585,7 +585,7 @@
  * entero: 1376px de una línea de 14px son ~215 caracteres, más del doble del
  * máximo de 90 que fija el contrato. `--layout-measure-desc` (60ch) es la
  * medida que el repo ya tenía decidida para exactamente esto —una descripción
- * bajo un título, dentro de una tarjeta— en `agenda.module.css:423`.
+ * bajo un título, dentro de una tarjeta— en `agenda.module.css:423` (ya borrado; está en `git show ba64871:components/agenda/agenda.module.css`).
  *
  * Solo a partir de 1024px: en un teléfono, 60ch de esta fuente son ~430px
  * contra los 358 disponibles, así que no mordería nunca; pero una regla que no

@@ -51,9 +51,6 @@ export type DisciplineKind = "natacion" | "ciclismo" | "carrera";
  */
 export type ZoneSource = "level" | "athlete_threshold" | "override";
 
-/** Origen del umbral efectivo de una disciplina (cascada de precedencia). */
-export type ThresholdSource = "athlete" | "level" | "none";
-
 /** Mapa de discipline_id (DB) → kind. natacion=1, ciclismo=2, carrera=3. */
 export const DISCIPLINE_KIND_BY_ID: Record<number, DisciplineKind> = {
   1: "natacion",

@@ -469,20 +469,6 @@ export async function fetchMyActivitiesForSummaryOrThrow(): Promise<
   return data ?? [];
 }
 
-/**
- * Variante tolerante: cualquier fallo devuelve `[]`. No loguea — el silencio
- * es el comportamiento histórico de esta función y no se cambia aquí.
- */
-export async function fetchMyActivitiesForSummary(): Promise<
-  ActivitySummaryRow[]
-> {
-  try {
-    return await fetchMyActivitiesForSummaryOrThrow();
-  } catch {
-    return [];
-  }
-}
-
 export interface LogAssignmentParams {
   status?: AssignmentStatus | null;
   feedback?: string | null;

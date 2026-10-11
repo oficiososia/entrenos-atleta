@@ -29,6 +29,7 @@ import {
 import type { AvisoDeAlta } from "@/lib/intervals-icu/desenlace-alta";
 import {
   ICU_CONNECTIONS_URL,
+  ICU_SIGNUP_URL,
   ICU_PLATFORMS,
   type IcuPlatform,
 } from "@/lib/intervals-icu/platforms";
@@ -381,7 +382,7 @@ function ConectaState({
           <span>
             ¿No tienes cuenta en intervals.icu? Es gratis:{" "}
             <a
-              href="https://intervals.icu/signup"
+              href={ICU_SIGNUP_URL}
               target="_blank"
               rel="noopener noreferrer"
               className="font-medium text-[color:var(--color-brand)] underline underline-offset-2 hover:no-underline"

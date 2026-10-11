@@ -19,7 +19,7 @@
  * lo demás vive dentro de un `@media (min-width: …)`.
  *
  * Solo hay dos fronteras, 640 y 1024, y son las que
- * `components/agenda/agenda.module.css` ya usaba en sus 20 media queries. No
+ * `components/agenda/agenda.module.css` (ya borrado; está en `git show ba64871:components/agenda/agenda.module.css`) ya usaba en sus 20 media queries. No
  * se inventa ninguna: un eje con cinco cortes es un eje que nadie verifica
  * entero.
  *

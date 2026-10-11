@@ -21,8 +21,8 @@ import styles from "./shell.module.css";
  * parte, ni una rama en JS: el ancho lo sabe el navegador.
  *
  * Es un CONTENEDOR, no una pantalla: no sabe nada de entrenos. Lo que aporta
- * es el marco de referencia para lo que se apila encima (`PushScreen`,
- * `Sheet`, `Toast`), que se posiciona respecto a ÉL y no respecto al viewport.
+ * es el marco de referencia para lo que se apila encima (`Sheet`,
+ * `Toast`), que se posiciona respecto a ÉL y no respecto al viewport.
  * Gracias a eso el banco de pruebas puede meterlo en un marco de 402×874 y ver
  * las hojas y los toasts donde se verán en el móvil.
  *
@@ -165,14 +165,3 @@ export function AppShell({
     </div>
   );
 }
-
-/* ─────────────────────────────────────────────────────────────────  Toast */
-
-/**
- * El estado del toast se mudó a `./toast` — un módulo SIN hoja de estilo.
- * Aquí solo se PINTA (arriba, dentro del shell). Se reexporta para no romper a
- * quien lo importaba desde este fichero, pero lo correcto es tirar de
- * `@/components/ui/toast`: importarlo desde aquí arrastra `shell.module.css`
- * al trozo de CSS de quien lo use. Ver el comentario de `./toast`.
- */
-export { ToastProvider, useToast, type ToastApi } from "./toast";

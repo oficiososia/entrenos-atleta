@@ -9,7 +9,7 @@
  * Es la BASE de la feature de entrenos estructurados (fase E1). Define:
  * - El árbol de `Step` (repeat / interval / rest / ramp) con validación zod.
  * - El contenedor `WorkoutStructure` (versionado).
- * - Helpers puros mínimos (validación, vacío, constantes de estado).
+ * - El helper puro de validación (`isValidStructure`).
  *
  * NO contiene parser de texto, stringify, progresión ni UI (eso es E2/E4/E6).
  *
@@ -18,28 +18,6 @@
  */
 
 import { z } from "zod"
-
-/* -------------------------------------------------------------------------- */
-/* Estado de parseo de la estructura                                          */
-/* -------------------------------------------------------------------------- */
-
-/**
- * Valores válidos de `workouts.structure_status`.
- * - `parsed`   — parseado por completo desde la descripción (regex o LLM).
- * - `partial`  — parseado parcialmente; quedan partes en `note`/sanity-check falló.
- * - `manual`   — construido / editado a mano (editor de pasos DnD).
- * - `unparsed` — todavía sin estructura (`structure IS NULL`).
- */
-export const STRUCTURE_STATUSES = [
-  "parsed",
-  "partial",
-  "manual",
-  "unparsed",
-] as const
-
-export type StructureStatus = (typeof STRUCTURE_STATUSES)[number]
-
-export const structureStatusSchema = z.enum(STRUCTURE_STATUSES)
 
 /* -------------------------------------------------------------------------- */
 /* Target (zona + % umbral + modificador de texto libre)                      */
@@ -210,9 +188,4 @@ export const workoutStructureSchema: z.ZodType<WorkoutStructure> = z
  */
 export function isValidStructure(value: unknown): value is WorkoutStructure {
   return workoutStructureSchema.safeParse(value).success
-}
-
-/** Estructura vacía válida (sin pasos). Punto de partida para el editor. */
-export function emptyStructure(): WorkoutStructure {
-  return { version: 1, steps: [] }
 }

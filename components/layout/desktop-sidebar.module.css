@@ -82,7 +82,7 @@
 /**
  * El rótulo del grupo («Principal», «Más»). Va en versalitas pequeñas, que es
  * la convención que la propia app ya usa para las etiquetas de sección
- * (`.targetL`, `.timelineLabel`, `.dayWd` en agenda.module.css): mayúsculas,
+ * (`.targetL`, `.timelineLabel`, `.dayWd` en agenda.module.css (ya borrado; está en `git show ba64871:components/agenda/agenda.module.css`)): mayúsculas,
  * 11px, mucho espaciado entre letras y la tinta más apagada de las tres.
  * Es un rótulo, no un enlace: no compite con lo que hay debajo.
  */

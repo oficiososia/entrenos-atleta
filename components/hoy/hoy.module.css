@@ -1415,7 +1415,7 @@
    * La descripción del entreno, a medida de lectura. `--layout-measure-desc`
    * (60ch) es el token que globals.css reserva para exactamente esto —una
    * descripción bajo un título DENTRO de una tarjeta— y sale de
-   * `agenda.module.css:423`, que es diseño de escritorio ya decidido en esta
+   * `agenda.module.css:423` (ya borrado; está en `git show ba64871:components/agenda/agenda.module.css`), que es diseño de escritorio ya decidido en esta
    * casa y nunca enchufado. Medido antes: 190 caracteres por línea a 1440.
    */
   .heroDesc {

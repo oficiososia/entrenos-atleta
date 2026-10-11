@@ -414,7 +414,7 @@
   --layout-measure: 48ch;
 
   /* Medida CORTA, para la descripción que va debajo de un título DENTRO de
-   * una tarjeta. Salía de `components/agenda/agenda.module.css:423`
+   * una tarjeta. Salía de `components/agenda/agenda.module.css:423` (ya borrado; está en `git show ba64871:components/agenda/agenda.module.css`)
    * (`.heroDesc { max-width: 60ch }`), diseño de escritorio ya decidido en su
    * día y nunca enchufado. Se minó en vez de reinventarlo — pero al medirlo
    * resultó que 60ch aterrizan en **87-90 caracteres**, es decir EXACTAMENTE

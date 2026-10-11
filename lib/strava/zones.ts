@@ -16,11 +16,6 @@ export interface ZoneBucket extends ZoneRange {
   time: number;
 }
 
-/** Etiquetas Z1..Z5 (FC) o Z1..Z7 (potencia) por índice. */
-export function zoneLabel(index: number, total: number): string {
-  return `Z${Math.min(index + 1, total)}`;
-}
-
 /**
  * El COLOR de cada bucket NO vive aquí. Este módulo es el modelo de zonas de
  * Strava (rangos, índices, reconstrucción de buckets); pintar es otro problema.
@@ -28,25 +23,6 @@ export function zoneLabel(index: number, total: number): string {
  * que traduce los 5 buckets de FC / 7 de potencia a las 8 zonas del entrenador
  * por SIGNIFICADO de intensidad.
  */
-
-/**
- * Devuelve el índice de zona (0-based) para un valor bpm/W dado.
- * Si no encaja en ninguna, devuelve -1.
- */
-export function zoneIndexFor(
-  value: number,
-  zones: ZoneRange[],
-): number {
-  for (let i = 0; i < zones.length; i++) {
-    const z = zones[i];
-    const upper = z.max === -1 ? Infinity : z.max;
-    if (value >= z.min && value < upper) return i;
-  }
-  // Último bucket inclusivo arriba
-  const last = zones[zones.length - 1];
-  if (last && value >= last.min) return zones.length - 1;
-  return -1;
-}
 
 /** Suma total de tiempo de un listado de buckets. */
 export function totalZoneTime(buckets: ZoneBucket[] | null | undefined): number {

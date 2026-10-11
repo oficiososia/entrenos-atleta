@@ -28,27 +28,3 @@ export function distanciaHaversineM(a: Punto, b: Punto): number {
     Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLon / 2) ** 2;
   return Math.round(2 * RADIO_TIERRA_M * Math.asin(Math.sqrt(s)));
 }
-
-/**
- * Caja que envuelve un radio alrededor de un punto, para las APIs que piden
- * `bounds` en vez de centro y radio (Strava `segments/explore`, por ejemplo).
- *
- * Un grado de latitud son ~111 km en cualquier sitio; uno de longitud se
- * encoge con el coseno de la latitud, y por eso no se puede usar el mismo
- * número para los dos: en Madrid un grado de longitud son ~85 km, y tratarlo
- * como 111 daría una caja un 30% más estrecha de lo pedido.
- */
-export function cajaAlrededor(
-  centro: Punto,
-  radioM: number,
-): { sw: Punto; ne: Punto } {
-  const gradosLat = radioM / 111_320;
-  const cosLat = Math.cos((centro.lat * Math.PI) / 180);
-  // El clamp evita dividir por ~0 cerca de los polos.
-  const gradosLon = radioM / (111_320 * Math.max(cosLat, 0.01));
-
-  return {
-    sw: { lat: centro.lat - gradosLat, lon: centro.lon - gradosLon },
-    ne: { lat: centro.lat + gradosLat, lon: centro.lon + gradosLon },
-  };
-}
