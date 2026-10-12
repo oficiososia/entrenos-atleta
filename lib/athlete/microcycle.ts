@@ -13,7 +13,7 @@ export interface CurrentMicrocycleTarget {
    * Nombre de la fase del mesociclo padre (p.ej. "Base", "Específico"). Es la
    * etiqueta corta de la cabecera de «Hoy». Hasta el 12-oct ganaba
    * `mesocycles.notes`, la columna vieja del «Objetivo del bloque», que la app
-   * del entrenador ya no escribía y que se retiró (migración 20261012200300 de
+   * del entrenador ya no escribía y que se retiró (migración 20261012500300 de
    * entrenos-online); el objetivo vive en `coach_block_objective`, una frase
    * de hasta 500 caracteres que no cabe en una etiqueta.
    */
