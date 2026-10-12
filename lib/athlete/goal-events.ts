@@ -3,7 +3,12 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Database } from "@/lib/database.types";
-import { esDistanciaValida, type GoalDistance } from "./goal-distances";
+import {
+  esDeporteValido,
+  esDistanciaValida,
+  type GoalDistance,
+  type GoalSport,
+} from "./goal-distances";
 
 /**
  * Eventos objetivo del atleta (carreras A/B/C).
@@ -15,13 +20,7 @@ import { esDistanciaValida, type GoalDistance } from "./goal-distances";
 
 export type GoalPriority = "A" | "B" | "C";
 
-export type GoalSport =
-  | "triathlon"
-  | "run"
-  | "bike"
-  | "swim"
-  | "duathlon"
-  | "other";
+export type { GoalSport } from "./goal-distances";
 
 export interface GoalEvent {
   id: string;
@@ -47,17 +46,7 @@ function coercePriority(p: string): GoalPriority {
 }
 
 function coerceSport(s: string | null): GoalSport | null {
-  if (!s) return null;
-  return (
-    s === "triathlon" ||
-    s === "run" ||
-    s === "bike" ||
-    s === "swim" ||
-    s === "duathlon" ||
-    s === "other"
-  )
-    ? (s as GoalSport)
-    : null;
+  return esDeporteValido(s) ? s : null;
 }
 
 export interface FetchGoalEventsOpts {

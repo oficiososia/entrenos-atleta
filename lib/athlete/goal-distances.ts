@@ -1,24 +1,49 @@
-// `import type` se borra en compilación, así que esto NO arrastra el
-// `import "server-only"` de `goal-events.ts` al cliente.
-import type { GoalSport } from "./goal-events";
-
 /**
- * La distancia del evento objetivo.
+ * El VOCABULARIO del evento objetivo en la app del atleta: qué DEPORTE es
+ * (`athlete_goal_events.sport`) y qué DISTANCIA (`.distance`), con sus
+ * etiquetas. UN sitio en esta app: el tipo, la validación de la server action,
+ * las opciones del formulario y la etiqueta de la fila salen de aquí. Hasta el
+ * 12-oct la lista de deportes estaba escrita cuatro veces (el tipo y su
+ * `coerceSport` en goal-events.ts, un `Set` en las actions, las opciones del
+ * formulario y las etiquetas de la fila — que llamaba «Carrera» a lo que el
+ * formulario llamaba «Carrera a pie»).
  *
  * Vive aparte de `goal-events.ts` porque ese fichero es `server-only` y el
  * formulario que ofrece estas opciones corre en el cliente.
  *
- * Los códigos son los EXACTOS de `lib/periodization/goal-events-queries.ts` en
- * el repo del entrenador. No es un detalle: `distanceToBand` compara contra dos
- * conjuntos cerrados —`{70.3, ironman, marathon, half_marathon, ultra}` es
- * larga y `{sprint, olympic, 5k, 10k}` es corta— y cualquier otra cosa cae a la
- * banda genérica «all» SIN avisar. Escribir aquí «media_maraton» en vez de
- * `half_marathon` no daría error: daría un plan peor, en silencio.
- *
- * Y eso es justo lo que esta pantalla viene a arreglar: hasta hoy el atleta
- * podía crear su carrera sin distancia, y el pico de un olímpico se sembraba
- * sin Z5.
+ * Los CÓDIGOS son los EXACTOS de `lib/periodization/vocabulario-modalidad.ts`
+ * en el repo del entrenador (DEPORTES_EVENTO, DISTANCIAS_EVENTO), que es donde
+ * vive el traductor al deporte del motor. No es un detalle: `distanceToBand`
+ * compara contra dos conjuntos cerrados —`{70.3, ironman, marathon,
+ * half_marathon, ultra}` es larga y `{sprint, olympic, 5k, 10k}` es corta— y
+ * cualquier otra cosa cae a la banda genérica «all» SIN avisar. Escribir aquí
+ * «media_maraton» en vez de `half_marathon` no daría error: daría un plan
+ * peor, en silencio. Las ETIQUETAS sí son de esta app (le hablan al atleta).
  */
+
+/** Vocabulario CERRADO de `athlete_goal_events.sport`. */
+export const DEPORTES = ["triathlon", "run", "bike", "swim", "duathlon", "other"] as const;
+
+export type GoalSport = (typeof DEPORTES)[number];
+
+export const ETIQUETA_DEPORTE: Record<GoalSport, string> = {
+  triathlon: "Triatlón",
+  run: "Carrera a pie",
+  bike: "Ciclismo",
+  swim: "Natación",
+  duathlon: "Duatlón",
+  other: "Otro",
+};
+
+/** Opciones del selector de deporte, en su orden. */
+export const OPCIONES_DEPORTE: ReadonlyArray<{ value: GoalSport; label: string }> = DEPORTES.map(
+  (value) => ({ value, label: ETIQUETA_DEPORTE[value] }),
+);
+
+export function esDeporteValido(valor: string | null | undefined): valor is GoalSport {
+  return valor != null && (DEPORTES as readonly string[]).includes(valor);
+}
+
 export type GoalDistance =
   | "sprint"
   | "olympic"

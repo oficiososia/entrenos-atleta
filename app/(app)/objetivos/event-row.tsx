@@ -7,7 +7,7 @@ import { AlertDialog } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { GoalEvent } from "@/lib/athlete/goal-events";
-import { etiquetaDistancia } from "@/lib/athlete/goal-distances";
+import { ETIQUETA_DEPORTE, etiquetaDistancia } from "@/lib/athlete/goal-distances";
 
 import { deleteGoalEvent } from "./actions";
 import { EventForm } from "./event-form";
@@ -18,14 +18,6 @@ const PRIORITY_TONE: Record<GoalEvent["priority"], "danger" | "warning" | "info"
   C: "info",
 };
 
-const SPORT_LABEL: Record<NonNullable<GoalEvent["sport"]>, string> = {
-  triathlon: "Triatlón",
-  run: "Carrera",
-  bike: "Ciclismo",
-  swim: "Natación",
-  duathlon: "Duatlón",
-  other: "Otro",
-};
 
 interface EventRowProps {
   event: GoalEvent;
@@ -107,7 +99,7 @@ export function EventRow({ event, relative, dateLabel }: EventRowProps) {
           </span>
           {event.sport && (
             <span className="text-xs text-[color:var(--color-fg-subtle)]">
-              · {SPORT_LABEL[event.sport]}
+              · {ETIQUETA_DEPORTE[event.sport]}
             </span>
           )}
           {event.distance ? (

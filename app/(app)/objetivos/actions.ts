@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 
 import { requireAthlete } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { esDistanciaValida } from "@/lib/athlete/goal-distances";
+import { esDeporteValido, esDistanciaValida } from "@/lib/athlete/goal-distances";
 
 /**
  * Server actions para CRUD de eventos objetivo del atleta.
@@ -16,14 +16,6 @@ import { esDistanciaValida } from "@/lib/athlete/goal-distances";
  */
 
 const PRIORITIES = new Set(["A", "B", "C"]);
-const SPORTS = new Set([
-  "triathlon",
-  "run",
-  "bike",
-  "swim",
-  "duathlon",
-  "other",
-]);
 
 export type GoalEventActionResult =
   | { ok: true }
@@ -68,7 +60,7 @@ function validate(input: {
   if (!PRIORITIES.has(input.priority)) {
     return "Prioridad inválida (debe ser A, B o C).";
   }
-  if (input.sport != null && !SPORTS.has(input.sport)) {
+  if (input.sport != null && !esDeporteValido(input.sport)) {
     return "Deporte inválido.";
   }
   // Un codigo que el motor no reconozca cae a la banda generica SIN avisar, asi

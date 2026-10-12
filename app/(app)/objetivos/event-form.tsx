@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { inputClassName } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import type { GoalEvent, GoalPriority, GoalSport } from "@/lib/athlete/goal-events";
-import { distanciasDe, type GoalDistance } from "@/lib/athlete/goal-distances";
+import { OPCIONES_DEPORTE, distanciasDe, type GoalDistance } from "@/lib/athlete/goal-distances";
 
 import {
   createGoalEvent,
@@ -64,14 +64,6 @@ const PRIORITY_OPTIONS: Array<{
   },
 ];
 
-const SPORT_OPTIONS: Array<{ value: GoalSport; label: string }> = [
-  { value: "triathlon", label: "Triatlón" },
-  { value: "run", label: "Carrera a pie" },
-  { value: "bike", label: "Ciclismo" },
-  { value: "swim", label: "Natación" },
-  { value: "duathlon", label: "Duatlón" },
-  { value: "other", label: "Otro" },
-];
 
 export function EventForm({ initial, onDone }: EventFormProps) {
   const mode: "create" | "edit" = initial ? "edit" : "create";
@@ -210,7 +202,7 @@ export function EventForm({ initial, onDone }: EventFormProps) {
           className={inputClassName}
         >
           <option value="">Sin especificar</option>
-          {SPORT_OPTIONS.map((s) => (
+          {OPCIONES_DEPORTE.map((s) => (
             <option key={s.value} value={s.value}>
               {s.label}
             </option>
