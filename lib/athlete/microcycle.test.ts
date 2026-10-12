@@ -94,7 +94,6 @@ describe("fetchCurrentMicrocycleTargetResult", () => {
       week_start: WEEK_START,
       target_tss: 350,
       mesocycles: {
-        notes: "Semana de carga",
         training_phases: { name: "Construcción" },
         periodizations: { athlete_id: ATHLETE_ID },
       },
@@ -113,18 +112,17 @@ describe("fetchCurrentMicrocycleTargetResult", () => {
       expect(result.data).not.toBeNull();
       expect(result.data?.microcycleId).toBe("micro-uuid-9999");
       expect(result.data?.targetTss).toBe(350);
-      expect(result.data?.mesocycleLabel).toBe("Semana de carga");
+      expect(result.data?.mesocycleLabel).toBe("Construcción");
       expect(result.data?.weekStart).toBe(WEEK_START);
     }
   });
 
-  it("usa el nombre de la fase cuando mesocycles.notes está vacío", async () => {
+  it("la etiqueta es el nombre de la fase (ya no lee mesocycles.notes, retirada)", async () => {
     const rawRow = {
       id: "micro-uuid-8888",
       week_start: WEEK_START,
       target_tss: null,
       mesocycles: {
-        notes: "",
         training_phases: { name: "Volumen" },
         periodizations: { athlete_id: ATHLETE_ID },
       },

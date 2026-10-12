@@ -9,7 +9,14 @@ export interface CurrentMicrocycleTarget {
   targetTss: number | null;
   /** ID del microciclo (para edición del coach). */
   microcycleId: string;
-  /** Label de la fase del mesociclo padre (p.ej. "Construcción", "Volumen"). */
+  /**
+   * Nombre de la fase del mesociclo padre (p.ej. "Base", "Específico"). Es la
+   * etiqueta corta de la cabecera de «Hoy». Hasta el 12-oct ganaba
+   * `mesocycles.notes`, la columna vieja del «Objetivo del bloque», que la app
+   * del entrenador ya no escribía y que se retiró (migración 20261012200300 de
+   * entrenos-online); el objetivo vive en `coach_block_objective`, una frase
+   * de hasta 500 caracteres que no cabe en una etiqueta.
+   */
   mesocycleLabel: string | null;
   /** ISO del lunes de la semana del microciclo. */
   weekStart: string;
@@ -20,7 +27,6 @@ interface RawMicrocycleRow {
   week_start: string;
   target_tss: number | null;
   mesocycles: {
-    notes: string | null;
     training_phases: { name: string } | null;
     periodizations: { athlete_id: string } | null;
   } | null;
@@ -87,7 +93,6 @@ export async function fetchCurrentMicrocycleTargetResult(
       `
       id, week_start, target_tss,
       mesocycles!inner (
-        notes,
         training_phases ( name ),
         periodizations!inner ( athlete_id )
       )
@@ -106,14 +111,13 @@ export async function fetchCurrentMicrocycleTargetResult(
   if (!raw.mesocycles?.periodizations) return { ok: true, data: null };
 
   const phaseName = raw.mesocycles.training_phases?.name ?? null;
-  const mesoNotes = raw.mesocycles.notes?.trim() || null;
 
   return {
     ok: true,
     data: {
       targetTss: raw.target_tss,
       microcycleId: raw.id,
-      mesocycleLabel: mesoNotes ?? phaseName,
+      mesocycleLabel: phaseName,
       weekStart: raw.week_start,
     },
   };
