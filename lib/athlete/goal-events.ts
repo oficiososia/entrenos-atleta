@@ -99,7 +99,9 @@ export async function fetchMyGoalEvents(
 
   return data.map<GoalEvent>((row) => ({
     id: row.id,
-    athlete_id: row.athlete_id,
+    // La consulta ya filtra por este atleta; desde las carreras de GRUPO la
+    // columna admite null, y el id pedido es el que vale.
+    athlete_id: row.athlete_id ?? athleteId,
     event_date: row.event_date,
     name: row.name,
     priority: coercePriority(row.priority ?? ""),
