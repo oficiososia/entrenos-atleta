@@ -11,7 +11,8 @@
  */
 
 export interface MmpStreamInput {
-  activity_id: number;
+  /** Id canónico de la actividad (lib/actividades: el de Strava o el de intervals.icu). */
+  activity_id: string;
   start_date_local: string;
   /** Tamaño de bucket en segundos (5 con el shape actual). */
   bucket_s: number;
@@ -22,7 +23,7 @@ export interface MmpStreamInput {
 export interface MmpPoint {
   duration_s: number;
   max_watts: number;
-  achieved_in_activity_id: number | null;
+  achieved_in_activity_id: string | null;
   achieved_at: string | null;
   /** True si la ventana es menor que un bucket — precisión aproximada. */
   degraded: boolean;
@@ -52,7 +53,7 @@ export function computeMmp(
 
   for (const windowS of windows) {
     let bestAvg = -Infinity;
-    let bestActivity: number | null = null;
+    let bestActivity: string | null = null;
     let bestAt: string | null = null;
     let degraded = false;
 

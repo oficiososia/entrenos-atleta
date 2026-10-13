@@ -24,7 +24,7 @@ export function PairModal({
   currentAssignmentId,
   isManual,
 }: {
-  activityId: number;
+  activityId: string;
   /** start_date_local — used as anchor for ±3 days lookup. */
   activityDateIso: string;
   currentAssignmentId: string | null;

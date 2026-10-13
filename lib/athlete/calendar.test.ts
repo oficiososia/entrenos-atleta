@@ -4,13 +4,17 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
  * Tests para `fetchCalendarMonthOrThrow`.
  *
  * Verifica que:
- *  - Cuando ambas queries tienen éxito el resultado es un CalendarMonth con los
- *    días correctamente populados.
- *  - Si la query de assignments (aRes) falla, la función lanza.
- *  - Si la query de actividades (sRes) falla, la función lanza.
+ *  - Cuando ambas lecturas tienen éxito el resultado es un CalendarMonth con
+ *    los días correctamente populados.
+ *  - Si la query de assignments falla, la función lanza.
+ *  - Si la lectura de actividades falla (cualquiera de sus dos fuentes), lanza.
+ *  - Las actividades son de CUALQUIER fuente: una que solo llega por
+ *    intervals.icu sale, y la misma sesión por Strava y por intervals.icu sale
+ *    UNA vez.
  */
 
 vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }));
+vi.mock("@/lib/auth", () => ({ currentAthleteIdOrNull: vi.fn(async () => "ath-1") }));
 
 import { fetchCalendarMonthOrThrow } from "@/lib/athlete/calendar";
 import { createClient } from "@/lib/supabase/server";
@@ -29,6 +33,7 @@ function makeChain(result: QueryResult) {
     "lte",
     "order",
     "limit",
+    "range",
     "maybeSingle",
     "in",
     "eq",
@@ -47,36 +52,31 @@ function makeChain(result: QueryResult) {
   return chain;
 }
 
+/** Un cliente cuyo `from(tabla)` responde lo que diga `porTabla`. */
+function cliente(porTabla: Record<string, QueryResult>) {
+  const from = vi.fn((tabla: string) => makeChain(porTabla[tabla] ?? { data: [], error: null }));
+  vi.mocked(createClient).mockResolvedValue(
+    { from } as unknown as Awaited<ReturnType<typeof createClient>>,
+  );
+}
+
+const assignmentRow = {
+  id: "aaa-111",
+  scheduled_date: "2026-08-05",
+  status: "planned",
+  custom_description: null,
+  workouts: null,
+  workout_sessions: { name: "Test session", disciplines: { code: "carrera" } },
+};
+
 beforeEach(() => {
   vi.mocked(createClient).mockReset();
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
 describe("fetchCalendarMonthOrThrow", () => {
-  it("devuelve CalendarMonth con los días populados cuando ambas queries tienen éxito", async () => {
-    const assignmentRow = {
-      id: "aaa-111",
-      scheduled_date: "2026-08-05",
-      status: "planned",
-      custom_description: null,
-      workouts: null,
-      workout_sessions: { name: "Test session", disciplines: { code: "carrera" } },
-    };
-
-    // Primera llamada → assignments; segunda → activities
-    let callCount = 0;
-    const from = vi.fn(() => {
-      callCount++;
-      if (callCount === 1) {
-        return makeChain({ data: [assignmentRow], error: null });
-      }
-      // strava_activities — ninguna para simplificar
-      return makeChain({ data: [], error: null });
-    });
-
-    vi.mocked(createClient).mockResolvedValue(
-      { from } as unknown as Awaited<ReturnType<typeof createClient>>,
-    );
+  it("devuelve CalendarMonth con los días populados cuando ambas lecturas tienen éxito", async () => {
+    cliente({ workout_assignments: { data: [assignmentRow], error: null } });
 
     const result = await fetchCalendarMonthOrThrow(2026, 8);
 
@@ -89,41 +89,72 @@ describe("fetchCalendarMonthOrThrow", () => {
     expect(day.loose_activities).toHaveLength(0);
   });
 
-  it("lanza cuando la query de assignments (aRes) falla", async () => {
-    let callCount = 0;
-    const from = vi.fn(() => {
-      callCount++;
-      if (callCount === 1) {
-        return makeChain({ data: null, error: { message: "assignments DB error" } });
-      }
-      return makeChain({ data: [], error: null });
-    });
-
-    vi.mocked(createClient).mockResolvedValue(
-      { from } as unknown as Awaited<ReturnType<typeof createClient>>,
-    );
-
-    await expect(fetchCalendarMonthOrThrow(2026, 8)).rejects.toThrow(
-      "assignments DB error",
-    );
+  it("lanza cuando la query de assignments falla", async () => {
+    cliente({ workout_assignments: { data: null, error: { message: "assignments DB error" } } });
+    await expect(fetchCalendarMonthOrThrow(2026, 8)).rejects.toThrow("assignments DB error");
   });
 
-  it("lanza cuando la query de actividades (sRes) falla", async () => {
-    let callCount = 0;
-    const from = vi.fn(() => {
-      callCount++;
-      if (callCount === 1) {
-        return makeChain({ data: [], error: null });
-      }
-      return makeChain({ data: null, error: { message: "activities DB error" } });
+  it("lanza cuando falla la lectura de actividades de Strava", async () => {
+    cliente({ strava_activities: { data: null, error: { message: "activities DB error" } } });
+    await expect(fetchCalendarMonthOrThrow(2026, 8)).rejects.toThrow("activities DB error");
+  });
+
+  it("lanza cuando falla la de intervals.icu (media lectura sería un mes mentiroso)", async () => {
+    cliente({ intervals_activities: { data: null, error: { message: "icu DB error" } } });
+    await expect(fetchCalendarMonthOrThrow(2026, 8)).rejects.toThrow("icu DB error");
+  });
+
+  it("una actividad que solo llega por intervals.icu sale; la misma sesión por las dos vías, una vez", async () => {
+    cliente({
+      workout_assignments: { data: [assignmentRow], error: null },
+      strava_activities: {
+        data: [
+          {
+            id: 77,
+            athlete_id: "ath-1",
+            start_date_local: "2026-08-05T07:00:00+00:00",
+            sport_type: "Run",
+            moving_time_s: 3000,
+            matched_assignment_id: "aaa-111",
+          },
+        ],
+        error: null,
+      },
+      intervals_activities: {
+        data: [
+          // La misma carrera, vista por intervals.icu desde el reloj.
+          {
+            id: "i1",
+            athlete_id: "ath-1",
+            source: "GARMIN_CONNECT",
+            start_date_local: "2026-08-05T07:02:00+00:00",
+            type: "Run",
+            moving_time_s: 2990,
+            matched_strava_id: null,
+            matched_assignment_id: null,
+          },
+          // Un nado que Strava no tiene.
+          {
+            id: "i2",
+            athlete_id: "ath-1",
+            source: "COROS",
+            start_date_local: "2026-08-06T19:00:00+00:00",
+            type: "OpenWaterSwim",
+            moving_time_s: 1800,
+            matched_strava_id: null,
+            matched_assignment_id: null,
+          },
+        ],
+        error: null,
+      },
     });
 
-    vi.mocked(createClient).mockResolvedValue(
-      { from } as unknown as Awaited<ReturnType<typeof createClient>>,
-    );
-
-    await expect(fetchCalendarMonthOrThrow(2026, 8)).rejects.toThrow(
-      "activities DB error",
-    );
+    const result = await fetchCalendarMonthOrThrow(2026, 8);
+    const dia5 = result.days.get("2026-08-05")!;
+    expect(dia5.assignments[0].primary_match?.id).toBe("77");
+    expect(dia5.loose_activities).toHaveLength(0);
+    const dia6 = result.days.get("2026-08-06")!;
+    expect(dia6.loose_activities.map((a) => a.id)).toEqual(["i2"]);
+    expect(dia6.loose_activities[0].discipline_code).toBe("natacion");
   });
 });

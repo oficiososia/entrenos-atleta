@@ -4,13 +4,13 @@ import { CalendarX2 } from "lucide-react";
 
 import { fetchMyAssignments } from "@/lib/athlete/queries";
 import { AssignmentCard } from "@/components/assignment-card";
-import {
-  ActivityCard,
-  type ActivityForCard,
-} from "@/components/strava/activity-card";
+import { ActivityCard } from "@/components/strava/activity-card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Deck, Page } from "@/components/layout/layouts";
 import { createClient } from "@/lib/supabase/server";
+import { currentAthleteIdOrNull } from "@/lib/auth";
+import { leerActividades, type ClienteActividades } from "@/lib/actividades/leer";
+import { aTarjetaDeActividad } from "@/lib/strava/cached-queries";
 
 /**
  * ── EL DÍA, EN EL EJE DE ANCHOS ───────────────────────────────────────────
@@ -32,18 +32,13 @@ import { createClient } from "@/lib/supabase/server";
  * 390px el resultado es el MISMO píxel (una columna, hueco de 12px, que es
  * exactamente el `gap-3` que tenían).
  *
- * Las actividades de Strava sin emparejar se quedan como estaban, en su `flex
+ * Las actividades sin emparejar se quedan como estaban, en su `flex
  * flex-col gap-2`, y la asimetría es deliberada: son una nota al pie —lo que
  * el atleta hizo y no casó con nada prescrito—, van con un ritmo más apretado
  * (8px, no 12) que la línea base de móvil fija, y una nota al pie no necesita
  * tres columnas. Meterlas en `<Deck>` habría movido el móvil 4px por hueco
  * para ganar una rejilla que nadie ha pedido.
  */
-
-const ACTIVITY_FIELDS =
-  "id, name, sport_type, start_date_local, distance_m, moving_time_s, " +
-  "total_elevation_gain, average_speed_ms, average_heartrate, max_heartrate, " +
-  "average_watts, max_watts, calories, has_heartrate";
 
 function formatDateLong(iso: string): string {
   const [y, m, d] = iso.split("-").map(Number);
@@ -69,31 +64,36 @@ export default async function DayPage({
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) notFound();
 
   const supabase = await createClient();
+  const athleteId = await currentAthleteIdOrNull();
 
-  // Fetch only this day's assignments (not the whole month).
-  const [dayAssignments, looseActivitiesRes] = await Promise.all([
+  // Solo las asignaciones de este día (no el mes entero) y las ACTIVIDADES del
+  // día, de cualquier fuente (Strava o intervals.icu), ya fundidas.
+  const [dayAssignments, lectura] = await Promise.all([
     fetchMyAssignments({ from: date, to: date }),
-    supabase
-      .from("strava_activities")
-      .select(ACTIVITY_FIELDS)
-      .gte("start_date_local", `${date}T00:00:00`)
-      .lte("start_date_local", `${date}T23:59:59`)
-      .order("start_date_local", { ascending: true }),
+    athleteId
+      ? leerActividades(supabase as ClienteActividades, {
+          athleteIds: [athleteId],
+          desde: date,
+          hasta: date,
+        })
+      : Promise.resolve({ ok: true as const, actividades: [] }),
   ]);
 
   // Un fallo aquí dejaría el día sin sus actividades sueltas y parecería que
   // no se hizo nada: mejor la pantalla de error de (app), que deja reintentar.
-  if (looseActivitiesRes.error) {
-    console.error("[calendario.dia] strava_activities", looseActivitiesRes.error);
+  if (!lectura.ok) {
+    console.error("[calendario.dia] actividades", lectura.error);
     throw new Error("No hemos podido cargar las actividades de este día.");
   }
 
-  const matchedIds = new Set<number>(
-    dayAssignments.flatMap((a) => a.strava_matches.map((m) => m.activity.id)),
+  const matchedIds = new Set<string>(
+    dayAssignments.flatMap((a) => a.actividades_emparejadas.map((m) => m.activity.id)),
   );
   // Las "loose" son las que no están emparejadas con ningún assignment del día.
-  const allActivities = (looseActivitiesRes.data ?? []) as unknown as ActivityForCard[];
-  const loose = allActivities.filter((a) => !matchedIds.has(a.id));
+  const loose = [...lectura.actividades]
+    .reverse()
+    .map(aTarjetaDeActividad)
+    .filter((a) => !matchedIds.has(a.id));
 
   return (
     <Page>
@@ -143,7 +143,7 @@ export default async function DayPage({
           {loose.length > 0 && (
             <section>
               <h2 className="mb-2 text-xs font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
-                Actividades de Strava sin emparejar
+                Actividades sin emparejar
               </h2>
               <ul className="flex flex-col gap-2">
                 {loose.map((a) => (

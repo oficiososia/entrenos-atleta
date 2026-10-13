@@ -12,6 +12,7 @@ import {
   type PlannedTotals,
 } from "@/lib/workouts/totals";
 import { sportToDiscipline } from "@/lib/strava/discipline";
+import { leerActividades, type ClienteActividades } from "@/lib/actividades/leer";
 
 export type CalendarAssignmentStatus = "planned" | "completed" | "skipped";
 export type CalendarComplianceKind =
@@ -23,7 +24,8 @@ export type CalendarComplianceKind =
   | "unplanned";
 
 export interface CalendarActivity {
-  id: number;
+  /** Id canónico de la actividad (lib/actividades): de Strava o de intervals.icu (`i…`). */
+  id: string;
   name: string | null;
   sport_type: string | null;
   discipline_code: DisciplineCode | null;
@@ -123,15 +125,6 @@ interface RawAssignment {
   } | null;
 }
 
-interface RawActivity {
-  id: number;
-  name: string | null;
-  sport_type: string | null;
-  start_date_local: string;
-  moving_time_s: number | null;
-  distance_m: number | null;
-  matched_assignment_id: string | null;
-}
 
 function computeCompliance(
   status: CalendarAssignmentStatus,
@@ -234,23 +227,25 @@ export async function fetchCalendarMonthOrThrow(
     .gte("scheduled_date", first)
     .lte("scheduled_date", last);
 
-  let activitiesQuery = supabase
-    .from("strava_activities")
-    .select(
-      "id, name, sport_type, start_date_local, moving_time_s, distance_m, matched_assignment_id",
-    )
-    .gte("start_date_local", `${first}T00:00:00`)
-    .lte("start_date_local", `${last}T23:59:59`);
-  if (athleteId) activitiesQuery = activitiesQuery.eq("athlete_id", athleteId);
+  // Las ACTIVIDADES del mes, de cualquier fuente (Strava o intervals.icu), ya
+  // fundidas: la misma sesión por las dos vías sale una vez. Sin atleta
+  // resuelto no hay a quién leer: mes sin actividades (RLS tampoco daría nada).
+  const actividadesPromise = athleteId
+    ? leerActividades(supabase as ClienteActividades, {
+        athleteIds: [athleteId],
+        desde: first,
+        hasta: last,
+      })
+    : Promise.resolve({ ok: true as const, actividades: [] });
 
-  const [aRes, sRes] = await Promise.all([assignmentsQuery, activitiesQuery]);
+  const [aRes, sRes] = await Promise.all([assignmentsQuery, actividadesPromise]);
 
   if (aRes.error) throw new Error(aRes.error.message);
-  if (sRes.error) throw new Error(sRes.error.message);
+  if (!sRes.ok) throw new Error(sRes.error);
 
   const activitiesByAssignment = new Map<string, CalendarActivity[]>();
   const looseByDate = new Map<string, CalendarActivity[]>();
-  for (const a of (sRes.data ?? []) as RawActivity[]) {
+  for (const a of [...sRes.actividades].reverse()) {
     const lite: CalendarActivity = {
       id: a.id,
       name: a.name,

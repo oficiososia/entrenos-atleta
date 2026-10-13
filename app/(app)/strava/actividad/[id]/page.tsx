@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import {
   Activity,
   ArrowLeft,
@@ -64,6 +64,10 @@ import { detectIntervals } from "@/lib/strava/intervals-detect";
 import { getUmbralesVigentes } from "@/lib/athlete/zones-queries";
 import { comoRegistroClima } from "@/lib/strava/weather-view";
 import { requireAthlete } from "@/lib/auth";
+import { etiquetaOrigen, type Actividad } from "@/lib/actividades/fusion";
+import { leerActividad, type ClienteActividades } from "@/lib/actividades/leer";
+import { traerDetalleIcu } from "@/lib/intervals-icu/detalle";
+import { getIcuToken } from "@/lib/intervals-icu/rpc";
 import {
   isValidStructure,
   type WorkoutStructure,
@@ -80,44 +84,13 @@ import { SportIcon, SPORT_BG, SPORT_COLOR } from "@/components/icons/sport";
 
 import styles from "@/components/strava/strava.module.css";
 
-interface ActivityFull {
-  id: number;
-  name: string | null;
-  sport_type: string | null;
-  start_date_local: string;
-  distance_m: number | null;
-  moving_time_s: number | null;
-  elapsed_time_s: number | null;
-  total_elevation_gain: number | null;
-  average_speed_ms: number | null;
-  max_speed: number | null;
-  average_cadence: number | null;
-  average_swim_cadence: number | null;
-  pool_length: number | null;
-  device_watts: boolean | null;
-  average_heartrate: number | null;
-  max_heartrate: number | null;
-  average_watts: number | null;
-  weighted_average_watts: number | null;
-  max_watts: number | null;
-  kilojoules: number | null;
-  calories: number | null;
-  has_heartrate: boolean | null;
-  trainer: boolean | null;
-  commute: boolean | null;
-  description: string | null;
-  suffer_score: number | null;
-  device_name: string | null;
-  map_polyline: string | null;
-  matched_assignment_id: string | null;
-  /**
-   * `unknown` a propósito: `database.types.ts` todavía no conoce esta
-   * columna (ver la nota grande en `lib/strava/weather-capture.ts`), así que
-   * el `select` de abajo la trae igualmente pero sin tipar. Se valida con
-   * `comoRegistroClima` antes de tratarla como `RegistroClimaActividad`.
-   */
-  weather: unknown;
-}
+/**
+ * LA ACTIVIDAD, de cualquier fuente (`lib/actividades`): la de Strava con lo
+ * que aporte su gemela de intervals.icu, o la que solo llega por intervals.icu.
+ * El clima (`weather`) es solo de Strava y va como `unknown`: se valida con
+ * `comoRegistroClima` antes de tratarlo como `RegistroClimaActividad`.
+ */
+type ActivityFull = Actividad;
 
 interface DetailRow {
   hr_zone_buckets: ZoneBucket[] | null;
@@ -128,33 +101,68 @@ interface DetailRow {
   laps: LapRow[] | null;
 }
 
-async function fetchActivity(id: number): Promise<ActivityFull | null> {
+const TODO_EL_DETALLE = [
+  "hr_zone_buckets",
+  "power_zone_buckets",
+  "pace_zone_times",
+  "splits_metric",
+  "best_efforts",
+  "streams",
+  "laps",
+] as const;
+
+/**
+ * La actividad y su detalle, fundidos. Un fallo de consulta NO es «esta
+ * actividad no existe»: lanzar lleva al `error.tsx` de (app), que ofrece
+ * reintentar, en vez de a un 404.
+ */
+async function fetchActivity(id: string): Promise<ActivityFull | null> {
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("strava_activities")
-    .select(
-      "id, name, sport_type, start_date_local, distance_m, moving_time_s, elapsed_time_s, " +
-        "total_elevation_gain, average_speed_ms, max_speed, average_cadence, " +
-        "average_swim_cadence, pool_length, device_watts, " +
-        "average_heartrate, max_heartrate, average_watts, weighted_average_watts, " +
-        "max_watts, kilojoules, calories, has_heartrate, trainer, commute, " +
-        "description, suffer_score, device_name, map_polyline, matched_assignment_id, weather",
-    )
-    .eq("id", id)
-    .maybeSingle();
-  // Un fallo de consulta NO es «esta actividad no existe»: lanzar lleva al
-  // `error.tsx` de (app), que ofrece reintentar, en vez de a un 404.
-  if (error) {
-    console.error("[actividad] strava_activities", error);
+  const r = await leerActividad(supabase as ClienteActividades, id, {
+    completa: true,
+    detalle: TODO_EL_DETALLE,
+  });
+  if (!r.ok) {
+    console.error("[actividad] lectura", r.error);
     throw new Error("No hemos podido cargar esta actividad.");
   }
-  if (!data) return null;
-  return data as unknown as ActivityFull;
+  return r.actividad;
+}
+
+/** El detalle, o `null` si ninguna fuente tiene NADA guardado todavía. */
+function detalleDe(a: ActivityFull): DetailRow | null {
+  const d = a.detalle;
+  if (!d) return null;
+  const vacio = Object.values(d).every((v) => v == null || (Array.isArray(v) && v.length === 0));
+  return vacio ? null : (d as unknown as DetailRow);
+}
+
+/**
+ * Sin detalle guardado, se pide a la fuente que lo tenga: a Strava si la
+ * actividad tiene fila de Strava (como siempre), y a intervals.icu si solo
+ * llega por allí (con el permiso del atleta). Devuelve si se trajo algo.
+ */
+async function traerDetalleQueFalta(a: ActivityFull, athleteId: string): Promise<boolean> {
+  if (a.strava_id != null) {
+    const r = await fetchAndStoreActivityDetail(a.strava_id);
+    if (r.ok) return true;
+  }
+  if (a.intervals_id) {
+    const token = await getIcuToken(athleteId);
+    if (!token) return false;
+    const r = await traerDetalleIcu({
+      supabase: (await createClient()) as ClienteActividades,
+      icuActivityId: a.intervals_id,
+      credential: { kind: "athlete-token", accessToken: token },
+    });
+    return r.ok;
+  }
+  return false;
 }
 
 /**
  * Carga la `WorkoutStructure` del entreno emparejado con esta actividad
- * (vía `strava_activities.matched_assignment_id` → `workout_assignments.workout_id`
+ * (vía `matched_assignment_id` de su fuente → `workout_assignments.workout_id`
  * → `workouts.structure`). Devuelve null si no hay match o la estructura no es
  * válida.
  *
@@ -182,27 +190,6 @@ async function fetchMatchedStructure(
   return isValidStructure(structure) ? (structure as WorkoutStructure) : null;
 }
 
-/**
- * `null` = no hay detalle guardado, y entonces la página lo pide a Strava.
- * Un FALLO de consulta lanza: confundirlo con «no hay detalle» gastaría cuota
- * de la API de Strava en traer algo que quizá ya está guardado.
- */
-async function fetchDetail(id: number): Promise<DetailRow | null> {
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("strava_activity_details")
-    .select(
-      "hr_zone_buckets, power_zone_buckets, splits_metric, best_efforts, streams, laps",
-    )
-    .eq("activity_id", id)
-    .maybeSingle();
-  if (error) {
-    console.error("[actividad] strava_activity_details", error);
-    throw new Error("No hemos podido cargar el detalle de esta actividad.");
-  }
-  return (data as DetailRow) ?? null;
-}
-
 type TabKey = "resumen" | "zonas" | "splits" | "vueltas" | "mapa";
 
 const TAB_LABELS: Record<TabKey, string> = {
@@ -221,35 +208,35 @@ export default async function ActivityDetailPage({
   searchParams: Promise<{ tab?: string }>;
 }) {
   const { id } = await params;
-  const numericId = Number(id);
-  if (!Number.isFinite(numericId)) notFound();
+  // Id canónico: el de Strava (dígitos) o el de intervals.icu (`i` + dígitos).
+  if (!/^i?\d+$/.test(id)) notFound();
 
-  // Lanzamos fetchActivity y fetchDetail en paralelo (son independientes). Si
-  // no llega detail, hacemos el fallback `fetchAndStoreActivityDetail` de forma
-  // secuencial — ese path es excepcional y necesita el resultado.
-  const [firstActivity, firstDetail] = await Promise.all([
-    fetchActivity(numericId),
-    fetchDetail(numericId),
-  ]);
+  const firstActivity = await fetchActivity(id);
   if (!firstActivity) notFound();
+  // Pedida por el id de intervals.icu de una sesión que también está en
+  // Strava: la actividad es UNA, con el id de Strava.
+  if (firstActivity.id !== id) redirect(`/strava/actividad/${firstActivity.id}`);
 
   let activity: ActivityFull = firstActivity;
-  let detail: DetailRow | null = firstDetail;
+  let detail: DetailRow | null = detalleDe(firstActivity);
 
+  // Sin detalle guardado: se pide a su fuente (camino excepcional) y se relee.
   if (!detail) {
-    const r = await fetchAndStoreActivityDetail(numericId);
-    if (r.ok) {
-      const [refetchedActivity, refetchedDetail] = await Promise.all([
-        fetchActivity(numericId),
-        fetchDetail(numericId),
-      ]);
-      activity = refetchedActivity ?? activity;
-      detail = refetchedDetail;
+    const athleteParaDetalle = await requireAthlete();
+    if (await traerDetalleQueFalta(activity, athleteParaDetalle.id)) {
+      activity = (await fetchActivity(id)) ?? activity;
+      detail = detalleDe(activity);
     }
   }
 
   const cfg = getSportConfig(activity.sport_type);
-  const stravaUrl = `https://www.strava.com/activities/${activity.id}`;
+  // Enlaces a cada fuente que la tiene (y un rótulo discreto del origen).
+  const stravaUrl =
+    activity.strava_id != null ? `https://www.strava.com/activities/${activity.strava_id}` : null;
+  const intervalsUrl = activity.intervals_id
+    ? `https://intervals.icu/activities/${activity.intervals_id}`
+    : null;
+  const origen = etiquetaOrigen(activity);
 
   // `null` es el caso normal para media app: rodillo, piscina, o actividad
   // anterior a que se empezara a capturar clima. `comoRegistroClima` también
@@ -480,6 +467,7 @@ export default async function ActivityDetailPage({
                 {formatDateLong(activity.start_date_local)} ·{" "}
                 {formatTimeShort(activity.start_date_local)}
                 {activity.device_name && <> · {activity.device_name}</>}
+                <> · Vía {origen}</>
                 {cfg.showSwimLengths && activity.pool_length && (
                   <> · Piscina {Math.round(activity.pool_length)}m</>
                 )}
@@ -877,21 +865,36 @@ export default async function ActivityDetailPage({
             styles.acciones,
           )}
         >
-          <a
-            href={stravaUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-md bg-[color:var(--color-brand)] px-6 text-base font-medium text-white transition-colors duration-150 hover:bg-[color:var(--color-brand-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-brand)] focus-visible:ring-offset-2"
-          >
-            Ver en Strava
-            <ExternalLink className="size-4" aria-hidden />
-          </a>
-          <form action={`/api/strava/activity/${activity.id}/sync`} method="POST">
-            <Button type="submit" variant="outline" size="lg" formAware>
-              <RefreshCcw className="size-4" aria-hidden />
-              Re-sincronizar
-            </Button>
-          </form>
+          {stravaUrl && (
+            <a
+              href={stravaUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-md bg-[color:var(--color-brand)] px-6 text-base font-medium text-white transition-colors duration-150 hover:bg-[color:var(--color-brand-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-brand)] focus-visible:ring-offset-2"
+            >
+              Ver en Strava
+              <ExternalLink className="size-4" aria-hidden />
+            </a>
+          )}
+          {intervalsUrl && (
+            <a
+              href={intervalsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-md border border-[color:var(--color-border)] px-6 text-base font-medium text-[color:var(--color-fg)] transition-colors duration-150 hover:bg-[color:var(--color-surface-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-brand)] focus-visible:ring-offset-2"
+            >
+              Ver en intervals.icu
+              <ExternalLink className="size-4" aria-hidden />
+            </a>
+          )}
+          {activity.strava_id != null && (
+            <form action={`/api/strava/activity/${activity.strava_id}/sync`} method="POST">
+              <Button type="submit" variant="outline" size="lg" formAware>
+                <RefreshCcw className="size-4" aria-hidden />
+                Re-sincronizar
+              </Button>
+            </form>
+          )}
         </div>
       </div>
     </Page>

@@ -3,6 +3,11 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { stravaFetch } from "./client";
 import type { ZoneBucket } from "./zones";
+import {
+  compactarStreams,
+  SERIES_STREAMS,
+  type StreamsCompactos,
+} from "@/lib/actividades/streams";
 
 /* -------------------------------------------------------------------------- */
 /* Tipos parciales de la API de Strava                                        */
@@ -51,80 +56,18 @@ interface StravaAthleteStats {
   biggest_climb_elevation_gain?: number | null;
 }
 
-/* -------------------------------------------------------------------------- */
-/* Resampler de streams (a 1s buckets para curva MMP idéntica a Strava)      */
-/* -------------------------------------------------------------------------- */
-
-const BUCKET_SECONDS = 1;
-const STREAM_KEYS = [
-  "time",
-  "heartrate",
-  "watts",
-  "velocity_smooth",
-  "altitude",
-  "cadence",
-  "grade_smooth",
-] as const;
-
-type StreamKey = (typeof STREAM_KEYS)[number];
-
-interface CompactStreams {
-  bucket_s: number;
-  sampled_at_s: number[];
-  heartrate?: number[];
-  watts?: number[];
-  velocity_smooth?: number[];
-  altitude?: number[];
-  cadence?: number[];
-  grade_smooth?: number[];
-}
-
-/** Promedia los streams en bloques de BUCKET_SECONDS (drop nulls). */
-function resampleStreams(
-  raw: StravaStreamsResponse,
-): CompactStreams | null {
-  const time = raw["time"]?.data;
-  if (!time || time.length === 0) return null;
-
-  // Construye buckets por t y promedia el resto.
-  const buckets: number[] = [];
-  const seenKeys: StreamKey[] = STREAM_KEYS.filter(
-    (k) => k !== "time" && raw[k]?.data?.length === time.length,
-  );
-  const acc: Record<string, { sum: number; count: number }[]> = {};
-  for (const k of seenKeys) acc[k] = [];
-
-  let currentBucket = -1;
-  for (let i = 0; i < time.length; i++) {
-    const t = time[i];
-    const b = Math.floor(t / BUCKET_SECONDS);
-    if (b !== currentBucket) {
-      buckets.push(b * BUCKET_SECONDS);
-      for (const k of seenKeys) acc[k].push({ sum: 0, count: 0 });
-      currentBucket = b;
-    }
-    const last = buckets.length - 1;
-    for (const k of seenKeys) {
-      const v = raw[k]!.data[i];
-      if (typeof v === "number" && !Number.isNaN(v)) {
-        acc[k][last].sum += v;
-        acc[k][last].count += 1;
-      }
-    }
+/**
+ * Los streams de Strava (`key_by_type`: `{ heartrate: { data } }`) compactados
+ * a 1 s con el compactador COMÚN a las dos fuentes (`lib/actividades/streams.ts`):
+ * los de intervals.icu salen con la misma forma, y la curva de potencia, el
+ * sparkline y la gráfica no distinguen de dónde vienen.
+ */
+function resampleStreams(raw: StravaStreamsResponse): StreamsCompactos | null {
+  const crudo: Record<string, number[]> = {};
+  for (const [k, v] of Object.entries(raw)) {
+    if (Array.isArray(v?.data)) crudo[k] = v.data;
   }
-
-  const out: CompactStreams = {
-    bucket_s: BUCKET_SECONDS,
-    sampled_at_s: buckets,
-  };
-  const writable = out as unknown as Record<string, unknown>;
-  for (const k of seenKeys) {
-    const avg = acc[k].map((b) =>
-      b.count > 0 ? +(b.sum / b.count).toFixed(2) : Number.NaN,
-    );
-    writable[k] = avg;
-  }
-  return out;
+  return compactarStreams(crudo);
 }
 
 /* -------------------------------------------------------------------------- */
@@ -152,7 +95,7 @@ export async function fetchAndStoreActivityDetail(
         },
       ),
       stravaFetch<StravaStreamsResponse>(
-        `/activities/${activityId}/streams?keys=time,heartrate,watts,velocity_smooth,altitude,cadence,grade_smooth&key_by_type=true`,
+        `/activities/${activityId}/streams?keys=time,${SERIES_STREAMS.join(",")}&key_by_type=true`,
       ).catch((e) => {
         console.warn("[strava.detail] streams", activityId, e);
         return {} as StravaStreamsResponse;

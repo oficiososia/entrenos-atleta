@@ -21,6 +21,9 @@ import {
   type StrengthItem,
 } from "@/lib/athlete/strength";
 import { computeVerdict, type Verdict } from "@/lib/strava/match";
+import type { Actividad } from "@/lib/actividades/fusion";
+import type { Fuente } from "@/lib/actividades/reglas";
+import { leerActividades, type ClienteActividades } from "@/lib/actividades/leer";
 
 export type AssignmentStatus = "planned" | "completed" | "skipped";
 export type AthleteFeeling =
@@ -30,8 +33,13 @@ export type AthleteFeeling =
   | "good"
   | "very_good";
 
-export interface StravaActivityLite {
-  id: number;
+/**
+ * Una actividad (de Strava o de intervals.icu, ya fundidas: `lib/actividades`)
+ * reducida a lo que pinta la agenda.
+ */
+export interface ActividadLite {
+  /** Id canónico: el de Strava en decimal, o el de intervals.icu (`i…`). */
+  id: string;
   name: string | null;
   sport_type: string | null;
   start_date_local: string;
@@ -45,8 +53,35 @@ export interface StravaActivityLite {
   max_watts: number | null;
   calories: number | null;
   has_heartrate: boolean | null;
-  /** TSS (training stress score) calculado en pipeline Strava — null si no aplicable. */
+  /** TSS de la actividad (lib/actividades: el nuestro, o la carga de intervals.icu). */
   tss: number | null;
+  /** De qué fuentes llega (indicador discreto de origen). */
+  fuentes: Fuente[];
+  /** Plataforma de origen según intervals.icu (GARMIN_CONNECT…), o STRAVA. */
+  origen: string | null;
+}
+
+/** La actividad fundida, reducida a lo que pinta la agenda. */
+export function aActividadLite(a: Actividad): ActividadLite {
+  return {
+    id: a.id,
+    name: a.name,
+    sport_type: a.sport_type,
+    start_date_local: a.start_date_local,
+    distance_m: a.distance_m,
+    moving_time_s: a.moving_time_s,
+    total_elevation_gain: a.total_elevation_gain,
+    average_speed_ms: a.average_speed_ms,
+    average_heartrate: a.average_heartrate,
+    max_heartrate: a.max_heartrate,
+    average_watts: a.average_watts,
+    max_watts: a.max_watts,
+    calories: a.calories,
+    has_heartrate: a.has_heartrate,
+    tss: a.tss,
+    fuentes: a.fuentes,
+    origen: a.origen,
+  };
 }
 
 export type ComplianceKind =
@@ -85,8 +120,8 @@ export interface AthleteAssignment {
    */
   strength: StrengthItem[];
   planned: PlannedTotals | null;
-  strava_matches: Array<{
-    activity: StravaActivityLite;
+  actividades_emparejadas: Array<{
+    activity: ActividadLite;
     verdict: Verdict;
   }>;
   compliance: ComplianceState;
@@ -133,36 +168,16 @@ interface RawAssignment {
   strength_session_items: RawStrengthItem[] | null;
 }
 
-/**
- * Columnas de `strava_activities` que pide la agenda.
- *
- * SIN el embed `strava_activity_details ( hr_zone_buckets )` que había aquí, y
- * conviene saber por qué antes de volver a ponerlo:
- *
- *   · Su ÚNICO consumidor era `computeVerdict` → `strava_matches[].verdict`.
- *   · `verdict` solo lo pinta `components/strava/verdict-badge.tsx`, y ese
- *     componente NO lo importa NINGUNA página ni componente del repo
- *     (comprobado por búsqueda de `VerdictBadge` en `app/` y `components/`).
- *     Ni «Hoy» (`components/hoy/view-model.ts` no lo toca), ni la tarjeta de
- *     `components/assignment-card.tsx`, que solo lee `moving_time_s`,
- *     `distance_m` y `average_heartrate` del match.
- *   · O sea: se pagaba un JOIN contra una tabla con RLS propia —cuya policy es
- *     un `exists` sobre `strava_activities` + `athletes`, las dos también con
- *     RLS, o sea expansión de políticas en cascada— por un dato que no llega a
- *     ningún píxel.
- *
- * `computeVerdict` SIGUE llamándose y sigue detectando el caso que sí importa
- * sin buckets (disciplina distinta, vía `sport_type`); sin ellos cae en su rama
- * ya existente y honesta: «Registrado — falta detalle de zonas para juzgar».
- *
- * SI ALGÚN DÍA SE PINTA EL VEREDICTO, que sea en el DETALLE de la actividad
- * (`/strava/actividad/[id]`, que ya carga `hr_zone_buckets` por su cuenta), no
- * en la lista: la lista multiplica el join por cada entreno de la ventana.
+/*
+ * La agenda NO pide el detalle de zonas de las actividades (antes era el embed
+ * `strava_activity_details ( hr_zone_buckets )`): su único consumidor era
+ * `computeVerdict` → `actividades_emparejadas[].verdict`, y ese veredicto no lo
+ * pinta ninguna pantalla de la lista (`VerdictBadge` no lo importa nadie en
+ * `app/` ni `components/`). `computeVerdict` sigue detectando sin buckets el
+ * caso que sí importa (disciplina distinta) y cae en su rama honesta,
+ * «Registrado — falta detalle de zonas para juzgar». Si algún día se pinta el
+ * veredicto, que sea en el DETALLE de la actividad, que ya carga sus zonas.
  */
-const ACTIVITY_FIELDS =
-  "id, name, sport_type, start_date_local, distance_m, moving_time_s, " +
-  "total_elevation_gain, average_speed_ms, average_heartrate, max_heartrate, " +
-  "average_watts, max_watts, calories, has_heartrate, tss, matched_assignment_id";
 
 /**
  * Calcula compliance comparando la actividad principal con los totales planeados.
@@ -172,7 +187,7 @@ function computeCompliance(args: {
   status: AssignmentStatus;
   scheduled_date: string;
   planned: PlannedTotals | null;
-  match: StravaActivityLite | null;
+  match: ActividadLite | null;
 }): ComplianceState {
   const { status, planned, match } = args;
 
@@ -240,10 +255,9 @@ async function loadAssignments(
 ): Promise<AthleteAssignment[]> {
   const supabase = await createClient();
 
-  // Pairing is now persistent via strava_activities.matched_assignment_id (set
-  // by the auto_match_activity_to_assignment trigger on INSERT/UPDATE). We
-  // fetch assignments first and then only the activities linked to them — no
-  // more date+discipline groupBy on the client side.
+  // El emparejado es persistente: `matched_assignment_id` de cada fuente, que
+  // pone la base (auto_match_activity_to_assignment / auto_match_intervals_activity).
+  // Primero las asignaciones y luego solo las actividades enlazadas a ellas.
   let assignmentsQuery = supabase
     .from("workout_assignments")
     .select(
@@ -282,59 +296,31 @@ async function loadAssignments(
   const rawAssignments = (assignmentsRes.data ?? []) as unknown as RawAssignment[];
   const assignmentIds = rawAssignments.map((a) => a.id);
 
-  type Joined = StravaActivityLite & {
-    matched_assignment_id: string | null;
-  };
-
-  let rawActivities: Joined[] = [];
+  // Las ACTIVIDADES emparejadas con esas asignaciones, de cualquier fuente
+  // (Strava o intervals.icu, fundidas: la misma sesión sale una vez).
+  const activitiesByAssignment = new Map<string, ActividadLite[]>();
   if (assignmentIds.length > 0) {
-    // `athlete_id` es ESTRECHAMIENTO DE ÍNDICE, no guarda: RLS ya devuelve solo
-    // las actividades del atleta. Sin él, `matched_assignment_id` (que no tiene
-    // índice) obliga a recorrer la tabla entera; nombrando `athlete_id` entra
-    // el índice `(athlete_id, start_date_local desc)` por su columna guía y el
-    // `in(...)` se resuelve sobre las filas de este atleta y nada más.
     const athleteId = await currentAthleteIdOrNull();
-    let activitiesQuery = supabase
-      .from("strava_activities")
-      .select(ACTIVITY_FIELDS)
-      .in("matched_assignment_id", assignmentIds);
-    if (athleteId) activitiesQuery = activitiesQuery.eq("athlete_id", athleteId);
-    const activitiesRes = await activitiesQuery;
-    if (activitiesRes.error) {
-      // Ver la nota de `strictActivities` arriba: para la variante tolerante
-      // este fallo NO aborta — se pierden los emparejamientos, no la agenda.
-      if (opts.strictActivities) throw new Error(activitiesRes.error.message);
-      console.error("[fetchMyAssignments] activities", activitiesRes.error);
-    } else {
-      rawActivities = (activitiesRes.data ?? []) as unknown as Joined[];
+    if (athleteId) {
+      const lectura = await leerActividades(supabase as ClienteActividades, {
+        athleteIds: [athleteId],
+        asignaciones: assignmentIds,
+      });
+      if (!lectura.ok) {
+        // Ver la nota de `strictActivities` arriba: para la variante tolerante
+        // este fallo NO aborta — se pierden los emparejamientos, no la agenda.
+        if (opts.strictActivities) throw new Error(lectura.error);
+        console.error("[fetchMyAssignments] activities", lectura.error);
+      } else {
+        for (const a of [...lectura.actividades].reverse()) {
+          const assignmentId = a.matched_assignment_id;
+          if (!assignmentId) continue;
+          const list = activitiesByAssignment.get(assignmentId) ?? [];
+          list.push(aActividadLite(a));
+          activitiesByAssignment.set(assignmentId, list);
+        }
+      }
     }
-  }
-
-  // Bucket activities by their persistent FK to the assignment.
-  const activitiesByAssignment = new Map<string, StravaActivityLite[]>();
-  for (const r of rawActivities) {
-    const assignmentId = r.matched_assignment_id;
-    if (!assignmentId) continue;
-    const lite: StravaActivityLite = {
-      id: r.id,
-      name: r.name,
-      sport_type: r.sport_type,
-      start_date_local: r.start_date_local,
-      distance_m: r.distance_m,
-      moving_time_s: r.moving_time_s,
-      total_elevation_gain: r.total_elevation_gain,
-      average_speed_ms: r.average_speed_ms,
-      average_heartrate: r.average_heartrate,
-      max_heartrate: r.max_heartrate,
-      average_watts: r.average_watts,
-      max_watts: r.max_watts,
-      calories: r.calories,
-      has_heartrate: r.has_heartrate,
-      tss: r.tss ?? null,
-    };
-    const list = activitiesByAssignment.get(assignmentId) ?? [];
-    list.push(lite);
-    activitiesByAssignment.set(assignmentId, list);
   }
 
   return rawAssignments.map<AthleteAssignment>(
@@ -368,7 +354,7 @@ async function loadAssignments(
 
       const matches = activitiesByAssignment.get(a.id) ?? [];
 
-      const strava_matches = matches.map((m) => ({
+      const actividades_emparejadas = matches.map((m) => ({
         activity: m,
         verdict: computeVerdict({
           expectedStructure: structure,
@@ -384,7 +370,7 @@ async function loadAssignments(
         }),
       }));
 
-      const primaryMatch = strava_matches[0]?.activity ?? null;
+      const primaryMatch = actividades_emparejadas[0]?.activity ?? null;
       const status =
         (a.status as AssignmentStatus | undefined) ?? "planned";
       const compliance = computeCompliance({
@@ -408,7 +394,7 @@ async function loadAssignments(
         structure,
         strength,
         planned,
-        strava_matches,
+        actividades_emparejadas,
         compliance,
       };
     },
@@ -451,22 +437,28 @@ export interface ActivitySummaryRow {
 }
 
 /**
- * Las últimas 100 actividades del atleta. Implementación única: lanza si la
- * consulta falla, para que el error no se confunda con "no hay actividades".
+ * Las últimas 100 actividades del atleta, de cualquier fuente. Implementación
+ * única: lanza si la lectura falla, para que el error no se confunda con "no
+ * hay actividades".
  */
 export async function fetchMyActivitiesForSummaryOrThrow(): Promise<
   ActivitySummaryRow[]
 > {
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("strava_activities")
-    .select(
-      "start_date_local, sport_type, distance_m, moving_time_s, total_elevation_gain",
-    )
-    .order("start_date_local", { ascending: false })
-    .limit(100);
-  if (error) throw new Error(error.message);
-  return data ?? [];
+  const athleteId = await currentAthleteIdOrNull();
+  if (!athleteId) return [];
+  const lectura = await leerActividades(supabase as ClienteActividades, {
+    athleteIds: [athleteId],
+    limite: 100,
+  });
+  if (!lectura.ok) throw new Error(lectura.error);
+  return lectura.actividades.map((a) => ({
+    start_date_local: a.start_date_local,
+    sport_type: a.sport_type,
+    distance_m: a.distance_m,
+    moving_time_s: a.moving_time_s,
+    total_elevation_gain: a.total_elevation_gain,
+  }));
 }
 
 export interface LogAssignmentParams {

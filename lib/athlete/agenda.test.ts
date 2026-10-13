@@ -109,7 +109,7 @@ function makeAssignment(
     structure: null,
     strength: [],
     planned: null,
-    strava_matches: [],
+    actividades_emparejadas: [],
     compliance: { kind: "pending", pct: null, basis: null },
   };
   return { ...base, ...overrides };
@@ -125,7 +125,7 @@ function makeActivity(
   }> = {},
 ) {
   return {
-    id: 1,
+    id: "1",
     name: "Test activity",
     sport_type: "Run",
     start_date_local: "2026-01-05T10:00:00",
@@ -140,6 +140,8 @@ function makeActivity(
     calories: null,
     has_heartrate: null,
     tss: overrides.tss ?? null,
+    fuentes: ["strava" as const],
+    origen: "STRAVA",
   };
 }
 
@@ -155,7 +157,7 @@ describe("weeklySummary — dos fuentes, dos verdades", () => {
         scheduled_date: "2026-01-06",
         status: "completed",
         title: "Fuerza",
-        strava_matches: [], // sin GPS, sin match
+        actividades_emparejadas: [], // sin GPS, sin match
       }),
     ];
 
@@ -177,7 +179,7 @@ describe("weeklySummary — dos fuentes, dos verdades", () => {
         scheduled_date: "2026-01-07",
         status: "completed",
         title: "Carrera",
-        strava_matches: [
+        actividades_emparejadas: [
           {
             activity: makeActivity({
               moving_time_s: 3600,
@@ -208,14 +210,14 @@ describe("weeklySummary — dos fuentes, dos verdades", () => {
         scheduled_date: "2026-01-05",
         status: "completed",
         title: "Fuerza",
-        strava_matches: [], // sin GPS
+        actividades_emparejadas: [], // sin GPS
       }),
       makeAssignment({
         id: "run-1",
         scheduled_date: "2026-01-07",
         status: "completed",
         title: "Carrera",
-        strava_matches: [
+        actividades_emparejadas: [
           {
             activity: makeActivity({ moving_time_s: 2700, tss: 60, distance_m: 9000, total_elevation_gain: 50 }),
             verdict: { kind: "ok", label: "ok", reasons: [], expectedZones: [] },
@@ -241,7 +243,7 @@ describe("weeklySummary — dos fuentes, dos verdades", () => {
         id: "planned-1",
         scheduled_date: "2026-01-08",
         status: "planned",
-        strava_matches: [
+        actividades_emparejadas: [
           {
             activity: makeActivity({ moving_time_s: 3600, tss: 100 }),
             verdict: { kind: "ok", label: "ok", reasons: [], expectedZones: [] },
@@ -261,7 +263,7 @@ describe("weeklySummary — dos fuentes, dos verdades", () => {
         id: "skipped-1",
         scheduled_date: "2026-01-09",
         status: "skipped",
-        strava_matches: [],
+        actividades_emparejadas: [],
       }),
     ];
 
@@ -276,7 +278,7 @@ describe("weeklySummary — dos fuentes, dos verdades", () => {
         id: "outside",
         scheduled_date: "2026-01-12", // fuera de WEEK (2026-01-05 a 11)
         status: "completed",
-        strava_matches: [],
+        actividades_emparejadas: [],
       }),
     ];
 
@@ -286,9 +288,9 @@ describe("weeklySummary — dos fuentes, dos verdades", () => {
 
   it("múltiples sesiones de fuerza en la misma semana acumulan en count correctamente", () => {
     const items: AthleteAssignment[] = [
-      makeAssignment({ id: "f1", scheduled_date: "2026-01-06", status: "completed", strava_matches: [] }),
-      makeAssignment({ id: "f2", scheduled_date: "2026-01-09", status: "completed", strava_matches: [] }),
-      makeAssignment({ id: "f3", scheduled_date: "2026-01-11", status: "completed", strava_matches: [] }),
+      makeAssignment({ id: "f1", scheduled_date: "2026-01-06", status: "completed", actividades_emparejadas: [] }),
+      makeAssignment({ id: "f2", scheduled_date: "2026-01-09", status: "completed", actividades_emparejadas: [] }),
+      makeAssignment({ id: "f3", scheduled_date: "2026-01-11", status: "completed", actividades_emparejadas: [] }),
     ];
 
     const result = weeklySummary(items, WEEK);
@@ -302,7 +304,7 @@ describe("weeklySummary — dos fuentes, dos verdades", () => {
         id: "r1",
         scheduled_date: "2026-01-07",
         status: "completed",
-        strava_matches: [
+        actividades_emparejadas: [
           {
             activity: makeActivity({ tss: 84.6 }),
             verdict: { kind: "ok", label: "ok", reasons: [], expectedZones: [] },

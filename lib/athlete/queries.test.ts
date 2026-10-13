@@ -18,6 +18,8 @@ import { describe, it, expect, vi, beforeEach, type Mock } from "vitest";
  */
 
 vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }));
+// Las actividades se leen por atleta (lib/actividades/leer.ts): uno resuelto.
+vi.mock("@/lib/auth", () => ({ currentAthleteIdOrNull: vi.fn(async () => "ath-1") }));
 
 import {
   logAssignment,
@@ -132,6 +134,7 @@ function makeChain(result: QueryResult) {
     "lte",
     "order",
     "limit",
+    "range",
     "maybeSingle",
     "in",
     "eq",
@@ -149,6 +152,15 @@ function makeChain(result: QueryResult) {
     reject: (e: unknown) => unknown,
   ) => Promise.resolve(result).then(resolve, reject);
   return chain;
+}
+
+/** Instala un cliente cuyo `from(tabla)` responde lo que diga `porTabla` (vacío si no lo dice). */
+function installPorTabla(porTabla: Record<string, QueryResult>) {
+  const from = vi.fn((tabla: string) => makeChain(porTabla[tabla] ?? { data: [], error: null }));
+  vi.mocked(createClient).mockResolvedValue(
+    { from } as unknown as Awaited<ReturnType<typeof createClient>>,
+  );
+  return { from };
 }
 
 /** Instala un cliente cuyo `from()` siempre devuelve `chain`. */
@@ -186,7 +198,8 @@ describe("fetchMyAssignmentsOrThrow", () => {
 /**
  * `fetchMyAssignments` y `fetchMyAssignmentsOrThrow` comparten una única
  * implementación (`loadAssignments`), y el ÚNICO punto en que difieren es qué
- * hacen si falla la SEGUNDA query, la de `strava_activities`:
+ * hacen si falla la SEGUNDA lectura, la de las actividades (Strava o
+ * intervals.icu, `lib/actividades/leer.ts`):
  *
  *   - la tolerante sigue adelante y devuelve las asignaciones sin matches,
  *   - la `OrThrow` lanza, porque su contrato es "todo fallo de BD es visible".
@@ -210,17 +223,12 @@ describe("fetchMyAssignments vs OrThrow cuando falla SOLO la query de actividade
     strength_session_items: null,
   };
 
-  /** 1ª llamada a `from()` → assignments OK; 2ª → actividades con error. */
+  /** assignments OK; actividades (cualquiera de sus dos fuentes) con error. */
   function installActivitiesFailure() {
-    let call = 0;
-    const from = vi.fn(() => {
-      call++;
-      if (call === 1) return makeChain({ data: [ASSIGNMENT_ROW], error: null });
-      return makeChain({ data: null, error: { message: "activities boom" } });
+    installPorTabla({
+      workout_assignments: { data: [ASSIGNMENT_ROW], error: null },
+      strava_activities: { data: null, error: { message: "activities boom" } },
     });
-    vi.mocked(createClient).mockResolvedValue(
-      { from } as unknown as Awaited<ReturnType<typeof createClient>>,
-    );
   }
 
   it("la tolerante SIGUE devolviendo las asignaciones (no `[]`), sin matches", async () => {
@@ -230,10 +238,10 @@ describe("fetchMyAssignments vs OrThrow cuando falla SOLO la query de actividade
 
     expect(result).toHaveLength(1);
     expect(result[0].id).toBe("asg-1");
-    expect(result[0].strava_matches).toEqual([]);
+    expect(result[0].actividades_emparejadas).toEqual([]);
     expect(console.error).toHaveBeenCalledWith(
       "[fetchMyAssignments] activities",
-      expect.objectContaining({ message: "activities boom" }),
+      expect.stringContaining("activities boom"),
     );
   });
 
@@ -302,17 +310,35 @@ describe("fetchMyActivitiesForSummaryOrThrow", () => {
   });
 
   it("devuelve los datos cuando la BD no falla", async () => {
-    const rows = [
-      {
-        start_date_local: "2026-01-10T08:00:00",
-        sport_type: "Run",
-        distance_m: 10000,
-        moving_time_s: 3600,
-        total_elevation_gain: 50,
-      },
-    ];
-    installChain({ data: rows, error: null });
+    const resumen = {
+      start_date_local: "2026-01-10T08:00:00",
+      sport_type: "Run",
+      distance_m: 10000,
+      moving_time_s: 3600,
+      total_elevation_gain: 50,
+    };
+    installPorTabla({
+      strava_activities: { data: [{ id: 1, athlete_id: "ath-1", ...resumen }], error: null },
+    });
     const result = await fetchMyActivitiesForSummaryOrThrow();
-    expect(result).toEqual(rows);
+    expect(result).toEqual([resumen]);
+  });
+
+  it("cuenta las de intervals.icu y la misma sesión por las dos vías UNA vez", async () => {
+    const base = { athlete_id: "ath-1", sport_type: "Run", distance_m: 10000, moving_time_s: 3600, total_elevation_gain: 50 };
+    installPorTabla({
+      strava_activities: { data: [{ id: 1, start_date_local: "2026-01-10T08:00:00+00:00", ...base }], error: null },
+      intervals_activities: {
+        data: [
+          // La misma carrera, desde el reloj.
+          { id: "i1", athlete_id: "ath-1", type: "Run", start_date_local: "2026-01-10T08:01:00+00:00", moving_time_s: 3580 },
+          // Un nado que solo está en intervals.icu.
+          { id: "i2", athlete_id: "ath-1", type: "Swim", start_date_local: "2026-01-11T19:00:00+00:00", moving_time_s: 1800, distance_m: 2000 },
+        ],
+        error: null,
+      },
+    });
+    const result = await fetchMyActivitiesForSummaryOrThrow();
+    expect(result.map((r) => r.sport_type)).toEqual(["Swim", "Run"]);
   });
 });

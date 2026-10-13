@@ -28,9 +28,12 @@ import {
 } from "@/lib/strava/format";
 import type { ActivitySparkline } from "@/lib/strava/sparkline";
 import { PairModal } from "@/components/strava/pair-modal";
+import { etiquetaOrigen } from "@/lib/actividades/fusion";
+import type { Fuente } from "@/lib/actividades/reglas";
 
 export interface ActivityForCard {
-  id: number;
+  /** Id canónico (lib/actividades): el de Strava en decimal, o el de intervals.icu (`i…`). */
+  id: string;
   name: string | null;
   sport_type: string | null;
   start_date_local: string;
@@ -46,6 +49,10 @@ export interface ActivityForCard {
   has_heartrate: boolean | null;
   matched_assignment_id?: string | null;
   manual_pair?: boolean | null;
+  /** De qué fuentes llega (indicador discreto de origen al pie de la tarjeta). */
+  fuentes?: Fuente[];
+  /** Plataforma de origen según intervals.icu (GARMIN_CONNECT…), o STRAVA. */
+  origen?: string | null;
   /**
    * Perfil real de la actividad (FC/potencia/velocidad), ya reducido a un
    * puñado de puntos en el servidor — ver lib/strava/sparkline.ts y
@@ -251,9 +258,9 @@ export function ActivityCard({
         )}
       </div>
 
-      {/* Footer: emparejamiento manual */}
+      {/* Footer: de dónde llega (discreto) + emparejamiento manual */}
       <footer
-        className="flex items-center justify-end"
+        className="flex items-center justify-between gap-2"
         onClick={(e) => {
           // The card may be inside a <Link>; stop the bubble so opening the
           // modal doesn't navigate to the activity detail.
@@ -261,6 +268,11 @@ export function ActivityCard({
           e.stopPropagation();
         }}
       >
+        <span className="truncate text-[11px] text-[color:var(--color-fg-subtle)]">
+          {activity.fuentes && activity.fuentes.length > 0
+            ? `Vía ${etiquetaOrigen({ fuentes: activity.fuentes, origen: activity.origen ?? null })}`
+            : null}
+        </span>
         <PairModal
           activityId={activity.id}
           activityDateIso={activity.start_date_local}

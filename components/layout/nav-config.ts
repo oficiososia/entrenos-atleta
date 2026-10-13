@@ -96,7 +96,7 @@ export const NAV_PRINCIPAL: NavItem[] = [
  */
 export const NAV_MAS: NavItem[] = [
   { id: "zonas", href: "/zonas", label: "Zonas", icon: Gauge },
-  { id: "strava", href: "/strava", label: "Strava", icon: Activity },
+  { id: "strava", href: "/strava", label: "Actividades", icon: Activity },
   {
     id: "mi-semana",
     href: "/mi-semana",

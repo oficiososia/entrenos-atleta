@@ -244,7 +244,7 @@ export function weeklySummary(
     // Cumplimiento: se cuenta por declaración del atleta, sin match requerido.
     count++;
     // Métricas medidas: solo del match de Strava. Sin match → aportación 0.
-    const m = a.strava_matches[0]?.activity;
+    const m = a.actividades_emparejadas[0]?.activity;
     if (m) {
       time_s += m.moving_time_s ?? 0;
       elev_m += m.total_elevation_gain ?? 0;
@@ -339,7 +339,7 @@ export function weekLoad(
     let s = 0;
     for (const a of items) {
       if (a.scheduled_date !== iso) continue;
-      const m = a.strava_matches[0]?.activity;
+      const m = a.actividades_emparejadas[0]?.activity;
       if (m?.moving_time_s) {
         s += m.moving_time_s;
       } else if (a.status !== "skipped" && a.planned?.duration_s) {

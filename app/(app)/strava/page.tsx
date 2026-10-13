@@ -164,12 +164,16 @@ export default async function StravaPage({
   // El athlete se lee FUERA del scope cacheado (los helpers `'use cache'`
   // no pueden invocar `cookies()` indirectamente vía `createClient` SSR).
   // Pasamos `athlete.id` como argumento → forma parte de la cache key.
-  const athlete = status.connected ? await getCurrentAthlete() : null;
+  // Las actividades se piden SIEMPRE, esté o no conectado Strava: llegan de
+  // cualquier fuente (Strava o intervals.icu, `lib/actividades`), y un atleta
+  // sin Strava que entrena con su Garmin vía intervals.icu tiene que verlas
+  // igual. Los totales de la cuenta, en cambio, son de Strava.
+  const athlete = await getCurrentAthlete();
   const [activities, stats, pmc] =
-    status.connected && athlete
+    athlete
       ? await Promise.all([
           getActivitiesForAthlete(athlete.id),
-          getAthleteStatsForAthlete(athlete.id),
+          status.connected ? getAthleteStatsForAthlete(athlete.id) : Promise.resolve(null),
           // 90 días A LA VISTA. El histórico arranca siempre
           // `PMC_ARRANQUE_DIAS` atrás (dentro de `getAthletePmcForecast`): el
           // CTL de hoy es el mismo que el de la pantalla Hoy y el de su
@@ -210,7 +214,7 @@ export default async function StravaPage({
      */
     <Page>
       <h1 className="mb-6 text-2xl font-semibold text-[color:var(--color-fg)]">
-        Strava
+        Actividades
       </h1>
 
       {params.connected === "1" && !errorMsg && (
@@ -233,8 +237,7 @@ export default async function StravaPage({
       )}
 
       {status.connected ? (
-        <>
-          {/* Header de conexión */}
+          /* Header de conexión */
           <Card className="mb-6">
             <CardContent className="flex flex-col gap-3 p-4 pt-4 sm:flex-row sm:items-center sm:justify-between sm:p-5 sm:pt-5">
               <div className="flex items-center gap-3">
@@ -299,6 +302,37 @@ export default async function StravaPage({
               </div>
             </CardContent>
           </Card>
+      ) : (
+        /* Sin Strava: una tarjeta para conectarlo, NO en lugar de la lista —
+           las actividades pueden llegar por intervals.icu (Ajustes). */
+        <Card className="mb-6">
+          <CardContent className="flex flex-col gap-3 p-4 pt-4 sm:flex-row sm:items-center sm:justify-between sm:p-5 sm:pt-5">
+            <div className="flex items-center gap-3">
+              <div className="flex size-10 items-center justify-center rounded-lg bg-[color:var(--color-surface-2)]">
+                <Zap className="size-5 text-[color:var(--color-fg-muted)]" aria-hidden />
+              </div>
+              <div>
+                <p className="text-sm font-medium text-[color:var(--color-fg)]">
+                  Strava no está conectado
+                </p>
+                <p className="text-xs text-[color:var(--color-fg-subtle)]">
+                  Tus actividades también llegan desde tu reloj por intervals.icu (Ajustes).
+                </p>
+              </div>
+            </div>
+            <a
+              href="/api/strava/authorize"
+              className={cn(
+                "inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-md px-4 text-sm font-medium transition-colors duration-150 lg:h-9",
+                "bg-[color:var(--color-brand)] text-white hover:bg-[color:var(--color-brand-hover)]",
+              )}
+            >
+              <Zap className="size-4" aria-hidden />
+              Conectar con Strava
+            </a>
+          </CardContent>
+        </Card>
+      )}
 
           {/* Totales de la cuenta y resumen de la semana, lado a lado desde los
               640px. Son dos tarjetas de la misma familia —cifras grandes en
@@ -461,7 +495,7 @@ export default async function StravaPage({
                 <EmptyState
                   icon={<Zap className="size-6" aria-hidden />}
                   title="Sin actividades todavía"
-                  description="Pulsa «Sincronizar» para traer tus actividades desde Strava."
+                  description="Sincroniza Strava aquí o intervals.icu en Ajustes para traer tus actividades."
                 />
               ) : (
                 <EmptyState
@@ -492,26 +526,6 @@ export default async function StravaPage({
               </ul>
             )}
           </section>
-        </>
-      ) : (
-        <EmptyState
-          icon={<Zap className="size-6" aria-hidden />}
-          title="Conecta con Strava"
-          description="Conecta tu cuenta de Strava para que tus actividades aparezcan junto a los entrenos que te asigna tu entrenador. Permisos: leer tus actividades (incluidas privadas). Puedes desconectar cuando quieras."
-          action={
-            <a
-              href="/api/strava/authorize"
-              className={cn(
-                "inline-flex h-9 cursor-pointer items-center justify-center gap-2 rounded-md px-4 text-sm font-medium transition-colors duration-150",
-                "bg-[color:var(--color-brand)] text-white hover:bg-[color:var(--color-brand-hover)]",
-              )}
-            >
-              <Zap className="size-4" aria-hidden />
-              Conectar con Strava
-            </a>
-          }
-        />
-      )}
     </Page>
   );
 }

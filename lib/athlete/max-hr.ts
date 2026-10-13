@@ -32,7 +32,7 @@ import { sportToDiscipline } from "@/lib/strava/discipline";
  * como argumento). Mismo criterio que `threshold-proposal.ts`.
  */
 
-/** Lo mínimo que hace falta de una fila de `strava_activities`. */
+/** Lo mínimo que hace falta de una actividad (de cualquier fuente: lib/actividades). */
 export interface ActividadConPulso {
   sportType: string | null;
   maxHeartrate: number | null;
@@ -156,7 +156,7 @@ function restarMeses(desde: Date, meses: number): Date {
 /**
  * Estima el pulso máximo por disciplina.
  *
- * @param actividades filas de `strava_activities` (cualquier orden).
+ * @param actividades las actividades del atleta, de cualquier fuente (cualquier orden).
  * @param hoy         el «ahora» del llamante — nunca `new Date()` aquí dentro,
  *                    para que el módulo sea testeable y determinista.
  */

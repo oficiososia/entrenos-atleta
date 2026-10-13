@@ -12,6 +12,7 @@ import {
 
 import { requireAthlete } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { leerActividades, type ClienteActividades } from "@/lib/actividades/leer";
 import { Page } from "@/components/layout/layouts";
 import { Card, CardContent } from "@/components/ui/card";
 import chartStyles from "@/components/strava/strava.module.css";
@@ -58,9 +59,9 @@ function parseRangeParam(v: string | undefined): RangeKey | null {
 }
 
 /**
- * Fecha (ISO) de la actividad más reciente del atleta, o `null` si no tiene
- * ninguna sincronizada. Una sola fila (`limit(1)`, solo `start_date_local`)
- * — así elegimos el periodo por defecto sin disparar el agregado de zonas
+ * Fecha (ISO) de la actividad más reciente del atleta (de cualquier fuente:
+ * Strava o intervals.icu), o `null` si no tiene ninguna. Solo la más reciente
+ * (`limite: 1`) — así elegimos el periodo por defecto sin disparar el agregado de zonas
  * una vez por cada rango candidato (7/30/90/Todo); ver `pickDefaultTimeframe`.
  * La misma fecha también sirve para no confundir, en el estado vacío de
  * abajo, "nada en este filtro" con "nada en absoluto".
@@ -72,18 +73,15 @@ async function fetchLastActivityIso(
   athleteId: string,
 ): Promise<{ ok: true; iso: string | null } | { ok: false }> {
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("strava_activities")
-    .select("start_date_local")
-    .eq("athlete_id", athleteId)
-    .order("start_date_local", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  if (error) {
-    console.error("[analitica] última actividad", error);
+  const lectura = await leerActividades(supabase as ClienteActividades, {
+    athleteIds: [athleteId],
+    limite: 1,
+  });
+  if (!lectura.ok) {
+    console.error("[analitica] última actividad", lectura.error);
     return { ok: false };
   }
-  return { ok: true, iso: data?.start_date_local ?? null };
+  return { ok: true, iso: lectura.actividades[0]?.start_date_local ?? null };
 }
 
 function parseMetric(v: string | undefined): MetricKey {

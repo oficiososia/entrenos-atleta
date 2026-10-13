@@ -11,7 +11,7 @@
  */
 
 export interface BestEffortRow {
-  activity_id: number;
+  activity_id: string;
   start_date_local: string;
   best_efforts: { name: string; distance: number; moving_time: number }[] | null;
 }
@@ -20,7 +20,7 @@ export interface AggregatedBestEffort {
   name: string;
   distance_m: number;
   best_seconds: number;
-  activity_id: number;
+  activity_id: string;
   achieved_at: string;
 }
 

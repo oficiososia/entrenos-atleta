@@ -10,6 +10,8 @@ import {
 } from "@/lib/strava/detail";
 import { backfillTssForAthlete } from "@/lib/strava/metrics-backfill";
 import { stravaAthleteTag } from "@/lib/strava/cached-queries";
+import { enlazarGemelasPendientes } from "@/lib/intervals-icu/store";
+import type { ClienteActividades } from "@/lib/actividades/leer";
 import { capturarClimaDeActividad } from "@/lib/strava/weather-capture";
 import { obtenerCondicionEn } from "@/lib/meteo/open-meteo";
 import { calcularWbgt } from "@/lib/meteo/wbgt";
@@ -186,9 +188,22 @@ export async function POST(request: NextRequest) {
   // No es bloqueante: si falla no rompe el sync.
   let tssUpdated = 0;
   let tssUnscored = 0;
+  let gemelasEnlazadas = 0;
   try {
     const athlete = await getCurrentAthlete();
     if (athlete) {
+      // Si alguna de estas sesiones llegó ANTES por intervals.icu (el reloj
+      // sube a los dos sitios), se enlazan ahora: la sesión es una, y la base
+      // le pasa la asignación a la de Strava (20261013100100). La detección es
+      // la única, la de lib/actividades/fusion.ts.
+      const fechas = activities.map((x) => x.start_date_local.slice(0, 10)).sort();
+      if (fechas.length > 0) {
+        gemelasEnlazadas = await enlazarGemelasPendientes(supabase as ClienteActividades, {
+          athleteId: athlete.id,
+          oldest: fechas[0],
+          newest: fechas[fechas.length - 1],
+        });
+      }
       const r = await backfillTssForAthlete(supabase, athlete.id);
       tssUpdated = r.updated;
       tssUnscored = r.unscored;
@@ -212,6 +227,7 @@ export async function POST(request: NextRequest) {
       tss_updated: tssUpdated,
       tss_unscored: tssUnscored,
       clima_capturado: climaCapturado,
+      gemelas_intervals_enlazadas: gemelasEnlazadas,
     });
   }
   return NextResponse.redirect(

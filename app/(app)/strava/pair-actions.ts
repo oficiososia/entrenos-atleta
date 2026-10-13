@@ -5,18 +5,28 @@ import { revalidatePath, updateTag } from "next/cache";
 import { requireAthlete } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { stravaAthleteTag } from "@/lib/strava/cached-queries";
+import { esIdIntervals } from "@/lib/actividades/fusion";
+import { reEmparejarActividades } from "@/lib/actividades/emparejar";
+import {
+  esFaltaDeEsquema,
+  leerActividades,
+  type ClienteActividades,
+} from "@/lib/actividades/leer";
 
 export type PairResult = { ok: true } | { ok: false; error: string };
 
 /**
- * Pair (or unpair) a Strava activity to a `workout_assignments` row manually.
+ * Empareja (o desempareja) A MANO una actividad —de Strava o de intervals.icu,
+ * por su id canónico (`lib/actividades`)— con una `workout_assignments`.
  *
  * - If `assignmentId` is a string -> set `matched_assignment_id` AND
  *   `manual_pair = true`. The trigger will respect this on future syncs.
  *   Emparejar da la sesión por HECHA (status 'completed', completed_at = fecha
- *   de la actividad, actual_tss = su TSS) — lo hace la base, trigger
- *   `strava_activities_sincronizar_hecho` (entrenos-online, 20261011110100);
- *   desemparejar retira lo que puso el emparejado.
+ *   de la actividad, actual_tss = su TSS) — lo hace la base, triggers
+ *   `*_sincronizar_hecho` de las dos tablas (entrenos-online, 20261011110100 y
+ *   20261013100100); desemparejar retira lo que puso el emparejado.
+ * - Una de intervals.icu necesita la migración 20261013100000 (su columna
+ *   `manual_pair`); sin ella se avisa y no se toca nada.
  * - If `assignmentId` is `null` -> clear pairing and `manual_pair = false`,
  *   letting the trigger auto-pair again next time.
  *
@@ -32,11 +42,16 @@ export type PairResult = { ok: true } | { ok: false; error: string };
  * eso tiene que llegar al usuario como un fallo, no como un éxito.
  */
 export async function manuallyPairActivity(
-  activityId: number,
+  activityId: string,
   assignmentId: string | null,
 ): Promise<PairResult> {
   const athlete = await requireAthlete();
   const supabase = await createClient();
+
+  const deIntervals = esIdIntervals(activityId);
+  if (!deIntervals && !/^\d+$/.test(activityId)) {
+    return { ok: false, error: "No se pudo guardar el emparejamiento de esta actividad." };
+  }
 
   // Guard the update by athlete_id explicitly so we never let RLS leak through
   // a creative update from another session.
@@ -45,13 +60,20 @@ export async function manuallyPairActivity(
       ? { matched_assignment_id: null, manual_pair: false }
       : { matched_assignment_id: assignmentId, manual_pair: true };
 
-  const { data: touched, error } = await supabase
-    .from("strava_activities")
+  const { data: touched, error } = await (supabase as ClienteActividades)
+    .from(deIntervals ? "intervals_activities" : "strava_activities")
     .update(patch)
-    .eq("id", activityId)
+    .eq("id", deIntervals ? activityId : Number(activityId))
     .eq("athlete_id", athlete.id)
     .select("id");
 
+  if (error && esFaltaDeEsquema(error)) {
+    console.error("[manuallyPairActivity] intervals_activities sin la migración 20261013100000", error);
+    return {
+      ok: false,
+      error: "Todavía no se puede emparejar a mano una actividad que llega por intervals.icu.",
+    };
+  }
   if (error) {
     console.error("[manuallyPairActivity]", activityId, assignmentId, error);
     return { ok: false, error: error.message };
@@ -68,14 +90,11 @@ export async function manuallyPairActivity(
     };
   }
 
-  // If we just unpaired, give the trigger a chance via the SQL function so it
-  // re-pairs automatically without waiting for the next sync.
+  // Recién desemparejada: se le pide a la base que la vuelva a emparejar sola,
+  // sin esperar a la siguiente sincronización.
   if (assignmentId == null) {
-    const { error: rpcErr } = await supabase.rpc(
-      "auto_match_activity_to_assignment",
-      { p_activity_id: activityId },
-    );
-    if (rpcErr) console.warn("[manuallyPairActivity] rematch", rpcErr.message);
+    const r = await reEmparejarActividades(supabase as ClienteActividades, athlete.id, [activityId]);
+    if (!r.ok) console.warn("[manuallyPairActivity] rematch", r.error);
   }
 
   // Server Action → read-your-own-writes: `updateTag` expira el cache
@@ -97,7 +116,7 @@ export interface CandidateAssignment {
   scheduled_time: string | null;
   title: string;
   discipline_code: string | null;
-  /** True if there is already another Strava activity paired to it. */
+  /** True si ya tiene otra actividad emparejada (de cualquier fuente). */
   is_taken: boolean;
 }
 
@@ -166,20 +185,20 @@ export async function fetchPairingCandidates(
   }
   if (!data) return { ok: true, candidates: [] };
 
-  // Find which assignments already have an activity matched to them.
+  // Qué asignaciones tienen ya una actividad emparejada (de cualquier fuente).
   const ids = (data as { id: string }[]).map((a) => a.id);
   const takenIds = new Set<string>();
   if (ids.length > 0) {
-    const { data: paired, error: pairedError } = await supabase
-      .from("strava_activities")
-      .select("matched_assignment_id")
-      .in("matched_assignment_id", ids);
-    if (pairedError) {
-      console.error("[fetchPairingCandidates] emparejados", pairedError);
+    const emparejadas = await leerActividades(supabase as ClienteActividades, {
+      athleteIds: [athlete.id],
+      asignaciones: ids,
+    });
+    if (!emparejadas.ok) {
+      console.error("[fetchPairingCandidates] emparejados", emparejadas.error);
       return { ok: false, error: CANDIDATOS_NO_LEIDOS };
     }
-    for (const row of paired ?? []) {
-      if (row.matched_assignment_id) takenIds.add(row.matched_assignment_id);
+    for (const a of emparejadas.actividades) {
+      if (a.matched_assignment_id) takenIds.add(a.matched_assignment_id);
     }
   }
 

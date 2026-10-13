@@ -43,8 +43,10 @@ function usar(porTabla: Record<string, Resultado>) {
       lte: () => b,
       in: () => b,
       order: () => b,
+      range: () => b,
+      limit: () => b,
       then: (ok: (v: Resultado) => unknown, ko: (e: unknown) => unknown) =>
-        Promise.resolve(porTabla[tabla]).then(ok, ko),
+        Promise.resolve(porTabla[tabla] ?? { data: [], error: null }).then(ok, ko),
     };
     return b;
   };
@@ -84,7 +86,7 @@ describe("fetchPairingCandidates", () => {
     usar({
       workout_assignments: { data: [ASIGNACION], error: null },
       strava_activities: {
-        data: [{ matched_assignment_id: "asig-1" }],
+        data: [{ id: 5, athlete_id: "atleta-1", start_date_local: "2026-10-10T08:00:00+00:00", matched_assignment_id: "asig-1" }],
         error: null,
       },
     });
@@ -97,6 +99,20 @@ describe("fetchPairingCandidates", () => {
         expect.objectContaining({ id: "asig-1", title: "Rodaje", is_taken: true }),
       ],
     });
+  });
+
+  it("una sesión tomada por una actividad que SOLO llega por intervals.icu también sale ocupada", async () => {
+    usar({
+      workout_assignments: { data: [ASIGNACION], error: null },
+      intervals_activities: {
+        data: [{ id: "i9", athlete_id: "atleta-1", start_date_local: "2026-10-10T08:00:00+00:00", matched_strava_id: null, matched_assignment_id: "asig-1" }],
+        error: null,
+      },
+    });
+
+    const r = await fetchPairingCandidates("2026-10-10");
+
+    expect(r.ok && r.candidates[0].is_taken).toBe(true);
   });
 });
 

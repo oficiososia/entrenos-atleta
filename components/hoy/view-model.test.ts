@@ -33,7 +33,7 @@ function assignment(over: Partial<AthleteAssignment>): AthleteAssignment {
     structure: null,
     strength: [],
     planned: { distance_m: 10_000, duration_s: 3_600 },
-    strava_matches: [],
+    actividades_emparejadas: [],
     compliance: { kind: "pending", pct: null, basis: null },
     ...over,
   };

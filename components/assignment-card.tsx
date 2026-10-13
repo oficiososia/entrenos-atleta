@@ -12,7 +12,7 @@ import {
 import {
   type AthleteAssignment,
   type ComplianceKind,
-  type StravaActivityLite,
+  type ActividadLite,
 } from "@/lib/athlete/queries";
 import { DISCIPLINE_META, sportToDiscipline } from "@/lib/strava/discipline";
 import {
@@ -176,7 +176,7 @@ function ActualLink({
   match,
   expectedDiscipline,
 }: {
-  match: StravaActivityLite;
+  match: ActividadLite;
   expectedDiscipline: AthleteAssignment["discipline_code"];
 }) {
   const actualDiscipline = sportToDiscipline(match.sport_type);
@@ -219,7 +219,7 @@ export function AssignmentCard({ a }: { a: AthleteAssignment }) {
   const expectedMeta = a.discipline_code
     ? DISCIPLINE_META[a.discipline_code]
     : null;
-  const primary = a.strava_matches[0]?.activity ?? null;
+  const primary = a.actividades_emparejadas[0]?.activity ?? null;
   const compliance = a.compliance;
   const complianceColor = COMPLIANCE_COLOR_VAR[compliance.kind];
   const complianceLabel = COMPLIANCE_LABEL[compliance.kind];

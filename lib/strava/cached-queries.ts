@@ -44,9 +44,14 @@ import {
   computeActivitySparkline,
   type SparklineStreams,
 } from "@/lib/strava/sparkline";
+import { sportToDiscipline } from "@/lib/strava/discipline";
+import type { Actividad } from "@/lib/actividades/fusion";
+import { leerActividades, type ClienteActividades } from "@/lib/actividades/leer";
 
 /**
- * Helpers para el feed Strava del atleta.
+ * Helpers para el feed de ACTIVIDADES del atleta — de cualquier fuente (Strava
+ * o intervals.icu, ya fundidas por `lib/actividades/leer.ts`): lista, zonas,
+ * curva de potencia, mejores esfuerzos y potencia de carrera.
  *
  * Diseño:
  * - Cada función recibe `athleteId` como argumento para filtrar explícitamente.
@@ -57,69 +62,61 @@ import {
  *   No hay caché cross-request — las Suspense boundaries proveen la UX progresiva.
  */
 
-const ACTIVITY_FIELDS =
-  "id, name, sport_type, start_date_local, distance_m, moving_time_s, " +
-  "total_elevation_gain, average_speed_ms, average_heartrate, max_heartrate, " +
-  "average_watts, max_watts, calories, has_heartrate, " +
-  "matched_assignment_id, manual_pair";
-
 export function stravaAthleteTag(athleteId: string): string {
   return `strava:athlete:${athleteId}`;
 }
 
-type ActivitySparklineDetailsRow = { streams: SparklineStreams | null };
-
 /**
- * Fila cruda de `strava_activities` con el embed de detalle usado SOLO para
- * calcular el sparkline — nunca se devuelve tal cual (ver el `.map` de abajo).
+ * La actividad fundida → la tarjeta del feed. El sparkline sale de sus streams
+ * (si se pidieron) y se reduce aquí: el array crudo no sale de esta función.
  */
-type ActivityRowWithDetails = ActivityForCard & {
-  strava_activity_details:
-    | ActivitySparklineDetailsRow
-    | ActivitySparklineDetailsRow[]
-    | null;
-};
+export function aTarjetaDeActividad(a: Actividad): ActivityForCard {
+  return {
+    id: a.id,
+    name: a.name,
+    sport_type: a.sport_type,
+    start_date_local: a.start_date_local,
+    distance_m: a.distance_m,
+    moving_time_s: a.moving_time_s,
+    total_elevation_gain: a.total_elevation_gain,
+    average_speed_ms: a.average_speed_ms,
+    average_heartrate: a.average_heartrate,
+    max_heartrate: a.max_heartrate,
+    average_watts: a.average_watts,
+    max_watts: a.max_watts,
+    calories: a.calories,
+    has_heartrate: a.has_heartrate,
+    matched_assignment_id: a.matched_assignment_id,
+    manual_pair: a.manual_pair,
+    fuentes: a.fuentes,
+    origen: a.origen,
+    sparkline: a.detalle
+      ? computeActivitySparkline((a.detalle.streams as SparklineStreams | null) ?? null)
+      : undefined,
+  };
+}
 
 /**
- * Lista las últimas 30 actividades del atleta para el feed.
- * Deduplicada dentro del mismo request con React.cache().
+ * Lista las últimas 30 actividades del atleta (de cualquier fuente) para el
+ * feed. Deduplicada dentro del mismo request con React.cache().
  *
- * NOTA sparkline (payload): el embed trae el `streams` COMPLETO de
- * `strava_activity_details` (mismo patrón que `getMmpForAthlete` /
- * `getRunPowerForAthlete` más abajo, ya en uso en este fichero) en vez de
- * proyectar solo heartrate/watts/velocity_smooth en la propia query: no hay
- * forma verificable de expresar "coalesce entre 3 claves jsonb" en la
- * sintaxis `select` de PostgREST sin poder probarlo contra el endpoint real
- * (un alias mal formado tumbaría TODA la lista, no solo el sparkline — ver
- * `if (error || !data) return []`). El array crudo (hasta ~7856 muestras/h a
- * 1s de resolución en salidas largas) vive solo dentro de esta función: se
- * reduce a ~24 puntos con `computeActivitySparkline` y se descarta el resto
- * antes de construir el `ActivityForCard` que sale de aquí — nunca llega al
- * árbol de componentes ni al cliente. Acotado además por el `.limit(30)` y
- * por cuántas de esas 30 tengan siquiera fila de detalle (12/54 hoy).
+ * NOTA sparkline (payload): se pide el detalle `streams` COMPLETO (hasta ~7856
+ * muestras/h a 1 s en salidas largas) y se reduce a ~24 puntos con
+ * `computeActivitySparkline` en `aTarjetaDeActividad`, antes de construir el
+ * `ActivityForCard`: nunca llega al árbol de componentes ni al cliente.
+ * Acotado por el límite de 30.
  */
 export const getActivitiesForAthlete = cache(async (
   athleteId: string,
 ): Promise<ActivityForCard[]> => {
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("strava_activities")
-    .select(`${ACTIVITY_FIELDS}, strava_activity_details ( streams )`)
-    .eq("athlete_id", athleteId)
-    .order("start_date_local", { ascending: false })
-    .limit(30);
-  if (error || !data) return [];
-
-  return (data as ActivityRowWithDetails[]).map((row) => {
-    const { strava_activity_details, ...activity } = row;
-    const det = Array.isArray(strava_activity_details)
-      ? strava_activity_details[0]
-      : strava_activity_details;
-    return {
-      ...activity,
-      sparkline: computeActivitySparkline(det?.streams ?? null),
-    };
+  const lectura = await leerActividades(supabase as ClienteActividades, {
+    athleteIds: [athleteId],
+    limite: 30,
+    detalle: ["streams"],
   });
+  if (!lectura.ok) return [];
+  return lectura.actividades.map(aTarjetaDeActividad);
 });
 
 /**
@@ -314,9 +311,8 @@ export const getPmcForecastForAthlete = cache(async (
  * Tiempo-en-zonas agregado para un atleta sobre los últimos `days` días
  * (use `9999` para "All"). Filtra por disciplina y métrica.
  *
- * NOTA: lee `strava_activity_details` (PK `activity_id`) join lógico con
- * `strava_activities` para filtrar por `athlete_id` y rango temporal.
- * RLS filtra por `auth.uid()` adicionalmente.
+ * Lee el detalle de zonas de las actividades de cualquier fuente
+ * (`leerActividades`); RLS filtra por `auth.uid()` adicionalmente.
  */
 export const getZonesAggregateForAthlete = cache(async (
   athleteId: string,
@@ -326,56 +322,29 @@ export const getZonesAggregateForAthlete = cache(async (
 ): Promise<AggregatedZones> => {
   const supabase = await createClient();
 
-  // Query: las filas necesarias vienen de strava_activities (athlete_id +
-  // sport_type + start_date_local) y de strava_activity_details (buckets).
-  // Hacemos el embed inverso desde activities → details para poder filtrar
-  // por athlete_id y start_date_local en una sola RPC.
-  let query = supabase
-    .from("strava_activities")
-    .select(
-      "sport_type, start_date_local, strava_activity_details ( hr_zone_buckets, power_zone_buckets )",
-    )
-    .eq("athlete_id", athleteId)
-    .order("start_date_local", { ascending: false });
-
+  let desde: string | undefined;
   if (days < 9999) {
     const since = new Date();
     since.setUTCDate(since.getUTCDate() - days);
-    query = query.gte("start_date_local", since.toISOString());
+    desde = since.toISOString();
   }
 
-  const { data, error } = await query;
-  if (error || !data) {
-    if (error) console.error("[getZonesAggregateForAthlete]", error);
+  const lectura = await leerActividades(supabase as ClienteActividades, {
+    athleteIds: [athleteId],
+    desde,
+    detalle: ["hr_zone_buckets", "power_zone_buckets"],
+  });
+  if (!lectura.ok) {
+    console.error("[getZonesAggregateForAthlete]", lectura.error);
     return aggregateZones([], metric, discipline);
   }
 
-  type Joined = {
-    sport_type: string | null;
-    start_date_local: string;
-    strava_activity_details:
-      | { hr_zone_buckets: unknown; power_zone_buckets: unknown }
-      | { hr_zone_buckets: unknown; power_zone_buckets: unknown }[]
-      | null;
-  };
-
-  const rows: AggregateZoneRow[] = (data as Joined[]).map((r) => {
-    // El embed puede venir como objeto o array (depende de cardinalidad
-    // inferida). Normalizamos a un único registro de details o null.
-    const detRaw = Array.isArray(r.strava_activity_details)
-      ? r.strava_activity_details[0]
-      : r.strava_activity_details;
-    return {
-      sport_type: r.sport_type,
-      start_date_local: r.start_date_local,
-      hr_zone_buckets:
-        (detRaw?.hr_zone_buckets as AggregateZoneRow["hr_zone_buckets"]) ??
-        null,
-      power_zone_buckets:
-        (detRaw?.power_zone_buckets as AggregateZoneRow["power_zone_buckets"]) ??
-        null,
-    };
-  });
+  const rows: AggregateZoneRow[] = lectura.actividades.map((a) => ({
+    sport_type: a.sport_type,
+    start_date_local: a.start_date_local,
+    hr_zone_buckets: (a.detalle?.hr_zone_buckets as AggregateZoneRow["hr_zone_buckets"]) ?? null,
+    power_zone_buckets: (a.detalle?.power_zone_buckets as AggregateZoneRow["power_zone_buckets"]) ?? null,
+  }));
 
   return aggregateZones(rows, metric, discipline);
 });
@@ -390,42 +359,15 @@ export const getZonesAggregateForAthlete = cache(async (
  * Manejable para Postgres; el bottleneck real sería deserialización en Node.
  * -------------------------------------------------------------------------- */
 
-interface CompactStreamsShape {
-  bucket_s: number;
-  sampled_at_s: number[];
-  watts?: number[];
-  heartrate?: number[];
-  velocity_smooth?: number[];
-}
-
-interface MmpRowRaw {
-  id: number;
-  sport_type: string | null;
-  start_date_local: string;
-  strava_activity_details:
-    | { streams: CompactStreamsShape | null }
-    | { streams: CompactStreamsShape | null }[]
-    | null;
-}
-
-function extractStreams(
-  row: MmpRowRaw,
-): CompactStreamsShape | null {
-  const det = Array.isArray(row.strava_activity_details)
-    ? row.strava_activity_details[0]
-    : row.strava_activity_details;
-  return det?.streams ?? null;
-}
-
-function toMmpInputs(rows: MmpRowRaw[]): MmpStreamInput[] {
+function toMmpInputs(actividades: readonly Actividad[]): MmpStreamInput[] {
   const out: MmpStreamInput[] = [];
-  for (const r of rows) {
-    const s = extractStreams(r);
+  for (const a of actividades) {
+    const s = a.detalle?.streams;
     if (!s || !Array.isArray(s.watts) || s.watts.length === 0) continue;
     if (!Number.isFinite(s.bucket_s) || s.bucket_s <= 0) continue;
     out.push({
-      activity_id: r.id,
-      start_date_local: r.start_date_local,
+      activity_id: a.id,
+      start_date_local: a.start_date_local,
       bucket_s: s.bucket_s,
       watts: s.watts,
     });
@@ -433,16 +375,21 @@ function toMmpInputs(rows: MmpRowRaw[]): MmpStreamInput[] {
   return out;
 }
 
-const CYCLING_SPORTS = [
-  "Ride",
-  "VirtualRide",
-  "GravelRide",
-  "MountainBikeRide",
-  "EBikeRide",
-  "EMountainBikeRide",
-];
-
-const RUNNING_SPORTS = ["Run", "TrailRun", "VirtualRun"];
+/** Las actividades con streams de una disciplina desde una fecha (o `null` si la lectura falla). */
+async function actividadesConStreams(
+  athleteId: string,
+  desde: string,
+  disciplina: "ciclismo" | "carrera",
+): Promise<Actividad[] | null> {
+  const supabase = await createClient();
+  const lectura = await leerActividades(supabase as ClienteActividades, {
+    athleteIds: [athleteId],
+    desde,
+    detalle: ["streams"],
+  });
+  if (!lectura.ok) return null;
+  return lectura.actividades.filter((a) => sportToDiscipline(a.sport_type) === disciplina);
+}
 
 /**
  * Curva MMP del atleta para los últimos `days` días (current) y los `days`
@@ -456,26 +403,16 @@ export const getMmpForAthlete = cache(async (
   athleteId: string,
   days = 90,
 ): Promise<{ current: MmpPoint[]; previous: MmpPoint[] }> => {
-  const supabase = await createClient();
-
   const now = new Date();
   const currentSince = new Date(now);
   currentSince.setUTCDate(currentSince.getUTCDate() - days);
   const previousSince = new Date(now);
   previousSince.setUTCDate(previousSince.getUTCDate() - days * 2);
 
-  const { data, error } = await supabase
-    .from("strava_activities")
-    .select(
-      "id, sport_type, start_date_local, strava_activity_details ( streams )",
-    )
-    .eq("athlete_id", athleteId)
-    .in("sport_type", CYCLING_SPORTS)
-    .gte("start_date_local", previousSince.toISOString())
-    .order("start_date_local", { ascending: false });
-
-  if (error || !data) {
-    if (error) console.error("[getMmpForAthlete]", error);
+  // Solo ciclismo (las únicas con vatios fiables).
+  const rows = await actividadesConStreams(athleteId, previousSince.toISOString(), "ciclismo");
+  if (!rows) {
+    console.error("[getMmpForAthlete] lectura de actividades");
     return {
       current: STANDARD_WINDOWS_S.map((w) => ({
         duration_s: w,
@@ -494,7 +431,6 @@ export const getMmpForAthlete = cache(async (
     };
   }
 
-  const rows = data as MmpRowRaw[];
   const currentIso = currentSince.toISOString();
   const currentRows = rows.filter((r) => r.start_date_local >= currentIso);
   const previousRows = rows.filter((r) => r.start_date_local < currentIso);
@@ -516,44 +452,28 @@ export const getBestEffortsForAthlete = cache(async (
   const since = new Date();
   since.setUTCDate(since.getUTCDate() - days);
 
-  const { data, error } = await supabase
-    .from("strava_activities")
-    .select(
-      "id, sport_type, start_date_local, strava_activity_details ( best_efforts )",
-    )
-    .eq("athlete_id", athleteId)
-    .in("sport_type", RUNNING_SPORTS)
-    .gte("start_date_local", since.toISOString())
-    .order("start_date_local", { ascending: false });
-
-  if (error || !data) {
-    if (error) console.error("[getBestEffortsForAthlete]", error);
+  const lectura = await leerActividades(supabase as ClienteActividades, {
+    athleteIds: [athleteId],
+    desde: since.toISOString(),
+    detalle: ["best_efforts"],
+  });
+  if (!lectura.ok) {
+    console.error("[getBestEffortsForAthlete]", lectura.error);
     return [];
   }
 
-  type Joined = {
-    id: number;
-    start_date_local: string;
-    sport_type: string | null;
-    strava_activity_details:
-      | { best_efforts: unknown }
-      | { best_efforts: unknown }[]
-      | null;
-  };
-
-  const rows: BestEffortRow[] = (data as Joined[]).map((r) => {
-    const det = Array.isArray(r.strava_activity_details)
-      ? r.strava_activity_details[0]
-      : r.strava_activity_details;
-    const be = det?.best_efforts;
-    return {
-      activity_id: r.id,
-      start_date_local: r.start_date_local,
-      best_efforts: Array.isArray(be)
-        ? (be as { name: string; distance: number; moving_time: number }[])
-        : null,
-    };
-  });
+  const rows: BestEffortRow[] = lectura.actividades
+    .filter((a) => sportToDiscipline(a.sport_type) === "carrera")
+    .map((a) => {
+      const be = a.detalle?.best_efforts;
+      return {
+        activity_id: a.id,
+        start_date_local: a.start_date_local,
+        best_efforts: Array.isArray(be)
+          ? (be as { name: string; distance: number; moving_time: number }[])
+          : null,
+      };
+    });
 
   return computeBestEffortsAggregated(rows);
 });
@@ -610,26 +530,16 @@ export const getRunPowerForAthlete = cache(async (
   athleteId: string,
   days = 90,
 ): Promise<RunPowerAnalytics> => {
-  const supabase = await createClient();
   const since = new Date();
   since.setUTCDate(since.getUTCDate() - days);
 
-  const { data, error } = await supabase
-    .from("strava_activities")
-    .select(
-      "id, sport_type, start_date_local, strava_activity_details ( streams )",
-    )
-    .eq("athlete_id", athleteId)
-    .in("sport_type", RUNNING_SPORTS)
-    .gte("start_date_local", since.toISOString())
-    .order("start_date_local", { ascending: false });
-
-  if (error || !data) {
-    if (error) console.error("[getRunPowerForAthlete]", error);
+  const rows = await actividadesConStreams(athleteId, since.toISOString(), "carrera");
+  if (!rows) {
+    console.error("[getRunPowerForAthlete] lectura de actividades");
     return emptyRunPower();
   }
 
-  const inputs = toMmpInputs(data as MmpRowRaw[]);
+  const inputs = toMmpInputs(rows);
   if (inputs.length === 0) return emptyRunPower();
 
   const mmp = computeMmp(inputs);
