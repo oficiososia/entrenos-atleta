@@ -153,6 +153,9 @@ describe("buildHoyView · tira de días", () => {
       created_by: null,
       created_at: "",
       updated_at: "",
+      origen: "propia",
+      grupo: null,
+      carrera: null,
     };
     const view = build({ eventsByDate: new Map([[day, [event]]]) });
     const cell = view.days.find((d) => d.iso === day);

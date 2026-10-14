@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Pencil, Trash2, X } from "lucide-react";
+import { ExternalLink, Pencil, Trash2, Users, X } from "lucide-react";
 
 import { AlertDialog } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
@@ -115,6 +115,37 @@ export function EventRow({ event, relative, dateLabel }: EventRowProps) {
             </span>
           )}
         </div>
+        {event.origen === "grupo" ? (
+          // La carrera es de su GRUPO: la ve (cuenta para su plan) y no la
+          // edita aquí, la gestiona su entrenador.
+          <p className="flex items-center gap-1.5 text-xs text-[color:var(--color-fg-subtle)]">
+            <Users className="size-3.5" aria-hidden />
+            De tu grupo{event.grupo ? ` ${event.grupo}` : ""} · la gestiona tu entrenador
+          </p>
+        ) : null}
+        {event.carrera &&
+        (event.carrera.lugar || event.carrera.enlace || event.carrera.distancia_oficial || event.carrera.por_equipos) ? (
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[color:var(--color-fg-subtle)]">
+            {[
+              event.carrera.lugar,
+              event.carrera.distancia_oficial,
+              event.carrera.por_equipos ? "por equipos" : null,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+            {event.carrera.enlace ? (
+              <a
+                href={event.carrera.enlace}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-11 items-center gap-1 underline underline-offset-2"
+              >
+                <ExternalLink className="size-3" aria-hidden />
+                Web de la carrera
+              </a>
+            ) : null}
+          </p>
+        ) : null}
         {event.notes && (
           <p className="whitespace-pre-wrap text-sm text-[color:var(--color-fg-muted)]">
             {event.notes}
@@ -131,6 +162,7 @@ export function EventRow({ event, relative, dateLabel }: EventRowProps) {
         )}
       </div>
 
+      {event.origen === "propia" ? (
       <div className="flex shrink-0 gap-2 self-end">
         <Button
           type="button"
@@ -154,6 +186,7 @@ export function EventRow({ event, relative, dateLabel }: EventRowProps) {
           Eliminar
         </Button>
       </div>
+      ) : null}
 
       <AlertDialog
         open={confirmingDelete}
