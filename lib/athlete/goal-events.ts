@@ -143,21 +143,23 @@ async function leerFilas(
   return consulta(COLUMNAS_ANTES);
 }
 
-/** Su grupo (nombre y si hereda). FAIL-SOFT: cualquier fallo ⇒ sin grupo. */
-async function leerSuGrupo(
-  sb: SinTipar,
-  athleteId: string,
-): Promise<{ id: string; nombre: string; noHereda: boolean } | null> {
+/**
+ * Su grupo (nombre). FAIL-SOFT: cualquier fallo ⇒ sin grupo. Hereda SIEMPRE
+ * las carreras del grupo salvo las que su entrenador le quitó una a una (la
+ * baja, `participa = false`): el «no heredar ninguna» (`objetivos_propios`)
+ * se retiró el 14-oct-2026.
+ */
+async function leerSuGrupo(sb: SinTipar, athleteId: string): Promise<{ id: string; nombre: string } | null> {
   try {
     const { data, error } = await sb
       .from("athlete_group_members")
-      .select("group_id, objetivos_propios, athlete_groups ( id, name )")
+      .select("group_id, athlete_groups ( id, name )")
       .eq("athlete_id", athleteId)
       .maybeSingle();
     if (error || !data) return null;
     const g = Array.isArray(data.athlete_groups) ? data.athlete_groups[0] : data.athlete_groups;
     if (!g || typeof g.id !== "string") return null;
-    return { id: g.id, nombre: String(g.name ?? "tu grupo"), noHereda: data.objetivos_propios === true };
+    return { id: g.id, nombre: String(g.name ?? "tu grupo") };
   } catch {
     return null;
   }
@@ -187,7 +189,7 @@ export async function fetchMyGoalEvents(
     return null;
   }
   let delGrupo: Fila[] = [];
-  if (grupo && !grupo.noHereda) {
+  if (grupo) {
     const g = await leerFilas(sb, ["group_id", grupo.id], opts);
     if (g.error) console.error("[fetchMyGoalEvents] carreras del grupo", g.error);
     else delGrupo = g.data ?? [];
@@ -195,7 +197,6 @@ export async function fetchMyGoalEvents(
 
   const r = carrerasEfectivas({
     grupo: grupo ? { id: grupo.id, nombre: grupo.nombre, color: "" } : null,
-    noHereda: grupo?.noHereda ?? false,
     propias: propiasRes.data ?? [],
     delGrupo,
   });
