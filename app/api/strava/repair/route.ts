@@ -5,7 +5,6 @@ import { requireAthlete } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { stravaAthleteTag } from "@/lib/strava/cached-queries";
 import { reEmparejarActividades } from "@/lib/actividades/emparejar";
-import type { ClienteActividades } from "@/lib/actividades/leer";
 
 /**
  * POST /api/strava/repair
@@ -41,7 +40,7 @@ export async function POST(request: NextRequest) {
     // ignore body parse errors – fall through to "repair all"
   }
 
-  const r = await reEmparejarActividades(supabase as ClienteActividades, athlete.id, activityIds);
+  const r = await reEmparejarActividades(supabase, athlete.id, activityIds);
   if (!r.ok) {
     console.error("[strava.repair] list", r.error);
     return NextResponse.json({ ok: false, error: r.error }, { status: 500 });

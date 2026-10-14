@@ -24,6 +24,7 @@ import type {
 } from "@/lib/intervals-icu/activities";
 import { detectarGemelas, type FilaIntervals, type FilaStrava } from "@/lib/actividades/fusion";
 import { esFaltaDeEsquema, type ClienteActividades } from "@/lib/actividades/leer";
+import type { Json } from "@/lib/database.types";
 
 /** Un día de margen a cada lado: una gemela está a minutos, nunca a un día. */
 function conMargen(oldest: string, newest: string): { desde: string; hasta: string } {
@@ -127,6 +128,8 @@ export async function guardarActividadesIcu(
   const completas = traidas.map((t) => ({
     ...t.fila,
     ...t.extra,
+    // La actividad entera de su API: un objeto JSON, que el tipo no puede probar.
+    datos: t.extra.datos as unknown as Json,
     matched_strava_id: enlaces.get(t.fila.id) ?? null,
   }));
   let { error } = await supabase.from("intervals_activities").upsert(completas, { onConflict: "id" });
@@ -147,7 +150,13 @@ export async function guardarActividadesIcu(
   if (!sinMigracion) {
     const zonas = traidas
       .filter((t) => t.zonas.hr_zone_buckets || t.zonas.power_zone_buckets || t.zonas.pace_zone_times)
-      .map((t) => ({ activity_id: t.fila.id, ...t.zonas, updated_at: new Date().toISOString() }));
+      .map((t) => ({
+        activity_id: t.fila.id,
+        hr_zone_buckets: t.zonas.hr_zone_buckets as unknown as Json,
+        power_zone_buckets: t.zonas.power_zone_buckets as unknown as Json,
+        pace_zone_times: t.zonas.pace_zone_times,
+        updated_at: new Date().toISOString(),
+      }));
     if (zonas.length > 0) {
       const { error: ez } = await supabase
         .from("intervals_activity_details")

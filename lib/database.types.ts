@@ -3463,7 +3463,7 @@ export type Database = {
           rpe: number | null
           sensacion: number | null
           sport_type: string
-          start_date_local: string
+          start_date_local: string | null
           tss: number | null
           tss_tp: number | null
           workout_day: string
@@ -3494,7 +3494,7 @@ export type Database = {
           rpe?: number | null
           sensacion?: number | null
           sport_type: string
-          start_date_local?: never
+          start_date_local?: string | null
           tss?: number | null
           tss_tp?: number | null
           workout_day: string
@@ -3525,7 +3525,7 @@ export type Database = {
           rpe?: number | null
           sensacion?: number | null
           sport_type?: string
-          start_date_local?: never
+          start_date_local?: string | null
           tss?: number | null
           tss_tp?: number | null
           workout_day?: string

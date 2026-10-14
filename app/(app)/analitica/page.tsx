@@ -12,7 +12,7 @@ import {
 
 import { requireAthlete } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { leerActividades, type ClienteActividades } from "@/lib/actividades/leer";
+import { leerActividades } from "@/lib/actividades/leer";
 import { Page } from "@/components/layout/layouts";
 import { Card, CardContent } from "@/components/ui/card";
 import chartStyles from "@/components/strava/strava.module.css";
@@ -73,7 +73,7 @@ async function fetchLastActivityIso(
   athleteId: string,
 ): Promise<{ ok: true; iso: string | null } | { ok: false }> {
   const supabase = await createClient();
-  const lectura = await leerActividades(supabase as ClienteActividades, {
+  const lectura = await leerActividades(supabase, {
     athleteIds: [athleteId],
     limite: 1,
   });

@@ -65,7 +65,7 @@ import { getUmbralesVigentes } from "@/lib/athlete/zones-queries";
 import { comoRegistroClima } from "@/lib/strava/weather-view";
 import { requireAthlete } from "@/lib/auth";
 import { esIdTp, etiquetaOrigen, type Actividad } from "@/lib/actividades/fusion";
-import { leerActividad, type ClienteActividades } from "@/lib/actividades/leer";
+import { leerActividad } from "@/lib/actividades/leer";
 import { traerDetalleIcu } from "@/lib/intervals-icu/detalle";
 import { getIcuToken } from "@/lib/intervals-icu/rpc";
 import {
@@ -125,7 +125,7 @@ const TODO_EL_DETALLE = [
  */
 async function fetchActivity(id: string): Promise<ActivityFull | null> {
   const supabase = await createClient();
-  const r = await leerActividad(supabase as ClienteActividades, id, {
+  const r = await leerActividad(supabase, id, {
     completa: true,
     detalle: TODO_EL_DETALLE,
   });
@@ -158,7 +158,7 @@ async function traerDetalleQueFalta(a: ActivityFull, athleteId: string): Promise
     const token = await getIcuToken(athleteId);
     if (!token) return false;
     const r = await traerDetalleIcu({
-      supabase: (await createClient()) as ClienteActividades,
+      supabase: await createClient(),
       icuActivityId: a.intervals_id,
       credential: { kind: "athlete-token", accessToken: token },
     });

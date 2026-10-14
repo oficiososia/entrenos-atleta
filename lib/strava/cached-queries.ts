@@ -46,7 +46,7 @@ import {
 } from "@/lib/strava/sparkline";
 import { sportToDiscipline } from "@/lib/strava/discipline";
 import type { Actividad } from "@/lib/actividades/fusion";
-import { leerActividades, type ClienteActividades } from "@/lib/actividades/leer";
+import { leerActividades } from "@/lib/actividades/leer";
 
 /**
  * Helpers para el feed de ACTIVIDADES del atleta — de cualquier fuente (Strava
@@ -111,7 +111,7 @@ export const getActivitiesForAthlete = cache(async (
   athleteId: string,
 ): Promise<ActivityForCard[]> => {
   const supabase = await createClient();
-  const lectura = await leerActividades(supabase as ClienteActividades, {
+  const lectura = await leerActividades(supabase, {
     athleteIds: [athleteId],
     limite: 30,
     detalle: ["streams"],
@@ -330,7 +330,7 @@ export const getZonesAggregateForAthlete = cache(async (
     desde = since.toISOString();
   }
 
-  const lectura = await leerActividades(supabase as ClienteActividades, {
+  const lectura = await leerActividades(supabase, {
     athleteIds: [athleteId],
     desde,
     detalle: ["hr_zone_buckets", "power_zone_buckets"],
@@ -383,7 +383,7 @@ async function actividadesConStreams(
   disciplina: "ciclismo" | "carrera",
 ): Promise<Actividad[] | null> {
   const supabase = await createClient();
-  const lectura = await leerActividades(supabase as ClienteActividades, {
+  const lectura = await leerActividades(supabase, {
     athleteIds: [athleteId],
     desde,
     detalle: ["streams"],
@@ -453,7 +453,7 @@ export const getBestEffortsForAthlete = cache(async (
   const since = new Date();
   since.setUTCDate(since.getUTCDate() - days);
 
-  const lectura = await leerActividades(supabase as ClienteActividades, {
+  const lectura = await leerActividades(supabase, {
     athleteIds: [athleteId],
     desde: since.toISOString(),
     detalle: ["best_efforts"],

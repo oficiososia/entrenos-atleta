@@ -23,7 +23,7 @@ import {
 import { computeVerdict, type Verdict } from "@/lib/strava/match";
 import type { Actividad } from "@/lib/actividades/fusion";
 import type { Fuente } from "@/lib/actividades/reglas";
-import { leerActividades, type ClienteActividades } from "@/lib/actividades/leer";
+import { leerActividades } from "@/lib/actividades/leer";
 
 export type AssignmentStatus = "planned" | "completed" | "skipped";
 export type AthleteFeeling =
@@ -308,7 +308,7 @@ async function loadAssignments(
   if (assignmentIds.length > 0) {
     const athleteId = await currentAthleteIdOrNull();
     if (athleteId) {
-      const lectura = await leerActividades(supabase as ClienteActividades, {
+      const lectura = await leerActividades(supabase, {
         athleteIds: [athleteId],
         asignaciones: assignmentIds,
       });
@@ -453,7 +453,7 @@ export async function fetchMyActivitiesForSummaryOrThrow(): Promise<
   const supabase = await createClient();
   const athleteId = await currentAthleteIdOrNull();
   if (!athleteId) return [];
-  const lectura = await leerActividades(supabase as ClienteActividades, {
+  const lectura = await leerActividades(supabase, {
     athleteIds: [athleteId],
     limite: 100,
   });

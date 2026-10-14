@@ -14,7 +14,6 @@ import {
   guardarActividadesIcu,
   idsSinStreams,
 } from "@/lib/intervals-icu/store";
-import type { ClienteActividades } from "@/lib/actividades/leer";
 import { backfillTssForAthlete } from "@/lib/strava/metrics-backfill";
 import { stravaAthleteTag } from "@/lib/strava/cached-queries";
 
@@ -90,7 +89,7 @@ export async function POST(request: Request): Promise<Response> {
     return NextResponse.json({ error: traidas.message }, { status: code });
   }
 
-  const supabase = (await createClient()) as ClienteActividades;
+  const supabase = await createClient();
 
   // Enlazar con Strava: la detección única, sobre lo de Strava de la ventana y
   // los enlaces que la base ya tenga.
