@@ -9,7 +9,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Deck, Page } from "@/components/layout/layouts";
 import { createClient } from "@/lib/supabase/server";
 import { currentAthleteIdOrNull } from "@/lib/auth";
-import { leerActividades, type ClienteActividades } from "@/lib/actividades/leer";
+import { leerActividades } from "@/lib/actividades/leer";
 import { aTarjetaDeActividad } from "@/lib/strava/cached-queries";
 
 /**
@@ -71,7 +71,7 @@ export default async function DayPage({
   const [dayAssignments, lectura] = await Promise.all([
     fetchMyAssignments({ from: date, to: date }),
     athleteId
-      ? leerActividades(supabase as ClienteActividades, {
+      ? leerActividades(supabase, {
           athleteIds: [athleteId],
           desde: date,
           hasta: date,

@@ -10,7 +10,6 @@ import { reEmparejarActividades } from "@/lib/actividades/emparejar";
 import {
   esFaltaDeEsquema,
   leerActividades,
-  type ClienteActividades,
 } from "@/lib/actividades/leer";
 
 export type PairResult = { ok: true } | { ok: false; error: string };
@@ -63,7 +62,7 @@ export async function manuallyPairActivity(
       ? { matched_assignment_id: null, manual_pair: false }
       : { matched_assignment_id: assignmentId, manual_pair: true };
 
-  const { data: touched, error } = await (supabase as ClienteActividades)
+  const { data: touched, error } = await supabase
     .from(deIntervals ? "intervals_activities" : "strava_activities")
     .update(patch)
     .eq("id", deIntervals ? activityId : Number(activityId))
@@ -96,7 +95,7 @@ export async function manuallyPairActivity(
   // Recién desemparejada: se le pide a la base que la vuelva a emparejar sola,
   // sin esperar a la siguiente sincronización.
   if (assignmentId == null) {
-    const r = await reEmparejarActividades(supabase as ClienteActividades, athlete.id, [activityId]);
+    const r = await reEmparejarActividades(supabase, athlete.id, [activityId]);
     if (!r.ok) console.warn("[manuallyPairActivity] rematch", r.error);
   }
 
@@ -192,7 +191,7 @@ export async function fetchPairingCandidates(
   const ids = (data as { id: string }[]).map((a) => a.id);
   const takenIds = new Set<string>();
   if (ids.length > 0) {
-    const emparejadas = await leerActividades(supabase as ClienteActividades, {
+    const emparejadas = await leerActividades(supabase, {
       athleteIds: [athlete.id],
       asignaciones: ids,
     });

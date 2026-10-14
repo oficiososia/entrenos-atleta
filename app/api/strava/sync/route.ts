@@ -11,7 +11,6 @@ import {
 import { backfillTssForAthlete } from "@/lib/strava/metrics-backfill";
 import { stravaAthleteTag } from "@/lib/strava/cached-queries";
 import { enlazarGemelasPendientes } from "@/lib/intervals-icu/store";
-import type { ClienteActividades } from "@/lib/actividades/leer";
 import { capturarClimaDeActividad } from "@/lib/strava/weather-capture";
 import { obtenerCondicionEn } from "@/lib/meteo/open-meteo";
 import { calcularWbgt } from "@/lib/meteo/wbgt";
@@ -198,7 +197,7 @@ export async function POST(request: NextRequest) {
       // la única, la de lib/actividades/fusion.ts.
       const fechas = activities.map((x) => x.start_date_local.slice(0, 10)).sort();
       if (fechas.length > 0) {
-        gemelasEnlazadas = await enlazarGemelasPendientes(supabase as ClienteActividades, {
+        gemelasEnlazadas = await enlazarGemelasPendientes(supabase, {
           athleteId: athlete.id,
           oldest: fechas[0],
           newest: fechas[fechas.length - 1],

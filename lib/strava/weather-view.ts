@@ -105,9 +105,9 @@ export function bandaWbgt(wbgtC: number): InfoBandaWbgt {
 /**
  * Guarda de tipo para el jsonb crudo que llega de `strava_activities.weather`.
  *
- * Hace falta porque `database.types.ts` TODAVÍA no conoce esa columna (ver la
- * nota grande en `weather-capture.ts`), así que el valor llega a esta pantalla
- * como `unknown`, no como `RegistroClimaActividad`. No revalida cada campo
+ * Hace falta porque la columna es `jsonb` (`Json` en `database.types.ts`): el
+ * valor llega a esta pantalla sin forma, no como `RegistroClimaActividad`.
+ * No revalida cada campo
  * numérico uno a uno — confía en que `capturarClimaDeActividad` nunca escribió
  * otra cosa ahí — pero sí descarta `null`/`undefined` (el caso normal: rodillo,
  * piscina, actividad anterior a la captura) y cualquier forma que ni de lejos

@@ -24,6 +24,7 @@ import { icuGet } from "@/lib/intervals-icu/http";
 import type { IcuCredential } from "@/lib/intervals-icu/auth";
 import { compactarStreams, type StreamsCompactos } from "@/lib/actividades/streams";
 import { esFaltaDeEsquema, type ClienteActividades } from "@/lib/actividades/leer";
+import type { Json, TablesInsert } from "@/lib/database.types";
 
 /** Las series que se piden (las que guardamos, más el tiempo). */
 const TIPOS_STREAM = ["time", "heartrate", "watts", "velocity_smooth", "altitude", "cadence", "grade_smooth"];
@@ -106,9 +107,9 @@ export async function traerDetalleIcu(input: {
       ? intervalosComoVueltas(ri.data.icu_intervals)
       : null;
 
-  const fila: Record<string, unknown> = { activity_id: icuActivityId, updated_at: new Date().toISOString() };
-  if (streams) fila.streams = streams;
-  if (vueltas) fila.laps = vueltas;
+  const fila: TablesInsert<"intervals_activity_details"> = { activity_id: icuActivityId, updated_at: new Date().toISOString() };
+  if (streams) fila.streams = streams as unknown as Json;
+  if (vueltas) fila.laps = vueltas as unknown as Json;
 
   const { error } = await supabase.from("intervals_activity_details").upsert(fila, { onConflict: "activity_id" });
   if (error) {

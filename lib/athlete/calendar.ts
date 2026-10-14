@@ -12,7 +12,7 @@ import {
   type PlannedTotals,
 } from "@/lib/workouts/totals";
 import { sportToDiscipline } from "@/lib/strava/discipline";
-import { leerActividades, type ClienteActividades } from "@/lib/actividades/leer";
+import { leerActividades } from "@/lib/actividades/leer";
 
 export type CalendarAssignmentStatus = "planned" | "completed" | "skipped";
 export type CalendarComplianceKind =
@@ -231,7 +231,7 @@ export async function fetchCalendarMonthOrThrow(
   // fundidas: la misma sesión por las dos vías sale una vez. Sin atleta
   // resuelto no hay a quién leer: mes sin actividades (RLS tampoco daría nada).
   const actividadesPromise = athleteId
-    ? leerActividades(supabase as ClienteActividades, {
+    ? leerActividades(supabase, {
         athleteIds: [athleteId],
         desde: first,
         hasta: last,

@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Database } from "@/lib/database.types";
 import type { ActividadConPulso } from "@/lib/athlete/max-hr";
-import { leerActividades, type ClienteActividades } from "@/lib/actividades/leer";
+import { leerActividades } from "@/lib/actividades/leer";
 
 /**
  * Trae de las ACTIVIDADES del atleta (de cualquier fuente: Strava o
@@ -28,7 +28,7 @@ export async function fetchActividadesConPulso(
   | { ok: true; actividades: ActividadConPulso[] }
   | { ok: false; error: string }
 > {
-  const lectura = await leerActividades(supabase as unknown as ClienteActividades, {
+  const lectura = await leerActividades(supabase, {
     athleteIds: [athleteId],
     desde: desdeIso,
   });
