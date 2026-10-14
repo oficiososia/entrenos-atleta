@@ -38,7 +38,7 @@ export type AthleteFeeling =
  * reducida a lo que pinta la agenda.
  */
 export interface ActividadLite {
-  /** Id canónico: el de Strava en decimal, o el de intervals.icu (`i…`). */
+  /** Id canónico: el de Strava en decimal, el de intervals.icu (`i…`) o el de TrainingPeaks (`tp-…`). */
   id: string;
   name: string | null;
   sport_type: string | null;
@@ -53,6 +53,11 @@ export interface ActividadLite {
   max_watts: number | null;
   calories: number | null;
   has_heartrate: boolean | null;
+  /**
+   * Tiene día pero no hora (solo TrainingPeaks): `start_date_local` es la
+   * medianoche del día y quien pinte horas no debe pintarla.
+   */
+  sin_hora: boolean;
   /** TSS de la actividad (lib/actividades: el nuestro, o la carga de intervals.icu). */
   tss: number | null;
   /** De qué fuentes llega (indicador discreto de origen). */
@@ -78,6 +83,7 @@ export function aActividadLite(a: Actividad): ActividadLite {
     max_watts: a.max_watts,
     calories: a.calories,
     has_heartrate: a.has_heartrate,
+    sin_hora: a.sin_hora,
     tss: a.tss,
     fuentes: a.fuentes,
     origen: a.origen,

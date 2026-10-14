@@ -33,12 +33,15 @@ Son **dos repos y dos despliegues sobre la MISMA base de Supabase**:
 Hay que tener presente lo siguiente:
 
 - Parte del DDL del que depende esta app vive **solo** en `entrenos-online`:
-  la mensajería, las RPC `icu_*`, `intervals_activities`… Antes de cambiar una
-  tabla o una RPC, mira si la usa el otro repo.
+  la mensajería, las RPC `icu_*`, `intervals_activities`,
+  `trainingpeaks_activities`… Antes de cambiar una tabla o una RPC, mira si la
+  usa el otro repo.
 - **Las actividades no se leen de una tabla**: una actividad es una sesión
-  hecha que puede llegar por Strava, por intervals.icu o por los dos.
-  Todo lo que lee «lo hecho» pasa por `lib/actividades/` (ESPEJO de
-  entrenos-online), que detecta la misma sesión y la funde campo a campo.
+  hecha que puede llegar por Strava, por intervals.icu, por TrainingPeaks o por
+  varias a la vez. Todo lo que lee «lo hecho» pasa por `lib/actividades/`
+  (ESPEJO de entrenos-online), que detecta la misma sesión y la funde campo a
+  campo. Las de TrainingPeaks traen el día y no la hora (`sin_hora`): ninguna
+  pantalla pinta una hora para ellas, ni las empareja con el plan.
   Diseño: `entrenos-online/docs/specs/actividades-multifuente/diseno.md`.
 - Hay código copiado entre los dos repos, y un arreglo en un repo **no llega
   solo** al otro (el CTL del atleta salió a la mitad un mes por eso). No se

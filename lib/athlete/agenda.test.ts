@@ -139,6 +139,7 @@ function makeActivity(
     max_watts: null,
     calories: null,
     has_heartrate: null,
+    sin_hora: false,
     tss: overrides.tss ?? null,
     fuentes: ["strava" as const],
     origen: "STRAVA",

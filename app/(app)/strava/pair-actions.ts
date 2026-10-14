@@ -49,6 +49,9 @@ export async function manuallyPairActivity(
   const supabase = await createClient();
 
   const deIntervals = esIdIntervals(activityId);
+  // Ni dígitos (Strava) ni `i…` (intervals.icu): tampoco `tp-…`. Una sesión de
+  // TrainingPeaks es anterior al plan y nunca marca «hecho»; la tarjeta ni
+  // ofrece el botón, y aquí se rechaza por si llega un id a mano.
   if (!deIntervals && !/^\d+$/.test(activityId)) {
     return { ok: false, error: "No se pudo guardar el emparejamiento de esta actividad." };
   }

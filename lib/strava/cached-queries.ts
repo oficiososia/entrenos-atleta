@@ -90,6 +90,7 @@ export function aTarjetaDeActividad(a: Actividad): ActivityForCard {
     manual_pair: a.manual_pair,
     fuentes: a.fuentes,
     origen: a.origen,
+    sin_hora: a.sin_hora,
     sparkline: a.detalle
       ? computeActivitySparkline((a.detalle.streams as SparklineStreams | null) ?? null)
       : undefined,

@@ -28,11 +28,14 @@ import {
 } from "@/lib/strava/format";
 import type { ActivitySparkline } from "@/lib/strava/sparkline";
 import { PairModal } from "@/components/strava/pair-modal";
-import { etiquetaOrigen } from "@/lib/actividades/fusion";
+import { esIdTp, etiquetaOrigen } from "@/lib/actividades/fusion";
 import type { Fuente } from "@/lib/actividades/reglas";
 
 export interface ActivityForCard {
-  /** Id canónico (lib/actividades): el de Strava en decimal, o el de intervals.icu (`i…`). */
+  /**
+   * Id canónico (lib/actividades): el de Strava en decimal, el de intervals.icu
+   * (`i…`) o, si solo llega por TrainingPeaks, el suyo (`tp-<uuid>`).
+   */
   id: string;
   name: string | null;
   sport_type: string | null;
@@ -53,6 +56,11 @@ export interface ActivityForCard {
   fuentes?: Fuente[];
   /** Plataforma de origen según intervals.icu (GARMIN_CONNECT…), o STRAVA. */
   origen?: string | null;
+  /**
+   * Tiene día pero no hora (solo TrainingPeaks, que no la trae): la tarjeta no
+   * pinta ninguna, porque su `start_date_local` es la medianoche del día.
+   */
+  sin_hora?: boolean;
   /**
    * Perfil real de la actividad (FC/potencia/velocidad), ya reducido a un
    * puñado de puntos en el servidor — ver lib/strava/sparkline.ts y
@@ -175,6 +183,10 @@ export function ActivityCard({
   // Sin streams reales (actividad sin detalle, o serie sin puntos válidos
   // suficientes) no se dibuja nada — nunca una línea plana inventada.
   const showSparkline = !!sparkline && sparkline.points.length >= 2;
+  // Una sesión que solo existe en TrainingPeaks es de antes del plan: nunca se
+  // empareja ni se da por hecha desde aquí (`manuallyPairActivity` la rechaza),
+  // así que no se ofrece el botón.
+  const sePuedeEmparejar = !esIdTp(activity.id);
 
   const card = (
     <article
@@ -203,12 +215,14 @@ export function ActivityCard({
         <div className="flex min-w-0 flex-1 flex-col">
           <div className="flex items-center gap-2">
             <Badge tone="default">{sportLabel(activity.sport_type)}</Badge>
-            <time className="text-xs text-[color:var(--color-fg-subtle)]">
-              {new Date(activity.start_date_local).toLocaleTimeString("es-ES", {
-                hour: "2-digit",
-                minute: "2-digit",
-              })}
-            </time>
+            {!activity.sin_hora && (
+              <time className="text-xs text-[color:var(--color-fg-subtle)]">
+                {new Date(activity.start_date_local).toLocaleTimeString("es-ES", {
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })}
+              </time>
+            )}
           </div>
           <h3 className="truncate text-base font-semibold text-[color:var(--color-fg)]">
             {activity.name ?? "Actividad sin nombre"}
@@ -273,12 +287,14 @@ export function ActivityCard({
             ? `Vía ${etiquetaOrigen({ fuentes: activity.fuentes, origen: activity.origen ?? null })}`
             : null}
         </span>
-        <PairModal
-          activityId={activity.id}
-          activityDateIso={activity.start_date_local}
-          currentAssignmentId={activity.matched_assignment_id ?? null}
-          isManual={!!activity.manual_pair}
-        />
+        {sePuedeEmparejar && (
+          <PairModal
+            activityId={activity.id}
+            activityDateIso={activity.start_date_local}
+            currentAssignmentId={activity.matched_assignment_id ?? null}
+            isManual={!!activity.manual_pair}
+          />
+        )}
       </footer>
     </article>
   );
