@@ -64,7 +64,7 @@ import { detectIntervals } from "@/lib/strava/intervals-detect";
 import { getUmbralesVigentes } from "@/lib/athlete/zones-queries";
 import { comoRegistroClima } from "@/lib/strava/weather-view";
 import { requireAthlete } from "@/lib/auth";
-import { etiquetaOrigen, type Actividad } from "@/lib/actividades/fusion";
+import { esIdTp, etiquetaOrigen, type Actividad } from "@/lib/actividades/fusion";
 import { leerActividad, type ClienteActividades } from "@/lib/actividades/leer";
 import { traerDetalleIcu } from "@/lib/intervals-icu/detalle";
 import { getIcuToken } from "@/lib/intervals-icu/rpc";
@@ -75,6 +75,11 @@ import {
 import { LapsTable, type LapRow } from "@/components/strava/laps-table";
 import { SwimLengths } from "@/components/strava/swim-lengths";
 import { SwimOpenWater } from "@/components/strava/swim-open-water";
+import {
+  AvisoSoloTrainingPeaks,
+  hayNotasDeTrainingPeaks,
+  NotasDeTrainingPeaksCard,
+} from "@/components/strava/trainingpeaks-notas";
 import type { ZoneBucket } from "@/lib/strava/zones";
 import { Page } from "@/components/layout/layouts";
 import { Card } from "@/components/ui/card";
@@ -86,7 +91,9 @@ import styles from "@/components/strava/strava.module.css";
 
 /**
  * LA ACTIVIDAD, de cualquier fuente (`lib/actividades`): la de Strava con lo
- * que aporte su gemela de intervals.icu, o la que solo llega por intervals.icu.
+ * que aporte su gemela de intervals.icu o de TrainingPeaks, o la que solo llega
+ * por una de ellas. Una que solo llega por TrainingPeaks (`sin_hora`) trae el
+ * resumen y lo que el atleta anotó, pero ni hora, ni streams, ni mapa, ni clima.
  * El clima (`weather`) es solo de Strava y va como `unknown`: se valida con
  * `comoRegistroClima` antes de tratarlo como `RegistroClimaActividad`.
  */
@@ -208,13 +215,14 @@ export default async function ActivityDetailPage({
   searchParams: Promise<{ tab?: string }>;
 }) {
   const { id } = await params;
-  // Id canónico: el de Strava (dígitos) o el de intervals.icu (`i` + dígitos).
-  if (!/^i?\d+$/.test(id)) notFound();
+  // Id canónico: el de Strava (dígitos), el de intervals.icu (`i` + dígitos) o
+  // el de TrainingPeaks (`tp-<uuid>`).
+  if (!esIdTp(id) && !/^i?\d+$/.test(id)) notFound();
 
   const firstActivity = await fetchActivity(id);
   if (!firstActivity) notFound();
-  // Pedida por el id de intervals.icu de una sesión que también está en
-  // Strava: la actividad es UNA, con el id de Strava.
+  // Pedida por el id de intervals.icu o de TrainingPeaks de una sesión que
+  // también está en Strava: la actividad es UNA, con el id de Strava.
   if (firstActivity.id !== id) redirect(`/strava/actividad/${firstActivity.id}`);
 
   let activity: ActivityFull = firstActivity;
@@ -237,6 +245,18 @@ export default async function ActivityDetailPage({
     ? `https://intervals.icu/activities/${activity.intervals_id}`
     : null;
   const origen = etiquetaOrigen(activity);
+  // Sin hora, `start_date_local` es la medianoche UTC del día: formateada en la
+  // zona del servidor podría caer en el día anterior. Se pide el mediodía del
+  // mismo día, que cae en él en cualquier zona.
+  const fechaParaMostrar = activity.sin_hora
+    ? `${activity.start_date_local.slice(0, 10)}T12:00:00`
+    : activity.start_date_local;
+  const notasTp = {
+    rpe: activity.rpe,
+    sensacion: activity.sensacion,
+    comentarioAtleta: activity.comentario_atleta,
+    comentarioEntrenador: activity.comentario_entrenador,
+  };
 
   // `null` es el caso normal para media app: rodillo, piscina, o actividad
   // anterior a que se empezara a capturar clima. `comoRegistroClima` también
@@ -464,8 +484,8 @@ export default async function ActivityDetailPage({
                 {activity.name ?? "Actividad sin nombre"}
               </h1>
               <p className="text-xs text-[color:var(--color-fg-muted)]">
-                {formatDateLong(activity.start_date_local)} ·{" "}
-                {formatTimeShort(activity.start_date_local)}
+                {formatDateLong(fechaParaMostrar)}
+                {!activity.sin_hora && <> · {formatTimeShort(activity.start_date_local)}</>}
                 {activity.device_name && <> · {activity.device_name}</>}
                 <> · Vía {origen}</>
                 {cfg.showSwimLengths && activity.pool_length && (
@@ -668,6 +688,20 @@ export default async function ActivityDetailPage({
             )}
           </section>
         </div>
+
+        {/* Lo que TrainingPeaks aporta además de las cifras: RPE, sensación y
+            comentarios (si los hay), y, si la sesión solo llega por allí, el
+            aviso de por qué no hay hora ni gráficas. Pestaña «Resumen». */}
+        {activity.sin_hora && (
+          <div className={cn("mb-6", tabClass("resumen"))}>
+            <AvisoSoloTrainingPeaks />
+          </div>
+        )}
+        {hayNotasDeTrainingPeaks(notasTp) && (
+          <div className={cn("mb-6", tabClass("resumen"))}>
+            <NotasDeTrainingPeaksCard notas={notasTp} />
+          </div>
+        )}
 
         {/* CLIMA + ZONAS — comparten fila en escritorio, con el clima en la
             columna estrecha (1fr) y las zonas en la ancha (2fr).

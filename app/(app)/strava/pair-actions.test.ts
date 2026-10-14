@@ -12,7 +12,7 @@ vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), updateTag: vi.fn() }));
 vi.mock("@/lib/auth", () => ({ requireAthlete: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }));
 
-import { fetchPairingCandidates } from "@/app/(app)/strava/pair-actions";
+import { fetchPairingCandidates, manuallyPairActivity } from "@/app/(app)/strava/pair-actions";
 import { requireAthlete } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
@@ -132,5 +132,17 @@ describe("fetchPairingCandidates — filtra por el atleta por donde de verdad cu
       col: "microcycles.mesocycles.periodizations.athlete_id",
       val: "atleta-1",
     });
+  });
+});
+
+describe("manuallyPairActivity — una sesión de TrainingPeaks nunca se empareja", () => {
+  it("rechaza un id `tp-…` sin tocar ninguna tabla: es anterior al plan y no marca «hecho»", async () => {
+    const from = vi.fn();
+    vi.mocked(createClient).mockResolvedValue({ from } as unknown as Awaited<ReturnType<typeof createClient>>);
+
+    const r = await manuallyPairActivity("tp-00000000-0000-0000-0000-000000000001", "asig-1");
+
+    expect(r.ok).toBe(false);
+    expect(from).not.toHaveBeenCalled();
   });
 });

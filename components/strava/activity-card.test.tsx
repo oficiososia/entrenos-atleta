@@ -1,0 +1,100 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+
+/**
+ * La tarjeta de una actividad ante la tercera fuente. Una sesión que solo
+ * llega por TrainingPeaks tiene DÍA y no hora (su `start_date_local` es la
+ * medianoche del día), y nunca se empareja a mano con el plan: la tarjeta no
+ * pinta una hora inventada ni ofrece el botón de emparejar.
+ *
+ * `PairModal` se sustituye por una marca: importa la acción de servidor y lo
+ * que se comprueba aquí es si la tarjeta lo PONE, no cómo funciona.
+ */
+vi.mock("@/components/strava/pair-modal", () => ({
+  PairModal: ({ activityId }: { activityId: string }) =>
+    createElement("button", { "data-emparejar": activityId }, "Emparejar"),
+}));
+
+import { ActivityCard, type ActivityForCard } from "@/components/strava/activity-card";
+
+const ID_TP = "tp-00000000-0000-0000-0000-000000000001";
+
+function tarjeta(over: Partial<ActivityForCard> = {}): ActivityForCard {
+  return {
+    id: "999",
+    name: "Rodaje largo",
+    sport_type: "Ride",
+    start_date_local: "2026-10-10T08:30:00",
+    distance_m: 60000,
+    moving_time_s: 7200,
+    total_elevation_gain: null,
+    average_speed_ms: 8.3,
+    average_heartrate: null,
+    max_heartrate: null,
+    average_watts: null,
+    max_watts: null,
+    calories: null,
+    has_heartrate: null,
+    fuentes: ["strava"],
+    origen: "STRAVA",
+    ...over,
+  };
+}
+
+const html = (a: ActivityForCard) => renderToStaticMarkup(createElement(ActivityCard, { activity: a }));
+
+describe("ActivityCard — la hora", () => {
+  it("una actividad con hora la pinta", () => {
+    const out = html(tarjeta());
+
+    expect(out).toContain("<time");
+    expect(out).toContain("08:30");
+  });
+
+  it("una solo de TrainingPeaks (sin_hora) no pinta ninguna hora, ni la medianoche", () => {
+    const out = html(
+      tarjeta({
+        id: ID_TP,
+        start_date_local: "2026-10-10T00:00:00+00:00",
+        sin_hora: true,
+        fuentes: ["trainingpeaks"],
+        origen: "TRAININGPEAKS",
+      }),
+    );
+
+    expect(out).not.toContain("<time");
+    expect(out).not.toMatch(/\d{1,2}:\d{2}/);
+  });
+
+  it("dice de dónde llega: TrainingPeaks", () => {
+    const out = html(
+      tarjeta({ id: ID_TP, sin_hora: true, fuentes: ["trainingpeaks"], origen: "TRAININGPEAKS" }),
+    );
+
+    expect(out).toContain("Vía TrainingPeaks");
+  });
+});
+
+describe("ActivityCard — emparejar con el plan", () => {
+  it("una de Strava ofrece emparejar", () => {
+    expect(html(tarjeta())).toContain('data-emparejar="999"');
+  });
+
+  it("una solo de TrainingPeaks NO ofrece emparejar: nunca marca «hecho»", () => {
+    const out = html(
+      tarjeta({ id: ID_TP, sin_hora: true, fuentes: ["trainingpeaks"], origen: "TRAININGPEAKS" }),
+    );
+
+    expect(out).not.toContain("data-emparejar");
+    expect(out).not.toContain("Emparejar");
+  });
+
+  it("Strava + TrainingPeaks lleva el id de Strava y sí se empareja (y conserva su hora)", () => {
+    const out = html(tarjeta({ fuentes: ["strava", "trainingpeaks"], sin_hora: false }));
+
+    expect(out).toContain('data-emparejar="999"');
+    expect(out).toContain("08:30");
+    expect(out).toContain("Vía Strava + TrainingPeaks");
+  });
+});
