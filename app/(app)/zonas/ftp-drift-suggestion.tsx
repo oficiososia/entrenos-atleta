@@ -11,6 +11,11 @@ import { FtpDriftBanner } from "./ftp-drift-banner";
  * vs. el FTP de su entrenador supera ±3%, le ofrece proponérselo.
  *
  * Va envuelto en <Suspense> en `page.tsx` porque carga MMP de 90d (cache hours).
+ *
+ * Si las salidas no se pudieron leer, no sugiere nada y LO DICE en una línea.
+ * Callarse —lo que hace `MaxHrSuggestion` ante un fallo— aquí no vale: esta
+ * tarjeta calla también cuando el FTP está bien (deriva ≤ ±3%), así que su
+ * silencio se lee como «tu FTP está al día», y eso no se ha comprobado.
  */
 export async function FtpDriftSuggestion() {
   const athlete = await requireAthlete();
@@ -18,7 +23,7 @@ export async function FtpDriftSuggestion() {
 
   // Se compara con el FTP de su ENTRENADOR —el de sus zonas—, no con el que
   // tuviera escrito en physiology: lo que se le ofrece es proponérselo.
-  const [mmp, vigentes] = await Promise.all([
+  const [lectura, vigentes] = await Promise.all([
     getMmpForAthlete(athlete.id, 90),
     getUmbralesVigentes(
       supabase,
@@ -28,10 +33,17 @@ export async function FtpDriftSuggestion() {
         : null,
     ),
   ]);
+  if (!lectura.ok) {
+    return (
+      <p role="alert" className="mb-4 text-sm text-[color:var(--color-danger-text)]">
+        No se pudo comprobar tu FTP con tus salidas.
+      </p>
+    );
+  }
   if (!vigentes) return null;
   const ftpVigente = vigentes.ftpWatts;
 
-  const model = fitPowerDurationModel(mmp.current);
+  const model = fitPowerDurationModel(lectura.actual.puntos);
   if (!model) return null;
   if (ftpVigente == null || ftpVigente <= 0) {
     // Si aún no hay FTP guardado, sugerimos uno via banner sin comparación de drift.

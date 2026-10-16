@@ -3,7 +3,6 @@ import Link from "next/link";
 import {
   BarChart3,
   Activity,
-  TrendingUp,
   Trophy,
   LineChart,
   Sigma,
@@ -26,11 +25,11 @@ import {
   getAthleteTotalsForAthlete,
 } from "@/lib/strava/cached-queries";
 import { getUmbralesVigentes } from "@/lib/athlete/zones-queries";
-import { fitPowerDurationModel } from "@/lib/strava/power-duration";
 import type { DisciplineCode } from "@/lib/workouts/stringify";
 import { pickDefaultTimeframe, type ZoneMetric } from "@/lib/strava/zones-aggregate";
 import { ZonesAggregateChart } from "@/components/strava/zones-aggregate-chart";
 import { MmpCurveChart } from "@/components/strava/mmp-curve-chart";
+import { CurvaDePotenciaYModelo } from "@/components/strava/curva-de-potencia-y-modelo";
 import { PaceCurveChart } from "@/components/strava/pace-curve-chart";
 import { PowerDurationCurve } from "@/components/strava/power-duration-curve";
 import { ZoneBars } from "@/components/strava/zone-bars";
@@ -198,7 +197,7 @@ async function MmpSection({
   const athlete = await requireAthlete();
   // «Su FTP» es el VIGENTE, el de sus zonas (el de su entrenador): la curva
   // compara con lo mismo que enseña /zonas.
-  const [mmp, vigentes] = await Promise.all([
+  const [lectura, vigentes] = await Promise.all([
     getMmpForAthlete(athleteId, 90),
     getUmbralesVigentes(
       supabase,
@@ -208,69 +207,15 @@ async function MmpSection({
         : null,
     ),
   ]);
-  const thresholds = { ftpWatts: vigentes?.ftpWatts ?? null };
-  const pdcModel = fitPowerDurationModel(mmp.current);
 
   return (
-    <>
-      <div className="mb-3 flex items-center justify-between gap-3">
-        <h2 className="flex items-center gap-2 text-sm font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
-          <TrendingUp className="size-4" aria-hidden />
-          Curva de potencia
-        </h2>
-        <Link
-          href={compareToggleHref}
-          scroll={false}
-          className="text-[11px] font-medium text-[color:var(--color-brand)] hover:underline"
-        >
-          {compare ? "Ocultar comparación" : "vs. periodo anterior"}
-        </Link>
-      </div>
-
-      <Card>
-        <CardContent className="p-4 sm:p-5">
-          {/* La gráfica y su pie, uno al lado del otro en cuanto la tarjeta
-              pasa de 660px. En un teléfono es exactamente lo de siempre —el
-              dibujo y debajo el párrafo, con los mismos 12px de separación que
-              daba su `mt-3`, que por eso ya no está—; en un lienzo de 1136px la
-              curva se queda en sus 720-760 buenos (su texto de ejes está
-              calibrado para ese ancho) y el pie ocupa el tercio que si no
-              sobraría. Ver `.partidoNota` en strava.module.css. */}
-          <div className={chartStyles.consulta}>
-            <div className={chartStyles.partidoNota}>
-              <MmpCurveChart
-                current={mmp.current}
-                previous={compare ? mmp.previous : undefined}
-              />
-              <p className="text-[11px] text-[color:var(--color-fg-subtle)]">
-                Últimos 90 días. Solo actividades de ciclismo con datos de
-                potencia.
-              </p>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      <div className="mt-6">
-        <h2 className="mb-3 flex items-center gap-2 text-sm font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
-          <LineChart className="size-4" aria-hidden />
-          Modelo de potencia
-        </h2>
-        <Card>
-          <CardContent className="p-4 sm:p-5">
-            <PowerDurationCurve
-              mmp={mmp.current}
-              model={pdcModel}
-              currentFtp={thresholds.ftpWatts}
-            />
-            <p className="mt-3 text-[11px] text-[color:var(--color-fg-subtle)]">
-              Modelo Monod-Scherrer P(t) = CP + W&apos;/t ajustado sobre
-              esfuerzos de 2–20 min.
-            </p>
-          </CardContent>
-        </Card>
-      </div>
-    </>
+    <CurvaDePotenciaYModelo
+      lectura={lectura}
+      dias={90}
+      ftpVigente={vigentes?.ftpWatts ?? null}
+      compare={compare}
+      compareToggleHref={compareToggleHref}
+    />
   );
 }
 
@@ -309,7 +254,8 @@ async function RunPowerSection({ athleteId }: { athleteId: string }) {
       <Card>
         <CardContent className="p-4 sm:p-5">
           {/* Mismo reparto gráfica/pie que en la curva de ciclismo — ver el
-              comentario largo de `MmpSection`. */}
+              comentario largo de `CurvaDePotenciaYModelo`
+              (components/strava/curva-de-potencia-y-modelo.tsx). */}
           <div className={chartStyles.consulta}>
             <div className={chartStyles.partidoNota}>
               <MmpCurveChart

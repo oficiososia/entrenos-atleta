@@ -23,9 +23,13 @@ import {
 import {
   computeMmp,
   type MmpPoint,
-  type MmpStreamInput,
   STANDARD_WINDOWS_S,
 } from "@/lib/strava/mmp";
+import {
+  curvaDelRango,
+  toMmpInputs,
+  type LecturaCurvaDePotencia,
+} from "@/lib/strava/curva-de-potencia";
 import {
   fitPowerDurationModel,
   type PdcModel,
@@ -355,26 +359,17 @@ export const getZonesAggregateForAthlete = cache(async (
  * Phase C2 — Mean Maximal Power curve & aggregated Best Efforts.
  *
  * NOTA performance: cargamos `streams` (jsonb) de cada actividad ciclista
- * en los últimos `days` × 2 (current + previous). El campo es voluminoso —
+ * en los últimos `days` × 2 (actual + anterior). El campo es voluminoso —
  * típicamente ~120 buckets de 30s para una salida de 1h (~480 bytes serializados
  * por stream). 90 days × ~1-2 activities/day = ~120 streams → ~50KB total.
  * Manejable para Postgres; el bottleneck real sería deserialización en Node.
  * -------------------------------------------------------------------------- */
 
-function toMmpInputs(actividades: readonly Actividad[]): MmpStreamInput[] {
-  const out: MmpStreamInput[] = [];
-  for (const a of actividades) {
-    const s = a.detalle?.streams;
-    if (!s || !Array.isArray(s.watts) || s.watts.length === 0) continue;
-    if (!Number.isFinite(s.bucket_s) || s.bucket_s <= 0) continue;
-    out.push({
-      activity_id: a.id,
-      start_date_local: a.start_date_local,
-      bucket_s: s.bucket_s,
-      watts: s.watts,
-    });
-  }
-  return out;
+/** El día (`AAAA-MM-DD`) `n` días antes de `dia`. */
+function diasAntes(dia: string, n: number): string {
+  const d = new Date(`${dia}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - n);
+  return d.toISOString().slice(0, 10);
 }
 
 /** Las actividades con streams de una disciplina desde una fecha (o `null` si la lectura falla). */
@@ -394,52 +389,44 @@ async function actividadesConStreams(
 }
 
 /**
- * Curva MMP del atleta para los últimos `days` días (current) y los `days`
- * anteriores (previous) para comparación.
+ * Curva MMP del atleta: los últimos `days` días con hoy incluido (`actual`) y
+ * los `days` de justo antes (`anterior`), de una sola lectura. Solo ciclismo.
+ * El contrato es el de la curva del entrenador (`fetchAthleteMmp`, en
+ * entrenos-online/lib/strava/coach-queries.ts) y la cuenta, la misma
+ * (`curva-de-potencia.ts`, ESPEJO): cada periodo dice cuántas salidas de
+ * ciclismo hubo y cuántas traían potencia, que es lo que separa «no saliste en
+ * bici» de «saliste sin potenciómetro».
  *
- * Solo actividades de ciclismo (las únicas con watts confiable). Si no hay
- * actividades con potencia, devuelve listas con `max_watts=0` en todos los
- * windows — el componente trata eso como empty state.
+ * Un fallo de lectura es `ok: false` (y se registra), NUNCA una curva vacía:
+ * la pantalla tiene que poder decir «no se pudo leer» y no «aún no hay datos».
+ *
+ * Las salidas que solo existen en TrainingPeaks entran sin la MMP de su
+ * fichero: esta app no lee `trainingpeaks_mmp` (cuentan como salida sin potencia).
  */
 export const getMmpForAthlete = cache(async (
   athleteId: string,
   days = 90,
-): Promise<{ current: MmpPoint[]; previous: MmpPoint[] }> => {
-  const now = new Date();
-  const currentSince = new Date(now);
-  currentSince.setUTCDate(currentSince.getUTCDate() - days);
-  const previousSince = new Date(now);
-  previousSince.setUTCDate(previousSince.getUTCDate() - days * 2);
+): Promise<LecturaCurvaDePotencia> => {
+  const hoy = new Date().toISOString().slice(0, 10);
+  const actual = { desde: diasAntes(hoy, days - 1), hasta: hoy };
+  const anterior = { desde: diasAntes(hoy, 2 * days - 1), hasta: diasAntes(hoy, days) };
 
-  // Solo ciclismo (las únicas con vatios fiables).
-  const rows = await actividadesConStreams(athleteId, previousSince.toISOString(), "ciclismo");
-  if (!rows) {
-    console.error("[getMmpForAthlete] lectura de actividades");
-    return {
-      current: STANDARD_WINDOWS_S.map((w) => ({
-        duration_s: w,
-        max_watts: 0,
-        achieved_in_activity_id: null,
-        achieved_at: null,
-        degraded: false,
-      })),
-      previous: STANDARD_WINDOWS_S.map((w) => ({
-        duration_s: w,
-        max_watts: 0,
-        achieved_in_activity_id: null,
-        achieved_at: null,
-        degraded: false,
-      })),
-    };
+  const supabase = await createClient();
+  const lectura = await leerActividades(supabase, {
+    athleteIds: [athleteId],
+    desde: anterior.desde,
+    detalle: ["streams"],
+  });
+  if (!lectura.ok) {
+    console.error("[getMmpForAthlete]", lectura.error);
+    return { ok: false, error: lectura.error };
   }
 
-  const currentIso = currentSince.toISOString();
-  const currentRows = rows.filter((r) => r.start_date_local >= currentIso);
-  const previousRows = rows.filter((r) => r.start_date_local < currentIso);
-
-  const current = computeMmp(toMmpInputs(currentRows));
-  const previous = computeMmp(toMmpInputs(previousRows));
-  return { current, previous };
+  return {
+    ok: true,
+    actual: curvaDelRango(lectura.actividades, actual.desde, actual.hasta),
+    anterior: curvaDelRango(lectura.actividades, anterior.desde, anterior.hasta),
+  };
 });
 
 /**
