@@ -10,8 +10,7 @@ import {
   parseAthleteTotals,
   type AthleteTotals,
 } from "@/lib/strava/stats";
-import { getAthletePmcForecast } from "@/lib/strava/metrics-sql";
-import type { PmcPoint } from "@/lib/strava/metrics";
+import { getAthletePmcForecast, type PmcConPrevision } from "@/lib/strava/metrics-sql";
 import type { ActivityForCard } from "@/components/strava/activity-card";
 import type { AthleteStats } from "@/components/strava/athlete-stats-header";
 import type { DisciplineCode } from "@/lib/workouts/stringify";
@@ -294,7 +293,9 @@ export const getAthleteTotalsForAthlete = cache(async (
 });
 
 /**
- * PMC histórico + forecast a partir de assignments planificados.
+ * PMC histórico + forecast a partir de assignments planificados, con su
+ * `estado` (`error` = no se pudo leer la carga o lo puesto: quien la pinta lo
+ * dice, no dibuja una previsión vacía).
  * Deduplicada dentro del mismo request con React.cache().
  *
  * NOTA: el forecast también depende de cambios en planificación (assignments).
@@ -303,7 +304,7 @@ export const getPmcForecastForAthlete = cache(async (
   athleteId: string,
   historicalDays = 30,
   futureDays = 60,
-): Promise<{ historical: PmcPoint[]; forecast: PmcPoint[] }> => {
+): Promise<PmcConPrevision> => {
   const supabase = await createClient();
   return getAthletePmcForecast(supabase, athleteId, historicalDays, futureDays);
 });

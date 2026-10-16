@@ -28,8 +28,8 @@ import { RepairButton } from "@/components/strava/repair-button";
 import { ResyncStreamsButton } from "@/components/strava/resync-streams-button";
 import { WeeklySummary } from "@/components/strava/weekly-summary";
 import { AthleteStatsHeader } from "@/components/strava/athlete-stats-header";
-import { PmcChart } from "@/components/strava/pmc-chart";
-import type { PmcPoint } from "@/lib/strava/metrics";
+import { PmcYPrevision } from "@/components/strava/pmc-y-prevision";
+import type { PmcConPrevision } from "@/lib/strava/metrics-sql";
 import {
   getActivitiesForAthlete,
   getAthleteStatsForAthlete,
@@ -183,10 +183,8 @@ export default async function StravaPage({
       : [
           [] as ActivityForCard[],
           null,
-          { historical: [] as PmcPoint[], forecast: [] as PmcPoint[] },
+          { estado: "sin_ancla", historical: [], forecast: [] } satisfies PmcConPrevision,
         ];
-  const pmcPoints = pmc.historical;
-  const pmcForecast = pmc.forecast;
 
   const sportFilter = parseSportFilter(params.sport);
   const filteredActivities = filterBySport(activities, sportFilter);
@@ -397,11 +395,9 @@ export default async function StravaPage({
                 cálculo que ya usa `.partidoCurva` en `strava.module.css`. */}
             <Card className="max-w-[calc(var(--layout-chart-max)+40px)]">
               <CardContent className="p-4 sm:p-5">
-                <PmcChart
-                  points={pmcPoints}
-                  forecast={pmcForecast}
-                  variant="full"
-                />
+                {/* Con su estado: una previsión que no se pudo leer se dice
+                    («Previsión no disponible»), no se dibuja vacía. */}
+                <PmcYPrevision pmc={pmc} />
               </CardContent>
             </Card>
           </section>
