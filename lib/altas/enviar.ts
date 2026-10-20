@@ -11,14 +11,14 @@
 
 import { altaDisponible, envioAltaSchema, primerError } from "./cuestionario";
 
-export type EstadoDelCodigo = "vigente" | "enviada" | "caducada" | "usada" | "no_existe";
+export type EstadoDelCodigo = "vigente" | "enviada" | "caducada" | "usada" | "revocada" | "no_existe";
 
 /** Lo mínimo del cliente de Supabase que hace falta (las dos funciones). */
 export interface ClienteRpc {
   rpc(fn: string, args: Record<string, unknown>): PromiseLike<{ data: unknown; error: { message?: string } | null }>;
 }
 
-const ESTADOS: readonly EstadoDelCodigo[] = ["vigente", "enviada", "caducada", "usada", "no_existe"];
+const ESTADOS: readonly EstadoDelCodigo[] = ["vigente", "enviada", "caducada", "usada", "revocada", "no_existe"];
 
 /** El estado del código; `null` si no se pudo preguntar (sin red, sin migración). */
 export async function estadoDelCodigo(supabase: ClienteRpc, codigo: string): Promise<EstadoDelCodigo | null> {
@@ -27,12 +27,33 @@ export async function estadoDelCodigo(supabase: ClienteRpc, codigo: string): Pro
   return ESTADOS.includes(data as EstadoDelCodigo) ? (data as EstadoDelCodigo) : null;
 }
 
+/** Lo que un enlace «para completar» enseña ya rellenado (de la ficha que completa). */
+export interface PrecargaParaCompletar {
+  first_name: string;
+  last_name: string;
+  email: string;
+}
+
+/**
+ * Nombre, apellidos y email de la ficha, si el código es un enlace «para
+ * completar» vigente (`datos_para_completar`); `null` en cualquier otro caso
+ * (un enlace normal, de grupo, o si la base no responde: el formulario sale vacío).
+ */
+export async function precargaParaCompletar(supabase: ClienteRpc, codigo: string): Promise<PrecargaParaCompletar | null> {
+  const { data, error } = await supabase.rpc("datos_para_completar", { p_codigo: codigo });
+  if (error || !data || typeof data !== "object") return null;
+  const d = data as Record<string, unknown>;
+  const texto = (v: unknown) => (typeof v === "string" ? v : "");
+  return { first_name: texto(d.first_name), last_name: texto(d.last_name), email: texto(d.email) };
+}
+
 export type ResultadoDelEnvio = { ok: true } | { ok: false; error: string; campo?: string };
 
 const MENSAJE: Record<string, string> = {
   caducada: "Este enlace ha caducado. Pide otro a tu entrenador.",
   usada: "Este enlace ya se ha usado. Pide otro a tu entrenador.",
   no_existe: "Este enlace no vale. Pide otro a tu entrenador.",
+  revocada: "Este enlace ya no vale. Pide otro a tu entrenador.",
   ya_enviada: "Ya lo has enviado. Si necesitas cambiar algo, díselo a tu entrenador.",
   version_no_valida: "Recarga la página e inténtalo de nuevo.",
   sin_consentimiento: "Marca la casilla para enviar.",

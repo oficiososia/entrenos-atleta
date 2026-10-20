@@ -22,7 +22,8 @@ import { CheckCircle2, Plus, Trash2 } from "lucide-react";
 import { enviarAltaAction } from "@/app/alta/actions";
 import { Button } from "@/components/ui/button";
 import { Input, inputClassName } from "@/components/ui/input";
-import { borrarBorrador, guardarBorrador, leerBorrador, mezclarConVacio } from "@/lib/altas/borrador-local";
+import { borrarBorrador, guardarBorrador, leerBorrador, marcarEnviado, mezclarConVacio, yaEnviado } from "@/lib/altas/borrador-local";
+import type { PrecargaParaCompletar } from "@/lib/altas/enviar";
 import {
   CONSENTIMIENTO_VERSION,
   DIAS,
@@ -150,18 +151,31 @@ function Grupo({ etiqueta, error, children, id }: { etiqueta: string; error?: st
 const sinSuscripcion = () => () => {};
 
 /** Solo en el cliente: el borrador vive en el navegador, no en el servidor. */
-export function CuestionarioDeAlta({ codigo }: { codigo: string }) {
+export function CuestionarioDeAlta({ codigo, precarga }: { codigo: string; precarga: PrecargaParaCompletar | null }) {
   const enCliente = useSyncExternalStore(sinSuscripcion, () => true, () => false);
   if (!enCliente) return <div className="pt-4" aria-busy="true" />;
-  return <Formulario codigo={codigo} />;
+  // Ya enviado desde este móvil (el enlace de grupo sigue valiendo después).
+  if (yaEnviado(codigo)) return <Enviado />;
+  return <Formulario codigo={codigo} precarga={precarga} />;
+}
+
+function Enviado() {
+  return (
+    <div className="flex flex-col items-start gap-3 pt-10">
+      <CheckCircle2 className="size-10 text-[color:var(--color-success)]" aria-hidden />
+      <h1 className="text-2xl font-semibold tracking-tight">Enviado</h1>
+      <p className="text-[color:var(--color-fg-muted)]">Tu entrenador ya lo tiene.</p>
+    </div>
+  );
 }
 
 const hoyIso = () => new Date().toISOString().slice(0, 10);
 
-function Formulario({ codigo }: { codigo: string }) {
+function Formulario({ codigo, precarga }: { codigo: string; precarga: PrecargaParaCompletar | null }) {
   const [b, setB] = useState<BorradorDeCuestionario>(() => {
     const g = leerBorrador(codigo) as { b?: unknown } | null;
-    return mezclarConVacio(cuestionarioVacio(), g?.b);
+    // Lo de la ficha (enlace «para completar») de partida; lo escrito en el móvil manda sobre ello.
+    return mezclarConVacio({ ...cuestionarioVacio(), ...(precarga ?? {}) }, g?.b);
   });
   const [n, setN] = useState<Numeros>(() => {
     const g = leerBorrador(codigo) as { n?: unknown } | null;
@@ -233,6 +247,7 @@ function Formulario({ codigo }: { codigo: string }) {
       const r = await enviarAltaAction({ codigo, datos: d, consentimiento: true, version_consentimiento: CONSENTIMIENTO_VERSION });
       if (r.ok) {
         borrarBorrador(codigo);
+        marcarEnviado(codigo);
         setEnviado(true);
         window.scrollTo({ top: 0 });
         return;
@@ -246,15 +261,7 @@ function Formulario({ codigo }: { codigo: string }) {
     });
   }
 
-  if (enviado) {
-    return (
-      <div className="flex flex-col items-start gap-3 pt-10">
-        <CheckCircle2 className="size-10 text-[color:var(--color-success)]" aria-hidden />
-        <h1 className="text-2xl font-semibold tracking-tight">Enviado</h1>
-        <p className="text-[color:var(--color-fg-muted)]">Tu entrenador ya lo tiene.</p>
-      </div>
-    );
-  }
+  if (enviado) return <Enviado />;
 
   const e = errores;
   return (

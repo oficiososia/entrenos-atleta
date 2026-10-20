@@ -3,7 +3,7 @@ import Link from "next/link";
 
 import { CuestionarioDeAlta } from "@/components/altas/cuestionario-de-alta";
 import { altaDisponible } from "@/lib/altas/cuestionario";
-import { estadoDelCodigo } from "@/lib/altas/enviar";
+import { estadoDelCodigo, precargaParaCompletar } from "@/lib/altas/enviar";
 import { createClient } from "@/lib/supabase/server";
 
 import { MarcoDelAlta } from "../marco";
@@ -22,6 +22,7 @@ const NO_VALE: Record<string, string> = {
   caducada: "Este enlace ha caducado.",
   usada: "Este enlace ya se ha usado.",
   no_existe: "Este enlace no vale.",
+  revocada: "Este enlace ya no vale.",
 };
 
 export default async function AltaConCodigoPage({ params }: { params: Promise<{ codigo: string }> }) {
@@ -39,9 +40,11 @@ export default async function AltaConCodigoPage({ params }: { params: Promise<{ 
   const estado = await estadoDelCodigo(supabase, codigo);
 
   if (estado === "vigente") {
+    // Un enlace «para completar» trae ya el nombre, los apellidos y el email de su ficha.
+    const precarga = await precargaParaCompletar(supabase, codigo);
     return (
       <MarcoDelAlta>
-        <CuestionarioDeAlta codigo={codigo.toLowerCase()} />
+        <CuestionarioDeAlta codigo={codigo.toLowerCase()} precarga={precarga} />
       </MarcoDelAlta>
     );
   }

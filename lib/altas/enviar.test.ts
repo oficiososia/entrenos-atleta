@@ -94,3 +94,24 @@ describe("el envío del alta", () => {
     expect(await estadoDelCodigo(cliente({ data: null, error: { message: "no existe" } }).c, "x")).toBeNull();
   });
 });
+
+describe("el enlace para completar y el revocado", () => {
+  it("la precarga trae nombre, apellidos y email, o null", async () => {
+    const { precargaParaCompletar } = await import("./enviar");
+    const con = (r: { data: unknown; error: { message?: string } | null }) =>
+      ({ rpc: async () => r }) as unknown as import("./enviar").ClienteRpc;
+    expect(await precargaParaCompletar(con({ data: { first_name: "Ana", last_name: "Ruiz", email: "a@x.es" }, error: null }), "x")).toEqual({
+      first_name: "Ana",
+      last_name: "Ruiz",
+      email: "a@x.es",
+    });
+    expect(await precargaParaCompletar(con({ data: null, error: null }), "x")).toBeNull();
+    expect(await precargaParaCompletar(con({ data: null, error: { message: "no" } }), "x")).toBeNull();
+  });
+
+  it("«revocada» es un estado conocido", async () => {
+    const { estadoDelCodigo } = await import("./enviar");
+    const c = { rpc: async () => ({ data: "revocada", error: null }) } as unknown as import("./enviar").ClienteRpc;
+    expect(await estadoDelCodigo(c, "x")).toBe("revocada");
+  });
+});

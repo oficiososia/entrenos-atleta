@@ -44,6 +44,30 @@ export function borrarBorrador(codigo: string, s: Pick<Storage, "removeItem"> | 
 }
 
 /**
+ * La marca de «ya lo has enviado» en este móvil. Hace falta para el enlace de
+ * GRUPO, que sigue valiendo después de enviar (la base no puede saber que
+ * quien lo abre otra vez es el mismo): sin ella, recargar enseñaría el
+ * formulario vacío y se mandaría dos veces.
+ */
+const claveEnviado = (codigo: string) => `alta:${codigo}:enviada`;
+
+export function marcarEnviado(codigo: string, s: Pick<Storage, "setItem"> | null = almacen()): void {
+  try {
+    s?.setItem(claveEnviado(codigo), "1");
+  } catch {
+    /* sin almacenamiento: sin marca */
+  }
+}
+
+export function yaEnviado(codigo: string, s: Pick<Storage, "getItem"> | null = almacen()): boolean {
+  try {
+    return s?.getItem(claveEnviado(codigo)) === "1";
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Mezcla un borrador leído con el valor vacío del formulario, quedándose solo
  * con lo que tiene la misma forma que el vacío (cadena, número, lista, objeto
  * anidado; los campos que arrancan en `null` admiten cualquier cosa que no sea

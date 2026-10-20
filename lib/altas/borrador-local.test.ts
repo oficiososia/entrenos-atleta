@@ -67,3 +67,25 @@ describe("el borrador local del alta", () => {
     expect(mezclarConVacio(vacio, [1])).toEqual(vacio);
   });
 });
+
+describe("la marca de «ya enviado» (enlace de grupo)", () => {
+  it("se pone, se lee y no rompe sin almacén", async () => {
+    const { marcarEnviado, yaEnviado } = await import("./borrador-local");
+    const datos = new Map<string, string>();
+    const s = { getItem: (k: string) => datos.get(k) ?? null, setItem: (k: string, v: string) => void datos.set(k, v) };
+    expect(yaEnviado("abc12345", s)).toBe(false);
+    marcarEnviado("abc12345", s);
+    expect(yaEnviado("abc12345", s)).toBe(true);
+    expect(yaEnviado("otro1234", s)).toBe(false);
+    const roto = {
+      getItem: () => {
+        throw new Error("privado");
+      },
+      setItem: () => {
+        throw new Error("privado");
+      },
+    };
+    expect(() => marcarEnviado("abc12345", roto)).not.toThrow();
+    expect(yaEnviado("abc12345", roto)).toBe(false);
+  });
+});
