@@ -3,7 +3,7 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { cuestionarioSchema, cuestionarioVacio, envioAltaSchema } from "./cuestionario";
+import { CONSENTIMIENTO_VERSION, cuestionarioSchema, cuestionarioVacio, envioAltaSchema } from "./cuestionario";
 
 /**
  * El esquema del cuestionario es UNO para las dos apps: este fichero es el
@@ -33,8 +33,11 @@ describe("el cuestionario de alta (espejo)", () => {
       birthdate: "1995-06-01",
       gender: "female",
       available_days: [2, 4, 6],
+      modality: "triathlon",
+      body_weight_kg: 58,
     };
-    expect(envioAltaSchema.safeParse({ codigo: "a1b2c3d4e5f6", datos, consentimiento: true }).success).toBe(true);
-    expect(envioAltaSchema.safeParse({ codigo: "a1b2c3d4e5f6", datos, consentimiento: false }).success).toBe(false);
+    const v = CONSENTIMIENTO_VERSION;
+    expect(envioAltaSchema.safeParse({ codigo: "a1b2c3d4e5f6", datos, consentimiento: true, version_consentimiento: v }).success).toBe(true);
+    expect(envioAltaSchema.safeParse({ codigo: "a1b2c3d4e5f6", datos, consentimiento: false, version_consentimiento: v }).success).toBe(false);
   });
 });

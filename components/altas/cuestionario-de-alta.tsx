@@ -8,18 +8,27 @@
  * servidor vuelve a validar antes de llamar a la base. Al enviar, «Enviado».
  *
  * Los números se escriben como texto (coma o punto) y se convierten al
- * enviar; los ritmos, «m:ss».
+ * enviar; los ritmos, «m:ss» (o «4.30», «430»…).
+ *
+ * Lo escrito se guarda como borrador en el navegador (`lib/altas/borrador-local.ts`)
+ * y se recupera al volver. Por eso el formulario SOLO se pinta en el cliente:
+ * el servidor no sabe qué hay guardado y pintarlo daría un desajuste de
+ * hidratación.
  */
 
-import { useState, useTransition, type ReactNode } from "react";
+import { cloneElement, useEffect, useState, useSyncExternalStore, useTransition, type ReactElement, type ReactNode } from "react";
 import { CheckCircle2, Plus, Trash2 } from "lucide-react";
 
 import { enviarAltaAction } from "@/app/alta/actions";
 import { Button } from "@/components/ui/button";
 import { Input, inputClassName } from "@/components/ui/input";
+import { borrarBorrador, guardarBorrador, leerBorrador, mezclarConVacio } from "@/lib/altas/borrador-local";
 import {
+  CONSENTIMIENTO_VERSION,
   DIAS,
   DIA_ETIQUETA,
+  DIA_NOMBRE,
+  EDAD_MINIMA_SIN_TUTOR,
   DISCIPLINAS_ALTA,
   DISCIPLINA_ETIQUETA,
   ESTADOS_LESION,
@@ -33,14 +42,19 @@ import {
   MATERIAL_GYM,
   MATERIAL_GYM_ETIQUETA,
   MAX_LESIONES,
+  MODALIDADES,
+  MODALIDAD_ETIQUETA,
   PISCINAS_ALTA,
   PLATAFORMAS,
   PLATAFORMA_ETIQUETA,
   ZONAS_LESION,
+  URL_PRIVACIDAD,
   ZONA_LESION_ETIQUETA,
   cuestionarioSchema,
   cuestionarioVacio,
+  edadEn,
   minSegASegundos,
+  textoDelConsentimiento,
   type BorradorDeCuestionario,
   type LesionDelCuestionario,
 } from "@/lib/altas/cuestionario";
@@ -95,21 +109,31 @@ function Seccion({ titulo, children }: { titulo: string; children: ReactNode }) 
   );
 }
 
-function Campo({ etiqueta, error, children, id }: { etiqueta: string; error?: string; children: ReactNode; id?: string }) {
+/**
+ * Etiqueta + control + error. El control (un solo hijo) recibe `aria-invalid` y
+ * `aria-describedby` apuntando al mensaje cuando hay error.
+ */
+function Campo({ etiqueta, error, children, id }: { etiqueta: string; error?: string; children: ReactElement<Record<string, unknown>>; id?: string }) {
+  const idError = id ? `${id}-error` : undefined;
   return (
     <label className="flex flex-col gap-1 text-sm font-medium" id={id}>
       {etiqueta}
-      {children}
-      {error ? <span className="text-sm font-normal text-[color:var(--color-danger-text)]">{error}</span> : null}
+      {error ? cloneElement(children, { "aria-invalid": true, "aria-describedby": idError }) : children}
+      {error ? (
+        <span id={idError} className="text-sm font-normal text-[color:var(--color-danger-text)]">
+          {error}
+        </span>
+      ) : null}
     </label>
   );
 }
 
-function Chip({ activo, onClick, children }: { activo: boolean; onClick: () => void; children: ReactNode }) {
+function Chip({ activo, onClick, children, nombre }: { activo: boolean; onClick: () => void; children: ReactNode; nombre?: string }) {
   return (
     <button
       type="button"
       aria-pressed={activo}
+      aria-label={nombre}
       onClick={onClick}
       className={cn(
         "min-h-11 min-w-11 rounded-md border px-3 text-sm font-medium transition-colors",
@@ -125,24 +149,52 @@ function Chip({ activo, onClick, children }: { activo: boolean; onClick: () => v
 
 function Grupo({ etiqueta, error, children, id }: { etiqueta: string; error?: string; children: ReactNode; id?: string }) {
   return (
-    <div className="flex flex-col gap-2" id={id} role="group" aria-label={etiqueta}>
+    <div className="flex flex-col gap-2" id={id} role="group" aria-label={etiqueta} aria-describedby={error && id ? `${id}-error` : undefined}>
       <span className="text-sm font-medium">{etiqueta}</span>
       <div className="flex flex-wrap gap-2">{children}</div>
-      {error ? <span className="text-sm text-[color:var(--color-danger-text)]">{error}</span> : null}
+      {error ? (
+        <span id={id ? `${id}-error` : undefined} className="text-sm text-[color:var(--color-danger-text)]">
+          {error}
+        </span>
+      ) : null}
     </div>
   );
 }
 
 /* ── El cuestionario ──────────────────────────────────────────────────────── */
 
+const sinSuscripcion = () => () => {};
+
+/** Solo en el cliente: el borrador vive en el navegador, no en el servidor. */
 export function CuestionarioDeAlta({ codigo }: { codigo: string }) {
-  const [b, setB] = useState<BorradorDeCuestionario>(cuestionarioVacio);
-  const [n, setN] = useState<Numeros>(NUMEROS_VACIOS);
+  const enCliente = useSyncExternalStore(sinSuscripcion, () => true, () => false);
+  if (!enCliente) return <div className="pt-4" aria-busy="true" />;
+  return <Formulario codigo={codigo} />;
+}
+
+const hoyIso = () => new Date().toISOString().slice(0, 10);
+
+function Formulario({ codigo }: { codigo: string }) {
+  const [b, setB] = useState<BorradorDeCuestionario>(() => {
+    const g = leerBorrador(codigo) as { b?: unknown } | null;
+    return mezclarConVacio(cuestionarioVacio(), g?.b);
+  });
+  const [n, setN] = useState<Numeros>(() => {
+    const g = leerBorrador(codigo) as { n?: unknown } | null;
+    return mezclarConVacio(NUMEROS_VACIOS, g?.n);
+  });
   const [consentimiento, setConsentimiento] = useState(false);
   const [errores, setErrores] = useState<Record<string, string>>({});
   const [errorGeneral, setErrorGeneral] = useState<string | null>(null);
   const [enviado, setEnviado] = useState(false);
   const [enviando, startTransition] = useTransition();
+
+  // Al cambiar algo se guarda el borrador; una vez enviado ya no.
+  useEffect(() => {
+    if (!enviado) guardarBorrador(codigo, { b, n });
+  }, [codigo, b, n, enviado]);
+
+  const menor = /^\d{4}-\d{2}-\d{2}$/u.test(b.birthdate) && edadEn(b.birthdate, hoyIso()) < EDAD_MINIMA_SIN_TUTOR;
 
   const poner = <K extends keyof BorradorDeCuestionario>(k: K, v: BorradorDeCuestionario[K]) =>
     setB((x) => ({ ...x, [k]: v }));
@@ -154,6 +206,8 @@ export function CuestionarioDeAlta({ codigo }: { codigo: string }) {
   function datos() {
     return {
       ...b,
+      tutor: menor ? { nombre: (b.tutor?.nombre ?? "").trim() } : null,
+      intervals_icu_athlete_id: b.plataformas.includes("intervals_icu") ? texto(b.intervals_icu_athlete_id) : null,
       body_weight_kg: num(n.peso),
       weekly_hours_target: num(n.horas),
       min_weekly_hours: num(n.min),
@@ -190,7 +244,7 @@ export function CuestionarioDeAlta({ codigo }: { codigo: string }) {
         const campo = i.path.join(".");
         const noEsNumero = /expected number|NaN/i.test(i.message);
         const esRitmo = /pace|css/.test(campo);
-        if (!nuevos[campo]) nuevos[campo] = noEsNumero ? (esRitmo ? "Escríbelo así: 4:30" : "Número no válido") : i.message;
+        if (!nuevos[campo]) nuevos[campo] = esRitmo && noEsNumero ? "Escríbelo así: 4:30" : noEsNumero ? "Número no válido" : i.message;
       }
     }
     if (!consentimiento) nuevos.consentimiento = "Marca la casilla para enviar";
@@ -201,8 +255,9 @@ export function CuestionarioDeAlta({ codigo }: { codigo: string }) {
       return;
     }
     startTransition(async () => {
-      const r = await enviarAltaAction({ codigo, datos: d, consentimiento: true });
+      const r = await enviarAltaAction({ codigo, datos: d, consentimiento: true, version_consentimiento: CONSENTIMIENTO_VERSION });
       if (r.ok) {
+        borrarBorrador(codigo);
         setEnviado(true);
         window.scrollTo({ top: 0 });
         return;
@@ -251,10 +306,22 @@ export function CuestionarioDeAlta({ codigo }: { codigo: string }) {
         <Campo etiqueta="Fecha de nacimiento" error={e.birthdate} id="campo-birthdate">
           <Input type="date" value={b.birthdate} onChange={(x) => poner("birthdate", x.target.value)} autoComplete="bday" />
         </Campo>
+        {menor ? (
+          <Campo etiqueta="Nombre de tu madre, padre o tutor" error={e["tutor.nombre"]} id="campo-tutor.nombre">
+            <Input value={b.tutor?.nombre ?? ""} onChange={(x) => poner("tutor", { nombre: x.target.value })} maxLength={120} />
+          </Campo>
+        ) : null}
         <Grupo etiqueta="Género" error={e.gender} id="campo-gender">
           {GENEROS.map((g) => (
             <Chip key={g} activo={b.gender === g} onClick={() => poner("gender", g)}>
               {GENERO_ETIQUETA[g]}
+            </Chip>
+          ))}
+        </Grupo>
+        <Grupo etiqueta="Deporte" error={e.modality} id="campo-modality">
+          {MODALIDADES.map((m) => (
+            <Chip key={m} activo={b.modality === m} onClick={() => poner("modality", m)}>
+              {MODALIDAD_ETIQUETA[m]}
             </Chip>
           ))}
         </Grupo>
@@ -266,7 +333,7 @@ export function CuestionarioDeAlta({ codigo }: { codigo: string }) {
       <Seccion titulo="Disponibilidad">
         <Grupo etiqueta="Días que puedes entrenar" error={e.available_days} id="campo-available_days">
           {DIAS.map((d) => (
-            <Chip key={d} activo={b.available_days.includes(d)} onClick={() => poner("available_days", alternar(b.available_days, d))}>
+            <Chip key={d} nombre={DIA_NOMBRE[d]} activo={b.available_days.includes(d)} onClick={() => poner("available_days", alternar(b.available_days, d))}>
               {DIA_ETIQUETA[d]}
             </Chip>
           ))}
@@ -312,7 +379,7 @@ export function CuestionarioDeAlta({ codigo }: { codigo: string }) {
         </Grupo>
         <Grupo etiqueta="Días de piscina" error={e.pool_days} id="campo-pool_days">
           {DIAS.map((d) => (
-            <Chip key={d} activo={b.pool_days.includes(d)} onClick={() => poner("pool_days", alternar(b.pool_days, d))}>
+            <Chip key={d} nombre={DIA_NOMBRE[d]} activo={b.pool_days.includes(d)} onClick={() => poner("pool_days", alternar(b.pool_days, d))}>
               {DIA_ETIQUETA[d]}
             </Chip>
           ))}
@@ -350,10 +417,10 @@ export function CuestionarioDeAlta({ codigo }: { codigo: string }) {
             <Input inputMode="numeric" value={n.ftp} onChange={ponerN("ftp")} />
           </Campo>
           <Campo etiqueta="CSS (m:ss /100 m)" error={e["umbrales.css_swim_s_per_100m"]} id="campo-umbrales.css_swim_s_per_100m">
-            <Input inputMode="numeric" placeholder="1:45" value={n.css} onChange={ponerN("css")} />
+            <Input inputMode="decimal" placeholder="1:45" value={n.css} onChange={ponerN("css")} />
           </Campo>
           <Campo etiqueta="Ritmo umbral (m:ss /km)" error={e["umbrales.threshold_pace_s_per_km"]} id="campo-umbrales.threshold_pace_s_per_km">
-            <Input inputMode="numeric" placeholder="4:30" value={n.ritmo} onChange={ponerN("ritmo")} />
+            <Input inputMode="decimal" placeholder="4:30" value={n.ritmo} onChange={ponerN("ritmo")} />
           </Campo>
           <Campo etiqueta="FC umbral" error={e["umbrales.threshold_hr"]} id="campo-umbrales.threshold_hr">
             <Input inputMode="numeric" value={n.fcUmbral} onChange={ponerN("fcUmbral")} />
@@ -388,6 +455,19 @@ export function CuestionarioDeAlta({ codigo }: { codigo: string }) {
             </Chip>
           ))}
         </Grupo>
+        {b.plataformas.includes("intervals_icu") ? (
+          <Campo etiqueta="Tu id de intervals.icu" error={e.intervals_icu_athlete_id} id="campo-intervals_icu_athlete_id">
+            <Input
+              placeholder="i664334"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              value={b.intervals_icu_athlete_id ?? ""}
+              onChange={(x) => poner("intervals_icu_athlete_id", x.target.value)}
+              maxLength={32}
+            />
+          </Campo>
+        ) : null}
       </Seccion>
 
       <Seccion titulo="Salud">
@@ -409,7 +489,7 @@ export function CuestionarioDeAlta({ codigo }: { codigo: string }) {
                 <Trash2 className="size-4" aria-hidden />
               </Button>
             </div>
-            <Campo etiqueta="Zona" error={e[`lesiones.${i}.body_zone`]}>
+            <Campo etiqueta="Zona" error={e[`lesiones.${i}.body_zone`]} id={`campo-lesiones.${i}.body_zone`}>
               <select
                 value={l.body_zone}
                 onChange={(x) => ponerLesion(i, { body_zone: x.target.value as LesionDelCuestionario["body_zone"] })}
@@ -437,16 +517,16 @@ export function CuestionarioDeAlta({ codigo }: { codigo: string }) {
               ))}
             </Grupo>
             <div className="grid grid-cols-2 gap-3">
-              <Campo etiqueta="Desde" error={e[`lesiones.${i}.desde`]}>
+              <Campo etiqueta="Desde" error={e[`lesiones.${i}.desde`]} id={`campo-lesiones.${i}.desde`}>
                 <Input type="date" value={l.desde ?? ""} onChange={(x) => ponerLesion(i, { desde: x.target.value || null })} />
               </Campo>
               {l.status === "historica" ? (
-                <Campo etiqueta="Hasta" error={e[`lesiones.${i}.hasta`]}>
+                <Campo etiqueta="Hasta" error={e[`lesiones.${i}.hasta`]} id={`campo-lesiones.${i}.hasta`}>
                   <Input type="date" value={l.hasta ?? ""} onChange={(x) => ponerLesion(i, { hasta: x.target.value || null })} />
                 </Campo>
               ) : null}
             </div>
-            <Campo etiqueta="Notas" error={e[`lesiones.${i}.notas`]}>
+            <Campo etiqueta="Notas" error={e[`lesiones.${i}.notas`]} id={`campo-lesiones.${i}.notas`}>
               <textarea
                 value={l.notas ?? ""}
                 onChange={(x) => ponerLesion(i, { notas: x.target.value })}
@@ -491,10 +571,17 @@ export function CuestionarioDeAlta({ codigo }: { codigo: string }) {
             onChange={(x) => setConsentimiento(x.target.checked)}
             className="mt-0.5 size-6 shrink-0 accent-[color:var(--color-brand-solid)]"
           />
-          <span>Acepto que mi entrenador use mis datos de salud (lesiones y pulso) solo para planificar mis entrenos.</span>
+          <span>
+            {textoDelConsentimiento(menor)}{" "}
+            <a href={URL_PRIVACIDAD} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center underline">
+              Privacidad
+            </a>
+          </span>
         </label>
         {e.consentimiento ? (
-          <span className="text-sm text-[color:var(--color-danger-text)]">{e.consentimiento}</span>
+          <span className="text-sm text-[color:var(--color-danger-text)]" role="alert">
+            {e.consentimiento}
+          </span>
         ) : null}
       </div>
 
