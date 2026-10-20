@@ -26,15 +26,8 @@ export const metadata: Metadata = {
     "Qué datos trata Entrenos, para qué, quién los ve y cómo ejercer tus derechos.",
 };
 
-/**
- * TODO(privacidad): sustituir por el correo de contacto real antes de publicar
- * la URL en ningún sitio (el alta de intervals.icu la pide). Se deja vacío a
- * propósito en vez de poner un correo personal por defecto.
- */
-const CONTACTO = "(pendiente de rellenar)";
-
-/** Quién responde de los datos. */
-const RESPONSABLE = "Miguel Benito Castellanos";
+/** Correo de contacto para todo lo relacionado con los datos (dado por el dueño, 20-oct-2026). */
+const CONTACTO = "miguelbenito2003@gmail.com";
 
 /** Fecha de la última revisión del texto. */
 const ACTUALIZADA = "21 de agosto de 2026";
@@ -147,7 +140,7 @@ export default function PrivacidadPage() {
 
         <Seccion n={1} titulo="Quién trata tus datos">
           <p>
-            El responsable es tu entrenador, <strong>{RESPONSABLE}</strong>, que usa
+            El responsable es tu entrenador, que usa
             esta plataforma para entrenarte. Para cualquier cosa relacionada con tus
             datos, escríbele a <strong>{CONTACTO}</strong>.
           </p>
