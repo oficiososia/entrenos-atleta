@@ -2,13 +2,13 @@
 
 /**
  * EL CUESTIONARIO DE ALTA (`/alta/<código>`), para el móvil: una sola página
- * por secciones (tú, disponibilidad, material, nivel, salud), la casilla de
+ * por secciones (tú, disponibilidad, material, referencias, salud), la casilla de
  * datos de salud y «Enviar». Valida con el MISMO esquema que el servidor
  * (`lib/altas/cuestionario.ts`) para marcar todos los fallos a la vez; el
  * servidor vuelve a validar antes de llamar a la base. Al enviar, «Enviado».
  *
  * Los números se escriben como texto (coma o punto) y se convierten al
- * enviar; los ritmos, «m:ss» (o «4.30», «430»…).
+ * enviar. Ni horas por semana ni umbrales: salen del histórico importado.
  *
  * Lo escrito se guarda como borrador en el navegador (`lib/altas/borrador-local.ts`)
  * y se recupera al volver. Por eso el formulario SOLO se pinta en el cliente:
@@ -49,11 +49,11 @@ import {
   PLATAFORMA_ETIQUETA,
   ZONAS_LESION,
   URL_PRIVACIDAD,
+  VERSION_CUESTIONARIO,
   ZONA_LESION_ETIQUETA,
   cuestionarioSchema,
   cuestionarioVacio,
   edadEn,
-  minSegASegundos,
   textoDelConsentimiento,
   type BorradorDeCuestionario,
   type LesionDelCuestionario,
@@ -62,28 +62,12 @@ import { cn } from "@/lib/utils";
 
 type Numeros = {
   peso: string;
-  horas: string;
-  min: string;
-  max: string;
-  ftp: string;
-  fcUmbral: string;
-  fcMax: string;
-  ritmo: string;
-  css: string;
   natacion: string;
   ciclismo: string;
   carrera: string;
 };
 const NUMEROS_VACIOS: Numeros = {
   peso: "",
-  horas: "",
-  min: "",
-  max: "",
-  ftp: "",
-  fcUmbral: "",
-  fcMax: "",
-  ritmo: "",
-  css: "",
   natacion: "",
   ciclismo: "",
   carrera: "",
@@ -206,25 +190,17 @@ function Formulario({ codigo }: { codigo: string }) {
   function datos() {
     return {
       ...b,
+      // Un borrador guardado con una versión anterior se envía con la de hoy.
+      version: VERSION_CUESTIONARIO,
       tutor: menor ? { nombre: (b.tutor?.nombre ?? "").trim() } : null,
       intervals_icu_athlete_id: b.plataformas.includes("intervals_icu") ? texto(b.intervals_icu_athlete_id) : null,
       body_weight_kg: num(n.peso),
-      weekly_hours_target: num(n.horas),
-      min_weekly_hours: num(n.min),
-      max_weekly_hours: num(n.max),
       menstrual_cycle_tracking: b.gender === "female" && b.menstrual_cycle_tracking,
       material_gym: b.includes_gym ? b.material_gym : [],
       material_notas: texto(b.material_notas),
       marcas: texto(b.marcas),
       reloj: texto(b.reloj),
       salud_notas: texto(b.salud_notas),
-      umbrales: {
-        ftp_watts: num(n.ftp),
-        threshold_hr: num(n.fcUmbral),
-        max_hr: num(n.fcMax),
-        threshold_pace_s_per_km: minSegASegundos(n.ritmo),
-        css_swim_s_per_100m: minSegASegundos(n.css),
-      },
       anos: { natacion: num(n.natacion), ciclismo: num(n.ciclismo), carrera: num(n.carrera) },
       lesiones: b.lesiones.map((l) => ({ ...l, notas: texto(l.notas), hasta: l.status === "historica" ? l.hasta : null })),
     };
@@ -243,8 +219,7 @@ function Formulario({ codigo }: { codigo: string }) {
       for (const i of v.error.issues) {
         const campo = i.path.join(".");
         const noEsNumero = /expected number|NaN/i.test(i.message);
-        const esRitmo = /pace|css/.test(campo);
-        if (!nuevos[campo]) nuevos[campo] = esRitmo && noEsNumero ? "Escríbelo así: 4:30" : noEsNumero ? "Número no válido" : i.message;
+        if (!nuevos[campo]) nuevos[campo] = noEsNumero ? "Número no válido" : i.message;
       }
     }
     if (!consentimiento) nuevos.consentimiento = "Marca la casilla para enviar";
@@ -338,17 +313,6 @@ function Formulario({ codigo }: { codigo: string }) {
             </Chip>
           ))}
         </Grupo>
-        <div className="grid grid-cols-3 gap-3">
-          <Campo etiqueta="Horas/semana" error={e.weekly_hours_target} id="campo-weekly_hours_target">
-            <Input inputMode="decimal" value={n.horas} onChange={ponerN("horas")} />
-          </Campo>
-          <Campo etiqueta="Mínimo" error={e.min_weekly_hours} id="campo-min_weekly_hours">
-            <Input inputMode="decimal" value={n.min} onChange={ponerN("min")} />
-          </Campo>
-          <Campo etiqueta="Máximo" error={e.max_weekly_hours} id="campo-max_weekly_hours">
-            <Input inputMode="decimal" value={n.max} onChange={ponerN("max")} />
-          </Campo>
-        </div>
         <Grupo etiqueta="Gimnasio">
           <Chip activo={b.includes_gym} onClick={() => poner("includes_gym", true)}>
             Sí
@@ -411,24 +375,7 @@ function Formulario({ codigo }: { codigo: string }) {
         </Campo>
       </Seccion>
 
-      <Seccion titulo="Nivel · si lo sabes">
-        <div className="grid grid-cols-2 gap-3">
-          <Campo etiqueta="FTP (W)" error={e["umbrales.ftp_watts"]} id="campo-umbrales.ftp_watts">
-            <Input inputMode="numeric" value={n.ftp} onChange={ponerN("ftp")} />
-          </Campo>
-          <Campo etiqueta="CSS (m:ss /100 m)" error={e["umbrales.css_swim_s_per_100m"]} id="campo-umbrales.css_swim_s_per_100m">
-            <Input inputMode="decimal" placeholder="1:45" value={n.css} onChange={ponerN("css")} />
-          </Campo>
-          <Campo etiqueta="Ritmo umbral (m:ss /km)" error={e["umbrales.threshold_pace_s_per_km"]} id="campo-umbrales.threshold_pace_s_per_km">
-            <Input inputMode="decimal" placeholder="4:30" value={n.ritmo} onChange={ponerN("ritmo")} />
-          </Campo>
-          <Campo etiqueta="FC umbral" error={e["umbrales.threshold_hr"]} id="campo-umbrales.threshold_hr">
-            <Input inputMode="numeric" value={n.fcUmbral} onChange={ponerN("fcUmbral")} />
-          </Campo>
-          <Campo etiqueta="FC máxima" error={e["umbrales.max_hr"]} id="campo-umbrales.max_hr">
-            <Input inputMode="numeric" value={n.fcMax} onChange={ponerN("fcMax")} />
-          </Campo>
-        </div>
+      <Seccion titulo="Referencias">
         <div className="grid grid-cols-3 gap-3">
           {DISCIPLINAS_ALTA.map((d) => (
             <Campo key={d} etiqueta={`Años ${DISCIPLINA_ETIQUETA[d].toLowerCase()}`} error={e[`anos.${d}`]} id={`campo-anos.${d}`}>
