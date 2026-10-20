@@ -11,7 +11,8 @@ import { MarcoDelAlta } from "../marco";
  * `/alta/<código>` — el CUESTIONARIO DE ALTA que el atleta rellena sin cuenta
  * con el enlace que le pasa su entrenador. Pregunta el código a la base
  * (`validar_codigo_alta`, como `anon`): vigente → el formulario; si no, por qué
- * no vale. Lo enviado cae en la bandeja del entrenador, no en su ficha.
+ * no vale. Lo enviado lo verifica el entrenador en su lista de atletas antes
+ * de crear la ficha.
  */
 
 export const metadata: Metadata = { title: "Alta", robots: { index: false, follow: false } };
