@@ -1,0 +1,54 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+
+import { CuestionarioDeAlta } from "@/components/altas/cuestionario-de-alta";
+import { estadoDelCodigo } from "@/lib/altas/enviar";
+import { createClient } from "@/lib/supabase/server";
+
+import { MarcoDelAlta } from "../marco";
+
+/**
+ * `/alta/<código>` — el CUESTIONARIO DE ALTA que el atleta rellena sin cuenta
+ * con el enlace que le pasa su entrenador. Pregunta el código a la base
+ * (`validar_codigo_alta`, como `anon`): vigente → el formulario; si no, por qué
+ * no vale. Lo enviado lo verifica el entrenador en su lista de atletas antes
+ * de crear la ficha.
+ */
+
+export const metadata: Metadata = { title: "Alta", robots: { index: false, follow: false } };
+
+const NO_VALE: Record<string, string> = {
+  caducada: "Este enlace ha caducado.",
+  usada: "Este enlace ya se ha usado.",
+  no_existe: "Este enlace no vale.",
+};
+
+export default async function AltaConCodigoPage({ params }: { params: Promise<{ codigo: string }> }) {
+  const { codigo } = await params;
+  const supabase = await createClient();
+  const estado = await estadoDelCodigo(supabase, codigo);
+
+  if (estado === "vigente") {
+    return (
+      <MarcoDelAlta>
+        <CuestionarioDeAlta codigo={codigo.toLowerCase()} />
+      </MarcoDelAlta>
+    );
+  }
+
+  return (
+    <MarcoDelAlta>
+      <div className="flex flex-col gap-4 pt-8">
+        <h1 className="text-2xl font-semibold tracking-tight">
+          {estado ? NO_VALE[estado] : "No se ha podido comprobar el enlace."}
+        </h1>
+        <p className="text-[color:var(--color-fg-muted)]">
+          {estado ? "Pide otro a tu entrenador." : "Vuelve a intentarlo en un rato."}
+        </p>
+        <Link href="/alta" className="inline-flex h-11 items-center justify-center rounded-md border border-[color:var(--color-border)] px-6 text-base font-medium">
+          Tengo un código
+        </Link>
+      </div>
+    </MarcoDelAlta>
+  );
+}
