@@ -19,23 +19,32 @@ import {
   umbralesEnPantalla,
 } from "./zones-queries";
 
-/** Seed real de `zone_definitions`: mismos % para las 3 disciplinas. */
-const PCTS = [
-  ["Z1", "Recuperación", 0.6, 0.75],
-  ["Z2", "Aeróbico base", 0.75, 0.85],
-  ["Z3", "Tempo", 0.85, 0.94],
-  ["Z4", "Umbral", 0.94, 1.05],
-  ["Z5", "Sobre-umbral", 1.05, 1.12],
-  ["Z6", "VO2max", 1.12, 1.2],
-  ["Z7", "Anaeróbico", 1.2, 1.35],
-  ["Z8", "Neuromuscular", 1.35, 1.6],
+/**
+ * Seed real de `zone_definitions`: desde el 21-oct-2026 las zonas de Cejuela,
+ * distintas por deporte (`entrenos-online/supabase/migrations/20261021120000_zonas_cejuela_por_deporte.sql`).
+ * discipline_id: 1 natación · 2 bici · 3 carrera.
+ */
+const NOMBRES = [
+  "Aeróbico extensivo",
+  "Umbral aeróbico",
+  "Entre umbrales",
+  "Umbral anaeróbico",
+  "Supraumbral",
+  "VO2max",
+  "Capacidad láctica",
+  "Potencia láctica",
 ] as const;
+const BORDES: Record<number, ReadonlyArray<readonly [number, number]>> = {
+  1: [[0.6, 0.82], [0.82, 0.85], [0.85, 0.98], [0.98, 1.02], [1.02, 1.22], [1.22, 1.28], [1.28, 1.38], [1.38, 1.6]],
+  2: [[0.6, 0.73], [0.73, 0.78], [0.78, 0.98], [0.98, 1.02], [1.02, 1.23], [1.23, 1.29], [1.29, 1.5], [1.5, 2.0]],
+  3: [[0.6, 0.86], [0.86, 0.9], [0.9, 0.98], [0.98, 1.02], [1.02, 1.11], [1.11, 1.16], [1.16, 1.3], [1.3, 1.6]],
+};
 
 const DEFINITIONS: ZoneDefRow[] = [1, 2, 3].flatMap((discipline_id) =>
-  PCTS.map(([zone_code, label, pct_low, pct_high], i) => ({
+  BORDES[discipline_id]!.map(([pct_low, pct_high], i) => ({
     discipline_id,
-    zone_code,
-    label,
+    zone_code: `Z${i + 1}`,
+    label: NOMBRES[i],
     pct_low,
     pct_high,
     order_index: i + 1,
@@ -112,7 +121,8 @@ describe("getAthleteZones — el atleta ve lo que le prescribe su entrenador", (
       thresholdCyclingWatts: 377,
     });
     expect(carrera).toMatchObject({ thresholdPaceSeconds: 200, thresholdSource: "level" });
-    expect(formatZoneRange(carrera.zones[3], "carrera")).toBe("3:10–3:33 /km");
+    // Z4 de carrera = 0,98-1,02 de la velocidad de umbral (antes 0,94-1,05 → 3:10–3:33).
+    expect(formatZoneRange(carrera.zones[3], "carrera")).toBe("3:16–3:24 /km");
   });
 
   it("la bici va en vatios (decisión del 21-oct): con FTP 283 W y sin peso hay zonas en W; el FTP en W manda sobre el nivel", async () => {
@@ -123,7 +133,8 @@ describe("getAthleteZones — el atleta ve lo que le prescribe su entrenador", (
     const bici = out!.find((d) => d.disciplineKind === "ciclismo")!;
     expect(bici.thresholdCyclingWatts).toBe(283);
     expect(bici.zones).toHaveLength(8);
-    expect(formatZoneRange(bici.zones[3], "ciclismo")).toBe("266–297 W");
+    // Z4 de bici = 0,98-1,02 del FTP (antes 0,94-1,05 → 266–297 W).
+    expect(formatZoneRange(bici.zones[3], "ciclismo")).toBe("277–289 W");
     expect(bici.wkgZones).toEqual([]);
   });
 

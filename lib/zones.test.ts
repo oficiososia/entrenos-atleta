@@ -44,21 +44,36 @@ import {
 } from "./zones";
 
 /**
- * Las 24 filas reales de `zone_definitions` son estas 8 repetidas para las 3
- * disciplinas (mismos % en las tres). Copiadas del seed de
- * `entrenos-online/supabase/migrations/20260528000000_athlete_thresholds_and_zones.sql`.
- * El umbral cae DENTRO de Z4: es la zona que cruza el 1.000.
+ * Las 24 filas reales de `zone_definitions`: desde el 21-oct-2026 son las 8
+ * zonas de Cejuela, DISTINTAS por deporte (migración
+ * `entrenos-online/supabase/migrations/20261021120000_zonas_cejuela_por_deporte.sql`;
+ * espejo en código `ZONAS_POR_DEPORTE` de `entrenos-online/lib/zones.ts`).
+ * Antes era una sola tabla para los tres (Z4 = 0,94-1,05). Z4 = 0,98-1,02 en
+ * los tres: el umbral cae DENTRO de Z4, la zona que cruza el 1.000.
  */
-const ZONE_DEFS = [
-  { zone_code: "Z1", label: "Recuperación", pct_low: 0.6, pct_high: 0.75, order_index: 1 },
-  { zone_code: "Z2", label: "Aeróbico base", pct_low: 0.75, pct_high: 0.85, order_index: 2 },
-  { zone_code: "Z3", label: "Tempo", pct_low: 0.85, pct_high: 0.94, order_index: 3 },
-  { zone_code: "Z4", label: "Umbral", pct_low: 0.94, pct_high: 1.05, order_index: 4 },
-  { zone_code: "Z5", label: "Sobre-umbral", pct_low: 1.05, pct_high: 1.12, order_index: 5 },
-  { zone_code: "Z6", label: "VO2max", pct_low: 1.12, pct_high: 1.2, order_index: 6 },
-  { zone_code: "Z7", label: "Anaeróbico", pct_low: 1.2, pct_high: 1.35, order_index: 7 },
-  { zone_code: "Z8", label: "Neuromuscular", pct_low: 1.35, pct_high: 1.6, order_index: 8 },
+const NOMBRES = [
+  "Aeróbico extensivo",
+  "Umbral aeróbico",
+  "Entre umbrales",
+  "Umbral anaeróbico",
+  "Supraumbral",
+  "VO2max",
+  "Capacidad láctica",
+  "Potencia láctica",
 ] as const;
+const BORDES: Record<DisciplineKind, ReadonlyArray<readonly [number, number]>> = {
+  carrera: [[0.6, 0.86], [0.86, 0.9], [0.9, 0.98], [0.98, 1.02], [1.02, 1.11], [1.11, 1.16], [1.16, 1.3], [1.3, 1.6]],
+  ciclismo: [[0.6, 0.73], [0.73, 0.78], [0.78, 0.98], [0.98, 1.02], [1.02, 1.23], [1.23, 1.29], [1.29, 1.5], [1.5, 2.0]],
+  natacion: [[0.6, 0.82], [0.82, 0.85], [0.85, 0.98], [0.98, 1.02], [1.02, 1.22], [1.22, 1.28], [1.28, 1.38], [1.38, 1.6]],
+};
+const zoneDefsOf = (discipline: DisciplineKind) =>
+  BORDES[discipline].map(([pct_low, pct_high], i) => ({
+    zone_code: `Z${i + 1}`,
+    label: NOMBRES[i],
+    pct_low,
+    pct_high,
+    order_index: i + 1,
+  }));
 
 /** Redondeo a 4 decimales para poder fijar el crudo con `toBe` exacto. */
 const r4 = (n: number) => Math.round(n * 1e4) / 1e4;
@@ -68,7 +83,7 @@ const zonesOf = (discipline: DisciplineKind, threshold: number): ZoneRange[] =>
     discipline,
     thresholdPaceSeconds: discipline === "ciclismo" ? null : threshold,
     thresholdCyclingDecimal: discipline === "ciclismo" ? threshold : null,
-    definitions: ZONE_DEFS,
+    definitions: zoneDefsOf(discipline),
   });
 
 const rendered = (discipline: DisciplineKind, threshold: number) =>
@@ -83,28 +98,28 @@ const rendered = (discipline: DisciplineKind, threshold: number) =>
 describe("natación · umbral 70 s/100m (el atleta real de esta app)", () => {
   it("produce estos 8 rangos exactos y no otros", () => {
     expect(rendered("natacion", 70)).toEqual([
-      "Z1 1:33–1:57 /100m",
-      "Z2 1:22–1:33 /100m",
-      "Z3 1:14–1:22 /100m",
-      "Z4 1:07–1:14 /100m",
-      "Z5 1:02–1:07 /100m",
-      "Z6 0:58–1:02 /100m",
-      "Z7 0:52–0:58 /100m",
-      "Z8 0:44–0:52 /100m",
+      "Z1 1:25–1:57 /100m",
+      "Z2 1:22–1:25 /100m",
+      "Z3 1:11–1:22 /100m",
+      "Z4 1:09–1:11 /100m",
+      "Z5 0:57–1:09 /100m",
+      "Z6 0:55–0:57 /100m",
+      "Z7 0:51–0:55 /100m",
+      "Z8 0:44–0:51 /100m",
     ]);
   });
 
   it("fija los segundos crudos de las 8 zonas (low = lento, high = rápido)", () => {
     // 70 / pct, zona a zona. Los formateados de arriba salen de estos números.
     expect(zonesOf("natacion", 70).map((z) => [r4(z.low), r4(z.high)])).toEqual([
-      [116.6667, 93.3333], // Z1  70/0.60 · 70/0.75
-      [93.3333, 82.3529], // Z2  70/0.75 · 70/0.85
-      [82.3529, 74.4681], // Z3  70/0.85 · 70/0.94
-      [74.4681, 66.6667], // Z4  70/0.94 · 70/1.05
-      [66.6667, 62.5], // Z5  70/1.05 · 70/1.12
-      [62.5, 58.3333], // Z6  70/1.12 · 70/1.20
-      [58.3333, 51.8519], // Z7  70/1.20 · 70/1.35
-      [51.8519, 43.75], // Z8  70/1.35 · 70/1.60
+      [116.6667, 85.3659], // Z1  70/0.60 · 70/0.82
+      [85.3659, 82.3529], // Z2  70/0.82 · 70/0.85
+      [82.3529, 71.4286], // Z3  70/0.85 · 70/0.98
+      [71.4286, 68.6275], // Z4  70/0.98 · 70/1.02
+      [68.6275, 57.377], // Z5  70/1.02 · 70/1.22
+      [57.377, 54.6875], // Z6  70/1.22 · 70/1.28
+      [54.6875, 50.7246], // Z7  70/1.28 · 70/1.38
+      [50.7246, 43.75], // Z8  70/1.38 · 70/1.60
     ]);
   });
 
@@ -132,9 +147,9 @@ describe("dirección del ritmo (la zona más dura es la de MENOS segundos)", () 
     const [, z2, , z4] = zonesOf("natacion", 70);
     expect(z4.low).toBeLessThan(z2.low);
     expect(z4.high).toBeLessThan(z2.high);
-    // Y en texto, que es lo que ve el atleta: 1:07 vs 1:22.
-    expect(formatZoneRange(z4, "natacion")).toBe("1:07–1:14 /100m");
-    expect(formatZoneRange(z2, "natacion")).toBe("1:22–1:33 /100m");
+    // Y en texto, que es lo que ve el atleta: 1:09 vs 1:22.
+    expect(formatZoneRange(z4, "natacion")).toBe("1:09–1:11 /100m");
+    expect(formatZoneRange(z2, "natacion")).toBe("1:22–1:25 /100m");
   });
 
   it("de Z1 a Z8 los segundos SIEMPRE bajan (nunca suben)", () => {
@@ -181,31 +196,31 @@ describe("ciclismo · FTP 4.00 W/kg", () => {
   // el entrenador; es que `formatCyclingPower` volvió a escribir en inglés.
   it("produce estos 8 rangos exactos en W/kg", () => {
     expect(rendered("ciclismo", 4)).toEqual([
-      "Z1 2,40–3,00 W/kg",
-      "Z2 3,00–3,40 W/kg",
-      "Z3 3,40–3,76 W/kg",
-      "Z4 3,76–4,20 W/kg",
-      "Z5 4,20–4,48 W/kg",
-      "Z6 4,48–4,80 W/kg",
-      "Z7 4,80–5,40 W/kg",
-      "Z8 5,40–6,40 W/kg",
+      "Z1 2,40–2,92 W/kg",
+      "Z2 2,92–3,12 W/kg",
+      "Z3 3,12–3,92 W/kg",
+      "Z4 3,92–4,08 W/kg",
+      "Z5 4,08–4,92 W/kg",
+      "Z6 4,92–5,16 W/kg",
+      "Z7 5,16–6,00 W/kg",
+      "Z8 6,00–8,00 W/kg",
     ]);
   });
 
   it("fija los W/kg crudos de las 8 zonas", () => {
     expect(zonesOf("ciclismo", 4).map((z) => [r4(z.low), r4(z.high)])).toEqual([
-      [2.4, 3],
-      [3, 3.4],
-      [3.4, 3.76],
-      [3.76, 4.2],
-      [4.2, 4.48],
-      [4.48, 4.8],
-      [4.8, 5.4],
-      [5.4, 6.4],
+      [2.4, 2.92],
+      [2.92, 3.12],
+      [3.12, 3.92],
+      [3.92, 4.08],
+      [4.08, 4.92],
+      [4.92, 5.16],
+      [5.16, 6],
+      [6, 8],
     ]);
   });
 
-  it("el umbral cae dentro de Z4 (4.00 entre 3.76 y 4.20)", () => {
+  it("el umbral cae dentro de Z4 (4.00 entre 3.92 y 4.08)", () => {
     const z4 = zonesOf("ciclismo", 4)[3];
     expect(z4.low).toBeLessThan(4);
     expect(z4.high).toBeGreaterThan(4);
@@ -216,14 +231,14 @@ describe("ciclismo · FTP 4.00 W/kg", () => {
     // cualquier unidad lineal. El entrenador planifica en W/kg; el atleta lee
     // vatios en su ciclo-computador. Es la MISMA zona, no otro cálculo.
     expect(zonesOf("ciclismo", 250).map((z) => [r4(z.low), r4(z.high)])).toEqual([
-      [150, 187.5],
-      [187.5, 212.5],
-      [212.5, 235],
-      [235, 262.5],
-      [262.5, 280],
-      [280, 300],
-      [300, 337.5],
-      [337.5, 400],
+      [150, 182.5],
+      [182.5, 195],
+      [195, 245],
+      [245, 255],
+      [255, 307.5],
+      [307.5, 322.5],
+      [322.5, 375],
+      [375, 500],
     ]);
   });
 });
@@ -235,27 +250,27 @@ describe("ciclismo · FTP 4.00 W/kg", () => {
 describe("carrera · umbral 4:00 /km (240 s)", () => {
   it("produce estos 8 rangos exactos en /km", () => {
     expect(rendered("carrera", 240)).toEqual([
-      "Z1 5:20–6:40 /km",
-      "Z2 4:42–5:20 /km",
-      "Z3 4:15–4:42 /km",
-      "Z4 3:49–4:15 /km",
-      "Z5 3:34–3:49 /km",
-      "Z6 3:20–3:34 /km",
-      "Z7 2:58–3:20 /km",
-      "Z8 2:30–2:58 /km",
+      "Z1 4:39–6:40 /km",
+      "Z2 4:27–4:39 /km",
+      "Z3 4:05–4:27 /km",
+      "Z4 3:55–4:05 /km",
+      "Z5 3:36–3:55 /km",
+      "Z6 3:27–3:36 /km",
+      "Z7 3:05–3:27 /km",
+      "Z8 2:30–3:05 /km",
     ]);
   });
 
   it("fija los segundos crudos de las 8 zonas", () => {
     expect(zonesOf("carrera", 240).map((z) => [r4(z.low), r4(z.high)])).toEqual([
-      [400, 320],
-      [320, 282.3529],
-      [282.3529, 255.3191],
-      [255.3191, 228.5714],
-      [228.5714, 214.2857],
-      [214.2857, 200],
-      [200, 177.7778],
-      [177.7778, 150],
+      [400, 279.0698],
+      [279.0698, 266.6667],
+      [266.6667, 244.898],
+      [244.898, 235.2941],
+      [235.2941, 216.2162],
+      [216.2162, 206.8966],
+      [206.8966, 184.6154],
+      [184.6154, 150],
     ]);
   });
 
@@ -281,7 +296,7 @@ describe("bordes: sin umbral válido devuelve [] (nunca ceros)", () => {
             discipline,
             thresholdPaceSeconds: bad,
             thresholdCyclingDecimal: bad,
-            definitions: ZONE_DEFS,
+            definitions: zoneDefsOf(discipline),
           }),
         ).toEqual([]);
       }
@@ -296,7 +311,7 @@ describe("bordes: sin umbral válido devuelve [] (nunca ceros)", () => {
         discipline: "ciclismo",
         thresholdPaceSeconds: 70,
         thresholdCyclingDecimal: null,
-        definitions: ZONE_DEFS,
+        definitions: zoneDefsOf("ciclismo"),
       }),
     ).toEqual([]);
     expect(
@@ -304,7 +319,7 @@ describe("bordes: sin umbral válido devuelve [] (nunca ceros)", () => {
         discipline: "natacion",
         thresholdPaceSeconds: null,
         thresholdCyclingDecimal: 4,
-        definitions: ZONE_DEFS,
+        definitions: zoneDefsOf("natacion"),
       }),
     ).toEqual([]);
   });
@@ -326,7 +341,7 @@ describe("bordes: sin umbral válido devuelve [] (nunca ceros)", () => {
 
 describe("contrato del módulo", () => {
   it("ordena por order_index aunque lleguen desordenadas", () => {
-    const shuffled = [...ZONE_DEFS].reverse();
+    const shuffled = [...zoneDefsOf("natacion")].reverse();
     const zs = computeAthleteZones({
       discipline: "natacion",
       thresholdPaceSeconds: 70,
