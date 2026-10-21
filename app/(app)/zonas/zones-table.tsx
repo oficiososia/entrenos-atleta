@@ -83,11 +83,6 @@ interface Row {
   aside: string | null;
 }
 
-/** Vatios absolutos de un rango: "235–263 W". */
-function formatWattRange(range: ZoneRange): string {
-  return `${Math.round(range.low)}–${Math.round(range.high)} W`;
-}
-
 /**
  * En bici mandan los VATIOS (es lo que marca el ciclo-computador) y los W/kg
  * van debajo en pequeño, porque es la moneda con la que planifica el
@@ -96,21 +91,18 @@ function formatWattRange(range: ZoneRange): string {
  */
 function rowsOf(d: AthleteDisciplineZones): Row[] {
   if (d.disciplineKind === "ciclismo") {
-    if (d.wattZones.length > 0) {
-      return d.wattZones.map((z, i) => ({
+    // `zones` ya vienen en vatios (`unit: "W"`) con FTP en W; los W/kg son el
+    // dato secundario (`wkgZones`, solo con peso). Sin vatios ni peso (ancla
+    // de nivel en W/kg) `zones` trae W/kg y no hay nada debajo.
+    return d.zones.map((z) => {
+      const wkg = d.wkgZones.find((w) => w.zoneCode === z.zoneCode);
+      return {
         code: z.zoneCode,
         label: z.label,
-        value: formatWattRange(z),
-        aside: d.zones[i] ? formatZoneRange(d.zones[i], "ciclismo") : null,
-      }));
-    }
-    // Sin FTP en vatios pero con W/kg (no pasa hoy, pero el tipo lo permite).
-    return d.zones.map((z) => ({
-      code: z.zoneCode,
-      label: z.label,
-      value: formatZoneRange(z, "ciclismo"),
-      aside: null,
-    }));
+        value: formatZoneRange(z, "ciclismo"),
+        aside: wkg ? formatZoneRange(wkg, "ciclismo") : null,
+      };
+    });
   }
 
   return d.zones.map((z) => ({
@@ -143,12 +135,10 @@ function thresholdValue(d: AthleteDisciplineZones): string | null {
         ? `umbral ${formatPace(d.thresholdPaceSeconds, "km")}`
         : null;
     case "ciclismo": {
-      if (d.thresholdWatts == null) return null;
+      if (d.thresholdCyclingWatts == null) return null;
       const wkg =
-        d.thresholdCyclingDecimal != null
-          ? ` · ${formatCyclingPower(d.thresholdCyclingDecimal)}`
-          : "";
-      return `FTP ${d.thresholdWatts} W${wkg}`;
+        d.wattsPerKg != null ? ` · ${formatCyclingPower(d.wattsPerKg)}` : "";
+      return `FTP ${d.thresholdCyclingWatts} W${wkg}`;
     }
   }
 }

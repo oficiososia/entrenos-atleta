@@ -14,7 +14,6 @@ import { describe, expect, it, vi } from "vitest";
 import { formatZoneRange } from "@/lib/zones";
 import { resolveAthleteZones, type ZoneDefRow } from "./zones-cascade";
 import {
-  conVatios,
   getAthleteZones,
   getUmbralesVigentes,
   umbralesEnPantalla,
@@ -98,9 +97,9 @@ function fakeClient(fallaEn?: string) {
 }
 
 describe("getAthleteZones — el atleta ve lo que le prescribe su entrenador", () => {
-  it("f9c8…: bici 5,20 W/kg y carrera 3:20/km del nivel, natación 70 propia — y NO los 193 W de physiology", async () => {
+  it("f9c8…: carrera 3:20/km del nivel, natación 70 propia; la bici, sin FTP en W, es el W/kg del nivel × su peso", async () => {
     const out = await getAthleteZones(fakeClient(), "f9c8", {
-      ftpWattsEspejo: 193,
+      ftpWattsEspejo: null,
       bodyWeightKg: 72.5,
     });
     const [nado, bici, carrera] = out!;
@@ -110,13 +109,25 @@ describe("getAthleteZones — el atleta ve lo que le prescribe su entrenador", (
       thresholdCyclingDecimal: 5.2,
       thresholdSource: "level",
       // Del nivel no hay FTP propio: los vatios son el W/kg del nivel × su peso.
-      thresholdWatts: 377,
+      thresholdCyclingWatts: 377,
     });
     expect(carrera).toMatchObject({ thresholdPaceSeconds: 200, thresholdSource: "level" });
     expect(formatZoneRange(carrera.zones[3], "carrera")).toBe("3:10–3:33 /km");
   });
 
-  it("devuelve EXACTAMENTE la cascada del entrenador (más los vatios)", async () => {
+  it("la bici va en vatios (decisión del 21-oct): con FTP 283 W y sin peso hay zonas en W; el FTP en W manda sobre el nivel", async () => {
+    const out = await getAthleteZones(fakeClient(), "f9c8", {
+      ftpWattsEspejo: 283,
+      bodyWeightKg: null,
+    });
+    const bici = out!.find((d) => d.disciplineKind === "ciclismo")!;
+    expect(bici.thresholdCyclingWatts).toBe(283);
+    expect(bici.zones).toHaveLength(8);
+    expect(formatZoneRange(bici.zones[3], "ciclismo")).toBe("266–297 W");
+    expect(bici.wkgZones).toEqual([]);
+  });
+
+  it("devuelve EXACTAMENTE la cascada del entrenador", async () => {
     const out = await getAthleteZones(fakeClient(), "f9c8", {
       ftpWattsEspejo: null,
       bodyWeightKg: null,
@@ -128,10 +139,7 @@ describe("getAthleteZones — el atleta ve lo que le prescribe su entrenador", (
       definitions: DEFINITIONS,
       overrides: [],
     });
-    expect(
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      out!.map(({ thresholdWatts, wattZones, ...resto }) => resto),
-    ).toEqual(delEntrenador);
+    expect(out).toEqual(delEntrenador);
   });
 
   it("si CUALQUIER lectura falla devuelve null — no una tabla vacía que parezca «no tienes zonas»", async () => {
@@ -156,71 +164,21 @@ describe("getAthleteZones — el atleta ve lo que le prescribe su entrenador", (
   });
 });
 
-describe("conVatios — lo único propio de esta app", () => {
-  const cascada = (cyclingDecimal: number, source: "athlete" | "level") =>
-    resolveAthleteZones({
-      thresholds:
-        source === "athlete"
-          ? [
-              {
-                discipline_id: 2,
-                threshold_pace_seconds: null,
-                threshold_cycling_decimal: cyclingDecimal,
-                updated_at: "2026-10-01T00:00:00Z",
-              },
-            ]
-          : [],
-      levels: [{ discipline_id: 2, level_id: 8 }],
-      levelThresholds: [
-        { discipline_id: 2, level_id: 8, z4_pace_seconds: null, z4_cycling_decimal: cyclingDecimal },
+describe("umbralesEnPantalla", () => {
+  it("cada disciplina en su moneda, sin cruzarlas (la bici en vatios)", () => {
+    const zonas = resolveAthleteZones({
+      thresholds: [],
+      levels: [
+        { discipline_id: 1, level_id: 8 },
+        { discipline_id: 2, level_id: 8 },
+        { discipline_id: 3, level_id: 8 },
       ],
-      definitions: DEFINITIONS.filter((d) => d.discipline_id === 2),
+      levelThresholds: TABLAS.level_thresholds as never,
+      definitions: DEFINITIONS,
       overrides: [],
+      ftpWatts: null,
+      bodyWeightKg: 72.5,
     });
-
-  it("umbral propio: los vatios son los del espejo (los del TSS), aunque no sean W/kg × peso", () => {
-    const [bici] = conVatios(cascada(3.5, "athlete"), DEFINITIONS, {
-      ftpWattsEspejo: 250,
-      bodyWeightKg: 70,
-    });
-    expect(bici.thresholdWatts).toBe(250);
-    expect(bici.wattZones[3].low).toBe(235);
-  });
-
-  it("umbral del nivel: el espejo NO cuenta (no es suyo); W/kg × peso", () => {
-    const [bici] = conVatios(cascada(3, "level"), DEFINITIONS, {
-      ftpWattsEspejo: 193,
-      bodyWeightKg: 70,
-    });
-    expect(bici.thresholdWatts).toBe(210);
-  });
-
-  it("sin peso y sin umbral propio: sin vatios, pero las zonas en W/kg siguen", () => {
-    const [bici] = conVatios(cascada(3, "level"), DEFINITIONS, {
-      ftpWattsEspejo: null,
-      bodyWeightKg: null,
-    });
-    expect(bici.thresholdWatts).toBeNull();
-    expect(bici.wattZones).toEqual([]);
-    expect(bici.zones).toHaveLength(8);
-  });
-
-  it("umbralesEnPantalla: cada disciplina en su moneda, sin cruzarlas", () => {
-    const zonas = conVatios(
-      resolveAthleteZones({
-        thresholds: [],
-        levels: [
-          { discipline_id: 1, level_id: 8 },
-          { discipline_id: 2, level_id: 8 },
-          { discipline_id: 3, level_id: 8 },
-        ],
-        levelThresholds: TABLAS.level_thresholds as never,
-        definitions: DEFINITIONS,
-        overrides: [],
-      }),
-      DEFINITIONS,
-      { ftpWattsEspejo: null, bodyWeightKg: 72.5 },
-    );
     expect(umbralesEnPantalla(zonas)).toEqual({
       cssSwimSPer100m: 75,
       thresholdPaceSPerKm: 200,
@@ -230,10 +188,10 @@ describe("conVatios — lo único propio de esta app", () => {
 });
 
 describe("getUmbralesVigentes — lo que usan perfil, actividad y analítica", () => {
-  it("FTP, ritmo y CSS de la cascada (los de su entrenador); la FC, la suya", async () => {
+  it("FTP, ritmo y CSS de la cascada; la FC, la suya. El FTP en W de physiology ES el FTP", async () => {
     const v = await getUmbralesVigentes(fakeClient(), "f9c8", 72.5);
     expect(v).toEqual({
-      ftpWatts: 377,
+      ftpWatts: 193,
       thresholdHr: 168,
       maxHr: 190,
       thresholdPaceSPerKm: 200,

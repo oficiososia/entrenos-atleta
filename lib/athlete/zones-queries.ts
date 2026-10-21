@@ -3,7 +3,6 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Database } from "@/lib/database.types";
-import { computeAthleteZones, type ZoneRange } from "@/lib/zones";
 import type { PhysiologyThresholds } from "@/lib/strava/metrics";
 import {
   resolveAthleteZones,
@@ -14,10 +13,7 @@ import {
   type ThresholdRow,
   type ZoneDefRow,
 } from "@/lib/athlete/zones-cascade";
-import {
-  deriveCyclingWatts,
-  type UmbralesEnPantalla,
-} from "@/lib/athlete/threshold-proposal";
+import type { UmbralesEnPantalla } from "@/lib/athlete/threshold-proposal";
 
 type SC = SupabaseClient<Database>;
 
@@ -44,67 +40,23 @@ type SC = SupabaseClient<Database>;
  * su umbral: lo PROPONE (`app/(app)/zonas/actions.ts`).
  *
  * ---------------------------------------------------------------------------
- * LO ÚNICO PROPIO DE ESTA APP: LOS VATIOS
- *
- * El entrenador planifica la bici en W/kg; el ciclo-computador del atleta marca
- * vatios. `thresholdWatts` es el FTP con el que se calcula su TSS
- * (`athlete_physiology.ftp_watts`, espejo del umbral del entrenador, que puede
- * llevar unos vatios tecleados a mano) cuando el umbral es SUYO; cuando sale
- * del nivel no hay FTP propio y se traduce el W/kg del nivel con su peso.
- * `wattZones` son los mismos % sobre esos vatios. Los retoques del entrenador
- * van en W/kg y solo se aplican a `zones`: pasarlos a vatios sería inventar
- * un número que él no tecleó.
+ * LA BICI VA EN VATIOS (21-oct): la cascada (`resolveAthleteZones`) recibe el
+ * FTP en W (`athlete_physiology.ftp_watts`) y el peso, y devuelve las zonas de
+ * bici en vatios (`zones`, `unit: "W"`) con los W/kg como dato secundario
+ * (`wkgZones`, solo con peso). Ya no hay una capa de vatios propia de esta app:
+ * un concepto, un sitio. Los retoques del entrenador van en W/kg y la cascada
+ * los pasa a vatios con el peso.
  * ---------------------------------------------------------------------------
  */
 
-export interface AthleteDisciplineZones extends ZonasDeLaCascada {
-  /** Ciclismo: FTP en vatios absolutos. `null` en nado/carrera o sin dato. */
-  thresholdWatts: number | null;
-  /** Ciclismo: los 8 rangos en vatios. `[]` en nado/carrera o sin FTP. */
-  wattZones: ZoneRange[];
-}
+export type AthleteDisciplineZones = ZonasDeLaCascada;
 
-/** Lo que la cascada no sabe y hace falta para los vatios. */
+/** Lo que la tabla de zonas guardadas no trae y la cascada necesita para los vatios. */
 export interface VatiosDelAtleta {
   /** `athlete_physiology.ftp_watts` — el FTP del TSS (espejo del entrenador). */
   ftpWattsEspejo: number | null;
   /** `athletes.body_weight_kg`. */
   bodyWeightKg: number | null;
-}
-
-/**
- * Núcleo PURO: a la salida de la cascada le añade los vatios de la bici.
- * Separado de la consulta para poder fijarlo con tests.
- */
-export function conVatios(
-  cascada: ReadonlyArray<ZonasDeLaCascada>,
-  definitions: ReadonlyArray<ZoneDefRow>,
-  vatios: VatiosDelAtleta,
-): AthleteDisciplineZones[] {
-  return cascada.map((d) => {
-    if (d.disciplineKind !== "ciclismo") {
-      return { ...d, thresholdWatts: null, wattZones: [] };
-    }
-    const espejo =
-      vatios.ftpWattsEspejo != null && vatios.ftpWattsEspejo > 0
-        ? vatios.ftpWattsEspejo
-        : null;
-    const watts =
-      d.thresholdSource === "athlete" && espejo != null
-        ? espejo
-        : deriveCyclingWatts(d.thresholdCyclingDecimal, vatios.bodyWeightKg);
-    const wattZones =
-      watts != null
-        ? computeAthleteZones({
-            discipline: "ciclismo",
-            thresholdCyclingDecimal: watts,
-            definitions: definitions.filter(
-              (def) => def.discipline_id === d.disciplineId,
-            ),
-          })
-        : [];
-    return { ...d, thresholdWatts: watts, wattZones };
-  });
 }
 
 /**
@@ -119,7 +71,7 @@ export function umbralesEnPantalla(
   return {
     cssSwimSPer100m: de("natacion")?.thresholdPaceSeconds ?? null,
     thresholdPaceSPerKm: de("carrera")?.thresholdPaceSeconds ?? null,
-    ftpWatts: de("ciclismo")?.thresholdWatts ?? null,
+    ftpWatts: de("ciclismo")?.thresholdCyclingWatts ?? null,
   };
 }
 
@@ -216,13 +168,13 @@ export async function getAthleteZones(
     }
   }
 
-  const definitions = (defs.data ?? []) as ZoneDefRow[];
-  const cascada = resolveAthleteZones({
+  return resolveAthleteZones({
     thresholds: (thresholds.data ?? []) as ThresholdRow[],
     levels: (levels.data ?? []) as LevelRow[],
     levelThresholds: (levelThresholds.data ?? []) as LevelThresholdRow[],
-    definitions,
+    definitions: (defs.data ?? []) as ZoneDefRow[],
     overrides: (overrides.data ?? []) as OverrideRow[],
+    ftpWatts: vatios.ftpWattsEspejo,
+    bodyWeightKg: vatios.bodyWeightKg,
   });
-  return conVatios(cascada, definitions, vatios);
 }
