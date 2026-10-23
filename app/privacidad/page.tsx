@@ -14,19 +14,17 @@ import { Page, Prose } from "@/components/layout/layouts";
  *     de política de privacidad que su equipo pueda abrir sin cuenta.
  *  2. Un atleta debe poder leer qué se hace con sus datos ANTES de registrarse.
  *
- * El texto es gemelo del de la app del entrenador
- * (`entrenos-online/app/(legal)/privacy/page.tsx`). Si se cambia aquí, hay que
- * cambiarlo allí: son dos despliegues del mismo producto y dos versiones
- * distintas de lo mismo serían peor que ninguna.
+ * Es EL ÚNICO texto de privacidad del producto (decisión del dueño,
+ * 23-oct-2026): la ruta `/privacy` de la app del entrenador redirige aquí. Antes
+ * había una copia gemela allí que había que cambiar a mano y ya no coincidía.
+ * Cualquier cambio de la política se hace en este fichero y en ningún otro.
  *
  * BORRADOR GARMIN (23-oct-2026, rama `claude/garmin-privacidad`): añade la
  * conexión directa con Garmin Connect, la declaración de transparencia de IA
  * que exige la §15.10 del acuerdo de Garmin (FRM-0952) y la atribución de su
  * marca. NO se publica hasta que oficiosos lo apruebe y la conexión exista: la
  * política no puede prometer una conexión que la app todavía no ofrece. Diseño
- * en `entrenos-online/docs/specs/apis-integracion/garmin/`. La gemela del
- * entrenador (`app/(legal)/privacy/page.tsx`) ya divergía antes de este cambio
- * (responsable y contacto distintos): se iguala al aprobar este texto.
+ * en `entrenos-online/docs/specs/apis-integracion/garmin/`.
  */
 
 export const metadata: Metadata = {
@@ -37,6 +35,13 @@ export const metadata: Metadata = {
 
 /** Correo de contacto para todo lo relacionado con los datos (dado por el dueño, 20-oct-2026). */
 const CONTACTO = "miguelbenito2003@gmail.com";
+
+/**
+ * Quién opera la plataforma (encargado del tratamiento del entrenador) y pide
+ * las altas de API: tiene que coincidir con la razón social del formulario de
+ * Garmin. La rellena oficiosos.
+ */
+const OPERADOR = "[Razón social]";
 
 /** Fecha de la última revisión del texto. */
 const ACTUALIZADA = "[fecha de publicación]";
@@ -152,6 +157,11 @@ export default function PrivacidadPage() {
             El responsable es tu entrenador, que usa
             esta plataforma para entrenarte. Para cualquier cosa relacionada con tus
             datos, escríbele a <strong>{CONTACTO}</strong>.
+          </p>
+          <p>
+            La plataforma la opera <strong>{OPERADOR}</strong> (OficiosOsIA), que
+            trata los datos por encargo de tu entrenador y solo para prestarle este
+            servicio.
           </p>
         </Seccion>
 
