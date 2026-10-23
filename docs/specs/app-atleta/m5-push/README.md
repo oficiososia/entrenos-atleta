@@ -9,8 +9,8 @@ Todo lo que **no** necesita claves VAPID, base de datos ni cron:
 
 | Pieza | Fichero |
 |---|---|
-| Handlers `push` + `notificationclick` en el SW | `public/sw.js` |
-| Registro del SW (gate de producción, fuente única) | `app/sw-register.tsx` + `lib/push/browser.ts` |
+| Handlers `push` + `notificationclick` en el SW | `lib/pwa/service-worker.ts` (servido en `/sw.js`) |
+| Registro del SW (gate de producción, fuente única) | `components/pwa/actualizador.tsx` + `lib/push/browser.ts` |
 | Núcleo isomórfico (VAPID key, base64url, serialize) | `lib/push/subscription.ts` (+ `.test.ts`) |
 | Helpers de navegador (soporte, alta/baja, permiso) | `lib/push/browser.ts` |
 | Server actions de persistencia (fallo suave) | `lib/push/actions.ts` |
@@ -24,7 +24,7 @@ lista para **encenderse** con los pasos de abajo.
 
 ## Contrato del payload push
 
-El SW (`public/sw.js`) espera un cuerpo JSON. El sender (paso 5) debe mandar:
+El SW (`lib/pwa/service-worker.ts` (servido en `/sw.js`)) espera un cuerpo JSON. El sender (paso 5) debe mandar:
 
 ```json
 { "title": "Entreno de hoy", "body": "Series 5×1000 asignadas", "url": "/calendario/dia/2026-07-23", "tag": "workout-2026-07-23" }

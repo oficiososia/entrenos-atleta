@@ -16,6 +16,7 @@
  * hidratación.
  */
 
+import Link from "next/link";
 import { cloneElement, useEffect, useState, useSyncExternalStore, useTransition, type ReactElement, type ReactNode } from "react";
 import { CheckCircle2, Plus, Trash2 } from "lucide-react";
 
@@ -165,6 +166,10 @@ function Enviado() {
       <CheckCircle2 className="size-10 text-[color:var(--color-success)]" aria-hidden />
       <h1 className="text-2xl font-semibold tracking-tight">Enviado</h1>
       <p className="text-[color:var(--color-fg-muted)]">Tu entrenador ya lo tiene.</p>
+      {/* Para la app instalada, que arranca en el alta: de aquí, a entrar. */}
+      <Link href="/login" className="inline-flex h-11 items-center justify-center rounded-md border border-[color:var(--color-border)] px-6 text-base font-medium">
+        Entrar
+      </Link>
     </div>
   );
 }

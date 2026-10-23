@@ -1,4 +1,21 @@
+import { execSync } from "node:child_process";
 import type { NextConfig } from "next";
+
+/**
+ * La versión que viaja dentro del service worker y se enseña en /ajustes
+ * (`lib/pwa/version.ts`): `APP_VERSION` si se fija a mano, si no el sha corto
+ * del commit (Vercel lo da en `VERCEL_GIT_COMMIT_SHA`; en local, git). Que
+ * cambie en cada despliegue es lo que hace que la app instalada se actualice.
+ */
+function versionDeLaApp(): string {
+  if (process.env.APP_VERSION) return process.env.APP_VERSION;
+  if (process.env.VERCEL_GIT_COMMIT_SHA) return process.env.VERCEL_GIT_COMMIT_SHA.slice(0, 7);
+  try {
+    return execSync("git rev-parse --short=7 HEAD", { stdio: ["ignore", "pipe", "ignore"] }).toString().trim();
+  } catch {
+    return `local-${Date.now().toString(36)}`;
+  }
+}
 
 const nextConfig: NextConfig = {
   // Cache Components (Next 16): habilita la directiva `'use cache'`,
@@ -11,6 +28,8 @@ const nextConfig: NextConfig = {
   // `false` conserva el prefetch de antes (por enlace), el que la app tenía
   // con 16.2; activarlo cambia qué se precarga y hay que probarlo aparte.
   partialPrefetching: false,
+
+  env: { NEXT_PUBLIC_APP_VERSION: versionDeLaApp() },
 
   // Bundle JS más pequeño: tree-shaking agresivo de paquetes con muchos
   // named exports. `lucide-react` ya está optimizado por defecto en Next 16,
@@ -62,15 +81,8 @@ const nextConfig: NextConfig = {
         source: "/splash/:path*",
         headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
       },
-      {
-        source: "/manifest.webmanifest",
-        headers: [{ key: "Cache-Control", value: "public, max-age=3600" }],
-      },
-      {
-        source: "/sw.js",
-        // El SW se busca activamente; no cachear duro para que se actualice.
-        headers: [{ key: "Cache-Control", value: "public, max-age=0, must-revalidate" }],
-      },
+      // `/manifest.webmanifest` y `/sw.js` ponen sus propias cabeceras en su
+      // ruta (`app/manifest.webmanifest/route.ts`, `app/sw.js/route.ts`).
     ];
   },
 };

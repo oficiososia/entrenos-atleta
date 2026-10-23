@@ -11,7 +11,7 @@ entrenador que usa `entrenos-online`. Aquí el atleta:
 - y encuentra dónde entrenar: instalaciones y tramos cerca.
 
 Es una PWA hecha con Next.js 16.2, React 19, Supabase y Tailwind 4. El service
-worker está en `public/sw.js`. La suscripción a notificaciones push ya existe,
+worker está en `lib/pwa/service-worker.ts` (servido en `/sw.js` con la versión dentro). La suscripción a notificaciones push ya existe,
 pero todavía no hay nada que envíe notificaciones.
 
 > Esta versión de Next trae cambios respecto a lo habitual. Antes de tocar

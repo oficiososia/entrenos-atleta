@@ -1,0 +1,165 @@
+/**
+ * El SERVICE WORKER de la app, como texto con la VERSIÓN dentro. Lo sirve
+ * `app/sw.js/route.ts` en `/sw.js` (prerenderizado en el build). Antes era un
+ * fichero fijo en `public/sw.js`: idéntico en cada despliegue, así que el
+ * navegador nunca veía «uno nuevo» y la app instalada no se enteraba de nada.
+ * Ahora cada despliegue cambia la versión → cambian los bytes → el navegador
+ * instala el nuevo, que entra en el acto (skipWaiting + clients.claim) y
+ * `components/pwa/actualizador.tsx` recarga la página.
+ *
+ * Reglas:
+ *   - Navegaciones (HTML): SOLO red; nunca se cachean (es HTML del atleta con
+ *     sesión: guardarlo filtraría una cuenta a otra tras un logout, y además
+ *     un HTML viejo apunta a chunks que tras un despliegue ya no existen). Sin
+ *     red, `/offline.html`.
+ *   - `/_next/static`, iconos, `/offline.html`: cache-first en una caché POR
+ *     VERSIÓN; al activarse una versión se borran las cachés de las demás, así
+ *     que los chunks viejos no se quedan para siempre.
+ *   - API, auth, datos de Next y el propio manifiesto: no se tocan.
+ *   - Avisos push (M5): `push` + `notificationclick`; el contrato del payload
+ *     es { title, body, url?, tag?, icon?, badge? } (docs/specs/app-atleta/m5-push/).
+ */
+export function fuenteDelServiceWorker(version: string): string {
+  return `// Entrenos · Atleta — service worker, versión ${version.replace(/[^\w.-]/g, "")}
+const VERSION = ${JSON.stringify(version)};
+const CACHE = "entrenos-atleta-" + VERSION;
+const OFFLINE_URL = "/offline.html";
+const STATIC_ASSETS = [OFFLINE_URL, "/icon.svg", "/icon-192.png"];
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    caches.open(CACHE).then((cache) =>
+      Promise.all(
+        STATIC_ASSETS.map((asset) =>
+          cache.add(new Request(asset, { cache: "reload" })).catch(() => {
+            if (asset === OFFLINE_URL) throw new Error("offline page missing");
+          }),
+        ),
+      ),
+    ),
+  );
+  self.skipWaiting();
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches
+      .keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim()),
+  );
+});
+
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.tipo === "version" && event.ports && event.ports[0]) {
+    event.ports[0].postMessage(VERSION);
+  }
+});
+
+function isNoStore(res) {
+  const cc = res.headers.get("Cache-Control");
+  return typeof cc === "string" && cc.toLowerCase().includes("no-store");
+}
+
+function isCacheableAsset(url) {
+  if (url.origin !== self.location.origin) return false;
+  return (
+    url.pathname.startsWith("/_next/static/") ||
+    url.pathname.startsWith("/icon") ||
+    url.pathname === "/apple-touch-icon.png" ||
+    url.pathname === OFFLINE_URL
+  );
+}
+
+self.addEventListener("fetch", (event) => {
+  const req = event.request;
+  if (req.method !== "GET") return;
+  const url = new URL(req.url);
+
+  if (
+    url.pathname.startsWith("/api/") ||
+    url.pathname.startsWith("/login") ||
+    url.pathname.startsWith("/register") ||
+    url.pathname.startsWith("/_next/data/") ||
+    url.pathname.endsWith("manifest.webmanifest") ||
+    url.pathname === "/sw.js"
+  ) {
+    return;
+  }
+
+  if (req.mode === "navigate") {
+    event.respondWith(
+      fetch(req).catch(() =>
+        caches.match(OFFLINE_URL).then(
+          (cached) =>
+            cached ||
+            new Response('<!doctype html><html lang="es"><meta charset="utf-8"><title>Sin conexion</title><h1>Sin conexion</h1>', {
+              headers: { "Content-Type": "text/html; charset=utf-8" },
+            }),
+        ),
+      ),
+    );
+    return;
+  }
+
+  if (isCacheableAsset(url)) {
+    event.respondWith(
+      caches.open(CACHE).then((cache) =>
+        cache.match(req).then(
+          (cached) =>
+            cached ||
+            fetch(req).then((res) => {
+              if (res.ok && res.type !== "opaque" && !isNoStore(res)) {
+                cache.put(req, res.clone()).catch(() => {});
+              }
+              return res;
+            }),
+        ),
+      ),
+    );
+  }
+});
+
+self.addEventListener("push", (event) => {
+  let payload = {};
+  if (event.data) {
+    try {
+      payload = event.data.json();
+    } catch (e) {
+      payload = { body: event.data.text() };
+    }
+  }
+  const title = payload.title || "Entrenos";
+  const options = {
+    body: payload.body || "",
+    icon: payload.icon || "/icon-192.png",
+    badge: payload.badge || "/icon-192.png",
+    tag: payload.tag,
+    data: { url: payload.url || "/" },
+  };
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const data = event.notification.data || {};
+  const targetUrl = new URL(data.url || "/", self.location.origin).href;
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clientList) => {
+      for (const client of clientList) {
+        if (new URL(client.url).origin !== self.location.origin) continue;
+        if ("focus" in client) {
+          const focused = client.focus();
+          if (client.url !== targetUrl && "navigate" in client) {
+            return Promise.resolve(focused).then(() => client.navigate(targetUrl));
+          }
+          return focused;
+        }
+      }
+      if (self.clients.openWindow) return self.clients.openWindow(targetUrl);
+      return undefined;
+    }),
+  );
+});
+`;
+}

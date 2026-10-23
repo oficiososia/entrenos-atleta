@@ -10,6 +10,7 @@ import { avisoDeAlta } from "@/lib/intervals-icu/desenlace-alta";
 import { NotificationOptIn } from "@/components/notifications/notification-opt-in";
 import { IntervalsIcuStatusCard } from "@/components/intervals-icu/status-card";
 import { InstallCard } from "@/components/pwa/install-card";
+import { VERSION_APP } from "@/lib/pwa/version";
 
 export const metadata: Metadata = {
   title: "Ajustes",
@@ -246,6 +247,11 @@ export default async function AjustesPage({
           </Link>
         </div>
       </section>
+
+      {/* La versión desplegada (sha corto), para comprobar que se ha actualizado sola. */}
+      <p className="mt-8 text-center font-mono text-xs text-[color:var(--color-fg-subtle)]">
+        Versión {VERSION_APP}
+      </p>
     </Page>
   );
 }

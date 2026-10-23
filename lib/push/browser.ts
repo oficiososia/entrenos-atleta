@@ -3,12 +3,12 @@
  *
  * Todo lo que toca `navigator` / `window` / `Notification` vive aquí. Ningún
  * módulo de servidor importa este fichero: solo lo consumen componentes
- * cliente y `app/sw-register.tsx`. Las funciones leen APIs del navegador
+ * cliente y `components/pwa/actualizador.tsx`. Las funciones leen APIs del navegador
  * DENTRO del cuerpo (nunca en el top-level del módulo), así que importarlo en
  * SSR es inocuo.
  *
  * Este módulo es además la ÚNICA fuente del gate de producción del service
- * worker: tanto el registro automático (sw-register) como el alta de avisos
+ * worker: tanto el registro automático (actualizador) como el alta de avisos
  * pasan por `ensureServiceWorkerRegistration()`.
  */
 
@@ -17,7 +17,7 @@ import {
   urlBase64ToUint8Array,
 } from "./subscription";
 
-/** Ubicación canónica del service worker (coincide con `public/sw.js`). */
+/** Ubicación canónica del service worker (la sirve `app/sw.js/route.ts`). */
 const SW_URL = "/sw.js";
 const SW_SCOPE = "/";
 
@@ -48,7 +48,7 @@ export async function ensureServiceWorkerRegistration(): Promise<ServiceWorkerRe
   try {
     const existing = await navigator.serviceWorker.getRegistration(SW_SCOPE);
     if (existing) return existing;
-    return await navigator.serviceWorker.register(SW_URL, { scope: SW_SCOPE });
+    return await navigator.serviceWorker.register(SW_URL, { scope: SW_SCOPE, updateViaCache: "none" });
   } catch (err) {
     console.warn("[sw] register failed", err);
     return null;
