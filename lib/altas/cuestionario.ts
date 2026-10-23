@@ -33,6 +33,8 @@
 
 import { z } from "zod";
 
+import { CONTACTO_DATOS } from "@/lib/legal/titular";
+
 export const VERSION_CUESTIONARIO = 3 as const;
 
 /** Lo que la versión 2 preguntaba y la 3 ya no (se quita al leer un alta v2). */
@@ -46,7 +48,7 @@ const QUITADO_EN_V3 = ["weekly_hours_target", "min_weekly_hours", "max_weekly_ho
  * crear ni compartir enlaces (`altaDisponible`) y `/alta/<código>` no enseña
  * el formulario.
  */
-export const RESPONSABLE_DE_LOS_DATOS = "mi entrenador (contacto: miguelbenito2003@gmail.com)";
+export const RESPONSABLE_DE_LOS_DATOS = `mi entrenador (contacto: ${CONTACTO_DATOS})`;
 
 /** La política de privacidad (página pública de la app del atleta). */
 export const URL_PRIVACIDAD = "/privacidad";

@@ -2,6 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { Page, Prose } from "@/components/layout/layouts";
+import { Seccion } from "@/components/legal/seccion";
+import {
+  CONTACTO_DATOS as CONTACTO,
+  OPERADOR_MARCA,
+  OPERADOR_NOMBRE,
+  RESPONSABLE_NOMBRE,
+} from "@/lib/legal/titular";
 
 /**
  * Política de privacidad — PÚBLICA, sin sesión.
@@ -33,15 +40,11 @@ export const metadata: Metadata = {
     "Qué datos trata Entrenos, para qué, quién los ve y cómo ejercer tus derechos.",
 };
 
-/** Correo de contacto para todo lo relacionado con los datos (dado por el dueño, 20-oct-2026). */
-const CONTACTO = "miguelbenito2003@gmail.com";
-
-/**
- * Quién opera la plataforma (encargado del tratamiento del entrenador) y pide
- * las altas de API: tiene que coincidir con la razón social del formulario de
- * Garmin. La rellena oficiosos.
+/*
+ * Quién es quién (entrenador, titular, contacto) vive en `lib/legal/titular.ts`
+ * y en ningún otro sitio: lo comparten esta página, los términos y el
+ * consentimiento de salud del alta.
  */
-const OPERADOR = "[Razón social]";
 
 /** Fecha de la última revisión del texto. */
 const ACTUALIZADA = "[fecha de publicación]";
@@ -149,19 +152,28 @@ export default function PrivacidadPage() {
           Entrenos es una plataforma de entrenamiento de triatlón con dos
           aplicaciones: una que usa tu entrenador para planificar tu temporada y
           esta, la tuya, donde ves tus entrenos y se recoge lo que haces. Esta
-          política vale para las dos.
+          política vale para las dos. Si eres entrenador, de ti se tratan tu
+          nombre, tu correo y lo que escribes en la plataforma, con los mismos
+          proveedores y derechos que se describen aquí. El uso de las dos
+          aplicaciones se rige por los{" "}
+          <Link href="/terminos" className="underline underline-offset-2">
+            términos de uso
+          </Link>
+          .
         </p>
 
         <Seccion n={1} titulo="Quién trata tus datos">
           <p>
-            El responsable es tu entrenador, que usa
-            esta plataforma para entrenarte. Para cualquier cosa relacionada con tus
-            datos, escríbele a <strong>{CONTACTO}</strong>.
+            El responsable es tu entrenador, <strong>{RESPONSABLE_NOMBRE}</strong>,
+            que usa esta plataforma para entrenarte. Para cualquier cosa relacionada
+            con tus datos, escribe a <strong>{CONTACTO}</strong>.
           </p>
           <p>
-            La plataforma la opera <strong>{OPERADOR}</strong> (OficiosOsIA), que
-            trata los datos por encargo de tu entrenador y solo para prestarle este
-            servicio.
+            La plataforma la opera <strong>{OPERADOR_NOMBRE}</strong> ({OPERADOR_MARCA}),
+            que trata los datos por encargo de tu entrenador, solo para prestarle este
+            servicio y con un contrato de encargo del tratamiento entre los dos. Hoy
+            Entrenos es <strong>gratuito y sin ánimo de lucro</strong>: nadie paga
+            por usarlo y tus datos no se usan para ganar dinero.
           </p>
         </Seccion>
 
@@ -217,6 +229,10 @@ export default function PrivacidadPage() {
             que tienes con tu entrenador. Los datos de salud son una categoría
             especial y se tratan <strong>solo con tu consentimiento explícito</strong>:
             puedes retirarlo cuando quieras, y entonces se dejan de usar.
+          </p>
+          <p>
+            Si tienes <strong>menos de 14 años</strong>, los consentimientos los da
+            tu madre, padre o tutor, y es a ellos a quien se dirige esta política.
           </p>
         </Seccion>
 
@@ -368,7 +384,27 @@ export default function PrivacidadPage() {
           </p>
         </Seccion>
 
-        <Seccion n={10} titulo="Cambios en esta política">
+        <Seccion n={10} titulo="Cookies y almacenamiento en tu dispositivo">
+          <p>
+            La app del atleta solo usa lo técnico imprescindible: la cookie de tu
+            sesión y, mientras rellenas el alta, un borrador guardado en tu propio
+            navegador para que no lo pierdas. No hay cookies de publicidad ni de
+            analítica. La app del entrenador mide visitas de forma agregada con la
+            analítica de Vercel, que no usa cookies ni identifica a nadie.
+          </p>
+        </Seccion>
+
+        <Seccion n={11} titulo="Seguridad">
+          <p>
+            Los datos viajan cifrados, cada persona solo puede leer lo suyo (tu
+            entrenador, lo de sus atletas) y las credenciales de las plataformas
+            conectadas no se muestran nunca. Si hubiera una brecha que pusiera en
+            riesgo tus datos, se te avisaría y se comunicaría a la Agencia Española de
+            Protección de Datos en los plazos que marca la ley.
+          </p>
+        </Seccion>
+
+        <Seccion n={12} titulo="Cambios en esta política">
           <p>
             Si cambia algo importante se avisa dentro de la app, y aquí siempre está
             la fecha de la última revisión.
@@ -380,27 +416,6 @@ export default function PrivacidadPage() {
         </div>
       </Prose>
     </Page>
-  );
-}
-
-function Seccion({
-  n,
-  titulo,
-  children,
-}: {
-  n: number;
-  titulo: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <section className="flex flex-col gap-2">
-      <h2 className="text-base font-semibold text-[color:var(--color-fg)]">
-        {n}. {titulo}
-      </h2>
-      <div className="flex flex-col gap-2 text-sm leading-relaxed text-[color:var(--color-fg-muted)]">
-        {children}
-      </div>
-    </section>
   );
 }
 
