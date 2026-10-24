@@ -76,7 +76,7 @@ export default async function AuthLayout({
               Tu plan de entrenamiento, en un sitio.
             </h2>
             <p className="text-sm text-[color:var(--color-fg-muted)]">
-              Sincroniza con Strava, sigue tu plan semanal y descubre cómo
+              Conecta tu reloj, sigue tu plan semanal y descubre cómo
               progresas — todo conectado a tu entrenador.
             </p>
 

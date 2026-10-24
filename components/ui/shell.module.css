@@ -75,7 +75,7 @@
    * ancho estira la pista más allá del contenedor y, como aquí hay
    * `overflow-x: hidden`, el resultado no es una barra de scroll sino un
    * RECORTE MUDO. Medido al meter la rejilla sin ella: a 390px la pista de
-   * `/strava` se iba a 532px y la de `/` a 401 — en `/strava` desaparecían de
+   * `/actividades` se iba a 532px y la de `/` a 401 — en `/actividades` desaparecían de
    * la vista los filtros «Todos · Carrera · Ciclismo» y se cortaba el borde
    * derecho de todas las tarjetas.
    *
@@ -86,7 +86,7 @@
    * agrande. Hacen falta las dos: son problemas distintos.
    *
    * El `0` del `minmax` es lo que permite que un scroller interno legítimo
-   * —la fila de chips de `/strava`, la tira de días de `/`— siga scrolleando
+   * —la fila de chips de `/actividades`, la tira de días de `/`— siga scrolleando
    * DENTRO de su caja en vez de empujar la página. */
   grid-template-columns: minmax(0, 1fr);
   overflow-y: auto;
@@ -284,7 +284,7 @@
    * por dos medidas concretas:
    *
    *  1. TÍTULO DUPLICADO EN SEIS PANTALLAS. En `/analitica`, `/objetivos`,
-   *     `/ajustes`, `/mi-semana`, `/strava` y `/calendario` la misma palabra
+   *     `/ajustes`, `/mi-semana`, `/actividades` y `/calendario` la misma palabra
    *     salía DOS VECES SEGUIDAS y en dos tamaños: aquí a `--fs-5` y 40px más
    *     abajo como `<h1>` de la propia página, con su icono y su subtítulo.
    *     En móvil no pasa nunca, porque en móvil esta fila lleva la marca.

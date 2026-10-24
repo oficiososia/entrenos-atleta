@@ -1,7 +1,7 @@
 /**
  * El asistente de «Integraciones»: qué pasos le tocan al atleta para conectar
- * Strava e intervals.icu, cuáles ya ha hecho y en qué estado está cada
- * servicio. PURO (sin red, sin BD, sin navegador) para poder testear los bordes.
+ * intervals.icu (el puente entre su reloj y la app, en los dos sentidos),
+ * cuáles ya ha hecho y en qué estado está. PURO (sin red, sin BD, sin navegador) para poder testear los bordes.
  *
  * Lo llaman `app/(app)/integraciones/page.tsx` (el asistente) y la página de
  * inicio (`app/(app)/page.tsx`, el aviso «conecta tu reloj» cuando no tiene
@@ -15,7 +15,7 @@
  *  - Con alta de OAuth, un único paso: el botón «Conectar intervals.icu».
  *
  * «HECHO» TIENE DOS ORÍGENES, y se distinguen a propósito:
- *  - `detectado`: lo sabemos nosotros (Strava conectado, el entrenador ya
+ *  - `detectado`: lo sabemos nosotros (el permiso de OAuth, el entrenador ya
  *    tiene su id en la ficha, la última comprobación vio un reloj).
  *  - `marcado`: lo dice el atleta con «Ya lo he hecho». Es lo único que hay
  *    para lo que pasa dentro de intervals.icu sin permiso de lectura. No es
@@ -31,20 +31,17 @@ import {
 /** Su página «Athletes», donde está el botón «Add Coach» (foro de intervals.icu). */
 export const ICU_ATHLETES_URL = "https://intervals.icu/athletes";
 
-export type Servicio = "strava" | "intervals";
+export type Servicio = "intervals";
 
 export type PasoId =
   | "icu-cuenta"
   | "icu-reloj"
   | "icu-entrenador"
-  | "icu-conectar"
-  | "strava";
+  | "icu-conectar";
 
-export type EstadoServicio = "conectado" | "pendiente" | "no" | "sin-comprobar";
+export type EstadoServicio = "conectado" | "pendiente" | "no";
 
 export interface EntradaIntegraciones {
-  /** `null` = la lectura de `strava_status` falló: no se sabe. */
-  strava: { connected: boolean } | null;
   icu: {
     /** El entrenador ya tiene su id en la ficha (`athletes.intervals_icu_athlete_id`). */
     configured: boolean;
@@ -73,10 +70,6 @@ export interface Paso {
   /** Etiqueta del botón secundario: «Ya lo he hecho» o «Ahora no». */
   secundario: string;
 }
-
-/** Ruta de vuelta del OAuth de Strava para que el asistente siga donde estaba. */
-export const STRAVA_AUTHORIZE_DESDE_INTEGRACIONES =
-  "/api/strava/authorize?volver=integraciones";
 
 export function pasosDeIntegraciones(e: EntradaIntegraciones): Paso[] {
   const enlazado = e.icu.configured || e.icu.hasToken;
@@ -137,21 +130,7 @@ export function pasosDeIntegraciones(e: EntradaIntegraciones): Paso[] {
         }),
       ];
 
-  const strava = paso({
-    id: "strava",
-    servicio: "strava",
-    titulo: "Conecta Strava",
-    frase: "Se abrirá Strava: entra con tu cuenta y pulsa «Autorizar». Volverás aquí sin hacer nada más.",
-    boton: {
-      etiqueta: "Conectar Strava",
-      href: STRAVA_AUTHORIZE_DESDE_INTEGRACIONES,
-      externo: false,
-    },
-    detectado: e.strava?.connected === true,
-    secundario: "Ahora no",
-  });
-
-  return [...icu, strava];
+  return icu;
 }
 
 /** Índice del primer paso sin hacer; `pasos.length` = todo hecho. */
@@ -168,29 +147,24 @@ export function indicePasoActual(pasos: readonly Paso[]): number {
 export function estadoDeServicios(
   e: EntradaIntegraciones,
 ): Record<Servicio, EstadoServicio> {
-  const strava: EstadoServicio =
-    e.strava === null ? "sin-comprobar" : e.strava.connected ? "conectado" : "no";
-
   const enlazado = e.icu.configured || e.icu.hasToken;
   const algoMarcado = (["icu-cuenta", "icu-reloj", "icu-entrenador"] as const).some(
     (id) => e.marcados.has(id),
   );
   const intervals: EstadoServicio = enlazado ? "conectado" : algoMarcado ? "pendiente" : "no";
 
-  return { strava, intervals };
+  return { intervals };
 }
 
-/** Para el aviso del inicio: no tiene NADA conectado. Una lectura fallida no cuenta como «nada». */
+/** Para el aviso del inicio: no tiene intervals.icu conectado (ni permiso ni id en su ficha). */
 export function sinNingunaConexion(e: Omit<EntradaIntegraciones, "marcados" | "oauthIcu">): boolean {
-  if (e.strava === null) return false;
-  return !e.strava.connected && !e.icu.configured && !e.icu.hasToken;
+  return !e.icu.configured && !e.icu.hasToken;
 }
 
 export const ETIQUETA_ESTADO: Record<EstadoServicio, string> = {
   conectado: "Conectado",
   pendiente: "Pendiente",
   no: "Sin conectar",
-  "sin-comprobar": "Sin comprobar",
 };
 
 /** Lo que se guarda en el navegador (solo es comodidad: la verdad es lo detectado). */
@@ -200,7 +174,6 @@ export function parsearMarcados(raw: string | null): Set<PasoId> {
     "icu-reloj",
     "icu-entrenador",
     "icu-conectar",
-    "strava",
   ]);
   if (!raw) return new Set();
   try {
@@ -210,12 +183,4 @@ export function parsearMarcados(raw: string | null): Set<PasoId> {
   } catch {
     return new Set();
   }
-}
-
-/**
- * A dónde vuelve el OAuth de Strava. Lista cerrada a propósito: el valor llega
- * por la URL y un destino libre sería una redirección abierta.
- */
-export function destinoVueltaStrava(volver: string | null | undefined): "/integraciones" | "/strava" {
-  return volver === "integraciones" ? "/integraciones" : "/strava";
 }

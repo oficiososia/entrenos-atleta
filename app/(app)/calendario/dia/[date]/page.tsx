@@ -4,13 +4,13 @@ import { CalendarX2 } from "lucide-react";
 
 import { fetchMyAssignments } from "@/lib/athlete/queries";
 import { AssignmentCard } from "@/components/assignment-card";
-import { ActivityCard } from "@/components/strava/activity-card";
+import { ActivityCard } from "@/components/actividades/activity-card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Deck, Page } from "@/components/layout/layouts";
 import { createClient } from "@/lib/supabase/server";
 import { currentAthleteIdOrNull } from "@/lib/auth";
 import { leerActividades } from "@/lib/actividades/leer";
-import { aTarjetaDeActividad } from "@/lib/strava/cached-queries";
+import { aTarjetaDeActividad } from "@/lib/actividades/cached-queries";
 
 /**
  * ── EL DÍA, EN EL EJE DE ANCHOS ───────────────────────────────────────────
@@ -67,7 +67,7 @@ export default async function DayPage({
   const athleteId = await currentAthleteIdOrNull();
 
   // Solo las asignaciones de este día (no el mes entero) y las ACTIVIDADES del
-  // día, de cualquier fuente (Strava o intervals.icu), ya fundidas.
+  // día, de cualquier fuente (intervals.icu o TrainingPeaks), ya fundidas.
   const [dayAssignments, lectura] = await Promise.all([
     fetchMyAssignments({ from: date, to: date }),
     athleteId
@@ -150,7 +150,7 @@ export default async function DayPage({
                   <li key={a.id}>
                     <ActivityCard
                       activity={a}
-                      href={`/strava/actividad/${a.id}`}
+                      href={`/actividades/${a.id}`}
                     />
                   </li>
                 ))}

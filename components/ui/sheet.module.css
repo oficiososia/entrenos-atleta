@@ -88,7 +88,7 @@
  *  · `components/ui/alert-dialog.tsx:98` — `<dialog>` + `showModal()`,
  *    centrado con `m-auto`, acotado con `max-w-sm`. Es la única capa de la app
  *    que ya se comportaba como diálogo de escritorio.
- *  · `components/strava/pair-modal.tsx:87` — `items-end sm:items-center`,
+ *  · `components/actividades/pair-modal.tsx:87` — `items-end sm:items-center`,
  *    `max-w-md`, esquinas `rounded-t-2xl sm:rounded-2xl`. Ya hacía justo este
  *    salto de hoja a diálogo, y de él salen el radio (16px = `--radius-xl`, su
  *    `rounded-2xl`) y la idea de cambiar la alineación en vez del componente.

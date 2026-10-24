@@ -14,9 +14,7 @@ import {
   CheckCircle2,
   ExternalLink,
   PartyPopper,
-  Unplug,
   Watch,
-  Zap,
 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
@@ -24,7 +22,6 @@ import { buttonClassName } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
   ETIQUETA_ESTADO,
-  STRAVA_AUTHORIZE_DESDE_INTEGRACIONES,
   estadoDeServicios,
   indicePasoActual,
   parsearMarcados,
@@ -46,8 +43,8 @@ import styles from "./asistente.module.css";
  * que hacer esto", y pulsen el botón y les lleve».
  *
  * AL VOLVER A LA APP sigue en el siguiente paso:
- *  - Strava y el OAuth de intervals.icu vuelven solos (callback a esta ruta) y
- *    el paso queda detectado.
+ *  - El OAuth de intervals.icu vuelve solo (callback a esta ruta) y el paso
+ *    queda detectado.
  *  - Lo que pasa DENTRO de intervals.icu no se puede ver sin permiso: al volver
  *    (`visibilitychange`) se refresca lo detectable y, si sigue sin poderse
  *    saber, el botón grande pasa a ser «Ya lo he hecho».
@@ -103,7 +100,7 @@ export interface AsistenteIntegracionesProps {
   entrada: Omit<EntradaIntegraciones, "marcados">;
   /** Detalle de la fila de intervals.icu cuando el entrenador ya le tiene. */
   icuAthleteId: string | null;
-  /** Avisos de vuelta (Strava `?connected`/`?error`, intervals `?icu=`), ya pintados. */
+  /** Avisos de vuelta (intervals.icu `?icu=`), ya pintados. */
   avisos?: React.ReactNode;
 }
 
@@ -144,7 +141,7 @@ function Asistente({
   const [vista, setVista] = useState<number | null>(null);
   const [dir, setDir] = useState<"adelante" | "atras">("adelante");
 
-  // Al volver de intervals.icu o de Strava a la app: refrescar lo detectable.
+  // Al volver de intervals.icu a la app: refrescar lo detectable.
   useEffect(() => {
     const alVolver = () => {
       if (document.visibilityState === "visible") router.refresh();
@@ -316,40 +313,6 @@ function Asistente({
             )
           }
         />
-        <FilaServicio
-          servicio="strava"
-          estado={estados.strava}
-          detalle={
-            estados.strava === "conectado"
-              ? "Tus actividades llegan solas."
-              : estados.strava === "sin-comprobar"
-                ? "No hemos podido comprobarlo ahora."
-                : "Para que tus actividades lleguen solas."
-          }
-          accion={
-            estados.strava === "conectado" ? (
-              <form
-                action="/api/strava/disconnect?volver=integraciones"
-                method="POST"
-              >
-                <button
-                  type="submit"
-                  className={buttonClassName({ variant: "ghost", size: "sm", className: DIANA })}
-                >
-                  <Unplug className="size-4" aria-hidden />
-                  Desconectar
-                </button>
-              </form>
-            ) : (
-              <a
-                href={STRAVA_AUTHORIZE_DESDE_INTEGRACIONES}
-                className={buttonClassName({ variant: "outline", size: "sm", className: DIANA })}
-              >
-                Conectar
-              </a>
-            )
-          }
-        />
       </section>
     </div>
   );
@@ -364,7 +327,6 @@ const SERVICIO: Record<
     Icono: Watch,
     color: "var(--color-brand)",
   },
-  strava: { nombre: "Strava", Icono: Zap, color: "var(--color-strava)" },
 };
 
 function PasoActual({
@@ -539,7 +501,6 @@ const TONO: Record<EstadoServicio, "success" | "warning" | "neutral"> = {
   conectado: "success",
   pendiente: "warning",
   no: "neutral",
-  "sin-comprobar": "neutral",
 };
 
 function FilaServicio({

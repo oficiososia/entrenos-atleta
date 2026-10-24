@@ -1,8 +1,8 @@
 import { requireAthlete } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { getMmpForAthlete } from "@/lib/strava/cached-queries";
+import { getMmpForAthlete } from "@/lib/actividades/cached-queries";
 import { getUmbralesVigentes } from "@/lib/athlete/zones-queries";
-import { fitPowerDurationModel } from "@/lib/strava/power-duration";
+import { fitPowerDurationModel } from "@/lib/actividades/power-duration";
 
 import { FtpDriftBanner } from "./ftp-drift-banner";
 

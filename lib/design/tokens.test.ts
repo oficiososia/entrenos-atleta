@@ -14,8 +14,8 @@ import {
   DISCIPLINE_TEXT,
   ZONE_CODES,
   disciplineColor,
-  stravaBucketColor,
-  stravaBucketToZone,
+  bucketColor,
+  bucketToZone,
   zoneColor,
   zoneFgColor,
   type DisciplineCode,
@@ -69,10 +69,10 @@ describe("zoneColor", () => {
   });
 });
 
-describe("stravaBucketToZone", () => {
+describe("bucketToZone", () => {
   it("mapea los 5 buckets de FC a Z1–Z5 por significado de intensidad", () => {
     // recuperación · fondo · tempo · umbral · anaeróbico
-    expect([0, 1, 2, 3, 4].map((i) => stravaBucketToZone(i, 5))).toEqual([
+    expect([0, 1, 2, 3, 4].map((i) => bucketToZone(i, 5))).toEqual([
       "Z1",
       "Z2",
       "Z3",
@@ -83,7 +83,7 @@ describe("stravaBucketToZone", () => {
 
   it("mapea los 7 buckets de potencia (Coggan) a Z1–Z7", () => {
     // recuperación · fondo · tempo · umbral · VO2máx · anaeróbico · neuromuscular
-    expect([0, 1, 2, 3, 4, 5, 6].map((i) => stravaBucketToZone(i, 7))).toEqual([
+    expect([0, 1, 2, 3, 4, 5, 6].map((i) => bucketToZone(i, 7))).toEqual([
       "Z1",
       "Z2",
       "Z3",
@@ -96,15 +96,15 @@ describe("stravaBucketToZone", () => {
 
   it("pone el umbral en Z4 en AMBOS modelos — es el mismo esfuerzo", () => {
     // El bug original: el mismo umbral salía verde en una app y ámbar en otra.
-    expect(stravaBucketToZone(3, 5)).toBe("Z4");
-    expect(stravaBucketToZone(3, 7)).toBe("Z4");
-    expect(stravaBucketColor(3, 5)).toBe(stravaBucketColor(3, 7));
+    expect(bucketToZone(3, 5)).toBe("Z4");
+    expect(bucketToZone(3, 7)).toBe("Z4");
+    expect(bucketColor(3, 5)).toBe(bucketColor(3, 7));
   });
 
-  it("no inventa zonas que Strava no distingue", () => {
+  it("no inventa zonas que el modelo no distingue", () => {
     // FC se queda en Z5; potencia en Z7. Z8 no tiene equivalente en ninguno.
-    const hr = [0, 1, 2, 3, 4].map((i) => stravaBucketToZone(i, 5));
-    const power = [0, 1, 2, 3, 4, 5, 6].map((i) => stravaBucketToZone(i, 7));
+    const hr = [0, 1, 2, 3, 4].map((i) => bucketToZone(i, 5));
+    const power = [0, 1, 2, 3, 4, 5, 6].map((i) => bucketToZone(i, 7));
     expect(hr).not.toContain("Z8");
     expect(power).not.toContain("Z8");
     expect(hr.filter((z) => ["Z6", "Z7"].includes(z))).toHaveLength(0);
@@ -113,16 +113,16 @@ describe("stravaBucketToZone", () => {
   it("no revienta con un modelo de tamaño desconocido", () => {
     for (const total of [0, 1, 2, 3, 4, 6, 8, 12, 100]) {
       for (const i of [0, Math.floor(total / 2), Math.max(total - 1, 0)]) {
-        const zone = stravaBucketToZone(i, total);
+        const zone = bucketToZone(i, total);
         expect(ZONE_CODES).toContain(zone);
-        expect(stravaBucketColor(i, total)).not.toMatch(HEX);
+        expect(bucketColor(i, total)).not.toMatch(HEX);
       }
     }
   });
 
   it("reparte un modelo desconocido sobre las 8 zonas conservando el orden", () => {
     const zones = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) =>
-      stravaBucketToZone(i, 10),
+      bucketToZone(i, 10),
     );
     const idx = zones.map((z) => ZONE_CODES.indexOf(z));
     // Monótono no decreciente: más bucket = más intensidad, nunca al revés.
@@ -134,10 +134,10 @@ describe("stravaBucketToZone", () => {
   });
 
   it("recorta índices fuera de rango en vez de devolver undefined", () => {
-    expect(stravaBucketToZone(-5, 5)).toBe("Z1");
-    expect(stravaBucketToZone(99, 5)).toBe("Z5");
-    expect(stravaBucketToZone(99, 7)).toBe("Z7");
-    expect(stravaBucketToZone(-1, 7)).toBe("Z1");
+    expect(bucketToZone(-5, 5)).toBe("Z1");
+    expect(bucketToZone(99, 5)).toBe("Z5");
+    expect(bucketToZone(99, 7)).toBe("Z7");
+    expect(bucketToZone(-1, 7)).toBe("Z1");
   });
 });
 
@@ -168,6 +168,5 @@ describe("disciplinas", () => {
     const bici = disciplineColor("ciclismo");
     expect(bici).not.toContain("brand");
     expect(bici).not.toContain("zone");
-    expect(bici).not.toContain("strava");
   });
 });

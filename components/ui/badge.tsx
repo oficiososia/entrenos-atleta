@@ -42,7 +42,7 @@ const toneClasses: Record<Tone, string> = {
   // `--color-brand-text`, no `--color-brand`. El acento sobre el propio tinte
   // de marca medía en OSCURO 4.33:1 sobre `--color-surface` y 3.64:1 sobre
   // `--color-surface-2`, los dos por debajo de AA. Con el token de texto:
-  // 5.73 y 4.82. Es el mismo caso que `.strava` en agenda.module.css (ya borrado; está en `git show ba64871:components/agenda/agenda.module.css`).
+  // 5.73 y 4.82. Es el mismo caso que la etiqueta de origen de agenda.module.css (ya borrado; está en `git show ba64871:components/agenda/agenda.module.css`).
   brand: "bg-[color:var(--color-brand-soft)] text-[color:var(--color-brand-text)] ring-[color:var(--color-brand)]/30",
   success:
     "bg-[color:var(--color-success)]/10 text-[color:var(--color-success-text)] ring-[color:var(--color-success)]/30",

@@ -14,13 +14,13 @@ import {
   type ComplianceKind,
   type ActividadLite,
 } from "@/lib/athlete/queries";
-import { DISCIPLINE_META, sportToDiscipline } from "@/lib/strava/discipline";
+import { DISCIPLINE_META, sportToDiscipline } from "@/lib/actividades/discipline";
 import {
   formatDistance,
   formatDuration,
   formatHR,
   formatPercent,
-} from "@/lib/strava/format";
+} from "@/lib/actividades/format";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -50,8 +50,8 @@ const STATUS_TONE: Record<
 };
 
 /**
- * Si el atleta no ha marcado el entreno y la fecha ya pasó sin match de
- * Strava, mostramos "Atrasado" en vez de "Pendiente" para reflejar que el
+ * Si el atleta no ha marcado el entreno y la fecha ya pasó sin actividad
+ * emparejada, mostramos "Atrasado" en vez de "Pendiente" para reflejar que el
  * tiempo de hacerlo se ha pasado. El compliance pill ya da el detalle.
  */
 function getStatusBadge(
@@ -186,7 +186,7 @@ function ActualLink({
     actualDiscipline !== expectedDiscipline;
   return (
     <Link
-      href={`/strava/actividad/${match.id}`}
+      href={`/actividades/${match.id}`}
       className={cn(
         "mt-3 inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-2 py-1 text-xs transition-colors",
         "border-[color:var(--color-brand)]/30 bg-[color:var(--color-brand-soft)] text-[color:var(--color-brand)] hover:border-[color:var(--color-brand)]/60",
@@ -197,7 +197,7 @@ function ActualLink({
         className="size-3.5"
         aria-hidden
       />
-      <span className="font-medium">Strava</span>
+      <span className="font-medium">Hecho</span>
       <span className="text-[color:var(--color-fg-subtle)]">·</span>
       <span className="max-w-[16rem] truncate text-[color:var(--color-fg-muted)]">
         {match.name ?? "Actividad"}

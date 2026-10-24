@@ -425,9 +425,9 @@ describe("lib/format.ts · espejo parcial del formato del entrenador", () => {
     expect(formatCyclingPower(1234.5)).toBe("1234,50 W/kg");
   });
 
-  it("NO es el formatPace de lib/strava/format: aquel toma m/s", () => {
+  it("NO es el formatPace de lib/actividades/format: aquel toma m/s", () => {
     // Guardarraíl contra el import equivocado. 4.1 como SEGUNDOS de ritmo es
-    // "0:04"; el de strava lo leería como 4.1 m/s → ~4:04 /km. Si algún día
+    // "0:04"; el de la actividad lo leería como 4.1 m/s → ~4:04 /km. Si algún día
     // este de aquí devolviera algo con "4:0", es que se cruzaron los módulos.
     expect(formatPace(4.1, "km")).toBe("0:04 /km");
   });

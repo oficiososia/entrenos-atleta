@@ -198,8 +198,8 @@ describe("fetchMyAssignmentsOrThrow", () => {
 /**
  * `fetchMyAssignments` y `fetchMyAssignmentsOrThrow` comparten una única
  * implementación (`loadAssignments`), y el ÚNICO punto en que difieren es qué
- * hacen si falla la SEGUNDA lectura, la de las actividades (Strava o
- * intervals.icu, `lib/actividades/leer.ts`):
+ * hacen si falla la SEGUNDA lectura, la de las actividades (intervals.icu y
+ * TrainingPeaks, `lib/actividades/leer.ts`):
  *
  *   - la tolerante sigue adelante y devuelve las asignaciones sin matches,
  *   - la `OrThrow` lanza, porque su contrato es "todo fallo de BD es visible".
@@ -227,7 +227,7 @@ describe("fetchMyAssignments vs OrThrow cuando falla SOLO la query de actividade
   function installActivitiesFailure() {
     installPorTabla({
       workout_assignments: { data: [ASSIGNMENT_ROW], error: null },
-      strava_activities: { data: null, error: { message: "activities boom" } },
+      intervals_activities: { data: null, error: { message: "activities boom" } },
     });
   }
 
@@ -317,23 +317,27 @@ describe("fetchMyActivitiesForSummaryOrThrow", () => {
       moving_time_s: 3600,
       total_elevation_gain: 50,
     };
+    const { sport_type, ...fila } = resumen;
     installPorTabla({
-      strava_activities: { data: [{ id: 1, athlete_id: "ath-1", ...resumen }], error: null },
+      intervals_activities: { data: [{ id: "i1", athlete_id: "ath-1", type: sport_type, ...fila }], error: null },
     });
     const result = await fetchMyActivitiesForSummaryOrThrow();
     expect(result).toEqual([resumen]);
   });
 
-  it("cuenta las de intervals.icu y la misma sesión por las dos vías UNA vez", async () => {
-    const base = { athlete_id: "ath-1", sport_type: "Run", distance_m: 10000, moving_time_s: 3600, total_elevation_gain: 50 };
+  it("cuenta las de intervals.icu y la misma sesión por intervals.icu y TrainingPeaks UNA vez", async () => {
     installPorTabla({
-      strava_activities: { data: [{ id: 1, start_date_local: "2026-01-10T08:00:00+00:00", ...base }], error: null },
       intervals_activities: {
         data: [
-          // La misma carrera, desde el reloj.
-          { id: "i1", athlete_id: "ath-1", type: "Run", start_date_local: "2026-01-10T08:01:00+00:00", moving_time_s: 3580 },
-          // Un nado que solo está en intervals.icu.
+          { id: "i1", athlete_id: "ath-1", type: "Run", start_date_local: "2026-01-10T08:01:00+00:00", moving_time_s: 3580, distance_m: 10000 },
           { id: "i2", athlete_id: "ath-1", type: "Swim", start_date_local: "2026-01-11T19:00:00+00:00", moving_time_s: 1800, distance_m: 2000 },
+        ],
+        error: null,
+      },
+      trainingpeaks_activities: {
+        data: [
+          // La misma carrera, en el histórico de TrainingPeaks.
+          { id: "tp-00000000-0000-0000-0000-000000000001", athlete_id: "ath-1", workout_day: "2026-01-10", start_date_local: "2026-01-10T00:00:00+00:00", sport_type: "Run", moving_time_s: 3600 },
         ],
         error: null,
       },

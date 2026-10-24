@@ -57,8 +57,8 @@ export const getCurrentAthlete = cache(async (): Promise<Athlete | null> => {
  * El id del atleta autenticado, o `null` si no se puede resolver.
  *
  * Existe SOLO para ESTRECHAR ÍNDICES en consultas que ya están protegidas por
- * RLS. `strava_activities` tiene un único índice —`(athlete_id,
- * start_date_local desc)`— y una consulta que no nombra `athlete_id` no puede
+ * RLS. Las tablas de actividades se indexan por `(athlete_id,
+ * start_date_local desc)` y una consulta que no nombra `athlete_id` no puede
  * usarlo: se queda en recorrido completo, con la policy evaluándose fila a fila
  * sobre las actividades de TODOS los atletas. Nombrarlo no cambia qué filas se
  * devuelven (eso lo decide la policy, no el `where`), solo el plan.

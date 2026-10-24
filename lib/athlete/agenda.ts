@@ -170,12 +170,12 @@ export interface WeeklySummary {
    *
    * Cuenta TODOS los entrenos que el atleta ha marcado como hechos en la
    * semana, incluidos los de gimnasio (fuerza) y cualquier otro sin GPS.
-   * No requiere match de Strava.
+   * No requiere actividad emparejada.
    */
   count: number;
 
   /**
-   * FUENTE: actividad de Strava vinculada al entreno.
+   * FUENTE: actividad vinculada al entreno.
    *
    * `moving_time_s` del match principal. 0 si el entreno no tiene match
    * (p.ej. fuerza sin registro GPS). No se rellena con el tiempo planificado.
@@ -183,7 +183,7 @@ export interface WeeklySummary {
    * AMBIGÜEDAD ANOTADA — decisión pendiente del entrenador:
    *   ¿Debe el tiempo de sesiones sin GPS contribuir a este KPI usando el
    *   tiempo PLANIFICADO (`planned.duration_s`)? Hoy NO lo hace: solo suma
-   *   tiempo real medido por Strava. Consecuencia: el KPI de tiempo de una
+   *   tiempo real medido por el reloj. Consecuencia: el KPI de tiempo de una
    *   semana con fuerza subestima el tiempo total invertido. Si el entrenador
    *   prefiere "tiempo total percibido", habría que usar `planned.duration_s`
    *   cuando no hay match — pero eso mezcla fuentes heterogéneas en el mismo
@@ -192,19 +192,19 @@ export interface WeeklySummary {
   time_s: number;
 
   /**
-   * FUENTE: actividad de Strava vinculada al entreno (`total_elevation_gain`).
+   * FUENTE: actividad vinculada al entreno (`total_elevation_gain`).
    * 0 para entrenos sin match (fuerza, indoor, etc.).
    */
   elev_m: number;
 
   /**
-   * FUENTE: actividad de Strava vinculada al entreno (`distance_m`).
+   * FUENTE: actividad vinculada al entreno (`distance_m`).
    * 0 para entrenos sin match (fuerza, indoor, etc.).
    */
   distance_m: number;
 
   /**
-   * FUENTE: actividad de Strava vinculada al entreno (`tss`, calculado en el
+   * FUENTE: actividad vinculada al entreno (`tss`, calculado en el
    * pipeline de ingesta). 0 para entrenos sin match. Redondeado al entero.
    */
   tss: number;
@@ -217,15 +217,15 @@ export interface WeeklySummary {
  *
  * `count` (cumplimiento) viene del **estado declarado** por el atleta
  * (`status === "completed"`). Un entreno de fuerza marcado como hecho cuenta
- * aunque no tenga actividad de Strava vinculada.
+ * aunque no tenga actividad vinculada.
  *
  * `time_s`, `elev_m`, `distance_m` y `tss` (carga medida) vienen
- * exclusivamente de la **actividad de Strava** del match principal. Si un
+ * exclusivamente de la **actividad** del match principal. Si un
  * entreno no tiene match (gimnasio sin GPS, sesión interior sin dispositivo)
  * esos campos valen 0 para esa sesión: cada número dice la verdad de su fuente.
  *
  * Mezclar ambas fuentes en el mismo campo es el bug original: el contador
- * "hechos" solo se movía si había match de Strava, así que una sesión de
+ * "hechos" solo se movía si había actividad emparejada, así que una sesión de
  * fuerza marcada como hecha nunca contaba.
  */
 export function weeklySummary(
@@ -243,7 +243,7 @@ export function weeklySummary(
     if (!set.has(a.scheduled_date)) continue;
     // Cumplimiento: se cuenta por declaración del atleta, sin match requerido.
     count++;
-    // Métricas medidas: solo del match de Strava. Sin match → aportación 0.
+    // Métricas medidas: solo de la actividad emparejada. Sin ella → aportación 0.
     const m = a.actividades_emparejadas[0]?.activity;
     if (m) {
       time_s += m.moving_time_s ?? 0;

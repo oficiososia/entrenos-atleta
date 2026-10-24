@@ -3,7 +3,7 @@
  *
  * Antes de este módulo convivían CUATRO paletas de zona contradictorias en
  * este repo — `--zone-1..7` en globals.css, `HR_ZONE_COLORS` y
- * `POWER_ZONE_COLORS` en lib/strava/zones.ts, y `ZONE_COLORS` en
+ * `POWER_ZONE_COLORS` en lib/actividades/zones.ts, y `ZONE_COLORS` en
  * lib/workouts/profile.ts. Z3 tenía TRES valores distintos según quién la
  * pintara, Z5 y Z7 compartían rojo, y Z8 no existía. Como además ninguna
  * coincidía con la app del entrenador, la misma sesión se veía de un color
@@ -82,19 +82,19 @@ export const DISCIPLINE_BG: Record<DisciplineCode, string> = {
 };
 
 /* -------------------------------------------------------------------------- */
-/* Puente Strava → modelo de 8 zonas del entrenador                           */
+/* Puente cubos de zona de la actividad → modelo de 8 zonas del entrenador    */
 /* -------------------------------------------------------------------------- */
 
 /**
- * Strava entrega 5 buckets de FC y 7 de potencia; el entrenador prescribe
+ * La actividad trae 5 cubos de FC y 7 de potencia; el entrenador prescribe
  * sobre 8 zonas. El puente se hace por SEMÁNTICA DE INTENSIDAD, no por índice
  * crudo: lo que importa es que «umbral» se pinte del color de umbral en las
  * dos apps, no que el cuarto bucket se pinte del cuarto color.
  *
- * FC (5 zonas, modelo clásico de Strava):
+ * FC (5 zonas, el modelo clásico):
  *   1 recuperación · 2 fondo · 3 tempo · 4 umbral · 5 anaeróbico
  *   → Z1 · Z2 · Z3 · Z4 · Z5
- *   Strava no distingue por encima de anaeróbico, así que Z6-Z8 no tienen
+ *   El modelo no distingue por encima de anaeróbico, así que Z6-Z8 no tienen
  *   equivalente en FC. No los inventamos.
  *
  * Potencia (7 zonas, modelo Coggan — ver POWER_ZONE_FTP_BOUNDS):
@@ -116,12 +116,12 @@ const POWER_TO_ZONE: readonly ZoneCode[] = [
 ];
 
 /**
- * Código de zona del entrenador para el bucket `index` (0-based) de Strava.
+ * Código de zona del entrenador para el cubo `index` (0-based) de la actividad.
  * `total` distingue el modelo: 5 → FC, 7 → potencia. Cualquier otro tamaño
  * (o un índice fuera de rango) se reparte proporcionalmente sobre las 8
  * zonas, que es lo honesto cuando no reconocemos el modelo de origen.
  */
-export function stravaBucketToZone(index: number, total: number): ZoneCode {
+export function bucketToZone(index: number, total: number): ZoneCode {
   const table =
     total === HR_TO_ZONE.length
       ? HR_TO_ZONE
@@ -140,7 +140,7 @@ export function stravaBucketToZone(index: number, total: number): ZoneCode {
   return ZONE_CODES[Math.round(ratio * (ZONE_CODES.length - 1))];
 }
 
-/** Color directo para un bucket de Strava, sin pasar por el código. */
-export function stravaBucketColor(index: number, total: number): string {
-  return zoneColor(stravaBucketToZone(index, total));
+/** Color directo para un cubo de zona de la actividad, sin pasar por el código. */
+export function bucketColor(index: number, total: number): string {
+  return zoneColor(bucketToZone(index, total));
 }

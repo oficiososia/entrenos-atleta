@@ -96,7 +96,7 @@ test.describe("interactions — verificaciones en pantalla", () => {
    *   - Textos reales: "Hoy", "Calendario", "Analítica", "Objetivos", "Coach".
    *   - El click invoca router.push() — la URL cambia sin recarga.
    *   - /calendario carga correctamente (sin timeout RLS para este atleta).
-   *   - /analitica carga (puede tener empty state si no hay datos de Strava).
+   *   - /analitica carga (puede tener empty state si no hay actividades).
    */
   test("barra de pestañas: 5 tabs, cada una navega", async ({ page }) => {
     await page.goto("/", { waitUntil: "domcontentloaded", timeout: 90_000 });

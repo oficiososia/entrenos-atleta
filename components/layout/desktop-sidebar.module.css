@@ -108,7 +108,7 @@
  * 40px de alto y no los 44 de `--touch`, y esta vez la excepción está
  * justificada: `--touch` es el suelo TÁCTIL, y esta barra solo existe a partir
  * de 1024px, donde hay ratón y la precisión es de un píxel. Es la misma
- * decisión que ya toman `.strava` y `.feeling` en agenda.module.css, que
+ * decisión que ya tomaban la etiqueta de origen y `.feeling` en agenda.module.css, que
  * recuperan la altura compacta en cuanto hay sitio, y la que `button.tsx`
  * toma con su `sm:h-9`. En móvil esta barra no se ve, así que no hay ningún
  * control por debajo de 44px que se pueda tocar con el dedo.

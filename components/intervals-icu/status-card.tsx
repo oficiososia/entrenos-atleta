@@ -98,19 +98,16 @@ export function IntervalsIcuStatusCard({
         const data = (await res.json()) as {
           error?: string;
           traidas?: number;
-          nuevas?: number;
-          yaEnStrava?: number;
         };
         if (!res.ok) {
           toast.show(data.error ?? "No se han podido traer los entrenos.");
           return;
         }
-        const nuevas = data.nuevas ?? 0;
-        const repetidas = data.yaEnStrava ?? 0;
+        const traidas = data.traidas ?? 0;
         toast.show(
-          nuevas === 0 && repetidas === 0
-            ? "No hay entrenos nuevos en intervals.icu."
-            : `${nuevas} entreno(s) traído(s)${repetidas ? `, ${repetidas} ya los teníamos por Strava` : ""}.`,
+          traidas === 0
+            ? "No hay entrenos en intervals.icu en los últimos 90 días."
+            : `${traidas} entreno(s) traído(s).`,
         );
       } catch {
         toast.show("No se ha podido conectar. Inténtalo de nuevo.");
@@ -294,7 +291,7 @@ function ConectadoState({
           Comprobar
         </Button>
         {/* La vuelta del puente: lo que entrenas con el reloj conectado allí
-            (Garmin, COROS, Wahoo…) llega aquí sin pasar por Strava. */}
+            (Garmin, COROS, Wahoo…) llega aquí. */}
         <Button variant="outline" size="sm" onClick={onTraerEntrenos} disabled={pending}>
           <Download className="size-4" aria-hidden />
           Traer mis entrenos

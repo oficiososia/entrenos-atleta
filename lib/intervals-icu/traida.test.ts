@@ -2,13 +2,11 @@ import { describe, expect, it } from "vitest";
 
 import { deActividadIcu, zonasDePotencia, zonasDePulso } from "./activities";
 import { compactarStreamsIcu, intervalosComoVueltas } from "./detalle";
-import { enlacesDeLoTraido } from "./store";
 
 /**
  * La traída de intervals.icu: su actividad entera → nuestras columnas, sus
- * zonas → la forma de las de Strava, sus streams e intervalos → los mismos
- * que los de Strava, y el enlace con la gemela de Strava (la detección única
- * de lib/actividades/fusion.ts).
+ * zonas → `ZoneBucket`, y sus streams e intervalos → la forma común del
+ * detalle (`lib/actividades/streams.ts`, las vueltas).
  */
 
 const RAW = {
@@ -59,7 +57,9 @@ describe("deActividadIcu — la actividad entera", () => {
       training_load: 88,
       intensity: 78.5,
     });
-    expect(t.extra.strava_id).toBe("15500000001");
+    // El id de la plataforma retirada que su API aún manda no va a ninguna
+    // columna (la base puede no tenerla): solo queda dentro de `datos`.
+    expect(Object.keys(t.extra)).not.toContain("strava_id");
     expect(t.extra.kilojoules).toBe(873.6);
     expect(t.extra.has_heartrate).toBe(true);
     // Todo entra en `datos` menos el gráfico ya pintado.
@@ -73,7 +73,7 @@ describe("deActividadIcu — la actividad entera", () => {
   });
 });
 
-describe("las zonas, a la forma de las de Strava", () => {
+describe("las zonas, a la forma `ZoneBucket`", () => {
   it("pulso: techos en lpm → {min, max, time}, la última abierta", () => {
     expect(zonasDePulso(RAW)).toEqual([
       { min: 0, max: 130, time: 600 },
@@ -100,7 +100,7 @@ describe("las zonas, a la forma de las de Strava", () => {
   });
 });
 
-describe("el detalle: streams y vueltas como los de Strava", () => {
+describe("el detalle: streams y vueltas en la forma común", () => {
   it("streams [{type, data}] → compactados a 1 s", () => {
     const c = compactarStreamsIcu([
       { type: "time", data: [0, 1, 2, 3] },
@@ -121,28 +121,5 @@ describe("el detalle: streams y vueltas como los de Strava", () => {
     ]);
     expect(v[0]).toMatchObject({ lap_index: 1, name: "4x8' Z4", distance: 5000, moving_time: 480, average_watts: 240, tipo_intervals: "WORK", zona_intervals: 4 });
     expect(v[1]).toMatchObject({ lap_index: 2, name: "Intervalo 2" });
-  });
-});
-
-describe("el enlace con la gemela de Strava al guardar", () => {
-  const strava = [
-    { id: 15500000001, athlete_id: "ath-1", start_date_local: "2026-10-01T07:02:00+00:00", sport_type: "Ride", moving_time_s: 4700 },
-    { id: 15500000002, athlete_id: "ath-1", start_date_local: "2026-10-02T18:00:00+00:00", sport_type: "Run", moving_time_s: 2400 },
-  ];
-
-  it("por el id que intervals.icu conoce, y por cercanía; lo que no casa queda suelto", () => {
-    const a = deActividadIcu(RAW, "ath-1")!;
-    const b = deActividadIcu({ ...RAW, id: "i2", strava_id: null, type: "Run", start_date_local: "2026-10-02T18:05:00", moving_time: 2450 }, "ath-1")!;
-    const c = deActividadIcu({ ...RAW, id: "i3", strava_id: null, type: "Swim", start_date_local: "2026-10-03T07:00:00", moving_time: 1800 }, "ath-1")!;
-    const enlaces = enlacesDeLoTraido([a, b, c], strava, new Map());
-    expect(enlaces.get("i77181234")).toBe(15500000001);
-    expect(enlaces.get("i2")).toBe(15500000002);
-    expect(enlaces.get("i3")).toBeNull();
-  });
-
-  it("un enlace guardado a una fila fuera de la ventana se CONSERVA", () => {
-    const c = deActividadIcu({ ...RAW, id: "i3", strava_id: null, start_date_local: "2026-09-01T07:00:00" }, "ath-1")!;
-    const enlaces = enlacesDeLoTraido([c], strava, new Map([["i3", 999]]));
-    expect(enlaces.get("i3")).toBe(999);
   });
 });

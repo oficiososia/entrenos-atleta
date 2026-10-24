@@ -16,7 +16,7 @@ import {
   type Instalacion,
   type TipoInstalacion,
 } from "@/lib/instalaciones/tipos";
-import { formatDistance } from "@/lib/strava/format";
+import { formatDistance } from "@/lib/actividades/format";
 
 import { buscarCerca } from "./actions";
 

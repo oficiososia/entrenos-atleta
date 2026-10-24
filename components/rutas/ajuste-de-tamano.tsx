@@ -73,9 +73,8 @@ export function AjusteDeTamano({ bounds }: { bounds: LatLngBoundsExpression }) {
       pendiente = requestAnimationFrame(() => {
         /**
          * EL GUARDA DE LAS CERO DIMENSIONES NO ES PARANOIA: SIN ÉL LA PANTALLA
-         * SE CAE ENTERA. Está medido en esta app, en
-         * `components/strava/activity-map.tsx`, y se copia de allí tal cual para
-         * que haya UN solo patrón y no dos.
+         * SE CAE ENTERA. Está medido en esta app (en el mapa de actividad que
+         * hubo hasta el 24-oct-2026), y este es ya el ÚNICO sitio del patrón.
          *
          * Un contenedor puede estar montado y medir 0×0 —dentro de una pestaña
          * cerrada, de un acordeón plegado, de un `display: none`, o

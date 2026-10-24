@@ -12,9 +12,9 @@ import type { CalendarComplianceKind } from "@/lib/athlete/calendar";
  * uno a uno con lo que ya calcula `computeCompliance` en
  * `lib/athlete/calendar.ts`. No se inventa ningún estado nuevo.
  *
- * El sexto —`unplanned`, «Solo Strava»— también está en el modelo del
+ * El sexto —`unplanned`, «Sin plan»— también está en el modelo del
  * prototipo (con tono `info`), aunque su array de leyenda solo pinte cinco.
- * Aquí sí se pinta: es lo que marca una actividad de Strava que no casó con
+ * Aquí sí se pinta: es lo que marca una actividad que no casó con
  * ningún entreno, y omitirla sería tirar datos reales en silencio.
  *
  * LOS VALORES SON CUSTOM PROPERTIES, NO CLASES DE TAILWIND. Tailwind v4
@@ -104,7 +104,7 @@ export const COMPLIANCE_SWATCH: Record<
     ring: "var(--color-border)",
   },
   unplanned: {
-    label: "Solo Strava",
+    label: "Sin plan",
     color: "var(--color-info-text)",
     side: "var(--color-info-text)",
     tint: mix("var(--color-info)", 10),
@@ -112,7 +112,7 @@ export const COMPLIANCE_SWATCH: Record<
   },
 };
 
-/** Orden de la leyenda: los cinco del diseño y, al final, el de Strava. */
+/** Orden de la leyenda: los cinco del diseño y, al final, «Sin plan». */
 export const COMPLIANCE_LEGEND_ORDER: CalendarComplianceKind[] = [
   "ok",
   "partial",

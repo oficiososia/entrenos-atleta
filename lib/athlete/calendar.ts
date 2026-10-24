@@ -11,7 +11,7 @@ import {
   computePlannedTotals,
   type PlannedTotals,
 } from "@/lib/workouts/totals";
-import { sportToDiscipline } from "@/lib/strava/discipline";
+import { sportToDiscipline } from "@/lib/actividades/discipline";
 import { leerActividades } from "@/lib/actividades/leer";
 
 export type CalendarAssignmentStatus = "planned" | "completed" | "skipped";
@@ -24,7 +24,7 @@ export type CalendarComplianceKind =
   | "unplanned";
 
 export interface CalendarActivity {
-  /** Id canónico de la actividad (lib/actividades): de Strava o de intervals.icu (`i…`). */
+  /** Id canónico de la actividad (lib/actividades): de intervals.icu (`i…`) o de TrainingPeaks (`tp-…`). */
   id: string;
   name: string | null;
   sport_type: string | null;
@@ -202,10 +202,9 @@ export async function fetchCalendarMonthOrThrow(
   const { first, last } = monthRange(year, month);
 
   // ESTRECHAMIENTO DE ÍNDICE, NO GUARDA DE SEGURIDAD. El aislamiento ya lo pone
-  // RLS (`strava_activities_athlete_read`), y sin este filtro la consulta
-  // devuelve exactamente las mismas filas. Lo que cambia es el PLAN: el único
-  // índice de la tabla es `strava_activities_athlete_date_idx (athlete_id,
-  // start_date_local desc)` y un rango sobre `start_date_local` a secas no
+  // RLS, y sin este filtro la consulta devuelve exactamente las mismas filas.
+  // Lo que cambia es el PLAN: las tablas de actividades se indexan por
+  // `(athlete_id, start_date_local desc)` y un rango sobre `start_date_local` a secas no
   // puede usarlo — se queda en recorrido completo, con la policy evaluándose
   // fila a fila sobre TODAS las actividades de TODOS los atletas del mes.
   // Nombrando `athlete_id` el índice compuesto entra por su columna guía.
@@ -227,7 +226,7 @@ export async function fetchCalendarMonthOrThrow(
     .gte("scheduled_date", first)
     .lte("scheduled_date", last);
 
-  // Las ACTIVIDADES del mes, de cualquier fuente (Strava o intervals.icu), ya
+  // Las ACTIVIDADES del mes, de cualquier fuente (intervals.icu o TrainingPeaks), ya
   // fundidas: la misma sesión por las dos vías sale una vez. Sin atleta
   // resuelto no hay a quién leer: mes sin actividades (RLS tampoco daría nada).
   const actividadesPromise = athleteId

@@ -5,8 +5,7 @@ import "server-only";
  * OAuth 2.0 con intervals.icu — el atleta autoriza a esta app.
  *
  * Vive AQUÍ y no en la app del entrenador porque la cuenta de intervals.icu es
- * del atleta: es él quien tiene que iniciar sesión allí y dar el permiso. Mismo
- * reparto que Strava (`lib/strava/oauth.ts`), y por el mismo motivo.
+ * del atleta: es él quien tiene que iniciar sesión allí y dar el permiso.
  *
  * QUÉ SUSTITUYE. Hasta ahora la conexión era una LISTA DE INSTRUCCIONES: crea
  * una cuenta, acepta a tu entrenador como «coach», activa «Upload planned
@@ -39,7 +38,7 @@ export interface IcuOAuthConfig {
   redirectUri: string;
 }
 
-/** URL pública de esta app. Misma función que usa el OAuth de Strava. */
+/** URL pública de esta app (la vuelta del OAuth). */
 export function appUrl(): string {
   return (
     process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") ?? "http://localhost:3000"

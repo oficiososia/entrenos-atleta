@@ -39,10 +39,9 @@
    * (`entrenos-online/app/globals.css` → `--primary`). Coach y atleta son
    * un solo producto; compartir la tinta de acento es lo que lo hace obvio.
    *
-   * Antes esto era el naranja de Strava (#fc4c02) y hacía CUATRO trabajos a
-   * la vez: marca, disciplina ciclismo, zona Z6 y —a un tono de distancia—
-   * el color de aviso. Un color que significa cuatro cosas no significa
-   * ninguna. Ahora el naranja vive SOLO en `--color-strava`.
+   * Antes esto era un naranja (#fc4c02) que hacía CUATRO trabajos a la vez:
+   * marca, disciplina ciclismo, zona Z6 y —a un tono de distancia— el color
+   * de aviso. Un color que significa cuatro cosas no significa ninguna.
    *
    * En oscuro el acento es CLARO a propósito, para leerse sobre el fondo
    * oscuro (6.10:1 como texto). No se toca.
@@ -75,7 +74,7 @@
   );
 
   /* Tinta de TEXTO de marca cuando el texto va sobre un relleno TINTADO al
-   * 10-16% (`--color-brand-soft`): el chip «Strava · <actividad>» y el badge
+   * 10-16% (`--color-brand-soft`): el chip de origen de una actividad y el badge
    * «Principal». Misma distinción que en la familia `--color-*-text`: `-text`
    * es para texto sobre un tinte (el fondo REAL sigue siendo la superficie,
    * el tinte solo la desplaza un poco), mientras que `-fg` es la tinta para
@@ -91,7 +90,7 @@
    *
    * En OSCURO el acento también se queda corto: `--color-brand` como texto
    * sobre `--color-brand-soft` (el tinte al 16% compuesto sobre la superficie)
-   * da 4.33:1, por debajo del mínimo AA — y ese es el fondo del chip de Strava
+   * da 4.33:1, por debajo del mínimo AA — y ese es el fondo del chip de origen
    * y del badge «Principal». Barriendo la luminosidad, 0.73 es el primer valor
    * con margen real: 5.73:1 sobre `--color-brand-soft`, 7.20:1 sobre
    * `--color-surface` y 6.05:1 sobre `--color-surface-2`. El croma baja de
@@ -102,19 +101,6 @@
    * en claro. Ese valor da 4.34:1 sobre el tinte en `--color-surface-2` y
    * revierte este arreglo. Se queda 0.515. */
   --color-brand-text: light-dark(oklch(0.515 0.15 286), oklch(0.73 0.12 286));
-
-  /* Naranja de Strava: afordancia EXTERNA, no marca. Su único uso legítimo
-   * es señalar «esto te lleva a Strava» (botón «Ver en Strava», origen de
-   * una actividad importada). Nunca como color de acción propia.
-   *
-   * Medido: como TEXTO o borde sobre el fondo oscuro da 5.85:1 (AA ✓), que es
-   * el uso preferente — «Ver en Strava» es una acción secundaria (te saca de
-   * la app) y no debería competir en peso con el violeta, que es la acción
-   * propia. Si aun así se rellena un botón con él, el blanco encima da 3.43:1
-   * y NO pasa AA: para ese caso está `--color-strava-fg` (tinta oscura, 5.01:1).
-   */
-  --color-strava: #fc4c02;
-  --color-strava-fg: #0f172a;
 
   /* Superficie */
   --color-bg: light-dark(#fafafa, #09090b);
@@ -243,7 +229,7 @@
    * Esto NO es cosmética: es que la misma zona signifique lo mismo en las
    * dos apps. Antes convivían CUATRO paletas contradictorias en este repo
    * (`--zone-1..7` aquí, HR_ZONE_COLORS y POWER_ZONE_COLORS en
-   * lib/strava/zones.ts, ZONE_COLORS en lib/workouts/profile.ts) y Z3 tenía
+   * lib/actividades/zones.ts, ZONE_COLORS en lib/workouts/profile.ts) y Z3 tenía
    * TRES valores distintos según el fichero. Peor: Z5 y Z7 compartían el
    * mismo rojo, y Z8 no existía. El entrenador decía «Z4» viendo verde y el
    * atleta abría su app y veía ámbar.
@@ -505,8 +491,6 @@
   --color-brand-solid: var(--color-brand-solid);
   --color-brand-solid-hover: var(--color-brand-solid-hover);
   --color-brand-text: var(--color-brand-text);
-  --color-strava: var(--color-strava);
-  --color-strava-fg: var(--color-strava-fg);
   --color-success: var(--color-success);
   --color-warning: var(--color-warning);
   --color-danger: var(--color-danger);

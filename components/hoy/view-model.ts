@@ -19,7 +19,7 @@ import type { AthleteAssignment } from "@/lib/athlete/queries";
 import type { CurrentMicrocycleTarget } from "@/lib/athlete/microcycle";
 import type { GoalEvent } from "@/lib/athlete/goal-events";
 import { disciplineColor } from "@/lib/design/tokens";
-import { formatDistance, formatDuration } from "@/lib/strava/format";
+import { formatDistance, formatDuration } from "@/lib/actividades/format";
 
 import { ritmoObjetivoDeSesion } from "./ajuste-calor";
 import {

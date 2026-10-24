@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { HeartPulse, CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { DISCIPLINE_META } from "@/lib/strava/discipline";
+import { DISCIPLINE_META } from "@/lib/actividades/discipline";
 import type { EstimacionMaxHr } from "@/lib/athlete/max-hr";
 import type { UmbralHrEstimado } from "@/lib/athlete/threshold-hr";
 import { applyEstimatedMaxHr, type SaveResult } from "./actions";

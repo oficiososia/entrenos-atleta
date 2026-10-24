@@ -7,9 +7,8 @@ import { buildAuthorizeUrl, icuOAuthConfig } from "@/lib/intervals-icu/oauth";
 /**
  * GET /api/intervals-icu/authorize
  *
- * Manda al atleta a la pantalla de autorización de intervals.icu. Copia
- * deliberada de `app/api/strava/authorize/route.ts`: mismo `state` en cookie de
- * un solo uso, misma duración, mismo `sameSite: "lax"` (la vuelta es una
+ * Manda al atleta a la pantalla de autorización de intervals.icu. El `state`
+ * va en una cookie de un solo uso, de vida corta, mismo `sameSite: "lax"` (la vuelta es una
  * navegación de arriba desde otro dominio y con `strict` la cookie no viajaría).
  */
 

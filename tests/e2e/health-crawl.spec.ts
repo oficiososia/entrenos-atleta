@@ -29,7 +29,7 @@ const ROUTES = [
   "/objetivos",
   "/ajustes",
   "/integraciones",
-  "/strava",
+  "/actividades",
 ];
 
 /** Ruido conocido que no es un fallo de la app (extensiones, HMR de dev). */

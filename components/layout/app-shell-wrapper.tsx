@@ -71,7 +71,7 @@ const TAB_HREF: Record<string, string> = Object.fromEntries(
  *
  * La regla base la pone `esRutaActiva` («/» exacta, el resto por prefijo).
  * Encima va una capa que solo existe en MÓVIL: las rutas que no tienen pestaña
- * propia porque no caben cinco más. `/zonas` y `/strava` se cuelgan de
+ * propia porque no caben cinco más. `/zonas` y `/actividades` se cuelgan de
  * Analítica, que es su punto de entrada natural. En escritorio esto no hace
  * falta y no se usa — allí cada una tiene su propia entrada en la barra
  * lateral, y por eso el resalte de la lateral lo calcula `esRutaActiva`
@@ -83,7 +83,7 @@ function activeTabFromPath(pathname: string): ShellTabId {
   );
   if (directa) return directa.id;
 
-  if (pathname.startsWith("/zonas") || pathname.startsWith("/strava")) {
+  if (pathname.startsWith("/zonas") || pathname.startsWith("/actividades")) {
     return "analitica";
   }
   // /ajustes no tiene pestaña: no resaltamos ninguna.

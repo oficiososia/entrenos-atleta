@@ -13,7 +13,7 @@ import type { Bucle } from "@/lib/rutas/bucles";
 import type { DistanciaObjetivo } from "@/lib/rutas/distancia-sesion";
 import type { TipoActividad } from "@/lib/rutas/bucles";
 import type { VientoEnRuta } from "@/lib/rutas/viento";
-import { formatDistance } from "@/lib/strava/format";
+import { formatDistance } from "@/lib/actividades/format";
 
 import { buscarRutasCerca } from "./acciones-rutas";
 import { describirViento } from "./viento-texto";

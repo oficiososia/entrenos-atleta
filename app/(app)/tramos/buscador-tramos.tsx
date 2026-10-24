@@ -12,7 +12,7 @@ import { EsqueletoFichaMapa } from "@/components/rutas/esqueleto-ficha-mapa";
 import { cn } from "@/lib/utils";
 import type { Exigencia } from "@/lib/rutas/exigencia";
 import type { TramoEncontrado } from "@/lib/rutas/osm/buscar";
-import { formatDistance } from "@/lib/strava/format";
+import { formatDistance } from "@/lib/actividades/format";
 
 import { buscarTramosCerca } from "./acciones-tramos";
 

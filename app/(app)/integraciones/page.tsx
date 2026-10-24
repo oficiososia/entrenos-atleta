@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
-import { AlertCircle, CheckCircle2, Plug } from "lucide-react";
+import { Plug } from "lucide-react";
 
 import { Page } from "@/components/layout/layouts";
 import { requireAthlete } from "@/lib/auth";
 import { leerIntegraciones } from "@/lib/integraciones/leer";
 import { avisoDeAlta } from "@/lib/intervals-icu/desenlace-alta";
-import { STRAVA_ERROR_MESSAGES } from "@/lib/strava/status";
 import { AsistenteIntegraciones } from "@/components/integraciones/asistente";
 import { AvisoDelAlta, IntervalsIcuStatusCard } from "@/components/intervals-icu/status-card";
 
@@ -15,12 +14,11 @@ export const metadata: Metadata = {
 
 /**
  * Integraciones: el asistente para que el atleta conecte intervals.icu (los
- * entrenos al reloj) y Strava (sus actividades). Lo pidió el entrenador el
+ * entrenos al reloj y, de vuelta, lo que ha hecho). Lo pidió el entrenador el
  * 24-oct para darles acceso a sus atletas. Enlazada desde `/ajustes` y desde el
  * inicio cuando no tiene nada conectado.
  *
- * Aquí vuelven también los OAuth: Strava con `?connected=1` / `?error=…`
- * (cuando se pulsó desde aquí) e intervals.icu con `?icu=…`.
+ * Aquí vuelve también el OAuth de intervals.icu, con `?icu=…`.
  *
  * Con permiso de intervals.icu (`hasToken`) se pinta además la tarjeta de lo
  * que se puede hacer con él (comprobar reloj, traer entrenos, desconectar).
@@ -28,38 +26,17 @@ export const metadata: Metadata = {
 export default async function IntegracionesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ icu?: string; connected?: string; error?: string }>;
+  searchParams: Promise<{ icu?: string }>;
 }) {
   const athlete = await requireAthlete();
   const params = await searchParams;
   const { entrada, icu } = await leerIntegraciones();
 
   const desenlaceIcu = avisoDeAlta(params.icu);
-  const errorStrava = params.error
-    ? (STRAVA_ERROR_MESSAGES[params.error] ?? `Strava ha devuelto: ${params.error}`)
-    : null;
 
   const avisos = (
     <>
       {desenlaceIcu && !icu.hasToken ? <AvisoDelAlta aviso={desenlaceIcu} /> : null}
-      {params.connected === "1" && !errorStrava ? (
-        <p
-          role="status"
-          className="flex items-center gap-2 rounded-md border border-[color:var(--color-success)]/30 bg-[color:var(--color-success)]/10 px-3 py-2 text-sm text-[color:var(--color-success-text)]"
-        >
-          <CheckCircle2 className="size-4 shrink-0" aria-hidden />
-          Strava conectado.
-        </p>
-      ) : null}
-      {errorStrava ? (
-        <p
-          role="status"
-          className="flex items-center gap-2 rounded-md border border-[color:var(--color-danger)]/30 bg-[color:var(--color-danger)]/10 px-3 py-2 text-sm text-[color:var(--color-danger-text)]"
-        >
-          <AlertCircle className="size-4 shrink-0" aria-hidden />
-          {errorStrava}
-        </p>
-      ) : null}
     </>
   );
 

@@ -7,10 +7,8 @@ import { useSyncExternalStore } from "react";
 import type { LatLngBoundsExpression, LatLngTuple } from "leaflet";
 
 /**
- * Dibuja un bucle generado. Espeja a `components/strava/activity-map.tsx` —
- * mismo patrón de carga, mismas teselas, mismo tratamiento del modo oscuro—
- * pero recibe las coordenadas ya decodificadas en vez de una polilínea de
- * Strava, porque estas rutas no vienen de Strava.
+ * Dibuja un bucle generado (patrón de carga perezosa del mapa, teselas y
+ * tratamiento del modo oscuro): recibe las coordenadas ya decodificadas.
  *
  * Una ruta sin mapa no sirve de nada: el atleta no puede seguir una lista de
  * kilómetros.

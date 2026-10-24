@@ -10,7 +10,7 @@ import styles from "./calendario.module.css";
  * Se genera desde `COMPLIANCE_SWATCH`, la MISMA fuente que colorea las barras
  * de las celdas: no hay una segunda lista que se pueda olvidar de actualizar.
  *
- * El diseño lista cinco estados; aquí van seis. El sexto es «Solo Strava»
+ * El diseño lista cinco estados; aquí van seis. El sexto es «Sin plan»
  * (`unplanned`), que marca las actividades sincronizadas que no casaron con
  * ningún entreno. Su punto va RAYADO, igual que su barra en la celda, para que
  * se lea como «esto no estaba prescrito» y no como un estado más de

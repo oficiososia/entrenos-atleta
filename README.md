@@ -6,7 +6,7 @@ entrenador que usa `entrenos-online`. Aquí el atleta:
 - ve lo que le toca hoy y esta semana,
 - marca cada entreno como hecho, con su sensación y su RPE,
 - habla con su entrenador,
-- conecta Strava e intervals.icu,
+- conecta su reloj por intervals.icu,
 - mira su carga (PMC) y sus zonas,
 - y encuentra dónde entrenar: instalaciones y tramos cerca.
 
@@ -27,8 +27,9 @@ Son **dos repos y dos despliegues sobre la MISMA base de Supabase**:
   intervals.icu…
 - `entrenos-atleta`, este repo, lee lo que asigna el entrenador y escribe lo
   que es del atleta. Sus migraciones (`supabase/migrations/`) crean lo que solo
-  usa él: `strava_activities` y sus detalles, `athlete_physiology`,
-  `push_subscriptions` y las RPC `strava_*` y `athlete_*`.
+  usa él: `athlete_physiology`, `push_subscriptions` y las RPC `athlete_*`
+  (las de la integración retirada el 24-oct-2026 siguen en el histórico de
+  migraciones; el código ya no las lee).
 
 Hay que tener presente lo siguiente:
 
@@ -37,8 +38,8 @@ Hay que tener presente lo siguiente:
   `trainingpeaks_activities`… Antes de cambiar una tabla o una RPC, mira si la
   usa el otro repo.
 - **Las actividades no se leen de una tabla**: una actividad es una sesión
-  hecha que puede llegar por Strava, por intervals.icu, por TrainingPeaks o por
-  varias a la vez. Todo lo que lee «lo hecho» pasa por `lib/actividades/`
+  hecha que puede llegar por intervals.icu (lo vivo, desde el reloj), por
+  TrainingPeaks (el histórico importado) o por las dos. Todo lo que lee «lo hecho» pasa por `lib/actividades/`
   (ESPEJO de entrenos-online), que detecta la misma sesión y la funde campo a
   campo. Las de TrainingPeaks traen el día y no la hora (`sin_hora`): ninguna
   pantalla pinta una hora para ellas, ni las empareja con el plan.
@@ -81,8 +82,6 @@ Variables que lee el código:
 
 - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`
 - `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_VAPID_PUBLIC_KEY`
-- `STRAVA_CLIENT_ID`, `STRAVA_CLIENT_SECRET`, `STRAVA_WEBHOOK_VERIFY_TOKEN`,
-  `STRAVA_WEBHOOK_DB_SECRET`
 - `INTERVALS_ICU_CLIENT_ID`, `INTERVALS_ICU_CLIENT_SECRET`
 
 Los secretos no llevan `NEXT_PUBLIC_`.
@@ -112,24 +111,24 @@ se despliega solo. No hay `vercel.json` ni crons.
 ```
 app/
   (app)/          pantallas con sesión: Hoy (page.tsx), calendario, mi-semana,
-                  objetivos, coach, strava, analitica, zonas, perfil, ajustes,
+                  objetivos, coach, actividades, analitica, zonas, perfil, ajustes,
                   instalaciones, tramos
   (auth)/         login y registro
-  api/            rutas de Strava (OAuth, sync, webhook) y de intervals.icu
+  api/            rutas de intervals.icu (OAuth, traída) y de actividades
   privacidad/     política de privacidad
 components/       una carpeta por dominio (hoy/, calendario/, coach-chat/,
-                  strava/, rutas/, intervals-icu/…), más ui/ (primitivas) y
+                  actividades/, rutas/, intervals-icu/…), más ui/ (primitivas) y
                   layout/ (el shell)
 lib/
   athlete/        consultas y lógica del atleta: agenda, objetivos, zonas, FC
-  strava/         integración con Strava: OAuth, webhook, métricas, TSS, PMC
+  actividades/    lo hecho: lectura y fusión de fuentes, métricas, TSS, PMC
   intervals-icu/  conexión con intervals.icu, el puente al reloj
   meteo/          previsión y ajuste por calor (WBGT)
   rutas/          tramos y bucles sobre OpenStreetMap
   instalaciones/  piscinas y pistas cerca del atleta
   push/           suscripciones a notificaciones
   workouts/       modelo de entreno estructurado (compartido con el entrenador)
-  supabase/       clientes de Supabase (navegador, servidor, webhook)
+  supabase/       clientes de Supabase (navegador, servidor)
 supabase/migrations/  el DDL propio de esta app (ver arriba)
 scripts/          precalcular-tramos.ts: genera los tramos de cada zona, offline
 tests/            Playwright (e2e); los unitarios van junto a su código (*.test.ts)

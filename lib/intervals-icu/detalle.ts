@@ -9,15 +9,14 @@ import "server-only";
  *   GET /api/v1/activity/{id}/streams?types=…  → [{ type, data }]
  *   GET /api/v1/activity/{id}/intervals        → { icu_intervals: […] }
  *
- * Los streams se compactan a 1 s con el MISMO compactador que los de Strava
- * (`lib/actividades/streams.ts`) y las vueltas se traducen a la forma de las
- * de Strava (`lap_index`, `distance`, `moving_time`…): así la curva de
- * potencia, el sparkline, la gráfica y la tabla de vueltas no distinguen de
- * qué fuente vienen. Se guardan en `intervals_activity_details` (migración
+ * Los streams se compactan a 1 s con el compactador común
+ * (`lib/actividades/streams.ts`) y las vueltas se traducen a la forma común
+ * (`lap_index`, `distance`, `moving_time`…) que leen la curva de potencia, el
+ * sparkline, la gráfica y la tabla de vueltas. Se guardan en `intervals_activity_details` (migración
  * 20261013100000); sin ella, se avisa y no pasa nada más.
  *
  * Lo llaman la traída (`app/api/intervals-icu/sync/route.ts`) y el detalle de
- * la actividad (`app/(app)/strava/actividad/[id]/page.tsx`).
+ * la actividad (`app/(app)/actividades/[id]/page.tsx`).
  */
 
 import { icuGet } from "@/lib/intervals-icu/http";
@@ -52,7 +51,7 @@ export function compactarStreamsIcu(streams: readonly StreamIcu[]): StreamsCompa
   return compactarStreams(crudo);
 }
 
-/** Sus intervalos → vueltas con la forma de las de Strava. */
+/** Sus intervalos → vueltas con la forma común (`lap_index`, `distance`…). */
 export function intervalosComoVueltas(intervalos: readonly IntervaloIcu[]): Array<Record<string, unknown>> {
   return intervalos.map((iv, i) => ({
     lap_index: i + 1,

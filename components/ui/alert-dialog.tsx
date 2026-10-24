@@ -31,7 +31,7 @@ interface AlertDialogProps {
 /**
  * Diálogo de confirmación modal (reemplazo de `window.confirm`), construido
  * sobre `<dialog>` nativo en vez de un `<div role="dialog">` a mano (como
- * `components/strava/pair-modal.tsx`).
+ * `components/actividades/pair-modal.tsx`).
  *
  * Por qué `<dialog>`: `showModal()` da GRATIS, sin JS propio ni librería, las
  * tres cosas que hacen que un diálogo sea usable y no un adorno:

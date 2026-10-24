@@ -3,7 +3,6 @@ import Link from "next/link";
 import {
   BarChart3,
   Activity,
-  Trophy,
   LineChart,
   Sigma,
   Zap,
@@ -14,32 +13,30 @@ import { createClient } from "@/lib/supabase/server";
 import { leerActividades } from "@/lib/actividades/leer";
 import { Page } from "@/components/layout/layouts";
 import { Card, CardContent } from "@/components/ui/card";
-import chartStyles from "@/components/strava/strava.module.css";
+import chartStyles from "@/components/actividades/actividades.module.css";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   getZonesAggregateForAthlete,
   getMmpForAthlete,
-  getBestEffortsForAthlete,
   getRunPowerForAthlete,
   getAthleteTotalsForAthlete,
-} from "@/lib/strava/cached-queries";
+} from "@/lib/actividades/cached-queries";
 import { getUmbralesVigentes } from "@/lib/athlete/zones-queries";
 import type { DisciplineCode } from "@/lib/workouts/stringify";
-import { pickDefaultTimeframe, type ZoneMetric } from "@/lib/strava/zones-aggregate";
-import { ZonesAggregateChart } from "@/components/strava/zones-aggregate-chart";
-import { MmpCurveChart } from "@/components/strava/mmp-curve-chart";
-import { CurvaDePotenciaYModelo } from "@/components/strava/curva-de-potencia-y-modelo";
-import { PaceCurveChart } from "@/components/strava/pace-curve-chart";
-import { PowerDurationCurve } from "@/components/strava/power-duration-curve";
-import { ZoneBars } from "@/components/strava/zone-bars";
-import { TotalsByDiscipline } from "@/components/strava/totals-by-discipline";
+import { pickDefaultTimeframe, type ZoneMetric } from "@/lib/actividades/zones-aggregate";
+import { ZonesAggregateChart } from "@/components/actividades/zones-aggregate-chart";
+import { MmpCurveChart } from "@/components/actividades/mmp-curve-chart";
+import { CurvaDePotenciaYModelo } from "@/components/actividades/curva-de-potencia-y-modelo";
+import { PowerDurationCurve } from "@/components/actividades/power-duration-curve";
+import { ZoneBars } from "@/components/actividades/zone-bars";
+import { TotalsByDiscipline } from "@/components/actividades/totals-by-discipline";
 import {
   ZonesAggregateControls,
   type MetricKey,
   type RangeKey,
   type SportFilterKey,
-} from "@/components/strava/zones-aggregate-controls";
+} from "@/components/actividades/zones-aggregate-controls";
 
 /** Solo reconoce valores EXPLÍCITOS; `null` = ausente o irreconocible. */
 function parseRangeParam(v: string | undefined): RangeKey | null {
@@ -59,7 +56,7 @@ function parseRangeParam(v: string | undefined): RangeKey | null {
 
 /**
  * Fecha (ISO) de la actividad más reciente del atleta (de cualquier fuente:
- * Strava o intervals.icu), o `null` si no tiene ninguna. Solo la más reciente
+ * intervals.icu o TrainingPeaks), o `null` si no tiene ninguna. Solo la más reciente
  * (`limite: 1`) — así elegimos el periodo por defecto sin disparar el agregado de zonas
  * una vez por cada rango candidato (7/30/90/Todo); ver `pickDefaultTimeframe`.
  * La misma fecha también sirve para no confundir, en el estado vacío de
@@ -105,10 +102,10 @@ function incompatibilityNotice(
   sport: SportFilterKey,
 ): string | null {
   if (metric === "power" && sport === "natacion") {
-    return "Strava no expone zonas de potencia en natación.";
+    return "No hay zonas de potencia en natación.";
   }
   if (metric === "power" && sport === "carrera") {
-    return "Las zonas de potencia en carrera no suelen estar disponibles en Strava.";
+    return "Las zonas de potencia en carrera no suelen venir con la actividad: abajo están las estimadas.";
   }
   if (metric === "pace") {
     return "El tiempo en zonas de ritmo aún no se persiste. Por ahora muestra 0 actividades.";
@@ -166,12 +163,11 @@ const totalsSkeleton = (
  * -------------------------------------------------------------------------- */
 
 /**
- * Totales por disciplina (Strava `GET /athletes/{id}/stats`). Va en Suspense
- * porque sale a la red; si el atleta no tiene Strava conectado no pinta nada.
+ * Totales por disciplina, sumados de todas sus actividades. Va en Suspense
+ * porque lee el histórico entero.
  */
 async function TotalsSection({ athleteId }: { athleteId: string }) {
   const result = await getAthleteTotalsForAthlete(athleteId);
-  if (result.state === "disconnected") return null;
 
   return (
     <section className="mb-6">
@@ -219,23 +215,6 @@ async function MmpSection({
   );
 }
 
-async function BestEffortsSection({ athleteId }: { athleteId: string }) {
-  const efforts = await getBestEffortsForAthlete(athleteId, 90);
-
-  return (
-    <Card>
-      <CardContent className="p-4 sm:p-5">
-        <PaceCurveChart efforts={efforts} />
-        {efforts.length > 0 && (
-          <p className="mt-3 text-[11px] text-[color:var(--color-fg-subtle)]">
-            Mejor tiempo por distancia en los últimos 90 días.
-          </p>
-        )}
-      </CardContent>
-    </Card>
-  );
-}
-
 /**
  * Potencia de carrera (Stryd). Solo aparece si el atleta corre con
  * potenciómetro — si no hay datos, no renderiza nada (sin secciones vacías).
@@ -255,7 +234,7 @@ async function RunPowerSection({ athleteId }: { athleteId: string }) {
         <CardContent className="p-4 sm:p-5">
           {/* Mismo reparto gráfica/pie que en la curva de ciclismo — ver el
               comentario largo de `CurvaDePotenciaYModelo`
-              (components/strava/curva-de-potencia-y-modelo.tsx). */}
+              (components/actividades/curva-de-potencia-y-modelo.tsx). */}
           <div className={chartStyles.consulta}>
             <div className={chartStyles.partidoNota}>
               <MmpCurveChart
@@ -300,7 +279,7 @@ async function RunPowerSection({ athleteId }: { athleteId: string }) {
             title="Tiempo en zonas de potencia"
           />
           <p className="mt-2 text-[11px] text-[color:var(--color-fg-subtle)]">
-            Strava no calcula zonas de potencia de carrera. Estas son{" "}
+            La actividad no trae zonas de potencia de carrera. Estas son{" "}
             <strong>estimadas</strong>: anclamos el modelo de zonas a tu mFTP de
             carrera medido ({data.model.mFtp} W) y contamos el tiempo real de tus
             streams.
@@ -423,7 +402,7 @@ export default async function AnaliticaPage({
         </div>
       </header>
 
-      {/* Totales de Strava — red, así que difiere en Suspense */}
+      {/* Totales — todo el histórico, así que difiere en Suspense */}
       <Suspense fallback={totalsSkeleton}>
         <TotalsSection athleteId={athlete.id} />
       </Suspense>
@@ -454,13 +433,13 @@ export default async function AnaliticaPage({
                 <EmptyState
                   icon={<Activity className="size-6" aria-hidden />}
                   title="Todavía no hay actividades sincronizadas"
-                  description="Esto no depende del periodo, la métrica o el deporte elegidos: no hay ninguna actividad de Strava registrada para tu cuenta."
+                  description="Esto no depende del periodo, la métrica o el deporte elegidos: todavía no ha llegado ninguna actividad a tu cuenta."
                   action={
                     <Link
-                      href="/strava"
+                      href="/integraciones"
                       className="inline-flex min-h-11 items-center justify-center rounded-md border border-[color:var(--color-border)] px-4 text-sm font-medium text-[color:var(--color-fg)] transition-colors duration-150 hover:bg-[color:var(--color-surface-2)]"
                     >
-                      Ir a Strava
+                      Conectar mi reloj
                     </Link>
                   }
                 />
@@ -468,7 +447,7 @@ export default async function AnaliticaPage({
                 <EmptyState
                   icon={<Activity className="size-6" aria-hidden />}
                   title="Sin datos para esta selección"
-                  description="Cambia el periodo, la métrica o el deporte. Si acabas de conectar Strava, sincroniza para traer los detalles de zonas de tus actividades."
+                  description="Cambia el periodo, la métrica o el deporte. Si acabas de conectar intervals.icu, trae tus entrenos para tener los detalles de zonas."
                 />
               )
             ) : (
@@ -493,19 +472,6 @@ export default async function AnaliticaPage({
               compare={compare}
               compareToggleHref={compareToggleHref}
             />
-          </Suspense>
-        </section>
-      )}
-
-      {/* Best efforts — expensive (stream data), deferred via Suspense */}
-      {showRunning && (
-        <section className="mb-6">
-          <h2 className="mb-3 flex items-center gap-2 text-sm font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
-            <Trophy className="size-4" aria-hidden />
-            Mejores marcas (carrera)
-          </h2>
-          <Suspense fallback={chartSkeleton}>
-            <BestEffortsSection athleteId={athlete.id} />
           </Suspense>
         </section>
       )}

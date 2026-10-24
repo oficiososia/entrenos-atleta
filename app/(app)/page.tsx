@@ -8,8 +8,8 @@ import {
 } from "@/lib/athlete/queries";
 import { requireAthlete, type Athlete } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { getAthletePMC } from "@/lib/strava/metrics-sql";
-import { PmcChart } from "@/components/strava/pmc-chart";
+import { getAthletePMC } from "@/lib/actividades/metrics-sql";
+import { PmcChart } from "@/components/actividades/pmc-chart";
 import {
   isoOfUtc,
   parseIso,
@@ -303,7 +303,7 @@ const FAST_FAILURE_MS = 3_000;
  * de «falló» sin preguntar dos veces.
  *
  * El matiz está en que la variante `OrThrow` usa `strictActivities: true`, y eso
- * incluye la SEGUNDA query de `loadAssignments`, la de actividades de Strava —
+ * incluye la SEGUNDA query de `loadAssignments`, la de actividades —
  * un dato accesorio cuyo fallo antes solo se logueaba. Adoptarla a pelo cambiaba
  * «tu plan, sin los emparejamientos» por la pantalla de error: una regresión
  * real, aunque `lib/athlete/queries.ts` no se pueda tocar desde aquí.
@@ -336,7 +336,7 @@ async function loadAssignmentsWindow(range: {
     if (tolerant.length === 0) throw e;
 
     console.error(
-      "[loadHoy] las asignaciones cargan, falló un dato accesorio — se pinta el plan sin emparejamientos de Strava",
+      "[loadHoy] las asignaciones cargan, falló un dato accesorio — se pinta el plan sin emparejamientos de actividades",
       e,
     );
     return tolerant;
@@ -390,7 +390,7 @@ async function loadHoy(athleteId: string, weekIsos: string[]): Promise<Loaded> {
 async function MiniPmcSection({ athleteId }: { athleteId: string }) {
   const supabase = await createClient();
   // 28 días a la vista. El cálculo arranca SIEMPRE `PMC_ARRANQUE_DIAS` atrás
-  // (lib/strava/metrics.ts): el CTL de hoy no depende de cuánto se pinte y es
+  // (lib/actividades/metrics.ts): el CTL de hoy no depende de cuánto se pinte y es
   // el mismo número que ve su entrenador (mismo fichero en las dos apps).
   const pmcPoints = await getAthletePMC(supabase, athleteId, 28);
   if (pmcPoints.length === 0) return null;
@@ -399,7 +399,7 @@ async function MiniPmcSection({ athleteId }: { athleteId: string }) {
     <section className={styles.pmcCard} aria-label="Carga de 28 días">
       <div className={styles.pmcHead}>
         <h2 className={styles.pmcTitle}>Carga · 28 días</h2>
-        <Link href="/strava" className={styles.pmcLink}>
+        <Link href="/actividades" className={styles.pmcLink}>
           Ver PMC completa →
         </Link>
       </div>

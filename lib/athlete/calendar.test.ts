@@ -8,9 +8,8 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
  *    los días correctamente populados.
  *  - Si la query de assignments falla, la función lanza.
  *  - Si la lectura de actividades falla (cualquiera de sus dos fuentes), lanza.
- *  - Las actividades son de CUALQUIER fuente: una que solo llega por
- *    intervals.icu sale, y la misma sesión por Strava y por intervals.icu sale
- *    UNA vez.
+ *  - Las actividades llegan por intervals.icu: la emparejada va con su sesión
+ *    y la suelta, suelta.
  */
 
 vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }));
@@ -94,35 +93,17 @@ describe("fetchCalendarMonthOrThrow", () => {
     await expect(fetchCalendarMonthOrThrow(2026, 8)).rejects.toThrow("assignments DB error");
   });
 
-  it("lanza cuando falla la lectura de actividades de Strava", async () => {
-    cliente({ strava_activities: { data: null, error: { message: "activities DB error" } } });
-    await expect(fetchCalendarMonthOrThrow(2026, 8)).rejects.toThrow("activities DB error");
-  });
-
-  it("lanza cuando falla la de intervals.icu (media lectura sería un mes mentiroso)", async () => {
+  it("lanza cuando falla la de intervals.icu (un mes sin lo hecho sería un mes mentiroso)", async () => {
     cliente({ intervals_activities: { data: null, error: { message: "icu DB error" } } });
     await expect(fetchCalendarMonthOrThrow(2026, 8)).rejects.toThrow("icu DB error");
   });
 
-  it("una actividad que solo llega por intervals.icu sale; la misma sesión por las dos vías, una vez", async () => {
+  it("la de intervals.icu emparejada va con su sesión; la suelta sale suelta en su día", async () => {
     cliente({
       workout_assignments: { data: [assignmentRow], error: null },
-      strava_activities: {
-        data: [
-          {
-            id: 77,
-            athlete_id: "ath-1",
-            start_date_local: "2026-08-05T07:00:00+00:00",
-            sport_type: "Run",
-            moving_time_s: 3000,
-            matched_assignment_id: "aaa-111",
-          },
-        ],
-        error: null,
-      },
       intervals_activities: {
         data: [
-          // La misma carrera, vista por intervals.icu desde el reloj.
+          // La carrera, emparejada con la sesión del día 5.
           {
             id: "i1",
             athlete_id: "ath-1",
@@ -130,10 +111,9 @@ describe("fetchCalendarMonthOrThrow", () => {
             start_date_local: "2026-08-05T07:02:00+00:00",
             type: "Run",
             moving_time_s: 2990,
-            matched_strava_id: null,
-            matched_assignment_id: null,
+            matched_assignment_id: "aaa-111",
           },
-          // Un nado que Strava no tiene.
+          // Un nado sin sesión.
           {
             id: "i2",
             athlete_id: "ath-1",
@@ -141,7 +121,6 @@ describe("fetchCalendarMonthOrThrow", () => {
             start_date_local: "2026-08-06T19:00:00+00:00",
             type: "OpenWaterSwim",
             moving_time_s: 1800,
-            matched_strava_id: null,
             matched_assignment_id: null,
           },
         ],
@@ -151,7 +130,7 @@ describe("fetchCalendarMonthOrThrow", () => {
 
     const result = await fetchCalendarMonthOrThrow(2026, 8);
     const dia5 = result.days.get("2026-08-05")!;
-    expect(dia5.assignments[0].primary_match?.id).toBe("77");
+    expect(dia5.assignments[0].primary_match?.id).toBe("i1");
     expect(dia5.loose_activities).toHaveLength(0);
     const dia6 = result.days.get("2026-08-06")!;
     expect(dia6.loose_activities.map((a) => a.id)).toEqual(["i2"]);

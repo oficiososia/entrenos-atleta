@@ -14,13 +14,13 @@ import {
   computePlannedTotals,
   type PlannedTotals,
 } from "@/lib/workouts/totals";
-import { sportToDiscipline } from "@/lib/strava/discipline";
+import { sportToDiscipline } from "@/lib/actividades/discipline";
 import {
   toStrengthItems,
   type RawStrengthItem,
   type StrengthItem,
 } from "@/lib/athlete/strength";
-import { computeVerdict, type Verdict } from "@/lib/strava/match";
+import { computeVerdict, type Verdict } from "@/lib/actividades/match";
 import type { Actividad } from "@/lib/actividades/fusion";
 import type { Fuente } from "@/lib/actividades/reglas";
 import { leerActividades } from "@/lib/actividades/leer";
@@ -34,11 +34,11 @@ export type AthleteFeeling =
   | "very_good";
 
 /**
- * Una actividad (de Strava o de intervals.icu, ya fundidas: `lib/actividades`)
+ * Una actividad (de intervals.icu o de TrainingPeaks, ya fundidas: `lib/actividades`)
  * reducida a lo que pinta la agenda.
  */
 export interface ActividadLite {
-  /** Id canónico: el de Strava en decimal, el de intervals.icu (`i…`) o el de TrainingPeaks (`tp-…`). */
+  /** Id canónico: el de intervals.icu (`i…`) o el de TrainingPeaks (`tp-…`). */
   id: string;
   name: string | null;
   sport_type: string | null;
@@ -62,7 +62,7 @@ export interface ActividadLite {
   tss: number | null;
   /** De qué fuentes llega (indicador discreto de origen). */
   fuentes: Fuente[];
-  /** Plataforma de origen según intervals.icu (GARMIN_CONNECT…), o STRAVA. */
+  /** Plataforma de origen según intervals.icu (GARMIN_CONNECT…), o TRAININGPEAKS. */
   origen: string | null;
 }
 
@@ -175,8 +175,8 @@ interface RawAssignment {
 }
 
 /*
- * La agenda NO pide el detalle de zonas de las actividades (antes era el embed
- * `strava_activity_details ( hr_zone_buckets )`): su único consumidor era
+ * La agenda NO pide el detalle de zonas de las actividades (antes era un embed
+ * del detalle con `hr_zone_buckets`): su único consumidor era
  * `computeVerdict` → `actividades_emparejadas[].verdict`, y ese veredicto no lo
  * pinta ninguna pantalla de la lista (`VerdictBadge` no lo importa nadie en
  * `app/` ni `components/`). `computeVerdict` sigue detectando sin buckets el
@@ -249,7 +249,7 @@ function computeCompliance(args: {
  * detectar errores.
  *
  * `strictActivities` es el ÚNICO punto donde las dos variantes difieren, y es
- * deliberado: la segunda query (actividades de Strava) no es crítica para
+ * deliberado: la segunda query (actividades) no es crítica para
  * `fetchMyAssignments` — si falla, el atleta ve sus entrenos sin los
  * emparejamientos, que es mucho mejor que ver la agenda vacía. La variante
  * `OrThrow` sí lanza ahí, porque su contrato es "cualquier fallo de BD es
@@ -303,7 +303,7 @@ async function loadAssignments(
   const assignmentIds = rawAssignments.map((a) => a.id);
 
   // Las ACTIVIDADES emparejadas con esas asignaciones, de cualquier fuente
-  // (Strava o intervals.icu, fundidas: la misma sesión sale una vez).
+  // (intervals.icu y TrainingPeaks, fundidas: la misma sesión sale una vez).
   const activitiesByAssignment = new Map<string, ActividadLite[]>();
   if (assignmentIds.length > 0) {
     const athleteId = await currentAthleteIdOrNull();

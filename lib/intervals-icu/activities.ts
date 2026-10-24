@@ -4,18 +4,16 @@ import "server-only";
  * Traer de intervals.icu lo que el atleta ha entrenado — TODO lo que su API da
  * de cada actividad.
  *
- * POR QUÉ: intervals.icu es la única vía al RELOJ del atleta (ingiere de
- * Garmin, COROS, Wahoo, Polar, Suunto, Zwift, Concept2…) y recibe el fichero
- * entero, mientras Strava ve lo de otros relojes de rebote. Y no carga con la
- * licencia de Strava (que prohíbe meter sus datos en la IA). Decisión del
- * dueño (2026-10-13): el motor no depende de Strava; saca el máximo de cada
- * fuente. Las dos fuentes se FUNDEN al leer (`lib/actividades/`).
+ * POR QUÉ: intervals.icu es la vía al RELOJ del atleta (ingiere de Garmin,
+ * COROS, Wahoo, Polar, Suunto, Zwift, Concept2…) y recibe el fichero entero.
+ * Es la fuente viva de lo hecho; con el histórico de TrainingPeaks se FUNDE al
+ * leer (`lib/actividades/`).
  *
  * Se pide la actividad ENTERA (sin `fields=`): lo que la app usa va a columnas
  * (`IcuActivityRow` las de siempre, `IcuActivityExtra` las de la migración
  * 20261013100000) y la actividad completa a `datos`, para no tener que volver
  * a pedirla cuando haga falta otro campo. Las zonas vienen DENTRO de la
- * actividad y se traducen aquí a la forma de las de Strava; los streams y las
+ * actividad y se traducen aquí a la forma común (`ZoneBucket`); los streams y las
  * vueltas cuestan una llamada cada una y van en `detalle.ts`.
  *
  * El mapeo sale de su OpenAPI (`https://intervals.icu/api/v1/docs`, modelo
@@ -24,7 +22,7 @@ import "server-only";
 
 import { icuGet, type IcuFetchResult } from "@/lib/intervals-icu/http";
 import type { IcuCredential } from "@/lib/intervals-icu/auth";
-import type { ZoneBucket } from "@/lib/strava/zones";
+import type { ZoneBucket } from "@/lib/actividades/zones";
 
 /** Su forma, tal cual llega. Todo opcional: su API omite lo que no aplica. */
 export type RawIcuActivity = Record<string, unknown>;
@@ -60,7 +58,6 @@ export interface IcuActivityRow {
 
 /** Las columnas que añade la migración 20261013100000. */
 export interface IcuActivityExtra {
-  strava_id: string | null;
   max_speed: number | null;
   max_watts: number | null;
   kilojoules: number | null;
@@ -79,7 +76,7 @@ export interface IcuActivityExtra {
   datos: RawIcuActivity;
 }
 
-/** Las zonas que vienen dentro de la actividad, ya en la forma de las de Strava. */
+/** Las zonas que vienen dentro de la actividad, ya en la forma común. */
 export interface IcuZonas {
   hr_zone_buckets: ZoneBucket[] | null;
   power_zone_buckets: ZoneBucket[] | null;
@@ -126,7 +123,7 @@ const FUERA_DE_DATOS = new Set(["skyline_chart_bytes", "attachments"]);
 /**
  * Zonas de pulso: `icu_hr_zones` son los TECHOS de cada zona en lpm y
  * `icu_hr_zone_times` los segundos en cada una. A la forma {min,max,time} de
- * Strava (la última zona abierta: `max = -1`, como allí).
+ * `ZoneBucket` (la última zona abierta: `max = -1`).
  */
 export function zonasDePulso(raw: RawIcuActivity): ZoneBucket[] | null {
   const techos = numeros(raw.icu_hr_zones);
@@ -143,7 +140,7 @@ export function zonasDePulso(raw: RawIcuActivity): ZoneBucket[] | null {
  * Zonas de potencia: `icu_power_zones` son los techos en % del FTP
  * (`icu_ftp`) e `icu_zone_times` los segundos por zona `{id: "Z1", secs}` —
  * que trae además zonas que no son de la escalera («SS», sweet spot), y esas
- * se quedan fuera. A vatios, en la forma de Strava.
+ * se quedan fuera. A vatios, en la forma de `ZoneBucket`.
  */
 export function zonasDePotencia(raw: RawIcuActivity): ZoneBucket[] | null {
   const techosPct = numeros(raw.icu_power_zones);
@@ -213,7 +210,6 @@ export function deActividadIcu(
       intensity: numero(raw.icu_intensity),
     },
     extra: {
-      strava_id: texto(raw.strava_id),
       max_speed: numero(raw.max_speed),
       // No hay `max_watts` en su modelo de actividad: el pico sale de los streams.
       max_watts: null,

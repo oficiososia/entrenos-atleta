@@ -340,7 +340,7 @@
 }
 
 /**
- * Actividad de Strava que no casó con ningún entreno. El diseño no la
+ * Actividad que no casó con ningún entreno. El diseño no la
  * contempla en el calendario, pero está en su modelo (`unplanned`, tono
  * `info`) y tirarla en silencio sería mentir sobre lo que el atleta hizo.
  * Se pinta RAYADA para que no se confunda con una barra de estado maciza:

@@ -13,7 +13,7 @@ export function manifiesto(startUrl = "/") {
     id: "/",
     name: "Entrenos · Atleta",
     short_name: "Entrenos",
-    description: "Tus entrenos asignados por tu entrenador, con conexion a Strava.",
+    description: "Tus entrenos asignados por tu entrenador, en tu reloj.",
     start_url: startUrl,
     scope: "/",
     display: "standalone",

@@ -129,7 +129,7 @@ describe("estimarMaxHr", () => {
     expect(r.estimaciones.find((e) => e.disciplina === "ciclismo")?.lpm).toBe(172);
   });
 
-  it("los tipos de Strava de la misma familia cuentan juntos", () => {
+  it("los tipos de la misma familia cuentan juntos", () => {
     // TrailRun y VirtualRun son carrera; GravelRide y MTB son ciclismo.
     const r = estimarMaxHr(
       [

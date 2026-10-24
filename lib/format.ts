@@ -20,10 +20,10 @@
  *
  * El punto de millar NO se fuerza (`useGrouping` no se pasa): sigue el
  * default de la locale `es-ES`, que agrupa a partir de 5 cifras (convención
- * RAE, ya documentada en `lib/strava/stats.ts`). En W/kg (rango real 0–10)
+ * RAE, ya documentada en `lib/actividades/totales.ts`). En W/kg (rango real 0–10)
  * esto nunca se nota, pero se deja igual que el resto del repo para que no
  * haya dos criterios de agrupación conviviendo — ese fue el error que se
- * corrigió el mismo día en `lib/strava/format.ts`.
+ * corrigió el mismo día en `lib/actividades/format.ts`.
  *
  * ---------------------------------------------------------------------------
  * OJO — HAY DOS `formatPace` EN ESTE REPO Y NO SON LA MISMA FUNCIÓN:
@@ -31,7 +31,7 @@
  *   · ESTE (`@/lib/format`)         formatPace(seconds, "100m" | "km")
  *     Entra RITMO en SEGUNDOS por unidad.  formatPace(67, "100m") → "1:07 /100m"
  *
- *   · `@/lib/strava/format`         formatPace(speed_ms)
+ *   · `@/lib/actividades/format`         formatPace(speed_ms)
  *     Entra VELOCIDAD en m/s y siempre asume /km.  formatPace(4.1) → "4:04/km"
  *
  * Confundirlos NO revienta: devuelven una cadena con pinta de ritmo y el

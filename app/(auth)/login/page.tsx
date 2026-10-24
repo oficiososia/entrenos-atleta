@@ -21,7 +21,7 @@ export default function LoginPage() {
           Inicia sesión
         </h1>
         <p className="text-sm text-[color:var(--color-fg-muted)]">
-          Accede a tu plan de entrenos y tu actividad de Strava.
+          Accede a tu plan de entrenos y a lo que has hecho.
         </p>
       </div>
 

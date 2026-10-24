@@ -3,7 +3,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Database } from "@/lib/database.types";
-import type { PhysiologyThresholds } from "@/lib/strava/metrics";
+import type { PhysiologyThresholds } from "@/lib/actividades/metrics";
 import {
   resolveAthleteZones,
   type AthleteDisciplineZones as ZonasDeLaCascada,

@@ -5,7 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { requireAthlete, type Athlete } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { backfillTssForAthlete } from "@/lib/strava/metrics-backfill";
+import { backfillTssForAthlete } from "@/lib/actividades/metrics-backfill";
 import {
   buildThresholdProposals,
   type ProposalDisciplineCode,
@@ -239,7 +239,7 @@ export async function saveAthletePhysiology(
     : { tssUpdated: 0, unscored: 0, blocked: 0 };
 
   revalidatePath("/zonas");
-  revalidatePath("/strava");
+  revalidatePath("/actividades");
   revalidatePath("/");
 
   if (fallo) {
@@ -263,7 +263,7 @@ export async function saveAthletePhysiology(
  *
  * No pasa por las propuestas: la FC no tiene contraparte en
  * `athlete_thresholds`. SÍ recalcula TSS: `threshold_hr` es el denominador
- * del hrTSS (`IF = avgHr / thresholdHr`, ver `lib/strava/metrics.ts`); para un
+ * del hrTSS (`IF = avgHr / thresholdHr`, ver `lib/actividades/metrics.ts`); para un
  * atleta sin potenciómetro y sin umbral de ritmo es lo ÚNICO que hace que su
  * carga exista.
  *
@@ -322,7 +322,7 @@ export async function applyEstimatedMaxHr(
   revalidatePath("/zonas");
   revalidatePath("/perfil");
   revalidatePath("/analitica");
-  revalidatePath("/strava");
+  revalidatePath("/actividades");
   revalidatePath("/");
 
   return { ok: true, ...tss, tssRecalculado: true, propuestas: [], avisos: [] };

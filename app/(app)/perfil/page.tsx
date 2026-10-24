@@ -31,7 +31,7 @@ export const metadata = { title: "Mi perfil" };
  * «Hoy» cubre un campo; esto los cubre todos.
  *
  * `/ajustes` se queda con lo que es de la APP —notificaciones, instalación,
- * Strava, intervals.icu— y deja de hacer dos trabajos a la vez.
+ * intervals.icu— y deja de hacer dos trabajos a la vez.
  */
 
 /** Lee una columna de `athletes`; `campo` es una clave real de la fila. */

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { revalidatePath, revalidateTag } from "next/cache";
+import { revalidatePath } from "next/cache";
 
 import { getCurrentAthlete, requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -7,15 +7,8 @@ import { fetchIcuActivities } from "@/lib/intervals-icu/activities";
 import { traerDetalleIcu } from "@/lib/intervals-icu/detalle";
 import { getIcuToken } from "@/lib/intervals-icu/rpc";
 import { getIntervalsIcuStatus } from "@/lib/intervals-icu/status";
-import {
-  enlacesDeLoTraido,
-  fetchEnlacesGuardados,
-  fetchStravaParaDetectar,
-  guardarActividadesIcu,
-  idsSinStreams,
-} from "@/lib/intervals-icu/store";
-import { backfillTssForAthlete } from "@/lib/strava/metrics-backfill";
-import { stravaAthleteTag } from "@/lib/strava/cached-queries";
+import { guardarActividadesIcu, idsSinStreams } from "@/lib/intervals-icu/store";
+import { backfillTssForAthlete } from "@/lib/actividades/metrics-backfill";
 
 /**
  * Cuántas actividades recientes, como mucho, piden además su detalle (streams
@@ -29,17 +22,14 @@ const DETALLE_POR_TRAIDA = 20;
  *
  * Trae de intervals.icu lo que el atleta ha entrenado —todo lo que su API da de
  * cada actividad, sus zonas y, para las más recientes, sus streams y sus
- * vueltas— y lo guarda ENLAZANDO cada sesión con su gemela de Strava si la hay
- * (`detectarGemelas`, lib/actividades/fusion.ts): la misma sesión no se cuenta
- * dos veces. Después recalcula el TSS de la ventana sobre las actividades ya
- * fundidas (si el pulso solo llega por intervals.icu, el TSS lo aprovecha).
+ * vueltas— y lo guarda. Después recalcula el TSS de la ventana sobre las
+ * actividades ya fundidas (con su gemela de TrainingPeaks, si la tienen).
  *
  * Corre en LA APP DEL ATLETA y con SU permiso: es su cuenta y son sus datos. La
  * app del entrenador lee lo guardado (`lib/actividades/leer.ts`).
  *
  * De momento se dispara a mano (un botón en Ajustes). Cuando intervals.icu dé
- * de alta la app, su OAuth trae webhooks y esto pasa a ser automático — el
- * mismo salto que dio Strava con su webhook.
+ * de alta la app, su OAuth trae webhooks y esto pasa a ser automático.
  */
 export async function POST(request: Request): Promise<Response> {
   await requireUser();
@@ -91,22 +81,7 @@ export async function POST(request: Request): Promise<Response> {
 
   const supabase = await createClient();
 
-  // Enlazar con Strava: la detección única, sobre lo de Strava de la ventana y
-  // los enlaces que la base ya tenga.
-  const ids = traidas.data.map((t) => t.fila.id);
-  const [strava, guardados] = await Promise.all([
-    fetchStravaParaDetectar(supabase, { athleteId: athlete.id, oldest, newest }),
-    fetchEnlacesGuardados(supabase, ids),
-  ]);
-  if (!strava) {
-    return NextResponse.json(
-      { error: "No se han podido leer tus actividades de Strava para no contar nada dos veces." },
-      { status: 500 },
-    );
-  }
-  const enlaces = enlacesDeLoTraido(traidas.data, strava, guardados);
-
-  const guardado = await guardarActividadesIcu(supabase, traidas.data, enlaces);
+  const guardado = await guardarActividadesIcu(supabase, traidas.data);
   if (!guardado.ok) {
     return NextResponse.json(
       { error: guardado.message ?? "No se han podido guardar." },
@@ -134,18 +109,13 @@ export async function POST(request: Request): Promise<Response> {
   // El TSS de la ventana, sobre las actividades YA fundidas.
   const tss = await backfillTssForAthlete(supabase, athlete.id, { forceAll: true, desde: oldest });
 
-  revalidateTag(stravaAthleteTag(athlete.id), "max");
-  revalidatePath("/strava");
+  revalidatePath("/actividades");
   revalidatePath("/calendario");
 
-  const duplicadas = [...enlaces.values()].filter((v) => v !== null).length;
   return NextResponse.json({
     ok: true,
     ventana: { oldest, newest },
     traidas: traidas.data.length,
-    // Cuántas ya teníamos por Strava: no son nuevas, son la misma sesión.
-    yaEnStrava: duplicadas,
-    nuevas: traidas.data.length - duplicadas,
     conDetalle,
     tssRecalculado: tss.updated,
   });

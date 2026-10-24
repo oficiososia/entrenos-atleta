@@ -64,7 +64,7 @@ export const metadata: Metadata = {
     default: "Entrenos · Atleta",
     template: "%s · Entrenos",
   },
-  description: "Tus entrenos asignados por tu entrenador y conexion con Strava.",
+  description: "Tus entrenos asignados por tu entrenador, en tu reloj.",
   applicationName: "Entrenos · Atleta",
   manifest: "/manifest.webmanifest",
   icons: {

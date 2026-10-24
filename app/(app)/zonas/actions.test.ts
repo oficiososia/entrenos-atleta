@@ -17,7 +17,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/auth", () => ({ requireAthlete: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }));
-vi.mock("@/lib/strava/metrics-backfill", () => ({
+vi.mock("@/lib/actividades/metrics-backfill", () => ({
   backfillTssForAthlete: vi.fn(async () => ({
     updated: 3,
     skipped: 0,
@@ -37,7 +37,7 @@ import {
 } from "@/app/(app)/zonas/actions";
 import { requireAthlete } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { backfillTssForAthlete } from "@/lib/strava/metrics-backfill";
+import { backfillTssForAthlete } from "@/lib/actividades/metrics-backfill";
 import { getAthleteZones } from "@/lib/athlete/zones-queries";
 
 type Lectura = {

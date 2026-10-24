@@ -14,7 +14,7 @@ interface EmptyStateProps {
 /**
  * Estado vacío genérico: icono + título + descripción opcional + acción
  * opcional, en una caja de borde discontinuo. La usan doce rutas y cuatro
- * gráficas de Strava — es la pieza de más alcance de todo el rediseño por
+ * gráficas de actividades — es la pieza de más alcance de todo el rediseño por
  * anchos, porque un solo arreglo aquí corrige el mismo fallo en las doce.
  *
  * ─────────────────────────────────────────────────────────────────────────

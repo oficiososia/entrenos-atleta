@@ -5,11 +5,10 @@ import type { ActividadConPulso } from "@/lib/athlete/max-hr";
 import { leerActividades } from "@/lib/actividades/leer";
 
 /**
- * Trae de las ACTIVIDADES del atleta (de cualquier fuente: Strava o
- * intervals.icu, ya fundidas por `lib/actividades/leer.ts`) lo justo para
- * estimar el pulso máximo. Es justo donde la segunda fuente pesa: un atleta
- * cuyo Strava llega sin pulso (el de pruebas: 0 de 58) lo tiene en el fichero
- * de su reloj, que intervals.icu sí recibe — y la fusión lo toma de ahí.
+ * Trae de las ACTIVIDADES del atleta (de cualquier fuente: intervals.icu o
+ * TrainingPeaks, ya fundidas por `lib/actividades/leer.ts`) lo justo para
+ * estimar el pulso máximo: el del fichero de su reloj, que intervals.icu
+ * recibe entero.
  *
  * Cuatro campos y nada más: el cálculo es puro y no necesita el resto.
  *

@@ -14,7 +14,7 @@ import type { AssignmentActionResult } from "@/app/(app)/actions";
  * nativo descarta el valor devuelto — que es justo el problema que había antes
  * (el atleta marcaba "hecho", la RPC fallaba y la pantalla no decía nada).
  * Aquí se espera el resultado y se pinta el fallo con `sonner`, el mismo
- * mecanismo que ya usan `repair-button` y `resync-streams-button`.
+ * mecanismo que ya usa `repair-button`.
  *
  * Es un envoltorio, no un sustituto: la `<form>` y los `<button type="submit">`
  * siguen siendo elementos nativos, así que se conservan el submitter

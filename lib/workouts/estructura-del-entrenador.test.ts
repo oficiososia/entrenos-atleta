@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { estimatePlannedTss } from "@/lib/strava/metrics";
+import { estimatePlannedTss } from "@/lib/actividades/metrics";
 import { stringifyStructure } from "@/lib/workouts/stringify";
 import { isValidStructure } from "@/lib/workouts/structure";
 

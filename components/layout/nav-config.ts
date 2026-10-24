@@ -29,7 +29,7 @@ import type { ShellTab } from "@/components/ui/app-shell";
  * ─────────────────────────────────────────────────────────────────────────
  * POR QUÉ DOS GRUPOS Y NO UNO
  * ─────────────────────────────────────────────────────────────────────────
- * En móvil caben cinco pestañas y por eso `/zonas`, `/strava`, `/mi-semana`,
+ * En móvil caben cinco pestañas y por eso `/zonas`, `/actividades`, `/mi-semana`,
  * `/tramos` e `/instalaciones` no tienen entrada propia: se llega a ellas de
  * rebote. Y dos de ellas ni eso — `/tramos` e `/instalaciones` son hoy rutas
  * HUÉRFANAS: existen, funcionan, y no hay un solo enlace en toda la app que
@@ -45,7 +45,7 @@ import type { ShellTab } from "@/components/ui/app-shell";
  * Hubo una función que devolvía la etiqueta de la ruta actual para pintarla en
  * la cabecera pegada a partir de 1024px. Se borró el 27-ago con la cabecera
  * misma. El defecto que la tumbó se ve en las capturas: en `/analitica`,
- * `/objetivos`, `/ajustes`, `/mi-semana`, `/strava` y `/calendario` la misma
+ * `/objetivos`, `/ajustes`, `/mi-semana`, `/actividades` y `/calendario` la misma
  * palabra salía dos veces seguidas y en dos tamaños —una aquí y otra como
  * `<h1>` de la página—, y en `/perfil`, que no está en ninguna de estas
  * listas, devolvía cadena vacía y dejaba una franja de 72px sin nada dentro.
@@ -96,7 +96,7 @@ export const NAV_PRINCIPAL: NavItem[] = [
  */
 export const NAV_MAS: NavItem[] = [
   { id: "zonas", href: "/zonas", label: "Zonas", icon: Gauge },
-  { id: "strava", href: "/strava", label: "Actividades", icon: Activity },
+  { id: "actividades", href: "/actividades", label: "Actividades", icon: Activity },
   {
     id: "mi-semana",
     href: "/mi-semana",
@@ -145,10 +145,10 @@ export const SHELL_TABS: ShellTab[] = NAV_PRINCIPAL.map(
  * La regla la traía ya el `BottomNav` viejo y sigue siendo la correcta: «/» es
  * EXACTA —si no, estaría encendida en todas las pantallas de la app— y el
  * resto va por prefijo, para que `/calendario/dia/2026-08-26` mantenga
- * Calendario encendido y `/strava/actividad/123` mantenga Strava.
+ * Calendario encendido y `/actividades/i123` mantenga Actividades.
  *
- * El prefijo se compara con la barra puesta (`/strava/`) además de con la ruta
- * exacta. Sin eso, una futura `/strava-webhooks` encendería Strava.
+ * El prefijo se compara con la barra puesta (`/zonas/`) además de con la ruta
+ * exacta. Sin eso, una futura `/zonas-extra` encendería Zonas.
  */
 export function esRutaActiva(href: string, pathname: string): boolean {
   if (href === "/") return pathname === "/";

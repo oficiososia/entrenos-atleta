@@ -16,8 +16,7 @@ import { ICU_STATE_COOKIE } from "@/app/api/intervals-icu/authorize/route";
  * Vuelta de la autorización: cambia el código por un token, averigua de qué
  * cuenta de intervals.icu es y lo guarda a nombre del atleta.
  *
- * Siempre acaba devolviendo a `/integraciones` con el desenlace en la URL — igual que
- * el callback de Strava. Un callback que enseña un JSON de error es un callejón
+ * Siempre acaba devolviendo a `/integraciones` con el desenlace en la URL. Un callback que enseña un JSON de error es un callejón
  * sin salida para quien está usando la app desde el móvil.
  */
 export async function GET(request: NextRequest) {

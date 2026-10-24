@@ -47,7 +47,7 @@ import styles from "./calendario.module.css";
  */
 
 /** Marca pintable dentro de una celda. `loose` no es un estado del modelo:
- *  es una actividad de Strava sin emparejar, y se dibuja rayada. */
+ *  es una actividad sin emparejar, y se dibuja rayada. */
 interface Mark {
   key: string;
   kind: CalendarComplianceKind | "loose";
@@ -62,10 +62,10 @@ const BARRAS_MOVIL = 3;
  * No es una estimación: es lo que hay en la base de datos. Contadas TODAS las
  * asignaciones agrupadas por microciclo y día, ningún día del histórico entero
  * pasa de DOS sesiones prescritas — 1.556 días con una, 584 con dos, cero con
- * tres. Y contadas las actividades de Strava por atleta y día, 63 días tienen
+ * tres. Y contadas las actividades por atleta y día, 63 días tienen
  * una, 10 tienen dos y UN solo día tiene tres.
  *
- * O sea que el techo real de un día es dos entrenos más lo que Strava no haya
+ * O sea que el techo real de un día es dos entrenos más lo que no se haya
  * conseguido emparejar. Cuatro barras cubren cualquier día que exista hoy con
  * margen, y el «+N» se queda vivo para el caso patológico en vez de
  * desaparecer.
@@ -128,8 +128,8 @@ function cellLabel(date: string, day: CalendarDay | undefined): string {
   if (loose.length > 0) {
     parts.push(
       loose.length === 1
-        ? "1 actividad de Strava sin emparejar"
-        : `${loose.length} actividades de Strava sin emparejar`,
+        ? "1 actividad sin emparejar"
+        : `${loose.length} actividades sin emparejar`,
     );
   }
   return `${head} · ${parts.join(" · ")}`;

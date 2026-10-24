@@ -7,7 +7,7 @@
  * que el módulo exista y no haga nada. El paquete real `server-only` resuelve a
  * `index.js`, que LANZA fuera de un entorno con la condición `react-server`, así
  * que sin este stub cualquier test que importe un módulo `server-only`
- * (p. ej. lib/strava/webhook.ts) reventaría al cargarse.
+ * (p. ej. lib/actividades/webhook.ts) reventaría al cargarse.
  *
  * Se activa vía el alias `server-only` en vitest.config.ts. Next.js NO usa este
  * alias (no toca vitest.config), así que la protección en build sigue activa.

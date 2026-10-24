@@ -17,15 +17,15 @@ const { getMmpForAthlete, getUmbralesVigentes, fitPowerDurationModel } = vi.hois
 
 vi.mock("@/lib/auth", () => ({ requireAthlete: vi.fn(async () => ({ id: "a1", body_weight_kg: 70 })) }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn(async () => ({})) }));
-vi.mock("@/lib/strava/cached-queries", () => ({ getMmpForAthlete }));
+vi.mock("@/lib/actividades/cached-queries", () => ({ getMmpForAthlete }));
 vi.mock("@/lib/athlete/zones-queries", () => ({ getUmbralesVigentes }));
-vi.mock("@/lib/strava/power-duration", () => ({ fitPowerDurationModel }));
+vi.mock("@/lib/actividades/power-duration", () => ({ fitPowerDurationModel }));
 vi.mock("./ftp-drift-banner", () => ({
   FtpDriftBanner: ({ modeledFtp, currentFtp, driftPct }: { modeledFtp: number; currentFtp: number; driftPct: number }) =>
     createElement("div", { "data-banner": `${modeledFtp}/${currentFtp}/${driftPct}` }),
 }));
 
-import type { CurvaDePotencia } from "@/lib/strava/curva-de-potencia";
+import type { CurvaDePotencia } from "@/lib/actividades/curva-de-potencia";
 
 import { FtpDriftSuggestion } from "./ftp-drift-suggestion";
 

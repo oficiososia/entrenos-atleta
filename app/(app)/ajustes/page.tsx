@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 };
 
 /**
- * Ajustes del atleta: la entrada a «Integraciones» (Strava e intervals.icu, el
+ * Ajustes del atleta: la entrada a «Integraciones» (intervals.icu; el
  * asistente vive en `/integraciones` desde el 24-oct), cómo instalar la app y el opt-in de avisos push (M5) — el hogar natural de
  * futuras preferencias.
  *
@@ -28,7 +28,7 @@ export const metadata: Metadata = {
  * ─────────────────────────────────────────────────────────────────────────
  * «Ajustes» padecía la «enfermedad B»: una sola columna de `max-w-2xl`
  * —672px— con 336px de canalón muerto por lado a 1440px, y sus dos filas de
- * enlace («Mi perfil», «Strava») estiradas a 672px con un icono de 36px, dos
+ * enlace («Mi perfil», «Actividades») estiradas a 672px con un icono de 36px, dos
  * líneas de texto y un chevron `ml-auto` empujado a ~600px de lo que anuncia.
  *
  * La primitiva es `<MainAside>` porque esta pantalla SÍ tiene una pieza que
@@ -185,8 +185,7 @@ export default async function AjustesPage() {
             <span className="flex min-w-0 flex-col">
               <span className="text-sm font-medium text-[color:var(--color-fg)]">Integraciones</span>
               <span className="text-xs text-[color:var(--color-fg-muted)]">
-                intervals.icu: {ETIQUETA_ESTADO[estados.intervals].toLowerCase()} · Strava:{" "}
-                {ETIQUETA_ESTADO[estados.strava].toLowerCase()}
+                intervals.icu: {ETIQUETA_ESTADO[estados.intervals].toLowerCase()}
               </span>
             </span>
             <ChevronRight
@@ -225,7 +224,7 @@ export default async function AjustesPage() {
 
           La rejilla de los atajos es la auto-regulada de `--layout-grid-min`
           (220px), que el repo reserva justo para esto: piezas de UNA LÍNEA. Sin
-          ella, un enlace con la palabra «Strava» se estiraba a los 1136px del
+          ella, un enlace de una palabra («Actividades») se estiraba a los 1136px del
           lienzo; con ella mide ~209px a 1440 y ~245px en tablet, y si mañana
           cuelgan más atajos se ordenan solos en fila. Entra en `sm:` porque por
           debajo de 640 la columna única del `flex flex-col gap-2` es lo que
@@ -239,11 +238,11 @@ export default async function AjustesPage() {
               además dice cuáles están a medias. Duplicar el acceso solo haría
               más difícil saber cuál es el sitio bueno. */}
           <Link
-            href="/strava"
+            href="/actividades"
             className="flex items-center gap-3 rounded-lg border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-4 py-3 text-sm font-medium text-[color:var(--color-fg)] transition-colors hover:bg-[color:var(--color-surface-2)]"
           >
-            <Activity className="size-4 shrink-0 text-[color:var(--color-strava)]" aria-hidden />
-            Strava
+            <Activity className="size-4 shrink-0 text-[color:var(--color-brand)]" aria-hidden />
+            Actividades
           </Link>
         </div>
       </section>

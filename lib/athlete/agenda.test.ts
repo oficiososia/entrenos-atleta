@@ -10,9 +10,9 @@
  *
  * ## `weeklySummary`
  * Bug original (agosto 2026): `count` solo incrementaba si el assignment tenía
- * match de Strava — así que una sesión de FUERZA marcada como hecha nunca
+ * actividad emparejada — así que una sesión de FUERZA marcada como hecha nunca
  * contaba. Fix: `count` = declaración del atleta (`status === "completed"`);
- * `tss`/tiempo/distancia/desnivel = solo de la actividad de Strava (cada número
+ * `tss`/tiempo/distancia/desnivel = solo de la actividad emparejada (cada número
  * dice la verdad de su fuente y no se mezclan).
  */
 
@@ -115,7 +115,7 @@ function makeAssignment(
   return { ...base, ...overrides };
 }
 
-/** Actividad de Strava mínima para los tests. */
+/** Actividad mínima para los tests. */
 function makeActivity(
   overrides: Partial<{
     moving_time_s: number;
@@ -141,15 +141,15 @@ function makeActivity(
     has_heartrate: null,
     sin_hora: false,
     tss: overrides.tss ?? null,
-    fuentes: ["strava" as const],
-    origen: "STRAVA",
+    fuentes: ["intervals" as const],
+    origen: "GARMIN_CONNECT",
   };
 }
 
 const WEEK = ["2026-01-05", "2026-01-06", "2026-01-07", "2026-01-08", "2026-01-09", "2026-01-10", "2026-01-11"];
 
 describe("weeklySummary — dos fuentes, dos verdades", () => {
-  it("EL BUG: fuerza marcada como hecha sin match de Strava DEBE contar en 'count'", () => {
+  it("EL BUG: fuerza marcada como hecha sin actividad emparejada DEBE contar en 'count'", () => {
     // Este es el caso que motivó todo. Antes `count` permanecía en 0 porque el
     // loop hacía `if (!m) continue` antes de incrementarlo.
     const items: AthleteAssignment[] = [
@@ -171,9 +171,9 @@ describe("weeklySummary — dos fuentes, dos verdades", () => {
     expect(result.distance_m).toBe(0);
   });
 
-  it("REGRESIÓN: un entreno con match de Strava sigue contando en AMBAS fuentes", () => {
+  it("REGRESIÓN: un entreno con actividad emparejada sigue contando en AMBAS fuentes", () => {
     // Verifica que la separación no rompe el caso normal: un entreno de
-    // resistencia con actividad Strava debe contar en count Y aportar métricas.
+    // resistencia con actividad emparejada debe contar en count Y aportar métricas.
     const items: AthleteAssignment[] = [
       makeAssignment({
         id: "run-1",
@@ -203,7 +203,7 @@ describe("weeklySummary — dos fuentes, dos verdades", () => {
     expect(result.tss).toBe(85);
   });
 
-  it("semana mixta: fuerza (sin GPS) + carrera (con Strava) — count=2, TSS solo de la carrera", () => {
+  it("semana mixta: fuerza (sin GPS) + carrera (con actividad) — count=2, TSS solo de la carrera", () => {
     // El caso más representativo de una semana real de triatleta.
     const items: AthleteAssignment[] = [
       makeAssignment({
@@ -236,7 +236,7 @@ describe("weeklySummary — dos fuentes, dos verdades", () => {
     expect(result.elev_m).toBe(50);
   });
 
-  it("un entreno planeado (status 'planned') NO cuenta aunque tenga match de Strava", () => {
+  it("un entreno planeado (status 'planned') NO cuenta aunque tenga actividad emparejada", () => {
     // El match puede existir (autolinkado), pero si el atleta no marcó 'completed'
     // no suma al resumen semanal de hechos.
     const items: AthleteAssignment[] = [

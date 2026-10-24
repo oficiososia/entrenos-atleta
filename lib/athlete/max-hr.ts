@@ -1,5 +1,5 @@
 import type { DisciplineCode } from "@/lib/workouts/stringify";
-import { sportToDiscipline } from "@/lib/strava/discipline";
+import { sportToDiscipline } from "@/lib/actividades/discipline";
 
 /**
  * Pulso máximo estimado a partir del HISTÓRICO del atleta.

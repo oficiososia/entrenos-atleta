@@ -19,9 +19,7 @@ function versionDeLaApp(): string {
 
 const nextConfig: NextConfig = {
   // Cache Components (Next 16): habilita la directiva `'use cache'`,
-  // `cacheTag` / `cacheLife` / `revalidateTag`. Los helpers cacheados
-  // del feed Strava viven en `lib/strava/cached-queries.ts` y son
-  // por-atleta (tag `strava:athlete:<id>`).
+  // `cacheTag` / `cacheLife` / `revalidateTag`.
   cacheComponents: true,
 
   // Next 16.3+ pide decidir el Partial Prefetching junto a Cache Components.
@@ -38,14 +36,15 @@ const nextConfig: NextConfig = {
     optimizePackageImports: ["sonner", "lucide-react"],
   },
 
-  // Soporta avatares/fotos remotas de Strava si en el futuro usamos
-  // <Image src="https://..." /> (mapa de polyline incluido).
-  images: {
-    remotePatterns: [
-      { protocol: "https", hostname: "*.cloudfront.net" },
-      { protocol: "https", hostname: "dgalywyr863hv.cloudfront.net" },
-      { protocol: "https", hostname: "strava-photos.s3.amazonaws.com" },
-    ],
+  // La pantalla de actividades vivió en `/strava` hasta el 24-oct-2026 (la
+  // integración se retiró). Un enlace viejo —un aviso push ya entregado, un
+  // marcador— lleva a la de ahora en vez de a un 404. Los ids de actividad de
+  // entonces ya no existen: van a la lista, no a un detalle.
+  async redirects() {
+    return [
+      { source: "/strava", destination: "/actividades", permanent: true },
+      { source: "/strava/:resto*", destination: "/actividades", permanent: true },
+    ];
   },
 
   // Cabeceras de cache para assets estáticos del PWA.

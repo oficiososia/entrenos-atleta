@@ -33,7 +33,7 @@ describe("rutaConPuerta", () => {
   });
   it("la privacidad (se abre en otra pestaña desde el alta) no", () => {
     expect(rutaConPuerta("/privacidad")).toBe(false);
-    expect(rutaConPuerta("/privacidad/strava")).toBe(false);
+    expect(rutaConPuerta("/privacidad/actividades")).toBe(false);
     expect(rutaConPuerta("/privacidades")).toBe(true);
   });
 });
