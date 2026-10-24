@@ -3,7 +3,14 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { CONSENTIMIENTO_VERSION, cuestionarioSchema, cuestionarioVacio, envioAltaSchema } from "./cuestionario";
+import {
+  CONSENTIMIENTO_VERSION,
+  cuestionarioSchema,
+  cuestionarioVacio,
+  envioAltaSchema,
+  esquemaDelCuestionario,
+  esquemaDelEnvio,
+} from "./cuestionario";
 
 /**
  * El esquema del cuestionario es UNO para las dos apps: este fichero es el
@@ -39,5 +46,51 @@ describe("el cuestionario de alta (espejo)", () => {
     const v = CONSENTIMIENTO_VERSION;
     expect(envioAltaSchema.safeParse({ codigo: "a1b2c3d4e5f6", datos, consentimiento: true, version_consentimiento: v }).success).toBe(true);
     expect(envioAltaSchema.safeParse({ codigo: "a1b2c3d4e5f6", datos, consentimiento: false, version_consentimiento: v }).success).toBe(false);
+  });
+});
+
+describe("en un grupo manda el grupo", () => {
+  const base = {
+    ...cuestionarioVacio(),
+    first_name: "Ana",
+    last_name: "Ruiz",
+    email: "ana@example.com",
+    birthdate: "1995-06-01",
+    gender: "female" as const,
+    modality: "triathlon" as const,
+    body_weight_kg: 58,
+  };
+
+  it("sin días vale para un atleta de grupo y no para uno suelto", () => {
+    expect(esquemaDelCuestionario(true).safeParse(base).success).toBe(true);
+    expect(esquemaDelCuestionario(false).safeParse(base).success).toBe(false);
+  });
+
+  it("lo que manda el grupo se ignora (sale vacío) y lo demás se queda", () => {
+    const r = esquemaDelCuestionario(true).safeParse({
+      ...base,
+      available_days: [1, 2],
+      includes_gym: true,
+      material_gym: ["barra"],
+      pool_length_m: 50,
+      pool_days: [3],
+      material: ["rodillo", "potenciometro"],
+    });
+    expect(r.success).toBe(true);
+    expect(r.data).toMatchObject({
+      available_days: [],
+      includes_gym: false,
+      material_gym: [],
+      pool_length_m: null,
+      pool_days: [],
+      material: ["rodillo", "potenciometro"],
+    });
+  });
+
+  it("lo demás se valida igual", () => {
+    expect(esquemaDelCuestionario(true).safeParse({ ...base, email: "x" }).success).toBe(false);
+    const envio = { codigo: "a1b2c3d4e5f6", datos: base, consentimiento: true, version_consentimiento: CONSENTIMIENTO_VERSION };
+    expect(esquemaDelEnvio(true).safeParse(envio).success).toBe(true);
+    expect(esquemaDelEnvio(true).safeParse({ ...envio, consentimiento: false }).success).toBe(false);
   });
 });

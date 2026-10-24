@@ -10,6 +10,11 @@
  * Los números se escriben como texto (coma o punto) y se convierten al
  * enviar. Ni horas por semana ni umbrales: salen del histórico importado.
  *
+ * Al atleta de un GRUPO (`deGrupo`, lo decide el servidor con
+ * `alta_es_de_grupo`) no se le preguntan los días, el gimnasio ni la piscina:
+ * los pone el grupo (`MANDA_EL_GRUPO`). Sin ellos, «Disponibilidad» se queda
+ * sin preguntas y el ciclo menstrual pasa a «Tú».
+ *
  * Lo escrito se guarda como borrador en el navegador (`lib/altas/borrador-local.ts`)
  * y se recupera al volver. Por eso el formulario SOLO se pinta en el cliente:
  * el servidor no sabe qué hay guardado y pintarlo daría un desajuste de
@@ -53,9 +58,10 @@ import {
   URL_PRIVACIDAD,
   VERSION_CUESTIONARIO,
   ZONA_LESION_ETIQUETA,
-  cuestionarioSchema,
   cuestionarioVacio,
   edadEn,
+  esquemaDelCuestionario,
+  sinLoQueMandaElGrupo,
   textoDelConsentimiento,
   type BorradorDeCuestionario,
   type LesionDelCuestionario,
@@ -152,12 +158,21 @@ function Grupo({ etiqueta, error, children, id }: { etiqueta: string; error?: st
 const sinSuscripcion = () => () => {};
 
 /** Solo en el cliente: el borrador vive en el navegador, no en el servidor. */
-export function CuestionarioDeAlta({ codigo, precarga }: { codigo: string; precarga: PrecargaParaCompletar | null }) {
+export function CuestionarioDeAlta({
+  codigo,
+  precarga,
+  deGrupo,
+}: {
+  codigo: string;
+  precarga: PrecargaParaCompletar | null;
+  /** El atleta es de un grupo: días, gimnasio y piscina los pone el grupo. */
+  deGrupo: boolean;
+}) {
   const enCliente = useSyncExternalStore(sinSuscripcion, () => true, () => false);
   if (!enCliente) return <div className="pt-4" aria-busy="true" />;
   // Ya enviado desde este móvil (el enlace de grupo sigue valiendo después).
   if (yaEnviado(codigo)) return <Enviado />;
-  return <Formulario codigo={codigo} precarga={precarga} />;
+  return <Formulario codigo={codigo} precarga={precarga} deGrupo={deGrupo} />;
 }
 
 function Enviado() {
@@ -179,7 +194,7 @@ function Enviado() {
 
 const hoyIso = () => new Date().toISOString().slice(0, 10);
 
-function Formulario({ codigo, precarga }: { codigo: string; precarga: PrecargaParaCompletar | null }) {
+function Formulario({ codigo, precarga, deGrupo }: { codigo: string; precarga: PrecargaParaCompletar | null; deGrupo: boolean }) {
   const [b, setB] = useState<BorradorDeCuestionario>(() => {
     const g = leerBorrador(codigo) as { b?: unknown } | null;
     // Lo de la ficha (enlace «para completar») de partida; lo escrito en el móvil manda sobre ello.
@@ -210,7 +225,7 @@ function Formulario({ codigo, precarga }: { codigo: string; precarga: PrecargaPa
     setB((x) => ({ ...x, lesiones: x.lesiones.map((l, j) => (j === i ? { ...l, ...cambio } : l)) }));
 
   function datos() {
-    return {
+    const d = {
       ...b,
       // Un borrador guardado con una versión anterior se envía con la de hoy.
       version: VERSION_CUESTIONARIO,
@@ -226,6 +241,8 @@ function Formulario({ codigo, precarga }: { codigo: string; precarga: PrecargaPa
       anos: { natacion: num(n.natacion), ciclismo: num(n.ciclismo), carrera: num(n.carrera) },
       lesiones: b.lesiones.map((l) => ({ ...l, notas: texto(l.notas), hasta: l.status === "historica" ? l.hasta : null })),
     };
+    // Lo que manda el grupo no se manda (un borrador de antes podría traerlo).
+    return deGrupo ? sinLoQueMandaElGrupo(d) : d;
   }
 
   function irA(campo: string) {
@@ -235,7 +252,7 @@ function Formulario({ codigo, precarga }: { codigo: string; precarga: PrecargaPa
   function enviar() {
     setErrorGeneral(null);
     const d = datos();
-    const v = cuestionarioSchema.safeParse(d);
+    const v = esquemaDelCuestionario(deGrupo).safeParse(d);
     const nuevos: Record<string, string> = {};
     if (!v.success) {
       for (const i of v.error.issues) {
@@ -272,6 +289,19 @@ function Formulario({ codigo, precarga }: { codigo: string; precarga: PrecargaPa
   if (enviado) return <Enviado />;
 
   const e = errores;
+  // El ciclo menstrual: en «Disponibilidad» o, si es de grupo (sin esa sección), en «Tú».
+  const ciclo =
+    b.gender === "female" ? (
+      <Grupo etiqueta="Seguir el ciclo menstrual" error={e.menstrual_cycle_tracking} id="campo-menstrual_cycle_tracking">
+        <Chip activo={b.menstrual_cycle_tracking} onClick={() => poner("menstrual_cycle_tracking", true)}>
+          Sí
+        </Chip>
+        <Chip activo={!b.menstrual_cycle_tracking} onClick={() => poner("menstrual_cycle_tracking", false)}>
+          No
+        </Chip>
+      </Grupo>
+    ) : null;
+
   return (
     <form
       noValidate
@@ -318,51 +348,49 @@ function Formulario({ codigo, precarga }: { codigo: string; precarga: PrecargaPa
         <Campo etiqueta="Peso (kg)" error={e.body_weight_kg} id="campo-body_weight_kg">
           <Input inputMode="decimal" value={n.peso} onChange={ponerN("peso")} />
         </Campo>
+        {deGrupo ? ciclo : null}
       </Seccion>
 
-      <Seccion titulo="Disponibilidad">
-        <Grupo etiqueta="Días que puedes entrenar" error={e.available_days} id="campo-available_days">
-          {DIAS.map((d) => (
-            <Chip key={d} nombre={DIA_NOMBRE[d]} activo={b.available_days.includes(d)} onClick={() => poner("available_days", alternar(b.available_days, d))}>
-              {DIA_ETIQUETA[d]}
-            </Chip>
-          ))}
-        </Grupo>
-        <Grupo etiqueta="Gimnasio">
-          <Chip activo={b.includes_gym} onClick={() => poner("includes_gym", true)}>
-            Sí
-          </Chip>
-          <Chip activo={!b.includes_gym} onClick={() => poner("includes_gym", false)}>
-            No
-          </Chip>
-        </Grupo>
-        {b.gender === "female" ? (
-          <Grupo etiqueta="Seguir el ciclo menstrual" error={e.menstrual_cycle_tracking} id="campo-menstrual_cycle_tracking">
-            <Chip activo={b.menstrual_cycle_tracking} onClick={() => poner("menstrual_cycle_tracking", true)}>
+      {deGrupo ? null : (
+        <Seccion titulo="Disponibilidad">
+          <Grupo etiqueta="Días que puedes entrenar" error={e.available_days} id="campo-available_days">
+            {DIAS.map((d) => (
+              <Chip key={d} nombre={DIA_NOMBRE[d]} activo={b.available_days.includes(d)} onClick={() => poner("available_days", alternar(b.available_days, d))}>
+                {DIA_ETIQUETA[d]}
+              </Chip>
+            ))}
+          </Grupo>
+          <Grupo etiqueta="Gimnasio">
+            <Chip activo={b.includes_gym} onClick={() => poner("includes_gym", true)}>
               Sí
             </Chip>
-            <Chip activo={!b.menstrual_cycle_tracking} onClick={() => poner("menstrual_cycle_tracking", false)}>
+            <Chip activo={!b.includes_gym} onClick={() => poner("includes_gym", false)}>
               No
             </Chip>
           </Grupo>
-        ) : null}
-      </Seccion>
+          {ciclo}
+        </Seccion>
+      )}
 
       <Seccion titulo="Material">
-        <Grupo etiqueta="Piscina">
-          {PISCINAS_ALTA.map((p) => (
-            <Chip key={p} activo={b.pool_length_m === p} onClick={() => poner("pool_length_m", b.pool_length_m === p ? null : p)}>
-              {p} m
-            </Chip>
-          ))}
-        </Grupo>
-        <Grupo etiqueta="Días de piscina" error={e.pool_days} id="campo-pool_days">
-          {DIAS.map((d) => (
-            <Chip key={d} nombre={DIA_NOMBRE[d]} activo={b.pool_days.includes(d)} onClick={() => poner("pool_days", alternar(b.pool_days, d))}>
-              {DIA_ETIQUETA[d]}
-            </Chip>
-          ))}
-        </Grupo>
+        {deGrupo ? null : (
+          <>
+            <Grupo etiqueta="Piscina">
+              {PISCINAS_ALTA.map((p) => (
+                <Chip key={p} activo={b.pool_length_m === p} onClick={() => poner("pool_length_m", b.pool_length_m === p ? null : p)}>
+                  {p} m
+                </Chip>
+              ))}
+            </Grupo>
+            <Grupo etiqueta="Días de piscina" error={e.pool_days} id="campo-pool_days">
+              {DIAS.map((d) => (
+                <Chip key={d} nombre={DIA_NOMBRE[d]} activo={b.pool_days.includes(d)} onClick={() => poner("pool_days", alternar(b.pool_days, d))}>
+                  {DIA_ETIQUETA[d]}
+                </Chip>
+              ))}
+            </Grupo>
+          </>
+        )}
         <Grupo etiqueta="Tienes" error={e.material} id="campo-material">
           {MATERIAL.map((m) => (
             <Chip key={m} activo={b.material.includes(m)} onClick={() => poner("material", alternar(b.material, m))}>
@@ -370,7 +398,7 @@ function Formulario({ codigo, precarga }: { codigo: string; precarga: PrecargaPa
             </Chip>
           ))}
         </Grupo>
-        {b.includes_gym ? (
+        {!deGrupo && b.includes_gym ? (
           <Grupo etiqueta="En el gimnasio" error={e.material_gym} id="campo-material_gym">
             {MATERIAL_GYM.map((m) => (
               <Chip key={m} activo={b.material_gym.includes(m)} onClick={() => poner("material_gym", alternar(b.material_gym, m))}>

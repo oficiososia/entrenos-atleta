@@ -14,10 +14,15 @@ beforeEach(() => {
   disponible.valor = true;
 });
 
-function cliente(respuesta: { data: unknown; error: { message?: string } | null }) {
-  const rpc = vi.fn(async () => respuesta);
+type Respuesta = { data: unknown; error: { message?: string } | null };
+
+/** `alta_es_de_grupo` contesta `grupo` (por defecto, «no»); lo demás, `respuesta`. */
+function cliente(respuesta: Respuesta, grupo: Respuesta = { data: false, error: null }) {
+  const rpc = vi.fn(async (fn: string) => (fn === "alta_es_de_grupo" ? grupo : respuesta));
   return { rpc, c: { rpc } as unknown as ClienteRpc };
 }
+
+const llamoAEnviar = (rpc: ReturnType<typeof cliente>["rpc"]) => rpc.mock.calls.some(([fn]) => fn === "enviar_alta");
 
 const DATOS = {
   ...cuestionarioVacio(),
@@ -38,7 +43,7 @@ describe("el envío del alta", () => {
     const { rpc, c } = cliente({ data: "enviada", error: null });
     const r = await enviarAlta(c, { ...ENVIO, datos: { ...DATOS, email: "x" } });
     expect(r).toEqual({ ok: false, error: "Correo no válido", campo: "email" });
-    expect(rpc).not.toHaveBeenCalled();
+    expect(llamoAEnviar(rpc)).toBe(false);
   });
 
   it("llama a enviar_alta con el código normalizado, lo validado y la versión del consentimiento", async () => {
@@ -57,7 +62,7 @@ describe("el envío del alta", () => {
     const sin = { codigo: ENVIO.codigo, datos: DATOS, consentimiento: true };
     expect((await enviarAlta(c, sin)).ok).toBe(false);
     expect((await enviarAlta(c, { ...ENVIO, version_consentimiento: "vieja" })).ok).toBe(false);
-    expect(rpc).not.toHaveBeenCalled();
+    expect(llamoAEnviar(rpc)).toBe(false);
   });
 
   it("si el alta no está disponible no llama a la base", async () => {
@@ -85,6 +90,46 @@ describe("el envío del alta", () => {
   it("un fallo de la base da el mensaje genérico", async () => {
     const { c } = cliente({ data: null, error: { message: "boom" } });
     expect(await enviarAlta(c, ENVIO)).toEqual({ ok: false, error: "No se ha podido enviar. Inténtalo de nuevo." });
+  });
+
+  it("pregunta a la base si es de grupo con el código normalizado", async () => {
+    const { rpc, c } = cliente({ data: "enviada", error: null });
+    await enviarAlta(c, { ...ENVIO, codigo: " A1B2C3D4E5F6" });
+    expect(rpc).toHaveBeenCalledWith("alta_es_de_grupo", { p_codigo: "a1b2c3d4e5f6" });
+  });
+
+  it("de grupo: días, gimnasio y piscina no se piden y, si llegan, se mandan vacíos", async () => {
+    const { rpc, c } = cliente({ data: "enviada", error: null }, { data: true, error: null });
+    const conTodo = { ...DATOS, available_days: [1, 2], includes_gym: true, material_gym: ["barra" as const], pool_length_m: 50 as const, pool_days: [3] };
+    expect(await enviarAlta(c, { ...ENVIO, datos: conTodo })).toEqual({ ok: true });
+    expect(await enviarAlta(c, { ...ENVIO, datos: { ...DATOS, available_days: [] } })).toEqual({ ok: true });
+    const enviados = rpc.mock.calls.filter(([fn]) => fn === "enviar_alta").map((x) => (x as unknown[])[1] as { p_datos: Record<string, unknown> });
+    for (const e of enviados) {
+      expect(e.p_datos).toMatchObject({ available_days: [], includes_gym: false, material_gym: [], pool_length_m: null, pool_days: [] });
+    }
+  });
+
+  it("suelto: sin días no se envía", async () => {
+    const { rpc, c } = cliente({ data: "enviada", error: null });
+    expect(await enviarAlta(c, { ...ENVIO, datos: { ...DATOS, available_days: [] } })).toEqual({
+      ok: false,
+      error: "Marca al menos un día",
+      campo: "available_days",
+    });
+    expect(llamoAEnviar(rpc)).toBe(false);
+  });
+
+  it("si no sabe si es de grupo, no envía", async () => {
+    const { rpc, c } = cliente({ data: "enviada", error: null }, { data: null, error: { message: "no existe" } });
+    expect(await enviarAlta(c, ENVIO)).toEqual({ ok: false, error: "No se ha podido enviar. Inténtalo de nuevo." });
+    expect(llamoAEnviar(rpc)).toBe(false);
+  });
+
+  it("es de grupo: sí, no, o null si la base no contesta", async () => {
+    const { esDeGrupo } = await import("./enviar");
+    expect(await esDeGrupo(cliente({ data: null, error: null }, { data: true, error: null }).c, "x")).toBe(true);
+    expect(await esDeGrupo(cliente({ data: null, error: null }, { data: false, error: null }).c, "x")).toBe(false);
+    expect(await esDeGrupo(cliente({ data: null, error: null }, { data: null, error: { message: "x" } }).c, "x")).toBeNull();
   });
 
   it("el estado del código: lo conocido o null", async () => {

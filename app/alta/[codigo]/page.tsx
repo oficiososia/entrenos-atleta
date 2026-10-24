@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 
 import { CuestionarioDeAlta } from "@/components/altas/cuestionario-de-alta";
 import { altaDisponible } from "@/lib/altas/cuestionario";
-import { estadoDelCodigo, precargaParaCompletar } from "@/lib/altas/enviar";
+import { esDeGrupo, estadoDelCodigo, precargaParaCompletar } from "@/lib/altas/enviar";
 import { getCurrentUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
@@ -15,7 +15,8 @@ import { MarcoDelAlta } from "../marco";
  * con el enlace que le pasa su entrenador. Pregunta el código a la base
  * (`validar_codigo_alta`, como `anon`): vigente → el formulario; si no, por qué
  * no vale. Lo enviado lo verifica el entrenador en su lista de atletas antes
- * de crear la ficha.
+ * de crear la ficha. Al atleta de un grupo (`alta_es_de_grupo`) no se le
+ * preguntan días, gimnasio ni piscina: los pone el grupo.
  */
 
 export async function generateMetadata({ params }: { params: Promise<{ codigo: string }> }): Promise<Metadata> {
@@ -71,10 +72,14 @@ export default async function AltaConCodigoPage({
 
   if (estado === "vigente") {
     // Un enlace «para completar» trae ya el nombre, los apellidos y el email de su ficha.
-    const precarga = await precargaParaCompletar(supabase, codigo);
+    const [precarga, deGrupo] = await Promise.all([
+      precargaParaCompletar(supabase, codigo),
+      // Si no se puede preguntar, se pregunta todo: la base lo vacía igual al enviar si es de grupo.
+      esDeGrupo(supabase, codigo),
+    ]);
     return (
       <MarcoDelAlta>
-        <CuestionarioDeAlta codigo={codigo.toLowerCase()} precarga={precarga} />
+        <CuestionarioDeAlta codigo={codigo.toLowerCase()} precarga={precarga} deGrupo={deGrupo === true} />
       </MarcoDelAlta>
     );
   }

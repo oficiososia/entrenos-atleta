@@ -3,13 +3,17 @@
  * con el esquema compartido (`cuestionario.ts`) y llama a la función
  * `enviar_alta` de la BD (SECURITY DEFINER concedida a `anon`, migración
  * `entrenos-online/supabase/migrations/20261020120000_alta_de_atletas.sql`).
- * También `estadoDelCodigo` (`validar_codigo_alta`), para la página.
+ * También `estadoDelCodigo` (`validar_codigo_alta`) y `esDeGrupo`
+ * (`alta_es_de_grupo`, migración `20261024200000_alta_en_grupo_manda_el_grupo`),
+ * para la página: al atleta de un grupo no se le preguntan días, gimnasio ni
+ * piscina (los pone el grupo), y su envío se valida con el esquema de grupo,
+ * que los ignora.
  *
  * Recibe el cliente para poder probarlo sin red. Lo llaman
  * `app/alta/[codigo]/page.tsx` y `app/alta/[codigo]/actions.ts`.
  */
 
-import { altaDisponible, envioAltaSchema, primerError } from "./cuestionario";
+import { altaDisponible, esquemaDelEnvio, primerError } from "./cuestionario";
 
 export type EstadoDelCodigo = "vigente" | "enviada" | "caducada" | "usada" | "revocada" | "no_existe";
 
@@ -25,6 +29,17 @@ export async function estadoDelCodigo(supabase: ClienteRpc, codigo: string): Pro
   const { data, error } = await supabase.rpc("validar_codigo_alta", { p_codigo: codigo });
   if (error) return null;
   return ESTADOS.includes(data as EstadoDelCodigo) ? (data as EstadoDelCodigo) : null;
+}
+
+/**
+ * Si el atleta de este enlace es de un GRUPO (enlace de grupo, enlace con
+ * grupo o «para completar» de una ficha de un grupo); `null` si no se pudo
+ * preguntar.
+ */
+export async function esDeGrupo(supabase: ClienteRpc, codigo: string): Promise<boolean | null> {
+  const { data, error } = await supabase.rpc("alta_es_de_grupo", { p_codigo: codigo });
+  if (error || typeof data !== "boolean") return null;
+  return data;
 }
 
 /** Lo que un enlace «para completar» enseña ya rellenado (de la ficha que completa). */
@@ -63,7 +78,11 @@ const MENSAJE: Record<string, string> = {
 
 export async function enviarAlta(supabase: ClienteRpc, entrada: unknown): Promise<ResultadoDelEnvio> {
   if (!altaDisponible()) return { ok: false, error: "Este enlace aún no está disponible." };
-  const v = envioAltaSchema.safeParse(entrada);
+  const codigo = (entrada as { codigo?: unknown } | null)?.codigo;
+  // El servidor decide si es de grupo (no el formulario): sin saberlo no se envía.
+  const deGrupo = typeof codigo === "string" ? await esDeGrupo(supabase, codigo.trim().toLowerCase()) : false;
+  if (deGrupo === null) return { ok: false, error: "No se ha podido enviar. Inténtalo de nuevo." };
+  const v = esquemaDelEnvio(deGrupo).safeParse(entrada);
   if (!v.success) {
     const e = primerError(v.error);
     return { ok: false, error: e.mensaje, campo: e.campo.replace(/^datos\./, "") };
