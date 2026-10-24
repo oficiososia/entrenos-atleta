@@ -54,7 +54,7 @@ export default function TerminosPage() {
             <p>
               Entrenos es una plataforma de entrenamiento de triatlón con dos
               aplicaciones: la del entrenador, donde planifica, y la del atleta, donde
-              se ven los entrenos y se recoge lo que se hace. La presta{" "}
+              se ven los entrenos y se recoge lo que se hace. La prestan{" "}
               <strong>{OPERADOR_NOMBRE}</strong> ({OPERADOR_MARCA}). Contacto:{" "}
               <strong>{CONTACTO}</strong>.
             </p>
@@ -124,7 +124,7 @@ export default function TerminosPage() {
               Tus datos son tuyos. Los planes, sesiones y la biblioteca de entrenos son
               de tu entrenador: puedes usarlos para entrenar, no para copiarlos ni
               distribuirlos. La plataforma, su código y su marca son de{" "}
-              {OPERADOR_NOMBRE}.
+              {OPERADOR_NOMBRE}, sus titulares.
             </p>
           </Seccion>
 
@@ -171,7 +171,7 @@ export default function TerminosPage() {
               </li>
               <li>
                 Tu relación por esta conexión es con {OPERADOR_NOMBRE}, no con Garmin:
-                cualquier reclamación sobre Entrenos se dirige a {OPERADOR_NOMBRE}.
+                cualquier reclamación sobre Entrenos se dirige a ellos.
               </li>
               <li>
                 Garmin puede hacer valer esta sección directamente frente a ti.
@@ -184,9 +184,9 @@ export default function TerminosPage() {
             <p>
               Al ser un servicio gratuito, se presta tal cual y según disponibilidad:
               puede haber fallos, interrupciones o cambios, y se procura avisar con
-              antelación de los importantes. {OPERADOR_NOMBRE} responde de los daños
-              que cause por dolo o culpa grave y en los demás casos que la ley no
-              permita excluir; fuera de ellos, no responde de pérdidas indirectas ni de
+              antelación de los importantes. Sus titulares responden de los daños
+              que causen por dolo o culpa grave y en los demás casos que la ley no
+              permita excluir; fuera de ellos, no responden de pérdidas indirectas ni de
               las decisiones de entrenamiento que tomes.
             </p>
           </Seccion>

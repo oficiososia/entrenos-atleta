@@ -169,9 +169,9 @@ export default function PrivacidadPage() {
             con tus datos, escribe a <strong>{CONTACTO}</strong>.
           </p>
           <p>
-            La plataforma la opera <strong>{OPERADOR_NOMBRE}</strong> ({OPERADOR_MARCA}),
-            que trata los datos por encargo de tu entrenador, solo para prestarle este
-            servicio y con un contrato de encargo del tratamiento entre los dos. Hoy
+            La plataforma la operan <strong>{OPERADOR_NOMBRE}</strong> ({OPERADOR_MARCA}),
+            que tratan los datos por encargo de tu entrenador, solo para prestarle este
+            servicio y con un contrato de encargo del tratamiento firmado con él. Hoy
             Entrenos es <strong>gratuito y sin ánimo de lucro</strong>: nadie paga
             por usarlo y tus datos no se usan para ganar dinero.
           </p>
