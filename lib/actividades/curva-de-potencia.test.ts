@@ -1,4 +1,4 @@
-// ESPEJO de entrenos-online/lib/strava/curva-de-potencia.test.ts — idéntico. Fija la misma curva en las dos apps.
+// ESPEJO de entrenos-online/lib/actividades/curva-de-potencia.test.ts — idéntico. Un arreglo aquí debe llevarse allí (y al revés).
 import { describe, expect, it } from "vitest";
 
 import type { Actividad } from "@/lib/actividades/fusion";
@@ -111,7 +111,7 @@ describe("curvaDelRango — con la MMP guardada de TrainingPeaks", () => {
     expect(p(3600)).toMatchObject({ max_watts: 200, achieved_in_activity_id: "r1" });
   });
 
-  it("una salida con streams de vatios (fundida con la viva) usa los streams y NO cuenta dos veces", () => {
+  it("una salida con streams de vatios (fundida con Strava) usa los streams y NO cuenta dos veces", () => {
     const fundida = { ...act("123", "2026-09-10", "Ride", constante(150, 1200)), trainingpeaks_id: "tp-a" } as Actividad;
     const c = curvaDelRango([fundida], null, "2026-10-15", mmpTp);
     expect(c.conPotencia).toBe(1);

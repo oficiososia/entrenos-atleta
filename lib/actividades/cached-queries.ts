@@ -21,8 +21,13 @@ import {
 import {
   curvaDelRango,
   toMmpInputs,
-  type LecturaCurvaDePotencia,
+  type CurvaDePotencia,
 } from "@/lib/actividades/curva-de-potencia";
+import { VENTANAS_DE_PICOS_S } from "@/lib/actividades/mmp-guardada";
+import { curvaDeRitmoDelRango, type CurvaDeRitmo } from "@/lib/carga/picos-de-carrera";
+import { leerDatosDeTrainingPeaks, leerParaPicos } from "@/lib/carga/lectura-de-picos";
+import { cubosDeTp } from "@/lib/carga/zonas-de-tp";
+import { PERIODOS_DE_PICOS, rangoDePicos, type PeriodoDePicos } from "@/lib/actividades/periodos-de-picos";
 import {
   fitPowerDurationModel,
   type PdcModel,
@@ -152,6 +157,9 @@ export const getPmcForecastForAthlete = cache(async (
   return getAthletePmcForecast(supabase, athleteId, historicalDays, futureDays);
 });
 
+/** Un fallo de lectura es `ok: false`, nunca «sin datos». */
+export type LecturaDeZonas = { ok: true; zonas: AggregatedZones } | { ok: false; error: string };
+
 /**
  * Tiempo-en-zonas agregado para un atleta sobre los últimos `days` días
  * (use `9999` para "All"). Filtra por disciplina y métrica.
@@ -164,7 +172,7 @@ export const getZonesAggregateForAthlete = cache(async (
   days: number,
   metric: ZoneMetric,
   discipline: DisciplineCode | "all",
-): Promise<AggregatedZones> => {
+): Promise<LecturaDeZonas> => {
   const supabase = await createClient();
 
   let desde: string | undefined;
@@ -181,17 +189,38 @@ export const getZonesAggregateForAthlete = cache(async (
   });
   if (!lectura.ok) {
     console.error("[getZonesAggregateForAthlete]", lectura.error);
-    return aggregateZones([], metric, discipline);
+    return { ok: false, error: lectura.error };
   }
 
-  const rows: AggregateZoneRow[] = lectura.actividades.map((a) => ({
-    sport_type: a.sport_type,
-    start_date_local: a.start_date_local,
-    hr_zone_buckets: (a.detalle?.hr_zone_buckets as AggregateZoneRow["hr_zone_buckets"]) ?? null,
-    power_zone_buckets: (a.detalle?.power_zone_buckets as AggregateZoneRow["power_zone_buckets"]) ?? null,
-  }));
+  // Las sesiones que solo están en TrainingPeaks no traen cubos de detalle,
+  // pero sí sus minutos por zona en la fila del CSV (`cubosDeTp`): la misma
+  // cuenta que el «Tiempo en zonas» del entrenador (`fetchAthleteZonas`).
+  const vacio = (b: unknown) => !Array.isArray(b) || b.length === 0;
+  const idsTp = lectura.actividades.flatMap((a) =>
+    a.trainingpeaks_id && (vacio(a.detalle?.hr_zone_buckets) || vacio(a.detalle?.power_zone_buckets)) ? [a.trainingpeaks_id] : [],
+  );
+  const tp = idsTp.length > 0 ? await leerDatosDeTrainingPeaks(supabase, idsTp) : { ok: true as const, datos: new Map<string, unknown>() };
+  if (!tp.ok) {
+    console.error("[getZonesAggregateForAthlete] trainingpeaks_activities", tp.error);
+    return { ok: false, error: tp.error };
+  }
 
-  return aggregateZones(rows, metric, discipline);
+  const rows: AggregateZoneRow[] = lectura.actividades.map((a) => {
+    const hr = a.detalle?.hr_zone_buckets as AggregateZoneRow["hr_zone_buckets"] | undefined;
+    const pw = a.detalle?.power_zone_buckets as AggregateZoneRow["power_zone_buckets"] | undefined;
+    const datos = a.trainingpeaks_id ? tp.datos.get(a.trainingpeaks_id) : undefined;
+    return {
+      sport_type: a.sport_type,
+      start_date_local: a.start_date_local,
+      hr_zone_buckets: !vacio(hr) ? hr! : cubosDeTp(datos, "hr"),
+      power_zone_buckets: !vacio(pw) ? pw! : cubosDeTp(datos, "power"),
+    };
+  });
+
+  // Tantas zonas como traiga la sesión que más trae (TrainingPeaks da hasta 7).
+  const filtradas = rows.filter((r) => discipline === "all" || sportToDiscipline(r.sport_type) === discipline);
+  const largo = Math.max(0, ...filtradas.map((r) => (metric === "power" ? r.power_zone_buckets : r.hr_zone_buckets)?.length ?? 0));
+  return { ok: true, zonas: aggregateZones(rows, metric, discipline, largo > 0 ? Math.min(largo, 10) : undefined) };
 });
 
 /* --------------------------------------------------------------------------
@@ -239,8 +268,8 @@ async function actividadesConStreams(
  * Un fallo de lectura es `ok: false` (y se registra), NUNCA una curva vacía:
  * la pantalla tiene que poder decir «no se pudo leer» y no «aún no hay datos».
  *
- * Las salidas que solo existen en TrainingPeaks entran sin la MMP de su
- * fichero: esta app no lee `trainingpeaks_mmp` (cuentan como salida sin potencia).
+ * Las salidas que solo existen en TrainingPeaks entran con la MMP de su
+ * fichero (`trainingpeaks_mmp`, `leerParaPicos`), como en la del entrenador.
  */
 export const getMmpForAthlete = cache(async (
   athleteId: string,
@@ -251,21 +280,67 @@ export const getMmpForAthlete = cache(async (
   const anterior = { desde: diasAntes(hoy, 2 * days - 1), hasta: diasAntes(hoy, days) };
 
   const supabase = await createClient();
-  const lectura = await leerActividades(supabase, {
-    athleteIds: [athleteId],
-    desde: anterior.desde,
-    detalle: ["streams"],
-  });
-  if (!lectura.ok) {
-    console.error("[getMmpForAthlete]", lectura.error);
-    return { ok: false, error: lectura.error };
+  const l = await leerParaPicos(supabase, athleteId, anterior.desde, undefined);
+  if (!l.ok) {
+    console.error("[getMmpForAthlete]", l.error);
+    return { ok: false, error: l.error };
   }
 
   return {
     ok: true,
-    actual: curvaDelRango(lectura.actividades, actual.desde, actual.hasta),
-    anterior: curvaDelRango(lectura.actividades, anterior.desde, anterior.hasta),
+    actual: curvaDelRango(l.acts, actual.desde, actual.hasta, l.mmpTp),
+    anterior: curvaDelRango(l.acts, anterior.desde, anterior.hasta, l.mmpTp),
   };
+});
+
+/**
+ * Lo que devuelve la lectura de la curva (`getMmpForAthlete`): un fallo de
+ * lectura es `ok: false`, nunca una curva vacía.
+ */
+export type LecturaCurvaDePotencia =
+  | { ok: true; actual: CurvaDePotencia; anterior: CurvaDePotencia | null }
+  | { ok: false; error: string };
+
+/* --------------------------------------------------------------------------
+ * LOS PICOS: la curva de potencia de bici (5 s a 3 h) y la de ritmo de
+ * carrera (400 m a maratón) del atleta, en cada periodo de /analitica
+ * (`periodos-de-picos.ts`: mejor histórico, temporada, 90 días), y la curva
+ * de 90 días del modelo de potencia. UNA lectura del histórico entero
+ * (`leerParaPicos`, la misma que la pestaña «Carga» del entrenador) y las
+ * curvas de cada periodo en memoria: cambiar de periodo no vuelve al servidor.
+ * -------------------------------------------------------------------------- */
+
+export interface PicosDeUnPeriodo {
+  potencia: CurvaDePotencia;
+  ritmo: CurvaDeRitmo;
+}
+
+export type LecturaDePicos =
+  | { ok: true; hoy: string; porPeriodo: Record<PeriodoDePicos, PicosDeUnPeriodo>; modelo: CurvaDePotencia }
+  | { ok: false; error: string };
+
+export const getPicosForAthlete = cache(async (athleteId: string): Promise<LecturaDePicos> => {
+  const hoy = new Date().toISOString().slice(0, 10);
+  const supabase = await createClient();
+  const l = await leerParaPicos(supabase, athleteId, undefined, undefined);
+  if (!l.ok) {
+    console.error("[getPicosForAthlete]", l.error);
+    return { ok: false, error: l.error };
+  }
+  const porPeriodo = Object.fromEntries(
+    PERIODOS_DE_PICOS.map((p) => {
+      const r = rangoDePicos(p, hoy);
+      return [
+        p,
+        {
+          potencia: curvaDelRango(l.acts, r.desde, r.hasta, l.mmpTp, VENTANAS_DE_PICOS_S),
+          ritmo: curvaDeRitmoDelRango(l.acts, r.desde, r.hasta, l.ritmoTp),
+        },
+      ];
+    }),
+  ) as Record<PeriodoDePicos, PicosDeUnPeriodo>;
+  const modelo = rangoDePicos("90d", hoy);
+  return { ok: true, hoy, porPeriodo, modelo: curvaDelRango(l.acts, modelo.desde, modelo.hasta, l.mmpTp) };
 });
 
 /* --------------------------------------------------------------------------

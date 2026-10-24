@@ -1,8 +1,8 @@
-// ESPEJO de entrenos-online/lib/strava/mmp-guardada.test.ts — adaptado: aquí `STANDARD_WINDOWS_S` (mmp.ts) arranca en 1 s, así que la MMP guardada de la serie de prueba trae más duraciones; el resto, igual. Un arreglo aquí debe llevarse allí (y al revés).
+// ESPEJO de entrenos-online/lib/actividades/mmp-guardada.test.ts — idéntico. Un arreglo aquí debe llevarse allí (y al revés).
 import { describe, expect, it } from "vitest";
 
 import { computeMmp } from "./mmp";
-import { combinarMmp, leerMmpGuardada, mmpDeVatios } from "./mmp-guardada";
+import { combinarMmp, leerMmpGuardada, mmpDeVatios, VENTANAS_DE_PICOS_S } from "./mmp-guardada";
 
 const constante = (w: number, s: number) => Array.from({ length: s }, () => w);
 
@@ -10,13 +10,17 @@ describe("mmpDeVatios — la serie a 1 s → lo que se guarda", () => {
   it("la misma cuenta que la curva (computeMmp), solo las duraciones con dato", () => {
     const watts = [...constante(200, 300), ...constante(300, 300)];
     const guardada = mmpDeVatios(watts);
-    expect(guardada).toEqual({
-      "1": 300, "2": 300, "3": 300, "5": 300, "10": 300, "15": 300, "20": 300, "30": 300, "45": 300,
-      "60": 300, "90": 300, "120": 300, "180": 300, "240": 300, "300": 300, "480": 263, "600": 250,
-    });
-    // Idéntica a lo que da computeMmp sobre el mismo stream.
-    const directa = computeMmp([{ activity_id: "x", start_date_local: "", bucket_s: 1, watts }]);
+    expect(guardada).toEqual({ "5": 300, "10": 300, "30": 300, "60": 300, "120": 300, "300": 300, "600": 250 });
+    // Idéntica a lo que da computeMmp sobre el mismo stream y las mismas
+    // ventanas (las de siempre de `mmp.ts` no son las mismas en las dos apps).
+    const directa = computeMmp([{ activity_id: "x", start_date_local: "", bucket_s: 1, watts }], [...VENTANAS_DE_PICOS_S]);
     for (const p of directa.filter((x) => x.max_watts > 0)) expect(guardada?.[String(p.duration_s)]).toBe(p.max_watts);
+  });
+
+  it("llega a 3 h (las ventanas de la curva de picos)", () => {
+    const g = mmpDeVatios(constante(180, 3 * 3600 + 5));
+    expect(g?.["7200"]).toBe(180);
+    expect(g?.["10800"]).toBe(180);
   });
 
   it("sin un vatio: null (no hay potencia, no es una MMP de ceros)", () => {
@@ -39,13 +43,13 @@ describe("leerMmpGuardada — la forma estricta", () => {
 });
 
 describe("combinarMmp — los streams y las MMP guardadas, el mejor por duración", () => {
-  const base = computeMmp([{ activity_id: "i1", start_date_local: "2026-05-01T08:00:00Z", bucket_s: 1, watts: constante(250, 1200) }]);
+  const base = computeMmp([{ activity_id: "strava-1", start_date_local: "2026-05-01T08:00:00Z", bucket_s: 1, watts: constante(250, 1200) }]);
 
   it("donde la guardada es mejor, gana ella con su actividad y su día; donde no, se queda la de los streams", () => {
     const c = combinarMmp(base, [{ activity_id: "tp-1", start_date_local: "2026-05-09T00:00:00+00:00", mmp: { "5": 700, "1200": 240 } }]);
     const p = (s: number) => c.find((x) => x.duration_s === s)!;
     expect(p(5)).toMatchObject({ max_watts: 700, achieved_in_activity_id: "tp-1", achieved_at: "2026-05-09T00:00:00+00:00" });
-    expect(p(1200)).toMatchObject({ max_watts: 250, achieved_in_activity_id: "i1" });
+    expect(p(1200)).toMatchObject({ max_watts: 250, achieved_in_activity_id: "strava-1" });
     // Una duración que la guardada no tiene (1 h) no se toca.
     expect(p(3600)).toEqual(base.find((x) => x.duration_s === 3600));
   });
@@ -56,7 +60,7 @@ describe("combinarMmp — los streams y las MMP guardadas, el mejor por duració
 
   it("a igualdad se queda la de los streams", () => {
     const c = combinarMmp(base, [{ activity_id: "tp-1", start_date_local: "2026-05-09", mmp: { "60": 250 } }]);
-    expect(c.find((x) => x.duration_s === 60)?.achieved_in_activity_id).toBe("i1");
+    expect(c.find((x) => x.duration_s === 60)?.achieved_in_activity_id).toBe("strava-1");
   });
 
   it("solo guardadas (sin streams): la curva sale de ellas", () => {

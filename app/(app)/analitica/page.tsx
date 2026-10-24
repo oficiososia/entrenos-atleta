@@ -18,16 +18,18 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   getZonesAggregateForAthlete,
-  getMmpForAthlete,
+  getPicosForAthlete,
   getRunPowerForAthlete,
   getAthleteTotalsForAthlete,
 } from "@/lib/actividades/cached-queries";
+import { fitPowerDurationModel } from "@/lib/actividades/power-duration";
+import { leerPeriodoDePicos, type PeriodoDePicos } from "@/lib/actividades/periodos-de-picos";
+import { PicosDelAtleta } from "@/components/analitica/picos-del-atleta";
 import { getUmbralesVigentes } from "@/lib/athlete/zones-queries";
 import type { DisciplineCode } from "@/lib/workouts/stringify";
 import { pickDefaultTimeframe, type ZoneMetric } from "@/lib/actividades/zones-aggregate";
 import { ZonesAggregateChart } from "@/components/actividades/zones-aggregate-chart";
 import { MmpCurveChart } from "@/components/actividades/mmp-curve-chart";
-import { CurvaDePotenciaYModelo } from "@/components/actividades/curva-de-potencia-y-modelo";
 import { PowerDurationCurve } from "@/components/actividades/power-duration-curve";
 import { ZoneBars } from "@/components/actividades/zone-bars";
 import { TotalsByDiscipline } from "@/components/actividades/totals-by-discipline";
@@ -81,7 +83,7 @@ async function fetchLastActivityIso(
 }
 
 function parseMetric(v: string | undefined): MetricKey {
-  if (v === "power" || v === "pace" || v === "hr") return v;
+  if (v === "power" || v === "hr") return v;
   return "hr";
 }
 
@@ -96,19 +98,13 @@ function sportToDisciplineKey(s: SportFilterKey): DisciplineCode | "all" {
   return s === "all" ? "all" : s;
 }
 
-/** Banner si la combinación métrica × deporte no aplica (potencia en swim, etc.). */
+/** Aviso si la combinación métrica × deporte no aplica (potencia en natación). */
 function incompatibilityNotice(
   metric: MetricKey,
   sport: SportFilterKey,
 ): string | null {
   if (metric === "power" && sport === "natacion") {
     return "No hay zonas de potencia en natación.";
-  }
-  if (metric === "power" && sport === "carrera") {
-    return "Las zonas de potencia en carrera no suelen venir con la actividad: abajo están las estimadas.";
-  }
-  if (metric === "pace") {
-    return "El tiempo en zonas de ritmo aún no se persiste. Por ahora muestra 0 actividades.";
   }
   return null;
 }
@@ -180,21 +176,27 @@ async function TotalsSection({ athleteId }: { athleteId: string }) {
   );
 }
 
-async function MmpSection({
+/**
+ * Las curvas de picos (potencia de bici y ritmo de carrera, `getPicosForAthlete`)
+ * y, debajo, el modelo de potencia de los últimos 90 días. «Su FTP» es el
+ * VIGENTE, el de sus zonas (el de su entrenador): el modelo compara con lo
+ * mismo que enseña /zonas.
+ */
+async function PicosSection({
   athleteId,
-  compare,
-  compareToggleHref,
+  periodo,
+  mostrarBici,
+  mostrarCarrera,
 }: {
   athleteId: string;
-  compare: boolean;
-  compareToggleHref: string;
+  periodo: PeriodoDePicos;
+  mostrarBici: boolean;
+  mostrarCarrera: boolean;
 }) {
   const supabase = await createClient();
   const athlete = await requireAthlete();
-  // «Su FTP» es el VIGENTE, el de sus zonas (el de su entrenador): la curva
-  // compara con lo mismo que enseña /zonas.
   const [lectura, vigentes] = await Promise.all([
-    getMmpForAthlete(athleteId, 90),
+    getPicosForAthlete(athleteId),
     getUmbralesVigentes(
       supabase,
       athleteId,
@@ -204,14 +206,47 @@ async function MmpSection({
     ),
   ]);
 
+  if (!lectura.ok) {
+    return (
+      <Card className="mb-6">
+        <CardContent className="p-4 sm:p-5">
+          <p role="alert" className="text-sm text-[color:var(--color-danger-text)]">
+            No se pudieron leer tus curvas. Prueba a recargar.
+          </p>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  const modelo = lectura.modelo.conPotencia > 0 ? lectura.modelo : null;
+
   return (
-    <CurvaDePotenciaYModelo
-      lectura={lectura}
-      dias={90}
-      ftpVigente={vigentes?.ftpWatts ?? null}
-      compare={compare}
-      compareToggleHref={compareToggleHref}
-    />
+    <>
+      <PicosDelAtleta
+        hoy={lectura.hoy}
+        inicial={periodo}
+        porPeriodo={lectura.porPeriodo}
+        mostrarBici={mostrarBici}
+        mostrarCarrera={mostrarCarrera}
+      />
+      {mostrarBici && modelo ? (
+        <section className="mb-6">
+          <h2 className="mb-3 flex items-center gap-2 text-sm font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
+            <LineChart className="size-4" aria-hidden />
+            Modelo de potencia · 90 días
+          </h2>
+          <Card>
+            <CardContent className="p-4 sm:p-5">
+              <PowerDurationCurve
+                mmp={modelo.puntos}
+                model={fitPowerDurationModel(modelo.puntos)}
+                currentFtp={vigentes?.ftpWatts ?? null}
+              />
+            </CardContent>
+          </Card>
+        </section>
+      ) : null}
+    </>
   );
 }
 
@@ -297,7 +332,7 @@ export default async function AnaliticaPage({
     range?: string;
     metric?: string;
     sport?: string;
-    compare?: string;
+    picos?: string;
   }>;
 }) {
   const athlete = await requireAthlete();
@@ -305,7 +340,7 @@ export default async function AnaliticaPage({
 
   const metric = parseMetric(params.metric);
   const sport = parseSport(params.sport);
-  const compare = params.compare === "true" || params.compare === "1";
+  const periodoPicos = leerPeriodoDePicos(params.picos);
 
   const discipline = sportToDisciplineKey(sport);
 
@@ -329,12 +364,13 @@ export default async function AnaliticaPage({
   }
 
   // Fetch only zone aggregates eagerly — they are fast (aggregated counts, no streams).
-  const data = await getZonesAggregateForAthlete(
+  const lecturaZonas = await getZonesAggregateForAthlete(
     athlete.id,
     range,
     metric as ZoneMetric,
     discipline,
   );
+  const data = lecturaZonas.ok ? lecturaZonas.zonas : null;
 
   const showCycling = sport === "ciclismo" || sport === "all";
   const showRunning = sport === "carrera" || sport === "all";
@@ -347,7 +383,7 @@ export default async function AnaliticaPage({
   // arriba si ya se hizo (rango implícito); si el rango vino explícito y
   // aun así salió vacío, se pregunta ahora — una sola vez, y solo entonces.
   let neverSynced = false;
-  if (data.activitiesIncluded === 0) {
+  if (data && data.activitiesIncluded === 0) {
     if (lastActivity === undefined) {
       lastActivity = await fetchLastActivityIso(athlete.id);
     }
@@ -355,16 +391,6 @@ export default async function AnaliticaPage({
     // ha fallado, se queda el vacío genérico del filtro.
     neverSynced = lastActivity.ok && lastActivity.iso === null;
   }
-
-  // Toggle href for ?compare
-  const compareToggleHref = (() => {
-    const p = new URLSearchParams();
-    p.set("range", String(range));
-    p.set("metric", metric);
-    p.set("sport", sport);
-    if (!compare) p.set("compare", "true");
-    return `/analitica?${p.toString()}`;
-  })();
 
   return (
     /* `<Page>` en vez del `mx-auto w-full max-w-3xl px-4 py-6` de siempre.
@@ -397,7 +423,7 @@ export default async function AnaliticaPage({
             Analítica
           </h1>
           <p className="text-xs text-[color:var(--color-fg-muted)]">
-            Distribución agregada de tu carga por zonas.
+            Tus zonas y tus mejores marcas.
           </p>
         </div>
       </header>
@@ -428,7 +454,11 @@ export default async function AnaliticaPage({
                 {notice}
               </p>
             )}
-            {data.activitiesIncluded === 0 ? (
+            {!data ? (
+              <p role="alert" className="text-sm text-[color:var(--color-danger-text)]">
+                No se pudo leer tu tiempo en zonas. Prueba a recargar.
+              </p>
+            ) : data.activitiesIncluded === 0 ? (
               neverSynced ? (
                 <EmptyState
                   icon={<Activity className="size-6" aria-hidden />}
@@ -447,7 +477,7 @@ export default async function AnaliticaPage({
                 <EmptyState
                   icon={<Activity className="size-6" aria-hidden />}
                   title="Sin datos para esta selección"
-                  description="Cambia el periodo, la métrica o el deporte. Si acabas de conectar intervals.icu, trae tus entrenos para tener los detalles de zonas."
+                  description="Prueba con otro periodo, métrica o deporte."
                 />
               )
             ) : (
@@ -463,17 +493,16 @@ export default async function AnaliticaPage({
         </Card>
       </section>
 
-      {/* MMP + Power Duration — expensive (stream data), deferred via Suspense */}
-      {showCycling && (
-        <section className="mb-6">
-          <Suspense fallback={chartSkeleton}>
-            <MmpSection
-              athleteId={athlete.id}
-              compare={compare}
-              compareToggleHref={compareToggleHref}
-            />
-          </Suspense>
-        </section>
+      {/* Curvas de picos + modelo: el histórico entero, diferido en Suspense */}
+      {(showCycling || showRunning) && (
+        <Suspense fallback={<section className="mb-6">{chartSkeleton}</section>}>
+          <PicosSection
+            athleteId={athlete.id}
+            periodo={periodoPicos}
+            mostrarBici={showCycling}
+            mostrarCarrera={showRunning}
+          />
+        </Suspense>
       )}
 
       {/* Potencia de carrera (Stryd) — se auto-oculta si no hay datos. */}

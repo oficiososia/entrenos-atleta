@@ -1,4 +1,4 @@
-// ESPEJO de entrenos-online/lib/strava/mmp-guardada.ts — idéntico. Un arreglo aquí debe llevarse allí (y al revés).
+// ESPEJO de entrenos-online/lib/actividades/mmp-guardada.ts — idéntico. Un arreglo aquí debe llevarse allí (y al revés).
 /**
  * LA MMP GUARDADA — la potencia máxima por duración de UNA actividad, ya
  * calculada, para cuando no se guarda su serie de vatios.
@@ -6,7 +6,7 @@
  * Hoy la usan las sesiones importadas de TrainingPeaks: su fichero del reloj
  * (.FIT) se lee en el navegador del entrenador, de su serie de vatios sale la
  * MMP con `computeMmp` (la MISMA cuenta que hace la curva con los streams de
- * la fuente viva, a cubos de 1 s con `compactarStreams`) y solo eso
+ * intervals.icu, a cubos de 1 s con `compactarStreams`) y solo eso
  * viaja y se guarda (`trainingpeaks_mmp`, migración 20261015150000): la serie
  * entera de 12 meses son cientos de MB.
  *
@@ -21,13 +21,15 @@
  *
  * La forma guardada es `{ "<segundos>": vatios }`, solo las duraciones con
  * dato (una salida de 40 min no tiene valor a 1 h): `{"5": 812, "60": 455}`.
- * Las duraciones son las de `STANDARD_WINDOWS_S` (`mmp.ts`): si un día cambian,
- * las guardadas siguen valiendo para las que coincidan.
+ * Las duraciones son las de `VENTANAS_DE_PICOS_S` (de 5 s a 3 h, las de la
+ * curva de picos; hasta el 20-oct eran las de `STANDARD_WINDOWS_S`, que acaban
+ * en 1 h): las guardadas antes siguen valiendo para las que coinciden, y les
+ * faltan 2 min, 30 min, 90 min, 2 h y 3 h hasta que se vuelvan a importar.
  *
  * Puro. `mmp.ts` es ESPEJO de la app del atleta y no se toca: esto va al lado.
  */
 
-import { computeMmp, STANDARD_WINDOWS_S, type MmpPoint } from "./mmp";
+import { computeMmp, type MmpPoint } from "./mmp";
 
 /** Duración en segundos (como texto: es una clave de JSON) → vatios, solo las que tienen dato. */
 export type MmpGuardada = Readonly<Record<string, number>>;
@@ -40,6 +42,14 @@ export type MmpGuardada = Readonly<Record<string, number>>;
 const VATIOS_IMPOSIBLES = 5000;
 
 /**
+ * Las duraciones de la curva de PICOS (la «Peaks - Power» de TrainingPeaks):
+ * las de `STANDARD_WINDOWS_S` (el espejo de la app del atleta, que no se toca)
+ * más 2 min, 30 min, 90 min, 2 h y 3 h. Las usan la MMP que se guarda de cada
+ * fichero (`mmpDeVatios`) y la curva de picos (`curvaDelRango` con ventanas).
+ */
+export const VENTANAS_DE_PICOS_S: readonly number[] = [5, 10, 30, 60, 120, 300, 600, 1200, 1800, 3600, 5400, 7200, 10800];
+
+/**
  * La MMP de UNA serie de vatios a cubos de `bucketS` segundos, o `null` si no
  * hay ni un vatio. Las duraciones más largas que la serie no salen (no hay
  * dato, no es un cero).
@@ -47,7 +57,7 @@ const VATIOS_IMPOSIBLES = 5000;
 export function mmpDeVatios(
   watts: readonly number[],
   bucketS = 1,
-  windows: readonly number[] = STANDARD_WINDOWS_S,
+  windows: readonly number[] = VENTANAS_DE_PICOS_S,
 ): MmpGuardada | null {
   if (!watts.some((w) => Number.isFinite(w) && w > 0)) return null;
   const puntos = computeMmp([{ activity_id: "", start_date_local: "", bucket_s: bucketS, watts: [...watts] }], [...windows]);

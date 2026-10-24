@@ -3,7 +3,7 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 
 export type SportFilterKey = "all" | "carrera" | "ciclismo" | "natacion";
-export type MetricKey = "hr" | "power" | "pace";
+export type MetricKey = "hr" | "power";
 export type RangeKey = 7 | 30 | 90 | 9999;
 
 export interface ZonesControlsState {
@@ -22,7 +22,6 @@ const RANGES: Array<{ key: RangeKey; label: string }> = [
 const METRICS: Array<{ key: MetricKey; label: string }> = [
   { key: "hr", label: "FC" },
   { key: "power", label: "Potencia" },
-  { key: "pace", label: "Ritmo" },
 ];
 
 const SPORTS: Array<{ key: SportFilterKey; label: string }> = [
