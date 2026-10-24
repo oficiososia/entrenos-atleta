@@ -38,7 +38,7 @@ import { HoyEmpty } from "@/components/hoy/hoy-empty";
 import { HoyLoadError } from "@/components/hoy/hoy-load-error";
 import { TuLesion } from "@/components/lesiones/tu-lesion";
 import { leerMiLesion, type MiLesionLeida } from "@/lib/lesiones/mi-lesion-queries";
-import { dolorPorSesion, pideDolor } from "@/lib/lesiones/dolor-del-atleta";
+import { dolorPorSesion, lesionesParaElDolor, pideDolor } from "@/lib/lesiones/dolor-del-atleta";
 import { sesionesParaLaMananaSiguiente } from "@/lib/lesiones/para-el-atleta";
 
 import styles from "@/components/hoy/hoy.module.css";
@@ -172,6 +172,7 @@ async function HoyContent({ filterDate }: { filterDate: string | null }) {
           view={view}
           banner={await bannerDondeEntrenar(athlete.id, view, assignments)}
           dolor={lesion.estado === "ok" && pideDolor(lesion.tarjetas) ? dolorPorSesion(lesion.reportes) : null}
+          lesionesDelDolor={lesion.estado === "ok" ? lesionesParaElDolor(lesion.tarjetas) : []}
         >
           {pmc}
         </HoyScreen>

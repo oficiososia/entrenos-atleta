@@ -1,10 +1,19 @@
 import { describe, expect, it } from "vitest";
 
-import { dolorPorSesion, faltaLaMigracionDeLesiones, leerComoSiempre, leerDolor, lesionDelDolor, pideDolor } from "@/lib/lesiones/dolor-del-atleta";
+import {
+  dolorPorSesion,
+  faltaLaMigracionDeLesiones,
+  leerComoSiempre,
+  leerDolor,
+  leerLesionElegida,
+  lesionDelDolor,
+  lesionesParaElDolor,
+  pideDolor,
+} from "@/lib/lesiones/dolor-del-atleta";
 import type { TarjetaDeLesion } from "@/lib/lesiones/para-el-atleta";
 
-function tarjeta(id: string, pide = true): TarjetaDeLesion {
-  return { id, zona: "Rodilla", etapa: null, noPuedes: [], mejorEvita: [], siVaBien: null, criterio: null, nota: null, pideDolor: pide };
+function tarjeta(id: string, pide = true, titulo: string | null = null): TarjetaDeLesion {
+  return { id, zona: "Rodilla", titulo, etapa: null, noPuedes: [], mejorEvita: [], siVaBien: null, criterio: null, nota: null, pideDolor: pide };
 }
 
 describe("leerDolor", () => {
@@ -34,6 +43,28 @@ describe("a qué lesión va el dolor", () => {
     expect(lesionDelDolor([])).toBeNull();
     expect(pideDolor([tarjeta("A", false)])).toBe(false);
     expect(pideDolor([tarjeta("A")])).toBe(true);
+  });
+
+  it("con varias, la que elige él si es suya; si no, la más reciente", () => {
+    const ts = [tarjeta("A", false), tarjeta("B"), tarjeta("C")];
+    expect(lesionDelDolor(ts, "C")).toBe("C");
+    expect(lesionDelDolor(ts, "A")).toBe("B");
+    expect(lesionDelDolor(ts, "Z")).toBe("B");
+    expect(lesionDelDolor(ts, null)).toBe("B");
+  });
+
+  it("entre cuáles elige: las que piden el dolor, por su título o su zona", () => {
+    expect(lesionesParaElDolor([tarjeta("A", false), tarjeta("B", true, "Fascitis"), tarjeta("C")])).toEqual([
+      { id: "B", etiqueta: "Fascitis" },
+      { id: "C", etiqueta: "Rodilla" },
+    ]);
+  });
+
+  it("la elegida del formulario solo si es un id", () => {
+    expect(leerLesionElegida("30000000-0000-0000-0000-000000000001")).toBe("30000000-0000-0000-0000-000000000001");
+    expect(leerLesionElegida("")).toBeNull();
+    expect(leerLesionElegida(null)).toBeNull();
+    expect(leerLesionElegida("x'; drop")).toBeNull();
   });
 });
 

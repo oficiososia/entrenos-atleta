@@ -178,3 +178,41 @@
   outline: 2px solid var(--color-brand);
   outline-offset: 2px;
 }
+
+/* ── «Lesión»: a cuál va el dolor, solo con más de una abierta */
+
+.dolorLesiones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 12px;
+}
+
+.dolorLesiones .dolorLabel {
+  flex-basis: 100%;
+}
+
+.dolorLesion {
+  display: flex;
+  align-items: center;
+  min-height: var(--touch);
+  padding: 0 14px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 9px;
+  background: var(--color-surface-2);
+  color: var(--color-fg-muted);
+  font-size: var(--fs-3);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.dolorInput:checked + .dolorLesion {
+  border-color: var(--color-warning);
+  background: var(--color-warning);
+  color: var(--color-warning-fg);
+}
+
+.dolorInput:focus-visible + .dolorLesion {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+}

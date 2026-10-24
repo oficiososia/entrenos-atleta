@@ -43,6 +43,7 @@ function Tarjeta({ t, mananas }: { t: TarjetaDeLesion; mananas: readonly { id: s
         <h2 className={styles.title}>{t.zona}</h2>
         {t.etapa && <span className={styles.etapa}>{t.etapa}</span>}
       </div>
+      {t.titulo && <p className={styles.valor}>{t.titulo}</p>}
 
       <div className={styles.datos}>
         {t.noPuedes.length > 0 && (

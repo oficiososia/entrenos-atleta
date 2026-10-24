@@ -5456,6 +5456,7 @@ export type Database = {
           started_on: string
           status: string
           tejido: string
+          title: string
         }[]
       }
       fn_periodization_managed_by_coach: {

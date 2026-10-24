@@ -73,7 +73,7 @@ async function fechaDeLaSesion(supabase: ClienteLesiones, assignmentId: string) 
 /** «Dolor 0-10» de una sesión. Sin lesión abierta que lo pida no se escribe nada. */
 export async function guardarDolorDeSesion(
   supabase: ClienteLesiones,
-  args: { athleteId: string; assignmentId: string; dolor: number; hoy: string },
+  args: { athleteId: string; assignmentId: string; dolor: number; hoy: string; injuryId?: string | null },
 ): Promise<ResultadoReporte> {
   const [sesion, mia] = await Promise.all([
     fechaDeLaSesion(supabase, args.assignmentId),
@@ -84,7 +84,7 @@ export async function guardarDolorDeSesion(
   if (sesion.error) return fallo("workout_assignments", sesion.error);
   if (!sesion.data) return { ok: false, error: "sesión no encontrada" };
 
-  const injuryId = lesionDelDolor(mia.tarjetas);
+  const injuryId = lesionDelDolor(mia.tarjetas, args.injuryId ?? null);
   if (!injuryId) return { ok: true };
 
   return escribir(supabase, {

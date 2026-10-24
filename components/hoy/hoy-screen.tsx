@@ -1,5 +1,6 @@
 "use client";
 
+import type { LesionParaElDolor } from "@/lib/lesiones/dolor-del-atleta";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
@@ -105,6 +106,7 @@ export function HoyScreen({
   view,
   banner,
   dolor = null,
+  lesionesDelDolor = [],
   children,
 }: {
   view: HoyView;
@@ -115,6 +117,8 @@ export function HoyScreen({
    * sesión. `null` = sin lesión (o sin la migración): la hoja no lo pide.
    */
   dolor?: Readonly<Record<string, number>> | null;
+  /** Con más de una lesión abierta, entre cuáles elige a cuál va el dolor. */
+  lesionesDelDolor?: readonly LesionParaElDolor[];
   /** Bloques de servidor que se apilan al final (mini-PMC). */
   children?: React.ReactNode;
 }) {
@@ -228,6 +232,7 @@ export function HoyScreen({
             key={sheetFor.id}
             target={sheetFor}
             dolor={dolor ? (dolor[sheetFor.id] ?? null) : undefined}
+            lesionesDelDolor={lesionesDelDolor}
             onCancel={close}
             onSaved={saved}
           />

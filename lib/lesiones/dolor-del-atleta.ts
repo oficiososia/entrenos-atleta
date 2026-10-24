@@ -35,14 +35,37 @@ export function pideDolor(tarjetas: readonly TarjetaDeLesion[]): boolean {
   return tarjetas.some((t) => t.pideDolor);
 }
 
+/** Una lesión entre las que puede elegir a cuál va su dolor. */
+export interface LesionParaElDolor {
+  id: string;
+  /** Su título; sin título, la zona («Rodilla derecha»). */
+  etiqueta: string;
+}
+
 /**
- * La lesión a la que se apunta el dolor de una sesión. Si tiene varias
- * abiertas, la MÁS RECIENTE: `fn_mis_lesiones()` las devuelve por
- * `started_on desc` y `tarjetasDeLesiones` conserva ese orden. `null` = no
+ * Las lesiones que piden el dolor, en su orden (la más reciente primero). Con
+ * más de una, el atleta ELIGE a cuál va (decisión del entrenador, 24-oct-2026).
+ */
+export function lesionesParaElDolor(tarjetas: readonly TarjetaDeLesion[]): LesionParaElDolor[] {
+  return tarjetas.filter((t) => t.pideDolor).map((t) => ({ id: t.id, etiqueta: t.titulo ?? t.zona }));
+}
+
+/**
+ * La lesión a la que se apunta el dolor de una sesión: la que eligió él, si
+ * es una de las suyas que lo piden; si no eligió (solo tiene una, o el campo
+ * no llegó), la MÁS RECIENTE (`fn_mis_lesiones()` las devuelve por
+ * `started_on desc` y `tarjetasDeLesiones` conserva ese orden). `null` = no
  * tiene ninguna que lo pida.
  */
-export function lesionDelDolor(tarjetas: readonly TarjetaDeLesion[]): string | null {
-  return tarjetas.find((t) => t.pideDolor)?.id ?? null;
+export function lesionDelDolor(tarjetas: readonly TarjetaDeLesion[], elegida?: string | null): string | null {
+  const suyas = tarjetas.filter((t) => t.pideDolor);
+  if (elegida && suyas.some((t) => t.id === elegida)) return elegida;
+  return suyas[0]?.id ?? null;
+}
+
+/** La lesión elegida en el formulario (`dolor_lesion`); vacío = no eligió. */
+export function leerLesionElegida(v: FormDataEntryValue | null): string | null {
+  return typeof v === "string" && /^[0-9a-f-]{36}$/i.test(v.trim()) ? v.trim() : null;
 }
 
 /**

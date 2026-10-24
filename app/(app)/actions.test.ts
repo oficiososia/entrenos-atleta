@@ -229,6 +229,13 @@ describe("saveAssignmentFeedback · dolor", () => {
     expect(guardarDolorDeSesion).toHaveBeenCalledWith({}, expect.objectContaining({ athleteId: "ATLETA", assignmentId: ID, dolor: 4 }));
   });
 
+  it("con varias lesiones, el dolor va a la que eligió (dolor_lesion)", async () => {
+    vi.mocked(guardarDolorDeSesion).mockResolvedValue({ ok: true });
+    const lesion = "30000000-0000-0000-0000-000000000002";
+    await saveAssignmentFeedback(form({ id: ID, dolor: "3", dolor_lesion: lesion }));
+    expect(guardarDolorDeSesion).toHaveBeenCalledWith({}, expect.objectContaining({ assignmentId: ID, dolor: 3, injuryId: lesion }));
+  });
+
   it("sin la migración, el dolor se ignora y el feedback se guarda", async () => {
     mockLog({ ok: true });
     vi.mocked(guardarDolorDeSesion).mockResolvedValue({ ok: "sin-migracion" });

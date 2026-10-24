@@ -13,7 +13,7 @@ import { leerActividades } from "@/lib/actividades/leer";
 import { aTarjetaDeActividad } from "@/lib/actividades/cached-queries";
 import { todayIso } from "@/lib/athlete/agenda";
 import { leerMiLesion, type MiLesionLeida } from "@/lib/lesiones/mi-lesion-queries";
-import { dolorPorSesion, pideDolor } from "@/lib/lesiones/dolor-del-atleta";
+import { dolorPorSesion, lesionesParaElDolor, pideDolor } from "@/lib/lesiones/dolor-del-atleta";
 
 /**
  * ── EL DÍA, EN EL EJE DE ANCHOS ───────────────────────────────────────────
@@ -90,6 +90,7 @@ export default async function DayPage({
       : Promise.resolve<MiLesionLeida>({ estado: "sin-migracion" }),
   ]);
   const dolor = lesion.estado === "ok" && pideDolor(lesion.tarjetas) ? dolorPorSesion(lesion.reportes) : null;
+  const lesionesDelDolor = lesion.estado === "ok" ? lesionesParaElDolor(lesion.tarjetas) : [];
 
   // Un fallo aquí dejaría el día sin sus actividades sueltas y parecería que
   // no se hizo nada: mejor la pantalla de error de (app), que deja reintentar.
@@ -144,7 +145,7 @@ export default async function DayPage({
                 <ul className="contents">
                   {dayAssignments.map((a) => (
                     <li key={a.id}>
-                      <AssignmentCard a={a} dolor={dolor ? (dolor[a.id] ?? null) : undefined} />
+                      <AssignmentCard a={a} dolor={dolor ? (dolor[a.id] ?? null) : undefined} lesionesDelDolor={lesionesDelDolor} />
                     </li>
                   ))}
                 </ul>

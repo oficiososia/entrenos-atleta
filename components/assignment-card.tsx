@@ -34,6 +34,7 @@ import {
 } from "@/app/(app)/actions";
 import { AssignmentActionForm } from "@/components/agenda/assignment-action-form";
 import { CampoDolor } from "@/components/lesiones/campo-dolor";
+import type { LesionParaElDolor } from "@/lib/lesiones/dolor-del-atleta";
 
 const STATUS_LABEL: Record<AthleteAssignment["status"], string> = {
   planned: "Pendiente",
@@ -219,10 +220,13 @@ function ActualLink({
 export function AssignmentCard({
   a,
   dolor,
+  lesionesDelDolor,
 }: {
   a: AthleteAssignment;
   /** Con lesión abierta, el dolor ya apuntado (o `null`); `undefined` = no se pide. */
   dolor?: number | null;
+  /** Con más de una lesión abierta, entre cuáles elige a cuál va el dolor. */
+  lesionesDelDolor?: readonly LesionParaElDolor[];
 }) {
   const expectedMeta = a.discipline_code
     ? DISCIPLINE_META[a.discipline_code]
@@ -510,7 +514,7 @@ export function AssignmentCard({
             />
             {dolor !== undefined && (
               <div>
-                <CampoDolor id={a.id} guardado={dolor} />
+                <CampoDolor id={a.id} guardado={dolor} lesiones={lesionesDelDolor} />
               </div>
             )}
             <Button

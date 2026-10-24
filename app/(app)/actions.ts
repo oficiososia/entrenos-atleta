@@ -10,7 +10,7 @@ import {
 } from "@/lib/athlete/queries";
 import { todayIso } from "@/lib/athlete/agenda";
 import { currentAthleteIdOrNull } from "@/lib/auth";
-import { leerComoSiempre, leerDolor } from "@/lib/lesiones/dolor-del-atleta";
+import { leerComoSiempre, leerDolor, leerLesionElegida } from "@/lib/lesiones/dolor-del-atleta";
 import { guardarDolorDeSesion, guardarMananaSiguiente } from "@/lib/lesiones/mi-lesion-escritura";
 import { createClient } from "@/lib/supabase/server";
 
@@ -166,6 +166,7 @@ export async function saveAssignmentFeedback(
       assignmentId: id,
       dolor: dolor.value,
       hoy: todayIso(),
+      injuryId: leerLesionElegida(formData.get("dolor_lesion")),
     });
     if (r.ok === false) {
       if (conFeedback) revalidateAgenda();

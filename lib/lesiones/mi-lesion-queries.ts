@@ -1,7 +1,7 @@
 /**
  * mi-lesion-queries.ts — La LECTURA de la lesión del atleta para su app: sus
- * lesiones por `fn_mis_lesiones()` (nunca `notes` ni `title`, que son del
- * entrenador), las etapas de esas lesiones (`injury_stages`) y lo que ha
+ * lesiones por `fn_mis_lesiones()` (con su título desde 20261024190000; nunca
+ * `notes`, que son del entrenador), las etapas de esas lesiones (`injury_stages`) y lo que ha
  * apuntado de dolor los últimos días (`injury_reports`). Devuelve las tarjetas
  * «Tu lesión» (`tarjetasDeLesiones`, el espejo) y esos reportes.
  *

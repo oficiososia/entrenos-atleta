@@ -27,6 +27,7 @@ const lesion: MiLesion = {
   alta_prevista: "2026-12-20",
   etapa_actual_id: "E1",
   nota_para_atleta: "  Hielo después de la bici.  ",
+  title: " Fractura de estrés ",
 };
 
 describe("restriccionParaElAtleta", () => {
@@ -66,6 +67,7 @@ describe("tarjetaDeLesion", () => {
     expect(t).toEqual({
       id: "L1",
       zona: "Rodilla derecha",
+      titulo: "Fractura de estrés",
       etapa: "Aguda",
       noPuedes: ["Nada de correr", "Bici: nada por encima de Z2", "Sin cuestas"],
       mejorEvita: [],

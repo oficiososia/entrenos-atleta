@@ -5,6 +5,7 @@ import { CircleAlert } from "lucide-react";
 
 import { saveAssignmentFeedback, type AssignmentActionResult } from "@/app/(app)/actions";
 import { CampoDolor } from "@/components/lesiones/campo-dolor";
+import type { LesionParaElDolor } from "@/lib/lesiones/dolor-del-atleta";
 import type { AthleteFeeling } from "@/lib/athlete/queries";
 import { cn } from "@/lib/utils";
 
@@ -80,12 +81,15 @@ async function submitFeedback(
 export function FeedbackSheet({
   target,
   dolor,
+  lesionesDelDolor,
   onCancel,
   onSaved,
 }: {
   target: FeedbackTarget;
   /** Con lesión abierta, el dolor ya apuntado (o `null`); `undefined` = no se pide. */
   dolor?: number | null;
+  /** Con más de una lesión abierta, entre cuáles elige a cuál va el dolor. */
+  lesionesDelDolor?: readonly LesionParaElDolor[];
   onCancel: () => void;
   /** Solo se llama si la escritura fue BIEN. */
   onSaved: () => void;
@@ -158,7 +162,7 @@ export function FeedbackSheet({
         ))}
       </div>
 
-      {dolor !== undefined && <CampoDolor id={target.id} guardado={dolor} />}
+      {dolor !== undefined && <CampoDolor id={target.id} guardado={dolor} lesiones={lesionesDelDolor} />}
 
       <label className={styles.fieldLabel} htmlFor="fb-note">
         Nota para tu entrenador
