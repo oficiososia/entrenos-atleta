@@ -1,3 +1,4 @@
+// ESPEJO de entrenos-online/lib/meteo/tipos.ts — idéntico. Un arreglo aquí debe llevarse allí (y al revés).
 /**
  * Modelo de una condición meteorológica horaria, tal y como la sirve el
  * proveedor (hoy Open-Meteo) y tal y como la consume el resto de la app.

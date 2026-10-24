@@ -39,12 +39,8 @@ import {
   formatTimeShort,
   intensityLabel,
 } from "@/lib/actividades/format";
-import {
-  lapsToLengths,
-  totalLengths,
-  averageSwolf,
-  type SwimLap,
-} from "@/lib/actividades/swim";
+import { largosTotales, swolfMedio } from "@/lib/actividades/largos";
+import { leerDetalleCompleto } from "@/lib/actividades/detalle-queries";
 import { ZoneBars } from "@/components/actividades/zone-bars";
 import {
   StreamsChart,
@@ -64,8 +60,7 @@ import {
   isValidStructure,
   type WorkoutStructure,
 } from "@/lib/workouts/structure";
-import { LapsTable, type LapRow } from "@/components/actividades/laps-table";
-import { SwimLengths } from "@/components/actividades/swim-lengths";
+import { DetalleDelRecorrido } from "@/components/actividades/detalle-del-recorrido";
 import {
   AvisoSoloTrainingPeaks,
   hayNotasDeTrainingPeaks,
@@ -91,7 +86,7 @@ interface DetailRow {
   hr_zone_buckets: ZoneBucket[] | null;
   power_zone_buckets: ZoneBucket[] | null;
   streams: CompactStreams | null;
-  laps: LapRow[] | null;
+  laps: unknown[] | null;
 }
 
 const TODO_EL_DETALLE = [
@@ -176,13 +171,12 @@ async function fetchMatchedStructure(
   return isValidStructure(structure) ? (structure as WorkoutStructure) : null;
 }
 
-type TabKey = "resumen" | "zonas" | "largos" | "vueltas";
+type TabKey = "resumen" | "recorrido" | "zonas";
 
 const TAB_LABELS: Record<TabKey, string> = {
   resumen: "Resumen",
+  recorrido: "Recorrido",
   zonas: "Zonas",
-  largos: "Largos",
-  vueltas: "Vueltas",
 };
 
 export default async function ActivityDetailPage({
@@ -269,13 +263,13 @@ export default async function ActivityDetailPage({
     label: iv.zone != null ? `Z${iv.zone}` : undefined,
   }));
 
-  // Cálculos específicos de natación EN PISCINA (en aguas abiertas no hay largos).
-  const swimLengths = cfg.showSwimLengths
-    ? lapsToLengths(detail?.laps as unknown as SwimLap[] | null, activity.pool_length)
-    : [];
-  const swolfAvg = cfg.showSwimLengths ? averageSwolf(swimLengths) : null;
+  // Lo reconstruido de la serie (mapa, altitud, parciales, vueltas, largos,
+  // marcas y clima): de sus streams o de lo guardado de su .FIT.
+  const datos = await leerDetalleCompleto(await createClient(), activity);
+  const largos = datos.detalle?.largos ?? [];
+  const swolfAvg = cfg.showSwimLengths ? swolfMedio(largos) : null;
   const lengthsCount = cfg.showSwimLengths
-    ? totalLengths(activity.distance_m, activity.pool_length)
+    ? largosTotales(activity.distance_m, activity.pool_length ?? datos.detalle?.piscina_m)
     : null;
 
   const showPower = cfg.showPower && activity.average_watts != null;
@@ -291,25 +285,15 @@ export default async function ActivityDetailPage({
   const hasStreams = !!detail?.streams;
   const hasZonesTab = hasHrZones || hasPowerZones || hasStreams;
 
-  const hasLargosTab = cfg.showSwimLengths && swimLengths.length > 0;
+  const hasRecorridoTab =
+    !!datos.detalle || datos.marcas.distancia.length > 0 || datos.marcas.potencia.length > 0 || !!datos.clima;
 
-  const hasVueltasTab =
-    cfg.showLaps &&
-    !!detail?.laps &&
-    detail.laps.length > 1 &&
-    !cfg.showSwimLengths;
-
-  // Orden por disciplina (los no disponibles se filtran)
-  const orderByDiscipline: TabKey[] =
-    cfg.discipline === "natacion"
-      ? ["resumen", "zonas", "largos"]
-      : ["resumen", "zonas", "vueltas"];
+  const orderByDiscipline: TabKey[] = ["resumen", "recorrido", "zonas"];
 
   const tabAvailable: Record<TabKey, boolean> = {
     resumen: true,
+    recorrido: hasRecorridoTab,
     zonas: hasZonesTab,
-    largos: hasLargosTab,
-    vueltas: hasVueltasTab,
   };
 
   const availableTabs = orderByDiscipline.filter((k) => tabAvailable[k]);
@@ -469,7 +453,7 @@ export default async function ActivityDetailPage({
                         : "border-transparent text-[color:var(--color-fg-muted)] hover:text-[color:var(--color-fg)]",
                     )}
                   >
-                    {TAB_LABELS[k]}
+                    {k === "recorrido" && cfg.showSwimLengths ? "Largos" : TAB_LABELS[k]}
                   </Link>
                 );
               })}
@@ -619,6 +603,14 @@ export default async function ActivityDetailPage({
           </div>
         )}
 
+        {/* EL RECORRIDO → tab «Recorrido» («Largos» en natación): mapa, altitud,
+            clima, marcas, parciales, vueltas y largos; lo que no hay no sale. */}
+        {hasRecorridoTab && (
+          <div className={cn("mb-6", tabClass("recorrido"))}>
+            <DetalleDelRecorrido datos={datos} disciplina={cfg.discipline} />
+          </div>
+        )}
+
         {/* Zonas (FC + potencia) → tab "Zonas".
 
             EL `lg:grid` VA DESPUÉS DE `tabClass` A PROPÓSITO: `cn` es `twMerge`
@@ -701,34 +693,6 @@ export default async function ActivityDetailPage({
             </div>
           </div>
         )}
-
-        {/* Largos de natación → tab "Largos" */}
-        {cfg.showSwimLengths && swimLengths.length > 0 && (
-          <div className={cn("mb-6", tabClass("largos"))}>
-            <SwimLengths rows={swimLengths} />
-          </div>
-        )}
-
-        {/* VUELTAS → tab "Vueltas". En `.pareja` aunque vaya sola: con un solo
-            hijo la tabla se queda en los 2fr de la fila, más cómoda de leer que
-            el lienzo entero. El `consulta` de fuera es para que el reparto lo
-            decida esta caja y no la ventana. */}
-        <div className={styles.consulta}>
-          <div className={styles.pareja}>
-            {cfg.showLaps &&
-              detail?.laps &&
-              detail.laps.length > 1 &&
-              !cfg.showSwimLengths && (
-                <div className={cn("mb-6", tabClass("vueltas"))}>
-                  <LapsTable
-                    laps={detail.laps as LapRow[]}
-                    discipline={cfg.discipline}
-                    title={`Vueltas (${detail.laps.length})`}
-                  />
-                </div>
-              )}
-          </div>
-        </div>
 
         {/* ACCIONES DE PANTALLA — últimas en el DOM, arriba a la derecha en
             escritorio.
