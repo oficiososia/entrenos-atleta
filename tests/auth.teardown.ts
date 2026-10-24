@@ -28,9 +28,9 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import os from "node:os";
 
-const BASE_URL = process.env["E2E_BASE_URL"] ?? "http://localhost:3000";
-const AUTH_DIR = path.resolve(process.cwd(), "tests", ".auth");
-const STORAGE_STATE = path.join(AUTH_DIR, "session.json");
+// La cuenta (y su fichero de sesión) la decide tests/helpers/cuenta.ts; los
+// mensajes de abajo dicen «session.json» por historia: es el fichero de ESA cuenta.
+import { AUTH_DIR, BASE_URL, STORAGE_STATE, conMarcaDeNavegador } from "./helpers/cuenta";
 
 function hasSbCookies(state: { cookies?: Array<{ name: string }> }): boolean {
   return (
@@ -133,7 +133,9 @@ teardown("persist refreshed session", async () => {
 
   try {
     await fs.mkdir(AUTH_DIR, { recursive: true });
-    await fs.writeFile(tmpPath, JSON.stringify(freshState, null, 2), "utf8");
+    // Con la marca de «Seguir en el navegador»: la puerta de instalar no tapa la app.
+    const conMarca = conMarcaDeNavegador(freshState as Parameters<typeof conMarcaDeNavegador>[0]);
+    await fs.writeFile(tmpPath, JSON.stringify(conMarca, null, 2), "utf8");
 
     // Verificación de integridad antes de reemplazar el fichero de destino.
     const written = JSON.parse(await fs.readFile(tmpPath, "utf8")) as {

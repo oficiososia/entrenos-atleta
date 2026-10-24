@@ -1,5 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
-import path from "node:path";
+
+import { BASE_URL, STORAGE_STATE } from "./tests/helpers/cuenta";
 
 /**
  * Playwright config para tests E2E de la app del atleta.
@@ -10,7 +11,8 @@ import path from "node:path";
  * - Viewport por defecto: 390×844 (iPhone 14 Pro — la app es móvil).
  *
  * Auth (project dependencies):
- *   - `setup` corre tests/auth.setup.ts — verifica o regenera session.json.
+ *   - `setup` corre tests/auth.setup.ts — verifica o regenera la sesión de la
+ *     cuenta (por defecto el atleta de prueba: tests/.auth/atleta-prueba.json).
  *   - `chromium` depende de `setup` y reutiliza el storageState.
  *   - `teardown` persiste el storageState rotado por @supabase/ssr al finalizar.
  *
@@ -20,12 +22,8 @@ import path from "node:path";
  *   - Sesión viva (/calendario u otra ruta autenticada) → continúa normalmente.
  */
 
-const STORAGE_STATE = path.resolve(
-  process.cwd(),
-  "tests",
-  ".auth",
-  "session.json",
-);
+// La sesión: la del ATLETA DE PRUEBA (`tests/.auth/atleta-prueba.json`) por
+// defecto, o `session.json` con `E2E_CUENTA=real`. Lo decide tests/helpers/cuenta.ts.
 
 /**
  * LOS TRES ANCHOS DEL REDISEÑO
@@ -82,7 +80,7 @@ export default defineConfig({
   timeout: 60_000,
   expect: { timeout: 5_000 },
   use: {
-    baseURL: process.env["E2E_BASE_URL"] ?? "http://localhost:3000",
+    baseURL: BASE_URL,
     trace: "on-first-retry",
     video: "on-first-retry",
     screenshot: "only-on-failure",
@@ -164,7 +162,7 @@ export default defineConfig({
   ],
   webServer: {
     command: "npm run dev",
-    url: process.env["E2E_BASE_URL"] ?? "http://localhost:3000",
+    url: BASE_URL,
     reuseExistingServer: true,
     timeout: 60_000,
   },
