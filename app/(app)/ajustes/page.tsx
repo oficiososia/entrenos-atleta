@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Activity, ChevronRight, Plug, Settings, UserRound } from "lucide-react";
+import { Activity, ChevronRight, LogOut, Plug, Settings, UserRound } from "lucide-react";
+
+import { logoutAction } from "@/app/(auth)/actions";
 
 import { MainAside, Page } from "@/components/layout/layouts";
 import { requireAthlete } from "@/lib/auth";
@@ -244,6 +246,15 @@ export default async function AjustesPage() {
             <Activity className="size-4 shrink-0 text-[color:var(--color-brand)]" aria-hidden />
             Actividades
           </Link>
+          <form action={logoutAction}>
+            <button
+              type="submit"
+              className="flex min-h-11 w-full items-center gap-3 rounded-lg border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-4 py-3 text-sm font-medium text-[color:var(--color-danger)] transition-colors hover:bg-[color:var(--color-surface-2)]"
+            >
+              <LogOut className="size-4 shrink-0" aria-hidden />
+              Cerrar sesión
+            </button>
+          </form>
         </div>
       </section>
 
