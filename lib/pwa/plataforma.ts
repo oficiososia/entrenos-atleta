@@ -28,8 +28,14 @@ export function estaInstalada(s: { standalone: boolean; navigatorStandalone?: bo
   return s.standalone || s.navigatorStandalone === true;
 }
 
-/** Rutas donde la puerta de instalar NO se pone (se abren desde dentro, p. ej. en otra pestaña). */
-const SIN_PUERTA = ["/privacidad"];
+/**
+ * Rutas donde la puerta de instalar NO se pone: `/privacidad` se abre desde
+ * dentro en otra pestaña; `/poner-contrasena` y `/auth` son adonde lleva el
+ * correo de la invitación o de la recuperación, que abre el NAVEGADOR (en iOS
+ * la app instalada no comparte sus cookies): la contraseña se pone ahí y luego
+ * se entra con ella en la app.
+ */
+const SIN_PUERTA = ["/privacidad", "/poner-contrasena", "/auth"];
 
 export function rutaConPuerta(pathname: string): boolean {
   return !SIN_PUERTA.some((r) => pathname === r || pathname.startsWith(`${r}/`));

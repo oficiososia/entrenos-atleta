@@ -58,16 +58,15 @@ export default function LoginPage() {
       </Button>
 
       <p className="text-sm text-[color:var(--color-fg-muted)]">
-        ¿Aún no tienes cuenta?{" "}
         <Link
-          href="/register"
+          href="/recuperar"
           // La zona pulsable era de 18 px de alto: en un móvil es un objetivo
           // que se falla. `py-3 -my-3` la sube a 44 px SIN mover el texto de
           // sitio (el margen negativo devuelve el espacio que añade el
           // relleno), así la frase sigue leyéndose como una sola línea.
           className="-my-3 inline-flex min-h-11 items-center py-3 font-medium text-[color:var(--color-brand)] underline-offset-4 hover:underline"
         >
-          Regístrate
+          He olvidado mi contraseña
         </Link>
       </p>
     </form>

@@ -36,4 +36,9 @@ describe("rutaConPuerta", () => {
     expect(rutaConPuerta("/privacidad/actividades")).toBe(false);
     expect(rutaConPuerta("/privacidades")).toBe(true);
   });
+  it("el correo de la invitación o la recuperación tampoco (se pone la contraseña en el navegador)", () => {
+    expect(rutaConPuerta("/poner-contrasena")).toBe(false);
+    expect(rutaConPuerta("/auth/confirm")).toBe(false);
+    expect(rutaConPuerta("/recuperar")).toBe(true);
+  });
 });

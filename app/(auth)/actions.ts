@@ -1,6 +1,9 @@
 "use server";
 
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { createClient as createSupabaseClient } from "@supabase/supabase-js";
+
 import { createClient } from "@/lib/supabase/server";
 
 export async function loginAction(_: unknown, formData: FormData) {
@@ -15,35 +18,33 @@ export async function loginAction(_: unknown, formData: FormData) {
   redirect("/");
 }
 
-export async function registerAction(_: unknown, formData: FormData) {
-  const email = String(formData.get("email") ?? "").trim();
-  const password = String(formData.get("password") ?? "");
-  if (!email || !password) {
-    return { error: "Email y contraseña son obligatorios." };
-  }
-  if (password.length < 8) {
-    return { error: "La contraseña debe tener al menos 8 caracteres." };
-  }
-
-  const supabase = await createClient();
-
-  // Pre-chequeo: el email debe corresponder a un atleta sin vincular
-  const { data: canRegister, error: rpcError } = await supabase.rpc(
-    "athlete_can_register",
-    { p_email: email },
-  );
-  if (rpcError) return { error: rpcError.message };
-  if (!canRegister) {
-    return {
-      error:
-        "Tu email no está dado de alta por ningún entrenador. Pídele que te añada como atleta antes de registrarte.",
-    };
-  }
-
-  const { error } = await supabase.auth.signUp({ email, password });
-  if (error) return { error: error.message };
-
-  redirect("/");
+/**
+ * «He olvidado mi contraseña»: Auth manda el correo de recuperación, que vuelve
+ * por `/auth/confirm` a `/poner-contrasena`. La respuesta es la misma haya o no
+ * cuenta con ese correo (no se puede averiguar quién es atleta). Con el alta
+ * pública cerrada, nadie crea aquí su cuenta: la crea el servidor al verificar
+ * el entrenador su alta (`lib/altas/acceso.ts`).
+ *
+ * Con el flujo IMPLÍCITO y no PKCE: el correo se abre en el navegador del
+ * móvil y la petición puede salir de la app instalada, que en iOS no comparte
+ * cookies con él; con PKCE el enlace exigiría el verificador guardado en la
+ * app y diría «caducado». Así la sesión vuelve en el fragmento del enlace y la
+ * recoge `/poner-contrasena` (`lib/supabase/enlace-de-correo.ts`).
+ */
+export async function recuperarAction(_: unknown, formData: FormData): Promise<{ error?: string; enviado?: boolean }> {
+  const email = String(formData.get("email") ?? "").trim().slice(0, 200);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "Escribe tu email." };
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "";
+  const proto = h.get("x-forwarded-proto") ?? (/^(localhost|127\.0\.0\.1)(:|$)/.test(host) ? "http" : "https");
+  const base = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") || `${proto}://${host}`;
+  const supabase = createSupabaseClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
+    auth: { flowType: "implicit", persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  });
+  const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${base}/auth/confirm` });
+  if (error && error.status === 429) return { error: "Espera un poco antes de pedir otro." };
+  if (error) console.error("[recuperar]", error.code ?? error.message);
+  return { enviado: true };
 }
 
 export async function logoutAction() {
