@@ -27,6 +27,9 @@ import { exigenciaPrincipal, type Exigencia } from "@/lib/rutas/exigencia";
 import { Page } from "@/components/layout/layouts";
 import { GoalCard } from "@/components/agenda/goal-card";
 import { AvisoMiSemana } from "@/components/hoy/aviso-mi-semana";
+import { AvisoIntegraciones } from "@/components/hoy/aviso-integraciones";
+import { leerIntegraciones } from "@/lib/integraciones/leer";
+import { sinNingunaConexion } from "@/lib/integraciones/pasos";
 import { BannerDondeEntrenar } from "@/components/hoy/banner-donde-entrenar";
 import { buildHoyView } from "@/components/hoy/view-model";
 import { HoyScreen } from "@/components/hoy/hoy-screen";
@@ -86,6 +89,13 @@ async function HoyContent({ filterDate }: { filterDate: string | null }) {
 
   const todayIso = computeTodayIso();
   const weekIsos = weekIsosOf(todayIso);
+  // En paralelo con la carga del día. Si falla, no hay aviso: no se le insiste
+  // a nadie por un fallo de lectura.
+  const integraciones = leerIntegraciones().catch((e: unknown) => {
+    unstable_rethrow(e);
+    console.error("[HoyPage] integraciones", e);
+    return null;
+  });
 
   let loaded: Loaded;
   try {
@@ -141,6 +151,7 @@ async function HoyContent({ filterDate }: { filterDate: string | null }) {
       {/* Antes que nada: si el plan se esta calculando con horas inventadas,
           eso importa mas que cualquier otra cosa de la pantalla. */}
       <AvisoMiSemana faltanHoras={faltanHorasObjetivo(athlete)} />
+      <AvisoIntegraciones mostrar={await mostrarAvisoIntegraciones(integraciones)} />
 
       {nextA && <GoalCard nextA={nextA} todayIso={todayIso} />}
 
@@ -156,6 +167,13 @@ async function HoyContent({ filterDate }: { filterDate: string | null }) {
       )}
     </Page>
   );
+}
+
+async function mostrarAvisoIntegraciones(
+  p: Promise<Awaited<ReturnType<typeof leerIntegraciones>> | null>,
+): Promise<boolean> {
+  const r = await p;
+  return r ? sinNingunaConexion(r.entrada) : false;
 }
 
 /**

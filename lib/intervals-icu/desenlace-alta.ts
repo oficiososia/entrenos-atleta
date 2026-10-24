@@ -3,7 +3,7 @@
  * que el atleta entienda. PURO (sin red, sin BD, sin sesión).
  *
  * ── EL AGUJERO QUE ESTO TAPA (medido el 2026-08-29) ─────────────────────────
- * Las dos rutas del OAuth redirigen SIEMPRE a `/ajustes` con el desenlace en la
+ * Las dos rutas del OAuth redirigen SIEMPRE (desde el 24-oct a `/integraciones`; antes a `/ajustes`) con el desenlace en la
  * URL — `?icu=conectado`, `?icu=fallo-token`, `?icu=denegado`… ocho valores
  * distintos, escritos uno a uno y con cuidado. Y **`/ajustes` no leía el
  * parámetro**: los ocho se tiraban.

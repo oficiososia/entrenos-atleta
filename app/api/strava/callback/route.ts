@@ -4,6 +4,8 @@ import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { exchangeCode } from "@/lib/strava/oauth";
 import { requireUser } from "@/lib/auth";
+import { destinoVueltaStrava } from "@/lib/integraciones/pasos";
+import { STRAVA_VUELTA_COOKIE } from "@/app/api/strava/authorize/route";
 
 const STATE_COOKIE = "strava_oauth_state";
 
@@ -16,22 +18,29 @@ export async function GET(request: NextRequest) {
   const state = url.searchParams.get("state");
   const error = url.searchParams.get("error");
 
+  const cookieStore = await cookies();
+  // `/strava` o `/integraciones`, según desde dónde se pulsó «Conectar».
+  const vuelta =
+    cookieStore.get(STRAVA_VUELTA_COOKIE)?.value === "/integraciones"
+      ? destinoVueltaStrava("integraciones")
+      : destinoVueltaStrava(null);
+  cookieStore.delete(STRAVA_VUELTA_COOKIE);
+
   if (error) {
-    return NextResponse.redirect(new URL(`/strava?error=${error}`, url.origin));
+    return NextResponse.redirect(new URL(`${vuelta}?error=${error}`, url.origin));
   }
   if (!code || !state) {
     return NextResponse.redirect(
-      new URL(`/strava?error=missing_params`, url.origin),
+      new URL(`${vuelta}?error=missing_params`, url.origin),
     );
   }
 
-  const cookieStore = await cookies();
   const expectedState = cookieStore.get(STATE_COOKIE)?.value;
   cookieStore.delete(STATE_COOKIE);
 
   if (!expectedState || expectedState !== state) {
     return NextResponse.redirect(
-      new URL(`/strava?error=bad_state`, url.origin),
+      new URL(`${vuelta}?error=bad_state`, url.origin),
     );
   }
 
@@ -41,7 +50,7 @@ export async function GET(request: NextRequest) {
   } catch (e) {
     console.error("[strava.callback] exchange:", e);
     return NextResponse.redirect(
-      new URL(`/strava?error=exchange_failed`, url.origin),
+      new URL(`${vuelta}?error=exchange_failed`, url.origin),
     );
   }
 
@@ -57,9 +66,9 @@ export async function GET(request: NextRequest) {
   if (rpcErr) {
     console.error("[strava.callback] save:", rpcErr);
     return NextResponse.redirect(
-      new URL(`/strava?error=save_failed`, url.origin),
+      new URL(`${vuelta}?error=save_failed`, url.origin),
     );
   }
 
-  return NextResponse.redirect(new URL(`/strava?connected=1`, url.origin));
+  return NextResponse.redirect(new URL(`${vuelta}?connected=1`, url.origin));
 }

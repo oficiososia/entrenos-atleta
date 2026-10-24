@@ -1,14 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Activity, ChevronRight, Settings, UserRound } from "lucide-react";
+import { Activity, ChevronRight, Plug, Settings, UserRound } from "lucide-react";
 
 import { MainAside, Page } from "@/components/layout/layouts";
 import { requireAthlete } from "@/lib/auth";
-import { getIntervalsIcuStatus } from "@/lib/intervals-icu/status";
-import { icuOAuthDisponible } from "@/lib/intervals-icu/oauth";
-import { avisoDeAlta } from "@/lib/intervals-icu/desenlace-alta";
+import { leerIntegraciones } from "@/lib/integraciones/leer";
+import { ETIQUETA_ESTADO, estadoDeServicios } from "@/lib/integraciones/pasos";
 import { NotificationOptIn } from "@/components/notifications/notification-opt-in";
-import { IntervalsIcuStatusCard } from "@/components/intervals-icu/status-card";
 import { InstallCard } from "@/components/pwa/install-card";
 import { VERSION_APP } from "@/lib/pwa/version";
 
@@ -17,8 +15,8 @@ export const metadata: Metadata = {
 };
 
 /**
- * Ajustes del atleta: cómo recibir los entrenos en el reloj (intervals.icu),
- * cómo instalar la app y el opt-in de avisos push (M5) — el hogar natural de
+ * Ajustes del atleta: la entrada a «Integraciones» (Strava e intervals.icu, el
+ * asistente vive en `/integraciones` desde el 24-oct), cómo instalar la app y el opt-in de avisos push (M5) — el hogar natural de
  * futuras preferencias.
  *
  * Enlazada desde la navegación (`components/layout/nav-config.ts`): antes solo
@@ -61,8 +59,9 @@ export const metadata: Metadata = {
  * ─────────────────────────────────────────────────────────────────────────
  * EL REPARTO DE AHORA, Y LA RESTRICCIÓN QUE LO DECIDE
  * ─────────────────────────────────────────────────────────────────────────
- *  · PRINCIPAL (746px a 1440) — «Mi perfil», la tarjeta de intervals.icu y
- *    «Instala la app». Las tres son piezas con PASOS y ESTADO: la de
+ *  · PRINCIPAL (746px a 1440) — «Mi perfil», la fila de «Integraciones» (hasta
+ *    el 24-oct era la tarjeta entera de intervals.icu, que pasó al asistente de
+ *    `/integraciones`) y «Instala la app». Las tres son piezas con PASOS y ESTADO: la de
  *    intervals decide si el entreno llega al reloj, y la de instalar lleva dos
  *    listas numeradas («Toca Compartir en la barra del navegador») que en
  *    373px se partían en dos renglones cada una. En 746px caben de una línea.
@@ -98,20 +97,12 @@ export const metadata: Metadata = {
  * `gap-6` del raíl derecho, ahora los pone ella con un `mt-6` que vale igual
  * a los tres anchos.
  */
-export default async function AjustesPage({
-  searchParams,
-}: {
-  /**
-   * `?icu=…` — cómo acabó el alta de intervals.icu. Lo escriben las dos rutas
-   * del OAuth al devolver aquí, y hasta el 2026-08-29 nadie lo leía: el atleta
-   * volvía de autorizar y no veía ni un «listo» ni un «no ha podido ser».
-   */
-  searchParams: Promise<{ icu?: string }>;
-}) {
+export default async function AjustesPage() {
   // Puerta de sesión coherente con el resto de la app (redirige si procede).
   await requireAthlete();
-  const { icu } = await searchParams;
-  const intervalsIcu = await getIntervalsIcuStatus();
+  const { entrada } = await leerIntegraciones();
+  // Sin los «Ya lo he hecho» del navegador: aquí solo cuenta lo detectado.
+  const estados = estadoDeServicios({ ...entrada, marcados: new Set() });
 
   return (
     <Page>
@@ -184,16 +175,25 @@ export default async function AjustesPage({
             />
           </Link>
 
-          <IntervalsIcuStatusCard
-            configured={intervalsIcu.configured}
-            icuAthleteId={intervalsIcu.icuAthleteId}
-            hasToken={intervalsIcu.hasToken}
-            conectadas={intervalsIcu.estado?.conectadas ?? null}
-            llegaAlDispositivo={intervalsIcu.estado?.llegaAlDispositivo ?? false}
-            platformsCheckedAt={intervalsIcu.platformsCheckedAt}
-            oauthDisponible={icuOAuthDisponible()}
-            desenlace={avisoDeAlta(icu)}
-          />
+          <Link
+            href="/integraciones"
+            className="flex items-center gap-3 rounded-xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-4 transition-colors hover:border-[color:var(--color-fg-subtle)]"
+          >
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[color:var(--color-brand-soft)] text-[color:var(--color-brand)]">
+              <Plug className="size-4.5" aria-hidden />
+            </span>
+            <span className="flex min-w-0 flex-col">
+              <span className="text-sm font-medium text-[color:var(--color-fg)]">Integraciones</span>
+              <span className="text-xs text-[color:var(--color-fg-muted)]">
+                intervals.icu: {ETIQUETA_ESTADO[estados.intervals].toLowerCase()} · Strava:{" "}
+                {ETIQUETA_ESTADO[estados.strava].toLowerCase()}
+              </span>
+            </span>
+            <ChevronRight
+              className="ml-auto size-4 shrink-0 text-[color:var(--color-fg-subtle)] sm:ml-0"
+              aria-hidden
+            />
+          </Link>
 
           {/* Va justo antes del opt-in de avisos —que es el primer bloque de la
               columna de al lado, y por tanto el siguiente en el orden de

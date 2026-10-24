@@ -1,0 +1,579 @@
+"use client";
+
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import { useRouter } from "next/navigation";
+import {
+  ArrowLeft,
+  Check,
+  CheckCircle2,
+  ExternalLink,
+  PartyPopper,
+  Unplug,
+  Watch,
+  Zap,
+} from "lucide-react";
+
+import { Badge } from "@/components/ui/badge";
+import { buttonClassName } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import {
+  ETIQUETA_ESTADO,
+  STRAVA_AUTHORIZE_DESDE_INTEGRACIONES,
+  estadoDeServicios,
+  indicePasoActual,
+  parsearMarcados,
+  pasosDeIntegraciones,
+  type EntradaIntegraciones,
+  type EstadoServicio,
+  type Paso,
+  type PasoId,
+  type Servicio,
+} from "@/lib/integraciones/pasos";
+
+import styles from "./asistente.module.css";
+
+/**
+ * El asistente de «Integraciones»: un paso por pantalla, con su barra de
+ * progreso, una frase que dice qué va a ver al otro lado y qué pulsar, y un
+ * botón grande que le lleva a la página exacta. Lo pidió el entrenador el
+ * 24-oct: «que abra la página diciendo "ahora entrarás a esta página y tienes
+ * que hacer esto", y pulsen el botón y les lleve».
+ *
+ * AL VOLVER A LA APP sigue en el siguiente paso:
+ *  - Strava y el OAuth de intervals.icu vuelven solos (callback a esta ruta) y
+ *    el paso queda detectado.
+ *  - Lo que pasa DENTRO de intervals.icu no se puede ver sin permiso: al volver
+ *    (`visibilitychange`) se refresca lo detectable y, si sigue sin poderse
+ *    saber, el botón grande pasa a ser «Ya lo he hecho».
+ *
+ * Lo marcado a mano se guarda en el navegador (es comodidad, no verdad): el
+ * estado de cada servicio sale SIEMPRE de lo detectado (`estadoDeServicios`).
+ * La lógica vive pura en `lib/integraciones/pasos.ts`, con sus tests.
+ */
+
+/** iPad táctil (≥1024px, sin hover): el `sm` del botón baja a 32px en `lg:`; aquí no. */
+const DIANA = "lg:h-11 lg:min-w-11 lg:text-sm";
+
+const CLAVE = (athleteId: string) => `integraciones:v1:${athleteId}`;
+
+interface Guardado {
+  marcados: PasoId[];
+  abiertos: PasoId[];
+}
+
+function leer(athleteId: string): {
+  marcados: Set<PasoId>;
+  abiertos: Set<PasoId>;
+} {
+  try {
+    const raw = window.localStorage.getItem(CLAVE(athleteId));
+    if (!raw) return { marcados: new Set(), abiertos: new Set() };
+    const v = JSON.parse(raw) as Partial<Guardado>;
+    return {
+      marcados: parsearMarcados(JSON.stringify(v.marcados ?? [])),
+      abiertos: parsearMarcados(JSON.stringify(v.abiertos ?? [])),
+    };
+  } catch {
+    return { marcados: new Set(), abiertos: new Set() };
+  }
+}
+
+function guardar(
+  athleteId: string,
+  marcados: Set<PasoId>,
+  abiertos: Set<PasoId>,
+) {
+  try {
+    const v: Guardado = { marcados: [...marcados], abiertos: [...abiertos] };
+    window.localStorage.setItem(CLAVE(athleteId), JSON.stringify(v));
+  } catch {
+    // Modo privado o almacenamiento bloqueado: el asistente sigue funcionando,
+    // solo que no recuerda los «Ya lo he hecho» entre visitas.
+  }
+}
+
+export interface AsistenteIntegracionesProps {
+  athleteId: string;
+  entrada: Omit<EntradaIntegraciones, "marcados">;
+  /** Detalle de la fila de intervals.icu cuando el entrenador ya le tiene. */
+  icuAthleteId: string | null;
+  /** Avisos de vuelta (Strava `?connected`/`?error`, intervals `?icu=`), ya pintados. */
+  avisos?: React.ReactNode;
+}
+
+const sinSuscripcion = () => () => {};
+
+/**
+ * Solo en el cliente: lo marcado vive en el navegador, y pintar en el servidor
+ * el paso 1 para saltar al 3 al hidratar sería un parpadeo en cada visita.
+ */
+export function AsistenteIntegraciones(props: AsistenteIntegracionesProps) {
+  const enCliente = useSyncExternalStore(
+    sinSuscripcion,
+    () => true,
+    () => false,
+  );
+  if (!enCliente) {
+    return (
+      <div className="flex flex-col gap-6" aria-busy="true">
+        {props.avisos}
+        <div className="h-72 rounded-2xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)]" />
+      </div>
+    );
+  }
+  return <Asistente {...props} />;
+}
+
+function Asistente({
+  athleteId,
+  entrada,
+  icuAthleteId,
+  avisos,
+}: AsistenteIntegracionesProps) {
+  const router = useRouter();
+  const [inicial] = useState(() => leer(athleteId));
+  const [marcados, setMarcados] = useState<Set<PasoId>>(inicial.marcados);
+  const [abiertos, setAbiertos] = useState<Set<PasoId>>(inicial.abiertos);
+  /** `null` = seguir el primer paso pendiente; un número = el atleta navegó. */
+  const [vista, setVista] = useState<number | null>(null);
+  const [dir, setDir] = useState<"adelante" | "atras">("adelante");
+
+  // Al volver de intervals.icu o de Strava a la app: refrescar lo detectable.
+  useEffect(() => {
+    const alVolver = () => {
+      if (document.visibilityState === "visible") router.refresh();
+    };
+    document.addEventListener("visibilitychange", alVolver);
+    return () => document.removeEventListener("visibilitychange", alVolver);
+  }, [router]);
+
+  const pasos = useMemo(
+    () => pasosDeIntegraciones({ ...entrada, marcados }),
+    [entrada, marcados],
+  );
+  const actual = indicePasoActual(pasos);
+  const indice = Math.min(vista ?? actual, pasos.length);
+  const paso: Paso | undefined = pasos[indice];
+  const estados = estadoDeServicios({ ...entrada, marcados });
+  const hechos = pasos.filter((p) => p.hecho).length;
+
+  const persistir = useCallback(
+    (m: Set<PasoId>, a: Set<PasoId>) => {
+      setMarcados(m);
+      setAbiertos(a);
+      guardar(athleteId, m, a);
+    },
+    [athleteId],
+  );
+
+  function irA(i: number) {
+    setDir(i < indice ? "atras" : "adelante");
+    setVista(i);
+  }
+
+  function marcar(id: PasoId) {
+    const m = new Set(marcados).add(id);
+    persistir(m, abiertos);
+    setDir("adelante");
+    setVista(null); // vuelve a seguir al primer pendiente
+  }
+
+  function desmarcar(id: PasoId) {
+    const m = new Set(marcados);
+    m.delete(id);
+    persistir(m, abiertos);
+  }
+
+  function abrir(id: PasoId) {
+    persistir(marcados, new Set(abiertos).add(id));
+  }
+
+  return (
+    <div className="flex flex-col gap-6">
+      {avisos}
+
+      {/* PROGRESO: barra + un punto por paso (cada punto lleva a su paso). */}
+      <div className="flex flex-col gap-3">
+        <div className="flex items-center justify-between text-sm">
+          <span className="font-medium text-[color:var(--color-fg)]">
+            {indice < pasos.length
+              ? `Paso ${indice + 1} de ${pasos.length}`
+              : "Todo listo"}
+          </span>
+          <span className="text-[color:var(--color-fg-muted)]">
+            {hechos} de {pasos.length} hechos
+          </span>
+        </div>
+        <div
+          className="h-2 overflow-hidden rounded-full bg-[color:var(--color-surface-2)]"
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={pasos.length}
+          aria-valuenow={hechos}
+          aria-label="Pasos hechos"
+        >
+          <div
+            className={styles.barra}
+            style={{ width: `${(hechos / pasos.length) * 100}%` }}
+          />
+        </div>
+        <ol className="flex flex-wrap gap-2" aria-label="Pasos">
+          {pasos.map((p, i) => (
+            <li key={p.id}>
+              <button
+                type="button"
+                onClick={() => irA(i)}
+                aria-current={i === indice ? "step" : undefined}
+                aria-label={`${p.titulo}${p.hecho ? " (hecho)" : ""}`}
+                className={cn(
+                  "flex size-11 cursor-pointer items-center justify-center rounded-full border text-sm font-semibold transition-colors",
+                  i === indice
+                    ? "border-[color:var(--color-brand)] bg-[color:var(--color-brand)] text-white"
+                    : p.hecho
+                      ? "border-[color:var(--color-success)]/40 bg-[color:var(--color-success)]/10 text-[color:var(--color-success-text)]"
+                      : "border-[color:var(--color-border)] bg-[color:var(--color-surface)] text-[color:var(--color-fg-muted)]",
+                )}
+              >
+                {p.hecho && i !== indice ? (
+                  <Check className="size-4" aria-hidden />
+                ) : (
+                  i + 1
+                )}
+              </button>
+            </li>
+          ))}
+        </ol>
+      </div>
+
+      {/* EL PASO. `key` fuerza el montaje y con él la animación de entrada. El
+          `overflow-x-clip` es para que el deslizamiento (28px) no abra un
+          scroll horizontal en el móvil mientras entra. */}
+      <div className="overflow-x-clip">
+        <section
+          key={paso?.id ?? "listo"}
+          className={cn(
+            "rounded-2xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-5 sm:p-6",
+            styles.paso,
+          )}
+          data-dir={dir}
+          aria-live="polite"
+        >
+          {paso ? (
+            <PasoActual
+              paso={paso}
+              abierto={abiertos.has(paso.id)}
+              onAbrir={() => abrir(paso.id)}
+              onMarcar={() => marcar(paso.id)}
+              onDesmarcar={() => desmarcar(paso.id)}
+              onSiguiente={() => irA(Math.min(indice + 1, pasos.length))}
+              onAtras={indice > 0 ? () => irA(indice - 1) : null}
+            />
+          ) : (
+            <Listo onAtras={() => irA(pasos.length - 1)} />
+          )}
+        </section>
+      </div>
+
+      {/* EL ESTADO, una fila por servicio: lo detectado, nunca lo marcado. */}
+      <section className="flex flex-col gap-2">
+        <h2 className="text-xs font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
+          Tus conexiones
+        </h2>
+        <FilaServicio
+          servicio="intervals"
+          estado={estados.intervals}
+          detalle={
+            estados.intervals === "conectado"
+              ? entrada.icu.llegaAlDispositivo
+                ? "Tu entrenador te publica la semana y te baja al reloj."
+                : `Tu entrenador ya te tiene enlazado${icuAthleteId ? ` (${icuAthleteId})` : ""}.`
+              : estados.intervals === "pendiente"
+                ? "Lo has hecho tú; falta que tu entrenador te enlace."
+                : "Así te llegan los entrenos al reloj."
+          }
+          accion={
+            estados.intervals === "conectado" ? null : (
+              <button
+                type="button"
+                onClick={() =>
+                  irA(
+                    Math.max(
+                      0,
+                      pasos.findIndex((p) => p.servicio === "intervals"),
+                    ),
+                  )
+                }
+                className={buttonClassName({ variant: "outline", size: "sm", className: DIANA })}
+              >
+                Ver pasos
+              </button>
+            )
+          }
+        />
+        <FilaServicio
+          servicio="strava"
+          estado={estados.strava}
+          detalle={
+            estados.strava === "conectado"
+              ? "Tus actividades llegan solas."
+              : estados.strava === "sin-comprobar"
+                ? "No hemos podido comprobarlo ahora."
+                : "Para que tus actividades lleguen solas."
+          }
+          accion={
+            estados.strava === "conectado" ? (
+              <form
+                action="/api/strava/disconnect?volver=integraciones"
+                method="POST"
+              >
+                <button
+                  type="submit"
+                  className={buttonClassName({ variant: "ghost", size: "sm", className: DIANA })}
+                >
+                  <Unplug className="size-4" aria-hidden />
+                  Desconectar
+                </button>
+              </form>
+            ) : (
+              <a
+                href={STRAVA_AUTHORIZE_DESDE_INTEGRACIONES}
+                className={buttonClassName({ variant: "outline", size: "sm", className: DIANA })}
+              >
+                Conectar
+              </a>
+            )
+          }
+        />
+      </section>
+    </div>
+  );
+}
+
+const SERVICIO: Record<
+  Servicio,
+  { nombre: string; Icono: typeof Watch; color: string }
+> = {
+  intervals: {
+    nombre: "intervals.icu",
+    Icono: Watch,
+    color: "var(--color-brand)",
+  },
+  strava: { nombre: "Strava", Icono: Zap, color: "var(--color-strava)" },
+};
+
+function PasoActual({
+  paso,
+  abierto,
+  onAbrir,
+  onMarcar,
+  onDesmarcar,
+  onSiguiente,
+  onAtras,
+}: {
+  paso: Paso;
+  abierto: boolean;
+  onAbrir: () => void;
+  onMarcar: () => void;
+  onDesmarcar: () => void;
+  onSiguiente: () => void;
+  onAtras: (() => void) | null;
+}) {
+  const { nombre, Icono, color } = SERVICIO[paso.servicio];
+  // Ya abrió la página de fuera y no podemos detectarlo: lo grande es «Ya lo he hecho».
+  const tocaConfirmar = abierto && !paso.hecho && paso.boton.externo;
+
+  const enlace = (
+    <a
+      href={paso.boton.href}
+      {...(paso.boton.externo
+        ? { target: "_blank", rel: "noopener noreferrer", onClick: onAbrir }
+        : {})}
+      className={cn(
+        buttonClassName({
+          variant: tocaConfirmar || paso.hecho ? "outline" : "brand",
+          size: "lg",
+        }),
+        "h-14 w-full text-base",
+      )}
+    >
+      {tocaConfirmar ? "Abrir otra vez" : paso.boton.etiqueta}
+      {paso.boton.externo ? (
+        <ExternalLink className="size-4" aria-hidden />
+      ) : null}
+    </a>
+  );
+
+  return (
+    <div className="flex flex-col gap-4">
+      <p
+        className="flex items-center gap-2 text-sm font-medium"
+        style={{ color }}
+      >
+        <Icono className="size-4" aria-hidden />
+        {nombre}
+      </p>
+      <div className="flex flex-col gap-2">
+        <h2 className="text-xl font-semibold text-[color:var(--color-fg)]">
+          {paso.titulo}
+        </h2>
+        <p className="text-base text-[color:var(--color-fg-muted)] sm:max-w-[var(--layout-measure-desc)]">
+          {paso.frase}
+        </p>
+      </div>
+
+      {paso.hecho ? (
+        <p
+          className={cn(
+            "flex items-center gap-2 text-sm text-[color:var(--color-success-text)]",
+            styles.hecho,
+          )}
+        >
+          <CheckCircle2 className="size-5 shrink-0" aria-hidden />
+          {paso.detectado
+            ? "Hecho: lo hemos comprobado."
+            : "Lo has marcado como hecho."}
+        </p>
+      ) : null}
+
+      <div className="flex flex-col gap-2">
+        {tocaConfirmar ? (
+          <button
+            type="button"
+            onClick={onMarcar}
+            className={cn(
+              buttonClassName({ variant: "brand", size: "lg" }),
+              "h-14 w-full text-base",
+            )}
+          >
+            <Check className="size-5" aria-hidden />
+            Ya lo he hecho
+          </button>
+        ) : null}
+        {enlace}
+        {paso.hecho ? (
+          <button
+            type="button"
+            onClick={onSiguiente}
+            className={cn(
+              buttonClassName({ variant: "brand", size: "lg" }),
+              "h-14 w-full text-base",
+            )}
+          >
+            Siguiente
+          </button>
+        ) : null}
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        {onAtras ? (
+          <button
+            type="button"
+            onClick={onAtras}
+            className={buttonClassName({ variant: "ghost", size: "sm", className: DIANA })}
+          >
+            <ArrowLeft className="size-4" aria-hidden />
+            Atrás
+          </button>
+        ) : (
+          <span />
+        )}
+        {!paso.hecho && !tocaConfirmar ? (
+          <button
+            type="button"
+            onClick={onMarcar}
+            className={buttonClassName({ variant: "ghost", size: "sm", className: DIANA })}
+          >
+            {paso.secundario}
+          </button>
+        ) : null}
+        {paso.marcado && !paso.detectado ? (
+          <button
+            type="button"
+            onClick={onDesmarcar}
+            className={buttonClassName({ variant: "ghost", size: "sm", className: DIANA })}
+          >
+            Aún no lo he hecho
+          </button>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+function Listo({ onAtras }: { onAtras: () => void }) {
+  return (
+    <div className="flex flex-col items-center gap-3 py-2 text-center">
+      <span
+        className={cn(
+          "flex size-14 items-center justify-center rounded-full bg-[color:var(--color-success)]/15 text-[color:var(--color-success-text)]",
+          styles.pop,
+        )}
+      >
+        <PartyPopper className="size-7" aria-hidden />
+      </span>
+      <h2 className="text-xl font-semibold text-[color:var(--color-fg)]">
+        Has terminado los pasos
+      </h2>
+      <p className="text-base text-[color:var(--color-fg-muted)]">
+        Abajo ves qué está ya conectado.
+      </p>
+      <button
+        type="button"
+        onClick={onAtras}
+        className={buttonClassName({ variant: "ghost", size: "sm", className: DIANA })}
+      >
+        <ArrowLeft className="size-4" aria-hidden />
+        Repasar los pasos
+      </button>
+    </div>
+  );
+}
+
+const TONO: Record<EstadoServicio, "success" | "warning" | "neutral"> = {
+  conectado: "success",
+  pendiente: "warning",
+  no: "neutral",
+  "sin-comprobar": "neutral",
+};
+
+function FilaServicio({
+  servicio,
+  estado,
+  detalle,
+  accion,
+}: {
+  servicio: Servicio;
+  estado: EstadoServicio;
+  detalle: string;
+  accion: React.ReactNode;
+}) {
+  const { nombre, Icono, color } = SERVICIO[servicio];
+  return (
+    <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-4">
+      <span
+        className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-[color:var(--color-surface-2)]"
+        style={{ color }}
+      >
+        <Icono className="size-5" aria-hidden />
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="flex flex-wrap items-center gap-2">
+          <span className="text-sm font-medium text-[color:var(--color-fg)]">
+            {nombre}
+          </span>
+          <Badge tone={TONO[estado]}>{ETIQUETA_ESTADO[estado]}</Badge>
+        </span>
+        <span className="text-xs text-[color:var(--color-fg-muted)]">
+          {detalle}
+        </span>
+      </span>
+      {accion}
+    </div>
+  );
+}

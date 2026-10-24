@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 
 import { getCurrentAthlete } from "@/lib/auth";
-import { createClient } from "@/lib/supabase/server";
+import { getStravaStatus, STRAVA_ERROR_MESSAGES } from "@/lib/strava/status";
 import { Deck, Page } from "@/components/layout/layouts";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -35,39 +35,6 @@ import {
   getAthleteStatsForAthlete,
   getPmcForecastForAthlete,
 } from "@/lib/strava/cached-queries";
-
-interface StatusRow {
-  connected: boolean;
-  strava_athlete_id: number | null;
-  connected_at: string | null;
-  scope: string | null;
-}
-
-/**
- * `null` = la consulta FALLÓ. No se puede traducir en «no conectado»: le
- * pondría el botón de conectar a quien ya lo está, y conectar otra vez no
- * arregla un timeout.
- */
-async function getStatus(): Promise<StatusRow | null> {
-  const supabase = await createClient();
-  const { data, error } = await supabase.rpc("strava_status");
-  if (error) {
-    console.error("[strava.page] strava_status", error);
-    return null;
-  }
-  const row = (data ?? [])[0] as StatusRow | undefined;
-  return (
-    row ?? { connected: false, strava_athlete_id: null, connected_at: null, scope: null }
-  );
-}
-
-const ERROR_MESSAGES: Record<string, string> = {
-  missing_params: "Faltaron parametros en la respuesta de Strava.",
-  bad_state: "El estado de seguridad no coincide. Vuelve a intentarlo.",
-  exchange_failed: "No se pudo intercambiar el codigo con Strava.",
-  save_failed: "No se pudo guardar la conexion. Intentalo de nuevo.",
-  access_denied: "Cancelaste la autorizacion en Strava.",
-};
 
 function groupByDay<T extends { start_date_local: string }>(items: T[]) {
   const map = new Map<string, T[]>();
@@ -150,7 +117,7 @@ export default async function StravaPage({
   }>;
 }) {
   const params = await searchParams;
-  const status = await getStatus();
+  const status = await getStravaStatus();
   if (!status) {
     return (
       <Page>
@@ -192,7 +159,7 @@ export default async function StravaPage({
   const sportCounts = countByFilter(activities);
   const activeFilterMeta = SPORT_FILTERS.find((f) => f.key === sportFilter);
   const errorMsg = params.error
-    ? (ERROR_MESSAGES[params.error] ?? `Error: ${params.error}`)
+    ? (STRAVA_ERROR_MESSAGES[params.error] ?? `Error: ${params.error}`)
     : null;
 
   return (
@@ -314,7 +281,7 @@ export default async function StravaPage({
                   Strava no está conectado
                 </p>
                 <p className="text-xs text-[color:var(--color-fg-subtle)]">
-                  Tus actividades también llegan desde tu reloj por intervals.icu (Ajustes).
+                  Tus actividades también llegan desde tu reloj por intervals.icu (<Link href="/integraciones" className="underline underline-offset-2">Integraciones</Link>).
                 </p>
               </div>
             </div>

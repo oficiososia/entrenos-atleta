@@ -51,7 +51,7 @@ export async function comprobarConexionesIcu(): Promise<AccionResult> {
   if (!result.ok) return { ok: false, message: result.message };
 
   await saveIcuPlatforms(athlete.id, result.data.flags as Record<string, boolean>);
-  revalidatePath("/ajustes");
+  revalidatePath("/integraciones");
 
   const estado = result.data.estado;
   if (estado.llegaAlDispositivo) {
@@ -77,7 +77,7 @@ export async function desconectarIcu(): Promise<AccionResult> {
   const result = await disconnectIcu(athlete.id);
   if (!result.ok) return { ok: false, message: "No se ha podido desconectar." };
 
-  revalidatePath("/ajustes");
+  revalidatePath("/integraciones");
   return {
     ok: true,
     message:

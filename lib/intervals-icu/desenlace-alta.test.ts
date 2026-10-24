@@ -74,9 +74,9 @@ describe("avisoDeAlta", () => {
 
     const escritos = new Set<string>();
     for (const src of fuentes) {
-      // `volver({ icu: "…" })` y `/ajustes?icu=…`
+      // `volver({ icu: "…" })` y `/integraciones?icu=…`
       for (const m of src.matchAll(/icu:\s*"([a-z-]+)"/g)) escritos.add(m[1]!);
-      for (const m of src.matchAll(/\/ajustes\?icu=([a-z-]+)/g)) escritos.add(m[1]!);
+      for (const m of src.matchAll(/\/integraciones\?icu=([a-z-]+)/g)) escritos.add(m[1]!);
     }
 
     // Si esto sale vacío es que cambió la forma de escribir el desenlace y la

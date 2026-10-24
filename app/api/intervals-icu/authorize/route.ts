@@ -29,8 +29,8 @@ export async function GET(request: Request) {
   const config = icuOAuthConfig();
   if (!config) {
     // Todavía no hay alta de la app en intervals.icu. No es culpa del atleta:
-    // se le devuelve a sus ajustes, donde siguen los pasos manuales.
-    return NextResponse.redirect(new URL("/ajustes?icu=sin-alta", url.origin));
+    // se le devuelve al asistente de integraciones, donde siguen los pasos manuales.
+    return NextResponse.redirect(new URL("/integraciones?icu=sin-alta", url.origin));
   }
 
   const state = randomState();

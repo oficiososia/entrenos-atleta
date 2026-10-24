@@ -28,6 +28,7 @@ const ROUTES = [
   "/zonas",
   "/objetivos",
   "/ajustes",
+  "/integraciones",
   "/strava",
 ];
 
