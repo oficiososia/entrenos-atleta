@@ -130,12 +130,12 @@ export default function TerminosPage() {
 
           <Seccion n={6} titulo="Plataformas que conectas">
             <p>
-              Si conectas otras plataformas (Garmin Connect, Strava, intervals.icu),
-              lo haces con tu cuenta en ellas y bajo sus propias condiciones, que
-              siguen valiendo además de estas. Puedes desconectarlas cuando quieras
-              desde{" "}
-              <Link href="/ajustes" className="underline underline-offset-2">
-                Ajustes
+              Si conectas otras plataformas (hoy intervals.icu; Garmin Connect cuando
+              esté disponible), lo haces con tu cuenta en ellas y bajo sus propias
+              condiciones, que siguen valiendo además de estas. Puedes desconectarlas
+              cuando quieras desde{" "}
+              <Link href="/integraciones" className="underline underline-offset-2">
+                Integraciones
               </Link>
               . No conectes ni subas a una plataforma nada que sus condiciones o la
               ley te impidan subir.

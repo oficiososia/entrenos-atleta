@@ -29,9 +29,15 @@ import {
  * BORRADOR GARMIN (23-oct-2026, rama `claude/garmin-privacidad`): añade la
  * conexión directa con Garmin Connect, la declaración de transparencia de IA
  * que exige la §15.10 del acuerdo de Garmin (FRM-0952) y la atribución de su
- * marca. NO se publica hasta que oficiosos lo apruebe y la conexión exista: la
- * política no puede prometer una conexión que la app todavía no ofrece. Diseño
- * en `entrenos-online/docs/specs/apis-integracion/garmin/`.
+ * marca. Tiene que estar PUBLICADA antes de pedir el alta (Garmin la lee), así
+ * que habla de Garmin como algo que llegará («cuando esté disponible»), sin
+ * prometer una conexión que la app aún no ofrece. Se publica cuando no quede
+ * ningún corchete en `lib/legal/titular.ts`. Diseño en
+ * `entrenos-online/docs/specs/apis-integracion/garmin/`.
+ *
+ * Strava salió del producto el 24-oct-2026 (su política prohíbe enseñar los
+ * datos al entrenador, cachearlos más de 7 días y usarlos con IA): aquí no se
+ * nombra como fuente.
  */
 
 export const metadata: Metadata = {
@@ -201,7 +207,7 @@ export default function PrivacidadPage() {
           />
           <Dato
             que="Datos de Garmin Connect"
-            detalle="Si conectas tu cuenta de Garmin: tus actividades (resumen, vueltas, pulso, potencia, ritmo, cadencia, la ruta GPS y el fichero .FIT original que genera tu reloj). No se piden tus datos de salud diarios (sueño, estrés, variabilidad cardiaca)."
+            detalle="Cuando la conexión directa esté disponible y conectes tu cuenta de Garmin: tus actividades (resumen, vueltas, pulso, potencia, ritmo, cadencia, la ruta GPS y el fichero .FIT original que genera tu reloj). No se piden tus datos de salud diarios (sueño, estrés, variabilidad cardiaca)."
             para="Que tu entrenador vea lo que haces sin que tengas que subir nada, y comparar lo planificado con lo hecho."
           />
           <Dato
@@ -239,14 +245,23 @@ export default function PrivacidadPage() {
         <Seccion n={3} titulo="De dónde salen">
           <p>
             Los introduces tú o tu entrenador, o llegan de las plataformas que{" "}
-            <strong>tú</strong> conectas: Garmin Connect, Strava e intervals.icu (que
-            a su vez recoge de COROS, Wahoo, Polar, Suunto o Zwift si los tienes
-            enlazados allí). Nada se conecta sin que lo autorices y puedes
-            desconectarlo cuando quieras desde{" "}
-            <Link href="/ajustes" className="underline underline-offset-2">Ajustes</Link>.
+            <strong>tú</strong> conectas: hoy, <strong>intervals.icu</strong> (que a
+            su vez recoge de Garmin, COROS, Wahoo, Polar, Suunto o Zwift si los tienes
+            enlazados allí) y, cuando esté disponible, <strong>Garmin Connect</strong>{" "}
+            directamente. Nada se conecta sin que lo autorices y puedes desconectarlo
+            cuando quieras desde{" "}
+            <Link href="/integraciones" className="underline underline-offset-2">
+              Integraciones
+            </Link>
+            .
           </p>
           <p>
-            Si conectas Garmin, los entrenos que te pone tu entrenador{" "}
+            Para no empezar de cero, tu entrenador también puede{" "}
+            <strong>importar tu histórico de TrainingPeaks</strong> (los ficheros que
+            se exportan desde allí): lo que entrenaste y lo que tenías planificado.
+          </p>
+          <p>
+            Cuando conectes Garmin, los entrenos que te pone tu entrenador{" "}
             <strong>se envían a tu calendario de Garmin Connect</strong> para que
             lleguen a tu reloj: nombre, fecha, deporte y sus pasos con las zonas o
             ritmos objetivo. Antes del primer envío se te pide permiso expreso. Lo
@@ -268,7 +283,7 @@ export default function PrivacidadPage() {
             Tu entrenador, y nadie más. No se venden, no se ceden con fines
             publicitarios y no se usan para entrenar modelos de inteligencia
             artificial. Lo que llega de Garmin no se reenvía a ninguna otra
-            plataforma (ni a Strava, ni a intervals.icu, ni por ninguna API), y en
+            plataforma (ni a intervals.icu ni a nadie, ni por ninguna API), y en
             la app se muestra siempre señalando que viene de Garmin.
           </p>
         </Seccion>
@@ -293,7 +308,9 @@ export default function PrivacidadPage() {
             conectar la cuenta. Se te pregunta al conectar Garmin; puedes decir que
             no y la conexión funciona igual, y puedes retirarlo en cualquier momento
             desde{" "}
-            <Link href="/ajustes" className="underline underline-offset-2">Ajustes</Link>
+            <Link href="/integraciones" className="underline underline-offset-2">
+              Integraciones
+            </Link>
             . Si lo retiras, el copiloto deja de recibir tus datos de Garmin desde ese
             momento.
           </p>
@@ -321,11 +338,8 @@ export default function PrivacidadPage() {
               plan en su calendario (y que baje a tu reloj) y leer tus actividades.
             </li>
             <li>
-              <strong>Strava</strong> — si conectas tu cuenta: para leer tus
-              actividades.
-            </li>
-            <li>
-              <strong>Garmin</strong> — si conectas tu cuenta: nos envía tus
+              <strong>Garmin</strong> — cuando esté disponible y conectes tu cuenta:
+              nos envía tus
               actividades y recibe los entrenos que te asigna tu entrenador.
             </li>
             <li>
@@ -374,9 +388,12 @@ export default function PrivacidadPage() {
 
         <Seccion n={9} titulo="Desconectar una plataforma">
           <p>
-            En <Link href="/ajustes" className="underline underline-offset-2">Ajustes</Link>{" "}
-            puedes retirar el permiso de Garmin, intervals.icu o Strava cuando
-            quieras (el de Garmin, también desde la propia Garmin Connect).
+            En{" "}
+            <Link href="/integraciones" className="underline underline-offset-2">
+              Integraciones
+            </Link>{" "}
+            puedes retirar el permiso de intervals.icu (y el de Garmin, cuando esté)
+            cuando quieras; el de Garmin, también desde la propia Garmin Connect.
             Retirarlo corta la entrada de datos nuevos y el envío de entrenos. Al
             desconectar Garmin eliges si tu entrenador conserva tu historial de
             actividades de Garmin o si se borra; si eliges borrarlo, se borra en un
