@@ -46,10 +46,14 @@ vi.mock("@/components/actividades/compliance-ribbon", () => ({
 vi.mock("@/components/actividades/auto-intervals-list", () => ({
   AutoIntervalsList: () => createElement("div", { "data-pieza": "intervalos" }),
 }));
-vi.mock("@/components/actividades/laps-table", () => ({ LapsTable: () => createElement("div", { "data-pieza": "vueltas" }) }));
-vi.mock("@/components/actividades/swim-lengths", () => ({
-  SwimLengths: () => createElement("div", { "data-pieza": "largos" }),
+vi.mock("@/components/actividades/detalle-del-recorrido", () => ({
+  DetalleDelRecorrido: () => createElement("div", { "data-pieza": "recorrido" }),
 }));
+// Lo reconstruido de la serie: aquí se finge (sus cuentas tienen sus propios tests).
+const { leerDetalleCompleto } = vi.hoisted(() => ({
+  leerDetalleCompleto: vi.fn(async () => ({ detalle: null, marcas: { distancia: [], potencia: [] }, clima: null })),
+}));
+vi.mock("@/lib/actividades/detalle-queries", () => ({ leerDetalleCompleto }));
 
 import { resolverActividades, type FilaIntervals, type FilaTp } from "@/lib/actividades/fusion";
 
@@ -151,7 +155,7 @@ describe("detalle de una actividad que solo llega por TrainingPeaks", () => {
     const out = await pintar(ID_TP);
 
     expect(out).toContain("Esta sesión llega solo desde TrainingPeaks");
-    for (const pieza of ["grafica", "zonas", "largos", "vueltas", "intervalos"]) {
+    for (const pieza of ["grafica", "zonas", "recorrido", "intervalos"]) {
       expect(out).not.toContain(`data-pieza="${pieza}"`);
     }
   });

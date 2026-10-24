@@ -17,8 +17,6 @@ export interface SportDisplayConfig {
   cadenceKind: CadenceKind;
   showElevation: boolean;
   showPower: boolean;
-  /** laps del dispositivo — útil sobre todo en Ride y Swim. */
-  showLaps: boolean;
   /** Sección específica de natación (largos + SWOLF). */
   showSwimLengths: boolean;
   /** ¿La velocidad máxima como tile? Sí salvo en Swim. */
@@ -41,7 +39,6 @@ export function getSportConfig(
       cadenceKind: "strokes",
       showElevation: false,
       showPower: false,
-      showLaps: true,
       showSwimLengths: true,
       showMaxSpeed: false,
     };
@@ -56,7 +53,6 @@ export function getSportConfig(
       cadenceKind: "rpm",
       showElevation: true,
       showPower: !isEBike, // las e-bikes falsean la potencia
-      showLaps: true,
       showSwimLengths: false,
       showMaxSpeed: true,
     };
@@ -70,7 +66,6 @@ export function getSportConfig(
       cadenceKind: "ppm",
       showElevation: !isVirtual,
       showPower: true, // raro (Stryd) pero válido si existe
-      showLaps: true,
       showSwimLengths: false,
       showMaxSpeed: true,
     };
@@ -83,7 +78,6 @@ export function getSportConfig(
     cadenceKind: null,
     showElevation: true,
     showPower: false,
-    showLaps: true,
     showSwimLengths: false,
     showMaxSpeed: true,
   };

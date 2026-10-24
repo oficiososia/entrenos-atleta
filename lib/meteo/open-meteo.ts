@@ -1,3 +1,4 @@
+// ESPEJO de entrenos-online/lib/meteo/open-meteo.ts — idéntico. Un arreglo aquí debe llevarse allí (y al revés).
 import "server-only";
 
 import type { CondicionMeteo } from "./tipos";
@@ -15,11 +16,10 @@ import type { CondicionMeteo } from "./tipos";
  *   "Operating websites or apps that have subscriptions or display
  *   advertisements" → USO COMERCIAL.
  *
- * Hoy esta app NO cobra, así que estamos dentro del uso gratuito. El día
- * que tenga suscripción de pago, ese mismo día deja de valer el plan
- * gratuito — hay que migrar a `customer-api.open-meteo.com` con una clave
- * de API (`?apikey=...`), que es la MISMA sintaxis, solo cambia el dominio
- * y el parámetro de clave (confirmado en `open-meteo.com/en/pricing`, FAQ
+ * La app tiene suscripción (25-oct-2026): con `OPEN_METEO_API_KEY` puesta
+ * se llama a `customer-api.open-meteo.com` con la clave (`?apikey=...`), que
+ * es la MISMA sintaxis, solo cambia el dominio y el parámetro de clave
+ * (`claveOpenMeteo`, `hostOpenMeteo`) (confirmado en `open-meteo.com/en/pricing`, FAQ
  * "What sets apart the free API from the customer API?"). El encargo de
  * este módulo menciona un precio de referencia de 29 $/mes; NO he podido
  * verificarlo en vivo — la página de precios de hoy no muestra un número
@@ -29,13 +29,14 @@ import type { CondicionMeteo } from "./tipos";
  * de migrar.
  *
  * Por eso el cliente vive detrás de esta interfaz: cambiar de plan tiene
- * que ser cambiar `ENDPOINT` (y añadir la clave), no reescribir a quien
- * llama a `obtenerPrevisionHoraria`/`obtenerCondicionEn`.
+ * que ser cambiar el host (y la clave), no reescribir a quien llama a
+ * `obtenerPrevisionHoraria`/`obtenerCondicionEn`.
  *
- * La API HISTÓRICA (datos meteorológicos pasados más allá de lo que cubre
- * `past_hours` aquí abajo) NO está incluida ni en el plan gratuito ni en el
- * de pago básico: según la tabla de `open-meteo.com/en/pricing`, hace falta
- * el plan "Professional" o superior. Este módulo no la implementa.
+ * La API HISTÓRICA (`archive-api`, más allá de los 92 días que cubre
+ * `past_hours`) NO está incluida ni en el plan gratuito ni en el de pago
+ * básico: según la tabla de `open-meteo.com/en/pricing`, hace falta el plan
+ * "Professional" o superior. La usa `historico.ts` (el clima de una
+ * actividad pasada) solo para lo que tiene más de 92 días.
  *
  * Atribución CC BY 4.0 (texto exacto de `open-meteo.com/en/licence`):
  * enlazar a https://open-meteo.com/ con el texto de `ATRIBUCION_OPEN_METEO`
@@ -55,8 +56,21 @@ export const ATRIBUCION_OPEN_METEO = "Weather data by Open-Meteo.com (https://op
 export const ATRIBUCION_OPEN_METEO_ENLACE =
   "Weather data by Open-Meteo.com, CC BY 4.0.";
 
-// Plan gratuito, no comercial. Cambiar aquí (+ clave) el día que la app cobre.
-const ENDPOINT = "https://api.open-meteo.com/v1/forecast";
+/**
+ * La clave del plan de pago (`OPEN_METEO_API_KEY`, la suscripción de la app).
+ * Con ella se llama a `customer-api.open-meteo.com` con `apikey=`; sin ella
+ * (desarrollo, una rama sin la variable), al plan gratuito, que es NO
+ * comercial: en producción tiene que estar puesta.
+ */
+export function claveOpenMeteo(): string | null {
+  const k = typeof process !== "undefined" ? process.env.OPEN_METEO_API_KEY?.trim() : undefined;
+  return k ? k : null;
+}
+
+/** El host de una API de Open-Meteo (`api`, `archive-api`…) con o sin la suscripción. */
+export function hostOpenMeteo(api: "api" | "archive-api", clave: string | null = claveOpenMeteo()): string {
+  return `https://${clave ? `customer-${api}` : api}.open-meteo.com`;
+}
 
 /**
  * Qué modelo pedimos. `best_match` es la mezcla automática de Open-Meteo por
@@ -124,7 +138,9 @@ function construirUrl(lat: number, lon: number, pastHours: number, forecastHours
     past_hours: String(pastHours),
     forecast_hours: String(forecastHours),
   });
-  return `${ENDPOINT}?${params.toString()}`;
+  const clave = claveOpenMeteo();
+  if (clave) params.set("apikey", clave);
+  return `${hostOpenMeteo("api", clave)}/v1/forecast?${params.toString()}`;
 }
 
 type ArrayHorario = readonly (number | null)[] | undefined;

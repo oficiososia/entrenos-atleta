@@ -1,3 +1,4 @@
+// ESPEJO de entrenos-online/lib/meteo/wbgt.test.ts — idéntico. Un arreglo aquí debe llevarse allí (y al revés).
 import { describe, expect, it } from "vitest";
 
 import { FACTOR_VIENTO_10M_A_2M, calcularWbgt } from "./wbgt";
