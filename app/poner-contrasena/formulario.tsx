@@ -80,6 +80,7 @@ export function PonerContrasena({ caducado }: { caducado: boolean }) {
             className={cn(inputClassName, "pl-9 pr-3")}
           />
         </div>
+        <span className="text-[color:var(--color-fg-muted)]">Mínimo 8 caracteres</span>
       </label>
       {state?.error && (
         <div
