@@ -4,6 +4,7 @@ import { CalendarX2 } from "lucide-react";
 
 import { fetchMyAssignments } from "@/lib/athlete/queries";
 import { AssignmentCard } from "@/components/assignment-card";
+import { BotonMandarAMiReloj } from "@/components/intervals-icu/boton-mandar-a-mi-reloj";
 import { ActivityCard } from "@/components/actividades/activity-card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Deck, Page } from "@/components/layout/layouts";
@@ -134,6 +135,8 @@ export default async function DayPage({
               <h2 className="mb-2 text-xs font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
                 Entrenos del día
               </h2>
+              {/* Al reloj solo lo que está por venir: un día pasado no se entrena. */}
+              {date >= todayIso() && <BotonMandarAMiReloj desde={date} hasta={date} className="mb-3" />}
               {/* `display: contents` (la clase `contents`) hace desaparecer la
                   CAJA del <ul> sin desaparecer el <ul>: los <li> pasan a ser
                   casillas de la rejilla del `<Deck>` —cosa que un envoltorio
