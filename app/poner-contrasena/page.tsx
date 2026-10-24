@@ -4,7 +4,8 @@ import { MarcoDelAlta } from "../alta/marco";
 import { PonerContrasena } from "./formulario";
 
 /**
- * `/poner-contrasena` — adonde llevan el correo de la invitación del alta y el
+ * `/poner-contrasena` — adonde llevan el enlace de acceso que manda el entrenador
+ * (vía `/auth/enlace`), y el correo de la invitación del alta y el
  * de «He olvidado mi contraseña» (vía `/auth/confirm`). Fuera de `(auth)`, que
  * echa a quien ya tiene sesión, y de `(app)`, que la exige.
  */
