@@ -17,12 +17,20 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/athlete/queries", () => ({ logAssignment: vi.fn() }));
+vi.mock("@/lib/auth", () => ({ currentAthleteIdOrNull: vi.fn(async () => "ATLETA") }));
+vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn(async () => ({})) }));
+vi.mock("@/lib/lesiones/mi-lesion-escritura", () => ({
+  guardarDolorDeSesion: vi.fn(),
+  guardarMananaSiguiente: vi.fn(),
+}));
 
 import {
   updateAssignmentStatus,
   saveAssignmentFeedback,
+  saveMananaSiguiente,
 } from "@/app/(app)/actions";
 import { logAssignment } from "@/lib/athlete/queries";
+import { guardarDolorDeSesion, guardarMananaSiguiente } from "@/lib/lesiones/mi-lesion-escritura";
 import { revalidatePath } from "next/cache";
 
 const ID = "11111111-2222-3333-4444-555555555555";
@@ -46,6 +54,8 @@ function mockLog(result: Awaited<ReturnType<typeof logAssignment>>) {
 
 beforeEach(() => {
   vi.mocked(logAssignment).mockReset();
+  vi.mocked(guardarDolorDeSesion).mockReset();
+  vi.mocked(guardarMananaSiguiente).mockReset();
   vi.mocked(revalidatePath).mockClear();
 });
 
@@ -203,5 +213,55 @@ describe("saveAssignmentFeedback", () => {
     const res = await saveAssignmentFeedback(form({ rpe: "5" }));
     expect(res.ok).toBe(false);
     expect(logAssignment).not.toHaveBeenCalled();
+  });
+});
+
+/* -------------------------------------------------------------------------- */
+/* El dolor de la lesión (decisión 9b)                                         */
+/* -------------------------------------------------------------------------- */
+
+describe("saveAssignmentFeedback · dolor", () => {
+  it("solo el dolor: no toca el feedback y apunta el reporte", async () => {
+    vi.mocked(guardarDolorDeSesion).mockResolvedValue({ ok: true });
+    const res = await saveAssignmentFeedback(form({ id: ID, dolor: "4" }));
+    expect(res).toEqual({ ok: true });
+    expect(logAssignment).not.toHaveBeenCalled();
+    expect(guardarDolorDeSesion).toHaveBeenCalledWith({}, expect.objectContaining({ athleteId: "ATLETA", assignmentId: ID, dolor: 4 }));
+  });
+
+  it("sin la migración, el dolor se ignora y el feedback se guarda", async () => {
+    mockLog({ ok: true });
+    vi.mocked(guardarDolorDeSesion).mockResolvedValue({ ok: "sin-migracion" });
+    const res = await saveAssignmentFeedback(form({ id: ID, rpe: "6", dolor: "2" }));
+    expect(res).toEqual({ ok: true });
+  });
+
+  it("si falla el dolor se DICE, aunque el feedback se guardase", async () => {
+    mockLog({ ok: true });
+    vi.mocked(guardarDolorDeSesion).mockResolvedValue({ ok: false, error: "x" });
+    const res = await saveAssignmentFeedback(form({ id: ID, rpe: "6", dolor: "2" }));
+    expect(res.ok === false && res.error).toMatch(/no el dolor/i);
+  });
+
+  it("rechaza un dolor fuera de 0-10 sin escribir nada", async () => {
+    const res = await saveAssignmentFeedback(form({ id: ID, rpe: "6", dolor: "12" }));
+    expect(res.ok).toBe(false);
+    expect(logAssignment).not.toHaveBeenCalled();
+    expect(guardarDolorDeSesion).not.toHaveBeenCalled();
+  });
+});
+
+describe("saveMananaSiguiente", () => {
+  it("guarda sí / no", async () => {
+    vi.mocked(guardarMananaSiguiente).mockResolvedValue({ ok: true });
+    expect(await saveMananaSiguiente(form({ id: ID, como_siempre: "no" }))).toEqual({ ok: true });
+    expect(guardarMananaSiguiente).toHaveBeenCalledWith({}, expect.objectContaining({ assignmentId: ID, comoSiempre: false }));
+  });
+
+  it("rechaza una respuesta que no es sí ni no, y el fallo de escritura", async () => {
+    expect((await saveMananaSiguiente(form({ id: ID, como_siempre: "quizá" }))).ok).toBe(false);
+    expect(guardarMananaSiguiente).not.toHaveBeenCalled();
+    vi.mocked(guardarMananaSiguiente).mockResolvedValue({ ok: false, error: "x" });
+    expect((await saveMananaSiguiente(form({ id: ID, como_siempre: "si" }))).ok).toBe(false);
   });
 });

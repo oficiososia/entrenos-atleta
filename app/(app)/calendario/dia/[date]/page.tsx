@@ -11,6 +11,9 @@ import { createClient } from "@/lib/supabase/server";
 import { currentAthleteIdOrNull } from "@/lib/auth";
 import { leerActividades } from "@/lib/actividades/leer";
 import { aTarjetaDeActividad } from "@/lib/actividades/cached-queries";
+import { todayIso } from "@/lib/athlete/agenda";
+import { leerMiLesion, type MiLesionLeida } from "@/lib/lesiones/mi-lesion-queries";
+import { dolorPorSesion, pideDolor } from "@/lib/lesiones/dolor-del-atleta";
 
 /**
  * ── EL DÍA, EN EL EJE DE ANCHOS ───────────────────────────────────────────
@@ -68,7 +71,7 @@ export default async function DayPage({
 
   // Solo las asignaciones de este día (no el mes entero) y las ACTIVIDADES del
   // día, de cualquier fuente (intervals.icu o TrainingPeaks), ya fundidas.
-  const [dayAssignments, lectura] = await Promise.all([
+  const [dayAssignments, lectura, lesion] = await Promise.all([
     fetchMyAssignments({ from: date, to: date }),
     athleteId
       ? leerActividades(supabase, {
@@ -77,7 +80,16 @@ export default async function DayPage({
           hasta: date,
         })
       : Promise.resolve({ ok: true as const, actividades: [] }),
+    // Con lesión abierta, el feedback pide el dolor. Si la lectura falla, aquí
+    // solo se pierde ese campo (la tarjeta «Tu lesión», que lo dice, está en inicio).
+    athleteId
+      ? leerMiLesion(supabase, athleteId, todayIso()).catch((e: unknown): MiLesionLeida => {
+          console.error("[calendario.dia] lesión", e);
+          return { estado: "error", error: String(e) };
+        })
+      : Promise.resolve<MiLesionLeida>({ estado: "sin-migracion" }),
   ]);
+  const dolor = lesion.estado === "ok" && pideDolor(lesion.tarjetas) ? dolorPorSesion(lesion.reportes) : null;
 
   // Un fallo aquí dejaría el día sin sus actividades sueltas y parecería que
   // no se hizo nada: mejor la pantalla de error de (app), que deja reintentar.
@@ -132,7 +144,7 @@ export default async function DayPage({
                 <ul className="contents">
                   {dayAssignments.map((a) => (
                     <li key={a.id}>
-                      <AssignmentCard a={a} />
+                      <AssignmentCard a={a} dolor={dolor ? (dolor[a.id] ?? null) : undefined} />
                     </li>
                   ))}
                 </ul>

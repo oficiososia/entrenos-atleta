@@ -1,0 +1,180 @@
+/**
+ * «Tu lesión» (tarjeta de inicio, pregunta de la mañana) y el campo «Dolor
+ * 0-10». Misma caja que las tarjetas de «Hoy» (`.weekCard`), con el borde
+ * izquierdo de aviso; botones a `--touch` (44px) porque se tocan con el dedo.
+ */
+
+.card {
+  padding: 14px;
+  border: 1px solid var(--color-border);
+  border-left: 3px solid var(--color-warning);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
+}
+
+.head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--fs-5);
+  font-weight: 600;
+}
+
+.etapa {
+  font-size: var(--fs-2);
+  font-weight: 600;
+  color: var(--color-warning-text);
+}
+
+.datos {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0 0;
+}
+
+.dato {
+  display: grid;
+  gap: 4px;
+}
+
+.label {
+  font-size: var(--fs-1);
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--color-fg-subtle);
+}
+
+.valor {
+  margin: 0;
+  font-size: var(--fs-3);
+  color: var(--color-fg);
+}
+
+.lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 2px;
+  font-size: var(--fs-3);
+}
+
+.lesiones {
+  display: grid;
+  gap: 12px;
+}
+
+/* ── Pregunta de la mañana */
+
+.manana {
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.pregunta {
+  margin: 0;
+  font-size: var(--fs-3);
+  font-weight: 600;
+}
+
+.sesion {
+  font-weight: 400;
+  color: var(--color-fg-muted);
+}
+
+.botones {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.boton {
+  min-height: var(--touch);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-2);
+  color: var(--color-fg);
+  font-size: var(--fs-3);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.boton:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+}
+
+.boton:disabled {
+  opacity: 0.6;
+}
+
+/* ── Campo «Dolor 0-10» (mismo dibujo que la rejilla de RPE de la hoja) */
+
+.dolorLabel {
+  display: block;
+  margin-bottom: 8px;
+  font-size: var(--fs-1);
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--color-fg-subtle);
+}
+
+.dolorGrid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 5px;
+  margin-bottom: 16px;
+}
+
+.dolorCell {
+  display: contents;
+}
+
+.dolorInput {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.dolor {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--touch);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 9px;
+  background: var(--color-surface-2);
+  color: var(--color-fg-muted);
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-size: var(--fs-4);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.dolorInput:checked + .dolor {
+  border-color: var(--color-warning);
+  background: var(--color-warning);
+  color: var(--color-warning-fg);
+}
+
+.dolorInput:focus-visible + .dolor {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+}

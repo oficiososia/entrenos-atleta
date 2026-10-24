@@ -36,6 +36,10 @@ import { HoyScreen } from "@/components/hoy/hoy-screen";
 import { HoySkeleton } from "@/components/hoy/hoy-skeleton";
 import { HoyEmpty } from "@/components/hoy/hoy-empty";
 import { HoyLoadError } from "@/components/hoy/hoy-load-error";
+import { TuLesion } from "@/components/lesiones/tu-lesion";
+import { leerMiLesion, type MiLesionLeida } from "@/lib/lesiones/mi-lesion-queries";
+import { dolorPorSesion, pideDolor } from "@/lib/lesiones/dolor-del-atleta";
+import { sesionesParaLaMananaSiguiente } from "@/lib/lesiones/para-el-atleta";
 
 import styles from "@/components/hoy/hoy.module.css";
 
@@ -99,7 +103,7 @@ async function HoyContent({ filterDate }: { filterDate: string | null }) {
 
   let loaded: Loaded;
   try {
-    loaded = await loadHoy(athlete.id, weekIsos);
+    loaded = await loadHoy(athlete.id, weekIsos, todayIso);
   } catch (e) {
     // `unstable_rethrow` deja pasar redirect/notFound y cualquier señal interna
     // de Next; solo se queda con los fallos de verdad.
@@ -115,7 +119,7 @@ async function HoyContent({ filterDate }: { filterDate: string | null }) {
     );
   }
 
-  const { assignments, previousWeek, micro, goalEvents } = loaded;
+  const { assignments, previousWeek, micro, goalEvents, lesion } = loaded;
 
   // Un `?day=` fuera de la semana en curso no tiene celda en la tira: se
   // ignora y manda hoy. Para mirar un día cualquiera está /calendario/dia/…
@@ -153,6 +157,9 @@ async function HoyContent({ filterDate }: { filterDate: string | null }) {
       <AvisoMiSemana faltanHoras={faltanHorasObjetivo(athlete)} />
       <AvisoIntegraciones mostrar={await mostrarAvisoIntegraciones(integraciones)} />
 
+      {/* Su lesión, lo primero tras los avisos: cambia lo que puede hacer hoy. */}
+      <TuLesion lectura={lesion} mananas={mananasDeAyer(lesion, [...previousWeek, ...assignments], todayIso)} />
+
       {nextA && <GoalCard nextA={nextA} todayIso={todayIso} />}
 
       {assignments.length === 0 ? (
@@ -161,7 +168,11 @@ async function HoyContent({ filterDate }: { filterDate: string | null }) {
           {pmc}
         </>
       ) : (
-        <HoyScreen view={view} banner={await bannerDondeEntrenar(athlete.id, view, assignments)}>
+        <HoyScreen
+          view={view}
+          banner={await bannerDondeEntrenar(athlete.id, view, assignments)}
+          dolor={lesion.estado === "ok" && pideDolor(lesion.tarjetas) ? dolorPorSesion(lesion.reportes) : null}
+        >
           {pmc}
         </HoyScreen>
       )}
@@ -266,6 +277,18 @@ function PageHead({ phaseLabel }: { phaseLabel: string | null }) {
   );
 }
 
+/**
+ * Las sesiones de AYER en las que apuntó dolor y aún no ha dicho cómo se ha
+ * levantado, con su título (ayer cae siempre en la ventana de dos semanas).
+ */
+function mananasDeAyer(lesion: MiLesionLeida, sesiones: Assignments, hoy: string) {
+  if (lesion.estado !== "ok" || lesion.tarjetas.length === 0) return [];
+  return sesionesParaLaMananaSiguiente(lesion.reportes, hoy).map((id) => ({
+    id,
+    titulo: sesiones.find((a) => a.id === id)?.title ?? "",
+  }));
+}
+
 /* ─────────────────────────────────────────────────────────────────  Datos */
 
 type Assignments = Awaited<ReturnType<typeof fetchMyAssignments>>;
@@ -275,6 +298,7 @@ interface Loaded {
   previousWeek: Assignments;
   micro: Awaited<ReturnType<typeof fetchCurrentMicrocycleTarget>>;
   goalEvents: NonNullable<Awaited<ReturnType<typeof fetchMyGoalEvents>>>;
+  lesion: MiLesionLeida;
 }
 
 /**
@@ -354,16 +378,21 @@ async function loadAssignmentsWindow(range: {
  * domingo-de-esta, que es lo que se pinta. No cambia ningún cálculo: cambia el
  * rango de datos que se le da a `weeklySummary`, que antes no los tenía.
  */
-async function loadHoy(athleteId: string, weekIsos: string[]): Promise<Loaded> {
+async function loadHoy(athleteId: string, weekIsos: string[], hoy: string): Promise<Loaded> {
   const prevMonday = parseIso(weekIsos[0]);
   prevMonday.setUTCDate(prevMonday.getUTCDate() - 7);
   const prevWeekIsos = weekIsosOf(isoOfUtc(prevMonday));
 
   const supabase = await createClient();
-  const [all, micro, goalEvents] = await Promise.all([
+  const [all, micro, goalEvents, lesion] = await Promise.all([
     loadAssignmentsWindow({ from: prevWeekIsos[0], to: weekIsos[6] }),
     fetchCurrentMicrocycleTarget(supabase, athleteId, weekIsos[0]),
     fetchMyGoalEvents(supabase, athleteId),
+    // Su lesión no tumba la pantalla: si falla, la tarjeta lo dice y el resto sigue.
+    leerMiLesion(supabase, athleteId, hoy).catch((e: unknown): MiLesionLeida => {
+      console.error("[loadHoy] lesión", e);
+      return { estado: "error", error: e instanceof Error ? e.message : String(e) };
+    }),
   ]);
 
   const weekSet = new Set(weekIsos);
@@ -376,6 +405,7 @@ async function loadHoy(athleteId: string, weekIsos: string[]): Promise<Loaded> {
     // Si la lectura falla, Hoy solo pierde las marcas de carrera y la cuenta
     // atrás —no afirma que no haya ninguna—; el fallo ya quedó registrado.
     goalEvents: goalEvents ?? [],
+    lesion,
   };
 }
 

@@ -1,0 +1,115 @@
+// Test del ESPEJO de entrenos-online/lib/athletes/lesiones/para-el-atleta.test.ts, adaptado:
+// aquí no existen injuries.ts ni etapas.ts (los originales de los vocabularios), así que
+// esas comprobaciones cruzadas viven SOLO en el test de allí. El resto, igual.
+import { describe, expect, it } from "vitest";
+
+import {
+  miEtapaActual,
+  restriccionParaElAtleta,
+  sesionesParaLaMananaSiguiente,
+  tarjetaDeLesion,
+  tarjetasDeLesiones,
+  type MiEtapa,
+  type MiLesion,
+} from "@/lib/lesiones/para-el-atleta";
+
+function etapa(p: Partial<MiEtapa> & { id: string; orden: number; etapa: string }): MiEtapa {
+  return { injury_id: "L1", inicio_previsto: null, inicio_real: null, restrictions: [], solo_aviso: [], criterio_paso: null, ...p };
+}
+
+const lesion: MiLesion = {
+  id: "L1",
+  body_zone: "rodilla",
+  side: "der",
+  status: "activa",
+  tejido: "hueso",
+  started_on: "2026-10-01",
+  alta_prevista: "2026-12-20",
+  etapa_actual_id: "E1",
+  nota_para_atleta: "  Hielo después de la bici.  ",
+};
+
+describe("restriccionParaElAtleta", () => {
+  it("entiende todo código válido del vocabulario y nada que no lo sea", () => {
+    const codigos = [
+      "sin_fuerza",
+      "sin_cuestas",
+      "solo_rodillo",
+      "evitar:saltos",
+      ...["natacion", "ciclismo", "carrera"].flatMap((d) => [`sin:${d}`, `tope_zona:${d}:Z2`, `tope_duracion:${d}:20`, `tope_bloque:${d}:8`]),
+    ];
+    for (const c of codigos) expect(restriccionParaElAtleta(c)).not.toBeNull();
+    for (const c of ["sin:remo", "tope_zona:carrera:Z9", "cualquiera"]) expect(restriccionParaElAtleta(c)).toBeNull();
+  });
+});
+
+describe("miEtapaActual", () => {
+  it("la marcada; si no, la última empezada; si no, la primera", () => {
+    const es = [etapa({ id: "E1", orden: 1, etapa: "aguda", inicio_real: "2026-10-01" }), etapa({ id: "E2", orden: 2, etapa: "controlada", inicio_real: "2026-10-15" }), etapa({ id: "E3", orden: 3, etapa: "vuelta" })];
+    expect(miEtapaActual({ etapa_actual_id: "E1" }, es)?.id).toBe("E1");
+    expect(miEtapaActual({ etapa_actual_id: null }, es)?.id).toBe("E2");
+    expect(miEtapaActual({ etapa_actual_id: null }, [etapa({ id: "E3", orden: 3, etapa: "vuelta" }), etapa({ id: "E9", orden: 1, etapa: "aguda" })])?.id).toBe("E9");
+    expect(miEtapaActual({ etapa_actual_id: null }, [])).toBeNull();
+  });
+});
+
+describe("tarjetaDeLesion", () => {
+  it("de TÚ: zona y lado, etapa, lo que no puede, lo que evita, si va bien, criterio y su nota", () => {
+    const t = tarjetaDeLesion(
+      lesion,
+      [
+        etapa({ id: "E1", orden: 1, etapa: "aguda", inicio_real: "2026-10-01", restrictions: ["sin:carrera", "tope_zona:ciclismo:Z2", "sin_cuestas"], criterio_paso: "Caminar 30′ sin dolor" }),
+        etapa({ id: "E2", orden: 2, etapa: "vuelta", inicio_previsto: "2026-11-10" }),
+      ],
+      "2026-10-24",
+    );
+    expect(t).toEqual({
+      id: "L1",
+      zona: "Rodilla derecha",
+      etapa: "Aguda",
+      noPuedes: ["Nada de correr", "Bici: nada por encima de Z2", "Sin cuestas"],
+      mejorEvita: [],
+      siVaBien: "Si va bien, Vuelta progresiva a partir del 10 nov",
+      criterio: "Caminar 30′ sin dolor",
+      nota: "Hielo después de la bici.",
+      pideDolor: true,
+    });
+  });
+
+  it("lo de solo aviso no se dice como prohibido", () => {
+    const t = tarjetaDeLesion(lesion, [etapa({ id: "E1", orden: 1, etapa: "vuelta", restrictions: ["sin:carrera"], solo_aviso: ["sin:carrera"] })], "2026-10-24");
+    expect(t?.noPuedes).toEqual([]);
+    expect(t?.mejorEvita).toEqual(["Nada de correr"]);
+  });
+
+  it("sin etapa siguiente, el alta prevista; de alta, no hay tarjeta", () => {
+    expect(tarjetaDeLesion(lesion, [etapa({ id: "E1", orden: 1, etapa: "controlada" })], "2026-10-24")?.siVaBien).toBe("Si va bien, alta a partir del 20 dic");
+    expect(tarjetaDeLesion({ ...lesion, status: "historica" }, [], "2026-10-24")).toBeNull();
+    expect(tarjetaDeLesion(lesion, [etapa({ id: "E1", orden: 1, etapa: "alta" })], "2026-10-24")).toBeNull();
+  });
+
+  it("concuerda el lado con la zona", () => {
+    expect(tarjetaDeLesion({ ...lesion, body_zone: "hombro", side: "izq" }, [], "2026-10-24")?.zona).toBe("Hombro izquierdo");
+    expect(tarjetaDeLesion({ ...lesion, body_zone: "costillas", side: "der" }, [], "2026-10-24")?.zona).toBe("Costillas derechas");
+    expect(tarjetaDeLesion({ ...lesion, side: "bilateral" }, [], "2026-10-24")?.zona).toBe("Rodilla (bilateral)");
+    expect(tarjetaDeLesion({ ...lesion, side: null }, [], "2026-10-24")?.zona).toBe("Rodilla");
+  });
+
+  it("tarjetasDeLesiones deja fuera las de alta y conserva el orden", () => {
+    const ts = tarjetasDeLesiones([lesion, { ...lesion, id: "L2", status: "historica" }, { ...lesion, id: "L3" }], [], "2026-10-24");
+    expect(ts.map((t) => t.id)).toEqual(["L1", "L3"]);
+  });
+});
+
+describe("sesionesParaLaMananaSiguiente", () => {
+  it("pregunta por las de ayer con dolor apuntado y sin respuesta de la mañana", () => {
+    const r = [
+      { assignment_id: "A", fecha: "2026-10-23", tipo: "sesion" as const, dolor: 3, como_siempre: null },
+      { assignment_id: "B", fecha: "2026-10-23", tipo: "sesion" as const, dolor: 0, como_siempre: null },
+      { assignment_id: "B", fecha: "2026-10-24", tipo: "manana_siguiente" as const, dolor: null, como_siempre: true },
+      { assignment_id: "C", fecha: "2026-10-22", tipo: "sesion" as const, dolor: 5, como_siempre: null },
+    ];
+    expect(sesionesParaLaMananaSiguiente(r, "2026-10-24")).toEqual(["A"]);
+    expect(sesionesParaLaMananaSiguiente(r, "2026-11-01")).toEqual([]);
+  });
+});

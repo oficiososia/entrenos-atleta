@@ -104,11 +104,17 @@ const FEELING_LABEL: Record<string, string> = {
 export function HoyScreen({
   view,
   banner,
+  dolor = null,
   children,
 }: {
   view: HoyView;
   /** «Dónde entrenar hoy», construido en el servidor. Ver dónde se pinta. */
   banner?: React.ReactNode;
+  /**
+   * Con una lesión abierta, la hoja pide el «Dolor 0-10»: el ya apuntado por
+   * sesión. `null` = sin lesión (o sin la migración): la hoja no lo pide.
+   */
+  dolor?: Readonly<Record<string, number>> | null;
   /** Bloques de servidor que se apilan al final (mini-PMC). */
   children?: React.ReactNode;
 }) {
@@ -221,6 +227,7 @@ export function HoyScreen({
           <FeedbackSheet
             key={sheetFor.id}
             target={sheetFor}
+            dolor={dolor ? (dolor[sheetFor.id] ?? null) : undefined}
             onCancel={close}
             onSaved={saved}
           />

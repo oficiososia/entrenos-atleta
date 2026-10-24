@@ -8,6 +8,11 @@ import {
   type AthleteFeeling,
   type LogAssignmentResult,
 } from "@/lib/athlete/queries";
+import { todayIso } from "@/lib/athlete/agenda";
+import { currentAthleteIdOrNull } from "@/lib/auth";
+import { leerComoSiempre, leerDolor } from "@/lib/lesiones/dolor-del-atleta";
+import { guardarDolorDeSesion, guardarMananaSiguiente } from "@/lib/lesiones/mi-lesion-escritura";
+import { createClient } from "@/lib/supabase/server";
 
 /**
  * Resultado de las escrituras del atleta sobre una asignación.
@@ -130,22 +135,77 @@ export async function saveAssignmentFeedback(
   const feeling = parseFeeling(formData.get("feeling"));
   if (!feeling.ok) return { ok: false, error: "Sensación no válida." };
 
+  // «Dolor 0-10»: el campo solo se pinta si tiene una lesión abierta.
+  const dolor = leerDolor(formData.get("dolor"));
+  if (!dolor.ok) return { ok: false, error: "El dolor debe ser un número del 0 al 10." };
+
   // Un submit sin nada dentro no es un guardado correcto: no escribe, así que
   // decirle "guardado" al atleta sería mentirle igual que el silencio de antes.
-  if (!feedback && rpe.value == null && feeling.value == null) {
+  const conFeedback = !!feedback || rpe.value != null || feeling.value != null;
+  if (!conFeedback && dolor.value == null) {
     return {
       ok: false,
       error: "Añade RPE, sensación o una nota antes de guardar.",
     };
   }
 
-  const res = await logAssignment(id, {
-    feedback,
-    rpe: rpe.value,
-    feeling: feeling.value,
-  });
-  if (!res.ok) return { ok: false, error: explainFailure(res) };
+  if (conFeedback) {
+    const res = await logAssignment(id, {
+      feedback,
+      rpe: rpe.value,
+      feeling: feeling.value,
+    });
+    if (!res.ok) return { ok: false, error: explainFailure(res) };
+  }
+
+  if (dolor.value != null) {
+    const athleteId = await currentAthleteIdOrNull();
+    if (!athleteId) return { ok: false, error: "Tu sesión ha caducado. Vuelve a entrar e inténtalo de nuevo." };
+    const r = await guardarDolorDeSesion(await createClient(), {
+      athleteId,
+      assignmentId: id,
+      dolor: dolor.value,
+      hoy: todayIso(),
+    });
+    if (r.ok === false) {
+      if (conFeedback) revalidateAgenda();
+      return {
+        ok: false,
+        error: conFeedback
+          ? "Se ha guardado cómo fue, pero no el dolor. Inténtalo otra vez."
+          : "No se ha podido guardar el dolor. Inténtalo otra vez.",
+      };
+    }
+  }
 
   revalidateAgenda();
+  return { ok: true };
+}
+
+/**
+ * «¿Esta mañana, como siempre?» — la pregunta del día siguiente a una sesión
+ * en la que apuntó dolor (decisión 9b). Campos: `id` (la sesión) y
+ * `como_siempre` (`si` / `no`).
+ */
+export async function saveMananaSiguiente(
+  formData: FormData,
+): Promise<AssignmentActionResult> {
+  const id = String(formData.get("id") ?? "").trim();
+  if (!id) return { ok: false, error: "No se ha podido identificar el entreno." };
+  const comoSiempre = leerComoSiempre(formData.get("como_siempre"));
+  if (!comoSiempre.ok) return { ok: false, error: "Responde sí o no." };
+
+  const athleteId = await currentAthleteIdOrNull();
+  if (!athleteId) return { ok: false, error: "Tu sesión ha caducado. Vuelve a entrar e inténtalo de nuevo." };
+
+  const r = await guardarMananaSiguiente(await createClient(), {
+    athleteId,
+    assignmentId: id,
+    comoSiempre: comoSiempre.value,
+    hoy: todayIso(),
+  });
+  if (r.ok === false) return { ok: false, error: "No se ha podido guardar. Inténtalo otra vez." };
+
+  revalidatePath("/");
   return { ok: true };
 }
