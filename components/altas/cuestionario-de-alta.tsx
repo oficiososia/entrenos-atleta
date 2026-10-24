@@ -165,7 +165,10 @@ function Enviado() {
     <div className="flex flex-col items-start gap-3 pt-10">
       <CheckCircle2 className="size-10 text-[color:var(--color-success)]" aria-hidden />
       <h1 className="text-2xl font-semibold tracking-tight">Enviado</h1>
-      <p className="text-[color:var(--color-fg-muted)]">Tu entrenador ya lo tiene.</p>
+      {/* La cuenta la crea el servidor cuando él lo verifica (`lib/altas/acceso.ts`). */}
+      <p className="text-[color:var(--color-fg-muted)]">
+        Cuando tu entrenador lo revise, te llegará un correo para poner tu contraseña.
+      </p>
       {/* Para la app instalada, que arranca en el alta: de aquí, a entrar. */}
       <Link href="/login" className="inline-flex h-11 items-center justify-center rounded-md border border-[color:var(--color-border)] px-6 text-base font-medium">
         Entrar

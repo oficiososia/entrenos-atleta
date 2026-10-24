@@ -79,7 +79,9 @@ self.addEventListener("fetch", (event) => {
   if (
     url.pathname.startsWith("/api/") ||
     url.pathname.startsWith("/login") ||
-    url.pathname.startsWith("/register") ||
+    url.pathname.startsWith("/auth/") ||
+    url.pathname.startsWith("/recuperar") ||
+    url.pathname.startsWith("/poner-contrasena") ||
     url.pathname.startsWith("/_next/data/") ||
     url.pathname.endsWith("manifest.webmanifest") ||
     url.pathname === "/sw.js"
