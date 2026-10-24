@@ -50,11 +50,12 @@ export function PonerContrasena({ caducado }: { caducado: boolean }) {
     return (
       <div className="flex flex-col gap-4 pt-8">
         <h1 className="text-2xl font-semibold tracking-tight">Este enlace ya no vale.</h1>
+        <p className="text-[color:var(--color-fg-muted)]">Pídele otro a tu entrenador.</p>
         <Link
           href="/recuperar"
           className="inline-flex h-11 items-center justify-center rounded-md border border-[color:var(--color-border)] px-6 text-base font-medium"
         >
-          Pedir otro
+          Pedirlo por correo
         </Link>
       </div>
     );
