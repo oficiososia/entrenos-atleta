@@ -1,5 +1,14 @@
-Para grabar una sesión manualmente: levanta `npm run dev`, luego ejecuta `npx playwright codegen --save-storage=tests/.auth/session.json http://localhost:3000/login` e inicia sesión en el navegador que abre Playwright; cierra la ventana cuando termines.
-Para correr los tests: `npx playwright test --project=chromium` (requiere `tests/.auth/session.json` o credenciales en `.env.test` con `ATHLETE_EMAIL` y `ATHLETE_PASSWORD`).
+## La cuenta: el ATLETA DE PRUEBA
+
+**Para verificar en pantalla como atleta, y para escribir como él, usad `tests/.auth/atleta-prueba.json`.** Es la cuenta por defecto del arnés (`tests/helpers/cuenta.ts`): Carla, atleta `is_test` de la cuenta de entrenador de prueba, con una tendinopatía en vuelta («Tu lesión» en el inicio). Todo lo que escribáis con ella —feedback y dolor de una sesión, «¿esta mañana, como siempre?», mensajes al entrenador, integraciones, ajustes— es de la cuenta de prueba: no lo ve el entrenador real ni ningún atleta real.
+
+- La crea, en **entrenos-online**, `npm run entrenador:prueba -- --apply` (`scripts/crear-entrenador-de-prueba.ts`): usuario ya confirmado, enlazado a su ficha, y sus credenciales en el `.env.local` de ESTE repo (`E2E_TEST_ATHLETE_EMAIL` / `E2E_TEST_ATHLETE_PASSWORD`; la segunda atleta, Ana, en `E2E_TEST_ATHLETE_2_*`). Si os hace falta rehacer lo escrito: `npm run entrenador:prueba -- --clean --apply` allí.
+- Grabar (o renovar) su sesión, con el servidor en marcha: `npx playwright test --project=setup`. Si `atleta-prueba.json` caducó, el setup entra con esas credenciales por `/login`.
+- **La puerta de instalar** de la PWA solo sale en producción (`npm run build && npm start`, o contra el despliegue): el setup y el teardown dejan en el storage la marca de «Seguir en el navegador» (`pwa:en-navegador` en el `localStorage` del origen de `E2E_BASE_URL`), así que no tapa la app. Si cambiáis de origen, volved a pasar el setup.
+- `tests/.auth/` entero está en `.gitignore`: los ficheros llevan tokens.
+- `tests/.auth/session.json` es la sesión histórica (el atleta demo del entrenador REAL): solo con `E2E_CUENTA=real`, y no para escribir.
+
+Para correr los tests: `npx playwright test --project=chromium`.
 
 Si el dev server no está en el puerto 3000, pásalo por entorno: `E2E_BASE_URL=http://localhost:3001 npx playwright test …`. El `webServer` de la config tiene `reuseExistingServer`, así que reutiliza el que ya esté levantado en esa URL en vez de arrancar otro.
 

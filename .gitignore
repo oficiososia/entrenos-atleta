@@ -13,8 +13,9 @@
 # testing
 /coverage
 
-# playwright — session files must not be committed (contain auth tokens)
-/tests/.auth/session.json
+# playwright — los ficheros de sesión NO se suben (llevan tokens): session.json
+# (cuenta histórica) y atleta-prueba.json (el atleta de prueba del arnés).
+/tests/.auth/
 /tests/reports/
 
 # Capturas del arnés de anchos: 94 PNG y ~17 MB de material GENERADO, no

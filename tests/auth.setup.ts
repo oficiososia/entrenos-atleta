@@ -1,9 +1,28 @@
 import { test as setup, chromium } from "@playwright/test";
 import { promises as fs } from "node:fs";
-import path from "node:path";
+
+import {
+  AUTH_DIR,
+  BASE_URL,
+  CLAVE_EN_NAVEGADOR,
+  CUENTA,
+  NOMBRE_DEL_STORAGE,
+  STORAGE_STATE,
+  VARIABLES_DE_LA_CUENTA,
+  credencialesDeLaCuenta,
+  marcarElFichero,
+} from "./helpers/cuenta";
 
 /**
  * Auth setup (project dependency de Playwright).
+ *
+ * QUÉ CUENTA: la decide `tests/helpers/cuenta.ts`. Por defecto el ATLETA DE
+ * PRUEBA (`tests/.auth/atleta-prueba.json`, credenciales
+ * `E2E_TEST_ATHLETE_EMAIL` / `E2E_TEST_ATHLETE_PASSWORD` de `.env.local`); con
+ * `E2E_CUENTA=real`, la sesión histórica `tests/.auth/session.json`.
+ * Acabe como acabe con sesión viva, deja en el fichero la marca de «Seguir en
+ * el navegador» para que la puerta de instalar de la PWA (solo en producción)
+ * no tape la app.
  *
  * Estrategia: verificación ACTIVA del storageState pre-grabado.
  *
@@ -19,33 +38,21 @@ import path from "node:path";
  * igual haría que el setup bloqueara runs válidos de cuentas de prueba
  * sin enlazar.
  *
- * Si la sesión está expirada/ausente Y hay credenciales en el entorno
- * (ATHLETE_EMAIL / ATHLETE_PASSWORD), se intenta re-login automático.
- * Si no hay credenciales, se imprime un mensaje exacto de qué hacer y se
- * termina el proceso con código 1 (para que el error sea visible, no silencioso).
+ * Si la sesión está expirada/ausente Y hay credenciales de la cuenta (ver
+ * arriba), se intenta re-login automático. Si no las hay, se imprime un
+ * mensaje exacto de qué hacer y se termina el proceso con código 1 (para que
+ * el error sea visible, no silencioso).
  *
  * Rotación de tokens (@supabase/ssr):
  * El middleware SSR llama a supabase.auth.getUser() en cada request. Si el
  * access token había caducado, lo refresca y ROTA el refresh token. El probe
- * efímero persiste el storageState ANTES de cerrar el contexto para que
- * session.json refleje los tokens frescos — sin esto, el fichero quedaría
- * con un refresh token que Supabase ya invalidó.
+ * efímero persiste el storageState ANTES de cerrar el contexto para que el
+ * fichero de sesión refleje los tokens frescos — sin esto, quedaría con un
+ * refresh token que Supabase ya invalidó.
  */
-
-const BASE_URL = process.env["E2E_BASE_URL"] ?? "http://localhost:3000";
-const AUTH_DIR = path.resolve(process.cwd(), "tests", ".auth");
-export const STORAGE_STATE = path.join(AUTH_DIR, "session.json");
 
 const PROBE_TIMEOUT_MS = 120_000;
 const RELOGIN_TIMEOUT_MS = 120_000;
-
-/** Credenciales de CI: ATHLETE_EMAIL + ATHLETE_PASSWORD */
-function getCredentialsFromEnv(): { email: string; password: string } | null {
-  const email = process.env["ATHLETE_EMAIL"];
-  const password = process.env["ATHLETE_PASSWORD"];
-  if (email && password) return { email, password };
-  return null;
-}
 
 async function writeEmptyState(): Promise<void> {
   await fs.mkdir(AUTH_DIR, { recursive: true });
@@ -56,7 +63,7 @@ async function writeEmptyState(): Promise<void> {
   );
 }
 
-/** Devuelve true si session.json existe y contiene al menos una cookie sb-*. */
+/** Devuelve true si el fichero de sesión existe y contiene al menos una cookie sb-*. */
 async function hasSbCookies(): Promise<boolean> {
   try {
     const raw = await fs.readFile(STORAGE_STATE, "utf8");
@@ -138,7 +145,7 @@ async function probeStorageState(): Promise<ProbeResult> {
       ) {
         return {
           status: "server-unreachable",
-          error: `El dev server (${BASE_URL}) no responde. Levanta 'npm run dev' antes de correr los tests.`,
+          error: `El servidor (${BASE_URL}) no responde. Levanta 'npm run dev' (o 'npm run build && npm start') antes de correr los tests.`,
         };
       }
       return {
@@ -172,21 +179,27 @@ async function probeStorageState(): Promise<ProbeResult> {
 }
 
 setup("authenticate", async ({ page }) => {
-  const creds = getCredentialsFromEnv();
+  // El probe y el re-login tienen su propio tope (120 s cada uno): que el del
+  // test (60 s en la config) no los corte antes, con un servidor frío o lento.
+  setup.setTimeout(PROBE_TIMEOUT_MS + RELOGIN_TIMEOUT_MS + 30_000);
+  const creds = credencialesDeLaCuenta();
+  console.log(`[auth.setup] Cuenta: ${CUENTA} (${NOMBRE_DEL_STORAGE}).`);
 
   // ── 1) Verificar la sesión pre-grabada ────────────────────────────────────
   const probe = await probeStorageState();
 
   if (probe.status === "alive") {
+    marcarElFichero();
     console.log(
       "[auth.setup] ✓ Sesión pre-grabada VÁLIDA — aterriza en /calendario.\n" +
-        "  Se reutiliza tests/.auth/session.json.",
+        `  Se reutiliza ${NOMBRE_DEL_STORAGE}.`,
     );
-    setup.skip(true, "Sesión pre-grabada activa: se reutiliza session.json.");
+    setup.skip(true, `Sesión pre-grabada activa: se reutiliza ${NOMBRE_DEL_STORAGE}.`);
     return;
   }
 
   if (probe.status === "unlinked") {
+    marcarElFichero();
     // La sesión es VÁLIDA — el usuario está autenticado. La cuenta simplemente
     // no está vinculada a un atleta en esta instancia. Los tests pueden correr
     // (se autenticarán), aunque las rutas que requieren datos de atleta pueden
@@ -197,22 +210,22 @@ setup("authenticate", async ({ page }) => {
         "  no tiene fila en la tabla athletes. Los tests arrancan con sesión viva.\n" +
         "  Nota: las rutas que usan requireAthlete() redirigirán a /sin-vincular.",
     );
-    setup.skip(true, "Sesión válida (cuenta no vinculada): session.json reutilizable.");
+    setup.skip(true, `Sesión válida (cuenta no vinculada): ${NOMBRE_DEL_STORAGE} reutilizable.`);
     return;
   }
 
   if (probe.status === "server-unreachable") {
     throw new Error(
-      `[auth.setup] ✗ IMPOSIBLE VERIFICAR LA SESIÓN — el dev server no responde.\n` +
+      `[auth.setup] ✗ IMPOSIBLE VERIFICAR LA SESIÓN — el servidor no responde.\n` +
         `  Detalle: ${probe.error}\n` +
         `  Acción: levanta 'npm run dev' y vuelve a correr los tests.\n` +
-        `  NOTA: session.json NO ha sido modificado.`,
+        `  NOTA: ${NOMBRE_DEL_STORAGE} NO ha sido modificado.`,
     );
   }
 
   // probe.status === "expired"
   console.warn(
-    "[auth.setup] ⚠ La sesión pre-grabada en tests/.auth/session.json HA CADUCADO\n" +
+    `[auth.setup] ⚠ La sesión pre-grabada en ${NOMBRE_DEL_STORAGE} HA CADUCADO\n` +
       "  (o no existe / está vacía). Intentando re-login…",
   );
 
@@ -220,39 +233,28 @@ setup("authenticate", async ({ page }) => {
   if (!creds) {
     await writeEmptyState();
     console.error(
-      "\n" +
-        "╔═══════════════════════════════════════════════════════════════╗\n" +
-        "║  [auth.setup] ✗  SESIÓN EXPIRADA — ACCIÓN REQUERIDA          ║\n" +
-        "╠═══════════════════════════════════════════════════════════════╣\n" +
-        "║                                                               ║\n" +
-        "║  tests/.auth/session.json ha expirado (o no existe) y        ║\n" +
-        "║  no hay credenciales en el entorno para regenerarla.          ║\n" +
-        "║                                                               ║\n" +
-        "║  Opciones:                                                    ║\n" +
-        "║                                                               ║\n" +
-        "║  A) Grabar una sesión manualmente (recomendado):              ║\n" +
-        "║     1. Levanta el dev server: npm run dev                     ║\n" +
-        "║     2. Graba la sesión:                                       ║\n" +
-        "║        npx playwright codegen --save-storage=tests/.auth/session.json http://localhost:3000/login\n" +
-        "║     3. Inicia sesión en el navegador que abre Playwright.     ║\n" +
-        "║     4. Cierra la ventana — session.json se guarda sólo.       ║\n" +
-        "║                                                               ║\n" +
-        "║  B) Credenciales en entorno (CI):                             ║\n" +
-        "║     Crea el fichero .env.test con:                            ║\n" +
-        "║       ATHLETE_EMAIL=tu@email.com                              ║\n" +
-        "║       ATHLETE_PASSWORD=tu_contraseña                          ║\n" +
-        "║     Luego vuelve a correr los tests.                          ║\n" +
-        "║                                                               ║\n" +
-        "╚═══════════════════════════════════════════════════════════════╝\n",
+      "\n[auth.setup] ✗ SESIÓN EXPIRADA — ACCIÓN REQUERIDA\n" +
+        `  ${NOMBRE_DEL_STORAGE} ha expirado (o no existe) y no hay credenciales para regenerarla.\n` +
+        `  Faltan ${VARIABLES_DE_LA_CUENTA}.\n` +
+        (CUENTA === "prueba"
+          ? "  En entrenos-online: npm run entrenador:prueba -- --apply (crea el atleta de prueba y deja aquí sus credenciales).\n"
+          : `  O graba una sesión a mano: npx playwright codegen --save-storage=${NOMBRE_DEL_STORAGE} ${BASE_URL}/login\n`),
     );
     process.exit(1);
   }
 
-  // ── 3) Intentar re-login con las credenciales del entorno ─────────────────
-  console.log(
-    `[auth.setup] Intentando re-login con ATHLETE_EMAIL (${creds.email})…`,
-  );
+  // ── 3) Intentar re-login con las credenciales de la cuenta ────────────────
+  console.log(`[auth.setup] Intentando re-login como ${creds.email}…`);
 
+  // Este contexto no trae storage: sin la marca, en producción la puerta de
+  // instalar taparía el formulario. Se pone antes de que corra ningún script.
+  await page.context().addInitScript((clave) => {
+    try {
+      localStorage.setItem(clave, "1");
+    } catch {
+      /* sin almacenamiento */
+    }
+  }, CLAVE_EN_NAVEGADOR);
   await page.goto("/login");
 
   // Esperar a que el formulario de login esté disponible.
@@ -284,27 +286,25 @@ setup("authenticate", async ({ page }) => {
         `  La sesión pre-grabada expiró. Se intentó re-login con ${creds.email}\n` +
         `  pero el form no redirigió fuera de /login en ${RELOGIN_TIMEOUT_MS / 1000}s.\n` +
         "  Qué hacer:\n" +
-        "    1. Verifica que ATHLETE_EMAIL / ATHLETE_PASSWORD son correctos.\n" +
-        "    2. O graba session.json manualmente:\n" +
-        "       npx playwright codegen --save-storage=tests/.auth/session.json http://localhost:3000/login\n" +
-        "  NOTA: tests/.auth/session.json NO ha sido sobrescrito.",
+        `    1. Verifica ${VARIABLES_DE_LA_CUENTA}.\n` +
+        `    2. O graba la sesión a mano: npx playwright codegen --save-storage=${NOMBRE_DEL_STORAGE} ${BASE_URL}/login\n` +
+        `  NOTA: ${NOMBRE_DEL_STORAGE} NO ha sido sobrescrito.`,
     );
   }
 
-  // ── 4) Persistir el storageState ──────────────────────────────────────────
+  // ── 4) Persistir el storageState (con la marca de «Seguir en el navegador») ─
   await fs.mkdir(AUTH_DIR, { recursive: true });
   await page.context().storageState({ path: STORAGE_STATE });
+  marcarElFichero();
 
   const finalPath = page.url();
   const isUnlinked = new URL(finalPath).pathname.startsWith("/sin-vincular");
   if (isUnlinked) {
     console.log(
       "[auth.setup] ✓ Re-login exitoso — cuenta no vinculada (/sin-vincular).\n" +
-        "  tests/.auth/session.json actualizado.",
+        `  ${NOMBRE_DEL_STORAGE} actualizado.`,
     );
   } else {
-    console.log(
-      "[auth.setup] ✓ Re-login exitoso. tests/.auth/session.json actualizado.",
-    );
+    console.log(`[auth.setup] ✓ Re-login exitoso. ${NOMBRE_DEL_STORAGE} actualizado.`);
   }
 });
