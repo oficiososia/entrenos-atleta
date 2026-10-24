@@ -1,52 +1,39 @@
 "use server";
 
 /**
- * La server action de «Mandar a mi reloj». Fina: coge el JWT de SU sesión
- * (cookies) y llama a `POST /api/atleta/publicar` de la app del entrenador
- * (`ENTRENADOR_APP_URL`), de servidor a servidor: el token no pasa por el
- * navegador y no hace falta CORS. Lo que se enseña, en `mandar-a-mi-reloj.ts`.
+ * La server action de «Mandar a mi reloj». Fina: llama a
+ * `POST /api/atleta/publicar` de la app del entrenador con el JWT de SU sesión
+ * (`app-del-entrenador.ts`). Lo que se enseña, en `mandar-a-mi-reloj.ts`.
+ *
+ * Si la respuesta no dice si le llega al reloj (la app del entrenador no pudo
+ * leerlo, o es una versión anterior), se completa con la última foto de sus
+ * plataformas en NUESTRA base de datos: «Enviado a tu reloj» no se le dice a
+ * quien sabemos que tiene Garmin enlazado solo para actividades (24-oct).
  *
  * Nunca lanza ni registra el token: un fallo es `{resultado: "error"}`.
  */
 
-import { createClient } from "@/lib/supabase/server";
-import { leerRespuesta, urlDePublicar, type RespuestaMandar } from "@/lib/intervals-icu/mandar-a-mi-reloj";
+import { llamarAlEntrenador } from "@/lib/intervals-icu/app-del-entrenador";
+import { leerRespuesta, type RespuestaMandar } from "@/lib/intervals-icu/mandar-a-mi-reloj";
+import { getIntervalsIcuStatus } from "@/lib/intervals-icu/status";
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
-
-/** La app del entrenador; en producción la de siempre si no se configura otra. */
-function baseDelEntrenador(): string {
-  return process.env.ENTRENADOR_APP_URL?.trim() || "https://entrenos-online.vercel.app";
-}
 
 export async function mandarAMiReloj(desde: string, hasta: string): Promise<RespuestaMandar> {
   if (!ISO.test(desde) || !ISO.test(hasta)) return { resultado: "error" };
 
-  const supabase = await createClient();
-  // getUser valida la sesión contra Auth (y la refresca); getSession da el JWT.
-  const { data: usuario } = await supabase.auth.getUser();
-  if (!usuario.user) return { resultado: "error" };
-  const { data } = await supabase.auth.getSession();
-  const jwt = data.session?.access_token;
-  if (!jwt) return { resultado: "error" };
-
-  try {
-    const r = await fetch(urlDePublicar(baseDelEntrenador()), {
-      method: "POST",
-      headers: { Authorization: `Bearer ${jwt}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ desde, hasta }),
-      cache: "no-store",
-      signal: AbortSignal.timeout(45_000),
-    });
-    const cuerpo: unknown = await r.json().catch(() => null);
-    if (r.status === 429) return { ...leerRespuesta(cuerpo), resultado: "limitado" };
-    if (!r.ok) {
-      console.error("[mandarAMiReloj] la app del entrenador respondió", r.status);
-      return { resultado: "error" };
-    }
-    return leerRespuesta(cuerpo);
-  } catch (e) {
-    console.error("[mandarAMiReloj] red", e instanceof Error ? e.name : "desconocido");
+  const r = await llamarAlEntrenador("publicar", { desde, hasta }, 45_000);
+  if (!r) return { resultado: "error" };
+  if (r.status === 429) return { ...leerRespuesta(r.cuerpo), resultado: "limitado" };
+  if (r.status < 200 || r.status >= 300) {
+    console.error("[mandarAMiReloj] la app del entrenador respondió", r.status);
     return { resultado: "error" };
   }
+
+  const respuesta = leerRespuesta(r.cuerpo);
+  if ((respuesta.resultado === "enviado" || respuesta.resultado === "ya-estaba") && !respuesta.reloj) {
+    const guardado = await getIntervalsIcuStatus().catch(() => null);
+    if (guardado?.reloj) return { ...respuesta, reloj: guardado.reloj };
+  }
+  return respuesta;
 }

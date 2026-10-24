@@ -4,8 +4,10 @@ import { getCurrentAthlete } from "@/lib/auth";
 import { getIcuStatusRow } from "@/lib/intervals-icu/rpc";
 import {
   flagsFromStored,
+  relojDelAtleta,
   resumirCadena,
   type EstadoCadena,
+  type RelojDelAtleta,
 } from "@/lib/intervals-icu/platforms";
 
 /**
@@ -37,6 +39,8 @@ export interface IntervalsIcuStatus {
   hasToken: boolean;
   /** Última foto de sus plataformas. `null` = nunca se ha comprobado. */
   estado: EstadoCadena | null;
+  /** ¿Le llega el entreno al reloj? (`relojDelAtleta`). `null` = nunca se ha comprobado. */
+  reloj: RelojDelAtleta | null;
   platformsCheckedAt: string | null;
 }
 
@@ -66,6 +70,7 @@ export async function getIntervalsIcuStatus(): Promise<IntervalsIcuStatus> {
     icuAthleteId: (raw ?? "").trim() || null,
     hasToken: false,
     estado: null,
+    reloj: null,
     platformsCheckedAt: null,
   };
 
@@ -83,6 +88,7 @@ export async function getIntervalsIcuStatus(): Promise<IntervalsIcuStatus> {
     ...base,
     hasToken: row.has_token === true,
     estado: flags ? resumirCadena(flags) : null,
+    reloj: flags ? relojDelAtleta(flags) : null,
     platformsCheckedAt: row.platforms_checked_at,
   };
 }

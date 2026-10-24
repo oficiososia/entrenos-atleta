@@ -8,11 +8,12 @@
  * nada), y `app/(app)/ajustes/page.tsx` para el resumen de la fila.
  *
  * DOS CAMINOS PARA INTERVALS.ICU, el mismo que ya decidía la tarjeta de ajustes:
- *  - Sin alta de OAuth (hoy: no hay `INTERVALS_ICU_CLIENT_ID`), tres pasos que
- *    el atleta hace DENTRO de intervals.icu: crear la cuenta, enlazar el reloj
- *    y añadir a su entrenador. El entrenador publica con SU clave y le empareja
+ *  - Sin alta de OAuth (hoy: no hay `INTERVALS_ICU_CLIENT_ID`), cuatro pasos
+ *    que el atleta hace DENTRO de intervals.icu: crear la cuenta, enlazar el
+ *    reloj, activar el envío de entrenos al reloj y añadir a su entrenador. El entrenador publica con SU clave y le empareja
  *    por nombre o correo (entrenos-online, `lib/intervals/roster*.ts`).
- *  - Con alta de OAuth, un único paso: el botón «Conectar intervals.icu».
+ *  - Con alta de OAuth, el botón «Conectar intervals.icu» sustituye a la cuenta
+ *    y al entrenador; enlazar el reloj y activar el envío siguen haciendo falta.
  *
  * «HECHO» TIENE DOS ORÍGENES, y se distinguen a propósito:
  *  - `detectado`: lo sabemos nosotros (el permiso de OAuth, el entrenador ya
@@ -20,12 +21,28 @@
  *  - `marcado`: lo dice el atleta con «Ya lo he hecho». Es lo único que hay
  *    para lo que pasa dentro de intervals.icu sin permiso de lectura. No es
  *    un estado conectado: el servicio sigue «pendiente» hasta que se detecte.
+ *
+ * EL ENVÍO AL RELOJ ES UN PASO PROPIO (24-oct). Un atleta enlazó Garmin en
+ * intervals.icu solo para traer actividades (`garmin_health`) y no marcó
+ * «Upload planned workouts» (`garmin_training`): «Mandar a mi reloj» publicaba
+ * en su calendario y al Garmin no llegaba nada. Por eso:
+ *  - «Enlaza tu reloj» queda detectado con CUALQUIER enlace de reloj, y
+ *    «Activa el envío de entrenos» solo cuando el reloj RECIBE el plan.
+ *  - Una foto de plataformas que dice que su reloj no recibe (`reloj`
+ *    «garmin-sin-entrenos» o «sin-reloj») le quita valor a su «Ya lo he
+ *    activado»: lo comprobado manda sobre lo marcado. El asistente vuelve a
+ *    comprobar al pulsarlo (`lib/intervals-icu/reloj-del-atleta-actions.ts`).
+ *  - Garmin y Suunto: la casilla se llama «Upload planned workouts» (foro de
+ *    intervals.icu, hilos 1521 y 9560, del autor). COROS y Wahoo: el autor dice
+ *    «la casilla de subir entrenos de su apartado» sin dar el texto exacto, y
+ *    así se le dice al atleta.
  */
 
 
 import {
   ICU_CONNECTIONS_URL,
   ICU_SIGNUP_URL,
+  type RelojDelAtleta,
 } from "@/lib/intervals-icu/platforms";
 
 /** Su página «Athletes», donde está el botón «Add Coach» (foro de intervals.icu). */
@@ -36,6 +53,7 @@ export type Servicio = "intervals";
 export type PasoId =
   | "icu-cuenta"
   | "icu-reloj"
+  | "icu-subir"
   | "icu-entrenador"
   | "icu-conectar";
 
@@ -47,8 +65,11 @@ export interface EntradaIntegraciones {
     configured: boolean;
     /** Nos dio permiso por OAuth. */
     hasToken: boolean;
-    /** La última comprobación vio un reloj que recibe el plan. */
-    llegaAlDispositivo: boolean;
+    /**
+     * Lo que vio la última comprobación de sus plataformas
+     * (`relojDelAtleta`); `null` = nunca se ha comprobado.
+     */
+    reloj: RelojDelAtleta | null;
   };
   /** ¿Hay alta de OAuth en intervals.icu? */
   oauthIcu: boolean;
@@ -73,12 +94,42 @@ export interface Paso {
 
 export function pasosDeIntegraciones(e: EntradaIntegraciones): Paso[] {
   const enlazado = e.icu.configured || e.icu.hasToken;
+  const reloj = e.icu.reloj;
+  /** Lo comprobado dice que su reloj NO recibe entrenos: su «ya lo he activado» no vale. */
+  const subirRefutado = reloj !== null && reloj !== "recibe";
   const paso = (
     p: Omit<Paso, "marcado" | "hecho">,
   ): Paso => {
-    const marcado = e.marcados.has(p.id);
+    const marcado = e.marcados.has(p.id) && !(p.id === "icu-subir" && subirRefutado);
     return { ...p, marcado, hecho: p.detectado || marcado };
   };
+
+  // Enlazar el reloj y activar el envío: hacen falta con OAuth y sin él (el
+  // permiso de OAuth no marca ninguna casilla de intervals.icu por el atleta).
+  const alReloj: Paso[] = [
+    paso({
+      id: "icu-reloj",
+      servicio: "intervals",
+      titulo: "Enlaza tu reloj",
+      frase:
+        "Se abrirán los ajustes de intervals.icu. Busca el apartado de tu marca (Garmin, COROS, Wahoo o Suunto) y conéctala con tu cuenta.",
+      boton: { etiqueta: "Enlazar mi reloj", href: ICU_CONNECTIONS_URL, externo: true },
+      detectado: reloj === "recibe" || reloj === "garmin-sin-entrenos",
+      secundario: "Ya lo he hecho",
+    }),
+    paso({
+      id: "icu-subir",
+      servicio: "intervals",
+      titulo: "Activa el envío de entrenos al reloj",
+      frase:
+        reloj === "garmin-sin-entrenos"
+          ? "Tu Garmin solo está enlazado para traer actividades, así que los entrenos no te llegan. En los ajustes de intervals.icu, apartado Garmin, marca «Upload planned workouts» y acepta el permiso de Garmin."
+          : "En los mismos ajustes, apartado Garmin, marca «Upload planned workouts» y acepta el permiso de Garmin. Con COROS, Wahoo o Suunto, marca la casilla de subir entrenos de su apartado.",
+      boton: { etiqueta: "Activar el envío", href: ICU_CONNECTIONS_URL, externo: true },
+      detectado: reloj === "recibe",
+      secundario: "Ya lo he activado",
+    }),
+  ];
 
   const icu: Paso[] = e.oauthIcu
     ? [
@@ -96,6 +147,7 @@ export function pasosDeIntegraciones(e: EntradaIntegraciones): Paso[] {
           detectado: e.icu.hasToken,
           secundario: "Ahora no",
         }),
+        ...alReloj,
       ]
     : [
         paso({
@@ -108,16 +160,7 @@ export function pasosDeIntegraciones(e: EntradaIntegraciones): Paso[] {
           detectado: enlazado,
           secundario: "Ya la tengo",
         }),
-        paso({
-          id: "icu-reloj",
-          servicio: "intervals",
-          titulo: "Enlaza tu reloj",
-          frase:
-            "Se abrirán los ajustes de intervals.icu. Conecta tu Garmin, COROS, Wahoo o Suunto y marca «Upload planned workouts».",
-          boton: { etiqueta: "Enlazar mi reloj", href: ICU_CONNECTIONS_URL, externo: true },
-          detectado: e.icu.llegaAlDispositivo,
-          secundario: "Ya lo he hecho",
-        }),
+        ...alReloj,
         paso({
           id: "icu-entrenador",
           servicio: "intervals",
@@ -148,7 +191,7 @@ export function estadoDeServicios(
   e: EntradaIntegraciones,
 ): Record<Servicio, EstadoServicio> {
   const enlazado = e.icu.configured || e.icu.hasToken;
-  const algoMarcado = (["icu-cuenta", "icu-reloj", "icu-entrenador"] as const).some(
+  const algoMarcado = (["icu-cuenta", "icu-reloj", "icu-subir", "icu-entrenador"] as const).some(
     (id) => e.marcados.has(id),
   );
   const intervals: EstadoServicio = enlazado ? "conectado" : algoMarcado ? "pendiente" : "no";
@@ -172,6 +215,7 @@ export function parsearMarcados(raw: string | null): Set<PasoId> {
   const validos = new Set<PasoId>([
     "icu-cuenta",
     "icu-reloj",
+    "icu-subir",
     "icu-entrenador",
     "icu-conectar",
   ]);

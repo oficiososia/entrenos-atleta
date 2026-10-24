@@ -22,7 +22,7 @@ export async function leerIntegraciones(): Promise<IntegracionesLeidas> {
       icu: {
         configured: icu.configured,
         hasToken: icu.hasToken,
-        llegaAlDispositivo: icu.estado?.llegaAlDispositivo ?? false,
+        reloj: icu.reloj,
       },
       oauthIcu: icuOAuthDisponible(),
     },

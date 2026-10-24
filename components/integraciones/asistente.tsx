@@ -6,6 +6,7 @@ import {
   useMemo,
   useState,
   useSyncExternalStore,
+  useTransition,
 } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -32,6 +33,8 @@ import {
   type PasoId,
   type Servicio,
 } from "@/lib/integraciones/pasos";
+import { avisoDeComprobar, type AvisoComprobar } from "@/lib/intervals-icu/reloj-del-atleta";
+import { comprobarMiReloj } from "@/lib/intervals-icu/reloj-del-atleta-actions";
 
 import styles from "./asistente.module.css";
 
@@ -48,6 +51,11 @@ import styles from "./asistente.module.css";
  *  - Lo que pasa DENTRO de intervals.icu no se puede ver sin permiso: al volver
  *    (`visibilitychange`) se refresca lo detectable y, si sigue sin poderse
  *    saber, el botón grande pasa a ser «Ya lo he hecho».
+ *
+ * EL ENVÍO AL RELOJ SE COMPRUEBA (24-oct): su «Ya lo he activado» no se apunta
+ * sin más, se le pregunta a intervals.icu (`comprobarMiReloj`). Si su Garmin
+ * sigue enlazado solo para actividades, se le dice y el paso sigue pendiente;
+ * si no se puede comprobar todavía (sin entrenador que le lea), se apunta.
  *
  * Lo marcado a mano se guarda en el navegador (es comodidad, no verdad): el
  * estado de cada servicio sale SIEMPRE de lo detectado (`estadoDeServicios`).
@@ -140,6 +148,8 @@ function Asistente({
   /** `null` = seguir el primer paso pendiente; un número = el atleta navegó. */
   const [vista, setVista] = useState<number | null>(null);
   const [dir, setDir] = useState<"adelante" | "atras">("adelante");
+  const [comprobando, empezarComprobar] = useTransition();
+  const [avisoReloj, setAvisoReloj] = useState<AvisoComprobar | null>(null);
 
   // Al volver de intervals.icu a la app: refrescar lo detectable.
   useEffect(() => {
@@ -175,6 +185,23 @@ function Asistente({
   }
 
   function marcar(id: PasoId) {
+    if (id === "icu-subir") return comprobarYMarcar(id);
+    apuntar(id);
+  }
+
+  /** El envío al reloj: se comprueba antes de darlo por hecho. */
+  function comprobarYMarcar(id: PasoId) {
+    setAvisoReloj(null);
+    empezarComprobar(async () => {
+      const r = await comprobarMiReloj().catch(() => ({ resultado: "error" as const }));
+      const aviso = avisoDeComprobar(r);
+      setAvisoReloj(aviso);
+      if (r.resultado === "comprobado") router.refresh();
+      if (aviso.marcar) apuntar(id);
+    });
+  }
+
+  function apuntar(id: PasoId) {
     const m = new Set(marcados).add(id);
     persistir(m, abiertos);
     setDir("adelante");
@@ -266,6 +293,8 @@ function Asistente({
               paso={paso}
               abierto={abiertos.has(paso.id)}
               onAbrir={() => abrir(paso.id)}
+              comprobando={paso.id === "icu-subir" && comprobando}
+              aviso={paso.id === "icu-subir" ? avisoReloj : null}
               onMarcar={() => marcar(paso.id)}
               onDesmarcar={() => desmarcar(paso.id)}
               onSiguiente={() => irA(Math.min(indice + 1, pasos.length))}
@@ -287,9 +316,11 @@ function Asistente({
           estado={estados.intervals}
           detalle={
             estados.intervals === "conectado"
-              ? entrada.icu.llegaAlDispositivo
+              ? entrada.icu.reloj === "recibe"
                 ? "Tu entrenador te publica la semana y te baja al reloj."
-                : `Tu entrenador ya te tiene enlazado${icuAthleteId ? ` (${icuAthleteId})` : ""}.`
+                : entrada.icu.reloj === "garmin-sin-entrenos"
+                  ? "Tu Garmin solo trae actividades: falta activar el envío de entrenos."
+                  : `Tu entrenador ya te tiene enlazado${icuAthleteId ? ` (${icuAthleteId})` : ""}.`
               : estados.intervals === "pendiente"
                 ? "Lo has hecho tú; falta que tu entrenador te enlace."
                 : "Así te llegan los entrenos al reloj."
@@ -332,6 +363,8 @@ const SERVICIO: Record<
 function PasoActual({
   paso,
   abierto,
+  comprobando,
+  aviso,
   onAbrir,
   onMarcar,
   onDesmarcar,
@@ -340,6 +373,10 @@ function PasoActual({
 }: {
   paso: Paso;
   abierto: boolean;
+  /** Comprobando en intervals.icu su «Ya lo he activado». */
+  comprobando: boolean;
+  /** Lo que salió de esa comprobación. */
+  aviso: AvisoComprobar | null;
   onAbrir: () => void;
   onMarcar: () => void;
   onDesmarcar: () => void;
@@ -408,13 +445,15 @@ function PasoActual({
           <button
             type="button"
             onClick={onMarcar}
+            disabled={comprobando}
+            aria-busy={comprobando || undefined}
             className={cn(
               buttonClassName({ variant: "brand", size: "lg" }),
               "h-14 w-full text-base",
             )}
           >
             <Check className="size-5" aria-hidden />
-            Ya lo he hecho
+            {comprobando ? "Comprobando…" : paso.id === "icu-subir" ? paso.secundario : "Ya lo he hecho"}
           </button>
         ) : null}
         {enlace}
@@ -431,6 +470,22 @@ function PasoActual({
           </button>
         ) : null}
       </div>
+
+      {aviso && !paso.hecho ? (
+        <p
+          role="status"
+          className={cn(
+            "text-sm",
+            aviso.tono === "error"
+              ? "text-[color:var(--color-danger-text)]"
+              : aviso.tono === "ok"
+                ? "text-[color:var(--color-success-text)]"
+                : "text-[color:var(--color-fg)]",
+          )}
+        >
+          {aviso.texto}
+        </p>
+      ) : null}
 
       <div className="flex flex-wrap items-center justify-between gap-2">
         {onAtras ? (
@@ -449,6 +504,7 @@ function PasoActual({
           <button
             type="button"
             onClick={onMarcar}
+            disabled={comprobando}
             className={buttonClassName({ variant: "ghost", size: "sm", className: DIANA })}
           >
             {paso.secundario}

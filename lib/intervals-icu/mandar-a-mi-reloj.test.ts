@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { avisoDe, leerRespuesta, urlDePublicar } from "./mandar-a-mi-reloj";
+import { avisoDe, leerRespuesta } from "./mandar-a-mi-reloj";
 
 describe("leerRespuesta", () => {
   it("lee el contrato de la app del entrenador", () => {
@@ -42,8 +42,25 @@ describe("avisoDe", () => {
   });
 });
 
-describe("urlDePublicar", () => {
-  it("sin barras dobles", () => {
-    expect(urlDePublicar("https://entrenos-online.vercel.app/")).toBe("https://entrenos-online.vercel.app/api/atleta/publicar");
+describe("avisoDe — ¿le llega a su reloj? (el caso del 24-oct)", () => {
+  it("Garmin solo para actividades: no dice «Enviado a tu reloj», dice qué activar", () => {
+    const a = avisoDe({ resultado: "enviado", enviadas: 2, reloj: "garmin-sin-entrenos" });
+    expect(a.texto).not.toContain("Enviado a tu reloj");
+    expect(a.texto).toContain("«Upload planned workouts»");
+    expect(a.enlace).toEqual({ href: "/integraciones", texto: "Cómo se hace" });
+    expect(a.tono).toBe("info");
+  });
+  it("ya estaba, sin reloj que reciba", () => {
+    const a = avisoDe({ resultado: "ya-estaba", reloj: "sin-reloj" });
+    expect(a.texto).toMatch(/^Ya estaba en tu calendario de intervals.icu, pero no tienes ningún reloj/);
+    expect(a.enlace?.href).toBe("/integraciones");
+  });
+  it("recibe o no se sabe: como siempre", () => {
+    expect(avisoDe({ resultado: "enviado", reloj: "recibe" }).texto).toBe("Enviado a tu reloj.");
+    expect(avisoDe({ resultado: "enviado" }).texto).toBe("Enviado a tu reloj.");
+  });
+  it("leerRespuesta acepta el reloj conocido e ignora lo demás", () => {
+    expect(leerRespuesta({ resultado: "enviado", reloj: "garmin-sin-entrenos" }).reloj).toBe("garmin-sin-entrenos");
+    expect(leerRespuesta({ resultado: "enviado", reloj: "otro" }).reloj).toBeUndefined();
   });
 });
