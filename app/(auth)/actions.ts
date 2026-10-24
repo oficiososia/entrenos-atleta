@@ -23,7 +23,8 @@ export async function loginAction(_: unknown, formData: FormData) {
  * por `/auth/confirm` a `/poner-contrasena`. La respuesta es la misma haya o no
  * cuenta con ese correo (no se puede averiguar quién es atleta). Con el alta
  * pública cerrada, nadie crea aquí su cuenta: la crea el servidor al verificar
- * el entrenador su alta (`lib/altas/acceso.ts`).
+ * el entrenador su alta (Edge Function `acceso-atleta`, en
+ * `entrenos-online/supabase/functions/acceso-atleta/`).
  *
  * Con el flujo IMPLÍCITO y no PKCE: el correo se abre en el navegador del
  * móvil y la petición puede salir de la app instalada, que en iOS no comparte

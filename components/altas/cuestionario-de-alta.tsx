@@ -165,7 +165,7 @@ function Enviado() {
     <div className="flex flex-col items-start gap-3 pt-10">
       <CheckCircle2 className="size-10 text-[color:var(--color-success)]" aria-hidden />
       <h1 className="text-2xl font-semibold tracking-tight">Enviado</h1>
-      {/* La cuenta la crea el servidor cuando él lo verifica (`lib/altas/acceso.ts`). */}
+      {/* La cuenta la crea la Edge Function `acceso-atleta` (entrenos-online) cuando él lo verifica. */}
       <p className="text-[color:var(--color-fg-muted)]">
         Cuando tu entrenador lo revise, te llegará un correo para poner tu contraseña.
       </p>
