@@ -33,14 +33,13 @@
  * notación al carácter, porque la diferencia estaba justo en el estilo y el
  * material que aquí no se escribían: *«la diferencia existe en el dato y se
  * pierde en lo que el entrenador lee»*. Este fichero es lo que él LEE cuando el
- * copiloto le propone una sesión (`swim-tools.ts`, `expert-review-button.tsx`,
- * `dictated-description.ts`), así que callarse el `BR PA` no es un detalle de
- * formato: es decirle que el entreno es otro.
+ * copiloto le propone una sesión (`swim-tools.ts`, `expert-review-button.tsx`), así que
+ * callarse el `BR PA` no es un detalle de formato: es decirle que el entreno es otro.
  *
  * ── DÓNDE VA CADA COSA, Y POR QUÉ AHÍ ────────────────────────────────────────
  *
  * La colocación NO es libre: el parser solo lee algunas. Sondeado caso a caso
- * (`scripts/eval/_sonda-stringify2.ts`):
+ * (`scripts/eval/_sonda-stringify2.ts`, sonda local: no está en el repo ni en los archivos del 2026-10-11):
  *
  * - estilo/modo/material van DESPUÉS de la zona pegada (`200Z2 BR PA`) — y
  *   también funcionan antes, pero ahí obligan a despegar la zona.
@@ -314,6 +313,10 @@ function formatProgression(step: Step): string {
   const conZona = (ss: Step[]): boolean =>
     ss.some((s) => Boolean(s.target?.zone) || (s.children ? conZona(s.children) : false))
   if (conZona(step.children ?? [])) return ""
+  // `entre_zonas` (dictado 2026-10-22): su forma, con el rango entre paréntesis.
+  if (step.progression.kind === "entre_zonas" && step.progression.from_zone && step.progression.to_zone) {
+    return ` PROG 1-${step.progression.over_reps} (${step.progression.from_zone}-${step.progression.to_zone})`
+  }
   return ` prog 1-${step.progression.over_reps}`
 }
 

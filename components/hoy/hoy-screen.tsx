@@ -31,8 +31,8 @@ import { SportIcon } from "@/components/icons/sport";
 import { WorkoutProfile } from "@/components/workout-profile";
 import { AssignmentActionForm } from "@/components/agenda/assignment-action-form";
 import { updateAssignmentStatus } from "@/app/(app)/actions";
-import { disciplineColor, zoneColor } from "@/lib/design/tokens";
-import { describeSteps } from "@/lib/workouts/describe";
+import { disciplineColor } from "@/lib/design/tokens";
+import { EntrenoPorBloquesVista } from "@/components/entreno-por-bloques";
 import { formatRest, formatStrengthDose } from "@/lib/athlete/strength";
 import { cn } from "@/lib/utils";
 import type { AthleteAssignment } from "@/lib/athlete/queries";
@@ -463,7 +463,6 @@ function FocusBlock({
   hero: HeroView;
   onFeedback: (t: FeedbackTarget) => void;
 }) {
-  const steps = describeSteps(hero.structure);
   const hasFeedback =
     hero.rpe != null || hero.feeling != null || !!hero.feedback;
 
@@ -497,7 +496,7 @@ function FocusBlock({
           </div>
 
           <h2 className={styles.heroTitle}>{hero.title}</h2>
-          {hero.description && (
+          {hero.description && !hero.bloques && (
             <p className={styles.heroDesc}>{hero.description}</p>
           )}
 
@@ -551,28 +550,8 @@ function FocusBlock({
             </ol>
           )}
 
-          {steps.length > 0 && (
-            <ul className={styles.steps}>
-              {steps.map((s, i) => (
-                <li key={i} className={styles.step}>
-                  <span
-                    className={styles.stepDot}
-                    style={{
-                      background: s.zone
-                        ? zoneColor(s.zone)
-                        : "var(--color-fg-subtle)",
-                    }}
-                    aria-hidden
-                  />
-                  {s.reps != null && (
-                    <b className={`${styles.stepReps} tabular-nums`}>
-                      {s.reps}×
-                    </b>
-                  )}
-                  <span className={styles.stepLabel}>{s.label}</span>
-                </li>
-              ))}
-            </ul>
+          {hero.bloques && (
+            <EntrenoPorBloquesVista entreno={hero.bloques} className={styles.bloques} />
           )}
 
           {hasFeedback && (

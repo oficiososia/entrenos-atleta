@@ -108,6 +108,7 @@ function makeAssignment(
     description: "",
     structure: null,
     strength: [],
+    bloques: null,
     planned: null,
     actividades_emparejadas: [],
     compliance: { kind: "pending", pct: null, basis: null },

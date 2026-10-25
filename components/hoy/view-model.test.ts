@@ -32,6 +32,7 @@ function assignment(over: Partial<AthleteAssignment>): AthleteAssignment {
     description: "",
     structure: null,
     strength: [],
+    bloques: null,
     planned: { distance_m: 10_000, duration_s: 3_600 },
     actividades_emparejadas: [],
     compliance: { kind: "pending", pct: null, basis: null },

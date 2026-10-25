@@ -70,6 +70,8 @@ export interface HeroView {
   durationLabel: string;
   distanceLabel: string | null;
   structure: WorkoutStructure | null;
+  /** Tu entreno por bloques (una fila por serie); null = se enseña `description`. */
+  bloques: AthleteAssignment["bloques"];
   strength: AthleteAssignment["strength"];
   /**
    * Ritmo objetivo de la sesión, en segundos/km — solo tiene sentido con

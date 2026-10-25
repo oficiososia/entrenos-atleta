@@ -19,6 +19,11 @@ import { casarSueltasDelDia, hayDatoDelDia, type TramoConDatos } from "@/lib/act
 import { tramoConDatos } from "@/lib/actividades/hecho-del-dia-queries";
 import { leerLibre, plannedDeLaFila, tituloPorDeporte } from "@/lib/workouts/libre";
 import {
+  bloquesDeEstructura,
+  entrenoPorBloques,
+  type EntrenoPorBloques,
+} from "@/lib/workouts/entreno-por-bloques";
+import {
   toStrengthItems,
   type RawStrengthItem,
   type StrengthItem,
@@ -130,6 +135,12 @@ export interface AthleteAssignment {
    * que es la única forma de que el atleta vea qué hace en el gimnasio.
    */
   strength: StrengthItem[];
+  /**
+   * El entreno POR BLOQUES (una fila por serie, `lib/workouts/entreno-por-bloques.ts`):
+   * el del catálogo desde su estructura, el «Libre» leyendo su texto. null =
+   * nada que maquetar (fuerza, sesión, texto sin leer): se enseña `description`.
+   */
+  bloques: EntrenoPorBloques | null;
   planned: PlannedTotals | null;
   actividades_emparejadas: Array<{
     activity: ActividadLite;
@@ -409,6 +420,13 @@ async function loadAssignments(
         ? (a.workouts!.structure as WorkoutStructure)
         : null;
       const planned = computePlannedTotals(structure) ?? plannedDeLaFila(a);
+      const bloques = !discipline
+        ? null
+        : structure
+          ? bloquesDeEstructura(structure, discipline)
+          : libre
+            ? entrenoPorBloques(libre.description, discipline)
+            : null;
 
       const matches = activitiesByAssignment.get(a.id) ?? [];
 
@@ -452,6 +470,7 @@ async function loadAssignments(
         description,
         structure,
         strength,
+        bloques,
         planned,
         actividades_emparejadas,
         compliance,

@@ -27,6 +27,7 @@ import { Card } from "@/components/ui/card";
 import { StrengthList } from "@/components/strength-list";
 import { SPORT_BG, SPORT_COLOR, SportIcon } from "@/components/icons/sport";
 import { WorkoutProfile } from "@/components/workout-profile";
+import { EntrenoPorBloquesVista } from "@/components/entreno-por-bloques";
 import { cn } from "@/lib/utils";
 import {
   saveAssignmentFeedback,
@@ -361,7 +362,14 @@ export function AssignmentCard({
           />
         </div>
 
-        {a.description && (
+        {a.bloques ? (
+          <div className="mt-3">
+            <div className="text-[10px] font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
+              Planeado
+            </div>
+            <EntrenoPorBloquesVista entreno={a.bloques} className="mt-1.5" />
+          </div>
+        ) : a.description ? (
           <div className="mt-3">
             <div className="text-[10px] font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
               Planeado
@@ -370,7 +378,7 @@ export function AssignmentCard({
               {a.description}
             </p>
           </div>
-        )}
+        ) : null}
 
         {/* La fuerza no tiene `structure` (ese modelo es de zonas y distancias),
             así que sus ejercicios van aparte. `a.description` sigue arriba: es

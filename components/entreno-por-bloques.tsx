@@ -1,0 +1,170 @@
+/**
+ * entreno-por-bloques.tsx — TU ENTRENO POR BLOQUES: una fila por serie (veces ×
+ * distancia o tiempo, descanso, zona con su color, material y técnica como
+ * etiquetas, las piezas de cada repetición y el total), en vez de la tira de
+ * texto de TrainingPeaks.
+ *
+ * La maqueta llega hecha del servidor (`AthleteAssignment.bloques`, que sale de
+ * `lib/workouts/entreno-por-bloques.ts`, espejo idéntico del de entrenos-online,
+ * donde la pinta el modal del hueco del grupo): aquí solo se pinta, y por eso
+ * el lector no viaja al navegador. Lo que el lector no leyó sale tal cual, en
+ * su sitio.
+ *
+ * Lo usan «Hoy» (`components/hoy/hoy-screen.tsx`) y el día (`assignment-card.tsx`).
+ */
+
+import { Fragment } from "react";
+
+import { zoneColor, zoneFgColor } from "@/lib/design/tokens";
+import type {
+  EntrenoPorBloques,
+  Fila,
+  FilaSerie,
+  PiezaDeSerie,
+} from "@/lib/workouts/entreno-por-bloques";
+
+import styles from "./entreno-por-bloques.module.css";
+
+export function EntrenoPorBloquesVista({
+  entreno,
+  className,
+}: {
+  entreno: EntrenoPorBloques;
+  className?: string;
+}) {
+  return (
+    <div
+      data-testid="entreno-por-bloques"
+      className={[styles.entreno, className].filter(Boolean).join(" ")}
+    >
+      {entreno.secciones.map((s, i) => (
+        <section key={i} className={styles.seccion}>
+          {s.titulo || s.total ? (
+            <div className={styles.cabecera}>
+              <span>{s.titulo}</span>
+              {s.total ? <span className={styles.num}>{s.total}</span> : null}
+            </div>
+          ) : null}
+          <Filas filas={s.filas} />
+        </section>
+      ))}
+      {entreno.total ? (
+        <div className={styles.total}>
+          <span className={styles.num}>{entreno.total}</span>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function Filas({ filas }: { filas: readonly Fila[] }) {
+  return (
+    <ol className={styles.filas}>
+      {filas.map((f, i) =>
+        f.tipo === "texto" ? (
+          <li key={i} className={styles.texto}>
+            {f.texto}
+          </li>
+        ) : f.tipo === "grupo" ? (
+          <li key={i} className={styles.grupo}>
+            <div className={styles.grupoCabecera}>
+              <span className={styles.veces}>{f.veces}×</span>
+              {f.total ? <span className={styles.totalFila}>{f.total}</span> : null}
+            </div>
+            <div className={styles.grupoCuerpo}>
+              <Filas filas={f.filas} />
+            </div>
+          </li>
+        ) : (
+          <FilaDeSerie key={i} f={f} />
+        ),
+      )}
+    </ol>
+  );
+}
+
+function ChipZona({ zona }: { zona: string }) {
+  return (
+    <span
+      className={styles.zona}
+      style={{ background: zoneColor(zona), color: zoneFgColor(zona) }}
+    >
+      {zona}
+    </span>
+  );
+}
+
+function Zona({ zona, hasta }: { zona: string | null; hasta: string | null }) {
+  if (!zona && !hasta) return null;
+  return (
+    <span className={styles.zonas}>
+      {zona ? <ChipZona zona={zona} /> : null}
+      {hasta ? (
+        <>
+          <span aria-hidden className={styles.sep}>
+            →
+          </span>
+          <ChipZona zona={hasta} />
+        </>
+      ) : null}
+    </span>
+  );
+}
+
+function Pieza({ p }: { p: PiezaDeSerie }) {
+  return (
+    <span className={styles.pieza}>
+      {p.dosis ? <span className={styles.num}>{p.dosis}</span> : null}
+      <Zona zona={p.zona} hasta={p.zonaHasta} />
+      {p.etiquetas.map((e) => (
+        <span key={e} className={styles.etiqueta}>
+          {e}
+        </span>
+      ))}
+      {p.nota ? <span className={styles.nota}>{p.nota}</span> : null}
+    </span>
+  );
+}
+
+function FilaDeSerie({ f }: { f: FilaSerie }) {
+  return (
+    <li
+      className={styles.serie}
+      style={{ borderLeftColor: f.zona ? zoneColor(f.zona) : "var(--color-border)" }}
+    >
+      <span className={styles.dosis}>
+        {f.veces != null ? `${f.veces} × ` : ""}
+        {f.dosis ?? ""}
+        {f.descanso ? <span className={styles.descanso}> /{f.descanso}</span> : null}
+        {f.salida ? <span className={styles.descanso}> {f.salida}</span> : null}
+      </span>
+      <span className={styles.contenido}>
+        <Zona zona={f.zona} hasta={f.zonaHasta} />
+        {f.etiquetas.map((e) => (
+          <span key={e} className={styles.etiqueta}>
+            {e}
+          </span>
+        ))}
+        {f.nota ? <span className={styles.nota}>{f.nota}</span> : null}
+        {f.piezas.map((p, i) => (
+          <Fragment key={i}>
+            {i > 0 ? <span className={styles.sep}>·</span> : null}
+            <Pieza p={p} />
+          </Fragment>
+        ))}
+        {f.alternas?.map((a, i) => (
+          <Fragment key={i}>
+            {i > 0 ? <span className={styles.sep}>|</span> : null}
+            {a.map((p, j) => (
+              <Fragment key={j}>
+                {j > 0 ? <span className={styles.sep}>·</span> : null}
+                <Pieza p={p} />
+              </Fragment>
+            ))}
+          </Fragment>
+        ))}
+      </span>
+      <span className={styles.totalFila}>{f.total}</span>
+    </li>
+  );
+}
