@@ -11,6 +11,16 @@
  * pantalla.
  */
 
+/**
+ * APAGADO (25-oct, decisión del dueño). La versión de cuatro pantallas se
+ * queda como borrador: lo que se quiere es un tutorial que NAVEGUE por todas
+ * las pantallas de la app enseñando cada cosa, y que se vaya ampliando a
+ * medida que se programa. Hasta tenerlo, ni sale al entrar ni hay «Ver el
+ * tutorial» en Ajustes, y los avisos de «Hoy» no lo esperan. Ver
+ * `docs/PENDIENTES.md`.
+ */
+export const TUTORIAL_ACTIVO = false;
+
 export const CLAVE_TUTORIAL_VISTO = "entrenos:tutorial-visto:v1";
 
 /**

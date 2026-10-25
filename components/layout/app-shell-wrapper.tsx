@@ -34,6 +34,7 @@ import { usePathname } from "next/navigation";
 import { AppShell } from "@/components/ui/app-shell";
 import { ToastProvider } from "@/components/ui/toast";
 import { Tutorial } from "@/components/bienvenida/tutorial";
+import { TUTORIAL_ACTIVO } from "@/components/bienvenida/tutorial-estado";
 import { DesktopSidebar } from "./desktop-sidebar";
 import {
   NAV_CUENTA,
@@ -147,7 +148,7 @@ export function AppShellWrapper({
             Aquí, en el shell de (app), para que no exista en el alta, la
             contraseña ni el acceso. Es un <dialog> modal: va a la capa
             superior del navegador, da igual dónde se monte. */}
-        <Tutorial />
+        {TUTORIAL_ACTIVO ? <Tutorial /> : null}
       </ToastProvider>
     </div>
   );

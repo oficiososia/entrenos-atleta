@@ -23,7 +23,7 @@ import Link from "next/link";
 import { CalendarRange, ChevronRight, Watch, type LucideIcon } from "lucide-react";
 
 import { Sheet } from "@/components/ui/sheet";
-import { almacenLocal, tutorialAbierto, tutorialVisto } from "@/components/bienvenida/tutorial-estado";
+import { almacenLocal, TUTORIAL_ACTIVO, tutorialAbierto, tutorialVisto } from "@/components/bienvenida/tutorial-estado";
 
 import {
   avisoQueToca,
@@ -99,7 +99,8 @@ export function AvisosDeHoy({ pendientes }: { pendientes: readonly AvisoId[] }) 
 
   useEffect(() => {
     if (!clave) return;
-    if (!tutorialVisto() || tutorialAbierto()) return;
+    // Nunca encima del tutorial (ni el día que aún no lo ha visto), mientras esté encendido.
+    if ((TUTORIAL_ACTIVO && !tutorialVisto()) || tutorialAbierto()) return;
     const toca = queTocaAhora(clave.split(",") as AvisoId[]);
     if (!toca) return;
     const t = window.setTimeout(() => {
