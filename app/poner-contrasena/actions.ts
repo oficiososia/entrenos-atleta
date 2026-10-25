@@ -25,5 +25,6 @@ export async function ponerContrasenaAction(_: unknown, formData: FormData): Pro
     console.error("[ponerContrasena]", error.code ?? error.message);
     return { error: "No se ha podido guardar. Inténtalo de nuevo." };
   }
-  redirect("/");
+  // A «Ya tienes acceso»: dónde está la app y con qué se entra (ver `listo/page.tsx`).
+  redirect("/poner-contrasena/listo");
 }
