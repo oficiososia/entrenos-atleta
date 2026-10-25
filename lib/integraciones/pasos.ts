@@ -48,6 +48,13 @@ import {
 /** Su página «Athletes», donde está el botón «Add Coach» (foro de intervals.icu). */
 export const ICU_ATHLETES_URL = "https://intervals.icu/athletes";
 
+/**
+ * El nombre del entrenador TAL COMO SALE en el buscador de «Add Coach» de
+ * intervals.icu (lo dio el dueño, 25-oct). Es uno solo porque hoy la app tiene
+ * un entrenador; el día que haya más, saldrá de la ficha del suyo.
+ */
+export const NOMBRE_DEL_ENTRENADOR_EN_ICU = "MiguelBenito Castellanos";
+
 export type Servicio = "intervals";
 
 export type PasoId =
@@ -166,7 +173,7 @@ export function pasosDeIntegraciones(e: EntradaIntegraciones): Paso[] {
           servicio: "intervals",
           titulo: "Añade a tu entrenador",
           frase:
-            "Se abrirá la página «Athletes». Pulsa «Add Coach», busca a tu entrenador por su nombre y envíale la solicitud.",
+            `Se abrirá la página «Athletes». Pulsa «Add Coach», busca «${NOMBRE_DEL_ENTRENADOR_EN_ICU}» y envíale la solicitud.`,
           boton: { etiqueta: "Añadir a mi entrenador", href: ICU_ATHLETES_URL, externo: true },
           detectado: e.icu.configured,
           secundario: "Ya lo he hecho",
