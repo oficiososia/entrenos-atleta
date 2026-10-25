@@ -14,6 +14,7 @@ import {
   type LecturaDeForma,
 } from "@/lib/athlete/semana-del-calendario";
 import { formatNumber } from "@/lib/format";
+import type { DisciplineCode } from "@/lib/workouts/stringify";
 import { SportIcon } from "@/components/icons/sport";
 
 import { COMPLIANCE_SWATCH } from "./compliance";
@@ -70,17 +71,22 @@ function conSigno(v: number): string {
   return r > 0 ? `+${r}` : r < 0 ? `−${Math.abs(r)}` : "0";
 }
 
-function distancia(m: number): string {
-  if (m < 1000) return `${formatNumber(Math.round(m))} m`;
+/** La natación se cuenta SIEMPRE en metros («3200 m», no «3,2 km»), como en la piscina. */
+function distancia(m: number, disciplina: DisciplineCode | null = null): string {
+  if (m < 1000 || disciplina === "natacion") return `${formatNumber(Math.round(m))} m`;
   const k = m / 1000;
   return `${formatNumber(k, k >= 100 ? 0 : 1)} km`;
 }
 
-/** «1:30 · 10 km»: lo que se puede decir de un volumen, o `null`. */
-function volumen(segundos: number | null | undefined, metros: number | null | undefined): string | null {
+/** «1:30 · 10 km» (o «0:52 · 3200 m» nadando): lo que se puede decir de un volumen, o `null`. */
+function volumen(
+  segundos: number | null | undefined,
+  metros: number | null | undefined,
+  disciplina: DisciplineCode | null,
+): string | null {
   const partes: string[] = [];
   if (segundos && segundos > 0) partes.push(horasMinutos(segundos));
-  if (metros && metros > 0) partes.push(distancia(metros));
+  if (metros && metros > 0) partes.push(distancia(metros, disciplina));
   return partes.length > 0 ? partes.join(" · ") : null;
 }
 
@@ -221,9 +227,9 @@ function ColumnaSemana({
 
 function FichaDeEntreno({ a }: { a: CalendarAssignment }) {
   const swatch = COMPLIANCE_SWATCH[a.compliance];
-  const plan = volumen(a.planned?.duration_s, a.planned?.distance_m);
+  const plan = volumen(a.planned?.duration_s, a.planned?.distance_m, a.discipline_code);
   const hecho = a.primary_match
-    ? volumen(a.primary_match.moving_time_s, a.primary_match.distance_m)
+    ? volumen(a.primary_match.moving_time_s, a.primary_match.distance_m, a.primary_match.discipline_code ?? a.discipline_code)
     : null;
   return (
     <span className={styles.ficha} data-disciplina={a.discipline_code ?? undefined}>
@@ -253,7 +259,7 @@ function FichaDeEntreno({ a }: { a: CalendarAssignment }) {
 
 function FichaSuelta({ act }: { act: CalendarActivity }) {
   const swatch = COMPLIANCE_SWATCH.unplanned;
-  const v = volumen(act.moving_time_s, act.distance_m);
+  const v = volumen(act.moving_time_s, act.distance_m, act.discipline_code);
   const nombre =
     act.name ?? (act.discipline_code ? DISCIPLINE_LABEL[act.discipline_code] : "Actividad");
   return (

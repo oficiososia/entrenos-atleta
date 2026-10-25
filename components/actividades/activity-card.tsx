@@ -235,7 +235,7 @@ export function ActivityCard({
         <Metric
           icon={MapPin}
           label="Distancia"
-          value={formatDistance(activity.distance_m)}
+          value={formatDistance(activity.distance_m, discipline)}
           emphasis
         />
         <Metric

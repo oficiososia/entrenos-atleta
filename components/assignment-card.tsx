@@ -338,7 +338,7 @@ export function AssignmentCard({
             label="Distancia"
             actual={primary?.distance_m ?? null}
             planned={a.planned?.distance_m ?? null}
-            format={(n) => formatDistance(n ?? null)}
+            format={(n) => formatDistance(n ?? null, a.discipline_code)}
           />
           <MetricRow
             icon={Heart}

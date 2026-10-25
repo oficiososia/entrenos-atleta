@@ -46,9 +46,10 @@ function localeNumber(n: number, fractionDigits = 0): string {
  *     solo a partir de 5 cifras, así que "2122 km" no lo lleva y "28.741 km"
  *     sí.
  */
-export function formatDistance(m: number | null | undefined): string {
+export function formatDistance(m: number | null | undefined, disciplina?: DisciplineCode | null): string {
   if (m == null) return "—";
-  if (m < 1000) return `${localeNumber(Math.round(m))} m`;
+  // La natación se cuenta siempre en metros («3200 m», no «3,2 km»): así se nada y se programa.
+  if (m < 1000 || disciplina === "natacion") return `${localeNumber(Math.round(m))} m`;
   const km = m / 1000;
   if (km >= 1000) return `${localeNumber(Math.round(km))} km`;
   return `${localeNumber(km, 1)} km`;

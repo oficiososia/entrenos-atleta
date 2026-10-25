@@ -141,7 +141,7 @@ export function WeeklySummary({
                   </div>
                   <div className="flex items-center gap-2 text-xs tabular-nums text-[color:var(--color-fg-muted)]">
                     <span className="font-medium text-[color:var(--color-fg)]">
-                      {formatDistance(t.distance_m)}
+                      {formatDistance(t.distance_m, disc)}
                     </span>
                     <span className="text-[color:var(--color-border)]">·</span>
                     <span>{formatDuration(t.time_s)}</span>

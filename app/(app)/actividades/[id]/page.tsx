@@ -471,7 +471,7 @@ export default async function ActivityDetailPage({
         <div className={styles.fichas}>
           {/* Tiles principales — SIEMPRE visibles (no tabbed) */}
           <section className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <Tile icon={MapPin} label="Distancia" value={formatDistance(activity.distance_m)} primary />
+            <Tile icon={MapPin} label="Distancia" value={formatDistance(activity.distance_m, cfg.discipline)} primary />
             <Tile icon={Clock} label="Tiempo móvil" value={formatDuration(activity.moving_time_s)} primary />
             <Tile
               icon={Gauge}

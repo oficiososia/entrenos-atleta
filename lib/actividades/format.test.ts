@@ -48,6 +48,14 @@ import {
 /* encargo (28.740.500 m / 2.122.200 m / 90.700 m)                            */
 /* ========================================================================== */
 
+describe("formatDistance · la natación, siempre en metros", () => {
+  it("3200 m y no 3,2 km", () => {
+    expect(formatDistance(3200, "natacion")).toBe("3200 m");
+    expect(formatDistance(3200, "carrera")).toBe("3,2 km");
+    expect(formatDistance(3200)).toBe("3,2 km");
+  });
+});
+
 describe("formatDistance · los tres ejemplos exactos del encargo", () => {
   it("28.740.500 m → «28.741 km» (antes: «28740.5 km»; 5 cifras, SÍ agrupa)", () => {
     expect(formatDistance(28_740_500)).toBe("28.741 km");
