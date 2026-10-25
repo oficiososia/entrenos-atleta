@@ -18,7 +18,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { eventCountdownLabel, weeklySummary } from "./agenda";
+import { estaHecha, eventCountdownLabel, weeklySummary } from "./agenda";
 import type { AthleteAssignment } from "./queries";
 
 const TODAY = "2026-01-01";
@@ -236,9 +236,10 @@ describe("weeklySummary — dos fuentes, dos verdades", () => {
     expect(result.elev_m).toBe(50);
   });
 
-  it("un entreno planeado (status 'planned') NO cuenta aunque tenga actividad emparejada", () => {
-    // El match puede existir (autolinkado), pero si el atleta no marcó 'completed'
-    // no suma al resumen semanal de hechos.
+  it("un entreno planeado (status 'planned') CON actividad emparejada SÍ cuenta (25-oct)", () => {
+    // Antes no contaba si no lo marcaba: a quien entrena sin tocar la app (lo
+    // suyo llega por TrainingPeaks o intervals.icu) le salía «0/13 hechos».
+    // Lo hecho es lo hecho: `estaHecha`.
     const items: AthleteAssignment[] = [
       makeAssignment({
         id: "planned-1",
@@ -254,8 +255,9 @@ describe("weeklySummary — dos fuentes, dos verdades", () => {
     ];
 
     const result = weeklySummary(items, WEEK);
-    expect(result.count).toBe(0);
-    expect(result.tss).toBe(0);
+    expect(result.count).toBe(1);
+    expect(result.tss).toBe(100);
+    expect(result.time_s).toBe(3600);
   });
 
   it("un entreno 'skipped' NO cuenta en hechos ni aporta métricas", () => {
@@ -316,5 +318,26 @@ describe("weeklySummary — dos fuentes, dos verdades", () => {
 
     const result = weeklySummary(items, WEEK);
     expect(result.tss).toBe(85);
+  });
+});
+
+describe("weeklySummary — lo planificado (los Libres de TrainingPeaks también)", () => {
+  it("suma la duración planificada de lo no saltado, hecho o no", () => {
+    const items: AthleteAssignment[] = [
+      makeAssignment({ id: "a", scheduled_date: "2026-01-06", status: "planned", planned: { duration_s: 2400, distance_m: 0 } }),
+      makeAssignment({ id: "b", scheduled_date: "2026-01-07", status: "completed", planned: { duration_s: 3600, distance_m: 30000 } }),
+      makeAssignment({ id: "c", scheduled_date: "2026-01-08", status: "skipped", planned: { duration_s: 1800, distance_m: 0 } }),
+    ];
+    expect(weeklySummary(items, WEEK).planned_time_s).toBe(6000);
+  });
+});
+
+describe("estaHecha", () => {
+  const act = { activity: makeActivity({ moving_time_s: 60 }), verdict: { kind: "ok", label: "ok", reasons: [], expectedZones: [] } } as AthleteAssignment["actividades_emparejadas"][number];
+  it("marcada, o con actividad y no saltada", () => {
+    expect(estaHecha({ status: "completed", actividades_emparejadas: [] })).toBe(true);
+    expect(estaHecha({ status: "planned", actividades_emparejadas: [act] })).toBe(true);
+    expect(estaHecha({ status: "planned", actividades_emparejadas: [] })).toBe(false);
+    expect(estaHecha({ status: "skipped", actividades_emparejadas: [act] })).toBe(false);
   });
 });

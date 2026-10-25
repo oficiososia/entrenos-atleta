@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { inputClassName } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
-const initial: { error?: string } = {};
+const initial: { error?: string; email?: string } = {};
 
 export default function LoginPage() {
   const [state, action] = useActionState(loginAction, initial);
@@ -32,6 +32,9 @@ export default function LoginPage() {
         required
         autoComplete="email"
         icon={Mail}
+        // Tras un intento fallido, el email sigue escrito: solo hay que repetir la contraseña.
+        defaultValue={state?.email}
+        key={state?.email ?? "vacio"}
       />
 
       <Field
@@ -80,10 +83,11 @@ interface FieldProps {
   required?: boolean;
   autoComplete?: string;
   minLength?: number;
+  defaultValue?: string;
   icon: React.ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
 }
 
-function Field({ label, name, type, required, autoComplete, minLength, icon: Icon }: FieldProps) {
+function Field({ label, name, type, required, autoComplete, minLength, defaultValue, icon: Icon }: FieldProps) {
   return (
     <label className="flex flex-col gap-1.5 text-sm">
       <span className="font-medium text-[color:var(--color-fg)]">{label}</span>
@@ -98,6 +102,7 @@ function Field({ label, name, type, required, autoComplete, minLength, icon: Ico
           required={required}
           autoComplete={autoComplete}
           minLength={minLength}
+          defaultValue={defaultValue}
           // `pl-9` deja hueco al icono; tailwind-merge lo antepone al `px-3` de
           // `inputClassName`, que además impone los 44 px de alto y los 16 px de
           // fuente en móvil: por debajo de 16, iOS Safari hace zoom automático

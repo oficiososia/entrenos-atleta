@@ -467,6 +467,8 @@
   line-height: 1.45;
   color: var(--color-fg-muted);
   text-wrap: pretty;
+  /* El texto de un Libre trae sus líneas («10' Z1 / 3x(8' Z3…)»): que se vean. */
+  white-space: pre-line;
 }
 
 .targets {

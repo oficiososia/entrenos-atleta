@@ -84,6 +84,7 @@ const COMPLIANCE_TONE: Record<
   partial: "warning",
   off: "offrange",
   missed: "danger",
+  "sin-dato": "default",
   pending: "default",
   unplanned: "info",
 };
@@ -501,12 +502,15 @@ function FocusBlock({
           )}
 
           <div className={styles.targets}>
-            <span className={styles.target}>
-              <span className={styles.targetLabel}>Tiempo objetivo</span>
-              <span className={`${styles.targetValue} tabular-nums`}>
-                {hero.durationLabel}
+            {/* Un Libre con solo distancia no tiene tiempo: no se pinta «—». */}
+            {(hero.durationLabel !== "—" || !hero.distanceLabel) && (
+              <span className={styles.target}>
+                <span className={styles.targetLabel}>Tiempo objetivo</span>
+                <span className={`${styles.targetValue} tabular-nums`}>
+                  {hero.durationLabel}
+                </span>
               </span>
-            </span>
+            )}
             {hero.distanceLabel && (
               <span className={styles.target}>
                 <span className={styles.targetLabel}>Distancia</span>

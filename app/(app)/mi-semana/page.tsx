@@ -2,6 +2,8 @@ import { CalendarRange } from "lucide-react";
 
 import { Page, Prose } from "@/components/layout/layouts";
 import { requireAthlete, type Athlete } from "@/lib/auth";
+import { leerPertenenciaAGrupo, mandaElGrupo } from "@/lib/athlete/dias-horas-del-grupo";
+import { createClient } from "@/lib/supabase/server";
 
 import { FormularioMiSemana, type ValoresIniciales } from "./formulario";
 
@@ -51,6 +53,9 @@ export default async function MiSemanaPage() {
   const athlete = await requireAthlete();
 
   const equipo = leer<Record<string, unknown> | null>(athlete, "equipment_profile", null);
+  // De grupo (sin excepción): sus días y horas los marca el grupo; aquí no se piden.
+  const pertenencia = await leerPertenenciaAGrupo(await createClient(), athlete.id);
+  const grupoQueManda = mandaElGrupo(pertenencia) ? pertenencia.grupo : null;
 
   const iniciales: ValoresIniciales = {
     // La base trae `{1..7}` por defecto, que es justamente el «no me lo han
@@ -88,7 +93,7 @@ export default async function MiSemanaPage() {
       {/* El formulario va en `<Prose>`. El porqué largo está en el propio
           `formulario.tsx`, junto a las medidas de sus controles. */}
       <Prose>
-        <FormularioMiSemana iniciales={iniciales} />
+        <FormularioMiSemana iniciales={iniciales} grupoQueManda={grupoQueManda} />
       </Prose>
     </Page>
   );

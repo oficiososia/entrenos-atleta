@@ -88,6 +88,17 @@ export const COMPLIANCE_SWATCH: Record<
     ring: mix("var(--color-danger)", 30),
   },
   /**
+   * Pasó y no nos ha llegado NADA suyo de ese día (ninguna fuente): no se sabe
+   * si lo hizo. Gris como lo pendiente, con su rótulo (`lib/actividades/hecho-del-dia.ts`).
+   */
+  "sin-dato": {
+    label: "Sin datos",
+    color: "var(--color-fg-subtle)",
+    side: "var(--color-fg-subtle)",
+    tint: "var(--color-surface-2)",
+    ring: "var(--color-border)",
+  },
+  /**
    * El prototipo pinta «pendiente» con `var(--border)`. Como barra de estado
    * eso es un elemento gráfico que transmite información y WCAG 1.4.11 le pide
    * 3:1 contra el fondo: `--color-border` da 1.15:1 en claro y 1.70:1 en
@@ -118,6 +129,7 @@ export const COMPLIANCE_LEGEND_ORDER: CalendarComplianceKind[] = [
   "partial",
   "off",
   "missed",
+  "sin-dato",
   "pending",
   "unplanned",
 ];
@@ -130,6 +142,7 @@ export const COMPLIANCE_LEGEND_ORDER: CalendarComplianceKind[] = [
 export const COMPLIANCE_PRIORITY: Record<CalendarComplianceKind, number> = {
   off: 5,
   missed: 4,
+  "sin-dato": 1,
   partial: 3,
   unplanned: 2,
   ok: 1,

@@ -8,6 +8,7 @@ import {
 } from "@/lib/athlete/queries";
 import { requireAthlete, type Athlete } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { hayQuePedirleDiasYHoras, leerPertenenciaAGrupo } from "@/lib/athlete/dias-horas-del-grupo";
 import { getAthletePMC } from "@/lib/actividades/metrics-sql";
 import { PmcChart } from "@/components/actividades/pmc-chart";
 import {
@@ -155,7 +156,7 @@ async function HoyContent({ filterDate }: { filterDate: string | null }) {
 
       {/* Antes que nada: si el plan se esta calculando con horas inventadas,
           eso importa mas que cualquier otra cosa de la pantalla. */}
-      <AvisoMiSemana faltanHoras={faltanHorasObjetivo(athlete)} />
+      <AvisoMiSemana faltanHoras={await faltanHorasObjetivo(athlete)} />
       <AvisoIntegraciones mostrar={await mostrarAvisoIntegraciones(integraciones)} />
       {/* Mientras no la tenga instalada: una línea, solo el botón. */}
       <DescargarApp variante="linea" />
@@ -194,11 +195,13 @@ async function mostrarAvisoIntegraciones(
 /**
  * `weekly_hours_target` es el input número uno del reparto de horas: sin él, el
  * sembrador asume 7 h/semana de principiante y TODO el plan cuelga de una cifra
- * inventada. Por eso es lo único que dispara el aviso.
+ * inventada. Por eso es lo único que dispara el aviso. Pero si está en un
+ * GRUPO, sus días y horas los marca el grupo y no se le piden
+ * (`lib/athlete/dias-horas-del-grupo.ts`).
  */
-function faltanHorasObjetivo(athlete: Athlete): boolean {
-  const horas = athlete.weekly_hours_target;
-  return typeof horas !== "number" || horas <= 0;
+async function faltanHorasObjetivo(athlete: Athlete): Promise<boolean> {
+  const pertenencia = await leerPertenenciaAGrupo(await createClient(), athlete.id);
+  return hayQuePedirleDiasYHoras(pertenencia, athlete.weekly_hours_target);
 }
 
 /**

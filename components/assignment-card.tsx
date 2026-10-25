@@ -71,6 +71,7 @@ const COMPLIANCE_LABEL: Record<ComplianceKind, string> = {
   partial: "Parcial",
   off: "Fuera de rango",
   missed: "No realizado",
+  "sin-dato": "Sin datos",
   pending: "Pendiente",
   unplanned: "Realizado",
 };
@@ -83,6 +84,7 @@ const COMPLIANCE_TONE: Record<
   partial: "warning",
   off: "offrange",
   missed: "danger",
+  "sin-dato": "neutral",
   pending: "neutral",
   unplanned: "info",
 };
@@ -100,6 +102,8 @@ const COMPLIANCE_COLOR_VAR: Record<ComplianceKind, string> = {
   // cosas distintas. Ya tiene token propio (naranja, entre ámbar y rojo).
   off: "var(--color-offrange)",
   missed: "var(--color-danger)",
+  // Pasó y no nos ha llegado nada suyo: gris, no rojo (`lib/actividades/hecho-del-dia.ts`).
+  "sin-dato": "var(--color-fg-subtle)",
   pending: "var(--color-border)",
   unplanned: "var(--color-info)",
 };
@@ -237,7 +241,7 @@ export function AssignmentCard({
   const complianceLabel = COMPLIANCE_LABEL[compliance.kind];
   const compliancePct = compliance.pct != null ? compliance.pct : null;
   const progressPct =
-    compliance.kind === "pending"
+    compliance.kind === "pending" || compliance.kind === "sin-dato"
       ? 0
       : compliancePct != null
         ? Math.max(0, Math.min(100, compliancePct))
@@ -338,7 +342,7 @@ export function AssignmentCard({
             icon={Clock}
             label="Tiempo"
             actual={primary?.moving_time_s ?? null}
-            planned={a.planned?.duration_s ?? null}
+            planned={a.planned?.duration_s || null}
             format={(n) => formatDuration(n ?? null)}
           />
           <MetricRow

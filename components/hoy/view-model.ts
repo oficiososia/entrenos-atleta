@@ -13,6 +13,7 @@ import {
   weekdayIndex,
   weekdayLongFromIso,
   weeklySummary,
+  estaHecha,
   type Trend,
 } from "@/lib/athlete/agenda";
 import type { AthleteAssignment } from "@/lib/athlete/queries";
@@ -173,7 +174,7 @@ export function buildHoyView({
         status: heroA.status,
         done: heroA.status === "completed",
         discipline: heroA.discipline_code,
-        durationLabel: formatDuration(heroA.planned?.duration_s ?? null),
+        durationLabel: formatDuration(heroA.planned?.duration_s || null),
         distanceLabel: heroA.planned?.distance_m
           ? formatDistance(heroA.planned.distance_m)
           : null,
@@ -206,7 +207,7 @@ export function buildHoyView({
       id: a.id,
       title: a.title,
       whenLabel: whenLabel(a.scheduled_date, todayIso),
-      durationLabel: formatDuration(a.planned?.duration_s ?? null),
+      durationLabel: formatDuration(a.planned?.duration_s || null),
       distanceLabel: a.planned?.distance_m
         ? formatDistance(a.planned.distance_m)
         : "",
@@ -231,8 +232,9 @@ export function buildHoyView({
     },
     {
       key: "tiempo",
-      value: formatDuration(summary.time_s),
-      suffix: "",
+      // «0s» no se lee; y lo hecho se entiende mejor contra lo planificado.
+      value: summary.time_s > 0 ? formatDuration(summary.time_s) : "0 min",
+      suffix: summary.planned_time_s > 0 ? ` de ${formatDuration(summary.planned_time_s)}` : "",
       trend: trend ? trendOf(trend.time) : null,
     },
     {
@@ -252,7 +254,7 @@ export function buildHoyView({
   return {
     phaseLabel: micro?.mesocycleLabel ?? null,
     weekRange: weekRangeLabel(week),
-    doneCount: assignments.filter((a) => a.status === "completed").length,
+    doneCount: assignments.filter(estaHecha).length,
     weekCount: assignments.length,
     kpis,
     targetTss: micro?.targetTss ?? null,

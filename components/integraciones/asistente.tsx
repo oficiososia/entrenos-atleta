@@ -35,6 +35,8 @@ import {
 } from "@/lib/integraciones/pasos";
 import { avisoDeComprobar, type AvisoComprobar } from "@/lib/intervals-icu/reloj-del-atleta";
 import { comprobarMiReloj } from "@/lib/intervals-icu/reloj-del-atleta-actions";
+import { avisoDeEmparejar, type AvisoEmparejar } from "@/lib/intervals-icu/emparejar-con-entrenador";
+import { emparejarConMiEntrenador } from "@/lib/intervals-icu/emparejar-con-entrenador-actions";
 
 import styles from "./asistente.module.css";
 import { TutorialDelPaso } from "./tutorial";
@@ -57,6 +59,12 @@ import { TutorialDelPaso } from "./tutorial";
  * sin más, se le pregunta a intervals.icu (`comprobarMiReloj`). Si su Garmin
  * sigue enlazado solo para actividades, se le dice y el paso sigue pendiente;
  * si no se puede comprobar todavía (sin entrenador que le lea), se apunta.
+ *
+ * Y «AÑADE A TU ENTRENADOR» EMPAREJA EN EL ACTO (25-oct): su «Ya lo he hecho»
+ * le pide a la app del entrenador que le busque en su lista de intervals.icu y
+ * le enlace (`emparejarConMiEntrenador`). Si todavía no está (no ha mandado la
+ * solicitud o no se la han aceptado), se le dice y el paso sigue pendiente con
+ * «Comprobar de nuevo».
  *
  * Lo marcado a mano se guarda en el navegador (es comodidad, no verdad): el
  * estado de cada servicio sale SIEMPRE de lo detectado (`estadoDeServicios`).
@@ -154,6 +162,7 @@ function Asistente({
   const [dir, setDir] = useState<"adelante" | "atras">("adelante");
   const [comprobando, empezarComprobar] = useTransition();
   const [avisoReloj, setAvisoReloj] = useState<AvisoComprobar | null>(null);
+  const [avisoEntrenador, setAvisoEntrenador] = useState<AvisoEmparejar | null>(null);
 
   // Al volver de intervals.icu a la app: refrescar lo detectable.
   useEffect(() => {
@@ -190,7 +199,20 @@ function Asistente({
 
   function marcar(id: PasoId) {
     if (id === "icu-subir") return comprobarYMarcar(id);
+    if (id === "icu-entrenador") return emparejarYMarcar(id);
     apuntar(id);
+  }
+
+  /** «Añade a tu entrenador»: se le empareja en el acto, si su entrenador ya le tiene. */
+  function emparejarYMarcar(id: PasoId) {
+    setAvisoEntrenador(null);
+    empezarComprobar(async () => {
+      const r = await emparejarConMiEntrenador().catch(() => ({ resultado: "error" as const }));
+      const aviso = avisoDeEmparejar(r);
+      setAvisoEntrenador(aviso);
+      if (r.resultado === "emparejado" || r.resultado === "ya-emparejado") router.refresh();
+      if (aviso.marcar) apuntar(id);
+    });
   }
 
   /** El envío al reloj: se comprueba antes de darlo por hecho. */
@@ -297,15 +319,31 @@ function Asistente({
               paso={paso}
               abierto={abiertos.has(paso.id)}
               onAbrir={() => abrir(paso.id)}
-              comprobando={paso.id === "icu-subir" && comprobando}
-              aviso={paso.id === "icu-subir" ? avisoReloj : null}
+              comprobando={(paso.id === "icu-subir" || paso.id === "icu-entrenador") && comprobando}
+              aviso={paso.id === "icu-subir" ? avisoReloj : paso.id === "icu-entrenador" ? avisoEntrenador : null}
               onMarcar={() => marcar(paso.id)}
               onDesmarcar={() => desmarcar(paso.id)}
               onSiguiente={() => irA(Math.min(indice + 1, pasos.length))}
               onAtras={indice > 0 ? () => irA(indice - 1) : null}
             />
           ) : (
-            <Listo onAtras={() => irA(pasos.length - 1)} />
+            <>
+              {/* Lo que dijo «Añade a tu entrenador» al cerrarse el último paso. */}
+              {avisoEntrenador?.marcar ? (
+                <p
+                  role="status"
+                  className={cn(
+                    "mb-2 text-center text-sm",
+                    avisoEntrenador.tono === "ok"
+                      ? "text-[color:var(--color-success-text)]"
+                      : "text-[color:var(--color-fg)]",
+                  )}
+                >
+                  {avisoEntrenador.texto}
+                </p>
+              ) : null}
+              <Listo onAtras={() => irA(pasos.length - 1)} />
+            </>
           )}
         </section>
       </div>
@@ -380,7 +418,7 @@ function PasoActual({
   /** Comprobando en intervals.icu su «Ya lo he activado». */
   comprobando: boolean;
   /** Lo que salió de esa comprobación. */
-  aviso: AvisoComprobar | null;
+  aviso: AvisoComprobar | AvisoEmparejar | null;
   onAbrir: () => void;
   onMarcar: () => void;
   onDesmarcar: () => void;
@@ -390,6 +428,13 @@ function PasoActual({
   const { nombre, Icono, color } = SERVICIO[paso.servicio];
   // Ya abrió la página de fuera y no podemos detectarlo: lo grande es «Ya lo he hecho».
   const tocaConfirmar = abierto && !paso.hecho && paso.boton.externo;
+  // Tras un «aún no te ha aceptado», el «Ya lo he hecho» pasa a «Comprobar de nuevo».
+  const reintentar = Boolean(aviso && "reintentar" in aviso && aviso.reintentar);
+  const etiquetaConfirmar = reintentar
+    ? "Comprobar de nuevo"
+    : paso.id === "icu-subir"
+      ? paso.secundario
+      : "Ya lo he hecho";
 
   const enlace = (
     <a
@@ -459,7 +504,7 @@ function PasoActual({
             )}
           >
             <Check className="size-5" aria-hidden />
-            {comprobando ? "Comprobando…" : paso.id === "icu-subir" ? paso.secundario : "Ya lo he hecho"}
+            {comprobando ? "Comprobando…" : etiquetaConfirmar}
           </button>
         ) : null}
         {enlace}
@@ -513,7 +558,7 @@ function PasoActual({
             disabled={comprobando}
             className={buttonClassName({ variant: "ghost", size: "sm", className: DIANA })}
           >
-            {paso.secundario}
+            {comprobando ? "Comprobando…" : reintentar ? "Comprobar de nuevo" : paso.secundario}
           </button>
         ) : null}
         {paso.marcado && !paso.detectado ? (

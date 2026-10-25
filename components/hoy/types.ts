@@ -116,6 +116,7 @@ export const COMPLIANCE_LABEL: Record<
   partial: "Parcial",
   off: "Fuera de rango",
   missed: "No realizado",
+  "sin-dato": "Sin datos",
   pending: "Pendiente",
   unplanned: "Realizado",
 };
