@@ -1,11 +1,9 @@
 /**
- * El MANIFIESTO de la app instalable, en un solo sitio. Lo sirven
- * `app/manifest.webmanifest/route.ts` (el de siempre, arranca en `/`) y
- * `app/alta/[codigo]/manifest.webmanifest/route.ts` (el del enlace de alta:
- * arranca en ese alta, para que al abrir la app instalada siga donde se quedó).
+ * El MANIFIESTO de la app instalable, en un solo sitio. Lo sirve
+ * `app/manifest.webmanifest/route.ts` (arranca en `/`).
  *
- * El `id` es SIEMPRE `/`: es la identidad de la app instalada, y con el mismo
- * id las dos variantes son la misma app (solo cambia por dónde arranca).
+ * El `id` es `/`: es la identidad de la app instalada; no se cambia, o las
+ * instalaciones que ya existen pasarían a ser otra app.
  */
 
 export function manifiesto(startUrl = "/") {
@@ -30,11 +28,6 @@ export function manifiesto(startUrl = "/") {
       { src: "/icon-maskable.svg", type: "image/svg+xml", sizes: "any", purpose: "maskable" },
     ],
   };
-}
-
-/** Por dónde arranca la app instalada desde un enlace de alta. `?app=1` le dice a la página que viene de la app. */
-export function inicioDelAlta(codigo: string): string {
-  return `/alta/${encodeURIComponent(codigo.toLowerCase())}?app=1`;
 }
 
 export function respuestaManifiesto(startUrl: string, cacheControl: string): Response {

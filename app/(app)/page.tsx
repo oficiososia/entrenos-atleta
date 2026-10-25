@@ -28,6 +28,7 @@ import { Page } from "@/components/layout/layouts";
 import { GoalCard } from "@/components/agenda/goal-card";
 import { AvisoMiSemana } from "@/components/hoy/aviso-mi-semana";
 import { AvisoIntegraciones } from "@/components/hoy/aviso-integraciones";
+import { DescargarApp } from "@/components/pwa/descargar-app";
 import { leerIntegraciones } from "@/lib/integraciones/leer";
 import { sinNingunaConexion } from "@/lib/integraciones/pasos";
 import { BannerDondeEntrenar } from "@/components/hoy/banner-donde-entrenar";
@@ -156,6 +157,8 @@ async function HoyContent({ filterDate }: { filterDate: string | null }) {
           eso importa mas que cualquier otra cosa de la pantalla. */}
       <AvisoMiSemana faltanHoras={faltanHorasObjetivo(athlete)} />
       <AvisoIntegraciones mostrar={await mostrarAvisoIntegraciones(integraciones)} />
+      {/* Mientras no la tenga instalada: una línea, solo el botón. */}
+      <DescargarApp variante="linea" />
 
       {/* Su lesión, lo primero tras los avisos: cambia lo que puede hacer hoy. */}
       <TuLesion lectura={lesion} mananas={mananasDeAyer(lesion, [...previousWeek, ...assignments], todayIso)} />

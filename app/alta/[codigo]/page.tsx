@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 
 import { CuestionarioDeAlta } from "@/components/altas/cuestionario-de-alta";
 import { altaDisponible } from "@/lib/altas/cuestionario";
 import { esDeGrupo, estadoDelCodigo, precargaParaCompletar } from "@/lib/altas/enviar";
-import { getCurrentUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
 import { MarcoDelAlta } from "../marco";
@@ -19,15 +17,10 @@ import { MarcoDelAlta } from "../marco";
  * preguntan días, gimnasio ni piscina: los pone el grupo.
  */
 
-export async function generateMetadata({ params }: { params: Promise<{ codigo: string }> }): Promise<Metadata> {
-  const { codigo } = await params;
-  return {
-    title: "Alta",
-    robots: { index: false, follow: false },
-    // La app instalada desde aquí arranca en este alta (lib/pwa/manifiesto.ts).
-    manifest: `/alta/${encodeURIComponent(codigo.toLowerCase())}/manifest.webmanifest`,
-  };
-}
+export const metadata: Metadata = {
+  title: "Alta",
+  robots: { index: false, follow: false },
+};
 
 /** Lleva a entrar o crear la cuenta, una vez enviado. */
 function EnlaceEntrar() {
@@ -45,16 +38,8 @@ const NO_VALE: Record<string, string> = {
   revocada: "Este enlace ya no vale.",
 };
 
-export default async function AltaConCodigoPage({
-  params,
-  searchParams,
-}: {
-  params: Promise<{ codigo: string }>;
-  /** `?app=1`: la abre la app instalada, que arranca aquí (lib/pwa/manifiesto.ts). */
-  searchParams: Promise<{ app?: string }>;
-}) {
+export default async function AltaConCodigoPage({ params }: { params: Promise<{ codigo: string }> }) {
   const { codigo } = await params;
-  const { app } = await searchParams;
   if (!altaDisponible()) {
     return (
       <MarcoDelAlta>
@@ -66,9 +51,6 @@ export default async function AltaConCodigoPage({
   }
   const supabase = await createClient();
   const estado = await estadoDelCodigo(supabase, codigo);
-
-  // La app instalada arranca en el alta; ya hecho (o con cuenta), a la app.
-  if (app === "1" && estado !== null && (estado !== "vigente" || (await getCurrentUser()))) redirect("/");
 
   if (estado === "vigente") {
     // Un enlace «para completar» trae ya el nombre, los apellidos y el email de su ficha.

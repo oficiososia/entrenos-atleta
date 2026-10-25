@@ -1,10 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
 
-import { CLAVE_EN_NAVEGADOR } from "../../lib/pwa/puerta";
-
-export { CLAVE_EN_NAVEGADOR };
-
 /**
  * QUÉ CUENTA usa el arnés de Playwright — el único sitio que lo decide.
  *
@@ -25,10 +21,6 @@ export { CLAVE_EN_NAVEGADOR };
  *   · prueba → `E2E_TEST_ATHLETE_EMAIL` / `E2E_TEST_ATHLETE_PASSWORD`, del
  *     entorno o de `.env.local` (de él se leen SOLO esas dos variables);
  *   · real → `ATHLETE_EMAIL` / `ATHLETE_PASSWORD` del entorno.
- *
- * La PUERTA DE INSTALAR de la PWA (solo en producción, `next start`) taparía
- * la app: el arnés deja en el storage la marca de «Seguir en el navegador»
- * (`conMarcaDeNavegador`).
  *
  * Lo usan `playwright.config.ts`, `tests/auth.setup.ts` y `tests/auth.teardown.ts`.
  */
@@ -73,31 +65,3 @@ export const VARIABLES_DE_LA_CUENTA =
   CUENTA === "prueba"
     ? "E2E_TEST_ATHLETE_EMAIL / E2E_TEST_ATHLETE_PASSWORD en .env.local (las escribe, en entrenos-online, `npm run entrenador:prueba -- --apply`)"
     : "ATHLETE_EMAIL / ATHLETE_PASSWORD en el entorno";
-
-interface EstadoGuardado {
-  cookies: unknown[];
-  origins: Array<{ origin: string; localStorage: Array<{ name: string; value: string }> }>;
-}
-
-/**
- * El storageState con la marca de «Seguir en el navegador» en el origen de
- * `BASE_URL`: así la puerta de instalar no sale ni en `next start` ni contra
- * producción. Pura: no toca disco.
- */
-export function conMarcaDeNavegador<T extends Partial<EstadoGuardado>>(estado: T, baseUrl: string = BASE_URL): T & EstadoGuardado {
-  const origin = new URL(baseUrl).origin;
-  const origins = [...(estado.origins ?? [])];
-  const i = origins.findIndex((o) => o.origin === origin);
-  const actual = i >= 0 ? origins[i]! : { origin, localStorage: [] };
-  const localStorage = [...actual.localStorage.filter((x) => x.name !== CLAVE_EN_NAVEGADOR), { name: CLAVE_EN_NAVEGADOR, value: "1" }];
-  if (i >= 0) origins[i] = { ...actual, localStorage };
-  else origins.push({ origin, localStorage });
-  return { ...estado, cookies: estado.cookies ?? [], origins };
-}
-
-/** Pone la marca en el fichero de sesión, si existe. */
-export function marcarElFichero(fichero: string = STORAGE_STATE): void {
-  if (!fs.existsSync(fichero)) return;
-  const estado = JSON.parse(fs.readFileSync(fichero, "utf8")) as Partial<EstadoGuardado>;
-  fs.writeFileSync(fichero, JSON.stringify(conMarcaDeNavegador(estado), null, 2), "utf8");
-}

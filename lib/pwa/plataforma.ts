@@ -1,9 +1,8 @@
 /**
- * ¿Dónde corre la app y está ya instalada? Lógica PURA (recibe lo que el
- * navegador dice; no toca `window`), para poder probarla. La usan
- * `components/pwa/instalar.tsx` (la puerta de instalar y la tarjeta de
- * `/ajustes`) y el script en línea de `app/layout.tsx` repite la misma regla
- * de «instalada» antes de pintar (ver `SCRIPT_SIN_PUERTA` en `./puerta.ts`).
+ * ¿Dónde corre la app, está ya instalada y qué hace el botón «Descargar app»?
+ * Lógica PURA (recibe lo que el navegador dice; no toca `window`), para poder
+ * probarla. La usa `components/pwa/descargar-app.tsx`, el único botón de
+ * instalar (en «Hoy» y en `/ajustes`).
  */
 
 export type Plataforma = "ios" | "android" | "escritorio";
@@ -29,14 +28,34 @@ export function estaInstalada(s: { standalone: boolean; navigatorStandalone?: bo
 }
 
 /**
- * Rutas donde la puerta de instalar NO se pone: `/privacidad` se abre desde
- * dentro en otra pestaña; `/poner-contrasena` y `/auth` son adonde lleva el
- * correo de la invitación o de la recuperación, que abre el NAVEGADOR (en iOS
- * la app instalada no comparte sus cookies): la contraseña se pone ahí y luego
- * se entra con ella en la app.
+ * En qué punto está la instalación en ESTA pestaña. `desconocido` es el
+ * servidor y el primer pintado (aún no se ha preguntado al navegador);
+ * `recien-instalada`, la pestaña que acaba de instalar, que sigue en el
+ * navegador.
  */
-const SIN_PUERTA = ["/privacidad", "/poner-contrasena", "/auth"];
+export type EstadoInstalacion = "desconocido" | "instalada" | "recien-instalada" | "sin-instalar";
 
-export function rutaConPuerta(pathname: string): boolean {
-  return !SIN_PUERTA.some((r) => pathname === r || pathname.startsWith(`${r}/`));
+/**
+ * Qué hace el botón:
+ *  · `aviso`: el navegador ofrece instalar (`beforeinstallprompt`: Chrome/Edge
+ *    en Android y escritorio) → un toque abre su instalación.
+ *  · `pasos-ios`: iPhone/iPad no tienen forma programática → hoja con
+ *    Compartir → Añadir a pantalla de inicio.
+ *  · `pasos-android`: Android sin el aviso (otro navegador, o el aviso ya
+ *    gastado) → hoja con el menú ⋮ → Instalar aplicación.
+ *  · `nada`: instalada (o recién instalada), aún sin saber, o un escritorio
+ *    sin aviso (Firefox, Safari de Mac): no hay botón.
+ */
+export type QueHaceDescargar = "aviso" | "pasos-ios" | "pasos-android" | "nada";
+
+export function queHaceDescargar(s: {
+  estado: EstadoInstalacion;
+  plataforma: Plataforma | null;
+  puedeInstalar: boolean;
+}): QueHaceDescargar {
+  if (s.estado !== "sin-instalar") return "nada";
+  if (s.puedeInstalar) return "aviso";
+  if (s.plataforma === "ios") return "pasos-ios";
+  if (s.plataforma === "android") return "pasos-android";
+  return "nada";
 }

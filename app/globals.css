@@ -571,19 +571,3 @@ body {
     scroll-behavior: auto !important;
   }
 }
-
-/* ── La puerta de instalar (components/pwa/puerta-de-instalar.tsx) ──────────
-   La enseña el CSS, no JS, para que salga YA en el primer pintado: solo en el
-   navegador (no en la app instalada) y salvo que el <html> lleve
-   `data-sin-puerta` (eligió «Seguir en el navegador», lib/pwa/puerta.ts). */
-.puerta-instalar {
-  display: none;
-}
-@media (display-mode: browser) {
-  html:not([data-sin-puerta]) .puerta-instalar {
-    display: flex;
-  }
-  html:not([data-sin-puerta]):has(.puerta-instalar) body {
-    overflow: hidden;
-  }
-}

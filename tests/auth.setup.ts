@@ -4,13 +4,11 @@ import { promises as fs } from "node:fs";
 import {
   AUTH_DIR,
   BASE_URL,
-  CLAVE_EN_NAVEGADOR,
   CUENTA,
   NOMBRE_DEL_STORAGE,
   STORAGE_STATE,
   VARIABLES_DE_LA_CUENTA,
   credencialesDeLaCuenta,
-  marcarElFichero,
 } from "./helpers/cuenta";
 
 /**
@@ -20,9 +18,6 @@ import {
  * PRUEBA (`tests/.auth/atleta-prueba.json`, credenciales
  * `E2E_TEST_ATHLETE_EMAIL` / `E2E_TEST_ATHLETE_PASSWORD` de `.env.local`); con
  * `E2E_CUENTA=real`, la sesión histórica `tests/.auth/session.json`.
- * Acabe como acabe con sesión viva, deja en el fichero la marca de «Seguir en
- * el navegador» para que la puerta de instalar de la PWA (solo en producción)
- * no tape la app.
  *
  * Estrategia: verificación ACTIVA del storageState pre-grabado.
  *
@@ -189,7 +184,6 @@ setup("authenticate", async ({ page }) => {
   const probe = await probeStorageState();
 
   if (probe.status === "alive") {
-    marcarElFichero();
     console.log(
       "[auth.setup] ✓ Sesión pre-grabada VÁLIDA — aterriza en /calendario.\n" +
         `  Se reutiliza ${NOMBRE_DEL_STORAGE}.`,
@@ -199,7 +193,6 @@ setup("authenticate", async ({ page }) => {
   }
 
   if (probe.status === "unlinked") {
-    marcarElFichero();
     // La sesión es VÁLIDA — el usuario está autenticado. La cuenta simplemente
     // no está vinculada a un atleta en esta instancia. Los tests pueden correr
     // (se autenticarán), aunque las rutas que requieren datos de atleta pueden
@@ -246,15 +239,6 @@ setup("authenticate", async ({ page }) => {
   // ── 3) Intentar re-login con las credenciales de la cuenta ────────────────
   console.log(`[auth.setup] Intentando re-login como ${creds.email}…`);
 
-  // Este contexto no trae storage: sin la marca, en producción la puerta de
-  // instalar taparía el formulario. Se pone antes de que corra ningún script.
-  await page.context().addInitScript((clave) => {
-    try {
-      localStorage.setItem(clave, "1");
-    } catch {
-      /* sin almacenamiento */
-    }
-  }, CLAVE_EN_NAVEGADOR);
   await page.goto("/login");
 
   // Esperar a que el formulario de login esté disponible.
@@ -292,10 +276,9 @@ setup("authenticate", async ({ page }) => {
     );
   }
 
-  // ── 4) Persistir el storageState (con la marca de «Seguir en el navegador») ─
+  // ── 4) Persistir el storageState ───────────────────────────────────────────
   await fs.mkdir(AUTH_DIR, { recursive: true });
   await page.context().storageState({ path: STORAGE_STATE });
-  marcarElFichero();
 
   const finalPath = page.url();
   const isUnlinked = new URL(finalPath).pathname.startsWith("/sin-vincular");
