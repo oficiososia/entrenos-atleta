@@ -5,8 +5,9 @@
  * reloj) los entrenos de un día o de una semana. Solo a mano: nunca se manda
  * solo (decisión del entrenador, 24-oct).
  *
- * Lo pintan el día (`app/(app)/calendario/dia/[date]/page.tsx`) y la semana de
- * «Hoy» (`components/hoy/hoy-screen.tsx`). El envío, en la server action
+ * Lo pinta el día (`app/(app)/calendario/dia/[date]/page.tsx`); «Hoy» usa sus
+ * piezas (`useMandarAMiReloj`, `AvisoDeMandar`) en una hoja con el día y la
+ * semana (`components/hoy/mandar-a-mi-reloj-hoy.tsx`). El envío, en la server action
  * `lib/intervals-icu/mandar-a-mi-reloj-actions.ts`; los textos, en
  * `lib/intervals-icu/mandar-a-mi-reloj.ts`. Sin reloj enlazado el entreno
  * sigue en la app, como siempre: esto solo añade el camino al reloj.
@@ -27,6 +28,47 @@ const TONO: Record<AvisoMandar["tono"], string> = {
   error: "text-[color:var(--color-danger-text)]",
 };
 
+/**
+ * El envío y su aviso, sin el botón: lo comparten este botón y la hoja de
+ * «Hoy» (`components/hoy/mandar-a-mi-reloj-hoy.tsx`), que ofrece el día y lo
+ * que queda de semana desde UNA sola entrada. Misma action, mismos textos.
+ */
+export function useMandarAMiReloj() {
+  const [pendiente, empezar] = useTransition();
+  const [aviso, setAviso] = useState<AvisoMandar | null>(null);
+
+  function mandar(desde: string, hasta: string) {
+    setAviso(null);
+    empezar(async () => {
+      const r = await mandarAMiReloj(desde, hasta).catch(() => ({ resultado: "error" as const }));
+      setAviso(avisoDe(r));
+    });
+  }
+
+  return { pendiente, aviso, mandar };
+}
+
+/** Lo que ha pasado al mandar, en una línea (con su enlace al asistente si hace falta). */
+export function AvisoDeMandar({ aviso, vivo = true, className }: { aviso: AvisoMandar | null; vivo?: boolean; className?: string }) {
+  return (
+    <p
+      role={vivo ? "status" : undefined}
+      aria-live={vivo ? "polite" : undefined}
+      className={cn("text-sm", aviso && TONO[aviso.tono], className)}
+    >
+      {aviso?.texto}
+      {aviso?.enlace && (
+        <>
+          {" "}
+          <Link href={aviso.enlace.href} className="font-medium underline underline-offset-2">
+            {aviso.enlace.texto}
+          </Link>
+        </>
+      )}
+    </p>
+  );
+}
+
 export function BotonMandarAMiReloj({
   desde,
   hasta,
@@ -37,37 +79,18 @@ export function BotonMandarAMiReloj({
   desde: string;
   hasta: string;
   className?: string;
-  /** Nombre accesible cuando hay dos en la misma pantalla (el día y la semana de «Hoy»). */
+  /** Nombre accesible, si el texto del botón no basta para distinguirlo. */
   ariaLabel?: string;
 }) {
-  const [pendiente, empezar] = useTransition();
-  const [aviso, setAviso] = useState<AvisoMandar | null>(null);
-
-  function mandar() {
-    setAviso(null);
-    empezar(async () => {
-      const r = await mandarAMiReloj(desde, hasta).catch(() => ({ resultado: "error" as const }));
-      setAviso(avisoDe(r));
-    });
-  }
+  const { pendiente, aviso, mandar } = useMandarAMiReloj();
 
   return (
     <div className={cn("flex flex-col items-start gap-1.5", className)}>
-      <Button type="button" variant="outline" size="lg" loading={pendiente} onClick={mandar} disabled={pendiente} aria-label={ariaLabel}>
+      <Button type="button" variant="outline" size="lg" loading={pendiente} onClick={() => mandar(desde, hasta)} disabled={pendiente} aria-label={ariaLabel}>
         {!pendiente && <Watch className="size-4" aria-hidden />}
         Mandar a mi reloj
       </Button>
-      <p role="status" aria-live="polite" className={cn("text-sm", aviso && TONO[aviso.tono])}>
-        {aviso?.texto}
-        {aviso?.enlace && (
-          <>
-            {" "}
-            <Link href={aviso.enlace.href} className="font-medium underline underline-offset-2">
-              {aviso.enlace.texto}
-            </Link>
-          </>
-        )}
-      </p>
+      <AvisoDeMandar aviso={aviso} />
     </div>
   );
 }

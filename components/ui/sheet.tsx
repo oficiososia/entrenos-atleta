@@ -17,6 +17,9 @@ import styles from "./sheet.module.css";
  *  · El foco entra en la hoja al abrir y vuelve al disparador al cerrar. Sin
  *    esto, quien navega con teclado sigue en la lista de detrás mientras la
  *    hoja tapa la pantalla.
+ *  · Y no se escapa: Tab y Mayús+Tab dan la vuelta dentro de la hoja
+ *    (`atraparFoco`). Antes, tres Tab después de abrirla el foco ya estaba en
+ *    la pantalla de detrás, que la hoja tapa.
  */
 export function Sheet({
   open,
@@ -42,6 +45,7 @@ export function Sheet({
 
     function onKey(e: KeyboardEvent) {
       if (e.key === "Escape") onClose();
+      if (e.key === "Tab") atraparFoco(e, panel.current);
     }
     document.addEventListener("keydown", onKey);
     return () => {
@@ -73,4 +77,28 @@ export function Sheet({
       </div>
     </div>
   );
+}
+
+const ENFOCABLES =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+/** Tab en el último enfocable vuelve al primero, y Mayús+Tab en el primero, al último. */
+function atraparFoco(e: KeyboardEvent, panel: HTMLElement | null) {
+  if (!panel) return;
+  const todos = Array.from(panel.querySelectorAll<HTMLElement>(ENFOCABLES));
+  if (todos.length === 0) {
+    e.preventDefault();
+    return;
+  }
+  const primero = todos[0];
+  const ultimo = todos[todos.length - 1];
+  const activo = document.activeElement;
+  const fuera = !panel.contains(activo);
+  if (e.shiftKey && (activo === primero || activo === panel || fuera)) {
+    e.preventDefault();
+    ultimo.focus();
+  } else if (!e.shiftKey && (activo === ultimo || fuera)) {
+    e.preventDefault();
+    primero.focus();
+  }
 }
