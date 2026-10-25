@@ -4,6 +4,8 @@ import {
   CalendarRange,
   CheckCircle2,
   ChevronRight,
+  Plug,
+  Settings,
   Target,
   type LucideIcon,
 } from "lucide-react";
@@ -104,6 +106,35 @@ function Tarjeta({
         className="size-4 shrink-0 text-[color:var(--color-fg-subtle)]"
         aria-hidden
       />
+    </Link>
+  );
+}
+
+/** Una fila de la cuenta: como `Tarjeta`, sin estado que vigilar. */
+function FilaDeCuenta({
+  href,
+  icono: Icono,
+  titulo,
+  detalle,
+}: {
+  href: string;
+  icono: LucideIcon;
+  titulo: string;
+  detalle: string;
+}) {
+  return (
+    <Link
+      href={href}
+      className="flex min-h-12 items-center gap-3 px-4 py-3 transition-colors duration-200 hover:bg-[color:var(--color-surface-2)]"
+    >
+      <span className="shrink-0 text-[color:var(--color-fg-subtle)]">
+        <Icono className="size-[18px]" aria-hidden />
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="text-[length:var(--fs-4)] font-medium text-[color:var(--color-fg)]">{titulo}</span>
+        <span className="text-[length:var(--fs-2)] leading-relaxed text-[color:var(--color-fg-muted)]">{detalle}</span>
+      </span>
+      <ChevronRight className="size-4 shrink-0 text-[color:var(--color-fg-subtle)]" aria-hidden />
     </Link>
   );
 }
@@ -284,7 +315,7 @@ export default async function PerfilPage() {
           estado={semana}
         />
         <Tarjeta href="/zonas" icono={Activity} titulo="Zonas y umbrales" estado={umbrales} />
-        <Tarjeta href="/objetivos" icono={Target} titulo="Mis carreras" estado={objetivos} />
+        <Tarjeta href="/objetivos" icono={Target} titulo="Objetivos" estado={objetivos} />
       </div>
 
       {/* Se dice POR QUÉ importa. Un perfil incompleto no es un formulario a
@@ -303,12 +334,41 @@ export default async function PerfilPage() {
           resuelve con la fuente del ELEMENTO, de modo que 60ch aquí son ~372px
           y 60 caracteres. Con `sm:` para no tocar el móvil. */}
       {huecos > 0 && (
-        <p className="mt-6 text-xs leading-relaxed text-[color:var(--color-fg-subtle)] sm:max-w-[var(--layout-measure-desc)]">
+        <p className="mt-3 px-1 text-[length:var(--fs-2)] leading-relaxed text-[color:var(--color-fg-subtle)] sm:max-w-[var(--layout-measure-desc)]">
           Cada hueco lo rellena el plan por su cuenta con un supuesto — horas de
           principiante, todos los días libres, o el trabajo genérico de cualquier
           distancia. Cuanto más le digas, menos tiene que adivinar.
         </p>
       )}
+      {/* LA CUENTA (25-oct). Desde que el perfil es la quinta pestaña del
+          móvil —con el avatar, en el hueco de Objetivos— y la barra de arriba
+          ya no existe, ésta es la puerta a lo que antes colgaba del avatar:
+          Integraciones y Ajustes (avisos, instalar la app, Actividades y
+          cerrar sesión). Misma lista agrupada, con su rótulo como «Más
+          opciones» en Ajustes. */}
+      <section className="mt-8" aria-labelledby="perfil-cuenta">
+        <h2
+          id="perfil-cuenta"
+          className="mb-2 px-1 text-[length:var(--fs-1)] font-semibold uppercase tracking-[0.08em] text-[color:var(--color-fg-subtle)]"
+        >
+          Cuenta
+        </h2>
+        <div className="overflow-hidden rounded-xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)] [&>*+*]:border-t [&>*+*]:border-[color:var(--color-border-subtle)] lg:max-w-[calc((100%-16px)*2/3)]">
+          <FilaDeCuenta
+            href="/integraciones"
+            icono={Plug}
+            titulo="Integraciones"
+            detalle="Tu reloj e intervals.icu"
+          />
+          <FilaDeCuenta
+            href="/ajustes"
+            icono={Settings}
+            titulo="Ajustes"
+            detalle="Avisos, la app y cerrar sesión"
+          />
+        </div>
+      </section>
+
     </Page>
   );
 }

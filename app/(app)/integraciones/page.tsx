@@ -6,6 +6,7 @@ import { leerIntegraciones } from "@/lib/integraciones/leer";
 import { avisoDeAlta } from "@/lib/intervals-icu/desenlace-alta";
 import { AsistenteIntegraciones } from "@/components/integraciones/asistente";
 import { AvisoDelAlta, IntervalsIcuStatusCard } from "@/components/intervals-icu/status-card";
+import { VolverAlPerfil } from "@/components/layout/volver-al-perfil";
 
 export const metadata: Metadata = {
   title: "Integraciones",
@@ -41,6 +42,7 @@ export default async function IntegracionesPage({
 
   return (
     <Page>
+      <VolverAlPerfil />
       <div className="mx-auto flex w-full max-w-xl flex-col gap-6">
         <header>
           <div>

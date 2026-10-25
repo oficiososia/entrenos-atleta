@@ -11,6 +11,7 @@ import { ETIQUETA_ESTADO, estadoDeServicios } from "@/lib/integraciones/pasos";
 import { NotificationOptIn } from "@/components/notifications/notification-opt-in";
 import { DescargarApp } from "@/components/pwa/descargar-app";
 import { VERSION_APP } from "@/lib/pwa/version";
+import { VolverAlPerfil } from "@/components/layout/volver-al-perfil";
 
 export const metadata: Metadata = {
   title: "Ajustes",
@@ -108,6 +109,7 @@ export default async function AjustesPage() {
 
   return (
     <Page>
+      <VolverAlPerfil />
       <header className="mb-6">
         <h1 className="text-[length:var(--fs-8)] font-semibold leading-tight tracking-[-0.025em] text-[color:var(--color-fg)]">
           Ajustes
