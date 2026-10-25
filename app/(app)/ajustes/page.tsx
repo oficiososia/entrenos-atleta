@@ -12,6 +12,7 @@ import { NotificationOptIn } from "@/components/notifications/notification-opt-i
 import { DescargarApp } from "@/components/pwa/descargar-app";
 import { VERSION_APP } from "@/lib/pwa/version";
 import { VolverAlPerfil } from "@/components/layout/volver-al-perfil";
+import { VerTutorial } from "@/components/bienvenida/ver-tutorial";
 
 export const metadata: Metadata = {
   title: "Ajustes",
@@ -195,6 +196,8 @@ export default async function AjustesPage() {
             icono={<Activity className="size-[18px]" aria-hidden />}
             titulo="Actividades"
           />
+          {/* Vuelve a abrir la bienvenida del primer día (components/bienvenida). */}
+          <VerTutorial />
           <form action={logoutAction}>
             <button
               type="submit"

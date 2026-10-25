@@ -37,11 +37,11 @@ import { formatRest, formatStrengthDose } from "@/lib/athlete/strength";
 import { cn } from "@/lib/utils";
 import type { AthleteAssignment } from "@/lib/athlete/queries";
 
-import { BotonMandarAMiReloj } from "@/components/intervals-icu/boton-mandar-a-mi-reloj";
-
 import { AjusteCalorBanner } from "./ajuste-calor-banner";
 import { esSesionContinua } from "./ajuste-calor";
 import { FeedbackSheet, type FeedbackTarget } from "./feedback-sheet";
+import { MandarAMiRelojHoy } from "./mandar-a-mi-reloj-hoy";
+import { opcionesParaMandar } from "./mandar-a-mi-reloj";
 import {
   COMPLIANCE_LABEL,
   type HeroView,
@@ -118,9 +118,8 @@ export function HoyScreen({
   children?: React.ReactNode;
 }) {
   const [sheetFor, setSheetFor] = useState<FeedbackTarget | null>(null);
-  // «Hoy» de la tira (la semana en curso siempre lo contiene) y si queda algo por mandar.
-  const hoyIso = view.days.find((d) => d.isToday)?.iso ?? view.focusIso;
-  const quedanEntrenos = view.rest.some((i) => i.iso >= hoyIso) || (view.hero != null && view.focusIso >= hoyIso);
+  // Lo que se puede mandar al reloj: el día en foco y/o lo que queda de semana.
+  const paraMandar = opcionesParaMandar(view);
   const toast = useToast();
 
   const close = useCallback(() => setSheetFor(null), []);
@@ -149,10 +148,9 @@ export function HoyScreen({
         <RestDay view={view} />
       )}
 
-      {/* «Mandar a mi reloj» del día en foco: solo si ese día hay entreno y no ha pasado. */}
-      {view.hero && view.focusIso >= hoyIso && (
-        <BotonMandarAMiReloj desde={view.focusIso} hasta={view.focusIso} ariaLabel="Mandar a mi reloj el día" />
-      )}
+      {/* UN «Mandar a mi reloj»: abre una hoja con el día en foco y lo que
+          queda de semana (antes, dos botones iguales; ver mandar-a-mi-reloj.ts). */}
+      <MandarAMiRelojHoy opciones={paraMandar} />
 
       {/* Ajuste de ritmo por calor — solo carrera, solo HOY (la ubicación y el
           WBGT son de "ahora mismo", no tienen sentido para un `?day=` que no
@@ -191,11 +189,6 @@ export function HoyScreen({
     <div className={styles.col}>
       <WeekCard view={view} />
       <RestOfWeek items={view.rest} />
-      {/* Y lo que QUEDA de la semana de la tira (de hoy al domingo): lo pasado
-          no tiene nada que hacer en el reloj. */}
-      {quedanEntrenos && (
-        <BotonMandarAMiReloj desde={hoyIso} hasta={view.days[view.days.length - 1].iso} ariaLabel="Mandar a mi reloj la semana" />
-      )}
       {children}
     </div>
   );

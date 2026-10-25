@@ -25,8 +25,8 @@ import {
 import { getAthleteZones } from "@/lib/athlete/zones-queries";
 import { exigenciaPrincipal, type Exigencia } from "@/lib/rutas/exigencia";
 import { Page } from "@/components/layout/layouts";
-import { AvisoMiSemana } from "@/components/hoy/aviso-mi-semana";
-import { AvisoIntegraciones } from "@/components/hoy/aviso-integraciones";
+import { AvisosDeHoy } from "@/components/hoy/avisos-de-hoy";
+import type { AvisoId } from "@/components/hoy/avisos";
 import { DescargarApp } from "@/components/pwa/descargar-app";
 import { leerIntegraciones } from "@/lib/integraciones/leer";
 import { sinNingunaConexion } from "@/lib/integraciones/pasos";
@@ -151,14 +151,25 @@ async function HoyContent({ filterDate }: { filterDate: string | null }) {
     <Page className={styles.body}>
       <PageHead phaseLabel={view.phaseLabel ?? view.weekRange} />
 
-      {/* Antes que nada: si el plan se esta calculando con horas inventadas,
-          eso importa mas que cualquier otra cosa de la pantalla. */}
-      <AvisoMiSemana faltanHoras={await faltanHorasObjetivo(athlete)} />
-      <AvisoIntegraciones mostrar={await mostrarAvisoIntegraciones(integraciones)} />
+      {/* Lo que tiene PENDIENTE (disponibilidad, reloj): sale de uno en uno
+          en una ventana al entrar y, para quien la cierra, queda aquí como
+          una línea fina. Ya no son tarjetas que empujan el entreno hacia
+          abajo. Ver components/hoy/avisos.ts. */}
+      <AvisosDeHoy
+        pendientes={avisosPendientes(
+          await faltanHorasObjetivo(athlete),
+          await mostrarAvisoIntegraciones(integraciones),
+        )}
+      />
       {/* Mientras no la tenga instalada: una línea, solo el botón. */}
       <DescargarApp variante="linea" />
 
-      {/* Su lesión, lo primero tras los avisos: cambia lo que puede hacer hoy. */}
+      {/* Su lesión SIGUE en línea, y no en la ventana: no es una tarea que
+          se despache con «Ahora no», es lo que su entrenador le dice que no
+          puede hacer HOY («Sin cuestas», «60 min como máximo»), y tiene que
+          estar a la vista justo encima del entreno que va a hacer. Esconderla
+          tres días tras un toque sería esconder una restricción médica.
+          Además lleva la pregunta de la mañana siguiente, que es de hoy. */}
       <TuLesion lectura={lesion} mananas={mananasDeAyer(lesion, [...previousWeek, ...assignments], todayIso)} />
 
 
@@ -179,6 +190,13 @@ async function HoyContent({ filterDate }: { filterDate: string | null }) {
       )}
     </Page>
   );
+}
+
+function avisosPendientes(faltanHoras: boolean, sinReloj: boolean): AvisoId[] {
+  const out: AvisoId[] = [];
+  if (faltanHoras) out.push("disponibilidad");
+  if (sinReloj) out.push("reloj");
+  return out;
 }
 
 async function mostrarAvisoIntegraciones(

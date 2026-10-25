@@ -1,0 +1,91 @@
+"use client";
+
+/**
+ * «Mandar a mi reloj» en «Hoy»: UNA entrada que abre una hoja con lo que se
+ * puede mandar — el entreno del día en foco y lo que queda de semana. Antes
+ * eran dos botones sueltos con el mismo texto (ver `mandar-a-mi-reloj.ts`).
+ *
+ * El envío es el de siempre: `useMandarAMiReloj` (la misma server action y los
+ * mismos avisos que el botón del día en el calendario). La hoja NO se cierra
+ * al mandar: el resultado («Enviado», «tu Garmin no recibe entrenos»…) se lee
+ * en ella, y se queda escrito bajo el botón al cerrarla.
+ */
+
+import { useCallback, useState } from "react";
+import { CalendarDays, CalendarRange, Loader2, Send, Watch } from "lucide-react";
+
+import { Sheet } from "@/components/ui/sheet";
+import { Button } from "@/components/ui/button";
+import { AvisoDeMandar, useMandarAMiReloj } from "@/components/intervals-icu/boton-mandar-a-mi-reloj";
+import { cn } from "@/lib/utils";
+
+import type { OpcionMandar } from "./mandar-a-mi-reloj";
+
+export function MandarAMiRelojHoy({ opciones }: { opciones: readonly OpcionMandar[] }) {
+  const [abierta, setAbierta] = useState(false);
+  const [elegida, setElegida] = useState<OpcionMandar["id"] | null>(null);
+  const { pendiente, aviso, mandar } = useMandarAMiReloj();
+  const cerrar = useCallback(() => setAbierta(false), []);
+
+  if (opciones.length === 0) return null;
+
+  return (
+    <div className="flex flex-col items-start gap-1.5">
+      <Button type="button" variant="outline" size="lg" onClick={() => setAbierta(true)} aria-haspopup="dialog">
+        <Watch className="size-4" aria-hidden />
+        Mandar a mi reloj
+      </Button>
+      {/* Con la hoja cerrada, el último resultado se queda aquí (sin volver a anunciarse). */}
+      {!abierta && aviso && <AvisoDeMandar aviso={aviso} vivo={false} />}
+
+      <Sheet open={abierta} onClose={cerrar} label="Mandar a mi reloj">
+        <h2 className="text-[length:var(--fs-6)] font-semibold tracking-[-0.02em] text-[color:var(--color-fg)]">
+          Mandar a mi reloj
+        </h2>
+        <p className="mt-1 text-[length:var(--fs-4)] text-[color:var(--color-fg-muted)]">
+          Llega a tu calendario de intervals.icu y, de ahí, a tu reloj.
+        </p>
+
+        <ul className="mt-4 overflow-hidden rounded-xl border border-[color:var(--color-border)] [&>*+*]:border-t [&>*+*]:border-[color:var(--color-border-subtle)]">
+          {opciones.map((o) => {
+            const Icono = o.id === "dia" ? CalendarDays : CalendarRange;
+            const enviando = pendiente && elegida === o.id;
+            return (
+              <li key={o.id}>
+                <button
+                  type="button"
+                  disabled={pendiente}
+                  onClick={() => {
+                    setElegida(o.id);
+                    mandar(o.desde, o.hasta);
+                  }}
+                  className={cn(
+                    "flex min-h-14 w-full cursor-pointer items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-[color:var(--color-surface-2)] disabled:cursor-not-allowed",
+                    pendiente && !enviando && "opacity-50",
+                  )}
+                >
+                  <Icono className="size-[18px] shrink-0 text-[color:var(--color-fg-subtle)]" aria-hidden />
+                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <span className="text-[length:var(--fs-5)] font-medium text-[color:var(--color-fg)]">{o.titulo}</span>
+                    <span className="truncate text-[length:var(--fs-3)] text-[color:var(--color-fg-muted)]">{o.detalle}</span>
+                  </span>
+                  {enviando ? (
+                    <Loader2 className="size-4 shrink-0 animate-spin text-[color:var(--color-fg-muted)]" aria-label="Mandando" />
+                  ) : (
+                    <Send className="size-4 shrink-0 text-[color:var(--color-fg-subtle)]" aria-hidden />
+                  )}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+
+        <AvisoDeMandar aviso={aviso} className="mt-3 min-h-5" />
+
+        <Button type="button" variant="ghost" size="lg" onClick={cerrar} className="mt-3 w-full">
+          Cerrar
+        </Button>
+      </Sheet>
+    </div>
+  );
+}
