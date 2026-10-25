@@ -76,7 +76,7 @@ export function AutoIntervalsList({
 
   return (
     <section
-      className="rounded-xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-4 shadow-sm"
+      className="rounded-xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-4"
       aria-label="Intervalos detectados"
     >
       <header className="mb-3 flex items-center gap-2">

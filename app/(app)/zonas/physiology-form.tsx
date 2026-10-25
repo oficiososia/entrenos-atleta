@@ -277,7 +277,7 @@ function NumberField({
      * el que de verdad estaba forzando el desborde de +19px en `/zonas` a
      * 320px. */
     <label className="min-w-0 flex flex-col gap-1.5">
-      <span className="text-xs font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
+      <span className="text-[length:var(--fs-1)] font-semibold uppercase tracking-[0.06em] text-[color:var(--color-fg-subtle)]">
         {label}
       </span>
       <span className="flex items-stretch overflow-hidden rounded-md border border-[color:var(--color-border)] bg-[color:var(--color-surface)] focus-within:border-[color:var(--color-brand)]">
@@ -344,7 +344,7 @@ function PaceField({
   return (
     // `min-w-0` en el label: ver la nota larga en NumberField — mismo motivo.
     <label className="min-w-0 flex flex-col gap-1.5">
-      <span className="text-xs font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
+      <span className="text-[length:var(--fs-1)] font-semibold uppercase tracking-[0.06em] text-[color:var(--color-fg-subtle)]">
         {label}
       </span>
       <span className="flex items-stretch overflow-hidden rounded-md border border-[color:var(--color-border)] bg-[color:var(--color-surface)] focus-within:border-[color:var(--color-brand)]">

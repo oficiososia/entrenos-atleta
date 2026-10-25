@@ -126,17 +126,19 @@ export function DescargarApp({ variante }: { variante: "linea" | "fila" }) {
           onClick={tocar}
           className={cn(
             styles.soloEnNavegador,
-            "flex w-full items-center gap-3 rounded-xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-4 text-left transition-colors hover:border-[color:var(--color-fg-subtle)]",
+            // Fila de la lista agrupada de Ajustes: sin borde propio (lo pone la
+            // lista) y con las mismas medidas que `FilaDeAjustes`.
+            "flex min-h-12 w-full cursor-pointer items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-[color:var(--color-surface-2)]",
           )}
         >
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[color:var(--color-brand-soft)] text-[color:var(--color-brand)]">
-            <Download className="size-4.5" aria-hidden />
+          <span className="shrink-0 text-[color:var(--color-fg-subtle)]">
+            <Download className="size-[18px]" aria-hidden />
           </span>
-          <span className="flex min-w-0 flex-col">
-            <span className="text-sm font-medium text-[color:var(--color-fg)]">Descargar app</span>
-            <span className="text-xs text-[color:var(--color-fg-muted)]">A pantalla completa y con avisos de entrenos</span>
+          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <span className="text-[length:var(--fs-4)] font-medium text-[color:var(--color-fg)]">Descargar app</span>
+            <span className="text-[length:var(--fs-2)] text-[color:var(--color-fg-muted)]">A pantalla completa y con avisos de entrenos</span>
           </span>
-          <ChevronRight className="ml-auto size-4 shrink-0 text-[color:var(--color-fg-subtle)] sm:ml-0" aria-hidden />
+          <ChevronRight className="size-4 shrink-0 text-[color:var(--color-fg-subtle)]" aria-hidden />
         </button>
       )}
 
@@ -221,7 +223,7 @@ function Paso({ n, texto, children }: { n: number; texto: ReactNode; children: R
   return (
     <li className="flex flex-col gap-2">
       <span className="flex items-center gap-3 text-base text-[color:var(--color-fg-muted)] [&_b]:font-medium [&_b]:text-[color:var(--color-fg)]">
-        <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-[color:var(--color-brand-soft)] text-sm font-semibold text-[color:var(--color-brand)]">
+        <span className="flex size-7 shrink-0 items-center justify-center rounded-full border border-[color:var(--color-border)] text-sm font-semibold tabular-nums text-[color:var(--color-fg)]">
           {n}
         </span>
         <span>{texto}</span>

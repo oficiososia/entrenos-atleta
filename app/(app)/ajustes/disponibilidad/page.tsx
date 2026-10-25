@@ -1,4 +1,3 @@
-import { CalendarRange } from "lucide-react";
 
 import { Page, Prose } from "@/components/layout/layouts";
 import { requireAthlete, type Athlete } from "@/lib/auth";
@@ -75,17 +74,14 @@ export default async function MiSemanaPage() {
 
   return (
     <Page>
-      <header className="mb-8 flex items-center gap-3">
-        <div className="flex size-10 items-center justify-center rounded-lg bg-[color:var(--color-brand-soft)]">
-          <CalendarRange className="size-5 text-[color:var(--color-brand)]" aria-hidden />
-        </div>
+      <header className="mb-8">
         <div>
-          <h1 className="text-2xl font-semibold text-[color:var(--color-fg)]">Disponibilidad</h1>
+          <h1 className="text-[length:var(--fs-8)] font-semibold leading-tight tracking-[-0.025em] text-[color:var(--color-fg)]">Disponibilidad</h1>
           {/* 60ch (`--layout-measure-desc`), el mismo tope que la descripción
               de `/objetivos` y `/perfil`. Son 54 caracteres, así que hoy no
               muerde ni a 834 ni a 1440; está para que no pueda morder mañana.
               En `sm:` para no tocar el móvil, donde solo hay 358px. */}
-          <p className="text-sm text-[color:var(--color-fg-subtle)] sm:max-w-[var(--layout-measure-desc)]">
+          <p className="mt-1.5 text-[length:var(--fs-4)] text-[color:var(--color-fg-muted)] sm:max-w-[var(--layout-measure-desc)]">
             Cuánto y cuándo puedes entrenar. De aquí sale tu plan.
           </p>
         </div>

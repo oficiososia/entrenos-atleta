@@ -8,7 +8,6 @@ import {
   ExternalLink,
   Link2Off,
   RefreshCw,
-  Watch,
 } from "lucide-react";
 
 import {
@@ -121,9 +120,6 @@ export function IntervalsIcuStatusCard({
   return (
     <Card>
       <CardHeader className="flex-row items-start gap-3">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-[color:var(--color-brand-soft)]">
-          <Watch className="size-5 text-[color:var(--color-brand)]" aria-hidden />
-        </span>
         <div className="flex flex-1 flex-col gap-1">
           <div className="flex flex-wrap items-center gap-2">
             <CardTitle>Entrenos en tu reloj</CardTitle>

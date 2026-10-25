@@ -2,7 +2,7 @@ import { Activity, Clock, Mountain } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { SportIcon, SPORT_BG, SPORT_COLOR } from "@/components/icons/sport";
+import { SportIcon, SPORT_COLOR } from "@/components/icons/sport";
 import { cn } from "@/lib/utils";
 import { DISCIPLINE_META, sportToDiscipline } from "@/lib/actividades/discipline";
 import { formatDistance, formatDuration } from "@/lib/actividades/format";
@@ -124,10 +124,7 @@ export function WeeklySummary({
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <span
-                      className={cn(
-                        "flex size-6 items-center justify-center rounded-md",
-                        SPORT_BG[disc],
-                      )}
+                      className="flex size-6 items-center justify-center"
                       aria-hidden
                     >
                       <SportIcon

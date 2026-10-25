@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
-import { SportIcon, SPORT_BG, SPORT_COLOR } from "@/components/icons/sport";
+import { SportIcon, SPORT_COLOR } from "@/components/icons/sport";
 import { cn } from "@/lib/utils";
 import { sportLabel, sportToDiscipline } from "@/lib/actividades/discipline";
 import {
@@ -191,16 +191,15 @@ export function ActivityCard({
   const card = (
     <article
       className={cn(
-        "group flex flex-col gap-3 rounded-xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-4 shadow-sm",
-        "transition-all duration-200 hover:border-[color:var(--color-fg-subtle)] hover:shadow-md",
+        "group flex flex-col gap-3 rounded-xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-4",
+        "transition-colors duration-200 hover:border-[color:var(--color-fg-subtle)]",
       )}
     >
       {/* Header: chip + nombre + hora + sparkline */}
       <header className="flex items-start gap-3">
         <div
           className={cn(
-            "flex size-9 shrink-0 items-center justify-center rounded-lg",
-            discipline ? SPORT_BG[discipline] : "bg-[color:var(--color-surface-2)]",
+            "flex size-9 shrink-0 items-center justify-center",
           )}
           aria-hidden
         >

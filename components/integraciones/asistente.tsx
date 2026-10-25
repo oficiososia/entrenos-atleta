@@ -350,7 +350,7 @@ function Asistente({
 
       {/* EL ESTADO, una fila por servicio: lo detectado, nunca lo marcado. */}
       <section className="flex flex-col gap-2">
-        <h2 className="text-xs font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
+        <h2 className="text-[length:var(--fs-1)] font-semibold uppercase tracking-[0.06em] text-[color:var(--color-fg-subtle)]">
           Tus conexiones
         </h2>
         <FilaServicio
@@ -624,10 +624,7 @@ function FilaServicio({
   const { nombre, Icono, color } = SERVICIO[servicio];
   return (
     <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-4">
-      <span
-        className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-[color:var(--color-surface-2)]"
-        style={{ color }}
-      >
+      <span className="flex shrink-0" style={{ color }}>
         <Icono className="size-5" aria-hidden />
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">

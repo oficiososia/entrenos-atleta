@@ -25,7 +25,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { StrengthList } from "@/components/strength-list";
-import { SPORT_BG, SPORT_COLOR, SportIcon } from "@/components/icons/sport";
+import { SPORT_COLOR, SportIcon } from "@/components/icons/sport";
 import { WorkoutProfile } from "@/components/workout-profile";
 import { cn } from "@/lib/utils";
 import {
@@ -252,9 +252,6 @@ export function AssignmentCard({
             : 50;
 
   const discipline = a.discipline_code;
-  const sportBg = discipline
-    ? SPORT_BG[discipline]
-    : "bg-[color:var(--color-surface-2)]";
   const sportFg = discipline
     ? SPORT_COLOR[discipline]
     : "text-[color:var(--color-fg-muted)]";
@@ -269,10 +266,7 @@ export function AssignmentCard({
         <div className="flex items-start justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
             <div
-              className={cn(
-                "flex size-9 shrink-0 items-center justify-center rounded-lg",
-                sportBg,
-              )}
+              className="flex size-9 shrink-0 items-center justify-center"
               aria-hidden
             >
               <SportIcon

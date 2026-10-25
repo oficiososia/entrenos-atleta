@@ -40,7 +40,7 @@ export function NotasDeTrainingPeaksCard({ notas }: { notas: NotasDeTrainingPeak
 
   return (
     <Card className="flex flex-col gap-4 p-4 sm:p-5" aria-label="Notas de TrainingPeaks">
-      <h2 className="text-sm font-medium uppercase tracking-wide text-[color:var(--color-fg-muted)]">
+      <h2 className="text-[length:var(--fs-5)] font-semibold text-[color:var(--color-fg)]">
         Notas de TrainingPeaks
       </h2>
 

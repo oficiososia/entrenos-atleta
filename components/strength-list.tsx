@@ -45,7 +45,7 @@ export function StrengthList({ items }: { items: StrengthItem[] }) {
                 </span>{" "}
                 {item.name}
                 {item.principal && (
-                  <span className="ml-1.5 rounded-sm bg-[color:var(--color-brand-soft)] px-1 py-0.5 align-middle text-[9px] font-medium uppercase tracking-wide text-[color:var(--color-brand)]">
+                  <span className="ml-1.5 rounded-sm bg-[color:var(--color-brand-soft)] px-1 py-0.5 align-middle text-[length:var(--fs-1)] font-medium uppercase tracking-wide text-[color:var(--color-brand-text)]">
                     Principal
                   </span>
                 )}

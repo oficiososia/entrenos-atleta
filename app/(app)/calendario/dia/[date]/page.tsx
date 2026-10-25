@@ -119,7 +119,7 @@ export default async function DayPage({
           ← Volver al calendario
         </Link>
       </div>
-      <h1 className="mb-6 text-2xl font-semibold first-letter:uppercase">
+      <h1 className="mb-6 text-[length:var(--fs-8)] font-semibold leading-tight tracking-[-0.025em] text-[color:var(--color-fg)] first-letter:uppercase">
         {formatDateLong(date)}
       </h1>
 
@@ -132,7 +132,7 @@ export default async function DayPage({
         <div className="flex flex-col gap-6">
           {dayAssignments.length > 0 && (
             <section>
-              <h2 className="mb-2 text-xs font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
+              <h2 className="mb-2 text-[length:var(--fs-1)] font-semibold uppercase tracking-[0.06em] text-[color:var(--color-fg-subtle)]">
                 Entrenos del día
               </h2>
               {/* Al reloj solo lo que está por venir: un día pasado no se entrena. */}
@@ -158,7 +158,7 @@ export default async function DayPage({
 
           {loose.length > 0 && (
             <section>
-              <h2 className="mb-2 text-xs font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
+              <h2 className="mb-2 text-[length:var(--fs-1)] font-semibold uppercase tracking-[0.06em] text-[color:var(--color-fg-subtle)]">
                 Actividades sin emparejar
               </h2>
               <ul className="flex flex-col gap-2">

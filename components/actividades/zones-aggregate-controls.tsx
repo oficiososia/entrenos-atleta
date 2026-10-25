@@ -103,7 +103,7 @@ function ChipGroup<T extends string | number>({
                 "transition-colors duration-150",
                 "after:absolute after:-inset-y-[6px] after:inset-x-0 after:content-['']",
                 active
-                  ? "bg-[color:var(--color-brand-soft)] text-[color:var(--color-brand)] ring-1 ring-[color:var(--color-brand)]/30"
+                  ? "bg-[color:var(--color-brand-solid)] text-[color:var(--color-brand-fg)]"
                   : "bg-[color:var(--color-surface-2)] text-[color:var(--color-fg-muted)] hover:text-[color:var(--color-fg)]",
               )}
             >

@@ -1,12 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import {
-  BarChart3,
-  Activity,
-  LineChart,
-  Sigma,
-  Zap,
-} from "lucide-react";
+import { Activity } from "lucide-react";
 
 import { requireAthlete } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -167,8 +161,7 @@ async function TotalsSection({ athleteId }: { athleteId: string }) {
 
   return (
     <section className="mb-6">
-      <h2 className="mb-3 flex items-center gap-2 text-sm font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
-        <Sigma className="size-4" aria-hidden />
+      <h2 className="mb-3 flex items-center gap-2 text-[length:var(--fs-5)] font-semibold text-[color:var(--color-fg)]">
         Totales por disciplina
       </h2>
       <TotalsByDiscipline result={result} />
@@ -231,8 +224,7 @@ async function PicosSection({
       />
       {mostrarBici && modelo ? (
         <section className="mb-6">
-          <h2 className="mb-3 flex items-center gap-2 text-sm font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
-            <LineChart className="size-4" aria-hidden />
+          <h2 className="mb-3 flex items-center gap-2 text-[length:var(--fs-5)] font-semibold text-[color:var(--color-fg)]">
             Modelo de potencia · 90 días
           </h2>
           <Card>
@@ -260,8 +252,7 @@ async function RunPowerSection({ athleteId }: { athleteId: string }) {
 
   return (
     <section className="mb-6">
-      <h2 className="mb-3 flex items-center gap-2 text-sm font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
-        <Zap className="size-4" aria-hidden />
+      <h2 className="mb-3 flex items-center gap-2 text-[length:var(--fs-5)] font-semibold text-[color:var(--color-fg)]">
         Potencia de carrera (Stryd)
       </h2>
 
@@ -287,8 +278,7 @@ async function RunPowerSection({ athleteId }: { athleteId: string }) {
       </Card>
 
       <div className="mt-6">
-        <h2 className="mb-3 flex items-center gap-2 text-sm font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
-          <LineChart className="size-4" aria-hidden />
+        <h2 className="mb-3 flex items-center gap-2 text-[length:var(--fs-5)] font-semibold text-[color:var(--color-fg)]">
           Modelo de potencia (carrera)
         </h2>
         <Card>
@@ -304,8 +294,7 @@ async function RunPowerSection({ athleteId }: { athleteId: string }) {
 
       {data.powerZoneBuckets && data.model && (
         <div className="mt-6">
-          <h2 className="mb-3 flex items-center gap-2 text-sm font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
-            <Zap className="size-4" aria-hidden />
+          <h2 className="mb-3 flex items-center gap-2 text-[length:var(--fs-5)] font-semibold text-[color:var(--color-fg)]">
             Zonas de potencia (carrera)
           </h2>
           <ZoneBars
@@ -411,18 +400,12 @@ export default async function AnaliticaPage({
      *    con su ficha de datos.
      */
     <Page>
-      <header className="mb-6 flex items-center gap-3">
-        <div className="flex size-10 items-center justify-center rounded-lg bg-[color:var(--color-brand-soft)]">
-          <BarChart3
-            className="size-5 text-[color:var(--color-brand)]"
-            aria-hidden
-          />
-        </div>
+      <header className="mb-6">
         <div>
-          <h1 className="text-2xl font-semibold text-[color:var(--color-fg)]">
+          <h1 className="text-[length:var(--fs-8)] font-semibold leading-tight tracking-[-0.025em] text-[color:var(--color-fg)]">
             Analítica
           </h1>
-          <p className="text-xs text-[color:var(--color-fg-muted)]">
+          <p className="mt-1.5 text-[length:var(--fs-4)] text-[color:var(--color-fg-muted)]">
             Tus zonas y tus mejores marcas.
           </p>
         </div>
@@ -435,7 +418,7 @@ export default async function AnaliticaPage({
 
       {/* Zone aggregates — fast, renders first */}
       <section className="mb-6">
-        <h2 className="mb-3 text-sm font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
+        <h2 className="mb-3 text-[length:var(--fs-5)] font-semibold text-[color:var(--color-fg)]">
           Tiempo en zonas
         </h2>
 

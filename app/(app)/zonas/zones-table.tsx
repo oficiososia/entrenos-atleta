@@ -1,6 +1,4 @@
-import { Gauge } from "lucide-react";
-
-import { SPORT_BG, SPORT_COLOR, SportIcon } from "@/components/icons/sport";
+import { SPORT_COLOR, SportIcon } from "@/components/icons/sport";
 import { Deck } from "@/components/layout/layouts";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -152,12 +150,8 @@ export function ZonesTables({
 
   return (
     <section className="mt-6 flex flex-col gap-3">
-      <header className="flex items-center gap-2">
-        <Gauge
-          className="size-4 text-[color:var(--color-fg-muted)]"
-          aria-hidden
-        />
-        <h2 className="text-sm font-semibold text-[color:var(--color-fg)]">
+      <header>
+        <h2 className="text-[length:var(--fs-6)] font-semibold text-[color:var(--color-fg)]">
           Tus zonas Z1–Z8
         </h2>
       </header>
@@ -165,7 +159,7 @@ export function ZonesTables({
           ~110 caracteres, veinte por encima del techo del contrato. Como la de
           la cabecera de la página, el tope entra en `sm:`: el escalón que hace
           daño es tablet, y a 390px el texto ya solo dispone de 358px. */}
-      <p className="-mt-1 text-xs text-[color:var(--color-fg-subtle)] sm:max-w-[var(--layout-measure-desc)]">
+      <p className="-mt-1.5 text-[length:var(--fs-3)] text-[color:var(--color-fg-muted)] sm:max-w-[var(--layout-measure-desc)]">
         Lo que significa cada zona que te prescribe tu entrenador, traducido a
         tus números con los umbrales de arriba.
       </p>
@@ -221,25 +215,20 @@ function DisciplineZones({
   return (
     <Card className="self-start">
       <div className="flex items-center justify-between gap-3 p-4 pb-3 sm:p-5 sm:pb-3">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <span
-            className={cn(
-              "flex size-8 shrink-0 items-center justify-center rounded-lg",
-              SPORT_BG[kind],
-            )}
-          >
-            <SportIcon
-              discipline={kind}
-              className={cn("size-4", SPORT_COLOR[kind])}
-              aria-hidden
-            />
-          </span>
-          <h3 className="truncate text-sm font-semibold text-[color:var(--color-fg)]">
+        {/* El icono de la disciplina va SUELTO, en su color de disciplina
+            (que es un dato), sin el cuadradito tintado que llevaba detrás. */}
+        <div className="flex min-w-0 items-center gap-2">
+          <SportIcon
+            discipline={kind}
+            className={cn("size-[18px] shrink-0", SPORT_COLOR[kind])}
+            aria-hidden
+          />
+          <h3 className="truncate text-[length:var(--fs-4)] font-semibold text-[color:var(--color-fg)]">
             {ui.name}
           </h3>
         </div>
         {summary && (
-          <span className="shrink-0 text-xs tabular-nums text-[color:var(--color-fg-subtle)]">
+          <span className="shrink-0 text-[length:var(--fs-2)] tabular-nums text-[color:var(--color-fg-muted)]">
             {summary}
           </span>
         )}
@@ -283,7 +272,7 @@ function DisciplineZones({
               Zonas de {ui.name.toLowerCase()} con su rango
             </caption>
             <thead>
-              <tr className="text-[10px] uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
+              <tr className="text-[length:var(--fs-1)] uppercase tracking-[0.06em] text-[color:var(--color-fg-subtle)]">
                 <th scope="col" className="pb-1.5 pr-2 text-left font-medium">
                   Zona
                 </th>
@@ -303,7 +292,7 @@ function DisciplineZones({
                 >
                   <td className="py-2 pr-2 align-middle">
                     <span
-                      className="inline-flex min-w-8 items-center justify-center rounded px-1.5 py-0.5 text-[11px] font-bold tabular-nums"
+                      className="inline-flex min-w-8 items-center justify-center rounded-[var(--radius-sm)] px-1.5 py-0.5 text-[length:var(--fs-1)] font-semibold tabular-nums"
                       style={{
                         backgroundColor: zoneColor(r.code),
                         color: zoneFgColor(r.code),
@@ -315,10 +304,10 @@ function DisciplineZones({
                   <td className="py-2 pr-2 align-middle text-[color:var(--color-fg-muted)]">
                     {r.label}
                   </td>
-                  <td className="py-2 text-right align-middle whitespace-nowrap tabular-nums text-[color:var(--color-fg)]">
+                  <td className="py-2 text-right align-middle whitespace-nowrap font-medium tabular-nums text-[color:var(--color-fg)]">
                     {r.value}
                     {r.aside && (
-                      <span className="block text-[11px] text-[color:var(--color-fg-subtle)]">
+                      <span className="block text-[length:var(--fs-1)] text-[color:var(--color-fg-subtle)]">
                         {r.aside}
                       </span>
                     )}

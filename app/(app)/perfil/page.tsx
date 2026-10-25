@@ -5,11 +5,10 @@ import {
   CheckCircle2,
   ChevronRight,
   Target,
-  UserRound,
   type LucideIcon,
 } from "lucide-react";
 
-import { Deck, Page } from "@/components/layout/layouts";
+import { Page } from "@/components/layout/layouts";
 import { requireAthlete, type Athlete } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { fetchMyGoalEvents } from "@/lib/athlete/goal-events";
@@ -63,27 +62,24 @@ function Tarjeta({
   return (
     <Link
       href={href}
-      className={cn(
-        "flex items-center gap-3 rounded-xl border p-4 transition-colors duration-200",
-        "bg-[color:var(--color-surface)] hover:border-[color:var(--color-fg-subtle)]",
-        estado.completo
-          ? "border-[color:var(--color-border)]"
-          : "border-[color:var(--color-warning)]/40",
-      )}
+      className="flex min-h-12 items-center gap-3 px-4 py-3 transition-colors duration-200 hover:bg-[color:var(--color-surface-2)]"
     >
+      {/* Fila de lista agrupada (rediseño premium): icono suelto, sin
+          cuadradito. Lo que falta se sigue diciendo en ámbar —icono y
+          resumen—, que es la única señal de color de la pantalla. */}
       <span
         className={cn(
-          "flex size-9 shrink-0 items-center justify-center rounded-lg",
+          "shrink-0",
           estado.completo
-            ? "bg-[color:var(--color-surface-2)] text-[color:var(--color-fg-muted)]"
-            : "bg-[color:var(--color-warning)]/12 text-[color:var(--color-warning-text)]",
+            ? "text-[color:var(--color-fg-subtle)]"
+            : "text-[color:var(--color-warning-text)]",
         )}
       >
-        <Icono className="size-4.5" aria-hidden />
+        <Icono className="size-[18px]" aria-hidden />
       </span>
 
-      <span className="flex min-w-0 flex-col">
-        <span className="flex items-center gap-1.5 text-sm font-medium text-[color:var(--color-fg)]">
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="flex items-center gap-1.5 text-[length:var(--fs-4)] font-medium text-[color:var(--color-fg)]">
           {titulo}
           {estado.completo && (
             <CheckCircle2
@@ -94,7 +90,7 @@ function Tarjeta({
         </span>
         <span
           className={cn(
-            "text-xs leading-relaxed",
+            "text-[length:var(--fs-2)] leading-relaxed",
             estado.completo
               ? "text-[color:var(--color-fg-muted)]"
               : "text-[color:var(--color-warning-text)]",
@@ -105,7 +101,7 @@ function Tarjeta({
       </span>
 
       <ChevronRight
-        className="ml-auto size-4 shrink-0 text-[color:var(--color-fg-subtle)]"
+        className="size-4 shrink-0 text-[color:var(--color-fg-subtle)]"
         aria-hidden
       />
     </Link>
@@ -209,22 +205,11 @@ function estadoObjetivos(
  * fichas se pintaban como tres barras de 672px con el icono pegado al borde
  * izquierdo y el chevron (`ml-auto`) a ~600px del texto que anuncia.
  *
- * La primitiva es `<Deck>`, y la razón es una medida, no un gusto: a 390px
- * —donde esta pantalla está calibrada y se lee perfecta— cada ficha mide
- * 358px. Una columna del `<Deck>` mide 363px a 1440 (tres columnas), 385px a
- * 834 (dos) y 348-476px en toda la banda de portátil. Es decir: la baraja
- * devuelve a la ficha EXACTAMENTE la proporción con la que fue diseñada, en
- * vez de estirarla a 672 ó 1136px. El chevron vuelve a estar a un palmo de su
- * etiqueta sin tocar una sola clase de `<Tarjeta>`.
- *
- * Y son tarjetas IGUALES —mismo icono, mismo título, misma línea de estado—,
- * que es literalmente el caso de uso del `<Deck>` y no el de `<MainAside>`:
- * aquí ninguna de las tres manda sobre las otras dos. Se compone igual que la
- * ruta hermana `/objetivos`, que baraja sus carreras con el mismo criterio.
- *
- * A 390px NO se mueve un píxel: `<Page>` pinta el mismo `px-4 py-6` que había
- * escrito a mano, y el hueco del `<Deck>` en móvil (12px) es exactamente el
- * `gap-3` que tenía la lista.
+ * Hasta el rediseño premium (25-oct) las tres fichas iban en un `<Deck>`
+ * (tres tarjetas sueltas). Ahora son UNA lista agrupada con filetes, igual
+ * que `/ajustes`: en móvil ocupa el ancho y en escritorio se queda a 2/3 del
+ * lienzo, que es la proporción a la que una fila de una línea se lee entera
+ * y el chevron sigue cerca de su etiqueta.
  */
 export default async function PerfilPage() {
   const athlete = await requireAthlete();
@@ -265,12 +250,9 @@ export default async function PerfilPage() {
 
   return (
     <Page>
-      <header className="mb-6 flex items-center gap-3">
-        <div className="flex size-10 items-center justify-center rounded-lg bg-[color:var(--color-brand-soft)]">
-          <UserRound className="size-5 text-[color:var(--color-brand)]" aria-hidden />
-        </div>
+      <header className="mb-6">
         <div>
-          <h1 className="text-2xl font-semibold text-[color:var(--color-fg)]">Mi perfil</h1>
+          <h1 className="text-[length:var(--fs-8)] font-semibold leading-tight tracking-[-0.025em] text-[color:var(--color-fg)]">Mi perfil</h1>
           {/* 60ch (`--layout-measure-desc`) y no el ancho del lienzo, igual que
               en `/objetivos`. La frase más larga que puede salir aquí —«Faltan
               3 cosas por decirle a tu entrenador.»— son 42 caracteres y hoy no
@@ -280,7 +262,7 @@ export default async function PerfilPage() {
               hace es el de tablet: a 834px el lienzo son 786px útiles. Por
               debajo de 640 no muerde: a 390px el texto ya solo dispone de
               358px. */}
-          <p className="text-sm text-[color:var(--color-fg-subtle)] sm:max-w-[var(--layout-measure-desc)]">
+          <p className="mt-1.5 text-[length:var(--fs-4)] text-[color:var(--color-fg-muted)] sm:max-w-[var(--layout-measure-desc)]">
             {huecos === 0
               ? "Tu entrenador lo tiene todo."
               : huecos === 1
@@ -290,10 +272,11 @@ export default async function PerfilPage() {
         </div>
       </header>
 
-      {/* Las tres fichas son iguales entre sí, así que van en baraja. El hueco
-          del `<Deck>` en móvil son 12px = el `gap-3` que tenía este div, de
-          modo que a 390px la pantalla es la misma imagen de antes. */}
-      <Deck>
+      {/* Las tres fichas, en UNA lista agrupada con filetes (rediseño premium),
+          como `/ajustes`. Eran tres tarjetas sueltas en un `<Deck>`; en
+          escritorio la lista se queda a 2/3 del lienzo para no estirar una
+          fila de una línea a 1136px. */}
+      <div className="overflow-hidden rounded-xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)] [&>*+*]:border-t [&>*+*]:border-[color:var(--color-border-subtle)] lg:max-w-[calc((100%-16px)*2/3)]">
         <Tarjeta
           href="/ajustes/disponibilidad"
           icono={CalendarRange}
@@ -302,7 +285,7 @@ export default async function PerfilPage() {
         />
         <Tarjeta href="/zonas" icono={Activity} titulo="Zonas y umbrales" estado={umbrales} />
         <Tarjeta href="/objetivos" icono={Target} titulo="Mis carreras" estado={objetivos} />
-      </Deck>
+      </div>
 
       {/* Se dice POR QUÉ importa. Un perfil incompleto no es un formulario a
           medias: es un plan calculado con supuestos.

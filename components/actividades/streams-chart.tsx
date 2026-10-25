@@ -451,7 +451,7 @@ export function StreamsChart({
     : null;
 
   return (
-    <section className="rounded-xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-4 shadow-sm">
+    <section className="rounded-xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-4">
       <div className="mb-3 flex items-center justify-between gap-2">
         <h3 className="flex items-center gap-2 text-sm font-semibold text-[color:var(--color-fg)]">
           <Activity className="size-4 text-[color:var(--color-fg-muted)]" aria-hidden />

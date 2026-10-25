@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import { Footprints, Zap } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { formatNumber, formatPaceValue } from "@/lib/format";
@@ -91,7 +90,7 @@ export interface PicosDeUnPeriodoCliente {
 }
 
 const H2 =
-  "mb-3 flex items-center gap-2 text-sm font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]";
+  "mb-3 flex items-center gap-2 text-[length:var(--fs-5)] font-semibold text-[color:var(--color-fg)]";
 
 function Vacio({ texto }: { texto: string }) {
   return <p className="py-6 text-center text-sm text-[color:var(--color-fg-muted)]">{texto}</p>;
@@ -265,7 +264,7 @@ export function PicosDelAtleta({
                 "min-h-11 px-2 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[color:var(--color-brand)]",
                 i > 0 && "border-l border-[color:var(--color-border)]",
                 activo
-                  ? "bg-[color:var(--color-brand-soft)] text-[color:var(--color-brand-text)]"
+                  ? "bg-[color:var(--color-brand-solid)] text-[color:var(--color-brand-fg)]"
                   : "text-[color:var(--color-fg-muted)] hover:bg-[color:var(--color-surface-2)]",
               )}
             >
@@ -278,7 +277,6 @@ export function PicosDelAtleta({
       {mostrarBici ? (
         <div className="mb-6">
           <h2 className={H2}>
-            <Zap className="size-4" aria-hidden />
             Curva de potencia · Bici
           </h2>
           <Card>
@@ -297,7 +295,6 @@ export function PicosDelAtleta({
       {mostrarCarrera ? (
         <div>
           <h2 className={H2}>
-            <Footprints className="size-4" aria-hidden />
             Curva de ritmo · Carrera
           </h2>
           <Card>

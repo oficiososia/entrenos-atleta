@@ -51,7 +51,7 @@ export function MaxHrBanner({ estimacion, maxHrActual, umbral }: Props) {
 
   if (resultado?.ok === true) {
     return (
-      <div className="mb-4 flex items-start gap-2 rounded-md border border-[color:var(--color-success)]/30 bg-[color:var(--color-success)]/10 px-3 py-2 text-sm text-[color:var(--color-success-text)]">
+      <div className="mb-4 flex items-start gap-2 rounded-md bg-[color:var(--color-success)]/10 px-3 py-2 text-sm text-[color:var(--color-success-text)]">
         <CheckCircle2 className="mt-0.5 size-4 shrink-0" aria-hidden />
         {/* 60ch. Con el umbral incluido este aviso ronda los 95 caracteres, ya
             por encima del techo de 90 del contrato. Ver la nota larga del
@@ -70,10 +70,14 @@ export function MaxHrBanner({ estimacion, maxHrActual, umbral }: Props) {
   const disciplina = DISCIPLINE_META[estimacion.disciplina].label.toLowerCase();
 
   return (
-    <div className="mb-4 rounded-lg border border-[color:var(--color-brand)]/30 bg-[color:var(--color-brand-soft)] p-4">
+    <div className="mb-4 rounded-xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-4">
       <div className="flex items-start gap-3">
+        {/* Rojo de PULSO (`--metric-hr`), no de marca: el icono dice de qué
+            métrica se habla. El aviso ya no lleva fondo tintado — hasta el
+            25-oct era una caja violeta translúcida, el patrón que más
+            delataba la app como «generada». */}
         <HeartPulse
-          className="mt-0.5 size-5 shrink-0 text-[color:var(--color-brand)]"
+          className="mt-0.5 size-5 shrink-0 text-[color:var(--color-metric-hr)]"
           aria-hidden
         />
         {/* ── LA ÚNICA VARIANTE POR ANCHO DE ESTE BANNER ───────────────────
@@ -163,16 +167,10 @@ export function MaxHrBanner({ estimacion, maxHrActual, umbral }: Props) {
           )}
 
           {resultado?.ok === false && (
-            /* DEFECTO CONOCIDO, DELIBERADAMENTE SIN TOCAR: paleta cruda
-               («red-700 dark:red-400») donde la casa usa tokens —lo correcto
-               sería `--color-danger-text`, que es el que ya usan los avisos de
-               `physiology-form.tsx` a dos pantallas de aquí—. No entra en este
-               lote porque un cambio de color mueve la captura de 390px contra
-               la línea base, y la invariante del rediseño es que por debajo de
-               640px no se mueve nada. Ver la nota gemela en
-               `ftp-drift-banner.tsx`. Lo que sí entra es el tope de medida, que
-               solo actúa de 640 para arriba. */
-            <p className="mt-2 flex items-center gap-1.5 text-xs text-red-700 sm:max-w-[var(--layout-measure-desc)] dark:text-red-400">
+            /* Tinta de peligro de la casa (`--color-danger-text`), la misma que
+               los avisos de `physiology-form.tsx`. Hasta el rediseño premium
+               aquí había paleta cruda («red-700 dark:red-400»). */
+            <p className="mt-2 flex items-center gap-1.5 text-xs text-[color:var(--color-danger-text)] sm:max-w-[var(--layout-measure-desc)]">
               <AlertCircle className="size-3.5" aria-hidden />
               {resultado.error}
             </p>

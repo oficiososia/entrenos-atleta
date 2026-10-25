@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Activity, CalendarRange, ChevronRight, LogOut, Plug, Settings, UserRound } from "lucide-react";
+import { Activity, CalendarRange, ChevronRight, LogOut, Plug, UserRound } from "lucide-react";
 
 import { logoutAction } from "@/app/(auth)/actions";
 
@@ -108,25 +108,10 @@ export default async function AjustesPage() {
 
   return (
     <Page>
-      <header className="mb-6 flex items-center gap-3">
-        <div className="flex size-10 items-center justify-center rounded-lg bg-[color:var(--color-brand-soft)]">
-          <Settings
-            className="size-5 text-[color:var(--color-brand)]"
-            aria-hidden
-          />
-        </div>
-        <div>
-          <h1 className="text-2xl font-semibold text-[color:var(--color-fg)]">
-            Ajustes
-          </h1>
-          {/* 60ch (`--layout-measure-desc`), el mismo tope que la descripción
-              de `/objetivos` y `/perfil`, para que las tres cabeceras de la app
-              se corten por el mismo sitio. En `sm:` porque a 390px el texto ya
-              solo dispone de 358px y ahí no muerde. */}
-          <p className="text-sm text-[color:var(--color-fg-subtle)] sm:max-w-[var(--layout-measure-desc)]">
-            Preferencias y conexiones de tu cuenta.
-          </p>
-        </div>
+      <header className="mb-6">
+        <h1 className="text-[length:var(--fs-8)] font-semibold leading-tight tracking-[-0.025em] text-[color:var(--color-fg)]">
+          Ajustes
+        </h1>
       </header>
 
       <MainAside
@@ -141,85 +126,41 @@ export default async function AjustesPage() {
           </div>
         }
       >
-        <div className="flex flex-col gap-6">
-          {/* Lo del ATLETA va arriba y agrupado; lo de abajo es de la APP.
-              Antes estaban mezclados y por eso el perfil parecía disperso. */}
-          <Link
+        {/* LISTA AGRUPADA (rediseño premium, 25-oct). Hasta ahora eran tres
+            tarjetas sueltas, cada una con borde, fondo y su icono dentro de un
+            cuadradito violeta: el patrón «todo es una tarjeta» que hacía la
+            app indistinguible de cualquier plantilla. Ahora es UN bloque con
+            filas separadas por un filete, como los Ajustes de iOS o de Linear:
+            menos cajas, la misma diana (cada fila sigue siendo un enlace de
+            ancho completo y ≥56px de alto).
+
+            El filete va con `[&>*+*]:border-t` y no con `divide-y`: la fila
+            de «Descargar app» desaparece con la app instalada, y con
+            `divide-y` la última fila visible arrastraría un borde inferior
+            pegado al del bloque. */}
+        <div className="overflow-hidden rounded-xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)] [&>*+*]:border-t [&>*+*]:border-[color:var(--color-border-subtle)]">
+          <FilaDeAjustes
             href="/perfil"
-            className="flex items-center gap-3 rounded-xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-4 transition-colors hover:border-[color:var(--color-fg-subtle)]"
-          >
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[color:var(--color-brand-soft)] text-[color:var(--color-brand)]">
-              <UserRound className="size-4.5" aria-hidden />
-            </span>
-            <span className="flex min-w-0 flex-col">
-              <span className="text-sm font-medium text-[color:var(--color-fg)]">Mi perfil</span>
-              <span className="text-xs text-[color:var(--color-fg-muted)]">
-                Tu semana, tus umbrales y tus carreras
-              </span>
-            </span>
-            {/* EL CHEVRON HUÉRFANO, que es un defecto de ancho y no de estilo.
-
-                `ml-auto` lo empuja al borde derecho de la fila. En el móvil eso
-                son ~60px desde el final del texto y el gesto se lee: el dedo va
-                al mismo sitio donde acaba lo que ha leído. A 672px ya eran
-                ~600px, y en la columna principal de `<MainAside>` (741px a
-                1440) serían ~670: una flecha sola, a un palmo largo de aquello
-                a lo que apunta.
-
-                Desde 640px el `ml-auto` se apaga y el chevron vuelve a pegarse
-                al texto. La fila SIGUE siendo de ancho completo y clicable
-                entera —no se recorta la diana, que sería el remedio peor que la
-                enfermedad—; lo que se recupera es que el signo esté donde está
-                la información. Por debajo de 640 no se toca nada. */}
-            <ChevronRight
-              className="ml-auto size-4 shrink-0 text-[color:var(--color-fg-subtle)] sm:ml-0"
-              aria-hidden
-            />
-          </Link>
-
-          <Link
+            icono={<UserRound className="size-[18px]" aria-hidden />}
+            titulo="Mi perfil"
+            detalle="Tu semana, tus umbrales y tus carreras"
+          />
+          <FilaDeAjustes
             href="/ajustes/disponibilidad"
-            className="flex items-center gap-3 rounded-xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-4 transition-colors hover:border-[color:var(--color-fg-subtle)]"
-          >
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[color:var(--color-brand-soft)] text-[color:var(--color-brand)]">
-              <CalendarRange className="size-4.5" aria-hidden />
-            </span>
-            <span className="flex min-w-0 flex-col">
-              <span className="text-sm font-medium text-[color:var(--color-fg)]">Disponibilidad</span>
-              <span className="text-xs text-[color:var(--color-fg-muted)]">
-                Días, horas y material para entrenar
-              </span>
-            </span>
-            <ChevronRight
-              className="ml-auto size-4 shrink-0 text-[color:var(--color-fg-subtle)] sm:ml-0"
-              aria-hidden
-            />
-          </Link>
-
-          <Link
+            icono={<CalendarRange className="size-[18px]" aria-hidden />}
+            titulo="Disponibilidad"
+            detalle="Días, horas y material para entrenar"
+          />
+          <FilaDeAjustes
             href="/integraciones"
-            className="flex items-center gap-3 rounded-xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-4 transition-colors hover:border-[color:var(--color-fg-subtle)]"
-          >
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[color:var(--color-brand-soft)] text-[color:var(--color-brand)]">
-              <Plug className="size-4.5" aria-hidden />
-            </span>
-            <span className="flex min-w-0 flex-col">
-              <span className="text-sm font-medium text-[color:var(--color-fg)]">Integraciones</span>
-              <span className="text-xs text-[color:var(--color-fg-muted)]">
-                intervals.icu: {ETIQUETA_ESTADO[estados.intervals].toLowerCase()}
-              </span>
-            </span>
-            <ChevronRight
-              className="ml-auto size-4 shrink-0 text-[color:var(--color-fg-subtle)] sm:ml-0"
-              aria-hidden
-            />
-          </Link>
-
-          {/* Va justo antes del opt-in de avisos —que es el primer bloque de la
+            icono={<Plug className="size-[18px]" aria-hidden />}
+            titulo="Integraciones"
+            detalle={`intervals.icu: ${ETIQUETA_ESTADO[estados.intervals].toLowerCase()}`}
+          />
+          {/* Va justo antes del opt-in de avisos —el primer bloque de la
               columna de al lado, y por tanto el siguiente en el orden de
               lectura del móvil— porque en iOS los avisos push SOLO funcionan
-              con la app instalada: éste es el paso previo. Es una fila como
-              las dos de arriba; los pasos de iPhone van en su hoja. Si ya está
+              con la app instalada: éste es el paso previo. Si ya está
               instalada, no se renderiza (components/pwa/descargar-app.tsx). */}
           <DescargarApp variante="fila" />
         </div>
@@ -236,34 +177,28 @@ export default async function AjustesPage() {
           los 24px que la separaban del opt-in por el `gap-6` del raíl los pone
           ahora su propio `mt-6`, que vale igual a los tres anchos.
 
-          La rejilla de los atajos es la auto-regulada de `--layout-grid-min`
-          (220px), que el repo reserva justo para esto: piezas de UNA LÍNEA. Sin
-          ella, un enlace de una palabra («Actividades») se estiraba a los 1136px del
-          lienzo; con ella mide ~209px a 1440 y ~245px en tablet, y si mañana
-          cuelgan más atajos se ordenan solos en fila. Entra en `sm:` porque por
-          debajo de 640 la columna única del `flex flex-col gap-2` es lo que
-          fija la línea base. */}
+          Es la misma lista agrupada que la de arriba y, en escritorio, con
+          el mismo ancho que la columna principal (2/3 menos medio hueco),
+          para que los dos bloques caigan alineados en vez de estirarse a
+          los 1136px del lienzo. */}
       <section className="mt-6">
-        <h2 className="mb-3 text-xs font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
+        <h2 className="mb-2 px-1 text-[length:var(--fs-1)] font-semibold uppercase tracking-[0.08em] text-[color:var(--color-fg-subtle)]">
           Más opciones
         </h2>
-        <div className="flex flex-col gap-2 sm:grid sm:grid-cols-[repeat(auto-fill,minmax(var(--layout-grid-min),1fr))]">
+        <div className="overflow-hidden rounded-xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)] [&>*+*]:border-t [&>*+*]:border-[color:var(--color-border-subtle)] lg:max-w-[calc((100%-16px)*2/3)]">
           {/* «Mi semana» y «Zonas» ya no cuelgan de aquí: viven en /perfil, que
-              además dice cuáles están a medias. Duplicar el acceso solo haría
-              más difícil saber cuál es el sitio bueno. */}
-          <Link
+              además dice cuáles están a medias. */}
+          <FilaDeAjustes
             href="/actividades"
-            className="flex items-center gap-3 rounded-lg border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-4 py-3 text-sm font-medium text-[color:var(--color-fg)] transition-colors hover:bg-[color:var(--color-surface-2)]"
-          >
-            <Activity className="size-4 shrink-0 text-[color:var(--color-brand)]" aria-hidden />
-            Actividades
-          </Link>
+            icono={<Activity className="size-[18px]" aria-hidden />}
+            titulo="Actividades"
+          />
           <form action={logoutAction}>
             <button
               type="submit"
-              className="flex min-h-11 w-full items-center gap-3 rounded-lg border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-4 py-3 text-sm font-medium text-[color:var(--color-danger)] transition-colors hover:bg-[color:var(--color-surface-2)]"
+              className="flex min-h-12 w-full cursor-pointer items-center gap-3 px-4 py-3 text-left text-[length:var(--fs-4)] font-medium text-[color:var(--color-danger-text)] transition-colors hover:bg-[color:var(--color-surface-2)]"
             >
-              <LogOut className="size-4 shrink-0" aria-hidden />
+              <LogOut className="size-[18px] shrink-0" aria-hidden />
               Cerrar sesión
             </button>
           </form>
@@ -271,9 +206,41 @@ export default async function AjustesPage() {
       </section>
 
       {/* La versión desplegada (sha corto), para comprobar que se ha actualizado sola. */}
-      <p className="mt-8 text-center font-mono text-xs text-[color:var(--color-fg-subtle)]">
+      <p className="mt-8 text-center text-[length:var(--fs-1)] tabular-nums text-[color:var(--color-fg-subtle)]">
         Versión {VERSION_APP}
       </p>
     </Page>
+  );
+}
+
+/**
+ * Una fila de la lista agrupada: icono en tinta apagada (sin cuadradito de
+ * color), título, detalle opcional y chevron. Toda la fila es el enlace.
+ */
+function FilaDeAjustes({
+  href,
+  icono,
+  titulo,
+  detalle,
+}: {
+  href: string;
+  icono: React.ReactNode;
+  titulo: string;
+  detalle?: string;
+}) {
+  return (
+    <Link
+      href={href}
+      className="flex min-h-12 items-center gap-3 px-4 py-3 transition-colors hover:bg-[color:var(--color-surface-2)]"
+    >
+      <span className="shrink-0 text-[color:var(--color-fg-subtle)]">{icono}</span>
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="text-[length:var(--fs-4)] font-medium text-[color:var(--color-fg)]">{titulo}</span>
+        {detalle && (
+          <span className="text-[length:var(--fs-2)] text-[color:var(--color-fg-muted)]">{detalle}</span>
+        )}
+      </span>
+      <ChevronRight className="size-4 shrink-0 text-[color:var(--color-fg-subtle)]" aria-hidden />
+    </Link>
   );
 }

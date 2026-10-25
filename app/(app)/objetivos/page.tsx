@@ -81,15 +81,9 @@ export default async function ObjetivosPage() {
 
   return (
     <Page>
-      <header className="mb-6 flex items-center gap-3">
-        <div className="flex size-10 items-center justify-center rounded-lg bg-[color:var(--color-brand-soft)]">
-          <Trophy
-            className="size-5 text-[color:var(--color-brand)]"
-            aria-hidden
-          />
-        </div>
+      <header className="mb-6">
         <div>
-          <h1 className="text-2xl font-semibold text-[color:var(--color-fg)]">
+          <h1 className="text-[length:var(--fs-8)] font-semibold leading-tight tracking-[-0.025em] text-[color:var(--color-fg)]">
             Objetivos
           </h1>
           {/* 60ch (`--layout-measure-desc`) y no el ancho del lienzo. Medido en
@@ -100,7 +94,7 @@ export default async function ObjetivosPage() {
               contenido útil son 786px y esta misma frase se leería de un tirón
               de borde a borde. Por debajo de 640 no muerde: a 390px el texto
               ya solo dispone de 358px. */}
-          <p className="text-sm text-[color:var(--color-fg-subtle)] sm:max-w-[var(--layout-measure-desc)]">
+          <p className="mt-1.5 text-[length:var(--fs-4)] text-[color:var(--color-fg-muted)] sm:max-w-[var(--layout-measure-desc)]">
             Carreras A/B/C y tests planificados. Sirven para enfocar el bloque
             de entrenamiento.
           </p>
@@ -125,7 +119,7 @@ export default async function ObjetivosPage() {
       </Prose>
 
       <section className="mb-6">
-        <h2 className="mb-3 text-xs font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
+        <h2 className="mb-3 text-[length:var(--fs-1)] font-semibold uppercase tracking-[0.06em] text-[color:var(--color-fg-subtle)]">
           Próximos
         </h2>
         {lecturaFallida ? (
@@ -162,7 +156,7 @@ export default async function ObjetivosPage() {
 
       {past.length > 0 && (
         <section>
-          <h2 className="mb-3 text-xs font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
+          <h2 className="mb-3 text-[length:var(--fs-1)] font-semibold uppercase tracking-[0.06em] text-[color:var(--color-fg-subtle)]">
             Pasados
           </h2>
           <Deck>

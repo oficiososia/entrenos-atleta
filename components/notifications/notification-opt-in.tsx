@@ -188,10 +188,7 @@ export function NotificationOptIn() {
 
   return (
     <Card>
-      <CardHeader className="flex-row items-start gap-3">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-[color:var(--color-brand-soft)]">
-          <Bell className="size-5 text-[color:var(--color-brand)]" aria-hidden />
-        </span>
+      <CardHeader>
         <div className="flex flex-col gap-1">
           <CardTitle>Avisos de entrenos</CardTitle>
           {/* Rediseño por ancho: 87 caracteres en una sola línea a 834px de

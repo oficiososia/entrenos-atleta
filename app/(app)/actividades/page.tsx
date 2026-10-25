@@ -145,7 +145,7 @@ export default async function ActividadesPage({
      */
     <Page>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold text-[color:var(--color-fg)]">
+        <h1 className="text-[length:var(--fs-8)] font-semibold leading-tight tracking-[-0.025em] text-[color:var(--color-fg)]">
           Actividades
         </h1>
         {/* Vuelve a pedir el emparejado con tus sesiones (la actividad llegó
@@ -159,7 +159,7 @@ export default async function ActividadesPage({
       </div>
 
           <section className="mb-6">
-            <h2 className="mb-3 text-sm font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
+            <h2 className="mb-3 text-[length:var(--fs-5)] font-semibold text-[color:var(--color-fg)]">
               PMC 90 días + proyección 60 días
             </h2>
             {/* EXTRA no pedido en los 5 fallos, mismo patrón que el nº5 de
@@ -184,7 +184,7 @@ export default async function ActividadesPage({
           </section>
 
           <section>
-            <h2 className="mb-3 text-sm font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
+            <h2 className="mb-3 text-[length:var(--fs-5)] font-semibold text-[color:var(--color-fg)]">
               Actividades recientes
             </h2>
 
@@ -240,7 +240,7 @@ export default async function ActividadesPage({
                       "inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3.5 min-h-11 lg:min-h-9 text-sm font-medium",
                       "transition-colors duration-150",
                       active
-                        ? "bg-[color:var(--color-brand-soft)] text-[color:var(--color-brand)] ring-1 ring-[color:var(--color-brand)]/30"
+                        ? "bg-[color:var(--color-brand-solid)] text-[color:var(--color-brand-fg)]"
                         : "bg-[color:var(--color-surface-2)] text-[color:var(--color-fg-muted)] hover:text-[color:var(--color-fg)]",
                     )}
                   >
@@ -293,7 +293,7 @@ export default async function ActividadesPage({
               <ul className="flex flex-col gap-6">
                 {grouped.map(([day, items]) => (
                   <li key={day} className="flex flex-col gap-2">
-                    <h3 className="text-xs font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
+                    <h3 className="text-[length:var(--fs-1)] font-semibold uppercase tracking-[0.06em] text-[color:var(--color-fg-subtle)]">
                       {formatGroupDate(day)}
                     </h3>
                     <ul className="flex flex-col gap-2">

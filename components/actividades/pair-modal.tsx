@@ -97,7 +97,7 @@ export function PairModal({
         <LinkIcon className="size-3" aria-hidden />
         Emparejar
         {isManual && (
-          <span className="ml-1 rounded bg-[color:var(--color-brand-soft)] px-1 text-[10px] uppercase tracking-wide text-[color:var(--color-brand)]">
+          <span className="ml-1 rounded bg-[color:var(--color-brand-soft)] px-1 text-[length:var(--fs-1)] uppercase tracking-wide text-[color:var(--color-brand-text)]">
             manual
           </span>
         )}

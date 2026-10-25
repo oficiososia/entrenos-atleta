@@ -138,7 +138,7 @@ export function EventForm({ initial, onDone }: EventFormProps) {
         entre uno y otro.
       */}
       <label className="flex flex-col gap-1.5">
-        <span className="text-xs font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
+        <span className="text-[length:var(--fs-1)] font-semibold uppercase tracking-[0.06em] text-[color:var(--color-fg-subtle)]">
           Nombre del evento
         </span>
         {/*
@@ -170,7 +170,7 @@ export function EventForm({ initial, onDone }: EventFormProps) {
       </label>
 
       <label className="flex flex-col gap-1.5">
-        <span className="text-xs font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
+        <span className="text-[length:var(--fs-1)] font-semibold uppercase tracking-[0.06em] text-[color:var(--color-fg-subtle)]">
           Fecha
         </span>
         <input
@@ -183,7 +183,7 @@ export function EventForm({ initial, onDone }: EventFormProps) {
       </label>
 
       <label className="flex flex-col gap-1.5">
-        <span className="text-xs font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
+        <span className="text-[length:var(--fs-1)] font-semibold uppercase tracking-[0.06em] text-[color:var(--color-fg-subtle)]">
           Deporte
         </span>
         <select
@@ -214,7 +214,7 @@ export function EventForm({ initial, onDone }: EventFormProps) {
           ella se siembra la genérica y el pico de un olímpico pierde el Z5,
           sin que nadie se entere. Por eso se pide, y se explica. */}
       <label className="flex flex-col gap-1.5">
-        <span className="text-xs font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
+        <span className="text-[length:var(--fs-1)] font-semibold uppercase tracking-[0.06em] text-[color:var(--color-fg-subtle)]">
           Distancia
         </span>
         <select
@@ -236,7 +236,7 @@ export function EventForm({ initial, onDone }: EventFormProps) {
       </label>
 
       <fieldset className="flex flex-col gap-1.5">
-        <legend className="text-xs font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
+        <legend className="text-[length:var(--fs-1)] font-semibold uppercase tracking-[0.06em] text-[color:var(--color-fg-subtle)]">
           Prioridad
         </legend>
         <div className="flex flex-wrap gap-2">
@@ -290,7 +290,7 @@ export function EventForm({ initial, onDone }: EventFormProps) {
       </fieldset>
 
       <label className="flex flex-col gap-1.5">
-        <span className="text-xs font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
+        <span className="text-[length:var(--fs-1)] font-semibold uppercase tracking-[0.06em] text-[color:var(--color-fg-subtle)]">
           Notas
         </span>
         {/* El textarea comparte la base del campo pero le quita la altura fija:

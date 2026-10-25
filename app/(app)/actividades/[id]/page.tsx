@@ -70,7 +70,7 @@ import type { ZoneBucket } from "@/lib/actividades/zones";
 import { Page } from "@/components/layout/layouts";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { SportIcon, SPORT_BG, SPORT_COLOR } from "@/components/icons/sport";
+import { SportIcon, SPORT_COLOR } from "@/components/icons/sport";
 
 import styles from "@/components/actividades/actividades.module.css";
 
@@ -276,7 +276,6 @@ export default async function ActivityDetailPage({
   // En natación la cadencia de la actividad es la de brazada.
   const cadenceValue = activity.average_cadence;
 
-  const sportBg = cfg.discipline ? SPORT_BG[cfg.discipline] : "bg-[color:var(--color-surface-2)]";
   const sportColor = cfg.discipline ? SPORT_COLOR[cfg.discipline] : "text-[color:var(--color-fg-muted)]";
 
   // ---- Tabs (mobile only) ----
@@ -363,7 +362,7 @@ export default async function ActivityDetailPage({
         <Card className="mb-6 p-5 sm:p-6">
           <div className="flex items-start gap-4">
             <div
-              className={`flex size-14 shrink-0 items-center justify-center rounded-xl ${sportBg}`}
+              className="flex size-10 shrink-0 items-center justify-center"
             >
               <SportIcon
                 discipline={cfg.discipline}

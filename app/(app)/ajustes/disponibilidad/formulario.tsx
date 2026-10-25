@@ -137,7 +137,7 @@ function Ficha({
   activa,
   onClick,
   children,
-  color = "var(--color-brand)",
+  color = "var(--color-fg-subtle)",
   ancho = "auto",
 }: {
   activa: boolean;
@@ -294,7 +294,7 @@ function CampoNumero({
 
 function Bloque({
   icono: Icono,
-  color = "var(--color-brand)",
+  color = "var(--color-fg-subtle)",
   titulo,
   porQue,
   children,
@@ -308,21 +308,20 @@ function Bloque({
   return (
     <section className="flex flex-col gap-3 border-t border-[color:var(--color-border)] pt-6 first:border-t-0 first:pt-0">
       <div className="flex items-start gap-3">
-        <span
-          className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg"
-          style={{ backgroundColor: `color-mix(in oklab, ${color} 12%, transparent)`, color }}
-        >
-          <Icono className="size-4" aria-hidden />
+        {/* Icono SUELTO (rediseño premium): sin el cuadradito tintado. Lleva
+            el color del bloque solo cuando es una disciplina (piscina, bici). */}
+        <span className="mt-[3px] flex shrink-0" style={{ color }}>
+          <Icono className="size-[18px]" aria-hidden />
         </span>
         <div className="min-w-0">
-          <h2 className="text-base font-semibold text-[color:var(--color-fg)]">{titulo}</h2>
+          <h2 className="text-[length:var(--fs-5)] font-semibold text-[color:var(--color-fg)]">{titulo}</h2>
           {/* Aquí vivía la peor línea de la ruta: el «para qué» del bloque de
               horas daba 98 caracteres en 592px a 1440px de ventana, con el
               `max-w-2xl` todavía puesto. 60ch (`--layout-measure-desc`) es el
               token pensado exactamente para esto —una descripción debajo de un
               título— y con la fuente de 14px de este `<p>` sale a ~420px y
               ~60 caracteres por línea. En `sm:` para no tocar el móvil, donde
-              el texto ya solo dispone de 315px (358 menos el icono de 32 y su
+              el texto ya solo dispone de 328px (358 menos el icono de 18 y su
               hueco de 12). */}
           <p className="mt-0.5 text-sm leading-relaxed text-[color:var(--color-fg-muted)] sm:max-w-[var(--layout-measure-desc)]">
             {porQue}
@@ -489,7 +488,7 @@ export function FormularioMiSemana({
             "inline-flex min-h-11 items-center gap-2.5 self-start rounded-full border px-4 text-sm transition-colors duration-200",
             "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--color-brand)]",
             gimnasio
-              ? "border-[color:var(--color-brand)] bg-[color:var(--color-brand-soft)] font-medium text-[color:var(--color-brand-text)]"
+              ? "border-[color:var(--color-brand)] bg-[color:var(--color-brand-solid)] font-medium text-[color:var(--color-brand-fg)]"
               : "border-[color:var(--color-border)] text-[color:var(--color-fg-muted)]",
           )}
         >

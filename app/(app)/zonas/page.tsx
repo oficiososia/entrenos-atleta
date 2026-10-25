@@ -1,5 +1,4 @@
 import { Suspense } from "react";
-import { Activity } from "lucide-react";
 
 import { requireAthlete, type Athlete } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -106,7 +105,7 @@ export default async function ZonasPage() {
   if (!physiology || !disciplines) {
     return (
       <Page>
-        <h1 className="mb-6 text-2xl font-semibold text-[color:var(--color-fg)]">
+        <h1 className="mb-6 text-[length:var(--fs-8)] font-semibold leading-tight tracking-[-0.025em] text-[color:var(--color-fg)]">
           Zonas y umbrales
         </h1>
         <LecturaFallida titulo="No hemos podido cargar tus umbrales" />
@@ -125,15 +124,9 @@ export default async function ZonasPage() {
 
   return (
     <Page>
-      <header className="mb-6 flex items-center gap-3">
-        <div className="flex size-10 items-center justify-center rounded-lg bg-[color:var(--color-brand-soft)]">
-          <Activity
-            className="size-5 text-[color:var(--color-brand)]"
-            aria-hidden
-          />
-        </div>
+      <header className="mb-6">
         <div>
-          <h1 className="text-2xl font-semibold text-[color:var(--color-fg)]">
+          <h1 className="text-[length:var(--fs-8)] font-semibold leading-tight tracking-[-0.025em] text-[color:var(--color-fg)]">
             Zonas y umbrales
           </h1>
           {/* 60ch (`--layout-measure-desc`) y no el ancho del lienzo. Esta
@@ -145,7 +138,7 @@ export default async function ZonasPage() {
               útil son 786px y esta misma frase se leería de borde a borde. Por
               debajo de 640 no muerde: a 390px el texto ya solo dispone de
               358px y envuelve igual que siempre. */}
-          <p className="text-sm text-[color:var(--color-fg-subtle)] sm:max-w-[var(--layout-measure-desc)]">
+          <p className="mt-1.5 text-[length:var(--fs-4)] text-[color:var(--color-fg-muted)] sm:max-w-[var(--layout-measure-desc)]">
             Tus umbrales traducen las zonas que te prescribe tu entrenador. Sin
             ellos tampoco hay TSS, IF ni curva PMC.
           </p>
