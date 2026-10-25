@@ -311,7 +311,7 @@ export default async function PerfilPage() {
         <Tarjeta
           href="/ajustes/disponibilidad"
           icono={CalendarRange}
-          titulo="Mi semana"
+          titulo="Disponibilidad"
           estado={semana}
         />
         <Tarjeta href="/zonas" icono={Activity} titulo="Zonas y umbrales" estado={umbrales} />
