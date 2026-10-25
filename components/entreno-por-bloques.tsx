@@ -10,6 +10,9 @@
  * el lector no viaja al navegador. Lo que el lector no leyó sale tal cual, en
  * su sitio.
  *
+ * Encima de los bloques, el material de TODO el entreno con sus metros
+ * (`lib/workouts/material-de-sesion.ts`, también espejo).
+ *
  * Lo usan «Hoy» (`components/hoy/hoy-screen.tsx`) y el día (`assignment-card.tsx`).
  */
 
@@ -37,6 +40,8 @@ export function EntrenoPorBloquesVista({
       data-testid="entreno-por-bloques"
       className={[styles.entreno, className].filter(Boolean).join(" ")}
     >
+      {/* `?.`: una maqueta guardada antes de que existiera el campo no lo trae. */}
+      {entreno.material?.length ? <LineaDeMaterial material={entreno.material} /> : null}
       {entreno.secciones.map((s, i) => (
         <section key={i} className={styles.seccion}>
           {s.titulo || s.total ? (
@@ -54,6 +59,31 @@ export function EntrenoPorBloquesVista({
         </div>
       ) : null}
     </div>
+  );
+}
+
+/** 90 → «1′30″»: aquí, para que el lector no viaje al navegador por una cifra. */
+function minutos(s: number): string {
+  const m = Math.floor(s / 60);
+  const seg = Math.round(s % 60);
+  return m > 0 ? `${m}′${seg > 0 ? `${String(seg).padStart(2, "0")}″` : ""}` : `${seg}″`;
+}
+
+/** «Pull 800 m · Palas 800 m · Tubo 800 m»: el material que te hace falta para TODO el entreno. */
+function LineaDeMaterial({ material }: { material: EntrenoPorBloques["material"] }) {
+  return (
+    <ul data-testid="material-de-sesion" aria-label="Material" className={styles.material}>
+      {material.map((x) => (
+        <li key={x.material} className={styles.materialItem}>
+          <span>{x.etiqueta}</span>
+          {x.metros != null ? (
+            <span className={styles.materialNum}>{x.metros} m</span>
+          ) : x.segundos != null ? (
+            <span className={styles.materialNum}>{minutos(x.segundos)}</span>
+          ) : null}
+        </li>
+      ))}
+    </ul>
   );
 }
 
