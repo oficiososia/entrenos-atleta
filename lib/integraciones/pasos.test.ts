@@ -26,6 +26,8 @@ describe("pasosDeIntegraciones", () => {
     expect(pasos.every((p) => p.servicio === "intervals")).toBe(true);
     expect(pasos.every((p) => !p.hecho)).toBe(true);
     expect(pasos[3].boton.href).toBe("https://intervals.icu/athletes");
+    // El nombre exacto que tiene que buscar en «Add Coach».
+    expect(pasos[3].frase).toContain("busca «MiguelBenito Castellanos»");
     expect(pasos[0].boton.externo).toBe(true);
   });
 
