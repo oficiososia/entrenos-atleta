@@ -284,7 +284,7 @@ function Asistente({
                 className={cn(
                   "flex size-11 cursor-pointer items-center justify-center rounded-full border text-sm font-semibold transition-colors",
                   i === indice
-                    ? "border-[color:var(--color-brand)] bg-[color:var(--color-brand)] text-white"
+                    ? "border-[color:var(--color-brand)] bg-[color:var(--color-brand-solid)] text-[color:var(--color-brand-fg)]"
                     : p.hecho
                       ? "border-[color:var(--color-success)]/40 bg-[color:var(--color-success)]/10 text-[color:var(--color-success-text)]"
                       : "border-[color:var(--color-border)] bg-[color:var(--color-surface)] text-[color:var(--color-fg-muted)]",

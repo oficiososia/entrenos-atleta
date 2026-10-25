@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { Activity, Bike, Footprints, Waves } from "lucide-react";
+import { Activity } from "lucide-react";
 
 import { getCurrentUser } from "@/lib/auth";
 import { ZONE_CODES, zoneColor } from "@/lib/design/tokens";
@@ -19,7 +19,7 @@ export default async function AuthLayout({
         <div className="flex flex-col">
           <header className="flex items-center justify-between px-6 py-5">
             <span className="flex items-center gap-2 font-semibold tracking-tight">
-              <span className="flex size-7 items-center justify-center rounded-md bg-[color:var(--color-brand)] text-white">
+              <span className="flex size-7 items-center justify-center rounded-md bg-[color:var(--color-brand-solid)] text-[color:var(--color-brand-fg)]">
                 <Activity className="size-4" aria-hidden />
               </span>
               Entrenos · Atleta
@@ -30,67 +30,34 @@ export default async function AuthLayout({
           </main>
         </div>
 
-        {/* Right: hero decorativo — solo en desktop */}
+        {/* Derecha, solo en escritorio: una frase y un DATO, nada más.
+            Hasta el 25-oct aquí había tres manchas de color difuminadas
+            (blur-3xl), un degradado violeta y tres discos de disciplina: el
+            decorado típico de una pantalla de acceso generada. Ahora es un
+            panel neutro con tipografía grande y el perfil de zonas Z1–Z8 en
+            sus colores de verdad, que es lo único con significado. */}
         <aside
           aria-hidden
-          className="relative hidden overflow-hidden lg:flex lg:flex-col lg:items-center lg:justify-center
-                     bg-gradient-to-br from-[color:var(--color-brand-soft)] via-[color:var(--color-surface)] to-[color:var(--color-surface-2)]
-                     border-l border-[color:var(--color-border-subtle)]"
+          className="relative hidden border-l border-[color:var(--color-border)] bg-[color:var(--color-surface-2)] lg:flex lg:flex-col lg:justify-end"
         >
-          {/* Patrón decorativo: un disco por disciplina, en eco de los chips
-              de abajo. Antes tiraba de colores de ZONA (`--zone-5/3/2`), que
-              significan intensidad y no deporte — además de que esos tokens ya
-              no existen tras unificar la paleta con la app del entrenador. */}
-          <div className="pointer-events-none absolute inset-0 opacity-60">
-            <div
-              className="absolute -top-20 -right-16 size-72 rounded-full blur-3xl"
-              style={{ background: "var(--discipline-carrera)" }}
-            />
-            <div
-              className="absolute bottom-10 -left-10 size-60 rounded-full blur-3xl opacity-70"
-              style={{ background: "var(--discipline-ciclismo)" }}
-            />
-            <div
-              className="absolute top-1/3 left-1/3 size-40 rounded-full blur-3xl opacity-50"
-              style={{ background: "var(--discipline-natacion)" }}
-            />
-          </div>
-
-          <div className="relative z-10 flex max-w-md flex-col items-center gap-6 px-8 text-center">
-            <div className="flex items-center gap-3">
-              {/* Cada chip es una DISCIPLINA, así que lleva su color de
-                  disciplina. Antes iban con colores de zona, que es el
-                  vocabulario de la intensidad: el icono de natación salía del
-                  color de «fondo» y el de carrera del de «VO2máx». */}
-              <DiscChip color="var(--discipline-natacion)">
-                <Waves className="size-6" />
-              </DiscChip>
-              <DiscChip color="var(--discipline-ciclismo)">
-                <Bike className="size-6" />
-              </DiscChip>
-              <DiscChip color="var(--discipline-carrera)">
-                <Footprints className="size-6" />
-              </DiscChip>
-            </div>
-            <h2 className="text-2xl font-semibold tracking-tight text-[color:var(--color-fg)]">
+          <div className="flex max-w-lg flex-col gap-8 px-14 pb-16">
+            <p className="text-[length:var(--fs-1)] font-semibold uppercase tracking-[0.08em] text-[color:var(--color-fg-subtle)]">
+              Natación · Ciclismo · Carrera
+            </p>
+            <h2 className="text-[length:var(--fs-8)] font-semibold leading-tight tracking-tight text-[color:var(--color-fg)]">
               Tu plan de entrenamiento, en un sitio.
             </h2>
-            <p className="text-sm text-[color:var(--color-fg-muted)]">
-              Conecta tu reloj, sigue tu plan semanal y descubre cómo
-              progresas — todo conectado a tu entrenador.
+            <p className="text-[length:var(--fs-4)] leading-relaxed text-[color:var(--color-fg-muted)]">
+              Lo que te pone tu entrenador, lo que haces y cómo progresas.
             </p>
 
-            {/* Mini «perfil de zonas» decorativo. El color sale de la fuente
-                única: antes componía el nombre del token a mano
-                (`var(--zone-${i+1})`) contra la paleta vieja de 7 zonas, así
-                que tras unificarla con la del entrenador las barras se
-                quedaban SIN color y nadie se enteraba — una variable CSS
-                inexistente no da error, simplemente no pinta. */}
-            <div className="flex w-full max-w-xs items-end gap-1.5">
+            {/* Perfil de zonas: el color sale de la fuente única
+                (`zoneColor`), nunca de un hex a mano. */}
+            <div className="flex w-full items-end gap-1 border-b border-[color:var(--color-border)] pb-px">
               {[40, 55, 70, 90, 65, 80, 50, 45].map((h, i) => (
                 <div
                   key={i}
-                  className="flex-1 rounded-t-sm"
+                  className="flex-1 rounded-t-[2px]"
                   style={{
                     height: `${h}px`,
                     background: zoneColor(ZONE_CODES[i]),
@@ -105,19 +72,3 @@ export default async function AuthLayout({
   );
 }
 
-function DiscChip({
-  color,
-  children,
-}: {
-  color: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div
-      className="flex size-12 items-center justify-center rounded-full text-white shadow-sm ring-1 ring-black/5"
-      style={{ background: color }}
-    >
-      {children}
-    </div>
-  );
-}

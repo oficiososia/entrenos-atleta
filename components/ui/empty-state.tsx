@@ -13,7 +13,8 @@ interface EmptyStateProps {
 
 /**
  * Estado vacío genérico: icono + título + descripción opcional + acción
- * opcional, en una caja de borde discontinuo. La usan doce rutas y cuatro
+ * opcional, en una caja de filete fino y sin fondo (desde el rediseño premium:
+ * el borde discontinuo y el icono en su círculo gris eran relleno visual). La usan doce rutas y cuatro
  * gráficas de actividades — es la pieza de más alcance de todo el rediseño por
  * anchos, porque un solo arreglo aquí corrige el mismo fallo en las doce.
  *
@@ -56,19 +57,19 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        "flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-6 py-10 text-center sm:mx-auto sm:max-w-[var(--layout-measure)]",
+        "flex flex-col items-center justify-center gap-3 rounded-xl border border-[color:var(--color-border-subtle)] px-6 py-10 text-center sm:mx-auto sm:max-w-[var(--layout-measure)]",
         className,
       )}
     >
-      <div className="flex size-12 items-center justify-center rounded-full bg-[color:var(--color-surface-2)] text-[color:var(--color-fg-muted)]">
+      <div className="flex items-center justify-center text-[color:var(--color-fg-subtle)]">
         {icon}
       </div>
       <div className="flex flex-col gap-1">
-        <h3 className="text-sm font-semibold text-[color:var(--color-fg)]">
+        <h3 className="text-[length:var(--fs-4)] font-semibold text-[color:var(--color-fg)]">
           {title}
         </h3>
         {description && (
-          <p className="max-w-sm text-xs text-[color:var(--color-fg-muted)]">
+          <p className="max-w-sm text-[length:var(--fs-3)] leading-relaxed text-[color:var(--color-fg-muted)]">
             {description}
           </p>
         )}

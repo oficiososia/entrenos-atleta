@@ -23,7 +23,7 @@ const variantClasses: Record<Variant, string> = {
   // Relleno `-solid`, no el acento: el violeta claro que usan enlaces e iconos
   // deja el texto blanco en 3.26:1 (falla AA). Ver globals.css.
   brand:
-    "bg-[color:var(--color-brand-solid)] text-white hover:bg-[color:var(--color-brand-solid-hover)]",
+    "bg-[color:var(--color-brand-solid)] text-[color:var(--color-brand-fg)] hover:bg-[color:var(--color-brand-solid-hover)]",
   ghost:
     "bg-transparent text-[color:var(--color-fg-muted)] hover:bg-[color:var(--color-surface-2)] hover:text-[color:var(--color-fg)]",
   outline:

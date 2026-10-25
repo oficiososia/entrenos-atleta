@@ -110,21 +110,12 @@ export function AppShellWrapper({
       {/* Marca. `lg:hidden` porque a partir de 1024px ya está arriba del todo
           en la barra lateral, y repetirla en cada pantalla gastaría la fila
           que debería decir dónde estás. */}
-      <div className="flex items-center gap-2 lg:hidden">
-        <span
-          className="inline-flex size-7 items-center justify-center rounded-md text-white text-xs font-bold"
-          style={{ background: "var(--color-brand-solid)" }}
-          aria-hidden
-        >
-          EA
-        </span>
-        <span
-          className="text-sm font-semibold tracking-tight"
-          style={{ color: "var(--color-fg)" }}
-        >
-          Entrenos
-        </span>
-      </div>
+      {/* Logotipo TIPOGRÁFICO. Hasta el 25-oct era un cuadradito violeta con
+          «EA» dentro más el nombre: el sello de «app generada». Ahora es solo
+          la palabra, en la tinta de la casa. */}
+      <span className="text-[length:var(--fs-5)] font-semibold tracking-[-0.03em] text-[color:var(--color-fg)] lg:hidden">
+        Entrenos
+      </span>
 
       {/* Avatar → Ajustes. También `lg:hidden`: en escritorio la identidad vive
           al pie de la barra lateral, junto a Ajustes, y esta esquina queda
@@ -132,18 +123,17 @@ export function AppShellWrapper({
       <Link
         href="/ajustes"
         aria-label={`Ajustes de ${fullName || "tu cuenta"}`}
-        className="flex size-11 items-center justify-center rounded-full text-xs font-semibold transition-opacity hover:opacity-80 lg:hidden"
-        style={{
-          background: "var(--color-surface-2)",
-          color: "var(--color-fg)",
-          boxShadow: "0 0 0 1px var(--color-border)",
-        }}
+        className="flex size-11 items-center justify-center lg:hidden"
       >
-        {initials ? (
-          initials
-        ) : (
-          <User className="size-4" aria-hidden />
-        )}
+        {/* La diana es de 44px; el círculo visible, de 32, para que la
+            cabecera no la domine un botón. */}
+        <span className="flex size-8 items-center justify-center rounded-full bg-[color:var(--color-surface-2)] text-[length:var(--fs-1)] font-semibold text-[color:var(--color-fg-muted)] transition-colors hover:text-[color:var(--color-fg)]">
+          {initials ? (
+            initials
+          ) : (
+            <User className="size-4" aria-hidden />
+          )}
+        </span>
       </Link>
     </>
   );

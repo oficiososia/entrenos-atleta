@@ -65,7 +65,7 @@ function NavGroup({
 }
 
 /**
- * Una entrada. `aria-current="page"` además del estilo: el resalte violeta se
+ * Una entrada. `aria-current="page"` además del estilo: el resalte se
  * lo cuenta a quien mira, y `aria-current` a quien escucha.
  */
 function NavLink({ item, pathname }: { item: NavItem; pathname: string }) {
@@ -89,9 +89,6 @@ export function DesktopSidebar({ fullName, initials }: DesktopSidebarProps) {
   return (
     <div className={styles.sidebar}>
       <div className={styles.brand}>
-        <span className={styles.brandMark} aria-hidden>
-          EA
-        </span>
         <span className={styles.brandName}>Entrenos</span>
       </div>
 

@@ -7,7 +7,7 @@ export const Card = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(
       <div
         ref={ref}
         className={cn(
-          "rounded-xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)] shadow-sm",
+          "rounded-xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)]",
           className,
         )}
         {...rest}
@@ -37,7 +37,7 @@ export const CardTitle = forwardRef<
     <h3
       ref={ref}
       className={cn(
-        "text-base font-semibold text-[color:var(--color-fg)]",
+        "text-[length:var(--fs-4)] font-semibold text-[color:var(--color-fg)]",
         className,
       )}
       {...rest}

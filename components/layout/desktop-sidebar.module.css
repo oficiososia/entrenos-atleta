@@ -28,10 +28,9 @@
  * escritorio una cabecera que repite la marca en cada pantalla desperdicia la
  * fila más valiosa de la página — la que debería decirte dónde estás.
  *
- * 57px de alto (56 + el borde) para que caiga en la MISMA línea que la
- * cabecera pegada de al lado, que mide 56px de alto útil. Si no coinciden, el
- * ojo ve dos horizontales a dos alturas distintas y la interfaz parece mal
- * montada aunque no sepas decir por qué.
+ * 57px de alto (56 + el borde): el alto de una fila de cabecera cómoda. En
+ * escritorio la cabecera pegada está apagada, así que no hay otra línea con
+ * la que tenga que casar.
  */
 .brand {
   flex-shrink: 0;
@@ -43,28 +42,12 @@
   border-bottom: 1px solid var(--color-border-subtle);
 }
 
-.brandMark {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  flex-shrink: 0;
-  border-radius: var(--radius-md);
-  /* `--color-brand-solid` y no `--color-brand`: es un relleno con texto
-   * encima, y ese es exactamente el reparto de trabajo que documenta
-   * globals.css. Con el acento, el blanco encima daría 3.26:1 y no pasa AA. */
-  background: var(--color-brand-solid);
-  color: var(--color-brand-fg);
-  font-size: var(--fs-2);
-  font-weight: 700;
-  letter-spacing: -0.01em;
-}
-
+/* Logotipo tipográfico (sin el cuadradito «EA» que hubo hasta el 25-oct). */
 .brandName {
-  font-size: var(--fs-4);
+  padding-left: 10px;
+  font-size: var(--fs-5);
   font-weight: 600;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.03em;
   color: var(--color-fg);
 }
 
@@ -130,24 +113,22 @@
 }
 
 .link:hover {
-  background: var(--color-surface-2);
+  background: var(--color-brand-soft);
   color: var(--color-fg);
 }
 
 /**
- * La entrada ACTIVA. Lleva tres señales a la vez, y ninguna sobra:
- *  · el fondo tintado de marca, que es lo que se ve de lejos;
- *  · la tinta de texto de marca, con `--color-brand-text` y no
- *    `--color-brand` porque el texto va sobre un tinte al 12-16% — medido en
- *    globals.css, el acento ahí se queda en 4.33:1 y no pasa AA;
- *  · el peso de la letra.
- * El color por sí solo no vale: quien no distingue el violeta necesita otra
- * pista, y el peso se la da sin depender de la vista.
+ * La entrada ACTIVA. Tres señales, ninguna de color: el lavado de tinta al
+ * 6 % (`--color-brand-soft`), la tinta plena en vez de la apagada y el peso.
+ * Es el patrón de Linear: lo activo se distingue por CONTRASTE, no por un
+ * tono de marca — que en esta app se reserva para los datos.
  */
 .linkOn {
   background: var(--color-brand-soft);
   color: var(--color-brand-text);
   font-weight: 600;
+  /* Filete de 2px a la izquierda: la señal que se ve de lejos. */
+  box-shadow: inset 2px 0 0 var(--color-brand);
 }
 
 .linkOn:hover {
@@ -205,9 +186,8 @@
   flex-shrink: 0;
   border-radius: 999px;
   background: var(--color-surface-2);
-  box-shadow: 0 0 0 1px var(--color-border);
-  color: var(--color-fg);
-  font-size: var(--fs-2);
+  color: var(--color-fg-muted);
+  font-size: var(--fs-1);
   font-weight: 600;
 }
 

@@ -25,7 +25,7 @@ import { Compass } from "lucide-react";
  * 30px en un dedo, y con ratón no hace falta.
  */
 const backLinkClasses =
-  "inline-flex h-11 max-lg:min-w-11 cursor-pointer items-center justify-center gap-2 rounded-md bg-[color:var(--color-brand)] px-6 text-base font-medium text-white transition-colors duration-150 hover:bg-[color:var(--color-brand-hover)]";
+  "inline-flex h-11 max-lg:min-w-11 cursor-pointer items-center justify-center gap-2 rounded-md bg-[color:var(--color-brand-solid)] px-6 text-base font-medium text-[color:var(--color-brand-fg)] transition-colors duration-150 hover:bg-[color:var(--color-brand-hover)]";
 
 export default function NotFound() {
   return (

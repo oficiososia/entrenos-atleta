@@ -20,7 +20,7 @@ export function Skeleton({
 /** Skeleton específico para tarjetas de entreno / actividad. */
 export function CardSkeleton({ rows = 2 }: { rows?: number }) {
   return (
-    <div className="rounded-xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-4 shadow-sm">
+    <div className="rounded-xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-4">
       <div className="mb-3 flex items-center gap-3">
         <Skeleton className="size-10 rounded-lg" />
         <div className="flex flex-1 flex-col gap-1.5">

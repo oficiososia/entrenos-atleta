@@ -19,7 +19,7 @@ interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
 }
 
 /**
- * Fondo + anillo: tinte al 10%/30% del token semántico de estado
+ * Fondo: tinte al 10% del token semántico de estado
  * (`--color-success/warning/offrange/danger/info`, definidos en
  * `app/globals.css`) — el mismo patrón que ya usa `badgeTint` en la leyenda
  * del calendario (`app/(app)/calendario/page.tsx`).
@@ -36,33 +36,36 @@ interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
  * AMBAS superficies (medidas y comentario completo junto a su definición
  * en `app/globals.css`).
  */
+// Sin anillo desde el rediseño premium: el chip es un tinte plano, rectangular
+// y de radio corto (como las etiquetas de estado de Linear o TrainingPeaks).
+// El anillo al 30 % sumaba un borde más a pantallas que ya iban sobradas.
 const toneClasses: Record<Tone, string> = {
   default:
-    "bg-[color:var(--color-surface-2)] text-[color:var(--color-fg-muted)] ring-[color:var(--color-border)]",
+    "bg-[color:var(--color-surface-2)] text-[color:var(--color-fg-muted)]",
   // `--color-brand-text`, no `--color-brand`. El acento sobre el propio tinte
   // de marca medía en OSCURO 4.33:1 sobre `--color-surface` y 3.64:1 sobre
   // `--color-surface-2`, los dos por debajo de AA. Con el token de texto:
   // 5.73 y 4.82. Es el mismo caso que la etiqueta de origen de agenda.module.css (ya borrado; está en `git show ba64871:components/agenda/agenda.module.css`).
-  brand: "bg-[color:var(--color-brand-soft)] text-[color:var(--color-brand-text)] ring-[color:var(--color-brand)]/30",
+  brand: "bg-[color:var(--color-brand-soft)] text-[color:var(--color-brand-text)]",
   success:
-    "bg-[color:var(--color-success)]/10 text-[color:var(--color-success-text)] ring-[color:var(--color-success)]/30",
+    "bg-[color:var(--color-success)]/10 text-[color:var(--color-success-text)]",
   warning:
-    "bg-[color:var(--color-warning)]/10 text-[color:var(--color-warning-text)] ring-[color:var(--color-warning)]/30",
+    "bg-[color:var(--color-warning)]/10 text-[color:var(--color-warning-text)]",
   offrange:
-    "bg-[color:var(--color-offrange)]/10 text-[color:var(--color-offrange-text)] ring-[color:var(--color-offrange)]/30",
+    "bg-[color:var(--color-offrange)]/10 text-[color:var(--color-offrange-text)]",
   danger:
-    "bg-[color:var(--color-danger)]/10 text-[color:var(--color-danger-text)] ring-[color:var(--color-danger)]/30",
+    "bg-[color:var(--color-danger)]/10 text-[color:var(--color-danger-text)]",
   info:
-    "bg-[color:var(--color-info)]/10 text-[color:var(--color-info-text)] ring-[color:var(--color-info)]/30",
+    "bg-[color:var(--color-info)]/10 text-[color:var(--color-info-text)]",
   neutral:
-    "bg-[color:var(--color-surface-2)] text-[color:var(--color-fg)] ring-[color:var(--color-border)]",
+    "bg-[color:var(--color-surface-2)] text-[color:var(--color-fg)]",
 };
 
 export function Badge({ tone = "default", className, ...rest }: BadgeProps) {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ring-inset",
+        "inline-flex items-center gap-1 rounded-[var(--radius-sm)] px-1.5 py-0.5 text-[length:var(--fs-1)] font-medium leading-none tabular-nums",
         toneClasses[tone],
         className,
       )}
