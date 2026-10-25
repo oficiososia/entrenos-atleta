@@ -119,7 +119,7 @@ export default async function DayPage({
           ← Volver al calendario
         </Link>
       </div>
-      <h1 className="mb-6 text-2xl font-semibold capitalize">
+      <h1 className="mb-6 text-2xl font-semibold first-letter:uppercase">
         {formatDateLong(date)}
       </h1>
 

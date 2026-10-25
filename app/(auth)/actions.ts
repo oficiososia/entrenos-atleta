@@ -5,16 +5,18 @@ import { redirect } from "next/navigation";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 
 import { createClient } from "@/lib/supabase/server";
+import { mensajeDeLogin } from "@/lib/supabase/mensaje-de-login";
 
 export async function loginAction(_: unknown, formData: FormData) {
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
   if (!email || !password) {
-    return { error: "Email y contraseña son obligatorios." };
+    return { error: "Email y contraseña son obligatorios.", email };
   }
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error) return { error: error.message };
+  // El email vuelve para que el formulario no lo borre (React lo vacía al enviar).
+  if (error) return { error: mensajeDeLogin(error), email };
   redirect("/");
 }
 

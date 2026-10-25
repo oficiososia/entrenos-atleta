@@ -79,6 +79,17 @@ export function PonerContrasena({ caducado }: { caducado: boolean }) {
             maxLength={72}
             autoComplete="new-password"
             className={cn(inputClassName, "pl-9 pr-3")}
+            // El aviso del navegador sale en el idioma del móvil, y a veces en
+            // inglés: lo decimos nosotros, igual en todos (24-oct, Alejandro
+            // puso 7 y no lo vio).
+            onInvalid={(e) =>
+              e.currentTarget.setCustomValidity(
+                e.currentTarget.validity.valueMissing
+                  ? "Escribe tu contraseña."
+                  : "Tiene que tener al menos 8 caracteres.",
+              )
+            }
+            onInput={(e) => e.currentTarget.setCustomValidity("")}
           />
         </div>
         <span className="text-[color:var(--color-fg-muted)]">Mínimo 8 caracteres</span>

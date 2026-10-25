@@ -14,7 +14,10 @@ import {
   computePlannedTotals,
   type PlannedTotals,
 } from "@/lib/workouts/totals";
-import { sportToDiscipline } from "@/lib/actividades/discipline";
+import { esDeporteDeFuerza, sportToDiscipline } from "@/lib/actividades/discipline";
+import { casarSueltasDelDia, hayDatoDelDia, type TramoConDatos } from "@/lib/actividades/hecho-del-dia";
+import { tramoConDatos } from "@/lib/actividades/hecho-del-dia-queries";
+import { leerLibre, plannedDeLaFila, tituloPorDeporte } from "@/lib/workouts/libre";
 import {
   toStrengthItems,
   type RawStrengthItem,
@@ -95,6 +98,8 @@ export type ComplianceKind =
   | "partial"
   | "off"
   | "missed"
+  /** Pasó, no hay actividad y tampoco tenemos datos suyos de ese día: no se sabe (`hecho-del-dia.ts`). */
+  | "sin-dato"
   | "pending"
   | "unplanned";
 
@@ -162,6 +167,8 @@ interface RawAssignment {
   athlete_rpe: number | null;
   athlete_feeling: string | null;
   custom_description: string | null;
+  planned_duration_s: number | null;
+  planned_distance_m: number | string | null;
   workouts: {
     description: string;
     structure: unknown;
@@ -194,6 +201,8 @@ function computeCompliance(args: {
   scheduled_date: string;
   planned: PlannedTotals | null;
   match: ActividadLite | null;
+  /** ¿Tenemos datos de ese día? Sin ellos, una sesión pasada sin actividad es «sin dato», no «no realizado». */
+  hayDato?: boolean;
 }): ComplianceState {
   const { status, planned, match } = args;
 
@@ -204,7 +213,9 @@ function computeCompliance(args: {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     const due = new Date(args.scheduled_date);
-    if (due < today) return { kind: "missed", pct: null, basis: null };
+    if (due < today) {
+      return { kind: args.hayDato === false ? "sin-dato" : "missed", pct: null, basis: null };
+    }
     return { kind: "pending", pct: null, basis: null };
   }
   if (!planned) {
@@ -270,6 +281,7 @@ async function loadAssignments(
       `
         id, scheduled_date, scheduled_time, status, athlete_feedback,
         athlete_rpe, athlete_feeling, custom_description,
+        planned_duration_s, planned_distance_m,
         workouts (
           description, structure,
           workout_blocks ( disciplines ( code ) )
@@ -305,9 +317,23 @@ async function loadAssignments(
   // Las ACTIVIDADES emparejadas con esas asignaciones, de cualquier fuente
   // (intervals.icu y TrainingPeaks, fundidas: la misma sesión sale una vez).
   const activitiesByAssignment = new Map<string, ActividadLite[]>();
+  /** Actividades del rango SIN emparejar en la base (TrainingPeaks no se empareja): `hecho-del-dia.ts`. */
+  let sueltas: ActividadLite[] = [];
+  /** De qué días tenemos datos suyos (primera y última actividad); `undefined` = no se ha podido leer. */
+  let tramo: TramoConDatos | null | undefined;
   if (assignmentIds.length > 0) {
     const athleteId = await currentAthleteIdOrNull();
     if (athleteId) {
+      if (range?.from && range?.to) {
+        const [delRango, t] = await Promise.all([
+          leerActividades(supabase, { athleteIds: [athleteId], desde: range.from, hasta: range.to }),
+          tramoConDatos(supabase, athleteId),
+        ]);
+        tramo = t;
+        // No crítico: sin esto se ve lo emparejado en la base, como antes.
+        if (delRango.ok) sueltas = delRango.actividades.filter((x) => !x.matched_assignment_id).map(aActividadLite);
+        else console.error("[fetchMyAssignments] sueltas", delRango.error);
+      }
       const lectura = await leerActividades(supabase, {
         athleteIds: [athleteId],
         asignaciones: assignmentIds,
@@ -329,11 +355,38 @@ async function loadAssignments(
     }
   }
 
+  // Lo hecho por una fuente que la base no empareja: misma fecha y deporte.
+  const deporteDe = (a: RawAssignment) => {
+    const libre = !a.workouts && !a.workout_sessions ? leerLibre(a) : null;
+    const discipline =
+      asDiscipline(a.workouts?.workout_blocks?.disciplines?.code) ??
+      asDiscipline(a.workout_sessions?.disciplines?.code) ??
+      libre?.discipline ??
+      null;
+    const esFuerza = libre?.esFuerza === true || (a.strength_session_items?.length ?? 0) > 0;
+    return { libre, discipline, esFuerza };
+  };
+  const casadas = casarSueltasDelDia(
+    rawAssignments
+      .filter((a) => a.status !== "skipped" && !activitiesByAssignment.has(a.id))
+      .map((a) => ({ id: a.id, fecha: a.scheduled_date, disciplina: deporteDe(a).discipline, esFuerza: deporteDe(a).esFuerza })),
+    sueltas.map((x) => ({
+      id: x.id,
+      fecha: x.start_date_local.slice(0, 10),
+      disciplina: sportToDiscipline(x.sport_type),
+      esFuerza: esDeporteDeFuerza(x.sport_type),
+    })),
+  );
+  for (const [asignacion, actividad] of casadas) {
+    const lite = sueltas.find((x) => x.id === actividad);
+    if (lite) activitiesByAssignment.set(asignacion, [lite]);
+  }
+
   return rawAssignments.map<AthleteAssignment>(
     (a) => {
-      const discipline =
-        asDiscipline(a.workouts?.workout_blocks?.disciplines?.code) ??
-        asDiscipline(a.workout_sessions?.disciplines?.code);
+      // Un «Libre» (sin entreno ni sesión): su deporte, su título y su
+      // duración/distancia salen de su texto y de su fila (`lib/workouts/libre.ts`).
+      const { libre, discipline } = deporteDe(a);
 
       const strength = toStrengthItems(a.strength_session_items);
 
@@ -343,20 +396,19 @@ async function loadAssignments(
       // `workout_sessions`), y el atleta veía una tarjeta anónima.
       const title =
         a.workout_sessions?.name ??
-        (discipline
-          ? discipline.charAt(0).toUpperCase() + discipline.slice(1)
-          : strength.length > 0
-            ? "Fuerza"
-            : "Entreno");
+        libre?.title ??
+        tituloPorDeporte(discipline, strength.length > 0);
 
       const description = a.workouts
         ? renderWorkout(a.workouts.structure, a.workouts.description, discipline)
-        : (a.custom_description?.trim() ?? "");
+        : libre
+          ? libre.description
+          : (a.custom_description?.trim() ?? "");
 
       const structure = isValidStructure(a.workouts?.structure)
         ? (a.workouts!.structure as WorkoutStructure)
         : null;
-      const planned = computePlannedTotals(structure);
+      const planned = computePlannedTotals(structure) ?? plannedDeLaFila(a);
 
       const matches = activitiesByAssignment.get(a.id) ?? [];
 
@@ -384,6 +436,7 @@ async function loadAssignments(
         scheduled_date: a.scheduled_date,
         planned,
         match: primaryMatch,
+        hayDato: tramo === undefined ? undefined : hayDatoDelDia(a.scheduled_date, tramo),
       });
 
       return {

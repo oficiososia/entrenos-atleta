@@ -9,7 +9,7 @@ import { requireAthlete } from "@/lib/auth";
 import { leerIntegraciones } from "@/lib/integraciones/leer";
 import { ETIQUETA_ESTADO, estadoDeServicios } from "@/lib/integraciones/pasos";
 import { NotificationOptIn } from "@/components/notifications/notification-opt-in";
-import { InstallCard } from "@/components/pwa/install-card";
+import { DescargarApp } from "@/components/pwa/descargar-app";
 import { VERSION_APP } from "@/lib/pwa/version";
 
 export const metadata: Metadata = {
@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 
 /**
  * Ajustes del atleta: la entrada a «Integraciones» (intervals.icu; el
- * asistente vive en `/integraciones` desde el 24-oct), cómo instalar la app y el opt-in de avisos push (M5) — el hogar natural de
+ * asistente vive en `/integraciones` desde el 24-oct), «Descargar app» y el opt-in de avisos push (M5) — el hogar natural de
  * futuras preferencias.
  *
  * Enlazada desde la navegación (`components/layout/nav-config.ts`): antes solo
@@ -63,10 +63,10 @@ export const metadata: Metadata = {
  * ─────────────────────────────────────────────────────────────────────────
  *  · PRINCIPAL (746px a 1440) — «Mi perfil», la fila de «Integraciones» (hasta
  *    el 24-oct era la tarjeta entera de intervals.icu, que pasó al asistente de
- *    `/integraciones`) y «Instala la app». Las tres son piezas con PASOS y ESTADO: la de
- *    intervals decide si el entreno llega al reloj, y la de instalar lleva dos
- *    listas numeradas («Toca Compartir en la barra del navegador») que en
- *    373px se partían en dos renglones cada una. En 746px caben de una línea.
+ *    `/integraciones`) y «Descargar app» (hasta el 25-oct, la tarjeta «Instala
+ *    la app» con sus pasos a la vista; ahora es una fila y los pasos van en
+ *    una hoja). Las tres son piezas con ESTADO: la de intervals decide si el
+ *    entreno llega al reloj, y la de descargar es el paso previo a los avisos.
  *  · ACOMPAÑANTE (373px a 1440) — los avisos push. Una tarjeta corta, con una
  *    frase y un botón, que en 373px se lee igual de bien que en el móvil. Eso
  *    sí es acompañar.
@@ -80,7 +80,7 @@ export const metadata: Metadata = {
  * móvil eso ES el orden de lectura, y el móvil no se toca: tiene que seguir
  * siendo Mi perfil → intervals.icu → instalar → avisos → Más opciones. O sea
  * que la principal solo puede llevarse un PREFIJO de esa secuencia y el
- * acompañante el resto. Mover «Instala la app» a la principal es el único
+ * acompañante el resto. Mover «Descargar app» a la principal es el único
  * corte que reequilibra las alturas sin reordenar nada; y «Más opciones», que
  * es el último de la fila, es justamente el que puede salirse por abajo sin
  * moverse de sitio.
@@ -199,17 +199,10 @@ export default async function AjustesPage() {
           {/* Va justo antes del opt-in de avisos —que es el primer bloque de la
               columna de al lado, y por tanto el siguiente en el orden de
               lectura del móvil— porque en iOS los avisos push SOLO funcionan
-              con la app instalada: éste es el paso previo. Si ya está
-              instalada, la tarjeta no se renderiza y la columna se queda con
-              dos piezas.
-
-              Está en la columna PRINCIPAL y no en la estrecha por una razón
-              medida: sus dos listas numeradas («Toca Compartir en la barra del
-              navegador», «Elige Añadir a pantalla de inicio y confirma») se
-              partían en dos renglones cada una dentro de los 373px del raíl
-              derecho, y son instrucciones que se siguen paso a paso. En los
-              746px de aquí caben de una línea. */}
-          <InstallCard />
+              con la app instalada: éste es el paso previo. Es una fila como
+              las dos de arriba; los pasos de iPhone van en su hoja. Si ya está
+              instalada, no se renderiza (components/pwa/descargar-app.tsx). */}
+          <DescargarApp variante="fila" />
         </div>
       </MainAside>
 

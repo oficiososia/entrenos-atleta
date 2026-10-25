@@ -13,6 +13,7 @@ import { Deck, Page } from "@/components/layout/layouts";
 import { requireAthlete, type Athlete } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { fetchMyGoalEvents } from "@/lib/athlete/goal-events";
+import { mandaElGrupo, leerPertenenciaAGrupo, type PertenenciaAGrupo } from "@/lib/athlete/dias-horas-del-grupo";
 import { getUmbralesVigentes } from "@/lib/athlete/zones-queries";
 import { todayIso } from "@/lib/athlete/agenda";
 import { cn } from "@/lib/utils";
@@ -115,7 +116,11 @@ function Tarjeta({
 
 const DIA_CORTO = ["", "lun", "mar", "mié", "jue", "vie", "sáb", "dom"];
 
-function estadoSemana(athlete: Athlete): Estado {
+function estadoSemana(athlete: Athlete, pertenencia: PertenenciaAGrupo): Estado {
+  // De grupo: sus días y horas los marca el grupo; no es un hueco suyo.
+  if (mandaElGrupo(pertenencia)) {
+    return { completo: true, resumen: `Días y horas de tu grupo «${pertenencia.grupo}»` };
+  }
   const horas = leer<number | null>(athlete, "weekly_hours_target", null);
   const dias = leer<number[]>(athlete, "available_days", []);
 
@@ -227,7 +232,7 @@ export default async function PerfilPage() {
 
   // Los umbrales VIGENTES (los de sus zonas, los de su entrenador) y su FC:
   // el resumen tiene que decir lo mismo que /zonas.
-  const [vigentes, eventos] = await Promise.all([
+  const [vigentes, eventos, pertenencia] = await Promise.all([
     getUmbralesVigentes(
       supabase,
       athlete.id,
@@ -236,9 +241,11 @@ export default async function PerfilPage() {
         : null,
     ),
     fetchMyGoalEvents(supabase, athlete.id, { futureOnly: true, todayIso: todayIso() }),
+    leerPertenenciaAGrupo(supabase, athlete.id),
   ]);
 
-  const semana = estadoSemana(athlete);
+  // Sin saber su grupo, no se le marca nada como hueco.
+  const semana = pertenencia.desconocida ? NO_COMPROBADO : estadoSemana(athlete, pertenencia);
   // Un fallo de lectura no es «sin ningún umbral» ni «ninguna carrera
   // apuntada»: la tarjeta dice que no se ha podido comprobar.
   const umbrales = vigentes

@@ -4,8 +4,6 @@ import { Suspense } from "react";
 import { Toaster } from "sonner";
 import "./globals.css";
 import { Actualizador } from "@/components/pwa/actualizador";
-import { PuertaDeInstalar } from "@/components/pwa/puerta-de-instalar";
-import { SCRIPT_SIN_PUERTA } from "@/lib/pwa/puerta";
 
 // Fuentes servidas desde el repo, no desde Google. El 2026-10-11 un despliegue
 // de Vercel falló porque el build no pudo descargar Geist Mono de Google Fonts
@@ -172,12 +170,8 @@ export default function RootLayout({
     <html
       lang="es"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
-      // El script de abajo puede poner `data-sin-puerta` antes de hidratar.
-      suppressHydrationWarning
     >
       <head>
-        {/* Antes de pintar: ¿se esconde la puerta de instalar? (lib/pwa/puerta.ts) */}
-        <script dangerouslySetInnerHTML={{ __html: SCRIPT_SIN_PUERTA }} />
         {SUPABASE_HOST && (
           <>
             <link rel="preconnect" href={SUPABASE_HOST} crossOrigin="anonymous" />
@@ -201,7 +195,6 @@ export default function RootLayout({
           }}
         />
         <Suspense>
-          <PuertaDeInstalar />
           <Actualizador />
         </Suspense>
       </body>

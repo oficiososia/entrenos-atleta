@@ -1,0 +1,168 @@
+/* El botón «Descargar app» y su hoja (`descargar-app.tsx`). Todo sale de los
+   tokens de app/globals.css, que traen su par claro/oscuro. */
+
+/* Abierta como app instalada no hay nada que descargar. Lo dice el CSS para
+   que el servidor pueda pintar el botón sin saberlo (y «Hoy» no salte). */
+@media (display-mode: standalone) {
+  .soloEnNavegador {
+    display: none !important;
+  }
+}
+
+/* «Hoy»: una línea discreta, solo el botón. */
+.linea {
+  display: flex;
+}
+
+.boton {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-brand);
+  font-size: var(--fs-3);
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 200ms;
+}
+.boton:hover {
+  border-color: var(--color-fg-subtle);
+}
+
+.listo {
+  display: flex;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 24px;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: var(--radius-lg);
+  background: var(--color-brand-solid);
+  color: var(--color-brand-fg);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* ── El dibujo de cada paso ─────────────────────────────────────────────── */
+
+.dibujo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-left: 40px;
+  padding: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-2);
+  user-select: none;
+}
+
+.direccion {
+  align-self: center;
+  max-width: 100%;
+  padding: 4px 12px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--color-surface);
+  color: var(--color-fg-muted);
+  font-size: var(--fs-1);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.direccionEnBarra {
+  flex: 1;
+  min-width: 0;
+  background: var(--color-surface-2);
+}
+
+.barra {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  gap: 8px;
+  padding: 8px 6px;
+  border-radius: 10px;
+  background: var(--color-surface);
+  color: var(--color-fg-subtle);
+}
+
+.icono {
+  display: inline-flex;
+  width: 28px;
+  justify-content: center;
+  font-size: 18px;
+  line-height: 1;
+}
+
+.menu {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 10px;
+  background: var(--color-surface);
+}
+
+.opcion {
+  display: flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 10px;
+}
+
+.relleno {
+  display: block;
+  width: 55%;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--color-border);
+}
+
+.opcionTexto {
+  flex: 1;
+  color: var(--color-fg);
+  font-size: var(--fs-3);
+  font-weight: 500;
+}
+
+/* Lo que hay que tocar: recuadro y número, en el naranja del sistema. */
+.resalte {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-width: 40px;
+  height: 36px;
+  padding: 0 8px;
+  border: 2.5px solid var(--color-offrange-text);
+  border-radius: 10px;
+  color: var(--color-fg);
+}
+.resalteAncho {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.insignia {
+  position: absolute;
+  top: -10px;
+  right: -10px;
+  display: flex;
+  width: 20px;
+  height: 20px;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--color-surface);
+  border-radius: 999px;
+  background: var(--color-offrange);
+  color: var(--color-offrange-fg);
+  font-size: 11px;
+  font-weight: 700;
+}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { detectarPlataforma, estaInstalada, rutaConPuerta } from "./plataforma";
+import { detectarPlataforma, estaInstalada, queHaceDescargar } from "./plataforma";
 
 const IPHONE =
   "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
@@ -25,20 +25,20 @@ describe("estaInstalada", () => {
   it("sin navigator.standalone (no Apple)", () => expect(estaInstalada({ standalone: false })).toBe(false));
 });
 
-describe("rutaConPuerta", () => {
-  it("el alta y el login llevan puerta", () => {
-    expect(rutaConPuerta("/alta/abc123")).toBe(true);
-    expect(rutaConPuerta("/login")).toBe(true);
-    expect(rutaConPuerta("/")).toBe(true);
+describe("queHaceDescargar", () => {
+  const sin = { estado: "sin-instalar" as const, puedeInstalar: false };
+
+  it("con el aviso del navegador, un toque lo abre (Android y escritorio)", () => {
+    expect(queHaceDescargar({ ...sin, plataforma: "android", puedeInstalar: true })).toBe("aviso");
+    expect(queHaceDescargar({ ...sin, plataforma: "escritorio", puedeInstalar: true })).toBe("aviso");
   });
-  it("la privacidad (se abre en otra pestaña desde el alta) no", () => {
-    expect(rutaConPuerta("/privacidad")).toBe(false);
-    expect(rutaConPuerta("/privacidad/actividades")).toBe(false);
-    expect(rutaConPuerta("/privacidades")).toBe(true);
-  });
-  it("el correo de la invitación o la recuperación tampoco (se pone la contraseña en el navegador)", () => {
-    expect(rutaConPuerta("/poner-contrasena")).toBe(false);
-    expect(rutaConPuerta("/auth/confirm")).toBe(false);
-    expect(rutaConPuerta("/recuperar")).toBe(true);
+  it("iPhone/iPad: la hoja con los dos pasos", () => expect(queHaceDescargar({ ...sin, plataforma: "ios" })).toBe("pasos-ios"));
+  it("Android sin aviso: la hoja con el menú del navegador", () =>
+    expect(queHaceDescargar({ ...sin, plataforma: "android" })).toBe("pasos-android"));
+  it("escritorio sin aviso: no hay botón", () => expect(queHaceDescargar({ ...sin, plataforma: "escritorio" })).toBe("nada"));
+  it("instalada, recién instalada o aún sin saber: no hay botón", () => {
+    for (const estado of ["instalada", "recien-instalada", "desconocido"] as const) {
+      expect(queHaceDescargar({ estado, plataforma: "ios", puedeInstalar: true })).toBe("nada");
+    }
   });
 });

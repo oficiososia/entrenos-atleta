@@ -339,7 +339,14 @@ function Bloque({
 const NATACION = "var(--color-discipline-natacion)";
 const CICLISMO = "var(--color-discipline-ciclismo)";
 
-export function FormularioMiSemana({ iniciales }: { iniciales: ValoresIniciales }) {
+export function FormularioMiSemana({
+  iniciales,
+  grupoQueManda = null,
+}: {
+  iniciales: ValoresIniciales;
+  /** Su grupo, si sus días y horas los marca el grupo (`lib/athlete/dias-horas-del-grupo.ts`). */
+  grupoQueManda?: string | null;
+}) {
   const [dias, setDias] = useState(iniciales.diasDisponibles);
   const [objetivo, setObjetivo] = useState(iniciales.horasObjetivo);
   const [minimo, setMinimo] = useState(iniciales.horasMinimo);
@@ -362,8 +369,9 @@ export function FormularioMiSemana({ iniciales }: { iniciales: ValoresIniciales 
     };
   }
 
-  const faltaObjetivo = objetivo === null || objetivo <= 0;
-  const sinDias = dias.length === 0;
+  // De grupo: días y horas no son suyos; se guardan tal cual estaban.
+  const faltaObjetivo = !grupoQueManda && (objetivo === null || objetivo <= 0);
+  const sinDias = !grupoQueManda && dias.length === 0;
 
   function guardar() {
     startTransition(async () => {
@@ -387,6 +395,16 @@ export function FormularioMiSemana({ iniciales }: { iniciales: ValoresIniciales 
 
   return (
     <div className="flex flex-col gap-6">
+      {grupoQueManda ? (
+        <Bloque
+          icono={CalendarDays}
+          titulo="Tus días y tus horas"
+          porQue={`Los marca tu grupo «${grupoQueManda}». Si te cambia la semana, díselo a tu entrenador.`}
+        >
+          {null}
+        </Bloque>
+      ) : (
+      <>
       <Bloque
         icono={CalendarDays}
         titulo="¿Qué días puedes entrenar?"
@@ -454,6 +472,8 @@ export function FormularioMiSemana({ iniciales }: { iniciales: ValoresIniciales 
           El techo evita que una semana de carga se te vaya de las manos. Hoy, sin él, no hay tope.
         </p>
       </Bloque>
+      </>
+      )}
 
       <Bloque
         icono={Dumbbell}

@@ -4,7 +4,6 @@
 
 - La crea, en **entrenos-online**, `npm run entrenador:prueba -- --apply` (`scripts/crear-entrenador-de-prueba.ts`): usuario ya confirmado, enlazado a su ficha, y sus credenciales en el `.env.local` de ESTE repo (`E2E_TEST_ATHLETE_EMAIL` / `E2E_TEST_ATHLETE_PASSWORD`; la segunda atleta, Ana, en `E2E_TEST_ATHLETE_2_*`). Si os hace falta rehacer lo escrito: `npm run entrenador:prueba -- --clean --apply` allí.
 - Grabar (o renovar) su sesión, con el servidor en marcha: `npx playwright test --project=setup`. Si `atleta-prueba.json` caducó, el setup entra con esas credenciales por `/login`.
-- **La puerta de instalar** de la PWA solo sale en producción (`npm run build && npm start`, o contra el despliegue): el setup y el teardown dejan en el storage la marca de «Seguir en el navegador» (`pwa:en-navegador` en el `localStorage` del origen de `E2E_BASE_URL`), así que no tapa la app. Si cambiáis de origen, volved a pasar el setup.
 - `tests/.auth/` entero está en `.gitignore`: los ficheros llevan tokens.
 - `tests/.auth/session.json` es la sesión histórica (el atleta demo del entrenador REAL): solo con `E2E_CUENTA=real`, y no para escribir.
 

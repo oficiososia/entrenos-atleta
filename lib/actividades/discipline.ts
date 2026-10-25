@@ -1,4 +1,4 @@
-// ESPEJO de entrenos-online/lib/strava/discipline.ts — adaptado: + DISCIPLINE_META, las etiquetas que pinta la app del atleta. Un arreglo aquí debe llevarse allí (y al revés).
+// ESPEJO de entrenos-online/lib/strava/discipline.ts — adaptado: + DISCIPLINE_META, las etiquetas que pinta la app del atleta; y `esDeporteDeFuerza`, copiado de entrenos-online/lib/actividades/discipline.ts. Un arreglo aquí debe llevarse allí (y al revés).
 import type { DisciplineCode } from "@/lib/workouts/stringify";
 
 /**
@@ -39,6 +39,14 @@ export function sportToDiscipline(
     default:
       return null;
   }
+}
+
+/** Los `sport_type` que son una sesión de fuerza (gimnasio). */
+export const DEPORTES_DE_FUERZA: readonly string[] = ["WeightTraining", "Crossfit"];
+
+/** ¿Es una sesión de fuerza (gimnasio)? */
+export function esDeporteDeFuerza(sport: string | null | undefined): boolean {
+  return sport != null && DEPORTES_DE_FUERZA.includes(sport);
 }
 
 /** Etiqueta humana del `sport_type` (fallback). */

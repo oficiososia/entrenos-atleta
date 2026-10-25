@@ -208,6 +208,20 @@ export interface WeeklySummary {
    * pipeline de ingesta). 0 para entrenos sin match. Redondeado al entero.
    */
   tss: number;
+
+  /** Lo PLANIFICADO de la semana (las sesiones no saltadas): `planned.duration_s`, también la de los Libres. */
+  planned_time_s: number;
+}
+
+/**
+ * ¿Está HECHA? La marcó él, o tiene actividad (emparejada en la base o casada
+ * por día y deporte: `lib/actividades/hecho-del-dia.ts`) y no la saltó. Antes
+ * solo contaba lo marcado, y a quien entrena sin tocar la app (lo suyo llega
+ * por TrainingPeaks o intervals.icu) le salía «0/13 hechos».
+ */
+export function estaHecha(a: Pick<AthleteAssignment, "status" | "actividades_emparejadas">): boolean {
+  if (a.status === "completed") return true;
+  return a.status !== "skipped" && a.actividades_emparejadas.length > 0;
 }
 
 /**
@@ -238,9 +252,11 @@ export function weeklySummary(
   let elev_m = 0;
   let distance_m = 0;
   let tss = 0;
+  let planned_time_s = 0;
   for (const a of items) {
-    if (a.status !== "completed") continue;
     if (!set.has(a.scheduled_date)) continue;
+    if (a.status !== "skipped") planned_time_s += a.planned?.duration_s ?? 0;
+    if (!estaHecha(a)) continue;
     // Cumplimiento: se cuenta por declaración del atleta, sin match requerido.
     count++;
     // Métricas medidas: solo de la actividad emparejada. Sin ella → aportación 0.
@@ -252,7 +268,7 @@ export function weeklySummary(
       tss += m.tss ?? 0;
     }
   }
-  return { count, time_s, elev_m, distance_m, tss: Math.round(tss) };
+  return { count, time_s, elev_m, distance_m, tss: Math.round(tss), planned_time_s };
 }
 
 // ─────────────────────────────────────────────────────────  WoW trend helper
@@ -359,6 +375,8 @@ export function complianceColorVar(kind: ComplianceKind): string {
       return "var(--color-warning)";
     case "missed":
       return "var(--color-danger)";
+    case "sin-dato":
+      return "var(--color-fg-subtle)";
     case "unplanned":
       return "var(--color-info)";
     case "pending":
