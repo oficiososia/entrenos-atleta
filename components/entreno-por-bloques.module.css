@@ -7,6 +7,37 @@
   min-width: 0;
 }
 
+.material {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.materialItem {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  font-size: var(--fs-2);
+  font-weight: 600;
+  line-height: 18px;
+  color: var(--color-fg);
+}
+
+.materialNum {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  color: var(--color-fg-muted);
+}
+
 .seccion {
   display: flex;
   flex-direction: column;
