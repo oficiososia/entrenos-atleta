@@ -157,6 +157,7 @@ function Pieza({ p }: { p: PiezaDeSerie }) {
 }
 
 function FilaDeSerie({ f }: { f: FilaSerie }) {
+  const tabula = f.piezas.length > 1 || (f.alternas?.length ?? 0) > 0;
   return (
     <li
       className={styles.serie}
@@ -176,25 +177,35 @@ function FilaDeSerie({ f }: { f: FilaSerie }) {
           </span>
         ))}
         {f.nota ? <span className={styles.nota}>{f.nota}</span> : null}
-        {f.piezas.map((p, i) => (
-          <Fragment key={i}>
-            {i > 0 ? <span className={styles.sep}>·</span> : null}
-            <Pieza p={p} />
-          </Fragment>
-        ))}
-        {f.alternas?.map((a, i) => (
-          <Fragment key={i}>
-            {i > 0 ? <span className={styles.sep}>|</span> : null}
-            {a.map((p, j) => (
-              <Fragment key={j}>
-                {j > 0 ? <span className={styles.sep}>·</span> : null}
-                <Pieza p={p} />
-              </Fragment>
-            ))}
-          </Fragment>
-        ))}
+        {/* Una sola pieza: en la misma línea. */}
+        {!tabula && f.piezas.length === 1 ? <Pieza p={f.piezas[0]} /> : null}
       </span>
       <span className={styles.totalFila}>{f.total}</span>
+      {/* Varias piezas por repetición («75 Z1 · 25 DESC») o alternativas: debajo,
+          sangradas y una por línea, como se lee en la pizarra de la piscina
+          (petición del dueño, 25-oct). */}
+      {tabula ? (
+        <ul className={styles.piezasTabuladas}>
+          {f.piezas.length > 1
+            ? f.piezas.map((p, i) => (
+                <li key={`p${i}`} className={styles.piezaTabulada}>
+                  <Pieza p={p} />
+                </li>
+              ))
+            : null}
+          {f.alternas?.map((a, i) => (
+            <li key={`a${i}`} className={styles.piezaTabulada}>
+              {i > 0 ? <span className={styles.sep}>o</span> : null}
+              {a.map((p, j) => (
+                <Fragment key={j}>
+                  {j > 0 ? <span className={styles.sep}>·</span> : null}
+                  <Pieza p={p} />
+                </Fragment>
+              ))}
+            </li>
+          ))}
+        </ul>
+      ) : null}
     </li>
   );
 }

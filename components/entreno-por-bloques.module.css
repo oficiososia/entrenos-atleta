@@ -177,6 +177,26 @@
   color: var(--color-fg-subtle);
 }
 
+/* Las piezas de cada repetición, tabuladas bajo la fila (`FilaDeSerie`). */
+.piezasTabuladas {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 2px 0 0;
+  padding: 0 0 0 14px;
+  border-left: 2px solid var(--color-border);
+  list-style: none;
+}
+
+.piezaTabulada {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  min-height: 24px;
+}
+
 .grupo {
   display: flex;
   flex-direction: column;
