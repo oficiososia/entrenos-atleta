@@ -501,34 +501,9 @@
   height: 96px;
 }
 
-.steps {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
+/** Tu entreno por bloques (`components/entreno-por-bloques.tsx`). */
+.bloques {
   margin-top: 13px;
-}
-
-.step {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: var(--fs-3);
-  color: var(--color-fg);
-}
-
-.stepDot {
-  flex-shrink: 0;
-  width: 3px;
-  height: 14px;
-  border-radius: 1px;
-}
-
-.stepReps {
-  font-weight: 700;
-}
-
-.stepLabel {
-  color: var(--color-fg-muted);
 }
 
 /** Bloque de fuerza: la sesión de gimnasio no tiene `structure` que dibujar. */

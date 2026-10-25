@@ -1,0 +1,194 @@
+/* entreno-por-bloques.module.css — la lista densa de series de `entreno-por-bloques.tsx`. */
+
+.entreno {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.seccion {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.seccion + .seccion {
+  border-top: 1px dashed var(--color-border);
+  padding-top: 10px;
+}
+
+.cabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-size: var(--fs-2);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-fg-muted);
+}
+
+.cabecera .num {
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.filas {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.serie {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: baseline;
+  column-gap: 10px;
+  row-gap: 4px;
+  min-height: 44px;
+  padding: 10px 10px 10px 10px;
+  border-left: 4px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-2);
+  font-size: var(--fs-4);
+  line-height: 1.35;
+  color: var(--color-fg);
+}
+
+.dosis {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--fs-5);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.descanso {
+  font-weight: 500;
+  font-size: var(--fs-4);
+  color: var(--color-fg-muted);
+}
+
+.contenido {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  min-width: 0;
+}
+
+.totalFila {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--fs-3);
+  color: var(--color-fg-muted);
+  white-space: nowrap;
+  text-align: right;
+}
+
+.zonas {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.zona {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 30px;
+  height: 22px;
+  padding: 0 5px;
+  border-radius: 5px;
+  font-family: var(--font-mono);
+  font-size: var(--fs-2);
+  font-weight: 700;
+}
+
+.etiqueta {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 999px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  font-size: var(--fs-2);
+  font-weight: 500;
+  color: var(--color-fg);
+}
+
+.nota {
+  overflow-wrap: anywhere;
+  color: var(--color-fg);
+}
+
+.pieza {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.sep {
+  color: var(--color-fg-subtle);
+}
+
+.grupo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.grupoCabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.veces {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--fs-5);
+  font-weight: 700;
+  color: var(--color-fg);
+}
+
+.grupoCuerpo {
+  padding-left: 10px;
+  border-left: 2px solid var(--color-border);
+}
+
+.texto {
+  padding: 10px;
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-sm);
+  font-size: var(--fs-4);
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--color-fg-muted);
+}
+
+.total {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 6px;
+  border-top: 1px solid var(--color-border);
+  font-size: var(--fs-5);
+  font-weight: 700;
+  color: var(--color-fg);
+}

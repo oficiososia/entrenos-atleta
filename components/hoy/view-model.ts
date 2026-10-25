@@ -179,6 +179,7 @@ export function buildHoyView({
           ? formatDistance(heroA.planned.distance_m)
           : null,
         structure: heroA.structure,
+        bloques: heroA.bloques,
         strength: heroA.strength,
         // SOLO carrera: `ritmoObjetivoDeSesion` no sabe de disciplinas (es
         // aritmética pura, duración/distancia), así que el guardia va aquí.
