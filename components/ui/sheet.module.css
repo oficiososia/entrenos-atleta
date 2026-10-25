@@ -40,6 +40,13 @@
   animation: sheetUp 0.28s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
+/* El panel recibe el foco al abrir (para el lector de pantalla y para que Tab
+ * empiece dentro), pero no es un control: sin el anillo que el navegador le
+ * pinta, que dejaba un marco negro alrededor de toda la hoja. */
+.sheet:focus {
+  outline: none;
+}
+
 .grabber {
   display: block;
   width: 38px;

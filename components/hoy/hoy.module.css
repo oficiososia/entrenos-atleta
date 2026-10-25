@@ -1461,3 +1461,139 @@
     gap: 8px;
   }
 }
+
+/* ───────────────────────────────────────────────  Avisos (avisos-de-hoy) */
+
+/**
+ * Lo pendiente, en líneas finas: el sitio discreto donde queda cada aviso
+ * para quien cerró la ventana. Texto apagado con un punto ámbar —el ámbar es
+ * «falta algo», el mismo `--color-warning` que llevaba la tarjeta de antes—,
+ * sin caja ni borde. Cada línea mide 44px de alto (diana táctil) aunque el
+ * texto sea de 13: el aire es la diana.
+ */
+.pendientes {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 16px;
+  margin: -10px 0 -8px;
+  padding: 0;
+  list-style: none;
+}
+
+.pendiente {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--touch);
+  color: var(--color-fg-muted);
+  font-size: var(--fs-3);
+  font-weight: 500;
+  text-decoration: none;
+  transition: color 150ms;
+}
+
+.pendiente:hover {
+  color: var(--color-fg);
+}
+
+.pendientePunto {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--color-warning);
+}
+
+/**
+ * El aviso dentro de la ventana. Icono suelto en tinta apagada (nada de
+ * cuadraditos de color), título, una frase y dos botones: la acción, en tinta
+ * llena, y «Ahora no», sin relleno. Apilados a todo el ancho en el móvil —el
+ * pulgar llega a los dos— y en fila a partir de 640.
+ */
+.aviso {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.avisoIcono {
+  width: 28px;
+  height: 28px;
+  margin-bottom: 4px;
+  color: var(--color-fg-muted);
+}
+
+.avisoTitulo {
+  margin: 0;
+  color: var(--color-fg);
+  font-size: var(--fs-6);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+.avisoTexto {
+  margin: 0;
+  color: var(--color-fg-muted);
+  font-size: var(--fs-4);
+  line-height: 1.5;
+}
+
+.avisoAcciones {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.avisoPrincipal,
+.avisoAhoraNo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 20px;
+  border-radius: var(--radius-lg);
+  font-size: var(--fs-5);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 150ms;
+}
+
+.avisoPrincipal {
+  background: var(--color-brand-solid);
+  color: var(--color-brand-fg);
+  text-decoration: none;
+}
+
+.avisoPrincipal:hover {
+  background: var(--color-brand-solid-hover);
+}
+
+.avisoAhoraNo {
+  border: none;
+  background: transparent;
+  color: var(--color-fg-muted);
+}
+
+.avisoAhoraNo:hover {
+  background: var(--color-surface-2);
+  color: var(--color-fg);
+}
+
+.avisoPrincipal:focus-visible,
+.avisoAhoraNo:focus-visible,
+.pendiente:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+}
+
+@media (min-width: 640px) {
+  .avisoAcciones {
+    flex-direction: row-reverse;
+    justify-content: flex-start;
+  }
+}

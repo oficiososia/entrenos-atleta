@@ -11,7 +11,7 @@
  * sabe de cuánto dispones · Dinos tus horas y tus días» y /perfil le marcaba
  * «Faltan tus horas y tus días», cuando ese dato no es suyo: es del grupo.
  *
- * Lo usan «Hoy» (`AvisoMiSemana`), /perfil (la tarjeta «Mi semana») y
+ * Lo usan «Hoy» (el aviso «disponibilidad», `components/hoy/avisos.ts`), /perfil (la tarjeta «Mi semana») y
  * /mi-semana (que esconde los días y las horas y dice quién los marca).
  *
  * `mandaElGrupo` es PURO (lo prueba `dias-horas-del-grupo.test.ts`); la

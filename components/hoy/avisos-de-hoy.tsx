@@ -1,0 +1,165 @@
+"use client";
+
+/**
+ * Los avisos de «Hoy» como ventana emergente (hoja inferior en el móvil,
+ * diálogo centrado desde 1024px: es la `Sheet` de siempre). Qué toca y cuándo,
+ * en `avisos.ts`; aquí, cómo se ve y lo que recuerda el dispositivo.
+ *
+ *  · Sale al entrar, UNO cada vez, el más importante que no haya cerrado en
+ *    los últimos 3 días. Con su acción y «Ahora no». Escape y tocar fuera
+ *    también son «Ahora no».
+ *  · Nunca encima del tutorial: si no lo ha visto todavía (o está abierto),
+ *    en esta visita no sale ningún aviso. Dos ventanas seguidas el primer día
+ *    son justo la molestia que esto quita; ya saldrá la próxima vez.
+ *  · Para quien la cerró, cada aviso pendiente queda como una línea fina
+ *    arriba de «Hoy» que lleva al mismo sitio. La línea la pinta también el
+ *    servidor, así que no salta nada al hidratar.
+ *  · Lo cerrado vive en `localStorage`; si el navegador no deja (modo
+ *    privado), se recuerda en memoria mientras dure la carga.
+ */
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { CalendarRange, ChevronRight, Watch, type LucideIcon } from "lucide-react";
+
+import { Sheet } from "@/components/ui/sheet";
+import { almacenLocal, tutorialAbierto, tutorialVisto } from "@/components/bienvenida/tutorial-estado";
+
+import {
+  avisoQueToca,
+  CLAVE_AVISOS_CERRADOS,
+  conCerrado,
+  leerCerrados,
+  ordenarAvisos,
+  type AvisoId,
+  type Cerrados,
+} from "./avisos";
+import styles from "./hoy.module.css";
+
+interface Contenido {
+  icono: LucideIcon;
+  /** Lo que dice la línea fina. */
+  linea: string;
+  titulo: string;
+  texto: string;
+  accion: { href: string; texto: string };
+}
+
+const CONTENIDO: Record<AvisoId, Contenido> = {
+  disponibilidad: {
+    icono: CalendarRange,
+    linea: "Falta tu disponibilidad",
+    titulo: "Tu plan no sabe de cuánto dispones",
+    texto: "Dinos qué días y cuántas horas puedes entrenar. Sin eso, tu plan se reparte con una cifra inventada. Es un minuto.",
+    accion: { href: "/ajustes/disponibilidad", texto: "Poner mi disponibilidad" },
+  },
+  reloj: {
+    icono: Watch,
+    linea: "Conecta tu reloj",
+    titulo: "Conecta tu reloj",
+    texto: "Con intervals.icu tus entrenos llegan solos al reloj y lo que haces vuelve aquí. Te guiamos paso a paso.",
+    accion: { href: "/integraciones", texto: "Conectar mi reloj" },
+  },
+};
+
+/** Lo que este dispositivo recuerda si no hay `localStorage`. */
+let cerradosEnMemoria: Cerrados = {};
+
+function leer(): Cerrados {
+  try {
+    const guardado = almacenLocal()?.getItem(CLAVE_AVISOS_CERRADOS) ?? null;
+    return { ...cerradosEnMemoria, ...leerCerrados(guardado) };
+  } catch {
+    return cerradosEnMemoria;
+  }
+}
+
+function guardarCerrado(id: AvisoId) {
+  const nuevos = conCerrado(leer(), id, Date.now());
+  cerradosEnMemoria = nuevos;
+  try {
+    almacenLocal()?.setItem(CLAVE_AVISOS_CERRADOS, JSON.stringify(nuevos));
+  } catch {
+    /* modo privado: queda en memoria */
+  }
+}
+
+/** Qué toca enseñar con la hora de ahora y lo que recuerda el dispositivo. */
+function queTocaAhora(pendientes: readonly AvisoId[]): AvisoId | null {
+  return avisoQueToca(pendientes, leer(), Date.now());
+}
+
+/** Lo justo para que primero se vea «Hoy» y luego llegue la ventana, no a la vez. */
+const RETARDO_MS = 600;
+
+export function AvisosDeHoy({ pendientes }: { pendientes: readonly AvisoId[] }) {
+  const orden = ordenarAvisos(pendientes);
+  const [enVentana, setEnVentana] = useState<AvisoId | null>(null);
+  const clave = orden.join(",");
+
+  useEffect(() => {
+    if (!clave) return;
+    if (!tutorialVisto() || tutorialAbierto()) return;
+    const toca = queTocaAhora(clave.split(",") as AvisoId[]);
+    if (!toca) return;
+    const t = window.setTimeout(() => {
+      // Por si el tutorial se ha abierto mientras tanto.
+      if (!tutorialAbierto()) setEnVentana(toca);
+    }, RETARDO_MS);
+    return () => window.clearTimeout(t);
+  }, [clave]);
+
+  // Sin `useCallback`: este componente solo vuelve a pintarse al abrir o
+  // cerrar la ventana, que es justo cuando cambia `enVentana`.
+  const ahoraNo = () => {
+    if (enVentana) guardarCerrado(enVentana);
+    setEnVentana(null);
+  };
+
+  if (orden.length === 0) return null;
+
+  const c = enVentana ? CONTENIDO[enVentana] : null;
+
+  return (
+    <>
+      <ul className={styles.pendientes} aria-label="Pendiente">
+        {orden.map((id) => (
+          <li key={id}>
+            <Link href={CONTENIDO[id].accion.href} className={styles.pendiente}>
+              <span className={styles.pendientePunto} aria-hidden />
+              {CONTENIDO[id].linea}
+              <ChevronRight className="size-3.5" aria-hidden />
+            </Link>
+          </li>
+        ))}
+      </ul>
+
+      <Sheet open={c != null} onClose={ahoraNo} label={c?.titulo ?? "Aviso"}>
+        {c && enVentana && (
+          <div className={styles.aviso}>
+            <c.icono className={styles.avisoIcono} aria-hidden strokeWidth={1.75} />
+            <h2 className={styles.avisoTitulo}>{c.titulo}</h2>
+            <p className={styles.avisoTexto}>{c.texto}</p>
+            <div className={styles.avisoAcciones}>
+              <Link
+                href={c.accion.href}
+                className={styles.avisoPrincipal}
+                onClick={() => {
+                  // Ir a hacerlo también cuenta como «visto»: si vuelve sin
+                  // terminarlo, en 3 días se le recuerda.
+                  guardarCerrado(enVentana);
+                  setEnVentana(null);
+                }}
+              >
+                {c.accion.texto}
+              </Link>
+              <button type="button" className={styles.avisoAhoraNo} onClick={ahoraNo}>
+                Ahora no
+              </button>
+            </div>
+          </div>
+        )}
+      </Sheet>
+    </>
+  );
+}
