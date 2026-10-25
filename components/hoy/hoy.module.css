@@ -977,9 +977,11 @@
   outline-offset: 2px;
 }
 
+/* El icono de la sensación (`icono-de-sensacion.tsx`), antes un emoji. */
 .feelingEmoji {
-  font-size: var(--fs-7);
-  line-height: 1;
+  width: 24px;
+  height: 24px;
+  color: var(--color-fg-muted);
 }
 
 .feelingLabel {
@@ -990,6 +992,10 @@
 
 .feelingInput:checked + .feeling .feelingLabel {
   color: var(--color-brand-text);
+}
+
+.feelingInput:checked + .feeling .feelingEmoji {
+  color: var(--color-fg);
 }
 
 /**

@@ -1,6 +1,7 @@
 "use client";
 
 import type { LesionParaElDolor } from "@/lib/lesiones/dolor-del-atleta";
+import { IconoDeSensacion } from "@/components/hoy/icono-de-sensacion";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
@@ -86,14 +87,6 @@ const COMPLIANCE_TONE: Record<
   "sin-dato": "default",
   pending: "default",
   unplanned: "info",
-};
-
-const FEELING_EMOJI: Record<string, string> = {
-  very_bad: "😖",
-  bad: "😕",
-  normal: "😐",
-  good: "🙂",
-  very_good: "😄",
 };
 
 const FEELING_LABEL: Record<string, string> = {
@@ -557,7 +550,7 @@ function FocusBlock({
               )}
               {hero.feeling && (
                 <span className={styles.chip}>
-                  <span aria-hidden>{FEELING_EMOJI[hero.feeling]}</span>
+                  <IconoDeSensacion sensacion={hero.feeling} className="size-3.5" />
                   {FEELING_LABEL[hero.feeling]}
                 </span>
               )}

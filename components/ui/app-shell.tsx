@@ -51,7 +51,8 @@ export interface ShellTabRender {
 
 interface AppShellProps {
   tabs: ShellTab[];
-  activeTab: string;
+  /** `null`: la ruta no tiene pestaña (Ajustes, Perfil…) y no se resalta ninguna. */
+  activeTab: string | null;
   /** Solo se usa en el camino `<button>`, es decir cuando NO hay `renderTab`. */
   onTabChange?: (id: string) => void;
   /**

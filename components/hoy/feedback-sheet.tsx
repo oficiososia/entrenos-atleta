@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useState } from "react";
+import { IconoDeSensacion } from "@/components/hoy/icono-de-sensacion";
 import { CircleAlert } from "lucide-react";
 
 import { saveAssignmentFeedback, type AssignmentActionResult } from "@/app/(app)/actions";
@@ -37,11 +38,11 @@ export interface FeedbackTarget {
 }
 
 const FEELINGS = [
-  ["very_bad", "😖", "Muy mal"],
-  ["bad", "😕", "Mal"],
-  ["normal", "😐", "Normal"],
-  ["good", "🙂", "Bien"],
-  ["very_good", "😄", "Muy bien"],
+  ["very_bad", "Muy mal"],
+  ["bad", "Mal"],
+  ["normal", "Normal"],
+  ["good", "Bien"],
+  ["very_good", "Muy bien"],
 ] as const;
 
 const RPE_HINT = [
@@ -142,7 +143,7 @@ export function FeedbackSheet({
         Cómo te ha ido
       </span>
       <div className={styles.feelings} role="radiogroup" aria-labelledby="feeling-label">
-        {FEELINGS.map(([code, emoji, label]) => (
+        {FEELINGS.map(([code, label]) => (
           <label key={code} className={styles.feelingCell}>
             <input
               type="radio"
@@ -153,9 +154,7 @@ export function FeedbackSheet({
               onChange={() => setFeeling(code)}
             />
             <span className={styles.feeling}>
-              <span className={styles.feelingEmoji} aria-hidden>
-                {emoji}
-              </span>
+              <IconoDeSensacion sensacion={code} className={styles.feelingEmoji} strokeWidth={1.75} />
               <span className={styles.feelingLabel}>{label}</span>
             </span>
           </label>

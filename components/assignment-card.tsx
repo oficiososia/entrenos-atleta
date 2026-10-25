@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { IconoDeSensacion } from "@/components/hoy/icono-de-sensacion";
 import {
   Check,
   Clock,
@@ -107,14 +108,6 @@ const COMPLIANCE_COLOR_VAR: Record<ComplianceKind, string> = {
   "sin-dato": "var(--color-fg-subtle)",
   pending: "var(--color-border)",
   unplanned: "var(--color-info)",
-};
-
-const FEELING_EMOJI: Record<string, string> = {
-  very_bad: "😖",
-  bad: "😕",
-  normal: "😐",
-  good: "🙂",
-  very_good: "😄",
 };
 
 const FEELING_LABEL: Record<string, string> = {
@@ -395,7 +388,7 @@ export function AssignmentCard({
               )}
               {a.athlete_feeling && (
                 <span className="rounded bg-[color:var(--color-surface)] px-2 py-0.5 ring-1 ring-[color:var(--color-border)]">
-                  {FEELING_EMOJI[a.athlete_feeling]}{" "}
+                  <IconoDeSensacion sensacion={a.athlete_feeling} className="mr-1 inline size-3.5 align-[-2px]" />
                   {FEELING_LABEL[a.athlete_feeling]}
                 </span>
               )}
@@ -506,7 +499,7 @@ export function AssignmentCard({
                       defaultChecked={a.athlete_feeling === f}
                       className="sr-only"
                     />
-                    <span aria-hidden>{FEELING_EMOJI[f]}</span>
+                    <IconoDeSensacion sensacion={f} className="size-5" strokeWidth={1.75} />
                   </label>
                 ))}
               </div>

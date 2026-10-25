@@ -77,7 +77,7 @@ const TAB_HREF: Record<string, string> = Object.fromEntries(
  * lateral, y por eso el resalte de la lateral lo calcula `esRutaActiva`
  * directamente y no esta función.
  */
-function activeTabFromPath(pathname: string): ShellTabId {
+function activeTabFromPath(pathname: string): ShellTabId | null {
   const directa = NAV_PRINCIPAL.find((item) =>
     esRutaActiva(item.href, pathname),
   );
@@ -86,8 +86,9 @@ function activeTabFromPath(pathname: string): ShellTabId {
   if (pathname.startsWith("/zonas") || pathname.startsWith("/actividades")) {
     return "analitica";
   }
-  // /ajustes no tiene pestaña: no resaltamos ninguna.
-  return "hoy";
+  // /ajustes, /perfil, /integraciones… no tienen pestaña: no se resalta
+  // ninguna (antes se quedaba «Hoy» encendida y parecía que estabas allí).
+  return null;
 }
 
 export function AppShellWrapper({
