@@ -2,6 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { Page, Prose } from "@/components/layout/layouts";
+import { Seccion } from "@/components/legal/seccion";
+import {
+  CONTACTO_DATOS as CONTACTO,
+  OPERADOR_MARCA,
+  OPERADOR_NOMBRE,
+  RESPONSABLE_NOMBRE,
+} from "@/lib/legal/titular";
 
 /**
  * Política de privacidad — PÚBLICA, sin sesión.
@@ -14,10 +21,23 @@ import { Page, Prose } from "@/components/layout/layouts";
  *     de política de privacidad que su equipo pueda abrir sin cuenta.
  *  2. Un atleta debe poder leer qué se hace con sus datos ANTES de registrarse.
  *
- * El texto es gemelo del de la app del entrenador
- * (`entrenos-online/app/(legal)/privacy/page.tsx`). Si se cambia aquí, hay que
- * cambiarlo allí: son dos despliegues del mismo producto y dos versiones
- * distintas de lo mismo serían peor que ninguna.
+ * Es EL ÚNICO texto de privacidad del producto (decisión del dueño,
+ * 23-oct-2026): la ruta `/privacy` de la app del entrenador redirige aquí. Antes
+ * había una copia gemela allí que había que cambiar a mano y ya no coincidía.
+ * Cualquier cambio de la política se hace en este fichero y en ningún otro.
+ *
+ * BORRADOR GARMIN (23-oct-2026, rama `claude/garmin-privacidad`): añade la
+ * conexión directa con Garmin Connect, la declaración de transparencia de IA
+ * que exige la §15.10 del acuerdo de Garmin (FRM-0952) y la atribución de su
+ * marca. Tiene que estar PUBLICADA antes de pedir el alta (Garmin la lee), así
+ * que habla de Garmin como algo que llegará («cuando esté disponible»), sin
+ * prometer una conexión que la app aún no ofrece. Se publica cuando no quede
+ * ningún corchete en `lib/legal/titular.ts`. Diseño en
+ * `entrenos-online/docs/specs/apis-integracion/garmin/`.
+ *
+ * Strava salió del producto el 24-oct-2026 (su política prohíbe enseñar los
+ * datos al entrenador, cachearlos más de 7 días y usarlos con IA): aquí no se
+ * nombra como fuente.
  */
 
 export const metadata: Metadata = {
@@ -26,11 +46,14 @@ export const metadata: Metadata = {
     "Qué datos trata Entrenos, para qué, quién los ve y cómo ejercer tus derechos.",
 };
 
-/** Correo de contacto para todo lo relacionado con los datos (dado por el dueño, 20-oct-2026). */
-const CONTACTO = "miguelbenito2003@gmail.com";
+/*
+ * Quién es quién (entrenador, titular, contacto) vive en `lib/legal/titular.ts`
+ * y en ningún otro sitio: lo comparten esta página, los términos y el
+ * consentimiento de salud del alta.
+ */
 
 /** Fecha de la última revisión del texto. */
-const ACTUALIZADA = "21 de agosto de 2026";
+const ACTUALIZADA = "[fecha de publicación]";
 
 export default function PrivacidadPage() {
   return (
@@ -135,14 +158,28 @@ export default function PrivacidadPage() {
           Entrenos es una plataforma de entrenamiento de triatlón con dos
           aplicaciones: una que usa tu entrenador para planificar tu temporada y
           esta, la tuya, donde ves tus entrenos y se recoge lo que haces. Esta
-          política vale para las dos.
+          política vale para las dos. Si eres entrenador, de ti se tratan tu
+          nombre, tu correo y lo que escribes en la plataforma, con los mismos
+          proveedores y derechos que se describen aquí. El uso de las dos
+          aplicaciones se rige por los{" "}
+          <Link href="/terminos" className="underline underline-offset-2">
+            términos de uso
+          </Link>
+          .
         </p>
 
         <Seccion n={1} titulo="Quién trata tus datos">
           <p>
-            El responsable es tu entrenador, que usa
-            esta plataforma para entrenarte. Para cualquier cosa relacionada con tus
-            datos, escríbele a <strong>{CONTACTO}</strong>.
+            El responsable es tu entrenador, <strong>{RESPONSABLE_NOMBRE}</strong>,
+            que usa esta plataforma para entrenarte. Para cualquier cosa relacionada
+            con tus datos, escribe a <strong>{CONTACTO}</strong>.
+          </p>
+          <p>
+            La plataforma la operan <strong>{OPERADOR_NOMBRE}</strong> ({OPERADOR_MARCA}),
+            que tratan los datos por encargo de tu entrenador, solo para prestarle este
+            servicio y con un contrato de encargo del tratamiento firmado con él. Hoy
+            Entrenos es <strong>gratuito y sin ánimo de lucro</strong>: nadie paga
+            por usarlo y tus datos no se usan para ganar dinero.
           </p>
         </Seccion>
 
@@ -167,6 +204,11 @@ export default function PrivacidadPage() {
             que="Entrenamiento y actividad"
             detalle="Los entrenos que te asignan y los que ejecutas: duración, distancia, ritmo, potencia, frecuencia cardiaca, cadencia, calorías, vueltas y la ruta GPS cuando la actividad la trae."
             para="Seguir tu progreso, medir tu carga y comparar lo planificado con lo hecho."
+          />
+          <Dato
+            que="Datos de Garmin Connect"
+            detalle="Cuando la conexión directa esté disponible y conectes tu cuenta de Garmin: tus actividades (resumen, vueltas, pulso, potencia, ritmo, cadencia, la ruta GPS y el fichero .FIT original que genera tu reloj). No se piden tus datos de salud diarios (sueño, estrés, variabilidad cardiaca)."
+            para="Que tu entrenador vea lo que haces sin que tengas que subir nada, y comparar lo planificado con lo hecho."
           />
           <Dato
             que="Ubicación"
@@ -194,15 +236,45 @@ export default function PrivacidadPage() {
             especial y se tratan <strong>solo con tu consentimiento explícito</strong>:
             puedes retirarlo cuando quieras, y entonces se dejan de usar.
           </p>
+          <p>
+            Si tienes <strong>menos de 14 años</strong>, los consentimientos los da
+            tu madre, padre o tutor, y es a ellos a quien se dirige esta política.
+          </p>
         </Seccion>
 
         <Seccion n={3} titulo="De dónde salen">
           <p>
             Los introduces tú o tu entrenador, o llegan de las plataformas que{" "}
-            <strong>tú</strong> conectas: Strava e intervals.icu, que a su vez recoge
-            de Garmin, COROS, Wahoo, Polar, Suunto o Zwift si los tienes enlazados
-            allí. Nada se conecta sin que lo autorices y puedes desconectarlo cuando
-            quieras desde <Link href="/ajustes" className="underline underline-offset-2">Ajustes</Link>.
+            <strong>tú</strong> conectas: hoy, <strong>intervals.icu</strong> (que a
+            su vez recoge de Garmin, COROS, Wahoo, Polar, Suunto o Zwift si los tienes
+            enlazados allí) y, cuando esté disponible, <strong>Garmin Connect</strong>{" "}
+            directamente. Nada se conecta sin que lo autorices y puedes desconectarlo
+            cuando quieras desde{" "}
+            <Link href="/integraciones" className="underline underline-offset-2">
+              Integraciones
+            </Link>
+            .
+          </p>
+          <p>
+            Para no empezar de cero, tu entrenador también puede{" "}
+            <strong>importar tu histórico de TrainingPeaks</strong> (los ficheros que
+            se exportan desde allí): lo que entrenaste y lo que tenías planificado.
+          </p>
+          <p>
+            Cuando conectes Garmin, los entrenos que te pone tu entrenador{" "}
+            <strong>se envían a tu calendario de Garmin Connect</strong> para que
+            lleguen a tu reloj: nombre, fecha, deporte y sus pasos con las zonas o
+            ritmos objetivo. Antes del primer envío se te pide permiso expreso. Lo
+            que llega a Garmin lo trata Garmin según su propia{" "}
+            <a
+              href="https://www.garmin.com/privacy/connect"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline underline-offset-2"
+            >
+              política de privacidad de Garmin Connect
+            </a>
+            .
           </p>
         </Seccion>
 
@@ -210,11 +282,45 @@ export default function PrivacidadPage() {
           <p>
             Tu entrenador, y nadie más. No se venden, no se ceden con fines
             publicitarios y no se usan para entrenar modelos de inteligencia
-            artificial.
+            artificial. Lo que llega de Garmin no se reenvía a ninguna otra
+            plataforma (ni a intervals.icu ni a nadie, ni por ninguna API), y en
+            la app se muestra siempre señalando que viene de Garmin.
           </p>
         </Seccion>
 
-        <Seccion n={5} titulo="Proveedores necesarios para que esto funcione">
+        <Seccion n={5} titulo="Inteligencia artificial: qué hace y cuándo">
+          <p>
+            Tu entrenador tiene un asistente de inteligencia artificial (el
+            «copiloto») que le ayuda a preparar, revisar y explicar tus sesiones.
+            Para eso puede leer tu perfil deportivo, tu plan y un{" "}
+            <strong>resumen de lo que has entrenado</strong>: duración, distancia,
+            carga, pulso, potencia o ritmo medios y cómo te fue. No toma decisiones
+            por su cuenta: propone, y quien decide es tu entrenador.
+          </p>
+          <p>
+            Lo hace con el modelo de lenguaje de <strong>OpenAI</strong>, a través de
+            su API, que según sus condiciones no usa esos datos para entrenar sus
+            modelos. Nosotros tampoco entrenamos ningún modelo con tus datos.
+          </p>
+          <p>
+            <strong>Los datos que vienen de Garmin solo entran en la inteligencia
+            artificial si das tu consentimiento explícito</strong>, aparte del de
+            conectar la cuenta. Se te pregunta al conectar Garmin; puedes decir que
+            no y la conexión funciona igual, y puedes retirarlo en cualquier momento
+            desde{" "}
+            <Link href="/integraciones" className="underline underline-offset-2">
+              Integraciones
+            </Link>
+            . Si lo retiras, el copiloto deja de recibir tus datos de Garmin desde ese
+            momento.
+          </p>
+          <p>
+            Si cambia lo que hace la inteligencia artificial con tus datos, esta
+            sección se actualiza y se te vuelve a pedir el consentimiento.
+          </p>
+        </Seccion>
+
+        <Seccion n={6} titulo="Proveedores necesarios para que esto funcione">
           <ul className="flex list-disc flex-col gap-1.5 pl-5">
             <li>
               <strong>Supabase</strong> — base de datos y sistema de cuentas.
@@ -232,13 +338,19 @@ export default function PrivacidadPage() {
               plan en su calendario (y que baje a tu reloj) y leer tus actividades.
             </li>
             <li>
-              <strong>Strava</strong> — si conectas tu cuenta: para leer tus
-              actividades.
+              <strong>Garmin</strong> — cuando esté disponible y conectes tu cuenta:
+              nos envía tus
+              actividades y recibe los entrenos que te asigna tu entrenador.
             </li>
             <li>
               <strong>Open-Meteo</strong> y <strong>OpenStreetMap</strong> —
               meteorología e instalaciones deportivas. Reciben una coordenada, nunca
               quién eres.
+            </li>
+            <li>
+              <strong>CARTO</strong>, <strong>BRouter</strong> e{" "}
+              <strong>IGN</strong> — los mapas, las rutas y su desnivel. Reciben la
+              zona del mapa o los puntos de la ruta, nunca quién eres.
             </li>
           </ul>
           <p className="pt-2">
@@ -248,7 +360,7 @@ export default function PrivacidadPage() {
           </p>
         </Seccion>
 
-        <Seccion n={6} titulo="Cuánto tiempo se conservan">
+        <Seccion n={7} titulo="Cuánto tiempo se conservan">
           <p>
             Mientras seas atleta de tu entrenador, y después el tiempo necesario para
             mantener tu histórico deportivo. Si dejas la relación y pides que se
@@ -256,7 +368,7 @@ export default function PrivacidadPage() {
           </p>
         </Seccion>
 
-        <Seccion n={7} titulo="Tus derechos">
+        <Seccion n={8} titulo="Tus derechos">
           <p>
             Puedes pedir acceso a tus datos, corregirlos, borrarlos, oponerte a su
             tratamiento, limitarlo o llevártelos a otro sitio. Para ejercerlos,
@@ -274,45 +386,53 @@ export default function PrivacidadPage() {
           </p>
         </Seccion>
 
-        <Seccion n={8} titulo="Desconectar una plataforma">
+        <Seccion n={9} titulo="Desconectar una plataforma">
           <p>
-            En <Link href="/ajustes" className="underline underline-offset-2">Ajustes</Link>{" "}
-            puedes retirar el permiso de intervals.icu o de Strava cuando quieras.
-            Retirarlo corta la entrada de datos nuevos; lo ya traído se borra si lo
-            pides.
+            En{" "}
+            <Link href="/integraciones" className="underline underline-offset-2">
+              Integraciones
+            </Link>{" "}
+            puedes retirar el permiso de intervals.icu (y el de Garmin, cuando esté)
+            cuando quieras; el de Garmin, también desde la propia Garmin Connect.
+            Retirarlo corta la entrada de datos nuevos y el envío de entrenos. Al
+            desconectar Garmin eliges si tu entrenador conserva tu historial de
+            actividades de Garmin o si se borra; si eliges borrarlo, se borra en un
+            plazo máximo de 30 días, ficheros .FIT incluidos.
           </p>
         </Seccion>
 
-        <Seccion n={9} titulo="Cambios en esta política">
+        <Seccion n={10} titulo="Cookies y almacenamiento en tu dispositivo">
+          <p>
+            La app del atleta solo usa lo técnico imprescindible: la cookie de tu
+            sesión y, mientras rellenas el alta, un borrador guardado en tu propio
+            navegador para que no lo pierdas. No hay cookies de publicidad ni de
+            analítica. La app del entrenador mide visitas de forma agregada con la
+            analítica de Vercel, que no usa cookies ni identifica a nadie.
+          </p>
+        </Seccion>
+
+        <Seccion n={11} titulo="Seguridad">
+          <p>
+            Los datos viajan cifrados, cada persona solo puede leer lo suyo (tu
+            entrenador, lo de sus atletas) y las credenciales de las plataformas
+            conectadas no se muestran nunca. Si hubiera una brecha que pusiera en
+            riesgo tus datos, se te avisaría y se comunicaría a la Agencia Española de
+            Protección de Datos en los plazos que marca la ley.
+          </p>
+        </Seccion>
+
+        <Seccion n={12} titulo="Cambios en esta política">
           <p>
             Si cambia algo importante se avisa dentro de la app, y aquí siempre está
             la fecha de la última revisión.
           </p>
         </Seccion>
+        <p className="pt-2 text-xs text-[color:var(--color-fg-subtle)]">
+          Garmin y Garmin Connect son marcas de Garmin Ltd. o sus filiales.
+        </p>
         </div>
       </Prose>
     </Page>
-  );
-}
-
-function Seccion({
-  n,
-  titulo,
-  children,
-}: {
-  n: number;
-  titulo: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <section className="flex flex-col gap-2">
-      <h2 className="text-base font-semibold text-[color:var(--color-fg)]">
-        {n}. {titulo}
-      </h2>
-      <div className="flex flex-col gap-2 text-sm leading-relaxed text-[color:var(--color-fg-muted)]">
-        {children}
-      </div>
-    </section>
   );
 }
 
