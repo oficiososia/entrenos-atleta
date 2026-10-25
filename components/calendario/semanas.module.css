@@ -91,6 +91,11 @@
 
 .semana[data-plegada] .resumen {
   border-bottom: 0;
+  /* Plegada, la franja gris del resumen era toda la semana: una columna de
+   * bloques grises, uno por semana, compitiendo con la que está abierta. Sin
+   * ella las plegadas se leen como filas de un índice y la abierta —con su
+   * resumen en gris— es la única que pesa. */
+  background: transparent;
 }
 
 /* ────────────────────────────────────────────────────  Columna «Semana» */

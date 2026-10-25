@@ -91,6 +91,9 @@
   flex-direction: column;
   gap: 1px;
   min-width: 0;
+  /* 14 + 6 = 20px bajo el título: el título cierra un bloque y la tira
+   * empieza otro; con los 14 del resto parecía la primera fila de la tira. */
+  margin-bottom: 6px;
 }
 
 .kicker {

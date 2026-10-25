@@ -38,28 +38,6 @@ export function HoySkeleton() {
           <Skeleton className="mt-1 h-7 w-44" />
         </div>
 
-        {/* Esta semana */}
-        <section className={styles.weekCard}>
-          <div className={styles.weekTop}>
-            <Skeleton className="h-5 w-40" />
-            <Skeleton className="h-4 w-20" />
-          </div>
-          <div className={styles.kpis}>
-            {Array.from({ length: 4 }, (_, i) => (
-              <Skeleton key={i} className="h-4 w-20" />
-            ))}
-          </div>
-          <div className={styles.tssBox}>
-            <Skeleton className="h-4 w-48" />
-            <div className={styles.tssTrack} />
-          </div>
-          <div className={styles.segments}>
-            {Array.from({ length: 5 }, (_, i) => (
-              <Skeleton key={i} className="h-2 flex-1 rounded-full" />
-            ))}
-          </div>
-        </section>
-
         {/* Tira de días */}
         <div className={styles.skelStrip}>
           {Array.from({ length: 7 }, (_, i) => (
@@ -73,8 +51,8 @@ export function HoySkeleton() {
         </div>
 
         {/* Hero */}
+        {/* Sin el rótulo «En foco»: con el día de hoy en foco ya no se pinta. */}
         <div>
-          <Skeleton className="mb-[9px] h-3 w-28" />
           <div className={styles.hero}>
             <div className={styles.heroTop}>
               <Skeleton className="size-7 rounded-[9px]" />
@@ -99,6 +77,28 @@ export function HoySkeleton() {
             </div>
           </div>
         </div>
+
+        {/* Esta semana: desde el 25-oct va tras el entreno, como en la pantalla */}
+        <section className={styles.weekCard}>
+          <div className={styles.weekTop}>
+            <Skeleton className="h-5 w-40" />
+            <Skeleton className="h-4 w-20" />
+          </div>
+          <div className={styles.kpis}>
+            {Array.from({ length: 4 }, (_, i) => (
+              <Skeleton key={i} className="h-4 w-20" />
+            ))}
+          </div>
+          <div className={styles.tssBox}>
+            <Skeleton className="h-4 w-48" />
+            <div className={styles.tssTrack} />
+          </div>
+          <div className={styles.segments}>
+            {Array.from({ length: 5 }, (_, i) => (
+              <Skeleton key={i} className="h-2 flex-1 rounded-full" />
+            ))}
+          </div>
+        </section>
 
         {/* Resto de la semana */}
         <div>

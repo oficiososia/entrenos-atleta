@@ -130,12 +130,17 @@ export function HoyScreen({
   }, [toast]);
 
   /**
-   * LA MITAD QUE MANDA. El entreno del día, con la semana en curso encima
-   * («Esta semana» y la tira de siete) y sus dos franjas debajo.
+   * LA MITAD QUE MANDA. El entreno del día, con la tira de siete días encima
+   * —que es su selector— y sus franjas debajo.
+   *
+   * «Esta semana» (el resumen con kpis y TSS) bajó el 25-oct a la mitad que
+   * acompaña, encabezando «Toda la semana». Antes iba lo primero, y en el
+   * móvil el entreno de hoy empezaba a ~520px: lo primero que se leía era un
+   * «0 min de 5h 5min», no lo que toca hacer. Ahora, tras el título, va la
+   * tira y justo debajo el entreno.
    */
   const principal = (
     <div className={styles.col}>
-      <WeekCard view={view} />
       <DayStrip view={view} />
 
       {view.hero ? (
@@ -178,12 +183,13 @@ export function HoyScreen({
   );
 
   /**
-   * LA MITAD QUE ACOMPAÑA. «Toda la semana» —la lista con el cumplimiento de
-   * cada sesión— y la carga de 28 días, que llega como `children` desde el
+   * LA MITAD QUE ACOMPAÑA. «Esta semana» (el resumen), «Toda la semana» —la
+   * lista con el cumplimiento de cada sesión— y la carga de 28 días, que llega como `children` desde el
    * servidor.
    */
   const acompanante = (
     <div className={styles.col}>
+      <WeekCard view={view} />
       <RestOfWeek items={view.rest} />
       {/* Y lo que QUEDA de la semana de la tira (de hoy al domingo): lo pasado
           no tiene nada que hacer en el reloj. */}
@@ -457,17 +463,21 @@ function FocusBlock({
 
   return (
     <div>
-      <div className={styles.focusRow}>
-        <span className={styles.focusLabel}>
-          En foco · {view.focusLabel}
-        </span>
-        {!view.focusIsToday && (
+      {/* «En foco · …» solo cuando el día en foco NO es hoy, que es cuando
+          hace falta decirlo (y ofrecer la vuelta). Siendo hoy, la propia
+          tarjeta ya lo dice arriba («Hoy · domingo 25 oct») y el rótulo era
+          la misma fecha dos veces seguidas. */}
+      {!view.focusIsToday && (
+        <div className={styles.focusRow}>
+          <span className={styles.focusLabel}>
+            En foco · {view.focusLabel}
+          </span>
           <Link href="/" scroll={false} className={styles.backToToday}>
             <ArrowLeft className="size-3.5" aria-hidden />
             Volver a hoy
           </Link>
-        )}
-      </div>
+        </div>
+      )}
 
       <article
         className={styles.hero}
@@ -667,17 +677,21 @@ function FocusBlock({
 function RestDay({ view }: { view: HoyView }) {
   return (
     <div>
-      <div className={styles.focusRow}>
-        <span className={styles.focusLabel}>
-          En foco · {view.focusLabel}
-        </span>
-        {!view.focusIsToday && (
+      {/* «En foco · …» solo cuando el día en foco NO es hoy, que es cuando
+          hace falta decirlo (y ofrecer la vuelta). Siendo hoy, la propia
+          tarjeta ya lo dice arriba («Hoy · domingo 25 oct») y el rótulo era
+          la misma fecha dos veces seguidas. */}
+      {!view.focusIsToday && (
+        <div className={styles.focusRow}>
+          <span className={styles.focusLabel}>
+            En foco · {view.focusLabel}
+          </span>
           <Link href="/" scroll={false} className={styles.backToToday}>
             <ArrowLeft className="size-3.5" aria-hidden />
             Volver a hoy
           </Link>
-        )}
-      </div>
+        </div>
+      )}
 
       <section className={styles.restDay}>
         <span className={styles.restIcon}>
