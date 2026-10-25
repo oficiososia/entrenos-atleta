@@ -17,6 +17,7 @@ import { formatNumber } from "@/lib/format";
 import { SportIcon } from "@/components/icons/sport";
 
 import { COMPLIANCE_SWATCH } from "./compliance";
+import { SemanaPlegable } from "./semana-plegable";
 import { MONTH_NAMES, WEEKDAYS } from "./labels";
 import styles from "./semanas.module.css";
 
@@ -370,11 +371,11 @@ export function Semanas({
         </span>
       </div>
       {visibles.map((row) => (
-        <section
+        <SemanaPlegable
           key={row[0]}
-          className={styles.semana}
-          aria-label={`Semana del ${fechaCorta(row[0])} al ${fechaCorta(row[6])}`}
-          data-lunes={row[0]}
+          abierta={row[0] <= todayIso && todayIso <= row[6]}
+          etiqueta={`Semana del ${fechaCorta(row[0])} al ${fechaCorta(row[6])}`}
+          lunes={row[0]}
         >
           <ColumnaSemana dias={row} porFecha={days} hoy={todayIso} forma={forma} />
           <ol className={styles.dias}>
@@ -389,7 +390,7 @@ export function Semanas({
               />
             ))}
           </ol>
-        </section>
+        </SemanaPlegable>
       ))}
     </div>
   );

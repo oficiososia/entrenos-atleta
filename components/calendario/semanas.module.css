@@ -24,6 +24,7 @@
 
 /* ───────────────────────────────────────────────────────────  La semana */
 .semana {
+  position: relative;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -43,6 +44,53 @@
   50% {
     opacity: 0.55;
   }
+}
+
+/*
+ * La flecha de plegar (`semana-plegable.tsx`): un botón transparente sobre la
+ * franja de la cabecera, con la flecha a la derecha. Plegada, la semana deja
+ * a la vista solo su cabecera (número, fechas, sesiones).
+ */
+.plegar {
+  position: absolute;
+  inset: 0 0 auto 0;
+  z-index: 1;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  min-height: var(--touch);
+  height: 64px;
+  padding: 12px;
+  border: 0;
+  background: transparent;
+  color: var(--color-fg-muted);
+  cursor: pointer;
+}
+
+.plegar:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: -2px;
+  border-radius: var(--radius-lg);
+}
+
+.plegarIcono {
+  width: 20px;
+  height: 20px;
+  transition: transform 0.15s ease;
+}
+
+.semana[data-plegada] .plegarIcono {
+  transform: rotate(-90deg);
+}
+
+.semana[data-plegada] .forma,
+.semana[data-plegada] .filas,
+.semana[data-plegada] .dias {
+  display: none;
+}
+
+.semana[data-plegada] .resumen {
+  border-bottom: 0;
 }
 
 /* ────────────────────────────────────────────────────  Columna «Semana» */
@@ -435,6 +483,20 @@
 
 /* ────────────────────────────────────────  Escritorio: la fila del entrenador */
 @media (min-width: 1024px) {
+  /* En escritorio la semana es una fila y se ve siempre entera. */
+  .plegar {
+    display: none;
+  }
+
+  .semana[data-plegada] .forma,
+  .semana[data-plegada] .dias {
+    display: grid;
+  }
+
+  .semana[data-plegada] .filas {
+    display: grid;
+  }
+
   .semanas {
     --col-semana: minmax(10rem, 12rem);
     gap: 8px;
