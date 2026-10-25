@@ -48,7 +48,8 @@ export interface ListItem {
   durationLabel: string;
   distanceLabel: string;
   discipline: AthleteAssignment["discipline_code"];
-  /** Color de cumplimiento — el filete izquierdo de la tarjeta. */
+  /** Color de cumplimiento. Era el filete izquierdo de la fila; desde el
+   *  rediseño premium la fila no lo pinta (lo dice su etiqueta de estado). */
   accent: string;
   complianceKind: AthleteAssignment["compliance"]["kind"];
   compliancePct: number | null;

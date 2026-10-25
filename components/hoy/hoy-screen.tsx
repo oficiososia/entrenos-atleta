@@ -12,7 +12,6 @@ import {
   Mountain,
   RotateCcw,
   SkipForward,
-  Target,
   TrendingDown,
   TrendingUp,
   Zap,
@@ -426,7 +425,13 @@ function SportTile({
   discipline: AthleteAssignment["discipline_code"];
   size?: number;
 }) {
+  // El icono de la disciplina, SUELTO y en su color (un dato). Hasta el
+  // rediseño premium iba dentro de un cuadradito tintado al 14 %: en una
+  // lista de seis filas eran seis cuadraditos de colores, el patrón de
+  // «interfaz generada». `size` sigue siendo la caja que ocupa, para que la
+  // alineación de las filas no cambie.
   const color = disciplineColor(discipline);
+  const icon = { width: size * 0.64, height: size * 0.64 };
   return (
     <span
       aria-hidden
@@ -437,19 +442,10 @@ function SportTile({
         flexShrink: 0,
         width: size,
         height: size,
-        borderRadius: size > 30 ? 10 : 9,
-        background: `color-mix(in srgb, ${color} 14%, transparent)`,
         color,
       }}
     >
-      {discipline ? (
-        <SportIcon
-          discipline={discipline}
-          style={{ width: size * 0.54, height: size * 0.54 }}
-        />
-      ) : (
-        <Activity style={{ width: size * 0.54, height: size * 0.54 }} />
-      )}
+      {discipline ? <SportIcon discipline={discipline} style={icon} /> : <Activity style={icon} />}
     </span>
   );
 }
@@ -471,7 +467,6 @@ function FocusBlock({
     <div>
       <div className={styles.focusRow}>
         <span className={styles.focusLabel}>
-          <Target className="size-[13px]" aria-hidden />
           En foco · {view.focusLabel}
         </span>
         {!view.focusIsToday && (
@@ -488,7 +483,6 @@ function FocusBlock({
           { "--disc": disciplineColor(hero.discipline) } as React.CSSProperties
         }
       >
-        <span className={styles.heroGlow} aria-hidden />
         <div className={styles.heroInner}>
           <div className={styles.heroTop}>
             <SportTile discipline={hero.discipline} />
@@ -703,7 +697,6 @@ function RestDay({ view }: { view: HoyView }) {
     <div>
       <div className={styles.focusRow}>
         <span className={styles.focusLabel}>
-          <Target className="size-[13px]" aria-hidden />
           En foco · {view.focusLabel}
         </span>
         {!view.focusIsToday && (
@@ -746,7 +739,6 @@ function RestOfWeek({ items }: { items: ListItem[] }) {
             key={a.id}
             href={`/calendario/dia/${a.iso}`}
             className={styles.row}
-            style={{ ["--accent" as string]: a.accent }}
           >
             <SportTile discipline={a.discipline} size={32} />
             <span className={styles.rowMain}>

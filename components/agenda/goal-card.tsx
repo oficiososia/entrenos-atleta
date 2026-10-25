@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Trophy } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { eventCountdownLabel } from "@/lib/athlete/agenda";
@@ -54,38 +54,34 @@ export function GoalCard({ nextA, todayIso }: GoalCardProps) {
   return (
     <Link
       href="/objetivos"
-      className="group block rounded-xl border border-[color:var(--color-brand)]/30 bg-[color:var(--color-brand-soft)] p-4 shadow-sm transition-colors hover:border-[color:var(--color-brand)]/50 sm:p-5"
+      className="group flex items-center gap-4 rounded-xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-4 transition-colors hover:border-[color:var(--color-fg-subtle)] sm:p-5"
       aria-label={`Próxima carrera A: ${nextA.name}, ${countdown}`}
     >
-      <div className="flex items-start gap-3">
-        <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-[color:var(--color-brand)] text-white shadow-sm">
-          <Trophy className="size-5" aria-hidden />
+      {/* Rediseño premium (25-oct): fuera el fondo violeta, la sombra y el
+          trofeo blanco sobre cuadrado violeta. La jerarquía la hace la letra:
+          rótulo pequeño, nombre grande, cuenta atrás en tinta plena. */}
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge tone="danger">A</Badge>
+          <span className="text-[length:var(--fs-1)] font-semibold uppercase tracking-[0.08em] text-[color:var(--color-fg-subtle)]">
+            Carrera objetivo
+          </span>
         </div>
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge tone="danger">A</Badge>
-            <span className="text-[11px] font-medium uppercase tracking-wide text-[color:var(--color-brand)]">
-              Carrera objetivo
-            </span>
-          </div>
-          <h2 className="truncate text-lg font-semibold text-[color:var(--color-fg)] sm:text-xl">
-            {nextA.name}
-          </h2>
-          <p className="text-sm text-[color:var(--color-fg-muted)]">
-            <span className="font-semibold text-[color:var(--color-fg)]">
-              {countdown}
-            </span>{" "}
-            · {dateLabel}
-            {nextA.sport && ` · ${SPORT_LABEL[nextA.sport]}`}
-          </p>
-        </div>
-        <span
-          className="self-center text-sm text-[color:var(--color-brand)] opacity-60 transition-opacity group-hover:opacity-100"
-          aria-hidden
-        >
-          →
-        </span>
+        <h2 className="truncate text-[length:var(--fs-6)] font-semibold text-[color:var(--color-fg)]">
+          {nextA.name}
+        </h2>
+        <p className="text-[length:var(--fs-3)] tabular-nums text-[color:var(--color-fg-muted)]">
+          <span className="font-semibold text-[color:var(--color-fg)]">
+            {countdown}
+          </span>{" "}
+          · {dateLabel}
+          {nextA.sport && ` · ${SPORT_LABEL[nextA.sport]}`}
+        </p>
       </div>
+      <ChevronRight
+        className="size-4 shrink-0 text-[color:var(--color-fg-subtle)] transition-colors group-hover:text-[color:var(--color-fg)]"
+        aria-hidden
+      />
     </Link>
   );
 }

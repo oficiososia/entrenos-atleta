@@ -114,7 +114,6 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-xl);
   background: var(--color-surface);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
 }
 
 .weekTop {
@@ -194,10 +193,8 @@
 
 .tssBox {
   margin-top: 12px;
-  padding: 10px 12px;
-  background: var(--color-surface-2);
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-md);
+  padding-top: 10px;
+  border-top: 1px solid var(--color-border-subtle);
 }
 
 .tssLine {
@@ -219,31 +216,32 @@
 
 .tssTrack {
   margin-top: 8px;
-  height: 6px;
+  height: 4px;
   background: var(--color-border-subtle);
-  border-radius: 999px;
+  border-radius: 1px;
   overflow: hidden;
 }
 
 .tssFill {
   display: block;
   height: 100%;
-  border-radius: 999px;
+  border-radius: 1px;
   background: var(--color-brand);
 }
 
 .segments {
   display: flex;
   align-items: center;
-  gap: 3px;
-  height: 8px;
+  gap: 2px;
+  height: 4px;
   margin-top: 12px;
 }
 
+/* 4px y casi rectos (eran 8px y píldora): una regla de datos, no un botón. */
 .segment {
   flex: 1;
-  height: 8px;
-  border-radius: 999px;
+  height: 4px;
+  border-radius: 1px;
 }
 
 /* ──────────────────────────────────────────────────────────  Tira de días */
@@ -293,7 +291,9 @@
   padding: 7px 2px 6px;
   border: 1px solid transparent;
   border-radius: var(--radius-lg);
-  background: var(--color-surface-2);
+  /* Sin fondo desde el rediseño premium: siete cajas grises en fila eran
+   * siete «tarjetas» más. La celda se dibuja solo cuando está en foco. */
+  background: transparent;
   font-family: inherit;
   text-decoration: none;
   color: inherit;
@@ -302,8 +302,8 @@
 }
 
 .dayOn {
-  border-color: var(--color-brand);
-  background: var(--color-brand-soft);
+  border-color: var(--color-border);
+  background: var(--color-surface);
 }
 
 .dayWd {
@@ -315,12 +315,11 @@
 }
 
 /**
- * El día SELECCIONADO cambia el sustrato: `--color-brand-soft` sobre
- * `--color-bg` oscurece el fondo lo justo para que `--color-fg-subtle` caiga a
- * 4.31:1 en tema claro (medido), por debajo de AA. Sube un nivel de la
- * jerarquía de texto solo en ese estado: 6.31:1. Es el mismo error de método
- * que ya arregló `--color-fg-subtle` en su día — medir contra UNA superficie
- * y olvidar que el tinte desplaza el fondo real.
+ * El día SELECCIONADO sube un nivel de la jerarquía de texto: con el
+ * sustrato de antes (un tinte de marca) `--color-fg-subtle` caía por debajo
+ * de AA. Hoy el sustrato es `--color-surface` y ya pasaría (5.69:1), pero el
+ * salto de tinta es además la segunda señal de «en foco», sin depender del
+ * borde.
  */
 .dayOn .dayWd {
   color: var(--color-fg-muted);
@@ -361,8 +360,8 @@
 }
 
 .dayBar {
-  width: 8px;
-  border-radius: 999px 999px 2px 2px;
+  width: 6px;
+  border-radius: 2px 2px 1px 1px;
 }
 
 .dayDur {
@@ -390,7 +389,7 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
   white-space: nowrap;
-  color: var(--color-brand-text);
+  color: var(--color-fg-muted);
 }
 
 /** «Volver a hoy» cuando hay un `?day=` puesto. 44px de área pulsable. */
@@ -414,23 +413,10 @@
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-xl);
-  box-shadow: 0 4px 14px rgb(0 0 0 / 0.06);
-}
-
-/* El resplandor de disciplina del prototipo. Decorativo: no lleva
- * información que no esté también en el icono. */
-.heroGlow {
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: 70%;
-  height: 150px;
-  pointer-events: none;
-  background: radial-gradient(
-    120% 120% at 100% 0%,
-    color-mix(in srgb, var(--disc) 15%, transparent),
-    transparent 70%
-  );
+  /* La disciplina se dice con un filete de 2px arriba en su color — un dato,
+   * no un adorno. Hasta el 25-oct aquí había sombra y un resplandor radial
+   * del color de la disciplina («heroGlow»), puro decorado. */
+  box-shadow: inset 0 2px 0 var(--disc);
 }
 
 .heroInner {
@@ -453,7 +439,7 @@
 }
 
 .heroTitle {
-  margin: 12px 0 0;
+  margin: 14px 0 0;
   font-size: var(--fs-8);
   font-weight: 700;
   letter-spacing: -0.025em;
@@ -496,9 +482,10 @@
 }
 
 .targetValue {
-  font-size: var(--fs-6);
-  font-weight: 700;
-  letter-spacing: -0.01em;
+  font-size: var(--fs-7);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
 }
 
 /**
@@ -531,9 +518,9 @@
 
 .stepDot {
   flex-shrink: 0;
-  width: 9px;
-  height: 9px;
-  border-radius: 3px;
+  width: 3px;
+  height: 14px;
+  border-radius: 1px;
 }
 
 .stepReps {
@@ -656,9 +643,9 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 4px 9px;
-  border: 1px solid var(--color-border);
-  border-radius: 999px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: var(--radius-sm);
   background: var(--color-surface-2);
   font-size: var(--fs-2);
   font-weight: 600;
@@ -684,10 +671,20 @@
   color: var(--color-fg-subtle);
 }
 
+/* «Toda la semana» es UNA lista con filetes (rediseño premium), no seis
+ * tarjetas con borde, sombra y filete de color a la izquierda. El estado de
+ * cumplimiento ya lo dice la etiqueta de cada fila; el filete lo repetía. */
 .list {
   display: flex;
   flex-direction: column;
-  gap: 9px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+  overflow: hidden;
+}
+
+.list > * + * {
+  border-top: 1px solid var(--color-border-subtle);
 }
 
 .row {
@@ -696,13 +693,10 @@
   gap: 11px;
   width: 100%;
   min-height: 60px;
-  padding: 11px 12px;
+  padding: 12px 14px;
   text-align: left;
-  border: 1px solid var(--color-border);
-  border-left: 3px solid var(--accent);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
+  border: 0;
+  background: transparent;
   font-family: inherit;
   text-decoration: none;
   color: inherit;
@@ -767,7 +761,7 @@
   align-items: center;
   gap: 6px;
   padding: 26px 20px;
-  border: 1px dashed var(--color-border);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-xl);
   background: var(--color-surface);
   text-align: center;
@@ -780,9 +774,7 @@
   width: 44px;
   height: 44px;
   margin-bottom: 2px;
-  border-radius: 999px;
-  background: var(--color-surface-2);
-  color: var(--color-fg-muted);
+  color: var(--color-fg-subtle);
 }
 
 .restTitle {
@@ -949,7 +941,8 @@
   border-radius: 9px;
   background: var(--color-surface-2);
   color: var(--color-fg-muted);
-  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-family: inherit;
+  font-variant-numeric: tabular-nums;
   font-size: var(--fs-4);
   font-weight: 600;
   cursor: pointer;
@@ -1001,7 +994,7 @@
 
 .feelingInput:checked + .feeling {
   border-color: var(--color-brand);
-  background: var(--color-brand-soft);
+  background: var(--color-surface);
 }
 
 .feelingInput:focus-visible + .feeling {
@@ -1121,7 +1114,6 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-xl);
   background: var(--color-surface);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
 }
 
 /**
@@ -1211,9 +1203,9 @@
   align-items: center;
   gap: 12px;
   padding: 13px 14px;
-  border: 1px solid color-mix(in oklab, var(--disc) 30%, transparent);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-xl);
-  background: color-mix(in oklab, var(--disc) 8%, var(--color-surface));
+  background: var(--color-surface);
   text-decoration: none;
   transition: border-color 200ms;
 }
@@ -1229,8 +1221,6 @@
   justify-content: center;
   width: 38px;
   height: 38px;
-  border-radius: var(--radius-lg);
-  background: color-mix(in oklab, var(--disc) 16%, transparent);
   color: var(--disc);
 }
 
@@ -1268,9 +1258,9 @@
   flex-direction: column;
   gap: 8px;
   padding: 13px 14px;
-  border: 1px solid color-mix(in oklab, var(--disc) 30%, transparent);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-xl);
-  background: color-mix(in oklab, var(--disc) 8%, var(--color-surface));
+  background: var(--color-surface);
 }
 
 .dondeEntrenarPregunta {
