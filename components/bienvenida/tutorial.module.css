@@ -1,0 +1,318 @@
+/**
+ * Tutorial de bienvenida (`tutorial.tsx`).
+ *
+ * Móvil: pantalla completa, sobre el fondo de la app, con el botón grande
+ * abajo donde llega el pulgar. Desde 640px: tarjeta centrada de 440px sobre
+ * un velo, como el resto de diálogos de la casa. Sin sombras: el velo y el
+ * borde bastan para separar.
+ *
+ * Todo sale de los tokens de `app/globals.css`; la letra, de la rampa `--fs-*`.
+ */
+
+.dialogo {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: var(--color-bg);
+  color: var(--color-fg);
+  overflow: hidden;
+}
+
+.dialogo[open] {
+  animation: tutorialEntra 0.24s ease-out;
+}
+
+.dialogo::backdrop {
+  background: rgb(0 0 0 / 0.45);
+}
+
+.dialogo:focus {
+  outline: none;
+}
+
+.marco {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: calc(env(safe-area-inset-top, 0px) + 8px) 0 calc(env(safe-area-inset-bottom, 0px) + 20px);
+}
+
+.cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--touch);
+  padding: 0 8px 0 24px;
+}
+
+.contador {
+  color: var(--color-fg-subtle);
+  font-size: var(--fs-3);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.saltar {
+  min-width: var(--touch);
+  min-height: var(--touch);
+  padding: 0 16px;
+  border: none;
+  border-radius: var(--radius-lg);
+  background: transparent;
+  color: var(--color-fg-muted);
+  font-size: var(--fs-4);
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 150ms, color 150ms;
+}
+
+.saltar:hover {
+  background: var(--color-surface-2);
+  color: var(--color-fg);
+}
+
+/* La pista: las cuatro diapositivas en fila, una por pantalla, con imán. */
+.pista {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.pista::-webkit-scrollbar {
+  display: none;
+}
+
+.diapositiva {
+  display: flex;
+  flex: 0 0 100%;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  padding: 0 24px;
+  overflow-y: auto;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
+.dibujo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 150px;
+  margin-bottom: 28px;
+}
+
+.svg {
+  width: 100%;
+  max-width: 260px;
+  height: auto;
+}
+
+.kicker {
+  margin: 0 0 6px;
+  color: var(--color-fg-subtle);
+  font-size: var(--fs-1);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.titulo {
+  margin: 0 0 10px;
+  color: var(--color-fg);
+  font-size: var(--fs-8);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+.texto {
+  margin: 0;
+  color: var(--color-fg-muted);
+  font-size: var(--fs-5);
+  line-height: 1.55;
+}
+
+.texto b {
+  color: var(--color-fg);
+  font-weight: 600;
+}
+
+.leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--color-fg);
+  font-size: var(--fs-4);
+}
+
+.leyenda li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.leyendaPunto {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+}
+
+/* Dibujo del reloj: calendario → intervals.icu → reloj, iconos sueltos. */
+.cadena {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--color-fg-muted);
+}
+
+.cadenaIcono {
+  width: 44px;
+  height: 44px;
+  color: var(--color-fg);
+}
+
+.cadenaFlecha {
+  width: 16px;
+  height: 16px;
+  color: var(--color-fg-subtle);
+}
+
+.cadenaEtiqueta {
+  padding: 6px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-fg);
+  font-size: var(--fs-3);
+  font-weight: 600;
+}
+
+/* Dibujo de Perfil: la lista agrupada de Ajustes, en pequeño. */
+.lista {
+  width: 100%;
+  max-width: 260px;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+}
+
+.fila {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 14px;
+  color: var(--color-fg-subtle);
+  font-size: var(--fs-4);
+}
+
+.fila span {
+  color: var(--color-fg);
+  font-weight: 500;
+}
+
+.fila + .fila {
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.pie {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 16px 16px 0;
+}
+
+.puntos {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+
+.punto,
+.puntoOn {
+  height: 6px;
+  border-radius: 999px;
+  transition: width 200ms, background-color 200ms;
+}
+
+.punto {
+  width: 6px;
+  background: var(--color-border);
+}
+
+.puntoOn {
+  width: 18px;
+  background: var(--color-brand);
+}
+
+.siguiente {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 52px;
+  border: none;
+  border-radius: var(--radius-lg);
+  background: var(--color-brand-solid);
+  color: var(--color-brand-fg);
+  font-size: var(--fs-5);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 150ms;
+}
+
+.siguiente:hover {
+  background: var(--color-brand-solid-hover);
+}
+
+.saltar:focus-visible,
+.siguiente:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+}
+
+@keyframes tutorialEntra {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Tablet y escritorio: tarjeta centrada sobre el velo. */
+@media (min-width: 640px) {
+  .dialogo {
+    inset: 0;
+    width: min(440px, calc(100% - 48px));
+    height: min(640px, calc(100dvh - 48px));
+    margin: auto;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-xl);
+    background: var(--color-surface);
+  }
+
+  .marco {
+    padding: 8px 0 24px;
+  }
+
+  .pie {
+    padding: 16px 24px 0;
+  }
+}

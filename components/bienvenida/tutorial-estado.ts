@@ -1,0 +1,91 @@
+/**
+ * El estado del tutorial de bienvenida: si ya lo vio, si está abierto ahora, y
+ * en qué rutas puede salir. Lo usan `tutorial.tsx` (montado en el shell de
+ * `(app)`), `ver-tutorial.tsx` (la fila «Ver el tutorial» de Ajustes) y los
+ * avisos de «Hoy» (`components/hoy/avisos-de-hoy.tsx`), que nunca salen
+ * encima de él. Lo puro lo prueba `tutorial-estado.test.ts`.
+ *
+ * «Ya lo vio» vive en `localStorage` de ESTE dispositivo. Si el navegador no
+ * deja leerlo ni escribirlo (modo privado de Safari, almacenamiento
+ * bloqueado), se recuerda en memoria: sale una vez por carga y no en cada
+ * pantalla.
+ */
+
+export const CLAVE_TUTORIAL_VISTO = "entrenos:tutorial-visto:v1";
+
+/**
+ * Rutas en las que el tutorial NO sale aunque no lo haya visto. Hoy solo se
+ * monta en `(app)`, que no incluye ninguna de estas; la lista está para que un
+ * cambio de layout no lo cuele en el alta, la contraseña o el acceso.
+ */
+const RUTAS_SIN_TUTORIAL = ["/alta", "/poner-contrasena", "/login", "/auth", "/sin-vincular", "/privacidad", "/terminos"];
+
+export function rutaAdmiteTutorial(pathname: string): boolean {
+  return !RUTAS_SIN_TUTORIAL.some((r) => pathname === r || pathname.startsWith(`${r}/`));
+}
+
+/* ─────────────────────────────────────────────────────────  Visto o no */
+
+let vistoEnMemoria = false;
+
+/** Lo que diga el almacenamiento: `true` si lo vio en este dispositivo. */
+export function tutorialVisto(almacen: Pick<Storage, "getItem"> | null = almacenLocal()): boolean {
+  if (vistoEnMemoria) return true;
+  try {
+    return almacen?.getItem(CLAVE_TUTORIAL_VISTO) != null;
+  } catch {
+    return false;
+  }
+}
+
+export function marcarTutorialVisto(almacen: Pick<Storage, "setItem"> | null = almacenLocal()): void {
+  vistoEnMemoria = true;
+  try {
+    almacen?.setItem(CLAVE_TUTORIAL_VISTO, String(Date.now()));
+  } catch {
+    /* modo privado: se queda en memoria */
+  }
+}
+
+/** `localStorage`, o `null` si ni siquiera se deja tocar (algunos navegadores lanzan al leer la propiedad). */
+export function almacenLocal(): Storage | null {
+  try {
+    return typeof window === "undefined" ? null : window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+/* ─────────────────────────────────────────────────  Abierto (en vivo) */
+
+let abierto = false;
+const oyentes = new Set<() => void>();
+
+export function tutorialAbierto(): boolean {
+  return abierto;
+}
+
+export function abrirTutorial(): void {
+  abierto = true;
+  oyentes.forEach((f) => f());
+}
+
+export function cerrarTutorial(): void {
+  abierto = false;
+  marcarTutorialVisto();
+  oyentes.forEach((f) => f());
+}
+
+export function suscribirTutorial(f: () => void): () => void {
+  oyentes.add(f);
+  return () => {
+    oyentes.delete(f);
+  };
+}
+
+/** Solo para los tests: vuelve al estado de recién cargado. */
+export function reiniciarTutorialParaTests(): void {
+  abierto = false;
+  vistoEnMemoria = false;
+  oyentes.clear();
+}

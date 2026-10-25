@@ -42,6 +42,7 @@ import { User } from "lucide-react";
 
 import { AppShell } from "@/components/ui/app-shell";
 import { ToastProvider } from "@/components/ui/toast";
+import { Tutorial } from "@/components/bienvenida/tutorial";
 import { DesktopSidebar } from "./desktop-sidebar";
 import {
   NAV_PRINCIPAL,
@@ -170,6 +171,11 @@ export function AppShellWrapper({
         >
           {children}
         </AppShell>
+        {/* La bienvenida de la primera vez (y «Ver el tutorial» de Ajustes).
+            Aquí, en el shell de (app), para que no exista en el alta, la
+            contraseña ni el acceso. Es un <dialog> modal: va a la capa
+            superior del navegador, da igual dónde se monte. */}
+        <Tutorial />
       </ToastProvider>
     </div>
   );
