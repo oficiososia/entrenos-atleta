@@ -1,0 +1,563 @@
+/**
+ * semanas.module.css — el calendario en semanas (`semanas.tsx`).
+ *
+ * Las tres reglas de la casa, como en `calendario.module.css`: letra solo de la
+ * rampa `--fs-1..--fs-8`, ningún control por debajo de `--touch` (44px) y
+ * ningún color a mano (todo de `globals.css`).
+ *
+ * MÓVIL PRIMERO. El bloque base es el teléfono: cada semana es una tarjeta con
+ * su resumen arriba y los siete días apilados debajo (renglón de 44px de
+ * fecha a la izquierda, fichas a todo el ancho). El bloque `min-width: 1024px`
+ * la convierte en la fila del entrenador: columna «Semana» + siete columnas.
+ */
+
+.semanas {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* La cabecera «Semana · LUN … DOM» solo tiene sentido con las columnas. */
+.cabecera {
+  display: none;
+}
+
+/* ───────────────────────────────────────────────────────────  La semana */
+.semana {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  overflow: hidden;
+}
+
+.semanaSkeleton {
+  height: 320px;
+  background: var(--color-surface-2);
+  animation: pulso 1.6s ease-in-out infinite;
+}
+
+@keyframes pulso {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+/* ────────────────────────────────────────────────────  Columna «Semana» */
+.resumen {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 10px 12px 12px;
+  border-bottom: 1px solid var(--color-border-subtle);
+  background: var(--color-surface-2);
+  font-size: var(--fs-2);
+}
+
+.resumenCabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+}
+
+.semanaNumero {
+  font-size: var(--fs-5);
+  font-weight: 700;
+  color: var(--color-fg);
+}
+
+.semanaFechas,
+.cifra,
+.plan,
+.hecho,
+.filaCifras,
+.formaValor,
+.diaNumero,
+.fichaVolumen {
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.semanaFechas {
+  color: var(--color-fg-muted);
+}
+
+.sesiones {
+  margin: 0;
+  color: var(--color-fg-muted);
+}
+
+.cifra {
+  color: var(--color-fg);
+}
+
+.hechas {
+  color: var(--color-success-text);
+}
+
+/* CTL · ATL · TSB */
+.forma {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  margin: 0;
+  padding: 6px 0;
+  border-top: 1px solid var(--color-border-subtle);
+  border-bottom: 1px solid var(--color-border-subtle);
+  text-align: center;
+}
+
+.formaItem {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.formaNombre {
+  font-size: var(--fs-1);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-fg-subtle);
+}
+
+.formaValor {
+  margin: 0;
+  font-size: var(--fs-5);
+  font-weight: 700;
+  color: var(--color-fg);
+}
+
+.forma[data-prevista] .formaValor {
+  color: var(--color-fg-muted);
+}
+
+/*
+ * Las filas planificado / hecho. En el teléfono, dos columnas: una por fila
+ * dejaba el resumen más alto que la semana. En la columna estrecha del
+ * escritorio, `auto-fill` las deja solas en una.
+ */
+.filas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  gap: 8px 16px;
+}
+
+.fila {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.filaLinea {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.filaEtiqueta {
+  width: 2.25rem;
+  flex-shrink: 0;
+  font-size: var(--fs-1);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-fg-muted);
+}
+
+.filaIcono {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 20px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  color: var(--disc, var(--color-fg-muted));
+  background: color-mix(in srgb, var(--disc, var(--color-fg-muted)) 14%, transparent);
+}
+
+.filaCifras {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 0 4px;
+  min-width: 0;
+  margin-left: auto;
+}
+
+.plan {
+  color: var(--color-fg-muted);
+}
+
+.barra {
+  color: var(--color-fg-subtle);
+}
+
+.hecho {
+  font-weight: 700;
+  color: var(--color-fg);
+}
+
+.medidor {
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--color-border-subtle);
+}
+
+.medidorRelleno {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--disc, var(--color-fg-muted));
+}
+
+/* El color de cada deporte, una vez: lo leen icono, barra y raíl de la ficha. */
+.semanas [data-disciplina="natacion"] {
+  --disc: var(--discipline-natacion);
+}
+
+.semanas [data-disciplina="ciclismo"] {
+  --disc: var(--discipline-ciclismo);
+}
+
+.semanas [data-disciplina="carrera"] {
+  --disc: var(--discipline-carrera);
+}
+
+/* ───────────────────────────────────────────────────────────  Los días */
+.dias {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.diaItem {
+  min-width: 0;
+}
+
+.diaItem + .diaItem {
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+/*
+ * El día entero es el enlace: renglón de 44px como mínimo (suelo táctil), la
+ * fecha en una columna fija a la izquierda y las fichas a todo el ancho.
+ */
+.dia {
+  display: grid;
+  grid-template-columns: 2.75rem minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
+  min-height: var(--touch);
+  padding: 8px 12px 8px 8px;
+  color: inherit;
+  text-decoration: none;
+  transition: background-color 0.15s ease;
+}
+
+.dia:hover {
+  background: var(--color-surface-2);
+}
+
+.dia:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: -2px;
+}
+
+/* Un día sin nada, en una línea: «LUN 28 · Descanso» a 44px, no a 60. */
+.diaVacio {
+  align-items: center;
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
+.diaVacio .diaCabecera {
+  flex-direction: row;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px;
+  padding-top: 0;
+}
+
+.diaVacio .diaNumero {
+  font-size: var(--fs-3);
+}
+
+.diaCabecera {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding-top: 2px;
+}
+
+.diaSemana {
+  font-size: var(--fs-1);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-fg-subtle);
+}
+
+.diaNumero {
+  font-size: var(--fs-5);
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--color-fg);
+}
+
+.diaHoy .diaNumero {
+  min-width: 1.75rem;
+  border-radius: 999px;
+  background: var(--color-brand-solid);
+  color: var(--color-brand-fg);
+  text-align: center;
+}
+
+.diaHoy .diaSemana {
+  color: var(--color-brand-text);
+}
+
+.diaFuera .diaNumero,
+.diaFuera .diaSemana {
+  color: var(--color-fg-subtle);
+}
+
+.fichas {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.descanso {
+  font-size: var(--fs-2);
+  color: var(--color-fg-subtle);
+}
+
+/* ──────────────────────────────────────────────────────────  La ficha */
+.ficha {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 7px 8px;
+  border: 1px solid var(--color-border-subtle);
+  border-left: 3px solid var(--disc, var(--color-border));
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--color-fg) 6%, transparent);
+}
+
+.fichaSuelta {
+  border-style: dashed;
+  border-left-style: solid;
+}
+
+.fichaTitulo {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.fichaIcono {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--disc, var(--color-fg-muted));
+}
+
+.fichaNombre {
+  display: -webkit-box;
+  min-width: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-size: var(--fs-3);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  color: var(--color-fg);
+}
+
+.fichaVolumen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  font-size: var(--fs-2);
+  color: var(--color-fg-muted);
+}
+
+.estado {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--estado-fondo);
+  font-size: var(--fs-1);
+  font-weight: 600;
+  color: var(--estado);
+}
+
+.estadoPunto {
+  width: 6px;
+  height: 6px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: var(--estado);
+}
+
+/* Igual que en la leyenda: lo que no estaba prescrito va rayado. */
+.estadoPuntoSuelto {
+  background: repeating-linear-gradient(
+    45deg,
+    var(--estado) 0 1.5px,
+    transparent 1.5px 3px
+  );
+  box-shadow: inset 0 0 0 1px var(--estado);
+}
+
+/* ────────────────────────────────────────  Escritorio: la fila del entrenador */
+@media (min-width: 1024px) {
+  .semanas {
+    --col-semana: minmax(10rem, 12rem);
+    gap: 8px;
+  }
+
+  .cabecera,
+  .semana {
+    display: grid;
+    grid-template-columns: var(--col-semana) minmax(0, 1fr);
+    gap: 6px;
+  }
+
+  .cabecera {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 4px 0;
+    background: var(--color-bg);
+    font-size: var(--fs-1);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-fg-subtle);
+  }
+
+  .cabeceraSemana {
+    padding: 0 8px;
+  }
+
+  .cabeceraDias {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .cabeceraDias > span {
+    padding: 0 6px;
+  }
+
+  .semana {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    overflow: visible;
+  }
+
+  .semanaSkeleton {
+    height: 220px;
+    border-radius: var(--radius-lg);
+    background: var(--color-surface-2);
+  }
+
+  .resumen {
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-lg);
+  }
+
+  .resumen[data-en-curso] {
+    border-color: var(--color-brand);
+  }
+
+  .dias {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .diaItem + .diaItem {
+    border-top: 0;
+  }
+
+  .diaItem {
+    display: flex;
+  }
+
+  .dia {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    min-height: 9rem;
+    padding: 6px;
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+  }
+
+  .diaVacio {
+    align-items: stretch;
+    padding: 6px;
+  }
+
+  .diaVacio .diaNumero {
+    font-size: var(--fs-3);
+  }
+
+  .diaHoy {
+    box-shadow: inset 0 0 0 1.5px var(--color-brand);
+  }
+
+  .diaFuera {
+    background: var(--color-bg);
+  }
+
+  .diaCabecera {
+    flex-direction: row;
+    align-items: baseline;
+    padding: 0 2px;
+  }
+
+  /* El día de la semana ya lo dice la cabecera de columnas. */
+  .diaSemana {
+    display: none;
+  }
+
+  .diaNumero {
+    font-size: var(--fs-3);
+    font-weight: 500;
+    color: var(--color-fg-muted);
+  }
+
+  .descanso {
+    display: none;
+  }
+}

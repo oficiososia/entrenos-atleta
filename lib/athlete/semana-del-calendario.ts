@@ -1,0 +1,271 @@
+/**
+ * semana-del-calendario.ts — LO QUE DICE la columna «Semana» del calendario
+ * del atleta, el mismo formato que el calendario del atleta en entrenos-online
+ * (`components/periodization/resumen-de-la-semana.tsx`, «como TrainingPeaks»):
+ * arriba su CTL · ATL · TSB; debajo, por filas, PLANIFICADO / HECHO con la
+ * barra de lo cumplido —duración total, TSS, y de cada deporte su duración y
+ * su distancia—.
+ *
+ * No es un espejo de aquel fichero: allí lo planificado sale de la cuenta
+ * única del entrenador (`volumenesDelPlan`) y la forma del mapa de temporada,
+ * que esta app no tiene. Aquí todo sale de lo que el calendario ya lee:
+ *   · lo planificado: `CalendarAssignment.planned` (la estructura del entreno)
+ *     y `planned_tss` (`estimatePlannedTss`);
+ *   · lo hecho: la actividad emparejada de cada entreno + las sueltas del día,
+ *     cada una en SU deporte; el TSS hecho, el del PMC de ese día;
+ *   · la forma: el punto del PMC en el domingo de la semana —real o, si la
+ *     semana no ha acabado, la previsión—. No se recalcula nada.
+ *
+ * SIN DATO NO ES CERO: una suma sin ningún sumando con dato dice «—»; con
+ * solo algunos, «≥» delante. Una semana que aún no ha empezado no tiene hecho
+ * (ni barra). Si el PMC no se pudo leer, el TSS hecho y la forma dicen «—».
+ *
+ * PURO. Lo pinta `components/calendario/semanas.tsx`; lo prueba
+ * `semana-del-calendario.test.ts`.
+ */
+
+import { formatNumber } from "@/lib/format";
+import type { DisciplineCode } from "@/lib/workouts/stringify";
+import type { CalendarDay } from "./calendar";
+
+/** Un día del PMC: el TSS hecho ese día y la forma al acabarlo. */
+export interface PuntoDeForma {
+  tss: number;
+  ctl: number;
+  atl: number;
+  tsb: number;
+}
+
+/** El PMC de las fechas que se ven (real hasta hoy + previsión), o su fallo. */
+export type LecturaDeForma =
+  | { estado: "ok"; porDia: ReadonlyMap<string, PuntoDeForma> }
+  | { estado: "error" };
+
+export interface FormaDeLaSemana {
+  ctl: number;
+  atl: number;
+  tsb: number;
+  /** La semana no ha acabado (o es futura): es previsión, no medida. */
+  prevista: boolean;
+}
+
+export type DeporteDelResumen = "total" | DisciplineCode;
+
+export interface FilaDelResumen {
+  /** Única en la semana: `natacion-duracion`. */
+  clave: string;
+  deporte: DeporteDelResumen;
+  medida: "duracion" | "tss" | "distancia";
+  /** Lo planificado en texto; `null` = no hay plan de eso. */
+  plan: string | null;
+  /** Lo hecho en texto; `null` = no aplica (semana futura). */
+  hecho: string | null;
+  /** «m» / «km» detrás de las cifras, si las lleva. */
+  unidad: string | null;
+  /** Hecho ÷ planificado (sin tope: 1,2 = 120 %); `null` = no hay con qué. */
+  fraccion: number | null;
+}
+
+export interface ResumenDeLaSemana {
+  /** Número de semana ISO (la del lunes). */
+  numero: number;
+  /** Entrenos prescritos en la semana. */
+  sesiones: number;
+  /** De ellos, los que tienen actividad emparejada o están marcados como hechos. */
+  hechas: number;
+  forma: FormaDeLaSemana | null;
+  filas: FilaDelResumen[];
+}
+
+interface Suma {
+  valor: number;
+  conDato: number;
+  sinDato: number;
+}
+
+const DEPORTES: DisciplineCode[] = ["natacion", "ciclismo", "carrera"];
+
+function suma(): Suma {
+  return { valor: 0, conDato: 0, sinDato: 0 };
+}
+
+function anadir(s: Suma, v: number | null | undefined): void {
+  if (v != null && Number.isFinite(v) && v > 0) {
+    s.valor += v;
+    s.conDato += 1;
+  } else {
+    s.sinDato += 1;
+  }
+}
+
+/** Para medidas OPCIONALES (la distancia de un entreno por tiempo): sin dato no es hueco. */
+function anadirSiHay(s: Suma, v: number | null | undefined): void {
+  if (v != null && Number.isFinite(v) && v > 0) anadir(s, v);
+}
+
+function vacia(s: Suma): boolean {
+  return s.conDato === 0 && s.sinDato === 0;
+}
+
+/** «—» sin ningún dato; «≥» delante si a la suma le falta alguno. */
+function textoDeSuma(s: Suma, formato: (v: number) => string): string {
+  if (s.conDato === 0) return "—";
+  return `${s.sinDato > 0 ? "≥" : ""}${formato(s.valor)}`;
+}
+
+/** Segundos → «h:mm» (como la columna del entrenador: «9:27»). */
+export function horasMinutos(segundos: number): string {
+  const min = Math.round(segundos / 60);
+  return `${Math.floor(min / 60)}:${String(min % 60).padStart(2, "0")}`;
+}
+
+const metros = (v: number) => formatNumber(Math.round(v));
+const entero = (v: number) => formatNumber(Math.round(v));
+function km(m: number): string {
+  const k = m / 1000;
+  return formatNumber(k, k >= 100 || Number.isInteger(k) ? 0 : 1);
+}
+
+/** Número de semana ISO 8601 del día `iso` (`AAAA-MM-DD`). */
+export function semanaIso(iso: string): number {
+  const [y, m, d] = iso.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  const dow = (dt.getUTCDay() + 6) % 7; // lunes = 0
+  dt.setUTCDate(dt.getUTCDate() - dow + 3); // el jueves de esa semana
+  const enero1 = Date.UTC(dt.getUTCFullYear(), 0, 1);
+  return 1 + Math.floor((dt.getTime() - enero1) / 86_400_000 / 7);
+}
+
+interface Columna {
+  segundos: Suma;
+  metros: Suma;
+}
+
+function columnas(): Record<DisciplineCode, Columna> {
+  return {
+    natacion: { segundos: suma(), metros: suma() },
+    ciclismo: { segundos: suma(), metros: suma() },
+    carrera: { segundos: suma(), metros: suma() },
+  };
+}
+
+/**
+ * El resumen de la semana de `dias` (sus siete fechas, de lunes a domingo).
+ * `hoy` decide qué cuenta como hecho: los días posteriores no aportan.
+ */
+export function resumenDeLaSemana(
+  dias: readonly string[],
+  porFecha: ReadonlyMap<string, CalendarDay>,
+  hoy: string,
+  forma: LecturaDeForma,
+): ResumenDeLaSemana {
+  const lunes = dias[0];
+  const domingo = dias[dias.length - 1];
+  const futura = lunes > hoy;
+
+  const planTotal = suma();
+  const planTss = suma();
+  const plan = columnas();
+  const hechoTotal = suma();
+  const hecho = columnas();
+  let sesiones = 0;
+  let hechas = 0;
+
+  for (const fecha of dias) {
+    const dia = porFecha.get(fecha);
+    if (!dia) continue;
+    const cuentaHecho = fecha <= hoy;
+
+    for (const a of dia.assignments) {
+      sesiones += 1;
+      if (a.primary_match || a.status === "completed") hechas += 1;
+      anadir(planTotal, a.planned?.duration_s);
+      anadir(planTss, a.planned_tss);
+      if (a.discipline_code) {
+        const c = plan[a.discipline_code];
+        anadir(c.segundos, a.planned?.duration_s);
+        anadirSiHay(c.metros, a.planned?.distance_m);
+      }
+      const m = a.primary_match;
+      if (m && cuentaHecho) {
+        anadir(hechoTotal, m.moving_time_s);
+        const d = m.discipline_code ?? a.discipline_code;
+        if (d) {
+          anadir(hecho[d].segundos, m.moving_time_s);
+          anadirSiHay(hecho[d].metros, m.distance_m);
+        }
+      }
+    }
+    if (!cuentaHecho) continue;
+    for (const act of dia.loose_activities) {
+      anadir(hechoTotal, act.moving_time_s);
+      if (act.discipline_code) {
+        anadir(hecho[act.discipline_code].segundos, act.moving_time_s);
+        anadirSiHay(hecho[act.discipline_code].metros, act.distance_m);
+      }
+    }
+  }
+
+  // El TSS hecho es el del PMC, día a día: la misma cifra que la gráfica de carga.
+  let tssHecho: number | null = null;
+  if (!futura && forma.estado === "ok") {
+    let t = 0;
+    let completo = true;
+    for (const fecha of dias) {
+      if (fecha > hoy) break;
+      const p = forma.porDia.get(fecha);
+      if (!p) {
+        completo = false;
+        break;
+      }
+      t += p.tss;
+    }
+    tssHecho = completo ? t : null;
+  }
+
+  const filas: FilaDelResumen[] = [];
+  const fila = (
+    deporte: DeporteDelResumen,
+    medida: FilaDelResumen["medida"],
+    p: Suma,
+    h: Suma,
+    formato: (v: number) => string,
+    unidad: string | null,
+    siempre = false,
+  ) => {
+    if (!siempre && p.conDato === 0 && h.conDato === 0) return;
+    filas.push({
+      clave: `${deporte}-${medida}`,
+      deporte,
+      medida,
+      plan: vacia(p) ? (siempre ? formato(0) : null) : textoDeSuma(p, formato),
+      hecho: futura ? null : h.conDato === 0 ? formato(0) : textoDeSuma(h, formato),
+      unidad,
+      fraccion: !futura && p.valor > 0 ? h.valor / p.valor : null,
+    });
+  };
+
+  fila("total", "duracion", planTotal, hechoTotal, horasMinutos, null, true);
+  filas.push({
+    clave: "total-tss",
+    deporte: "total",
+    medida: "tss",
+    plan: vacia(planTss) ? null : textoDeSuma(planTss, entero),
+    hecho: futura ? null : tssHecho == null ? "—" : entero(tssHecho),
+    unidad: null,
+    fraccion: !futura && tssHecho != null && planTss.valor > 0 ? tssHecho / planTss.valor : null,
+  });
+  for (const d of DEPORTES) {
+    fila(d, "duracion", plan[d].segundos, hecho[d].segundos, horasMinutos, null);
+    if (d === "natacion") fila(d, "distancia", plan[d].metros, hecho[d].metros, metros, "m");
+    else fila(d, "distancia", plan[d].metros, hecho[d].metros, km, "km");
+  }
+
+  let laForma: FormaDeLaSemana | null = null;
+  if (forma.estado === "ok") {
+    const p = forma.porDia.get(domingo);
+    if (p) laForma = { ctl: p.ctl, atl: p.atl, tsb: p.tsb, prevista: domingo >= hoy };
+  }
+
+  return { numero: semanaIso(lunes), sesiones, hechas, forma: laForma, filas };
+}

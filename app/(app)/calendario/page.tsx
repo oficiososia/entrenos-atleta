@@ -13,9 +13,12 @@ import {
   type CalendarMonth,
 } from "@/lib/athlete/calendar";
 import { fetchNextScheduledDate } from "@/lib/athlete/queries";
+import type { LecturaDeForma, PuntoDeForma } from "@/lib/athlete/semana-del-calendario";
+import { getPmcForecastForAthlete } from "@/lib/actividades/cached-queries";
+import { currentAthleteIdOrNull } from "@/lib/auth";
 import { CalendarLoadError } from "@/components/calendario/calendar-load-error";
 import { Legend } from "@/components/calendario/legend";
-import { MonthGrid } from "@/components/calendario/month-grid";
+import { Semanas } from "@/components/calendario/semanas";
 import {
   MONTH_NAMES,
   nextYm,
@@ -28,22 +31,19 @@ import { Page } from "@/components/layout/layouts";
 import styles from "@/components/calendario/calendario.module.css";
 
 /**
- * Pantalla «Calendario» — port de la pantalla `cal` del diseño
- * (`diseno/AtletaAppFull.dc.html`, variante `agenda`).
+ * Pantalla «Calendario» — EN SEMANAS, con el formato del calendario del
+ * atleta de entrenos-online: filas = semanas, con la columna «Semana»
+ * (CTL · ATL · TSB y planificado / hecho por deporte) y los siete días con la
+ * ficha de cada entreno. La maqueta (tarjeta apilada en el móvil, fila de ocho
+ * columnas desde 1024 px) vive en `components/calendario/semanas.tsx`.
  *
- * ── QUÉ CAMBIA Y QUÉ NO ────────────────────────────────────────────────────
- * Esto es un REDISEÑO: la lógica no se toca. `buildMonthGrid` y el mes que
- * viene de `lib/athlete/calendar.ts` se usan tal cual, y aquí no hay ni una
- * regla de cumplimiento, ni un total, ni una fecha calculada a mano.
- *
- * Lo que se va:
- *  · la COLUMNA «Semana» (octava columna con totales y sparkline). En 375px se
- *    comía 96 de los 343px útiles y dejaba los siete días a ~35px. El diseño
- *    no la tiene; los siete días reparten TODO el ancho.
- *  · las mini-tarjetas dentro de la celda (título + perfil + tiempos). Eran lo
- *    que desbordaba: la celda medía 120px de alto y el contenido pedía más, de
- *    ahí los «1h», «52», «4h 0min» cortados por abajo. El detalle vive en
- *    `/calendario/dia/[date]`, a un toque de distancia.
+ * ── QUÉ SE LEE ─────────────────────────────────────────────────────────────
+ *  · El mes se pide con el rango de sus semanas ENTERAS (del lunes de la
+ *    primera al domingo de la última): una semana a caballo entre dos meses
+ *    se resume entera, no a medias.
+ *  · El PMC (real hasta hoy + la previsión de lo puesto) da el TSS hecho de
+ *    cada día y la forma del domingo. Si no se puede leer, el resumen dice «—»
+ *    en esas cifras; el resto de la pantalla no depende de él.
  *
  * ── ERROR ≠ VACÍO ──────────────────────────────────────────────────────────
  * Se llama a `fetchCalendarMonthOrThrow`, no a la variante tolerante: esa
@@ -51,28 +51,34 @@ import styles from "@/components/calendario/calendario.module.css";
  * cayó la base de datos» y «no tienes nada» serían el mismo píxel. Con la
  * variante que lanza, el fallo llega hasta aquí y se pinta como fallo (borde
  * rojo, motivo y reintento), nunca como un mes en blanco.
- *
- * ── POR QUÉ ESTA PANTALLA NO LLEVA REJILLA (rediseño por ancho) ────────────
- * El calendario era una de las TRES rutas de la «enfermedad A» del informe:
- * `.screen` no tenía `max-width` en ninguna parte, así que a 1920px las siete
- * columnas se repartían 1870px y salían celdas de 268×56 —4,8:1— con un número
- * de 11px dentro. `<Page>` le pone el freno que le faltaba: tope de 1440px,
- * centrado, y de 640 para arriba el relleno lateral que crece 24 → 32.
- *
- * Y se queda AHÍ, sin `<Deck>` ni `<MainAside>`, que es la decisión que hay
- * que justificar porque la tentación es evidente —la leyenda parece un
- * acompañante de manual—. La cuenta lo desaconseja: la columna principal de un
- * `<MainAside>` a 1440 de ventana mide 741px, y meter ahí las siete columnas
- * del mes devolvería celdas de ~102px, MÁS ESTRECHAS que las de hoy en tablet.
- * El mes es una rejilla de siete columnas por definición; encajarlo dentro de
- * otra rejilla es quitarle el ancho que este rediseño existe para darle. La
- * leyenda es una tira de píldoras que envuelve sola y no necesita columna.
- *
- * Lo que sí cambia de fondo en escritorio es la CELDA, y eso vive donde tiene
- * que vivir: en `month-grid.tsx` (el par 3/4 de marcas) y en
- * `calendario.module.css` (la ficha con el nombre del entreno dentro, y los
- * 96px de fila que la sostienen). Aquí no hay ni una medida.
  */
+
+function diasEntre(desde: string, hasta: string): number {
+  return Math.round(
+    (Date.parse(`${hasta}T00:00:00Z`) - Date.parse(`${desde}T00:00:00Z`)) / 86_400_000,
+  );
+}
+
+/**
+ * El PMC de las fechas que se ven: lo real (con su TSS hecho) hasta hoy y la
+ * previsión de lo puesto después. Un fallo es `error`, nunca un PMC vacío.
+ */
+async function leerForma(primero: string, ultimo: string, hoy: string): Promise<LecturaDeForma> {
+  const athleteId = await currentAthleteIdOrNull();
+  if (!athleteId) return { estado: "error" };
+  try {
+    const historico = Math.max(1, diasEntre(primero, hoy) + 1);
+    const futuro = Math.max(0, diasEntre(hoy, ultimo));
+    const pmc = await getPmcForecastForAthlete(athleteId, historico, futuro);
+    if (pmc.estado === "error" && pmc.historical.length === 0) return { estado: "error" };
+    const porDia = new Map<string, PuntoDeForma>();
+    for (const p of [...pmc.historical, ...pmc.forecast]) porDia.set(p.date, p);
+    return { estado: "ok", porDia };
+  } catch (e) {
+    console.error("[calendario] PMC", e);
+    return { estado: "error" };
+  }
+}
 
 function parseYm(input: string | undefined): { year: number; month: number } {
   const now = new Date();
@@ -145,6 +151,9 @@ export default async function CalendarPage({
   const { year, month } = parseYm(params.ym);
   const { rows } = buildMonthGrid(year, month);
   const monthPrefix = `${year}-${pad2(month)}`;
+  // Las semanas que se pintan (las que tocan el mes), y su rango entero.
+  const semanas = rows.filter((row) => row.some((d) => d.startsWith(monthPrefix)));
+  const rango = { first: semanas[0][0], last: semanas[semanas.length - 1][6] };
   const monthLabel = `${MONTH_NAMES[month - 1]} de ${year}`;
 
   const now = new Date();
@@ -152,16 +161,23 @@ export default async function CalendarPage({
 
   let data: CalendarMonth | null = null;
   let failure: string | null = null;
-  try {
-    data = await fetchCalendarMonthOrThrow(year, month);
-  } catch (e) {
-    failure = e instanceof Error ? e.message : String(e);
-  }
+  const [mes, forma] = await Promise.all([
+    fetchCalendarMonthOrThrow(year, month, rango).then(
+      (d) => ({ ok: true as const, d }),
+      (e: unknown) => ({ ok: false as const, e }),
+    ),
+    leerForma(rango.first, rango.last, todayIso),
+  ]);
+  if (mes.ok) data = mes.d;
+  else failure = mes.e instanceof Error ? mes.e.message : String(mes.e);
 
+  // «Vacío» habla del MES: lo de los días de los meses de al lado no cuenta.
   const monthHasAny =
     data != null &&
     Array.from(data.days.values()).some(
-      (d) => d.assignments.length > 0 || d.loose_activities.length > 0,
+      (d) =>
+        d.date.startsWith(monthPrefix) &&
+        (d.assignments.length > 0 || d.loose_activities.length > 0),
     );
 
   return (
@@ -212,11 +228,12 @@ export default async function CalendarPage({
         />
       ) : (
         <>
-          <MonthGrid
-            rows={rows}
+          <Semanas
+            rows={semanas}
             monthPrefix={monthPrefix}
             days={data.days}
             todayIso={todayIso}
+            forma={forma}
           />
           {!monthHasAny && (
             <div className={styles.note}>

@@ -1,4 +1,4 @@
-import { MonthSkeleton } from "@/components/calendario/month-skeleton";
+import { SemanasSkeleton } from "@/components/calendario/semanas";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Page } from "@/components/layout/layouts";
 import styles from "@/components/calendario/calendario.module.css";
@@ -6,9 +6,9 @@ import styles from "@/components/calendario/calendario.module.css";
 /**
  * Estado de CARGA del calendario.
  *
- * Dibuja el mismo esqueleto que la pantalla real (7 columnas, celdas de 56px,
- * cabecera LUN…DOM): el anterior pintaba 8 columnas de 120px de alto y, al
- * llegar los datos, la pantalla daba un brinco de más de 300px.
+ * Dibuja el mismo esqueleto que la pantalla real (`SemanasSkeleton`: una
+ * tarjeta por semana en el móvil, una fila en escritorio), para que al llegar
+ * los datos no salte nada.
  *
  * Es un estado NEUTRO a propósito: no dice ni «no tienes nada» ni «ha fallado
  * algo». Esos dos son estados distintos y los pinta `page.tsx`.
@@ -52,7 +52,7 @@ export default function Loading() {
           <Skeleton className="size-11 rounded-lg" />
         </div>
       </div>
-      <MonthSkeleton />
+      <SemanasSkeleton />
       <span className="sr-only" role="status">
         Cargando el calendario…
       </span>

@@ -1,0 +1,150 @@
+import { describe, expect, it } from "vitest";
+
+import type { CalendarAssignment, CalendarDay } from "./calendar";
+import {
+  horasMinutos,
+  resumenDeLaSemana,
+  semanaIso,
+  type LecturaDeForma,
+  type PuntoDeForma,
+} from "./semana-del-calendario";
+
+const DIAS = ["2026-09-28", "2026-09-29", "2026-09-30", "2026-10-01", "2026-10-02", "2026-10-03", "2026-10-04"];
+
+function entreno(p: Partial<CalendarAssignment> & Pick<CalendarAssignment, "id">): CalendarAssignment {
+  return {
+    status: "planned",
+    discipline_code: "carrera",
+    title: "Carrera",
+    structure: null,
+    planned: null,
+    planned_tss: null,
+    primary_match: null,
+    compliance: "pending",
+    compliance_pct: null,
+    ...p,
+  };
+}
+
+function dias(entradas: Array<[string, Partial<CalendarDay>]>): Map<string, CalendarDay> {
+  return new Map(entradas.map(([date, d]) => [date, { date, assignments: [], loose_activities: [], ...d }]));
+}
+
+function forma(puntos: Record<string, Partial<PuntoDeForma>>): LecturaDeForma {
+  return {
+    estado: "ok",
+    porDia: new Map(Object.entries(puntos).map(([k, v]) => [k, { tss: 0, ctl: 0, atl: 0, tsb: 0, ...v }])),
+  };
+}
+
+const fila = (r: ReturnType<typeof resumenDeLaSemana>, clave: string) => r.filas.find((f) => f.clave === clave);
+
+describe("horasMinutos", () => {
+  it("escribe h:mm", () => {
+    expect(horasMinutos(0)).toBe("0:00");
+    expect(horasMinutos(34_020)).toBe("9:27");
+    expect(horasMinutos(59 * 60 + 40)).toBe("1:00");
+  });
+});
+
+describe("semanaIso", () => {
+  it("da el número de semana ISO", () => {
+    expect(semanaIso("2026-09-28")).toBe(40);
+    expect(semanaIso("2026-01-01")).toBe(1);
+    expect(semanaIso("2027-01-01")).toBe(53);
+    expect(semanaIso("2024-12-30")).toBe(1);
+  });
+});
+
+describe("resumenDeLaSemana", () => {
+  it("suma lo planificado y lo hecho por deporte, con su fracción", () => {
+    const porFecha = dias([
+      [
+        "2026-09-28",
+        {
+          assignments: [
+            entreno({
+              id: "a",
+              planned: { duration_s: 3600, distance_m: 10_000 },
+              planned_tss: 60,
+              primary_match: {
+                id: "i1",
+                name: null,
+                sport_type: "Run",
+                discipline_code: "carrera",
+                moving_time_s: 3000,
+                distance_m: 9000,
+              },
+            }),
+          ],
+        },
+      ],
+      [
+        "2026-09-29",
+        {
+          loose_activities: [
+            { id: "i2", name: null, sport_type: "Ride", discipline_code: "ciclismo", moving_time_s: 1800, distance_m: 15_000 },
+          ],
+        },
+      ],
+    ]);
+    const r = resumenDeLaSemana(DIAS, porFecha, "2026-10-01", forma({ "2026-09-28": { tss: 50 }, "2026-09-29": { tss: 20 }, "2026-09-30": {}, "2026-10-01": {} }));
+
+    expect(r.numero).toBe(40);
+    expect(r.sesiones).toBe(1);
+    expect(r.hechas).toBe(1);
+    expect(fila(r, "total-duracion")).toMatchObject({ plan: "1:00", hecho: "1:20" });
+    expect(fila(r, "total-tss")).toMatchObject({ plan: "60", hecho: "70" });
+    expect(fila(r, "carrera-duracion")).toMatchObject({ plan: "1:00", hecho: "0:50" });
+    expect(fila(r, "carrera-distancia")).toMatchObject({ plan: "10", hecho: "9", unidad: "km", fraccion: 0.9 });
+    // Bici sin plan pero hecha: sale, sin barra.
+    expect(fila(r, "ciclismo-duracion")).toMatchObject({ plan: null, hecho: "0:30", fraccion: null });
+    // Natación ni planificada ni hecha: no sale.
+    expect(fila(r, "natacion-duracion")).toBeUndefined();
+  });
+
+  it("una suma con huecos lleva «≥»; sin ningún dato, «—»", () => {
+    const porFecha = dias([
+      [
+        "2026-09-30",
+        {
+          assignments: [
+            entreno({ id: "a", discipline_code: "natacion", planned: { duration_s: 0, distance_m: 3000 } }),
+            entreno({ id: "b", discipline_code: "natacion", planned: { duration_s: 1800, distance_m: 1500 } }),
+          ],
+        },
+      ],
+    ]);
+    const r = resumenDeLaSemana(DIAS, porFecha, "2026-09-27", { estado: "error" });
+    expect(fila(r, "natacion-duracion")?.plan).toBe("≥0:30");
+    expect(fila(r, "natacion-distancia")).toMatchObject({ plan: "4500", unidad: "m" });
+    expect(fila(r, "total-tss")?.plan).toBe("—");
+  });
+
+  it("una semana futura no tiene hecho ni barra", () => {
+    const porFecha = dias([["2026-09-30", { assignments: [entreno({ id: "a", planned: { duration_s: 3600, distance_m: 0 } })] }]]);
+    const r = resumenDeLaSemana(DIAS, porFecha, "2026-09-20", forma({ "2026-10-04": { ctl: 52.4, atl: 43, tsb: 8.6 } }));
+    expect(fila(r, "total-duracion")).toMatchObject({ plan: "1:00", hecho: null, fraccion: null });
+    expect(r.forma).toEqual({ ctl: 52.4, atl: 43, tsb: 8.6, prevista: true });
+  });
+
+  it("sin PMC el TSS hecho y la forma dicen «—», no cero", () => {
+    const r = resumenDeLaSemana(DIAS, dias([]), "2026-10-10", { estado: "error" });
+    expect(fila(r, "total-tss")?.hecho).toBe("—");
+    expect(fila(r, "total-duracion")?.hecho).toBe("0:00");
+    expect(r.forma).toBeNull();
+  });
+
+  it("la forma de una semana acabada es real", () => {
+    const r = resumenDeLaSemana(DIAS, dias([]), "2026-10-10", forma({ "2026-10-04": { ctl: 50, atl: 40, tsb: 10 } }));
+    expect(r.forma?.prevista).toBe(false);
+  });
+
+  it("lo hecho después de hoy no cuenta", () => {
+    const porFecha = dias([
+      ["2026-10-02", { loose_activities: [{ id: "x", name: null, sport_type: "Run", discipline_code: "carrera", moving_time_s: 600, distance_m: 2000 }] }],
+    ]);
+    const r = resumenDeLaSemana(DIAS, porFecha, "2026-10-01", { estado: "error" });
+    expect(fila(r, "total-duracion")?.hecho).toBe("0:00");
+  });
+});

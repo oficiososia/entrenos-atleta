@@ -13,6 +13,10 @@ import {
 } from "@/lib/workouts/totals";
 import { sportToDiscipline } from "@/lib/actividades/discipline";
 import { leerActividades } from "@/lib/actividades/leer";
+import {
+  estimatePlannedTss,
+  type PhysiologyThresholds,
+} from "@/lib/actividades/metrics";
 
 export type CalendarAssignmentStatus = "planned" | "completed" | "skipped";
 export type CalendarComplianceKind =
@@ -40,6 +44,8 @@ export interface CalendarAssignment {
   title: string;
   structure: WorkoutStructure | null;
   planned: PlannedTotals | null;
+  /** TSS estimado de lo prescrito (`estimatePlannedTss`); `null` = no se puede estimar. */
+  planned_tss: number | null;
   primary_match: CalendarActivity | null;
   compliance: CalendarComplianceKind;
   compliance_pct: number | null;
@@ -126,6 +132,18 @@ interface RawAssignment {
 }
 
 
+/**
+ * `estimatePlannedTss` pide umbrales por compatibilidad pero no los usa (su
+ * fórmula es relativa, IF^e por zona): no hace falta leerlos para el calendario.
+ */
+const SIN_UMBRALES: PhysiologyThresholds = {
+  ftpWatts: null,
+  thresholdHr: null,
+  maxHr: null,
+  thresholdPaceSPerKm: null,
+  cssSwimSPer100m: null,
+};
+
 function computeCompliance(
   status: CalendarAssignmentStatus,
   scheduled_date: string,
@@ -197,9 +215,15 @@ export async function fetchCalendarMonth(
 export async function fetchCalendarMonthOrThrow(
   year: number,
   month: number,
+  /**
+   * Rango que se lee, si no es el mes a secas. La vista de semanas pasa el de
+   * sus semanas ENTERAS (del lunes de la primera al domingo de la última): sin
+   * él, una semana a caballo entre dos meses sumaría solo la mitad.
+   */
+  rango?: { first: string; last: string },
 ): Promise<CalendarMonth> {
   const supabase = await createClient();
-  const { first, last } = monthRange(year, month);
+  const { first, last } = rango ?? monthRange(year, month);
 
   // ESTRECHAMIENTO DE ÍNDICE, NO GUARDA DE SEGURIDAD. El aislamiento ya lo pone
   // RLS, y sin este filtro la consulta devuelve exactamente las mismas filas.
@@ -290,6 +314,7 @@ export async function fetchCalendarMonthOrThrow(
       ? (raw.workouts!.structure as WorkoutStructure)
       : null;
     const planned = computePlannedTotals(structure);
+    const planned_tss = estimatePlannedTss(structure, discipline, SIN_UMBRALES);
 
     const matched = activitiesByAssignment.get(raw.id) ?? [];
     const primary_match = matched[0] ?? null;
@@ -303,6 +328,7 @@ export async function fetchCalendarMonthOrThrow(
       title,
       structure,
       planned,
+      planned_tss,
       primary_match,
       compliance: compl.kind,
       compliance_pct: compl.pct,
