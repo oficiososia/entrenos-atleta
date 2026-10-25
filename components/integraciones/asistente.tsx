@@ -37,6 +37,7 @@ import { avisoDeComprobar, type AvisoComprobar } from "@/lib/intervals-icu/reloj
 import { comprobarMiReloj } from "@/lib/intervals-icu/reloj-del-atleta-actions";
 
 import styles from "./asistente.module.css";
+import { TutorialDelPaso } from "./tutorial";
 
 /**
  * El asistente de «Integraciones»: un paso por pantalla, con su barra de
@@ -60,6 +61,9 @@ import styles from "./asistente.module.css";
  * Lo marcado a mano se guarda en el navegador (es comodidad, no verdad): el
  * estado de cada servicio sale SIEMPRE de lo detectado (`estadoDeServicios`).
  * La lógica vive pura en `lib/integraciones/pasos.ts`, con sus tests.
+ *
+ * CADA PASO LLEVA SU IMAGEN (25-oct, lo pidió el entrenador): la pantalla de
+ * fuera con lo que hay que tocar resaltado (`tutorial.tsx`).
  */
 
 /** iPad táctil (≥1024px, sin hover): el `sm` del botón baja a 32px en `lg:`; aquí no. */
@@ -425,6 +429,8 @@ function PasoActual({
           {paso.frase}
         </p>
       </div>
+
+      <TutorialDelPaso paso={paso.id} />
 
       {paso.hecho ? (
         <p

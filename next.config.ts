@@ -1,4 +1,6 @@
 import { execSync } from "node:child_process";
+import { readdirSync } from "node:fs";
+import { join } from "node:path";
 import type { NextConfig } from "next";
 
 /**
@@ -17,6 +19,20 @@ function versionDeLaApp(): string {
   }
 }
 
+/**
+ * Las capturas reales del asistente de Integraciones que haya en
+ * `public/tutorial/` (`<pantalla>.png`, ver `lib/integraciones/tutorial.ts`):
+ * se leen al compilar para que dejar una imagen ahí la sustituya a la
+ * ilustración sin tocar código. Sin carpeta, ninguna.
+ */
+function capturasDelTutorial(): string {
+  try {
+    return readdirSync(join(process.cwd(), "public", "tutorial")).join(",");
+  } catch {
+    return "";
+  }
+}
+
 const nextConfig: NextConfig = {
   // Cache Components (Next 16): habilita la directiva `'use cache'`,
   // `cacheTag` / `cacheLife` / `revalidateTag`.
@@ -27,7 +43,10 @@ const nextConfig: NextConfig = {
   // con 16.2; activarlo cambia qué se precarga y hay que probarlo aparte.
   partialPrefetching: false,
 
-  env: { NEXT_PUBLIC_APP_VERSION: versionDeLaApp() },
+  env: {
+    NEXT_PUBLIC_APP_VERSION: versionDeLaApp(),
+    NEXT_PUBLIC_TUTORIAL_CAPTURAS: capturasDelTutorial(),
+  },
 
   // Bundle JS más pequeño: tree-shaking agresivo de paquetes con muchos
   // named exports. `lucide-react` ya está optimizado por defecto en Next 16,
