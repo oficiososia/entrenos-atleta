@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useContext, type ReactNode } from "react";
+import { Fragment, useContext, type CSSProperties, type ReactNode } from "react";
 import { Check, type LucideIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -37,6 +37,12 @@ export interface ShellTab {
   id: string;
   label: string;
   icon: LucideIcon;
+  /**
+   * Texto de AVATAR (las iniciales) que sustituye al icono: la pestaña del
+   * perfil se pinta con la cara del atleta y no con un dibujo genérico. Vacío
+   * o ausente → se pinta `icon`.
+   */
+  avatar?: string;
 }
 
 /** Lo que el shell entrega a `renderTab` para que pinte la pestaña. */
@@ -66,7 +72,10 @@ interface AppShellProps {
    * `<Link>` el destino se precarga solo y el toque pinta al instante.
    */
   renderTab?: (render: ShellTabRender) => ReactNode;
-  /** Contenido de la cabecera pegada. Si falta, no se pinta cabecera. */
+  /**
+   * Contenido de la cabecera pegada. Si falta, no se pinta cabecera: en su
+   * lugar va solo el relleno de la zona segura de arriba (ver `.topInset`).
+   */
   header?: ReactNode;
   children: ReactNode;
   /** Pantallas apiladas / hojas / cualquier capa por encima del scroll. */
@@ -103,6 +112,7 @@ export function AppShell({
   // El toast se pinta AQUÍ dentro, no donde vive su estado: solo así queda
   // anclado al shell (y encima de la barra de pestañas) en vez de al viewport.
   const toast = useContext(ToastContext);
+  const activeIndex = tabs.findIndex((t) => t.id === activeTab);
 
   return (
     <div className={cn(styles.shell, className)}>
@@ -113,11 +123,18 @@ export function AppShell({
       {sidebar ? <div className={styles.sidebarSlot}>{sidebar}</div> : null}
 
       <div className={styles.scroll}>
+        {/* La PRIMERA fila de la rejilla de `.scroll` tiene que existir siempre:
+            sin ella el contenido caería en la fila `auto` y volvería el
+            desborde de `/coach` (ver `.scroll`). Sin cabecera, esa fila es la
+            franja de la zona segura de arriba, que en un iPhone con la PWA
+            instalada mide lo que la barra de estado y en el resto, 0px. */}
         {header ? (
           <header className={styles.header}>
             <div className={styles.headerRow}>{header}</div>
           </header>
-        ) : null}
+        ) : (
+          <div className={styles.topInset} aria-hidden />
+        )}
         {children}
       </div>
 
@@ -130,14 +147,38 @@ export function AppShell({
         </div>
       ) : null}
 
-      <nav className={styles.tabs} aria-label="Navegación principal">
+      <nav
+        className={styles.tabs}
+        aria-label="Navegación principal"
+        style={
+          {
+            "--tabs-n": tabs.length,
+            "--tab-i": Math.max(activeIndex, 0),
+          } as CSSProperties
+        }
+      >
+        {/* El filete de la pestaña activa es UNO SOLO que se desliza de una a
+            otra (`transform`, nada de `left`), en vez de un `::before` por
+            pestaña que aparece y desaparece. Con `prefers-reduced-motion` salta
+            sin animarse. Sin pestaña activa (Zonas en escritorio, etc.) se
+            apaga. */}
+        <span
+          className={cn(styles.tabIndicator, activeIndex < 0 && styles.tabIndicatorOff)}
+          aria-hidden
+        />
         {tabs.map((t) => {
           const Icon = t.icon;
           const on = t.id === activeTab;
           const className = cn(styles.tab, on && styles.tabOn);
           const content = (
             <>
-              <Icon className={styles.tabIcon} aria-hidden strokeWidth={2} />
+              {t.avatar ? (
+                <span className={styles.tabAvatar} aria-hidden>
+                  {t.avatar}
+                </span>
+              ) : (
+                <Icon className={styles.tabIcon} aria-hidden strokeWidth={2} />
+              )}
               <span>{t.label}</span>
             </>
           );

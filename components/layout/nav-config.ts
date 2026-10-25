@@ -9,6 +9,7 @@ import {
   Route,
   Settings,
   Trophy,
+  UserRound,
   type LucideIcon,
 } from "lucide-react";
 
@@ -29,8 +30,8 @@ import type { ShellTab } from "@/components/ui/app-shell";
  * POR QUÉ DOS GRUPOS Y NO UNO
  * ─────────────────────────────────────────────────────────────────────────
  * En móvil caben cinco pestañas y por eso `/zonas`, `/actividades`, `/ajustes/disponibilidad`,
- * `/tramos` e `/instalaciones` no tienen entrada propia: se llega a ellas de
- * rebote. Y dos de ellas ni eso — `/tramos` e `/instalaciones` son hoy rutas
+ * `/objetivos`, `/tramos` e `/instalaciones` no tienen entrada propia: se llega
+ * a ellas de rebote (las cuatro primeras, desde el perfil y Ajustes). Y dos de ellas ni eso — `/tramos` e `/instalaciones` son hoy rutas
  * HUÉRFANAS: existen, funcionan, y no hay un solo enlace en toda la app que
  * lleve a ninguna de las dos.
  *
@@ -71,20 +72,51 @@ export interface NavItem {
 /**
  * Grupo PRINCIPAL — lo que el atleta abre a diario.
  *
- * Estas cinco entradas, en este orden, son TAMBIÉN la barra de pestañas del
- * móvil (ver `SHELL_TABS` más abajo). No es una coincidencia que haya que
- * mantener a mano: la barra de pestañas se DERIVA de esta lista, de modo que
- * no pueden desincronizarse. Y por eso mismo esta lista no puede crecer sin
- * pensarlo: una sexta entrada aquí sería una sexta pestaña en el móvil, y ahí
- * sí hay límite.
+ * Estas cuatro entradas, en este orden, son TAMBIÉN las cuatro primeras
+ * pestañas del móvil (ver `SHELL_TABS` más abajo); la quinta es la del perfil.
+ * La barra de pestañas se DERIVA de aquí, de modo que no pueden
+ * desincronizarse. Y por eso mismo esta lista no puede crecer sin pensarlo:
+ * una entrada más aquí sería una sexta pestaña en el móvil, y ahí sí hay
+ * límite.
+ *
+ * «Objetivos» salió de aquí el 25-oct, por decisión del dueño: es algo que se
+ * apunta unas pocas veces por temporada, no a diario, y su hueco en la barra lo
+ * ocupa el perfil del atleta, que es desde donde se llega a Objetivos (y a
+ * Disponibilidad, Integraciones y Ajustes). Ver `NAV_CUENTA`.
  */
 export const NAV_PRINCIPAL: NavItem[] = [
   { id: "hoy", href: "/", label: "Hoy", icon: Home },
   { id: "calendario", href: "/calendario", label: "Calendario", icon: Calendar },
   { id: "analitica", href: "/analitica", label: "Analítica", icon: BarChart3 },
-  { id: "objetivos", href: "/objetivos", label: "Objetivos", icon: Trophy },
   { id: "coach", href: "/coach", label: "Coach", icon: MessageSquare },
 ];
+
+/**
+ * El perfil — la quinta pestaña del móvil, y la que sustituye a la cabecera.
+ *
+ * En la barra se pinta con el AVATAR del atleta (sus iniciales) en vez de un
+ * icono: así la pestaña dice «tú» sin más texto, como en Strava o en la App
+ * Store. El `icon` es el respaldo para cuando no hay iniciales.
+ *
+ * La etiqueta es «Perfil» y no «Tú»: la regla de la casa es que la etiqueta de
+ * navegación repite la palabra que el atleta va a ver arriba de la pantalla, y
+ * la de `/perfil` dice «Mi perfil». «Tú» es más simpático, pero es una palabra
+ * que solo existiría en la barra.
+ */
+export const NAV_PERFIL: NavItem = {
+  id: "perfil",
+  href: "/perfil",
+  label: "Perfil",
+  icon: UserRound,
+};
+
+/** Objetivos: vive dentro del perfil (móvil) y en el grupo de la cuenta (escritorio). */
+export const NAV_OBJETIVOS: NavItem = {
+  id: "objetivos",
+  href: "/objetivos",
+  label: "Objetivos",
+  icon: Trophy,
+};
 
 /**
  * Grupo MÁS — lo que se consulta de vez en cuando. Solo existe en escritorio.
@@ -118,17 +150,27 @@ export const NAV_AJUSTES: NavItem = {
   icon: Settings,
 };
 
+/**
+ * El grupo de la CUENTA en escritorio, al pie de la barra lateral: el perfil
+ * (con el avatar), Objetivos —que vive dentro del perfil— y Ajustes.
+ */
+export const NAV_CUENTA: NavItem[] = [NAV_PERFIL, NAV_OBJETIVOS, NAV_AJUSTES];
+
+/** Las cinco entradas de la barra del móvil: el grupo principal + el perfil. */
+export const NAV_PESTANAS: NavItem[] = [...NAV_PRINCIPAL, NAV_PERFIL];
+
 /** Los identificadores de las cinco pestañas del móvil. */
-export type ShellTabId = (typeof NAV_PRINCIPAL)[number]["id"];
+export type ShellTabId = (typeof NAV_PESTANAS)[number]["id"];
 
 /**
- * Barra de 5 pestañas del móvil, DERIVADA del grupo principal.
+ * Barra de 5 pestañas del móvil, DERIVADA de `NAV_PESTANAS`.
  *
  * `ShellTab` es un tipo del shell, que a propósito no sabe nada de rutas: solo
  * quiere `id`, `label` e `icon`. El `href` se lo pone quien monta el shell
- * (`app-shell-wrapper.tsx`), buscando por `id` en `NAV_PRINCIPAL`.
+ * (`app-shell-wrapper.tsx`), buscando por `id` en `NAV_PESTANAS`; el avatar de
+ * la pestaña del perfil, también.
  */
-export const SHELL_TABS: ShellTab[] = NAV_PRINCIPAL.map(
+export const SHELL_TABS: ShellTab[] = NAV_PESTANAS.map(
   ({ id, label, icon }) => ({ id, label, icon }),
 );
 

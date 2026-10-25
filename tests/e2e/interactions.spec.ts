@@ -84,8 +84,9 @@ test.describe("interactions — verificaciones en pantalla", () => {
   /**
    * La barra inferior (AppShell) tiene exactamente 5 pestañas y cada una navega.
    *
-   * El AppShell nuevo usa SHELL_TABS (5 pestañas: Hoy, Calendario, Analítica,
-   * Objetivos, Coach). Las pestañas son botones (onTabChange → router.push).
+   * El AppShell usa SHELL_TABS (5 pestañas: Hoy, Calendario, Analítica, Coach
+   * y Perfil — desde el 25-oct Objetivos vive dentro de Perfil y su hueco lo
+   * ocupa la pestaña del avatar). Las pestañas son enlaces `<Link>`.
    * Comprobamos:
    *  1. Que hay exactamente 5 elementos en la barra.
    *  2. Que clickar cada uno cambia la URL a la ruta correcta.
@@ -102,14 +103,14 @@ test.describe("interactions — verificaciones en pantalla", () => {
     await page.goto("/", { waitUntil: "domcontentloaded", timeout: 90_000 });
     await page.waitForTimeout(2_000);
 
-    // Las pestañas son botones dentro de la nav del AppShell.
-    // Texto real (verificado en DOM): "Hoy", "Calendario", "Analítica", "Objetivos", "Coach".
+    // Las pestañas son enlaces dentro de la nav del AppShell.
+    // Texto: "Hoy", "Calendario", "Analítica", "Coach", "Perfil".
     const expectedTabs = [
       { name: /^hoy$/i, expectedPath: "/" },
       { name: /^calendario$/i, expectedPath: "/calendario" },
       { name: /^anal[ií]tica$/i, expectedPath: "/analitica" },
-      { name: /^objetivos$/i, expectedPath: "/objetivos" },
       { name: /^coach$/i, expectedPath: "/coach" },
+      { name: /^perfil$/i, expectedPath: "/perfil" },
     ] as const;
 
     // Verificar que las 5 pestañas existen antes de interactuar.
@@ -118,7 +119,7 @@ test.describe("interactions — verificaciones en pantalla", () => {
     await expect(nav, "La nav principal debe existir").toBeVisible({ timeout: 5_000 });
 
     for (const tab of expectedTabs) {
-      const el = nav.getByRole("button", { name: tab.name });
+      const el = nav.getByRole("link", { name: tab.name });
       await expect(
         el,
         `La pestaña «${tab.name.source}» debe existir en la nav principal`,
@@ -128,7 +129,7 @@ test.describe("interactions — verificaciones en pantalla", () => {
     // Clickar cada pestaña y verificar que la URL cambia.
     // Hoy ya está activa, así que empezamos por Calendario.
     for (const tab of expectedTabs.slice(1)) {
-      const el = nav.getByRole("button", { name: tab.name }).first();
+      const el = nav.getByRole("link", { name: tab.name }).first();
       await el.click();
       await page.waitForURL((url) => url.pathname.startsWith(tab.expectedPath), {
         timeout: 15_000,

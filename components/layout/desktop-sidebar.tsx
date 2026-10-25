@@ -9,6 +9,8 @@ import { cn } from "@/lib/utils";
 import {
   NAV_AJUSTES,
   NAV_MAS,
+  NAV_OBJETIVOS,
+  NAV_PERFIL,
   NAV_PRINCIPAL,
   esRutaActiva,
   type NavItem,
@@ -103,13 +105,26 @@ export function DesktopSidebar({ fullName, initials }: DesktopSidebarProps) {
         <NavGroup label="Más" items={NAV_MAS} pathname={pathname} />
       </nav>
 
+      {/* EL GRUPO DE LA CUENTA (25-oct). La identidad pasa a ser el enlace a
+          tu perfil —es la misma puerta que la pestaña del avatar en el móvil—
+          y debajo van Objetivos, que en el móvil vive dentro del perfil, y
+          Ajustes. */}
       <div className={styles.foot}>
-        <div className={styles.identity}>
+        <Link
+          href={NAV_PERFIL.href}
+          aria-current={esRutaActiva(NAV_PERFIL.href, pathname) ? "page" : undefined}
+          className={cn(
+            styles.link,
+            styles.identity,
+            esRutaActiva(NAV_PERFIL.href, pathname) && styles.linkOn,
+          )}
+        >
           <span className={styles.identityAvatar} aria-hidden>
             {initials || <User className="size-4" />}
           </span>
-          <span className={styles.identityName}>{fullName || "Tu cuenta"}</span>
-        </div>
+          <span className={styles.identityName}>{fullName || "Mi perfil"}</span>
+        </Link>
+        <NavLink item={NAV_OBJETIVOS} pathname={pathname} />
         <NavLink item={NAV_AJUSTES} pathname={pathname} />
       </div>
     </div>

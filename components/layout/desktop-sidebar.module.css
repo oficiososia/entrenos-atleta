@@ -163,17 +163,13 @@
 }
 
 /**
- * El bloque de identidad NO es un enlace. Podría llevar a `/perfil`, pero
- * entonces habría dos destinos casi idénticos pegados el uno al otro (perfil y
- * ajustes) y el atleta tendría que acertar a la primera. Se queda como lo que
- * es: una etiqueta que dice con qué cuenta estás dentro. A `/perfil` se llega
- * desde Ajustes, como hasta ahora.
+ * El bloque de identidad ES el enlace a `/perfil` desde el 25-oct: en el móvil
+ * la puerta al perfil es el avatar de la barra de pestañas, y aquí es el mismo
+ * avatar con tu nombre. Lleva las clases de `.link` (alto, hover, activo); esto
+ * solo le da los 44px que pide un avatar de 28 con aire.
  */
 .identity {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 6px 10px 10px;
+  min-height: 44px;
   min-width: 0;
 }
 
@@ -203,7 +199,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: var(--fs-3);
-  font-weight: 500;
-  color: var(--color-fg-muted);
+  font-size: var(--fs-4);
+  font-weight: inherit;
+  color: inherit;
 }
