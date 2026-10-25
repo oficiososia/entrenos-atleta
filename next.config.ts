@@ -62,6 +62,8 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       { source: "/strava", destination: "/actividades", permanent: true },
+      // «Mi semana» dejó de ser una sección propia: su formulario vive en Ajustes.
+      { source: "/mi-semana", destination: "/ajustes/disponibilidad", permanent: true },
       { source: "/strava/:resto*", destination: "/actividades", permanent: true },
     ];
   },

@@ -148,10 +148,8 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#FAFAFA" },
-    { media: "(prefers-color-scheme: dark)", color: "#09090B" },
-  ],
+  // La app es clara por defecto (globals.css): la barra del sistema, también.
+  themeColor: "#FAFAFA",
   width: "device-width",
   initialScale: 1,
   // Permite al usuario hacer zoom (accesibilidad)

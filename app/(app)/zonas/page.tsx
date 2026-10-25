@@ -16,7 +16,6 @@ import {
   type PhysiologyInitial,
   type PropuestaPendiente,
 } from "./physiology-form";
-import { FtpDriftSuggestion } from "./ftp-drift-suggestion";
 import { MaxHrSuggestion } from "./max-hr-suggestion";
 import { ZonesTables } from "./zones-table";
 
@@ -165,19 +164,17 @@ export default async function ZonasPage() {
           resuelven a `null` en el caso normal, y un `<div>` sin contenido ni
           margen mide cero — no hay hueco reservado que luego se desplome.
 
-          Sin esqueleto, A PROPÓSITO. `FtpDriftSuggestion` devuelve `null` en el
-          caso normal —el FTP modelado no se ha ido más de un ±3% del guardado—,
-          así que un hueco reservado se desplomaba al resolverse y empujaba
+          (La sugerencia de FTP por la curva de potencia ya no se le enseña al
+          atleta: el 25-oct se quitó a petición del entrenador.)
+
+          Sin esqueleto, A PROPÓSITO. `MaxHrSuggestion` devuelve `null` en el
+          caso normal, así que un hueco reservado se desplomaba al resolverse y empujaba
           hacia arriba todo lo de debajo: 96 px de salto, CLS 0,0735 medido en
           390×844. Reservar sitio para algo que casi nunca llega es además una
           promesa falsa: una caja que late y luego no trae nada. */}
       <Prose>
         <Suspense fallback={null}>
           <MaxHrSuggestion />
-        </Suspense>
-
-        <Suspense fallback={null}>
-          <FtpDriftSuggestion />
         </Suspense>
       </Prose>
 

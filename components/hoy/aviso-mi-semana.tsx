@@ -21,7 +21,7 @@ export function AvisoMiSemana({ faltanHoras }: { faltanHoras: boolean }) {
 
   return (
     <Link
-      href="/mi-semana"
+      href="/ajustes/disponibilidad"
       className={styles.dondeEntrenar}
       style={{ ["--disc" as string]: "var(--color-warning)" }}
     >

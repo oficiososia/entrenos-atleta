@@ -2,7 +2,6 @@ import {
   Activity,
   BarChart3,
   Calendar,
-  CalendarRange,
   Gauge,
   Home,
   MapPin,
@@ -29,7 +28,7 @@ import type { ShellTab } from "@/components/ui/app-shell";
  * ─────────────────────────────────────────────────────────────────────────
  * POR QUÉ DOS GRUPOS Y NO UNO
  * ─────────────────────────────────────────────────────────────────────────
- * En móvil caben cinco pestañas y por eso `/zonas`, `/actividades`, `/mi-semana`,
+ * En móvil caben cinco pestañas y por eso `/zonas`, `/actividades`, `/ajustes/disponibilidad`,
  * `/tramos` e `/instalaciones` no tienen entrada propia: se llega a ellas de
  * rebote. Y dos de ellas ni eso — `/tramos` e `/instalaciones` son hoy rutas
  * HUÉRFANAS: existen, funcionan, y no hay un solo enlace en toda la app que
@@ -45,7 +44,7 @@ import type { ShellTab } from "@/components/ui/app-shell";
  * Hubo una función que devolvía la etiqueta de la ruta actual para pintarla en
  * la cabecera pegada a partir de 1024px. Se borró el 27-ago con la cabecera
  * misma. El defecto que la tumbó se ve en las capturas: en `/analitica`,
- * `/objetivos`, `/ajustes`, `/mi-semana`, `/actividades` y `/calendario` la misma
+ * `/objetivos`, `/ajustes`, `/ajustes/disponibilidad`, `/actividades` y `/calendario` la misma
  * palabra salía dos veces seguidas y en dos tamaños —una aquí y otra como
  * `<h1>` de la página—, y en `/perfil`, que no está en ninguna de estas
  * listas, devolvía cadena vacía y dejaba una franja de 72px sin nada dentro.
@@ -97,12 +96,6 @@ export const NAV_PRINCIPAL: NavItem[] = [
 export const NAV_MAS: NavItem[] = [
   { id: "zonas", href: "/zonas", label: "Zonas", icon: Gauge },
   { id: "actividades", href: "/actividades", label: "Actividades", icon: Activity },
-  {
-    id: "mi-semana",
-    href: "/mi-semana",
-    label: "Mi semana",
-    icon: CalendarRange,
-  },
   { id: "tramos", href: "/tramos", label: "Tramos", icon: Route },
   {
     id: "instalaciones",

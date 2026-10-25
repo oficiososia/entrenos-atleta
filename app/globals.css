@@ -18,7 +18,9 @@
  * Ahora cada token con par claro/oscuro se declara UNA vez con `light-dark()`,
  * y quien decide qué rama se usa es `color-scheme`:
  *
- *   auto (por defecto)  →  :root { color-scheme: light dark }   ← sigue al SO
+ *   claro (por defecto) →  :root { color-scheme: light }   ← desde el 25-oct
+ *                          la app es CLARA aunque el SO esté en oscuro
+ *                          (decisión del dueño); antes seguía al sistema.
  *   claro manual        →  <html data-theme="light">
  *   oscuro manual       →  <html data-theme="dark">
  *
@@ -32,7 +34,7 @@
  * que había en el bloque `@media`.
  */
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
 
   /* ---------------------------------------------------------------------
    * MARCA — violeta-índigo, el MISMO acento que la app del entrenador
@@ -466,7 +468,7 @@
 /* ---------------------------------------------------------------------------
  * Conmutador manual de tema. `light-dark()` resuelve por `color-scheme`, así
  * que forzar el tema es forzar el esquema — no repetir la paleta.
- * Sin `data-theme` (el caso por defecto) manda el sistema.
+ * Sin `data-theme` (el caso por defecto), claro.
  * ------------------------------------------------------------------------ */
 :root[data-theme="light"] {
   color-scheme: light;

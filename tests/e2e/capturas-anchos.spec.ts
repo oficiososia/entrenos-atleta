@@ -62,7 +62,7 @@ const RUTAS: readonly string[] = [
   "/actividades",
   "/ajustes",
   "/perfil",
-  "/mi-semana",
+  "/ajustes/disponibilidad",
   "/instalaciones",
   "/tramos",
   "/privacidad",

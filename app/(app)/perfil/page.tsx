@@ -295,7 +295,7 @@ export default async function PerfilPage() {
           modo que a 390px la pantalla es la misma imagen de antes. */}
       <Deck>
         <Tarjeta
-          href="/mi-semana"
+          href="/ajustes/disponibilidad"
           icono={CalendarRange}
           titulo="Mi semana"
           estado={semana}

@@ -7,10 +7,11 @@ import { createClient } from "@/lib/supabase/server";
 
 import { FormularioMiSemana, type ValoresIniciales } from "./formulario";
 
-export const metadata = { title: "Mi semana" };
+export const metadata = { title: "Disponibilidad" };
 
 /**
- * «Mi semana» — la disponibilidad del atleta, que es lo que el motor de
+ * «Disponibilidad» (antes «Mi semana», sección propia; desde el 25-oct cuelga
+ * de Ajustes y `/mi-semana` redirige aquí) — la disponibilidad del atleta, que es lo que el motor de
  * periodización necesita y hasta hoy no tenía forma de preguntarle.
  *
  * Vive en la app del ATLETA y no en el `/perfil` del repo del entrenador, que
@@ -79,7 +80,7 @@ export default async function MiSemanaPage() {
           <CalendarRange className="size-5 text-[color:var(--color-brand)]" aria-hidden />
         </div>
         <div>
-          <h1 className="text-2xl font-semibold text-[color:var(--color-fg)]">Mi semana</h1>
+          <h1 className="text-2xl font-semibold text-[color:var(--color-fg)]">Disponibilidad</h1>
           {/* 60ch (`--layout-measure-desc`), el mismo tope que la descripción
               de `/objetivos` y `/perfil`. Son 54 caracteres, así que hoy no
               muerde ni a 834 ni a 1440; está para que no pueda morder mañana.

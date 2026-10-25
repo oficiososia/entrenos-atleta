@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Activity, ChevronRight, LogOut, Plug, Settings, UserRound } from "lucide-react";
+import { Activity, CalendarRange, ChevronRight, LogOut, Plug, Settings, UserRound } from "lucide-react";
 
 import { logoutAction } from "@/app/(auth)/actions";
 
@@ -171,6 +171,25 @@ export default async function AjustesPage() {
                 entera —no se recorta la diana, que sería el remedio peor que la
                 enfermedad—; lo que se recupera es que el signo esté donde está
                 la información. Por debajo de 640 no se toca nada. */}
+            <ChevronRight
+              className="ml-auto size-4 shrink-0 text-[color:var(--color-fg-subtle)] sm:ml-0"
+              aria-hidden
+            />
+          </Link>
+
+          <Link
+            href="/ajustes/disponibilidad"
+            className="flex items-center gap-3 rounded-xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-4 transition-colors hover:border-[color:var(--color-fg-subtle)]"
+          >
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[color:var(--color-brand-soft)] text-[color:var(--color-brand)]">
+              <CalendarRange className="size-4.5" aria-hidden />
+            </span>
+            <span className="flex min-w-0 flex-col">
+              <span className="text-sm font-medium text-[color:var(--color-fg)]">Disponibilidad</span>
+              <span className="text-xs text-[color:var(--color-fg-muted)]">
+                Días, horas y material para entrenar
+              </span>
+            </span>
             <ChevronRight
               className="ml-auto size-4 shrink-0 text-[color:var(--color-fg-subtle)] sm:ml-0"
               aria-hidden

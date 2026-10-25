@@ -151,6 +151,6 @@ export async function guardarMiSemana(entrada: unknown): Promise<ResultadoGuarda
     return { ok: false, motivo: "No se ha podido confirmar el guardado. Vuelve a intentarlo." };
   }
 
-  revalidatePath("/mi-semana");
+  revalidatePath("/ajustes/disponibilidad");
   return { ok: true };
 }

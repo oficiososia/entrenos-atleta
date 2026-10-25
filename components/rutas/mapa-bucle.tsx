@@ -3,7 +3,6 @@
 import "leaflet/dist/leaflet.css";
 
 import dynamic from "next/dynamic";
-import { useSyncExternalStore } from "react";
 import type { LatLngBoundsExpression, LatLngTuple } from "leaflet";
 
 /**
@@ -61,20 +60,6 @@ const AjusteDeTamano = dynamic(
  */
 export const ALTO_MAPA = "h-[220px] sm:h-auto sm:aspect-[16/10]";
 
-const DARK_QUERY = "(prefers-color-scheme: dark)";
-
-function subscribeColorScheme(onStoreChange: () => void): () => void {
-  if (typeof window === "undefined" || !window.matchMedia) return () => {};
-  const mq = window.matchMedia(DARK_QUERY);
-  mq.addEventListener("change", onStoreChange);
-  return () => mq.removeEventListener("change", onStoreChange);
-}
-
-const getSnapshot = () =>
-  typeof window !== "undefined" && window.matchMedia
-    ? window.matchMedia(DARK_QUERY).matches
-    : false;
-
 export function MapaBucle({
   coords,
   className,
@@ -82,7 +67,6 @@ export function MapaBucle({
   coords: Array<[number, number]>;
   className?: string;
 }) {
-  const isDark = useSyncExternalStore(subscribeColorScheme, getSnapshot, () => false);
   if (coords.length < 2) return null;
 
   const posiciones = coords as LatLngTuple[];
@@ -102,11 +86,8 @@ export function MapaBucle({
             arrastra). Ver `ajuste-de-tamano.tsx`. */}
         <AjusteDeTamano bounds={posiciones as LatLngBoundsExpression} />
         <TileLayer
-          url={
-            isDark
-              ? "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
-              : "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-          }
+          // Teselas claras siempre: la app es clara por defecto (globals.css).
+          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
         />
         <Polyline
