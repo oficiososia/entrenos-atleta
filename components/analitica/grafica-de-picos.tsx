@@ -67,7 +67,11 @@ export function GraficaDePicos({
   /** Las duraciones o distancias, de menor a mayor. */
   xs: readonly number[];
   etiquetaX: (x: number) => string;
-  marcasX: ReadonlyArray<{ x: number; etiqueta: string }>;
+  /**
+   * `soloAncho`: la etiqueta solo se escribe de 640px para arriba (la línea
+   * de la marca sí). En el móvil, «21,1» y «42,2 km» quedan a ~40px y se pisan.
+   */
+  marcasX: ReadonlyArray<{ x: number; etiqueta: string; soloAncho?: boolean }>;
   /** La primera es la del periodo principal; la segunda, la comparada. */
   series: readonly SerieDePicos[];
   eje: EjeDePicos;
@@ -159,7 +163,7 @@ export function GraficaDePicos({
             {marcasX.map((m) => (
               <span
                 key={m.x}
-                className={`absolute top-1 whitespace-nowrap ${xDe(m.x) <= 0 ? "" : xDe(m.x) >= ANCHO ? "-translate-x-full" : "-translate-x-1/2"}`}
+                className={`absolute top-1 whitespace-nowrap ${m.soloAncho ? "hidden sm:inline" : ""} ${xDe(m.x) <= 0 ? "" : xDe(m.x) >= ANCHO ? "-translate-x-full" : "-translate-x-1/2"}`}
                 style={{ left: `${(xDe(m.x) / ANCHO) * 100}%` }}
               >
                 {m.etiqueta}

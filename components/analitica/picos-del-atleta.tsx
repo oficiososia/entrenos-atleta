@@ -189,7 +189,7 @@ function CurvaRitmo({
       ariaLabel="Curva de ritmo de carrera"
       xs={xs}
       etiquetaX={fmtDistancia}
-      marcasX={MARCAS_RITMO.map((x) => ({ x, etiqueta: fmtDistancia(x) }))}
+      marcasX={MARCAS_RITMO.map((x) => ({ x, etiqueta: fmtDistancia(x), soloAncho: x === 21097 }))}
       series={series}
       eje={{ valores: eje.valores, min: eje.desde, max: eje.hasta, invertido: true, formato: (v) => formatPaceValue(v) }}
       formatoValor={(v) => `${formatPaceValue(v)} /km`}

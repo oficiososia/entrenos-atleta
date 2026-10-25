@@ -21,12 +21,10 @@ import { fetchCurrentMicrocycleTarget } from "@/lib/athlete/microcycle";
 import {
   eventsByDateSet,
   fetchMyGoalEvents,
-  nextAEvent,
 } from "@/lib/athlete/goal-events";
 import { getAthleteZones } from "@/lib/athlete/zones-queries";
 import { exigenciaPrincipal, type Exigencia } from "@/lib/rutas/exigencia";
 import { Page } from "@/components/layout/layouts";
-import { GoalCard } from "@/components/agenda/goal-card";
 import { AvisoMiSemana } from "@/components/hoy/aviso-mi-semana";
 import { AvisoIntegraciones } from "@/components/hoy/aviso-integraciones";
 import { DescargarApp } from "@/components/pwa/descargar-app";
@@ -138,7 +136,6 @@ async function HoyContent({ filterDate }: { filterDate: string | null }) {
     eventsByDate: eventsByDateSet(goalEvents),
   });
 
-  const nextA = nextAEvent(goalEvents, todayIso);
   const pmc = (
     <Suspense fallback={<MiniPmcSkeleton />}>
       <MiniPmcSection athleteId={athlete.id} />
@@ -164,7 +161,6 @@ async function HoyContent({ filterDate }: { filterDate: string | null }) {
       {/* Su lesión, lo primero tras los avisos: cambia lo que puede hacer hoy. */}
       <TuLesion lectura={lesion} mananas={mananasDeAyer(lesion, [...previousWeek, ...assignments], todayIso)} />
 
-      {nextA && <GoalCard nextA={nextA} todayIso={todayIso} />}
 
       {assignments.length === 0 ? (
         <>
