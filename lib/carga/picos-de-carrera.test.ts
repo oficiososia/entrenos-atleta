@@ -1,4 +1,5 @@
 // ESPEJO de entrenos-online/lib/carga/picos-de-carrera.test.ts — idéntico. Un arreglo aquí debe llevarse allí (y al revés).
+import { describe, expect, it } from "vitest";
 
 import type { Actividad } from "@/lib/actividades/fusion";
 import type { RitmoGuardado } from "@/lib/actividades/mejores-marcas";
