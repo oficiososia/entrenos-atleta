@@ -93,10 +93,13 @@
   overflow-x: hidden;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior-y: contain;
-  /* Reserva espacio al fondo equivalente a la TabBar (44px mínimo táctil +
-   * safe-bottom) para que el último elemento de la página no quede tapado.
-   * Las páginas que añaden su propio pb- no acumulan: el mayor de los dos gana. */
-  padding-bottom: calc(var(--touch) + var(--safe-bottom, 0px) + 8px);
+  /* Sin reserva al fondo (26-oct-2026). Había `--touch + safe-bottom + 8px`
+   * «para que la TabBar no tapara el último elemento», pero la barra es un
+   * elemento más de la columna (`.tabs`, `position: relative`), DEBAJO de este
+   * contenedor y no encima: medido a 390×844, el scroll acaba en 787 px y la
+   * barra empieza ahí. Eran 52 px de vacío al final de cada pantalla, y en el
+   * chat del coach, aire muerto bajo la caja de escribir. El aire final lo
+   * pone `<Page>`. */
 }
 
 /**
@@ -384,12 +387,6 @@
      * ancho (una tabla, una gráfica) empuja la columna hacia fuera y se lleva
      * por delante el ancho de la barra lateral. */
     min-width: 0;
-    /* Fuera el hueco de la barra de pestañas. Reservaba
-     * `--touch + safe-bottom + 8px` para que el último elemento de la página
-     * no quedara tapado por una barra que aquí ya no existe; dejarlo pondría
-     * 52px de vacío al final de cada pantalla. El aire de abajo lo pone
-     * `<Page>` con sus 24px, igual que en móvil. */
-    padding-bottom: 0;
   }
 
   .tabs {

@@ -87,6 +87,8 @@ export function ChannelThread({ messages, viewerRole }: ChannelThreadProps) {
   }, [messages]);
 
   const endRef = React.useRef<HTMLDivElement>(null);
+  // Cuántos había al abrir: los que lleguen después entran con fundido.
+  const [vistosAlAbrir] = React.useState(items.length);
 
   // Scroll al fondo cuando entra un mensaje nuevo.
   // Se usa `items.length`, no el array — reordenar sin añadir no debe
@@ -110,8 +112,22 @@ export function ChannelThread({ messages, viewerRole }: ChannelThreadProps) {
 
   return (
     <ol className={styles.list}>
-      {items.map(({ message: m, day, showDay }) => {
+      {items.map(({ message: m, day, showDay }, i) => {
         const mine = m.sender_role === viewerRole;
+        // Una TANDA: mismo autor, mismo día y menos de 10 min desde el
+        // anterior. Su autor y su hora se dicen una vez, en el primero; en los
+        // demás solo los oye el lector de pantalla (26-oct-2026: «TÚ · 16:53»
+        // encima de cada mensaje era ruido).
+        const previo = i > 0 ? items[i - 1].message : null;
+        const enTanda =
+          !showDay &&
+          previo != null &&
+          previo.sender_role === m.sender_role &&
+          previo.created_at != null &&
+          m.created_at != null &&
+          new Date(m.created_at).getTime() - new Date(previo.created_at).getTime() < 10 * 60_000;
+        // Los que llegan con la conversación ya abierta entran con el fundido común.
+        const nuevo = i >= vistosAlAbrir;
 
         return (
           <React.Fragment key={m.id}>
@@ -124,10 +140,10 @@ export function ChannelThread({ messages, viewerRole }: ChannelThreadProps) {
             ) : null}
 
             <li
-              className={`${styles.row} ${mine ? styles.rowMine : styles.rowTheirs}`}
+              className={`${styles.row} ${mine ? styles.rowMine : styles.rowTheirs}${enTanda ? ` ${styles.rowEnTanda}` : ""}${nuevo ? " aparecer" : ""}`}
             >
               {/* Etiqueta de autor + hora */}
-              <span className={styles.meta}>
+              <span className={enTanda ? "sr-only" : styles.meta}>
                 {mine ? "Tú" : "Tu entrenador"}
                 {m.created_at ? ` · ${formatStamp(m.created_at)}` : null}
               </span>

@@ -193,6 +193,12 @@
   align-self: flex-start;
 }
 
+/* Dentro de una tanda (mismo autor, pocos minutos) los mensajes van más juntos:
+ * el hueco de la lista menos lo que ocupaba la etiqueta de autor y hora. */
+.rowEnTanda {
+  margin-top: -8px;
+}
+
 .meta {
   font-size: var(--fs-1); /* era 10px → 11px, suelo de la rampa */
   text-transform: uppercase;
