@@ -30,6 +30,7 @@ import { MainAside } from "@/components/layout/layouts";
 import { SportIcon } from "@/components/icons/sport";
 import { WorkoutProfile } from "@/components/workout-profile";
 import { AssignmentActionForm } from "@/components/agenda/assignment-action-form";
+import { SinDatosDelReloj } from "@/components/agenda/sin-datos-del-reloj";
 import { updateAssignmentStatus } from "@/app/(app)/actions";
 import { disciplineColor } from "@/lib/design/tokens";
 import { EntrenoPorBloquesVista } from "@/components/entreno-por-bloques";
@@ -273,7 +274,10 @@ function WeekCard({ view }: { view: HoyView }) {
               <span className={styles.kpiIcon}>
                 <Icon className="size-[13px]" aria-hidden />
               </span>
-              <b>{k.value}</b>
+              <b title={k.segunPlan ? "Incluye lo planificado de entrenos sin datos del reloj" : undefined}>
+                {k.segunPlan ? <span className={styles.segunPlan}>≈</span> : null}
+                {k.value}
+              </b>
               {k.suffix}
               {k.trend === "up" && (
                 <span className={styles.trendUp}>
@@ -300,7 +304,12 @@ function WeekCard({ view }: { view: HoyView }) {
         <div className={styles.tssBox}>
           <div className={styles.tssLine}>
             <span>
-              <b>{view.targetTss}</b> TSS objetivo · <b>{view.actualTss}</b> real
+              <b>{view.targetTss}</b> TSS objetivo ·{" "}
+              <b>
+                {view.actualTssSegunPlan ? <span className={styles.segunPlan}>≈</span> : null}
+                {view.actualTss}
+              </b>{" "}
+              real
               {view.tssPct != null && (
                 <span className={styles.tssPct}> ({view.tssPct}%)</span>
               )}
@@ -484,6 +493,7 @@ function FocusBlock({
             <span className={styles.heroWhen}>{hero.whenLabel}</span>
             <Badge tone="neutral">{hero.statusLabel}</Badge>
           </div>
+          {hero.sinDatosDelReloj && <SinDatosDelReloj conIntervals={view.conIntervals} />}
 
           <h2 className={styles.heroTitle}>{hero.title}</h2>
           {hero.description && !hero.bloques && (

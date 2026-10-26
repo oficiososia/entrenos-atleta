@@ -23,6 +23,8 @@ export interface WeekKpi {
   suffix: string;
   /** `null` cuando no hay semana anterior con la que comparar. */
   trend: Trend | null;
+  /** Incluye lo planificado de sesiones marcadas sin datos del reloj (`WeeklySummary.segun_plan`): «≈». */
+  segunPlan?: boolean;
 }
 
 export interface DayCell {
@@ -87,6 +89,8 @@ export interface HeroView {
   rpe: number | null;
   feeling: AthleteAssignment["athlete_feeling"];
   feedback: string | null;
+  /** La marcaste hecha y no llegó ninguna actividad (`sin_datos_del_reloj`). */
+  sinDatosDelReloj: boolean;
 }
 
 export interface HoyView {
@@ -97,6 +101,10 @@ export interface HoyView {
   kpis: WeekKpi[];
   targetTss: number | null;
   actualTss: number;
+  /** `actualTss` incluye lo planificado de sesiones marcadas sin datos del reloj. */
+  actualTssSegunPlan: boolean;
+  /** ¿Tiene intervals.icu conectado? Decide si «Sin datos del reloj» lleva «Cómo grabarlo». */
+  conIntervals: boolean;
   /** % del target cumplido. `null` si el coach no fijó target. */
   tssPct: number | null;
   segments: Array<{ id: string; color: string; label: string }>;

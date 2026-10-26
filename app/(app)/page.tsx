@@ -139,6 +139,7 @@ async function HoyContent({ filterDate }: { filterDate: string | null }) {
     todayIso,
     focusIso,
     eventsByDate: eventsByDateSet(goalEvents),
+    conIntervals: await conIntervals(integraciones),
   });
 
   const pmc = (
@@ -195,6 +196,14 @@ async function HoyContent({ filterDate }: { filterDate: string | null }) {
       )}
     </Page>
   );
+}
+
+/** ¿Tiene intervals.icu conectado? (para el «Cómo grabarlo» de lo marcado sin datos). */
+async function conIntervals(
+  p: Promise<Awaited<ReturnType<typeof leerIntegraciones>> | null>,
+): Promise<boolean> {
+  const r = await p;
+  return r ? !sinNingunaConexion(r.entrada) : false;
 }
 
 function avisosPendientes(faltanHoras: boolean, sinReloj: boolean): AvisoId[] {

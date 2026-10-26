@@ -183,6 +183,12 @@
   color: var(--color-fg);
 }
 
+/* «≈»: el número incluye lo planificado de entrenos sin datos del reloj. */
+.segunPlan {
+  font-weight: 400;
+  color: var(--color-fg-subtle);
+}
+
 /* Flechas de tendencia. El verde/rojo crudos son colores de RELLENO; como
  * grafismo sobre la superficie hay que usar la variante de texto. */
 .trendUp {

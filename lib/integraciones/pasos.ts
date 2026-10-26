@@ -206,6 +206,17 @@ export function estadoDeServicios(
   return { intervals };
 }
 
+/**
+ * El paso del asistente que enseña a enlazar el reloj: a él lleva «Cómo
+ * grabarlo» de una sesión marcada sin datos (`components/agenda/sin-datos-del-reloj.tsx`).
+ */
+export const HREF_GRABAR_CON_EL_RELOJ = "/integraciones?paso=icu-reloj";
+
+/** ¿Es un paso del asistente? (el `?paso=` de la URL). */
+export function esPasoId(v: unknown): v is PasoId {
+  return v === "icu-cuenta" || v === "icu-reloj" || v === "icu-subir" || v === "icu-entrenador" || v === "icu-conectar";
+}
+
 /** Para el aviso del inicio: no tiene intervals.icu conectado (ni permiso ni id en su ficha). */
 export function sinNingunaConexion(e: Omit<EntradaIntegraciones, "marcados" | "oauthIcu">): boolean {
   return !e.icu.configured && !e.icu.hasToken;

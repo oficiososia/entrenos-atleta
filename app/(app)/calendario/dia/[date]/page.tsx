@@ -4,6 +4,8 @@ import { CalendarX2 } from "lucide-react";
 
 import { fetchMyAssignments } from "@/lib/athlete/queries";
 import { AssignmentCard } from "@/components/assignment-card";
+import { leerIntegraciones } from "@/lib/integraciones/leer";
+import { sinNingunaConexion } from "@/lib/integraciones/pasos";
 import { BotonMandarAMiReloj } from "@/components/intervals-icu/boton-mandar-a-mi-reloj";
 import { ActivityCard } from "@/components/actividades/activity-card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -72,7 +74,7 @@ export default async function DayPage({
 
   // Solo las asignaciones de este día (no el mes entero) y las ACTIVIDADES del
   // día, de cualquier fuente (intervals.icu o TrainingPeaks), ya fundidas.
-  const [dayAssignments, lectura, lesion] = await Promise.all([
+  const [dayAssignments, lectura, lesion, conIntervals] = await Promise.all([
     fetchMyAssignments({ from: date, to: date }),
     athleteId
       ? leerActividades(supabase, {
@@ -89,6 +91,13 @@ export default async function DayPage({
           return { estado: "error", error: String(e) };
         })
       : Promise.resolve<MiLesionLeida>({ estado: "sin-migracion" }),
+    // ¿Tiene intervals.icu? Solo decide el «Cómo grabarlo» de lo marcado sin datos.
+    leerIntegraciones()
+      .then((r) => !sinNingunaConexion(r.entrada))
+      .catch((e: unknown) => {
+        console.error("[calendario.dia] integraciones", e);
+        return false;
+      }),
   ]);
   const dolor = lesion.estado === "ok" && pideDolor(lesion.tarjetas) ? dolorPorSesion(lesion.reportes) : null;
   const lesionesDelDolor = lesion.estado === "ok" ? lesionesParaElDolor(lesion.tarjetas) : [];
@@ -148,7 +157,12 @@ export default async function DayPage({
                 <ul className="contents">
                   {dayAssignments.map((a) => (
                     <li key={a.id}>
-                      <AssignmentCard a={a} dolor={dolor ? (dolor[a.id] ?? null) : undefined} lesionesDelDolor={lesionesDelDolor} />
+                      <AssignmentCard
+                        a={a}
+                        dolor={dolor ? (dolor[a.id] ?? null) : undefined}
+                        lesionesDelDolor={lesionesDelDolor}
+                        conIntervals={conIntervals}
+                      />
                     </li>
                   ))}
                 </ul>

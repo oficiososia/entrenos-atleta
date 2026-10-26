@@ -1,6 +1,17 @@
+// ESPEJO de entrenos-online/lib/actividades/hecho-del-dia.test.ts — idéntico. Un arreglo aquí debe llevarse allí (y al revés).
 import { describe, expect, it } from "vitest";
 
-import { casarSueltasDelDia, hayDatoDelDia } from "./hecho-del-dia";
+import {
+  actividadDeCadaSesion,
+  actividadSegunLoPlanificado,
+  casarSueltasDelDia,
+  esSegunLoPlanificado,
+  estadoDelHecho,
+  hayDatoDelDia,
+  marcadasSinDatos,
+  segunLoPlanificadoDeLasMarcadas,
+} from "./hecho-del-dia";
+import { esDeporteDeFuerza, sportToDiscipline } from "./discipline";
 
 describe("casarSueltasDelDia — lo hecho por TrainingPeaks contra el plan", () => {
   const lunes = "2026-10-19";
@@ -51,5 +62,84 @@ describe("hayDatoDelDia — solo se juzga dentro del tramo con datos", () => {
   });
   it("sin ninguna actividad, ningún día", () => {
     expect(hayDatoDelDia("2026-10-12", null)).toBe(false);
+  });
+});
+
+describe("estadoDelHecho — (a) con actividad, (b) marcada sin datos, (c) no hecha", () => {
+  it("las tres, y la saltada es (c) aunque tenga actividad", () => {
+    expect(estadoDelHecho("completed", true)).toBe("con-actividad");
+    expect(estadoDelHecho("planned", true)).toBe("con-actividad");
+    expect(estadoDelHecho("completed", false)).toBe("marcado-sin-datos");
+    expect(estadoDelHecho("planned", false)).toBe("no-hecho");
+    expect(estadoDelHecho("skipped", true)).toBe("no-hecho");
+  });
+});
+
+describe("marcadasSinDatos — el caso de Alejandro (26-oct)", () => {
+  const dia = "2026-10-26";
+  const nado = { id: "nado", fecha: dia, disciplina: "natacion" as const, esFuerza: false, status: "completed" };
+  const fuerza = { id: "fuerza", fecha: dia, disciplina: null, esFuerza: true, status: "completed" };
+  it("marcó el nado y la fuerza y no grabó nada: las dos son (b)", () => {
+    expect(marcadasSinDatos([nado, fuerza], []).map((s) => s.id)).toEqual(["nado", "fuerza"]);
+  });
+  it("si llega la actividad de ese día y deporte (suelta o emparejada), deja de serlo: manda la real", () => {
+    const suelta = { id: "tp-1", fecha: dia, disciplina: "natacion" as const, esFuerza: false, matched_assignment_id: null };
+    const emparejada = { id: "icu-1", fecha: "2026-10-27", disciplina: null, esFuerza: true, matched_assignment_id: "fuerza" };
+    expect(marcadasSinDatos([nado, fuerza], [suelta, emparejada])).toEqual([]);
+    expect(Object.fromEntries(actividadDeCadaSesion([nado, fuerza], [suelta, emparejada]))).toEqual({ nado: "tp-1", fuerza: "icu-1" });
+  });
+  it("una actividad emparejada con OTRA sesión no está suelta", () => {
+    const deOtra = { id: "icu-2", fecha: dia, disciplina: "natacion" as const, esFuerza: false, matched_assignment_id: "otra" };
+    expect(marcadasSinDatos([nado], [deOtra]).map((s) => s.id)).toEqual(["nado"]);
+  });
+});
+
+describe("actividadSegunLoPlanificado — (b) rellenada con lo planificado", () => {
+  it("su día, su deporte reconocible, su duración, su distancia y su TSS; marcada como plan", () => {
+    const a = actividadSegunLoPlanificado({
+      id: "nado",
+      fecha: "2026-10-26",
+      disciplina: "natacion",
+      esFuerza: false,
+      status: "completed",
+      duracionS: 3117,
+      metros: 3200,
+      tss: 40,
+    });
+    expect(a).toMatchObject({ start_date_local: "2026-10-26T00:00:00", moving_time_s: 3117, distance_m: 3200, tss: 40, matched_assignment_id: "nado" });
+    expect(sportToDiscipline(a.sport_type)).toBe("natacion");
+    expect(esSegunLoPlanificado(a)).toBe(true);
+    expect(esSegunLoPlanificado({ id: "x" })).toBe(false);
+  });
+  it("la fuerza es fuerza; lo que falta, null (no un cero)", () => {
+    const a = actividadSegunLoPlanificado({
+      id: "f",
+      fecha: "2026-10-26",
+      disciplina: null,
+      esFuerza: true,
+      status: "completed",
+      duracionS: 2700,
+      metros: null,
+      tss: null,
+    });
+    expect(esDeporteDeFuerza(a.sport_type)).toBe(true);
+    expect(a).toMatchObject({ moving_time_s: 2700, distance_m: null, tss: null });
+  });
+  it("segunLoPlanificadoDeLasMarcadas: solo las (b), contra las actividades leídas", () => {
+    const s = (id: string, disciplina: "natacion" | "carrera") => ({
+      id,
+      fecha: "2026-10-26",
+      disciplina,
+      esFuerza: false,
+      status: "completed",
+      duracionS: 1800,
+      metros: null,
+      tss: 30,
+    });
+    const r = segunLoPlanificadoDeLasMarcadas(
+      [s("nado", "natacion"), s("carrera", "carrera")],
+      [{ id: "tp", start_date_local: "2026-10-26T08:00:00", sport_type: "Run", matched_assignment_id: null }],
+    );
+    expect(r.map((x) => x.matched_assignment_id)).toEqual(["nado"]);
   });
 });
