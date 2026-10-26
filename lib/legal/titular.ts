@@ -54,7 +54,7 @@ export const OPERADOR_MARCA = "OficiosOsIA";
 export const CONTACTO_DATOS = "oficiososia@gmail.com";
 
 /** Ciudad cuyos juzgados se citan en los términos (la del domicilio de los titulares). */
-export const CIUDAD_TITULAR = "[ciudad]";
+export const CIUDAD_TITULAR = "Logroño";
 
 /** ¿Quedan corchetes por rellenar? Mientras sí, nada de esto se publica ni se declara. */
 export function datosLegalesCompletos(): boolean {
