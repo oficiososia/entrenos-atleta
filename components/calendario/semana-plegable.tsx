@@ -14,7 +14,11 @@ import styles from "./semanas.module.css";
  * la semana es una fila de ocho columnas y se ve siempre entera.
  *
  * El botón cubre la franja de la cabecera (44px de suelo táctil) y va encima
- * del texto, que lo pinta el servidor (`ColumnaSemana`).
+ * del texto, que lo pinta el servidor (`CabeceraDeSemana`).
+ *
+ * `data-animar` se pone al primer toque, no al cargar: así lo que se despliega
+ * entra con un fundido corto (`semanas.module.css`), pero la semana en curso,
+ * que ya viene abierta, no parpadea al abrir la pantalla.
  */
 export function SemanaPlegable({
   abierta: abiertaInicial,
@@ -32,6 +36,7 @@ export function SemanaPlegable({
   children: ReactNode;
 }) {
   const [abierta, setAbierta] = useState(abiertaInicial);
+  const [tocada, setTocada] = useState(false);
   const id = useId();
   return (
     <section
@@ -40,6 +45,7 @@ export function SemanaPlegable({
       aria-label={etiqueta}
       data-lunes={lunes}
       data-plegada={abierta ? undefined : ""}
+      data-animar={tocada ? "" : undefined}
       data-tour={tour}
     >
       <button
@@ -48,7 +54,10 @@ export function SemanaPlegable({
         aria-expanded={abierta}
         aria-controls={id}
         aria-label={`${abierta ? "Plegar" : "Desplegar"} la ${etiqueta.charAt(0).toLowerCase()}${etiqueta.slice(1)}`}
-        onClick={() => setAbierta((v) => !v)}
+        onClick={() => {
+          setTocada(true);
+          setAbierta((v) => !v);
+        }}
       >
         <ChevronDown className={styles.plegarIcono} aria-hidden />
       </button>

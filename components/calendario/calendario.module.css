@@ -19,10 +19,6 @@
  * Por eso el color de la barra sale de la familia `--color-*-text` (5.02–6.32
  * en claro, 5.06–8.25 en oscuro) y el de «pendiente» de `--color-fg-subtle`.
  * Ver `compliance.ts`, que es donde vive el mapa.
- *
- * Lo que SÍ conserva los tokens del prototipo es lo decorativo: el borde
- * lateral de un día pendiente (`--color-border`) y el relleno/anillo del chip
- * de la leyenda, donde el estado lo dice la etiqueta y no el color.
  */
 
 /* ───────────────────────────────────────────────────────────────  Cuerpo */
@@ -121,28 +117,23 @@
 }
 
 /* ────────────────────────────────────────────────────────────── Leyenda */
+/* Una línea de puntos con su nombre: sin píldoras ni fondos. */
 .legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 14px;
-  padding: 0 2px;
+  gap: 6px 14px;
+  margin: 14px 0 0;
+  padding: 0 4px;
+  list-style: none;
 }
 
 .pill {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  border-radius: 999px;
-  padding: 4px 9px;
-  font-size: var(--fs-1);
-  font-weight: 500;
-  /* El texto va SIEMPRE en `--color-fg` sobre un tinte al 10%: teñir la
-   * etiqueta con el color de estado la deja en ~2.3:1 a este tamaño. El punto,
-   * al ser un elemento gráfico y no texto, sí lleva el color pleno. */
-  color: var(--color-fg);
-  background: var(--pill-bg, var(--color-surface-2));
-  box-shadow: inset 0 0 0 1px var(--pill-ring, var(--color-border));
+  gap: 6px;
+  font-size: var(--fs-2);
+  /* El texto en gris legible; el color lo lleva el punto, que es gráfico. */
+  color: var(--color-fg-muted);
 }
 
 .pillDot {

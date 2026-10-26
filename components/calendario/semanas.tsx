@@ -12,6 +12,7 @@ import {
   type FilaDelResumen,
   type FormaDeLaSemana,
   type LecturaDeForma,
+  type ResumenDeLaSemana,
 } from "@/lib/athlete/semana-del-calendario";
 import { formatNumber } from "@/lib/format";
 import type { DisciplineCode } from "@/lib/workouts/stringify";
@@ -26,7 +27,7 @@ import styles from "./semanas.module.css";
  * semanas.tsx — el calendario del atleta EN SEMANAS, con el formato del
  * calendario del atleta de entrenos-online (`microcycle-grid.tsx` +
  * `resumen-de-la-semana.tsx`): FILAS = SEMANAS; a la izquierda la columna
- * «Semana» (número, fechas, sesiones, CTL · ATL · TSB y planificado / hecho
+ * «Semana» (fechas, número, sesiones, CTL · ATL · TSB y hecho / planificado
  * con su barra) y a la derecha los siete días con la ficha de cada entreno.
  *
  * Lo del entrenador que aquí NO está, porque el atleta no edita su plan:
@@ -36,13 +37,14 @@ import styles from "./semanas.module.css";
  * color que la leyenda, `compliance.ts`) y lo hecho al lado de lo puesto.
  *
  * ── MÓVIL PRIMERO ──────────────────────────────────────────────────────────
- * Ocho columnas no caben en un teléfono (el entrenador las desplaza en
- * horizontal a partir de 900 px). Aquí, por debajo de 1024 px, cada semana es
- * una TARJETA: arriba su resumen (las filas en dos columnas) y debajo sus
- * siete días APILADOS, un renglón por día con sus fichas a todo el ancho —
- * el nombre del entreno se lee entero, sin desplazar nada—. De 1024 px para
- * arriba, la fila de ocho columnas del entrenador. Es el MISMO marcado: lo
- * cambia el CSS (`semanas.module.css`), sin `useMediaQuery` ni JS.
+ * Ocho columnas no caben en un teléfono. Por debajo de 1024 px las semanas
+ * son UNA lista agrupada (como Perfil o Ajustes): cada semana, una línea
+ * —fechas · número · sesiones · hechas— que se despliega con su flecha; la
+ * abierta enseña PRIMERO sus siete días apilados (un renglón por día, fichas a
+ * todo el ancho) y DESPUÉS el resumen compacto. De 1024 px para arriba, la
+ * fila de ocho columnas del entrenador: la cabecera y el resumen en la
+ * columna izquierda, los días a la derecha. Es el MISMO marcado y el orden lo
+ * pone la rejilla de `semanas.module.css`, sin `useMediaQuery` ni JS.
  *
  * Cada día es UN enlace a `/calendario/dia/AAAA-MM-DD`, donde vive el detalle
  * y las acciones; las fichas de dentro no son enlaces (nada de enlaces
@@ -66,9 +68,20 @@ function fechaCorta(iso: string): string {
   return `${diaDelMes(iso)} ${MONTH_NAMES[Number(iso.slice(5, 7)) - 1].slice(0, 3)}`;
 }
 
+/** «5–11 oct» si la semana no cambia de mes; «28 sep – 4 oct» si cambia. */
+function rangoCorto(lunes: string, domingo: string): string {
+  if (lunes.slice(0, 7) === domingo.slice(0, 7)) return `${diaDelMes(lunes)}–${fechaCorta(domingo)}`;
+  return `${fechaCorta(lunes)} – ${fechaCorta(domingo)}`;
+}
+
 function conSigno(v: number): string {
   const r = Math.round(v);
   return r > 0 ? `+${r}` : r < 0 ? `−${Math.abs(r)}` : "0";
+}
+
+/** «Sin dato» en una cifra del resumen (`null` o «—»): no se pinta. */
+function conDato(v: string | null): v is string {
+  return v != null && v !== "—";
 }
 
 /** La natación se cuenta SIEMPRE en metros («3200 m», no «3,2 km»), como en la piscina. */
@@ -91,33 +104,68 @@ function volumen(
 }
 
 /* -------------------------------------------------------------------------- */
-/* La columna «Semana»                                                        */
+/* La cabecera y el resumen de la semana                                      */
 /* -------------------------------------------------------------------------- */
 
-function LaForma({ forma }: { forma: FormaDeLaSemana | null }) {
-  const valores: Array<[string, string]> = forma
-    ? [
-        ["CTL", String(Math.round(forma.ctl))],
-        ["ATL", String(Math.round(forma.atl))],
-        ["TSB", conSigno(forma.tsb)],
-      ]
-    : [
-        ["CTL", "—"],
-        ["ATL", "—"],
-        ["TSB", "—"],
-      ];
+/**
+ * La línea de la semana: fechas, número y «6 sesiones · 3 hechas». Es lo único
+ * que se ve de una semana plegada, así que cabe en UNA línea a 390 px.
+ */
+function CabeceraDeSemana({
+  r,
+  dias,
+  hoy,
+  enCurso,
+}: {
+  r: ResumenDeLaSemana;
+  dias: string[];
+  hoy: string;
+  enCurso: boolean;
+}) {
+  return (
+    <div className={styles.semanaCabecera} data-en-curso={enCurso || undefined}>
+      <span className={styles.semanaFechas}>{rangoCorto(dias[0], dias[6])}</span>
+      <span className={styles.semanaNumero}>S{r.numero}</span>
+      <span className={styles.sesiones}>
+        {r.sesiones === 0 ? (
+          "Sin sesiones"
+        ) : (
+          <>
+            <span className={styles.cifra}>{r.sesiones}</span> {r.sesiones === 1 ? "sesión" : "sesiones"}
+            {dias[0] <= hoy ? (
+              <>
+                <span className={styles.sep} aria-hidden>
+                  ·
+                </span>
+                <span className={styles.hechas}>
+                  <span className={styles.cifra}>{r.hechas}</span> {r.hechas === 1 ? "hecha" : "hechas"}
+                </span>
+              </>
+            ) : null}
+          </>
+        )}
+      </span>
+    </div>
+  );
+}
+
+/** CTL · ATL · TSB del domingo. Sin dato no se pinta: nada de tres «—». */
+function LaForma({ forma }: { forma: FormaDeLaSemana }) {
+  const valores: Array<[string, string]> = [
+    ["CTL", String(Math.round(forma.ctl))],
+    ["ATL", String(Math.round(forma.atl))],
+    ["TSB", conSigno(forma.tsb)],
+  ];
   return (
     <dl
       className={styles.forma}
-      data-prevista={forma?.prevista || undefined}
-      title={forma?.prevista ? "Previsión: la semana aún no ha acabado" : undefined}
+      data-prevista={forma.prevista || undefined}
+      title={forma.prevista ? "Previsión: la semana aún no ha acabado" : undefined}
     >
       {valores.map(([nombre, valor]) => (
         <div key={nombre} className={styles.formaItem}>
           <dt className={styles.formaNombre}>{nombre}</dt>
-          <dd className={styles.formaValor}>
-            {forma?.prevista && valor !== "—" ? `≈${valor}` : valor}
-          </dd>
+          <dd className={styles.formaValor}>{forma.prevista ? `≈${valor}` : valor}</dd>
         </div>
       ))}
     </dl>
@@ -140,25 +188,18 @@ function EtiquetaDeFila({ fila }: { fila: FilaDelResumen }) {
   );
 }
 
+/** Una fila «hecho / planificado» con su barra: lo hecho delante y en fuerte. */
 function FilaDeResumen({ fila }: { fila: FilaDelResumen }) {
   const fraccion = fila.fraccion;
+  const hecho = conDato(fila.hecho) ? fila.hecho : null;
+  const plan = conDato(fila.plan) ? fila.plan : null;
   return (
-    <div className={styles.fila} data-resumen-fila={fila.clave}>
-      <div className={styles.filaLinea}>
-        <EtiquetaDeFila fila={fila} />
-        <span className={styles.filaCifras}>
-          <span className={styles.plan}>{fila.plan ?? "—"}</span>
-          {fila.hecho != null ? (
-            <>
-              <span className={styles.barra} aria-hidden>
-                /
-              </span>
-              <span className={styles.hecho}>{fila.hecho}</span>
-            </>
-          ) : null}
-          {fila.unidad ? <span className={styles.plan}>{fila.unidad}</span> : null}
-        </span>
-      </div>
+    <div
+      className={styles.fila}
+      data-resumen-fila={fila.clave}
+      data-total={fila.deporte === "total" || undefined}
+    >
+      <EtiquetaDeFila fila={fila} />
       {fraccion != null ? (
         <div
           role="meter"
@@ -175,48 +216,29 @@ function FilaDeResumen({ fila }: { fila: FilaDelResumen }) {
           />
         </div>
       ) : null}
+      <span className={styles.filaCifras}>
+        {hecho ? <span className={styles.hecho}>{hecho}</span> : null}
+        {hecho && plan ? <span className={styles.barra}>/</span> : null}
+        {plan ? <span className={styles.plan}>{plan}</span> : null}
+        {fila.unidad ? <span className={styles.unidad}>{fila.unidad}</span> : null}
+      </span>
     </div>
   );
 }
 
-function ColumnaSemana({
-  dias,
-  porFecha,
-  hoy,
-  forma,
-}: {
-  dias: string[];
-  porFecha: ReadonlyMap<string, CalendarDay>;
-  hoy: string;
-  forma: LecturaDeForma;
-}) {
-  const r = resumenDeLaSemana(dias, porFecha, hoy, forma);
-  const enCurso = dias[0] <= hoy && hoy <= dias[6];
+function ResumenDeSemana({ r, enCurso }: { r: ResumenDeLaSemana; enCurso: boolean }) {
+  // Una fila sin ninguna cifra (p. ej. el TSS sin plan ni dato) no ocupa sitio.
+  const filas = r.filas.filter((f) => conDato(f.plan) || conDato(f.hecho));
   return (
     <div className={styles.resumen} data-en-curso={enCurso || undefined}>
-      <div className={styles.resumenCabecera}>
-        <span className={styles.semanaNumero}>Sem {r.numero}</span>
-        <span className={styles.semanaFechas}>
-          {fechaCorta(dias[0])}–{fechaCorta(dias[6])}
-        </span>
-      </div>
-      <p className={styles.sesiones}>
-        <span className={styles.cifra}>{r.sesiones}</span> {r.sesiones === 1 ? "sesión" : "sesiones"}
-        {r.sesiones > 0 && dias[0] <= hoy ? (
-          <>
-            {" · "}
-            <span className={styles.hechas}>
-              {r.hechas} {r.hechas === 1 ? "hecha" : "hechas"}
-            </span>
-          </>
-        ) : null}
-      </p>
-      <LaForma forma={r.forma} />
-      <div className={styles.filas}>
-        {r.filas.map((f) => (
-          <FilaDeResumen key={f.clave} fila={f} />
-        ))}
-      </div>
+      {r.forma ? <LaForma forma={r.forma} /> : null}
+      {filas.length > 0 ? (
+        <div className={styles.filas}>
+          {filas.map((f) => (
+            <FilaDeResumen key={f.clave} fila={f} />
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -239,19 +261,18 @@ function FichaDeEntreno({ a }: { a: CalendarAssignment }) {
         ) : null}
         <span className={styles.fichaNombre}>{a.title}</span>
       </span>
-      {plan || hecho ? (
-        <span className={styles.fichaVolumen}>
-          {plan ? <span>{plan}</span> : null}
-          {hecho ? <span className={styles.hecho}>→ {hecho}</span> : null}
+      <span className={styles.fichaPie}>
+        {plan || hecho ? (
+          <span className={styles.fichaVolumen}>
+            {plan ? <span>{plan}</span> : null}
+            {hecho ? <span className={styles.hecho}>→ {hecho}</span> : null}
+          </span>
+        ) : null}
+        <span className={styles.estado} style={{ "--estado": swatch.color } as CSSProperties}>
+          <span className={styles.estadoPunto} aria-hidden />
+          {swatch.label}
+          {a.compliance_pct != null ? ` · ${Math.round(a.compliance_pct)} %` : ""}
         </span>
-      ) : null}
-      <span
-        className={styles.estado}
-        style={{ "--estado": swatch.color, "--estado-fondo": swatch.tint } as CSSProperties}
-      >
-        <span className={styles.estadoPunto} aria-hidden />
-        {swatch.label}
-        {a.compliance_pct != null ? ` · ${Math.round(a.compliance_pct)} %` : ""}
       </span>
     </span>
   );
@@ -270,17 +291,16 @@ function FichaSuelta({ act }: { act: CalendarActivity }) {
         ) : null}
         <span className={styles.fichaNombre}>{nombre}</span>
       </span>
-      {v ? (
-        <span className={styles.fichaVolumen}>
-          <span className={styles.hecho}>{v}</span>
+      <span className={styles.fichaPie}>
+        {v ? (
+          <span className={styles.fichaVolumen}>
+            <span className={styles.hecho}>{v}</span>
+          </span>
+        ) : null}
+        <span className={styles.estado} style={{ "--estado": swatch.color } as CSSProperties}>
+          <span className={`${styles.estadoPunto} ${styles.estadoPuntoSuelto}`} aria-hidden />
+          {swatch.label}
         </span>
-      ) : null}
-      <span
-        className={styles.estado}
-        style={{ "--estado": swatch.color, "--estado-fondo": swatch.tint } as CSSProperties}
-      >
-        <span className={`${styles.estadoPunto} ${styles.estadoPuntoSuelto}`} aria-hidden />
-        {swatch.label}
       </span>
     </span>
   );
@@ -376,34 +396,41 @@ export function Semanas({
           ))}
         </span>
       </div>
-      {visibles.map((row) => (
-        <SemanaPlegable
-          key={row[0]}
-          abierta={row[0] <= todayIso && todayIso <= row[6]}
-          tour={row[0] <= todayIso && todayIso <= row[6] ? "calendario-semana-actual" : undefined}
-          etiqueta={`Semana del ${fechaCorta(row[0])} al ${fechaCorta(row[6])}`}
-          lunes={row[0]}
-        >
-          <ColumnaSemana dias={row} porFecha={days} hoy={todayIso} forma={forma} />
-          <ol className={styles.dias}>
-            {row.map((date, i) => (
-              <Dia
-                key={date}
-                date={date}
-                weekday={WEEKDAYS[i]}
-                day={days.get(date)}
-                isToday={date === todayIso}
-                fueraDelMes={!date.startsWith(monthPrefix)}
-              />
-            ))}
-          </ol>
-        </SemanaPlegable>
-      ))}
+      {visibles.map((row) => {
+        const enCurso = row[0] <= todayIso && todayIso <= row[6];
+        const r = resumenDeLaSemana(row, days, todayIso, forma);
+        return (
+          <SemanaPlegable
+            key={row[0]}
+            abierta={enCurso}
+            tour={enCurso ? "calendario-semana-actual" : undefined}
+            etiqueta={`Semana del ${fechaCorta(row[0])} al ${fechaCorta(row[6])}`}
+            lunes={row[0]}
+          >
+            <CabeceraDeSemana r={r} dias={row} hoy={todayIso} enCurso={enCurso} />
+            {/* Los días ANTES que el resumen: en el móvil es lo que se mira
+                primero. En escritorio la rejilla los pone a la derecha. */}
+            <ol className={styles.dias}>
+              {row.map((date, i) => (
+                <Dia
+                  key={date}
+                  date={date}
+                  weekday={WEEKDAYS[i]}
+                  day={days.get(date)}
+                  isToday={date === todayIso}
+                  fueraDelMes={!date.startsWith(monthPrefix)}
+                />
+              ))}
+            </ol>
+            <ResumenDeSemana r={r} enCurso={enCurso} />
+          </SemanaPlegable>
+        );
+      })}
     </div>
   );
 }
 
-/** Esqueleto de la misma forma (tarjeta en móvil, fila en escritorio) para `loading.tsx`. */
+/** Esqueleto de la misma forma (lista de semanas en móvil, fila en escritorio) para `loading.tsx`. */
 export function SemanasSkeleton({ semanas = 4 }: { semanas?: number }) {
   return (
     <div className={styles.semanas} aria-hidden>
