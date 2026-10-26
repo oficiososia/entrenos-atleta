@@ -85,74 +85,61 @@ export function PhysiologyForm({
 
   return (
     <form action={formAction} className="flex flex-col gap-4">
-      {/* ── LOS CINCO CAMPOS, EN DOS COLUMNAS A PARTIR DE 640px ─────────────
-          Este formulario no tenía UNA SOLA variante por ancho, y era el sitio
-          donde más se notaba: son cinco cifras cortas —«245», «168», «188»,
-          «4:15», «1:35»— y cada `<input>` se estiraba a casi 600px dentro del
-          `max-w-2xl` de la página. Un riel de medio metro de píxeles para
-          escribir tres dígitos, con el cursor perdido en el extremo izquierdo
-          y el sufijo («W», «lpm») a un palmo de distancia.
-
-          El reparto en dos columnas los deja en ~274px dentro del `<Prose>`
-          que la página pone alrededor (605px de tarjeta menos su relleno), y
-          ~365px en tablet. Doscientos setenta y cuatro es el ancho de un campo
-          numérico honrado: la cifra, su sufijo pegado y el ojo sin viajar.
-
-          Dos columnas CLAVADAS y no una rejilla auto-regulada con
-          `--layout-grid-min`: ese token (220px) está calibrado para piezas de
-          UNA LÍNEA, y estos campos son tres —etiqueta, campo y la frase de
-          ayuda—, así que a 220px la ayuda se parte en tres renglones y el
-          formulario se vuelve una pared de texto. Cinco campos en dos columnas
-          dejan la quinta fila a medias, con el hueco a la derecha del CSS de
-          natación; ordenarlos para «cuadrar» habría cambiado el orden de
-          lectura en móvil, que es el que la línea base fija.
-
-          `grid` con una columna y `gap-4` es exactamente lo que pintaba el
-          `flex flex-col gap-4` que había: a 390px no se mueve un píxel. */}
-      <div className="grid gap-4 sm:grid-cols-2">
-        <NumberField
+      {/* Dos grupos, como las listas de Ajustes y Perfil: lo que fija el
+          entrenador (y aquí solo se le PROPONE) y el pulso, que es del atleta.
+          Cada fila: el nombre a la izquierda y un campo compacto con su unidad
+          a la derecha. En vez de repetir «Lo fija tu entrenador» bajo tres
+          campos, lo dice el rótulo del grupo una vez. (26-oct-2026: antes eran
+          cinco cajas a todo el ancho con una frase debajo de cada una, más de
+          una pantalla de móvil para cinco cifras.) */}
+      <Grupo titulo="Los fija tu entrenador">
+        <FilaDeUmbral
           name="ftp_watts"
-          label="FTP (W) — ciclismo"
-          defaultValue={
-            initial.ftp_watts != null ? String(initial.ftp_watts) : ""
-          }
-          placeholder="ej. 245"
-          suffix="W"
-          hint="Lo fija tu entrenador. Si lo cambias, se lo propones."
+          etiqueta="FTP"
+          deporte="Ciclismo"
+          tipo="numero"
+          defaultValue={initial.ftp_watts != null ? String(initial.ftp_watts) : ""}
+          placeholder="—"
+          unidad="W"
         />
-        <NumberField
-          name="threshold_hr"
-          label="FC umbral (lpm)"
-          defaultValue={
-            initial.threshold_hr != null ? String(initial.threshold_hr) : ""
-          }
-          placeholder="ej. 168"
-          suffix="lpm"
-          hint="Frecuencia cardíaca de tu umbral (LT2 / FC máx sostenible ~1h)."
-        />
-        <NumberField
-          name="max_hr"
-          label="FC máxima (lpm)"
-          defaultValue={initial.max_hr != null ? String(initial.max_hr) : ""}
-          placeholder="ej. 188"
-          suffix="lpm"
-          hint="Pico de pulsaciones que has visto en un test máximo."
-        />
-        <PaceField
+        <FilaDeUmbral
           name="threshold_pace"
-          label="Ritmo umbral — carrera"
+          etiqueta="Ritmo umbral"
+          deporte="Carrera"
+          tipo="ritmo"
           defaultValue={formatSecondsToMmSs(initial.threshold_pace_s_per_km)}
-          suffix="/ km"
-          hint="Lo fija tu entrenador. Si lo cambias, se lo propones."
+          unidad="/km"
         />
-        <PaceField
+        <FilaDeUmbral
           name="css_swim"
-          label="CSS — natación"
+          etiqueta="CSS"
+          deporte="Natación"
+          tipo="ritmo"
           defaultValue={formatSecondsToMmSs(initial.css_swim_s_per_100m)}
-          suffix="/ 100m"
-          hint="Lo fija tu entrenador. Si lo cambias, se lo propones."
+          unidad="/100 m"
         />
-      </div>
+      </Grupo>
+
+      <Grupo titulo="Tu pulso">
+        <FilaDeUmbral
+          name="threshold_hr"
+          etiqueta="FC umbral"
+          deporte="La que aguantas ~1 h"
+          tipo="numero"
+          defaultValue={initial.threshold_hr != null ? String(initial.threshold_hr) : ""}
+          placeholder="—"
+          unidad="lpm"
+        />
+        <FilaDeUmbral
+          name="max_hr"
+          etiqueta="FC máxima"
+          deporte="La más alta que has visto"
+          tipo="numero"
+          defaultValue={initial.max_hr != null ? String(initial.max_hr) : ""}
+          placeholder="—"
+          unidad="lpm"
+        />
+      </Grupo>
 
       {pendientes === null && (
         <p className="text-xs text-[color:var(--color-warning-text)]">
@@ -220,8 +207,9 @@ export function PhysiologyForm({
         </div>
       )}
 
-      <div className="flex justify-end pt-1">
-        <Button type="submit" variant="brand" size="md" formAware>
+      {/* A todo el ancho en móvil (al alcance del pulgar); a la derecha desde 640. */}
+      <div className="flex pt-1 sm:justify-end">
+        <Button type="submit" variant="brand" size="md" formAware className="w-full sm:w-auto">
           <Save className="size-4" aria-hidden />
           Guardar
         </Button>
@@ -249,132 +237,61 @@ function resumenGuardado(state: Extract<SaveResult, { ok: true }>): string {
   return `${partes.join(". ")}.`;
 }
 
-function NumberField({
-  name,
-  label,
-  defaultValue,
-  placeholder,
-  suffix,
-  hint,
-}: {
-  name: string;
-  label: string;
-  defaultValue: string;
-  placeholder?: string;
-  suffix?: string;
-  hint?: string;
-}) {
+/** Un grupo de filas con su rótulo, en una lista con filetes (el patrón de Ajustes). */
+function Grupo({ titulo, children }: { titulo: string; children: React.ReactNode }) {
   return (
-    /* `min-w-0`: el `<label>` es el ITEM del grid (`grid sm:grid-cols-2` en
-     * el padre). Sin él, el grid usa el ancho «automático mínimo» del label
-     * para decidir cuánto puede encoger la columna — y ese mínimo, por
-     * defecto, es el min-content del label entero (306px, medido), NO 0. El
-     * `<input>` de abajo ya tenía `min-w-0` y el `<span>` que lo envuelve ya
-     * llevaba `overflow-hidden` (que igual pone su propio mínimo automático a
-     * cero), pero ninguno de los dos alcanza al ABUELO: el label, como es
-     * `overflow: visible` (nunca se tocó), seguía imponiendo 306px al grid
-     * aunque sus hijos ya supieran encoger. Es este nivel — y no el input —
-     * el que de verdad estaba forzando el desborde de +19px en `/zonas` a
-     * 320px. */
-    <label className="min-w-0 flex flex-col gap-1.5">
-      <span className="text-[length:var(--fs-1)] font-semibold uppercase tracking-[0.06em] text-[color:var(--color-fg-subtle)]">
-        {label}
-      </span>
-      <span className="flex items-stretch overflow-hidden rounded-md border border-[color:var(--color-border)] bg-[color:var(--color-surface)] focus-within:border-[color:var(--color-brand)]">
-        <input
-          type="number"
-          inputMode="numeric"
-          step="1"
-          min="0"
-          id={name}
-          name={name}
-          defaultValue={defaultValue}
-          placeholder={placeholder}
-          /* El `id` es la diana de los enlaces «falta este dato» de la tabla de
-           * zonas (`zones-table.tsx` → `#${name}`). Al saltar aquí el navegador
-           * además FOCALIZA el campo, así que se puede escribir directamente.
-           * `scroll-mt-24` deja hueco para el Topbar pegajoso (h-14) y para la
-           * etiqueta del campo — sin él, el salto deja el input pegado al borde
-           * superior y no se ve de qué campo se trata.
-           *
-           * `py-2.5` (antes `py-2`): 10+24+10 = 44px de alto, el suelo táctil
-           * del contrato — antes eran 40px (8+24+8). El sufijo de al lado
-           * (`items-stretch` en el `<span>` padre) se estira solo a la par, sin
-           * tocarlo.
-           *
-           * `min-w-0` AQUÍ no es el que arregla el desborde de `/zonas` — ese
-           * fix vive en el `<label>` de más abajo, y la nota larga está ahí.
-           * Este es el complemento defensivo: el `<span>` padre lleva
-           * `overflow-hidden`, así que si el propio `<input>` se negara a
-           * encoger por debajo de su mínimo de navegador, el resultado no
-           * sería desbordar la página sino RECORTAR el número por dentro de su
-           * caja — invisible en este muestreo (180-285px de sitio siempre
-           * sobró en los cuatro anchos medidos) pero real en cualquier
-           * contenedor más estrecho todavía. */
-          className="min-w-0 flex-1 scroll-mt-24 bg-transparent px-3 py-2.5 text-base text-[color:var(--color-fg)] outline-none placeholder:text-[color:var(--color-fg-subtle)]"
-        />
-        {suffix && (
-          <span className="flex items-center bg-[color:var(--color-surface-2)] px-3 text-sm text-[color:var(--color-fg-muted)]">
-            {suffix}
-          </span>
-        )}
-      </span>
-      {hint && (
-        <span className="text-xs text-[color:var(--color-fg-subtle)]">
-          {hint}
-        </span>
-      )}
-    </label>
+    <fieldset className="min-w-0">
+      <legend className="mb-2 px-1 text-[length:var(--fs-1)] font-semibold uppercase tracking-[0.08em] text-[color:var(--color-fg-subtle)]">
+        {titulo}
+      </legend>
+      <div className="overflow-hidden rounded-xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)] [&>*+*]:border-t [&>*+*]:border-[color:var(--color-border-subtle)]">
+        {children}
+      </div>
+    </fieldset>
   );
 }
 
-function PaceField({
+/**
+ * Una fila: nombre y deporte a la izquierda, el campo con su unidad a la
+ * derecha. El `id` es la diana de los enlaces «Añadir mi FTP» de las tablas
+ * vacías (`zones-table.tsx`), y `scroll-mt-24` deja el campo a la vista bajo la
+ * cabecera al saltar a él.
+ */
+function FilaDeUmbral({
   name,
-  label,
+  etiqueta,
+  deporte,
+  tipo,
   defaultValue,
-  suffix,
-  hint,
+  placeholder,
+  unidad,
 }: {
   name: string;
-  label: string;
+  etiqueta: string;
+  deporte: string;
+  tipo: "numero" | "ritmo";
   defaultValue: string;
-  suffix?: string;
-  hint?: string;
+  placeholder?: string;
+  unidad: string;
 }) {
   return (
-    // `min-w-0` en el label: ver la nota larga en NumberField — mismo motivo.
-    <label className="min-w-0 flex flex-col gap-1.5">
-      <span className="text-[length:var(--fs-1)] font-semibold uppercase tracking-[0.06em] text-[color:var(--color-fg-subtle)]">
-        {label}
+    <label className="flex min-h-14 items-center gap-3 px-4 py-2.5">
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="text-[length:var(--fs-4)] font-medium text-[color:var(--color-fg)]">{etiqueta}</span>
+        <span className="truncate text-[length:var(--fs-2)] text-[color:var(--color-fg-muted)]">{deporte}</span>
       </span>
-      <span className="flex items-stretch overflow-hidden rounded-md border border-[color:var(--color-border)] bg-[color:var(--color-surface)] focus-within:border-[color:var(--color-brand)]">
+      <span className="flex h-11 w-[8.5rem] shrink-0 items-center gap-1.5 rounded-lg border border-[color:var(--color-border)] bg-[color:var(--color-bg)] pr-3 focus-within:border-[color:var(--color-brand)] lg:h-9">
         <input
-          type="text"
-          inputMode="numeric"
-          pattern="[0-9]{1,2}:[0-9]{2}"
           id={name}
           name={name}
           defaultValue={defaultValue}
-          placeholder="mm:ss"
-          /* Ver la nota de `id` + `scroll-mt-24` en NumberField: mismo motivo.
-           * `py-2.5` (suelo táctil de 44px) + `min-w-0` (encogido defensivo,
-           * NO el fix del desborde — ese está en el `<label>`): mismo cambio y
-           * mismo porqué que en NumberField. Este campo (CSS — natación,
-           * sufijo «/ 100m») era el más ancho de los cinco y el que más cerca
-           * estaba de reventar el contenedor antes del fix del `<label>`. */
-          className="min-w-0 flex-1 scroll-mt-24 bg-transparent px-3 py-2.5 text-base tabular-nums text-[color:var(--color-fg)] outline-none placeholder:text-[color:var(--color-fg-subtle)]"
+          {...(tipo === "numero"
+            ? { type: "number", inputMode: "numeric" as const, step: "1", min: "0", placeholder }
+            : { type: "text", inputMode: "numeric" as const, pattern: "[0-9]{1,2}:[0-9]{2}", placeholder: "mm:ss" })}
+          className="min-w-0 flex-1 scroll-mt-24 bg-transparent pl-3 text-right text-[length:var(--fs-4)] font-medium tabular-nums text-[color:var(--color-fg)] outline-none [appearance:textfield] placeholder:font-normal placeholder:text-[color:var(--color-fg-subtle)] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
         />
-        {suffix && (
-          <span className="flex items-center bg-[color:var(--color-surface-2)] px-3 text-sm text-[color:var(--color-fg-muted)]">
-            {suffix}
-          </span>
-        )}
+        <span className="shrink-0 text-[length:var(--fs-2)] text-[color:var(--color-fg-muted)]">{unidad}</span>
       </span>
-      {hint && (
-        <span className="text-xs text-[color:var(--color-fg-subtle)]">
-          {hint}
-        </span>
-      )}
     </label>
   );
 }

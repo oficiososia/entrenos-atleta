@@ -6,7 +6,6 @@ import {
   getAthleteZones,
   umbralesEnPantalla,
 } from "@/lib/athlete/zones-queries";
-import { Card, CardContent } from "@/components/ui/card";
 import { Page, Prose } from "@/components/layout/layouts";
 import { LecturaFallida } from "@/components/ui/lectura-fallida";
 
@@ -125,104 +124,45 @@ export default async function ZonasPage() {
   return (
     <Page>
       <header className="mb-6">
-        <div>
-          <h1 className="text-[length:var(--fs-8)] font-semibold leading-tight tracking-[-0.025em] text-[color:var(--color-fg)]">
-            Zonas y umbrales
-          </h1>
-          {/* 60ch (`--layout-measure-desc`) y no el ancho del lienzo. Esta
-              frase es la que puso a /zonas en cabeza del informe: medida a
-              1440px daba 110 caracteres en una sola línea —el récord de las
-              catorce rutas, y veinte por encima del techo de 90 que fija el
-              contrato—. El tope entra en `sm:` y no en `lg:` porque el escalón
-              que hace daño es el de tablet: a 834px de ventana el contenido
-              útil son 786px y esta misma frase se leería de borde a borde. Por
-              debajo de 640 no muerde: a 390px el texto ya solo dispone de
-              358px y envuelve igual que siempre. */}
-          <p className="mt-1.5 text-[length:var(--fs-4)] text-[color:var(--color-fg-muted)] sm:max-w-[var(--layout-measure-desc)]">
-            Tus umbrales traducen las zonas que te prescribe tu entrenador. Sin
-            ellos tampoco hay TSS, IF ni curva PMC.
-          </p>
-        </div>
+        <h1 className="text-[length:var(--fs-8)] font-semibold leading-tight tracking-[-0.025em] text-[color:var(--color-fg)]">
+          Zonas y umbrales
+        </h1>
+        <p className="mt-1.5 text-[length:var(--fs-4)] text-[color:var(--color-fg-muted)] sm:max-w-[var(--layout-measure-desc)]">
+          A cuánto va cada zona que te prescribe tu entrenador.
+        </p>
       </header>
 
-      {/* Los dos avisos van a medida de lectura, y esa es toda la «variante
-          responsive» que les faltaba: son párrafos dirigidos al atleta —«tu
-          curva de potencia sugiere FTP = 265W», «tus entrenos dicen que tu
-          pulso máximo es 188 ppm»— con dos o tres botones debajo, y a 1136px
-          de lienzo se leían de un tirón de un extremo a otro del monitor.
-          `<Prose>` los deja en 68ch (~605px) a partir de 1024 y no toca nada
-          por debajo.
-
-          Envolver el `<Suspense>` y no lo de dentro es deliberado: los dos
-          resuelven a `null` en el caso normal, y un `<div>` sin contenido ni
-          margen mide cero — no hay hueco reservado que luego se desplome.
-
-          (La sugerencia de FTP por la curva de potencia ya no se le enseña al
-          atleta: el 25-oct se quitó a petición del entrenador.)
-
-          Sin esqueleto, A PROPÓSITO. `MaxHrSuggestion` devuelve `null` en el
-          caso normal, así que un hueco reservado se desplomaba al resolverse y empujaba
-          hacia arriba todo lo de debajo: 96 px de salto, CLS 0,0735 medido en
-          390×844. Reservar sitio para algo que casi nunca llega es además una
-          promesa falsa: una caja que late y luego no trae nada. */}
+      {/* El aviso de pulso máximo, a medida de lectura. Sin esqueleto, a
+          propósito: casi siempre resuelve a `null`, y un hueco reservado se
+          desplomaba al llegar (CLS 0,0735 medido en 390×844). */}
       <Prose>
         <Suspense fallback={null}>
           <MaxHrSuggestion />
         </Suspense>
       </Prose>
 
-      {/* El formulario y su letra pequeña, en `<Prose>`.
-          Un formulario es texto seguido con huecos: la medida de lectura es la
-          que manda, no el ancho del monitor. Medido antes de tocar nada, sus
-          cinco campos —cinco cifras cortas: «245», «168», «188», «4:15»,
-          «1:35»— se estiraban a casi 600px CADA UNO dentro del `max-w-2xl`, y
-          soltarlos al lienzo de `<Page>` los habría llevado a 1136px: un riel
-          de más de un metro de píxeles para escribir tres dígitos. `<Prose>`
-          los planta en 605px y el reparto en dos columnas que hace
-          `physiology-form.tsx` los baja a ~275px, que es lo que mide un campo
-          numérico honrado.
-
-          El aviso de abajo entra en el mismo envoltorio porque habla DEL
-          formulario —quién puede ver estos valores y qué recalculan—: dejarlo
-          fuera lo habría estirado a 1136px justo debajo de una tarjeta de 605,
-          que es la clase de escalón que delata una maqueta cosida a mano. */}
-      <Prose>
-        <Card>
-          <CardContent className="p-4 sm:p-5">
-            <PhysiologyForm
-              initial={initial}
-              pendientes={pendientes}
-              bodyWeightKg={bodyWeightKg}
-            />
-          </CardContent>
-        </Card>
-
-        {/* ── OJO: `<Prose>` NO basta para el texto pequeño ────────────────
-            Esta línea es la que medía 128 caracteres tras meter la página en
-            `<Page>` + `<Prose>`, y el motivo merece quedar escrito porque no
-            es evidente y va a repetirse en otras rutas.
-
-            `<Prose>` acota a `68ch`, y el `ch` se resuelve contra el tamaño de
-            letra DEL ELEMENTO QUE LLEVA EL TOPE — el propio `<Prose>`, que
-            hereda los 16px del cuerpo. Medido en el navegador, eso son 708px,
-            no los ~605 que estima `PRIMITIVAS.md`. Ese ancho da 68 caracteres
-            a un texto de 16px… y 128 a uno de 12px como este. El tope se
-            hereda en PÍXELES, no en caracteres.
-
-            La consecuencia práctica: un `ch` puesto sobre el propio texto se
-            corrige solo —60ch de un `text-xs` son ~468px y siguen siendo ~60
-            caracteres—, mientras que el mismo `ch` puesto sobre un envoltorio
-            de otro tamaño de letra miente. Por eso el tope va aquí y no en el
-            `<Prose>` de fuera. */}
-        <p className="mt-4 text-xs text-[color:var(--color-fg-subtle)] sm:max-w-[var(--layout-measure-desc)]">
-          Tu umbral (FTP, ritmo y CSS) lo fija tu entrenador: lo que cambies
-          aquí le llega como propuesta y, si la adopta, tus zonas y tu carga de
-          entrenamiento se recalculan. La frecuencia cardiaca es tuya y se
-          guarda al momento.
-        </p>
-      </Prose>
-
+      {/* PRIMERO las zonas: es lo que se viene a mirar («¿a cuánto va mi
+          Z4?»). Los umbrales van DEBAJO, como de dónde salen (26-oct-2026:
+          antes el formulario ocupaba más de una pantalla de móvil delante). */}
       <ZonesTables disciplines={disciplines} />
+
+      <section className="mt-8" aria-labelledby="tus-umbrales">
+        <h2 id="tus-umbrales" className="mb-3 text-[length:var(--fs-6)] font-semibold text-[color:var(--color-fg)]">
+          Tus umbrales
+        </h2>
+        {/* Medida de lectura: cinco cifras cortas no necesitan el lienzo
+            entero de un monitor. */}
+        <Prose>
+          <PhysiologyForm initial={initial} pendientes={pendientes} bodyWeightKg={bodyWeightKg} />
+          {/* El tope en `ch` va en el propio texto pequeño: sobre un
+              envoltorio de otra letra mentiría (ver la nota de `<Prose>`). */}
+          <p className="mt-4 px-1 text-xs text-[color:var(--color-fg-subtle)] sm:max-w-[var(--layout-measure-desc)]">
+            Lo que cambies de FTP, ritmo o CSS le llega a tu entrenador como
+            propuesta; si la adopta, tus zonas se recalculan. El pulso es tuyo y
+            se guarda al momento.
+          </p>
+        </Prose>
+      </section>
     </Page>
   );
 }

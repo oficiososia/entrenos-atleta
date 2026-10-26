@@ -1,5 +1,4 @@
 import { Deck, Page, Prose } from "@/components/layout/layouts";
-import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
 /**
@@ -37,58 +36,39 @@ import { Skeleton } from "@/components/ui/skeleton";
  * `<Deck>` es una columna con hueco de 12px. La silueta cae donde caerá el
  * contenido.
  */
+/**
+ * La silueta de `/zonas` con su forma de ahora (26-oct-2026): título, las
+ * zonas (en móvil, el selector de deporte y UNA tabla; desde 1024, las tres) y
+ * debajo los umbrales en dos grupos de filas. Misma forma que lo que llega, para
+ * que nada salte al cargar.
+ */
 export default function Loading() {
   return (
     <Page>
-      {/* Cabecera: cuadrado de 40px, título y su descripción. */}
-      <div className="mb-6 flex items-center gap-3">
-        <Skeleton className="size-10 shrink-0 rounded-lg" />
-        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-          <Skeleton className="h-6 w-44" />
-          <Skeleton className="h-4 w-full sm:max-w-[var(--layout-measure-desc)]" />
-        </div>
+      <div className="mb-6 flex flex-col gap-1.5">
+        <Skeleton className="h-8 w-56" />
+        <Skeleton className="h-4 w-full sm:max-w-[var(--layout-measure-desc)]" />
       </div>
 
-      <Prose>
-        <Card>
-          <CardContent className="p-4 sm:p-5">
-            <div className="grid gap-4 sm:grid-cols-2">
-              {/* Cinco campos: etiqueta corta, caja de escritura y frase de
-                  ayuda. Las cinco siluetas son iguales porque los cinco campos
-                  lo son — lo único que cambia entre ellos es el texto. */}
-              {Array.from({ length: 5 }, (_, i) => (
-                <div key={i} className="flex flex-col gap-1.5">
-                  <Skeleton className="h-3 w-32" />
-                  <Skeleton className="h-[42px] w-full rounded-md" />
-                  <Skeleton className="h-3 w-full" />
-                </div>
-              ))}
-            </div>
-            {/* El botón vive pegado a la derecha, y mide 44px en móvil y 36 de
-                640 para arriba: es el suelo táctil de la casa, no un número
-                inventado por esta silueta. */}
-            <div className="mt-4 flex justify-end pt-1">
-              <Skeleton className="h-11 w-56 rounded-lg lg:h-9" />
-            </div>
-          </CardContent>
-        </Card>
-
-        <div className="mt-4 flex flex-col gap-1.5">
-          <Skeleton className="h-3 w-full" />
-          <Skeleton className="h-3 w-3/4" />
-        </div>
-      </Prose>
-
-      {/* Las tres tablas de zona: título de sección, frase de apoyo y la
-          baraja — la misma forma que arma `zones-table.tsx`. */}
-      <div className="mt-6 flex flex-col gap-3">
-        <Skeleton className="h-4 w-36" />
-        <Skeleton className="-mt-1 h-3 w-full sm:max-w-[var(--layout-measure-desc)]" />
+      <div className="flex flex-col gap-3">
+        <Skeleton className="h-6 w-28" />
+        <Skeleton className="h-12 w-full rounded-full lg:hidden" />
         <Deck>
           {Array.from({ length: 3 }, (_, i) => (
-            <Skeleton key={i} className="h-72 w-full rounded-xl" />
+            <Skeleton key={i} className={i === 0 ? "h-96 w-full rounded-xl" : "h-96 w-full rounded-xl max-lg:hidden"} />
           ))}
         </Deck>
+      </div>
+
+      <div className="mt-8 flex flex-col gap-3">
+        <Skeleton className="h-6 w-36" />
+        <Prose>
+          <div className="flex flex-col gap-4">
+            <Skeleton className="h-[13.5rem] w-full rounded-xl" />
+            <Skeleton className="h-36 w-full rounded-xl" />
+            <Skeleton className="h-11 w-full rounded-lg sm:ml-auto sm:w-32 lg:h-9" />
+          </div>
+        </Prose>
       </div>
     </Page>
   );

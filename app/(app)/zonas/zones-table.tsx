@@ -1,12 +1,13 @@
 import { SPORT_COLOR, SportIcon } from "@/components/icons/sport";
-import { Deck } from "@/components/layout/layouts";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import type { AthleteDisciplineZones } from "@/lib/athlete/zones-queries";
 import { zoneColor, zoneFgColor } from "@/lib/design/tokens";
 import { formatCyclingPower, formatPace } from "@/lib/format";
-import { formatZoneRange, type DisciplineKind, type ZoneRange } from "@/lib/zones";
+import { formatZoneRange, type DisciplineKind } from "@/lib/zones";
 import { cn } from "@/lib/utils";
+
+import { ZonasPorDeporte } from "./zonas-por-deporte";
 
 /**
  * La traducción de "Z4" a un número que el atleta pueda ejecutar.
@@ -148,56 +149,23 @@ export function ZonesTables({
 }) {
   if (disciplines.length === 0) return null;
 
+  // En móvil se abre primero el primer deporte que ya tiene sus zonas.
+  const inicial =
+    disciplines.find((d) => d.zones.length > 0)?.disciplineKind ?? disciplines[0].disciplineKind;
+
   return (
-    <section className="mt-6 flex flex-col gap-3">
-      <header>
-        <h2 className="text-[length:var(--fs-6)] font-semibold text-[color:var(--color-fg)]">
-          Tus zonas Z1–Z8
-        </h2>
-      </header>
-      {/* 60ch. A 1440px esta frase cabía entera en una línea de 1136px, o sea
-          ~110 caracteres, veinte por encima del techo del contrato. Como la de
-          la cabecera de la página, el tope entra en `sm:`: el escalón que hace
-          daño es tablet, y a 390px el texto ya solo dispone de 358px. */}
-      <p className="-mt-1.5 text-[length:var(--fs-3)] text-[color:var(--color-fg-muted)] sm:max-w-[var(--layout-measure-desc)]">
-        Lo que significa cada zona que te prescribe tu entrenador, traducido a
-        tus números con los umbrales de arriba.
-      </p>
-
-      {/* Las TRES tablas son idénticas en estructura —mismo encabezado de
-          disciplina, mismas tres columnas, mismas ocho filas Z1–Z8— y hasta
-          ahora iban apiladas una debajo de otra. Es el caso de manual de
-          `<Deck>`: tarjetas iguales. Medido con la barra lateral descontada, a
-          1440px de ventana salen las tres en fila, a 363px cada una, y el
-          atleta puede comparar de un vistazo a qué ritmo nada, a qué vatios
-          rueda y a qué ritmo corre su Z4 — que es exactamente la pregunta que
-          se hace quien entra aquí, y que antes obligaba a scrollear 1.200px
-          para responderla.
-
-          A 390px NO se mueve un píxel: `<Deck>` en móvil es una columna con
-          hueco de 12px, que es el `gap-3` que la sección ya tenía.
-
-          EL `self-start` DE CADA TARJETA, que es lo que faltaba: una casilla de
-          rejilla se estira por defecto (`align-items: stretch`) hasta igualar
-          la altura de la más alta de su fila. Ciclismo lleva los W/kg debajo de
-          los vatios en cada una de sus ocho filas, así que mide 527,91px;
-          Natación y Carrera piden ~398 y se estiraban a esos mismos 527,91,
-          arrastrando ~130px de blanco DENTRO de su borde y por debajo de la
-          última zona. Una tarjeta con un tercio de aire al pie no se lee como
-          una tarjeta bien alineada: se lee como una tarjeta a la que le falta
-          algo. Y el CONTRATO §2 bis lo llama traicionar la densidad: el ancho
-          ganado se convierte en aire.
-
-          Va en cada tarjeta y no como `items-start` en el `<Deck>` a propósito:
-          el `<Deck>` es del marco y una ruta no le cambia el comportamiento
-          desde fuera. Cada casilla decide si quiere estirarse; ésta no quiere.
-          En móvil no toca nada, porque con una sola columna cada fila tiene una
-          única casilla y no hay altura ajena que igualar. */}
-      <Deck>
-        {disciplines.map((d) => (
-          <DisciplineZones key={d.disciplineId} discipline={d} />
-        ))}
-      </Deck>
+    <section className="flex flex-col gap-3" aria-labelledby="tus-zonas">
+      <h2 id="tus-zonas" className="text-[length:var(--fs-6)] font-semibold text-[color:var(--color-fg)]">
+        Tus zonas
+      </h2>
+      <ZonasPorDeporte
+        inicial={inicial}
+        deportes={disciplines.map((d) => ({
+          id: d.disciplineKind,
+          nombre: UI[d.disciplineKind].name,
+          contenido: <DisciplineZones discipline={d} />,
+        }))}
+      />
     </section>
   );
 }
@@ -213,7 +181,7 @@ function DisciplineZones({
   const summary = thresholdSummary(discipline);
 
   return (
-    <Card className="self-start">
+    <Card>
       <div className="flex items-center justify-between gap-3 p-4 pb-3 sm:p-5 sm:pb-3">
         {/* El icono de la disciplina va SUELTO, en su color de disciplina
             (que es un dato), sin el cuadradito tintado que llevaba detrás. */}
