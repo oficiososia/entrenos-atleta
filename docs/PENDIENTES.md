@@ -50,9 +50,3 @@ redirigen. Lo que queda:
   principio de la página: llevarlo a un sitio con sentido.
 - Nombre comercial de la app: pendiente de elegir (hoy «Entrenos» en el login,
   el manifiesto y los avisos).
-
-## A comprobar
-
-- Curva de potencia (MMP) con .FIT de «grabación inteligente»: el ritmo tenía
-  el fallo de contar cada muestra como 1 s (arreglado el 25-oct en
-  `lib/actividades/mejores-marcas.ts`); `mmpDeVatios` podría tener el mismo.
