@@ -34,7 +34,7 @@ export const metadata: Metadata = {
 };
 
 /** Fecha de la última revisión del texto. */
-const ACTUALIZADA = "[fecha de publicación]";
+const ACTUALIZADA = "26 de octubre de 2026";
 
 export default function TerminosPage() {
   return (
@@ -54,7 +54,9 @@ export default function TerminosPage() {
             <p>
               Entrenos es una plataforma de entrenamiento de triatlón con dos
               aplicaciones: la del entrenador, donde planifica, y la del atleta, donde
-              se ven los entrenos y se recoge lo que se hace. La prestan{" "}
+              se ven los entrenos y se recoge lo que se hace. Su objetivo es ayudar al
+              entrenador a sacar más rendimiento del entrenamiento de sus atletas, con
+              métricas más completas que las de las aplicaciones habituales. La prestan{" "}
               <strong>{OPERADOR_NOMBRE}</strong> ({OPERADOR_MARCA}). Contacto:{" "}
               <strong>{CONTACTO}</strong>.
             </p>

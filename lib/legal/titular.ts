@@ -30,12 +30,12 @@
  */
 
 /** El entrenador: nombre con el que se identifica ante sus atletas. */
-export const RESPONSABLE_NOMBRE = "[Nombre y apellidos del entrenador]";
+export const RESPONSABLE_NOMBRE = "Borja Langarica Gines";
 
 /** Los dos co-titulares de la plataforma (encargados del tratamiento). */
 export const TITULARES = [
-  "[Nombre y apellidos 1]",
-  "[Nombre y apellidos 2]",
+  "Miguel Benito Castellanos",
+  "Pablo Antonio Candela Córcoles",
 ] as const;
 
 /** Los titulares dichos en una frase: «A y B». */

@@ -53,7 +53,7 @@ export const metadata: Metadata = {
  */
 
 /** Fecha de la última revisión del texto. */
-const ACTUALIZADA = "[fecha de publicación]";
+const ACTUALIZADA = "26 de octubre de 2026";
 
 export default function PrivacidadPage() {
   return (
@@ -157,7 +157,9 @@ export default function PrivacidadPage() {
         <p className="text-sm leading-relaxed text-[color:var(--color-fg-muted)]">
           Entrenos es una plataforma de entrenamiento de triatlón con dos
           aplicaciones: una que usa tu entrenador para planificar tu temporada y
-          esta, la tuya, donde ves tus entrenos y se recoge lo que haces. Esta
+          esta, la tuya, donde ves tus entrenos y se recoge lo que haces. Su objetivo
+          es ayudar a tu entrenador a sacar más rendimiento de tu entrenamiento, con
+          métricas más completas que las de las aplicaciones habituales. Esta
           política vale para las dos. Si eres entrenador, de ti se tratan tu
           nombre, tu correo y lo que escribes en la plataforma, con los mismos
           proveedores y derechos que se describen aquí. El uso de las dos
