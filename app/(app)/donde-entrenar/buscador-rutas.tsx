@@ -11,10 +11,12 @@ import { MapaBucle } from "@/components/rutas/mapa-bucle";
 import { EsqueletoFichaMapa } from "@/components/rutas/esqueleto-ficha-mapa";
 import type { Bucle } from "@/lib/rutas/bucles";
 import type { DistanciaObjetivo } from "@/lib/rutas/distancia-sesion";
-import { BUCLE_MAX_M, BUCLE_MIN_M, vueltasPara, type TipoActividad } from "@/lib/rutas/bucles";
+import { BUCLE_MAX_M, BUCLE_MIN_M, type TipoActividad } from "@/lib/rutas/bucles";
+import type { RutaAlPuerto } from "@/lib/rutas/puertos";
 import type { VientoEnRuta } from "@/lib/rutas/viento";
 import { formatDistance } from "@/lib/actividades/format";
 
+import { buscarRutasAPuertosCerca } from "./acciones-puertos";
 import { buscarRutasCerca } from "./acciones-rutas";
 import { describirViento } from "./viento-texto";
 
@@ -24,6 +26,14 @@ type Estado =
   | { fase: "buscando" }
   | { fase: "ok"; bucles: Bucle[]; viento: VientoEnRuta | null }
   | { fase: "error"; motivo: string; reintentable: boolean };
+
+/** Las rutas a puertos van aparte: llegan DESPUÉS del círculo (ver `buscar`). */
+type EstadoPuertos =
+  | { fase: "nada" }
+  | { fase: "buscando" }
+  | { fase: "ok"; rutas: RutaAlPuerto[] }
+  | { fase: "ninguno"; motivo: string }
+  | { fase: "error"; motivo: string };
 
 /**
  * Los cuatro rumbos que genera `bucles.ts`, en palabras. Si allí se cambian,
@@ -45,18 +55,47 @@ export function BuscadorRutas({
   objetivo,
   tipo,
   deHoy = true,
+  puerto = null,
 }: {
-  objetivo: DistanciaObjetivo;
+  /** `null` solo cuando se sube un puerto con nombre sin decir la distancia. */
+  objetivo: DistanciaObjetivo | null;
   tipo: TipoActividad;
   /** `false` cuando la distancia sale del buscador libre y no de la sesión. */
   deHoy?: boolean;
+  /** Salida en bici a un puerto («subir la Morcuera», «80 km con puerto»). */
+  puerto?: { nombre: string | null } | null;
 }) {
   const [estado, setEstado] = useState<Estado>({ fase: "inicial" });
+  const [puertos, setPuertos] = useState<EstadoPuertos>({ fase: "nada" });
   const [, startTransition] = useTransition();
-  // Más de lo que traza el motor (una salida larga en bici) se hace en vueltas
-  // a un bucle más corto, que siempre vuelve a la salida.
-  const { vueltas, bucleM } = vueltasPara(objetivo.metros);
-  const demasiadoCorta = objetivo.metros < BUCLE_MIN_M;
+
+  const bici = tipo === "riding";
+  // Con puerto pedido solo se buscan puertos; sin él, el círculo y, en bici,
+  // debajo, los puertos que cuadran con la misma distancia.
+  const soloPuertos = bici && puerto != null;
+  const metros = objetivo?.metros ?? null;
+  const demasiadoCorta = metros != null && metros < BUCLE_MIN_M;
+  const demasiadoLarga = metros != null && metros > BUCLE_MAX_M[tipo];
+  const sePuede = !demasiadoCorta && !demasiadoLarga && (metros != null || Boolean(puerto?.nombre));
+
+  function pedirPuertos(lat: number, lon: number, max: number) {
+    setPuertos({ fase: "buscando" });
+    return buscarRutasAPuertosCerca({
+      lat,
+      lon,
+      objetivoM: metros,
+      nombre: soloPuertos ? (puerto?.nombre ?? null) : null,
+      max,
+    }).then((r) =>
+      setPuertos(
+        r.estado === "ok"
+          ? { fase: "ok", rutas: r.rutas }
+          : r.estado === "ninguno"
+            ? { fase: "ninguno", motivo: r.motivo }
+            : { fase: "error", motivo: r.motivo },
+      ),
+    );
+  }
 
   function buscar() {
     if (!("geolocation" in navigator)) {
@@ -69,22 +108,29 @@ export function BuscadorRutas({
     }
 
     setEstado({ fase: "ubicando" });
+    setPuertos({ fase: "nada" });
     navigator.geolocation.getCurrentPosition(
       (posicion) => {
+        const { latitude: lat, longitude: lon } = posicion.coords;
         setEstado({ fase: "buscando" });
         startTransition(async () => {
-          const r = await buscarRutasCerca({
-            lat: posicion.coords.latitude,
-            lon: posicion.coords.longitude,
-            objetivoM: bucleM,
-            tipo,
-          });
+          if (soloPuertos) {
+            setEstado({ fase: "ok", bucles: [], viento: null });
+            await pedirPuertos(lat, lon, 3);
+            return;
+          }
+          if (metros == null) return;
 
+          const r = await buscarRutasCerca({ lat, lon, objetivoM: metros, tipo });
           setEstado(
             r.estado === "ok"
               ? { fase: "ok", bucles: r.bucles, viento: r.viento }
               : { fase: "error", motivo: r.motivo, reintentable: true },
           );
+          // DESPUÉS del círculo y no a la vez: BRouter público mata rutas
+          // largas cuando le llegan muchas juntas (ver `enTandas`), y así el
+          // círculo sale antes y los puertos se suman debajo.
+          if (bici) await pedirPuertos(lat, lon, 2);
         });
       },
       () =>
@@ -98,7 +144,7 @@ export function BuscadorRutas({
     );
   }
 
-  const ocupado = estado.fase === "ubicando" || estado.fase === "buscando";
+  const ocupado = estado.fase === "ubicando" || estado.fase === "buscando" || puertos.fase === "buscando";
 
   return (
     <div className="flex flex-col gap-4">
@@ -111,20 +157,31 @@ export function BuscadorRutas({
       <Prose>
         <section className="rounded-xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-4">
           <p className="text-sm text-[color:var(--color-fg)]">
-            {deHoy ? "Tu sesión de hoy son" : "Son"}{" "}
-            <b className="text-[color:var(--color-brand-text)]">{formatDistance(objetivo.metros)}</b>.{" "}
-            {demasiadoCorta
-              ? "Es muy poco para trazar una ruta en bucle."
-              : vueltas > 1
-                ? `Las rutas en bucle llegan hasta ${formatDistance(BUCLE_MAX_M)}: estas miden ${formatDistance(bucleM)}, para darles ${vueltas} vueltas, y salen y terminan donde estés.`
-                : "Estas rutas salen y terminan donde estés."}
+            {soloPuertos && puerto?.nombre ? (
+              <>
+                Subir <b className="text-[color:var(--color-brand-text)]">{puerto.nombre}</b>
+                {metros != null && <> en unos {formatDistance(metros)}</>}, saliendo y volviendo a donde estés.
+              </>
+            ) : metros != null ? (
+              <>
+                {deHoy ? "Tu sesión de hoy son" : "Son"}{" "}
+                <b className="text-[color:var(--color-brand-text)]">{formatDistance(metros)}</b>.{" "}
+                {demasiadoCorta
+                  ? "Es muy poco para trazar una ruta en bucle."
+                  : demasiadoLarga
+                    ? `Las rutas en bucle llegan hasta ${formatDistance(BUCLE_MAX_M[tipo])}.`
+                    : soloPuertos
+                      ? "Puertos en carretera a esa distancia, saliendo y volviendo a donde estés."
+                      : "Estas rutas salen y terminan donde estés."}
+              </>
+            ) : null}
           </p>
-          {objetivo.origen === "tiempo" && (
+          {objetivo?.origen === "tiempo" && (
             <p className="mt-1 text-xs text-[color:var(--color-fg-muted)]">
               Calculado con tus ritmos por zona, descansos incluidos.
             </p>
           )}
-          {objetivo.segundosSinConvertir > 0 && (
+          {objetivo != null && objetivo.segundosSinConvertir > 0 && (
             // Callar esto haría creer que la cifra es la sesión entera.
             <p className="mt-1 text-xs text-[color:var(--color-fg-subtle)]">
               Faltan {Math.round(objetivo.segundosSinConvertir / 60)} min de la sesión que no
@@ -141,33 +198,20 @@ export function BuscadorRutas({
           `sm:self-start` es la otra mitad del mismo problema: en una columna
           flex el botón se estira a todo lo ancho, que en el móvil es lo que se
           quiere y en un monitor es una diana absurda. */}
-      {!demasiadoCorta && (
+      {sePuede && (
         <Button onClick={buscar} disabled={ocupado} className="sm:self-start">
           <MapPin className="size-4" aria-hidden />
           {estado.fase === "ubicando"
             ? "Localizándote…"
-            : estado.fase === "buscando"
+            : ocupado
               ? "Trazando rutas…"
               : "Buscar rutas desde aquí"}
         </Button>
       )}
 
       {/* El hueco reservado tiene ahora la forma de la ficha —mapa incluido— y
-          va en la MISMA rejilla que los resultados. Antes eran dos rectángulos
-          de 280px en columna para unas fichas de ~310px que además iban a salir
-          en dos o tres columnas: el contenido saltaba dos veces, de alto y de
-          reparto. Ver `esqueleto-ficha-mapa.tsx`. */}
-      {ocupado && (
-        <div aria-hidden>
-          <Deck>
-            {Array.from({ length: 2 }, (_, i) => (
-              <div key={i} className="mb-1 last:mb-0 sm:mb-0">
-                <EsqueletoFichaMapa />
-              </div>
-            ))}
-          </Deck>
-        </div>
-      )}
+          va en la MISMA rejilla que los resultados. Ver `esqueleto-ficha-mapa.tsx`. */}
+      {(estado.fase === "ubicando" || estado.fase === "buscando") && <Esqueletos />}
 
       <div aria-live="polite" className="flex flex-col gap-3">
         {estado.fase === "error" && (
@@ -184,6 +228,8 @@ export function BuscadorRutas({
         )}
 
         {estado.fase === "ok" &&
+          !soloPuertos &&
+          metros != null &&
           (estado.bucles.length === 0 ? (
             <EmptyState
               icon={<Route className="size-6" aria-hidden />}
@@ -196,33 +242,59 @@ export function BuscadorRutas({
               {/* Las rutas son tarjetas IGUALES —mapa, distancia, dos
                   insignias—, que es la definición literal de lo que `<Deck>`
                   reparte: 1 columna en el móvil, 2 desde 640 y hasta 3 en un
-                  monitor. En columna única a 1440 cada ficha medía 1136px de
-                  ancho para un mapa de 220 de alto, y ahí el bucle se quedaba
-                  perdido en el centro entre teselas vacías.
+                  monitor.
 
                   EL `contents` DEL `<ul>` no es un truco de estilo: hace
                   desaparecer la CAJA de la lista sin desaparecer la lista, así
                   que los `<li>` pasan a ser casillas de la rejilla y un lector
-                  de pantalla sigue anunciando «lista de N elementos». Sin él
-                  habría que elegir entre la rejilla y la semántica.
+                  de pantalla sigue anunciando «lista de N elementos».
 
-                  Y EL `mb-1 last:mb-0` ES LA INVARIANTE DEL MÓVIL: esta lista
-                  iba con `gap-4` (16px) y el hueco base de `<Deck>` son 12,
-                  porque las primitivas no aceptan el hueco por parámetro. Los
-                  4px que faltan se ponen aquí y solo por debajo de 640 —el
-                  último no lo lleva, o el hueco con el pie de página también
-                  cambiaría—: 12 + 4 = 16 y el teléfono no se mueve. */}
+                  Y EL `mb-1 last:mb-0` ES LA INVARIANTE DEL MÓVIL: el hueco
+                  base de `<Deck>` son 12px y la lista iba con 16; los 4 que
+                  faltan se ponen aquí y solo por debajo de 640. */}
               <Deck>
                 <ul className="contents">
                   {estado.bucles.map((bucle) => (
                     <li key={bucle.id} className="mb-1 last:mb-0 sm:mb-0">
-                      <FichaBucle bucle={bucle} objetivoM={bucleM} vueltas={vueltas} />
+                      <FichaBucle bucle={bucle} objetivoM={metros} bici={bici} />
                     </li>
                   ))}
                 </ul>
               </Deck>
             </>
           ))}
+
+        {puertos.fase !== "nada" && (
+          <section className="flex flex-col gap-3" aria-labelledby="con-puerto">
+            {!soloPuertos && (
+              <h3 id="con-puerto" className="text-sm font-semibold text-[color:var(--color-fg)]">
+                Con puerto
+              </h3>
+            )}
+            {soloPuertos && (
+              <h3 id="con-puerto" className="sr-only">
+                Rutas a puertos
+              </h3>
+            )}
+            {puertos.fase === "buscando" && <Esqueletos />}
+            {(puertos.fase === "ninguno" || puertos.fase === "error") && (
+              <Prose>
+                <p className="text-sm text-[color:var(--color-fg-muted)]">{puertos.motivo}</p>
+              </Prose>
+            )}
+            {puertos.fase === "ok" && (
+              <Deck>
+                <ul className="contents">
+                  {puertos.rutas.map((ruta) => (
+                    <li key={ruta.id} className="mb-1 last:mb-0 sm:mb-0">
+                      <FichaPuerto ruta={ruta} />
+                    </li>
+                  ))}
+                </ul>
+              </Deck>
+            )}
+          </section>
+        )}
       </div>
 
       <Prose>
@@ -239,6 +311,20 @@ export function BuscadorRutas({
           . Tu ubicación no se guarda.
         </p>
       </Prose>
+    </div>
+  );
+}
+
+function Esqueletos() {
+  return (
+    <div aria-hidden>
+      <Deck>
+        {Array.from({ length: 2 }, (_, i) => (
+          <div key={i} className="mb-1 last:mb-0 sm:mb-0">
+            <EsqueletoFichaMapa />
+          </div>
+        ))}
+      </Deck>
     </div>
   );
 }
@@ -281,7 +367,23 @@ function ResumenVientoBanner({
   );
 }
 
-function FichaBucle({ bucle, objetivoM, vueltas }: { bucle: Bucle; objetivoM: number; vueltas: number }) {
+/**
+ * Los km por nacional, en una línea: en el color de aviso de la app cuando los
+ * hay, y sin icono ni caja, que es un dato y no una alarma (decisión del
+ * atleta: avisar y dejar elegir). Por debajo de 100 m es cruzar una rotonda y
+ * no se cuenta. A pie solo sale si hay algo que decir.
+ */
+function LineaNacional({ metros, siempre }: { metros: number; siempre: boolean }) {
+  if (metros >= 100) {
+    return (
+      <p className="text-xs text-[color:var(--color-warning-text)]">{formatDistance(metros)} por nacional</p>
+    );
+  }
+  if (!siempre) return null;
+  return <p className="text-xs text-[color:var(--color-fg-muted)]">Sin nacionales</p>;
+}
+
+function FichaBucle({ bucle, objetivoM, bici }: { bucle: Bucle; objetivoM: number; bici: boolean }) {
   const desvioM = bucle.largoM - objetivoM;
   // ±5% es margen de andar por casa: nadie corre 8 km exactos.
   const ajusta = Math.abs(bucle.desvioPct) <= 5;
@@ -294,9 +396,6 @@ function FichaBucle({ bucle, objetivoM, vueltas }: { bucle: Bucle; objetivoM: nu
         <div className="flex items-baseline justify-between gap-3">
           <p className="text-lg font-semibold tabular-nums text-[color:var(--color-fg)]">
             {formatDistance(bucle.largoM)}
-            {vueltas > 1 && (
-              <span className="ml-1.5 text-sm font-normal text-[color:var(--color-fg-muted)]">× {vueltas}</span>
-            )}
           </p>
           <span className="text-xs text-[color:var(--color-fg-muted)]">
             {haciaDonde(bucle.rumbo)}
@@ -307,13 +406,66 @@ function FichaBucle({ bucle, objetivoM, vueltas }: { bucle: Bucle; objetivoM: nu
           <Badge tone={ajusta ? "success" : "neutral"}>
             {desvioM === 0
               ? "Justo lo que pide"
-              : `${desvioM > 0 ? "+" : "−"}${Math.abs(Math.round(desvioM))} m`}
+              : `${desvioM > 0 ? "+" : "−"}${desvioEnTexto(Math.abs(desvioM))}`}
           </Badge>
           <Badge tone="neutral">
             <Mountain className="mr-1 inline size-3" aria-hidden />
             {bucle.desnivelM} m de desnivel
           </Badge>
         </div>
+
+        <LineaNacional metros={bucle.nacionalM} siempre={bici} />
+      </div>
+    </article>
+  );
+}
+
+/** «+350 m» en una ruta de 8 km, «+4,2 km» en una de 120. */
+function desvioEnTexto(m: number): string {
+  return m < 1000 ? `${Math.round(m)} m` : formatDistance(m);
+}
+
+function FichaPuerto({ ruta }: { ruta: RutaAlPuerto }) {
+  const { puerto } = ruta;
+  const ajusta = ruta.desvioPct != null && Math.abs(ruta.desvioPct) <= 5;
+
+  return (
+    <article className="overflow-hidden rounded-xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)] ">
+      <MapaBucle coords={ruta.coords} cima={[puerto.punto.lat, puerto.punto.lon]} />
+
+      <div className="flex flex-col gap-2 p-4">
+        <div className="flex items-baseline justify-between gap-3">
+          <p className="min-w-0 truncate text-sm font-semibold text-[color:var(--color-fg)]">{puerto.nombre}</p>
+          {puerto.altitudM != null && (
+            <span className="shrink-0 text-xs tabular-nums text-[color:var(--color-fg-muted)]">
+              {puerto.altitudM.toLocaleString("es-ES")} m
+            </span>
+          )}
+        </div>
+
+        <p className="text-lg font-semibold tabular-nums text-[color:var(--color-fg)]">
+          {formatDistance(ruta.largoM)}
+        </p>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Badge tone="neutral">{ruta.circular ? "Circular" : "Ida y vuelta"}</Badge>
+          <Badge tone="neutral">
+            <Mountain className="mr-1 inline size-3" aria-hidden />
+            {ruta.desnivelM} m de desnivel
+          </Badge>
+          {ruta.desvioPct != null && (
+            <Badge tone={ajusta ? "success" : "neutral"}>
+              {ruta.desvioPct === 0 ? "Justo lo que pides" : `${ruta.desvioPct > 0 ? "+" : "−"}${Math.abs(ruta.desvioPct)} %`}
+            </Badge>
+          )}
+        </div>
+
+        <p className="text-xs text-[color:var(--color-fg-muted)]">
+          {ruta.circular
+            ? "Subes por un lado y bajas por otro."
+            : "Subes y bajas por la misma carretera: no hay otra de poco tráfico."}
+        </p>
+        <LineaNacional metros={ruta.nacionalM} siempre />
       </div>
     </article>
   );

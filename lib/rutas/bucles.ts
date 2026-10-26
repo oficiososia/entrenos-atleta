@@ -4,7 +4,9 @@ import { puntuarRumboPorViento, type VientoEnRuta } from "./viento";
 
 /**
  * Genera BUCLES: rutas circulares que salen de donde está el atleta, miden lo
- * que pide su sesión de hoy y vuelven al mismo sitio.
+ * que pide su sesión de hoy y vuelven al mismo sitio. Y, de paso, es el sitio
+ * de lo que comparte todo lo que se le pide a BRouter (la URL, leer su
+ * respuesta, los km por nacional): lo usa también `puertos.ts`.
  *
  * ─────────────────────────────────────────────────────────────────────────
  * Por qué se colocan los puntos de paso a mano y no se usa el modo round-trip
@@ -18,25 +20,13 @@ import { puntuarRumboPorViento, type VientoEnRuta } from "./viento";
  * Así que se hace lo mismo que ese modo hace por dentro —colocar vía-puntos y
  * rutear entre ellos— pero poniéndolos nosotros. Tres puntos en triángulo
  * equilátero alrededor del atleta: perímetro = 3·√3·r, o sea r = objetivo/5,196.
+ *
+ * Lo llaman `app/(app)/donde-entrenar/acciones-rutas.ts` (bucles) y
+ * `lib/rutas/puertos.ts` (lo compartido de BRouter).
  */
 
 /** Perímetro de un triángulo equilátero inscrito en un círculo de radio r. */
 const PERIMETRO_POR_RADIO = 3 * Math.sqrt(3);
-
-/**
- * Factor de rodeo: las calles no van en línea recta, así que el camino real
- * entre dos vía-puntos es más largo que la cuerda.
- *
- * 1,315 no es un número inventado: es lo que salió al medir seis bucles en
- * Madrid con objetivos de 5, 8 y 12 km — desvíos de +30, +29, +32, +33, +33 y
- * +31%. Aplicándolo, la PRIMERA llamada ya cae dentro del ±3,2% del objetivo.
- *
- * Es un valor de ciudad europea densa. En campo abierto, con menos calles y
- * más rectas, será menor; si algún día se ve que falla fuera de ciudad, este
- * es el número que hay que recalibrar — y va aquí solo, con su porqué, para
- * que se pueda.
- */
-const FACTOR_RODEO = 1.315;
 
 const ENDPOINT = "https://brouter.de/brouter";
 
@@ -44,13 +34,44 @@ const ENDPOINT = "https://brouter.de/brouter";
 export type TipoActividad = "running" | "riding";
 
 /**
- * Perfiles de BRouter por disciplina. `hiking-beta` es el de a pie;
- * `trekking` es bici de paseo y evita el tráfico denso, que es lo que quiere
- * un ciclista entrenando y no compitiendo.
+ * Factor de rodeo: las calles no van en línea recta, así que el camino real
+ * entre dos vía-puntos es más largo que la cuerda.
+ *
+ * A PIE, 1,315 no es un número inventado: es lo que salió al medir seis bucles
+ * en Madrid con objetivos de 5, 8 y 12 km — desvíos de +30, +29, +32, +33, +33
+ * y +31%. Aplicándolo, la PRIMERA llamada ya cae dentro del ±3,2% del objetivo.
+ *
+ * EN BICI ES MAYOR, NO MENOR. Se esperaba que en campo abierto el rodeo bajara,
+ * y medido el 26-oct-2026 desde Madrid con `fastbike-lowtraffic` (bucles de 60,
+ * 100, 120, 160 y 200 km, cuatro rumbos) sale lo contrario: factores reales de
+ * 1,40 a 1,71, mediana 1,47. El perfil de poco tráfico esquiva las carreteras
+ * directas y rodea por las secundarias, y a 50 km del centro ya no hay calles
+ * que acorten. Con el 1,315 de ciudad, un bucle de 80 km salía de 90 y uno de
+ * 160 de 188. Lo que aun así se va de largo lo recoge el segundo intento
+ * (`REINTENTO_SI_DESVIO_PCT`).
+ *
+ * Son los números que hay que recalibrar si algún día fallan, y van aquí
+ * solos, con su porqué, para que se pueda.
+ */
+export const FACTOR_RODEO: Record<TipoActividad, number> = {
+  running: 1.315,
+  riding: 1.48,
+};
+
+/**
+ * Perfiles de BRouter por disciplina. `hiking-beta` es el de a pie.
+ *
+ * En bici, `fastbike-lowtraffic`: bici de carretera que huye del tráfico.
+ * Medido el 26-oct-2026 en bucles de 80 km desde Madrid (rumbos 0 y 300):
+ * `trekking` (el de antes) a veces ni responde —lo mata el vigilante de
+ * BRouter—, `fastbike` mete un 9-19 % por carretera principal,
+ * `fastbike-verylowtraffic` un 6-7 % y hasta un 5 % por autovía, y este un
+ * 0-2 % y ninguna autovía. Es el que pide el atleta: puertos y carreteras de
+ * ciclistas, sin meterle en una nacional.
  */
 export const PERFIL: Record<TipoActividad, string> = {
   running: "hiking-beta",
-  riding: "trekking",
+  riding: "fastbike-lowtraffic",
 };
 
 export type Bucle = {
@@ -59,6 +80,11 @@ export type Bucle = {
   largoM: number;
   /** Desnivel positivo acumulado, en metros. Lo da el propio motor. */
   desnivelM: number;
+  /**
+   * Metros por nacional (ver `metrosPorNacional`). No descarta nada: se avisa
+   * en la ficha y se ordena prefiriendo menos (decisión del atleta, 26-oct).
+   */
+  nacionalM: number;
   /** Rumbo de salida en grados, 0 = norte. */
   rumbo: number;
   /** Cuánto se desvía del objetivo, en %. Negativo = se queda corto. */
@@ -68,23 +94,19 @@ export type Bucle = {
 };
 
 /**
- * Lo que se le puede pedir al motor: de 1 a 60 km. Por debajo no es una ruta, y
- * por encima la instancia pública de BRouter tarda más de lo que nadie espera
- * delante de una pantalla. Lo valida `acciones-rutas.ts` y lo respeta la
- * pantalla con `vueltasPara`.
+ * Lo que se le puede pedir al motor. Por debajo de 1 km no es una ruta.
+ *
+ * El tope es por disciplina. A pie, 60 km: más que eso no es una salida de
+ * entreno. En bici, 200 km: medido el 26-oct-2026, la instancia pública de
+ * BRouter responde en 2-6 s bucles de 80 a 200 km, así que el tope de 60 que
+ * había no tenía razón técnica — y dar vueltas a un bucle corto no es lo que
+ * quiere un ciclista. Lo valida `acciones-rutas.ts` y lo respeta la pantalla.
  */
 export const BUCLE_MIN_M = 1_000;
-export const BUCLE_MAX_M = 60_000;
-
-/**
- * Una salida más larga que el bucle más largo que se traza (una de bici de
- * 90 km) se hace dando VUELTAS a un bucle más corto: 2 × 45 km. El bucle vuelve
- * siempre a la salida, así que repetirlo no deja al atleta lejos de casa.
- */
-export function vueltasPara(metros: number): { vueltas: number; bucleM: number } {
-  const vueltas = Math.max(1, Math.ceil(metros / BUCLE_MAX_M));
-  return { vueltas, bucleM: Math.round(metros / vueltas) };
-}
+export const BUCLE_MAX_M: Record<TipoActividad, number> = {
+  running: 60_000,
+  riding: 200_000,
+};
 
 export type ResultadoBucles =
   | { estado: "ok"; bucles: Bucle[] }
@@ -112,6 +134,16 @@ export function destino(origen: Punto, rumbo: number, metros: number): Punto {
   return { lat: lat2 / rad, lon: lon2 / rad };
 }
 
+/** Rumbo inicial de `a` hacia `b`, en grados (0 = norte, 90 = este). */
+export function rumboHacia(a: Punto, b: Punto): number {
+  const rad = Math.PI / 180;
+  const y = Math.sin((b.lon - a.lon) * rad) * Math.cos(b.lat * rad);
+  const x =
+    Math.cos(a.lat * rad) * Math.sin(b.lat * rad) -
+    Math.sin(a.lat * rad) * Math.cos(b.lat * rad) * Math.cos((b.lon - a.lon) * rad);
+  return (Math.atan2(y, x) / rad + 360) % 360;
+}
+
 /**
  * Rejilla a la que se redondea el punto de salida: 0,0005° ≈ 55 m.
  *
@@ -134,13 +166,23 @@ function aRejilla(grado: number): number {
   return Math.round(grado / REJILLA_GRADOS) * REJILLA_GRADOS;
 }
 
+/** La salida ya redondeada: lo ÚNICO del origen que llega a BRouter. */
+export function salidaEnRejilla(origen: Punto): Punto {
+  return { lat: aRejilla(origen.lat), lon: aRejilla(origen.lon) };
+}
+
 /**
  * Los cinco puntos que se le pasan al motor: la salida, tres vértices y otra
  * vez la salida. Cerrar donde se empieza es lo que lo convierte en bucle.
  */
-export function puntosDelBucle(origen: Punto, objetivoM: number, rumbo: number): Punto[] {
-  const salida = { lat: aRejilla(origen.lat), lon: aRejilla(origen.lon) };
-  const radio = objetivoM / PERIMETRO_POR_RADIO / FACTOR_RODEO;
+export function puntosDelBucle(
+  origen: Punto,
+  objetivoM: number,
+  rumbo: number,
+  factorRodeo: number = FACTOR_RODEO.running,
+): Punto[] {
+  const salida = salidaEnRejilla(origen);
+  const radio = objetivoM / PERIMETRO_POR_RADIO / factorRodeo;
   const vertices = [0, 120, 240].map((giro) => destino(salida, (rumbo + giro) % 360, radio));
   return [salida, ...vertices, salida];
 }
@@ -150,12 +192,49 @@ export function construirUrl(puntos: Punto[], perfil: string): string {
   return `${ENDPOINT}?lonlats=${lonlats}&profile=${perfil}&alternativeidx=0&format=geojson`;
 }
 
-type RespuestaBrouter = {
+export type RespuestaBrouter = {
   features?: Array<{
-    properties?: Record<string, string>;
+    properties?: Record<string, unknown>;
     geometry?: { coordinates?: number[][] };
   }>;
 };
+
+/**
+ * Lo que cuenta como NACIONAL (decisión del atleta, 26-oct-2026): `trunk` y
+ * `primary`, con sus ramales. `motorway` no debería salir con un perfil de
+ * bici, pero si sale se cuenta igual: es aún peor.
+ *
+ * En España `primary` no es solo la N-: también las autonómicas de primer
+ * orden (la M-607, la M-601). Para quien va en bici son lo mismo —tráfico
+ * rápido—, y así lo pidió el atleta.
+ */
+const RE_NACIONAL = /(?:^|\s)highway=(?:motorway|trunk|primary)(?:_link)?(?:\s|$)/;
+
+/**
+ * Metros por nacional de una ruta, sacados de `properties.messages` del
+ * GeoJSON de BRouter: una tabla cuya primera fila son las cabeceras y en la
+ * que cada fila trae `Distance` (metros desde la fila anterior) y `WayTags`
+ * (las etiquetas OSM de la vía). Medido el 26-oct-2026: viene sin pedir
+ * `timode`, con una fila por cambio de vía.
+ *
+ * Sin la tabla, o sin esas columnas, devuelve 0: es un aviso, no puede tumbar
+ * una ruta que por lo demás está bien.
+ */
+export function metrosPorNacional(messages: unknown): number {
+  if (!Array.isArray(messages) || messages.length < 2 || !Array.isArray(messages[0])) return 0;
+  const cabecera = messages[0] as unknown[];
+  const iDistancia = cabecera.indexOf("Distance");
+  const iVia = cabecera.indexOf("WayTags");
+  if (iDistancia < 0 || iVia < 0) return 0;
+
+  let metros = 0;
+  for (const fila of messages.slice(1)) {
+    if (!Array.isArray(fila)) continue;
+    const d = Number(fila[iDistancia]);
+    if (Number.isFinite(d) && d > 0 && RE_NACIONAL.test(String(fila[iVia] ?? ""))) metros += d;
+  }
+  return Math.round(metros);
+}
 
 /**
  * Deja el trazado en ~300 puntos. Un bucle de 10 km trae más de mil, y para
@@ -164,7 +243,7 @@ type RespuestaBrouter = {
  */
 const MAX_PUNTOS_DIBUJO = 300;
 
-function adelgazar(coords: number[][]): Array<[number, number]> {
+export function adelgazar(coords: number[][]): Array<[number, number]> {
   const paso = Math.max(1, Math.ceil(coords.length / MAX_PUNTOS_DIBUJO));
   const salida: Array<[number, number]> = [];
   for (let i = 0; i < coords.length; i += paso) {
@@ -176,26 +255,63 @@ function adelgazar(coords: number[][]): Array<[number, number]> {
   return salida;
 }
 
+/** Lo que se lee de cualquier respuesta de BRouter, sea bucle o subida a un puerto. */
+export type Trazado = {
+  largoM: number;
+  desnivelM: number;
+  nacionalM: number;
+  /** El trazado ENTERO, tal cual viene: [lon, lat, ele?]. */
+  coords: number[][];
+};
+
+export function parsearTrazado(datos: RespuestaBrouter): Trazado | null {
+  const feature = datos.features?.[0];
+  const props = feature?.properties ?? {};
+  const largoM = Number.parseInt(String(props["track-length"] ?? ""), 10);
+  if (!Number.isFinite(largoM) || largoM <= 0) return null;
+
+  const desnivelM = Number.parseInt(String(props["filtered ascend"] ?? "0"), 10);
+  return {
+    largoM,
+    desnivelM: Number.isFinite(desnivelM) ? desnivelM : 0,
+    nacionalM: metrosPorNacional(props.messages),
+    coords: feature?.geometry?.coordinates ?? [],
+  };
+}
+
 export function parsearBucle(
   datos: RespuestaBrouter,
   objetivoM: number,
   rumbo: number,
 ): Bucle | null {
-  const feature = datos.features?.[0];
-  const largoM = Number.parseInt(feature?.properties?.["track-length"] ?? "", 10);
-  if (!Number.isFinite(largoM) || largoM <= 0) return null;
-
-  const desnivelM = Number.parseInt(feature?.properties?.["filtered ascend"] ?? "0", 10);
-  const coords = feature?.geometry?.coordinates ?? [];
+  const t = parsearTrazado(datos);
+  if (!t) return null;
 
   return {
     id: `rumbo-${rumbo}`,
-    largoM,
-    desnivelM: Number.isFinite(desnivelM) ? desnivelM : 0,
+    largoM: t.largoM,
+    desnivelM: t.desnivelM,
+    nacionalM: t.nacionalM,
     rumbo,
-    desvioPct: Math.round(((largoM - objetivoM) / objetivoM) * 100),
-    coords: adelgazar(coords),
+    desvioPct: Math.round(((t.largoM - objetivoM) / objetivoM) * 100),
+    coords: adelgazar(t.coords),
   };
+}
+
+/**
+ * Corre las tareas de `n` en `n`. Lo necesita la bici: medido el 26-oct-2026,
+ * con cuatro rutas largas a la vez la instancia pública de BRouter mata la
+ * mitad («operation killed by thread-priority-watchdog»); de dos en dos casi
+ * ninguna, y de una en una ninguna. A pie las rutas son cortas y van todas a
+ * la vez, como siempre.
+ */
+export async function enTandas<T>(tareas: Array<() => Promise<T>>, n: number): Promise<T[]> {
+  const salida: T[] = [];
+  const ancho = Math.max(1, n);
+  for (let i = 0; i < tareas.length; i += ancho) {
+    salida.push(...(await Promise.all(tareas.slice(i, i + ancho).map((t) => t()))));
+  }
+  return salida;
 }
 
 /**
@@ -223,17 +339,25 @@ const RUMBOS = [0, 90, 180, 270];
 const TOLERANCIA_AJUSTE_PCT = 3;
 
 /**
+ * Banda de km por nacional, en metros. A igualdad de ajuste se prefiere la
+ * ruta con menos nacional, pero 300 m frente a 600 m es lo mismo para quien va
+ * en bici (cruzar una rotonda): se compara por kilómetros enteros para que el
+ * viento siga pudiendo opinar. Mismo porqué de bandas que el ajuste.
+ */
+const BANDA_NACIONAL_M = 1_000;
+
+/**
  * Ordena por lo que le importa al atleta: primero que mida lo que tiene que
- * medir; a igualdad de ajuste, el que salga más de CARA (si hay dato de
- * viento); y a igualdad de eso, el más llano.
+ * medir; a igualdad de ajuste, el que vaya menos por nacional; luego el que
+ * salga más de CARA (si hay dato de viento); y a igualdad de eso, el más llano.
  *
- * El desnivel NO se usa para descartar. Un bucle con cuestas puede ser justo
- * lo que pide la sesión, y quien decide eso es la pantalla, que conoce el
- * entreno; aquí solo se ordena de forma sensata por defecto.
+ * Ni el desnivel ni la nacional se usan para descartar. Un bucle con cuestas
+ * puede ser justo lo que pide la sesión, y unos km por nacional pueden ser el
+ * único paso; quien decide es el atleta, que lo ve en la ficha. Aquí solo se
+ * ordena de forma sensata por defecto.
  *
- * `viento` es OPCIONAL a propósito: sin él, el orden es EXACTAMENTE el de
- * siempre (ajuste, luego desnivel) — nadie que ya llame a esto sin viento
- * nota el cambio. Con viento flojo (por debajo del umbral de
+ * `viento` es OPCIONAL a propósito: sin él, el orden es el de siempre (ajuste,
+ * luego desnivel). Con viento flojo (por debajo del umbral de
  * `puntuarRumboPorViento`) la puntuación es 0 para todos y tampoco cambia nada.
  *
  * POR QUÉ EL AJUSTE SE COMPARA POR BANDAS Y NO EXACTO. Si el viento solo
@@ -255,10 +379,14 @@ export function ordenarBucles(
 ): Bucle[] {
   const tolerancia = Math.max(1, toleranciaAjustePct);
   const banda = (b: Bucle) => Math.floor(Math.abs(b.desvioPct) / tolerancia);
+  const bandaNacional = (b: Bucle) => Math.floor(b.nacionalM / BANDA_NACIONAL_M);
 
   return [...bucles].sort((a, b) => {
     const porBanda = banda(a) - banda(b);
     if (porBanda !== 0) return porBanda;
+
+    const porNacional = bandaNacional(a) - bandaNacional(b);
+    if (porNacional !== 0) return porNacional;
 
     if (viento) {
       const porViento =
@@ -275,6 +403,15 @@ export function ordenarBucles(
   });
 }
 
+/**
+ * Por encima de este desvío, en bici se hace un SEGUNDO intento en ese rumbo
+ * con el triángulo corregido por lo que salió (factor × largo/objetivo).
+ * Medido el 26-oct-2026: a 200 km un rumbo salió +15 % y a 60 km otro +12 %,
+ * mientras los demás caían en ±5 %. El rodeo de cada rumbo depende del terreno
+ * que pisa, y lo que devuelve el primer intento dice cuál es el de ese rumbo.
+ */
+const REINTENTO_SI_DESVIO_PCT = 8;
+
 export async function buscarBucles(opciones: {
   origen: Punto;
   objetivoM: number;
@@ -283,31 +420,68 @@ export async function buscarBucles(opciones: {
   rumbos?: readonly number[];
   /** Opcional: si se conoce el viento en el punto de salida, desempata el orden hacia salir de cara. Ver `ordenarBucles`. */
   viento?: VientoEnRuta;
+  /** El de la disciplina (`FACTOR_RODEO`). Por defecto, el de a pie. */
+  factorRodeo?: number;
+  /** Cuántas rutas se piden a la vez (ver `enTandas`). Por defecto, todas. */
+  concurrencia?: number;
+  /**
+   * Bici: reintenta UNA vez lo que falla (el vigilante de BRouter mata rutas
+   * largas al azar) y lo que se desvía más de `REINTENTO_SI_DESVIO_PCT`.
+   */
+  segundoIntento?: boolean;
 }): Promise<ResultadoBucles> {
-  const { origen, objetivoM, perfil, consultar, rumbos = RUMBOS, viento } = opciones;
+  const {
+    origen,
+    objetivoM,
+    perfil,
+    consultar,
+    rumbos = RUMBOS,
+    viento,
+    factorRodeo = FACTOR_RODEO.running,
+    concurrencia = rumbos.length,
+    segundoIntento = false,
+  } = opciones;
 
-  const intentos = await Promise.all(
-    rumbos.map(async (rumbo) => {
-      try {
-        const datos = await consultar(
-          construirUrl(puntosDelBucle(origen, objetivoM, rumbo), perfil),
-        );
-        return parsearBucle(datos, objetivoM, rumbo);
-      } catch {
-        // Un rumbo que falla no tumba la búsqueda: con los otros cinco hay de
-        // sobra. Solo se avisa si fallan TODOS.
-        return null;
-      }
-    }),
+  const pedir = async (rumbo: number, factor: number): Promise<Bucle | null> => {
+    try {
+      const datos = await consultar(construirUrl(puntosDelBucle(origen, objetivoM, rumbo, factor), perfil));
+      return parsearBucle(datos, objetivoM, rumbo);
+    } catch {
+      // Un rumbo que falla no tumba la búsqueda: con los otros hay de sobra.
+      // Solo se avisa si fallan TODOS.
+      return null;
+    }
+  };
+
+  const primeros = await enTandas(
+    rumbos.map((rumbo) => () => pedir(rumbo, factorRodeo)),
+    concurrencia,
   );
 
-  const bucles = intentos.filter((b): b is Bucle => b !== null);
-  if (bucles.length === 0) {
+  let bucles = primeros;
+  if (segundoIntento) {
+    bucles = await enTandas(
+      primeros.map((b, i) => async () => {
+        if (b && Math.abs(b.desvioPct) <= REINTENTO_SI_DESVIO_PCT) return b;
+        // Sin primero: el mismo triángulo algo más cerrado, que saca los
+        // vértices de la «isla» (un recinto cerrado) donde hubieran caído.
+        const factor = b ? factorRodeo * (b.largoM / objetivoM) : factorRodeo * 1.08;
+        const otro = await pedir(rumbos[i], factor);
+        if (!otro) return b;
+        if (!b) return otro;
+        return Math.abs(otro.desvioPct) < Math.abs(b.desvioPct) ? otro : b;
+      }),
+      concurrencia,
+    );
+  }
+
+  const validos = bucles.filter((b): b is Bucle => b !== null);
+  if (validos.length === 0) {
     return {
       estado: "error",
       motivo: "No se ha podido calcular ninguna ruta desde aquí ahora mismo.",
     };
   }
 
-  return { estado: "ok", bucles: ordenarBucles(bucles, viento) };
+  return { estado: "ok", bucles: ordenarBucles(validos, viento) };
 }

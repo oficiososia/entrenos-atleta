@@ -4,35 +4,30 @@ import { z } from "zod";
 
 import { requireAthlete } from "@/lib/auth";
 import { obtenerCondicionEn } from "@/lib/meteo/open-meteo";
-import { BUCLE_MAX_M, BUCLE_MIN_M, buscarBucles, PERFIL, type Bucle } from "@/lib/rutas/bucles";
+import { BUCLE_MAX_M, BUCLE_MIN_M, buscarBucles, FACTOR_RODEO, PERFIL, type Bucle } from "@/lib/rutas/bucles";
+import { consultarBrouter } from "@/lib/rutas/brouter-consulta";
 import type { VientoEnRuta } from "@/lib/rutas/viento";
 
 /**
  * Genera bucles con BRouter. La ubicación viaja en el cuerpo de la action y no
- * se persiste; a BRouter le llegan los vértices del triángulo, que ya son un
- * derivado y no el portal de casa.
- *
- * Se usa la instancia pública de brouter.de: es gratis, no pide clave y su
- * código es MIT. Para producción de verdad hay que autoalojarla —8 GB y 8
- * núcleos dan más de 100.000 peticiones al día—, igual que pasa con Overpass:
- * una instancia pública no es sitio donde apoyar un producto.
+ * se persiste; a BRouter le llega la salida redondeada a su rejilla y los
+ * vértices del triángulo, que ya son un derivado y no el portal de casa. La
+ * llamada en sí, con su caché, vive en `lib/rutas/brouter-consulta.ts`.
  */
-const Entrada = z.object({
-  lat: z.number().min(-90).max(90),
-  lon: z.number().min(-180).max(180),
-  // De 1 km a 60 km: por debajo no es una ruta y por encima el motor tarda más
-  // de lo que nadie espera delante de una pantalla. Lo más largo se pide en
-  // vueltas (`vueltasPara`).
-  objetivoM: z.number().int().min(BUCLE_MIN_M).max(BUCLE_MAX_M),
-  tipo: z.enum(["running", "riding"]),
-});
-
-const TIMEOUT_MS = 25_000;
+const Entrada = z
+  .object({
+    lat: z.number().min(-90).max(90),
+    lon: z.number().min(-180).max(180),
+    objetivoM: z.number().int().min(BUCLE_MIN_M),
+    tipo: z.enum(["running", "riding"]),
+  })
+  // El tope es por disciplina: 60 km a pie y 200 en bici (ver `BUCLE_MAX_M`).
+  .refine((e) => e.objetivoM <= BUCLE_MAX_M[e.tipo]);
 
 /**
- * `ResultadoBucles` (en `lib/rutas/bucles.ts`, que no es de este agente) no
- * lleva viento — solo bucles. Aquí se envuelve para que la pantalla también
- * reciba el viento que se usó para ordenarlos, sin tocar aquel tipo.
+ * `ResultadoBucles` (en `lib/rutas/bucles.ts`) no lleva viento — solo bucles.
+ * Aquí se envuelve para que la pantalla también reciba el viento que se usó
+ * para ordenarlos, sin tocar aquel tipo.
  *
  * `viento: null` cubre TRES casos a la vez, y a la pantalla no le hace falta
  * distinguirlos: no se pidió condición (fuera del alcance del pronóstico),
@@ -102,23 +97,13 @@ export async function buscarRutasCerca(entrada: unknown): Promise<ResultadoBusqu
     origen: { lat, lon },
     objetivoM,
     perfil: PERFIL[tipo],
-    consultar: async (url) => {
-      const respuesta = await fetch(url, {
-        headers: {
-          // Misma cortesía que con Overpass: identificar la aplicación ante un
-          // servicio público y gratuito que no es nuestro.
-          "User-Agent": "entrenos-atleta/0.1 (app de entrenamiento; contacto vía github)",
-        },
-        signal: AbortSignal.timeout(TIMEOUT_MS),
-        // El callejero no cambia de un día para otro y la ruta de una casilla
-        // se puede reutilizar: una semana de caché quita casi toda la carga.
-        next: { revalidate: 604_800 },
-      });
-
-      if (!respuesta.ok) throw new Error(`brouter ${respuesta.status}`);
-      return respuesta.json();
-    },
+    consultar: consultarBrouter,
     viento,
+    factorRodeo: FACTOR_RODEO[tipo],
+    // En bici las rutas son largas: de dos en dos y con segundo intento (el
+    // porqué, medido, en `enTandas` y `REINTENTO_SI_DESVIO_PCT`). A pie, como
+    // siempre: los cuatro rumbos a la vez y sin reintento.
+    ...(tipo === "riding" ? { concurrencia: 2, segundoIntento: true } : {}),
   });
 
   if (resultado.estado === "error") return resultado;

@@ -9,7 +9,9 @@ import {
   ordenarBucles,
   parsearBucle,
   puntosDelBucle,
-  vueltasPara,
+  BUCLE_MAX_M,
+  enTandas,
+  metrosPorNacional,
   type Bucle,
 } from "./bucles";
 
@@ -131,7 +133,7 @@ describe("parsearBucle", () => {
 
 describe("ordenarBucles", () => {
   function bucle(id: string, desvioPct: number, desnivelM: number): Bucle {
-    return { id, largoM: 8000, desnivelM, rumbo: 0, desvioPct, coords: [] };
+    return { id, largoM: 8000, desnivelM, nacionalM: 0, rumbo: 0, desvioPct, coords: [] };
   }
 
   it("primero el que mejor se ajusta, da igual el signo del desvío", () => {
@@ -151,7 +153,7 @@ describe("ordenarBucles", () => {
 
   it("con viento, desempata a igualdad de ajuste hacia el rumbo más de cara", () => {
     function bucleConRumbo(id: string, rumbo: number): Bucle {
-      return { id, largoM: 8000, desnivelM: 0, rumbo, desvioPct: 2, coords: [] };
+      return { id, largoM: 8000, desnivelM: 0, nacionalM: 0, rumbo, desvioPct: 2, coords: [] };
     }
     // Viento fuerte del norte: rumbo 0 (de cara) debe ganar a rumbo 180 (a favor).
     const orden = ordenarBucles(
@@ -168,7 +170,7 @@ describe("ordenarBucles", () => {
    */
   it("un pelo de ajuste NO puede tapar al viento: −1 % y −2 % son lo mismo", () => {
     function b(id: string, desvioPct: number, rumbo: number): Bucle {
-      return { id, largoM: 8000, desnivelM: 0, rumbo, desvioPct, coords: [] };
+      return { id, largoM: 8000, desnivelM: 0, nacionalM: 0, rumbo, desvioPct, coords: [] };
     }
     // "casi" mide un pelo mejor, pero sale a FAVOR (rumbo 180) con viento del
     // norte: volvería de cara y cansado. Gana el que sale de cara.
@@ -181,7 +183,7 @@ describe("ordenarBucles", () => {
 
   it("la tolerancia es de doctrina: a 1 punto, el ajuste vuelve a mandar", () => {
     function b(id: string, desvioPct: number, rumbo: number): Bucle {
-      return { id, largoM: 8000, desnivelM: 0, rumbo, desvioPct, coords: [] };
+      return { id, largoM: 8000, desnivelM: 0, nacionalM: 0, rumbo, desvioPct, coords: [] };
     }
     const orden = ordenarBucles(
       [b("casi", -1, 180), b("cara", -2, 0)],
@@ -193,7 +195,7 @@ describe("ordenarBucles", () => {
 
   it("el viento NUNCA gana a un mejor ajuste de distancia", () => {
     function bucleConRumbo(id: string, desvioPct: number, rumbo: number): Bucle {
-      return { id, largoM: 8000, desnivelM: 0, rumbo, desvioPct, coords: [] };
+      return { id, largoM: 8000, desnivelM: 0, nacionalM: 0, rumbo, desvioPct, coords: [] };
     }
     // "peorAjuste" sale de cara (rumbo 0) pero mide fatal; "mejorAjuste" mide
     // bien pero sale a favor (rumbo 180). El ajuste manda igualmente.
@@ -258,14 +260,171 @@ describe("buscarBucles", () => {
   });
 });
 
-describe("vueltasPara", () => {
-  it("hasta 60 km, una vuelta a la distancia pedida", () => {
-    expect(vueltasPara(12_000)).toEqual({ vueltas: 1, bucleM: 12_000 });
-    expect(vueltasPara(60_000)).toEqual({ vueltas: 1, bucleM: 60_000 });
+describe("buscarBucles en bici", () => {
+  function largo(m: number) {
+    return { features: [{ properties: { "track-length": String(m), "filtered ascend": "0" } }] };
+  }
+
+  it("de dos en dos: nunca más de dos rutas pedidas a la vez", async () => {
+    let enCurso = 0;
+    let maximo = 0;
+    await buscarBucles({
+      origen: SOL,
+      objetivoM: 80_000,
+      perfil: "fastbike-lowtraffic",
+      concurrencia: 2,
+      consultar: async () => {
+        enCurso++;
+        maximo = Math.max(maximo, enCurso);
+        await new Promise((r) => setTimeout(r, 5));
+        enCurso--;
+        return largo(80_000);
+      },
+    });
+    expect(maximo).toBe(2);
   });
 
-  it("más largo, en vueltas iguales que no pasan de 60 km", () => {
-    expect(vueltasPara(80_000)).toEqual({ vueltas: 2, bucleM: 40_000 });
-    expect(vueltasPara(150_000)).toEqual({ vueltas: 3, bucleM: 50_000 });
+  it("el segundo intento corrige el rumbo que se va de largo y deja los buenos", async () => {
+    const urls: string[] = [];
+    const r = await buscarBucles({
+      origen: SOL,
+      objetivoM: 100_000,
+      perfil: "fastbike-lowtraffic",
+      rumbos: [0, 90],
+      segundoIntento: true,
+      consultar: async (url) => {
+        urls.push(url);
+        // El rumbo 0 sale +20 % la primera vez y bien la segunda; el 90, bien a la primera.
+        const delNorte = urls.filter((u) => u === url).length === 1 && urls.length === 1;
+        return largo(delNorte ? 120_000 : 101_000);
+      },
+    });
+    if (r.estado !== "ok") throw new Error("esperaba ok");
+    expect(urls).toHaveLength(3);
+    expect(r.bucles.every((b) => Math.abs(b.desvioPct) <= 1)).toBe(true);
+  });
+
+  it("el segundo intento recupera un rumbo que falló", async () => {
+    let n = 0;
+    const r = await buscarBucles({
+      origen: SOL,
+      objetivoM: 100_000,
+      perfil: "fastbike-lowtraffic",
+      rumbos: [0],
+      segundoIntento: true,
+      consultar: async () => {
+        if (++n === 1) throw new Error("operation killed by thread-priority-watchdog");
+        return largo(99_000);
+      },
+    });
+    expect(r.estado === "ok" && r.bucles).toHaveLength(1);
+  });
+
+  it("sin segundo intento (a pie), lo que falla se queda fuera, como siempre", async () => {
+    let n = 0;
+    const r = await buscarBucles({
+      origen: SOL,
+      objetivoM: 8000,
+      perfil: "hiking-beta",
+      consultar: async () => {
+        if (++n === 1) throw new Error("caido");
+        return largo(8000);
+      },
+    });
+    expect(n).toBe(4);
+    expect(r.estado === "ok" && r.bucles).toHaveLength(3);
+  });
+});
+
+describe("el tope por disciplina", () => {
+  it("60 km a pie y 200 en bici: ya no hay vueltas a un bucle corto", () => {
+    expect(BUCLE_MAX_M.running).toBe(60_000);
+    expect(BUCLE_MAX_M.riding).toBe(200_000);
+  });
+});
+
+describe("metrosPorNacional", () => {
+  const cabecera = ["Longitude", "Latitude", "Elevation", "Distance", "CostPerKm", "WayTags", "NodeTags"];
+  const fila = (d: number, via: string) => ["-3703732", "40416678", "648", String(d), "1000", via, ""];
+
+  it("suma la distancia de las filas por trunk y primary (y sus ramales)", () => {
+    const m = [
+      cabecera,
+      fila(500, "highway=residential surface=asphalt"),
+      fila(1200, "highway=primary ref=M-607 maxspeed=90"),
+      fila(300, "highway=trunk_link"),
+      fila(800, "highway=secondary"),
+      fila(100, "reversedirection=yes highway=primary_link"),
+    ];
+    expect(metrosPorNacional(m)).toBe(1600);
+  });
+
+  it("la autovía también cuenta, aunque con perfil de bici no debería salir", () => {
+    expect(metrosPorNacional([cabecera, fila(2000, "highway=motorway")])).toBe(2000);
+  });
+
+  it("no confunde «primary» dentro de otra etiqueta", () => {
+    expect(metrosPorNacional([cabecera, fila(900, "highway=tertiary note=primaryschool")])).toBe(0);
+    expect(metrosPorNacional([cabecera, fila(900, "highway=secondary was:highway=primary")])).toBe(0);
+  });
+
+  it("busca las columnas por su nombre, no por su posición", () => {
+    const otraCabecera = ["WayTags", "Distance"];
+    expect(metrosPorNacional([otraCabecera, ["highway=trunk", "750"]])).toBe(750);
+  });
+
+  it("sin tabla, o sin las columnas, es 0 y no rompe", () => {
+    expect(metrosPorNacional(undefined)).toBe(0);
+    expect(metrosPorNacional([])).toBe(0);
+    expect(metrosPorNacional([["Longitude", "Latitude"], ["1", "2"]])).toBe(0);
+  });
+
+  it("parsearBucle lo lee de las propiedades", () => {
+    const b = parsearBucle(
+      {
+        features: [
+          {
+            properties: {
+              "track-length": "80000",
+              "filtered ascend": "900",
+              messages: [cabecera, fila(4000, "highway=primary"), fila(76000, "highway=tertiary")],
+            },
+          },
+        ],
+      },
+      80_000,
+      0,
+    )!;
+    expect(b.nacionalM).toBe(4000);
+  });
+});
+
+describe("ordenarBucles y las nacionales", () => {
+  function b(id: string, desvioPct: number, nacionalM: number, rumbo = 0): Bucle {
+    return { id, largoM: 80_000, desnivelM: 0, nacionalM, rumbo, desvioPct, coords: [] };
+  }
+
+  it("a igualdad de ajuste, el que va menos por nacional", () => {
+    expect(ordenarBucles([b("nacional", 1, 9_000), b("tranquila", 2, 0)])[0].id).toBe("tranquila");
+  });
+
+  it("la nacional no gana a un ajuste peor: avisar y dejar elegir, no descartar", () => {
+    const orden = ordenarBucles([b("lejos", 15, 0), b("justa", 0, 12_000)]);
+    expect(orden.map((x) => x.id)).toEqual(["justa", "lejos"]);
+  });
+
+  it("300 m y 600 m de nacional son lo mismo: decide el viento", () => {
+    const orden = ordenarBucles([b("favor", 1, 300, 180), b("cara", 1, 600, 0)], {
+      velocidadKmh: 20,
+      direccionGrados: 0,
+    });
+    expect(orden[0].id).toBe("cara");
+  });
+});
+
+describe("enTandas", () => {
+  it("devuelve en el orden de las tareas", async () => {
+    const r = await enTandas([3, 1, 2].map((n) => () => new Promise<number>((ok) => setTimeout(() => ok(n), n))), 2);
+    expect(r).toEqual([3, 1, 2]);
   });
 });
