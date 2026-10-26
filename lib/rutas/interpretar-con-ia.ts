@@ -14,10 +14,10 @@ import { CUESTA, LLANO, type Busqueda } from "./interpretar-busqueda";
  * dan las reglas; no busca nada ni inventa medidas: si la frase no dice una
  * distancia o una serie, `entendida: false`.
  *
- * Va por Vercel AI Gateway con el modelo de `lib/ai/modelos.ts` (regla del
- * dueño: la mejor IA por calidad/precio en cada caso). Si el Gateway no está
- * disponible o falla, se devuelve `null`, igual que si no hubiera entendido: la
- * pantalla lo dice y pide reescribir la frase.
+ * El modelo sale de `lib/ai/modelos.ts` (regla del dueño: la mejor IA por
+ * calidad/precio en cada caso). Sin `OPENAI_API_KEY`, o si la llamada falla, se
+ * devuelve `null`, igual que si no hubiera entendido: la pantalla lo dice y
+ * pide reescribir la frase.
  *
  * Lo llama `app/(app)/donde-entrenar/acciones-busqueda.ts`.
  */
@@ -43,6 +43,8 @@ const SISTEMA = `Traduces lo que un atleta de carrera o ciclismo escribe en un b
 - Si la frase no da ni una serie con medida ni una distancia total, entendida = false. No inventes medidas.`;
 
 export async function interpretarConIa(texto: string): Promise<Busqueda | null> {
+  if (!process.env.OPENAI_API_KEY) return null;
+
   try {
     const { output: p } = await generateText({
       model: MODELO_POR_TAREA.busquedaDondeEntrenar,

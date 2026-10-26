@@ -26,10 +26,10 @@ vez que se piden (tabla `tramos_zonas`, `lib/rutas/osm/zonas-queries.ts`).
 Se entra desde Perfil y desde el aviso de Hoy; `/tramos` e `/instalaciones`
 redirigen. Lo que queda:
 
-- **IA del buscador en producción:** va por Vercel AI Gateway
-  (`lib/ai/modelos.ts`). El proyecto de Vercel necesita el Gateway activo con
-  crédito; sin él, lo que las reglas no entienden se dice «no lo he entendido»
-  (no rompe nada).
+- **IA del buscador en producción:** GPT-6 Luna por OpenAI (`lib/ai/modelos.ts`),
+  con la misma `OPENAI_API_KEY` que la app del entrenador. Tiene que estar
+  también en el proyecto de Vercel del atleta; sin ella, lo que las reglas no
+  entienden se dice «no lo he entendido» (no rompe nada).
 - **Aviso push cuando una zona está lista:** depende del ENVÍO de push, que no
   existe aún (`docs/specs/app-atleta/m5-push/`). Hoy la pantalla espera en vivo
   (~1 min) y, si el atleta se va, al volver la zona ya está.
