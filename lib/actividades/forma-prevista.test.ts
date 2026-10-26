@@ -1,4 +1,4 @@
-// ESPEJO de entrenos-online/lib/strava/forma-prevista.test.ts — idéntico. La forma prevista (`formaPrevista`) es la misma en las dos apps.
+// ESPEJO de entrenos-online/lib/actividades/forma-prevista.test.ts — idéntico. La forma prevista (`formaPrevista`) es la misma en las dos apps.
 /**
  * `formaPrevista` (lib/actividades/metrics.ts): la ÚNICA proyección de CTL/ATL/TSB.
  * Lo que fija: arranca en el DÍA DEL ANCLA (nunca en el borde del plan), lo

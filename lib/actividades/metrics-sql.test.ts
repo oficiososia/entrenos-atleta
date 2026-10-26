@@ -1,4 +1,4 @@
-// ESPEJO de entrenos-online/lib/strava/metrics-sql.test.ts — adaptado: aquí la actividad viva llega por intervals.icu (24-oct-2026). Fija los mismos números en las dos apps.
+// ESPEJO de entrenos-online/lib/actividades/metrics-sql.test.ts — adaptado: aquí la actividad viva llega por intervals.icu (24-oct-2026). Fija los mismos números en las dos apps.
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 

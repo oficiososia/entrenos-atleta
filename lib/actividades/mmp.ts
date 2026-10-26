@@ -1,4 +1,4 @@
-// ESPEJO de entrenos-online/lib/strava/mmp.ts — adaptado: STANDARD_WINDOWS_S arranca en 1 s (2c5ed8d) para que la curva del atleta empiece donde la de Strava; allí arranca en 5 s. Un arreglo aquí debe llevarse allí (y al revés).
+// ESPEJO de entrenos-online/lib/actividades/mmp.ts — adaptado: STANDARD_WINDOWS_S arranca en 1 s (2c5ed8d) para que la curva del atleta empiece donde la de Strava; allí arranca en 5 s. Un arreglo aquí debe llevarse allí (y al revés).
 /**
  * Mean Maximal Power (MMP) curve helper — Phase C2.
  *

@@ -1,4 +1,4 @@
-// ESPEJO de entrenos-online/lib/strava/metrics-backfill.test.ts — adaptado: aquí la fila viva es la de intervals.icu (24-oct-2026). Un arreglo aquí debe llevarse allí (y al revés).
+// ESPEJO de entrenos-online/lib/actividades/metrics-backfill.test.ts — adaptado: aquí la fila viva es la de intervals.icu (24-oct-2026). Un arreglo aquí debe llevarse allí (y al revés).
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 

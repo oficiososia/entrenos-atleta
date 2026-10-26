@@ -1,4 +1,4 @@
-// ESPEJO de entrenos-online/lib/supabase/server.ts — idéntico. Un arreglo aquí debe llevarse allí (y al revés).
+// ESPEJO de entrenos-online/lib/supabase/server.ts — adaptado: sin el medidor opcional `fetchConTiempos` (PERF_SUPABASE) del entrenador, que aquí no existe; el resto es igual. Un arreglo aquí debe llevarse allí (y al revés).
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 

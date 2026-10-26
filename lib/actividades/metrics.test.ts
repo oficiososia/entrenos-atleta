@@ -1,4 +1,4 @@
-// ESPEJO de entrenos-online/lib/strava/metrics.test.ts — idéntico. Fija los mismos números en las dos apps.
+// ESPEJO de entrenos-online/lib/actividades/metrics.test.ts — adaptado: el fixture `nado` lleva `sufferScore: null` porque el `computeTSS` de esta app lo exige; los números son los mismos. Fija los mismos números en las dos apps.
 import { describe, it, expect } from "vitest";
 
 import {

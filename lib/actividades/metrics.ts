@@ -1,4 +1,4 @@
-// ESPEJO de entrenos-online/lib/strava/metrics.ts — adaptado: sin el «Relative Effort» como último recurso del TSS (su fuente se retiró de esta app el 24-oct-2026). Un arreglo aquí debe llevarse allí (y al revés).
+// ESPEJO de entrenos-online/lib/actividades/metrics.ts — adaptado: sin el «Relative Effort» como último recurso del TSS (su fuente se retiró de esta app el 24-oct-2026). Un arreglo aquí debe llevarse allí (y al revés).
 /**
  * Métricas derivadas de las actividades (de cualquier fuente: intervals.icu o
  * TrainingPeaks, ver `fusion.ts`): TSS, IF y la curva PMC con

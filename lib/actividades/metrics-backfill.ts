@@ -1,4 +1,4 @@
-// ESPEJO de entrenos-online/lib/strava/metrics-backfill.ts — adaptado: aquí la fila representante es la de intervals.icu o la de TrainingPeaks (24-oct-2026). Las tandas de 8 UPDATE concurrentes (413be85) ya están en los dos. Un arreglo aquí debe llevarse allí (y al revés).
+// ESPEJO de entrenos-online/lib/actividades/metrics-backfill.ts — adaptado: aquí la fila representante es la de intervals.icu o la de TrainingPeaks (24-oct-2026). Las tandas de 8 UPDATE concurrentes (413be85) ya están en los dos. Un arreglo aquí debe llevarse allí (y al revés).
 /**
  * `backfillTssForAthlete`: recalcula y guarda el TSS y el IF de las actividades
  * de un atleta que aún no lo tienen.

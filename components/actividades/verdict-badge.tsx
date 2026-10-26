@@ -1,4 +1,4 @@
-// ESPEJO de entrenos-online/components/strava/verdict-badge.tsx — adaptado: mismo gráfico y mismos datos, con los tokens visuales de esta app (allí, los de shadcn). Un arreglo aquí debe llevarse allí (y al revés).
+// ESPEJO de entrenos-online/components/carga/verdict-badge.tsx — adaptado: mismo gráfico y mismos datos, con los tokens visuales de esta app (allí, los de shadcn). Un arreglo aquí debe llevarse allí (y al revés).
 import { Check, CircleDot, Minus, TriangleAlert, X } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 

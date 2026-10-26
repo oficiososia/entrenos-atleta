@@ -1,4 +1,4 @@
-// ESPEJO de entrenos-online/lib/strava/metrics-sql.ts — adaptado (24-oct-2026: lee de las dos fuentes que quedan, vía `leer.ts`). El CTL de hoy de las dos apps sale de aquí (2026-10-11): un arreglo aquí debe llevarse allí (y al revés), o el entrenador y el atleta vuelven a ver CTL distintos.
+// ESPEJO de entrenos-online/lib/actividades/metrics-sql.ts — adaptado (24-oct-2026: lee de las dos fuentes que quedan, vía `leer.ts`). El CTL de hoy de las dos apps sale de aquí (2026-10-11): un arreglo aquí debe llevarse allí (y al revés), o el entrenador y el atleta vuelven a ver CTL distintos.
 /**
  * Capa con base de datos de las métricas de `lib/actividades/metrics.ts` (que es
  * pura): umbrales fisiológicos del atleta (`getAthleteThresholds`, los de hoy;
