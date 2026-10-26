@@ -98,7 +98,8 @@ function tokens(nodo: ts.Node, sf: ts.SourceFile, traducir: boolean): string[] {
       fuera.push(JSON.stringify(valor));
       return;
     }
-    fuera.push(n.getText(sf));
+    // CRLF y LF son el mismo salto: dentro de una plantilla `…` cuentan como texto.
+    fuera.push(n.getText(sf).replace(/\r\n/g, "\n"));
   };
   visitar(nodo);
   // Coma final: `a, b,)` y `a, b)` son lo mismo.
