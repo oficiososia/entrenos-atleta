@@ -22,6 +22,9 @@ import { deriveIntervalsIcuStatus } from "@/lib/intervals-icu/status";
 import { WeeklySummary } from "@/components/actividades/weekly-summary";
 import { PmcYPrevision } from "@/components/actividades/pmc-y-prevision";
 import type { PmcConPrevision } from "@/lib/actividades/metrics-sql";
+import { leerPeriodosDeMiLesion } from "@/lib/lesiones/mi-lesion-queries";
+import { createClient } from "@/lib/supabase/server";
+import type { PeriodoDeLesion } from "@/lib/lesiones/para-el-atleta";
 import {
   getActivitiesForAthlete,
   getPmcForecastForAthlete,
@@ -112,7 +115,7 @@ export default async function ActividadesPage({
 }) {
   const params = await searchParams;
   const athlete = await getCurrentAthlete();
-  const [activities, pmc] =
+  const [activities, pmc, lesiones] =
     athlete
       ? await Promise.all([
           getActivitiesForAthlete(athlete.id),
@@ -121,10 +124,13 @@ export default async function ActividadesPage({
           // CTL de hoy es el mismo que el de la pantalla Hoy y el de su
           // entrenador.
           getPmcForecastForAthlete(athlete.id, 90, 60),
+          // Los tramos de su lesión: una banda sobre la PMC.
+          createClient().then((supabase) => leerPeriodosDeMiLesion(supabase, new Date().toISOString().slice(0, 10))),
         ])
       : [
           [] as ActivityForCard[],
           { estado: "sin_ancla", historical: [], forecast: [] } satisfies PmcConPrevision,
+          [] as PeriodoDeLesion[],
         ];
 
   const sportFilter = parseSportFilter(params.sport);
@@ -187,7 +193,7 @@ export default async function ActividadesPage({
               <CardContent className="p-4 sm:p-5">
                 {/* Con su estado: una previsión que no se pudo leer se dice
                     («Previsión no disponible»), no se dibuja vacía. */}
-                <PmcYPrevision pmc={pmc} />
+                <PmcYPrevision pmc={pmc} lesiones={lesiones} />
               </CardContent>
             </Card>
           </section>
