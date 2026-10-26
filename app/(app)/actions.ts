@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 
 import {
+  estadoDeLaAsignacion,
   logAssignment,
   type AssignmentStatus,
   type AthleteFeeling,
@@ -13,6 +14,8 @@ import { currentAthleteIdOrNull } from "@/lib/auth";
 import { leerComoSiempre, leerDolor, leerLesionElegida } from "@/lib/lesiones/dolor-del-atleta";
 import { guardarDolorDeSesion, guardarMananaSiguiente } from "@/lib/lesiones/mi-lesion-escritura";
 import { createClient } from "@/lib/supabase/server";
+import { traerMisActividades } from "@/lib/intervals-icu/traer-al-momento-actions";
+import { hayNuevas } from "@/lib/intervals-icu/traer-al-momento";
 
 /**
  * Resultado de las escrituras del atleta sobre una asignación.
@@ -93,6 +96,24 @@ function revalidateAgenda(): void {
 }
 
 /**
+ * «Marcar hecho»: ANTES de marcarlo a mano se trae lo que ha entrenado
+ * (`traerMisActividades`). Si su actividad llega y la base la casa con esta
+ * sesión (el trigger del emparejado), la sesión ya queda hecha CON sus datos y
+ * no se marca a mano —que la dejaría «sin datos del reloj»—. Cualquier fallo
+ * de la traída deja seguir con la marca de siempre.
+ */
+async function hechaPorSuActividad(assignmentId: string): Promise<boolean> {
+  try {
+    const r = await traerMisActividades(true);
+    if (!hayNuevas(r)) return false;
+    return (await estadoDeLaAsignacion(assignmentId)) === "completed";
+  } catch (e) {
+    console.error("[hechaPorSuActividad]", e instanceof Error ? e.message : "error");
+    return false;
+  }
+}
+
+/**
  * Marca una asignación como hecha / omitida / pendiente.
  */
 export async function updateAssignmentStatus(
@@ -106,6 +127,11 @@ export async function updateAssignmentStatus(
   }
   if (!VALID_STATUS.includes(status as AssignmentStatus)) {
     return { ok: false, error: "Estado de entreno no válido." };
+  }
+
+  if (status === "completed" && (await hechaPorSuActividad(id))) {
+    revalidateAgenda();
+    return { ok: true };
   }
 
   const res = await logAssignment(id, { status: status as AssignmentStatus });
