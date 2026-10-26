@@ -18,7 +18,7 @@
  *    privado), se recuerda en memoria mientras dure la carga.
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { CalendarRange, ChevronRight, Watch, type LucideIcon } from "lucide-react";
 
@@ -96,6 +96,10 @@ export function AvisosDeHoy({ pendientes }: { pendientes: readonly AvisoId[] }) 
   const orden = ordenarAvisos(pendientes);
   const [enVentana, setEnVentana] = useState<AvisoId | null>(null);
   const clave = orden.join(",");
+  // La línea de cada aviso en «Pendiente»: al cerrar la ventana que salió sola,
+  // el foco va a la del aviso cerrado (que es donde se queda), no al principio.
+  const lineas = useRef(new Map<AvisoId, HTMLAnchorElement>());
+  const cerrado = useRef<AvisoId | null>(null);
 
   useEffect(() => {
     if (!clave) return;
@@ -114,6 +118,7 @@ export function AvisosDeHoy({ pendientes }: { pendientes: readonly AvisoId[] }) 
   // cerrar la ventana, que es justo cuando cambia `enVentana`.
   const ahoraNo = () => {
     if (enVentana) guardarCerrado(enVentana);
+    cerrado.current = enVentana;
     setEnVentana(null);
   };
 
@@ -126,7 +131,14 @@ export function AvisosDeHoy({ pendientes }: { pendientes: readonly AvisoId[] }) 
       <ul className={styles.pendientes} aria-label="Pendiente">
         {orden.map((id) => (
           <li key={id}>
-            <Link href={CONTENIDO[id].accion.href} className={styles.pendiente}>
+            <Link
+              href={CONTENIDO[id].accion.href}
+              className={styles.pendiente}
+              ref={(el) => {
+                if (el) lineas.current.set(id, el);
+                else lineas.current.delete(id);
+              }}
+            >
               <span className={styles.pendientePunto} aria-hidden />
               {CONTENIDO[id].linea}
               <ChevronRight className="size-3.5" aria-hidden />
@@ -135,7 +147,12 @@ export function AvisosDeHoy({ pendientes }: { pendientes: readonly AvisoId[] }) 
         ))}
       </ul>
 
-      <Sheet open={c != null} onClose={ahoraNo} label={c?.titulo ?? "Aviso"}>
+      <Sheet
+        open={c != null}
+        onClose={ahoraNo}
+        label={c?.titulo ?? "Aviso"}
+        devolverFoco={() => (cerrado.current ? (lineas.current.get(cerrado.current) ?? null) : null)}
+      >
         {c && enVentana && (
           <div className={styles.aviso}>
             <c.icono className={styles.avisoIcono} aria-hidden strokeWidth={1.75} />

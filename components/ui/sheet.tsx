@@ -16,7 +16,9 @@ import styles from "./sheet.module.css";
  *  · Escape cierra.
  *  · El foco entra en la hoja al abrir y vuelve al disparador al cerrar. Sin
  *    esto, quien navega con teclado sigue en la lista de detrás mientras la
- *    hoja tapa la pantalla.
+ *    hoja tapa la pantalla. Si no hubo disparador (la hoja se abrió sola, como
+ *    los avisos de «Hoy»), vuelve a `devolverFoco`; sin él, caía al principio
+ *    de la página (26-oct-2026).
  *  · Y no se escapa: Tab y Mayús+Tab dan la vuelta dentro de la hoja
  *    (`atraparFoco`). Antes, tres Tab después de abrirla el foco ya estaba en
  *    la pantalla de detrás, que la hoja tapa.
@@ -27,9 +29,12 @@ export function Sheet({
   label,
   children,
   className,
+  devolverFoco,
 }: {
   open: boolean;
   onClose: () => void;
+  /** Adónde va el foco al cerrar si la hoja se abrió sola, sin un botón que la abriera. */
+  devolverFoco?: () => HTMLElement | null;
   /** Nombre accesible de la hoja (lo que hay dentro, en una línea). */
   label: string;
   children: ReactNode;
@@ -37,6 +42,15 @@ export function Sheet({
 }) {
   const panel = useRef<HTMLDivElement>(null);
   const opener = useRef<Element | null>(null);
+  // Por referencia: quien la usa suele pasar funciones nuevas en cada render, y
+  // si fueran dependencias del efecto, el disparador se volvería a apuntar en
+  // cada repintado (y acababa siendo la propia hoja, que desaparece al cerrar).
+  const alCerrar = useRef(onClose);
+  const destinoSinDisparador = useRef(devolverFoco);
+  useEffect(() => {
+    alCerrar.current = onClose;
+    destinoSinDisparador.current = devolverFoco;
+  });
 
   useEffect(() => {
     if (!open) return;
@@ -44,15 +58,17 @@ export function Sheet({
     panel.current?.focus();
 
     function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") alCerrar.current();
       if (e.key === "Tab") atraparFoco(e, panel.current);
     }
     document.addEventListener("keydown", onKey);
     return () => {
       document.removeEventListener("keydown", onKey);
-      if (opener.current instanceof HTMLElement) opener.current.focus();
+      const o = opener.current;
+      const hubo = o instanceof HTMLElement && o !== document.body && o.isConnected;
+      (hubo ? o : destinoSinDisparador.current?.())?.focus();
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
 

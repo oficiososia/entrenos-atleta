@@ -36,7 +36,7 @@
   padding: 10px 18px calc(30px + var(--safe-bottom));
   background: var(--color-surface);
   border-radius: 22px 22px 0 0;
-  box-shadow: 0 -12px 40px rgb(0 0 0 / 0.28);
+  /* Sin sombra (rediseño: «sin sombras»): el velo de detrás ya la separa. */
   animation: sheetUp 0.28s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
@@ -134,9 +134,9 @@
      * eran para despegarse del borde inferior de un móvil con gesto de inicio.
      * Aquí no hay borde inferior que esquivar. */
     padding: 20px 24px 24px;
-    /* La sombra dejaba de apuntar hacia arriba (`0 -12px`), que es como se
-     * sombrea algo que sube desde abajo. Centrada, cae hacia abajo. */
-    box-shadow: 0 24px 60px rgb(0 0 0 / 0.35);
+    /* Sin sombra, como el resto de la casa: el velo y el borde fino bastan
+     * para separar el diálogo del fondo. */
+    border: 1px solid var(--color-border);
     animation: sheetPop 0.18s cubic-bezier(0.32, 0.72, 0, 1);
   }
 
