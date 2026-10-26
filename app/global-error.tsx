@@ -42,7 +42,7 @@ export default function GlobalError({
         style={{ fontFamily: "system-ui, -apple-system, 'Segoe UI', sans-serif" }}
       >
         {/* `global-error` no admite `metadata`; React 19 sube este title al head. */}
-        <title>Algo ha fallado · Entrenos</title>
+        <title>Algo ha fallado · Nexo</title>
 
         <div className="flex w-full max-w-md flex-col items-center gap-4 text-center">
           <div className="flex size-14 items-center justify-center rounded-full bg-[color:var(--color-danger)]/10 text-[color:var(--color-danger)]">

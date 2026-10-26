@@ -12,7 +12,7 @@ export function MarcoDelAlta({ children }: { children: React.ReactNode }) {
         <span className="flex size-7 items-center justify-center rounded-md bg-[color:var(--color-brand-solid)] text-[color:var(--color-brand-fg)]">
           <Activity className="size-4" aria-hidden />
         </span>
-        Entrenos
+        Nexo
       </header>
       <main className="mx-auto w-full max-w-xl px-4 pb-16">{children}</main>
     </div>

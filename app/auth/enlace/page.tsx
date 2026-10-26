@@ -71,7 +71,7 @@ async function Contenido({ searchParams }: { searchParams: Busqueda }) {
   return (
     <form action={entrarConElEnlaceAction} className="flex flex-col gap-5 pt-8">
       <h1 className="text-2xl font-semibold tracking-tight">
-        Tu acceso a Entrenos
+        Tu acceso a Nexo
       </h1>
       <input type="hidden" name="token_hash" value={enlace.tokenHash} />
       <input type="hidden" name="type" value={enlace.tipo} />

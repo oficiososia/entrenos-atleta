@@ -59,11 +59,12 @@ const SUPABASE_HOST = (() => {
 
 export const metadata: Metadata = {
   title: {
-    default: "Entrenos · Atleta",
-    template: "%s · Entrenos",
+    // El nombre de la app del atleta es «Nexo» (decisión del dueño, 26-oct-2026).
+    default: "Nexo",
+    template: "%s · Nexo",
   },
   description: "Tus entrenos asignados por tu entrenador, en tu reloj.",
-  applicationName: "Entrenos · Atleta",
+  applicationName: "Nexo",
   manifest: "/manifest.webmanifest",
   icons: {
     icon: [
@@ -81,7 +82,7 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: "Entrenos",
+    title: "Nexo",
     // Pantallas de arranque de iOS: sin ellas, al abrir la app instalada se ve
     // un blanco hasta que hidrata. Cada media query apunta a un tamano de iPhone.
     startupImage: [

@@ -20,7 +20,7 @@
  *     es { title, body, url?, tag?, icon?, badge? } (docs/specs/app-atleta/m5-push/).
  */
 export function fuenteDelServiceWorker(version: string): string {
-  return `// Entrenos · Atleta — service worker, versión ${version.replace(/[^\w.-]/g, "")}
+  return `// Nexo — service worker, versión ${version.replace(/[^\w.-]/g, "")}
 const VERSION = ${JSON.stringify(version)};
 const CACHE = "entrenos-atleta-" + VERSION;
 const OFFLINE_URL = "/offline.html";
@@ -131,7 +131,7 @@ self.addEventListener("push", (event) => {
       payload = { body: event.data.text() };
     }
   }
-  const title = payload.title || "Entrenos";
+  const title = payload.title || "Nexo";
   const options = {
     body: payload.body || "",
     icon: payload.icon || "/icon-192.png",

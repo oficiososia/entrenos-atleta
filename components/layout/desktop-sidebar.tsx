@@ -91,7 +91,7 @@ export function DesktopSidebar({ fullName, initials }: DesktopSidebarProps) {
   return (
     <div className={styles.sidebar}>
       <div className={styles.brand}>
-        <span className={styles.brandName}>Entrenos</span>
+        <span className={styles.brandName}>Nexo</span>
       </div>
 
       {/* `aria-label` y no solo `<nav>`: la app ya tiene otra navegación con el

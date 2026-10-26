@@ -9,8 +9,8 @@
 export function manifiesto(startUrl = "/") {
   return {
     id: "/",
-    name: "Entrenos · Atleta",
-    short_name: "Entrenos",
+    name: "Nexo",
+    short_name: "Nexo",
     description: "Tus entrenos asignados por tu entrenador, en tu reloj.",
     start_url: startUrl,
     scope: "/",

@@ -22,7 +22,7 @@ export default async function AuthLayout({
               <span className="flex size-7 items-center justify-center rounded-md bg-[color:var(--color-brand-solid)] text-[color:var(--color-brand-fg)]">
                 <Activity className="size-4" aria-hidden />
               </span>
-              Entrenos · Atleta
+              Nexo
             </span>
           </header>
           <main className="flex flex-1 items-center justify-center px-6 py-8">
