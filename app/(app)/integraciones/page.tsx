@@ -5,6 +5,7 @@ import { requireAthlete } from "@/lib/auth";
 import { leerIntegraciones } from "@/lib/integraciones/leer";
 import { avisoDeAlta } from "@/lib/intervals-icu/desenlace-alta";
 import { AsistenteIntegraciones } from "@/components/integraciones/asistente";
+import { esPasoId } from "@/lib/integraciones/pasos";
 import { AvisoDelAlta, IntervalsIcuStatusCard } from "@/components/intervals-icu/status-card";
 import { VolverAlPerfil } from "@/components/layout/volver-al-perfil";
 
@@ -18,7 +19,8 @@ export const metadata: Metadata = {
  * 24-oct para darles acceso a sus atletas. Enlazada desde `/ajustes` y desde el
  * inicio cuando no tiene nada conectado.
  *
- * Aquí vuelve también el OAuth de intervals.icu, con `?icu=…`.
+ * Aquí vuelve también el OAuth de intervals.icu, con `?icu=…`. Con `?paso=…`
+ * abre ese paso (el «Cómo grabarlo» de una sesión sin datos del reloj).
  *
  * Con permiso de intervals.icu (`hasToken`) se pinta además la tarjeta de lo
  * que se puede hacer con él (comprobar reloj, traer entrenos, desconectar).
@@ -26,7 +28,7 @@ export const metadata: Metadata = {
 export default async function IntegracionesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ icu?: string }>;
+  searchParams: Promise<{ icu?: string; paso?: string }>;
 }) {
   const athlete = await requireAthlete();
   const params = await searchParams;
@@ -58,6 +60,7 @@ export default async function IntegracionesPage({
           entrada={entrada}
           icuAthleteId={icu.icuAthleteId}
           avisos={avisos}
+          pasoInicial={esPasoId(params.paso) ? params.paso : null}
         />
 
         {icu.hasToken ? (

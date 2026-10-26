@@ -122,6 +122,8 @@ export interface AsistenteIntegracionesProps {
   icuAthleteId: string | null;
   /** Avisos de vuelta (intervals.icu `?icu=`), ya pintados. */
   avisos?: React.ReactNode;
+  /** El paso con el que abre (`?paso=`); `null` = el primero pendiente. */
+  pasoInicial?: PasoId | null;
 }
 
 const sinSuscripcion = () => () => {};
@@ -152,13 +154,18 @@ function Asistente({
   entrada,
   icuAthleteId,
   avisos,
+  pasoInicial = null,
 }: AsistenteIntegracionesProps) {
   const router = useRouter();
   const [inicial] = useState(() => leer(athleteId));
   const [marcados, setMarcados] = useState<Set<PasoId>>(inicial.marcados);
   const [abiertos, setAbiertos] = useState<Set<PasoId>>(inicial.abiertos);
   /** `null` = seguir el primer paso pendiente; un número = el atleta navegó. */
-  const [vista, setVista] = useState<number | null>(null);
+  const [vista, setVista] = useState<number | null>(() => {
+    if (!pasoInicial) return null;
+    const i = pasosDeIntegraciones({ ...entrada, marcados: inicial.marcados }).findIndex((p) => p.id === pasoInicial);
+    return i >= 0 ? i : null;
+  });
   const [dir, setDir] = useState<"adelante" | "atras">("adelante");
   const [comprobando, empezarComprobar] = useTransition();
   const [avisoReloj, setAvisoReloj] = useState<AvisoComprobar | null>(null);

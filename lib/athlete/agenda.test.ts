@@ -110,6 +110,8 @@ function makeAssignment(
     strength: [],
     bloques: null,
     planned: null,
+    planned_tss: null,
+    sin_datos_del_reloj: false,
     actividades_emparejadas: [],
     compliance: { kind: "pending", pct: null, basis: null },
   };
@@ -148,6 +150,32 @@ function makeActivity(
 }
 
 const WEEK = ["2026-01-05", "2026-01-06", "2026-01-07", "2026-01-08", "2026-01-09", "2026-01-10", "2026-01-11"];
+
+describe("weeklySummary — lo marcado sin datos del reloj cuenta lo planificado (26-oct)", () => {
+  it("el nado de Alejandro: marcado, sin actividad → su tiempo, distancia y TSS planificados, y `segun_plan`", () => {
+    const r = weeklySummary(
+      [
+        makeAssignment({
+          scheduled_date: "2026-01-06",
+          status: "completed",
+          planned: { duration_s: 3117, distance_m: 3200 },
+          planned_tss: 40,
+          sin_datos_del_reloj: true,
+        }),
+        makeAssignment({
+          id: "con-reloj",
+          scheduled_date: "2026-01-07",
+          status: "completed",
+          planned: { duration_s: 3600, distance_m: 10000 },
+          planned_tss: 50,
+          actividades_emparejadas: [{ activity: makeActivity({ moving_time_s: 3000, distance_m: 9000, tss: 45 }), verdict: null as never }],
+        }),
+      ],
+      WEEK,
+    );
+    expect(r).toMatchObject({ count: 2, time_s: 6117, distance_m: 12200, tss: 85, segun_plan: 1 });
+  });
+});
 
 describe("weeklySummary — dos fuentes, dos verdades", () => {
   it("EL BUG: fuerza marcada como hecha sin actividad emparejada DEBE contar en 'count'", () => {

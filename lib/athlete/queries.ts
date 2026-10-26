@@ -15,7 +15,7 @@ import {
   type PlannedTotals,
 } from "@/lib/workouts/totals";
 import { esDeporteDeFuerza, sportToDiscipline } from "@/lib/actividades/discipline";
-import { casarSueltasDelDia, hayDatoDelDia, type TramoConDatos } from "@/lib/actividades/hecho-del-dia";
+import { casarSueltasDelDia, estadoDelHecho, hayDatoDelDia, type TramoConDatos } from "@/lib/actividades/hecho-del-dia";
 import { tramoConDatos } from "@/lib/actividades/hecho-del-dia-queries";
 import { leerLibre, plannedDeLaFila, tituloPorDeporte } from "@/lib/workouts/libre";
 import {
@@ -142,6 +142,14 @@ export interface AthleteAssignment {
    */
   bloques: EntrenoPorBloques | null;
   planned: PlannedTotals | null;
+  /** `workout_assignments.planned_tss`; `null` = sin TSS planificado. */
+  planned_tss: number | null;
+  /**
+   * Marcada hecha y SIN actividad (ni emparejada ni casada por día y deporte):
+   * el caso (b) de `estadoDelHecho` (`lib/actividades/hecho-del-dia.ts`). Cuenta
+   * como hecha con lo planificado, y la sesión dice «Sin datos del reloj».
+   */
+  sin_datos_del_reloj: boolean;
   actividades_emparejadas: Array<{
     activity: ActividadLite;
     verdict: Verdict;
@@ -180,6 +188,7 @@ interface RawAssignment {
   custom_description: string | null;
   planned_duration_s: number | null;
   planned_distance_m: number | string | null;
+  planned_tss: number | string | null;
   workouts: {
     description: string;
     structure: unknown;
@@ -292,7 +301,7 @@ async function loadAssignments(
       `
         id, scheduled_date, scheduled_time, status, athlete_feedback,
         athlete_rpe, athlete_feeling, custom_description,
-        planned_duration_s, planned_distance_m,
+        planned_duration_s, planned_distance_m, planned_tss,
         workouts (
           description, structure,
           workout_blocks ( disciplines ( code ) )
@@ -472,6 +481,8 @@ async function loadAssignments(
         strength,
         bloques,
         planned,
+        planned_tss: a.planned_tss == null || !Number.isFinite(Number(a.planned_tss)) ? null : Number(a.planned_tss),
+        sin_datos_del_reloj: estadoDelHecho(status, matches.length > 0) === "marcado-sin-datos",
         actividades_emparejadas,
         compliance,
       };

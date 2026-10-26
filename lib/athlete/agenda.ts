@@ -211,6 +211,15 @@ export interface WeeklySummary {
 
   /** Lo PLANIFICADO de la semana (las sesiones no saltadas): `planned.duration_s`, también la de los Libres. */
   planned_time_s: number;
+
+  /**
+   * Sesiones MARCADAS SIN DATOS de la semana (`sin_datos_del_reloj`, caso (b) de
+   * `lib/actividades/hecho-del-dia.ts`): cuentan su tiempo, su distancia y su
+   * TSS PLANIFICADOS en `time_s`, `distance_m` y `tss` (decisión del
+   * entrenador, 26-oct: «hay que completar todo como planificado»). Quien lo
+   * pinta lo distingue de lo medido.
+   */
+  segun_plan: number;
 }
 
 /**
@@ -238,6 +247,10 @@ export function estaHecha(a: Pick<AthleteAssignment, "status" | "actividades_emp
  * entreno no tiene match (gimnasio sin GPS, sesión interior sin dispositivo)
  * esos campos valen 0 para esa sesión: cada número dice la verdad de su fuente.
  *
+ * Lo MARCADO SIN DATOS (`sin_datos_del_reloj`) es la excepción: no tiene
+ * actividad, y cuenta lo planificado; `segun_plan` dice cuántas, para que la
+ * pantalla lo pinte distinto de lo medido.
+ *
  * Mezclar ambas fuentes en el mismo campo es el bug original: el contador
  * "hechos" solo se movía si había actividad emparejada, así que una sesión de
  * fuerza marcada como hecha nunca contaba.
@@ -253,6 +266,7 @@ export function weeklySummary(
   let distance_m = 0;
   let tss = 0;
   let planned_time_s = 0;
+  let segun_plan = 0;
   for (const a of items) {
     if (!set.has(a.scheduled_date)) continue;
     if (a.status !== "skipped") planned_time_s += a.planned?.duration_s ?? 0;
@@ -266,9 +280,15 @@ export function weeklySummary(
       elev_m += m.total_elevation_gain ?? 0;
       distance_m += m.distance_m ?? 0;
       tss += m.tss ?? 0;
+    } else if (a.sin_datos_del_reloj) {
+      // Marcada sin datos: lo planificado (`hecho-del-dia.ts`, caso (b)).
+      segun_plan++;
+      time_s += a.planned?.duration_s ?? 0;
+      distance_m += a.planned?.distance_m ?? 0;
+      tss += a.planned_tss ?? 0;
     }
   }
-  return { count, time_s, elev_m, distance_m, tss: Math.round(tss), planned_time_s };
+  return { count, time_s, elev_m, distance_m, tss: Math.round(tss), planned_time_s, segun_plan };
 }
 
 // ─────────────────────────────────────────────────────────  WoW trend helper

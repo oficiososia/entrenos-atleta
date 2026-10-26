@@ -35,6 +35,7 @@ import {
   updateAssignmentStatus,
 } from "@/app/(app)/actions";
 import { AssignmentActionForm } from "@/components/agenda/assignment-action-form";
+import { SinDatosDelReloj } from "@/components/agenda/sin-datos-del-reloj";
 import { CampoDolor } from "@/components/lesiones/campo-dolor";
 import type { LesionParaElDolor } from "@/lib/lesiones/dolor-del-atleta";
 
@@ -124,6 +125,8 @@ interface MetricRowProps {
   actual: number | null | undefined;
   planned: number | null | undefined;
   format: (n: number | null | undefined) => string;
+  /** Marcada sin datos del reloj: lo hecho es lo planificado, en gris y con «≈». */
+  segunPlan?: boolean;
 }
 
 function MetricRow({
@@ -132,9 +135,21 @@ function MetricRow({
   actual,
   planned,
   format,
+  segunPlan = false,
 }: MetricRowProps) {
   const hasActual = actual != null;
   const hasPlanned = planned != null && planned > 0;
+  if (segunPlan && !hasActual && hasPlanned) {
+    return (
+      <div className="flex items-center gap-2 text-sm" data-segun-plan>
+        <Icon className="size-3.5 shrink-0 text-[color:var(--color-fg-subtle)]" aria-hidden />
+        <span className="text-[11px] uppercase tracking-wide text-[color:var(--color-fg-subtle)]">{label}</span>
+        <span className="ml-auto tabular-nums text-[color:var(--color-fg-muted)]" title="Según lo planificado">
+          ≈{format(planned)}
+        </span>
+      </div>
+    );
+  }
   return (
     <div className="flex items-center gap-2 text-sm">
       <Icon
@@ -219,8 +234,11 @@ export function AssignmentCard({
   a,
   dolor,
   lesionesDelDolor,
+  conIntervals = false,
 }: {
   a: AthleteAssignment;
+  /** ¿Tiene intervals.icu conectado? Decide si «Sin datos del reloj» lleva «Cómo grabarlo». */
+  conIntervals?: boolean;
   /** Con lesión abierta, el dolor ya apuntado (o `null`); `undefined` = no se pide. */
   dolor?: number | null;
   /** Con más de una lesión abierta, entre cuáles elige a cuál va el dolor. */
@@ -306,6 +324,8 @@ export function AssignmentCard({
           })()}
         </div>
 
+        {a.sin_datos_del_reloj && <SinDatosDelReloj conIntervals={conIntervals} className="mt-1" />}
+
         {/* Barra de progreso compliance */}
         <div className="mt-3 h-1 w-full overflow-hidden rounded-full bg-[color:var(--color-surface-2)]">
           <div
@@ -332,6 +352,7 @@ export function AssignmentCard({
             actual={primary?.moving_time_s ?? null}
             planned={a.planned?.duration_s || null}
             format={(n) => formatDuration(n ?? null)}
+            segunPlan={a.sin_datos_del_reloj}
           />
           <MetricRow
             icon={MapPin}
@@ -339,6 +360,7 @@ export function AssignmentCard({
             actual={primary?.distance_m ?? null}
             planned={a.planned?.distance_m ?? null}
             format={(n) => formatDistance(n ?? null, a.discipline_code)}
+            segunPlan={a.sin_datos_del_reloj}
           />
           <MetricRow
             icon={Heart}

@@ -39,6 +39,7 @@ const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 /** Prefijos de import que se llaman distinto en este repo → como se llaman allí. */
 const ALIAS_IMPORT: ReadonlyArray<readonly [string, string]> = [
   ["@/lib/intervals-icu/", "@/lib/intervals/"],
+  ["@/lib/workouts/disciplina-del-libre", "@/lib/periodization/disciplina-del-libre"],
 ];
 
 /** Carpetas donde buscar ficheros marcados y funciones exportadas. */

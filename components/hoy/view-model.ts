@@ -85,6 +85,7 @@ export function buildHoyView({
   todayIso,
   focusIso,
   eventsByDate,
+  conIntervals = false,
 }: {
   /** La semana en curso, tal cual la devuelve `fetchMyAssignments`. */
   assignments: AthleteAssignment[];
@@ -100,6 +101,8 @@ export function buildHoyView({
   focusIso?: string;
   /** Eventos objetivo por fecha — `eventsByDateSet()` de `goal-events`. */
   eventsByDate?: Map<string, GoalEvent[]>;
+  /** ¿Tiene intervals.icu conectado? (`!sinNingunaConexion`). */
+  conIntervals?: boolean;
 }): HoyView {
   const week = weekIsosOf(todayIso);
   const focus = focusIso ?? todayIso;
@@ -195,6 +198,7 @@ export function buildHoyView({
         rpe: heroA.athlete_rpe,
         feeling: heroA.athlete_feeling,
         feedback: heroA.athlete_feedback,
+        sinDatosDelReloj: heroA.sin_datos_del_reloj,
       }
     : null;
 
@@ -237,6 +241,7 @@ export function buildHoyView({
       value: summary.time_s > 0 ? formatDuration(summary.time_s) : "0 min",
       suffix: summary.planned_time_s > 0 ? ` de ${formatDuration(summary.planned_time_s)}` : "",
       trend: trend ? trendOf(trend.time) : null,
+      segunPlan: summary.segun_plan > 0,
     },
     {
       key: "desnivel",
@@ -249,6 +254,7 @@ export function buildHoyView({
       value: `${summary.tss} TSS`,
       suffix: "",
       trend: trend ? trendOf(trend.tss) : null,
+      segunPlan: summary.segun_plan > 0,
     },
   ];
 
@@ -260,6 +266,8 @@ export function buildHoyView({
     kpis,
     targetTss: micro?.targetTss ?? null,
     actualTss: summary.tss,
+    actualTssSegunPlan: summary.segun_plan > 0,
+    conIntervals,
     tssPct:
       micro?.targetTss && micro.targetTss > 0
         ? Math.round((summary.tss / micro.targetTss) * 100)
