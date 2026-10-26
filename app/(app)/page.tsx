@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { ChevronRight } from "lucide-react";
 import { unstable_rethrow } from "next/navigation";
 
 import {
@@ -461,24 +462,30 @@ async function MiniPmcSection({ athleteId }: { athleteId: string }) {
   if (pmcPoints.length === 0) return null;
 
   return (
-    <section className={styles.pmcCard} aria-label="Carga de 28 días">
-      <div className={styles.pmcHead}>
-        <h2 className={styles.pmcTitle}>Carga · 28 días</h2>
-        <Link href="/actividades" className={styles.pmcLink}>
-          Ver PMC completa →
+    <section className={styles.pmcSection} aria-labelledby="hoy-carga">
+      <div className={styles.sectionHead}>
+        <h2 id="hoy-carga" className={styles.sectionTitle}>
+          Carga
+          <span className={styles.sectionSub}>28 días</span>
+        </h2>
+        <Link href="/actividades" className={styles.sectionLink}>
+          PMC completa
+          <ChevronRight className="size-3.5" aria-hidden />
         </Link>
       </div>
-      {/* El envoltorio existe SOLO para ponerle techo al dibujo. `pmc-chart`
-          es un SVG con `viewBox` de 720 y `preserveAspectRatio="none"`, o sea
-          que al ensancharlo no escala: se ESTIRA en horizontal y solo en
-          horizontal — letras al doble de ancho, trazos verticales al doble de
-          grosor. Medido antes del rediseño, a 1440px de ventana esta gráfica
-          recibía 1168px, 1,6× el techo de 760 que el contrato le pone a
-          cualquier gráfica. El tope va aquí y no en `.pmcCard` para que la
-          tarjeta siga llenando su columna y lo único que se plante sea el
-          dibujo. Ver `.pmcChart` en hoy.module.css. */}
-      <div className={styles.pmcChart}>
-        <PmcChart points={pmcPoints} variant="mini" />
+      <div className={styles.pmcCard}>
+        {/* El envoltorio existe SOLO para ponerle techo al dibujo. `pmc-chart`
+            es un SVG con `viewBox` de 720 y `preserveAspectRatio="none"`, o sea
+            que al ensancharlo no escala: se ESTIRA en horizontal y solo en
+            horizontal — letras al doble de ancho, trazos verticales al doble de
+            grosor. Medido antes del rediseño, a 1440px de ventana esta gráfica
+            recibía 1168px, 1,6× el techo de 760 que el contrato le pone a
+            cualquier gráfica. El tope va aquí y no en `.pmcCard` para que la
+            tarjeta siga llenando su columna y lo único que se plante sea el
+            dibujo. Ver `.pmcChart` en hoy.module.css. */}
+        <div className={styles.pmcChart}>
+          <PmcChart points={pmcPoints} variant="mini" />
+        </div>
       </div>
     </section>
   );
@@ -486,11 +493,16 @@ async function MiniPmcSection({ athleteId }: { athleteId: string }) {
 
 function MiniPmcSkeleton() {
   return (
-    <section className={styles.pmcCard} aria-hidden>
-      <div className={styles.pmcHead}>
-        <span className={styles.pmcTitle}>Carga · 28 días</span>
+    <section className={styles.pmcSection} aria-hidden>
+      <div className={styles.sectionHead}>
+        <span className={styles.sectionTitle}>
+          Carga
+          <span className={styles.sectionSub}>28 días</span>
+        </span>
       </div>
-      <div style={{ height: 96 }} />
+      <div className={styles.pmcCard}>
+        <div style={{ height: 96 }} />
+      </div>
     </section>
   );
 }

@@ -7,8 +7,8 @@ import styles from "./hoy.module.css";
  * Esqueleto de «Hoy». El diseño no dibuja este estado, pero es el PRIMERO que
  * ve un atleta en cada navegación.
  *
- * Su silueta es la de la pantalla, no una plantilla genérica: tarjeta de
- * semana con sus 4 KPIs, tira de SIETE días con la misma altura de celda,
+ * Su silueta es la de la pantalla, no una plantilla genérica: la rejilla de
+ * las 4 cifras de la semana, tira de SIETE días con la misma altura de celda,
  * hero y tres filas de 60px. Las medidas están copiadas de `hoy.module.css`
  * (misma altura de celda, mismo `gap`, mismos radios) para que al llegar el
  * dato no se mueva nada de sitio.
@@ -58,16 +58,15 @@ export function HoySkeleton() {
               <Skeleton className="size-7 rounded-[9px]" />
               <Skeleton className="h-3 w-40" />
             </div>
-            <Skeleton className="mt-3 h-7 w-3/4" />
-            <Skeleton className="mt-2 h-4 w-full" />
+            <Skeleton className="mt-3 h-6 w-3/4" />
             <div className={styles.targets}>
               <div className={styles.target}>
-                <Skeleton className="h-3 w-20" />
-                <Skeleton className="mt-1 h-5 w-16" />
+                <Skeleton className="h-3 w-16" />
+                <Skeleton className="mt-1 h-7 w-20" />
               </div>
               <div className={styles.target}>
                 <Skeleton className="h-3 w-16" />
-                <Skeleton className="mt-1 h-5 w-16" />
+                <Skeleton className="mt-1 h-7 w-20" />
               </div>
             </div>
             <Skeleton className="mt-[14px] h-24 w-full" />
@@ -79,36 +78,32 @@ export function HoySkeleton() {
         </div>
 
         {/* Esta semana: desde el 25-oct va tras el entreno, como en la pantalla */}
-        <section className={styles.weekCard}>
-          <div className={styles.weekTop}>
+        <section>
+          <div className={styles.sectionHead}>
             <Skeleton className="h-5 w-40" />
-            <Skeleton className="h-4 w-20" />
+            <Skeleton className="h-4 w-16" />
           </div>
-          <div className={styles.kpis}>
+          <div className={styles.stats}>
             {Array.from({ length: 4 }, (_, i) => (
-              <Skeleton key={i} className="h-4 w-20" />
-            ))}
-          </div>
-          <div className={styles.tssBox}>
-            <Skeleton className="h-4 w-48" />
-            <div className={styles.tssTrack} />
-          </div>
-          <div className={styles.segments}>
-            {Array.from({ length: 5 }, (_, i) => (
-              <Skeleton key={i} className="h-2 flex-1 rounded-full" />
+              <div key={i} className={styles.stat}>
+                <Skeleton className="h-3 w-14" />
+                <Skeleton className="mt-1 h-6 w-20" />
+              </div>
             ))}
           </div>
         </section>
 
         {/* Resto de la semana */}
-        <div>
-          <Skeleton className="mb-[11px] h-3 w-28" />
+        <section>
+          <div className={styles.sectionHead}>
+            <Skeleton className="h-5 w-32" />
+          </div>
           <div className={styles.list}>
             {Array.from({ length: 3 }, (_, i) => (
-              <Skeleton key={i} className="h-[60px] w-full rounded-xl" />
+              <Skeleton key={i} className="h-[60px] w-full rounded-none" />
             ))}
           </div>
-        </div>
+        </section>
       </Page>
     </div>
   );

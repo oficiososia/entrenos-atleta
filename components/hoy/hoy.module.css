@@ -111,42 +111,65 @@
   letter-spacing: -0.025em;
 }
 
-/* ─────────────────────────────────────────────────────────  Esta semana */
-.weekCard {
-  padding: 14px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-xl);
-  background: var(--color-surface);
-}
-
-.weekTop {
+/* ──────────────────────────────────────────────────  Cabecera de sección */
+/**
+ * La misma cabecera para «Esta semana», «Toda la semana» y «Carga · 28 días»:
+ * título en `--fs-5` FUERA de la caja y, a la derecha, el dato o el enlace.
+ * Antes cada bloque se titulaba distinto (un título dentro de la tarjeta, un
+ * rótulo en versalitas fuera, otro dentro): tres jerarquías para lo mismo.
+ */
+.sectionHead {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 10px;
+  margin-bottom: 8px;
+  padding: 0 2px;
 }
 
-.weekHeading {
+.sectionTitle {
   display: flex;
   align-items: baseline;
   gap: 8px;
   min-width: 0;
-}
-
-.weekTitle {
   margin: 0;
   font-size: var(--fs-5);
   font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--color-fg);
 }
 
-.weekRange {
+.sectionSub {
   font-size: var(--fs-2);
+  font-weight: 400;
+  letter-spacing: 0;
   white-space: nowrap;
   color: var(--color-fg-subtle);
 }
 
-.weekCount {
+/** Enlace de la cabecera («PMC completa»): 44px de diana aunque el texto sea de 12. */
+.sectionLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: var(--touch);
+  /* La diana de 44px sin empujar la cabecera: lo que sobra del texto, fuera. */
+  margin: -14px 0;
   font-size: var(--fs-2);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  color: var(--color-fg-muted);
+  transition: color 150ms;
+}
+
+.sectionLink:hover {
+  color: var(--color-fg);
+}
+
+/* ─────────────────────────────────────────────────────────  Esta semana */
+.weekCount {
+  font-size: var(--fs-3);
   font-weight: 600;
   white-space: nowrap;
   color: var(--color-fg);
@@ -157,68 +180,116 @@
   color: var(--color-fg-subtle);
 }
 
-.kpis {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 14px;
-  margin-top: 10px;
+/**
+ * La rejilla de cifras. Los filetes salen del `gap` de 1px sobre el color del
+ * filete, con cada celda en la superficie: así no hay bordes que se doblen en
+ * los cruces. Dos columnas en el móvil (cuatro celdas de ~85px no le caben a
+ * «10h 45min»), cuatro de 640 a 1023 y otra vez dos desde 1024, donde la
+ * semana vive en la columna estrecha. Ver el bloque de anchos.
+ */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-border-subtle);
 }
 
-.kpi {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  padding: 11px 14px 12px;
+  background: var(--color-surface);
+}
+
+/** La fila de la carga y la tira de sesiones: a todo el ancho de la rejilla. */
+.statWide {
+  grid-column: 1 / -1;
+  gap: 0;
+}
+
+.statLabel {
+  font-size: var(--fs-1);
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--color-fg-subtle);
+}
+
+.statValue {
+  display: flex;
+  align-items: baseline;
+  gap: 0;
+  min-width: 0;
+  font-size: var(--fs-6);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  white-space: nowrap;
+  color: var(--color-fg);
+}
+
+.statValue .unidad {
+  font-size: var(--fs-3);
+  letter-spacing: 0;
+}
+
+.statSub {
   font-size: var(--fs-2);
   white-space: nowrap;
   color: var(--color-fg-muted);
 }
 
-.kpiIcon {
-  display: flex;
-  color: var(--color-fg-subtle);
-}
-
-.kpi b {
-  font-weight: 600;
-  color: var(--color-fg);
+/**
+ * Las unidades de una cifra («h», «min», «km», «TSS»): un escalón por debajo
+ * del número y en tinta apagada. El tamaño lo pone cada sitio que la usa.
+ */
+.unidad {
+  font-weight: 500;
+  color: var(--color-fg-muted);
 }
 
 /* «≈»: el número incluye lo planificado de entrenos sin datos del reloj. */
 .segunPlan {
+  margin-right: 1px;
   font-weight: 400;
   color: var(--color-fg-subtle);
 }
 
 /* Flechas de tendencia. El verde/rojo crudos son colores de RELLENO; como
  * grafismo sobre la superficie hay que usar la variante de texto. */
-.trendUp {
+.trendUp,
+.trendDown {
   display: flex;
+  align-self: center;
+  margin-left: 5px;
+}
+.trendUp {
   color: var(--color-success-text);
 }
 .trendDown {
-  display: flex;
   color: var(--color-danger-text);
-}
-
-.tssBox {
-  margin-top: 12px;
-  padding-top: 10px;
-  border-top: 1px solid var(--color-border-subtle);
 }
 
 .tssLine {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
   gap: 8px;
-  font-size: var(--fs-2);
+  font-size: var(--fs-3);
   color: var(--color-fg);
 }
 
 .tssLine b {
+  font-size: var(--fs-4);
   font-weight: 600;
 }
 
+.tssDe,
 .tssPct {
   color: var(--color-fg-muted);
 }
@@ -236,6 +307,7 @@
   height: 100%;
   border-radius: 1px;
   background: var(--color-brand);
+  transition: width 400ms ease-out;
 }
 
 .segments {
@@ -243,7 +315,11 @@
   align-items: center;
   gap: 2px;
   height: 4px;
-  margin-top: 12px;
+}
+
+/* La tira de sesiones bajo la barra de carga, con su aire; sola, sin él. */
+.tssTrack + .segments {
+  margin-top: 6px;
 }
 
 /* 4px y casi rectos (eran 8px y píldora): una regla de datos, no un botón. */
@@ -308,6 +384,9 @@
   color: inherit;
   cursor: pointer;
   scroll-snap-align: start;
+  transition:
+    background-color 150ms,
+    border-color 150ms;
 }
 
 .dayOn {
@@ -440,16 +519,29 @@
 }
 
 .heroWhen {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
   font-size: var(--fs-1);
   font-weight: 600;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--color-fg-muted);
 }
 
+/** El estado («Pendiente», «Hecho») a la derecha de la fecha, no pegado a ella. */
+.heroStatus {
+  display: flex;
+  margin-left: auto;
+}
+
 .heroTitle {
-  margin: 14px 0 0;
-  font-size: var(--fs-8);
+  margin: 12px 0 0;
+  /* `--fs-7` y no `--fs-8`: a 390px un título de entreno a 28px se partía en
+   * tres líneas y empujaba las cifras —lo que de verdad se consulta— fuera
+   * del primer vistazo. Las cifras suben a `--fs-8` y mandan ellas. */
+  font-size: var(--fs-7);
   font-weight: 700;
   letter-spacing: -0.025em;
   line-height: 1.12;
@@ -457,7 +549,7 @@
 }
 
 .heroDesc {
-  margin: 7px 0 0;
+  margin: 14px 0 0;
   font-size: var(--fs-4);
   line-height: 1.45;
   color: var(--color-fg-muted);
@@ -469,9 +561,9 @@
 .targets {
   display: flex;
   flex-wrap: wrap;
-  gap: 14px 24px;
+  gap: 14px 32px;
   margin-top: 14px;
-  padding: 12px 0;
+  padding: 12px 0 13px;
   border-top: 1px solid var(--color-border-subtle);
   border-bottom: 1px solid var(--color-border-subtle);
 }
@@ -491,10 +583,16 @@
 }
 
 .targetValue {
-  font-size: var(--fs-7);
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  line-height: 1.15;
+  font-size: var(--fs-8);
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.targetValue .unidad {
+  font-size: var(--fs-4);
+  letter-spacing: 0;
 }
 
 /**
@@ -548,6 +646,7 @@
 
 .primary {
   flex: 1;
+  transition: background-color 150ms;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -561,6 +660,10 @@
   font-size: var(--fs-5);
   font-weight: 600;
   cursor: pointer;
+}
+
+.primary:hover {
+  background: var(--color-brand-solid-hover);
 }
 
 .secondary {
@@ -579,6 +682,11 @@
   font-weight: 500;
   text-decoration: none;
   cursor: pointer;
+  transition: background-color 150ms;
+}
+
+.secondary:hover {
+  background: var(--color-surface-2);
 }
 
 /**
@@ -646,15 +754,6 @@
 }
 
 /* ─────────────────────────────────────────────────────────  Resto semana */
-.sectionLabel {
-  margin-bottom: 11px;
-  font-size: var(--fs-1);
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--color-fg-subtle);
-}
-
 /* «Toda la semana» es UNA lista con filetes (rediseño premium), no seis
  * tarjetas con borde, sombra y filete de color a la izquierda. El estado de
  * cumplimiento ya lo dice la etiqueta de cada fila; el filete lo repetía. */
@@ -685,6 +784,12 @@
   text-decoration: none;
   color: inherit;
   cursor: pointer;
+  transition: background-color 150ms;
+}
+
+.row:hover,
+.row:active {
+  background: var(--color-surface-2);
 }
 
 .rowMain {
@@ -724,7 +829,7 @@
 }
 
 .rowDur {
-  font-size: var(--fs-2);
+  font-size: var(--fs-3);
   font-weight: 600;
   color: var(--color-fg);
 }
@@ -742,37 +847,28 @@
 .restDay {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  padding: 26px 20px;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 16px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-xl);
   background: var(--color-surface);
-  text-align: center;
-}
-
-.restIcon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  margin-bottom: 2px;
-  color: var(--color-fg-subtle);
 }
 
 .restTitle {
-  font-size: var(--fs-5);
-  font-weight: 600;
+  margin: 8px 0 0;
+  font-size: var(--fs-7);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.12;
   color: var(--color-fg);
 }
 
 .restText {
-  max-width: 34ch;
-  font-size: var(--fs-3);
+  margin: 0;
+  font-size: var(--fs-4);
   line-height: 1.45;
   color: var(--color-fg-muted);
-  text-wrap: pretty;
 }
 
 /* ────────────────────────────────────────────────────────  Carga fallida */
@@ -1117,32 +1213,13 @@
   max-width: none;
 }
 
-.pmcHead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 8px;
-}
-
-.pmcTitle {
-  margin: 0;
-  font-size: var(--fs-1);
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--color-fg-subtle);
-}
-
-.pmcLink {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--touch);
-  font-size: var(--fs-2);
-  font-weight: 600;
-  text-decoration: none;
-  white-space: nowrap;
-  color: var(--color-fg-muted);
+/**
+ * La sección entera (cabecera + tarjeta). Es ella la que lleva el techo de
+ * 760px desde 640 —ver el bloque de anchos—, para que el título y el enlace
+ * no se vayan más allá del borde de la tarjeta que encabezan.
+ */
+.pmcSection {
+  min-width: 0;
 }
 
 /* ──────────────────────────────────────────────────────────────  Esqueleto */
@@ -1354,23 +1431,24 @@
    * no a la tarjeta: así la tarjeta sigue llenando su columna y lo único que
    * se planta a 760 es el dibujo.
    *
-   * `.pmcCard` SE SUMA AQUÍ (fallo nº5 del 28-ago) — Y ESTE SÍ VA EN LA
+   * `.pmcSection` SE SUMA AQUÍ (fallo nº5 del 28-ago; era `.pmcCard` hasta
+   * que el título salió de la tarjeta el 26-oct) — Y ESTE SÍ VA EN LA
    * TARJETA ENTERA, NO SOLO EN EL DIBUJO
    * ─────────────────────────────────────────────────────────────────
-   * Cuando `assignments.length > 0`, `.pmcCard` vive DENTRO del `<MainAside>`
+   * Cuando `assignments.length > 0`, `.pmcSection` vive DENTRO del `<MainAside>`
    * (la mitad acompañante, ~371px a 1440), así que este tope es un no-op ahí:
    * la columna ya es más estrecha que 760. Pero cuando el atleta NO tiene
    * ningún entreno esa semana, `page.tsx` pinta `<HoyEmpty>` seguido de esta
    * MISMA tarjeta colgando SUELTA bajo `<Page>` —sin `<Deck>` ni
    * `<MainAside>` de por medio—, y ahí medía 1136px con el dibujo ya capado a
    * 760: 376px de tarjeta en blanco a la derecha, dos tercios vacíos. Por eso
-   * el tope va en la SECTION (`.pmcCard`) y no solo en `.pmcChart`: para que
+   * el tope va en la SECTION (`.pmcSection`) y no solo en `.pmcChart`: para que
    * el borde y el fondo de la tarjeta se ajusten al dibujo que contienen en
    * vez de sobrarles un tercio de sí mismos.
    */
   .profile,
   .pmcChart,
-  .pmcCard {
+  .pmcSection {
     max-width: var(--layout-chart-max);
   }
 
@@ -1391,6 +1469,11 @@
   .strip {
     overflow-x: visible;
     scroll-snap-type: none;
+  }
+
+  /** Las cuatro cifras de la semana en una fila: a este ancho caben. */
+  .stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
   /**
@@ -1433,6 +1516,14 @@
    */
   .col {
     gap: 16px;
+  }
+
+  /**
+   * Desde 1024 la semana vive en la columna estrecha (232-371px): vuelve a
+   * dos cifras por fila, como en el móvil.
+   */
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   /**

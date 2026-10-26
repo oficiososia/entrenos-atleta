@@ -30,7 +30,9 @@ export function MandarAMiRelojHoy({ opciones }: { opciones: readonly OpcionManda
   if (opciones.length === 0) return null;
 
   return (
-    <div className="flex flex-col items-start gap-1.5">
+    // A todo el ancho en el móvil, bajo el entreno, como la acción que es; a
+    // su medida de 640 para arriba.
+    <div className="flex flex-col items-stretch gap-1.5 sm:items-start">
       <Button type="button" variant="outline" size="lg" onClick={() => setAbierta(true)} aria-haspopup="dialog" data-tour="hoy-reloj">
         <Watch className="size-4" aria-hidden />
         Mandar a mi reloj
