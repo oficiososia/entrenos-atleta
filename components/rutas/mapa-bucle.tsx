@@ -62,9 +62,12 @@ export const ALTO_MAPA = "h-[220px] sm:h-auto sm:aspect-[16/10]";
 
 export function MapaBucle({
   coords,
+  cima,
   className,
 }: {
   coords: Array<[number, number]>;
+  /** La cima de un puerto, [lat, lon]: un segundo punto, sin relleno, para que no se confunda con la salida. */
+  cima?: [number, number];
   className?: string;
 }) {
   if (coords.length < 2) return null;
@@ -106,6 +109,13 @@ export function MapaBucle({
             fillOpacity: 1,
           }}
         />
+        {cima && (
+          <CircleMarker
+            center={cima}
+            radius={5}
+            pathOptions={{ color: "var(--color-fg)", weight: 2, fillColor: "var(--color-surface)", fillOpacity: 1 }}
+          />
+        )}
       </MapContainer>
     </div>
   );

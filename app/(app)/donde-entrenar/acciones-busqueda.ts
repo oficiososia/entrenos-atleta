@@ -33,6 +33,8 @@ export type ResultadoBusqueda =
       deporte: "carrera" | "bici" | null;
       exigencia: Exigencia | null;
       objetivo: DistanciaObjetivo | null;
+      /** Salida en bici a un puerto (ver `Busqueda.puerto`). */
+      puerto: { nombre: string | null } | null;
       /** Por qué falta una de las dos, si falta. */
       aviso: string | null;
     }
@@ -101,7 +103,9 @@ export async function interpretarLaBusqueda(entrada: unknown): Promise<Resultado
   if (!objetivo && d) {
     if (bici) {
       avisos.push(
-        "En bici tus zonas van en vatios: una salida en horas no se puede pasar a kilómetros. Para la ruta, escribe la distancia («60 km en bici»).",
+        busqueda.puerto?.nombre
+          ? "En bici tus zonas van en vatios: las horas no se pueden pasar a kilómetros, así que la ruta al puerto mide lo que mida."
+          : "En bici tus zonas van en vatios: una salida en horas no se puede pasar a kilómetros. Para la ruta, escribe la distancia («60 km en bici»).",
       );
     } else if (!d.zona) {
       avisos.push("Para pasar el tiempo a kilómetros hace falta la zona («1 h en Z2») o la distancia («12 km»).");
@@ -126,6 +130,7 @@ export async function interpretarLaBusqueda(entrada: unknown): Promise<Resultado
     deporte: busqueda.deporte,
     exigencia,
     objetivo,
+    puerto: busqueda.puerto,
     aviso: avisos.length > 0 ? avisos.join(" ") : null,
   };
 }

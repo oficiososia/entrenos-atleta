@@ -26,6 +26,8 @@ export type LoQueSeBusca = {
   exigencia: Exigencia | null;
   /** Lo entendido de la frase, en palabras. `null` cuando sale de la sesión. */
   entendido: string | null;
+  /** Salida en bici a un puerto. Solo sale del buscador: la sesión no lo dice. */
+  puerto?: { nombre: string | null } | null;
 };
 
 export function AlAireLibre({
@@ -59,6 +61,7 @@ export function AlAireLibre({
         objetivo: r.objetivo,
         exigencia: r.exigencia,
         entendido: r.entendido,
+        puerto: r.puerto,
       });
       setAviso(r.aviso);
       // Una búsqueda nueva empieza de cero: los dos buscadores se remontan.
@@ -78,7 +81,7 @@ export function AlAireLibre({
           <Input
             id="que-vas-a-hacer"
             name="texto"
-            placeholder="6x1000 en llano, rodaje de 12 km…"
+            placeholder="6x1000 en llano, 80 km en bici con puerto…"
             enterKeyHint="search"
             autoComplete="off"
             maxLength={300}
@@ -99,7 +102,7 @@ export function AlAireLibre({
         )}
       </form>
 
-      {busca?.objetivo && (
+      {(busca?.objetivo || busca?.puerto?.nombre) && (
         <section className="flex flex-col gap-4" aria-labelledby="la-ruta">
           <h2 id="la-ruta" className="text-base font-semibold text-[color:var(--color-fg)]">
             La ruta
@@ -109,6 +112,7 @@ export function AlAireLibre({
             objetivo={busca.objetivo}
             tipo={tipo}
             deHoy={busca.origen === "hoy"}
+            puerto={busca.puerto ?? null}
           />
         </section>
       )}

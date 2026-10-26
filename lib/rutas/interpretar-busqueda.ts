@@ -15,7 +15,9 @@
  * sin pendiente, viento y posición.
  *
  * Una subida suelta («puerto de 6 km», «subida de 800 m al 6%») es una serie de
- * UNA repetición en cuesta, y su distancia no es la de la ruta.
+ * UNA repetición en cuesta, y su distancia no es la de la ruta. Un puerto con
+ * NOMBRE («subir la Morcuera») o sin medida («80 km con puerto») es otra cosa:
+ * una salida en bici a un puerto (ver `puertoDe`).
  *
  * Lo usan esa acción y sus tests.
  */
@@ -44,6 +46,12 @@ export type Busqueda = {
    * («salida de 2 h», «1 h en Z2»). `zona` solo si la frase la dice.
    */
   duracionTotal: { segundos: number; zona: string | null } | null;
+  /**
+   * Salida en bici a un PUERTO: «80 km en bici con puerto» (`nombre: null`, los
+   * que cuadren con la distancia) o «subir la Morcuera» (`nombre: "Morcuera"`).
+   * `null` = no se ha pedido puerto. Solo en bici (ver `puertoDe`).
+   */
+  puerto: { nombre: string | null } | null;
 };
 
 const num = (s: string) => Number.parseFloat(s.replace(",", "."));
@@ -149,6 +157,57 @@ function duracionDe(texto: string): number | null {
   return m ? Number(m[1]) * 60 : null;
 }
 
+/**
+ * PUERTOS. «puerto» significa dos cosas y se distinguen por lo que le sigue:
+ *
+ *  · con una MEDIDA detrás («puerto de 6 km») es una subida suelta, o sea una
+ *    serie de una repetición en cuesta para buscar TRAMOS (`RE_SUBIDA_SUELTA`).
+ *    Así era antes de que hubiera puertos y así sigue: quien da los km de la
+ *    subida busca dónde hacerla cerca, no una salida a la sierra.
+ *  · con un NOMBRE detrás («puerto de Navacerrada», «subir la Morcuera», «alto
+ *    del León») o sin nada («80 km con puerto») es una salida en bici a un
+ *    puerto de verdad, que traza `lib/rutas/puertos.ts`.
+ *
+ * Lo primero se mira antes: si la frase ya es una subida suelta, no es puerto.
+ */
+const RE_PUERTO_GENERICO = /\bpuertos?\b/i;
+
+/** «puerto de (la) X», «alto del X», «collado de X»: lo que va detrás es el nombre. */
+const RE_PUERTO_CON_NOMBRE =
+  /\b(?:puerto|alto|collado)\s+(?:(?:de|del)\s+)?(?:(?:la|el|los|las)\s+)?([^\s,.;]+(?:\s+[^\s,.;]+){0,2})/i;
+
+/** «subir (a) (la) X», «subir el puerto de X»: lo que se sube. */
+const RE_SUBIR =
+  /\bsubir\s+(?:(?:a|al)\s+)?(?:(?:el|la|los|las)\s+)?(?:(?:puerto|alto|collado)\s+(?:(?:de|del)\s+)?(?:(?:la|el|los|las)\s+)?)?([^\s,.;]+(?:\s+[^\s,.;]+){0,2})/i;
+
+/** Lo que puede ir detrás de «subir» o «puerto de» y NO es el nombre de un puerto. */
+const NO_ES_NOMBRE = new Set([
+  "cuesta", "cuestas", "subida", "subidas", "repecho", "repechos", "rampa", "rampas",
+  "puerto", "puertos", "montaña", "montana", "monte", "sierra", "en", "con", "por", "y",
+  "desde", "de", "del", "a", "al", "hoy", "mañana", "bici", "bicicleta", "carretera",
+  "un", "una", "algo", "lo", "que", "para", "ritmo", "nivel", "pulso",
+]);
+
+/** Corta el nombre en la primera palabra que ya no es nombre («Navacerrada en bici» → «Navacerrada»). */
+function soloElNombre(bruto: string): string | null {
+  const palabras: string[] = [];
+  for (const p of bruto.split(/\s+/)) {
+    if (/\d/.test(p) || NO_ES_NOMBRE.has(p.toLowerCase())) break;
+    palabras.push(p);
+  }
+  const nombre = palabras.join(" ");
+  return nombre.length >= 3 ? nombre : null;
+}
+
+function puertoDe(texto: string): Busqueda["puerto"] {
+  for (const re of [RE_SUBIR, RE_PUERTO_CON_NOMBRE]) {
+    const m = re.exec(texto);
+    const nombre = m ? soloElNombre(m[1]) : null;
+    if (nombre) return { nombre };
+  }
+  return RE_PUERTO_GENERICO.test(texto) ? { nombre: null } : null;
+}
+
 function pendienteDe(texto: string): Pendiente {
   const rango = RE_PCT.exec(texto);
   if (rango) {
@@ -170,11 +229,19 @@ export function interpretarBusqueda(texto: string): Busqueda | null {
   const limpio = texto.trim();
   if (limpio.length === 0) return null;
 
-  const deporte = RE_BICI.test(limpio) ? "bici" : RE_CARRERA.test(limpio) ? "carrera" : null;
+  const dicho = RE_BICI.test(limpio) ? "bici" : RE_CARRERA.test(limpio) ? "carrera" : null;
 
   const enSerie = serieDe(limpio);
   if (enSerie === "ilegible") return null;
   const serie = enSerie ?? subidas(limpio);
+
+  // Un puerto con medida («puerto de 6 km») ya es la serie de arriba, y con
+  // cualquier otra serie la frase busca tramos («6x1000 para subir el ritmo»
+  // no es un puerto llamado «ritmo»). Si no hay serie y la frase no dice
+  // carrera, es una salida en bici a un puerto. A pie no hay puertos: el tope
+  // de 60 km y el perfil de andar no están para eso.
+  const puerto = dicho === "carrera" || serie ? null : puertoDe(limpio);
+  const deporte = puerto ? "bici" : dicho;
 
   // La distancia total es la que NO forma parte de la serie: en «5x2km, 14 km»
   // el 2 km es la serie y el 14 la ruta; en «puerto de 6 km», el 6 es la subida.
@@ -191,13 +258,14 @@ export function interpretarBusqueda(texto: string): Busqueda | null {
   const segundos = distanciaTotalM === null ? duracionDe(sinSerie) : null;
   const duracionTotal = segundos != null ? { segundos, zona: serie ? null : zonaDicha(limpio) } : null;
 
-  if (!serie && distanciaTotalM === null && duracionTotal === null) {
-    // «en llano», «cuestas»: hay intención pero no medida. Que lo diga la IA
-    // o, si tampoco, la pantalla.
+  if (!serie && distanciaTotalM === null && duracionTotal === null && !puerto?.nombre) {
+    // «en llano», «cuestas», «con puerto» a secas: hay intención pero no
+    // medida. Que lo diga la IA o, si tampoco, la pantalla. Un puerto CON
+    // nombre sí basta: la distancia la pone dónde está.
     return null;
   }
 
-  return { deporte, serie, distanciaTotalM, duracionTotal };
+  return { deporte, serie, distanciaTotalM, duracionTotal, puerto };
 }
 
 /** «6×1000 m en Z4 · llano», para que el atleta vea lo que se ha entendido. */
@@ -220,6 +288,9 @@ export function describirBusqueda(b: Busqueda): string {
       const terreno = s.pendiente.min < 0 ? "llano" : `cuesta del ${s.pendiente.min} al ${s.pendiente.max}%`;
       partes.push(`${s.repeticiones}×${cuanto} en ${s.zona} · ${terreno}`);
     }
+  }
+  if (b.puerto) {
+    partes.push(b.puerto.nombre ? `subir ${b.puerto.nombre}` : "con puerto");
   }
   if (b.distanciaTotalM != null) {
     partes.push(`ruta de ${(b.distanciaTotalM / 1000).toString().replace(".", ",")} km`);

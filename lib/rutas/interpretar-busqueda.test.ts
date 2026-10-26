@@ -9,6 +9,7 @@ describe("interpretarBusqueda", () => {
       serie: { repeticiones: 6, metros: 1000, segundos: null, zona: "Z4", pendiente: LLANO },
       distanciaTotalM: null,
       duracionTotal: null,
+      puerto: null,
     });
   });
 
@@ -35,6 +36,7 @@ describe("interpretarBusqueda", () => {
       serie: null,
       distanciaTotalM: 12_000,
       duracionTotal: null,
+      puerto: null,
     });
     const b = interpretarBusqueda("5x2km y 14 km en total");
     expect(b?.serie?.metros).toBe(2000);
@@ -62,6 +64,7 @@ describe("la bici", () => {
       serie: null,
       distanciaTotalM: 60_000,
       duracionTotal: null,
+      puerto: null,
     });
   });
 
@@ -71,6 +74,7 @@ describe("la bici", () => {
       serie: null,
       distanciaTotalM: null,
       duracionTotal: { segundos: 7_200, zona: null },
+      puerto: null,
     });
     expect(interpretarBusqueda("2h30 en bici")?.duracionTotal?.segundos).toBe(9_000);
     expect(interpretarBusqueda("bici 2 horas y media")?.duracionTotal?.segundos).toBe(9_000);
@@ -95,6 +99,7 @@ describe("la bici", () => {
       serie: { repeticiones: 4, metros: null, segundos: 480, zona: "Z4", pendiente: CUESTA },
       distanciaTotalM: null,
       duracionTotal: null,
+      puerto: null,
     });
   });
 
@@ -110,6 +115,7 @@ describe("la bici", () => {
       serie: { repeticiones: 1, metros: 6_000, segundos: null, zona: "Z4", pendiente: CUESTA },
       distanciaTotalM: null,
       duracionTotal: null,
+      puerto: null,
     });
   });
 
@@ -138,6 +144,64 @@ describe("la bici", () => {
       metros: 2_000,
       pendiente: CUESTA,
     });
+  });
+});
+
+describe("los puertos", () => {
+  it("«80 km en bici con puerto»: la salida de 80 km, con puertos que cuadren", () => {
+    expect(interpretarBusqueda("80 km en bici con puerto")).toEqual({
+      deporte: "bici",
+      serie: null,
+      distanciaTotalM: 80_000,
+      duracionTotal: null,
+      puerto: { nombre: null },
+    });
+  });
+
+  it("«subir la Morcuera»: el puerto por su nombre, en bici aunque no lo diga, sin distancia", () => {
+    expect(interpretarBusqueda("subir la Morcuera")).toEqual({
+      deporte: "bici",
+      serie: null,
+      distanciaTotalM: null,
+      duracionTotal: null,
+      puerto: { nombre: "Morcuera" },
+    });
+  });
+
+  it("el nombre se corta donde deja de serlo", () => {
+    expect(interpretarBusqueda("puerto de Navacerrada en bici")?.puerto).toEqual({ nombre: "Navacerrada" });
+    expect(interpretarBusqueda("subir el puerto de la Morcuera")?.puerto).toEqual({ nombre: "Morcuera" });
+    expect(interpretarBusqueda("subir al alto del León con la bici")?.puerto).toEqual({ nombre: "León" });
+    expect(interpretarBusqueda("subir Cruz Verde, unos 70 km")).toMatchObject({
+      puerto: { nombre: "Cruz Verde" },
+      distanciaTotalM: 70_000,
+    });
+  });
+
+  it("«puerto de 6 km» sigue siendo una subida para buscar tramos, no una salida a un puerto", () => {
+    expect(interpretarBusqueda("puerto de 6 km")?.puerto).toBeNull();
+    expect(interpretarBusqueda("70 km en bici con un puerto de 8 km")?.puerto).toBeNull();
+  });
+
+  it("con una serie no hay puerto: «para subir el ritmo» no es un puerto llamado «ritmo»", () => {
+    expect(interpretarBusqueda("6x1000 para subir el ritmo")?.puerto).toBeNull();
+    expect(interpretarBusqueda("4x2 km en subida en bici, puerto")?.puerto).toBeNull();
+  });
+
+  it("a pie no hay puertos", () => {
+    const b = interpretarBusqueda("rodaje de 20 km por el puerto de Canencia");
+    expect(b?.deporte).toBe("carrera");
+    expect(b?.puerto).toBeNull();
+  });
+
+  it("«con puerto» sin distancia ni nombre no tiene medida: no se adivina", () => {
+    expect(interpretarBusqueda("en bici con puerto")).toBeNull();
+    expect(interpretarBusqueda("subir cuestas")).toBeNull();
+  });
+
+  it("se describe", () => {
+    expect(describirBusqueda(interpretarBusqueda("subir la Morcuera")!)).toBe("subir Morcuera");
+    expect(describirBusqueda(interpretarBusqueda("80 km en bici con puerto")!)).toBe("con puerto · ruta de 80 km");
   });
 });
 

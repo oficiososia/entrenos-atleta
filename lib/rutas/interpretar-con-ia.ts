@@ -34,6 +34,11 @@ const Respuesta = z.object({
   pendienteMaxPct: z.number().nullable(),
   distanciaTotalMetros: z.number().nullable(),
   duracionTotalSegundos: z.number().nullable(),
+  // Sin `.min()` sobre el nombre a propósito: un `.min(1)` sobre un campo
+  // opcional ya dejó una vez al modelo atascado rellenándolo. Lo vacío se
+  // limpia abajo.
+  puerto: z.enum(["no", "cualquiera", "nombrado"]),
+  nombrePuerto: z.string().nullable(),
 });
 
 const SISTEMA = `Traduces lo que un atleta de carrera o ciclismo escribe en un buscador de sitios para entrenar a un JSON.
@@ -42,8 +47,9 @@ const SISTEMA = `Traduces lo que un atleta de carrera o ciclismo escribe en un b
 - terreno: «llano» o «cuesta» solo si se dice o es evidente («subidas», «repechos»). Pendiente en % solo si se da un número.
 - distanciaTotalMetros: la distancia de toda la salida si se dice («rodaje de una hora» NO es una distancia: null).
 - duracionTotalSegundos: la duración de toda la salida si se dice y no se da su distancia («salida de dos horas» = 7200); si no, null.
-- Una subida suelta («el puerto de seis kilómetros») es una serie de 1 repetición en cuesta.
-- Si la frase no da ni una serie con medida, ni una distancia total, ni una duración total, entendida = false. No inventes medidas.`;
+- Una subida suelta CON medida («el puerto de seis kilómetros») es una serie de 1 repetición en cuesta, y puerto = "no".
+- puerto: "nombrado" si quiere subir un puerto con nombre («subir la Morcuera», «ir a Navacerrada en bici»), con nombrePuerto = solo el nombre («Morcuera», «Navacerrada»); "cualquiera" si quiere una salida con puerto sin decir cuál («ruta con algún puerto»); si no, "no" y nombrePuerto null.
+- Si la frase no da ni una serie con medida, ni una distancia total, ni una duración total, ni un puerto con nombre, entendida = false. No inventes medidas.`;
 
 export async function interpretarConIa(texto: string): Promise<Busqueda | null> {
   if (!process.env.OPENAI_API_KEY) return null;
@@ -81,10 +87,18 @@ export async function interpretarConIa(texto: string): Promise<Busqueda | null> 
       total == null && p.duracionTotalSegundos && p.duracionTotalSegundos >= 600
         ? Math.round(p.duracionTotalSegundos)
         : null;
-    if (!haySerie && total == null && duracion == null) return null;
+    // Las mismas reglas que `interpretarBusqueda`: con serie, o en carrera, no
+    // hay puerto; y un puerto lleva la salida a la bici.
+    const nombrePuerto = p.nombrePuerto?.trim() ? p.nombrePuerto.trim().slice(0, 80) : null;
+    const puerto =
+      haySerie || p.deporte === "carrera" || p.puerto === "no"
+        ? null
+        : { nombre: p.puerto === "nombrado" ? nombrePuerto : null };
+    if (!haySerie && total == null && duracion == null && !puerto?.nombre) return null;
 
     return {
-      deporte: p.deporte === "no-dicho" ? null : p.deporte,
+      deporte: puerto ? "bici" : p.deporte === "no-dicho" ? null : p.deporte,
+      puerto,
       serie: haySerie
         ? {
             repeticiones: reps,
