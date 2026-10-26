@@ -96,7 +96,7 @@ function activeTabFromPath(pathname: string): ShellTabId | null {
   if (RUTAS_DEL_PERFIL.some((href) => esRutaActiva(href, pathname))) {
     return NAV_PERFIL.id;
   }
-  // /tramos, /instalaciones… no tienen pestaña: no se resalta ninguna (antes
+  // /donde-entrenar, /objetivos… no tienen pestaña: no se resalta ninguna (antes
   // se quedaba «Hoy» encendida y parecía que estabas allí).
   return null;
 }

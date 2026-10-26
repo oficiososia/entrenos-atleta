@@ -6,7 +6,6 @@ import {
   Home,
   MapPin,
   MessageSquare,
-  Route,
   Settings,
   Trophy,
   UserRound,
@@ -30,10 +29,10 @@ import type { ShellTab } from "@/components/ui/app-shell";
  * POR QUÉ DOS GRUPOS Y NO UNO
  * ─────────────────────────────────────────────────────────────────────────
  * En móvil caben cinco pestañas y por eso `/zonas`, `/actividades`, `/ajustes/disponibilidad`,
- * `/objetivos`, `/tramos` e `/instalaciones` no tienen entrada propia: se llega
- * a ellas de rebote (las cuatro primeras, desde el perfil y Ajustes). Y dos de ellas ni eso — `/tramos` e `/instalaciones` son hoy rutas
- * HUÉRFANAS: existen, funcionan, y no hay un solo enlace en toda la app que
- * lleve a ninguna de las dos.
+ * `/objetivos` y `/donde-entrenar` no tienen entrada propia: se llega a ellas
+ * de rebote, desde el perfil y Ajustes (y a «Dónde entrenar», también desde el
+ * aviso de «Hoy»). Hasta el 26-oct-2026 `/tramos` e `/instalaciones` eran rutas
+ * HUÉRFANAS en el móvil; ahora son una sola pantalla con su fila en Perfil.
  *
  * En escritorio no hay límite de cinco. La barra lateral las recupera todas,
  * repartidas en «Principal» (lo que se abre a diario) y «Más» (lo que se
@@ -128,13 +127,7 @@ export const NAV_OBJETIVOS: NavItem = {
 export const NAV_MAS: NavItem[] = [
   { id: "zonas", href: "/zonas", label: "Zonas", icon: Gauge },
   { id: "actividades", href: "/actividades", label: "Actividades", icon: Activity },
-  { id: "tramos", href: "/tramos", label: "Tramos", icon: Route },
-  {
-    id: "instalaciones",
-    href: "/instalaciones",
-    label: "Instalaciones",
-    icon: MapPin,
-  },
+  { id: "donde-entrenar", href: "/donde-entrenar", label: "Dónde entrenar", icon: MapPin },
 ];
 
 /**

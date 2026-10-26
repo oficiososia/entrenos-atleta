@@ -80,8 +80,8 @@ describe("el detalle del destino dice la medida real", () => {
     const [pista, tramos] = destinosParaSesion(
       sesion({ discipline: "carrera", exigencia: SERIES }),
     );
-    expect(pista.href).toBe("/instalaciones?tipo=pista-atletismo");
-    expect(tramos.href).toBe("/tramos");
+    expect(pista.href).toBe("/donde-entrenar?en=interior&tipo=pista-atletismo");
+    expect(tramos.href).toBe("/donde-entrenar?en=aire-libre");
   });
 });
 

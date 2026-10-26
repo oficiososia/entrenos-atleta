@@ -1,36 +1,29 @@
 import { distanciaHaversineM, type Punto } from "@/lib/geo";
 
 import type { Exigencia } from "../exigencia";
-import type { TramoEncontrado } from "./buscar";
-import madridCentro from "./__zonas__/madrid-centro.json";
 
 /**
- * Tramos PRECALCULADOS por zona.
+ * Tramos de una ZONA ya calculada, juzgados contra lo que pide la sesión.
  *
  * ─────────────────────────────────────────────────────────────────────────
- * Por qué precalculado y no en vivo
+ * Por qué calculado aparte y no en vivo
  * ─────────────────────────────────────────────────────────────────────────
  *
  * Coser los tramos exige traerse la red viaria entera de Overpass, y eso no
  * aguanta una petición web. Medido el 2026-08-14 contra tres servidores con la
  * consulta de 3 km sobre Madrid: `overpass-api.de` devolvió 504 dos veces,
  * `kumi.systems` 504 en 67 y 80 s, y `private.coffee` respondió con 10,4 MB en
- * 35 s… y a la siguiente, 504.
+ * 35 s… y a la siguiente, 504. Y adelgazar la consulta no salva nada, porque
+ * **el tiempo lo pone la carga del servidor, no el tamaño**.
  *
- * Y adelgazar la consulta no salva nada, porque **el tiempo lo pone la carga
- * del servidor, no el tamaño**: 741 KB tardaron 27 s y 1,35 MB tardaron 18 s
- * en el mismo sitio.
- *
- * Así que el trabajo caro se hace UNA VEZ, offline, con reintentos y sin prisa
- * (`scripts/precalcular-tramos.ts`), y aquí solo se lee. La consulta pasa de
- * medio minuto —cuando funcionaba— a microsegundos.
- *
- * El fichero por zona sigue el patrón que ya usan el censo de Madrid y las
- * pistas de atletismo: generado, commiteado, sin migración ni infraestructura.
- * Cuando haya muchos atletas en muchas ciudades, esto se muda a Supabase; el
- * pipeline que lo genera no cambia.
+ * Así que cada zona se calcula UNA vez, en segundo plano (`calcular-zona.ts`),
+ * y se guarda en `tramos_zonas`; aquí solo se juzga lo guardado, que es puro y
+ * cuesta microsegundos. Hasta el 26-oct-2026 solo existía Madrid centro, en un
+ * JSON del repo; ahora cualquier zona de España se calcula la primera vez que
+ * alguien la pide (`zonas-queries.ts`).
  */
 
+/** Lo que se guarda de cada tramo en `tramos_zonas.tramos`. */
 export type TramoGuardado = {
   id: string;
   nombre: string | null;
@@ -40,55 +33,33 @@ export type TramoGuardado = {
   pendienteMediaPct: number;
   sinuosidad: number;
   superficie: string | null;
-  /** Trazado en [lat, lon], adelgazado para que el fichero no engorde. */
+  /** Trazado en [lat, lon], adelgazado para que la fila no engorde. */
   coords: Array<[number, number]>;
 };
 
-export type ZonaTramos = {
-  clave: string;
-  centro: Punto;
-  radioM: number;
-  calculadoEn: string;
-  tramos: TramoGuardado[];
+/** Un tramo tal como lo ve la pantalla: con su distancia al atleta y su veredicto. */
+export type TramoEncontrado = {
+  id: string;
+  nombre: string | null;
+  largoM: number;
+  /** En línea recta desde el atleta hasta la punta más cercana. */
+  distanciaM: number;
+  desnivelPorKm: number;
+  pendienteMediaPct: number;
+  sinuosidad: number;
+  superficie: string | null;
+  coords: Punto[];
+  sirve: boolean;
+  motivo: string | null;
 };
 
 /**
- * Las zonas que hay calculadas. Añadir una es generar su fichero con
- * `scripts/precalcular-tramos.ts` e importarlo aquí — no hay descubrimiento
- * dinámico porque el empaquetador necesita imports estáticos.
+ * Desnivel acumulado que separa «llano» de «tobogán», en metros por kilómetro.
+ * Por debajo de 15 el terreno no manda sobre el ritmo.
  */
-const ZONAS: ZonaTramos[] = [madridCentro as ZonaTramos];
-
-/**
- * La zona que cubre al atleta, o `null` si no hay ninguna calculada cerca.
- *
- * Se exige estar DENTRO del radio de la zona, no cerca: los tramos de una zona
- * calculada a 20 km no le sirven a nadie, y devolverlos sería peor que no
- * devolver nada.
- */
-export function zonaQueCubre(atleta: Punto): ZonaTramos | null {
-  let mejor: { zona: ZonaTramos; d: number } | null = null;
-
-  for (const zona of ZONAS) {
-    const d = distanciaHaversineM(atleta, zona.centro);
-    if (d > zona.radioM) continue;
-    if (mejor === null || d < mejor.d) mejor = { zona, d };
-  }
-
-  return mejor?.zona ?? null;
-}
-
 const LLANO_MAX_M_KM = 15;
 
-/**
- * Pide solo los tres números que necesita, no un tipo entero: así vale igual
- * para lo guardado y para lo que se le devuelve a la pantalla, que difieren en
- * campos que aquí no pintan.
- */
-function evaluar(
-  tramo: { largoM: number; desnivelPorKm: number; pendienteMediaPct: number },
-  exigencia: Exigencia,
-): { sirve: boolean; motivo: string | null } {
+function evaluar(tramo: TramoGuardado, exigencia: Exigencia): { sirve: boolean; motivo: string | null } {
   if (tramo.largoM < exigencia.largoM) {
     return { sirve: false, motivo: `Se queda corto: faltan ${exigencia.largoM - tramo.largoM} m` };
   }
@@ -102,55 +73,44 @@ function evaluar(
       : { sirve: false, motivo: `Sube y baja: ${tramo.desnivelPorKm} m por km` };
   }
 
-  const media = tramo.pendienteMediaPct;
+  // La pendiente neta lleva el signo del sentido en que se guardó el tramo, y
+  // una cuesta se sube desde la punta de abajo: cuenta su valor absoluto.
+  const media = Math.abs(tramo.pendienteMediaPct);
   if (media < exigencia.pendiente.min) return { sirve: false, motivo: `Sube solo al ${media}%` };
   if (media > exigencia.pendiente.max) return { sirve: false, motivo: `Demasiado dura: ${media}%` };
   return { sirve: true, motivo: null };
 }
 
-export type ResultadoZona =
-  | { estado: "ok"; tramos: TramoEncontrado[] }
-  | { estado: "sin-zona" };
-
 /** Cuántos se enseñan. Más de una docena no se recorre en un móvil. */
 const TOPE = 12;
 
-export function tramosDeZona(atleta: Punto, exigencia: Exigencia): ResultadoZona {
-  const zona = zonaQueCubre(atleta);
-  // `sin-zona` NO es «no hay tramos»: es «por aquí todavía no hemos mirado».
-  // La pantalla tiene que poder decir la diferencia.
-  if (zona === null) return { estado: "sin-zona" };
-
-  const tramos: TramoEncontrado[] = zona.tramos.map((t) => {
-    const coords = t.coords.map(([lat, lon]) => ({ lat, lon }));
-    const base: TramoEncontrado = {
-      id: t.id,
-      nombre: t.nombre,
-      largoM: t.largoM,
-      distanciaM: Math.min(
-        distanciaHaversineM(atleta, coords[0]),
-        distanciaHaversineM(atleta, coords[coords.length - 1]),
-      ),
-      desnivelPorKm: t.desnivelPorKm,
-      pendienteMediaPct: t.pendienteMediaPct,
-      sinuosidad: t.sinuosidad,
-      superficie: t.superficie,
-      coords,
-      sirve: false,
-      motivo: null,
-    };
-    return {
-      ...base,
-      ...evaluar(
-        { largoM: t.largoM, desnivelPorKm: t.desnivelPorKm, pendienteMediaPct: t.pendienteMediaPct },
-        exigencia,
-      ),
-    };
-  });
-
-  const ordenados = tramos.sort(
-    (a, b) => Number(b.sirve) - Number(a.sirve) || a.distanciaM - b.distanciaM,
-  );
-
-  return { estado: "ok", tramos: ordenados.slice(0, TOPE) };
+/** Los que sirven primero y, dentro, el más cercano. */
+export function tramosParaLaSesion(
+  guardados: readonly TramoGuardado[],
+  atleta: Punto,
+  exigencia: Exigencia,
+): TramoEncontrado[] {
+  return guardados
+    .map((t): TramoEncontrado => {
+      const coords = t.coords.map(([lat, lon]) => ({ lat, lon }));
+      return {
+        id: t.id,
+        nombre: t.nombre,
+        largoM: t.largoM,
+        distanciaM: Math.round(
+          Math.min(
+            distanciaHaversineM(atleta, coords[0]),
+            distanciaHaversineM(atleta, coords[coords.length - 1]),
+          ),
+        ),
+        desnivelPorKm: t.desnivelPorKm,
+        pendienteMediaPct: t.pendienteMediaPct,
+        sinuosidad: t.sinuosidad,
+        superficie: t.superficie,
+        coords,
+        ...evaluar(t, exigencia),
+      };
+    })
+    .sort((a, b) => Number(b.sirve) - Number(a.sirve) || a.distanciaM - b.distanciaM)
+    .slice(0, TOPE);
 }

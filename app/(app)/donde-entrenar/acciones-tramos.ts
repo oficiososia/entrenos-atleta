@@ -3,15 +3,17 @@
 import { z } from "zod";
 
 import { requireAthlete } from "@/lib/auth";
-import type { TramoEncontrado } from "@/lib/rutas/osm/buscar";
-import { tramosDeZona } from "@/lib/rutas/osm/zonas";
+import { createClient } from "@/lib/supabase/server";
+import { tramosDeLaZona, type ResultadoTramos } from "@/lib/rutas/osm/zonas-queries";
 
 /**
  * Tramos donde caben las series, sobre OpenStreetMap y con la elevación del
- * IGN. Se leen PRECALCULADOS: el porqué está en `lib/rutas/osm/zonas.ts`.
+ * IGN, de la zona que cubre al atleta (`lib/rutas/osm/zonas-queries.ts`). Si la
+ * zona aún no está calculada, se calcula en segundo plano y la pantalla vuelve
+ * a preguntar mientras dice «calculando».
  *
- * Sustituye a los segmentos de Strava, que se apagan el 1 de septiembre de
- * 2026. Esto no tiene tope, ni caducidad, ni cláusulas sobre el dato.
+ * La ubicación viaja en el cuerpo de la acción y no se guarda: a la base solo
+ * llega la clave de la celda.
  */
 const Entrada = z.object({
   lat: z.number().min(-90).max(90),
@@ -26,12 +28,6 @@ const Entrada = z.object({
   }),
 });
 
-export type ResultadoTramos =
-  | { estado: "ok"; tramos: TramoEncontrado[] }
-  /** Por aquí todavía no se ha calculado. NO es «no hay tramos». */
-  | { estado: "sin-zona" }
-  | { estado: "error"; motivo: string };
-
 export async function buscarTramosCerca(entrada: unknown): Promise<ResultadoTramos> {
   await requireAthlete();
 
@@ -41,5 +37,5 @@ export async function buscarTramosCerca(entrada: unknown): Promise<ResultadoTram
   }
 
   const { lat, lon, exigencia } = parseada.data;
-  return tramosDeZona({ lat, lon }, exigencia);
+  return tramosDeLaZona(await createClient(), { lat, lon }, exigencia);
 }

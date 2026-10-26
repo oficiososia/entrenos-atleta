@@ -44,9 +44,12 @@ function haciaDonde(rumbo: number): string {
 export function BuscadorRutas({
   objetivo,
   tipo,
+  deHoy = true,
 }: {
   objetivo: DistanciaObjetivo;
   tipo: TipoActividad;
+  /** `false` cuando la distancia sale del buscador libre y no de la sesión. */
+  deHoy?: boolean;
 }) {
   const [estado, setEstado] = useState<Estado>({ fase: "inicial" });
   const [, startTransition] = useTransition();
@@ -104,7 +107,7 @@ export function BuscadorRutas({
       <Prose>
         <section className="rounded-xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-4">
           <p className="text-sm text-[color:var(--color-fg)]">
-            Tu sesión de hoy son{" "}
+            {deHoy ? "Tu sesión de hoy son" : "Son"}{" "}
             <b className="text-[color:var(--color-brand-text)]">{formatDistance(objetivo.metros)}</b>.
             Estas rutas salen y terminan donde estés.
           </p>
@@ -274,7 +277,7 @@ function FichaBucle({ bucle, objetivoM }: { bucle: Bucle; objetivoM: number }) {
   const ajusta = Math.abs(bucle.desvioPct) <= 5;
 
   return (
-    <article className="overflow-hidden rounded-xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)] shadow-sm">
+    <article className="overflow-hidden rounded-xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)] ">
       <MapaBucle coords={bucle.coords} />
 
       <div className="flex flex-col gap-2 p-4">

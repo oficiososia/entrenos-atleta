@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { Check, MapPin, Route } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
@@ -11,7 +11,7 @@ import { MapaBucle } from "@/components/rutas/mapa-bucle";
 import { EsqueletoFichaMapa } from "@/components/rutas/esqueleto-ficha-mapa";
 import { cn } from "@/lib/utils";
 import type { Exigencia } from "@/lib/rutas/exigencia";
-import type { TramoEncontrado } from "@/lib/rutas/osm/buscar";
+import type { TramoEncontrado } from "@/lib/rutas/osm/zonas";
 import { formatDistance } from "@/lib/actividades/format";
 
 import { buscarTramosCerca } from "./acciones-tramos";
@@ -21,13 +21,56 @@ type Estado =
   | { fase: "ubicando" }
   | { fase: "buscando" }
   | { fase: "ok"; tramos: TramoEncontrado[] }
-  /** Por aquí no hay zona calculada. NO es lo mismo que «no hay tramos». */
-  | { fase: "sin-zona" }
+  /**
+   * La zona se está calculando en el servidor (la primera vez que alguien la
+   * pide tarda un minuto o dos). NO es «no hay tramos»: se vuelve a preguntar.
+   */
+  | { fase: "calculando"; desde: number }
+  /** Fuera de España: sin el MDT05 no hay desnivel con el que juzgar un tramo. */
+  | { fase: "sin-cobertura" }
   | { fase: "error"; motivo: string; reintentable: boolean };
+
+/** Cada cuánto se vuelve a preguntar mientras la zona se calcula. */
+const CADA_MS = 8_000;
+/** Pasado esto se deja de preguntar: el cálculo en el servidor muere a los 5 min. */
+const TOPE_ESPERA_MS = 330_000;
 
 export function BuscadorTramos({ exigencia }: { exigencia: Exigencia }) {
   const [estado, setEstado] = useState<Estado>({ fase: "inicial" });
   const [, startTransition] = useTransition();
+  const posicion = useRef<{ lat: number; lon: number } | null>(null);
+
+  function consultar(desde: number) {
+    const p = posicion.current;
+    if (!p) return;
+    startTransition(async () => {
+      const r = await buscarTramosCerca({ lat: p.lat, lon: p.lon, exigencia });
+      setEstado(
+        r.estado === "ok"
+          ? { fase: "ok", tramos: r.tramos }
+          : r.estado === "calculando"
+            ? Date.now() - desde > TOPE_ESPERA_MS
+              ? {
+                  fase: "error",
+                  motivo: "Tu zona está tardando más de lo normal en calcularse. Vuelve en un rato.",
+                  reintentable: true,
+                }
+              : { fase: "calculando", desde }
+            : r.estado === "sin-cobertura"
+              ? { fase: "sin-cobertura" }
+              : { fase: "error", motivo: r.motivo, reintentable: true },
+      );
+    });
+  }
+
+  // Mientras se calcula, se pregunta cada pocos segundos. El efecto se rearma
+  // con cada respuesta «calculando» y se cancela al salir de la pantalla.
+  useEffect(() => {
+    if (estado.fase !== "calculando") return;
+    const t = setTimeout(() => consultar(estado.desde), CADA_MS);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [estado]);
 
   function buscar() {
     if (!("geolocation" in navigator)) {
@@ -41,23 +84,10 @@ export function BuscadorTramos({ exigencia }: { exigencia: Exigencia }) {
 
     setEstado({ fase: "ubicando" });
     navigator.geolocation.getCurrentPosition(
-      (posicion) => {
+      (p) => {
+        posicion.current = { lat: p.coords.latitude, lon: p.coords.longitude };
         setEstado({ fase: "buscando" });
-        startTransition(async () => {
-          const r = await buscarTramosCerca({
-            lat: posicion.coords.latitude,
-            lon: posicion.coords.longitude,
-            exigencia,
-          });
-
-          setEstado(
-            r.estado === "ok"
-              ? { fase: "ok", tramos: r.tramos }
-              : r.estado === "sin-zona"
-                ? { fase: "sin-zona" }
-                : { fase: "error", motivo: r.motivo, reintentable: true },
-          );
-        });
+        consultar(Date.now());
       },
       () =>
         setEstado({
@@ -98,7 +128,7 @@ export function BuscadorTramos({ exigencia }: { exigencia: Exigencia }) {
           1136px de ancho. */}
       <Button
         onClick={buscar}
-        disabled={ocupado}
+        disabled={ocupado || estado.fase === "calculando"}
         variant="outline"
         className="sm:self-start"
       >
@@ -126,13 +156,21 @@ export function BuscadorTramos({ exigencia }: { exigencia: Exigencia }) {
       )}
 
       <div aria-live="polite" className="flex flex-col gap-3">
-        {/* «No hemos mirado» y «no hay nada» son cosas distintas, y confundirlas
+        {/* «Calculando» y «no hay nada» son cosas distintas, y confundirlas
             haría creer al atleta que su barrio no tiene un solo tramo bueno. */}
-        {estado.fase === "sin-zona" && (
+        {estado.fase === "calculando" && (
           <EmptyState
             icon={<Route className="size-6" aria-hidden />}
-            title="Por aquí todavía no hemos mirado"
-            description="Los tramos se calculan zona a zona y la tuya aún no está hecha. Dile a tu entrenador dónde entrenas y la añadimos."
+            title="Calculando los tramos de tu zona"
+            description="Es la primera vez que alguien busca por aquí: se miden las calles y su desnivel. Tarda un minuto o dos; si te vas, al volver ya estarán."
+          />
+        )}
+
+        {estado.fase === "sin-cobertura" && (
+          <EmptyState
+            icon={<Route className="size-6" aria-hidden />}
+            title="Los tramos solo están en España"
+            description="El desnivel sale del modelo del terreno del IGN, que solo cubre España. Las rutas y las instalaciones sí funcionan aquí."
           />
         )}
 
@@ -205,7 +243,7 @@ function FichaTramo({ tramo }: { tramo: TramoEncontrado }) {
   return (
     <article
       className={cn(
-        "overflow-hidden rounded-xl border bg-[color:var(--color-surface)] shadow-sm",
+        "overflow-hidden rounded-xl border bg-[color:var(--color-surface)]",
         tramo.sirve
           ? "border-[color:var(--color-success)]/40"
           : "border-[color:var(--color-border)]",
@@ -227,9 +265,7 @@ function FichaTramo({ tramo }: { tramo: TramoEncontrado }) {
           <Badge tone={tramo.sirve ? "success" : "neutral"}>{tramo.largoM} m</Badge>
           {/* El desnivel ACUMULADO, no la pendiente entre las puntas: un
               sube-y-baja tiene pendiente neta cero y arruina la serie igual. */}
-          {tramo.desnivelPorKm !== null && (
-            <Badge tone="neutral">{tramo.desnivelPorKm} m/km de subida</Badge>
-          )}
+          <Badge tone="neutral">{tramo.desnivelPorKm} m/km de subida</Badge>
           {tramo.superficie && <Badge tone="neutral">{tramo.superficie}</Badge>}
           {tramo.sirve && (
             <span className="inline-flex items-center gap-1 text-xs text-[color:var(--color-success-text)]">

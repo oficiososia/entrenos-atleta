@@ -18,25 +18,27 @@ dice dónde está el código y qué falta. Se actualiza al cerrar cada cosa.
   reales, subir la clave `CLAVE_TUTORIAL_VISTO` a `:v2` (para que lo vean
   también quienes vieron el borrador) y poner `TUTORIAL_ACTIVO = true`.
 
-## «Dónde entrenar»: Tramos e Instalaciones unificados
+## «Dónde entrenar»: hecho el 26-oct, y lo que queda
 
-- **Qué se quiere:** una sola sección con «Al aire libre» (tramos para series y
-  rutas) e «Interior» (piscinas, pistas, gimnasios), y un buscador libre: el
-  atleta escribe «6x1000 en llano» y la app le propone los tramos más cercanos,
-  **en cualquier ciudad**.
-- **Hoy:** `app/(app)/tramos/` e `app/(app)/instalaciones/` por separado. Los
-  tramos solo están precalculados para Madrid centro
-  (`lib/rutas/osm/__zonas__/madrid-centro.json`): Overpass en vivo tarda
-  30-80 s o da 504 (medido, ver `lib/rutas/osm/zonas.ts`).
-- **Plan propuesto:** calcular cada zona la primera vez que se pide, en segundo
-  plano, y guardarla (aviso push cuando esté); precalentar por la noche las
-  zonas donde empiezan sus actividades. Evolución: precalcular España entera
-  desde el extracto de OSM de Geofabrik en PostGIS.
-- **Decisiones pendientes del dueño:** crear la tabla nueva en el Supabase de
-  producción (compartido con la app del entrenador) y empezar solo por España
-  (el desnivel sale del MDT05 del IGN, que solo cubre España).
-- **Intérprete del buscador:** reglas sin IA primero y Claude de respaldo
-  cuando no entiendan la frase; hace falta `ANTHROPIC_API_KEY` en Vercel.
+`/donde-entrenar` une Tramos e Instalaciones («Al aire libre» / «Interior»),
+con buscador libre y tramos en cualquier zona de España, calculados la primera
+vez que se piden (tabla `tramos_zonas`, `lib/rutas/osm/zonas-queries.ts`).
+Se entra desde Perfil y desde el aviso de Hoy; `/tramos` e `/instalaciones`
+redirigen. Lo que queda:
+
+- **IA del buscador en producción:** va por Vercel AI Gateway
+  (`lib/ai/modelos.ts`). El proyecto de Vercel necesita el Gateway activo con
+  crédito; sin él, lo que las reglas no entienden se dice «no lo he entendido»
+  (no rompe nada).
+- **Aviso push cuando una zona está lista:** depende del ENVÍO de push, que no
+  existe aún (`docs/specs/app-atleta/m5-push/`). Hoy la pantalla espera en vivo
+  (~1 min) y, si el atleta se va, al volver la zona ya está.
+- **Overpass es la pieza frágil:** el 26-oct solo `overpass-api.de` respondió
+  (42 s para 3 km de Madrid); los otros espejos se colgaron. Si empieza a
+  fallar a menudo, toca autoalojar Overpass o precalcular España desde el
+  extracto de Geofabrik.
+- Sin precalentar «donde empiezan sus actividades»: `intervals_activities` no
+  guarda la ubicación de salida, y guardarla sería un cambio de privacidad.
 
 ## Rediseño: retoques propuestos sin aplicar
 

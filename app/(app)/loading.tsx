@@ -23,7 +23,7 @@ import { HoySkeleton } from "@/components/hoy/hoy-skeleton";
  * EL SALTO DE 96px
  * ─────────────────────────────────────────────────────────────────────────
  * Este esqueleto se pintaba a `max-w-3xl` (768px) y las cinco rutas que cubre
- * —/ajustes, /perfil, /mi-semana, /instalaciones y /tramos— se pintan a
+ * —/ajustes, /perfil, /mi-semana y /donde-entrenar— se pintan a
  * `max-w-2xl` (672px). Al terminar la carga, el contenido encogía 96px de
  * golpe delante del atleta.
  *

@@ -4,6 +4,7 @@ import {
   CalendarRange,
   CheckCircle2,
   ChevronRight,
+  MapPin,
   Plug,
   Settings,
   Target,
@@ -354,6 +355,14 @@ export default async function PerfilPage() {
           Cuenta
         </h2>
         <div className="overflow-hidden rounded-xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)] [&>*+*]:border-t [&>*+*]:border-[color:var(--color-border-subtle)] lg:max-w-[calc((100%-16px)*2/3)]">
+          {/* 26-oct: la puerta móvil a «Dónde entrenar», que antes eran dos
+              pantallas sin un solo enlace en el teléfono. */}
+          <FilaDeCuenta
+            href="/donde-entrenar"
+            icono={MapPin}
+            titulo="Dónde entrenar"
+            detalle="Rutas, tramos, piscinas y pistas"
+          />
           <FilaDeCuenta
             href="/integraciones"
             icono={Plug}

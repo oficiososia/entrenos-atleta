@@ -1,0 +1,95 @@
+import "server-only";
+
+import { generateText, Output } from "ai";
+import { z } from "zod";
+
+import { MODELO_POR_TAREA } from "@/lib/ai/modelos";
+
+import { CUESTA, LLANO, type Busqueda } from "./interpretar-busqueda";
+
+/**
+ * El respaldo del buscador libre: cuando las reglas de
+ * `interpretar-busqueda.ts` no entienden la frase, se le pregunta a la IA
+ * (decisión del dueño, 26-oct-2026). Solo traduce la frase a la MISMA forma que
+ * dan las reglas; no busca nada ni inventa medidas: si la frase no dice una
+ * distancia o una serie, `entendida: false`.
+ *
+ * Va por Vercel AI Gateway con el modelo de `lib/ai/modelos.ts` (regla del
+ * dueño: la mejor IA por calidad/precio en cada caso). Si el Gateway no está
+ * disponible o falla, se devuelve `null`, igual que si no hubiera entendido: la
+ * pantalla lo dice y pide reescribir la frase.
+ *
+ * Lo llama `app/(app)/donde-entrenar/acciones-busqueda.ts`.
+ */
+
+const Respuesta = z.object({
+  entendida: z.boolean(),
+  deporte: z.enum(["carrera", "bici", "no-dicho"]),
+  repeticiones: z.number().int().nullable(),
+  metrosPorRepeticion: z.number().nullable(),
+  segundosPorRepeticion: z.number().nullable(),
+  zona: z.string().nullable(),
+  terreno: z.enum(["llano", "cuesta", "no-dicho"]),
+  pendienteMinPct: z.number().nullable(),
+  pendienteMaxPct: z.number().nullable(),
+  distanciaTotalMetros: z.number().nullable(),
+});
+
+const SISTEMA = `Traduces lo que un atleta de carrera o ciclismo escribe en un buscador de sitios para entrenar a un JSON.
+- Una serie es N repeticiones de una distancia o un tiempo («6x1000», «ocho de tres minutos»). Da metros o segundos por repetición, nunca los dos.
+- La zona es Z1..Z8 solo si la frase la dice; si dice «a umbral» es Z4, «a tope» Z6; si no, null.
+- terreno: «llano» o «cuesta» solo si se dice o es evidente («subidas», «repechos»). Pendiente en % solo si se da un número.
+- distanciaTotalMetros: la distancia de toda la salida si se dice («rodaje de una hora» NO es una distancia: null).
+- Si la frase no da ni una serie con medida ni una distancia total, entendida = false. No inventes medidas.`;
+
+export async function interpretarConIa(texto: string): Promise<Busqueda | null> {
+  try {
+    const { output: p } = await generateText({
+      model: MODELO_POR_TAREA.busquedaDondeEntrenar,
+      system: SISTEMA,
+      prompt: texto.slice(0, 300),
+      output: Output.object({ schema: Respuesta }),
+      reasoning: "low",
+      maxOutputTokens: 2_000,
+      maxRetries: 1,
+      abortSignal: AbortSignal.timeout(15_000),
+    });
+    if (!p || !p.entendida) return null;
+
+    const reps = p.repeticiones ?? 0;
+    const metros = p.metrosPorRepeticion && p.metrosPorRepeticion > 0 ? Math.round(p.metrosPorRepeticion) : null;
+    const segundos =
+      metros == null && p.segundosPorRepeticion && p.segundosPorRepeticion > 0
+        ? Math.round(p.segundosPorRepeticion)
+        : null;
+    const haySerie = reps >= 1 && reps <= 50 && (metros != null || segundos != null);
+
+    const pendiente =
+      p.pendienteMinPct != null && p.pendienteMaxPct != null
+        ? { min: Math.min(p.pendienteMinPct, p.pendienteMaxPct), max: Math.max(p.pendienteMinPct, p.pendienteMaxPct) }
+        : p.terreno === "cuesta"
+          ? CUESTA
+          : LLANO;
+
+    const total = p.distanciaTotalMetros && p.distanciaTotalMetros >= 1_000 ? Math.round(p.distanciaTotalMetros) : null;
+    if (!haySerie && total == null) return null;
+
+    return {
+      deporte: p.deporte === "no-dicho" ? null : p.deporte,
+      serie: haySerie
+        ? {
+            repeticiones: reps,
+            metros,
+            segundos,
+            zona: p.zona && /^Z[1-8]$/i.test(p.zona) ? p.zona.toUpperCase() : "Z4",
+            pendiente,
+          }
+        : null,
+      distanciaTotalM: total,
+    };
+  } catch (e) {
+    // El respaldo nunca tumba el buscador: un fallo es «no entendida».
+    console.warn("[donde-entrenar] la IA no pudo interpretar la búsqueda:", e instanceof Error ? e.message : e);
+    return null;
+  }
+}

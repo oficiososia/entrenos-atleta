@@ -18,7 +18,7 @@ import {
 } from "@/lib/instalaciones/tipos";
 import { formatDistance } from "@/lib/actividades/format";
 
-import { buscarCerca } from "./actions";
+import { buscarCerca } from "./acciones-instalaciones";
 
 /**
  * Cada tipo habla el color de SU disciplina, con los tokens que ya usa el
@@ -85,7 +85,7 @@ function motivoGeo(error: GeolocationPositionError): { motivo: string; reintenta
   }
 }
 
-export function Buscador({ tipoInicial }: { tipoInicial?: TipoInstalacion | null }) {
+export function BuscadorInstalaciones({ tipoInicial }: { tipoInicial?: TipoInstalacion | null }) {
   // El banner de «Hoy» llega con el tipo que toca ya elegido; entrando a pelo,
   // piscina, que es el caso con más información que dar.
   const [tipos, setTipos] = useState<TipoInstalacion[]>([tipoInicial ?? "piscina"]);
@@ -415,7 +415,7 @@ function Ficha({ instalacion }: { instalacion: Instalacion }) {
     <article
       className={cn(
         "relative overflow-hidden rounded-xl border border-[color:var(--color-border)]",
-        "bg-[color:var(--color-surface)] p-3.5 pl-5 shadow-sm",
+        "bg-[color:var(--color-surface)] p-3.5 pl-5",
         instalacion.web &&
           "transition-colors duration-200 hover:border-[color:var(--color-fg-subtle)]",
       )}

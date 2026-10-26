@@ -44,21 +44,21 @@ export type SesionDelDia = {
 
 const PISCINA: Destino = {
   clave: "piscina",
-  href: "/instalaciones?tipo=piscina",
+  href: "/donde-entrenar?en=interior&tipo=piscina",
   titulo: "Una piscina cerca",
   detalle: "Con la medida de su vaso",
 };
 
 const GIMNASIO: Destino = {
   clave: "gimnasio",
-  href: "/instalaciones?tipo=gimnasio",
+  href: "/donde-entrenar?en=interior&tipo=gimnasio",
   titulo: "Un gimnasio cerca",
   detalle: "Con horario y tarifas",
 };
 
 const PISTA: Destino = {
   clave: "pista",
-  href: "/instalaciones?tipo=pista-atletismo",
+  href: "/donde-entrenar?en=interior&tipo=pista-atletismo",
   titulo: "Una pista de atletismo",
   detalle: "Distancias medidas y sin tráfico",
 };
@@ -71,7 +71,7 @@ function tramos(exigencia: Exigencia): Destino {
 
   return {
     clave: "tramos",
-    href: "/tramos",
+    href: "/donde-entrenar?en=aire-libre",
     titulo: "Un tramo en la calle",
     detalle: `De ${exigencia.largoM} m ${terreno}`,
   };

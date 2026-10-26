@@ -1,0 +1,135 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { Search } from "lucide-react";
+
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Prose } from "@/components/layout/layouts";
+import type { Exigencia } from "@/lib/rutas/exigencia";
+import type { DistanciaObjetivo } from "@/lib/rutas/distancia-sesion";
+
+import { interpretarLaBusqueda } from "./acciones-busqueda";
+import { BuscadorRutas } from "./buscador-rutas";
+import { BuscadorTramos } from "./buscador-tramos";
+
+/**
+ * «Al aire libre»: lo que se busca —la sesión de hoy o lo que el atleta
+ * escriba— y, debajo, las dos respuestas: la ruta en bucle que mide la sesión
+ * entera y los tramos donde caben las series.
+ */
+
+export type LoQueSeBusca = {
+  origen: "hoy" | "busqueda";
+  deporte: "carrera" | "bici" | null;
+  objetivo: DistanciaObjetivo | null;
+  exigencia: Exigencia | null;
+  /** Lo entendido de la frase, en palabras. `null` cuando sale de la sesión. */
+  entendido: string | null;
+};
+
+export function AlAireLibre({
+  inicial,
+  avisoDeHoy,
+}: {
+  inicial: LoQueSeBusca | null;
+  avisoDeHoy: string | null;
+}) {
+  const [busca, setBusca] = useState<LoQueSeBusca | null>(inicial);
+  const [aviso, setAviso] = useState<string | null>(avisoDeHoy);
+  const [vuelta, setVuelta] = useState(0);
+  const [pendiente, startTransition] = useTransition();
+
+  // El campo NO es controlado: el texto se lee al enviar. Así lo escrito antes
+  // de que la página termine de hidratarse (un móvil lento) no se pierde ni
+  // deja el botón apagado.
+  function enviar(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const frase = String(new FormData(e.currentTarget).get("texto") ?? "").trim();
+    if (!frase) return;
+    startTransition(async () => {
+      const r = await interpretarLaBusqueda({ texto: frase });
+      if (r.estado === "no-entendida") {
+        setAviso("No lo he entendido. Prueba con algo como «6x1000 en llano» o «rodaje de 12 km».");
+        return;
+      }
+      setBusca({
+        origen: "busqueda",
+        deporte: r.deporte ?? busca?.deporte ?? null,
+        objetivo: r.objetivo,
+        exigencia: r.exigencia,
+        entendido: r.entendido,
+      });
+      setAviso(r.aviso);
+      // Una búsqueda nueva empieza de cero: los dos buscadores se remontan.
+      setVuelta((v) => v + 1);
+    });
+  }
+
+  const tipo = busca?.deporte === "bici" ? "riding" : "running";
+
+  return (
+    <div className="flex flex-col gap-8">
+      <form onSubmit={enviar} className="flex flex-col gap-2 sm:max-w-[var(--layout-measure-desc)]">
+        <label htmlFor="que-vas-a-hacer" className="text-sm font-medium text-[color:var(--color-fg)]">
+          ¿Qué vas a hacer?
+        </label>
+        <div className="flex gap-2">
+          <Input
+            id="que-vas-a-hacer"
+            name="texto"
+            placeholder="6x1000 en llano, rodaje de 12 km…"
+            enterKeyHint="search"
+            autoComplete="off"
+            maxLength={300}
+          />
+          <Button type="submit" disabled={pendiente} aria-label="Buscar">
+            <Search className="size-4" aria-hidden />
+          </Button>
+        </div>
+        {busca && (
+          <p className="text-sm text-[color:var(--color-fg-muted)]">
+            {busca.origen === "hoy" ? "Tu sesión de hoy" : `Buscando: ${busca.entendido}`}
+          </p>
+        )}
+        {aviso && (
+          <p className="text-sm text-[color:var(--color-warning-text)]" role="status">
+            {aviso}
+          </p>
+        )}
+      </form>
+
+      {busca?.objetivo && (
+        <section className="flex flex-col gap-4" aria-labelledby="la-ruta">
+          <h2 id="la-ruta" className="text-base font-semibold text-[color:var(--color-fg)]">
+            La ruta
+          </h2>
+          <BuscadorRutas
+            key={`ruta-${vuelta}`}
+            objetivo={busca.objetivo}
+            tipo={tipo}
+            deHoy={busca.origen === "hoy"}
+          />
+        </section>
+      )}
+
+      {busca?.exigencia && (
+        <section className="flex flex-col gap-4" aria-labelledby="los-tramos">
+          <h2 id="los-tramos" className="text-base font-semibold text-[color:var(--color-fg)]">
+            Tramos para las series
+          </h2>
+          <BuscadorTramos key={`tramos-${vuelta}`} exigencia={busca.exigencia} />
+        </section>
+      )}
+
+      {!busca && !aviso && (
+        <Prose>
+          <p className="text-sm text-[color:var(--color-fg-muted)]">
+            Hoy no tienes carrera ni bici. Escribe arriba lo que vas a hacer y te buscamos la ruta y los
+            tramos.
+          </p>
+        </Prose>
+      )}
+    </div>
+  );
+}

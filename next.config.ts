@@ -65,6 +65,15 @@ const nextConfig: NextConfig = {
       // «Mi semana» dejó de ser una sección propia: su formulario vive en Ajustes.
       { source: "/mi-semana", destination: "/ajustes/disponibilidad", permanent: true },
       { source: "/strava/:resto*", destination: "/actividades", permanent: true },
+      // `/tramos` e `/instalaciones` se unieron en «Dónde entrenar» el 26-oct-2026.
+      { source: "/tramos", destination: "/donde-entrenar?en=aire-libre", permanent: true },
+      {
+        source: "/instalaciones",
+        has: [{ type: "query", key: "tipo", value: "(?<tipo>piscina|gimnasio|pista-atletismo)" }],
+        destination: "/donde-entrenar?en=interior&tipo=:tipo",
+        permanent: true,
+      },
+      { source: "/instalaciones", destination: "/donde-entrenar?en=interior", permanent: true },
     ];
   },
 

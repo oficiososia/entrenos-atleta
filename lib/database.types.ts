@@ -4259,6 +4259,45 @@ export type Database = {
           },
         ]
       }
+      tramos_zonas: {
+        Row: {
+          calculada_en: string | null
+          centro_lat: number
+          centro_lon: number
+          clave: string
+          empezada_en: string
+          estado: string
+          intentos: number
+          motivo: string | null
+          radio_m: number
+          tramos: Json
+        }
+        Insert: {
+          calculada_en?: string | null
+          centro_lat: number
+          centro_lon: number
+          clave: string
+          empezada_en?: string
+          estado?: string
+          intentos?: number
+          motivo?: string | null
+          radio_m: number
+          tramos?: Json
+        }
+        Update: {
+          calculada_en?: string | null
+          centro_lat?: number
+          centro_lon?: number
+          clave?: string
+          empezada_en?: string
+          estado?: string
+          intentos?: number
+          motivo?: string | null
+          radio_m?: number
+          tramos?: Json
+        }
+        Relationships: []
+      }
       workout_assignments: {
         Row: {
           actual_tss: number | null
@@ -5425,6 +5464,24 @@ export type Database = {
           p_rows: Json
         }
         Returns: number
+      }
+      tramos_zona_guardar: {
+        Args: {
+          p_clave: string
+          p_estado: string
+          p_motivo: string
+          p_tramos: Json
+        }
+        Returns: boolean
+      }
+      tramos_zona_reclamar: {
+        Args: {
+          p_clave: string
+          p_lat: number
+          p_lon: number
+          p_radio_m: number
+        }
+        Returns: string
       }
       undo_accept_proposal: {
         Args: { p_proposal_id: string }

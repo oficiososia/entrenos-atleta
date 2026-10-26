@@ -8,8 +8,21 @@ import { HIGHWAY_CANDIDATOS } from "./vias";
  * obstáculos que la parten.
  */
 
-const ENDPOINT = "https://overpass-api.de/api/interpreter";
+/**
+ * Espejos de Overpass, en orden. Ninguno es fiable por sí solo, pero el orden
+ * importa: medido el 2026-10-26 con la celda de Madrid centro, `overpass-api.de`
+ * respondió en 42-45 s (11 MB a 3 km) y los otros dos se colgaron los 100 s o
+ * dieron 504. Con `private.coffee` primero, su cuelgue se comía el presupuesto
+ * antes de llegar al bueno y la zona quedaba fallida.
+ */
+const ESPEJOS = [
+  "https://overpass-api.de/api/interpreter",
+  "https://overpass.private.coffee/api/interpreter",
+  "https://overpass.kumi.systems/api/interpreter",
+];
 const TIMEOUT_S = 90;
+// Sin esto Overpass responde 406. Costó una vuelta de depuración.
+const AGENTE = "entrenos-atleta/0.1 (app de entrenamiento; contacto vía github)";
 
 /**
  * Radio por defecto: 3 km.
@@ -110,47 +123,48 @@ export type ResultadoRed =
   | { estado: "ok"; red: RedViaria }
   | { estado: "error"; motivo: string };
 
+const esperar = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * La red viaria de una zona, probando los espejos por turno y dando vueltas
+ * hasta agotar `presupuestoMs`. Se llama en SEGUNDO PLANO (el cálculo de una
+ * zona, `calcular-zona.ts`) o desde el script, nunca delante del atleta: tarda
+ * 30-80 s cuando responde. El presupuesto por defecto deja sitio, dentro de los
+ * 300 s de una función de Vercel, para medir después las alturas.
+ */
 export async function traerRedViaria(
   centro: Punto,
   radioM: number = RADIO_POR_DEFECTO_M,
+  { presupuestoMs = 230_000, pausaMs = 3_000 }: { presupuestoMs?: number; pausaMs?: number } = {},
 ): Promise<ResultadoRed> {
   const consulta = construirConsultaTramos(centro, radioM);
+  const limite = Date.now() + presupuestoMs;
+  let ultimo = "No se ha podido contactar con el servicio de mapas.";
 
-  let respuesta: Response;
-  try {
-    respuesta = await fetch(`${ENDPOINT}?data=${encodeURIComponent(consulta)}`, {
-      headers: {
-        // Sin esto Overpass responde 406. Costó una vuelta de depuración.
-        "User-Agent": "entrenos-atleta/0.1 (app de entrenamiento; contacto vía github)",
-      },
-      signal: AbortSignal.timeout(TIMEOUT_S * 1000),
-      // El callejero no cambia de un día para otro, y la casilla de la rejilla
-      // hace que todo el barrio comparta esta respuesta de 8 MB.
-      next: { revalidate: 604_800 },
-    });
-  } catch (error) {
-    return {
-      estado: "error",
-      motivo:
-        error instanceof Error && error.name === "TimeoutError"
-          ? "El mapa ha tardado demasiado en responder. Prueba en un minuto."
-          : "No se ha podido contactar con el servicio de mapas.",
-    };
+  while (Date.now() < limite) {
+    for (const espejo of ESPEJOS) {
+      const queda = limite - Date.now();
+      if (queda < 5_000) break;
+      try {
+        const r = await fetch(`${espejo}?data=${encodeURIComponent(consulta)}`, {
+          headers: { "User-Agent": AGENTE },
+          signal: AbortSignal.timeout(Math.min(TIMEOUT_S * 1000 + 10_000, queda)),
+          cache: "no-store",
+        });
+        if (r.ok) return { estado: "ok", red: parsearRedViaria(await r.json()) };
+        ultimo =
+          r.status === 429 || r.status === 504
+            ? "El servicio de mapas está saturado."
+            : `El servicio de mapas ha respondido ${r.status}.`;
+      } catch (error) {
+        ultimo =
+          error instanceof Error && error.name === "TimeoutError"
+            ? "El mapa ha tardado demasiado en responder."
+            : "No se ha podido contactar con el servicio de mapas.";
+      }
+      await esperar(pausaMs);
+    }
   }
 
-  if (!respuesta.ok) {
-    return {
-      estado: "error",
-      motivo:
-        respuesta.status === 429
-          ? "El servicio de mapas está saturado ahora mismo. Prueba en un minuto."
-          : `El servicio de mapas ha respondido ${respuesta.status}.`,
-    };
-  }
-
-  try {
-    return { estado: "ok", red: parsearRedViaria(await respuesta.json()) };
-  } catch {
-    return { estado: "error", motivo: "El servicio de mapas ha devuelto algo ilegible." };
-  }
+  return { estado: "error", motivo: ultimo };
 }
