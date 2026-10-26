@@ -118,33 +118,11 @@ const chartSkeleton = (
  */
 const totalsSkeleton = (
   <section className="mb-6" aria-hidden>
-    <div className="mb-3 flex items-center gap-2">
-      <Skeleton className="size-4 rounded" />
-      <Skeleton className="h-4 w-44" />
+    <Skeleton className="mb-3 h-5 w-44" />
+    <div className="flex flex-col gap-3 lg:max-w-[calc((100%-16px)*2/3)]">
+      <Skeleton className="h-12 w-full rounded-full lg:h-10" />
+      <Skeleton className="h-[13rem] w-full rounded-xl" />
     </div>
-    <Card>
-      <CardContent className="flex flex-col gap-3 p-4 sm:p-5">
-        {["nat", "bici", "carrera"].map((d) => (
-          <div
-            key={d}
-            className="rounded-lg border border-[color:var(--color-border-subtle)] bg-[color:var(--color-surface-2)]/40 p-3"
-          >
-            <Skeleton className="mb-2 h-4 w-28" />
-            <div className="grid grid-cols-3 gap-2">
-              {[0, 1, 2].map((c) => (
-                <div key={c} className="flex min-w-0 flex-col gap-1">
-                  <Skeleton className="h-2.5 w-16" />
-                  <Skeleton className="h-4 w-20" />
-                  <Skeleton className="h-3 w-14" />
-                  <Skeleton className="h-3 w-16" />
-                </div>
-              ))}
-            </div>
-          </div>
-        ))}
-        <Skeleton className="h-3 w-3/4" />
-      </CardContent>
-    </Card>
   </section>
 );
 
@@ -406,7 +384,7 @@ export default async function AnaliticaPage({
             Analítica
           </h1>
           <p className="mt-1.5 text-[length:var(--fs-4)] text-[color:var(--color-fg-muted)]">
-            Tus zonas y tus mejores marcas.
+            Lo que llevas, cómo lo repartes y tus mejores marcas.
           </p>
         </div>
       </header>
@@ -422,13 +400,9 @@ export default async function AnaliticaPage({
           Tiempo en zonas
         </h2>
 
-        <Card className="mb-4">
-          <CardContent className="p-4 sm:p-5">
-            <ZonesAggregateControls
-              current={{ range, metric, sport }}
-            />
-          </CardContent>
-        </Card>
+        <div className="mb-3">
+          <ZonesAggregateControls current={{ range, metric, sport }} />
+        </div>
 
         <Card>
           <CardContent className="p-4 sm:p-5">
@@ -444,6 +418,7 @@ export default async function AnaliticaPage({
             ) : data.activitiesIncluded === 0 ? (
               neverSynced ? (
                 <EmptyState
+                  className="border-0 py-6"
                   icon={<Activity className="size-6" aria-hidden />}
                   title="Todavía no hay actividades sincronizadas"
                   description="Esto no depende del periodo, la métrica o el deporte elegidos: todavía no ha llegado ninguna actividad a tu cuenta."
@@ -458,6 +433,7 @@ export default async function AnaliticaPage({
                 />
               ) : (
                 <EmptyState
+                  className="border-0 py-6"
                   icon={<Activity className="size-6" aria-hidden />}
                   title="Sin datos para esta selección"
                   description="Prueba con otro periodo, métrica o deporte."

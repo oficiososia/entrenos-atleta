@@ -546,6 +546,19 @@ h3 {
   text-wrap: balance;
 }
 
+/* La transición común: lo que cambia al elegir otra opción de un
+   `SelectorSegmentado` entra con un fundido corto y un leve ascenso, para que
+   el cambio se note sin distraer. Se pone con `key` en lo que cambia. */
+@keyframes aparecer {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+.aparecer {
+  animation: aparecer 0.22s ease-out;
+}
+
 /* Respetar prefers-reduced-motion */
 @media (prefers-reduced-motion: reduce) {
   *,

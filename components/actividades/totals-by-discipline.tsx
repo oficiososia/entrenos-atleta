@@ -1,8 +1,11 @@
-import { Bike, Footprints, Sigma, Waves } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+"use client";
 
-import { Card, CardContent } from "@/components/ui/card";
+import { useState } from "react";
+import { Sigma } from "lucide-react";
+
+import { SPORT_COLOR, SportIcon } from "@/components/icons/sport";
 import { EmptyState } from "@/components/ui/empty-state";
+import { SelectorSegmentado } from "@/components/ui/selector-segmentado";
 import { DISCIPLINE_META } from "@/lib/actividades/discipline";
 import {
   PERIOD_LABELS,
@@ -12,28 +15,22 @@ import {
   formatTotalDistance,
   formatTotalDuration,
   formatTotalElevation,
-  type DisciplineTotals,
+  type TotalsPeriod,
 } from "@/lib/actividades/totales";
 import type { AthleteTotalsResult } from "@/lib/actividades/cached-queries";
-import type { DisciplineCode } from "@/lib/workouts/stringify";
-
-import styles from "./totals-by-discipline.module.css";
+import { cn } from "@/lib/utils";
 
 /**
- * Totales del atleta por disciplina (4 semanas / año / siempre), sumados de sus
- * actividades (`lib/actividades/totales.ts`).
+ * Los totales del atleta por deporte: UN periodo a la vista (4 semanas · Este
+ * año · Siempre) y una tabla con una fila por deporte —la distancia grande, el
+ * tiempo y las sesiones debajo— y el total de tiempo y sesiones al pie.
  *
- * Server Component puro: solo pinta. La lectura y la degradación viven en
- * `getAthleteTotalsForAthlete` (lib/actividades/cached-queries).
- *
- * Reglas de honestidad que respeta la vista:
- *   - Sin actividades → vacío explicado, jamás una rejilla de ceros.
- *   - Lectura fallida → se dice.
- *   - Métrica que ninguna actividad trae → "—" (lo pone `formatTotal*`).
- *   - «Siempre» lleva la fecha desde la que cuenta.
+ * 26-oct-2026: antes eran tres tarjetas dentro de una tarjeta con las tres
+ * columnas de periodo a la vez; con el histórico corto las tres repetían los
+ * mismos números, y en el móvil era una pared de cifras. Lo usa la página de
+ * Analítica (`TotalsSection`).
  */
 
-/** `AAAA-MM-DD` → «3 de marzo de 2025». */
 function fechaLarga(dia: string): string {
   return new Date(`${dia}T12:00:00Z`).toLocaleDateString("es-ES", {
     day: "numeric",
@@ -43,13 +40,11 @@ function fechaLarga(dia: string): string {
   });
 }
 
-const DISCIPLINE_ICON: Record<DisciplineCode, LucideIcon> = {
-  natacion: Waves,
-  ciclismo: Bike,
-  carrera: Footprints,
-};
+const sesiones = (n: number) => `${formatTotalCount(n)} ${n === 1 ? "sesión" : "sesiones"}`;
 
 export function TotalsByDiscipline({ result }: { result: AthleteTotalsResult }) {
+  const [periodo, setPeriodo] = useState<TotalsPeriod>("recent");
+
   if (result.state === "unavailable") {
     return (
       <EmptyState
@@ -65,70 +60,71 @@ export function TotalsByDiscipline({ result }: { result: AthleteTotalsResult }) 
       <EmptyState
         icon={<Sigma className="size-6" aria-hidden />}
         title="Sin actividades todavía"
-        description="Cuando lleguen tus entrenos desde intervals.icu, aquí verás lo que llevas en cada disciplina."
+        description="Cuando lleguen tus entrenos desde intervals.icu, aquí verás lo que llevas en cada deporte."
       />
     );
   }
 
   const { totals } = result;
+  const filas = totals.disciplines.map((d) => ({ d, t: d[periodo] }));
+  const tiempo = filas.reduce((s, f) => s + (f.t.movingTimeS ?? 0), 0);
+  const numero = filas.reduce((s, f) => s + f.t.count, 0);
 
   return (
-    <Card>
-      <CardContent className="flex flex-col gap-3 p-4 sm:p-5">
-        {/* `.disciplines` reparte las fichas en columnas a partir de 1024px
-            — ver el porqué largo (con las cifras del fallo medido) en
-            `totals-by-discipline.module.css`. Envuelve SOLO las fichas y no
-            el párrafo de fuente/fecha: ese sigue a todo lo ancho, debajo. */}
-        <div className={styles.disciplines}>
-          {totals.disciplines.map((d) => (
-            <DisciplineBlock key={d.discipline} data={d} />
+    <div className="flex flex-col gap-3 lg:max-w-[calc((100%-16px)*2/3)]">
+      <SelectorSegmentado
+        etiqueta="Periodo"
+        idPanel="totales"
+        opciones={TOTALS_PERIODS.map((p) => ({ id: p, etiqueta: PERIOD_LABELS[p] }))}
+        valor={periodo}
+        onCambio={setPeriodo}
+      />
+
+      <div
+        key={periodo}
+        id={`totales-${periodo}`}
+        role="tabpanel"
+        aria-labelledby={`totales-tab-${periodo}`}
+        className="aparecer overflow-hidden rounded-xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)]"
+      >
+        <ul className="[&>*+*]:border-t [&>*+*]:border-[color:var(--color-border-subtle)]">
+          {filas.map(({ d, t }) => (
+            <li key={d.discipline} className="flex min-h-14 items-center gap-3 px-4 py-3">
+              <SportIcon
+                discipline={d.discipline}
+                className={cn("size-[18px] shrink-0", SPORT_COLOR[d.discipline])}
+                aria-hidden
+              />
+              <span className="min-w-0 flex-1 text-[length:var(--fs-4)] font-medium text-[color:var(--color-fg)]">
+                {DISCIPLINE_META[d.discipline].label}
+              </span>
+              <span className="flex flex-col items-end">
+                <span className="text-[length:var(--fs-5)] font-semibold tabular-nums text-[color:var(--color-fg)]">
+                  {formatTotalDistance(t.distanceM)}
+                </span>
+                <span className="text-[length:var(--fs-2)] tabular-nums text-[color:var(--color-fg-muted)]">
+                  {formatTotalDuration(t.movingTimeS)} · {sesiones(t.count)}
+                  {disciplineShowsElevation(d.discipline) && t.elevationGainM != null && t.elevationGainM > 0
+                    ? ` · ${formatTotalElevation(t.elevationGainM)} +`
+                    : ""}
+                </span>
+              </span>
+            </li>
           ))}
+        </ul>
+        <div className="flex items-baseline justify-between gap-3 border-t border-[color:var(--color-border)] bg-[color:var(--color-surface-2)] px-4 py-2.5">
+          <span className="text-[length:var(--fs-2)] font-semibold uppercase tracking-[0.08em] text-[color:var(--color-fg-subtle)]">
+            Total
+          </span>
+          <span className="text-[length:var(--fs-3)] font-medium tabular-nums text-[color:var(--color-fg)]">
+            {formatTotalDuration(tiempo)} · {sesiones(numero)}
+          </span>
         </div>
-
-        <p className="text-[11px] text-[color:var(--color-fg-subtle)]">
-          «Siempre» cuenta desde el {fechaLarga(totals.desde)}.
-        </p>
-      </CardContent>
-    </Card>
-  );
-}
-
-function DisciplineBlock({ data }: { data: DisciplineTotals }) {
-  const Icon = DISCIPLINE_ICON[data.discipline];
-  const label = DISCIPLINE_META[data.discipline].label;
-  const showElevation = disciplineShowsElevation(data.discipline);
-
-  return (
-    <section className="rounded-lg border border-[color:var(--color-border-subtle)] bg-[color:var(--color-surface-2)]/40 p-3">
-      <h3 className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-[color:var(--color-fg)]">
-        <Icon className="size-4 text-[color:var(--color-brand)]" aria-hidden />
-        {label}
-      </h3>
-
-      <div className="grid grid-cols-3 gap-2">
-        {TOTALS_PERIODS.map((period) => {
-          const t = data[period];
-          return (
-            <div key={period} className="flex min-w-0 flex-col gap-0.5">
-              <span className="text-[10px] font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
-                {PERIOD_LABELS[period]}
-              </span>
-              <span className="text-sm font-semibold tabular-nums text-[color:var(--color-fg)]">
-                {formatTotalDistance(t.distanceM)}
-              </span>
-              <span className="text-[11px] tabular-nums text-[color:var(--color-fg-muted)]">
-                {formatTotalDuration(t.movingTimeS)}
-              </span>
-              <span className="text-[11px] tabular-nums text-[color:var(--color-fg-subtle)]">
-                {`${formatTotalCount(t.count)} act.`}
-                {showElevation && t.elevationGainM != null && (
-                  <> · {formatTotalElevation(t.elevationGainM)}</>
-                )}
-              </span>
-            </div>
-          );
-        })}
       </div>
-    </section>
+
+      {periodo === "all" && (
+        <p className="px-1 text-xs text-[color:var(--color-fg-subtle)]">Desde el {fechaLarga(totals.desde)}.</p>
+      )}
+    </div>
   );
 }

@@ -45,7 +45,7 @@ describe("PicosDelAtleta", () => {
     expect(html).toContain('data-testid="picos-de-ritmo"');
     expect(html).toContain("Mejor histórico · 1 oct 2026 – 24 oct 2026");
     expect(html.match(/data-serie="comparado"/g)).toBeNull();
-    expect(html).toContain('aria-checked="true"');
+    expect(html).toMatch(/id="picos-tab-todo"[^>]*aria-selected="true"/);
   });
 
   it("la temporada se pinta encima del histórico", () => {

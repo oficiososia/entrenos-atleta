@@ -2,9 +2,9 @@
 
 import * as React from "react";
 
-import { cn } from "@/lib/utils";
 import { formatNumber, formatPaceValue } from "@/lib/format";
 import { Card, CardContent } from "@/components/ui/card";
+import { SelectorSegmentado } from "@/components/ui/selector-segmentado";
 import { GraficaDePicos, type SerieDePicos } from "@/components/analitica/grafica-de-picos";
 import type { CurvaDePotencia } from "@/lib/actividades/curva-de-potencia";
 import type { CurvaDeRitmo } from "@/lib/carga/picos-de-carrera";
@@ -91,6 +91,8 @@ export interface PicosDeUnPeriodoCliente {
 
 const H2 =
   "mb-3 flex items-center gap-2 text-[length:var(--fs-5)] font-semibold text-[color:var(--color-fg)]";
+const H3 =
+  "mb-2 px-1 text-[length:var(--fs-1)] font-semibold uppercase tracking-[0.08em] text-[color:var(--color-fg-subtle)]";
 
 function Vacio({ texto }: { texto: string }) {
   return <p className="py-6 text-center text-sm text-[color:var(--color-fg-muted)]">{texto}</p>;
@@ -245,70 +247,55 @@ export function PicosDelAtleta({
   });
 
   return (
-    <section className="mb-6" aria-label="Curvas de picos">
-      <div
-        role="radiogroup"
-        aria-label="Periodo de las curvas"
-        className="mb-4 grid grid-cols-3 overflow-hidden rounded-lg border border-[color:var(--color-border)]"
-      >
-        {PERIODOS_DE_PICOS.map((p, i) => {
-          const activo = p === periodo;
-          return (
-            <button
-              key={p}
-              type="button"
-              role="radio"
-              aria-checked={activo}
-              onClick={() => elegir(p)}
-              className={cn(
-                "min-h-11 px-2 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[color:var(--color-brand)]",
-                i > 0 && "border-l border-[color:var(--color-border)]",
-                activo
-                  ? "bg-[color:var(--color-brand-solid)] text-[color:var(--color-brand-fg)]"
-                  : "text-[color:var(--color-fg-muted)] hover:bg-[color:var(--color-surface-2)]",
-              )}
-            >
-              {NOMBRE_DE_PICOS[p].corto}
-            </button>
-          );
-        })}
+    <section className="mb-6" aria-labelledby="mejores-marcas">
+      {/* 26-oct-2026: el selector de periodo flotaba solo entre secciones y no
+          se sabía a qué afectaba; ahora va bajo su título y manda sobre las
+          dos curvas, que entran con el fundido común al cambiar. */}
+      <h2 id="mejores-marcas" className={H2}>
+        Mejores marcas
+      </h2>
+      <SelectorSegmentado
+        etiqueta="Periodo de las curvas"
+        idPanel="picos"
+        className="mb-4 lg:max-w-md"
+        opciones={PERIODOS_DE_PICOS.map((p) => ({ id: p, etiqueta: NOMBRE_DE_PICOS[p].corto }))}
+        valor={periodo}
+        onCambio={elegir}
+      />
+
+      <div key={periodo} id={`picos-${periodo}`} role="tabpanel" aria-labelledby={`picos-tab-${periodo}`} className="aparecer flex flex-col gap-6">
+        {mostrarBici ? (
+          <div>
+            <h3 className={H3}>Potencia · bici</h3>
+            <Card>
+              <CardContent className="p-4 sm:p-5">
+                <CurvaPotencia
+                  principal={actual.potencia}
+                  historico={historico?.potencia ?? null}
+                  nombres={nombres}
+                  leyendas={leyendas(actual.potencia.primera, porPeriodo.todo.potencia.primera)}
+                />
+              </CardContent>
+            </Card>
+          </div>
+        ) : null}
+
+        {mostrarCarrera ? (
+          <div>
+            <h3 className={H3}>Ritmo · carrera</h3>
+            <Card>
+              <CardContent className="p-4 sm:p-5">
+                <CurvaRitmo
+                  principal={actual.ritmo}
+                  historico={historico?.ritmo ?? null}
+                  nombres={nombres}
+                  leyendas={leyendas(actual.ritmo.primera, porPeriodo.todo.ritmo.primera)}
+                />
+              </CardContent>
+            </Card>
+          </div>
+        ) : null}
       </div>
-
-      {mostrarBici ? (
-        <div className="mb-6">
-          <h2 className={H2}>
-            Curva de potencia · Bici
-          </h2>
-          <Card>
-            <CardContent className="p-4 sm:p-5">
-              <CurvaPotencia
-                principal={actual.potencia}
-                historico={historico?.potencia ?? null}
-                nombres={nombres}
-                leyendas={leyendas(actual.potencia.primera, porPeriodo.todo.potencia.primera)}
-              />
-            </CardContent>
-          </Card>
-        </div>
-      ) : null}
-
-      {mostrarCarrera ? (
-        <div>
-          <h2 className={H2}>
-            Curva de ritmo · Carrera
-          </h2>
-          <Card>
-            <CardContent className="p-4 sm:p-5">
-              <CurvaRitmo
-                principal={actual.ritmo}
-                historico={historico?.ritmo ?? null}
-                nombres={nombres}
-                leyendas={leyendas(actual.ritmo.primera, porPeriodo.todo.ritmo.primera)}
-              />
-            </CardContent>
-          </Card>
-        </div>
-      ) : null}
     </section>
   );
 }
