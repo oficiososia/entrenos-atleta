@@ -1,5 +1,6 @@
 import { PmcChart } from "@/components/actividades/pmc-chart";
 import type { PmcConPrevision } from "@/lib/actividades/metrics-sql";
+import type { PeriodoDeLesion } from "@/lib/lesiones/para-el-atleta";
 
 /**
  * La curva PMC de /actividades con su previsión, y lo que no se pudo leer DICHO:
@@ -13,7 +14,7 @@ import type { PmcConPrevision } from "@/lib/actividades/metrics-sql";
  *   · `sin_ancla`: no hay carga real (el histórico viene vacío): el vacío de
  *     la curva ya es verdad.
  */
-export function PmcYPrevision({ pmc }: { pmc: PmcConPrevision }) {
+export function PmcYPrevision({ pmc, lesiones }: { pmc: PmcConPrevision; lesiones?: readonly PeriodoDeLesion[] }) {
   if (pmc.estado === "error" && pmc.historical.length === 0) {
     return (
       <p role="alert" className="text-sm text-[color:var(--color-danger-text)]">
@@ -28,7 +29,7 @@ export function PmcYPrevision({ pmc }: { pmc: PmcConPrevision }) {
           Previsión no disponible
         </p>
       ) : null}
-      <PmcChart points={pmc.historical} forecast={pmc.forecast} variant="full" />
+      <PmcChart points={pmc.historical} forecast={pmc.forecast} variant="full" lesiones={lesiones} />
     </>
   );
 }
