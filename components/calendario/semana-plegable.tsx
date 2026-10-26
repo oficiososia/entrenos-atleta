@@ -20,9 +20,12 @@ export function SemanaPlegable({
   abierta: abiertaInicial,
   etiqueta,
   lunes,
+  tour,
   children,
 }: {
   abierta: boolean;
+  /** Su ancla en el recorrido del tutorial (`components/bienvenida/recorrido.ts`). */
+  tour?: string;
   /** «Semana del 28 sep al 4 oct». */
   etiqueta: string;
   lunes: string;
@@ -37,6 +40,7 @@ export function SemanaPlegable({
       aria-label={etiqueta}
       data-lunes={lunes}
       data-plegada={abierta ? undefined : ""}
+      data-tour={tour}
     >
       <button
         type="button"

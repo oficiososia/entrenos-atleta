@@ -380,6 +380,7 @@ export function Semanas({
         <SemanaPlegable
           key={row[0]}
           abierta={row[0] <= todayIso && todayIso <= row[6]}
+          tour={row[0] <= todayIso && todayIso <= row[6] ? "calendario-semana-actual" : undefined}
           etiqueta={`Semana del ${fechaCorta(row[0])} al ${fechaCorta(row[6])}`}
           lunes={row[0]}
         >

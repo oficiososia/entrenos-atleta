@@ -9,6 +9,8 @@ interface EmptyStateProps {
   description?: string;
   action?: ReactNode;
   className?: string;
+  /** Su ancla en el recorrido del tutorial (`components/bienvenida/recorrido.ts`). */
+  tour?: string;
 }
 
 /**
@@ -53,9 +55,11 @@ export function EmptyState({
   description,
   action,
   className,
+  tour,
 }: EmptyStateProps) {
   return (
     <div
+      data-tour={tour}
       className={cn(
         "flex flex-col items-center justify-center gap-3 rounded-xl border border-[color:var(--color-border-subtle)] px-6 py-10 text-center sm:mx-auto sm:max-w-[var(--layout-measure)]",
         className,

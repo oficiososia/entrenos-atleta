@@ -1,0 +1,101 @@
+/**
+ * EL RECORRIDO — los pasos del tutorial, en orden. Cada paso abre una pantalla
+ * de verdad y señala un elemento suyo, marcado en el código con
+ * `data-tour="<ancla>"`. Lo pinta `tutorial.tsx`.
+ *
+ * Se AMPLÍA conforme se programa (decisión del dueño, 25-oct-2026): una
+ * pantalla nueva añade aquí su paso y pone su `data-tour` en el elemento que
+ * quiere enseñar. `recorrido.test.ts` comprueba que cada ancla existe en el
+ * código: si alguien la quita al tocar una pantalla, el test lo dice antes de
+ * que el atleta vea un globo apuntando a nada.
+ *
+ * Si el ancla no está en pantalla (el plan aún no ha empezado, no hay nada que
+ * mandar al reloj), el globo sale igual, sin foco, o el paso se salta
+ * (`siNoEsta`): el recorrido nunca se atasca. Por eso cada texto se entiende
+ * también sin ver el elemento.
+ *
+ * La app tutea al atleta. Dos líneas por paso como mucho.
+ */
+
+export interface PasoDelRecorrido {
+  /** La pantalla a la que lleva. */
+  ruta: string;
+  /** El `data-tour` del elemento que señala. */
+  ancla: string;
+  /**
+   * Sin el elemento en pantalla: `explicar` (por defecto) saca el globo igual,
+   * sin foco; `saltar` pasa al siguiente, para lo que solo existe a veces (el
+   * botón del reloj o el resumen de la semana de quien aún no ha empezado).
+   */
+  siNoEsta?: "explicar" | "saltar";
+  titulo: string;
+  texto: string;
+}
+
+export const RECORRIDO: readonly PasoDelRecorrido[] = [
+  {
+    ruta: "/",
+    ancla: "hoy-entreno",
+    titulo: "Tu entreno de hoy",
+    texto: "Lo que toca hoy, lo primero al abrir la app. Tócalo para verlo entero y márcalo hecho al acabar.",
+  },
+  {
+    ruta: "/",
+    ancla: "hoy-reloj",
+    siNoEsta: "saltar",
+    titulo: "Mándalo a tu reloj",
+    texto: "Con tu reloj conectado, el entreno de hoy y lo que queda de semana llegan a él desde aquí.",
+  },
+  {
+    ruta: "/",
+    ancla: "hoy-semana",
+    siNoEsta: "saltar",
+    titulo: "Cómo va tu semana",
+    texto: "Lo que llevas hecho frente a lo que tenías planificado.",
+  },
+  {
+    ruta: "/calendario",
+    ancla: "calendario-semana-actual",
+    titulo: "Calendario",
+    texto: "Tus semanas, con la actual abierta. Los colores dicen cómo cumpliste cada entreno.",
+  },
+  {
+    ruta: "/analitica",
+    ancla: "analitica-zonas",
+    titulo: "Analítica",
+    texto: "Tu forma, tu carga, el tiempo en cada zona y tus mejores marcas.",
+  },
+  {
+    ruta: "/coach",
+    ancla: "coach-escribir",
+    titulo: "Habla con tu entrenador",
+    texto: "Escríbele aquí: dudas, molestias o cómo te ha ido.",
+  },
+  {
+    ruta: "/perfil",
+    ancla: "perfil-plan",
+    titulo: "Lo que tu entrenador necesita saber",
+    texto: "Tu disponibilidad, tus zonas y tus objetivos. Lo que falte sale en ámbar.",
+  },
+  {
+    ruta: "/perfil",
+    ancla: "perfil-donde-entrenar",
+    titulo: "Dónde entrenar",
+    texto: "Rutas y tramos para tus series, y piscinas, pistas y gimnasios cerca.",
+  },
+  {
+    ruta: "/perfil",
+    ancla: "perfil-integraciones",
+    titulo: "Conecta tu reloj",
+    texto: "Se hace una vez, paso a paso: tus entrenos llegan al reloj y lo que hagas vuelve aquí.",
+  },
+  {
+    ruta: "/ajustes",
+    ancla: "ajustes-tutorial",
+    titulo: "Ya está",
+    texto: "Cuando quieras repetir este recorrido, está aquí, en Ajustes.",
+  },
+];
+
+/** El selector de un ancla. */
+export const selectorDe = (ancla: string) => `[data-tour="${ancla}"]`;

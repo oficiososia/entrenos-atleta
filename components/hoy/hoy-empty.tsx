@@ -35,6 +35,7 @@ export async function HoyEmpty({ todayIso }: { todayIso: string }) {
   if (!nextIso) {
     return (
       <EmptyState
+        tour="hoy-entreno"
         icon={<CalendarX2 className="size-6" aria-hidden />}
         title="Aún no tienes entrenos"
         description="Cuando tu coach te asigne entrenos aparecerán aquí."
@@ -57,6 +58,7 @@ export async function HoyEmpty({ todayIso }: { todayIso: string }) {
 
   return (
     <EmptyState
+      tour="hoy-entreno"
       icon={<CalendarCheck2 className="size-6" aria-hidden />}
       title="Tu plan todavía no ha arrancado"
       description={`Tu primer entreno es el ${weekdayLongFromIso(nextIso)} ${dayNum(nextIso)} de ${monthName(nextIso)} — ${cuando}. Hasta entonces no tienes nada programado.`}

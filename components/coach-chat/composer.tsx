@@ -83,7 +83,7 @@ export function Composer({ coachDisplayName, onSent }: ComposerProps) {
         </p>
       ) : null}
 
-      <form ref={formRef} onSubmit={handleSubmit} className={styles.form}>
+      <form ref={formRef} onSubmit={handleSubmit} className={styles.form} data-tour="coach-escribir">
         <input
           ref={inputRef}
           name="body"

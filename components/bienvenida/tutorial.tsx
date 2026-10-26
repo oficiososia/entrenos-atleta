@@ -1,34 +1,34 @@
 "use client";
 
 /**
- * Tutorial de bienvenida: cuatro pantallas deslizables con lo esencial de la
- * app (Hoy, Calendario, el reloj y Perfil). Sale SOLO la primera vez que el
- * atleta entra en la app en este dispositivo y se puede volver a ver desde
- * Ajustes («Ver el tutorial», `ver-tutorial.tsx`). El estado, en
- * `tutorial-estado.ts`.
+ * El tutorial: un RECORRIDO por las pantallas de verdad. Cada paso lleva a una
+ * pantalla, ilumina un elemento suyo (el resto se oscurece) y lo explica en un
+ * globo con «Atrás / Siguiente» y «Saltar». Los pasos, en `recorrido.ts`; el
+ * estado (visto o no, abierto o no), en `tutorial-estado.ts`.
  *
- * Dónde se monta: en el shell de `(app)` (`components/layout/app-shell-wrapper.tsx`).
- * Así no existe en `/alta/*`, `/poner-contrasena`, `/login` ni en nada fuera
- * de `(app)`; y `rutaAdmiteTutorial` lo vuelve a comprobar por si algún día
- * cambia el layout.
+ * Sale SOLO la primera vez que el atleta entra en la app en este dispositivo y
+ * se repite desde Ajustes («Ver el tutorial», `ver-tutorial.tsx`). Se monta en
+ * el shell de `(app)` (`components/layout/app-shell-wrapper.tsx`), que no se
+ * desmonta al navegar: por eso puede cambiar de pantalla sin perderse.
  *
- * Accesibilidad: es un `<dialog>` nativo abierto con `showModal()`, así que el
- * resto de la página queda inerte (el foco no puede salir) y Escape lo cierra.
- * El paso se anuncia («2 de 4») con una región `aria-live`. Las diapositivas
- * que no se ven van con `aria-hidden`. Con `prefers-reduced-motion` el paso de
- * una a otra es un salto, sin desplazamiento.
+ * Cómo encuentra el elemento: navega a la ruta del paso, espera hasta 3 s a que
+ * aparezca un `data-tour` visible con su ancla, lo trae a la vista y lo mide
+ * (y lo vuelve a medir si la ventana cambia). Si no aparece —hoy no hay
+ * entreno, la semana va vacía— el globo sale igual, sin foco: el recorrido no
+ * se atasca nunca.
  *
- * Sin vídeos ni imágenes: tipografía, iconos de lucide y dibujos SVG con los
- * tokens, que siguen al tema claro y al oscuro solos.
+ * Accesibilidad: es un `<dialog>` nativo a pantalla completa abierto con
+ * `showModal()`: la página de debajo queda inerte (no se toca nada por error),
+ * el foco no sale y Escape lo cierra. El globo se anuncia con su título y
+ * «3 de 10»; las flechas del teclado avanzan y retroceden. Con
+ * `prefers-reduced-motion`, sin animaciones ni desplazamiento suave.
  */
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { usePathname } from "next/navigation";
-import { ArrowRight, CalendarDays, CalendarRange, ChevronRight, Settings, Target, Watch } from "lucide-react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 
-import { COMPLIANCE_SWATCH } from "@/components/calendario/compliance";
-import { NAV_PRINCIPAL } from "@/components/layout/nav-config";
-
+import { RECORRIDO, selectorDe } from "./recorrido";
 import {
   abrirTutorial,
   cerrarTutorial,
@@ -39,75 +39,58 @@ import {
 } from "./tutorial-estado";
 import styles from "./tutorial.module.css";
 
-/** Si algún día Perfil es pestaña, el tutorial lo dice así; si no, señala la inicial. */
-const PERFIL_ES_PESTANA = NAV_PRINCIPAL.some((i) => i.href === "/perfil");
+const TOTAL = RECORRIDO.length;
+/** Lo que se espera a que el elemento aparezca tras navegar. */
+const ESPERA_MS = 3_000;
+/**
+ * Lo que se espera a un elemento que puede no existir (`siNoEsta: "saltar"`):
+ * va en la misma pantalla que el paso anterior, ya cargada, y cada segundo de
+ * más es un parón antes de saltarlo.
+ */
+const ESPERA_SALTABLE_MS = 1_200;
+/** Aire alrededor del elemento iluminado, y separación con el globo. */
+const AIRE = 8;
+const MARGEN = 12;
 
-interface Diapositiva {
-  kicker: string;
-  titulo: string;
-  texto: ReactNode;
-  dibujo: ReactNode;
-}
-
-const DIAPOSITIVAS: Diapositiva[] = [
-  {
-    kicker: "Hoy",
-    titulo: "Tu entreno del día",
-    texto: (
-      <>
-        Al abrir la app, lo que toca hoy y cómo va tu semana. Cuando acabes, toca <b>Marcar hecho</b> y,
-        en <b>Añadir cómo fue</b>, cuéntale a tu entrenador qué tal te ha ido.
-      </>
-    ),
-    dibujo: <DibujoHoy />,
-  },
-  {
-    kicker: "Calendario",
-    titulo: "Tus semanas, de un vistazo",
-    texto: <>Cada semana con sus entrenos y, por colores, cómo los has cumplido:</>,
-    dibujo: <DibujoCalendario />,
-  },
-  {
-    kicker: "Tu reloj",
-    titulo: "Los entrenos, en tu reloj",
-    texto: (
-      <>
-        Conecta intervals.icu y tus entrenos llegarán solos al reloj; lo que hagas volverá aquí. Se hace una
-        vez, en <b>Perfil → Integraciones</b>, paso a paso.
-      </>
-    ),
-    dibujo: <DibujoReloj />,
-  },
-  {
-    kicker: "Perfil",
-    titulo: "Tu perfil y tus ajustes",
-    texto: PERFIL_ES_PESTANA ? (
-      <>
-        En la pestaña <b>Perfil</b> están tus objetivos, tu disponibilidad y los ajustes de la app.
-      </>
-    ) : (
-      <>
-        Toca tu inicial, arriba a la derecha (en el ordenador, abajo en la barra lateral): ahí están tu perfil,
-        tu disponibilidad y los ajustes de la app.
-      </>
-    ),
-    dibujo: <DibujoPerfil />,
-  },
-];
-
-const TOTAL = DIAPOSITIVAS.length;
+type Caja = { top: number; left: number; width: number; height: number };
 
 function sinMovimiento(): boolean {
   return typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
 }
 
+/** El primer elemento VISIBLE con esa ancla (la barra lateral y la inferior pueden tener la misma). */
+function buscar(ancla: string): HTMLElement | null {
+  for (const el of document.querySelectorAll<HTMLElement>(selectorDe(ancla))) {
+    if (el.getClientRects().length > 0) return el;
+  }
+  return null;
+}
+
+function cajaDe(el: HTMLElement): Caja {
+  const r = el.getBoundingClientRect();
+  return { top: r.top - AIRE, left: r.left - AIRE, width: r.width + 2 * AIRE, height: r.height + 2 * AIRE };
+}
+
 export function Tutorial() {
   const pathname = usePathname();
+  const router = useRouter();
   const abierto = useSyncExternalStore(suscribirTutorial, tutorialAbierto, () => false);
   const dialogo = useRef<HTMLDialogElement>(null);
-  const pista = useRef<HTMLDivElement>(null);
+  const globo = useRef<HTMLDivElement>(null);
   const siguiente = useRef<HTMLButtonElement>(null);
+  const objetivo = useRef<HTMLElement | null>(null);
+  /** Hacia dónde se va: un paso que se salta (`siNoEsta: "saltar"`) sigue en esa dirección. */
+  const direccion = useRef<1 | -1>(1);
   const [paso, setPaso] = useState(0);
+  // La medida lleva el paso al que pertenece: al cambiar de paso, la vieja deja
+  // de valer sola (sin vaciarla a mano).
+  const [medida, setMedida] = useState<{ paso: number; caja: Caja | null }>({ paso: -1, caja: null });
+  const [topGlobo, setTopGlobo] = useState<number | null>(null);
+  const caja = medida.paso === paso ? medida.caja : null;
+  const buscando = medida.paso !== paso;
+
+  const p = RECORRIDO[paso];
+  const ultimo = paso === TOTAL - 1;
 
   // La primera vez, al entrar. Solo al montar el shell: navegar entre
   // pestañas no lo vuelve a comprobar.
@@ -116,17 +99,14 @@ export function Tutorial() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // El estado manda sobre el `<dialog>`.
+  // El estado manda sobre el `<dialog>`. Abrir es empezar por el principio.
   useEffect(() => {
     const d = dialogo.current;
     if (!d) return;
     if (abierto && !d.open) {
+      direccion.current = 1;
       setPaso(0);
-      pista.current?.scrollTo({ left: 0 });
       d.showModal();
-      // El foco, en «Siguiente» y no en «Saltar» (el primero del DOM): lo
-      // normal es avanzar, y Enter no debería saltarse el tutorial.
-      siguiente.current?.focus();
     } else if (!abierto && d.open) {
       d.close();
     }
@@ -143,172 +123,156 @@ export function Tutorial() {
     return () => d.removeEventListener("close", alCerrar);
   }, []);
 
-  const ir = useCallback((i: number) => {
-    const p = pista.current;
-    setPaso(i);
-    p?.scrollTo({ left: i * p.clientWidth, behavior: sinMovimiento() ? "auto" : "smooth" });
+  // Cada paso: a su pantalla, y a buscar su elemento.
+  useEffect(() => {
+    if (!abierto) return;
+    objetivo.current = null;
+    if (pathname !== p.ruta) {
+      router.push(p.ruta);
+      return; // el efecto vuelve a correr con la ruta nueva
+    }
+    let vivo = true;
+    const hasta = Date.now() + (p.siNoEsta === "saltar" ? ESPERA_SALTABLE_MS : ESPERA_MS);
+    const intentar = () => {
+      if (!vivo) return;
+      const el = buscar(p.ancla);
+      if (el) {
+        objetivo.current = el;
+        el.scrollIntoView({ block: "center", behavior: sinMovimiento() ? "auto" : "smooth" });
+        // Tras el desplazamiento (suave: ~300 ms), se mide.
+        window.setTimeout(() => vivo && setMedida({ paso, caja: cajaDe(el) }), sinMovimiento() ? 0 : 350);
+      } else if (Date.now() < hasta) {
+        window.setTimeout(intentar, 120);
+      } else if (p.siNoEsta === "saltar" && paso + direccion.current >= 0 && paso + direccion.current < TOTAL) {
+        setPaso(paso + direccion.current); // no existe ahora: al siguiente en la misma dirección
+      } else {
+        setMedida({ paso, caja: null }); // sin elemento: el globo sale abajo, sin foco
+      }
+    };
+    window.setTimeout(intentar, 0);
+    return () => {
+      vivo = false;
+    };
+  }, [abierto, paso, pathname, p.ruta, p.ancla, p.siNoEsta, router]);
+
+  // Si la ventana cambia (girar el móvil, el teclado), se vuelve a medir.
+  useEffect(() => {
+    if (!abierto) return;
+    const medir = () => {
+      const el = objetivo.current;
+      if (el) setMedida((m) => ({ ...m, caja: cajaDe(el) }));
+    };
+    window.addEventListener("resize", medir);
+    window.addEventListener("scroll", medir, true);
+    return () => {
+      window.removeEventListener("resize", medir);
+      window.removeEventListener("scroll", medir, true);
+    };
+  }, [abierto]);
+
+  // El globo, debajo del elemento si cabe; si no, encima; sin elemento, abajo del todo.
+  useLayoutEffect(() => {
+    const g = globo.current;
+    if (!g || !caja) {
+      setTopGlobo(null);
+      return;
+    }
+    const alto = g.offsetHeight;
+    const vh = window.innerHeight;
+    const debajo = caja.top + caja.height + MARGEN;
+    const encima = caja.top - MARGEN - alto;
+    setTopGlobo(
+      debajo + alto <= vh - MARGEN ? debajo : encima >= MARGEN ? encima : Math.max(MARGEN, vh - alto - MARGEN),
+    );
+  }, [caja, paso]);
+
+  // El foco, en «Siguiente» en cuanto el paso está listo.
+  useEffect(() => {
+    if (abierto && !buscando) siguiente.current?.focus({ preventScroll: true });
+  }, [abierto, buscando, paso]);
+
+  const avanzar = useCallback(() => {
+    if (ultimo) {
+      cerrarTutorial();
+      router.push("/");
+    } else {
+      direccion.current = 1;
+      setPaso((n) => Math.min(n + 1, TOTAL - 1));
+    }
+  }, [ultimo, router]);
+
+  const retroceder = useCallback(() => {
+    direccion.current = -1;
+    setPaso((n) => Math.max(n - 1, 0));
   }, []);
 
-  // El dedo también pasa diapositivas: el paso sale de dónde se ha quedado la pista.
-  const alDeslizar = useCallback(() => {
-    const p = pista.current;
-    if (!p || p.clientWidth === 0) return;
-    const i = Math.round(p.scrollLeft / p.clientWidth);
-    setPaso((antes) => (antes === i ? antes : Math.min(Math.max(i, 0), TOTAL - 1)));
-  }, []);
-
-  const ultimo = paso === TOTAL - 1;
+  const alTeclear = (e: React.KeyboardEvent) => {
+    if (e.key === "ArrowRight") {
+      e.preventDefault();
+      avanzar();
+    } else if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      retroceder();
+    }
+  };
 
   return (
-    <dialog ref={dialogo} className={styles.dialogo} aria-label="Bienvenida a la app">
-      <div className={styles.marco}>
-        <div className={styles.cabecera}>
-          <span className={styles.contador} aria-live="polite" aria-atomic="true">
-            <span className="sr-only">Paso </span>
-            {paso + 1} de {TOTAL}
-            <span className="sr-only">: {DIAPOSITIVAS[paso].titulo}</span>
-          </span>
-          {!ultimo && (
-            <button type="button" className={styles.saltar} onClick={cerrarTutorial}>
-              Saltar
-            </button>
+    <dialog
+      ref={dialogo}
+      className={styles.dialogo}
+      aria-labelledby="tutorial-titulo"
+      aria-describedby="tutorial-texto"
+      onKeyDown={alTeclear}
+    >
+      {abierto ? (
+        <>
+          {caja ? (
+            <div
+              className={styles.foco}
+              style={{ top: caja.top, left: caja.left, width: caja.width, height: caja.height }}
+              aria-hidden
+            />
+          ) : (
+            <div className={styles.velo} aria-hidden />
           )}
-        </div>
 
-        <div ref={pista} className={styles.pista} onScroll={alDeslizar}>
-          {DIAPOSITIVAS.map((d, i) => (
-            <section key={d.kicker} className={styles.diapositiva} aria-hidden={i !== paso} aria-label={d.titulo}>
-              <div className={styles.dibujo}>{d.dibujo}</div>
-              <p className={styles.kicker}>{d.kicker}</p>
-              <h2 className={styles.titulo}>{d.titulo}</h2>
-              <p className={styles.texto}>{d.texto}</p>
-              {i === 1 && <Leyenda />}
-            </section>
-          ))}
-        </div>
-
-        <div className={styles.pie}>
-          <div className={styles.puntos} aria-hidden>
-            {DIAPOSITIVAS.map((d, i) => (
-              <span key={d.kicker} className={i === paso ? styles.puntoOn : styles.punto} />
-            ))}
-          </div>
-          <button
-            type="button"
-            className={styles.siguiente}
-            ref={siguiente}
-            onClick={() => (ultimo ? cerrarTutorial() : ir(paso + 1))}
+          <div
+            ref={globo}
+            className={styles.globo}
+            style={topGlobo != null ? { top: topGlobo } : { bottom: "calc(env(safe-area-inset-bottom, 0px) + 24px)" }}
+            data-buscando={buscando || undefined}
           >
-            {ultimo ? "Empezar" : "Siguiente"}
-            {!ultimo && <ArrowRight className="size-4" aria-hidden />}
-          </button>
-        </div>
-      </div>
+            <div className={styles.cabecera}>
+              <span className={styles.contador} aria-live="polite" aria-atomic="true">
+                {paso + 1} de {TOTAL}
+              </span>
+              <button type="button" className={styles.saltar} onClick={cerrarTutorial}>
+                Saltar
+              </button>
+            </div>
+            <h2 id="tutorial-titulo" className={styles.titulo}>
+              {p.titulo}
+            </h2>
+            <p id="tutorial-texto" className={styles.texto}>
+              {p.texto}
+            </p>
+            <div className={styles.pie}>
+              {paso > 0 ? (
+                <button type="button" className={styles.atras} onClick={retroceder}>
+                  <ArrowLeft className="size-4" aria-hidden />
+                  Atrás
+                </button>
+              ) : (
+                <span />
+              )}
+              <button ref={siguiente} type="button" className={styles.siguiente} onClick={avanzar}>
+                {ultimo ? "Terminar" : "Siguiente"}
+                {!ultimo && <ArrowRight className="size-4" aria-hidden />}
+              </button>
+            </div>
+          </div>
+        </>
+      ) : null}
     </dialog>
-  );
-}
-
-/* ─────────────────────────────────────────────────────────────  Dibujos */
-
-const S = {
-  superficie: { fill: "var(--color-surface)", stroke: "var(--color-border)" },
-  tenue: { fill: "var(--color-surface-2)" },
-  linea: { fill: "var(--color-border)" },
-  tinta: { fill: "var(--color-brand-solid)" },
-  texto: { fill: "var(--color-fg)" },
-} as const;
-
-/** Una tarjeta de «Hoy» en pequeño: título, la estructura y el botón de tinta. */
-function DibujoHoy() {
-  return (
-    <svg viewBox="0 0 240 150" className={styles.svg} aria-hidden>
-      <rect x="20" y="8" width="200" height="134" rx="12" style={S.superficie} />
-      <rect x="36" y="24" width="56" height="7" rx="3.5" style={{ fill: "var(--color-success)" }} />
-      <rect x="36" y="40" width="120" height="12" rx="4" style={S.texto} />
-      <rect x="36" y="62" width="80" height="6" rx="3" style={S.linea} />
-      <rect x="36" y="74" width="96" height="6" rx="3" style={S.linea} />
-      <rect x="36" y="86" width="64" height="6" rx="3" style={S.linea} />
-      <rect x="36" y="106" width="118" height="24" rx="7" style={S.tinta} />
-      <path d="M78 118l4 4 8-8" fill="none" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ stroke: "var(--color-brand-fg)" }} />
-      <rect x="96" y="115" width="44" height="6" rx="3" style={{ fill: "var(--color-brand-fg)" }} />
-      <rect x="162" y="106" width="42" height="24" rx="7" style={{ ...S.superficie, fill: "transparent" }} />
-    </svg>
-  );
-}
-
-const SEMANA_DIBUJO = ["ok", "ok", null, "partial", "ok", "missed", "off"] as const;
-
-/** Una semana del calendario: siete días con el color de su cumplimiento. */
-function DibujoCalendario() {
-  return (
-    <svg viewBox="0 0 240 150" className={styles.svg} aria-hidden>
-      <rect x="10" y="18" width="220" height="114" rx="12" style={S.superficie} />
-      {SEMANA_DIBUJO.map((k, i) => {
-        const x = 22 + i * 30;
-        return (
-          <g key={i}>
-            <rect x={x} y="32" width="18" height="6" rx="3" style={S.linea} />
-            <rect x={x} y="48" width="18" height="70" rx="6" style={S.tenue} />
-            {k && (
-              <rect
-                x={x + 5}
-                y={k === "missed" ? 92 : k === "partial" ? 76 : 62}
-                width="8"
-                height={k === "missed" ? 18 : k === "partial" ? 34 : 48}
-                rx="4"
-                style={{ fill: COMPLIANCE_SWATCH[k].color }}
-              />
-            )}
-          </g>
-        );
-      })}
-    </svg>
-  );
-}
-
-/** Del calendario al reloj pasando por intervals.icu, con iconos sueltos. */
-function DibujoReloj() {
-  return (
-    <div className={styles.cadena} aria-hidden>
-      <CalendarDays className={styles.cadenaIcono} strokeWidth={1.5} />
-      <ChevronRight className={styles.cadenaFlecha} />
-      <span className={styles.cadenaEtiqueta}>intervals.icu</span>
-      <ChevronRight className={styles.cadenaFlecha} />
-      <Watch className={styles.cadenaIcono} strokeWidth={1.5} />
-    </div>
-  );
-}
-
-/** La lista de Perfil en pequeño: lo que hay detrás de la pestaña. */
-function DibujoPerfil() {
-  const filas = [
-    { icono: Target, texto: "Objetivos" },
-    { icono: CalendarRange, texto: "Disponibilidad" },
-    { icono: Settings, texto: "Ajustes" },
-  ];
-  return (
-    <div className={styles.lista} aria-hidden>
-      {filas.map(({ icono: Icono, texto }) => (
-        <div key={texto} className={styles.fila}>
-          <Icono className="size-4 shrink-0" />
-          <span>{texto}</span>
-          <ChevronRight className="ml-auto size-3.5 shrink-0" />
-        </div>
-      ))}
-    </div>
-  );
-}
-
-/** Los cuatro colores que importan, dichos con palabras (el color nunca va solo). */
-function Leyenda() {
-  return (
-    <ul className={styles.leyenda}>
-      {(["ok", "partial", "off", "missed"] as const).map((k) => (
-        <li key={k}>
-          <span className={styles.leyendaPunto} style={{ background: COMPLIANCE_SWATCH[k].color }} aria-hidden />
-          {COMPLIANCE_SWATCH[k].label}
-        </li>
-      ))}
-    </ul>
   );
 }

@@ -117,15 +117,19 @@ function FilaDeCuenta({
   icono: Icono,
   titulo,
   detalle,
+  tour,
 }: {
   href: string;
   icono: LucideIcon;
   titulo: string;
   detalle: string;
+  /** Su ancla en el recorrido del tutorial (`components/bienvenida/recorrido.ts`). */
+  tour?: string;
 }) {
   return (
     <Link
       href={href}
+      data-tour={tour}
       className="flex min-h-12 items-center gap-3 px-4 py-3 transition-colors duration-200 hover:bg-[color:var(--color-surface-2)]"
     >
       <span className="shrink-0 text-[color:var(--color-fg-subtle)]">
@@ -308,7 +312,10 @@ export default async function PerfilPage() {
           como `/ajustes`. Eran tres tarjetas sueltas en un `<Deck>`; en
           escritorio la lista se queda a 2/3 del lienzo para no estirar una
           fila de una línea a 1136px. */}
-      <div className="overflow-hidden rounded-xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)] [&>*+*]:border-t [&>*+*]:border-[color:var(--color-border-subtle)] lg:max-w-[calc((100%-16px)*2/3)]">
+      <div
+        data-tour="perfil-plan"
+        className="overflow-hidden rounded-xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)] [&>*+*]:border-t [&>*+*]:border-[color:var(--color-border-subtle)] lg:max-w-[calc((100%-16px)*2/3)]"
+      >
         <Tarjeta
           href="/ajustes/disponibilidad"
           icono={CalendarRange}
@@ -359,12 +366,14 @@ export default async function PerfilPage() {
               pantallas sin un solo enlace en el teléfono. */}
           <FilaDeCuenta
             href="/donde-entrenar"
+            tour="perfil-donde-entrenar"
             icono={MapPin}
             titulo="Dónde entrenar"
             detalle="Rutas, tramos, piscinas y pistas"
           />
           <FilaDeCuenta
             href="/integraciones"
+            tour="perfil-integraciones"
             icono={Plug}
             titulo="Integraciones"
             detalle="Tu reloj e intervals.icu"

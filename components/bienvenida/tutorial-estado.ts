@@ -12,16 +12,19 @@
  */
 
 /**
- * APAGADO (25-oct, decisión del dueño). La versión de cuatro pantallas se
- * queda como borrador: lo que se quiere es un tutorial que NAVEGUE por todas
- * las pantallas de la app enseñando cada cosa, y que se vaya ampliando a
- * medida que se programa. Hasta tenerlo, ni sale al entrar ni hay «Ver el
- * tutorial» en Ajustes, y los avisos de «Hoy» no lo esperan. Ver
- * `docs/PENDIENTES.md`.
+ * ENCENDIDO el 26-oct-2026, ya como recorrido por todas las pantallas
+ * (`recorrido.ts`). Estuvo apagado desde el 25-oct mientras era un borrador de
+ * cuatro diapositivas. Apagarlo quita a la vez la salida al entrar, la fila
+ * «Ver el tutorial» de Ajustes y la espera de los avisos de «Hoy».
  */
-export const TUTORIAL_ACTIVO = false;
+export const TUTORIAL_ACTIVO = true;
 
-export const CLAVE_TUTORIAL_VISTO = "entrenos:tutorial-visto:v1";
+/**
+ * `:v2` desde el recorrido (26-oct-2026): quien vio el borrador de cuatro
+ * diapositivas (`:v1`) también ve este. Subirla es la forma de volver a
+ * enseñarlo a todos cuando el recorrido cambie mucho.
+ */
+export const CLAVE_TUTORIAL_VISTO = "entrenos:tutorial-visto:v2";
 
 /**
  * Rutas en las que el tutorial NO sale aunque no lo haya visto. Hoy solo se

@@ -254,7 +254,7 @@ export function HoyScreen({
 
 function WeekCard({ view }: { view: HoyView }) {
   return (
-    <section className={styles.weekCard} aria-label="Resumen de la semana">
+    <section className={styles.weekCard} aria-label="Resumen de la semana" data-tour="hoy-semana">
       <div className={styles.weekTop}>
         <div className={styles.weekHeading}>
           <h2 className={styles.weekTitle}>Esta semana</h2>
@@ -482,6 +482,7 @@ function FocusBlock({
       )}
 
       <article
+        data-tour="hoy-entreno"
         className={styles.hero}
         style={
           { "--disc": disciplineColor(hero.discipline) } as React.CSSProperties
@@ -696,7 +697,7 @@ function RestDay({ view }: { view: HoyView }) {
         </div>
       )}
 
-      <section className={styles.restDay}>
+      <section className={styles.restDay} data-tour="hoy-entreno">
         <span className={styles.restIcon}>
           <Moon className="size-5" aria-hidden />
         </span>

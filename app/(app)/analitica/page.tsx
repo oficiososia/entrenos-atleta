@@ -417,7 +417,7 @@ export default async function AnaliticaPage({
       </Suspense>
 
       {/* Zone aggregates — fast, renders first */}
-      <section className="mb-6">
+      <section className="mb-6" data-tour="analitica-zonas">
         <h2 className="mb-3 text-[length:var(--fs-5)] font-semibold text-[color:var(--color-fg)]">
           Tiempo en zonas
         </h2>

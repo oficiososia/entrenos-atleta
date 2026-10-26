@@ -31,7 +31,7 @@ export function MandarAMiRelojHoy({ opciones }: { opciones: readonly OpcionManda
 
   return (
     <div className="flex flex-col items-start gap-1.5">
-      <Button type="button" variant="outline" size="lg" onClick={() => setAbierta(true)} aria-haspopup="dialog">
+      <Button type="button" variant="outline" size="lg" onClick={() => setAbierta(true)} aria-haspopup="dialog" data-tour="hoy-reloj">
         <Watch className="size-4" aria-hidden />
         Mandar a mi reloj
       </Button>

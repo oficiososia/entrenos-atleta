@@ -3,20 +3,13 @@
 Lo que está decidido pero sin hacer, o hecho a medias a propósito. Cada punto
 dice dónde está el código y qué falta. Se actualiza al cerrar cada cosa.
 
-## Tutorial que recorre la app (APAGADO hasta terminarlo)
+## Tutorial: encendido el 26-oct como recorrido
 
-- **Qué hay:** una bienvenida de cuatro pantallas (`components/bienvenida/`),
-  con la marca de «ya visto» en `localStorage` y la fila «Ver el tutorial» en
-  Ajustes. Funciona, pero está **apagada** con `TUTORIAL_ACTIVO = false`
-  (`components/bienvenida/tutorial-estado.ts`): ni sale al entrar ni se ve la
-  fila, y los avisos de «Hoy» no la esperan.
-- **Qué se quiere (dueño, 25-oct):** un tutorial que **navegue por todas las
-  pantallas** (Hoy, Calendario, Analítica, Coach, Perfil y lo que cuelga de
-  él), señalando en cada una lo que hay, y que **se vaya ampliando conforme se
-  programa** cada parte nueva.
-- **Para encenderlo:** rehacerlo como recorrido guiado sobre las pantallas
-  reales, subir la clave `CLAVE_TUTORIAL_VISTO` a `:v2` (para que lo vean
-  también quienes vieron el borrador) y poner `TUTORIAL_ACTIVO = true`.
+Recorre Hoy, Calendario, Analítica, Coach, Perfil y Ajustes sobre las
+pantallas de verdad (`components/bienvenida/recorrido.ts`). **Al programar una
+pantalla nueva, añadir su paso ahí** y su `data-tour` en el elemento; el test
+`recorrido.test.ts` falla si un ancla desaparece. Subir `CLAVE_TUTORIAL_VISTO`
+(hoy `:v2`) vuelve a enseñarlo a todos cuando cambie mucho.
 
 ## «Dónde entrenar»: hecho el 26-oct, y lo que queda
 

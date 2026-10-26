@@ -1,6 +1,7 @@
-import { test as setup, chromium } from "@playwright/test";
+import { test as setup, chromium, type BrowserContext } from "@playwright/test";
 import { promises as fs } from "node:fs";
 
+import { CLAVE_TUTORIAL_VISTO } from "../components/bienvenida/tutorial-estado";
 import {
   AUTH_DIR,
   BASE_URL,
@@ -106,6 +107,7 @@ async function probeStorageState(): Promise<ProbeResult> {
       storageState: STORAGE_STATE,
       baseURL: BASE_URL,
     });
+    await tutorialYaVisto(context);
     const page = await context.newPage();
 
     let finalUrl: string | null = null;
@@ -171,6 +173,23 @@ async function probeStorageState(): Promise<ProbeResult> {
   } finally {
     await browser.close();
   }
+}
+
+/**
+ * El tutorial (`components/bienvenida/`) sale la primera vez que se entra y se
+ * pone encima de todo. En la sesión de pruebas se da por visto ANTES de que
+ * cargue la app, y viaja en el storageState con la cookie: así ninguna prueba
+ * se lo encuentra tapando la pantalla. La del propio tutorial lo borra para
+ * verlo.
+ */
+async function tutorialYaVisto(context: BrowserContext): Promise<void> {
+  await context.addInitScript((clave) => {
+    try {
+      window.localStorage.setItem(clave, "e2e");
+    } catch {
+      /* sin almacenamiento: la prueba lo verá */
+    }
+  }, CLAVE_TUTORIAL_VISTO);
 }
 
 setup("authenticate", async ({ page }) => {
@@ -239,6 +258,7 @@ setup("authenticate", async ({ page }) => {
   // ── 3) Intentar re-login con las credenciales de la cuenta ────────────────
   console.log(`[auth.setup] Intentando re-login como ${creds.email}…`);
 
+  await tutorialYaVisto(page.context());
   await page.goto("/login");
 
   // Esperar a que el formulario de login esté disponible.
