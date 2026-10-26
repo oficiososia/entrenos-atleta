@@ -60,7 +60,8 @@ import {
   isValidStructure,
   type WorkoutStructure,
 } from "@/lib/workouts/structure";
-import { DetalleDelRecorrido } from "@/components/actividades/detalle-del-recorrido";
+import { DetalleDelRecorrido, hayDetalleDelRecorrido } from "@/components/actividades/detalle-del-recorrido";
+import { MapaDelRecorrido } from "@/components/actividades/mapa-del-recorrido";
 import {
   AvisoSoloTrainingPeaks,
   hayNotasDeTrainingPeaks,
@@ -284,8 +285,10 @@ export default async function ActivityDetailPage({
   const hasStreams = !!detail?.streams;
   const hasZonesTab = hasHrZones || hasPowerZones || hasStreams;
 
-  const hasRecorridoTab =
-    !!datos.detalle || datos.marcas.distancia.length > 0 || datos.marcas.potencia.length > 0 || !!datos.clima;
+  // El mapa va arriba y fuera de las pestañas: la de «Recorrido» solo existe si
+  // hay algo más (altitud, parciales, vueltas, largos, marcas o clima).
+  const traza = datos.detalle?.traza ?? null;
+  const hasRecorridoTab = hayDetalleDelRecorrido(datos);
 
   const orderByDiscipline: TabKey[] = ["resumen", "recorrido", "zonas"];
 
@@ -422,6 +425,13 @@ export default async function ActivityDetailPage({
             </p>
           )}
         </Card>
+
+        {/* EL MAPA — lo primero tras la cabecera, como en intervals.icu: fuera
+            de las pestañas, visible siempre. Sin GPS no hay traza y no sale
+            nada (ni hueco). */}
+        {traza && (
+          <MapaDelRecorrido traza={traza} disciplina={cfg.discipline} className="mb-6" />
+        )}
 
         {/* Tabs (solo mobile / < lg).
 
@@ -602,8 +612,9 @@ export default async function ActivityDetailPage({
           </div>
         )}
 
-        {/* EL RECORRIDO → tab «Recorrido» («Largos» en natación): mapa, altitud,
-            clima, marcas, parciales, vueltas y largos; lo que no hay no sale. */}
+        {/* EL RECORRIDO → tab «Recorrido» («Largos» en natación): altitud,
+            clima, marcas, parciales, vueltas y largos; lo que no hay no sale.
+            El mapa no: va arriba, fuera de las pestañas. */}
         {hasRecorridoTab && (
           <div className={cn("mb-6", tabClass("recorrido"))}>
             <DetalleDelRecorrido datos={datos} disciplina={cfg.discipline} />

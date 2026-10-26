@@ -46,8 +46,13 @@ vi.mock("@/components/actividades/compliance-ribbon", () => ({
 vi.mock("@/components/actividades/auto-intervals-list", () => ({
   AutoIntervalsList: () => createElement("div", { "data-pieza": "intervalos" }),
 }));
-vi.mock("@/components/actividades/detalle-del-recorrido", () => ({
+// `hayDetalleDelRecorrido` es la de verdad: decide si existe la pestaña.
+vi.mock("@/components/actividades/detalle-del-recorrido", async (original) => ({
+  ...(await original<typeof import("@/components/actividades/detalle-del-recorrido")>()),
   DetalleDelRecorrido: () => createElement("div", { "data-pieza": "recorrido" }),
+}));
+vi.mock("@/components/actividades/mapa-del-recorrido", () => ({
+  MapaDelRecorrido: () => createElement("div", { "data-pieza": "mapa" }),
 }));
 // Lo reconstruido de la serie: aquí se finge (sus cuentas tienen sus propios tests).
 const { leerDetalleCompleto } = vi.hoisted(() => ({
@@ -155,7 +160,7 @@ describe("detalle de una actividad que solo llega por TrainingPeaks", () => {
     const out = await pintar(ID_TP);
 
     expect(out).toContain("Esta sesión llega solo desde TrainingPeaks");
-    for (const pieza of ["grafica", "zonas", "recorrido", "intervalos"]) {
+    for (const pieza of ["grafica", "zonas", "recorrido", "intervalos", "mapa"]) {
       expect(out).not.toContain(`data-pieza="${pieza}"`);
     }
   });
@@ -224,6 +229,63 @@ describe("detalle de una actividad de intervals.icu", () => {
     devolver([filaIcu()], [filaTp()], ID_TP);
 
     await expect(pintar(ID_TP)).rejects.toThrow(`NEXT_REDIRECT /actividades/${ID_ICU}`);
+  });
+});
+
+describe("el mapa del recorrido", () => {
+  const detalle = (over: Record<string, unknown> = {}) => ({
+    v: 1,
+    salida: { instante: null, lat: null, lng: null },
+    traza: "_p~iF~ps|U_ulLnnqC_mqNvxq`@",
+    altitud: null,
+    parciales: null,
+    vueltas: null,
+    largos: null,
+    piscina_m: null,
+    ...over,
+  });
+
+  it("con GPS va lo primero tras la cabecera, antes de las cifras y fuera de las pestañas", async () => {
+    devolver([filaIcu()], [], ID_ICU);
+    leerDetalleCompleto.mockResolvedValueOnce({ detalle: detalle(), marcas: { distancia: [], potencia: [] }, clima: null } as never);
+
+    const out = await pintar(ID_ICU);
+
+    expect(out).toContain('data-pieza="mapa"');
+    expect(out.indexOf('data-pieza="mapa"')).toBeLessThan(out.indexOf("Distancia"));
+    expect(out.indexOf('data-pieza="mapa"')).toBeGreaterThan(out.indexOf("Fondo con rampas"));
+  });
+
+  it("si la traza es lo único, no hay pestaña «Recorrido» vacía", async () => {
+    devolver([filaIcu()], [], ID_ICU);
+    leerDetalleCompleto.mockResolvedValueOnce({ detalle: detalle(), marcas: { distancia: [], potencia: [] }, clima: null } as never);
+
+    const out = await pintar(ID_ICU);
+
+    expect(out).not.toContain("?tab=recorrido");
+    expect(out).not.toContain('data-pieza="recorrido"');
+  });
+
+  it("con parciales, la pestaña «Recorrido» sigue con ellos", async () => {
+    devolver([filaIcu()], [], ID_ICU);
+    const parciales = { cada_m: 5000, tramos: [] };
+    leerDetalleCompleto.mockResolvedValueOnce({ detalle: detalle({ parciales }), marcas: { distancia: [], potencia: [] }, clima: null } as never);
+
+    const out = await pintar(ID_ICU);
+
+    expect(out).toContain("?tab=recorrido");
+    expect(out).toContain('data-pieza="recorrido"');
+    expect(out).toContain('data-pieza="mapa"');
+  });
+
+  it("sin GPS no hay mapa (ni hueco)", async () => {
+    devolver([filaIcu()], [], ID_ICU);
+    const parciales = { cada_m: 5000, tramos: [] };
+    leerDetalleCompleto.mockResolvedValueOnce({ detalle: detalle({ traza: null, parciales }), marcas: { distancia: [], potencia: [] }, clima: null } as never);
+
+    const out = await pintar(ID_ICU);
+
+    expect(out).not.toContain('data-pieza="mapa"');
   });
 });
 
