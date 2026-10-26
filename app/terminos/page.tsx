@@ -8,6 +8,7 @@ import {
   CONTACTO_DATOS as CONTACTO,
   OPERADOR_MARCA,
   OPERADOR_NOMBRE,
+  RESPONSABLE_NOMBRE,
 } from "@/lib/legal/titular";
 
 /**
@@ -52,16 +53,17 @@ export default function TerminosPage() {
 
           <Seccion n={1} titulo="Qué es Entrenos y quién lo presta">
             <p>
-              Entrenos es una plataforma de entrenamiento de triatlón con dos
-              aplicaciones: la del entrenador, donde planifica, y la del atleta, donde
-              se ven los entrenos y se recoge lo que se hace. Su objetivo es ayudar al
-              entrenador a sacar más rendimiento del entrenamiento de sus atletas, con
-              métricas más completas que las de las aplicaciones habituales. La prestan{" "}
-              <strong>{OPERADOR_NOMBRE}</strong> ({OPERADOR_MARCA}). Contacto:{" "}
-              <strong>{CONTACTO}</strong>.
+              Entrenos es la plataforma con la que{" "}
+              <strong>{RESPONSABLE_NOMBRE}</strong> entrena a sus atletas de triatlón.
+              Tiene dos aplicaciones: la suya, donde planifica, y la del atleta, donde
+              se ven los entrenos y se recoge lo que se hace. Su objetivo es ayudarle a
+              sacar más rendimiento del entrenamiento de sus atletas, con métricas más
+              completas que las de las aplicaciones habituales. La desarrollan y la
+              mantienen <strong>{OPERADOR_NOMBRE}</strong> ({OPERADOR_MARCA}) por
+              encargo suyo. Contacto: <strong>{CONTACTO}</strong>.
             </p>
             <p>
-              Hoy es <strong>gratuita y sin ánimo de lucro</strong>. Si algún día
+              No se comercializa: es <strong>gratuita y sin ánimo de lucro</strong>. Si algún día
               dejara de serlo, se avisará antes y nadie tendrá que pagar nada que no
               haya aceptado.
             </p>
@@ -77,8 +79,7 @@ export default function TerminosPage() {
 
           <Seccion n={2} titulo="Quién puede usarla">
             <p>
-              Los entrenadores a los que se les da acceso y los atletas a los que su
-              entrenador invita. Si tienes menos de 14 años, necesitas que tu madre,
+              {RESPONSABLE_NOMBRE} y los atletas a los que él invita. Si tienes menos de 14 años, necesitas que tu madre,
               padre o tutor acepte estos términos y los consentimientos por ti.
             </p>
             <p>
@@ -125,8 +126,8 @@ export default function TerminosPage() {
             <p>
               Tus datos son tuyos. Los planes, sesiones y la biblioteca de entrenos son
               de tu entrenador: puedes usarlos para entrenar, no para copiarlos ni
-              distribuirlos. La plataforma, su código y su marca son de{" "}
-              {OPERADOR_NOMBRE}, sus titulares.
+              distribuirlos. La aplicación, su código y su marca son de{" "}
+              {OPERADOR_NOMBRE}, que la desarrollan.
             </p>
           </Seccion>
 

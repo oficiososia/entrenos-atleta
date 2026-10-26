@@ -155,15 +155,13 @@ export default function PrivacidadPage() {
         </header>
 
         <p className="text-sm leading-relaxed text-[color:var(--color-fg-muted)]">
-          Entrenos es una plataforma de entrenamiento de triatlón con dos
-          aplicaciones: una que usa tu entrenador para planificar tu temporada y
-          esta, la tuya, donde ves tus entrenos y se recoge lo que haces. Su objetivo
-          es ayudar a tu entrenador a sacar más rendimiento de tu entrenamiento, con
+          Entrenos es la plataforma con la que tu entrenador,{" "}
+          <strong>{RESPONSABLE_NOMBRE}</strong>, planifica y sigue tu entrenamiento
+          de triatlón. Tiene dos aplicaciones: la suya, donde planifica tu temporada,
+          y esta, la tuya, donde ves tus entrenos y se recoge lo que haces. Su
+          objetivo es ayudarle a sacar más rendimiento de tu entrenamiento, con
           métricas más completas que las de las aplicaciones habituales. Esta
-          política vale para las dos. Si eres entrenador, de ti se tratan tu
-          nombre, tu correo y lo que escribes en la plataforma, con los mismos
-          proveedores y derechos que se describen aquí. El uso de las dos
-          aplicaciones se rige por los{" "}
+          política vale para las dos, y su uso se rige por los{" "}
           <Link href="/terminos" className="underline underline-offset-2">
             términos de uso
           </Link>
@@ -177,11 +175,12 @@ export default function PrivacidadPage() {
             con tus datos, escribe a <strong>{CONTACTO}</strong>.
           </p>
           <p>
-            La plataforma la operan <strong>{OPERADOR_NOMBRE}</strong> ({OPERADOR_MARCA}),
-            que tratan los datos por encargo de tu entrenador, solo para prestarle este
-            servicio y con un contrato de encargo del tratamiento firmado con él. Hoy
-            Entrenos es <strong>gratuito y sin ánimo de lucro</strong>: nadie paga
-            por usarlo y tus datos no se usan para ganar dinero.
+            La aplicación la desarrollan y la mantienen{" "}
+            <strong>{OPERADOR_NOMBRE}</strong> ({OPERADOR_MARCA}) por encargo de tu
+            entrenador. Tratan los datos solo para que funcione, y con un contrato de
+            encargo del tratamiento firmado con él. Entrenos no se comercializa: es{" "}
+            <strong>gratuito y sin ánimo de lucro</strong>, nadie paga por usarlo y
+            tus datos no se usan para ganar dinero.
           </p>
         </Seccion>
 
