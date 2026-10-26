@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buscarFicha, enriquecer, parecidoNombre } from "./municipal";
+import { buscarFicha, enriquecer, enriquecerTodas, parecidoNombre } from "./municipal";
 import { mapearElemento } from "./overpass";
 import { etiquetaVaso, type Instalacion } from "./tipos";
 
@@ -109,5 +109,28 @@ describe("enriquecer — lo que ve el atleta", () => {
   it("la privada se queda tal cual, sin campos inventados", () => {
     const rica = enriquecer(BAHIA, LEIDO_EN);
     expect(rica).toEqual(BAHIA);
+  });
+});
+
+describe("enriquecerTodas — el mismo centro no sale dos veces", () => {
+  // Overpass devuelve el polideportivo con natación Y la piscina que OSM mapea
+  // dentro, sin nombre: los dos casan con la misma ficha («CDM Moscardó» salía
+  // dos veces, 26-oct-2026).
+  const MOSCARDO = osm(135515647, "Centro Deportivo Municipal Moscardó", 40.3879627, -3.7057985);
+  const SU_PISCINA = mapearElemento(
+    { type: "way", id: 999001, center: { lat: 40.38801, lon: -3.70575 }, tags: { leisure: "swimming_pool", access: "yes" } },
+    SOL,
+    LEIDO_EN,
+  )!;
+
+  it("dos del mismo tipo con la misma ficha del censo: queda una, con nombre", () => {
+    expect(buscarFicha(SU_PISCINA)?.centro.pk).toBe(buscarFicha(MOSCARDO)?.centro.pk);
+    const todas = enriquecerTodas([SU_PISCINA, MOSCARDO, LA_CEBADA], LEIDO_EN);
+    expect(todas.filter((i) => i.nombre?.includes("Moscardó"))).toHaveLength(1);
+    expect(todas).toHaveLength(2);
+  });
+
+  it("centros distintos, o sin ficha, se quedan todos", () => {
+    expect(enriquecerTodas([LA_CEBADA, CASA_DE_CAMPO, BAHIA], LEIDO_EN)).toHaveLength(3);
   });
 });

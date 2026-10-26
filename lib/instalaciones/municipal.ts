@@ -1,6 +1,6 @@
 import { distanciaHaversineM } from "@/lib/geo";
 
-import type { Instalacion, Vaso } from "./tipos";
+import { ordenarParaElAtleta, type Instalacion, type Vaso } from "./tipos";
 import { parsearEquipamiento } from "./texto-libre";
 import centrosMadrid from "./__fixtures__/madrid-polideportivos.json";
 
@@ -163,9 +163,28 @@ export function enriquecer(instalacion: Instalacion, leidoEn: string): Instalaci
   };
 }
 
+/**
+ * Enriquece todas y FUNDE las que resultan ser el mismo centro: dos del mismo
+ * tipo casadas con la misma ficha del censo. Pasa porque Overpass devuelve el
+ * polideportivo con natación Y la piscina que OSM mapea dentro, sin nombre: la
+ * piscina toma el nombre del censo y salían dos tarjetas iguales («CDM
+ * Moscardó» dos veces, visto en pantalla el 26-oct-2026). Queda la más útil
+ * (`ordenarParaElAtleta`: con nombre y vaso primero) y, a igualdad, la más
+ * cercana. Las de tipo distinto del mismo centro (su pista y su piscina) siguen
+ * siendo tarjetas distintas.
+ */
 export function enriquecerTodas(
   instalaciones: Instalacion[],
   leidoEn = new Date().toISOString(),
 ): Instalacion[] {
-  return instalaciones.map((i) => enriquecer(i, leidoEn));
+  const enriquecidas = ordenarParaElAtleta(instalaciones.map((i) => enriquecer(i, leidoEn)));
+  const vistas = new Set<string>();
+  return enriquecidas.filter((i) => {
+    const ficha = i.fuentes.find((f) => f.origen === "municipal")?.ref;
+    if (!ficha) return true;
+    const clave = `${i.tipo}|${ficha}`;
+    if (vistas.has(clave)) return false;
+    vistas.add(clave);
+    return true;
+  });
 }
