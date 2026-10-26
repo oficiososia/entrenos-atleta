@@ -36,6 +36,7 @@ import { HoyScreen } from "@/components/hoy/hoy-screen";
 import { HoySkeleton } from "@/components/hoy/hoy-skeleton";
 import { HoyEmpty } from "@/components/hoy/hoy-empty";
 import { HoyLoadError } from "@/components/hoy/hoy-load-error";
+import { TraerAlAbrir } from "@/components/hoy/traer-al-abrir";
 import { TuLesion } from "@/components/lesiones/tu-lesion";
 import { leerMiLesion, type MiLesionLeida } from "@/lib/lesiones/mi-lesion-queries";
 import { dolorPorSesion, lesionesParaElDolor, pideDolor } from "@/lib/lesiones/dolor-del-atleta";
@@ -79,9 +80,13 @@ export default async function HoyPage({
     rawDay && /^\d{4}-\d{2}-\d{2}$/.test(rawDay) ? rawDay : null;
 
   return (
-    <Suspense fallback={<HoySkeleton />}>
-      <HoyContent filterDate={filterDate} />
-    </Suspense>
+    <>
+      {/* Lo entrenado desde el cron, al abrir: si llega, «Hoy» se refresca solo. */}
+      <TraerAlAbrir />
+      <Suspense fallback={<HoySkeleton />}>
+        <HoyContent filterDate={filterDate} />
+      </Suspense>
+    </>
   );
 }
 

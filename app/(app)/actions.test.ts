@@ -16,9 +16,16 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
  */
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/lib/athlete/queries", () => ({ logAssignment: vi.fn() }));
+vi.mock("@/lib/athlete/queries", () => ({
+  logAssignment: vi.fn(),
+  estadoDeLaAsignacion: vi.fn(async () => supa.estado),
+}));
 vi.mock("@/lib/auth", () => ({ currentAthleteIdOrNull: vi.fn(async () => "ATLETA") }));
+const supa = vi.hoisted(() => ({ estado: "planned" as string }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn(async () => ({})) }));
+vi.mock("@/lib/intervals-icu/traer-al-momento-actions", () => ({
+  traerMisActividades: vi.fn(async () => ({ resultado: "al-dia" })),
+}));
 vi.mock("@/lib/lesiones/mi-lesion-escritura", () => ({
   guardarDolorDeSesion: vi.fn(),
   guardarMananaSiguiente: vi.fn(),
@@ -32,6 +39,7 @@ import {
 import { logAssignment } from "@/lib/athlete/queries";
 import { guardarDolorDeSesion, guardarMananaSiguiente } from "@/lib/lesiones/mi-lesion-escritura";
 import { revalidatePath } from "next/cache";
+import { traerMisActividades } from "@/lib/intervals-icu/traer-al-momento-actions";
 
 const ID = "11111111-2222-3333-4444-555555555555";
 
@@ -270,5 +278,39 @@ describe("saveMananaSiguiente", () => {
     expect(guardarMananaSiguiente).not.toHaveBeenCalled();
     vi.mocked(guardarMananaSiguiente).mockResolvedValue({ ok: false, error: "x" });
     expect((await saveMananaSiguiente(form({ id: ID, como_siempre: "si" }))).ok).toBe(false);
+  });
+});
+
+describe("updateAssignmentStatus · «Marcar hecho» trae antes de marcar", () => {
+  it("si su actividad llega y la casa con esta sesión, no se marca a mano", async () => {
+    vi.mocked(traerMisActividades).mockResolvedValueOnce({ resultado: "traidas", nuevas: 1 });
+    supa.estado = "completed";
+    const r = await updateAssignmentStatus(form({ id: ID, status: "completed" }));
+    expect(r).toEqual({ ok: true });
+    expect(traerMisActividades).toHaveBeenCalledWith(true);
+    expect(logAssignment).not.toHaveBeenCalled();
+    expect(revalidatePath).toHaveBeenCalledWith("/");
+  });
+
+  it("si llega pero no es de esta sesión, se marca a mano como siempre", async () => {
+    vi.mocked(traerMisActividades).mockResolvedValueOnce({ resultado: "traidas", nuevas: 1 });
+    supa.estado = "planned";
+    mockLog({ ok: true });
+    expect(await updateAssignmentStatus(form({ id: ID, status: "completed" }))).toEqual({ ok: true });
+    expect(logAssignment).toHaveBeenCalledWith(ID, { status: "completed" });
+  });
+
+  it("si la traída falla, se marca a mano", async () => {
+    vi.mocked(traerMisActividades).mockRejectedValueOnce(new Error("red"));
+    mockLog({ ok: true });
+    expect(await updateAssignmentStatus(form({ id: ID, status: "completed" }))).toEqual({ ok: true });
+    expect(logAssignment).toHaveBeenCalled();
+  });
+
+  it("omitir no trae nada", async () => {
+    vi.mocked(traerMisActividades).mockClear();
+    mockLog({ ok: true });
+    await updateAssignmentStatus(form({ id: ID, status: "skipped" }));
+    expect(traerMisActividades).not.toHaveBeenCalled();
   });
 });

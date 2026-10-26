@@ -654,3 +654,22 @@ export async function logAssignment(
   }
   return { ok: true };
 }
+
+/**
+ * El estado de UNA asignación suya (la RLS no deja ver las de otro). `null` si
+ * no se pudo leer. Lo usa «Marcar hecho» para saber si su actividad recién
+ * traída ya la dejó hecha (`app/(app)/actions.ts`).
+ */
+export async function estadoDeLaAsignacion(assignmentId: string): Promise<AssignmentStatus | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("workout_assignments")
+    .select("status")
+    .eq("id", assignmentId)
+    .maybeSingle();
+  if (error) {
+    console.error("[estadoDeLaAsignacion]", error.code ?? "");
+    return null;
+  }
+  return (data?.status as AssignmentStatus | undefined) ?? null;
+}
