@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { cn } from "@/lib/utils";
 import type { PmcPoint } from "@/lib/actividades/metrics";
+import { periodoDelDia, type PeriodoDeLesion } from "@/lib/lesiones/para-el-atleta";
 
 import styles from "./actividades.module.css";
 
@@ -76,6 +77,7 @@ export function PmcChart({
   className,
   windowDays,
   lastActivityDate,
+  lesiones,
 }: {
   points: PmcPoint[];
   /** Proyección PMC a futuro (TSS planeado de assignments). */
@@ -102,6 +104,8 @@ export function PmcChart({
    * fichero (`lib/actividades/metrics-sql.ts` / los `page.tsx` que llaman aquí).
    */
   lastActivityDate?: string | null;
+  /** Los tramos de su lesión por etapa (`periodosDeLesion`): una banda; al tocar un día, su lesión y etapa. */
+  lesiones?: readonly PeriodoDeLesion[];
 }) {
   const histN = points.length;
   const futN = forecast?.length ?? 0;
@@ -142,6 +146,19 @@ export function PmcChart({
   );
   const yTsbFor = (v: number) =>
     padT + innerH / 2 - (v / maxAbsTsb) * (innerH / 2);
+
+  // Los tramos de lesión, en índices de la serie (recortados a lo que se pinta).
+  const fechas = all.map((p) => p.date);
+  const bandas = (lesiones ?? []).flatMap((l) => {
+    const i0 = fechas.findIndex((f) => f >= l.desde);
+    if (i0 < 0) return [];
+    let i1 = n - 1;
+    if (l.hasta != null) {
+      const fuera = fechas.findIndex((f) => f > l.hasta!);
+      i1 = fuera < 0 ? n - 1 : fuera - 1;
+    }
+    return i1 >= i0 ? [{ l, i0, i1 }] : [];
+  });
 
   // X del separador "hoy": último punto histórico.
   const todayX = xFor(histN - 1);
@@ -345,6 +362,7 @@ export function PmcChart({
   const describedDay = all[describedIndex];
   const activeDay = activeIndex !== null ? all[activeIndex] : null;
   const activeIsFuture = activeIndex !== null && activeIndex >= histN;
+  const activeLesion = activeDay && lesiones ? periodoDelDia(lesiones, activeDay.date) : null;
 
   return (
     /* ESTA es la gráfica que peor lleva que la suelten, y por eso el techo de
@@ -465,6 +483,19 @@ export function PmcChart({
             opacity={0.04}
           />
         )}
+
+        {/* Los tramos de lesión: una banda por etapa (más marcada cuanto más aguda) y su tira arriba. */}
+        {bandas.map(({ l, i0, i1 }) => {
+          const x = Math.max(padL, xFor(i0) - xStep / 2);
+          const w = Math.max(1, Math.min(W - padR, xFor(i1) + xStep / 2) - x);
+          const op = l.etapa === "aguda" ? 0.16 : l.etapa === "controlada" ? 0.11 : 0.07;
+          return (
+            <g key={`l-${l.injuryId}-${l.desde}`} data-lesion-banda={l.etapa}>
+              <rect x={x} y={padT} width={w} height={innerH} fill="var(--color-lesion)" opacity={op} />
+              <rect x={x} y={padT} width={w} height={4} fill="var(--color-lesion)" opacity={0.85} />
+            </g>
+          );
+        })}
 
         {/* Barras TSS diarias (histórico + forecast plan en opacidad menor) */}
         {all.map((p, i) => {
@@ -714,6 +745,11 @@ export function PmcChart({
               </span>
             )}
           </div>
+          {activeLesion && (
+            <div className="mb-1 font-medium" style={{ color: "var(--color-lesion)" }}>
+              {activeLesion.zona} · {activeLesion.etapaEnPalabras}
+            </div>
+          )}
           <dl className="grid grid-cols-2 gap-x-3 gap-y-0.5 tabular-nums">
             <dt className="text-[color:var(--color-fg-muted)]">TSS</dt>
             <dd className="text-right font-medium text-[color:var(--color-fg)]">

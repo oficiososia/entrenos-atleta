@@ -103,6 +103,8 @@
   --color-warning: #f59e0b;
   --color-danger: #ef4444;
   --color-info: #3b82f6;
+  /* Los tramos de lesión sobre la PMC (el mismo violeta que `--carga-lesion` del entrenador). */
+  --color-lesion: light-dark(#7c3aed, #a78bfa);
 
   /* Tinta SOBRE un relleno de estado. Los cuatro son colores CLAROS, así que
    * el blanco encima falla WCAG AA en todos: verde 2.28:1, ámbar 2.15:1,

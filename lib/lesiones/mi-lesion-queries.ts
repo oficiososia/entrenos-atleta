@@ -9,6 +9,9 @@
  * la tabla, `sin-migracion` y la app sigue como antes (sin tarjeta ni campo de
  * dolor). Cualquier OTRO fallo es `error`: no se pinta como «sin lesión».
  *
+ * `leerPeriodosDeMiLesion`: los tramos de sus lesiones por etapa (también las
+ * de alta) para la banda de su PMC (`periodosDeLesion`, el espejo).
+ *
  * La llaman la página de inicio (`app/(app)/page.tsx`), el día del calendario
  * (`app/(app)/calendario/dia/[date]/page.tsx`) y la escritura del dolor
  * (`mi-lesion-escritura.ts`), siempre con el cliente de la sesión.
@@ -20,7 +23,15 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { isoOfUtc, parseIso } from "@/lib/athlete/agenda";
 import type { Database } from "@/lib/database.types";
 import { faltaLaMigracionDeLesiones } from "@/lib/lesiones/dolor-del-atleta";
-import { tarjetasDeLesiones, type MiEtapa, type MiLesion, type MiReporte, type TarjetaDeLesion } from "@/lib/lesiones/para-el-atleta";
+import {
+  periodosDeLesion,
+  tarjetasDeLesiones,
+  type MiEtapa,
+  type MiLesion,
+  type MiReporte,
+  type PeriodoDeLesion,
+  type TarjetaDeLesion,
+} from "@/lib/lesiones/para-el-atleta";
 
 export type ClienteLesiones = SupabaseClient<Database>;
 
@@ -86,4 +97,32 @@ export async function leerMiLesion(supabase: ClienteLesiones, athleteId: string,
     como_siempre: r.como_siempre,
   }));
   return { estado: "ok", tarjetas: tarjetasDeLesiones(abiertas, etapas, hoy), reportes };
+}
+
+/**
+ * Los tramos de sus lesiones por etapa, para la banda de su PMC. Fail-soft:
+ * sin la migración o si no se pueden leer, ninguno (es un dibujo encima de la
+ * curva, no un dato que falte de ella).
+ */
+export async function leerPeriodosDeMiLesion(supabase: ClienteLesiones, hoy: string): Promise<PeriodoDeLesion[]> {
+  const ls = await supabase.rpc("fn_mis_lesiones");
+  if (ls.error) {
+    if (!faltaLaMigracionDeLesiones(ls.error)) console.error("[leerPeriodosDeMiLesion] fn_mis_lesiones", ls.error);
+    return [];
+  }
+  const lesiones = (ls.data ?? []).map((l) => ({ id: l.id, body_zone: l.body_zone, side: l.side ?? null, status: l.status }));
+  if (lesiones.length === 0) return [];
+  const et = await supabase
+    .from("injury_stages")
+    .select("id, injury_id, orden, etapa, inicio_previsto, inicio_real, restrictions, solo_aviso, criterio_paso")
+    .in(
+      "injury_id",
+      lesiones.map((l) => l.id),
+    );
+  if (et.error) {
+    if (!faltaLaMigracionDeLesiones(et.error)) console.error("[leerPeriodosDeMiLesion] injury_stages", et.error);
+    return [];
+  }
+  const etapas: MiEtapa[] = (et.data ?? []).map((e) => ({ ...e, restrictions: e.restrictions ?? [], solo_aviso: e.solo_aviso ?? [] }));
+  return periodosDeLesion(lesiones, etapas, hoy);
 }
