@@ -45,3 +45,21 @@ export function leerRespuestaTraer(status: number, cuerpo: unknown): RespuestaTr
 export function hayNuevas(r: RespuestaTraer): boolean {
   return r.resultado === "traidas" && r.nuevas > 0;
 }
+
+/** El aviso del botón «Traer ahora» de Actividades (pulsado a mano). Pura. */
+export function fraseTraer(r: RespuestaTraer): string {
+  switch (r.resultado) {
+    case "traidas":
+      if (r.nuevas === 0) return "Ya lo tenías todo: nada nuevo.";
+      return r.nuevas === 1 ? "1 entreno nuevo." : `${r.nuevas} entrenos nuevos.`;
+    case "al-dia":
+    case "limitado":
+      return "Acabas de traerlos: prueba en un minuto.";
+    case "sin-emparejar":
+      return "Tu entrenador aún no te ve en intervals.icu.";
+    case "no-disponible":
+      return "Ahora no se puede. Llegarán solos por la mañana.";
+    case "error":
+      return "No se ha podido traer. Inténtalo de nuevo.";
+  }
+}

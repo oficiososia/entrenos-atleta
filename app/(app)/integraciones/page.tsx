@@ -23,7 +23,7 @@ export const metadata: Metadata = {
  * abre ese paso (el «Cómo grabarlo» de una sesión sin datos del reloj).
  *
  * Con permiso de intervals.icu (`hasToken`) se pinta además la tarjeta de lo
- * que se puede hacer con él (comprobar reloj, traer entrenos, desconectar).
+ * que se puede hacer con él (comprobar reloj, desconectar).
  */
 export default async function IntegracionesPage({
   searchParams,
