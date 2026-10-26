@@ -8,15 +8,11 @@ import {
   Activity,
   ArrowLeft,
   Check,
-  Clock,
   Moon,
-  Mountain,
   RotateCcw,
   SkipForward,
   TrendingDown,
   TrendingUp,
-  Zap,
-  type LucideIcon,
 } from "lucide-react";
 
 // Desde `ui/toast`, NO desde `ui/app-shell`: importarlo de app-shell arrastra
@@ -70,12 +66,37 @@ import styles from "./hoy.module.css";
  * a su vez solo llama a funciones que ya existían en `lib/athlete/*`.
  */
 
-const KPI_ICON: Record<WeekKpi["key"], LucideIcon> = {
-  entrenos: Activity,
-  tiempo: Clock,
-  desnivel: Mountain,
-  tss: Zap,
+/** El rótulo de cada cifra de la semana (la cifra ya trae su unidad). */
+const KPI_LABEL: Record<WeekKpi["key"], string> = {
+  entrenos: "Entrenos",
+  tiempo: "Tiempo",
+  desnivel: "Desnivel",
+  tss: "Carga",
 };
+
+/**
+ * Una cifra con sus unidades en pequeño: «1h 30min» → 1 h 30 min, con los
+ * números en la tinta y el tamaño del sitio y las letras un escalón abajo.
+ * Solo PINTA el texto que ya llega formateado del view-model; no recalcula
+ * nada. Sin un solo dígito (el «—»), el texto va tal cual.
+ */
+function Cifra({ texto }: { texto: string }) {
+  if (!/\d/.test(texto)) return <>{texto}</>;
+  const partes = texto.split(/(\d+(?:[.,]\d+)*)/).filter(Boolean);
+  return (
+    <>
+      {partes.map((p, i) =>
+        /^\d/.test(p) ? (
+          <span key={i}>{p}</span>
+        ) : (
+          <span key={i} className={styles.unidad}>
+            {p}
+          </span>
+        ),
+      )}
+    </>
+  );
+}
 
 const COMPLIANCE_TONE: Record<
   AthleteAssignment["compliance"]["kind"],
@@ -143,11 +164,15 @@ export function HoyScreen({
     <div className={styles.col}>
       <DayStrip view={view} />
 
-      {view.hero ? (
-        <FocusBlock view={view} hero={view.hero} onFeedback={setSheetFor} />
-      ) : (
-        <RestDay view={view} />
-      )}
+      {/* `key` por día: al tocar otro día de la tira el bloque entra con el
+          fundido corto de la casa (`.aparecer`) en vez de cambiar a golpe. */}
+      <div key={view.focusIso} className="aparecer">
+        {view.hero ? (
+          <FocusBlock view={view} hero={view.hero} onFeedback={setSheetFor} />
+        ) : (
+          <RestDay view={view} />
+        )}
+      </div>
 
       {/* UN «Mandar a mi reloj»: abre una hoja con el día en foco y lo que
           queda de semana (antes, dos botones iguales; ver mandar-a-mi-reloj.ts). */}
@@ -252,90 +277,96 @@ export function HoyScreen({
 
 /* ─────────────────────────────────────────────────────────  Esta semana */
 
+/**
+ * «Esta semana»: el título con lo hecho a la derecha y, debajo, UNA rejilla de
+ * cifras con filetes —dos por fila en el móvil, las cuatro en fila en tablet—
+ * en vez de una línea de iconos con números. La carga contra el objetivo y la
+ * tira de sesiones cierran la misma rejilla a todo el ancho: nada de tarjetas
+ * dentro de la tarjeta.
+ */
 function WeekCard({ view }: { view: HoyView }) {
+  const conCarga = view.targetTss != null;
   return (
-    <section className={styles.weekCard} aria-label="Resumen de la semana" data-tour="hoy-semana">
-      <div className={styles.weekTop}>
-        <div className={styles.weekHeading}>
-          <h2 className={styles.weekTitle}>Esta semana</h2>
-          <span className={styles.weekRange}>{view.weekRange}</span>
-        </div>
-        <span className={styles.weekCount}>
+    <section aria-label="Resumen de la semana" data-tour="hoy-semana">
+      <div className={styles.sectionHead}>
+        <h2 className={styles.sectionTitle}>
+          Esta semana
+          <span className={styles.sectionSub}>{view.weekRange}</span>
+        </h2>
+        <span className={`${styles.weekCount} tabular-nums`}>
           {view.doneCount}
           <span>/{view.weekCount} hechos</span>
         </span>
       </div>
 
-      <div className={styles.kpis}>
-        {view.kpis.map((k) => {
-          const Icon = KPI_ICON[k.key];
-          return (
-            <span key={k.key} className={styles.kpi}>
-              <span className={styles.kpiIcon}>
-                <Icon className="size-[13px]" aria-hidden />
-              </span>
-              <b title={k.segunPlan ? "Incluye lo planificado de entrenos sin datos del reloj" : undefined}>
-                {k.segunPlan ? <span className={styles.segunPlan}>≈</span> : null}
-                {k.value}
-              </b>
-              {k.suffix}
+      <div className={styles.stats}>
+        {view.kpis.map((k) => (
+          <div key={k.key} className={styles.stat}>
+            <span className={styles.statLabel}>{KPI_LABEL[k.key]}</span>
+            <span
+              className={`${styles.statValue} tabular-nums`}
+              title={k.segunPlan ? "Incluye lo planificado de entrenos sin datos del reloj" : undefined}
+            >
+              {k.segunPlan ? <span className={styles.segunPlan}>≈</span> : null}
+              <Cifra texto={k.value} />
               {k.trend === "up" && (
                 <span className={styles.trendUp}>
-                  <TrendingUp
-                    className="size-3"
-                    aria-label="sube respecto a la semana pasada"
-                  />
+                  <TrendingUp className="size-3.5" aria-label="sube respecto a la semana pasada" />
                 </span>
               )}
               {k.trend === "down" && (
                 <span className={styles.trendDown}>
-                  <TrendingDown
-                    className="size-3"
-                    aria-label="baja respecto a la semana pasada"
-                  />
+                  <TrendingDown className="size-3.5" aria-label="baja respecto a la semana pasada" />
                 </span>
               )}
             </span>
-          );
-        })}
+            {/* «de 5h 5min» bajo el tiempo; el «entrenos» del recuento ya lo
+                dice el rótulo. */}
+            {k.key !== "entrenos" && k.suffix.trim() && (
+              <span className={`${styles.statSub} tabular-nums`}>{k.suffix.trim()}</span>
+            )}
+          </div>
+        ))}
+
+        {(conCarga || view.segments.length > 0) && (
+          <div className={cn(styles.stat, styles.statWide)}>
+            {conCarga && (
+              <>
+                <div className={styles.tssLine}>
+                  <span className={styles.statLabel}>Carga objetivo</span>
+                  <span className="tabular-nums">
+                    <b>
+                      {view.actualTssSegunPlan ? <span className={styles.segunPlan}>≈</span> : null}
+                      {view.actualTss}
+                    </b>
+                    <span className={styles.tssDe}> / {view.targetTss} TSS</span>
+                    {view.tssPct != null && <span className={styles.tssPct}> · {view.tssPct}%</span>}
+                  </span>
+                </div>
+                <div className={styles.tssTrack}>
+                  <span
+                    className={styles.tssFill}
+                    style={{ width: `${Math.min(view.tssPct ?? 0, 100)}%` }}
+                  />
+                </div>
+              </>
+            )}
+
+            {view.segments.length > 0 && (
+              <div className={styles.segments} aria-hidden>
+                {view.segments.map((s) => (
+                  <span
+                    key={s.id}
+                    className={styles.segment}
+                    style={{ background: s.color }}
+                    title={s.label}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+        )}
       </div>
-
-      {view.targetTss != null && (
-        <div className={styles.tssBox}>
-          <div className={styles.tssLine}>
-            <span>
-              <b>{view.targetTss}</b> TSS objetivo ·{" "}
-              <b>
-                {view.actualTssSegunPlan ? <span className={styles.segunPlan}>≈</span> : null}
-                {view.actualTss}
-              </b>{" "}
-              real
-              {view.tssPct != null && (
-                <span className={styles.tssPct}> ({view.tssPct}%)</span>
-              )}
-            </span>
-          </div>
-          <div className={styles.tssTrack}>
-            <span
-              className={styles.tssFill}
-              style={{ width: `${Math.min(view.tssPct ?? 0, 100)}%` }}
-            />
-          </div>
-        </div>
-      )}
-
-      {view.segments.length > 0 && (
-        <div className={styles.segments} aria-hidden>
-          {view.segments.map((s) => (
-            <span
-              key={s.id}
-              className={styles.segment}
-              style={{ background: s.color }}
-              title={s.label}
-            />
-          ))}
-        </div>
-      )}
     </section>
   );
 }
@@ -492,22 +523,21 @@ function FocusBlock({
           <div className={styles.heroTop}>
             <SportTile discipline={hero.discipline} />
             <span className={styles.heroWhen}>{hero.whenLabel}</span>
-            <Badge tone="neutral">{hero.statusLabel}</Badge>
+            <span className={styles.heroStatus}>
+              <Badge tone="neutral">{hero.statusLabel}</Badge>
+            </span>
           </div>
           {hero.sinDatosDelReloj && <SinDatosDelReloj conIntervals={view.conIntervals} />}
 
           <h2 className={styles.heroTitle}>{hero.title}</h2>
-          {hero.description && !hero.bloques && (
-            <p className={styles.heroDesc}>{hero.description}</p>
-          )}
 
           <div className={styles.targets}>
             {/* Un Libre con solo distancia no tiene tiempo: no se pinta «—». */}
             {(hero.durationLabel !== "—" || !hero.distanceLabel) && (
               <span className={styles.target}>
-                <span className={styles.targetLabel}>Tiempo objetivo</span>
+                <span className={styles.targetLabel}>Duración</span>
                 <span className={`${styles.targetValue} tabular-nums`}>
-                  {hero.durationLabel}
+                  <Cifra texto={hero.durationLabel} />
                 </span>
               </span>
             )}
@@ -515,7 +545,7 @@ function FocusBlock({
               <span className={styles.target}>
                 <span className={styles.targetLabel}>Distancia</span>
                 <span className={`${styles.targetValue} tabular-nums`}>
-                  {hero.distanceLabel}
+                  <Cifra texto={hero.distanceLabel} />
                 </span>
               </span>
             )}
@@ -531,6 +561,12 @@ function FocusBlock({
             <div className={styles.profile}>
               <WorkoutProfile structure={hero.structure} height={96} />
             </div>
+          )}
+
+          {/* Primero el QUÉ y el CUÁNTO (título y cifras); el texto del
+              entrenador, que es el detalle, después. */}
+          {hero.description && !hero.bloques && (
+            <p className={styles.heroDesc}>{hero.description}</p>
           )}
 
           {/* FUERZA — sus ejercicios. No pasa por `steps` porque no tiene
@@ -698,19 +734,18 @@ function RestDay({ view }: { view: HoyView }) {
       )}
 
       <section className={styles.restDay} data-tour="hoy-entreno">
-        <span className={styles.restIcon}>
-          <Moon className="size-5" aria-hidden />
+        <span className={styles.heroWhen}>
+          <Moon className="size-3.5" aria-hidden />
+          {view.focusIsToday ? "Hoy" : view.focusLabel}
         </span>
-        <span className={styles.restTitle}>
+        <h2 className={styles.restTitle}>
+          {view.focusIsToday ? "Descanso" : "Sin entrenos"}
+        </h2>
+        <p className={styles.restText}>
           {view.focusIsToday
-            ? "Hoy toca descansar"
-            : `Sin entrenos el ${view.focusLabel}`}
-        </span>
-        <span className={styles.restText}>
-          {view.focusIsToday
-            ? "No hay nada programado para hoy. El descanso también entrena: es cuando el cuerpo asimila lo de los días anteriores."
-            : "Ese día no tienes nada programado. Toca otro día de la tira para verlo."}
-        </span>
+            ? "No tienes nada programado para hoy."
+            : "Ese día no tienes nada programado."}
+        </p>
       </section>
     </div>
   );
@@ -721,8 +756,12 @@ function RestDay({ view }: { view: HoyView }) {
 function RestOfWeek({ items }: { items: ListItem[] }) {
   if (items.length === 0) return null;
   return (
-    <div>
-      <div className={styles.sectionLabel}>Toda la semana</div>
+    <section aria-labelledby="hoy-toda-la-semana">
+      <div className={styles.sectionHead}>
+        <h2 id="hoy-toda-la-semana" className={styles.sectionTitle}>
+          Toda la semana
+        </h2>
+      </div>
       <div className={styles.list}>
         {items.map((a) => (
           <Link
@@ -757,6 +796,6 @@ function RestOfWeek({ items }: { items: ListItem[] }) {
           </Link>
         ))}
       </div>
-    </div>
+    </section>
   );
 }
