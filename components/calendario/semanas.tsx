@@ -271,7 +271,7 @@ function FichaDeEntreno({ a }: { a: CalendarAssignment }) {
         <span className={styles.estado} style={{ "--estado": swatch.color } as CSSProperties}>
           <span className={styles.estadoPunto} aria-hidden />
           {swatch.label}
-          {a.compliance_pct != null ? ` ·00a0${Math.round(a.compliance_pct)}00a0%` : ""}
+          {a.compliance_pct != null ? ` · ${Math.round(a.compliance_pct)} %` : ""}
         </span>
       </span>
     </span>
