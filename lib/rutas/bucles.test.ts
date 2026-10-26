@@ -9,6 +9,7 @@ import {
   ordenarBucles,
   parsearBucle,
   puntosDelBucle,
+  vueltasPara,
   type Bucle,
 } from "./bucles";
 
@@ -254,5 +255,17 @@ describe("buscarBucles", () => {
     });
 
     expect(r.estado).toBe("error");
+  });
+});
+
+describe("vueltasPara", () => {
+  it("hasta 60 km, una vuelta a la distancia pedida", () => {
+    expect(vueltasPara(12_000)).toEqual({ vueltas: 1, bucleM: 12_000 });
+    expect(vueltasPara(60_000)).toEqual({ vueltas: 1, bucleM: 60_000 });
+  });
+
+  it("más largo, en vueltas iguales que no pasan de 60 km", () => {
+    expect(vueltasPara(80_000)).toEqual({ vueltas: 2, bucleM: 40_000 });
+    expect(vueltasPara(150_000)).toEqual({ vueltas: 3, bucleM: 50_000 });
   });
 });

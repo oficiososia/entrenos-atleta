@@ -11,7 +11,7 @@ import { MapaBucle } from "@/components/rutas/mapa-bucle";
 import { EsqueletoFichaMapa } from "@/components/rutas/esqueleto-ficha-mapa";
 import type { Bucle } from "@/lib/rutas/bucles";
 import type { DistanciaObjetivo } from "@/lib/rutas/distancia-sesion";
-import type { TipoActividad } from "@/lib/rutas/bucles";
+import { BUCLE_MAX_M, BUCLE_MIN_M, vueltasPara, type TipoActividad } from "@/lib/rutas/bucles";
 import type { VientoEnRuta } from "@/lib/rutas/viento";
 import { formatDistance } from "@/lib/actividades/format";
 
@@ -53,6 +53,10 @@ export function BuscadorRutas({
 }) {
   const [estado, setEstado] = useState<Estado>({ fase: "inicial" });
   const [, startTransition] = useTransition();
+  // Más de lo que traza el motor (una salida larga en bici) se hace en vueltas
+  // a un bucle más corto, que siempre vuelve a la salida.
+  const { vueltas, bucleM } = vueltasPara(objetivo.metros);
+  const demasiadoCorta = objetivo.metros < BUCLE_MIN_M;
 
   function buscar() {
     if (!("geolocation" in navigator)) {
@@ -72,7 +76,7 @@ export function BuscadorRutas({
           const r = await buscarRutasCerca({
             lat: posicion.coords.latitude,
             lon: posicion.coords.longitude,
-            objetivoM: objetivo.metros,
+            objetivoM: bucleM,
             tipo,
           });
 
@@ -108,8 +112,12 @@ export function BuscadorRutas({
         <section className="rounded-xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-4">
           <p className="text-sm text-[color:var(--color-fg)]">
             {deHoy ? "Tu sesión de hoy son" : "Son"}{" "}
-            <b className="text-[color:var(--color-brand-text)]">{formatDistance(objetivo.metros)}</b>.
-            Estas rutas salen y terminan donde estés.
+            <b className="text-[color:var(--color-brand-text)]">{formatDistance(objetivo.metros)}</b>.{" "}
+            {demasiadoCorta
+              ? "Es muy poco para trazar una ruta en bucle."
+              : vueltas > 1
+                ? `Las rutas en bucle llegan hasta ${formatDistance(BUCLE_MAX_M)}: estas miden ${formatDistance(bucleM)}, para darles ${vueltas} vueltas, y salen y terminan donde estés.`
+                : "Estas rutas salen y terminan donde estés."}
           </p>
           {objetivo.origen === "tiempo" && (
             <p className="mt-1 text-xs text-[color:var(--color-fg-muted)]">
@@ -133,14 +141,16 @@ export function BuscadorRutas({
           `sm:self-start` es la otra mitad del mismo problema: en una columna
           flex el botón se estira a todo lo ancho, que en el móvil es lo que se
           quiere y en un monitor es una diana absurda. */}
-      <Button onClick={buscar} disabled={ocupado} className="sm:self-start">
-        <MapPin className="size-4" aria-hidden />
-        {estado.fase === "ubicando"
-          ? "Localizándote…"
-          : estado.fase === "buscando"
-            ? "Trazando rutas…"
-            : "Buscar rutas desde aquí"}
-      </Button>
+      {!demasiadoCorta && (
+        <Button onClick={buscar} disabled={ocupado} className="sm:self-start">
+          <MapPin className="size-4" aria-hidden />
+          {estado.fase === "ubicando"
+            ? "Localizándote…"
+            : estado.fase === "buscando"
+              ? "Trazando rutas…"
+              : "Buscar rutas desde aquí"}
+        </Button>
+      )}
 
       {/* El hueco reservado tiene ahora la forma de la ficha —mapa incluido— y
           va en la MISMA rejilla que los resultados. Antes eran dos rectángulos
@@ -206,7 +216,7 @@ export function BuscadorRutas({
                 <ul className="contents">
                   {estado.bucles.map((bucle) => (
                     <li key={bucle.id} className="mb-1 last:mb-0 sm:mb-0">
-                      <FichaBucle bucle={bucle} objetivoM={objetivo.metros} />
+                      <FichaBucle bucle={bucle} objetivoM={bucleM} vueltas={vueltas} />
                     </li>
                   ))}
                 </ul>
@@ -271,7 +281,7 @@ function ResumenVientoBanner({
   );
 }
 
-function FichaBucle({ bucle, objetivoM }: { bucle: Bucle; objetivoM: number }) {
+function FichaBucle({ bucle, objetivoM, vueltas }: { bucle: Bucle; objetivoM: number; vueltas: number }) {
   const desvioM = bucle.largoM - objetivoM;
   // ±5% es margen de andar por casa: nadie corre 8 km exactos.
   const ajusta = Math.abs(bucle.desvioPct) <= 5;
@@ -284,6 +294,9 @@ function FichaBucle({ bucle, objetivoM }: { bucle: Bucle; objetivoM: number }) {
         <div className="flex items-baseline justify-between gap-3">
           <p className="text-lg font-semibold tabular-nums text-[color:var(--color-fg)]">
             {formatDistance(bucle.largoM)}
+            {vueltas > 1 && (
+              <span className="ml-1.5 text-sm font-normal text-[color:var(--color-fg-muted)]">× {vueltas}</span>
+            )}
           </p>
           <span className="text-xs text-[color:var(--color-fg-muted)]">
             {haciaDonde(bucle.rumbo)}

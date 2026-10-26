@@ -50,7 +50,7 @@ export function AlAireLibre({
     startTransition(async () => {
       const r = await interpretarLaBusqueda({ texto: frase });
       if (r.estado === "no-entendida") {
-        setAviso("No lo he entendido. Prueba con algo como «6x1000 en llano» o «rodaje de 12 km».");
+        setAviso("No lo he entendido. Prueba con algo como «6x1000 en llano», «rodaje de 12 km» o «60 km en bici».");
         return;
       }
       setBusca({
@@ -118,7 +118,7 @@ export function AlAireLibre({
           <h2 id="los-tramos" className="text-base font-semibold text-[color:var(--color-fg)]">
             Tramos para las series
           </h2>
-          <BuscadorTramos key={`tramos-${vuelta}`} exigencia={busca.exigencia} />
+          <BuscadorTramos key={`tramos-${vuelta}`} exigencia={busca.exigencia} deporte={busca.deporte} />
         </section>
       )}
 

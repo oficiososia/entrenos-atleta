@@ -33,6 +33,7 @@ const Respuesta = z.object({
   pendienteMinPct: z.number().nullable(),
   pendienteMaxPct: z.number().nullable(),
   distanciaTotalMetros: z.number().nullable(),
+  duracionTotalSegundos: z.number().nullable(),
 });
 
 const SISTEMA = `Traduces lo que un atleta de carrera o ciclismo escribe en un buscador de sitios para entrenar a un JSON.
@@ -40,7 +41,9 @@ const SISTEMA = `Traduces lo que un atleta de carrera o ciclismo escribe en un b
 - La zona es Z1..Z8 solo si la frase la dice; si dice «a umbral» es Z4, «a tope» Z6; si no, null.
 - terreno: «llano» o «cuesta» solo si se dice o es evidente («subidas», «repechos»). Pendiente en % solo si se da un número.
 - distanciaTotalMetros: la distancia de toda la salida si se dice («rodaje de una hora» NO es una distancia: null).
-- Si la frase no da ni una serie con medida ni una distancia total, entendida = false. No inventes medidas.`;
+- duracionTotalSegundos: la duración de toda la salida si se dice y no se da su distancia («salida de dos horas» = 7200); si no, null.
+- Una subida suelta («el puerto de seis kilómetros») es una serie de 1 repetición en cuesta.
+- Si la frase no da ni una serie con medida, ni una distancia total, ni una duración total, entendida = false. No inventes medidas.`;
 
 export async function interpretarConIa(texto: string): Promise<Busqueda | null> {
   if (!process.env.OPENAI_API_KEY) return null;
@@ -74,7 +77,11 @@ export async function interpretarConIa(texto: string): Promise<Busqueda | null> 
           : LLANO;
 
     const total = p.distanciaTotalMetros && p.distanciaTotalMetros >= 1_000 ? Math.round(p.distanciaTotalMetros) : null;
-    if (!haySerie && total == null) return null;
+    const duracion =
+      total == null && p.duracionTotalSegundos && p.duracionTotalSegundos >= 600
+        ? Math.round(p.duracionTotalSegundos)
+        : null;
+    if (!haySerie && total == null && duracion == null) return null;
 
     return {
       deporte: p.deporte === "no-dicho" ? null : p.deporte,
@@ -88,6 +95,11 @@ export async function interpretarConIa(texto: string): Promise<Busqueda | null> 
           }
         : null,
       distanciaTotalM: total,
+      // La zona de la salida entera solo se usa sin serie: con serie, la zona es la de la serie.
+      duracionTotal:
+        duracion != null
+          ? { segundos: duracion, zona: !haySerie && p.zona && /^Z[1-8]$/i.test(p.zona) ? p.zona.toUpperCase() : null }
+          : null,
     };
   } catch (e) {
     // El respaldo nunca tumba el buscador: un fallo es «no entendida».

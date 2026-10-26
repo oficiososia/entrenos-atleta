@@ -51,6 +51,13 @@ export type TramoEncontrado = {
   coords: Punto[];
   sirve: boolean;
   motivo: string | null;
+  /**
+   * Hacia dónde se SUBE, en palabras («hacia el noreste»), cuando lo que se
+   * busca es cuesta. El tramo se guarda en el sentido en que lo cosió el
+   * grafo, no en el de subida, y sin esto el atleta no sabe por qué punta
+   * empezar. `null` en llano o si el tramo apenas tiene pendiente neta.
+   */
+  subeHacia: string | null;
 };
 
 /**
@@ -81,6 +88,38 @@ function evaluar(tramo: TramoGuardado, exigencia: Exigencia): { sirve: boolean; 
   return { sirve: true, motivo: null };
 }
 
+const PUNTOS_CARDINALES = [
+  "el norte",
+  "el noreste",
+  "el este",
+  "el sureste",
+  "el sur",
+  "el suroeste",
+  "el oeste",
+  "el noroeste",
+] as const;
+
+/** Rumbo inicial de `a` a `b`, en grados (0 = norte). */
+function rumbo(a: Punto, b: Punto): number {
+  const rad = Math.PI / 180;
+  const y = Math.sin((b.lon - a.lon) * rad) * Math.cos(b.lat * rad);
+  const x =
+    Math.cos(a.lat * rad) * Math.sin(b.lat * rad) -
+    Math.sin(a.lat * rad) * Math.cos(b.lat * rad) * Math.cos((b.lon - a.lon) * rad);
+  return (Math.atan2(y, x) / rad + 360) % 360;
+}
+
+/** Por debajo de esto la pendiente neta no dice cuál es la punta de abajo. */
+const PENDIENTE_CON_SENTIDO_PCT = 1;
+
+export function haciaDondeSube(coords: readonly Punto[], pendienteMediaPct: number): string | null {
+  if (coords.length < 2 || Math.abs(pendienteMediaPct) < PENDIENTE_CON_SENTIDO_PCT) return null;
+  // Pendiente positiva = sube en el orden guardado; negativa = se sube al revés.
+  const [abajo, arriba] =
+    pendienteMediaPct > 0 ? [coords[0], coords[coords.length - 1]] : [coords[coords.length - 1], coords[0]];
+  return `hacia ${PUNTOS_CARDINALES[Math.round(rumbo(abajo, arriba) / 45) % 8]}`;
+}
+
 /** Cuántos se enseñan. Más de una docena no se recorre en un móvil. */
 const TOPE = 12;
 
@@ -109,6 +148,7 @@ export function tramosParaLaSesion(
         superficie: t.superficie,
         coords,
         ...evaluar(t, exigencia),
+        subeHacia: exigencia.pendiente.min >= 0 ? haciaDondeSube(coords, t.pendienteMediaPct) : null,
       };
     })
     .sort((a, b) => Number(b.sirve) - Number(a.sirve) || a.distanciaM - b.distanciaM)

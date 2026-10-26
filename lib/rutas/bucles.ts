@@ -67,6 +67,25 @@ export type Bucle = {
   coords: Array<[number, number]>;
 };
 
+/**
+ * Lo que se le puede pedir al motor: de 1 a 60 km. Por debajo no es una ruta, y
+ * por encima la instancia pública de BRouter tarda más de lo que nadie espera
+ * delante de una pantalla. Lo valida `acciones-rutas.ts` y lo respeta la
+ * pantalla con `vueltasPara`.
+ */
+export const BUCLE_MIN_M = 1_000;
+export const BUCLE_MAX_M = 60_000;
+
+/**
+ * Una salida más larga que el bucle más largo que se traza (una de bici de
+ * 90 km) se hace dando VUELTAS a un bucle más corto: 2 × 45 km. El bucle vuelve
+ * siempre a la salida, así que repetirlo no deja al atleta lejos de casa.
+ */
+export function vueltasPara(metros: number): { vueltas: number; bucleM: number } {
+  const vueltas = Math.max(1, Math.ceil(metros / BUCLE_MAX_M));
+  return { vueltas, bucleM: Math.round(metros / vueltas) };
+}
+
 export type ResultadoBucles =
   | { estado: "ok"; bucles: Bucle[] }
   | { estado: "error"; motivo: string };
