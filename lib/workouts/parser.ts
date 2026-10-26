@@ -26,6 +26,7 @@
  */
 
 import { dominantUnit } from "@/lib/workouts/hardness"
+import { repartoQueNoCuadra } from "@/lib/workouts/bloques-en-su-notacion"
 import {
   SWIM_AGUAS_ABIERTAS_NOTA,
   SWIM_AGUAS_ABIERTAS_RE,
@@ -3865,6 +3866,8 @@ export function parseWorkoutDescription(
   const warnings: string[] = []
   const normalizado = quitarPuntoTrasSalida(normalizeNotation((description ?? "").trim()))
   const raw = disciplineCode === "natacion" ? normalizado : despegarPalabraDeSoltar(normalizado)
+  // El reparto de dentro de una repetición tiene que sumar su dosis (juicio v2 del 26-oct): solo un aviso, no cambia el estado.
+  if (disciplineCode === "natacion") for (const r of repartoQueNoCuadra(raw)) warnings.push(`Reparto que no cuadra con la dosis: ${r}`)
 
   if (!raw) {
     return {

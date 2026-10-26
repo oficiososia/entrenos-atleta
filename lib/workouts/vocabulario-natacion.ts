@@ -149,6 +149,10 @@ export const SWIM_MARK_PATTERNS: RegExp[] = [
      (aunque `\bN1BZ\b` no muerde en `N1BZO`, el orden deja la intención). */
   /\bN1BZO\b/i,
   /\bRESP\s*C\s*\d(?:\s*[-/]\s*C?\s*\d)*(?!\d)/i, // respiración cada 3 a cada 5
+  /* `RESP` SUELTO = un trozo de trabajo de respiración, sin decir cada cuánto
+     («10x75/10" 2- Z1 2- RESP 2- TCA…»): su palabra, la escribe así (juicio v3
+     del coordinador, 26-oct-2026). Después de `RESP C3`, que es más larga. */
+  /\bRESP\b/i,
   /\bC\s*\d+\s*PAT\b/i, // cada 6 patadas
   /\b\d+\s*POS\b/i, // 4 POS = cuatro posiciones con tabla
   /\bN1BZ\b/i, // nado a un brazo
@@ -267,7 +271,7 @@ const EJERCICIOS: Readonly<Record<string, string>> = {
   PMD: "punto muerto doble", // dictado 2026-08-28
   PM: "punto muerto", // dictado 2026-08-12
   GAMBRILL: "gambrill", // dictado 2026-08-12; no dijo de qué aspecto
-  VML: "virajes muy largos", // dictado 2026-08-12
+  VML: "virajes muy largos", // dictado 2026-08-12; CONFIRMADO por él el 2026-10-26 («vml es virajes muy largos»): se nada, es de viraje, no de respiración
   DESC: "descompensado", // dictado 2026-10-20; ejercicio de técnica (patada y posición del cuerpo), no descanso
   N1BZ: "nado a un brazo", // dictado 2026-08-12
   PUÑOS: "puños", // él lo escribe entero, no en sigla
@@ -275,11 +279,23 @@ const EJERCICIOS: Readonly<Record<string, string>> = {
   N1BZO: "nado a un brazo, el otro", // «O» = otro/opuesto; otro ejercicio que N1BZ
   SUB: "subacuático", // bajo el agua
   OND: "ondulación", // patada delfín
-  "SUB OND": "ondulación subacuática",
-  REM: "remada", // sculling
+  "SUB OND": "ondulación subacuática", // y SÍ cuenta como apnea (él, 2026-10-26): ver `SUB_TROZO_MAXIMO_M`
+  REM: "remada", // sculling; de VARIOS tipos, con o sin palas o material (él, 2026-10-26: «las remadas pueden ser varios»)
   "RECOBRO TOCANDO CABEZA": "recobro tocando cabeza", // técnica de recobro
   "RECOBRO TOCANDO AGUA": "recobro tocando agua", // técnica de recobro
   "RECOBRO BRAZO ESTIRADO": "recobro brazo estirado", // técnica de recobro
+};
+
+/**
+ * ESTILOS QUE ÉL ESCRIBE CON UNA LETRA: `X` = estilos (él, 17-oct-2026: «la X
+ * son estilos, eso es importante»; y el 2026-10-26: «la X es de estilos»).
+ * «100X» son 100 m a estilos y «25X-25Z1», 25 a estilos y 25 en Z1. No va en
+ * `SWIM_VOCAB`: allí una `x` suelta se tomaría por la de las repeticiones
+ * («8 x 100»); la lee `parser.ts` aparte, solo la `X` mayúscula sin un dígito
+ * delante. Aquí entra en el glosario para que se enseñe y se traduzca.
+ */
+const ESTILOS_DE_UNA_LETRA: Readonly<Record<string, string>> = {
+  X: "estilos",
 };
 
 /**
@@ -307,6 +323,9 @@ export const GLOSARIO: readonly SiglaTraducida[] = [
     }
     return { sigla, etiqueta: enSusPalabras(v.mode!), clase: "modo" };
   }),
+  ...Object.entries(ESTILOS_DE_UNA_LETRA).map(
+    ([sigla, etiqueta]): SiglaTraducida => ({ sigla, etiqueta, clase: "estilo" }),
+  ),
   ...Object.entries(EJERCICIOS).map(
     ([sigla, etiqueta]): SiglaTraducida => ({ sigla, etiqueta, clase: "ejercicio" }),
   ),
@@ -319,7 +338,10 @@ const POR_SIGLA = new Map(GLOSARIO.map((g) => [g.sigla, g]));
 
 /** `AL` → aletas. `null` = no está traducida, y entonces NO se adivina. */
 export function traduceSigla(sigla: string): SiglaTraducida | null {
-  return POR_SIGLA.get(sigla.trim().toUpperCase()) ?? null;
+  const t = sigla.trim();
+  // Una letra suya (`X`) solo en MAYÚSCULA: la `x` de «8x50» es la de las repeticiones.
+  if (ESTILOS_DE_UNA_LETRA[t.toUpperCase()] && t !== t.toUpperCase()) return null;
+  return POR_SIGLA.get(t.toUpperCase()) ?? null;
 }
 
 /** Las siglas que la app SÍ sabe traducir. Lo que no esté aquí se le pregunta. */
