@@ -4,7 +4,7 @@ import { z } from "zod";
 
 import { requireAthlete } from "@/lib/auth";
 import { obtenerCondicionEn } from "@/lib/meteo/open-meteo";
-import { buscarBucles, PERFIL, type Bucle } from "@/lib/rutas/bucles";
+import { BUCLE_MAX_M, BUCLE_MIN_M, buscarBucles, PERFIL, type Bucle } from "@/lib/rutas/bucles";
 import type { VientoEnRuta } from "@/lib/rutas/viento";
 
 /**
@@ -21,8 +21,9 @@ const Entrada = z.object({
   lat: z.number().min(-90).max(90),
   lon: z.number().min(-180).max(180),
   // De 1 km a 60 km: por debajo no es una ruta y por encima el motor tarda más
-  // de lo que nadie espera delante de una pantalla.
-  objetivoM: z.number().int().min(1_000).max(60_000),
+  // de lo que nadie espera delante de una pantalla. Lo más largo se pide en
+  // vueltas (`vueltasPara`).
+  objetivoM: z.number().int().min(BUCLE_MIN_M).max(BUCLE_MAX_M),
   tipo: z.enum(["running", "riding"]),
 });
 

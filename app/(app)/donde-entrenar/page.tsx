@@ -1,15 +1,13 @@
-import Link from "next/link";
-
 import { requireAthlete } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { fetchMyAssignments } from "@/lib/athlete/queries";
 import { getAthleteZones } from "@/lib/athlete/zones-queries";
 import { todayIso } from "@/lib/athlete/agenda";
-import { exigenciaPrincipal } from "@/lib/rutas/exigencia";
-import { distanciaObjetivo } from "@/lib/rutas/distancia-sesion";
+import { loQuePideLaSesion } from "@/lib/rutas/sesion-de-hoy";
 import { TIPOS_INSTALACION, type TipoInstalacion } from "@/lib/instalaciones/tipos";
 import { Page } from "@/components/layout/layouts";
-import { cn } from "@/lib/utils";
+import { SelectorSegmentadoDeEnlaces } from "@/components/ui/selector-segmentado";
+import { CabeceraDondeEntrenar } from "@/components/donde-entrenar/cabecera";
 
 import { AlAireLibre, type LoQueSeBusca } from "./al-aire-libre";
 import { BuscadorInstalaciones } from "./buscador-instalaciones";
@@ -94,70 +92,52 @@ export default async function DondeEntrenarPage({
     if (zonas === null) {
       avisoDeHoy = "No se han podido cargar tus zonas para medir la sesión de hoy.";
     } else {
-      const objetivo = distanciaObjetivo(sesionFuera.structure, zonas);
-      const exigencia = exigenciaPrincipal(sesionFuera.structure, zonas);
-      if (objetivo || exigencia) {
-        inicial = { origen: "hoy", deporte, objetivo, exigencia, entendido: null };
-      } else {
-        avisoDeHoy =
-          deporte === "carrera"
-            ? "Tu sesión de hoy no se puede medir: falta tu ritmo de umbral. Escribe abajo lo que vas a hacer."
-            : "En bici tus series van en minutos y tus zonas en vatios: escribe abajo la distancia que vas a hacer.";
+      // El «Libre» se lee de su texto y, si la estructura no da metros, vale la
+      // distancia planificada de la fila (`lib/rutas/sesion-de-hoy.ts`).
+      const hoyPide = loQuePideLaSesion({
+        deporte,
+        estructura: sesionFuera.structure,
+        descripcion: sesionFuera.description,
+        distanciaPlanificadaM: sesionFuera.planned?.distance_m ?? null,
+        zonasDeRitmo: zonas,
+      });
+      if (hoyPide.objetivo || hoyPide.exigencia) {
+        inicial = {
+          origen: "hoy",
+          deporte,
+          objetivo: hoyPide.objetivo,
+          exigencia: hoyPide.exigencia,
+          entendido: null,
+        };
       }
+      avisoDeHoy = hoyPide.aviso;
     }
   }
 
   return (
     <Page>
-      <header className="mb-5">
-        <h1 className="text-[length:var(--fs-8)] font-semibold leading-tight tracking-[-0.025em] text-[color:var(--color-fg)]">
-          Dónde entrenar
-        </h1>
-      </header>
+      <CabeceraDondeEntrenar>
+        <SelectorSegmentadoDeEnlaces
+          etiqueta="Dónde"
+          valor={pestana}
+          opciones={[
+            { id: "aire-libre", etiqueta: "Al aire libre", href: "/donde-entrenar?en=aire-libre" },
+            { id: "interior", etiqueta: "Interior", href: "/donde-entrenar?en=interior" },
+          ]}
+          // Sobre la franja (`surface-2`) el carril va en el fondo de la página.
+          className="w-full bg-[color:var(--color-bg)] sm:max-w-xs"
+        />
+      </CabeceraDondeEntrenar>
 
-      <nav className="mb-6 flex gap-2" role="tablist" aria-label="Dónde">
-        <PestanaEnlace activa={pestana === "aire-libre"} href="/donde-entrenar?en=aire-libre">
-          Al aire libre
-        </PestanaEnlace>
-        <PestanaEnlace activa={pestana === "interior"} href="/donde-entrenar?en=interior">
-          Interior
-        </PestanaEnlace>
-      </nav>
-
-      {pestana === "aire-libre" ? (
-        <AlAireLibre inicial={inicial} avisoDeHoy={avisoDeHoy} />
-      ) : (
-        <BuscadorInstalaciones tipoInicial={tipoInicial ?? (sesionDentro ? "piscina" : null)} />
-      )}
+      {/* `key`: al cambiar de pestaña lo de debajo se monta de nuevo y entra con
+          `.aparecer` (opacidad y 4 px, que `prefers-reduced-motion` anula). */}
+      <div key={pestana} className="aparecer">
+        {pestana === "aire-libre" ? (
+          <AlAireLibre inicial={inicial} avisoDeHoy={avisoDeHoy} />
+        ) : (
+          <BuscadorInstalaciones tipoInicial={tipoInicial ?? (sesionDentro ? "piscina" : null)} />
+        )}
+      </div>
     </Page>
-  );
-}
-
-function PestanaEnlace({
-  activa,
-  href,
-  children,
-}: {
-  activa: boolean;
-  href: string;
-  children: React.ReactNode;
-}) {
-  // Las mismas píldoras que el filtro de `/actividades`: 44px táctiles hasta
-  // `lg:` y 36 a partir de ahí.
-  return (
-    <Link
-      href={href}
-      scroll={false}
-      role="tab"
-      aria-selected={activa}
-      className={cn(
-        "inline-flex shrink-0 items-center rounded-full px-4 min-h-11 lg:min-h-9 text-sm font-medium transition-colors duration-150",
-        activa
-          ? "bg-[color:var(--color-brand-solid)] text-[color:var(--color-brand-fg)]"
-          : "bg-[color:var(--color-surface-2)] text-[color:var(--color-fg-muted)] hover:text-[color:var(--color-fg)]",
-      )}
-    >
-      {children}
-    </Link>
   );
 }

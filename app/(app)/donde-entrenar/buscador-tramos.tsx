@@ -35,7 +35,13 @@ const CADA_MS = 8_000;
 /** Pasado esto se deja de preguntar: el cálculo en el servidor muere a los 5 min. */
 const TOPE_ESPERA_MS = 330_000;
 
-export function BuscadorTramos({ exigencia }: { exigencia: Exigencia }) {
+export function BuscadorTramos({
+  exigencia,
+  deporte = null,
+}: {
+  exigencia: Exigencia;
+  deporte?: "carrera" | "bici" | null;
+}) {
   const [estado, setEstado] = useState<Estado>({ fase: "inicial" });
   const [, startTransition] = useTransition();
   const posicion = useRef<{ lat: number; lon: number } | null>(null);
@@ -112,13 +118,21 @@ export function BuscadorTramos({ exigencia }: { exigencia: Exigencia }) {
       <Prose>
         <section className="rounded-xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-4">
           <p className="text-sm text-[color:var(--color-fg)]">
-            <b>{exigencia.etiqueta}</b> necesitan un tramo de{" "}
-            <b className="text-[color:var(--color-brand-text)]">{exigencia.largoM} m</b>{" "}
+            <b>{exigencia.etiqueta}</b> {exigencia.repeticiones > 1 ? "necesitan" : "necesita"} un tramo de{" "}
+            <b className="text-[color:var(--color-brand-text)]">{formatDistance(exigencia.largoM)}</b>{" "}
             {exigencia.pendiente.min < 0
               ? "llano y sin cruces"
               : `en cuesta del ${exigencia.pendiente.min} al ${exigencia.pendiente.max}%`}
             .
           </p>
+          {deporte === "bici" && (
+            // Los tramos salen de la red de a pie y de bici (`lib/rutas/osm/vias.ts`):
+            // sin carreteras, que es donde están casi todos los puertos.
+            <p className="mt-1 text-xs text-[color:var(--color-fg-muted)]">
+              Se buscan en caminos, carriles bici y calles tranquilas a unos 3 km de ti. Las carreteras no
+              entran, así que un puerto de carretera no saldrá aquí.
+            </p>
+          )}
         </section>
       </Prose>
 
@@ -274,6 +288,12 @@ function FichaTramo({ tramo }: { tramo: TramoEncontrado }) {
             </span>
           )}
         </div>
+
+        {tramo.subeHacia && (
+          <p className="text-xs text-[color:var(--color-fg-muted)]">
+            Sube {tramo.subeHacia}, al {Math.abs(tramo.pendienteMediaPct)}% de media.
+          </p>
+        )}
 
         {tramo.motivo && (
           <p className="text-xs text-[color:var(--color-fg-subtle)]">{tramo.motivo}</p>

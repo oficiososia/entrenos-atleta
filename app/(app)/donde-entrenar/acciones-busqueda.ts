@@ -10,6 +10,7 @@ import { metrosEnZona } from "@/lib/rutas/exigencia";
 import type { DistanciaObjetivo } from "@/lib/rutas/distancia-sesion";
 import { describirBusqueda, interpretarBusqueda, type Busqueda } from "@/lib/rutas/interpretar-busqueda";
 import { interpretarConIa } from "@/lib/rutas/interpretar-con-ia";
+import type { ZoneRange } from "@/lib/zones";
 
 /**
  * El buscador libre de «Dónde entrenar»: de la frase del atleta a lo que buscan
@@ -18,6 +19,10 @@ import { interpretarConIa } from "@/lib/rutas/interpretar-con-ia";
  * Reglas primero (`interpretar-busqueda.ts`) y la IA solo si no entienden
  * (`interpretar-con-ia.ts`). Lo prescrito en MINUTOS se pasa a metros aquí, con
  * el ritmo de la zona del atleta; sin ese ritmo no se inventa una velocidad.
+ *
+ * En bici NUNCA se pasa: sus zonas van en vatios (W/kg) y la potencia no da
+ * velocidad sin pendiente, viento y posición. Se dice, y lo que la frase sí
+ * mida (la distancia total, una subida en km) se busca igual.
  */
 
 export type ResultadoBusqueda =
@@ -45,29 +50,39 @@ export async function interpretarLaBusqueda(entrada: unknown): Promise<Resultado
   if (!busqueda) return { estado: "no-entendida" };
 
   let exigencia: Exigencia | null = null;
-  let aviso: string | null = null;
+  const avisos: string[] = [];
   const s = busqueda.serie;
+  const bici = busqueda.deporte === "bici";
+
+  // Las zonas de ritmo, solo si hacen falta y una sola vez.
+  let zonasLeidas: Promise<ZoneRange[] | null> | null = null;
+  const zonasDeRitmo = () =>
+    (zonasLeidas ??= createClient()
+      .then((supabase) => getAthleteZones(supabase, athlete.id, { ftpWattsEspejo: null, bodyWeightKg: null }))
+      .then((d) => d?.find((x) => x.disciplineKind === "carrera")?.zones ?? null));
 
   if (s) {
     let largoM: number | null = s.metros;
     if (largoM == null && s.segundos != null) {
-      if (busqueda.deporte === "bici") {
-        aviso = "En bici tus zonas van en vatios: una serie en minutos no se puede pasar a metros.";
+      if (bici) {
+        avisos.push(
+          "En bici tus zonas van en vatios: una serie en minutos no se puede pasar a metros. Para buscar tramos, escribe cuánto mide cada una («4x2 km en subida»).",
+        );
       } else {
-        const supabase = await createClient();
-        const disciplinas = await getAthleteZones(supabase, athlete.id, { ftpWattsEspejo: null, bodyWeightKg: null });
-        const zonas = disciplinas?.find((d) => d.disciplineKind === "carrera")?.zones ?? null;
+        const zonas = await zonasDeRitmo();
         largoM = zonas ? metrosEnZona(s.segundos, s.zona, zonas) : null;
         if (largoM == null) {
-          aviso = zonas
-            ? `No tienes ritmo en ${s.zona} para pasar los minutos a metros. Escribe la serie en metros.`
-            : "No se han podido cargar tus zonas para pasar los minutos a metros.";
+          avisos.push(
+            zonas
+              ? `No tienes ritmo en ${s.zona} para pasar los minutos a metros. Escribe la serie en metros.`
+              : "No se han podido cargar tus zonas para pasar los minutos a metros.",
+          );
         }
       }
     }
     if (largoM != null && largoM > 0) {
       exigencia = {
-        etiqueta: describirBusqueda({ ...busqueda, distanciaTotalM: null }).split(" · ")[0],
+        etiqueta: describirBusqueda({ ...busqueda, distanciaTotalM: null, duracionTotal: null }).split(" · ")[0],
         zona: s.zona,
         repeticiones: s.repeticiones,
         largoM,
@@ -77,10 +92,33 @@ export async function interpretarLaBusqueda(entrada: unknown): Promise<Resultado
     }
   }
 
-  const objetivo: DistanciaObjetivo | null =
+  let objetivo: DistanciaObjetivo | null =
     busqueda.distanciaTotalM != null
       ? { metros: busqueda.distanciaTotalM, origen: "distancia", segundosSinConvertir: 0 }
       : null;
+
+  const d = busqueda.duracionTotal;
+  if (!objetivo && d) {
+    if (bici) {
+      avisos.push(
+        "En bici tus zonas van en vatios: una salida en horas no se puede pasar a kilómetros. Para la ruta, escribe la distancia («60 km en bici»).",
+      );
+    } else if (!d.zona) {
+      avisos.push("Para pasar el tiempo a kilómetros hace falta la zona («1 h en Z2») o la distancia («12 km»).");
+    } else {
+      const zonas = await zonasDeRitmo();
+      const metros = zonas ? metrosEnZona(d.segundos, d.zona, zonas) : null;
+      if (metros != null && metros > 0) {
+        objetivo = { metros, origen: "tiempo", segundosSinConvertir: 0 };
+      } else {
+        avisos.push(
+          zonas
+            ? `No tienes ritmo en ${d.zona} para pasar el tiempo a kilómetros. Escribe la distancia.`
+            : "No se han podido cargar tus zonas para pasar el tiempo a kilómetros.",
+        );
+      }
+    }
+  }
 
   return {
     estado: "ok",
@@ -88,6 +126,6 @@ export async function interpretarLaBusqueda(entrada: unknown): Promise<Resultado
     deporte: busqueda.deporte,
     exigencia,
     objetivo,
-    aviso,
+    aviso: avisos.length > 0 ? avisos.join(" ") : null,
   };
 }
