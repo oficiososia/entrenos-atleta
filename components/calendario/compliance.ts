@@ -2,8 +2,8 @@ import type { CalendarComplianceKind } from "@/lib/athlete/calendar";
 
 /**
  * Fuente ÚNICA de color y etiqueta por estado de cumplimiento en el
- * calendario. De aquí salen la barra de la celda, el borde lateral y el punto
- * de la leyenda — antes eran dos listas independientes que había que
+ * calendario. De aquí salen el punto y el texto del estado de cada ficha y el
+ * punto de la leyenda — antes eran dos listas independientes que había que
  * sincronizar a mano, y cuando `--color-brand` pasó de naranja a violeta la
  * leyenda se desincronizó de la rejilla sin que fallara ningún test.
  *
@@ -41,18 +41,6 @@ export interface ComplianceSwatch {
    * porque ahí sí pasaban).
    */
   color: string;
-  /** Borde lateral de 2px de la celda. Es refuerzo DECORATIVO —la barra ya
-   *  dice el estado—, así que «pendiente» puede quedarse en el gris apagado
-   *  del diseño sin arrastrar a la barra con él. */
-  side: string;
-  /** Relleno del chip de la leyenda (10% del color sobre la superficie). */
-  tint: string;
-  /** Anillo del chip de la leyenda (30%). */
-  ring: string;
-}
-
-function mix(token: string, pct: number): string {
-  return `color-mix(in srgb, ${token} ${pct}%, transparent)`;
 }
 
 export const COMPLIANCE_SWATCH: Record<
@@ -62,30 +50,18 @@ export const COMPLIANCE_SWATCH: Record<
   ok: {
     label: "Cumplido",
     color: "var(--color-success-text)",
-    side: "var(--color-success-text)",
-    tint: mix("var(--color-success)", 10),
-    ring: mix("var(--color-success)", 30),
   },
   partial: {
     label: "Parcial",
     color: "var(--color-warning-text)",
-    side: "var(--color-warning-text)",
-    tint: mix("var(--color-warning)", 10),
-    ring: mix("var(--color-warning)", 30),
   },
   off: {
     label: "Fuera de rango",
     color: "var(--color-offrange-text)",
-    side: "var(--color-offrange-text)",
-    tint: mix("var(--color-offrange)", 10),
-    ring: mix("var(--color-offrange)", 30),
   },
   missed: {
     label: "No realizado",
     color: "var(--color-danger-text)",
-    side: "var(--color-danger-text)",
-    tint: mix("var(--color-danger)", 10),
-    ring: mix("var(--color-danger)", 30),
   },
   /**
    * Pasó y no nos ha llegado NADA suyo de ese día (ninguna fuente): no se sabe
@@ -94,9 +70,6 @@ export const COMPLIANCE_SWATCH: Record<
   "sin-dato": {
     label: "Sin datos",
     color: "var(--color-fg-subtle)",
-    side: "var(--color-fg-subtle)",
-    tint: "var(--color-surface-2)",
-    ring: "var(--color-border)",
   },
   /**
    * El prototipo pinta «pendiente» con `var(--border)`. Como barra de estado
@@ -110,16 +83,10 @@ export const COMPLIANCE_SWATCH: Record<
   pending: {
     label: "Pendiente",
     color: "var(--color-fg-subtle)",
-    side: "var(--color-border)",
-    tint: "var(--color-surface-2)",
-    ring: "var(--color-border)",
   },
   unplanned: {
     label: "Sin plan",
     color: "var(--color-info-text)",
-    side: "var(--color-info-text)",
-    tint: mix("var(--color-info)", 10),
-    ring: mix("var(--color-info)", 30),
   },
 };
 

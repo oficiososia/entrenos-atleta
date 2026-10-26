@@ -34,8 +34,8 @@ import styles from "@/components/calendario/calendario.module.css";
  * Pantalla «Calendario» — EN SEMANAS, con el formato del calendario del
  * atleta de entrenos-online: filas = semanas, con la columna «Semana»
  * (CTL · ATL · TSB y planificado / hecho por deporte) y los siete días con la
- * ficha de cada entreno. La maqueta (tarjeta apilada en el móvil, fila de ocho
- * columnas desde 1024 px) vive en `components/calendario/semanas.tsx`.
+ * ficha de cada entreno. La maqueta (lista de semanas plegables en el móvil,
+ * fila de ocho columnas desde 1024 px) vive en `components/calendario/semanas.tsx`.
  *
  * ── QUÉ SE LEE ─────────────────────────────────────────────────────────────
  *  · El mes se pide con el rango de sus semanas ENTERAS (del lunes de la
