@@ -16,8 +16,8 @@ import "server-only";
  * sparkline, la gráfica y la tabla de vueltas. Se guardan en `intervals_activity_details` (migración
  * 20261013100000); sin ella, se avisa y no pasa nada más.
  *
- * Lo llaman la traída (`app/api/intervals-icu/sync/route.ts`) y el detalle de
- * la actividad (`app/(app)/actividades/[id]/page.tsx`); en entrenos-online,
+ * Aquí lo llama el detalle de la actividad
+ * (`app/(app)/actividades/[id]/page.tsx`); en entrenos-online,
  * también la traída sin sesión (cron y «traer al momento», que guarda por su
  * RPC con secreto: `pedirDetalleIcu`).
  */

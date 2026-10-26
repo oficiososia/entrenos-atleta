@@ -4,7 +4,6 @@ import { useTransition } from "react";
 import {
   AlertCircle,
   CheckCircle2,
-  Download,
   ExternalLink,
   Link2Off,
   RefreshCw,
@@ -34,7 +33,9 @@ import {
 /**
  * Tarjeta «Entrenos en tu reloj» — lo que se puede hacer con intervals.icu una
  * vez que el atleta nos ha dado permiso por OAuth: ver qué reloj tiene enlazado
- * allí (comprobado de verdad), traerse sus entrenos y retirar el permiso.
+ * allí (comprobado de verdad) y retirar el permiso. Traer lo entrenado ya no
+ * vive aquí: es el «Traer ahora» de Actividades
+ * (`components/actividades/traer-ahora.tsx`) — un concepto, un sitio.
  *
  * Vive en `/integraciones` y SOLO se pinta con permiso (`hasToken`). Hasta el
  * 24-oct esta tarjeta llevaba también los pasos manuales y el botón de
@@ -85,35 +86,6 @@ export function IntervalsIcuStatusCard({
     });
   }
 
-  /**
-   * La traída de entrenos va por una ruta y no por una server action porque es
-   * una operación larga (una llamada a su API + un guardado en bloque) y así
-   * puede decir cuántos ha traído sin recargar la pantalla entera.
-   */
-  function traerEntrenos() {
-    startTransition(async () => {
-      try {
-        const res = await fetch("/api/intervals-icu/sync", { method: "POST" });
-        const data = (await res.json()) as {
-          error?: string;
-          traidas?: number;
-        };
-        if (!res.ok) {
-          toast.show(data.error ?? "No se han podido traer los entrenos.");
-          return;
-        }
-        const traidas = data.traidas ?? 0;
-        toast.show(
-          traidas === 0
-            ? "No hay entrenos en intervals.icu en los últimos 90 días."
-            : `${traidas} entreno(s) traído(s).`,
-        );
-      } catch {
-        toast.show("No se ha podido conectar. Inténtalo de nuevo.");
-      }
-    });
-  }
-
   const tone = llegaAlDispositivo ? "success" : "warning";
   const etiqueta = llegaAlDispositivo ? "Llega a tu reloj" : "Sin reloj enlazado";
 
@@ -152,7 +124,6 @@ export function IntervalsIcuStatusCard({
           pending={pending}
           onComprobar={comprobar}
           onDesconectar={desconectar}
-          onTraerEntrenos={traerEntrenos}
         />
       </CardContent>
     </Card>
@@ -222,7 +193,6 @@ function ConectadoState({
   pending,
   onComprobar,
   onDesconectar,
-  onTraerEntrenos,
 }: {
   icuAthleteId: string | null;
   conectadas: IcuPlatform[] | null;
@@ -231,7 +201,6 @@ function ConectadoState({
   pending: boolean;
   onComprobar: () => void;
   onDesconectar: () => void;
-  onTraerEntrenos: () => void;
 }) {
   return (
     <div className="flex flex-col gap-3">
@@ -285,12 +254,6 @@ function ConectadoState({
         <Button variant="outline" size="sm" onClick={onComprobar} loading={pending}>
           <RefreshCw className="size-4" aria-hidden />
           Comprobar
-        </Button>
-        {/* La vuelta del puente: lo que entrenas con el reloj conectado allí
-            (Garmin, COROS, Wahoo…) llega aquí. */}
-        <Button variant="outline" size="sm" onClick={onTraerEntrenos} disabled={pending}>
-          <Download className="size-4" aria-hidden />
-          Traer mis entrenos
         </Button>
         <Button variant="ghost" size="sm" onClick={onDesconectar} disabled={pending}>
           <Link2Off className="size-4" aria-hidden />

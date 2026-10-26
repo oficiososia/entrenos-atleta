@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { hayNuevas, leerRespuestaTraer } from "./traer-al-momento";
+import { fraseTraer, hayNuevas, leerRespuestaTraer } from "./traer-al-momento";
 
 describe("leerRespuestaTraer", () => {
   it("traídas, con cuántas nuevas", () => {
@@ -27,5 +27,19 @@ describe("leerRespuestaTraer", () => {
     expect(hayNuevas({ resultado: "traidas", nuevas: 2 })).toBe(true);
     expect(hayNuevas({ resultado: "traidas", nuevas: 0 })).toBe(false);
     expect(hayNuevas({ resultado: "al-dia" })).toBe(false);
+  });
+});
+
+describe("fraseTraer", () => {
+  it("dice cuántos ha traído, en singular y plural", () => {
+    expect(fraseTraer({ resultado: "traidas", nuevas: 1 })).toBe("1 entreno nuevo.");
+    expect(fraseTraer({ resultado: "traidas", nuevas: 3 })).toBe("3 entrenos nuevos.");
+    expect(fraseTraer({ resultado: "traidas", nuevas: 0 })).toBe("Ya lo tenías todo: nada nuevo.");
+  });
+
+  it("los demás estados tienen su frase", () => {
+    for (const resultado of ["al-dia", "limitado", "sin-emparejar", "no-disponible", "error"] as const) {
+      expect(fraseTraer({ resultado }).length).toBeGreaterThan(0);
+    }
   });
 });

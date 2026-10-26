@@ -17,6 +17,8 @@ import { SportIcon } from "@/components/icons/sport";
 import type { DisciplineCode } from "@/lib/workouts/stringify";
 import { ActivityCard, type ActivityForCard } from "@/components/actividades/activity-card";
 import { RepairButton } from "@/components/actividades/repair-button";
+import { TraerAhora } from "@/components/actividades/traer-ahora";
+import { deriveIntervalsIcuStatus } from "@/lib/intervals-icu/status";
 import { WeeklySummary } from "@/components/actividades/weekly-summary";
 import { PmcYPrevision } from "@/components/actividades/pmc-y-prevision";
 import type { PmcConPrevision } from "@/lib/actividades/metrics-sql";
@@ -130,6 +132,9 @@ export default async function ActividadesPage({
   const grouped = groupByDay(filteredActivities);
   const sportCounts = countByFilter(activities);
   const activeFilterMeta = SPORT_FILTERS.find((f) => f.key === sportFilter);
+  // Sin intervals.icu no hay de dónde traer: el vacío de abajo ya lleva a
+  // Integraciones.
+  const conIcu = deriveIntervalsIcuStatus(athlete?.intervals_icu_athlete_id).configured;
 
   return (
     /* `<Page>` sustituye al `max-w-3xl` de siempre. Esta pantalla tiene tres
@@ -151,7 +156,11 @@ export default async function ActividadesPage({
         {/* Vuelve a pedir el emparejado con tus sesiones (la actividad llegó
             antes que la sesión, o se movió la sesión). Sin actividades no hay
             nada que emparejar. */}
-        {activities.length > 0 && <RepairButton />}
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Lo entrenado, ya, sin esperar al cron de la mañana. */}
+          {conIcu && <TraerAhora />}
+          {activities.length > 0 && <RepairButton />}
+        </div>
       </div>
 
       <div className="mb-6 max-w-[calc(var(--layout-chart-max)+40px)]">
