@@ -33,9 +33,11 @@ redirigen. Lo que queda:
 - **Aviso push cuando una zona está lista:** depende del ENVÍO de push, que no
   existe aún (`docs/specs/app-atleta/m5-push/`). Hoy la pantalla espera en vivo
   (~1 min) y, si el atleta se va, al volver la zona ya está.
-- **Overpass es la pieza frágil:** el 26-oct solo `overpass-api.de` respondió
-  (42 s para 3 km de Madrid); los otros espejos se colgaron. Si empieza a
-  fallar a menudo, toca autoalojar Overpass o precalcular España desde el
+- **Overpass es la pieza frágil:** el 26-oct por la tarde la oficial
+  (`overpass-api.de`) daba 502 y «Interior» se cayó en producción. Desde
+  entonces las dos pantallas usan un solo cliente (`lib/overpass.ts`) con
+  `overpass.openstreetmap.fr` primero (2-3 s, datos de agosto). Si también
+  falla a menudo, toca autoalojar Overpass o precalcular España desde el
   extracto de Geofabrik.
 - Sin precalentar «donde empiezan sus actividades»: `intervals_activities` no
   guarda la ubicación de salida, y guardarla sería un cambio de privacidad.

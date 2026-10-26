@@ -1,4 +1,5 @@
 import "server-only";
+import { consultarOverpass } from "@/lib/overpass";
 
 import { distanciaHaversineM } from "@/lib/geo";
 
@@ -16,7 +17,6 @@ import type { Instalacion, TipoInstalacion } from "./tipos";
  * UNA de las 1.173 pistas de atletismo.
  */
 
-const ENDPOINT = "https://overpass-api.de/api/interpreter";
 
 /**
  * La instancia pública limita por IP y penaliza las ráfagas. 25 s cubre de
@@ -232,49 +232,18 @@ export async function buscarInstalaciones(opciones: {
 
   const consulta = construirConsulta(lat, lon, radioM, tipos);
 
-  let respuesta: Response;
-  try {
-    // GET y no POST: `next.revalidate` solo cachea GET, y sin caché cada
-    // búsqueda golpea a Overpass. La coordenada ya va redondeada a la rejilla
-    // por `construirConsulta`, así que la URL no lleva la posición exacta.
-    respuesta = await fetch(`${ENDPOINT}?data=${encodeURIComponent(consulta)}`, {
-      headers: {
-        // OBLIGATORIO. La política de uso de OSM exige un User-Agent que
-        // identifique a la aplicación, y `fetch` en el servidor no manda uno
-        // útil: la primera prueba en vivo se comió un 406 mientras la MISMA
-        // consulta por curl respondía 200. Si esto se quita, vuelve el 406.
-        "User-Agent": "entrenos-atleta/0.1 (app de entrenamiento; contacto vía github)",
-      },
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-      // Las instalaciones no se mueven. Una hora de caché sobre la casilla de
-      // la rejilla quita casi toda la carga sobre una API que no es nuestra.
-      next: { revalidate: 3600 },
-    });
-  } catch (error) {
-    const motivo =
-      error instanceof Error && error.name === "TimeoutError"
-        ? "El servicio de mapas ha tardado demasiado en responder."
-        : "No se ha podido contactar con el servicio de mapas.";
-    return { estado: "error", motivo };
-  }
-
-  if (!respuesta.ok) {
-    // 429 y 504 son lo habitual en la instancia pública cuando va cargada.
-    return {
-      estado: "error",
-      motivo:
-        respuesta.status === 429
-          ? "El servicio de mapas está saturado ahora mismo. Prueba en un minuto."
-          : `El servicio de mapas ha respondido ${respuesta.status}.`,
-    };
-  }
-
-  let datos: { elements?: ElementoOverpass[] };
-  try {
-    datos = await respuesta.json();
-  } catch {
-    return { estado: "error", motivo: "El servicio de mapas ha devuelto algo ilegible." };
-  }
+  // GET (lo hace `consultarOverpass`): `next.revalidate` solo cachea GET, y
+  // sin caché cada búsqueda golpea a Overpass. La coordenada ya va redondeada
+  // a la rejilla por `construirConsulta`, así que la URL no lleva la posición
+  // exacta. Delante del atleta: ~10 s por servidor y 25 en total. Una hora de
+  // caché: las instalaciones no se mueven.
+  const r = await consultarOverpass<{ elements?: ElementoOverpass[] }>(consulta, {
+    presupuestoMs: TIMEOUT_MS,
+    intentoMs: 10_000,
+    revalidateS: 3600,
+  });
+  if (r.estado === "error") return r;
+  const datos = r.datos;
 
   const leidoEn = new Date().toISOString();
   const origen = { lat, lon };
