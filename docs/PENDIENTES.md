@@ -1,7 +1,15 @@
-# Pendientes de la app del atleta
+# Pendientes de la app del atleta (Nexo)
 
 Lo que está decidido pero sin hacer, o hecho a medias a propósito. Cada punto
 dice dónde está el código y qué falta. Se actualiza al cerrar cada cosa.
+
+## Para mañana (27-oct)
+
+- **`OPENAI_API_KEY` en el proyecto de Vercel del atleta** (la misma que la del
+  entrenador). La necesita el buscador libre de «Dónde entrenar»
+  (`lib/ai/modelos.ts`, GPT-6 Luna); sin ella, lo que las reglas no entienden
+  responde «no lo he entendido». Ponerla, volver a desplegar y probar en
+  producción una frase sin números («ocho de tres minutos en subida»).
 
 ## Tutorial: encendido el 26-oct como recorrido
 
@@ -19,10 +27,6 @@ vez que se piden (tabla `tramos_zonas`, `lib/rutas/osm/zonas-queries.ts`).
 Se entra desde Perfil y desde el aviso de Hoy; `/tramos` e `/instalaciones`
 redirigen. Lo que queda:
 
-- **IA del buscador en producción:** GPT-6 Luna por OpenAI (`lib/ai/modelos.ts`),
-  con la misma `OPENAI_API_KEY` que la app del entrenador. Tiene que estar
-  también en el proyecto de Vercel del atleta; sin ella, lo que las reglas no
-  entienden se dice «no lo he entendido» (no rompe nada).
 - **Aviso push cuando una zona está lista:** depende del ENVÍO de push, que no
   existe aún (`docs/specs/app-atleta/m5-push/`). Hoy la pantalla espera en vivo
   (~1 min) y, si el atleta se va, al volver la zona ya está.
@@ -35,11 +39,11 @@ redirigen. Lo que queda:
 - Sin precalentar «donde empiezan sus actividades»: `intervals_activities` no
   guarda la ubicación de salida, y guardarla sería un cambio de privacidad.
 
-## Rediseño: retoques propuestos sin aplicar
+## El nombre: «Nexo» (26-oct)
 
-- Quitar la sombra que conserva la hoja inferior (`components/ui/sheet.module.css`),
-  coherente con «sin sombras».
-- Al cerrar un aviso emergente de «Hoy» que salió solo, el foco vuelve al
-  principio de la página: llevarlo a un sitio con sentido.
-- Nombre comercial de la app: pendiente de elegir (hoy «Entrenos» en el login,
-  el manifiesto y los avisos).
+Cambiado en todo lo que ve el atleta (título, nombre al instalarla, barra
+lateral, acceso, alta, avisos, sin conexión). **Sin cambiar a propósito:** la
+política de privacidad y los términos, que llaman «Entrenos» a la plataforma
+entera (las dos apps); es decisión del dueño. Antes de publicar en tiendas,
+mirar el registro de marca: «Nexo» (nexo.com) es una marca grande de otro
+sector.
