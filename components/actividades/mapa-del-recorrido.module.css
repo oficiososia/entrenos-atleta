@@ -1,0 +1,96 @@
+/**
+ * El mapa del recorrido (`mapa-del-recorrido.tsx`).
+ *
+ * El color llega en `--color-ruta` (el de la disciplina, puesto en el
+ * envoltorio); las clases de abajo van en las rutas SVG que pinta Leaflet y
+ * pisan sus atributos `stroke`/`fill` (una regla de CSS gana a un atributo de
+ * presentación).
+ */
+
+/* La caja del mapa: alto de tarjeta en el teléfono, más en escritorio; borde y
+ * esquinas como `Card`. `isolation` encierra los z-index de Leaflet (sus capas
+ * van de 400 a 1000): sin él, el mapa se pintaba ENCIMA de la barra de
+ * pestañas pegada al hacer scroll. */
+.lienzo {
+  position: relative;
+  isolation: isolate;
+  height: 240px;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-2);
+}
+
+@media (min-width: 640px) {
+  .lienzo {
+    height: 320px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .lienzo {
+    height: 420px;
+  }
+}
+
+.lienzo :global(.leaflet-container),
+.lienzoAmpliado :global(.leaflet-container) {
+  background: var(--color-surface-2);
+  font-family: inherit;
+}
+
+.ruta {
+  stroke: var(--color-ruta);
+}
+
+.salida {
+  stroke: var(--color-ruta);
+  fill: var(--color-surface);
+}
+
+.llegada {
+  stroke: var(--color-surface);
+  fill: var(--color-fg);
+}
+
+/* «Ampliar»: discreto, en la esquina, por encima de las capas de Leaflet. */
+.ampliar {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 1000;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-fg);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+/* La hoja ampliada. La clase va doble para ganar a la de `sheet.module.css`
+ * sin depender del orden en que se cargan los dos CSS. */
+.hoja.hoja {
+  padding: 10px 12px calc(12px + var(--safe-bottom));
+}
+
+.lienzoAmpliado {
+  isolation: isolate;
+  height: 72dvh;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+@media (min-width: 1024px) {
+  .hoja.hoja {
+    max-width: 960px;
+    max-height: 90%;
+    padding: 16px 20px 20px;
+  }
+}

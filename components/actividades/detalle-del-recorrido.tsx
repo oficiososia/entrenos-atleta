@@ -1,8 +1,12 @@
 /**
- * EL DETALLE DEL RECORRIDO de una actividad, para el atleta: mapa, perfil
- * de altitud, parciales, vueltas, largos, mejores marcas y clima. Lo que no hay
- * no se pinta (ni su título): una sesión de rodillo sale sin mapa ni clima, una
- * de piscina con sus largos.
+ * EL DETALLE DEL RECORRIDO de una actividad, para el atleta: perfil de
+ * altitud, parciales, vueltas, largos, mejores marcas y clima. Lo que no hay no
+ * se pinta (ni su título): una sesión de rodillo sale sin clima, una de piscina
+ * con sus largos.
+ *
+ * El MAPA no está aquí: va arriba del detalle, fuera de las pestañas
+ * (`mapa-del-recorrido.tsx`, lo pone la página). Por eso esto no pinta nada si
+ * de la traza es lo único que hay (`hayDetalleDelRecorrido`).
  *
  * Tablas densas, cifras sin unidades dentro (la unidad, en la cabecera). Los
  * datos llegan ya calculados (`lib/actividades/detalle-queries.ts`); esto solo
@@ -19,8 +23,6 @@ import { ATRIBUCION_OPEN_METEO_ENLACE } from "@/lib/meteo/open-meteo";
 import { formatNumber, formatPaceValue } from "@/lib/format";
 import { formatTimePrecise as formatReloj } from "@/lib/actividades/format";
 import { cn } from "@/lib/utils";
-
-import { MapaDelRecorrido } from "./mapa-del-recorrido";
 
 type Disciplina = "carrera" | "ciclismo" | "natacion" | string | null;
 
@@ -258,21 +260,24 @@ function Clima({ clima }: { clima: ClimaDeActividad }) {
   );
 }
 
+/** ¿Hay algo que pintar aquí, contando con que el mapa va aparte? */
+export function hayDetalleDelRecorrido({ detalle, marcas, clima }: DetalleCompleto): boolean {
+  return (
+    marcas.distancia.length > 0 ||
+    marcas.potencia.length > 0 ||
+    !!clima ||
+    !!(detalle && (detalle.altitud || detalle.parciales || detalle.vueltas || detalle.largos))
+  );
+}
+
 export function DetalleDelRecorrido({ datos, disciplina }: { datos: DetalleCompleto; disciplina: Disciplina }) {
+  if (!hayDetalleDelRecorrido(datos)) return null;
   const { detalle, marcas, clima } = datos;
   const hayMarcas = marcas.distancia.length > 0 || marcas.potencia.length > 0;
-  if (!detalle && !hayMarcas && !clima) return null;
-  const traza = detalle?.traza ?? null;
-  const conMapa = !!traza;
   return (
     <div className="grid gap-6 xl:grid-cols-2" data-testid="detalle-del-recorrido">
-      {(conMapa || detalle?.altitud || clima) && (
+      {(detalle?.altitud || clima) && (
         <div className="flex min-w-0 flex-col gap-6">
-          {conMapa && (
-            <Seccion titulo="Recorrido">
-              <MapaDelRecorrido traza={traza} className="h-72 overflow-hidden rounded-md border border-[color:var(--color-border)] sm:h-96" />
-            </Seccion>
-          )}
           {detalle?.altitud && (
             <Seccion titulo="Altitud">
               <Perfil perfil={detalle.altitud} />
