@@ -10,6 +10,8 @@
  * donde se logró. `degraded=true` si `window_s < bucket_s` (precisión limitada).
  */
 
+import { porSegundo } from "./serie";
+
 export interface MmpStreamInput {
   /** Id canónico de la actividad (lib/actividades: el de intervals.icu o el de TrainingPeaks). */
   activity_id: string;
@@ -18,6 +20,12 @@ export interface MmpStreamInput {
   bucket_s: number;
   /** Serie de potencia ya resampleada (W medios por bucket). */
   watts: number[];
+  /**
+   * El segundo de cada muestra (`StreamsCompactos.sampled_at_s`). Con él, la
+   * serie se pasa a un valor por cubo de verdad antes de medir (`porSegundo`):
+   * con la «grabación inteligente» cada muestra dura 3-7 s, no un cubo.
+   */
+  sampled_at_s?: number[];
 }
 
 export interface MmpPoint {
@@ -50,6 +58,10 @@ export function computeMmp(
   windows: number[] = STANDARD_WINDOWS_S,
 ): MmpPoint[] {
   const points: MmpPoint[] = [];
+  const series = streams.map((s) => ({
+    ...s,
+    watts: Array.isArray(s.watts) ? porSegundo(s.watts, s.sampled_at_s, s.bucket_s) : s.watts,
+  }));
 
   for (const windowS of windows) {
     let bestAvg = -Infinity;
@@ -57,7 +69,7 @@ export function computeMmp(
     let bestAt: string | null = null;
     let degraded = false;
 
-    for (const s of streams) {
+    for (const s of series) {
       if (!Array.isArray(s.watts) || s.watts.length === 0) continue;
       if (!Number.isFinite(s.bucket_s) || s.bucket_s <= 0) continue;
 

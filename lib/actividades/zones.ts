@@ -5,6 +5,8 @@
  * /activities/{id}/zones (tiempo en cada zona dentro de una actividad).
  */
 
+import { porSegundo } from "./serie";
+
 export interface ZoneRange {
   /** Límite inferior en bpm (FC) o W (potencia). */
   min: number;
@@ -53,12 +55,16 @@ export const POWER_ZONE_FTP_BOUNDS = [
 interface WattsStream {
   watts: number[];
   bucket_s: number;
+  /** El segundo de cada muestra: con él, cada una cuenta lo que duró (`porSegundo`). */
+  sampled_at_s?: number[];
 }
 
 /**
  * Reconstruye los 7 buckets de tiempo-en-zona de potencia a partir de uno o
  * varios streams de vatios ya resampleados (ver `lib/actividades/detail.ts`) y de un
- * umbral `ftp` (W). Cada muestra finita aporta `bucket_s` segundos a su zona.
+ * umbral `ftp` (W). Cada muestra finita aporta `bucket_s` segundos a su zona;
+ * con `sampled_at_s`, lo que duró de verdad (la «grabación inteligente» graba
+ * cada 3-7 s: contarla como un cubo dejaba el tiempo en zona corto, 26-oct-2026).
  *
  * Devuelve `[]` si `ftp` no es positivo (sin ancla no hay zonas honestas).
  * Las muestras NaN (buckets vacíos del resampler) se ignoran.
@@ -76,7 +82,7 @@ export function buildPowerZoneBuckets(
 
   for (const s of streams) {
     if (!Array.isArray(s.watts) || !(s.bucket_s > 0)) continue;
-    for (const w of s.watts) {
+    for (const w of porSegundo(s.watts, s.sampled_at_s, s.bucket_s)) {
       if (!Number.isFinite(w)) continue;
       const frac = w / ftp;
       let zi: number = bounds.length; // por defecto la última zona (abierta)

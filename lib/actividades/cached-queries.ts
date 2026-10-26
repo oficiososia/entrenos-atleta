@@ -414,7 +414,7 @@ export const getRunPowerForAthlete = cache(async (
   const buckets =
     model && model.mFtp > 0
       ? buildPowerZoneBuckets(
-          inputs.map((i) => ({ watts: i.watts, bucket_s: i.bucket_s })),
+          inputs.map((i) => ({ watts: i.watts, bucket_s: i.bucket_s, sampled_at_s: i.sampled_at_s })),
           model.mFtp,
         )
       : [];

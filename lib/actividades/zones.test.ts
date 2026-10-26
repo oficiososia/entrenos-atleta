@@ -53,4 +53,14 @@ describe("buildPowerZoneBuckets", () => {
     expect(buildPowerZoneBuckets([], 200)).toEqual([]);
     expect(buildPowerZoneBuckets(null, 200)).toEqual([]);
   });
+
+  it("con la «grabación inteligente» cada muestra cuenta lo que duró, no 1 s (26-oct-2026)", () => {
+    // Una muestra cada 4 s: 3 en Z3 (165 W) y 2 en Z6 (260 W).
+    const [, , z3, , , z6] = buildPowerZoneBuckets(
+      [{ watts: [165, 165, 165, 260, 260], bucket_s: 1, sampled_at_s: [0, 4, 8, 12, 16] }],
+      200,
+    );
+    expect(z3!.time).toBe(9); // la primera cuenta 1 s; las otras dos, 4 s cada una
+    expect(z6!.time).toBe(8);
+  });
 });
