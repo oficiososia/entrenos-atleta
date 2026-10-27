@@ -108,6 +108,14 @@ describe("puertosAlcanzables", () => {
   it("sin nada a esa distancia, ninguno: no se estira el margen", () => {
     expect(puertosAlcanzables(SOL, todos, 20_000, 3)).toEqual([]);
   });
+
+  it("no propone puertos sin altitud ni por debajo de 800 m", () => {
+    const { lat, lon } = GALAPAGAR.punto;
+    const sinAltitud = puerto("5", "Portillo sin cota", lat, lon, null);
+    const bajo = puerto("6", "Alto pequeño", lat, lon, 650);
+    expect(puertosAlcanzables(SOL, [sinAltitud, bajo], 80_000, 3)).toEqual([]);
+    expect(puertosAlcanzables(SOL, [GALAPAGAR, sinAltitud, bajo], 80_000, 3).map((p) => p.id)).toEqual(["4"]);
+  });
 });
 
 describe("puertoPorNombre", () => {

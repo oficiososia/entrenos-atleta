@@ -164,6 +164,14 @@ const MARGEN_DISTANCIA = 0.25;
 const PUERTOS_DISTINTOS_M = 8_000;
 
 /**
+ * Altitud mínima de un puerto que se PROPONE. Decisión del usuario (27-oct-2026):
+ * fuera los que no traen altitud en OSM (Portillo de Valdeleganar) y los altos
+ * pequeños (La Marañosa, Galapagar a 900 m pasa justo). Solo filtra las
+ * propuestas por distancia: si el atleta nombra un puerto, se le traza igual.
+ */
+export const ALTITUD_MINIMA_PUERTO_M = 800;
+
+/**
  * Los `max` puertos que mejor cuadran con una salida de `objetivoM`, del que
  * más se ajusta al que menos, y sin dos casi en el mismo sitio.
  */
@@ -175,6 +183,7 @@ export function puertosAlcanzables(
 ): Puerto[] {
   const ideal = objetivoM / KM_RUTA_POR_KM_RECTO;
   const candidatos = puertos
+    .filter((p) => p.altitudM != null && p.altitudM >= ALTITUD_MINIMA_PUERTO_M)
     .map((p) => ({ p, d: distanciaHaversineM(origen, p.punto) }))
     .filter(({ d }) => Math.abs(d - ideal) <= ideal * MARGEN_DISTANCIA)
     .sort((a, b) => Math.abs(a.d - ideal) - Math.abs(b.d - ideal));
