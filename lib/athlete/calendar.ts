@@ -280,7 +280,10 @@ export async function fetchCalendarMonthOrThrow(
 
   const activitiesByAssignment = new Map<string, CalendarActivity[]>();
   const looseByDate = new Map<string, CalendarActivity[]>();
+  const descasadas = new Set<string>();
+  const inicioDe = new Map<string, string>();
   for (const a of [...sRes.actividades].reverse()) {
+    inicioDe.set(a.id, a.start_date_local);
     const lite: CalendarActivity = {
       id: a.id,
       name: a.name,
@@ -294,6 +297,8 @@ export async function fetchCalendarMonthOrThrow(
       list.push(lite);
       activitiesByAssignment.set(a.matched_assignment_id, list);
     } else {
+      // Una descasada a mano (`manual_pair` sin sesión) se pinta suelta y no se casa sola.
+      if (a.manual_pair) descasadas.add(a.id);
       const date = a.start_date_local.slice(0, 10);
       const list = looseByDate.get(date) ?? [];
       list.push(lite);
@@ -329,8 +334,22 @@ export async function fetchCalendarMonthOrThrow(
   const casadas = casarSueltasDelDia(
     crudas
       .filter((r) => r.status !== "skipped" && !activitiesByAssignment.has(r.id))
-      .map((r) => ({ id: r.id, fecha: r.scheduled_date, disciplina: deporteDe(r).discipline, esFuerza: deporteDe(r).esFuerza })),
-    sueltas.map(({ fecha, x }) => ({ id: x.id, fecha, disciplina: x.discipline_code, esFuerza: esDeporteDeFuerza(x.sport_type) })),
+      .map((r) => ({
+        id: r.id,
+        fecha: r.scheduled_date,
+        disciplina: deporteDe(r).discipline,
+        esFuerza: deporteDe(r).esFuerza,
+        duracionS: r.planned_duration_s,
+      })),
+    sueltas.map(({ fecha, x }) => ({
+      id: x.id,
+      fecha,
+      disciplina: x.discipline_code,
+      esFuerza: esDeporteDeFuerza(x.sport_type),
+      duracionS: x.moving_time_s,
+      inicio: inicioDe.get(x.id) ?? null,
+      manual: descasadas.has(x.id),
+    })),
   );
   for (const [asignacion, actividadId] of casadas) {
     const s = sueltas.find(({ x }) => x.id === actividadId);

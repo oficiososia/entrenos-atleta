@@ -13,9 +13,8 @@ import styles from "@/components/actividades/actividades.module.css";
  * renderizan a `max-w-2xl` y el contenido encogía 96px de golpe.
  *
  * De ahí que aquí no haya ni un `max-w-*` ni una rejilla escritas a mano: el
- * lienzo lo pone `<Page>` (el mismo que la página) y la rejilla de fichas sale
- * de `.rejillaFichas` (el mismo fichero que usa la página), así que las dos
- * cambian a la vez o no cambian.
+ * lienzo lo pone `<Page>` (el mismo que la página), y el hueco de las cifras
+ * copia las alturas del bloque de `CifrasClave` que pinta la página.
  *
  * ─────────────────────────────────────────────────────────────────────────
  * POR QUÉ TAMBIÉN ENVUELVE EN `.documento`
@@ -48,18 +47,13 @@ export default function Loading() {
       <div className={styles.documento}>
         <Skeleton className={`mb-4 h-4 w-24 ${styles.volver}`} />
         <Skeleton className="mb-6 h-32 w-full" />
-        {/* Las fichas-dato. `.rejillaFichas` pinta exactamente lo que pintaba el
-            `grid grid-cols-2 gap-3 sm:grid-cols-4` que había aquí (dos columnas y
-            12px de hueco en el teléfono, cuatro desde 640) y además se
-            auto-regula sobre 220px a partir de 1024, que es como se reparte el
-            muro de fichas de la página — literalmente la misma línea de rejilla,
-            según el propio comentario de `.fichas` en `actividades.module.css`: «tiene
-            que ser la misma línea para que el esqueleto de carga […] reserve el
-            mismo hueco que este muro va a ocupar». */}
-        <div className={`mb-6 ${styles.rejillaFichas}`}>
-          {Array.from({ length: 8 }).map((_, i) => (
-            <Skeleton key={i} className="h-20" />
-          ))}
+        {/* Las cifras. Las mismas alturas que el bloque de `CifrasClave`
+            (components/ui/cifra-clave.module.css): las cuatro principales en
+            2×2 en el teléfono (151px) y en fila desde 640, y debajo
+            un grupo de las de la pestaña «Resumen» (60px). */}
+        <div className="mb-6 flex flex-col gap-3">
+          <Skeleton className="h-[151px] w-full rounded-[10px] sm:h-[76px]" />
+          <Skeleton className="h-[60px] w-full rounded-[10px]" />
         </div>
         {/* La gráfica de series, con el mismo techo de 760px que tendrá cuando
             llegue: sin él, el hueco reservado sería casi el doble de ancho que el
