@@ -31,7 +31,6 @@ import { getPmcForecastForAthlete } from "@/lib/actividades/cached-queries";
 import { currentAthleteIdOrNull } from "@/lib/auth";
 import { CalendarLoadError } from "@/components/calendario/calendar-load-error";
 import { fechaCorta, rangoCorto } from "@/components/calendario/dias";
-import { Legend } from "@/components/calendario/legend";
 import { Semanas } from "@/components/calendario/semanas";
 import { VistaSemana } from "@/components/calendario/vista-semana";
 import { MONTH_NAMES, pad2 } from "@/components/calendario/labels";
@@ -69,6 +68,10 @@ import styles from "@/components/calendario/calendario.module.css";
  * variante que lanza, el fallo llega hasta aquí y se pinta como fallo (borde
  * rojo, motivo y reintento), nunca como un periodo en blanco.
  */
+
+function mayuscula(s: string): string {
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
 
 function diasEntre(desde: string, hasta: string): number {
   return Math.round(
@@ -282,7 +285,6 @@ async function PantallaSemana({ lunes, todayIso }: { lunes: string; todayIso: st
               <PlanVacio periodo="esta semana" ultimoDia={domingo} year={mes.year} saltoA="semana" />
             </div>
           )}
-          <Legend />
         </>
       )}
     </>
@@ -312,8 +314,9 @@ async function PantallaMes({
     <>
       <header className={styles.head}>
         <div className={styles.headText}>
-          <h1 className={`${styles.h1} ${styles.h1Mes}`}>
-            {MONTH_NAMES[month - 1]} <span className={styles.year}>{year}</span>
+          {/* «Octubre 2026»: con mayúscula y de un solo color. */}
+          <h1 className={styles.h1}>
+            {mayuscula(MONTH_NAMES[month - 1])} {year}
           </h1>
         </div>
         <Flechas
@@ -346,7 +349,6 @@ async function PantallaMes({
               />
             </div>
           )}
-          <Legend />
         </>
       )}
     </>

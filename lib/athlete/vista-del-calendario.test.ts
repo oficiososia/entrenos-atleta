@@ -7,6 +7,7 @@ import {
   lunesDe,
   mesDeLaSemana,
   semanaDelMes,
+  tituloDelDia,
   vistaDelCalendario,
 } from "./vista-del-calendario";
 
@@ -82,5 +83,16 @@ describe("pasar de una vista a la otra", () => {
   it("las direcciones", () => {
     expect(hrefSemana("2026-10-28")).toBe("/calendario?vista=semana&sem=2026-10-26");
     expect(hrefMes(2026, 3)).toBe("/calendario?vista=mes&ym=2026-03");
+  });
+});
+
+describe("el título del día", () => {
+  it("sin coma y sin el año de hoy", () => {
+    expect(tituloDelDia("2026-10-22", HOY)).toBe("Jueves 22 de octubre");
+    expect(tituloDelDia("2026-11-01", HOY)).toBe("Domingo 1 de noviembre");
+  });
+
+  it("con el año solo si es otro", () => {
+    expect(tituloDelDia("2027-01-04", HOY)).toBe("Lunes 4 de enero de 2027");
   });
 });

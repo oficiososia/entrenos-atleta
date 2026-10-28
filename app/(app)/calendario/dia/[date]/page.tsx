@@ -9,13 +9,14 @@ import { sinNingunaConexion } from "@/lib/integraciones/pasos";
 import { BotonMandarAMiReloj } from "@/components/intervals-icu/boton-mandar-a-mi-reloj";
 import { ActivityCard } from "@/components/actividades/activity-card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Icon } from "@/components/ui/icon";
 import { Deck, Page } from "@/components/layout/layouts";
 import { createClient } from "@/lib/supabase/server";
 import { currentAthleteIdOrNull } from "@/lib/auth";
 import { leerActividades } from "@/lib/actividades/leer";
 import { aTarjetaDeActividad } from "@/lib/actividades/cached-queries";
 import { todayIso } from "@/lib/athlete/agenda";
-import { hrefSemana } from "@/lib/athlete/vista-del-calendario";
+import { hrefSemana, tituloDelDia } from "@/lib/athlete/vista-del-calendario";
 import { leerMiLesion, type MiLesionLeida } from "@/lib/lesiones/mi-lesion-queries";
 import { dolorPorSesion, lesionesParaElDolor, pideDolor } from "@/lib/lesiones/dolor-del-atleta";
 
@@ -46,17 +47,6 @@ import { dolorPorSesion, lesionesParaElDolor, pideDolor } from "@/lib/lesiones/d
  * tres columnas. Meterlas en `<Deck>` habría movido el móvil 4px por hueco
  * para ganar una rejilla que nadie ha pedido.
  */
-
-function formatDateLong(iso: string): string {
-  const [y, m, d] = iso.split("-").map(Number);
-  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("es-ES", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  });
-}
 
 export default async function DayPage({
   params,
@@ -117,16 +107,17 @@ export default async function DayPage({
 
   return (
     <Page>
-      <div className="mb-4 flex items-center justify-between">
-        <Link
-          href={hrefSemana(date)}
-          className="text-sm text-[color:var(--color-fg-muted)] hover:text-[color:var(--color-fg)] hover:underline"
-        >
-          ← Volver al calendario
-        </Link>
-      </div>
-      <h1 className="mb-6 text-[length:var(--fs-8)] font-bold leading-tight tracking-[-0.025em] text-[color:var(--color-fg)] first-letter:uppercase">
-        {formatDateLong(date)}
+      {/* «‹ Calendario», como las demás subpantallas («‹ Ajustes»): vuelve a
+          la semana de este día. */}
+      <Link
+        href={hrefSemana(date)}
+        className="-mt-3 -ml-2 mb-1 inline-flex min-h-11 items-center gap-0.5 rounded-[var(--radius-md)] pr-3 pl-1 text-[length:var(--fs-4)] font-medium text-[color:var(--color-fg-muted)] transition-colors hover:text-[color:var(--color-fg)]"
+      >
+        <Icon name="atras" className="size-5" aria-hidden />
+        Calendario
+      </Link>
+      <h1 className="mb-5 text-[length:var(--fs-8)] leading-tight font-bold tracking-[-0.025em] text-[color:var(--color-fg)]">
+        {tituloDelDia(date, todayIso())}
       </h1>
 
       {dayAssignments.length === 0 && loose.length === 0 ? (
@@ -138,9 +129,8 @@ export default async function DayPage({
         <div className="flex flex-col gap-6">
           {dayAssignments.length > 0 && (
             <section>
-              <h2 className="mb-2 text-[length:var(--fs-1)] font-semibold uppercase tracking-[0.06em] text-[color:var(--color-fg-subtle)]">
-                Entrenos del día
-              </h2>
+              {/* El título del día ya lo dice: el rótulo, solo para el lector de pantalla. */}
+              <h2 className="sr-only">Entrenos del día</h2>
               {/* Al reloj solo lo que está por venir: un día pasado no se entrena. */}
               {date >= todayIso() && <BotonMandarAMiReloj desde={date} hasta={date} className="mb-3" />}
               {/* `display: contents` (la clase `contents`) hace desaparecer la
@@ -169,8 +159,8 @@ export default async function DayPage({
 
           {loose.length > 0 && (
             <section>
-              <h2 className="mb-2 text-[length:var(--fs-1)] font-semibold uppercase tracking-[0.06em] text-[color:var(--color-fg-subtle)]">
-                Actividades sin emparejar
+              <h2 className="mb-2 text-[length:var(--fs-4)] font-semibold text-[color:var(--color-fg)]">
+                Actividades sin plan
               </h2>
               <ul className="flex flex-col gap-2">
                 {loose.map((a) => (

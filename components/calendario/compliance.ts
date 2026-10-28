@@ -2,10 +2,9 @@ import type { CalendarComplianceKind } from "@/lib/athlete/calendar";
 
 /**
  * Fuente ÚNICA de color y etiqueta por estado de cumplimiento en el
- * calendario. De aquí salen el punto y el texto del estado de cada ficha y el
- * punto de la leyenda — antes eran dos listas independientes que había que
- * sincronizar a mano, y cuando `--color-brand` pasó de naranja a violeta la
- * leyenda se desincronizó de la rejilla sin que fallara ningún test.
+ * calendario. De aquí salen el punto y el texto del estado de cada ficha. (Hubo
+ * una leyenda de los siete estados debajo del calendario; se quitó el 28-oct
+ * en la revisión de diseño porque cada ficha ya dice su estado con texto.)
  *
  * Los cinco estados y sus nombres son los del prototipo
  * (`COMP_LABEL`/`COMP_COLOR` en `diseno/AtletaAppFull.dc.html`), y coinciden
@@ -13,8 +12,7 @@ import type { CalendarComplianceKind } from "@/lib/athlete/calendar";
  * `lib/athlete/calendar.ts`. No se inventa ningún estado nuevo.
  *
  * El sexto —`unplanned`, «Sin plan»— también está en el modelo del
- * prototipo (con tono `info`), aunque su array de leyenda solo pinte cinco.
- * Aquí sí se pinta: es lo que marca una actividad que no casó con
+ * prototipo (con tono `info`). Aquí se pinta: es lo que marca una actividad que no casó con
  * ningún entreno, y omitirla sería tirar datos reales en silencio.
  *
  * LOS VALORES SON CUSTOM PROPERTIES, NO CLASES DE TAILWIND. Tailwind v4
@@ -28,8 +26,8 @@ export interface ComplianceSwatch {
   /** El tono del chip de estado (`components/ui/badge.tsx`) que le toca. */
   tone: "success" | "warning" | "offrange" | "danger" | "info" | "default";
   /**
-   * Barra de la celda y punto de la leyenda. Es lo ÚNICO que transmite el
-   * estado en la rejilla, así que WCAG 1.4.11 le exige 3:1 contra el fondo y
+   * El punto del estado de la ficha. En el «Cumplido» compacto es lo ÚNICO
+   * que transmite el estado junto al porcentaje, así que WCAG 1.4.11 le exige 3:1 contra el fondo y
    * el token que toca es la familia `--color-*-text`, no la `--color-*`.
    *
    * Medido con aritmética sRGB (no con el canvas, que devuelve 21:1 falso
@@ -97,30 +95,4 @@ export const COMPLIANCE_SWATCH: Record<
     label: "Sin plan",
     color: "var(--color-info-text)",
   },
-};
-
-/** Orden de la leyenda: los cinco del diseño y, al final, «Sin plan». */
-export const COMPLIANCE_LEGEND_ORDER: CalendarComplianceKind[] = [
-  "ok",
-  "partial",
-  "off",
-  "missed",
-  "sin-dato",
-  "pending",
-  "unplanned",
-];
-
-/**
- * Rango de prioridad para el estado «dominante» de una celda: es el que tiñe
- * el borde lateral cuando el día tiene varias sesiones. Gana lo que más
- * necesita la atención del atleta, no lo primero de la lista.
- */
-export const COMPLIANCE_PRIORITY: Record<CalendarComplianceKind, number> = {
-  off: 5,
-  missed: 4,
-  "sin-dato": 1,
-  partial: 3,
-  unplanned: 2,
-  ok: 1,
-  pending: 0,
 };

@@ -103,3 +103,21 @@ export function mesDeLaSemana(lunes: string): { year: number; month: number } {
   const jueves = sumarDias(lunes, 3);
   return { year: Number(jueves.slice(0, 4)), month: Number(jueves.slice(5, 7)) };
 }
+
+const DIAS = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
+const MESES = [
+  "enero", "febrero", "marzo", "abril", "mayo", "junio",
+  "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
+];
+
+/**
+ * El título de la pantalla de un día (`/calendario/dia/FECHA`): «Jueves 22 de
+ * octubre», sin coma y sin el año, que es el de siempre. Solo si el día es de
+ * otro año que `hoy` se añade («Lunes 4 de enero de 2027»).
+ */
+export function tituloDelDia(iso: string, hoy: string): string {
+  const d = leerFecha(iso);
+  if (!d) return iso;
+  const ano = iso.slice(0, 4) !== hoy.slice(0, 4) ? ` de ${d.getUTCFullYear()}` : "";
+  return `${DIAS[d.getUTCDay()]} ${d.getUTCDate()} de ${MESES[d.getUTCMonth()]}${ano}`;
+}
