@@ -139,7 +139,7 @@ describe("buildHoyView · tira de días", () => {
     const view = build();
     expect(view.days).toHaveLength(7);
     expect(view.days.map((d) => d.iso)).toEqual(WEEK);
-    expect(view.days.every((d) => d.barPx === 0)).toBe(true);
+    expect(view.days.every((d) => d.dots.length === 0 && d.durationLabel === "")).toBe(true);
   });
 
   it("marca el día del evento objetivo", () => {
@@ -164,5 +164,38 @@ describe("buildHoyView · tira de días", () => {
     const cell = view.days.find((d) => d.iso === day);
     expect(cell?.eventLabel).toContain("Triatlón de Pamplona");
     expect(view.days.filter((d) => d.eventLabel != null)).toHaveLength(1);
+  });
+
+  it("la cabecera y la tarjeta de Nexo: fecha larga, disciplina, meta y puntos de la tira", () => {
+    const view = build({
+      assignments: [
+        assignment({ id: "a1", planned: { distance_m: 11_200, duration_s: 3_600 }, planned_tss: 74 }),
+        assignment({ id: "a2", discipline_code: "natacion", planned: { distance_m: 2_500, duration_s: 0 } }),
+      ],
+    });
+    expect(view.fechaLarga).toBe("Miércoles, 5 de agosto");
+    expect(view.hero?.disciplineLabel).toBe("Carrera");
+    expect(view.hero?.metaLabel).toBe("1h 0min · 11,2 km · 74 TSS");
+    const hoy = view.days.find((d) => d.iso === TODAY);
+    expect(hoy?.dots).toEqual(["var(--discipline-carrera)", "var(--discipline-natacion)"]);
+    expect(view.days.filter((d) => d.iso !== TODAY).every((d) => d.dots.length === 0)).toBe(true);
+  });
+
+  it("la fuerza se nombra por sus ejercicios y la natación va en metros", () => {
+    const fuerza = build({
+      assignments: [
+        assignment({
+          discipline_code: null,
+          planned: null,
+          strength: [{ ord: 1 } as AthleteAssignment["strength"][number]],
+        }),
+      ],
+    });
+    expect(fuerza.hero?.disciplineLabel).toBe("Fuerza");
+    expect(fuerza.hero?.metaLabel).toBe("");
+    const nado = build({
+      assignments: [assignment({ discipline_code: "natacion", planned: { distance_m: 3_200, duration_s: 0 } })],
+    });
+    expect(nado.hero?.metaLabel).toBe("3200 m");
   });
 });

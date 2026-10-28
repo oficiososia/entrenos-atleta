@@ -40,7 +40,10 @@ function blockOfLeaf(step: Step): ProfileBlock | null {
     return {
       kind: "ramp",
       zone: step.ramp_to?.zone ?? step.ramp_from?.zone ?? null,
-      weight: 30,
+      // Lo que dure, como cualquier tramo. Los 30 fijos quedan solo para la
+      // rampa que no trae ni duración ni distancia: antes los llevaban TODAS,
+      // y un progresivo de 5' se dibujaba más estrecho que un 1' a su lado.
+      weight: step.duration_s ?? step.distance_m ?? 30,
     };
   }
   return null;

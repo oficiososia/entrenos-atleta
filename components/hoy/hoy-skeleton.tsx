@@ -7,9 +7,10 @@ import styles from "./hoy.module.css";
  * Esqueleto de «Hoy». El diseño no dibuja este estado, pero es el PRIMERO que
  * ve un atleta en cada navegación.
  *
- * Su silueta es la de la pantalla, no una plantilla genérica: la rejilla de
- * las 4 cifras de la semana, tira de SIETE días con la misma altura de celda,
- * hero y tres filas de 60px. Las medidas están copiadas de `hoy.module.css`
+ * Su silueta es la de la pantalla, no una plantilla genérica: la cabecera de
+ * Nexo (marca, fecha y saludo), la tira de SIETE días con la misma altura de
+ * celda, la tarjeta de la sesión con su perfil, la rejilla de las 4 cifras de
+ * la semana y tres filas de 60px. Las medidas están copiadas de `hoy.module.css`
  * (misma altura de celda, mismo `gap`, mismos radios) para que al llegar el
  * dato no se mueva nada de sitio.
  *
@@ -33,9 +34,14 @@ export function HoySkeleton() {
     // sin estilos no pinta un solo píxel.
     <div aria-hidden>
       <Page className={styles.body}>
-        <div className={styles.pageHead}>
-          <Skeleton className="h-3 w-24" />
-          <Skeleton className="mt-1 h-7 w-44" />
+        {/* Cabecera: marca + campana, fecha y saludo */}
+        <div className={styles.cabecera}>
+          <div className={styles.cabeceraFila}>
+            <Skeleton className="h-[22px] w-16" />
+            <Skeleton className="size-11 rounded-lg" />
+          </div>
+          <Skeleton className="h-4 w-40" />
+          <Skeleton className="mt-1.5 h-8 w-44" />
         </div>
 
         {/* Tira de días */}
@@ -43,36 +49,25 @@ export function HoySkeleton() {
           {Array.from({ length: 7 }, (_, i) => (
             <div key={i} className={styles.skelDay}>
               <Skeleton className="h-3 w-6" />
-              <Skeleton className="size-[26px] rounded-full" />
-              <Skeleton className="h-6 w-2" />
-              <Skeleton className="h-3 w-7" />
+              <Skeleton className="h-5 w-5" />
+              <Skeleton className="size-1.5 rounded-full" />
             </div>
           ))}
         </div>
 
-        {/* Hero */}
-        {/* Sin el rótulo «En foco»: con el día de hoy en foco ya no se pinta. */}
-        <div>
-          <div className={styles.hero}>
+        {/* Tarjeta de la sesión */}
+        <div className={styles.hero}>
+          <div className={styles.heroInner}>
             <div className={styles.heroTop}>
-              <Skeleton className="size-7 rounded-[9px]" />
-              <Skeleton className="h-3 w-40" />
+              <Skeleton className="h-[18px] w-24" />
+              <Skeleton className="ml-auto h-5 w-16" />
             </div>
-            <Skeleton className="mt-3 h-6 w-3/4" />
-            <div className={styles.targets}>
-              <div className={styles.target}>
-                <Skeleton className="h-3 w-16" />
-                <Skeleton className="mt-1 h-7 w-20" />
-              </div>
-              <div className={styles.target}>
-                <Skeleton className="h-3 w-16" />
-                <Skeleton className="mt-1 h-7 w-20" />
-              </div>
-            </div>
-            <Skeleton className="mt-[14px] h-24 w-full" />
+            <Skeleton className="h-7 w-3/4" />
+            <Skeleton className="h-4 w-44" />
+            <Skeleton className="h-12 w-full" />
             <div className={styles.heroActions}>
-              <Skeleton className="h-12 flex-1 rounded-xl" />
-              <Skeleton className="h-12 w-20 rounded-xl" />
+              <Skeleton className="h-12 flex-1 rounded-lg" />
+              <Skeleton className="h-12 w-36 rounded-lg" />
             </div>
           </div>
         </div>

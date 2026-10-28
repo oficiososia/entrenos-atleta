@@ -34,11 +34,13 @@ export interface DayCell {
   isToday: boolean;
   /** El día que se está mirando (hoy, o el que llega por `?day=`). */
   isFocused: boolean;
-  /** Altura de la barra de carga, en px. 0 = día sin nada. */
-  barPx: number;
+  /** «1:30» — lo planificado del día; vacío si no hay nada. Va en el nombre accesible del día. */
   durationLabel: string;
-  /** Color de disciplina del entreno dominante del día. */
-  accent: string;
+  /**
+   * Un punto por disciplina distinta del día (como mucho tres), en su color:
+   * lo que pinta la tira de Nexo bajo cada número. Vacío = día sin sesión.
+   */
+  dots: string[];
   /** Evento objetivo (A/B/C) en ese día, si lo hay. Anillo dorado en la tira. */
   eventLabel: string | null;
 }
@@ -70,8 +72,12 @@ export interface HeroView {
   status: AthleteAssignment["status"];
   done: boolean;
   discipline: AthleteAssignment["discipline_code"];
+  /** «Natación», «Ciclismo», «Carrera», «Fuerza» o «Entreno». */
+  disciplineLabel: string;
   durationLabel: string;
   distanceLabel: string | null;
+  /** La meta de la tarjeta en una línea: «60 min · 11,2 km · 74 TSS». Vacía si no hay nada. */
+  metaLabel: string;
   structure: WorkoutStructure | null;
   /** Tu entreno por bloques (una fila por serie); null = se enseña `description`. */
   bloques: AthleteAssignment["bloques"];
@@ -95,6 +101,8 @@ export interface HeroView {
 
 export interface HoyView {
   phaseLabel: string | null;
+  /** Hoy en largo, para la cabecera: «Martes, 28 de octubre». */
+  fechaLarga: string;
   weekRange: string;
   doneCount: number;
   weekCount: number;

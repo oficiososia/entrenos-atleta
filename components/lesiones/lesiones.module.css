@@ -1,16 +1,16 @@
 /**
  * «Tu lesión» (tarjeta de inicio, pregunta de la mañana) y el campo «Dolor
- * 0-10». Misma caja que las tarjetas de «Hoy» (`.weekCard`), con el borde
- * izquierdo de aviso; botones a `--touch` (44px) porque se tocan con el dedo.
+ * 0-10». La tarjeta es la de Nexo (radio 10, borde de 1 px, sin sombra ni
+ * filete lateral); lo que antes decía el filete ámbar lo dice ahora la etapa,
+ * como chip de estado (fondo al 12 %, punto sólido, texto `--color-warning-text`).
+ * Botones a `--touch` (44px) porque se tocan con el dedo.
  */
 
 .card {
-  padding: 14px;
+  padding: 18px;
   border: 1px solid var(--color-border);
-  border-left: 3px solid var(--color-warning);
   border-radius: var(--radius-xl);
   background: var(--color-surface);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
 }
 
 .head {
@@ -24,13 +24,27 @@
 .title {
   margin: 0;
   font-size: var(--fs-5);
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .etapa {
-  font-size: var(--fs-2);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-warning) 12%, transparent);
+  font-size: var(--fs-3);
   font-weight: 600;
   color: var(--color-warning-text);
+}
+
+.etapa::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--color-warning);
 }
 
 .datos {

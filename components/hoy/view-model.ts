@@ -21,6 +21,7 @@ import type { CurrentMicrocycleTarget } from "@/lib/athlete/microcycle";
 import type { GoalEvent } from "@/lib/athlete/goal-events";
 import { disciplineColor } from "@/lib/design/tokens";
 import { formatDistance, formatDuration } from "@/lib/actividades/format";
+import { DISCIPLINE_META } from "@/lib/actividades/discipline";
 
 import { ritmoObjetivoDeSesion } from "./ajuste-calor";
 import {
@@ -74,6 +75,35 @@ function whenLabel(iso: string, todayIso: string): string {
   return `${WEEKDAY_SHORT[weekdayIndex(iso)]} ${dayNum(iso)} ${monthName(iso)}`;
 }
 
+/** «Martes, 28 de octubre». El ISO es un día civil: se formatea en UTC para no correrlo. */
+export function fechaLarga(iso: string): string {
+  const s = new Date(`${iso}T12:00:00Z`).toLocaleDateString("es-ES", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    timeZone: "UTC",
+  });
+  return s.charAt(0).toLocaleUpperCase("es-ES") + s.slice(1);
+}
+
+/** El nombre de la disciplina de la tarjeta. La fuerza no tiene `discipline_code`: la dicen sus ejercicios. */
+function disciplineLabelOf(a: AthleteAssignment): string {
+  if (a.discipline_code) return DISCIPLINE_META[a.discipline_code].label;
+  return a.strength.length > 0 ? "Fuerza" : "Entreno";
+}
+
+/**
+ * «60 min · 11,2 km · 74 TSS»: lo planificado que haya, en ese orden. Mismos
+ * formateadores que el resto de la pantalla; lo que falta no se rellena con «—».
+ */
+function metaLabelOf(a: AthleteAssignment): string {
+  const partes: string[] = [];
+  if (a.planned?.duration_s) partes.push(formatDuration(a.planned.duration_s));
+  if (a.planned?.distance_m) partes.push(formatDistance(a.planned.distance_m, a.discipline_code));
+  if (a.planned_tss != null && a.planned_tss > 0) partes.push(`${Math.round(a.planned_tss)} TSS`);
+  return partes.join(" · ");
+}
+
 function trendOf(t: Trend): Trend | null {
   return t;
 }
@@ -119,7 +149,6 @@ export function buildHoyView({
       : null;
 
   const loads = weekLoad(assignments, week);
-  const maxLoad = Math.max(...loads, 1);
 
   const byDay = new Map<string, AthleteAssignment[]>();
   for (const a of assignments) {
@@ -138,13 +167,8 @@ export function buildHoyView({
       day: dayNum(iso),
       isToday: iso === todayIso,
       isFocused: iso === focus,
-      // 36px es la altura máxima de la barra en la tira; el suelo de 8px hace
-      // visible un día con muy poca carga sin igualarlo a uno vacío.
-      barPx: load > 0 ? Math.max(8, Math.round((load / maxLoad) * 36)) : 0,
       durationLabel: load > 0 ? stripDuration(load) : "",
-      accent: items[0]
-        ? disciplineColor(items[0].discipline_code)
-        : "var(--color-border)",
+      dots: [...new Set(items.map((a) => disciplineColor(a.discipline_code)))].slice(0, 3),
       eventLabel:
         dayEvents.length > 0
           ? `Evento: ${dayEvents.map((e) => `${e.priority} · ${e.name}`).join(", ")}`
@@ -177,10 +201,12 @@ export function buildHoyView({
         status: heroA.status,
         done: heroA.status === "completed",
         discipline: heroA.discipline_code,
+        disciplineLabel: disciplineLabelOf(heroA),
         durationLabel: formatDuration(heroA.planned?.duration_s || null),
         distanceLabel: heroA.planned?.distance_m
           ? formatDistance(heroA.planned.distance_m)
           : null,
+        metaLabel: metaLabelOf(heroA),
         structure: heroA.structure,
         bloques: heroA.bloques,
         strength: heroA.strength,
@@ -260,6 +286,7 @@ export function buildHoyView({
 
   return {
     phaseLabel: micro?.mesocycleLabel ?? null,
+    fechaLarga: fechaLarga(todayIso),
     weekRange: weekRangeLabel(week),
     doneCount: assignments.filter(estaHecha).length,
     weekCount: assignments.length,
