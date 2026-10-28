@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Activity, CalendarRange, ChevronRight, LogOut, Plug, UserRound } from "lucide-react";
+import { Activity, ChevronRight, LogOut, Plug, UserRound } from "lucide-react";
+import { Icon } from "@/components/ui/icon";
 
 import { logoutAction } from "@/app/(auth)/actions";
 
@@ -151,7 +152,7 @@ export default async function AjustesPage() {
           />
           <FilaDeAjustes
             href="/ajustes/disponibilidad"
-            icono={<CalendarRange className="size-[18px]" aria-hidden />}
+            icono={<Icon name="calendario" className="size-[18px]" aria-hidden />}
             titulo="Disponibilidad"
             detalle="Días, horas y material para entrenar"
           />

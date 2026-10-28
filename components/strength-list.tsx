@@ -1,4 +1,4 @@
-import { Dumbbell } from "lucide-react";
+import { Icon } from "@/components/ui/icon";
 
 import {
   formatRest,
@@ -28,7 +28,7 @@ export function StrengthList({ items }: { items: StrengthItem[] }) {
   return (
     <div className="mt-3">
       <div className="flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
-        <Dumbbell aria-hidden className="h-3 w-3" />
+        <Icon name="fuerza" aria-hidden className="h-3 w-3" />
         Ejercicios
       </div>
 

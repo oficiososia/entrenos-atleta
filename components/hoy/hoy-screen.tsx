@@ -6,14 +6,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   Activity,
-  ArrowLeft,
-  Check,
   Moon,
   RotateCcw,
   SkipForward,
   TrendingDown,
   TrendingUp,
 } from "lucide-react";
+import { Icon } from "@/components/ui/icon";
 
 // Desde `ui/toast`, NO desde `ui/app-shell`: importarlo de app-shell arrastra
 // `shell.module.css` al grafo de cliente de esta pantalla, y Turbopack funde en
@@ -506,7 +505,7 @@ function FocusBlock({
             En foco · {view.focusLabel}
           </span>
           <Link href="/" scroll={false} className={styles.backToToday}>
-            <ArrowLeft className="size-3.5" aria-hidden />
+            <Icon name="atras" className="size-3.5" aria-hidden />
             Volver a hoy
           </Link>
         </div>
@@ -630,7 +629,7 @@ function FocusBlock({
                   })
                 }
               >
-                <Check className="size-[17px]" aria-hidden strokeWidth={2.5} />
+                <Icon name="hecho" className="size-[17px]" aria-hidden strokeWidth={2.5} />
                 Editar cómo fue
               </button>
             ) : (
@@ -640,7 +639,7 @@ function FocusBlock({
                 value="completed"
                 className={styles.primary}
               >
-                <Check className="size-[17px]" aria-hidden strokeWidth={2.5} />
+                <Icon name="hecho" className="size-[17px]" aria-hidden strokeWidth={2.5} />
                 Marcar hecho
               </button>
             )}
@@ -727,7 +726,7 @@ function RestDay({ view }: { view: HoyView }) {
             En foco · {view.focusLabel}
           </span>
           <Link href="/" scroll={false} className={styles.backToToday}>
-            <ArrowLeft className="size-3.5" aria-hidden />
+            <Icon name="atras" className="size-3.5" aria-hidden />
             Volver a hoy
           </Link>
         </div>

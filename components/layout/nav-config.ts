@@ -1,16 +1,11 @@
 import {
   Activity,
-  BarChart3,
-  Calendar,
   Gauge,
-  Home,
   MapPin,
-  MessageSquare,
-  Settings,
   Trophy,
   UserRound,
-  type LucideIcon,
 } from "lucide-react";
+import { iconoNexo, type ComponenteIcono } from "@/components/ui/icon";
 
 import type { ShellTab } from "@/components/ui/app-shell";
 
@@ -65,7 +60,7 @@ export interface NavItem {
   id: string;
   href: string;
   label: string;
-  icon: LucideIcon;
+  icon: ComponenteIcono;
 }
 
 /**
@@ -84,10 +79,10 @@ export interface NavItem {
  * Disponibilidad, Integraciones y Ajustes). Ver `NAV_CUENTA`.
  */
 export const NAV_PRINCIPAL: NavItem[] = [
-  { id: "hoy", href: "/", label: "Hoy", icon: Home },
-  { id: "calendario", href: "/calendario", label: "Calendario", icon: Calendar },
-  { id: "analitica", href: "/analitica", label: "Analítica", icon: BarChart3 },
-  { id: "coach", href: "/coach", label: "Coach", icon: MessageSquare },
+  { id: "hoy", href: "/", label: "Hoy", icon: iconoNexo("hoy") },
+  { id: "calendario", href: "/calendario", label: "Calendario", icon: iconoNexo("calendario") },
+  { id: "analitica", href: "/analitica", label: "Analítica", icon: iconoNexo("analitica") },
+  { id: "coach", href: "/coach", label: "Coach", icon: iconoNexo("coach") },
 ];
 
 /**
@@ -140,7 +135,7 @@ export const NAV_AJUSTES: NavItem = {
   id: "ajustes",
   href: "/ajustes",
   label: "Ajustes",
-  icon: Settings,
+  icon: iconoNexo("ajustes"),
 };
 
 /**

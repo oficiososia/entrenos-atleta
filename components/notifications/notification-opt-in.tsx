@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import {
-  Bell,
   BellOff,
   BellRing,
   CheckCircle2,
@@ -10,6 +9,7 @@ import {
   Loader2,
   ShieldAlert,
 } from "lucide-react";
+import { Icon } from "@/components/ui/icon";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -259,7 +259,7 @@ function ActionArea({
           </Tone>
           <div>
             <Button variant="brand" size="md" disabled>
-              <Bell className="size-4" aria-hidden />
+              <Icon name="avisos" className="size-4" aria-hidden />
               Activar avisos de entrenos
             </Button>
           </div>
@@ -278,7 +278,7 @@ function ActionArea({
       return (
         <div>
           <Button variant="brand" size="md" onClick={onActivate}>
-            <Bell className="size-4" aria-hidden />
+            <Icon name="avisos" className="size-4" aria-hidden />
             Activar avisos de entrenos
           </Button>
         </div>

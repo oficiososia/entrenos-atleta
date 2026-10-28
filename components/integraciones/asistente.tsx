@@ -10,13 +10,12 @@ import {
 } from "react";
 import { useRouter } from "next/navigation";
 import {
-  ArrowLeft,
-  Check,
   CheckCircle2,
   ExternalLink,
   PartyPopper,
   Watch,
 } from "lucide-react";
+import { Icon } from "@/components/ui/icon";
 
 import { Badge } from "@/components/ui/badge";
 import { buttonClassName } from "@/components/ui/button";
@@ -298,7 +297,7 @@ function Asistente({
                 )}
               >
                 {p.hecho && i !== indice ? (
-                  <Check className="size-4" aria-hidden />
+                  <Icon name="hecho" className="size-4" aria-hidden />
                 ) : (
                   i + 1
                 )}
@@ -510,7 +509,7 @@ function PasoActual({
               "h-14 w-full text-base",
             )}
           >
-            <Check className="size-5" aria-hidden />
+            <Icon name="hecho" className="size-5" aria-hidden />
             {comprobando ? "Comprobando…" : etiquetaConfirmar}
           </button>
         ) : null}
@@ -552,7 +551,7 @@ function PasoActual({
             onClick={onAtras}
             className={buttonClassName({ variant: "ghost", size: "sm", className: DIANA })}
           >
-            <ArrowLeft className="size-4" aria-hidden />
+            <Icon name="atras" className="size-4" aria-hidden />
             Atrás
           </button>
         ) : (
@@ -604,7 +603,7 @@ function Listo({ onAtras }: { onAtras: () => void }) {
         onClick={onAtras}
         className={buttonClassName({ variant: "ghost", size: "sm", className: DIANA })}
       >
-        <ArrowLeft className="size-4" aria-hidden />
+        <Icon name="atras" className="size-4" aria-hidden />
         Repasar los pasos
       </button>
     </div>

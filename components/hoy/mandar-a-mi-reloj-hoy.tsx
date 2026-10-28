@@ -12,7 +12,8 @@
  */
 
 import { useCallback, useState } from "react";
-import { CalendarDays, CalendarRange, Loader2, Send, Watch } from "lucide-react";
+import { CalendarDays, CalendarRange, Loader2, Watch } from "lucide-react";
+import { Icon } from "@/components/ui/icon";
 
 import { Sheet } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
@@ -74,7 +75,7 @@ export function MandarAMiRelojHoy({ opciones }: { opciones: readonly OpcionManda
                   {enviando ? (
                     <Loader2 className="size-4 shrink-0 animate-spin text-[color:var(--color-fg-muted)]" aria-label="Mandando" />
                   ) : (
-                    <Send className="size-4 shrink-0 text-[color:var(--color-fg-subtle)]" aria-hidden />
+                    <Icon name="enviar" className="size-4 shrink-0 text-[color:var(--color-fg-subtle)]" aria-hidden />
                   )}
                 </button>
               </li>

@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Dumbbell, ExternalLink, MapPin, Timer, Waves } from "lucide-react";
+import { ExternalLink, MapPin } from "lucide-react";
+import { iconoNexo, type ComponenteIcono } from "@/components/ui/icon";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -31,24 +32,24 @@ import { buscarCerca } from "./acciones-instalaciones";
  */
 const CONFIG: Record<
   TipoInstalacion,
-  { etiqueta: string; singular: string; icono: typeof Waves; color: string }
+  { etiqueta: string; singular: string; icono: ComponenteIcono; color: string }
 > = {
   piscina: {
     etiqueta: "Piscinas",
     singular: "piscina",
-    icono: Waves,
+    icono: iconoNexo("natacion"),
     color: "var(--color-discipline-natacion)",
   },
   gimnasio: {
     etiqueta: "Gimnasios",
     singular: "gimnasio",
-    icono: Dumbbell,
+    icono: iconoNexo("fuerza"),
     color: "var(--color-brand)",
   },
   "pista-atletismo": {
     etiqueta: "Pistas",
     singular: "pista",
-    icono: Timer,
+    icono: iconoNexo("tiempo"),
     color: "var(--color-discipline-carrera)",
   },
 };

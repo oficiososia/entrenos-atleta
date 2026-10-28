@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Link as LinkIcon, X, CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
+import { Link as LinkIcon, CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
+import { Icon } from "@/components/ui/icon";
 
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -126,7 +127,7 @@ export function PairModal({
                 className="rounded p-1 text-[color:var(--color-fg-muted)] hover:bg-[color:var(--color-surface-2)]"
                 aria-label="Cerrar"
               >
-                <X className="size-4" aria-hidden />
+                <Icon name="cerrar" className="size-4" aria-hidden />
               </button>
             </header>
 

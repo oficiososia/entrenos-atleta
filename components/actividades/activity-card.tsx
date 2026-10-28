@@ -2,15 +2,12 @@
 
 import Link from "next/link";
 import {
-  Clock,
   MapPin,
   Gauge,
   Mountain,
-  Heart,
-  Zap,
   Flame,
-  type LucideIcon,
 } from "lucide-react";
+import { iconoNexo, type ComponenteIcono } from "@/components/ui/icon";
 
 import { Badge } from "@/components/ui/badge";
 import { SportIcon, SPORT_COLOR } from "@/components/icons/sport";
@@ -77,7 +74,7 @@ function Metric({
   value,
   emphasis,
 }: {
-  icon: LucideIcon;
+  icon: ComponenteIcono;
   label: string;
   value: string;
   emphasis?: boolean;
@@ -239,7 +236,7 @@ export function ActivityCard({
           emphasis
         />
         <Metric
-          icon={Clock}
+          icon={iconoNexo("tiempo")}
           label="Tiempo"
           value={formatDuration(activity.moving_time_s)}
           emphasis
@@ -256,14 +253,14 @@ export function ActivityCard({
         />
         {activity.has_heartrate && (
           <>
-            <Metric icon={Heart} label="FC media" value={formatHR(activity.average_heartrate)} />
-            <Metric icon={Heart} label="FC máx" value={formatHR(activity.max_heartrate)} />
+            <Metric icon={iconoNexo("pulso")} label="FC media" value={formatHR(activity.average_heartrate)} />
+            <Metric icon={iconoNexo("pulso")} label="FC máx" value={formatHR(activity.max_heartrate)} />
           </>
         )}
         {showPower && (
           <>
-            <Metric icon={Zap} label="Potencia" value={formatPower(activity.average_watts)} />
-            <Metric icon={Zap} label="Pot. máx" value={formatPower(activity.max_watts)} />
+            <Metric icon={iconoNexo("potencia")} label="Potencia" value={formatPower(activity.average_watts)} />
+            <Metric icon={iconoNexo("potencia")} label="Pot. máx" value={formatPower(activity.max_watts)} />
           </>
         )}
         {activity.calories != null && (

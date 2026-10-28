@@ -1,24 +1,18 @@
-import {
-  Bike,
-  Footprints,
-  Waves,
-  Activity,
-  type LucideIcon,
-  type LucideProps,
-} from "lucide-react";
-import { forwardRef } from "react";
+import { Activity } from "lucide-react";
 
+import { Icon, type IconProps, type NombreIcono } from "@/components/ui/icon";
 import { DISCIPLINE_BG, DISCIPLINE_TEXT } from "@/lib/design/tokens";
 import type { DisciplineCode } from "@/lib/workouts/stringify";
 
 /**
- * Mapea la disciplina interna a un icono de Lucide.
- * Sustituye los emojis 🏊 🚴 🏃 que usábamos antes.
+ * Mapea la disciplina interna a su icono del set de Nexo
+ * (`components/ui/icon.tsx`). Antes eran los Waves/Bike/Footprints de lucide,
+ * y antes aún, los emojis 🏊 🚴 🏃.
  */
-export const SPORT_ICON: Record<DisciplineCode, LucideIcon> = {
-  natacion: Waves,
-  ciclismo: Bike,
-  carrera: Footprints,
+export const SPORT_ICON: Record<DisciplineCode, NombreIcono> = {
+  natacion: "natacion",
+  ciclismo: "ciclismo",
+  carrera: "carrera",
 };
 
 /**
@@ -34,17 +28,26 @@ export const SPORT_COLOR = DISCIPLINE_TEXT;
 
 export const SPORT_BG = DISCIPLINE_BG;
 
-export interface SportIconProps extends LucideProps {
+export interface SportIconProps extends Omit<IconProps, "name"> {
   discipline: DisciplineCode | null;
 }
 
 /**
- * Icono de deporte con su color por defecto. Si no hay disciplina conocida,
- * muestra un icono genérico (Activity).
+ * Icono de deporte. Si no hay disciplina conocida, muestra el genérico
+ * `Activity` de lucide: el set de Nexo no tiene un «deporte cualquiera» y aquí
+ * no se inventan iconos. Ese respaldo va al mismo trazo que los de Nexo.
  */
-export const SportIcon = forwardRef<SVGSVGElement, SportIconProps>(
-  function SportIcon({ discipline, className, ...rest }, ref) {
-    const Icon = discipline ? SPORT_ICON[discipline] : Activity;
-    return <Icon ref={ref} className={className} {...rest} />;
-  },
-);
+export function SportIcon({ discipline, size, strokeWidth = 1.75, title, ...rest }: SportIconProps) {
+  if (discipline) {
+    return (
+      <Icon
+        name={SPORT_ICON[discipline]}
+        size={size}
+        strokeWidth={strokeWidth}
+        title={title}
+        {...rest}
+      />
+    );
+  }
+  return <Activity size={size} strokeWidth={strokeWidth} aria-label={title} {...rest} />;
+}

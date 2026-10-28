@@ -20,7 +20,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { CalendarRange, ChevronRight, Watch, type LucideIcon } from "lucide-react";
+import { ChevronRight, Watch } from "lucide-react";
+import { iconoNexo, type ComponenteIcono } from "@/components/ui/icon";
 
 import { Sheet } from "@/components/ui/sheet";
 import { almacenLocal, TUTORIAL_ACTIVO, tutorialAbierto, tutorialVisto } from "@/components/bienvenida/tutorial-estado";
@@ -37,7 +38,7 @@ import {
 import styles from "./hoy.module.css";
 
 interface Contenido {
-  icono: LucideIcon;
+  icono: ComponenteIcono;
   /** Lo que dice la línea fina. */
   linea: string;
   titulo: string;
@@ -47,7 +48,7 @@ interface Contenido {
 
 const CONTENIDO: Record<AvisoId, Contenido> = {
   disponibilidad: {
-    icono: CalendarRange,
+    icono: iconoNexo("calendario"),
     linea: "Falta tu disponibilidad",
     titulo: "Tu plan no sabe de cuánto dispones",
     texto: "Dinos qué días y cuántas horas puedes entrenar. Sin eso, tu plan se reparte con una cifra inventada. Es un minuto.",
