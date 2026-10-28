@@ -162,7 +162,7 @@ function Enviado() {
   return (
     <div className="flex flex-col items-start gap-3 pt-10">
       <CheckCircle2 className="size-10 text-[color:var(--color-success)]" aria-hidden />
-      <h1 className="text-2xl font-semibold tracking-tight">Enviado</h1>
+      <h1 className="text-2xl font-bold tracking-tight">Enviado</h1>
       {/* La cuenta la crea la Edge Function `acceso-atleta` (entrenos-online) cuando él lo verifica,
           y el enlace se lo MANDA ÉL (WhatsApp…): desde el 24-oct ya no sale ningún correo. */}
       <p className="text-[color:var(--color-fg-muted)]">
@@ -291,7 +291,7 @@ function Formulario({ codigo, precarga, deGrupo }: { codigo: string; precarga: P
       }}
       className="flex flex-col gap-6 pt-4"
     >
-      <h1 className="text-2xl font-semibold tracking-tight">Alta</h1>
+      <h1 className="text-2xl font-bold tracking-tight">Alta</h1>
 
       <Seccion titulo="Tú">
         <Campo etiqueta="Nombre" error={e.first_name} id="campo-first_name">

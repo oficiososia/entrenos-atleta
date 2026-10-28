@@ -380,7 +380,7 @@ export default async function AnaliticaPage({
     <Page>
       <header className="mb-6">
         <div>
-          <h1 className="text-[length:var(--fs-8)] font-semibold leading-tight tracking-[-0.025em] text-[color:var(--color-fg)]">
+          <h1 className="text-[length:var(--fs-8)] font-bold leading-tight tracking-[-0.025em] text-[color:var(--color-fg)]">
             Analítica
           </h1>
           <p className="mt-1.5 text-[length:var(--fs-4)] text-[color:var(--color-fg-muted)]">

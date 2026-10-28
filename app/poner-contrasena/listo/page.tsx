@@ -35,7 +35,7 @@ export default async function ListoPage() {
     <MarcoDelAlta>
       <div className="flex flex-col gap-8 pt-8">
         <div className="flex flex-col gap-2">
-          <h1 className="text-2xl font-semibold tracking-tight">Ya tienes acceso</h1>
+          <h1 className="text-2xl font-bold tracking-tight">Ya tienes acceso</h1>
           <p className="text-[color:var(--color-fg-muted)]">
             Tu contraseña está guardada. Antes de entrar, quédate con la app para volver cuando quieras: el enlace
             con el que has llegado aquí ya no sirve.

@@ -33,7 +33,7 @@ export default function ErrorBoundary({
       <div className="flex size-14 items-center justify-center rounded-full bg-[color:var(--color-danger)]/10 text-[color:var(--color-danger)]">
         <CircleX className="size-7" aria-hidden />
       </div>
-      <h1 className="text-xl font-semibold">Algo ha fallado</h1>
+      <h1 className="text-xl font-bold">Algo ha fallado</h1>
       <p className="text-sm text-[color:var(--color-fg-muted)]">
         {error.message || "No hemos podido cargar esta pantalla."}
       </p>

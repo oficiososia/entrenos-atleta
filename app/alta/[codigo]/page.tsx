@@ -44,7 +44,7 @@ export default async function AltaConCodigoPage({ params }: { params: Promise<{ 
     return (
       <MarcoDelAlta>
         <div className="flex flex-col gap-4 pt-8">
-          <h1 className="text-2xl font-semibold tracking-tight">Este enlace aún no está disponible.</h1>
+          <h1 className="text-2xl font-bold tracking-tight">Este enlace aún no está disponible.</h1>
         </div>
       </MarcoDelAlta>
     );
@@ -70,7 +70,7 @@ export default async function AltaConCodigoPage({ params }: { params: Promise<{ 
     return (
       <MarcoDelAlta>
         <div className="flex flex-col gap-4 pt-8">
-          <h1 className="text-2xl font-semibold tracking-tight">Ya lo has enviado.</h1>
+          <h1 className="text-2xl font-bold tracking-tight">Ya lo has enviado.</h1>
           <p className="text-[color:var(--color-fg-muted)]">Si necesitas cambiar algo, díselo a tu entrenador.</p>
           <EnlaceEntrar />
         </div>
@@ -81,7 +81,7 @@ export default async function AltaConCodigoPage({ params }: { params: Promise<{ 
   return (
     <MarcoDelAlta>
       <div className="flex flex-col gap-4 pt-8">
-        <h1 className="text-2xl font-semibold tracking-tight">
+        <h1 className="text-2xl font-bold tracking-tight">
           {estado ? NO_VALE[estado] : "No se ha podido comprobar el enlace."}
         </h1>
         <p className="text-[color:var(--color-fg-muted)]">

@@ -82,8 +82,10 @@ function Estado({
   suelto?: boolean;
 }) {
   return (
+    // Sin el punto de `Badge`: este lleva el suyo, rayado si no estaba prescrito.
     <Badge
       tone={swatch.tone}
+      punto={false}
       className={styles.estado}
       style={{ "--estado": swatch.color } as CSSProperties}
     >

@@ -48,7 +48,7 @@ export default async function IntegracionesPage({
       <div className="mx-auto flex w-full max-w-xl flex-col gap-6">
         <header>
           <div>
-            <h1 className="text-[length:var(--fs-8)] font-semibold leading-tight tracking-[-0.025em] text-[color:var(--color-fg)]">Integraciones</h1>
+            <h1 className="text-[length:var(--fs-8)] font-bold leading-tight tracking-[-0.025em] text-[color:var(--color-fg)]">Integraciones</h1>
             <p className="mt-1.5 text-[length:var(--fs-4)] text-[color:var(--color-fg-muted)]">
               Tus entrenos al reloj y tus actividades, sin hacer nada a mano.
             </p>

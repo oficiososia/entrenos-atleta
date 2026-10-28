@@ -43,7 +43,7 @@ export default function NotFound() {
       <div className="flex size-14 items-center justify-center rounded-full bg-[color:var(--color-surface-2)] text-[color:var(--color-fg-muted)]">
         <Compass className="size-7" aria-hidden />
       </div>
-      <h1 className="text-xl font-semibold">Esta pantalla no existe</h1>
+      <h1 className="text-xl font-bold">Esta pantalla no existe</h1>
       <p className="text-sm text-[color:var(--color-fg-muted)]">
         El enlace está roto o lo que buscabas ha cambiado de sitio. Desde tus
         entrenos llegas al resto de la app.

@@ -390,7 +390,7 @@ export default async function ActivityDetailPage({
                     </Badge>
                   )}
               </div>
-              <h1 className="mt-1.5 text-xl font-semibold tracking-tight text-[color:var(--color-fg)] sm:text-2xl">
+              <h1 className="mt-1.5 text-xl font-bold tracking-tight text-[color:var(--color-fg)] sm:text-2xl">
                 {activity.name ?? "Actividad sin nombre"}
               </h1>
               <p className="text-xs text-[color:var(--color-fg-muted)]">

@@ -16,7 +16,7 @@ export default function RecuperarPage() {
   if (state?.enviado) {
     return (
       <div className="flex flex-col gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">Mira tu correo</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Mira tu correo</h1>
         <p className="text-sm text-[color:var(--color-fg-muted)]">
           Si hay una cuenta con ese email, te hemos enviado un enlace para poner tu contraseña.
         </p>
@@ -29,7 +29,7 @@ export default function RecuperarPage() {
 
   return (
     <form action={action} className="flex flex-col gap-5">
-      <h1 className="text-2xl font-semibold tracking-tight text-[color:var(--color-fg)]">Recuperar contraseña</h1>
+      <h1 className="text-2xl font-bold tracking-tight text-[color:var(--color-fg)]">Recuperar contraseña</h1>
       <label className="flex flex-col gap-1.5 text-sm">
         <span className="font-medium text-[color:var(--color-fg)]">Email</span>
         <div className="relative">

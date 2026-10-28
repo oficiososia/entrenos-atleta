@@ -125,7 +125,7 @@ export default async function DayPage({
           ← Volver al calendario
         </Link>
       </div>
-      <h1 className="mb-6 text-[length:var(--fs-8)] font-semibold leading-tight tracking-[-0.025em] text-[color:var(--color-fg)] first-letter:uppercase">
+      <h1 className="mb-6 text-[length:var(--fs-8)] font-bold leading-tight tracking-[-0.025em] text-[color:var(--color-fg)] first-letter:uppercase">
         {formatDateLong(date)}
       </h1>
 

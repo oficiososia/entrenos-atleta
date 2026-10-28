@@ -17,7 +17,7 @@ export default function AltaPage() {
   return (
     <MarcoDelAlta>
       <form action={irAlCodigo} className="flex flex-col gap-4 pt-8">
-        <h1 className="text-2xl font-semibold tracking-tight">Alta</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Alta</h1>
         <label className="flex flex-col gap-1 text-sm font-medium">
           Código
           <Input

@@ -78,7 +78,7 @@ export default async function MiSemanaPage() {
       <VolverAAjustes />
       <header className="mb-8">
         <div>
-          <h1 className="text-[length:var(--fs-8)] font-semibold leading-tight tracking-[-0.025em] text-[color:var(--color-fg)]">Disponibilidad</h1>
+          <h1 className="text-[length:var(--fs-8)] font-bold leading-tight tracking-[-0.025em] text-[color:var(--color-fg)]">Disponibilidad</h1>
           {/* 60ch (`--layout-measure-desc`), el mismo tope que la descripción
               de `/objetivos` y `/perfil`. Son 54 caracteres, así que hoy no
               muerde ni a 834 ni a 1440; está para que no pueda morder mañana.

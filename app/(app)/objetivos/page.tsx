@@ -85,7 +85,7 @@ export default async function ObjetivosPage() {
       <VolverAAjustes />
       <header className="mb-6">
         <div>
-          <h1 className="text-[length:var(--fs-8)] font-semibold leading-tight tracking-[-0.025em] text-[color:var(--color-fg)]">
+          <h1 className="text-[length:var(--fs-8)] font-bold leading-tight tracking-[-0.025em] text-[color:var(--color-fg)]">
             Objetivos
           </h1>
           {/* 60ch (`--layout-measure-desc`) y no el ancho del lienzo. Medido en

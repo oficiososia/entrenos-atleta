@@ -49,7 +49,7 @@ export function PonerContrasena({ caducado }: { caducado: boolean }) {
   if (fase === "caducado") {
     return (
       <div className="flex flex-col gap-4 pt-8">
-        <h1 className="text-2xl font-semibold tracking-tight">Este enlace ya no vale.</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Este enlace ya no vale.</h1>
         <p className="text-[color:var(--color-fg-muted)]">Pídele otro a tu entrenador.</p>
         <Link
           href="/recuperar"
@@ -63,7 +63,7 @@ export function PonerContrasena({ caducado }: { caducado: boolean }) {
 
   return (
     <form action={action} className="flex flex-col gap-5 pt-8">
-      <h1 className="text-2xl font-semibold tracking-tight">Pon tu contraseña</h1>
+      <h1 className="text-2xl font-bold tracking-tight">Pon tu contraseña</h1>
       <label className="flex flex-col gap-1.5 text-sm">
         <span className="font-medium">Contraseña</span>
         <div className="relative">

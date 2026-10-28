@@ -146,7 +146,7 @@ export default function PrivacidadPage() {
             aquí: lo pone `<Prose>` desde que se corrigió el token. */}
         <div className="flex flex-col gap-6">
         <header className="flex flex-col gap-1">
-          <h1 className="text-2xl font-semibold text-[color:var(--color-fg)]">
+          <h1 className="text-2xl font-bold text-[color:var(--color-fg)]">
             Política de privacidad
           </h1>
           <p className="text-sm text-[color:var(--color-fg-muted)]">

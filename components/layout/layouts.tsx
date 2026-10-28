@@ -59,7 +59,7 @@ interface LayoutProps {
  * export default async function Objetivos() {
  *   return (
  *     <Page>
- *       <h1 className="text-2xl font-semibold">Objetivos</h1>
+ *       <h1 className="text-2xl font-bold">Objetivos</h1>
  *       <Deck>{eventos.map((e) => <EventCard key={e.id} {...e} />)}</Deck>
  *     </Page>
  *   );

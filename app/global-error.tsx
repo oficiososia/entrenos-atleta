@@ -48,7 +48,7 @@ export default function GlobalError({
           <div className="flex size-14 items-center justify-center rounded-full bg-[color:var(--color-danger)]/10 text-[color:var(--color-danger)]">
             <TriangleAlert className="size-7" aria-hidden />
           </div>
-          <h1 className="text-xl font-semibold">La app no ha podido arrancar</h1>
+          <h1 className="text-xl font-bold">La app no ha podido arrancar</h1>
           <p className="text-sm text-[color:var(--color-fg-muted)]">
             Ha fallado algo por debajo de toda la app, no solo de esta pantalla.
             Reinténtalo; si sigue igual, ciérrala y vuelve a abrirla.

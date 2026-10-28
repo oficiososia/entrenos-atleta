@@ -151,7 +151,7 @@ export default async function ActividadesPage({
      */
     <Page>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-[length:var(--fs-8)] font-semibold leading-tight tracking-[-0.025em] text-[color:var(--color-fg)]">
+        <h1 className="text-[length:var(--fs-8)] font-bold leading-tight tracking-[-0.025em] text-[color:var(--color-fg)]">
           Actividades
         </h1>
         {/* Vuelve a pedir el emparejado con tus sesiones (la actividad llegó

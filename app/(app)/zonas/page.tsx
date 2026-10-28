@@ -104,7 +104,7 @@ export default async function ZonasPage() {
   if (!physiology || !disciplines) {
     return (
       <Page>
-        <h1 className="mb-6 text-[length:var(--fs-8)] font-semibold leading-tight tracking-[-0.025em] text-[color:var(--color-fg)]">
+        <h1 className="mb-6 text-[length:var(--fs-8)] font-bold leading-tight tracking-[-0.025em] text-[color:var(--color-fg)]">
           Zonas y umbrales
         </h1>
         <LecturaFallida titulo="No hemos podido cargar tus umbrales" />
@@ -124,7 +124,7 @@ export default async function ZonasPage() {
   return (
     <Page>
       <header className="mb-6">
-        <h1 className="text-[length:var(--fs-8)] font-semibold leading-tight tracking-[-0.025em] text-[color:var(--color-fg)]">
+        <h1 className="text-[length:var(--fs-8)] font-bold leading-tight tracking-[-0.025em] text-[color:var(--color-fg)]">
           Zonas y umbrales
         </h1>
         <p className="mt-1.5 text-[length:var(--fs-4)] text-[color:var(--color-fg-muted)] sm:max-w-[var(--layout-measure-desc)]">

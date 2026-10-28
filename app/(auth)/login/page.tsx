@@ -17,7 +17,7 @@ export default function LoginPage() {
   return (
     <form action={action} className="flex flex-col gap-5">
       <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold tracking-tight text-[color:var(--color-fg)]">
+        <h1 className="text-2xl font-bold tracking-tight text-[color:var(--color-fg)]">
           Inicia sesión
         </h1>
         <p className="text-sm text-[color:var(--color-fg-muted)]">

@@ -52,7 +52,7 @@ async function Contenido({ searchParams }: { searchParams: Busqueda }) {
   if (enlace.forma !== "token_hash") {
     return (
       <div className="flex flex-col gap-4 pt-8">
-        <h1 className="text-2xl font-semibold tracking-tight">
+        <h1 className="text-2xl font-bold tracking-tight">
           Este enlace no vale.
         </h1>
         <p className="text-[color:var(--color-fg-muted)]">
@@ -70,7 +70,7 @@ async function Contenido({ searchParams }: { searchParams: Busqueda }) {
 
   return (
     <form action={entrarConElEnlaceAction} className="flex flex-col gap-5 pt-8">
-      <h1 className="text-2xl font-semibold tracking-tight">
+      <h1 className="text-2xl font-bold tracking-tight">
         Tu acceso a Nexo
       </h1>
       <input type="hidden" name="token_hash" value={enlace.tokenHash} />

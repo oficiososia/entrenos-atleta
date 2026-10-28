@@ -101,7 +101,7 @@ export function CabeceraDondeEntrenar({ children }: { children?: ReactNode }) {
 
       <div className="relative flex flex-col gap-5 px-4 pb-4 pt-7 sm:px-6 sm:pb-5 sm:pt-9">
         <div className="flex flex-col gap-1">
-          <h1 className="text-[length:var(--fs-8)] font-semibold leading-tight tracking-[-0.025em] text-[color:var(--color-fg)]">
+          <h1 className="text-[length:var(--fs-8)] font-bold leading-tight tracking-[-0.025em] text-[color:var(--color-fg)]">
             Dónde entrenar
           </h1>
           <p className="text-sm text-[color:var(--color-fg-muted)]">
