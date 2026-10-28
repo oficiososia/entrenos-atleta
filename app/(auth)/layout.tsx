@@ -15,15 +15,15 @@ export default async function AuthLayout({
   return (
     <div className="min-h-svh bg-[color:var(--color-bg)] text-[color:var(--color-fg)]">
       <div className="grid min-h-svh lg:grid-cols-2">
-        {/* Left: form */}
-        <div className="flex flex-col">
-          <header className="flex items-center justify-between px-6 py-5">
-            <NexoLogo size={22} />
-          </header>
-          <main className="flex flex-1 items-center justify-center px-6 py-8">
-            <div className="w-full max-w-sm">{children}</div>
-          </main>
-        </div>
+        {/* El formulario: UN bloque centrado con el wordmark (28) encima del
+            título. Hasta el 28-oct el wordmark iba suelto arriba a la
+            izquierda y el formulario flotaba solo a media pantalla. */}
+        <main className="flex items-center justify-center px-6 py-12">
+          <div className="flex w-full max-w-sm flex-col gap-10">
+            <NexoLogo size={28} />
+            <div>{children}</div>
+          </div>
+        </main>
 
         {/* Derecha, solo en escritorio: una frase y un DATO, nada más.
             Hasta el 25-oct aquí había tres manchas de color difuminadas
@@ -36,7 +36,7 @@ export default async function AuthLayout({
           className="relative hidden border-l border-[color:var(--color-border)] bg-[color:var(--color-surface-2)] lg:flex lg:flex-col lg:justify-end"
         >
           <div className="flex max-w-lg flex-col gap-8 px-14 pb-16">
-            <p className="text-[length:var(--fs-1)] font-semibold uppercase tracking-[0.08em] text-[color:var(--color-fg-subtle)]">
+            <p className="text-[length:var(--fs-3)] font-semibold text-[color:var(--color-fg-subtle)]">
               Natación · Ciclismo · Carrera
             </p>
             <h2 className="text-[length:var(--fs-8)] font-semibold leading-tight tracking-tight text-[color:var(--color-fg)]">

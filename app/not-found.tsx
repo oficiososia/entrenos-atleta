@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { Compass } from "lucide-react";
 
 /**
  * 404 de toda la app: tanto las URLs que no casan con ninguna ruta como los
@@ -12,20 +11,12 @@ import { Compass } from "lucide-react";
  * durante el render de servidor reventaría. Es un único enlace, así que se
  * escribe aquí con las MISMAS reglas.
  *
- * REVISADO EN EL REDISEÑO POR ANCHOS, porque «le falta el `sm:h-9`» es lo
- * primero que parece al leerlo — y es falso. Esta copia reproduce el tamaño
- * `lg` (`h-11 px-6 text-base`), y `lg` es justo el ÚNICO de los cuatro que NO
- * lleva `sm:h-9`: los 44px se quedan a todos los anchos a propósito, porque es
- * la llamada principal de una pantalla que no tiene ninguna otra. Añadírselo
- * aquí sería separar la copia del original, no acercarla.
- *
- * Lo que sí se ha corregido es el `min-w-11`, que iba sin variante y por tanto
- * también en escritorio; el botón de verdad lo pone con `max-sm:`, porque ese
- * mínimo existe para que una etiqueta cortísima no acabe siendo una diana de
- * 30px en un dedo, y con ratón no hace falta.
+ * Copia el PRINCIPAL del handoff (`lg`: 48 de alto, relleno 20, 16/600,
+ * radio 8, hover `-solid-hover`). El `min-w-11` va con `max-lg:` como en el
+ * original: el mínimo de ancho es para el dedo, no para el ratón.
  */
 const backLinkClasses =
-  "inline-flex h-11 max-lg:min-w-11 cursor-pointer items-center justify-center gap-2 rounded-md bg-[color:var(--color-brand-solid)] px-6 text-base font-medium text-[color:var(--color-brand-fg)] transition-colors duration-150 hover:bg-[color:var(--color-brand-hover)]";
+  "inline-flex h-12 max-lg:min-w-11 cursor-pointer items-center justify-center gap-2 rounded-lg bg-[color:var(--color-brand-solid)] px-5 text-base font-semibold text-[color:var(--color-brand-fg)] transition-colors duration-150 hover:bg-[color:var(--color-brand-solid-hover)]";
 
 export default function NotFound() {
   return (
@@ -39,17 +30,13 @@ export default function NotFound() {
     // columna, `flex-1` dice exactamente lo que se quiere: ocupa el alto que
     // sobre, ni más ni menos, y el centrado vertical de esta caja sigue siendo
     // respecto a la ventana entera.
-    <div className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center gap-4 px-6 py-16 text-center">
-      <div className="flex size-14 items-center justify-center rounded-full bg-[color:var(--color-surface-2)] text-[color:var(--color-fg-muted)]">
-        <Compass className="size-7" aria-hidden />
-      </div>
-      <h1 className="text-xl font-bold">Esta pantalla no existe</h1>
-      <p className="text-sm text-[color:var(--color-fg-muted)]">
-        El enlace está roto o lo que buscabas ha cambiado de sitio. Desde tus
-        entrenos llegas al resto de la app.
-      </p>
+    //
+    // Revisión de diseño del 28-oct: una frase y el botón. Fuera la brújula en
+    // un círculo y la frase de relleno («el enlace está roto o…»).
+    <div className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center gap-5 px-6 py-16 text-center">
+      <h1 className="text-[length:var(--fs-6)] font-bold tracking-[-0.015em]">No encontramos esa pantalla</h1>
       <Link href="/" className={backLinkClasses}>
-        Ir a mis entrenos
+        Ir a Hoy
       </Link>
     </div>
   );

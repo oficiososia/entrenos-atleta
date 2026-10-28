@@ -103,8 +103,9 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  /* La campana mide 44: la fila no crece por ella, se come el aire de arriba. */
-  margin: -6px -10px 6px 0;
+  /* La campana mide 44: la fila no crece por ella, se come el aire de arriba.
+     Abajo, 14: con 6 la fecha quedaba pegada al wordmark (revisión 28-oct). */
+  margin: -6px -10px 14px 0;
 }
 
 .cabeceraMarca {
@@ -157,6 +158,56 @@
   font-weight: 700;
   letter-spacing: -0.025em;
   line-height: 1.15;
+}
+
+/* ─────────────────────────────────────────  Semana sin entrenos (hoy-empty) */
+/** Una fila a la izquierda, sin caja ni icono: cuándo empieza, cuánto falta y el enlace. */
+.vacio {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 8px 0 4px;
+}
+
+.vacioTitulo {
+  margin: 0;
+  font-size: var(--fs-6);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+.vacioCuando {
+  margin: 0;
+  font-size: var(--fs-4);
+  color: var(--color-fg-subtle);
+}
+
+/**
+ * «Ver el plan»: el TERCIARIO del handoff (sin fondo, tinta subrayada a 4 px,
+ * hover surface-2), 44 de alto y con el texto a ras del título (el relleno sale
+ * hacia fuera). Escrito aquí y no con `buttonClassName`: `hoy-empty.tsx` es de
+ * servidor y `components/ui/button.tsx` es de cliente (ver `app/not-found.tsx`).
+ */
+.vacioEnlace {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch);
+  margin: 4px 0 0 -12px;
+  padding: 0 12px;
+  border-radius: var(--radius-lg);
+  color: var(--color-fg);
+  font-size: var(--fs-4);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  transition: background-color 150ms;
+}
+
+.vacioEnlace:hover {
+  background: var(--color-surface-2);
 }
 
 /* ──────────────────────────────────────────────────  Cabecera de sección */
@@ -461,10 +512,8 @@
   display: flex;
   align-items: center;
   gap: 7px;
-  font-size: var(--fs-1);
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: var(--fs-3);
+  font-weight: 600;
   white-space: nowrap;
   color: var(--color-fg-muted);
 }
@@ -924,11 +973,9 @@
 .fieldLabel {
   display: block;
   margin-bottom: 8px;
-  font-size: var(--fs-1);
+  font-size: var(--fs-4);
   font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--color-fg-subtle);
+  color: var(--color-fg);
 }
 
 .rpeGrid {
@@ -1463,6 +1510,11 @@
     display: none;
   }
 
+  /* Sin wordmark encima, el aire extra de la fecha sobra. */
+  .cabeceraFila {
+    margin-bottom: 6px;
+  }
+
   /**
    * En escritorio la pantalla se parte en dos: el entreno del día manda en la
    * columna de 2fr y la semana acompaña en la de 1fr. La composición y el
@@ -1610,13 +1662,11 @@
   color: var(--color-fg);
 }
 
+/* La hoja ya es la superficie: las filas van sueltas, con un filete entre ellas. */
 .avisosLista {
-  margin: 8px 0 0;
+  margin: 4px -4px 0;
   padding: 0;
   list-style: none;
-  overflow: hidden;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-xl);
 }
 
 .avisosLista > * + * {
@@ -1628,7 +1678,8 @@
   align-items: center;
   gap: 12px;
   min-height: 56px;
-  padding: 12px 14px;
+  padding: 12px 4px;
+  border-radius: var(--radius-lg);
   color: var(--color-fg-subtle);
   text-decoration: none;
   transition: background-color 150ms;
@@ -1660,6 +1711,11 @@
 }
 
 .avisosFilaDetalle {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   font-size: var(--fs-3);
   line-height: 1.45;
   color: var(--color-fg-muted);
@@ -1844,6 +1900,15 @@
   .soloEscritorio {
     display: none;
   }
+}
+
+/**
+ * «Descargar app» al pie de la rejilla: un terciario de una línea, con el
+ * texto a ras de los accesos (el relleno del botón sale hacia fuera).
+ */
+.descargar {
+  align-self: flex-start;
+  margin-left: -12px;
 }
 
 /** A todo el ancho y con el dato entero (la lesión: ver `CLASE_ACCESO_ANCHO`). */

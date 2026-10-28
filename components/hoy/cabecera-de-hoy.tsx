@@ -9,7 +9,8 @@
  *
  *  · Sale al entrar, UNO cada vez, el más importante que no haya cerrado en
  *    los últimos 3 días. Con su acción y «Ahora no». Escape y tocar fuera
- *    también son «Ahora no».
+ *    también son «Ahora no». Si en el retardo de entrada el atleta ya tocó o
+ *    tecleó algo, en esta visita no sale.
  *  · Nunca encima del tutorial: si no lo ha visto todavía (o está abierto),
  *    en esta visita no sale ningún aviso. Dos ventanas seguidas el primer día
  *    son justo la molestia que esto quita; ya saldrá la próxima vez.
@@ -31,7 +32,7 @@ import { ChevronRight, Watch } from "lucide-react";
 import { Icon, iconoNexo, type ComponenteIcono } from "@/components/ui/icon";
 import { NexoLogo } from "@/components/brand/nexo-logo";
 
-import { Sheet } from "@/components/ui/sheet";
+import { hayHojaAbierta, Sheet } from "@/components/ui/sheet";
 import { almacenLocal, TUTORIAL_ACTIVO, tutorialAbierto, tutorialVisto } from "@/components/bienvenida/tutorial-estado";
 
 import {
@@ -48,7 +49,10 @@ import styles from "./hoy.module.css";
 interface Contenido {
   icono: ComponenteIcono;
   titulo: string;
+  /** El texto de la ventana que sale sola. */
   texto: string;
+  /** El de la fila en la hoja de la campana: cabe en dos líneas a 390. */
+  resumen: string;
   accion: { href: string; texto: string };
 }
 
@@ -56,13 +60,15 @@ const CONTENIDO: Record<AvisoId, Contenido> = {
   disponibilidad: {
     icono: iconoNexo("calendario"),
     titulo: "Tu plan no sabe de cuánto dispones",
-    texto: "Dinos qué días y cuántas horas puedes entrenar. Sin eso, tu plan se reparte con una cifra inventada. Es un minuto.",
+    texto: "Dinos qué días y cuántas horas puedes entrenar. Sin eso, tu plan se reparte con una cifra inventada.",
+    resumen: "Qué días y cuántas horas puedes entrenar.",
     accion: { href: "/ajustes/disponibilidad", texto: "Poner mi disponibilidad" },
   },
   reloj: {
     icono: Watch,
     titulo: "Conecta tu reloj",
-    texto: "Con intervals.icu tus entrenos llegan solos al reloj y lo que haces vuelve aquí. Te guiamos paso a paso.",
+    texto: "Con intervals.icu tus entrenos llegan solos al reloj y lo que haces vuelve aquí.",
+    resumen: "Tus entrenos llegan solos al reloj y lo hecho vuelve aquí.",
     accion: { href: "/integraciones", texto: "Conectar mi reloj" },
   },
 };
@@ -122,11 +128,26 @@ export function CabeceraDeHoy({
     if ((TUTORIAL_ACTIVO && !tutorialVisto()) || tutorialAbierto()) return;
     const toca = queTocaAhora(clave.split(",") as AvisoId[]);
     if (!toca) return;
+    // Si en el retardo el atleta ya ha tocado o tecleado algo, está a lo suyo:
+    // la ventana no sale en esta visita. Antes salía igual, y un Escape o un
+    // toque en un acceso dentro de esos 600 ms acababa con el aviso abierto
+    // ENCIMA de lo que había pedido (revisión del 28-oct: «no se cerró con el
+    // primer Escape»).
+    let ocupado = false;
+    const marcar = () => {
+      ocupado = true;
+    };
+    window.addEventListener("pointerdown", marcar, true);
+    window.addEventListener("keydown", marcar, true);
     const t = window.setTimeout(() => {
-      // Por si el tutorial se ha abierto mientras tanto.
-      if (!tutorialAbierto()) setEnVentana(toca);
+      // Por si el tutorial (u otra hoja) se ha abierto mientras tanto.
+      if (!ocupado && !tutorialAbierto() && !hayHojaAbierta()) setEnVentana(toca);
     }, RETARDO_MS);
-    return () => window.clearTimeout(t);
+    return () => {
+      window.clearTimeout(t);
+      window.removeEventListener("pointerdown", marcar, true);
+      window.removeEventListener("keydown", marcar, true);
+    };
   }, [clave]);
 
   // Sin `useCallback`: este componente solo vuelve a pintarse al abrir o
@@ -210,7 +231,7 @@ export function CabeceraDeHoy({
                     <a.icono className={styles.avisosFilaIcono} aria-hidden strokeWidth={1.75} />
                     <span className={styles.avisosFilaTexto}>
                       <span className={styles.avisosFilaTitulo}>{a.titulo}</span>
-                      <span className={styles.avisosFilaDetalle}>{a.texto}</span>
+                      <span className={styles.avisosFilaDetalle}>{a.resumen}</span>
                     </span>
                     <ChevronRight className="size-4 shrink-0" aria-hidden />
                   </Link>

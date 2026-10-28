@@ -17,8 +17,8 @@
  * columnas en el móvil; las que quepan de 640 para arriba.
  *
  * Los accesos que solo existen a veces (lesión, dónde entrenar, la carga si
- * hay datos, descargar si no está instalada) simplemente no se pintan: la
- * rejilla se recoloca sola.
+ * hay datos) simplemente no se pintan: la rejilla se recoloca sola. «Descargar
+ * app» ya no es un acceso: es un enlace terciario debajo (revisión del 28-oct).
  */
 
 import { useCallback, useState, type ReactNode } from "react";
@@ -29,7 +29,7 @@ import { cn } from "@/lib/utils";
 
 import styles from "./hoy.module.css";
 
-/** La clase del botón de acceso, para quien pinta el suyo propio (descargar la app, el reloj). */
+/** La clase del botón de acceso, para quien pinta el suyo propio (el reloj). */
 export const CLASE_ACCESO = styles.acceso;
 
 /**

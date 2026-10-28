@@ -1,7 +1,6 @@
 import "server-only";
 
 import Link from "next/link";
-import { CalendarCheck2, CalendarX2 } from "lucide-react";
 
 import { fetchNextScheduledDate } from "@/lib/athlete/queries";
 import {
@@ -10,8 +9,9 @@ import {
   parseIso,
   weekdayLongFromIso,
 } from "@/lib/athlete/agenda";
-import { EmptyState } from "@/components/ui/empty-state";
 import { LecturaFallida } from "@/components/ui/lectura-fallida";
+
+import styles from "./hoy.module.css";
 
 /**
  * Semana sin entrenos. Son DOS situaciones distintas y durante mucho tiempo se
@@ -20,8 +20,10 @@ import { LecturaFallida } from "@/components/ui/lectura-fallida";
  * arranque. A quien tiene un Ironman con 38 semanas generadas, decirle que su
  * entrenador no ha hecho nada no es un matiz: es lo contrario de la verdad.
  *
- * Portado tal cual desde la pantalla anterior (`EmptyWeek`), incluido el copy.
- * Lo único que cambia es dónde vive.
+ * Forma (revisión de diseño, 28-oct): una fila a la izquierda —qué día empieza
+ * (20/700), cuánto falta (fg-subtle) y «Ver el plan» como terciario—. Hasta
+ * entonces era la tarjeta centrada con icono y dos frases (`EmptyState`), que
+ * decía lo mismo con el triple de caja.
  */
 export async function HoyEmpty({ todayIso }: { todayIso: string }) {
   const next = await fetchNextScheduledDate(todayIso);
@@ -34,12 +36,9 @@ export async function HoyEmpty({ todayIso }: { todayIso: string }) {
   const nextIso = next.iso;
   if (!nextIso) {
     return (
-      <EmptyState
-        tour="hoy-entreno"
-        icon={<CalendarX2 className="size-6" aria-hidden />}
-        title="Aún no tienes entrenos"
-        description="Cuando tu coach te asigne entrenos aparecerán aquí."
-      />
+      <section data-tour="hoy-entreno" className={styles.vacio}>
+        <h2 className={styles.vacioTitulo}>Aún no tienes entrenos</h2>
+      </section>
     );
   }
 
@@ -49,27 +48,25 @@ export async function HoyEmpty({ todayIso }: { todayIso: string }) {
   const weeks = Math.floor(days / 7);
   const cuando =
     days <= 1
-      ? "mañana"
+      ? "Mañana"
       : days < 7
-        ? `en ${days} días`
+        ? `En ${days} días`
         : weeks === 1
-          ? "en 1 semana"
-          : `en ${weeks} semanas`;
+          ? "En 1 semana"
+          : `En ${weeks} semanas`;
 
   return (
-    <EmptyState
-      tour="hoy-entreno"
-      icon={<CalendarCheck2 className="size-6" aria-hidden />}
-      title="Tu plan todavía no ha arrancado"
-      description={`Tu primer entreno es el ${weekdayLongFromIso(nextIso)} ${dayNum(nextIso)} de ${monthName(nextIso)} — ${cuando}. Hasta entonces no tienes nada programado.`}
-      action={
-        <Link
-          href={`/calendario?ym=${nextIso.slice(0, 7)}`}
-          className="inline-flex min-h-11 items-center justify-center rounded-md border border-[color:var(--color-border)] px-4 text-sm font-medium text-[color:var(--color-fg)] transition-colors duration-150 hover:bg-[color:var(--color-surface-2)]"
-        >
-          Ver el plan completo
-        </Link>
-      }
-    />
+    <section data-tour="hoy-entreno" className={styles.vacio}>
+      <h2 className={styles.vacioTitulo}>
+        Tu plan empieza el {weekdayLongFromIso(nextIso)} {dayNum(nextIso)} de {monthName(nextIso)}
+      </h2>
+      <p className={styles.vacioCuando}>{cuando}</p>
+      <Link
+        href={`/calendario?ym=${nextIso.slice(0, 7)}`}
+        className={styles.vacioEnlace}
+      >
+        Ver el plan
+      </Link>
+    </section>
   );
 }

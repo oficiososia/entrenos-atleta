@@ -3,7 +3,7 @@
 import { useCallback, useState, useSyncExternalStore, type ReactNode } from "react";
 import { ChevronRight, Download, EllipsisVertical, Share, SquarePlus } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
+import { Button, buttonClassName } from "@/components/ui/button";
 import { Sheet, SheetAcciones, SheetTitulo } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import {
@@ -20,9 +20,9 @@ import styles from "./descargar-app.module.css";
  * «DESCARGAR APP» — el ÚNICO botón de instalar la app (decisión del entrenador,
  * 25-oct: fuera la pantalla completa «Instala la app» que salía al entrar desde
  * el navegador). Va en dos sitios con la misma lógica:
- *  · `variante="acceso"`: un botón de la rejilla de accesos de «Hoy»
- *    (`components/hoy/accesos.tsx`), con la clase que le pasa «Hoy». Hasta el
- *    28-oct era una línea suelta arriba (`"linea"`).
+ *  · `variante="enlace"`: un terciario de una línea al pie de «Hoy». Fue un
+ *    botón de la rejilla de accesos (`"acceso"`), a media anchura y con el
+ *    subtítulo cortado; la revisión del 28-oct lo dejó en enlace.
  *  · `variante="fila"`: la fila de `/ajustes`, junto a «Dónde entrenar» e «Integraciones».
  *
  * Qué hace un toque lo decide `queHaceDescargar` (`lib/pwa/plataforma.ts`):
@@ -102,13 +102,10 @@ async function abrirAviso() {
 export function DescargarApp({
   variante,
   className,
-  contenido,
 }: {
-  variante: "acceso" | "fila";
-  /** Con `"acceso"`: la clase del botón de acceso de quien lo coloca. */
+  variante: "enlace" | "fila";
+  /** Con `"enlace"`: dónde lo coloca quien lo pone (márgenes). */
   className?: string;
-  /** Con `"acceso"`: lo de dentro del botón (icono y rótulo), en la forma de quien lo coloca. */
-  contenido?: ReactNode;
 }) {
   const estado = useSyncExternalStore(suscribir, leerEstado, () => "desconocido" as const);
   const plataforma = useSyncExternalStore(suscribir, leerPlataforma, () => null);
@@ -126,9 +123,13 @@ export function DescargarApp({
 
   return (
     <>
-      {variante === "acceso" ? (
-        <button type="button" onClick={tocar} className={cn(className, styles.soloEnNavegador)}>
-          {contenido ?? "Descargar app"}
+      {variante === "enlace" ? (
+        <button
+          type="button"
+          onClick={tocar}
+          className={buttonClassName({ variant: "tertiary", size: "sm", className: cn(className, styles.soloEnNavegador) })}
+        >
+          Descargar app
         </button>
       ) : (
         <button
@@ -165,38 +166,25 @@ export function DescargarApp({
   );
 }
 
-/* ── Los pasos, con su dibujo ───────────────────────────────────────────── */
+/* ── Los pasos ──────────────────────────────────────────────────────────── */
+/*
+ * Dos frases con el icono REAL que va a ver (el de Compartir, el de «Añadir a
+ * pantalla de inicio», los tres puntos del menú), en línea con el texto. Hasta
+ * el 28-oct cada paso llevaba una maqueta de navegador con barras grises y
+ * números naranjas: una imitación de Safari que no era Safari y que costaba
+ * más leer que la propia frase.
+ */
+
+const ICONO_EN_LINEA = "mx-0.5 inline size-[18px] -translate-y-px align-text-bottom text-[color:var(--color-fg)]";
 
 function PasosIos() {
   return (
-    <ol className="flex flex-col gap-5">
-      <Paso n={1} texto={<>Toca <b>Compartir</b></>}>
-        {/* La barra de Safari, con Compartir resaltado. */}
-        <div className={styles.dibujo} aria-hidden>
-          <span className={styles.direccion}>{dominio()}</span>
-          <div className={styles.barra}>
-            <span className={styles.icono}>‹</span>
-            <span className={styles.icono}>›</span>
-            <Resalte n={1}>
-              <Share className="size-5" />
-            </Resalte>
-            <span className={styles.icono}>□</span>
-            <span className={styles.icono}>⧉</span>
-          </div>
-        </div>
+    <ol className="flex flex-col gap-4">
+      <Paso n={1}>
+        Toca <Share className={ICONO_EN_LINEA} aria-hidden /> <b>Compartir</b> en la barra de Safari
       </Paso>
-      <Paso n={2} texto={<b>Añadir a pantalla de inicio</b>}>
-        {/* El menú de Compartir, con la opción resaltada. */}
-        <div className={styles.dibujo} aria-hidden>
-          <div className={styles.menu}>
-            <Relleno />
-            <Resalte n={2} ancho>
-              <span className={styles.opcionTexto}>Añadir a pantalla de inicio</span>
-              <SquarePlus className="size-5" />
-            </Resalte>
-            <Relleno />
-          </div>
-        </div>
+      <Paso n={2}>
+        Elige <SquarePlus className={ICONO_EN_LINEA} aria-hidden /> <b>Añadir a pantalla de inicio</b>
       </Paso>
     </ol>
   );
@@ -204,65 +192,23 @@ function PasosIos() {
 
 function PasosAndroid() {
   return (
-    <ol className="flex flex-col gap-5">
-      <Paso n={1} texto={<>Toca el menú del navegador</>}>
-        <div className={styles.dibujo} aria-hidden>
-          <div className={styles.barra}>
-            <span className={cn(styles.direccion, styles.direccionEnBarra)}>{dominio()}</span>
-            <Resalte n={1}>
-              <EllipsisVertical className="size-5" />
-            </Resalte>
-          </div>
-        </div>
+    <ol className="flex flex-col gap-4">
+      <Paso n={1}>
+        Toca el menú <EllipsisVertical className={ICONO_EN_LINEA} aria-hidden /> del navegador
       </Paso>
-      <Paso n={2} texto={<><b>Instalar aplicación</b> o <b>Añadir a pantalla de inicio</b></>}>
-        <div className={styles.dibujo} aria-hidden>
-          <div className={styles.menu}>
-            <Relleno />
-            <Resalte n={2} ancho>
-              <Download className="size-5" />
-              <span className={styles.opcionTexto}>Instalar aplicación</span>
-            </Resalte>
-            <Relleno />
-          </div>
-        </div>
+      <Paso n={2}>
+        Elige <b>Instalar aplicación</b> o <b>Añadir a pantalla de inicio</b>
       </Paso>
     </ol>
   );
 }
 
-function Paso({ n, texto, children }: { n: number; texto: ReactNode; children: ReactNode }) {
+/** Un paso: el número en tinta y la frase. */
+function Paso({ n, children }: { n: number; children: ReactNode }) {
   return (
-    <li className="flex flex-col gap-2">
-      <span className="flex items-center gap-3 text-base text-[color:var(--color-fg-muted)] [&_b]:font-medium [&_b]:text-[color:var(--color-fg)]">
-        <span className="flex size-7 shrink-0 items-center justify-center rounded-full border border-[color:var(--color-border)] text-sm font-semibold text-[color:var(--color-fg)]">
-          {n}
-        </span>
-        <span>{texto}</span>
-      </span>
-      {children}
+    <li className="flex gap-3 text-base leading-normal text-[color:var(--color-fg-muted)] [&_b]:font-semibold [&_b]:text-[color:var(--color-fg)]">
+      <span className="w-4 shrink-0 font-semibold tabular-nums text-[color:var(--color-fg)]">{n}</span>
+      <span>{children}</span>
     </li>
-  );
-}
-
-/** La dirección que ve en su barra (la hoja solo se abre en el cliente). */
-const dominio = () => (typeof window === "undefined" ? "" : window.location.host);
-
-/** Una opción del menú que no hay que tocar: barra, no letras. */
-function Relleno() {
-  return (
-    <span className={styles.opcion}>
-      <span className={styles.relleno} />
-    </span>
-  );
-}
-
-/** Lo que hay que tocar: recuadro y número, en el naranja del sistema (como el tutorial de Integraciones). */
-function Resalte({ n, ancho = false, children }: { n: number; ancho?: boolean; children: ReactNode }) {
-  return (
-    <span className={cn(styles.resalte, ancho && styles.resalteAncho)}>
-      {children}
-      <span className={styles.insignia}>{n}</span>
-    </span>
   );
 }

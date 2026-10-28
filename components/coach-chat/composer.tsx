@@ -31,13 +31,11 @@ import { sendMessage, type CoachMessageActionResult } from "@/app/(app)/coach/ac
 import styles from "./coach-chat.module.css";
 
 interface ComposerProps {
-  /** Nombre del entrenador para el placeholder ("Escribe a David…"). */
-  coachDisplayName: string;
   /** Se llama tras un envío exitoso, para que el padre limpie UI si hace falta. */
   onSent?: () => void;
 }
 
-export function Composer({ coachDisplayName, onSent }: ComposerProps) {
+export function Composer({ onSent }: ComposerProps) {
   const [isPending, setIsPending] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const inputRef = React.useRef<HTMLInputElement>(null);
@@ -73,8 +71,6 @@ export function Composer({ coachDisplayName, onSent }: ComposerProps) {
     onSent?.();
   }
 
-  const placeholder = `Escribe a ${coachDisplayName}…`;
-
   return (
     <div className={styles.bar}>
       {error ? (
@@ -88,7 +84,7 @@ export function Composer({ coachDisplayName, onSent }: ComposerProps) {
           ref={inputRef}
           name="body"
           type="text"
-          placeholder={placeholder}
+          placeholder="Escribe un mensaje"
           disabled={isPending}
           maxLength={2000}
           autoComplete="off"

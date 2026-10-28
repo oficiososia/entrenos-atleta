@@ -1,30 +1,28 @@
 /**
- * «Tu lesión» (tarjeta de inicio, pregunta de la mañana) y el campo «Dolor
- * 0-10». La tarjeta es la de Nexo (radio 10, borde de 1 px, sin sombra ni
- * filete lateral); lo que antes decía el filete ámbar lo dice ahora la etapa,
- * como chip de estado (fondo al 12 %, punto sólido, texto `--color-warning-text`).
- * Botones a `--touch` (44px) porque se tocan con el dedo.
+ * «Tu lesión» (la hoja del acceso de «Hoy», con la pregunta de la mañana) y el
+ * campo «Dolor 0-10». Desde el 28-oct la lesión vive SOLO en una hoja: la hoja
+ * ya es la superficie, así que la lesión va suelta, sin caja dentro (una
+ * tarjeta dentro de la hoja era una caja dentro de otra). El título es el de la
+ * hoja (20/700) con la etapa al lado, como chip de estado (fondo al 12 %, punto
+ * sólido, texto `--color-warning-text`). Botones a `--touch` (44px).
  */
 
 .card {
-  padding: 18px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-xl);
-  background: var(--color-surface);
+  display: grid;
 }
 
 .head {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
+  align-items: center;
   gap: 10px;
   flex-wrap: wrap;
 }
 
 .title {
   margin: 0;
-  font-size: var(--fs-5);
+  font-size: var(--fs-6);
   font-weight: 700;
+  letter-spacing: -0.015em;
 }
 
 .etapa {
@@ -49,8 +47,8 @@
 
 .datos {
   display: grid;
-  gap: 10px;
-  margin: 12px 0 0;
+  gap: 14px;
+  margin: 16px 0 0;
 }
 
 .dato {
@@ -59,16 +57,15 @@
 }
 
 .label {
-  font-size: var(--fs-1);
+  font-size: var(--fs-3);
   font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
   color: var(--color-fg-subtle);
 }
 
 .valor {
   margin: 0;
-  font-size: var(--fs-3);
+  font-size: var(--fs-4);
+  line-height: 1.45;
   color: var(--color-fg);
 }
 
@@ -78,12 +75,19 @@
   list-style: none;
   display: grid;
   gap: 2px;
-  font-size: var(--fs-3);
+  font-size: var(--fs-4);
+  line-height: 1.45;
 }
 
+/* Con más de una lesión, un filete entre ellas: nada de cajas. */
 .lesiones {
   display: grid;
-  gap: 12px;
+  gap: 20px;
+}
+
+.lesiones > * + * {
+  padding-top: 20px;
+  border-top: 1px solid var(--color-border-subtle);
 }
 
 /* ── Pregunta de la mañana */
@@ -136,11 +140,9 @@
 .dolorLabel {
   display: block;
   margin-bottom: 8px;
-  font-size: var(--fs-1);
+  font-size: var(--fs-4);
   font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--color-fg-subtle);
+  color: var(--color-fg);
 }
 
 .dolorGrid {

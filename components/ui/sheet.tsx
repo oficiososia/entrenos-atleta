@@ -13,7 +13,10 @@ import styles from "./sheet.module.css";
  * nada más. Aquí, además:
  *  · `role="dialog" aria-modal` y `aria-label`, para que el lector de pantalla
  *    anuncie que se ha abierto algo modal.
- *  · Escape cierra.
+ *  · Escape cierra — SOLO la de arriba. Con dos hojas abiertas a la vez (el
+ *    aviso de «Hoy» que sale solo encima de una que abrió el atleta) cada una
+ *    escuchaba Escape en `document` y una pulsación cerraba las dos de golpe.
+ *    `abiertas` es la pila: Escape y Tab los atiende la última que se abrió.
  *  · El foco entra en la hoja al abrir y vuelve al disparador al cerrar. Sin
  *    esto, quien navega con teclado sigue en la lista de detrás mientras la
  *    hoja tapa la pantalla. Si no hubo disparador (la hoja se abrió sola, como
@@ -62,14 +65,18 @@ export function Sheet({
     if (!open) return;
     opener.current = document.activeElement;
     panel.current?.focus();
+    const yo = Symbol("hoja");
+    abiertas.push(yo);
 
     function onKey(e: KeyboardEvent) {
+      if (abiertas[abiertas.length - 1] !== yo) return;
       if (e.key === "Escape") alCerrar.current();
       if (e.key === "Tab") atraparFoco(e, panel.current);
     }
     document.addEventListener("keydown", onKey);
     return () => {
       document.removeEventListener("keydown", onKey);
+      abiertas.splice(abiertas.indexOf(yo), 1);
       const o = opener.current;
       const hubo = o instanceof HTMLElement && o !== document.body && o.isConnected;
       (hubo ? o : destinoSinDisparador.current?.())?.focus();
@@ -99,6 +106,14 @@ export function Sheet({
       </div>
     </div>
   );
+}
+
+/** Las hojas abiertas, de la primera a la última: Escape y Tab son de la de arriba. */
+const abiertas: symbol[] = [];
+
+/** ¿Hay alguna hoja abierta? Para no abrir otra encima sin que nadie la pida (los avisos de «Hoy»). */
+export function hayHojaAbierta(): boolean {
+  return abiertas.length > 0;
 }
 
 /** El título de la hoja (20/700). Es un `<h2>`: la hoja es una capa sobre la página. */

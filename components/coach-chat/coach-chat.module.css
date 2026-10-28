@@ -46,8 +46,8 @@
  * En escritorio la de arriba SÍ dice la ruta («Coach», sacado de
  * `nav-config.ts`), y entonces dos franjas seguidas son literalmente dos
  * cabeceras diciendo lo mismo con distinta letra. La salida no es esconder
- * ninguna de las dos —el nombre del entrenador y el punto de «canal en vivo»
- * son información que no está en ninguna otra parte— sino que esta DEJE DE SER
+ * ninguna de las dos —el nombre del entrenador es información que no está en
+ * ninguna otra parte— sino que esta DEJE DE SER
  * UNA FRANJA: a partir de 1024px pierde la línea de abajo, gana aire, alinea
  * con el mismo canalón de 32px que usa el título de arriba y se va con el
  * scroll. El resultado es una sola cabecera de app y, debajo, el encabezado de
@@ -99,15 +99,6 @@
   display: flex;
   align-items: center;
   gap: 6px;
-}
-
-/* Punto verde de «canal en vivo». Sin `--fs`: es una forma, no texto. */
-.liveDot {
-  width: 6px;
-  height: 6px;
-  border-radius: 999px;
-  background: var(--color-success);
-  display: inline-block;
 }
 
 /* El área de mensajes es la que scrollea, no la página. `min-height: 0` es
@@ -470,20 +461,20 @@
  * app cuyo contenido —una conversación— quiere todo el alto que pueda.
  *
  * No se esconde ninguna de las dos. La de arriba es del marco y no es mía; la
- * de abajo lleva el nombre del entrenador y el punto de «canal en vivo», que no
- * están en ninguna otra parte de la pantalla. Lo que se hace es que la de abajo
+ * de abajo lleva el nombre del entrenador, que no está en ninguna otra parte de
+ * la pantalla. Lo que se hace es que la de abajo
  * DEJE DE SER UNA FRANJA: pierde la línea inferior, gana aire vertical y se
  * alinea con el mismo canalón de 32px que usa el título de arriba —`.headerRow`
  * de `shell.module.css` fija ahí estas tres mismas propiedades—. El resultado
  * se lee como una sola cabecera de app y, debajo, el encabezado de la página:
- * con quién hablas y si está en vivo.
+ * con quién hablas.
  *
  * LA COLUMNA. `--chat-col` acota a la vez el encabezado, el hilo y el campo de
- * escribir, de modo que los tres arrancan en el mismo píxel. NO se centra, y
- * eso es doctrina de la casa y no gusto: `<Prose>` tampoco se centra («vive
- * dentro de `<Page>`, que ya está centrado, y deja libre lo que queda a su
- * derecha»). Centrar la columna la despegaría del título «Coach» de la cabecera
- * del shell, que arranca en x=32; así los dos empiezan donde mismo.
+ * escribir, de modo que los tres arrancan en el mismo píxel. Y SE CENTRA: hasta
+ * el 28-oct iba pegada a la izquierda (como `<Prose>`, alineada con el título
+ * del shell), y a 1440 dejaba 900px vacíos a la derecha con la burbuja propia
+ * flotando a media pantalla. Una conversación se lee en el centro; la revisión
+ * de diseño del 28-oct lo cambió.
  */
 @media (min-width: 640px) {
   /**
@@ -577,7 +568,11 @@
   .head,
   .list,
   .form {
+    /* `width` porque `.head` cuelga de una columna flex: con margen
+     * automático y sin ancho, encogería hasta su contenido. */
+    width: 100%;
     max-width: var(--chat-col);
+    margin-inline: auto;
   }
 
   .list {

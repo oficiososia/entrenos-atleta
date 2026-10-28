@@ -33,7 +33,7 @@ import styles from "./coach-chat.module.css";
 interface CoachChatViewProps {
   /** Historial inicial cargado en el servidor. */
   initialMessages: ChannelMessage[];
-  /** Nombre del entrenador para la cabecera y el placeholder. */
+  /** Nombre del entrenador para la cabecera. */
   coachDisplayName: string;
   /** Iniciales del entrenador para el avatar (máx. 2 caracteres). */
   coachInitials: string;
@@ -101,7 +101,10 @@ export function CoachChatView({
 
   const sinNombre = coachInitials === "?";
 
-  const realtimeStatus = useCoachChannelRealtime({
+  // El estado del canal (en vivo o no) ya no se pinta: el punto verde de «en
+  // línea» contradecía «responde en el día» (revisión del 28-oct). El canal se
+  // sigue escuchando igual.
+  useCoachChannelRealtime({
     onMessage: handleMessage,
     enabled: true,
   });
@@ -124,12 +127,6 @@ export function CoachChatView({
           <span className={styles.name}>{coachDisplayName}</span>
           <span className={styles.status}>
             {sinNombre ? "Responde en el día" : "Tu entrenador · responde en el día"}
-            {realtimeStatus === "live" ? (
-              <>
-                <span aria-hidden="true" className={styles.liveDot} />
-                <span className="sr-only">Canal en vivo</span>
-              </>
-            ) : null}
           </span>
         </div>
       </header>
@@ -145,7 +142,7 @@ export function CoachChatView({
       </div>
 
       {/* Compositor de mensaje */}
-      <Composer coachDisplayName={coachDisplayName} />
+      <Composer />
     </div>
   );
 }

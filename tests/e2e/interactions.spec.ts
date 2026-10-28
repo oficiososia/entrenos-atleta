@@ -22,7 +22,7 @@ import { test, expect } from "@playwright/test";
  * asignados. Consecuencias para los tests:
  *
  *  · HoyScreen (WeekCard, FocusBlock, FeedbackSheet) NO se monta: la página
- *    muestra HoyEmpty ("Tu plan todavía no ha arrancado").
+ *    muestra HoyEmpty («Tu plan empieza el …»).
  *  · La barra de 5 tabs sí está (siempre la monta AppShellWrapper).
  *  · Los tests que dependen de entrenos asignados se marcan con xtest + motivo.
  */

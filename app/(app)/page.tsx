@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { ChevronRight, Download, TrendingUp } from "lucide-react";
+import { ChevronRight, TrendingUp } from "lucide-react";
 import { unstable_rethrow } from "next/navigation";
 
 import {
@@ -36,7 +36,7 @@ import { sinNingunaConexion } from "@/lib/integraciones/pasos";
 import { BannerDondeEntrenar } from "@/components/hoy/banner-donde-entrenar";
 import { buildHoyView, fechaLarga } from "@/components/hoy/view-model";
 import { HoyScreen } from "@/components/hoy/hoy-screen";
-import { AccesoConHoja, Accesos, CLASE_ACCESO_ANCHO, ContenidoDeAcceso } from "@/components/hoy/accesos";
+import { AccesoConHoja, Accesos, CLASE_ACCESO_ANCHO } from "@/components/hoy/accesos";
 import { Icon } from "@/components/ui/icon";
 import type { NotaDelEntrenador } from "@/lib/athlete/nota-del-entrenador";
 import { HoySkeleton } from "@/components/hoy/hoy-skeleton";
@@ -168,13 +168,7 @@ async function HoyContent({ filterDate }: { filterDate: string | null }) {
       </Suspense>
     ),
     nota: <AccesoNota nota={await nota} />,
-    descargar: (
-      <DescargarApp
-        variante="acceso"
-        className={styles.acceso}
-        contenido={<ContenidoDeAcceso icono={<Download />} etiqueta="Descargar app" detalle="A tu pantalla de inicio" />}
-      />
-    ),
+    descargar: <DescargarApp variante="enlace" className={styles.descargar} />,
   };
 
   return (
@@ -203,8 +197,8 @@ async function HoyContent({ filterDate }: { filterDate: string | null }) {
             {accesos.lesion}
             {accesos.carga}
             {accesos.nota}
-            {accesos.descargar}
           </Accesos>
+          {accesos.descargar}
         </>
       ) : (
         <HoyScreen

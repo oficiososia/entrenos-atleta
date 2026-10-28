@@ -107,7 +107,7 @@ export interface AccesosDelServidor {
   carga?: React.ReactNode;
   /** «Nota de tu entrenador», en su hoja. */
   nota?: React.ReactNode;
-  /** «Descargar app», mientras no esté instalada. */
+  /** «Descargar app», mientras no esté instalada: un enlace al pie, fuera de la rejilla. */
   descargar?: React.ReactNode;
 }
 
@@ -200,8 +200,8 @@ export function HoyScreen({
         </AccesoConHoja>
         {accesos.carga}
         {accesos.nota}
-        {accesos.descargar}
       </Accesos>
+      {accesos.descargar}
     </div>
   );
 
@@ -482,6 +482,12 @@ function SportTile({
   );
 }
 
+/** ¿Dicen lo mismo? Sin mayúsculas, tildes ni espacios de más. */
+function mismoTexto(a: string | null | undefined, b: string | null | undefined): boolean {
+  const n = (x: string) => x.normalize("NFD").replace(/\p{M}/gu, "").trim().toLowerCase();
+  return !!a && !!b && n(a) === n(b);
+}
+
 /** El tono del estado de la tarjeta («Pendiente», «Hecho», «Omitido»). */
 const STATUS_TONE: Record<HeroView["status"], "default" | "success" | "warning"> = {
   planned: "default",
@@ -500,6 +506,10 @@ function FocusBlock({
 }) {
   const hasFeedback =
     hero.rpe != null || hero.feeling != null || !!hero.feedback;
+  // Una sesión sin título propio se titula como su disciplina («Natación»):
+  // entonces el rótulo de arriba diría lo mismo que el título, y se queda solo
+  // el icono en su color.
+  const tituloEsLaDisciplina = mismoTexto(hero.title, hero.disciplineLabel);
 
   return (
     <div>
@@ -534,7 +544,7 @@ function FocusBlock({
               ) : (
                 <Icon name={hero.strength.length > 0 ? "fuerza" : "hoy"} size={18} />
               )}
-              {hero.disciplineLabel}
+              {!tituloEsLaDisciplina && hero.disciplineLabel}
             </span>
             <span className={styles.heroStatus}>
               <Badge tone={STATUS_TONE[hero.status]}>{hero.statusLabel}</Badge>

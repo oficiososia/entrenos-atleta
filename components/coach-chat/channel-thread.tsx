@@ -104,7 +104,7 @@ export function ChannelThread({ messages, viewerRole }: ChannelThreadProps) {
         role="status"
       >
         <p className={styles.emptyText}>
-          Aún no tienes mensajes con tu entrenador. Escribe abajo para empezar.
+          Aún no tienes mensajes con tu entrenador.
         </p>
       </div>
     );
