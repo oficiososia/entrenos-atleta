@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
-import { Activity } from "lucide-react";
 
+import { NexoLogo } from "@/components/brand/nexo-logo";
 import { getCurrentUser } from "@/lib/auth";
 import { ZONE_CODES, zoneColor } from "@/lib/design/tokens";
 
@@ -18,12 +18,7 @@ export default async function AuthLayout({
         {/* Left: form */}
         <div className="flex flex-col">
           <header className="flex items-center justify-between px-6 py-5">
-            <span className="flex items-center gap-2 font-semibold tracking-tight">
-              <span className="flex size-7 items-center justify-center rounded-md bg-[color:var(--color-brand-solid)] text-[color:var(--color-brand-fg)]">
-                <Activity className="size-4" aria-hidden />
-              </span>
-              Nexo
-            </span>
+            <NexoLogo size={22} />
           </header>
           <main className="flex flex-1 items-center justify-center px-6 py-8">
             <div className="w-full max-w-sm">{children}</div>

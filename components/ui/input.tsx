@@ -29,7 +29,7 @@ export const inputClassName = cn(
   "h-11 w-full rounded-md border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-3",
   "text-base text-[color:var(--color-fg)] placeholder:text-[color:var(--color-fg-subtle)]",
   "outline-none transition-colors duration-150",
-  "focus:border-[color:var(--color-brand)] focus:ring-2 focus:ring-[color:var(--color-brand)]/30",
+  "focus:border-[color:var(--color-fg)] focus:ring-[3px] focus:ring-[color:var(--color-focus)]/35",
   "disabled:cursor-not-allowed disabled:opacity-50",
   "lg:h-9 lg:text-sm",
 );

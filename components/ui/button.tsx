@@ -75,7 +75,7 @@ const sizeClasses: Record<Size, string> = {
  * sobre `sizeClasses`.
  */
 const baseClasses =
-  "inline-flex cursor-pointer items-center justify-center gap-2 rounded-md font-medium transition-colors duration-150 max-lg:min-w-11 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-brand)] focus-visible:ring-offset-2";
+  "inline-flex cursor-pointer items-center justify-center gap-2 rounded-md font-medium transition-colors duration-150 max-lg:min-w-11 disabled:cursor-not-allowed disabled:opacity-50";
 
 /**
  * Las mismas clases del botón, para elementos que NO son `<button>` y no

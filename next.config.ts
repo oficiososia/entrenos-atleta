@@ -95,7 +95,8 @@ const nextConfig: NextConfig = {
         headers: [{ key: "Cache-Control", value: "public, max-age=86400" }],
       },
       {
-        // Iconos PNG del PWA (icon-192, icon-512, icon-maskable-512).
+        // Iconos PNG del PWA (icon-nexo-192, icon-nexo-512, icon-nexo-maskable-512,
+        // icon-nexo-180).
         // Son inmutables: si cambia el logo, cambia el nombre del fichero.
         source: "/:icon(icon-.*\\.png)",
         headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],

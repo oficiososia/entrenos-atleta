@@ -27,7 +27,7 @@ import { cn } from "@/lib/utils";
 type Disciplina = "carrera" | "ciclismo" | "natacion" | string | null;
 
 const TH = "px-2 py-1.5 text-left text-[11px] font-medium uppercase tracking-wide text-[color:var(--color-fg-muted)] whitespace-nowrap";
-const TD = "px-2 py-1.5 font-mono text-[13px] tabular-nums whitespace-nowrap";
+const TD = "px-2 py-1.5 text-[13px] tabular-nums whitespace-nowrap";
 const R = "text-right";
 
 function Seccion({ titulo, children, className }: { titulo: string; children: React.ReactNode; className?: string }) {
@@ -198,7 +198,7 @@ function Perfil({ perfil }: { perfil: PerfilDeAltitud }) {
   const linea = perfil.puntos.map(([d, a], i) => `${i ? "L" : "M"}${x(d).toFixed(1)},${y(a).toFixed(1)}`).join("");
   return (
     <div>
-      <div className="mb-1 flex flex-wrap gap-x-4 gap-y-0.5 font-mono text-[13px] tabular-nums">
+      <div className="mb-1 flex flex-wrap gap-x-4 gap-y-0.5 text-[13px] tabular-nums">
         <span>
           <span className="font-sans text-[11px] uppercase tracking-wide text-[color:var(--color-fg-muted)]">D+ </span>
           {perfil.subida_m} m
@@ -220,7 +220,7 @@ function Perfil({ perfil }: { perfil: PerfilDeAltitud }) {
         <path d={`${linea}L${W},${H}L0,${H}Z`} className="fill-[color:var(--color-brand-soft)]" />
         <path d={linea} className="fill-none stroke-[color:var(--color-brand)]" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
       </svg>
-      <div className="mt-0.5 flex justify-between font-mono text-[11px] tabular-nums text-[color:var(--color-fg-muted)]">
+      <div className="mt-0.5 flex justify-between text-[11px] tabular-nums text-[color:var(--color-fg-muted)]">
         <span>0</span>
         <span>{km(total)} km</span>
       </div>
@@ -246,7 +246,7 @@ function Clima({ clima }: { clima: ClimaDeActividad }) {
         {celdas.map(([k, v]) => (
           <div key={k} className="bg-[color:var(--color-surface)] px-2 py-1.5">
             <dt className="text-[11px] font-medium uppercase tracking-wide text-[color:var(--color-fg-muted)]">{k}</dt>
-            <dd className="font-mono text-[13px] tabular-nums">{v}</dd>
+            <dd className="text-[13px] tabular-nums">{v}</dd>
           </div>
         ))}
       </dl>

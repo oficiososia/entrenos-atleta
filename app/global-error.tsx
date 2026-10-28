@@ -37,7 +37,7 @@ export default function GlobalError({
       <body
         className="flex min-h-svh items-center justify-center bg-[color:var(--color-bg)] px-6 py-16 text-[color:var(--color-fg)]"
         // La fuente de la app la inyecta `next/font` desde el layout raíz, que
-        // aquí no existe: sin esto `var(--font-geist-sans)` queda sin definir,
+        // aquí no existe: sin esto `var(--font-nexo)` queda sin definir,
         // la regla de `body` se invalida entera y la pantalla saldría en serif.
         style={{ fontFamily: "system-ui, -apple-system, 'Segoe UI', sans-serif" }}
       >

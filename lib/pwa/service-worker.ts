@@ -24,7 +24,7 @@ export function fuenteDelServiceWorker(version: string): string {
 const VERSION = ${JSON.stringify(version)};
 const CACHE = "entrenos-atleta-" + VERSION;
 const OFFLINE_URL = "/offline.html";
-const STATIC_ASSETS = [OFFLINE_URL, "/icon.svg", "/icon-192.png"];
+const STATIC_ASSETS = [OFFLINE_URL, "/icon.svg", "/icon-nexo-192.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -134,8 +134,8 @@ self.addEventListener("push", (event) => {
   const title = payload.title || "Nexo";
   const options = {
     body: payload.body || "",
-    icon: payload.icon || "/icon-192.png",
-    badge: payload.badge || "/icon-192.png",
+    icon: payload.icon || "/icon-nexo-192.png",
+    badge: payload.badge || "/icon-nexo-192.png",
     tag: payload.tag,
     data: { url: payload.url || "/" },
   };

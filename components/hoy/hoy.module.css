@@ -919,7 +919,7 @@
 .loadErrorDetail {
   max-width: 40ch;
   font-size: var(--fs-2);
-  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-family: ui-monospace, monospace;
   color: var(--color-fg-subtle);
   overflow-wrap: anywhere;
 }

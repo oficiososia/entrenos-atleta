@@ -26,7 +26,9 @@
   overflow: hidden;
   background: var(--color-bg);
   color: var(--color-fg);
-  font-feature-settings: "tnum" 1;
+  /* Sin `tnum` en toda la app (Nexo): en Schibsted las cifras tabulares
+   * ensanchan también comas, puntos y dos puntos, y el texto corrido se
+   * llenaba de huecos. Los datos llevan `tabular-nums` donde se pintan. */
 }
 
 /**

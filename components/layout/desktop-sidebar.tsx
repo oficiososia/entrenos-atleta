@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { User } from "lucide-react";
 
+import { NexoLogo } from "@/components/brand/nexo-logo";
 import { cn } from "@/lib/utils";
 
 import {
@@ -91,7 +92,7 @@ export function DesktopSidebar({ fullName, initials }: DesktopSidebarProps) {
   return (
     <div className={styles.sidebar}>
       <div className={styles.brand}>
-        <span className={styles.brandName}>Nexo</span>
+        <NexoLogo size={22} className={styles.brandName} />
       </div>
 
       {/* `aria-label` y no solo `<nav>`: la app ya tiene otra navegación con el

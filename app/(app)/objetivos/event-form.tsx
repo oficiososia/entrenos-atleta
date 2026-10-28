@@ -281,7 +281,7 @@ export function EventForm({ initial, onDone }: EventFormProps) {
                   onChange={() => setPriority(opt.value)}
                   className="sr-only"
                 />
-                <span className="font-mono">{opt.label}</span>
+                <span className="font-semibold">{opt.label}</span>
                 <span className="text-xs opacity-80">{opt.hint}</span>
               </label>
             );
