@@ -4,6 +4,8 @@ import { useActionState } from "react";
 import { CheckCircle2, AlertCircle, Save } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { inputClassName } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
 import { saveAthletePhysiology, type SaveResult } from "./actions";
 
 function formatSecondsToMmSs(secs: number | null): string {
@@ -99,7 +101,7 @@ export function PhysiologyForm({
           deporte="Ciclismo"
           tipo="numero"
           defaultValue={initial.ftp_watts != null ? String(initial.ftp_watts) : ""}
-          placeholder="—"
+          placeholder="Añadir"
           unidad="W"
         />
         <FilaDeUmbral
@@ -127,7 +129,7 @@ export function PhysiologyForm({
           deporte="La que aguantas ~1 h"
           tipo="numero"
           defaultValue={initial.threshold_hr != null ? String(initial.threshold_hr) : ""}
-          placeholder="—"
+          placeholder="Añadir"
           unidad="lpm"
         />
         <FilaDeUmbral
@@ -136,7 +138,7 @@ export function PhysiologyForm({
           deporte="La más alta que has visto"
           tipo="numero"
           defaultValue={initial.max_hr != null ? String(initial.max_hr) : ""}
-          placeholder="—"
+          placeholder="Añadir"
           unidad="lpm"
         />
       </Grupo>
@@ -241,7 +243,7 @@ function resumenGuardado(state: Extract<SaveResult, { ok: true }>): string {
 function Grupo({ titulo, children }: { titulo: string; children: React.ReactNode }) {
   return (
     <fieldset className="min-w-0">
-      <legend className="mb-2 px-1 text-[length:var(--fs-1)] font-semibold uppercase tracking-[0.08em] text-[color:var(--color-fg-subtle)]">
+      <legend className="mb-2 text-[length:var(--fs-4)] font-semibold text-[color:var(--color-fg)]">
         {titulo}
       </legend>
       <div className="overflow-hidden rounded-xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)] [&>*+*]:border-t [&>*+*]:border-[color:var(--color-border-subtle)]">
@@ -280,7 +282,10 @@ function FilaDeUmbral({
         <span className="text-[length:var(--fs-4)] font-medium text-[color:var(--color-fg)]">{etiqueta}</span>
         <span className="truncate text-[length:var(--fs-2)] text-[color:var(--color-fg-muted)]">{deporte}</span>
       </span>
-      <span className="flex h-11 w-[8.5rem] shrink-0 items-center gap-1.5 rounded-lg border border-[color:var(--color-border)] bg-[color:var(--color-bg)] pr-3 focus-within:border-[color:var(--color-brand)] lg:h-9">
+      {/* El campo del handoff (`inputClassName`), con la unidad dentro a la
+          derecha. Vacío, enseña «Añadir» y esconde la unidad: «— lpm» en gris
+          parecía un valor. */}
+      <span className="relative w-[8.5rem] shrink-0">
         <input
           id={name}
           name={name}
@@ -288,9 +293,22 @@ function FilaDeUmbral({
           {...(tipo === "numero"
             ? { type: "number", inputMode: "numeric" as const, step: "1", min: "0", placeholder }
             : { type: "text", inputMode: "numeric" as const, pattern: "[0-9]{1,2}:[0-9]{2}", placeholder: "mm:ss" })}
-          className="min-w-0 flex-1 scroll-mt-24 bg-transparent pl-3 text-right text-[length:var(--fs-4)] font-medium text-[color:var(--color-fg)] outline-none [appearance:textfield] placeholder:font-normal placeholder:text-[color:var(--color-fg-subtle)] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+          style={{ "--hueco-unidad": `calc(${unidad.length * 0.75}ch + 22px)` } as React.CSSProperties}
+          className={cn(
+            inputClassName,
+            "peer scroll-mt-24 pr-[var(--hueco-unidad)] text-right font-medium placeholder:font-normal",
+            tipo === "numero" && "placeholder-shown:pr-3.5",
+            "[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none",
+          )}
         />
-        <span className="shrink-0 text-[length:var(--fs-2)] text-[color:var(--color-fg-muted)]">{unidad}</span>
+        <span
+          className={cn(
+            "pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[length:var(--fs-2)] text-[color:var(--color-fg-muted)]",
+            tipo === "numero" && "peer-placeholder-shown:hidden",
+          )}
+        >
+          {unidad}
+        </span>
       </span>
     </label>
   );

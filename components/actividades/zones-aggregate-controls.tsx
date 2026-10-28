@@ -1,4 +1,11 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { ChevronDown } from "lucide-react";
+
+import { inputClassName } from "@/components/ui/input";
 import { SelectorSegmentadoDeEnlaces } from "@/components/ui/selector-segmentado";
+import { cn } from "@/lib/utils";
 
 export type SportFilterKey = "all" | "carrera" | "ciclismo" | "natacion";
 export type MetricKey = "hr" | "power";
@@ -39,36 +46,78 @@ function buildHref(next: Partial<ZonesControlsState>, current: ZonesControlsStat
 }
 
 /**
- * Los tres filtros del tiempo en zonas —periodo, pulso o potencia, deporte—
- * como tres carriles del selector común (`SelectorSegmentadoDeEnlaces`), sin
- * rótulos: las opciones se entienden solas. Apilados en el móvil y en fila
- * desde 1024. Son enlaces: lo que se ve lo calcula el servidor con la URL.
+ * Los tres filtros del tiempo en zonas. El periodo, que es el que más se toca,
+ * es el selector segmentado común; la métrica y el deporte, dos desplegables
+ * con la forma del campo del handoff, en UNA fila. Todo cambia la dirección:
+ * lo que se ve lo calcula el servidor con la URL.
  *
- * 26-oct-2026: antes eran tres grupos de píldoras con su rótulo dentro de una
- * tarjeta, media pantalla de móvil antes del dato.
+ * 28-oct-2026: eran tres carriles segmentados iguales apilados (tres barras
+ * grises antes del dato en el móvil).
  */
 export function ZonesAggregateControls({ current }: { current: ZonesControlsState }) {
-  const opciones = <T extends string | number>(
-    xs: Array<{ key: T; label: string }>,
-    href: (k: T) => string,
-  ) => xs.map((x) => ({ id: x.key, etiqueta: x.label, href: href(x.key) }));
+  const router = useRouter();
+  const ir = (next: Partial<ZonesControlsState>) =>
+    router.push(buildHref(next, current), { scroll: false });
+
   return (
-    <div className="flex flex-col gap-2 lg:grid lg:grid-cols-[1.4fr_1fr_1.4fr] lg:gap-3">
+    <div className="flex flex-col gap-2 lg:grid lg:grid-cols-[1.6fr_1fr_1fr] lg:gap-3">
       <SelectorSegmentadoDeEnlaces
         etiqueta="Periodo"
-        opciones={opciones(RANGES, (k) => buildHref({ range: k }, current))}
+        opciones={RANGES.map((x) => ({
+          id: x.key,
+          etiqueta: x.label,
+          href: buildHref({ range: x.key }, current),
+        }))}
         valor={current.range}
       />
-      <SelectorSegmentadoDeEnlaces
-        etiqueta="Métrica"
-        opciones={opciones(METRICS, (k) => buildHref({ metric: k }, current))}
-        valor={current.metric}
-      />
-      <SelectorSegmentadoDeEnlaces
-        etiqueta="Deporte"
-        opciones={opciones(SPORTS, (k) => buildHref({ sport: k }, current))}
-        valor={current.sport}
-      />
+      <div className="grid grid-cols-2 gap-2 lg:contents">
+        <Desplegable
+          etiqueta="Métrica"
+          valor={current.metric}
+          opciones={METRICS}
+          onCambio={(v) => ir({ metric: v as MetricKey })}
+        />
+        <Desplegable
+          etiqueta="Deporte"
+          valor={current.sport}
+          opciones={SPORTS}
+          onCambio={(v) => ir({ sport: v as SportFilterKey })}
+        />
+      </div>
     </div>
+  );
+}
+
+/** Un `<select>` nativo con la forma del campo y su propio chevron. */
+function Desplegable({
+  etiqueta,
+  valor,
+  opciones,
+  onCambio,
+}: {
+  etiqueta: string;
+  valor: string;
+  opciones: Array<{ key: string; label: string }>;
+  onCambio: (valor: string) => void;
+}) {
+  return (
+    <span className="relative block">
+      <select
+        aria-label={etiqueta}
+        value={valor}
+        onChange={(e) => onCambio(e.target.value)}
+        className={cn(inputClassName, "cursor-pointer appearance-none pr-10")}
+      >
+        {opciones.map((o) => (
+          <option key={o.key} value={o.key}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+      <ChevronDown
+        className="pointer-events-none absolute right-3.5 top-1/2 size-4 -translate-y-1/2 text-[color:var(--color-fg-subtle)]"
+        aria-hidden
+      />
+    </span>
   );
 }

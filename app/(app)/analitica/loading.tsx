@@ -19,13 +19,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 export default function Loading() {
   return (
     <Page>
-      <div className="mb-6 flex items-center gap-3">
-        <Skeleton className="size-10 rounded-lg" />
-        <div className="flex flex-1 flex-col gap-1.5">
-          <Skeleton className="h-6 w-32" />
-          <Skeleton className="h-3 w-48" />
-        </div>
-      </div>
+      {/* El título, sin subtítulo (la página ya no lo lleva). */}
+      <Skeleton className="mb-6 h-8 w-36" />
       <Skeleton className="mb-3 h-4 w-40" />
       <Skeleton className="mb-4 h-28 w-full rounded-xl lg:h-20" />
       <Skeleton className="h-44 w-full rounded-xl" />

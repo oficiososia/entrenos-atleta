@@ -154,12 +154,8 @@ export default async function ZonasPage() {
             entero de un monitor. */}
         <Prose>
           <PhysiologyForm initial={initial} pendientes={pendientes} bodyWeightKg={bodyWeightKg} />
-          {/* El tope en `ch` va en el propio texto pequeño: sobre un
-              envoltorio de otra letra mentiría (ver la nota de `<Prose>`). */}
-          <p className="mt-4 px-1 text-xs text-[color:var(--color-fg-subtle)] sm:max-w-[var(--layout-measure-desc)]">
-            Lo que cambies de FTP, ritmo o CSS le llega a tu entrenador como
-            propuesta; si la adopta, tus zonas se recalculan. El pulso es tuyo y
-            se guarda al momento.
+          <p className="mt-4 text-[length:var(--fs-2)] text-[color:var(--color-fg-subtle)]">
+            Tu entrenador revisa los cambios de FTP, ritmo y CSS.
           </p>
         </Prose>
       </section>

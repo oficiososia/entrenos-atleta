@@ -46,6 +46,7 @@ import {
   type WorkoutStructure,
 } from "@/lib/workouts/structure";
 import { DetalleDelRecorrido, hayDetalleDelRecorrido } from "@/components/actividades/detalle-del-recorrido";
+import { tipoSiAporta } from "@/lib/actividades/tipo-si-aporta";
 import { MapaDelRecorrido } from "@/components/actividades/mapa-del-recorrido";
 import {
   AvisoSoloTrainingPeaks,
@@ -201,6 +202,7 @@ export default async function ActivityDetailPage({
     ? `https://intervals.icu/activities/${activity.intervals_id}`
     : null;
   const origen = etiquetaOrigen(activity);
+  const tipo = tipoSiAporta(activity.sport_type, activity.name);
   // Sin hora, `start_date_local` es la medianoche UTC del día: formateada en la
   // zona del servidor podría caer en el día anterior. Se pide el mediodía del
   // mismo día, que cae en él en cualquier zona.
@@ -407,7 +409,9 @@ export default async function ActivityDetailPage({
             </div>
             <div className="flex flex-1 flex-col">
               <div className="flex flex-wrap items-center gap-1.5">
-                <Badge tone="neutral">{sportLabel(activity.sport_type)}</Badge>
+                {/* La disciplina la dicen el icono y el nombre: el chip solo
+                    sale si el tipo aporta algo («Trail», «Gravel»). */}
+                {tipo && <Badge tone="neutral">{tipo}</Badge>}
                 {activity.trainer && (
                   <Badge tone="neutral">
                     <Home className="size-3" aria-hidden /> Indoor
@@ -429,13 +433,15 @@ export default async function ActivityDetailPage({
                   )}
               </div>
               <h1 className="mt-1.5 text-xl font-bold tracking-tight text-[color:var(--color-fg)] sm:text-2xl">
-                {activity.name ?? "Actividad sin nombre"}
+                {activity.name ?? sportLabel(activity.sport_type)}
               </h1>
               <p className="text-xs text-[color:var(--color-fg-muted)]">
                 {formatDateLong(fechaParaMostrar)}
                 {!activity.sin_hora && <> · {formatTimeShort(activity.start_date_local)}</>}
                 {activity.device_name && <> · {activity.device_name}</>}
-                <> · Vía {origen}</>
+                {/* «Vía TrainingPeaks» no se parte en dos líneas. */}
+                {" · "}
+                <span className="whitespace-nowrap">Vía {origen}</span>
                 {cfg.showSwimLengths && activity.pool_length && (
                   <> · Piscina {Math.round(activity.pool_length)}m</>
                 )}
