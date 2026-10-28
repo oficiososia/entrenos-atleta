@@ -135,7 +135,9 @@ self.addEventListener("push", (event) => {
   const options = {
     body: payload.body || "",
     icon: payload.icon || "/icon-nexo-192.png",
-    badge: payload.badge || "/icon-nexo-192.png",
+    // El badge de Android es una SILUETA: solo usa el canal alfa. Con el icono a
+    // color salía un cuadrado blanco en la barra de notificaciones.
+    badge: payload.badge || "/badge-nexo-96.png",
     tag: payload.tag,
     data: { url: payload.url || "/" },
   };
