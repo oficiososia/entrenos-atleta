@@ -162,7 +162,6 @@
   border-radius: 9px;
   background: var(--color-surface-2);
   color: var(--color-fg-muted);
-  font-family: var(--font-geist-mono), ui-monospace, monospace;
   font-size: var(--fs-4);
   font-weight: 600;
   cursor: pointer;

@@ -196,7 +196,7 @@ function DisciplineZones({
           </h3>
         </div>
         {summary && (
-          <span className="shrink-0 text-[length:var(--fs-2)] tabular-nums text-[color:var(--color-fg-muted)]">
+          <span className="shrink-0 text-[length:var(--fs-2)] text-[color:var(--color-fg-muted)]">
             {summary}
           </span>
         )}
@@ -260,7 +260,7 @@ function DisciplineZones({
                 >
                   <td className="py-2 pr-2 align-middle">
                     <span
-                      className="inline-flex min-w-8 items-center justify-center rounded-[var(--radius-sm)] px-1.5 py-0.5 text-[length:var(--fs-1)] font-semibold tabular-nums"
+                      className="inline-flex min-w-8 items-center justify-center rounded-[var(--radius-sm)] px-1.5 py-0.5 text-[length:var(--fs-1)] font-semibold"
                       style={{
                         backgroundColor: zoneColor(r.code),
                         color: zoneFgColor(r.code),
@@ -272,7 +272,7 @@ function DisciplineZones({
                   <td className="py-2 pr-2 align-middle text-[color:var(--color-fg-muted)]">
                     {r.label}
                   </td>
-                  <td className="py-2 text-right align-middle whitespace-nowrap font-medium tabular-nums text-[color:var(--color-fg)]">
+                  <td className="py-2 text-right align-middle whitespace-nowrap font-medium text-[color:var(--color-fg)]">
                     {r.value}
                     {r.aside && (
                       <span className="block text-[length:var(--fs-1)] text-[color:var(--color-fg-subtle)]">

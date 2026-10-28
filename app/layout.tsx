@@ -1,48 +1,26 @@
 import type { Metadata, Viewport } from "next";
-import localFont from "next/font/local";
+import { Schibsted_Grotesk } from "next/font/google";
 import { Suspense } from "react";
 import { Toaster } from "sonner";
 import "./globals.css";
 import { Actualizador } from "@/components/pwa/actualizador";
 
-// Fuentes servidas desde el repo, no desde Google. El 2026-10-11 un despliegue
-// de Vercel falló porque el build no pudo descargar Geist Mono de Google Fonts
-// («next/font/google queries have exactly one entry»): con `next/font/google`
-// cada build depende de la red de Google, y su caída tumba el despliegue
-// aunque el código esté bien. Los ficheros salen del paquete npm `geist`
-// (los mismos woff2 que publica Vercel) y `next/font/local` los copia al
-// build, así que el build no sale a la red.
+// Tipografía de Nexo (`docs/marca/HANDOFF.md`, 28-oct-2026): familia ÚNICA,
+// Schibsted Grotesk 400/500/600/700. Sustituye a Geist y a Geist Mono: ya no
+// hay monoespaciada propia, y las cifras de datos tampoco son tabulares (ver globals.css).
 //
-// Se usa `localFont` sobre los ficheros del paquete y no sus exports
-// `GeistSans`/`GeistMono` porque estos fijan las opciones (precargan las dos)
-// y la mono debe ir sin precarga (ver abajo). Son las fuentes VARIABLES
-// (pesos 100-900), así que cubren los 400-700 que se pedían a Google: el
-// resultado visual es el mismo. Lo que cambia es el tamaño: Google servía
-// recortado al subconjunto latino y el paquete trae el juego completo
-// (~70 KB por fuente en vez de ~25 KB).
-const geistSans = localFont({
-  src: "../node_modules/geist/dist/fonts/geist-sans/Geist-Variable.woff2",
-  variable: "--font-geist-sans",
-  weight: "100 900",
+// OJO, decisión revisable: hasta ahora las fuentes iban con `next/font/local`
+// desde el paquete npm `geist` porque el 2026-10-11 un despliegue falló al no
+// poder descargar Geist Mono de Google Fonts durante el build. Schibsted no
+// tiene paquete npm en el repo y el handoff pide `next/font/google`, así que
+// el build vuelve a depender de la red de Google. Si vuelve a fallar, el
+// remedio es el mismo de entonces: copiar los woff2 al repo y `localFont`.
+const nexoSans = Schibsted_Grotesk({
+  subsets: ["latin", "latin-ext"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-nexo",
   display: "swap",
-  // Reduce el CLS aplicando métricas del fallback más cercanas a Geist.
-  adjustFontFallback: "Arial",
-});
-
-const geistMono = localFont({
-  src: "../node_modules/geist/dist/fonts/geist-mono/GeistMono-Variable.woff2",
-  variable: "--font-geist-mono",
-  weight: "100 900",
-  display: "swap",
-  // Sin precarga, A PROPÓSITO. Medido en las nueve pantallas: la mono solo
-  // llega a pintar algo en dos —las iniciales de los días en /calendario y una
-  // etiqueta en /objetivos— y en «Hoy» únicamente en la pantalla de error.
-  // Precargada, viajaba en la ruta crítica de las nueve (con Google eran
-  // 23.108 B, un ~10% de la primera carga) para no verse. Así baja solo donde
-  // una regla la reclama y, con `display: swap`, mientras tanto se lee en la
-  // mono del sistema. `adjustFontFallback` no aplica: no es la fuente del cuerpo.
-  adjustFontFallback: false,
-  preload: false,
+  fallback: ["system-ui", "sans-serif"],
 });
 
 // El dominio Supabase es el primer fetch en cada request autenticada;
@@ -69,15 +47,19 @@ export const metadata: Metadata = {
   icons: {
     icon: [
       // PNG primero: es lo que entienden todos los navegadores y Android.
-      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
-      { url: "/icon-512.png", sizes: "512x512", type: "image/png" },
+      { url: "/icon-nexo-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icon-nexo-512.png", sizes: "512x512", type: "image/png" },
       // El SVG y el .ico se quedan como extras (escritorio, navegadores modernos).
       { url: "/icon.svg", type: "image/svg+xml" },
       { url: "/favicon.ico", sizes: "any" },
     ],
     // iOS NO usa SVG para el icono de la pantalla de inicio: sin este PNG de
     // 180x180 acabaria poniendo una captura de la pagina como icono.
-    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+    // Con nombre de la marca: los PNG se sirven `immutable` un año
+    // (next.config.ts), así que un logo nuevo exige un nombre nuevo. El
+    // `/apple-touch-icon.png` de nombre fijo sigue en public/ (ya con el logo
+    // de Nexo) para iOS cuando lo pide sin mirar el HTML.
+    apple: [{ url: "/icon-nexo-180.png", sizes: "180x180", type: "image/png" }],
   },
   appleWebApp: {
     capable: true,
@@ -87,57 +69,57 @@ export const metadata: Metadata = {
     // un blanco hasta que hidrata. Cada media query apunta a un tamano de iPhone.
     startupImage: [
       {
-        url: "/splash/apple-splash-1206x2622.png",
+        url: "/splash/nexo-splash-1206x2622.png",
         media:
           "(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)",
       },
       {
-        url: "/splash/apple-splash-1320x2868.png",
+        url: "/splash/nexo-splash-1320x2868.png",
         media:
           "(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)",
       },
       {
-        url: "/splash/apple-splash-1179x2556.png",
+        url: "/splash/nexo-splash-1179x2556.png",
         media:
           "(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)",
       },
       {
-        url: "/splash/apple-splash-1290x2796.png",
+        url: "/splash/nexo-splash-1290x2796.png",
         media:
           "(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)",
       },
       {
-        url: "/splash/apple-splash-1170x2532.png",
+        url: "/splash/nexo-splash-1170x2532.png",
         media:
           "(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)",
       },
       {
-        url: "/splash/apple-splash-1284x2778.png",
+        url: "/splash/nexo-splash-1284x2778.png",
         media:
           "(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)",
       },
       {
-        url: "/splash/apple-splash-1125x2436.png",
+        url: "/splash/nexo-splash-1125x2436.png",
         media:
           "(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)",
       },
       {
-        url: "/splash/apple-splash-1242x2688.png",
+        url: "/splash/nexo-splash-1242x2688.png",
         media:
           "(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)",
       },
       {
-        url: "/splash/apple-splash-828x1792.png",
+        url: "/splash/nexo-splash-828x1792.png",
         media:
           "(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)",
       },
       {
-        url: "/splash/apple-splash-750x1334.png",
+        url: "/splash/nexo-splash-750x1334.png",
         media:
           "(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)",
       },
       {
-        url: "/splash/apple-splash-1242x2208.png",
+        url: "/splash/nexo-splash-1242x2208.png",
         media:
           "(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)",
       },
@@ -149,8 +131,9 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  // La app es clara por defecto (globals.css): la barra del sistema, también.
-  themeColor: "#FAFAFA",
+  // La barra del sistema lleva el color de la marca (Noche), el mismo que el
+  // `theme_color` del manifiesto y el fondo del icono (Nexo, 28-oct).
+  themeColor: "#121A26",
   width: "device-width",
   initialScale: 1,
   // Permite al usuario hacer zoom (accesibilidad)
@@ -168,7 +151,7 @@ export default function RootLayout({
   return (
     <html
       lang="es"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${nexoSans.variable} h-full antialiased`}
     >
       <head>
         {SUPABASE_HOST && (

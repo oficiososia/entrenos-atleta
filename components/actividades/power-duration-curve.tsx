@@ -607,7 +607,7 @@ export function PowerDurationCurve({
                       : "translateX(0)",
               }}
             >
-              <div className="font-semibold tabular-nums text-[color:var(--color-fg)]">
+              <div className="font-semibold text-[color:var(--color-fg)]">
                 {fmtDuration(activePoint.duration_s)} · {activePoint.max_watts} W
               </div>
               {activePoint.degraded && (
@@ -644,7 +644,7 @@ export function PowerDurationCurve({
             <div className="text-[11px] uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
               Potencia crítica
             </div>
-            <div className="text-2xl font-semibold tabular-nums text-[color:var(--color-fg)]">
+            <div className="text-2xl font-semibold text-[color:var(--color-fg)]">
               {model.cp}{" "}
               <span className="text-sm font-medium text-[color:var(--color-fg-muted)]">
                 W
@@ -655,7 +655,7 @@ export function PowerDurationCurve({
             <div className="text-[11px] uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
               W&apos; (anaeróbico)
             </div>
-            <div className="text-base font-semibold tabular-nums text-[color:var(--color-fg)]">
+            <div className="text-base font-semibold text-[color:var(--color-fg)]">
               {(model.wPrime / 1000).toFixed(1)}{" "}
               <span className="text-xs font-medium text-[color:var(--color-fg-muted)]">
                 kJ
@@ -666,7 +666,7 @@ export function PowerDurationCurve({
             <div className="text-[11px] uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
               mFTP (CP × 0.95)
             </div>
-            <div className="text-base font-semibold tabular-nums text-[color:var(--color-fg)]">
+            <div className="text-base font-semibold text-[color:var(--color-fg)]">
               {model.mFtp}{" "}
               <span className="text-xs font-medium text-[color:var(--color-fg-muted)]">
                 W

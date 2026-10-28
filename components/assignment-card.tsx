@@ -142,7 +142,7 @@ function MetricRow({
       <div className="flex items-center gap-2 text-sm" data-segun-plan>
         <Icon className="size-3.5 shrink-0 text-[color:var(--color-fg-subtle)]" aria-hidden />
         <span className="text-[11px] uppercase tracking-wide text-[color:var(--color-fg-subtle)]">{label}</span>
-        <span className="ml-auto tabular-nums text-[color:var(--color-fg-muted)]" title="Según lo planificado">
+        <span className="ml-auto text-[color:var(--color-fg-muted)]" title="Según lo planificado">
           ≈{format(planned)}
         </span>
       </div>
@@ -157,7 +157,7 @@ function MetricRow({
       <span className="text-[11px] uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
         {label}
       </span>
-      <span className="ml-auto tabular-nums">
+      <span className="ml-auto">
         {hasActual && hasPlanned ? (
           <>
             <strong className="font-semibold text-[color:var(--color-fg)]">
@@ -489,7 +489,7 @@ export function AssignmentCard({
                 defaultValue={
                   a.athlete_rpe != null ? String(a.athlete_rpe) : ""
                 }
-                className="cursor-pointer rounded-md border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-2 py-1 text-sm tabular-nums text-[color:var(--color-fg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-brand)] focus-visible:ring-offset-1"
+                className="cursor-pointer rounded-md border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-2 py-1 text-sm text-[color:var(--color-fg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-brand)] focus-visible:ring-offset-1"
               >
                 <option value="">—</option>
                 {Array.from({ length: 11 }, (_, i) => (

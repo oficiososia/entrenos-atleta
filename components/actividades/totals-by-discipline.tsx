@@ -99,10 +99,10 @@ export function TotalsByDiscipline({ result }: { result: AthleteTotalsResult }) 
                 {DISCIPLINE_META[d.discipline].label}
               </span>
               <span className="flex flex-col items-end">
-                <span className="text-[length:var(--fs-5)] font-semibold tabular-nums text-[color:var(--color-fg)]">
+                <span className="text-[length:var(--fs-5)] font-semibold text-[color:var(--color-fg)]">
                   {formatTotalDistance(t.distanceM)}
                 </span>
-                <span className="text-[length:var(--fs-2)] tabular-nums text-[color:var(--color-fg-muted)]">
+                <span className="text-[length:var(--fs-2)] text-[color:var(--color-fg-muted)]">
                   {formatTotalDuration(t.movingTimeS)} · {sesiones(t.count)}
                   {disciplineShowsElevation(d.discipline) && t.elevationGainM != null && t.elevationGainM > 0
                     ? ` · ${formatTotalElevation(t.elevationGainM)} +`
@@ -116,7 +116,7 @@ export function TotalsByDiscipline({ result }: { result: AthleteTotalsResult }) 
           <span className="text-[length:var(--fs-2)] font-semibold uppercase tracking-[0.08em] text-[color:var(--color-fg-subtle)]">
             Total
           </span>
-          <span className="text-[length:var(--fs-3)] font-medium tabular-nums text-[color:var(--color-fg)]">
+          <span className="text-[length:var(--fs-3)] font-medium text-[color:var(--color-fg)]">
             {formatTotalDuration(tiempo)} · {sesiones(numero)}
           </span>
         </div>

@@ -32,7 +32,7 @@ export function ZonesAggregateChart({
         <span className="text-xs text-[color:var(--color-fg-muted)]">
           Total {metricLabel}
         </span>
-        <span className="text-sm font-semibold tabular-nums text-[color:var(--color-fg)]">
+        <span className="text-sm font-semibold text-[color:var(--color-fg)]">
           {formatDuration(totalSeconds)}
         </span>
       </div>
@@ -68,10 +68,10 @@ export function ZonesAggregateChart({
             <span className="w-7 font-semibold text-[color:var(--color-fg)]">
               Z{b.z}
             </span>
-            <span className="flex-1 tabular-nums text-[color:var(--color-fg-muted)]">
+            <span className="flex-1 text-[color:var(--color-fg-muted)]">
               {formatDuration(b.seconds)}
             </span>
-            <span className="w-10 text-right tabular-nums text-[color:var(--color-fg-subtle)]">
+            <span className="w-10 text-right text-[color:var(--color-fg-subtle)]">
               {b.pct.toFixed(0)}%
             </span>
           </li>

@@ -175,16 +175,6 @@
 
 .semanaFechas,
 .semanaNumero,
-.sesiones,
-.filaCifras,
-.formaValor,
-.diaNumero,
-.fichaVolumen,
-.estado {
-  /* Cifras TABULARES de la Geist: columnas que cuadran sin cambiar de familia. */
-  font-variant-numeric: tabular-nums;
-}
-
 /* ──────────────────────────────────────────────────  El resumen de la semana */
 .resumen {
   display: flex;

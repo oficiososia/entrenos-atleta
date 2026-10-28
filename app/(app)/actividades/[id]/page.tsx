@@ -751,8 +751,8 @@ function Tile({
       <span
         className={
           primary
-            ? "mt-0.5 text-2xl font-semibold tabular-nums text-[color:var(--color-fg)]"
-            : "mt-0.5 text-base tabular-nums text-[color:var(--color-fg)]"
+            ? "mt-0.5 text-2xl font-semibold text-[color:var(--color-fg)]"
+            : "mt-0.5 text-base text-[color:var(--color-fg)]"
         }
       >
         {value}

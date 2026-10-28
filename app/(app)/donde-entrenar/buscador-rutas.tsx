@@ -395,7 +395,7 @@ function FichaBucle({ bucle, objetivoM, bici }: { bucle: Bucle; objetivoM: numbe
 
       <div className="flex flex-col gap-2 p-4">
         <div className="flex items-baseline justify-between gap-3">
-          <p className="text-lg font-semibold tabular-nums text-[color:var(--color-fg)]">
+          <p className="text-lg font-semibold text-[color:var(--color-fg)]">
             {formatDistance(bucle.largoM)}
           </p>
           <span className="text-xs text-[color:var(--color-fg-muted)]">
@@ -438,13 +438,13 @@ function FichaPuerto({ ruta }: { ruta: RutaAlPuerto }) {
         <div className="flex items-baseline justify-between gap-3">
           <p className="min-w-0 truncate text-sm font-semibold text-[color:var(--color-fg)]">{puerto.nombre}</p>
           {puerto.altitudM != null && (
-            <span className="shrink-0 text-xs tabular-nums text-[color:var(--color-fg-muted)]">
+            <span className="shrink-0 text-xs text-[color:var(--color-fg-muted)]">
               {puerto.altitudM.toLocaleString("es-ES")} m
             </span>
           )}
         </div>
 
-        <p className="text-lg font-semibold tabular-nums text-[color:var(--color-fg)]">
+        <p className="text-lg font-semibold text-[color:var(--color-fg)]">
           {formatDistance(ruta.largoM)}
         </p>
 

@@ -223,7 +223,7 @@ function Paso({ n, texto, children }: { n: number; texto: ReactNode; children: R
   return (
     <li className="flex flex-col gap-2">
       <span className="flex items-center gap-3 text-base text-[color:var(--color-fg-muted)] [&_b]:font-medium [&_b]:text-[color:var(--color-fg)]">
-        <span className="flex size-7 shrink-0 items-center justify-center rounded-full border border-[color:var(--color-border)] text-sm font-semibold tabular-nums text-[color:var(--color-fg)]">
+        <span className="flex size-7 shrink-0 items-center justify-center rounded-full border border-[color:var(--color-border)] text-sm font-semibold text-[color:var(--color-fg)]">
           {n}
         </span>
         <span>{texto}</span>

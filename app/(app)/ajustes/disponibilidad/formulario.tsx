@@ -275,7 +275,7 @@ function CampoNumero({
         onChange={(e) => onChange(e.target.value === "" ? null : Number(e.target.value))}
         className={cn(
           "h-11 w-24 rounded-lg border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-3",
-          "text-base tabular-nums text-[color:var(--color-fg)]",
+          "text-base text-[color:var(--color-fg)]",
           "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--color-brand)]",
         )}
       />

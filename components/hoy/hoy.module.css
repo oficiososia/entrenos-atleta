@@ -919,7 +919,7 @@
 .loadErrorDetail {
   max-width: 40ch;
   font-size: var(--fs-2);
-  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-family: ui-monospace, monospace;
   color: var(--color-fg-subtle);
   overflow-wrap: anywhere;
 }
@@ -1022,7 +1022,6 @@
   background: var(--color-surface-2);
   color: var(--color-fg-muted);
   font-family: inherit;
-  font-variant-numeric: tabular-nums;
   font-size: var(--fs-4);
   font-weight: 600;
   cursor: pointer;

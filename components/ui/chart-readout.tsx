@@ -147,7 +147,7 @@ export function ChartReadout({
               aria-hidden="true"
               data-slot="chart-readout-label"
               className={cn(
-                "pointer-events-none absolute top-1 z-10 min-w-28 rounded-md border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-2 py-1.5 text-xs text-[color:var(--color-fg)] shadow-md tabular-nums",
+                "pointer-events-none absolute top-1 z-10 min-w-28 rounded-md border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-2 py-1.5 text-xs text-[color:var(--color-fg)] shadow-md",
                 aLaDerecha ? "-translate-x-full -ml-2" : "ml-2",
               )}
               style={{ left: `${activo.x * 100}%` }}

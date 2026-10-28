@@ -79,7 +79,7 @@ export function ZoneBars({
               <span className="w-7 font-semibold text-[color:var(--color-fg)]">
                 Z{i + 1}
               </span>
-              <span className="w-20 tabular-nums text-[color:var(--color-fg-muted)]">
+              <span className="w-20 text-[color:var(--color-fg-muted)]">
                 {rangeLabel}
               </span>
               <span className="flex-1">
@@ -92,10 +92,10 @@ export function ZoneBars({
                   }}
                 />
               </span>
-              <span className="w-12 text-right tabular-nums text-[color:var(--color-fg)]">
+              <span className="w-12 text-right text-[color:var(--color-fg)]">
                 {formatDuration(t)}
               </span>
-              <span className="w-10 text-right tabular-nums text-[color:var(--color-fg-muted)]">
+              <span className="w-10 text-right text-[color:var(--color-fg-muted)]">
                 {pct.toFixed(0)}%
               </span>
             </li>

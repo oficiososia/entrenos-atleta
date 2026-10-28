@@ -72,11 +72,6 @@
   list-style: none;
 }
 
-.num {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-}
-
 .serie {
   display: grid;
   grid-column: 1 / -1;
@@ -89,8 +84,6 @@
 }
 
 .dosis {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -106,8 +99,6 @@
 }
 
 .totalFila {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
   font-size: var(--fs-2);
   color: var(--color-fg-muted);
   white-space: nowrap;
@@ -119,7 +110,6 @@
   align-items: center;
   gap: 4px;
   white-space: nowrap;
-  font-family: var(--font-mono);
   font-size: 0.85em;
   font-weight: 600;
 }
@@ -155,8 +145,6 @@
 }
 
 .veces {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
   font-size: var(--fs-4);
   font-weight: 700;
   color: var(--color-fg);

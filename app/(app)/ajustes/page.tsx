@@ -213,7 +213,7 @@ export default async function AjustesPage() {
       </section>
 
       {/* La versión desplegada (sha corto), para comprobar que se ha actualizado sola. */}
-      <p className="mt-8 text-center text-[length:var(--fs-1)] tabular-nums text-[color:var(--color-fg-subtle)]">
+      <p className="mt-8 text-center text-[length:var(--fs-1)] text-[color:var(--color-fg-subtle)]">
         Versión {VERSION_APP}
       </p>
     </Page>

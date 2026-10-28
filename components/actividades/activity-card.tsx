@@ -87,7 +87,7 @@ function Metric({
       </span>
       <span
         className={cn(
-          "tabular-nums",
+          "",
           emphasis
             ? "text-lg font-semibold text-[color:var(--color-fg)]"
             : "text-sm text-[color:var(--color-fg-muted)]",

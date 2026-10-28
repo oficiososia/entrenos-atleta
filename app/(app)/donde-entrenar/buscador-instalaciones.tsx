@@ -433,7 +433,7 @@ function Ficha({ instalacion }: { instalacion: Instalacion }) {
         <h3 className="text-sm font-medium text-[color:var(--color-fg)]">
           {instalacion.nombre ?? `Sin nombre en el mapa`}
         </h3>
-        <span className="shrink-0 text-xs tabular-nums text-[color:var(--color-fg-muted)]">
+        <span className="shrink-0 text-xs text-[color:var(--color-fg-muted)]">
           {formatDistance(instalacion.distanciaM)}
         </span>
       </div>
@@ -444,7 +444,7 @@ function Ficha({ instalacion }: { instalacion: Instalacion }) {
       {vaso && (
         <>
           <p className="mt-2 flex items-baseline gap-1.5">
-            <span className="text-xl font-semibold tabular-nums" style={{ color }}>
+            <span className="text-xl font-semibold" style={{ color }}>
               {vaso}
             </span>
             <span className="text-xs text-[color:var(--color-fg-muted)]">

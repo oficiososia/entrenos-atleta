@@ -288,7 +288,7 @@ function FilaDeUmbral({
           {...(tipo === "numero"
             ? { type: "number", inputMode: "numeric" as const, step: "1", min: "0", placeholder }
             : { type: "text", inputMode: "numeric" as const, pattern: "[0-9]{1,2}:[0-9]{2}", placeholder: "mm:ss" })}
-          className="min-w-0 flex-1 scroll-mt-24 bg-transparent pl-3 text-right text-[length:var(--fs-4)] font-medium tabular-nums text-[color:var(--color-fg)] outline-none [appearance:textfield] placeholder:font-normal placeholder:text-[color:var(--color-fg-subtle)] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+          className="min-w-0 flex-1 scroll-mt-24 bg-transparent pl-3 text-right text-[length:var(--fs-4)] font-medium text-[color:var(--color-fg)] outline-none [appearance:textfield] placeholder:font-normal placeholder:text-[color:var(--color-fg-subtle)] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
         />
         <span className="shrink-0 text-[length:var(--fs-2)] text-[color:var(--color-fg-muted)]">{unidad}</span>
       </span>

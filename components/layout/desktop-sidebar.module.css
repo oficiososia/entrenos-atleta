@@ -42,13 +42,10 @@
   border-bottom: 1px solid var(--color-border-subtle);
 }
 
-/* Logotipo tipográfico (sin el cuadradito «EA» que hubo hasta el 25-oct). */
+/* El wordmark de Nexo (`components/brand/nexo-logo.tsx`): cuerpo, peso y
+ * color los pone el componente; aquí solo su sitio. */
 .brandName {
   padding-left: 10px;
-  font-size: var(--fs-5);
-  font-weight: 600;
-  letter-spacing: -0.03em;
-  color: var(--color-fg);
 }
 
 /* ────────────────────────────────────────────────────────────── navegación */

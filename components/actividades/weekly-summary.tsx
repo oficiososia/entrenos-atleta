@@ -139,7 +139,7 @@ export function WeeklySummary({
                       ×{t.count}
                     </span>
                   </div>
-                  <div className="flex items-center gap-2 text-xs tabular-nums text-[color:var(--color-fg-muted)]">
+                  <div className="flex items-center gap-2 text-xs text-[color:var(--color-fg-muted)]">
                     <span className="font-medium text-[color:var(--color-fg)]">
                       {formatDistance(t.distance_m, disc)}
                     </span>
@@ -181,7 +181,7 @@ function Kpi({
         className="size-4 text-[color:var(--color-fg-subtle)]"
         aria-hidden
       />
-      <span className="text-xl font-semibold tabular-nums text-[color:var(--color-fg)]">
+      <span className="text-xl font-semibold text-[color:var(--color-fg)]">
         {value}
       </span>
       <span className="text-[10px] font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">

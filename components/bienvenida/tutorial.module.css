@@ -84,7 +84,6 @@
   color: var(--color-fg-subtle);
   font-size: var(--fs-2);
   font-weight: 500;
-  font-variant-numeric: tabular-nums;
 }
 
 .saltar {

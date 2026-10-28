@@ -851,7 +851,7 @@ export function StreamsChart({
                   <span className="text-[color:var(--color-fg-muted)]">
                     {entry.spec.label}:
                   </span>
-                  <span className="font-medium tabular-nums">
+                  <span className="font-medium">
                     {formatSeriesValue(entry.spec.key, entry.value)}
                   </span>
                 </li>

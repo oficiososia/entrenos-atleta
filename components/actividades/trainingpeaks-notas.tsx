@@ -51,7 +51,7 @@ export function NotasDeTrainingPeaksCard({ notas }: { notas: NotasDeTrainingPeak
               <dt className="text-[10px] font-medium uppercase tracking-wide text-[color:var(--color-fg-muted)]">
                 Esfuerzo percibido (RPE)
               </dt>
-              <dd className="text-2xl font-semibold tabular-nums text-[color:var(--color-fg)]">
+              <dd className="text-2xl font-semibold text-[color:var(--color-fg)]">
                 {NUMERO.format(notas.rpe)}
               </dd>
             </div>
@@ -61,7 +61,7 @@ export function NotasDeTrainingPeaksCard({ notas }: { notas: NotasDeTrainingPeak
               <dt className="text-[10px] font-medium uppercase tracking-wide text-[color:var(--color-fg-muted)]">
                 Cómo te sentiste
               </dt>
-              <dd className="text-2xl font-semibold tabular-nums text-[color:var(--color-fg)]">
+              <dd className="text-2xl font-semibold text-[color:var(--color-fg)]">
                 {NUMERO.format(notas.sensacion)}
               </dd>
             </div>

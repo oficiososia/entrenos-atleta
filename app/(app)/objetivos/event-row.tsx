@@ -94,7 +94,7 @@ export function EventRow({ event, relative, dateLabel }: EventRowProps) {
           </h3>
         </div>
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-sm text-[color:var(--color-fg-muted)]">
-          <span className="tabular-nums">{dateLabel}</span>
+          <span>{dateLabel}</span>
           <span className="text-xs text-[color:var(--color-fg-subtle)]">
             · {relative}
           </span>

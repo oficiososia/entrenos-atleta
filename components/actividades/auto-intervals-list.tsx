@@ -119,23 +119,23 @@ export function AutoIntervalsList({
               className="flex items-center gap-3 rounded-md border border-[color:var(--color-border)]/60 bg-[color:var(--color-surface-2)]/50 px-3 py-2 text-sm"
             >
               <span
-                className="inline-flex h-6 min-w-[2.25rem] items-center justify-center rounded px-1.5 text-[11px] font-semibold tabular-nums"
+                className="inline-flex h-6 min-w-[2.25rem] items-center justify-center rounded px-1.5 text-[11px] font-semibold"
                 style={{ backgroundColor: badgeBg, color: badgeFg }}
                 aria-label={`Zona ${zoneLabel}`}
               >
                 {zoneLabel}
               </span>
 
-              <span className="w-14 tabular-nums text-[color:var(--color-fg-muted)]">
+              <span className="w-14 text-[color:var(--color-fg-muted)]">
                 {formatDurationMmSs(iv.duration_s)}
               </span>
 
-              <span className="flex-1 font-medium tabular-nums text-[color:var(--color-fg)]">
+              <span className="flex-1 font-medium text-[color:var(--color-fg)]">
                 <PrimaryValue interval={iv} discipline={discipline} />
               </span>
 
               {showHrSecondary && (
-                <span className="tabular-nums text-[color:var(--color-fg-muted)]">
+                <span className="text-[color:var(--color-fg-muted)]">
                   {formatHR(iv.mean_hr)}
                 </span>
               )}

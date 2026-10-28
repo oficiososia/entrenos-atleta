@@ -750,7 +750,7 @@ export function PmcChart({
               {activeLesion.zona} · {activeLesion.etapaEnPalabras}
             </div>
           )}
-          <dl className="grid grid-cols-2 gap-x-3 gap-y-0.5 tabular-nums">
+          <dl className="grid grid-cols-2 gap-x-3 gap-y-0.5">
             <dt className="text-[color:var(--color-fg-muted)]">TSS</dt>
             <dd className="text-right font-medium text-[color:var(--color-fg)]">
               {activeDay.tss}
@@ -782,7 +782,7 @@ export function PmcChart({
       )}
 
       {variant === "full" && (
-        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[color:var(--color-fg-subtle)] tabular-nums">
+        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[color:var(--color-fg-subtle)]">
           <span>
             CTL{" "}
             <b className="text-[color:var(--color-fg)]">{last.ctl.toFixed(1)}</b>

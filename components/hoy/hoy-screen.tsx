@@ -292,7 +292,7 @@ function WeekCard({ view }: { view: HoyView }) {
           Esta semana
           <span className={styles.sectionSub}>{view.weekRange}</span>
         </h2>
-        <span className={`${styles.weekCount} tabular-nums`}>
+        <span className={`${styles.weekCount}`}>
           {view.doneCount}
           <span>/{view.weekCount} hechos</span>
         </span>
@@ -303,7 +303,7 @@ function WeekCard({ view }: { view: HoyView }) {
           <div key={k.key} className={styles.stat}>
             <span className={styles.statLabel}>{KPI_LABEL[k.key]}</span>
             <span
-              className={`${styles.statValue} tabular-nums`}
+              className={`${styles.statValue}`}
               title={k.segunPlan ? "Incluye lo planificado de entrenos sin datos del reloj" : undefined}
             >
               {k.segunPlan ? <span className={styles.segunPlan}>≈</span> : null}
@@ -322,7 +322,7 @@ function WeekCard({ view }: { view: HoyView }) {
             {/* «de 5h 5min» bajo el tiempo; el «entrenos» del recuento ya lo
                 dice el rótulo. */}
             {k.key !== "entrenos" && k.suffix.trim() && (
-              <span className={`${styles.statSub} tabular-nums`}>{k.suffix.trim()}</span>
+              <span className={`${styles.statSub}`}>{k.suffix.trim()}</span>
             )}
           </div>
         ))}
@@ -333,7 +333,7 @@ function WeekCard({ view }: { view: HoyView }) {
               <>
                 <div className={styles.tssLine}>
                   <span className={styles.statLabel}>Carga objetivo</span>
-                  <span className="tabular-nums">
+                  <span>
                     <b>
                       {view.actualTssSegunPlan ? <span className={styles.segunPlan}>≈</span> : null}
                       {view.actualTss}
@@ -535,7 +535,7 @@ function FocusBlock({
             {(hero.durationLabel !== "—" || !hero.distanceLabel) && (
               <span className={styles.target}>
                 <span className={styles.targetLabel}>Duración</span>
-                <span className={`${styles.targetValue} tabular-nums`}>
+                <span className={`${styles.targetValue}`}>
                   <Cifra texto={hero.durationLabel} />
                 </span>
               </span>
@@ -543,7 +543,7 @@ function FocusBlock({
             {hero.distanceLabel && (
               <span className={styles.target}>
                 <span className={styles.targetLabel}>Distancia</span>
-                <span className={`${styles.targetValue} tabular-nums`}>
+                <span className={`${styles.targetValue}`}>
                   <Cifra texto={hero.distanceLabel} />
                 </span>
               </span>
@@ -575,7 +575,7 @@ function FocusBlock({
             <ol className={styles.strength}>
               {hero.strength.map((item) => (
                 <li key={item.ord} className={styles.strengthItem}>
-                  <span className={`${styles.strengthDose} tabular-nums`}>
+                  <span className={`${styles.strengthDose}`}>
                     {formatStrengthDose(item)}
                   </span>
                   <span className={styles.strengthName}>
@@ -593,7 +593,7 @@ function FocusBlock({
           {hasFeedback && (
             <div className={styles.fbTags}>
               {hero.rpe != null && (
-                <span className={`${styles.chip} tabular-nums`}>
+                <span className={`${styles.chip}`}>
                   RPE {hero.rpe}/10
                 </span>
               )}
@@ -783,11 +783,11 @@ function RestOfWeek({ items }: { items: ListItem[] }) {
               </span>
             </span>
             <span className={styles.rowSide}>
-              <span className={`${styles.rowDur} tabular-nums`}>
+              <span className={`${styles.rowDur}`}>
                 {a.durationLabel}
               </span>
               {a.distanceLabel && (
-                <span className={`${styles.rowDist} tabular-nums`}>
+                <span className={`${styles.rowDist}`}>
                   {a.distanceLabel}
                 </span>
               )}

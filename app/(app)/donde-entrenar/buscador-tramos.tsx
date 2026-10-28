@@ -271,7 +271,7 @@ function FichaTramo({ tramo }: { tramo: TramoEncontrado }) {
           <h3 className="text-sm font-medium text-[color:var(--color-fg)]">
             {tramo.nombre ?? "Sin nombre en el mapa"}
           </h3>
-          <span className="shrink-0 text-xs tabular-nums text-[color:var(--color-fg-muted)]">
+          <span className="shrink-0 text-xs text-[color:var(--color-fg-muted)]">
             a {formatDistance(tramo.distanciaM)}
           </span>
         </div>

@@ -40,7 +40,7 @@ export function StrengthList({ items }: { items: StrengthItem[] }) {
           >
             <div className="flex items-baseline justify-between gap-3">
               <span className="text-sm text-[color:var(--color-fg)]">
-                <span className="tabular-nums text-[color:var(--color-fg-subtle)]">
+                <span className="text-[color:var(--color-fg-subtle)]">
                   {item.ord}.
                 </span>{" "}
                 {item.name}
@@ -51,7 +51,7 @@ export function StrengthList({ items }: { items: StrengthItem[] }) {
                 )}
               </span>
 
-              <span className="shrink-0 text-right text-sm font-medium tabular-nums text-[color:var(--color-fg)]">
+              <span className="shrink-0 text-right text-sm font-medium text-[color:var(--color-fg)]">
                 {formatStrengthDose(item)}
               </span>
             </div>
