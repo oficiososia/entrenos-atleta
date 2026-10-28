@@ -66,7 +66,7 @@ export interface ActividadLite {
    * medianoche del día y quien pinte horas no debe pintarla.
    */
   sin_hora: boolean;
-  /** TSS de la actividad (lib/actividades: el nuestro, o la carga de intervals.icu). */
+  /** TSS de la actividad (lib/actividades): el NUESTRO; nunca la carga de intervals.icu (28-oct-2026). */
   tss: number | null;
   /** De qué fuentes llega (indicador discreto de origen). */
   fuentes: Fuente[];
