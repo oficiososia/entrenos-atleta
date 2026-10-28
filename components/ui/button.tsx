@@ -63,7 +63,7 @@ const variantClasses: Record<Variant, string> = {
  * ancho, y el ratón aparece donde aparece la barra lateral).
  *
  *  · `lg` — el PRINCIPAL del handoff: 48 de alto, relleno 20, 16/600, en los
- *    tres anchos.
+ *    tres anchos. Un `brand` en `md` se sube aquí solo (`tamanoEfectivo`).
  *  · `md` y `sm` — acciones de menos peso; 44 con dedo y la densidad de
  *    escritorio en `lg:`.
  *  · `icon` — el botón de icono del handoff: 44×44 en los tres anchos (antes
@@ -108,7 +108,19 @@ export function buttonClassName({
   size?: Size;
   className?: string;
 } = {}): string {
-  return cn(baseClasses, variantClasses[variant], sizeClasses[size], className);
+  return cn(baseClasses, variantClasses[variant], sizeClasses[tamanoEfectivo(variant, size)], className);
+}
+
+/**
+ * El PRINCIPAL mide 48 (handoff, «Botones»), así que un `brand` en `md` —el
+ * tamaño por defecto, el que llevaban Objetivos, Zonas, los avisos, el error o
+ * sin-vincular— se pinta como `lg`. Se decide aquí y no en cada pantalla para
+ * que un principal nuevo no pueda volver a salir a 44/36 por olvido. `sm` se
+ * respeta: es el «Guardar» dentro de una tarjeta, que no es el principal de la
+ * pantalla.
+ */
+function tamanoEfectivo(variant: Variant, size: Size): Size {
+  return variant === "brand" && size === "md" ? "lg" : size;
 }
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(

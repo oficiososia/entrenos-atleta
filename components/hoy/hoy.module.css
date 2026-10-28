@@ -4,8 +4,8 @@
  * Tres reglas que NO se negocian y que el prototipo no cumplía:
  *  1. Ningún tamaño de letra fuera de la rampa `--fs-1..--fs-8`. La única
  *     excepción es el 15 px que el handoff de Nexo pide para la fecha, la
- *     meta de la sesión y el texto de la nota («Pantallas → Hoy»); va en
- *     `--hoy-fs-15`, aquí abajo, y en ningún otro sitio.
+ *     meta de la sesión y el texto de la nota («Pantallas → Hoy»); es el
+ *     medio escalón `--fs-4-5` de `globals.css`, el mismo del calendario.
  *  2. Ningún control con área menor que `--touch` (44px).
  *  3. Ningún color a mano: todo sale de los tokens de `globals.css`.
  *
@@ -42,8 +42,6 @@
  * del esqueleto de carga.
  */
 .body {
-  /* El 15 px del handoff (ver la regla 1 arriba). */
-  --hoy-fs-15: 15px;
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -135,7 +133,7 @@
   background: var(--color-surface-2);
 }
 
-/** Hay algo pendiente: el ámbar de «falta algo», el mismo de las líneas. */
+/** Hay algo pendiente: el ámbar de «falta algo» (`--color-warning`). */
 .campanaPunto {
   position: absolute;
   top: 10px;
@@ -149,7 +147,7 @@
 
 .fecha {
   margin: 0;
-  font-size: var(--hoy-fs-15);
+  font-size: var(--fs-4-5);
   color: var(--color-fg-subtle);
 }
 
@@ -591,7 +589,7 @@
 /** «60 min · 11,2 km · 74 TSS». */
 .heroMeta {
   margin: -8px 0 0;
-  font-size: var(--hoy-fs-15);
+  font-size: var(--fs-4-5);
   color: var(--color-fg-subtle);
 }
 
@@ -601,8 +599,13 @@
   line-height: 1.45;
   color: var(--color-fg-muted);
   text-wrap: pretty;
-  /* El texto de un Libre trae sus líneas («10' Z1 / 3x(8' Z3…)»): que se vean. */
+  /* El texto de un Libre trae sus líneas («10' Z1 / 3x(8' Z3…)»): que se vean,
+   * pero en «Hoy» solo las dos primeras: el resto, en «Ver la sesión». */
   white-space: pre-line;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
 }
 
 /**
@@ -622,38 +625,6 @@
   flex-basis: 0;
   min-width: 2px;
   border-radius: 2px;
-}
-
-/** Tu entreno por bloques (`components/entreno-por-bloques.tsx`). */
-.bloques {
-  margin: 0;
-}
-
-/** Bloque de fuerza: la sesión de gimnasio no tiene `structure` que dibujar. */
-.strength {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.strengthItem {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  font-size: var(--fs-3);
-  color: var(--color-fg);
-}
-
-.strengthDose {
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.strengthName {
-  color: var(--color-fg-muted);
 }
 
 .heroActions {
@@ -1610,46 +1581,6 @@
 /* ─────────────────────────────────────────────  Avisos (cabecera-de-hoy) */
 
 /**
- * Lo pendiente, en líneas finas: el sitio discreto donde queda cada aviso
- * para quien cerró la ventana. Texto apagado con un punto ámbar —el ámbar es
- * «falta algo», el mismo `--color-warning` que llevaba la tarjeta de antes—,
- * sin caja ni borde. Cada línea mide 44px de alto (diana táctil) aunque el
- * texto sea de 13: el aire es la diana.
- */
-.pendientes {
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: 16px;
-  margin: -10px 0 -8px;
-  padding: 0;
-  list-style: none;
-}
-
-.pendiente {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: var(--touch);
-  color: var(--color-fg-muted);
-  font-size: var(--fs-3);
-  font-weight: 500;
-  text-decoration: none;
-  transition: color 150ms;
-}
-
-.pendiente:hover {
-  color: var(--color-fg);
-}
-
-.pendientePunto {
-  flex: none;
-  width: 6px;
-  height: 6px;
-  border-radius: 999px;
-  background: var(--color-warning);
-}
-
-/**
  * El aviso dentro de la ventana. Icono suelto en tinta apagada (nada de
  * cuadraditos de color), título, una frase y dos botones: la acción, en tinta
  * llena, y «Ahora no», sin relleno. Apilados a todo el ancho en el móvil —el
@@ -1850,7 +1781,7 @@
 }
 
 .notaNombre {
-  font-size: var(--hoy-fs-15);
+  font-size: var(--fs-4-5);
   font-weight: 700;
 }
 
@@ -1860,11 +1791,123 @@
 }
 
 .notaTexto {
-  font-size: var(--hoy-fs-15);
+  font-size: var(--fs-4-5);
   line-height: 1.5;
   white-space: pre-line;
   display: -webkit-box;
   -webkit-line-clamp: 5;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+
+/* ──────────────────────────────────────────────────────  Accesos (accesos.tsx) */
+
+/**
+ * La rejilla de accesos bajo la sesión: lo que antes eran tarjetas apiladas,
+ * ahora botones (pedido del atleta, 28-oct: «estilo de botones en la sección
+ * inicial», sin bajar). Dos columnas en el móvil; las que quepan desde 640.
+ */
+.accesos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (min-width: 640px) {
+  .accesos {
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  }
+}
+
+/** Secundario del handoff: superficie, borde 1 px, radio 10, sin sombra. */
+.acceso {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 52px;
+  padding: 6px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+  color: var(--color-fg);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 150ms;
+}
+
+.acceso:hover {
+  background: var(--color-bg);
+}
+
+.accesoIcono {
+  display: flex;
+  flex: none;
+  color: var(--color-fg-muted);
+}
+
+.accesoIcono svg {
+  width: 20px;
+  height: 20px;
+}
+
+.accesoTexto {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.accesoEtiqueta {
+  overflow: hidden;
+  font-size: var(--fs-4);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.accesoDetalle {
+  overflow: hidden;
+  color: var(--color-fg-subtle);
+  font-size: var(--fs-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/** Hay algo pendiente (la pregunta de la lesión): el ámbar de la campana. */
+.accesoPunto {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--color-warning);
+}
+
+/** Lo de dentro de la hoja de un acceso: lo que era la tarjeta, con su aire. */
+.accesoHoja {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/**
+ * «Tu semana» es acceso solo por debajo de 1024: en escritorio la semana ya
+ * está a la vista en la columna de la derecha (`.soloEscritorio`).
+ */
+@media (min-width: 1024px) {
+  .soloMovil {
+    display: none;
+  }
+}
+
+@media (max-width: 1023.98px) {
+  .soloEscritorio {
+    display: none;
+  }
 }

@@ -27,17 +27,14 @@ import { AssignmentActionForm } from "@/components/agenda/assignment-action-form
 import { SinDatosDelReloj } from "@/components/agenda/sin-datos-del-reloj";
 import { updateAssignmentStatus } from "@/app/(app)/actions";
 import { disciplineColor } from "@/lib/design/tokens";
-import { EntrenoPorBloquesVista } from "@/components/entreno-por-bloques";
-import { formatRest, formatStrengthDose } from "@/lib/athlete/strength";
 import { cn } from "@/lib/utils";
 import type { AthleteAssignment } from "@/lib/athlete/queries";
-import type { NotaDelEntrenador } from "@/lib/athlete/nota-del-entrenador";
 
+import { AccesoConHoja, Accesos } from "./accesos";
 import { AjusteCalorBanner } from "./ajuste-calor-banner";
 import { esSesionContinua } from "./ajuste-calor";
 import { FeedbackSheet, type FeedbackTarget } from "./feedback-sheet";
 import { MandarAMiRelojHoy } from "./mandar-a-mi-reloj-hoy";
-import { NotaDelEntrenadorVista } from "./nota-del-entrenador";
 import { PerfilDeZonas } from "./perfil-de-zonas-vista";
 import { opcionesParaMandar } from "./mandar-a-mi-reloj";
 import {
@@ -120,17 +117,32 @@ const FEELING_LABEL: Record<string, string> = {
   very_good: "Muy bien",
 };
 
+/**
+ * Los accesos que se construyen en el SERVIDOR (necesitan datos que no viajan
+ * al cliente) y que `HoyScreen` coloca en su rejilla, en este orden.
+ */
+export interface AccesosDelServidor {
+  /** «Tu lesión»: la tarjeta de la lesión, en su hoja. Primero: es lo que restringe hoy. */
+  lesion?: React.ReactNode;
+  /** «Dónde entrenar hoy». Solo si la sesión en foco está por hacer. */
+  dondeEntrenar?: React.ReactNode;
+  /** «Carga» (la mini-PMC de 28 días), en su hoja. */
+  carga?: React.ReactNode;
+  /** «Nota de tu entrenador», en su hoja. */
+  nota?: React.ReactNode;
+  /** «Descargar app», mientras no esté instalada. */
+  descargar?: React.ReactNode;
+}
+
 export function HoyScreen({
   view,
-  banner,
+  accesos = {},
   dolor = null,
   lesionesDelDolor = [],
-  nota = null,
-  children,
 }: {
   view: HoyView;
-  /** «Dónde entrenar hoy», construido en el servidor. Ver dónde se pinta. */
-  banner?: React.ReactNode;
+  /** Los accesos de la rejilla que llegan hechos del servidor. */
+  accesos?: AccesosDelServidor;
   /**
    * Con una lesión abierta, la hoja pide el «Dolor 0-10»: el ya apuntado por
    * sesión. `null` = sin lesión (o sin la migración): la hoja no lo pide.
@@ -138,10 +150,6 @@ export function HoyScreen({
   dolor?: Readonly<Record<string, number>> | null;
   /** Con más de una lesión abierta, entre cuáles elige a cuál va el dolor. */
   lesionesDelDolor?: readonly LesionParaElDolor[];
-  /** El último mensaje de su entrenador (`lib/athlete/nota-del-entrenador.ts`); `null` = no se pinta. */
-  nota?: NotaDelEntrenador | null;
-  /** Bloques de servidor que se apilan al final (mini-PMC). */
-  children?: React.ReactNode;
 }) {
   const [sheetFor, setSheetFor] = useState<FeedbackTarget | null>(null);
   // Lo que se puede mandar al reloj: el día en foco y/o lo que queda de semana.
@@ -155,14 +163,11 @@ export function HoyScreen({
   }, [toast]);
 
   /**
-   * LA MITAD QUE MANDA. El entreno del día, con la tira de siete días encima
-   * —que es su selector— y sus franjas debajo.
-   *
-   * «Esta semana» (el resumen con kpis y TSS) bajó el 25-oct a la mitad que
-   * acompaña, encabezando «Toda la semana». Antes iba lo primero, y en el
-   * móvil el entreno de hoy empezaba a ~520px: lo primero que se leía era un
-   * «0 min de 5h 5min», no lo que toca hacer. Ahora, tras el título, va la
-   * tira y justo debajo el entreno.
+   * LA MITAD QUE MANDA. La tira de siete días —que es el selector—, el entreno
+   * del día y, debajo, la REJILLA DE ACCESOS: lo que hasta el 28-oct eran
+   * tarjetas apiladas (lesión, reloj, dónde entrenar, semana, carga, nota,
+   * descargar) ahora son botones que abren cada cosa, para que la primera
+   * pantalla quepa sin bajar a 390×844 (pedido del atleta). Ver `accesos.tsx`.
    */
   const principal = (
     <div className={styles.col}>
@@ -178,21 +183,14 @@ export function HoyScreen({
         )}
       </div>
 
-      {/* «Nota del entrenador» (handoff): justo bajo la sesión, que es de lo
-          que suele hablar. */}
-      <NotaDelEntrenadorVista nota={nota} />
-
-      {/* UN «Mandar a mi reloj»: abre una hoja con el día en foco y lo que
-          queda de semana (antes, dos botones iguales; ver mandar-a-mi-reloj.ts). */}
-      <MandarAMiRelojHoy opciones={paraMandar} />
-
       {/* Ajuste de ritmo por calor — solo carrera, solo HOY (la ubicación y el
           WBGT son de "ahora mismo", no tienen sentido para un `?day=` que no
-          sea hoy) y solo si queda por hacer. `paceTargetSKm` ya viene `null`
-          si la disciplina no es carrera o si la sesión no tiene distancia
-          planificada, así que ese único check basta como puerta. El propio
+          sea hoy) y solo si queda por hacer. Se queda EN LÍNEA y no como
+          acceso: sale solo los días de calor y cambia el ritmo de la sesión
+          de hoy. `paceTargetSKm` ya viene `null` si la disciplina no es
+          carrera o si la sesión no tiene distancia planificada. El propio
           `AjusteCalorBanner` pide el permiso de ubicación y no pinta nada si
-          no lo hay, si el día está fresco, o si algo falla — ver su cabecera. */}
+          no lo hay, si el día está fresco, o si algo falla. */}
       {view.hero &&
         !view.hero.done &&
         view.focusIsToday &&
@@ -203,27 +201,42 @@ export function HoyScreen({
           />
         )}
 
-      {/* Debajo del entreno en foco y no encima: primero QUÉ toca, después
-          DÓNDE hacerlo. Y solo si está por hacer — a quien ya ha entrenado no
-          se le ofrece buscar sitio.
-
-          Llega YA CONSTRUIDO desde el servidor porque para saber si ofrecer
-          tramos hay que traducir la sesión a metros, y eso necesita las zonas
-          del atleta: no es algo que deba viajar al cliente. */}
-      {view.hero && !view.hero.done && banner}
+      <Accesos>
+        {accesos.lesion}
+        {/* UN «Mandar a mi reloj»: abre una hoja con el día en foco y lo que
+            queda de semana (ver mandar-a-mi-reloj.ts). */}
+        <MandarAMiRelojHoy opciones={paraMandar} />
+        {/* Primero QUÉ toca, después DÓNDE; y solo si está por hacer. Llega
+            hecho del servidor: decidir si ofrecer tramos necesita las zonas. */}
+        {view.hero && !view.hero.done && accesos.dondeEntrenar}
+        {/* En escritorio la semana está a la vista en la columna derecha. */}
+        <AccesoConHoja
+          className={styles.soloMovil}
+          tour="hoy-semana"
+          titulo="Tu semana"
+          icono={<Icon name="calendario" />}
+          etiqueta="Tu semana"
+          detalle={`${view.doneCount}/${view.weekCount} hechos`}
+        >
+          <WeekCard view={view} />
+          <RestOfWeek items={view.rest} />
+        </AccesoConHoja>
+        {accesos.carga}
+        {accesos.nota}
+        {accesos.descargar}
+      </Accesos>
     </div>
   );
 
   /**
-   * LA MITAD QUE ACOMPAÑA. «Esta semana» (el resumen), «Toda la semana» —la
-   * lista con el cumplimiento de cada sesión— y la carga de 28 días, que llega como `children` desde el
-   * servidor.
+   * LA MITAD QUE ACOMPAÑA, solo en escritorio: «Esta semana» (el resumen) y
+   * «Toda la semana» —la lista con el cumplimiento de cada sesión—. Por debajo
+   * de 1024 son el acceso «Tu semana».
    */
   const acompanante = (
-    <div className={styles.col}>
+    <div className={cn(styles.col, styles.soloEscritorio)}>
       <WeekCard view={view} />
       <RestOfWeek items={view.rest} />
-      {children}
     </div>
   );
 
@@ -245,9 +258,9 @@ export function HoyScreen({
        * estrecha.
        *
        * Lo que se gana igual: el entreno del día deja de compartir 1168px con
-       * una lista de filas de 60px, la lista deja de obligar al ojo a cruzar
-       * la pantalla, y la mini-PMC cae en una columna de 371px, muy por debajo
-       * de su techo de 760.
+       * una lista de filas de 60px y la lista deja de obligar al ojo a cruzar
+       * la pantalla. Desde el 28-oct la columna estrecha solo existe en
+       * escritorio; por debajo de 1024 la semana es el acceso «Tu semana».
        *
        * Y si no hay acompañante, no hay `<MainAside>`: una semana sin ninguna
        * sesión que listar dejaría una columna vacía de 371px, y un
@@ -555,32 +568,12 @@ function FocusBlock({
           <PerfilDeZonas structure={hero.structure} />
 
           {/* Primero el QUÉ y el CUÁNTO (título y cifras); el texto del
-              entrenador, que es el detalle, después. */}
-          {hero.description && !hero.bloques && (
-            <p className={styles.heroDesc}>{hero.description}</p>
-          )}
-
-          {/* FUERZA — sus ejercicios. No pasa por `steps` porque no tiene
-              `structure`: ese modelo es de zonas y distancias, y una serie de
-              fuerza es series × reps × %1RM. */}
-          {hero.strength.length > 0 && (
-            <ol className={styles.strength}>
-              {hero.strength.map((item) => (
-                <li key={item.ord} className={styles.strengthItem}>
-                  <span className={`${styles.strengthDose}`}>
-                    {formatStrengthDose(item)}
-                  </span>
-                  <span className={styles.strengthName}>
-                    {item.name} · descanso {formatRest(item.rest_s)}
-                  </span>
-                </li>
-              ))}
-            </ol>
-          )}
-
-          {hero.bloques && (
-            <EntrenoPorBloquesVista entreno={hero.bloques} className={styles.bloques} />
-          )}
+              entrenador, recortado a dos líneas. Los bloques y los ejercicios
+              de fuerza enteros ya NO se pintan aquí desde el 28-oct: hacían la
+              tarjeta tan alta que la primera pantalla no cabía sin bajar, y
+              viven en «Ver la sesión» (el día, con todo). La fuerza dice
+              cuántos ejercicios son en la meta. */}
+          {hero.description && <p className={styles.heroDesc}>{hero.description}</p>}
 
           {hasFeedback && (
             <div className={styles.fbTags}>

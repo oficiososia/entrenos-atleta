@@ -83,7 +83,7 @@
 }
 
 .volumenPlan {
-  font-size: 15px; /* handoff: 15 fg-subtle, entre --fs-4 y --fs-5 */
+  font-size: var(--fs-4-5); /* handoff: 15 fg-subtle, medio escalón de la rampa */
   color: var(--color-fg-subtle);
 }
 
@@ -232,7 +232,7 @@
 }
 
 .diaNumero {
-  font-size: 18px; /* handoff: 18/700 — no está en la rampa (16 · 20) */
+  font-size: var(--fs-5-5); /* handoff: 18/700 — medio escalón de la rampa */
   font-weight: 700;
   line-height: 1.2;
   color: var(--color-fg);
@@ -309,7 +309,7 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   line-clamp: 2;
-  font-size: 15px; /* handoff: título 15/600 */
+  font-size: var(--fs-4-5); /* handoff: título 15/600 */
   font-weight: 600;
   line-height: 1.35;
   overflow-wrap: anywhere;
@@ -488,7 +488,7 @@
 
 .semanaFechas {
   flex-shrink: 0;
-  font-size: 15px; /* el rango, como en la vista Semana */
+  font-size: var(--fs-4-5); /* el rango, como en la vista Semana */
   font-weight: 600;
   white-space: nowrap;
   color: var(--color-fg);

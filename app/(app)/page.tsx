@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Download, TrendingUp } from "lucide-react";
 import { unstable_rethrow } from "next/navigation";
 
 import {
@@ -36,6 +36,9 @@ import { sinNingunaConexion } from "@/lib/integraciones/pasos";
 import { BannerDondeEntrenar } from "@/components/hoy/banner-donde-entrenar";
 import { buildHoyView, fechaLarga } from "@/components/hoy/view-model";
 import { HoyScreen } from "@/components/hoy/hoy-screen";
+import { AccesoConHoja, Accesos, ContenidoDeAcceso } from "@/components/hoy/accesos";
+import { Icon } from "@/components/ui/icon";
+import type { NotaDelEntrenador } from "@/lib/athlete/nota-del-entrenador";
 import { HoySkeleton } from "@/components/hoy/hoy-skeleton";
 import { HoyEmpty } from "@/components/hoy/hoy-empty";
 import { HoyLoadError } from "@/components/hoy/hoy-load-error";
@@ -149,11 +152,30 @@ async function HoyContent({ filterDate }: { filterDate: string | null }) {
   // foco). En paralelo con lo que queda por esperar; si falla, no hay nota.
   const nota = leerNotaDelEntrenador(athlete.id, athlete.coach_id, view.hero?.id ?? null);
 
-  const pmc = (
-    <Suspense fallback={<MiniPmcSkeleton />}>
-      <MiniPmcSection athleteId={athlete.id} />
-    </Suspense>
-  );
+  // Los accesos que salen del servidor (la rejilla bajo la sesión, ver
+  // components/hoy/accesos.tsx). Hasta el 28-oct cada uno era una tarjeta
+  // apilada y «Hoy» había que bajarla para verlo todo.
+  const accesos = {
+    lesion: (
+      <AccesoLesion
+        lectura={lesion}
+        mananas={mananasDeAyer(lesion, [...previousWeek, ...assignments], todayIso)}
+      />
+    ),
+    carga: (
+      <Suspense fallback={<span className={styles.acceso} aria-hidden />}>
+        <MiniPmcSection athleteId={athlete.id} />
+      </Suspense>
+    ),
+    nota: <AccesoNota nota={await nota} />,
+    descargar: (
+      <DescargarApp
+        variante="acceso"
+        className={styles.acceso}
+        contenido={<ContenidoDeAcceso icono={<Download />} etiqueta="Descargar app" detalle="A tu pantalla de inicio" />}
+      />
+    ),
+  };
 
   return (
     // `<Page>` es la primitiva que envuelve las catorce rutas: aporta el tope
@@ -163,9 +185,8 @@ async function HoyContent({ filterDate }: { filterDate: string | null }) {
     // porqué del relleno, en la cabecera de `.body` en hoy.module.css.
     <Page className={styles.body}>
       {/* Marca y campana, fecha y saludo. Lo PENDIENTE (disponibilidad,
-          reloj) sale de uno en uno en una ventana al entrar, está siempre tras
-          la campana y, para quien la cierra, queda bajo el saludo como una
-          línea fina. Ver components/hoy/avisos.ts. */}
+          reloj) sale de uno en uno en una ventana al entrar y está siempre
+          tras la campana. Ver components/hoy/avisos.ts. */}
       <CabeceraDeHoy
         fecha={view.phaseLabel ? `${view.fechaLarga} · ${view.phaseLabel}` : view.fechaLarga}
         saludo={saludoDe(athlete)}
@@ -174,36 +195,72 @@ async function HoyContent({ filterDate }: { filterDate: string | null }) {
           await mostrarAvisoIntegraciones(integraciones),
         )}
       />
-      {/* Mientras no la tenga instalada: una línea, solo el botón. */}
-      <DescargarApp variante="linea" />
-
-      {/* Su lesión SIGUE en línea, y no en la ventana: no es una tarea que
-          se despache con «Ahora no», es lo que su entrenador le dice que no
-          puede hacer HOY («Sin cuestas», «60 min como máximo»), y tiene que
-          estar a la vista justo encima del entreno que va a hacer. Esconderla
-          tres días tras un toque sería esconder una restricción médica.
-          Además lleva la pregunta de la mañana siguiente, que es de hoy. */}
-      <TuLesion lectura={lesion} mananas={mananasDeAyer(lesion, [...previousWeek, ...assignments], todayIso)} />
-
 
       {assignments.length === 0 ? (
         <>
           <HoyEmpty todayIso={todayIso} />
-          <NotaDelEntrenadorVista nota={await nota} />
-          {pmc}
+          <Accesos>
+            {accesos.lesion}
+            {accesos.carga}
+            {accesos.nota}
+            {accesos.descargar}
+          </Accesos>
         </>
       ) : (
         <HoyScreen
           view={view}
-          banner={await bannerDondeEntrenar(athlete.id, view, assignments)}
+          accesos={{ ...accesos, dondeEntrenar: await bannerDondeEntrenar(athlete.id, view, assignments) }}
           dolor={lesion.estado === "ok" && pideDolor(lesion.tarjetas) ? dolorPorSesion(lesion.reportes) : null}
           lesionesDelDolor={lesion.estado === "ok" ? lesionesParaElDolor(lesion.tarjetas) : []}
-          nota={await nota}
-        >
-          {pmc}
-        </HoyScreen>
+        />
       )}
     </Page>
+  );
+}
+
+/**
+ * «Tu lesión» como acceso. Lo que su entrenador le dice que no puede hacer hoy
+ * va en el propio botón (la zona y la primera restricción), para que no quede
+ * escondido tras un toque: la hoja tiene la tarjeta entera y la pregunta de la
+ * mañana siguiente, que pone el punto ámbar mientras está sin contestar. Si la
+ * lectura falla, también se dice (no se hace pasar por «no tienes lesión»).
+ */
+function AccesoLesion({
+  lectura,
+  mananas,
+}: {
+  lectura: MiLesionLeida;
+  mananas: readonly { id: string; titulo: string }[];
+}) {
+  if (lectura.estado === "sin-migracion") return null;
+  if (lectura.estado === "ok" && lectura.tarjetas.length === 0) return null;
+  const t = lectura.estado === "ok" ? lectura.tarjetas[0] : null;
+  const restriccion = t ? (t.noPuedes[0] ?? t.mejorEvita[0] ?? t.etapa ?? null) : null;
+  return (
+    <AccesoConHoja
+      titulo="Tu lesión"
+      icono={<Icon name="pulso" />}
+      etiqueta={lectura.estado === "ok" && lectura.tarjetas.length > 1 ? "Tus lesiones" : "Tu lesión"}
+      detalle={t ? [t.zona, restriccion].filter(Boolean).join(" · ") : "No se ha podido leer"}
+      aviso={mananas.length > 0}
+    >
+      <TuLesion lectura={lectura} mananas={mananas} />
+    </AccesoConHoja>
+  );
+}
+
+/** «Nota del entrenador» como acceso: su nombre y cuándo; la nota entera, en la hoja. */
+function AccesoNota({ nota }: { nota: NotaDelEntrenador | null }) {
+  if (!nota) return null;
+  return (
+    <AccesoConHoja
+      titulo="Nota de tu entrenador"
+      icono={<Icon name="coach" />}
+      etiqueta={nota.nombre || "Tu entrenador"}
+      detalle={`Nota · ${nota.cuando}`}
+    >
+      <NotaDelEntrenadorVista nota={nota} />
+    </AccesoConHoja>
   );
 }
 
@@ -451,9 +508,9 @@ async function loadHoy(athleteId: string, weekIsos: string[], hoy: string): Prom
 
 /**
  * Carga de 28 días. El diseño nuevo no le dio sitio —la tendrá la pestaña
- * «Analítica»— pero es dato real y funciona, así que se queda al final de la
- * pantalla en lugar de desaparecer sin que nadie lo decida. Va en su propio
- * <Suspense> porque es otra consulta: que tarde no debe frenar la agenda.
+ * «Analítica»— pero es dato real y funciona, así que se queda como el acceso
+ * «Carga», con la gráfica en su hoja. Va en su propio <Suspense> porque es
+ * otra consulta: que tarde no debe frenar la agenda. Sin datos, no hay acceso.
  */
 async function MiniPmcSection({ athleteId }: { athleteId: string }) {
   const supabase = await createClient();
@@ -464,47 +521,34 @@ async function MiniPmcSection({ athleteId }: { athleteId: string }) {
   if (pmcPoints.length === 0) return null;
 
   return (
-    <section className={styles.pmcSection} aria-labelledby="hoy-carga">
-      <div className={styles.sectionHead}>
-        <h2 id="hoy-carga" className={styles.sectionTitle}>
-          Carga
-          <span className={styles.sectionSub}>28 días</span>
-        </h2>
-        <Link href="/actividades" className={styles.sectionLink}>
-          PMC completa
-          <ChevronRight className="size-3.5" aria-hidden />
-        </Link>
-      </div>
-      <div className={styles.pmcCard}>
-        {/* El envoltorio existe SOLO para ponerle techo al dibujo. `pmc-chart`
-            es un SVG con `viewBox` de 720 y `preserveAspectRatio="none"`, o sea
-            que al ensancharlo no escala: se ESTIRA en horizontal y solo en
-            horizontal — letras al doble de ancho, trazos verticales al doble de
-            grosor. Medido antes del rediseño, a 1440px de ventana esta gráfica
-            recibía 1168px, 1,6× el techo de 760 que el contrato le pone a
-            cualquier gráfica. El tope va aquí y no en `.pmcCard` para que la
-            tarjeta siga llenando su columna y lo único que se plante sea el
-            dibujo. Ver `.pmcChart` en hoy.module.css. */}
-        <div className={styles.pmcChart}>
-          <PmcChart points={pmcPoints} variant="mini" />
+    <AccesoConHoja titulo="Carga" icono={<TrendingUp />} etiqueta="Carga" detalle="Últimos 28 días">
+      <section className={styles.pmcSection} aria-labelledby="hoy-carga">
+        <div className={styles.sectionHead}>
+          <h2 id="hoy-carga" className={styles.sectionTitle}>
+            Carga
+            <span className={styles.sectionSub}>28 días</span>
+          </h2>
+          <Link href="/actividades" className={styles.sectionLink}>
+            PMC completa
+            <ChevronRight className="size-3.5" aria-hidden />
+          </Link>
         </div>
-      </div>
-    </section>
+        <div className={styles.pmcCard}>
+          {/* El envoltorio existe SOLO para ponerle techo al dibujo. `pmc-chart`
+              es un SVG con `viewBox` de 720 y `preserveAspectRatio="none"`, o sea
+              que al ensancharlo no escala: se ESTIRA en horizontal y solo en
+              horizontal — letras al doble de ancho, trazos verticales al doble de
+              grosor. Medido antes del rediseño, a 1440px de ventana esta gráfica
+              recibía 1168px, 1,6× el techo de 760 que el contrato le pone a
+              cualquier gráfica. El tope va aquí y no en `.pmcCard` para que la
+              tarjeta siga llenando su columna y lo único que se plante sea el
+              dibujo. Ver `.pmcChart` en hoy.module.css. */}
+          <div className={styles.pmcChart}>
+            <PmcChart points={pmcPoints} variant="mini" />
+          </div>
+        </div>
+      </section>
+    </AccesoConHoja>
   );
 }
 
-function MiniPmcSkeleton() {
-  return (
-    <section className={styles.pmcSection} aria-hidden>
-      <div className={styles.sectionHead}>
-        <span className={styles.sectionTitle}>
-          Carga
-          <span className={styles.sectionSub}>28 días</span>
-        </span>
-      </div>
-      <div className={styles.pmcCard}>
-        <div style={{ height: 96 }} />
-      </div>
-    </section>
-  );
-}

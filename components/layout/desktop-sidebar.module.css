@@ -102,35 +102,26 @@
   border-radius: var(--radius-md);
   font-size: var(--fs-4);
   font-weight: 500;
-  color: var(--color-fg-muted);
+  color: var(--color-fg-subtle);
   text-decoration: none;
-  transition:
-    background-color 0.15s,
-    color 0.15s;
+  transition: color 0.15s;
 }
 
 .link:hover {
-  background: var(--color-brand-soft);
   color: var(--color-fg);
 }
 
 /**
  * La entrada ACTIVA, con las señales de la barra de pestañas de Nexo
  * (`docs/marca/HANDOFF.md`): tinta plena, peso 600 y trazo 2 en el icono
- * (`TRAZO_ICONO_ACTIVO`, en el componente). Sin color de marca. Se queda el
- * lavado de tinta al 6 % (`--color-brand-soft`), que en una columna de texto
- * es lo que deja ver de lejos dónde estás; el filete de 2px de la izquierda se
- * quitó el 28-oct junto con la rayita de la pestaña activa del móvil.
+ * (`TRAZO_ICONO_ACTIVO`, en el componente); la inactiva, `fg-subtle`. Sin
+ * color de marca y SIN pastilla: el lavado de tinta al 6 % que llevaba se
+ * quitó el 28-oct por el criterio «sin pastillas» del handoff.
  */
-.linkOn {
-  background: var(--color-brand-soft);
+.linkOn,
+.linkOn:hover {
   color: var(--color-brand-text);
   font-weight: 600;
-}
-
-.linkOn:hover {
-  background: var(--color-brand-soft);
-  color: var(--color-brand-text);
 }
 
 .linkIcon {
@@ -141,9 +132,10 @@
 
 /* ──────────────────────────────────────────────────────────────────── pie */
 /**
- * Pie de la barra: Ajustes, anclado abajo. Hasta el 28-oct llevaba también la
- * ficha de identidad (avatar + nombre, enlace a `/perfil`); con Perfil y
- * Ajustes unidos en una sola pantalla, solo queda Ajustes, con su icono.
+ * Pie de la barra: el nombre del atleta (14/600, tinta) con «Ajustes» debajo
+ * (13, `fg-subtle`), un solo enlace a `/ajustes`, anclado abajo. Discreto: sin
+ * el avatar de iniciales que hubo hasta el 28-oct, y con las mismas señales de
+ * activa que el resto (tinta, 600, trazo 2).
  */
 .foot {
   flex-shrink: 0;
@@ -152,4 +144,46 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
+}
+
+.cuenta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--touch);
+  padding: 4px 10px;
+  border-radius: var(--radius-md);
+  color: var(--color-fg-subtle);
+  text-decoration: none;
+  transition: color 0.15s;
+}
+
+.cuentaTexto {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.cuentaNombre {
+  overflow: hidden;
+  font-size: var(--fs-4);
+  font-weight: 600;
+  color: var(--color-fg);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cuentaAjustes {
+  font-size: var(--fs-3);
+  font-weight: 500;
+}
+
+.cuenta:hover,
+.cuentaOn {
+  color: var(--color-brand-text);
+}
+
+.cuentaOn .cuentaAjustes {
+  font-weight: 600;
 }

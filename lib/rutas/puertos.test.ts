@@ -217,7 +217,7 @@ describe("elegirVariante", () => {
   const c = (variante: Candidata["variante"], largoM: number, solape: number): Candidata => ({
     variante,
     solape,
-    trazado: { largoM, desnivelM: 0, nacionalM: 0, coords: [] },
+    trazado: { largoM, desnivelM: 0, principalM: 0, coords: [] },
   });
 
   it("si las dos son circulares, la más cercana a lo pedido aunque se repita algo más", () => {
@@ -243,7 +243,7 @@ describe("rutasQueCuadran", () => {
     puerto: MORCUERA,
     largoM: 100_000,
     desnivelM: 0,
-    nacionalM: 0,
+    principalM: 0,
     circular: true,
     solapePct: 0,
     desvioPct,
@@ -258,7 +258,7 @@ describe("rutasQueCuadran", () => {
 
 describe("buscarRutasAPuertos", () => {
   /** Responde con un trazado que es un triángulo (circular) o una ida y vuelta, según la variante. */
-  function respuesta(coords: number[][], largoM: number, nacionalM = 0) {
+  function respuesta(coords: number[][], largoM: number, principalM = 0) {
     return {
       features: [
         {
@@ -267,8 +267,8 @@ describe("buscarRutasAPuertos", () => {
             "filtered ascend": "1800",
             messages: [
               ["Distance", "WayTags"],
-              [String(nacionalM), "highway=primary"],
-              [String(largoM - nacionalM), "highway=tertiary"],
+              [String(principalM), "highway=primary"],
+              [String(largoM - principalM), "highway=tertiary"],
             ],
           },
           geometry: { coordinates: coords },
@@ -300,7 +300,7 @@ describe("buscarRutasAPuertos", () => {
     });
     if (r.estado !== "ok") throw new Error("esperaba ok");
     expect(urls).toHaveLength(2);
-    expect(r.rutas[0]).toMatchObject({ circular: true, largoM: 142_000, nacionalM: 1_400, desvioPct: 1 });
+    expect(r.rutas[0]).toMatchObject({ circular: true, largoM: 142_000, principalM: 1_400, desvioPct: 1 });
     expect(r.rutas[0].puerto.nombre).toBe("Puerto de la Morcuera");
   });
 
@@ -364,7 +364,7 @@ describe("buscarRutasAPuertos", () => {
     expect(r.estado === "ok" && r.rutas[0]).toMatchObject({ largoM: 86_000, circular: true, desvioPct: 8 });
   });
 
-  it("ordena por ajuste y, a igualdad, por menos nacional", async () => {
+  it("ordena por ajuste y, a igualdad, por menos carretera principal", async () => {
     const r = await buscarRutasAPuertos({
       origen: SOL,
       puertos: [MORCUERA, GALAPAGAR],

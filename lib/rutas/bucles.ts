@@ -6,7 +6,7 @@ import { puntuarRumboPorViento, type VientoEnRuta } from "./viento";
  * Genera BUCLES: rutas circulares que salen de donde está el atleta, miden lo
  * que pide su sesión de hoy y vuelven al mismo sitio. Y, de paso, es el sitio
  * de lo que comparte todo lo que se le pide a BRouter (la URL, leer su
- * respuesta, los km por nacional): lo usa también `puertos.ts`.
+ * respuesta, los km por carretera principal): lo usa también `puertos.ts`.
  *
  * ─────────────────────────────────────────────────────────────────────────
  * Por qué se colocan los puntos de paso a mano y no se usa el modo round-trip
@@ -67,7 +67,7 @@ export const FACTOR_RODEO: Record<TipoActividad, number> = {
  * BRouter—, `fastbike` mete un 9-19 % por carretera principal,
  * `fastbike-verylowtraffic` un 6-7 % y hasta un 5 % por autovía, y este un
  * 0-2 % y ninguna autovía. Es el que pide el atleta: puertos y carreteras de
- * ciclistas, sin meterle en una nacional.
+ * ciclistas, sin meterle en una carretera principal.
  */
 export const PERFIL: Record<TipoActividad, string> = {
   running: "hiking-beta",
@@ -81,10 +81,10 @@ export type Bucle = {
   /** Desnivel positivo acumulado, en metros. Lo da el propio motor. */
   desnivelM: number;
   /**
-   * Metros por nacional (ver `metrosPorNacional`). No descarta nada: se avisa
+   * Metros por carretera principal (ver `metrosPorPrincipal`). No descarta nada: se avisa
    * en la ficha y se ordena prefiriendo menos (decisión del atleta, 26-oct).
    */
-  nacionalM: number;
+  principalM: number;
   /** Rumbo de salida en grados, 0 = norte. */
   rumbo: number;
   /** Cuánto se desvía del objetivo, en %. Negativo = se queda corto. */
@@ -200,7 +200,7 @@ export type RespuestaBrouter = {
 };
 
 /**
- * Lo que cuenta como NACIONAL (decisión del atleta, 26-oct-2026): `trunk` y
+ * Lo que cuenta como CARRETERA PRINCIPAL (decisión del atleta, 26-oct-2026): `trunk` y
  * `primary`, con sus ramales. `motorway` no debería salir con un perfil de
  * bici, pero si sale se cuenta igual: es aún peor.
  *
@@ -208,10 +208,10 @@ export type RespuestaBrouter = {
  * orden (la M-607, la M-601). Para quien va en bici son lo mismo —tráfico
  * rápido—, y así lo pidió el atleta.
  */
-const RE_NACIONAL = /(?:^|\s)highway=(?:motorway|trunk|primary)(?:_link)?(?:\s|$)/;
+const RE_PRINCIPAL = /(?:^|\s)highway=(?:motorway|trunk|primary)(?:_link)?(?:\s|$)/;
 
 /**
- * Metros por nacional de una ruta, sacados de `properties.messages` del
+ * Metros por carretera principal de una ruta, sacados de `properties.messages` del
  * GeoJSON de BRouter: una tabla cuya primera fila son las cabeceras y en la
  * que cada fila trae `Distance` (metros desde la fila anterior) y `WayTags`
  * (las etiquetas OSM de la vía). Medido el 26-oct-2026: viene sin pedir
@@ -220,7 +220,7 @@ const RE_NACIONAL = /(?:^|\s)highway=(?:motorway|trunk|primary)(?:_link)?(?:\s|$
  * Sin la tabla, o sin esas columnas, devuelve 0: es un aviso, no puede tumbar
  * una ruta que por lo demás está bien.
  */
-export function metrosPorNacional(messages: unknown): number {
+export function metrosPorPrincipal(messages: unknown): number {
   if (!Array.isArray(messages) || messages.length < 2 || !Array.isArray(messages[0])) return 0;
   const cabecera = messages[0] as unknown[];
   const iDistancia = cabecera.indexOf("Distance");
@@ -231,7 +231,7 @@ export function metrosPorNacional(messages: unknown): number {
   for (const fila of messages.slice(1)) {
     if (!Array.isArray(fila)) continue;
     const d = Number(fila[iDistancia]);
-    if (Number.isFinite(d) && d > 0 && RE_NACIONAL.test(String(fila[iVia] ?? ""))) metros += d;
+    if (Number.isFinite(d) && d > 0 && RE_PRINCIPAL.test(String(fila[iVia] ?? ""))) metros += d;
   }
   return Math.round(metros);
 }
@@ -259,7 +259,7 @@ export function adelgazar(coords: number[][]): Array<[number, number]> {
 export type Trazado = {
   largoM: number;
   desnivelM: number;
-  nacionalM: number;
+  principalM: number;
   /** El trazado ENTERO, tal cual viene: [lon, lat, ele?]. */
   coords: number[][];
 };
@@ -274,7 +274,7 @@ export function parsearTrazado(datos: RespuestaBrouter): Trazado | null {
   return {
     largoM,
     desnivelM: Number.isFinite(desnivelM) ? desnivelM : 0,
-    nacionalM: metrosPorNacional(props.messages),
+    principalM: metrosPorPrincipal(props.messages),
     coords: feature?.geometry?.coordinates ?? [],
   };
 }
@@ -291,7 +291,7 @@ export function parsearBucle(
     id: `rumbo-${rumbo}`,
     largoM: t.largoM,
     desnivelM: t.desnivelM,
-    nacionalM: t.nacionalM,
+    principalM: t.principalM,
     rumbo,
     desvioPct: Math.round(((t.largoM - objetivoM) / objetivoM) * 100),
     coords: adelgazar(t.coords),
@@ -339,20 +339,20 @@ const RUMBOS = [0, 90, 180, 270];
 const TOLERANCIA_AJUSTE_PCT = 3;
 
 /**
- * Banda de km por nacional, en metros. A igualdad de ajuste se prefiere la
- * ruta con menos nacional, pero 300 m frente a 600 m es lo mismo para quien va
+ * Banda de km por carretera principal, en metros. A igualdad de ajuste se prefiere la
+ * ruta con menos carretera principal, pero 300 m frente a 600 m es lo mismo para quien va
  * en bici (cruzar una rotonda): se compara por kilómetros enteros para que el
  * viento siga pudiendo opinar. Mismo porqué de bandas que el ajuste.
  */
-const BANDA_NACIONAL_M = 1_000;
+const BANDA_PRINCIPAL_M = 1_000;
 
 /**
  * Ordena por lo que le importa al atleta: primero que mida lo que tiene que
- * medir; a igualdad de ajuste, el que vaya menos por nacional; luego el que
+ * medir; a igualdad de ajuste, el que vaya menos por carretera principal; luego el que
  * salga más de CARA (si hay dato de viento); y a igualdad de eso, el más llano.
  *
- * Ni el desnivel ni la nacional se usan para descartar. Un bucle con cuestas
- * puede ser justo lo que pide la sesión, y unos km por nacional pueden ser el
+ * Ni el desnivel ni la carretera principal se usan para descartar. Un bucle con cuestas
+ * puede ser justo lo que pide la sesión, y unos km por carretera principal pueden ser el
  * único paso; quien decide es el atleta, que lo ve en la ficha. Aquí solo se
  * ordena de forma sensata por defecto.
  *
@@ -379,14 +379,14 @@ export function ordenarBucles(
 ): Bucle[] {
   const tolerancia = Math.max(1, toleranciaAjustePct);
   const banda = (b: Bucle) => Math.floor(Math.abs(b.desvioPct) / tolerancia);
-  const bandaNacional = (b: Bucle) => Math.floor(b.nacionalM / BANDA_NACIONAL_M);
+  const bandaPrincipal = (b: Bucle) => Math.floor(b.principalM / BANDA_PRINCIPAL_M);
 
   return [...bucles].sort((a, b) => {
     const porBanda = banda(a) - banda(b);
     if (porBanda !== 0) return porBanda;
 
-    const porNacional = bandaNacional(a) - bandaNacional(b);
-    if (porNacional !== 0) return porNacional;
+    const porPrincipal = bandaPrincipal(a) - bandaPrincipal(b);
+    if (porPrincipal !== 0) return porPrincipal;
 
     if (viento) {
       const porViento =

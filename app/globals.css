@@ -331,6 +331,14 @@
   --fs-7: 24px;
   --fs-8: 28px;
 
+  /* Dos medios escalones que pide el handoff de Nexo y ningún otro: 15 (la
+   * fecha y la meta de «Hoy», el rango del calendario, los títulos de sus
+   * filas, el texto de la nota y del chat, el control segmentado) y 18 (el
+   * día del calendario y el nombre del coach). Son UN token cada uno para que
+   * no vuelvan a nacer literales sueltos por pantalla (28-oct-2026). */
+  --fs-4-5: 15px;
+  --fs-5-5: 18px;
+
   /* Suelo táctil (Apple HIG y WCAG 2.5.5 Target Size). Se usa como
    * `min-height`/`min-width` en cualquier control del rediseño: el prototipo
    * trae ONCE controles por debajo (34-40px), entre ellos el botón «atrás»,
@@ -535,6 +543,13 @@
    * código de alta). Las CIFRAS de datos no van en mono ni tabulares (ver
    * abajo). */
   --font-sans: var(--font-nexo);
+}
+
+/* `--font-nexo`: los dos subconjuntos locales de Schibsted Grotesk en cadena
+ * (latin y luego latin-ext, con su reserva), que pone `app/layout.tsx` en el
+ * `<html>`. Ver allí por qué son dos. */
+:root {
+  --font-nexo: var(--font-nexo-latin), var(--font-nexo-latin-ext);
 }
 
 /* SIN cifras tabulares (`tnum`) en NINGÚN sitio, a propósito (28-oct-2026).

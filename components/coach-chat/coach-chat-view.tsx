@@ -109,7 +109,10 @@ export function CoachChatView({
   return (
     <div className={styles.view}>
       {/* Cabecera (handoff de Nexo, «Pantallas → Coach»): avatar de 44 con
-          las iniciales, el nombre y «Tu entrenador/a · responde en el día».
+          las iniciales, el nombre y «Tu entrenador · responde en el día».
+          «Tu entrenador» y no «entrenador/a»: la barra se lee mal y la BD no
+          guarda el género del coach (solo `athletes.gender`), así que se usa
+          el mismo genérico que el resto de la app (la nota de «Hoy»).
           Sin nombre legible (RLS no deja leer el perfil del coach, ver
           `page.tsx`) el avatar lleva el icono «coach» en vez de un «?», y la
           línea de abajo no repite «Tu entrenador» debajo de «Tu entrenador». */}
@@ -120,7 +123,7 @@ export function CoachChatView({
         <div className={styles.identity}>
           <span className={styles.name}>{coachDisplayName}</span>
           <span className={styles.status}>
-            {sinNombre ? "Responde en el día" : "Tu entrenador/a · responde en el día"}
+            {sinNombre ? "Responde en el día" : "Tu entrenador · responde en el día"}
             {realtimeStatus === "live" ? (
               <>
                 <span aria-hidden="true" className={styles.liveDot} />

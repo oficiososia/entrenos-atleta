@@ -5,7 +5,7 @@ import type { AthleteAssignment } from "@/lib/athlete/queries";
 import type { CurrentMicrocycleTarget } from "@/lib/athlete/microcycle";
 import type { GoalEvent } from "@/lib/athlete/goal-events";
 
-import { buildHoyView } from "./view-model";
+import { buildHoyView, duracionDeMeta } from "./view-model";
 
 /**
  * `buildHoyView` no calcula entreno: reparte lo que ya calculan
@@ -175,7 +175,7 @@ describe("buildHoyView · tira de días", () => {
     });
     expect(view.fechaLarga).toBe("Miércoles, 5 de agosto");
     expect(view.hero?.disciplineLabel).toBe("Carrera");
-    expect(view.hero?.metaLabel).toBe("1h 0min · 11,2 km · 74 TSS");
+    expect(view.hero?.metaLabel).toBe("60 min · 11,2 km · 74 TSS");
     const hoy = view.days.find((d) => d.iso === TODAY);
     expect(hoy?.dots).toEqual(["var(--discipline-carrera)", "var(--discipline-natacion)"]);
     expect(view.days.filter((d) => d.iso !== TODAY).every((d) => d.dots.length === 0)).toBe(true);
@@ -192,10 +192,19 @@ describe("buildHoyView · tira de días", () => {
       ],
     });
     expect(fuerza.hero?.disciplineLabel).toBe("Fuerza");
-    expect(fuerza.hero?.metaLabel).toBe("");
+    expect(fuerza.hero?.metaLabel).toBe("1 ejercicio");
     const nado = build({
       assignments: [assignment({ discipline_code: "natacion", planned: { distance_m: 3_200, duration_s: 0 } })],
     });
     expect(nado.hero?.metaLabel).toBe("3200 m");
+  });
+
+  it("la meta cuenta en minutos hasta hora y media, y en horas a partir de ahí", () => {
+    expect(duracionDeMeta(45 * 60)).toBe("45 min");
+    expect(duracionDeMeta(60 * 60)).toBe("60 min");
+    expect(duracionDeMeta(89 * 60 + 20)).toBe("89 min");
+    expect(duracionDeMeta(90 * 60)).toBe("1 h 30 min");
+    expect(duracionDeMeta(2 * 3600)).toBe("2 h");
+    expect(duracionDeMeta(2 * 3600 + 5 * 60)).toBe("2 h 5 min");
   });
 });

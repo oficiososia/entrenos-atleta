@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Schibsted_Grotesk } from "next/font/google";
+import localFont from "next/font/local";
 import { Suspense } from "react";
 import { Toaster } from "sonner";
 import { LucideProvider } from "lucide-react";
@@ -11,18 +11,51 @@ import { TRAZO_ICONO } from "@/components/ui/icon";
 // Schibsted Grotesk 400/500/600/700. Sustituye a Geist y a Geist Mono: ya no
 // hay monoespaciada propia, y las cifras de datos tampoco son tabulares (ver globals.css).
 //
-// OJO, decisión revisable: hasta ahora las fuentes iban con `next/font/local`
-// desde el paquete npm `geist` porque el 2026-10-11 un despliegue falló al no
-// poder descargar Geist Mono de Google Fonts durante el build. Schibsted no
-// tiene paquete npm en el repo y el handoff pide `next/font/google`, así que
-// el build vuelve a depender de la red de Google. Si vuelve a fallar, el
-// remedio es el mismo de entonces: copiar los woff2 al repo y `localFont`.
-const nexoSans = Schibsted_Grotesk({
-  subsets: ["latin", "latin-ext"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-nexo",
+// LOCAL y no `next/font/google`: el 2026-10-11 un despliegue falló al no poder
+// descargar una fuente de Google Fonts durante el build, y con Google el build
+// vuelve a depender de su red. Los woff2 de `app/fonts/` son los mismos que
+// servía `next/font/google` (sacados de su propio build, no descargados): la
+// fuente VARIABLE (eje wght 400–900) en sus dos subconjuntos, latin y
+// latin-ext, con los `unicode-range` que Google les pone.
+//
+// Dos `localFont` y no uno porque `next/font/local` no admite un
+// `unicode-range` por fichero. Cada uno lleva el suyo en `declarations`, y
+// `--font-nexo` los encadena en `globals.css`: primero latin, luego
+// latin-ext. Solo el segundo lleva la familia de reserva ajustada (y
+// system-ui): si la llevara el primero, sus métricas de Arial se quedarían
+// con los glifos de latin-ext antes de llegar a su fichero.
+const nexoLatin = localFont({
+  src: "./fonts/schibsted-grotesk-latin.woff2",
+  weight: "400 700",
+  style: "normal",
+  variable: "--font-nexo-latin",
   display: "swap",
+  adjustFontFallback: false,
+  fallback: [],
+  declarations: [
+    {
+      prop: "unicode-range",
+      value:
+        "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+    },
+  ],
+});
+const nexoLatinExt = localFont({
+  src: "./fonts/schibsted-grotesk-latin-ext.woff2",
+  weight: "400 700",
+  style: "normal",
+  variable: "--font-nexo-latin-ext",
+  display: "swap",
+  // Solo hace falta si la página trae una letra de latin-ext: que no se precargue.
+  preload: false,
   fallback: ["system-ui", "sans-serif"],
+  declarations: [
+    {
+      prop: "unicode-range",
+      value:
+        "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF",
+    },
+  ],
 });
 
 // El dominio Supabase es el primer fetch en cada request autenticada;
@@ -153,7 +186,7 @@ export default function RootLayout({
   return (
     <html
       lang="es"
-      className={`${nexoSans.variable} h-full antialiased`}
+      className={`${nexoLatin.variable} ${nexoLatinExt.variable} h-full antialiased`}
     >
       <head>
         {SUPABASE_HOST && (

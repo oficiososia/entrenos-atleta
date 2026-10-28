@@ -78,7 +78,7 @@
 
 .rango {
   margin: 0;
-  font-size: 15px; /* handoff: rango 15 fg-subtle, entre --fs-4 y --fs-5 */
+  font-size: var(--fs-4-5); /* handoff: rango 15 fg-subtle, medio escalón de la rampa */
   color: var(--color-fg-subtle);
 }
 

@@ -93,14 +93,32 @@ function disciplineLabelOf(a: AthleteAssignment): string {
 }
 
 /**
- * «60 min · 11,2 km · 74 TSS»: lo planificado que haya, en ese orden. Mismos
- * formateadores que el resto de la pantalla; lo que falta no se rellena con «—».
+ * Duración en la meta de la tarjeta: «45 min», «60 min», y a partir de hora y
+ * media «1 h 30 min» / «2 h». Es el formato del handoff de Nexo para esta
+ * línea («60 min · 11,2 km · 74 TSS»). NO se cambia `formatDuration` para
+ * esto: se usa en toda la app y su forma («1h 0min») tiene otros dueños.
+ */
+export function duracionDeMeta(seconds: number): string {
+  const minutos = Math.round(seconds / 60);
+  if (minutos < 90) return `${minutos} min`;
+  const h = Math.floor(minutos / 60);
+  const m = minutos % 60;
+  return m > 0 ? `${h} h ${m} min` : `${h} h`;
+}
+
+/**
+ * «60 min · 11,2 km · 74 TSS»: lo planificado que haya, en ese orden. La
+ * distancia con el formateador del resto de la pantalla; lo que falta no se
+ * rellena con «—».
  */
 function metaLabelOf(a: AthleteAssignment): string {
   const partes: string[] = [];
-  if (a.planned?.duration_s) partes.push(formatDuration(a.planned.duration_s));
+  if (a.planned?.duration_s) partes.push(duracionDeMeta(a.planned.duration_s));
   if (a.planned?.distance_m) partes.push(formatDistance(a.planned.distance_m, a.discipline_code));
   if (a.planned_tss != null && a.planned_tss > 0) partes.push(`${Math.round(a.planned_tss)} TSS`);
+  // La fuerza no tiene duración ni perfil de zonas: dice cuántos ejercicios
+  // son (la lista entera vive en «Ver la sesión» desde el 28-oct).
+  if (a.strength.length > 0) partes.push(`${a.strength.length} ${a.strength.length === 1 ? "ejercicio" : "ejercicios"}`);
   return partes.join(" · ");
 }
 

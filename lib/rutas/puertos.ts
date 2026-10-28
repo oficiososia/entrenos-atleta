@@ -20,7 +20,7 @@ import {
  * Decisiones del atleta (26-oct-2026): los puertos salen de OpenStreetMap
  * (`mountain_pass=yes` sobre una carretera asfaltada, ver
  * `consultaPuertosEnCarretera`) y la ruta, del perfil de poco tráfico de
- * BRouter. Nada de Strava ni de rutas de otros atletas. Las nacionales se
+ * BRouter. Nada de Strava ni de rutas de otros atletas. Las carreteras principales se
  * avisan y se deja elegir: no se descarta ninguna ruta por eso.
  *
  * Puro: las consultas a Overpass y a BRouter se pasan por parámetro o viven en
@@ -40,7 +40,7 @@ export type RutaAlPuerto = {
   puerto: Puerto;
   largoM: number;
   desnivelM: number;
-  nacionalM: number;
+  principalM: number;
   /** `false` = ida y vuelta por la misma carretera (no había otra segura). */
   circular: boolean;
   /** Qué parte de la ruta se pisa dos veces, en %. */
@@ -60,7 +60,7 @@ export type RutaAlPuerto = {
  * medido el 26-oct-2026 a 80 km de Madrid hay 118 nodos `mountain_pass=yes` y
  * solo 34 están en una de estas; el resto son collados de sendero (Collado del
  * Piornal, 2.074 m) o de pista (la Fuenfría), a los que no se sube con una bici
- * de carretera. Las nacionales SÍ cuentan: un puerto en una nacional es un
+ * de carretera. Las carreteras principales SÍ cuentan: un puerto en una carretera principal es un
  * puerto (Navacerrada va por la M-601), y lo que pase por ella se avisa.
  */
 const VIAS_DE_CARRETERA = "motorway|trunk|primary|secondary|tertiary|unclassified|residential";
@@ -362,7 +362,7 @@ export function ordenarRutasAPuertos(rutas: RutaAlPuerto[]): RutaAlPuerto[] {
   return [...rutas].sort(
     (a, b) =>
       banda(a) - banda(b) ||
-      Math.floor(a.nacionalM / 1_000) - Math.floor(b.nacionalM / 1_000) ||
+      Math.floor(a.principalM / 1_000) - Math.floor(b.principalM / 1_000) ||
       Number(b.circular) - Number(a.circular) ||
       a.solapePct - b.solapePct,
   );
@@ -447,7 +447,7 @@ export async function buscarRutasAPuertos(opciones: {
       puerto,
       largoM: c.trazado.largoM,
       desnivelM: c.trazado.desnivelM,
-      nacionalM: c.trazado.nacionalM,
+      principalM: c.trazado.principalM,
       circular: c.solape < SOLAPE_IDA_Y_VUELTA,
       solapePct: Math.round(c.solape * 100),
       desvioPct: objetivoM ? Math.round(((c.trazado.largoM - objetivoM) / objetivoM) * 100) : null,

@@ -7,10 +7,10 @@ import { AppShellWrapper } from "@/components/layout/app-shell-wrapper";
  * Es un Server Component: `requireAthlete` hace redirect si la sesión expiró,
  * así que ninguna pantalla de la app se pinta sin atleta.
  *
- * Hasta el 28-oct bajaba también el nombre y las iniciales al wrapper, para el
- * avatar de la pestaña «Perfil» y la ficha de identidad de la barra lateral.
- * Con Nexo, Perfil y Ajustes son UNA pantalla («Ajustes») y su pestaña lleva
- * el icono de ajustes, no las iniciales: ya no hay nada que bajar.
+ * Baja el NOMBRE del atleta al wrapper, para el pie de la barra lateral de
+ * escritorio (nombre + «Ajustes»): es el único sitio del escritorio donde se
+ * ve quién ha entrado. Las iniciales ya no: con Nexo, Perfil y Ajustes son UNA
+ * pantalla y su pestaña lleva el icono de ajustes, no un avatar.
  *
  * El `LucideProvider` del trazo de la marca vivía aquí; subió a `app/layout.tsx`
  * para cubrir también el acceso, el alta y los errores.
@@ -20,6 +20,7 @@ export default async function AppLayout({
 }: {
   children: React.ReactNode;
 }) {
-  await requireAthlete();
-  return <AppShellWrapper>{children}</AppShellWrapper>;
+  const athlete = await requireAthlete();
+  const fullName = `${athlete.first_name ?? ""} ${athlete.last_name ?? ""}`.trim();
+  return <AppShellWrapper fullName={fullName}>{children}</AppShellWrapper>;
 }

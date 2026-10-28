@@ -17,7 +17,9 @@
  * La app tutea al atleta. Dos líneas por paso como mucho.
  *
  * Los tres pasos de «Ajustes» se llamaban `perfil-*` y abrían `/perfil` hasta
- * el 28-oct-2026, cuando Perfil y Ajustes se unieron en una sola pantalla.
+ * el 28-oct-2026, cuando Perfil y Ajustes se unieron en una sola pantalla. Ese
+ * día también el calendario pasó a abrirse en la vista Semana, y en «Hoy» el
+ * reloj y la semana pasaron a ser accesos (botones) bajo la sesión.
  */
 
 export interface PasoDelRecorrido {
@@ -40,27 +42,27 @@ export const RECORRIDO: readonly PasoDelRecorrido[] = [
     ruta: "/",
     ancla: "hoy-entreno",
     titulo: "Tu entreno de hoy",
-    texto: "Lo que toca hoy, lo primero al abrir la app. Tócalo para verlo entero y márcalo hecho al acabar.",
+    texto: "Lo que toca hoy, lo primero al abrir la app. «Ver la sesión» la abre entera; márcala hecha al acabar.",
   },
   {
     ruta: "/",
     ancla: "hoy-reloj",
     siNoEsta: "saltar",
     titulo: "Mándalo a tu reloj",
-    texto: "Con tu reloj conectado, el entreno de hoy y lo que queda de semana llegan a él desde aquí.",
+    texto: "Con tu reloj conectado, desde aquí le mandas el entreno de hoy o lo que queda de semana.",
   },
   {
     ruta: "/",
     ancla: "hoy-semana",
     siNoEsta: "saltar",
     titulo: "Cómo va tu semana",
-    texto: "Lo que llevas hecho frente a lo que tenías planificado.",
+    texto: "Lo que llevas hecho frente a lo planificado, y el resto de entrenos de la semana.",
   },
   {
     ruta: "/calendario",
     ancla: "calendario-semana-actual",
     titulo: "Calendario",
-    texto: "Tus semanas, con la actual abierta. Los colores dicen cómo cumpliste cada entreno.",
+    texto: "Tu semana, día a día; en Mes, el mes entero. Los colores dicen cómo cumpliste cada entreno.",
   },
   {
     ruta: "/analitica",

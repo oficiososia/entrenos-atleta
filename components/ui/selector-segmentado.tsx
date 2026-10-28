@@ -34,7 +34,7 @@ const carril = "grid gap-0.5 rounded-lg bg-[color:var(--color-surface-2)] p-[3px
 const columnas = (n: number) => ({ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` });
 const opcion = (activa: boolean) =>
   cn(
-    "inline-flex h-10 items-center justify-center truncate rounded-md px-2 text-[15px] font-semibold transition-[background-color,color,box-shadow] duration-200",
+    "inline-flex h-10 items-center justify-center truncate rounded-md px-2 text-[length:var(--fs-4-5)] font-semibold transition-[background-color,color,box-shadow] duration-200",
     activa
       ? "bg-[color:var(--color-surface)] text-[color:var(--color-fg)] shadow-[0_1px_2px_rgb(18_26_38/0.12)]"
       : "text-[color:var(--color-fg-subtle)] hover:text-[color:var(--color-fg)]",

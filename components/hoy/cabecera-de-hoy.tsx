@@ -3,7 +3,7 @@
 /**
  * La cabecera de «Hoy» (handoff de Nexo, «Pantallas → Hoy»): el wordmark y la
  * campana en una fila, la fecha y el saludo debajo, y lo PENDIENTE (los
- * avisos). Los avisos viven aquí y no aparte porque la campana es su puerta:
+ * avisos) detrás de la campana. Los avisos viven aquí y no aparte porque la campana es su puerta:
  * comparten la misma hoja. Qué toca y cuándo, en `avisos.ts`; aquí, cómo se ve
  * y lo que recuerda el dispositivo.
  *
@@ -15,10 +15,9 @@
  *    son justo la molestia que esto quita; ya saldrá la próxima vez.
  *  · La CAMPANA abre una hoja con TODO lo pendiente (o «nada pendiente»), sin
  *    tocar la marca de «cerrado»: mirar no es descartar. Con algo pendiente
- *    lleva un punto.
- *  · Para quien la cerró, cada aviso pendiente queda además como una línea
- *    fina bajo el saludo que lleva al mismo sitio. La línea la pinta también
- *    el servidor, así que no salta nada al hidratar.
+ *    lleva un punto. Es el ÚNICO sitio donde queda lo pendiente para quien
+ *    cerró la ventana: las líneas finas que había bajo el saludo se quitaron
+ *    el 28-oct-2026 porque decían lo mismo que la campana.
  *  · Lo cerrado vive en `localStorage`; si el navegador no deja (modo
  *    privado), se recuerda en memoria mientras dure la carga.
  *
@@ -48,8 +47,6 @@ import styles from "./hoy.module.css";
 
 interface Contenido {
   icono: ComponenteIcono;
-  /** Lo que dice la línea fina. */
-  linea: string;
   titulo: string;
   texto: string;
   accion: { href: string; texto: string };
@@ -58,14 +55,12 @@ interface Contenido {
 const CONTENIDO: Record<AvisoId, Contenido> = {
   disponibilidad: {
     icono: iconoNexo("calendario"),
-    linea: "Falta tu disponibilidad",
     titulo: "Tu plan no sabe de cuánto dispones",
     texto: "Dinos qué días y cuántas horas puedes entrenar. Sin eso, tu plan se reparte con una cifra inventada. Es un minuto.",
     accion: { href: "/ajustes/disponibilidad", texto: "Poner mi disponibilidad" },
   },
   reloj: {
     icono: Watch,
-    linea: "Conecta tu reloj",
     titulo: "Conecta tu reloj",
     texto: "Con intervals.icu tus entrenos llegan solos al reloj y lo que haces vuelve aquí. Te guiamos paso a paso.",
     accion: { href: "/integraciones", texto: "Conectar mi reloj" },
@@ -117,10 +112,9 @@ export function CabeceraDeHoy({
   const [enVentana, setEnVentana] = useState<AvisoId | null>(null);
   const [lista, setLista] = useState(false);
   const clave = orden.join(",");
-  // La línea de cada aviso en «Pendiente»: al cerrar la ventana que salió sola,
-  // el foco va a la del aviso cerrado (que es donde se queda), no al principio.
-  const lineas = useRef(new Map<AvisoId, HTMLAnchorElement>());
-  const cerrado = useRef<AvisoId | null>(null);
+  // Al cerrar la ventana que salió sola, el foco va a la campana (que es donde
+  // se queda el aviso), no al principio de la página.
+  const campana = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (!clave) return;
@@ -139,7 +133,6 @@ export function CabeceraDeHoy({
   // cerrar una hoja, que es justo cuando cambia el estado.
   const ahoraNo = () => {
     if (enVentana) guardarCerrado(enVentana);
-    cerrado.current = enVentana;
     setEnVentana(null);
   };
 
@@ -154,6 +147,7 @@ export function CabeceraDeHoy({
             <NexoLogo size={22} />
           </span>
           <button
+            ref={campana}
             type="button"
             className={styles.campana}
             onClick={() => setLista(true)}
@@ -168,33 +162,12 @@ export function CabeceraDeHoy({
         <h1 className={styles.saludo}>{saludo}</h1>
       </header>
 
-      {n > 0 && (
-        <ul className={styles.pendientes} aria-label="Pendiente">
-          {orden.map((id) => (
-            <li key={id}>
-              <Link
-                href={CONTENIDO[id].accion.href}
-                className={styles.pendiente}
-                ref={(el) => {
-                  if (el) lineas.current.set(id, el);
-                  else lineas.current.delete(id);
-                }}
-              >
-                <span className={styles.pendientePunto} aria-hidden />
-                {CONTENIDO[id].linea}
-                <ChevronRight className="size-3.5" aria-hidden />
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-
       {/* La que sale sola al entrar: UN aviso, con «Ahora no». */}
       <Sheet
         open={c != null}
         onClose={ahoraNo}
         label={c?.titulo ?? "Aviso"}
-        devolverFoco={() => (cerrado.current ? (lineas.current.get(cerrado.current) ?? null) : null)}
+        devolverFoco={() => campana.current}
       >
         {c && enVentana && (
           <div className={styles.aviso}>

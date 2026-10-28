@@ -20,7 +20,9 @@ import styles from "./descargar-app.module.css";
  * «DESCARGAR APP» — el ÚNICO botón de instalar la app (decisión del entrenador,
  * 25-oct: fuera la pantalla completa «Instala la app» que salía al entrar desde
  * el navegador). Va en dos sitios con la misma lógica:
- *  · `variante="linea"`: una línea discreta arriba en «Hoy» (`app/(app)/page.tsx`).
+ *  · `variante="acceso"`: un botón de la rejilla de accesos de «Hoy»
+ *    (`components/hoy/accesos.tsx`), con la clase que le pasa «Hoy». Hasta el
+ *    28-oct era una línea suelta arriba (`"linea"`).
  *  · `variante="fila"`: la fila de `/ajustes`, junto a «Dónde entrenar» e «Integraciones».
  *
  * Qué hace un toque lo decide `queHaceDescargar` (`lib/pwa/plataforma.ts`):
@@ -97,7 +99,17 @@ async function abrirAviso() {
   avisar();
 }
 
-export function DescargarApp({ variante }: { variante: "linea" | "fila" }) {
+export function DescargarApp({
+  variante,
+  className,
+  contenido,
+}: {
+  variante: "acceso" | "fila";
+  /** Con `"acceso"`: la clase del botón de acceso de quien lo coloca. */
+  className?: string;
+  /** Con `"acceso"`: lo de dentro del botón (icono y rótulo), en la forma de quien lo coloca. */
+  contenido?: ReactNode;
+}) {
   const estado = useSyncExternalStore(suscribir, leerEstado, () => "desconocido" as const);
   const plataforma = useSyncExternalStore(suscribir, leerPlataforma, () => null);
   const puedeInstalar = useSyncExternalStore(suscribir, () => aviso !== null, () => false);
@@ -114,13 +126,10 @@ export function DescargarApp({ variante }: { variante: "linea" | "fila" }) {
 
   return (
     <>
-      {variante === "linea" ? (
-        <div className={cn(styles.linea, styles.soloEnNavegador)}>
-          <button type="button" onClick={tocar} className={styles.boton}>
-            <Download className="size-4" aria-hidden />
-            Descargar app
-          </button>
-        </div>
+      {variante === "acceso" ? (
+        <button type="button" onClick={tocar} className={cn(className, styles.soloEnNavegador)}>
+          {contenido ?? "Descargar app"}
+        </button>
       ) : (
         <button
           type="button"

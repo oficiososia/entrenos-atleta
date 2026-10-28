@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, MapPin } from "lucide-react";
 import { iconoNexo, type ComponenteIcono } from "@/components/ui/icon";
 
 import { disciplineColor, type DisciplineCode } from "@/lib/design/tokens";
@@ -10,6 +10,7 @@ import {
   type SesionDelDia,
 } from "@/lib/instalaciones/desde-entreno";
 
+import { AccesoConHoja, AccesoEnlace } from "./accesos";
 import styles from "./hoy.module.css";
 
 /**
@@ -25,6 +26,10 @@ import styles from "./hoy.module.css";
  *
  * En día de descanso, y en bici cuando la sesión no se puede dimensionar, no
  * se pinta nada. Callar es mejor que mandar a una pantalla que se disculpa.
+ *
+ * Desde el 28-oct es un ACCESO de la rejilla de «Hoy» (`accesos.tsx`) y no
+ * una franja a todo el ancho: con un destino, lleva directo a él; con dos, abre
+ * una hoja con la pregunta y las dos opciones.
  */
 
 const ICONO: Record<ClaveDestino, ComponenteIcono> = {
@@ -43,47 +48,46 @@ export function BannerDondeEntrenar({ sesion }: { sesion: SesionDelDia | null })
 
   if (destinos.length === 1) {
     return (
-      <Link
+      <AccesoEnlace
         href={destinos[0].href}
-        className={styles.dondeEntrenar}
-        style={{ ["--disc" as string]: color }}
-      >
-        <Icono clave={destinos[0].clave} />
-        <span className={styles.dondeEntrenarTexto}>
-          <span className={styles.dondeEntrenarTitulo}>{titulo}</span>
-          <span className={styles.dondeEntrenarDetalle}>
-            {destinos[0].titulo} · {destinos[0].detalle}
-          </span>
-        </span>
-        <ChevronRight className={`size-4 ${styles.dondeEntrenarChevron}`} aria-hidden />
-      </Link>
+        icono={<MapPin />}
+        etiqueta="Dónde entrenar"
+        detalle={destinos[0].titulo}
+      />
     );
   }
 
   return (
-    <section
-      className={styles.dondeEntrenarGrupo}
-      style={{ ["--disc" as string]: color }}
-      aria-labelledby="donde-entrenar-titulo"
+    <AccesoConHoja
+      titulo="Dónde entrenar hoy"
+      icono={<MapPin />}
+      etiqueta="Dónde entrenar"
+      detalle={destinos.map((d) => d.titulo).join(" o ")}
     >
-      <p id="donde-entrenar-titulo" className={styles.dondeEntrenarTitulo}>
-        {titulo}
-      </p>
-      <p className={styles.dondeEntrenarPregunta}>¿Dónde las haces?</p>
+      <section
+        className={styles.dondeEntrenarGrupo}
+        style={{ ["--disc" as string]: color }}
+        aria-labelledby="donde-entrenar-titulo"
+      >
+        <p id="donde-entrenar-titulo" className={styles.dondeEntrenarTitulo}>
+          {titulo}
+        </p>
+        <p className={styles.dondeEntrenarPregunta}>¿Dónde las haces?</p>
 
-      <div className={styles.dondeEntrenarOpciones}>
-        {destinos.map((destino) => (
-          <Link key={destino.clave} href={destino.href} className={styles.dondeEntrenarOpcion}>
-            <Icono clave={destino.clave} />
-            <span className={styles.dondeEntrenarTexto}>
-              <span className={styles.dondeEntrenarTitulo}>{destino.titulo}</span>
-              <span className={styles.dondeEntrenarDetalle}>{destino.detalle}</span>
-            </span>
-            <ChevronRight className={`size-4 ${styles.dondeEntrenarChevron}`} aria-hidden />
-          </Link>
-        ))}
-      </div>
-    </section>
+        <div className={styles.dondeEntrenarOpciones}>
+          {destinos.map((destino) => (
+            <Link key={destino.clave} href={destino.href} className={styles.dondeEntrenarOpcion}>
+              <Icono clave={destino.clave} />
+              <span className={styles.dondeEntrenarTexto}>
+                <span className={styles.dondeEntrenarTitulo}>{destino.titulo}</span>
+                <span className={styles.dondeEntrenarDetalle}>{destino.detalle}</span>
+              </span>
+              <ChevronRight className={`size-4 ${styles.dondeEntrenarChevron}`} aria-hidden />
+            </Link>
+          ))}
+        </div>
+      </section>
+    </AccesoConHoja>
   );
 }
 

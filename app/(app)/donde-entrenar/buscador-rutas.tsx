@@ -369,19 +369,19 @@ function ResumenVientoBanner({
 }
 
 /**
- * Los km por nacional, en una línea: en el color de aviso de la app cuando los
+ * Los km por carretera principal, en una línea: en el color de aviso de la app cuando los
  * hay, y sin icono ni caja, que es un dato y no una alarma (decisión del
  * atleta: avisar y dejar elegir). Por debajo de 100 m es cruzar una rotonda y
  * no se cuenta. A pie solo sale si hay algo que decir.
  */
-function LineaNacional({ metros, siempre }: { metros: number; siempre: boolean }) {
+function LineaPrincipal({ metros, siempre }: { metros: number; siempre: boolean }) {
   if (metros >= 100) {
     return (
-      <p className="text-xs text-[color:var(--color-warning-text)]">{formatDistance(metros)} por nacional</p>
+      <p className="text-xs text-[color:var(--color-warning-text)]">{formatDistance(metros)} por carretera principal</p>
     );
   }
   if (!siempre) return null;
-  return <p className="text-xs text-[color:var(--color-fg-muted)]">Sin nacionales</p>;
+  return <p className="text-xs text-[color:var(--color-fg-muted)]">Sin carreteras principales</p>;
 }
 
 function FichaBucle({ bucle, objetivoM, bici }: { bucle: Bucle; objetivoM: number; bici: boolean }) {
@@ -415,7 +415,7 @@ function FichaBucle({ bucle, objetivoM, bici }: { bucle: Bucle; objetivoM: numbe
           </Badge>
         </div>
 
-        <LineaNacional metros={bucle.nacionalM} siempre={bici} />
+        <LineaPrincipal metros={bucle.principalM} siempre={bici} />
       </div>
     </article>
   );
@@ -466,7 +466,7 @@ function FichaPuerto({ ruta }: { ruta: RutaAlPuerto }) {
             ? "Subes por un lado y bajas por otro."
             : "Subes y bajas por la misma carretera: no hay otra de poco tráfico."}
         </p>
-        <LineaNacional metros={ruta.nacionalM} siempre />
+        <LineaPrincipal metros={ruta.principalM} siempre />
       </div>
     </article>
   );

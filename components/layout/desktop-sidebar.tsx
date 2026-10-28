@@ -29,9 +29,10 @@ import styles from "./desktop-sidebar.module.css";
  * normal dentro de la fila.
  *
  * Es Client Component por una sola razón, `usePathname()`, que es lo que le
- * permite encender la entrada correcta. No trae ningún dato. Hasta el 28-oct
- * pintaba al pie la ficha de identidad (avatar + nombre) como enlace a
- * `/perfil`; con Perfil y Ajustes unidos, el pie es solo Ajustes, con su icono.
+ * permite encender la entrada correcta. No trae ningún dato: el nombre del
+ * atleta le llega del layout. Al pie, el nombre (14/600) con «Ajustes» debajo,
+ * como un solo enlace a `/ajustes`: es el único sitio del escritorio donde se
+ * ve quién ha entrado. Sin el avatar de iniciales de antes del 28-oct.
  *
  * Y no tiene ni una rama por ancho de pantalla. Que solo se vea en escritorio
  * lo resuelve el hueco que le da el shell, que está apagado por debajo de
@@ -62,7 +63,9 @@ function NavGroup({
 
 /**
  * Una entrada. `aria-current="page"` además del estilo: el resalte se
- * lo cuenta a quien mira, y `aria-current` a quien escucha.
+ * lo cuenta a quien mira, y `aria-current` a quien escucha. Sin pastilla
+ * (handoff, «Barra de pestañas»): activa = tinta, 600 y trazo 2; inactiva =
+ * `fg-subtle`, 500 y trazo 1.75.
  */
 function NavLink({ item, pathname }: { item: NavItem; pathname: string }) {
   const activa = esRutaActiva(item.href, pathname);
@@ -83,7 +86,30 @@ function NavLink({ item, pathname }: { item: NavItem; pathname: string }) {
   );
 }
 
-export function DesktopSidebar() {
+/** El pie: el nombre del atleta con «Ajustes» debajo, un solo enlace. */
+function Pie({ fullName, pathname }: { fullName: string; pathname: string }) {
+  const activa = esRutaActiva(NAV_AJUSTES.href, pathname);
+  const IconoAjustes = NAV_AJUSTES.icon;
+  return (
+    <Link
+      href={NAV_AJUSTES.href}
+      aria-current={activa ? "page" : undefined}
+      className={cn(styles.cuenta, activa && styles.cuentaOn)}
+    >
+      <IconoAjustes
+        className={styles.linkIcon}
+        aria-hidden
+        strokeWidth={activa ? TRAZO_ICONO_ACTIVO : TRAZO_ICONO}
+      />
+      <span className={styles.cuentaTexto}>
+        {fullName && <span className={styles.cuentaNombre}>{fullName}</span>}
+        <span className={styles.cuentaAjustes}>{NAV_AJUSTES.label}</span>
+      </span>
+    </Link>
+  );
+}
+
+export function DesktopSidebar({ fullName }: { fullName: string }) {
   const pathname = usePathname();
 
   return (
@@ -103,11 +129,11 @@ export function DesktopSidebar() {
         <NavGroup label="Más" items={NAV_MAS} pathname={pathname} />
       </nav>
 
-      {/* Ajustes anclado al pie: siempre en el mismo sitio, abajo del todo. Es
-          la misma puerta que la quinta pestaña del móvil (desde el 28-oct,
-          Perfil y Ajustes son una sola pantalla). */}
+      {/* Quién ha entrado y Ajustes, anclados al pie: siempre en el mismo
+          sitio, abajo del todo. Es la misma puerta que la quinta pestaña del
+          móvil (desde el 28-oct, Perfil y Ajustes son una sola pantalla). */}
       <div className={styles.foot}>
-        <NavLink item={NAV_AJUSTES} pathname={pathname} />
+        <Pie fullName={fullName} pathname={pathname} />
       </div>
     </div>
   );

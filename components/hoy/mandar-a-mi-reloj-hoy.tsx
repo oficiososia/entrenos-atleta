@@ -9,6 +9,9 @@
  * mismos avisos que el botón del día en el calendario). La hoja NO se cierra
  * al mandar: el resultado («Enviado», «tu Garmin no recibe entrenos»…) se lee
  * en ella, y se queda escrito bajo el botón al cerrarla.
+ *
+ * Desde el 28-oct el botón es un ACCESO de la rejilla de «Hoy» (`accesos.tsx`):
+ * el último resultado se lee en su línea de detalle en vez de debajo.
  */
 
 import { useCallback, useState } from "react";
@@ -20,6 +23,7 @@ import { Button } from "@/components/ui/button";
 import { AvisoDeMandar, useMandarAMiReloj } from "@/components/intervals-icu/boton-mandar-a-mi-reloj";
 import { cn } from "@/lib/utils";
 
+import { CLASE_ACCESO, ContenidoDeAcceso } from "./accesos";
 import type { OpcionMandar } from "./mandar-a-mi-reloj";
 
 export function MandarAMiRelojHoy({ opciones }: { opciones: readonly OpcionMandar[] }) {
@@ -31,15 +35,21 @@ export function MandarAMiRelojHoy({ opciones }: { opciones: readonly OpcionManda
   if (opciones.length === 0) return null;
 
   return (
-    // A todo el ancho en el móvil, bajo el entreno, como la acción que es; a
-    // su medida de 640 para arriba.
-    <div className="flex flex-col items-stretch gap-1.5 sm:items-start">
-      <Button type="button" variant="outline" size="lg" onClick={() => setAbierta(true)} aria-haspopup="dialog" data-tour="hoy-reloj">
-        <Watch className="size-4" aria-hidden />
-        Mandar a mi reloj
-      </Button>
-      {/* Con la hoja cerrada, el último resultado se queda aquí (sin volver a anunciarse). */}
-      {!abierta && aviso && <AvisoDeMandar aviso={aviso} vivo={false} />}
+    <>
+      <button
+        type="button"
+        className={CLASE_ACCESO}
+        onClick={() => setAbierta(true)}
+        aria-haspopup="dialog"
+        data-tour="hoy-reloj"
+      >
+        <ContenidoDeAcceso
+          icono={<Watch />}
+          etiqueta="Mandar al reloj"
+          // Con la hoja cerrada, el último resultado se queda aquí (sin volver a anunciarse).
+          detalle={aviso ? aviso.texto : "Hoy o la semana"}
+        />
+      </button>
 
       <Sheet open={abierta} onClose={cerrar} label="Mandar a mi reloj">
         <h2 className="text-[length:var(--fs-6)] font-semibold tracking-[-0.02em] text-[color:var(--color-fg)]">
@@ -89,6 +99,6 @@ export function MandarAMiRelojHoy({ opciones }: { opciones: readonly OpcionManda
           Cerrar
         </Button>
       </Sheet>
-    </div>
+    </>
   );
 }

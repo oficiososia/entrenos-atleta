@@ -63,7 +63,7 @@
 }
 
 /* Nexo (handoff, «Pantallas → Coach»): avatar de 44 en Noche con las
- * iniciales en Papel; nombre 18/700; debajo, «Tu entrenador/a · responde en el
+ * iniciales en Papel; nombre 18/700; debajo, «Tu entrenador · responde en el
  * día» en fg-subtle. */
 .avatar {
   width: 44px;
@@ -87,7 +87,7 @@
 }
 
 .name {
-  font-size: 18px; /* handoff: 18/700 — no está en la rampa (16 · 20) */
+  font-size: var(--fs-5-5); /* handoff: 18/700 — medio escalón de la rampa */
   font-weight: 700;
   line-height: 1.2;
   letter-spacing: -0.015em;
@@ -221,7 +221,7 @@
 
 .body {
   margin: 0;
-  font-size: 15px; /* handoff: texto del chat 15–16 */
+  font-size: var(--fs-4-5); /* handoff: texto del chat 15–16 */
   line-height: 1.45;
   white-space: pre-wrap;
   word-break: break-word;
