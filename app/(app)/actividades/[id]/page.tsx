@@ -1,17 +1,8 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import {
-  Activity,
-  Briefcase,
-  ExternalLink,
-  Flame,
-  Gauge,
-  Home,
-  MapPin,
-  Mountain,
-  RotateCw,
-} from "lucide-react";
-import { Icon, iconoNexo, type ComponenteIcono } from "@/components/ui/icon";
+import { Briefcase, ExternalLink, Home } from "lucide-react";
+import { Icon } from "@/components/ui/icon";
+import { CifraClave, CifrasClave } from "@/components/ui/cifra-clave";
 
 import { cn } from "@/lib/utils";
 
@@ -271,6 +262,53 @@ export default async function ActivityDetailPage({
   // En natación la cadencia de la actividad es la de brazada.
   const cadenceValue = activity.average_cadence;
 
+  // Las cifras de la pestaña «Resumen», agrupadas por lo que miden. Un grupo
+  // sin ninguna cifra no se pinta.
+  type Cifra = { etiqueta: string; valor: string };
+  const marcha: Cifra[] = [];
+  if (activity.elapsed_time_s != null && activity.elapsed_time_s !== activity.moving_time_s) {
+    marcha.push({ etiqueta: "Tiempo total", valor: formatDuration(activity.elapsed_time_s) });
+  }
+  if (cfg.showMaxSpeed && activity.max_speed != null) {
+    marcha.push(
+      cfg.discipline === "carrera"
+        ? { etiqueta: "Ritmo máx", valor: formatIntensity(activity.max_speed, cfg.discipline) }
+        : { etiqueta: "Vel. máx", valor: formatSpeed(activity.max_speed) },
+    );
+  }
+  if (cfg.showSwimLengths && swolfAvg != null) {
+    marcha.push({ etiqueta: "SWOLF medio", valor: String(swolfAvg) });
+  }
+  if (!cfg.showSwimLengths && cfg.showElevation && activity.calories != null) {
+    marcha.push({ etiqueta: "Calorías", valor: formatCalories(activity.calories) });
+  }
+  const cuerpo: Cifra[] = [];
+  if (activity.has_heartrate) {
+    cuerpo.push({ etiqueta: "FC media", valor: formatHR(activity.average_heartrate) });
+    cuerpo.push({ etiqueta: "FC máxima", valor: formatHR(activity.max_heartrate) });
+  }
+  if (cfg.cadenceKind != null && cadenceValue != null) {
+    cuerpo.push({ etiqueta: cadenceLabel(cfg.cadenceKind), valor: formatCadence(cadenceValue, cfg.cadenceKind) });
+  }
+  const potencia: Cifra[] = [];
+  if (showPower) {
+    potencia.push({ etiqueta: "Potencia media", valor: formatPower(activity.average_watts) });
+    if (activity.weighted_average_watts != null) {
+      potencia.push({ etiqueta: "Potencia norm.", valor: formatPower(activity.weighted_average_watts) });
+    }
+    if (activity.max_watts != null) {
+      potencia.push({ etiqueta: "Potencia máx", valor: formatPower(activity.max_watts) });
+    }
+    if (activity.kilojoules != null) {
+      potencia.push({ etiqueta: "Trabajo", valor: `${Math.round(activity.kilojoules)} kJ` });
+    }
+  }
+  const gruposSecundarios = [
+    { nombre: "Tiempo y velocidad", cifras: marcha },
+    { nombre: "Pulso y cadencia", cifras: cuerpo },
+    { nombre: "Potencia", cifras: potencia },
+  ].filter((g) => g.cifras.length > 0);
+
   const sportColor = cfg.discipline ? SPORT_COLOR[cfg.discipline] : "text-[color:var(--color-fg-muted)]";
 
   // ---- Tabs (mobile only) ----
@@ -339,8 +377,8 @@ export default async function ActivityDetailPage({
      *
      * Lo que sí cambia es que el documento deja de ser una columna: filas que
      * emparejan lo que se explica junto —las dos zonas, la gráfica con sus
-     * intervalos— y un muro único de fichas donde antes había dos rejillas con
-     * su fila huérfana.
+     * intervalos— y las cifras en bloques que se reparten el ancho (ver
+     * «LAS CIFRAS» más abajo).
      */
     <Page>
       <div className={styles.documento}>
@@ -464,132 +502,51 @@ export default async function ActivityDetailPage({
           </nav>
         )}
 
-        {/* EL MURO DE FICHAS — las principales (siempre visibles) y las
-            secundarias (pestaña "Resumen") en una sola rejilla a partir de
-            1024px. El mecanismo y la cuenta de la fila huérfana están en
-            `.fichas` (actividades.module.css); aquí basta con saber que las dos
-            <section> de dentro no se tocan y que el envoltorio no lleva margen
-            —el `mb-6` tiene que seguir viviendo en la sección que lleva el
-            `hidden` de la pestaña, o una sección oculta dejaría aire fantasma
-            en el teléfono—. */}
-        <div className={styles.fichas}>
-          {/* Tiles principales — SIEMPRE visibles (no tabbed) */}
-          <section className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <Tile icon={MapPin} label="Distancia" value={formatDistance(activity.distance_m, cfg.discipline)} primary />
-            <Tile icon={iconoNexo("tiempo")} label="Tiempo móvil" value={formatDuration(activity.moving_time_s)} primary />
-            <Tile
-              icon={Gauge}
-              label={intensityLabel(cfg.discipline)}
-              value={formatIntensity(activity.average_speed_ms, cfg.discipline)}
-              primary
+        {/* LAS CIFRAS — `CifrasClave` (components/ui/cifra-clave.tsx), el
+            bloque de la marca: etiqueta arriba, valor grande con su unidad en
+            pequeño y separadores de 1 px, sin tarjetas sueltas ni iconos.
+
+            Arriba las cuatro principales, SIEMPRE visibles (no dependen de la
+            pestaña): 2×2 en el teléfono, en fila desde 640. Debajo, en la
+            pestaña «Resumen», las demás agrupadas por lo que miden —la marcha,
+            el cuerpo (pulso y cadencia) y la potencia— y a 20 px, un escalón
+            por debajo de las principales. Cada grupo crece en proporción a
+            sus cifras (`flex: n 1 n·150px`), así que las celdas de grupos
+            vecinos miden lo mismo y los grupos se reparten las filas solos.
+
+            La visibilidad de la pestaña va en un envoltorio y nunca en una
+            celda: `tabClass` mete `block`/`hidden`, y el bloque cuenta sus
+            celdas con CSS para no dejar huecos. */}
+        <div className="mb-6 flex flex-wrap gap-3">
+          <CifrasClave enFila aria-label="Cifras principales" className="basis-full">
+            <CifraClave etiqueta="Distancia" valor={formatDistance(activity.distance_m, cfg.discipline)} />
+            <CifraClave etiqueta="Tiempo móvil" valor={formatDuration(activity.moving_time_s)} />
+            <CifraClave
+              etiqueta={intensityLabel(cfg.discipline)}
+              valor={formatIntensity(activity.average_speed_ms, cfg.discipline)}
             />
             {cfg.showElevation ? (
-              <Tile
-                icon={Mountain}
-                label="Desnivel+"
-                value={formatElevation(activity.total_elevation_gain)}
-                primary
-              />
+              <CifraClave etiqueta="Desnivel +" valor={formatElevation(activity.total_elevation_gain)} />
             ) : cfg.showSwimLengths ? (
-              <Tile
-                icon={iconoNexo("natacion")}
-                label="Largos"
-                value={lengthsCount != null ? String(lengthsCount) : "—"}
-                primary
-              />
+              <CifraClave etiqueta="Largos" valor={lengthsCount != null ? String(lengthsCount) : "—"} />
             ) : (
-              <Tile
-                icon={Flame}
-                label="Calorías"
-                value={formatCalories(activity.calories)}
-                primary
-              />
+              <CifraClave etiqueta="Calorías" valor={formatCalories(activity.calories)} />
             )}
-          </section>
+          </CifrasClave>
 
-          {/* Tiles secundarias → tab "Resumen".
-
-              EL `sm:grid` NO SOBRA, y esta es la historia: `cn` es `twMerge`, y
-              `twMerge` resuelve el conflicto entre el `grid` de esta lista y el
-              `block`/`hidden` que le añade `tabClass` quedándose con el último
-              — o sea que el `grid` de aquí NUNCA ha llegado al navegador y estas
-              fichas llevan desde siempre apiladas a una por fila, a cualquier
-              ancho, mientras las principales de arriba iban a dos columnas. Es
-              un fallo real, pero arreglarlo de frente (separar la visibilidad
-              del display) movería el teléfono, y el teléfono no se toca en esta
-              obra. `sm:grid` lleva prefijo, así que `twMerge` no lo cruza con el
-              `block` sin prefijo y sobrevive: por debajo de 640 queda
-              exactamente lo de hoy, de 640 a 1023 vuelven las cuatro columnas
-              que esta línea siempre quiso, y de 1024 para arriba manda `.fichas`
-              con su `display: contents`. Queda anotado para quien decida tocar
-              la línea base del móvil. */}
-          <section
-            className={cn(
-              "mb-6 grid grid-cols-2 gap-3 sm:grid sm:grid-cols-4",
-              tabClass("resumen"),
-            )}
-          >
-            {activity.elapsed_time_s != null &&
-              activity.elapsed_time_s !== activity.moving_time_s && (
-                <Tile
-                  icon={iconoNexo("tiempo")}
-                  label="Tiempo total"
-                  value={formatDuration(activity.elapsed_time_s)}
-                />
-              )}
-            {cfg.showMaxSpeed && activity.max_speed != null && (
-              <Tile
-                icon={Gauge}
-                label={cfg.discipline === "carrera" ? "Ritmo máx" : "Vel. máx"}
-                value={
-                  cfg.discipline === "carrera"
-                    ? formatIntensity(activity.max_speed, cfg.discipline)
-                    : formatSpeed(activity.max_speed)
-                }
-              />
-            )}
-            {activity.has_heartrate && (
-              <>
-                <Tile icon={iconoNexo("pulso")} label="FC media" value={formatHR(activity.average_heartrate)} />
-                <Tile icon={iconoNexo("pulso")} label="FC máxima" value={formatHR(activity.max_heartrate)} />
-              </>
-            )}
-            {showPower && (
-              <>
-                <Tile icon={iconoNexo("potencia")} label="Potencia media" value={formatPower(activity.average_watts)} />
-                {activity.weighted_average_watts != null && (
-                  <Tile
-                    icon={iconoNexo("potencia")}
-                    label="Potencia norm."
-                    value={formatPower(activity.weighted_average_watts)}
-                  />
-                )}
-                {activity.max_watts != null && (
-                  <Tile icon={iconoNexo("potencia")} label="Potencia máx" value={formatPower(activity.max_watts)} />
-                )}
-                {activity.kilojoules != null && (
-                  <Tile
-                    icon={iconoNexo("potencia")}
-                    label="Trabajo"
-                    value={`${Math.round(activity.kilojoules)} kJ`}
-                  />
-                )}
-              </>
-            )}
-            {cfg.cadenceKind != null && cadenceValue != null && (
-              <Tile
-                icon={RotateCw}
-                label={cadenceLabel(cfg.cadenceKind)}
-                value={formatCadence(cadenceValue, cfg.cadenceKind)}
-              />
-            )}
-            {cfg.showSwimLengths && swolfAvg != null && (
-              <Tile icon={Activity} label="SWOLF medio" value={String(swolfAvg)} />
-            )}
-            {!cfg.showSwimLengths && cfg.showElevation && activity.calories != null && (
-              <Tile icon={Flame} label="Calorías" value={formatCalories(activity.calories)} />
-            )}
-          </section>
+          {gruposSecundarios.map((grupo) => (
+            <div
+              key={grupo.nombre}
+              className={tabClass("resumen")}
+              style={{ flex: `${grupo.cifras.length} 1 ${grupo.cifras.length * 150}px` }}
+            >
+              <CifrasClave enFila compacta aria-label={grupo.nombre}>
+                {grupo.cifras.map((c) => (
+                  <CifraClave key={c.etiqueta} etiqueta={c.etiqueta} valor={c.valor} />
+                ))}
+              </CifrasClave>
+            </div>
+          ))}
         </div>
 
         {/* Lo que TrainingPeaks aporta además de las cifras: RPE, sensación y
@@ -728,38 +685,5 @@ export default async function ActivityDetailPage({
         </div>
       </div>
     </Page>
-  );
-}
-
-function Tile({
-  icon: Icon,
-  label,
-  value,
-  primary,
-}: {
-  icon: ComponenteIcono;
-  label: string;
-  value: string;
-  primary?: boolean;
-}) {
-  return (
-    <Card className="flex flex-col gap-1 p-4">
-      <Icon
-        className="size-4 text-[color:var(--color-fg-subtle)]"
-        aria-hidden
-      />
-      <span
-        className={
-          primary
-            ? "mt-0.5 text-2xl font-semibold text-[color:var(--color-fg)]"
-            : "mt-0.5 text-base text-[color:var(--color-fg)]"
-        }
-      >
-        {value}
-      </span>
-      <span className="text-[10px] font-medium uppercase tracking-wide text-[color:var(--color-fg-muted)]">
-        {label}
-      </span>
-    </Card>
   );
 }

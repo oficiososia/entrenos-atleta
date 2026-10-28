@@ -1,0 +1,157 @@
+/**
+ * cifra-clave.module.css — el bloque de «cifras clave» (docs/marca/HANDOFF.md,
+ * «Componentes → Cifra clave»). Lo usa `components/ui/cifra-clave.tsx`.
+ *
+ * LOS SEPARADORES. El handoff dice «gap 1 sobre fondo border», y así se ve
+ * cuando la rejilla está llena. Pero el número de cifras depende de lo que
+ * traiga la actividad (con o sin pulso, potencia, cadencia…) y una fila a
+ * medias, con ese truco, deja a la vista un hueco PINTADO del color del borde.
+ * Por eso aquí cada celda lleva su raya derecha e inferior, y la rejilla se
+ * sale 1 px por la derecha y por abajo de un marco con `overflow: hidden`: las
+ * rayas del borde exterior quedan recortadas y lo que se ve es idéntico a
+ * «gap 1 sobre border», pero un hueco al final de la fila es superficie.
+ *
+ * LAS FILAS A MEDIAS. Tres columnas, y la última fila no deja agujeros: con 2
+ * o 4 cifras la rejilla pasa a dos columnas (1+1, 2×2), con 1 a una, y con
+ * 5, 7, 8… la última celda se estira hasta el final de su fila. Son consultas
+ * de cantidad (`:has` + `:nth-last-child`), sin JavaScript: el componente
+ * puede seguir siendo de servidor.
+ */
+
+.marco {
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+}
+
+/* Dentro de algo que ya tiene marco (una tarjeta): solo las rayas de dentro. */
+.sinMarco {
+  overflow: hidden;
+}
+
+.rejilla {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  /* 1 px fuera por la derecha y por abajo: ahí caen, recortadas, las rayas
+   * de la última columna y de la última fila. */
+  margin: 0 -1px -1px 0;
+}
+
+.rejilla:has(> .celda:only-child) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.rejilla:has(> .celda:first-child:nth-last-child(2)),
+.rejilla:has(> .celda:first-child:nth-last-child(4)) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* 5, 8, 11…: la última ocupa las dos columnas que le quedan a su fila. */
+.rejilla > .celda:last-child:nth-child(3n + 2):not(:nth-child(2)) {
+  grid-column: span 2;
+}
+
+/* 7, 10…: la última, sola en su fila, la ocupa entera. */
+.rejilla > .celda:last-child:nth-child(3n + 1):not(:nth-child(1)):not(:nth-child(4)) {
+  grid-column: span 3;
+}
+
+/* «En fila»: desde 640 px, todas las cifras en UNA fila a partes iguales. */
+@media (min-width: 640px) {
+  /* `!important` porque las consultas de cantidad de arriba pesan más. */
+  .enFila {
+    grid-template-columns: none !important;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+  }
+
+  .enFila > .celda {
+    grid-column: auto !important;
+  }
+}
+
+/* «Fluida»: desde 640 px, tantas columnas de al menos 120 px como quepan, y
+ * las que sobren se pliegan (`auto-fit`): seis cifras en una ficha ancha son
+ * una fila, no dos de tres. Para listas, donde el ancho varía mucho. */
+@media (min-width: 640px) {
+  .fluida {
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)) !important;
+  }
+
+  .fluida > .celda {
+    grid-column: auto !important;
+  }
+}
+
+.celda {
+  min-width: 0;
+  margin: 0;
+  padding: 11px 12px 12px;
+  border-right: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.compacta .celda {
+  padding: 8px 10px 9px;
+}
+
+/** Etiqueta 13 en fg-subtle, en caja normal (sin versalitas). */
+.etiqueta {
+  display: block;
+  overflow: hidden;
+  font-size: var(--fs-3);
+  line-height: 1.3;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--color-fg-subtle);
+}
+
+/** Valor 28/700; las unidades, un escalón abajo y en tinta apagada. */
+.valor {
+  display: block;
+  margin: 2px 0 0;
+  font-size: var(--fs-8);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  color: var(--color-fg);
+}
+
+.compacta .valor {
+  margin-top: 1px;
+  font-size: var(--fs-6);
+}
+
+.unidad {
+  margin-left: 3px;
+  font-size: var(--fs-3);
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--color-fg-muted);
+}
+
+/* «1:50/100m»: la barra va pegada al número, sin aire delante. */
+.unidadPegada {
+  margin-left: 0;
+}
+
+.detalle {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--fs-3);
+  line-height: 1.3;
+  white-space: nowrap;
+  color: var(--color-fg-muted);
+}
+
+.exito {
+  color: var(--color-success-text);
+}
+.aviso {
+  color: var(--color-warning-text);
+}
+.peligro {
+  color: var(--color-danger-text);
+}

@@ -1,5 +1,4 @@
-import { Activity, Mountain } from "lucide-react";
-import { iconoNexo, type ComponenteIcono } from "@/components/ui/icon";
+import { CifraClave, CifrasClave } from "@/components/ui/cifra-clave";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { SportIcon, SPORT_COLOR } from "@/components/icons/sport";
@@ -104,15 +103,11 @@ export function WeeklySummary({
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {/* KPIs principales */}
-        <div className="grid grid-cols-3 gap-3">
-          <Kpi icon={Activity} label="Entrenos" value={String(totalCount)} />
-          <Kpi icon={iconoNexo("tiempo")} label="Tiempo" value={formatDuration(totalTime)} />
-          <Kpi
-            icon={Mountain}
-            label="Desnivel"
-            value={`${Math.round(totalElev)} m`}
-          />
-        </div>
+        <CifrasClave sinMarco compacta aria-label="La semana en cifras">
+          <CifraClave etiqueta="Entrenos" valor={String(totalCount)} />
+          <CifraClave etiqueta="Tiempo" valor={formatDuration(totalTime)} />
+          <CifraClave etiqueta="Desnivel" valor={`${Math.round(totalElev)} m`} />
+        </CifrasClave>
 
         {/* Detalle por disciplina con barra de progreso */}
         <ul className="flex flex-col divide-y divide-[color:var(--color-border-subtle)]">
@@ -163,30 +158,5 @@ export function WeeklySummary({
         </ul>
       </CardContent>
     </Card>
-  );
-}
-
-function Kpi({
-  icon: Icon,
-  label,
-  value,
-}: {
-  icon: ComponenteIcono;
-  label: string;
-  value: string;
-}) {
-  return (
-    <div className="flex flex-col gap-1 rounded-lg border border-[color:var(--color-border-subtle)] bg-[color:var(--color-surface-2)]/40 p-3">
-      <Icon
-        className="size-4 text-[color:var(--color-fg-subtle)]"
-        aria-hidden
-      />
-      <span className="text-xl font-semibold text-[color:var(--color-fg)]">
-        {value}
-      </span>
-      <span className="text-[10px] font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
-        {label}
-      </span>
-    </div>
   );
 }

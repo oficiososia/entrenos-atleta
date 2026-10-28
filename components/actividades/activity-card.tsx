@@ -1,13 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import {
-  MapPin,
-  Gauge,
-  Mountain,
-  Flame,
-} from "lucide-react";
-import { iconoNexo, type ComponenteIcono } from "@/components/ui/icon";
+import { CifraClave, CifrasClave } from "@/components/ui/cifra-clave";
 
 import { Badge } from "@/components/ui/badge";
 import { SportIcon, SPORT_COLOR } from "@/components/icons/sport";
@@ -66,37 +60,6 @@ export interface ActivityForCard {
    * `undefined` — se trata igual que "sin streams": no se dibuja nada.
    */
   sparkline?: ActivitySparkline | null;
-}
-
-function Metric({
-  icon: Icon,
-  label,
-  value,
-  emphasis,
-}: {
-  icon: ComponenteIcono;
-  label: string;
-  value: string;
-  emphasis?: boolean;
-}) {
-  return (
-    <div className="flex flex-col gap-0.5">
-      <span className="flex items-center gap-1 text-[10px] font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
-        <Icon className="size-3" aria-hidden />
-        {label}
-      </span>
-      <span
-        className={cn(
-          "",
-          emphasis
-            ? "text-lg font-semibold text-[color:var(--color-fg)]"
-            : "text-sm text-[color:var(--color-fg-muted)]",
-        )}
-      >
-        {value}
-      </span>
-    </div>
-  );
 }
 
 /**
@@ -227,46 +190,32 @@ export function ActivityCard({
         {showSparkline && sparkline && <Sparkline data={sparkline} />}
       </header>
 
-      {/* Métricas */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Metric
-          icon={MapPin}
-          label="Distancia"
-          value={formatDistance(activity.distance_m, discipline)}
-          emphasis
+      {/* Cifras: el mismo bloque que el detalle (components/ui/cifra-clave.tsx),
+          en compacto y sin marco propio — ya va dentro de la tarjeta. */}
+      <CifrasClave sinMarco compacta fluida aria-label="Cifras de la actividad">
+        <CifraClave etiqueta="Distancia" valor={formatDistance(activity.distance_m, discipline)} />
+        <CifraClave etiqueta="Tiempo" valor={formatDuration(activity.moving_time_s)} />
+        <CifraClave
+          etiqueta={intensityLabel(discipline)}
+          valor={formatIntensity(activity.average_speed_ms, discipline)}
         />
-        <Metric
-          icon={iconoNexo("tiempo")}
-          label="Tiempo"
-          value={formatDuration(activity.moving_time_s)}
-          emphasis
-        />
-        <Metric
-          icon={Gauge}
-          label={intensityLabel(discipline)}
-          value={formatIntensity(activity.average_speed_ms, discipline)}
-        />
-        <Metric
-          icon={Mountain}
-          label="Desnivel"
-          value={formatElevation(activity.total_elevation_gain)}
-        />
+        <CifraClave etiqueta="Desnivel" valor={formatElevation(activity.total_elevation_gain)} />
         {activity.has_heartrate && (
           <>
-            <Metric icon={iconoNexo("pulso")} label="FC media" value={formatHR(activity.average_heartrate)} />
-            <Metric icon={iconoNexo("pulso")} label="FC máx" value={formatHR(activity.max_heartrate)} />
+            <CifraClave etiqueta="FC media" valor={formatHR(activity.average_heartrate)} />
+            <CifraClave etiqueta="FC máx" valor={formatHR(activity.max_heartrate)} />
           </>
         )}
         {showPower && (
           <>
-            <Metric icon={iconoNexo("potencia")} label="Potencia" value={formatPower(activity.average_watts)} />
-            <Metric icon={iconoNexo("potencia")} label="Pot. máx" value={formatPower(activity.max_watts)} />
+            <CifraClave etiqueta="Potencia" valor={formatPower(activity.average_watts)} />
+            <CifraClave etiqueta="Pot. máx" valor={formatPower(activity.max_watts)} />
           </>
         )}
         {activity.calories != null && (
-          <Metric icon={Flame} label="Calorías" value={formatCalories(activity.calories)} />
+          <CifraClave etiqueta="Calorías" valor={formatCalories(activity.calories)} />
         )}
-      </div>
+      </CifrasClave>
 
       {/* Footer: de dónde llega (discreto) + emparejamiento manual */}
       <footer

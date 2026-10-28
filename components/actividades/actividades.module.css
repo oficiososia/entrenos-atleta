@@ -163,61 +163,6 @@
   }
 }
 
-/* ═══════════════════════════════════════════════ La rejilla de fichas-dato */
-/**
- * `.rejillaFichas` — las fichas de una línea del detalle de una actividad
- * (Distancia, Tiempo móvil, FC media, Potencia normalizada…).
- *
- * Los dos primeros escalones son literalmente lo que la página pintaba antes
- * (`grid grid-cols-2 gap-3 sm:grid-cols-4`), copiado aquí para que el teléfono
- * no se mueva un píxel: dos columnas y 12px de hueco por debajo de 640, cuatro
- * columnas a partir de ahí.
- *
- * Lo nuevo empieza en 1024. Clavar cuatro columnas en un lienzo de 1136px deja
- * fichas de 275px para un icono, una cifra y una etiqueta de diez píxeles: aire
- * de sobra dentro de cada ficha y una pantalla que sigue pareciendo un teléfono
- * estirado. Con `auto-fill` sobre `--layout-grid-min` (220px, el mínimo que el
- * repo ya tenía calibrado para piezas de UNA LÍNEA) el número de columnas lo
- * decide el ancho disponible, y eso es densidad de verdad y no estiramiento.
- *
- * EL SUELO DE CUATRO COLUMNAS, QUE FALTABA
- * ────────────────────────────────────────
- * Con el `minmax(220px, 1fr)` pelado esta regla NO daba las cuatro columnas a
- * 1024 que su propio comentario prometía: medido en pantalla, daba TRES. La
- * cuenta lo explica — a 1024 de ventana, con la barra lateral de 240 y el
- * relleno de `<Page>` descontados, el lienzo son 720px, y cuatro columnas de
- * 220 con tres huecos de 12 pedirían 916. Tres columnas de 232px no están mal
- * en sí, pero rompen algo que sí importa: las cuatro fichas PRINCIPALES dejan
- * de leerse como una fila y la cuarta se mezcla con las secundarias.
- *
- * `min(220px, calc((100% - 36px) / 4))` es el suelo: por debajo de 1024 de
- * lienzo el mínimo pasa a ser justo la cuarta parte del ancho disponible (los
- * 36px son los tres huecos), así que caben cuatro y ni una más; por encima,
- * manda el 220 de siempre y las columnas vuelven a decidirse solas. Medido con
- * el suelo puesto: 4 columnas de 171px a 1024 de ventana, 4 de 215 a 1200, 4 de
- * 275 a 1440 y 5 de 266 a 1920. Cuatro es el suelo, no el techo.
- */
-.rejillaFichas {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
-
-@media (min-width: 640px) {
-  .rejillaFichas {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
-@media (min-width: 1024px) {
-  .rejillaFichas {
-    grid-template-columns: repeat(
-      auto-fill,
-      minmax(min(var(--layout-grid-min), calc((100% - 36px) / 4)), 1fr)
-    );
-  }
-}
-
 /* ═══════════════════════════ La maqueta de escritorio del DETALLE de actividad */
 /**
  * Lo que sigue existe para dar la vuelta a un defecto que suena a chiste y está
@@ -445,62 +390,6 @@
    * a 1024, donde esto todavía va apilado y los 12px siguen haciendo falta. */
   .consulta > .parejaSerie > * + * {
     margin-block-start: 0;
-  }
-}
-
-/* ────────────────────────────────── El muro de fichas, sin filas huérfanas */
-/**
- * `.fichas` — envuelve las DOS rejillas de fichas-dato (las cuatro principales,
- * siempre visibles, y las hasta nueve secundarias de la pestaña «Resumen») y en
- * escritorio las funde en UNA sola.
- *
- * EL PROBLEMA QUE RESUELVE, con números
- * ─────────────────────────────────────
- * Las secundarias no son cuatro: son 3, 5, 7 o 9 según la actividad traiga
- * potencia, cadencia, SWOLF o nada de eso. Con las cuatro columnas clavadas de
- * `sm:grid-cols-4`, cinco fichas dejan UNA sola ficha en la última fila con
- * tres huecos vacíos al lado. Eso es la fila huérfana, y no se arregla
- * cambiando el número de columnas: se arregla quitando la frontera entre las
- * dos rejillas, porque en escritorio esa frontera no significa nada —no hay
- * pestañas, las trece fichas son un mismo muro de cifras, y la jerarquía entre
- * principales y secundarias ya la lleva el tamaño del número (2xl contra base)
- * y no su posición—. Fundidas, la última fila casi nunca queda con una sola
- * pieza, y cuando queda, queda con dos o tres.
- *
- * El mecanismo es `display: contents` sobre las dos `<section>`: sus fichas
- * dejan de ser hijas de sus rejillas y pasan a serlo de esta, que es
- * auto-regulada sobre `--layout-grid-min` (220px, el mínimo que el repo ya
- * tenía calibrado para piezas de UNA LÍNEA).
- *
- * El `margin-bottom` explícito no es decoración: al volverse `contents`, las
- * dos secciones dejan de generar caja y sus `mb-6` se evaporan. Sin este, el
- * muro de fichas quedaría pegado a lo que viene detrás.
- */
-.fichas {
-  display: block;
-}
-
-@media (min-width: 1024px) {
-  .fichas {
-    display: grid;
-    /* Exactamente la misma rejilla que `.rejillaFichas` a partir de 1024,
-     * incluido su suelo de cuatro columnas — el porqué está allí arriba. Tiene
-     * que ser la misma línea para que el esqueleto de carga, que usa aquella,
-     * reserve el mismo hueco que este muro va a ocupar; cuando el esqueleto y
-     * la página miden distinto, el contenido pega un salto al cargar. */
-    grid-template-columns: repeat(
-      auto-fill,
-      minmax(min(var(--layout-grid-min), calc((100% - 36px) / 4)), 1fr)
-    );
-    gap: 12px;
-    margin-bottom: 24px;
-  }
-
-  /* Dos niveles: el hijo directo (que puede ser la sección de fichas o el div
-   * que lleva el `hidden` de la pestaña) y la rejilla que cuelga de él. */
-  .fichas > *,
-  .fichas .rejillaFichas {
-    display: contents;
   }
 }
 
