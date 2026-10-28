@@ -5,7 +5,6 @@ import { revalidatePath } from "next/cache";
 import { requireAthlete } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { esIdIntervals } from "@/lib/actividades/fusion";
-import { reEmparejarActividades } from "@/lib/actividades/emparejar";
 import {
   esFaltaDeEsquema,
   leerActividades,
@@ -22,8 +21,13 @@ export type PairResult = { ok: true } | { ok: false; error: string };
  *   'completed', completed_at = fecha de la actividad, actual_tss = su TSS) —
  *   lo hace la base, trigger `*_sincronizar_hecho` (entrenos-online,
  *   20261013100100); desemparejar retira lo que puso el emparejado.
- * - Con `null`: se quita el emparejado y `manual_pair = false`, y se le pide a
- *   la base que la vuelva a emparejar sola.
+ * - Con `null`: se DESCASA a mano: `matched_assignment_id = null` y
+ *   `manual_pair = true`. Desde el 28-oct la base casa sola cada actividad con
+ *   la sesión de su día y su deporte (también los Libres, migración
+ *   20261028120000 de entrenos-online); si descasar la dejara automática, la
+ *   base (o el casado al leer) la volvería a casar con la misma sesión y
+ *   descasar no serviría de nada. Descasada a mano, nadie la casa sola; el
+ *   atleta puede emparejarla a mano con otra.
  * - Necesita la migración 20261013100000 (la columna `manual_pair`); sin ella
  *   se avisa y no se toca nada.
  *
@@ -49,7 +53,7 @@ export async function manuallyPairActivity(
 
   const patch =
     assignmentId == null
-      ? { matched_assignment_id: null, manual_pair: false }
+      ? { matched_assignment_id: null, manual_pair: true }
       : { matched_assignment_id: assignmentId, manual_pair: true };
 
   const { data: touched, error } = await supabase
@@ -80,13 +84,6 @@ export async function manuallyPairActivity(
       ok: false,
       error: "No se pudo guardar el emparejamiento de esta actividad.",
     };
-  }
-
-  // Recién desemparejada: se le pide a la base que la vuelva a emparejar sola,
-  // sin esperar a la siguiente traída.
-  if (assignmentId == null) {
-    const r = await reEmparejarActividades(supabase, athlete.id, [activityId]);
-    if (!r.ok) console.warn("[manuallyPairActivity] rematch", r.error);
   }
 
   revalidatePath("/actividades");
