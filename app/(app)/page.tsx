@@ -36,7 +36,7 @@ import { sinNingunaConexion } from "@/lib/integraciones/pasos";
 import { BannerDondeEntrenar } from "@/components/hoy/banner-donde-entrenar";
 import { buildHoyView, fechaLarga } from "@/components/hoy/view-model";
 import { HoyScreen } from "@/components/hoy/hoy-screen";
-import { AccesoConHoja, Accesos, ContenidoDeAcceso } from "@/components/hoy/accesos";
+import { AccesoConHoja, Accesos, CLASE_ACCESO_ANCHO, ContenidoDeAcceso } from "@/components/hoy/accesos";
 import { Icon } from "@/components/ui/icon";
 import type { NotaDelEntrenador } from "@/lib/athlete/nota-del-entrenador";
 import { HoySkeleton } from "@/components/hoy/hoy-skeleton";
@@ -239,6 +239,7 @@ function AccesoLesion({
   return (
     <AccesoConHoja
       titulo="Tu lesión"
+      className={CLASE_ACCESO_ANCHO}
       icono={<Icon name="pulso" />}
       etiqueta={lectura.estado === "ok" && lectura.tarjetas.length > 1 ? "Tus lesiones" : "Tu lesión"}
       detalle={t ? [t.zona, restriccion].filter(Boolean).join(" · ") : "No se ha podido leer"}

@@ -1845,3 +1845,12 @@
     display: none;
   }
 }
+
+/** A todo el ancho y con el dato entero (la lesión: ver `CLASE_ACCESO_ANCHO`). */
+.accesoAncho {
+  grid-column: 1 / -1;
+}
+
+.accesoAncho .accesoDetalle {
+  white-space: normal;
+}

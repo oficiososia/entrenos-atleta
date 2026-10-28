@@ -32,6 +32,13 @@ import styles from "./hoy.module.css";
 /** La clase del botón de acceso, para quien pinta el suyo propio (descargar la app, el reloj). */
 export const CLASE_ACCESO = styles.acceso;
 
+/**
+ * Acceso a todo el ancho y con el dato entero, sin recortar. Para la lesión:
+ * su dato es lo que el atleta NO puede hacer hoy, una restricción médica, y
+ * «Rodilla derecha · C…» la escondía.
+ */
+export const CLASE_ACCESO_ANCHO = styles.accesoAncho;
+
 /** La rejilla. */
 export function Accesos({ children, className }: { children: ReactNode; className?: string }) {
   return (
