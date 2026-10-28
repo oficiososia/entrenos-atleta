@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { CifraClave, CifrasClave } from "@/components/ui/cifra-clave";
 
-import { Badge } from "@/components/ui/badge";
 import { SportIcon, SPORT_COLOR } from "@/components/icons/sport";
 import { cn } from "@/lib/utils";
 import { sportLabel, sportToDiscipline } from "@/lib/actividades/discipline";
@@ -19,7 +18,8 @@ import {
 } from "@/lib/actividades/format";
 import type { ActivitySparkline } from "@/lib/actividades/sparkline";
 import { PairModal } from "@/components/actividades/pair-modal";
-import { esIdIntervals, etiquetaOrigen } from "@/lib/actividades/fusion";
+import { esIdIntervals } from "@/lib/actividades/fusion";
+import { tipoSiAporta } from "@/lib/actividades/tipo-si-aporta";
 import type { Fuente } from "@/lib/actividades/reglas";
 
 export interface ActivityForCard {
@@ -43,7 +43,7 @@ export interface ActivityForCard {
   has_heartrate: boolean | null;
   matched_assignment_id?: string | null;
   manual_pair?: boolean | null;
-  /** De qué fuentes llega (indicador discreto de origen al pie de la tarjeta). */
+  /** De qué fuentes llega (lo enseña el detalle, no la tarjeta). */
   fuentes?: Fuente[];
   /** Plataforma de origen según intervals.icu (GARMIN_CONNECT…), o TRAININGPEAKS. */
   origen?: string | null;
@@ -130,6 +130,9 @@ function Sparkline({ data }: { data: ActivitySparkline }) {
   );
 }
 
+/** Lo que pinta un `formatX` de `lib/actividades/format.ts` cuando no hay dato. */
+const SIN_DATO = "—";
+
 export function ActivityCard({
   activity,
   href,
@@ -148,6 +151,40 @@ export function ActivityCard({
   // así que no se ofrece el botón: solo las de intervals.icu.
   const sePuedeEmparejar = esIdIntervals(activity.id);
 
+  const tipo = tipoSiAporta(activity.sport_type, activity.name);
+  const hora = activity.sin_hora
+    ? null
+    : new Date(activity.start_date_local).toLocaleTimeString("es-ES", {
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+
+  // Solo las cifras que hay: una fila de «—» en cada tarjeta era ruido.
+  const cifras: Array<{ etiqueta: string; valor: string }> = [
+    { etiqueta: "Distancia", valor: formatDistance(activity.distance_m, discipline) },
+    { etiqueta: "Tiempo", valor: formatDuration(activity.moving_time_s) },
+    {
+      etiqueta: intensityLabel(discipline),
+      valor: formatIntensity(activity.average_speed_ms, discipline),
+    },
+    { etiqueta: "Desnivel", valor: formatElevation(activity.total_elevation_gain) },
+    ...(activity.has_heartrate
+      ? [
+          { etiqueta: "FC media", valor: formatHR(activity.average_heartrate) },
+          { etiqueta: "FC máx", valor: formatHR(activity.max_heartrate) },
+        ]
+      : []),
+    ...(showPower
+      ? [
+          { etiqueta: "Potencia", valor: formatPower(activity.average_watts) },
+          { etiqueta: "Pot. máx", valor: formatPower(activity.max_watts) },
+        ]
+      : []),
+    ...(activity.calories != null
+      ? [{ etiqueta: "Calorías", valor: formatCalories(activity.calories) }]
+      : []),
+  ].filter((c) => c.valor !== SIN_DATO);
+
   const card = (
     <article
       className={cn(
@@ -155,92 +192,62 @@ export function ActivityCard({
         "transition-colors duration-200 hover:border-[color:var(--color-fg-subtle)]",
       )}
     >
-      {/* Header: chip + nombre + hora + sparkline */}
+      {/* Cabecera: el icono en el color de la disciplina, el nombre y, debajo,
+          la hora y el tipo si aporta algo. La disciplina NO se repite en un
+          chip: la dicen el icono y casi siempre el propio nombre. */}
       <header className="flex items-start gap-3">
-        <div
+        <SportIcon
+          discipline={discipline}
           className={cn(
-            "flex size-9 shrink-0 items-center justify-center",
+            "mt-0.5 size-5 shrink-0",
+            discipline ? SPORT_COLOR[discipline] : "text-[color:var(--color-fg-muted)]",
           )}
           aria-hidden
-        >
-          <SportIcon
-            discipline={discipline}
-            className={cn(
-              "size-5",
-              discipline ? SPORT_COLOR[discipline] : "text-[color:var(--color-fg-muted)]",
-            )}
-          />
-        </div>
+        />
         <div className="flex min-w-0 flex-1 flex-col">
-          <div className="flex items-center gap-2">
-            <Badge tone="default">{sportLabel(activity.sport_type)}</Badge>
-            {!activity.sin_hora && (
-              <time className="text-xs text-[color:var(--color-fg-subtle)]">
-                {new Date(activity.start_date_local).toLocaleTimeString("es-ES", {
-                  hour: "2-digit",
-                  minute: "2-digit",
-                })}
-              </time>
-            )}
-          </div>
           <h3 className="truncate text-base font-semibold text-[color:var(--color-fg)]">
-            {activity.name ?? "Actividad sin nombre"}
+            {activity.name ?? sportLabel(activity.sport_type)}
           </h3>
+          {(hora || tipo) && (
+            <p className="text-xs text-[color:var(--color-fg-subtle)]">
+              {hora && <time className="tabular-nums">{hora}</time>}
+              {hora && tipo && " · "}
+              {tipo}
+            </p>
+          )}
         </div>
         {showSparkline && sparkline && <Sparkline data={sparkline} />}
       </header>
 
       {/* Cifras: el mismo bloque que el detalle (components/ui/cifra-clave.tsx),
           en compacto y sin marco propio — ya va dentro de la tarjeta. */}
-      <CifrasClave sinMarco compacta fluida aria-label="Cifras de la actividad">
-        <CifraClave etiqueta="Distancia" valor={formatDistance(activity.distance_m, discipline)} />
-        <CifraClave etiqueta="Tiempo" valor={formatDuration(activity.moving_time_s)} />
-        <CifraClave
-          etiqueta={intensityLabel(discipline)}
-          valor={formatIntensity(activity.average_speed_ms, discipline)}
-        />
-        <CifraClave etiqueta="Desnivel" valor={formatElevation(activity.total_elevation_gain)} />
-        {activity.has_heartrate && (
-          <>
-            <CifraClave etiqueta="FC media" valor={formatHR(activity.average_heartrate)} />
-            <CifraClave etiqueta="FC máx" valor={formatHR(activity.max_heartrate)} />
-          </>
-        )}
-        {showPower && (
-          <>
-            <CifraClave etiqueta="Potencia" valor={formatPower(activity.average_watts)} />
-            <CifraClave etiqueta="Pot. máx" valor={formatPower(activity.max_watts)} />
-          </>
-        )}
-        {activity.calories != null && (
-          <CifraClave etiqueta="Calorías" valor={formatCalories(activity.calories)} />
-        )}
-      </CifrasClave>
+      {cifras.length > 0 && (
+        <CifrasClave sinMarco compacta fluida aria-label="Cifras de la actividad">
+          {cifras.map((c) => (
+            <CifraClave key={c.etiqueta} etiqueta={c.etiqueta} valor={c.valor} />
+          ))}
+        </CifrasClave>
+      )}
 
-      {/* Footer: de dónde llega (discreto) + emparejamiento manual */}
-      <footer
-        className="flex items-center justify-between gap-2"
-        onClick={(e) => {
-          // The card may be inside a <Link>; stop the bubble so opening the
-          // modal doesn't navigate to the activity detail.
-          e.preventDefault();
-          e.stopPropagation();
-        }}
-      >
-        <span className="truncate text-[11px] text-[color:var(--color-fg-subtle)]">
-          {activity.fuentes && activity.fuentes.length > 0
-            ? `Vía ${etiquetaOrigen({ fuentes: activity.fuentes, origen: activity.origen ?? null })}`
-            : null}
-        </span>
-        {sePuedeEmparejar && (
+      {/* De dónde llega ya no se repite en cada tarjeta: lo dice el detalle. */}
+      {sePuedeEmparejar && (
+        <footer
+          className="flex items-center justify-end gap-2"
+          onClick={(e) => {
+            // The card may be inside a <Link>; stop the bubble so opening the
+            // modal doesn't navigate to the activity detail.
+            e.preventDefault();
+            e.stopPropagation();
+          }}
+        >
           <PairModal
             activityId={activity.id}
             activityDateIso={activity.start_date_local}
             currentAssignmentId={activity.matched_assignment_id ?? null}
             isManual={!!activity.manual_pair}
           />
-        )}
-      </footer>
+        </footer>
+      )}
     </article>
   );
 

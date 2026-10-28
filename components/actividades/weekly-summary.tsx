@@ -76,14 +76,12 @@ export function WeeklySummary({
     month: "short",
   })}`;
 
+  // Una línea, sin caja. Hasta el 28-oct era una tarjeta discontinua cuyo
+  // `pt-4` perdía contra el `sm:pt-0` de `CardContent`: en escritorio el texto
+  // quedaba pegado al borde de arriba y la caja parecía cortada.
   if (totalCount === 0) {
     return (
-      <Card className="border-dashed">
-        <CardContent className="p-4 pt-4 text-sm text-[color:var(--color-fg-muted)]">
-          Aún no tienes actividades esta semana. Cuando tu reloj suba alguna a
-          intervals.icu, aparecerá aquí.
-        </CardContent>
-      </Card>
+      <p className="text-sm text-[color:var(--color-fg-muted)]">Esta semana, 0 actividades.</p>
     );
   }
 

@@ -1,11 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { Link2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 
+/**
+ * «Volver a emparejar», en la cabecera de Actividades: una acción de
+ * mantenimiento que casi nunca hace falta, así que va como terciario discreto
+ * (texto subrayado, sin icono ni borde) y no compite con «Traer ahora».
+ */
 export function RepairButton() {
   const [loading, setLoading] = useState(false);
 
@@ -44,12 +48,12 @@ export function RepairButton() {
   return (
     <Button
       type="button"
-      variant="outline"
+      variant="tertiary"
       size="sm"
       loading={loading}
       onClick={onClick}
+      className="text-[color:var(--color-fg-muted)]"
     >
-      <Link2 className="size-4" aria-hidden />
       Volver a emparejar
     </Button>
   );

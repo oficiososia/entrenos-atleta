@@ -54,12 +54,20 @@ describe("PicosDelAtleta", () => {
     expect(html).toContain("Temporada actual");
   });
 
-  it("sin datos en el periodo, un texto corto y ninguna gráfica", () => {
+  it("sin datos en el periodo, una tarjeta de líneas «—» y ninguna gráfica", () => {
     const html = pintar({ inicial: "90d" });
-    expect(html).toContain("Sin salidas con potencia en este periodo.");
-    expect(html).toContain("Sin carreras con ritmo en este periodo.");
+    expect(html).toContain("Potencia en bici");
+    expect(html).toContain("Ritmo en carrera");
+    expect(html.match(/<dt/g)).toHaveLength(2);
     expect(html).not.toContain('data-testid="picos-de-potencia"');
     expect(html).not.toMatch(/persiste|intervals\.icu/);
+  });
+
+  it("sin nada en todo el histórico, ni selector de periodo", () => {
+    const vacio = periodo(null, null);
+    const html = pintar({ porPeriodo: { todo: vacio, temporada: vacio, "90d": vacio } });
+    expect(html).not.toContain('role="tablist"');
+    expect(html).not.toContain("uppercase");
   });
 
   it("solo la disciplina que toca", () => {

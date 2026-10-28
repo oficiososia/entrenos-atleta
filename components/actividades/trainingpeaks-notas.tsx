@@ -1,5 +1,3 @@
-import { Info } from "lucide-react";
-
 import { Card } from "@/components/ui/card";
 
 /**
@@ -48,7 +46,7 @@ export function NotasDeTrainingPeaksCard({ notas }: { notas: NotasDeTrainingPeak
         <dl className="grid grid-cols-2 gap-3 sm:max-w-sm">
           {notas.rpe != null && (
             <div className="flex flex-col gap-0.5">
-              <dt className="text-[10px] font-medium uppercase tracking-wide text-[color:var(--color-fg-muted)]">
+              <dt className="text-[length:var(--fs-3)] text-[color:var(--color-fg-subtle)]">
                 Esfuerzo percibido (RPE)
               </dt>
               <dd className="text-2xl font-semibold text-[color:var(--color-fg)]">
@@ -58,7 +56,7 @@ export function NotasDeTrainingPeaksCard({ notas }: { notas: NotasDeTrainingPeak
           )}
           {notas.sensacion != null && (
             <div className="flex flex-col gap-0.5">
-              <dt className="text-[10px] font-medium uppercase tracking-wide text-[color:var(--color-fg-muted)]">
+              <dt className="text-[length:var(--fs-3)] text-[color:var(--color-fg-subtle)]">
                 Cómo te sentiste
               </dt>
               <dd className="text-2xl font-semibold text-[color:var(--color-fg)]">
@@ -102,15 +100,8 @@ export function NotasDeTrainingPeaksCard({ notas }: { notas: NotasDeTrainingPeak
  */
 export function AvisoSoloTrainingPeaks() {
   return (
-    <aside
-      role="note"
-      className="flex items-start gap-3 rounded-xl border border-dashed border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-4 py-3 text-sm text-[color:var(--color-fg-muted)]"
-    >
-      <Info className="mt-0.5 size-4 shrink-0 text-[color:var(--color-fg-subtle)]" aria-hidden />
-      <p>
-        Esta sesión llega solo desde TrainingPeaks, que trae el resumen (tiempo, distancia, pulso y potencia medios)
-        pero no la hora, ni la gráfica, ni las zonas, ni las vueltas, ni el mapa. Por eso aquí no hay nada de eso.
-      </p>
-    </aside>
+    <p role="note" className="text-sm text-[color:var(--color-fg-muted)]">
+      Sin gráfica ni mapa: TrainingPeaks solo envía el resumen.
+    </p>
   );
 }

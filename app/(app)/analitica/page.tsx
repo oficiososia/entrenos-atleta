@@ -1,6 +1,5 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { Activity } from "lucide-react";
 
 import { requireAthlete } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -8,7 +7,6 @@ import { leerActividades } from "@/lib/actividades/leer";
 import { Page } from "@/components/layout/layouts";
 import { Card, CardContent } from "@/components/ui/card";
 import chartStyles from "@/components/actividades/actividades.module.css";
-import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   getZonesAggregateForAthlete,
@@ -179,13 +177,9 @@ async function PicosSection({
 
   if (!lectura.ok) {
     return (
-      <Card className="mb-6">
-        <CardContent className="p-4 sm:p-5">
-          <p role="alert" className="text-sm text-[color:var(--color-danger-text)]">
-            No se pudieron leer tus curvas. Prueba a recargar.
-          </p>
-        </CardContent>
-      </Card>
+      <p role="alert" className="mb-6 text-sm text-[color:var(--color-danger-text)]">
+        No se pudieron leer tus curvas. Prueba a recargar.
+      </p>
     );
   }
 
@@ -379,14 +373,9 @@ export default async function AnaliticaPage({
      */
     <Page>
       <header className="mb-6">
-        <div>
-          <h1 className="text-[length:var(--fs-8)] font-bold leading-tight tracking-[-0.025em] text-[color:var(--color-fg)]">
+        <h1 className="text-[length:var(--fs-8)] font-bold leading-tight tracking-[-0.025em] text-[color:var(--color-fg)]">
             Analítica
-          </h1>
-          <p className="mt-1.5 text-[length:var(--fs-4)] text-[color:var(--color-fg-muted)]">
-            Lo que llevas, cómo lo repartes y tus mejores marcas.
-          </p>
-        </div>
+        </h1>
       </header>
 
       {/* Totales — todo el histórico, así que difiere en Suspense */}
@@ -404,52 +393,36 @@ export default async function AnaliticaPage({
           <ZonesAggregateControls current={{ range, metric, sport }} />
         </div>
 
-        <Card>
-          <CardContent className="p-4 sm:p-5">
-            {notice && (
-              <p className="mb-4 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-400">
-                {notice}
+        {/* Los vacíos, en una línea gris sin caja ni icono; la tarjeta solo
+            cuando hay gráfica que enseñar. */}
+        {notice ? (
+          <p className="text-sm text-[color:var(--color-fg-muted)]">{notice}</p>
+        ) : !data ? (
+          <p role="alert" className="text-sm text-[color:var(--color-danger-text)]">
+            No se pudo leer tu tiempo en zonas. Prueba a recargar.
+          </p>
+        ) : data.activitiesIncluded === 0 ? (
+          neverSynced ? (
+            <p className="text-sm text-[color:var(--color-fg-muted)]">
+              Todavía no ha llegado ninguna actividad.{" "}
+              <Link href="/integraciones" className="text-[color:var(--color-fg)] underline underline-offset-4">
+                Conectar mi reloj
+              </Link>
+            </p>
+          ) : (
+            <p className="text-sm text-[color:var(--color-fg-muted)]">Sin datos para esta selección.</p>
+          )
+        ) : (
+          <Card>
+            <CardContent className="p-4 sm:p-5">
+              <ZonesAggregateChart data={data} metric={metric as ZoneMetric} />
+              <p className="mt-4 text-[length:var(--fs-2)] text-[color:var(--color-fg-subtle)]">
+                Calculado sobre {data.activitiesIncluded}{" "}
+                {data.activitiesIncluded === 1 ? "actividad" : "actividades"}.
               </p>
-            )}
-            {!data ? (
-              <p role="alert" className="text-sm text-[color:var(--color-danger-text)]">
-                No se pudo leer tu tiempo en zonas. Prueba a recargar.
-              </p>
-            ) : data.activitiesIncluded === 0 ? (
-              neverSynced ? (
-                <EmptyState
-                  className="border-0 py-6"
-                  icon={<Activity className="size-6" aria-hidden />}
-                  title="Todavía no hay actividades sincronizadas"
-                  description="Esto no depende del periodo, la métrica o el deporte elegidos: todavía no ha llegado ninguna actividad a tu cuenta."
-                  action={
-                    <Link
-                      href="/integraciones"
-                      className="inline-flex min-h-11 items-center justify-center rounded-md border border-[color:var(--color-border)] px-4 text-sm font-medium text-[color:var(--color-fg)] transition-colors duration-150 hover:bg-[color:var(--color-surface-2)]"
-                    >
-                      Conectar mi reloj
-                    </Link>
-                  }
-                />
-              ) : (
-                <EmptyState
-                  className="border-0 py-6"
-                  icon={<Activity className="size-6" aria-hidden />}
-                  title="Sin datos para esta selección"
-                  description="Prueba con otro periodo, métrica o deporte."
-                />
-              )
-            ) : (
-              <>
-                <ZonesAggregateChart data={data} metric={metric as ZoneMetric} />
-                <p className="mt-4 text-[11px] text-[color:var(--color-fg-subtle)]">
-                  Calculado sobre {data.activitiesIncluded}{" "}
-                  {data.activitiesIncluded === 1 ? "actividad" : "actividades"}.
-                </p>
-              </>
-            )}
-          </CardContent>
-        </Card>
+            </CardContent>
+          </Card>
+        )}
       </section>
 
       {/* Curvas de picos + modelo: el histórico entero, diferido en Suspense */}

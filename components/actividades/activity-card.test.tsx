@@ -67,12 +67,28 @@ describe("ActivityCard — la hora", () => {
     expect(out).not.toMatch(/\d{1,2}:\d{2}/);
   });
 
-  it("dice de dónde llega: TrainingPeaks", () => {
+  it("no repite de dónde llega en cada tarjeta (lo dice el detalle)", () => {
     const out = html(
       tarjeta({ id: ID_TP, sin_hora: true, fuentes: ["trainingpeaks"], origen: "TRAININGPEAKS" }),
     );
 
-    expect(out).toContain("Vía TrainingPeaks");
+    expect(out).not.toContain("Vía");
+  });
+});
+
+describe("ActivityCard — nada repetido ni vacío", () => {
+  it("las cifras sin dato no se pintan", () => {
+    const out = html(tarjeta({ total_elevation_gain: null }));
+
+    expect(out).toContain("Distancia");
+    expect(out).not.toContain("Desnivel");
+    expect(out).not.toContain("—");
+  });
+
+  it("la disciplina no se repite en un chip", () => {
+    const out = html(tarjeta({ name: "Bici 1h30 Z2" }));
+
+    expect(out.match(/Bici/g)).toHaveLength(1);
   });
 });
 
@@ -95,6 +111,5 @@ describe("ActivityCard — emparejar con el plan", () => {
 
     expect(out).toContain('data-emparejar="i999"');
     expect(out).toContain("08:30");
-    expect(out).toContain("Vía intervals.icu (Garmin) + TrainingPeaks");
   });
 });

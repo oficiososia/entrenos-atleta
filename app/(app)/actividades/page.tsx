@@ -1,11 +1,8 @@
 import Link from "next/link";
-import { Activity } from "lucide-react";
-import { iconoNexo, type ComponenteIcono } from "@/components/ui/icon";
 
 import { getCurrentAthlete } from "@/lib/auth";
 import { Page } from "@/components/layout/layouts";
 import { Card, CardContent } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/empty-state";
 import { cn } from "@/lib/utils";
 import { sportToDiscipline } from "@/lib/actividades/discipline";
 import { SportIcon } from "@/components/icons/sport";
@@ -36,14 +33,16 @@ function groupByDay<T extends { start_date_local: string }>(items: T[]) {
   return Array.from(map.entries()).sort(([a], [b]) => b.localeCompare(a));
 }
 
+/** «Jueves, 22 de octubre»: en caja normal, con la inicial en mayúscula. */
 function formatGroupDate(iso: string): string {
   const [y, m, d] = iso.split("-").map(Number);
-  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("es-ES", {
+  const texto = new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("es-ES", {
     weekday: "long",
     day: "numeric",
     month: "long",
     timeZone: "UTC",
   });
+  return texto.charAt(0).toUpperCase() + texto.slice(1);
 }
 
 type SportFilter = "all" | "run" | "ride" | "swim";
@@ -52,12 +51,11 @@ const SPORT_FILTERS: Array<{
   key: SportFilter;
   label: string;
   discipline: DisciplineCode | null;
-  icon: ComponenteIcono | null;
 }> = [
-  { key: "all", label: "Todos", discipline: null, icon: null },
-  { key: "run", label: "Carrera", discipline: "carrera", icon: iconoNexo("carrera") },
-  { key: "ride", label: "Ciclismo", discipline: "ciclismo", icon: iconoNexo("ciclismo") },
-  { key: "swim", label: "Natación", discipline: "natacion", icon: iconoNexo("natacion") },
+  { key: "all", label: "Todos", discipline: null },
+  { key: "run", label: "Carrera", discipline: "carrera" },
+  { key: "ride", label: "Ciclismo", discipline: "ciclismo" },
+  { key: "swim", label: "Natación", discipline: "natacion" },
 ];
 
 function parseSportFilter(value: string | undefined): SportFilter {
@@ -133,6 +131,9 @@ export default async function ActividadesPage({
   const grouped = groupByDay(filteredActivities);
   const sportCounts = countByFilter(activities);
   const activeFilterMeta = SPORT_FILTERS.find((f) => f.key === sportFilter);
+  // La carga solo se enseña si hay algo que dibujar, o si NO se pudo leer (eso
+  // se dice). Sin carga, ni título ni caja con «Sin datos» dentro.
+  const hayCarga = pmc.estado === "error" || pmc.historical.length > 0;
   // Sin intervals.icu no hay de dónde traer: el vacío de abajo ya lleva a
   // Integraciones.
   const conIcu = deriveIntervalsIcuStatus(athlete?.intervals_icu_athlete_id).configured;
@@ -168,159 +169,108 @@ export default async function ActividadesPage({
         <WeeklySummary activities={activities} />
       </div>
 
-          <section className="mb-6">
-            <h2 className="mb-3 text-[length:var(--fs-5)] font-semibold text-[color:var(--color-fg)]">
-              PMC 90 días + proyección 60 días
-            </h2>
-            {/* EXTRA no pedido en los 5 fallos, mismo patrón que el nº5 de
-                «Hoy» — se anota aparte en el informe. `PmcChart` ya se capa a
-                sí mismo a 760px (`styles.grafica` en `pmc-chart.tsx`), pero
-                esta `<Card>` cuelga suelta bajo `<Page>` sin `<Deck>` ni
-                `<MainAside>`: sin este tope se estira a los 1336px del
-                lienzo con el dibujo pegado a la izquierda y ~536px de tarjeta
-                vacía a la derecha — el mismo «dos tercios vacíos» que el
-                fallo 5 mide en la mini-PMC de Hoy, aquí en la PMC completa.
-                El +40px compensa el `p-4 sm:p-5` de `CardContent` para que el
-                DIBUJO siga llegando a sus 760px llenos y no se quede 40px
-                corto por culpa del propio relleno de la tarjeta — mismo
-                cálculo que ya usa `.partidoCurva` en `actividades.module.css`. */}
-            <Card className="max-w-[calc(var(--layout-chart-max)+40px)]">
-              <CardContent className="p-4 sm:p-5">
-                {/* Con su estado: una previsión que no se pudo leer se dice
-                    («Previsión no disponible»), no se dibuja vacía. */}
-                <PmcYPrevision pmc={pmc} lesiones={lesiones} />
-              </CardContent>
-            </Card>
-          </section>
+      {hayCarga && (
+        <section className="mb-6">
+          <h2 className="mb-3 text-[length:var(--fs-5)] font-semibold text-[color:var(--color-fg)]">
+            Carga
+          </h2>
+          {/* El +40px compensa el relleno de `CardContent`: el dibujo de la PMC
+              se capa a sí mismo a 760px (`pmc-chart.tsx`) y así llega lleno. */}
+          <Card className="max-w-[calc(var(--layout-chart-max)+40px)]">
+            <CardContent className="p-4 sm:p-5">
+              {/* Con su estado: una previsión que no se pudo leer se dice
+                  («Previsión no disponible»), no se dibuja vacía. */}
+              <PmcYPrevision pmc={pmc} lesiones={lesiones} />
+            </CardContent>
+          </Card>
+        </section>
+      )}
 
-          <section>
-            <h2 className="mb-3 text-[length:var(--fs-5)] font-semibold text-[color:var(--color-fg)]">
-              Actividades recientes
-            </h2>
+      <section>
+        <h2 className="mb-3 text-[length:var(--fs-5)] font-semibold text-[color:var(--color-fg)]">
+          Actividades recientes
+        </h2>
 
-            {/* El `-mx-4 px-4` es el truco de siempre para que una tira que
-                scrollea horizontalmente sangre hasta el borde de la pantalla en
-                vez de cortarse en el margen: se sale 16px por cada lado y los
-                devuelve como relleno interno, así la última ficha se ve asomar.
-
-                El problema es que 16px era el relleno del lienzo cuando el
-                lienzo SIEMPRE tenía 16px. Con `<Page>` son 16 en teléfono, 24 a
-                partir de 640 y 32 a partir de 1024, así que a esos dos anchos
-                la tira se salía menos de lo que el lienzo sangra y las fichas
-                caían dentro del canalón, desalineadas respecto a todo lo demás
-                de la página. Cada escalón devuelve ahora su propio número
-                (mx-6 = 24, mx-8 = 32) y la tira vuelve a cuadrar.
-
-                El `overflow-x-auto` se queda: de 640 para arriba las cinco
-                fichas caben de sobra y no llega a disparar nunca —es peso
-                muerto, pero inofensivo—, y por debajo es lo que hace que se
-                pueda arrastrar la tira con el pulgar. */}
-            <div
-              className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-              role="tablist"
-              aria-label="Filtrar por deporte"
-            >
-              {SPORT_FILTERS.map((f) => {
-                const active = f.key === sportFilter;
-                const count = sportCounts[f.key];
-                return (
-                  /* Píldoras de filtro — mismo espíritu que el ChipGroup de
-                     /analitica (no "tochos" de botón), pero AQUÍ no vale el
-                     truco del `::after` de `pair-modal.tsx`: esta fila es
-                     `overflow-x-auto` para poder arrastrarla con el pulgar, y
-                     el CSS del propio scroll lo impide — cuando un eje del
-                     overflow no es `visible`, la spec obliga al OTRO eje
-                     (aquí el vertical, que nunca se toca) a computarse como
-                     `auto`, no `visible`. Medido: el `::after` sí crecía en
-                     el CSSOM (48px/44px "efectivos") pero el contenedor lo
-                     RECORTABA — `elementFromPoint` fallaba en el borde en
-                     los tres anchos. Por eso aquí sí se sube la píldora de
-                     verdad (opción a), como `<Button size="sm">`: `min-h-11`
-                     hasta `lg:`, y en vez de `sm:min-h-[36px]` (el corte
-                     viejo, antes del rediseño por anchos) pasa a
-                     `lg:min-h-9` — 36px en escritorio, IGUAL que hoy; nada
-                     cambia a partir de 1024px. */
-                  <Link
-                    key={f.key}
-                    href={f.key === "all" ? "/actividades" : `/actividades?sport=${f.key}`}
-                    scroll={false}
-                    role="tab"
-                    aria-selected={active}
+        {/* Los filtros saltan de línea en vez de cortarse: con la tira que
+            se arrastraba, en el móvil «Natación» quedaba fuera sin pista de
+            que hubiera más. 44 px de alto hasta `lg:` y 36 en escritorio. */}
+        {activities.length > 0 && (
+          <div className="mb-4 flex flex-wrap gap-2" role="tablist" aria-label="Filtrar por deporte">
+            {SPORT_FILTERS.map((f) => {
+              const active = f.key === sportFilter;
+              const count = sportCounts[f.key];
+              return (
+                <Link
+                  key={f.key}
+                  href={f.key === "all" ? "/actividades" : `/actividades?sport=${f.key}`}
+                  scroll={false}
+                  role="tab"
+                  aria-selected={active}
+                  className={cn(
+                    "inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3.5 min-h-11 lg:min-h-9 text-sm font-medium",
+                    "transition-colors duration-150",
+                    active
+                      ? "bg-[color:var(--color-brand-solid)] text-[color:var(--color-brand-fg)]"
+                      : "bg-[color:var(--color-surface-2)] text-[color:var(--color-fg-muted)] hover:text-[color:var(--color-fg)]",
+                  )}
+                >
+                  {f.discipline && (
+                    <SportIcon discipline={f.discipline} className="size-4" aria-hidden />
+                  )}
+                  <span>{f.label}</span>
+                  {/* En la elegida, la tinta de su fondo (antes iba en
+                      `--color-brand`, el mismo color que el relleno: el
+                      número de «Todos» no se veía). */}
+                  <span
                     className={cn(
-                      "inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3.5 min-h-11 lg:min-h-9 text-sm font-medium",
-                      "transition-colors duration-150",
-                      active
-                        ? "bg-[color:var(--color-brand-solid)] text-[color:var(--color-brand-fg)]"
-                        : "bg-[color:var(--color-surface-2)] text-[color:var(--color-fg-muted)] hover:text-[color:var(--color-fg)]",
+                      "text-xs tabular-nums",
+                      active ? "opacity-70" : "text-[color:var(--color-fg-subtle)]",
                     )}
                   >
-                    {f.discipline && (
-                      <SportIcon
-                        discipline={f.discipline}
-                        className="size-4"
-                        aria-hidden
-                      />
-                    )}
-                    <span>{f.label}</span>
-                    <span
-                      className={cn(
-                        "text-xs",
-                        active
-                          ? "text-[color:var(--color-brand)]/70"
-                          : "text-[color:var(--color-fg-subtle)]",
-                      )}
-                    >
-                      ({count})
-                    </span>
-                  </Link>
-                );
-              })}
-            </div>
+                    {count}
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
+        )}
 
-            {grouped.length === 0 ? (
-              activities.length === 0 ? (
-                <EmptyState
-                  icon={<Activity className="size-6" aria-hidden />}
-                  title="Sin actividades todavía"
-                  description="Conecta tu reloj con intervals.icu y tus entrenos aparecerán aquí."
-                  action={
-                    <Link
-                      href="/integraciones"
-                      className="inline-flex min-h-11 items-center justify-center rounded-md border border-[color:var(--color-border)] px-4 text-sm font-medium text-[color:var(--color-fg)] transition-colors duration-150 hover:bg-[color:var(--color-surface-2)]"
-                    >
-                      Conectar mi reloj
-                    </Link>
-                  }
-                />
-              ) : (
-                <EmptyState
-                  icon={(() => { const I = activeFilterMeta?.icon ?? Activity; return <I className="size-6" aria-hidden />; })()}
-                  title="Sin actividades en este deporte"
-                  description="Prueba con otro filtro."
-                />
-              )
-            ) : (
-              <ul className="flex flex-col gap-6">
-                {grouped.map(([day, items]) => (
-                  <li key={day} className="flex flex-col gap-2">
-                    <h3 className="text-[length:var(--fs-1)] font-semibold uppercase tracking-[0.06em] text-[color:var(--color-fg-subtle)]">
-                      {formatGroupDate(day)}
-                    </h3>
-                    <ul className="flex flex-col gap-2">
-                      {items.map((a) => (
-                        <li key={a.id}>
-                          <ActivityCard
-                            activity={a}
-                            href={`/actividades/${a.id}`}
-                          />
-                        </li>
-                      ))}
-                    </ul>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
+        {/* Vacíos en una línea, sin caja ni icono. */}
+        {grouped.length === 0 ? (
+          activities.length === 0 ? (
+            <p className="text-sm text-[color:var(--color-fg-muted)]">
+              Sin actividades todavía.{" "}
+              <Link
+                href="/integraciones"
+                className="text-[color:var(--color-fg)] underline underline-offset-4"
+              >
+                Conectar mi reloj
+              </Link>
+            </p>
+          ) : (
+            <p className="text-sm text-[color:var(--color-fg-muted)]">
+              Sin actividades de {activeFilterMeta?.label.toLowerCase() ?? "este deporte"}.
+            </p>
+          )
+        ) : (
+          <ul className="flex flex-col gap-6">
+            {grouped.map(([day, items]) => (
+              <li key={day} className="flex flex-col gap-2">
+                <h3 className="text-[length:var(--fs-3)] font-semibold text-[color:var(--color-fg-muted)]">
+                  {formatGroupDate(day)}
+                </h3>
+                <ul className="flex flex-col gap-2">
+                  {items.map((a) => (
+                    <li key={a.id}>
+                      <ActivityCard activity={a} href={`/actividades/${a.id}`} />
+                    </li>
+                  ))}
+                </ul>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </Page>
   );
 }

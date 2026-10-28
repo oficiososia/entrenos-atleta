@@ -159,7 +159,7 @@ describe("detalle de una actividad que solo llega por TrainingPeaks", () => {
 
     const out = await pintar(ID_TP);
 
-    expect(out).toContain("Esta sesión llega solo desde TrainingPeaks");
+    expect(out).toContain("Sin gráfica ni mapa: TrainingPeaks solo envía el resumen.");
     for (const pieza of ["grafica", "zonas", "recorrido", "intervalos", "mapa"]) {
       expect(out).not.toContain(`data-pieza="${pieza}"`);
     }
@@ -185,7 +185,7 @@ describe("detalle de una actividad que solo llega por TrainingPeaks", () => {
     const out = await pintar(ID_TP);
 
     expect(out).not.toContain("Notas de TrainingPeaks");
-    expect(out).toContain("Esta sesión llega solo desde TrainingPeaks");
+    expect(out).toContain("Sin gráfica ni mapa: TrainingPeaks solo envía el resumen.");
   });
 });
 
@@ -222,7 +222,7 @@ describe("detalle de una actividad de intervals.icu", () => {
     expect(out).toContain("Vía intervals.icu (Garmin) + TrainingPeaks");
     expect(out).toContain("Las piernas respondieron hasta el final.");
     expect(out).toMatch(/\d{1,2}:\d{2}/);
-    expect(out).not.toContain("Esta sesión llega solo desde TrainingPeaks");
+    expect(out).not.toContain("Sin gráfica ni mapa: TrainingPeaks solo envía el resumen.");
   });
 
   it("pedida por el id de TrainingPeaks, redirige al id de intervals.icu: la actividad es una", async () => {

@@ -1,10 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Sigma } from "lucide-react";
-
 import { SPORT_COLOR, SportIcon } from "@/components/icons/sport";
-import { EmptyState } from "@/components/ui/empty-state";
 import { SelectorSegmentado } from "@/components/ui/selector-segmentado";
 import { DISCIPLINE_META } from "@/lib/actividades/discipline";
 import {
@@ -22,8 +19,12 @@ import { cn } from "@/lib/utils";
 
 /**
  * Los totales del atleta por deporte: UN periodo a la vista (4 semanas · Este
- * año · Siempre) y una tabla con una fila por deporte —la distancia grande, el
- * tiempo y las sesiones debajo— y el total de tiempo y sesiones al pie.
+ * año · Siempre) y una tabla con una fila por deporte y columnas alineadas
+ * —Tiempo · Distancia · Sesiones, y el desnivel desde 640 px—, con el total al
+ * pie. Los vacíos, en una línea gris.
+ *
+ * 28-oct-2026: antes cada fila apilaba la distancia grande sobre «tiempo ·
+ * sesiones» en pequeño, y las cifras de filas vecinas no caían unas bajo otras.
  *
  * 26-oct-2026: antes eran tres tarjetas dentro de una tarjeta con las tres
  * columnas de periodo a la vez; con el histórico corto las tres repetían los
@@ -40,29 +41,22 @@ function fechaLarga(dia: string): string {
   });
 }
 
-const sesiones = (n: number) => `${formatTotalCount(n)} ${n === 1 ? "sesión" : "sesiones"}`;
+/** Relleno de cada celda: 16 px a los lados de la tabla, 12 entre columnas. */
+const CELDA = "py-3 pl-3 first:pl-4 last:pr-4";
 
 export function TotalsByDiscipline({ result }: { result: AthleteTotalsResult }) {
   const [periodo, setPeriodo] = useState<TotalsPeriod>("recent");
 
   if (result.state === "unavailable") {
     return (
-      <EmptyState
-        icon={<Sigma className="size-6" aria-hidden />}
-        title="Totales no disponibles"
-        description="No hemos podido leer tus actividades ahora mismo. Vuelve a intentarlo en unos minutos."
-      />
+      <p role="alert" className="text-sm text-[color:var(--color-fg-muted)]">
+        No hemos podido leer tus totales. Prueba a recargar.
+      </p>
     );
   }
 
   if (result.state === "empty") {
-    return (
-      <EmptyState
-        icon={<Sigma className="size-6" aria-hidden />}
-        title="Sin actividades todavía"
-        description="Cuando lleguen tus entrenos desde intervals.icu, aquí verás lo que llevas en cada deporte."
-      />
-    );
+    return <p className="text-sm text-[color:var(--color-fg-muted)]">Sin actividades todavía.</p>;
   }
 
   const { totals } = result;
@@ -87,39 +81,59 @@ export function TotalsByDiscipline({ result }: { result: AthleteTotalsResult }) 
         aria-labelledby={`totales-tab-${periodo}`}
         className="aparecer overflow-hidden rounded-xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)]"
       >
-        <ul className="[&>*+*]:border-t [&>*+*]:border-[color:var(--color-border-subtle)]">
-          {filas.map(({ d, t }) => (
-            <li key={d.discipline} className="flex min-h-14 items-center gap-3 px-4 py-3">
-              <SportIcon
-                discipline={d.discipline}
-                className={cn("size-[18px] shrink-0", SPORT_COLOR[d.discipline])}
-                aria-hidden
-              />
-              <span className="min-w-0 flex-1 text-[length:var(--fs-4)] font-medium text-[color:var(--color-fg)]">
-                {DISCIPLINE_META[d.discipline].label}
-              </span>
-              <span className="flex flex-col items-end">
-                <span className="text-[length:var(--fs-5)] font-semibold text-[color:var(--color-fg)]">
+        <table className="w-full border-collapse text-[length:var(--fs-4)]">
+          <caption className="sr-only">Totales por disciplina</caption>
+          <thead>
+            <tr className="text-[length:var(--fs-3)] text-[color:var(--color-fg-subtle)]">
+              <th scope="col" className={cn(CELDA, "text-left font-normal")}>
+                <span className="sr-only">Disciplina</span>
+              </th>
+              <th scope="col" className={cn(CELDA, "text-right font-normal")}>Tiempo</th>
+              <th scope="col" className={cn(CELDA, "text-right font-normal")}>Distancia</th>
+              <th scope="col" className={cn(CELDA, "text-right font-normal max-sm:pr-4")}>Sesiones</th>
+              <th scope="col" className={cn(CELDA, "text-right font-normal max-sm:hidden")}>Desnivel</th>
+            </tr>
+          </thead>
+          <tbody>
+            {filas.map(({ d, t }) => (
+              <tr key={d.discipline} className="border-t border-[color:var(--color-border-subtle)]">
+                <th scope="row" className={cn(CELDA, "text-left font-medium text-[color:var(--color-fg)]")}>
+                  <span className="flex items-center gap-2">
+                    <SportIcon
+                      discipline={d.discipline}
+                      className={cn("size-[18px] shrink-0", SPORT_COLOR[d.discipline])}
+                      aria-hidden
+                    />
+                    {DISCIPLINE_META[d.discipline].label}
+                  </span>
+                </th>
+                <td className={cn(CELDA, "text-right whitespace-nowrap text-[color:var(--color-fg)]")}>
+                  {formatTotalDuration(t.movingTimeS)}
+                </td>
+                <td className={cn(CELDA, "text-right whitespace-nowrap font-semibold text-[color:var(--color-fg)]")}>
                   {formatTotalDistance(t.distanceM)}
-                </span>
-                <span className="text-[length:var(--fs-2)] text-[color:var(--color-fg-muted)]">
-                  {formatTotalDuration(t.movingTimeS)} · {sesiones(t.count)}
+                </td>
+                <td className={cn(CELDA, "text-right text-[color:var(--color-fg)] max-sm:pr-4")}>
+                  {formatTotalCount(t.count)}
+                </td>
+                <td className={cn(CELDA, "text-right whitespace-nowrap text-[color:var(--color-fg-muted)] max-sm:hidden")}>
                   {disciplineShowsElevation(d.discipline) && t.elevationGainM != null && t.elevationGainM > 0
-                    ? ` · ${formatTotalElevation(t.elevationGainM)} +`
+                    ? formatTotalElevation(t.elevationGainM)
                     : ""}
-                </span>
-              </span>
-            </li>
-          ))}
-        </ul>
-        <div className="flex items-baseline justify-between gap-3 border-t border-[color:var(--color-border)] bg-[color:var(--color-surface-2)] px-4 py-2.5">
-          <span className="text-[length:var(--fs-2)] font-semibold uppercase tracking-[0.08em] text-[color:var(--color-fg-subtle)]">
-            Total
-          </span>
-          <span className="text-[length:var(--fs-3)] font-medium text-[color:var(--color-fg)]">
-            {formatTotalDuration(tiempo)} · {sesiones(numero)}
-          </span>
-        </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr className="border-t border-[color:var(--color-border)] font-semibold text-[color:var(--color-fg)]">
+              <th scope="row" className={cn(CELDA, "text-left font-semibold")}>Total</th>
+              <td className={cn(CELDA, "text-right whitespace-nowrap")}>{formatTotalDuration(tiempo)}</td>
+              <td className={CELDA} />
+              <td className={cn(CELDA, "text-right max-sm:pr-4")}>{formatTotalCount(numero)}</td>
+              <td className={cn(CELDA, "max-sm:hidden")} />
+            </tr>
+          </tfoot>
+        </table>
       </div>
 
       {periodo === "all" && (

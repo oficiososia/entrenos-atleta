@@ -1,6 +1,5 @@
 import { SPORT_COLOR, SportIcon } from "@/components/icons/sport";
 import { Card } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/empty-state";
 import type { AthleteDisciplineZones } from "@/lib/athlete/zones-queries";
 import { ChipZona } from "@/components/ui/badge";
 import { formatCyclingPower, formatPace } from "@/lib/format";
@@ -34,11 +33,10 @@ interface DisciplineUi {
   name: string;
   /** `id` del input en `physiology-form.tsx` al que salta el enlace del hueco. */
   fieldId: string;
-  /** Qué dato falta, en palabras del atleta. */
-  missingTitle: string;
-  missingBody: string;
+  /** Qué dato falta, en una frase. */
+  missing: string;
   cta: string;
-  /** Cabecera de la columna de valores. */
+  /** Cabecera de la columna de valores (solo para lectores de pantalla). */
   valueHeader: string;
 }
 
@@ -46,27 +44,21 @@ const UI: Record<DisciplineKind, DisciplineUi> = {
   natacion: {
     name: "Natación",
     fieldId: "css_swim",
-    missingTitle: "Aún no sabemos a qué ritmo nadas",
-    missingBody:
-      "Cuando tu entrenador te ponga un Z4 en la piscina, necesitamos tu CSS para decirte a cuánto va ese Z4 por cada 100 m.",
+    missing: "Falta tu CSS para traducir las zonas a ritmo.",
     cta: "Añadir mi CSS",
     valueHeader: "Ritmo",
   },
   ciclismo: {
     name: "Ciclismo",
     fieldId: "ftp_watts",
-    missingTitle: "Aún no sabemos a qué vatios ruedas",
-    missingBody:
-      "Con tu FTP traducimos cada zona a los vatios que marca tu ciclo-computador.",
+    missing: "Falta tu FTP para traducir las zonas a vatios.",
     cta: "Añadir mi FTP",
     valueHeader: "Potencia",
   },
   carrera: {
     name: "Carrera",
     fieldId: "threshold_pace",
-    missingTitle: "Aún no sabemos a qué ritmo corres",
-    missingBody:
-      "Con tu ritmo umbral traducimos cada zona a un ritmo por kilómetro.",
+    missing: "Falta tu ritmo umbral para traducir las zonas.",
     cta: "Añadir mi ritmo umbral",
     valueHeader: "Ritmo",
   },
@@ -113,7 +105,7 @@ function rowsOf(d: AthleteDisciplineZones): Row[] {
 }
 
 /**
- * Resumen del umbral del que salen estas zonas ("umbral 1:10 /100m"). Si
+ * Resumen del umbral del que salen estas zonas ("Umbral 1:10 /100m"). Si
  * sale de su NIVEL —su entrenador aún no le ha fijado uno propio— se dice:
  * es un ancla de catálogo, no una medición suya.
  */
@@ -127,11 +119,11 @@ function thresholdValue(d: AthleteDisciplineZones): string | null {
   switch (d.disciplineKind) {
     case "natacion":
       return d.thresholdPaceSeconds != null
-        ? `umbral ${formatPace(d.thresholdPaceSeconds, "100m")}`
+        ? `Umbral ${formatPace(d.thresholdPaceSeconds, "100m")}`
         : null;
     case "carrera":
       return d.thresholdPaceSeconds != null
-        ? `umbral ${formatPace(d.thresholdPaceSeconds, "km")}`
+        ? `Umbral ${formatPace(d.thresholdPaceSeconds, "km")}`
         : null;
     case "ciclismo": {
       if (d.thresholdCyclingWatts == null) return null;
@@ -163,7 +155,7 @@ export function ZonesTables({
         deportes={disciplines.map((d) => ({
           id: d.disciplineKind,
           nombre: UI[d.disciplineKind].name,
-          contenido: <DisciplineZones discipline={d} />,
+          contenido: <DisciplineZones discipline={d} conSelector={disciplines.length > 1} />,
         }))}
       />
     </section>
@@ -172,8 +164,11 @@ export function ZonesTables({
 
 function DisciplineZones({
   discipline,
+  conSelector,
 }: {
   discipline: AthleteDisciplineZones;
+  /** Hay selector de deporte encima (móvil y tablet): el nombre no se repite. */
+  conSelector: boolean;
 }) {
   const kind = discipline.disciplineKind;
   const ui = UI[kind];
@@ -182,10 +177,17 @@ function DisciplineZones({
 
   return (
     <Card>
-      <div className="flex items-center justify-between gap-3 p-4 pb-3 sm:p-5 sm:pb-3">
-        {/* El icono de la disciplina va SUELTO, en su color de disciplina
-            (que es un dato), sin el cuadradito tintado que llevaba detrás. */}
-        <div className="flex min-w-0 items-center gap-2">
+      {/* El nombre del deporte solo cuando no lo dice ya el selector de
+          encima (desde 1024 van las tres en fila y el selector se va). El
+          umbral se queda siempre: es el dato del que salen las zonas. */}
+      <div
+        className={cn(
+          "flex items-center justify-between gap-3 p-4 pb-3 sm:p-5 sm:pb-3",
+          conSelector && "max-lg:pb-1",
+          conSelector && !summary && "max-lg:hidden",
+        )}
+      >
+        <div className={cn("flex min-w-0 items-center gap-2", conSelector && "max-lg:hidden")}>
           <SportIcon
             discipline={kind}
             className={cn("size-[18px] shrink-0", SPORT_COLOR[kind])}
@@ -196,31 +198,24 @@ function DisciplineZones({
           </h3>
         </div>
         {summary && (
-          <span className="shrink-0 text-[length:var(--fs-2)] text-[color:var(--color-fg-muted)]">
+          <span className="shrink-0 text-[length:var(--fs-3)] text-[color:var(--color-fg-muted)]">
             {summary}
           </span>
         )}
       </div>
 
       {rows.length === 0 ? (
-        <div className="p-4 pt-0 sm:p-5 sm:pt-0">
-          <EmptyState
-            className="px-4 py-6"
-            icon={
-              <SportIcon discipline={kind} className="size-5" aria-hidden />
-            }
-            title={ui.missingTitle}
-            description={ui.missingBody}
-            action={
-              <a
-                href={`#${ui.fieldId}`}
-                className="inline-flex h-11 min-w-11 items-center justify-center rounded-md border border-[color:var(--color-border)] px-4 text-sm font-medium text-[color:var(--color-fg)] transition-colors hover:bg-[color:var(--color-surface-2)] lg:h-9"
-              >
-                {ui.cta}
-              </a>
-            }
-          />
-        </div>
+        <p
+          className={cn(
+            "px-4 pb-4 text-sm text-[color:var(--color-fg-muted)] sm:px-5 sm:pb-5",
+            conSelector && !summary && "max-lg:pt-4 sm:max-lg:pt-5",
+          )}
+        >
+          {ui.missing}{" "}
+          <a href={`#${ui.fieldId}`} className="text-[color:var(--color-fg)] underline underline-offset-4">
+            {ui.cta}
+          </a>
+        </p>
       ) : (
         /* Si algo desborda, scrollea ESTE contenedor — nunca la página.
          *
@@ -239,8 +234,10 @@ function DisciplineZones({
             <caption className="sr-only">
               Zonas de {ui.name.toLowerCase()} con su rango
             </caption>
-            <thead>
-              <tr className="text-[length:var(--fs-1)] uppercase tracking-[0.06em] text-[color:var(--color-fg-subtle)]">
+            {/* Cabecera solo para lectores de pantalla: el chip, el nombre y
+                el rango se explican solos. */}
+            <thead className="sr-only">
+              <tr>
                 <th scope="col" className="pb-1.5 pr-2 text-left font-medium">
                   Zona
                 </th>
@@ -256,7 +253,7 @@ function DisciplineZones({
               {rows.map((r) => (
                 <tr
                   key={r.code}
-                  className="border-t border-[color:var(--color-border-subtle)]"
+                  className="border-t border-[color:var(--color-border-subtle)] first:border-t-0"
                 >
                   <td className="py-2 pr-2 align-middle">
                     <ChipZona zona={r.code} />
