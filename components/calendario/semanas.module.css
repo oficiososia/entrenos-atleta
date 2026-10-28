@@ -104,19 +104,26 @@
   background: var(--disc, var(--data-bar));
 }
 
+/*
+ * La leyenda: UNA fila por disciplina y en columnas (punto · nombre · hecho ·
+ * / plan), para que las cifras caigan unas debajo de otras. Antes era un
+ * `flex-wrap` que partía las filas por donde caía.
+ */
 .leyendaVolumen {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 18px;
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr) auto auto;
+  column-gap: 8px;
+  row-gap: 6px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .leyendaItem {
-  display: inline-flex;
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
   align-items: center;
-  gap: 6px;
   font-size: var(--fs-3);
   color: var(--color-fg-muted);
 }
@@ -124,13 +131,21 @@
 .leyendaPunto {
   width: 8px;
   height: 8px;
-  flex-shrink: 0;
   border-radius: 2px;
   background: var(--disc, var(--color-fg-subtle));
 }
 
+.leyendaNombre {
+  min-width: 0;
+}
+
 .leyendaCifra {
   white-space: nowrap;
+  text-align: right;
+}
+
+.leyendaCifra.plan {
+  text-align: left;
 }
 
 /* TSS y forma del domingo: lo mismo que la columna «Semana» del Mes, en pequeño. */
@@ -242,6 +257,33 @@
   color: var(--color-fg);
 }
 
+/*
+ * Hoy, además del fondo (que en claro es casi papel): un punto de latón junto
+ * al día de la semana. Es la firma de la marca, no un dato.
+ */
+.diaHoy .diaSemana::after {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-left: 5px;
+  vertical-align: 1px;
+  border-radius: 999px;
+  background: var(--color-laton);
+}
+
+/* Un día sin nada: el número en gris, sin la palabra «Descanso» repetida. */
+.diaVacio .diaNumero {
+  font-weight: 500;
+  color: var(--color-fg-subtle);
+}
+
+/* …salvo hoy, que se distingue siempre: número en tinta y a 700. */
+.diaHoy .diaNumero {
+  font-weight: 700;
+  color: var(--color-fg);
+}
+
 .diaFuera .diaNumero,
 .diaFuera .diaSemana {
   color: var(--color-fg-subtle);
@@ -258,11 +300,6 @@
   min-width: 0;
 }
 
-.descanso {
-  font-size: var(--fs-4);
-  color: var(--color-fg-subtle);
-}
-
 /* ──────────────────────────────────────────────────────────  La ficha */
 /*
  * Cuadradito de la disciplina + título; la meta debajo; el chip de estado a
@@ -271,9 +308,11 @@
 .ficha {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
+  /* La meta va a todo el ancho, también por debajo del estado: así «hecho /
+     plan» no se parte en dos líneas por el chip. */
   grid-template-areas:
     "titulo estado"
-    "meta   estado";
+    "meta   meta";
   align-items: start;
   gap: 2px 12px;
   min-width: 0;
@@ -327,6 +366,17 @@
   color: var(--color-fg-subtle);
 }
 
+/* Cada medida («0:44 / 0:45»), separada de la siguiente por un punto medio. */
+.medida {
+  white-space: nowrap;
+}
+
+.medida + .medida::before {
+  content: "·";
+  margin-right: 8px;
+  color: var(--color-fg-subtle);
+}
+
 /*
  * El chip de estado (handoff, «Chips → Estado»): píldora con el tinte de su
  * color —de `Badge`—, punto de 6px y texto 13/600.
@@ -350,7 +400,21 @@
   background: var(--estado);
 }
 
-/* Igual que en la leyenda: lo que no estaba prescrito va rayado. */
+/* «Cumplido» compacto: el punto y el porcentaje, sin píldora. */
+.estadoCompacto {
+  grid-area: estado;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 0;
+  font-size: var(--fs-3);
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  color: var(--estado);
+}
+
+/* Lo que no estaba prescrito (actividad suelta) va rayado. */
 .estadoPuntoSuelto {
   background: repeating-linear-gradient(
     45deg,
@@ -365,9 +429,10 @@
   color: var(--color-fg);
 }
 
+/* En la ficha, lo hecho en tinta y lo planificado (`.plan`) en gris. */
 .fichaMeta .hecho {
   font-weight: 500;
-  color: var(--color-fg-muted);
+  color: var(--color-fg);
 }
 
 /* ══════════════════════════════════════════════════════════════  Vista Mes */
@@ -603,12 +668,11 @@
   min-width: 0;
 }
 
+/* «Total» / «TSS»: sin mayúsculas de adorno (el TSS ya es una sigla). */
 .filaEtiqueta {
   grid-column: 1;
-  font-size: var(--fs-1);
+  font-size: var(--fs-2);
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--color-fg-subtle);
 }
 
@@ -687,10 +751,13 @@
   /* ── Vista Semana: los días a la izquierda, el volumen a la derecha. */
   .vistaSemana {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(18rem, 22rem);
+    /* Las columnas las fija `.screen` (`calendario.module.css`): el
+       segmentado de arriba mide lo mismo que la lista. */
+    grid-template-columns: minmax(0, var(--col-lista)) var(--col-volumen);
     grid-template-areas: "lista volumen";
+    justify-content: start;
     align-items: start;
-    gap: 16px;
+    gap: var(--col-hueco);
   }
 
   .vistaSemana > .volumen {
@@ -905,10 +972,6 @@
     font-size: var(--fs-4);
   }
 
-  .semana .descanso {
-    display: none;
-  }
-
   /* En la casilla estrecha la ficha se apila: título, meta, estado. */
   .semana .ficha {
     grid-template-columns: minmax(0, 1fr);
@@ -935,8 +998,20 @@
     font-size: var(--fs-3);
   }
 
+  /* En la casilla estrecha, una medida por línea y sin el punto medio. */
   .semana .fichaMeta {
+    flex-direction: column;
     padding-left: 0;
+    font-size: var(--fs-2);
+  }
+
+  .semana .medida + .medida::before {
+    content: none;
+  }
+
+  .semana .estadoCompacto {
+    justify-self: start;
+    padding: 2px 0;
     font-size: var(--fs-2);
   }
 

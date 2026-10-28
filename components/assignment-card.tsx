@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { IconoDeSensacion } from "@/components/hoy/icono-de-sensacion";
 import {
-  ExternalLink,
-  MapPin,
+  ChevronDown,
+  ChevronRight,
   RotateCcw,
   SkipForward,
 } from "lucide-react";
-import { Icon, iconoNexo, type ComponenteIcono } from "@/components/ui/icon";
+import { Icon } from "@/components/ui/icon";
 
 import {
   type AthleteAssignment,
@@ -37,34 +37,52 @@ import { SinDatosDelReloj } from "@/components/agenda/sin-datos-del-reloj";
 import { CampoDolor } from "@/components/lesiones/campo-dolor";
 import type { LesionParaElDolor } from "@/lib/lesiones/dolor-del-atleta";
 
-const STATUS_LABEL: Record<AthleteAssignment["status"], string> = {
-  planned: "Pendiente",
-  completed: "Hecho",
-  skipped: "Omitido",
-};
-
-const STATUS_TONE: Record<
-  AthleteAssignment["status"],
-  "neutral" | "success" | "warning"
-> = {
-  planned: "neutral",
-  completed: "success",
-  skipped: "warning",
-};
+/**
+ * assignment-card.tsx — la tarjeta de un entreno en el DÍA del calendario
+ * (`app/(app)/calendario/dia/[date]/page.tsx`, su único consumidor).
+ *
+ * Es la «Tarjeta de sesión» del handoff de Nexo, y cada cosa sale UNA vez
+ * (revisión de diseño del 28-oct):
+ *   1. icono + disciplina en su color · el chip de estado;
+ *   2. el título, 20/700;
+ *   3. plan → hecho, medida a medida: lo hecho en tinta, lo planificado en
+ *      gris. Es el núcleo (el cumplimiento) y se queda;
+ *   4. la sesión del entrenador, el enlace a la actividad, el feedback y las
+ *      acciones.
+ * Fuera quedaron el borde lateral de acento, la barra de progreso y el chip
+ * «Hecho» (los tres repetían el chip de cumplimiento), la etiqueta de
+ * disciplina repetida, el rótulo «PLANEADO» y la píldora «Hecho · <nombre>».
+ */
 
 /**
- * Si el atleta no ha marcado el entreno y la fecha ya pasó sin actividad
- * emparejada, mostramos "Atrasado" en vez de "Pendiente" para reflejar que el
- * tiempo de hacerlo se ha pasado. El compliance pill ya da el detalle.
+ * El ÚNICO chip de estado de la tarjeta. El cumplimiento manda (es la
+ * comparación plan → hecho) y solo lo sustituyen los estados que el
+ * cumplimiento no puede contar: «Omitido» (lo saltó él) y «Hecho» cuando lo
+ * marcó sin que haya nada con lo que comparar.
  */
-function getStatusBadge(
+function chipDeEstado(
   status: AthleteAssignment["status"],
   compliance: AthleteAssignment["compliance"],
-): { label: string; tone: "neutral" | "success" | "warning" | "danger" } {
-  if (status === "planned" && compliance.kind === "missed") {
-    return { label: "Atrasado", tone: "danger" };
+): {
+  label: string;
+  tone: "neutral" | "success" | "warning" | "offrange" | "danger" | "info";
+  title?: string;
+} {
+  if (status === "skipped") return { label: "Omitido", tone: "warning" };
+  if (status === "completed" && (compliance.kind === "pending" || compliance.kind === "sin-dato")) {
+    return { label: "Hecho", tone: "success" };
   }
-  return { label: STATUS_LABEL[status], tone: STATUS_TONE[status] };
+  const pct = compliance.pct != null ? ` · ${formatPercent(compliance.pct)}` : "";
+  return {
+    label: `${COMPLIANCE_LABEL[compliance.kind]}${pct}`,
+    tone: COMPLIANCE_TONE[compliance.kind],
+    title:
+      compliance.pct != null
+        ? `${formatPercent(compliance.pct)} sobre ${
+            compliance.basis === "distance" ? "la distancia" : "el tiempo"
+          } planificado`
+        : undefined,
+  };
 }
 
 const COMPLIANCE_LABEL: Record<ComplianceKind, string> = {
@@ -90,25 +108,6 @@ const COMPLIANCE_TONE: Record<
   unplanned: "info",
 };
 
-/**
- * Color de la barra lateral y de la barra de progreso compliance.
- * Usa CSS vars del sistema visual.
- */
-const COMPLIANCE_COLOR_VAR: Record<ComplianceKind, string> = {
-  ok: "var(--color-success)",
-  partial: "var(--color-warning)",
-  // Antes era `--color-warning`, EXACTAMENTE el mismo valor que `partial`: en
-  // la tarjeta de entreno el atleta no podía distinguir «lo hice a medias» de
-  // «lo hice, pero fuera del rango prescrito», que para su entrenador son dos
-  // cosas distintas. Ya tiene token propio (naranja, entre ámbar y rojo).
-  off: "var(--color-offrange)",
-  missed: "var(--color-danger)",
-  // Pasó y no nos ha llegado nada suyo: gris, no rojo (`lib/actividades/hecho-del-dia.ts`).
-  "sin-dato": "var(--color-fg-subtle)",
-  pending: "var(--color-border)",
-  unplanned: "var(--color-info)",
-};
-
 const FEELING_LABEL: Record<string, string> = {
   very_bad: "Muy mal",
   bad: "Mal",
@@ -118,7 +117,6 @@ const FEELING_LABEL: Record<string, string> = {
 };
 
 interface MetricRowProps {
-  icon: ComponenteIcono;
   label: string;
   actual: number | null | undefined;
   planned: number | null | undefined;
@@ -127,8 +125,14 @@ interface MetricRowProps {
   segunPlan?: boolean;
 }
 
+/**
+ * Una fila de la comparación plan → hecho: la medida en gris a la izquierda y,
+ * a la derecha, lo hecho en tinta y lo planificado detrás de la barra en gris
+ * —«1h 25min / 1h 30min»—, la misma forma que la tarjeta de volumen y las
+ * fichas del calendario. Sin caja, sin icono y sin mayúsculas. Una medida sin
+ * ninguna de las dos cifras no ocupa fila.
+ */
 function MetricRow({
-  icon: Icon,
   label,
   actual,
   planned,
@@ -137,54 +141,39 @@ function MetricRow({
 }: MetricRowProps) {
   const hasActual = actual != null;
   const hasPlanned = planned != null && planned > 0;
-  if (segunPlan && !hasActual && hasPlanned) {
-    return (
-      <div className="flex items-center gap-2 text-sm" data-segun-plan>
-        <Icon className="size-3.5 shrink-0 text-[color:var(--color-fg-subtle)]" aria-hidden />
-        <span className="text-[11px] uppercase tracking-wide text-[color:var(--color-fg-subtle)]">{label}</span>
-        <span className="ml-auto text-[color:var(--color-fg-muted)]" title="Según lo planificado">
-          ≈{format(planned)}
-        </span>
-      </div>
-    );
-  }
+  if (!hasActual && !hasPlanned) return null;
+  const soloPlan = segunPlan && !hasActual;
   return (
-    <div className="flex items-center gap-2 text-sm">
-      <Icon
-        className="size-3.5 shrink-0 text-[color:var(--color-fg-subtle)]"
-        aria-hidden
-      />
-      <span className="text-[11px] uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
-        {label}
-      </span>
-      <span className="ml-auto">
-        {hasActual && hasPlanned ? (
+    <div
+      className="flex items-baseline justify-between gap-3"
+      data-segun-plan={soloPlan ? "" : undefined}
+    >
+      <dt className="text-[color:var(--color-fg-subtle)]">{label}</dt>
+      <dd>
+        {soloPlan ? (
+          <span className="text-[color:var(--color-fg-muted)]" title="Según lo planificado">
+            ≈{format(planned)}
+          </span>
+        ) : hasActual && hasPlanned ? (
           <>
-            <strong className="font-semibold text-[color:var(--color-fg)]">
-              {format(actual)}
-            </strong>
-            <span className="text-[color:var(--color-fg-subtle)]"> / </span>
-            <span className="text-[color:var(--color-fg-muted)]">
-              {format(planned)}
-            </span>
+            <span className="font-semibold text-[color:var(--color-fg)]">{format(actual)}</span>
+            <span className="text-[color:var(--color-fg-subtle)]"> / {format(planned)}</span>
           </>
         ) : hasActual ? (
-          <strong className="font-semibold text-[color:var(--color-fg)]">
-            {format(actual)}
-          </strong>
-        ) : hasPlanned ? (
-          <span className="text-[color:var(--color-fg-muted)]">
-            {format(planned)}{" "}
-            <span className="text-[color:var(--color-fg-subtle)]">plan</span>
-          </span>
+          <span className="font-semibold text-[color:var(--color-fg)]">{format(actual)}</span>
         ) : (
-          <span className="text-[color:var(--color-fg-subtle)]">—</span>
+          <span className="text-[color:var(--color-fg-subtle)]">{format(planned)}</span>
         )}
-      </span>
+      </dd>
     </div>
   );
 }
 
+/**
+ * El enlace a la actividad con la que casó: terciario, de una línea. Antes era
+ * una píldora «Hecho · <nombre>» que repetía el chip de estado y, casi siempre,
+ * el título del plan.
+ */
 function ActualLink({
   match,
   expectedDiscipline,
@@ -198,33 +187,16 @@ function ActualLink({
     actualDiscipline != null &&
     actualDiscipline !== expectedDiscipline;
   return (
-    <Link
-      href={`/actividades/${match.id}`}
-      className={cn(
-        "mt-3 inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-2 py-1 text-xs transition-colors",
-        "border-[color:var(--color-brand)]/30 bg-[color:var(--color-brand-soft)] text-[color:var(--color-brand)] hover:border-[color:var(--color-brand)]/60",
-      )}
-    >
-      <SportIcon
-        discipline={actualDiscipline}
-        className="size-3.5"
-        aria-hidden
-      />
-      <span className="font-medium">Hecho</span>
-      <span className="text-[color:var(--color-fg-subtle)]">·</span>
-      <span className="max-w-[16rem] truncate text-[color:var(--color-fg-muted)]">
-        {match.name ?? "Actividad"}
-      </span>
-      {mismatched && (
-        <Badge tone="warning" className="ml-1">
-          disciplina distinta
-        </Badge>
-      )}
-      <ExternalLink
-        className="size-3 text-[color:var(--color-fg-subtle)]"
-        aria-hidden
-      />
-    </Link>
+    <div className="mt-2 flex flex-wrap items-center gap-2">
+      <Link
+        href={`/actividades/${match.id}`}
+        className="-ml-1 inline-flex min-h-11 items-center gap-0.5 rounded-[var(--radius-md)] px-1 text-[length:var(--fs-4)] text-[color:var(--color-fg)] underline underline-offset-4 transition-colors hover:bg-[color:var(--color-surface-2)]"
+      >
+        Ver la actividad
+        <ChevronRight className="size-4 text-[color:var(--color-fg-subtle)]" aria-hidden />
+      </Link>
+      {mismatched && <Badge tone="warning">Disciplina distinta</Badge>}
+    </div>
   );
 }
 
@@ -246,106 +218,50 @@ export function AssignmentCard({
     ? DISCIPLINE_META[a.discipline_code]
     : null;
   const primary = a.actividades_emparejadas[0]?.activity ?? null;
-  const compliance = a.compliance;
-  const complianceColor = COMPLIANCE_COLOR_VAR[compliance.kind];
-  const complianceLabel = COMPLIANCE_LABEL[compliance.kind];
-  const compliancePct = compliance.pct != null ? compliance.pct : null;
-  const progressPct =
-    compliance.kind === "pending" || compliance.kind === "sin-dato"
-      ? 0
-      : compliancePct != null
-        ? Math.max(0, Math.min(100, compliancePct))
-        : compliance.kind === "ok"
-          ? 100
-          : compliance.kind === "missed"
-            ? 0
-            : 50;
+  const estado = chipDeEstado(a.status, a.compliance);
 
   const discipline = a.discipline_code;
   const sportFg = discipline
     ? SPORT_COLOR[discipline]
     : "text-[color:var(--color-fg-muted)]";
+  // Título «Ciclismo» bajo la disciplina «Ciclismo»: el nombre se dice una vez
+  // (queda el icono en su color y el título).
+  const tituloEsLaDisciplina =
+    expectedMeta != null &&
+    a.title.trim().toLocaleLowerCase("es") === expectedMeta.label.toLocaleLowerCase("es");
+  const conFeedback =
+    a.athlete_rpe != null || Boolean(a.athlete_feeling) || Boolean(a.athlete_feedback);
 
   return (
-    <Card
-      className="relative overflow-hidden border-l-4 p-0"
-      style={{ borderLeftColor: complianceColor }}
-    >
+    <Card className="p-0">
       <div className="p-4 sm:p-5">
-        {/* Cabecera */}
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-3">
-            <div
-              className="flex size-9 shrink-0 items-center justify-center"
-              aria-hidden
-            >
-              <SportIcon
-                discipline={discipline}
-                className={cn("size-5", sportFg)}
-              />
-            </div>
-            <div className="min-w-0">
-              <h3 className="truncate font-semibold text-[color:var(--color-fg)]">
-                {a.title}
-              </h3>
-              <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                {expectedMeta && (
-                  <Badge tone="neutral">{expectedMeta.label}</Badge>
-                )}
-                <Badge
-                  tone={COMPLIANCE_TONE[compliance.kind]}
-                  title={
-                    compliance.pct != null
-                      ? `${formatPercent(compliance.pct)} sobre ${
-                          compliance.basis === "distance"
-                            ? "distancia"
-                            : "tiempo"
-                        } planeada`
-                      : undefined
-                  }
-                >
-                  {complianceLabel}
-                  {compliance.pct != null
-                    ? ` · ${formatPercent(compliance.pct)}`
-                    : ""}
-                </Badge>
-              </div>
-            </div>
+        {/* Icono + disciplina en su color · el chip de estado. */}
+        <div className="flex items-center justify-between gap-3">
+          <div
+            className={cn(
+              "flex min-w-0 items-center gap-2 text-[length:var(--fs-4)] font-semibold",
+              sportFg,
+            )}
+          >
+            <SportIcon discipline={discipline} className="size-[18px] shrink-0" aria-hidden />
+            {expectedMeta && !tituloEsLaDisciplina ? (
+              <span className="truncate">{expectedMeta.label}</span>
+            ) : null}
           </div>
-          {(() => {
-            const sb = getStatusBadge(a.status, compliance);
-            return (
-              <Badge tone={sb.tone} className="shrink-0">
-                {sb.label}
-              </Badge>
-            );
-          })()}
+          <Badge tone={estado.tone} title={estado.title} className="shrink-0">
+            {estado.label}
+          </Badge>
         </div>
+
+        <h3 className="mt-2 text-[length:var(--fs-6)] leading-tight font-bold tracking-[-0.015em] text-[color:var(--color-fg)]">
+          {a.title}
+        </h3>
 
         {a.sin_datos_del_reloj && <SinDatosDelReloj conIntervals={conIntervals} className="mt-1" />}
 
-        {/* Barra de progreso compliance */}
-        <div className="mt-3 h-1 w-full overflow-hidden rounded-full bg-[color:var(--color-surface-2)]">
-          <div
-            className="h-full rounded-full transition-[width] duration-300"
-            style={{
-              width: `${progressPct}%`,
-              backgroundColor: complianceColor,
-            }}
-            aria-hidden
-          />
-        </div>
-
-        {a.structure && (
-          <div className="mt-4">
-            <WorkoutProfile structure={a.structure} height={56} />
-          </div>
-        )}
-
-        {/* Métricas inline */}
-        <div className="mt-4 flex flex-col gap-1.5 rounded-md border border-[color:var(--color-border-subtle)] bg-[color:var(--color-surface-2)] px-3 py-2">
+        {/* Plan → hecho: lo hecho en tinta, lo planificado en gris. */}
+        <dl className="mt-3 flex flex-col gap-1 text-[length:var(--fs-4-5)]">
           <MetricRow
-            icon={iconoNexo("tiempo")}
             label="Tiempo"
             actual={primary?.moving_time_s ?? null}
             planned={a.planned?.duration_s || null}
@@ -353,7 +269,6 @@ export function AssignmentCard({
             segunPlan={a.sin_datos_del_reloj}
           />
           <MetricRow
-            icon={MapPin}
             label="Distancia"
             actual={primary?.distance_m ?? null}
             planned={a.planned?.distance_m ?? null}
@@ -361,30 +276,26 @@ export function AssignmentCard({
             segunPlan={a.sin_datos_del_reloj}
           />
           <MetricRow
-            icon={iconoNexo("pulso")}
-            label="FC media"
+            label="Pulso medio"
             actual={primary?.average_heartrate ?? null}
             planned={null}
             format={(n) => formatHR(n ?? null)}
           />
-        </div>
+        </dl>
 
+        {a.structure && (
+          <div className="mt-4">
+            <WorkoutProfile structure={a.structure} height={56} />
+          </div>
+        )}
+
+        {/* La sesión como la escribió el entrenador, sin rótulo encima. */}
         {a.bloques ? (
-          <div className="mt-3">
-            <div className="text-[10px] font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
-              Planeado
-            </div>
-            <EntrenoPorBloquesVista entreno={a.bloques} className="mt-1.5" />
-          </div>
-        ) : a.description ? (
-          <div className="mt-3">
-            <div className="text-[10px] font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
-              Planeado
-            </div>
-            <p className="whitespace-pre-wrap text-sm text-[color:var(--color-fg)]">
-              {a.description}
-            </p>
-          </div>
+          <EntrenoPorBloquesVista entreno={a.bloques} className="mt-4" />
+        ) : a.description && a.description.trim() !== a.title.trim() ? (
+          <p className="mt-4 text-[length:var(--fs-4)] whitespace-pre-wrap text-[color:var(--color-fg)]">
+            {a.description}
+          </p>
         ) : null}
 
         {/* La fuerza no tiene `structure` (ese modelo es de zonas y distancias),
@@ -396,34 +307,32 @@ export function AssignmentCard({
           <ActualLink match={primary} expectedDiscipline={discipline} />
         )}
 
-        {(a.athlete_rpe != null ||
-          a.athlete_feeling ||
-          a.athlete_feedback) && (
-          <div className="mt-3 rounded-md border border-[color:var(--color-border-subtle)] bg-[color:var(--color-surface-2)] px-3 py-2 text-sm text-[color:var(--color-fg)]">
-            <div className="mb-1 flex flex-wrap items-center gap-2 text-xs">
-              {a.athlete_rpe != null && (
-                <span className="rounded bg-[color:var(--color-surface)] px-2 py-0.5 ring-1 ring-[color:var(--color-border)]">
-                  RPE {a.athlete_rpe}/10
-                </span>
-              )}
-              {a.athlete_feeling && (
-                <span className="rounded bg-[color:var(--color-surface)] px-2 py-0.5 ring-1 ring-[color:var(--color-border)]">
-                  <IconoDeSensacion sensacion={a.athlete_feeling} className="mr-1 inline size-3.5 align-[-2px]" />
-                  {FEELING_LABEL[a.athlete_feeling]}
-                </span>
-              )}
-            </div>
+        {/* Lo que apuntó él: una línea gris (RPE · sensación) y su nota. */}
+        {conFeedback && (
+          <div className="mt-3 text-[length:var(--fs-4)] text-[color:var(--color-fg)]">
+            {(a.athlete_rpe != null || a.athlete_feeling) && (
+              <p className="flex flex-wrap items-center gap-x-2 text-[color:var(--color-fg-muted)]">
+                {a.athlete_rpe != null && <span>RPE {a.athlete_rpe}/10</span>}
+                {a.athlete_rpe != null && a.athlete_feeling && <span aria-hidden>·</span>}
+                {a.athlete_feeling && (
+                  <span className="inline-flex items-center gap-1">
+                    <IconoDeSensacion sensacion={a.athlete_feeling} className="size-4" />
+                    {FEELING_LABEL[a.athlete_feeling]}
+                  </span>
+                )}
+              </p>
+            )}
             {a.athlete_feedback && (
-              <p className="whitespace-pre-wrap">{a.athlete_feedback}</p>
+              <p className="mt-1 whitespace-pre-wrap">{a.athlete_feedback}</p>
             )}
           </div>
         )}
 
-        {/* Acciones de estado. Sin confirmación al acertar: el badge de estado
+        {/* Acciones de estado. Sin confirmación al acertar: el chip de estado
             de la tarjeta ya cambia al revalidar. El fallo sí avisa. */}
         <AssignmentActionForm
           action={updateAssignmentStatus}
-          className="mt-4 flex flex-wrap gap-1.5"
+          className="mt-3 flex flex-wrap gap-1.5"
         >
           <input type="hidden" name="id" value={a.id} />
           {a.status !== "completed" && (
@@ -439,7 +348,8 @@ export function AssignmentCard({
               Marcar hecho
             </Button>
           )}
-          {a.status !== "skipped" && (
+          {/* Saltar algo ya hecho (u omitido) no tiene sentido: para eso está «Reabrir». */}
+          {a.status === "planned" && (
             <Button
               type="submit"
               name="status"
@@ -467,12 +377,15 @@ export function AssignmentCard({
           )}
         </AssignmentActionForm>
 
-        {/* Feedback */}
-        <details className="group mt-3">
-          <summary className="cursor-pointer select-none text-xs text-[color:var(--color-fg-muted)] hover:text-[color:var(--color-fg)] hover:underline">
-            {a.athlete_rpe != null || a.athlete_feeling || a.athlete_feedback
-              ? "Editar feedback"
-              : "Añadir RPE / feeling / nota"}
+        {/* Feedback. Sin el triángulo nativo de <details>: el chevron del
+            sistema, que gira al abrir. */}
+        <details className="group mt-2">
+          <summary className="-ml-1 inline-flex min-h-11 cursor-pointer list-none items-center gap-1 rounded-[var(--radius-md)] px-1 text-[length:var(--fs-4)] text-[color:var(--color-fg-muted)] select-none hover:text-[color:var(--color-fg)] [&::-webkit-details-marker]:hidden">
+            {conFeedback ? "Editar RPE y nota" : "Añadir RPE y nota"}
+            <ChevronDown
+              className="size-4 transition-transform group-open:rotate-180"
+              aria-hidden
+            />
           </summary>
           <AssignmentActionForm
             action={saveAssignmentFeedback}

@@ -24,7 +24,7 @@ import styles from "./semanas.module.css";
  * duplicar / copiar / exportar la semana, el objetivo de TSS, «tuya», y las
  * acciones de cada ficha (hecho, saltar, copiar, borrar) y el «+ Añadir».
  * Lo que hay en su lugar: el estado de CUMPLIMIENTO de cada entreno (el mismo
- * color que la leyenda, `compliance.ts`) y lo hecho al lado de lo puesto.
+ * color, `compliance.ts`) y lo hecho al lado de lo puesto.
  *
  * ── MÓVIL PRIMERO ──────────────────────────────────────────────────────────
  * Ocho columnas no caben en un teléfono. Por debajo de 1024 px las semanas

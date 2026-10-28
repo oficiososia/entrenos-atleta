@@ -94,21 +94,25 @@ function Volumen({ r }: { r: ResumenDeLaSemana }) {
         </div>
       ) : null}
       {leyenda.length > 0 ? (
+        /* Una fila por disciplina, en columnas: nombre · hecho · / plan. */
         <ul className={styles.leyendaVolumen}>
           {leyenda.map((d) => (
             <li key={d.deporte} className={styles.leyendaItem} data-disciplina={d.deporte}>
               <span className={styles.leyendaPunto} aria-hidden />
               <span className={styles.leyendaNombre}>{DISCIPLINE_LABEL[d.deporte]}</span>
-              <span className={styles.leyendaCifra}>
-                {empezada ? (
-                  <>
-                    <span className={styles.hecho}>{horasMinutos(d.hecho)}</span>
-                    {d.plan > 0 ? <span className={styles.plan}> / {horasMinutos(d.plan)}</span> : null}
-                  </>
-                ) : (
-                  <span className={styles.plan}>{horasMinutos(d.plan)}</span>
-                )}
-              </span>
+              {empezada ? (
+                <>
+                  <span className={`${styles.leyendaCifra} ${styles.hecho}`}>{horasMinutos(d.hecho)}</span>
+                  <span className={`${styles.leyendaCifra} ${styles.plan}`}>
+                    {d.plan > 0 ? `/ ${horasMinutos(d.plan)}` : ""}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <span className={`${styles.leyendaCifra} ${styles.plan}`}>{horasMinutos(d.plan)}</span>
+                  <span className={styles.leyendaCifra} />
+                </>
+              )}
             </li>
           ))}
         </ul>

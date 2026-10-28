@@ -71,16 +71,98 @@ function volumen(
   return partes.length > 0 ? partes.join(" · ") : null;
 }
 
-/** El chip de estado: píldora tintada, punto de 6px en su color y el nombre. */
+/** Una medida comparada: lo hecho en tinta y, detrás y en gris, lo planificado. */
+interface Comparada {
+  hecho: string | null;
+  plan: string | null;
+}
+
+/**
+ * Lo hecho frente a lo puesto, MEDIDA A MEDIDA y con la forma de la tarjeta de
+ * volumen: «0:44 / 0:45 · 7,4 / 7,5 km». Lo hecho delante y en tinta, lo
+ * planificado detrás de la barra y en gris; la unidad, una vez al final si es
+ * la misma. Si las dos cifras se escriben igual se dice una vez (es hecho y
+ * plan a la vez): «0:40 · 2020 / 2000 m», no «0:40 / 0:40».
+ *
+ * Antes eran dos volúmenes enteros —«0:40 · 2000 m» y debajo «→ 0:40 · 2020
+ * m»— y no se sabía cuál era cuál sin leer la flecha.
+ */
+export function comparar(
+  plan: { segundos?: number | null; metros?: number | null; disciplina: DisciplineCode | null },
+  hecho: { segundos?: number | null; metros?: number | null; disciplina: DisciplineCode | null } | null,
+): Comparada[] {
+  const medidas: Comparada[] = [];
+  const t = (s: number | null | undefined) => (s && s > 0 ? horasMinutos(s) : null);
+  const d = (m: number | null | undefined, disc: DisciplineCode | null) =>
+    m && m > 0 ? distancia(m, disc) : null;
+  const tiempo = { plan: t(plan.segundos), hecho: hecho ? t(hecho.segundos) : null };
+  const metros = {
+    plan: d(plan.metros, plan.disciplina),
+    hecho: hecho ? d(hecho.metros, hecho.disciplina) : null,
+  };
+  for (const m of [tiempo, metros]) {
+    if (!m.plan && !m.hecho) continue;
+    if (m.plan && m.hecho) {
+      if (m.plan === m.hecho) {
+        medidas.push({ hecho: m.hecho, plan: null });
+        continue;
+      }
+      // «7,4 km / 7,5 km» → «7,4 / 7,5 km»: la unidad, una vez.
+      const unidad = / (m|km)$/.exec(m.plan)?.[0];
+      const hechoSinUnidad = unidad && m.hecho.endsWith(unidad) ? m.hecho.slice(0, -unidad.length) : m.hecho;
+      medidas.push({ hecho: hechoSinUnidad, plan: m.plan });
+    } else {
+      medidas.push(m);
+    }
+  }
+  return medidas;
+}
+
+function Comparacion({ medidas }: { medidas: Comparada[] }) {
+  return (
+    <>
+      {medidas.map((m, i) => (
+        <span key={i} className={styles.medida}>
+          {m.hecho ? <span className={styles.hecho}>{m.hecho}</span> : null}
+          {m.hecho && m.plan ? <span className={styles.barra}> / </span> : null}
+          {m.plan ? <span className={styles.plan}>{m.plan}</span> : null}
+        </span>
+      ))}
+    </>
+  );
+}
+
+/**
+ * El estado de la ficha. «Cumplido» —lo normal, lo que más se repite— va
+ * COMPACTO: punto verde y el porcentaje, sin píldora («● 101 %»); el nombre lo
+ * dice el lector de pantalla. Los demás estados, que piden atención, llevan su
+ * chip con texto (handoff, «Chips → Estado»: píldora tintada, punto de 6 px).
+ * Así no hay una columna de «Cumplido · 98 %» en verde repetida en cada día.
+ */
 function Estado({
   swatch,
   pct,
   suelto = false,
+  compacto = false,
 }: {
   swatch: ComplianceSwatch;
   pct?: number | null;
   suelto?: boolean;
+  compacto?: boolean;
 }) {
+  const porcentaje = pct != null ? `${Math.round(pct)} %` : null;
+  const punto = (
+    <span className={`${styles.estadoPunto}${suelto ? ` ${styles.estadoPuntoSuelto}` : ""}`} aria-hidden />
+  );
+  if (compacto && porcentaje) {
+    return (
+      <span className={styles.estadoCompacto} style={{ "--estado": swatch.color } as CSSProperties}>
+        {punto}
+        <span className="sr-only">{swatch.label}: </span>
+        {porcentaje}
+      </span>
+    );
+  }
   return (
     // Sin el punto de `Badge`: este lleva el suyo, rayado si no estaba prescrito.
     <Badge
@@ -89,9 +171,9 @@ function Estado({
       className={styles.estado}
       style={{ "--estado": swatch.color } as CSSProperties}
     >
-      <span className={`${styles.estadoPunto}${suelto ? ` ${styles.estadoPuntoSuelto}` : ""}`} aria-hidden />
+      {punto}
       {swatch.label}
-      {pct != null ? ` · ${Math.round(pct)} %` : ""}
+      {porcentaje ? ` · ${porcentaje}` : ""}
     </Badge>
   );
 }
@@ -125,27 +207,29 @@ function Ficha({
 }
 
 function FichaDeEntreno({ a }: { a: CalendarAssignment }) {
-  const plan = volumen(a.planned?.duration_s, a.planned?.distance_m, a.discipline_code);
-  const hecho = a.primary_match
-    ? volumen(
-        a.primary_match.moving_time_s,
-        a.primary_match.distance_m,
-        a.primary_match.discipline_code ?? a.discipline_code,
-      )
-    : null;
+  const m = a.primary_match;
+  const medidas = comparar(
+    { segundos: a.planned?.duration_s, metros: a.planned?.distance_m, disciplina: a.discipline_code },
+    m
+      ? {
+          segundos: m.moving_time_s,
+          metros: m.distance_m,
+          disciplina: m.discipline_code ?? a.discipline_code,
+        }
+      : null,
+  );
   return (
     <Ficha
       disciplina={a.discipline_code}
       titulo={a.title}
-      meta={
-        plan || hecho ? (
-          <>
-            {plan ? <span>{plan}</span> : null}
-            {hecho ? <span className={styles.hecho}>→ {hecho}</span> : null}
-          </>
-        ) : null
+      meta={medidas.length > 0 ? <Comparacion medidas={medidas} /> : null}
+      estado={
+        <Estado
+          swatch={COMPLIANCE_SWATCH[a.compliance]}
+          pct={a.compliance_pct}
+          compacto={a.compliance === "ok"}
+        />
       }
-      estado={<Estado swatch={COMPLIANCE_SWATCH[a.compliance]} pct={a.compliance_pct} />}
     />
   );
 }
@@ -170,7 +254,7 @@ function etiquetaDelDia(date: string, weekday: string, day: CalendarDay | undefi
   const head = `${weekday} ${diaDelMes(date)} de ${MONTH_NAMES[Number(date.slice(5, 7)) - 1]}`;
   const entrenos = day?.assignments ?? [];
   const sueltas = day?.loose_activities ?? [];
-  if (entrenos.length === 0 && sueltas.length === 0) return `${head} · descanso`;
+  if (entrenos.length === 0 && sueltas.length === 0) return `${head} · sin sesiones`;
   const partes = entrenos.map((a) => `${a.title} (${COMPLIANCE_SWATCH[a.compliance].label})`);
   if (sueltas.length > 0) {
     partes.push(sueltas.length === 1 ? "1 actividad sin plan" : `${sueltas.length} actividades sin plan`);
@@ -215,7 +299,6 @@ export function Dia({
           <span className={styles.diaNumero}>{diaDelMes(date)}</span>
         </span>
         <span className={styles.fichas} aria-hidden>
-          {vacio ? <span className={styles.descanso}>Descanso</span> : null}
           {entrenos.map((a) => (
             <FichaDeEntreno key={a.id} a={a} />
           ))}
