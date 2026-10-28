@@ -9,12 +9,7 @@ import {
   useTransition,
 } from "react";
 import { useRouter } from "next/navigation";
-import {
-  CheckCircle2,
-  ExternalLink,
-  PartyPopper,
-  Watch,
-} from "lucide-react";
+import { CheckCircle2, PartyPopper, Watch } from "lucide-react";
 import { Icon } from "@/components/ui/icon";
 
 import { Badge } from "@/components/ui/badge";
@@ -41,8 +36,8 @@ import styles from "./asistente.module.css";
 import { TutorialDelPaso } from "./tutorial";
 
 /**
- * El asistente de «Integraciones»: un paso por pantalla, con su barra de
- * progreso, una frase que dice qué va a ver al otro lado y qué pulsar, y un
+ * El asistente de «Integraciones»: un paso por pantalla, con un círculo por
+ * paso arriba, una frase que dice qué va a ver al otro lado y qué pulsar, y un
  * botón grande que le lleva a la página exacta. Lo pidió el entrenador el
  * 24-oct: «que abra la página diciendo "ahora entrarás a esta página y tienes
  * que hacer esto", y pulsen el botón y les lleve».
@@ -69,8 +64,8 @@ import { TutorialDelPaso } from "./tutorial";
  * estado de cada servicio sale SIEMPRE de lo detectado (`estadoDeServicios`).
  * La lógica vive pura en `lib/integraciones/pasos.ts`, con sus tests.
  *
- * CADA PASO LLEVA SU IMAGEN (25-oct, lo pidió el entrenador): la pantalla de
- * fuera con lo que hay que tocar resaltado (`tutorial.tsx`).
+ * CADA PASO LLEVA SU AYUDA (`tutorial.tsx`): la captura real de la pantalla
+ * de fuera si la hay, y si no, una línea de texto.
  */
 
 /** iPad táctil (≥1024px, sin hover): el `sm` del botón baja a 32px en `lg:`; aquí no. */
@@ -187,7 +182,6 @@ function Asistente({
   const indice = Math.min(vista ?? actual, pasos.length);
   const paso: Paso | undefined = pasos[indice];
   const estados = estadoDeServicios({ ...entrada, marcados });
-  const hechos = pasos.filter((p) => p.hecho).length;
 
   const persistir = useCallback(
     (m: Set<PasoId>, a: Set<PasoId>) => {
@@ -254,31 +248,10 @@ function Asistente({
     <div className="flex flex-col gap-6">
       {avisos}
 
-      {/* PROGRESO: barra + un punto por paso (cada punto lleva a su paso). */}
-      <div className="flex flex-col gap-3">
-        <div className="flex items-center justify-between text-sm">
-          <span className="font-medium text-[color:var(--color-fg)]">
-            {indice < pasos.length
-              ? `Paso ${indice + 1} de ${pasos.length}`
-              : "Todo listo"}
-          </span>
-          <span className="text-[color:var(--color-fg-muted)]">
-            {hechos} de {pasos.length} hechos
-          </span>
-        </div>
-        <div
-          className="h-2 overflow-hidden rounded-full bg-[color:var(--color-surface-2)]"
-          role="progressbar"
-          aria-valuemin={0}
-          aria-valuemax={pasos.length}
-          aria-valuenow={hechos}
-          aria-label="Pasos hechos"
-        >
-          <div
-            className={styles.barra}
-            style={{ width: `${(hechos / pasos.length) * 100}%` }}
-          />
-        </div>
+      {/* PROGRESO: un círculo por paso, y nada más (cada círculo lleva a su
+          paso; el hecho, con su marca). Hubo además «Paso 1 de 4», «0 de 4
+          hechos» y una barra: tres formas de decir lo mismo. */}
+      <div>
         <ol className="flex flex-wrap gap-2" aria-label="Pasos">
           {pasos.map((p, i) => (
             <li key={p.id}>
@@ -356,7 +329,7 @@ function Asistente({
 
       {/* EL ESTADO, una fila por servicio: lo detectado, nunca lo marcado. */}
       <section className="flex flex-col gap-2">
-        <h2 className="text-[length:var(--fs-1)] font-semibold uppercase tracking-[0.06em] text-[color:var(--color-fg-subtle)]">
+        <h2 className="text-[length:var(--fs-4)] font-semibold text-[color:var(--color-fg)]">
           Tus conexiones
         </h2>
         <FilaServicio
@@ -457,9 +430,6 @@ function PasoActual({
       )}
     >
       {tocaConfirmar ? "Abrir otra vez" : paso.boton.etiqueta}
-      {paso.boton.externo ? (
-        <ExternalLink className="size-4" aria-hidden />
-      ) : null}
     </a>
   );
 

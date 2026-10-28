@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Search } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -81,13 +80,15 @@ export function AlAireLibre({
           <Input
             id="que-vas-a-hacer"
             name="texto"
-            placeholder="6x1000 en llano, 80 km en bici con puerto…"
+            placeholder="Ej.: 6x1000 en llano"
             enterKeyHint="search"
             autoComplete="off"
             maxLength={300}
           />
-          <Button type="submit" disabled={pendiente} aria-label="Buscar">
-            <Search className="size-4" aria-hidden />
+          {/* El principal de la pantalla, con su palabra: un icono gris de
+              lupa junto al campo no se leía como botón. Enter también busca. */}
+          <Button type="submit" variant="brand" disabled={pendiente} className="shrink-0">
+            Buscar
           </Button>
         </div>
         {busca && (

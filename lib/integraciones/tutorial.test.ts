@@ -4,7 +4,7 @@ import { pasosDeIntegraciones, type PasoId } from "./pasos";
 import { capturaReal, pantallasDelPaso, parsearCapturas } from "./tutorial";
 
 describe("pantallasDelPaso", () => {
-  it("cada paso que se hace fuera de la app lleva al menos una imagen; el OAuth, ninguna", () => {
+  it("cada paso que se hace fuera de la app lleva al menos una ayuda; el OAuth, ninguna", () => {
     const sinOauth = pasosDeIntegraciones({
       icu: { configured: false, hasToken: false, reloj: null },
       oauthIcu: false,
@@ -27,12 +27,6 @@ describe("pantallasDelPaso", () => {
     expect(pantallasDelPaso("icu-entrenador")[0].alt).toContain("«Add Coach»");
   });
 
-  it("los números siguen la cuenta entre las pantallas de un paso", () => {
-    const [a, b] = pantallasDelPaso("icu-subir");
-    expect(a.desde).toBe(1);
-    expect(b.desde).toBe(2);
-  });
-
   it("el pie es una sola frase corta", () => {
     const ids: PasoId[] = ["icu-cuenta", "icu-reloj", "icu-subir", "icu-entrenador"];
     for (const id of ids)
@@ -53,7 +47,7 @@ describe("capturas reales", () => {
     expect(parsearCapturas("").size).toBe(0);
   });
 
-  it("si hay captura de esa pantalla, la sustituye; si no, ilustración", () => {
+  it("si hay captura de esa pantalla, la sustituye; si no, va solo la línea de texto", () => {
     const hay = parsearCapturas("icu-subir.png,garmin-permisos.webp");
     expect(capturaReal("icu-subir", hay)).toBe("/tutorial/icu-subir.png");
     expect(capturaReal("garmin-permisos", hay)).toBe("/tutorial/garmin-permisos.webp");

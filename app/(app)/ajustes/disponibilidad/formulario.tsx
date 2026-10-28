@@ -5,6 +5,8 @@ import { Scale } from "lucide-react";
 import { Icon, iconoNexo, type ComponenteIcono } from "@/components/ui/icon";
 
 import { Button } from "@/components/ui/button";
+import { Casilla, casillaClassName } from "@/components/ui/casilla";
+import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
 import { guardarMiSemana } from "./actions";
@@ -125,55 +127,20 @@ const VASOS = [25, 33, 50] as const;
 
 /* ── Piezas ──────────────────────────────────────────────────────────────── */
 
-function Ficha({
-  activa,
-  onClick,
-  children,
-  color = "var(--color-fg-subtle)",
-  ancho = "auto",
-}: {
-  activa: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-  color?: string;
-  ancho?: "auto" | "cuadrada";
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={activa}
-      onClick={onClick}
-      style={activa ? { borderColor: color, color } : undefined}
-      className={cn(
-        // 44px de alto: es lo que más se toca de la pantalla.
-        "min-h-11 rounded-lg border text-sm transition-colors duration-200",
-        ancho === "cuadrada" ? "h-11 w-full" : "px-3.5",
-        activa
-          ? "bg-[color:var(--color-surface-2)] font-medium"
-          : "border-[color:var(--color-border)] text-[color:var(--color-fg-subtle)] hover:border-[color:var(--color-fg-subtle)]",
-      )}
-    >
-      {children}
-    </button>
-  );
-}
-
 function SelectorDias({
   valor,
   onChange,
   etiqueta,
-  color,
 }: {
   valor: number[];
   onChange: (dias: number[]) => void;
   etiqueta: string;
-  color?: string;
 }) {
   return (
     /**
      * EL TOPE DE 356px ES LA CASILLA CUADRADA, no un ancho estético.
      *
-     * `Ficha ancho="cuadrada"` es `h-11 w-full`: la altura está clavada en
+     * `Casilla forma="cuadrada"` es `h-11 w-full`: la altura está clavada en
      * 44px y el ancho lo pone la rejilla. Medido en la línea base: a 390px de
      * ventana la tira dispone de 358px y cada casilla sale a 44,3 × 44px —un
      * cuadrado—, pero a 672px (el viejo `max-w-2xl`) salía a 88 × 44 y a los
@@ -197,10 +164,9 @@ function SelectorDias({
     >
       {DIAS.map((dia) => (
         <span key={dia.n} aria-label={dia.largo}>
-          <Ficha
+          <Casilla
             activa={valor.includes(dia.n)}
-            color={color}
-            ancho="cuadrada"
+            forma="cuadrada"
             onClick={() =>
               onChange(
                 valor.includes(dia.n)
@@ -210,7 +176,7 @@ function SelectorDias({
             }
           >
             {dia.corto}
-          </Ficha>
+          </Casilla>
         </span>
       ))}
     </div>
@@ -231,13 +197,13 @@ function FichasMaterial({
   return (
     <div className="flex flex-wrap gap-2" role="group" aria-label={etiqueta}>
       {opciones.map((o) => (
-        <Ficha
+        <Casilla
           key={o.clave}
           activa={valor[o.clave] === true}
           onClick={() => onChange({ ...valor, [o.clave]: !valor[o.clave] })}
         >
           {o.texto}
-        </Ficha>
+        </Casilla>
       ))}
     </div>
   );
@@ -248,7 +214,6 @@ function CampoNumero({
   valor,
   onChange,
   unidad,
-  placeholder,
   max = 40,
   step = 0.5,
 }: {
@@ -256,26 +221,25 @@ function CampoNumero({
   valor: number | null;
   onChange: (v: number | null) => void;
   unidad: string;
-  placeholder?: string;
   max?: number;
   step?: number;
 }) {
   return (
     <div className="flex items-center gap-2">
-      <input
+      {/* El campo del handoff, sin las flechas nativas del número: en el
+          móvil se escribe con el teclado decimal, y en escritorio las flechas
+          eran un control de 8 px que nadie usa. */}
+      <Input
         id={id}
         type="number"
         inputMode="decimal"
         min={0}
         max={max}
         step={step}
-        placeholder={placeholder}
+        placeholder="—"
         value={valor ?? ""}
         onChange={(e) => onChange(e.target.value === "" ? null : Number(e.target.value))}
-        className={cn(
-          "h-11 w-24 rounded-lg border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-3",
-          "text-base text-[color:var(--color-fg)]",
-        )}
+        className="w-24 tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
       />
       <span className="text-sm text-[color:var(--color-fg-muted)]">{unidad}</span>
     </div>
@@ -388,7 +352,7 @@ export function FormularioMiSemana({
         <Bloque
           icono={iconoNexo("calendario")}
           titulo="Tus días y tus horas"
-          porQue={`Los marca tu grupo «${grupoQueManda}». Si te cambia la semana, díselo a tu entrenador.`}
+          porQue={`Los marca tu grupo «${grupoQueManda}».`}
         >
           {null}
         </Bloque>
@@ -397,7 +361,7 @@ export function FormularioMiSemana({
       <Bloque
         icono={iconoNexo("calendario")}
         titulo="¿Qué días puedes entrenar?"
-        porQue="Decide cuántas sesiones caben y en qué día cae cada una. Si no lo dices, tu plan da por hecho que puedes los siete."
+        porQue="Cuántas sesiones caben y en qué día."
       >
         <SelectorDias valor={dias} onChange={tocar(setDias)} etiqueta="Días disponibles" />
         {sinDias && (
@@ -408,7 +372,7 @@ export function FormularioMiSemana({
       <Bloque
         icono={iconoNexo("tiempo")}
         titulo="¿Cuántas horas en una semana normal?"
-        porQue="De aquí sale todo el reparto entre nadar, bici y correr. Sin este dato tu plan se calcula como si entrenaras siete horas."
+        porQue="De aquí sale el reparto entre nadar, bici y correr."
       >
         <label htmlFor="horas-objetivo" className="sr-only">
           Horas semanales objetivo
@@ -418,14 +382,13 @@ export function FormularioMiSemana({
           valor={objetivo}
           onChange={tocar(setObjetivo)}
           unidad="horas"
-          placeholder="8"
         />
 
         <div className="flex flex-wrap gap-6">
           <div className="flex flex-col gap-1.5">
             <label
               htmlFor="horas-minimo"
-              className="text-xs font-medium text-[color:var(--color-fg-muted)]"
+              className="text-[length:var(--fs-4)] text-[color:var(--color-fg-muted)]"
             >
               Semana floja
             </label>
@@ -434,13 +397,12 @@ export function FormularioMiSemana({
               valor={minimo}
               onChange={tocar(setMinimo)}
               unidad="h"
-              placeholder="5"
             />
           </div>
           <div className="flex flex-col gap-1.5">
             <label
               htmlFor="horas-maximo"
-              className="text-xs font-medium text-[color:var(--color-fg-muted)]"
+              className="text-[length:var(--fs-4)] text-[color:var(--color-fg-muted)]"
             >
               Semana más dura
             </label>
@@ -449,17 +411,9 @@ export function FormularioMiSemana({
               valor={maximo}
               onChange={tocar(setMaximo)}
               unidad="h"
-              placeholder="12"
             />
           </div>
         </div>
-        {/* 88 caracteres de una tacada: sin tope caben en UNA línea en cuanto
-            hay 560px, que es lo que pasa desde 640px de ventana para arriba.
-            Rozaba la regla de los 90 sin llegar a romperla; con 60ch parte en
-            dos y se lee. */}
-        <p className="text-xs text-[color:var(--color-fg-subtle)] sm:max-w-[var(--layout-measure-desc)]">
-          El techo evita que una semana de carga se te vaya de las manos. Hoy, sin él, no hay tope.
-        </p>
       </Bloque>
       </>
       )}
@@ -467,19 +421,14 @@ export function FormularioMiSemana({
       <Bloque
         icono={iconoNexo("fuerza")}
         titulo="Gimnasio"
-        porQue="Si no lo marcas, tu plan no llevará sesiones de fuerza."
+        porQue="Sin marcarlo, tu plan no lleva fuerza."
       >
         <button
           type="button"
           role="switch"
           aria-checked={gimnasio}
           onClick={() => tocar(setGimnasio)(!gimnasio)}
-          className={cn(
-            "inline-flex min-h-11 items-center gap-2.5 self-start rounded-full border px-4 text-sm transition-colors duration-200",
-            gimnasio
-              ? "border-[color:var(--color-brand)] bg-[color:var(--color-brand-solid)] font-medium text-[color:var(--color-brand-fg)]"
-              : "border-[color:var(--color-border)] text-[color:var(--color-fg-muted)]",
-          )}
+          className={cn(casillaClassName(gimnasio), "self-start")}
         >
           <Icon name="fuerza" className="size-4 shrink-0" aria-hidden />
           {gimnasio ? "Sí hago fuerza" : "No hago fuerza"}
@@ -499,7 +448,7 @@ export function FormularioMiSemana({
             </div>
             <div className="flex flex-col gap-2">
               <p className="text-sm text-[color:var(--color-fg-muted)] sm:max-w-[var(--layout-measure-desc)]">
-                ¿Qué tienes? Con esto se eligen los ejercicios que puedes hacer de verdad.
+                ¿Qué material tienes?
               </p>
               <FichasMaterial
                 opciones={MATERIAL_GIMNASIO}
@@ -516,7 +465,7 @@ export function FormularioMiSemana({
         icono={iconoNexo("natacion")}
         color={NATACION}
         titulo="Piscina"
-        porQue="Si el nado cae un día sin piscina, no te sirve de nada."
+        porQue="Para que el nado caiga en día de piscina."
       >
         <div className="flex flex-col gap-2">
           <p className="text-sm text-[color:var(--color-fg-muted)]">¿Qué días tienes acceso?</p>
@@ -524,7 +473,6 @@ export function FormularioMiSemana({
             valor={diasPiscina}
             onChange={tocar(setDiasPiscina)}
             etiqueta="Días con piscina"
-            color={NATACION}
           />
           <p className="text-xs text-[color:var(--color-fg-subtle)]">
             Déjalo vacío si puedes cualquier día.
@@ -535,14 +483,13 @@ export function FormularioMiSemana({
           <p className="text-sm text-[color:var(--color-fg-muted)]">¿De cuánto es el vaso?</p>
           <div className="flex flex-wrap gap-2" role="group" aria-label="Longitud del vaso">
             {VASOS.map((m) => (
-              <Ficha
+              <Casilla
                 key={m}
                 activa={vaso === m}
-                color={NATACION}
                 onClick={() => tocar(setVaso)(vaso === m ? null : m)}
               >
                 {m} m
-              </Ficha>
+              </Casilla>
             ))}
           </div>
         </div>
@@ -552,7 +499,7 @@ export function FormularioMiSemana({
         icono={iconoNexo("ciclismo")}
         color={CICLISMO}
         titulo="Material"
-        porQue="Lo que tienes para bici y carrera. Condiciona qué sesiones se te pueden mandar."
+        porQue="Lo que tienes para bici y carrera."
       >
         <FichasMaterial
           opciones={MATERIAL_CAMPO}
@@ -565,7 +512,7 @@ export function FormularioMiSemana({
       <Bloque
         icono={Scale}
         titulo="Tu peso"
-        porQue="Traduce tu FTP a vatios por kilo, que es la moneda con la que se prescribe la bici."
+        porQue="Para pasar tu FTP a vatios por kilo."
       >
         <label htmlFor="peso" className="sr-only">
           Peso en kilos
@@ -575,7 +522,6 @@ export function FormularioMiSemana({
           valor={peso}
           onChange={tocar(setPeso)}
           unidad="kg"
-          placeholder="70"
           max={250}
           step={0.1}
         />
@@ -613,7 +559,7 @@ export function FormularioMiSemana({
             Es exactamente el CONTRATO §2 bis: la misma app, más ancha. Y en
             móvil no se mueve un píxel, porque ahí `sm:self-start` no llegaba a
             aplicar. */}
-        <Button onClick={guardar} disabled={guardando || sinDias || faltaObjetivo}>
+        <Button variant="brand" onClick={guardar} disabled={guardando || sinDias || faltaObjetivo}>
           {guardando ? "Guardando…" : "Guardar"}
         </Button>
 

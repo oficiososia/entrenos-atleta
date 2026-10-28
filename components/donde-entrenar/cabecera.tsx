@@ -10,6 +10,10 @@ import type { ReactNode } from "react";
  * baja opacidad, así que el tema claro y el oscuro se resuelven solos. Sin
  * color, sin sombra, sin degradado de color: lo único que se funde es la
  * MÁSCARA de las curvas hacia la izquierda, para que el título se lea limpio.
+ * Son dos máscaras que se cortan (`mask-composite: intersect`): la que apaga
+ * hacia la izquierda y un óvalo arriba a la izquierda que vacía el sitio del
+ * título y la frase. En el móvil la franja es estrecha y la primera sola no
+ * llegaba: las curvas pasaban por detrás de «Dónde entrenar».
  *
  * Las curvas no son un dibujo pegado: se calculan aquí, una vez, al cargar el
  * módulo, y son deterministas (mismo trazo en el servidor y en el navegador).
@@ -76,7 +80,7 @@ export function CabeceraDondeEntrenar({ children }: { children?: ReactNode }) {
         focusable="false"
         viewBox="0 0 900 240"
         preserveAspectRatio="xMaxYMid slice"
-        className="pointer-events-none absolute inset-0 size-full text-[color:var(--color-fg)] [mask-image:linear-gradient(to_right,transparent_8%,black_55%)]"
+        className="pointer-events-none absolute inset-0 size-full text-[color:var(--color-fg)] [mask-composite:intersect] [mask-image:linear-gradient(to_right,transparent_8%,black_55%),radial-gradient(ellipse_120%_75%_at_0%_35%,transparent_55%,black_100%)]"
       >
         <g fill="none" stroke="currentColor">
           {CURVAS.map((d, i) => (
@@ -105,7 +109,7 @@ export function CabeceraDondeEntrenar({ children }: { children?: ReactNode }) {
             Dónde entrenar
           </h1>
           <p className="text-sm text-[color:var(--color-fg-muted)]">
-            Rutas, tramos para tus series e instalaciones cerca de ti.
+            Rutas, tramos para series e instalaciones cerca de ti.
           </p>
         </div>
         {children}

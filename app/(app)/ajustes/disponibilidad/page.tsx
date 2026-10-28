@@ -84,7 +84,7 @@ export default async function MiSemanaPage() {
               muerde ni a 834 ni a 1440; está para que no pueda morder mañana.
               En `sm:` para no tocar el móvil, donde solo hay 358px. */}
           <p className="mt-1.5 text-[length:var(--fs-4)] text-[color:var(--color-fg-muted)] sm:max-w-[var(--layout-measure-desc)]">
-            Cuánto y cuándo puedes entrenar. De aquí sale tu plan.
+            Cuánto y cuándo puedes entrenar.
           </p>
         </div>
       </header>

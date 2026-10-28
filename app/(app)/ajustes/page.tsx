@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import {
   Activity,
-  CheckCircle2,
   ChevronRight,
   LogOut,
   MapPin,
@@ -11,6 +10,7 @@ import {
 } from "lucide-react";
 
 import { logoutAction } from "@/app/(auth)/actions";
+import { Badge } from "@/components/ui/badge";
 import { iconoNexo, type ComponenteIcono } from "@/components/ui/icon";
 import { MainAside, Page } from "@/components/layout/layouts";
 import { NotificationOptIn } from "@/components/notifications/notification-opt-in";
@@ -67,12 +67,17 @@ function leer<T>(athlete: Athlete, campo: keyof Athlete, porDefecto: T): T {
   return (valor ?? porDefecto) as T;
 }
 
-type Estado = { completo: boolean; resumen: string };
+/**
+ * `resumen` es el DATO, siempre en gris; `falta`, el chip ámbar corto que dice
+ * lo que le queda por decir. Sin `falta`, la ficha está completa (no lleva
+ * marca de «hecho»: como en Integraciones, lo completo no se celebra).
+ */
+type Estado = { completo: boolean; resumen: string; falta?: string };
 
 /** Lo que dice una tarjeta cuando su consulta falla. */
 const NO_COMPROBADO: Estado = {
   completo: false,
-  resumen: "No se ha podido comprobar — recarga la página",
+  resumen: "No se ha podido comprobar. Recarga la página.",
 };
 
 function Tarjeta({
@@ -91,38 +96,22 @@ function Tarjeta({
       href={href}
       className="flex min-h-12 items-center gap-3 px-4 py-3 transition-colors duration-200 hover:bg-[color:var(--color-surface-2)]"
     >
-      {/* Fila de lista agrupada (rediseño premium): icono suelto, sin
-          cuadradito. Lo que falta se sigue diciendo en ámbar —icono y
-          resumen—, que es la única señal de color de la pantalla. */}
-      <span
-        className={cn(
-          "shrink-0",
-          estado.completo
-            ? "text-[color:var(--color-fg-subtle)]"
-            : "text-[color:var(--color-warning-text)]",
-        )}
-      >
+      <span className="shrink-0 text-[color:var(--color-fg-subtle)]">
         <Icono className="size-[18px]" aria-hidden />
       </span>
 
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="flex items-center gap-1.5 text-[length:var(--fs-4)] font-medium text-[color:var(--color-fg)]">
-          {titulo}
-          {estado.completo && (
-            <CheckCircle2
-              className="size-3.5 shrink-0 text-[color:var(--color-success)]"
-              aria-label="completo"
-            />
-          )}
+        {/* El chip va en la fila del título, pegado a la derecha (antes del
+            chevron) cuando cabe y debajo del título cuando no: en una fila
+            aparte junto al chevron le robaba el ancho al dato en el móvil y
+            «Zonas y umbrales» partía en dos líneas. */}
+        <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+          <span className="text-[length:var(--fs-4)] font-medium text-[color:var(--color-fg)]">
+            {titulo}
+          </span>
+          {estado.falta ? <Badge tone="warning">{estado.falta}</Badge> : null}
         </span>
-        <span
-          className={cn(
-            "text-[length:var(--fs-2)] leading-relaxed",
-            estado.completo
-              ? "text-[color:var(--color-fg-muted)]"
-              : "text-[color:var(--color-warning-text)]",
-          )}
-        >
+        <span className="text-[length:var(--fs-2)] leading-relaxed text-[color:var(--color-fg-muted)]">
           {estado.resumen}
         </span>
       </span>
@@ -149,7 +138,7 @@ function estadoSemana(athlete: Athlete, pertenencia: PertenenciaAGrupo): Estado 
 
   // Sin horas el sembrador asume 7 h de principiante: es el hueco más caro.
   if (typeof horas !== "number" || horas <= 0) {
-    return { completo: false, resumen: "Faltan tus horas y tus días" };
+    return { completo: false, resumen: "Sin horas ni días", falta: "Faltan tus horas" };
   }
 
   const listaDias =
@@ -163,7 +152,7 @@ function estadoSemana(athlete: Athlete, pertenencia: PertenenciaAGrupo): Estado 
 }
 
 function estadoUmbrales(f: Record<string, number | null> | null): Estado {
-  if (!f) return { completo: false, resumen: "Sin ningún umbral" };
+  if (!f) return { completo: false, resumen: "Sin umbrales", falta: "Faltan umbrales" };
 
   const puestos: string[] = [];
   const faltan: string[] = [];
@@ -192,10 +181,8 @@ function estadoUmbrales(f: Record<string, number | null> | null): Estado {
 
   return {
     completo: false,
-    resumen:
-      puestos.length > 0
-        ? `${puestos.join(" · ")} — falta ${faltan.join(" y ")}`
-        : "Sin ningún umbral",
+    resumen: puestos.length > 0 ? puestos.join(" · ") : "Sin umbrales",
+    falta: faltan.length === 1 ? `Falta ${faltan[0]}` : `Faltan ${faltan.length} umbrales`,
   };
 }
 
@@ -203,7 +190,7 @@ function estadoObjetivos(
   eventos: Array<{ distance: string | null; priority: string }>,
 ): Estado {
   if (eventos.length === 0) {
-    return { completo: false, resumen: "Ninguna carrera apuntada" };
+    return { completo: false, resumen: "Ninguna carrera apuntada", falta: "Falta tu carrera" };
   }
 
   const sinDistancia = eventos.filter((e) => !e.distance).length;
@@ -213,7 +200,8 @@ function estadoObjetivos(
   if (sinDistancia > 0) {
     return {
       completo: false,
-      resumen: `${cuantas} · ${sinDistancia === 1 ? "una sin distancia" : `${sinDistancia} sin distancia`}`,
+      resumen: cuantas,
+      falta: sinDistancia === 1 ? "Falta una distancia" : `Faltan ${sinDistancia} distancias`,
     };
   }
 
@@ -260,8 +248,8 @@ const LISTA =
   "overflow-hidden rounded-xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)] [&>*+*]:border-t [&>*+*]:border-[color:var(--color-border-subtle)]";
 /** En escritorio, a 2/3 del lienzo (menos medio hueco), alineada con la columna principal de `<MainAside>`. */
 const A_DOS_TERCIOS = "lg:max-w-[calc((100%-16px)*2/3)]";
-const ROTULO =
-  "mb-2 px-1 text-[length:var(--fs-1)] font-semibold uppercase tracking-[0.08em] text-[color:var(--color-fg-subtle)]";
+/** El título de cada grupo: 14/600 en tinta, sin mayúsculas de adorno. */
+const ROTULO = "mb-2 px-1 text-[length:var(--fs-4)] font-semibold text-[color:var(--color-fg)]";
 
 export default async function AjustesPage() {
   const athlete = await requireAthlete();
@@ -335,16 +323,6 @@ export default async function AjustesPage() {
           <Tarjeta href="/zonas" icono={Activity} titulo="Zonas y umbrales" estado={umbrales} />
           <Tarjeta href="/objetivos" icono={Target} titulo="Objetivos" estado={objetivos} />
         </div>
-        {/* Se dice POR QUÉ importa: un perfil incompleto es un plan calculado
-            con supuestos. El tope de 60ch va en el propio `<p>` (12px): dentro
-            de un `<Prose>` seguiría dando ~100 caracteres por línea. */}
-        {huecos > 0 && (
-          <p className="mt-3 px-1 text-[length:var(--fs-2)] leading-relaxed text-[color:var(--color-fg-subtle)] sm:max-w-[var(--layout-measure-desc)]">
-            Cada hueco lo rellena el plan por su cuenta con un supuesto — horas de
-            principiante, todos los días libres, o el trabajo genérico de cualquier
-            distancia. Cuanto más le digas, menos tiene que adivinar.
-          </p>
-        )}
       </section>
 
       <section className="mt-8" aria-labelledby="ajustes-cuenta">

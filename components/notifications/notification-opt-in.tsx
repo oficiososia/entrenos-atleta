@@ -1,25 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import {
-  BellOff,
-  BellRing,
-  CheckCircle2,
-  Info,
-  Loader2,
-  ShieldAlert,
-} from "lucide-react";
 import { Icon } from "@/components/ui/icon";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   detectPushSupport,
   getExistingPushSubscription,
@@ -189,19 +175,7 @@ export function NotificationOptIn() {
   return (
     <Card>
       <CardHeader>
-        <div className="flex flex-col gap-1">
-          <CardTitle>Avisos de entrenos</CardTitle>
-          {/* Rediseño por ancho: 87 caracteres en una sola línea a 834px de
-              tablet, rozando la regla de los 90 sin llegar a romperla. Se
-              acota igual que las otras dos tarjetas de `/ajustes` —60ch de
-              `--layout-measure-desc`, en `sm:`— para que las tres descripciones
-              de la pantalla se corten por el mismo sitio y ninguna dependa de
-              cuántas palabras tenga hoy. */}
-          <CardDescription className="sm:max-w-[var(--layout-measure-desc)]">
-            Recibe un aviso en este dispositivo cuando tu entrenador te asigne o
-            cambie un entreno.
-          </CardDescription>
-        </div>
+        <CardTitle>Avisos de entrenos</CardTitle>
       </CardHeader>
 
       <CardContent>
@@ -233,145 +207,101 @@ function ActionArea({
   onActivate: () => void;
   onDeactivate: () => void;
 }) {
+  // Botón + una línea, sin caja tintada alrededor: el estado lo dice el botón
+  // (activo, deshabilitado) y la línea de debajo, en gris o en el color del
+  // estado cuando es un estado de verdad.
+  const desactivar = (
+    <Button variant="outline" size="md" onClick={onDeactivate}>
+      Desactivar
+    </Button>
+  );
+  const activar = (deshabilitado: boolean) => (
+    <Button variant="brand" size="md" onClick={onActivate} disabled={deshabilitado}>
+      <Icon name="avisos" className="size-4" aria-hidden />
+      Activar avisos
+    </Button>
+  );
+
   switch (status) {
     case "checking":
       return (
-        <p className="flex items-center gap-2 text-sm text-[color:var(--color-fg-subtle)]">
-          <Loader2 className="size-4 animate-spin" aria-hidden />
-          Comprobando disponibilidad…
-        </p>
+        <Bloque linea="Comprobando…" tono="muted">
+          {activar(true)}
+        </Bloque>
       );
-
     case "unsupported":
       return (
-        <Tone tone="muted" icon={<Info className="size-4" aria-hidden />}>
-          Tu navegador no admite avisos push. Prueba a instalar la app en la
-          pantalla de inicio o a abrirla en un navegador compatible.
-        </Tone>
+        <Bloque linea="Este navegador no los admite. Instala la app." tono="muted">
+          {activar(true)}
+        </Bloque>
       );
-
     case "unconfigured":
-      // Copy exigido por la tarea para el caso "no configurado".
       return (
-        <div className="flex flex-col gap-3">
-          <Tone tone="muted" icon={<Info className="size-4" aria-hidden />}>
-            Avisos no disponibles todavía.
-          </Tone>
-          <div>
-            <Button variant="brand" size="md" disabled>
-              <Icon name="avisos" className="size-4" aria-hidden />
-              Activar avisos de entrenos
-            </Button>
-          </div>
-        </div>
+        <Bloque linea="Aún no están disponibles." tono="muted">
+          {activar(true)}
+        </Bloque>
       );
-
     case "denied":
       return (
-        <Tone tone="warning" icon={<ShieldAlert className="size-4" aria-hidden />}>
-          Has bloqueado los avisos para este sitio. Actívalos desde los permisos
-          del navegador (o de la app) para volver a recibirlos.
-        </Tone>
+        <Bloque linea="Bloqueados en los permisos del navegador." tono="warning">
+          {activar(true)}
+        </Bloque>
       );
-
     case "idle":
-      return (
-        <div>
-          <Button variant="brand" size="md" onClick={onActivate}>
-            <Icon name="avisos" className="size-4" aria-hidden />
-            Activar avisos de entrenos
-          </Button>
-        </div>
-      );
-
+      return <Bloque>{activar(false)}</Bloque>;
     case "busy":
       return (
-        <div>
+        <Bloque>
           <Button variant="brand" size="md" loading disabled>
             Un momento…
           </Button>
-        </div>
+        </Bloque>
       );
-
     case "active":
       return (
-        <div className="flex flex-col gap-3">
-          <Tone tone="success" icon={<BellRing className="size-4" aria-hidden />}>
-            Avisos activados en este dispositivo.
-          </Tone>
-          <div>
-            <Button variant="outline" size="md" onClick={onDeactivate}>
-              <BellOff className="size-4" aria-hidden />
-              Desactivar
-            </Button>
-          </div>
-        </div>
+        <Bloque linea="Activados en este dispositivo." tono="success">
+          {desactivar}
+        </Bloque>
       );
-
     case "pending-server":
       return (
-        <div className="flex flex-col gap-3">
-          <Tone tone="warning" icon={<CheckCircle2 className="size-4" aria-hidden />}>
-            {detail ??
-              "Permiso concedido. Los avisos se activarán en cuanto el servidor esté listo."}
-          </Tone>
-          <div>
-            <Button variant="outline" size="md" onClick={onDeactivate}>
-              <BellOff className="size-4" aria-hidden />
-              Desactivar
-            </Button>
-          </div>
-        </div>
+        <Bloque linea={detail ?? "Se activarán en cuanto el servidor esté listo."} tono="warning">
+          {desactivar}
+        </Bloque>
       );
-
     case "error":
       return (
-        <div className="flex flex-col gap-3">
-          <Tone tone="danger" icon={<ShieldAlert className="size-4" aria-hidden />}>
-            {detail ?? "No se pudieron activar los avisos."}
-          </Tone>
-          <div>
-            <Button variant="outline" size="md" onClick={onActivate}>
-              Reintentar
-            </Button>
-          </div>
-        </div>
+        <Bloque linea={detail ?? "No se pudieron activar."} tono="danger">
+          <Button variant="outline" size="md" onClick={onActivate}>
+            Reintentar
+          </Button>
+        </Bloque>
       );
-
     default:
       return null;
   }
 }
 
-/* -------------------------------------------------------------------------- */
-/* Fila de mensaje con color de estado (mismo patrón que physiology-form)      */
-/* -------------------------------------------------------------------------- */
-
-const toneClasses = {
-  muted:
-    "border-[color:var(--color-border)] bg-[color:var(--color-surface-2)] text-[color:var(--color-fg-muted)]",
-  success:
-    "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
-  warning:
-    "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400",
-  danger: "border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-400",
+const TONO_LINEA = {
+  muted: "text-[color:var(--color-fg-subtle)]",
+  success: "text-[color:var(--color-success-text)]",
+  warning: "text-[color:var(--color-warning-text)]",
+  danger: "text-[color:var(--color-danger-text)]",
 } as const;
 
-function Tone({
-  tone,
-  icon,
+function Bloque({
   children,
+  linea,
+  tono = "muted",
 }: {
-  tone: keyof typeof toneClasses;
-  icon: ReactNode;
   children: ReactNode;
+  linea?: string;
+  tono?: keyof typeof TONO_LINEA;
 }) {
   return (
-    <div
-      className={`flex items-start gap-2 rounded-md border px-3 py-2 text-sm ${toneClasses[tone]}`}
-    >
-      <span className="mt-0.5 shrink-0">{icon}</span>
-      <span>{children}</span>
+    <div className="flex flex-col items-start gap-2">
+      {children}
+      {linea ? <p className={`text-[length:var(--fs-3)] ${TONO_LINEA[tono]}`}>{linea}</p> : null}
     </div>
   );
 }
