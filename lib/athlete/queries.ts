@@ -351,7 +351,9 @@ async function loadAssignments(
         ]);
         tramo = t;
         // No crítico: sin esto se ve lo emparejado en la base, como antes.
-        if (delRango.ok) sueltas = delRango.actividades.filter((x) => !x.matched_assignment_id).map(aActividadLite);
+        // Una descasada a mano (`manual_pair` sin sesión) no se casa sola.
+        if (delRango.ok)
+          sueltas = delRango.actividades.filter((x) => !x.matched_assignment_id && !x.manual_pair).map(aActividadLite);
         else console.error("[fetchMyAssignments] sueltas", delRango.error);
       }
       const lectura = await leerActividades(supabase, {
@@ -389,12 +391,20 @@ async function loadAssignments(
   const casadas = casarSueltasDelDia(
     rawAssignments
       .filter((a) => a.status !== "skipped" && !activitiesByAssignment.has(a.id))
-      .map((a) => ({ id: a.id, fecha: a.scheduled_date, disciplina: deporteDe(a).discipline, esFuerza: deporteDe(a).esFuerza })),
+      .map((a) => ({
+        id: a.id,
+        fecha: a.scheduled_date,
+        disciplina: deporteDe(a).discipline,
+        esFuerza: deporteDe(a).esFuerza,
+        duracionS: a.planned_duration_s,
+      })),
     sueltas.map((x) => ({
       id: x.id,
       fecha: x.start_date_local.slice(0, 10),
       disciplina: sportToDiscipline(x.sport_type),
       esFuerza: esDeporteDeFuerza(x.sport_type),
+      duracionS: x.moving_time_s,
+      inicio: x.start_date_local,
     })),
   );
   for (const [asignacion, actividad] of casadas) {
