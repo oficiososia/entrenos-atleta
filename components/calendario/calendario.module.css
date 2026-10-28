@@ -46,47 +46,63 @@
 }
 
 /* ─────────────────────────────────────────────────────────────  Cabecera */
+/* «Semana 44» (28/700) y su rango (15, fg-subtle) a la izquierda; las flechas
+ * a la derecha; debajo, el control Semana / Mes. */
 .head {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
   gap: 10px;
-  padding: 0 4px 12px;
+  padding: 4px 4px 14px;
 }
 
 .headText {
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 2px;
   min-width: 0;
-}
-
-.kicker {
-  font-size: var(--fs-1);
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--color-fg-subtle);
 }
 
 .h1 {
   margin: 0;
   font-size: var(--fs-8);
   font-weight: 700;
+  line-height: 1.15;
   letter-spacing: -0.025em;
+}
+
+/* El título del Mes va en minúscula: «octubre 2026», no «Octubre». */
+.h1Mes {
   text-transform: lowercase;
+}
+
+.rango {
+  margin: 0;
+  font-size: 15px; /* handoff: rango 15 fg-subtle, entre --fs-4 y --fs-5 */
+  color: var(--color-fg-subtle);
 }
 
 .year {
   font-weight: 600;
-  color: var(--color-fg-muted);
+  color: var(--color-fg-subtle);
+}
+
+/* El segmentado Semana / Mes: a todo el ancho en el móvil, acotado arriba. */
+.selectorVista {
+  margin: 0 0 16px;
+}
+
+@media (min-width: 640px) {
+  .selectorVista {
+    width: 100%;
+    max-width: 20rem;
+  }
 }
 
 /**
- * Las flechas del prototipo son `<span>` de 36px sin `onClick`: ni son
- * controles ni llegan al suelo táctil. Aquí son enlaces reales a
- * `/calendario?ym=YYYY-MM` — navegación de verdad, con teclado, con menú
- * contextual y sin depender de JS — y miden `--touch` (44px), no 36.
+ * Las flechas (semana o mes anterior / siguiente): enlaces reales —navegación
+ * de verdad, con teclado, con menú contextual y sin depender de JS— de
+ * `--touch` (44px), con el radio de botón (8) y el borde de la casa.
  */
 .monthNav {
   display: flex;
@@ -103,17 +119,16 @@
   height: var(--touch);
   flex-shrink: 0;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
   background: var(--color-surface);
-  color: var(--color-fg-muted);
+  color: var(--color-fg);
   text-decoration: none;
   cursor: pointer;
   transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .navBtn:hover {
-  background: var(--color-surface-2);
-  color: var(--color-fg);
+  background: var(--color-bg);
 }
 
 /* ────────────────────────────────────────────────────────────── Leyenda */

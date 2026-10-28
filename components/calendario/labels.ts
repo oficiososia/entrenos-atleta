@@ -28,11 +28,3 @@ export const WEEKDAYS = [
 export function pad2(n: number): string {
   return n.toString().padStart(2, "0");
 }
-
-export function nextYm(year: number, month: number): string {
-  return month === 12 ? `${year + 1}-01` : `${year}-${pad2(month + 1)}`;
-}
-
-export function prevYm(year: number, month: number): string {
-  return month === 1 ? `${year - 1}-12` : `${year}-${pad2(month - 1)}`;
-}

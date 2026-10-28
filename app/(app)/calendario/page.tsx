@@ -13,44 +13,61 @@ import {
   type CalendarMonth,
 } from "@/lib/athlete/calendar";
 import { fetchNextScheduledDate } from "@/lib/athlete/queries";
-import type { LecturaDeForma, PuntoDeForma } from "@/lib/athlete/semana-del-calendario";
+import {
+  resumenDeLaSemana,
+  type LecturaDeForma,
+  type PuntoDeForma,
+} from "@/lib/athlete/semana-del-calendario";
+import {
+  diasDeLaSemana,
+  hrefMes,
+  hrefSemana,
+  mesDeLaSemana,
+  semanaDelMes,
+  sumarDias,
+  vistaDelCalendario,
+} from "@/lib/athlete/vista-del-calendario";
 import { getPmcForecastForAthlete } from "@/lib/actividades/cached-queries";
 import { currentAthleteIdOrNull } from "@/lib/auth";
 import { CalendarLoadError } from "@/components/calendario/calendar-load-error";
+import { fechaCorta, rangoCorto } from "@/components/calendario/dias";
 import { Legend } from "@/components/calendario/legend";
 import { Semanas } from "@/components/calendario/semanas";
-import {
-  MONTH_NAMES,
-  nextYm,
-  pad2,
-  prevYm,
-} from "@/components/calendario/labels";
+import { VistaSemana } from "@/components/calendario/vista-semana";
+import { MONTH_NAMES, pad2 } from "@/components/calendario/labels";
 import { EmptyState } from "@/components/ui/empty-state";
 import { LecturaFallida } from "@/components/ui/lectura-fallida";
+import { SelectorSegmentadoDeEnlaces } from "@/components/ui/selector-segmentado";
 import { Page } from "@/components/layout/layouts";
 import styles from "@/components/calendario/calendario.module.css";
 
 /**
- * Pantalla «Calendario» — EN SEMANAS, con el formato del calendario del
- * atleta de entrenos-online: filas = semanas, con la columna «Semana»
- * (CTL · ATL · TSB y planificado / hecho por deporte) y los siete días con la
- * ficha de cada entreno. La maqueta (lista de semanas plegables en el móvil,
- * fila de ocho columnas desde 1024 px) vive en `components/calendario/semanas.tsx`.
+ * Pantalla «Calendario», con sus DOS vistas (handoff de Nexo, «Pantallas →
+ * Calendario»), que se eligen con el control segmentado Semana / Mes y viven
+ * en la URL (`lib/athlete/vista-del-calendario.ts`): así el servidor pinta la
+ * buena a la primera, sin parpadeo ni JS.
+ *
+ *  · SEMANA (por defecto): «Semana 44» y su rango, la tarjeta de volumen con
+ *    la barra apilada por disciplina y la lista de los siete días
+ *    (`components/calendario/vista-semana.tsx`).
+ *  · MES: el calendario EN SEMANAS, con el formato del calendario del atleta
+ *    de entrenos-online —lista de semanas plegables en el móvil, fila de ocho
+ *    columnas desde 1024 px— (`components/calendario/semanas.tsx`).
  *
  * ── QUÉ SE LEE ─────────────────────────────────────────────────────────────
- *  · El mes se pide con el rango de sus semanas ENTERAS (del lunes de la
- *    primera al domingo de la última): una semana a caballo entre dos meses
- *    se resume entera, no a medias.
+ *  · Siempre semanas ENTERAS (del lunes al domingo): una semana a caballo
+ *    entre dos meses se resume entera, no a medias.
  *  · El PMC (real hasta hoy + la previsión de lo puesto) da el TSS hecho de
  *    cada día y la forma del domingo. Si no se puede leer, el resumen dice «—»
  *    en esas cifras; el resto de la pantalla no depende de él.
+ *  · Las dos vistas resumen con la MISMA `resumenDeLaSemana`.
  *
  * ── ERROR ≠ VACÍO ──────────────────────────────────────────────────────────
  * Se llama a `fetchCalendarMonthOrThrow`, no a la variante tolerante: esa
  * devuelve un mes VÁLIDO PERO VACÍO cuando la consulta se cae, y entonces «se
  * cayó la base de datos» y «no tienes nada» serían el mismo píxel. Con la
  * variante que lanza, el fallo llega hasta aquí y se pinta como fallo (borde
- * rojo, motivo y reintento), nunca como un mes en blanco.
+ * rojo, motivo y reintento), nunca como un periodo en blanco.
  */
 
 function diasEntre(desde: string, hasta: string): number {
@@ -80,46 +97,71 @@ async function leerForma(primero: string, ultimo: string, hoy: string): Promise<
   }
 }
 
-function parseYm(input: string | undefined): { year: number; month: number } {
-  const now = new Date();
-  if (!input) return { year: now.getFullYear(), month: now.getMonth() + 1 };
-  const m = /^(\d{4})-(\d{2})$/.exec(input);
-  if (!m) return { year: now.getFullYear(), month: now.getMonth() + 1 };
-  const y = Number(m[1]);
-  const mo = Number(m[2]);
-  if (!Number.isFinite(y) || !Number.isFinite(mo) || mo < 1 || mo > 12) {
-    return { year: now.getFullYear(), month: now.getMonth() + 1 };
-  }
-  return { year: y, month: mo };
+/** Lee el calendario de un rango de semanas enteras y su PMC, sin que un fallo se confunda con vacío. */
+async function leerRango(
+  year: number,
+  month: number,
+  rango: { first: string; last: string },
+  hoy: string,
+): Promise<{ data: CalendarMonth | null; failure: string | null; forma: LecturaDeForma }> {
+  const [mes, forma] = await Promise.all([
+    fetchCalendarMonthOrThrow(year, month, rango).then(
+      (d) => ({ ok: true as const, d }),
+      (e: unknown) => ({ ok: false as const, e }),
+    ),
+    leerForma(rango.first, rango.last, hoy),
+  ]);
+  if (mes.ok) return { data: mes.d, failure: null, forma };
+  return { data: null, failure: mes.e instanceof Error ? mes.e.message : String(mes.e), forma };
+}
+
+/** ¿Hay algo (entreno o actividad) en alguno de los días que cumplen `cuenta`? */
+function hayAlgo(data: CalendarMonth, cuenta: (fecha: string) => boolean): boolean {
+  return Array.from(data.days.values()).some(
+    (d) => cuenta(d.date) && (d.assignments.length > 0 || d.loose_activities.length > 0),
+  );
 }
 
 /**
- * Mes sin nada que enseñar. Son DOS situaciones distintas que durante mucho
- * tiempo se contaron como una: a un atleta con el plan entero montado —pero
- * que arranca en septiembre— se le decía en agosto que su entrenador no había
- * programado nada. Si hay entrenos por delante se dice CUÁNDO y se ofrece el
- * salto a ese mes, que además le ahorra ir pinchando la flecha a ciegas.
+ * Mes (o semana) sin nada que enseñar. Son DOS situaciones distintas que
+ * durante mucho tiempo se contaron como una: a un atleta con el plan entero
+ * montado —pero que arranca en septiembre— se le decía en agosto que su
+ * entrenador no había programado nada. Si hay entrenos por delante se dice
+ * CUÁNDO y se ofrece el salto a ese mes (o a esa semana), que además le ahorra
+ * ir pinchando la flecha a ciegas.
  *
- * Va DEBAJO de la rejilla, no en su lugar: el mes se sigue viendo entero, con
- * el día de hoy marcado. Sustituirlo por una tarjeta dejaba al atleta sin la
- * pantalla a la que había entrado.
+ * Va DEBAJO de los días, no en su lugar: el periodo se sigue viendo entero,
+ * con el día de hoy marcado. Sustituirlo por una tarjeta dejaba al atleta sin
+ * la pantalla a la que había entrado.
  */
-async function EmptyMonth({ year, month }: { year: number; month: number }) {
-  // Último día real del mes visible: buscamos el primer entreno POSTERIOR.
-  const next = await fetchNextScheduledDate(monthRange(year, month).last);
+async function PlanVacio({
+  periodo,
+  ultimoDia,
+  year,
+  saltoA,
+}: {
+  /** «octubre» o «esta semana». */
+  periodo: string;
+  /** Último día del periodo visible: se busca el primer entreno POSTERIOR. */
+  ultimoDia: string;
+  year: number;
+  saltoA: "mes" | "semana";
+}) {
+  const next = await fetchNextScheduledDate(ultimoDia);
 
   // Un fallo de consulta no es «tu coach aún no ha programado nada».
   if (!next.ok) {
     return <LecturaFallida titulo="No hemos podido comprobar tus próximos entrenos" />;
   }
 
+  const titulo = saltoA === "mes" ? `Sin entrenos en ${periodo}` : `Sin entrenos ${periodo}`;
   const nextIso = next.iso;
   if (!nextIso) {
     return (
       <EmptyState
         icon={<CalendarX2 className="size-6" aria-hidden />}
-        title={`Sin entrenos en ${MONTH_NAMES[month - 1]}`}
-        description="Tu coach aún no ha programado entrenos para este mes y no hay actividades sincronizadas."
+        title={titulo}
+        description={`Tu coach aún no ha programado entrenos para ${periodo} y no hay actividades sincronizadas.`}
       />
     );
   }
@@ -128,104 +170,162 @@ async function EmptyMonth({ year, month }: { year: number; month: number }) {
   return (
     <EmptyState
       icon={<CalendarCheck2 className="size-6" aria-hidden />}
-      title={`Sin entrenos en ${MONTH_NAMES[month - 1]}`}
-      description={`Tu plan continúa el ${nd} de ${MONTH_NAMES[nm - 1]}${ny !== year ? ` de ${ny}` : ""}. Este mes no tienes nada programado.`}
+      title={titulo}
+      description={`Tu plan continúa el ${nd} de ${MONTH_NAMES[nm - 1]}${ny !== year ? ` de ${ny}` : ""}.`}
       action={
         <Link
-          href={`/calendario?ym=${nextIso.slice(0, 7)}`}
+          href={saltoA === "mes" ? hrefMes(ny, nm) : hrefSemana(nextIso)}
           className={styles.secondary}
         >
-          Ir a {MONTH_NAMES[nm - 1]}
+          {saltoA === "mes" ? `Ir a ${MONTH_NAMES[nm - 1]}` : `Ir a la semana del ${fechaCorta(nextIso)}`}
         </Link>
       }
     />
   );
 }
 
-export default async function CalendarPage({
-  searchParams,
+/** El control Semana / Mes: enlaces, porque la vista la pinta el servidor. */
+function SelectorDeVista({
+  vista,
+  semana,
+  mes,
 }: {
-  searchParams: Promise<{ ym?: string }>;
+  vista: "semana" | "mes";
+  /** Una fecha de la semana a la que lleva «Semana». */
+  semana: string;
+  /** El mes al que lleva «Mes». */
+  mes: { year: number; month: number };
 }) {
-  const params = await searchParams;
-  const { year, month } = parseYm(params.ym);
+  return (
+    <SelectorSegmentadoDeEnlaces
+      etiqueta="Vista del calendario"
+      valor={vista}
+      className={styles.selectorVista}
+      opciones={[
+        { id: "semana", etiqueta: "Semana", href: hrefSemana(semana) },
+        { id: "mes", etiqueta: "Mes", href: hrefMes(mes.year, mes.month) },
+      ]}
+    />
+  );
+}
+
+/**
+ * Las flechas: enlaces reales (cambian de verdad, con teclado, con menú
+ * contextual y sin JS) de 44px, el suelo táctil. No hay botón «Hoy»: la
+ * pestaña «Calendario» de la barra ya lleva a `/calendario` a secas, o sea a
+ * la semana de hoy.
+ */
+function Flechas({
+  etiqueta,
+  anterior,
+  siguiente,
+}: {
+  etiqueta: string;
+  anterior: { href: string; label: string };
+  siguiente: { href: string; label: string };
+}) {
+  return (
+    <nav className={styles.monthNav} aria-label={etiqueta}>
+      <Link href={anterior.href} className={styles.navBtn} aria-label={anterior.label}>
+        <ChevronLeft className="size-5" aria-hidden />
+      </Link>
+      <Link href={siguiente.href} className={styles.navBtn} aria-label={siguiente.label}>
+        <ChevronRight className="size-5" aria-hidden />
+      </Link>
+    </nav>
+  );
+}
+
+async function PantallaSemana({ lunes, todayIso }: { lunes: string; todayIso: string }) {
+  const dias = diasDeLaSemana(lunes);
+  const domingo = dias[6];
+  const mes = mesDeLaSemana(lunes);
+  const { data, failure, forma } = await leerRango(
+    Number(lunes.slice(0, 4)),
+    Number(lunes.slice(5, 7)),
+    { first: lunes, last: domingo },
+    todayIso,
+  );
+  const resumen = data ? resumenDeLaSemana(dias, data.days, todayIso, forma) : null;
+  const anterior = sumarDias(lunes, -7);
+  const siguiente = sumarDias(lunes, 7);
+  const otroAno = mes.year !== Number(todayIso.slice(0, 4));
+
+  return (
+    <>
+      <header className={styles.head}>
+        <div className={styles.headText}>
+          <h1 className={styles.h1}>Semana {resumen?.numero ?? ""}</h1>
+          <p className={styles.rango}>
+            {rangoCorto(lunes, domingo)}
+            {otroAno ? ` de ${mes.year}` : ""}
+          </p>
+        </div>
+        <Flechas
+          etiqueta="Cambiar de semana"
+          anterior={{ href: hrefSemana(anterior), label: `Semana anterior: la del ${fechaCorta(anterior)}` }}
+          siguiente={{ href: hrefSemana(siguiente), label: `Semana siguiente: la del ${fechaCorta(siguiente)}` }}
+        />
+      </header>
+      <SelectorDeVista vista="semana" semana={lunes} mes={mes} />
+
+      {data == null || resumen == null ? (
+        <CalendarLoadError
+          detail={failure ?? undefined}
+          monthLabel={`la semana del ${fechaCorta(lunes)}`}
+        />
+      ) : (
+        <>
+          <VistaSemana dias={dias} days={data.days} todayIso={todayIso} resumen={resumen} />
+          {!hayAlgo(data, (d) => d >= lunes && d <= domingo) && (
+            <div className={styles.note}>
+              <PlanVacio periodo="esta semana" ultimoDia={domingo} year={mes.year} saltoA="semana" />
+            </div>
+          )}
+          <Legend />
+        </>
+      )}
+    </>
+  );
+}
+
+async function PantallaMes({
+  year,
+  month,
+  todayIso,
+}: {
+  year: number;
+  month: number;
+  todayIso: string;
+}) {
   const { rows } = buildMonthGrid(year, month);
   const monthPrefix = `${year}-${pad2(month)}`;
   // Las semanas que se pintan (las que tocan el mes), y su rango entero.
   const semanas = rows.filter((row) => row.some((d) => d.startsWith(monthPrefix)));
   const rango = { first: semanas[0][0], last: semanas[semanas.length - 1][6] };
   const monthLabel = `${MONTH_NAMES[month - 1]} de ${year}`;
-
-  const now = new Date();
-  const todayIso = `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
-
-  let data: CalendarMonth | null = null;
-  let failure: string | null = null;
-  const [mes, forma] = await Promise.all([
-    fetchCalendarMonthOrThrow(year, month, rango).then(
-      (d) => ({ ok: true as const, d }),
-      (e: unknown) => ({ ok: false as const, e }),
-    ),
-    leerForma(rango.first, rango.last, todayIso),
-  ]);
-  if (mes.ok) data = mes.d;
-  else failure = mes.e instanceof Error ? mes.e.message : String(mes.e);
-
-  // «Vacío» habla del MES: lo de los días de los meses de al lado no cuenta.
-  const monthHasAny =
-    data != null &&
-    Array.from(data.days.values()).some(
-      (d) =>
-        d.date.startsWith(monthPrefix) &&
-        (d.assignments.length > 0 || d.loose_activities.length > 0),
-    );
+  const { data, failure, forma } = await leerRango(year, month, rango, todayIso);
+  const prev = month === 1 ? { year: year - 1, month: 12 } : { year, month: month - 1 };
+  const next = month === 12 ? { year: year + 1, month: 1 } : { year, month: month + 1 };
 
   return (
-    /* `<Page className={styles.screen}>` y no un `<Page>` con el div dentro:
-       envolverlo dejaría el `padding` de las dos cajas sumándose (12 + 16 a
-       los lados en móvil) y la captura de 390px ya no sería la de la línea
-       base. Es el «error típico» que `PRIMITIVAS.md` §2 avisa: se SUSTITUYE el
-       envoltorio, no se envuelve. `.screen` conserva la columna flex y su
-       relleno de móvil, clavado en la media query del final de su fichero. */
-    <Page className={styles.screen}>
+    <>
       <header className={styles.head}>
         <div className={styles.headText}>
-          <span className={styles.kicker}>Calendario</span>
-          <h1 className={styles.h1}>
+          <h1 className={`${styles.h1} ${styles.h1Mes}`}>
             {MONTH_NAMES[month - 1]} <span className={styles.year}>{year}</span>
           </h1>
         </div>
-        {/* Las flechas del prototipo son `<span>` sin `onClick`. Aquí son
-            enlaces a `/calendario?ym=…`: cambian de mes de verdad, funcionan
-            con teclado y sin JS, y miden 44px en vez de los 36 del diseño. */}
-        <nav className={styles.monthNav} aria-label="Cambiar de mes">
-          <Link
-            href={`/calendario?ym=${prevYm(year, month)}`}
-            className={styles.navBtn}
-            aria-label={`Mes anterior: ${MONTH_NAMES[(month + 10) % 12]}`}
-          >
-            <ChevronLeft className="size-4" aria-hidden />
-          </Link>
-          {/* Aquí había un botón «Hoy». No está en el diseño y además SOBRA:
-              la pestaña «Calendario» de la barra inferior ya apunta a
-              `/calendario` sin `ym`, o sea al mes en curso. Un segundo control
-              para lo mismo solo servía para robarle ancho al título, que en
-              «septiembre 2026» ya se parte en dos líneas. */}
-          <Link
-            href={`/calendario?ym=${nextYm(year, month)}`}
-            className={styles.navBtn}
-            aria-label={`Mes siguiente: ${MONTH_NAMES[month % 12]}`}
-          >
-            <ChevronRight className="size-4" aria-hidden />
-          </Link>
-        </nav>
+        <Flechas
+          etiqueta="Cambiar de mes"
+          anterior={{ href: hrefMes(prev.year, prev.month), label: `Mes anterior: ${MONTH_NAMES[prev.month - 1]}` }}
+          siguiente={{ href: hrefMes(next.year, next.month), label: `Mes siguiente: ${MONTH_NAMES[next.month - 1]}` }}
+        />
       </header>
+      <SelectorDeVista vista="mes" semana={semanaDelMes(year, month, todayIso)} mes={{ year, month }} />
 
       {data == null ? (
-        <CalendarLoadError
-          detail={failure ?? undefined}
-          monthLabel={monthLabel}
-        />
+        <CalendarLoadError detail={failure ?? undefined} monthLabel={monthLabel} />
       ) : (
         <>
           <Semanas
@@ -235,13 +335,46 @@ export default async function CalendarPage({
             todayIso={todayIso}
             forma={forma}
           />
-          {!monthHasAny && (
+          {/* «Vacío» habla del MES: lo de los días de los meses de al lado no cuenta. */}
+          {!hayAlgo(data, (d) => d.startsWith(monthPrefix)) && (
             <div className={styles.note}>
-              <EmptyMonth year={year} month={month} />
+              <PlanVacio
+                periodo={MONTH_NAMES[month - 1]}
+                ultimoDia={monthRange(year, month).last}
+                year={year}
+                saltoA="mes"
+              />
             </div>
           )}
           <Legend />
         </>
+      )}
+    </>
+  );
+}
+
+export default async function CalendarPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ vista?: string; sem?: string; ym?: string }>;
+}) {
+  const params = await searchParams;
+  const now = new Date();
+  const todayIso = `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
+  const vista = vistaDelCalendario(params, todayIso);
+
+  return (
+    /* `<Page className={styles.screen}>` y no un `<Page>` con el div dentro:
+       envolverlo dejaría el `padding` de las dos cajas sumándose (12 + 16 a
+       los lados en móvil). Es el «error típico» que `PRIMITIVAS.md` §2 avisa:
+       se SUSTITUYE el envoltorio, no se envuelve. `.screen` conserva la
+       columna flex y su relleno de móvil, clavado en la media query del final
+       de su fichero. */
+    <Page className={styles.screen}>
+      {vista.vista === "semana" ? (
+        <PantallaSemana lunes={vista.lunes} todayIso={todayIso} />
+      ) : (
+        <PantallaMes year={vista.year} month={vista.month} todayIso={todayIso} />
       )}
     </Page>
   );

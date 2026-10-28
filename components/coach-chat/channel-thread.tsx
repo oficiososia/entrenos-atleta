@@ -133,9 +133,7 @@ export function ChannelThread({ messages, viewerRole }: ChannelThreadProps) {
           <React.Fragment key={m.id}>
             {showDay && day ? (
               <li className={styles.daySep} aria-hidden="true">
-                <span className={styles.dayRule} />
                 <span className={styles.dayLabel}>{day}</span>
-                <span className={styles.dayRule} />
               </li>
             ) : null}
 

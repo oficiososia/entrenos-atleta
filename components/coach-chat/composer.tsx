@@ -101,8 +101,8 @@ export function Composer({ coachDisplayName, onSent }: ComposerProps) {
           aria-label="Enviar mensaje"
           className={styles.send}
         >
-          {/* El prototipo usa un ícono de avión; el «enviar» de Nexo es semánticamente el mismo */}
-          <Icon name="enviar" aria-hidden className={styles.sendIcon} strokeWidth={2} />
+          {/* El «enviar» de Nexo, con el trazo de la casa (1.75). */}
+          <Icon name="enviar" aria-hidden className={styles.sendIcon} />
         </button>
       </form>
     </div>

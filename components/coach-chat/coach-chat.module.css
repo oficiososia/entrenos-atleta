@@ -14,33 +14,13 @@
  * escritorio se están construyendo aparte; escribir aquí un breakpoint de
  * adelanto chocaría con ellas. Este fichero solo deja la superficie preparada.
  *
- * LO ÚNICO QUE CAMBIA DE VALOR: los tamaños de letra fuera de la rampa. El
- * resto de la app se mide con `--fs-1..--fs-8` de `app/globals.css` y estas
- * tres vistas traían literales sueltos. Cada uno va al escalón MÁS CERCANO, y
- * donde la distancia empata manda la tabla de consolidación que la propia
- * rampa documenta en `globals.css`:
- *
- *   15px   → --fs-5 (16px)  ·  .name       — empate a 1px entre 14 y 16; la
- *                              tabla de la rampa mete «14.5 · 15 · 16» en
- *                              --fs-5. Además el nombre del coach es el título
- *                              de la cabecera: bajarlo a 14px lo dejaría del
- *                              mismo tamaño que las iniciales del avatar y
- *                              borraría el contraste de jerarquía.
- *   13.5px → --fs-4 (14px)  ·  .body       — el caso interesante. Empata a
- *                              0.5px entre --fs-3 (13) y --fs-4 (14). Se sube:
- *                              (1) la tabla de la rampa ya lo decidió
- *                              («13.5 · 14 → --fs-4»); (2) es el texto del
- *                              MENSAJE, lo más leído de la pantalla, y a 13px
- *                              quedaría igual de grande que el texto de estado
- *                              vacío — el cuerpo no puede empatar con lo
- *                              accesorio.
- *   11px   → --fs-1 (11px)  ·  .status, .pinned — coincidencia exacta, cero
- *                              cambio de píxel.
- *   10px   → --fs-1 (11px)  ·  .dayLabel, .meta — el suelo de la rampa es
- *                              11px a propósito (a menos no se lee con el
- *                              móvil en la mano y al sol). Crecen 1px.
- *   14px / 13px / 12px / 16px ya caían justo en --fs-4 / --fs-3 / --fs-2 /
- *                              --fs-5: se tokenizan sin mover nada.
+ * NEXO (28-oct-2026). La pantalla lleva el lenguaje del handoff de Nexo
+ * («Pantallas → Coach», «Chat del entrenador»): avatar de 44 en Noche, nombre
+ * 18/700, burbujas de radio 16 con la esquina del autor recogida, separadores
+ * de día de 13 centrados, el campo en píldora de 44 y el enviar en círculo
+ * Noche. Dos tamaños de letra salen de la rampa porque el handoff los fija: el
+ * nombre (18) y el texto del mensaje (15). El foco lo pone `globals.css` para
+ * toda la app; aquí no hay reglas de foco propias.
  *
  * Colores: no había ni un hex crudo que rescatar — las tres vistas ya salían
  * enteras de los tokens de `globals.css`. Se copian tal cual.
@@ -76,22 +56,25 @@
   flex-shrink: 0;
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: 12px;
   padding: 12px 16px;
   background: var(--color-bg);
   border-bottom: 1px solid var(--color-border-subtle);
 }
 
+/* Nexo (handoff, «Pantallas → Coach»): avatar de 44 en Noche con las
+ * iniciales en Papel; nombre 18/700; debajo, «Tu entrenador/a · responde en el
+ * día» en fg-subtle. */
 .avatar {
-  width: 38px;
-  height: 38px;
+  width: 44px;
+  height: 44px;
   border-radius: 999px;
-  background: var(--color-brand-soft);
-  color: var(--color-brand-text);
+  background: var(--color-brand-solid);
+  color: var(--color-brand-fg);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: var(--fs-4); /* era 14px literal — mismo valor */
+  font-size: var(--fs-4);
   font-weight: 700;
   flex-shrink: 0;
 }
@@ -99,20 +82,23 @@
 .identity {
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 2px;
+  min-width: 0;
 }
 
 .name {
-  font-size: var(--fs-5); /* era 15px → 16px (ver cabecera) */
-  font-weight: 600;
+  font-size: 18px; /* handoff: 18/700 — no está en la rampa (16 · 20) */
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
 }
 
 .status {
-  font-size: var(--fs-1); /* era 11px literal — mismo valor */
+  font-size: var(--fs-3);
   color: var(--color-fg-subtle);
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
 }
 
 /* Punto verde de «canal en vivo». Sin `--fs`: es una forma, no texto. */
@@ -147,30 +133,26 @@
 .list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 14px 16px;
+  gap: 10px;
+  padding: 16px;
   margin: 0;
   list-style: none;
 }
 
+/* Separador de día (handoff): 13px fg-subtle, centrado, sin rayas. */
 .daySep {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 4px 0;
-}
-
-.dayRule {
-  height: 1px;
-  flex: 1;
-  background: var(--color-border);
+  justify-content: center;
+  margin: 6px 0 2px;
 }
 
 .dayLabel {
-  font-size: var(--fs-1); /* era 10px → 11px, suelo de la rampa */
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  font-size: var(--fs-3);
   color: var(--color-fg-subtle);
+}
+
+.dayLabel::first-letter {
+  text-transform: uppercase;
 }
 
 /* Fila de un mensaje. El lado lo decidía un ternario `mine ?` en JS; ahora son
@@ -196,46 +178,50 @@
 /* Dentro de una tanda (mismo autor, pocos minutos) los mensajes van más juntos:
  * el hueco de la lista menos lo que ocupaba la etiqueta de autor y hora. */
 .rowEnTanda {
-  margin-top: -8px;
+  margin-top: -7px;
 }
 
 .meta {
-  font-size: var(--fs-1); /* era 10px → 11px, suelo de la rampa */
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  padding-inline: 4px;
+  font-size: var(--fs-2);
   color: var(--color-fg-subtle);
 }
 
 .bubble {
-  padding: 10px 13px;
+  padding: 10px 14px;
   color: var(--color-fg);
 }
 
-/* La burbuja propia NO lleva borde y la del coach SÍ: son 2px de caja de
- * diferencia entre las dos, y eso estaba así antes. Se copia igual. */
+/* Nexo (handoff, «Chat del entrenador»): lo tuyo en Noche con texto Papel y
+ * la esquina de abajo a la derecha recogida; lo del entrenador en superficie
+ * con su borde y la esquina de abajo a la izquierda recogida. En oscuro los
+ * tokens se invierten solos (Papel con texto Noche). */
 .bubbleMine {
-  border-radius: 14px 14px 4px 14px;
-  background: var(--color-brand-soft);
-  border: none;
+  border-radius: 16px 16px 4px 16px;
+  background: var(--color-brand-solid);
+  color: var(--color-brand-fg);
+  border: 1px solid transparent;
 }
 
 .bubbleTheirs {
-  border-radius: 14px 14px 14px 4px;
+  border-radius: 16px 16px 16px 4px;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
 }
 
+/* El mensaje lleva una sesión anclada: la etiqueta, en el color del texto de
+ * su burbuja y algo más apagada. (La mini tarjeta con el perfil de zonas del
+ * handoff necesita la sesión resuelta, que esta pantalla no lee.) */
 .pinned {
   margin-bottom: 6px;
-  padding-left: 8px;
-  border-left: 2px solid var(--color-brand-text);
-  font-size: var(--fs-1); /* era 11px literal — mismo valor */
-  color: var(--color-fg-muted);
+  font-size: var(--fs-2);
+  font-weight: 600;
+  opacity: 0.8;
 }
 
 .body {
   margin: 0;
-  font-size: var(--fs-4); /* era 13.5px → 14px (ver cabecera) */
+  font-size: 15px; /* handoff: texto del chat 15–16 */
   line-height: 1.45;
   white-space: pre-wrap;
   word-break: break-word;
@@ -267,63 +253,41 @@
 
 .form {
   display: flex;
-  gap: 9px;
+  gap: 8px;
   align-items: center;
 }
 
-/* 44px = `--touch`. Se deja el literal a propósito: esta conversión no cambia
- * ni un valor, y sustituir la cifra por el token es una decisión del rediseño.
- * Lo mismo con los 44×44 y los 17×17 de abajo. */
+/* El campo (handoff): píldora de 44 (`--touch`) sobre el fondo, en superficie
+ * con su borde. El foco es el de toda la app (`globals.css`, anillo de latón):
+ * aquí no se pinta otro. */
 .input {
   flex: 1;
   min-width: 0;
   /* --fs-5 vale 16px EXACTOS y es el escalón de campos: por debajo de 16px iOS
    * Safari hace zoom al enfocar y el salto de layout te saca de la pantalla. */
   font-size: var(--fs-5);
-  min-height: 44px;
-  padding: 0 14px;
+  min-height: var(--touch);
+  padding: 0 18px;
   border-radius: 999px;
-  background: var(--color-surface-2);
-  border: 1px solid var(--color-border-subtle);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
   font-family: inherit;
   color: var(--color-fg);
-  outline: none;
-  opacity: 1;
 }
 
-/* ─────────────────────────────────────────────  El foco y la regla global
- *
- * `globals.css` trae `*:focus-visible { outline: 2px solid …; outline-offset:
- * 2px; border-radius: 4px }`. Tres declaraciones, y las TRES las ganaba antes
- * el estilo en línea, porque un estilo en línea gana a cualquier selector. Al
- * mover las reglas a clases el empate de especificidad pasa a (0,1,0) contra
- * (0,1,0) y lo desharía el ORDEN en que Turbopack junte los ficheros: es decir,
- * el aspecto del foco cambiaría por accidente, en un cambio que no puede
- * cambiar el aspecto. Los dos controles se fijan con (0,2,0).
- *
- * 1. El campo. `outline: none` venía en línea, así que hoy el anillo global
- *    NUNCA llega a pintarse y el campo no marca el foco de teclado. Eso es un
- *    DEFECTO conservado a propósito (WCAG 2.4.7), no una decisión de diseño.
- *    Al que rediseñe: borra el `outline: none` de estas dos reglas y el anillo
- *    vuelve solo.
- * 2. El radio. Campo y botón son PÍLDORAS de 999px. Sin fijarlo aquí, al
- *    enfocarlos con el teclado se redondearían a 4px —la píldora se volvería
- *    un rectángulo— justo mientras el atleta los está usando con teclado.
- * ─────────────────────────────────────────────────────────────────────────── */
-.input:focus-visible {
-  outline: none;
-  border-radius: 999px;
+.input::placeholder {
+  color: var(--color-fg-subtle);
 }
 
-/* Antes: `opacity: isPending ? 0.6 : 1`. El `disabled` del input sale del mismo
- * `isPending`, así que `:disabled` da el mismo resultado sin pasar por JS. */
+/* El `disabled` del input sale del mismo `isPending` que el del botón. */
 .input:disabled {
   opacity: 0.6;
 }
 
+/* Enviar (handoff): círculo Noche de 44 con el icono «enviar» en Papel. */
 .send {
-  width: 44px;
-  height: 44px;
+  width: var(--touch);
+  height: var(--touch);
   flex-shrink: 0;
   border: none;
   border-radius: 999px;
@@ -336,22 +300,20 @@
   transition: background 0.15s;
 }
 
-/* El botón SÍ tenía anillo de foco (nunca llevó `outline: none` en línea) y lo
- * conserva: aquí solo se fija el radio, por lo explicado arriba. */
-.send:focus-visible {
-  border-radius: 999px;
+.send:hover {
+  background: var(--color-brand-solid-hover);
 }
 
-/* Antes: los ternarios `isPending ?` de fondo y cursor. Mismo origen que
- * arriba — el botón está `disabled` exactamente cuando `isPending`. */
+/* Desactivado (handoff, «Botones»): superficie hundida y texto apagado. */
 .send:disabled {
-  background: var(--color-fg-subtle);
+  background: var(--color-surface-2);
+  color: var(--color-fg-subtle);
   cursor: not-allowed;
 }
 
 .sendIcon {
-  width: 17px;
-  height: 17px;
+  width: 20px;
+  height: 20px;
 }
 
 /* ═══════════════════════════════════════  app/(app)/coach/page.tsx  ═══════ */
@@ -439,10 +401,10 @@
   animation: pulsoCoach 1.5s ease-in-out infinite;
 }
 
-/* Mismas medidas que `.avatar` de la vista real: círculo de 38px. */
+/* Mismas medidas que `.avatar` de la vista real: círculo de 44px. */
 .skelAvatar {
-  width: 38px;
-  height: 38px;
+  width: 44px;
+  height: 44px;
   border-radius: 999px;
   flex-shrink: 0;
 }
@@ -471,7 +433,7 @@
  * línea de `--fs-4` con interlineado 1,45 ≈ 20px. */
 .skelBurbuja {
   height: 44px;
-  border-radius: 14px;
+  border-radius: 16px;
 }
 
 .skelCampo {

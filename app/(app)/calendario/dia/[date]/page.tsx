@@ -15,6 +15,7 @@ import { currentAthleteIdOrNull } from "@/lib/auth";
 import { leerActividades } from "@/lib/actividades/leer";
 import { aTarjetaDeActividad } from "@/lib/actividades/cached-queries";
 import { todayIso } from "@/lib/athlete/agenda";
+import { hrefSemana } from "@/lib/athlete/vista-del-calendario";
 import { leerMiLesion, type MiLesionLeida } from "@/lib/lesiones/mi-lesion-queries";
 import { dolorPorSesion, lesionesParaElDolor, pideDolor } from "@/lib/lesiones/dolor-del-atleta";
 
@@ -55,10 +56,6 @@ function formatDateLong(iso: string): string {
     year: "numeric",
     timeZone: "UTC",
   });
-}
-
-function ymOf(date: string): string {
-  return date.slice(0, 7);
 }
 
 export default async function DayPage({
@@ -122,7 +119,7 @@ export default async function DayPage({
     <Page>
       <div className="mb-4 flex items-center justify-between">
         <Link
-          href={`/calendario?ym=${ymOf(date)}`}
+          href={hrefSemana(date)}
           className="text-sm text-[color:var(--color-fg-muted)] hover:text-[color:var(--color-fg)] hover:underline"
         >
           ← Volver al calendario

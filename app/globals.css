@@ -95,6 +95,10 @@
   --color-surface-2: light-dark(#efece5, #1a2332);
   --color-border: light-dark(#e2ded5, #2a3442);
   --color-border-subtle: light-dark(#ece9e2, #1e2836);
+  /* La fila de HOY en una lista sobre `--color-surface` (el calendario). Casi
+   * imperceptible a propósito: el handoff de Nexo la pinta #FBFAF7 sobre
+   * blanco. En oscuro, el mismo paso por encima de la superficie Noche. */
+  --color-hoy-fila: light-dark(#fbfaf7, #172030);
 
   /* Texto. Tres niveles (fg > fg-muted > fg-subtle), medidos por el diseño:
    *   fg-subtle #5B6270 sobre blanco 6,1:1

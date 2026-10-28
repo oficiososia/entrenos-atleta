@@ -101,6 +101,17 @@ describe("resumenDeLaSemana", () => {
     expect(fila(r, "ciclismo-duracion")).toMatchObject({ plan: null, hecho: "0:30", fraccion: null });
     // Natación ni planificada ni hecha: no sale.
     expect(fila(r, "natacion-duracion")).toBeUndefined();
+    // Las mismas sumas, en segundos, para la barra apilada.
+    expect(r.volumen).toEqual({
+      plan: 3600,
+      hecho: 4800,
+      deportes: [
+        { deporte: "natacion", plan: 0, hecho: 0 },
+        { deporte: "ciclismo", plan: 0, hecho: 1800 },
+        { deporte: "carrera", plan: 3600, hecho: 3000 },
+      ],
+      hechoSinDeporte: 0,
+    });
   });
 
   it("una suma con huecos lleva «≥»; sin ningún dato, «—»", () => {
@@ -125,6 +136,8 @@ describe("resumenDeLaSemana", () => {
     const porFecha = dias([["2026-09-30", { assignments: [entreno({ id: "a", planned: { duration_s: 3600, distance_m: 0 } })] }]]);
     const r = resumenDeLaSemana(DIAS, porFecha, "2026-09-20", forma({ "2026-10-04": { ctl: 52.4, atl: 43, tsb: 8.6 } }));
     expect(fila(r, "total-duracion")).toMatchObject({ plan: "1:00", hecho: null, fraccion: null });
+    expect(r.volumen.plan).toBe(3600);
+    expect(r.volumen.hecho).toBeNull();
     expect(r.forma).toEqual({ ctl: 52.4, atl: 43, tsb: 8.6, prevista: true });
   });
 

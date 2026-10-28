@@ -1,4 +1,4 @@
-import { SemanasSkeleton } from "@/components/calendario/semanas";
+import { VistaSemanaSkeleton } from "@/components/calendario/vista-semana";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Page } from "@/components/layout/layouts";
 import styles from "@/components/calendario/calendario.module.css";
@@ -6,9 +6,10 @@ import styles from "@/components/calendario/calendario.module.css";
 /**
  * Estado de CARGA del calendario.
  *
- * Dibuja el mismo esqueleto que la pantalla real (`SemanasSkeleton`: una
- * tarjeta por semana en el móvil, una fila en escritorio), para que al llegar
- * los datos no salte nada.
+ * Dibuja el mismo esqueleto que la vista de POR DEFECTO, la Semana
+ * (`VistaSemanaSkeleton`: la tarjeta de volumen y la lista de días; en
+ * escritorio, en dos columnas), para que al llegar los datos no salte nada. La
+ * vista Mes, que se pide a propósito, carga con este mismo esqueleto.
  *
  * Es un estado NEUTRO a propósito: no dice ni «no tienes nada» ni «ha fallado
  * algo». Esos dos son estados distintos y los pinta `page.tsx`.
@@ -44,15 +45,16 @@ export default function Loading() {
     <Page className={styles.screen}>
       <div className={styles.head}>
         <div className={styles.headText}>
-          <Skeleton className="h-3 w-20" />
-          <Skeleton className="mt-1.5 h-7 w-40" />
+          <Skeleton className="h-8 w-40" />
+          <Skeleton className="mt-1 h-4 w-28" />
         </div>
         <div className={styles.monthNav}>
           <Skeleton className="size-11 rounded-lg" />
           <Skeleton className="size-11 rounded-lg" />
         </div>
       </div>
-      <SemanasSkeleton />
+      <Skeleton className={`h-[46px] rounded-lg ${styles.selectorVista}`} />
+      <VistaSemanaSkeleton />
       <span className="sr-only" role="status">
         Cargando el calendario…
       </span>

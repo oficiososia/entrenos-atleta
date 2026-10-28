@@ -1,24 +1,385 @@
 /**
- * semanas.module.css — el calendario en semanas (`semanas.tsx`).
+ * semanas.module.css — las dos vistas del calendario: la vista Semana
+ * (`vista-semana.tsx`), la vista Mes (`semanas.tsx`) y el renglón de día que
+ * comparten (`dias.tsx`).
  *
- * Las tres reglas de la casa, como en `calendario.module.css`: letra solo de la
- * rampa `--fs-1..--fs-8`, ningún control por debajo de `--touch` (44px) y
- * ningún color a mano (todo de `globals.css`). Y las de estilo de Zonas y
- * Analítica: filetes y listas agrupadas, sin tarjetas dentro de tarjetas, sin
- * sombras ni degradados.
+ * Las reglas de la casa, como en `calendario.module.css`: ningún control por
+ * debajo de `--touch` (44px), ningún color a mano (todo de `globals.css`),
+ * filetes y listas agrupadas, sin tarjetas dentro de tarjetas, sin sombras ni
+ * degradados. Y el FOCO no se pinta aquí: lo pone la regla única de
+ * `globals.css` (anillo de latón, 2px, separado 2px). Por eso las listas NO
+ * llevan `overflow: hidden` —recortaría el anillo de cada renglón contra el
+ * borde de la tarjeta—: las esquinas del fondo de hoy y del hover se redondean
+ * en el primer y el último renglón.
  *
- * MÓVIL PRIMERO. El bloque base es el teléfono: las semanas son UNA lista
- * agrupada (borde, esquinas y filete entre semanas, como Perfil); cada semana
- * es una línea de 52px que se despliega, y la abierta enseña sus siete días
- * (renglón de 44px, fecha a la izquierda, fichas a todo el ancho) y debajo el
- * resumen sobre `--color-surface-2`. El bloque `min-width: 1024px` la
- * convierte en la fila del entrenador: columna «Semana» + siete columnas.
+ * LA LETRA. La rampa es `--fs-1..--fs-8` (11 · 12 · 13 · 14 · 16 · 20 · 24 ·
+ * 28). El handoff de Nexo (alta fidelidad, «Pantallas → Calendario») pide dos
+ * tamaños que la rampa no tiene —15 (título de la sesión, meta y rango) y 18
+ * (el número del día)— y van escritos tal cual, con su porqué al lado.
+ *
+ * MÓVIL PRIMERO. El bloque base es el teléfono. El bloque `min-width: 1024px`
+ * pone la vista Semana en dos columnas (días a la izquierda, volumen a la
+ * derecha) y convierte la vista Mes en la fila del entrenador: columna
+ * «Semana» + siete columnas.
  */
 
+/* El color de cada deporte, una vez: lo leen cuadradito, barra y leyenda. */
+.vistaSemana [data-disciplina="natacion"],
+.semanas [data-disciplina="natacion"] {
+  --disc: var(--discipline-natacion);
+}
+
+.vistaSemana [data-disciplina="ciclismo"],
+.semanas [data-disciplina="ciclismo"] {
+  --disc: var(--discipline-ciclismo);
+}
+
+.vistaSemana [data-disciplina="carrera"],
+.semanas [data-disciplina="carrera"] {
+  --disc: var(--discipline-carrera);
+}
+
+/* ═════════════════════════════════════════════════════════  Vista Semana */
+.vistaSemana {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* ─────────────────────────────────────────────  La tarjeta de volumen */
+.volumen {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 16px 18px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+}
+
+.volumenVacio {
+  margin: 0;
+  font-size: var(--fs-4);
+  color: var(--color-fg-subtle);
+}
+
+/* «6:40 de 8:30 h»: lo hecho grande, el plan en gris. */
+.volumenCifra {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0 6px;
+  margin: 0;
+}
+
+.volumenHecho {
+  font-size: var(--fs-8);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  color: var(--color-fg);
+}
+
+.volumenPlan {
+  font-size: 15px; /* handoff: 15 fg-subtle, entre --fs-4 y --fs-5 */
+  color: var(--color-fg-subtle);
+}
+
+/* La barra apilada: un tramo por disciplina con lo HECHO; el carril, el plan. */
+.apilada {
+  display: flex;
+  gap: 2px;
+  height: 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--color-surface-2);
+}
+
+.apiladaTramo {
+  flex-shrink: 0;
+  min-width: 3px;
+  height: 100%;
+  background: var(--disc, var(--data-bar));
+}
+
+.leyendaVolumen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.leyendaItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-3);
+  color: var(--color-fg-muted);
+}
+
+.leyendaPunto {
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  border-radius: 2px;
+  background: var(--disc, var(--color-fg-subtle));
+}
+
+.leyendaCifra {
+  white-space: nowrap;
+}
+
+/* TSS y forma del domingo: lo mismo que la columna «Semana» del Mes, en pequeño. */
+.volumenPie {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+/* ─────────────────────────────────────────────  La lista de los días */
+.listaDias {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+  list-style: none;
+}
+
+/* Las esquinas del fondo de hoy y del hover, dentro del borde de la tarjeta. */
+.listaDias > .diaItem:first-child > .dia {
+  border-radius: calc(var(--radius-xl) - 1px) calc(var(--radius-xl) - 1px) 0 0;
+}
+
+.listaDias > .diaItem:last-child > .dia {
+  border-radius: 0 0 calc(var(--radius-xl) - 1px) calc(var(--radius-xl) - 1px);
+}
+
+.volumenSkeleton,
+.listaSkeleton {
+  background: var(--color-surface-2);
+  animation: pulso 1.6s ease-in-out infinite;
+}
+
+.volumenSkeleton {
+  height: 132px;
+}
+
+.listaSkeleton {
+  height: 420px;
+}
+
+/* ═════════════════════════════════════════  El renglón de un día (las dos) */
+.diaItem {
+  min-width: 0;
+}
+
+.diaItem + .diaItem {
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+/*
+ * El día entero es el enlace: renglón de 44px como mínimo (suelo táctil), el
+ * día a la izquierda («LUN» sobre «26») y las fichas a todo el ancho.
+ */
+.dia {
+  display: grid;
+  grid-template-columns: 2.75rem minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+  min-height: var(--touch);
+  padding: 12px 16px 12px 14px;
+  color: inherit;
+  text-decoration: none;
+  transition: background-color 0.15s ease;
+}
+
+.dia:hover {
+  background: var(--color-surface-2);
+}
+
+/* La fila de hoy (handoff: #FBFAF7 en claro). */
+.diaHoy,
+.diaHoy:hover {
+  background: var(--color-hoy-fila);
+}
+
+.diaVacio {
+  align-items: center;
+}
+
+.diaCabecera {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+}
+
+.diaSemana {
+  font-size: var(--fs-1);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-fg-subtle);
+}
+
+.diaNumero {
+  font-size: 18px; /* handoff: 18/700 — no está en la rampa (16 · 20) */
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--color-fg);
+}
+
+.diaHoy .diaSemana {
+  color: var(--color-fg);
+}
+
+.diaFuera .diaNumero,
+.diaFuera .diaSemana {
+  color: var(--color-fg-subtle);
+}
+
+.diaFuera .diaNumero {
+  font-weight: 500;
+}
+
+.fichas {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.descanso {
+  font-size: var(--fs-4);
+  color: var(--color-fg-subtle);
+}
+
+/* ──────────────────────────────────────────────────────────  La ficha */
+/*
+ * Cuadradito de la disciplina + título; la meta debajo; el chip de estado a
+ * la derecha, arriba. Sin caja: el renglón ya es la caja.
+ */
+.ficha {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "titulo estado"
+    "meta   estado";
+  align-items: start;
+  gap: 2px 12px;
+  min-width: 0;
+}
+
+.fichaTitulo {
+  grid-area: titulo;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+
+.fichaCuadro {
+  width: 10px;
+  height: 10px;
+  flex-shrink: 0;
+  margin-top: 5px;
+  border-radius: 2px;
+  background: var(--disc, var(--color-fg-subtle));
+}
+
+/* Lo que no estaba prescrito: el cuadradito hueco. */
+.fichaSuelta .fichaCuadro {
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--disc, var(--color-fg-subtle));
+}
+
+.fichaNombre {
+  display: -webkit-box;
+  min-width: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  font-size: 15px; /* handoff: título 15/600 */
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  color: var(--color-fg);
+}
+
+.fichaMeta {
+  grid-area: meta;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  min-width: 0;
+  padding-left: 18px; /* bajo el título, no bajo el cuadradito */
+  font-size: var(--fs-4);
+  color: var(--color-fg-subtle);
+}
+
+/*
+ * El chip de estado (handoff, «Chips → Estado»): píldora con el tinte de su
+ * color —de `Badge`—, punto de 6px y texto 13/600.
+ */
+.estado {
+  grid-area: estado;
+  gap: 6px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: var(--fs-3);
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.estadoPunto {
+  width: 6px;
+  height: 6px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: var(--estado);
+}
+
+/* Igual que en la leyenda: lo que no estaba prescrito va rayado. */
+.estadoPuntoSuelto {
+  background: repeating-linear-gradient(
+    45deg,
+    var(--estado) 0 1.5px,
+    transparent 1.5px 3px
+  );
+  box-shadow: inset 0 0 0 1px var(--estado);
+}
+
+.hecho {
+  font-weight: 600;
+  color: var(--color-fg);
+}
+
+.fichaMeta .hecho {
+  font-weight: 500;
+  color: var(--color-fg-muted);
+}
+
+/* ══════════════════════════════════════════════════════════════  Vista Mes */
+/*
+ * En el móvil las semanas son UNA lista agrupada (borde, esquinas y filete
+ * entre semanas, como Perfil); cada semana es una línea de 52px que se
+ * despliega, y la abierta enseña sus siete días (el renglón de arriba) y
+ * debajo el resumen sobre `--color-surface-2`.
+ */
 .semanas {
   display: flex;
   flex-direction: column;
-  overflow: hidden;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-xl);
   background: var(--color-surface);
@@ -29,7 +390,6 @@
   display: none;
 }
 
-/* ───────────────────────────────────────────────────────────  La semana */
 .semana {
   position: relative;
   display: flex;
@@ -89,14 +449,10 @@
   height: 52px;
   padding: 0 14px;
   border: 0;
+  border-radius: calc(var(--radius-xl) - 1px);
   background: transparent;
   color: var(--color-fg-subtle);
   cursor: pointer;
-}
-
-.plegar:focus-visible {
-  outline: 2px solid var(--color-brand);
-  outline-offset: -2px;
 }
 
 .plegarIcono {
@@ -132,7 +488,7 @@
 
 .semanaFechas {
   flex-shrink: 0;
-  font-size: var(--fs-4);
+  font-size: 15px; /* el rango, como en la vista Semana */
   font-weight: 600;
   white-space: nowrap;
   color: var(--color-fg);
@@ -140,23 +496,24 @@
 
 .semanaNumero {
   flex-shrink: 0;
-  font-size: var(--fs-2);
+  font-size: var(--fs-3);
   font-weight: 500;
   color: var(--color-fg-subtle);
 }
 
 .semanaCabecera[data-en-curso] .semanaNumero {
-  color: var(--color-brand-text);
+  font-weight: 700;
+  color: var(--color-fg);
 }
 
 .sesiones {
   min-width: 0;
   margin: 0 0 0 auto;
   overflow: hidden;
-  font-size: var(--fs-2);
+  font-size: var(--fs-3);
   white-space: nowrap;
   text-overflow: ellipsis;
-  color: var(--color-fg-muted);
+  color: var(--color-fg-subtle);
 }
 
 .sep {
@@ -173,8 +530,15 @@
   color: var(--color-success-text);
 }
 
-.semanaFechas,
-.semanaNumero,
+.dias {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--color-border-subtle);
+  list-style: none;
+}
+
 /* ──────────────────────────────────────────────────  El resumen de la semana */
 .resumen {
   display: flex;
@@ -203,7 +567,7 @@
 .formaNombre {
   font-size: var(--fs-1);
   font-weight: 600;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--color-fg-subtle);
 }
@@ -243,9 +607,9 @@
   grid-column: 1;
   font-size: var(--fs-1);
   font-weight: 600;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--color-fg-muted);
+  color: var(--color-fg-subtle);
 }
 
 .filaIcono {
@@ -283,7 +647,7 @@
 }
 
 .plan {
-  color: var(--color-fg-muted);
+  color: var(--color-fg-subtle);
 }
 
 .barra,
@@ -295,241 +659,58 @@
   font-size: var(--fs-2);
 }
 
-.hecho {
-  font-weight: 600;
-  color: var(--color-fg);
-}
-
 .fila[data-total] .hecho {
   font-weight: 700;
 }
 
-/* El color de cada deporte, una vez: lo leen icono, barra y raíl de la ficha. */
-.semanas [data-disciplina="natacion"] {
-  --disc: var(--discipline-natacion);
+/* Las esquinas de los fondos (hover de la línea, resumen) dentro de la lista. */
+@media (max-width: 1023.98px) {
+  .semana:first-of-type .semanaCabecera {
+    border-radius: calc(var(--radius-xl) - 1px) calc(var(--radius-xl) - 1px) 0 0;
+  }
+
+  .semana:last-of-type[data-plegada] .semanaCabecera {
+    border-radius: 0 0 calc(var(--radius-xl) - 1px) calc(var(--radius-xl) - 1px);
+  }
+
+  .semana:first-of-type[data-plegada]:last-of-type .semanaCabecera {
+    border-radius: calc(var(--radius-xl) - 1px);
+  }
+
+  .semana:last-of-type .resumen {
+    border-radius: 0 0 calc(var(--radius-xl) - 1px) calc(var(--radius-xl) - 1px);
+  }
 }
 
-.semanas [data-disciplina="ciclismo"] {
-  --disc: var(--discipline-ciclismo);
-}
-
-.semanas [data-disciplina="carrera"] {
-  --disc: var(--discipline-carrera);
-}
-
-/* ───────────────────────────────────────────────────────────  Los días */
-.dias {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-  padding: 0;
-  border-top: 1px solid var(--color-border-subtle);
-  list-style: none;
-}
-
-.diaItem {
-  min-width: 0;
-}
-
-.diaItem + .diaItem {
-  border-top: 1px solid var(--color-border-subtle);
-}
-
-/*
- * El día entero es el enlace: renglón de 44px como mínimo (suelo táctil), la
- * fecha en una columna fija a la izquierda y las fichas a todo el ancho.
- */
-.dia {
-  display: grid;
-  grid-template-columns: 3.75rem minmax(0, 1fr);
-  align-items: start;
-  gap: 10px;
-  min-height: var(--touch);
-  padding: 10px 16px 10px 12px;
-  color: inherit;
-  text-decoration: none;
-  transition: background-color 0.15s ease;
-}
-
-.dia:hover {
-  background: var(--color-surface-2);
-}
-
-.dia:focus-visible {
-  outline: 2px solid var(--color-brand);
-  outline-offset: -2px;
-}
-
-/* Un día sin nada, en una línea: «LUN 28 · Descanso» a 44px. */
-.diaVacio {
-  align-items: center;
-  padding-top: 4px;
-  padding-bottom: 4px;
-}
-
-.diaVacio .diaCabecera {
-  flex-direction: row;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 4px;
-  padding-top: 0;
-}
-
-.diaVacio .diaNumero {
-  font-size: var(--fs-3);
-  font-weight: 500;
-  color: var(--color-fg-muted);
-}
-
-.diaCabecera {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1px;
-  padding-top: 1px;
-}
-
-.diaSemana {
-  font-size: var(--fs-1);
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--color-fg-subtle);
-}
-
-.diaNumero {
-  font-size: var(--fs-5);
-  font-weight: 600;
-  line-height: 1.2;
-  color: var(--color-fg);
-}
-
-.diaHoy .diaNumero,
-.diaVacio.diaHoy .diaNumero {
-  min-width: 1.75rem;
-  border-radius: 999px;
-  background: var(--color-brand-solid);
-  font-weight: 600;
-  color: var(--color-brand-fg);
-  text-align: center;
-}
-
-.diaHoy .diaSemana {
-  color: var(--color-brand-text);
-}
-
-.diaFuera .diaNumero,
-.diaFuera .diaSemana {
-  color: var(--color-fg-subtle);
-}
-
-.fichas {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  min-width: 0;
-}
-
-.descanso {
-  font-size: var(--fs-3);
-  color: var(--color-fg-subtle);
-}
-
-/* ──────────────────────────────────────────────────────────  La ficha */
-/* Sin caja: un raíl fino del color del deporte y el texto. */
-.ficha {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  min-width: 0;
-  padding-left: 10px;
-  border-left: 2px solid var(--disc, var(--color-border));
-}
-
-.fichaSuelta {
-  border-left-style: dashed;
-}
-
-.fichaTitulo {
-  display: flex;
-  align-items: flex-start;
-  gap: 6px;
-  min-width: 0;
-}
-
-.fichaIcono {
-  width: 14px;
-  height: 14px;
-  flex-shrink: 0;
-  margin-top: 3px;
-  color: var(--disc, var(--color-fg-muted));
-}
-
-.fichaNombre {
-  display: -webkit-box;
-  min-width: 0;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  font-size: var(--fs-4);
-  font-weight: 500;
-  line-height: 1.35;
-  overflow-wrap: anywhere;
-  color: var(--color-fg);
-}
-
-.fichaPie {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 2px 12px;
-  min-width: 0;
-  font-size: var(--fs-2);
-}
-
-.fichaVolumen {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 8px;
-  color: var(--color-fg-muted);
-}
-
-/* El estado: punto y texto en su color (`--color-*-text`, que pasa 4,5:1). */
-.estado {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  margin-left: auto;
-  font-weight: 500;
-  white-space: nowrap;
-  color: var(--estado);
-}
-
-.estadoPunto {
-  width: 6px;
-  height: 6px;
-  flex-shrink: 0;
-  border-radius: 999px;
-  background: var(--estado);
-}
-
-/* Igual que en la leyenda: lo que no estaba prescrito va rayado. */
-.estadoPuntoSuelto {
-  background: repeating-linear-gradient(
-    45deg,
-    var(--estado) 0 1.5px,
-    transparent 1.5px 3px
-  );
-  box-shadow: inset 0 0 0 1px var(--estado);
-}
-
-/* ────────────────────────────────────────  Escritorio: la fila del entrenador */
+/* ════════════════════════════════════════════════════════════  Escritorio */
 @media (min-width: 1024px) {
+  /* ── Vista Semana: los días a la izquierda, el volumen a la derecha. */
+  .vistaSemana {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(18rem, 22rem);
+    grid-template-areas: "lista volumen";
+    align-items: start;
+    gap: 16px;
+  }
+
+  .vistaSemana > .volumen {
+    grid-area: volumen;
+    position: sticky;
+    top: 16px;
+  }
+
+  .vistaSemana > .listaDias {
+    grid-area: lista;
+  }
+
+  .dia {
+    padding: 14px 20px 14px 18px;
+  }
+
+  /* ── Vista Mes: la fila del entrenador. */
   .semanas {
     --col-semana: minmax(10rem, 12rem);
     gap: 8px;
-    overflow: visible;
     border: 0;
     border-radius: 0;
     background: transparent;
@@ -563,7 +744,7 @@
     background: var(--color-bg);
     font-size: var(--fs-1);
     font-weight: 600;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.04em;
     text-transform: uppercase;
     color: var(--color-fg-subtle);
   }
@@ -593,7 +774,7 @@
   .semanaSkeleton,
   .semanaSkeleton:first-child {
     height: 220px;
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius-xl);
   }
 
   .semanaCabecera {
@@ -603,10 +784,10 @@
     gap: 2px 8px;
     min-height: 0;
     padding: 10px 12px 8px;
-    border: 1px solid var(--color-border-subtle);
+    border: 1px solid var(--color-border);
     border-bottom: 0;
-    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-    background: var(--color-surface-2);
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+    background: var(--color-surface);
   }
 
   .sesiones {
@@ -619,14 +800,15 @@
     grid-row: 2;
     gap: 10px;
     padding: 0 12px 12px;
-    border: 1px solid var(--color-border-subtle);
+    border: 1px solid var(--color-border);
     border-top: 0;
-    border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+    border-radius: 0 0 var(--radius-xl) var(--radius-xl);
+    background: var(--color-surface);
   }
 
   .semanaCabecera[data-en-curso],
   .resumen[data-en-curso] {
-    border-color: var(--color-brand);
+    border-color: var(--color-fg);
   }
 
   .forma {
@@ -643,20 +825,20 @@
   }
 
   /* En la columna estrecha: etiqueta y cifras arriba, la barra debajo. */
-  .filas {
+  .semana .filas {
     grid-template-columns: 2rem minmax(0, 1fr);
   }
 
-  .fila {
+  .semana .fila {
     row-gap: 3px;
   }
 
-  .medidor {
+  .semana .medidor {
     grid-column: 1 / -1;
     grid-row: 2;
   }
 
-  .filaCifras {
+  .semana .filaCifras {
     grid-column: 2;
     grid-row: 1;
     flex-wrap: wrap;
@@ -673,74 +855,95 @@
     border-top: 0;
   }
 
-  .diaItem + .diaItem {
+  .semana .diaItem + .diaItem {
     border-top: 0;
   }
 
-  .diaItem {
+  .semana .diaItem {
     display: flex;
   }
 
-  .dia {
+  /* El día del Mes es una casilla de la rejilla. */
+  .semana .dia {
     display: flex;
     flex: 1;
     flex-direction: column;
     align-items: stretch;
     gap: 8px;
     min-height: 9rem;
-    padding: 6px;
-    border: 1px solid var(--color-border-subtle);
-    border-radius: var(--radius-lg);
+    padding: 8px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-xl);
     background: var(--color-surface);
   }
 
-  .diaVacio {
-    align-items: stretch;
-    padding: 6px;
+  .semana .dia:hover {
+    background: var(--color-surface-2);
   }
 
-  .diaHoy {
+  .semana .diaHoy,
+  .semana .diaHoy:hover {
     border-color: var(--color-fg);
+    background: var(--color-hoy-fila);
   }
 
-  .diaFuera {
+  .semana .diaFuera {
     background: var(--color-bg);
   }
 
-  .diaCabecera {
+  .semana .diaCabecera {
     flex-direction: row;
     align-items: baseline;
-    padding: 0 2px;
   }
 
   /* El día de la semana ya lo dice la cabecera de columnas. */
-  .diaSemana {
+  .semana .diaSemana {
     display: none;
   }
 
-  .diaNumero,
-  .diaVacio .diaNumero {
-    font-size: var(--fs-3);
-    font-weight: 500;
-    color: var(--color-fg-muted);
+  .semana .diaNumero {
+    font-size: var(--fs-4);
   }
 
-  .descanso {
+  .semana .descanso {
     display: none;
   }
 
-  .ficha {
-    padding-left: 6px;
+  /* En la casilla estrecha la ficha se apila: título, meta, estado. */
+  .semana .ficha {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "titulo"
+      "meta"
+      "estado";
+    gap: 4px;
   }
 
-  .fichaNombre {
+  .semana .fichaTitulo {
+    gap: 6px;
+  }
+
+  .semana .fichaCuadro {
+    width: 8px;
+    height: 8px;
+    margin-top: 5px;
+  }
+
+  .semana .fichaNombre {
     -webkit-line-clamp: 3;
     line-clamp: 3;
     font-size: var(--fs-3);
   }
 
-  .estado {
-    margin-left: 0;
+  .semana .fichaMeta {
+    padding-left: 0;
+    font-size: var(--fs-2);
+  }
+
+  .semana .estado {
+    justify-self: start;
+    padding: 2px 7px;
+    font-size: var(--fs-2);
     white-space: normal;
   }
 }

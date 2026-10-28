@@ -23,6 +23,7 @@
 import * as React from "react";
 
 import type { ChannelMessage } from "@/lib/athlete/messages";
+import { Icon } from "@/components/ui/icon";
 import { ChannelThread } from "@/components/coach-chat/channel-thread";
 import { Composer } from "@/components/coach-chat/composer";
 import { useCoachChannelRealtime } from "@/components/coach-chat/use-coach-channel-realtime";
@@ -98,6 +99,8 @@ export function CoachChatView({
     setMessages((prev) => upsertMessage(prev, message));
   }, [athleteId]);
 
+  const sinNombre = coachInitials === "?";
+
   const realtimeStatus = useCoachChannelRealtime({
     onMessage: handleMessage,
     enabled: true,
@@ -105,15 +108,19 @@ export function CoachChatView({
 
   return (
     <div className={styles.view}>
-      {/* Cabecera: avatar de iniciales + nombre del coach */}
+      {/* Cabecera (handoff de Nexo, «Pantallas → Coach»): avatar de 44 con
+          las iniciales, el nombre y «Tu entrenador/a · responde en el día».
+          Sin nombre legible (RLS no deja leer el perfil del coach, ver
+          `page.tsx`) el avatar lleva el icono «coach» en vez de un «?», y la
+          línea de abajo no repite «Tu entrenador» debajo de «Tu entrenador». */}
       <header className={styles.head}>
         <div aria-hidden="true" className={styles.avatar}>
-          {coachInitials}
+          {sinNombre ? <Icon name="coach" size={22} /> : coachInitials}
         </div>
         <div className={styles.identity}>
           <span className={styles.name}>{coachDisplayName}</span>
           <span className={styles.status}>
-            Tu entrenador
+            {sinNombre ? "Responde en el día" : "Tu entrenador/a · responde en el día"}
             {realtimeStatus === "live" ? (
               <>
                 <span aria-hidden="true" className={styles.liveDot} />

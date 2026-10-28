@@ -25,6 +25,8 @@ import type { CalendarComplianceKind } from "@/lib/athlete/calendar";
  */
 export interface ComplianceSwatch {
   label: string;
+  /** El tono del chip de estado (`components/ui/badge.tsx`) que le toca. */
+  tone: "success" | "warning" | "offrange" | "danger" | "info" | "default";
   /**
    * Barra de la celda y punto de la leyenda. Es lo ÚNICO que transmite el
    * estado en la rejilla, así que WCAG 1.4.11 le exige 3:1 contra el fondo y
@@ -48,18 +50,22 @@ export const COMPLIANCE_SWATCH: Record<
   ComplianceSwatch
 > = {
   ok: {
+    tone: "success",
     label: "Cumplido",
     color: "var(--color-success-text)",
   },
   partial: {
+    tone: "warning",
     label: "Parcial",
     color: "var(--color-warning-text)",
   },
   off: {
+    tone: "offrange",
     label: "Fuera de rango",
     color: "var(--color-offrange-text)",
   },
   missed: {
+    tone: "danger",
     label: "No realizado",
     color: "var(--color-danger-text)",
   },
@@ -68,6 +74,7 @@ export const COMPLIANCE_SWATCH: Record<
    * si lo hizo. Gris como lo pendiente, con su rótulo (`lib/actividades/hecho-del-dia.ts`).
    */
   "sin-dato": {
+    tone: "default",
     label: "Sin datos",
     color: "var(--color-fg-subtle)",
   },
@@ -81,10 +88,12 @@ export const COMPLIANCE_SWATCH: Record<
    * pide comunicar.
    */
   pending: {
+    tone: "default",
     label: "Pendiente",
     color: "var(--color-fg-subtle)",
   },
   unplanned: {
+    tone: "info",
     label: "Sin plan",
     color: "var(--color-info-text)",
   },

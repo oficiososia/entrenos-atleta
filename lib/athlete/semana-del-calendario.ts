@@ -75,6 +75,24 @@ export interface ResumenDeLaSemana {
   hechas: number;
   forma: FormaDeLaSemana | null;
   filas: FilaDelResumen[];
+  /** Las mismas sumas de duración que las filas, EN SEGUNDOS: las que dibuja la barra apilada. */
+  volumen: VolumenDeLaSemana;
+}
+
+/**
+ * La duración de la semana en números, para dibujarla (la barra apilada de la
+ * vista Semana del calendario). Son las MISMAS sumas que dan las filas
+ * «duración» del resumen —no una segunda cuenta—: solo que sin pasar a texto.
+ */
+export interface VolumenDeLaSemana {
+  /** Segundos planificados en la semana (lo que tiene dato). */
+  plan: number;
+  /** Segundos hechos hasta hoy; `null` en una semana que aún no ha empezado. */
+  hecho: number | null;
+  /** Por deporte, en el orden de siempre (natación, ciclismo, carrera). */
+  deportes: Array<{ deporte: DisciplineCode; plan: number; hecho: number }>;
+  /** Lo hecho que no tiene deporte conocido (una actividad suelta sin disciplina). */
+  hechoSinDeporte: number;
 }
 
 interface Suma {
@@ -267,5 +285,18 @@ export function resumenDeLaSemana(
     if (p) laForma = { ctl: p.ctl, atl: p.atl, tsb: p.tsb, prevista: domingo >= hoy };
   }
 
-  return { numero: semanaIso(lunes), sesiones, hechas, forma: laForma, filas };
+  const deportes = DEPORTES.map((d) => ({
+    deporte: d,
+    plan: plan[d].segundos.valor,
+    hecho: futura ? 0 : hecho[d].segundos.valor,
+  }));
+  const hechoConDeporte = deportes.reduce((t, d) => t + d.hecho, 0);
+  const volumen: VolumenDeLaSemana = {
+    plan: planTotal.valor,
+    hecho: futura ? null : hechoTotal.valor,
+    deportes,
+    hechoSinDeporte: futura ? 0 : Math.max(0, hechoTotal.valor - hechoConDeporte),
+  };
+
+  return { numero: semanaIso(lunes), sesiones, hechas, forma: laForma, filas, volumen };
 }
