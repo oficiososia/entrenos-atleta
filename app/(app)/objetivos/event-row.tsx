@@ -13,12 +13,6 @@ import { ETIQUETA_DEPORTE, etiquetaDistancia } from "@/lib/athlete/goal-distance
 import { deleteGoalEvent } from "./actions";
 import { EventForm } from "./event-form";
 
-const PRIORITY_TONE: Record<GoalEvent["priority"], "danger" | "warning" | "info"> = {
-  A: "danger",
-  B: "warning",
-  C: "info",
-};
-
 
 interface EventRowProps {
   event: GoalEvent;
@@ -88,7 +82,8 @@ export function EventRow({ event, relative, dateLabel }: EventRowProps) {
     <li className="flex min-w-0 flex-col gap-3 rounded-lg border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-4 sm:p-5">
       <div className="flex min-w-0 flex-col gap-1">
         <div className="flex flex-wrap items-center gap-2">
-          <Badge tone={PRIORITY_TONE[event.priority]} punto={false}>{event.priority}</Badge>
+          {/* La prioridad es una etiqueta, no un estado: sin rojo ni ámbar. */}
+          <Badge tone="neutral">{event.priority}</Badge>
           <h3 className="truncate text-base font-semibold text-[color:var(--color-fg)]">
             {event.name}
           </h3>

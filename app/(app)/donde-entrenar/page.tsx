@@ -8,6 +8,7 @@ import { TIPOS_INSTALACION, type TipoInstalacion } from "@/lib/instalaciones/tip
 import { Page } from "@/components/layout/layouts";
 import { SelectorSegmentadoDeEnlaces } from "@/components/ui/selector-segmentado";
 import { CabeceraDondeEntrenar } from "@/components/donde-entrenar/cabecera";
+import { VolverAAjustes } from "@/components/layout/volver-a-ajustes";
 
 import { AlAireLibre, type LoQueSeBusca } from "./al-aire-libre";
 import { BuscadorInstalaciones } from "./buscador-instalaciones";
@@ -116,6 +117,7 @@ export default async function DondeEntrenarPage({
 
   return (
     <Page>
+      <VolverAAjustes />
       <CabeceraDondeEntrenar>
         <SelectorSegmentadoDeEnlaces
           etiqueta="Dónde"

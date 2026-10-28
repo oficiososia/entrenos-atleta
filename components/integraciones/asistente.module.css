@@ -2,13 +2,6 @@
    librería de animación) y todas se apagan con `prefers-reduced-motion`: la
    regla global de app/globals.css las deja en 0,01 ms y aquí además se quitan. */
 
-.barra {
-  height: 100%;
-  border-radius: 9999px;
-  background: var(--color-brand);
-  transition: width 400ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
 /* Cada paso entra deslizándose desde el lado hacia el que se avanza. */
 .paso {
   animation: entrar-adelante 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
@@ -67,9 +60,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .barra {
-    transition: none;
-  }
   .paso,
   .hecho,
   .pop {

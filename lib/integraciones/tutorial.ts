@@ -9,20 +9,19 @@
  * que active actividades y planned workouts». El primer atleta enlazó Garmin
  * solo para actividades y dudó si subir el histórico.
  *
- * ILUSTRACIÓN PROPIA, NO CAPTURA: no tenemos cuenta en intervals.icu ni en
- * Garmin Connect, así que cada pantalla es un dibujo simplificado (SVG) con lo
- * que hay que tocar resaltado y numerado. Solo se escribe el texto de la
- * pantalla real que está COMPROBADO en fuente primaria:
+ * SOLO CAPTURA REAL O TEXTO (28-oct): no tenemos cuenta en intervals.icu ni
+ * en Garmin Connect. Hasta la revisión de diseño, sin captura se dibujaba una
+ * maqueta (SVG) con barras grises y recuadros numerados; se quitó, y sin
+ * captura el paso enseña solo su `pie`, una línea. Las etiquetas literales de
+ * la pantalla real que aparecen en el texto son las COMPROBADAS en fuente
+ * primaria:
  *  - «Settings» y «Upload planned workouts»: foro de intervals.icu, hilos
  *    1521 (Garmin) y 9560 (Suunto), del autor.
  *  - «Athletes» y «Add Coach»: hilo 1092, del autor.
- * Lo que no está comprobado (el texto del botón de conectar, los nombres de
- * los permisos de Garmin, el formulario de alta) se dibuja como barra gris o
- * con palabras nuestras en castellano, nunca como si fuera su etiqueta.
  *
  * CAPTURAS REALES SIN TOCAR CÓDIGO: si el entrenador nos pasa una captura,
  * se deja en `public/tutorial/<pantalla>.png` (o .webp / .jpg) con el id de
- * `PantallaId` como nombre, y sustituye a la ilustración en el siguiente
+ * `PantallaId` como nombre, y sustituye a la línea de texto en el siguiente
  * despliegue. `next.config.ts` lee esa carpeta al compilar y la pasa en
  * `NEXT_PUBLIC_TUTORIAL_CAPTURAS`; `capturaReal` la consulta.
  */
@@ -39,12 +38,10 @@ export type PantallaId =
 
 export interface Pantalla {
   id: PantallaId;
-  /** Texto alternativo: qué se ve y qué está resaltado. */
+  /** Texto alternativo de la captura real: qué se ve y qué hay que tocar. */
   alt: string;
-  /** Una línea debajo de la imagen. */
+  /** Una línea: debajo de la captura, o sola si no la hay. */
   pie: string;
-  /** El primer número de los resaltados (para seguir la cuenta entre pantallas de un paso). */
-  desde: number;
 }
 
 const PIE_HISTORIAL =
@@ -56,48 +53,42 @@ export function pantallasDelPaso(id: PasoId): Pantalla[] {
       return [
         {
           id: "icu-cuenta",
-          alt: "Página de alta de intervals.icu: escribe tu correo y tu contraseña (1) y pulsa el botón de registrarte (2).",
+          alt: "Página de alta de intervals.icu: escribe tu correo y tu contraseña y pulsa el botón de registrarte.",
           pie: "Es gratis; no hace falta ninguna suscripción.",
-          desde: 1,
         },
       ];
     case "icu-reloj":
       return [
         {
           id: "icu-reloj",
-          alt: "Ajustes de intervals.icu (Settings), con un apartado por marca: Garmin, COROS, Wahoo y Suunto. Resaltado (1) el botón de conectar del apartado Garmin.",
+          alt: "Ajustes de intervals.icu (Settings), con un apartado por marca: Garmin, COROS, Wahoo y Suunto, cada uno con su botón de conectar.",
           pie: PIE_HISTORIAL,
-          desde: 1,
         },
         {
           id: "garmin-permisos",
-          alt: "Pantalla de permisos de Garmin Connect con dos permisos activados y resaltados (2): actividades y entrenos. Resaltado (3) el botón de aceptar.",
+          alt: "Pantalla de permisos de Garmin Connect con dos permisos activados, actividades y entrenos, y el botón de aceptar.",
           pie: "Con Garmin, deja activados los dos permisos: actividades y entrenos.",
-          desde: 2,
         },
       ];
     case "icu-subir":
       return [
         {
           id: "icu-subir",
-          alt: "Ajustes de intervals.icu, apartado Garmin. Resaltada (1) la casilla «Upload planned workouts», marcada.",
+          alt: "Ajustes de intervals.icu, apartado Garmin, con la casilla «Upload planned workouts» marcada.",
           pie: "Se marca una vez: desde ahí, los entrenos que te publique tu entrenador te llegan solos.",
-          desde: 1,
         },
         {
           id: "garmin-permisos",
-          alt: "Pantalla de permisos de Garmin Connect con dos permisos activados y resaltados (2): actividades y entrenos. Resaltado (3) el botón de aceptar.",
+          alt: "Pantalla de permisos de Garmin Connect con dos permisos activados, actividades y entrenos, y el botón de aceptar.",
           pie: "Si Garmin te pide permiso, deja activados los dos: actividades y entrenos.",
-          desde: 2,
         },
       ];
     case "icu-entrenador":
       return [
         {
           id: "icu-entrenador",
-          alt: "Página «Athletes» de intervals.icu. Resaltado (1) el botón «Add Coach», arriba.",
+          alt: "Página «Athletes» de intervals.icu con el botón «Add Coach» arriba.",
           pie: "Tu entrenador acepta la solicitud y desde ahí te publica los entrenos.",
-          desde: 1,
         },
       ];
     case "icu-conectar":
@@ -121,7 +112,7 @@ export function parsearCapturas(raw: string | undefined): Set<string> {
   );
 }
 
-/** La ruta pública de la captura real de esa pantalla, o `null` si no hay (se pinta la ilustración). */
+/** La ruta pública de la captura real de esa pantalla, o `null` si no hay (va solo el `pie`). */
 export function capturaReal(id: PantallaId, disponibles: ReadonlySet<string>): string | null {
   for (const e of EXTENSIONES) {
     if (disponibles.has(`${id}${e}`)) return `/tutorial/${id}${e}`;
