@@ -23,7 +23,6 @@ import { Sheet } from "@/components/ui/sheet";
 import { Badge } from "@/components/ui/badge";
 import { MainAside } from "@/components/layout/layouts";
 import { SportIcon } from "@/components/icons/sport";
-import { WorkoutProfile } from "@/components/workout-profile";
 import { AssignmentActionForm } from "@/components/agenda/assignment-action-form";
 import { SinDatosDelReloj } from "@/components/agenda/sin-datos-del-reloj";
 import { updateAssignmentStatus } from "@/app/(app)/actions";
@@ -32,11 +31,14 @@ import { EntrenoPorBloquesVista } from "@/components/entreno-por-bloques";
 import { formatRest, formatStrengthDose } from "@/lib/athlete/strength";
 import { cn } from "@/lib/utils";
 import type { AthleteAssignment } from "@/lib/athlete/queries";
+import type { NotaDelEntrenador } from "@/lib/athlete/nota-del-entrenador";
 
 import { AjusteCalorBanner } from "./ajuste-calor-banner";
 import { esSesionContinua } from "./ajuste-calor";
 import { FeedbackSheet, type FeedbackTarget } from "./feedback-sheet";
 import { MandarAMiRelojHoy } from "./mandar-a-mi-reloj-hoy";
+import { NotaDelEntrenadorVista } from "./nota-del-entrenador";
+import { PerfilDeZonas } from "./perfil-de-zonas-vista";
 import { opcionesParaMandar } from "./mandar-a-mi-reloj";
 import {
   COMPLIANCE_LABEL,
@@ -123,6 +125,7 @@ export function HoyScreen({
   banner,
   dolor = null,
   lesionesDelDolor = [],
+  nota = null,
   children,
 }: {
   view: HoyView;
@@ -135,6 +138,8 @@ export function HoyScreen({
   dolor?: Readonly<Record<string, number>> | null;
   /** Con más de una lesión abierta, entre cuáles elige a cuál va el dolor. */
   lesionesDelDolor?: readonly LesionParaElDolor[];
+  /** El último mensaje de su entrenador (`lib/athlete/nota-del-entrenador.ts`); `null` = no se pinta. */
+  nota?: NotaDelEntrenador | null;
   /** Bloques de servidor que se apilan al final (mini-PMC). */
   children?: React.ReactNode;
 }) {
@@ -172,6 +177,10 @@ export function HoyScreen({
           <RestDay view={view} />
         )}
       </div>
+
+      {/* «Nota del entrenador» (handoff): justo bajo la sesión, que es de lo
+          que suele hablar. */}
+      <NotaDelEntrenadorVista nota={nota} />
 
       {/* UN «Mandar a mi reloj»: abre una hoja con el día en foco y lo que
           queda de semana (antes, dos botones iguales; ver mandar-a-mi-reloj.ts). */}
@@ -410,36 +419,33 @@ function DayStrip({ view }: { view: HoyView }) {
         // misma regla que tenía la tira anterior.
         const href = d.isFocused ? "/" : `/?day=${d.iso}`;
         const isActive = d.isFocused || d.isToday;
+        // La duración ya no se dibuja (el handoff pone un punto por
+        // disciplina), pero se sigue DICIENDO: en el nombre accesible y en el
+        // `title`, junto al evento si lo hay.
+        const detalle = [d.durationLabel && `${d.durationLabel} h de entreno`, d.eventLabel]
+          .filter(Boolean)
+          .join(" · ");
         return (
           <Link
             key={d.iso}
             href={href}
             scroll={false}
             aria-current={d.isFocused ? "date" : undefined}
-            title={d.eventLabel ?? undefined}
-            className={cn(styles.day, d.isFocused && styles.dayOn)}
+            aria-label={`${d.weekday} ${d.day}${d.isToday ? ", hoy" : ""}${detalle ? `, ${detalle}` : ", sin sesión"}`}
+            title={detalle || undefined}
+            className={cn(
+              styles.day,
+              d.isToday ? styles.dayToday : d.isFocused && styles.dayOn,
+            )}
             ref={isActive ? activeRef : undefined}
           >
             <span className={styles.dayWd}>{d.weekday}</span>
-            <span
-              className={cn(
-                styles.dayNum,
-                d.isToday && styles.dayNumToday,
-                d.eventLabel && styles.dayEvent,
-              )}
-            >
-              {d.day}
+            <span className={cn(styles.dayNum, d.eventLabel && styles.dayEvent)}>{d.day}</span>
+            <span className={styles.dayDots} aria-hidden>
+              {d.dots.map((color) => (
+                <span key={color} className={styles.dayDot} style={{ background: color }} />
+              ))}
             </span>
-            <span className={styles.dayBarBox}>
-              {d.barPx > 0 && (
-                <span
-                  className={styles.dayBar}
-                  style={{ height: d.barPx, background: d.accent }}
-                  aria-hidden
-                />
-              )}
-            </span>
-            <span className={styles.dayDur}>{d.durationLabel}</span>
           </Link>
         );
       })}
@@ -449,6 +455,7 @@ function DayStrip({ view }: { view: HoyView }) {
 
 /* ────────────────────────────────────────────────────────────────  Hero */
 
+/** El icono de la disciplina, SUELTO y en su color (un dato). `size` es la caja. */
 function SportTile({
   discipline,
   size = 28,
@@ -456,13 +463,8 @@ function SportTile({
   discipline: AthleteAssignment["discipline_code"];
   size?: number;
 }) {
-  // El icono de la disciplina, SUELTO y en su color (un dato). Hasta el
-  // rediseño premium iba dentro de un cuadradito tintado al 14 %: en una
-  // lista de seis filas eran seis cuadraditos de colores, el patrón de
-  // «interfaz generada». `size` sigue siendo la caja que ocupa, para que la
-  // alineación de las filas no cambie.
   const color = disciplineColor(discipline);
-  const icon = { width: size * 0.64, height: size * 0.64 };
+  const icono = size * 0.64;
   return (
     <span
       aria-hidden
@@ -476,10 +478,21 @@ function SportTile({
         color,
       }}
     >
-      {discipline ? <SportIcon discipline={discipline} style={icon} /> : <Activity style={icon} />}
+      {discipline ? (
+        <SportIcon discipline={discipline} size={icono} />
+      ) : (
+        <Activity style={{ width: icono, height: icono }} />
+      )}
     </span>
   );
 }
+
+/** El tono del estado de la tarjeta («Pendiente», «Hecho», «Omitido»). */
+const STATUS_TONE: Record<HeroView["status"], "default" | "success" | "warning"> = {
+  planned: "default",
+  completed: "success",
+  skipped: "warning",
+};
 
 function FocusBlock({
   view,
@@ -520,47 +533,26 @@ function FocusBlock({
       >
         <div className={styles.heroInner}>
           <div className={styles.heroTop}>
-            <SportTile discipline={hero.discipline} />
-            <span className={styles.heroWhen}>{hero.whenLabel}</span>
+            <span className={styles.heroDisc}>
+              {hero.discipline ? (
+                <SportIcon discipline={hero.discipline} size={18} />
+              ) : (
+                <Icon name={hero.strength.length > 0 ? "fuerza" : "hoy"} size={18} />
+              )}
+              {hero.disciplineLabel}
+            </span>
             <span className={styles.heroStatus}>
-              <Badge tone="neutral">{hero.statusLabel}</Badge>
+              <Badge tone={STATUS_TONE[hero.status]}>{hero.statusLabel}</Badge>
             </span>
           </div>
           {hero.sinDatosDelReloj && <SinDatosDelReloj conIntervals={view.conIntervals} />}
 
           <h2 className={styles.heroTitle}>{hero.title}</h2>
+          {hero.metaLabel && <p className={styles.heroMeta}>{hero.metaLabel}</p>}
 
-          <div className={styles.targets}>
-            {/* Un Libre con solo distancia no tiene tiempo: no se pinta «—». */}
-            {(hero.durationLabel !== "—" || !hero.distanceLabel) && (
-              <span className={styles.target}>
-                <span className={styles.targetLabel}>Duración</span>
-                <span className={`${styles.targetValue}`}>
-                  <Cifra texto={hero.durationLabel} />
-                </span>
-              </span>
-            )}
-            {hero.distanceLabel && (
-              <span className={styles.target}>
-                <span className={styles.targetLabel}>Distancia</span>
-                <span className={`${styles.targetValue}`}>
-                  <Cifra texto={hero.distanceLabel} />
-                </span>
-              </span>
-            )}
-            {/*
-              Tercer dato del prototipo: «Zona principal · Z4». Se deja fuera
-              por orden expresa. Es DERIVABLE de `structure`, pero no hay ningún
-              campo que diga cuál es la zona principal de la sesión, y «la más
-              alta» es una convención, no un dato.
-            */}
-          </div>
-
-          {hero.structure && (
-            <div className={styles.profile}>
-              <WorkoutProfile structure={hero.structure} height={96} />
-            </div>
-          )}
+          {/* El perfil de zonas sale de la MISMA estructura que el resto de
+              pantallas (`flattenStructure`); ver `perfil-de-zonas.ts`. */}
+          <PerfilDeZonas structure={hero.structure} />
 
           {/* Primero el QUÉ y el CUÁNTO (título y cifras); el texto del
               entrenador, que es el detalle, después. */}
@@ -614,10 +606,15 @@ function FocusBlock({
             className={styles.heroActions}
           >
             <input type="hidden" name="id" value={hero.id} />
+            {/* El principal del handoff, uno por pantalla: ver la sesión entera
+                (el día, con sus bloques, su actividad y su hilo). */}
+            <Link href={`/calendario/dia/${hero.iso}`} className={styles.primary}>
+              Ver la sesión
+            </Link>
             {hero.done ? (
               <button
                 type="button"
-                className={styles.primary}
+                className={styles.secondary}
                 onClick={() =>
                   onFeedback({
                     id: hero.id,
@@ -629,26 +626,15 @@ function FocusBlock({
                   })
                 }
               >
-                <Icon name="hecho" className="size-[17px]" aria-hidden strokeWidth={2.5} />
+                <Icon name="hecho" className="size-[17px]" aria-hidden strokeWidth={2.25} />
                 Editar cómo fue
               </button>
             ) : (
-              <button
-                type="submit"
-                name="status"
-                value="completed"
-                className={styles.primary}
-              >
-                <Icon name="hecho" className="size-[17px]" aria-hidden strokeWidth={2.5} />
+              <button type="submit" name="status" value="completed" className={styles.secondary}>
+                <Icon name="hecho" className="size-[17px]" aria-hidden strokeWidth={2.25} />
                 Marcar hecho
               </button>
             )}
-            <Link
-              href={`/calendario/dia/${hero.iso}`}
-              className={styles.secondary}
-            >
-              Ver
-            </Link>
           </AssignmentActionForm>
 
           {/* Acciones secundarias de estado + la hoja de feedback. El prototipo
@@ -733,8 +719,8 @@ function RestDay({ view }: { view: HoyView }) {
       )}
 
       <section className={styles.restDay} data-tour="hoy-entreno">
-        <span className={styles.heroWhen}>
-          <Moon className="size-3.5" aria-hidden />
+        <span className={styles.restWhen}>
+          <Moon className="size-[18px]" aria-hidden />
           {view.focusIsToday ? "Hoy" : view.focusLabel}
         </span>
         <h2 className={styles.restTitle}>

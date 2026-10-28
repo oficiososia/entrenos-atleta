@@ -46,12 +46,13 @@ test.describe("interactions — verificaciones en pantalla", () => {
     await page.goto("/", { waitUntil: "domcontentloaded", timeout: 90_000 });
     await page.waitForTimeout(3_000); // hydration + Suspense
 
-    // El heading «Mis entrenos» siempre está — HoyEmpty y HoyScreen lo usan
-    // vía PageHead. Si no aparece, la página no cargó correctamente.
-    const heading = page.getByRole("heading", { name: /mis entrenos/i });
+    // El saludo («Hola, …») es el h1 de Hoy y siempre está — con plan, sin
+    // plan y en el error de carga (`CabeceraDeHoy`). Si no aparece, la página
+    // no cargó correctamente.
+    const heading = page.getByRole("heading", { level: 1, name: /^hola/i });
     await expect(
       heading,
-      "La pantalla Hoy debe mostrar el heading «Mis entrenos» incluso con HoyEmpty",
+      "La pantalla Hoy debe mostrar el saludo incluso con HoyEmpty",
     ).toBeVisible({ timeout: 10_000 });
 
     // La barra de navegación SIEMPRE está — confirmamos que la nav existe y

@@ -1,7 +1,7 @@
 /**
  * Los avisos de «Hoy» — las cosas que el atleta tiene PENDIENTES de hacer en
  * la app — y cuál toca enseñar en la ventana emergente. PURO; lo prueba
- * `avisos.test.ts` y lo pinta `avisos-de-hoy.tsx`.
+ * `avisos.test.ts` y lo pinta `cabecera-de-hoy.tsx`.
  *
  * Hasta el 25-oct eran tarjetas encima del entreno: con los dos a la vez, el
  * entreno del día empezaba a media pantalla. Ahora salen de UNO en UNO en una

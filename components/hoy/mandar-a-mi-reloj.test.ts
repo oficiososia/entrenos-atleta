@@ -12,9 +12,8 @@ function dias(hoy: string): DayCell[] {
     day: 19 + i,
     isToday: iso === hoy,
     isFocused: false,
-    barPx: 0,
     durationLabel: "",
-    accent: "",
+    dots: [],
     eventLabel: null,
   }));
 }

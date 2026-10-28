@@ -26,13 +26,15 @@ import {
 import { getAthleteZones } from "@/lib/athlete/zones-queries";
 import { exigenciaPrincipal, type Exigencia } from "@/lib/rutas/exigencia";
 import { Page } from "@/components/layout/layouts";
-import { AvisosDeHoy } from "@/components/hoy/avisos-de-hoy";
+import { CabeceraDeHoy } from "@/components/hoy/cabecera-de-hoy";
+import { NotaDelEntrenadorVista } from "@/components/hoy/nota-del-entrenador";
+import { leerNotaDelEntrenador } from "@/lib/athlete/nota-del-entrenador-queries";
 import type { AvisoId } from "@/components/hoy/avisos";
 import { DescargarApp } from "@/components/pwa/descargar-app";
 import { leerIntegraciones } from "@/lib/integraciones/leer";
 import { sinNingunaConexion } from "@/lib/integraciones/pasos";
 import { BannerDondeEntrenar } from "@/components/hoy/banner-donde-entrenar";
-import { buildHoyView } from "@/components/hoy/view-model";
+import { buildHoyView, fechaLarga } from "@/components/hoy/view-model";
 import { HoyScreen } from "@/components/hoy/hoy-screen";
 import { HoySkeleton } from "@/components/hoy/hoy-skeleton";
 import { HoyEmpty } from "@/components/hoy/hoy-empty";
@@ -117,7 +119,7 @@ async function HoyContent({ filterDate }: { filterDate: string | null }) {
     console.error("[HoyPage] carga fallida", e);
     return (
       <Page className={styles.body}>
-        <PageHead phaseLabel={null} />
+        <CabeceraDeHoy pendientes={[]} fecha={fechaLarga(todayIso)} saludo={saludoDe(athlete)} />
         <HoyLoadError
           detail={e instanceof Error ? e.message : undefined}
         />
@@ -143,6 +145,10 @@ async function HoyContent({ filterDate }: { filterDate: string | null }) {
     conIntervals: await conIntervals(integraciones),
   });
 
+  // La nota del entrenador: su último mensaje (prefiere el de la sesión en
+  // foco). En paralelo con lo que queda por esperar; si falla, no hay nota.
+  const nota = leerNotaDelEntrenador(athlete.id, athlete.coach_id, view.hero?.id ?? null);
+
   const pmc = (
     <Suspense fallback={<MiniPmcSkeleton />}>
       <MiniPmcSection athleteId={athlete.id} />
@@ -156,13 +162,13 @@ async function HoyContent({ filterDate }: { filterDate: string | null }) {
     // «Hoy» —la columna y su aire de 14px— no es asunto de la primitiva. El
     // porqué del relleno, en la cabecera de `.body` en hoy.module.css.
     <Page className={styles.body}>
-      <PageHead phaseLabel={view.phaseLabel ?? view.weekRange} />
-
-      {/* Lo que tiene PENDIENTE (disponibilidad, reloj): sale de uno en uno
-          en una ventana al entrar y, para quien la cierra, queda aquí como
-          una línea fina. Ya no son tarjetas que empujan el entreno hacia
-          abajo. Ver components/hoy/avisos.ts. */}
-      <AvisosDeHoy
+      {/* Marca y campana, fecha y saludo. Lo PENDIENTE (disponibilidad,
+          reloj) sale de uno en uno en una ventana al entrar, está siempre tras
+          la campana y, para quien la cierra, queda bajo el saludo como una
+          línea fina. Ver components/hoy/avisos.ts. */}
+      <CabeceraDeHoy
+        fecha={view.phaseLabel ? `${view.fechaLarga} · ${view.phaseLabel}` : view.fechaLarga}
+        saludo={saludoDe(athlete)}
         pendientes={avisosPendientes(
           await faltanHorasObjetivo(athlete),
           await mostrarAvisoIntegraciones(integraciones),
@@ -183,6 +189,7 @@ async function HoyContent({ filterDate }: { filterDate: string | null }) {
       {assignments.length === 0 ? (
         <>
           <HoyEmpty todayIso={todayIso} />
+          <NotaDelEntrenadorVista nota={await nota} />
           {pmc}
         </>
       ) : (
@@ -191,6 +198,7 @@ async function HoyContent({ filterDate }: { filterDate: string | null }) {
           banner={await bannerDondeEntrenar(athlete.id, view, assignments)}
           dolor={lesion.estado === "ok" && pideDolor(lesion.tarjetas) ? dolorPorSesion(lesion.reportes) : null}
           lesionesDelDolor={lesion.estado === "ok" ? lesionesParaElDolor(lesion.tarjetas) : []}
+          nota={await nota}
         >
           {pmc}
         </HoyScreen>
@@ -299,18 +307,12 @@ async function exigenciaDeSesion(
 }
 
 /**
- * Kicker + título. En el banco de pruebas iban en la cabecera del shell; en la
- * app esa cabecera es del layout (logo + avatar → /ajustes), así que el par
- * pasa a encabezar la PÁGINA. El kicker dice la fase del mesociclo cuando el
- * coach la ha puesto, y el rango de la semana cuando no.
+ * El saludo de la cabecera. Con su nombre de pila; sin él (una ficha a medio
+ * hacer), un «Hola» a secas antes que un «Hola, » colgando.
  */
-function PageHead({ phaseLabel }: { phaseLabel: string | null }) {
-  return (
-    <header className={styles.pageHead}>
-      {phaseLabel && <span className={styles.kicker}>{phaseLabel}</span>}
-      <h1 className={styles.h1}>Mis entrenos</h1>
-    </header>
-  );
+function saludoDe(athlete: Athlete): string {
+  const nombre = athlete.first_name?.trim();
+  return nombre ? `Hola, ${nombre}` : "Hola";
 }
 
 /**
