@@ -1,7 +1,13 @@
 "use client";
 
 import { Fragment, useContext, type CSSProperties, type ReactNode } from "react";
-import { Check, type LucideIcon } from "lucide-react";
+
+import {
+  Icon,
+  TRAZO_ICONO,
+  TRAZO_ICONO_ACTIVO,
+  type ComponenteIcono,
+} from "@/components/ui/icon";
 
 import { cn } from "@/lib/utils";
 
@@ -36,7 +42,7 @@ import styles from "./shell.module.css";
 export interface ShellTab {
   id: string;
   label: string;
-  icon: LucideIcon;
+  icon: ComponenteIcono;
   /**
    * Texto de AVATAR (las iniciales) que sustituye al icono: la pestaña del
    * perfil se pinta con la cara del atleta y no con un dibujo genérico. Vacío
@@ -142,7 +148,7 @@ export function AppShell({
 
       {toast?.message ? (
         <div className={styles.toast} role="status" aria-live="polite">
-          <Check className="size-4 shrink-0" aria-hidden strokeWidth={2.5} />
+          <Icon name="hecho" className="size-4 shrink-0" aria-hidden strokeWidth={2.5} />
           {toast.message}
         </div>
       ) : null}
@@ -167,7 +173,7 @@ export function AppShell({
           aria-hidden
         />
         {tabs.map((t) => {
-          const Icon = t.icon;
+          const IconoTab = t.icon;
           const on = t.id === activeTab;
           const className = cn(styles.tab, on && styles.tabOn);
           const content = (
@@ -177,7 +183,12 @@ export function AppShell({
                   {t.avatar}
                 </span>
               ) : (
-                <Icon className={styles.tabIcon} aria-hidden strokeWidth={2} />
+                // Activa a 2, inactiva al 1.75 de la marca: solo cambia el grosor.
+                <IconoTab
+                  className={styles.tabIcon}
+                  aria-hidden
+                  strokeWidth={on ? TRAZO_ICONO_ACTIVO : TRAZO_ICONO}
+                />
               )}
               <span>{t.label}</span>
             </>

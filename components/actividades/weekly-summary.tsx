@@ -1,5 +1,5 @@
-import { Activity, Clock, Mountain } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+import { Activity, Mountain } from "lucide-react";
+import { iconoNexo, type ComponenteIcono } from "@/components/ui/icon";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { SportIcon, SPORT_COLOR } from "@/components/icons/sport";
@@ -106,7 +106,7 @@ export function WeeklySummary({
         {/* KPIs principales */}
         <div className="grid grid-cols-3 gap-3">
           <Kpi icon={Activity} label="Entrenos" value={String(totalCount)} />
-          <Kpi icon={Clock} label="Tiempo" value={formatDuration(totalTime)} />
+          <Kpi icon={iconoNexo("tiempo")} label="Tiempo" value={formatDuration(totalTime)} />
           <Kpi
             icon={Mountain}
             label="Desnivel"
@@ -171,7 +171,7 @@ function Kpi({
   label,
   value,
 }: {
-  icon: LucideIcon;
+  icon: ComponenteIcono;
   label: string;
   value: string;
 }) {

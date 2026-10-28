@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { MapPin, Mountain, Route, Wind } from "lucide-react";
+import { MapPin, Mountain, Wind } from "lucide-react";
+import { Icon } from "@/components/ui/icon";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -232,7 +233,7 @@ export function BuscadorRutas({
           metros != null &&
           (estado.bucles.length === 0 ? (
             <EmptyState
-              icon={<Route className="size-6" aria-hidden />}
+              icon={<Icon name="distancia" className="size-6" aria-hidden />}
               title="No se ha podido trazar ninguna"
               description="Puede que no haya suficientes calles o caminos alrededor. Prueba desde otro sitio."
             />

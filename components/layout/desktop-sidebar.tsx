@@ -4,6 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { User } from "lucide-react";
 
+import { TRAZO_ICONO, TRAZO_ICONO_ACTIVO } from "@/components/ui/icon";
+
 import { cn } from "@/lib/utils";
 
 import {
@@ -72,14 +74,18 @@ function NavGroup({
  */
 function NavLink({ item, pathname }: { item: NavItem; pathname: string }) {
   const activa = esRutaActiva(item.href, pathname);
-  const Icon = item.icon;
+  const IconoEntrada = item.icon;
   return (
     <Link
       href={item.href}
       aria-current={activa ? "page" : undefined}
       className={cn(styles.link, activa && styles.linkOn)}
     >
-      <Icon className={styles.linkIcon} aria-hidden strokeWidth={2} />
+      <IconoEntrada
+        className={styles.linkIcon}
+        aria-hidden
+        strokeWidth={activa ? TRAZO_ICONO_ACTIVO : TRAZO_ICONO}
+      />
       {item.label}
     </Link>
   );

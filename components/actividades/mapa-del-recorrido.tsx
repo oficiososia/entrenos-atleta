@@ -30,7 +30,8 @@ import "leaflet/dist/leaflet.css";
 
 import dynamic from "next/dynamic";
 import { useMemo, useState, useSyncExternalStore, type CSSProperties } from "react";
-import { Maximize2, X } from "lucide-react";
+import { Maximize2 } from "lucide-react";
+import { Icon } from "@/components/ui/icon";
 import type { LatLngBoundsExpression, LatLngTuple } from "leaflet";
 
 import { decodificarPolilinea } from "@/lib/actividades/traza";
@@ -137,7 +138,7 @@ export function MapaDelRecorrido({
             )}
             aria-label="Cerrar el mapa"
           >
-            <X className="size-5" aria-hidden />
+            <Icon name="cerrar" className="size-5" aria-hidden />
           </button>
         </div>
         <div className={styles.lienzoAmpliado}>

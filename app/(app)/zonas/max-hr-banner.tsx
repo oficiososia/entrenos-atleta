@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { HeartPulse, CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
+import { CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
+import { Icon } from "@/components/ui/icon";
 
 import { Button } from "@/components/ui/button";
 import { DISCIPLINE_META } from "@/lib/actividades/discipline";
@@ -76,7 +77,7 @@ export function MaxHrBanner({ estimacion, maxHrActual, umbral }: Props) {
             métrica se habla. El aviso ya no lleva fondo tintado — hasta el
             25-oct era una caja violeta translúcida, el patrón que más
             delataba la app como «generada». */}
-        <HeartPulse
+        <Icon name="pulso"
           className="mt-0.5 size-5 shrink-0 text-[color:var(--color-metric-hr)]"
           aria-hidden
         />

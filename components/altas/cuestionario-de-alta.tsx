@@ -22,7 +22,8 @@
  */
 
 import { cloneElement, useEffect, useState, useSyncExternalStore, useTransition, type ReactElement, type ReactNode } from "react";
-import { CheckCircle2, Plus, Trash2 } from "lucide-react";
+import { CheckCircle2, Trash2 } from "lucide-react";
+import { Icon } from "@/components/ui/icon";
 
 import { enviarAltaAction } from "@/app/alta/actions";
 import { Button } from "@/components/ui/button";
@@ -534,7 +535,7 @@ function Formulario({ codigo, precarga, deGrupo }: { codigo: string; precarga: P
               ])
             }
           >
-            <Plus className="size-4" aria-hidden />
+            <Icon name="anadir" className="size-4" aria-hidden />
             Añadir lesión
           </Button>
         ) : null}

@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { ChevronRight, Dumbbell, Route, Timer, Waves } from "lucide-react";
+import { ChevronRight } from "lucide-react";
+import { iconoNexo, type ComponenteIcono } from "@/components/ui/icon";
 
 import { disciplineColor, type DisciplineCode } from "@/lib/design/tokens";
 import {
@@ -26,11 +27,11 @@ import styles from "./hoy.module.css";
  * se pinta nada. Callar es mejor que mandar a una pantalla que se disculpa.
  */
 
-const ICONO: Record<ClaveDestino, typeof Waves> = {
-  piscina: Waves,
-  gimnasio: Dumbbell,
-  pista: Timer,
-  tramos: Route,
+const ICONO: Record<ClaveDestino, ComponenteIcono> = {
+  piscina: iconoNexo("natacion"),
+  gimnasio: iconoNexo("fuerza"),
+  pista: iconoNexo("tiempo"),
+  tramos: iconoNexo("distancia"),
 };
 
 export function BannerDondeEntrenar({ sesion }: { sesion: SesionDelDia | null }) {

@@ -1,16 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import {
-  Bike,
-  CalendarDays,
-  Check,
-  Clock,
-  Dumbbell,
-  Scale,
-  Waves,
-  type LucideIcon,
-} from "lucide-react";
+import { Scale } from "lucide-react";
+import { Icon, iconoNexo, type ComponenteIcono } from "@/components/ui/icon";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -299,7 +291,7 @@ function Bloque({
   porQue,
   children,
 }: {
-  icono: LucideIcon;
+  icono: ComponenteIcono;
   color?: string;
   titulo: string;
   porQue: string;
@@ -396,7 +388,7 @@ export function FormularioMiSemana({
     <div className="flex flex-col gap-6">
       {grupoQueManda ? (
         <Bloque
-          icono={CalendarDays}
+          icono={iconoNexo("calendario")}
           titulo="Tus días y tus horas"
           porQue={`Los marca tu grupo «${grupoQueManda}». Si te cambia la semana, díselo a tu entrenador.`}
         >
@@ -405,7 +397,7 @@ export function FormularioMiSemana({
       ) : (
       <>
       <Bloque
-        icono={CalendarDays}
+        icono={iconoNexo("calendario")}
         titulo="¿Qué días puedes entrenar?"
         porQue="Decide cuántas sesiones caben y en qué día cae cada una. Si no lo dices, tu plan da por hecho que puedes los siete."
       >
@@ -416,7 +408,7 @@ export function FormularioMiSemana({
       </Bloque>
 
       <Bloque
-        icono={Clock}
+        icono={iconoNexo("tiempo")}
         titulo="¿Cuántas horas en una semana normal?"
         porQue="De aquí sale todo el reparto entre nadar, bici y correr. Sin este dato tu plan se calcula como si entrenaras siete horas."
       >
@@ -475,7 +467,7 @@ export function FormularioMiSemana({
       )}
 
       <Bloque
-        icono={Dumbbell}
+        icono={iconoNexo("fuerza")}
         titulo="Gimnasio"
         porQue="Si no lo marcas, tu plan no llevará sesiones de fuerza."
       >
@@ -492,7 +484,7 @@ export function FormularioMiSemana({
               : "border-[color:var(--color-border)] text-[color:var(--color-fg-muted)]",
           )}
         >
-          <Dumbbell className="size-4 shrink-0" aria-hidden />
+          <Icon name="fuerza" className="size-4 shrink-0" aria-hidden />
           {gimnasio ? "Sí hago fuerza" : "No hago fuerza"}
         </button>
 
@@ -524,7 +516,7 @@ export function FormularioMiSemana({
       </Bloque>
 
       <Bloque
-        icono={Waves}
+        icono={iconoNexo("natacion")}
         color={NATACION}
         titulo="Piscina"
         porQue="Si el nado cae un día sin piscina, no te sirve de nada."
@@ -560,7 +552,7 @@ export function FormularioMiSemana({
       </Bloque>
 
       <Bloque
-        icono={Bike}
+        icono={iconoNexo("ciclismo")}
         color={CICLISMO}
         titulo="Material"
         porQue="Lo que tienes para bici y carrera. Condiciona qué sesiones se te pueden mandar."
@@ -633,7 +625,7 @@ export function FormularioMiSemana({
         <div aria-live="polite">
           {estado === "guardado" && (
             <p className="inline-flex items-center gap-1.5 text-sm text-[color:var(--color-success-text)]">
-              <Check className="size-4 shrink-0" aria-hidden />
+              <Icon name="hecho" className="size-4 shrink-0" aria-hidden />
               Guardado. Tu entrenador lo verá al hacer tu próximo plan.
             </p>
           )}

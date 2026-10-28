@@ -1,4 +1,4 @@
-import { Heart, Zap } from "lucide-react";
+import { Icon } from "@/components/ui/icon";
 
 import { bucketColor } from "@/lib/design/tokens";
 import { totalZoneTime, type ZoneBucket } from "@/lib/actividades/zones";
@@ -16,7 +16,6 @@ export function ZoneBars({
 }) {
   const total = totalZoneTime(buckets);
   if (total <= 0) return null;
-  const Icon = kind === "hr" ? Heart : Zap;
   // La actividad trae 5 cubos de FC / 7 de potencia; el color sale de traducir
   // cada uno a la zona del entrenador que significa esa misma intensidad
   // (ver `bucketToZone`), no de un índice crudo de paleta.
@@ -26,7 +25,11 @@ export function ZoneBars({
     <Card className="p-4">
       <div className="mb-3 flex items-baseline justify-between">
         <h3 className="flex items-center gap-2 text-sm font-semibold text-[color:var(--color-fg)]">
-          <Icon className="size-4 text-[color:var(--color-fg-muted)]" aria-hidden />
+          <Icon
+            name={kind === "hr" ? "pulso" : "potencia"}
+            className="size-4 text-[color:var(--color-fg-muted)]"
+            aria-hidden
+          />
           {title}
         </h3>
         <span className="text-xs text-[color:var(--color-fg-muted)]">

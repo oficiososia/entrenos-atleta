@@ -2,22 +2,16 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import {
   Activity,
-  ArrowLeft,
-  Bolt,
   Briefcase,
-  Clock,
   ExternalLink,
   Flame,
   Gauge,
-  Heart,
   Home,
   MapPin,
   Mountain,
   RotateCw,
-  Waves,
-  Zap,
-  type LucideIcon,
 } from "lucide-react";
+import { Icon, iconoNexo, type ComponenteIcono } from "@/components/ui/icon";
 
 import { cn } from "@/lib/utils";
 
@@ -357,7 +351,7 @@ export default async function ActivityDetailPage({
             styles.volver,
           )}
         >
-          <ArrowLeft className="size-4" aria-hidden />
+          <Icon name="atras" className="size-4" aria-hidden />
           Volver
         </Link>
 
@@ -392,7 +386,7 @@ export default async function ActivityDetailPage({
                       tone="neutral"
                       title="Potencia estimada sin medidor real"
                     >
-                      <Bolt className="size-3" aria-hidden /> Potencia estimada
+                      <Icon name="potencia" className="size-3" aria-hidden /> Potencia estimada
                     </Badge>
                   )}
               </div>
@@ -482,7 +476,7 @@ export default async function ActivityDetailPage({
           {/* Tiles principales — SIEMPRE visibles (no tabbed) */}
           <section className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
             <Tile icon={MapPin} label="Distancia" value={formatDistance(activity.distance_m, cfg.discipline)} primary />
-            <Tile icon={Clock} label="Tiempo móvil" value={formatDuration(activity.moving_time_s)} primary />
+            <Tile icon={iconoNexo("tiempo")} label="Tiempo móvil" value={formatDuration(activity.moving_time_s)} primary />
             <Tile
               icon={Gauge}
               label={intensityLabel(cfg.discipline)}
@@ -498,7 +492,7 @@ export default async function ActivityDetailPage({
               />
             ) : cfg.showSwimLengths ? (
               <Tile
-                icon={Waves}
+                icon={iconoNexo("natacion")}
                 label="Largos"
                 value={lengthsCount != null ? String(lengthsCount) : "—"}
                 primary
@@ -538,7 +532,7 @@ export default async function ActivityDetailPage({
             {activity.elapsed_time_s != null &&
               activity.elapsed_time_s !== activity.moving_time_s && (
                 <Tile
-                  icon={Clock}
+                  icon={iconoNexo("tiempo")}
                   label="Tiempo total"
                   value={formatDuration(activity.elapsed_time_s)}
                 />
@@ -556,26 +550,26 @@ export default async function ActivityDetailPage({
             )}
             {activity.has_heartrate && (
               <>
-                <Tile icon={Heart} label="FC media" value={formatHR(activity.average_heartrate)} />
-                <Tile icon={Heart} label="FC máxima" value={formatHR(activity.max_heartrate)} />
+                <Tile icon={iconoNexo("pulso")} label="FC media" value={formatHR(activity.average_heartrate)} />
+                <Tile icon={iconoNexo("pulso")} label="FC máxima" value={formatHR(activity.max_heartrate)} />
               </>
             )}
             {showPower && (
               <>
-                <Tile icon={Zap} label="Potencia media" value={formatPower(activity.average_watts)} />
+                <Tile icon={iconoNexo("potencia")} label="Potencia media" value={formatPower(activity.average_watts)} />
                 {activity.weighted_average_watts != null && (
                   <Tile
-                    icon={Zap}
+                    icon={iconoNexo("potencia")}
                     label="Potencia norm."
                     value={formatPower(activity.weighted_average_watts)}
                   />
                 )}
                 {activity.max_watts != null && (
-                  <Tile icon={Zap} label="Potencia máx" value={formatPower(activity.max_watts)} />
+                  <Tile icon={iconoNexo("potencia")} label="Potencia máx" value={formatPower(activity.max_watts)} />
                 )}
                 {activity.kilojoules != null && (
                   <Tile
-                    icon={Zap}
+                    icon={iconoNexo("potencia")}
                     label="Trabajo"
                     value={`${Math.round(activity.kilojoules)} kJ`}
                   />
@@ -743,7 +737,7 @@ function Tile({
   value,
   primary,
 }: {
-  icon: LucideIcon;
+  icon: ComponenteIcono;
   label: string;
   value: string;
   primary?: boolean;

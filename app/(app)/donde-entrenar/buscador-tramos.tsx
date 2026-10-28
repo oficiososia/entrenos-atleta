@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import { Check, MapPin, Route } from "lucide-react";
+import { MapPin } from "lucide-react";
+import { Icon } from "@/components/ui/icon";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -174,7 +175,7 @@ export function BuscadorTramos({
             haría creer al atleta que su barrio no tiene un solo tramo bueno. */}
         {estado.fase === "calculando" && (
           <EmptyState
-            icon={<Route className="size-6" aria-hidden />}
+            icon={<Icon name="distancia" className="size-6" aria-hidden />}
             title="Calculando los tramos de tu zona"
             description="Es la primera vez que alguien busca por aquí: se miden las calles y su desnivel. Tarda un minuto o dos; si te vas, al volver ya estarán."
           />
@@ -182,7 +183,7 @@ export function BuscadorTramos({
 
         {estado.fase === "sin-cobertura" && (
           <EmptyState
-            icon={<Route className="size-6" aria-hidden />}
+            icon={<Icon name="distancia" className="size-6" aria-hidden />}
             title="Los tramos solo están en España"
             description="El desnivel sale del modelo del terreno del IGN, que solo cubre España. Las rutas y las instalaciones sí funcionan aquí."
           />
@@ -204,7 +205,7 @@ export function BuscadorTramos({
         {estado.fase === "ok" &&
           (estado.tramos.length === 0 ? (
             <EmptyState
-              icon={<Route className="size-6" aria-hidden />}
+              icon={<Icon name="distancia" className="size-6" aria-hidden />}
               title="Ningún tramo llega"
               description="Alrededor no hay ninguna calle o camino lo bastante largo y sin cruces para esta serie."
             />
@@ -283,7 +284,7 @@ function FichaTramo({ tramo }: { tramo: TramoEncontrado }) {
           {tramo.superficie && <Badge tone="neutral">{tramo.superficie}</Badge>}
           {tramo.sirve && (
             <span className="inline-flex items-center gap-1 text-xs text-[color:var(--color-success-text)]">
-              <Check className="size-3.5" aria-hidden />
+              <Icon name="hecho" className="size-3.5" aria-hidden />
               Aguanta la serie
             </span>
           )}

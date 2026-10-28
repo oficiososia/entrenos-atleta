@@ -1,11 +1,6 @@
 import Link from "next/link";
-import {
-  Activity,
-  Footprints,
-  Bike,
-  Waves,
-  type LucideIcon,
-} from "lucide-react";
+import { Activity } from "lucide-react";
+import { iconoNexo, type ComponenteIcono } from "@/components/ui/icon";
 
 import { getCurrentAthlete } from "@/lib/auth";
 import { Page } from "@/components/layout/layouts";
@@ -57,12 +52,12 @@ const SPORT_FILTERS: Array<{
   key: SportFilter;
   label: string;
   discipline: DisciplineCode | null;
-  icon: LucideIcon | null;
+  icon: ComponenteIcono | null;
 }> = [
   { key: "all", label: "Todos", discipline: null, icon: null },
-  { key: "run", label: "Carrera", discipline: "carrera", icon: Footprints },
-  { key: "ride", label: "Ciclismo", discipline: "ciclismo", icon: Bike },
-  { key: "swim", label: "Natación", discipline: "natacion", icon: Waves },
+  { key: "run", label: "Carrera", discipline: "carrera", icon: iconoNexo("carrera") },
+  { key: "ride", label: "Ciclismo", discipline: "ciclismo", icon: iconoNexo("ciclismo") },
+  { key: "swim", label: "Natación", discipline: "natacion", icon: iconoNexo("natacion") },
 ];
 
 function parseSportFilter(value: string | undefined): SportFilter {

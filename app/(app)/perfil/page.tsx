@@ -1,15 +1,13 @@
 import Link from "next/link";
 import {
   Activity,
-  CalendarRange,
   CheckCircle2,
   ChevronRight,
   MapPin,
   Plug,
-  Settings,
   Target,
-  type LucideIcon,
 } from "lucide-react";
+import { iconoNexo, type ComponenteIcono } from "@/components/ui/icon";
 
 import { Page } from "@/components/layout/layouts";
 import { requireAthlete, type Athlete } from "@/lib/auth";
@@ -58,7 +56,7 @@ function Tarjeta({
   estado,
 }: {
   href: string;
-  icono: LucideIcon;
+  icono: ComponenteIcono;
   titulo: string;
   estado: Estado;
 }) {
@@ -120,7 +118,7 @@ function FilaDeCuenta({
   tour,
 }: {
   href: string;
-  icono: LucideIcon;
+  icono: ComponenteIcono;
   titulo: string;
   detalle: string;
   /** Su ancla en el recorrido del tutorial (`components/bienvenida/recorrido.ts`). */
@@ -318,7 +316,7 @@ export default async function PerfilPage() {
       >
         <Tarjeta
           href="/ajustes/disponibilidad"
-          icono={CalendarRange}
+          icono={iconoNexo("calendario")}
           titulo="Disponibilidad"
           estado={semana}
         />
@@ -380,7 +378,7 @@ export default async function PerfilPage() {
           />
           <FilaDeCuenta
             href="/ajustes"
-            icono={Settings}
+            icono={iconoNexo("ajustes")}
             titulo="Ajustes"
             detalle="Avisos, la app y cerrar sesión"
           />

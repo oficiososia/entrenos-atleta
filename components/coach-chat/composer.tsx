@@ -24,7 +24,7 @@
  */
 
 import * as React from "react";
-import { Send } from "lucide-react";
+import { Icon } from "@/components/ui/icon";
 
 import { sendMessage, type CoachMessageActionResult } from "@/app/(app)/coach/actions";
 
@@ -101,8 +101,8 @@ export function Composer({ coachDisplayName, onSent }: ComposerProps) {
           aria-label="Enviar mensaje"
           className={styles.send}
         >
-          {/* El prototipo usa un ícono de avión; `Send` de Lucide es semánticamente el mismo */}
-          <Send aria-hidden className={styles.sendIcon} strokeWidth={2} />
+          {/* El prototipo usa un ícono de avión; el «enviar» de Nexo es semánticamente el mismo */}
+          <Icon name="enviar" aria-hidden className={styles.sendIcon} strokeWidth={2} />
         </button>
       </form>
     </div>

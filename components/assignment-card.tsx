@@ -1,14 +1,12 @@
 import Link from "next/link";
 import { IconoDeSensacion } from "@/components/hoy/icono-de-sensacion";
 import {
-  Check,
-  Clock,
   ExternalLink,
-  Heart,
   MapPin,
   RotateCcw,
   SkipForward,
 } from "lucide-react";
+import { Icon, iconoNexo, type ComponenteIcono } from "@/components/ui/icon";
 
 import {
   type AthleteAssignment,
@@ -120,7 +118,7 @@ const FEELING_LABEL: Record<string, string> = {
 };
 
 interface MetricRowProps {
-  icon: typeof Clock;
+  icon: ComponenteIcono;
   label: string;
   actual: number | null | undefined;
   planned: number | null | undefined;
@@ -347,7 +345,7 @@ export function AssignmentCard({
         {/* Métricas inline */}
         <div className="mt-4 flex flex-col gap-1.5 rounded-md border border-[color:var(--color-border-subtle)] bg-[color:var(--color-surface-2)] px-3 py-2">
           <MetricRow
-            icon={Clock}
+            icon={iconoNexo("tiempo")}
             label="Tiempo"
             actual={primary?.moving_time_s ?? null}
             planned={a.planned?.duration_s || null}
@@ -363,7 +361,7 @@ export function AssignmentCard({
             segunPlan={a.sin_datos_del_reloj}
           />
           <MetricRow
-            icon={Heart}
+            icon={iconoNexo("pulso")}
             label="FC media"
             actual={primary?.average_heartrate ?? null}
             planned={null}
@@ -437,7 +435,7 @@ export function AssignmentCard({
               size="sm"
               formAware
             >
-              <Check className="size-3.5" aria-hidden />
+              <Icon name="hecho" className="size-3.5" aria-hidden />
               Marcar hecho
             </Button>
           )}

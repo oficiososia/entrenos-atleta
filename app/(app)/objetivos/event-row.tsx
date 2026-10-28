@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { ExternalLink, Pencil, Trash2, Users, X } from "lucide-react";
+import { ExternalLink, Pencil, Trash2, Users } from "lucide-react";
+import { Icon } from "@/components/ui/icon";
 
 import { AlertDialog } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
@@ -64,7 +65,7 @@ export function EventRow({ event, relative, dateLabel }: EventRowProps) {
             onClick={() => setEditing(false)}
             aria-label="Cerrar edición"
           >
-            <X className="size-4" aria-hidden />
+            <Icon name="cerrar" className="size-4" aria-hidden />
           </Button>
         </div>
         <EventForm initial={event} onDone={() => setEditing(false)} />

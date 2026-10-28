@@ -1,5 +1,8 @@
+import { LucideProvider } from "lucide-react";
+
 import { requireAthlete } from "@/lib/auth";
 import { AppShellWrapper } from "@/components/layout/app-shell-wrapper";
+import { TRAZO_ICONO } from "@/components/ui/icon";
 
 /**
  * Layout del grupo (app) — monta el AppShell con cabecera + barra de 5 pestañas.
@@ -24,9 +27,14 @@ export default async function AppLayout({
   const fullName = `${athlete.first_name} ${athlete.last_name}`.trim();
   const initials = buildInitials(fullName);
 
+  // `LucideProvider` da el trazo de la marca (1.75, el de `components/ui/icon`)
+  // a los iconos de lucide que siguen sin equivalente en el set de Nexo. Es solo
+  // el valor por defecto: quien pasa `strokeWidth` sigue mandando.
   return (
-    <AppShellWrapper fullName={fullName} initials={initials}>
-      {children}
-    </AppShellWrapper>
+    <LucideProvider strokeWidth={TRAZO_ICONO}>
+      <AppShellWrapper fullName={fullName} initials={initials}>
+        {children}
+      </AppShellWrapper>
+    </LucideProvider>
   );
 }

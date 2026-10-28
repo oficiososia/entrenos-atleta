@@ -1,6 +1,7 @@
 "use client";
 
-import { Check, Copy, Share2 } from "lucide-react";
+import { Copy, Share2 } from "lucide-react";
+import { Icon } from "@/components/ui/icon";
 import { useState, useSyncExternalStore } from "react";
 
 /**
@@ -48,7 +49,7 @@ export function GuardarEnlace({ url }: { url: string }) {
           onClick={copiar}
           className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-md border border-[color:var(--color-border)] bg-[color:var(--color-surface)] text-sm font-medium"
         >
-          {copiado ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
+          {copiado ? <Icon name="hecho" className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
           {copiado ? "Copiado" : "Copiar enlace"}
         </button>
         {compartir ? (
