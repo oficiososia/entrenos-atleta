@@ -21,6 +21,7 @@ import { Icon } from "@/components/ui/icon";
 import { useToast } from "@/components/ui/toast";
 import { Sheet } from "@/components/ui/sheet";
 import { Badge } from "@/components/ui/badge";
+import { CifraClave, CifrasClave } from "@/components/ui/cifra-clave";
 import { MainAside } from "@/components/layout/layouts";
 import { SportIcon } from "@/components/icons/sport";
 import { AssignmentActionForm } from "@/components/agenda/assignment-action-form";
@@ -71,30 +72,6 @@ const KPI_LABEL: Record<WeekKpi["key"], string> = {
   desnivel: "Desnivel",
   tss: "Carga",
 };
-
-/**
- * Una cifra con sus unidades en pequeño: «1h 30min» → 1 h 30 min, con los
- * números en la tinta y el tamaño del sitio y las letras un escalón abajo.
- * Solo PINTA el texto que ya llega formateado del view-model; no recalcula
- * nada. Sin un solo dígito (el «—»), el texto va tal cual.
- */
-function Cifra({ texto }: { texto: string }) {
-  if (!/\d/.test(texto)) return <>{texto}</>;
-  const partes = texto.split(/(\d+(?:[.,]\d+)*)/).filter(Boolean);
-  return (
-    <>
-      {partes.map((p, i) =>
-        /^\d/.test(p) ? (
-          <span key={i}>{p}</span>
-        ) : (
-          <span key={i} className={styles.unidad}>
-            {p}
-          </span>
-        ),
-      )}
-    </>
-  );
-}
 
 const COMPLIANCE_TONE: Record<
   AthleteAssignment["compliance"]["kind"],
@@ -320,74 +297,79 @@ function WeekCard({ view }: { view: HoyView }) {
         </span>
       </div>
 
-      <div className={styles.stats}>
-        {view.kpis.map((k) => (
-          <div key={k.key} className={styles.stat}>
-            <span className={styles.statLabel}>{KPI_LABEL[k.key]}</span>
-            <span
-              className={`${styles.statValue}`}
-              title={k.segunPlan ? "Incluye lo planificado de entrenos sin datos del reloj" : undefined}
-            >
-              {k.segunPlan ? <span className={styles.segunPlan}>≈</span> : null}
-              <Cifra texto={k.value} />
-              {k.trend === "up" && (
-                <span className={styles.trendUp}>
-                  <TrendingUp className="size-3.5" aria-label="sube respecto a la semana pasada" />
-                </span>
-              )}
-              {k.trend === "down" && (
-                <span className={styles.trendDown}>
-                  <TrendingDown className="size-3.5" aria-label="baja respecto a la semana pasada" />
-                </span>
-              )}
-            </span>
-            {/* «de 5h 5min» bajo el tiempo; el «entrenos» del recuento ya lo
-                dice el rótulo. */}
-            {k.key !== "entrenos" && k.suffix.trim() && (
-              <span className={`${styles.statSub}`}>{k.suffix.trim()}</span>
-            )}
-          </div>
-        ))}
-
-        {(conCarga || view.segments.length > 0) && (
-          <div className={cn(styles.stat, styles.statWide)}>
-            {conCarga && (
+      {/* Las cuatro cifras con la «cifra clave» compartida (`components/ui/
+          cifra-clave.tsx`), la misma de las actividades: un solo sitio parte
+          número y unidad. El «≈» (incluye lo planificado de entrenos sin datos
+          del reloj) va pegado al número; lo planificado y la flecha de
+          tendencia, en el detalle. */}
+      <CifrasClave aria-label="Cifras de la semana">
+        {view.kpis.map((k) => {
+          const sub = k.key !== "entrenos" ? k.suffix.trim() : "";
+          const detalle =
+            sub || k.trend === "up" || k.trend === "down" ? (
               <>
-                <div className={styles.tssLine}>
-                  <span className={styles.statLabel}>Carga objetivo</span>
-                  <span>
-                    <b>
-                      {view.actualTssSegunPlan ? <span className={styles.segunPlan}>≈</span> : null}
-                      {view.actualTss}
-                    </b>
-                    <span className={styles.tssDe}> / {view.targetTss} TSS</span>
-                    {view.tssPct != null && <span className={styles.tssPct}> · {view.tssPct}%</span>}
+                {sub}
+                {k.trend === "up" && (
+                  <span className={styles.trendUp}>
+                    <TrendingUp className="size-3.5" aria-label="sube respecto a la semana pasada" />
                   </span>
-                </div>
-                <div className={styles.tssTrack}>
-                  <span
-                    className={styles.tssFill}
-                    style={{ width: `${Math.min(view.tssPct ?? 0, 100)}%` }}
-                  />
-                </div>
+                )}
+                {k.trend === "down" && (
+                  <span className={styles.trendDown}>
+                    <TrendingDown className="size-3.5" aria-label="baja respecto a la semana pasada" />
+                  </span>
+                )}
               </>
-            )}
+            ) : undefined;
+          return (
+            <CifraClave
+              key={k.key}
+              etiqueta={KPI_LABEL[k.key]}
+              valor={`${k.segunPlan ? "≈" : ""}${k.value}`}
+              detalle={detalle}
+            />
+          );
+        })}
+      </CifrasClave>
 
-            {view.segments.length > 0 && (
-              <div className={styles.segments} aria-hidden>
-                {view.segments.map((s) => (
-                  <span
-                    key={s.id}
-                    className={styles.segment}
-                    style={{ background: s.color }}
-                    title={s.label}
-                  />
-                ))}
+      {(conCarga || view.segments.length > 0) && (
+        <div className={styles.semanaCarga}>
+          {conCarga && (
+            <>
+              <div className={styles.tssLine}>
+                <span className={styles.tssLabel}>Carga objetivo</span>
+                <span>
+                  <b>
+                    {view.actualTssSegunPlan ? <span className={styles.segunPlan}>≈</span> : null}
+                    {view.actualTss}
+                  </b>
+                  <span className={styles.tssDe}> / {view.targetTss} TSS</span>
+                  {view.tssPct != null && <span className={styles.tssPct}> · {view.tssPct}%</span>}
+                </span>
               </div>
-            )}
-          </div>
-        )}
-      </div>
+              <div className={styles.tssTrack}>
+                <span
+                  className={styles.tssFill}
+                  style={{ width: `${Math.min(view.tssPct ?? 0, 100)}%` }}
+                />
+              </div>
+            </>
+          )}
+
+          {view.segments.length > 0 && (
+            <div className={styles.segments} aria-hidden>
+              {view.segments.map((s) => (
+                <span
+                  key={s.id}
+                  className={styles.segment}
+                  style={{ background: s.color }}
+                  title={s.label}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      )}
     </section>
   );
 }

@@ -9,8 +9,8 @@ import styles from "./hoy.module.css";
  *
  * Su silueta es la de la pantalla, no una plantilla genérica: la cabecera de
  * Nexo (marca, fecha y saludo), la tira de SIETE días con la misma altura de
- * celda, la tarjeta de la sesión con su perfil, la rejilla de las 4 cifras de
- * la semana y tres filas de 60px. Las medidas están copiadas de `hoy.module.css`
+ * celda, la tarjeta de la sesión con su perfil y la rejilla de accesos de
+ * 52px. Las medidas están copiadas de `hoy.module.css`
  * (misma altura de celda, mismo `gap`, mismos radios) para que al llegar el
  * dato no se mueva nada de sitio.
  *
@@ -72,33 +72,13 @@ export function HoySkeleton() {
           </div>
         </div>
 
-        {/* Esta semana: desde el 25-oct va tras el entreno, como en la pantalla */}
-        <section>
-          <div className={styles.sectionHead}>
-            <Skeleton className="h-5 w-40" />
-            <Skeleton className="h-4 w-16" />
-          </div>
-          <div className={styles.stats}>
-            {Array.from({ length: 4 }, (_, i) => (
-              <div key={i} className={styles.stat}>
-                <Skeleton className="h-3 w-14" />
-                <Skeleton className="mt-1 h-6 w-20" />
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* Resto de la semana */}
-        <section>
-          <div className={styles.sectionHead}>
-            <Skeleton className="h-5 w-32" />
-          </div>
-          <div className={styles.list}>
-            {Array.from({ length: 3 }, (_, i) => (
-              <Skeleton key={i} className="h-[60px] w-full rounded-none" />
-            ))}
-          </div>
-        </section>
+        {/* La rejilla de accesos (desde el 28-oct la semana, la carga y lo
+            demás son botones bajo la sesión; ver accesos.tsx). */}
+        <div className={styles.accesos}>
+          {Array.from({ length: 4 }, (_, i) => (
+            <Skeleton key={i} className="h-[52px] w-full rounded-[10px]" />
+          ))}
+        </div>
       </Page>
     </div>
   );

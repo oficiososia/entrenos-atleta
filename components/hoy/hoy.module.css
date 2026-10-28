@@ -229,74 +229,21 @@
 }
 
 /**
- * La rejilla de cifras. Los filetes salen del `gap` de 1px sobre el color del
- * filete, con cada celda en la superficie: así no hay bordes que se doblen en
- * los cruces. Dos columnas en el móvil (cuatro celdas de ~85px no le caben a
- * «10h 45min»), cuatro de 640 a 1023 y otra vez dos desde 1024, donde la
- * semana vive en la columna estrecha. Ver el bloque de anchos.
+ * Lo que va bajo las cifras de la semana (que pinta `CifrasClave`): la carga
+ * contra el objetivo y la tira de sesiones, en su propia caja con el mismo
+ * marco que las cifras.
  */
-.stats {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1px;
-  overflow: hidden;
+.semanaCarga {
+  margin-top: 8px;
+  padding: 11px 14px 12px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-xl);
-  background: var(--color-border-subtle);
-}
-
-.stat {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  min-width: 0;
-  padding: 11px 14px 12px;
   background: var(--color-surface);
 }
 
-/** La fila de la carga y la tira de sesiones: a todo el ancho de la rejilla. */
-.statWide {
-  grid-column: 1 / -1;
-  gap: 0;
-}
-
-/** «Cifra clave» del handoff: etiqueta 13 en fg-subtle, sin versalitas. */
-.statLabel {
+.tssLabel {
   font-size: var(--fs-3);
   color: var(--color-fg-subtle);
-}
-
-.statValue {
-  display: flex;
-  align-items: baseline;
-  gap: 0;
-  min-width: 0;
-  font-size: var(--fs-7);
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1.15;
-  white-space: nowrap;
-  color: var(--color-fg);
-}
-
-.statValue .unidad {
-  font-size: var(--fs-3);
-  letter-spacing: 0;
-}
-
-.statSub {
-  font-size: var(--fs-3);
-  white-space: nowrap;
-  color: var(--color-fg-muted);
-}
-
-/**
- * Las unidades de una cifra («h», «min», «km», «TSS»): un escalón por debajo
- * del número y en tinta apagada. El tamaño lo pone cada sitio que la usa.
- */
-.unidad {
-  font-weight: 500;
-  color: var(--color-fg-muted);
 }
 
 /* «≈»: el número incluye lo planificado de entrenos sin datos del reloj. */
@@ -310,8 +257,8 @@
  * grafismo sobre la superficie hay que usar la variante de texto. */
 .trendUp,
 .trendDown {
-  display: flex;
-  align-self: center;
+  display: inline-flex;
+  vertical-align: middle;
   margin-left: 5px;
 }
 .trendUp {
@@ -1477,11 +1424,6 @@
     flex: 0 1 64px;
   }
 
-  /** Las cuatro cifras de la semana en una fila: a este ancho caben. */
-  .stats {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-
   /**
    * La descripción del entreno, a medida de lectura. `--layout-measure-desc`
    * (60ch) es el token que globals.css reserva para exactamente esto —una
@@ -1532,14 +1474,6 @@
    */
   .col {
     gap: 16px;
-  }
-
-  /**
-   * Desde 1024 la semana vive en la columna estrecha (232-371px): vuelve a
-   * dos cifras por fila, como en el móvil.
-   */
-  .stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   /**
