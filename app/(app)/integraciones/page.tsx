@@ -7,7 +7,7 @@ import { avisoDeAlta } from "@/lib/intervals-icu/desenlace-alta";
 import { AsistenteIntegraciones } from "@/components/integraciones/asistente";
 import { esPasoId } from "@/lib/integraciones/pasos";
 import { AvisoDelAlta, IntervalsIcuStatusCard } from "@/components/intervals-icu/status-card";
-import { VolverAlPerfil } from "@/components/layout/volver-al-perfil";
+import { VolverAAjustes } from "@/components/layout/volver-a-ajustes";
 
 export const metadata: Metadata = {
   title: "Integraciones",
@@ -44,7 +44,7 @@ export default async function IntegracionesPage({
 
   return (
     <Page>
-      <VolverAlPerfil />
+      <VolverAAjustes />
       <div className="mx-auto flex w-full max-w-xl flex-col gap-6">
         <header>
           <div>

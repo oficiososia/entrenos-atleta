@@ -2,7 +2,7 @@ import { SPORT_COLOR, SportIcon } from "@/components/icons/sport";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import type { AthleteDisciplineZones } from "@/lib/athlete/zones-queries";
-import { zoneColor, zoneFgColor } from "@/lib/design/tokens";
+import { ChipZona } from "@/components/ui/badge";
 import { formatCyclingPower, formatPace } from "@/lib/format";
 import { formatZoneRange, type DisciplineKind } from "@/lib/zones";
 import { cn } from "@/lib/utils";
@@ -20,7 +20,7 @@ import { ZonasPorDeporte } from "./zonas-por-deporte";
  * efecto. Metes tu umbral, ves tus zonas.
  *
  * Reglas que sigue esta tabla:
- *  · Los colores salen de `zoneColor`/`zoneFgColor` (`lib/design/tokens.ts`).
+ *  · Los colores salen de `zoneColor`/`zoneFgColor` (`lib/design/tokens.ts`), vía `<ChipZona>`.
  *    Aquí NO se escribe un hex. Que la misma Z4 se vea del mismo verde en la
  *    app del entrenador y en la del atleta es el objetivo entero.
  *  · Los rangos salen de `formatZoneRange` (`lib/zones.ts`, espejo del
@@ -214,7 +214,7 @@ function DisciplineZones({
             action={
               <a
                 href={`#${ui.fieldId}`}
-                className="inline-flex h-11 min-w-11 items-center justify-center rounded-md border border-[color:var(--color-border)] px-4 text-sm font-medium text-[color:var(--color-fg)] transition-colors hover:bg-[color:var(--color-surface-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-brand)] lg:h-9"
+                className="inline-flex h-11 min-w-11 items-center justify-center rounded-md border border-[color:var(--color-border)] px-4 text-sm font-medium text-[color:var(--color-fg)] transition-colors hover:bg-[color:var(--color-surface-2)] lg:h-9"
               >
                 {ui.cta}
               </a>
@@ -259,15 +259,7 @@ function DisciplineZones({
                   className="border-t border-[color:var(--color-border-subtle)]"
                 >
                   <td className="py-2 pr-2 align-middle">
-                    <span
-                      className="inline-flex min-w-8 items-center justify-center rounded-[var(--radius-sm)] px-1.5 py-0.5 text-[length:var(--fs-1)] font-semibold"
-                      style={{
-                        backgroundColor: zoneColor(r.code),
-                        color: zoneFgColor(r.code),
-                      }}
-                    >
-                      {r.code}
-                    </span>
+                    <ChipZona zona={r.code} />
                   </td>
                   <td className="py-2 pr-2 align-middle text-[color:var(--color-fg-muted)]">
                     {r.label}

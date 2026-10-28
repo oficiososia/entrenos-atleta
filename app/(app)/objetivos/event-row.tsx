@@ -88,7 +88,7 @@ export function EventRow({ event, relative, dateLabel }: EventRowProps) {
     <li className="flex min-w-0 flex-col gap-3 rounded-lg border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-4 sm:p-5">
       <div className="flex min-w-0 flex-col gap-1">
         <div className="flex flex-wrap items-center gap-2">
-          <Badge tone={PRIORITY_TONE[event.priority]}>{event.priority}</Badge>
+          <Badge tone={PRIORITY_TONE[event.priority]} punto={false}>{event.priority}</Badge>
           <h3 className="truncate text-base font-semibold text-[color:var(--color-fg)]">
             {event.name}
           </h3>

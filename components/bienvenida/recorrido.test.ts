@@ -20,7 +20,7 @@ const codigo = [...fuentes(join(process.cwd(), "app")), ...fuentes(join(process.
 
 describe("el recorrido del tutorial", () => {
   it.each(RECORRIDO.map((p) => [p.ancla, p.ruta]))("el ancla «%s» (%s) existe en alguna pantalla", (ancla) => {
-    // `data-tour="…"` en el elemento, o `tour="…"` en un componente que lo pone (las filas de Perfil).
+    // `data-tour="…"` en el elemento, o `tour="…"` en un componente que lo pone (las filas de Ajustes).
     // También condicional, como la semana en curso: `tour={actual ? "<ancla>" : undefined}`.
     expect(codigo).toMatch(new RegExp(`\\b(?:data-tour|tour)=(?:"|\\{[^}\\n]*")${ancla}"`));
   });

@@ -36,7 +36,11 @@
   padding: 10px 18px calc(30px + var(--safe-bottom));
   background: var(--color-surface);
   border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
-  /* Sin sombra (rediseño: «sin sombras»): el velo de detrás ya la separa. */
+  /* La «capa» del handoff de Nexo (hojas y menús): sombra corta y anillo de
+   * 1 px en el color del borde. Es lo único de la app con sombra en reposo. */
+  box-shadow:
+    0 8px 24px rgb(18 26 38 / 0.12),
+    0 0 0 1px var(--color-border);
   animation: sheetUp 0.28s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
@@ -47,13 +51,42 @@
   outline: none;
 }
 
+/* El asa del handoff: 36×4 en el color del borde. */
 .grabber {
   display: block;
-  width: 38px;
-  height: 5px;
+  width: 36px;
+  height: 4px;
   margin: 0 auto 14px;
   border-radius: 999px;
   background: var(--color-border);
+}
+
+/* Título de la hoja: 20/700 (`--fs-6`), con el tracking de titular. */
+.title {
+  margin: 0 0 12px;
+  font-size: var(--fs-6);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  color: var(--color-fg);
+}
+
+/* Acciones: principal y secundaria a partes iguales; la terciaria, debajo y a
+ * todo el ancho (la tercera fila de la rejilla). */
+.actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 20px;
+}
+
+.actions > :nth-child(n + 3) {
+  grid-column: 1 / -1;
+}
+
+/* Con una sola acción, a todo el ancho. */
+.actions > :only-child {
+  grid-column: 1 / -1;
 }
 
 @keyframes sheetUp {
@@ -134,9 +167,8 @@
      * eran para despegarse del borde inferior de un móvil con gesto de inicio.
      * Aquí no hay borde inferior que esquivar. */
     padding: 20px 24px 24px;
-    /* Sin sombra, como el resto de la casa: el velo y el borde fino bastan
-     * para separar el diálogo del fondo. */
-    border: 1px solid var(--color-border);
+    /* La misma capa que en móvil (sombra + anillo de 1 px), ahora en las
+     * cuatro esquinas. */
     animation: sheetPop 0.18s cubic-bezier(0.32, 0.72, 0, 1);
   }
 

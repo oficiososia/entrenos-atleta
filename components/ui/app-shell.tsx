@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useContext, type CSSProperties, type ReactNode } from "react";
+import { Fragment, useContext, type ReactNode } from "react";
 
 import {
   Icon,
@@ -43,12 +43,6 @@ export interface ShellTab {
   id: string;
   label: string;
   icon: ComponenteIcono;
-  /**
-   * Texto de AVATAR (las iniciales) que sustituye al icono: la pestaña del
-   * perfil se pinta con la cara del atleta y no con un dibujo genérico. Vacío
-   * o ausente → se pinta `icon`.
-   */
-  avatar?: string;
 }
 
 /** Lo que el shell entrega a `renderTab` para que pinte la pestaña. */
@@ -63,7 +57,7 @@ export interface ShellTabRender {
 
 interface AppShellProps {
   tabs: ShellTab[];
-  /** `null`: la ruta no tiene pestaña (Ajustes, Perfil…) y no se resalta ninguna. */
+  /** `null`: la ruta no tiene pestaña y no se resalta ninguna. */
   activeTab: string | null;
   /** Solo se usa en el camino `<button>`, es decir cuando NO hay `renderTab`. */
   onTabChange?: (id: string) => void;
@@ -118,7 +112,6 @@ export function AppShell({
   // El toast se pinta AQUÍ dentro, no donde vive su estado: solo así queda
   // anclado al shell (y encima de la barra de pestañas) en vez de al viewport.
   const toast = useContext(ToastContext);
-  const activeIndex = tabs.findIndex((t) => t.id === activeTab);
 
   return (
     <div className={cn(styles.shell, className)}>
@@ -153,43 +146,23 @@ export function AppShell({
         </div>
       ) : null}
 
-      <nav
-        className={styles.tabs}
-        aria-label="Navegación principal"
-        style={
-          {
-            "--tabs-n": tabs.length,
-            "--tab-i": Math.max(activeIndex, 0),
-          } as CSSProperties
-        }
-      >
-        {/* El filete de la pestaña activa es UNO SOLO que se desliza de una a
-            otra (`transform`, nada de `left`), en vez de un `::before` por
-            pestaña que aparece y desaparece. Con `prefers-reduced-motion` salta
-            sin animarse. Sin pestaña activa (Zonas en escritorio, etc.) se
-            apaga. */}
-        <span
-          className={cn(styles.tabIndicator, activeIndex < 0 && styles.tabIndicatorOff)}
-          aria-hidden
-        />
+      {/* Barra de pestañas de Nexo (`docs/marca/HANDOFF.md`): icono 24 +
+          etiqueta 11 px; la activa en tinta, peso 600 y trazo 2; las demás en
+          fg-subtle, 500 y 1.75. Sin pastillas, sin color y sin la rayita de
+          arriba que marcaba la activa hasta el 28-oct (no está en el handoff). */}
+      <nav className={styles.tabs} aria-label="Navegación principal">
         {tabs.map((t) => {
           const IconoTab = t.icon;
           const on = t.id === activeTab;
           const className = cn(styles.tab, on && styles.tabOn);
           const content = (
             <>
-              {t.avatar ? (
-                <span className={styles.tabAvatar} aria-hidden>
-                  {t.avatar}
-                </span>
-              ) : (
-                // Activa a 2, inactiva al 1.75 de la marca: solo cambia el grosor.
-                <IconoTab
-                  className={styles.tabIcon}
-                  aria-hidden
-                  strokeWidth={on ? TRAZO_ICONO_ACTIVO : TRAZO_ICONO}
-                />
-              )}
+              {/* Activa a 2, inactiva al 1.75 de la marca: solo cambia el grosor. */}
+              <IconoTab
+                className={styles.tabIcon}
+                aria-hidden
+                strokeWidth={on ? TRAZO_ICONO_ACTIVO : TRAZO_ICONO}
+              />
               <span>{t.label}</span>
             </>
           );

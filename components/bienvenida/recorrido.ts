@@ -15,6 +15,9 @@
  * también sin ver el elemento.
  *
  * La app tutea al atleta. Dos líneas por paso como mucho.
+ *
+ * Los tres pasos de «Ajustes» se llamaban `perfil-*` y abrían `/perfil` hasta
+ * el 28-oct-2026, cuando Perfil y Ajustes se unieron en una sola pantalla.
  */
 
 export interface PasoDelRecorrido {
@@ -72,20 +75,20 @@ export const RECORRIDO: readonly PasoDelRecorrido[] = [
     texto: "Escríbele aquí: dudas, molestias o cómo te ha ido.",
   },
   {
-    ruta: "/perfil",
-    ancla: "perfil-plan",
+    ruta: "/ajustes",
+    ancla: "ajustes-plan",
     titulo: "Lo que tu entrenador necesita saber",
     texto: "Tu disponibilidad, tus zonas y tus objetivos. Lo que falte sale en ámbar.",
   },
   {
-    ruta: "/perfil",
-    ancla: "perfil-donde-entrenar",
+    ruta: "/ajustes",
+    ancla: "ajustes-donde-entrenar",
     titulo: "Dónde entrenar",
     texto: "Rutas y tramos para tus series, y piscinas, pistas y gimnasios cerca.",
   },
   {
-    ruta: "/perfil",
-    ancla: "perfil-integraciones",
+    ruta: "/ajustes",
+    ancla: "ajustes-integraciones",
     titulo: "Conecta tu reloj",
     texto: "Se hace una vez, paso a paso: tus entrenos llegan al reloj y lo que hagas vuelve aquí.",
   },

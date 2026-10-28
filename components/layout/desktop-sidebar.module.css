@@ -115,17 +115,17 @@
 }
 
 /**
- * La entrada ACTIVA. Tres señales, ninguna de color: el lavado de tinta al
- * 6 % (`--color-brand-soft`), la tinta plena en vez de la apagada y el peso.
- * Es el patrón de Linear: lo activo se distingue por CONTRASTE, no por un
- * tono de marca — que en esta app se reserva para los datos.
+ * La entrada ACTIVA, con las señales de la barra de pestañas de Nexo
+ * (`docs/marca/HANDOFF.md`): tinta plena, peso 600 y trazo 2 en el icono
+ * (`TRAZO_ICONO_ACTIVO`, en el componente). Sin color de marca. Se queda el
+ * lavado de tinta al 6 % (`--color-brand-soft`), que en una columna de texto
+ * es lo que deja ver de lejos dónde estás; el filete de 2px de la izquierda se
+ * quitó el 28-oct junto con la rayita de la pestaña activa del móvil.
  */
 .linkOn {
   background: var(--color-brand-soft);
   color: var(--color-brand-text);
   font-weight: 600;
-  /* Filete de 2px a la izquierda: la señal que se ve de lejos. */
-  box-shadow: inset 2px 0 0 var(--color-brand);
 }
 
 .linkOn:hover {
@@ -141,14 +141,9 @@
 
 /* ──────────────────────────────────────────────────────────────────── pie */
 /**
- * Pie de la barra: quién eres y Ajustes.
- *
- * El avatar estaba hasta ahora en la esquina derecha de la cabecera pegada,
- * llevando a Ajustes. En escritorio se muda aquí abajo por dos razones: la
- * cabecera pasa a ser cabecera de PÁGINA (título a la izquierda, acciones de
- * esa pantalla a la derecha) y no le sobra sitio para la identidad; y en un
- * panel de escritorio el «quién soy» se busca abajo, no arriba — es la
- * convención de todo lo que este atleta ya tiene abierto al lado.
+ * Pie de la barra: Ajustes, anclado abajo. Hasta el 28-oct llevaba también la
+ * ficha de identidad (avatar + nombre, enlace a `/perfil`); con Perfil y
+ * Ajustes unidos en una sola pantalla, solo queda Ajustes, con su icono.
  */
 .foot {
   flex-shrink: 0;
@@ -157,46 +152,4 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-}
-
-/**
- * El bloque de identidad ES el enlace a `/perfil` desde el 25-oct: en el móvil
- * la puerta al perfil es el avatar de la barra de pestañas, y aquí es el mismo
- * avatar con tu nombre. Lleva las clases de `.link` (alto, hover, activo); esto
- * solo le da los 44px que pide un avatar de 28 con aire.
- */
-.identity {
-  min-height: 44px;
-  min-width: 0;
-}
-
-.identityAvatar {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  flex-shrink: 0;
-  border-radius: 999px;
-  background: var(--color-surface-2);
-  color: var(--color-fg-muted);
-  font-size: var(--fs-1);
-  font-weight: 600;
-}
-
-/**
- * El nombre se recorta con puntos suspensivos en vez de partirse en dos
- * líneas: el pie de la barra tiene altura fija y un nombre largo lo empujaría
- * hacia arriba, moviendo Ajustes de sitio según con qué cuenta entres.
- * `min-width: 0` es obligatorio para que el recorte funcione dentro de un
- * contenedor flex.
- */
-.identityName {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: var(--fs-4);
-  font-weight: inherit;
-  color: inherit;
 }

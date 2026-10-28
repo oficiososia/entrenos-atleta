@@ -146,12 +146,8 @@
   color: var(--color-brand-fg);
 }
 
-.saltar:focus-visible,
-.atras:focus-visible,
-.siguiente:focus-visible {
-  outline: 2px solid var(--color-brand);
-  outline-offset: 2px;
-}
+/* El foco de los tres botones es el anillo latón GLOBAL (app/globals.css):
+ * aquí había uno propio en tinta que lo pisaba (quitado el 28-oct). */
 
 @keyframes globoEntra {
   from {

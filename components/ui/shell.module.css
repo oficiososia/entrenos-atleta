@@ -152,16 +152,25 @@
 }
 
 /* ───────────────────────────────────────────────────────────────  TabBar */
+/**
+ * La barra de pestañas de Nexo (`docs/marca/HANDOFF.md`, «Barra de pestañas»):
+ * fondo surface, borde superior y relleno de la zona segura abajo. Icono 24 +
+ * etiqueta 11 px. Activa: tinta, 600 y trazo 2. Inactiva: fg-subtle, 500 y
+ * 1.75. Sin pastillas ni color.
+ *
+ * LO QUE SE QUITÓ EL 28-OCT, porque el handoff no lo tiene: el filete de 2px
+ * que se deslizaba sobre la pestaña activa (`.tabIndicator`), el salto de 1px
+ * del icono activo, el fondo translúcido con desenfoque (era `--color-bg` al
+ * 92 % con `backdrop-filter`; el handoff dice surface) y el avatar de
+ * iniciales de la pestaña «Perfil», que ahora es «Ajustes» con su icono.
+ */
 .tabs {
   position: relative;
   flex-shrink: 0;
   display: flex;
   align-items: stretch;
   padding-bottom: var(--safe-bottom);
-  /* El color-mix + blur es del prototipo: la barra deja entrever el contenido
-   * que pasa por debajo sin dejar de ser una superficie. */
-  background: color-mix(in srgb, var(--color-bg) 92%, transparent);
-  backdrop-filter: blur(16px);
+  background: var(--color-surface);
   border-top: 1px solid var(--color-border);
 }
 
@@ -178,11 +187,10 @@
   border: none;
   background: none;
   font-family: inherit;
-  /* El prototipo pone 9.5px aquí. Es el texto más pequeño de toda la app y va
-   * en el control que más se usa: sube al primer escalón de la rampa. */
+  /* 11 px: el suelo de la rampa, que el handoff solo permite en pestañas y
+   * ejes de gráfica. */
   font-size: var(--fs-1);
   font-weight: 500;
-  letter-spacing: 0.01em;
   color: var(--color-fg-subtle);
   cursor: pointer;
   /* En la app real las pestañas son `<a>` (ver `renderTab` en app-shell.tsx):
@@ -190,108 +198,16 @@
   text-decoration: none;
 }
 
-/* Pestaña activa: tinta plena y peso. Sin color de marca: desde el rediseño
- * premium el color se reserva para los datos. El filete de arriba ya no es
- * suyo: es `.tabIndicator`, uno solo para toda la barra. */
+/* Pestaña activa: tinta plena y peso; el trazo 2 lo pone el componente. */
 .tabOn {
   color: var(--color-fg);
   font-weight: 600;
 }
 
-/**
- * El filete de 2px de la pestaña activa, alineado con el borde de la barra.
- *
- * Mide lo que UNA pestaña (las pestañas son `flex: 1`, todas iguales, y la
- * barra no tiene relleno lateral) y se coloca con `translateX(i × 100%)`: el
- * porcentaje de un `translate` es el del propio elemento, o sea una pestaña
- * por paso. Así se desliza con `transform`, que no recalcula la maqueta.
- * La raya visible es el `::before`, al 44 % central de la pestaña, como era.
- */
-.tabIndicator {
-  position: absolute;
-  top: -1px;
-  left: 0;
-  width: calc(100% / var(--tabs-n, 5));
-  height: 2px;
-  transform: translateX(calc(var(--tab-i, 0) * 100%));
-  transition:
-    transform 280ms cubic-bezier(0.2, 0.8, 0.2, 1),
-    opacity 150ms ease-out;
-  pointer-events: none;
-}
-
-.tabIndicator::before {
-  content: "";
-  position: absolute;
-  inset: 0 28%;
-  border-radius: 0 0 2px 2px;
-  background: var(--color-fg);
-}
-
-.tabIndicatorOff {
-  opacity: 0;
-}
-
-.tab > :first-child {
-  transition: transform 200ms ease-out;
-}
-
-/* El énfasis del icono activo: sube 1px. Es `transform`, así que no mueve la
- * etiqueta ni a las vecinas. */
-.tabOn > :first-child {
-  transform: translateY(-1px);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .tabIndicator,
-  .tab > :first-child {
-    transition: none;
-  }
-}
-
 .tabIcon {
   display: flex;
-  width: 22px;
-  height: 22px;
-}
-
-/**
- * El avatar de la pestaña del perfil: un círculo de 22px —la misma caja que
- * los iconos, para que las cinco etiquetas caigan a la misma altura— con las
- * iniciales. Apagado en reposo (el mismo gris que los iconos de las otras
- * pestañas, en filete) y, activo, relleno en tinta: el equivalente a un icono
- * que pasa de línea a lleno.
- *
- * La letra es el primer escalón de la rampa (`--fs-1`) con el tracking
- * cerrado: dos iniciales caben en los 22px sin tocar el filete.
- */
-.tabAvatar {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  border: 1.5px solid currentColor;
-  border-radius: 999px;
-  font-size: var(--fs-1);
-  font-weight: 700;
-  letter-spacing: -0.04em;
-  line-height: 1;
-  transition:
-    background-color 200ms ease-out,
-    color 200ms ease-out;
-}
-
-.tabOn .tabAvatar {
-  border-color: var(--color-fg);
-  background: var(--color-fg);
-  color: var(--color-bg);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .tabAvatar {
-    transition: none;
-  }
+  width: 24px;
+  height: 24px;
 }
 
 /* La hoja inferior (`.sheetLayer` / `.scrim` / `.sheet` / `.grabber`) se mudó

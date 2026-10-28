@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { User } from "lucide-react";
 
 import { NexoLogo } from "@/components/brand/nexo-logo";
 import { TRAZO_ICONO, TRAZO_ICONO_ACTIVO } from "@/components/ui/icon";
@@ -11,8 +10,6 @@ import { cn } from "@/lib/utils";
 import {
   NAV_AJUSTES,
   NAV_MAS,
-  NAV_OBJETIVOS,
-  NAV_PERFIL,
   NAV_PRINCIPAL,
   esRutaActiva,
   type NavItem,
@@ -32,19 +29,14 @@ import styles from "./desktop-sidebar.module.css";
  * normal dentro de la fila.
  *
  * Es Client Component por una sola razón, `usePathname()`, que es lo que le
- * permite encender la entrada correcta. No trae ningún dato: el nombre y las
- * iniciales bajan desde el layout del servidor, igual que los recibe la
- * cabecera.
+ * permite encender la entrada correcta. No trae ningún dato. Hasta el 28-oct
+ * pintaba al pie la ficha de identidad (avatar + nombre) como enlace a
+ * `/perfil`; con Perfil y Ajustes unidos, el pie es solo Ajustes, con su icono.
  *
  * Y no tiene ni una rama por ancho de pantalla. Que solo se vea en escritorio
  * lo resuelve el hueco que le da el shell, que está apagado por debajo de
  * 1024px. Ver la cabecera de `desktop-sidebar.module.css`.
  */
-
-interface DesktopSidebarProps {
-  fullName: string;
-  initials: string;
-}
 
 /** Un grupo de la barra: su rótulo y sus entradas. */
 function NavGroup({
@@ -91,7 +83,7 @@ function NavLink({ item, pathname }: { item: NavItem; pathname: string }) {
   );
 }
 
-export function DesktopSidebar({ fullName, initials }: DesktopSidebarProps) {
+export function DesktopSidebar() {
   const pathname = usePathname();
 
   return (
@@ -111,26 +103,10 @@ export function DesktopSidebar({ fullName, initials }: DesktopSidebarProps) {
         <NavGroup label="Más" items={NAV_MAS} pathname={pathname} />
       </nav>
 
-      {/* EL GRUPO DE LA CUENTA (25-oct). La identidad pasa a ser el enlace a
-          tu perfil —es la misma puerta que la pestaña del avatar en el móvil—
-          y debajo van Objetivos, que en el móvil vive dentro del perfil, y
-          Ajustes. */}
+      {/* Ajustes anclado al pie: siempre en el mismo sitio, abajo del todo. Es
+          la misma puerta que la quinta pestaña del móvil (desde el 28-oct,
+          Perfil y Ajustes son una sola pantalla). */}
       <div className={styles.foot}>
-        <Link
-          href={NAV_PERFIL.href}
-          aria-current={esRutaActiva(NAV_PERFIL.href, pathname) ? "page" : undefined}
-          className={cn(
-            styles.link,
-            styles.identity,
-            esRutaActiva(NAV_PERFIL.href, pathname) && styles.linkOn,
-          )}
-        >
-          <span className={styles.identityAvatar} aria-hidden>
-            {initials || <User className="size-4" />}
-          </span>
-          <span className={styles.identityName}>{fullName || "Mi perfil"}</span>
-        </Link>
-        <NavLink item={NAV_OBJETIVOS} pathname={pathname} />
         <NavLink item={NAV_AJUSTES} pathname={pathname} />
       </div>
     </div>

@@ -2,8 +2,10 @@ import type { Metadata, Viewport } from "next";
 import { Schibsted_Grotesk } from "next/font/google";
 import { Suspense } from "react";
 import { Toaster } from "sonner";
+import { LucideProvider } from "lucide-react";
 import "./globals.css";
 import { Actualizador } from "@/components/pwa/actualizador";
+import { TRAZO_ICONO } from "@/components/ui/icon";
 
 // Tipografía de Nexo (`docs/marca/HANDOFF.md`, 28-oct-2026): familia ÚNICA,
 // Schibsted Grotesk 400/500/600/700. Sustituye a Geist y a Geist Mono: ya no
@@ -162,9 +164,16 @@ export default function RootLayout({
         )}
       </head>
       <body className="min-h-full flex flex-col bg-[color:var(--color-bg)] text-[color:var(--color-fg)]">
-        <Suspense>
-          {children}
-        </Suspense>
+        {/* El trazo de la marca (1.75, el de `components/ui/icon`) para los
+            iconos de lucide que siguen sin equivalente en el set de Nexo. En la
+            RAÍZ y no en el layout de (app): así también lo llevan el acceso, el
+            alta y las pantallas de error. Es solo el valor por defecto: quien
+            pasa `strokeWidth` sigue mandando. */}
+        <LucideProvider strokeWidth={TRAZO_ICONO}>
+          <Suspense>
+            {children}
+          </Suspense>
+        </LucideProvider>
         <Toaster
           richColors
           closeButton

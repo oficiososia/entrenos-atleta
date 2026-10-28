@@ -74,6 +74,9 @@ const nextConfig: NextConfig = {
         permanent: true,
       },
       { source: "/instalaciones", destination: "/donde-entrenar?en=interior", permanent: true },
+      // «Mi perfil» se unió a «Ajustes» el 28-oct-2026 (rebranding de Nexo): la
+      // quinta pestaña es Ajustes y todo lo que tenía Perfil vive allí.
+      { source: "/perfil", destination: "/ajustes", permanent: true },
     ];
   },
 

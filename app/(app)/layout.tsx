@@ -1,40 +1,25 @@
-import { LucideProvider } from "lucide-react";
-
 import { requireAthlete } from "@/lib/auth";
 import { AppShellWrapper } from "@/components/layout/app-shell-wrapper";
-import { TRAZO_ICONO } from "@/components/ui/icon";
 
 /**
- * Layout del grupo (app) — monta el AppShell con cabecera + barra de 5 pestañas.
+ * Layout del grupo (app) — monta el AppShell con la barra de 5 pestañas.
  *
- * Es un Server Component: lee el atleta autenticado aquí (requireAthlete hace
- * redirect si la sesión expiró) y baja las iniciales al wrapper client sin
- * exponer el objeto completo.
+ * Es un Server Component: `requireAthlete` hace redirect si la sesión expiró,
+ * así que ninguna pantalla de la app se pinta sin atleta.
+ *
+ * Hasta el 28-oct bajaba también el nombre y las iniciales al wrapper, para el
+ * avatar de la pestaña «Perfil» y la ficha de identidad de la barra lateral.
+ * Con Nexo, Perfil y Ajustes son UNA pantalla («Ajustes») y su pestaña lleva
+ * el icono de ajustes, no las iniciales: ya no hay nada que bajar.
+ *
+ * El `LucideProvider` del trazo de la marca vivía aquí; subió a `app/layout.tsx`
+ * para cubrir también el acceso, el alta y los errores.
  */
-
-function buildInitials(fullName: string): string {
-  const parts = fullName.trim().split(/\s+/).slice(0, 2);
-  if (parts.length === 0) return "?";
-  return parts.map((p) => p[0]?.toUpperCase() ?? "").join("");
-}
-
 export default async function AppLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const athlete = await requireAthlete();
-  const fullName = `${athlete.first_name} ${athlete.last_name}`.trim();
-  const initials = buildInitials(fullName);
-
-  // `LucideProvider` da el trazo de la marca (1.75, el de `components/ui/icon`)
-  // a los iconos de lucide que siguen sin equivalente en el set de Nexo. Es solo
-  // el valor por defecto: quien pasa `strokeWidth` sigue mandando.
-  return (
-    <LucideProvider strokeWidth={TRAZO_ICONO}>
-      <AppShellWrapper fullName={fullName} initials={initials}>
-        {children}
-      </AppShellWrapper>
-    </LucideProvider>
-  );
+  await requireAthlete();
+  return <AppShellWrapper>{children}</AppShellWrapper>;
 }

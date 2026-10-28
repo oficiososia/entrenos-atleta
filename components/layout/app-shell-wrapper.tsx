@@ -9,19 +9,14 @@
  * con `<Link>`: cada pestaña es un enlace de verdad, así que navega sin
  * recargar, funciona antes de que hidrate y Next precarga el destino.
  *
- * El layout (app/(app)/layout.tsx) es un Server Component: pasa `fullName` e
- * `initials` desde el servidor; este wrapper los recibe y los pinta en la
- * pestaña del perfil (y en la barra lateral) sin hacer ninguna petición adicional desde el cliente.
- *
  * ─────────────────────────────────────────────────────────────────────────
- * SIN CABECERA (25-oct)
+ * SIN CABECERA (25-oct) Y SIN AVATAR (28-oct)
  * ─────────────────────────────────────────────────────────────────────────
- * Hasta el 25-oct el móvil tenía una barra superior con «Entrenos» y el
- * avatar, que era la única puerta a Ajustes. Se quitó entera: el avatar es
- * ahora la quinta pestaña («Perfil», en el hueco que dejó Objetivos) y desde
- * el perfil se llega a Objetivos, Disponibilidad, Integraciones y Ajustes. La
- * marca ya la sabe quien ha abierto la app. A partir de 1024px no cambia nada:
- * la marca y la cuenta viven en la barra lateral, como antes.
+ * Hasta el 25-oct el móvil tenía una barra superior con la marca y el avatar.
+ * Se quitó entera y el avatar bajó a la quinta pestaña, «Perfil». El 28-oct,
+ * con Nexo, Perfil y Ajustes se unieron en una sola pantalla («Ajustes») y la
+ * pestaña pasó a llevar el icono de ajustes: el wrapper ya no necesita ni el
+ * nombre ni las iniciales del atleta.
  *
  * El shell, sin `header`, deja solo la franja de la zona segura de arriba
  * (`.topInset` en `shell.module.css`), para que en la PWA instalada nada se
@@ -37,19 +32,12 @@ import { Tutorial } from "@/components/bienvenida/tutorial";
 import { TUTORIAL_ACTIVO } from "@/components/bienvenida/tutorial-estado";
 import { DesktopSidebar } from "./desktop-sidebar";
 import {
-  NAV_CUENTA,
-  NAV_PERFIL,
+  NAV_AJUSTES,
   NAV_PESTANAS,
   esRutaActiva,
   SHELL_TABS,
   type ShellTabId,
 } from "./nav-config";
-
-interface AppShellWrapperProps {
-  children: React.ReactNode;
-  fullName: string;
-  initials: string;
-}
 
 /**
  * Destino de cada pestaña, sacado de `NAV_PRINCIPAL` en vez de escrito otra
@@ -62,14 +50,10 @@ const TAB_HREF: Record<string, string> = Object.fromEntries(
 );
 
 /**
- * Rutas que cuelgan de la pestaña del perfil en el móvil: lo que se abre
- * DESDE el perfil (Objetivos, Ajustes y sus subrutas, Integraciones). Sale de
- * `NAV_CUENTA` más Integraciones, que no tiene entrada en la barra lateral.
+ * Rutas que cuelgan de la pestaña de Ajustes en el móvil: lo que se abre DESDE
+ * su lista (Disponibilidad va por prefijo de `/ajustes`).
  */
-const RUTAS_DEL_PERFIL: string[] = [
-  ...NAV_CUENTA.map((item) => item.href),
-  "/integraciones",
-];
+const RUTAS_DE_AJUSTES: string[] = ["/objetivos", "/integraciones", "/donde-entrenar"];
 
 /**
  * Determina qué pestaña está activa según la ruta actual.
@@ -77,12 +61,11 @@ const RUTAS_DEL_PERFIL: string[] = [
  * La regla base la pone `esRutaActiva` («/» exacta, el resto por prefijo).
  * Encima va una capa que solo existe en MÓVIL: las rutas que no tienen pestaña
  * propia porque no caben cinco más. `/zonas` y `/actividades` se cuelgan de
- * Analítica, que es su punto de entrada natural; `/objetivos`, `/ajustes` (y
- * `/ajustes/disponibilidad`) e `/integraciones`, del Perfil, que es desde
- * donde se abren. En escritorio esto no hace
- * falta y no se usa — allí cada una tiene su propia entrada en la barra
- * lateral, y por eso el resalte de la lateral lo calcula `esRutaActiva`
- * directamente y no esta función.
+ * Analítica, que es su punto de entrada natural; `/objetivos`,
+ * `/integraciones` y `/donde-entrenar`, de Ajustes, que es desde donde se
+ * abren. En escritorio esto no hace falta y no se usa — allí cada una tiene su
+ * propia entrada en la barra lateral, y por eso el resalte de la lateral lo
+ * calcula `esRutaActiva` directamente y no esta función.
  */
 function activeTabFromPath(pathname: string): ShellTabId | null {
   const directa = NAV_PESTANAS.find((item) =>
@@ -93,26 +76,15 @@ function activeTabFromPath(pathname: string): ShellTabId | null {
   if (esRutaActiva("/zonas", pathname) || esRutaActiva("/actividades", pathname)) {
     return "analitica";
   }
-  if (RUTAS_DEL_PERFIL.some((href) => esRutaActiva(href, pathname))) {
-    return NAV_PERFIL.id;
+  if (RUTAS_DE_AJUSTES.some((href) => esRutaActiva(href, pathname))) {
+    return NAV_AJUSTES.id;
   }
-  // /donde-entrenar, /objetivos… no tienen pestaña: no se resalta ninguna (antes
-  // se quedaba «Hoy» encendida y parecía que estabas allí).
   return null;
 }
 
-export function AppShellWrapper({
-  children,
-  fullName,
-  initials,
-}: AppShellWrapperProps) {
+export function AppShellWrapper({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const activeTab = activeTabFromPath(pathname);
-
-  // La pestaña del perfil lleva el avatar (las iniciales) en vez del icono.
-  const tabs = SHELL_TABS.map((tab) =>
-    tab.id === NAV_PERFIL.id ? { ...tab, avatar: initials } : tab,
-  );
 
   return (
     // h-dvh asegura que el shell llene el viewport en móvil incluso cuando el
@@ -126,7 +98,7 @@ export function AppShellWrapper({
     <div className="h-dvh overflow-hidden">
       <ToastProvider>
         <AppShell
-          tabs={tabs}
+          tabs={SHELL_TABS}
           activeTab={activeTab}
           // Sin `renderTab` el shell pinta `<button>`; aquí lo sustituimos por
           // `<Link>`. Ver el comentario de `renderTab` en app-shell.tsx: es lo
@@ -140,7 +112,7 @@ export function AppShellWrapper({
               {children}
             </Link>
           )}
-          sidebar={<DesktopSidebar fullName={fullName} initials={initials} />}
+          sidebar={<DesktopSidebar />}
         >
           {children}
         </AppShell>

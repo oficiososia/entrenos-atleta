@@ -85,7 +85,7 @@ export function PhysiologyForm({
 
   return (
     <form action={formAction} className="flex flex-col gap-4">
-      {/* Dos grupos, como las listas de Ajustes y Perfil: lo que fija el
+      {/* Dos grupos, como las listas de Ajustes: lo que fija el
           entrenador (y aquí solo se le PROPONE) y el pulso, que es del atleta.
           Cada fila: el nombre a la izquierda y un campo compacto con su unidad
           a la derecha. En vez de repetir «Lo fija tu entrenador» bajo tres
