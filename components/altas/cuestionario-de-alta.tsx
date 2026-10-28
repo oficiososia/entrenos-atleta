@@ -21,13 +21,13 @@
  * hidratación.
  */
 
-import { cloneElement, useEffect, useState, useSyncExternalStore, useTransition, type ReactElement, type ReactNode } from "react";
+import { useEffect, useState, useSyncExternalStore, useTransition, type ReactNode } from "react";
 import { CheckCircle2, Trash2 } from "lucide-react";
 import { Icon } from "@/components/ui/icon";
 
 import { enviarAltaAction } from "@/app/alta/actions";
 import { Button } from "@/components/ui/button";
-import { Input, inputClassName } from "@/components/ui/input";
+import { Campo, Input, inputClassName } from "@/components/ui/input";
 import { borrarBorrador, guardarBorrador, leerBorrador, marcarEnviado, mezclarConVacio, yaEnviado } from "@/lib/altas/borrador-local";
 import type { PrecargaParaCompletar } from "@/lib/altas/enviar";
 import {
@@ -101,24 +101,7 @@ function Seccion({ titulo, children }: { titulo: string; children: ReactNode }) 
   );
 }
 
-/**
- * Etiqueta + control + error. El control (un solo hijo) recibe `aria-invalid` y
- * `aria-describedby` apuntando al mensaje cuando hay error.
- */
-function Campo({ etiqueta, error, children, id }: { etiqueta: string; error?: string; children: ReactElement<Record<string, unknown>>; id?: string }) {
-  const idError = id ? `${id}-error` : undefined;
-  return (
-    <label className="flex flex-col gap-1 text-sm font-medium" id={id}>
-      {etiqueta}
-      {error ? cloneElement(children, { "aria-invalid": true, "aria-describedby": idError }) : children}
-      {error ? (
-        <span id={idError} className="text-sm font-normal text-[color:var(--color-danger-text)]">
-          {error}
-        </span>
-      ) : null}
-    </label>
-  );
-}
+/* `Campo` (etiqueta + control + error) vive en `components/ui/input.tsx` desde el 28-oct. */
 
 function Chip({ activo, onClick, children, nombre }: { activo: boolean; onClick: () => void; children: ReactNode; nombre?: string }) {
   return (
@@ -468,7 +451,7 @@ function Formulario({ codigo, precarga, deGrupo }: { codigo: string; precarga: P
               <legend className="text-sm font-semibold">Lesión {i + 1}</legend>
               <Button
                 type="button"
-                variant="ghost"
+                variant="outline"
                 size="icon"
                 aria-label={`Quitar la lesión ${i + 1}`}
                 onClick={() => poner("lesiones", b.lesiones.filter((_, j) => j !== i))}

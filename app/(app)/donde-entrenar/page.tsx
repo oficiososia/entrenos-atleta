@@ -32,7 +32,7 @@ export const maxDuration = 300;
  *  · INTERIOR: piscinas, pistas y gimnasios cerca.
  *
  * Unificada el 26-oct-2026 (decisiones del dueño: tramos en cualquier zona de
- * España, buscador con reglas y la IA de respaldo, entrada desde Perfil y desde
+ * España, buscador con reglas y la IA de respaldo, entrada desde Ajustes y desde
  * el aviso de Hoy). La pestaña viaja en `?en=`; en la URL no va nada personal.
  */
 

@@ -147,7 +147,6 @@ function Ficha({
       className={cn(
         // 44px de alto: es lo que más se toca de la pantalla.
         "min-h-11 rounded-lg border text-sm transition-colors duration-200",
-        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--color-brand)]",
         ancho === "cuadrada" ? "h-11 w-full" : "px-3.5",
         activa
           ? "bg-[color:var(--color-surface-2)] font-medium"
@@ -276,7 +275,6 @@ function CampoNumero({
         className={cn(
           "h-11 w-24 rounded-lg border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-3",
           "text-base text-[color:var(--color-fg)]",
-          "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--color-brand)]",
         )}
       />
       <span className="text-sm text-[color:var(--color-fg-muted)]">{unidad}</span>
@@ -478,7 +476,6 @@ export function FormularioMiSemana({
           onClick={() => tocar(setGimnasio)(!gimnasio)}
           className={cn(
             "inline-flex min-h-11 items-center gap-2.5 self-start rounded-full border px-4 text-sm transition-colors duration-200",
-            "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--color-brand)]",
             gimnasio
               ? "border-[color:var(--color-brand)] bg-[color:var(--color-brand-solid)] font-medium text-[color:var(--color-brand-fg)]"
               : "border-[color:var(--color-border)] text-[color:var(--color-fg-muted)]",

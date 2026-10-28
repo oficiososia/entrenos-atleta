@@ -190,15 +190,9 @@ export function AlertDialog({
             type="button"
             variant={confirmTone === "danger" ? "danger" : "brand"}
             size="md"
-            // El `variant="danger"` de <Button> pinta texto blanco sobre
-            // `--color-danger`: 3.76:1, no pasa AA (mínimo 4.5:1). Por eso
-            // existe `--color-danger-fg` (tinta oscura, ~4.7:1) — se
-            // sobreescribe aquí en vez de arrastrar el bug a este diálogo.
-            className={
-              confirmTone === "danger"
-                ? "text-[color:var(--color-danger-fg)]"
-                : undefined
-            }
+            // Desde Nexo (28-oct) el `danger` de <Button> es el DESTRUCTIVO del
+            // handoff —secundario con texto rojo—, así que ya no hace falta
+            // sobreescribir la tinta como cuando era un relleno rojo.
             onClick={handleConfirm}
             disabled={confirmDisabled}
             loading={confirmLoading}

@@ -719,7 +719,7 @@ export default async function ActivityDetailPage({
               href={intervalsUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-md border border-[color:var(--color-border)] px-6 text-base font-medium text-[color:var(--color-fg)] transition-colors duration-150 hover:bg-[color:var(--color-surface-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-brand)] focus-visible:ring-offset-2"
+              className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-md border border-[color:var(--color-border)] px-6 text-base font-medium text-[color:var(--color-fg)] transition-colors duration-150 hover:bg-[color:var(--color-surface-2)]"
             >
               Ver en intervals.icu
               <ExternalLink className="size-4" aria-hidden />

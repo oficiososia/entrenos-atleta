@@ -84,9 +84,9 @@ test.describe("interactions — verificaciones en pantalla", () => {
   /**
    * La barra inferior (AppShell) tiene exactamente 5 pestañas y cada una navega.
    *
-   * El AppShell usa SHELL_TABS (5 pestañas: Hoy, Calendario, Analítica, Coach
-   * y Perfil — desde el 25-oct Objetivos vive dentro de Perfil y su hueco lo
-   * ocupa la pestaña del avatar). Las pestañas son enlaces `<Link>`.
+   * El AppShell usa SHELL_TABS (5 pestañas: Hoy, Calendario, Coach, Analítica
+   * y Ajustes — desde el 28-oct Perfil y Ajustes son una sola pantalla y su
+   * pestaña lleva el icono de ajustes). Las pestañas son enlaces `<Link>`.
    * Comprobamos:
    *  1. Que hay exactamente 5 elementos en la barra.
    *  2. Que clickar cada uno cambia la URL a la ruta correcta.
@@ -104,13 +104,13 @@ test.describe("interactions — verificaciones en pantalla", () => {
     await page.waitForTimeout(2_000);
 
     // Las pestañas son enlaces dentro de la nav del AppShell.
-    // Texto: "Hoy", "Calendario", "Analítica", "Coach", "Perfil".
+    // Texto: "Hoy", "Calendario", "Coach", "Analítica", "Ajustes" (Nexo, 28-oct).
     const expectedTabs = [
       { name: /^hoy$/i, expectedPath: "/" },
       { name: /^calendario$/i, expectedPath: "/calendario" },
-      { name: /^anal[ií]tica$/i, expectedPath: "/analitica" },
       { name: /^coach$/i, expectedPath: "/coach" },
-      { name: /^perfil$/i, expectedPath: "/perfil" },
+      { name: /^anal[ií]tica$/i, expectedPath: "/analitica" },
+      { name: /^ajustes$/i, expectedPath: "/ajustes" },
     ] as const;
 
     // Verificar que las 5 pestañas existen antes de interactuar.

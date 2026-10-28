@@ -22,6 +22,12 @@ import styles from "./sheet.module.css";
  *  · Y no se escapa: Tab y Mayús+Tab dan la vuelta dentro de la hoja
  *    (`atraparFoco`). Antes, tres Tab después de abrirla el foco ya estaba en
  *    la pantalla de detrás, que la hoja tapa.
+ *
+ * Forma del handoff de Nexo («Hoja inferior»): radio 20 solo arriba
+ * (`--radius-sheet`), asa 36×4 en el color del borde, título 20/700
+ * (`<SheetTitulo>`) y acciones —principal y secundaria a partes iguales,
+ * terciaria debajo— (`<SheetAcciones>`). Las dos piezas son opcionales: quien
+ * ya pinta su propio contenido sigue funcionando igual.
  */
 export function Sheet({
   open,
@@ -93,6 +99,24 @@ export function Sheet({
       </div>
     </div>
   );
+}
+
+/** El título de la hoja (20/700). Es un `<h2>`: la hoja es una capa sobre la página. */
+export function SheetTitulo({ children, className, id }: { children: ReactNode; className?: string; id?: string }) {
+  return (
+    <h2 id={id} className={cn(styles.title, className)}>
+      {children}
+    </h2>
+  );
+}
+
+/**
+ * Las acciones de la hoja, en el orden del handoff: principal, secundaria (las
+ * dos a partes iguales) y, si hay, la terciaria debajo. Se pasan como hijos en
+ * ese orden; con una sola, ocupa el ancho entero.
+ */
+export function SheetAcciones({ children, className }: { children: ReactNode; className?: string }) {
+  return <div className={cn(styles.actions, className)}>{children}</div>;
 }
 
 const ENFOCABLES =

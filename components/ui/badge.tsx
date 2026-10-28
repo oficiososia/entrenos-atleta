@@ -1,4 +1,6 @@
 import type { HTMLAttributes } from "react";
+
+import { zoneColor, zoneFgColor } from "@/lib/design/tokens";
 import { cn } from "@/lib/utils";
 
 type Tone =
@@ -16,6 +18,13 @@ type Tone =
 
 interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
   tone?: Tone;
+  /**
+   * El punto de 6 px en el color sólido del estado (chip de estado del
+   * handoff). Por defecto, SÍ en los tonos de estado (success, warning,
+   * offrange, danger, info) y NO en los neutros, que son etiquetas de dato
+   * («Circular», «8 calles»), no estados.
+   */
+  punto?: boolean;
 }
 
 /**
@@ -36,40 +45,80 @@ interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
  * AMBAS superficies (medidas y comentario completo junto a su definición
  * en `app/globals.css`).
  */
-// Sin anillo desde el rediseño premium: el chip es un tinte plano, rectangular
-// y de radio corto (como las etiquetas de estado de Linear o TrainingPeaks).
-// El anillo al 30 % sumaba un borde más a pantallas que ya iban sobradas.
+// Chip de ESTADO del handoff de Nexo (`docs/marca/HANDOFF.md`, «Chips»):
+// píldora con el fondo al 12 % del color (el handoff dice 10–14 %), texto
+// `--color-*-text`, punto de 6 px en el color sólido y 13/600. Hasta el 28-oct
+// era un tinte rectangular de radio corto, a 11/500 y sin punto.
 const toneClasses: Record<Tone, string> = {
   default:
     "bg-[color:var(--color-surface-2)] text-[color:var(--color-fg-muted)]",
-  // `--color-brand-text`, no `--color-brand`. El acento sobre el propio tinte
-  // de marca medía en OSCURO 4.33:1 sobre `--color-surface` y 3.64:1 sobre
-  // `--color-surface-2`, los dos por debajo de AA. Con el token de texto:
-  // 5.73 y 4.82. Es el mismo caso que la etiqueta de origen de agenda.module.css (ya borrado; está en `git show ba64871:components/agenda/agenda.module.css`).
+  // `--color-brand-text`, no `--color-brand`: el acento sobre su propio tinte
+  // no pasaba AA en oscuro (4.33:1 / 3.64:1); con el token de texto, 5.73 y 4.82.
   brand: "bg-[color:var(--color-brand-soft)] text-[color:var(--color-brand-text)]",
   success:
-    "bg-[color:var(--color-success)]/10 text-[color:var(--color-success-text)]",
+    "bg-[color:var(--color-success)]/12 text-[color:var(--color-success-text)]",
   warning:
-    "bg-[color:var(--color-warning)]/10 text-[color:var(--color-warning-text)]",
+    "bg-[color:var(--color-warning)]/12 text-[color:var(--color-warning-text)]",
   offrange:
-    "bg-[color:var(--color-offrange)]/10 text-[color:var(--color-offrange-text)]",
+    "bg-[color:var(--color-offrange)]/12 text-[color:var(--color-offrange-text)]",
   danger:
-    "bg-[color:var(--color-danger)]/10 text-[color:var(--color-danger-text)]",
+    "bg-[color:var(--color-danger)]/12 text-[color:var(--color-danger-text)]",
   info:
-    "bg-[color:var(--color-info)]/10 text-[color:var(--color-info-text)]",
+    "bg-[color:var(--color-info)]/12 text-[color:var(--color-info-text)]",
   neutral:
     "bg-[color:var(--color-surface-2)] text-[color:var(--color-fg)]",
 };
 
-export function Badge({ tone = "default", className, ...rest }: BadgeProps) {
+/** El color sólido del punto, por tono de estado. */
+const PUNTO: Partial<Record<Tone, string>> = {
+  success: "bg-[color:var(--color-success)]",
+  warning: "bg-[color:var(--color-warning)]",
+  offrange: "bg-[color:var(--color-offrange)]",
+  danger: "bg-[color:var(--color-danger)]",
+  info: "bg-[color:var(--color-info)]",
+};
+
+export function Badge({ tone = "default", punto, className, children, ...rest }: BadgeProps) {
+  const conPunto = (punto ?? tone in PUNTO) && PUNTO[tone];
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-[var(--radius-sm)] px-1.5 py-0.5 text-[length:var(--fs-1)] font-medium leading-none",
+        "inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-[length:var(--fs-3)] font-semibold leading-none",
         toneClasses[tone],
         className,
       )}
       {...rest}
-    />
+    >
+      {conPunto ? <span aria-hidden className={cn("size-1.5 shrink-0 rounded-full", conPunto)} /> : null}
+      {children}
+    </span>
+  );
+}
+
+/**
+ * Chip de ZONA del handoff: relleno sólido `--zone-zN`, tinta `--zone-zN-fg`
+ * (la medida para que se lea encima, ver `lib/design/tokens.ts`), radio 4 y
+ * 13/700. Los colores de zona son DATO y no se tocan con la marca.
+ */
+export function ChipZona({
+  zona,
+  className,
+  children,
+  ...rest
+}: HTMLAttributes<HTMLSpanElement> & {
+  /** «Z1»…«Z8». Desconocida cae a Z1, como `zoneColor`. */
+  zona: string;
+}) {
+  return (
+    <span
+      className={cn(
+        "inline-flex min-w-8 items-center justify-center rounded-[var(--radius-sm)] px-1.5 py-0.5 text-[length:var(--fs-3)] font-bold leading-tight",
+        className,
+      )}
+      style={{ backgroundColor: zoneColor(zona), color: zoneFgColor(zona) }}
+      {...rest}
+    >
+      {children ?? zona.toUpperCase()}
+    </span>
   );
 }

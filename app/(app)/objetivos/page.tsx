@@ -11,7 +11,7 @@ import { createClient } from "@/lib/supabase/server";
 
 import { EventForm } from "./event-form";
 import { EventRow } from "./event-row";
-import { VolverAlPerfil } from "@/components/layout/volver-al-perfil";
+import { VolverAAjustes } from "@/components/layout/volver-a-ajustes";
 
 const MONTHS_LONG = [
   "enero",
@@ -82,7 +82,7 @@ export default async function ObjetivosPage() {
 
   return (
     <Page>
-      <VolverAlPerfil />
+      <VolverAAjustes />
       <header className="mb-6">
         <div>
           <h1 className="text-[length:var(--fs-8)] font-semibold leading-tight tracking-[-0.025em] text-[color:var(--color-fg)]">

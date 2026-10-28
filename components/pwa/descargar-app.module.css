@@ -33,22 +33,6 @@
   border-color: var(--color-fg-subtle);
 }
 
-.listo {
-  display: flex;
-  width: 100%;
-  min-height: 48px;
-  margin-top: 24px;
-  align-items: center;
-  justify-content: center;
-  border: none;
-  border-radius: var(--radius-lg);
-  background: var(--color-brand-solid);
-  color: var(--color-brand-fg);
-  font-size: 15px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
 /* ── El dibujo de cada paso ─────────────────────────────────────────────── */
 
 .dibujo {

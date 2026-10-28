@@ -489,7 +489,7 @@ export function AssignmentCard({
                 defaultValue={
                   a.athlete_rpe != null ? String(a.athlete_rpe) : ""
                 }
-                className="cursor-pointer rounded-md border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-2 py-1 text-sm text-[color:var(--color-fg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-brand)] focus-visible:ring-offset-1"
+                className="cursor-pointer rounded-md border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-2 py-1 text-sm text-[color:var(--color-fg)]"
               >
                 <option value="">—</option>
                 {Array.from({ length: 11 }, (_, i) => (
@@ -529,7 +529,7 @@ export function AssignmentCard({
               defaultValue={a.athlete_feedback ?? ""}
               rows={2}
               placeholder="Notas: cómo estuvo el entreno, sensaciones, condiciones..."
-              className="rounded-md border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-3 py-2 text-sm text-[color:var(--color-fg)] placeholder:text-[color:var(--color-fg-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-brand)] focus-visible:ring-offset-1"
+              className="rounded-md border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-3 py-2 text-sm text-[color:var(--color-fg)] placeholder:text-[color:var(--color-fg-subtle)]"
             />
             {dolor !== undefined && (
               <div>

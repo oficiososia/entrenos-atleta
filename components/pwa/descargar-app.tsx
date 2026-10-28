@@ -3,7 +3,8 @@
 import { useCallback, useState, useSyncExternalStore, type ReactNode } from "react";
 import { ChevronRight, Download, EllipsisVertical, Share, SquarePlus } from "lucide-react";
 
-import { Sheet } from "@/components/ui/sheet";
+import { Button } from "@/components/ui/button";
+import { Sheet, SheetAcciones, SheetTitulo } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import {
   detectarPlataforma,
@@ -20,7 +21,7 @@ import styles from "./descargar-app.module.css";
  * 25-oct: fuera la pantalla completa «Instala la app» que salía al entrar desde
  * el navegador). Va en dos sitios con la misma lógica:
  *  · `variante="linea"`: una línea discreta arriba en «Hoy» (`app/(app)/page.tsx`).
- *  · `variante="fila"`: la fila de `/ajustes`, junto a «Mi perfil» e «Integraciones».
+ *  · `variante="fila"`: la fila de `/ajustes`, junto a «Dónde entrenar» e «Integraciones».
  *
  * Qué hace un toque lo decide `queHaceDescargar` (`lib/pwa/plataforma.ts`):
  * con el aviso del navegador (`beforeinstallprompt`), abrirlo; en iPhone/iPad,
@@ -143,11 +144,13 @@ export function DescargarApp({ variante }: { variante: "linea" | "fila" }) {
       )}
 
       <Sheet open={hoja} onClose={cerrar} label="Descargar app">
-        <h2 className="mb-4 text-lg font-semibold text-[color:var(--color-fg)]">Descargar app</h2>
+        <SheetTitulo className="mb-4">Descargar app</SheetTitulo>
         {que === "pasos-android" ? <PasosAndroid /> : <PasosIos />}
-        <button type="button" onClick={cerrar} className={styles.listo}>
-          Listo
-        </button>
+        <SheetAcciones>
+          <Button type="button" variant="brand" size="lg" onClick={cerrar}>
+            Listo
+          </Button>
+        </SheetAcciones>
       </Sheet>
     </>
   );

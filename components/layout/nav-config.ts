@@ -1,10 +1,4 @@
-import {
-  Activity,
-  Gauge,
-  MapPin,
-  Trophy,
-  UserRound,
-} from "lucide-react";
+import { Activity, Gauge, MapPin, Trophy } from "lucide-react";
 import { iconoNexo, type ComponenteIcono } from "@/components/ui/icon";
 
 import type { ShellTab } from "@/components/ui/app-shell";
@@ -25,9 +19,9 @@ import type { ShellTab } from "@/components/ui/app-shell";
  * ─────────────────────────────────────────────────────────────────────────
  * En móvil caben cinco pestañas y por eso `/zonas`, `/actividades`, `/ajustes/disponibilidad`,
  * `/objetivos` y `/donde-entrenar` no tienen entrada propia: se llega a ellas
- * de rebote, desde el perfil y Ajustes (y a «Dónde entrenar», también desde el
- * aviso de «Hoy»). Hasta el 26-oct-2026 `/tramos` e `/instalaciones` eran rutas
- * HUÉRFANAS en el móvil; ahora son una sola pantalla con su fila en Perfil.
+ * de rebote, desde Ajustes (y a «Dónde entrenar», también desde el aviso de
+ * «Hoy»). Hasta el 26-oct-2026 `/tramos` e `/instalaciones` eran rutas
+ * HUÉRFANAS en el móvil; ahora son una sola pantalla con su fila en Ajustes.
  *
  * En escritorio no hay límite de cinco. La barra lateral las recupera todas,
  * repartidas en «Principal» (lo que se abre a diario) y «Más» (lo que se
@@ -41,8 +35,8 @@ import type { ShellTab } from "@/components/ui/app-shell";
  * misma. El defecto que la tumbó se ve en las capturas: en `/analitica`,
  * `/objetivos`, `/ajustes`, `/ajustes/disponibilidad`, `/actividades` y `/calendario` la misma
  * palabra salía dos veces seguidas y en dos tamaños —una aquí y otra como
- * `<h1>` de la página—, y en `/perfil`, que no está en ninguna de estas
- * listas, devolvía cadena vacía y dejaba una franja de 72px sin nada dentro.
+ * `<h1>` de la página—, y en la antigua `/perfil`, que no estaba en ninguna de
+ * estas listas, devolvía cadena vacía y dejaba una franja de 72px sin nada.
  *
  * El título lo lleva LA PÁGINA, en los tres anchos. Es la aplicación directa
  * del §2 bis del contrato: el título de la cabecera nacía en `lg:` y en el
@@ -67,69 +61,34 @@ export interface NavItem {
  * Grupo PRINCIPAL — lo que el atleta abre a diario.
  *
  * Estas cuatro entradas, en este orden, son TAMBIÉN las cuatro primeras
- * pestañas del móvil (ver `SHELL_TABS` más abajo); la quinta es la del perfil.
- * La barra de pestañas se DERIVA de aquí, de modo que no pueden
- * desincronizarse. Y por eso mismo esta lista no puede crecer sin pensarlo:
- * una entrada más aquí sería una sexta pestaña en el móvil, y ahí sí hay
- * límite.
+ * pestañas del móvil (ver `SHELL_TABS` más abajo); la quinta es Ajustes. El
+ * orden es el del handoff de Nexo (`docs/marca/HANDOFF.md`, «Barra de
+ * pestañas»): Hoy, Calendario, Coach, Analítica, Ajustes. La barra de pestañas
+ * se DERIVA de aquí, de modo que no pueden desincronizarse. Y por eso mismo
+ * esta lista no puede crecer sin pensarlo: una entrada más aquí sería una
+ * sexta pestaña en el móvil, y ahí sí hay límite.
  *
  * «Objetivos» salió de aquí el 25-oct, por decisión del dueño: es algo que se
- * apunta unas pocas veces por temporada, no a diario, y su hueco en la barra lo
- * ocupa el perfil del atleta, que es desde donde se llega a Objetivos (y a
- * Disponibilidad, Integraciones y Ajustes). Ver `NAV_CUENTA`.
+ * apunta unas pocas veces por temporada, no a diario. Se llega desde Ajustes.
  */
 export const NAV_PRINCIPAL: NavItem[] = [
   { id: "hoy", href: "/", label: "Hoy", icon: iconoNexo("hoy") },
   { id: "calendario", href: "/calendario", label: "Calendario", icon: iconoNexo("calendario") },
-  { id: "analitica", href: "/analitica", label: "Analítica", icon: iconoNexo("analitica") },
   { id: "coach", href: "/coach", label: "Coach", icon: iconoNexo("coach") },
+  { id: "analitica", href: "/analitica", label: "Analítica", icon: iconoNexo("analitica") },
 ];
 
 /**
- * El perfil — la quinta pestaña del móvil, y la que sustituye a la cabecera.
+ * Ajustes — la quinta pestaña del móvil y el pie de la barra lateral.
  *
- * En la barra se pinta con el AVATAR del atleta (sus iniciales) en vez de un
- * icono: así la pestaña dice «tú» sin más texto, como en Strava o en la App
- * Store. El `icon` es el respaldo para cuando no hay iniciales.
- *
- * La etiqueta es «Perfil» y no «Tú»: la regla de la casa es que la etiqueta de
- * navegación repite la palabra que el atleta va a ver arriba de la pantalla, y
- * la de `/perfil` dice «Mi perfil». «Tú» es más simpático, pero es una palabra
- * que solo existiría en la barra.
- */
-export const NAV_PERFIL: NavItem = {
-  id: "perfil",
-  href: "/perfil",
-  label: "Perfil",
-  icon: UserRound,
-};
-
-/** Objetivos: vive dentro del perfil (móvil) y en el grupo de la cuenta (escritorio). */
-export const NAV_OBJETIVOS: NavItem = {
-  id: "objetivos",
-  href: "/objetivos",
-  label: "Objetivos",
-  icon: Trophy,
-};
-
-/**
- * Grupo MÁS — lo que se consulta de vez en cuando. Solo existe en escritorio.
- *
- * Las etiquetas son las que ya usa cada pantalla en su propio `<h1>`, no unas
- * inventadas aquí: «Mi semana» lleva la ese minúscula porque así se llama la
- * pantalla desde que se escribió.
- */
-export const NAV_MAS: NavItem[] = [
-  { id: "zonas", href: "/zonas", label: "Zonas", icon: Gauge },
-  { id: "actividades", href: "/actividades", label: "Actividades", icon: Activity },
-  { id: "donde-entrenar", href: "/donde-entrenar", label: "Dónde entrenar", icon: MapPin },
-];
-
-/**
- * Ajustes va aparte porque va aparte EN PANTALLA: anclado al pie de la barra
- * lateral, separado de los dos grupos. Meterlo dentro de `NAV_MAS` lo dejaría
- * en medio de una lista y perdería justo lo que lo hace fácil de encontrar —
- * que siempre está en el mismo sitio, abajo del todo.
+ * PERFIL Y AJUSTES SON UNA SOLA PANTALLA desde el 28-oct-2026 (decisión del
+ * dueño con el rebranding de Nexo). Hasta entonces la quinta pestaña era
+ * «Perfil», pintada con el avatar de iniciales, y Ajustes colgaba de ella:
+ * dos pantallas con dos listas que se enlazaban la una a la otra. Ahora todo
+ * lo que tenía `/perfil` —el estado de disponibilidad, zonas y objetivos, y
+ * las puertas a Dónde entrenar e Integraciones— vive en `/ajustes`, y
+ * `/perfil` redirige allí (`next.config.ts`). La pestaña lleva el icono
+ * «ajustes» del set de Nexo, no las iniciales.
  */
 export const NAV_AJUSTES: NavItem = {
   id: "ajustes",
@@ -139,13 +98,22 @@ export const NAV_AJUSTES: NavItem = {
 };
 
 /**
- * El grupo de la CUENTA en escritorio, al pie de la barra lateral: el perfil
- * (con el avatar), Objetivos —que vive dentro del perfil— y Ajustes.
+ * Grupo MÁS — lo que se consulta de vez en cuando. Solo existe en escritorio;
+ * en el móvil se llega a todas desde Ajustes (y a Zonas y Actividades, también
+ * desde Analítica).
+ *
+ * Las etiquetas son las que ya usa cada pantalla en su propio `<h1>`, no unas
+ * inventadas aquí.
  */
-export const NAV_CUENTA: NavItem[] = [NAV_PERFIL, NAV_OBJETIVOS, NAV_AJUSTES];
+export const NAV_MAS: NavItem[] = [
+  { id: "zonas", href: "/zonas", label: "Zonas", icon: Gauge },
+  { id: "actividades", href: "/actividades", label: "Actividades", icon: Activity },
+  { id: "objetivos", href: "/objetivos", label: "Objetivos", icon: Trophy },
+  { id: "donde-entrenar", href: "/donde-entrenar", label: "Dónde entrenar", icon: MapPin },
+];
 
-/** Las cinco entradas de la barra del móvil: el grupo principal + el perfil. */
-export const NAV_PESTANAS: NavItem[] = [...NAV_PRINCIPAL, NAV_PERFIL];
+/** Las cinco entradas de la barra del móvil: el grupo principal + Ajustes. */
+export const NAV_PESTANAS: NavItem[] = [...NAV_PRINCIPAL, NAV_AJUSTES];
 
 /** Los identificadores de las cinco pestañas del móvil. */
 export type ShellTabId = (typeof NAV_PESTANAS)[number]["id"];
@@ -155,8 +123,7 @@ export type ShellTabId = (typeof NAV_PESTANAS)[number]["id"];
  *
  * `ShellTab` es un tipo del shell, que a propósito no sabe nada de rutas: solo
  * quiere `id`, `label` e `icon`. El `href` se lo pone quien monta el shell
- * (`app-shell-wrapper.tsx`), buscando por `id` en `NAV_PESTANAS`; el avatar de
- * la pestaña del perfil, también.
+ * (`app-shell-wrapper.tsx`), buscando por `id` en `NAV_PESTANAS`.
  */
 export const SHELL_TABS: ShellTab[] = NAV_PESTANAS.map(
   ({ id, label, icon }) => ({ id, label, icon }),

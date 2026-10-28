@@ -191,7 +191,6 @@ export function BuscadorInstalaciones({ tipoInicial }: { tipoInicial?: TipoInsta
                   "inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-4",
                   "lg:min-h-9",
                   "text-sm transition-colors duration-200",
-                  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--color-brand)]",
                   activo
                     ? "font-medium"
                     : "border-[color:var(--color-border)] text-[color:var(--color-fg-muted)] hover:border-[color:var(--color-fg-subtle)]",
@@ -496,7 +495,6 @@ function Ficha({ instalacion }: { instalacion: Instalacion }) {
             aria-label={`Horarios y tarifas de ${instalacion.nombre ?? singular} (abre en otra pestaña)`}
             className={cn(
               "absolute inset-0 rounded-xl",
-              "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[color:var(--color-brand)]",
             )}
           />
           <p

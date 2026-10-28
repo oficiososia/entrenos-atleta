@@ -110,10 +110,8 @@
   cursor: pointer;
 }
 
-.boton:focus-visible {
-  outline: 2px solid var(--color-brand);
-  outline-offset: 2px;
-}
+/* Foco: el anillo latón GLOBAL (app/globals.css); el propio en tinta se quitó
+ * el 28-oct. */
 
 .boton:disabled {
   opacity: 0.6;
@@ -173,8 +171,10 @@
   color: var(--color-warning-fg);
 }
 
+/* El input está oculto: el foco se pinta en su etiqueta, con el mismo anillo
+ * latón que la regla global (`--color-focus`). */
 .dolorInput:focus-visible + .dolor {
-  outline: 2px solid var(--color-brand);
+  outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
 
@@ -212,6 +212,6 @@
 }
 
 .dolorInput:focus-visible + .dolorLesion {
-  outline: 2px solid var(--color-brand);
+  outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }

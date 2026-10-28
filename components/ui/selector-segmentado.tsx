@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
  * pantalla (Natación · Ciclismo · Carrera en Zonas; 4 semanas · Este año ·
  * Siempre en Analítica). UNO para toda la app: antes cada pantalla dibujaba el
  * suyo. Las opciones se reparten el ancho a partes iguales; la elegida, en
- * superficie con su filete, sobre el fondo hundido del carril.
+ * superficie con una sombra corta, sobre el fondo hundido de la pista.
  *
  * Es un `tablist`: cada opción es un `tab` con `aria-selected`, y quien lo usa
  * pone `role="tabpanel"` en lo que cambia (con `idPanel` las une).
@@ -19,14 +19,25 @@ import { cn } from "@/lib/utils";
  * que se ve lo calcula el servidor, como los filtros de Analítica).
  */
 
-const carril = "grid gap-1 rounded-full bg-[color:var(--color-surface-2)] p-1";
+/*
+ * La forma es la del «Control segmentado» del handoff de Nexo
+ * (`docs/marca/HANDOFF.md`): pista surface-2 con 3 px de relleno y radio 8;
+ * segmentos de 40 de alto y radio 6; el activo, en superficie con la sombra
+ * `0 1px 2px rgb(18 26 38 / .12)` y texto en tinta; el inactivo, fg-subtle.
+ * Texto 15/600. Hasta el 28-oct era una píldora (radio 999) con el activo
+ * perfilado por un filete; el handoff la cambia por esta.
+ *
+ * 40 de alto en los tres anchos y no 32 en escritorio como antes: el handoff
+ * no distingue, y la pista con su relleno da 46, por encima del suelo táctil.
+ */
+const carril = "grid gap-0.5 rounded-lg bg-[color:var(--color-surface-2)] p-[3px]";
 const columnas = (n: number) => ({ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` });
 const opcion = (activa: boolean) =>
   cn(
-    "inline-flex min-h-10 items-center justify-center truncate rounded-full px-2 text-[length:var(--fs-3)] font-medium transition-[background-color,color] duration-200 lg:min-h-8",
+    "inline-flex h-10 items-center justify-center truncate rounded-md px-2 text-[15px] font-semibold transition-[background-color,color,box-shadow] duration-200",
     activa
-      ? "bg-[color:var(--color-surface)] text-[color:var(--color-fg)] outline outline-1 outline-[color:var(--color-border)]"
-      : "text-[color:var(--color-fg-muted)] hover:text-[color:var(--color-fg)]",
+      ? "bg-[color:var(--color-surface)] text-[color:var(--color-fg)] shadow-[0_1px_2px_rgb(18_26_38/0.12)]"
+      : "text-[color:var(--color-fg-subtle)] hover:text-[color:var(--color-fg)]",
   );
 export interface OpcionSegmentada<T extends string> {
   id: T;

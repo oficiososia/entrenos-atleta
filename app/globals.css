@@ -558,6 +558,14 @@ body {
   outline-offset: 2px;
 }
 
+/* La única excepción: el campo de texto (`inputClassName`, clase `campo`).
+ * Su foco, según el handoff, es borde en tinta + halo latón al 35 %, y un
+ * campo coincide con `:focus-visible` también al tocarlo con el dedo: con el
+ * anillo encima salían dos marcos a la vez. */
+.campo:focus-visible {
+  outline: none;
+}
+
 /* Titulares: interletra apretada, como cualquier grotesca a tamaño display. */
 h1,
 h2,

@@ -5,7 +5,7 @@ import { leerPertenenciaAGrupo, mandaElGrupo } from "@/lib/athlete/dias-horas-de
 import { createClient } from "@/lib/supabase/server";
 
 import { FormularioMiSemana, type ValoresIniciales } from "./formulario";
-import { VolverAlPerfil } from "@/components/layout/volver-al-perfil";
+import { VolverAAjustes } from "@/components/layout/volver-a-ajustes";
 
 export const metadata = { title: "Disponibilidad" };
 
@@ -75,7 +75,7 @@ export default async function MiSemanaPage() {
 
   return (
     <Page>
-      <VolverAlPerfil />
+      <VolverAAjustes />
       <header className="mb-8">
         <div>
           <h1 className="text-[length:var(--fs-8)] font-semibold leading-tight tracking-[-0.025em] text-[color:var(--color-fg)]">Disponibilidad</h1>

@@ -1,203 +1,397 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Activity, ChevronRight, LogOut, Plug, UserRound } from "lucide-react";
-import { Icon } from "@/components/ui/icon";
+import {
+  Activity,
+  CheckCircle2,
+  ChevronRight,
+  LogOut,
+  MapPin,
+  Plug,
+  Target,
+} from "lucide-react";
 
 import { logoutAction } from "@/app/(auth)/actions";
-
+import { iconoNexo, type ComponenteIcono } from "@/components/ui/icon";
 import { MainAside, Page } from "@/components/layout/layouts";
-import { requireAthlete } from "@/lib/auth";
-import { leerIntegraciones } from "@/lib/integraciones/leer";
-import { ETIQUETA_ESTADO, estadoDeServicios } from "@/lib/integraciones/pasos";
 import { NotificationOptIn } from "@/components/notifications/notification-opt-in";
 import { DescargarApp } from "@/components/pwa/descargar-app";
-import { VERSION_APP } from "@/lib/pwa/version";
-import { VolverAlPerfil } from "@/components/layout/volver-al-perfil";
 import { VerTutorial } from "@/components/bienvenida/ver-tutorial";
 import { TUTORIAL_ACTIVO } from "@/components/bienvenida/tutorial-estado";
+import { requireAthlete, type Athlete } from "@/lib/auth";
+import { createClient } from "@/lib/supabase/server";
+import { fetchMyGoalEvents } from "@/lib/athlete/goal-events";
+import { mandaElGrupo, leerPertenenciaAGrupo, type PertenenciaAGrupo } from "@/lib/athlete/dias-horas-del-grupo";
+import { getUmbralesVigentes } from "@/lib/athlete/zones-queries";
+import { todayIso } from "@/lib/athlete/agenda";
+import { leerIntegraciones } from "@/lib/integraciones/leer";
+import { ETIQUETA_ESTADO, estadoDeServicios } from "@/lib/integraciones/pasos";
+import { VERSION_APP } from "@/lib/pwa/version";
+import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "Ajustes",
 };
 
 /**
- * Ajustes del atleta: la entrada a «Integraciones» (intervals.icu; el
- * asistente vive en `/integraciones` desde el 24-oct), «Descargar app» y el opt-in de avisos push (M5) — el hogar natural de
- * futuras preferencias.
- *
- * Enlazada desde la navegación (`components/layout/nav-config.ts`): antes solo
- * se llegaba escribiendo `/ajustes` a mano, lo que dejaba los avisos push
- * efectivamente escondidos.
+ * «Ajustes» — la quinta pestaña del móvil y el pie de la barra lateral.
  *
  * ─────────────────────────────────────────────────────────────────────────
- * POR QUÉ ESTA PANTALLA SE COMPONE ASÍ (rediseño por ancho, fase de rutas)
+ * PERFIL + AJUSTES = UNA PANTALLA (28-oct-2026)
  * ─────────────────────────────────────────────────────────────────────────
- * «Ajustes» padecía la «enfermedad B»: una sola columna de `max-w-2xl`
- * —672px— con 336px de canalón muerto por lado a 1440px, y sus dos filas de
- * enlace («Mi perfil», «Actividades») estiradas a 672px con un icono de 36px, dos
- * líneas de texto y un chevron `ml-auto` empujado a ~600px de lo que anuncia.
+ * Decisión del dueño con el rebranding de Nexo: la pestaña «Perfil» pasa a
+ * llamarse «Ajustes» y lo que tenía Perfil viene aquí. Hasta ese día había dos
+ * pantallas que se enlazaban la una a la otra:
+ *  · `/perfil` — el ESTADO de lo que el atleta aporta al plan (disponibilidad,
+ *    umbrales, objetivos; lo que falta, en ámbar) y las puertas a «Dónde
+ *    entrenar», Integraciones y Ajustes.
+ *  · `/ajustes` — una fila a «Mi perfil», Disponibilidad (repetida),
+ *    Integraciones (repetida), «Descargar app», los avisos push, Actividades,
+ *    el tutorial y cerrar sesión.
+ * Ahora es una sola, sin filas repetidas: arriba «Tu plan» (las tres fichas con
+ * estado de Perfil), luego la cuenta (Dónde entrenar, Integraciones con su
+ * estado, Descargar app) con los avisos al lado, y «Más opciones» al pie.
+ * `/perfil` redirige aquí (`next.config.ts`) y las subpantallas que volvían a
+ * «‹ Mi perfil» vuelven a «‹ Ajustes» (`components/layout/volver-a-ajustes.tsx`).
  *
- * La primitiva es `<MainAside>` porque esta pantalla SÍ tiene una pieza que
- * manda y otra que acompaña, y no dos mitades iguales. Lo que cambió el
- * 27-ago es QUÉ va en cada columna, y por qué.
- *
- * ─────────────────────────────────────────────────────────────────────────
- * EL PRIMER REPARTO ESTABA DEL REVÉS. MEDIDO.
- * ─────────────────────────────────────────────────────────────────────────
- * El criterio era temático —«lo del ATLETA» a la izquierda, «lo de la APP» a
- * la derecha— y sonaba bien. En pantalla, a 1440px, salía esto:
- *
- *     columna principal (2fr)     746,66 × 324px
- *     columna acompañante (1fr)   373,34 × 712px
- *
- * O sea: la columna que ACOMPAÑA medía 388px MÁS que la que MANDA, y debajo
- * de la principal quedaba ese vacío de casi 400px mirando al lector. Una
- * pieza que acompaña no puede pesar el doble que la principal; si lo hace, no
- * es la acompañante.
- *
- * Y había un segundo daño, peor porque es de jerarquía y no de hueco:
- * «MÁS OPCIONES» es una sección de PRIMER NIVEL —su `<h2>` está al mismo
- * nivel que los de arriba— y al caer al pie del raíl derecho, justo debajo de
- * la tarjeta de avisos, se leía como una nota al pie de «Avisos». El CONTRATO
- * §2 bis lo llama por su nombre: cambiar la jerarquía reordena la lectura sin
- * permiso.
- *
- * ─────────────────────────────────────────────────────────────────────────
- * EL REPARTO DE AHORA, Y LA RESTRICCIÓN QUE LO DECIDE
- * ─────────────────────────────────────────────────────────────────────────
- *  · PRINCIPAL (746px a 1440) — «Mi perfil», la fila de «Integraciones» (hasta
- *    el 24-oct era la tarjeta entera de intervals.icu, que pasó al asistente de
- *    `/integraciones`) y «Descargar app» (hasta el 25-oct, la tarjeta «Instala
- *    la app» con sus pasos a la vista; ahora es una fila y los pasos van en
- *    una hoja). Las tres son piezas con ESTADO: la de intervals decide si el
- *    entreno llega al reloj, y la de descargar es el paso previo a los avisos.
- *  · ACOMPAÑANTE (373px a 1440) — los avisos push. Una tarjeta corta, con una
- *    frase y un botón, que en 373px se lee igual de bien que en el móvil. Eso
- *    sí es acompañar.
- *  · «MÁS OPCIONES» sale de la columna estrecha y pasa a ser una sección de
- *    ancho completo DEBAJO de las dos columnas, que es lo que su `<h2>` dice
- *    que es.
- *
- * LA RESTRICCIÓN, y explica por qué no hay más combinaciones posibles:
- * `<MainAside>` apila la principal PRIMERA por debajo de 1024px, así que el
- * orden del DOM es «los hijos de la principal, luego los del acompañante». En
- * móvil eso ES el orden de lectura, y el móvil no se toca: tiene que seguir
- * siendo Mi perfil → intervals.icu → instalar → avisos → Más opciones. O sea
- * que la principal solo puede llevarse un PREFIJO de esa secuencia y el
- * acompañante el resto. Mover «Descargar app» a la principal es el único
- * corte que reequilibra las alturas sin reordenar nada; y «Más opciones», que
- * es el último de la fila, es justamente el que puede salirse por abajo sin
- * moverse de sitio.
- *
- * `<Deck>` quedaba descartado por dos motivos, uno de doctrina y otro medido:
- * su documentación lo reserva para «tarjetas IGUALES» y estas cinco piezas
- * van de una fila de 72px a una tarjeta de ~350px; y su hueco en móvil son
- * 12px mientras esta pantalla usa `gap-6` (24px), así que barajarla habría
- * movido el móvil, que es justo lo que el contrato prohíbe.
- *
- * LOS HUECOS, PARA QUE EL MÓVIL NO SE MUEVA NI UN PÍXEL. Toda esta pantalla
- * respira de 24 en 24. `<MainAside>` separa sus dos casillas 12px en móvil y
- * 16px en tablet, de ahí el `mt-3 sm:mt-2 lg:mt-0` del acompañante (12+12 y
- * 16+8 dan los 24 de siempre, y en escritorio se apaga porque ya no hay nada
- * encima). Y la sección de «Más opciones», que antes heredaba sus 24px del
- * `gap-6` del raíl derecho, ahora los pone ella con un `mt-6` que vale igual
- * a los tres anchos.
+ * El reparto en columnas de escritorio (`<MainAside>`, los avisos en la
+ * estrecha y «Más opciones» de ancho completo debajo) es el que ya tenía
+ * Ajustes y se razonó, medido, el 27-ago: la columna que acompaña no puede
+ * pesar más que la principal, y en móvil el orden del DOM es el de lectura.
+ * Las listas agrupadas se quedan a 2/3 del lienzo en escritorio para no
+ * estirar una fila de una línea a 1136px.
  */
+
+/** Lee una columna de `athletes`; `campo` es una clave real de la fila. */
+function leer<T>(athlete: Athlete, campo: keyof Athlete, porDefecto: T): T {
+  const valor: unknown = athlete[campo];
+  return (valor ?? porDefecto) as T;
+}
+
+type Estado = { completo: boolean; resumen: string };
+
+/** Lo que dice una tarjeta cuando su consulta falla. */
+const NO_COMPROBADO: Estado = {
+  completo: false,
+  resumen: "No se ha podido comprobar — recarga la página",
+};
+
+function Tarjeta({
+  href,
+  icono: Icono,
+  titulo,
+  estado,
+}: {
+  href: string;
+  icono: ComponenteIcono;
+  titulo: string;
+  estado: Estado;
+}) {
+  return (
+    <Link
+      href={href}
+      className="flex min-h-12 items-center gap-3 px-4 py-3 transition-colors duration-200 hover:bg-[color:var(--color-surface-2)]"
+    >
+      {/* Fila de lista agrupada (rediseño premium): icono suelto, sin
+          cuadradito. Lo que falta se sigue diciendo en ámbar —icono y
+          resumen—, que es la única señal de color de la pantalla. */}
+      <span
+        className={cn(
+          "shrink-0",
+          estado.completo
+            ? "text-[color:var(--color-fg-subtle)]"
+            : "text-[color:var(--color-warning-text)]",
+        )}
+      >
+        <Icono className="size-[18px]" aria-hidden />
+      </span>
+
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="flex items-center gap-1.5 text-[length:var(--fs-4)] font-medium text-[color:var(--color-fg)]">
+          {titulo}
+          {estado.completo && (
+            <CheckCircle2
+              className="size-3.5 shrink-0 text-[color:var(--color-success)]"
+              aria-label="completo"
+            />
+          )}
+        </span>
+        <span
+          className={cn(
+            "text-[length:var(--fs-2)] leading-relaxed",
+            estado.completo
+              ? "text-[color:var(--color-fg-muted)]"
+              : "text-[color:var(--color-warning-text)]",
+          )}
+        >
+          {estado.resumen}
+        </span>
+      </span>
+
+      <ChevronRight
+        className="size-4 shrink-0 text-[color:var(--color-fg-subtle)]"
+        aria-hidden
+      />
+    </Link>
+  );
+}
+
+/* ── Los tres estados ────────────────────────────────────────────────────── */
+
+const DIA_CORTO = ["", "lun", "mar", "mié", "jue", "vie", "sáb", "dom"];
+
+function estadoSemana(athlete: Athlete, pertenencia: PertenenciaAGrupo): Estado {
+  // De grupo: sus días y horas los marca el grupo; no es un hueco suyo.
+  if (mandaElGrupo(pertenencia)) {
+    return { completo: true, resumen: `Días y horas de tu grupo «${pertenencia.grupo}»` };
+  }
+  const horas = leer<number | null>(athlete, "weekly_hours_target", null);
+  const dias = leer<number[]>(athlete, "available_days", []);
+
+  // Sin horas el sembrador asume 7 h de principiante: es el hueco más caro.
+  if (typeof horas !== "number" || horas <= 0) {
+    return { completo: false, resumen: "Faltan tus horas y tus días" };
+  }
+
+  const listaDias =
+    dias.length === 0 || dias.length === 7
+      ? "todos los días"
+      : dias.map((d) => DIA_CORTO[d]).join(", ");
+
+  // Coma decimal: «9.5 h» se lee a inglés en una app que habla español.
+  const horasTexto = String(horas).replace(".", ",");
+  return { completo: true, resumen: `${horasTexto} h · ${listaDias}` };
+}
+
+function estadoUmbrales(f: Record<string, number | null> | null): Estado {
+  if (!f) return { completo: false, resumen: "Sin ningún umbral" };
+
+  const puestos: string[] = [];
+  const faltan: string[] = [];
+
+  const marcar = (valor: number | null | undefined, texto: string, formato: string) => {
+    if (typeof valor === "number" && valor > 0) puestos.push(formato);
+    else faltan.push(texto);
+  };
+
+  const ritmo = f.threshold_pace_s_per_km;
+  marcar(
+    ritmo,
+    "ritmo de carrera",
+    ritmo ? `carrera ${Math.floor(ritmo / 60)}'${String(ritmo % 60).padStart(2, "0")}"` : "",
+  );
+  marcar(f.ftp_watts, "FTP", `FTP ${f.ftp_watts} W`);
+  const css = f.css_swim_s_per_100m;
+  marcar(
+    css,
+    "ritmo de nado",
+    css ? `nado ${Math.floor(css / 60)}'${String(css % 60).padStart(2, "0")}"` : "",
+  );
+  marcar(f.threshold_hr, "pulso de umbral", `umbral ${f.threshold_hr} ppm`);
+
+  if (faltan.length === 0) return { completo: true, resumen: puestos.join(" · ") };
+
+  return {
+    completo: false,
+    resumen:
+      puestos.length > 0
+        ? `${puestos.join(" · ")} — falta ${faltan.join(" y ")}`
+        : "Sin ningún umbral",
+  };
+}
+
+function estadoObjetivos(
+  eventos: Array<{ distance: string | null; priority: string }>,
+): Estado {
+  if (eventos.length === 0) {
+    return { completo: false, resumen: "Ninguna carrera apuntada" };
+  }
+
+  const sinDistancia = eventos.filter((e) => !e.distance).length;
+  const cuantas = `${eventos.length} ${eventos.length === 1 ? "carrera" : "carreras"}`;
+
+  // Sin distancia el plan usa la plantilla de zonas genérica, sin avisar.
+  if (sinDistancia > 0) {
+    return {
+      completo: false,
+      resumen: `${cuantas} · ${sinDistancia === 1 ? "una sin distancia" : `${sinDistancia} sin distancia`}`,
+    };
+  }
+
+  return { completo: true, resumen: `${cuantas}, con su distancia` };
+}
+
+/** Una fila sin estado que vigilar: icono, título, detalle opcional y chevron. */
+function FilaDeAjustes({
+  href,
+  icono: Icono,
+  titulo,
+  detalle,
+  tour,
+}: {
+  href: string;
+  icono: ComponenteIcono;
+  titulo: string;
+  detalle?: string;
+  /** Su ancla en el recorrido del tutorial (`components/bienvenida/recorrido.ts`). */
+  tour?: string;
+}) {
+  return (
+    <Link
+      href={href}
+      data-tour={tour}
+      className="flex min-h-12 items-center gap-3 px-4 py-3 transition-colors duration-200 hover:bg-[color:var(--color-surface-2)]"
+    >
+      <span className="shrink-0 text-[color:var(--color-fg-subtle)]">
+        <Icono className="size-[18px]" aria-hidden />
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="text-[length:var(--fs-4)] font-medium text-[color:var(--color-fg)]">{titulo}</span>
+        {detalle && (
+          <span className="text-[length:var(--fs-2)] leading-relaxed text-[color:var(--color-fg-muted)]">{detalle}</span>
+        )}
+      </span>
+      <ChevronRight className="size-4 shrink-0 text-[color:var(--color-fg-subtle)]" aria-hidden />
+    </Link>
+  );
+}
+
+/** El bloque de lista agrupada: una tarjeta (radio 10, borde, sin sombra) con filas separadas por un filete. */
+const LISTA =
+  "overflow-hidden rounded-xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)] [&>*+*]:border-t [&>*+*]:border-[color:var(--color-border-subtle)]";
+/** En escritorio, a 2/3 del lienzo (menos medio hueco), alineada con la columna principal de `<MainAside>`. */
+const A_DOS_TERCIOS = "lg:max-w-[calc((100%-16px)*2/3)]";
+const ROTULO =
+  "mb-2 px-1 text-[length:var(--fs-1)] font-semibold uppercase tracking-[0.08em] text-[color:var(--color-fg-subtle)]";
+
 export default async function AjustesPage() {
-  // Puerta de sesión coherente con el resto de la app (redirige si procede).
-  await requireAthlete();
-  const { entrada } = await leerIntegraciones();
+  const athlete = await requireAthlete();
+  const supabase = await createClient();
+
+  // Los umbrales VIGENTES (los de sus zonas, los de su entrenador) y su FC:
+  // el resumen tiene que decir lo mismo que /zonas.
+  const [vigentes, eventos, pertenencia, { entrada }] = await Promise.all([
+    getUmbralesVigentes(
+      supabase,
+      athlete.id,
+      typeof athlete.body_weight_kg === "number" && athlete.body_weight_kg > 0
+        ? athlete.body_weight_kg
+        : null,
+    ),
+    fetchMyGoalEvents(supabase, athlete.id, { futureOnly: true, todayIso: todayIso() }),
+    leerPertenenciaAGrupo(supabase, athlete.id),
+    leerIntegraciones(),
+  ]);
   // Sin los «Ya lo he hecho» del navegador: aquí solo cuenta lo detectado.
   const estados = estadoDeServicios({ ...entrada, marcados: new Set() });
 
+  // Sin saber su grupo, no se le marca nada como hueco.
+  const semana = pertenencia.desconocida ? NO_COMPROBADO : estadoSemana(athlete, pertenencia);
+  // Un fallo de lectura no es «sin ningún umbral» ni «ninguna carrera
+  // apuntada»: la tarjeta dice que no se ha podido comprobar.
+  const umbrales = vigentes
+    ? estadoUmbrales({
+        ftp_watts: vigentes.ftpWatts,
+        threshold_hr: vigentes.thresholdHr,
+        threshold_pace_s_per_km: vigentes.thresholdPaceSPerKm,
+        css_swim_s_per_100m: vigentes.cssSwimSPer100m,
+      })
+    : NO_COMPROBADO;
+  const objetivos = eventos === null ? NO_COMPROBADO : estadoObjetivos(eventos);
+
+  // Lo no comprobado no cuenta como hueco: no se sabe si falta.
+  const huecos = [semana, umbrales, objetivos].filter(
+    (e) => !e.completo && e !== NO_COMPROBADO,
+  ).length;
+
   return (
     <Page>
-      <VolverAlPerfil />
       <header className="mb-6">
-        <h1 className="text-[length:var(--fs-8)] font-semibold leading-tight tracking-[-0.025em] text-[color:var(--color-fg)]">
+        <h1 className="text-[length:var(--fs-8)] font-bold leading-tight tracking-[-0.025em] text-[color:var(--color-fg)]">
           Ajustes
         </h1>
+        {/* 60ch (`--layout-measure-desc`): la frase más larga son 42
+            caracteres, pero el tope es barato y entra en `sm:`. */}
+        <p className="mt-1.5 text-[length:var(--fs-4)] text-[color:var(--color-fg-muted)] sm:max-w-[var(--layout-measure-desc)]">
+          {huecos === 0
+            ? "Tu entrenador lo tiene todo."
+            : huecos === 1
+              ? "Falta una cosa por decirle a tu entrenador."
+              : `Faltan ${huecos} cosas por decirle a tu entrenador.`}
+        </p>
       </header>
 
-      <MainAside
-        aside={
-          /* LO QUE ACOMPAÑA: los avisos push, y nada más. El `mt-3 sm:mt-2
-             lg:mt-0` devuelve los 24px que este bloque tenía cuando la página
-             era una columna sola con `gap-6`: `<MainAside>` separa 12px en
-             móvil y 16px en tablet, y en escritorio se apaga porque ya no hay
-             nada encima —esto pasa a ser la segunda columna. */
-          <div className="mt-3 sm:mt-2 lg:mt-0">
-            <NotificationOptIn />
-          </div>
-        }
-      >
-        {/* LISTA AGRUPADA (rediseño premium, 25-oct). Hasta ahora eran tres
-            tarjetas sueltas, cada una con borde, fondo y su icono dentro de un
-            cuadradito violeta: el patrón «todo es una tarjeta» que hacía la
-            app indistinguible de cualquier plantilla. Ahora es UN bloque con
-            filas separadas por un filete, como los Ajustes de iOS o de Linear:
-            menos cajas, la misma diana (cada fila sigue siendo un enlace de
-            ancho completo y ≥56px de alto).
-
-            El filete va con `[&>*+*]:border-t` y no con `divide-y`: la fila
-            de «Descargar app» desaparece con la app instalada, y con
-            `divide-y` la última fila visible arrastraría un borde inferior
-            pegado al del bloque. */}
-        <div className="overflow-hidden rounded-xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)] [&>*+*]:border-t [&>*+*]:border-[color:var(--color-border-subtle)]">
-          <FilaDeAjustes
-            href="/perfil"
-            icono={<UserRound className="size-[18px]" aria-hidden />}
-            titulo="Mi perfil"
-            detalle="Tu semana, tus umbrales y tus carreras"
-          />
-          <FilaDeAjustes
+      {/* TU PLAN — las tres fichas con estado que eran «Mi perfil». */}
+      <section aria-labelledby="ajustes-tu-plan">
+        <h2 id="ajustes-tu-plan" className={ROTULO}>
+          Tu plan
+        </h2>
+        <div data-tour="ajustes-plan" className={cn(LISTA, A_DOS_TERCIOS)}>
+          <Tarjeta
             href="/ajustes/disponibilidad"
-            icono={<Icon name="calendario" className="size-[18px]" aria-hidden />}
+            icono={iconoNexo("calendario")}
             titulo="Disponibilidad"
-            detalle="Días, horas y material para entrenar"
+            estado={semana}
           />
-          <FilaDeAjustes
-            href="/integraciones"
-            icono={<Plug className="size-[18px]" aria-hidden />}
-            titulo="Integraciones"
-            detalle={`intervals.icu: ${ETIQUETA_ESTADO[estados.intervals].toLowerCase()}`}
-          />
-          {/* Va justo antes del opt-in de avisos —el primer bloque de la
-              columna de al lado, y por tanto el siguiente en el orden de
-              lectura del móvil— porque en iOS los avisos push SOLO funcionan
-              con la app instalada: éste es el paso previo. Si ya está
-              instalada, no se renderiza (components/pwa/descargar-app.tsx). */}
-          <DescargarApp variante="fila" />
+          <Tarjeta href="/zonas" icono={Activity} titulo="Zonas y umbrales" estado={umbrales} />
+          <Tarjeta href="/objetivos" icono={Target} titulo="Objetivos" estado={objetivos} />
         </div>
-      </MainAside>
+        {/* Se dice POR QUÉ importa: un perfil incompleto es un plan calculado
+            con supuestos. El tope de 60ch va en el propio `<p>` (12px): dentro
+            de un `<Prose>` seguiría dando ~100 caracteres por línea. */}
+        {huecos > 0 && (
+          <p className="mt-3 px-1 text-[length:var(--fs-2)] leading-relaxed text-[color:var(--color-fg-subtle)] sm:max-w-[var(--layout-measure-desc)]">
+            Cada hueco lo rellena el plan por su cuenta con un supuesto — horas de
+            principiante, todos los días libres, o el trabajo genérico de cualquier
+            distancia. Cuanto más le digas, menos tiene que adivinar.
+          </p>
+        )}
+      </section>
 
-      {/* «MÁS OPCIONES», DE NOTA AL PIE A SECCIÓN DE PRIMER NIVEL.
+      <section className="mt-8" aria-labelledby="ajustes-cuenta">
+        <h2 id="ajustes-cuenta" className={ROTULO}>
+          Cuenta
+        </h2>
+        <MainAside
+          aside={
+            /* Los avisos push. El `mt-3 sm:mt-2 lg:mt-0` devuelve los 24px de
+               separación en móvil y tablet (`<MainAside>` separa 12/16px) y se
+               apaga en escritorio, donde pasa a ser la segunda columna. */
+            <div className="mt-3 sm:mt-2 lg:mt-0">
+              <NotificationOptIn />
+            </div>
+          }
+        >
+          {/* El filete va con `[&>*+*]:border-t` y no con `divide-y`: la fila
+              de «Descargar app» desaparece con la app instalada. */}
+          <div className={LISTA}>
+            <FilaDeAjustes
+              href="/donde-entrenar"
+              tour="ajustes-donde-entrenar"
+              icono={MapPin}
+              titulo="Dónde entrenar"
+              detalle="Rutas, tramos, piscinas y pistas"
+            />
+            <FilaDeAjustes
+              href="/integraciones"
+              tour="ajustes-integraciones"
+              icono={Plug}
+              titulo="Integraciones"
+              detalle={`Tu reloj · intervals.icu: ${ETIQUETA_ESTADO[estados.intervals].toLowerCase()}`}
+            />
+            {/* Justo antes de los avisos (lo siguiente en el orden de lectura
+                del móvil): en iOS los avisos push SOLO funcionan con la app
+                instalada. Si ya lo está, no se renderiza. */}
+            <DescargarApp variante="fila" />
+          </div>
+        </MainAside>
+      </section>
 
-          Vivía dentro del raíl derecho, debajo de la tarjeta de avisos, y ahí
-          su `<h2>` no se leía como lo que es: parecía un apéndice de «Avisos».
-          Ahora ocupa el ancho entero por debajo de las dos columnas, que es
-          donde una sección hermana de las de arriba tiene que estar.
-
-          En móvil NO se mueve: sigue siendo el último bloque de la página, y
-          los 24px que la separaban del opt-in por el `gap-6` del raíl los pone
-          ahora su propio `mt-6`, que vale igual a los tres anchos.
-
-          Es la misma lista agrupada que la de arriba y, en escritorio, con
-          el mismo ancho que la columna principal (2/3 menos medio hueco),
-          para que los dos bloques caigan alineados en vez de estirarse a
-          los 1136px del lienzo. */}
-      <section className="mt-6">
-        <h2 className="mb-2 px-1 text-[length:var(--fs-1)] font-semibold uppercase tracking-[0.08em] text-[color:var(--color-fg-subtle)]">
+      <section className="mt-6" aria-labelledby="ajustes-mas">
+        <h2 id="ajustes-mas" className={ROTULO}>
           Más opciones
         </h2>
-        <div className="overflow-hidden rounded-xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)] [&>*+*]:border-t [&>*+*]:border-[color:var(--color-border-subtle)] lg:max-w-[calc((100%-16px)*2/3)]">
-          {/* «Mi semana» y «Zonas» ya no cuelgan de aquí: viven en /perfil, que
-              además dice cuáles están a medias. */}
-          <FilaDeAjustes
-            href="/actividades"
-            icono={<Activity className="size-[18px]" aria-hidden />}
-            titulo="Actividades"
-          />
+        <div className={cn(LISTA, A_DOS_TERCIOS)}>
+          <FilaDeAjustes href="/actividades" icono={Activity} titulo="Actividades" />
           {/* Vuelve a abrir la bienvenida del primer día (components/bienvenida). */}
           {TUTORIAL_ACTIVO ? <VerTutorial /> : null}
           <form action={logoutAction}>
@@ -217,37 +411,5 @@ export default async function AjustesPage() {
         Versión {VERSION_APP}
       </p>
     </Page>
-  );
-}
-
-/**
- * Una fila de la lista agrupada: icono en tinta apagada (sin cuadradito de
- * color), título, detalle opcional y chevron. Toda la fila es el enlace.
- */
-function FilaDeAjustes({
-  href,
-  icono,
-  titulo,
-  detalle,
-}: {
-  href: string;
-  icono: React.ReactNode;
-  titulo: string;
-  detalle?: string;
-}) {
-  return (
-    <Link
-      href={href}
-      className="flex min-h-12 items-center gap-3 px-4 py-3 transition-colors hover:bg-[color:var(--color-surface-2)]"
-    >
-      <span className="shrink-0 text-[color:var(--color-fg-subtle)]">{icono}</span>
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="text-[length:var(--fs-4)] font-medium text-[color:var(--color-fg)]">{titulo}</span>
-        {detalle && (
-          <span className="text-[length:var(--fs-2)] text-[color:var(--color-fg-muted)]">{detalle}</span>
-        )}
-      </span>
-      <ChevronRight className="size-4 shrink-0 text-[color:var(--color-fg-subtle)]" aria-hidden />
-    </Link>
   );
 }

@@ -320,7 +320,7 @@ export async function applyEstimatedMaxHr(
   const tss = await recalcularTss(supabase, athlete.id, "applyEstimatedMaxHr");
 
   revalidatePath("/zonas");
-  revalidatePath("/perfil");
+  revalidatePath("/ajustes");
   revalidatePath("/analitica");
   revalidatePath("/actividades");
   revalidatePath("/");
