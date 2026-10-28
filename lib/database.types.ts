@@ -2251,6 +2251,8 @@ export type Database = {
           average_speed: number | null
           average_watts: number | null
           calories: number | null
+          carga_base: string | null
+          carga_motivo: string | null
           commute: boolean | null
           datos: Json | null
           decoupling: number | null
@@ -2258,6 +2260,7 @@ export type Database = {
           device_name: string | null
           device_watts: boolean | null
           distance_m: number | null
+          eco: number | null
           efficiency_factor: number | null
           elapsed_time_s: number | null
           external_id: string | null
@@ -2299,6 +2302,8 @@ export type Database = {
           average_speed?: number | null
           average_watts?: number | null
           calories?: number | null
+          carga_base?: string | null
+          carga_motivo?: string | null
           commute?: boolean | null
           datos?: Json | null
           decoupling?: number | null
@@ -2306,6 +2311,7 @@ export type Database = {
           device_name?: string | null
           device_watts?: boolean | null
           distance_m?: number | null
+          eco?: number | null
           efficiency_factor?: number | null
           elapsed_time_s?: number | null
           external_id?: string | null
@@ -2347,6 +2353,8 @@ export type Database = {
           average_speed?: number | null
           average_watts?: number | null
           calories?: number | null
+          carga_base?: string | null
+          carga_motivo?: string | null
           commute?: boolean | null
           datos?: Json | null
           decoupling?: number | null
@@ -2354,6 +2362,7 @@ export type Database = {
           device_name?: string | null
           device_watts?: boolean | null
           distance_m?: number | null
+          eco?: number | null
           efficiency_factor?: number | null
           elapsed_time_s?: number | null
           external_id?: string | null
@@ -4077,11 +4086,14 @@ export type Database = {
           average_heartrate: number | null
           average_speed_ms: number | null
           average_watts: number | null
+          carga_base: string | null
+          carga_motivo: string | null
           comentario_atleta: string | null
           comentario_entrenador: string | null
           created_at: string
           datos: Json
           distance_m: number | null
+          eco: number | null
           huella: string
           id: string
           if_factor: number | null
@@ -4108,11 +4120,14 @@ export type Database = {
           average_heartrate?: number | null
           average_speed_ms?: number | null
           average_watts?: number | null
+          carga_base?: string | null
+          carga_motivo?: string | null
           comentario_atleta?: string | null
           comentario_entrenador?: string | null
           created_at?: string
           datos?: Json
           distance_m?: number | null
+          eco?: number | null
           huella: string
           id?: string
           if_factor?: number | null
@@ -4139,11 +4154,14 @@ export type Database = {
           average_heartrate?: number | null
           average_speed_ms?: number | null
           average_watts?: number | null
+          carga_base?: string | null
+          carga_motivo?: string | null
           comentario_atleta?: string | null
           comentario_entrenador?: string | null
           created_at?: string
           datos?: Json
           distance_m?: number | null
+          eco?: number | null
           huella?: string
           id?: string
           if_factor?: number | null
@@ -4300,6 +4318,7 @@ export type Database = {
       }
       workout_assignments: {
         Row: {
+          actual_eco: number | null
           actual_tss: number | null
           actual_tss_source: string | null
           athlete_feedback: string | null
@@ -4330,6 +4349,7 @@ export type Database = {
           workout_id: number | null
         }
         Insert: {
+          actual_eco?: number | null
           actual_tss?: number | null
           actual_tss_source?: string | null
           athlete_feedback?: string | null
@@ -4360,6 +4380,7 @@ export type Database = {
           workout_id?: number | null
         }
         Update: {
+          actual_eco?: number | null
           actual_tss?: number | null
           actual_tss_source?: string | null
           athlete_feedback?: string | null
