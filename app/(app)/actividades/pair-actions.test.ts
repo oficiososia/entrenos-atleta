@@ -143,3 +143,25 @@ describe("manuallyPairActivity — una sesión de TrainingPeaks nunca se emparej
     expect(from).not.toHaveBeenCalled();
   });
 });
+
+describe("manuallyPairActivity — descasar a mano se queda descasada", () => {
+  it("escribe `manual_pair = true` sin sesión: ni la base ni el casado al leer la vuelven a casar sola", async () => {
+    const parches: unknown[] = [];
+    const rpc = vi.fn();
+    const b: Record<string, unknown> = {
+      update: (p: unknown) => {
+        parches.push(p);
+        return b;
+      },
+      eq: () => b,
+      select: () => Promise.resolve({ data: [{ id: "i201822434" }], error: null }),
+    };
+    vi.mocked(createClient).mockResolvedValue({ from: () => b, rpc } as unknown as Awaited<ReturnType<typeof createClient>>);
+
+    const r = await manuallyPairActivity("i201822434", null);
+
+    expect(r.ok).toBe(true);
+    expect(parches).toEqual([{ matched_assignment_id: null, manual_pair: true }]);
+    expect(rpc).not.toHaveBeenCalled();
+  });
+});
