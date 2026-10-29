@@ -18,6 +18,7 @@ import { MainAside } from "@/components/layout/layouts";
 import { SportIcon } from "@/components/icons/sport";
 import { AssignmentActionForm } from "@/components/agenda/assignment-action-form";
 import { SinDatosDelReloj } from "@/components/agenda/sin-datos-del-reloj";
+import { EnviarAlReloj } from "@/components/intervals-icu/enviar-al-reloj";
 import { updateAssignmentStatus } from "@/app/(app)/actions";
 import { disciplineColor } from "@/lib/design/tokens";
 import { cn } from "@/lib/utils";
@@ -313,6 +314,7 @@ function FocusBlock({
 }) {
   const hasFeedback =
     hero.rpe != null || hero.feeling != null || !!hero.feedback;
+  const hoyIso = view.days.find((d) => d.isToday)?.iso ?? null;
   // Una sesión sin título propio se titula como su disciplina («Natación»):
   // entonces el rótulo de arriba diría lo mismo que el título, y se queda solo
   // el icono en su color.
@@ -476,6 +478,11 @@ function FocusBlock({
                 <RotateCcw className="size-3.5" aria-hidden />
                 Reabrir
               </button>
+            )}
+            {/* Dentro de la sesión, como en la tarjeta del día (29-oct): solo
+                lo pendiente de hoy en adelante; lo pasado no va al reloj. */}
+            {!hero.done && hero.status !== "skipped" && hoyIso && hero.iso >= hoyIso && (
+              <EnviarAlReloj className={styles.relojEnLaSesion} desde={hero.iso} ariaLabel={`Enviar «${hero.title}» al reloj`} />
             )}
           </AssignmentActionForm>
         </div>

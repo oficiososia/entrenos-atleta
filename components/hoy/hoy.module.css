@@ -1863,3 +1863,16 @@
 .sinCarreraEnlace:hover {
   color: var(--color-fg);
 }
+
+/** «Enviar al reloj» dentro de la sesión: con el mismo aspecto que «Saltar» y
+ *  «Añadir cómo fue», en su misma fila (el botón compartido es un terciario
+ *  más grande, pensado para la tarjeta del día). */
+.relojEnLaSesion button {
+  height: auto;
+  min-height: var(--touch);
+  padding: 0 2px;
+  font-size: var(--fs-2);
+  font-weight: 600;
+  color: var(--color-fg-muted);
+  text-decoration: none;
+}
