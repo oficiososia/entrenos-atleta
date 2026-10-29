@@ -22,6 +22,7 @@ import { EnviarAlReloj } from "@/components/intervals-icu/enviar-al-reloj";
 import { updateAssignmentStatus } from "@/app/(app)/actions";
 import { disciplineColor } from "@/lib/design/tokens";
 import { cn } from "@/lib/utils";
+import { tituloConTipo } from "@/lib/workouts/tipo-de-entreno";
 
 import { Accesos } from "./accesos";
 import { AjusteCalorBanner } from "./ajuste-calor-banner";
@@ -361,7 +362,8 @@ function FocusBlock({
           </div>
           {hero.sinDatosDelReloj && <SinDatosDelReloj conIntervals={view.conIntervals} />}
 
-          <h2 className={styles.heroTitle}>{hero.title}</h2>
+          {/* Con su tipo en la misma línea: «Carrera · Series» (`lib/workouts/tipo-de-entreno.ts`). */}
+          <h2 className={styles.heroTitle}>{tituloConTipo(hero.title, hero.tipo)}</h2>
           {hero.metaLabel && <p className={styles.heroMeta}>{hero.metaLabel}</p>}
 
           {/* El perfil de zonas sale de la MISMA estructura que el resto de

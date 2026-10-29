@@ -42,6 +42,8 @@ export interface ListItem {
 export interface HeroView {
   id: string;
   title: string;
+  /** «Series», «Rodaje»… (`lib/workouts/tipo-de-entreno.ts`); va junto al título. */
+  tipo: AthleteAssignment["tipo"];
   description: string;
   whenLabel: string;
   statusLabel: string;

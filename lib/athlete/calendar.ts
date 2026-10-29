@@ -15,6 +15,12 @@ import { esDeporteDeFuerza, sportToDiscipline } from "@/lib/actividades/discipli
 import { casarSueltasDelDia, hayDatoDelDia } from "@/lib/actividades/hecho-del-dia";
 import { tramoConDatos } from "@/lib/actividades/hecho-del-dia-queries";
 import { leerLibre, plannedDeLaFila, tituloPorDeporte } from "@/lib/workouts/libre";
+import {
+  SELECT_DEL_TIPO_DEL_HUECO,
+  tipoDeEntreno,
+  tipoSesionDeLaFila,
+  type TipoDeEntreno,
+} from "@/lib/workouts/tipo-de-entreno";
 import { leerActividades } from "@/lib/actividades/leer";
 import {
   estimatePlannedTss,
@@ -46,6 +52,8 @@ export interface CalendarAssignment {
   status: CalendarAssignmentStatus;
   discipline_code: DisciplineCode | null;
   title: string;
+  /** «Series», «Rodaje»… (`lib/workouts/tipo-de-entreno.ts`); `null` = no se puede decir. */
+  tipo: TipoDeEntreno | null;
   structure: WorkoutStructure | null;
   planned: PlannedTotals | null;
   /** TSS estimado de lo prescrito (`estimatePlannedTss`); `null` = no se puede estimar. */
@@ -126,6 +134,8 @@ interface RawAssignment {
   custom_description: string | null;
   planned_duration_s: number | null;
   planned_distance_m: number | string | null;
+  is_manual_override?: boolean | null;
+  group_plan_slots?: { tipo_sesion: string | null } | null;
   workouts: {
     structure: unknown;
     description: string;
@@ -253,6 +263,7 @@ export async function fetchCalendarMonthOrThrow(
     .from("workout_assignments")
     .select(
       `id, scheduled_date, status, custom_description, planned_duration_s, planned_distance_m,
+         ${SELECT_DEL_TIPO_DEL_HUECO},
          workouts ( structure, description, workout_blocks ( disciplines ( code ) ) ),
          workout_sessions!workout_assignments_session_id_fkey ( name, disciplines ( code ) )`,
     )
@@ -360,7 +371,7 @@ export async function fetchCalendarMonthOrThrow(
 
   for (const raw of crudas) {
     // Un «Libre» (sin entreno ni sesión): como en Hoy, `lib/workouts/libre.ts`.
-    const { libre, discipline } = deporteDe(raw);
+    const { libre, discipline, esFuerza } = deporteDe(raw);
     const title =
       raw.workout_sessions?.name ?? libre?.title ?? tituloPorDeporte(discipline);
     const status =
@@ -370,6 +381,15 @@ export async function fetchCalendarMonthOrThrow(
       : null;
     const planned = computePlannedTotals(structure) ?? plannedDeLaFila(raw);
     const planned_tss = estimatePlannedTss(structure, discipline, SIN_UMBRALES);
+    const tipo = tipoDeEntreno({
+      disciplina: discipline,
+      esFuerza,
+      tipoSesion: tipoSesionDeLaFila(raw),
+      structure,
+      texto: libre ? libre.description : (raw.workouts?.description ?? null),
+      cabecera: libre?.title ?? null,
+      duracionPlanS: raw.planned_duration_s,
+    });
 
     const matched = activitiesByAssignment.get(raw.id) ?? [];
     const primary_match = matched[0] ?? null;
@@ -387,6 +407,7 @@ export async function fetchCalendarMonthOrThrow(
       status,
       discipline_code: discipline,
       title,
+      tipo,
       structure,
       planned,
       planned_tss,

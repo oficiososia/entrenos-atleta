@@ -17,6 +17,7 @@ import { COMPLIANCE_SWATCH } from "./compliance";
 import { DISCIPLINE_LABEL, diaDelMes, etiquetaDelDia, fechaCorta } from "./dias";
 import { MONTH_NAMES, WEEKDAYS } from "./labels";
 import { FilasDeResumen } from "./resumen";
+import { tituloConTipo } from "@/lib/workouts/tipo-de-entreno";
 import styles from "./mes.module.css";
 
 /**
@@ -86,12 +87,23 @@ function Punto({ disciplina, relleno }: { disciplina: string | null; relleno: bo
   );
 }
 
+/**
+ * El nombre en la casilla del mes. La casilla es estrecha y ya dice la
+ * disciplina con su color: si el título es solo la disciplina («Carrera») y
+ * hay tipo, se lee el TIPO («Series»), que es lo que no se ve; si no, el título
+ * con su tipo («Ciclismo · RODILLO · Rodaje»), que se corta si no cabe.
+ */
+function nombreEnElMes(a: CalendarAssignment): string {
+  const soloLaDisciplina = a.discipline_code != null && a.title === DISCIPLINE_LABEL[a.discipline_code];
+  return a.tipo && soloLaDisciplina ? a.tipo : tituloConTipo(a.title, a.tipo);
+}
+
 function FichaDelMes({ a }: { a: CalendarAssignment }) {
   const d = duracion(a);
   const swatch = COMPLIANCE_SWATCH[a.compliance];
   return (
     <span className={styles.ficha} data-disciplina={a.discipline_code ?? undefined}>
-      <span className={styles.fichaNombre}>{a.title}</span>
+      <span className={styles.fichaNombre}>{nombreEnElMes(a)}</span>
       <span className={styles.fichaPie}>
         {d ? <span className={styles.fichaDuracion}>{d}</span> : null}
         <span

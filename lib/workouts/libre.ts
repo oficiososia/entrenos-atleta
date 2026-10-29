@@ -14,7 +14,8 @@
  *    estricta del entrenador: sin etiqueta, `null`). La fuerza no es una
  *    disciplina de resistencia → `null` y `esFuerza`.
  *  - `title`: la primera línea tal cual si es una cabecera («Ciclismo ·
- *    RODILLO»); si no, el nombre de su deporte o «Entreno».
+ *    RODILLO»), salvo la fuerza, que es «Fuerza» a secas y su dosis pasa a la
+ *    descripción; sin cabecera, «Entreno».
  *  - `description`: el resto del texto, con sus saltos de línea.
  *  - `planned`: duración y distancia planificadas; `null` si no hay ninguna.
  *
@@ -23,7 +24,11 @@
  * Libre se vea igual en todas. PURO; lo prueba `libre.test.ts`.
  */
 
-import { disciplinaDelLibre } from "@/lib/workouts/disciplina-del-libre";
+import {
+  disciplinaDelLibre,
+  ETIQUETA_DEL_LIBRE_DE_FUERZA,
+  SEPARADOR_DE_CABECERA,
+} from "@/lib/workouts/disciplina-del-libre";
 import type { DisciplineCode } from "@/lib/workouts/stringify";
 import type { PlannedTotals } from "@/lib/workouts/totals";
 
@@ -69,6 +74,20 @@ export function leerLibre(fila: {
 
   if (deporte) {
     const [primera, ...resto] = texto.split("\n");
+    // La fuerza se titula «Fuerza» a secas (29-oct, a petición del atleta:
+    // «Fuerza · 3 x 8 (20) ~65% 1RM. R:1m30» como título es feo): la dosis de
+    // la cabecera baja a la primera línea de la descripción, que se lee en el día.
+    if (esFuerza) {
+      const corte = primera.indexOf(SEPARADOR_DE_CABECERA);
+      const dosis = corte >= 0 ? primera.slice(corte + SEPARADOR_DE_CABECERA.length).trim() : "";
+      return {
+        discipline,
+        esFuerza,
+        title: ETIQUETA_DEL_LIBRE_DE_FUERZA,
+        description: [dosis, resto.join("\n").trim()].filter((x) => x !== "").join("\n"),
+        planned,
+      };
+    }
     return {
       discipline,
       esFuerza,

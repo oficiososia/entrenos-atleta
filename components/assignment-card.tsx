@@ -28,6 +28,7 @@ import { SPORT_COLOR, SportIcon } from "@/components/icons/sport";
 import { WorkoutProfile } from "@/components/workout-profile";
 import { EntrenoPorBloquesVista } from "@/components/entreno-por-bloques";
 import { cn } from "@/lib/utils";
+import { tituloConTipo } from "@/lib/workouts/tipo-de-entreno";
 import {
   saveAssignmentFeedback,
   updateAssignmentStatus,
@@ -271,7 +272,8 @@ export function AssignmentCard({
         </div>
 
         <h3 className="mt-2 text-[length:var(--fs-6)] leading-tight font-bold tracking-[-0.015em] text-[color:var(--color-fg)]">
-          {a.title}
+          {/* Con su tipo en la misma línea: «Carrera · Series» (`lib/workouts/tipo-de-entreno.ts`). */}
+          {tituloConTipo(a.title, a.tipo)}
         </h3>
 
         {a.sin_datos_del_reloj && <SinDatosDelReloj conIntervals={conIntervals} className="mt-1" />}

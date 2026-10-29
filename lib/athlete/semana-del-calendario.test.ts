@@ -16,6 +16,7 @@ function entreno(p: Partial<CalendarAssignment> & Pick<CalendarAssignment, "id">
     status: "planned",
     discipline_code: "carrera",
     title: "Carrera",
+    tipo: null,
     structure: null,
     planned: null,
     planned_tss: null,

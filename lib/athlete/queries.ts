@@ -19,6 +19,12 @@ import { casarSueltasDelDia, estadoDelHecho, hayDatoDelDia, type TramoConDatos }
 import { tramoConDatos } from "@/lib/actividades/hecho-del-dia-queries";
 import { leerLibre, plannedDeLaFila, tituloPorDeporte } from "@/lib/workouts/libre";
 import {
+  SELECT_DEL_TIPO_DEL_HUECO,
+  tipoDeEntreno,
+  tipoSesionDeLaFila,
+  type TipoDeEntreno,
+} from "@/lib/workouts/tipo-de-entreno";
+import {
   bloquesDeEstructura,
   entrenoPorBloques,
   type EntrenoPorBloques,
@@ -125,6 +131,8 @@ export interface AthleteAssignment {
   athlete_rpe: number | null;
   athlete_feeling: AthleteFeeling | null;
   title: string;
+  /** «Series», «Rodaje»… (`lib/workouts/tipo-de-entreno.ts`); `null` = no se puede decir. */
+  tipo: TipoDeEntreno | null;
   discipline_code: DisciplineCode | null;
   description: string;
   /** Estructura cruda — para pintar el workout profile. */
@@ -189,6 +197,8 @@ interface RawAssignment {
   planned_duration_s: number | null;
   planned_distance_m: number | string | null;
   planned_tss: number | string | null;
+  is_manual_override?: boolean | null;
+  group_plan_slots?: { tipo_sesion: string | null } | null;
   workouts: {
     description: string;
     structure: unknown;
@@ -302,6 +312,7 @@ async function loadAssignments(
         id, scheduled_date, scheduled_time, status, athlete_feedback,
         athlete_rpe, athlete_feeling, custom_description,
         planned_duration_s, planned_distance_m, planned_tss,
+        ${SELECT_DEL_TIPO_DEL_HUECO},
         workouts (
           description, structure,
           workout_blocks ( disciplines ( code ) )
@@ -416,7 +427,7 @@ async function loadAssignments(
     (a) => {
       // Un «Libre» (sin entreno ni sesión): su deporte, su título y su
       // duración/distancia salen de su texto y de su fila (`lib/workouts/libre.ts`).
-      const { libre, discipline } = deporteDe(a);
+      const { libre, discipline, esFuerza } = deporteDe(a);
 
       const strength = toStrengthItems(a.strength_session_items);
 
@@ -446,6 +457,16 @@ async function loadAssignments(
           : libre
             ? entrenoPorBloques(libre.description, discipline)
             : null;
+
+      const tipo = tipoDeEntreno({
+        disciplina: discipline,
+        esFuerza,
+        tipoSesion: tipoSesionDeLaFila(a),
+        structure,
+        texto: libre ? libre.description : (a.workouts?.description ?? null),
+        cabecera: libre?.title ?? null,
+        duracionPlanS: a.planned_duration_s,
+      });
 
       const matches = activitiesByAssignment.get(a.id) ?? [];
 
@@ -485,6 +506,7 @@ async function loadAssignments(
         athlete_rpe: a.athlete_rpe,
         athlete_feeling: (a.athlete_feeling as AthleteFeeling | null) ?? null,
         title,
+        tipo,
         discipline_code: discipline,
         description,
         structure,

@@ -170,6 +170,7 @@ export function buildHoyView({
     ? {
         id: heroA.id,
         title: heroA.title,
+        tipo: heroA.tipo,
         description: heroA.description,
         whenLabel: `${focusLabel} · ${weekdayLongFromIso(focus)} ${dayNum(focus)} ${monthName(focus)}`,
         statusLabel:

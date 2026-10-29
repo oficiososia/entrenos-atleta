@@ -9,6 +9,7 @@ import type {
 import { horasMinutos } from "@/lib/athlete/semana-del-calendario";
 import { formatNumber } from "@/lib/format";
 import type { DisciplineCode } from "@/lib/workouts/stringify";
+import { tituloConTipo } from "@/lib/workouts/tipo-de-entreno";
 import { Badge } from "@/components/ui/badge";
 
 import { COMPLIANCE_SWATCH, type ComplianceSwatch } from "./compliance";
@@ -27,7 +28,8 @@ import styles from "./semanas.module.css";
  * anidados), y el nombre accesible del día cuenta lo que hay en él.
  *
  * La ficha (handoff, «Pantallas → Calendario»): cuadradito de la disciplina +
- * título 15/600, la meta en 14 y el chip de estado a la derecha.
+ * título 15/600, la meta en 14 y el chip de estado a la derecha. El título
+ * lleva su tipo en la misma línea («Carrera · Series», `tituloConTipo`).
  */
 
 export const DISCIPLINE_LABEL = {
@@ -220,7 +222,7 @@ function FichaDeEntreno({ a }: { a: CalendarAssignment }) {
   return (
     <Ficha
       disciplina={a.discipline_code}
-      titulo={a.title}
+      titulo={tituloConTipo(a.title, a.tipo)}
       meta={medidas.length > 0 ? <Comparacion medidas={medidas} /> : null}
       estado={
         <Estado
@@ -254,7 +256,7 @@ export function etiquetaDelDia(date: string, weekday: string, day: CalendarDay |
   const entrenos = day?.assignments ?? [];
   const sueltas = day?.loose_activities ?? [];
   if (entrenos.length === 0 && sueltas.length === 0) return `${head} · sin sesiones`;
-  const partes = entrenos.map((a) => `${a.title} (${COMPLIANCE_SWATCH[a.compliance].label})`);
+  const partes = entrenos.map((a) => `${tituloConTipo(a.title, a.tipo)} (${COMPLIANCE_SWATCH[a.compliance].label})`);
   if (sueltas.length > 0) {
     partes.push(sueltas.length === 1 ? "1 actividad sin plan" : `${sueltas.length} actividades sin plan`);
   }

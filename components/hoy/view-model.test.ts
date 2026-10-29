@@ -28,6 +28,7 @@ function assignment(over: Partial<AthleteAssignment>): AthleteAssignment {
     athlete_rpe: null,
     athlete_feeling: null,
     title: "Rodaje suave",
+    tipo: null,
     discipline_code: "carrera",
     description: "",
     structure: null,

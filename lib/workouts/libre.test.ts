@@ -28,7 +28,7 @@ describe("leerLibre — el Libre importado de TrainingPeaks", () => {
 
   it("fuerza: sin disciplina de resistencia, pero sabe que es fuerza", () => {
     const r = leerLibre({ custom_description: "Fuerza · 3 x 8\nSentadilla", planned_duration_s: 2700 });
-    expect(r).toMatchObject({ discipline: null, esFuerza: true, title: "Fuerza · 3 x 8", description: "Sentadilla" });
+    expect(r).toMatchObject({ discipline: null, esFuerza: true, title: "Fuerza", description: "3 x 8\nSentadilla" });
   });
 
   it("un texto escrito a mano sin cabecera NO adivina deporte", () => {
