@@ -1,7 +1,8 @@
 /**
- * semanas.module.css — las dos vistas del calendario: la vista Semana
- * (`vista-semana.tsx`), la vista Mes (`semanas.tsx`) y el renglón de día que
- * comparten (`dias.tsx`).
+ * semanas.module.css — la vista Semana del calendario (`vista-semana.tsx`),
+ * su renglón de día (`dias.tsx`) y las piezas del resumen (`resumen.tsx`:
+ * forma y filas «hecho / planificado»), que también usa el total de la vista
+ * Mes. La rejilla del Mes vive en `mes.module.css`.
  *
  * Las reglas de la casa, como en `calendario.module.css`: ningún control por
  * debajo de `--touch` (44px), ningún color a mano (todo de `globals.css`),
@@ -19,23 +20,22 @@
  *
  * MÓVIL PRIMERO. El bloque base es el teléfono. El bloque `min-width: 1024px`
  * pone la vista Semana en dos columnas (días a la izquierda, volumen a la
- * derecha) y convierte la vista Mes en la fila del entrenador: columna
- * «Semana» + siete columnas.
+ * derecha).
  */
 
 /* El color de cada deporte, una vez: lo leen cuadradito, barra y leyenda. */
 .vistaSemana [data-disciplina="natacion"],
-.semanas [data-disciplina="natacion"] {
+.filas [data-disciplina="natacion"] {
   --disc: var(--discipline-natacion);
 }
 
 .vistaSemana [data-disciplina="ciclismo"],
-.semanas [data-disciplina="ciclismo"] {
+.filas [data-disciplina="ciclismo"] {
   --disc: var(--discipline-ciclismo);
 }
 
 .vistaSemana [data-disciplina="carrera"],
-.semanas [data-disciplina="carrera"] {
+.filas [data-disciplina="carrera"] {
   --disc: var(--discipline-carrera);
 }
 
@@ -155,6 +155,11 @@
   gap: 10px;
   padding-top: 12px;
   border-top: 1px solid var(--color-border-subtle);
+}
+
+/* «Enviar la semana al reloj»: terciario, pegado al borde izquierdo del texto. */
+.volumenReloj {
+  margin: -4px 0 -8px -12px;
 }
 
 /* ─────────────────────────────────────────────  La lista de los días */
@@ -282,15 +287,6 @@
 .diaHoy .diaNumero {
   font-weight: 700;
   color: var(--color-fg);
-}
-
-.diaFuera .diaNumero,
-.diaFuera .diaSemana {
-  color: var(--color-fg-subtle);
-}
-
-.diaFuera .diaNumero {
-  font-weight: 500;
 }
 
 .fichas {
@@ -435,184 +431,11 @@
   color: var(--color-fg);
 }
 
-/* ══════════════════════════════════════════════════════════════  Vista Mes */
-/*
- * En el móvil las semanas son UNA lista agrupada (borde, esquinas y filete
- * entre semanas, como Perfil); cada semana es una línea de 52px que se
- * despliega, y la abierta enseña sus siete días (el renglón de arriba) y
- * debajo el resumen sobre `--color-surface-2`.
- */
-.semanas {
-  display: flex;
-  flex-direction: column;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-xl);
-  background: var(--color-surface);
-}
-
-/* La cabecera «Semana · LUN … DOM» solo tiene sentido con las columnas. */
-.cabecera {
-  display: none;
-}
-
-.semana {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.semana + .semana {
-  border-top: 1px solid var(--color-border-subtle);
-}
-
-.semanaSkeleton {
-  height: 52px;
-  background: var(--color-surface-2);
-  animation: pulso 1.6s ease-in-out infinite;
-}
-
-.semanaSkeleton:first-child {
-  height: 360px;
-}
-
+/* ─────────────────────────────────────────────────  Las piezas del resumen */
 @keyframes pulso {
   50% {
     opacity: 0.55;
   }
-}
-
-/*
- * Lo que se despliega entra con un fundido y un leve descenso. Solo tras tocar
- * la flecha (`data-animar`, `semana-plegable.tsx`): la semana en curso, que ya
- * viene abierta, no se anima al cargar. `prefers-reduced-motion` lo apaga
- * `globals.css` para toda la app.
- */
-@keyframes desplegar {
-  from {
-    opacity: 0;
-    transform: translateY(-4px);
-  }
-}
-
-.semana[data-animar]:not([data-plegada]) .dias,
-.semana[data-animar]:not([data-plegada]) .resumen {
-  animation: desplegar 0.22s ease-out;
-}
-
-/*
- * La flecha de plegar: un botón transparente sobre la línea de la semana, con
- * la flecha a la derecha. Plegada, la semana deja a la vista solo esa línea.
- */
-.plegar {
-  position: absolute;
-  inset: 0 0 auto 0;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  height: 52px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: calc(var(--radius-xl) - 1px);
-  background: transparent;
-  color: var(--color-fg-subtle);
-  cursor: pointer;
-}
-
-.plegarIcono {
-  width: 18px;
-  height: 18px;
-  transition: transform 0.2s ease;
-}
-
-.semana[data-plegada] .plegarIcono {
-  transform: rotate(-90deg);
-}
-
-.semana[data-plegada] .dias,
-.semana[data-plegada] .resumen {
-  display: none;
-}
-
-/* ─────────────────────────────────────────────────  La línea de la semana */
-.semanaCabecera {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  min-width: 0;
-  min-height: 52px;
-  /* El hueco de la derecha es el de la flecha. */
-  padding: 16px 48px 0 16px;
-  transition: background-color 0.15s ease;
-}
-
-.semana:has(.plegar:hover) .semanaCabecera {
-  background: var(--color-surface-2);
-}
-
-.semanaFechas {
-  flex-shrink: 0;
-  font-size: var(--fs-4-5); /* el rango, como en la vista Semana */
-  font-weight: 600;
-  white-space: nowrap;
-  color: var(--color-fg);
-}
-
-.semanaNumero {
-  flex-shrink: 0;
-  font-size: var(--fs-3);
-  font-weight: 500;
-  color: var(--color-fg-subtle);
-}
-
-.semanaCabecera[data-en-curso] .semanaNumero {
-  font-weight: 700;
-  color: var(--color-fg);
-}
-
-.sesiones {
-  min-width: 0;
-  margin: 0 0 0 auto;
-  overflow: hidden;
-  font-size: var(--fs-3);
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  color: var(--color-fg-subtle);
-}
-
-.sep {
-  margin: 0 5px;
-  color: var(--color-fg-subtle);
-}
-
-.cifra {
-  font-weight: 600;
-  color: var(--color-fg);
-}
-
-.hechas .cifra {
-  color: var(--color-success-text);
-}
-
-.dias {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-  padding: 0;
-  border-top: 1px solid var(--color-border-subtle);
-  list-style: none;
-}
-
-/* ──────────────────────────────────────────────────  El resumen de la semana */
-.resumen {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-width: 0;
-  padding: 12px 16px 14px;
-  border-top: 1px solid var(--color-border-subtle);
-  background: var(--color-surface-2);
 }
 
 /* CTL · ATL · TSB, en línea. */
@@ -727,25 +550,6 @@
   font-weight: 700;
 }
 
-/* Las esquinas de los fondos (hover de la línea, resumen) dentro de la lista. */
-@media (max-width: 1023.98px) {
-  .semana:first-of-type .semanaCabecera {
-    border-radius: calc(var(--radius-xl) - 1px) calc(var(--radius-xl) - 1px) 0 0;
-  }
-
-  .semana:last-of-type[data-plegada] .semanaCabecera {
-    border-radius: 0 0 calc(var(--radius-xl) - 1px) calc(var(--radius-xl) - 1px);
-  }
-
-  .semana:first-of-type[data-plegada]:last-of-type .semanaCabecera {
-    border-radius: calc(var(--radius-xl) - 1px);
-  }
-
-  .semana:last-of-type .resumen {
-    border-radius: 0 0 calc(var(--radius-xl) - 1px) calc(var(--radius-xl) - 1px);
-  }
-}
-
 /* ════════════════════════════════════════════════════════════  Escritorio */
 @media (min-width: 1024px) {
   /* ── Vista Semana: los días a la izquierda, el volumen a la derecha. */
@@ -772,253 +576,5 @@
 
   .dia {
     padding: 14px 20px 14px 18px;
-  }
-
-  /* ── Vista Mes: la fila del entrenador. */
-  .semanas {
-    --col-semana: minmax(10rem, 12rem);
-    gap: 8px;
-    border: 0;
-    border-radius: 0;
-    background: transparent;
-  }
-
-  /* En escritorio la semana es una fila y se ve siempre entera. */
-  .plegar {
-    display: none;
-  }
-
-  .semana[data-plegada] .dias {
-    display: grid;
-  }
-
-  .semana[data-plegada] .resumen {
-    display: flex;
-  }
-
-  .semana + .semana {
-    border-top: 0;
-  }
-
-  .cabecera {
-    display: grid;
-    grid-template-columns: var(--col-semana) minmax(0, 1fr);
-    gap: 6px;
-    position: sticky;
-    top: 0;
-    z-index: 1;
-    padding: 4px 0;
-    background: var(--color-bg);
-    font-size: var(--fs-1);
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--color-fg-subtle);
-  }
-
-  .cabeceraSemana {
-    padding: 0 8px;
-  }
-
-  .cabeceraDias {
-    display: grid;
-    grid-template-columns: repeat(7, minmax(0, 1fr));
-    gap: 6px;
-  }
-
-  .cabeceraDias > span {
-    padding: 0 6px;
-  }
-
-  /* Columna «Semana» a la izquierda (cabecera + resumen), días a la derecha. */
-  .semana {
-    display: grid;
-    grid-template-columns: var(--col-semana) minmax(0, 1fr);
-    grid-template-rows: auto 1fr;
-    column-gap: 6px;
-  }
-
-  .semanaSkeleton,
-  .semanaSkeleton:first-child {
-    height: 220px;
-    border-radius: var(--radius-xl);
-  }
-
-  .semanaCabecera {
-    grid-column: 1;
-    grid-row: 1;
-    flex-wrap: wrap;
-    gap: 2px 8px;
-    min-height: 0;
-    padding: 10px 12px 8px;
-    border: 1px solid var(--color-border);
-    border-bottom: 0;
-    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
-    background: var(--color-surface);
-  }
-
-  .sesiones {
-    flex-basis: 100%;
-    margin-left: 0;
-  }
-
-  .resumen {
-    grid-column: 1;
-    grid-row: 2;
-    gap: 10px;
-    padding: 0 12px 12px;
-    border: 1px solid var(--color-border);
-    border-top: 0;
-    border-radius: 0 0 var(--radius-xl) var(--radius-xl);
-    background: var(--color-surface);
-  }
-
-  .semanaCabecera[data-en-curso],
-  .resumen[data-en-curso] {
-    border-color: var(--color-fg);
-  }
-
-  .forma {
-    justify-content: space-between;
-    padding: 6px 0;
-    border-top: 1px solid var(--color-border-subtle);
-    border-bottom: 1px solid var(--color-border-subtle);
-  }
-
-  .formaItem {
-    flex-direction: column;
-    align-items: center;
-    gap: 0;
-  }
-
-  /* En la columna estrecha: etiqueta y cifras arriba, la barra debajo. */
-  .semana .filas {
-    grid-template-columns: 2rem minmax(0, 1fr);
-  }
-
-  .semana .fila {
-    row-gap: 3px;
-  }
-
-  .semana .medidor {
-    grid-column: 1 / -1;
-    grid-row: 2;
-  }
-
-  .semana .filaCifras {
-    grid-column: 2;
-    grid-row: 1;
-    flex-wrap: wrap;
-    white-space: normal;
-  }
-
-  .dias {
-    grid-column: 2;
-    grid-row: 1 / span 2;
-    display: grid;
-    grid-template-columns: repeat(7, minmax(0, 1fr));
-    gap: 6px;
-    margin: 0;
-    border-top: 0;
-  }
-
-  .semana .diaItem + .diaItem {
-    border-top: 0;
-  }
-
-  .semana .diaItem {
-    display: flex;
-  }
-
-  /* El día del Mes es una casilla de la rejilla. */
-  .semana .dia {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 8px;
-    min-height: 9rem;
-    padding: 8px;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-xl);
-    background: var(--color-surface);
-  }
-
-  .semana .dia:hover {
-    background: var(--color-surface-2);
-  }
-
-  .semana .diaHoy,
-  .semana .diaHoy:hover {
-    border-color: var(--color-fg);
-    background: var(--color-hoy-fila);
-  }
-
-  .semana .diaFuera {
-    background: var(--color-bg);
-  }
-
-  .semana .diaCabecera {
-    flex-direction: row;
-    align-items: baseline;
-  }
-
-  /* El día de la semana ya lo dice la cabecera de columnas. */
-  .semana .diaSemana {
-    display: none;
-  }
-
-  .semana .diaNumero {
-    font-size: var(--fs-4);
-  }
-
-  /* En la casilla estrecha la ficha se apila: título, meta, estado. */
-  .semana .ficha {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas:
-      "titulo"
-      "meta"
-      "estado";
-    gap: 4px;
-  }
-
-  .semana .fichaTitulo {
-    gap: 6px;
-  }
-
-  .semana .fichaCuadro {
-    width: 8px;
-    height: 8px;
-    margin-top: 5px;
-  }
-
-  .semana .fichaNombre {
-    -webkit-line-clamp: 3;
-    line-clamp: 3;
-    font-size: var(--fs-3);
-  }
-
-  /* En la casilla estrecha, una medida por línea y sin el punto medio. */
-  .semana .fichaMeta {
-    flex-direction: column;
-    padding-left: 0;
-    font-size: var(--fs-2);
-  }
-
-  .semana .medida + .medida::before {
-    content: none;
-  }
-
-  .semana .estadoCompacto {
-    justify-self: start;
-    padding: 2px 0;
-    font-size: var(--fs-2);
-  }
-
-  .semana .estado {
-    justify-self: start;
-    padding: 2px 7px;
-    font-size: var(--fs-2);
-    white-space: normal;
   }
 }

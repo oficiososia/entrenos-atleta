@@ -1,0 +1,30 @@
+/**
+ * assignment-card.module.css — el TINTE de la tarjeta de un entreno
+ * (`assignment-card.tsx`), del color de su deporte (petición del dueño,
+ * 29-oct): el fondo es su `--discipline-*` mezclado con la superficie —al 7 %
+ * en claro y al 12 % en oscuro, donde el mismo porcentaje apenas se ve— y el
+ * borde, al 25 % sobre el borde de siempre. Sin disciplina, la tarjeta de
+ * siempre.
+ *
+ * `light-dark()` y no un `@media`: el tema lo decide `color-scheme`
+ * (`globals.css`), que sigue tanto al sistema como al conmutador manual.
+ */
+.tarjeta[data-disciplina="natacion"] {
+  --tinte: var(--discipline-natacion);
+}
+
+.tarjeta[data-disciplina="ciclismo"] {
+  --tinte: var(--discipline-ciclismo);
+}
+
+.tarjeta[data-disciplina="carrera"] {
+  --tinte: var(--discipline-carrera);
+}
+
+.tarjeta[data-disciplina] {
+  border-color: color-mix(in oklab, var(--tinte) 25%, var(--color-border));
+  background: light-dark(
+    color-mix(in oklab, var(--tinte) 7%, var(--color-surface)),
+    color-mix(in oklab, var(--tinte) 12%, var(--color-surface))
+  );
+}

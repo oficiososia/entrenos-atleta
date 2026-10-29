@@ -17,11 +17,10 @@ import styles from "./semanas.module.css";
 
 /**
  * dias.tsx — el renglón de UN día del calendario y las fichas de lo que hay en
- * él. Lo pintan las dos vistas: la vista Semana (`vista-semana.tsx`, la lista
- * de siete días del handoff de Nexo) y la vista Mes (`semanas.tsx`, cada
- * semana desplegada en el móvil y su celda en la rejilla de escritorio). Es el
- * MISMO marcado en las dos: lo que cambia en la rejilla lo pone el CSS
- * (`.semana .dia` en `semanas.module.css`).
+ * él, en la vista Semana (`vista-semana.tsx`, la lista de siete días del
+ * handoff de Nexo). La vista Mes (`mes.tsx`) pinta su propia casilla, más
+ * pequeña, pero comparte de aquí las fechas y el nombre accesible del día
+ * (`etiquetaDelDia`).
  *
  * Cada día es UN enlace a `/calendario/dia/AAAA-MM-DD`, donde vive el detalle
  * y las acciones; las fichas de dentro no son enlaces (nada de enlaces
@@ -250,7 +249,7 @@ function FichaSuelta({ act }: { act: CalendarActivity }) {
 }
 
 /** Nombre accesible del día: la fecha y lo que hay, que es lo que se ve. */
-function etiquetaDelDia(date: string, weekday: string, day: CalendarDay | undefined): string {
+export function etiquetaDelDia(date: string, weekday: string, day: CalendarDay | undefined): string {
   const head = `${weekday} ${diaDelMes(date)} de ${MONTH_NAMES[Number(date.slice(5, 7)) - 1]}`;
   const entrenos = day?.assignments ?? [];
   const sueltas = day?.loose_activities ?? [];
@@ -267,13 +266,11 @@ export function Dia({
   weekday,
   day,
   isToday,
-  fueraDelMes = false,
 }: {
   date: string;
   weekday: string;
   day: CalendarDay | undefined;
   isToday: boolean;
-  fueraDelMes?: boolean;
 }) {
   const entrenos = day?.assignments ?? [];
   const sueltas = day?.loose_activities ?? [];
@@ -281,7 +278,6 @@ export function Dia({
   const clase = [
     styles.dia,
     isToday ? styles.diaHoy : "",
-    fueraDelMes ? styles.diaFuera : "",
     vacio ? styles.diaVacio : "",
   ]
     .filter(Boolean)

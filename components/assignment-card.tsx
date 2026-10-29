@@ -33,9 +33,11 @@ import {
   updateAssignmentStatus,
 } from "@/app/(app)/actions";
 import { AssignmentActionForm } from "@/components/agenda/assignment-action-form";
+import { EnviarAlReloj } from "@/components/intervals-icu/enviar-al-reloj";
 import { SinDatosDelReloj } from "@/components/agenda/sin-datos-del-reloj";
 import { CampoDolor } from "@/components/lesiones/campo-dolor";
 import type { LesionParaElDolor } from "@/lib/lesiones/dolor-del-atleta";
+import styles from "./assignment-card.module.css";
 
 /**
  * assignment-card.tsx — la tarjeta de un entreno en el DÍA del calendario
@@ -45,10 +47,16 @@ import type { LesionParaElDolor } from "@/lib/lesiones/dolor-del-atleta";
  * (revisión de diseño del 28-oct):
  *   1. icono + disciplina en su color · el chip de estado;
  *   2. el título, 20/700;
- *   3. plan → hecho, medida a medida: lo hecho en tinta, lo planificado en
- *      gris. Es el núcleo (el cumplimiento) y se queda;
+ *   3. PENDIENTE, la meta en una línea —«53 min · 3100 m»—; HECHA, plan →
+ *      hecho medida a medida: lo hecho en tinta, lo planificado en gris. Es el
+ *      núcleo (el cumplimiento) y se queda;
  *   4. la sesión del entrenador, el enlace a la actividad, el feedback y las
- *      acciones.
+ *      acciones, con «Enviar al reloj» si está por venir (`EnviarAlReloj`).
+ *
+ * La tarjeta lleva un TINTE suave del color de su deporte y el borde a juego
+ * (`assignment-card.module.css`, 29-oct): natación azulada, bici naranja,
+ * carrera verde. «Marcar hecho» es el principal del handoff (Noche / Papel),
+ * no un verde a fuego: el verde es del estado «Cumplido», no de un botón.
  * Fuera quedaron el borde lateral de acento, la barra de progreso y el chip
  * «Hecho» (los tres repetían el chip de cumplimiento), la etiqueta de
  * disciplina repetida, el rótulo «PLANEADO» y la píldora «Hecho · <nombre>».
@@ -205,8 +213,11 @@ export function AssignmentCard({
   dolor,
   lesionesDelDolor,
   conIntervals = false,
+  alReloj = false,
 }: {
   a: AthleteAssignment;
+  /** ¿Se ofrece «Enviar al reloj»? Lo decide quien la pinta (lo pasado no se manda). */
+  alReloj?: boolean;
   /** ¿Tiene intervals.icu conectado? Decide si «Sin datos del reloj» lleva «Cómo grabarlo». */
   conIntervals?: boolean;
   /** Con lesión abierta, el dolor ya apuntado (o `null`); `undefined` = no se pide. */
@@ -229,11 +240,17 @@ export function AssignmentCard({
   const tituloEsLaDisciplina =
     expectedMeta != null &&
     a.title.trim().toLocaleLowerCase("es") === expectedMeta.label.toLocaleLowerCase("es");
+  // Pendiente (nada hecho con lo que comparar): la meta en UNA línea.
+  const conHecho = primary != null || a.sin_datos_del_reloj;
+  const meta = [
+    a.planned?.duration_s ? formatDuration(a.planned.duration_s) : null,
+    a.planned?.distance_m ? formatDistance(a.planned.distance_m, a.discipline_code) : null,
+  ].filter((x): x is string => x != null && x !== "—");
   const conFeedback =
     a.athlete_rpe != null || Boolean(a.athlete_feeling) || Boolean(a.athlete_feedback);
 
   return (
-    <Card className="p-0">
+    <Card className={cn("p-0", styles.tarjeta)} data-disciplina={discipline ?? undefined}>
       <div className="p-4 sm:p-5">
         {/* Icono + disciplina en su color · el chip de estado. */}
         <div className="flex items-center justify-between gap-3">
@@ -259,7 +276,15 @@ export function AssignmentCard({
 
         {a.sin_datos_del_reloj && <SinDatosDelReloj conIntervals={conIntervals} className="mt-1" />}
 
-        {/* Plan → hecho: lo hecho en tinta, lo planificado en gris. */}
+        {/* Pendiente: «53 min · 3100 m». Hecha: plan → hecho, lo hecho en
+            tinta y lo planificado en gris. */}
+        {!conHecho ? (
+          meta.length > 0 ? (
+            <p className="mt-1.5 text-[length:var(--fs-4-5)] text-[color:var(--color-fg-subtle)]">
+              {meta.join(" · ")}
+            </p>
+          ) : null
+        ) : (
         <dl className="mt-3 flex flex-col gap-1 text-[length:var(--fs-4-5)]">
           <MetricRow
             label="Tiempo"
@@ -282,6 +307,7 @@ export function AssignmentCard({
             format={(n) => formatHR(n ?? null)}
           />
         </dl>
+        )}
 
         {a.structure && (
           <div className="mt-4">
@@ -330,9 +356,10 @@ export function AssignmentCard({
 
         {/* Acciones de estado. Sin confirmación al acertar: el chip de estado
             de la tarjeta ya cambia al revalidar. El fallo sí avisa. */}
+        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
         <AssignmentActionForm
           action={updateAssignmentStatus}
-          className="mt-3 flex flex-wrap gap-1.5"
+          className="flex flex-wrap gap-1.5"
         >
           <input type="hidden" name="id" value={a.id} />
           {a.status !== "completed" && (
@@ -340,7 +367,7 @@ export function AssignmentCard({
               type="submit"
               name="status"
               value="completed"
-              variant="success"
+              variant="brand"
               size="sm"
               formAware
             >
@@ -376,6 +403,10 @@ export function AssignmentCard({
             </Button>
           )}
         </AssignmentActionForm>
+        {alReloj && a.status === "planned" && (
+          <EnviarAlReloj desde={a.scheduled_date} ariaLabel={`Enviar «${a.title}» al reloj`} />
+        )}
+        </div>
 
         {/* Feedback. Sin el triángulo nativo de <details>: el chevron del
             sistema, que gira al abrir. */}

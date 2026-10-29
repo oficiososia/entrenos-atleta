@@ -31,7 +31,7 @@ import { getPmcForecastForAthlete } from "@/lib/actividades/cached-queries";
 import { currentAthleteIdOrNull } from "@/lib/auth";
 import { CalendarLoadError } from "@/components/calendario/calendar-load-error";
 import { fechaCorta, rangoCorto } from "@/components/calendario/dias";
-import { Semanas } from "@/components/calendario/semanas";
+import { Mes } from "@/components/calendario/mes";
 import { VistaSemana } from "@/components/calendario/vista-semana";
 import { MONTH_NAMES, pad2 } from "@/components/calendario/labels";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -49,9 +49,10 @@ import styles from "@/components/calendario/calendario.module.css";
  *  · SEMANA (por defecto): «Semana 44» y su rango, la tarjeta de volumen con
  *    la barra apilada por disciplina y la lista de los siete días
  *    (`components/calendario/vista-semana.tsx`).
- *  · MES: el calendario EN SEMANAS, con el formato del calendario del atleta
- *    de entrenos-online —lista de semanas plegables en el móvil, fila de ocho
- *    columnas desde 1024 px— (`components/calendario/semanas.tsx`).
+ *  · MES: un calendario de mes de verdad —rejilla de siete columnas, puntos
+ *    por deporte en el móvil y fichas desde 768 px, con la columna de la
+ *    semana a la izquierda y el total del mes al pie—
+ *    (`components/calendario/mes.tsx`).
  *
  * ── QUÉ SE LEE ─────────────────────────────────────────────────────────────
  *  · Siempre semanas ENTERAS (del lunes al domingo): una semana a caballo
@@ -59,7 +60,8 @@ import styles from "@/components/calendario/calendario.module.css";
  *  · El PMC (real hasta hoy + la previsión de lo puesto) da el TSS hecho de
  *    cada día y la forma del domingo. Si no se puede leer, el resumen dice «—»
  *    en esas cifras; el resto de la pantalla no depende de él.
- *  · Las dos vistas resumen con la MISMA `resumenDeLaSemana`.
+ *  · Las dos vistas resumen con la MISMA `resumenDeLaSemana` (la semana y,
+ *    en Mes, cada semana y el mes entero).
  *
  * ── ERROR ≠ VACÍO ──────────────────────────────────────────────────────────
  * Se llama a `fetchCalendarMonthOrThrow`, no a la variante tolerante: esa
@@ -331,7 +333,7 @@ async function PantallaMes({
         <CalendarLoadError detail={failure ?? undefined} monthLabel={monthLabel} />
       ) : (
         <>
-          <Semanas
+          <Mes
             rows={semanas}
             monthPrefix={monthPrefix}
             days={data.days}

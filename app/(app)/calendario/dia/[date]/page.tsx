@@ -6,7 +6,6 @@ import { fetchMyAssignments } from "@/lib/athlete/queries";
 import { AssignmentCard } from "@/components/assignment-card";
 import { leerIntegraciones } from "@/lib/integraciones/leer";
 import { sinNingunaConexion } from "@/lib/integraciones/pasos";
-import { BotonMandarAMiReloj } from "@/components/intervals-icu/boton-mandar-a-mi-reloj";
 import { ActivityCard } from "@/components/actividades/activity-card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Icon } from "@/components/ui/icon";
@@ -55,6 +54,7 @@ export default async function DayPage({
 }) {
   const { date } = await params;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) notFound();
+  const hoy = todayIso();
 
   const supabase = await createClient();
   const athleteId = await currentAthleteIdOrNull();
@@ -73,7 +73,7 @@ export default async function DayPage({
     // Con lesión abierta, el feedback pide el dolor. Si la lectura falla, aquí
     // solo se pierde ese campo (la tarjeta «Tu lesión», que lo dice, está en inicio).
     athleteId
-      ? leerMiLesion(supabase, athleteId, todayIso()).catch((e: unknown): MiLesionLeida => {
+      ? leerMiLesion(supabase, athleteId, hoy).catch((e: unknown): MiLesionLeida => {
           console.error("[calendario.dia] lesión", e);
           return { estado: "error", error: String(e) };
         })
@@ -117,7 +117,7 @@ export default async function DayPage({
         Calendario
       </Link>
       <h1 className="mb-5 text-[length:var(--fs-8)] leading-tight font-bold tracking-[-0.025em] text-[color:var(--color-fg)]">
-        {tituloDelDia(date, todayIso())}
+        {tituloDelDia(date, hoy)}
       </h1>
 
       {dayAssignments.length === 0 && loose.length === 0 ? (
@@ -131,8 +131,6 @@ export default async function DayPage({
             <section>
               {/* El título del día ya lo dice: el rótulo, solo para el lector de pantalla. */}
               <h2 className="sr-only">Entrenos del día</h2>
-              {/* Al reloj solo lo que está por venir: un día pasado no se entrena. */}
-              {date >= todayIso() && <BotonMandarAMiReloj desde={date} hasta={date} className="mb-3" />}
               {/* `display: contents` (la clase `contents`) hace desaparecer la
                   CAJA del <ul> sin desaparecer el <ul>: los <li> pasan a ser
                   casillas de la rejilla del `<Deck>` —cosa que un envoltorio
@@ -149,6 +147,8 @@ export default async function DayPage({
                         dolor={dolor ? (dolor[a.id] ?? null) : undefined}
                         lesionesDelDolor={lesionesDelDolor}
                         conIntervals={conIntervals}
+                        // Al reloj solo lo que está por venir: un día pasado no se entrena.
+                        alReloj={date >= hoy}
                       />
                     </li>
                   ))}

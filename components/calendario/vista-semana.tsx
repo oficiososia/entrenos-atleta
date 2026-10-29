@@ -6,9 +6,11 @@ import {
   type ResumenDeLaSemana,
 } from "@/lib/athlete/semana-del-calendario";
 
+import { EnviarAlReloj } from "@/components/intervals-icu/enviar-al-reloj";
+
 import { DISCIPLINE_LABEL, Dia, fechaCorta } from "./dias";
 import { WEEKDAYS } from "./labels";
-import { FilaDeResumen, LaForma } from "./semanas";
+import { FilaDeResumen, LaForma } from "./resumen";
 import styles from "./semanas.module.css";
 
 /**
@@ -19,9 +21,9 @@ import styles from "./semanas.module.css";
  *      disciplina —cada tramo, lo hecho en ese deporte; el resto del carril, lo
  *      que falta del plan—, con su leyenda. Debajo, en pequeño, el TSS hecho /
  *      planificado y la forma del domingo (CTL · ATL · TSB), que son las mismas
- *      cifras de la columna «Semana» de la vista Mes.
- *   2. La lista de los siete días (`dias.tsx`, el mismo renglón que la vista
- *      Mes), con la fila de hoy en `--color-hoy-fila`.
+ *      piezas del resumen que el total de la vista Mes (`resumen.tsx`).
+ *      Y, si queda algo por hacer, «Enviar la semana al reloj» (`EnviarAlReloj`).
+ *   2. La lista de los siete días (`dias.tsx`), con la fila de hoy en `--color-hoy-fila`.
  *
  * Todas las cifras salen de `resumenDeLaSemana` (puro): las de texto de sus
  * filas y las de la barra de su `volumen`, que son las mismas sumas sin pasar a
@@ -33,7 +35,26 @@ import styles from "./semanas.module.css";
 
 type Deporte = keyof typeof DISCIPLINE_LABEL;
 
-function Volumen({ r }: { r: ResumenDeLaSemana }) {
+/**
+ * Lo que queda de la semana para el reloj: de hoy (o del lunes, si aún no ha
+ * empezado) al domingo, si en esos días queda algún entreno por hacer. Lo
+ * pasado no se manda. `null` = no hay nada que ofrecer.
+ */
+function rangoParaElReloj(
+  dias: string[],
+  days: ReadonlyMap<string, CalendarDay>,
+  hoy: string,
+): { desde: string; hasta: string } | null {
+  const domingo = dias[6];
+  if (domingo < hoy) return null;
+  const desde = dias[0] > hoy ? dias[0] : hoy;
+  const quedan = dias.some(
+    (d) => d >= desde && (days.get(d)?.assignments ?? []).some((a) => a.status === "planned"),
+  );
+  return quedan ? { desde, hasta: domingo } : null;
+}
+
+function Volumen({ r, alReloj }: { r: ResumenDeLaSemana; alReloj: { desde: string; hasta: string } | null }) {
   const { plan, hecho, deportes, hechoSinDeporte } = r.volumen;
   const empezada = hecho != null;
   const hechoS = hecho ?? 0;
@@ -127,6 +148,16 @@ function Volumen({ r }: { r: ResumenDeLaSemana }) {
           {r.forma ? <LaForma forma={r.forma} /> : null}
         </div>
       ) : null}
+      {/* La semana entera al reloj (lo de un día va en la tarjeta de su entreno). */}
+      {alReloj ? (
+        <EnviarAlReloj
+          desde={alReloj.desde}
+          hasta={alReloj.hasta}
+          texto="Enviar la semana al reloj"
+          ariaLabel={`Enviar al reloj los entrenos del ${fechaCorta(alReloj.desde)} al ${fechaCorta(alReloj.hasta)}`}
+          className={styles.volumenReloj}
+        />
+      ) : null}
     </section>
   );
 }
@@ -151,7 +182,7 @@ export function VistaSemana({
       data-lunes={dias[0]}
       data-tour={enCurso ? "calendario-semana-actual" : undefined}
     >
-      <Volumen r={resumen} />
+      <Volumen r={resumen} alReloj={rangoParaElReloj(dias, days, todayIso)} />
       <ol className={styles.listaDias}>
         {dias.map((date, i) => (
           <Dia

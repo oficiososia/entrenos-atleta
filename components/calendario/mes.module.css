@@ -1,0 +1,433 @@
+/**
+ * mes.module.css — la vista Mes del calendario (`mes.tsx`): la rejilla de
+ * siete columnas, sus casillas y el total del mes.
+ *
+ * Las reglas de la casa, como en `semanas.module.css`: ningún color a mano
+ * (todo de `globals.css`), sin sombras ni degradados, el foco lo pone la regla
+ * única de `globals.css`. Una excepción, dicha aquí: la rejilla RECORTA
+ * (`overflow: hidden`, para que las esquinas de las casillas no se salgan del
+ * radio), así que el anillo de foco de la casilla va POR DENTRO
+ * (`outline-offset: -2px`) en vez de 2px por fuera, que se cortaría.
+ *
+ * LAS LÍNEAS. Entre casillas hay 1 px de `--color-border-subtle`: es el fondo
+ * de la rejilla asomando por un `gap: 1px` (como la «Cifra clave» del handoff),
+ * no un borde por casilla, que se sumaría a 2 px entre vecinas.
+ *
+ * MÓVIL PRIMERO. Base: siete columnas, cabecera de iniciales, casilla con el
+ * número, los puntos y la raya del estado. Desde 768 px: la columna de la
+ * semana a la izquierda y las fichas en vez de los puntos.
+ */
+
+/* El color de cada deporte, una vez: lo leen puntos y fichas. */
+.mes [data-disciplina="natacion"] {
+  --disc: var(--discipline-natacion);
+}
+
+.mes [data-disciplina="ciclismo"] {
+  --disc: var(--discipline-ciclismo);
+}
+
+.mes [data-disciplina="carrera"] {
+  --disc: var(--discipline-carrera);
+}
+
+.mes {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* ─────────────────────────────────────────────────────────────  La rejilla */
+.rejilla {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-border-subtle);
+}
+
+.cabecera {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  background: var(--color-surface);
+  font-size: var(--fs-1);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-fg-subtle);
+}
+
+.cabeceraSemana {
+  display: none;
+}
+
+.cabeceraDias {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.cabeceraDias > span {
+  padding: 8px 0;
+  text-align: center;
+}
+
+.abreviatura {
+  display: none;
+}
+
+.semanas {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.semana {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* En el móvil la semana no tiene columna: el total va al pie. */
+.semanaCol {
+  display: none;
+}
+
+.dias {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.celdaItem {
+  display: flex;
+  min-width: 0;
+}
+
+/* ──────────────────────────────────────────────────────────────  La casilla */
+.celda {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 60px;
+  padding: 6px 2px 10px;
+  background: var(--color-surface);
+  color: inherit;
+  text-decoration: none;
+  transition: background-color 0.15s ease;
+}
+
+.celda:hover {
+  background: var(--color-surface-2);
+}
+
+.celda:focus-visible {
+  outline-offset: -2px;
+}
+
+/* Los días de los meses de al lado: en gris y sobre el papel del fondo. */
+.celda[data-fuera] {
+  background: var(--color-bg);
+}
+
+.celda[data-fuera] .numero {
+  font-weight: 500;
+  color: var(--color-fg-subtle);
+}
+
+.celda[data-fuera] .puntos,
+.celda[data-fuera] .fichas,
+.celda[data-fuera] .raya {
+  opacity: 0.55;
+}
+
+.numero {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  font-size: var(--fs-3);
+  font-weight: 600;
+  line-height: 1;
+  color: var(--color-fg);
+}
+
+/* Hoy: el número sobre un círculo Noche (en oscuro se invierte solo). */
+.celda[data-hoy] .numero {
+  background: var(--color-brand-solid);
+  color: var(--color-brand-fg);
+  font-weight: 700;
+}
+
+/* Móvil: un punto por entreno en su deporte; hueco si no está hecho. */
+.puntos {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 3px;
+  max-width: 100%;
+}
+
+.punto {
+  width: 7px;
+  height: 7px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: var(--disc, var(--color-fg-subtle));
+}
+
+.punto[data-hueco] {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--disc, var(--color-fg-subtle));
+}
+
+.mas {
+  font-size: var(--fs-1);
+  font-weight: 600;
+  line-height: 7px;
+  color: var(--color-fg-subtle);
+}
+
+/* Móvil: la raya del estado del día, al pie de la casilla. */
+.raya {
+  position: absolute;
+  right: 22%;
+  bottom: 4px;
+  left: 22%;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--estado);
+}
+
+/* Las fichas, solo con sitio. */
+.fichas {
+  display: none;
+}
+
+/* ──────────────────────────────────────────────────────────  El total del mes */
+.total {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+}
+
+.totalCifra {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin: 0;
+}
+
+.totalNombre {
+  font-size: var(--fs-4);
+  font-weight: 600;
+  color: var(--color-fg);
+}
+
+.totalHecho {
+  font-size: var(--fs-6);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--color-fg);
+}
+
+.totalSesiones {
+  margin: -6px 0 0;
+  font-size: var(--fs-3);
+  color: var(--color-fg-subtle);
+}
+
+.hecho {
+  font-weight: 600;
+  color: var(--color-fg);
+}
+
+.plan {
+  color: var(--color-fg-subtle);
+}
+
+/* ═══════════════════════════════════════════════════  Desde 768: con fichas */
+@media (min-width: 768px) {
+  .rejilla {
+    --col-semana: 5.25rem;
+  }
+
+  .cabecera {
+    grid-template-columns: var(--col-semana) minmax(0, 1fr);
+  }
+
+  .cabeceraSemana {
+    display: block;
+    padding: 8px 10px;
+  }
+
+  .cabeceraDias > span {
+    padding: 8px 8px;
+    text-align: left;
+  }
+
+  .inicial {
+    display: none;
+  }
+
+  .abreviatura {
+    display: inline;
+  }
+
+  .semana {
+    grid-template-columns: var(--col-semana) minmax(0, 1fr);
+    gap: 1px;
+  }
+
+  /* «S40» y debajo «6:40 / 8:30». */
+  .semanaCol {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 8px 10px;
+    background: var(--color-surface);
+  }
+
+  .semanaNumero {
+    font-size: var(--fs-3);
+    font-weight: 600;
+    color: var(--color-fg-subtle);
+  }
+
+  .semana[data-en-curso] .semanaNumero {
+    font-weight: 700;
+    color: var(--color-fg);
+  }
+
+  .semanaHoras {
+    font-size: var(--fs-2);
+    white-space: nowrap;
+  }
+
+  .celda {
+    align-items: stretch;
+    gap: 6px;
+    min-height: 7.5rem;
+    padding: 6px;
+  }
+
+  .numero {
+    width: 24px;
+    height: 24px;
+    margin-left: -1px;
+  }
+
+  .puntos,
+  .raya {
+    display: none;
+  }
+
+  .fichas {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  /* La ficha: barrita del deporte a la izquierda, sobre su tinte. */
+  .ficha {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+    padding: 4px 6px 4px 8px;
+    border-radius: var(--radius-sm, 4px);
+    background: light-dark(
+      color-mix(in oklab, var(--disc, var(--color-fg-subtle)) 9%, var(--color-surface)),
+      color-mix(in oklab, var(--disc, var(--color-fg-subtle)) 14%, var(--color-surface))
+    );
+    box-shadow: inset 3px 0 0 var(--disc, var(--color-fg-subtle));
+  }
+
+  /* Lo que no estaba prescrito: sin tinte, solo la barrita. */
+  .ficha[data-suelta] {
+    background: transparent;
+  }
+
+  .fichaNombre {
+    overflow: hidden;
+    font-size: var(--fs-2);
+    font-weight: 600;
+    line-height: 1.3;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    color: var(--color-fg);
+  }
+
+  .fichaPie {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+  }
+
+  .fichaDuracion {
+    font-size: var(--fs-2);
+    color: var(--color-fg-muted);
+  }
+
+  .fichaEstado {
+    width: 6px;
+    height: 6px;
+    flex-shrink: 0;
+    margin-left: auto;
+    border-radius: 999px;
+    background: var(--estado);
+  }
+
+  .fichaEstado[data-pendiente] {
+    background: transparent;
+    box-shadow: inset 0 0 0 1.5px var(--estado);
+  }
+
+  .masFichas {
+    padding-left: 8px;
+    font-size: var(--fs-2);
+    font-weight: 600;
+    color: var(--color-fg-subtle);
+  }
+
+  .total {
+    padding: 16px 18px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .rejilla {
+    --col-semana: 6.5rem;
+  }
+
+  .celda {
+    min-height: 8.5rem;
+    padding: 8px;
+  }
+
+  .semanaHoras {
+    font-size: var(--fs-3);
+  }
+}

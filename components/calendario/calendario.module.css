@@ -8,7 +8,7 @@
  *  3. Ningún color a mano: todo sale de los tokens de `globals.css`.
  *
  * ── Regla 3: el color de estado es un GRÁFICO, no un adorno ───────────────
- * El color del punto de estado (leyenda y fichas de `semanas.tsx`) dice en qué
+ * El color del punto de estado (fichas de `dias.tsx` y de `mes.tsx`) dice en qué
  * estado está el entreno: WCAG 1.4.11 le exige 3:1 contra el fondo. Medido con aritmética
  * sRGB (el canvas devuelve 21:1 falso cuando Chromium rechaza el color), los
  * tokens que usa el prototipo NO pasan en tema claro:
