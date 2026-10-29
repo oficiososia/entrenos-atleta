@@ -212,7 +212,8 @@
 
 /* ──────────────────────────────────────────────────  Cabecera de sección */
 /**
- * La misma cabecera para «Esta semana», «Toda la semana» y «Carga · 28 días»:
+ * La misma cabecera para las secciones del panel («Esta semana», «Tu forma»,
+ * «Tu próxima carrera»):
  * título en `--fs-5` FUERA de la caja y, a la derecha, el dato o el enlace.
  * Antes cada bloque se titulaba distinto (un título dentro de la tarjeta, un
  * rótulo en versalitas fuera, otro dentro): tres jerarquías para lo mismo.
@@ -264,113 +265,6 @@
 
 .sectionLink:hover {
   color: var(--color-fg);
-}
-
-/* ─────────────────────────────────────────────────────────  Esta semana */
-.weekCount {
-  font-size: var(--fs-3);
-  font-weight: 600;
-  white-space: nowrap;
-  color: var(--color-fg);
-}
-
-.weekCount span {
-  font-weight: 400;
-  color: var(--color-fg-subtle);
-}
-
-/**
- * Lo que va bajo las cifras de la semana (que pinta `CifrasClave`): la carga
- * contra el objetivo y la tira de sesiones, en su propia caja con el mismo
- * marco que las cifras.
- */
-.semanaCarga {
-  margin-top: 8px;
-  padding: 11px 14px 12px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-xl);
-  background: var(--color-surface);
-}
-
-.tssLabel {
-  font-size: var(--fs-3);
-  color: var(--color-fg-subtle);
-}
-
-/* «≈»: el número incluye lo planificado de entrenos sin datos del reloj. */
-.segunPlan {
-  margin-right: 1px;
-  font-weight: 400;
-  color: var(--color-fg-subtle);
-}
-
-/* Flechas de tendencia. El verde/rojo crudos son colores de RELLENO; como
- * grafismo sobre la superficie hay que usar la variante de texto. */
-.trendUp,
-.trendDown {
-  display: inline-flex;
-  vertical-align: middle;
-  margin-left: 5px;
-}
-.trendUp {
-  color: var(--color-success-text);
-}
-.trendDown {
-  color: var(--color-danger-text);
-}
-
-.tssLine {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: var(--fs-3);
-  color: var(--color-fg);
-}
-
-.tssLine b {
-  font-size: var(--fs-4);
-  font-weight: 600;
-}
-
-.tssDe,
-.tssPct {
-  color: var(--color-fg-muted);
-}
-
-.tssTrack {
-  margin-top: 8px;
-  height: 4px;
-  background: var(--color-border-subtle);
-  border-radius: 1px;
-  overflow: hidden;
-}
-
-.tssFill {
-  display: block;
-  height: 100%;
-  border-radius: 1px;
-  background: var(--color-brand);
-  transition: width 400ms ease-out;
-}
-
-.segments {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  height: 4px;
-}
-
-/* La tira de sesiones bajo la barra de carga, con su aire; sola, sin él. */
-.tssTrack + .segments {
-  margin-top: 6px;
-}
-
-/* 4px y casi rectos (eran 8px y píldora): una regla de datos, no un botón. */
-.segment {
-  flex: 1;
-  height: 4px;
-  border-radius: 1px;
 }
 
 /* ──────────────────────────────────────────────────────────  Tira de días */
@@ -539,8 +433,15 @@
  */
 .hero {
   padding: 18px;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
+  /* El tinte de su deporte (29-oct): un 7 % del color sobre la superficie en
+   * claro y un 12 % en oscuro, con el borde al 25 %. `--disc` es
+   * `disciplineColor()`: sin deporte (la fuerza) cae en la tinta apagada y la
+   * tarjeta queda en gris cálido. */
+  background: light-dark(
+    color-mix(in srgb, var(--disc, var(--color-surface)) 7%, var(--color-surface)),
+    color-mix(in srgb, var(--disc, var(--color-surface)) 12%, var(--color-surface))
+  );
+  border: 1px solid color-mix(in srgb, var(--disc, var(--color-border)) 25%, var(--color-border));
   border-radius: var(--radius-xl);
 }
 
@@ -582,9 +483,12 @@
   text-wrap: pretty;
 }
 
-/** «60 min · 11,2 km · 74 TSS». */
+/** «60 min · 11,2 km · 74 TSS», en UNA línea. */
 .heroMeta {
   margin: -8px 0 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: var(--fs-4-5);
   color: var(--color-fg-subtle);
 }
@@ -741,92 +645,6 @@
   line-height: 1.45;
   color: var(--color-fg-muted);
   text-wrap: pretty;
-}
-
-/* ─────────────────────────────────────────────────────────  Resto semana */
-/* «Toda la semana» es UNA lista con filetes (rediseño premium), no seis
- * tarjetas con borde, sombra y filete de color a la izquierda. El estado de
- * cumplimiento ya lo dice la etiqueta de cada fila; el filete lo repetía. */
-.list {
-  display: flex;
-  flex-direction: column;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-xl);
-  background: var(--color-surface);
-  overflow: hidden;
-}
-
-.list > * + * {
-  border-top: 1px solid var(--color-border-subtle);
-}
-
-.row {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  width: 100%;
-  min-height: 60px;
-  padding: 12px 14px;
-  text-align: left;
-  border: 0;
-  background: transparent;
-  font-family: inherit;
-  text-decoration: none;
-  color: inherit;
-  cursor: pointer;
-  transition: background-color 150ms;
-}
-
-.row:hover,
-.row:active {
-  background: var(--color-surface-2);
-}
-
-.rowMain {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.rowTitle {
-  font-size: var(--fs-4);
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  color: var(--color-fg);
-}
-
-.rowMeta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-  align-items: center;
-}
-
-.rowWhen {
-  font-size: var(--fs-1);
-  font-weight: 500;
-  color: var(--color-fg-subtle);
-}
-
-.rowSide {
-  flex-shrink: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 3px;
-}
-
-.rowDur {
-  font-size: var(--fs-3);
-  font-weight: 600;
-  color: var(--color-fg);
-}
-
-.rowDist {
-  font-size: var(--fs-1);
-  color: var(--color-fg-subtle);
 }
 
 /* ────────────────────────────────────────────────────  Día de descanso */
@@ -1190,39 +1008,6 @@
   cursor: progress;
 }
 
-/* ──────────────────────────────────────────────────────────────  Mini PMC */
-/**
- * La gráfica de carga de 28 días. El diseño nuevo no le dio sitio (la tendrá
- * la pestaña «Analítica»), pero funciona y es dato real, así que se queda al
- * final de la pantalla en vez de desaparecer sin avisar.
- */
-.pmcCard {
-  padding: 14px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-xl);
-  background: var(--color-surface);
-}
-
-/**
- * Envoltorio del dibujo, no de la tarjeta. En móvil no hace absolutamente
- * nada (`none` es el valor por defecto de `max-width`) y de 640 para arriba le
- * pone el techo de 760px que el contrato exige a toda gráfica. La declaración
- * inocua está aquí a propósito: sin bloque base, el nombre de clase podría
- * desaparecer al minificar. Ver el bloque de anchos al final del fichero.
- */
-.pmcChart {
-  max-width: none;
-}
-
-/**
- * La sección entera (cabecera + tarjeta). Es ella la que lleva el techo de
- * 760px desde 640 —ver el bloque de anchos—, para que el título y el enlace
- * no se vayan más allá del borde de la tarjeta que encabezan.
- */
-.pmcSection {
-  min-width: 0;
-}
-
 /* ──────────────────────────────────────────────────────────────  Esqueleto */
 /**
  * Silueta del esqueleto = silueta de la pantalla. Las medidas están copiadas
@@ -1403,7 +1188,7 @@
   /**
    * `<MainAside>` separa sus dos mitades con 12px por defecto (el `gap-3` que
    * usan las otras once rutas). «Hoy» respira a 14px desde que existe, y esa
-   * costura —la que hay entre el bloque en foco y «Toda la semana»— es una de
+   * costura —la que hay entre la columna principal y la del panel— es una de
    * las que la captura de 390px compara. Dos píxeles bastan para que el diff
    * salga rojo.
    */
@@ -1413,39 +1198,6 @@
 }
 
 @media (min-width: 640px) {
-  /**
-   * LA REGLA QUE SALVA LAS GRÁFICAS, aplicada a mano en los sitios donde hace
-   * falta, y desde 640 y no desde 1024 porque el problema empieza antes de lo
-   * que parece: a 834px de ventana `<Page>` deja 786px de contenido, ya por
-   * encima del techo de 760.
-   *
-   * La mini-PMC es el caso feo (`pmc-chart.tsx`, viewBox de 720 y
-   * `preserveAspectRatio="none"`): al ensancharla NO crece en proporción, se
-   * DEFORMA solo en horizontal. El tope se le pone al envoltorio y no a la
-   * tarjeta: así la tarjeta sigue llenando su columna y lo único que se
-   * planta a 760 es el dibujo. (El perfil de la sesión ya no lo necesita:
-   * desde Nexo son barras flex, no un SVG estirado.)
-   *
-   * `.pmcSection` SE SUMA AQUÍ (fallo nº5 del 28-ago; era `.pmcCard` hasta
-   * que el título salió de la tarjeta el 26-oct) — Y ESTE SÍ VA EN LA
-   * TARJETA ENTERA, NO SOLO EN EL DIBUJO
-   * ─────────────────────────────────────────────────────────────────
-   * Cuando `assignments.length > 0`, `.pmcSection` vive DENTRO del `<MainAside>`
-   * (la mitad acompañante, ~371px a 1440), así que este tope es un no-op ahí:
-   * la columna ya es más estrecha que 760. Pero cuando el atleta NO tiene
-   * ningún entreno esa semana, `page.tsx` pinta `<HoyEmpty>` seguido de esta
-   * MISMA tarjeta colgando SUELTA bajo `<Page>` —sin `<Deck>` ni
-   * `<MainAside>` de por medio—, y ahí medía 1136px con el dibujo ya capado a
-   * 760: 376px de tarjeta en blanco a la derecha, dos tercios vacíos. Por eso
-   * el tope va en la SECTION (`.pmcSection`) y no solo en `.pmcChart`: para que
-   * el borde y el fondo de la tarjeta se ajusten al dibujo que contienen en
-   * vez de sobrarles un tercio de sí mismos.
-   */
-  .pmcChart,
-  .pmcSection {
-    max-width: var(--layout-chart-max);
-  }
-
   /**
    * La tira de días deja de ser un carrusel.
    *
@@ -1516,8 +1268,9 @@
   }
 
   /**
-   * En escritorio la pantalla se parte en dos: el entreno del día manda en la
-   * columna de 2fr y la semana acompaña en la de 1fr. La composición y el
+   * En escritorio la pantalla se parte en dos: el entreno del día y la
+   * semana mandan en la columna de 2fr; la forma y la carrera acompañan en la
+   * de 1fr. La composición y el
    * porqué del reparto están escritos en `hoy-screen.tsx`, que es donde se
    * decide; aquí solo queda el aire entre las piezas de cada columna, que
    * sube de 14 a 16px para acompañar al de la propia rejilla (24px). No es
@@ -1526,41 +1279,6 @@
    */
   .col {
     gap: 16px;
-  }
-
-  /**
-   * Las filas de «Toda la semana» pasan a vivir en la columna estrecha (232px
-   * a 1024 de ventana, 371px a 1440), y ahí el reparto de móvil —icono,
-   * título y duración en UNA línea— asfixia al título: con la duración y la
-   * distancia comiéndose 48px por la derecha quedan 103px para el nombre del
-   * entreno, que se parte en cuatro líneas.
-   *
-   * Se resuelve dando la vuelta al problema que tenía el escritorio ANTES:
-   * allí título y duración estaban a 1100px de distancia y el ojo tenía que
-   * cruzar la pantalla para emparejarlos; aquí la duración BAJA a su propia
-   * línea, alineada a la derecha justo debajo. El emparejamiento pasa a ser
-   * vertical y de dos centímetros.
-   *
-   * El `calc(100% - 43px)` no es un número mágico: son los 32px del icono de
-   * disciplina más los 11px de `gap` de la fila. Con eso, icono y bloque
-   * principal suman exactamente el 100% y no queda ni un píxel para que la
-   * duración se cuele en la primera línea.
-   */
-  .row {
-    flex-wrap: wrap;
-    row-gap: 4px;
-  }
-
-  .rowMain {
-    flex-basis: calc(100% - 43px);
-  }
-
-  .rowSide {
-    flex-basis: 100%;
-    flex-direction: row;
-    align-items: baseline;
-    justify-content: flex-end;
-    gap: 8px;
   }
 }
 
@@ -1887,22 +1605,6 @@
 }
 
 /**
- * «Tu semana» es acceso solo por debajo de 1024: en escritorio la semana ya
- * está a la vista en la columna de la derecha (`.soloEscritorio`).
- */
-@media (min-width: 1024px) {
-  .soloMovil {
-    display: none;
-  }
-}
-
-@media (max-width: 1023.98px) {
-  .soloEscritorio {
-    display: none;
-  }
-}
-
-/**
  * «Descargar app» al pie de la rejilla: un terciario de una línea, con el
  * texto a ras de los accesos (el relleno del botón sale hacia fuera).
  */
@@ -1918,4 +1620,246 @@
 
 .accesoAncho .accesoDetalle {
   white-space: normal;
+}
+
+/* ────────────────────────────────────────────────────────────────  Panel */
+/**
+ * EL PANEL de «Hoy» (29-oct-2026): «Esta semana», «Tu forma» y «Tu próxima
+ * carrera». Mismo marco que todo lo demás —superficie, borde 1 px, radio 10,
+ * sin sombra— y la cabecera de sección de siempre (`.sectionHead`).
+ */
+
+/* Mientras llega la semana o la forma: el hueco con su alto, sin saltos. */
+.panelEsperando {
+  height: 236px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+}
+
+.panelFallo {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+  font-size: var(--fs-4);
+  color: var(--color-fg-muted);
+}
+
+/* «↑ 5 en 7 días»: sin color, subir no es bueno ni malo en las tres cifras. */
+.tendencia {
+  white-space: nowrap;
+  color: var(--color-fg-subtle);
+}
+
+/* ── Esta semana */
+.semana {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+}
+
+.semanaPanel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Semana sin nada: una línea, sin selector ni barras vacías. */
+.semanaVacia {
+  margin: 0;
+  font-size: var(--fs-4);
+  color: var(--color-fg-subtle);
+}
+
+/* «6:40 de 8:30 h»: lo hecho a 28/700, lo planificado en apagado. */
+.semanaCifra {
+  margin: 0;
+  line-height: 1.1;
+}
+
+.semanaHecho {
+  font-size: var(--fs-8);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--color-fg);
+}
+
+.semanaDe {
+  font-size: var(--fs-4-5);
+  color: var(--color-fg-subtle);
+}
+
+/* Una barra por día: planificado de fondo en gris, hecho encima en tinta. */
+.barras {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.barraDia {
+  min-width: 0;
+}
+
+.barraEnlace {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--touch);
+  padding: 4px 0 2px;
+  border-radius: var(--radius-md, 6px);
+  text-decoration: none;
+  color: var(--color-fg-subtle);
+  transition: background-color 150ms;
+}
+
+.barraEnlace:hover {
+  background: var(--color-surface-2);
+}
+
+.barraCarril {
+  position: relative;
+  display: block;
+  width: 60%;
+  max-width: 28px;
+  height: 72px;
+}
+
+.barraPlan,
+.barraHecho {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  min-height: 2px;
+  border-radius: 2px 2px 0 0;
+}
+
+.barraPlan {
+  background: var(--color-border);
+}
+
+.barraHecho {
+  left: 18%;
+  right: 18%;
+  background: var(--color-fg);
+}
+
+.barraLetra {
+  font-size: var(--fs-2);
+  font-weight: 500;
+}
+
+.barraEnlace[data-hoy] .barraLetra {
+  font-weight: 700;
+  color: var(--color-fg);
+}
+
+/* La fila del cumplimiento: punto de estado + cifra + rótulo. */
+.cumplimiento {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 0;
+  padding: 12px 0 0;
+  border-top: 1px solid var(--color-border-subtle);
+  list-style: none;
+  font-size: var(--fs-3);
+  color: var(--color-fg-subtle);
+}
+
+.cumplimientoItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.cumplimientoItem b {
+  font-weight: 700;
+  color: var(--color-fg);
+}
+
+.cumplimientoPunto {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+}
+
+/* ── Tu próxima carrera */
+.carrera {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+  text-decoration: none;
+  color: var(--color-fg);
+  transition: background-color 150ms;
+}
+
+.carrera:hover {
+  background: var(--color-bg);
+}
+
+.carreraCuenta {
+  font-size: var(--fs-7);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.carreraFila {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.carreraNombre {
+  overflow: hidden;
+  font-size: var(--fs-5);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.carreraMeta {
+  font-size: var(--fs-3);
+  color: var(--color-fg-subtle);
+}
+
+/* Sin carrera: una línea, no una tarjeta vacía. */
+.sinCarrera {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0 2px;
+  font-size: var(--fs-4);
+  color: var(--color-fg-subtle);
+}
+
+.sinCarreraEnlace {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch);
+  font-weight: 600;
+  text-decoration: none;
+  color: var(--color-fg-muted);
+}
+
+.sinCarreraEnlace:hover {
+  color: var(--color-fg);
 }

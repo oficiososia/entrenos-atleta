@@ -2,19 +2,12 @@ import "server-only";
 
 import {
   WEEKDAY_SHORT,
-  complianceColorVar,
   dayNum,
   monthName,
   relativeDay,
   weekIsosOf,
   weekLoad,
-  weekRangeLabel,
-  weekTrend,
-  weekdayIndex,
   weekdayLongFromIso,
-  weeklySummary,
-  estaHecha,
-  type Trend,
 } from "@/lib/athlete/agenda";
 import type { AthleteAssignment } from "@/lib/athlete/queries";
 import type { CurrentMicrocycleTarget } from "@/lib/athlete/microcycle";
@@ -24,22 +17,17 @@ import { formatDistance, formatDuration } from "@/lib/actividades/format";
 import { DISCIPLINE_META } from "@/lib/actividades/discipline";
 
 import { ritmoObjetivoDeSesion } from "./ajuste-calor";
-import {
-  COMPLIANCE_LABEL,
-  type DayCell,
-  type HeroView,
-  type HoyView,
-  type ListItem,
-  type WeekKpi,
-} from "./types";
+import type { DayCell, HeroView, HoyView, ListItem } from "./types";
 
 /**
  * Vista de la pantalla «Hoy»: traduce lo que YA calculan `lib/athlete/*` a
  * datos planos que puede consumir un componente de cliente.
  *
  * Aquí NO se calcula nada de entreno. Cada número sale de una función que ya
- * existía —`weeklySummary`, `weekTrend`, `weekLoad`, `complianceColorVar`,
- * `weekRangeLabel`— y lo único que se hace es darle formato y nombre. La
+ * existía —`weekLoad`, `relativeDay`…— y lo único que se hace es darle formato
+ * y nombre. Las cifras de la semana (hecho de planificado, cumplimiento) ya no
+ * salen de aquí desde el 29-oct: son del panel, con las cuentas del calendario
+ * (`lib/athlete/panel-de-hoy.ts`). La
  * frontera existe porque `lib/athlete/agenda.ts` es `server-only` y la
  * pantalla necesita estado (abrir la hoja, marcar hecho): el servidor calcula,
  * el cliente pinta.
@@ -66,13 +54,6 @@ function stripDuration(seconds: number): string {
   const h = Math.floor(total / 3600);
   const m = Math.floor((total % 3600) / 60);
   return `${h}:${String(m).padStart(2, "0")}`;
-}
-
-/** "Hoy" · "Ayer" · "Lun 3 ago" */
-function whenLabel(iso: string, todayIso: string): string {
-  const rel = relativeDay(iso, todayIso);
-  if (rel) return rel;
-  return `${WEEKDAY_SHORT[weekdayIndex(iso)]} ${dayNum(iso)} ${monthName(iso)}`;
 }
 
 /** «Martes, 28 de octubre». El ISO es un día civil: se formatea en UTC para no correrlo. */
@@ -122,13 +103,8 @@ function metaLabelOf(a: AthleteAssignment): string {
   return partes.join(" · ");
 }
 
-function trendOf(t: Trend): Trend | null {
-  return t;
-}
-
 export function buildHoyView({
   assignments,
-  previousWeek,
   micro,
   todayIso,
   focusIso,
@@ -137,8 +113,6 @@ export function buildHoyView({
 }: {
   /** La semana en curso, tal cual la devuelve `fetchMyAssignments`. */
   assignments: AthleteAssignment[];
-  /** La semana anterior. `null` → sin flechas de tendencia. */
-  previousWeek: AthleteAssignment[] | null;
   micro: CurrentMicrocycleTarget | null;
   todayIso: string;
   /**
@@ -154,18 +128,6 @@ export function buildHoyView({
 }): HoyView {
   const week = weekIsosOf(todayIso);
   const focus = focusIso ?? todayIso;
-  const summary = weeklySummary(assignments, week);
-
-  // Tendencia solo si HAY con qué comparar. Una flecha verde contra una semana
-  // vacía diría "has mejorado" cuando lo que pasa es que no hay dato.
-  const trend =
-    previousWeek && previousWeek.length > 0
-      ? weekTrend(
-          summary,
-          weeklySummary(previousWeek, weekIsosOf(previousWeek[0].scheduled_date)),
-        )
-      : null;
-
   const loads = weekLoad(assignments, week);
 
   const byDay = new Map<string, AthleteAssignment[]>();
@@ -246,85 +208,18 @@ export function buildHoyView({
       }
     : null;
 
-  // El resto de la semana, de lo más reciente a lo más lejano: lo de ayer
-  // interesa más que lo del lunes.
+  // El resto de la semana (lo que «Mandar a mi reloj» cuenta como «lo que
+  // queda»), de lo más reciente a lo más lejano.
   const rest: ListItem[] = assignments
     .filter((a) => a.id !== heroA?.id)
     .slice()
     .sort((a, b) => b.scheduled_date.localeCompare(a.scheduled_date))
-    .map((a) => ({
-      id: a.id,
-      title: a.title,
-      whenLabel: whenLabel(a.scheduled_date, todayIso),
-      durationLabel: formatDuration(a.planned?.duration_s || null),
-      distanceLabel: a.planned?.distance_m
-        ? formatDistance(a.planned.distance_m)
-        : "",
-      discipline: a.discipline_code,
-      accent: complianceColorVar(a.compliance.kind),
-      complianceKind: a.compliance.kind,
-      compliancePct: a.compliance.pct,
-      needsFeedback:
-        a.status === "completed" &&
-        a.athlete_rpe == null &&
-        !a.athlete_feeling &&
-        !a.athlete_feedback,
-      iso: a.scheduled_date,
-    }));
-
-  const kpis: WeekKpi[] = [
-    {
-      key: "entrenos",
-      value: String(summary.count),
-      suffix: summary.count === 1 ? " entreno" : " entrenos",
-      trend: trend ? trendOf(trend.entrenos) : null,
-    },
-    {
-      key: "tiempo",
-      // «0s» no se lee; y lo hecho se entiende mejor contra lo planificado.
-      value: summary.time_s > 0 ? formatDuration(summary.time_s) : "0 min",
-      suffix: summary.planned_time_s > 0 ? ` de ${formatDuration(summary.planned_time_s)}` : "",
-      trend: trend ? trendOf(trend.time) : null,
-      segunPlan: summary.segun_plan > 0,
-    },
-    {
-      key: "desnivel",
-      value: `${Math.round(summary.elev_m).toLocaleString("es-ES")} m`,
-      suffix: "",
-      trend: trend ? trendOf(trend.elev) : null,
-    },
-    {
-      key: "tss",
-      value: `${summary.tss} TSS`,
-      suffix: "",
-      trend: trend ? trendOf(trend.tss) : null,
-      segunPlan: summary.segun_plan > 0,
-    },
-  ];
+    .map((a) => ({ id: a.id, title: a.title, iso: a.scheduled_date }));
 
   return {
     phaseLabel: micro?.mesocycleLabel ?? null,
     fechaLarga: fechaLarga(todayIso),
-    weekRange: weekRangeLabel(week),
-    doneCount: assignments.filter(estaHecha).length,
-    weekCount: assignments.length,
-    kpis,
-    targetTss: micro?.targetTss ?? null,
-    actualTss: summary.tss,
-    actualTssSegunPlan: summary.segun_plan > 0,
     conIntervals,
-    tssPct:
-      micro?.targetTss && micro.targetTss > 0
-        ? Math.round((summary.tss / micro.targetTss) * 100)
-        : null,
-    segments: assignments
-      .slice()
-      .sort((a, b) => a.scheduled_date.localeCompare(b.scheduled_date))
-      .map((a) => ({
-        id: a.id,
-        color: complianceColorVar(a.compliance.kind),
-        label: `${a.title} · ${COMPLIANCE_LABEL[a.compliance.kind]}`,
-      })),
     days,
     hero,
     rest,

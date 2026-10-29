@@ -1,6 +1,4 @@
 import { Suspense } from "react";
-import Link from "next/link";
-import { ChevronRight, TrendingUp } from "lucide-react";
 import { unstable_rethrow } from "next/navigation";
 
 import {
@@ -10,13 +8,16 @@ import {
 import { requireAthlete, type Athlete } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { hayQuePedirleDiasYHoras, leerPertenenciaAGrupo } from "@/lib/athlete/dias-horas-del-grupo";
-import { getAthletePMC } from "@/lib/actividades/metrics-sql";
-import { PmcChart } from "@/components/actividades/pmc-chart";
+import { getPmcForecastForAthlete } from "@/lib/actividades/cached-queries";
+import { fetchCalendarMonthOrThrow } from "@/lib/athlete/calendar";
+import { lecturaDeFormaDelPmc } from "@/lib/athlete/semana-del-calendario";
+import { formaConTendencia, proximaCarrera, semanaDelPanel } from "@/lib/athlete/panel-de-hoy";
 import {
   isoOfUtc,
   parseIso,
   todayIso as computeTodayIso,
   weekIsosOf,
+  weekRangeLabel,
 } from "@/lib/athlete/agenda";
 import { fetchCurrentMicrocycleTarget } from "@/lib/athlete/microcycle";
 import {
@@ -25,7 +26,7 @@ import {
 } from "@/lib/athlete/goal-events";
 import { getAthleteZones } from "@/lib/athlete/zones-queries";
 import { exigenciaPrincipal, type Exigencia } from "@/lib/rutas/exigencia";
-import { Page } from "@/components/layout/layouts";
+import { MainAside, Page } from "@/components/layout/layouts";
 import { CabeceraDeHoy } from "@/components/hoy/cabecera-de-hoy";
 import { NotaDelEntrenadorVista } from "@/components/hoy/nota-del-entrenador";
 import { leerNotaDelEntrenador } from "@/lib/athlete/nota-del-entrenador-queries";
@@ -35,7 +36,9 @@ import { leerIntegraciones } from "@/lib/integraciones/leer";
 import { sinNingunaConexion } from "@/lib/integraciones/pasos";
 import { BannerDondeEntrenar } from "@/components/hoy/banner-donde-entrenar";
 import { buildHoyView, fechaLarga } from "@/components/hoy/view-model";
-import { HoyScreen } from "@/components/hoy/hoy-screen";
+import { HoyScreen, type PanelDelServidor } from "@/components/hoy/hoy-screen";
+import { TuForma, TuProximaCarrera } from "@/components/hoy/panel";
+import { EstaSemana } from "@/components/hoy/panel-semana";
 import { AccesoConHoja, Accesos, CLASE_ACCESO_ANCHO } from "@/components/hoy/accesos";
 import { Icon } from "@/components/ui/icon";
 import type { NotaDelEntrenador } from "@/lib/athlete/nota-del-entrenador";
@@ -131,6 +134,7 @@ async function HoyContent({ filterDate }: { filterDate: string | null }) {
   }
 
   const { assignments, previousWeek, micro, goalEvents, lesion } = loaded;
+  const panel = panelDeHoy(athlete.id, weekIsos, todayIso, goalEvents);
 
   // Un `?day=` fuera de la semana en curso no tiene celda en la tira: se
   // ignora y manda hoy. Para mirar un día cualquiera está /calendario/dia/…
@@ -140,7 +144,6 @@ async function HoyContent({ filterDate }: { filterDate: string | null }) {
 
   const view = buildHoyView({
     assignments,
-    previousWeek,
     micro,
     todayIso,
     focusIso,
@@ -153,19 +156,14 @@ async function HoyContent({ filterDate }: { filterDate: string | null }) {
   const nota = leerNotaDelEntrenador(athlete.id, athlete.coach_id, view.hero?.id ?? null);
 
   // Los accesos que salen del servidor (la rejilla bajo la sesión, ver
-  // components/hoy/accesos.tsx). Hasta el 28-oct cada uno era una tarjeta
-  // apilada y «Hoy» había que bajarla para verlo todo.
+  // components/hoy/accesos.tsx): solo lo que NO es contenido del panel. La
+  // semana y la carga, que fueron accesos el 28-oct, están a la vista.
   const accesos = {
     lesion: (
       <AccesoLesion
         lectura={lesion}
         mananas={mananasDeAyer(lesion, [...previousWeek, ...assignments], todayIso)}
       />
-    ),
-    carga: (
-      <Suspense fallback={<span className={styles.acceso} aria-hidden />}>
-        <MiniPmcSection athleteId={athlete.id} />
-      </Suspense>
     ),
     nota: <AccesoNota nota={await nota} />,
     descargar: <DescargarApp variante="enlace" className={styles.descargar} />,
@@ -191,18 +189,31 @@ async function HoyContent({ filterDate }: { filterDate: string | null }) {
       />
 
       {assignments.length === 0 ? (
-        <>
-          <HoyEmpty todayIso={todayIso} />
-          <Accesos>
-            {accesos.lesion}
-            {accesos.carga}
-            {accesos.nota}
-          </Accesos>
-          {accesos.descargar}
-        </>
+        // Sin entrenos esta semana, el mismo panel con el vacío en el sitio
+        // de la sesión: la forma y la carrera siguen siendo suyas.
+        <MainAside
+          className={styles.split}
+          aside={
+            <div className={styles.col}>
+              {panel.forma}
+              {panel.carrera}
+              {accesos.descargar}
+            </div>
+          }
+        >
+          <div className={styles.col}>
+            <HoyEmpty todayIso={todayIso} />
+            <Accesos>
+              {accesos.lesion}
+              {accesos.nota}
+            </Accesos>
+            {panel.semana}
+          </div>
+        </MainAside>
       ) : (
         <HoyScreen
           view={view}
+          panel={panel}
           accesos={{ ...accesos, dondeEntrenar: await bannerDondeEntrenar(athlete.id, view, assignments) }}
           dolor={lesion.estado === "ok" && pideDolor(lesion.tarjetas) ? dolorPorSesion(lesion.reportes) : null}
           lesionesDelDolor={lesion.estado === "ok" ? lesionesParaElDolor(lesion.tarjetas) : []}
@@ -458,15 +469,11 @@ async function loadAssignmentsWindow(range: {
 }
 
 /**
- * Una sola ventana de consulta para las DOS semanas.
- *
- * La pantalla anterior pedía ±7 días desde hoy y con eso calculaba también el
- * resumen de la semana pasada. Si hoy es miércoles, la semana pasada va de
- * hace 9 días a hace 3, así que el lunes y el martes anteriores caían fuera de
- * la ventana y las flechas de tendencia comparaban contra una semana
- * incompleta. Aquí la ventana es exactamente lunes-de-la-semana-pasada →
- * domingo-de-esta, que es lo que se pinta. No cambia ningún cálculo: cambia el
- * rango de datos que se le da a `weeklySummary`, que antes no los tenía.
+ * Una sola ventana de consulta para las DOS semanas: lunes-de-la-semana-pasada
+ * → domingo-de-esta. La semana pasada ya no pinta cifras (desde el 29-oct la
+ * semana sale de las cuentas del calendario, en el panel); se sigue leyendo
+ * porque «ayer» puede caer en ella —un lunes— y la pregunta de la mañana
+ * siguiente de la lesión necesita el título de esa sesión (`mananasDeAyer`).
  */
 async function loadHoy(athleteId: string, weekIsos: string[], hoy: string): Promise<Loaded> {
   const prevMonday = parseIso(weekIsos[0]);
@@ -499,51 +506,84 @@ async function loadHoy(athleteId: string, weekIsos: string[], hoy: string): Prom
   };
 }
 
-/* ───────────────────────────────────────────────────────────────  Mini PMC */
+/* ─────────────────────────────────────────────────────────────────  Panel */
 
 /**
- * Carga de 28 días. El diseño nuevo no le dio sitio —la tendrá la pestaña
- * «Analítica»— pero es dato real y funciona, así que se queda como el acceso
- * «Carga», con la gráfica en su hoja. Va en su propio <Suspense> porque es
- * otra consulta: que tarde no debe frenar la agenda. Sin datos, no hay acceso.
+ * El panel de «Hoy» (29-oct-2026): «Esta semana», «Tu forma» y «Tu próxima
+ * carrera». La semana y la forma leen el calendario y el PMC, cada una en su
+ * `<Suspense>`: que tarden no frena la sesión de hoy. Las dos piden el MISMO
+ * PMC (`getPmcForecastForAthlete` va con `React.cache`: un solo viaje), desde
+ * el día que haga falta —el lunes o hace siete días, lo que caiga antes, para
+ * la tendencia— hasta el domingo (la previsión de lo que queda).
  */
-async function MiniPmcSection({ athleteId }: { athleteId: string }) {
-  const supabase = await createClient();
-  // 28 días a la vista. El cálculo arranca SIEMPRE `PMC_ARRANQUE_DIAS` atrás
-  // (lib/actividades/metrics.ts): el CTL de hoy no depende de cuánto se pinte y es
-  // el mismo número que ve su entrenador (mismo fichero en las dos apps).
-  const pmcPoints = await getAthletePMC(supabase, athleteId, 28);
-  if (pmcPoints.length === 0) return null;
-
-  return (
-    <AccesoConHoja titulo="Carga" icono={<TrendingUp />} etiqueta="Carga" detalle="Últimos 28 días">
-      <section className={styles.pmcSection} aria-labelledby="hoy-carga">
-        <div className={styles.sectionHead}>
-          <h2 id="hoy-carga" className={styles.sectionTitle}>
-            Carga
-            <span className={styles.sectionSub}>28 días</span>
-          </h2>
-          <Link href="/actividades" className={styles.sectionLink}>
-            PMC completa
-            <ChevronRight className="size-3.5" aria-hidden />
-          </Link>
-        </div>
-        <div className={styles.pmcCard}>
-          {/* El envoltorio existe SOLO para ponerle techo al dibujo. `pmc-chart`
-              es un SVG con `viewBox` de 720 y `preserveAspectRatio="none"`, o sea
-              que al ensancharlo no escala: se ESTIRA en horizontal y solo en
-              horizontal — letras al doble de ancho, trazos verticales al doble de
-              grosor. Medido antes del rediseño, a 1440px de ventana esta gráfica
-              recibía 1168px, 1,6× el techo de 760 que el contrato le pone a
-              cualquier gráfica. El tope va aquí y no en `.pmcCard` para que la
-              tarjeta siga llenando su columna y lo único que se plante sea el
-              dibujo. Ver `.pmcChart` en hoy.module.css. */}
-          <div className={styles.pmcChart}>
-            <PmcChart points={pmcPoints} variant="mini" />
-          </div>
-        </div>
-      </section>
-    </AccesoConHoja>
-  );
+function panelDeHoy(
+  athleteId: string,
+  semana: string[],
+  hoy: string,
+  eventos: Loaded["goalEvents"],
+): PanelDelServidor {
+  const historico = Math.max(7, diasEntre(semana[0], hoy)) + 1;
+  const futuro = Math.max(0, diasEntre(hoy, semana[6]));
+  const pmc = () => getPmcForecastForAthlete(athleteId, historico, futuro);
+  const { siguiente, proximas } = proximaCarrera(eventos, hoy);
+  return {
+    semana: (
+      <Suspense fallback={<div className={styles.panelEsperando} aria-hidden />}>
+        <SemanaDelPanel semana={semana} hoy={hoy} pmc={pmc} />
+      </Suspense>
+    ),
+    forma: (
+      <Suspense fallback={<div className={styles.panelEsperando} aria-hidden />}>
+        <FormaDelPanel pmc={pmc} />
+      </Suspense>
+    ),
+    carrera: <TuProximaCarrera siguiente={siguiente} proximas={proximas} hoy={hoy} />,
+  };
 }
 
+function diasEntre(desde: string, hasta: string): number {
+  return Math.round((Date.parse(`${hasta}T00:00:00Z`) - Date.parse(`${desde}T00:00:00Z`)) / 86_400_000);
+}
+
+type LeerPmc = () => ReturnType<typeof getPmcForecastForAthlete>;
+
+/** «Tu forma». Un fallo de lectura se dice; sin carga todavía, la sección no sale. */
+async function FormaDelPanel({ pmc }: { pmc: LeerPmc }) {
+  const p = await pmc().catch((e: unknown) => {
+    unstable_rethrow(e);
+    console.error("[HoyPage] forma", e);
+    return null;
+  });
+  if (!p || (p.estado === "error" && p.historical.length === 0)) return <TuForma lectura={{ estado: "error" }} />;
+  return <TuForma lectura={{ estado: "ok", forma: formaConTendencia(p.historical) }} />;
+}
+
+/**
+ * «Esta semana», con las cuentas del calendario: su lectura de la semana
+ * (`fetchCalendarMonthOrThrow` con el rango lunes-domingo) y el PMC para el
+ * TSS hecho. Si el calendario no se puede leer, se dice; sin PMC solo el TSS
+ * hecho queda en «—».
+ */
+async function SemanaDelPanel({ semana, hoy, pmc }: { semana: string[]; hoy: string; pmc: LeerPmc }) {
+  const [y, m] = semana[0].split("-").map(Number);
+  const [cal, forma] = await Promise.all([
+    fetchCalendarMonthOrThrow(y, m, { first: semana[0], last: semana[6] }).catch((e: unknown) => {
+      unstable_rethrow(e);
+      console.error("[HoyPage] semana", e);
+      return null;
+    }),
+    pmc().then(lecturaDeFormaDelPmc, (e: unknown) => {
+      unstable_rethrow(e);
+      console.error("[HoyPage] PMC de la semana", e);
+      return { estado: "error" as const };
+    }),
+  ]);
+  if (!cal) {
+    return (
+      <p role="alert" className={styles.panelFallo}>
+        No se ha podido leer tu semana.
+      </p>
+    );
+  }
+  return <EstaSemana semana={semanaDelPanel(semana, cal.days, hoy, forma)} rango={weekRangeLabel(semana)} />;
+}

@@ -36,6 +36,21 @@ export interface PuntoDeForma {
   tsb: number;
 }
 
+/**
+ * El PMC (real + previsión, `getPmcForecastForAthlete`) como lectura por día.
+ * Un PMC que falló y no trae nada real es `error`, nunca un PMC vacío.
+ */
+export function lecturaDeFormaDelPmc(pmc: {
+  estado: string;
+  historical: ReadonlyArray<{ date: string } & PuntoDeForma>;
+  forecast: ReadonlyArray<{ date: string } & PuntoDeForma>;
+}): LecturaDeForma {
+  if (pmc.estado === "error" && pmc.historical.length === 0) return { estado: "error" };
+  const porDia = new Map<string, PuntoDeForma>();
+  for (const p of [...pmc.historical, ...pmc.forecast]) porDia.set(p.date, p);
+  return { estado: "ok", porDia };
+}
+
 /** El PMC de las fechas que se ven (real hasta hoy + previsión), o su fallo. */
 export type LecturaDeForma =
   | { estado: "ok"; porDia: ReadonlyMap<string, PuntoDeForma> }
@@ -77,6 +92,14 @@ export interface ResumenDeLaSemana {
   filas: FilaDelResumen[];
   /** Las mismas sumas de duración que las filas, EN SEGUNDOS: las que dibuja la barra apilada. */
   volumen: VolumenDeLaSemana;
+  /**
+   * La distancia de los tres deportes sumada, EN METROS, y el TSS: las mismas
+   * sumas que las filas, sin pasar a texto (las barras por día del panel de
+   * «Hoy»). `hecho` es `null` en una semana que aún no ha empezado; el TSS
+   * hecho, también si el PMC no se pudo leer.
+   */
+  distancia: { plan: number; hecho: number | null };
+  tss: { plan: number; hecho: number | null };
 }
 
 /**
@@ -298,5 +321,17 @@ export function resumenDeLaSemana(
     hechoSinDeporte: futura ? 0 : Math.max(0, hechoTotal.valor - hechoConDeporte),
   };
 
-  return { numero: semanaIso(lunes), sesiones, hechas, forma: laForma, filas, volumen };
+  const metrosDe = (c: Record<DisciplineCode, Columna>) =>
+    DEPORTES.reduce((t, d) => t + c[d].metros.valor, 0);
+
+  return {
+    numero: semanaIso(lunes),
+    sesiones,
+    hechas,
+    forma: laForma,
+    filas,
+    volumen,
+    distancia: { plan: metrosDe(plan), hecho: futura ? null : metrosDe(hecho) },
+    tss: { plan: planTss.valor, hecho: futura ? null : tssHecho },
+  };
 }

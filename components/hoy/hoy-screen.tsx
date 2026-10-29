@@ -4,14 +4,7 @@ import type { LesionParaElDolor } from "@/lib/lesiones/dolor-del-atleta";
 import { IconoDeSensacion } from "@/components/hoy/icono-de-sensacion";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import {
-  Activity,
-  Moon,
-  RotateCcw,
-  SkipForward,
-  TrendingDown,
-  TrendingUp,
-} from "lucide-react";
+import { Moon, RotateCcw, SkipForward } from "lucide-react";
 import { Icon } from "@/components/ui/icon";
 
 // Desde `ui/toast`, NO desde `ui/app-shell`: importarlo de app-shell arrastra
@@ -21,7 +14,6 @@ import { Icon } from "@/components/ui/icon";
 import { useToast } from "@/components/ui/toast";
 import { Sheet } from "@/components/ui/sheet";
 import { Badge } from "@/components/ui/badge";
-import { CifraClave, CifrasClave } from "@/components/ui/cifra-clave";
 import { MainAside } from "@/components/layout/layouts";
 import { SportIcon } from "@/components/icons/sport";
 import { AssignmentActionForm } from "@/components/agenda/assignment-action-form";
@@ -29,22 +21,15 @@ import { SinDatosDelReloj } from "@/components/agenda/sin-datos-del-reloj";
 import { updateAssignmentStatus } from "@/app/(app)/actions";
 import { disciplineColor } from "@/lib/design/tokens";
 import { cn } from "@/lib/utils";
-import type { AthleteAssignment } from "@/lib/athlete/queries";
 
-import { AccesoConHoja, Accesos } from "./accesos";
+import { Accesos } from "./accesos";
 import { AjusteCalorBanner } from "./ajuste-calor-banner";
 import { esSesionContinua } from "./ajuste-calor";
 import { FeedbackSheet, type FeedbackTarget } from "./feedback-sheet";
 import { MandarAMiRelojHoy } from "./mandar-a-mi-reloj-hoy";
 import { PerfilDeZonas } from "./perfil-de-zonas-vista";
 import { opcionesParaMandar } from "./mandar-a-mi-reloj";
-import {
-  COMPLIANCE_LABEL,
-  type HeroView,
-  type HoyView,
-  type ListItem,
-  type WeekKpi,
-} from "./types";
+import type { HeroView, HoyView } from "./types";
 import styles from "./hoy.module.css";
 
 /**
@@ -65,27 +50,6 @@ import styles from "./hoy.module.css";
  * a su vez solo llama a funciones que ya existían en `lib/athlete/*`.
  */
 
-/** El rótulo de cada cifra de la semana (la cifra ya trae su unidad). */
-const KPI_LABEL: Record<WeekKpi["key"], string> = {
-  entrenos: "Entrenos",
-  tiempo: "Tiempo",
-  desnivel: "Desnivel",
-  tss: "Carga",
-};
-
-const COMPLIANCE_TONE: Record<
-  AthleteAssignment["compliance"]["kind"],
-  "success" | "warning" | "offrange" | "danger" | "info" | "default"
-> = {
-  ok: "success",
-  partial: "warning",
-  off: "offrange",
-  missed: "danger",
-  "sin-dato": "default",
-  pending: "default",
-  unplanned: "info",
-};
-
 const FEELING_LABEL: Record<string, string> = {
   very_bad: "Muy mal",
   bad: "Mal",
@@ -93,6 +57,20 @@ const FEELING_LABEL: Record<string, string> = {
   good: "Bien",
   very_good: "Muy bien",
 };
+
+/**
+ * EL PANEL (29-oct-2026, «compárala con TrainingPeaks»): las secciones que se
+ * leen debajo de la sesión. Llegan hechas del servidor, cada una en su
+ * `<Suspense>` (leen el calendario y el PMC: que tarden no frena la sesión).
+ */
+export interface PanelDelServidor {
+  /** «Esta semana»: hecho de planificado, barras por día y cumplimiento. */
+  semana?: React.ReactNode;
+  /** «Tu forma»: CTL · ATL · TSB con su tendencia de 7 días. */
+  forma?: React.ReactNode;
+  /** «Tu próxima carrera». */
+  carrera?: React.ReactNode;
+}
 
 /**
  * Los accesos que se construyen en el SERVIDOR (necesitan datos que no viajan
@@ -103,8 +81,6 @@ export interface AccesosDelServidor {
   lesion?: React.ReactNode;
   /** «Dónde entrenar hoy». Solo si la sesión en foco está por hacer. */
   dondeEntrenar?: React.ReactNode;
-  /** «Carga» (la mini-PMC de 28 días), en su hoja. */
-  carga?: React.ReactNode;
   /** «Nota de tu entrenador», en su hoja. */
   nota?: React.ReactNode;
   /** «Descargar app», mientras no esté instalada: un enlace al pie, fuera de la rejilla. */
@@ -114,12 +90,15 @@ export interface AccesosDelServidor {
 export function HoyScreen({
   view,
   accesos = {},
+  panel = {},
   dolor = null,
   lesionesDelDolor = [],
 }: {
   view: HoyView;
   /** Los accesos de la rejilla que llegan hechos del servidor. */
   accesos?: AccesosDelServidor;
+  /** Las secciones del panel, hechas en el servidor. */
+  panel?: PanelDelServidor;
   /**
    * Con una lesión abierta, la hoja pide el «Dolor 0-10»: el ya apuntado por
    * sesión. `null` = sin lesión (o sin la migración): la hoja no lo pide.
@@ -141,10 +120,11 @@ export function HoyScreen({
 
   /**
    * LA MITAD QUE MANDA. La tira de siete días —que es el selector—, el entreno
-   * del día y, debajo, la REJILLA DE ACCESOS: lo que hasta el 28-oct eran
-   * tarjetas apiladas (lesión, reloj, dónde entrenar, semana, carga, nota,
-   * descargar) ahora son botones que abren cada cosa, para que la primera
-   * pantalla quepa sin bajar a 390×844 (pedido del atleta). Ver `accesos.tsx`.
+   * del día, los accesos que NO son contenido del panel (la lesión, el reloj,
+   * dónde entrenar, la nota) y «Esta semana». El 28-oct «Hoy» era solo botones
+   * para caber sin bajar; el 29-oct el atleta pidió lo contrario en contenido
+   * («súper pobre, compárala con TrainingPeaks»): ahora es su PANEL y se baja.
+   * Lo que antes eran los accesos «Tu semana» y «Carga» está a la vista.
    */
   const principal = (
     <div className={styles.col}>
@@ -179,6 +159,7 @@ export function HoyScreen({
         )}
 
       <Accesos>
+        {/* La lesión primero y a todo el ancho: es lo que no puede hacer hoy. */}
         {accesos.lesion}
         {/* UN «Mandar a mi reloj»: abre una hoja con el día en foco y lo que
             queda de semana (ver mandar-a-mi-reloj.ts). */}
@@ -186,74 +167,33 @@ export function HoyScreen({
         {/* Primero QUÉ toca, después DÓNDE; y solo si está por hacer. Llega
             hecho del servidor: decidir si ofrecer tramos necesita las zonas. */}
         {view.hero && !view.hero.done && accesos.dondeEntrenar}
-        {/* En escritorio la semana está a la vista en la columna derecha. */}
-        <AccesoConHoja
-          className={styles.soloMovil}
-          tour="hoy-semana"
-          titulo="Tu semana"
-          icono={<Icon name="calendario" />}
-          etiqueta="Tu semana"
-          detalle={`${view.doneCount}/${view.weekCount} hechos`}
-        >
-          <WeekCard view={view} />
-          <RestOfWeek items={view.rest} />
-        </AccesoConHoja>
-        {accesos.carga}
         {accesos.nota}
       </Accesos>
-      {accesos.descargar}
+
+      {panel.semana}
     </div>
   );
 
   /**
-   * LA MITAD QUE ACOMPAÑA, solo en escritorio: «Esta semana» (el resumen) y
-   * «Toda la semana» —la lista con el cumplimiento de cada sesión—. Por debajo
-   * de 1024 son el acceso «Tu semana».
+   * LA MITAD QUE ACOMPAÑA: tu forma y tu próxima carrera. En escritorio, la
+   * columna de la derecha; por debajo de 1024, `<MainAside>` la pone debajo,
+   * y «Descargar app» cierra la pantalla.
    */
   const acompanante = (
-    <div className={cn(styles.col, styles.soloEscritorio)}>
-      <WeekCard view={view} />
-      <RestOfWeek items={view.rest} />
+    <div className={styles.col}>
+      {panel.forma}
+      {panel.carrera}
+      {accesos.descargar}
     </div>
   );
 
   return (
     <>
-      {/**
-       * ESCRITORIO: dos columnas, 2fr para el entreno y 1fr para la semana.
-       *
-       * Por qué el reparto es este y no el otro, que es la pregunta obvia:
-       * `<MainAside>` pinta SIEMPRE la mitad principal antes que la
-       * acompañante, a los tres anchos, porque es una rejilla de una sola
-       * columna por debajo de 1024. Meter «Esta semana» y la tira de días en
-       * la mitad acompañante —que es donde mejor caerían, con celdas de ~48px
-       * en vez de ~101px— los mandaría DEBAJO del entreno a 390px, y el
-       * contrato pide que la captura de móvil salga idéntica a la línea base.
-       * Así que el corte se hace en el único sitio donde el orden de lectura
-       * de móvil se conserva intacto: todo lo que ya iba antes del hero se
-       * queda con él en la columna ancha, y lo que iba después pasa a la
-       * estrecha.
-       *
-       * Lo que se gana igual: el entreno del día deja de compartir 1168px con
-       * una lista de filas de 60px y la lista deja de obligar al ojo a cruzar
-       * la pantalla. Desde el 28-oct la columna estrecha solo existe en
-       * escritorio; por debajo de 1024 la semana es el acceso «Tu semana».
-       *
-       * Y si no hay acompañante, no hay `<MainAside>`: una semana sin ninguna
-       * sesión que listar dejaría una columna vacía de 371px, y un
-       * `<MainAside>` sin acompañante es un div (PRIMITIVAS §1). En ese caso
-       * la pantalla vuelve al flujo de siempre.
-       */}
-      {view.rest.length > 0 ? (
-        <MainAside className={styles.split} aside={acompanante}>
-          {principal}
-        </MainAside>
-      ) : (
-        <>
-          {principal}
-          {acompanante}
-        </>
-      )}
+      {/* Dos columnas en escritorio (2fr la sesión y la semana, 1fr la forma y
+          la carrera); una en móvil, en ese orden. */}
+      <MainAside className={styles.split} aside={acompanante}>
+        {principal}
+      </MainAside>
 
       <Sheet open={sheetFor != null} onClose={close} label="Cómo fue el entreno">
         {sheetFor ? (
@@ -270,107 +210,6 @@ export function HoyScreen({
         ) : null}
       </Sheet>
     </>
-  );
-}
-
-/* ─────────────────────────────────────────────────────────  Esta semana */
-
-/**
- * «Esta semana»: el título con lo hecho a la derecha y, debajo, UNA rejilla de
- * cifras con filetes —dos por fila en el móvil, las cuatro en fila en tablet—
- * en vez de una línea de iconos con números. La carga contra el objetivo y la
- * tira de sesiones cierran la misma rejilla a todo el ancho: nada de tarjetas
- * dentro de la tarjeta.
- */
-function WeekCard({ view }: { view: HoyView }) {
-  const conCarga = view.targetTss != null;
-  return (
-    <section aria-label="Resumen de la semana" data-tour="hoy-semana">
-      <div className={styles.sectionHead}>
-        <h2 className={styles.sectionTitle}>
-          Esta semana
-          <span className={styles.sectionSub}>{view.weekRange}</span>
-        </h2>
-        <span className={`${styles.weekCount}`}>
-          {view.doneCount}
-          <span>/{view.weekCount} hechos</span>
-        </span>
-      </div>
-
-      {/* Las cuatro cifras con la «cifra clave» compartida (`components/ui/
-          cifra-clave.tsx`), la misma de las actividades: un solo sitio parte
-          número y unidad. El «≈» (incluye lo planificado de entrenos sin datos
-          del reloj) va pegado al número; lo planificado y la flecha de
-          tendencia, en el detalle. */}
-      <CifrasClave aria-label="Cifras de la semana">
-        {view.kpis.map((k) => {
-          const sub = k.key !== "entrenos" ? k.suffix.trim() : "";
-          const detalle =
-            sub || k.trend === "up" || k.trend === "down" ? (
-              <>
-                {sub}
-                {k.trend === "up" && (
-                  <span className={styles.trendUp}>
-                    <TrendingUp className="size-3.5" aria-label="sube respecto a la semana pasada" />
-                  </span>
-                )}
-                {k.trend === "down" && (
-                  <span className={styles.trendDown}>
-                    <TrendingDown className="size-3.5" aria-label="baja respecto a la semana pasada" />
-                  </span>
-                )}
-              </>
-            ) : undefined;
-          return (
-            <CifraClave
-              key={k.key}
-              etiqueta={KPI_LABEL[k.key]}
-              valor={`${k.segunPlan ? "≈" : ""}${k.value}`}
-              detalle={detalle}
-            />
-          );
-        })}
-      </CifrasClave>
-
-      {(conCarga || view.segments.length > 0) && (
-        <div className={styles.semanaCarga}>
-          {conCarga && (
-            <>
-              <div className={styles.tssLine}>
-                <span className={styles.tssLabel}>Carga objetivo</span>
-                <span>
-                  <b>
-                    {view.actualTssSegunPlan ? <span className={styles.segunPlan}>≈</span> : null}
-                    {view.actualTss}
-                  </b>
-                  <span className={styles.tssDe}> / {view.targetTss} TSS</span>
-                  {view.tssPct != null && <span className={styles.tssPct}> · {view.tssPct}%</span>}
-                </span>
-              </div>
-              <div className={styles.tssTrack}>
-                <span
-                  className={styles.tssFill}
-                  style={{ width: `${Math.min(view.tssPct ?? 0, 100)}%` }}
-                />
-              </div>
-            </>
-          )}
-
-          {view.segments.length > 0 && (
-            <div className={styles.segments} aria-hidden>
-              {view.segments.map((s) => (
-                <span
-                  key={s.id}
-                  className={styles.segment}
-                  style={{ background: s.color }}
-                  title={s.label}
-                />
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-    </section>
   );
 }
 
@@ -449,38 +288,6 @@ function DayStrip({ view }: { view: HoyView }) {
 }
 
 /* ────────────────────────────────────────────────────────────────  Hero */
-
-/** El icono de la disciplina, SUELTO y en su color (un dato). `size` es la caja. */
-function SportTile({
-  discipline,
-  size = 28,
-}: {
-  discipline: AthleteAssignment["discipline_code"];
-  size?: number;
-}) {
-  const color = disciplineColor(discipline);
-  const icono = size * 0.64;
-  return (
-    <span
-      aria-hidden
-      style={{
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        flexShrink: 0,
-        width: size,
-        height: size,
-        color,
-      }}
-    >
-      {discipline ? (
-        <SportIcon discipline={discipline} size={icono} />
-      ) : (
-        <Activity style={{ width: icono, height: icono }} />
-      )}
-    </span>
-  );
-}
 
 /** ¿Dicen lo mismo? Sin mayúsculas, tildes ni espacios de más. */
 function mismoTexto(a: string | null | undefined, b: string | null | undefined): boolean {
@@ -718,54 +525,5 @@ function RestDay({ view }: { view: HoyView }) {
         </p>
       </section>
     </div>
-  );
-}
-
-/* ─────────────────────────────────────────────────────────  Resto semana */
-
-function RestOfWeek({ items }: { items: ListItem[] }) {
-  if (items.length === 0) return null;
-  return (
-    <section aria-labelledby="hoy-toda-la-semana">
-      <div className={styles.sectionHead}>
-        <h2 id="hoy-toda-la-semana" className={styles.sectionTitle}>
-          Toda la semana
-        </h2>
-      </div>
-      <div className={styles.list}>
-        {items.map((a) => (
-          <Link
-            key={a.id}
-            href={`/calendario/dia/${a.iso}`}
-            className={styles.row}
-          >
-            <SportTile discipline={a.discipline} size={32} />
-            <span className={styles.rowMain}>
-              <span className={styles.rowTitle}>{a.title}</span>
-              <span className={styles.rowMeta}>
-                <span className={styles.rowWhen}>{a.whenLabel}</span>
-                <Badge tone={COMPLIANCE_TONE[a.complianceKind]}>
-                  {COMPLIANCE_LABEL[a.complianceKind]}
-                  {a.compliancePct != null
-                    ? ` · ${Math.round(a.compliancePct)}%`
-                    : ""}
-                </Badge>
-                {a.needsFeedback && <Badge tone="brand">Sin rellenar</Badge>}
-              </span>
-            </span>
-            <span className={styles.rowSide}>
-              <span className={`${styles.rowDur}`}>
-                {a.durationLabel}
-              </span>
-              {a.distanceLabel && (
-                <span className={`${styles.rowDist}`}>
-                  {a.distanceLabel}
-                </span>
-              )}
-            </span>
-          </Link>
-        ))}
-      </div>
-    </section>
   );
 }

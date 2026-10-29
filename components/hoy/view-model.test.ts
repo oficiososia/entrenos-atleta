@@ -52,7 +52,6 @@ const MICRO: CurrentMicrocycleTarget = {
 function build(over: Partial<Parameters<typeof buildHoyView>[0]> = {}) {
   return buildHoyView({
     assignments: [],
-    previousWeek: null,
     micro: null,
     todayIso: TODAY,
     ...over,
@@ -99,38 +98,10 @@ describe("buildHoyView · día en foco", () => {
   });
 });
 
-describe("buildHoyView · tarjeta de la semana", () => {
-  it("no inventa tendencia cuando no hay semana anterior", () => {
-    const view = build({
-      assignments: [assignment({ status: "completed" })],
-      previousWeek: [],
-    });
-    // Una flecha verde contra una semana vacía diría "has mejorado" cuando lo
-    // que pasa es que no hay dato.
-    expect(view.kpis.map((k) => k.trend)).toEqual([null, null, null, null]);
-  });
-
-  it("deja tssPct en null si el coach no fijó objetivo", () => {
-    expect(build({ assignments: [assignment({})] }).tssPct).toBeNull();
-    expect(build({ assignments: [assignment({})] }).targetTss).toBeNull();
-  });
-
-  it("usa el objetivo del microciclo cuando existe", () => {
-    const view = build({ assignments: [assignment({})], micro: MICRO });
-    expect(view.targetTss).toBe(400);
-    expect(view.phaseLabel).toBe("Construcción");
-    expect(view.tssPct).toBe(0);
-  });
-
-  it("cuenta hechos sobre el total de la semana", () => {
-    const view = build({
-      assignments: [
-        assignment({ id: "1", status: "completed" }),
-        assignment({ id: "2", status: "planned", scheduled_date: WEEK[6] }),
-      ],
-    });
-    expect(view.doneCount).toBe(1);
-    expect(view.weekCount).toBe(2);
+describe("buildHoyView · fase", () => {
+  it("dice la fase del microciclo en la cabecera", () => {
+    expect(build({ assignments: [assignment({})], micro: MICRO }).phaseLabel).toBe("Construcción");
+    expect(build({ assignments: [assignment({})] }).phaseLabel).toBeNull();
   });
 });
 
