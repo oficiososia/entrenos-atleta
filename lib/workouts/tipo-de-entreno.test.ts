@@ -28,7 +28,7 @@ const REALES: Caso[] = [
   ["carla 22-nov", "carrera", "70'Z1", 4200, "Rodaje"],
   // ── Ciclismo ──
   ["demo 27-oct", "ciclismo", "100'Z1", 6000, "Rodaje"],
-  ["demo 29-oct", "ciclismo", "2x(6x10\" ALL OUT)", 5160, "Rodaje con activación"],
+  ["demo 29-oct", "ciclismo", "2x(6x10\" ALL OUT)", 5160, "Series"],
   ["demo 31-oct", "ciclismo", "180'Z1", 10800, "Rodaje largo"],
   ["carla 5-oct", "ciclismo", "Bici 1h30 Z2 en llano", 5400, "Rodaje"],
   ["carla 10-oct", "ciclismo", "Rodillo 1h: 3x10' Z3 r5'", 3600, "Series"],

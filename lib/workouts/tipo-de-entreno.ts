@@ -232,8 +232,10 @@ function leerResistencia(
   const corto = (t: Tramo) =>
     (t.segundos != null && t.segundos <= P.duracionMaximaDeActivacionS) ||
     (t.metros != null && t.metros <= P.distanciaMaximaDeActivacionM);
+  // Un «all out» nunca es activación, por corto que sea: los sprints a tope son
+  // la sesión («2x(6x10" ALL OUT)» en bici = series, decidido el 29-oct).
   const deActivacion = (t: Tramo) =>
-    intenso(t) && corto(t) && (t.zona == null || t.zona >= P.zonaMinimaDeActivacion);
+    intenso(t) && corto(t) && !MAXIMO_RE.test(t.palabras) && (t.zona == null || t.zona >= P.zonaMinimaDeActivacion);
   const deSeries = (t: Tramo) =>
     intenso(t) &&
     !deActivacion(t) &&
