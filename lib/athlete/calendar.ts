@@ -17,6 +17,9 @@ import { tramoConDatos } from "@/lib/actividades/hecho-del-dia-queries";
 import { leerLibre, plannedDeLaFila, tituloPorDeporte } from "@/lib/workouts/libre";
 import {
   SELECT_DEL_TIPO_DEL_HUECO,
+  domingoDeLaSemana,
+  lunesDeLaSemana,
+  rodajesLargosDeLaSemana,
   tipoDeEntreno,
   tipoSesionDeLaFila,
   type TipoDeEntreno,
@@ -267,8 +270,12 @@ export async function fetchCalendarMonthOrThrow(
          workouts ( structure, description, workout_blocks ( disciplines ( code ) ) ),
          workout_sessions!workout_assignments_session_id_fkey ( name, disciplines ( code ) )`,
     )
-    .gte("scheduled_date", first)
-    .lte("scheduled_date", last);
+    // Semanas ENTERAS, aunque el rango sea un mes: el «Rodaje largo» es el más
+    // largo de su semana (`rodajesLargosDeLaSemana`) y una semana a caballo
+    // entre dos meses tiene que verse entera. Lo de fuera del rango solo sirve
+    // para eso: no se pinta ni se suma.
+    .gte("scheduled_date", lunesDeLaSemana(first))
+    .lte("scheduled_date", domingoDeLaSemana(last));
 
   // Las ACTIVIDADES del mes, de cualquier fuente (intervals.icu o TrainingPeaks), ya
   // fundidas: la misma sesión por las dos vías sale una vez. Sin atleta
@@ -328,7 +335,8 @@ export async function fetchCalendarMonthOrThrow(
   }
 
   // Lo hecho que la base no empareja (TrainingPeaks): mismo día y deporte, como en Hoy.
-  const crudas = (aRes.data ?? []) as unknown as RawAssignment[];
+  const deLaSemanaEntera = (aRes.data ?? []) as unknown as RawAssignment[];
+  const crudas = deLaSemanaEntera.filter((r) => r.scheduled_date >= first && r.scheduled_date <= last);
   const deporteDe = (raw: RawAssignment) => {
     const libre = !raw.workouts && !raw.workout_sessions ? leerLibre(raw) : null;
     return {
@@ -369,18 +377,14 @@ export async function fetchCalendarMonthOrThrow(
     looseByDate.set(s.fecha, (looseByDate.get(s.fecha) ?? []).filter((x) => x.id !== actividadId));
   }
 
-  for (const raw of crudas) {
-    // Un «Libre» (sin entreno ni sesión): como en Hoy, `lib/workouts/libre.ts`.
+  // El tipo de cada sesión de las semanas enteras, y luego cuál es el rodaje
+  // largo de cada semana (el más largo de su disciplina), que solo se ve así.
+  const estructuraDe = (raw: RawAssignment) =>
+    isValidStructure(raw.workouts?.structure) ? (raw.workouts!.structure as WorkoutStructure) : null;
+  const tipos = new Map<string, TipoDeEntreno | null>();
+  const paraElLargo = deLaSemanaEntera.map((raw) => {
     const { libre, discipline, esFuerza } = deporteDe(raw);
-    const title =
-      raw.workout_sessions?.name ?? libre?.title ?? tituloPorDeporte(discipline);
-    const status =
-      (raw.status as CalendarAssignmentStatus | undefined) ?? "planned";
-    const structure = isValidStructure(raw.workouts?.structure)
-      ? (raw.workouts!.structure as WorkoutStructure)
-      : null;
-    const planned = computePlannedTotals(structure) ?? plannedDeLaFila(raw);
-    const planned_tss = estimatePlannedTss(structure, discipline, SIN_UMBRALES);
+    const structure = estructuraDe(raw);
     const tipo = tipoDeEntreno({
       disciplina: discipline,
       esFuerza,
@@ -390,6 +394,23 @@ export async function fetchCalendarMonthOrThrow(
       cabecera: libre?.title ?? null,
       duracionPlanS: raw.planned_duration_s,
     });
+    tipos.set(raw.id, tipo);
+    const planned = computePlannedTotals(structure) ?? plannedDeLaFila(raw);
+    return { fecha: raw.scheduled_date, disciplina: discipline, tipo, duracionS: planned?.duration_s ?? raw.planned_duration_s };
+  });
+  for (const i of rodajesLargosDeLaSemana(paraElLargo)) tipos.set(deLaSemanaEntera[i]!.id, "Rodaje largo");
+
+  for (const raw of crudas) {
+    // Un «Libre» (sin entreno ni sesión): como en Hoy, `lib/workouts/libre.ts`.
+    const { libre, discipline } = deporteDe(raw);
+    const title =
+      raw.workout_sessions?.name ?? libre?.title ?? tituloPorDeporte(discipline);
+    const status =
+      (raw.status as CalendarAssignmentStatus | undefined) ?? "planned";
+    const structure = estructuraDe(raw);
+    const planned = computePlannedTotals(structure) ?? plannedDeLaFila(raw);
+    const planned_tss = estimatePlannedTss(structure, discipline, SIN_UMBRALES);
+    const tipo = tipos.get(raw.id) ?? null;
 
     const matched = activitiesByAssignment.get(raw.id) ?? [];
     const primary_match = matched[0] ?? null;

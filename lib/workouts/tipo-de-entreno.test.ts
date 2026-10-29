@@ -7,7 +7,14 @@
 import { describe, expect, it } from "vitest";
 
 import { parseWorkoutDescription } from "./parser";
-import { tipoDeEntreno, tipoDelEntrenador, tituloConTipo, type TipoDeEntreno } from "./tipo-de-entreno";
+import {
+  rodajesLargosDeLaSemana,
+  tipoDeEntreno,
+  tipoDelEntrenador,
+  tituloConTipo,
+  type SesionDeLaSemana,
+  type TipoDeEntreno,
+} from "./tipo-de-entreno";
 import type { DisciplineCode } from "./stringify";
 
 type Caso = [quien: string, disciplina: DisciplineCode, texto: string, duracionS: number | null, esperado: TipoDeEntreno | null];
@@ -29,12 +36,12 @@ const REALES: Caso[] = [
   // ── Ciclismo ──
   ["demo 27-oct", "ciclismo", "100'Z1", 6000, "Rodaje"],
   ["demo 29-oct", "ciclismo", "2x(6x10\" ALL OUT)", 5160, "Series"],
-  ["demo 31-oct", "ciclismo", "180'Z1", 10800, "Rodaje largo"],
+  ["demo 31-oct", "ciclismo", "180'Z1", 10800, "Rodaje"],
   ["carla 5-oct", "ciclismo", "Bici 1h30 Z2 en llano", 5400, "Rodaje"],
   ["carla 10-oct", "ciclismo", "Rodillo 1h: 3x10' Z3 r5'", 3600, "Series"],
   ["carla 7-nov", "ciclismo", "Rodaje largo 2h30 Z2 en llano", 9000, "Rodaje largo"],
   ["carla 12-nov", "ciclismo", "4x22' faciles.", 6000, "Rodaje"],
-  ["carla 14-nov", "ciclismo", "170'Z1", 10200, "Rodaje largo"],
+  ["carla 14-nov", "ciclismo", "170'Z1", 10200, "Rodaje"],
   ["demo 19-oct (catálogo)", "ciclismo", "10’PZ4/bajada; 7’ prog PZ4-PZ5/bajada; 5’PZ5/bajada; 3’PZ6/bajada; 1’all out", null, "Series"],
   ["demo 2-nov (catálogo)", "ciclismo", "8x2’ progresivo PZ5 a PZ6 cuesta 5-7% r= bajada", null, "Series"],
   // ── Natación ──
@@ -81,10 +88,9 @@ describe("tipoDeEntreno — sesiones reales", () => {
     expect(tipoDeEntreno({ disciplina: null, texto: "45'Z1" })).toBeNull();
   });
 
-  it("el largo por la duración: carrera desde 75', bici desde 2 h 30", () => {
-    expect(tipoDeEntreno({ disciplina: "carrera", texto: "75'Z1" })).toBe("Rodaje largo");
-    expect(tipoDeEntreno({ disciplina: "carrera", texto: "74'Z1" })).toBe("Rodaje");
-    expect(tipoDeEntreno({ disciplina: "ciclismo", texto: "150'Z2" })).toBe("Rodaje largo");
+  it("sola, una sesión no es larga por durar mucho: eso lo decide la semana", () => {
+    expect(tipoDeEntreno({ disciplina: "carrera", texto: "75'Z1" })).toBe("Rodaje");
+    expect(tipoDeEntreno({ disciplina: "ciclismo", texto: "180'Z1" })).toBe("Rodaje");
   });
 
   it("muchas rectas ya no son activación: son series", () => {
@@ -98,5 +104,48 @@ describe("tituloConTipo", () => {
     expect(tituloConTipo("Carrera · Rodaje largo", "Rodaje largo")).toBe("Carrera · Rodaje largo");
     expect(tituloConTipo("Fuerza", "Fuerza")).toBe("Fuerza");
     expect(tituloConTipo("Natación", null)).toBe("Natación");
+  });
+});
+
+describe("rodajesLargosDeLaSemana — el rodaje largo es el más largo de su semana (29-oct)", () => {
+  const s = (fecha: string, disciplina: DisciplineCode, tipo: TipoDeEntreno | null, min: number): SesionDeLaSemana => ({
+    fecha,
+    disciplina,
+    tipo,
+    duracionS: min * 60,
+  });
+
+  it("el domingo de 65' es el largo si es lo más largo de la semana de carrera", () => {
+    const semana = [s("2026-10-26", "carrera", "Rodaje", 45), s("2026-10-28", "carrera", "Series", 60), s("2026-11-01", "carrera", "Rodaje", 65)];
+    expect([...rodajesLargosDeLaSemana(semana)]).toEqual([2]);
+  });
+
+  it("si lo más largo son series, no hay rodaje largo", () => {
+    const semana = [s("2026-10-26", "carrera", "Rodaje", 45), s("2026-10-28", "carrera", "Series", 70)];
+    expect(rodajesLargosDeLaSemana(semana).size).toBe(0);
+  });
+
+  it("con una sola sesión de la disciplina, no hay «más larga»", () => {
+    expect(rodajesLargosDeLaSemana([s("2026-10-31", "ciclismo", "Rodaje", 180)]).size).toBe(0);
+  });
+
+  it("empate: ninguna", () => {
+    expect(rodajesLargosDeLaSemana([s("2026-10-26", "carrera", "Rodaje", 50), s("2026-10-30", "carrera", "Rodaje", 50)]).size).toBe(0);
+  });
+
+  it("cada semana y cada disciplina, aparte; y si el entrenador ya dijo largo, no se marca otro", () => {
+    const semanas = [
+      s("2026-10-27", "ciclismo", "Rodaje", 100),
+      s("2026-10-31", "ciclismo", "Rodaje", 180),
+      s("2026-10-26", "carrera", "Rodaje largo", 60),
+      s("2026-10-29", "carrera", "Rodaje", 70),
+      s("2026-11-03", "ciclismo", "Rodaje", 90),
+      s("2026-11-07", "ciclismo", "Rodaje", 120),
+    ];
+    expect([...rodajesLargosDeLaSemana(semanas)].sort()).toEqual([1, 5]);
+  });
+
+  it("natación y fuerza no entran", () => {
+    expect(rodajesLargosDeLaSemana([s("2026-10-26", "natacion", null, 50), s("2026-10-28", "natacion", null, 60)]).size).toBe(0);
   });
 });

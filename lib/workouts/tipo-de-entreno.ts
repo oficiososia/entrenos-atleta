@@ -77,8 +77,14 @@ export const PARAMETROS_TIPO_DE_ENTRENO = {
   distanciaMaximaDeActivacionM: 200,
   /** …y entre todos suman como mucho esta parte de la sesión. Si pasan, son series. */
   proporcionMaximaDeActivacion: 0.15,
-  /** Un rodaje continuo desde esta duración es «Rodaje largo». */
-  duracionMinimaDeRodajeLargoS: { carrera: 75 * 60, ciclismo: 150 * 60 } as const,
+  /**
+   * «Rodaje largo» es el rodaje MÁS LARGO de la semana en su disciplina, dure
+   * lo que dure (decisión del atleta, 29-oct-2026: un umbral fijo de 75' / 2 h 30
+   * dejaba como «Rodaje» los domingos de 65-70'). Hace falta que esa semana haya
+   * al menos estas sesiones de la disciplina: con una sola, no hay «más larga».
+   * Ver `rodajesLargosDeLaSemana`.
+   */
+  sesionesMinimasParaElLargo: 2,
   /** Natación: «Series» si el trabajo en Z3+ es al menos esta parte de los metros. */
   proporcionMinimaDeSeriesEnNado: 0.2,
   /** Natación: «Técnica» si los ejercicios técnicos son al menos esta parte de los metros. */
@@ -289,9 +295,13 @@ export interface EntradaDelTipo {
   duracionPlanS?: number | null;
 }
 
-function porDuracion(disciplina: "carrera" | "ciclismo", segundos: number, largoDicho: boolean): TipoDeEntreno {
-  if (largoDicho) return "Rodaje largo";
-  return segundos >= PARAMETROS_TIPO_DE_ENTRENO.duracionMinimaDeRodajeLargoS[disciplina] ? "Rodaje largo" : "Rodaje";
+/**
+ * Un rodaje continuo, mirado SOLO: «Rodaje largo» si lo dice el entrenador
+ * con su palabra; si no, «Rodaje». Si es el más largo de su semana lo decide
+ * `rodajesLargosDeLaSemana`, que ve la semana entera.
+ */
+function rodajeSolo(largoDicho: boolean): TipoDeEntreno {
+  return largoDicho ? "Rodaje largo" : "Rodaje";
 }
 
 /** El tipo de una sesión, o `null` si no se puede decir sin inventar. */
@@ -337,7 +347,7 @@ export function tipoDeEntreno(e: EntradaDelTipo): TipoDeEntreno | null {
     if (entera || l.tipo === "series") {
       if (l.tipo === "series") return "Series";
       if (l.tipo === "activacion") return "Rodaje con activación";
-      if (l.tipo === "continuo") return porDuracion(d, l.segundos, largoDicho);
+      if (l.tipo === "continuo") return rodajeSolo(largoDicho);
       if (entera) return null;
     }
   }
@@ -349,7 +359,7 @@ export function tipoDeEntreno(e: EntradaDelTipo): TipoDeEntreno | null {
   if (zonaDelTexto != null && zonaDelTexto >= PARAMETROS_TIPO_DE_ENTRENO.zonaMinimaDeTramoContinuo) return null;
   if (ACTIVACION_CONTADA_RE.test(palabras)) return "Rodaje con activación";
   const suave = (zonaDelTexto != null && zonaDelTexto <= 2) || SUAVE_RE.test(palabras) || largoDicho;
-  if (suave) return porDuracion(d, duracionPlan ?? 0, largoDicho);
+  if (suave) return rodajeSolo(largoDicho);
   return null;
 }
 
@@ -362,4 +372,68 @@ export function tituloConTipo(titulo: string, tipo: TipoDeEntreno | null): strin
   if (!tipo) return titulo;
   if (titulo.toLocaleLowerCase("es").includes(tipo.toLocaleLowerCase("es"))) return titulo;
   return `${titulo} · ${tipo}`;
+}
+
+/* -------------------------------------------------------------------------- */
+/* El rodaje largo, que solo se ve mirando la semana                          */
+/* -------------------------------------------------------------------------- */
+
+/** Lo que hace falta de cada sesión para decidir cuál es el rodaje largo de su semana. */
+export interface SesionDeLaSemana {
+  /** `scheduled_date`, YYYY-MM-DD. */
+  fecha: string;
+  disciplina: DisciplineCode | null;
+  tipo: TipoDeEntreno | null;
+  /** Duración planificada, en segundos. */
+  duracionS: number | null;
+}
+
+/** El lunes de la semana de `fecha` (YYYY-MM-DD), en UTC para no depender del huso. */
+export function lunesDeLaSemana(fecha: string): string {
+  const d = new Date(`${fecha}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
+  return d.toISOString().slice(0, 10);
+}
+
+/** El domingo de la semana de `fecha` (YYYY-MM-DD). */
+export function domingoDeLaSemana(fecha: string): string {
+  const d = new Date(`${lunesDeLaSemana(fecha)}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + 6);
+  return d.toISOString().slice(0, 10);
+}
+
+/**
+ * Los índices de las sesiones que son el «Rodaje largo» de su semana: por cada
+ * semana (lunes a domingo) y disciplina de resistencia (carrera, bici), la
+ * sesión MÁS LARGA si es un «Rodaje» y dura estrictamente más que todas las
+ * demás de esa disciplina esa semana —las series incluidas: si lo más largo es
+ * una sesión de series, no hay rodaje largo—. Hacen falta al menos
+ * `sesionesMinimasParaElLargo` sesiones de la disciplina; y si el entrenador ya
+ * llamó largo a alguna («Rodaje largo» de su hueco o de su texto), esa semana
+ * no se marca otra.
+ *
+ * Quien lo llama tiene que pasar la SEMANA ENTERA de cada sesión que pinta:
+ * con media semana, «la más larga» saldría mal.
+ */
+export function rodajesLargosDeLaSemana(sesiones: readonly SesionDeLaSemana[]): Set<number> {
+  const grupos = new Map<string, number[]>();
+  sesiones.forEach((s, i) => {
+    if (s.disciplina !== "carrera" && s.disciplina !== "ciclismo") return;
+    const clave = `${lunesDeLaSemana(s.fecha)}|${s.disciplina}`;
+    grupos.set(clave, [...(grupos.get(clave) ?? []), i]);
+  });
+
+  const largos = new Set<number>();
+  for (const indices of grupos.values()) {
+    if (indices.length < PARAMETROS_TIPO_DE_ENTRENO.sesionesMinimasParaElLargo) continue;
+    if (indices.some((i) => sesiones[i]!.tipo === "Rodaje largo")) continue;
+    const conDuracion = indices.filter((i) => (sesiones[i]!.duracionS ?? 0) > 0);
+    if (conDuracion.length === 0) continue;
+    const maxima = Math.max(...conDuracion.map((i) => sesiones[i]!.duracionS!));
+    const empatadas = conDuracion.filter((i) => sesiones[i]!.duracionS === maxima);
+    if (empatadas.length !== 1) continue;
+    const ganadora = empatadas[0]!;
+    if (sesiones[ganadora]!.tipo === "Rodaje") largos.add(ganadora);
+  }
+  return largos;
 }

@@ -20,6 +20,9 @@ import { tramoConDatos } from "@/lib/actividades/hecho-del-dia-queries";
 import { leerLibre, plannedDeLaFila, tituloPorDeporte } from "@/lib/workouts/libre";
 import {
   SELECT_DEL_TIPO_DEL_HUECO,
+  domingoDeLaSemana,
+  lunesDeLaSemana,
+  rodajesLargosDeLaSemana,
   tipoDeEntreno,
   tipoSesionDeLaFila,
   type TipoDeEntreno,
@@ -329,11 +332,14 @@ async function loadAssignments(
     )
     .order("scheduled_date", { ascending: true });
 
+  // Semanas ENTERAS: el «Rodaje largo» es el más largo de su semana
+  // (`rodajesLargosDeLaSemana`), y el día suelto o Hoy tienen que verla entera
+  // para decirlo. Lo de fuera del rango solo sirve para eso.
   if (range?.from) {
-    assignmentsQuery = assignmentsQuery.gte("scheduled_date", range.from);
+    assignmentsQuery = assignmentsQuery.gte("scheduled_date", lunesDeLaSemana(range.from));
   }
   if (range?.to) {
-    assignmentsQuery = assignmentsQuery.lte("scheduled_date", range.to);
+    assignmentsQuery = assignmentsQuery.lte("scheduled_date", domingoDeLaSemana(range.to));
   }
 
   const assignmentsRes = await assignmentsQuery;
@@ -342,7 +348,10 @@ async function loadAssignments(
     throw new Error(assignmentsRes.error.message);
   }
 
-  const rawAssignments = (assignmentsRes.data ?? []) as unknown as RawAssignment[];
+  const deLaSemanaEntera = (assignmentsRes.data ?? []) as unknown as RawAssignment[];
+  const rawAssignments = deLaSemanaEntera.filter(
+    (a) => (!range?.from || a.scheduled_date >= range.from) && (!range?.to || a.scheduled_date <= range.to),
+  );
   const assignmentIds = rawAssignments.map((a) => a.id);
 
   // Las ACTIVIDADES emparejadas con esas asignaciones, de cualquier fuente
@@ -423,6 +432,29 @@ async function loadAssignments(
     if (lite) activitiesByAssignment.set(asignacion, [lite]);
   }
 
+  // El tipo de cada sesión de las semanas enteras, y cuál es el rodaje largo
+  // de cada semana: el más largo de su disciplina, que solo se ve así.
+  const estructuraDe = (a: RawAssignment) =>
+    isValidStructure(a.workouts?.structure) ? (a.workouts!.structure as WorkoutStructure) : null;
+  const tipos = new Map<string, TipoDeEntreno | null>();
+  const paraElLargo = deLaSemanaEntera.map((a) => {
+    const { libre, discipline, esFuerza } = deporteDe(a);
+    const structure = estructuraDe(a);
+    const tipo = tipoDeEntreno({
+      disciplina: discipline,
+      esFuerza,
+      tipoSesion: tipoSesionDeLaFila(a),
+      structure,
+      texto: libre ? libre.description : (a.workouts?.description ?? null),
+      cabecera: libre?.title ?? null,
+      duracionPlanS: a.planned_duration_s,
+    });
+    tipos.set(a.id, tipo);
+    const planned = computePlannedTotals(structure) ?? plannedDeLaFila(a);
+    return { fecha: a.scheduled_date, disciplina: discipline, tipo, duracionS: planned?.duration_s ?? a.planned_duration_s };
+  });
+  for (const i of rodajesLargosDeLaSemana(paraElLargo)) tipos.set(deLaSemanaEntera[i]!.id, "Rodaje largo");
+
   return rawAssignments.map<AthleteAssignment>(
     (a) => {
       // Un «Libre» (sin entreno ni sesión): su deporte, su título y su
@@ -458,15 +490,7 @@ async function loadAssignments(
             ? entrenoPorBloques(libre.description, discipline)
             : null;
 
-      const tipo = tipoDeEntreno({
-        disciplina: discipline,
-        esFuerza,
-        tipoSesion: tipoSesionDeLaFila(a),
-        structure,
-        texto: libre ? libre.description : (a.workouts?.description ?? null),
-        cabecera: libre?.title ?? null,
-        duracionPlanS: a.planned_duration_s,
-      });
+      const tipo = tipos.get(a.id) ?? null;
 
       const matches = activitiesByAssignment.get(a.id) ?? [];
 
