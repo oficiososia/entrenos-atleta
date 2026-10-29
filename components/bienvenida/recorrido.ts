@@ -56,7 +56,7 @@ export const RECORRIDO: readonly PasoDelRecorrido[] = [
     ancla: "hoy-semana",
     siNoEsta: "saltar",
     titulo: "Cómo va tu semana",
-    texto: "Lo que llevas hecho frente a lo planificado, y el resto de entrenos de la semana.",
+    texto: "Lo hecho frente a lo planificado, día a día, en tiempo, distancia o TSS, y cuántos entrenos llevas cumplidos.",
   },
   {
     ruta: "/calendario",

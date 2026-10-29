@@ -11,21 +11,7 @@
  * atleta navega con `?day=`.
  */
 import type { AthleteAssignment } from "@/lib/athlete/queries";
-import type { Trend } from "@/lib/athlete/agenda";
 import type { WorkoutStructure } from "@/lib/workouts/structure";
-
-export type { Trend };
-
-export interface WeekKpi {
-  key: "entrenos" | "tiempo" | "desnivel" | "tss";
-  value: string;
-  /** Sufijo en tinta apagada, si lo hay (" entrenos"). */
-  suffix: string;
-  /** `null` cuando no hay semana anterior con la que comparar. */
-  trend: Trend | null;
-  /** Incluye lo planificado de sesiones marcadas sin datos del reloj (`WeeklySummary.segun_plan`): «≈». */
-  segunPlan?: boolean;
-}
 
 export interface DayCell {
   iso: string;
@@ -45,21 +31,11 @@ export interface DayCell {
   eventLabel: string | null;
 }
 
+/** Otro entreno de la semana (no el del día en foco): lo que «Mandar a mi reloj» cuenta. */
 export interface ListItem {
   id: string;
   title: string;
-  whenLabel: string;
-  durationLabel: string;
-  distanceLabel: string;
-  discipline: AthleteAssignment["discipline_code"];
-  /** Color de cumplimiento. Era el filete izquierdo de la fila; desde el
-   *  rediseño premium la fila no lo pinta (lo dice su etiqueta de estado). */
-  accent: string;
-  complianceKind: AthleteAssignment["compliance"]["kind"];
-  compliancePct: number | null;
-  /** Hecho pero sin RPE ni sensación: el coach se queda sin la mitad del dato. */
-  needsFeedback: boolean;
-  /** Fecha ISO — para enlazar al detalle del día. */
+  /** Fecha ISO. */
   iso: string;
 }
 
@@ -103,19 +79,8 @@ export interface HoyView {
   phaseLabel: string | null;
   /** Hoy en largo, para la cabecera: «Martes, 28 de octubre». */
   fechaLarga: string;
-  weekRange: string;
-  doneCount: number;
-  weekCount: number;
-  kpis: WeekKpi[];
-  targetTss: number | null;
-  actualTss: number;
-  /** `actualTss` incluye lo planificado de sesiones marcadas sin datos del reloj. */
-  actualTssSegunPlan: boolean;
   /** ¿Tiene intervals.icu conectado? Decide si «Sin datos del reloj» lleva «Cómo grabarlo». */
   conIntervals: boolean;
-  /** % del target cumplido. `null` si el coach no fijó target. */
-  tssPct: number | null;
-  segments: Array<{ id: string; color: string; label: string }>;
   days: DayCell[];
   hero: HeroView | null;
   rest: ListItem[];
@@ -126,16 +91,3 @@ export interface HoyView {
   /** `true` cuando el foco es hoy: no hay filtro `?day=` activo. */
   focusIsToday: boolean;
 }
-
-export const COMPLIANCE_LABEL: Record<
-  AthleteAssignment["compliance"]["kind"],
-  string
-> = {
-  ok: "Cumplido",
-  partial: "Parcial",
-  off: "Fuera de rango",
-  missed: "No realizado",
-  "sin-dato": "Sin datos",
-  pending: "Pendiente",
-  unplanned: "Realizado",
-};

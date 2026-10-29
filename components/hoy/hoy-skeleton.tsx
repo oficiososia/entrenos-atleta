@@ -72,13 +72,14 @@ export function HoySkeleton() {
           </div>
         </div>
 
-        {/* La rejilla de accesos (desde el 28-oct la semana, la carga y lo
-            demás son botones bajo la sesión; ver accesos.tsx). */}
+        {/* Los accesos (el reloj, dónde entrenar) y el panel: «Esta semana»
+            con su alto (`.panelEsperando`, el mismo hueco de su <Suspense>). */}
         <div className={styles.accesos}>
-          {Array.from({ length: 4 }, (_, i) => (
+          {Array.from({ length: 2 }, (_, i) => (
             <Skeleton key={i} className="h-[52px] w-full rounded-[10px]" />
           ))}
         </div>
+        <div className={styles.panelEsperando} />
       </Page>
     </div>
   );
