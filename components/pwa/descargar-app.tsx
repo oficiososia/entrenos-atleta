@@ -139,7 +139,7 @@ export function DescargarApp({
             styles.soloEnNavegador,
             // Fila de la lista agrupada de Ajustes: sin borde propio (lo pone la
             // lista) y con las mismas medidas que `FilaDeAjustes`.
-            "flex min-h-12 w-full cursor-pointer items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-[color:var(--color-surface-2)]",
+            "flex min-h-12 w-full cursor-pointer items-center gap-3 px-4 py-3 text-left pulsable pulsable-fila hover:bg-[color:var(--color-surface-2)]",
           )}
         >
           <span className="shrink-0 text-[color:var(--color-fg-subtle)]">

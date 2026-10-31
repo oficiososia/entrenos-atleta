@@ -261,7 +261,7 @@ function Asistente({
                 aria-current={i === indice ? "step" : undefined}
                 aria-label={`${p.titulo}${p.hecho ? " (hecho)" : ""}`}
                 className={cn(
-                  "flex size-11 cursor-pointer items-center justify-center rounded-full border text-sm font-semibold transition-colors",
+                  "flex size-11 cursor-pointer items-center justify-center rounded-full border text-sm font-semibold pulsable",
                   i === indice
                     ? "border-[color:var(--color-brand)] bg-[color:var(--color-brand-solid)] text-[color:var(--color-brand-fg)]"
                     : p.hecho

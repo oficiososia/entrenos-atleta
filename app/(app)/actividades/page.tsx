@@ -10,6 +10,7 @@ import type { DisciplineCode } from "@/lib/workouts/stringify";
 import { ActivityCard, type ActivityForCard } from "@/components/actividades/activity-card";
 import { RepairButton } from "@/components/actividades/repair-button";
 import { TraerAhora } from "@/components/actividades/traer-ahora";
+import { TirarParaRecargar } from "@/components/ui/tirar-para-recargar";
 import { deriveIntervalsIcuStatus } from "@/lib/intervals-icu/status";
 import { WeeklySummary } from "@/components/actividades/weekly-summary";
 import { PmcYPrevision } from "@/components/actividades/pmc-y-prevision";
@@ -21,6 +22,8 @@ import {
   getActivitiesForAthlete,
   getPmcForecastForAthlete,
 } from "@/lib/actividades/cached-queries";
+import { Pantalla } from "@/components/layout/transiciones";
+import { EntradaEscalonada } from "@/components/layout/entrada-escalonada";
 
 function groupByDay<T extends { start_date_local: string }>(items: T[]) {
   const map = new Map<string, T[]>();
@@ -150,127 +153,134 @@ export default async function ActividadesPage({
      *    dentro del propio componente.
      *  · La lista de actividades: agrupada por día.
      */
-    <Page>
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-[length:var(--fs-8)] font-bold leading-tight tracking-[-0.025em] text-[color:var(--color-fg)]">
-          Actividades
-        </h1>
-        {/* Vuelve a pedir el emparejado con tus sesiones (la actividad llegó
-            antes que la sesión, o se movió la sesión). Sin actividades no hay
-            nada que emparejar. */}
-        <div className="flex flex-wrap items-center gap-2">
-          {/* Lo entrenado, ya, sin esperar al cron de la mañana. */}
-          {conIcu && <TraerAhora />}
-          {activities.length > 0 && <RepairButton />}
-        </div>
-      </div>
-
-      <div className="mb-6 max-w-[calc(var(--layout-chart-max)+40px)]">
-        <WeeklySummary activities={activities} />
-      </div>
-
-      {hayCarga && (
-        <section className="mb-6">
-          <h2 className="mb-3 text-[length:var(--fs-5)] font-semibold text-[color:var(--color-fg)]">
-            Carga
-          </h2>
-          {/* El +40px compensa el relleno de `CardContent`: el dibujo de la PMC
-              se capa a sí mismo a 760px (`pmc-chart.tsx`) y así llega lleno. */}
-          <Card className="max-w-[calc(var(--layout-chart-max)+40px)]">
-            <CardContent className="p-4 sm:p-5">
-              {/* Con su estado: una previsión que no se pudo leer se dice
-                  («Previsión no disponible»), no se dibuja vacía. */}
-              <PmcYPrevision pmc={pmc} lesiones={lesiones} />
-            </CardContent>
-          </Card>
-        </section>
-      )}
-
-      <section>
-        <h2 className="mb-3 text-[length:var(--fs-5)] font-semibold text-[color:var(--color-fg)]">
-          Actividades recientes
-        </h2>
-
-        {/* Los filtros saltan de línea en vez de cortarse: con la tira que
-            se arrastraba, en el móvil «Natación» quedaba fuera sin pista de
-            que hubiera más. 44 px de alto hasta `lg:` y 36 en escritorio. */}
-        {activities.length > 0 && (
-          <div className="mb-4 flex flex-wrap gap-2" role="tablist" aria-label="Filtrar por deporte">
-            {SPORT_FILTERS.map((f) => {
-              const active = f.key === sportFilter;
-              const count = sportCounts[f.key];
-              return (
-                <Link
-                  key={f.key}
-                  href={f.key === "all" ? "/actividades" : `/actividades?sport=${f.key}`}
-                  scroll={false}
-                  role="tab"
-                  aria-selected={active}
-                  className={cn(
-                    "inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3.5 min-h-11 lg:min-h-9 text-sm font-medium",
-                    "transition-colors duration-150",
-                    active
-                      ? "bg-[color:var(--color-brand-solid)] text-[color:var(--color-brand-fg)]"
-                      : "bg-[color:var(--color-surface-2)] text-[color:var(--color-fg-muted)] hover:text-[color:var(--color-fg)]",
-                  )}
-                >
-                  {f.discipline && (
-                    <SportIcon discipline={f.discipline} className="size-4" aria-hidden />
-                  )}
-                  <span>{f.label}</span>
-                  {/* En la elegida, la tinta de su fondo (antes iba en
-                      `--color-brand`, el mismo color que el relleno: el
-                      número de «Todos» no se veía). */}
-                  <span
-                    className={cn(
-                      "text-xs tabular-nums",
-                      active ? "opacity-70" : "text-[color:var(--color-fg-subtle)]",
-                    )}
-                  >
-                    {count}
-                  </span>
-                </Link>
-              );
-            })}
+    <Pantalla entrada="escalonada">
+      <Page>
+        {/* Tirar hacia abajo, arriba del todo, vuelve a pedir la lista (solo
+            datos: lo del reloj lo trae «Traer ya»). Fijo: no ocupa sitio. */}
+        <TirarParaRecargar />
+        <EntradaEscalonada className="contents">
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+            <h1 className="text-[length:var(--fs-8)] font-bold leading-tight tracking-[-0.025em] text-[color:var(--color-fg)]">
+              Actividades
+            </h1>
+            {/* Vuelve a pedir el emparejado con tus sesiones (la actividad llegó
+                antes que la sesión, o se movió la sesión). Sin actividades no hay
+                nada que emparejar. */}
+            <div className="flex flex-wrap items-center gap-2">
+              {/* Lo entrenado, ya, sin esperar al cron de la mañana. */}
+              {conIcu && <TraerAhora />}
+              {activities.length > 0 && <RepairButton />}
+            </div>
           </div>
-        )}
 
-        {/* Vacíos en una línea, sin caja ni icono. */}
-        {grouped.length === 0 ? (
-          activities.length === 0 ? (
-            <p className="text-sm text-[color:var(--color-fg-muted)]">
-              Sin actividades todavía.{" "}
-              <Link
-                href="/integraciones"
-                className="text-[color:var(--color-fg)] underline underline-offset-4"
-              >
-                Conectar mi reloj
-              </Link>
-            </p>
-          ) : (
-            <p className="text-sm text-[color:var(--color-fg-muted)]">
-              Sin actividades de {activeFilterMeta?.label.toLowerCase() ?? "este deporte"}.
-            </p>
-          )
-        ) : (
-          <ul className="flex flex-col gap-6">
-            {grouped.map(([day, items]) => (
-              <li key={day} className="flex flex-col gap-2">
-                <h3 className="text-[length:var(--fs-3)] font-semibold text-[color:var(--color-fg-muted)]">
-                  {formatGroupDate(day)}
-                </h3>
-                <ul className="flex flex-col gap-2">
-                  {items.map((a) => (
-                    <li key={a.id}>
-                      <ActivityCard activity={a} href={`/actividades/${a.id}`} />
-                    </li>
-                  ))}
-                </ul>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-    </Page>
+          <div className="mb-6 max-w-[calc(var(--layout-chart-max)+40px)]">
+            <WeeklySummary activities={activities} />
+          </div>
+
+          {hayCarga && (
+            <section className="mb-6">
+              <h2 className="mb-3 text-[length:var(--fs-5)] font-semibold text-[color:var(--color-fg)]">
+                Carga
+              </h2>
+              {/* El +40px compensa el relleno de `CardContent`: el dibujo de la PMC
+                  se capa a sí mismo a 760px (`pmc-chart.tsx`) y así llega lleno. */}
+              <Card className="max-w-[calc(var(--layout-chart-max)+40px)]">
+                <CardContent className="p-4 sm:p-5">
+                  {/* Con su estado: una previsión que no se pudo leer se dice
+                      («Previsión no disponible»), no se dibuja vacía. */}
+                  <PmcYPrevision pmc={pmc} lesiones={lesiones} />
+                </CardContent>
+              </Card>
+            </section>
+          )}
+
+          <section>
+            <h2 className="mb-3 text-[length:var(--fs-5)] font-semibold text-[color:var(--color-fg)]">
+              Actividades recientes
+            </h2>
+
+            {/* Los filtros saltan de línea en vez de cortarse: con la tira que
+                se arrastraba, en el móvil «Natación» quedaba fuera sin pista de
+                que hubiera más. 44 px de alto hasta `lg:` y 36 en escritorio. */}
+            {activities.length > 0 && (
+              <div className="mb-4 flex flex-wrap gap-2" role="tablist" aria-label="Filtrar por deporte">
+                {SPORT_FILTERS.map((f) => {
+                  const active = f.key === sportFilter;
+                  const count = sportCounts[f.key];
+                  return (
+                    <Link
+                      key={f.key}
+                      href={f.key === "all" ? "/actividades" : `/actividades?sport=${f.key}`}
+                      scroll={false}
+                      role="tab"
+                      aria-selected={active}
+                      className={cn(
+                        "inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3.5 min-h-11 lg:min-h-9 text-sm font-medium",
+                        "pulsable",
+                        active
+                          ? "bg-[color:var(--color-brand-solid)] text-[color:var(--color-brand-fg)]"
+                          : "bg-[color:var(--color-surface-2)] text-[color:var(--color-fg-muted)] hover:text-[color:var(--color-fg)]",
+                      )}
+                    >
+                      {f.discipline && (
+                        <SportIcon discipline={f.discipline} className="size-4" aria-hidden />
+                      )}
+                      <span>{f.label}</span>
+                      {/* En la elegida, la tinta de su fondo (antes iba en
+                          `--color-brand`, el mismo color que el relleno: el
+                          número de «Todos» no se veía). */}
+                      <span
+                        className={cn(
+                          "text-xs tabular-nums",
+                          active ? "opacity-70" : "text-[color:var(--color-fg-subtle)]",
+                        )}
+                      >
+                        {count}
+                      </span>
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Vacíos en una línea, sin caja ni icono. */}
+            {grouped.length === 0 ? (
+              activities.length === 0 ? (
+                <p className="text-sm text-[color:var(--color-fg-muted)]">
+                  Sin actividades todavía.{" "}
+                  <Link
+                    href="/integraciones"
+                    className="text-[color:var(--color-fg)] underline underline-offset-4"
+                  >
+                    Conectar mi reloj
+                  </Link>
+                </p>
+              ) : (
+                <p className="text-sm text-[color:var(--color-fg-muted)]">
+                  Sin actividades de {activeFilterMeta?.label.toLowerCase() ?? "este deporte"}.
+                </p>
+              )
+            ) : (
+              <ul className="flex flex-col gap-6">
+                {grouped.map(([day, items]) => (
+                  <li key={day} className="flex flex-col gap-2">
+                    <h3 className="text-[length:var(--fs-3)] font-semibold text-[color:var(--color-fg-muted)]">
+                      {formatGroupDate(day)}
+                    </h3>
+                    <ul className="flex flex-col gap-2">
+                      {items.map((a) => (
+                        <li key={a.id}>
+                          <ActivityCard activity={a} href={`/actividades/${a.id}`} />
+                        </li>
+                      ))}
+                    </ul>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </EntradaEscalonada>
+      </Page>
+    </Pantalla>
   );
 }

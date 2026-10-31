@@ -1,9 +1,12 @@
 // Adaptado de lo que fue entrenos-online/components/strava/mmp-curve-chart.tsx (allí ya no existe): mismo gráfico y mismos datos, con los tokens visuales de esta app. Ya no es un espejo: se mantiene solo aquí.
 import Link from "next/link";
+import { IR_AL_DETALLE } from "@/components/layout/transiciones";
 import { Activity } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { ENTRA } from "@/lib/ui/entrada-en-pantalla";
 import { EmptyState } from "@/components/ui/empty-state";
+import { EntradaDeGrafica } from "@/components/ui/entra-en-pantalla";
 import type { MmpPoint } from "@/lib/actividades/mmp";
 
 import styles from "./actividades.module.css";
@@ -17,6 +20,10 @@ import styles from "./actividades.module.css";
  *
  * Si todos los puntos current están a 0W → empty state. Si algún punto está
  * marcado como `degraded` mostramos un banner explicativo.
+ *
+ * Movimiento (fase 4B): la primera vez que se ve, la curva actual se dibuja y
+ * la anterior (discontinua) y los puntos aparecen (`EntradaDeGrafica`, el
+ * envoltorio de cliente: este sigue siendo de servidor).
  */
 
 const WIDTH = 720;
@@ -185,7 +192,7 @@ export function MmpCurveChart({
      * dos piezas distintas. El porqué del techo —esta gráfica escala uniforme,
      * así que crecer de ancho le crece también la altura y la tipografía, que
      * van en unidades de viewBox— está en `actividades.module.css`. */
-    <div className={cn("flex flex-col gap-3", styles.grafica)}>
+    <EntradaDeGrafica className={cn("flex flex-col gap-3", styles.grafica)}>
       {degraded && (
         <p className="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-400">
           Algunas actividades tienen streams con menor resolución — re-sincroniza para mayor precisión.
@@ -263,6 +270,7 @@ export function MmpCurveChart({
         {/* Previous (dashed, muted) */}
         {dPrevious && (
           <path
+            {...ENTRA.area}
             d={dPrevious}
             fill="none"
             stroke="var(--color-fg-muted)"
@@ -275,6 +283,7 @@ export function MmpCurveChart({
         {/* Current (solid, brand) */}
         {dCurrent && (
           <path
+            {...ENTRA.linea}
             d={dCurrent}
             fill="none"
             stroke="var(--color-brand)"
@@ -291,6 +300,7 @@ export function MmpCurveChart({
             const tooltip = `${fmtDuration(p.duration_s)} · ${p.max_watts}W${p.achieved_at ? ` · ${fmtDate(p.achieved_at)}` : ""}`;
             const dot = (
               <circle
+                {...ENTRA.area}
                 cx={cx}
                 cy={cy}
                 r="4"
@@ -308,6 +318,7 @@ export function MmpCurveChart({
               <Link
                 key={`pt-${p.duration_s}`}
                 href={`/actividades/${p.achieved_in_activity_id}`}
+                transitionTypes={IR_AL_DETALLE}
                 aria-label={tooltip}
               >
                 {dot}
@@ -336,6 +347,6 @@ export function MmpCurveChart({
           </span>
         )}
       </div>
-    </div>
+    </EntradaDeGrafica>
   );
 }

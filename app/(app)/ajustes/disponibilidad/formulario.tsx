@@ -156,9 +156,16 @@ function SelectorDias({
      * además el tope solo empieza a morder cuando hay más de 356px para la
      * tira — a 390px de ventana hay 358, o sea que aun sin el prefijo el
      * móvil se movería 2px. Con `sm:` no se mueve ninguno.
+     *
+     * POR DEBAJO DE 390px EL HUECO BAJA A 3px (31-oct, fase 6). Medido: a
+     * 360px la tira dispone de 328 y con `gap-2` cada día salía a 40 × 44
+     * (42 × 44 a 375). Siete días de 44 son 308, así que en 328 caben con
+     * huecos de hasta 3,3px: con 3, cada día mide 44,3 a 360 y 46,4 a 375.
+     * Se encoge el hueco, nunca el botón. De 390 para arriba, `gap-2` como
+     * siempre (allí ya daba 44,3).
      */
     <div
-      className="grid grid-cols-7 gap-2 sm:max-w-[calc(7*var(--touch)+6*0.5rem)]"
+      className="grid grid-cols-7 gap-[3px] min-[390px]:gap-2 sm:max-w-[calc(7*var(--touch)+6*0.5rem)]"
       role="group"
       aria-label={etiqueta}
     >

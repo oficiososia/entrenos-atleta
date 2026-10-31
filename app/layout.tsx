@@ -1,10 +1,11 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { Suspense } from "react";
-import { Toaster } from "sonner";
 import { LucideProvider } from "lucide-react";
 import "./globals.css";
+import { ActivarPulsado } from "@/components/layout/activar-pulsado";
 import { Actualizador } from "@/components/pwa/actualizador";
+import { Avisos } from "@/components/ui/avisos";
 import { TRAZO_ICONO } from "@/components/ui/icon";
 
 // Tipografía de Nexo (`docs/marca/HANDOFF.md`, 28-oct-2026): familia ÚNICA,
@@ -207,19 +208,11 @@ export default function RootLayout({
             {children}
           </Suspense>
         </LucideProvider>
-        <Toaster
-          richColors
-          closeButton
-          position="bottom-right"
-          toastOptions={{
-            classNames: {
-              toast:
-                "!bg-[color:var(--color-surface)] !border-[color:var(--color-border)] !text-[color:var(--color-fg)]",
-            },
-          }}
-        />
+        {/* Los avisos (sonner): dónde se posan y cómo se cierran, en `components/ui/avisos.tsx`. */}
+        <Avisos />
         <Suspense>
           <Actualizador />
+          <ActivarPulsado />
         </Suspense>
       </body>
     </html>

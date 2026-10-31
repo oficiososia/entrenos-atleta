@@ -4,6 +4,9 @@ import { Activity } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { cn } from "@/lib/utils";
+import { ENTRA } from "@/lib/ui/entrada-en-pantalla";
+import { LECTURA, useLecturaQueSeVa } from "@/components/ui/chart-readout";
+import { useEntraEnPantalla } from "@/components/ui/entra-en-pantalla";
 import { formatDuration } from "@/lib/actividades/format";
 import type { DisciplineCode } from "@/lib/workouts/stringify";
 import {
@@ -313,6 +316,12 @@ export function StreamsChart({
     return { tMin, tMax, panels, totalHeight };
   }, [streams]);
 
+  // Fase 4B: la primera vez que se ve, cada serie se dibuja y su área
+  // aparece; el globo aparece y se va con un fundido, quedándose donde estaba.
+  const claseDeEntrada = useEntraEnPantalla(containerRef, { pintada: layout != null });
+  const globoIndice = useLecturaQueSeVa(hoverIndex);
+  const globoPos = useLecturaQueSeVa(tooltipPos);
+
   if (!layout) return null;
   const { tMin, tMax, panels, totalHeight } = layout;
 
@@ -414,11 +423,13 @@ export function StreamsChart({
     handleMove(clientX);
   }
 
-  // Datos para el tooltip
+  // Datos para el tooltip: los del punto del globo que se pinta (el activo o,
+  // mientras se va, el último).
+  const globoIndex = globoIndice.lectura;
   const hoverEntries: { spec: SeriesSpec; value: number }[] = [];
-  if (hoverIndex !== null) {
+  if (globoIndex !== null) {
     for (const p of panels) {
-      const v = p.values[hoverIndex];
+      const v = p.values[globoIndex];
       if (v !== null && typeof v === "number" && !Number.isNaN(v)) {
         hoverEntries.push({ spec: p.spec, value: v });
       }
@@ -427,7 +438,7 @@ export function StreamsChart({
     for (const spec of TOOLTIP_EXTRA) {
       const data = streams[spec.key] as number[] | undefined;
       if (!data) continue;
-      const v = data[hoverIndex];
+      const v = data[globoIndex];
       if (typeof v === "number" && !Number.isNaN(v)) {
         hoverEntries.push({ spec, value: v });
       }
@@ -440,11 +451,11 @@ export function StreamsChart({
 
   // Posición del tooltip en px relativos al contenedor: calculada en el
   // handler de movimiento (ver handleMove) y guardada en estado.
-  const tooltipStyle: React.CSSProperties | null = tooltipPos
+  const tooltipStyle: React.CSSProperties | null = globoPos.lectura
     ? {
         position: "absolute",
-        left: tooltipPos.left,
-        top: tooltipPos.top,
+        left: globoPos.lectura.left,
+        top: globoPos.lectura.top,
         pointerEvents: "none",
         zIndex: 10,
       }
@@ -461,7 +472,7 @@ export function StreamsChart({
           <button
             type="button"
             onClick={() => setShowOverlay((v) => !v)}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[color:var(--color-border)] px-2 py-1 text-xs text-[color:var(--color-fg-muted)] transition-colors hover:bg-[color:var(--color-surface-2)] hover:text-[color:var(--color-fg)]"
+            className="inline-flex items-center gap-1.5 rounded-md border border-[color:var(--color-border)] px-2 py-1 text-xs text-[color:var(--color-fg-muted)] pulsable hover:bg-[color:var(--color-surface-2)] hover:text-[color:var(--color-fg)]"
             aria-pressed={showOverlay}
             title="Mostrar / ocultar el entreno planificado"
           >
@@ -515,7 +526,7 @@ export function StreamsChart({
           por debajo de 420px la gráfica no encoge, scrollea. */}
       <div
         ref={containerRef}
-        className={cn("relative w-full overflow-x-auto", styles.grafica)}
+        className={cn("relative w-full overflow-x-auto", styles.grafica, claseDeEntrada)}
       >
         <svg
           ref={svgRef}
@@ -712,9 +723,10 @@ export function StreamsChart({
                 </text>
 
                 {/* Área suave */}
-                <path d={p.area} fill={p.spec.color} fillOpacity={0.12} />
+                <path {...ENTRA.area} d={p.area} fill={p.spec.color} fillOpacity={0.12} />
                 {/* Línea */}
                 <path
+                  {...ENTRA.linea}
                   d={p.path}
                   fill="none"
                   stroke={p.spec.color}
@@ -829,13 +841,21 @@ export function StreamsChart({
         </svg>
 
         {/* Tooltip flotante */}
-        {hoverIndex !== null && hoverEntries.length > 0 && tooltipStyle && (
+        {globoIndex !== null && hoverEntries.length > 0 && tooltipStyle && (
           <div
             style={tooltipStyle}
-            className="rounded-md border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-2 text-xs shadow-md"
+            data-visible={globoIndice.visible && globoPos.visible}
+            onAnimationEnd={(e) => {
+              globoIndice.alAcabar(e);
+              globoPos.alAcabar(e);
+            }}
+            className={cn(
+              LECTURA,
+              "rounded-md border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-2 text-xs shadow-md",
+            )}
           >
             <div className="mb-1 font-semibold text-[color:var(--color-fg)]">
-              {formatDuration(streams.sampled_at_s[hoverIndex])}
+              {formatDuration(streams.sampled_at_s[globoIndex])}
             </div>
             <ul className="space-y-0.5">
               {hoverEntries.map((entry) => (

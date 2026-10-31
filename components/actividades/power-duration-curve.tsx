@@ -3,10 +3,14 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { IR_AL_DETALLE } from "@/components/layout/transiciones";
 import { LineChart } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { ENTRA } from "@/lib/ui/entrada-en-pantalla";
 import { EmptyState } from "@/components/ui/empty-state";
+import { LECTURA, useLecturaQueSeVa } from "@/components/ui/chart-readout";
+import { useEntraEnPantalla } from "@/components/ui/entra-en-pantalla";
 import type { MmpPoint } from "@/lib/actividades/mmp";
 import {
   evalPdc,
@@ -34,6 +38,10 @@ import styles from "./actividades.module.css";
  * tooltip; tocar fuera lo suelta. El ratón sigue funcionando por hover. La
  * misma capa es un control de teclado (`role="slider"`, flechas). El
  * `<title>` nativo por punto se conserva pero deja de ser la única vía.
+ *
+ * Movimiento (fase 4B): la primera vez que se ve, los puntos y el modelo
+ * (discontinuo) aparecen con un fundido (`useEntraEnPantalla`); el globo
+ * aparece y se va con otro (`useLecturaQueSeVa`).
  */
 
 const WIDTH = 560;
@@ -342,6 +350,11 @@ export function PowerDurationCurve({
     return () => document.removeEventListener("pointerdown", handlePointerDownOutside);
   }, [pinnedIndex]);
 
+  const claseDeEntrada = useEntraEnPantalla(containerRef, { pintada: model != null && visible.length > 0 });
+  // El globo que se pinta: el del punto activo o, mientras se va, el último.
+  const globoIndice = useLecturaQueSeVa(activeIndex);
+  const globoPos = useLecturaQueSeVa(tooltipPos);
+
   if (!model) {
     return (
       <EmptyState
@@ -392,6 +405,7 @@ export function PowerDurationCurve({
   }
 
   const describedIndex = activeIndex ?? 0;
+  const globoPunto = globoIndice.lectura !== null ? (visible[globoIndice.lectura] ?? null) : null;
   const describedPoint = visible[describedIndex];
 
   return (
@@ -414,7 +428,7 @@ export function PowerDurationCurve({
             quedara en 760 mientras la caja mide 900 el globo aparecería
             desplazado respecto al punto que describe. */}
         <div
-          className={cn("relative flex flex-col gap-3", styles.grafica)}
+          className={cn("relative flex flex-col gap-3", styles.grafica, claseDeEntrada)}
           ref={containerRef}
         >
           <svg
@@ -488,6 +502,7 @@ export function PowerDurationCurve({
 
             {/* Línea del modelo */}
             <path
+              {...ENTRA.area}
               d={modelPathD}
               fill="none"
               stroke="var(--color-brand)"
@@ -504,6 +519,7 @@ export function PowerDurationCurve({
               return (
                 <circle
                   key={`pt-${p.duration_s}`}
+                  {...ENTRA.area}
                   cx={cx}
                   cy={cy}
                   r="4"
@@ -592,25 +608,33 @@ export function PowerDurationCurve({
           {/* Tooltip HTML — visual únicamente (aria-hidden): el anuncio a
               lector de pantalla ya lo hace `aria-valuetext` del control de
               arriba. */}
-          {activePoint && tooltipPos && (
+          {globoPunto && globoPos.lectura && (
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute z-10 rounded-md border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-3 py-2 text-xs shadow-md"
+              data-visible={globoIndice.visible && globoPos.visible}
+              onAnimationEnd={(e) => {
+                globoIndice.alAcabar(e);
+                globoPos.alAcabar(e);
+              }}
+              className={cn(
+                LECTURA,
+                "pointer-events-none absolute z-10 rounded-md border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-3 py-2 text-xs shadow-md",
+              )}
               style={{
-                left: tooltipPos.left,
-                top: tooltipPos.top,
+                left: globoPos.lectura.left,
+                top: globoPos.lectura.top,
                 transform:
-                  tooltipPos.align === "center"
+                  globoPos.lectura.align === "center"
                     ? "translateX(-50%)"
-                    : tooltipPos.align === "right"
+                    : globoPos.lectura.align === "right"
                       ? "translateX(-100%)"
                       : "translateX(0)",
               }}
             >
               <div className="font-semibold text-[color:var(--color-fg)]">
-                {fmtDuration(activePoint.duration_s)} · {activePoint.max_watts} W
+                {fmtDuration(globoPunto.duration_s)} · {globoPunto.max_watts} W
               </div>
-              {activePoint.degraded && (
+              {globoPunto.degraded && (
                 <div className="mt-0.5 max-w-[11rem] text-[11px] text-[color:var(--color-fg-subtle)]">
                   Aproximado — datos de menor resolución
                 </div>
@@ -708,6 +732,7 @@ export function PowerDurationCurve({
               </span>
               <Link
                 href="/zonas"
+                transitionTypes={IR_AL_DETALLE}
                 className="font-medium underline-offset-2 hover:underline"
               >
                 Actualizar en /zonas →

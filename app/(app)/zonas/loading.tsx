@@ -1,5 +1,6 @@
 import { Deck, Page, Prose } from "@/components/layout/layouts";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Pantalla } from "@/components/layout/transiciones";
 
 /**
  * Silueta de /zonas.
@@ -44,32 +45,34 @@ import { Skeleton } from "@/components/ui/skeleton";
  */
 export default function Loading() {
   return (
-    <Page>
-      <div className="mb-6 flex flex-col gap-1.5">
-        <Skeleton className="h-8 w-56" />
-        <Skeleton className="h-4 w-full sm:max-w-[var(--layout-measure-desc)]" />
-      </div>
+    <Pantalla>
+      <Page>
+        <div className="mb-6 flex flex-col gap-1.5">
+          <Skeleton className="h-8 w-56" />
+          <Skeleton className="h-4 w-full sm:max-w-[var(--layout-measure-desc)]" />
+        </div>
 
-      <div className="flex flex-col gap-3">
-        <Skeleton className="h-6 w-28" />
-        <Skeleton className="h-12 w-full rounded-full lg:hidden" />
-        <Deck>
-          {Array.from({ length: 3 }, (_, i) => (
-            <Skeleton key={i} className={i === 0 ? "h-96 w-full rounded-xl" : "h-96 w-full rounded-xl max-lg:hidden"} />
-          ))}
-        </Deck>
-      </div>
+        <div className="flex flex-col gap-3">
+          <Skeleton className="h-6 w-28" />
+          <Skeleton className="h-[50px] w-full rounded-lg lg:hidden" />
+          <Deck>
+            {Array.from({ length: 3 }, (_, i) => (
+              <Skeleton key={i} className={i === 0 ? "h-96 w-full rounded-xl" : "h-96 w-full rounded-xl max-lg:hidden"} />
+            ))}
+          </Deck>
+        </div>
 
-      <div className="mt-8 flex flex-col gap-3">
-        <Skeleton className="h-6 w-36" />
-        <Prose>
-          <div className="flex flex-col gap-4">
-            <Skeleton className="h-[13.5rem] w-full rounded-xl" />
-            <Skeleton className="h-36 w-full rounded-xl" />
-            <Skeleton className="h-11 w-full rounded-lg sm:ml-auto sm:w-32 lg:h-9" />
-          </div>
-        </Prose>
-      </div>
-    </Page>
+        <div className="mt-8 flex flex-col gap-3">
+          <Skeleton className="h-6 w-36" />
+          <Prose>
+            <div className="flex flex-col gap-4">
+              <Skeleton className="h-[13.5rem] w-full rounded-xl" />
+              <Skeleton className="h-36 w-full rounded-xl" />
+              <Skeleton className="h-11 w-full rounded-lg sm:ml-auto sm:w-32 lg:h-9" />
+            </div>
+          </Prose>
+        </div>
+      </Page>
+    </Pantalla>
   );
 }

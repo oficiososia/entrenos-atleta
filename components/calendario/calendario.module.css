@@ -129,11 +129,24 @@
   color: var(--color-fg);
   text-decoration: none;
   cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
-.navBtn:hover {
-  background: var(--color-bg);
+@media (hover: hover) {
+  .navBtn:hover {
+    background: var(--color-bg);
+  }
+}
+
+/**
+ * La caja del contenido del periodo (`<DeslizarPeriodo>`): la que se desliza
+ * con el dedo y la que se anima al cambiar de semana o de mes. Columna flex,
+ * como `.screen`, para que lo de dentro quede igual que cuando colgaba
+ * directamente de ella (los márgenes no se funden).
+ */
+.periodo {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
 }
 
 /* ───────────────────────────────────────────────────────────  Nota vacía */

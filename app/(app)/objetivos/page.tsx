@@ -8,6 +8,8 @@ import { createClient } from "@/lib/supabase/server";
 import { EventRow } from "./event-row";
 import { NuevoObjetivo } from "./nuevo-objetivo";
 import { VolverAAjustes } from "@/components/layout/volver-a-ajustes";
+import { Pantalla } from "@/components/layout/transiciones";
+import { EntradaEscalonada } from "@/components/layout/entrada-escalonada";
 
 const MONTHS_LONG = [
   "enero",
@@ -91,38 +93,42 @@ export default async function ObjetivosPage() {
   );
 
   return (
-    <Page>
-      <VolverAAjustes />
-      <h1 className="mb-6 text-[length:var(--fs-8)] font-bold leading-tight tracking-[-0.025em] text-[color:var(--color-fg)]">
-        Objetivos
-      </h1>
+    <Pantalla entrada="escalonada">
+      <Page>
+        <EntradaEscalonada className="contents">
+          <VolverAAjustes />
+          <h1 className="mb-6 text-[length:var(--fs-8)] font-bold leading-tight tracking-[-0.025em] text-[color:var(--color-fg)]">
+            Objetivos
+          </h1>
 
-      {/* Primero lo que ya tienes apuntado; el alta, debajo y cerrada. */}
-      {lecturaFallida ? (
-        <div className="mb-6">
-          <LecturaFallida titulo="No hemos podido cargar tus objetivos" />
-        </div>
-      ) : future.length === 0 ? (
-        <p className="mb-6 text-[length:var(--fs-4)] text-[color:var(--color-fg-muted)]">
-          Ninguna carrera apuntada.
-        </p>
-      ) : (
-        <section className="mb-6">
-          <h2 className={rotulo}>Próximos</h2>
-          {lista(future)}
-        </section>
-      )}
+          {/* Primero lo que ya tienes apuntado; el alta, debajo y cerrada. */}
+          {lecturaFallida ? (
+            <div className="mb-6">
+              <LecturaFallida titulo="No hemos podido cargar tus objetivos" />
+            </div>
+          ) : future.length === 0 ? (
+            <p className="mb-6 text-[length:var(--fs-4)] text-[color:var(--color-fg-muted)]">
+              Ninguna carrera apuntada.
+            </p>
+          ) : (
+            <section className="mb-6">
+              <h2 className={rotulo}>Próximos</h2>
+              {lista(future)}
+            </section>
+          )}
 
-      <Prose className="mb-8 flex flex-col">
-        <NuevoObjetivo />
-      </Prose>
+          <Prose className="mb-8 flex flex-col">
+            <NuevoObjetivo />
+          </Prose>
 
-      {past.length > 0 && (
-        <section>
-          <h2 className={rotulo}>Pasados</h2>
-          {lista(past.slice().reverse())}
-        </section>
-      )}
-    </Page>
+          {past.length > 0 && (
+            <section>
+              <h2 className={rotulo}>Pasados</h2>
+              {lista(past.slice().reverse())}
+            </section>
+          )}
+        </EntradaEscalonada>
+      </Page>
+    </Pantalla>
   );
 }

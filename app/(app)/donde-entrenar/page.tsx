@@ -12,6 +12,7 @@ import { VolverAAjustes } from "@/components/layout/volver-a-ajustes";
 
 import { AlAireLibre, type LoQueSeBusca } from "./al-aire-libre";
 import { BuscadorInstalaciones } from "./buscador-instalaciones";
+import { Pantalla } from "@/components/layout/transiciones";
 
 export const metadata = { title: "Dónde entrenar" };
 
@@ -116,30 +117,32 @@ export default async function DondeEntrenarPage({
   }
 
   return (
-    <Page>
-      <VolverAAjustes />
-      <CabeceraDondeEntrenar>
-        <SelectorSegmentadoDeEnlaces
-          etiqueta="Dónde"
-          valor={pestana}
-          opciones={[
-            { id: "aire-libre", etiqueta: "Al aire libre", href: "/donde-entrenar?en=aire-libre" },
-            { id: "interior", etiqueta: "Interior", href: "/donde-entrenar?en=interior" },
-          ]}
-          // Sobre la franja (`surface-2`) el carril va en el fondo de la página.
-          className="w-full bg-[color:var(--color-bg)] sm:max-w-xs"
-        />
-      </CabeceraDondeEntrenar>
+    <Pantalla>
+      <Page>
+        <VolverAAjustes />
+        <CabeceraDondeEntrenar>
+          <SelectorSegmentadoDeEnlaces
+            etiqueta="Dónde"
+            valor={pestana}
+            opciones={[
+              { id: "aire-libre", etiqueta: "Al aire libre", href: "/donde-entrenar?en=aire-libre" },
+              { id: "interior", etiqueta: "Interior", href: "/donde-entrenar?en=interior" },
+            ]}
+            // Sobre la franja (`surface-2`) el carril va en el fondo de la página.
+            className="w-full bg-[color:var(--color-bg)] sm:max-w-xs"
+          />
+        </CabeceraDondeEntrenar>
 
-      {/* `key`: al cambiar de pestaña lo de debajo se monta de nuevo y entra con
-          `.aparecer` (opacidad y 4 px, que `prefers-reduced-motion` anula). */}
-      <div key={pestana} className="aparecer">
-        {pestana === "aire-libre" ? (
-          <AlAireLibre inicial={inicial} avisoDeHoy={avisoDeHoy} />
-        ) : (
-          <BuscadorInstalaciones tipoInicial={tipoInicial ?? (sesionDentro ? "piscina" : null)} />
-        )}
-      </div>
-    </Page>
+        {/* `key`: al cambiar de pestaña lo de debajo se monta de nuevo y entra con
+            `.aparecer` (opacidad y 4 px, que `prefers-reduced-motion` anula). */}
+        <div key={pestana} className="aparecer">
+          {pestana === "aire-libre" ? (
+            <AlAireLibre inicial={inicial} avisoDeHoy={avisoDeHoy} />
+          ) : (
+            <BuscadorInstalaciones tipoInicial={tipoInicial ?? (sesionDentro ? "piscina" : null)} />
+          )}
+        </div>
+      </Page>
+    </Pantalla>
   );
 }

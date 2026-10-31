@@ -47,7 +47,7 @@ export function GuardarEnlace({ url }: { url: string }) {
         <button
           type="button"
           onClick={copiar}
-          className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-md border border-[color:var(--color-border)] bg-[color:var(--color-surface)] text-sm font-medium"
+          className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-md border border-[color:var(--color-border)] bg-[color:var(--color-surface)] text-sm font-medium pulsable"
         >
           {copiado ? <Icon name="hecho" className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
           {copiado ? "Copiado" : "Copiar enlace"}
@@ -56,7 +56,7 @@ export function GuardarEnlace({ url }: { url: string }) {
           <button
             type="button"
             onClick={enviar}
-            className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-md border border-[color:var(--color-border)] bg-[color:var(--color-surface)] text-sm font-medium"
+            className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-md border border-[color:var(--color-border)] bg-[color:var(--color-surface)] text-sm font-medium pulsable"
           >
             <Share2 className="size-4" aria-hidden />
             Enviármelo

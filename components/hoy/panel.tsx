@@ -1,6 +1,7 @@
 import "server-only";
 
 import Link from "next/link";
+import { IR_AL_DETALLE } from "@/components/layout/transiciones";
 import { ChevronRight } from "lucide-react";
 
 import { eventCountdownLabel, dayNum, monthName, weekdayIndex, WEEKDAY_SHORT } from "@/lib/athlete/agenda";
@@ -91,7 +92,7 @@ export function TuProximaCarrera({
         <p className={styles.sinCarrera}>
           <span id="hoy-carrera">Sin carrera apuntada</span>
           <span aria-hidden>·</span>
-          <Link href="/objetivos" className={styles.sinCarreraEnlace}>
+          <Link href="/objetivos" transitionTypes={IR_AL_DETALLE} className={`pulsable ${styles.sinCarreraEnlace}`}>
             Añadir
             <ChevronRight className="size-3.5" aria-hidden />
           </Link>
@@ -107,7 +108,7 @@ export function TuProximaCarrera({
         titulo="Tu próxima carrera"
         enlace={{ href: "/objetivos", texto: `Próximos (${proximas})` }}
       />
-      <Link href="/objetivos" className={styles.carrera}>
+      <Link href="/objetivos" transitionTypes={IR_AL_DETALLE} className={`pulsable pulsable-tarjeta ${styles.carrera}`}>
         <span className={styles.carreraCuenta}>{eventCountdownLabel(siguiente.event_date, hoy)}</span>
         <span className={styles.carreraFila}>
           <span className={styles.carreraNombre}>{siguiente.name}</span>

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Compartido, IR_AL_DETALLE } from "@/components/layout/transiciones";
 import { CifraClave, CifrasClave } from "@/components/ui/cifra-clave";
 
 import { SportIcon, SPORT_COLOR } from "@/components/icons/sport";
@@ -185,77 +186,84 @@ export function ActivityCard({
       : []),
   ].filter((c) => c.valor !== SIN_DATO);
 
+  // Con su nombre: es la misma actividad que la cabecera de su detalle
+  // (`app/(app)/actividades/[id]/page.tsx`), y viaja hasta allí al abrirla.
   const card = (
-    <article
-      className={cn(
-        "group flex flex-col gap-3 rounded-xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-4",
-        "transition-colors duration-200 hover:border-[color:var(--color-fg-subtle)]",
-      )}
-    >
-      {/* Cabecera: el icono en el color de la disciplina, el nombre y, debajo,
-          la hora y el tipo si aporta algo. La disciplina NO se repite en un
-          chip: la dicen el icono y casi siempre el propio nombre. */}
-      <header className="flex items-start gap-3">
-        <SportIcon
-          discipline={discipline}
-          className={cn(
-            "mt-0.5 size-5 shrink-0",
-            discipline ? SPORT_COLOR[discipline] : "text-[color:var(--color-fg-muted)]",
-          )}
-          aria-hidden
-        />
-        <div className="flex min-w-0 flex-1 flex-col">
-          <h3 className="truncate text-base font-semibold text-[color:var(--color-fg)]">
-            {activity.name ?? sportLabel(activity.sport_type)}
-          </h3>
-          {(hora || tipo) && (
-            <p className="text-xs text-[color:var(--color-fg-subtle)]">
-              {hora && <time className="tabular-nums">{hora}</time>}
-              {hora && tipo && " · "}
-              {tipo}
-            </p>
-          )}
-        </div>
-        {showSparkline && sparkline && <Sparkline data={sparkline} />}
-      </header>
-
-      {/* Cifras: el mismo bloque que el detalle (components/ui/cifra-clave.tsx),
-          en compacto y sin marco propio — ya va dentro de la tarjeta. */}
-      {cifras.length > 0 && (
-        <CifrasClave sinMarco compacta fluida aria-label="Cifras de la actividad">
-          {cifras.map((c) => (
-            <CifraClave key={c.etiqueta} etiqueta={c.etiqueta} valor={c.valor} />
-          ))}
-        </CifrasClave>
-      )}
-
-      {/* De dónde llega ya no se repite en cada tarjeta: lo dice el detalle. */}
-      {sePuedeEmparejar && (
-        <footer
-          className="flex items-center justify-end gap-2"
-          onClick={(e) => {
-            // The card may be inside a <Link>; stop the bubble so opening the
-            // modal doesn't navigate to the activity detail.
-            e.preventDefault();
-            e.stopPropagation();
-          }}
-        >
-          <PairModal
-            activityId={activity.id}
-            activityDateIso={activity.start_date_local}
-            currentAssignmentId={activity.matched_assignment_id ?? null}
-            isManual={!!activity.manual_pair}
+    <Compartido nombre={`actividad-${activity.id}`}>
+      <article
+        className={cn(
+          "group flex flex-col gap-3 rounded-xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-4",
+          "transition-colors duration-base hover:border-[color:var(--color-fg-subtle)]",
+        )}
+      >
+        {/* Cabecera: el icono en el color de la disciplina, el nombre y, debajo,
+            la hora y el tipo si aporta algo. La disciplina NO se repite en un
+            chip: la dicen el icono y casi siempre el propio nombre. */}
+        <header className="flex items-start gap-3">
+          <SportIcon
+            discipline={discipline}
+            className={cn(
+              "mt-0.5 size-5 shrink-0",
+              discipline ? SPORT_COLOR[discipline] : "text-[color:var(--color-fg-muted)]",
+            )}
+            aria-hidden
           />
-        </footer>
-      )}
-    </article>
+          <div className="flex min-w-0 flex-1 flex-col">
+            {/* Dos líneas: el nombre lo pone el atleta o su reloj y en una se
+                cortaba lo que lo distingue («Rodaje + 6×… »). */}
+            <h3 className="line-clamp-2 text-base font-semibold wrap-anywhere text-[color:var(--color-fg)]">
+              {activity.name ?? sportLabel(activity.sport_type)}
+            </h3>
+            {(hora || tipo) && (
+              <p className="text-xs text-[color:var(--color-fg-subtle)]">
+                {hora && <time className="tabular-nums">{hora}</time>}
+                {hora && tipo && " · "}
+                {tipo}
+              </p>
+            )}
+          </div>
+          {showSparkline && sparkline && <Sparkline data={sparkline} />}
+        </header>
+
+        {/* Cifras: el mismo bloque que el detalle (components/ui/cifra-clave.tsx),
+            en compacto y sin marco propio — ya va dentro de la tarjeta. */}
+        {cifras.length > 0 && (
+          <CifrasClave sinMarco compacta fluida aria-label="Cifras de la actividad">
+            {cifras.map((c) => (
+              <CifraClave key={c.etiqueta} etiqueta={c.etiqueta} valor={c.valor} cuenta={false} />
+            ))}
+          </CifrasClave>
+        )}
+
+        {/* De dónde llega ya no se repite en cada tarjeta: lo dice el detalle. */}
+        {sePuedeEmparejar && (
+          <footer
+            className="flex items-center justify-end gap-2"
+            onClick={(e) => {
+              // The card may be inside a <Link>; stop the bubble so opening the
+              // modal doesn't navigate to the activity detail.
+              e.preventDefault();
+              e.stopPropagation();
+            }}
+          >
+            <PairModal
+              activityId={activity.id}
+              activityDateIso={activity.start_date_local}
+              currentAssignmentId={activity.matched_assignment_id ?? null}
+              isManual={!!activity.manual_pair}
+            />
+          </footer>
+        )}
+      </article>
+    </Compartido>
   );
 
   if (href) {
     return (
       <Link
         href={href}
-        className="block cursor-pointer transition-transform duration-150 hover:-translate-y-0.5"
+        transitionTypes={IR_AL_DETALLE}
+        className="pulsable pulsable-tarjeta block cursor-pointer rounded-xl"
       >
         {card}
       </Link>

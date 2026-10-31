@@ -25,7 +25,7 @@ import { cn } from "@/lib/utils";
 export const inputClassName = cn(
   "campo h-12 w-full rounded-md border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-3.5",
   "text-base text-[color:var(--color-fg)] placeholder:text-[color:var(--color-fg-subtle)]",
-  "transition-[border-color,box-shadow] duration-150",
+  "transition-[border-color,box-shadow] duration-fast",
   "focus:border-[color:var(--color-fg)] focus:shadow-[0_0_0_3px_rgb(176_138_74/0.35)]",
   "aria-invalid:border-[color:var(--color-danger-text)]",
   "disabled:cursor-not-allowed disabled:bg-[color:var(--color-surface-2)] disabled:text-[color:var(--color-fg-subtle)]",

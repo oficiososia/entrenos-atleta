@@ -32,17 +32,25 @@
   outline: none;
 }
 
+/* El foco va anclado en (0,0) y se coloca SOLO con `translate` (el centro del
+ * elemento menos la mitad del propio foco: lo pone `tutorial.tsx`), que es lo
+ * único que se anima: al pasar a otro elemento de la misma pantalla el hueco
+ * se desliza hasta él sin tocar layout en ningún fotograma.
+ *
+ * El tamaño NO se anima, y tampoco con `scale`: el hueco es un recorte con
+ * radio de 14 y un borde de 2 px, y una escala no uniforme los estira (de una
+ * tarjeta ancha a un botón de 44 la esquina saldría elíptica y el borde de
+ * 16 px de un lado y 3 del otro). `width`/`height` cambian de golpe, una vez
+ * por paso, y el hueco ya con la medida del destino viaja hasta él. */
 .foco {
   position: fixed;
+  top: 0;
+  left: 0;
   border-radius: 14px;
   box-shadow: 0 0 0 200vmax rgb(0 0 0 / 0.55);
   outline: 2px solid var(--color-surface);
   pointer-events: none;
-  transition:
-    top 0.25s ease,
-    left 0.25s ease,
-    width 0.25s ease,
-    height 0.25s ease;
+  transition: translate var(--dur-slow) var(--ease-out);
 }
 
 .velo {
@@ -64,8 +72,23 @@
   border: 1px solid var(--color-border);
   border-radius: 16px;
   background: var(--color-surface);
-  transition: top 0.25s ease;
-  animation: globoEntra 0.2s ease-out;
+}
+
+/* En cada paso, el globo entra con un fundido y un ascenso leve (`--mov-sm`),
+ * ya en su sitio: su `top` no se anima (era layout en cada fotograma).
+ *
+ * Por qué dos keyframes iguales: el globo NO se desmonta entre pasos (lleva el
+ * foco del teclado en «Siguiente») y una animación CSS solo vuelve a empezar si
+ * cambia su nombre. `tutorial.tsx` alterna `data-vuelta` (0/1) cada vez que un
+ * paso queda listo, y con él el nombre. Esconderlo con `[data-buscando]` no
+ * basta como disparador: si el elemento aparece al momento, el atributo entra
+ * y sale antes de que el navegador recalcule estilos y no se reinicia nada. */
+.globo[data-vuelta="0"] {
+  animation: globoPasoA var(--dur-base) var(--ease-out);
+}
+
+.globo[data-vuelta="1"] {
+  animation: globoPasoB var(--dur-base) var(--ease-out);
 }
 
 /* Mientras busca su elemento, el globo no se enseña: así nunca asoma el
@@ -149,17 +172,29 @@
 /* El foco de los tres botones es el anillo latón GLOBAL (app/globals.css):
  * aquí había uno propio en tinta que lo pisaba (quitado el 28-oct). */
 
-@keyframes globoEntra {
+@keyframes globoPasoA {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    translate: 0 var(--mov-sm);
   }
 }
 
+@keyframes globoPasoB {
+  from {
+    opacity: 0;
+    translate: 0 var(--mov-sm);
+  }
+}
+
+/* Con reduced-motion: el foco salta sin desplazarse (su recorrido no es una
+ * distancia `--mov-*` que el token pueda poner a 0) y el globo solo funde
+ * (`--mov-sm` ya vale 0), y más corto. */
 @media (prefers-reduced-motion: reduce) {
-  .foco,
-  .globo {
+  .foco {
     transition: none;
-    animation: none;
+  }
+
+  .globo[data-vuelta] {
+    animation-duration: var(--dur-fast);
   }
 }

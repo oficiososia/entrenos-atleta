@@ -25,7 +25,7 @@ export const metadata: Metadata = {
 /** Lleva a entrar o crear la cuenta, una vez enviado. */
 function EnlaceEntrar() {
   return (
-    <Link href="/login" className="inline-flex h-11 items-center justify-center rounded-md border border-[color:var(--color-border)] px-6 text-base font-medium">
+    <Link href="/login" className="inline-flex h-11 items-center justify-center rounded-md border border-[color:var(--color-border)] px-6 text-base font-medium pulsable">
       Entrar
     </Link>
   );
@@ -87,7 +87,7 @@ export default async function AltaConCodigoPage({ params }: { params: Promise<{ 
         <p className="text-[color:var(--color-fg-muted)]">
           {estado ? "Pide otro a tu entrenador." : "Vuelve a intentarlo en un rato."}
         </p>
-        <Link href="/alta" className="inline-flex h-11 items-center justify-center rounded-md border border-[color:var(--color-border)] px-6 text-base font-medium">
+        <Link href="/alta" className="inline-flex h-11 items-center justify-center rounded-md border border-[color:var(--color-border)] px-6 text-base font-medium pulsable">
           Tengo un código
         </Link>
       </div>

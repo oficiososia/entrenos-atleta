@@ -129,7 +129,7 @@ export function FeedbackSheet({
               checked={rpe === i}
               onChange={() => setRpe(i)}
             />
-            <span className={styles.rpe} aria-hidden>
+            <span className={`pulsable ${styles.rpe}`} aria-hidden>
               {i}
             </span>
           </label>
@@ -153,7 +153,7 @@ export function FeedbackSheet({
               checked={feeling === code}
               onChange={() => setFeeling(code)}
             />
-            <span className={styles.feeling}>
+            <span className={`pulsable ${styles.feeling}`}>
               <IconoDeSensacion sensacion={code} className={styles.feelingEmoji} strokeWidth={1.75} />
               <span className={styles.feelingLabel}>{label}</span>
             </span>
@@ -183,10 +183,10 @@ export function FeedbackSheet({
       )}
 
       <div className={styles.sheetActions}>
-        <button type="button" className={styles.sheetCancel} onClick={onCancel}>
+        <button type="button" className={`pulsable ${styles.sheetCancel}`} onClick={onCancel}>
           Cancelar
         </button>
-        <button type="submit" className={styles.sheetSave} disabled={pending}>
+        <button type="submit" className={`pulsable ${styles.sheetSave}`} disabled={pending}>
           {pending ? "Guardando…" : "Guardar"}
         </button>
       </div>

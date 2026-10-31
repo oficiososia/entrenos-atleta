@@ -2,6 +2,7 @@
 
 import { useState, type CSSProperties } from "react";
 import Link from "next/link";
+import { IR_AL_DETALLE } from "@/components/layout/transiciones";
 
 import { horasMinutos } from "@/lib/athlete/semana-del-calendario";
 import {
@@ -13,6 +14,7 @@ import {
 import { formatNumber } from "@/lib/format";
 import { COMPLIANCE_SWATCH } from "@/components/calendario/compliance";
 import { SelectorSegmentado } from "@/components/ui/selector-segmentado";
+import { CifraAnimada } from "@/components/ui/cifra-animada";
 
 import { CabezaDeSeccion } from "./cabeza-de-seccion";
 import styles from "./hoy.module.css";
@@ -26,6 +28,13 @@ import styles from "./hoy.module.css";
  *
  * Las cifras llegan hechas (`semanaDelPanel`, que suma con `resumenDeLaSemana`,
  * la del calendario): aquí solo se elige la medida y se escala.
+ *
+ * Movimiento (fases 2 y 4B): las barras crecen con el muelle al cargar y al
+ * cambiar de medida (`hoy.module.css`, `.barraPlan`/`.barraHecho`: `scale`
+ * con `@starting-style`, conservando la barra de cada día por su `key`); las
+ * cifras «3:03 de 15:48 h» cuentan con `CifraAnimada` —con la medida como
+ * clave: al pasar de Tiempo a Distancia cuentan desde cero, no desde las
+ * horas—.
  */
 
 const OPCIONES = [
@@ -137,14 +146,26 @@ export function EstaSemana({ semana, rango }: { semana: SemanaDelPanel; rango: s
               <span className={styles.semanaDe}>{f.sinPlan}</span>
             ) : hecho == null ? (
               <>
-                <span className={styles.semanaHecho}>{f.cifra(plan)}</span>
+                <span className={styles.semanaHecho}>
+                  <CifraAnimada texto={f.cifra(plan)} clave={`plan-${medida}`} />
+                </span>
                 <span className={styles.semanaDe}> {f.planificado}</span>
               </>
             ) : (
               <>
-                <span className={styles.semanaHecho}>{tssSinDato ? "—" : f.cifra(hecho)}</span>
+                <span className={styles.semanaHecho}>
+                  {tssSinDato ? "—" : <CifraAnimada texto={f.cifra(hecho)} clave={`hecho-${medida}`} />}
+                </span>
                 <span className={styles.semanaDe}>
-                  {plan > 0 ? ` de ${f.cifra(plan)} ${f.unidad}` : ` ${f.unidad}`}
+                  {plan > 0 ? (
+                    <>
+                      {" de "}
+                      <CifraAnimada texto={f.cifra(plan)} clave={`plan-${medida}`} />
+                      {` ${f.unidad}`}
+                    </>
+                  ) : (
+                    ` ${f.unidad}`
+                  )}
                 </span>
               </>
             )}
@@ -167,16 +188,20 @@ export function EstaSemana({ semana, rango }: { semana: SemanaDelPanel; rango: s
                 <li key={d.iso} className={styles.barraDia}>
                   <Link
                     href={`/calendario/dia/${d.iso}`}
-                    className={styles.barraEnlace}
+                    transitionTypes={IR_AL_DETALLE}
+                    className={`pulsable ${styles.barraEnlace}`}
                     aria-label={`${DIA_LARGO[i]}${d.esHoy ? ", hoy" : ""}: ${dicho}`}
                     data-hoy={d.esHoy || undefined}
                   >
                     <span className={styles.barraCarril} aria-hidden>
+                      {/* El alto va como ESCALA (`--alto`, de 0 a 1) y no como
+                          `height`: así crece con el muelle sin tocar el
+                          layout cuando cambia la medida o llega lo hecho. */}
                       {p > 0 && (
-                        <span className={styles.barraPlan} style={{ height: `${(p / tope) * 100}%` } as CSSProperties} />
+                        <span className={styles.barraPlan} style={{ "--alto": p / tope } as CSSProperties} />
                       )}
                       {h != null && h > 0 && !sinDato && (
-                        <span className={styles.barraHecho} style={{ height: `${(h / tope) * 100}%` } as CSSProperties} />
+                        <span className={styles.barraHecho} style={{ "--alto": h / tope } as CSSProperties} />
                       )}
                     </span>
                     <span className={styles.barraLetra} aria-hidden>

@@ -1,5 +1,6 @@
 import { Deck, Page, Prose } from "@/components/layout/layouts";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Pantalla } from "@/components/layout/transiciones";
 
 /**
  * Esqueleto de `/objetivos`.
@@ -33,19 +34,21 @@ import { Skeleton } from "@/components/ui/skeleton";
  */
 export default function Loading() {
   return (
-    <Page>
-      <Skeleton className="mb-6 h-8 w-40" />
+    <Pantalla>
+      <Page>
+        <Skeleton className="mb-6 h-8 w-40" />
 
-      <Skeleton className="mb-3 h-4 w-20" />
-      <Deck>
-        {[0, 1, 2].map((i) => (
-          <Skeleton key={i} className="h-24 w-full rounded-lg" />
-        ))}
-      </Deck>
+        <Skeleton className="mb-3 h-4 w-20" />
+        <Deck>
+          {[0, 1, 2].map((i) => (
+            <Skeleton key={i} className="h-24 w-full rounded-lg" />
+          ))}
+        </Deck>
 
-      <Prose className="mt-6">
-        <Skeleton className="h-12 w-40 rounded-lg" />
-      </Prose>
-    </Page>
+        <Prose className="mt-6">
+          <Skeleton className="h-12 w-40 rounded-lg" />
+        </Prose>
+      </Page>
+    </Pantalla>
   );
 }

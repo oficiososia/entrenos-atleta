@@ -5,6 +5,8 @@ import * as React from "react"
 
 import { cn } from "@/lib/utils"
 
+import styles from "./graficas.module.css"
+
 /**
  * LA LECTURA DE UN GRÁFICO — con el ratón encima o con el dedo (iPad).
  *
@@ -31,7 +33,48 @@ import { cn } from "@/lib/utils"
  * el ratón se va al salir. Para lectores de pantalla, la misma lectura en un
  * `role="status"` oculto. Datos simples: los gráficos que lo usan pueden
  * seguir siendo componentes de servidor.
+ *
+ * Movimiento (fase 4B, solo en esta app): la etiqueta, la guía y los puntos
+ * aparecen y se van con un fundido de `--dur-fast`, sin moverse; al irse se
+ * quedan donde estaban (`useLecturaQueSeVa`). Las otras lecturas propias (la
+ * PMC, la curva de potencia, la evolución de la actividad) usan lo mismo.
  */
+
+/**
+ * Retiene la última lectura mientras se va con su fundido.
+ *
+ * `actual` es lo que hay que enseñar ahora (`null` = nada). Mientras haya
+ * algo, se devuelve tal cual y `visible`; al pasar a `null`, se devuelve la
+ * ÚLTIMA con `visible: false` —para pintarla con `data-visible="false"` y la
+ * clase `LECTURA`, que la funde— hasta que su animación acaba
+ * (`alAcabar`, en el `onAnimationEnd` del elemento).
+ *
+ * `actual` tiene que conservar su identidad entre renders (un estado, un
+ * número): se compara con `!==`.
+ */
+export function useLecturaQueSeVa<T>(actual: T | null): {
+  lectura: T | null
+  visible: boolean
+  alAcabar: (e: React.AnimationEvent<Element>) => void
+} {
+  const [anterior, setAnterior] = React.useState<T | null>(actual)
+  const [saliente, setSaliente] = React.useState<T | null>(null)
+  if (actual !== anterior) {
+    setAnterior(actual)
+    if (actual == null) setSaliente(anterior)
+    else if (saliente != null) setSaliente(null)
+  }
+  const alAcabar = React.useCallback((e: React.AnimationEvent<Element>) => {
+    if (e.target !== e.currentTarget) return
+    if (e.currentTarget.getAttribute("data-visible") === "false") setSaliente(null)
+  }, [])
+  return actual != null
+    ? { lectura: actual, visible: true, alAcabar }
+    : { lectura: saliente, visible: false, alAcabar }
+}
+
+/** La clase del fundido de una lectura (con `data-visible`). */
+export const LECTURA = styles.lectura
 export interface LecturaDePunto {
   titulo: string
   valores?: ReadonlyArray<{ nombre: string; valor: string; color?: string }>
@@ -108,7 +151,10 @@ export function ChartReadout({
   }
 
   const punto = activo ? puntos[activo.i] : null
-  const aLaDerecha = activo ? activo.x > 0.55 : false
+  // Lo que se PINTA: la lectura actual o, mientras se va, la última.
+  const { lectura: pintado, visible, alAcabar } = useLecturaQueSeVa(activo)
+  const puntoPintado = pintado ? puntos[pintado.i] : null
+  const aLaDerecha = pintado ? pintado.x > 0.55 : false
   const textoAccesible = punto
     ? [punto.titulo, ...(punto.valores ?? []).map((v) => `${v.nombre} ${v.valor}`)].join(" · ")
     : ""
@@ -127,33 +173,41 @@ export function ChartReadout({
         }}
       >
         {children}
-        {activo && punto ? (
+        {pintado && puntoPintado ? (
           <>
             <span
               aria-hidden="true"
               data-slot="chart-readout-guide"
-              className="pointer-events-none absolute inset-y-0 w-px bg-[color:var(--color-fg-muted)]"
-              style={{ left: `${activo.x * 100}%` }}
+              data-visible={visible}
+              onAnimationEnd={alAcabar}
+              className={cn(LECTURA, "pointer-events-none absolute inset-y-0 w-px bg-[color:var(--color-fg-muted)]")}
+              style={{ left: `${pintado.x * 100}%` }}
             />
-            {punto.ys?.map((p, k) => (
+            {puntoPintado.ys?.map((p, k) => (
               <span
                 key={k}
                 aria-hidden="true"
-                className="pointer-events-none absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[color:var(--color-surface)]"
-                style={{ left: `${activo.x * 100}%`, top: `${p.y * 100}%`, backgroundColor: p.color }}
+                data-visible={visible}
+                className={cn(
+                  LECTURA,
+                  "pointer-events-none absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[color:var(--color-surface)]",
+                )}
+                style={{ left: `${pintado.x * 100}%`, top: `${p.y * 100}%`, backgroundColor: p.color }}
               />
             ))}
             <div
               aria-hidden="true"
               data-slot="chart-readout-label"
+              data-visible={visible}
               className={cn(
+                LECTURA,
                 "pointer-events-none absolute top-1 z-10 min-w-28 rounded-md border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-2 py-1.5 text-xs text-[color:var(--color-fg)] shadow-md",
                 aLaDerecha ? "-translate-x-full -ml-2" : "ml-2",
               )}
-              style={{ left: `${activo.x * 100}%` }}
+              style={{ left: `${pintado.x * 100}%` }}
             >
-              <div className="font-medium whitespace-nowrap">{punto.titulo}</div>
-              {punto.valores?.map((v) => (
+              <div className="font-medium whitespace-nowrap">{puntoPintado.titulo}</div>
+              {puntoPintado.valores?.map((v) => (
                 <div key={v.nombre} className="flex items-center gap-1.5 whitespace-nowrap">
                   {v.color ? (
                     <span className="inline-block size-2 shrink-0 rounded-full" style={{ backgroundColor: v.color }} />

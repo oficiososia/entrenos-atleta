@@ -16,7 +16,7 @@ import Link from "next/link";
  * original: el mínimo de ancho es para el dedo, no para el ratón.
  */
 const backLinkClasses =
-  "inline-flex h-12 max-lg:min-w-11 cursor-pointer items-center justify-center gap-2 rounded-lg bg-[color:var(--color-brand-solid)] px-5 text-base font-semibold text-[color:var(--color-brand-fg)] transition-colors duration-150 hover:bg-[color:var(--color-brand-solid-hover)]";
+  "inline-flex h-12 max-lg:min-w-11 cursor-pointer items-center justify-center gap-2 rounded-lg bg-[color:var(--color-brand-solid)] px-5 text-base font-semibold text-[color:var(--color-brand-fg)] pulsable hover:bg-[color:var(--color-brand-solid-hover)]";
 
 export default function NotFound() {
   return (

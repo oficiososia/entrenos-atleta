@@ -2,6 +2,7 @@ import { VistaSemanaSkeleton } from "@/components/calendario/vista-semana";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Page } from "@/components/layout/layouts";
 import styles from "@/components/calendario/calendario.module.css";
+import { Pantalla } from "@/components/layout/transiciones";
 
 /**
  * Estado de CARGA del calendario.
@@ -42,22 +43,24 @@ import styles from "@/components/calendario/calendario.module.css";
  */
 export default function Loading() {
   return (
-    <Page className={styles.screen}>
-      <div className={styles.head}>
-        <div className={styles.headText}>
-          <Skeleton className="h-8 w-40" />
-          <Skeleton className="mt-1 h-4 w-28" />
+    <Pantalla>
+      <Page className={styles.screen}>
+        <div className={styles.head}>
+          <div className={styles.headText}>
+            <Skeleton className="h-8 w-40" />
+            <Skeleton className="mt-1 h-4 w-28" />
+          </div>
+          <div className={styles.monthNav}>
+            <Skeleton className="size-11 rounded-lg" />
+            <Skeleton className="size-11 rounded-lg" />
+          </div>
         </div>
-        <div className={styles.monthNav}>
-          <Skeleton className="size-11 rounded-lg" />
-          <Skeleton className="size-11 rounded-lg" />
-        </div>
-      </div>
-      <Skeleton className={`h-[46px] rounded-lg ${styles.selectorVista}`} />
-      <VistaSemanaSkeleton />
-      <span className="sr-only" role="status">
-        Cargando el calendario…
-      </span>
-    </Page>
+        <Skeleton className={`h-[50px] rounded-lg ${styles.selectorVista}`} />
+        <VistaSemanaSkeleton />
+        <span className="sr-only" role="status">
+          Cargando el calendario…
+        </span>
+      </Page>
+    </Pantalla>
   );
 }

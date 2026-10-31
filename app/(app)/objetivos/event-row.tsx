@@ -7,6 +7,7 @@ import { Icon } from "@/components/ui/icon";
 import { AlertDialog } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { MenuDeAcciones } from "@/components/ui/menu-de-acciones";
 import type { GoalEvent } from "@/lib/athlete/goal-events";
 import { ETIQUETA_DEPORTE, etiquetaDistancia } from "@/lib/athlete/goal-distances";
 
@@ -77,14 +78,19 @@ export function EventRow({ event, relative, dateLabel }: EventRowProps) {
        en el móvil, sin mover un píxel por debajo de 640— cabe entera en
        cualquiera de los tres escalones. `min-w-0` porque la ficha es ahora
        casilla de rejilla: sin él, `min-width: auto` deja que el nombre de una
-       carrera sin espacios reviente su columna hacia fuera, y el `truncate`
+       carrera sin espacios reviente su columna hacia fuera, y el recorte
        del <h3> no llega a activarse nunca. */
     <li className="flex min-w-0 flex-col gap-3 rounded-lg border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-4 sm:p-5">
       <div className="flex min-w-0 flex-col gap-1">
-        <div className="flex flex-wrap items-center gap-2">
+        {/* El nombre, en DOS líneas junto a la prioridad (31-oct): en una,
+            «Liga · Cto. España Duatlón SuperS…» se cortaba justo en lo que
+            distingue una carrera de otra. `wrap-anywhere`, para los nombres
+            sin espacios. La prioridad se queda arriba, a la altura de la
+            primera línea (`mt-0.5`: 21 px de chip en 24 de línea). */}
+        <div className="flex items-start gap-2">
           {/* La prioridad es una etiqueta, no un estado: sin rojo ni ámbar. */}
-          <Badge tone="neutral">{event.priority}</Badge>
-          <h3 className="truncate text-base font-semibold text-[color:var(--color-fg)]">
+          <Badge tone="neutral" className="mt-0.5 shrink-0">{event.priority}</Badge>
+          <h3 className="line-clamp-2 min-w-0 text-base font-semibold wrap-anywhere text-[color:var(--color-fg)]">
             {event.name}
           </h3>
         </div>
@@ -159,7 +165,10 @@ export function EventRow({ event, relative, dateLabel }: EventRowProps) {
       </div>
 
       {event.origen === "propia" ? (
-      <div className="flex shrink-0 gap-2 self-end">
+      // «Eliminar» ya no es un botón a la vista junto a «Editar» (fase 6,
+      // 31-oct): va en el menú «⋯», a un toque más, y la confirmación de
+      // después no cambia.
+      <div className="flex shrink-0 items-center gap-2 self-end">
         <Button
           type="button"
           variant="outline"
@@ -170,17 +179,17 @@ export function EventRow({ event, relative, dateLabel }: EventRowProps) {
           <Pencil className="size-3.5" aria-hidden />
           Editar
         </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          onClick={() => setConfirmingDelete(true)}
+        <MenuDeAcciones
           disabled={isPending}
-          className="text-[color:var(--color-danger-text)] hover:bg-[color:var(--color-danger)]/10"
-        >
-          <Trash2 className="size-3.5" aria-hidden />
-          Eliminar
-        </Button>
+          acciones={[
+            {
+              etiqueta: "Eliminar",
+              icono: <Trash2 className="size-4" aria-hidden />,
+              peligro: true,
+              alElegir: () => setConfirmingDelete(true),
+            },
+          ]}
+        />
       </div>
       ) : null}
 

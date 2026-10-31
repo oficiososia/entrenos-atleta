@@ -27,10 +27,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { AppShell } from "@/components/ui/app-shell";
-import { ToastProvider } from "@/components/ui/toast";
 import { Tutorial } from "@/components/bienvenida/tutorial";
 import { TUTORIAL_ACTIVO } from "@/components/bienvenida/tutorial-estado";
 import { DesktopSidebar } from "./desktop-sidebar";
+import { CAMBIAR_DE_PESTANA } from "./transiciones";
 import {
   NAV_AJUSTES,
   NAV_PESTANAS,
@@ -103,32 +103,32 @@ export function AppShellWrapper({
     // `position: fixed`, y con ello la propiedad de la que cuelga todo el
     // sistema de capas — que se anclan al SHELL y no al viewport.
     <div className="h-dvh overflow-hidden">
-      <ToastProvider>
-        <AppShell
-          tabs={SHELL_TABS}
-          activeTab={activeTab}
-          // Sin `renderTab` el shell pinta `<button>`; aquí lo sustituimos por
-          // `<Link>`. Ver el comentario de `renderTab` en app-shell.tsx: es lo
-          // que le devuelve a Next la precarga de la ruta destino.
-          renderTab={({ tab, active, className, children }) => (
-            <Link
-              href={TAB_HREF[tab.id]}
-              className={className}
-              aria-current={active ? "page" : undefined}
-            >
-              {children}
-            </Link>
-          )}
-          sidebar={<DesktopSidebar fullName={fullName} />}
-        >
-          {children}
-        </AppShell>
-        {/* La bienvenida de la primera vez (y «Ver el tutorial» de Ajustes).
-            Aquí, en el shell de (app), para que no exista en el alta, la
-            contraseña ni el acceso. Es un <dialog> modal: va a la capa
-            superior del navegador, da igual dónde se monte. */}
-        {TUTORIAL_ACTIVO ? <Tutorial /> : null}
-      </ToastProvider>
+      <AppShell
+        tabs={SHELL_TABS}
+        activeTab={activeTab}
+        // Sin `renderTab` el shell pinta `<button>`; aquí lo sustituimos por
+        // `<Link>`. Ver el comentario de `renderTab` en app-shell.tsx: es lo
+        // que le devuelve a Next la precarga de la ruta destino.
+        renderTab={({ tab, active, className, children }) => (
+          <Link
+            href={TAB_HREF[tab.id]}
+            // Entre pestañas, solo un fundido (`transiciones.tsx`).
+            transitionTypes={CAMBIAR_DE_PESTANA}
+            className={className}
+            aria-current={active ? "page" : undefined}
+          >
+            {children}
+          </Link>
+        )}
+        sidebar={<DesktopSidebar fullName={fullName} />}
+      >
+        {children}
+      </AppShell>
+      {/* La bienvenida de la primera vez (y «Ver el tutorial» de Ajustes).
+          Aquí, en el shell de (app), para que no exista en el alta, la
+          contraseña ni el acceso. Es un <dialog> modal: va a la capa
+          superior del navegador, da igual dónde se monte. */}
+      {TUTORIAL_ACTIVO ? <Tutorial /> : null}
     </div>
   );
 }

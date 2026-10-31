@@ -16,6 +16,7 @@ import {
 } from "./physiology-form";
 import { MaxHrSuggestion } from "./max-hr-suggestion";
 import { ZonesTables } from "./zones-table";
+import { Pantalla } from "@/components/layout/transiciones";
 
 /**
  * La FC (suya) y el FTP espejo (el del TSS) de `athlete_physiology`.
@@ -103,12 +104,14 @@ export default async function ZonasPage() {
 
   if (!physiology || !disciplines) {
     return (
-      <Page>
-        <h1 className="mb-6 text-[length:var(--fs-8)] font-bold leading-tight tracking-[-0.025em] text-[color:var(--color-fg)]">
-          Zonas y umbrales
-        </h1>
-        <LecturaFallida titulo="No hemos podido cargar tus umbrales" />
-      </Page>
+      <Pantalla>
+        <Page>
+          <h1 className="mb-6 text-[length:var(--fs-8)] font-bold leading-tight tracking-[-0.025em] text-[color:var(--color-fg)]">
+            Zonas y umbrales
+          </h1>
+          <LecturaFallida titulo="No hemos podido cargar tus umbrales" />
+        </Page>
+      </Pantalla>
     );
   }
 
@@ -122,43 +125,45 @@ export default async function ZonasPage() {
   };
 
   return (
-    <Page>
-      <header className="mb-6">
-        <h1 className="text-[length:var(--fs-8)] font-bold leading-tight tracking-[-0.025em] text-[color:var(--color-fg)]">
-          Zonas y umbrales
-        </h1>
-        <p className="mt-1.5 text-[length:var(--fs-4)] text-[color:var(--color-fg-muted)] sm:max-w-[var(--layout-measure-desc)]">
-          A cuánto va cada zona que te prescribe tu entrenador.
-        </p>
-      </header>
-
-      {/* El aviso de pulso máximo, a medida de lectura. Sin esqueleto, a
-          propósito: casi siempre resuelve a `null`, y un hueco reservado se
-          desplomaba al llegar (CLS 0,0735 medido en 390×844). */}
-      <Prose>
-        <Suspense fallback={null}>
-          <MaxHrSuggestion />
-        </Suspense>
-      </Prose>
-
-      {/* PRIMERO las zonas: es lo que se viene a mirar («¿a cuánto va mi
-          Z4?»). Los umbrales van DEBAJO, como de dónde salen (26-oct-2026:
-          antes el formulario ocupaba más de una pantalla de móvil delante). */}
-      <ZonesTables disciplines={disciplines} />
-
-      <section className="mt-8" aria-labelledby="tus-umbrales">
-        <h2 id="tus-umbrales" className="mb-3 text-[length:var(--fs-6)] font-semibold text-[color:var(--color-fg)]">
-          Tus umbrales
-        </h2>
-        {/* Medida de lectura: cinco cifras cortas no necesitan el lienzo
-            entero de un monitor. */}
-        <Prose>
-          <PhysiologyForm initial={initial} pendientes={pendientes} bodyWeightKg={bodyWeightKg} />
-          <p className="mt-4 text-[length:var(--fs-2)] text-[color:var(--color-fg-subtle)]">
-            Tu entrenador revisa los cambios de FTP, ritmo y CSS.
+    <Pantalla>
+      <Page>
+        <header className="mb-6">
+          <h1 className="text-[length:var(--fs-8)] font-bold leading-tight tracking-[-0.025em] text-[color:var(--color-fg)]">
+            Zonas y umbrales
+          </h1>
+          <p className="mt-1.5 text-[length:var(--fs-4)] text-[color:var(--color-fg-muted)] sm:max-w-[var(--layout-measure-desc)]">
+            A cuánto va cada zona que te prescribe tu entrenador.
           </p>
+        </header>
+
+        {/* El aviso de pulso máximo, a medida de lectura. Sin esqueleto, a
+            propósito: casi siempre resuelve a `null`, y un hueco reservado se
+            desplomaba al llegar (CLS 0,0735 medido en 390×844). */}
+        <Prose>
+          <Suspense fallback={null}>
+            <MaxHrSuggestion />
+          </Suspense>
         </Prose>
-      </section>
-    </Page>
+
+        {/* PRIMERO las zonas: es lo que se viene a mirar («¿a cuánto va mi
+            Z4?»). Los umbrales van DEBAJO, como de dónde salen (26-oct-2026:
+            antes el formulario ocupaba más de una pantalla de móvil delante). */}
+        <ZonesTables disciplines={disciplines} />
+
+        <section className="mt-8" aria-labelledby="tus-umbrales">
+          <h2 id="tus-umbrales" className="mb-3 text-[length:var(--fs-6)] font-semibold text-[color:var(--color-fg)]">
+            Tus umbrales
+          </h2>
+          {/* Medida de lectura: cinco cifras cortas no necesitan el lienzo
+              entero de un monitor. */}
+          <Prose>
+            <PhysiologyForm initial={initial} pendientes={pendientes} bodyWeightKg={bodyWeightKg} />
+            <p className="mt-4 text-[length:var(--fs-2)] text-[color:var(--color-fg-subtle)]">
+              Tu entrenador revisa los cambios de FTP, ritmo y CSS.
+            </p>
+          </Prose>
+        </section>
+      </Page>
+    </Pantalla>
   );
 }

@@ -228,7 +228,9 @@ function DisciplineZones({
          * porque «1:28–1:35 /100m» partido por la mitad no se lee. Ahí el
          * desbordamiento es posible, y sin este contenedor lo pagaría la
          * página entera con una barra horizontal. Se queda, y ahora con
-         * motivo. */
+         * motivo. Y si llega a scrollear, el chip de la zona se queda fijo a
+         * la izquierda (con el fondo de la tarjeta, que tape lo que pasa
+         * por debajo): una cifra sin su zona no se lee. */
         <div className="overflow-x-auto px-4 pb-4 sm:px-5 sm:pb-5">
           <table className="w-full border-collapse text-sm">
             <caption className="sr-only">
@@ -255,7 +257,7 @@ function DisciplineZones({
                   key={r.code}
                   className="border-t border-[color:var(--color-border-subtle)] first:border-t-0"
                 >
-                  <td className="py-2 pr-2 align-middle">
+                  <td className="sticky left-0 z-[1] bg-[color:var(--color-surface)] py-2 pr-2 align-middle">
                     <ChipZona zona={r.code} />
                   </td>
                   <td className="py-2 pr-2 align-middle text-[color:var(--color-fg-muted)]">

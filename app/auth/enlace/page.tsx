@@ -60,7 +60,7 @@ async function Contenido({ searchParams }: { searchParams: Busqueda }) {
         </p>
         <Link
           href="/login"
-          className="inline-flex h-11 items-center justify-center rounded-md border border-[color:var(--color-border)] px-6 text-base font-medium"
+          className="inline-flex h-11 items-center justify-center rounded-md border border-[color:var(--color-border)] px-6 text-base font-medium pulsable"
         >
           Ya tengo contraseña
         </Link>

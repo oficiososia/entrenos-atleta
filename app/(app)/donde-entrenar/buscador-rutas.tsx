@@ -436,7 +436,8 @@ function FichaPuerto({ ruta }: { ruta: RutaAlPuerto }) {
 
       <div className="flex flex-col gap-2 p-4">
         <div className="flex items-baseline justify-between gap-3">
-          <p className="min-w-0 truncate text-sm font-semibold text-[color:var(--color-fg)]">{puerto.nombre}</p>
+          {/* Dos líneas y no una: «Alto de…» se cortaba justo donde el nombre empieza a decir cuál. */}
+          <p className="line-clamp-2 min-w-0 text-sm font-semibold wrap-anywhere text-[color:var(--color-fg)]">{puerto.nombre}</p>
           {puerto.altitudM != null && (
             <span className="shrink-0 text-xs text-[color:var(--color-fg-muted)]">
               {puerto.altitudM.toLocaleString("es-ES")} m

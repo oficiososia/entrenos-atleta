@@ -345,6 +345,75 @@
    * que es el más pulsado de la app. */
   --touch: 44px;
 
+  /* Dónde se posan los avisos (sonner, `components/ui/avisos.tsx`): por
+   * encima de la barra de pestañas del móvil (≈56px más la zona segura) y con
+   * aire. De 1024 para arriba no hay barra y baja a 24 (ver «AVISOS» más
+   * abajo). */
+  --avisos-abajo: calc(env(safe-area-inset-bottom, 0px) + 76px);
+
+  /* ---------------------------------------------------------------------
+   * MOVIMIENTO — la ÚNICA fuente de duraciones, curvas y distancias
+   *
+   * Hasta aquí cada hoja escribía sus propios `0.15s`, `150ms`, `0.28s` y
+   * `cubic-bezier(...)` (una veintena de valores distintos para lo mismo). Un
+   * valor de movimiento duplicado se desincroniza igual que un color.
+   *
+   * Reglas: se anima SOLO `transform` (también `scale`/`translate`) y `opacity`
+   * —lo demás fuerza layout o pintado y a 60 fps en un móvil se nota—; y nada
+   * de interfaz dura más de ~400 ms. Con `prefers-reduced-motion` las
+   * DISTANCIAS pasan a 0 (ver el bloque del final): las duraciones se quedan,
+   * porque un fundido corto sigue comunicando el cambio.
+   * ------------------------------------------------------------------ */
+
+  /* Duraciones: press y hover · cambios de estado · entradas de pantalla y
+   * hojas. */
+  --dur-fast: 120ms;
+  --dur-base: 200ms;
+  --dur-slow: 320ms;
+
+  /* Curvas. `out` para lo que ENTRA (arranca rápido, frena largo); `in` para
+   * lo que SALE; `spring` para soltar un pulsado: muelle subamortiguado
+   * (ζ≈0,75) con un rebasamiento máximo del 2,8 %, o sea, sin rebote
+   * visible. `linear()` lo entienden Chrome 113+ y Safari 17.2+; antes de eso
+   * cae a una curva cúbica parecida (ver el `@supports` más abajo). */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in: cubic-bezier(0.64, 0, 0.78, 0);
+  --ease-spring: linear(
+    0, 0.105, 0.32, 0.545, 0.732, 0.867, 0.953, 1.001, 1.023, 1.028, 1.026,
+    1.02, 1.013, 1.008, 1.004, 1.001, 1, 0.999, 0.999, 0.999, 1
+  );
+
+  /* Pulsado: escala al apretar y velo que oscurece (claro) o aclara (oscuro)
+   * el fondo. Ver `.pulsable`. */
+  --press-scale: 0.97;
+  --press-tinte: light-dark(rgb(0 0 0 / 0.06), rgb(255 255 255 / 0.08));
+
+  /* Distancias de los keyframes. Las usan las entradas (`aparecer`, el paso
+   * del asistente, el globo del tutorial, las hojas); con reduced-motion
+   * valen 0 y la entrada queda en un fundido. */
+  --mov-sm: 4px; /* ascenso leve de lo que aparece en su sitio */
+  --mov-y: 8px; /* entrada de un bloque o un globo */
+  --mov-x: 28px; /* paso lateral: el del asistente y el de una pantalla al entrar en un detalle */
+  --mov-contenido: 16px; /* paso lateral corto: otro día u otra semana DENTRO de la misma pantalla */
+  --mov-sheet: 102%; /* la hoja viene de debajo de la pantalla */
+  --mov-escala: 0.96; /* diálogo centrado de escritorio */
+  --mov-pop: 0.6; /* el sello de «hecho» del asistente */
+  --mov-sacudida: 4px; /* «no se ha guardado»: el botón niega con la cabeza */
+  --mov-destello: 1.8; /* el aro latón que se abre al cerrar el día */
+  /* Opacidad de partida de lo que se DESLIZA sin fundido propio (la hoja):
+   * 1 normalmente; 0 con reduced-motion, que lo convierte en fundido. */
+  --mov-opacidad: 1;
+  /* Elevación de una tarjeta-enlace bajo el ratón. */
+  --mov-elevar: -1px;
+  /* Recorrido del brillo de un esqueleto: de fuera por la izquierda a fuera
+   * por la derecha (en anchos de su propia banda). */
+  --mov-brillo: 100%;
+  /* El icono de la pestaña que se acaba de elegir crece y vuelve, una vez. */
+  --mov-pestana: 1.08;
+
+  /* Escalón de la entrada escalonada: lo que espera cada bloque al anterior. */
+  --escalon: 35ms;
+
   /* ---------------------------------------------------------------------
    * MARCO POR ANCHO DE PANTALLA — las medidas del rediseño de escritorio
    *
@@ -543,6 +612,17 @@
    * código de alta). Las CIFRAS de datos no van en mono ni tabulares (ver
    * abajo). */
   --font-sans: var(--font-nexo);
+
+  /* Movimiento como utilidades Tailwind (`duration-fast`, `duration-base`,
+   * `duration-slow`, `ease-out`, `ease-in`, `ease-spring`). Los valores viven
+   * en `:root` (ver «MOVIMIENTO» arriba); `ease-out`/`ease-in` sustituyen a
+   * las curvas por defecto de Tailwind para que no haya dos «out». */
+  --transition-duration-fast: var(--dur-fast);
+  --transition-duration-base: var(--dur-base);
+  --transition-duration-slow: var(--dur-slow);
+  --ease-out: var(--ease-out);
+  --ease-in: var(--ease-in);
+  --ease-spring: var(--ease-spring);
 }
 
 /* `--font-nexo`: los dos subconjuntos locales de Schibsted Grotesk en cadena
@@ -608,21 +688,499 @@ h3 {
 @keyframes aparecer {
   from {
     opacity: 0;
-    transform: translateY(4px);
+    transform: translateY(var(--mov-sm));
   }
 }
 .aparecer {
-  animation: aparecer 0.22s ease-out;
+  animation: aparecer var(--dur-base) var(--ease-out);
 }
 
-/* Respetar prefers-reduced-motion */
+/* ═══════════════════════════════════════════════════════════════════════════
+ * ENTRADA ESCALONADA — los bloques de una pantalla, uno detrás de otro
+ *
+ * Los seis primeros hijos de `.entrada-escalonada` entran con fundido y
+ * `--mov-y`, `--escalon` (35 ms) después del anterior; del séptimo en adelante
+ * aparecen directos. Solo mientras el contenedor lleva `data-entrando`, que
+ * pone y QUITA `<EntradaEscalonada>` (`components/layout/entrada-escalonada.tsx`):
+ * así anima al montar la pantalla y no en cada nodo que llega después.
+ *
+ *  · `backwards` y no `both`: acabada la entrada no se queda un `translate`
+ *    puesto, que haría del bloque el contenedor de lo `fixed`/`absolute` de
+ *    dentro (las hojas) para siempre.
+ *  · `translate` (la propiedad) y `opacity`: no mueve la maqueta (sin CLS) y
+ *    compone con el `translate` de `.pulsable-tarjeta`.
+ *  · Fuera: lo que ya trae su propia entrada (`.aparecer`) y el bloque que
+ *    contiene otra `.entrada-escalonada` (la anidada
+ *    anima a sus hijos; fundir también al padre sería entrar dos veces). Lo
+ *    que va en `display: contents` (`<Revelado>`) no tiene caja y no anima.
+ *  · Con reduced-motion, `--mov-y` vale 0: un fundido escalonado.
+ * ═══════════════════════════════════════════════════════════════════════════ */
+@keyframes entrada-escalonada {
+  from {
+    opacity: 0;
+    translate: 0 var(--mov-y);
+  }
+}
+.entrada-escalonada[data-entrando] > :nth-child(-n + 6):not(.aparecer, :has(.entrada-escalonada)) {
+  animation: entrada-escalonada var(--dur-slow) var(--ease-out) backwards;
+}
+.entrada-escalonada[data-entrando] > :nth-child(2) {
+  animation-delay: var(--escalon);
+}
+.entrada-escalonada[data-entrando] > :nth-child(3) {
+  animation-delay: calc(var(--escalon) * 2);
+}
+.entrada-escalonada[data-entrando] > :nth-child(4) {
+  animation-delay: calc(var(--escalon) * 3);
+}
+.entrada-escalonada[data-entrando] > :nth-child(5) {
+  animation-delay: calc(var(--escalon) * 4);
+}
+.entrada-escalonada[data-entrando] > :nth-child(6) {
+  animation-delay: calc(var(--escalon) * 5);
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+ * ESQUELETOS — el brillo que cruza lo que está cargando
+ *
+ * `.esqueleto` va en `<Skeleton>` (`components/ui/skeleton.tsx`) y en los
+ * esqueletos propios de las hojas (la semana del calendario, el chat). El
+ * color de fondo lo pone cada uno; esto solo añade una banda clara que cruza
+ * de izquierda a derecha cada 1,5 s, movida con `translate` (compositor) y no
+ * con `background-position` (pintado en cada fotograma). Barre en el 70 % del
+ * periodo y descansa el resto. Con reduced-motion no se pinta: el esqueleto
+ * queda quieto.
+ *
+ * `--brillo-retraso` desfasa un esqueleto de otro (las burbujas del chat).
+ * ═══════════════════════════════════════════════════════════════════════════ */
+.esqueleto {
+  --brillo: light-dark(rgb(255 255 255 / 0.55), rgb(255 255 255 / 0.06));
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.esqueleto::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, var(--brillo), transparent);
+  translate: calc(var(--mov-brillo) * -1) 0;
+  animation: brillo 1.5s linear var(--brillo-retraso, 0s) infinite;
+  pointer-events: none;
+}
+@keyframes brillo {
+  from {
+    translate: calc(var(--mov-brillo) * -1) 0;
+  }
+  70%,
+  to {
+    translate: var(--mov-brillo) 0;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+ * TRANSICIONES ENTRE PANTALLAS — las clases de `<Pantalla>`, `<Compartido>` y
+ * `<Revelado>` (`components/layout/transiciones.tsx`)
+ *
+ * React las pone a cada `<ViewTransition>` según el tipo de la navegación
+ * (`transitionTypes` del `<Link>`):
+ *
+ *   adelante    entrar en un detalle: la nueva llega desde la derecha
+ *               (`--mov-x`) y la vieja se aparta un tercio hacia la izquierda.
+ *   atras       volver: lo mismo en espejo.
+ *   fundido     entre pestañas, sin tipo (el botón atrás del navegador, un
+ *               `router.push`) y los esqueletos que se van: solo opacidad.
+ *   desliza-*   la entrada de una pantalla escalonada: solo el deslizamiento,
+ *               porque el fundido lo ponen sus bloques.
+ *   compartido  el mismo objeto en las dos pantallas: va de un sitio al otro.
+ *
+ * Lo que sale, rápido y con `--ease-in`; lo que entra, `--dur-slow` y
+ * `--ease-out`, con el fundido algo retrasado para que no se pisen. Con
+ * reduced-motion las distancias valen 0 y todo queda en fundido; el
+ * compartido, además, deja de viajar (un fundido en su sitio).
+ * ═══════════════════════════════════════════════════════════════════════════ */
+
+/* La página sigue respondiendo mientras dura: los toques pasan al contenido
+ * vivo. (Lo que tiene nombre propio —la barra de pestañas— no se puede tocar
+ * durante esos 320 ms: es la contrapartida de anclarla.) */
+::view-transition {
+  pointer-events: none;
+}
+
+/* La raíz no se funde: lo que no es una pantalla (el fondo, el marco) no
+ * cambia, y su fundido de serie se sumaría al de cada pantalla. */
+::view-transition-old(root) {
+  display: none;
+}
+::view-transition-new(root) {
+  animation: none;
+}
+
+/* ANCLADOS: la barra de pestañas, la lateral de escritorio, la franja de la
+ * zona segura y el tutorial NO se mueven con la pantalla y quedan encima de lo
+ * que se desliza. El nombre lo ponen sus componentes (`app-shell.tsx`,
+ * `tutorial.tsx`). */
+::view-transition-group(barra-pestanas),
+::view-transition-group(barra-lateral),
+::view-transition-group(franja-superior) {
+  animation: none;
+  z-index: 100;
+}
+::view-transition-group(tutorial) {
+  animation: none;
+  z-index: 101;
+}
+::view-transition-old(barra-pestanas),
+::view-transition-old(barra-lateral),
+::view-transition-old(franja-superior),
+::view-transition-old(tutorial) {
+  display: none;
+}
+::view-transition-new(barra-pestanas),
+::view-transition-new(barra-lateral),
+::view-transition-new(franja-superior),
+::view-transition-new(tutorial) {
+  animation: none;
+}
+
+@keyframes vt-desvanece {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes vt-aparece {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes vt-entra-por-la-derecha {
+  from {
+    translate: var(--mov-x) 0;
+  }
+}
+@keyframes vt-entra-por-la-izquierda {
+  from {
+    translate: calc(var(--mov-x) * -1) 0;
+  }
+}
+@keyframes vt-se-aparta-a-la-izquierda {
+  to {
+    translate: calc(var(--mov-x) / -3) 0;
+  }
+}
+@keyframes vt-se-aparta-a-la-derecha {
+  to {
+    translate: calc(var(--mov-x) / 3) 0;
+  }
+}
+
+::view-transition-old(.adelante) {
+  animation:
+    var(--dur-fast) var(--ease-in) both vt-desvanece,
+    var(--dur-base) var(--ease-in) both vt-se-aparta-a-la-izquierda;
+}
+::view-transition-new(.adelante) {
+  animation:
+    var(--dur-slow) var(--ease-out) both vt-entra-por-la-derecha,
+    var(--dur-base) var(--ease-out) calc(var(--dur-fast) / 2) both vt-aparece;
+}
+::view-transition-old(.atras) {
+  animation:
+    var(--dur-fast) var(--ease-in) both vt-desvanece,
+    var(--dur-base) var(--ease-in) both vt-se-aparta-a-la-derecha;
+}
+::view-transition-new(.atras) {
+  animation:
+    var(--dur-slow) var(--ease-out) both vt-entra-por-la-izquierda,
+    var(--dur-base) var(--ease-out) calc(var(--dur-fast) / 2) both vt-aparece;
+}
+::view-transition-new(.desliza-adelante) {
+  animation: var(--dur-slow) var(--ease-out) both vt-entra-por-la-derecha;
+}
+::view-transition-new(.desliza-atras) {
+  animation: var(--dur-slow) var(--ease-out) both vt-entra-por-la-izquierda;
+}
+::view-transition-old(.fundido) {
+  animation: var(--dur-fast) var(--ease-in) both vt-desvanece;
+}
+::view-transition-new(.fundido) {
+  animation: var(--dur-base) var(--ease-out) both vt-aparece;
+}
+
+/* El compartido: el grupo viaja de una caja a la otra y las dos imágenes se
+ * funden (el fundido de serie del navegador, con esta duración). */
+::view-transition-group(.compartido) {
+  animation-duration: var(--dur-slow);
+  animation-timing-function: var(--ease-out);
+}
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
+  ::view-transition-group(.compartido) {
+    animation-name: none;
+  }
+}
+
+/* EL CONTENIDO QUE CAMBIA DENTRO DE UNA PANTALLA — `<CambioDeContenido>`
+ * (fase 4): otro día en «Hoy», otra semana u otro mes en el Calendario. Lo
+ * viejo y lo nuevo son una pareja: el grupo pasa del alto viejo al nuevo y las
+ * dos imágenes se cruzan, con un paso corto (`--mov-contenido`) en la
+ * dirección del cambio. Más corto que el de una pantalla (`--mov-x`) a
+ * propósito: no se va a otro sitio, cambia lo que hay en este.
+ *
+ *   contenido-siguiente   a un día o periodo posterior: lo nuevo entra por la
+ *                         derecha y lo viejo se va hacia la izquierda.
+ *   contenido-anterior    lo mismo en espejo.
+ *   contenido-fundido     sin dirección (Semana · Mes, el atrás del navegador).
+ *
+ * Todo en `--dur-base` como mucho. Con reduced-motion el paso vale 0 y el
+ * grupo no cambia de tamaño animando: queda el fundido. */
+@keyframes vt-se-va-a-la-izquierda {
+  to {
+    translate: calc(var(--mov-contenido) * -1) 0;
+  }
+}
+@keyframes vt-se-va-a-la-derecha {
+  to {
+    translate: var(--mov-contenido) 0;
+  }
+}
+@keyframes vt-llega-por-la-derecha {
+  from {
+    translate: var(--mov-contenido) 0;
+  }
+}
+@keyframes vt-llega-por-la-izquierda {
+  from {
+    translate: calc(var(--mov-contenido) * -1) 0;
+  }
+}
+::view-transition-group(.contenido-siguiente),
+::view-transition-group(.contenido-anterior),
+::view-transition-group(.contenido-fundido) {
+  animation-duration: var(--dur-base);
+  animation-timing-function: var(--ease-out);
+}
+::view-transition-old(.contenido-siguiente) {
+  animation:
+    var(--dur-fast) var(--ease-in) both vt-desvanece,
+    var(--dur-base) var(--ease-in) both vt-se-va-a-la-izquierda;
+}
+::view-transition-new(.contenido-siguiente) {
+  animation:
+    var(--dur-base) var(--ease-out) both vt-llega-por-la-derecha,
+    var(--dur-base) var(--ease-out) calc(var(--dur-fast) / 2) both vt-aparece;
+}
+::view-transition-old(.contenido-anterior) {
+  animation:
+    var(--dur-fast) var(--ease-in) both vt-desvanece,
+    var(--dur-base) var(--ease-in) both vt-se-va-a-la-derecha;
+}
+::view-transition-new(.contenido-anterior) {
+  animation:
+    var(--dur-base) var(--ease-out) both vt-llega-por-la-izquierda,
+    var(--dur-base) var(--ease-out) calc(var(--dur-fast) / 2) both vt-aparece;
+}
+::view-transition-old(.contenido-fundido) {
+  animation: var(--dur-fast) var(--ease-in) both vt-desvanece;
+}
+::view-transition-new(.contenido-fundido) {
+  animation: var(--dur-base) var(--ease-out) both vt-aparece;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(.contenido-siguiente),
+  ::view-transition-group(.contenido-anterior),
+  ::view-transition-group(.contenido-fundido) {
+    animation-name: none;
+  }
+}
+
+/* AVISOS: de 1024 para arriba la barra de pestañas se apaga
+   (`components/ui/shell.module.css`) y el aviso vuelve a su esquina. */
+@media (min-width: 1024px) {
+  :root {
+    --avisos-abajo: 24px;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+ * PULSADO — el tacto de todo lo que se toca
+ *
+ * `.pulsable` va en cada botón, enlace o fila-tarjeta que responde al dedo: al
+ * apretar se encoge (`--press-scale`) y se vela el fondo (`--press-tinte`) en
+ * `--dur-fast`; al soltar vuelve con el muelle (`--ease-spring`). Las tarjetas
+ * que son enlace añaden `.pulsable-tarjeta` (elevación al pasar el ratón).
+ * Las tarjetas que NO son interactivas (`Card`, un `<div>`) no la llevan.
+ *
+ * Decisiones:
+ *  · Se usan las propiedades individuales `scale` y `translate`, no
+ *    `transform`: componen con cualquier `transform` que ya tenga el elemento
+ *    (centrados, animaciones de entrada) en vez de pisarlo. Siguen siendo
+ *    compositor-only.
+ *  · Esta clase es la DUEÑA de `transition` en lo que la lleva. Un elemento
+ *    con `.pulsable` no debe declarar `transition` propio: el último en
+ *    cascada se llevaría la lista entera y el pulsado dejaría de animar.
+ *  · El velo es un `background-image` de un solo color solo en `:active`:
+ *    no choca con `box-shadow` ni con el `background-color` del elemento, y
+ *    funciona igual sobre fondos transparentes.
+ *  · `:not(:disabled, [aria-disabled="true"])`: lo desactivado no responde.
+ *  · El elemento debe ser de bloque o `inline-*`: `scale` no actúa sobre un
+ *    `<a>` en línea.
+ *  · `-webkit-tap-highlight-color` y `touch-action` solo aquí: el destello gris
+ *    de iOS/Android sobra cuando el elemento ya contesta al toque, y
+ *    `manipulation` quita el retardo del doble toque. La barra de pestañas
+ *    (`shell.module.css`) hace lo suyo con las mismas variables: ahí solo se
+ *    encoge el icono, sin velo.
+ *  · iOS Safari solo pinta `:active` si hay algún `touchstart` en el documento:
+ *    ver `components/layout/activar-pulsado.tsx`.
+ * ═══════════════════════════════════════════════════════════════════════════ */
+.pulsable {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition:
+    scale var(--dur-slow) var(--ease-spring),
+    translate var(--dur-base) var(--ease-out),
+    background-color var(--dur-base) var(--ease-out),
+    border-color var(--dur-base) var(--ease-out),
+    color var(--dur-base) var(--ease-out),
+    box-shadow var(--dur-base) var(--ease-out);
+}
+
+.pulsable:not(:disabled, [aria-disabled="true"]):active {
+  scale: var(--press-scale);
+  translate: none;
+  background-image: linear-gradient(var(--press-tinte), var(--press-tinte));
+  /* Entrar al pulsado es rápido y sin rebote; lo que lleva el muelle es soltar
+   * (la regla base de arriba). */
+  transition-duration: var(--dur-fast);
+  transition-timing-function: var(--ease-out);
+}
+
+/* Fila de una lista agrupada (Ajustes, integraciones): ocupa el ancho entero de
+ * una tarjeta con separadores, y encogerla dejaría un hueco a cada lado. Solo
+ * el velo. */
+.pulsable-fila:not(:disabled, [aria-disabled="true"]):active {
+  scale: none;
+}
+
+/* Sin muelle `linear()`: una cúbica con el mismo rebasamiento discreto. */
+@supports not (transition-timing-function: linear(0, 1)) {
+  :root {
+    --ease-spring: cubic-bezier(0.34, 1.12, 0.64, 1);
+  }
+}
+
+/* Ratón (y solo ratón): elevación de las tarjetas-enlace. Dentro de
+ * `(hover: hover)` para que un toque en táctil no deje la tarjeta «levantada»
+ * hasta el siguiente toque (iOS mantiene `:hover` pegado). Distinto del pulsado
+ * a propósito: sube, no se hunde. */
+@media (hover: hover) {
+  .pulsable-tarjeta:not(:disabled, [aria-disabled="true"]):hover {
+    translate: 0 var(--mov-elevar);
+    box-shadow: 0 2px 8px rgb(18 26 38 / 0.08);
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+ * DESPLEGABLE — un `<details>` que se abre sin saltar
+ *
+ * `.desplegable` en el `<details>`: al abrir, su contenido crece de 0 a su alto
+ * en `--dur-base` con `--ease-out` y entra con un fundido; al cerrar, al revés.
+ * Lo usa «Añadir / Editar RPE y nota» (`components/assignment-card.tsx`).
+ *
+ *  · La altura se anima con `::details-content` (el contenido del `<details>`
+ *    como pseudo-elemento) + `interpolate-size: allow-keywords`, que deja
+ *    transicionar hasta `auto`. Solo dentro de `@supports`: donde no existe
+ *    (Safari y Firefox a fecha de hoy) el contenido aparece de golpe, como
+ *    siempre, pero con su fundido si entienden `::details-content`. Donde no
+ *    entienden ni eso, la regla entera se descarta y es el `<details>` nativo.
+ *  · `content-visibility … allow-discrete`: el navegador oculta el contenido
+ *    al cerrar; sin esto lo haría al empezar y no habría salida que ver.
+ *  · No toca el `<summary>`: el foco, Intro y Espacio siguen siendo los
+ *    nativos.
+ *  · Con reduced-motion, sin animación de altura: solo el fundido.
+ * ═══════════════════════════════════════════════════════════════════════════ */
+.desplegable::details-content {
+  opacity: 0;
+  transition:
+    opacity var(--dur-base) var(--ease-out),
+    content-visibility var(--dur-base) allow-discrete;
+}
+
+.desplegable[open]::details-content {
+  opacity: 1;
+}
+
+@supports (interpolate-size: allow-keywords) {
+  .desplegable {
+    interpolate-size: allow-keywords;
+  }
+
+  .desplegable::details-content {
+    block-size: 0;
+    overflow: clip;
+    transition:
+      block-size var(--dur-base) var(--ease-out),
+      opacity var(--dur-base) var(--ease-out),
+      content-visibility var(--dur-base) allow-discrete;
+  }
+
+  .desplegable[open]::details-content {
+    block-size: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .desplegable::details-content {
+    transition:
+      opacity var(--dur-base) var(--ease-out),
+      content-visibility var(--dur-base) allow-discrete;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+ * REDUCED MOTION
+ *
+ * Esquema por tokens, no un interruptor general: las distancias a 0 convierten
+ * cada entrada en un fundido (lo que cuenta es que el cambio se vea, no que se
+ * mueva) y el pulsado se queda sin escala; el velo de color sigue, que no es
+ * movimiento. Los bucles decorativos se paran y el spinner de carga
+ * (`animate-spin`) se mantiene porque comunica estado.
+ *
+ * Red de seguridad: un keyframe que desplace sin pasar por estas variables NO
+ * se frena desde aquí (CSS no puede saberlo); lo vigila
+ * `lib/ui/movimiento.test.ts`, que falla si un `@keyframes` mueve o escala con
+ * un valor suelto. Lo que sí hace esta capa es parar CUALQUIER bucle que no
+ * sea el spinner y el scroll suave.
+ * ═══════════════════════════════════════════════════════════════════════════ */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --press-scale: 1;
+    --mov-sm: 0px;
+    --mov-y: 0px;
+    --mov-x: 0px;
+    --mov-contenido: 0px;
+    --mov-sheet: 0%;
+    --mov-escala: 1;
+    --mov-pop: 1;
+    --mov-sacudida: 0px;
+    --mov-destello: 1;
+    --mov-opacidad: 0;
+    --mov-elevar: 0px;
+    --mov-brillo: 0%;
+    --mov-pestana: 1;
+  }
+
+  /* Bucles decorativos: fuera. El brillo del esqueleto ni se pinta: el
+   * esqueleto queda quieto (ver «ESQUELETOS»). */
+  .esqueleto::after {
+    display: none;
+  }
+
+  *:not(.animate-spin),
+  *:not(.animate-spin)::before,
+  *:not(.animate-spin)::after {
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+  }
+  * {
     scroll-behavior: auto !important;
   }
 }

@@ -1,11 +1,10 @@
 /**
- * Chrome de la app-móvil: AppShell, TabBar y Toast.
+ * Chrome de la app-móvil: AppShell y TabBar.
  *
- * Las piezas comparten hoja porque comparten el mismo marco: se apilan
- * DENTRO del shell (`position:absolute` sobre él), no sobre el viewport. Eso
- * es lo que permite que el banco de pruebas las meta en un marco de 402×874 y
- * se vean donde se van a ver de verdad, en vez de escaparse a la esquina de la
- * ventana.
+ * Lo que se apila encima (las hojas) va DENTRO del shell (`position:absolute`
+ * sobre él), no sobre el viewport. Eso es lo que permite que el banco de
+ * pruebas las meta en un marco de 402×874 y se vean donde se van a ver de
+ * verdad, en vez de escaparse a la esquina de la ventana.
  *
  * Regla dura en todo el fichero: ningún control por debajo de `--touch`
  * (44px). El prototipo traía once que no llegaban.
@@ -198,10 +197,48 @@
   text-decoration: none;
 }
 
+/* Pulsado de la pestaña: solo el icono se encoge (0,94), sin velo de fondo ni
+ * escala de la pestaña entera —sería una barra que respira—. Mismas variables
+ * y mismo muelle que `.pulsable` (`app/globals.css`); con reduced-motion el
+ * icono no se mueve (`--press-scale` vale 1 y el 0,94 pasa a depender de él). */
+.tab {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  /* Al cambiar de pestaña, la tinta pasa de una a otra con un fundido (el
+   * icono la hereda). El peso (500 → 600) cambia de golpe: animarlo movería
+   * la maqueta de la etiqueta en cada fotograma. */
+  transition: color var(--dur-base) var(--ease-out);
+}
+
+.tabIcon {
+  transition: scale var(--dur-slow) var(--ease-spring);
+}
+
+.tab:active .tabIcon {
+  scale: calc(1 - (1 - var(--press-scale)) * 2);
+  transition-duration: var(--dur-fast);
+  transition-timing-function: var(--ease-out);
+}
+
 /* Pestaña activa: tinta plena y peso; el trazo 2 lo pone el componente. */
 .tabOn {
   color: var(--color-fg);
   font-weight: 600;
+}
+
+/* La que se ACABA de elegir (no la de la primera carga: ver `recienElegida`
+ * en app-shell.tsx): el icono crece a `--mov-pestana` (1,08) y vuelve con el
+ * muelle, una vez. Con reduced-motion `--mov-pestana` vale 1 y no se mueve.
+ * El handoff no tiene indicador de pestaña activa (solo tinta, peso y trazo),
+ * así que no se desliza nada entre pestañas. */
+.tabSalta .tabIcon {
+  animation: tabSalta var(--dur-slow) var(--ease-spring);
+}
+
+@keyframes tabSalta {
+  40% {
+    scale: var(--mov-pestana);
+  }
 }
 
 .tabIcon {
@@ -215,38 +252,9 @@
  * su CSS al del shell, que va en todas las rutas. Ver la cabecera de ese
  * fichero. */
 
-/* ──────────────────────────────────────────────────────────────────  Toast */
-.toast {
-  position: absolute;
-  left: 16px;
-  right: 16px;
-  /* Por encima de la barra de pestañas, nunca tapándola. */
-  bottom: calc(var(--safe-bottom) + 84px);
-  z-index: 90;
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  padding: 12px 14px;
-  border-radius: var(--radius-lg);
-  /* Inversión de la superficie: el tema oscuro lo resuelve `light-dark()` en
-   * los propios tokens, así que aquí no hace falta un par de colores. */
-  background: var(--color-fg);
-  color: var(--color-bg);
-  font-size: var(--fs-3);
-  font-weight: 500;
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
-  animation: shellFade 0.2s ease-out;
-  pointer-events: none;
-}
-
-@keyframes shellFade {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
+/* El aviso propio del shell (`.toast` y su fundido) se retiró el
+ * 30-oct-2026: la app tiene UN sistema de avisos, el de sonner
+ * (`components/ui/avisos.tsx`). */
 
 /* ═══════════════════════════════════════════════════════════════════════════
  * ESCRITORIO — a partir de 1024px esto deja de ser un teléfono
@@ -270,15 +278,15 @@
  *     el <h1> de la propia página. Ver el comentario de `.header` abajo.
  *
  * Lo que NO cambia, y es la propiedad de la que cuelga todo lo demás: el shell
- * sigue siendo `position: relative`, y las capas (`Sheet`, el toast) siguen
- * ancladas a ÉL y no al viewport. Es lo que permite encuadrar el shell entero
+ * sigue siendo `position: relative`, y las capas (`Sheet`) siguen ancladas a
+ * ÉL y no al viewport. Es lo que permite encuadrar el shell entero
  * dentro de un marco y ver las capas donde se van a ver de verdad. Ni una
  * regla de aquí abajo la toca.
  */
 @media (min-width: 1024px) {
   .shell {
-    /* De columna a fila. Las capas de encima (`.sheetLayer`,
-     * `.toast`) son todas `position: absolute`, así que quedan fuera del flujo
+    /* De columna a fila. Las capas de encima (`.sheetLayer`) son
+     * `position: absolute`, así que quedan fuera del flujo
      * de la fila y no hay que tocarlas: la fila la componen exactamente dos
      * hijos, la barra lateral y el área de scroll. */
     flex-direction: row;
@@ -368,20 +376,5 @@
    */
   .headerRow {
     display: none;
-  }
-
-  /* El toast dejaba de tener sentido en cuanto se va la barra de pestañas:
-   * `left: 16px; right: 16px` lo estiraba a lo ancho de todo el monitor para
-   * decir «Guardado», y el `bottom: calc(… + 84px)` medía la altura de una
-   * barra que aquí no está, así que flotaba a 84px del borde sin nada debajo.
-   * Se ancla abajo a la derecha, que es además donde ya salen los avisos de
-   * Sonner (`<Toaster position="bottom-right">` en `app/layout.tsx`): dos
-   * sistemas de aviso saliendo por esquinas distintas es peor que cualquiera
-   * de los dos. */
-  .toast {
-    left: auto;
-    right: 24px;
-    bottom: 24px;
-    max-width: 420px;
   }
 }

@@ -1,0 +1,33 @@
+/**
+ * cifra-animada.module.css — las dos capas de `CifraAnimada`
+ * (`components/ui/cifra-animada.tsx`).
+ *
+ * La raíz sigue siendo un `<span>` en línea: no cambia la maqueta de quien la
+ * use. El texto final da el ancho SIEMPRE; mientras se cuenta
+ * (`data-contando`, lo pone el hook) se vuelve transparente —sigue en el árbol
+ * accesible— y encima, en absoluto, va la capa que cuenta. SIN cifras
+ * tabulares (la regla de `app/globals.css`: en Schibsted Grotesk separan la
+ * coma y los dos puntos): como la capa va en absoluto y el ancho lo da el texto
+ * final, que la capa varíe un poco durante el conteo no mueve nada alrededor.
+ */
+
+.cifra {
+  position: relative;
+}
+
+.capa {
+  position: absolute;
+  top: 0;
+  left: 0;
+  white-space: nowrap;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.cifra[data-contando] > .final {
+  opacity: 0;
+}
+
+.cifra[data-contando] > .capa {
+  visibility: visible;
+}

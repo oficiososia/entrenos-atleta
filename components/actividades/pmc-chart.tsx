@@ -4,6 +4,10 @@
 import { useEffect, useRef, useState } from "react";
 
 import { cn } from "@/lib/utils";
+import { ENTRA } from "@/lib/ui/entrada-en-pantalla";
+import { CifraAnimada } from "@/components/ui/cifra-animada";
+import { LECTURA, useLecturaQueSeVa } from "@/components/ui/chart-readout";
+import { useEntraEnPantalla } from "@/components/ui/entra-en-pantalla";
 import type { PmcPoint } from "@/lib/actividades/metrics";
 import { periodoDelDia, type PeriodoDeLesion } from "@/lib/lesiones/para-el-atleta";
 
@@ -69,6 +73,12 @@ interface TooltipPos {
  * Forecast (A3): si se pasa `forecast`, se concatena al histórico. Las
  * líneas futuras se pintan con stroke-dasharray, hay un sombreado de fondo
  * en la zona futura y un separador vertical "hoy".
+ *
+ * Movimiento (fase 4B): la primera vez que se ve, las barras de TSS crecen,
+ * la CTL se dibuja y el TSB, la ATL y la proyección (discontinuas) aparecen
+ * (`useEntraEnPantalla`); el globo aparece y se va con un fundido
+ * (`useLecturaQueSeVa`) y CTL · ATL · TSB de la leyenda cuentan
+ * (`CifraAnimada`).
  */
 export function PmcChart({
   points,
@@ -255,6 +265,7 @@ export function PmcChart({
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
   const [pinnedIndex, setPinnedIndex] = useState<number | null>(null);
   const [tooltipPos, setTooltipPos] = useState<TooltipPos | null>(null);
+  const claseDeEntrada = useEntraEnPantalla(containerRef, { pintada: points.length > 0 });
 
   // Hover (ratón) manda sobre el pin (tap/teclado) mientras dura; al salir el
   // ratón, si había algo fijado por tap/teclado, reaparece.
@@ -312,6 +323,10 @@ export function PmcChart({
     return () => document.removeEventListener("pointerdown", handlePointerDownOutside);
   }, [pinnedIndex]);
 
+  // El globo que se pinta: el del día activo o, mientras se va, el último.
+  const globoDia = useLecturaQueSeVa(activeIndex);
+  const globoPos = useLecturaQueSeVa(tooltipPos);
+
   if (points.length === 0) {
     const scope =
       typeof windowDays === "number" ? `en los últimos ${windowDays} días` : "en este periodo";
@@ -360,9 +375,12 @@ export function PmcChart({
 
   const describedIndex = activeIndex ?? Math.max(0, histN - 1);
   const describedDay = all[describedIndex];
-  const activeDay = activeIndex !== null ? all[activeIndex] : null;
-  const activeIsFuture = activeIndex !== null && activeIndex >= histN;
-  const activeLesion = activeDay && lesiones ? periodoDelDia(lesiones, activeDay.date) : null;
+  // El día del globo que se PINTA: el activo o, mientras se va, el último.
+  const globoIndex = globoDia.lectura;
+  const globo = globoIndex !== null ? all[globoIndex] : null;
+  const globoEsFuturo = globoIndex !== null && globoIndex >= histN;
+  const globoLesion = globo && lesiones ? periodoDelDia(lesiones, globo.date) : null;
+  const tooltipVisible = globoDia.visible && globoPos.visible;
 
   return (
     /* ESTA es la gráfica que peor lleva que la suelten, y por eso el techo de
@@ -377,7 +395,7 @@ export function PmcChart({
      * Va en el div del `ref`, no en el `<svg>`: la posición del tooltip se
      * calcula contra el rectángulo de ESTE div, así que si la caja midiera
      * 1136 y el dibujo 760 el globo saldría desplazado del día que describe. */
-    <div className={cn("relative", styles.grafica, className)} ref={containerRef}>
+    <div className={cn("relative", styles.grafica, claseDeEntrada, className)} ref={containerRef}>
       <svg
         ref={svgRef}
         viewBox={`0 0 ${W} ${H}`}
@@ -408,7 +426,7 @@ export function PmcChart({
         </defs>
         {/* TSB positivo = fresco, TSB negativo = fatigado. Es SEMÁNTICA de
             estado, no color de métrica: van a los tokens de estado. */}
-        <g opacity={0.18}>
+        <g opacity={0.18} {...ENTRA.area}>
           <path
             d={tsbAreaPath}
             fill="var(--color-success)"
@@ -506,6 +524,7 @@ export function PmcChart({
           return (
             <rect
               key={`b-${p.date}-${i}`}
+              {...ENTRA.barra}
               x={xFor(i) - barW / 2}
               y={y}
               width={barW}
@@ -526,6 +545,7 @@ export function PmcChart({
 
         {/* CTL histórico */}
         <path
+          {...ENTRA.linea}
           d={ctlPath}
           fill="none"
           stroke="var(--color-brand)"
@@ -537,6 +557,7 @@ export function PmcChart({
             por coherencia (las dos cosas dicen «fatiga») y con la convención
             CTL/ATL que el atleta ya trae de TrainingPeaks. */}
         <path
+          {...ENTRA.area}
           d={atlPath}
           fill="none"
           stroke="var(--color-danger)"
@@ -550,6 +571,7 @@ export function PmcChart({
         {futN > 0 && (
           <>
             <path
+              {...ENTRA.area}
               d={ctlFutPath}
               fill="none"
               stroke="var(--color-brand)"
@@ -560,6 +582,7 @@ export function PmcChart({
               strokeDasharray="4 3"
             />
             <path
+              {...ENTRA.area}
               d={atlFutPath}
               fill="none"
               stroke="var(--color-danger)"
@@ -720,62 +743,70 @@ export function PmcChart({
 
       {/* Tooltip HTML — visual únicamente (aria-hidden): el anuncio a lector
           de pantalla ya lo hace `aria-valuetext` del control de arriba. */}
-      {activeDay && tooltipPos && (
+      {globo && globoPos.lectura && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute z-10 min-w-[9.5rem] rounded-md border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-3 py-2 text-xs shadow-md"
+          data-visible={tooltipVisible}
+          onAnimationEnd={(e) => {
+            globoDia.alAcabar(e);
+            globoPos.alAcabar(e);
+          }}
+          className={cn(
+            LECTURA,
+            "pointer-events-none absolute z-10 min-w-[9.5rem] rounded-md border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-3 py-2 text-xs shadow-md",
+          )}
           style={{
-            left: tooltipPos.left,
-            top: tooltipPos.top,
+            left: globoPos.lectura.left,
+            top: globoPos.lectura.top,
             transform:
-              tooltipPos.align === "center"
+              globoPos.lectura.align === "center"
                 ? "translateX(-50%)"
-                : tooltipPos.align === "right"
+                : globoPos.lectura.align === "right"
                   ? "translateX(-100%)"
                   : "translateX(0)",
           }}
         >
           <div className="mb-1 flex items-center justify-between gap-3">
             <span className="font-semibold text-[color:var(--color-fg)]">
-              {formatPmcDate(activeDay.date)}
+              {formatPmcDate(globo.date)}
             </span>
-            {activeIsFuture && (
+            {globoEsFuturo && (
               <span className="rounded-full bg-[color:var(--color-surface-2)] px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
                 plan
               </span>
             )}
           </div>
-          {activeLesion && (
+          {globoLesion && (
             <div className="mb-1 font-medium" style={{ color: "var(--color-lesion)" }}>
-              {activeLesion.zona} · {activeLesion.etapaEnPalabras}
+              {globoLesion.zona} · {globoLesion.etapaEnPalabras}
             </div>
           )}
           <dl className="grid grid-cols-2 gap-x-3 gap-y-0.5">
             <dt className="text-[color:var(--color-fg-muted)]">TSS</dt>
             <dd className="text-right font-medium text-[color:var(--color-fg)]">
-              {activeDay.tss}
+              {globo.tss}
             </dd>
             <dt className="font-medium" style={{ color: "var(--color-brand)" }}>
               CTL
             </dt>
             <dd className="text-right font-medium" style={{ color: "var(--color-brand)" }}>
-              {activeDay.ctl}
+              {globo.ctl}
             </dd>
             <dt className="font-medium" style={{ color: "var(--color-danger)" }}>
               ATL
             </dt>
             <dd className="text-right font-medium" style={{ color: "var(--color-danger)" }}>
-              {activeDay.atl}
+              {globo.atl}
             </dd>
             <dt className="text-[color:var(--color-fg-muted)]">TSB</dt>
             <dd
               className="text-right font-medium"
               style={{
-                color: activeDay.tsb >= 0 ? "var(--color-success)" : "var(--color-danger)",
+                color: globo.tsb >= 0 ? "var(--color-success)" : "var(--color-danger)",
               }}
             >
-              {activeDay.tsb >= 0 ? "+" : ""}
-              {activeDay.tsb}
+              {globo.tsb >= 0 ? "+" : ""}
+              {globo.tsb}
             </dd>
           </dl>
         </div>
@@ -785,10 +816,15 @@ export function PmcChart({
         <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[color:var(--color-fg-subtle)]">
           <span>
             CTL{" "}
-            <b className="text-[color:var(--color-fg)]">{last.ctl.toFixed(1)}</b>
+            <b className="text-[color:var(--color-fg)]">
+              <CifraAnimada texto={last.ctl.toFixed(1)} clave="pmc-ctl" />
+            </b>
           </span>
           <span>
-            ATL <b className="text-[color:var(--color-fg)]">{last.atl.toFixed(1)}</b>
+            ATL{" "}
+            <b className="text-[color:var(--color-fg)]">
+              <CifraAnimada texto={last.atl.toFixed(1)} clave="pmc-atl" />
+            </b>
           </span>
           <span>
             TSB{" "}
@@ -802,8 +838,7 @@ export function PmcChart({
                   : "text-[color:var(--color-danger)]"
               }
             >
-              {last.tsb >= 0 ? "+" : ""}
-              {last.tsb.toFixed(1)}
+              <CifraAnimada texto={`${last.tsb >= 0 ? "+" : ""}${last.tsb.toFixed(1)}`} clave="pmc-tsb" />
             </b>
           </span>
         </div>

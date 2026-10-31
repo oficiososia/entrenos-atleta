@@ -1,5 +1,6 @@
 import { Page } from "@/components/layout/layouts";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Pantalla } from "@/components/layout/transiciones";
 
 /**
  * Silueta de /analitica.
@@ -18,12 +19,14 @@ import { Skeleton } from "@/components/ui/skeleton";
  */
 export default function Loading() {
   return (
-    <Page>
-      {/* El título, sin subtítulo (la página ya no lo lleva). */}
-      <Skeleton className="mb-6 h-8 w-36" />
-      <Skeleton className="mb-3 h-4 w-40" />
-      <Skeleton className="mb-4 h-28 w-full rounded-xl lg:h-20" />
-      <Skeleton className="h-44 w-full rounded-xl" />
-    </Page>
+    <Pantalla>
+      <Page>
+        {/* El título, sin subtítulo (la página ya no lo lleva). */}
+        <Skeleton className="mb-6 h-8 w-36" />
+        <Skeleton className="mb-3 h-4 w-40" />
+        <Skeleton className="mb-4 h-28 w-full rounded-xl lg:h-20" />
+        <Skeleton className="h-44 w-full rounded-xl" />
+      </Page>
+    </Pantalla>
   );
 }

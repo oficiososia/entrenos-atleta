@@ -90,11 +90,22 @@ export function ChannelThread({ messages, viewerRole }: ChannelThreadProps) {
   // Cuántos había al abrir: los que lleguen después entran con fundido.
   const [vistosAlAbrir] = React.useState(items.length);
 
+  // Al abrir, el historial ya está abajo del todo (sin animar); al llegar uno
+  // nuevo, el desplazamiento es suave, salvo con reduced-motion (instantáneo:
+  // un `behavior: "smooth"` explícito no lo frena el `scroll-behavior: auto`
+  // de `globals.css`, hay que pedirlo así).
+  const yaAbierto = React.useRef(false);
+
   // Scroll al fondo cuando entra un mensaje nuevo.
   // Se usa `items.length`, no el array — reordenar sin añadir no debe
   // saltar la vista mientras el atleta lee algo de más arriba.
+  // OJO: no hay lógica de «no bajar si está leyendo arriba»: un mensaje nuevo
+  // siempre baja hasta el final, como antes de la fase 5.
   React.useEffect(() => {
-    endRef.current?.scrollIntoView({ block: "end" });
+    const suave =
+      yaAbierto.current && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    yaAbierto.current = true;
+    endRef.current?.scrollIntoView({ block: "end", behavior: suave ? "smooth" : "auto" });
   }, [items.length]);
 
   if (items.length === 0) {
@@ -126,7 +137,8 @@ export function ChannelThread({ messages, viewerRole }: ChannelThreadProps) {
           previo.created_at != null &&
           m.created_at != null &&
           new Date(m.created_at).getTime() - new Date(previo.created_at).getTime() < 10 * 60_000;
-        // Los que llegan con la conversación ya abierta entran con el fundido común.
+        // Los que llegan con la conversación ya abierta entran desde abajo con
+        // fundido (`.rowNuevo`); el historial que ya estaba, quieto.
         const nuevo = i >= vistosAlAbrir;
 
         return (
@@ -138,7 +150,7 @@ export function ChannelThread({ messages, viewerRole }: ChannelThreadProps) {
             ) : null}
 
             <li
-              className={`${styles.row} ${mine ? styles.rowMine : styles.rowTheirs}${enTanda ? ` ${styles.rowEnTanda}` : ""}${nuevo ? " aparecer" : ""}`}
+              className={`${styles.row} ${mine ? styles.rowMine : styles.rowTheirs}${enTanda ? ` ${styles.rowEnTanda}` : ""}${nuevo ? ` ${styles.rowNuevo}` : ""}`}
             >
               {/* Etiqueta de autor + hora */}
               <span className={enTanda ? "sr-only" : styles.meta}>

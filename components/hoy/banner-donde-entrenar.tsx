@@ -76,7 +76,7 @@ export function BannerDondeEntrenar({ sesion }: { sesion: SesionDelDia | null })
 
         <div className={styles.dondeEntrenarOpciones}>
           {destinos.map((destino) => (
-            <Link key={destino.clave} href={destino.href} className={styles.dondeEntrenarOpcion}>
+            <Link key={destino.clave} href={destino.href} className={`pulsable pulsable-tarjeta ${styles.dondeEntrenarOpcion}`}>
               <Icono clave={destino.clave} />
               <span className={styles.dondeEntrenarTexto}>
                 <span className={styles.dondeEntrenarTitulo}>{destino.titulo}</span>

@@ -11,7 +11,8 @@
  *   - El error de envío se pinta DENTRO del formulario y no se traga en silencio.
  *
  * Manejo de estados:
- *   1. Enviando: `isPending` bloquea el botón y deshabilita el input.
+ *   1. Enviando: `isPending` bloquea el botón y deshabilita el input; el botón
+ *      lleva `aria-busy` y su icono funde a un spinner.
  *   2. Error: se muestra bajo el input con `role="alert"` (lector de pantalla
  *      lo anuncia al cambiar).
  *   3. Éxito: se limpia el campo. El mensaje aparece por Realtime, no por
@@ -24,6 +25,7 @@
  */
 
 import * as React from "react";
+import { Loader2 } from "lucide-react";
 import { Icon } from "@/components/ui/icon";
 
 import { sendMessage, type CoachMessageActionResult } from "@/app/(app)/coach/actions";
@@ -94,11 +96,16 @@ export function Composer({ onSent }: ComposerProps) {
         <button
           type="submit"
           disabled={isPending}
+          aria-busy={isPending || undefined}
           aria-label="Enviar mensaje"
-          className={styles.send}
+          className={`pulsable ${styles.send}`}
         >
-          {/* El «enviar» de Nexo, con el trazo de la casa (1.75). */}
+          {/* El «enviar» de Nexo, con el trazo de la casa (1.75). Mientras se
+              envía, funde a un spinner en la MISMA celda (los dos montados,
+              superpuestos): el botón no cambia de tamaño y la vuelta también
+              es un fundido. Lo decide `aria-busy` en el CSS. */}
           <Icon name="enviar" aria-hidden className={styles.sendIcon} />
+          <Loader2 aria-hidden className={`animate-spin ${styles.sendSpinner}`} />
         </button>
       </form>
     </div>

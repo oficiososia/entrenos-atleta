@@ -53,14 +53,14 @@ export function CalendarLoadError({
       <div className={styles.loadErrorActions}>
         <button
           type="button"
-          className={styles.retry}
+          className={`pulsable ${styles.retry}`}
           onClick={() => start(() => router.refresh())}
           disabled={pending}
         >
           <RotateCcw className="size-4" aria-hidden />
           {pending ? "Reintentando…" : "Reintentar"}
         </button>
-        <Link href="/" className={styles.secondary}>
+        <Link href="/" className={`pulsable ${styles.secondary}`}>
           Ir a Hoy
         </Link>
       </div>

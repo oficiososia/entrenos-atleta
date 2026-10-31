@@ -2,6 +2,7 @@ import { Page } from "@/components/layout/layouts";
 import { Skeleton } from "@/components/ui/skeleton";
 
 import styles from "@/components/actividades/actividades.module.css";
+import { Pantalla } from "@/components/layout/transiciones";
 
 /**
  * Esqueleto de carga del detalle de una actividad.
@@ -43,38 +44,40 @@ import styles from "@/components/actividades/actividades.module.css";
  */
 export default function Loading() {
   return (
-    <Page>
-      <div className={styles.documento}>
-        <Skeleton className={`mb-4 h-4 w-24 ${styles.volver}`} />
-        <Skeleton className="mb-6 h-32 w-full" />
-        {/* Las cifras. Las mismas alturas que el bloque de `CifrasClave`
-            (components/ui/cifra-clave.module.css): las cuatro principales en
-            2×2 en el teléfono (151px) y en fila desde 640, y debajo
-            un grupo de las de la pestaña «Resumen» (60px). */}
-        <div className="mb-6 flex flex-col gap-3">
-          <Skeleton className="h-[151px] w-full rounded-[10px] sm:h-[76px]" />
-          <Skeleton className="h-[60px] w-full rounded-[10px]" />
+    <Pantalla>
+      <Page>
+        <div className={styles.documento}>
+          <Skeleton className={`mb-4 h-4 w-24 ${styles.volver}`} />
+          <Skeleton className="mb-6 h-32 w-full" />
+          {/* Las cifras. Las mismas alturas que el bloque de `CifrasClave`
+              (components/ui/cifra-clave.module.css): las cuatro principales en
+              2×2 en el teléfono (151px) y en fila desde 640, y debajo
+              un grupo de las de la pestaña «Resumen» (60px). */}
+          <div className="mb-6 flex flex-col gap-3">
+            <Skeleton className="h-[151px] w-full rounded-[10px] sm:h-[76px]" />
+            <Skeleton className="h-[60px] w-full rounded-[10px]" />
+          </div>
+          {/* La gráfica de series, con el mismo techo de 760px que tendrá cuando
+              llegue: sin él, el hueco reservado sería casi el doble de ancho que el
+              dibujo que viene detrás. No lleva pareja de intervalos al lado
+              (`.parejaSerie`): cuántos detecta el algoritmo —o si detecta
+              alguno— es un DATO y no una regla de maqueta, y prometer una
+              columna que buena parte de las actividades no rellena es el mismo
+              error de CLS que `/zonas` ya corrigió dejando sin esqueleto a sus
+              dos avisos condicionales. El ancho de la gráfica no depende de si
+              esa columna existe o no: `.grafica` la capa sola a 760px. */}
+          <Skeleton className={`mb-6 h-[300px] w-full ${styles.grafica}`} />
+          {/* Acción de pantalla — «Ver en intervals.icu». Va última en el DOM,
+              como en la página real, y con la clase-gancho `.acciones`:
+              `.documento` la sube a la fila 1, arriba a la derecha, a partir de
+              1024px. El botón real mide 44px a los tres anchos. */}
+          <div
+            className={`flex flex-wrap items-center gap-2 ${styles.acciones}`}
+          >
+            <Skeleton className="h-11 w-48 rounded-md" />
+          </div>
         </div>
-        {/* La gráfica de series, con el mismo techo de 760px que tendrá cuando
-            llegue: sin él, el hueco reservado sería casi el doble de ancho que el
-            dibujo que viene detrás. No lleva pareja de intervalos al lado
-            (`.parejaSerie`): cuántos detecta el algoritmo —o si detecta
-            alguno— es un DATO y no una regla de maqueta, y prometer una
-            columna que buena parte de las actividades no rellena es el mismo
-            error de CLS que `/zonas` ya corrigió dejando sin esqueleto a sus
-            dos avisos condicionales. El ancho de la gráfica no depende de si
-            esa columna existe o no: `.grafica` la capa sola a 760px. */}
-        <Skeleton className={`mb-6 h-[300px] w-full ${styles.grafica}`} />
-        {/* Acción de pantalla — «Ver en intervals.icu». Va última en el DOM,
-            como en la página real, y con la clase-gancho `.acciones`:
-            `.documento` la sube a la fila 1, arriba a la derecha, a partir de
-            1024px. El botón real mide 44px a los tres anchos. */}
-        <div
-          className={`flex flex-wrap items-center gap-2 ${styles.acciones}`}
-        >
-          <Skeleton className="h-11 w-48 rounded-md" />
-        </div>
-      </div>
-    </Page>
+      </Page>
+    </Pantalla>
   );
 }

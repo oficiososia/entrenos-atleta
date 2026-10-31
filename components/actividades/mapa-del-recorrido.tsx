@@ -120,7 +120,7 @@ export function MapaDelRecorrido({
             de `MapContainer` solo se leen al crearlo. */}
         <Mapa key={tactil ? "quieto" : "vivo"} puntos={puntos} interactivo={!tactil} />
         {tactil && (
-          <button type="button" onClick={() => setAmpliado(true)} className={styles.ampliar}>
+          <button type="button" onClick={() => setAmpliado(true)} className={`pulsable ${styles.ampliar}`}>
             <Maximize2 className="size-3.5" aria-hidden />
             Ampliar
           </button>
@@ -133,7 +133,7 @@ export function MapaDelRecorrido({
             type="button"
             onClick={() => setAmpliado(false)}
             className={cn(
-              "inline-flex size-9 items-center justify-center rounded-full",
+              "inline-flex size-9 items-center justify-center rounded-full pulsable",
               "text-[color:var(--color-fg-muted)] hover:text-[color:var(--color-fg)]",
             )}
             aria-label="Cerrar el mapa"

@@ -1,6 +1,11 @@
 import type { HTMLAttributes } from "react";
 import { cn } from "@/lib/utils";
 
+/**
+ * Caja gris de carga, con el brillo que la cruza (`.esqueleto` en
+ * `app/globals.css`; quieta con reduced-motion). La usan los `loading.tsx` y
+ * los esqueletos de cada pantalla (`hoy-skeleton.tsx`, …).
+ */
 export function Skeleton({
   className,
   ...rest
@@ -8,7 +13,7 @@ export function Skeleton({
   return (
     <div
       className={cn(
-        "animate-pulse rounded-md bg-[color:var(--color-surface-2)]",
+        "esqueleto rounded-md bg-[color:var(--color-surface-2)]",
         className,
       )}
       aria-hidden

@@ -18,6 +18,7 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 
 import { Icon } from "@/components/ui/icon";
+import { haptic } from "@/lib/ui/haptic";
 import { cn } from "@/lib/utils";
 import { avisoDe, type AvisoMandar } from "@/lib/intervals-icu/mandar-a-mi-reloj";
 import { mandarAMiReloj } from "@/lib/intervals-icu/mandar-a-mi-reloj-actions";
@@ -41,7 +42,13 @@ export function useMandarAMiReloj() {
     setAviso(null);
     empezar(async () => {
       const r = await mandarAMiReloj(desde, hasta).catch(() => ({ resultado: "error" as const }));
-      setAviso(avisoDe(r));
+      const a = avisoDe(r);
+      // Refuerzo al dedo del resultado (el aviso escrito es la señal): ligera
+      // si llegó (o ya estaba), de aviso si falló; lo informativo (sin reloj
+      // enlazado, nada que mandar…) no vibra: no es un fallo del envío.
+      if (a.tono === "ok") haptic("light");
+      else if (a.tono === "error") haptic("warning");
+      setAviso(a);
     });
   }
 

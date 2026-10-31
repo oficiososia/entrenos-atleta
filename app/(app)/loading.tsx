@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { Page } from "@/components/layout/layouts";
 import { CardSkeleton, Skeleton } from "@/components/ui/skeleton";
 import { HoySkeleton } from "@/components/hoy/hoy-skeleton";
+import { Pantalla } from "@/components/layout/transiciones";
 
 /**
  * Esqueleto del grupo (app).
@@ -37,17 +38,25 @@ import { HoySkeleton } from "@/components/hoy/hoy-skeleton";
 export default function Loading() {
   const pathname = usePathname();
 
-  if (pathname === "/") return <HoySkeleton />;
+  if (pathname === "/") {
+    return (
+      <Pantalla>
+        <HoySkeleton />
+      </Pantalla>
+    );
+  }
 
   return (
-    <Page>
-      <Skeleton className="mb-4 h-8 w-48" />
-      <Skeleton className="mb-6 h-32 w-full" />
-      <div className="flex flex-col gap-3">
-        <CardSkeleton rows={3} />
-        <CardSkeleton rows={3} />
-        <CardSkeleton rows={2} />
-      </div>
-    </Page>
+    <Pantalla>
+      <Page>
+        <Skeleton className="mb-4 h-8 w-48" />
+        <Skeleton className="mb-6 h-32 w-full" />
+        <div className="flex flex-col gap-3">
+          <CardSkeleton rows={3} />
+          <CardSkeleton rows={3} />
+          <CardSkeleton rows={2} />
+        </div>
+      </Page>
+    </Pantalla>
   );
 }

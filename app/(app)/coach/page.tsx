@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { fetchChannelMessages, fetchUnreadCount } from "@/lib/athlete/messages";
 import { markCoachMessagesRead } from "@/app/(app)/coach/actions";
 import { CoachChatView } from "@/components/coach-chat/coach-chat-view";
+import { Pantalla } from "@/components/layout/transiciones";
 
 import styles from "@/components/coach-chat/coach-chat.module.css";
 
@@ -98,22 +99,26 @@ export default async function CoachPage() {
   // de cada tamaño están en `coach-chat.module.css`.
   if (!messagesResult.ok) {
     return (
-      <div className={styles.fallo}>
-        <p className={styles.falloTitulo}>No se pudo cargar la conversación</p>
-        <p className={styles.falloTexto}>
-          Comprueba tu conexión e inténtalo de nuevo. Si el problema persiste,
-          avisa a tu entrenador.
-        </p>
-      </div>
+      <Pantalla>
+        <div className={styles.fallo}>
+          <p className={styles.falloTitulo}>No se pudo cargar la conversación</p>
+          <p className={styles.falloTexto}>
+            Comprueba tu conexión e inténtalo de nuevo. Si el problema persiste,
+            avisa a tu entrenador.
+          </p>
+        </div>
+      </Pantalla>
     );
   }
 
   return (
-    <CoachChatView
-      initialMessages={messagesResult.messages}
-      coachDisplayName={coachInfo.displayName}
-      coachInitials={coachInfo.initials}
-      athleteId={athlete.id}
-    />
+    <Pantalla>
+      <CoachChatView
+        initialMessages={messagesResult.messages}
+        coachDisplayName={coachInfo.displayName}
+        coachInitials={coachInfo.initials}
+        athleteId={athlete.id}
+      />
+    </Pantalla>
   );
 }

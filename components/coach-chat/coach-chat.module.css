@@ -172,6 +172,22 @@
   margin-top: -7px;
 }
 
+/* Un mensaje que llega con la conversación abierta (`channel-thread.tsx`,
+ * `i >= vistosAlAbrir`) sube desde abajo con fundido. Era el `.aparecer`
+ * común, pensado para lo que cambia EN SU SITIO (4 px, `--mov-sm`); un mensaje
+ * entra en la lista, y su distancia es la de un bloque que entra (`--mov-y`).
+ * Con reduced-motion `--mov-y` vale 0: solo el fundido. */
+.rowNuevo {
+  animation: mensajeEntra var(--dur-base) var(--ease-out);
+}
+
+@keyframes mensajeEntra {
+  from {
+    opacity: 0;
+    translate: 0 var(--mov-y);
+  }
+}
+
 .meta {
   padding-inline: 4px;
   font-size: var(--fs-2);
@@ -284,15 +300,17 @@
   border-radius: 999px;
   background: var(--color-brand-solid);
   color: var(--color-brand-fg);
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  /* Rejilla de UNA celda: el icono y el spinner van superpuestos en ella. */
+  display: grid;
+  place-items: center;
   cursor: pointer;
-  transition: background 0.15s;
+  /* Sin `transition` propio: es de `.pulsable` (fondo y color ya funden). */
 }
 
-.send:hover {
-  background: var(--color-brand-solid-hover);
+@media (hover: hover) {
+  .send:hover {
+    background: var(--color-brand-solid-hover);
+  }
 }
 
 /* Desactivado (handoff, «Botones»): superficie hundida y texto apagado. */
@@ -302,9 +320,41 @@
   cursor: not-allowed;
 }
 
-.sendIcon {
+/* Enviando (`aria-busy`, que sale del mismo `isPending` que el `disabled`):
+ * el icono se desvanece y aparece el spinner, en la misma celda; al terminar,
+ * al revés. Solo opacidad. El spinner se esconde del todo (`visibility`) al
+ * acabar su fundido de salida. Su giro es el `animate-spin` común, que
+ * reduced-motion conserva a propósito (comunica estado, ver `globals.css`). */
+.sendIcon,
+.sendSpinner {
+  grid-area: 1 / 1;
   width: 20px;
   height: 20px;
+  transition: opacity var(--dur-base) var(--ease-out);
+}
+
+.sendSpinner {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity var(--dur-base) var(--ease-out),
+    visibility 0s linear var(--dur-base);
+}
+
+.send[aria-busy="true"] {
+  cursor: progress;
+}
+
+.send[aria-busy="true"] .sendIcon {
+  opacity: 0;
+}
+
+.send[aria-busy="true"] .sendSpinner {
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity var(--dur-base) var(--ease-out),
+    visibility 0s;
 }
 
 /* ═══════════════════════════════════════  app/(app)/coach/page.tsx  ═══════ */
@@ -364,8 +414,9 @@
  *     `pulse` de cualquier otra hoja —el `animate-pulse` de Tailwind se llama
  *     exactamente así— pisaba a este o al revés según qué CSS entrara último,
  *     y una animación que cambia de forma según el orden de los bundles es un
- *     fallo que solo aparece en producción. Aquí el nombre lo cierra el CSS
- *     module: `pulsoCoach` sale con sufijo de hash y no puede chocar con nada.
+ *     fallo que solo aparece en producción. Hoy no hay keyframes propios: el
+ *     brillo es el `.esqueleto` común de `app/globals.css`, que va junto a
+ *     `.pulso` en el componente (que solo pone el color de la caja).
  *  2. La maqueta estaba copiada A MANO del componente real (`padding: 12px
  *     16px`, `gap: 11px`, `flex-shrink: 0`…), así que cualquier cambio de
  *     escritorio en la vista buena dejaba atrás al esqueleto y el contenido
@@ -377,19 +428,8 @@
  * aporte las cajas grises. Así la geometría no puede desincronizarse: es
  * literalmente la misma regla, media queries de escritorio incluidas.
  */
-@keyframes pulsoCoach {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.5;
-  }
-}
-
 .pulso {
   background: var(--color-surface-2);
-  animation: pulsoCoach 1.5s ease-in-out infinite;
 }
 
 /* Mismas medidas que `.avatar` de la vista real: círculo de 44px. */

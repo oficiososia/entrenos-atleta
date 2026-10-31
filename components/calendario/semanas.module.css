@@ -183,10 +183,11 @@
   border-radius: 0 0 calc(var(--radius-xl) - 1px) calc(var(--radius-xl) - 1px);
 }
 
+/* El brillo lo pone `.esqueleto` (app/globals.css), que va junto a estas
+ * clases en `VistaSemanaSkeleton`; con reduced-motion, quieto. */
 .volumenSkeleton,
 .listaSkeleton {
   background: var(--color-surface-2);
-  animation: pulso 1.6s ease-in-out infinite;
 }
 
 .volumenSkeleton {
@@ -219,17 +220,22 @@
   padding: 12px 16px 12px 14px;
   color: inherit;
   text-decoration: none;
-  transition: background-color 0.15s ease;
 }
 
-.dia:hover {
-  background: var(--color-surface-2);
+@media (hover: hover) {
+  .dia:hover {
+    background: var(--color-surface-2);
+  }
 }
 
 /* La fila de hoy (handoff: #FBFAF7 en claro). */
-.diaHoy,
-.diaHoy:hover {
+.diaHoy {
   background: var(--color-hoy-fila);
+}
+@media (hover: hover) {
+  .diaHoy:hover {
+    background: var(--color-hoy-fila);
+  }
 }
 
 .diaVacio {
@@ -432,12 +438,6 @@
 }
 
 /* ─────────────────────────────────────────────────  Las piezas del resumen */
-@keyframes pulso {
-  50% {
-    opacity: 0.55;
-  }
-}
-
 /* CTL · ATL · TSB, en línea. */
 .forma {
   display: flex;

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Compartido, IR_AL_DETALLE } from "@/components/layout/transiciones";
 import { IconoDeSensacion } from "@/components/hoy/icono-de-sensacion";
 import {
   ChevronDown,
@@ -6,7 +7,6 @@ import {
   RotateCcw,
   SkipForward,
 } from "lucide-react";
-import { Icon } from "@/components/ui/icon";
 
 import {
   type AthleteAssignment,
@@ -22,6 +22,12 @@ import {
 } from "@/lib/actividades/format";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  BotonDeEstado,
+  ChipDeLaSesion,
+  MarcarHechoDeLaTarjeta,
+  SesionConEstado,
+} from "@/components/agenda/estado-de-la-sesion";
 import { Card } from "@/components/ui/card";
 import { StrengthList } from "@/components/strength-list";
 import { SPORT_COLOR, SportIcon } from "@/components/icons/sport";
@@ -34,6 +40,7 @@ import {
   updateAssignmentStatus,
 } from "@/app/(app)/actions";
 import { AssignmentActionForm } from "@/components/agenda/assignment-action-form";
+import { DeslizarLaSesion } from "@/components/agenda/deslizar-la-sesion";
 import { EnviarAlReloj } from "@/components/intervals-icu/enviar-al-reloj";
 import { SinDatosDelReloj } from "@/components/agenda/sin-datos-del-reloj";
 import { CampoDolor } from "@/components/lesiones/campo-dolor";
@@ -53,6 +60,14 @@ import styles from "./assignment-card.module.css";
  *      núcleo (el cumplimiento) y se queda;
  *   4. la sesión del entrenador, el enlace a la actividad, el feedback y las
  *      acciones, con «Enviar al reloj» si está por venir (`EnviarAlReloj`).
+ *
+ * «Marcar hecho» es optimista y con «Deshacer», y su chip cambia a la vez
+ * (`components/agenda/estado-de-la-sesion.tsx`, por contexto: esta tarjeta es
+ * de servidor). Siendo HOY y pendiente es el principal grande, y si es la
+ * única pendiente del día se queda fija abajo en el móvil
+ * (`lib/athlete/marcar-hecho.ts`). Pendiente, también se marca deslizándola a la
+ * derecha o se salta a la izquierda (`components/agenda/deslizar-la-sesion.tsx`,
+ * que pulsa estos mismos botones).
  *
  * La tarjeta lleva un TINTE suave del color de su deporte y el borde a juego
  * (`assignment-card.module.css`, 29-oct): natación azulada, bici naranja,
@@ -199,7 +214,8 @@ function ActualLink({
     <div className="mt-2 flex flex-wrap items-center gap-2">
       <Link
         href={`/actividades/${match.id}`}
-        className="-ml-1 inline-flex min-h-11 items-center gap-0.5 rounded-[var(--radius-md)] px-1 text-[length:var(--fs-4)] text-[color:var(--color-fg)] underline underline-offset-4 transition-colors hover:bg-[color:var(--color-surface-2)]"
+        transitionTypes={IR_AL_DETALLE}
+        className="-ml-1 inline-flex min-h-11 items-center gap-0.5 rounded-[var(--radius-md)] px-1 text-[length:var(--fs-4)] text-[color:var(--color-fg)] underline underline-offset-4 pulsable hover:bg-[color:var(--color-surface-2)]"
       >
         Ver la actividad
         <ChevronRight className="size-4 text-[color:var(--color-fg-subtle)]" aria-hidden />
@@ -215,8 +231,14 @@ export function AssignmentCard({
   lesionesDelDolor,
   conIntervals = false,
   alReloj = false,
+  esHoy = false,
+  pendientesDelDia = 0,
 }: {
   a: AthleteAssignment;
+  /** ¿Es una sesión de hoy (`todayIso()`)? Con `pendientesDelDia`, decide cómo se presenta «Marcar hecho». */
+  esHoy?: boolean;
+  /** Cuántas sesiones del día siguen pendientes, contando esta. */
+  pendientesDelDia?: number;
   /** ¿Se ofrece «Enviar al reloj»? Lo decide quien la pinta (lo pasado no se manda). */
   alReloj?: boolean;
   /** ¿Tiene intervals.icu conectado? Decide si «Sin datos del reloj» lleva «Cómo grabarlo». */
@@ -251,249 +273,258 @@ export function AssignmentCard({
     a.athlete_rpe != null || Boolean(a.athlete_feeling) || Boolean(a.athlete_feedback);
 
   return (
-    <Card className={cn("p-0", styles.tarjeta)} data-disciplina={discipline ?? undefined}>
-      <div className="p-4 sm:p-5">
-        {/* Icono + disciplina en su color · el chip de estado. */}
-        <div className="flex items-center justify-between gap-3">
-          <div
-            className={cn(
-              "flex min-w-0 items-center gap-2 text-[length:var(--fs-4)] font-semibold",
-              sportFg,
-            )}
-          >
-            <SportIcon discipline={discipline} className="size-[18px] shrink-0" aria-hidden />
-            {expectedMeta && !tituloEsLaDisciplina ? (
-              <span className="truncate">{expectedMeta.label}</span>
-            ) : null}
-          </div>
-          <Badge tone={estado.tone} title={estado.title} className="shrink-0">
-            {estado.label}
-          </Badge>
-        </div>
-
-        <h3 className="mt-2 text-[length:var(--fs-6)] leading-tight font-bold tracking-[-0.015em] text-[color:var(--color-fg)]">
-          {/* Con su tipo en la misma línea: «Carrera · Series» (`lib/workouts/tipo-de-entreno.ts`). */}
-          {tituloConTipo(a.title, a.tipo)}
-        </h3>
-
-        {a.sin_datos_del_reloj && <SinDatosDelReloj conIntervals={conIntervals} className="mt-1" />}
-
-        {/* Pendiente: «53 min · 3100 m». Hecha: plan → hecho, lo hecho en
-            tinta y lo planificado en gris. */}
-        {!conHecho ? (
-          meta.length > 0 ? (
-            <p className="mt-1.5 text-[length:var(--fs-4-5)] text-[color:var(--color-fg-subtle)]">
-              {meta.join(" · ")}
-            </p>
-          ) : null
-        ) : (
-        <dl className="mt-3 flex flex-col gap-1 text-[length:var(--fs-4-5)]">
-          <MetricRow
-            label="Tiempo"
-            actual={primary?.moving_time_s ?? null}
-            planned={a.planned?.duration_s || null}
-            format={(n) => formatDuration(n ?? null)}
-            segunPlan={a.sin_datos_del_reloj}
-          />
-          <MetricRow
-            label="Distancia"
-            actual={primary?.distance_m ?? null}
-            planned={a.planned?.distance_m ?? null}
-            format={(n) => formatDistance(n ?? null, a.discipline_code)}
-            segunPlan={a.sin_datos_del_reloj}
-          />
-          <MetricRow
-            label="Pulso medio"
-            actual={primary?.average_heartrate ?? null}
-            planned={null}
-            format={(n) => formatHR(n ?? null)}
-          />
-        </dl>
-        )}
-
-        {a.structure && (
-          <div className="mt-4">
-            <WorkoutProfile structure={a.structure} height={56} />
-          </div>
-        )}
-
-        {/* La sesión como la escribió el entrenador, sin rótulo encima. */}
-        {a.bloques ? (
-          <EntrenoPorBloquesVista entreno={a.bloques} className="mt-4" />
-        ) : a.description && a.description.trim() !== a.title.trim() ? (
-          <p className="mt-4 text-[length:var(--fs-4)] whitespace-pre-wrap text-[color:var(--color-fg)]">
-            {a.description}
-          </p>
-        ) : null}
-
-        {/* La fuerza no tiene `structure` (ese modelo es de zonas y distancias),
-            así que sus ejercicios van aparte. `a.description` sigue arriba: es
-            la dosis en el formato literal del entrenador y no se sustituye. */}
-        <StrengthList items={a.strength} />
-
-        {primary && (
-          <ActualLink match={primary} expectedDiscipline={discipline} />
-        )}
-
-        {/* Lo que apuntó él: una línea gris (RPE · sensación) y su nota. */}
-        {conFeedback && (
-          <div className="mt-3 text-[length:var(--fs-4)] text-[color:var(--color-fg)]">
-            {(a.athlete_rpe != null || a.athlete_feeling) && (
-              <p className="flex flex-wrap items-center gap-x-2 text-[color:var(--color-fg-muted)]">
-                {a.athlete_rpe != null && <span>RPE {a.athlete_rpe}/10</span>}
-                {a.athlete_rpe != null && a.athlete_feeling && <span aria-hidden>·</span>}
-                {a.athlete_feeling && (
-                  <span className="inline-flex items-center gap-1">
-                    <IconoDeSensacion sensacion={a.athlete_feeling} className="size-4" />
-                    {FEELING_LABEL[a.athlete_feeling]}
-                  </span>
-                )}
-              </p>
-            )}
-            {a.athlete_feedback && (
-              <p className="mt-1 whitespace-pre-wrap">{a.athlete_feedback}</p>
-            )}
-          </div>
-        )}
-
-        {/* Acciones de estado. Sin confirmación al acertar: el chip de estado
-            de la tarjeta ya cambia al revalidar. El fallo sí avisa. */}
-        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
-        <AssignmentActionForm
-          action={updateAssignmentStatus}
-          className="flex flex-wrap gap-1.5"
-        >
-          <input type="hidden" name="id" value={a.id} />
-          {a.status !== "completed" && (
-            <Button
-              type="submit"
-              name="status"
-              value="completed"
-              variant="brand"
-              size="sm"
-              formAware
+    // La misma sesión que su tarjeta en «Hoy» (`components/hoy/hoy-screen.tsx`).
+    <Compartido nombre={`sesion-${a.id}`}>
+      <SesionConEstado id={a.id} status={a.status} esHoy={esHoy} pendientesDelDia={pendientesDelDia}>
+      <DeslizarLaSesion>
+      <Card className={cn("p-0", styles.tarjeta)} data-disciplina={discipline ?? undefined}>
+        <div className="p-4 sm:p-5">
+          {/* Icono + disciplina en su color · el chip de estado. */}
+          <div className="flex items-center justify-between gap-3">
+            <div
+              className={cn(
+                "flex min-w-0 items-center gap-2 text-[length:var(--fs-4)] font-semibold",
+                sportFg,
+              )}
             >
-              <Icon name="hecho" className="size-3.5" aria-hidden />
-              Marcar hecho
-            </Button>
-          )}
-          {/* Saltar algo ya hecho (u omitido) no tiene sentido: para eso está «Reabrir». */}
-          {a.status === "planned" && (
-            <Button
-              type="submit"
-              name="status"
-              value="skipped"
-              variant="outline"
-              size="sm"
-              formAware
-            >
-              <SkipForward className="size-3.5" aria-hidden />
-              Saltar
-            </Button>
-          )}
-          {a.status !== "planned" && (
-            <Button
-              type="submit"
-              name="status"
-              value="planned"
-              variant="ghost"
-              size="sm"
-              formAware
-            >
-              <RotateCcw className="size-3.5" aria-hidden />
-              Reabrir
-            </Button>
-          )}
-        </AssignmentActionForm>
-        {alReloj && a.status === "planned" && (
-          <EnviarAlReloj desde={a.scheduled_date} ariaLabel={`Enviar «${a.title}» al reloj`} />
-        )}
-        </div>
-
-        {/* Feedback. Sin el triángulo nativo de <details>: el chevron del
-            sistema, que gira al abrir. */}
-        <details className="group mt-2">
-          <summary className="-ml-1 inline-flex min-h-11 cursor-pointer list-none items-center gap-1 rounded-[var(--radius-md)] px-1 text-[length:var(--fs-4)] text-[color:var(--color-fg-muted)] select-none hover:text-[color:var(--color-fg)] [&::-webkit-details-marker]:hidden">
-            {conFeedback ? "Editar RPE y nota" : "Añadir RPE y nota"}
-            <ChevronDown
-              className="size-4 transition-transform group-open:rotate-180"
-              aria-hidden
-            />
-          </summary>
-          <AssignmentActionForm
-            action={saveAssignmentFeedback}
-            successMessage="Feedback guardado"
-            className="mt-2 flex flex-col gap-2 rounded-md border border-[color:var(--color-border-subtle)] bg-[color:var(--color-surface-2)] p-3"
-          >
-            <input type="hidden" name="id" value={a.id} />
-            <label className="flex items-center gap-2 text-xs text-[color:var(--color-fg)]">
-              <span className="w-24 shrink-0 text-[color:var(--color-fg-muted)]">
-                RPE (0-10)
-              </span>
-              <select
-                name="rpe"
-                defaultValue={
-                  a.athlete_rpe != null ? String(a.athlete_rpe) : ""
-                }
-                className="cursor-pointer rounded-md border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-2 py-1 text-sm text-[color:var(--color-fg)]"
-              >
-                <option value="">—</option>
-                {Array.from({ length: 11 }, (_, i) => (
-                  <option key={i} value={i}>
-                    {i}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <div className="flex items-center gap-2 text-xs text-[color:var(--color-fg)]">
-              <span className="w-24 shrink-0 text-[color:var(--color-fg-muted)]">
-                Cómo te ha ido
-              </span>
-              <div className="flex gap-1">
-                {(
-                  ["very_bad", "bad", "normal", "good", "very_good"] as const
-                ).map((f) => (
-                  <label
-                    key={f}
-                    className="cursor-pointer rounded-md border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-2 py-1 text-base transition-colors has-[:checked]:border-[color:var(--color-fg)] has-[:checked]:bg-[color:var(--color-surface-2)]"
-                    title={FEELING_LABEL[f]}
-                  >
-                    <input
-                      type="radio"
-                      name="feeling"
-                      value={f}
-                      defaultChecked={a.athlete_feeling === f}
-                      className="sr-only"
-                    />
-                    <IconoDeSensacion sensacion={f} className="size-5" strokeWidth={1.75} />
-                  </label>
-                ))}
-              </div>
+              <SportIcon discipline={discipline} className="size-[18px] shrink-0" aria-hidden />
+              {expectedMeta && !tituloEsLaDisciplina ? (
+                <span className="truncate">{expectedMeta.label}</span>
+              ) : null}
             </div>
-            <textarea
-              name="feedback"
-              defaultValue={a.athlete_feedback ?? ""}
-              rows={2}
-              placeholder="Notas: cómo estuvo el entreno, sensaciones, condiciones..."
-              className="rounded-md border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-3 py-2 text-sm text-[color:var(--color-fg)] placeholder:text-[color:var(--color-fg-subtle)]"
+            <ChipDeLaSesion
+              className="shrink-0"
+              servidor={
+                <Badge tone={estado.tone} title={estado.title}>
+                  {estado.label}
+                </Badge>
+              }
+              hecho={<Badge tone="success">Hecho</Badge>}
+              pendiente={<Badge tone={COMPLIANCE_TONE.pending}>{COMPLIANCE_LABEL.pending}</Badge>}
             />
-            {dolor !== undefined && (
-              <div>
-                <CampoDolor id={a.id} guardado={dolor} lesiones={lesionesDelDolor} />
-              </div>
-            )}
-            <Button
-              type="submit"
-              variant="brand"
-              size="sm"
-              formAware
-              className="self-end"
+          </div>
+
+          <h3 className="mt-2 text-[length:var(--fs-6)] leading-tight font-bold tracking-[-0.015em] text-[color:var(--color-fg)]">
+            {/* Con su tipo en la misma línea: «Carrera · Series» (`lib/workouts/tipo-de-entreno.ts`). */}
+            {tituloConTipo(a.title, a.tipo)}
+          </h3>
+
+          {a.sin_datos_del_reloj && <SinDatosDelReloj conIntervals={conIntervals} className="mt-1" />}
+
+          {/* Pendiente: «53 min · 3100 m». Hecha: plan → hecho, lo hecho en
+              tinta y lo planificado en gris. */}
+          {!conHecho ? (
+            meta.length > 0 ? (
+              <p className="mt-1.5 text-[length:var(--fs-4-5)] text-[color:var(--color-fg-subtle)]">
+                {meta.join(" · ")}
+              </p>
+            ) : null
+          ) : (
+          <dl className="mt-3 flex flex-col gap-1 text-[length:var(--fs-4-5)]">
+            <MetricRow
+              label="Tiempo"
+              actual={primary?.moving_time_s ?? null}
+              planned={a.planned?.duration_s || null}
+              format={(n) => formatDuration(n ?? null)}
+              segunPlan={a.sin_datos_del_reloj}
+            />
+            <MetricRow
+              label="Distancia"
+              actual={primary?.distance_m ?? null}
+              planned={a.planned?.distance_m ?? null}
+              format={(n) => formatDistance(n ?? null, a.discipline_code)}
+              segunPlan={a.sin_datos_del_reloj}
+            />
+            <MetricRow
+              label="Pulso medio"
+              actual={primary?.average_heartrate ?? null}
+              planned={null}
+              format={(n) => formatHR(n ?? null)}
+            />
+          </dl>
+          )}
+
+          {a.structure && (
+            <div className="mt-4">
+              <WorkoutProfile structure={a.structure} height={56} />
+            </div>
+          )}
+
+          {/* La sesión como la escribió el entrenador, sin rótulo encima. */}
+          {a.bloques ? (
+            <EntrenoPorBloquesVista entreno={a.bloques} className="mt-4" />
+          ) : a.description && a.description.trim() !== a.title.trim() ? (
+            <p className="mt-4 text-[length:var(--fs-4)] whitespace-pre-wrap text-[color:var(--color-fg)]">
+              {a.description}
+            </p>
+          ) : null}
+
+          {/* La fuerza no tiene `structure` (ese modelo es de zonas y distancias),
+              así que sus ejercicios van aparte. `a.description` sigue arriba: es
+              la dosis en el formato literal del entrenador y no se sustituye. */}
+          <StrengthList items={a.strength} />
+
+          {primary && (
+            <ActualLink match={primary} expectedDiscipline={discipline} />
+          )}
+
+          {/* Lo que apuntó él: una línea gris (RPE · sensación) y su nota. */}
+          {conFeedback && (
+            <div className="mt-3 text-[length:var(--fs-4)] text-[color:var(--color-fg)]">
+              {(a.athlete_rpe != null || a.athlete_feeling) && (
+                <p className="flex flex-wrap items-center gap-x-2 text-[color:var(--color-fg-muted)]">
+                  {a.athlete_rpe != null && <span>RPE {a.athlete_rpe}/10</span>}
+                  {a.athlete_rpe != null && a.athlete_feeling && <span aria-hidden>·</span>}
+                  {a.athlete_feeling && (
+                    <span className="inline-flex items-center gap-1">
+                      <IconoDeSensacion sensacion={a.athlete_feeling} className="size-4" />
+                      {FEELING_LABEL[a.athlete_feeling]}
+                    </span>
+                  )}
+                </p>
+              )}
+              {a.athlete_feedback && (
+                <p className="mt-1 whitespace-pre-wrap">{a.athlete_feedback}</p>
+              )}
+            </div>
+          )}
+
+          {/* Siendo hoy y pendiente, «Hecho según el plan» va aquí, grande y
+              a todo el ancho (y fijo abajo en el móvil si es la única de hoy).
+              Es hijo DIRECTO de la tarjeta a propósito: un `sticky` solo se
+              mueve dentro de su padre. */}
+          <MarcarHechoDeLaTarjeta lugar="bloque" />
+
+          {/* Acciones de estado. «Marcar hecho» confirma con un aviso y
+              «Deshacer»; «Saltar» y «Reabrir» se ven en el chip al revalidar.
+              El fallo siempre avisa. */}
+          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
+            <MarcarHechoDeLaTarjeta lugar="fila" />
+            <AssignmentActionForm
+              action={updateAssignmentStatus}
+              className="flex flex-wrap gap-1.5"
             >
-              Guardar
-            </Button>
-          </AssignmentActionForm>
-        </details>
-      </div>
-    </Card>
+              <input type="hidden" name="id" value={a.id} />
+              {/* Saltar algo ya hecho (u omitido) no tiene sentido: para eso está «Reabrir». */}
+              {a.status === "planned" && (
+                <BotonDeEstado
+                  valor="skipped"
+                  icono={<SkipForward className="size-3.5" aria-hidden />}
+                  variante="outline"
+                >
+                  Saltar
+                </BotonDeEstado>
+              )}
+              {a.status !== "planned" && (
+                <BotonDeEstado
+                  valor="planned"
+                  icono={<RotateCcw className="size-3.5" aria-hidden />}
+                  variante="ghost"
+                >
+                  Reabrir
+                </BotonDeEstado>
+              )}
+            </AssignmentActionForm>
+            {alReloj && a.status === "planned" && (
+              <EnviarAlReloj desde={a.scheduled_date} ariaLabel={`Enviar «${a.title}» al reloj`} />
+            )}
+          </div>
+
+          {/* Feedback. Sin el triángulo nativo de <details>: el chevron del
+              sistema, que gira al abrir. Se despliega sin saltar
+              (`.desplegable`, en app/globals.css). */}
+          <details className="desplegable group mt-2">
+            <summary className="-ml-1 inline-flex min-h-11 cursor-pointer list-none items-center gap-1 rounded-[var(--radius-md)] px-1 text-[length:var(--fs-4)] text-[color:var(--color-fg-muted)] select-none pulsable hover:text-[color:var(--color-fg)] [&::-webkit-details-marker]:hidden">
+              {conFeedback ? "Editar RPE y nota" : "Añadir RPE y nota"}
+              <ChevronDown
+                className="size-4 transition-transform duration-base ease-out group-open:rotate-180"
+                aria-hidden
+              />
+            </summary>
+            <AssignmentActionForm
+              action={saveAssignmentFeedback}
+              successMessage="Feedback guardado"
+              className="mt-2 flex flex-col gap-2 rounded-md border border-[color:var(--color-border-subtle)] bg-[color:var(--color-surface-2)] p-3"
+            >
+              <input type="hidden" name="id" value={a.id} />
+              <label className="flex items-center gap-2 text-xs text-[color:var(--color-fg)]">
+                <span className="w-24 shrink-0 text-[color:var(--color-fg-muted)]">
+                  RPE (0-10)
+                </span>
+                <select
+                  name="rpe"
+                  defaultValue={
+                    a.athlete_rpe != null ? String(a.athlete_rpe) : ""
+                  }
+                  // 16 px: por debajo, iOS amplía la página al tocar el campo.
+                  // `min-h-11`: 44 de alto, el suelo táctil (medía 54×32).
+                  className="min-h-11 cursor-pointer rounded-md border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-2 py-1 text-base text-[color:var(--color-fg)]"
+                >
+                  <option value="">—</option>
+                  {Array.from({ length: 11 }, (_, i) => (
+                    <option key={i} value={i}>
+                      {i}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {/* Las cinco caras, de 44 × 44 (eran 38 × 34). Con el rótulo al
+                  lado necesitan 96 + 8 + 236 = 340 px y en la tarjeta del día
+                  hay 268 a 360 de ventana (298 a 390): antes de hoy la fila se
+                  salía de la caja y la recortaba la página. Ahora, si no
+                  caben, bajan a su propia línea (`flex-wrap`), donde sí. */}
+              <div className="flex flex-wrap items-center gap-2 text-xs text-[color:var(--color-fg)]">
+                <span className="w-24 shrink-0 text-[color:var(--color-fg-muted)]">
+                  Cómo te ha ido
+                </span>
+                <div className="flex gap-1">
+                  {(
+                    ["very_bad", "bad", "normal", "good", "very_good"] as const
+                  ).map((f) => (
+                    <label
+                      key={f}
+                      className="inline-flex size-11 cursor-pointer items-center justify-center rounded-md border border-[color:var(--color-border)] bg-[color:var(--color-surface)] pulsable has-[:checked]:border-[color:var(--color-fg)] has-[:checked]:bg-[color:var(--color-surface-2)]"
+                      title={FEELING_LABEL[f]}
+                    >
+                      <input
+                        type="radio"
+                        name="feeling"
+                        value={f}
+                        defaultChecked={a.athlete_feeling === f}
+                        className="sr-only"
+                      />
+                      <IconoDeSensacion sensacion={f} className="size-5" strokeWidth={1.75} />
+                    </label>
+                  ))}
+                </div>
+              </div>
+              <textarea
+                name="feedback"
+                defaultValue={a.athlete_feedback ?? ""}
+                rows={2}
+                placeholder="Notas: cómo estuvo el entreno, sensaciones, condiciones..."
+                className="rounded-md border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-3 py-2 text-base text-[color:var(--color-fg)] placeholder:text-[color:var(--color-fg-subtle)]"
+              />
+              {dolor !== undefined && (
+                <div>
+                  <CampoDolor id={a.id} guardado={dolor} lesiones={lesionesDelDolor} />
+                </div>
+              )}
+              <Button
+                type="submit"
+                variant="brand"
+                size="sm"
+                formAware
+                className="self-end"
+              >
+                Guardar
+              </Button>
+            </AssignmentActionForm>
+          </details>
+        </div>
+      </Card>
+      </DeslizarLaSesion>
+      </SesionConEstado>
+    </Compartido>
   );
 }

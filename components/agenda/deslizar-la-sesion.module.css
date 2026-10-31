@@ -1,0 +1,83 @@
+/**
+ * Deslizar la tarjeta de una sesión (`deslizar-la-sesion.tsx`): el fondo que
+ * deja ver la tarjeta al apartarse. Verde de éxito con el check a la izquierda
+ * (la tarjeta va a la derecha: «hecho»); neutro con un toque de aviso y el
+ * icono de saltar a la derecha (va a la izquierda: «saltar»). El icono crece
+ * con el progreso (`--progreso`, de 0 a 1, lo pone el gesto) y se asienta al
+ * cruzar el umbral (`data-listo`).
+ *
+ * En reposo el fondo está apagado: con el mismo radio que la tarjeta, sus
+ * esquinas asomarían por el suavizado del borde.
+ */
+.envoltorio {
+  position: relative;
+  /* El fondo va DETRÁS de la tarjeta (z-index negativo) sin salirse de aquí. */
+  isolation: isolate;
+}
+
+.fondo {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: 24px;
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-2);
+  color: var(--color-fg-muted);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-base) var(--ease-out);
+}
+
+.fondo[data-visible] {
+  opacity: 1;
+}
+
+.fondo[data-lado="hecho"] {
+  background: var(--color-success);
+  color: var(--color-success-fg);
+}
+
+.fondo[data-lado="saltar"] {
+  background: color-mix(in oklab, var(--color-warning) 16%, var(--color-surface-2));
+  color: var(--color-warning-text);
+}
+
+/* Cada icono, solo hacia su lado (el otro guarda su hueco). */
+.fondo:not([data-lado="hecho"]) [data-para="hecho"],
+.fondo:not([data-lado="saltar"]) [data-para="saltar"] {
+  visibility: hidden;
+}
+
+.icono {
+  display: inline-flex;
+  opacity: calc(0.35 + 0.65 * var(--progreso, 0));
+  scale: calc(0.75 + 0.25 * var(--progreso, 0));
+  transition: scale var(--dur-fast) var(--ease-spring);
+}
+
+/* Pasado el umbral: el «clic» se ve (con reduced-motion, `--mov-pestana` = 1). */
+.fondo[data-listo] .icono {
+  opacity: 1;
+  scale: var(--mov-pestana);
+}
+
+/* Con reduced-motion la tarjeta no se mueve: el fondo aparece ENCIMA, en
+ * fundido, a medida que el dedo se acerca al umbral. */
+.envoltorio[data-quieto] .fondo {
+  z-index: 30;
+}
+
+.envoltorio[data-quieto] .fondo[data-visible] {
+  opacity: calc(0.92 * var(--progreso, 0));
+}
+
+.envoltorio[data-quieto] .fondo[data-listo] {
+  opacity: 0.92;
+}
+
+.envoltorio[data-quieto] .icono {
+  scale: 1;
+}

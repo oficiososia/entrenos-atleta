@@ -190,7 +190,7 @@ export function BuscadorInstalaciones({ tipoInicial }: { tipoInicial?: TipoInsta
                   // El porqué del corte, en el comentario de `sizeClasses`.
                   "inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-4",
                   "lg:min-h-9",
-                  "text-sm transition-colors duration-200",
+                  "text-sm pulsable",
                   activo
                     ? "font-medium"
                     : "border-[color:var(--color-border)] text-[color:var(--color-fg-muted)] hover:border-[color:var(--color-fg-subtle)]",
@@ -417,7 +417,7 @@ function Ficha({ instalacion }: { instalacion: Instalacion }) {
         "relative overflow-hidden rounded-xl border border-[color:var(--color-border)]",
         "bg-[color:var(--color-surface)] p-3.5 pl-5",
         instalacion.web &&
-          "transition-colors duration-200 hover:border-[color:var(--color-fg-subtle)]",
+          "transition-colors duration-base hover:border-[color:var(--color-fg-subtle)]",
       )}
     >
       {/* Raíl de disciplina: identifica el tipo de un vistazo al recorrer la
@@ -429,7 +429,7 @@ function Ficha({ instalacion }: { instalacion: Instalacion }) {
       />
 
       <div className="flex items-baseline justify-between gap-3">
-        <h3 className="text-sm font-medium text-[color:var(--color-fg)]">
+        <h3 className="text-sm font-medium wrap-anywhere text-[color:var(--color-fg)]">
           {instalacion.nombre ?? `Sin nombre en el mapa`}
         </h3>
         <span className="shrink-0 text-xs text-[color:var(--color-fg-muted)]">

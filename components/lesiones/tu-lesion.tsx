@@ -65,10 +65,10 @@ function Tarjeta({ t, mananas }: { t: TarjetaDeLesion; mananas: readonly { id: s
             {mananas.length > 1 && <span className={styles.sesion}> · {m.titulo}</span>}
           </p>
           <div className={styles.botones}>
-            <button type="submit" name="como_siempre" value="si" className={styles.boton}>
+            <button type="submit" name="como_siempre" value="si" className={`pulsable ${styles.boton}`}>
               Sí
             </button>
-            <button type="submit" name="como_siempre" value="no" className={styles.boton}>
+            <button type="submit" name="como_siempre" value="no" className={`pulsable ${styles.boton}`}>
               No
             </button>
           </div>

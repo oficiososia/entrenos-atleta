@@ -92,4 +92,10 @@ export interface HoyView {
   focusLabel: string;
   /** `true` cuando el foco es hoy: no hay filtro `?day=` activo. */
   focusIsToday: boolean;
+  /**
+   * Cuántas sesiones del día en foco siguen pendientes (`planned`). Decide si
+   * «Marcar hecho» es el principal y si al marcar se celebra que el día queda
+   * cerrado (`lib/athlete/marcar-hecho.ts`).
+   */
+  pendientesDelFoco: number;
 }

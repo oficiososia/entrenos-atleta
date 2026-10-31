@@ -125,11 +125,12 @@
   background: var(--color-surface);
   color: inherit;
   text-decoration: none;
-  transition: background-color 0.15s ease;
 }
 
-.celda:hover {
-  background: var(--color-surface-2);
+@media (hover: hover) {
+  .celda:hover {
+    background: var(--color-surface-2);
+  }
 }
 
 .celda:focus-visible {

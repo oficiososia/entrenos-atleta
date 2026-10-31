@@ -1,4 +1,3 @@
-import { Suspense } from "react";
 import Link from "next/link";
 
 import { requireAthlete } from "@/lib/auth";
@@ -31,6 +30,8 @@ import {
   type RangeKey,
   type SportFilterKey,
 } from "@/components/actividades/zones-aggregate-controls";
+import { Pantalla, Revelado } from "@/components/layout/transiciones";
+import { EntradaEscalonada } from "@/components/layout/entrada-escalonada";
 
 /** Solo reconoce valores EXPLÍCITOS; `null` = ausente o irreconocible. */
 function parseRangeParam(v: string | undefined): RangeKey | null {
@@ -102,7 +103,7 @@ function incompatibilityNotice(
 }
 
 const chartSkeleton = (
-  <div className="h-64 animate-pulse rounded-lg bg-[color:var(--color-surface-2)]" />
+  <Skeleton className="h-64 rounded-lg" />
 );
 
 /**
@@ -118,7 +119,7 @@ const totalsSkeleton = (
   <section className="mb-6" aria-hidden>
     <Skeleton className="mb-3 h-5 w-44" />
     <div className="flex flex-col gap-3 lg:max-w-[calc((100%-16px)*2/3)]">
-      <Skeleton className="h-12 w-full rounded-full lg:h-10" />
+      <Skeleton className="h-[50px] w-full rounded-lg" />
       <Skeleton className="h-[13rem] w-full rounded-xl" />
     </div>
   </section>
@@ -371,78 +372,82 @@ export default async function AnaliticaPage({
      *    vez de dejar el resto de la tarjeta vacío, comparte fila con su pie o
      *    con su ficha de datos.
      */
-    <Page>
-      <header className="mb-6">
-        <h1 className="text-[length:var(--fs-8)] font-bold leading-tight tracking-[-0.025em] text-[color:var(--color-fg)]">
-            Analítica
-        </h1>
-      </header>
+    <Pantalla entrada="escalonada">
+      <Page>
+        <EntradaEscalonada className="contents">
+          <header className="mb-6">
+            <h1 className="text-[length:var(--fs-8)] font-bold leading-tight tracking-[-0.025em] text-[color:var(--color-fg)]">
+                Analítica
+            </h1>
+          </header>
 
-      {/* Totales — todo el histórico, así que difiere en Suspense */}
-      <Suspense fallback={totalsSkeleton}>
-        <TotalsSection athleteId={athlete.id} />
-      </Suspense>
+          {/* Totales — todo el histórico, así que difiere en Suspense */}
+          <Revelado fallback={totalsSkeleton}>
+            <TotalsSection athleteId={athlete.id} />
+          </Revelado>
 
-      {/* Zone aggregates — fast, renders first */}
-      <section className="mb-6" data-tour="analitica-zonas">
-        <h2 className="mb-3 text-[length:var(--fs-5)] font-semibold text-[color:var(--color-fg)]">
-          Tiempo en zonas
-        </h2>
+          {/* Zone aggregates — fast, renders first */}
+          <section className="mb-6" data-tour="analitica-zonas">
+            <h2 className="mb-3 text-[length:var(--fs-5)] font-semibold text-[color:var(--color-fg)]">
+              Tiempo en zonas
+            </h2>
 
-        <div className="mb-3">
-          <ZonesAggregateControls current={{ range, metric, sport }} />
-        </div>
+            <div className="mb-3">
+              <ZonesAggregateControls current={{ range, metric, sport }} />
+            </div>
 
-        {/* Los vacíos, en una línea gris sin caja ni icono; la tarjeta solo
-            cuando hay gráfica que enseñar. */}
-        {notice ? (
-          <p className="text-sm text-[color:var(--color-fg-muted)]">{notice}</p>
-        ) : !data ? (
-          <p role="alert" className="text-sm text-[color:var(--color-danger-text)]">
-            No se pudo leer tu tiempo en zonas. Prueba a recargar.
-          </p>
-        ) : data.activitiesIncluded === 0 ? (
-          neverSynced ? (
-            <p className="text-sm text-[color:var(--color-fg-muted)]">
-              Todavía no ha llegado ninguna actividad.{" "}
-              <Link href="/integraciones" className="text-[color:var(--color-fg)] underline underline-offset-4">
-                Conectar mi reloj
-              </Link>
-            </p>
-          ) : (
-            <p className="text-sm text-[color:var(--color-fg-muted)]">Sin datos para esta selección.</p>
-          )
-        ) : (
-          <Card>
-            <CardContent className="p-4 sm:p-5">
-              <ZonesAggregateChart data={data} metric={metric as ZoneMetric} />
-              <p className="mt-4 text-[length:var(--fs-2)] text-[color:var(--color-fg-subtle)]">
-                Calculado sobre {data.activitiesIncluded}{" "}
-                {data.activitiesIncluded === 1 ? "actividad" : "actividades"}.
+            {/* Los vacíos, en una línea gris sin caja ni icono; la tarjeta solo
+                cuando hay gráfica que enseñar. */}
+            {notice ? (
+              <p className="text-sm text-[color:var(--color-fg-muted)]">{notice}</p>
+            ) : !data ? (
+              <p role="alert" className="text-sm text-[color:var(--color-danger-text)]">
+                No se pudo leer tu tiempo en zonas. Prueba a recargar.
               </p>
-            </CardContent>
-          </Card>
-        )}
-      </section>
+            ) : data.activitiesIncluded === 0 ? (
+              neverSynced ? (
+                <p className="text-sm text-[color:var(--color-fg-muted)]">
+                  Todavía no ha llegado ninguna actividad.{" "}
+                  <Link href="/integraciones" className="text-[color:var(--color-fg)] underline underline-offset-4">
+                    Conectar mi reloj
+                  </Link>
+                </p>
+              ) : (
+                <p className="text-sm text-[color:var(--color-fg-muted)]">Sin datos para esta selección.</p>
+              )
+            ) : (
+              <Card>
+                <CardContent className="p-4 sm:p-5">
+                  <ZonesAggregateChart data={data} metric={metric as ZoneMetric} />
+                  <p className="mt-4 text-[length:var(--fs-2)] text-[color:var(--color-fg-subtle)]">
+                    Calculado sobre {data.activitiesIncluded}{" "}
+                    {data.activitiesIncluded === 1 ? "actividad" : "actividades"}.
+                  </p>
+                </CardContent>
+              </Card>
+            )}
+          </section>
 
-      {/* Curvas de picos + modelo: el histórico entero, diferido en Suspense */}
-      {(showCycling || showRunning) && (
-        <Suspense fallback={<section className="mb-6">{chartSkeleton}</section>}>
-          <PicosSection
-            athleteId={athlete.id}
-            periodo={periodoPicos}
-            mostrarBici={showCycling}
-            mostrarCarrera={showRunning}
-          />
-        </Suspense>
-      )}
+          {/* Curvas de picos + modelo: el histórico entero, diferido en Suspense */}
+          {(showCycling || showRunning) && (
+            <Revelado fallback={<section className="mb-6">{chartSkeleton}</section>}>
+              <PicosSection
+                athleteId={athlete.id}
+                periodo={periodoPicos}
+                mostrarBici={showCycling}
+                mostrarCarrera={showRunning}
+              />
+            </Revelado>
+          )}
 
-      {/* Potencia de carrera (Stryd) — se auto-oculta si no hay datos. */}
-      {showRunning && (
-        <Suspense fallback={chartSkeleton}>
-          <RunPowerSection athleteId={athlete.id} />
-        </Suspense>
-      )}
-    </Page>
+          {/* Potencia de carrera (Stryd) — se auto-oculta si no hay datos. */}
+          {showRunning && (
+            <Revelado fallback={chartSkeleton}>
+              <RunPowerSection athleteId={athlete.id} />
+            </Revelado>
+          )}
+        </EntradaEscalonada>
+      </Page>
+    </Pantalla>
   );
 }

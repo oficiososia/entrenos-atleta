@@ -71,6 +71,21 @@ describe("buildHoyView · día en foco", () => {
     // no la que acaba de terminar.
     expect(view.hero?.id).toBe("pendiente");
     expect(view.rest.map((r) => r.id)).toEqual(["hecho"]);
+    // Una pendiente en el día: «Marcar hecho» la cierra (y se celebra).
+    expect(view.pendientesDelFoco).toBe(1);
+  });
+
+  it("cuenta las pendientes del día en foco, no las de la semana", () => {
+    const other = WEEK[0] === TODAY ? WEEK[1] : WEEK[0];
+    const view = build({
+      assignments: [
+        assignment({ id: "a", status: "planned" }),
+        assignment({ id: "b", status: "planned" }),
+        assignment({ id: "c", status: "skipped" }),
+        assignment({ id: "otro", status: "planned", scheduled_date: other }),
+      ],
+    });
+    expect(view.pendientesDelFoco).toBe(2);
   });
 
   it("sin entreno en el día en foco deja el hero a null (día de descanso)", () => {

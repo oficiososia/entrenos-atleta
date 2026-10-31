@@ -14,6 +14,7 @@ import {
   esRutaActiva,
   type NavItem,
 } from "./nav-config";
+import { CAMBIAR_DE_PESTANA } from "./transiciones";
 import styles from "./desktop-sidebar.module.css";
 
 /**
@@ -73,8 +74,10 @@ function NavLink({ item, pathname }: { item: NavItem; pathname: string }) {
   return (
     <Link
       href={item.href}
+      // Como la barra de pestañas del móvil: un fundido, sin deslizar.
+      transitionTypes={CAMBIAR_DE_PESTANA}
       aria-current={activa ? "page" : undefined}
-      className={cn(styles.link, activa && styles.linkOn)}
+      className={cn("pulsable", styles.link, activa && styles.linkOn)}
     >
       <IconoEntrada
         className={styles.linkIcon}
@@ -93,8 +96,9 @@ function Pie({ fullName, pathname }: { fullName: string; pathname: string }) {
   return (
     <Link
       href={NAV_AJUSTES.href}
+      transitionTypes={CAMBIAR_DE_PESTANA}
       aria-current={activa ? "page" : undefined}
-      className={cn(styles.cuenta, activa && styles.cuentaOn)}
+      className={cn("pulsable", styles.cuenta, activa && styles.cuentaOn)}
     >
       <IconoAjustes
         className={styles.linkIcon}

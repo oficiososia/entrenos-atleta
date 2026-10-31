@@ -1,5 +1,7 @@
 // ESPEJO de entrenos-online/components/carga/grafica-de-picos.tsx — adaptado: la misma gráfica, con los tokens visuales de esta app (allí, los de shadcn) y la serie comparada debajo y discontinua. Un arreglo aquí debe llevarse allí (y al revés).
 import { ChartReadout, type LecturaDePunto } from "@/components/ui/chart-readout";
+import { EntradaDeGrafica } from "@/components/ui/entra-en-pantalla";
+import { ENTRA } from "@/lib/ui/entrada-en-pantalla";
 
 /**
  * LA GRÁFICA DE PICOS — la de «Peaks» de TrainingPeaks: el mejor valor por
@@ -17,6 +19,14 @@ import { ChartReadout, type LecturaDePunto } from "@/components/ui/chart-readout
  *
  * Lo pinta `components/analitica/picos-del-atleta.tsx` (en el cliente). Sin estado propio.
  * Adaptado: la serie comparada (el histórico) va DEBAJO y discontinua.
+ *
+ * Movimiento (fase 4B, solo en esta app): la primera vez que se ve, cada
+ * serie (área y línea) aparece con un fundido (`EntradaDeGrafica`). No se
+ * dibuja con `stroke-dashoffset` porque el trazo lleva
+ * `vector-effect="non-scaling-stroke"`, y con él Chromium no respeta
+ * `pathLength` (ver `ENTRA` en `lib/ui/entrada-en-pantalla.ts`). El panel de
+ * picos remonta la gráfica con cada periodo: la clave (`testId`) evita que
+ * repita la entrada; ese cambio ya lo lleva el fundido del panel.
  */
 
 const ALTO = 280;
@@ -118,7 +128,7 @@ export function GraficaDePicos({
   const xsLectura = indices.map((i) => xDe(xs[i]) / ANCHO);
 
   return (
-    <div className="flex flex-col gap-2" data-testid={testId}>
+    <EntradaDeGrafica className="flex flex-col gap-2" data-testid={testId} clave={testId}>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
         {series.map((s) => (
           <span key={s.leyenda} className="flex items-center gap-1.5">
@@ -151,7 +161,7 @@ export function GraficaDePicos({
                 const pts = conDato(s);
                 if (pts.length === 0) return null;
                 return (
-                  <g key={s.leyenda} data-serie={k === 0 ? "principal" : "comparado"}>
+                  <g key={s.leyenda} data-serie={k === 0 ? "principal" : "comparado"} {...ENTRA.area}>
                     <path d={area(pts)} fill={s.color} opacity={k === 0 ? 0.28 : 0.18} />
                     <path d={trazo(pts)} fill="none" stroke={s.color} strokeWidth={k === 0 ? 2.25 : 1.5} strokeDasharray={k === 0 ? undefined : "5 4"} {...NS} />
                   </g>
@@ -172,6 +182,6 @@ export function GraficaDePicos({
           </div>
         </div>
       </div>
-    </div>
+    </EntradaDeGrafica>
   );
 }

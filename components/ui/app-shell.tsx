@@ -1,9 +1,8 @@
 "use client";
 
-import { Fragment, useContext, type ReactNode } from "react";
+import { Fragment, useState, type CSSProperties, type ReactNode } from "react";
 
 import {
-  Icon,
   TRAZO_ICONO,
   TRAZO_ICONO_ACTIVO,
   type ComponenteIcono,
@@ -11,7 +10,6 @@ import {
 
 import { cn } from "@/lib/utils";
 
-import { ToastContext } from "./toast";
 import styles from "./shell.module.css";
 
 /**
@@ -27,10 +25,11 @@ import styles from "./shell.module.css";
  * parte, ni una rama en JS: el ancho lo sabe el navegador.
  *
  * Es un CONTENEDOR, no una pantalla: no sabe nada de entrenos. Lo que aporta
- * es el marco de referencia para lo que se apila encima (`Sheet`,
- * `Toast`), que se posiciona respecto a ÉL y no respecto al viewport.
- * Gracias a eso el banco de pruebas puede meterlo en un marco de 402×874 y ver
- * las hojas y los toasts donde se verán en el móvil.
+ * es el marco de referencia para lo que se apila encima (`Sheet`), que se
+ * posiciona respecto a ÉL y no respecto al viewport. Gracias a eso el banco de
+ * pruebas puede meterlo en un marco de 402×874 y ver las hojas donde se verán
+ * en el móvil. Los avisos no van aquí: son los de sonner (`<Avisos>`,
+ * `components/ui/avisos.tsx`), montados una vez en el layout raíz.
  *
  * La navegación se pasa como estado (`activeTab` + `onTabChange`) en vez de
  * leer la URL: el shell tiene que servir tanto al banco de pruebas —donde no
@@ -98,6 +97,17 @@ interface AppShellProps {
   className?: string;
 }
 
+/**
+ * Lo que NO se desliza con la pantalla en una transición de vista
+ * (`components/layout/transiciones.tsx`): con nombre propio, `app/globals.css`
+ * los deja quietos y por encima («ANCLADOS»). Sin ellos, el contenido que se
+ * aparta —que no recorta el `overflow` del área de scroll— pasaría por encima
+ * de la barra de pestañas y de la franja de la barra de estado.
+ */
+const ANCLA_PESTANAS: CSSProperties = { viewTransitionName: "barra-pestanas" };
+const ANCLA_LATERAL: CSSProperties = { viewTransitionName: "barra-lateral" };
+const ANCLA_ARRIBA: CSSProperties = { viewTransitionName: "franja-superior" };
+
 export function AppShell({
   tabs,
   activeTab,
@@ -109,9 +119,16 @@ export function AppShell({
   sidebar,
   className,
 }: AppShellProps) {
-  // El toast se pinta AQUÍ dentro, no donde vive su estado: solo así queda
-  // anclado al shell (y encima de la barra de pestañas) en vez de al viewport.
-  const toast = useContext(ToastContext);
+  // La pestaña que ACABA de elegirse hace su pequeño salto (`.tabSalta`) una
+  // vez. Se guarda la anterior y se compara al pintar (el patrón de React para
+  // «ajustar el estado cuando cambia una prop»): así la de la primera carga no
+  // salta, y un re-render con la misma pestaña no lo repite.
+  const [pestanaAnterior, setPestanaAnterior] = useState(activeTab);
+  const [recienElegida, setRecienElegida] = useState<string | null>(null);
+  if (activeTab !== pestanaAnterior) {
+    setPestanaAnterior(activeTab);
+    setRecienElegida(activeTab);
+  }
 
   return (
     <div className={cn(styles.shell, className)}>
@@ -119,7 +136,11 @@ export function AppShell({
           la fila, y porque en un lector de pantalla la navegación del sitio se
           anuncia antes que el contenido de la página. Por debajo de 1024px el
           hueco está apagado y no existe para nadie. */}
-      {sidebar ? <div className={styles.sidebarSlot}>{sidebar}</div> : null}
+      {sidebar ? (
+        <div className={styles.sidebarSlot} style={ANCLA_LATERAL}>
+          {sidebar}
+        </div>
+      ) : null}
 
       <div className={styles.scroll}>
         {/* La PRIMERA fila de la rejilla de `.scroll` tiene que existir siempre:
@@ -128,33 +149,26 @@ export function AppShell({
             franja de la zona segura de arriba, que en un iPhone con la PWA
             instalada mide lo que la barra de estado y en el resto, 0px. */}
         {header ? (
-          <header className={styles.header}>
+          <header className={styles.header} style={ANCLA_ARRIBA}>
             <div className={styles.headerRow}>{header}</div>
           </header>
         ) : (
-          <div className={styles.topInset} aria-hidden />
+          <div className={styles.topInset} style={ANCLA_ARRIBA} aria-hidden />
         )}
         {children}
       </div>
 
       {overlay}
 
-      {toast?.message ? (
-        <div className={styles.toast} role="status" aria-live="polite">
-          <Icon name="hecho" className="size-4 shrink-0" aria-hidden strokeWidth={2.5} />
-          {toast.message}
-        </div>
-      ) : null}
-
       {/* Barra de pestañas de Nexo (`docs/marca/HANDOFF.md`): icono 24 +
           etiqueta 11 px; la activa en tinta, peso 600 y trazo 2; las demás en
           fg-subtle, 500 y 1.75. Sin pastillas, sin color y sin la rayita de
           arriba que marcaba la activa hasta el 28-oct (no está en el handoff). */}
-      <nav className={styles.tabs} aria-label="Navegación principal">
+      <nav className={styles.tabs} style={ANCLA_PESTANAS} aria-label="Navegación principal">
         {tabs.map((t) => {
           const IconoTab = t.icon;
           const on = t.id === activeTab;
-          const className = cn(styles.tab, on && styles.tabOn);
+          const className = cn(styles.tab, on && styles.tabOn, on && t.id === recienElegida && styles.tabSalta);
           const content = (
             <>
               {/* Activa a 2, inactiva al 1.75 de la marca: solo cambia el grosor. */}

@@ -86,7 +86,7 @@ export default async function ListoPage() {
 
         <Link
           href="/"
-          className="inline-flex h-12 items-center justify-center rounded-md bg-[color:var(--color-brand-solid)] px-6 text-base font-medium text-[color:var(--color-brand-fg)]"
+          className="inline-flex h-12 items-center justify-center rounded-md bg-[color:var(--color-brand-solid)] px-6 text-base font-medium text-[color:var(--color-brand-fg)] pulsable"
         >
           Entrar en la app
         </Link>

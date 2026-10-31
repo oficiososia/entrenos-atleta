@@ -1,0 +1,121 @@
+/**
+ * «Marcar hecho» y su chip (`estado-de-la-sesion.tsx`). El aspecto del botón
+ * lo pone quien lo pinta (Hoy, la tarjeta del día); aquí solo lo que tienen en
+ * común: el check que tapa el texto sin cambiar el ancho, el giro tardío, la
+ * entrada del principal y la sacudida del fallo. Todo lo que se mueve pasa por
+ * `--mov-*` (con reduced-motion, fundido o nada).
+ */
+
+/* El <form> no pinta caja: el botón es el que entra en la fila de su padre. */
+.formulario {
+  display: contents;
+}
+
+.boton {
+  position: relative;
+}
+
+/* El texto se queda en su sitio (invisible) mientras está el check: el botón
+ * conserva su ancho. `visibility` y no `opacity`: así sale también del nombre
+ * accesible, que pasa a decir «Hecho». */
+.texto {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: inherit;
+}
+
+.texto[data-oculto] {
+  visibility: hidden;
+}
+
+.capaCheck {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  pointer-events: none;
+}
+
+/* El giro solo si la petición tarda: entra pasado medio segundo. Ocupa su
+ * hueco desde el principio, así que el check no se mueve cuando aparece. */
+.lento {
+  display: inline-flex;
+  --lento-tras: 500ms;
+  animation: aparecerTarde var(--dur-base) var(--ease-out) var(--lento-tras) both;
+}
+
+@keyframes aparecerTarde {
+  from {
+    opacity: 0;
+  }
+}
+
+/* El principal entra UNA vez, al montarse: 0,96 → 1 (con reduced-motion,
+ * `--mov-escala` vale 1 y queda el fundido). */
+.entrada {
+  animation: entrarPrincipal var(--dur-base) var(--ease-out);
+}
+
+@keyframes entrarPrincipal {
+  from {
+    opacity: 0;
+    scale: var(--mov-escala);
+  }
+}
+
+/* «No se ha guardado»: dos clases iguales que se alternan para que una
+ * segunda sacudida vuelva a arrancar. Van detrás de `.entrada` para ganarle. */
+.sacudeA {
+  animation: sacudirA var(--dur-base) var(--ease-out);
+}
+
+.sacudeB {
+  animation: sacudirB var(--dur-base) var(--ease-out);
+}
+
+@keyframes sacudirA {
+  25% {
+    translate: calc(var(--mov-sacudida) * -1) 0;
+  }
+  50% {
+    translate: var(--mov-sacudida) 0;
+  }
+  75% {
+    translate: calc(var(--mov-sacudida) * -0.5) 0;
+  }
+}
+
+@keyframes sacudirB {
+  25% {
+    translate: calc(var(--mov-sacudida) * -1) 0;
+  }
+  50% {
+    translate: var(--mov-sacudida) 0;
+  }
+  75% {
+    translate: calc(var(--mov-sacudida) * -0.5) 0;
+  }
+}
+
+/* El chip de estado con relevo: las tres versiones apiladas en la misma
+ * casilla. La casilla mide lo que la más ancha, así que el cambio
+ * «Pendiente» ⇄ «Hecho» es un fundido cruzado sin salto. */
+.relevo {
+  display: inline-grid;
+  align-items: center;
+  justify-items: end;
+}
+
+.capa {
+  grid-area: 1 / 1;
+  display: inline-flex;
+  opacity: 0;
+  transition: opacity var(--dur-base) var(--ease-out);
+}
+
+.capa[data-visible] {
+  opacity: 1;
+}

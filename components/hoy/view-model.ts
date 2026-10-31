@@ -227,5 +227,6 @@ export function buildHoyView({
     focusIso: focus,
     focusLabel,
     focusIsToday: focus === todayIso,
+    pendientesDelFoco: focusItems.filter((a) => a.status === "planned").length,
   };
 }

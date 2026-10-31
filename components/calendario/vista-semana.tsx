@@ -202,8 +202,8 @@ export function VistaSemana({
 export function VistaSemanaSkeleton() {
   return (
     <div className={styles.vistaSemana} aria-hidden>
-      <div className={`${styles.volumen} ${styles.volumenSkeleton}`} />
-      <div className={`${styles.listaDias} ${styles.listaSkeleton}`} />
+      <div className={`esqueleto ${styles.volumen} ${styles.volumenSkeleton}`} />
+      <div className={`esqueleto ${styles.listaDias} ${styles.listaSkeleton}`} />
     </div>
   );
 }

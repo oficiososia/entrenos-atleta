@@ -1,4 +1,7 @@
+import type { CSSProperties } from "react";
+
 import { cn } from "@/lib/utils";
+import { Pantalla } from "@/components/layout/transiciones";
 
 import styles from "@/components/coach-chat/coach-chat.module.css";
 
@@ -17,8 +20,8 @@ import styles from "@/components/coach-chat/coach-chat.module.css";
  *     en el espacio de nombres global de toda la aplicación. Cualquier otro
  *     `pulse` de cualquier otra hoja —el `animate-pulse` de Tailwind se llama
  *     exactamente así— pisaba a este o al revés según qué CSS entrara último.
- *     Ahora la animación (`pulsoCoach`) vive en el CSS module y sale con
- *     sufijo de hash: no puede chocar con nada.
+ *     Ahora no hay keyframes propios: cada caja lleva el `.esqueleto` común
+ *     (`app/globals.css`), el brillo de todos los esqueletos de la app.
  *
  *  2. La maqueta estaba copiada A MANO de la vista real. Un esqueleto que
  *     duplica las medidas de la pantalla que imita se desincroniza a la
@@ -49,46 +52,51 @@ const BURBUJAS = [
 
 export default function CoachLoading() {
   return (
-    <div className={styles.view}>
-      {/* Cabecera */}
-      <div className={styles.head}>
-        <div className={cn(styles.skelAvatar, styles.pulso)} />
-        <div className={styles.skelIdentity}>
-          <div className={cn(styles.skelNombre, styles.pulso)} />
-          <div className={cn(styles.skelEstado, styles.pulso)} />
+    <Pantalla>
+      <div className={styles.view}>
+        {/* Cabecera */}
+        <div className={styles.head}>
+          <div className={cn("esqueleto", styles.skelAvatar, styles.pulso)} />
+          <div className={styles.skelIdentity}>
+            <div className={cn("esqueleto", styles.skelNombre, styles.pulso)} />
+            <div className={cn("esqueleto", styles.skelEstado, styles.pulso)} />
+          </div>
         </div>
-      </div>
 
-      {/* Burbujas, en el mismo contenedor con scroll que usa el hilo real */}
-      <div className={styles.log}>
-        <div className={styles.list}>
-          {BURBUJAS.map(({ ancho, mia }, i) => (
-            <div
-              key={ancho}
-              className={cn(
-                styles.row,
-                mia ? styles.rowMine : styles.rowTheirs,
-                styles.skelBurbuja,
-                styles.pulso,
-              )}
-              style={{
-                width: ancho,
-                // El desfase por burbuja es lo que convierte cuatro cajas
-                // parpadeando a la vez en una onda que se lee como «cargando».
-                animationDelay: `${i * 0.12}s`,
-              }}
-            />
-          ))}
+        {/* Burbujas, en el mismo contenedor con scroll que usa el hilo real */}
+        <div className={styles.log}>
+          <div className={styles.list}>
+            {BURBUJAS.map(({ ancho, mia }, i) => (
+              <div
+                key={ancho}
+                className={cn(
+                  "esqueleto",
+                  styles.row,
+                  mia ? styles.rowMine : styles.rowTheirs,
+                  styles.skelBurbuja,
+                  styles.pulso,
+                )}
+                style={
+                  {
+                    width: ancho,
+                    // El desfase por burbuja es lo que convierte cuatro brillos
+                    // a la vez en una onda que se lee como «cargando».
+                    "--brillo-retraso": `${i * 0.12}s`,
+                  } as CSSProperties
+                }
+              />
+            ))}
+          </div>
         </div>
-      </div>
 
-      {/* Compositor */}
-      <div className={styles.bar}>
-        <div className={styles.form}>
-          <div className={cn(styles.skelCampo, styles.pulso)} />
-          <div className={cn(styles.skelEnviar, styles.pulso)} />
+        {/* Compositor */}
+        <div className={styles.bar}>
+          <div className={styles.form}>
+            <div className={cn("esqueleto", styles.skelCampo, styles.pulso)} />
+            <div className={cn("esqueleto", styles.skelEnviar, styles.pulso)} />
+          </div>
         </div>
       </div>
-    </div>
+    </Pantalla>
   );
 }

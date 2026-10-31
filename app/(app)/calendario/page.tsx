@@ -39,6 +39,14 @@ import { LecturaFallida } from "@/components/ui/lectura-fallida";
 import { SelectorSegmentadoDeEnlaces } from "@/components/ui/selector-segmentado";
 import { Page } from "@/components/layout/layouts";
 import styles from "@/components/calendario/calendario.module.css";
+import {
+  CambioDeContenido,
+  PERIODO_ANTERIOR,
+  PERIODO_SIGUIENTE,
+  Pantalla,
+} from "@/components/layout/transiciones";
+import { DeslizarPeriodo } from "@/components/calendario/deslizar-periodo";
+import { EntradaEscalonada } from "@/components/layout/entrada-escalonada";
 
 /**
  * Pantalla «Calendario», con sus DOS vistas (handoff de Nexo, «Pantallas →
@@ -180,7 +188,7 @@ async function PlanVacio({
       action={
         <Link
           href={saltoA === "mes" ? hrefMes(ny, nm) : hrefSemana(nextIso)}
-          className={styles.secondary}
+          className={`pulsable ${styles.secondary}`}
         >
           {saltoA === "mes" ? `Ir a ${MONTH_NAMES[nm - 1]}` : `Ir a la semana del ${fechaCorta(nextIso)}`}
         </Link>
@@ -219,6 +227,11 @@ function SelectorDeVista({
  * contextual y sin JS) de 44px, el suelo táctil. No hay botón «Hoy»: la
  * pestaña «Calendario» de la barra ya lleva a `/calendario` a secas, o sea a
  * la semana de hoy.
+ *
+ * Llevan su dirección (`PERIODO_*`): el título y el contenido del periodo se
+ * cruzan con un paso corto hacia ese lado (`<CambioDeContenido>`), y la
+ * pantalla no se mueve. En el móvil, lo mismo deslizando el contenido
+ * (`<DeslizarPeriodo>`).
  */
 function Flechas({
   etiqueta,
@@ -231,10 +244,20 @@ function Flechas({
 }) {
   return (
     <nav className={styles.monthNav} aria-label={etiqueta}>
-      <Link href={anterior.href} className={styles.navBtn} aria-label={anterior.label}>
+      <Link
+        href={anterior.href}
+        transitionTypes={PERIODO_ANTERIOR}
+        className={`pulsable ${styles.navBtn}`}
+        aria-label={anterior.label}
+      >
         <ChevronLeft className="size-5" aria-hidden />
       </Link>
-      <Link href={siguiente.href} className={styles.navBtn} aria-label={siguiente.label}>
+      <Link
+        href={siguiente.href}
+        transitionTypes={PERIODO_SIGUIENTE}
+        className={`pulsable ${styles.navBtn}`}
+        aria-label={siguiente.label}
+      >
         <ChevronRight className="size-5" aria-hidden />
       </Link>
     </nav>
@@ -259,13 +282,18 @@ async function PantallaSemana({ lunes, todayIso }: { lunes: string; todayIso: st
   return (
     <>
       <header className={styles.head}>
-        <div className={styles.headText}>
-          <h1 className={styles.h1}>Semana {resumen?.numero ?? ""}</h1>
-          <p className={styles.rango}>
-            {rangoCorto(lunes, domingo)}
-            {otroAno ? ` de ${mes.year}` : ""}
-          </p>
-        </div>
+        {/* El título y el contenido del periodo, cada uno su pareja (ver
+            `<CambioDeContenido>`): con el mismo nombre en Semana y Mes, el
+            cambio de vista también se funde en vez de saltar. */}
+        <CambioDeContenido clave={`semana-${lunes}`} nombre="periodo-titulo">
+          <div className={styles.headText}>
+            <h1 className={styles.h1}>Semana {resumen?.numero ?? ""}</h1>
+            <p className={styles.rango}>
+              {rangoCorto(lunes, domingo)}
+              {otroAno ? ` de ${mes.year}` : ""}
+            </p>
+          </div>
+        </CambioDeContenido>
         <Flechas
           etiqueta="Cambiar de semana"
           anterior={{ href: hrefSemana(anterior), label: `Semana anterior: la del ${fechaCorta(anterior)}` }}
@@ -274,21 +302,25 @@ async function PantallaSemana({ lunes, todayIso }: { lunes: string; todayIso: st
       </header>
       <SelectorDeVista vista="semana" semana={lunes} mes={mes} />
 
-      {data == null || resumen == null ? (
-        <CalendarLoadError
-          detail={failure ?? undefined}
-          monthLabel={`la semana del ${fechaCorta(lunes)}`}
-        />
-      ) : (
-        <>
-          <VistaSemana dias={dias} days={data.days} todayIso={todayIso} resumen={resumen} />
-          {!hayAlgo(data, (d) => d >= lunes && d <= domingo) && (
-            <div className={styles.note}>
-              <PlanVacio periodo="esta semana" ultimoDia={domingo} year={mes.year} saltoA="semana" />
-            </div>
+      <CambioDeContenido clave={`semana-${lunes}`} nombre="periodo-contenido">
+        <DeslizarPeriodo anterior={hrefSemana(anterior)} siguiente={hrefSemana(siguiente)}>
+          {data == null || resumen == null ? (
+            <CalendarLoadError
+              detail={failure ?? undefined}
+              monthLabel={`la semana del ${fechaCorta(lunes)}`}
+            />
+          ) : (
+            <>
+              <VistaSemana dias={dias} days={data.days} todayIso={todayIso} resumen={resumen} />
+              {!hayAlgo(data, (d) => d >= lunes && d <= domingo) && (
+                <div className={styles.note}>
+                  <PlanVacio periodo="esta semana" ultimoDia={domingo} year={mes.year} saltoA="semana" />
+                </div>
+              )}
+            </>
           )}
-        </>
-      )}
+        </DeslizarPeriodo>
+      </CambioDeContenido>
     </>
   );
 }
@@ -315,12 +347,14 @@ async function PantallaMes({
   return (
     <>
       <header className={styles.head}>
-        <div className={styles.headText}>
-          {/* «Octubre 2026»: con mayúscula y de un solo color. */}
-          <h1 className={styles.h1}>
-            {mayuscula(MONTH_NAMES[month - 1])} {year}
-          </h1>
-        </div>
+        <CambioDeContenido clave={`mes-${monthPrefix}`} nombre="periodo-titulo">
+          <div className={styles.headText}>
+            {/* «Octubre 2026»: con mayúscula y de un solo color. */}
+            <h1 className={styles.h1}>
+              {mayuscula(MONTH_NAMES[month - 1])} {year}
+            </h1>
+          </div>
+        </CambioDeContenido>
         <Flechas
           etiqueta="Cambiar de mes"
           anterior={{ href: hrefMes(prev.year, prev.month), label: `Mes anterior: ${MONTH_NAMES[prev.month - 1]}` }}
@@ -329,30 +363,34 @@ async function PantallaMes({
       </header>
       <SelectorDeVista vista="mes" semana={semanaDelMes(year, month, todayIso)} mes={{ year, month }} />
 
-      {data == null ? (
-        <CalendarLoadError detail={failure ?? undefined} monthLabel={monthLabel} />
-      ) : (
-        <>
-          <Mes
-            rows={semanas}
-            monthPrefix={monthPrefix}
-            days={data.days}
-            todayIso={todayIso}
-            forma={forma}
-          />
-          {/* «Vacío» habla del MES: lo de los días de los meses de al lado no cuenta. */}
-          {!hayAlgo(data, (d) => d.startsWith(monthPrefix)) && (
-            <div className={styles.note}>
-              <PlanVacio
-                periodo={MONTH_NAMES[month - 1]}
-                ultimoDia={monthRange(year, month).last}
-                year={year}
-                saltoA="mes"
+      <CambioDeContenido clave={`mes-${monthPrefix}`} nombre="periodo-contenido">
+        <DeslizarPeriodo anterior={hrefMes(prev.year, prev.month)} siguiente={hrefMes(next.year, next.month)}>
+          {data == null ? (
+            <CalendarLoadError detail={failure ?? undefined} monthLabel={monthLabel} />
+          ) : (
+            <>
+              <Mes
+                rows={semanas}
+                monthPrefix={monthPrefix}
+                days={data.days}
+                todayIso={todayIso}
+                forma={forma}
               />
-            </div>
+              {/* «Vacío» habla del MES: lo de los días de los meses de al lado no cuenta. */}
+              {!hayAlgo(data, (d) => d.startsWith(monthPrefix)) && (
+                <div className={styles.note}>
+                  <PlanVacio
+                    periodo={MONTH_NAMES[month - 1]}
+                    ultimoDia={monthRange(year, month).last}
+                    year={year}
+                    saltoA="mes"
+                  />
+                </div>
+              )}
+            </>
           )}
-        </>
-      )}
+        </DeslizarPeriodo>
+      </CambioDeContenido>
     </>
   );
 }
@@ -374,12 +412,16 @@ export default async function CalendarPage({
        se SUSTITUYE el envoltorio, no se envuelve. `.screen` conserva la
        columna flex y su relleno de móvil, clavado en la media query del final
        de su fichero. */
-    <Page className={styles.screen}>
-      {vista.vista === "semana" ? (
-        <PantallaSemana lunes={vista.lunes} todayIso={todayIso} />
-      ) : (
-        <PantallaMes year={vista.year} month={vista.month} todayIso={todayIso} />
-      )}
-    </Page>
+    <Pantalla entrada="escalonada">
+      <Page className={styles.screen}>
+        <EntradaEscalonada className="contents">
+          {vista.vista === "semana" ? (
+            <PantallaSemana lunes={vista.lunes} todayIso={todayIso} />
+          ) : (
+            <PantallaMes year={vista.year} month={vista.month} todayIso={todayIso} />
+          )}
+        </EntradaEscalonada>
+      </Page>
+    </Pantalla>
   );
 }

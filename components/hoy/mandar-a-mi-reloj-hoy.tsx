@@ -73,14 +73,14 @@ export function MandarAMiRelojHoy({ opciones }: { opciones: readonly OpcionManda
                     mandar(o.desde, o.hasta);
                   }}
                   className={cn(
-                    "flex min-h-14 w-full cursor-pointer items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-[color:var(--color-surface-2)] disabled:cursor-not-allowed",
+                    "flex min-h-14 w-full cursor-pointer items-center gap-3 px-4 py-3 text-left pulsable pulsable-fila hover:bg-[color:var(--color-surface-2)] disabled:cursor-not-allowed",
                     pendiente && !enviando && "opacity-50",
                   )}
                 >
                   <Icono className="size-[18px] shrink-0 text-[color:var(--color-fg-subtle)]" aria-hidden />
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <span className="text-[length:var(--fs-5)] font-medium text-[color:var(--color-fg)]">{o.titulo}</span>
-                    <span className="truncate text-[length:var(--fs-3)] text-[color:var(--color-fg-muted)]">{o.detalle}</span>
+                    <span className="line-clamp-2 text-[length:var(--fs-3)] wrap-anywhere text-[color:var(--color-fg-muted)]">{o.detalle}</span>
                   </span>
                   {enviando ? (
                     <Loader2 className="size-4 shrink-0 animate-spin text-[color:var(--color-fg-muted)]" aria-label="Mandando" />

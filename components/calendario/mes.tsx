@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { IR_AL_DETALLE } from "@/components/layout/transiciones";
 import type { CSSProperties } from "react";
 
 import type {
@@ -141,7 +142,8 @@ function Celda({
     <li className={styles.celdaItem}>
       <Link
         href={`/calendario/dia/${date}`}
-        className={styles.celda}
+        transitionTypes={IR_AL_DETALLE}
+        className={`pulsable pulsable-fila ${styles.celda}`}
         data-hoy={isToday || undefined}
         data-fuera={fueraDelMes || undefined}
         aria-label={etiquetaDelDia(date, weekday, day)}

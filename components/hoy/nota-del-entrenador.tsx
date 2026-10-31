@@ -14,7 +14,7 @@ import styles from "./hoy.module.css";
 export function NotaDelEntrenadorVista({ nota }: { nota: NotaDelEntrenador | null }) {
   if (!nota) return null;
   return (
-    <Link href="/coach" className={styles.nota} aria-label={`Mensaje de ${nota.nombre}, ${nota.cuando}: ${nota.texto}`}>
+    <Link href="/coach" className={`pulsable pulsable-tarjeta ${styles.nota}`} aria-label={`Mensaje de ${nota.nombre}, ${nota.cuando}: ${nota.texto}`}>
       <span className={styles.notaCabeza}>
         <span className={styles.notaAvatar} aria-hidden>
           {nota.iniciales}

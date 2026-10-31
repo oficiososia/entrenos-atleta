@@ -6,6 +6,7 @@ import { Icon } from "@/components/ui/icon";
 
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { useBloquearScroll } from "@/components/ui/use-bloquear-scroll";
 import {
   fetchPairingCandidates,
   manuallyPairActivity,
@@ -36,6 +37,9 @@ export function PairModal({
   const [candidates, setCandidates] = useState<CandidateAssignment[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  // Con el modal abierto, la página de detrás no se desplaza (el mismo bloqueo
+  // que las hojas y el diálogo de confirmación).
+  useBloquearScroll(open);
 
   // Abrir el modal es una acción del usuario: el fetch va en el handler (no en
   // un efecto), evitando setState dentro de un efecto ("you might not need an
@@ -89,7 +93,7 @@ export function PairModal({
         type="button"
         onClick={openModal}
         className={cn(
-          "relative inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium transition-colors",
+          "relative inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium pulsable",
           "border border-[color:var(--color-border)] bg-[color:var(--color-surface-2)] text-[color:var(--color-fg-muted)] hover:text-[color:var(--color-fg)]",
           "after:absolute after:-inset-y-[12px] after:inset-x-0 after:content-['']",
         )}
@@ -124,7 +128,7 @@ export function PairModal({
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                className="rounded p-1 text-[color:var(--color-fg-muted)] hover:bg-[color:var(--color-surface-2)]"
+                className="pulsable rounded p-1 text-[color:var(--color-fg-muted)] hover:bg-[color:var(--color-surface-2)]"
                 aria-label="Cerrar"
               >
                 <Icon name="cerrar" className="size-4" aria-hidden />
@@ -132,7 +136,7 @@ export function PairModal({
             </header>
 
             {/* Body */}
-            <div className="flex-1 overflow-y-auto p-4">
+            <div className="flex-1 overflow-y-auto overscroll-contain p-4">
               {loading && (
                 <div className="flex items-center gap-2 py-6 text-sm text-[color:var(--color-fg-subtle)]">
                   <Loader2 className="size-4 animate-spin" aria-hidden />
@@ -162,7 +166,7 @@ export function PairModal({
                           onClick={() => handlePair(c.id)}
                           disabled={pending || isCurrent}
                           className={cn(
-                            "flex w-full items-start justify-between gap-3 rounded-lg border px-3 py-2 text-left transition-colors",
+                            "flex w-full items-start justify-between gap-3 rounded-lg border px-3 py-2 text-left pulsable",
                             isCurrent
                               ? "border-[color:var(--color-brand)] bg-[color:var(--color-brand-soft)]"
                               : "border-[color:var(--color-border)] hover:bg-[color:var(--color-surface-2)]",

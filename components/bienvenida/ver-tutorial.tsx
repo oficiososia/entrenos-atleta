@@ -17,7 +17,7 @@ export function VerTutorial() {
       onClick={abrirTutorial}
       aria-haspopup="dialog"
       data-tour="ajustes-tutorial"
-      className="flex min-h-12 w-full cursor-pointer items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-[color:var(--color-surface-2)]"
+      className="flex min-h-12 w-full cursor-pointer items-center gap-3 px-4 py-3 text-left pulsable pulsable-fila hover:bg-[color:var(--color-surface-2)]"
     >
       <span className="shrink-0 text-[color:var(--color-fg-subtle)]">
         <BookOpen className="size-[18px]" aria-hidden />

@@ -47,14 +47,14 @@ export function HoyLoadError({ detail }: { detail?: string }) {
       <div className={styles.loadErrorActions}>
         <button
           type="button"
-          className={styles.retry}
+          className={`pulsable ${styles.retry}`}
           onClick={() => start(() => router.refresh())}
           disabled={pending}
         >
           <RotateCcw className="size-4" aria-hidden />
           {pending ? "Reintentando…" : "Reintentar"}
         </button>
-        <Link href="/calendario" className={styles.secondary}>
+        <Link href="/calendario" className={`pulsable ${styles.secondary}`}>
           Ver el calendario
         </Link>
       </div>

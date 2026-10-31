@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { VOLVER } from "@/components/layout/transiciones";
 import { Icon } from "@/components/ui/icon";
 
 /**
@@ -24,7 +25,8 @@ export function VolverAAjustes() {
   return (
     <Link
       href="/ajustes"
-      className="-mt-3 -ml-2 mb-1 inline-flex min-h-11 items-center gap-0.5 rounded-[var(--radius-md)] pr-3 pl-1 text-[length:var(--fs-4)] font-medium text-[color:var(--color-fg-muted)] transition-colors hover:text-[color:var(--color-fg)] lg:hidden"
+      transitionTypes={VOLVER}
+      className="-mt-3 -ml-2 mb-1 inline-flex min-h-11 items-center gap-0.5 rounded-[var(--radius-md)] pr-3 pl-1 text-[length:var(--fs-4)] font-medium text-[color:var(--color-fg-muted)] pulsable hover:text-[color:var(--color-fg)] lg:hidden"
     >
       <Icon name="atras" className="size-5" aria-hidden />
       Ajustes

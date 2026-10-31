@@ -92,7 +92,7 @@ const sizeClasses: Record<Size, string> = {
  * sin la excepción el principal se volvía gris justo al enviar.
  */
 const baseClasses =
-  "inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg font-semibold transition-colors duration-150 max-lg:min-w-11 disabled:cursor-not-allowed [&:disabled:not([aria-busy=true])]:border-transparent [&:disabled:not([aria-busy=true])]:bg-[color:var(--color-surface-2)] [&:disabled:not([aria-busy=true])]:text-[color:var(--color-fg-subtle)] [&:disabled:not([aria-busy=true])]:no-underline";
+  "inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg font-semibold pulsable max-lg:min-w-11 disabled:cursor-not-allowed [&:disabled:not([aria-busy=true])]:border-transparent [&:disabled:not([aria-busy=true])]:bg-[color:var(--color-surface-2)] [&:disabled:not([aria-busy=true])]:text-[color:var(--color-fg-subtle)] [&:disabled:not([aria-busy=true])]:no-underline";
 
 /**
  * Las mismas clases del botón, para elementos que NO son `<button>` y no

@@ -13,25 +13,29 @@
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Download } from "lucide-react";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { useToast } from "@/components/ui/toast";
 import { traerMisActividades } from "@/lib/intervals-icu/traer-al-momento-actions";
 import { fraseTraer, hayNuevas } from "@/lib/intervals-icu/traer-al-momento";
 
 export function TraerAhora() {
   const router = useRouter();
-  const toast = useToast();
   const [pendiente, empezar] = useTransition();
 
   function traer() {
     empezar(async () => {
       try {
         const r = await traerMisActividades(true);
-        toast.show(fraseTraer(r));
+        // Éxito solo si ha entrado algo; el fallo, en rojo; lo demás («ya lo
+        // tenías todo», «prueba en un minuto»…) es un aviso neutro.
+        const frase = fraseTraer(r);
+        if (r.resultado === "error") toast.error(frase);
+        else if (hayNuevas(r)) toast.success(frase);
+        else toast(frase);
         if (hayNuevas(r)) router.refresh();
       } catch {
-        toast.show("No se ha podido conectar. Inténtalo de nuevo.");
+        toast.error("No se ha podido conectar. Inténtalo de nuevo.");
       }
     });
   }

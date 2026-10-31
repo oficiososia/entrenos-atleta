@@ -15,11 +15,20 @@
  *
  * Sin hooks: vale en componentes de servidor y de cliente. La maqueta (columnas,
  * filas a medias, separadores) vive en `cifra-clave.module.css`.
+ *
+ * El CONTEO (fase 4B): cada número de la cifra va en un `CifraAnimada`
+ * (`cifra-animada.tsx`, componente de cliente), que lo cuenta la primera vez
+ * que se ve y cuando cambia; el HTML del servidor y el lector de pantalla
+ * tienen siempre el valor final. No cuentan los ritmos («4:59/km»: contar un
+ * ritmo desde 0:00 no significa nada) ni las cifras con `cuenta={false}` (las
+ * fichas de la lista de actividades: una lista entera contando al desplazarse
+ * sería ruido).
  */
 import type { ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
 
+import { CifraAnimada } from "./cifra-animada";
 import styles from "./cifra-clave.module.css";
 
 export type TonoCifra = "exito" | "aviso" | "peligro";
@@ -61,8 +70,11 @@ const TONO: Record<TonoCifra, string> = {
   peligro: styles.peligro,
 };
 
-/** El valor con las unidades en pequeño. */
-function Valor({ texto }: { texto: string }) {
+/**
+ * El valor con las unidades en pequeño. `clave` identifica la cifra (su
+ * etiqueta) para el conteo: con otra clave se cuenta desde cero.
+ */
+function Valor({ texto, cuenta, clave }: { texto: string; cuenta: boolean; clave: string }) {
   const trozos = partirCifra(texto);
   return (
     <>
@@ -78,7 +90,11 @@ function Valor({ texto }: { texto: string }) {
           // Un espacio fino entre «2 h» y «9 min»: el número no va pegado a la
           // unidad de la cifra anterior.
           <span key={i} className={i > 0 ? "ml-[0.28em]" : undefined}>
-            {t.texto}
+            {cuenta && !trozos[i + 1]?.texto.startsWith("/") ? (
+              <CifraAnimada texto={t.texto} clave={`${clave}·${i}`} />
+            ) : (
+              t.texto
+            )}
           </span>
         ),
       )}
@@ -132,6 +148,7 @@ export function CifraClave({
   valor,
   detalle,
   tono,
+  cuenta = true,
 }: {
   etiqueta: string;
   /** El texto formateado («184 W», «2h 9min»); la unidad se pinta sola en pequeño. */
@@ -139,12 +156,14 @@ export function CifraClave({
   detalle?: ReactNode;
   /** Color de estado del detalle. */
   tono?: TonoCifra;
+  /** `false`: el número no cuenta al entrar ni al cambiar (listas largas). */
+  cuenta?: boolean;
 }) {
   return (
     <div className={styles.celda}>
       <dt className={styles.etiqueta}>{etiqueta}</dt>
       <dd className={styles.valor}>
-        <Valor texto={valor} />
+        <Valor texto={valor} cuenta={cuenta} clave={etiqueta} />
       </dd>
       {detalle != null && (
         <dd className={cn(styles.detalle, tono && TONO[tono])}>{detalle}</dd>

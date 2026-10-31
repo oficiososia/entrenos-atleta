@@ -168,6 +168,7 @@
 }
 
 .dolor {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -179,6 +180,18 @@
   font-size: var(--fs-4);
   font-weight: 600;
   cursor: pointer;
+}
+
+/* El ANCHO táctil: seis columnas con 5 px de hueco no llegan a 44 en la
+ * tarjeta del día a 360-375 px (la casilla visible sale a 40,5 y a 43). Sin
+ * tocar el dibujo, cada casilla se queda también con la mitad del hueco de
+ * cada lado (2,5 + 2,5): 45,5 × 44 a 360. Son 3,5 y no 2,5 porque `inset`
+ * cuenta desde dentro del borde de 1 px. Los vecinos no se pisan; los de los
+ * bordes asoman 2,5 px fuera de la rejilla, que no tapan nada. */
+.dolor::after {
+  content: "";
+  position: absolute;
+  inset: 0 -3.5px;
 }
 
 .dolorInput:checked + .dolor {

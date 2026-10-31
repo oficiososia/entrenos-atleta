@@ -20,8 +20,15 @@
  * Accesibilidad: es un `<dialog>` nativo a pantalla completa abierto con
  * `showModal()`: la página de debajo queda inerte (no se toca nada por error),
  * el foco no sale y Escape lo cierra. El globo se anuncia con su título y
- * «3 de 10»; las flechas del teclado avanzan y retroceden. Con
- * `prefers-reduced-motion`, sin animaciones ni desplazamiento suave.
+ * «3 de 10»; las flechas del teclado avanzan y retroceden.
+ *
+ * Movimiento (fase 5): al cambiar de paso dentro de la MISMA pantalla, el foco
+ * se desliza hasta el elemento nuevo animando solo `translate` (su tamaño se
+ * pone de golpe: escalarlo deformaría el radio y el borde del hueco; ver
+ * `tutorial.module.css`). Al cambiar de pantalla no hay nada desde donde
+ * deslizarse: velo mientras busca y el foco aparece en su sitio. El globo
+ * entra con un fundido corto en cada paso. Con `prefers-reduced-motion`, el
+ * foco salta sin desplazarse, el globo solo funde y el scroll no es suave.
  */
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -53,6 +60,8 @@ const AIRE = 8;
 const MARGEN = 12;
 
 type Caja = { top: number; left: number; width: number; height: number };
+type Medida = { paso: number; caja: Caja | null; ruta: string; vuelta: number };
+const SIN_MEDIDA: Medida = { paso: -1, caja: null, ruta: "", vuelta: 0 };
 
 function sinMovimiento(): boolean {
   return typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
@@ -83,11 +92,17 @@ export function Tutorial() {
   const direccion = useRef<1 | -1>(1);
   const [paso, setPaso] = useState(0);
   // La medida lleva el paso al que pertenece: al cambiar de paso, la vieja deja
-  // de valer sola (sin vaciarla a mano).
-  const [medida, setMedida] = useState<{ paso: number; caja: Caja | null }>({ paso: -1, caja: null });
+  // de valer sola (sin vaciarla a mano). También la pantalla donde se midió
+  // (el foco viejo sigue valiendo mientras se busca el nuevo en ESA pantalla:
+  // es desde donde se desliza) y cuántas veces se ha enseñado un paso
+  // (`vuelta`: su paridad reinicia el fundido del globo, ver el CSS).
+  const [medida, setMedida] = useState<Medida>(SIN_MEDIDA);
   const [topGlobo, setTopGlobo] = useState<number | null>(null);
   const caja = medida.paso === paso ? medida.caja : null;
   const buscando = medida.paso !== paso;
+  // El foco: el del paso, o mientras se busca, el anterior si seguimos en su
+  // pantalla. Al cambiar de pantalla, velo hasta encontrar el nuevo.
+  const cajaFoco = medida.ruta === pathname ? medida.caja : null;
 
   const p = RECORRIDO[paso];
   const ultimo = paso === TOTAL - 1;
@@ -106,6 +121,8 @@ export function Tutorial() {
     if (abierto && !d.open) {
       direccion.current = 1;
       setPaso(0);
+      // Sin restos de la vez anterior: el foco no puede salir donde se quedó.
+      setMedida(SIN_MEDIDA);
       d.showModal();
     } else if (!abierto && d.open) {
       d.close();
@@ -140,13 +157,17 @@ export function Tutorial() {
         objetivo.current = el;
         el.scrollIntoView({ block: "center", behavior: sinMovimiento() ? "auto" : "smooth" });
         // Tras el desplazamiento (suave: ~300 ms), se mide.
-        window.setTimeout(() => vivo && setMedida({ paso, caja: cajaDe(el) }), sinMovimiento() ? 0 : 350);
+        window.setTimeout(
+          () => vivo && setMedida((m) => ({ paso, caja: cajaDe(el), ruta: p.ruta, vuelta: m.vuelta + 1 })),
+          sinMovimiento() ? 0 : 350,
+        );
       } else if (Date.now() < hasta) {
         window.setTimeout(intentar, 120);
       } else if (p.siNoEsta === "saltar" && paso + direccion.current >= 0 && paso + direccion.current < TOTAL) {
         setPaso(paso + direccion.current); // no existe ahora: al siguiente en la misma dirección
       } else {
-        setMedida({ paso, caja: null }); // sin elemento: el globo sale abajo, sin foco
+        // Sin elemento: el globo sale abajo, sin foco.
+        setMedida((m) => ({ paso, caja: null, ruta: p.ruta, vuelta: m.vuelta + 1 }));
       }
     };
     window.setTimeout(intentar, 0);
@@ -220,20 +241,36 @@ export function Tutorial() {
     <dialog
       ref={dialogo}
       className={styles.dialogo}
+      // Anclado en las transiciones entre pantallas (`app/globals.css`,
+      // «ANCLADOS»): el recorrido cambia de pantalla con el diálogo abierto, y
+      // sin nombre propio la pantalla que entra se pintaría encima del velo.
+      style={{ viewTransitionName: "tutorial" }}
       aria-labelledby="tutorial-titulo"
       aria-describedby="tutorial-texto"
       onKeyDown={alTeclear}
     >
       {abierto ? (
         <>
-          {caja ? (
+          {/* Con `key`: el foco y el velo son nodos distintos. Sin ella React
+              reutilizaría el mismo `<div>` y el foco recién llegado se
+              deslizaría desde la esquina (0,0) del velo. */}
+          {cajaFoco ? (
             <div
+              key="foco"
               className={styles.foco}
-              style={{ top: caja.top, left: caja.left, width: caja.width, height: caja.height }}
+              // Posición por `translate` (se anima, ver el CSS) hasta el
+              // CENTRO del elemento; el `-50%` es del propio foco. El tamaño se
+              // pone de golpe: así el hueco ya mide lo del destino y viaja
+              // hasta él sin deformarse.
+              style={{
+                width: cajaFoco.width,
+                height: cajaFoco.height,
+                translate: `calc(${cajaFoco.left + cajaFoco.width / 2}px - 50%) calc(${cajaFoco.top + cajaFoco.height / 2}px - 50%)`,
+              }}
               aria-hidden
             />
           ) : (
-            <div className={styles.velo} aria-hidden />
+            <div key="velo" className={styles.velo} aria-hidden />
           )}
 
           <div
@@ -241,12 +278,13 @@ export function Tutorial() {
             className={styles.globo}
             style={topGlobo != null ? { top: topGlobo } : { bottom: "calc(env(safe-area-inset-bottom, 0px) + 24px)" }}
             data-buscando={buscando || undefined}
+            data-vuelta={medida.vuelta % 2}
           >
             <div className={styles.cabecera}>
               <span className={styles.contador} aria-live="polite" aria-atomic="true">
                 {paso + 1} de {TOTAL}
               </span>
-              <button type="button" className={styles.saltar} onClick={cerrarTutorial}>
+              <button type="button" className={`pulsable ${styles.saltar}`} onClick={cerrarTutorial}>
                 Saltar
               </button>
             </div>
@@ -258,14 +296,14 @@ export function Tutorial() {
             </p>
             <div className={styles.pie}>
               {paso > 0 ? (
-                <button type="button" className={styles.atras} onClick={retroceder}>
+                <button type="button" className={`pulsable ${styles.atras}`} onClick={retroceder}>
                   <ArrowLeft className="size-4" aria-hidden />
                   Atrás
                 </button>
               ) : (
                 <span />
               )}
-              <button ref={siguiente} type="button" className={styles.siguiente} onClick={avanzar}>
+              <button ref={siguiente} type="button" className={`pulsable ${styles.siguiente}`} onClick={avanzar}>
                 {ultimo ? "Terminar" : "Siguiente"}
                 {!ultimo && <ArrowRight className="size-4" aria-hidden />}
               </button>

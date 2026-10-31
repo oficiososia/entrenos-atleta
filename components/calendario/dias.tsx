@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { IR_AL_DETALLE } from "@/components/layout/transiciones";
 import type { CSSProperties, ReactNode } from "react";
 
 import type {
@@ -278,6 +279,7 @@ export function Dia({
   const sueltas = day?.loose_activities ?? [];
   const vacio = entrenos.length === 0 && sueltas.length === 0;
   const clase = [
+    "pulsable pulsable-fila",
     styles.dia,
     isToday ? styles.diaHoy : "",
     vacio ? styles.diaVacio : "",
@@ -288,6 +290,7 @@ export function Dia({
     <li className={styles.diaItem}>
       <Link
         href={`/calendario/dia/${date}`}
+        transitionTypes={IR_AL_DETALLE}
         className={clase}
         aria-label={etiquetaDelDia(date, weekday, day)}
         aria-current={isToday ? "date" : undefined}

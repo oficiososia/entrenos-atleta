@@ -10,6 +10,7 @@ import {
 } from "react";
 
 import { Button } from "@/components/ui/button";
+import { useBloquearScroll } from "@/components/ui/use-bloquear-scroll";
 import { cn } from "@/lib/utils";
 
 interface AlertDialogProps {
@@ -60,6 +61,9 @@ interface AlertDialogProps {
  *   cerrado pero el estado de React (`open`) congelado en `true` —el
  *   diálogo no volvía a abrirse nunca más. Por eso el efecto de abajo
  *   engancha el evento a pelo en vez de vía prop.
+ * - Que la página de detrás no se desplace: `showModal()` la hace `inert`,
+ *   pero la rueda y el dedo sobre el fondo seguían moviéndola (y en iOS,
+ *   rebotando). Lo para `useBloquearScroll`, el mismo de las hojas.
  * - Cerrar al pulsar fuera del contenido: no viene incluido; se compara el
  *   `target` del clic con el propio `<dialog>` (el patrón que documenta
  *   MDN para "click outside to close"), ya que el `::backdrop` no es un
@@ -84,6 +88,7 @@ export function AlertDialog({
   const triggerRef = useRef<Element | null>(null);
   const titleId = useId();
   const descriptionId = useId();
+  useBloquearScroll(open);
 
   useEffect(() => {
     const dialog = dialogRef.current;

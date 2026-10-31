@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { memo, useEffect, useRef, useState, type ReactNode, type TransitionEvent } from "react";
 
 import { cn } from "@/lib/utils";
 
 import styles from "./sheet.module.css";
+import { useArrastrarParaCerrar } from "./use-arrastrar-para-cerrar";
+import { useBloquearScroll } from "./use-bloquear-scroll";
 
 /**
  * Sheet — hoja inferior modal, anclada al shell (no al viewport).
@@ -25,6 +27,21 @@ import styles from "./sheet.module.css";
  *  · Y no se escapa: Tab y Mayús+Tab dan la vuelta dentro de la hoja
  *    (`atraparFoco`). Antes, tres Tab después de abrirla el foco ya estaba en
  *    la pantalla de detrás, que la hoja tapa.
+ *  · SALE animada (30-oct-2026): al cerrar, la hoja baja hasta `--mov-sheet`
+ *    y el fondo se desvanece en `--dur-base` con `--ease-in` (clase
+ *    `saliendo`); al acabar se desmonta. Hasta entonces salía de golpe. Durante
+ *    la salida la capa es `inert` y `aria-hidden`: para el lector de pantalla,
+ *    el teclado y los tests ya está cerrada, y no se puede tocar. Su contenido
+ *    se queda el de la última vez abierta (`<Congelado>`): quien la usa suele
+ *    vaciarla al cerrar, y bajaría una hoja en blanco. Si se vuelve a abrir a
+ *    mitad de salida, vuelve a subir desde donde esté (son transiciones, no
+ *    animaciones que empiecen de cero).
+ *  · Se cierra ARRASTRANDO hacia abajo con el dedo (`useArrastrarParaCerrar`),
+ *    solo en móvil. El tirador de 36×4 sigue siendo decorativo para el lector
+ *    de pantalla (ya está «Cerrar»): su objetivo táctil es la franja de 44 px
+ *    de arriba de la hoja.
+ *  · Mientras está abierta, la página de detrás no se desplaza ni rebota
+ *    (`useBloquearScroll`).
  *
  * Forma del handoff de Nexo («Hoja inferior»): radio 20 solo arriba
  * (`--radius-sheet`), asa 36×4 en el color del borde, título 20/700
@@ -50,6 +67,7 @@ export function Sheet({
   className?: string;
 }) {
   const panel = useRef<HTMLDivElement>(null);
+  const fondo = useRef<HTMLButtonElement>(null);
   const opener = useRef<Element | null>(null);
   // Por referencia: quien la usa suele pasar funciones nuevas en cada render, y
   // si fueran dependencias del efecto, el disparador se volvería a apuntar en
@@ -60,6 +78,34 @@ export function Sheet({
     alCerrar.current = onClose;
     destinoSinDisparador.current = devolverFoco;
   });
+
+  // Montada desde que se abre hasta que ACABA su salida. Se ajusta al pintar
+  // cuando cambia `open` (el patrón de React para «estado que sigue a una
+  // prop»): al abrir se monta en el mismo render; al cerrar se queda montada
+  // y pasa a `saliendo` hasta que su transición termina.
+  const [montada, setMontada] = useState(open);
+  const [abiertaAntes, setAbiertaAntes] = useState(open);
+  if (open !== abiertaAntes) {
+    setAbiertaAntes(open);
+    if (open) setMontada(true);
+  }
+  const saliendo = montada && !open;
+
+  // Red de seguridad de la salida: si la transición no avisa (no había nada
+  // que mover, o el navegador no la pinta), se desmonta igual.
+  useEffect(() => {
+    if (!saliendo) return;
+    const t = window.setTimeout(() => setMontada(false), SALIDA_MAX_MS);
+    return () => window.clearTimeout(t);
+  }, [saliendo]);
+
+  function alAcabarTransicion(e: TransitionEvent<HTMLDivElement>) {
+    if (!saliendo || e.target !== e.currentTarget) return;
+    if (PROPIEDADES_DE_SALIDA.has(e.propertyName)) setMontada(false);
+  }
+
+  useBloquearScroll(open);
+  useArrastrarParaCerrar({ panel, fondo, activo: open, alCerrar: onClose });
 
   useEffect(() => {
     if (!open) return;
@@ -83,11 +129,16 @@ export function Sheet({
     };
   }, [open]);
 
-  if (!open) return null;
+  if (!montada) return null;
 
   return (
-    <div className={styles.sheetLayer}>
+    <div
+      className={cn(styles.sheetLayer, saliendo && styles.saliendo)}
+      inert={saliendo}
+      aria-hidden={saliendo || undefined}
+    >
       <button
+        ref={fondo}
         type="button"
         className={styles.scrim}
         onClick={onClose}
@@ -100,13 +151,31 @@ export function Sheet({
         aria-label={label}
         tabIndex={-1}
         className={cn(styles.sheet, className)}
+        onTransitionEnd={alAcabarTransicion}
       >
         <span className={styles.grabber} aria-hidden />
-        {children}
+        <Congelado abierta={open}>{children}</Congelado>
       </div>
     </div>
   );
 }
+
+/** Lo que mueve la salida (móvil: `translate`; reduced-motion: `opacity`; escritorio: `opacity` y `scale`). */
+const PROPIEDADES_DE_SALIDA = new Set(["translate", "opacity", "scale"]);
+/** Tope de la salida, por encima de `--dur-base` (200 ms): pasado, se desmonta sin esperar. */
+const SALIDA_MAX_MS = 400;
+
+/**
+ * El contenido de la hoja, quieto mientras sale: con `abierta = false` no se
+ * vuelve a pintar y se queda lo último que se vio. Al reabrir, se pinta lo
+ * nuevo.
+ */
+const Congelado = memo(
+  function Congelado({ children }: { children: ReactNode; abierta: boolean }) {
+    return <>{children}</>;
+  },
+  (_antes, ahora) => !ahora.abierta,
+);
 
 /** Las hojas abiertas, de la primera a la última: Escape y Tab son de la de arriba. */
 const abiertas: symbol[] = [];
@@ -116,10 +185,14 @@ export function hayHojaAbierta(): boolean {
   return abiertas.length > 0;
 }
 
-/** El título de la hoja (20/700). Es un `<h2>`: la hoja es una capa sobre la página. */
+/**
+ * El título de la hoja (20/700). Es un `<h2>`: la hoja es una capa sobre la
+ * página. Es su CABECERA para el gesto (`data-hoja-cabecera`): arrastrar desde
+ * él hacia abajo baja la hoja aunque su contenido esté desplazado.
+ */
 export function SheetTitulo({ children, className, id }: { children: ReactNode; className?: string; id?: string }) {
   return (
-    <h2 id={id} className={cn(styles.title, className)}>
+    <h2 id={id} className={cn(styles.title, className)} data-hoja-cabecera>
       {children}
     </h2>
   );

@@ -41,8 +41,11 @@ import { TuForma, TuProximaCarrera } from "@/components/hoy/panel";
 import { EstaSemana } from "@/components/hoy/panel-semana";
 import { AccesoConHoja, Accesos, CLASE_ACCESO_ANCHO } from "@/components/hoy/accesos";
 import { Icon } from "@/components/ui/icon";
+import { TirarParaRecargar } from "@/components/ui/tirar-para-recargar";
 import type { NotaDelEntrenador } from "@/lib/athlete/nota-del-entrenador";
 import { HoySkeleton } from "@/components/hoy/hoy-skeleton";
+import { EsqueletoSaliente, Pantalla, Revelado } from "@/components/layout/transiciones";
+import { EntradaEscalonada } from "@/components/layout/entrada-escalonada";
 import { HoyEmpty } from "@/components/hoy/hoy-empty";
 import { HoyLoadError } from "@/components/hoy/hoy-load-error";
 import { TraerAlAbrir } from "@/components/hoy/traer-al-abrir";
@@ -89,13 +92,21 @@ export default async function HoyPage({
     rawDay && /^\d{4}-\d{2}-\d{2}$/.test(rawDay) ? rawDay : null;
 
   return (
-    <>
+    // Escalonada: los bloques de `HoyContent` entran uno detrás de otro, y su
+    // esqueleto se va fundiéndose (`EsqueletoSaliente`) al llegar el dato.
+    <Pantalla entrada="escalonada">
       {/* Lo entrenado desde el cron, al abrir: si llega, «Hoy» se refresca solo. */}
       <TraerAlAbrir />
-      <Suspense fallback={<HoySkeleton />}>
+      <Suspense
+        fallback={
+          <EsqueletoSaliente>
+            <HoySkeleton />
+          </EsqueletoSaliente>
+        }
+      >
         <HoyContent filterDate={filterDate} />
       </Suspense>
-    </>
+    </Pantalla>
   );
 }
 
@@ -125,6 +136,7 @@ async function HoyContent({ filterDate }: { filterDate: string | null }) {
     console.error("[HoyPage] carga fallida", e);
     return (
       <Page className={styles.body}>
+        <TirarParaRecargar />
         <CabeceraDeHoy pendientes={[]} fecha={fechaLarga(todayIso)} saludo={saludoDe(athlete)} />
         <HoyLoadError
           detail={e instanceof Error ? e.message : undefined}
@@ -176,49 +188,54 @@ async function HoyContent({ filterDate }: { filterDate: string | null }) {
     // «Hoy» —la columna y su aire de 14px— no es asunto de la primitiva. El
     // porqué del relleno, en la cabecera de `.body` en hoy.module.css.
     <Page className={styles.body}>
-      {/* Marca y campana, fecha y saludo. Lo PENDIENTE (disponibilidad,
-          reloj) sale de uno en uno en una ventana al entrar y está siempre
-          tras la campana. Ver components/hoy/avisos.ts. */}
-      <CabeceraDeHoy
-        fecha={view.phaseLabel ? `${view.fechaLarga} · ${view.phaseLabel}` : view.fechaLarga}
-        saludo={saludoDe(athlete)}
-        pendientes={avisosPendientes(
-          await faltanHorasObjetivo(athlete),
-          await mostrarAvisoIntegraciones(integraciones),
-        )}
-      />
-
-      {assignments.length === 0 ? (
-        // Sin entrenos esta semana, el mismo panel con el vacío en el sitio
-        // de la sesión: la forma y la carrera siguen siendo suyas.
-        <MainAside
-          className={styles.split}
-          aside={
-            <div className={styles.col}>
-              {panel.forma}
-              {panel.carrera}
-              {accesos.descargar}
-            </div>
-          }
-        >
-          <div className={styles.col}>
-            <HoyEmpty todayIso={todayIso} />
-            <Accesos>
-              {accesos.lesion}
-              {accesos.nota}
-            </Accesos>
-            {panel.semana}
-          </div>
-        </MainAside>
-      ) : (
-        <HoyScreen
-          view={view}
-          panel={panel}
-          accesos={{ ...accesos, dondeEntrenar: await bannerDondeEntrenar(athlete.id, view, assignments) }}
-          dolor={lesion.estado === "ok" && pideDolor(lesion.tarjetas) ? dolorPorSesion(lesion.reportes) : null}
-          lesionesDelDolor={lesion.estado === "ok" ? lesionesParaElDolor(lesion.tarjetas) : []}
+      {/* Tirar hacia abajo, arriba del todo, vuelve a pedir la pantalla (solo
+          datos: «Traer ya» sigue siendo un botón). Fijo: no ocupa sitio. */}
+      <TirarParaRecargar />
+      <EntradaEscalonada className="contents">
+        {/* Marca y campana, fecha y saludo. Lo PENDIENTE (disponibilidad,
+            reloj) sale de uno en uno en una ventana al entrar y está siempre
+            tras la campana. Ver components/hoy/avisos.ts. */}
+        <CabeceraDeHoy
+          fecha={view.phaseLabel ? `${view.fechaLarga} · ${view.phaseLabel}` : view.fechaLarga}
+          saludo={saludoDe(athlete)}
+          pendientes={avisosPendientes(
+            await faltanHorasObjetivo(athlete),
+            await mostrarAvisoIntegraciones(integraciones),
+          )}
         />
-      )}
+
+        {assignments.length === 0 ? (
+          // Sin entrenos esta semana, el mismo panel con el vacío en el sitio
+          // de la sesión: la forma y la carrera siguen siendo suyas.
+          <MainAside
+            className={styles.split}
+            aside={
+              <EntradaEscalonada className={styles.col}>
+                {panel.forma}
+                {panel.carrera}
+                {accesos.descargar}
+              </EntradaEscalonada>
+            }
+          >
+            <EntradaEscalonada className={styles.col}>
+              <HoyEmpty todayIso={todayIso} />
+              <Accesos>
+                {accesos.lesion}
+                {accesos.nota}
+              </Accesos>
+              {panel.semana}
+            </EntradaEscalonada>
+          </MainAside>
+        ) : (
+          <HoyScreen
+            view={view}
+            panel={panel}
+            accesos={{ ...accesos, dondeEntrenar: await bannerDondeEntrenar(athlete.id, view, assignments) }}
+            dolor={lesion.estado === "ok" && pideDolor(lesion.tarjetas) ? dolorPorSesion(lesion.reportes) : null}
+            lesionesDelDolor={lesion.estado === "ok" ? lesionesParaElDolor(lesion.tarjetas) : []}
+          />
+        )}
+      </EntradaEscalonada>
     </Page>
   );
 }
@@ -528,14 +545,14 @@ function panelDeHoy(
   const { siguiente, proximas } = proximaCarrera(eventos, hoy);
   return {
     semana: (
-      <Suspense fallback={<div className={styles.panelEsperando} aria-hidden />}>
+      <Revelado fallback={<div className={styles.panelEsperando} aria-hidden />}>
         <SemanaDelPanel semana={semana} hoy={hoy} pmc={pmc} />
-      </Suspense>
+      </Revelado>
     ),
     forma: (
-      <Suspense fallback={<div className={styles.panelEsperando} aria-hidden />}>
+      <Revelado fallback={<div className={styles.panelEsperando} aria-hidden />}>
         <FormaDelPanel pmc={pmc} />
-      </Suspense>
+      </Revelado>
     ),
     carrera: <TuProximaCarrera siguiente={siguiente} proximas={proximas} hoy={hoy} />,
   };

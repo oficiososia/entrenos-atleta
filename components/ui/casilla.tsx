@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils";
  */
 export function casillaClassName(activa: boolean, forma: "ficha" | "cuadrada" = "ficha") {
   return cn(
-    "inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border text-[length:var(--fs-4)] transition-colors duration-150",
+    "inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border text-[length:var(--fs-4)] pulsable",
     forma === "cuadrada" ? "h-11 w-full" : "px-3.5",
     activa
       ? "border-[color:var(--color-brand-solid)] bg-[color:var(--color-brand-solid)] font-semibold text-[color:var(--color-brand-fg)]"

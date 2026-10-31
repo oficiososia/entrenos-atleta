@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 
 import { cn } from "@/lib/utils";
 
@@ -22,23 +23,56 @@ import { cn } from "@/lib/utils";
 /*
  * La forma es la del «Control segmentado» del handoff de Nexo
  * (`docs/marca/HANDOFF.md`): pista surface-2 con 3 px de relleno y radio 8;
- * segmentos de 40 de alto y radio 6; el activo, en superficie con la sombra
+ * segmentos de 44 de alto y radio 6; el activo, en superficie con la sombra
  * `0 1px 2px rgb(18 26 38 / .12)` y texto en tinta; el inactivo, fg-subtle.
  * Texto 15/600. Hasta el 28-oct era una píldora (radio 999) con el activo
  * perfilado por un filete; el handoff la cambia por esta.
  *
- * 40 de alto en los tres anchos y no 32 en escritorio como antes: el handoff
- * no distingue, y la pista con su relleno da 46, por encima del suelo táctil.
+ * 44 de alto en los tres anchos (31-oct, fase 6): el handoff dice 40, pero
+ * 40 es la caja que se toca, y el suelo táctil de la app es 44 (`--touch`).
+ * Medido en el navegador: los once selectores de la app (calendario,
+ * Analítica, Zonas, Dónde entrenar) salían a 40. La pista con su relleno da
+ * 50. La pastilla no cambia: va con `inset-y-[3px]`, o sea que sigue la
+ * altura que tenga la opción.
+ *
+ * EL FONDO DEL ACTIVO SE DESLIZA (fase 4 del movimiento): no lo pinta cada
+ * opción sino UNA pastilla (`<Pastilla>`) que va detrás de todas y se mueve con
+ * `translate` (compositor, sin CLS) de una a otra en `--dur-base` con el muelle
+ * (`--ease-spring`). Sin medir nada: las opciones son columnas iguales
+ * (`1fr`), así que su ancho y su paso salen de una cuenta en CSS con el
+ * relleno (3 px) y el hueco (`--hueco`) de la pista. Con reduced-motion,
+ * salta. En la variante de enlaces el servidor tarda en contestar: la pastilla
+ * se mueve AL PULSAR (`onNavigate`, solo en navegación de cliente: con ⌘/Ctrl
+ * no se mueve), y la verdad (`aria-current`) sigue siendo lo que diga el
+ * servidor.
  */
-const carril = "grid gap-0.5 rounded-lg bg-[color:var(--color-surface-2)] p-[3px]";
+const carril =
+  "relative grid gap-[var(--hueco)] rounded-lg bg-[color:var(--color-surface-2)] p-[3px] [--hueco:2px]";
 const columnas = (n: number) => ({ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` });
 const opcion = (activa: boolean) =>
   cn(
-    "inline-flex h-10 items-center justify-center truncate rounded-md px-2 text-[length:var(--fs-4-5)] font-semibold transition-[background-color,color,box-shadow] duration-200",
+    // `relative`: por encima de la pastilla, que va posicionada.
+    "relative inline-flex h-11 items-center justify-center truncate rounded-md px-2 text-[length:var(--fs-4-5)] font-semibold pulsable",
     activa
-      ? "bg-[color:var(--color-surface)] text-[color:var(--color-fg)] shadow-[0_1px_2px_rgb(18_26_38/0.12)]"
+      ? "text-[color:var(--color-fg)]"
       : "text-[color:var(--color-fg-subtle)] hover:text-[color:var(--color-fg)]",
   );
+
+/** El fondo del activo: uno, detrás de las opciones, en la columna `indice`. */
+function Pastilla({ indice, total }: { indice: number; total: number }) {
+  if (indice < 0) return null;
+  return (
+    <span
+      aria-hidden
+      className="pointer-events-none absolute inset-y-[3px] left-[3px] rounded-md bg-[color:var(--color-surface)] shadow-[0_1px_2px_rgb(18_26_38/0.12)] [transition:translate_var(--dur-base)_var(--ease-spring)] motion-reduce:[transition:none]"
+      style={{
+        width: `calc((100% - 6px - ${total - 1} * var(--hueco)) / ${total})`,
+        translate: `calc(${indice} * (100% + var(--hueco))) 0`,
+      }}
+    />
+  );
+}
+
 export interface OpcionSegmentada<T extends string> {
   id: T;
   etiqueta: string;
@@ -68,6 +102,7 @@ export function SelectorSegmentado<T extends string>({
       className={cn(carril, className)}
       style={columnas(opciones.length)}
     >
+      <Pastilla indice={opciones.findIndex((o) => o.id === valor)} total={opciones.length} />
       {opciones.map((o) => (
         <button
           key={o.id}
@@ -102,15 +137,23 @@ export function SelectorSegmentadoDeEnlaces<T extends string | number>({
   etiqueta: string;
   className?: string;
 }) {
+  // Lo pulsado mientras el servidor contesta. Se apunta CONTRA qué valor se
+  // pulsó: en cuanto el servidor trae otro, manda el suyo (sin efectos que lo
+  // limpien).
+  const [pulsado, setPulsado] = useState<{ desde: T; id: T } | null>(null);
+  const elegido = pulsado && pulsado.desde === valor ? pulsado.id : valor;
+
   return (
     <nav aria-label={etiqueta} className={cn(carril, className)} style={columnas(opciones.length)}>
+      <Pastilla indice={opciones.findIndex((o) => o.id === elegido)} total={opciones.length} />
       {opciones.map((o) => (
         <Link
           key={String(o.id)}
           href={o.href}
           scroll={false}
           aria-current={valor === o.id ? "true" : undefined}
-          className={opcion(valor === o.id)}
+          onNavigate={() => setPulsado({ desde: valor, id: o.id })}
+          className={opcion(elegido === o.id)}
         >
           {o.etiqueta}
         </Link>

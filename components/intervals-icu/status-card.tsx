@@ -1,6 +1,6 @@
 "use client";
 
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 import {
   AlertCircle,
   CheckCircle2,
@@ -8,6 +8,7 @@ import {
   Link2Off,
   RefreshCw,
 } from "lucide-react";
+import { toast } from "sonner";
 
 import {
   Card,
@@ -16,12 +17,14 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { AlertDialog } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonClassName } from "@/components/ui/button";
-import { useToast } from "@/components/ui/toast";
+import { MenuDeAcciones } from "@/components/ui/menu-de-acciones";
 import {
   comprobarConexionesIcu,
   desconectarIcu,
+  type AccionResult,
 } from "@/app/(app)/integraciones/intervals-icu-actions";
 import type { AvisoDeAlta } from "@/lib/intervals-icu/desenlace-alta";
 import {
@@ -42,6 +45,14 @@ import {
  * conectar; eso pasó al asistente de `/integraciones`
  * (`components/integraciones/asistente.tsx`, pasos en
  * `lib/integraciones/pasos.ts`) — un concepto, un sitio.
+ *
+ * «Desconectar» no está a la vista (31-oct): vive en el menú «⋯», como
+ * «Eliminar» en Objetivos, y pide confirmación. Lo que hace de verdad
+ * (`desconectarIcu` → RPC `icu_disconnect`) es BORRAR el permiso que nos dio
+ * —el token y la foto de plataformas—; su id de intervals.icu se queda. Sin el
+ * token, lo que habla con intervals.icu cae a la clave del entrenador, que solo
+ * vale si el atleta le ha aceptado allí. Por eso el diálogo no promete «dejarás
+ * de recibir entrenos»: dice que solo seguirán llegando en ese caso.
  */
 
 export interface IntervalsIcuStatusCardProps {
@@ -69,20 +80,23 @@ export function IntervalsIcuStatusCard({
   platformsCheckedAt,
   desenlace = null,
 }: IntervalsIcuStatusCardProps) {
-  const toast = useToast();
   const [pending, startTransition] = useTransition();
+  const [confirmando, setConfirmando] = useState(false);
+
+  function avisar(r: AccionResult) {
+    if (r.ok) toast.success(r.message);
+    else toast.error(r.message);
+  }
 
   function comprobar() {
     startTransition(async () => {
-      const r = await comprobarConexionesIcu();
-      toast.show(r.message);
+      avisar(await comprobarConexionesIcu());
     });
   }
 
   function desconectar() {
     startTransition(async () => {
-      const r = await desconectarIcu();
-      toast.show(r.message);
+      avisar(await desconectarIcu());
     });
   }
 
@@ -123,9 +137,20 @@ export function IntervalsIcuStatusCard({
           platformsCheckedAt={platformsCheckedAt}
           pending={pending}
           onComprobar={comprobar}
-          onDesconectar={desconectar}
+          onDesconectar={() => setConfirmando(true)}
         />
       </CardContent>
+
+      <AlertDialog
+        open={confirmando}
+        onOpenChange={setConfirmando}
+        title="Desconectar intervals.icu"
+        description="Retiras el permiso que nos diste. Tus entrenos solo seguirán llegando si has aceptado a tu entrenador en intervals.icu."
+        confirmLabel="Desconectar"
+        cancelLabel="Cancelar"
+        confirmTone="danger"
+        onConfirm={desconectar}
+      />
     </Card>
   );
 }
@@ -255,10 +280,6 @@ function ConectadoState({
           <RefreshCw className="size-4" aria-hidden />
           Comprobar
         </Button>
-        <Button variant="ghost" size="sm" onClick={onDesconectar} disabled={pending}>
-          <Link2Off className="size-4" aria-hidden />
-          Desconectar
-        </Button>
         {platformsCheckedAt ? (
           <span className="text-xs text-[color:var(--color-fg-muted)]">
             Comprobado el{" "}
@@ -268,6 +289,19 @@ function ConectadoState({
             })}
           </span>
         ) : null}
+        {/* «Desconectar», a un toque más y con confirmación (el diálogo, arriba). */}
+        <MenuDeAcciones
+          className="ml-auto"
+          disabled={pending}
+          acciones={[
+            {
+              etiqueta: "Desconectar",
+              icono: <Link2Off className="size-4" aria-hidden />,
+              peligro: true,
+              alElegir: onDesconectar,
+            },
+          ]}
+        />
       </div>
     </div>
   );

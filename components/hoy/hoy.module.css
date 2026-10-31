@@ -127,11 +127,12 @@
   background: transparent;
   color: var(--color-fg);
   cursor: pointer;
-  transition: background-color 150ms;
 }
 
-.campana:hover {
-  background: var(--color-surface-2);
+@media (hover: hover) {
+  .campana:hover {
+    background: var(--color-surface-2);
+  }
 }
 
 /** Hay algo pendiente: el ámbar de «falta algo» (`--color-warning`). */
@@ -203,11 +204,12 @@
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 4px;
-  transition: background-color 150ms;
 }
 
-.vacioEnlace:hover {
-  background: var(--color-surface-2);
+@media (hover: hover) {
+  .vacioEnlace:hover {
+    background: var(--color-surface-2);
+  }
 }
 
 /* ──────────────────────────────────────────────────  Cabecera de sección */
@@ -260,11 +262,12 @@
   text-decoration: none;
   white-space: nowrap;
   color: var(--color-fg-muted);
-  transition: color 150ms;
 }
 
-.sectionLink:hover {
-  color: var(--color-fg);
+@media (hover: hover) {
+  .sectionLink:hover {
+    color: var(--color-fg);
+  }
 }
 
 /* ──────────────────────────────────────────────────────────  Tira de días */
@@ -277,8 +280,15 @@
  * `scrollbar-width:none` ocultan la barra en desktop sin perder funcionalidad.
  */
 .strip {
+  /* El hueco entre celdas, en una variable: la pastilla (`.dayPill`) da su
+   * paso con el mismo número. */
+  --hueco-tira: 5px;
+  position: relative;
+  /* Contenedor de consulta: la pastilla saca de su ancho (`cqw`) el paso de
+   * un día a otro de 640 para arriba, donde las celdas se reparten el sitio. */
+  container-type: inline-size;
   display: flex;
-  gap: 5px;
+  gap: var(--hueco-tira);
   overflow-x: auto;
   scroll-snap-type: x mandatory;
   -ms-overflow-style: none;
@@ -303,6 +313,8 @@
  * hace que el scroll se detenga alineado al borde de cada celda.
  */
 .day {
+  /* Posicionada para pintarse ENCIMA de la pastilla del día elegido. */
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -320,13 +332,12 @@
   color: var(--color-fg);
   cursor: pointer;
   scroll-snap-align: start;
-  transition:
-    background-color 150ms,
-    border-color 150ms;
 }
 
-.day:hover {
-  background: var(--color-surface-2);
+@media (hover: hover) {
+  .day:hover {
+    background: var(--color-surface-2);
+  }
 }
 
 /**
@@ -334,16 +345,69 @@
  * invierten solos (Papel sobre Noche → Noche sobre Papel), igual que el botón
  * principal.
  */
-.dayToday,
-.dayToday:hover {
+.dayToday {
   background: var(--color-brand-solid);
   color: var(--color-brand-fg);
 }
+@media (hover: hover) {
+  .dayToday:hover {
+    background: var(--color-brand-solid);
+    color: var(--color-brand-fg);
+  }
+}
 
-/** Otro día en foco (`?day=`): la celda se dibuja, sin competir con hoy. */
-.dayOn {
-  border-color: var(--color-border);
+/**
+ * Otro día en foco (`?day=`): la celda se dibuja, sin competir con hoy. El
+ * dibujo (superficie y filete) ya no es de la celda sino de `.dayPill`, que se
+ * desliza; aquí solo se quita el gris del ratón, que la taparía.
+ */
+@media (hover: hover) {
+  .dayOn:hover {
+    background: transparent;
+  }
+}
+
+/**
+ * LA PASTILLA DEL DÍA ELEGIDO (fase 4 del movimiento): una sola, detrás de las
+ * celdas, que se DESLIZA de un día a otro en vez de saltar. Sin medir nada en
+ * JS: las siete celdas son iguales, así que su ancho y su paso salen del ancho
+ * de la tira (`100cqw`; la tira es contenedor):
+ *   · por debajo de 640, cada celda es `(tira − 6 huecos) / 7` con el suelo
+ *     táctil (`--touch`) si no caben y la tira scrollea; el paso, una celda
+ *     más un hueco.
+ *   · de 640 para arriba, celdas de 64 px repartidas a lo ancho
+ *     (`space-between`): el paso es `(tira − celda) / 6`.
+ * Va en `translate`: compositor, sin CLS. `--indice` lo pone `DayStrip` y
+ * cambia AL TOCAR, sin esperar al servidor.
+ *
+ * Con hoy en foco se esconde debajo de hoy (`data-en-hoy`, que además es
+ * opaco): al elegir otro día sale de debajo y aparece mientras se desplaza.
+ * Con reduced-motion, salta.
+ */
+.dayPill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  --ancho-dia: max(var(--touch), calc((100cqw - 6 * var(--hueco-tira)) / 7));
+  --paso-dia: calc(var(--ancho-dia) + var(--hueco-tira));
+  width: var(--ancho-dia);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
   background: var(--color-surface);
+  translate: calc(var(--indice, 0) * var(--paso-dia)) 0;
+  transition:
+    translate var(--dur-base) var(--ease-spring),
+    opacity var(--dur-fast) var(--ease-out);
+  pointer-events: none;
+}
+.dayPill[data-en-hoy] {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dayPill {
+    transition: opacity var(--dur-fast) var(--ease-out);
+  }
 }
 
 .dayWd {
@@ -551,11 +615,12 @@
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color 150ms;
 }
 
-.primary:hover {
-  background: var(--color-brand-solid-hover);
+@media (hover: hover) {
+  .primary:hover {
+    background: var(--color-brand-solid-hover);
+  }
 }
 
 /** Secundario del handoff: surface, borde, texto fg; hover al fondo de la app. */
@@ -577,11 +642,36 @@
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color 150ms;
 }
 
-.secondary:hover {
-  background: var(--color-bg);
+@media (hover: hover) {
+  .secondary:hover {
+    background: var(--color-bg);
+  }
+}
+
+/**
+ * HOY Y PENDIENTE (fase 2 de tacto, 30-oct): «Hecho según el plan» es el
+ * principal, más alto (54) y primero; «Ver la sesión» baja a secundario. En el
+ * móvil van uno debajo del otro a todo el ancho; de 640 para arriba vuelven a
+ * la fila, cada uno a su medida (ver el `@media` de abajo).
+ */
+.hechoGrande {
+  min-height: 54px;
+}
+
+.heroActions[data-principal] {
+  flex-direction: column;
+}
+
+.heroActions[data-principal] :is(.primary, .secondary) {
+  flex: none;
+}
+
+@media (min-width: 640px) {
+  .heroActions[data-principal] {
+    flex-direction: row;
+  }
 }
 
 /**
@@ -601,7 +691,9 @@
 .minorBtn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 5px;
+  min-width: var(--touch);
   min-height: var(--touch);
   padding: 0 2px;
   border: none;
@@ -613,8 +705,10 @@
   cursor: pointer;
 }
 
-.minorBtn:hover {
-  color: var(--color-fg);
+@media (hover: hover) {
+  .minorBtn:hover {
+    color: var(--color-fg);
+  }
 }
 
 /* Lo que el atleta ya contó: RPE, sensación y nota. */
@@ -1060,11 +1154,13 @@
   border-radius: var(--radius-xl);
   background: var(--color-surface);
   text-decoration: none;
-  transition: border-color 200ms;
+  transition: border-color var(--dur-base) var(--ease-out);
 }
 
-.dondeEntrenar:hover {
-  border-color: color-mix(in oklab, var(--disc) 55%, transparent);
+@media (hover: hover) {
+  .dondeEntrenar:hover {
+    border-color: color-mix(in oklab, var(--disc) 55%, transparent);
+  }
 }
 
 .dondeEntrenarIcon {
@@ -1139,11 +1235,12 @@
   border-radius: var(--radius-lg);
   background: var(--color-surface);
   text-decoration: none;
-  transition: border-color 200ms;
 }
 
-.dondeEntrenarOpcion:hover {
-  border-color: color-mix(in oklab, var(--disc) 55%, transparent);
+@media (hover: hover) {
+  .dondeEntrenarOpcion:hover {
+    border-color: color-mix(in oklab, var(--disc) 55%, transparent);
+  }
 }
 
 /* ═══════════════════════════════════════════════  El eje de anchos de «Hoy» */
@@ -1221,6 +1318,12 @@
   /** Con sitio de sobra, cada día a su medida: siete bloques Noche de 100 px no. */
   .day {
     flex: 0 1 64px;
+  }
+
+  /* La pastilla, con esas mismas celdas (ver `.dayPill`). */
+  .dayPill {
+    --ancho-dia: min(64px, calc((100cqw - 6 * var(--hueco-tira)) / 7));
+    --paso-dia: calc((100cqw - var(--ancho-dia)) / 6);
   }
 
   /**
@@ -1340,7 +1443,6 @@
   font-size: var(--fs-5);
   font-weight: 600;
   cursor: pointer;
-  transition: background-color 150ms;
 }
 
 .avisoPrincipal {
@@ -1349,8 +1451,10 @@
   text-decoration: none;
 }
 
-.avisoPrincipal:hover {
-  background: var(--color-brand-solid-hover);
+@media (hover: hover) {
+  .avisoPrincipal:hover {
+    background: var(--color-brand-solid-hover);
+  }
 }
 
 .avisoAhoraNo {
@@ -1359,9 +1463,11 @@
   color: var(--color-fg-muted);
 }
 
-.avisoAhoraNo:hover {
-  background: var(--color-surface-2);
-  color: var(--color-fg);
+@media (hover: hover) {
+  .avisoAhoraNo:hover {
+    background: var(--color-surface-2);
+    color: var(--color-fg);
+  }
 }
 
 @media (min-width: 640px) {
@@ -1400,11 +1506,12 @@
   border-radius: var(--radius-lg);
   color: var(--color-fg-subtle);
   text-decoration: none;
-  transition: background-color 150ms;
 }
 
-.avisosFila:hover {
-  background: var(--color-surface-2);
+@media (hover: hover) {
+  .avisosFila:hover {
+    background: var(--color-surface-2);
+  }
 }
 
 .avisosFilaIcono {
@@ -1455,11 +1562,12 @@
   background: var(--color-surface);
   color: var(--color-fg);
   text-decoration: none;
-  transition: background-color 150ms;
 }
 
-.nota:hover {
-  background: var(--color-bg);
+@media (hover: hover) {
+  .nota:hover {
+    background: var(--color-bg);
+  }
 }
 
 .notaCabeza {
@@ -1544,11 +1652,12 @@
   text-align: left;
   text-decoration: none;
   cursor: pointer;
-  transition: background-color 150ms;
 }
 
-.acceso:hover {
-  background: var(--color-bg);
+@media (hover: hover) {
+  .acceso:hover {
+    background: var(--color-bg);
+  }
 }
 
 .accesoIcono {
@@ -1578,12 +1687,21 @@
   white-space: nowrap;
 }
 
+/*
+ * El dato, en DOS líneas como mucho (31-oct, fase 6): es el que informa —el
+ * sitio de «Dónde entrenar», la sesión que va al reloj— y en una línea salía
+ * «Una pista de atleti…». La casilla crece de 52 a ~62 y su vecina de fila
+ * con ella (la rejilla las iguala), mejor que un dato a medias.
+ */
 .accesoDetalle {
+  display: -webkit-box;
   overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow-wrap: anywhere;
   color: var(--color-fg-subtle);
   font-size: var(--fs-2);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 /** Hay algo pendiente (la pregunta de la lesión): el ámbar de la campana. */
@@ -1618,8 +1736,11 @@
   grid-column: 1 / -1;
 }
 
+/* El ancho dice el dato ENTERO, sin tope de líneas (la lesión). */
 .accesoAncho .accesoDetalle {
-  white-space: normal;
+  display: block;
+  -webkit-line-clamp: none;
+  line-clamp: none;
 }
 
 /* ────────────────────────────────────────────────────────────────  Panel */
@@ -1719,11 +1840,12 @@
   border-radius: var(--radius-md, 6px);
   text-decoration: none;
   color: var(--color-fg-subtle);
-  transition: background-color 150ms;
 }
 
-.barraEnlace:hover {
-  background: var(--color-surface-2);
+@media (hover: hover) {
+  .barraEnlace:hover {
+    background: var(--color-surface-2);
+  }
 }
 
 .barraCarril {
@@ -1734,14 +1856,38 @@
   height: 72px;
 }
 
+/*
+ * Cada barra mide el carril entero y se ESCALA en vertical desde abajo
+ * (`--alto`, de 0 a 1, lo pone `panel-semana.tsx`): animar `scale` no recoloca
+ * nada. El suelo de 2px de antes es aquí 2/72 del carril. Al cambiar el valor
+ * (otra medida, o lo hecho que llega al revalidar) crece con el muelle; una
+ * barra que aparece por primera vez sube desde 0 (`@starting-style`). Con
+ * reduced-motion, sin animación.
+ */
 .barraPlan,
 .barraHecho {
   position: absolute;
   bottom: 0;
   left: 0;
   right: 0;
-  min-height: 2px;
+  height: 100%;
   border-radius: 2px 2px 0 0;
+  transform-origin: bottom;
+  scale: 1 max(var(--alto, 0), 0.028);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .barraPlan,
+  .barraHecho {
+    transition: scale var(--dur-slow) var(--ease-spring);
+  }
+
+  @starting-style {
+    .barraPlan,
+    .barraHecho {
+      scale: 1 0;
+    }
+  }
 }
 
 .barraPlan {
@@ -1806,11 +1952,12 @@
   background: var(--color-surface);
   text-decoration: none;
   color: var(--color-fg);
-  transition: background-color 150ms;
 }
 
-.carrera:hover {
-  background: var(--color-bg);
+@media (hover: hover) {
+  .carrera:hover {
+    background: var(--color-bg);
+  }
 }
 
 .carreraCuenta {
@@ -1827,12 +1974,17 @@
   min-width: 0;
 }
 
+/* Dos líneas (31-oct): en una, «Liga · Cto. España Duatlón SuperS…». */
 .carreraNombre {
+  display: -webkit-box;
+  min-width: 0;
   overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow-wrap: anywhere;
   font-size: var(--fs-5);
   font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .carreraMeta {
@@ -1860,8 +2012,10 @@
   color: var(--color-fg-muted);
 }
 
-.sinCarreraEnlace:hover {
-  color: var(--color-fg);
+@media (hover: hover) {
+  .sinCarreraEnlace:hover {
+    color: var(--color-fg);
+  }
 }
 
 /** «Enviar al reloj» dentro de la sesión: con el mismo aspecto que «Saltar» y

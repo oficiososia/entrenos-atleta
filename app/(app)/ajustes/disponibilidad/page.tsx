@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 
 import { FormularioMiSemana, type ValoresIniciales } from "./formulario";
 import { VolverAAjustes } from "@/components/layout/volver-a-ajustes";
+import { Pantalla } from "@/components/layout/transiciones";
 
 export const metadata = { title: "Disponibilidad" };
 
@@ -74,26 +75,28 @@ export default async function MiSemanaPage() {
   };
 
   return (
-    <Page>
-      <VolverAAjustes />
-      <header className="mb-8">
-        <div>
-          <h1 className="text-[length:var(--fs-8)] font-bold leading-tight tracking-[-0.025em] text-[color:var(--color-fg)]">Disponibilidad</h1>
-          {/* 60ch (`--layout-measure-desc`), el mismo tope que la descripción
-              de `/objetivos` y `/perfil`. Son 54 caracteres, así que hoy no
-              muerde ni a 834 ni a 1440; está para que no pueda morder mañana.
-              En `sm:` para no tocar el móvil, donde solo hay 358px. */}
-          <p className="mt-1.5 text-[length:var(--fs-4)] text-[color:var(--color-fg-muted)] sm:max-w-[var(--layout-measure-desc)]">
-            Cuánto y cuándo puedes entrenar.
-          </p>
-        </div>
-      </header>
+    <Pantalla>
+      <Page>
+        <VolverAAjustes />
+        <header className="mb-8">
+          <div>
+            <h1 className="text-[length:var(--fs-8)] font-bold leading-tight tracking-[-0.025em] text-[color:var(--color-fg)]">Disponibilidad</h1>
+            {/* 60ch (`--layout-measure-desc`), el mismo tope que la descripción
+                de `/objetivos` y `/perfil`. Son 54 caracteres, así que hoy no
+                muerde ni a 834 ni a 1440; está para que no pueda morder mañana.
+                En `sm:` para no tocar el móvil, donde solo hay 358px. */}
+            <p className="mt-1.5 text-[length:var(--fs-4)] text-[color:var(--color-fg-muted)] sm:max-w-[var(--layout-measure-desc)]">
+              Cuánto y cuándo puedes entrenar.
+            </p>
+          </div>
+        </header>
 
-      {/* El formulario va en `<Prose>`. El porqué largo está en el propio
-          `formulario.tsx`, junto a las medidas de sus controles. */}
-      <Prose>
-        <FormularioMiSemana iniciales={iniciales} grupoQueManda={grupoQueManda} />
-      </Prose>
-    </Page>
+        {/* El formulario va en `<Prose>`. El porqué largo está en el propio
+            `formulario.tsx`, junto a las medidas de sus controles. */}
+        <Prose>
+          <FormularioMiSemana iniciales={iniciales} grupoQueManda={grupoQueManda} />
+        </Prose>
+      </Page>
+    </Pantalla>
   );
 }

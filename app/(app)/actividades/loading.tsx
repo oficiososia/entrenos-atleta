@@ -1,5 +1,6 @@
 import { Page } from "@/components/layout/layouts";
 import { CardSkeleton, Skeleton } from "@/components/ui/skeleton";
+import { Pantalla } from "@/components/layout/transiciones";
 
 /**
  * Silueta de /actividades.
@@ -21,31 +22,33 @@ import { CardSkeleton, Skeleton } from "@/components/ui/skeleton";
  */
 export default function Loading() {
   return (
-    <Page>
-      <Skeleton className="mb-6 h-8 w-32" />
+    <Pantalla>
+      <Page>
+        <Skeleton className="mb-6 h-8 w-32" />
 
-      {/* «Esta semana», con la medida de la PMC. */}
-      <Skeleton className="mb-6 h-40 w-full max-w-[calc(var(--layout-chart-max)+40px)] rounded-xl" />
+        {/* «Esta semana», con la medida de la PMC. */}
+        <Skeleton className="mb-6 h-40 w-full max-w-[calc(var(--layout-chart-max)+40px)] rounded-xl" />
 
-      {/* Curva PMC — mismo tope que la tarjeta real (`--layout-chart-max` +
-          el relleno de `CardContent`), para que el esqueleto no prometa una
-          tarjeta más ancha de la que va a llegar. */}
-      <Skeleton className="mb-3 h-4 w-48" />
-      <Skeleton className="mb-6 h-56 w-full max-w-[calc(var(--layout-chart-max)+40px)] rounded-xl" />
+        {/* Curva PMC — mismo tope que la tarjeta real (`--layout-chart-max` +
+            el relleno de `CardContent`), para que el esqueleto no prometa una
+            tarjeta más ancha de la que va a llegar. */}
+        <Skeleton className="mb-3 h-4 w-48" />
+        <Skeleton className="mb-6 h-56 w-full max-w-[calc(var(--layout-chart-max)+40px)] rounded-xl" />
 
-      {/* Filtro por deporte + lista de actividades */}
-      <Skeleton className="mb-3 h-4 w-40" />
-      <div className="mb-4 flex gap-2">
-        <Skeleton className="h-9 w-20 rounded-full" />
-        <Skeleton className="h-9 w-24 rounded-full" />
-        <Skeleton className="h-9 w-24 rounded-full" />
-        <Skeleton className="h-9 w-24 rounded-full" />
-      </div>
-      <div className="flex flex-col gap-3">
-        <CardSkeleton rows={2} />
-        <CardSkeleton rows={2} />
-        <CardSkeleton rows={2} />
-      </div>
-    </Page>
+        {/* Filtro por deporte + lista de actividades */}
+        <Skeleton className="mb-3 h-4 w-40" />
+        <div className="mb-4 flex gap-2">
+          <Skeleton className="h-9 w-20 rounded-full" />
+          <Skeleton className="h-9 w-24 rounded-full" />
+          <Skeleton className="h-9 w-24 rounded-full" />
+          <Skeleton className="h-9 w-24 rounded-full" />
+        </div>
+        <div className="flex flex-col gap-3">
+          <CardSkeleton rows={2} />
+          <CardSkeleton rows={2} />
+          <CardSkeleton rows={2} />
+        </div>
+      </Page>
+    </Pantalla>
   );
 }

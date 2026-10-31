@@ -1,0 +1,145 @@
+/**
+ * graficas.module.css — el MOVIMIENTO de las gráficas (fase 4B): la entrada la
+ * primera vez que se ven, la transición de una barra a su valor nuevo y el
+ * fundido de la lectura (la etiqueta flotante del dedo o el ratón).
+ *
+ * Lo aplican `components/ui/entra-en-pantalla.tsx` (entrada: pone
+ * `data-entrada` en el contenedor) y `components/ui/chart-readout.tsx`
+ * (lectura); las piezas se marcan con `ENTRA` (`lib/ui/entrada-en-pantalla.ts`).
+ *
+ * Solo se anima `transform` (`scale`), `opacity` y, para dibujar una línea,
+ * `stroke-dashoffset`. Las distancias de partida van en variables con su
+ * valor de reduced-motion al lado, como las `--mov-*` de `app/globals.css`
+ * (lo vigila `lib/ui/movimiento.test.ts`). En la práctica, con reduced-motion
+ * el hook ni esconde ni anima nada: la gráfica sale pintada.
+ */
+
+.grafica {
+  /* De qué escala parte una barra y cuánto recorrido le falta a una línea. */
+  --mov-crece: 0;
+  --mov-traza: 1;
+  /* 400–600 ms: más que una transición de interfaz porque es dibujo, no
+   * respuesta a un toque. La línea es la más larga (560); al terminar ella,
+   * `DURACION_DE_ENTRADA_MS` (600) quita el atributo. */
+  --dur-entrada: 420ms;
+  --dur-trazo: 560ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .grafica {
+    --mov-crece: 1;
+    --mov-traza: 0;
+  }
+}
+
+/* En espera (montada pero aún sin ver): lo marcado no se pinta. */
+.grafica[data-entrada="espera"] [data-entra] {
+  opacity: 0;
+}
+
+/* El origen de cada barra: su base. `fill-box` lo mide sobre la propia barra
+ * del SVG, no sobre el lienzo entero. Solo mientras entra: fuera de la entrada
+ * no se toca el origen de nada. */
+.grafica[data-entrada] [data-entra="barra"] {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+.grafica[data-entrada] [data-entra="barra-h"] {
+  transform-box: fill-box;
+  transform-origin: 0 50%;
+}
+
+.grafica[data-entrada="entra"] [data-entra="barra"] {
+  animation: crece-en-alto var(--dur-entrada) var(--ease-out) backwards;
+}
+
+.grafica[data-entrada="entra"] [data-entra="barra-h"] {
+  animation: crece-a-lo-ancho var(--dur-entrada) var(--ease-out) backwards;
+}
+
+/* `pathLength="1"` en el trazo: un guion de 1 y un hueco de 1, y el hueco se
+ * desliza fuera. */
+.grafica[data-entrada="entra"] [data-entra="linea"] {
+  stroke-dasharray: 1;
+  animation: trazo var(--dur-trazo) var(--ease-out) backwards;
+}
+
+/* Las áreas, los puntos y las líneas discontinuas aparecen detrás de la
+ * línea, con un poco de retraso para no competir con ella. */
+.grafica[data-entrada="entra"] [data-entra="area"] {
+  animation: funde var(--dur-entrada) var(--ease-out) 80ms backwards;
+}
+
+@keyframes crece-en-alto {
+  from {
+    scale: 1 var(--mov-crece);
+  }
+}
+
+@keyframes crece-a-lo-ancho {
+  from {
+    scale: var(--mov-crece) 1;
+  }
+}
+
+@keyframes trazo {
+  from {
+    stroke-dashoffset: var(--mov-traza);
+  }
+}
+
+@keyframes funde {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ══════════════════════════════════ La barra que pasa a su valor nuevo */
+/**
+ * Un tramo de una barra apilada en HTML (el tiempo en zonas de Analítica): en
+ * vez de `width`, mide la barra entera y se coloca con `translate` y `scale`
+ * desde su borde izquierdo, así que al cambiar el periodo o la métrica cada
+ * tramo se desliza y se estira con el muelle sin recolocar nada. El tramo
+ * conserva su `key` (la zona) aunque valga 0: escala 0, no desaparece.
+ */
+.tramo {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 50%;
+  transition:
+    translate var(--dur-base) var(--ease-spring),
+    scale var(--dur-base) var(--ease-spring);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tramo {
+    transition: none;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════ La lectura */
+/**
+ * La etiqueta flotante (y su guía y sus puntos) aparece y se va con un
+ * fundido rápido, sin moverse. Al irse se queda donde estaba
+ * (`useLecturaQueSeVa` la retiene `--dur-fast`).
+ */
+.lectura {
+  animation: lectura-llega var(--dur-fast) var(--ease-out);
+}
+
+.lectura[data-visible="false"] {
+  animation: lectura-se-va var(--dur-fast) var(--ease-in) forwards;
+}
+
+@keyframes lectura-llega {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes lectura-se-va {
+  to {
+    opacity: 0;
+  }
+}

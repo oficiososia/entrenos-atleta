@@ -1,10 +1,11 @@
 /* Animaciones del asistente de Integraciones. Solo CSS (el repo no usa
-   librería de animación) y todas se apagan con `prefers-reduced-motion`: la
-   regla global de app/globals.css las deja en 0,01 ms y aquí además se quitan. */
+   librería de animación). Duraciones, curva y distancias salen de los tokens de
+   movimiento de app/globals.css; con `prefers-reduced-motion` las distancias
+   valen 0 y cada una queda en un fundido. */
 
 /* Cada paso entra deslizándose desde el lado hacia el que se avanza. */
 .paso {
-  animation: entrar-adelante 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: entrar-adelante var(--dur-slow) var(--ease-out) both;
 }
 .paso[data-dir="atras"] {
   animation-name: entrar-atras;
@@ -13,7 +14,7 @@
 @keyframes entrar-adelante {
   from {
     opacity: 0;
-    transform: translateX(28px);
+    transform: translateX(var(--mov-x));
   }
   to {
     opacity: 1;
@@ -23,7 +24,7 @@
 @keyframes entrar-atras {
   from {
     opacity: 0;
-    transform: translateX(-28px);
+    transform: translateX(calc(-1 * var(--mov-x)));
   }
   to {
     opacity: 1;
@@ -32,12 +33,12 @@
 }
 
 .hecho {
-  animation: aparecer 240ms ease-out both;
+  animation: aparecer var(--dur-base) var(--ease-out) both;
 }
 @keyframes aparecer {
   from {
     opacity: 0;
-    transform: translateY(4px);
+    transform: translateY(var(--mov-sm));
   }
   to {
     opacity: 1;
@@ -46,12 +47,14 @@
 }
 
 .pop {
-  animation: pop 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  /* El sello de «hecho»: el único sitio con rebote a propósito (es la
+     celebración). Curva propia, no `--ease-spring`; la duración, sí del token. */
+  animation: pop var(--dur-slow) cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
 @keyframes pop {
   from {
     opacity: 0;
-    transform: scale(0.6);
+    transform: scale(var(--mov-pop));
   }
   to {
     opacity: 1;

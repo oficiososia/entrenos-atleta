@@ -104,11 +104,12 @@
   font-weight: 500;
   color: var(--color-fg-subtle);
   text-decoration: none;
-  transition: color 0.15s;
 }
 
-.link:hover {
-  color: var(--color-fg);
+@media (hover: hover) {
+  .link:hover {
+    color: var(--color-fg);
+  }
 }
 
 /**
@@ -118,10 +119,15 @@
  * color de marca y SIN pastilla: el lavado de tinta al 6 % que llevaba se
  * quitó el 28-oct por el criterio «sin pastillas» del handoff.
  */
-.linkOn,
-.linkOn:hover {
+.linkOn {
   color: var(--color-brand-text);
   font-weight: 600;
+}
+@media (hover: hover) {
+  .linkOn:hover {
+    color: var(--color-brand-text);
+    font-weight: 600;
+  }
 }
 
 .linkIcon {
@@ -155,7 +161,6 @@
   border-radius: var(--radius-md);
   color: var(--color-fg-subtle);
   text-decoration: none;
-  transition: color 0.15s;
 }
 
 .cuentaTexto {
@@ -179,9 +184,13 @@
   font-weight: 500;
 }
 
-.cuenta:hover,
 .cuentaOn {
   color: var(--color-brand-text);
+}
+@media (hover: hover) {
+  .cuenta:hover {
+    color: var(--color-brand-text);
+  }
 }
 
 .cuentaOn .cuentaAjustes {

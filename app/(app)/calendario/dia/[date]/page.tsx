@@ -18,6 +18,7 @@ import { todayIso } from "@/lib/athlete/agenda";
 import { hrefSemana, tituloDelDia } from "@/lib/athlete/vista-del-calendario";
 import { leerMiLesion, type MiLesionLeida } from "@/lib/lesiones/mi-lesion-queries";
 import { dolorPorSesion, lesionesParaElDolor, pideDolor } from "@/lib/lesiones/dolor-del-atleta";
+import { Pantalla, VOLVER } from "@/components/layout/transiciones";
 
 /**
  * ── EL DÍA, EN EL EJE DE ANCHOS ───────────────────────────────────────────
@@ -96,6 +97,11 @@ export default async function DayPage({
     throw new Error("No hemos podido cargar las actividades de este día.");
   }
 
+  // «Marcar hecho» de hoy (`lib/athlete/marcar-hecho.ts`): siendo hoy, el
+  // pendiente es el principal; si es el ÚNICO pendiente, además fijo abajo.
+  const esHoy = date === hoy;
+  const pendientesDelDia = dayAssignments.filter((a) => a.status === "planned").length;
+
   const matchedIds = new Set<string>(
     dayAssignments.flatMap((a) => a.actividades_emparejadas.map((m) => m.activity.id)),
   );
@@ -106,76 +112,81 @@ export default async function DayPage({
     .filter((a) => !matchedIds.has(a.id));
 
   return (
-    <Page>
-      {/* «‹ Calendario», como las demás subpantallas («‹ Ajustes»): vuelve a
-          la semana de este día. */}
-      <Link
-        href={hrefSemana(date)}
-        className="-mt-3 -ml-2 mb-1 inline-flex min-h-11 items-center gap-0.5 rounded-[var(--radius-md)] pr-3 pl-1 text-[length:var(--fs-4)] font-medium text-[color:var(--color-fg-muted)] transition-colors hover:text-[color:var(--color-fg)]"
-      >
-        <Icon name="atras" className="size-5" aria-hidden />
-        Calendario
-      </Link>
-      <h1 className="mb-5 text-[length:var(--fs-8)] leading-tight font-bold tracking-[-0.025em] text-[color:var(--color-fg)]">
-        {tituloDelDia(date, hoy)}
-      </h1>
+    <Pantalla>
+      <Page>
+        {/* «‹ Calendario», como las demás subpantallas («‹ Ajustes»): vuelve a
+            la semana de este día. */}
+        <Link
+          href={hrefSemana(date)}
+          transitionTypes={VOLVER}
+          className="-mt-3 -ml-2 mb-1 inline-flex min-h-11 items-center gap-0.5 rounded-[var(--radius-md)] pr-3 pl-1 text-[length:var(--fs-4)] font-medium text-[color:var(--color-fg-muted)] pulsable hover:text-[color:var(--color-fg)]"
+        >
+          <Icon name="atras" className="size-5" aria-hidden />
+          Calendario
+        </Link>
+        <h1 className="mb-5 text-[length:var(--fs-8)] leading-tight font-bold tracking-[-0.025em] text-[color:var(--color-fg)]">
+          {tituloDelDia(date, hoy)}
+        </h1>
 
-      {dayAssignments.length === 0 && loose.length === 0 ? (
-        <EmptyState
-          icon={<CalendarX2 className="size-6" aria-hidden />}
-          title="No hay entrenos ni actividades este día"
-        />
-      ) : (
-        <div className="flex flex-col gap-6">
-          {dayAssignments.length > 0 && (
-            <section>
-              {/* El título del día ya lo dice: el rótulo, solo para el lector de pantalla. */}
-              <h2 className="sr-only">Entrenos del día</h2>
-              {/* `display: contents` (la clase `contents`) hace desaparecer la
-                  CAJA del <ul> sin desaparecer el <ul>: los <li> pasan a ser
-                  casillas de la rejilla del `<Deck>` —cosa que un envoltorio
-                  normal impediría, colapsando las N tarjetas en UNA sola
-                  casilla— y la lista sigue anunciándose como lista de N
-                  elementos en un lector de pantalla. Mismo truco que en
-                  /objetivos, y por el mismo motivo. */}
-              <Deck>
-                <ul className="contents">
-                  {dayAssignments.map((a) => (
+        {dayAssignments.length === 0 && loose.length === 0 ? (
+          <EmptyState
+            icon={<CalendarX2 className="size-6" aria-hidden />}
+            title="No hay entrenos ni actividades este día"
+          />
+        ) : (
+          <div className="flex flex-col gap-6">
+            {dayAssignments.length > 0 && (
+              <section>
+                {/* El título del día ya lo dice: el rótulo, solo para el lector de pantalla. */}
+                <h2 className="sr-only">Entrenos del día</h2>
+                {/* `display: contents` (la clase `contents`) hace desaparecer la
+                    CAJA del <ul> sin desaparecer el <ul>: los <li> pasan a ser
+                    casillas de la rejilla del `<Deck>` —cosa que un envoltorio
+                    normal impediría, colapsando las N tarjetas en UNA sola
+                    casilla— y la lista sigue anunciándose como lista de N
+                    elementos en un lector de pantalla. Mismo truco que en
+                    /objetivos, y por el mismo motivo. */}
+                <Deck>
+                  <ul className="contents">
+                    {dayAssignments.map((a) => (
+                      <li key={a.id}>
+                        <AssignmentCard
+                          a={a}
+                          dolor={dolor ? (dolor[a.id] ?? null) : undefined}
+                          lesionesDelDolor={lesionesDelDolor}
+                          conIntervals={conIntervals}
+                          // Al reloj solo lo que está por venir: un día pasado no se entrena.
+                          alReloj={date >= hoy}
+                          esHoy={esHoy}
+                          pendientesDelDia={pendientesDelDia}
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                </Deck>
+              </section>
+            )}
+
+            {loose.length > 0 && (
+              <section>
+                <h2 className="mb-2 text-[length:var(--fs-4)] font-semibold text-[color:var(--color-fg)]">
+                  Actividades sin plan
+                </h2>
+                <ul className="flex flex-col gap-2">
+                  {loose.map((a) => (
                     <li key={a.id}>
-                      <AssignmentCard
-                        a={a}
-                        dolor={dolor ? (dolor[a.id] ?? null) : undefined}
-                        lesionesDelDolor={lesionesDelDolor}
-                        conIntervals={conIntervals}
-                        // Al reloj solo lo que está por venir: un día pasado no se entrena.
-                        alReloj={date >= hoy}
+                      <ActivityCard
+                        activity={a}
+                        href={`/actividades/${a.id}`}
                       />
                     </li>
                   ))}
                 </ul>
-              </Deck>
-            </section>
-          )}
-
-          {loose.length > 0 && (
-            <section>
-              <h2 className="mb-2 text-[length:var(--fs-4)] font-semibold text-[color:var(--color-fg)]">
-                Actividades sin plan
-              </h2>
-              <ul className="flex flex-col gap-2">
-                {loose.map((a) => (
-                  <li key={a.id}>
-                    <ActivityCard
-                      activity={a}
-                      href={`/actividades/${a.id}`}
-                    />
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-        </div>
-      )}
-    </Page>
+              </section>
+            )}
+          </div>
+        )}
+      </Page>
+    </Pantalla>
   );
 }

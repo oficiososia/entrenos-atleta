@@ -30,7 +30,7 @@ import { cn } from "@/lib/utils";
 import styles from "./hoy.module.css";
 
 /** La clase del botón de acceso, para quien pinta el suyo propio (el reloj). */
-export const CLASE_ACCESO = styles.acceso;
+export const CLASE_ACCESO = cn("pulsable pulsable-tarjeta", styles.acceso);
 
 /**
  * Acceso a todo el ancho y con el dato entero, sin recortar. Para la lesión:
@@ -88,7 +88,7 @@ type PropsDeAcceso = {
 /** Un acceso que lleva a una página. */
 export function AccesoEnlace({ href, tour, className, ...contenido }: PropsDeAcceso & { href: string }) {
   return (
-    <Link href={href} className={cn(styles.acceso, className)} data-tour={tour}>
+    <Link href={href} className={cn("pulsable pulsable-tarjeta", styles.acceso, className)} data-tour={tour}>
       <ContenidoDeAcceso {...contenido} />
     </Link>
   );
@@ -112,7 +112,7 @@ export function AccesoConHoja({
     <>
       <button
         type="button"
-        className={cn(styles.acceso, className)}
+        className={cn("pulsable pulsable-tarjeta", styles.acceso, className)}
         onClick={() => setAbierta(true)}
         aria-haspopup="dialog"
         data-tour={tour}

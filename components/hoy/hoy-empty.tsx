@@ -63,7 +63,7 @@ export async function HoyEmpty({ todayIso }: { todayIso: string }) {
       <p className={styles.vacioCuando}>{cuando}</p>
       <Link
         href={`/calendario?ym=${nextIso.slice(0, 7)}`}
-        className={styles.vacioEnlace}
+        className={`pulsable ${styles.vacioEnlace}`}
       >
         Ver el plan
       </Link>

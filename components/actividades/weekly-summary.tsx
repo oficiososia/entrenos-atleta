@@ -1,6 +1,8 @@
 import { CifraClave, CifrasClave } from "@/components/ui/cifra-clave";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { EntradaDeGrafica } from "@/components/ui/entra-en-pantalla";
+import { ENTRA } from "@/lib/ui/entrada-en-pantalla";
 import { SportIcon, SPORT_COLOR } from "@/components/icons/sport";
 import { cn } from "@/lib/utils";
 import { DISCIPLINE_META, sportToDiscipline } from "@/lib/actividades/discipline";
@@ -107,53 +109,58 @@ export function WeeklySummary({
           <CifraClave etiqueta="Desnivel" valor={`${Math.round(totalElev)} m`} />
         </CifrasClave>
 
-        {/* Detalle por disciplina con barra de progreso */}
-        <ul className="flex flex-col divide-y divide-[color:var(--color-border-subtle)]">
-          {Array.from(byDiscipline.entries()).map(([disc, t]) => {
-            const meta = DISCIPLINE_META[disc];
-            const pct = Math.max(4, (t.distance_m / maxDistance) * 100);
-            return (
-              <li key={disc} className="flex flex-col gap-1.5 py-2.5">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span
-                      className="flex size-6 items-center justify-center"
-                      aria-hidden
-                    >
-                      <SportIcon
-                        discipline={disc}
-                        className={cn("size-3.5", SPORT_COLOR[disc])}
-                      />
-                    </span>
-                    <span className="text-sm font-medium text-[color:var(--color-fg)]">
-                      {meta.label}
-                    </span>
-                    <span className="text-xs text-[color:var(--color-fg-subtle)]">
-                      ×{t.count}
-                    </span>
+        {/* Detalle por disciplina con barra de progreso. Fase 4B: las cifras
+            de arriba cuentan (`CifraClave`) y las barras crecen de izquierda
+            a derecha la primera vez que se ven (`EntradaDeGrafica`). */}
+        <EntradaDeGrafica>
+          <ul className="flex flex-col divide-y divide-[color:var(--color-border-subtle)]">
+            {Array.from(byDiscipline.entries()).map(([disc, t]) => {
+              const meta = DISCIPLINE_META[disc];
+              const pct = Math.max(4, (t.distance_m / maxDistance) * 100);
+              return (
+                <li key={disc} className="flex flex-col gap-1.5 py-2.5">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <span
+                        className="flex size-6 items-center justify-center"
+                        aria-hidden
+                      >
+                        <SportIcon
+                          discipline={disc}
+                          className={cn("size-3.5", SPORT_COLOR[disc])}
+                        />
+                      </span>
+                      <span className="text-sm font-medium text-[color:var(--color-fg)]">
+                        {meta.label}
+                      </span>
+                      <span className="text-xs text-[color:var(--color-fg-subtle)]">
+                        ×{t.count}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2 text-xs text-[color:var(--color-fg-muted)]">
+                      <span className="font-medium text-[color:var(--color-fg)]">
+                        {formatDistance(t.distance_m, disc)}
+                      </span>
+                      <span className="text-[color:var(--color-border)]">·</span>
+                      <span>{formatDuration(t.time_s)}</span>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-2 text-xs text-[color:var(--color-fg-muted)]">
-                    <span className="font-medium text-[color:var(--color-fg)]">
-                      {formatDistance(t.distance_m, disc)}
-                    </span>
-                    <span className="text-[color:var(--color-border)]">·</span>
-                    <span>{formatDuration(t.time_s)}</span>
+                  {/* Barra horizontal proporcional. Mide CUÁNTA distancia, no a
+                      qué intensidad, así que va en el neutro de magnitud: la
+                      disciplina ya la dicen el icono y su color, y teñir la barra
+                      de disciplina hacía competir dos escalas en el mismo sitio. */}
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-[color:var(--color-surface-2)]">
+                    <div
+                      {...ENTRA.barraHorizontal}
+                      className="h-full rounded-full bg-data-bar transition-all duration-300"
+                      style={{ width: `${pct}%` }}
+                    />
                   </div>
-                </div>
-                {/* Barra horizontal proporcional. Mide CUÁNTA distancia, no a
-                    qué intensidad, así que va en el neutro de magnitud: la
-                    disciplina ya la dicen el icono y su color, y teñir la barra
-                    de disciplina hacía competir dos escalas en el mismo sitio. */}
-                <div className="h-1.5 w-full overflow-hidden rounded-full bg-[color:var(--color-surface-2)]">
-                  <div
-                    className="h-full rounded-full bg-data-bar transition-all duration-300"
-                    style={{ width: `${pct}%` }}
-                  />
-                </div>
-              </li>
-            );
-          })}
-        </ul>
+                </li>
+              );
+            })}
+          </ul>
+        </EntradaDeGrafica>
       </CardContent>
     </Card>
   );

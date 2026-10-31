@@ -280,7 +280,9 @@ function FilaDeUmbral({
     <label className="flex min-h-14 items-center gap-3 px-4 py-2.5">
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="text-[length:var(--fs-4)] font-medium text-[color:var(--color-fg)]">{etiqueta}</span>
-        <span className="truncate text-[length:var(--fs-2)] text-[color:var(--color-fg-muted)]">{deporte}</span>
+        {/* Dos líneas: «La más alta que has visto» son ~150 px y a 360 de
+            ventana quedan ~146 al lado del campo; cortada no se entiende. */}
+        <span className="line-clamp-2 text-[length:var(--fs-2)] text-[color:var(--color-fg-muted)]">{deporte}</span>
       </span>
       {/* El campo del handoff (`inputClassName`), con la unidad dentro a la
           derecha. Vacío, enseña «Añadir» y esconde la unidad: «— lpm» en gris

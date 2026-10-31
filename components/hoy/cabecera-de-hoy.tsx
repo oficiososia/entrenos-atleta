@@ -170,7 +170,7 @@ export function CabeceraDeHoy({
           <button
             ref={campana}
             type="button"
-            className={styles.campana}
+            className={`pulsable ${styles.campana}`}
             onClick={() => setLista(true)}
             aria-haspopup="dialog"
             aria-label={n > 0 ? `Avisos: ${n} pendiente${n === 1 ? "" : "s"}` : "Avisos"}
@@ -198,7 +198,7 @@ export function CabeceraDeHoy({
             <div className={styles.avisoAcciones}>
               <Link
                 href={c.accion.href}
-                className={styles.avisoPrincipal}
+                className={`pulsable ${styles.avisoPrincipal}`}
                 onClick={() => {
                   // Ir a hacerlo también cuenta como «visto»: si vuelve sin
                   // terminarlo, en 3 días se le recuerda.
@@ -208,7 +208,7 @@ export function CabeceraDeHoy({
               >
                 {c.accion.texto}
               </Link>
-              <button type="button" className={styles.avisoAhoraNo} onClick={ahoraNo}>
+              <button type="button" className={`pulsable ${styles.avisoAhoraNo}`} onClick={ahoraNo}>
                 Ahora no
               </button>
             </div>
@@ -227,7 +227,7 @@ export function CabeceraDeHoy({
               const a = CONTENIDO[id];
               return (
                 <li key={id}>
-                  <Link href={a.accion.href} className={styles.avisosFila} onClick={() => setLista(false)}>
+                  <Link href={a.accion.href} className={`pulsable pulsable-fila ${styles.avisosFila}`} onClick={() => setLista(false)}>
                     <a.icono className={styles.avisosFilaIcono} aria-hidden strokeWidth={1.75} />
                     <span className={styles.avisosFilaTexto}>
                       <span className={styles.avisosFilaTitulo}>{a.titulo}</span>

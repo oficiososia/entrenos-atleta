@@ -1,0 +1,54 @@
+/**
+ * El indicador de «tirar para recargar» (`tirar-para-recargar.tsx`). Fijo y
+ * apagado en reposo: el gesto le pone el sitio (`left`/`top`), lo baja con
+ * `translate` y lo enciende con `opacity` (solo compositor). Borde y
+ * superficie, sin sombra, como el resto de piezas flotantes de la casa.
+ */
+.indicador {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 15;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-fg-muted);
+  opacity: 0;
+  translate: -50% 0;
+  pointer-events: none;
+}
+
+/* Pasado el umbral: la flecha (ya girada) en tinta. */
+.indicador[data-listo] {
+  border-color: var(--color-fg-muted);
+  color: var(--color-fg);
+}
+
+.flecha,
+.giro {
+  grid-area: 1 / 1;
+}
+
+.flecha {
+  display: inline-flex;
+}
+
+.giro {
+  display: none;
+}
+
+.indicador[data-recargando] {
+  color: var(--color-fg);
+}
+
+.indicador[data-recargando] .flecha {
+  display: none;
+}
+
+.indicador[data-recargando] .giro {
+  display: block;
+}

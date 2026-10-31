@@ -34,7 +34,7 @@ export function CampoDolor({
           {lesiones.map((l, i) => (
             <label key={l.id} className={styles.dolorCell}>
               <input type="radio" name="dolor_lesion" value={l.id} defaultChecked={i === 0} className={styles.dolorInput} />
-              <span className={styles.dolorLesion}>{l.etiqueta}</span>
+              <span className={`pulsable ${styles.dolorLesion}`}>{l.etiqueta}</span>
             </label>
           ))}
         </div>
@@ -53,7 +53,7 @@ export function CampoDolor({
               className={styles.dolorInput}
               aria-label={`Dolor ${i}`}
             />
-            <span className={styles.dolor} aria-hidden>
+            <span className={`pulsable ${styles.dolor}`} aria-hidden>
               {i}
             </span>
           </label>

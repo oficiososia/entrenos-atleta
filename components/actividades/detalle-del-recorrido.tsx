@@ -8,6 +8,10 @@
  * (`mapa-del-recorrido.tsx`, lo pone la página). Por eso esto no pinta nada si
  * de la traza es lo único que hay (`hayDetalleDelRecorrido`).
  *
+ * En el móvil, parciales, vueltas y largos de más de 8 filas salen plegados
+ * (`PlegadoEnMovil`), y si una tabla no cabe de ancho scrollea ella sola con
+ * el «#» fijo (`FIJA`).
+ *
  * Tablas densas, cifras sin unidades dentro (la unidad, en la cabecera). Los
  * datos llegan ya calculados (`lib/actividades/detalle-queries.ts`); esto solo
  * pinta. Su gemelo en la app del entrenador es
@@ -23,12 +27,25 @@ import { ATRIBUCION_OPEN_METEO_ENLACE } from "@/lib/meteo/open-meteo";
 import { formatNumber, formatPaceValue } from "@/lib/format";
 import { formatTimePrecise as formatReloj } from "@/lib/actividades/format";
 import { cn } from "@/lib/utils";
+import { EntradaDeGrafica } from "@/components/ui/entra-en-pantalla";
+import { PlegadoEnMovil } from "@/components/ui/plegado-en-movil";
+import { ENTRA } from "@/lib/ui/entrada-en-pantalla";
 
 type Disciplina = "carrera" | "ciclismo" | "natacion" | string | null;
 
 const TH = "px-2 py-1.5 text-left text-[11px] font-medium uppercase tracking-wide text-[color:var(--color-fg-muted)] whitespace-nowrap";
 const TD = "px-2 py-1.5 text-[13px] whitespace-nowrap";
 const R = "text-right";
+/*
+ * La columna «#», fija al scrollear de lado: con FC, vatios, cadencia y
+ * desnivel, la tabla de vueltas pasa de los 326 px que hay en el móvil, y una
+ * fila de cifras sin su número no se sabe de qué vuelta es. Lleva el fondo de
+ * lo que tiene detrás (la cabecera, surface-2; el cuerpo, el de la página;
+ * la fila de descanso, surface-2) para tapar lo que pasa por debajo.
+ */
+const FIJA = "sticky left-0 z-[1]";
+const FIJA_CABECERA = cn(FIJA, "bg-[color:var(--color-surface-2)]");
+const FIJA_FILA = cn(FIJA, "bg-[color:var(--color-bg)]");
 
 function Seccion({ titulo, children, className }: { titulo: string; children: React.ReactNode; className?: string }) {
   return (
@@ -68,7 +85,7 @@ function TablaDeTramos({ tramos, disciplina, etiqueta, deVueltas }: { tramos: Tr
     <Tabla etiqueta={etiqueta}>
       <thead className="bg-[color:var(--color-surface-2)]">
         <tr className="border-b border-[color:var(--color-border)]">
-          <th className={TH}>#</th>
+          <th className={cn(TH, FIJA_CABECERA)}>#</th>
           <th className={cn(TH, R)}>km</th>
           {conTiempo && <th className={cn(TH, R)}>Tiempo</th>}
           <th className={cn(TH, R)}>{esCarrera ? "/km" : "km/h"}</th>
@@ -81,7 +98,7 @@ function TablaDeTramos({ tramos, disciplina, etiqueta, deVueltas }: { tramos: Tr
       <tbody>
         {tramos.map((t) => (
           <tr key={t.n} className="border-b border-[color:var(--color-border)] last:border-0">
-            <td className={cn(TD, "text-[color:var(--color-fg-muted)]")}>{t.n}</td>
+            <td className={cn(TD, FIJA_FILA, "text-[color:var(--color-fg-muted)]")}>{t.n}</td>
             <td className={cn(TD, R)}>{km(t.distancia_m)}</td>
             {conTiempo && <td className={cn(TD, R)}>{formatReloj(t.tiempo_s)}</td>}
             <td className={cn(TD, R)}>{esCarrera ? ritmoKm(t.velocidad_ms) : kmh(t.velocidad_ms)}</td>
@@ -103,7 +120,7 @@ function TablaDeLargos({ largos }: { largos: Largo[] }) {
     <Tabla etiqueta="Largos">
       <thead className="bg-[color:var(--color-surface-2)]">
         <tr className="border-b border-[color:var(--color-border)]">
-          <th className={TH}>#</th>
+          <th className={cn(TH, FIJA_CABECERA)}>#</th>
           {conEstilo && <th className={TH}>Estilo</th>}
           <th className={cn(TH, R)}>Tiempo</th>
           <th className={cn(TH, R)}>/100 m</th>
@@ -115,7 +132,7 @@ function TablaDeLargos({ largos }: { largos: Largo[] }) {
         {largos.map((l, i) =>
           l.descanso ? (
             <tr key={`d${i}`} className="border-b border-[color:var(--color-border)] bg-[color:var(--color-surface-2)] last:border-0">
-              <td className={cn(TD, "text-[color:var(--color-fg-muted)]")} colSpan={conEstilo ? 2 : 1}>
+              <td className={cn(TD, FIJA_CABECERA, "text-[color:var(--color-fg-muted)]")} colSpan={conEstilo ? 2 : 1}>
                 Descanso
               </td>
               <td className={cn(TD, R, "text-[color:var(--color-fg-muted)]")}>{formatReloj(l.tiempo_s)}</td>
@@ -123,7 +140,7 @@ function TablaDeLargos({ largos }: { largos: Largo[] }) {
             </tr>
           ) : (
             <tr key={`l${i}`} className="border-b border-[color:var(--color-border)] last:border-0">
-              <td className={cn(TD, "text-[color:var(--color-fg-muted)]")}>{l.n}</td>
+              <td className={cn(TD, FIJA_FILA, "text-[color:var(--color-fg-muted)]")}>{l.n}</td>
               {conEstilo && <td className={cn(TD, "font-sans")}>{l.estilo ?? "—"}</td>}
               <td className={cn(TD, R)}>{formatReloj(l.tiempo_s)}</td>
               <td className={cn(TD, R)}>{l.ritmo_100m_s != null ? formatPaceValue(l.ritmo_100m_s) : "—"}</td>
@@ -216,10 +233,17 @@ function Perfil({ perfil }: { perfil: PerfilDeAltitud }) {
           {perfil.max_m} m
         </span>
       </div>
-      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="h-28 w-full rounded-md border border-[color:var(--color-border)] bg-[color:var(--color-surface-2)]" role="img" aria-label="Perfil de altitud">
-        <path d={`${linea}L${W},${H}L0,${H}Z`} className="fill-[color:var(--color-brand-soft)]" />
-        <path d={linea} className="fill-none stroke-[color:var(--color-brand)]" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
-      </svg>
+      {/* Fase 4B: la primera vez que se ve, el perfil aparece con un fundido.
+          No se dibuja el trazo: con `non-scaling-stroke` Chromium no respeta
+          `pathLength` (ver `ENTRA`, `lib/ui/entrada-en-pantalla.ts`). */}
+      <EntradaDeGrafica>
+        <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="h-28 w-full rounded-md border border-[color:var(--color-border)] bg-[color:var(--color-surface-2)]" role="img" aria-label="Perfil de altitud">
+          <g {...ENTRA.area}>
+            <path d={`${linea}L${W},${H}L0,${H}Z`} className="fill-[color:var(--color-brand-soft)]" />
+            <path d={linea} className="fill-none stroke-[color:var(--color-brand)]" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
+          </g>
+        </svg>
+      </EntradaDeGrafica>
       <div className="mt-0.5 flex justify-between text-[11px] text-[color:var(--color-fg-muted)]">
         <span>0</span>
         <span>{km(total)} km</span>
@@ -298,17 +322,25 @@ export function DetalleDelRecorrido({ datos, disciplina }: { datos: DetalleCompl
         )}
         {detalle?.parciales && (
           <Seccion titulo={detalle.parciales.cada_m === 1000 ? "Parciales por km" : `Parciales cada ${detalle.parciales.cada_m / 1000} km`}>
-            <TablaDeTramos tramos={detalle.parciales.tramos} disciplina={disciplina} etiqueta="Parciales" />
+            <PlegadoEnMovil filas={detalle.parciales.tramos.length} cuantas={`${detalle.parciales.tramos.length} parciales`}>
+              <TablaDeTramos tramos={detalle.parciales.tramos} disciplina={disciplina} etiqueta="Parciales" />
+            </PlegadoEnMovil>
           </Seccion>
         )}
         {detalle?.vueltas && (
           <Seccion titulo={`Vueltas (${detalle.vueltas.length})`}>
-            <TablaDeTramos tramos={detalle.vueltas} disciplina={disciplina} etiqueta="Vueltas" deVueltas />
+            <PlegadoEnMovil filas={detalle.vueltas.length} cuantas={`${detalle.vueltas.length} vueltas`}>
+              <TablaDeTramos tramos={detalle.vueltas} disciplina={disciplina} etiqueta="Vueltas" deVueltas />
+            </PlegadoEnMovil>
           </Seccion>
         )}
         {detalle?.largos && (
           <Seccion titulo={`Largos (${detalle.largos.filter((l) => !l.descanso).length} × ${detalle.piscina_m ?? "?"} m)`}>
-            <TablaDeLargos largos={detalle.largos} />
+            {/* Las filas cuentan los descansos (son filas de la tabla); el
+                botón, solo los largos, como el título. */}
+            <PlegadoEnMovil filas={detalle.largos.length} cuantas={`${detalle.largos.filter((l) => !l.descanso).length} largos`}>
+              <TablaDeLargos largos={detalle.largos} />
+            </PlegadoEnMovil>
           </Seccion>
         )}
       </div>

@@ -27,6 +27,8 @@ import { leerIntegraciones } from "@/lib/integraciones/leer";
 import { ETIQUETA_ESTADO, estadoDeServicios } from "@/lib/integraciones/pasos";
 import { VERSION_APP } from "@/lib/pwa/version";
 import { cn } from "@/lib/utils";
+import { IR_AL_DETALLE, Pantalla } from "@/components/layout/transiciones";
+import { EntradaEscalonada } from "@/components/layout/entrada-escalonada";
 
 export const metadata: Metadata = {
   title: "Ajustes",
@@ -94,7 +96,8 @@ function Tarjeta({
   return (
     <Link
       href={href}
-      className="flex min-h-12 items-center gap-3 px-4 py-3 transition-colors duration-200 hover:bg-[color:var(--color-surface-2)]"
+      transitionTypes={IR_AL_DETALLE}
+      className="flex min-h-12 items-center gap-3 px-4 py-3 pulsable pulsable-fila hover:bg-[color:var(--color-surface-2)]"
     >
       <span className="shrink-0 text-[color:var(--color-fg-subtle)]">
         <Icono className="size-[18px]" aria-hidden />
@@ -226,8 +229,9 @@ function FilaDeAjustes({
   return (
     <Link
       href={href}
+      transitionTypes={IR_AL_DETALLE}
       data-tour={tour}
-      className="flex min-h-12 items-center gap-3 px-4 py-3 transition-colors duration-200 hover:bg-[color:var(--color-surface-2)]"
+      className="flex min-h-12 items-center gap-3 px-4 py-3 pulsable pulsable-fila hover:bg-[color:var(--color-surface-2)]"
     >
       <span className="shrink-0 text-[color:var(--color-fg-subtle)]">
         <Icono className="size-[18px]" aria-hidden />
@@ -292,102 +296,106 @@ export default async function AjustesPage() {
   ).length;
 
   return (
-    <Page>
-      <header className="mb-6">
-        <h1 className="text-[length:var(--fs-8)] font-bold leading-tight tracking-[-0.025em] text-[color:var(--color-fg)]">
-          Ajustes
-        </h1>
-        {/* 60ch (`--layout-measure-desc`): la frase más larga son 42
-            caracteres, pero el tope es barato y entra en `sm:`. */}
-        <p className="mt-1.5 text-[length:var(--fs-4)] text-[color:var(--color-fg-muted)] sm:max-w-[var(--layout-measure-desc)]">
-          {huecos === 0
-            ? "Tu entrenador lo tiene todo."
-            : huecos === 1
-              ? "Falta una cosa por decirle a tu entrenador."
-              : `Faltan ${huecos} cosas por decirle a tu entrenador.`}
-        </p>
-      </header>
+    <Pantalla entrada="escalonada">
+      <Page>
+        <EntradaEscalonada className="contents">
+          <header className="mb-6">
+            <h1 className="text-[length:var(--fs-8)] font-bold leading-tight tracking-[-0.025em] text-[color:var(--color-fg)]">
+              Ajustes
+            </h1>
+            {/* 60ch (`--layout-measure-desc`): la frase más larga son 42
+                caracteres, pero el tope es barato y entra en `sm:`. */}
+            <p className="mt-1.5 text-[length:var(--fs-4)] text-[color:var(--color-fg-muted)] sm:max-w-[var(--layout-measure-desc)]">
+              {huecos === 0
+                ? "Tu entrenador lo tiene todo."
+                : huecos === 1
+                  ? "Falta una cosa por decirle a tu entrenador."
+                  : `Faltan ${huecos} cosas por decirle a tu entrenador.`}
+            </p>
+          </header>
 
-      {/* TU PLAN — las tres fichas con estado que eran «Mi perfil». */}
-      <section aria-labelledby="ajustes-tu-plan">
-        <h2 id="ajustes-tu-plan" className={ROTULO}>
-          Tu plan
-        </h2>
-        <div data-tour="ajustes-plan" className={cn(LISTA, A_DOS_TERCIOS)}>
-          <Tarjeta
-            href="/ajustes/disponibilidad"
-            icono={iconoNexo("calendario")}
-            titulo="Disponibilidad"
-            estado={semana}
-          />
-          <Tarjeta href="/zonas" icono={Activity} titulo="Zonas y umbrales" estado={umbrales} />
-          <Tarjeta href="/objetivos" icono={Target} titulo="Objetivos" estado={objetivos} />
-        </div>
-      </section>
-
-      <section className="mt-8" aria-labelledby="ajustes-cuenta">
-        <h2 id="ajustes-cuenta" className={ROTULO}>
-          Cuenta
-        </h2>
-        <MainAside
-          aside={
-            /* Los avisos push. El `mt-3 sm:mt-2 lg:mt-0` devuelve los 24px de
-               separación en móvil y tablet (`<MainAside>` separa 12/16px) y se
-               apaga en escritorio, donde pasa a ser la segunda columna. */
-            <div className="mt-3 sm:mt-2 lg:mt-0">
-              <NotificationOptIn />
+          {/* TU PLAN — las tres fichas con estado que eran «Mi perfil». */}
+          <section aria-labelledby="ajustes-tu-plan">
+            <h2 id="ajustes-tu-plan" className={ROTULO}>
+              Tu plan
+            </h2>
+            <div data-tour="ajustes-plan" className={cn(LISTA, A_DOS_TERCIOS)}>
+              <Tarjeta
+                href="/ajustes/disponibilidad"
+                icono={iconoNexo("calendario")}
+                titulo="Disponibilidad"
+                estado={semana}
+              />
+              <Tarjeta href="/zonas" icono={Activity} titulo="Zonas y umbrales" estado={umbrales} />
+              <Tarjeta href="/objetivos" icono={Target} titulo="Objetivos" estado={objetivos} />
             </div>
-          }
-        >
-          {/* El filete va con `[&>*+*]:border-t` y no con `divide-y`: la fila
-              de «Descargar app» desaparece con la app instalada. */}
-          <div className={LISTA}>
-            <FilaDeAjustes
-              href="/donde-entrenar"
-              tour="ajustes-donde-entrenar"
-              icono={MapPin}
-              titulo="Dónde entrenar"
-              detalle="Rutas, tramos, piscinas y pistas"
-            />
-            <FilaDeAjustes
-              href="/integraciones"
-              tour="ajustes-integraciones"
-              icono={Plug}
-              titulo="Integraciones"
-              detalle={`Tu reloj · intervals.icu: ${ETIQUETA_ESTADO[estados.intervals].toLowerCase()}`}
-            />
-            {/* Justo antes de los avisos (lo siguiente en el orden de lectura
-                del móvil): en iOS los avisos push SOLO funcionan con la app
-                instalada. Si ya lo está, no se renderiza. */}
-            <DescargarApp variante="fila" />
-          </div>
-        </MainAside>
-      </section>
+          </section>
 
-      <section className="mt-6" aria-labelledby="ajustes-mas">
-        <h2 id="ajustes-mas" className={ROTULO}>
-          Más opciones
-        </h2>
-        <div className={cn(LISTA, A_DOS_TERCIOS)}>
-          <FilaDeAjustes href="/actividades" icono={Activity} titulo="Actividades" />
-          {/* Vuelve a abrir la bienvenida del primer día (components/bienvenida). */}
-          {TUTORIAL_ACTIVO ? <VerTutorial /> : null}
-          <form action={logoutAction}>
-            <button
-              type="submit"
-              className="flex min-h-12 w-full cursor-pointer items-center gap-3 px-4 py-3 text-left text-[length:var(--fs-4)] font-medium text-[color:var(--color-danger-text)] transition-colors hover:bg-[color:var(--color-surface-2)]"
+          <section className="mt-8" aria-labelledby="ajustes-cuenta">
+            <h2 id="ajustes-cuenta" className={ROTULO}>
+              Cuenta
+            </h2>
+            <MainAside
+              aside={
+                /* Los avisos push. El `mt-3 sm:mt-2 lg:mt-0` devuelve los 24px de
+                   separación en móvil y tablet (`<MainAside>` separa 12/16px) y se
+                   apaga en escritorio, donde pasa a ser la segunda columna. */
+                <div className="mt-3 sm:mt-2 lg:mt-0">
+                  <NotificationOptIn />
+                </div>
+              }
             >
-              <LogOut className="size-[18px] shrink-0" aria-hidden />
-              Cerrar sesión
-            </button>
-          </form>
-        </div>
-      </section>
+              {/* El filete va con `[&>*+*]:border-t` y no con `divide-y`: la fila
+                  de «Descargar app» desaparece con la app instalada. */}
+              <div className={LISTA}>
+                <FilaDeAjustes
+                  href="/donde-entrenar"
+                  tour="ajustes-donde-entrenar"
+                  icono={MapPin}
+                  titulo="Dónde entrenar"
+                  detalle="Rutas, tramos, piscinas y pistas"
+                />
+                <FilaDeAjustes
+                  href="/integraciones"
+                  tour="ajustes-integraciones"
+                  icono={Plug}
+                  titulo="Integraciones"
+                  detalle={`Tu reloj · intervals.icu: ${ETIQUETA_ESTADO[estados.intervals].toLowerCase()}`}
+                />
+                {/* Justo antes de los avisos (lo siguiente en el orden de lectura
+                    del móvil): en iOS los avisos push SOLO funcionan con la app
+                    instalada. Si ya lo está, no se renderiza. */}
+                <DescargarApp variante="fila" />
+              </div>
+            </MainAside>
+          </section>
 
-      {/* La versión desplegada (sha corto), para comprobar que se ha actualizado sola. */}
-      <p className="mt-8 text-center text-[length:var(--fs-1)] text-[color:var(--color-fg-subtle)]">
-        Versión {VERSION_APP}
-      </p>
-    </Page>
+          <section className="mt-6" aria-labelledby="ajustes-mas">
+            <h2 id="ajustes-mas" className={ROTULO}>
+              Más opciones
+            </h2>
+            <div className={cn(LISTA, A_DOS_TERCIOS)}>
+              <FilaDeAjustes href="/actividades" icono={Activity} titulo="Actividades" />
+              {/* Vuelve a abrir la bienvenida del primer día (components/bienvenida). */}
+              {TUTORIAL_ACTIVO ? <VerTutorial /> : null}
+              <form action={logoutAction}>
+                <button
+                  type="submit"
+                  className="flex min-h-12 w-full cursor-pointer items-center gap-3 px-4 py-3 text-left text-[length:var(--fs-4)] font-medium text-[color:var(--color-danger-text)] pulsable pulsable-fila hover:bg-[color:var(--color-surface-2)]"
+                >
+                  <LogOut className="size-[18px] shrink-0" aria-hidden />
+                  Cerrar sesión
+                </button>
+              </form>
+            </div>
+          </section>
+
+          {/* La versión desplegada (sha corto), para comprobar que se ha actualizado sola. */}
+          <p className="mt-8 text-center text-[length:var(--fs-1)] text-[color:var(--color-fg-subtle)]">
+            Versión {VERSION_APP}
+          </p>
+        </EntradaEscalonada>
+      </Page>
+    </Pantalla>
   );
 }

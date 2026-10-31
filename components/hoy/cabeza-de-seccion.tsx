@@ -22,7 +22,7 @@ export function CabezaDeSeccion({
         {sub && <span className={styles.sectionSub}>{sub}</span>}
       </h2>
       {enlace && (
-        <Link href={enlace.href} className={styles.sectionLink}>
+        <Link href={enlace.href} className={`pulsable ${styles.sectionLink}`}>
           {enlace.texto}
           <ChevronRight className="size-3.5" aria-hidden />
         </Link>
