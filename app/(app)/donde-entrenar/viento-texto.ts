@@ -1,3 +1,4 @@
+import { cardinalDe } from "@/lib/meteo/cardinal";
 import { componenteEnContraKmh, PARAMETROS_VIENTO_POR_DEFECTO, type VientoEnRuta } from "@/lib/rutas/viento";
 
 /**
@@ -10,27 +11,10 @@ import { componenteEnContraKmh, PARAMETROS_VIENTO_POR_DEFECTO, type VientoEnRuta
  * agente puede tocar — `lib/rutas/` está en manos de otro.
  */
 
-const CARDINALES = [
-  "norte",
-  "noreste",
-  "este",
-  "sureste",
-  "sur",
-  "suroeste",
-  "oeste",
-  "noroeste",
-] as const;
-
-/**
- * 234° → «suroeste». Redondea al más cercano de los 8 rumbos cardinales: para
- * una frase hablada («viento del suroeste») no hace falta más resolución, y
- * los 16 rumbos intermedios (OSO, SSO...) no son vocabulario común.
- */
-export function cardinalDe(direccionGrados: number): string {
-  const normalizado = ((direccionGrados % 360) + 360) % 360;
-  const indice = Math.round(normalizado / 45) % 8;
-  return CARDINALES[indice];
-}
+// `cardinalDe` vive en `lib/meteo/cardinal.ts`: la tarjeta del tiempo también
+// lo usa y `lib/` no puede importar de `app/`. Se reexporta para no mover a
+// quien ya lo importaba de aquí.
+export { cardinalDe };
 
 /**
  * Cuánto del viento tiene que ir de cara para poder DECIR que va de cara.

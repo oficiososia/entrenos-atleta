@@ -1,0 +1,189 @@
+/**
+ * La tarjeta del tiempo de la sesión (`tarjeta-del-tiempo.tsx`). El lenguaje
+ * es el de las tarjetas de «Hoy» (hoy.module.css): cabecera fuera de la caja
+ * (`.sectionHead`), caja de radio xl con borde de 1 px sobre `--color-surface`
+ * y filas densas. Colores y tiempos, solo de los tokens de `globals.css`; sin
+ * cifras tabulares (prohibidas desde el 28-oct).
+ */
+
+.cabeza {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+  padding: 0 2px;
+}
+
+.titulo {
+  margin: 0;
+  font-size: var(--fs-5);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--color-fg);
+}
+
+/** «Usar mi ubicación»: 44 px de diana aunque el texto sea de 12, sin empujar la cabecera. */
+.boton {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: var(--touch);
+  margin: -14px 0;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--fs-2);
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--color-fg-muted);
+  cursor: pointer;
+  transition: color var(--dur-fast) var(--ease-out);
+}
+
+.boton[aria-busy="true"] {
+  cursor: progress;
+  color: var(--color-fg-subtle);
+}
+
+@media (hover: hover) {
+  .boton:hover {
+    color: var(--color-fg);
+  }
+}
+
+.caja {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 0 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+}
+
+.resumen {
+  margin: 0;
+  padding: 0 14px;
+  font-size: var(--fs-4);
+  font-weight: 600;
+  color: var(--color-fg);
+}
+
+/**
+ * La tira por horas. Las celdas reparten el ancho cuando cabe (iPad) y, por
+ * debajo de 44 px cada una, la tira se desplaza en horizontal (móvil).
+ */
+.tira {
+  display: flex;
+  margin: 0;
+  padding: 0 10px;
+  list-style: none;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+
+.tira::-webkit-scrollbar {
+  display: none;
+}
+
+.hora {
+  display: flex;
+  flex: 1 0 44px;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 6px 0 7px;
+  border-radius: var(--radius-md);
+  scroll-snap-align: start;
+}
+
+/* La franja seca: un fondo verde muy suave. Lo seco se marca; la lluvia, en el %. */
+.hora[data-seca] {
+  background: color-mix(in oklab, var(--color-success) 12%, transparent);
+}
+
+/* Dos secas seguidas se leen como UN tramo: sin el radio entre ellas. */
+.hora[data-seca] + .hora[data-seca] {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.hora[data-seca]:has(+ .hora[data-seca]) {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.horaEtiqueta {
+  font-size: var(--fs-1);
+  color: var(--color-fg-subtle);
+}
+
+.icono {
+  width: 18px;
+  height: 18px;
+  color: var(--color-fg-muted);
+}
+
+.lluvia {
+  font-size: var(--fs-1);
+  color: var(--color-fg-subtle);
+}
+
+.hora[data-llueve] .lluvia,
+.hora[data-llueve] .icono {
+  font-weight: 600;
+  color: var(--color-info-text);
+}
+
+.temperatura {
+  font-size: var(--fs-2);
+  font-weight: 600;
+  color: var(--color-fg);
+}
+
+.viento {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0 14px;
+  font-size: var(--fs-3);
+  color: var(--color-fg-muted);
+}
+
+.pie {
+  margin: 0;
+  padding: 0 14px;
+  font-size: var(--fs-1);
+  color: var(--color-fg-subtle);
+}
+
+.pie a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.texto {
+  margin: 0;
+  padding: 0 14px;
+  font-size: var(--fs-4);
+  color: var(--color-fg-muted);
+}
+
+.texto a {
+  font-weight: 600;
+  color: var(--color-fg);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.esperando {
+  height: 168px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+}

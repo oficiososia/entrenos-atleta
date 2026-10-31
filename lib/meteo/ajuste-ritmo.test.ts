@@ -47,6 +47,9 @@ describe("ajustarRitmoCarrera", () => {
       radiacionDirectaWm2: null,
       radiacionDifusaWm2: null,
       nubosidadPct: null,
+      precipitacionMm: null,
+      probPrecipitacionPct: null,
+      codigoTiempo: null,
       capturadoEn: "2026-08-15T00:00:00.000Z",
       modelo: "test",
     };

@@ -3,6 +3,7 @@ import Link from "next/link";
 import {
   Activity,
   ChevronRight,
+  CloudSun,
   LogOut,
   MapPin,
   Plug,
@@ -27,6 +28,7 @@ import { leerIntegraciones } from "@/lib/integraciones/leer";
 import { ETIQUETA_ESTADO, estadoDeServicios } from "@/lib/integraciones/pasos";
 import { VERSION_APP } from "@/lib/pwa/version";
 import { cn } from "@/lib/utils";
+import { localidadGuardada } from "@/lib/meteo/localidad";
 import { IR_AL_DETALLE, Pantalla } from "@/components/layout/transiciones";
 import { EntradaEscalonada } from "@/components/layout/entrada-escalonada";
 
@@ -354,6 +356,13 @@ export default async function AjustesPage() {
                   icono={MapPin}
                   titulo="Dónde entrenar"
                   detalle="Rutas, tramos, piscinas y pistas"
+                />
+                {/* La localidad del tiempo de sus sesiones (components/meteo). */}
+                <FilaDeAjustes
+                  href="/ajustes/tiempo"
+                  icono={CloudSun}
+                  titulo="Tu localidad para el tiempo"
+                  detalle={localidadGuardada(athlete)?.nombre ?? "Sin guardar"}
                 />
                 <FilaDeAjustes
                   href="/integraciones"

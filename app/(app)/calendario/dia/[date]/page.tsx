@@ -19,6 +19,7 @@ import { hrefSemana, tituloDelDia } from "@/lib/athlete/vista-del-calendario";
 import { leerMiLesion, type MiLesionLeida } from "@/lib/lesiones/mi-lesion-queries";
 import { dolorPorSesion, lesionesParaElDolor, pideDolor } from "@/lib/lesiones/dolor-del-atleta";
 import { Pantalla, VOLVER } from "@/components/layout/transiciones";
+import { TiempoDeLaSesion } from "@/components/meteo/tiempo-de-la-sesion";
 
 /**
  * ── EL DÍA, EN EL EJE DE ANCHOS ───────────────────────────────────────────
@@ -166,6 +167,10 @@ export default async function DayPage({
                 </Deck>
               </section>
             )}
+
+            {/* El tiempo del día, si tiene algo por hacer al aire libre; nada si
+                no (components/meteo/tiempo-de-la-sesion.tsx). */}
+            <TiempoDeLaSesion fecha={date} sesiones={dayAssignments} />
 
             {loose.length > 0 && (
               <section>

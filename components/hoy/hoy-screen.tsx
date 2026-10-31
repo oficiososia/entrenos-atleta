@@ -127,8 +127,15 @@ export function HoyScreen({
   panel = {},
   dolor = null,
   lesionesDelDolor = [],
+  tiempo = null,
 }: {
   view: HoyView;
+  /**
+   * El tiempo del día en foco (`components/meteo/tiempo-de-la-sesion.tsx`),
+   * hecho en el servidor: la clave de Open-Meteo no sale de allí. `null` o
+   * nada cuando el día no tiene nada al aire libre.
+   */
+  tiempo?: React.ReactNode;
   /** Los accesos de la rejilla que llegan hechos del servidor. */
   accesos?: AccesosDelServidor;
   /** Las secciones del panel, hechas en el servidor. */
@@ -226,6 +233,10 @@ export function HoyScreen({
             esContinua={esSesionContinua(view.hero.structure)}
           />
         )}
+
+      {/* El tiempo del día en foco: justo debajo de la sesión, porque decide a
+          qué hora sale. */}
+      {tiempo}
 
       <Accesos>
         {/* La lesión primero y a todo el ancho: es lo que no puede hacer hoy. */}

@@ -35,6 +35,7 @@ import { DescargarApp } from "@/components/pwa/descargar-app";
 import { leerIntegraciones } from "@/lib/integraciones/leer";
 import { sinNingunaConexion } from "@/lib/integraciones/pasos";
 import { BannerDondeEntrenar } from "@/components/hoy/banner-donde-entrenar";
+import { TiempoDeLaSesion } from "@/components/meteo/tiempo-de-la-sesion";
 import { buildHoyView, fechaLarga } from "@/components/hoy/view-model";
 import { HoyScreen, type PanelDelServidor } from "@/components/hoy/hoy-screen";
 import { TuForma, TuProximaCarrera } from "@/components/hoy/panel";
@@ -231,6 +232,15 @@ async function HoyContent({ filterDate }: { filterDate: string | null }) {
             view={view}
             panel={panel}
             accesos={{ ...accesos, dondeEntrenar: await bannerDondeEntrenar(athlete.id, view, assignments) }}
+            // El tiempo del día en foco, si tiene algo por hacer al aire libre
+            // (components/meteo/tiempo-de-la-sesion.tsx). Se suspende solo:
+            // Open-Meteo no frena la sesión.
+            tiempo={
+              <TiempoDeLaSesion
+                fecha={view.focusIso}
+                sesiones={assignments.filter((a) => a.scheduled_date === view.focusIso)}
+              />
+            }
             dolor={lesion.estado === "ok" && pideDolor(lesion.tarjetas) ? dolorPorSesion(lesion.reportes) : null}
             lesionesDelDolor={lesion.estado === "ok" ? lesionesParaElDolor(lesion.tarjetas) : []}
           />
