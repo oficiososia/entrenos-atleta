@@ -89,13 +89,18 @@ export async function posicionDelTiempo(): Promise<PosicionDelTiempo | null> {
 /**
  * De dónde es el tiempo de la vista «El tiempo»: el sitio de `?sitio=` (un id
  * guardado, o `buscado`) si existe; si no, el de siempre (`posicionDelTiempo`).
+ * `buscado` llega explícito cuando la action que lo abre acaba de dejar su
+ * cookie (en la misma petición no se puede leer de vuelta).
  */
-export async function posicionParaLaVista(sitio: string | null): Promise<PosicionDelTiempo | null> {
+export async function posicionParaLaVista(
+  sitio: string | null,
+  buscado?: { nombre: string; lat: number; lon: number },
+): Promise<PosicionDelTiempo | null> {
   const { sitios } = await leerMisSitios();
   const principal = principalDe(sitios);
   if (!principal) return null;
   if (sitio === "buscado") {
-    const b = await sitioBuscado();
+    const b = buscado ?? (await sitioBuscado());
     if (b) return { ...b, sitio: textoDelSitio(b.nombre), origen: "buscado", id: null, principal };
   } else if (sitio) {
     const s = sitios.find((x) => x.id === sitio);

@@ -1,11 +1,8 @@
-import "server-only";
-
 import Link from "next/link";
 import { Wind } from "lucide-react";
 
-import { weekdayIndex } from "@/lib/athlete/agenda";
 import { etiquetaDelResumen, vientoCorto, type ResumenDelDia } from "@/lib/meteo/resumen-del-dia";
-import { DIA_LARGO, INICIALES } from "@/components/calendario/labels";
+import { etiquetasDelDia } from "@/lib/meteo/vista-del-dia";
 import { IR_AL_DETALLE } from "@/components/layout/transiciones";
 
 import { IconoDelTiempoVista } from "./icono-del-tiempo";
@@ -16,8 +13,10 @@ import styles from "./tiempo.module.css";
  * mínima, % de lluvia SOLO si llueve y el viento si es fuerte), con los días
  * de sesión al aire libre resaltados. UNA rejilla para «Próximos días» de
  * «Hoy» (`proximos-dias.tsx`) y para el selector de la vista completa
- * (`app/(app)/tiempo/[fecha]/page.tsx`, con el día `seleccionado`). Cada día
- * abre la vista completa en ese día. Las cifras, de `resumen-del-dia.ts`.
+ * (`vista-del-tiempo.tsx`, con el día `seleccionado`). Cada día es un enlace a
+ * la vista completa en ese día; en la propia vista, `alElegir` cambia el día
+ * en el cliente sin navegar (la URL la cambia quien elige). Las cifras, de
+ * `resumen-del-dia.ts`. Sin hooks: vale en servidor y en cliente.
  */
 export function DiasDelTiempo({
   dias,
@@ -25,6 +24,7 @@ export function DiasDelTiempo({
   conSesion,
   seleccionado = null,
   consulta = "",
+  alElegir,
 }: {
   dias: readonly ResumenDelDia[];
   hoy: string;
@@ -32,8 +32,10 @@ export function DiasDelTiempo({
   conSesion: ReadonlySet<string>;
   /** En la vista completa, el día que se está viendo. */
   seleccionado?: string | null;
-  /** Lo que se arrastra al cambiar de día en la vista completa (`?sitio=…`). */
+  /** Lo que se arrastra en el enlace de cada día en la vista completa (`?sitio=…`). */
   consulta?: string;
+  /** En la vista completa: cambiar de día sin navegar. */
+  alElegir?: (fecha: string) => void;
 }) {
   return (
     <ol className={styles.dias}>
@@ -45,6 +47,7 @@ export function DiasDelTiempo({
           conSesion={conSesion.has(r.fecha)}
           elegido={r.fecha === seleccionado}
           consulta={consulta}
+          alElegir={alElegir}
         />
       ))}
     </ol>
@@ -57,22 +60,34 @@ function DiaDelTiempo({
   conSesion,
   elegido,
   consulta,
+  alElegir,
 }: {
   r: ResumenDelDia;
   hoy: string;
   conSesion: boolean;
   elegido: boolean;
   consulta: string;
+  alElegir?: (fecha: string) => void;
 }) {
-  const i = weekdayIndex(r.fecha);
-  const numero = Number(r.fecha.slice(8, 10));
-  const nombre = `${r.fecha === hoy ? "Hoy, " : ""}${DIA_LARGO[i]} ${numero}`;
+  const e = etiquetasDelDia(r.fecha);
+  const nombre = `${r.fecha === hoy ? "Hoy, " : ""}${e.larga}`;
   return (
     <li className={styles.diaItem}>
       <Link
         href={`/tiempo/${r.fecha}${consulta}`}
-        transitionTypes={IR_AL_DETALLE}
+        transitionTypes={alElegir ? undefined : IR_AL_DETALLE}
+        prefetch={alElegir ? false : undefined}
         scroll={false}
+        onClick={
+          alElegir
+            ? (ev) => {
+                // Un clic normal cambia el día aquí; con modificadores, el enlace de siempre.
+                if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey || ev.button !== 0) return;
+                ev.preventDefault();
+                alElegir(r.fecha);
+              }
+            : undefined
+        }
         className={`pulsable ${styles.diaDelTiempo}`}
         data-sesion={conSesion || undefined}
         data-llueve={r.llueve || undefined}
@@ -81,7 +96,7 @@ function DiaDelTiempo({
         aria-label={`${etiquetaDelResumen(r, nombre)}${conSesion ? ", con sesión al aire libre" : ""}`}
       >
         <span className={styles.diaEtiqueta} aria-hidden>
-          {INICIALES[i]} {numero}
+          {e.corta}
         </span>
         <IconoDelTiempoVista icono={r.icono} className={styles.diaIcono} />
         <span className={styles.diaMax} aria-hidden>

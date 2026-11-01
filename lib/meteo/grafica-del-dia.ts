@@ -1,10 +1,13 @@
 /**
- * LA GRÁFICA DEL DÍA, YA MASTICADA — lo que pinta la gráfica de la vista
- * completa del tiempo (`components/meteo/grafica-del-tiempo.tsx`): las 24
+ * LAS HORAS DEL DÍA, YA MASTICADAS — lo que pintan la gráfica de la vista
+ * completa del tiempo desde 768 px (`components/meteo/grafica-del-tiempo.tsx`)
+ * y su tabla hora a hora del móvil (`components/meteo/horas-del-dia.tsx`): las 24
  * franjas del día (23 o 25 los días de cambio de hora) con su temperatura
  * (curva), su lluvia (barras de mm; el % en la lectura), su viento (flecha de
  * dirección y rachas), la noche sombreada, el amanecer y el atardecer, el
- * «ahora» si es hoy y las bandas de la mejor hora de cada sesión.
+ * «ahora» si es hoy y las bandas de la mejor hora de cada sesión. Cada hora
+ * lleva además lo que la pinta: si es seca, de noche, ya pasada, con viento
+ * fuerte (`VIENTO_RELEVANTE`) o dentro de una banda de la mejor hora.
  *
  * Todas las posiciones van en FRANJAS desde el inicio del día (3,5 = a mitad
  * de la cuarta), para que la gráfica las pase a su ancho. La pantalla solo
@@ -16,7 +19,7 @@ import { cardinalDe } from "./cardinal";
 import { horaEnMadrid, posicionEnLasFranjas, type LuzDelDia } from "./luz-del-dia";
 import type { MejorHora } from "./mejor-hora";
 import type { FranjaHoraria } from "./prevision-del-dia";
-import { iconoDe, type IconoDelTiempo } from "./tiempo-de-la-sesion";
+import { iconoDe, VIENTO_RELEVANTE, type IconoDelTiempo } from "./tiempo-de-la-sesion";
 import { esSeca } from "./ventanas-secas";
 
 /** La escala de la lluvia no baja de aquí (mm por hora): 0,3 mm no puede llenar la gráfica. */
@@ -30,13 +33,23 @@ export interface HoraDeLaGrafica {
   probLluviaPct: number | null;
   /** La franja no es seca (la regla de `ventanas-secas.ts`). */
   llueve: boolean;
+  /** La franja es seca (la raya fina de lo seco); sin dato, ni seca ni lluviosa. */
+  seca: boolean;
+  /** Su punto medio cae de noche (entre el atardecer y el amanecer). */
+  noche: boolean;
+  /** Hoy, la franja ya ha terminado. */
+  pasada: boolean;
   vientoKmh: number;
   rachaKmh: number | null;
   /** Hacia dónde VA el viento, en grados (la flecha): de donde viene + 180. */
   flechaGrados: number;
   /** «noroeste» (de dónde viene). */
   cardinal: string;
+  /** Pasa `VIENTO_RELEVANTE` (la media o la racha): se resalta. */
+  vientoFuerte: boolean;
   icono: IconoDelTiempo | null;
+  /** La franja cae en la banda de la mejor hora de alguna sesión (la primera que la cubra). */
+  banda: MejorHora["estado"] | null;
 }
 
 export interface GraficaDelDia {
@@ -64,22 +77,6 @@ export function graficaDelDia(
 ): GraficaDelDia | null {
   const n = franjas.length;
   if (n === 0) return null;
-
-  const horas = franjas.map(
-    (f): HoraDeLaGrafica => ({
-      clave: f.inicioUtc,
-      horaLocal: f.horaLocal,
-      temperaturaC: f.temperaturaC,
-      lluviaMm: f.lluviaMm,
-      probLluviaPct: f.probLluviaPct,
-      llueve: esSeca(f) === false,
-      vientoKmh: f.vientoKmh,
-      rachaKmh: f.rachaKmh,
-      flechaGrados: (f.vientoDirGrados + 180) % 360,
-      cardinal: cardinalDe(f.vientoDirGrados),
-      icono: iconoDe(f.codigoTiempo, f.deDia),
-    }),
-  );
 
   const marcasDeLuz: GraficaDelDia["marcasDeLuz"] = [];
   const noche: GraficaDelDia["noche"] = [];
@@ -112,6 +109,30 @@ export function graficaDelDia(
     if (desde != null && hasta != null) bandas.push({ desde, hasta, estado: m.estado, titulo: m.titulo });
   }
 
+  const ahora = ahoraIso ? posicionEnLasFranjas(ahoraIso, franjas) : null;
+  const cubre = (t: { desde: number; hasta: number }, i: number) => t.desde < i + 1 && t.hasta > i;
+  const horas = franjas.map((f, i): HoraDeLaGrafica => {
+    const seca = esSeca(f);
+    return {
+      clave: f.inicioUtc,
+      horaLocal: f.horaLocal,
+      temperaturaC: f.temperaturaC,
+      lluviaMm: f.lluviaMm,
+      probLluviaPct: f.probLluviaPct,
+      llueve: seca === false,
+      seca: seca === true,
+      noche: noche.some((t) => t.desde <= i + 0.5 && t.hasta >= i + 0.5),
+      pasada: ahora != null && i + 1 <= ahora,
+      vientoKmh: f.vientoKmh,
+      rachaKmh: f.rachaKmh,
+      flechaGrados: (f.vientoDirGrados + 180) % 360,
+      cardinal: cardinalDe(f.vientoDirGrados),
+      vientoFuerte: f.vientoKmh >= VIENTO_RELEVANTE.kmh || (f.rachaKmh ?? 0) >= VIENTO_RELEVANTE.rachaKmh,
+      icono: iconoDe(f.codigoTiempo, f.deDia),
+      banda: bandas.find((b) => cubre(b, i))?.estado ?? null,
+    };
+  });
+
   let iMin = 0;
   let iMax = 0;
   horas.forEach((h, i) => {
@@ -119,7 +140,6 @@ export function graficaDelDia(
     if (h.temperaturaC > horas[iMax].temperaturaC) iMax = i;
   });
   const lluvias = horas.map((h) => h.lluviaMm ?? 0);
-  const ahora = ahoraIso ? posicionEnLasFranjas(ahoraIso, franjas) : null;
 
   // La descripción: lo que se ve, en una frase por serie.
   const llueven = horas.filter((h) => h.llueve);

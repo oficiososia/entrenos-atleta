@@ -69,4 +69,19 @@ describe("graficaDelDia", () => {
     );
     expect(g.ahora).toBeCloseTo(12.5);
   });
+
+  it("cada hora sabe si es de noche, si ya pasó, si es seca, si sopla fuerte y si cae en la mejor hora", () => {
+    const franjas = dia((h) => (h === 14 ? { lluviaMm: 1.2, probLluviaPct: 60 } : h === 16 ? { vientoKmh: 22 } : {}));
+    const m = mejorHora(franjas, luz, null, { titulo: "Carrera · Rodaje", duracionS: 7200, esCarrera: true });
+    const g = graficaDelDia(franjas, luz, "2026-11-03T11:30:00.000Z", [m])!;
+    // Amanece a las 7:46: la de 7 a 8 (medio 7:30) es de noche; la de 8, de día; la de 18 (medio 18:30), de noche.
+    expect(g.horas.filter((h) => h.noche).map((h) => h.horaLocal)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 18, 19, 20, 21, 22, 23]);
+    // Ahora son las 12:30: han terminado de la 0 a la 11.
+    expect(g.horas.filter((h) => h.pasada)).toHaveLength(12);
+    expect(g.horas[14]).toMatchObject({ llueve: true, seca: false });
+    expect(g.horas[13]).toMatchObject({ llueve: false, seca: true });
+    expect(g.horas[16].vientoFuerte).toBe(true);
+    expect(g.horas[15].vientoFuerte).toBe(false);
+    expect(g.horas.filter((h) => h.banda === "buena").map((h) => h.horaLocal)).toEqual([8, 9]);
+  });
 });

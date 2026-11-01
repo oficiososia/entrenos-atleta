@@ -1,150 +1,125 @@
 /**
- * La gráfica del día de la vista completa del tiempo (`grafica-del-tiempo.tsx`).
- * Colores, solo de tokens: la temperatura en un único color cálido
- * (`--color-warning`), la lluvia en el azul de la tira por horas
- * (`--color-info`), la noche en la superficie más apagada (`--color-surface-2`).
- * Sin cifras tabulares (prohibidas desde el 28-oct).
+ * La gráfica del día desde 768 px (`grafica-del-tiempo.tsx`): una tabla con
+ * una columna por hora y la gráfica en medio. Colores, solo de tokens: la
+ * temperatura en un único color cálido (`--color-warning`), la lluvia en el
+ * azul de la tira (`--color-info`), la noche en la superficie más apagada
+ * (`--color-surface-2`), en TODA la columna. Sin cifras tabulares (prohibidas
+ * desde el 28-oct).
  */
 
 .grafica {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
   min-width: 0;
 }
 
-.leyenda {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  row-gap: 2px;
-  margin: 0 0 4px;
-  font-size: var(--fs-1);
+.tabla {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  font-size: var(--fs-2);
+  line-height: 1.2;
   color: var(--color-fg-muted);
 }
 
-.leyendaItem {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  margin-right: 8px;
+.colCabeza {
+  width: 58px;
+}
+
+.tabla th,
+.tabla td {
+  padding: 0;
+  text-align: center;
   white-space: nowrap;
+  font-weight: 400;
 }
 
-.leyendaTemp,
-.leyendaLluvia,
-.leyendaNoche,
-.leyendaBanda {
+/* La columna de los nombres de las filas: corta, a la izquierda, discreta. */
+.cabeza {
+  padding-right: 8px !important;
+  text-align: left !important;
+  font-size: var(--fs-1);
+  color: var(--color-fg-subtle);
+}
+
+.muestraTemp,
+.muestraLluvia {
   display: inline-block;
-  width: 12px;
+  width: 8px;
+  margin-right: 4px;
+  vertical-align: middle;
+  border-radius: 1px;
 }
 
-.leyendaTemp {
+.muestraTemp {
   height: 2px;
-  border-radius: 1px;
   background: var(--color-warning);
 }
 
-.leyendaLluvia {
+.muestraLluvia {
   height: 8px;
-  border-radius: 1px;
   background: var(--color-info);
 }
 
-.leyendaNoche {
-  height: 8px;
-  border-radius: 1px;
+/* Lo que marca la columna entera. */
+.tabla [data-noche] {
   background: var(--color-surface-2);
-  box-shadow: inset 0 0 0 1px var(--color-border);
 }
 
-.leyendaBanda {
-  height: 8px;
-  border-top: 2px solid var(--color-success);
-  background: color-mix(in oklab, var(--color-success) 14%, transparent);
+.tabla [data-banda="buena"] {
+  background: color-mix(in oklab, var(--color-success) 12%, var(--color-surface));
 }
 
-.leyendaBanda[data-estado="menos-mala"] {
-  border-top: 2px dashed var(--color-danger);
-  background: color-mix(in oklab, var(--color-danger) 10%, transparent);
+.tabla [data-banda="menos-mala"] {
+  background: color-mix(in oklab, var(--color-danger) 8%, var(--color-surface));
 }
 
-.leyendaIcono {
-  width: 12px;
-  height: 12px;
+.tabla [data-pasada] {
+  opacity: 0.45;
 }
 
-/* Las filas de HTML colocadas en porcentaje sobre el ancho de la gráfica. */
-.filaIconos,
-.filaHoras,
-.filaLuz,
-.filaViento {
-  position: relative;
-}
-
-.filaIconos {
-  height: 20px;
-}
-
-.filaHoras {
-  height: 14px;
+.filaHoras th {
+  padding: 6px 0 4px;
   font-size: var(--fs-1);
   color: var(--color-fg-subtle);
 }
 
-.filaLuz {
-  height: 16px;
-  font-size: var(--fs-1);
-  color: var(--color-fg-subtle);
+.filaHoras th[data-ahora] {
+  font-weight: 700;
+  color: var(--color-fg);
 }
 
-.filaViento {
-  height: 40px;
-  margin-top: 2px;
-  font-size: var(--fs-1);
-  color: var(--color-fg-muted);
+.ahoraEtiqueta {
+  display: inline-block;
+  font-size: 10px;
+  letter-spacing: -0.01em;
 }
 
-.colocado {
-  position: absolute;
-  top: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  transform: translateX(-50%);
-  line-height: 1.2;
-  white-space: nowrap;
-}
-
-.filaLuz .colocado {
-  flex-direction: row;
-  gap: 2px;
+.filaCielo td {
+  padding: 2px 0;
 }
 
 .icono {
-  width: 18px;
-  height: 18px;
+  display: block;
+  width: 20px;
+  height: 20px;
+  margin: 0 auto;
   color: var(--color-fg-muted);
 }
 
-.luzIcono {
-  width: 12px;
-  height: 12px;
-}
-
-.flecha {
-  width: 13px;
-  height: 13px;
-  color: var(--color-fg-muted);
-}
-
-.vientoMedia {
+.filaTemp td {
+  padding: 4px 0 2px;
+  font-size: var(--fs-3);
   font-weight: 600;
   color: var(--color-fg);
 }
 
-.vientoRacha {
-  color: var(--color-fg-subtle);
+.filaTemp td[data-extremo] {
+  font-weight: 800;
+}
+
+.filaGrafica th,
+.celdaGrafica {
+  padding: 0;
 }
 
 .marco {
@@ -157,15 +132,20 @@
 
 .svg {
   width: 100%;
-  height: 150px;
+  height: 120px;
 }
 
 .noche {
   fill: var(--color-surface-2);
 }
 
+.pasado {
+  fill: var(--color-surface);
+  opacity: 0.55;
+}
+
 .banda rect {
-  fill: color-mix(in oklab, var(--color-success) 14%, transparent);
+  fill: color-mix(in oklab, var(--color-success) 12%, transparent);
 }
 
 .banda line {
@@ -175,7 +155,7 @@
 
 /* La menos mala (no hay hora seca con luz): en el color de peligro y discontinua, para que no se lea como buena. */
 .banda[data-estado="menos-mala"] rect {
-  fill: color-mix(in oklab, var(--color-danger) 10%, transparent);
+  fill: color-mix(in oklab, var(--color-danger) 8%, transparent);
 }
 
 .banda[data-estado="menos-mala"] line {
@@ -189,7 +169,7 @@
 }
 
 .lluvia {
-  fill: color-mix(in oklab, var(--color-info) 55%, transparent);
+  fill: color-mix(in oklab, var(--color-info) 45%, transparent);
 }
 
 .lluvia[data-llueve] {
@@ -215,17 +195,43 @@
   stroke-linecap: round;
 }
 
-.cifra {
-  position: absolute;
-  transform: translate(-50%, 5px);
-  font-size: var(--fs-2);
-  font-weight: 700;
-  line-height: 1;
-  white-space: nowrap;
-  color: var(--color-fg);
-  pointer-events: none;
+.filaLluvia td {
+  height: 20px;
+  font-size: var(--fs-1);
 }
 
-.cifra[data-arriba] {
-  transform: translate(-50%, calc(-100% - 5px));
+.filaLluvia td[data-llueve] {
+  font-weight: 700;
+  color: var(--color-info-text);
+}
+
+.filaViento td {
+  padding: 6px 0 0;
+  border-top: 1px solid var(--color-border-subtle);
+  font-weight: 600;
+  color: var(--color-fg-muted);
+}
+
+.filaViento th {
+  padding-top: 6px;
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.filaViento td[data-fuerte],
+.filaRacha td[data-fuerte] {
+  font-weight: 700;
+  color: var(--color-fg);
+}
+
+.flecha {
+  display: block;
+  width: 13px;
+  height: 13px;
+  margin: 0 auto 1px;
+}
+
+.filaRacha td {
+  padding: 1px 0 6px;
+  font-size: var(--fs-1);
+  color: var(--color-fg-subtle);
 }

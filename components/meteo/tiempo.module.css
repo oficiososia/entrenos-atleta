@@ -459,138 +459,11 @@
   color: var(--color-fg-subtle);
 }
 
-/* ─────────────────────────────────────  La vista completa (app/(app)/tiempo/[fecha]) */
-
-.vista {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  max-width: 880px;
-}
+/* ─────────────────────────────────────  La vista completa (vista-del-tiempo.module.css tiene el resto) */
 
 /* El día que se está viendo en el selector: el borde en tinta. */
 .diaDelTiempo[data-elegido] {
   box-shadow: inset 0 0 0 1.5px var(--color-fg);
-}
-
-.vistaDia {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.vistaCabeza {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 2px 12px;
-  padding: 0 2px;
-}
-
-.vistaResumen {
-  margin: 0;
-  font-size: var(--fs-4);
-  font-weight: 600;
-  color: var(--color-fg);
-}
-
-.cajaGrafica {
-  padding: 12px 12px 8px;
-}
-
-.mejores {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin: 0;
-  padding: 0 2px;
-  list-style: none;
-}
-
-.mejor {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: var(--fs-4);
-  color: var(--color-fg);
-}
-
-.mejorMarca {
-  width: 12px;
-  height: 8px;
-  flex: none;
-  border-top: 2px solid var(--color-success);
-  background: color-mix(in oklab, var(--color-success) 14%, transparent);
-}
-
-.mejor[data-estado="menos-mala"] .mejorMarca {
-  border-top: 2px dashed var(--color-danger);
-  background: color-mix(in oklab, var(--color-danger) 10%, transparent);
-}
-
-.mejor[data-estado="sin-hueco"] {
-  color: var(--color-fg-muted);
-}
-
-.mejor[data-estado="sin-hueco"] .mejorMarca {
-  border-top-color: var(--color-border);
-  background: none;
-}
-
-.calor {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 10px 12px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-xl);
-  background: var(--color-surface);
-}
-
-.calorTitulo {
-  margin: 0;
-  font-size: var(--fs-3);
-  font-weight: 600;
-  color: var(--color-fg);
-}
-
-.calorHoras {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(40px, 1fr));
-  gap: 2px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.calorHora {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 4px 0;
-  border-radius: var(--radius-sm);
-  font-size: var(--fs-2);
-  color: var(--color-fg-muted);
-}
-
-.calorHora[data-aviso] {
-  font-weight: 700;
-  color: var(--color-warning-text);
-  background: color-mix(in oklab, var(--color-warning) 14%, transparent);
-}
-
-.calorNota {
-  margin: 0;
-  font-size: var(--fs-1);
-  color: var(--color-fg-subtle);
-}
-
-.esperandoVista {
-  height: 460px;
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-xl);
-  background: var(--color-surface);
 }
 
 /* ─────────────────────────  Los estados que no son el tiempo (aviso-del-tiempo.tsx) */
@@ -679,7 +552,7 @@
   align-items: center;
   gap: 5px;
   min-height: var(--touch);
-  padding: 0 14px;
+  padding: 0 13px;
   border: 1px solid var(--color-border);
   border-radius: 999px;
   background: var(--color-surface);
@@ -725,21 +598,101 @@
   padding: 0;
 }
 
+@media (min-width: 768px) {
+  .chipsDias {
+    max-width: 560px;
+  }
+}
+
 .chipEstrella {
   width: 14px;
   height: 14px;
   flex: none;
 }
 
-/* La tabla que se está pidiendo de nuevo: atenuada, sin saltar. */
-.cargando {
-  opacity: 0.55;
+/* Solo el icono (buscar): cuadrada, del alto táctil. */
+.chipIcono {
+  justify-content: center;
+  width: var(--touch);
+  padding: 0;
+}
+
+/* Buscar y Comparar: herramientas, no sitios; sin borde hasta que se tocan. */
+.chipSuave {
+  border-color: transparent;
+  background: var(--color-surface-2);
+  color: var(--color-fg-muted);
+}
+
+/* Las acciones del sitio que se está viendo (guardar, principal, quitar), junto a su nombre. */
+.accionesDelSitio {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  margin: -8px -8px 0 0;
+}
+
+.accion {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: var(--touch);
+  min-height: var(--touch);
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  font: inherit;
+  font-size: var(--fs-3);
+  font-weight: 600;
+  color: var(--color-fg-muted);
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+.accion:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+@media (hover: hover) {
+  .accion:not(:disabled):hover {
+    background: var(--color-surface-2);
+    color: var(--color-fg);
+  }
+}
+
+.accionIcono {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+/* ─────────────────────────────────────  Comparar una ruta (comparador.tsx) */
+
+.compara {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 1000px;
+}
+
+.comparaAviso {
+  margin: 0;
+  font-size: var(--fs-4);
+  font-weight: 600;
+  color: var(--color-fg);
+}
+
+.comparaTabla {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
   transition: opacity var(--dur-base) var(--ease-out);
 }
 
-/* Las acciones del sitio que se está viendo (guardar, principal, quitar, comparar). */
-.accionesDelSitio {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+/* La tabla que se está pidiendo de nuevo: atenuada, sin saltar. */
+.cargando {
+  opacity: 0.55;
 }

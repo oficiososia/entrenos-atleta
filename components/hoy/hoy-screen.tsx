@@ -223,9 +223,9 @@ export function HoyScreen({
           sea hoy) y solo si queda por hacer. Se queda EN LÍNEA y no como
           acceso: sale solo los días de calor y cambia el ritmo de la sesión
           de hoy. `paceTargetSKm` ya viene `null` si la disciplina no es
-          carrera o si la sesión no tiene distancia planificada. El propio
-          `AjusteCalorBanner` pide el permiso de ubicación y no pinta nada si
-          no lo hay, si el día está fresco, o si algo falla. */}
+          carrera o si la sesión no tiene distancia planificada. El sitio es
+          el mismo del tiempo de «Hoy» (nunca pide el permiso de ubicación);
+          no pinta nada sin sitio, si el día está fresco o si algo falla. */}
       {view.hero &&
         !view.hero.done &&
         view.focusIsToday &&

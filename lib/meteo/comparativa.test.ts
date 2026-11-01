@@ -44,17 +44,19 @@ describe("comparativa", () => {
       null,
     );
     const i14 = c.columnas.findIndex((x) => x.hora === "14");
-    expect(c.filas[0].celdas[i14]).toMatchObject({ lluvia: null, seca: true, llueve: false });
-    expect(c.filas[1].celdas[i14]).toMatchObject({ lluvia: "70 %", seca: false, llueve: true, icono: "lluvia" });
-    expect(c.filas[1].celdas[i14]!.etiqueta).toBe("Navacerrada, 14:00: lluvia 70 %");
+    expect(c.filas[0].celdas[i14]).toMatchObject({ lluviaPct: null, lluviaMm: null, seca: true, llueve: false, temperatura: "12°" });
+    expect(c.filas[1].celdas[i14]).toMatchObject({ lluviaPct: "70 %", lluviaMm: "1,2 mm", seca: false, llueve: true, icono: "lluvia" });
+    expect(c.filas[1].celdas[i14]!.etiqueta).toBe("Navacerrada, 14:00: 12 grados, lluvia 70 %, 1,2 mm");
     expect(c.filas[1].resumen).toBe("Seco de 6 a 14 y de 17 a 22");
+    expect(c.filas[0].corto).toEqual({ tipo: "seco", texto: "Seco" });
+    expect(c.filas[1].corto).toEqual({ tipo: "llueve", texto: "Llueve 14–17" });
   });
 
   it("el viento solo cuando es relevante, con flecha hacia donde va", () => {
     const c = comparativa([{ nombre: "Puerto", franjas: dia((h) => (h === 12 ? { vientoKmh: 24, rachaKmh: 41, vientoDirGrados: 315 } : {})) }], null);
     const i12 = c.columnas.findIndex((x) => x.hora === "12");
     expect(c.filas[0].celdas[i12]!.viento).toEqual({ kmh: 24, rachaKmh: 41, flechaGrados: 135 });
-    expect(c.filas[0].celdas[i12]!.etiqueta).toBe("Puerto, 12:00: seco, viento del noroeste 24 km/h, rachas de 41");
+    expect(c.filas[0].celdas[i12]!.etiqueta).toBe("Puerto, 12:00: 12 grados, seco, viento del noroeste 24 km/h, rachas de 41");
     expect(c.filas[0].celdas[i12 + 1]!.viento).toBeNull();
   });
 
@@ -92,5 +94,17 @@ describe("comparativa", () => {
     const i9 = c.columnas.findIndex((x) => x.hora === "09");
     expect(c.filas[1].celdas[i9]!.llueve).toBe(true);
     expect(c.filas[0].celdas[i9]!.llueve).toBe(false);
+  });
+
+  it("el resumen corto: todo el día, a ratos", () => {
+    const c = comparativa(
+      [
+        { nombre: "A", franjas: dia(() => ({ probLluviaPct: 80, lluviaMm: 2 })) },
+        { nombre: "B", franjas: dia((h) => (h === 8 || h === 15 ? { probLluviaPct: 80, lluviaMm: 2 } : {})) },
+        { nombre: "C", franjas: dia((h) => (h >= 20 ? { probLluviaPct: 80, lluviaMm: 2 } : {})) },
+      ],
+      null,
+    );
+    expect(c.filas.map((f) => f.corto.texto)).toEqual(["Llueve", "A ratos", "Llueve 20–22"]);
   });
 });

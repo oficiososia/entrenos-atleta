@@ -1,11 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
-import { X } from "lucide-react";
+import { Check, X } from "lucide-react";
 
 import { MAX_COMPARADOS, MIN_COMPARADOS, type Comparativa } from "@/lib/meteo/comparativa";
-import { DIA_LARGO, INICIALES } from "@/components/calendario/labels";
+import { etiquetasDelDia } from "@/lib/meteo/vista-del-dia";
 import { cn } from "@/lib/utils";
 
 import { TiempoSinCargar } from "./aviso-del-tiempo";
@@ -32,13 +31,6 @@ export interface SitioComparable {
   guardado: boolean;
 }
 
-/** «L 2», «Lunes 2». */
-function etiquetasDelDia(fecha: string) {
-  const i = (new Date(`${fecha}T00:00:00Z`).getUTCDay() + 6) % 7;
-  const n = Number(fecha.slice(8, 10));
-  return { corta: `${INICIALES[i]} ${n}`, larga: `${DIA_LARGO[i]} ${n}` };
-}
-
 export function Comparador({
   guardados,
   fechas,
@@ -55,7 +47,6 @@ export function Comparador({
   inicial: { estado: "ok"; comparativa: Comparativa } | { estado: "error" } | null;
   atribucion: string;
 }) {
-  const router = useRouter();
   const [fecha, setFecha] = useState(fechaInicial);
   const [seleccion, setSeleccion] = useState<SitioComparable[]>([...seleccionInicial]);
   const [tabla, setTabla] = useState(inicial);
@@ -77,8 +68,9 @@ export function Comparador({
 
   const elegirDia = (f: string) => {
     setFecha(f);
-    // El día sí va en la URL (no lleva nada privado): atrás y recargar lo respetan.
-    router.replace(`/tiempo/comparar/${f}`, { scroll: false });
+    // El día sí va en la URL (no lleva nada privado) y recargar lo respeta; sin
+    // navegar: la tabla la pide la action, no la página.
+    window.history.replaceState(null, "", `/tiempo/comparar/${f}`);
   };
 
   const alternar = (s: SitioComparable) =>
@@ -94,7 +86,7 @@ export function Comparador({
   const buscados = seleccion.filter((s) => !s.guardado);
 
   return (
-    <div className={styles.vista}>
+    <div className={styles.compara}>
       <nav className={styles.chipsDias} aria-label="Día">
         {fechas.map((f) => {
           const e = etiquetasDelDia(f);
@@ -126,6 +118,7 @@ export function Comparador({
                 disabled={!dentro && lleno}
                 onClick={() => alternar(s)}
               >
+                {dentro && <Check className="size-3.5" aria-hidden />}
                 {s.nombre}
               </button>
             );
@@ -155,11 +148,11 @@ export function Comparador({
       </section>
 
       {seleccion.length < MIN_COMPARADOS ? (
-        <p className={styles.vistaResumen}>Elige al menos {MIN_COMPARADOS} sitios</p>
+        <p className={styles.comparaAviso}>Elige al menos {MIN_COMPARADOS} sitios</p>
       ) : tabla?.estado === "error" ? (
         <TiempoSinCargar />
       ) : tabla ? (
-        <div className={cn(styles.vistaDia, cargando && styles.cargando)} aria-busy={cargando || undefined}>
+        <div className={cn(styles.comparaTabla, cargando && styles.cargando)} aria-busy={cargando || undefined}>
           <TablaComparativa c={tabla.comparativa} titulo={`Comparativa del ${etiquetasDelDia(fecha).larga}`} />
           <PieDelTiempo sitio={seleccion.map((s) => s.nombre).join(" · ")} atribucion={atribucion} />
         </div>

@@ -1,0 +1,581 @@
+/**
+ * La vista «El tiempo» (`vista-del-tiempo.tsx`) y sus horas en el móvil
+ * (`horas-del-dia.tsx`). El lenguaje es el de las tarjetas de «Hoy»: caja de
+ * radio xl con borde de 1 px sobre `--color-surface`, filas densas y cifras
+ * con peso. Colores y tiempos, solo de los tokens de `globals.css`: la
+ * temperatura en el cálido (`--color-warning`), la lluvia en el azul de la tira
+ * (`--color-info`), lo seco en `--color-success`. Sin cifras tabulares
+ * (prohibidas desde el 28-oct).
+ *
+ * El corte de 768 px: por debajo, las horas a lo alto (la tabla); por encima,
+ * la gráfica con una columna por hora.
+ */
+
+.vista {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 1000px;
+}
+
+.contenido {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  transition: opacity var(--dur-base) var(--ease-out);
+}
+
+/* El sitio que se está pidiendo: lo de ahora, atenuado, sin saltar. */
+.cargando {
+  opacity: 0.5;
+}
+
+.error {
+  margin: 0;
+  font-size: var(--fs-3);
+  color: var(--color-danger-text);
+}
+
+.caja {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+  /* `clip` y no `hidden`: redondea sin crear un contenedor de desplazamiento (la cabecera pegada de la tabla). */
+  overflow: clip;
+}
+
+nav.caja {
+  padding: 8px 0;
+}
+
+.cajaGrafica {
+  padding: 6px 10px 4px 8px;
+}
+
+.soloAncho {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .soloMovil {
+    display: none;
+  }
+
+  .soloAncho {
+    display: block;
+  }
+}
+
+/* ───────────────────────────────────────────────  La cabecera del día */
+
+.dia {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 14px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+}
+
+.diaCabeza {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.diaNombres {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.diaSitio {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  font-size: var(--fs-2);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-fg-subtle);
+}
+
+.diaEstrella {
+  width: 12px;
+  height: 12px;
+  flex: none;
+  fill: currentColor;
+}
+
+.diaTitulo {
+  margin: 0;
+  font-size: var(--fs-5);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: var(--color-fg);
+}
+
+.diaCuerpo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.diaIcono {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  color: var(--color-fg-muted);
+}
+
+.diaCuerpo[data-llueve] .diaIcono {
+  color: var(--color-info-text);
+}
+
+.diaGrande {
+  margin: 0;
+  font-size: 44px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.035em;
+  color: var(--color-fg);
+}
+
+.diaDatos {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.diaExtremos {
+  margin: 0;
+  font-size: var(--fs-4);
+  line-height: 1.2;
+  color: var(--color-fg-subtle);
+}
+
+.diaMax {
+  font-weight: 700;
+  color: var(--color-fg);
+}
+
+.diaMin {
+  color: var(--color-fg-subtle);
+}
+
+.diaLectura {
+  margin: 0;
+  font-size: var(--fs-4);
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--color-fg);
+}
+
+.diaHechos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 0;
+  padding: 10px 0 0;
+  border-top: 1px solid var(--color-border-subtle);
+  list-style: none;
+  font-size: var(--fs-3);
+  color: var(--color-fg-muted);
+}
+
+.diaHechos li {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.diaHechos li[data-llueve] {
+  font-weight: 600;
+  color: var(--color-info-text);
+}
+
+.hechoIcono {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+
+.hechoSuave {
+  color: var(--color-fg-subtle);
+}
+
+/* ───────────────────────────────────────────────  La mejor hora */
+
+.mejores {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0 2px;
+  list-style: none;
+}
+
+.mejor {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--fs-4);
+  font-weight: 500;
+  color: var(--color-fg);
+}
+
+.mejorMarca {
+  width: 12px;
+  height: 8px;
+  flex: none;
+  border-top: 2px solid var(--color-success);
+  background: color-mix(in oklab, var(--color-success) 14%, transparent);
+}
+
+.mejor[data-estado="menos-mala"] .mejorMarca {
+  border-top: 2px dashed var(--color-danger);
+  background: color-mix(in oklab, var(--color-danger) 10%, transparent);
+}
+
+.mejor[data-estado="sin-hueco"] {
+  color: var(--color-fg-muted);
+}
+
+.mejor[data-estado="sin-hueco"] .mejorMarca {
+  border-top-color: var(--color-border);
+  background: none;
+}
+
+/* ───────────────────────────────────────────────  Las horas en el móvil (horas-del-dia.tsx) */
+
+.horas {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+}
+
+.colHora {
+  width: 62px;
+}
+
+.colCielo {
+  width: 32px;
+}
+
+.colLluvia {
+  width: 82px;
+}
+
+.colViento {
+  width: 76px;
+}
+
+.horas thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 9px 0 7px;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
+  font-size: var(--fs-1);
+  font-weight: 500;
+  text-align: left;
+  white-space: nowrap;
+  color: var(--color-fg-subtle);
+}
+
+.horas thead th:first-child {
+  padding-left: 14px;
+}
+
+.horas tbody tr {
+  height: 46px;
+}
+
+.horas tbody th,
+.horas tbody td {
+  padding: 0;
+  vertical-align: middle;
+  /* El filete entre horas sin ocupar sitio: la curva cruza de fila en fila sin cortes. */
+  box-shadow: inset 0 1px 0 var(--color-border-subtle);
+}
+
+.horas tbody tr:first-child > * {
+  box-shadow: none;
+}
+
+.horas tbody tr[data-noche] > * {
+  background: var(--color-surface-2);
+}
+
+.horas tbody tr[data-banda="buena"] > * {
+  background: color-mix(in oklab, var(--color-success) 11%, var(--color-surface));
+}
+
+.horas tbody tr[data-banda="menos-mala"] > * {
+  background: color-mix(in oklab, var(--color-danger) 7%, var(--color-surface));
+}
+
+.horaCelda {
+  padding-left: 14px !important;
+  text-align: left;
+  font-weight: 400;
+}
+
+/* Lo seco: la raya fina verde a la izquierda, continua entre horas secas seguidas (como la tira). */
+.horas tbody tr[data-seca] .horaCelda {
+  box-shadow:
+    inset 3px 0 0 var(--color-success),
+    inset 0 1px 0 var(--color-border-subtle);
+}
+
+.horas tbody tr[data-seca]:first-child .horaCelda {
+  box-shadow: inset 3px 0 0 var(--color-success);
+}
+
+.horaNumero {
+  display: block;
+  font-size: var(--fs-4);
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--color-fg);
+}
+
+.horas tbody tr[data-ahora] .horaNumero {
+  font-size: var(--fs-3);
+  font-weight: 700;
+}
+
+.horaLuz {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: var(--fs-1);
+  line-height: 1.2;
+  white-space: nowrap;
+  color: var(--color-fg-subtle);
+}
+
+.horaLuz svg {
+  width: 11px;
+  height: 11px;
+  flex: none;
+}
+
+.cieloCelda {
+  text-align: left;
+}
+
+.cieloIcono {
+  display: block;
+  width: 22px;
+  height: 22px;
+  color: var(--color-fg-muted);
+}
+
+.horas tbody tr[data-llueve] .cieloIcono {
+  color: var(--color-info-text);
+}
+
+.tempCaja {
+  display: flex;
+  align-items: stretch;
+  height: 46px;
+}
+
+.tempValor {
+  display: flex;
+  align-items: center;
+  width: 38px;
+  flex: none;
+  font-size: var(--fs-5);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--color-fg);
+}
+
+.tempCurva {
+  position: relative;
+  flex: 1;
+  margin-right: 6px;
+}
+
+.tempCurva svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.tempCurva path {
+  fill: none;
+  stroke: var(--color-warning);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.tempPunto {
+  position: absolute;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: var(--color-warning);
+  box-shadow: 0 0 0 2px var(--color-surface);
+}
+
+.lluviaCelda {
+  padding-right: 6px !important;
+}
+
+.lluviaCaja {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 34px;
+  padding-left: 6px;
+}
+
+.lluviaBarra {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 0;
+  border-radius: var(--radius-sm);
+  background: color-mix(in oklab, var(--color-info) 22%, transparent);
+}
+
+.lluviaMm,
+.lluviaPct {
+  position: relative;
+  white-space: nowrap;
+  color: var(--color-info-text);
+}
+
+.lluviaMm {
+  font-size: var(--fs-3);
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.lluviaPct {
+  font-size: var(--fs-2);
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.lluviaMm + .lluviaPct {
+  font-size: var(--fs-1);
+  font-weight: 500;
+}
+
+.vientoCaja {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.vientoFlecha {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  align-self: center;
+  color: var(--color-fg-muted);
+}
+
+.vientoMedia {
+  font-size: var(--fs-4);
+  font-weight: 600;
+  color: var(--color-fg-muted);
+}
+
+.vientoRacha {
+  font-size: var(--fs-2);
+  color: var(--color-fg-subtle);
+}
+
+.vientoCelda[data-fuerte] .vientoMedia,
+.vientoCelda[data-fuerte] .vientoFlecha {
+  font-weight: 700;
+  color: var(--color-fg);
+}
+
+.vientoCelda[data-fuerte] .vientoRacha {
+  font-weight: 600;
+  color: var(--color-fg-muted);
+}
+
+/* ───────────────────────────────────────────────  El calor para correr */
+
+.calor {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+}
+
+.calorTitulo {
+  margin: 0;
+  font-size: var(--fs-3);
+  font-weight: 600;
+  color: var(--color-fg);
+}
+
+.calorHoras {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(40px, 1fr));
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.calorHora {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 4px 0;
+  border-radius: var(--radius-sm);
+  font-size: var(--fs-2);
+  color: var(--color-fg-muted);
+}
+
+.calorHora[data-aviso] {
+  font-weight: 700;
+  color: var(--color-warning-text);
+  background: color-mix(in oklab, var(--color-warning) 14%, transparent);
+}
+
+.calorEtiqueta {
+  font-size: var(--fs-1);
+  color: var(--color-fg-subtle);
+}
+
+.calorNota {
+  margin: 0;
+  font-size: var(--fs-1);
+  color: var(--color-fg-subtle);
+}
+
+.esperando {
+  height: 520px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+}

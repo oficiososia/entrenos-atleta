@@ -10,11 +10,13 @@ import { redondearCoordenada } from "@/lib/meteo/open-meteo";
 import { escribirPunto } from "@/lib/meteo/posicion-del-dispositivo";
 import { COOKIE_SITIO_BUSCADO, VIDA_BUSCADO_S } from "@/lib/meteo/posicion-del-tiempo";
 import { MAX_SITIOS } from "@/lib/meteo/sitios";
+import { leerLaVistaDelTiempo, type VistaCompletaDelTiempo } from "@/lib/meteo/vista-del-tiempo";
 import { createClient } from "@/lib/supabase/server";
 
 /**
  * LOS SITIOS DEL TIEMPO: buscarlos, guardarlos (hasta `MAX_SITIOS`), elegir el
- * principal, quitarlos y ordenarlos; y ver uno buscado sin guardarlo. Las usan
+ * principal, quitarlos y ordenarlos; y abrir uno en «El tiempo» (guardado o
+ * buscado sin guardar) sin salir de la pantalla (`abrirSitio`). Las usan
  * la vista «El tiempo» (`app/(app)/tiempo/`), Ajustes (`/ajustes/tiempo`) y la
  * invitación (`invitacion-al-tiempo.tsx`). Vivían en
  * `app/(app)/ajustes/tiempo/actions.ts` cuando solo había una localidad.
@@ -137,21 +139,35 @@ export async function reordenarSitios(entrada: unknown): Promise<ResultadoCambio
   return cambio(() => supabase.rpc("weather_place_reorder", { p_ids: p.data.ids }));
 }
 
+const Abrir = z.union([
+  z.object({ sitio: z.string().uuid().nullable() }),
+  z.object({ buscado: Guardar }),
+]);
+
 /**
- * Ver en «El tiempo» un sitio BUSCADO sin guardarlo: su nombre y sus
- * coordenadas (a 2 decimales) en una cookie `httpOnly` de unas horas que lee
- * `posicionParaLaVista` con `?sitio=buscado`. La URL no lleva coordenadas.
+ * Cambiar de sitio en «El tiempo» sin salir de la pantalla: devuelve la vista
+ * entera de ese sitio (`leerLaVistaDelTiempo`, los siete días) y el cliente
+ * cambia la URL a `?sitio=<id>` sin navegar. `{ sitio: null }` = el de siempre.
+ *
+ * Un sitio BUSCADO y no guardado viaja en el CUERPO (nombre y coordenadas, a 2
+ * decimales) y se deja además en una cookie `httpOnly` de unas horas que lee
+ * `posicionParaLaVista` con `?sitio=buscado`, para que recargar lo respete. La
+ * URL no lleva coordenadas.
  */
-export async function verSitioBuscado(entrada: unknown): Promise<boolean> {
+export async function abrirSitio(entrada: unknown): Promise<VistaCompletaDelTiempo | null> {
   await requireAthlete();
-  const p = Guardar.safeParse(entrada);
-  if (!p.success) return false;
-  (await cookies()).set(COOKIE_SITIO_BUSCADO, JSON.stringify({ n: p.data.nombre, p: escribirPunto(p.data) }), {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    path: "/",
-    maxAge: VIDA_BUSCADO_S,
-  });
-  return true;
+  const p = Abrir.safeParse(entrada);
+  if (!p.success) return null;
+  if ("buscado" in p.data) {
+    const b = { nombre: p.data.buscado.nombre, lat: redondearCoordenada(p.data.buscado.lat), lon: redondearCoordenada(p.data.buscado.lon) };
+    (await cookies()).set(COOKIE_SITIO_BUSCADO, JSON.stringify({ n: b.nombre, p: escribirPunto(b) }), {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+      maxAge: VIDA_BUSCADO_S,
+    });
+    return leerLaVistaDelTiempo("buscado", b);
+  }
+  return leerLaVistaDelTiempo(p.data.sitio);
 }

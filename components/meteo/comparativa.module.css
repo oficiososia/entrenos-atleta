@@ -1,51 +1,233 @@
 /**
- * La tabla comparativa de una ruta (`tabla-comparativa.tsx`) con el lenguaje
- * de la tira por horas (`tiempo.module.css`): la raya fina de lo seco arriba
- * de la celda, el azul de la lluvia, la caja de radio xl. Sin cifras
- * tabulares (prohibidas desde el 28-oct).
+ * La tabla comparativa de una ruta (`tabla-comparativa.tsx`), en sus dos
+ * formas, con el lenguaje de la tira por horas: la raya fina de lo seco, el
+ * azul de la lluvia, la caja de radio xl. Por debajo de 768 px, horas a lo alto
+ * y sitios en columnas; desde 768, al revés. Sin cifras tabulares (prohibidas
+ * desde el 28-oct).
  */
 
-/** La caja: se desplaza en horizontal DENTRO de ella a 390 px; la columna de nombres queda fija. */
 .marco {
-  overflow-x: auto;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-xl);
   background: var(--color-surface);
+  /* `clip`: redondea sin crear un contenedor de desplazamiento (la cabecera pegada del móvil). */
+  overflow: clip;
+}
+
+/* Si a algún ancho intermedio no cupiera, se desplaza DENTRO de su caja, nunca la página. */
+.marcoAncho {
+  overflow-x: auto;
   scrollbar-width: thin;
 }
 
-.tabla {
+.soloAncho {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .soloMovil {
+    display: none;
+  }
+
+  .soloAncho {
+    display: block;
+  }
+}
+
+.vertical,
+.horizontal {
   width: 100%;
-  min-width: calc(104px + var(--columnas) * 36px);
   border-collapse: separate;
   border-spacing: 0;
   table-layout: fixed;
 }
 
-.esquina,
-.sitio {
-  position: sticky;
-  left: 0;
-  z-index: 1;
-  width: 104px;
-  background: var(--color-surface);
-  box-shadow: 1px 0 0 var(--color-border-subtle);
+/* ───────────────────────────────────────────  Móvil: horas a lo alto */
+
+.colHora {
+  width: 36px;
 }
 
-.hora {
-  padding: 8px 0 4px;
+.esquinaVertical,
+.sitioArriba {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.sitioArriba {
+  padding: 10px 3px 8px 6px;
+  text-align: left;
+  vertical-align: bottom;
+}
+
+.sitioArriba + .sitioArriba {
+  box-shadow: inset 1px 0 0 var(--color-border-subtle);
+}
+
+/* El nombre, en dos líneas como mucho y partido solo entre palabras: «Santiago de / Compostela». */
+.sitioArriba .sitioNombre,
+.sitioIzquierda .sitioNombre {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  line-height: 1.2;
+}
+
+.sitioArriba .sitioNombre {
+  font-size: var(--fs-2);
+  letter-spacing: -0.02em;
+}
+
+/* Con cuatro columnas a 390 px, un punto menos: «Navacerrada» entera. */
+.vertical[data-estrecha] .sitioArriba .sitioNombre {
   font-size: var(--fs-1);
-  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+
+/* Una palabra que no cabe ni sola en la columna: elipsis en su línea, nunca partida. */
+.sitioArriba .sitioNombre {
+  text-overflow: ellipsis;
+}
+
+/* El resumen corto: la raya fina de su color (verde lo seco, azul la lluvia) y una o dos palabras. */
+.sitioCorto {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 3px;
+  font-size: var(--fs-1);
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--color-fg-muted);
+}
+
+.sitioCorto::before {
+  content: "";
+  width: 3px;
+  height: 11px;
+  flex: none;
+  border-radius: 1px;
+  background: var(--color-border);
+}
+
+.sitioCorto[data-tipo="seco"]::before {
+  background: var(--color-success);
+}
+
+.sitioCorto[data-tipo="llueve"],
+.sitioCorto[data-tipo="a-ratos"] {
+  color: var(--color-info-text);
+}
+
+.sitioCorto[data-tipo="llueve"]::before,
+.sitioCorto[data-tipo="a-ratos"]::before {
+  background: var(--color-info);
+}
+
+.horaIzquierda {
+  padding: 0 0 0 10px;
+  font-size: var(--fs-3);
+  font-weight: 600;
+  text-align: left;
+  vertical-align: middle;
+  color: var(--color-fg);
+  box-shadow: inset 0 1px 0 var(--color-border-subtle);
+}
+
+.vertical tbody tr:first-child .horaIzquierda {
+  box-shadow: none;
+}
+
+.vertical .celda {
+  padding: 7px 2px 7px 8px;
+  text-align: left;
+  vertical-align: middle;
+  box-shadow:
+    inset 1px 0 0 var(--color-border-subtle),
+    inset 0 1px 0 var(--color-border-subtle);
+}
+
+.vertical tbody tr:first-child .celda {
+  box-shadow: inset 1px 0 0 var(--color-border-subtle);
+}
+
+/* Lo seco: la raya fina verde a la izquierda de la celda, continua entre horas secas seguidas. */
+.vertical .celda[data-seca] {
+  box-shadow:
+    inset 3px 0 0 var(--color-success),
+    inset 0 1px 0 var(--color-border-subtle);
+}
+
+.vertical tbody tr:first-child .celda[data-seca] {
+  box-shadow: inset 3px 0 0 var(--color-success);
+}
+
+/* ───────────────────────────────────────────  Ancho: sitios en filas */
+
+.horizontal {
+  min-width: calc(112px + var(--columnas) * 34px);
+}
+
+.esquina,
+.sitioIzquierda {
+  width: 112px;
+}
+
+.horaArriba {
+  padding: 8px 0 6px;
+  font-size: var(--fs-1);
+  font-weight: 500;
   text-align: center;
   color: var(--color-fg-subtle);
 }
 
-.sitio {
+.sitioIzquierda {
   padding: 8px 8px 8px 12px;
   text-align: left;
   vertical-align: middle;
   border-top: 1px solid var(--color-border-subtle);
 }
+
+.horizontal .celda {
+  padding: 7px 0;
+  text-align: center;
+  vertical-align: top;
+  border-top: 1px solid var(--color-border-subtle);
+  /* La raya de lo seco: fina, arriba, continua entre secas seguidas (como la tira). */
+  box-shadow: inset 0 3px 0 transparent;
+}
+
+.horizontal .celda[data-seca] {
+  box-shadow: inset 0 3px 0 var(--color-success);
+}
+
+.horizontal .cielo {
+  flex-direction: column;
+  gap: 3px;
+}
+
+.horizontal .lluvia {
+  align-items: center;
+}
+
+/* En la columna estrecha de una hora, la racha debajo de la media. */
+.horizontal .viento {
+  flex-wrap: wrap;
+  justify-content: center;
+  row-gap: 0;
+}
+
+.horizontal .racha {
+  flex-basis: 100%;
+  text-align: center;
+}
+
+/* ───────────────────────────────────────────  Lo común */
 
 .sitioNombre {
   display: block;
@@ -59,63 +241,82 @@
 
 .sitioResumen {
   display: block;
-  margin-top: 1px;
+  margin-top: 2px;
   font-size: var(--fs-1);
   font-weight: 400;
   line-height: 1.25;
   color: var(--color-fg-muted);
 }
 
-.celda {
-  padding: 6px 0 6px;
-  text-align: center;
-  vertical-align: top;
-  border-top: 1px solid var(--color-border-subtle);
-  /* La raya de lo seco: fina, arriba, continua entre secas seguidas (como la tira). */
-  box-shadow: inset 0 3px 0 transparent;
+.celda[data-llueve] {
+  background: color-mix(in oklab, var(--color-info) 9%, var(--color-surface));
 }
 
-.celda[data-seca] {
-  box-shadow: inset 0 3px 0 var(--color-success);
+.cielo {
+  display: flex;
+  align-items: center;
+  gap: 5px;
 }
 
 .icono {
-  display: block;
-  width: 18px;
-  height: 18px;
-  margin: 2px auto 2px;
+  width: 20px;
+  height: 20px;
+  flex: none;
   color: var(--color-fg-muted);
 }
 
-.lluvia {
-  display: block;
-  min-height: 1.3em;
-  font-size: var(--fs-1);
-  color: var(--color-fg-subtle);
-}
-
-.celda[data-llueve] .lluvia,
 .celda[data-llueve] .icono {
-  font-weight: 600;
   color: var(--color-info-text);
 }
 
-.celda[data-llueve] {
-  background: color-mix(in oklab, var(--color-info) 8%, transparent);
+.temperatura {
+  font-size: var(--fs-4);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--color-fg);
+}
+
+.lluvia {
+  display: flex;
+  flex-direction: column;
+  margin-top: 4px;
+  line-height: 1.2;
+  color: var(--color-info-text);
+}
+
+/* Las líneas reservadas guardan su alto aunque estén vacías (filas regulares). */
+.lluviaPct {
+  min-height: 1.2em;
+  font-size: var(--fs-2);
+  font-weight: 700;
+}
+
+.lluviaMm {
+  min-height: 1.2em;
+  font-size: var(--fs-1);
+  font-weight: 500;
+  white-space: nowrap;
 }
 
 .viento {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 1px;
-  min-height: 1.3em;
-  font-size: var(--fs-1);
+  gap: 3px;
+  min-height: 1.25em;
+  margin-top: 4px;
+  font-size: var(--fs-2);
+  font-weight: 600;
   white-space: nowrap;
-  color: var(--color-fg-muted);
+  color: var(--color-fg);
+}
+
+.racha {
+  font-weight: 400;
+  color: var(--color-fg-subtle);
 }
 
 .flecha {
-  width: 11px;
-  height: 11px;
+  width: 12px;
+  height: 12px;
   flex: none;
 }

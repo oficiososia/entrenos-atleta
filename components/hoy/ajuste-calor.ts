@@ -6,8 +6,8 @@ import type { AthleteAssignment } from "@/lib/athlete/queries";
 /**
  * Ajuste de ritmo por calor para la sesión en foco de «Hoy» — MÓDULO PURO
  * (sin red, sin fecha, sin BD): la decisión de PEDIR el dato meteorológico y
- * la de LEER el permiso de ubicación viven en `ajuste-calor-actions.ts` y
- * `ajuste-calor-banner.tsx`. Aquí solo se decide, con datos ya en la mano,
+ * la de DÓNDE (el sitio del tiempo de «Hoy») viven en `ajuste-calor-actions.ts`;
+ * el pintado, en `ajuste-calor-banner.tsx`. Aquí solo se decide, con datos ya en la mano,
  * QUÉ enseñar — o si no hay nada que enseñar.
  *
  * NO reescribe `lib/meteo/ajuste-ritmo.ts`: lo llama. Ese fichero ya explica
