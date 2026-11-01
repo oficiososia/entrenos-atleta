@@ -13,6 +13,7 @@ import {
 } from "@/lib/athlete/panel-de-hoy";
 import { formatNumber } from "@/lib/format";
 import { COMPLIANCE_SWATCH } from "@/components/calendario/compliance";
+import { DIA_LARGO, INICIALES } from "@/components/calendario/labels";
 import { SelectorSegmentado } from "@/components/ui/selector-segmentado";
 import { CifraAnimada } from "@/components/ui/cifra-animada";
 
@@ -43,8 +44,6 @@ const OPCIONES = [
   { id: "tss", etiqueta: "TSS" },
 ] as const satisfies ReadonlyArray<{ id: MedidaDelPanel; etiqueta: string }>;
 
-const LETRA = ["L", "M", "X", "J", "V", "S", "D"];
-const DIA_LARGO = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
 
 /** Cómo se lee cada medida: la cifra y su unidad. */
 const FORMATO: Record<
@@ -205,7 +204,7 @@ export function EstaSemana({ semana, rango }: { semana: SemanaDelPanel; rango: s
                       )}
                     </span>
                     <span className={styles.barraLetra} aria-hidden>
-                      {LETRA[i]}
+                      {INICIALES[i]}
                     </span>
                   </Link>
                 </li>

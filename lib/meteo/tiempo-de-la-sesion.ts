@@ -88,14 +88,38 @@ export function iconoDe(codigo: number | null, deDia: boolean | null): IconoDelT
   return "nubes";
 }
 
-/** «Viento del oeste, 22 km/h, rachas de 41» o `null` si no es relevante. */
-export function textoDelViento(franjas: readonly FranjaHoraria[]): string | null {
+export interface VientoDelDia {
+  /** El de la franja más fuerte, km/h. */
+  kmh: number;
+  /** La racha más fuerte de las franjas; `null` si no llega al umbral. */
+  rachaKmh: number | null;
+  /** De dónde viene (el de la franja más fuerte). */
+  dirGrados: number;
+}
+
+/**
+ * El viento de unas franjas si es relevante (`VIENTO_RELEVANTE`): el de la
+ * franja más fuerte y la racha mayor. `null` si no lo es. Lo usan la tarjeta
+ * por horas (`textoDelViento`) y el resumen por días (`resumen-del-dia.ts`).
+ */
+export function vientoRelevante(franjas: readonly FranjaHoraria[]): VientoDelDia | null {
   if (franjas.length === 0) return null;
   const masFuerte = franjas.reduce((a, b) => (b.vientoKmh > a.vientoKmh ? b : a));
   const racha = Math.max(...franjas.map((f) => f.rachaKmh ?? 0));
   if (masFuerte.vientoKmh < VIENTO_RELEVANTE.kmh && racha < VIENTO_RELEVANTE.rachaKmh) return null;
-  const base = `Viento del ${cardinalDe(masFuerte.vientoDirGrados)}, ${Math.round(masFuerte.vientoKmh)} km/h`;
-  return racha >= VIENTO_RELEVANTE.rachaKmh ? `${base}, rachas de ${Math.round(racha)}` : base;
+  return {
+    kmh: masFuerte.vientoKmh,
+    rachaKmh: racha >= VIENTO_RELEVANTE.rachaKmh ? racha : null,
+    dirGrados: masFuerte.vientoDirGrados,
+  };
+}
+
+/** «Viento del oeste, 22 km/h, rachas de 41» o `null` si no es relevante. */
+export function textoDelViento(franjas: readonly FranjaHoraria[]): string | null {
+  const v = vientoRelevante(franjas);
+  if (!v) return null;
+  const base = `Viento del ${cardinalDe(v.dirGrados)}, ${Math.round(v.kmh)} km/h`;
+  return v.rachaKmh != null ? `${base}, rachas de ${Math.round(v.rachaKmh)}` : base;
 }
 
 export function vistaDelTiempo(

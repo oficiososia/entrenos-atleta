@@ -7,6 +7,7 @@ import {
 } from "@/lib/athlete/semana-del-calendario";
 
 import { EnviarAlReloj } from "@/components/intervals-icu/enviar-al-reloj";
+import type { ResumenDelDia } from "@/lib/meteo/resumen-del-dia";
 
 import { DISCIPLINE_LABEL, Dia, fechaCorta } from "./dias";
 import { WEEKDAYS } from "./labels";
@@ -167,12 +168,15 @@ export function VistaSemana({
   days,
   todayIso,
   resumen,
+  tiempo = {},
 }: {
   /** Las siete fechas ISO de la semana, de lunes a domingo. */
   dias: string[];
   days: ReadonlyMap<string, CalendarDay>;
   todayIso: string;
   resumen: ResumenDeLaSemana;
+  /** El tiempo de los días que caen en la previsión (`components/meteo/tiempo-de-la-semana.tsx`). */
+  tiempo?: Readonly<Record<string, ResumenDelDia>>;
 }) {
   const enCurso = dias[0] <= todayIso && todayIso <= dias[6];
   return (
@@ -191,6 +195,7 @@ export function VistaSemana({
             weekday={WEEKDAYS[i]}
             day={days.get(date)}
             isToday={date === todayIso}
+            tiempo={tiempo[date] ?? null}
           />
         ))}
       </ol>

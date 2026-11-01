@@ -104,6 +104,8 @@ export interface PanelDelServidor {
   forma?: React.ReactNode;
   /** «Tu próxima carrera». */
   carrera?: React.ReactNode;
+  /** «Próximos días»: el tiempo de hoy y los seis siguientes (`components/meteo/proximos-dias.tsx`). */
+  proximos?: React.ReactNode;
 }
 
 /**
@@ -251,6 +253,7 @@ export function HoyScreen({
       </Accesos>
 
       {panel.semana}
+      {panel.proximos}
     </EntradaEscalonada>
   );
 

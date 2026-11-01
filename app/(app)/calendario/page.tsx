@@ -33,6 +33,7 @@ import { CalendarLoadError } from "@/components/calendario/calendar-load-error";
 import { fechaCorta, rangoCorto } from "@/components/calendario/dias";
 import { Mes } from "@/components/calendario/mes";
 import { VistaSemana } from "@/components/calendario/vista-semana";
+import { leerTiempoDeLaSemana, PieDelTiempoDeLaSemana } from "@/components/meteo/tiempo-de-la-semana";
 import { MONTH_NAMES, pad2 } from "@/components/calendario/labels";
 import { EmptyState } from "@/components/ui/empty-state";
 import { LecturaFallida } from "@/components/ui/lectura-fallida";
@@ -268,12 +269,12 @@ async function PantallaSemana({ lunes, todayIso }: { lunes: string; todayIso: st
   const dias = diasDeLaSemana(lunes);
   const domingo = dias[6];
   const mes = mesDeLaSemana(lunes);
-  const { data, failure, forma } = await leerRango(
-    Number(lunes.slice(0, 4)),
-    Number(lunes.slice(5, 7)),
-    { first: lunes, last: domingo },
-    todayIso,
-  );
+  // El tiempo, en paralelo con la semana: Open-Meteo no frena el calendario y
+  // su fallo no lo rompe (`leerTiempoDeLaSemana` nunca lanza).
+  const [{ data, failure, forma }, tiempo] = await Promise.all([
+    leerRango(Number(lunes.slice(0, 4)), Number(lunes.slice(5, 7)), { first: lunes, last: domingo }, todayIso),
+    leerTiempoDeLaSemana(dias),
+  ]);
   const resumen = data ? resumenDeLaSemana(dias, data.days, todayIso, forma) : null;
   const anterior = sumarDias(lunes, -7);
   const siguiente = sumarDias(lunes, 7);
@@ -311,7 +312,14 @@ async function PantallaSemana({ lunes, todayIso }: { lunes: string; todayIso: st
             />
           ) : (
             <>
-              <VistaSemana dias={dias} days={data.days} todayIso={todayIso} resumen={resumen} />
+              <VistaSemana
+                dias={dias}
+                days={data.days}
+                todayIso={todayIso}
+                resumen={resumen}
+                tiempo={tiempo.estado === "ok" ? tiempo.porDia : undefined}
+              />
+              <PieDelTiempoDeLaSemana t={tiempo} />
               {!hayAlgo(data, (d) => d >= lunes && d <= domingo) && (
                 <div className={styles.note}>
                   <PlanVacio periodo="esta semana" ultimoDia={domingo} year={mes.year} saltoA="semana" />

@@ -2,25 +2,12 @@
 
 import { useId, useState, useTransition } from "react";
 import Link from "next/link";
-import {
-  Cloud,
-  CloudDrizzle,
-  CloudFog,
-  CloudLightning,
-  CloudMoon,
-  CloudRain,
-  CloudSnow,
-  CloudSun,
-  LocateFixed,
-  Moon,
-  Sun,
-  Wind,
-  type LucideIcon,
-} from "lucide-react";
+import { LocateFixed, Wind } from "lucide-react";
 import { toast } from "sonner";
 
-import type { IconoDelTiempo, VistaDelTiempo } from "@/lib/meteo/tiempo-de-la-sesion";
+import type { VistaDelTiempo } from "@/lib/meteo/tiempo-de-la-sesion";
 
+import { IconoDelTiempoVista } from "./icono-del-tiempo";
 import { tiempoDondeEstoy } from "./tiempo-actions";
 import styles from "./tiempo.module.css";
 
@@ -39,19 +26,6 @@ import styles from "./tiempo.module.css";
  * texto de `ATRIBUCION_OPEN_METEO_ENLACE`, que llega del servidor por prop:
  * `open-meteo.ts` es `server-only` y no se importa aquí.
  */
-
-const ICONO: Record<IconoDelTiempo, LucideIcon> = {
-  sol: Sun,
-  luna: Moon,
-  "sol-nubes": CloudSun,
-  "luna-nubes": CloudMoon,
-  nubes: Cloud,
-  niebla: CloudFog,
-  llovizna: CloudDrizzle,
-  lluvia: CloudRain,
-  nieve: CloudSnow,
-  tormenta: CloudLightning,
-};
 
 export function TarjetaDelTiempo({
   fecha,
@@ -143,7 +117,6 @@ export function TarjetaDelTiempo({
             {vista.horas.length > 0 && (
               <ol className={styles.tira} aria-label="Hora a hora">
                 {vista.horas.map((h) => {
-                  const Icono = h.icono ? ICONO[h.icono] : null;
                   return (
                     <li
                       key={h.clave}
@@ -155,7 +128,7 @@ export function TarjetaDelTiempo({
                       <span className={styles.horaEtiqueta} aria-hidden>
                         {h.hora}
                       </span>
-                      {Icono ? <Icono className={styles.icono} aria-hidden /> : <span className={styles.icono} />}
+                      <IconoDelTiempoVista icono={h.icono} className={styles.icono} />
                       <span className={styles.lluvia} aria-hidden>
                         {h.lluvia}
                       </span>

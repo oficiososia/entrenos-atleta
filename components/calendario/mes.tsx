@@ -16,7 +16,7 @@ import {
 
 import { COMPLIANCE_SWATCH } from "./compliance";
 import { DISCIPLINE_LABEL, diaDelMes, etiquetaDelDia, fechaCorta } from "./dias";
-import { MONTH_NAMES, WEEKDAYS } from "./labels";
+import { INICIALES, MONTH_NAMES, WEEKDAYS } from "./labels";
 import { FilasDeResumen } from "./resumen";
 import { tituloConTipo } from "@/lib/workouts/tipo-de-entreno";
 import styles from "./mes.module.css";
@@ -46,8 +46,6 @@ import styles from "./mes.module.css";
  * mes. Aquí no se suma nada.
  */
 
-/** Iniciales de la cabecera en el móvil (la X es el miércoles, como en los calendarios de aquí). */
-const INICIALES = ["L", "M", "X", "J", "V", "S", "D"] as const;
 
 /** En el móvil, cuántos puntos caben antes del «+». */
 const MAX_PUNTOS = 4;

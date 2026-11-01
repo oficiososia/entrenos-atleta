@@ -1,5 +1,7 @@
 import "server-only";
 
+import { sumarDias } from "@/lib/athlete/vista-del-calendario";
+
 import {
   claveOpenMeteo,
   hostOpenMeteo,
@@ -9,9 +11,11 @@ import {
 } from "./open-meteo";
 
 /**
- * LA PREVISIÓN DE UN DÍA, HORA A HORA Y EN HORA DE MADRID — lo que pinta el
- * tiempo de la sesión en «Hoy» y en el detalle del día
- * (`components/meteo/tiempo-de-la-sesion.tsx`).
+ * LA PREVISIÓN, HORA A HORA Y EN HORA DE MADRID — lo que pinta el tiempo de la
+ * sesión en «Hoy» y en el detalle del día (`components/meteo/tiempo-de-la-sesion.tsx`)
+ * y, resumida por días (`resumen-del-dia.ts`), «Próximos días» en «Hoy» y la
+ * semana del calendario. Los siete días salen de UNA petición
+ * (`urlDeLaPrevision`), y el día suelto lee de esa misma respuesta en caché.
  *
  * Hora de Madrid, y cómo: se sigue pidiendo en UTC (como el resto del
  * módulo) y se convierte aquí con `Intl` (`Europe/Madrid`). Con
@@ -19,8 +23,8 @@ import {
  * domingo de octubre (25 horas, las 2:00 dos veces) dos horas distintas
  * llegarían con la misma etiqueta. Con UTC cada hora es un instante único y el
  * cambio de hora lo resuelve `Intl`, no nosotros. El día local D cae entre
- * las 22:00/23:00 UTC de D-1 y las de D: se piden esas dos fechas UTC y se
- * quedan las horas cuya fecha en Madrid es D.
+ * las 22:00/23:00 UTC de D-1 y las de D: se pide desde la fecha UTC anterior a
+ * hoy y de cada día se quedan las horas cuya fecha en Madrid es D.
  *
  * LA FRANJA. Cada franja es «de h a h+1». Open-Meteo da la lluvia
  * (`precipitation`, `precipitation_probability`) como «la hora ANTERIOR»: lo
@@ -78,11 +82,6 @@ export function enMadrid(instante: Date): { fecha: string; hora: number } {
   return { fecha: `${partes.year}-${partes.month}-${partes.day}`, hora: Number(partes.hour) };
 }
 
-function sumarDias(fecha: string, dias: number): string {
-  const d = new Date(`${fecha}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + dias);
-  return d.toISOString().slice(0, 10);
-}
 
 /** Días de `desde` a `hasta` (fechas `YYYY-MM-DD`). */
 export function diasEntre(desde: string, hasta: string): number {
@@ -95,16 +94,22 @@ export function dentroDeLaPrevision(fecha: string, hoy: string): boolean {
   return d >= 0 && d < DIAS_DE_PREVISION;
 }
 
-/** La URL del día local `fecha`: las dos fechas UTC que lo cubren, coordenadas a 2 decimales. */
-export function urlDelDia(lat: number, lon: number, fecha: string, clave: string | null): string {
+/**
+ * La URL de los `DIAS_DE_PREVISION` días que empiezan en `hoy` (Madrid), en UNA
+ * petición: en UTC, del día anterior a `hoy` (el día local empieza a las
+ * 22:00/23:00 UTC del anterior) al último. Coordenadas a 2 decimales. Es la
+ * MISMA URL para la tira por horas del día y para el resumen por días, así que
+ * comparten la entrada de caché (por coordenada redondeada y `hoy`).
+ */
+export function urlDeLaPrevision(lat: number, lon: number, hoy: string, clave: string | null): string {
   const params = new URLSearchParams({
     latitude: redondearCoordenada(lat).toFixed(2),
     longitude: redondearCoordenada(lon).toFixed(2),
     hourly: [...VARIABLES_HORARIAS, "is_day"].join(","),
     timezone: "UTC",
     models: "best_match",
-    start_date: sumarDias(fecha, -1),
-    end_date: fecha,
+    start_date: sumarDias(hoy, -1),
+    end_date: sumarDias(hoy, DIAS_DE_PREVISION - 1),
   });
   if (clave) params.set("apikey", clave);
   return `${hostOpenMeteo("api", clave)}/v1/forecast?${params.toString()}`;
@@ -156,29 +161,25 @@ export function franjasDelDia(json: unknown, fecha: string, capturadoEn: string)
 
 export type PrevisionDelDia = { ok: true; franjas: FranjaHoraria[] } | { ok: false; error: string };
 
-/**
- * La previsión del día local `fecha` en `lat`,`lon`. `ok: false` = la petición
- * falló (se dice; nunca se hace pasar por «seco»). Fuera de los
- * `DIAS_DE_PREVISION` días no se pide nada.
- */
-export async function obtenerPrevisionDelDia(
+export type PrevisionDeLaSemana =
+  | { ok: true; dias: { fecha: string; franjas: FranjaHoraria[] }[] }
+  | { ok: false; error: string };
+
+/** La respuesta cruda de los 7 días (o por qué no la hay). Una sola llamada, con 30 min de caché. */
+async function pedirLaPrevision(
   lat: number,
   lon: number,
-  fecha: string,
   hoy: string,
-  fetchImpl: typeof fetch = fetch,
-): Promise<PrevisionDelDia> {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha) || !dentroDeLaPrevision(fecha, hoy)) {
-    return { ok: false, error: "Fuera del alcance de la previsión." };
-  }
+  fetchImpl: typeof fetch,
+): Promise<{ ok: true; json: unknown } | { ok: false; error: string }> {
   if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) {
     return { ok: false, error: "Posición ilegible." };
   }
   let r: Response;
   try {
     // GET: `next.revalidate` solo cachea GET. La URL lleva la coordenada ya
-    // redondeada, así que la caché es por celda de ~1 km y día.
-    r = await fetchImpl(urlDelDia(lat, lon, fecha, claveOpenMeteo()), {
+    // redondeada y `hoy`, así que la caché es por celda de ~1 km y día.
+    r = await fetchImpl(urlDeLaPrevision(lat, lon, hoy, claveOpenMeteo()), {
       headers: { "User-Agent": "entrenos-atleta/0.1 (app de entrenamiento; contacto vía github)" },
       signal: AbortSignal.timeout(TIMEOUT_MS),
       next: { revalidate: REVALIDAR_S },
@@ -193,13 +194,58 @@ export async function obtenerPrevisionDelDia(
     };
   }
   if (!r.ok) return { ok: false, error: `El servicio meteorológico ha respondido ${r.status}.` };
-  let json: unknown;
   try {
-    json = await r.json();
+    return { ok: true, json: await r.json() };
   } catch {
     return { ok: false, error: "El servicio meteorológico ha devuelto algo ilegible." };
   }
-  const franjas = franjasDelDia(json, fecha, new Date().toISOString());
-  if (!franjas) return { ok: false, error: "El servicio meteorológico ha devuelto una forma inesperada." };
+}
+
+const FORMA_INESPERADA = "El servicio meteorológico ha devuelto una forma inesperada.";
+
+/**
+ * La previsión del día local `fecha` en `lat`,`lon` — de la MISMA respuesta
+ * (y caché) que la de la semana. `ok: false` = la petición falló (se dice;
+ * nunca se hace pasar por «seco»). Fuera de los `DIAS_DE_PREVISION` días no
+ * se pide nada.
+ */
+export async function obtenerPrevisionDelDia(
+  lat: number,
+  lon: number,
+  fecha: string,
+  hoy: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<PrevisionDelDia> {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha) || !dentroDeLaPrevision(fecha, hoy)) {
+    return { ok: false, error: "Fuera del alcance de la previsión." };
+  }
+  const r = await pedirLaPrevision(lat, lon, hoy, fetchImpl);
+  if (!r.ok) return r;
+  const franjas = franjasDelDia(r.json, fecha, new Date().toISOString());
+  if (!franjas) return { ok: false, error: FORMA_INESPERADA };
   return { ok: true, franjas };
+}
+
+/**
+ * Los `DIAS_DE_PREVISION` días que empiezan en `hoy` (Madrid), cada uno con
+ * sus franjas (`franjasDelDia`), en UNA llamada a Open-Meteo y no siete.
+ */
+export async function obtenerPrevisionDeLaSemana(
+  lat: number,
+  lon: number,
+  hoy: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<PrevisionDeLaSemana> {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(hoy)) return { ok: false, error: "Fecha ilegible." };
+  const r = await pedirLaPrevision(lat, lon, hoy, fetchImpl);
+  if (!r.ok) return r;
+  const capturadoEn = new Date().toISOString();
+  const dias: { fecha: string; franjas: FranjaHoraria[] }[] = [];
+  for (let i = 0; i < DIAS_DE_PREVISION; i++) {
+    const fecha = sumarDias(hoy, i);
+    const franjas = franjasDelDia(r.json, fecha, capturadoEn);
+    if (!franjas) return { ok: false, error: FORMA_INESPERADA };
+    dias.push({ fecha, franjas });
+  }
+  return { ok: true, dias };
 }

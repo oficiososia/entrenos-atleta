@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { dentroDeLaPrevision, enMadrid, franjasDelDia, urlDelDia } from "./prevision-del-dia";
+import {
+  dentroDeLaPrevision,
+  enMadrid,
+  franjasDelDia,
+  obtenerPrevisionDeLaSemana,
+  obtenerPrevisionDelDia,
+  urlDeLaPrevision,
+} from "./prevision-del-dia";
 
 /** Un JSON de Open-Meteo en UTC desde `inicioUtc`, `n` horas; `prob(i)` y `mm(i)` por registro. */
 function respuesta(inicioUtc: string, n: number, prob: (i: number) => number, mm: (i: number) => number = () => 0) {
@@ -42,20 +49,59 @@ describe("dentroDeLaPrevision", () => {
   });
 });
 
-describe("urlDelDia", () => {
-  it("pide en UTC el día anterior y el propio, con la coordenada a 2 decimales", () => {
-    const u = new URL(urlDelDia(40.54746, -3.64197, "2026-11-02", null));
+describe("urlDeLaPrevision", () => {
+  it("UNA petición: en UTC del día anterior a hoy al sexto siguiente, coordenada a 2 decimales", () => {
+    const u = new URL(urlDeLaPrevision(40.54746, -3.64197, "2026-11-01", null));
     expect(u.host).toBe("api.open-meteo.com");
     expect(u.searchParams.get("latitude")).toBe("40.55");
     expect(u.searchParams.get("longitude")).toBe("-3.64");
     expect(u.searchParams.get("timezone")).toBe("UTC");
-    expect(u.searchParams.get("start_date")).toBe("2026-11-01");
-    expect(u.searchParams.get("end_date")).toBe("2026-11-02");
+    expect(u.searchParams.get("start_date")).toBe("2026-10-31");
+    expect(u.searchParams.get("end_date")).toBe("2026-11-07");
     expect(u.searchParams.get("hourly")).toContain("precipitation_probability");
   });
 
   it("con clave va al host de pago", () => {
-    expect(new URL(urlDelDia(40, -3, "2026-11-02", "k")).host).toBe("customer-api.open-meteo.com");
+    expect(new URL(urlDeLaPrevision(40, -3, "2026-11-02", "k")).host).toBe("customer-api.open-meteo.com");
+  });
+});
+
+describe("obtenerPrevisionDeLaSemana / obtenerPrevisionDelDia", () => {
+  // 2026-10-31T00:00Z + 8 días de registros: cubre del 1 al 7 de noviembre en Madrid.
+  const json = () => respuesta("2026-10-31T00:00Z", 8 * 24, (i) => (i === 24 * 3 + 18 ? 70 : 0));
+  const falsoFetch = (urls: string[]) =>
+    (async (u: string) => {
+      urls.push(u);
+      return new Response(JSON.stringify(json()), { status: 200 });
+    }) as unknown as typeof fetch;
+
+  it("los siete días en UNA llamada, cada uno con sus franjas de Madrid", async () => {
+    const urls: string[] = [];
+    const r = await obtenerPrevisionDeLaSemana(40.55, -3.64, "2026-11-01", falsoFetch(urls));
+    expect(urls).toHaveLength(1);
+    if (!r.ok) throw new Error(r.error);
+    expect(r.dias.map((d) => d.fecha)).toEqual([
+      "2026-11-01", "2026-11-02", "2026-11-03", "2026-11-04", "2026-11-05", "2026-11-06", "2026-11-07",
+    ]);
+    expect(r.dias.every((d) => d.franjas.length === 24)).toBe(true);
+  });
+
+  it("el día suelto pide la MISMA URL (la misma caché) y saca sus franjas", async () => {
+    const semana: string[] = [];
+    const dia: string[] = [];
+    await obtenerPrevisionDeLaSemana(40.55, -3.64, "2026-11-01", falsoFetch(semana));
+    const r = await obtenerPrevisionDelDia(40.55, -3.64, "2026-11-03", "2026-11-01", falsoFetch(dia));
+    expect(dia).toEqual(semana);
+    if (!r.ok) throw new Error(r.error);
+    // Registro 3·24+18 = 3-nov 18:00Z = 19:00 en Madrid → la franja de las 18.
+    expect(r.franjas.find((f) => f.horaLocal === 18)!.probLluviaPct).toBe(70);
+  });
+
+  it("un fallo de red es `ok: false`, no una semana seca", async () => {
+    const roto = (async () => {
+      throw new Error("red");
+    }) as unknown as typeof fetch;
+    expect((await obtenerPrevisionDeLaSemana(40.55, -3.64, "2026-11-01", roto)).ok).toBe(false);
   });
 });
 

@@ -36,6 +36,7 @@ import { leerIntegraciones } from "@/lib/integraciones/leer";
 import { sinNingunaConexion } from "@/lib/integraciones/pasos";
 import { BannerDondeEntrenar } from "@/components/hoy/banner-donde-entrenar";
 import { TiempoDeLaSesion } from "@/components/meteo/tiempo-de-la-sesion";
+import { ProximosDias } from "@/components/meteo/proximos-dias";
 import { buildHoyView, fechaLarga } from "@/components/hoy/view-model";
 import { HoyScreen, type PanelDelServidor } from "@/components/hoy/hoy-screen";
 import { TuForma, TuProximaCarrera } from "@/components/hoy/panel";
@@ -225,6 +226,7 @@ async function HoyContent({ filterDate }: { filterDate: string | null }) {
                 {accesos.nota}
               </Accesos>
               {panel.semana}
+              {panel.proximos}
             </EntradaEscalonada>
           </MainAside>
         ) : (
@@ -565,6 +567,8 @@ function panelDeHoy(
       </Revelado>
     ),
     carrera: <TuProximaCarrera siguiente={siguiente} proximas={proximas} hoy={hoy} />,
+    // El tiempo por días, debajo de «Esta semana». Se suspende solo.
+    proximos: <ProximosDias />,
   };
 }
 

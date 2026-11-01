@@ -12,6 +12,8 @@ import { formatNumber } from "@/lib/format";
 import type { DisciplineCode } from "@/lib/workouts/stringify";
 import { tituloConTipo } from "@/lib/workouts/tipo-de-entreno";
 import { Badge } from "@/components/ui/badge";
+import { TiempoEnLaFila } from "@/components/meteo/tiempo-en-la-fila";
+import { etiquetaDelResumen, type ResumenDelDia } from "@/lib/meteo/resumen-del-dia";
 
 import { COMPLIANCE_SWATCH, type ComplianceSwatch } from "./compliance";
 import { MONTH_NAMES } from "./labels";
@@ -269,11 +271,14 @@ export function Dia({
   weekday,
   day,
   isToday,
+  tiempo = null,
 }: {
   date: string;
   weekday: string;
   day: CalendarDay | undefined;
   isToday: boolean;
+  /** El tiempo del día si cae en la previsión (`components/meteo/tiempo-de-la-semana.tsx`). */
+  tiempo?: ResumenDelDia | null;
 }) {
   const entrenos = day?.assignments ?? [];
   const sueltas = day?.loose_activities ?? [];
@@ -292,7 +297,9 @@ export function Dia({
         href={`/calendario/dia/${date}`}
         transitionTypes={IR_AL_DETALLE}
         className={clase}
-        aria-label={etiquetaDelDia(date, weekday, day)}
+        aria-label={
+          tiempo ? `${etiquetaDelDia(date, weekday, day)} · ${etiquetaDelResumen(tiempo, "tiempo")}` : etiquetaDelDia(date, weekday, day)
+        }
         aria-current={isToday ? "date" : undefined}
       >
         <span className={styles.diaCabecera} aria-hidden>
@@ -300,6 +307,7 @@ export function Dia({
           <span className={styles.diaNumero}>{diaDelMes(date)}</span>
         </span>
         <span className={styles.fichas} aria-hidden>
+          {tiempo ? <TiempoEnLaFila r={tiempo} /> : null}
           {entrenos.map((a) => (
             <FichaDeEntreno key={a.id} a={a} />
           ))}
