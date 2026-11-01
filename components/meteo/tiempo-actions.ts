@@ -5,7 +5,10 @@ import { unstable_rethrow } from "next/navigation";
 import { z } from "zod";
 
 import { requireAthlete } from "@/lib/auth";
+import { MAX_COMPARADOS, MIN_COMPARADOS, type Comparativa } from "@/lib/meteo/comparativa";
+import { redondearCoordenada } from "@/lib/meteo/open-meteo";
 import { escribirPunto } from "@/lib/meteo/posicion-del-dispositivo";
+import { leerComparativa } from "@/lib/meteo/tiempo-del-dia";
 import { COOKIE_POSICION_DEL_DISPOSITIVO, VIDA_POSICION_S } from "@/lib/meteo/posicion-del-tiempo";
 
 /**
@@ -54,5 +57,42 @@ export async function dejarDeUsarPosicionDelDispositivo(): Promise<boolean> {
     unstable_rethrow(e);
     console.error("[meteo.dejarDeUsarPosicionDelDispositivo]", e);
     return false;
+  }
+}
+
+const Comparar = z.object({
+  fecha: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  sitios: z
+    .array(
+      z.object({
+        nombre: z.string().trim().min(1).max(120),
+        lat: z.number().min(-90).max(90),
+        lon: z.number().min(-180).max(180),
+      }),
+    )
+    .min(MIN_COMPARADOS)
+    .max(MAX_COMPARADOS),
+});
+
+/**
+ * La comparativa de una ruta (`/tiempo/comparar`): los sitios llegan en el
+ * CUERPO (guardados o buscados), se redondean a 2 decimales y se piden a
+ * Open-Meteo en UNA llamada. Nunca lanza: un fallo vuelve `error` y se dice.
+ */
+export async function compararSitios(
+  entrada: unknown,
+): Promise<{ estado: "ok"; comparativa: Comparativa } | { estado: "error" }> {
+  try {
+    await requireAthlete();
+    const p = Comparar.safeParse(entrada);
+    if (!p.success) return { estado: "error" };
+    return await leerComparativa({
+      fecha: p.data.fecha,
+      sitios: p.data.sitios.map((s) => ({ nombre: s.nombre, lat: redondearCoordenada(s.lat), lon: redondearCoordenada(s.lon) })),
+    });
+  } catch (e) {
+    unstable_rethrow(e);
+    console.error("[meteo.compararSitios]", e);
+    return { estado: "error" };
   }
 }

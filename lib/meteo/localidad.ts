@@ -6,14 +6,11 @@ import { consultarOverpass } from "@/lib/overpass";
 import { claveOpenMeteo, hostOpenMeteo, redondearCoordenada } from "./open-meteo";
 
 /**
- * LA LOCALIDAD DEL TIEMPO DEL ATLETA — la de por defecto para el tiempo de
- * sus sesiones (decisión del entrenador, 2026-10-31: la guardada manda, y el
- * GPS la sustituye en el momento si él lo pide).
- *
- * UNA sola fuente: `athletes.weather_place_name/weather_lat/weather_lon`
- * (migración `entrenos-online` 20261031130000), escrita solo por
- * `athlete_update_own_profile`. Las coordenadas se guardan YA redondeadas a 2
- * decimales.
+ * BUSCAR Y NOMBRAR UN SITIO DEL TIEMPO — del nombre a las coordenadas y de las
+ * coordenadas (el GPS) al nombre. Lo que se GUARDA vive en otro sitio: los
+ * sitios del atleta (`sitios.ts`, tabla `athlete_weather_places`, desde el
+ * 1-nov-2026; antes, una sola localidad en `athletes.weather_*`, retirada en
+ * la misma migración).
  *
  *   · Del nombre a las coordenadas, el geocoding de Open-Meteo (con la clave,
  *     `customer-geocoding-api`), solo España (`countryCode=ES`), como el resto
@@ -23,8 +20,8 @@ import { claveOpenMeteo, hostOpenMeteo, redondearCoordenada } from "./open-meteo
  *     tiene geocoding inverso. Si Overpass no contesta, se guarda con un
  *     nombre genérico.
  *
- * Lo llaman la página de Ajustes y su action (`app/(app)/ajustes/tiempo/`) y
- * la tarjeta del tiempo (`components/meteo/tiempo-de-la-sesion.tsx`).
+ * Lo llaman las actions de los sitios (`app/(app)/ajustes/tiempo/actions.ts`)
+ * y el buscador de la vista «El tiempo».
  */
 
 export interface Localidad {
@@ -37,22 +34,6 @@ export interface Localidad {
 
 /** El nombre que se guarda cuando el GPS no da municipio. */
 export const NOMBRE_SIN_MUNICIPIO = "Tu ubicación";
-
-/**
- * La localidad guardada en la ficha, o `null`. Lee la fila sin suponer que las
- * columnas existen: hasta que se aplique la migración, no vienen.
- */
-export function localidadGuardada(fila: unknown): Localidad | null {
-  if (!fila || typeof fila !== "object") return null;
-  const o = fila as Record<string, unknown>;
-  const nombre = typeof o.weather_place_name === "string" ? o.weather_place_name.trim() : "";
-  const lat = Number(o.weather_lat);
-  const lon = Number(o.weather_lon);
-  if (!nombre || o.weather_lat == null || o.weather_lon == null || !Number.isFinite(lat) || !Number.isFinite(lon)) {
-    return null;
-  }
-  return { nombre, zona: null, lat, lon };
-}
 
 interface ResultadoGeocoding {
   name?: unknown;

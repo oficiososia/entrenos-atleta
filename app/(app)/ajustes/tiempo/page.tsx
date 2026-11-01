@@ -2,21 +2,22 @@ import { Page, Prose } from "@/components/layout/layouts";
 import { VolverAAjustes } from "@/components/layout/volver-a-ajustes";
 import { Pantalla } from "@/components/layout/transiciones";
 import { requireAthlete } from "@/lib/auth";
-import { localidadGuardada } from "@/lib/meteo/localidad";
+import { leerMisSitios } from "@/lib/meteo/sitios-queries";
 
-import { BuscadorDeLocalidad } from "./buscador";
+import { GestorDeSitios } from "./gestor";
 
-export const metadata = { title: "Tu localidad para el tiempo" };
+export const metadata = { title: "Tus sitios para el tiempo" };
 
 /**
- * «Tu localidad para el tiempo» — la de por defecto para el tiempo de sus
- * sesiones al aire libre en «Hoy» y en el día (`components/meteo/`). El GPS
- * la sustituye en el momento desde la propia tarjeta; aquí se guarda.
- * Solo España, como el resto de «Dónde entrenar».
+ * «Tus sitios para el tiempo» — hasta cinco sitios guardados en la cuenta, uno
+ * principal (el de «Hoy», el calendario y la mejor hora); los demás, para
+ * mirarlos o compararlos en «El tiempo» (`/tiempo`). Y el interruptor de
+ * «usar mi ubicación» en este dispositivo. Solo España, como el resto de
+ * «Dónde entrenar». La gestión, en `gestor.tsx`.
  */
 export default async function TiempoPage() {
-  const athlete = await requireAthlete();
-  const actual = localidadGuardada(athlete);
+  await requireAthlete();
+  const { sitios, fallo } = await leerMisSitios();
 
   return (
     <Pantalla>
@@ -24,11 +25,11 @@ export default async function TiempoPage() {
         <VolverAAjustes />
         <header className="mb-8">
           <h1 className="text-[length:var(--fs-8)] font-bold leading-tight tracking-[-0.025em] text-[color:var(--color-fg)]">
-            Tu localidad para el tiempo
+            Tus sitios para el tiempo
           </h1>
         </header>
         <Prose>
-          <BuscadorDeLocalidad actual={actual?.nombre ?? null} />
+          <GestorDeSitios sitios={sitios} fallo={fallo} />
         </Prose>
       </Page>
     </Pantalla>

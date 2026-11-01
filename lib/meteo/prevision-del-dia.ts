@@ -110,9 +110,24 @@ export function dentroDeLaPrevision(fecha: string, hoy: string): boolean {
  * comparten la entrada de caché (por coordenada redondeada y `hoy`).
  */
 export function urlDeLaPrevision(lat: number, lon: number, hoy: string, clave: string | null): string {
+  return urlDeVariosSitios([{ lat, lon }], hoy, clave);
+}
+
+/**
+ * La MISMA petición para VARIOS sitios a la vez (la comparativa de una ruta,
+ * `comparativa.ts`): Open-Meteo admite varias coordenadas separadas por comas
+ * en una sola llamada y responde una lista, una entrada por sitio, en el mismo
+ * orden. Con un solo sitio la URL es exactamente la de `urlDeLaPrevision` (la
+ * misma caché).
+ */
+export function urlDeVariosSitios(
+  puntos: ReadonlyArray<{ lat: number; lon: number }>,
+  hoy: string,
+  clave: string | null,
+): string {
   const params = new URLSearchParams({
-    latitude: redondearCoordenada(lat).toFixed(2),
-    longitude: redondearCoordenada(lon).toFixed(2),
+    latitude: puntos.map((p) => redondearCoordenada(p.lat).toFixed(2)).join(","),
+    longitude: puntos.map((p) => redondearCoordenada(p.lon).toFixed(2)).join(","),
     hourly: [...VARIABLES_HORARIAS, "is_day"].join(","),
     timezone: "UTC",
     models: "best_match",
@@ -221,14 +236,26 @@ async function pedirLaPrevision(
   hoy: string,
   fetchImpl: typeof fetch,
 ): Promise<{ ok: true; json: unknown } | { ok: false; error: string }> {
-  if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) {
+  return pedir([{ lat, lon }], hoy, fetchImpl);
+}
+
+/** La respuesta cruda de los 7 días de uno o varios sitios. Una sola llamada, con 30 min de caché. */
+async function pedir(
+  puntos: ReadonlyArray<{ lat: number; lon: number }>,
+  hoy: string,
+  fetchImpl: typeof fetch,
+): Promise<{ ok: true; json: unknown } | { ok: false; error: string }> {
+  if (
+    puntos.length === 0 ||
+    puntos.some((p) => !Number.isFinite(p.lat) || !Number.isFinite(p.lon) || Math.abs(p.lat) > 90 || Math.abs(p.lon) > 180)
+  ) {
     return { ok: false, error: "Posición ilegible." };
   }
   let r: Response;
   try {
-    // GET: `next.revalidate` solo cachea GET. La URL lleva la coordenada ya
-    // redondeada y `hoy`, así que la caché es por celda de ~1 km y día.
-    r = await fetchImpl(urlDeLaPrevision(lat, lon, hoy, claveOpenMeteo()), {
+    // GET: `next.revalidate` solo cachea GET. La URL lleva las coordenadas ya
+    // redondeadas y `hoy`, así que la caché es por celda de ~1 km y día.
+    r = await fetchImpl(urlDeVariosSitios(puntos, hoy, claveOpenMeteo()), {
       headers: { "User-Agent": "entrenos-atleta/0.1 (app de entrenamiento; contacto vía github)" },
       signal: AbortSignal.timeout(TIMEOUT_MS),
       next: { revalidate: REVALIDAR_S },
@@ -297,4 +324,36 @@ export async function obtenerPrevisionDeLaSemana(
     dias.push({ fecha, franjas, luz: luzDelDia(r.json, fecha) });
   }
   return { ok: true, dias };
+}
+
+export type PrevisionDeVariosSitios =
+  | { ok: true; sitios: { franjas: FranjaHoraria[]; luz: LuzDelDia | null }[] }
+  | { ok: false; error: string };
+
+/**
+ * El día local `fecha` en VARIOS sitios, en UNA llamada (`urlDeVariosSitios`):
+ * una entrada por sitio, en el orden de `puntos`, con sus franjas y su luz.
+ */
+export async function obtenerPrevisionDeVariosSitios(
+  puntos: ReadonlyArray<{ lat: number; lon: number }>,
+  fecha: string,
+  hoy: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<PrevisionDeVariosSitios> {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha) || !dentroDeLaPrevision(fecha, hoy)) {
+    return { ok: false, error: "Fuera del alcance de la previsión." };
+  }
+  const r = await pedir(puntos, hoy, fetchImpl);
+  if (!r.ok) return r;
+  // Con un sitio Open-Meteo responde un objeto; con varios, una lista.
+  const respuestas = Array.isArray(r.json) ? r.json : [r.json];
+  if (respuestas.length !== puntos.length) return { ok: false, error: FORMA_INESPERADA };
+  const capturadoEn = new Date().toISOString();
+  const sitios: { franjas: FranjaHoraria[]; luz: LuzDelDia | null }[] = [];
+  for (let i = 0; i < puntos.length; i++) {
+    const franjas = franjasDelDia(respuestas[i], fecha, capturadoEn, puntos[i]);
+    if (!franjas) return { ok: false, error: FORMA_INESPERADA };
+    sitios.push({ franjas, luz: luzDelDia(respuestas[i], fecha) });
+  }
+  return { ok: true, sitios };
 }

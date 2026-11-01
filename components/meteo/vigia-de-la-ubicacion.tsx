@@ -2,9 +2,9 @@ import "server-only";
 
 import { Suspense } from "react";
 
-import { getCurrentAthlete } from "@/lib/auth";
-import { localidadGuardada } from "@/lib/meteo/localidad";
 import { posicionDelDispositivo } from "@/lib/meteo/posicion-del-tiempo";
+import { principalDe } from "@/lib/meteo/sitios";
+import { leerMisSitios } from "@/lib/meteo/sitios-queries";
 
 import { VigiaCliente } from "./vigia-cliente";
 
@@ -24,7 +24,7 @@ export function VigiaDeLaUbicacion() {
 }
 
 async function Vigia() {
-  const guardada = localidadGuardada(await getCurrentAthlete());
+  const guardada = principalDe((await leerMisSitios()).sitios);
   if (!guardada) return null;
   const actual = await posicionDelDispositivo();
   return <VigiaCliente guardada={{ lat: guardada.lat, lon: guardada.lon }} actual={actual} />;

@@ -1109,6 +1109,47 @@ export type Database = {
           },
         ]
       }
+      athlete_weather_places: {
+        Row: {
+          athlete_id: string
+          created_at: string
+          es_principal: boolean
+          id: string
+          lat: number
+          lon: number
+          nombre: string
+          orden: number
+        }
+        Insert: {
+          athlete_id: string
+          created_at?: string
+          es_principal?: boolean
+          id?: string
+          lat: number
+          lon: number
+          nombre: string
+          orden?: number
+        }
+        Update: {
+          athlete_id?: string
+          created_at?: string
+          es_principal?: boolean
+          id?: string
+          lat?: number
+          lon?: number
+          nombre?: string
+          orden?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "athlete_weather_places_athlete_id_fkey"
+            columns: ["athlete_id"]
+            isOneToOne: false
+            referencedRelation: "athletes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       athlete_zone_overrides: {
         Row: {
           athlete_id: string
@@ -1182,9 +1223,6 @@ export type Database = {
           tecnica_natacion: Json | null
           user_id: string | null
           weekly_hours_target: number | null
-          weather_lat: number | null
-          weather_lon: number | null
-          weather_place_name: string | null
         }
         Insert: {
           available_days?: number[] | null
@@ -1216,9 +1254,6 @@ export type Database = {
           tecnica_natacion?: Json | null
           user_id?: string | null
           weekly_hours_target?: number | null
-          weather_lat?: number | null
-          weather_lon?: number | null
-          weather_place_name?: string | null
         }
         Update: {
           available_days?: number[] | null
@@ -1250,9 +1285,6 @@ export type Database = {
           tecnica_natacion?: Json | null
           user_id?: string | null
           weekly_hours_target?: number | null
-          weather_lat?: number | null
-          weather_lon?: number | null
-          weather_place_name?: string | null
         }
         Relationships: [
           {
@@ -5091,6 +5123,23 @@ export type Database = {
       }
     }
     Functions: {
+      weather_place_add: {
+        Args: { p_lat: number; p_lon: number; p_nombre: string }
+        Returns: {
+          athlete_id: string
+          created_at: string
+          es_principal: boolean
+          id: string
+          lat: number
+          lon: number
+          nombre: string
+          orden: number
+        }
+      }
+      weather_place_mi_atleta: { Args: never; Returns: string }
+      weather_place_remove: { Args: { p_id: string }; Returns: undefined }
+      weather_place_reorder: { Args: { p_ids: string[] }; Returns: undefined }
+      weather_place_set_principal: { Args: { p_id: string }; Returns: undefined }
       accept_batch_atomic: {
         Args: { p_batch_id: string }
         Returns: {
@@ -5161,10 +5210,6 @@ export type Database = {
           p_max_weekly_hours?: number
           p_min_weekly_hours?: number
           p_weekly_hours_target?: number
-          p_weather_clear?: boolean
-          p_weather_lat?: number
-          p_weather_lon?: number
-          p_weather_place_name?: string
         }
         Returns: {
           available_days: number[] | null
@@ -5196,9 +5241,6 @@ export type Database = {
           tecnica_natacion: Json | null
           user_id: string | null
           weekly_hours_target: number | null
-          weather_lat: number | null
-          weather_lon: number | null
-          weather_place_name: string | null
         }
         SetofOptions: {
           from: "*"

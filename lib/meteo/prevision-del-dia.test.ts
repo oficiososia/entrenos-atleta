@@ -6,8 +6,10 @@ import {
   franjasDelDia,
   luzDelDia,
   obtenerPrevisionDeLaSemana,
+  obtenerPrevisionDeVariosSitios,
   obtenerPrevisionDelDia,
   urlDeLaPrevision,
+  urlDeVariosSitios,
 } from "./prevision-del-dia";
 
 /** Un JSON de Open-Meteo en UTC desde `inicioUtc`, `n` horas; `prob(i)` y `mm(i)` por registro. */
@@ -169,5 +171,36 @@ describe("franjasDelDia con posición", () => {
     expect(typeof con[12].wbgt?.c).toBe("number");
     const sin = franjasDelDia(json, "2026-11-02", "x")!;
     expect(sin[12].wbgt).toBeUndefined();
+  });
+});
+
+describe("varios sitios en UNA llamada (la comparativa)", () => {
+  it("la URL lleva las coordenadas separadas por comas, a 2 decimales; con uno es la de siempre", () => {
+    const u = new URL(urlDeVariosSitios([{ lat: 40.5475, lon: -3.642 }, { lat: 40.7812, lon: -4.0103 }], "2026-11-01", null));
+    expect(u.searchParams.get("latitude")).toBe("40.55,40.78");
+    expect(u.searchParams.get("longitude")).toBe("-3.64,-4.01");
+    expect(urlDeVariosSitios([{ lat: 40.55, lon: -3.64 }], "2026-11-01", null)).toBe(urlDeLaPrevision(40.55, -3.64, "2026-11-01", null));
+  });
+
+  it("una petición; la lista de respuestas, una por sitio y en su orden", async () => {
+    const urls: string[] = [];
+    const seca = respuesta("2026-10-31T00:00Z", 8 * 24, () => 0);
+    const lluviosa = respuesta("2026-10-31T00:00Z", 8 * 24, () => 90, () => 2);
+    const f = (async (u: string) => {
+      urls.push(u);
+      return new Response(JSON.stringify([seca, lluviosa]), { status: 200 });
+    }) as unknown as typeof fetch;
+    const r = await obtenerPrevisionDeVariosSitios([{ lat: 40.55, lon: -3.64 }, { lat: 40.78, lon: -4.01 }], "2026-11-03", "2026-11-01", f);
+    expect(urls).toHaveLength(1);
+    if (!r.ok) throw new Error(r.error);
+    expect(r.sitios).toHaveLength(2);
+    expect(r.sitios[0].franjas[12].probLluviaPct).toBe(0);
+    expect(r.sitios[1].franjas[12].probLluviaPct).toBe(90);
+  });
+
+  it("si la lista no casa con los sitios, es un fallo (no se reparte mal)", async () => {
+    const f = (async () => new Response(JSON.stringify([respuesta("2026-10-31T00:00Z", 8 * 24, () => 0)]), { status: 200 })) as unknown as typeof fetch;
+    const r = await obtenerPrevisionDeVariosSitios([{ lat: 40, lon: -3 }, { lat: 41, lon: -4 }], "2026-11-03", "2026-11-01", f);
+    expect(r.ok).toBe(false);
   });
 });

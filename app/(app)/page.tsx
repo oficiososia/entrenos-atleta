@@ -36,7 +36,7 @@ import { leerIntegraciones } from "@/lib/integraciones/leer";
 import { sinNingunaConexion } from "@/lib/integraciones/pasos";
 import { BannerDondeEntrenar } from "@/components/hoy/banner-donde-entrenar";
 import { hayTiempoDeLaSesion, TiempoDeLaSesion } from "@/components/meteo/tiempo-de-la-sesion";
-import { localidadGuardada } from "@/lib/meteo/localidad";
+import { leerMisSitios } from "@/lib/meteo/sitios-queries";
 import { ProximosDias } from "@/components/meteo/proximos-dias";
 import { TiempoDeLaCabecera } from "@/components/meteo/tiempo-de-la-cabecera";
 import { buildHoyView, fechaLarga } from "@/components/hoy/view-model";
@@ -174,7 +174,7 @@ async function HoyContent({ filterDate }: { filterDate: string | null }) {
   const sesionesDelFoco = assignments.filter((a) => a.scheduled_date === view.focusIso);
   const conTarjetaDelTiempo = assignments.length > 0 && hayTiempoDeLaSesion(view.focusIso, sesionesDelFoco);
   panel.proximos = (
-    <ProximosDias conLocalidad={localidadGuardada(athlete) != null} invitar={!conTarjetaDelTiempo} />
+    <ProximosDias conLocalidad={(await leerMisSitios()).sitios.length > 0} invitar={!conTarjetaDelTiempo} />
   );
 
   // La nota del entrenador: su último mensaje (prefiere el de la sesión en

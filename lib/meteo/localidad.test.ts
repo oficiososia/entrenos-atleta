@@ -1,22 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { localidadGuardada, mapearGeocoding, lugarMasCercano, urlGeocoding } from "./localidad";
-
-describe("localidadGuardada", () => {
-  it("las tres columnas → la localidad", () => {
-    expect(localidadGuardada({ weather_place_name: "Alcobendas", weather_lat: 40.55, weather_lon: "-3.64" })).toEqual({
-      nombre: "Alcobendas",
-      zona: null,
-      lat: 40.55,
-      lon: -3.64,
-    });
-  });
-  it("sin la migración (columnas ausentes) o a medias → null", () => {
-    expect(localidadGuardada({ first_name: "Carla" })).toBeNull();
-    expect(localidadGuardada({ weather_place_name: "X", weather_lat: null, weather_lon: 1 })).toBeNull();
-    expect(localidadGuardada(null)).toBeNull();
-  });
-});
+import { mapearGeocoding, lugarMasCercano, urlGeocoding } from "./localidad";
 
 describe("mapearGeocoding", () => {
   it("solo España, coordenadas a 2 decimales, con su provincia (forma real del 2026-10-31)", () => {

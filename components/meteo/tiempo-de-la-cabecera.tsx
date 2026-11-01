@@ -37,7 +37,7 @@ async function TiempoConDatos() {
   const p = await posicionDelTiempo();
   if (!p) return null;
   // «Alcobendas» o «Donde estás» (si concedió «usar mi ubicación» y está lejos).
-  const sitio = p.origen === "dispositivo" ? "Donde estás" : p.guardada.nombre;
+  const sitio = p.nombre;
   const t = await leerLosProximosDias({ lat: p.lat, lon: p.lon });
   if (t.estado === "error") return null;
   const hoy = enMadrid(new Date()).fecha;
@@ -49,7 +49,7 @@ async function TiempoConDatos() {
     ahora ? `Ahora ${Math.round(ahora.temperaturaC)} grados${ahora.icono ? `, ${ICONO_DICHO[ahora.icono]}` : ""}` : null,
     `máxima ${Math.round(r.maxC)}, mínima ${Math.round(r.minC)}`,
     lluvia ? `lluvia ${lluvia}` : null,
-    p.origen === "dispositivo" ? "donde estás" : `en ${p.guardada.nombre}`,
+    p.origen === "dispositivo" ? "donde estás" : `en ${p.nombre}`,
   ]
     .filter(Boolean)
     .join(", ");

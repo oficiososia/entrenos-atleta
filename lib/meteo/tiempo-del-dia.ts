@@ -1,9 +1,11 @@
 import "server-only";
 
+import { comparativa, MAX_COMPARADOS, type Comparativa } from "./comparativa";
 import type { LuzDelDia } from "./luz-del-dia";
 import {
   enMadrid,
   obtenerPrevisionDeLaSemana,
+  obtenerPrevisionDeVariosSitios,
   obtenerPrevisionDelDia,
   type FranjaHoraria,
 } from "./prevision-del-dia";
@@ -136,6 +138,38 @@ export async function leerElTiempoCompleto(opciones: {
     };
   } catch (e) {
     console.error("[meteo.tiempoCompleto] excepción", e);
+    return { estado: "error" };
+  }
+}
+
+/**
+ * La comparativa de 2 a `MAX_COMPARADOS` sitios en el día `fecha`: UNA llamada
+ * a Open-Meteo para todos (`obtenerPrevisionDeVariosSitios`). Nunca lanza; un
+ * fallo se loguea y vuelve `error`.
+ */
+export async function leerComparativa(opciones: {
+  sitios: ReadonlyArray<{ nombre: string; lat: number; lon: number }>;
+  fecha: string;
+  ahora?: Date;
+}): Promise<{ estado: "ok"; comparativa: Comparativa } | { estado: "error" }> {
+  const ahora = opciones.ahora ?? new Date();
+  const hoy = enMadrid(ahora).fecha;
+  const sitios = opciones.sitios.slice(0, MAX_COMPARADOS);
+  try {
+    const p = await obtenerPrevisionDeVariosSitios(sitios, opciones.fecha, hoy);
+    if (!p.ok) {
+      console.error("[meteo.comparativa]", opciones.fecha, p.error);
+      return { estado: "error" };
+    }
+    return {
+      estado: "ok",
+      comparativa: comparativa(
+        sitios.map((s, i) => ({ nombre: s.nombre, franjas: p.sitios[i].franjas })),
+        opciones.fecha === hoy ? ahora.toISOString() : null,
+      ),
+    };
+  } catch (e) {
+    console.error("[meteo.comparativa] excepción", e);
     return { estado: "error" };
   }
 }

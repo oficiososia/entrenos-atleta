@@ -154,7 +154,7 @@ export function textoDelViento(franjas: readonly FranjaHoraria[]): string | null
 }
 
 /** Lo que se escribe de la lluvia de una franja que llueve: el %, o los mm si no hay %. */
-function textoDeLluvia(f: FranjaHoraria): string {
+export function textoDeLluviaDe(f: FranjaHoraria): string {
   if (f.probLluviaPct != null) return `${Math.round(f.probLluviaPct)} %`;
   return `${(f.lluviaMm ?? 0).toLocaleString("es-ES", { maximumFractionDigits: 1 })} mm`;
 }
@@ -167,7 +167,7 @@ export function vistaDelTiempo(
   const utiles = franjasUtiles(franjas, opciones.ahoraIso, regla);
   const horas = utiles.map((f): HoraDelTiempo => {
     const seca = esSeca(f, regla);
-    const lluvia = seca === false ? textoDeLluvia(f) : null;
+    const lluvia = seca === false ? textoDeLluviaDe(f) : null;
     const dichoLluvia = seca === false ? `${lluvia} de lluvia` : seca === true ? "seco" : "sin dato de lluvia";
     return {
       clave: f.inicioUtc,

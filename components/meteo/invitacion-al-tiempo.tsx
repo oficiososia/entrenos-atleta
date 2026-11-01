@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { CloudSun, LocateFixed } from "lucide-react";
 
 import { Button, buttonClassName } from "@/components/ui/button";
-import { guardarDesdeMiUbicacion } from "@/app/(app)/ajustes/tiempo/actions";
+import { guardarDesdeMiUbicacion } from "./sitios-actions";
 
 import { AvisoDelTiempo } from "./aviso-del-tiempo";
 import { guardarPreferencia, pedirPosicion } from "./ubicacion-del-dispositivo";
@@ -18,8 +18,8 @@ import styles from "./tiempo.module.css";
  * en el de «Próximos días»; en el detalle del día y en `/tiempo`).
  *
  * «Usar mi ubicación» pide el GPS (aquí sí: lo ha tocado el atleta), lo GUARDA
- * como localidad con la misma action de Ajustes (`guardarDesdeMiUbicacion`:
- * el municipio con `municipioDe` y la RPC de siempre), deja activado «usar mi
+ * como su primer sitio, el principal (`guardarDesdeMiUbicacion`, la misma
+ * action de Ajustes y de «El tiempo»: el municipio con `municipioDe`), deja activado «usar mi
  * ubicación» en este dispositivo (`ubicacion-del-dispositivo.ts`) y refresca:
  * desde ahí el tiempo sale en todas partes. Si el GPS se deniega o falla, lo
  * dice en la tarjeta y queda «Elegir localidad».

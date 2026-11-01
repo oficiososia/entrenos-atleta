@@ -24,6 +24,7 @@ export function DiasDelTiempo({
   hoy,
   conSesion,
   seleccionado = null,
+  consulta = "",
 }: {
   dias: readonly ResumenDelDia[];
   hoy: string;
@@ -31,6 +32,8 @@ export function DiasDelTiempo({
   conSesion: ReadonlySet<string>;
   /** En la vista completa, el día que se está viendo. */
   seleccionado?: string | null;
+  /** Lo que se arrastra al cambiar de día en la vista completa (`?sitio=…`). */
+  consulta?: string;
 }) {
   return (
     <ol className={styles.dias}>
@@ -41,6 +44,7 @@ export function DiasDelTiempo({
           hoy={hoy}
           conSesion={conSesion.has(r.fecha)}
           elegido={r.fecha === seleccionado}
+          consulta={consulta}
         />
       ))}
     </ol>
@@ -52,11 +56,13 @@ function DiaDelTiempo({
   hoy,
   conSesion,
   elegido,
+  consulta,
 }: {
   r: ResumenDelDia;
   hoy: string;
   conSesion: boolean;
   elegido: boolean;
+  consulta: string;
 }) {
   const i = weekdayIndex(r.fecha);
   const numero = Number(r.fecha.slice(8, 10));
@@ -64,7 +70,7 @@ function DiaDelTiempo({
   return (
     <li className={styles.diaItem}>
       <Link
-        href={`/tiempo/${r.fecha}`}
+        href={`/tiempo/${r.fecha}${consulta}`}
         transitionTypes={IR_AL_DETALLE}
         scroll={false}
         className={`pulsable ${styles.diaDelTiempo}`}

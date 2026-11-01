@@ -12,7 +12,9 @@ import { mejorHora } from "@/lib/meteo/mejor-hora";
 import { ATRIBUCION_OPEN_METEO_ENLACE } from "@/lib/meteo/open-meteo";
 import { DIAS_DE_PREVISION, dentroDeLaPrevision, enMadrid } from "@/lib/meteo/prevision-del-dia";
 import { llevaTiempo } from "@/lib/meteo/sesion-al-aire-libre";
-import { posicionDelTiempo } from "@/lib/meteo/posicion-del-tiempo";
+import { posicionDelDispositivo, posicionParaLaVista } from "@/lib/meteo/posicion-del-tiempo";
+import { hayHueco } from "@/lib/meteo/sitios";
+import { leerMisSitios } from "@/lib/meteo/sitios-queries";
 import { leerElTiempoCompleto } from "@/lib/meteo/tiempo-del-dia";
 import { textoDeLaLectura, ventanasSecas } from "@/lib/meteo/ventanas-secas";
 import { tituloConTipo } from "@/lib/workouts/tipo-de-entreno";
@@ -22,6 +24,7 @@ import { Icon } from "@/components/ui/icon";
 import { TiempoSinCargar } from "@/components/meteo/aviso-del-tiempo";
 import { DiasDelTiempo } from "@/components/meteo/dias-del-tiempo";
 import { InvitacionAlTiempo } from "@/components/meteo/invitacion-al-tiempo";
+import { SelectorDeSitios } from "@/components/meteo/selector-de-sitios";
 import { GraficaDelTiempo } from "@/components/meteo/grafica-del-tiempo";
 import { PieDelTiempo } from "@/components/meteo/pie-del-tiempo";
 import styles from "@/components/meteo/tiempo.module.css";
@@ -49,12 +52,23 @@ export const metadata: Metadata = { title: "El tiempo" };
  * (la guardada, o donde está si concedió «usar mi ubicación»). Sin localidad
  * guardada, la invitación (`InvitacionAlTiempo`); al abrir no se pide GPS.
  */
-export default async function TiempoPage({ params }: { params: Promise<{ fecha: string }> }) {
+export default async function TiempoPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ fecha: string }>;
+  searchParams: Promise<{ sitio?: string | string[] }>;
+}) {
   const { fecha } = await params;
+  const crudo = (await searchParams).sitio;
+  // Un id de sitio guardado o «buscado»; nunca coordenadas.
+  const sitio = typeof crudo === "string" && /^(buscado|[0-9a-f-]{36})$/.test(crudo) ? crudo : null;
   // FUERA del Suspense: `requireAthlete` redirige si la sesión ha caducado.
   await requireAthlete();
   const hoy = enMadrid(new Date()).fecha;
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha) || !dentroDeLaPrevision(fecha, hoy)) redirect(`/tiempo/${hoy}`);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha) || !dentroDeLaPrevision(fecha, hoy)) {
+    redirect(`/tiempo/${hoy}${sitio ? `?sitio=${sitio}` : ""}`);
+  }
 
   return (
     <Pantalla>
@@ -71,23 +85,44 @@ export default async function TiempoPage({ params }: { params: Promise<{ fecha: 
           El tiempo
         </h1>
         <Suspense fallback={<div className={`esqueleto ${styles.esperandoVista}`} aria-hidden />}>
-          <ElTiempo fecha={fecha} hoy={hoy} />
+          <ElTiempo fecha={fecha} hoy={hoy} sitio={sitio} />
         </Suspense>
       </Page>
     </Pantalla>
   );
 }
 
-async function ElTiempo({ fecha, hoy }: { fecha: string; hoy: string }) {
-  const p = await posicionDelTiempo();
+async function ElTiempo({ fecha, hoy, sitio }: { fecha: string; hoy: string; sitio: string | null }) {
+  const [p, { sitios }, dispositivo] = await Promise.all([
+    posicionParaLaVista(sitio),
+    leerMisSitios(),
+    posicionDelDispositivo(),
+  ]);
   if (!p) return <InvitacionAlTiempo />;
+  const consulta = sitio ? `?sitio=${sitio}` : "";
+  const selector = (
+    <SelectorDeSitios
+      fecha={fecha}
+      sitios={sitios.map((s) => ({ id: s.id, nombre: s.nombre, principal: s.principal }))}
+      viendo={{ origen: p.origen, id: p.id, nombre: p.nombre, lat: p.lat, lon: p.lon }}
+      dispositivo={dispositivo != null}
+      hayHueco={hayHueco(sitios)}
+    />
+  );
 
   const [c, sesiones] = await Promise.all([
     leerElTiempoCompleto({ lat: p.lat, lon: p.lon, fecha }),
     // Para resaltar los días y para la mejor hora: si falla, [] (lo loguea).
     fetchMyAssignments({ from: hoy, to: sumarDias(hoy, DIAS_DE_PREVISION - 1) }),
   ]);
-  if (c.estado === "error") return <TiempoSinCargar />;
+  if (c.estado === "error") {
+    return (
+      <div className={styles.vista}>
+        {selector}
+        <TiempoSinCargar />
+      </div>
+    );
+  }
 
   const alAireLibre = sesiones.filter((s) => s.status === "planned" && llevaTiempo(s));
   const conSesion = new Set(alAireLibre.map((s) => s.scheduled_date));
@@ -106,8 +141,9 @@ async function ElTiempo({ fecha, hoy }: { fecha: string; hoy: string }) {
 
   return (
     <div className={styles.vista}>
+      {selector}
       <nav className={styles.caja} aria-label="Días">
-        <DiasDelTiempo dias={c.dias} hoy={hoy} conSesion={conSesion} seleccionado={fecha} />
+        <DiasDelTiempo dias={c.dias} hoy={hoy} conSesion={conSesion} seleccionado={fecha} consulta={consulta} />
       </nav>
 
       <section className={styles.vistaDia} aria-labelledby="tiempo-dia">

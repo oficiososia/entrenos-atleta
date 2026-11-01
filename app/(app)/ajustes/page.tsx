@@ -28,7 +28,7 @@ import { leerIntegraciones } from "@/lib/integraciones/leer";
 import { ETIQUETA_ESTADO, estadoDeServicios } from "@/lib/integraciones/pasos";
 import { VERSION_APP } from "@/lib/pwa/version";
 import { cn } from "@/lib/utils";
-import { localidadGuardada } from "@/lib/meteo/localidad";
+import { leerMisSitios } from "@/lib/meteo/sitios-queries";
 import { IR_AL_DETALLE, Pantalla } from "@/components/layout/transiciones";
 import { EntradaEscalonada } from "@/components/layout/entrada-escalonada";
 
@@ -213,6 +213,13 @@ function estadoObjetivos(
   return { completo: true, resumen: `${cuantas}, con su distancia` };
 }
 
+/** «Alcobendas · 3 sitios» · «Sin guardar»: lo que dice la fila del tiempo. */
+function detalleDeSitios({ sitios, fallo }: Awaited<ReturnType<typeof leerMisSitios>>): string {
+  if (fallo) return "No se ha podido comprobar";
+  if (sitios.length === 0) return "Sin guardar";
+  return sitios.length === 1 ? sitios[0].nombre : `${sitios[0].nombre} · ${sitios.length} sitios`;
+}
+
 /** Una fila sin estado que vigilar: icono, título, detalle opcional y chevron. */
 function FilaDeAjustes({
   href,
@@ -361,8 +368,8 @@ export default async function AjustesPage() {
                 <FilaDeAjustes
                   href="/ajustes/tiempo"
                   icono={CloudSun}
-                  titulo="Tu localidad para el tiempo"
-                  detalle={localidadGuardada(athlete)?.nombre ?? "Sin guardar"}
+                  titulo="Tus sitios para el tiempo"
+                  detalle={detalleDeSitios(await leerMisSitios())}
                 />
                 <FilaDeAjustes
                   href="/integraciones"
