@@ -38,8 +38,14 @@ const DEPORTES_HITO: readonly DeporteDeHito[] = ["natacion", "carrera", "ciclism
 
 /**
  * Las filas de `grupo_mis_estadisticas_para_insignias` (una por ficha; casi
- * siempre una) → la entrada de `insignias.ts`. Con varias fichas se queda con
- * la de `athleteId`; lo que no tiene forma se descarta (la base manda jsonb).
+ * siempre una) → la entrada de `insignias.ts`. Se queda SOLO con la de
+ * `athleteId` (la ficha del grupo, `leerMiGrupo`): con varias fichas, coger
+ * otra mezclaría el progreso de dos grupos. Lo que no tiene forma se descarta
+ * (la base manda jsonb).
+ *
+ * El agregado del GRUPO (`grupo_planificadas`, `grupo_hechas`, `meta_pct`) ya
+ * no llega al atleta (dejaba entrever lo de los demás): aquí se ignora aunque
+ * llegara, y sin él `meta_del_grupo` nunca sale como «en camino» (`vitrinaDe`).
  */
 export function entradaDeEstadisticas(
   /** Lo que devolvió la RPC, tal cual (`FilaEstadisticas`, sin fiarse de su forma). */
@@ -47,7 +53,7 @@ export function entradaDeEstadisticas(
   athleteId: string,
 ): EntradaInsignias {
   const filas = lista(crudas) as Partial<Record<keyof FilaEstadisticas, unknown>>[];
-  const f = filas.find((x) => x.athlete_id === athleteId) ?? filas[0];
+  const f = filas.find((x) => x.athlete_id === athleteId);
   if (!f) return { semanas: [], meses: [], records: [], ganadas: [] };
   return {
     semanas: lista(f.semanas)
@@ -59,9 +65,10 @@ export function entradaDeEstadisticas(
         nadosHechos: num(s.nados_hechos),
         segundosHechos: num(s.segundos_hechos),
         lesion: s.lesion === true,
-        grupoPlanificadas: num(s.grupo_planificadas),
-        grupoHechas: num(s.grupo_hechas),
-        metaPct: s.meta_pct == null ? null : num(s.meta_pct),
+        // Sin el agregado del grupo (ver arriba): `meta_del_grupo` solo la otorga el cron.
+        grupoPlanificadas: 0,
+        grupoHechas: 0,
+        metaPct: null,
       })),
     meses: lista(f.meses)
       .filter((m) => /^\d{4}-\d{2}$/.test(texto(m.mes)))
@@ -150,7 +157,10 @@ export function vitrinaDe(
   const nuevas = evaluarInsignias(
     { ...entrada, ganadas: [...entrada.ganadas, ...otorgadas.filter((o) => esClaveInsignia(o.clave)).map((o) => ({ clave: o.clave, periodo: o.periodo }))] },
     { hoy, parametros: p },
-  ).filter((n) => !yaOtorgadas.has(`${n.clave}|${n.periodo}`));
+  )
+    // `meta_del_grupo` depende del grupo entero, que el atleta no ve: solo se enseña ganada.
+    .filter((n) => n.clave !== "meta_del_grupo")
+    .filter((n) => !yaOtorgadas.has(`${n.clave}|${n.periodo}`));
   const enCamino = nuevas.map((n) => ({
     clave: n.clave,
     titulo: tituloDeInsignia(n.clave, n.periodo, p),

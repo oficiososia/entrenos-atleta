@@ -52,11 +52,13 @@ export default async function GrupoPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const athlete = await requireAthlete();
+  await requireAthlete();
   const supabase = await createClient();
   const { ajustes: pideAjustes } = await searchParams;
 
-  const grupo = await leerMiGrupo(supabase, athlete.id);
+  // La ficha del grupo es la de la base (`grupo_contexto`), no la de la sesión:
+  // todo lo de abajo (vitrina incluida) usa `a.athlete_id` para no mezclar grupos.
+  const grupo = await leerMiGrupo(supabase);
   if (grupo.estado === "sin_grupo" || grupo.estado === "no_disponible") redirect("/coach");
   if (grupo.estado === "fallo") {
     return (
@@ -84,7 +86,7 @@ export default async function GrupoPage({
     leerMeta(supabase),
     veRankings ? leerRankings(supabase) : Promise.resolve<Lectura<never>>({ estado: a.es_menor ? "menor" : "reciprocidad" }),
     veFeed ? leerFeed(supabase, null) : Promise.resolve<Lectura<never>>({ estado: a.es_menor ? "menor" : "reciprocidad" }),
-    leerVitrina(supabase, athlete.id, hoy),
+    leerVitrina(supabase, a.athlete_id, hoy),
   ]);
 
   return (

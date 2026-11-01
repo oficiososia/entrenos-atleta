@@ -83,7 +83,7 @@ export default async function CoachPage() {
     fetchChannelMessages(athlete.id),
     fetchUnreadCount(athlete.id),
     fetchCoachName(athlete.coach_id),
-    createClient().then((s) => leerMiGrupo(s, athlete.id)),
+    createClient().then((s) => leerMiGrupo(s)),
   ]);
   // Sin grupo (o si no se pudo saber) no hay nada que elegir: el chat a pantalla
   // entera, como siempre. Un fallo aquí no tumba el chat.

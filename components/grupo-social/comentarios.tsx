@@ -147,8 +147,7 @@ export function HojaDeComentarios({
     setEnviando(true);
     setTexto("");
     ponerLista((xs) => [...xs, temporal]);
-    const titulo = item.item_tipo === "insignia" ? tituloDeItemInsignia(item) : item.titulo;
-    const r = await comentar(item.item_tipo, item.item_id, cuerpo, titulo);
+    const r = await comentar(item.item_tipo, item.item_id, cuerpo);
     setEnviando(false);
     if (!r.ok) {
       ponerLista((xs) => xs.filter((c) => c.id !== temporal.id));

@@ -38,9 +38,10 @@ describe("entradaDeEstadisticas (snake_case de la base → insignias.ts)", () =>
         nadosHechos: 2,
         segundosHechos: 10800,
         lesion: true,
+        // El agregado del grupo no se usa aunque llegue (meta_pct: 90 arriba).
         grupoPlanificadas: 0,
         grupoHechas: 0,
-        metaPct: 90,
+        metaPct: null,
       },
     ]);
     expect(e.meses[0]).toEqual({ mes: "2026-10", segundos: 36000, planificadas: 16, hechas: 14 });
@@ -66,6 +67,14 @@ describe("entradaDeEstadisticas (snake_case de la base → insignias.ts)", () =>
 
   it("sin filas, entrada vacía", () => {
     expect(entradaDeEstadisticas([], "yo")).toEqual({ semanas: [], meses: [], records: [], ganadas: [] });
+  });
+
+  it("con varias fichas y ninguna la del grupo, entrada vacía (no coge la de otro grupo)", () => {
+    const e = entradaDeEstadisticas(
+      [{ athlete_id: "otra", semanas: [semana("2026-10-26", 9, 9)], meses: [], records: [], ganadas: [] }],
+      "yo",
+    );
+    expect(e).toEqual({ semanas: [], meses: [], records: [], ganadas: [] });
   });
 });
 
@@ -103,6 +112,30 @@ describe("vitrinaDe", () => {
       "2026-11-10",
     );
     expect(otorgada.enCamino.map((i) => i.titulo)).not.toContain("Semana cumplida");
+  });
+
+  it("meta_del_grupo: nunca «en camino» calculada en cliente, aunque llegue el agregado; sí ganada", () => {
+    const entrada = entradaDeEstadisticas(
+      [
+        {
+          athlete_id: "yo",
+          semanas: [semana("2026-11-02", 4, 4, { grupo_planificadas: 20, grupo_hechas: 20, meta_pct: 85 })],
+          meses: [],
+          records: [],
+          ganadas: [],
+        },
+      ],
+      "yo",
+    );
+    const v = vitrinaDe([], entrada, "2026-11-10");
+    expect(v.enCamino.map((i) => i.clave)).not.toContain("meta_del_grupo");
+    expect(v.proximas.map((p) => p.clave)).not.toContain("meta_del_grupo");
+    const ganada = vitrinaDe(
+      [{ clave: "meta_del_grupo", periodo: "2026-W45", ganada_en: "2026-11-09T03:00:00Z" }],
+      entrada,
+      "2026-11-10",
+    );
+    expect(ganada.ganadas.map((g) => g.clave)).toContain("meta_del_grupo");
   });
 
   it("próximas: racha, agua y el siguiente hito de cada deporte", () => {

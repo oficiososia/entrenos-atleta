@@ -57,6 +57,17 @@ export function esFuncionSinDesplegar(error: { code?: string | null } | null | u
   return error?.code === "PGRST202" || error?.code === "42883";
 }
 
+/**
+ * ¿La base ha dicho que esa semana no se le deja ver al atleta? (`22023` sin
+ * motivo de los conocidos: rankings y meta solo de la semana actual o la
+ * anterior). Es un FALLO (Nexo pide siempre la actual), pero con nombre.
+ */
+export function esSemanaNoPermitida(error: { message?: string | null; code?: string | null } | null | undefined): boolean {
+  if (error?.code !== "22023") return false;
+  const motivo = motivoDelError(error);
+  return motivo === null || /semana/i.test(error.message ?? "");
+}
+
 /* ── Consentimiento ─────────────────────────────────────────────────────── */
 
 /**
@@ -193,6 +204,13 @@ export function filasDeFeed(datos: unknown): FilaFeed[] {
 
 /* ── Meta común ─────────────────────────────────────────────────────────── */
 
+/**
+ * La meta como la lee Nexo: la de `contrato.ts` con `participantes` que
+ * puede llegar `null` (la base ya no siempre dice cuántos tenían plan: solo
+ * cuenta a quien consiente y no enseña cuántos son).
+ */
+export type MetaLeida = Omit<FilaMeta, "participantes"> & { participantes: number | null };
+
 export type VistaDeMeta =
   | { tipo: "barra"; pct: number; meta: number; alcanzada: boolean; texto: string }
   | { tipo: "sin_cifras"; meta: number; alcanzada: boolean; texto: string }
@@ -201,11 +219,13 @@ export type VistaDeMeta =
 /**
  * La meta de la semana como se pinta. En un grupo pequeño (menos de
  * `metaMinimoParticipantes` con plan) la base NO manda cifras: solo se dice
- * si se alcanzó, para no dejar entrever lo de cada uno.
+ * si se alcanzó, para no dejar entrever lo de cada uno. «Nadie tiene plan»
+ * solo cuando la base lo dice (`participantes === 0`); con `null` no se sabe
+ * y no se afirma.
  */
-export function vistaDeMeta(m: FilaMeta): VistaDeMeta {
+export function vistaDeMeta(m: MetaLeida): VistaDeMeta {
   const meta = Math.round(m.meta_pct);
-  if (m.participantes === 0) {
+  if (m.participantes === 0 && m.pct === null) {
     return { tipo: "sin_plan", meta, texto: "Esta semana aún nadie tiene plan." };
   }
   if (m.pct === null) {
@@ -228,8 +248,8 @@ export function vistaDeMeta(m: FilaMeta): VistaDeMeta {
   };
 }
 
-/** Una fila cruda de `grupo_meta_semana` → `FilaMeta`, o `null`. */
-export function filaDeMeta(x: unknown): FilaMeta | null {
+/** Una fila cruda de `grupo_meta_semana` → `MetaLeida`, o `null`. */
+export function filaDeMeta(x: unknown): MetaLeida | null {
   const r = (Array.isArray(x) ? x[0] : x) as Record<string, unknown> | null | undefined;
   if (!r || typeof r.semana !== "string") return null;
   return {
@@ -239,6 +259,6 @@ export function filaDeMeta(x: unknown): FilaMeta | null {
     pct: entero(r.pct),
     meta_pct: entero(r.meta_pct) ?? Math.round(PARAMETROS_GRUPO_SOCIAL.metaDelGrupo * 100),
     alcanzada: r.alcanzada === true,
-    participantes: entero(r.participantes) ?? 0,
+    participantes: entero(r.participantes),
   };
 }

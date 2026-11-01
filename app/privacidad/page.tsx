@@ -411,10 +411,11 @@ export default function PrivacidadPage() {
           <ul className="flex list-disc flex-col gap-1.5 pl-5">
             <li>
               <strong>Compartir mis entrenos:</strong> de cada entreno hecho, tu
-              nombre y la inicial de tu apellido, el título de la sesión, el deporte,
-              la duración, la distancia, el día y la franja del día (mañana, tarde o
-              noche). Solo se ven los de los últimos tres meses. Quien no comparte sus
-              entrenos tampoco ve los de los demás.
+              nombre y la inicial de tu apellido, el título de la sesión (en los
+              entrenos libres, solo el deporte), el deporte, la duración, la
+              distancia, el día y, cuando se puede, la franja del día (mañana, tarde
+              o noche). Solo se ven los de los últimos tres meses. Quien no comparte
+              sus entrenos tampoco ve los de los demás.
             </li>
             <li>
               <strong>Compartir mis insignias:</strong> las que ganas por constancia
@@ -431,7 +432,8 @@ export default function PrivacidadPage() {
             Si compartes tus entrenos, tus compañeros pueden <strong>aplaudirlos y
             comentarlos</strong>, y tú los suyos. Tu nombre aparece en lo que aplaudes
             y comentas, y el dueño del entreno recibe un aviso en el móvil si los
-            tiene activados. Tu entrenador puede borrar comentarios.
+            tiene activados. Tu entrenador puede borrar comentarios. Los entrenos de
+            hace más de 90 días ya no admiten aplausos ni comentarios nuevos.
           </p>
           <p>
             <strong>Nunca se comparte</strong> con el grupo: pulso, potencia, ritmo,
@@ -441,22 +443,26 @@ export default function PrivacidadPage() {
           </p>
           <p>
             Sin compartir nada puedes leer el tablón de tu entrenador y la meta común
-            del grupo (un porcentaje del grupo entero, sin nombres; en grupos de
-            menos de tres personas con plan solo se dice si se alcanzó). Tus
-            insignias se calculan igual, pero solo las ves tú y tu entrenador.
+            del grupo: un porcentaje, sin nombres, que <strong>solo cuenta a quienes
+            comparten</strong> con el grupo (si no compartes, lo tuyo no suma); si son
+            menos de tres compañeros los que cuentan, no se enseñan cifras, solo si
+            se alcanzó. Tus insignias se calculan igual, pero solo las ves tú y tu
+            entrenador.
           </p>
           <p>
             <strong>Base legal:</strong> tu consentimiento, que se guarda con la
             fecha y la versión de este texto. Puedes retirarlo cuando quieras, igual
             de fácil, desde el icono de ajustes de la pestaña «Grupo» o desde
-            Ajustes → Tu grupo; desde ese momento deja de enseñarse lo tuyo.
+            Ajustes → Tu grupo. Desde ese momento el grupo deja de ver tus entrenos,
+            tus insignias, tu puesto en los rankings y tus comentarios.
             <strong> Los menores de 16 años</strong> no pueden compartir nada ni
             aparecer en los rankings, y lo suyo no se enseña al grupo.
           </p>
           <p>
             <strong>Conservación:</strong> los aplausos, los comentarios y las
             insignias se guardan mientras seas atleta de tu entrenador y se borran
-            con tu cuenta; un comentario borrado deja de verse en el acto. El
+            con tu cuenta. Un comentario borrado deja de verse en el acto y su texto
+            no se guarda. El
             historial de tus decisiones de consentimiento se guarda como prueba de
             que lo diste o lo retiraste mientras exista tu cuenta.
           </p>

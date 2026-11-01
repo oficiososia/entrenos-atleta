@@ -1,5 +1,4 @@
-import type { FilaMeta } from "@/lib/grupo-social/contrato";
-import { vistaDeMeta } from "@/lib/grupo-social/pantalla";
+import { vistaDeMeta, type MetaLeida } from "@/lib/grupo-social/pantalla";
 
 import styles from "./grupo.module.css";
 
@@ -7,9 +6,10 @@ import styles from "./grupo.module.css";
  * LA META COMÚN de la semana: una barra cooperativa (todos suman, nadie
  * compite), con la marca de la meta. En un grupo pequeño la base no manda
  * cifras (dejarían entrever lo de cada uno): entonces solo se dice si se
- * alcanzó (`vistaDeMeta`). La ve cualquier miembro, consienta o no.
+ * alcanzó (`vistaDeMeta`). La ve cualquier miembro, consienta o no, pero
+ * solo cuenta a quien comparte.
  */
-export function MetaComun({ meta }: { meta: FilaMeta }) {
+export function MetaComun({ meta }: { meta: MetaLeida }) {
   const v = vistaDeMeta(meta);
   return (
     <section className={styles.seccion} aria-labelledby="grupo-meta">

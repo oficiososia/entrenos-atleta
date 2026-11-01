@@ -6,6 +6,7 @@ import {
   deporteDe,
   diaYFranja,
   esFuncionSinDesplegar,
+  esSemanaNoPermitida,
   filaDeFeed,
   filaDeMeta,
   filasDeFeed,
@@ -150,5 +151,25 @@ describe("meta común", () => {
   it("filaDeMeta lee la primera fila y rellena la meta por defecto", () => {
     expect(filaDeMeta([{ ...base, meta_pct: null }])!.meta_pct).toBe(85);
     expect(filaDeMeta([])).toBeNull();
+  });
+  it("participantes null (la base ya no lo dice): con cifras, barra; sin cifras, no afirma «nadie tiene plan»", () => {
+    const leida = filaDeMeta([{ ...base, participantes: null }])!;
+    expect(leida.participantes).toBeNull();
+    expect(vistaDeMeta(leida)).toMatchObject({ tipo: "barra", pct: 80 });
+    const sinCifras = filaDeMeta([{ ...base, planificadas: null, hechas: null, pct: null, participantes: null }])!;
+    expect(vistaDeMeta(sinCifras).tipo).toBe("sin_cifras");
+  });
+});
+
+describe("semana no permitida (22023)", () => {
+  it("22023 sin motivo conocido es semana no permitida, y se pinta como fallo", () => {
+    const e = { code: "22023", message: "grupo_social: semana_no_permitida" };
+    expect(esSemanaNoPermitida(e)).toBe(true);
+    expect(lecturaDeError(e).estado).toBe("fallo");
+  });
+  it("otros 22023 con motivo conocido (versión, texto) no lo son; 42501 tampoco", () => {
+    expect(esSemanaNoPermitida({ code: "22023", message: "grupo_social: version_no_valida" })).toBe(false);
+    expect(esSemanaNoPermitida({ code: "42501", message: "grupo_social: sin_consentimiento" })).toBe(false);
+    expect(esSemanaNoPermitida(null)).toBe(false);
   });
 });
