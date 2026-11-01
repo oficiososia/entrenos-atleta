@@ -95,4 +95,29 @@ describe("mejorHora", () => {
     expect(r.desdeUtc).toBe("2026-11-03T07:00:00.000Z");
     expect(r.hastaUtc).toBe("2026-11-03T10:00:00.000Z");
   });
+  // El caso que lo pidió (Alcobendas, 3-nov): mañana en calma y fría, mediodía templado con más racha.
+  const tresNov = (h: number): Partial<FranjaHoraria> => ({
+    temperaturaC: [4.6, 5, 7, 9, 11, 12.5, 13.5, 14, 14.5, 14, 13][h - 8] ?? 4,
+    rachaKmh: h < 10 ? 10 : 18,
+  });
+
+  it("el frío va antes que el viento: no la mañana en calma a 4,6 °C, sino la primera hora templada", () => {
+    expect(MEJOR_HORA.umbralFrioC).toBe(8);
+    expect(mejorHora(dia(tresNov), luz, null, rodaje)).toMatchObject({ estado: "buena", desde: 11, hasta: 12 });
+  });
+
+  it("entre horas templadas, el viento sigue mandando", () => {
+    const r = mejorHora(dia((h) => ({ ...tresNov(h), rachaKmh: h === 13 ? 8 : 25 })), luz, null, rodaje);
+    expect(r.desde).toBe(13);
+  });
+
+  it("todo el día frío: la ventana menos fría, nunca la más temprana a ciegas", () => {
+    const r = mejorHora(dia((h) => ({ temperaturaC: h === 14 ? 6.5 : 2 })), luz, null, rodaje);
+    expect(r).toMatchObject({ estado: "buena", desde: 14, hasta: 15 });
+  });
+
+  it("una diferencia de frío dentro del escalón (7 frente a 7,5 °C) empata y gana la más temprana", () => {
+    const r = mejorHora(dia((h) => ({ temperaturaC: h === 8 ? 7 : 7.5 })), luz, null, rodaje);
+    expect(r.desde).toBe(8);
+  });
 });
