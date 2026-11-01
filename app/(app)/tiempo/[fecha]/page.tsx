@@ -5,22 +5,23 @@ import { redirect } from "next/navigation";
 
 import { fetchMyAssignments } from "@/lib/athlete/queries";
 import { sumarDias, tituloDelDia } from "@/lib/athlete/vista-del-calendario";
-import { getCurrentAthlete, requireAthlete } from "@/lib/auth";
+import { requireAthlete } from "@/lib/auth";
 import { calorDelDia } from "@/lib/meteo/calor-del-dia";
 import { graficaDelDia } from "@/lib/meteo/grafica-del-dia";
-import { localidadGuardada } from "@/lib/meteo/localidad";
 import { mejorHora } from "@/lib/meteo/mejor-hora";
 import { ATRIBUCION_OPEN_METEO_ENLACE } from "@/lib/meteo/open-meteo";
 import { DIAS_DE_PREVISION, dentroDeLaPrevision, enMadrid } from "@/lib/meteo/prevision-del-dia";
 import { llevaTiempo } from "@/lib/meteo/sesion-al-aire-libre";
-import { textoDelSitio } from "@/lib/meteo/tiempo-de-la-sesion";
+import { posicionDelTiempo } from "@/lib/meteo/posicion-del-tiempo";
 import { leerElTiempoCompleto } from "@/lib/meteo/tiempo-del-dia";
 import { textoDeLaLectura, ventanasSecas } from "@/lib/meteo/ventanas-secas";
 import { tituloConTipo } from "@/lib/workouts/tipo-de-entreno";
 import { Page } from "@/components/layout/layouts";
 import { Pantalla, VOLVER } from "@/components/layout/transiciones";
 import { Icon } from "@/components/ui/icon";
+import { TiempoSinCargar } from "@/components/meteo/aviso-del-tiempo";
 import { DiasDelTiempo } from "@/components/meteo/dias-del-tiempo";
+import { InvitacionAlTiempo } from "@/components/meteo/invitacion-al-tiempo";
 import { GraficaDelTiempo } from "@/components/meteo/grafica-del-tiempo";
 import { PieDelTiempo } from "@/components/meteo/pie-del-tiempo";
 import styles from "@/components/meteo/tiempo.module.css";
@@ -44,8 +45,9 @@ export const metadata: Metadata = { title: "El tiempo" };
  *      aviso de calor (`lib/meteo/calor-del-dia.ts`).
  *
  * `fecha` va de hoy a hoy+6 (Madrid); fuera, a hoy. Todo sale de UNA petición
- * de 7 días (`leerElTiempoCompleto`). Con la localidad guardada; sin ella, un
- * enlace para guardarla (aquí no se pide GPS).
+ * de 7 días (`leerElTiempoCompleto`), del sitio que diga `posicionDelTiempo`
+ * (la guardada, o donde está si concedió «usar mi ubicación»). Sin localidad
+ * guardada, la invitación (`InvitacionAlTiempo`); al abrir no se pide GPS.
  */
 export default async function TiempoPage({ params }: { params: Promise<{ fecha: string }> }) {
   const { fecha } = await params;
@@ -68,7 +70,7 @@ export default async function TiempoPage({ params }: { params: Promise<{ fecha: 
         <h1 className="mb-4 text-[length:var(--fs-8)] leading-tight font-bold tracking-[-0.025em] text-[color:var(--color-fg)]">
           El tiempo
         </h1>
-        <Suspense fallback={<div className={styles.esperandoVista} aria-hidden />}>
+        <Suspense fallback={<div className={`esqueleto ${styles.esperandoVista}`} aria-hidden />}>
           <ElTiempo fecha={fecha} hoy={hoy} />
         </Suspense>
       </Page>
@@ -77,27 +79,15 @@ export default async function TiempoPage({ params }: { params: Promise<{ fecha: 
 }
 
 async function ElTiempo({ fecha, hoy }: { fecha: string; hoy: string }) {
-  const localidad = localidadGuardada(await getCurrentAthlete());
-  if (!localidad) {
-    return (
-      <p className={`${styles.caja} ${styles.texto}`}>
-        <Link href="/ajustes/tiempo">Guarda tu localidad</Link>
-      </p>
-    );
-  }
+  const p = await posicionDelTiempo();
+  if (!p) return <InvitacionAlTiempo />;
 
   const [c, sesiones] = await Promise.all([
-    leerElTiempoCompleto({ lat: localidad.lat, lon: localidad.lon, fecha }),
+    leerElTiempoCompleto({ lat: p.lat, lon: p.lon, fecha }),
     // Para resaltar los días y para la mejor hora: si falla, [] (lo loguea).
     fetchMyAssignments({ from: hoy, to: sumarDias(hoy, DIAS_DE_PREVISION - 1) }),
   ]);
-  if (c.estado === "error") {
-    return (
-      <p role="alert" className={`${styles.caja} ${styles.texto}`}>
-        No se ha podido cargar el tiempo.
-      </p>
-    );
-  }
+  if (c.estado === "error") return <TiempoSinCargar />;
 
   const alAireLibre = sesiones.filter((s) => s.status === "planned" && llevaTiempo(s));
   const conSesion = new Set(alAireLibre.map((s) => s.scheduled_date));
@@ -172,7 +162,7 @@ async function ElTiempo({ fecha, hoy }: { fecha: string; hoy: string }) {
           </section>
         )}
 
-        <PieDelTiempo sitio={textoDelSitio(localidad.nombre)} atribucion={ATRIBUCION_OPEN_METEO_ENLACE} />
+        <PieDelTiempo sitio={p.sitio} atribucion={ATRIBUCION_OPEN_METEO_ENLACE} />
       </section>
     </div>
   );

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useSyncExternalStore, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { LocateFixed, MapPin, Search } from "lucide-react";
 import { toast } from "sonner";
@@ -8,6 +8,12 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { Localidad } from "@/lib/meteo/localidad";
+import {
+  EVENTO_UBICACION,
+  guardarPreferencia,
+  leerPreferencia,
+  pedirPosicion,
+} from "@/components/meteo/ubicacion-del-dispositivo";
 
 import { buscarLocalidad, guardarDesdeMiUbicacion, guardarLocalidad, quitarLocalidad } from "./actions";
 
@@ -19,10 +25,27 @@ const FILA =
 
 /**
  * El buscador de «Tu localidad para el tiempo»: la guardada arriba (con
- * «Quitar»), el campo de búsqueda con sus resultados, y «Usar mi ubicación»,
- * que la rellena desde el GPS. Todo pasa por las actions de `./actions.ts`:
- * aquí no se llama a ningún servicio.
+ * «Quitar») y, con ella, el interruptor «Usar mi ubicación en este
+ * dispositivo»; el campo de búsqueda con sus resultados, y «Usar mi
+ * ubicación», que la rellena desde el GPS y deja el interruptor activado.
+ * Todo pasa por las actions de `./actions.ts`: aquí no se llama a ningún
+ * servicio.
+ *
+ * El interruptor es por DISPOSITIVO (`localStorage`, como el permiso del
+ * navegador; `components/meteo/ubicacion-del-dispositivo.ts`). Activado, el
+ * vigía de la app usa la posición actual si está lejos de la guardada, sin
+ * volver a preguntar; desactivado, siempre la guardada. Activarlo pide el GPS
+ * (aquí sí: lo ha tocado el atleta) para que el navegador conceda el permiso.
  */
+
+function suscribir(avisar: () => void) {
+  window.addEventListener(EVENTO_UBICACION, avisar);
+  window.addEventListener("storage", avisar);
+  return () => {
+    window.removeEventListener(EVENTO_UBICACION, avisar);
+    window.removeEventListener("storage", avisar);
+  };
+}
 export function BuscadorDeLocalidad({ actual }: { actual: string | null }) {
   const router = useRouter();
   const [texto, setTexto] = useState("");
@@ -30,6 +53,8 @@ export function BuscadorDeLocalidad({ actual }: { actual: string | null }) {
   const [error, setError] = useState<string | null>(null);
   const [ocupado, empezar] = useTransition();
   const [gps, setGps] = useState(false);
+  // La preferencia de ESTE dispositivo; en el servidor (sin `localStorage`), desactivada.
+  const usarUbicacion = useSyncExternalStore(suscribir, leerPreferencia, () => false);
 
   const alGuardar = (r: { ok: true; nombre: string } | { ok: false; motivo: string }) => {
     if (r.ok) {
@@ -52,28 +77,37 @@ export function BuscadorDeLocalidad({ actual }: { actual: string | null }) {
     });
   };
 
-  const usarMiUbicacion = () => {
+  const usarMiUbicacion = async () => {
     setError(null);
-    if (!("geolocation" in navigator)) {
-      setError("Este navegador no da tu ubicación.");
+    setGps(true);
+    const posicion = await pedirPosicion();
+    if (!posicion) {
+      setGps(false);
+      setError("No se ha podido usar tu ubicación. Elige tu localidad.");
+      return;
+    }
+    empezar(async () => {
+      const r = await guardarDesdeMiUbicacion(posicion);
+      setGps(false);
+      if (r.ok) guardarPreferencia(true);
+      alGuardar(r);
+    });
+  };
+
+  const cambiarUsarUbicacion = async () => {
+    setError(null);
+    if (usarUbicacion) {
+      guardarPreferencia(false);
       return;
     }
     setGps(true);
-    navigator.geolocation.getCurrentPosition(
-      (p) => {
-        const lat = Math.round(p.coords.latitude * 100) / 100;
-        const lon = Math.round(p.coords.longitude * 100) / 100;
-        empezar(async () => {
-          alGuardar(await guardarDesdeMiUbicacion({ lat, lon }));
-          setGps(false);
-        });
-      },
-      () => {
-        setGps(false);
-        setError("No se ha podido leer tu ubicación.");
-      },
-      { enableHighAccuracy: false, timeout: 15_000, maximumAge: 300_000 },
-    );
+    const posicion = await pedirPosicion();
+    setGps(false);
+    if (!posicion) {
+      setError("No se ha podido usar tu ubicación.");
+      return;
+    }
+    guardarPreferencia(true);
   };
 
   const quitar = () => {
@@ -100,6 +134,32 @@ export function BuscadorDeLocalidad({ actual }: { actual: string | null }) {
               Quitar
             </Button>
           </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={usarUbicacion}
+            onClick={cambiarUsarUbicacion}
+            disabled={gps}
+            className="flex min-h-12 w-full items-center gap-3 px-4 py-3 text-left pulsable pulsable-fila hover:bg-[color:var(--color-surface-2)] disabled:cursor-progress"
+          >
+            <LocateFixed className="size-[18px] shrink-0 text-[color:var(--color-fg-subtle)]" aria-hidden />
+            <span className="min-w-0 flex-1 text-[length:var(--fs-4)] font-medium text-[color:var(--color-fg)]">
+              Usar mi ubicación en este dispositivo
+            </span>
+            {/* El interruptor: carril y botón, con los tokens de la app. */}
+            <span
+              aria-hidden
+              className={`relative inline-flex h-6 w-10 shrink-0 rounded-full transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out)] ${
+                usarUbicacion ? "bg-[color:var(--color-success)]" : "bg-[color:var(--color-border)]"
+              }`}
+            >
+              <span
+                className={`absolute top-0.5 left-0.5 size-5 rounded-full bg-[color:var(--color-surface)] shadow-sm transition-transform duration-[var(--dur-fast)] ease-[var(--ease-out)] ${
+                  usarUbicacion ? "translate-x-4" : ""
+                }`}
+              />
+            </span>
+          </button>
         </div>
       )}
 

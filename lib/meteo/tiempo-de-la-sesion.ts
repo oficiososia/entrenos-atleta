@@ -101,8 +101,6 @@ export type VistaDelTiempo =
       /** `null` = el viento no es relevante ese día. */
       viento: string | null;
     }
-  /** Sin localidad guardada (y sin GPS pedido): se le ofrece guardarla. */
-  | { estado: "sin-localidad" }
   /** Open-Meteo falló: se dice, no se deja un hueco mudo. */
   | { estado: "error" };
 

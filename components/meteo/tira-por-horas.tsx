@@ -96,6 +96,8 @@ export function TiraPorHoras({
               key={e.arriba ? "max" : "min"}
               className={styles.curvaCifra}
               data-arriba={e.arriba || undefined}
+              // En la primera o la última celda, la cifra no se centra: se saldría del lienzo.
+              data-borde={e.i === 0 ? "inicio" : e.i === n - 1 ? "fin" : undefined}
               style={{ left: `${((e.i + 0.5) / n) * 100}%`, top: `${(pts[e.i].y / ALTO_CURVA) * 100}%` }}
             >
               {e.texto}

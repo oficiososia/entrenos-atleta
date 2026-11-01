@@ -1,5 +1,6 @@
 import { requireAthlete } from "@/lib/auth";
 import { AppShellWrapper } from "@/components/layout/app-shell-wrapper";
+import { VigiaDeLaUbicacion } from "@/components/meteo/vigia-de-la-ubicacion";
 
 /**
  * Layout del grupo (app) — monta el AppShell con la barra de 5 pestañas.
@@ -22,5 +23,12 @@ export default async function AppLayout({
 }) {
   const athlete = await requireAthlete();
   const fullName = `${athlete.first_name ?? ""} ${athlete.last_name ?? ""}`.trim();
-  return <AppShellWrapper fullName={fullName}>{children}</AppShellWrapper>;
+  return (
+    <AppShellWrapper fullName={fullName}>
+      {children}
+      {/* «Usar mi ubicación» (concedido una vez): decide en el cliente si el
+          tiempo es el de donde estás. No pinta nada (components/meteo). */}
+      <VigiaDeLaUbicacion />
+    </AppShellWrapper>
+  );
 }

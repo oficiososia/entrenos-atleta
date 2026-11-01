@@ -1,45 +1,58 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { unstable_rethrow } from "next/navigation";
 import { z } from "zod";
 
 import { requireAthlete } from "@/lib/auth";
-import { redondearCoordenada } from "@/lib/meteo/open-meteo";
-import { leerTiempoDelDia } from "@/lib/meteo/tiempo-del-dia";
-import { textoDelSitio, type VistaDelTiempo } from "@/lib/meteo/tiempo-de-la-sesion";
+import { escribirPunto } from "@/lib/meteo/posicion-del-dispositivo";
+import { COOKIE_POSICION_DEL_DISPOSITIVO, VIDA_POSICION_S } from "@/lib/meteo/posicion-del-tiempo";
 
 /**
- * El tiempo del día DONDE ESTÁ el atleta: lo pide la tarjeta del tiempo
- * (`tarjeta-del-tiempo.tsx`) cuando él toca «Usar dónde estoy». La de la
- * localidad guardada la lee el servidor al pintar la página, sin action.
+ * La posición del DISPOSITIVO para el tiempo («usar mi ubicación», concedido
+ * una vez): el vigía (`vigia-de-la-ubicacion.tsx`) decide si el atleta está
+ * lejos de su localidad guardada y la deja aquí, o la quita al volver.
  *
- * Coordenadas en el CUERPO (nunca en la URL: acaban en logs y en `Referer`),
- * redondeadas a 2 decimales en el cliente y otra vez aquí. Open-Meteo solo se
- * llama desde el servidor: la clave no sale al navegador.
- *
- * Nunca lanza: un fallo vuelve como `{ estado: "error" }` y la tarjeta lo
- * dice. `unstable_rethrow` deja pasar el redirect de una sesión caducada.
+ * La posición llega en el CUERPO (nunca en la URL: acaban en logs y en
+ * `Referer`), ya a 2 decimales, y se vuelve a redondear aquí. Se guarda en una
+ * cookie `httpOnly` de corta vida (`VIDA_POSICION_S`) que lee
+ * `posicionDelTiempo` (`lib/meteo/posicion-del-tiempo.ts`); Open-Meteo solo
+ * se llama desde el servidor. Nunca lanzan: un fallo se loguea y el tiempo
+ * sigue con la localidad guardada.
  */
-const Entrada = z.object({
-  fecha: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+const Punto = z.object({
   lat: z.number().min(-90).max(90),
   lon: z.number().min(-180).max(180),
 });
 
-export async function tiempoDondeEstoy(entrada: unknown): Promise<VistaDelTiempo> {
+export async function usarPosicionDelDispositivo(entrada: unknown): Promise<boolean> {
   try {
     await requireAthlete();
-    const p = Entrada.safeParse(entrada);
-    if (!p.success) return { estado: "error" };
-    return await leerTiempoDelDia({
-      fecha: p.data.fecha,
-      lat: redondearCoordenada(p.data.lat),
-      lon: redondearCoordenada(p.data.lon),
-      sitio: textoDelSitio(null),
+    const p = Punto.safeParse(entrada);
+    if (!p.success) return false;
+    (await cookies()).set(COOKIE_POSICION_DEL_DISPOSITIVO, escribirPunto(p.data), {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+      maxAge: VIDA_POSICION_S,
     });
+    return true;
   } catch (e) {
     unstable_rethrow(e);
-    console.error("[meteo.tiempoDondeEstoy]", e);
-    return { estado: "error" };
+    console.error("[meteo.usarPosicionDelDispositivo]", e);
+    return false;
+  }
+}
+
+export async function dejarDeUsarPosicionDelDispositivo(): Promise<boolean> {
+  try {
+    await requireAthlete();
+    (await cookies()).delete(COOKIE_POSICION_DEL_DISPOSITIVO);
+    return true;
+  } catch (e) {
+    unstable_rethrow(e);
+    console.error("[meteo.dejarDeUsarPosicionDelDispositivo]", e);
+    return false;
   }
 }

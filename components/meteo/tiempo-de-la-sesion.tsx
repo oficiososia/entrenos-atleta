@@ -2,14 +2,13 @@ import "server-only";
 
 import { Suspense } from "react";
 
-import { getCurrentAthlete } from "@/lib/auth";
-import { localidadGuardada } from "@/lib/meteo/localidad";
 import { ATRIBUCION_OPEN_METEO_ENLACE } from "@/lib/meteo/open-meteo";
+import { posicionDelTiempo } from "@/lib/meteo/posicion-del-tiempo";
 import { dentroDeLaPrevision, enMadrid } from "@/lib/meteo/prevision-del-dia";
 import { llevaTiempo, type SesionParaElTiempo } from "@/lib/meteo/sesion-al-aire-libre";
 import { leerTiempoDelDia } from "@/lib/meteo/tiempo-del-dia";
-import { textoDelSitio, type VistaDelTiempo } from "@/lib/meteo/tiempo-de-la-sesion";
 
+import { InvitacionAlTiempo } from "./invitacion-al-tiempo";
 import { TarjetaDelTiempo } from "./tarjeta-del-tiempo";
 import styles from "./tiempo.module.css";
 
@@ -20,13 +19,25 @@ import styles from "./tiempo.module.css";
  *
  * Una sola tarjeta por DÍA aunque haya dos sesiones al aire libre, y nada (ni
  * un hueco) si no hay ninguna por hacer al aire libre (`llevaTiempo`), si el
- * día ya pasó o si está a más de `DIAS_DE_PREVISION`. Lo decide ANTES de
- * suspender, para no pintar un esqueleto que luego desaparece.
+ * día ya pasó o si está a más de `DIAS_DE_PREVISION` (`hayTiempoDeLaSesion`,
+ * que «Hoy» usa también para saber dónde va la invitación). Lo decide ANTES
+ * de suspender, para no pintar un esqueleto que luego desaparece.
  *
- * Con localidad guardada, la previsión se lee aquí, en el servidor, y la
- * tarjeta llega hecha (sin esperar a JS); el GPS solo entra si el atleta lo
- * pide desde la tarjeta. Sin localidad, la tarjeta ofrece guardarla.
+ * La previsión se lee aquí, en el servidor, del sitio que diga
+ * `posicionDelTiempo` (la localidad guardada, o donde está si concedió «usar
+ * mi ubicación» en este dispositivo). Sin localidad guardada, en su sitio va
+ * la invitación (`InvitacionAlTiempo`), una sola por pantalla.
  */
+export function hayTiempoDeLaSesion(
+  fecha: string,
+  sesiones: readonly (SesionParaElTiempo & { status: string })[],
+): boolean {
+  return (
+    dentroDeLaPrevision(fecha, enMadrid(new Date()).fecha) &&
+    sesiones.some((s) => s.status === "planned" && llevaTiempo(s))
+  );
+}
+
 export function TiempoDeLaSesion({
   fecha,
   sesiones,
@@ -34,29 +45,17 @@ export function TiempoDeLaSesion({
   fecha: string;
   sesiones: readonly (SesionParaElTiempo & { status: string })[];
 }) {
-  if (!dentroDeLaPrevision(fecha, enMadrid(new Date()).fecha)) return null;
-  if (!sesiones.some((s) => s.status === "planned" && llevaTiempo(s))) return null;
+  if (!hayTiempoDeLaSesion(fecha, sesiones)) return null;
   return (
-    <Suspense fallback={<div className={styles.esperando} aria-hidden />}>
+    <Suspense fallback={<div className={`esqueleto ${styles.esperando}`} aria-hidden />}>
       <TiempoConLocalidad fecha={fecha} />
     </Suspense>
   );
 }
 
 async function TiempoConLocalidad({ fecha }: { fecha: string }) {
-  // Memoizado (`React.cache`): la página ya lo ha leído.
-  const localidad = localidadGuardada(await getCurrentAthlete());
-  const inicial: VistaDelTiempo = localidad
-    ? await leerTiempoDelDia({ fecha, lat: localidad.lat, lon: localidad.lon, sitio: textoDelSitio(localidad.nombre) })
-    : { estado: "sin-localidad" };
-  return (
-    <TarjetaDelTiempo
-      // Por día: al cambiar de día, lo pedido con el GPS no se arrastra al siguiente.
-      key={fecha}
-      fecha={fecha}
-      inicial={inicial}
-      guardada={localidad?.nombre ?? null}
-      atribucion={ATRIBUCION_OPEN_METEO_ENLACE}
-    />
-  );
+  const p = await posicionDelTiempo();
+  if (!p) return <InvitacionAlTiempo />;
+  const inicial = await leerTiempoDelDia({ fecha, lat: p.lat, lon: p.lon, sitio: p.sitio });
+  return <TarjetaDelTiempo key={fecha} inicial={inicial} atribucion={ATRIBUCION_OPEN_METEO_ENLACE} />;
 }

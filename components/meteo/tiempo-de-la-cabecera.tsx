@@ -4,8 +4,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 
-import { getCurrentAthlete } from "@/lib/auth";
-import { localidadGuardada } from "@/lib/meteo/localidad";
+import { posicionDelTiempo } from "@/lib/meteo/posicion-del-tiempo";
 import { enMadrid } from "@/lib/meteo/prevision-del-dia";
 import { ICONO_DICHO } from "@/lib/meteo/resumen-del-dia";
 import { leerLosProximosDias } from "@/lib/meteo/tiempo-del-dia";
@@ -35,9 +34,11 @@ export function TiempoDeLaCabecera() {
 }
 
 async function TiempoConDatos() {
-  const localidad = localidadGuardada(await getCurrentAthlete());
-  if (!localidad) return null;
-  const t = await leerLosProximosDias({ lat: localidad.lat, lon: localidad.lon });
+  const p = await posicionDelTiempo();
+  if (!p) return null;
+  // «Alcobendas» o «Donde estás» (si concedió «usar mi ubicación» y está lejos).
+  const sitio = p.origen === "dispositivo" ? "Donde estás" : p.guardada.nombre;
+  const t = await leerLosProximosDias({ lat: p.lat, lon: p.lon });
   if (t.estado === "error") return null;
   const hoy = enMadrid(new Date()).fecha;
   const r = t.dias.find((d) => d.fecha === hoy);
@@ -48,7 +49,7 @@ async function TiempoConDatos() {
     ahora ? `Ahora ${Math.round(ahora.temperaturaC)} grados${ahora.icono ? `, ${ICONO_DICHO[ahora.icono]}` : ""}` : null,
     `máxima ${Math.round(r.maxC)}, mínima ${Math.round(r.minC)}`,
     lluvia ? `lluvia ${lluvia}` : null,
-    `en ${localidad.nombre}`,
+    p.origen === "dispositivo" ? "donde estás" : `en ${p.guardada.nombre}`,
   ]
     .filter(Boolean)
     .join(", ");
@@ -71,7 +72,7 @@ async function TiempoConDatos() {
           <span className={styles.cabeceraMin}>/{Math.round(r.minC)}°</span>
           {lluvia && <span className={styles.cabeceraLluvia}> · {lluvia}</span>}
         </span>
-        <span className={styles.cabeceraSitio}>{localidad.nombre}</span>
+        <span className={styles.cabeceraSitio}>{sitio}</span>
       </span>
       <ChevronRight className={styles.cabeceraChevron} aria-hidden />
     </Link>

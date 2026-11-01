@@ -3,14 +3,12 @@ import "server-only";
 import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
 
-import { getCurrentAthlete } from "@/lib/auth";
-import { localidadGuardada } from "@/lib/meteo/localidad";
+import { posicionDelTiempo } from "@/lib/meteo/posicion-del-tiempo";
 import { ATRIBUCION_OPEN_METEO_ENLACE } from "@/lib/meteo/open-meteo";
 import { dentroDeLaPrevision, enMadrid } from "@/lib/meteo/prevision-del-dia";
 import type { ResumenDelDia } from "@/lib/meteo/resumen-del-dia";
 import { leerLosProximosDias } from "@/lib/meteo/tiempo-del-dia";
 
-import { textoDelSitio } from "@/lib/meteo/tiempo-de-la-sesion";
 
 import { PieDelTiempo } from "./pie-del-tiempo";
 import styles from "./tiempo.module.css";
@@ -31,6 +29,7 @@ export type TiempoDeLaSemana =
   | { estado: "fuera" }
   | { estado: "sin-localidad" }
   | { estado: "error" }
+  /** `sitio`: «En Alcobendas» · «Donde estás». */
   | { estado: "ok"; sitio: string; porDia: Readonly<Record<string, ResumenDelDia>> };
 
 export async function leerTiempoDeLaSemana(dias: readonly string[]): Promise<TiempoDeLaSemana> {
@@ -47,14 +46,14 @@ async function leer(dias: readonly string[]): Promise<TiempoDeLaSemana> {
   const hoy = enMadrid(new Date()).fecha;
   const enLaPrevision = dias.filter((d) => dentroDeLaPrevision(d, hoy));
   if (enLaPrevision.length === 0) return { estado: "fuera" };
-  const localidad = localidadGuardada(await getCurrentAthlete());
+  const p = await posicionDelTiempo();
   // La pista para guardarla, solo en la semana en curso: no en cada semana que roce la previsión.
-  if (!localidad) return dias.includes(hoy) ? { estado: "sin-localidad" } : { estado: "fuera" };
-  const r = await leerLosProximosDias({ lat: localidad.lat, lon: localidad.lon });
+  if (!p) return dias.includes(hoy) ? { estado: "sin-localidad" } : { estado: "fuera" };
+  const r = await leerLosProximosDias({ lat: p.lat, lon: p.lon });
   if (r.estado === "error") return { estado: "error" };
   const porDia: Record<string, ResumenDelDia> = {};
   for (const d of r.dias) if (enLaPrevision.includes(d.fecha)) porDia[d.fecha] = d;
-  return { estado: "ok", sitio: localidad.nombre, porDia };
+  return { estado: "ok", sitio: p.sitio, porDia };
 }
 
 export function PieDelTiempoDeLaSemana({ t }: { t: TiempoDeLaSemana }) {
@@ -75,7 +74,7 @@ export function PieDelTiempoDeLaSemana({ t }: { t: TiempoDeLaSemana }) {
   }
   return (
     <PieDelTiempo
-      sitio={textoDelSitio(t.sitio)}
+      sitio={t.sitio}
       atribucion={ATRIBUCION_OPEN_METEO_ENLACE}
       className={styles.pieSemana}
     />

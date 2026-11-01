@@ -35,7 +35,8 @@ import { DescargarApp } from "@/components/pwa/descargar-app";
 import { leerIntegraciones } from "@/lib/integraciones/leer";
 import { sinNingunaConexion } from "@/lib/integraciones/pasos";
 import { BannerDondeEntrenar } from "@/components/hoy/banner-donde-entrenar";
-import { TiempoDeLaSesion } from "@/components/meteo/tiempo-de-la-sesion";
+import { hayTiempoDeLaSesion, TiempoDeLaSesion } from "@/components/meteo/tiempo-de-la-sesion";
+import { localidadGuardada } from "@/lib/meteo/localidad";
 import { ProximosDias } from "@/components/meteo/proximos-dias";
 import { TiempoDeLaCabecera } from "@/components/meteo/tiempo-de-la-cabecera";
 import { buildHoyView, fechaLarga } from "@/components/hoy/view-model";
@@ -166,6 +167,16 @@ async function HoyContent({ filterDate }: { filterDate: string | null }) {
     conIntervals: await conIntervals(integraciones),
   });
 
+  // EL TIEMPO (components/meteo): la tarjeta del día en foco va con la sesión
+  // y «Próximos días», debajo de «Esta semana». Sin localidad guardada, UNA
+  // sola invitación en toda la pantalla: en el sitio de la tarjeta si ese día
+  // la hay; si no, en el de «Próximos días».
+  const sesionesDelFoco = assignments.filter((a) => a.scheduled_date === view.focusIso);
+  const conTarjetaDelTiempo = assignments.length > 0 && hayTiempoDeLaSesion(view.focusIso, sesionesDelFoco);
+  panel.proximos = (
+    <ProximosDias conLocalidad={localidadGuardada(athlete) != null} invitar={!conTarjetaDelTiempo} />
+  );
+
   // La nota del entrenador: su último mensaje (prefiere el de la sesión en
   // foco). En paralelo con lo que queda por esperar; si falla, no hay nota.
   const nota = leerNotaDelEntrenador(athlete.id, athlete.coach_id, view.hero?.id ?? null);
@@ -241,10 +252,7 @@ async function HoyContent({ filterDate }: { filterDate: string | null }) {
             // (components/meteo/tiempo-de-la-sesion.tsx). Se suspende solo:
             // Open-Meteo no frena la sesión.
             tiempo={
-              <TiempoDeLaSesion
-                fecha={view.focusIso}
-                sesiones={assignments.filter((a) => a.scheduled_date === view.focusIso)}
-              />
+              <TiempoDeLaSesion fecha={view.focusIso} sesiones={sesionesDelFoco} />
             }
             dolor={lesion.estado === "ok" && pideDolor(lesion.tarjetas) ? dolorPorSesion(lesion.reportes) : null}
             lesionesDelDolor={lesion.estado === "ok" ? lesionesParaElDolor(lesion.tarjetas) : []}
@@ -570,8 +578,6 @@ function panelDeHoy(
       </Revelado>
     ),
     carrera: <TuProximaCarrera siguiente={siguiente} proximas={proximas} hoy={hoy} />,
-    // El tiempo por días, debajo de «Esta semana». Se suspende solo.
-    proximos: <ProximosDias />,
   };
 }
 
