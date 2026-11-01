@@ -72,48 +72,51 @@
 }
 
 /**
- * La tira por horas. Las celdas reparten el ancho cuando cabe (iPad) y, por
- * debajo de 44 px cada una, la tira se desplaza en horizontal (móvil).
+ * La tira por horas (`tira-por-horas.tsx`). El MARCO se desplaza en horizontal
+ * (móvil); el LIENZO mide lo que sus celdas (44 px como mínimo cada una, o el
+ * ancho del marco si caben: iPad) y es la referencia de lo que va encima en
+ * porcentaje —la curva, sus cifras, el amanecer y el atardecer—, que así se
+ * desplaza con las celdas.
  */
-.tira {
-  display: flex;
-  margin: 0;
-  padding: 0 10px;
-  list-style: none;
+.tiraMarco {
   overflow-x: auto;
+  padding: 0 10px;
   scroll-snap-type: x proximity;
   scrollbar-width: none;
 }
 
-.tira::-webkit-scrollbar {
+.tiraMarco::-webkit-scrollbar {
   display: none;
+}
+
+.tiraLienzo {
+  position: relative;
+  min-width: calc(var(--celdas) * 44px);
+  /* La fila del amanecer y el atardecer, debajo de la curva. */
+  padding-bottom: 16px;
+}
+
+.tira {
+  display: grid;
+  grid-template-columns: repeat(var(--celdas), minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .hora {
   display: flex;
-  flex: 1 0 44px;
   flex-direction: column;
   align-items: center;
   gap: 3px;
-  padding: 6px 0 7px;
-  border-radius: var(--radius-md);
+  padding: 8px 0 2px;
   scroll-snap-align: start;
+  /* La raya de lo seco: fina, arriba, y continua entre secas seguidas. */
+  border-top: 3px solid transparent;
 }
 
-/* La franja seca: un fondo verde muy suave. Lo seco se marca; la lluvia, en el %. */
 .hora[data-seca] {
-  background: color-mix(in oklab, var(--color-success) 12%, transparent);
-}
-
-/* Dos secas seguidas se leen como UN tramo: sin el radio entre ellas. */
-.hora[data-seca] + .hora[data-seca] {
-  border-top-left-radius: 0;
-  border-bottom-left-radius: 0;
-}
-
-.hora[data-seca]:has(+ .hora[data-seca]) {
-  border-top-right-radius: 0;
-  border-bottom-right-radius: 0;
+  border-top-color: var(--color-success);
 }
 
 .horaEtiqueta {
@@ -127,7 +130,9 @@
   color: var(--color-fg-muted);
 }
 
+/* El % solo sale si llueve; el hueco se guarda para que no salten las filas. */
 .lluvia {
+  min-height: 1.3em;
   font-size: var(--fs-1);
   color: var(--color-fg-subtle);
 }
@@ -138,10 +143,64 @@
   color: var(--color-info-text);
 }
 
-.temperatura {
+/* La curva de temperatura: un único color cálido; la máxima arriba y la mínima abajo, escritas. */
+.curva {
+  position: relative;
+  height: 46px;
+}
+
+.curvaSvg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.curvaTrazo {
+  fill: none;
+  stroke: var(--color-warning);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.curvaCifra {
+  position: absolute;
+  transform: translate(-50%, 4px);
   font-size: var(--fs-2);
-  font-weight: 600;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
   color: var(--color-fg);
+}
+
+.curvaCifra[data-arriba] {
+  transform: translate(-50%, calc(-100% - 4px));
+}
+
+/* Amanecer y atardecer: una línea fina de arriba abajo y su hora al pie. */
+.marcaDeLuz {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  border-left: 1px dashed var(--color-border);
+}
+
+.marcaDeLuzTexto {
+  position: absolute;
+  bottom: 0;
+  left: 3px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: var(--fs-1);
+  white-space: nowrap;
+  color: var(--color-fg-subtle);
+}
+
+.marcaDeLuzIcono {
+  width: 12px;
+  height: 12px;
 }
 
 .viento {
@@ -352,4 +411,212 @@
   color: inherit;
   text-decoration: underline;
   text-underline-offset: 2px;
+}
+
+/* ─────────────────────────────────────  La cabecera de «Hoy» (tiempo-de-la-cabecera.tsx) */
+
+/** Icono · «12°» · «20°/7°» sobre el sitio · chevron. Un enlace compacto de 44 px de alto como mínimo. */
+.cabecera {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--touch);
+  padding: 4px 6px 4px 0;
+  border-radius: var(--radius-md);
+  color: inherit;
+  text-decoration: none;
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+@media (hover: hover) {
+  .cabecera:hover {
+    background: var(--color-surface-2);
+  }
+}
+
+.cabeceraIcono {
+  width: 26px;
+  height: 26px;
+  flex: none;
+  color: var(--color-fg-muted);
+}
+
+.cabecera[data-llueve] .cabeceraIcono,
+.cabecera[data-llueve] .cabeceraLluvia {
+  color: var(--color-info-text);
+}
+
+.cabeceraAhora {
+  font-size: var(--fs-7);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--color-fg);
+}
+
+.cabeceraDatos {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font-size: var(--fs-2);
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.cabeceraMax {
+  font-weight: 700;
+  color: var(--color-fg);
+}
+
+.cabeceraMin {
+  color: var(--color-fg-subtle);
+}
+
+.cabeceraLluvia {
+  font-weight: 600;
+}
+
+.cabeceraSitio {
+  color: var(--color-fg-subtle);
+}
+
+.cabeceraChevron {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  color: var(--color-fg-subtle);
+}
+
+/* ─────────────────────────────────────  La vista completa (app/(app)/tiempo/[fecha]) */
+
+.vista {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  max-width: 880px;
+}
+
+/* El día que se está viendo en el selector: el borde en tinta. */
+.diaDelTiempo[data-elegido] {
+  box-shadow: inset 0 0 0 1.5px var(--color-fg);
+}
+
+.vistaDia {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.vistaCabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 12px;
+  padding: 0 2px;
+}
+
+.vistaResumen {
+  margin: 0;
+  font-size: var(--fs-4);
+  font-weight: 600;
+  color: var(--color-fg);
+}
+
+.cajaGrafica {
+  padding: 12px 12px 8px;
+}
+
+.mejores {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0 2px;
+  list-style: none;
+}
+
+.mejor {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--fs-4);
+  color: var(--color-fg);
+}
+
+.mejorMarca {
+  width: 12px;
+  height: 8px;
+  flex: none;
+  border-top: 2px solid var(--color-success);
+  background: color-mix(in oklab, var(--color-success) 14%, transparent);
+}
+
+.mejor[data-estado="menos-mala"] .mejorMarca {
+  border-top: 2px dashed var(--color-danger);
+  background: color-mix(in oklab, var(--color-danger) 10%, transparent);
+}
+
+.mejor[data-estado="sin-hueco"] {
+  color: var(--color-fg-muted);
+}
+
+.mejor[data-estado="sin-hueco"] .mejorMarca {
+  border-top-color: var(--color-border);
+  background: none;
+}
+
+.calor {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+}
+
+.calorTitulo {
+  margin: 0;
+  font-size: var(--fs-3);
+  font-weight: 600;
+  color: var(--color-fg);
+}
+
+.calorHoras {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(40px, 1fr));
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.calorHora {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 4px 0;
+  border-radius: var(--radius-sm);
+  font-size: var(--fs-2);
+  color: var(--color-fg-muted);
+}
+
+.calorHora[data-aviso] {
+  font-weight: 700;
+  color: var(--color-warning-text);
+  background: color-mix(in oklab, var(--color-warning) 14%, transparent);
+}
+
+.calorNota {
+  margin: 0;
+  font-size: var(--fs-1);
+  color: var(--color-fg-subtle);
+}
+
+.esperandoVista {
+  height: 460px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
 }

@@ -4,6 +4,7 @@ import {
   dentroDeLaPrevision,
   enMadrid,
   franjasDelDia,
+  luzDelDia,
   obtenerPrevisionDeLaSemana,
   obtenerPrevisionDelDia,
   urlDeLaPrevision,
@@ -140,5 +141,33 @@ describe("franjasDelDia", () => {
 
   it("forma inesperada → null (fallo, no «sin horas»)", () => {
     expect(franjasDelDia({}, "2026-11-02", "x")).toBeNull();
+  });
+});
+
+describe("luzDelDia", () => {
+  it("el amanecer y el atardecer del día de Madrid (forma real de Open-Meteo, en UTC)", () => {
+    const json = {
+      daily: {
+        time: ["2026-11-01", "2026-11-02"],
+        sunrise: ["2026-11-01T06:44", "2026-11-02T06:45"],
+        sunset: ["2026-11-01T17:11", "2026-11-02T17:10"],
+      },
+    };
+    expect(luzDelDia(json, "2026-11-02")).toEqual({
+      amanecerUtc: "2026-11-02T06:45:00.000Z",
+      atardecerUtc: "2026-11-02T17:10:00.000Z",
+    });
+    expect(luzDelDia(json, "2026-11-05")).toBeNull();
+    expect(luzDelDia({}, "2026-11-02")).toBeNull();
+  });
+});
+
+describe("franjasDelDia con posición", () => {
+  it("cada franja lleva su WBGT; sin posición, no", () => {
+    const json = respuesta("2026-11-01T00:00Z", 48, () => 0);
+    const con = franjasDelDia(json, "2026-11-02", "x", { lat: 40.55, lon: -3.64 })!;
+    expect(typeof con[12].wbgt?.c).toBe("number");
+    const sin = franjasDelDia(json, "2026-11-02", "x")!;
+    expect(sin[12].wbgt).toBeUndefined();
   });
 });

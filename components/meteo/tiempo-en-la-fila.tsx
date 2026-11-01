@@ -19,9 +19,10 @@ export function TiempoEnLaFila({ r }: { r: ResumenDelDia }) {
         <span className={styles.filaMax}>{Math.round(r.maxC)}°</span>
         <span className={styles.filaMin}>/{Math.round(r.minC)}°</span>
       </span>
-      <span className={styles.filaLluvia}>
-        {r.probLluviaPct != null ? `${Math.round(r.probLluviaPct)} %` : "—"}
-      </span>
+      {/* El % solo si ese día llueve, como en «Próximos días». */}
+      {r.llueve && r.probLluviaPct != null ? (
+        <span className={styles.filaLluvia}>{Math.round(r.probLluviaPct)} %</span>
+      ) : null}
       {r.viento && (
         <span className={styles.filaViento}>
           <Wind className="size-3.5" />

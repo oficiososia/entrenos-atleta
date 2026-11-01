@@ -8,7 +8,7 @@ import { ATRIBUCION_OPEN_METEO_ENLACE } from "@/lib/meteo/open-meteo";
 import { dentroDeLaPrevision, enMadrid } from "@/lib/meteo/prevision-del-dia";
 import { llevaTiempo, type SesionParaElTiempo } from "@/lib/meteo/sesion-al-aire-libre";
 import { leerTiempoDelDia } from "@/lib/meteo/tiempo-del-dia";
-import type { VistaDelTiempo } from "@/lib/meteo/tiempo-de-la-sesion";
+import { textoDelSitio, type VistaDelTiempo } from "@/lib/meteo/tiempo-de-la-sesion";
 
 import { TarjetaDelTiempo } from "./tarjeta-del-tiempo";
 import styles from "./tiempo.module.css";
@@ -47,7 +47,7 @@ async function TiempoConLocalidad({ fecha }: { fecha: string }) {
   // Memoizado (`React.cache`): la página ya lo ha leído.
   const localidad = localidadGuardada(await getCurrentAthlete());
   const inicial: VistaDelTiempo = localidad
-    ? await leerTiempoDelDia({ fecha, lat: localidad.lat, lon: localidad.lon, sitio: `en ${localidad.nombre}` })
+    ? await leerTiempoDelDia({ fecha, lat: localidad.lat, lon: localidad.lon, sitio: textoDelSitio(localidad.nombre) })
     : { estado: "sin-localidad" };
   return (
     <TarjetaDelTiempo

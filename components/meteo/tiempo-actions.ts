@@ -6,7 +6,7 @@ import { z } from "zod";
 import { requireAthlete } from "@/lib/auth";
 import { redondearCoordenada } from "@/lib/meteo/open-meteo";
 import { leerTiempoDelDia } from "@/lib/meteo/tiempo-del-dia";
-import type { VistaDelTiempo } from "@/lib/meteo/tiempo-de-la-sesion";
+import { textoDelSitio, type VistaDelTiempo } from "@/lib/meteo/tiempo-de-la-sesion";
 
 /**
  * El tiempo del día DONDE ESTÁ el atleta: lo pide la tarjeta del tiempo
@@ -35,7 +35,7 @@ export async function tiempoDondeEstoy(entrada: unknown): Promise<VistaDelTiempo
       fecha: p.data.fecha,
       lat: redondearCoordenada(p.data.lat),
       lon: redondearCoordenada(p.data.lon),
-      sitio: "donde estás",
+      sitio: textoDelSitio(null),
     });
   } catch (e) {
     unstable_rethrow(e);

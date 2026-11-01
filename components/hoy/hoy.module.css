@@ -147,6 +147,26 @@
   box-shadow: 0 0 0 2px var(--color-bg);
 }
 
+/**
+ * La fecha y el saludo, con el tiempo de ahora (`components/meteo/`): debajo
+ * en el móvil; a la derecha, alineado abajo con el saludo, desde 640.
+ */
+.cabeceraSaludo {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+@media (min-width: 640px) {
+  .cabeceraSaludo {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+  }
+}
+
 .fecha {
   margin: 0;
   font-size: var(--fs-4-5);

@@ -10,6 +10,9 @@ import { dentroDeLaPrevision, enMadrid } from "@/lib/meteo/prevision-del-dia";
 import type { ResumenDelDia } from "@/lib/meteo/resumen-del-dia";
 import { leerLosProximosDias } from "@/lib/meteo/tiempo-del-dia";
 
+import { textoDelSitio } from "@/lib/meteo/tiempo-de-la-sesion";
+
+import { PieDelTiempo } from "./pie-del-tiempo";
 import styles from "./tiempo.module.css";
 
 /**
@@ -71,11 +74,10 @@ export function PieDelTiempoDeLaSemana({ t }: { t: TiempoDeLaSemana }) {
     );
   }
   return (
-    <p className={styles.pieSemana}>
-      Tiempo en {t.sitio} ·{" "}
-      <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">
-        {ATRIBUCION_OPEN_METEO_ENLACE}
-      </a>
-    </p>
+    <PieDelTiempo
+      sitio={textoDelSitio(t.sitio)}
+      atribucion={ATRIBUCION_OPEN_METEO_ENLACE}
+      className={styles.pieSemana}
+    />
   );
 }

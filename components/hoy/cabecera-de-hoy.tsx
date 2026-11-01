@@ -107,12 +107,18 @@ export function CabeceraDeHoy({
   pendientes,
   fecha,
   saludo,
+  tiempo = null,
 }: {
   pendientes: readonly AvisoId[];
   /** «Martes, 28 de octubre» (y la fase, si la hay). */
   fecha: string;
   /** «Hola, Marta». */
   saludo: string;
+  /**
+   * El tiempo de ahora, junto al saludo (`components/meteo/tiempo-de-la-cabecera.tsx`):
+   * llega hecho del servidor; a la derecha en ancho, debajo en el móvil.
+   */
+  tiempo?: React.ReactNode;
 }) {
   const orden = ordenarAvisos(pendientes);
   const [enVentana, setEnVentana] = useState<AvisoId | null>(null);
@@ -179,8 +185,13 @@ export function CabeceraDeHoy({
             {n > 0 && <span className={styles.campanaPunto} aria-hidden />}
           </button>
         </div>
-        <p className={styles.fecha}>{fecha}</p>
-        <h1 className={styles.saludo}>{saludo}</h1>
+        <div className={styles.cabeceraSaludo}>
+          <div>
+            <p className={styles.fecha}>{fecha}</p>
+            <h1 className={styles.saludo}>{saludo}</h1>
+          </div>
+          {tiempo}
+        </div>
       </header>
 
       {/* La que sale sola al entrar: UN aviso, con «Ahora no». */}

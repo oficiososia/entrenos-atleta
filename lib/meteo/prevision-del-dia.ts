@@ -2,6 +2,7 @@ import "server-only";
 
 import { sumarDias } from "@/lib/athlete/vista-del-calendario";
 
+import type { LuzDelDia } from "./luz-del-dia";
 import {
   claveOpenMeteo,
   hostOpenMeteo,
@@ -9,6 +10,7 @@ import {
   redondearCoordenada,
   VARIABLES_HORARIAS,
 } from "./open-meteo";
+import { calcularWbgt } from "./wbgt";
 
 /**
  * LA PREVISIÓN, HORA A HORA Y EN HORA DE MADRID — lo que pinta el tiempo de la
@@ -65,6 +67,12 @@ export interface FranjaHoraria {
   codigoTiempo: number | null;
   /** Es de día al empezar la franja (`is_day`); `null` si no viene. */
   deDia: boolean | null;
+  /**
+   * El WBGT (estrés térmico, `wbgt.ts`) al empezar la franja, si se pidió con
+   * la posición; `confianzaBaja` es la marca de ese módulo (humedad < 30 % o
+   * sin radiación). Opcional: solo lo calcula la petición con posición.
+   */
+  wbgt?: { c: number; confianzaBaja: boolean } | null;
 }
 
 const formatoMadrid = new Intl.DateTimeFormat("en-CA", {
@@ -108,6 +116,8 @@ export function urlDeLaPrevision(lat: number, lon: number, hoy: string, clave: s
     hourly: [...VARIABLES_HORARIAS, "is_day"].join(","),
     timezone: "UTC",
     models: "best_match",
+    // Amanecer y atardecer en la MISMA petición (en UTC, como lo horario).
+    daily: "sunrise,sunset",
     start_date: sumarDias(hoy, -1),
     end_date: sumarDias(hoy, DIAS_DE_PREVISION - 1),
   });
@@ -119,7 +129,13 @@ export function urlDeLaPrevision(lat: number, lon: number, hoy: string, clave: s
  * JSON de Open-Meteo → las franjas del día local `fecha`, en orden. `null` si
  * la forma no es la esperada (un FALLO, no «no hay horas»).
  */
-export function franjasDelDia(json: unknown, fecha: string, capturadoEn: string): FranjaHoraria[] | null {
+export function franjasDelDia(
+  json: unknown,
+  fecha: string,
+  capturadoEn: string,
+  /** Con la posición se calcula el WBGT de cada franja; sin ella, no. */
+  posicion: { lat: number; lon: number } | null = null,
+): FranjaHoraria[] | null {
   const m = mapearRespuesta(json, capturadoEn);
   if (!m) return null;
 
@@ -154,15 +170,48 @@ export function franjasDelDia(json: unknown, fecha: string, capturadoEn: string)
       lluviaMm: siguiente?.precipitacionMm ?? null,
       codigoTiempo: siguiente?.codigoTiempo ?? c.codigoTiempo,
       deDia: deDia.get(h) ?? null,
+      ...(posicion ? { wbgt: wbgtDe(c, posicion, new Date(inicio).toISOString()) } : {}),
     });
   });
   return franjas;
 }
 
-export type PrevisionDelDia = { ok: true; franjas: FranjaHoraria[] } | { ok: false; error: string };
+function wbgtDe(
+  c: Parameters<typeof calcularWbgt>[0],
+  p: { lat: number; lon: number },
+  instanteIso: string,
+): FranjaHoraria["wbgt"] {
+  try {
+    const w = calcularWbgt(c, p.lat, p.lon, instanteIso);
+    return Number.isFinite(w.wbgtC) ? { c: w.wbgtC, confianzaBaja: w.confianza === "baja" } : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * JSON de Open-Meteo → el amanecer y el atardecer del día local `fecha`, o
+ * `null` si no vienen. Llegan en UTC («2026-11-02T06:59», sin «Z»): se toma
+ * el amanecer cuya fecha en Madrid es `fecha`, y el atardecer igual.
+ */
+export function luzDelDia(json: unknown, fecha: string): LuzDelDia | null {
+  const d = (json as { daily?: { sunrise?: unknown[]; sunset?: unknown[] } } | null)?.daily;
+  const leer = (xs: unknown[] | undefined) =>
+    (xs ?? [])
+      .filter((x): x is string => typeof x === "string")
+      .map((x) => new Date(`${x}:00Z`))
+      .find((t) => !Number.isNaN(t.getTime()) && enMadrid(t).fecha === fecha);
+  const amanecer = leer(d?.sunrise);
+  const atardecer = leer(d?.sunset);
+  return amanecer && atardecer ? { amanecerUtc: amanecer.toISOString(), atardecerUtc: atardecer.toISOString() } : null;
+}
+
+export type PrevisionDelDia =
+  | { ok: true; franjas: FranjaHoraria[]; luz: LuzDelDia | null }
+  | { ok: false; error: string };
 
 export type PrevisionDeLaSemana =
-  | { ok: true; dias: { fecha: string; franjas: FranjaHoraria[] }[] }
+  | { ok: true; dias: { fecha: string; franjas: FranjaHoraria[]; luz: LuzDelDia | null }[] }
   | { ok: false; error: string };
 
 /** La respuesta cruda de los 7 días (o por qué no la hay). Una sola llamada, con 30 min de caché. */
@@ -221,9 +270,9 @@ export async function obtenerPrevisionDelDia(
   }
   const r = await pedirLaPrevision(lat, lon, hoy, fetchImpl);
   if (!r.ok) return r;
-  const franjas = franjasDelDia(r.json, fecha, new Date().toISOString());
+  const franjas = franjasDelDia(r.json, fecha, new Date().toISOString(), { lat, lon });
   if (!franjas) return { ok: false, error: FORMA_INESPERADA };
-  return { ok: true, franjas };
+  return { ok: true, franjas, luz: luzDelDia(r.json, fecha) };
 }
 
 /**
@@ -240,12 +289,12 @@ export async function obtenerPrevisionDeLaSemana(
   const r = await pedirLaPrevision(lat, lon, hoy, fetchImpl);
   if (!r.ok) return r;
   const capturadoEn = new Date().toISOString();
-  const dias: { fecha: string; franjas: FranjaHoraria[] }[] = [];
+  const dias: { fecha: string; franjas: FranjaHoraria[]; luz: LuzDelDia | null }[] = [];
   for (let i = 0; i < DIAS_DE_PREVISION; i++) {
     const fecha = sumarDias(hoy, i);
-    const franjas = franjasDelDia(r.json, fecha, capturadoEn);
+    const franjas = franjasDelDia(r.json, fecha, capturadoEn, { lat, lon });
     if (!franjas) return { ok: false, error: FORMA_INESPERADA };
-    dias.push({ fecha, franjas });
+    dias.push({ fecha, franjas, luz: luzDelDia(r.json, fecha) });
   }
   return { ok: true, dias };
 }

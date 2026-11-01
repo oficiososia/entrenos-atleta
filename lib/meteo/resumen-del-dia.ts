@@ -134,3 +134,9 @@ export function etiquetaDelResumen(r: ResumenDelDia, nombreDelDia: string): stri
 export function vientoCorto(v: VientoDelDia): string {
   return String(Math.round(v.kmh >= VIENTO_RELEVANTE.kmh || v.rachaKmh == null ? v.kmh : v.rachaKmh));
 }
+
+/** La franja que contiene `ahoraIso` (la de la hora actual), o `null` si no está en estas. */
+export function franjaDeAhora(franjas: readonly FranjaHoraria[], ahoraIso: string): FranjaHoraria | null {
+  const t = Date.parse(ahoraIso);
+  return franjas.find((f) => t >= Date.parse(f.inicioUtc) && t < Date.parse(f.inicioUtc) + 3_600_000) ?? null;
+}

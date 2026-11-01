@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { FranjaHoraria } from "./prevision-del-dia";
-import { iconoDe, textoDelViento, vistaDelTiempo } from "./tiempo-de-la-sesion";
+import { iconoDe, textoDelSitio, textoDelViento, vistaDelTiempo } from "./tiempo-de-la-sesion";
 
 function franja(h: number, extra: Partial<FranjaHoraria> = {}): FranjaHoraria {
   return {
@@ -53,28 +53,51 @@ describe("vistaDelTiempo", () => {
   it("un día que viene: 16 horas de 06 a 21, la seca marcada y la lluviosa no", () => {
     const v = vistaDelTiempo(dia((h) => (h === 12 ? { probLluviaPct: 70, codigoTiempo: 61 } : {})), {
       ahoraIso: null,
-      sitio: "en Alcobendas",
+      sitio: "En Alcobendas",
     });
     if (v.estado !== "ok") throw new Error();
     expect(v.horas).toHaveLength(16);
-    expect(v.horas[0]).toMatchObject({ hora: "06", seca: true, llueve: false, icono: "luna-nubes" });
+    expect(v.horas[0]).toMatchObject({ hora: "06", seca: true, llueve: false, icono: "luna-nubes", lluvia: null });
     const doce = v.horas.find((x) => x.hora === "12")!;
     expect(doce).toMatchObject({ lluvia: "70 %", llueve: true, seca: false, icono: "lluvia" });
     expect(v.resumen).toBe("Seco de 6 a 12 y de 13 a 22");
     expect(v.viento).toBeNull();
-    expect(v.sitio).toBe("en Alcobendas");
+    expect(v.sitio).toBe("En Alcobendas");
   });
 
   it("hoy a las 16:20: solo lo que queda", () => {
-    const v = vistaDelTiempo(dia(), { ahoraIso: "2026-11-02T15:20:00.000Z", sitio: "donde estás" });
+    const v = vistaDelTiempo(dia(), { ahoraIso: "2026-11-02T15:20:00.000Z", sitio: "Donde estás" });
     if (v.estado !== "ok") throw new Error();
     expect(v.horas[0].hora).toBe("16");
     expect(v.resumen).toBe("Seco el resto del día");
   });
 
-  it("sin probabilidad: «—», no «0 %»", () => {
-    const v = vistaDelTiempo(dia(() => ({ probLluviaPct: null })), { ahoraIso: null, sitio: "x" });
+  it("el % solo cuando llueve; sin probabilidad pero con lluvia, los mm", () => {
+    const v = vistaDelTiempo(dia((h) => ({ probLluviaPct: null, lluviaMm: h === 9 ? 1.2 : 0 })), { ahoraIso: null, sitio: "x" });
     if (v.estado !== "ok") throw new Error();
-    expect(v.horas[0].lluvia).toBe("—");
+    expect(v.horas.find((x) => x.hora === "08")!.lluvia).toBeNull();
+    expect(v.horas.find((x) => x.hora === "09")!.lluvia).toBe("1,2 mm");
+  });
+
+  it("la curva: máxima y mínima de las horas de la tira", () => {
+    const v = vistaDelTiempo(dia(), { ahoraIso: null, sitio: "x" });
+    if (v.estado !== "ok") throw new Error();
+    // `franja` pone 10 + h/2: de 13° a las 6 a 20,5° a las 21.
+    expect(v.curva).toEqual({ max: { i: 15, texto: "21°" }, min: { i: 0, texto: "13°" } });
+  });
+
+  it("amanecer y atardecer sobre la tira (que empieza a las 6)", () => {
+    const luz = { amanecerUtc: "2026-11-02T06:45:00.000Z", atardecerUtc: "2026-11-02T17:10:00.000Z" };
+    const v = vistaDelTiempo(dia(), { ahoraIso: null, sitio: "x", luz });
+    if (v.estado !== "ok") throw new Error();
+    expect(v.marcasDeLuz.map((m) => m.tipo)).toEqual(["amanecer", "atardecer"]);
+    expect(v.marcasDeLuz[0].posicion).toBeCloseTo(1.75 / 16);
+    expect(v.marcasDeLuz[0].hora).toBe("7:45");
+    expect(v.marcasDeLuz[1].hora).toBe("18:10");
+  });
+
+  it("el sitio, con una sola forma", () => {
+    expect(textoDelSitio("Alcobendas")).toBe("En Alcobendas");
+    expect(textoDelSitio(null)).toBe("Donde estás");
   });
 });

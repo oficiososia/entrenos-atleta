@@ -37,6 +37,7 @@ import { sinNingunaConexion } from "@/lib/integraciones/pasos";
 import { BannerDondeEntrenar } from "@/components/hoy/banner-donde-entrenar";
 import { TiempoDeLaSesion } from "@/components/meteo/tiempo-de-la-sesion";
 import { ProximosDias } from "@/components/meteo/proximos-dias";
+import { TiempoDeLaCabecera } from "@/components/meteo/tiempo-de-la-cabecera";
 import { buildHoyView, fechaLarga } from "@/components/hoy/view-model";
 import { HoyScreen, type PanelDelServidor } from "@/components/hoy/hoy-screen";
 import { TuForma, TuProximaCarrera } from "@/components/hoy/panel";
@@ -200,6 +201,8 @@ async function HoyContent({ filterDate }: { filterDate: string | null }) {
         <CabeceraDeHoy
           fecha={view.phaseLabel ? `${view.fechaLarga} · ${view.phaseLabel}` : view.fechaLarga}
           saludo={saludoDe(athlete)}
+          // El tiempo de ahora junto al saludo; se suspende solo.
+          tiempo={<TiempoDeLaCabecera />}
           pendientes={avisosPendientes(
             await faltanHorasObjetivo(athlete),
             await mostrarAvisoIntegraciones(integraciones),

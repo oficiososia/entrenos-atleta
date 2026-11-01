@@ -7,7 +7,8 @@ import { toast } from "sonner";
 
 import type { VistaDelTiempo } from "@/lib/meteo/tiempo-de-la-sesion";
 
-import { IconoDelTiempoVista } from "./icono-del-tiempo";
+import { PieDelTiempo } from "./pie-del-tiempo";
+import { TiraPorHoras } from "./tira-por-horas";
 import { tiempoDondeEstoy } from "./tiempo-actions";
 import styles from "./tiempo.module.css";
 
@@ -114,44 +115,14 @@ export function TarjetaDelTiempo({
         ) : (
           <>
             <p className={styles.resumen}>{vista.resumen}</p>
-            {vista.horas.length > 0 && (
-              <ol className={styles.tira} aria-label="Hora a hora">
-                {vista.horas.map((h) => {
-                  return (
-                    <li
-                      key={h.clave}
-                      className={styles.hora}
-                      data-seca={h.seca || undefined}
-                      data-llueve={h.llueve || undefined}
-                      aria-label={h.etiqueta}
-                    >
-                      <span className={styles.horaEtiqueta} aria-hidden>
-                        {h.hora}
-                      </span>
-                      <IconoDelTiempoVista icono={h.icono} className={styles.icono} />
-                      <span className={styles.lluvia} aria-hidden>
-                        {h.lluvia}
-                      </span>
-                      <span className={styles.temperatura} aria-hidden>
-                        {h.temperatura}
-                      </span>
-                    </li>
-                  );
-                })}
-              </ol>
-            )}
+            <TiraPorHoras horas={vista.horas} curva={vista.curva} marcasDeLuz={vista.marcasDeLuz} />
             {vista.viento && (
               <p className={styles.viento}>
                 <Wind className="size-4 shrink-0" aria-hidden />
                 {vista.viento}
               </p>
             )}
-            <p className={styles.pie}>
-              {vista.sitio.charAt(0).toUpperCase() + vista.sitio.slice(1)} ·{" "}
-              <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">
-                {atribucion}
-              </a>
-            </p>
+            <PieDelTiempo sitio={vista.sitio} atribucion={atribucion} />
           </>
         )}
       </div>

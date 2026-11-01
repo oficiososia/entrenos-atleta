@@ -4,8 +4,13 @@
  * (`components/meteo/tarjeta-del-tiempo.tsx`) solo pinta esto.
  *
  * En este orden: las ventanas secas en una línea (`ventanas-secas.ts`), la
- * tira por horas (hora, icono, % de lluvia, temperatura; solo las horas útiles
- * y, si es hoy, las que quedan) y el viento SOLO si es relevante.
+ * tira por horas (solo las horas útiles y, si es hoy, las que quedan) y el
+ * viento SOLO si es relevante. La tira (retoques del 1-nov-2026): hora e
+ * icono por celda; el % de lluvia SOLO en las horas que llueven (`lluvia`
+ * `null` en las secas: no se repite «0 %»); la temperatura como CURVA
+ * (`curva`), con su máxima y su mínima escritas; las horas secas como una raya
+ * fina encima (`seca`); y el amanecer y el atardecer marcados
+ * (`marcasDeLuz`, de `luz-del-dia.ts`).
  *
  * El viento relevante (≥ 15 km/h o rachas ≥ 30) es un valor elegido por
  * nosotros, no de literatura; está en `VIENTO_RELEVANTE`. El texto del rumbo
@@ -15,6 +20,7 @@
  */
 import { cardinalDe } from "./cardinal";
 
+import { horaEnMadrid, posicionEnLasFranjas, type LuzDelDia } from "./luz-del-dia";
 import type { FranjaHoraria } from "./prevision-del-dia";
 import {
   esSeca,
@@ -45,26 +51,53 @@ export interface HoraDelTiempo {
   /** «07». */
   hora: string;
   icono: IconoDelTiempo | null;
-  /** «20 %» · «—» sin dato. */
-  lluvia: string;
+  /** «60 %» (o «1,2 mm» si no hay probabilidad) SOLO si la franja llueve; `null` si es seca o no se sabe. */
+  lluvia: string | null;
   /** La franja pasa la regla de lluvia (se pinta en azul). */
   llueve: boolean;
   /** La franja es seca (se marca). */
   seca: boolean;
-  /** «12°». */
-  temperatura: string;
+  /** La temperatura, para la curva. */
+  temperaturaC: number;
   /** Para el lector de pantalla: «7:00, 20 % de lluvia, 12 grados». */
   etiqueta: string;
+}
+
+/** La curva de temperatura de la tira: sus extremos, ya escritos. */
+export interface CurvaDeTemperatura {
+  /** Índice (en `horas`) y texto («15°») de la máxima y de la mínima. */
+  max: { i: number; texto: string };
+  min: { i: number; texto: string };
+}
+
+/** Amanecer o atardecer sobre la tira: su posición como fracción (0..1) del ancho y su hora. */
+export interface MarcaDeLuz {
+  tipo: "amanecer" | "atardecer";
+  /** 0 = el borde izquierdo de la primera celda; 1 = el derecho de la última. */
+  posicion: number;
+  /** «7:45». */
+  hora: string;
+}
+
+/**
+ * El sitio del dato, con UNA forma en todas las pantallas: «En Alcobendas» con
+ * la localidad guardada, «Donde estás» con el GPS.
+ */
+export function textoDelSitio(localidad: string | null): string {
+  return localidad ? `En ${localidad}` : "Donde estás";
 }
 
 export type VistaDelTiempo =
   | {
       estado: "ok";
-      /** «en Alcobendas» · «donde estás». */
+      /** «En Alcobendas» · «Donde estás» (`textoDelSitio`). */
       sitio: string;
       /** La línea de las ventanas secas. */
       resumen: string;
       horas: HoraDelTiempo[];
+      /** `null` si no hay horas. */
+      curva: CurvaDeTemperatura | null;
+      marcasDeLuz: MarcaDeLuz[];
       /** `null` = el viento no es relevante ese día. */
       viento: string | null;
     }
@@ -122,16 +155,22 @@ export function textoDelViento(franjas: readonly FranjaHoraria[]): string | null
   return v.rachaKmh != null ? `${base}, rachas de ${Math.round(v.rachaKmh)}` : base;
 }
 
+/** Lo que se escribe de la lluvia de una franja que llueve: el %, o los mm si no hay %. */
+function textoDeLluvia(f: FranjaHoraria): string {
+  if (f.probLluviaPct != null) return `${Math.round(f.probLluviaPct)} %`;
+  return `${(f.lluviaMm ?? 0).toLocaleString("es-ES", { maximumFractionDigits: 1 })} mm`;
+}
+
 export function vistaDelTiempo(
   franjas: readonly FranjaHoraria[],
-  opciones: { ahoraIso: string | null; sitio: string; regla?: ReglaSeco },
+  opciones: { ahoraIso: string | null; sitio: string; luz?: LuzDelDia | null; regla?: ReglaSeco },
 ): VistaDelTiempo {
   const regla = opciones.regla ?? REGLA_SECO_POR_DEFECTO;
   const utiles = franjasUtiles(franjas, opciones.ahoraIso, regla);
   const horas = utiles.map((f): HoraDelTiempo => {
     const seca = esSeca(f, regla);
-    const lluvia = f.probLluviaPct != null ? `${Math.round(f.probLluviaPct)} %` : "—";
-    const temperatura = `${Math.round(f.temperaturaC)}°`;
+    const lluvia = seca === false ? textoDeLluvia(f) : null;
+    const dichoLluvia = seca === false ? `${lluvia} de lluvia` : seca === true ? "seco" : "sin dato de lluvia";
     return {
       clave: f.inicioUtc,
       hora: String(f.horaLocal).padStart(2, "0"),
@@ -139,15 +178,43 @@ export function vistaDelTiempo(
       lluvia,
       llueve: seca === false,
       seca: seca === true,
-      temperatura,
-      etiqueta: `${f.horaLocal}:00, ${f.probLluviaPct != null ? `${lluvia} de lluvia` : "sin dato de lluvia"}, ${Math.round(f.temperaturaC)} grados`,
+      temperaturaC: f.temperaturaC,
+      etiqueta: `${f.horaLocal}:00, ${dichoLluvia}, ${Math.round(f.temperaturaC)} grados`,
     };
   });
+
+  let curva: CurvaDeTemperatura | null = null;
+  if (horas.length > 0) {
+    let iMax = 0;
+    let iMin = 0;
+    horas.forEach((h, i) => {
+      if (h.temperaturaC > horas[iMax].temperaturaC) iMax = i;
+      if (h.temperaturaC < horas[iMin].temperaturaC) iMin = i;
+    });
+    curva = {
+      max: { i: iMax, texto: `${Math.round(horas[iMax].temperaturaC)}°` },
+      min: { i: iMin, texto: `${Math.round(horas[iMin].temperaturaC)}°` },
+    };
+  }
+
+  const marcasDeLuz: MarcaDeLuz[] = [];
+  if (opciones.luz && utiles.length > 0) {
+    for (const [tipo, instante] of [
+      ["amanecer", opciones.luz.amanecerUtc],
+      ["atardecer", opciones.luz.atardecerUtc],
+    ] as const) {
+      const pos = posicionEnLasFranjas(instante, utiles);
+      if (pos != null) marcasDeLuz.push({ tipo, posicion: pos / utiles.length, hora: horaEnMadrid(instante) });
+    }
+  }
+
   return {
     estado: "ok",
     sitio: opciones.sitio,
     resumen: textoDeLaLectura(ventanasSecas(franjas, opciones.ahoraIso, regla)),
     horas,
+    curva,
+    marcasDeLuz,
     viento: textoDelViento(utiles),
   };
 }
