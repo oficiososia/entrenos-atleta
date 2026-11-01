@@ -110,7 +110,7 @@ Contraste medido: Noche sobre Papel 15,9:1 · fg-subtle #5B6270 sobre blanco 6,1
 
 ## Iconografía
 - Retícula 24, stroke 1.75 (1.5 a 48 px; 2 en la pestaña activa), linecap/linejoin round, sin rellenos. Tamaños 16 (solo chips), 20 y 24.
-- 20 iconos en `iconos.json`: hoy, calendario, coach, analitica, ajustes, natacion, ciclismo, carrera, fuerza, pulso, potencia, tiempo, distancia, hecho, anadir, atras, cerrar, avisos, enviar, nexo.
+- 21 iconos en `iconos.json`: hoy, calendario, coach, grupo (1-nov-2026, la pestaña de la sección social), analitica, ajustes, natacion, ciclismo, carrera, fuerza, pulso, potencia, tiempo, distancia, hecho, anadir, atras, cerrar, avisos, enviar, nexo.
 
 ## Espacio y forma
 - Espaciado base 4: 4 · 8 · 12 · 16 · 20 · 24 · 32 · 48 · 64.
@@ -154,7 +154,7 @@ Contraste medido: Noche sobre Papel 15,9:1 · fg-subtle #5B6270 sobre blanco 6,1
 - Etiqueta 13 fg-subtle · valor 28/700 con tabular-nums · detalle 13 (en color de estado si aplica).
 
 **Barra de pestañas**
-- 5 items: Hoy, Calendario, Coach, Analítica, Ajustes.
+- 5 items: Hoy, Calendario, Grupo (era «Coach» hasta el 1-nov-2026: el chat vive dentro, como vista «Entrenador»), Analítica, Ajustes.
 - Icono 24 + etiqueta 11 px. Activa: tinta, peso 600 y stroke 2. Inactiva: fg-subtle, 500 y 1.75.
 - Fondo surface, borde superior, padding inferior de safe-area. Sin pastillas ni color.
 

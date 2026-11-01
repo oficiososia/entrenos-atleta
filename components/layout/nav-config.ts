@@ -55,6 +55,12 @@ export interface NavItem {
   href: string;
   label: string;
   icon: ComponenteIcono;
+  /**
+   * Otras rutas que TAMBIÉN encienden esta entrada. Hoy solo la usa «Grupo»:
+   * el chat sigue viviendo en `/coach` (los avisos ya enviados apuntan ahí) y
+   * es la segunda vista de la misma pestaña.
+   */
+  tambien?: string[];
 }
 
 /**
@@ -63,7 +69,12 @@ export interface NavItem {
  * Estas cuatro entradas, en este orden, son TAMBIÉN las cuatro primeras
  * pestañas del móvil (ver `SHELL_TABS` más abajo); la quinta es Ajustes. El
  * orden es el del handoff de Nexo (`docs/marca/HANDOFF.md`, «Barra de
- * pestañas»): Hoy, Calendario, Coach, Analítica, Ajustes. La barra de pestañas
+ * pestañas»): Hoy, Calendario, Grupo, Analítica, Ajustes.
+ *
+ * «Grupo» era «Coach» hasta el 1-nov-2026 (decisión del dueño: «la sección de
+ * chat la cambiamos por esto, que es una sección más social»). Abre `/grupo`,
+ * con el selector Grupo · Entrenador arriba; el chat sigue en `/coach` y
+ * enciende la misma pestaña (`tambien`). Sin grupo, `/grupo` redirige al chat. La barra de pestañas
  * se DERIVA de aquí, de modo que no pueden desincronizarse. Y por eso mismo
  * esta lista no puede crecer sin pensarlo: una entrada más aquí sería una
  * sexta pestaña en el móvil, y ahí sí hay límite.
@@ -74,7 +85,7 @@ export interface NavItem {
 export const NAV_PRINCIPAL: NavItem[] = [
   { id: "hoy", href: "/", label: "Hoy", icon: iconoNexo("hoy") },
   { id: "calendario", href: "/calendario", label: "Calendario", icon: iconoNexo("calendario") },
-  { id: "coach", href: "/coach", label: "Coach", icon: iconoNexo("coach") },
+  { id: "grupo", href: "/grupo", label: "Grupo", icon: iconoNexo("grupo"), tambien: ["/coach"] },
   { id: "analitica", href: "/analitica", label: "Analítica", icon: iconoNexo("analitica") },
 ];
 
@@ -143,4 +154,9 @@ export const SHELL_TABS: ShellTab[] = NAV_PESTANAS.map(
 export function esRutaActiva(href: string, pathname: string): boolean {
   if (href === "/") return pathname === "/";
   return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+/** ¿Está encendida esta entrada? Su ruta o cualquiera de `tambien`. */
+export function esEntradaActiva(item: Pick<NavItem, "href" | "tambien">, pathname: string): boolean {
+  return [item.href, ...(item.tambien ?? [])].some((href) => esRutaActiva(href, pathname));
 }

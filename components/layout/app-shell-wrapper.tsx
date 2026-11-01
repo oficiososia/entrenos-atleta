@@ -34,6 +34,7 @@ import { CAMBIAR_DE_PESTANA } from "./transiciones";
 import {
   NAV_AJUSTES,
   NAV_PESTANAS,
+  esEntradaActiva,
   esRutaActiva,
   SHELL_TABS,
   type ShellTabId,
@@ -68,9 +69,8 @@ const RUTAS_DE_AJUSTES: string[] = ["/objetivos", "/integraciones", "/donde-entr
  * calcula `esRutaActiva` directamente y no esta función.
  */
 function activeTabFromPath(pathname: string): ShellTabId | null {
-  const directa = NAV_PESTANAS.find((item) =>
-    esRutaActiva(item.href, pathname),
-  );
+  // `esEntradaActiva` y no solo el href: «Grupo» se enciende también en `/coach`.
+  const directa = NAV_PESTANAS.find((item) => esEntradaActiva(item, pathname));
   if (directa) return directa.id;
 
   if (esRutaActiva("/zonas", pathname) || esRutaActiva("/actividades", pathname)) {

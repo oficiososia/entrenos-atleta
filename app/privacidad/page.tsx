@@ -281,7 +281,9 @@ export default function PrivacidadPage() {
 
         <Seccion n={4} titulo="Quién los ve">
           <p>
-            Tu entrenador, y nadie más. No se venden, no se ceden con fines
+            Tu entrenador, y nadie más, salvo lo que tú decidas compartir con tu
+            grupo de entrenamiento (sección 8), que es opcional y empieza
+            apagado. No se venden, no se ceden con fines
             publicitarios y no se usan para entrenar modelos de inteligencia
             artificial. Lo que llega de Garmin no se reenvía a ninguna otra
             plataforma (ni a intervals.icu ni a nadie, ni por ninguna API), y en
@@ -380,8 +382,10 @@ export default function PrivacidadPage() {
             <strong>Avisos en el móvil (notificaciones push).</strong> Son opcionales:
             solo se activan si tú lo pides y tu dispositivo te da a elegir con su
             propio permiso. Al activarlos se guarda la suscripción técnica de tu
-            navegador, que sirve únicamente para enviarte avisos de tus entrenos y de
-            los mensajes de tu entrenador. El aviso de un mensaje incluye su texto
+            navegador, que sirve únicamente para enviarte avisos de tus entrenos, de
+            los mensajes de tu entrenador y, si estás en un grupo, de su tablón y de
+            los aplausos y comentarios que recibes (sección 8). El aviso de un
+            mensaje o de un comentario incluye su texto
             (puede verse en la pantalla de bloqueo) y viaja cifrado hasta tu
             dispositivo: el servicio de avisos de tu navegador —Apple, Google o
             Mozilla, según el dispositivo— solo lo transporta cifrado y no puede
@@ -390,7 +394,75 @@ export default function PrivacidadPage() {
           </p>
         </Seccion>
 
-        <Seccion n={8} titulo="Cuánto tiempo se conservan">
+        {/* Sección social del grupo (1-nov-2026, spec
+            entrenos-online/docs/specs/grupo-social/PLAN.md). Si cambia lo que
+            se comparte, sube `versionConsentimiento` en
+            lib/grupo-social/parametros.ts: la app vuelve a pedir el
+            consentimiento a quien lo dio con el texto anterior. */}
+        <Seccion n={8} titulo="Grupo: entrenos compartidos, rankings, insignias y comentarios">
+          <p>
+            Si tu entrenador te ha puesto en un grupo, en la pestaña «Grupo» de la
+            app puedes compartir algunas cosas con los <strong>demás atletas de tu
+            mismo grupo y con tu entrenador</strong>, y con nadie más: ni con otros
+            grupos ni fuera de la plataforma. Es <strong>opcional</strong>: hay tres
+            interruptores separados, empiezan apagados y no tienen nada que ver con
+            darte de alta.
+          </p>
+          <ul className="flex list-disc flex-col gap-1.5 pl-5">
+            <li>
+              <strong>Compartir mis entrenos:</strong> de cada entreno hecho, tu
+              nombre y la inicial de tu apellido, el título de la sesión, el deporte,
+              la duración, la distancia, el día y la franja del día (mañana, tarde o
+              noche). Solo se ven los de los últimos tres meses. Quien no comparte sus
+              entrenos tampoco ve los de los demás.
+            </li>
+            <li>
+              <strong>Compartir mis insignias:</strong> las que ganas por constancia
+              con tu plan o por hitos (por ejemplo, «8 semanas seguidas»).
+            </li>
+            <li>
+              <strong>Aparecer en los rankings:</strong> cinco clasificaciones de la
+              semana (constancia con tu plan, racha, mejora frente a tus semanas
+              anteriores, aplausos y comentarios dados, y horas). Se ven los tres
+              primeros de cada una y tu propio puesto.
+            </li>
+          </ul>
+          <p>
+            Si compartes tus entrenos, tus compañeros pueden <strong>aplaudirlos y
+            comentarlos</strong>, y tú los suyos. Tu nombre aparece en lo que aplaudes
+            y comentas, y el dueño del entreno recibe un aviso en el móvil si los
+            tiene activados. Tu entrenador puede borrar comentarios.
+          </p>
+          <p>
+            <strong>Nunca se comparte</strong> con el grupo: pulso, potencia, ritmo,
+            mapa o GPS, la hora exacta, el esfuerzo percibido, las sensaciones, las
+            notas a tu entrenador, las lesiones ni el peso. Tampoco lo que llega de
+            otras plataformas que no permiten enseñárselo a terceros.
+          </p>
+          <p>
+            Sin compartir nada puedes leer el tablón de tu entrenador y la meta común
+            del grupo (un porcentaje del grupo entero, sin nombres; en grupos de
+            menos de tres personas con plan solo se dice si se alcanzó). Tus
+            insignias se calculan igual, pero solo las ves tú y tu entrenador.
+          </p>
+          <p>
+            <strong>Base legal:</strong> tu consentimiento, que se guarda con la
+            fecha y la versión de este texto. Puedes retirarlo cuando quieras, igual
+            de fácil, desde el icono de ajustes de la pestaña «Grupo» o desde
+            Ajustes → Tu grupo; desde ese momento deja de enseñarse lo tuyo.
+            <strong> Los menores de 16 años</strong> no pueden compartir nada ni
+            aparecer en los rankings, y lo suyo no se enseña al grupo.
+          </p>
+          <p>
+            <strong>Conservación:</strong> los aplausos, los comentarios y las
+            insignias se guardan mientras seas atleta de tu entrenador y se borran
+            con tu cuenta; un comentario borrado deja de verse en el acto. El
+            historial de tus decisiones de consentimiento se guarda como prueba de
+            que lo diste o lo retiraste mientras exista tu cuenta.
+          </p>
+        </Seccion>
+
+        <Seccion n={9} titulo="Cuánto tiempo se conservan">
           <p>
             Mientras seas atleta de tu entrenador, y después el tiempo necesario para
             mantener tu histórico deportivo. Si dejas la relación y pides que se
@@ -403,7 +475,7 @@ export default function PrivacidadPage() {
           </p>
         </Seccion>
 
-        <Seccion n={9} titulo="Tus derechos">
+        <Seccion n={10} titulo="Tus derechos">
           <p>
             Puedes pedir acceso a tus datos, corregirlos, borrarlos, oponerte a su
             tratamiento, limitarlo o llevártelos a otro sitio. Para ejercerlos,
@@ -421,7 +493,7 @@ export default function PrivacidadPage() {
           </p>
         </Seccion>
 
-        <Seccion n={10} titulo="Desconectar una plataforma">
+        <Seccion n={11} titulo="Desconectar una plataforma">
           <p>
             En{" "}
             <Link href="/integraciones" className="underline underline-offset-2">
@@ -436,7 +508,7 @@ export default function PrivacidadPage() {
           </p>
         </Seccion>
 
-        <Seccion n={11} titulo="Cookies y almacenamiento en tu dispositivo">
+        <Seccion n={12} titulo="Cookies y almacenamiento en tu dispositivo">
           <p>
             La app del atleta solo usa lo técnico imprescindible: la cookie de tu
             sesión y, mientras rellenas el alta, un borrador guardado en tu propio
@@ -446,7 +518,7 @@ export default function PrivacidadPage() {
           </p>
         </Seccion>
 
-        <Seccion n={12} titulo="Seguridad">
+        <Seccion n={13} titulo="Seguridad">
           <p>
             Los datos viajan cifrados, cada persona solo puede leer lo suyo (tu
             entrenador, lo de sus atletas) y las credenciales de las plataformas
@@ -456,7 +528,7 @@ export default function PrivacidadPage() {
           </p>
         </Seccion>
 
-        <Seccion n={13} titulo="Cambios en esta política">
+        <Seccion n={14} titulo="Cambios en esta política">
           <p>
             Si cambia algo importante se avisa dentro de la app, y aquí siempre está
             la fecha de la última revisión.

@@ -24,6 +24,7 @@ const ROUTES = [
   "/calendario",
   "/calendario/dia/2026-08-08",
   "/coach",
+  "/grupo",
   "/analitica",
   "/zonas",
   "/objetivos",

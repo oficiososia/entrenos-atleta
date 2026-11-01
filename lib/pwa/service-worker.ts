@@ -20,7 +20,10 @@
  *     es { title, body, url?, tag?, icon?, badge? } (docs/specs/app-atleta/m5-push/).
  *     El de un mensaje del entrenador es { title, body, url: "/coach", tag: "chat" }:
  *     pulsarlo enfoca la app y la lleva a /coach, y como lleva `tag` el SW pone
- *     `renotify` para que cada mensaje nuevo siga sonando.
+ *     `renotify` para que cada mensaje nuevo siga sonando. Los del grupo
+ *     (`lib/grupo-social/avisos-texto.ts`) llevan url "/grupo" y tag
+ *     "grupo-aplauso" / "grupo-comentario"; el tablón y las insignias los emite
+ *     el entrenador. Pulsar cualquiera abre SU `url`, sin casos especiales.
  */
 export function fuenteDelServiceWorker(version: string): string {
   return `// Nexo — service worker, versión ${version.replace(/[^\w.-]/g, "")}

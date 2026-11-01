@@ -357,6 +357,15 @@ export default async function AjustesPage() {
               {/* El filete va con `[&>*+*]:border-t` y no con `divide-y`: la fila
                   de «Descargar app» desaparece con la app instalada. */}
               <div className={LISTA}>
+                {/* Qué comparte con su grupo (la hoja de consentimiento de /grupo). */}
+                {pertenencia.grupo ? (
+                  <FilaDeAjustes
+                    href="/grupo?ajustes=1"
+                    icono={iconoNexo("grupo")}
+                    titulo="Tu grupo"
+                    detalle={`Qué compartes con ${pertenencia.grupo}`}
+                  />
+                ) : null}
                 <FilaDeAjustes
                   href="/donde-entrenar"
                   tour="ajustes-donde-entrenar"

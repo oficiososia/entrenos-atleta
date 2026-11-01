@@ -1,0 +1,193 @@
+/**
+ * LA VITRINA de insignias del atleta (`/grupo`, «Mis insignias»): lo que ya
+ * ganó, lo que ha conseguido y el cron aún no le ha dado, y lo que le falta
+ * para las próximas.
+ *
+ * Dos entradas de la base: `grupo_insignias_de()` (las otorgadas, que solo
+ * escribe el cron) y `grupo_mis_estadisticas_para_insignias()` (su serie, en
+ * snake_case). `entradaDeEstadisticas` traduce la serie a la entrada de
+ * `evaluarInsignias` / `proximas` (`insignias.ts`, ESPEJO); `vitrinaDe`
+ * monta lo que se pinta. Aquí NO se otorga nada: evaluar es solo para ENSEÑAR
+ * el progreso al momento (otorgar es del cron del entrenador).
+ *
+ * PURO; lo prueba `vitrina.test.ts`. Lo llama `lib/grupo-social/lecturas.ts`.
+ */
+
+import type { FilaEstadisticas, FilaInsignia } from "@/lib/grupo-social/contrato";
+import {
+  esClaveInsignia,
+  evaluarInsignias,
+  proximas,
+  tituloDeInsignia,
+  catalogoDeInsignias,
+  type ClaveInsignia,
+  type DeporteDeHito,
+  type EntradaInsignias,
+} from "@/lib/grupo-social/insignias";
+import { PARAMETROS_GRUPO_SOCIAL, type ParametrosGrupoSocial } from "@/lib/grupo-social/parametros";
+
+const num = (x: unknown): number => {
+  const n = typeof x === "number" ? x : Number(x);
+  return Number.isFinite(n) ? n : 0;
+};
+const texto = (x: unknown): string => (typeof x === "string" ? x : "");
+const lista = (x: unknown): Record<string, unknown>[] =>
+  Array.isArray(x) ? x.filter((e): e is Record<string, unknown> => !!e && typeof e === "object") : [];
+
+const DEPORTES_HITO: readonly DeporteDeHito[] = ["natacion", "carrera", "ciclismo"];
+
+/**
+ * Las filas de `grupo_mis_estadisticas_para_insignias` (una por ficha; casi
+ * siempre una) → la entrada de `insignias.ts`. Con varias fichas se queda con
+ * la de `athleteId`; lo que no tiene forma se descarta (la base manda jsonb).
+ */
+export function entradaDeEstadisticas(
+  /** Lo que devolvió la RPC, tal cual (`FilaEstadisticas`, sin fiarse de su forma). */
+  crudas: readonly unknown[],
+  athleteId: string,
+): EntradaInsignias {
+  const filas = lista(crudas) as Partial<Record<keyof FilaEstadisticas, unknown>>[];
+  const f = filas.find((x) => x.athlete_id === athleteId) ?? filas[0];
+  if (!f) return { semanas: [], meses: [], records: [], ganadas: [] };
+  return {
+    semanas: lista(f.semanas)
+      .filter((s) => /^\d{4}-\d{2}-\d{2}$/.test(texto(s.semana)))
+      .map((s) => ({
+        semana: texto(s.semana),
+        planificadas: num(s.planificadas),
+        hechas: num(s.hechas),
+        nadosHechos: num(s.nados_hechos),
+        segundosHechos: num(s.segundos_hechos),
+        lesion: s.lesion === true,
+        grupoPlanificadas: num(s.grupo_planificadas),
+        grupoHechas: num(s.grupo_hechas),
+        metaPct: s.meta_pct == null ? null : num(s.meta_pct),
+      })),
+    meses: lista(f.meses)
+      .filter((m) => /^\d{4}-\d{2}$/.test(texto(m.mes)))
+      .map((m) => ({
+        mes: texto(m.mes),
+        segundos: num(m.segundos),
+        planificadas: num(m.planificadas),
+        hechas: num(m.hechas),
+      })),
+    records: lista(f.records)
+      .filter((r) => (DEPORTES_HITO as readonly string[]).includes(texto(r.deporte)))
+      .map((r) => ({ deporte: texto(r.deporte) as DeporteDeHito, dia: texto(r.dia), metros: num(r.metros) })),
+    ganadas: lista(f.ganadas)
+      .filter((g) => esClaveInsignia(g.clave))
+      .map((g) => ({ clave: g.clave as ClaveInsignia, periodo: texto(g.periodo) })),
+  };
+}
+
+export interface InsigniaEnVitrina {
+  clave: ClaveInsignia;
+  /** «8 semanas seguidas», «Primeros 21,1 km corriendo». */
+  titulo: string;
+  descripcion: string;
+  /** Cuántas veces la tiene (las semanales y mensuales se repiten). */
+  veces: number;
+  /** La última vez, ISO (para ordenar). `null` en las «en camino». */
+  ultima: string | null;
+}
+
+export interface ProximaInsignia {
+  clave: ClaveInsignia;
+  titulo: string;
+  /** «3 de 4 semanas», «7,5 de 10 km». */
+  progreso: string;
+  /** 0-1, para la barra. */
+  fraccion: number;
+}
+
+export interface Vitrina {
+  ganadas: InsigniaEnVitrina[];
+  /** Conseguidas según su serie y que el cron de la noche aún no ha otorgado. */
+  enCamino: InsigniaEnVitrina[];
+  proximas: ProximaInsignia[];
+}
+
+function km(metros: number): string {
+  return (metros / 1000).toLocaleString("es-ES", { maximumFractionDigits: 1 });
+}
+
+/**
+ * Lo que se pinta. Las ganadas se agrupan por título (las «primera
+ * distancia» de cada distancia por separado; las semanales, juntas con su
+ * número de veces), de la más reciente a la más antigua.
+ */
+export function vitrinaDe(
+  otorgadas: readonly Pick<FilaInsignia, "clave" | "periodo" | "ganada_en">[],
+  entrada: EntradaInsignias | null,
+  hoy: string,
+  p: ParametrosGrupoSocial = PARAMETROS_GRUPO_SOCIAL,
+): Vitrina {
+  const catalogo = catalogoDeInsignias(p);
+  const porTitulo = new Map<string, InsigniaEnVitrina>();
+  for (const o of otorgadas) {
+    if (!esClaveInsignia(o.clave)) continue;
+    const titulo = tituloDeInsignia(o.clave, o.periodo, p);
+    const ya = porTitulo.get(titulo);
+    if (ya) {
+      ya.veces += 1;
+      if (ya.ultima === null || o.ganada_en > ya.ultima) ya.ultima = o.ganada_en;
+    } else {
+      porTitulo.set(titulo, {
+        clave: o.clave,
+        titulo,
+        descripcion: catalogo[o.clave].descripcion,
+        veces: 1,
+        ultima: o.ganada_en,
+      });
+    }
+  }
+  const ganadas = [...porTitulo.values()].sort((a, b) => (b.ultima ?? "").localeCompare(a.ultima ?? ""));
+
+  if (!entrada) return { ganadas, enCamino: [], proximas: [] };
+
+  // Lo que el cron le dará esta noche: lo nuevo según su serie, sin lo ya otorgado.
+  const yaOtorgadas = new Set(otorgadas.map((o) => `${o.clave}|${o.periodo}`));
+  const nuevas = evaluarInsignias(
+    { ...entrada, ganadas: [...entrada.ganadas, ...otorgadas.filter((o) => esClaveInsignia(o.clave)).map((o) => ({ clave: o.clave, periodo: o.periodo }))] },
+    { hoy, parametros: p },
+  ).filter((n) => !yaOtorgadas.has(`${n.clave}|${n.periodo}`));
+  const enCamino = nuevas.map((n) => ({
+    clave: n.clave,
+    titulo: tituloDeInsignia(n.clave, n.periodo, p),
+    descripcion: catalogo[n.clave].descripcion,
+    veces: 1,
+    ultima: null,
+  }));
+
+  const pr = proximas(entrada, hoy, p);
+  const prox: ProximaInsignia[] = [];
+  if (pr.siguienteRacha !== null) {
+    const clave = `racha_${pr.siguienteRacha}` as ClaveInsignia;
+    prox.push({
+      clave: esClaveInsignia(clave) ? clave : "semana_cumplida",
+      titulo: `${pr.siguienteRacha} semanas seguidas`,
+      progreso: `${pr.racha} de ${pr.siguienteRacha} semanas`,
+      fraccion: Math.min(1, pr.racha / pr.siguienteRacha),
+    });
+  }
+  // El agua se da en cada múltiplo: lo que falta para el siguiente.
+  const tramo = p.aguaSemanasSeguidas;
+  const enTramo = pr.aguaSeguidas % tramo;
+  prox.push({
+    clave: "agua_constante",
+    titulo: catalogo.agua_constante.nombre,
+    progreso: `${enTramo} de ${tramo} semanas con ${p.aguaNadosPorSemana} nados`,
+    fraccion: enTramo / tramo,
+  });
+  for (const d of DEPORTES_HITO) {
+    const h = pr.siguienteHito[d];
+    if (!h) continue;
+    prox.push({
+      clave: "primera_distancia",
+      titulo: tituloDeInsignia("primera_distancia", `${d}-${h.hito}`, p),
+      progreso: h.mejor > 0 ? `Tu mejor: ${km(h.mejor)} de ${km(h.hito)} km` : `Aún sin ${km(h.hito)} km`,
+      fraccion: Math.min(1, h.mejor / h.hito),
+    });
+  }
+  return { ganadas, enCamino, proximas: prox };
+}

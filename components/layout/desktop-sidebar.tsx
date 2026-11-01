@@ -11,6 +11,7 @@ import {
   NAV_AJUSTES,
   NAV_MAS,
   NAV_PRINCIPAL,
+  esEntradaActiva,
   esRutaActiva,
   type NavItem,
 } from "./nav-config";
@@ -69,7 +70,7 @@ function NavGroup({
  * `fg-subtle`, 500 y trazo 1.75.
  */
 function NavLink({ item, pathname }: { item: NavItem; pathname: string }) {
-  const activa = esRutaActiva(item.href, pathname);
+  const activa = esEntradaActiva(item, pathname);
   const IconoEntrada = item.icon;
   return (
     <Link

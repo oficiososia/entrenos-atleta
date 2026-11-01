@@ -20,15 +20,15 @@ function pinta(props: Parameters<typeof Icon>[0]): string {
 }
 
 describe("Icon", () => {
-  it("tiene los 20 iconos del handoff (docs/marca/iconos.json), ni uno más", () => {
+  it("tiene los 21 iconos del handoff (docs/marca/iconos.json), ni uno más", () => {
     expect(NOMBRES_ICONO).toEqual([
-      "hoy", "calendario", "coach", "analitica", "ajustes",
+      "hoy", "calendario", "coach", "grupo", "analitica", "ajustes",
       "natacion", "ciclismo", "carrera", "fuerza",
       "pulso", "potencia", "tiempo", "distancia",
       "hecho", "anadir", "atras", "cerrar", "avisos", "enviar", "nexo",
     ]);
     // Cada uno tiene un trazo propio: ninguno se ha copiado sobre otro.
-    expect(new Set(NOMBRES_ICONO.map(pathDeIcono)).size).toBe(20);
+    expect(new Set(NOMBRES_ICONO.map(pathDeIcono)).size).toBe(21);
   });
 
   it.each(NOMBRES_ICONO)("«%s» pinta su path", (nombre: NombreIcono) => {

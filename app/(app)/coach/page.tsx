@@ -4,8 +4,11 @@ import { fetchChannelMessages, fetchUnreadCount } from "@/lib/athlete/messages";
 import { markCoachMessagesRead } from "@/app/(app)/coach/actions";
 import { CoachChatView } from "@/components/coach-chat/coach-chat-view";
 import { Pantalla } from "@/components/layout/transiciones";
+import { SelectorDeVista } from "@/components/grupo-social/selector-de-vista";
+import { leerMiGrupo } from "@/lib/grupo-social/lecturas";
 
 import styles from "@/components/coach-chat/coach-chat.module.css";
+import estilosGrupo from "@/components/grupo-social/grupo.module.css";
 
 /**
  * Obtiene el nombre y las iniciales del entrenador desde `profiles`.
@@ -74,12 +77,17 @@ async function fetchCoachName(coachId: string): Promise<{
 export default async function CoachPage() {
   const athlete = await requireAthlete();
 
-  // Cargar en paralelo: historial de mensajes, no-leídos y nombre del coach.
-  const [messagesResult, unreadCount, coachInfo] = await Promise.all([
+  // Cargar en paralelo: historial de mensajes, no-leídos, nombre del coach y
+  // si tiene grupo (para el selector Grupo · Entrenador de arriba).
+  const [messagesResult, unreadCount, coachInfo, grupo] = await Promise.all([
     fetchChannelMessages(athlete.id),
     fetchUnreadCount(athlete.id),
     fetchCoachName(athlete.coach_id),
+    createClient().then((s) => leerMiGrupo(s, athlete.id)),
   ]);
+  // Sin grupo (o si no se pudo saber) no hay nada que elegir: el chat a pantalla
+  // entera, como siempre. Un fallo aquí no tumba el chat.
+  const conGrupo = grupo.estado === "con_grupo";
 
   // Marcar como leídos al abrir la pantalla, SOLO si hay algo sin leer.
   // No se `await` en el render: el atleta no debe esperar una escritura que
@@ -111,14 +119,26 @@ export default async function CoachPage() {
     );
   }
 
+  const chat = (
+    <CoachChatView
+      initialMessages={messagesResult.messages}
+      coachDisplayName={coachInfo.displayName}
+      coachInitials={coachInfo.initials}
+      athleteId={athlete.id}
+    />
+  );
+
+  if (!conGrupo) return <Pantalla>{chat}</Pantalla>;
+
+  // Con grupo: arriba el selector (fuera de <Pantalla>, para que al cambiar de
+  // vista solo se deslice su pastilla) y el chat se lleva EXACTAMENTE el resto
+  // de la altura (`.conChat`): el campo de escribir no puede quedar bajo el pliegue.
   return (
-    <Pantalla>
-      <CoachChatView
-        initialMessages={messagesResult.messages}
-        coachDisplayName={coachInfo.displayName}
-        coachInitials={coachInfo.initials}
-        athleteId={athlete.id}
-      />
-    </Pantalla>
+    <div className={estilosGrupo.conChat}>
+      <SelectorDeVista vista="entrenador" />
+      <div className={estilosGrupo.chatResto}>
+        <Pantalla>{chat}</Pantalla>
+      </div>
+    </div>
   );
 }

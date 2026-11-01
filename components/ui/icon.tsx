@@ -22,6 +22,9 @@ const PATHS = {
   hoy: "M8 12a4 4 0 1 0 8 0a4 4 0 1 0-8 0M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4",
   calendario: "M5 5.5h14a1 1 0 0 1 1 1V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6.5a1 1 0 0 1 1-1ZM4 10h16M8 3v4M16 3v4",
   coach: "M5 4.5h14a1 1 0 0 1 1 1V15a1 1 0 0 1-1 1h-8l-5 4v-4H5a1 1 0 0 1-1-1V5.5a1 1 0 0 1 1-1ZM8 9h8M8 12h5",
+  // «grupo» (1-nov-2026): la pestaña de la sección social. Dos figuras, la de
+  // delante entera y la de detrás asomando, con la misma geometría que el resto.
+  grupo: "M6 8a3 3 0 1 0 6 0a3 3 0 1 0-6 0M3 19.5v-1a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v1M15 5.2a2.6 2.6 0 1 1 0 5.1M17.5 13.6a4.5 4.5 0 0 1 3.5 4.4v1.5",
   analitica: "M4 20h16M7 16v-4M12 16V6M17 16v-7",
   ajustes: "M4 7h9M17 7h3M4 17h3M11 17h9M13 7a2 2 0 1 0 4 0a2 2 0 1 0-4 0M7 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0",
   natacion: "M3 15.5c2 0 2.5-1.5 4.5-1.5S10 15.5 12 15.5s2.5-1.5 4.5-1.5 2.5 1.5 4.5 1.5M3 19.5c2 0 2.5-1.5 4.5-1.5S10 19.5 12 19.5s2.5-1.5 4.5-1.5 2.5 1.5 4.5 1.5M7 11l4-4.5 4 3M16 6.5a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0",
@@ -43,7 +46,7 @@ const PATHS = {
 
 export type NombreIcono = keyof typeof PATHS;
 
-/** Los 20 nombres, en el orden del handoff. */
+/** Los 21 nombres, en el orden del handoff (+ «grupo», tras «coach»). */
 export const NOMBRES_ICONO = Object.keys(PATHS) as NombreIcono[];
 
 /** El path de un icono (para quien necesite el trazo suelto, p. ej. un test). */

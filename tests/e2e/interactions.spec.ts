@@ -85,8 +85,8 @@ test.describe("interactions — verificaciones en pantalla", () => {
   /**
    * La barra inferior (AppShell) tiene exactamente 5 pestañas y cada una navega.
    *
-   * El AppShell usa SHELL_TABS (5 pestañas: Hoy, Calendario, Coach, Analítica
-   * y Ajustes — desde el 28-oct Perfil y Ajustes son una sola pantalla y su
+   * El AppShell usa SHELL_TABS (5 pestañas: Hoy, Calendario, Grupo —«Coach»
+   * hasta el 1-nov-2026—, Analítica y Ajustes — desde el 28-oct Perfil y Ajustes son una sola pantalla y su
    * pestaña lleva el icono de ajustes). Las pestañas son enlaces `<Link>`.
    * Comprobamos:
    *  1. Que hay exactamente 5 elementos en la barra.
@@ -105,14 +105,16 @@ test.describe("interactions — verificaciones en pantalla", () => {
     await page.waitForTimeout(2_000);
 
     // Las pestañas son enlaces dentro de la nav del AppShell.
-    // Texto: "Hoy", "Calendario", "Coach", "Analítica", "Ajustes" (Nexo, 28-oct).
-    const expectedTabs = [
-      { name: /^hoy$/i, expectedPath: "/" },
-      { name: /^calendario$/i, expectedPath: "/calendario" },
-      { name: /^coach$/i, expectedPath: "/coach" },
-      { name: /^anal[ií]tica$/i, expectedPath: "/analitica" },
-      { name: /^ajustes$/i, expectedPath: "/ajustes" },
-    ] as const;
+    // Texto: "Hoy", "Calendario", "Grupo", "Analítica", "Ajustes" (Grupo era
+    // "Coach" hasta el 1-nov-2026). «Grupo» abre /grupo si el atleta tiene
+    // grupo, y si no, /grupo redirige al chat (/coach): valen las dos.
+    const expectedTabs: { name: RegExp; expectedPath: string[] }[] = [
+      { name: /^hoy$/i, expectedPath: ["/"] },
+      { name: /^calendario$/i, expectedPath: ["/calendario"] },
+      { name: /^grupo$/i, expectedPath: ["/grupo", "/coach"] },
+      { name: /^anal[ií]tica$/i, expectedPath: ["/analitica"] },
+      { name: /^ajustes$/i, expectedPath: ["/ajustes"] },
+    ];
 
     // Verificar que las 5 pestañas existen antes de interactuar.
     // Se busca dentro de la nav principal para no colisionar con links del body.
@@ -132,14 +134,14 @@ test.describe("interactions — verificaciones en pantalla", () => {
     for (const tab of expectedTabs.slice(1)) {
       const el = nav.getByRole("link", { name: tab.name }).first();
       await el.click();
-      await page.waitForURL((url) => url.pathname.startsWith(tab.expectedPath), {
+      await page.waitForURL((url) => tab.expectedPath.some((p) => url.pathname.startsWith(p)), {
         timeout: 15_000,
         waitUntil: "commit",
       });
       const currentPath = new URL(page.url()).pathname;
       expect(
-        currentPath.startsWith(tab.expectedPath),
-        `Tras clickar la pestaña, la URL debe empezar por ${tab.expectedPath} (es: ${currentPath})`,
+        tab.expectedPath.some((p) => currentPath.startsWith(p)),
+        `Tras clickar la pestaña, la URL debe empezar por ${tab.expectedPath.join(" o ")} (es: ${currentPath})`,
       ).toBe(true);
     }
   });

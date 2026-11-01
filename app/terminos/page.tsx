@@ -204,7 +204,27 @@ export default function TerminosPage() {
             </p>
           </Seccion>
 
-          <Seccion n={9} titulo="Disponibilidad y responsabilidad">
+          {/* Sección social del grupo (1-nov-2026). Lo que se comparte y con
+              qué base está en la política de privacidad (sección 8). */}
+          <Seccion n={9} titulo="El grupo: comentarios y aplausos">
+            <p>
+              Si compartes tus entrenos con tu grupo, puedes aplaudir y comentar los
+              de tus compañeros. Los comentarios son para animar y hablar de
+              entrenamiento, con las normas de uso aceptable: nada ofensivo, ni
+              burlas sobre el rendimiento, el cuerpo o la salud de nadie, ni datos
+              personales de otras personas, ni publicidad. Tu entrenador modera el
+              grupo y puede borrar cualquier comentario; tú puedes borrar los tuyos
+              cuando quieras.
+            </p>
+            <p>
+              Compartir es opcional y lo cambias en cualquier momento desde la
+              pestaña «Grupo» o desde Ajustes. Los rankings y las insignias son un
+              juego para animar a la constancia, no una valoración de tu
+              entrenamiento: lo que cuenta es lo que hablas con tu entrenador.
+            </p>
+          </Seccion>
+
+          <Seccion n={10} titulo="Disponibilidad y responsabilidad">
             <p>
               Al ser un servicio gratuito, se presta tal cual y según disponibilidad:
               puede haber fallos, interrupciones o cambios, y se procura avisar con
@@ -215,7 +235,7 @@ export default function TerminosPage() {
             </p>
           </Seccion>
 
-          <Seccion n={10} titulo="Darte de baja">
+          <Seccion n={11} titulo="Darte de baja">
             <p>
               Puedes dejar de usar Entrenos cuando quieras y pedir que se borre tu
               cuenta escribiendo a <strong>{CONTACTO}</strong>. Lo que pase con tus
@@ -223,14 +243,14 @@ export default function TerminosPage() {
             </p>
           </Seccion>
 
-          <Seccion n={11} titulo="Cambios en estos términos">
+          <Seccion n={12} titulo="Cambios en estos términos">
             <p>
               Si cambian en algo importante se avisa dentro de la app antes de que se
               apliquen, y aquí siempre está la fecha de la última revisión.
             </p>
           </Seccion>
 
-          <Seccion n={12} titulo="Ley y tribunales">
+          <Seccion n={13} titulo="Ley y tribunales">
             <p>
               Se rigen por la ley española. Para cualquier conflicto son competentes
               los juzgados de {CIUDAD_TITULAR}, salvo que seas consumidor: entonces
