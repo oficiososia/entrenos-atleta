@@ -18,6 +18,9 @@
  *   - API, auth, datos de Next y el propio manifiesto: no se tocan.
  *   - Avisos push (M5): `push` + `notificationclick`; el contrato del payload
  *     es { title, body, url?, tag?, icon?, badge? } (docs/specs/app-atleta/m5-push/).
+ *     El de un mensaje del entrenador es { title, body, url: "/coach", tag: "chat" }:
+ *     pulsarlo enfoca la app y la lleva a /coach, y como lleva `tag` el SW pone
+ *     `renotify` para que cada mensaje nuevo siga sonando.
  */
 export function fuenteDelServiceWorker(version: string): string {
   return `// Nexo — service worker, versión ${version.replace(/[^\w.-]/g, "")}
@@ -139,6 +142,11 @@ self.addEventListener("push", (event) => {
     // color salía un cuadrado blanco en la barra de notificaciones.
     badge: payload.badge || "/badge-nexo-96.png",
     tag: payload.tag,
+    // Con un \`tag\` repetido el aviso nuevo REEMPLAZA al anterior; sin renotify
+    // lo haría en silencio y el segundo mensaje del entrenador no sonaría ni
+    // vibraría. Con tag es obligatorio ponerlo a true; SIN tag, renotify a true
+    // lanza TypeError, así que solo se manda cuando hay tag.
+    renotify: Boolean(payload.tag),
     data: { url: payload.url || "/" },
   };
   event.waitUntil(self.registration.showNotification(title, options));
@@ -155,7 +163,10 @@ self.addEventListener("notificationclick", (event) => {
         if ("focus" in client) {
           const focused = client.focus();
           if (client.url !== targetUrl && "navigate" in client) {
-            return Promise.resolve(focused).then(() => client.navigate(targetUrl));
+            return Promise.resolve(focused)
+              .then(() => client.navigate(targetUrl))
+              // Algún navegador no deja navegar a una pestaña ya abierta: se abre otra.
+              .catch(() => (self.clients.openWindow ? self.clients.openWindow(targetUrl) : undefined));
           }
           return focused;
         }

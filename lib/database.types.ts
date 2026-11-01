@@ -1446,6 +1446,11 @@ export type Database = {
         Row: {
           assignment_id: string | null
           athlete_id: string
+          attachment_bytes: number | null
+          attachment_duration_s: number | null
+          attachment_kind: string | null
+          attachment_mime: string | null
+          attachment_path: string | null
           body: string
           broadcast_id: string | null
           created_at: string
@@ -1457,6 +1462,11 @@ export type Database = {
         Insert: {
           assignment_id?: string | null
           athlete_id: string
+          attachment_bytes?: number | null
+          attachment_duration_s?: number | null
+          attachment_kind?: string | null
+          attachment_mime?: string | null
+          attachment_path?: string | null
           body: string
           broadcast_id?: string | null
           created_at?: string
@@ -1468,6 +1478,11 @@ export type Database = {
         Update: {
           assignment_id?: string | null
           athlete_id?: string
+          attachment_bytes?: number | null
+          attachment_duration_s?: number | null
+          attachment_kind?: string | null
+          attachment_mime?: string | null
+          attachment_path?: string | null
           body?: string
           broadcast_id?: string | null
           created_at?: string
@@ -5115,7 +5130,16 @@ export type Database = {
         Returns: undefined
       }
       athlete_post_message: {
-        Args: { p_assignment_id?: string; p_athlete_id: string; p_body: string }
+        Args: {
+          p_assignment_id?: string
+          p_athlete_id: string
+          p_attachment_bytes?: number
+          p_attachment_duration_s?: number
+          p_attachment_kind?: string
+          p_attachment_mime?: string
+          p_attachment_path?: string
+          p_body: string
+        }
         Returns: string
       }
       athlete_propose_threshold: {

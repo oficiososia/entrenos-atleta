@@ -357,6 +357,348 @@
     visibility 0s;
 }
 
+/* ════════════════════════════════  fotos y audios (composer.tsx)  ═══════ */
+/**
+ * Los botones redondos del compositor que NO son enviar: la cámara (adjuntar
+ * foto) y la papelera (cancelar la grabación). 44 de objetivo táctil, círculo
+ * de superficie con borde — la misma familia que el campo, para que ni la
+ * cámara ni el micrófono compitan con el «enviar» en Noche.
+ */
+.accion {
+  width: var(--touch);
+  height: var(--touch);
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-fg-muted);
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .accion:hover:not(:disabled) {
+    background: var(--color-surface-2);
+    color: var(--color-fg);
+  }
+}
+
+.accion:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Lo adjuntado y aún sin enviar: miniatura (o «Audio · 0:42») y quitar. */
+.pendiente {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 0 8px;
+}
+
+.pendienteFoto {
+  width: 56px;
+  height: 56px;
+  border-radius: 12px;
+  object-fit: cover;
+  border: 1px solid var(--color-border);
+}
+
+.pendienteAudio {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--touch);
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  font-size: var(--fs-4);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-fg);
+}
+
+.pendienteQuitar {
+  width: var(--touch);
+  height: var(--touch);
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-fg-muted);
+  cursor: pointer;
+}
+
+.pendienteQuitar:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Grabando: papelera · punto y tiempo · enviar. Misma geometría que `.form`. */
+.grabando {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.grabandoEstado {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--touch);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border-radius: 999px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+}
+
+.grabandoPunto {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--color-danger);
+  animation: grabandoLate 1.2s ease-in-out infinite;
+}
+
+@keyframes grabandoLate {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* Reduced-motion: el punto se queda fijo (no pierde significado: sigue rojo). */
+@media (prefers-reduced-motion: reduce) {
+  .grabandoPunto {
+    animation: none;
+  }
+}
+
+.grabandoTiempo {
+  font-size: var(--fs-5);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-fg);
+}
+
+/* ═══════════════════════════════  fotos y audios (adjunto-mensaje.tsx)  ═══ */
+/**
+ * Dentro de la burbuja. Una foto sola va a sangre (4px de marco, la esquina
+ * de la burbuja sigue recogida); con texto, el texto lleva su propio relleno.
+ * El audio usa `currentColor`: sirve igual sobre la burbuja Noche (la tuya,
+ * texto Papel) que sobre la de superficie (la del entrenador).
+ */
+.bubbleFoto {
+  padding: 4px;
+}
+
+.bodyConAdjunto {
+  padding: 8px 10px 4px;
+}
+
+/* Tamaño FIJO: la burbuja no salta cuando la imagen termina de cargar. */
+.fotoBoton,
+.fotoHueco {
+  display: block;
+  width: min(240px, 100%);
+  aspect-ratio: 4 / 3;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.fotoBoton {
+  padding: 0;
+  border: none;
+  background: var(--color-surface-2);
+  cursor: zoom-in;
+}
+
+.fotoImg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.fotoHueco {
+  display: grid;
+  place-items: center;
+  padding: 12px;
+  text-align: center;
+  font-size: var(--fs-3);
+  color: var(--color-fg-muted);
+  background: var(--color-surface-2);
+}
+
+/* La foto en grande: diálogo modal a pantalla completa, sobre fondo oscuro. */
+.visor {
+  width: 100vw;
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: #fff;
+}
+
+.visor[open] {
+  display: grid;
+  place-items: center;
+}
+
+.visor::backdrop {
+  background: rgb(0 0 0 / 0.88);
+}
+
+.visorImg {
+  max-width: 100vw;
+  max-height: 100dvh;
+  object-fit: contain;
+}
+
+.visorCerrar {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  right: 12px;
+  width: var(--touch);
+  height: var(--touch);
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.55);
+  color: #fff;
+  cursor: pointer;
+}
+
+/* Reproductor de audio: play · barra de avance · tiempo. */
+.audio {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(240px, 100%);
+  min-width: 190px;
+}
+
+.audioBoton {
+  width: var(--touch);
+  height: var(--touch);
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 999px;
+  background: color-mix(in srgb, currentColor 16%, transparent);
+  color: inherit;
+  cursor: pointer;
+}
+
+.audioBoton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.audioPista {
+  flex: 1;
+  min-width: 0;
+  height: 4px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: color-mix(in srgb, currentColor 25%, transparent);
+}
+
+.audioAvance {
+  width: 100%;
+  height: 100%;
+  background: currentColor;
+  transform-origin: left center;
+}
+
+.audioTiempo {
+  flex-shrink: 0;
+  min-width: 2.6em;
+  text-align: right;
+  font-size: var(--fs-3);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ═════════════════════════════  avisos de mensajes (avisos-del-chat.tsx)  ═══ */
+/**
+ * La franja de «activar los avisos»: una tarjeta compacta entre la cabecera y
+ * el hilo, que solo existe cuando hay algo que ofrecer o explicar. Superficie
+ * hundida (`surface-2`), sin sombra ni color de marca: es una sugerencia, no
+ * una alerta. «Activar» es un botón secundario (borde), para que el único
+ * botón Noche de la pantalla siga siendo «enviar».
+ */
+.avisos {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 16px 0;
+  padding: 4px 4px 4px 12px;
+  border-radius: 10px;
+  background: var(--color-surface-2);
+  color: var(--color-fg);
+}
+
+.avisosIcono {
+  flex-shrink: 0;
+  color: var(--color-fg-muted);
+}
+
+.avisosTexto {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding-block: 6px;
+  font-size: var(--fs-3);
+  line-height: 1.4;
+  color: var(--color-fg-muted);
+}
+
+.avisosTexto b {
+  font-weight: 600;
+  color: var(--color-fg);
+}
+
+.avisosActivar {
+  flex-shrink: 0;
+  min-height: var(--touch);
+  padding: 0 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-fg);
+  font: inherit;
+  font-size: var(--fs-4);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.avisosActivar:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.avisosCerrar {
+  flex-shrink: 0;
+  width: var(--touch);
+  height: var(--touch);
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-fg-subtle);
+  cursor: pointer;
+}
+
 /* ═══════════════════════════════════════  app/(app)/coach/page.tsx  ═══════ */
 /**
  * Estado de error de la RUTA: la consulta del historial falló y no hay
@@ -539,6 +881,11 @@
     padding-inline: 0;
   }
 
+  /* La franja de avisos ya no necesita su sangrado de móvil: la vista pone el suyo. */
+  .avisos {
+    margin-inline: 0;
+  }
+
   /**
    * El tope de la burbuja deja de ser solo un porcentaje.
    *
@@ -606,7 +953,10 @@
    * conversación de lo que se escribe, y una línea que solo cubriera 720 de los
    * 1136px se leería como un subrayado del compositor. */
   .head,
+  .avisos,
   .list,
+  .pendiente,
+  .grabando,
   .form {
     /* `width` porque `.head` cuelga de una columna flex: con margen
      * automático y sin ancho, encogería hasta su contenido. */

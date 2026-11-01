@@ -26,6 +26,7 @@ import type { ChannelMessage } from "@/lib/athlete/messages";
 import { Icon } from "@/components/ui/icon";
 import { ChannelThread } from "@/components/coach-chat/channel-thread";
 import { Composer } from "@/components/coach-chat/composer";
+import { AvisosDelChat } from "@/components/coach-chat/avisos-del-chat";
 import { useCoachChannelRealtime } from "@/components/coach-chat/use-coach-channel-realtime";
 
 import styles from "./coach-chat.module.css";
@@ -131,6 +132,10 @@ export function CoachChatView({
         </div>
       </header>
 
+      {/* Franja para activar los avisos de mensajes (Web Push); casi siempre
+          vacía: solo sale si hay algo que ofrecer o explicar. */}
+      <AvisosDelChat />
+
       {/* Área de mensajes — con scroll propio */}
       <div
         role="log"
@@ -142,7 +147,7 @@ export function CoachChatView({
       </div>
 
       {/* Compositor de mensaje */}
-      <Composer />
+      <Composer athleteId={athleteId} />
     </div>
   );
 }

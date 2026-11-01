@@ -147,7 +147,7 @@ export function DescargarApp({
           </span>
           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
             <span className="text-[length:var(--fs-4)] font-medium text-[color:var(--color-fg)]">Descargar app</span>
-            <span className="text-[length:var(--fs-2)] text-[color:var(--color-fg-muted)]">A pantalla completa y con avisos de entrenos</span>
+            <span className="text-[length:var(--fs-2)] text-[color:var(--color-fg-muted)]">A pantalla completa y con avisos de entrenos y mensajes</span>
           </span>
           <ChevronRight className="size-4 shrink-0 text-[color:var(--color-fg-subtle)]" aria-hidden />
         </button>
@@ -175,7 +175,7 @@ export function DescargarApp({
  * más leer que la propia frase.
  */
 
-const ICONO_EN_LINEA = "mx-0.5 inline size-[18px] -translate-y-px align-text-bottom text-[color:var(--color-fg)]";
+export const ICONO_EN_LINEA = "mx-0.5 inline size-[18px] -translate-y-px align-text-bottom text-[color:var(--color-fg)]";
 
 function PasosIos() {
   return (

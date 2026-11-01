@@ -53,7 +53,7 @@ export const metadata: Metadata = {
  */
 
 /** Fecha de la última revisión del texto. */
-const ACTUALIZADA = "26 de octubre de 2026";
+const ACTUALIZADA = "1 de noviembre de 2026";
 
 export default function PrivacidadPage() {
   return (
@@ -218,8 +218,8 @@ export default function PrivacidadPage() {
           />
           <Dato
             que="Mensajes"
-            detalle="Lo que os escribís tu entrenador y tú dentro de la app."
-            para="Que podáis hablar sin salir de la plataforma."
+            detalle="Lo que os escribís tu entrenador y tú dentro de la app: textos, y las fotos y los audios que enviéis o recibáis."
+            para="Que podáis hablar sin salir de la plataforma, y mandaros una foto o una nota de voz cuando el texto no basta."
           />
           <Dato
             que="Conversaciones con el copiloto"
@@ -228,7 +228,7 @@ export default function PrivacidadPage() {
           />
           <Dato
             que="Datos técnicos"
-            detalle="Tu sesión y, si activas los avisos, la suscripción de tu navegador para poder enviártelos."
+            detalle="Tu sesión y, si activas los avisos, la suscripción técnica de tu navegador (un identificador y unas claves que permiten enviar el aviso a ese dispositivo y no a otro)."
             para="Que la app funcione y puedas recibir notificaciones."
           />
           <p className="pt-2">
@@ -344,6 +344,11 @@ export default function PrivacidadPage() {
               actividades y recibe los entrenos que te asigna tu entrenador.
             </li>
             <li>
+              <strong>Apple, Google o Mozilla</strong> — el servicio de avisos de tu
+              navegador o de tu móvil, solo si activas los avisos. Transporta el
+              aviso cifrado hasta tu dispositivo y no puede leerlo.
+            </li>
+            <li>
               <strong>Open-Meteo</strong> y <strong>OpenStreetMap</strong> —
               meteorología e instalaciones deportivas. Reciben una coordenada, nunca
               quién eres.
@@ -361,15 +366,44 @@ export default function PrivacidadPage() {
           </p>
         </Seccion>
 
-        <Seccion n={7} titulo="Cuánto tiempo se conservan">
+        <Seccion n={7} titulo="Mensajes, fotos, audios y avisos">
+          <p>
+            <strong>Mensajes.</strong> Los textos, las fotos y los audios del chat con
+            tu entrenador se guardan en la plataforma para que los dos podáis
+            releerlos. Las fotos y los audios están en un almacenamiento privado:
+            solo tú y tu entrenador podéis abrirlos, con enlaces temporales que
+            caducan en una hora. No se usan para publicidad ni para entrenar modelos
+            de inteligencia artificial. La cámara y el micrófono solo se usan cuando
+            tú eliges una foto o pulsas grabar: la app no graba nada por su cuenta.
+          </p>
+          <p>
+            <strong>Avisos en el móvil (notificaciones push).</strong> Son opcionales:
+            solo se activan si tú lo pides y tu dispositivo te da a elegir con su
+            propio permiso. Al activarlos se guarda la suscripción técnica de tu
+            navegador, que sirve únicamente para enviarte avisos de tus entrenos y de
+            los mensajes de tu entrenador. El aviso de un mensaje incluye su texto
+            (puede verse en la pantalla de bloqueo) y viaja cifrado hasta tu
+            dispositivo: el servicio de avisos de tu navegador —Apple, Google o
+            Mozilla, según el dispositivo— solo lo transporta cifrado y no puede
+            leerlo. Puedes desactivarlos cuando quieras desde los ajustes de la app
+            o desde los ajustes de notificaciones de tu móvil, y se dejan de enviar.
+          </p>
+        </Seccion>
+
+        <Seccion n={8} titulo="Cuánto tiempo se conservan">
           <p>
             Mientras seas atleta de tu entrenador, y después el tiempo necesario para
             mantener tu histórico deportivo. Si dejas la relación y pides que se
             borren, se borran.
           </p>
+          <p>
+            Los mensajes, las fotos y los audios del chat se conservan mientras dure
+            tu relación con tu entrenador y se borran cuando se borra tu cuenta. La
+            suscripción a los avisos se borra en cuanto los desactivas.
+          </p>
         </Seccion>
 
-        <Seccion n={8} titulo="Tus derechos">
+        <Seccion n={9} titulo="Tus derechos">
           <p>
             Puedes pedir acceso a tus datos, corregirlos, borrarlos, oponerte a su
             tratamiento, limitarlo o llevártelos a otro sitio. Para ejercerlos,
@@ -387,7 +421,7 @@ export default function PrivacidadPage() {
           </p>
         </Seccion>
 
-        <Seccion n={9} titulo="Desconectar una plataforma">
+        <Seccion n={10} titulo="Desconectar una plataforma">
           <p>
             En{" "}
             <Link href="/integraciones" className="underline underline-offset-2">
@@ -402,7 +436,7 @@ export default function PrivacidadPage() {
           </p>
         </Seccion>
 
-        <Seccion n={10} titulo="Cookies y almacenamiento en tu dispositivo">
+        <Seccion n={11} titulo="Cookies y almacenamiento en tu dispositivo">
           <p>
             La app del atleta solo usa lo técnico imprescindible: la cookie de tu
             sesión y, mientras rellenas el alta, un borrador guardado en tu propio
@@ -412,7 +446,7 @@ export default function PrivacidadPage() {
           </p>
         </Seccion>
 
-        <Seccion n={11} titulo="Seguridad">
+        <Seccion n={12} titulo="Seguridad">
           <p>
             Los datos viajan cifrados, cada persona solo puede leer lo suyo (tu
             entrenador, lo de sus atletas) y las credenciales de las plataformas
@@ -422,7 +456,7 @@ export default function PrivacidadPage() {
           </p>
         </Seccion>
 
-        <Seccion n={12} titulo="Cambios en esta política">
+        <Seccion n={13} titulo="Cambios en esta política">
           <p>
             Si cambia algo importante se avisa dentro de la app, y aquí siempre está
             la fecha de la última revisión.

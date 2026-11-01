@@ -35,7 +35,7 @@ export const metadata: Metadata = {
 };
 
 /** Fecha de la última revisión del texto. */
-const ACTUALIZADA = "26 de octubre de 2026";
+const ACTUALIZADA = "1 de noviembre de 2026";
 
 export default function TerminosPage() {
   return (
@@ -183,7 +183,28 @@ export default function TerminosPage() {
             <p>Garmin y Garmin Connect son marcas de Garmin Ltd. o sus filiales.</p>
           </Seccion>
 
-          <Seccion n={8} titulo="Disponibilidad y responsabilidad">
+          <Seccion n={8} titulo="Mensajes y avisos">
+            <p>
+              El chat es para hablar de tu entrenamiento con tu entrenador, y le
+              valen las normas de uso aceptable: no envíes contenido ofensivo, ilegal
+              o que no tengas derecho a compartir, ni fotos o audios de otras
+              personas sin su permiso. Los mensajes, las fotos y los audios se
+              guardan mientras dure tu relación con tu entrenador y se borran con tu
+              cuenta; cómo se tratan está en la política de privacidad.
+            </p>
+            <p>
+              Tu entrenador responde en el día, no al instante: el chat no es un
+              canal de urgencias. Si tienes una emergencia o una lesión grave, llama
+              al 112 o acude a un servicio médico.
+            </p>
+            <p>
+              Los avisos en el móvil son opcionales: solo se envían si los activas y
+              tu dispositivo lo permite, y puedes desactivarlos cuando quieras desde
+              los ajustes de la app o del móvil.
+            </p>
+          </Seccion>
+
+          <Seccion n={9} titulo="Disponibilidad y responsabilidad">
             <p>
               Al ser un servicio gratuito, se presta tal cual y según disponibilidad:
               puede haber fallos, interrupciones o cambios, y se procura avisar con
@@ -194,7 +215,7 @@ export default function TerminosPage() {
             </p>
           </Seccion>
 
-          <Seccion n={9} titulo="Darte de baja">
+          <Seccion n={10} titulo="Darte de baja">
             <p>
               Puedes dejar de usar Entrenos cuando quieras y pedir que se borre tu
               cuenta escribiendo a <strong>{CONTACTO}</strong>. Lo que pase con tus
@@ -202,14 +223,14 @@ export default function TerminosPage() {
             </p>
           </Seccion>
 
-          <Seccion n={10} titulo="Cambios en estos términos">
+          <Seccion n={11} titulo="Cambios en estos términos">
             <p>
               Si cambian en algo importante se avisa dentro de la app antes de que se
               apliquen, y aquí siempre está la fecha de la última revisión.
             </p>
           </Seccion>
 
-          <Seccion n={11} titulo="Ley y tribunales">
+          <Seccion n={12} titulo="Ley y tribunales">
             <p>
               Se rigen por la ley española. Para cualquier conflicto son competentes
               los juzgados de {CIUDAD_TITULAR}, salvo que seas consumidor: entonces

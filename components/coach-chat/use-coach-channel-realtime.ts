@@ -64,6 +64,13 @@ function parseRow(row: unknown): ChannelMessage | null {
     created_at: r.created_at,
     read_at: typeof r.read_at === "string" ? r.read_at : null,
     broadcast_id: typeof r.broadcast_id === "string" ? r.broadcast_id : null,
+    attachment_path: typeof r.attachment_path === "string" ? r.attachment_path : null,
+    attachment_kind:
+      r.attachment_kind === "image" || r.attachment_kind === "audio" ? r.attachment_kind : null,
+    attachment_mime: typeof r.attachment_mime === "string" ? r.attachment_mime : null,
+    attachment_bytes: typeof r.attachment_bytes === "number" ? r.attachment_bytes : null,
+    attachment_duration_s:
+      typeof r.attachment_duration_s === "number" ? r.attachment_duration_s : null,
   };
 }
 

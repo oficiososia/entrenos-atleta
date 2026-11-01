@@ -21,6 +21,8 @@ import { describe, expect, it, vi, afterEach } from "vitest";
 
 // Stub del módulo Supabase server para que los tests no necesiten red real.
 // Devuelve error en todos los casos que NO lleguemos a probar aquí.
+const rpc = vi.hoisted(() => vi.fn<(fn: string, args?: Record<string, unknown>) => Promise<{ data: null; error: null }>>(() => Promise.resolve({ data: null, error: null })));
+
 vi.mock("@/lib/supabase/server", () => ({
   createClient: vi.fn(() =>
     Promise.resolve({
@@ -35,7 +37,7 @@ vi.mock("@/lib/supabase/server", () => ({
           order: () => Promise.resolve({ data: [], error: null }),
         }),
       }),
-      rpc: () => Promise.resolve({ data: null, error: null }),
+      rpc,
     }),
   ),
 }));
@@ -92,6 +94,38 @@ describe("postMessage", () => {
     // El mock rpc devuelve data: null, así que el id sería "null" (String(null)).
     // Solo comprobamos que no falla por el guard de longitud.
     expect(result.ok).toBe(true);
+  });
+});
+
+describe("postMessage con adjunto", () => {
+  const adjunto = {
+    path: "athlete-uuid/aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee.jpg",
+    kind: "image" as const,
+    mime: "image/jpeg",
+    bytes: 1234,
+    durationS: null,
+  };
+
+  it("un adjunto permite el texto vacío y viaja a la RPC", async () => {
+    const result = await postMessage("athlete-uuid", "", null, adjunto);
+    expect(result.ok).toBe(true);
+    expect(rpc).toHaveBeenCalledWith(
+      "athlete_post_message",
+      expect.objectContaining({
+        p_body: "",
+        p_attachment_path: adjunto.path,
+        p_attachment_kind: "image",
+        p_attachment_mime: "image/jpeg",
+        p_attachment_bytes: 1234,
+      }),
+    );
+  });
+
+  it("un mensaje de solo texto llama a la RPC SIN parámetros de adjunto (BD sin migrar)", async () => {
+    rpc.mockClear();
+    await postMessage("athlete-uuid", "hola");
+    const args = rpc.mock.calls[0][1] ?? {};
+    expect(Object.keys(args).some((k) => k.startsWith("p_attachment"))).toBe(false);
   });
 });
 

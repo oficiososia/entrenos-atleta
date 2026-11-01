@@ -2,6 +2,7 @@
 
 import { requireAthlete } from "@/lib/auth";
 import { postMessage, markChannelRead } from "@/lib/athlete/messages";
+import { esquemaAdjunto, type AdjuntoSubido } from "@/lib/athlete/chat-adjuntos";
 
 /**
  * Resultado de las actions del canal coach↔atleta.
@@ -17,9 +18,11 @@ export type CoachMessageActionResult =
 /**
  * El atleta envía un mensaje al canal.
  *
- * La validación básica (longitud) ocurre en `postMessage` → la RPC de la BD
- * la repite con exactamente las mismas restricciones. Aquí se valida la
- * sesión y se asegura de tener `athlete.id` antes de llamar.
+ * `body` (texto, opcional si hay adjunto) y `adjunto` (opcional): el JSON de lo
+ * que `subirAdjunto` devolvió tras subir la foto o el audio DIRECTAMENTE a
+ * Storage desde el navegador. Aquí se valida en servidor (tipo, tamaño, y que la
+ * ruta esté en la carpeta de ESTE atleta); la RPC de la BD lo vuelve a comprobar.
+ * La longitud del texto la repite `postMessage` y, después, la RPC.
  */
 export async function sendMessage(
   formData: FormData,
@@ -27,14 +30,31 @@ export async function sendMessage(
   const athlete = await requireAthlete();
 
   const body = String(formData.get("body") ?? "").trim();
-  if (!body) {
+
+  let adjunto: AdjuntoSubido | null = null;
+  const crudo = formData.get("adjunto");
+  if (typeof crudo === "string" && crudo.length > 0) {
+    let json: unknown;
+    try {
+      json = JSON.parse(crudo);
+    } catch {
+      return { ok: false, error: "El archivo adjunto no es válido." };
+    }
+    const parsed = esquemaAdjunto(athlete.id).safeParse(json);
+    if (!parsed.success) {
+      return { ok: false, error: "El archivo adjunto no es válido." };
+    }
+    adjunto = parsed.data;
+  }
+
+  if (!body && !adjunto) {
     return { ok: false, error: "El mensaje no puede estar vacío." };
   }
   if (body.length > 2000) {
     return { ok: false, error: "El mensaje es demasiado largo (máx. 2000 caracteres)." };
   }
 
-  const result = await postMessage(athlete.id, body);
+  const result = await postMessage(athlete.id, body, null, adjunto);
   if (!result.ok) {
     // `result.error` es el mensaje de Postgres — lo logueamos en `postMessage`;
     // aquí traducimos a algo legible para el atleta.

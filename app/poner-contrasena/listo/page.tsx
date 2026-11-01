@@ -47,7 +47,7 @@ export default async function ListoPage() {
             1 · Instálala en tu móvil
           </h2>
           <p className="text-sm text-[color:var(--color-fg-muted)]">
-            Se queda como una app más en tu pantalla de inicio y te llegan los avisos de entrenos.
+            Se queda como una app más en tu pantalla de inicio y te llegan los avisos de entrenos y los mensajes de tu entrenador.
           </p>
           <div className="overflow-hidden rounded-md border border-[color:var(--color-border)] bg-[color:var(--color-surface)] empty:hidden">
             <DescargarApp variante="fila" />

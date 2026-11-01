@@ -26,6 +26,8 @@
 import * as React from "react";
 
 import type { ChannelMessage, MessageSenderRole } from "@/lib/athlete/messages";
+import { tieneAdjunto } from "@/lib/athlete/chat-adjuntos";
+import { AdjuntoMensaje } from "@/components/coach-chat/adjunto-mensaje";
 
 import styles from "./coach-chat.module.css";
 
@@ -160,14 +162,24 @@ export function ChannelThread({ messages, viewerRole }: ChannelThreadProps) {
 
               {/* Burbuja */}
               <div
-                className={`${styles.bubble} ${mine ? styles.bubbleMine : styles.bubbleTheirs}`}
+                className={`${styles.bubble} ${mine ? styles.bubbleMine : styles.bubbleTheirs}${m.attachment_kind === "image" && tieneAdjunto(m) ? ` ${styles.bubbleFoto}` : ""}`}
               >
                 {/* Sesión anclada: mostrar indicador */}
                 {m.assignment_id ? (
                   <div className={styles.pinned}>Sesión asociada</div>
                 ) : null}
 
-                <p className={styles.body}>{m.body}</p>
+                {/* Foto o audio (el del entrenador también). */}
+                {tieneAdjunto(m) ? (
+                  <AdjuntoMensaje mensaje={m} autor={mine ? "Tú" : "Tu entrenador"} />
+                ) : null}
+
+                {/* Un mensaje con adjunto puede ir sin texto. */}
+                {m.body ? (
+                  <p className={`${styles.body}${tieneAdjunto(m) ? ` ${styles.bodyConAdjunto}` : ""}`}>
+                    {m.body}
+                  </p>
+                ) : null}
               </div>
             </li>
           </React.Fragment>
