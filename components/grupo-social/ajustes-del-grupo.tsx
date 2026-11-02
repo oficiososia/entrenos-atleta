@@ -151,8 +151,9 @@ export function AjustesDelGrupo({
         </div>
 
         <p className={styles.textoSuave}>
-          <strong>Nunca se comparte:</strong> pulso, potencia, ritmo, mapa o GPS, la hora exacta (como mucho «por la
-          mañana»), esfuerzo percibido, sensaciones, notas a tu entrenador, lesiones ni peso. Más en la{" "}
+          <strong>Nunca se comparte:</strong> pulso, potencia, ritmo por tramos, mapa o GPS, la hora exacta (como mucho
+          «por la mañana»), esfuerzo percibido, sensaciones, notas a tu entrenador, lesiones ni peso. Con la duración y
+          la distancia sí se puede calcular tu ritmo medio. Más en la{" "}
           <Link href="/privacidad" className={styles.enlace}>
             política de privacidad
           </Link>

@@ -1,4 +1,4 @@
-// ESPEJO de entrenos-online/lib/grupo-social/parametros.ts — idéntico (copiado de d2c64cb1, 1-nov-2026). Un arreglo allí debe traerse aquí (y al revés).
+// ESPEJO de entrenos-online/lib/grupo-social/parametros.ts — idéntico (copiado de 05395f8f, 2-nov-2026). Un arreglo allí debe traerse aquí (y al revés).
 /**
  * LOS PARÁMETROS de la sección social del grupo: los umbrales que el dueño dijo
  * que son configurables y NO constantes enterradas (spec
@@ -33,7 +33,7 @@ export interface ParametrosGrupoSocial {
   minimoSesionesMes: number;
   /** «Vuelta»: por debajo de esta fracción, la semana es «baja» (0,3 = 30 %). */
   vueltaBaja: number;
-  /** «Vuelta»: semanas bajas (o con lesión) seguidas que hacen falta antes. */
+  /** «Vuelta»: semanas bajas seguidas que hacen falta antes (las lesiones no se miran). */
   vueltaSemanasBajas: number;
   /** «Vuelta»: semanas cumplidas seguidas que la cierran. */
   vueltaSemanasCumplidas: number;

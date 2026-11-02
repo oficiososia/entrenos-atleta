@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { motivoDelError } from "@/lib/grupo-social/contrato";
 import {
   comparteAlgo,
+  cuantos,
   deporteDe,
   diaYFranja,
   esFuncionSinDesplegar,
@@ -15,6 +16,7 @@ import {
   lecturaDeError,
   metaDeEntreno,
   nombreDelItem,
+  queEsDelItem,
   tituloDeItemInsignia,
   vistaDeMeta,
 } from "@/lib/grupo-social/pantalla";
@@ -90,6 +92,30 @@ describe("tarjeta del feed", () => {
     expect(nombreDelItem("actividad", "")).toBe("tu entreno");
     expect(nombreDelItem("insignia", "Mes récord")).toBe("tu insignia «Mes récord»");
     expect(nombreDelItem("sesion", "x".repeat(200))).toHaveLength(3 + 60);
+  });
+
+  it("contadores con el plural concordado: «1 aplauso», «2 aplausos»", () => {
+    expect(cuantos(1, "aplauso", "aplausos")).toBe("1 aplauso");
+    expect(cuantos(2, "aplauso", "aplausos")).toBe("2 aplausos");
+    expect(cuantos(0, "aplauso", "aplausos")).toBe("0 aplausos");
+    expect(cuantos(1, "comentario", "comentarios")).toBe("1 comentario");
+  });
+
+  it("qué es el ítem en la hoja de comentarios: posesivo si es tuyo, nunca «de ti»", () => {
+    const base = { item_tipo: "sesion" as const, nombre: "Ana G.", insignia_clave: null, insignia_periodo: null };
+    expect(queEsDelItem({ ...base, titulo: "Carrera", es_mio: true })).toBe("Tu carrera");
+    expect(queEsDelItem({ ...base, titulo: "Rodaje  suave", es_mio: true })).toBe("Tu rodaje suave");
+    expect(queEsDelItem({ ...base, titulo: "CSS 400", es_mio: true })).toBe("Tu CSS 400");
+    expect(queEsDelItem({ ...base, titulo: "Z2 largo", es_mio: true })).toBe("Tu Z2 largo");
+    expect(queEsDelItem({ ...base, titulo: null, es_mio: true })).toBe("Tu entreno");
+    expect(queEsDelItem({ ...base, titulo: "Carrera", es_mio: false })).toBe("Carrera de Ana G.");
+    expect(queEsDelItem({ ...base, titulo: null, es_mio: false })).toBe("El entreno de Ana G.");
+    const insignia = { ...base, item_tipo: "insignia" as const, titulo: null, insignia_clave: "racha_8" as const, insignia_periodo: "2026-W45" };
+    expect(queEsDelItem({ ...insignia, es_mio: true })).toBe("Tu insignia «8 semanas seguidas»");
+    expect(queEsDelItem({ ...insignia, es_mio: false })).toBe("«8 semanas seguidas» de Ana G.");
+    for (const es_mio of [true, false]) {
+      expect(queEsDelItem({ ...base, titulo: "Carrera", es_mio })).not.toMatch(/de ti/);
+    }
   });
 
   it("filaDeFeed valida la forma y descarta lo raro (y no deja pasar campos de más)", () => {

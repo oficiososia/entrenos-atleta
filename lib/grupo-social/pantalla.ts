@@ -152,6 +152,40 @@ export function tituloDeItemInsignia(f: Pick<FilaFeed, "insignia_clave" | "insig
     : "Una insignia";
 }
 
+/** «1 aplauso», «2 aplausos», «0 comentarios»: el número con su palabra concordada. */
+export function cuantos(n: number, singular: string, plural: string): string {
+  return `${n} ${n === 1 ? singular : plural}`;
+}
+
+/**
+ * Un título detrás de «Tu»: la primera letra en minúscula («Carrera» → «tu
+ * carrera»), salvo que sea una sigla o empiece por ella («CSS 400», «Z2»): ahí
+ * se deja tal cual.
+ */
+function trasPosesivo(titulo: string): string {
+  const [p, q] = [titulo.charAt(0), titulo.charAt(1)];
+  const sigla = q !== "" && ((q === q.toUpperCase() && q !== q.toLowerCase()) || /\d/.test(q));
+  return sigla ? titulo : p.toLowerCase() + titulo.slice(1);
+}
+
+/**
+ * Qué es el ítem, dicho de quién es (la hoja de comentarios): lo tuyo con
+ * posesivo («Tu carrera», «Tu insignia «8 semanas seguidas»», «Tu entreno») y
+ * lo de otro con su nombre («Carrera de Ana G.», ««8 semanas seguidas» de Ana
+ * G.»). Nunca «… de ti».
+ */
+export function queEsDelItem(
+  f: Pick<FilaFeed, "item_tipo" | "titulo" | "nombre" | "es_mio" | "insignia_clave" | "insignia_periodo">,
+): string {
+  if (f.item_tipo === "insignia") {
+    const t = tituloDeItemInsignia(f);
+    return f.es_mio ? `Tu insignia «${t}»` : `«${t}» de ${f.nombre}`;
+  }
+  const t = (f.titulo ?? "").replace(/\s+/g, " ").trim();
+  if (f.es_mio) return t ? `Tu ${trasPosesivo(t)}` : "Tu entreno";
+  return `${t || "El entreno"} de ${f.nombre}`;
+}
+
 /** Lo que se nombra en un aviso o una hoja: «tu Rodaje suave», «tu insignia». */
 export function nombreDelItem(tipo: ItemTipo, titulo: string | null | undefined): string {
   const t = (titulo ?? "").replace(/\s+/g, " ").trim().slice(0, 60);

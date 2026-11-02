@@ -5,6 +5,7 @@ import { toast } from "sonner";
 
 import { aplaudir, quitarAplauso } from "@/app/(app)/grupo/actions";
 import type { FilaFeed } from "@/lib/grupo-social/contrato";
+import { cuantos } from "@/lib/grupo-social/pantalla";
 import { haptic } from "@/lib/ui/haptic";
 import { cn } from "@/lib/utils";
 
@@ -82,7 +83,7 @@ export function BotonDeAplauso({ item, conDeshacer = false }: { item: Item; conD
       onClick={() => void cambiar(estado, !estado.yo, conDeshacer)}
       aria-label={
         item.es_mio
-          ? `${estado.n} aplausos`
+          ? cuantos(estado.n, "aplauso", "aplausos")
           : estado.yo
             ? `Quitar tu aplauso (${estado.n})`
             : `Aplaudir a ${item.nombre} (${estado.n})`

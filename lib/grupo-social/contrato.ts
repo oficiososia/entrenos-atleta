@@ -1,4 +1,4 @@
-// ESPEJO de entrenos-online/lib/grupo-social/contrato.ts — idéntico (copiado de d2c64cb1, 1-nov-2026). Un arreglo allí debe traerse aquí (y al revés).
+// ESPEJO de entrenos-online/lib/grupo-social/contrato.ts — idéntico (copiado de 05395f8f, 2-nov-2026). Un arreglo allí debe traerse aquí (y al revés).
 /**
  * EL CONTRATO con la base de datos de la sección social: los nombres de las
  * RPC, la forma de lo que devuelven y los errores que lanzan. Lo definen las
@@ -6,6 +6,10 @@
  * `comment on function` dice quién puede llamar cada una); esto es su lado
  * TypeScript para las dos apps (Nexo y el entrenador), sin depender de
  * `database.types.ts` hasta que se regenere.
+ *
+ * Los cambios de `20261102210000_grupo_social_validador2.sql` (semanas de las
+ * estadísticas sin lesión ni cifras del grupo; secreto `grupo_push` para el
+ * servidor de Nexo) están reflejados aquí.
  *
  * Los errores llegan de PostgREST como `{ code: "42501" | "22023", message:
  * "grupo_social: <motivo>" }`; `motivoDelError` saca el motivo. PURO.
@@ -172,11 +176,13 @@ export interface SemanaJson {
   hechas: number;
   nados_hechos: number;
   segundos_hechos: number;
-  lesion: boolean;
-  /** Agregado del grupo (el de la meta común). SOLO lo recibe el cron; al atleta le llega `null`. */
-  grupo_planificadas: number | null;
-  grupo_hechas: number | null;
-  meta_pct: number | null;
+  /**
+   * ¿El grupo llegó esa semana a su meta común Y este atleta entra en el
+   * agregado (mayor que comparte sus entrenos)? SOLO lo recibe el cron
+   * (`grupo_estadisticas_para_insignias`); al atleta le llega `null`. Ni
+   * lesiones ni cifras del grupo (20261102210000_grupo_social_validador2.sql).
+   */
+  meta_alcanzada: boolean | null;
 }
 
 export interface MesJson {
@@ -206,11 +212,12 @@ export interface FilaEstadisticas {
  * `grupo_push_destinos_item` (con autores y título) y las otras de destinos
  * (sin ellos). `grupo_push_destinos_item(p_item_tipo, p_item_id, p_motivo,
  * p_secreto?, p_autor_user_id?)`: el ENTRENADOR del grupo con su sesión (sin
- * secreto) o el SERVIDOR de Nexo con el secreto `grupo_cron` y el user_id de
- * quien aplaudió/comentó; un atleta con su JWT recibe 42501. `titulo_item` lo
- * lee la base (el título del feed; `"insignia"` para una insignia).
- * `grupo_push_soltar(p_endpoint, p_secreto?)`: el entrenador del grupo del
- * dueño, o con secreto.
+ * secreto) o el SERVIDOR de Nexo con el secreto `grupo_push`
+ * (`GRUPO_PUSH_DB_SECRET`; desde 20261102210000, ya NO el `grupo_cron` del
+ * cron) y el user_id de quien aplaudió/comentó; un atleta con su JWT recibe
+ * 42501. `titulo_item` lo lee la base (el título del feed; `"insignia"` para
+ * una insignia). `grupo_push_soltar(p_endpoint, p_secreto?)`: el entrenador del
+ * grupo del dueño, o el servidor de Nexo con el secreto `grupo_push`.
  */
 export interface FilaDestinoPush {
   athlete_id: string;

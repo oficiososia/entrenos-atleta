@@ -517,10 +517,13 @@ export default function PrivacidadPage() {
             hace más de 90 días ya no admiten aplausos ni comentarios nuevos.
           </p>
           <p>
-            <strong>Nunca se comparte</strong> con el grupo: pulso, potencia, ritmo,
-            mapa o GPS, la hora exacta, el esfuerzo percibido, las sensaciones, las
-            notas a tu entrenador, las lesiones ni el peso. Tampoco lo que llega de
-            otras plataformas que no permiten enseñárselo a terceros.
+            <strong>Nunca se comparte</strong> con el grupo: pulso, potencia, el
+            ritmo por tramos o por series, mapa o GPS, la hora exacta, el esfuerzo
+            percibido, las sensaciones, las notas a tu entrenador, las lesiones ni el
+            peso. Tampoco lo que llega de otras plataformas que no permiten
+            enseñárselo a terceros. Ten en cuenta que, como se ven la duración y la
+            distancia, con ellas <strong>se puede calcular tu ritmo o velocidad
+            media</strong> de ese entreno.
           </p>
           <p>
             Sin compartir nada puedes leer el tablón de tu entrenador y la meta común
@@ -528,7 +531,9 @@ export default function PrivacidadPage() {
             comparten</strong> con el grupo (si no compartes, lo tuyo no suma); si son
             menos de tres compañeros los que cuentan, no se enseñan cifras, solo si
             se alcanzó. Tus insignias se calculan igual, pero solo las ves tú y tu
-            entrenador.
+            entrenador. Las insignias <strong>no usan tus lesiones</strong>: salen
+            solo de lo planificado y lo hecho, tus distancias y, para la de la meta
+            común, de si el grupo la alcanzó (sin cifras de los demás).
           </p>
           <p>
             <strong>Base legal:</strong> tu consentimiento, que se guarda con la

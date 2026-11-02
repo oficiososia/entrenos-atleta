@@ -5,7 +5,7 @@
  * delegar en `lib/grupo-social/` (lecturas, escrituras, avisos) y, tras un
  * aplauso o un comentario, programar el aviso push con `after()` (nunca
  * retrasa ni hace fallar la respuesta). El aviso va por el camino del secreto
- * (`GRUPO_CRON_DB_SECRET`, `lib/grupo-social/avisos.ts`): solo servidor.
+ * (`GRUPO_PUSH_DB_SECRET`, `lib/grupo-social/avisos.ts`): solo servidor.
  *
  * Sin `revalidatePath` en aplausos y comentarios: la pantalla es optimista y
  * ya pinta lo nuevo; revalidar recargaría el feed entero bajo el dedo. Al

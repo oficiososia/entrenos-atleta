@@ -37,8 +37,12 @@ export interface SeccionDeMisDatos {
    * devuelve `grupo_mis_ajustes`, más la de la sesión).
    */
   filtro: "athlete_id" | "athlete_ids" | null;
-  /** Columna estable para paginar; `null` = una sola página (se avisa si llega llena). */
-  orden: string | null;
+  /**
+   * Columna(s) estable(s) para paginar (varias = desempate, en ese orden);
+   * `null` = una sola página (se avisa si llega llena). Vale también para las
+   * RPC: PostgREST ordena y corta su resultado igual que una tabla.
+   */
+  orden: string | readonly string[] | null;
   /**
    * Se lee por esta RPC (con `p_athlete_id`) en vez de por la tabla: para las
    * tablas sin policy de lectura del atleta que tienen ya su RPC de estado, que
@@ -91,7 +95,7 @@ export const SECCIONES_DE_MIS_DATOS: readonly SeccionDeMisDatos[] = [
     clave: "grupo_ajustes",
     tabla: "grupo_social_ajustes",
     filtro: null,
-    orden: null,
+    orden: ["group_id", "athlete_id"],
     rpc: "grupo_mis_ajustes",
     rpcArgs: "propias",
   },
@@ -107,7 +111,7 @@ export const SECCIONES_DE_MIS_DATOS: readonly SeccionDeMisDatos[] = [
     clave: "grupo_insignias",
     tabla: "grupo_insignias",
     filtro: null,
-    orden: null,
+    orden: "id",
     rpc: "grupo_insignias_de",
     rpcArgs: "propias",
   },
@@ -119,7 +123,8 @@ export const SECCIONES_DE_MIS_DATOS: readonly SeccionDeMisDatos[] = [
     clave: "grupo_aplausos_dados",
     tabla: "grupo_aplausos",
     filtro: null,
-    orden: null,
+    // Sin id propio: su clave es (ítem, autor); el autor no sale, de ahí el desempate.
+    orden: ["creado_en", "item_tipo", "item_id", "group_id"],
     rpc: "grupo_mis_aplausos",
     rpcArgs: "propias",
   },
@@ -127,7 +132,7 @@ export const SECCIONES_DE_MIS_DATOS: readonly SeccionDeMisDatos[] = [
     clave: "grupo_comentarios_escritos",
     tabla: "grupo_comentarios",
     filtro: null,
-    orden: null,
+    orden: ["creado_en", "id"],
     rpc: "grupo_mis_comentarios",
     rpcArgs: "propias",
   },

@@ -8,10 +8,7 @@ const semana = (lunes: string, planificadas: number, hechas: number, extra: Reco
   hechas,
   nados_hechos: 0,
   segundos_hechos: hechas * 3600,
-  lesion: false,
-  grupo_planificadas: 0,
-  grupo_hechas: 0,
-  meta_pct: null,
+  meta_alcanzada: null,
   ...extra,
 });
 
@@ -22,7 +19,7 @@ describe("entradaDeEstadisticas (snake_case de la base → insignias.ts)", () =>
         { athlete_id: "otro", semanas: [semana("2026-10-26", 9, 9)], meses: [], records: [], ganadas: [] },
         {
           athlete_id: "yo",
-          semanas: [semana("2026-10-26", 4, 3, { nados_hechos: 2, lesion: true, meta_pct: 90 })],
+          semanas: [semana("2026-10-26", 4, 3, { nados_hechos: 2, meta_alcanzada: true, lesion: true })],
           meses: [{ mes: "2026-10", segundos: 36000, planificadas: 16, hechas: 14 }],
           records: [{ deporte: "carrera", dia: "2026-10-30", metros: 12000 }],
           ganadas: [{ clave: "semana_cumplida", periodo: "2026-W44" }],
@@ -37,11 +34,9 @@ describe("entradaDeEstadisticas (snake_case de la base → insignias.ts)", () =>
         hechas: 3,
         nadosHechos: 2,
         segundosHechos: 10800,
-        lesion: true,
-        // El agregado del grupo no se usa aunque llegue (meta_pct: 90 arriba).
-        grupoPlanificadas: 0,
-        grupoHechas: 0,
-        metaPct: null,
+        // `meta_alcanzada` no se usa aunque llegue (true arriba), y una `lesion`
+        // vieja que llegara se descarta: las insignias no miran lesiones.
+        metaAlcanzada: null,
       },
     ]);
     expect(e.meses[0]).toEqual({ mes: "2026-10", segundos: 36000, planificadas: 16, hechas: 14 });
@@ -116,12 +111,12 @@ describe("vitrinaDe", () => {
     expect(otorgada.enCamino.map((i) => i.titulo)).not.toContain("Semana cumplida");
   });
 
-  it("meta_del_grupo: nunca «en camino» calculada en cliente, aunque llegue el agregado; sí ganada", () => {
+  it("meta_del_grupo: nunca «en camino» calculada en cliente, aunque llegue meta_alcanzada; sí ganada", () => {
     const entrada = entradaDeEstadisticas(
       [
         {
           athlete_id: "yo",
-          semanas: [semana("2026-11-02", 4, 4, { grupo_planificadas: 20, grupo_hechas: 20, meta_pct: 85 })],
+          semanas: [semana("2026-11-02", 4, 4, { meta_alcanzada: true })],
           meses: [],
           records: [],
           ganadas: [],
