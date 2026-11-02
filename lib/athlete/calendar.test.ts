@@ -15,7 +15,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }));
 vi.mock("@/lib/auth", () => ({ currentAthleteIdOrNull: vi.fn(async () => "ath-1") }));
 
-import { fetchCalendarMonthOrThrow } from "@/lib/athlete/calendar";
+import { computeCompliance, fetchCalendarMonthOrThrow, type CalendarActivity } from "@/lib/athlete/calendar";
 import { createClient } from "@/lib/supabase/server";
 
 type QueryResult = { data: unknown; error: unknown };
@@ -135,5 +135,34 @@ describe("fetchCalendarMonthOrThrow", () => {
     const dia6 = result.days.get("2026-08-06")!;
     expect(dia6.loose_activities.map((a) => a.id)).toEqual(["i2"]);
     expect(dia6.loose_activities[0].discipline_code).toBe("natacion");
+  });
+});
+
+describe("computeCompliance: «Hecho» sin cifras con las que medirlo", () => {
+  const plan = { duration_s: 3600, distance_m: 0 };
+  const sinCifras: CalendarActivity = {
+    id: "tp-1",
+    name: null,
+    sport_type: "Run",
+    discipline_code: "carrera",
+    moving_time_s: null,
+    distance_m: null,
+  };
+
+  it("una sesión del plan marcada hecha sin actividad es «hecho», no «sin plan»", () => {
+    expect(computeCompliance("completed", "2026-11-02", plan, null).kind).toBe("hecho");
+  });
+
+  it("con actividad casada pero sin cifras, también «hecho»", () => {
+    expect(computeCompliance("completed", "2026-11-02", plan, sinCifras).kind).toBe("hecho");
+  });
+
+  it("sin totales planificados y con actividad, «hecho»", () => {
+    expect(computeCompliance("planned", "2026-11-02", null, sinCifras).kind).toBe("hecho");
+  });
+
+  it("con cifras sigue midiendo el porcentaje", () => {
+    const hecha: CalendarActivity = { ...sinCifras, moving_time_s: 3500 };
+    expect(computeCompliance("completed", "2026-11-02", plan, hecha)).toMatchObject({ kind: "ok" });
   });
 });

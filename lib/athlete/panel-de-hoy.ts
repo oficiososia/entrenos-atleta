@@ -85,7 +85,7 @@ export interface DiaDelPanel {
 }
 
 /** Los estados que se cuentan, en el orden de la fila. `pending` no: aún no ha pasado. */
-export const ESTADOS_CONTADOS = ["ok", "partial", "off", "missed", "sin-dato", "unplanned"] as const;
+export const ESTADOS_CONTADOS = ["ok", "partial", "off", "missed", "sin-dato", "hecho", "unplanned"] as const;
 export type EstadoContado = (typeof ESTADOS_CONTADOS)[number];
 
 export interface SemanaDelPanel {

@@ -90,6 +90,16 @@ export const COMPLIANCE_SWATCH: Record<
     label: "Pendiente",
     color: "var(--color-fg-subtle)",
   },
+  /**
+   * Una sesión del plan que está hecha pero no se puede medir (marcada a mano,
+   * o el reloj no trajo cifras). Dice lo mismo que «Hoy» y el detalle: «Hecho»
+   * (decisión del usuario, 2-nov-2026). «Sin plan» queda solo para lo suelto.
+   */
+  hecho: {
+    tone: "success",
+    label: "Hecho",
+    color: "var(--color-success-text)",
+  },
   unplanned: {
     tone: "info",
     label: "Sin plan",

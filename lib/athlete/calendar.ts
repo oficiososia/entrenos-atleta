@@ -39,6 +39,8 @@ export type CalendarComplianceKind =
   | "missed"
   | "sin-dato"
   | "pending"
+  /** Planificada y hecha, pero sin nada con lo que medirla (marcada a mano o sin cifras del reloj). */
+  | "hecho"
   | "unplanned";
 
 export interface CalendarActivity {
@@ -164,7 +166,8 @@ const SIN_UMBRALES: PhysiologyThresholds = {
   cssSwimSPer100m: null,
 };
 
-function computeCompliance(
+/** Exportada solo para su test. */
+export function computeCompliance(
   status: CalendarAssignmentStatus,
   scheduled_date: string,
   planned: PlannedTotals | null,
@@ -181,7 +184,7 @@ function computeCompliance(
     return { kind: hayDato === false ? "sin-dato" : "missed", pct: null };
   }
   if (!planned) {
-    return { kind: match ? "unplanned" : "pending", pct: null };
+    return { kind: match ? "hecho" : "pending", pct: null };
   }
   const basis = planned.distance_m > 0 ? "distance" : "duration";
   const plannedVal = basis === "distance" ? planned.distance_m : planned.duration_s;
@@ -191,7 +194,7 @@ function computeCompliance(
       : (match?.moving_time_s ?? null);
   if (actualVal == null || plannedVal <= 0) {
     return {
-      kind: status === "completed" ? "unplanned" : "pending",
+      kind: status === "completed" ? "hecho" : "pending",
       pct: null,
     };
   }

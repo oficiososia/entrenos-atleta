@@ -115,6 +115,8 @@ export type ComplianceKind =
   /** Pasó, no hay actividad y tampoco tenemos datos suyos de ese día: no se sabe (`hecho-del-dia.ts`). */
   | "sin-dato"
   | "pending"
+  /** Planificada y hecha, pero sin nada con lo que medirla (marcada a mano o sin cifras del reloj). */
+  | "hecho"
   | "unplanned";
 
 export interface ComplianceState {
@@ -252,8 +254,8 @@ function computeCompliance(args: {
     return { kind: "pending", pct: null, basis: null };
   }
   if (!planned) {
-    // Sin plan estructurado: si hay actividad la marcamos como ok genérico
-    if (match) return { kind: "unplanned", pct: null, basis: null };
+    // Sin plan estructurado con el que medirla: si hay actividad, está hecha.
+    if (match) return { kind: "hecho", pct: null, basis: null };
     return { kind: "pending", pct: null, basis: null };
   }
 
@@ -268,7 +270,7 @@ function computeCompliance(args: {
 
   if (actualVal == null || plannedVal <= 0) {
     return {
-      kind: status === "completed" ? "unplanned" : "pending",
+      kind: status === "completed" ? "hecho" : "pending",
       pct: null,
       basis,
     };

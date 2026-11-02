@@ -77,7 +77,6 @@ function chipDeEstado(
 ): { label: string; tone: ComplianceSwatch["tone"]; title?: string } {
   if (status === "skipped") return { label: "Omitido", tone: "warning" };
   if (
-    compliance.kind === "unplanned" ||
     (status === "completed" && (compliance.kind === "pending" || compliance.kind === "sin-dato"))
   ) {
     return { label: "Hecho", tone: "success" };

@@ -56,7 +56,7 @@ const MAX_FICHAS = 3;
  * El estado del DÍA, para la raya del móvil: manda lo que pide más atención.
  * Lo pendiente no pinta raya (aún no hay nada que decir).
  */
-const PRIORIDAD: CalendarComplianceKind[] = ["missed", "off", "partial", "sin-dato", "ok", "unplanned"];
+const PRIORIDAD: CalendarComplianceKind[] = ["missed", "off", "partial", "sin-dato", "ok", "hecho", "unplanned"];
 
 function estadoDelDia(day: CalendarDay | undefined): CalendarComplianceKind | null {
   if (!day) return null;

@@ -80,6 +80,7 @@ const PLURAL: Record<EstadoContado, string> = {
   off: "fuera de rango",
   missed: "no realizados",
   "sin-dato": "sin datos",
+  hecho: "hechos",
   unplanned: "sin plan",
 };
 

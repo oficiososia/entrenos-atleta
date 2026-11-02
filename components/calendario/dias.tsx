@@ -141,7 +141,7 @@ function Comparacion({ medidas }: { medidas: Comparada[] }) {
 /**
  * El estado de una ficha (Amanecer). «Cumplido» —lo normal, lo que más se
  * repite— es un DISCO verde con el check, que se dibuja al aparecer, y su
- * porcentaje al lado; «Pendiente», el disco vacío y rayado (el de hoy, con el
+ * porcentaje al lado (igual «Hecho», sin porcentaje); «Pendiente», el disco vacío y rayado (el de hoy, con el
  * borde en latón). Los demás estados, que piden atención, llevan su chip con
  * texto (handoff, «Chips → Estado»: píldora tintada, punto de 6 px). El nombre
  * del estado lo dice siempre el lector de pantalla.
@@ -163,7 +163,8 @@ export function EstadoDeCumplido({
   hoy?: boolean;
 }) {
   const porcentaje = pct != null ? `${Math.round(pct)} %` : null;
-  if (tipo === "ok") {
+  // «Hecho» (del plan, sin cifras con las que medirlo) es el mismo disco, sin porcentaje.
+  if (tipo === "ok" || tipo === "hecho") {
     return (
       <span className={styles.estadoDisco}>
         <span className="sr-only">{swatch.label}{porcentaje ? ": " : ""}</span>
