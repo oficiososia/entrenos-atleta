@@ -114,10 +114,10 @@ export interface PanelDelServidor {
   /** La nota de tu entrenador, a la vista (`nota-del-entrenador.tsx`). */
   nota?: React.ReactNode;
   /**
-   * EL HUECO DEL GRUPO (Amanecer): la insignia recién ganada y la tarjeta del
-   * grupo (actividad y meta común). Todavía no hay quien los rellene en
-   * `main`: los datos del grupo viven en la rama del grupo social. Sin ellos,
-   * no se pinta nada.
+   * EL HUECO DEL GRUPO (Amanecer): la insignia recién ganada
+   * (`insignia-reciente.tsx`) y «Tu grupo» (`grupo-en-hoy.tsx`: lo último de
+   * los compañeros y la meta común). Los rellena `app/(app)/page.tsx` con
+   * `leerElGrupoEnHoy`; sin grupo o sin consentimiento, no se pinta nada.
    */
   insignia?: React.ReactNode;
   grupo?: React.ReactNode;

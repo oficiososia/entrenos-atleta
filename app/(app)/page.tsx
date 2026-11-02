@@ -56,6 +56,10 @@ import { TuLesion } from "@/components/lesiones/tu-lesion";
 import { leerMiLesion, type MiLesionLeida } from "@/lib/lesiones/mi-lesion-queries";
 import { dolorPorSesion, lesionesParaElDolor, pideDolor } from "@/lib/lesiones/dolor-del-atleta";
 import { sesionesParaLaMananaSiguiente } from "@/lib/lesiones/para-el-atleta";
+import { leerElGrupoEnHoy, type ElGrupoEnHoy } from "@/lib/grupo-social/en-hoy-queries";
+import { hoyEnMadrid } from "@/lib/grupo-social/semana";
+import { InsigniaRecienteVista } from "@/components/hoy/insignia-reciente";
+import { GrupoEnHoy } from "@/components/hoy/grupo-en-hoy";
 
 import styles from "@/components/hoy/hoy.module.css";
 
@@ -121,6 +125,9 @@ async function HoyContent({ filterDate }: { filterDate: string | null }) {
 
   const todayIso = computeTodayIso();
   const weekIsos = weekIsosOf(todayIso);
+  // El grupo (insignia nueva y «Tu grupo»): sale ya, en paralelo con todo, y
+  // se pinta en su <Suspense> sin frenar la sesión. Nunca lanza.
+  const grupo = leerGrupo();
   // En paralelo con la carga del día. Si falla, no hay aviso: no se le insiste
   // a nadie por un fallo de lectura.
   const integraciones = leerIntegraciones().catch((e: unknown) => {
@@ -149,7 +156,7 @@ async function HoyContent({ filterDate }: { filterDate: string | null }) {
   }
 
   const { assignments, previousWeek, micro, goalEvents, lesion } = loaded;
-  const panel = panelDeHoy(athlete.id, weekIsos, todayIso, goalEvents);
+  const panel = { ...panelDeHoy(athlete.id, weekIsos, todayIso, goalEvents), ...panelDelGrupo(grupo) };
 
   // Un `?day=` fuera de la semana en curso no tiene celda en la tira: se
   // ignora y manda hoy. Para mirar un día cualquiera está /calendario/dia/…
@@ -239,7 +246,9 @@ async function HoyContent({ filterDate }: { filterDate: string | null }) {
               <HoyEmpty todayIso={todayIso} />
               <Accesos>{accesos.lesion}</Accesos>
               {panel.semana}
+              {panel.insignia}
               {panel.nota}
+              {panel.grupo}
               {panel.proximos}
             </EntradaEscalonada>
           </MainAside>
@@ -566,6 +575,64 @@ function panelDeHoy(
     ),
     carrera: <TuProximaCarrera siguiente={siguiente} proximas={proximas} hoy={hoy} />,
   };
+}
+
+/* ─────────────────────────────────────────────────────────────────  Grupo */
+
+/**
+ * El grupo en «Hoy» (Amanecer, «Borja y el grupo en Hoy»): UNA lectura
+ * (`leerElGrupoEnHoy`: ficha, insignias, feed y meta en paralelo) que pintan
+ * dos huecos del panel: la insignia nueva, tras «Esta semana», y «Tu grupo»,
+ * tras la nota del entrenador. Sin grupo o sin consentimiento, ninguno pinta
+ * nada; si la lectura falla, se dice en el hueco del grupo.
+ */
+function leerGrupo(): Promise<ElGrupoEnHoy> {
+  return createClient()
+    .then((supabase) => leerElGrupoEnHoy(supabase, hoyEnMadrid()))
+    .catch((e: unknown): ElGrupoEnHoy => {
+      unstable_rethrow(e);
+      console.error("[HoyPage] grupo", e);
+      return { estado: "fallo" };
+    });
+}
+
+function panelDelGrupo(grupo: Promise<ElGrupoEnHoy>): Pick<PanelDelServidor, "insignia" | "grupo"> {
+  return {
+    insignia: (
+      <Revelado fallback={null}>
+        <InsigniaDelPanel grupo={grupo} />
+      </Revelado>
+    ),
+    grupo: (
+      <Revelado fallback={null}>
+        <GrupoDelPanel grupo={grupo} />
+      </Revelado>
+    ),
+  };
+}
+
+async function InsigniaDelPanel({ grupo }: { grupo: Promise<ElGrupoEnHoy> }) {
+  const g = await grupo;
+  if (g.estado !== "ok") return null;
+  if (g.insignia) return <InsigniaRecienteVista insignia={g.insignia} />;
+  return g.insigniaFallo ? (
+    <p role="alert" className={`vidrio ${styles.panelFallo}`}>
+      No se han podido leer tus insignias.
+    </p>
+  ) : null;
+}
+
+async function GrupoDelPanel({ grupo }: { grupo: Promise<ElGrupoEnHoy> }) {
+  const g = await grupo;
+  if (g.estado === "fallo") {
+    return (
+      <p role="alert" className={`vidrio ${styles.panelFallo}`}>
+        No se ha podido leer tu grupo.
+      </p>
+    );
+  }
+  if (g.estado !== "ok" || !g.grupo) return null;
+  return <GrupoEnHoy {...g.grupo} hoy={hoyEnMadrid()} />;
 }
 
 function diasEntre(desde: string, hasta: string): number {

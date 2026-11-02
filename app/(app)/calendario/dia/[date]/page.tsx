@@ -23,6 +23,9 @@ import { TiempoDeLaSesion } from "@/components/meteo/tiempo-de-la-sesion";
 import { Cielo } from "@/components/layout/cielo";
 import { leerNotasDeLasSesiones } from "@/lib/athlete/nota-del-entrenador-queries";
 import type { NotaDelEntrenador } from "@/lib/athlete/nota-del-entrenador";
+import { leerElGrupoEseDia, type ElGrupoEseDia } from "@/lib/grupo-social/en-hoy-queries";
+import { hoyEnMadrid } from "@/lib/grupo-social/semana";
+import { ElGrupoEseDiaVista } from "@/components/hoy/el-grupo-ese-dia";
 
 /**
  * EL DETALLE DE UN DÍA — lo que ve el atleta al abrir una sesión desde Hoy o
@@ -33,6 +36,10 @@ import type { NotaDelEntrenador } from "@/lib/athlete/nota-del-entrenador";
  * (`components/assignment-card.tsx`): el héroe con las cifras y el perfil, la
  * nota del entrenador si escribió algo de ESA sesión, los pasos, «¿Cómo te ha
  * ido?» y «Hecho» en oro.
+ *
+ * Debajo, «El grupo hoy»: quién del grupo ha entrenado ese día
+ * (`components/hoy/el-grupo-ese-dia.tsx`; solo lo hecho, con su
+ * consentimiento).
  *
  * El ancho lo pone `<Page>`, como en las demás rutas. Las sesiones van una
  * debajo de otra (cada una ya es una columna de tarjetas; en el iPad en
@@ -55,7 +62,8 @@ export default async function DayPage({
 
   // Solo las asignaciones de este día (no el mes entero) y las ACTIVIDADES del
   // día, de cualquier fuente (intervals.icu o TrainingPeaks), ya fundidas.
-  const [dayAssignments, lectura, lesion, conIntervals] = await Promise.all([
+  const hoyDelGrupo = hoyEnMadrid();
+  const [dayAssignments, lectura, lesion, conIntervals, grupo] = await Promise.all([
     fetchMyAssignments({ from: date, to: date }),
     athleteId
       ? leerActividades(supabase, {
@@ -79,6 +87,13 @@ export default async function DayPage({
         console.error("[calendario.dia] integraciones", e);
         return false;
       }),
+    // Quién del grupo entrenó ese día. Nunca tumba la pantalla: un fallo se dice en su sitio.
+    athleteId
+      ? leerElGrupoEseDia(supabase, date, hoyDelGrupo).catch((e: unknown): ElGrupoEseDia => {
+          console.error("[calendario.dia] grupo", e);
+          return { estado: "fallo" };
+        })
+      : Promise.resolve<ElGrupoEseDia>({ estado: "nada" }),
   ]);
   // Lo que escribió su entrenador sobre cada sesión (solo lo anclado a ella).
   const notas: Map<string, NotaDelEntrenador> = athlete
@@ -161,6 +176,8 @@ export default async function DayPage({
               {/* El tiempo del día, si tiene algo por hacer al aire libre; nada si
                   no (components/meteo/tiempo-de-la-sesion.tsx). */}
               <TiempoDeLaSesion fecha={date} sesiones={dayAssignments} />
+
+              <ElGrupoEseDiaVista lectura={grupo} dia={date} hoy={hoyDelGrupo} />
 
               {loose.length > 0 && (
                 <section>
