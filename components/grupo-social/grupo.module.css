@@ -347,6 +347,18 @@
   }
 }
 
+/* Con ratón no se desliza: el carrusel (sin barra) escondía las tarjetas del
+   final. En pantalla ancha y puntero fino, todas a la vista en rejilla. */
+@media (min-width: 640px) and (hover: hover) and (pointer: fine) {
+  .carrusel {
+    grid-auto-flow: row;
+    grid-auto-columns: auto;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    overflow-x: visible;
+    scroll-snap-type: none;
+  }
+}
+
 .ranking {
   display: flex;
   flex-direction: column;
@@ -641,11 +653,13 @@
 
 .comentarioBorrar {
   margin-left: auto;
+  /* 44 px de diana táctil sin estirar la fila de la cabecera. */
+  margin-block: -4px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 44px;
-  height: 36px;
+  height: 44px;
   border: none;
   background: transparent;
   color: var(--color-fg-subtle);

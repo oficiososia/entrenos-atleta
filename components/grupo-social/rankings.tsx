@@ -30,7 +30,7 @@ export function Rankings({ filas }: { filas: FilaRanking[] }) {
       <h2 id="grupo-rankings" className={styles.rotulo}>
         Rankings de la semana
       </h2>
-      <ul className={styles.carrusel} aria-label="Rankings, desliza para ver más">
+      <ul className={styles.carrusel} aria-label="Rankings de la semana">
         {tarjetas.map((t) => (
           <li key={t.clave} className={`${styles.tarjeta} ${styles.ranking}`}>
             <div>
