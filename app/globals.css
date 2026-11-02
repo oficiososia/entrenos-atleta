@@ -88,6 +88,66 @@
   --color-laton-ink: #7d5f2c;
   --color-focus: light-dark(#b08a4a, #c9a468);
 
+  /* AMANECER (2-nov-2026) — la dirección visual que eligió el usuario para
+   * que Nexo transmita movimiento y energía sin dejar de ser Nexo: un cielo
+   * de amanecer con SUS colores (papel, Noche, latón) arriba de las pantallas
+   * principales y tarjetas de vidrio encima. Plan por fases y bocetos en la
+   * `docs/marca/AMANECER.md` (fase 0 = estos tokens; nadie los usa aún).
+   *
+   *  · `--cielo`        el degradado de la cabecera: oro → papel en claro;
+   *                     en oscuro, Noche con el horizonte en latón. Termina
+   *                     en el fondo de la página para que no haya corte.
+   *  · `--cielo-sol`    el halo que respira encima del cielo.
+   *  · `--cielo-tx`     texto SOBRE el cielo (Noche en claro: 6,8:1 sobre el
+   *                     oro más oscuro; papel en oscuro).
+   *  · `--vidrio*`      la tarjeta translúcida que va sobre el cielo, con su
+   *                     respaldo opaco para navegadores sin backdrop-filter.
+   *  · `--oro`/`--oro-tx`  el relleno del gesto principal («Hecho», enviar,
+   *                     Hoy activo en la barra) y el texto encima (Noche, 5:1).
+   *  · `--meta`         barras de progreso compartidas (meta común, anillo).
+   *  · `--medalla`      el disco de una insignia ganada.
+   *  · `--color-coach`  el entrenador cuando aparece fuera del chat (avatar,
+   *                     «Borja te dice»); `-text` es su versión AA como texto.
+   *  · `--color-mia`    tu burbuja del chat: Noche en claro, latón en oscuro.
+   */
+  --cielo: linear-gradient(
+    170deg,
+    light-dark(#c99a55, #16233a) 0%,
+    light-dark(#dfb57a, #24365a) 30%,
+    light-dark(#efd5ab, #6b5a48) 62%,
+    var(--color-bg) 100%
+  );
+  --cielo-sol: radial-gradient(
+    circle,
+    light-dark(rgb(255 247 228 / 0.95), rgb(230 197 138 / 0.38)),
+    transparent 68%
+  );
+  --cielo-tx: light-dark(#121a26, #f7f5f0);
+  --vidrio: light-dark(rgb(255 255 255 / 0.68), rgb(26 35 50 / 0.62));
+  --vidrio-solido: light-dark(#fffdf9, #1a2332);
+  --vidrio-borde: light-dark(rgb(255 255 255 / 0.85), rgb(255 255 255 / 0.09));
+  --vidrio-desenfoque: blur(20px) saturate(1.4);
+  --oro: linear-gradient(100deg, light-dark(#b08a4a, #c9a468), light-dark(#d9ad66, #e6c58a));
+  --oro-tx: light-dark(#121a26, #0b1018);
+  --meta: linear-gradient(
+    90deg,
+    var(--color-coach),
+    var(--color-laton),
+    light-dark(#d9ad66, #e6c58a)
+  );
+  --medalla: conic-gradient(
+    from 0deg,
+    light-dark(#d9ad66, #e6c58a),
+    var(--color-laton),
+    var(--color-coach),
+    light-dark(#121a26, #24365a),
+    light-dark(#d9ad66, #e6c58a)
+  );
+  --color-coach: light-dark(#2a4a7a, #4f74b8);
+  --color-coach-text: light-dark(#2a4a7a, #9fb8e6);
+  --color-mia: light-dark(#121a26, #c9a468);
+  --color-mia-fg: light-dark(#f7f5f0, #0b1018);
+
   /* Superficie. Neutros cálidos de papel en claro; en oscuro, la gama Noche
    * (azul tinta muy oscuro), no el zinc neutro de antes. */
   --color-bg: light-dark(#f7f5f0, #0b1018);
@@ -290,6 +350,11 @@
   --radius-xl: 10px;
   /* Hoja inferior: 20px, SOLO en las esquinas de arriba (Nexo, 28-oct). */
   --radius-sheet: 20px;
+  /* Tarjeta de Amanecer (2-nov-2026): la de vidrio sobre el cielo y las que
+   * la acompañan en Hoy, el detalle, Grupo y Analítica. Es la ÚNICA curva
+   * grande fuera de las hojas; las filas y controles siguen en la escala
+   * corta de arriba. */
+  --radius-tarjeta: 26px;
 
   /* ---------------------------------------------------------------------
    * RAMPA TIPOGRÁFICA — 8 escalones
@@ -338,6 +403,12 @@
    * no vuelvan a nacer literales sueltos por pantalla (28-oct-2026). */
   --fs-4-5: 15px;
   --fs-5-5: 18px;
+
+  /* Display de Amanecer (2-nov-2026): el saludo de Hoy y las cifras grandes
+   * (duración, forma, meta común). Fuera de la rampa a propósito: solo dos
+   * tamaños, en peso 800-900, para que el titular mande de verdad. */
+  --fs-display: 32px;
+  --fs-display-xl: 40px;
 
   /* Suelo táctil (Apple HIG y WCAG 2.5.5 Target Size). Se usa como
    * `min-height`/`min-width` en cualquier control del rediseño: el prototipo
