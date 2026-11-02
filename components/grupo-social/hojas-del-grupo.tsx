@@ -9,11 +9,9 @@ import { HojaDeInsignia, type InsigniaElegida } from "./hoja-de-insignia";
 
 /**
  * LAS HOJAS de `/grupo` (comentarios de un ítem del feed y detalle de una
- * insignia), montadas FUERA del cielo. `<Sheet>` se coloca con
- * `position: absolute; inset: 0` sobre el shell: dentro del lienzo de
- * `<Cielo>` (que tiene `position`) o de una tarjeta de vidrio (cuyo
- * `backdrop-filter` también hace de contenedor) quedaría encerrada en esa caja.
- * El feed y la vitrina las abren con `useHojasDelGrupo`.
+ * insignia), una de cada a la vez para toda la pantalla: el feed y la vitrina
+ * las abren con `useHojasDelGrupo`. (Que no queden encerradas dentro del cielo
+ * ya no depende de dónde se monten: `<Sheet>` se pinta siempre en el shell.)
  */
 
 type AlContar = (clave: string, n: number) => void;

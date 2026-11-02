@@ -1,6 +1,7 @@
 "use client";
 
-import { memo, useEffect, useRef, useState, type ReactNode, type TransitionEvent } from "react";
+import { memo, useEffect, useRef, useState, useSyncExternalStore, type ReactNode, type TransitionEvent } from "react";
+import { createPortal } from "react-dom";
 
 import { cn } from "@/lib/utils";
 
@@ -129,9 +130,11 @@ export function Sheet({
     };
   }, [open]);
 
+  const capa = useSyncExternalStore(sinSuscripcion, capaDelShell, sinCapa);
+
   if (!montada) return null;
 
-  return (
+  const hoja = (
     <div
       className={cn(styles.sheetLayer, saliendo && styles.saliendo)}
       inert={saliendo}
@@ -158,7 +161,20 @@ export function Sheet({
       </div>
     </div>
   );
+  // Al shell, no donde se declara: `.sheetLayer` es `position: absolute; inset: 0`
+  // y se ancla al primer antepasado con posición. Dentro del `<Cielo>` de
+  // Amanecer o de una tarjeta de vidrio (su `backdrop-filter` también hace de
+  // contenedor) se quedaba encerrada en esa caja, se iba con el scroll y su
+  // capa seguía tapando los toques (2-nov-2026). Sin shell (un test), en su sitio.
+  return capa ? createPortal(hoja, capa) : hoja;
 }
+
+/** El shell (`data-capa-de-hojas`, `components/ui/app-shell.tsx`): donde se apilan las hojas. */
+function capaDelShell(): Element | null {
+  return document.querySelector("[data-capa-de-hojas]");
+}
+const sinCapa = () => null;
+const sinSuscripcion = () => () => {};
 
 /** Lo que mueve la salida (móvil: `translate`; reduced-motion: `opacity`; escritorio: `opacity` y `scale`). */
 const PROPIEDADES_DE_SALIDA = new Set(["translate", "opacity", "scale"]);

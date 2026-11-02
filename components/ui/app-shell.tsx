@@ -134,7 +134,7 @@ export function AppShell({
   }
 
   return (
-    <div className={cn(styles.shell, className)}>
+    <div className={cn(styles.shell, className)} data-capa-de-hojas>
       {/* Primera en el DOM porque a partir de 1024px es la primera columna de
           la fila, y porque en un lector de pantalla la navegación del sitio se
           anuncia antes que el contenido de la página. Por debajo de 1024px el
