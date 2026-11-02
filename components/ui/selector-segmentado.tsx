@@ -9,8 +9,8 @@ import { cn } from "@/lib/utils";
  * El selector de pastillas que cambia lo que se ve debajo sin cambiar de
  * pantalla (Natación · Ciclismo · Carrera en Zonas; 4 semanas · Este año ·
  * Siempre en Analítica). UNO para toda la app: antes cada pantalla dibujaba el
- * suyo. Las opciones se reparten el ancho a partes iguales; la elegida, en
- * superficie con una sombra corta, sobre el fondo hundido de la pista.
+ * suyo. Las opciones se reparten el ancho a partes iguales; la elegida, rellena
+ * en tinta, sobre una pista de vidrio.
  *
  * Es un `tablist`: cada opción es un `tab` con `aria-selected`, y quien lo usa
  * pone `role="tabpanel"` en lo que cambia (con `idPanel` las une).
@@ -21,12 +21,13 @@ import { cn } from "@/lib/utils";
  */
 
 /*
- * La forma es la del «Control segmentado» del handoff de Nexo
- * (`docs/marca/HANDOFF.md`): pista surface-2 con 3 px de relleno y radio 8;
- * segmentos de 44 de alto y radio 6; el activo, en superficie con la sombra
- * `0 1px 2px rgb(18 26 38 / .12)` y texto en tinta; el inactivo, fg-subtle.
- * Texto 15/600. Hasta el 28-oct era una píldora (radio 999) con el activo
- * perfilado por un filete; el handoff la cambia por esta.
+ * La forma es la de Amanecer (2-nov-2026): la pista es la pastilla de vidrio
+ * común (`.vidrio-pastilla`, `app/globals.css`) con 3 px de relleno; el
+ * activo, una píldora RELLENA en tinta (`--color-brand-solid`, con su texto
+ * `--color-brand-fg`; en oscuro se invierte sola); el inactivo, fg-muted (AA
+ * sobre el vidrio). Texto 15/600. Del 28-oct al 2-nov fue el «Control
+ * segmentado» del handoff de Nexo (pista surface-2 de radio 8 y el activo en
+ * superficie con sombra).
  *
  * 44 de alto en los tres anchos (31-oct, fase 6): el handoff dice 40, pero
  * 40 es la caja que se toca, y el suelo táctil de la app es 44 (`--touch`).
@@ -46,16 +47,15 @@ import { cn } from "@/lib/utils";
  * no se mueve), y la verdad (`aria-current`) sigue siendo lo que diga el
  * servidor.
  */
-const carril =
-  "relative grid gap-[var(--hueco)] rounded-lg bg-[color:var(--color-surface-2)] p-[3px] [--hueco:2px]";
+const carril = "vidrio-pastilla relative grid gap-[var(--hueco)] p-[3px] [--hueco:2px]";
 const columnas = (n: number) => ({ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` });
 const opcion = (activa: boolean) =>
   cn(
     // `relative`: por encima de la pastilla, que va posicionada.
-    "relative inline-flex h-11 items-center justify-center truncate rounded-md px-2 text-[length:var(--fs-4-5)] font-semibold pulsable",
+    "relative inline-flex h-11 items-center justify-center truncate rounded-full px-2 text-[length:var(--fs-4-5)] font-semibold pulsable",
     activa
-      ? "text-[color:var(--color-fg)]"
-      : "text-[color:var(--color-fg-subtle)] hover:text-[color:var(--color-fg)]",
+      ? "text-[color:var(--color-brand-fg)]"
+      : "text-[color:var(--color-fg-muted)] hover:text-[color:var(--color-fg)]",
   );
 
 /** El fondo del activo: uno, detrás de las opciones, en la columna `indice`. */
@@ -64,7 +64,7 @@ function Pastilla({ indice, total }: { indice: number; total: number }) {
   return (
     <span
       aria-hidden
-      className="pointer-events-none absolute inset-y-[3px] left-[3px] rounded-md bg-[color:var(--color-surface)] shadow-[0_1px_2px_rgb(18_26_38/0.12)] [transition:translate_var(--dur-base)_var(--ease-spring)] motion-reduce:[transition:none]"
+      className="pointer-events-none absolute inset-y-[3px] left-[3px] rounded-full bg-[color:var(--color-brand-solid)] [transition:translate_var(--dur-base)_var(--ease-spring)] motion-reduce:[transition:none]"
       style={{
         width: `calc((100% - 6px - ${total - 1} * var(--hueco)) / ${total})`,
         translate: `calc(${indice} * (100% + var(--hueco))) 0`,

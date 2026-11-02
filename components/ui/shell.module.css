@@ -142,6 +142,26 @@
   background: var(--color-bg);
 }
 
+/* Con el cielo de Amanecer (`<Cielo>`, `components/layout/cielo.tsx`), la
+ * franja empieza transparente para que el cielo —que sube lo que mide el
+ * inset— llegue al borde de arriba, y recupera el fondo en cuanto la página se
+ * desplaza: lo de debajo vuelve a esconderse tras ella. Solo donde el navegador
+ * sabe ligar una animación al scroll; donde no, la franja de siempre. */
+@supports (animation-timeline: scroll()) {
+  .shell:has([data-cielo]) .topInset {
+    background: transparent;
+    animation: franja-opaca linear both;
+    animation-timeline: scroll(nearest block);
+    animation-range: 0 32px;
+  }
+}
+
+@keyframes franja-opaca {
+  to {
+    background: var(--color-bg);
+  }
+}
+
 .headerRow {
   display: flex;
   align-items: center;
@@ -190,7 +210,9 @@
    * ejes de gráfica. */
   font-size: var(--fs-1);
   font-weight: 500;
-  color: var(--color-fg-subtle);
+  /* fg-muted y no fg-subtle (2-nov, Amanecer): a 11 px la etiqueta inactiva
+   * daba 3,95:1 sobre la barra translúcida; muted pasa AA. */
+  color: var(--color-fg-muted);
   cursor: pointer;
   /* En la app real las pestañas son `<a>` (ver `renderTab` en app-shell.tsx):
    * sin esto el navegador las subrayaría. */

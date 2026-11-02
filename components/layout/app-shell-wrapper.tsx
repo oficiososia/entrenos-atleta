@@ -53,17 +53,18 @@ const TAB_HREF: Record<string, string> = Object.fromEntries(
  * Rutas que cuelgan de la pestaña de Ajustes en el móvil: lo que se abre DESDE
  * su lista (Disponibilidad va por prefijo de `/ajustes`).
  */
-const RUTAS_DE_AJUSTES: string[] = ["/objetivos", "/integraciones", "/donde-entrenar"];
+const RUTAS_DE_AJUSTES: string[] = ["/zonas", "/objetivos", "/integraciones", "/donde-entrenar"];
 
 /**
  * Determina qué pestaña está activa según la ruta actual.
  *
  * La regla base la pone `esRutaActiva` («/» exacta, el resto por prefijo).
  * Encima va una capa que solo existe en MÓVIL: las rutas que no tienen pestaña
- * propia porque no caben cinco más. `/zonas` y `/actividades` se cuelgan de
- * Analítica, que es su punto de entrada natural; `/objetivos`,
+ * propia porque no caben cinco más. `/actividades` se cuelga de Analítica,
+ * que es su punto de entrada natural; `/zonas`, `/objetivos`,
  * `/integraciones` y `/donde-entrenar`, de Ajustes, que es desde donde se
- * abren. En escritorio esto no hace falta y no se usa — allí cada una tiene su
+ * abren (Zonas colgaba de Analítica hasta Amanecer, 2-nov-2026: su pantalla
+ * vuelve con «‹ Ajustes» y la barra encendía otra pestaña). En escritorio esto no hace falta y no se usa — allí cada una tiene su
  * propia entrada en la barra lateral, y por eso el resalte de la lateral lo
  * calcula `esRutaActiva` directamente y no esta función.
  */
@@ -73,7 +74,7 @@ function activeTabFromPath(pathname: string): ShellTabId | null {
   );
   if (directa) return directa.id;
 
-  if (esRutaActiva("/zonas", pathname) || esRutaActiva("/actividades", pathname)) {
+  if (esRutaActiva("/actividades", pathname)) {
     return "analitica";
   }
   if (RUTAS_DE_AJUSTES.some((href) => esRutaActiva(href, pathname))) {

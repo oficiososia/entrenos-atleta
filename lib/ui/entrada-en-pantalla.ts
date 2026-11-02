@@ -2,8 +2,7 @@
  * La ENTRADA de una gráfica (o de una cifra) la primera vez que se ve: las
  * reglas puras. El hook que las aplica en el navegador es `useEntraEnPantalla`
  * (`components/ui/entra-en-pantalla.tsx`); lo usan todas las gráficas de
- * `components/actividades/` y `components/analitica/`, el perfil del entreno
- * (`components/workout-profile.tsx`) y `CifraAnimada`
+ * `components/actividades/` y `components/analitica/`, y `CifraAnimada`
  * (`components/ui/cifra-animada.tsx`).
  *
  * Qué decide este módulo:

@@ -18,12 +18,16 @@ import { cn } from "@/lib/utils";
  *    #FDF2F2. Hasta el 28-oct era un relleno rojo con tinta oscura.
  *  · `ghost` y `default` — los de antes, para iconos sueltos y acciones de
  *    barra que el handoff no nombra. `success` sigue siendo un relleno.
+ *  · `oro` — EL gesto de Amanecer («Hecho», enviar, guardar cómo fue): el
+ *    material es la pieza común `.boton-oro` de `app/globals.css`, que usan
+ *    también los botones que no son `<Button>` (el enviar del chat). En `lg`
+ *    es LA acción principal en oro: la píldora `grande` (ver los tamaños).
  * El DESACTIVADO es común: surface-2, texto fg-subtle y `not-allowed` (antes,
  * la variante a media opacidad). Un botón que está CARGANDO también está
  * desactivado, pero conserva su aspecto: solo cambia el giro del icono.
  */
-type Variant = "default" | "brand" | "ghost" | "outline" | "tertiary" | "danger" | "success";
-type Size = "sm" | "md" | "lg" | "icon";
+type Variant = "default" | "brand" | "ghost" | "outline" | "tertiary" | "danger" | "success" | "oro";
+type Size = "sm" | "md" | "lg" | "grande" | "icon";
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: Variant;
@@ -53,6 +57,8 @@ const variantClasses: Record<Variant, string> = {
   // encima falla AA (2.28:1); con la tinta oscura pasa (7.48:1).
   success:
     "bg-[color:var(--color-success)] text-[color:var(--color-success-fg)] hover:opacity-90",
+  // Fondo, tinta, sombra y apagado: `.boton-oro` (globals.css). Aquí, el peso.
+  oro: "boton-oro font-extrabold",
 };
 
 /**
@@ -64,6 +70,11 @@ const variantClasses: Record<Variant, string> = {
  *
  *  · `lg` — el PRINCIPAL del handoff: 48 de alto, relleno 20, 16/600, en los
  *    tres anchos. Un `brand` en `md` se sube aquí solo (`tamanoEfectivo`).
+ *  · `grande` — LA acción principal de Amanecer: píldora de 54 a todo el
+ *    ancho, `--fs-5-5`. Su forma NO sale de aquí sino de `.boton-grande`
+ *    (`app/globals.css`), UNA sola definición. Un `oro` en `lg` se pinta así
+ *    solo (`tamanoEfectivo`); otra variante lo pide cuando acompaña a la
+ *    principal y tiene que casar con ella (el «outline» de debajo).
  *  · `md` y `sm` — acciones de menos peso; 44 con dedo y la densidad de
  *    escritorio en `lg:`.
  *  · `icon` — el botón de icono del handoff: 44×44 en los tres anchos (antes
@@ -74,6 +85,9 @@ const sizeClasses: Record<Size, string> = {
   sm: "h-11 px-3 text-[length:var(--fs-4)] lg:h-8",
   md: "h-11 px-4 text-[length:var(--fs-4)] lg:h-9",
   lg: "h-12 px-5 text-base",
+  // La forma la pone `.boton-grande` (globals.css, `@layer components`): una
+  // utilidad aquí le ganaría (ver `formaDe`).
+  grande: "boton-grande",
   icon: "size-11 p-0",
 };
 
@@ -92,7 +106,16 @@ const sizeClasses: Record<Size, string> = {
  * sin la excepción el principal se volvía gris justo al enviar.
  */
 const baseClasses =
-  "inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg font-semibold pulsable max-lg:min-w-11 disabled:cursor-not-allowed [&:disabled:not([aria-busy=true])]:border-transparent [&:disabled:not([aria-busy=true])]:bg-[color:var(--color-surface-2)] [&:disabled:not([aria-busy=true])]:text-[color:var(--color-fg-subtle)] [&:disabled:not([aria-busy=true])]:no-underline";
+  "inline-flex cursor-pointer items-center justify-center gap-2 font-semibold pulsable max-lg:min-w-11 disabled:cursor-not-allowed [&:disabled:not([aria-busy=true])]:border-transparent [&:disabled:not([aria-busy=true])]:bg-[color:var(--color-surface-2)] [&:disabled:not([aria-busy=true])]:text-[color:var(--color-fg-subtle)] [&:disabled:not([aria-busy=true])]:no-underline";
+
+/**
+ * La forma: tamaño y radio. `grande` no lleva `rounded-lg`: su píldora está en
+ * `@layer components` y la utilidad le ganaría. Quien la quiera más estrecha
+ * que el ancho entero, `sm:w-auto`.
+ */
+function formaDe(size: Size): string {
+  return size === "grande" ? sizeClasses.grande : cn("rounded-lg", sizeClasses[size]);
+}
 
 /**
  * Las mismas clases del botón, para elementos que NO son `<button>` y no
@@ -108,7 +131,7 @@ export function buttonClassName({
   size?: Size;
   className?: string;
 } = {}): string {
-  return cn(baseClasses, variantClasses[variant], sizeClasses[tamanoEfectivo(variant, size)], className);
+  return cn(baseClasses, variantClasses[variant], formaDe(tamanoEfectivo(variant, size)), className);
 }
 
 /**
@@ -117,9 +140,11 @@ export function buttonClassName({
  * sin-vincular— se pinta como `lg`. Se decide aquí y no en cada pantalla para
  * que un principal nuevo no pueda volver a salir a 44/36 por olvido. `sm` se
  * respeta: es el «Guardar» dentro de una tarjeta, que no es el principal de la
- * pantalla.
+ * pantalla. Y un `oro` en `lg` es la píldora `grande`: así ningún principal en
+ * oro sale con la forma de 48 del handoff.
  */
 function tamanoEfectivo(variant: Variant, size: Size): Size {
+  if (variant === "oro" && size === "lg") return "grande";
   return variant === "brand" && size === "md" ? "lg" : size;
 }
 

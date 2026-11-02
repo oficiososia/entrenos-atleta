@@ -92,7 +92,7 @@
    * que Nexo transmita movimiento y energía sin dejar de ser Nexo: un cielo
    * de amanecer con SUS colores (papel, Noche, latón) arriba de las pantallas
    * principales y tarjetas de vidrio encima. Plan por fases y bocetos en la
-   * `docs/marca/AMANECER.md` (fase 0 = estos tokens; nadie los usa aún).
+   * `docs/marca/AMANECER.md`. El cielo es `<Cielo>` (`components/layout/cielo.tsx`).
    *
    *  · `--cielo`        el degradado de la cabecera: oro → papel en claro;
    *                     en oscuro, Noche con el horizonte en latón. Termina
@@ -102,13 +102,20 @@
    *                     oro más oscuro; papel en oscuro).
    *  · `--vidrio*`      la tarjeta translúcida que va sobre el cielo, con su
    *                     respaldo opaco para navegadores sin backdrop-filter.
+   *                     La pieza es UNA: `.vidrio` / `.vidrio-pastilla`, más
+   *                     abajo («AMANECER — piezas»).
    *  · `--oro`/`--oro-tx`  el relleno del gesto principal («Hecho», enviar,
    *                     Hoy activo en la barra) y el texto encima (Noche, 5:1).
+   *                     El botón es UNO: `.boton-oro` (y `<Button variant="oro">`).
    *  · `--meta`         barras de progreso compartidas (meta común, anillo).
    *  · `--medalla`      el disco de una insignia ganada.
    *  · `--color-coach`  el entrenador cuando aparece fuera del chat (avatar,
-   *                     «Borja te dice»); `-text` es su versión AA como texto.
+   *                     «Borja te dice»); `-text` es su versión AA como texto
+   *                     y `-fg`, la tinta encima de su azul.
    *  · `--color-mia`    tu burbuja del chat: Noche en claro, latón en oscuro.
+   *  · `--papel`/`--noche` el Papel y la Noche de la marca como MATERIAL fijo,
+   *                     que NO se invierte con el tema (los de interfaz, como
+   *                     `--color-bg`, sí): el esmalte de las insignias.
    */
   --cielo: linear-gradient(
     170deg,
@@ -145,7 +152,15 @@
   );
   --color-coach: light-dark(#2a4a7a, #4f74b8);
   --color-coach-text: light-dark(#2a4a7a, #9fb8e6);
+  /* Tinta SOBRE el azul del entrenador (las iniciales de su avatar): papel en
+   * claro (8,2:1) y blanco en oscuro (4,6:1; el papel se quedaba en 4,3). */
+  --color-coach-fg: light-dark(#f7f5f0, #ffffff);
+  /* La sombra de una tarjeta de vidrio: larga, baja y casi nada en reposo
+   * (la del boceto). En oscuro, negra: la tinta del claro no se ve. */
+  --sombra-vidrio: 0 10px 30px -18px light-dark(rgb(18 26 38 / 0.45), rgb(0 0 0 / 0.7));
   --color-mia: light-dark(#121a26, #c9a468);
+  --papel: #f7f5f0;
+  --noche: #121a26;
   --color-mia-fg: light-dark(#f7f5f0, #0b1018);
 
   /* Superficie. Neutros cálidos de papel en claro; en oscuro, la gama Noche
@@ -239,12 +254,19 @@
    * quien venga: mide contra el fondo COMPUESTO que verá el ojo, no contra el
    * token de superficie.
    *
-   * En OSCURO, éxito/aviso/fuera-de-rango YA pasan AA con su propio tono base
-   * sin aclarar nada — por eso la rama oscura de los tres vale literalmente lo
-   * mismo que `--color-success/warning/offrange` — pero se declaran los 5
+   * En OSCURO, aviso/fuera-de-rango YA pasan AA con su propio tono base
+   * sin aclarar nada — por eso la rama oscura de los dos vale literalmente lo
+   * mismo que `--color-warning/offrange` (éxito también, hasta Amanecer) — pero se declaran los 5
    * igual para que el badge no tenga que preguntar «¿este estado tiene
    * override en oscuro o no?». */
-  --color-success-text: light-dark(#147739, #22c55e);
+  /* Éxito e info, recalibrados para Amanecer (2-nov-2026): el chip de estado
+   * («Hecho», «Realizado») pinta ahora sobre VIDRIO, que deja ver el cielo.
+   * Medido sobre el chip compuesto en el peor tramo del cielo bajo el vidrio
+   * (el oro de arriba en claro, el ocre del medio en oscuro): éxito
+   * #147739 / #22c55e daba 3,96 / 4,23 e info #0b5ee7 / #5b98fa, 3,77 / 3,58.
+   * Con estos: éxito 4,97 / 4,84 e info 4,74 / 4,54 en el peor tramo, y más
+   * de 5 sobre el vidrio opaco y las superficies. */
+  --color-success-text: light-dark(#116633, #3ad172);
   --color-warning-text: light-dark(#915e06, #f59e0b);
   --color-offrange-text: light-dark(#af4a04, #f97316);
   /* Peligro se oscurece de #d01212 a #c30000. Las medidas de arriba se
@@ -256,11 +278,8 @@
    * últimos por debajo de AA. Con #c30000: 5.54 / 5.07 / 4.60.
    * (El prototipo del rediseño trae #d01212; se queda #c30000.) */
   --color-danger-text: light-dark(#c30000, #f26c6c);
-  /* Info se aclara un punto en oscuro (#5895f7 → #5b98fa) por la misma razón
-   * que peligro en claro: medido sobre el CHIP tintado, no sobre la superficie
-   * desnuda, se quedaba en 4.45:1 sobre `--color-surface-2`. Ahora 5.48:1
-   * sobre surface y 4.61:1 sobre surface-2. */
-  --color-info-text: light-dark(#0b5ee7, #5b98fa);
+  /* Info: ver la nota de éxito, arriba (recalibrado sobre el vidrio). */
+  --color-info-text: light-dark(#0950c8, #7aaefc);
 
   /* ---------------------------------------------------------------------
    * ZONAS Z1–Z8 — hex EXACTOS de la app del entrenador
@@ -750,6 +769,115 @@ h3 {
   h1,
   h2 {
     font-weight: 700;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+ * AMANECER — piezas (2-nov-2026)
+ *
+ * Lo que comparten todas las pantallas de Amanecer, en UN sitio (antes cada
+ * pantalla tenía su copia con su `@supports` repetido). En `@layer components`
+ * para que la clase del módulo de cada pieza (su relleno, su rejilla, un radio
+ * distinto) mande sobre esto sin pelear por especificidad.
+ *
+ *  · `.vidrio`          la tarjeta de vidrio: respaldo opaco (`--vidrio-solido`)
+ *                       y, donde el navegador desenfoca, el vidrio translúcido;
+ *                       borde, radio de tarjeta y `--sombra-vidrio`.
+ *  · `.vidrio-pastilla` el mismo material en píldora y sin sombra: chips,
+ *                       flechas, la tira de días, el selector, el compositor.
+ *  · `.relleno-tarjeta` el relleno de una tarjeta de contenido (16 → 20 desde
+ *                       640), junto a `.vidrio`: Analítica, Actividades.
+ *  · `.rotulo`          el rótulo pequeño en mayúsculas de una tarjeta o de un
+ *                       grupo, en `--color-fg-muted` (AA sobre el vidrio y el
+ *                       papel). Su margen de abajo, 12; quien lo pinta en otra
+ *                       fila o fuera de la tarjeta lo cambia en su módulo.
+ *  · `.boton-oro`       el gesto principal en oro (`--oro`, tinta `--oro-tx`):
+ *                       solo el material; la forma la pone quien lo pinta o
+ *                       `<Button variant="oro">`. Ocupado (`aria-busy`) sigue
+ *                       en oro; desactivado sin más, el apagado común.
+ *  · `.boton-grande`    LA forma de la acción principal, una sola: a todo el
+ *                       ancho, 54 de alto, píldora y `--fs-5-5`. La pone
+ *                       `<Button size="grande">` (y `buttonClassName`), que es
+ *                       lo que da `variant="oro" size="lg"`: acceso, alta,
+ *                       errores, formularios, Objetivos y el asistente de
+ *                       Integraciones, el «Hecho» de Hoy y el «Marcar hecho»
+ *                       del detalle del día; su «outline» de al lado, para
+ *                       casar. Sustituye a `.boton-oro-grande`.
+ * ═══════════════════════════════════════════════════════════════════════════ */
+@layer components {
+  .vidrio,
+  .vidrio-pastilla {
+    border: 1px solid var(--vidrio-borde);
+    background: var(--vidrio-solido);
+    color: var(--color-fg);
+  }
+
+  .vidrio {
+    border-radius: var(--radius-tarjeta);
+    box-shadow: var(--sombra-vidrio);
+  }
+
+  .vidrio-pastilla {
+    border-radius: 999px;
+  }
+
+  .relleno-tarjeta {
+    min-width: 0;
+    padding: 16px;
+  }
+
+  @media (min-width: 640px) {
+    .relleno-tarjeta {
+      padding: 20px;
+    }
+  }
+
+  .rotulo {
+    margin-bottom: 12px;
+    font-size: var(--fs-2);
+    font-weight: 800;
+    line-height: 1.2;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-fg-muted);
+  }
+
+  @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+    .vidrio,
+    .vidrio-pastilla {
+      background: var(--vidrio);
+      -webkit-backdrop-filter: var(--vidrio-desenfoque);
+      backdrop-filter: var(--vidrio-desenfoque);
+    }
+  }
+
+  .boton-oro {
+    border: 0;
+    background: var(--oro);
+    box-shadow: 0 10px 24px -12px var(--color-laton);
+    color: var(--oro-tx);
+    font-weight: 800;
+  }
+
+  .boton-oro:disabled:not([aria-busy="true"]) {
+    background: var(--color-surface-2);
+    box-shadow: none;
+    color: var(--color-fg-subtle);
+  }
+
+  .boton-grande {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 54px;
+    padding: 0 24px;
+    border-radius: 999px;
+    font-family: inherit;
+    font-size: var(--fs-5-5);
+    white-space: nowrap;
+    cursor: pointer;
   }
 }
 

@@ -4,7 +4,8 @@
  * etiqueta arriba (13, fg-subtle, en caja normal) y el valor grande (700) con
  * su unidad un escalón más pequeña: «184 W», «2 h 9 min», «63,5 km/h».
  *
- * Lo usan el detalle de una actividad (`app/(app)/actividades/[id]/page.tsx`),
+ * Lo usan el detalle de una actividad (`app/(app)/actividades/[id]/page.tsx`,
+ * su héroe en la variante `grande`),
  * la ficha de la lista de actividades (`components/actividades/activity-card.tsx`)
  * y el resumen de la semana (`components/actividades/weekly-summary.tsx`). Antes
  * cada uno tenía su `Tile`/`Metric`/`Kpi`: tarjetas sueltas con un icono encima
@@ -112,6 +113,7 @@ export function CifrasClave({
   fluida,
   sinMarco,
   compacta,
+  grande,
   className,
   "aria-label": ariaLabel,
 }: {
@@ -124,6 +126,12 @@ export function CifrasClave({
   sinMarco?: boolean;
   /** Valor a 20 px en vez de 28, para listas (la ficha de una actividad). */
   compacta?: boolean;
+  /**
+   * Las cifras grandes de un héroe de Amanecer (boceto, «cifras»): el número
+   * en display a 900, la etiqueta DEBAJO y sin rayas, en una fila que salta
+   * de línea. Va con `sinMarco`.
+   */
+  grande?: boolean;
   className?: string;
   "aria-label"?: string;
 }) {
@@ -132,6 +140,7 @@ export function CifrasClave({
       className={cn(
         sinMarco ? styles.sinMarco : styles.marco,
         compacta && styles.compacta,
+        grande && styles.grande,
         className,
       )}
     >
@@ -149,6 +158,7 @@ export function CifraClave({
   detalle,
   tono,
   cuenta = true,
+  atenuado,
 }: {
   etiqueta: string;
   /** El texto formateado («184 W», «2h 9min»); la unidad se pinta sola en pequeño. */
@@ -158,9 +168,11 @@ export function CifraClave({
   tono?: TonoCifra;
   /** `false`: el número no cuenta al entrar ni al cambiar (listas largas). */
   cuenta?: boolean;
+  /** Un valor supuesto, no medido (la sesión marcada sin datos del reloj: «≈45 min»): en gris. */
+  atenuado?: boolean;
 }) {
   return (
-    <div className={styles.celda}>
+    <div className={cn(styles.celda, atenuado && styles.atenuado)}>
       <dt className={styles.etiqueta}>{etiqueta}</dt>
       <dd className={styles.valor}>
         <Valor texto={valor} cuenta={cuenta} clave={etiqueta} />
