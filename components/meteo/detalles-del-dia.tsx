@@ -93,7 +93,7 @@ export function DetallesDelDia({ dia, esHoy }: { dia: DiaDeLaVista; esHoy: boole
         <section className={cn(TARJETA, styles.detalle)} data-calor aria-labelledby="detalle-calor">
           <h2 id="detalle-calor" className={styles.detalleTitulo}>
             <Thermometer className={styles.detalleIcono} aria-hidden />
-            Calor
+            Sensación
           </h2>
           <p className={styles.detalleMedio}>{dia.calor.texto}</p>
           <p className={styles.detalleLinea}>Irás algo más lento a esas horas</p>
