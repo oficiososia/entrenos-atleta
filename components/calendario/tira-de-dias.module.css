@@ -1,0 +1,125 @@
+/**
+ * La tira de los siete días (`tira-de-dias.tsx`), UNA para Hoy y el
+ * Calendario. Cada día es la pastilla de vidrio común (`.vidrio-pastilla`,
+ * `app/globals.css`) con el radio de 16 del boceto; hoy, en tinta (en oscuro
+ * se invierte solo). Ningún color a mano: los puntos llevan el color de su
+ * deporte en línea (`disciplineColor`).
+ */
+.tira {
+  --hueco-tira: 6px;
+  position: relative;
+  container-type: inline-size;
+  display: flex;
+  gap: var(--hueco-tira);
+  min-width: 0;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.tira::-webkit-scrollbar {
+  display: none;
+}
+
+.dia {
+  display: flex;
+  flex: 1;
+  flex-shrink: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  min-width: var(--touch);
+  min-height: 64px;
+  padding: 8px 0 7px;
+  border-radius: 16px;
+  font-size: var(--fs-2);
+  font-weight: 700;
+  text-decoration: none;
+  scroll-snap-align: start;
+}
+
+.dia[data-hoy] {
+  border-color: transparent;
+  background: var(--color-brand-solid);
+  color: var(--color-brand-fg);
+}
+
+.inicial {
+  color: var(--color-fg-muted);
+}
+
+.dia[data-hoy] .inicial {
+  color: inherit;
+  opacity: 0.8;
+}
+
+.numero {
+  font-size: var(--fs-5-5);
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.evento {
+  text-decoration: underline 2px var(--color-laton);
+  text-underline-offset: 3px;
+}
+
+/* Un punto por deporte del día; el hueco se guarda aunque no haya ninguno. */
+.puntos {
+  display: flex;
+  justify-content: center;
+  gap: 3px;
+  height: 6px;
+  margin-top: 3px;
+}
+
+.punto {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+}
+
+.dia[data-hoy] .punto {
+  box-shadow: 0 0 0 1.5px var(--color-brand-fg);
+}
+
+/* El aro del día en foco: un solo elemento que se desliza de celda en celda. */
+.aro {
+  --ancho-dia: max(var(--touch), calc((100cqw - 6 * var(--hueco-tira)) / 7));
+  --paso-dia: calc(var(--ancho-dia) + var(--hueco-tira));
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: var(--ancho-dia);
+  border: 2px solid var(--color-fg);
+  border-radius: 16px;
+  pointer-events: none;
+  translate: calc(var(--indice, 0) * var(--paso-dia)) 0;
+  transition:
+    translate var(--dur-base) var(--ease-spring),
+    opacity var(--dur-fast) var(--ease-out);
+}
+
+.aro[data-en-hoy] {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aro {
+    transition: opacity var(--dur-fast) var(--ease-out);
+  }
+}
+
+/* Con sitio de sobra deja de ser un carrusel: un `scroll-snap` sobre algo que
+ * no scrollea secuestra la rueda del ratón. Las celdas siguen repartiéndose el
+ * ancho, como la lista o la tarjeta que llevan debajo. */
+@media (min-width: 640px) {
+  .tira {
+    overflow-x: visible;
+    scroll-snap-type: none;
+  }
+}

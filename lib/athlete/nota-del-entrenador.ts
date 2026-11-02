@@ -62,3 +62,24 @@ export function elegirMensaje(
   if (recientes.length === 0) return null;
   return (sesionId ? recientes.find((m) => m.assignment_id === sesionId) : undefined) ?? recientes[0];
 }
+
+/**
+ * La nota de CADA sesión en el detalle del día (`app/(app)/calendario/dia/[date]/page.tsx`):
+ * por sesión, el último mensaje del entrenador ANCLADO a ella, o nada. Aquí no
+ * cae al mensaje general como en Hoy (un mensaje que no habla de la sesión
+ * encima de ella se leería como si lo hiciera) ni hay ventana de días: lo que
+ * escribió sobre esa sesión vale lo escribiera cuando lo escribiera.
+ */
+export function mensajesDeLasSesiones(
+  mensajes: readonly MensajeDelEntrenador[],
+  sesionIds: readonly string[],
+): Map<string, MensajeDelEntrenador> {
+  const ids = new Set(sesionIds);
+  const out = new Map<string, MensajeDelEntrenador>();
+  for (const m of mensajes) {
+    if (!m.assignment_id || !ids.has(m.assignment_id) || !m.body.trim()) continue;
+    const previo = out.get(m.assignment_id);
+    if (!previo || m.created_at > previo.created_at) out.set(m.assignment_id, m);
+  }
+  return out;
+}

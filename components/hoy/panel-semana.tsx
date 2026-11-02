@@ -16,7 +16,9 @@ import { COMPLIANCE_SWATCH } from "@/components/calendario/compliance";
 import { DIA_LARGO, INICIALES } from "@/components/calendario/labels";
 import { SelectorSegmentado } from "@/components/ui/selector-segmentado";
 import { CifraAnimada } from "@/components/ui/cifra-animada";
+import { cn } from "@/lib/utils";
 
+import { AnilloDeLaSemana } from "./anillo-de-la-semana";
 import { CabezaDeSeccion } from "./cabeza-de-seccion";
 import styles from "./hoy.module.css";
 
@@ -29,6 +31,9 @@ import styles from "./hoy.module.css";
  *
  * Las cifras llegan hechas (`semanaDelPanel`, que suma con `resumenDeLaSemana`,
  * la del calendario): aquí solo se elige la medida y se escala.
+ *
+ * Amanecer (2-nov-2026): una tarjeta de vidrio con el ANILLO de lo hecho de
+ * lo previsto (`anillo-de-la-semana.tsx`) junto a la cifra.
  *
  * Movimiento (fases 2 y 4B): las barras crecen con el muelle al cargar y al
  * cambiar de medida (`hoy.module.css`, `.barraPlan`/`.barraHecho`: `scale`
@@ -101,45 +106,47 @@ export function EstaSemana({ semana, rango }: { semana: SemanaDelPanel; rango: s
     ESTADOS_CONTADOS.every((k) => semana.cumplimiento[k] === 0) &&
     semana.porHacer === 0;
 
+  const cabeza = (
+    <CabezaDeSeccion
+      id="hoy-semana-titulo"
+      titulo="Esta semana"
+      sub={rango}
+      enlace={{ href: "/calendario", texto: "Calendario" }}
+    />
+  );
+
   if (sinNada) {
     return (
-      <section aria-labelledby="hoy-semana-titulo" data-tour="hoy-semana">
-        <CabezaDeSeccion
-          id="hoy-semana-titulo"
-          titulo="Esta semana"
-          sub={rango}
-          enlace={{ href: "/calendario", texto: "Calendario" }}
-        />
-        <div className={styles.semana}>
-          <p className={styles.semanaVacia}>Sin sesiones esta semana</p>
-        </div>
+      <section aria-labelledby="hoy-semana-titulo" data-tour="hoy-semana" className={cn("vidrio", styles.semana)}>
+        {cabeza}
+        <p className={styles.semanaVacia}>Sin sesiones esta semana</p>
       </section>
     );
   }
 
-  return (
-    <section aria-labelledby="hoy-semana-titulo" data-tour="hoy-semana">
-      <CabezaDeSeccion
-        id="hoy-semana-titulo"
-        titulo="Esta semana"
-        sub={rango}
-        enlace={{ href: "/calendario", texto: "Calendario" }}
-      />
-      <div className={styles.semana}>
-        <SelectorSegmentado
-          opciones={OPCIONES}
-          valor={medida}
-          onCambio={setMedida}
-          etiqueta="Medida de la semana"
-          idPanel="hoy-semana"
-        />
+  // El anillo: lo hecho de lo previsto en la medida elegida. Sin dato de lo
+  // hecho (o sin plan con el que compararlo), vacío.
+  const proporcion = hecho == null || tssSinDato || plan === 0 ? null : hecho / plan;
 
-        <div
-          role="tabpanel"
-          id={`hoy-semana-${medida}`}
-          aria-labelledby={`hoy-semana-tab-${medida}`}
-          className={styles.semanaPanel}
-        >
+  return (
+    <section aria-labelledby="hoy-semana-titulo" data-tour="hoy-semana" className={cn("vidrio", styles.semana)}>
+      {cabeza}
+      <SelectorSegmentado
+        opciones={OPCIONES}
+        valor={medida}
+        onCambio={setMedida}
+        etiqueta="Medida de la semana"
+        idPanel="hoy-semana"
+      />
+
+      <div
+        role="tabpanel"
+        id={`hoy-semana-${medida}`}
+        aria-labelledby={`hoy-semana-tab-${medida}`}
+        className={styles.semanaPanel}
+      >
+        <div className={styles.semanaResumen}>
+          <AnilloDeLaSemana proporcion={vacia ? null : proporcion} />
           <p className={styles.semanaCifra}>
             {vacia ? (
               <span className={styles.semanaDe}>{f.sinPlan}</span>
@@ -169,8 +176,9 @@ export function EstaSemana({ semana, rango }: { semana: SemanaDelPanel; rango: s
               </>
             )}
           </p>
+        </div>
 
-          <ol className={styles.barras}>
+        <ol className={styles.barras}>
             {semana.dias.map((d, i) => {
               const p = d.plan[medida];
               const h = d.hecho?.[medida] ?? null;
@@ -210,10 +218,10 @@ export function EstaSemana({ semana, rango }: { semana: SemanaDelPanel; rango: s
                 </li>
               );
             })}
-          </ol>
-        </div>
+        </ol>
+      </div>
 
-        <ul className={styles.cumplimiento} aria-label="Cumplimiento de la semana">
+      <ul className={styles.cumplimiento} aria-label="Cumplimiento de la semana">
           {ESTADOS_CONTADOS.filter((k) => SIEMPRE.includes(k) || semana.cumplimiento[k] > 0).map((k) => (
             <li key={k} className={styles.cumplimientoItem}>
               <span
@@ -223,9 +231,8 @@ export function EstaSemana({ semana, rango }: { semana: SemanaDelPanel; rango: s
               />
               <b>{semana.cumplimiento[k]}</b> {PLURAL[k]}
             </li>
-          ))}
-        </ul>
-      </div>
+        ))}
+      </ul>
     </section>
   );
 }

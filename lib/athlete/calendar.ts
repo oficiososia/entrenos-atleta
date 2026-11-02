@@ -11,6 +11,7 @@ import {
   computePlannedTotals,
   type PlannedTotals,
 } from "@/lib/workouts/totals";
+import { cumplimientoDelPorcentaje } from "./cumplimiento";
 import { esDeporteDeFuerza, sportToDiscipline } from "@/lib/actividades/discipline";
 import { casarSueltasDelDia, hayDatoDelDia } from "@/lib/actividades/hecho-del-dia";
 import { tramoConDatos } from "@/lib/actividades/hecho-del-dia-queries";
@@ -195,10 +196,7 @@ function computeCompliance(
     };
   }
   const pct = (actualVal / plannedVal) * 100;
-  if (pct >= 80 && pct <= 120) return { kind: "ok", pct };
-  if ((pct >= 50 && pct < 80) || (pct > 120 && pct <= 150))
-    return { kind: "partial", pct };
-  return { kind: "off", pct };
+  return { kind: cumplimientoDelPorcentaje(pct), pct };
 }
 
 /**

@@ -58,7 +58,7 @@ export function AjusteCalorBanner({
 
   return (
     <div
-      className={styles.dondeEntrenar}
+      className={`vidrio ${styles.dondeEntrenar}`}
       style={{ ["--disc" as string]: "var(--color-warning)" }}
       role="note"
     >

@@ -3,13 +3,15 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Page } from "@/components/layout/layouts";
 import styles from "@/components/calendario/calendario.module.css";
 import { Pantalla } from "@/components/layout/transiciones";
+import { Cielo } from "@/components/layout/cielo";
 
 /**
  * Estado de CARGA del calendario.
  *
- * Dibuja el mismo esqueleto que la vista de POR DEFECTO, la Semana
- * (`VistaSemanaSkeleton`: la tarjeta de volumen y la lista de días; en
- * escritorio, en dos columnas), para que al llegar los datos no salte nada. La
+ * Dibuja el mismo esqueleto que la vista de POR DEFECTO, la Semana, sobre el
+ * mismo cielo (`VistaSemanaSkeleton`: la tira, la lista de días y la tarjeta
+ * de volumen; en escritorio, en dos columnas), para que al llegar los datos no
+ * salte nada. La
  * vista Mes, que se pide a propósito, carga con este mismo esqueleto.
  *
  * Es un estado NEUTRO a propósito: no dice ni «no tienes nada» ni «ha fallado
@@ -44,23 +46,25 @@ import { Pantalla } from "@/components/layout/transiciones";
 export default function Loading() {
   return (
     <Pantalla>
-      <Page className={styles.screen}>
-        <div className={styles.head}>
-          <div className={styles.headText}>
-            <Skeleton className="h-8 w-40" />
-            <Skeleton className="mt-1 h-4 w-28" />
+      <Cielo>
+        <Page className={styles.screen}>
+          <div className={styles.head}>
+            <div className={styles.headText}>
+              <Skeleton className="h-4 w-32" />
+              <Skeleton className="mt-2 h-9 w-44" />
+            </div>
+            <div className={styles.monthNav}>
+              <Skeleton className="size-11 rounded-full" />
+              <Skeleton className="size-11 rounded-full" />
+            </div>
           </div>
-          <div className={styles.monthNav}>
-            <Skeleton className="size-11 rounded-lg" />
-            <Skeleton className="size-11 rounded-lg" />
-          </div>
-        </div>
-        <Skeleton className={`h-[50px] rounded-lg ${styles.selectorVista}`} />
-        <VistaSemanaSkeleton />
-        <span className="sr-only" role="status">
-          Cargando el calendario…
-        </span>
-      </Page>
+          <Skeleton className={`h-[50px] rounded-full ${styles.selectorVista}`} />
+          <VistaSemanaSkeleton />
+          <span className="sr-only" role="status">
+            Cargando el calendario…
+          </span>
+        </Page>
+      </Cielo>
     </Pantalla>
   );
 }

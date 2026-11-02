@@ -1,11 +1,12 @@
 import type { LesionParaElDolor } from "@/lib/lesiones/dolor-del-atleta";
 
+import { EscalaDeDiez } from "@/components/ui/escala-de-diez";
+
 import styles from "./lesiones.module.css";
 
 /**
- * «Dolor 0-10» de la sesión — once botones táctiles (44px), no un deslizador.
- * Radios nativos sin estado: valen igual en la hoja de «Hoy» (cliente) que en
- * la tarjeta del día (servidor), y viajan en el `FormData` como `dolor`, que
+ * «Dolor 0-10» de la sesión: la misma `<EscalaDeDiez>` que el esfuerzo (es el
+ * mismo gesto), suelta y sin estado; viaja en el `FormData` como `dolor`, que
  * es lo que lee `saveAssignmentFeedback`. Solo se pinta si tiene una lesión
  * abierta (`pideDolor`); sin tocar ninguno, no se apunta nada.
  *
@@ -42,23 +43,13 @@ export function CampoDolor({
       <span className={styles.dolorLabel} id={labelId}>
         Dolor
       </span>
-      <div className={styles.dolorGrid} role="radiogroup" aria-labelledby={labelId}>
-        {Array.from({ length: 11 }, (_, i) => (
-          <label key={i} className={styles.dolorCell}>
-            <input
-              type="radio"
-              name="dolor"
-              value={i}
-              defaultChecked={guardado === i}
-              className={styles.dolorInput}
-              aria-label={`Dolor ${i}`}
-            />
-            <span className={`pulsable ${styles.dolor}`} aria-hidden>
-              {i}
-            </span>
-          </label>
-        ))}
-      </div>
+      <EscalaDeDiez
+        name="dolor"
+        etiquetaId={labelId}
+        nombreDe={(i) => `Dolor ${i}`}
+        defecto={guardado}
+        className={styles.dolorGrid}
+      />
     </>
   );
 }

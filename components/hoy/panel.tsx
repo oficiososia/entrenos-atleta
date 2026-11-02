@@ -9,6 +9,7 @@ import type { GoalEvent } from "@/lib/athlete/goal-events";
 import type { CifraDeForma, FormaConTendencia } from "@/lib/athlete/panel-de-hoy";
 import { Badge } from "@/components/ui/badge";
 import { CifraClave, CifrasClave } from "@/components/ui/cifra-clave";
+import { cn } from "@/lib/utils";
 
 import { CabezaDeSeccion } from "./cabeza-de-seccion";
 import styles from "./hoy.module.css";
@@ -18,6 +19,9 @@ import styles from "./hoy.module.css";
  * próxima carrera». «Esta semana» tiene selector y vive aparte, en
  * `panel-semana.tsx` (cliente). Las cifras llegan hechas de
  * `lib/athlete/panel-de-hoy.ts`; aquí solo se pintan.
+ *
+ * Amanecer (2-nov-2026): cada sección es una tarjeta de vidrio con su rótulo
+ * dentro, como el resto de «Hoy».
  *
  * Sin leyendas ni textos explicativos: CTL · ATL · TSB con los MISMOS nombres
  * que la PMC completa y la columna «Semana» del calendario.
@@ -53,14 +57,14 @@ function Tendencia({ c }: { c: CifraDeForma }) {
 export function TuForma({ lectura }: { lectura: { estado: "ok"; forma: FormaConTendencia | null } | { estado: "error" } }) {
   if (lectura.estado === "ok" && !lectura.forma) return null;
   return (
-    <section aria-labelledby="hoy-forma">
+    <section aria-labelledby="hoy-forma" className={cn("vidrio", styles.tarjeta)}>
       <CabezaDeSeccion id="hoy-forma" titulo="Tu forma" enlace={{ href: "/actividades", texto: "Ver la carga" }} />
       {lectura.estado === "error" ? (
         <p role="alert" className={styles.panelFallo}>
           No se ha podido leer tu carga.
         </p>
       ) : (
-        <CifrasClave aria-label="Tu forma hoy">
+        <CifrasClave aria-label="Tu forma hoy" sinMarco>
           <CifraClave etiqueta="CTL" valor={String(lectura.forma!.ctl.valor)} detalle={<Tendencia c={lectura.forma!.ctl} />} />
           <CifraClave etiqueta="ATL" valor={String(lectura.forma!.atl.valor)} detalle={<Tendencia c={lectura.forma!.atl} />} />
           <CifraClave etiqueta="TSB" valor={conSigno(lectura.forma!.tsb.valor)} detalle={<Tendencia c={lectura.forma!.tsb} />} />
@@ -102,13 +106,13 @@ export function TuProximaCarrera({
   }
   const lugar = siguiente.carrera?.lugar ?? null;
   return (
-    <section aria-labelledby="hoy-carrera">
+    <section aria-labelledby="hoy-carrera" className={cn("vidrio", styles.tarjeta)}>
       <CabezaDeSeccion
         id="hoy-carrera"
         titulo="Tu próxima carrera"
         enlace={{ href: "/objetivos", texto: `Próximos (${proximas})` }}
       />
-      <Link href="/objetivos" transitionTypes={IR_AL_DETALLE} className={`pulsable pulsable-tarjeta ${styles.carrera}`}>
+      <Link href="/objetivos" transitionTypes={IR_AL_DETALLE} className={`pulsable ${styles.carrera}`}>
         <span className={styles.carreraCuenta}>{eventCountdownLabel(siguiente.event_date, hoy)}</span>
         <span className={styles.carreraFila}>
           <span className={styles.carreraNombre}>{siguiente.name}</span>

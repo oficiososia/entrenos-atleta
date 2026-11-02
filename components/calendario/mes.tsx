@@ -221,7 +221,7 @@ function TotalDelMes({ r, mes }: { r: ResumenDeLaSemana; mes: string }) {
   if (plan === 0 && !h) return null;
   const filas = r.filas.filter((f) => f.medida === "duracion" && f.deporte !== "total" && (f.plan || f.hecho));
   return (
-    <section className={styles.total} aria-label={`Total de ${mes}`}>
+    <section className={`vidrio ${styles.total}`} aria-label={`Total de ${mes}`}>
       <p className={styles.totalCifra}>
         <span className={styles.totalNombre}>Total de {mes}</span>
         {h != null ? (

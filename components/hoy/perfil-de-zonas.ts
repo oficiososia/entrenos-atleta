@@ -5,11 +5,10 @@
  * sube con la intensidad. PURO; lo prueba `perfil-de-zonas.test.ts` y lo pinta
  * `perfil-de-zonas-vista.tsx`.
  *
- * NO recorre la estructura por su cuenta: los tramos salen de
- * `flattenStructure` (`lib/workouts/profile.ts`), el mismo aplanado que dibuja
- * `WorkoutProfile` en el calendario y el detalle del día. Así el perfil de Hoy
- * y el de las demás pantallas no pueden contar dos sesiones distintas. Lo que
- * se hereda de allí, tal cual:
+ * Es EL perfil de la app: lo pintan Hoy y el detalle del día
+ * (`<PerfilDeZonas>`). NO recorre la estructura por su cuenta: los tramos
+ * salen de `flattenStructure` (`lib/workouts/profile.ts`). Lo que se hereda de
+ * allí, tal cual:
  *  · el PESO de cada tramo es `duration_s ?? distance_m`: una natación
  *    prescrita en metros se dibuja por metros (no hay tiempo que medir);
  *  · los `repeat` se expanden rep a rep, y un `send_off` deja su descanso
