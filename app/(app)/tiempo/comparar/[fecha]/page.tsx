@@ -9,10 +9,11 @@ import { ATRIBUCION_OPEN_METEO_ENLACE } from "@/lib/meteo/open-meteo";
 import { DIAS_DE_PREVISION, dentroDeLaPrevision, enMadrid } from "@/lib/meteo/prevision-del-dia";
 import { leerMisSitios } from "@/lib/meteo/sitios-queries";
 import { leerComparativa } from "@/lib/meteo/tiempo-del-dia";
-import { Page } from "@/components/layout/layouts";
 import { Pantalla, VOLVER } from "@/components/layout/transiciones";
 import { Icon } from "@/components/ui/icon";
+import { CieloDeFondo } from "@/components/meteo/cielo";
 import { Comparador, type SitioComparable } from "@/components/meteo/comparador";
+import styles from "@/components/meteo/vista-del-tiempo.module.css";
 
 export const metadata: Metadata = { title: "Comparar sitios" };
 
@@ -24,6 +25,9 @@ export const metadata: Metadata = { title: "Comparar sitios" };
  * La primera tabla se pinta aquí, con los primeros sitios guardados (hasta
  * `MAX_COMPARADOS`); lo demás lo cambia el `Comparador` en el cliente. En la
  * URL solo va el día (hoy..hoy+6; fuera, a hoy); los sitios, nunca.
+ *
+ * Con el estilo de «El tiempo» (encargo 6, 2-nov-2026): sobre un cielo de día
+ * despejado (son varios sitios: no hay UN cielo que pintar).
  */
 export default async function CompararPage({ params }: { params: Promise<{ fecha: string }> }) {
   const { fecha } = await params;
@@ -38,18 +42,14 @@ export default async function CompararPage({ params }: { params: Promise<{ fecha
 
   return (
     <Pantalla>
-      <Page>
-        <Link
-          href={`/tiempo/${fecha}`}
-          transitionTypes={VOLVER}
-          className="-mt-3 -ml-2 mb-1 inline-flex min-h-11 items-center gap-0.5 rounded-[var(--radius-md)] pr-3 pl-1 text-[length:var(--fs-4)] font-medium text-[color:var(--color-fg-muted)] pulsable hover:text-[color:var(--color-fg)]"
-        >
-          <Icon name="atras" className="size-5" aria-hidden />
-          El tiempo
-        </Link>
-        <h1 className="mb-4 text-[length:var(--fs-8)] leading-tight font-bold tracking-[-0.025em] text-[color:var(--color-fg)]">
-          Comparar sitios
-        </h1>
+      <CieloDeFondo cielo={{ estado: "despejado", momento: "dia" }}>
+        <div className={styles.barra}>
+          <Link href={`/tiempo/${fecha}`} transitionTypes={VOLVER} className={`pulsable ${styles.volver}`}>
+            <Icon name="atras" className="size-5" aria-hidden />
+            El tiempo
+          </Link>
+        </div>
+        <h1 className={styles.compararTitulo}>Comparar sitios</h1>
         <Comparador
           guardados={guardados}
           fechas={Array.from({ length: DIAS_DE_PREVISION }, (_, i) => sumarDias(hoy, i))}
@@ -58,7 +58,7 @@ export default async function CompararPage({ params }: { params: Promise<{ fecha
           inicial={inicial}
           atribucion={ATRIBUCION_OPEN_METEO_ENLACE}
         />
-      </Page>
+      </CieloDeFondo>
     </Pantalla>
   );
 }

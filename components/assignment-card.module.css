@@ -1,30 +1,106 @@
 /**
- * assignment-card.module.css — el TINTE de la tarjeta de un entreno
- * (`assignment-card.tsx`), del color de su deporte (petición del dueño,
- * 29-oct): el fondo es su `--discipline-*` mezclado con la superficie —al 7 %
- * en claro y al 12 % en oscuro, donde el mismo porcentaje apenas se ve— y el
- * borde, al 25 % sobre el borde de siempre. Sin disciplina, la tarjeta de
- * siempre.
+ * assignment-card.module.css — UNA sesión en el detalle del día
+ * (`assignment-card.tsx`), con la dirección «Amanecer» (2-nov-2026): una pila
+ * de tarjetas de vidrio sobre el cielo del calendario.
  *
- * `light-dark()` y no un `@media`: el tema lo decide `color-scheme`
- * (`globals.css`), que sigue tanto al sistema como al conmutador manual.
+ * Sustituye al tinte por deporte del 29-oct (el fondo del color de su
+ * disciplina): sobre el cielo, el vidrio deja ver el degradado y un tinte
+ * encima lo enturbiaba. El color de la disciplina se queda en su icono y su
+ * nombre, y el de la zona en la raya de cada paso y en el perfil.
+ *
+ * Todo sale de los tokens y las piezas de `app/globals.css` (bloque
+ * «AMANECER»): el vidrio, su relleno (`.relleno-tarjeta`) y el rótulo
+ * (`.rotulo`) son las piezas comunes. Sin colores sueltos.
  */
-.tarjeta[data-disciplina="natacion"] {
-  --tinte: var(--discipline-natacion);
+
+/* ───────────────────────────────────────────────────────────────  La pila */
+.sesion {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
 }
 
-.tarjeta[data-disciplina="ciclismo"] {
-  --tinte: var(--discipline-ciclismo);
+/**
+ * En el iPad en horizontal (y más), dos columnas: a la izquierda el héroe, la
+ * nota, el feedback y el «Hecho»; a la derecha los pasos, que son lo largo.
+ * Así lo que se lee y lo que se pulsa caben a la vez en pantalla.
+ */
+@media (min-width: 1024px) {
+  .sesion {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-auto-flow: row dense;
+    align-items: start;
+    gap: 16px;
+  }
+
+  .sesion > * {
+    grid-column: 1;
+  }
+
+  /* Tantas filas como piezas tiene la columna izquierda (`--filas`, lo
+   * cuenta `assignment-card.tsx`): con más, sus huecos vacíos sumarían aire. */
+  .sesion > .pasos {
+    grid-column: 2;
+    grid-row: 1 / span var(--filas, 3);
+  }
 }
 
-.tarjeta[data-disciplina="carrera"] {
-  --tinte: var(--discipline-carrera);
+/* ───────────────────────────────────────────────────────────  El héroe */
+.heroe {
+  padding: 18px;
 }
 
-.tarjeta[data-disciplina] {
-  border-color: color-mix(in oklab, var(--tinte) 25%, var(--color-border));
-  background: light-dark(
-    color-mix(in oklab, var(--tinte) 7%, var(--color-surface)),
-    color-mix(in oklab, var(--tinte) 12%, var(--color-surface))
-  );
+@media (min-width: 640px) {
+  .heroe {
+    padding: 22px;
+  }
+}
+
+.disciplina {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-3);
+  font-weight: 800;
+}
+
+.titulo {
+  margin-top: 8px;
+  font-size: var(--fs-8);
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  color: var(--color-fg);
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 640px) {
+  .titulo {
+    font-size: var(--fs-display);
+  }
+}
+
+/* Las cifras grandes son `<CifrasClave grande>` (`components/ui/cifra-clave`); aquí, su sitio. */
+.cifras {
+  margin-top: 14px;
+}
+
+/* El perfil de zonas de «Hoy», a la medida del héroe. */
+.perfil {
+  margin-top: 16px;
+}
+
+/* ─────────────────────────────────────────────────  Saltar · reloj */
+.acciones {
+  /* Aquí cae la celebración del «Marcar hecho» de la fila. */
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+
+.acciones:empty {
+  display: none;
 }

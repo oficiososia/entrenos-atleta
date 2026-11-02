@@ -7,6 +7,7 @@ import {
   elegirMensaje,
   haceCuanto,
   inicialesDe,
+  mensajesDeLasSesiones,
   type MensajeDelEntrenador,
   type NotaDelEntrenador,
 } from "./nota-del-entrenador";
@@ -66,4 +67,49 @@ export async function leerNotaDelEntrenador(
     console.error("[leerNotaDelEntrenador]", e);
     return null;
   }
+}
+
+/**
+ * Las notas del entrenador de las sesiones de un día (el detalle,
+ * `app/(app)/calendario/dia/[date]/page.tsx`): solo los mensajes ANCLADOS a
+ * cada sesión (`mensajesDeLasSesiones`). Como la de Hoy, nunca tumba la
+ * pantalla: si algo falla, no hay notas.
+ */
+export async function leerNotasDeLasSesiones(
+  athleteId: string,
+  coachId: string,
+  sesionIds: readonly string[],
+  ahora: Date = new Date(),
+): Promise<Map<string, NotaDelEntrenador>> {
+  const out = new Map<string, NotaDelEntrenador>();
+  if (sesionIds.length === 0) return out;
+  try {
+    const supabase = await createClient();
+    const [mensajes, perfil] = await Promise.all([
+      supabase
+        .from("coach_athlete_messages")
+        .select("body, created_at, assignment_id")
+        .eq("athlete_id", athleteId)
+        .eq("sender_role", "coach")
+        .in("assignment_id", [...sesionIds])
+        .order("created_at", { ascending: false })
+        .limit(50),
+      coachId
+        ? supabase.from("profiles").select("display_name").eq("id", coachId).maybeSingle()
+        : Promise.resolve({ data: null, error: null }),
+    ]);
+    if (mensajes.error) {
+      console.error("[leerNotasDeLasSesiones] mensajes", mensajes.error);
+      return out;
+    }
+    if (perfil.error) console.error("[leerNotasDeLasSesiones] nombre", perfil.error);
+    const nombre = (perfil.data?.display_name as string | null | undefined)?.trim() || "Tu entrenador";
+    const iniciales = perfil.data?.display_name ? inicialesDe(nombre) : "";
+    for (const [id, m] of mensajesDeLasSesiones((mensajes.data ?? []) as MensajeDelEntrenador[], sesionIds)) {
+      out.set(id, { nombre, iniciales, texto: m.body.trim(), cuando: haceCuanto(m.created_at, ahora) });
+    }
+  } catch (e) {
+    console.error("[leerNotasDeLasSesiones]", e);
+  }
+  return out;
 }

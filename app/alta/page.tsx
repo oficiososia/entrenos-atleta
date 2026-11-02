@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 
+import { MarcoDeEntrada, TarjetaDeEntrada, TituloDeEntrada } from "@/components/entrada/marco-de-entrada";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
 import { irAlCodigo } from "./actions";
-import { MarcoDelAlta } from "./marco";
 
 /**
  * `/alta` — para quien tiene el CÓDIGO y no el enlace: lo teclea y va a
@@ -15,26 +15,28 @@ export const metadata: Metadata = { title: "Alta", robots: { index: false, follo
 
 export default function AltaPage() {
   return (
-    <MarcoDelAlta>
-      <form action={irAlCodigo} className="flex flex-col gap-4 pt-8">
-        <h1 className="text-2xl font-bold tracking-tight">Alta</h1>
-        <label className="flex flex-col gap-1 text-sm font-medium">
-          Código
-          <Input
-            name="codigo"
-            required
-            autoComplete="off"
-            autoCapitalize="none"
-            spellCheck={false}
-            inputMode="text"
-            maxLength={40}
-            className="font-mono tracking-widest"
-          />
-        </label>
-        <Button type="submit" variant="brand" size="lg" formAware>
-          Seguir
-        </Button>
-      </form>
-    </MarcoDelAlta>
+    <MarcoDeEntrada>
+      <TituloDeEntrada titulo="Alta" />
+      <TarjetaDeEntrada>
+        <form action={irAlCodigo} className="flex flex-col gap-5">
+          <label className="flex flex-col gap-1.5">
+            <span className="text-[length:var(--fs-4)] font-semibold">Código</span>
+            <Input
+              name="codigo"
+              required
+              autoComplete="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              inputMode="text"
+              maxLength={40}
+              className="font-mono tracking-widest"
+            />
+          </label>
+          <Button type="submit" variant="oro" size="lg" formAware className="w-full">
+            Seguir
+          </Button>
+        </form>
+      </TarjetaDeEntrada>
+    </MarcoDeEntrada>
   );
 }

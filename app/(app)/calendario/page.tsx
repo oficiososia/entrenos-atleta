@@ -14,13 +14,16 @@ import {
 } from "@/lib/athlete/calendar";
 import { fetchNextScheduledDate } from "@/lib/athlete/queries";
 import {
+  cumplidoPorDeporte,
   resumenDeLaSemana,
+  semanaIso,
   type LecturaDeForma,
   type PuntoDeForma,
 } from "@/lib/athlete/semana-del-calendario";
 import {
   diasDeLaSemana,
   hrefMes,
+  lunesDe,
   hrefSemana,
   mesDeLaSemana,
   semanaDelMes,
@@ -47,6 +50,7 @@ import {
   Pantalla,
 } from "@/components/layout/transiciones";
 import { DeslizarPeriodo } from "@/components/calendario/deslizar-periodo";
+import { Cielo } from "@/components/layout/cielo";
 import { EntradaEscalonada } from "@/components/layout/entrada-escalonada";
 
 /**
@@ -248,7 +252,7 @@ function Flechas({
       <Link
         href={anterior.href}
         transitionTypes={PERIODO_ANTERIOR}
-        className={`pulsable ${styles.navBtn}`}
+        className={`pulsable vidrio-pastilla ${styles.navBtn}`}
         aria-label={anterior.label}
       >
         <ChevronLeft className="size-5" aria-hidden />
@@ -256,7 +260,7 @@ function Flechas({
       <Link
         href={siguiente.href}
         transitionTypes={PERIODO_SIGUIENTE}
-        className={`pulsable ${styles.navBtn}`}
+        className={`pulsable vidrio-pastilla ${styles.navBtn}`}
         aria-label={siguiente.label}
       >
         <ChevronRight className="size-5" aria-hidden />
@@ -269,16 +273,33 @@ async function PantallaSemana({ lunes, todayIso }: { lunes: string; todayIso: st
   const dias = diasDeLaSemana(lunes);
   const domingo = dias[6];
   const mes = mesDeLaSemana(lunes);
+  const anterior = sumarDias(lunes, -7);
+  const siguiente = sumarDias(lunes, 7);
+  const lunesDeHoy = lunesDe(todayIso);
+  const enCurso = lunes === lunesDeHoy;
+  // En la semana en curso se lee también la anterior, en la MISMA consulta,
+  // para «La semana pasada».
+  const desde = enCurso ? anterior : lunes;
   // El tiempo, en paralelo con la semana: Open-Meteo no frena el calendario y
   // su fallo no lo rompe (`leerTiempoDeLaSemana` nunca lanza).
   const [{ data, failure, forma }, tiempo] = await Promise.all([
-    leerRango(Number(lunes.slice(0, 4)), Number(lunes.slice(5, 7)), { first: lunes, last: domingo }, todayIso),
+    leerRango(Number(lunes.slice(0, 4)), Number(lunes.slice(5, 7)), { first: desde, last: domingo }, todayIso),
     leerTiempoDeLaSemana(dias),
   ]);
   const resumen = data ? resumenDeLaSemana(dias, data.days, todayIso, forma) : null;
-  const anterior = sumarDias(lunes, -7);
-  const siguiente = sumarDias(lunes, 7);
+  const semanaPasada =
+    data && enCurso
+      ? cumplidoPorDeporte(resumenDeLaSemana(diasDeLaSemana(anterior), data.days, todayIso, forma))
+      : null;
   const otroAno = mes.year !== Number(todayIso.slice(0, 4));
+  // El titular: la semana por su nombre si es la de hoy o una de al lado;
+  // si no, su número (y el rango arriba, sin repetirlo).
+  const titular =
+    enCurso ? "Tu semana"
+    : anterior === lunesDeHoy ? "La semana que viene"
+    : siguiente === lunesDeHoy ? "La semana pasada"
+    : null;
+  const rango = `${rangoCorto(lunes, domingo)}${otroAno ? ` de ${mes.year}` : ""}`;
 
   return (
     <>
@@ -288,11 +309,10 @@ async function PantallaSemana({ lunes, todayIso }: { lunes: string; todayIso: st
             cambio de vista también se funde en vez de saltar. */}
         <CambioDeContenido clave={`semana-${lunes}`} nombre="periodo-titulo">
           <div className={styles.headText}>
-            <h1 className={styles.h1}>Semana {resumen?.numero ?? ""}</h1>
-            <p className={styles.rango}>
-              {rangoCorto(lunes, domingo)}
-              {otroAno ? ` de ${mes.year}` : ""}
+            <p className={styles.antetitulo}>
+              {titular ? `Semana ${resumen?.numero ?? semanaIso(lunes)} · ${rango}` : rango}
             </p>
+            <h1 className={styles.h1}>{titular ?? `Semana ${resumen?.numero ?? semanaIso(lunes)}`}</h1>
           </div>
         </CambioDeContenido>
         <Flechas
@@ -317,6 +337,7 @@ async function PantallaSemana({ lunes, todayIso }: { lunes: string; todayIso: st
                 days={data.days}
                 todayIso={todayIso}
                 resumen={resumen}
+                semanaPasada={semanaPasada}
                 tiempo={tiempo.estado === "ok" ? tiempo.porDia : undefined}
               />
               <PieDelTiempoDeLaSemana t={tiempo} />
@@ -357,10 +378,9 @@ async function PantallaMes({
       <header className={styles.head}>
         <CambioDeContenido clave={`mes-${monthPrefix}`} nombre="periodo-titulo">
           <div className={styles.headText}>
-            {/* «Octubre 2026»: con mayúscula y de un solo color. */}
-            <h1 className={styles.h1}>
-              {mayuscula(MONTH_NAMES[month - 1])} {year}
-            </h1>
+            {/* El año arriba y el mes de titular, con mayúscula. */}
+            <p className={styles.antetitulo}>{year}</p>
+            <h1 className={styles.h1}>{mayuscula(MONTH_NAMES[month - 1])}</h1>
           </div>
         </CambioDeContenido>
         <Flechas
@@ -421,15 +441,17 @@ export default async function CalendarPage({
        columna flex y su relleno de móvil, clavado en la media query del final
        de su fichero. */
     <Pantalla entrada="escalonada">
-      <Page className={styles.screen}>
-        <EntradaEscalonada className="contents">
-          {vista.vista === "semana" ? (
-            <PantallaSemana lunes={vista.lunes} todayIso={todayIso} />
-          ) : (
-            <PantallaMes year={vista.year} month={vista.month} todayIso={todayIso} />
-          )}
-        </EntradaEscalonada>
-      </Page>
+      <Cielo>
+        <Page className={styles.screen}>
+          <EntradaEscalonada className="contents">
+            {vista.vista === "semana" ? (
+              <PantallaSemana lunes={vista.lunes} todayIso={todayIso} />
+            ) : (
+              <PantallaMes year={vista.year} month={vista.month} todayIso={todayIso} />
+            )}
+          </EntradaEscalonada>
+        </Page>
+      </Cielo>
     </Pantalla>
   );
 }

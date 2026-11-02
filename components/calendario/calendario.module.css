@@ -1,6 +1,7 @@
 /**
- * Pantalla «Calendario» — port de la pantalla `cal` del diseño
- * (`diseno/AtletaAppFull.dc.html`, variante `agenda`).
+ * Pantalla «Calendario» — con la dirección Amanecer (2-nov-2026, tercera
+ * pantalla de `diseno/amanecer-bocetos.html`): el cielo arriba, la cabecera
+ * encima en `--cielo-tx` con el titular en display, y las tarjetas de vidrio.
  *
  * Las tres reglas de la casa, iguales que en `hoy.module.css`:
  *  1. Ningún tamaño de letra fuera de la rampa `--fs-1..--fs-8`.
@@ -50,14 +51,16 @@
 }
 
 /* ─────────────────────────────────────────────────────────────  Cabecera */
-/* «Semana 44» (28/700) y su rango (15, fg-subtle) a la izquierda; las flechas
- * a la derecha; debajo, el control Semana / Mes. */
+/* Sobre el cielo: «Semana 45 · 2–8 nov» (antetítulo) y el titular en display
+ * a la izquierda; las flechas de vidrio a la derecha; debajo, el control
+ * Semana / Mes. Todo en `--cielo-tx`. */
 .head {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
   gap: 10px;
-  padding: 4px 4px 14px;
+  padding: 8px 4px 16px;
+  color: var(--cielo-tx);
 }
 
 .headText {
@@ -67,18 +70,25 @@
   min-width: 0;
 }
 
-.h1 {
+.antetitulo {
   margin: 0;
-  font-size: var(--fs-8);
+  font-size: var(--fs-4-5);
   font-weight: 700;
-  line-height: 1.15;
-  letter-spacing: -0.025em;
+  opacity: 0.8;
 }
 
-.rango {
+.h1 {
   margin: 0;
-  font-size: var(--fs-4-5); /* handoff: rango 15 fg-subtle, medio escalón de la rampa */
-  color: var(--color-fg-subtle);
+  font-size: var(--fs-display);
+  font-weight: 900;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+
+@media (min-width: 640px) {
+  .h1 {
+    font-size: var(--fs-display-xl);
+  }
 }
 
 /*
@@ -88,17 +98,17 @@
  * vista Mes mide lo mismo, para que no cambie de tamaño al pasar de una a otra.
  */
 .selectorVista {
-  margin: 0 0 16px;
+  margin: 0 0 14px;
 }
 
-@media (min-width: 640px) and (max-width: 1023.98px) {
+@media (min-width: 640px) and (max-width: 1199.98px) {
   .selectorVista {
     width: 100%;
     max-width: 20rem;
   }
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 1200px) {
   .selectorVista {
     width: min(var(--col-lista), 100% - var(--col-volumen) - var(--col-hueco));
   }
@@ -107,7 +117,7 @@
 /**
  * Las flechas (semana o mes anterior / siguiente): enlaces reales —navegación
  * de verdad, con teclado, con menú contextual y sin depender de JS— de
- * `--touch` (44px), con el radio de botón (8) y el borde de la casa.
+ * `--touch` (44px), en pastilla de vidrio (`.vidrio-pastilla`) sobre el cielo.
  */
 .monthNav {
   display: flex;
@@ -123,18 +133,8 @@
   width: var(--touch);
   height: var(--touch);
   flex-shrink: 0;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
-  color: var(--color-fg);
   text-decoration: none;
   cursor: pointer;
-}
-
-@media (hover: hover) {
-  .navBtn:hover {
-    background: var(--color-bg);
-  }
 }
 
 /**
@@ -167,9 +167,7 @@
   align-items: center;
   gap: 8px;
   padding: 28px 20px;
-  border: 1px solid color-mix(in srgb, var(--color-danger) 45%, transparent);
-  border-radius: var(--radius-xl);
-  background: var(--color-surface);
+  border-color: color-mix(in srgb, var(--color-danger) 45%, transparent);
   text-align: center;
 }
 
@@ -259,7 +257,7 @@
 /**
  * `<Page>` mete un relleno de `24px 16px` que el calendario nunca tuvo —pinta
  * `12px 12px 8px`—; por debajo de 640 se vuelve a poner el de siempre. La
- * maqueta de las semanas (tarjeta en móvil, fila desde 1024) vive en
+ * maqueta de las semanas (tarjeta en móvil, dos columnas desde 1200) vive en
  * `semanas.module.css`.
  */
 @media (max-width: 639.98px) {

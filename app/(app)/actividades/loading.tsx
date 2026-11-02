@@ -1,54 +1,47 @@
 import { Page } from "@/components/layout/layouts";
-import { CardSkeleton, Skeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Pantalla } from "@/components/layout/transiciones";
+import { Cielo } from "@/components/layout/cielo";
+
+import s from "@/components/actividades/pantalla.module.css";
 
 /**
- * Silueta de /actividades.
- *
- * NO ES PARTE DE LOS 5 FALLOS DEL ENCARGO — es una inconsistencia que salta a
- * la vista al arreglarlos: este esqueleto seguía en el `mx-auto w-full
- * max-w-3xl px-4 py-6` de ANTES del rediseño, mientras que `page.tsx`
- * ya pinta con `<Page>` (tope de 1440px). Es EXACTAMENTE el fallo que la
- * propia auditoría documentó en `HALLAZGOS.md` §6 para el esqueleto global
- * (`app/(app)/loading.tsx`) y que `analitica/loading.tsx` ya corrigió: si el
- * esqueleto y la página no comparten la MISMA medida, el contenido da un
- * salto al llegar el dato — allí medían 96px de brinco; aquí, a 1440px de
- * ventana, el salto habría sido de 768px a 1376px de golpe.
- *
- * La silueta reproduce la forma REAL de la página (ver `page.tsx`): el
- * título, «Esta semana», la tarjeta de la curva PMC (las dos con el mismo
- * tope de 760px que la real, para que tampoco AHÍ salte nada al cargar) y la
- * lista de actividades.
+ * Silueta de /actividades: el MISMO cielo, la misma medida (`<Page>`) y el
+ * mismo título que la página (`page.tsx`), para que nada salte al llegar el
+ * dato; debajo, en la misma columna (la de la PMC), los huecos de «Esta
+ * semana» y «Carga», los filtros y tres fichas.
  */
 export default function Loading() {
   return (
     <Pantalla>
-      <Page>
-        <Skeleton className="mb-6 h-8 w-32" />
-
-        {/* «Esta semana», con la medida de la PMC. */}
-        <Skeleton className="mb-6 h-40 w-full max-w-[calc(var(--layout-chart-max)+40px)] rounded-xl" />
-
-        {/* Curva PMC — mismo tope que la tarjeta real (`--layout-chart-max` +
-            el relleno de `CardContent`), para que el esqueleto no prometa una
-            tarjeta más ancha de la que va a llegar. */}
-        <Skeleton className="mb-3 h-4 w-48" />
-        <Skeleton className="mb-6 h-56 w-full max-w-[calc(var(--layout-chart-max)+40px)] rounded-xl" />
-
-        {/* Filtro por deporte + lista de actividades */}
-        <Skeleton className="mb-3 h-4 w-40" />
-        <div className="mb-4 flex gap-2">
-          <Skeleton className="h-9 w-20 rounded-full" />
-          <Skeleton className="h-9 w-24 rounded-full" />
-          <Skeleton className="h-9 w-24 rounded-full" />
-          <Skeleton className="h-9 w-24 rounded-full" />
-        </div>
-        <div className="flex flex-col gap-3">
-          <CardSkeleton rows={2} />
-          <CardSkeleton rows={2} />
-          <CardSkeleton rows={2} />
-        </div>
-      </Page>
+      <Cielo>
+        <Page>
+          <div className="flex max-w-[calc(var(--layout-chart-max)+40px)] flex-col gap-6">
+            <header className={s.cabecera}>
+              <h1 className={s.titular}>Actividades</h1>
+            </header>
+            <Skeleton className="h-52 w-full rounded-[var(--radius-tarjeta)]" />
+            <Skeleton className="h-72 w-full rounded-[var(--radius-tarjeta)]" />
+            <div>
+              <Skeleton className="mb-3 h-3 w-40" />
+              <div className="mb-5 flex gap-2">
+                <Skeleton className="h-11 w-20 rounded-full" />
+                <Skeleton className="h-11 w-24 rounded-full" />
+                <Skeleton className="h-11 w-24 rounded-full" />
+                <Skeleton className="h-11 w-24 rounded-full" />
+              </div>
+              <div className="flex flex-col gap-3">
+                <Skeleton className="h-36 w-full rounded-[var(--radius-tarjeta)]" />
+                <Skeleton className="h-36 w-full rounded-[var(--radius-tarjeta)]" />
+                <Skeleton className="h-36 w-full rounded-[var(--radius-tarjeta)]" />
+              </div>
+            </div>
+          </div>
+          <span className="sr-only" role="status">
+            Cargando tus actividades…
+          </span>
+        </Page>
+      </Cielo>
     </Pantalla>
   );
 }

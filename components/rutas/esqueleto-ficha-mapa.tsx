@@ -28,10 +28,8 @@ export function EsqueletoFichaMapa() {
   return (
     <div
       aria-hidden
-      className={cn(
-        "overflow-hidden rounded-xl border border-[color:var(--color-border)]",
-        "bg-[color:var(--color-surface)] shadow-sm",
-      )}
+      // La misma tarjeta de vidrio que las fichas reales (Amanecer).
+      className="vidrio overflow-hidden"
     >
       {/* `rounded-none`: las esquinas las redondea la tarjeta con su
           `overflow-hidden`, igual que hace con el mapa de verdad. */}

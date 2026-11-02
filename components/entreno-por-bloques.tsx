@@ -13,7 +13,9 @@
  *                   palabras sueltas (sin cajitas)
  *
  * Los grupos («2x …») van sangrados y las secciones («-----») con un
- * separador fino.
+ * separador fino. Cada serie lleva a su izquierda una RAYA del color de su
+ * zona (Amanecer, 2-nov-2026: «La sesión, paso a paso»): la más alta de la
+ * fila, que es la que dice lo que cuesta; sin zona, una raya neutra.
  *
  * La maqueta llega hecha del servidor (`AthleteAssignment.bloques`, que sale de
  * `lib/workouts/entreno-por-bloques.ts`, espejo idéntico del de entrenos-online):
@@ -202,9 +204,22 @@ function Descripcion({ f }: { f: FilaSerie }) {
   );
 }
 
+/** La zona más alta que toca la fila (la suya, la de sus piezas o la de sus alternas). */
+function zonaDeLaRaya(f: FilaSerie): string | null {
+  const piezas = [...f.piezas, ...(f.alternas ?? []).flat()];
+  const zonas = [f.zona, f.zonaHasta, ...piezas.flatMap((p) => [p.zona, p.zonaHasta])].filter(
+    (z): z is string => z != null && /\d/.test(z),
+  );
+  if (zonas.length === 0) return null;
+  const n = (z: string) => parseInt(z.replace(/\D/g, ""), 10);
+  return zonas.reduce((alta, z) => (n(z) > n(alta) ? z : alta));
+}
+
 function FilaDeSerie({ f }: { f: FilaSerie }) {
+  const zona = zonaDeLaRaya(f);
   return (
     <li className={styles.serie}>
+      <span aria-hidden className={styles.raya} style={zona ? { background: zoneColor(zona) } : undefined} />
       <span className={styles.dosis}>
         {f.veces != null ? `${f.veces} × ` : ""}
         {f.dosis ?? ""}

@@ -43,7 +43,9 @@ interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
  * pasaban en oscuro de rebote. Los `--color-*-text` son la variante de
  * texto por estado — oscura en claro, clara en oscuro — calibrada contra
  * AMBAS superficies (medidas y comentario completo junto a su definición
- * en `app/globals.css`).
+ * en `app/globals.css`). Con Amanecer el chip pinta también sobre VIDRIO, que
+ * deja pasar el cielo: éxito e info se recalibraron ahí, en el token, contra
+ * el peor tramo del cielo (2-nov-2026).
  */
 // Chip de ESTADO del handoff de Nexo (`docs/marca/HANDOFF.md`, «Chips»):
 // píldora con el fondo al 12 % del color (el handoff dice 10–14 %), texto

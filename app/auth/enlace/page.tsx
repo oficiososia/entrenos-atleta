@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 
+import { EnlaceDeEntrada } from "@/components/entrada/enlace-de-entrada";
+import { MarcoDeEntrada, TarjetaDeEntrada, TituloDeEntrada } from "@/components/entrada/marco-de-entrada";
 import { Button } from "@/components/ui/button";
 import { leerEnlace } from "@/lib/supabase/enlace-de-correo";
 
-import { MarcoDelAlta } from "../../alta/marco";
 import { entrarConElEnlaceAction } from "./actions";
 
 /**
@@ -15,7 +15,8 @@ import { entrarConElEnlaceAction } from "./actions";
  * el token se gasta AL PULSAR (`./actions.ts`), no al abrir, porque WhatsApp
  * y los escáneres abren el enlace para la vista previa y lo gastarían antes
  * que el atleta (por eso no va a `/auth/confirm`, que verifica al abrir).
- * Luego sigue a `/poner-contrasena`. Fuera de `(auth)` y de `(app)`.
+ * Luego sigue a `/poner-contrasena`. Fuera de `(auth)` y de `(app)`, con el
+ * marco de entrada (cielo, titular y el botón en oro sobre vidrio).
  */
 
 export const metadata: Metadata = {
@@ -32,11 +33,11 @@ export default function EnlaceDeAccesoPage({
   searchParams: Busqueda;
 }) {
   return (
-    <MarcoDelAlta>
-      <Suspense fallback={<div className="pt-10" aria-busy="true" />}>
+    <MarcoDeEntrada>
+      <Suspense fallback={<div aria-busy="true" />}>
         <Contenido searchParams={searchParams} />
       </Suspense>
-    </MarcoDelAlta>
+    </MarcoDeEntrada>
   );
 }
 
@@ -51,39 +52,30 @@ async function Contenido({ searchParams }: { searchParams: Busqueda }) {
 
   if (enlace.forma !== "token_hash") {
     return (
-      <div className="flex flex-col gap-4 pt-8">
-        <h1 className="text-2xl font-bold tracking-tight">
-          Este enlace no vale.
-        </h1>
-        <p className="text-[color:var(--color-fg-muted)]">
-          Pídele otro a tu entrenador.
-        </p>
-        <Link
-          href="/login"
-          className="inline-flex h-11 items-center justify-center rounded-md border border-[color:var(--color-border)] px-6 text-base font-medium pulsable"
-        >
-          Ya tengo contraseña
-        </Link>
-      </div>
+      <>
+        <TituloDeEntrada titulo="Este enlace no vale." />
+        <TarjetaDeEntrada>
+          <p className="text-[length:var(--fs-5)] text-[color:var(--color-fg-muted)]">Pídele otro a tu entrenador.</p>
+          <EnlaceDeEntrada href="/login" variante="outline">
+            Ya tengo contraseña
+          </EnlaceDeEntrada>
+        </TarjetaDeEntrada>
+      </>
     );
   }
 
   return (
-    <form action={entrarConElEnlaceAction} className="flex flex-col gap-5 pt-8">
-      <h1 className="text-2xl font-bold tracking-tight">
-        Tu acceso a Nexo
-      </h1>
-      <input type="hidden" name="token_hash" value={enlace.tokenHash} />
-      <input type="hidden" name="type" value={enlace.tipo} />
-      <Button
-        type="submit"
-        variant="brand"
-        size="lg"
-        formAware
-        className="w-full"
-      >
-        Poner mi contraseña
-      </Button>
-    </form>
+    <>
+      <TituloDeEntrada titulo="Tu acceso a Nexo" />
+      <TarjetaDeEntrada>
+        <form action={entrarConElEnlaceAction}>
+          <input type="hidden" name="token_hash" value={enlace.tokenHash} />
+          <input type="hidden" name="type" value={enlace.tipo} />
+          <Button type="submit" variant="oro" size="lg" formAware className="w-full">
+            Poner mi contraseña
+          </Button>
+        </form>
+      </TarjetaDeEntrada>
+    </>
   );
 }

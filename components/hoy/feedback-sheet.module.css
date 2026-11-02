@@ -1,0 +1,223 @@
+/**
+ * feedback-sheet.module.css — el formulario «Cómo fue el entreno»
+ * (`feedback-sheet.tsx`), en la hoja de «Hoy» y en línea en el detalle del
+ * día. Vivía dentro de `hoy.module.css`; tiene su fichero desde que lo usan
+ * dos pantallas (Amanecer, 2-nov-2026).
+ *
+ * Amanecer: el valor elegido (esfuerzo, dolor y sensación) se rellena de `--oro`
+ * con su tinta `--oro-tx`, y los huecos son un velo de tinta sobre el vidrio
+ * (no una superficie opaca, que sobre el cielo se leería como un parche).
+ * Sin colores sueltos: todo sale de los tokens de `app/globals.css`.
+ */
+
+/* En línea: el hueco con el rótulo de la tarjeta que lo contiene. */
+.enLinea {
+  margin-top: 12px;
+}
+
+.sheetHead {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.sheetTitle {
+  display: block;
+  font-size: var(--fs-5);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.sheetWhen {
+  display: block;
+  font-size: var(--fs-2);
+  color: var(--color-fg-subtle);
+}
+
+.fieldLabel {
+  display: block;
+  margin-bottom: 8px;
+  font-size: var(--fs-4);
+  font-weight: 700;
+  color: var(--color-fg);
+}
+
+/* La escala del esfuerzo es `<EscalaDeDiez>` (`components/ui/`); aquí, su
+ * hueco con la pista de debajo. */
+.rpeGrid {
+  margin-bottom: 6px;
+}
+
+.rpeHint {
+  display: block;
+  margin-bottom: 16px;
+  font-size: var(--fs-2);
+  color: var(--color-fg-muted);
+}
+
+.feelings {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.feelingCell {
+  display: contents;
+}
+
+/* El input se oculta pero sigue siendo enfocable (el anillo, en su etiqueta). */
+.feelingInput {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.feeling {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 60px;
+  padding: 0;
+  border-radius: 14px;
+  background: color-mix(in oklab, var(--color-fg) 7%, transparent);
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.feelingInput:checked + .feeling {
+  background: var(--oro);
+}
+
+.feelingInput:focus-visible + .feeling {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* El icono de la sensación (`icono-de-sensacion.tsx`). */
+.feelingEmoji {
+  width: 24px;
+  height: 24px;
+  color: var(--color-fg-muted);
+}
+
+.feelingLabel {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-1);
+  font-weight: 700;
+  color: var(--color-fg-muted);
+}
+
+.feelingInput:checked + .feeling .feelingLabel,
+.feelingInput:checked + .feeling .feelingEmoji {
+  color: var(--oro-tx);
+}
+
+/**
+ * iOS Safari hace zoom al enfocar cualquier campo por debajo de 16px y el
+ * salto te saca de la hoja: va a `--fs-5`, que vale 16 exactos.
+ */
+.note {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 72px;
+  margin-bottom: 16px;
+  padding: 11px 13px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-fg);
+  font-family: inherit;
+  font-size: var(--fs-5);
+  line-height: 1.45;
+  resize: none;
+}
+
+.note::placeholder {
+  color: var(--color-fg-subtle);
+}
+
+/* Foco de CAMPO del handoff: borde en tinta y halo de latón, en lugar del
+ * anillo de los controles (un campo ya tiene borde que marcar). */
+.note:focus-visible {
+  outline: none;
+  border-color: var(--color-fg);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-laton) 35%, transparent);
+}
+
+/**
+ * El error de `saveAssignmentFeedback` SE PINTA. La action ya devuelve
+ * `{ok:false, error}`; tragárselo aquí sería repetir el fallo mudo que costó
+ * el commit aa9be89.
+ */
+.formError {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--color-danger) 45%, transparent);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--color-danger) 8%, transparent);
+  font-size: var(--fs-3);
+  line-height: 1.4;
+  color: var(--color-danger-text);
+}
+
+.sheetActions {
+  display: flex;
+  gap: 9px;
+}
+
+.sheetCancel {
+  min-height: 50px;
+  min-width: var(--touch);
+  padding: 0 20px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-fg-muted);
+  font-family: inherit;
+  font-size: var(--fs-5);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* «Guardar» es el gesto principal de la hoja: en oro (`.boton-oro`, la pieza
+ * común de `app/globals.css`), como «Hecho». En línea va a la derecha y a su
+ * ancho. */
+.sheetSave {
+  flex: 1;
+  min-height: 50px;
+  border-radius: var(--radius-lg);
+  font-family: inherit;
+  font-size: var(--fs-5);
+  cursor: pointer;
+}
+
+.enLinea .sheetActions {
+  justify-content: flex-end;
+}
+
+.enLinea .sheetSave {
+  flex: 0 0 auto;
+  min-height: var(--touch);
+  padding: 0 22px;
+}
+
+.sheetSave:disabled {
+  cursor: progress;
+}

@@ -32,6 +32,8 @@ import { comprobarMiReloj } from "@/lib/intervals-icu/reloj-del-atleta-actions";
 import { avisoDeEmparejar, type AvisoEmparejar } from "@/lib/intervals-icu/emparejar-con-entrenador";
 import { emparejarConMiEntrenador } from "@/lib/intervals-icu/emparejar-con-entrenador-actions";
 
+import { CLASE_ROTULO } from "@/components/cuenta/lista-de-ajustes";
+
 import styles from "./asistente.module.css";
 import { TutorialDelPaso } from "./tutorial";
 
@@ -70,6 +72,14 @@ import { TutorialDelPaso } from "./tutorial";
 
 /** iPad táctil (≥1024px, sin hover): el `sm` del botón baja a 32px en `lg:`; aquí no. */
 const DIANA = "lg:h-11 lg:min-w-11 lg:text-sm";
+
+/**
+ * Los dos botones grandes de cada paso. El principal es LA acción principal en
+ * oro (`<Button variant="oro" size="lg">`, por su clase); el secundario,
+ * perfilado con la misma píldora (`size: "grande"`) para que la pareja case.
+ */
+const PRINCIPAL = buttonClassName({ variant: "oro", size: "lg" });
+const SECUNDARIO = buttonClassName({ variant: "outline", size: "grande" });
 
 const CLAVE = (athleteId: string) => `integraciones:v1:${athleteId}`;
 
@@ -136,7 +146,7 @@ export function AsistenteIntegraciones(props: AsistenteIntegracionesProps) {
     return (
       <div className="flex flex-col gap-6" aria-busy="true">
         {props.avisos}
-        <div className="h-72 rounded-2xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)]" />
+        <div className="vidrio h-72" />
       </div>
     );
   }
@@ -261,12 +271,14 @@ function Asistente({
                 aria-current={i === indice ? "step" : undefined}
                 aria-label={`${p.titulo}${p.hecho ? " (hecho)" : ""}`}
                 className={cn(
-                  "flex size-11 cursor-pointer items-center justify-center rounded-full border text-sm font-semibold pulsable",
+                  "flex size-11 cursor-pointer items-center justify-center rounded-full text-[length:var(--fs-4)] font-extrabold pulsable",
+                  // El de ahora, relleno en tinta (como la opción elegida de
+                  // un selector); los demás, pastillas de vidrio sobre el cielo.
                   i === indice
-                    ? "border-[color:var(--color-brand)] bg-[color:var(--color-brand-solid)] text-[color:var(--color-brand-fg)]"
+                    ? "bg-[color:var(--color-brand-solid)] text-[color:var(--color-brand-fg)]"
                     : p.hecho
-                      ? "border-[color:var(--color-success)]/40 bg-[color:var(--color-success)]/10 text-[color:var(--color-success-text)]"
-                      : "border-[color:var(--color-border)] bg-[color:var(--color-surface)] text-[color:var(--color-fg-muted)]",
+                      ? "vidrio-pastilla text-[color:var(--color-success-text)]"
+                      : "vidrio-pastilla text-[color:var(--color-fg-muted)]",
                 )}
               >
                 {p.hecho && i !== indice ? (
@@ -286,10 +298,7 @@ function Asistente({
       <div className="overflow-x-clip">
         <section
           key={paso?.id ?? "listo"}
-          className={cn(
-            "rounded-2xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-5 sm:p-6",
-            styles.paso,
-          )}
+          className={cn("vidrio p-5 sm:p-6", styles.paso)}
           data-dir={dir}
           aria-live="polite"
         >
@@ -329,9 +338,7 @@ function Asistente({
 
       {/* EL ESTADO, una fila por servicio: lo detectado, nunca lo marcado. */}
       <section className="flex flex-col gap-2">
-        <h2 className="text-[length:var(--fs-4)] font-semibold text-[color:var(--color-fg)]">
-          Tus conexiones
-        </h2>
+        <h2 className={CLASE_ROTULO}>Tus conexiones</h2>
         <FilaServicio
           servicio="intervals"
           estado={estados.intervals}
@@ -415,19 +422,15 @@ function PasoActual({
       ? paso.secundario
       : "Ya lo he hecho";
 
+  // Lo principal del paso, en oro (Amanecer): el enlace mientras no lo ha
+  // hecho; si no, «Ya lo he hecho» o «Siguiente». Nunca dos a la vez.
   const enlace = (
     <a
       href={paso.boton.href}
       {...(paso.boton.externo
         ? { target: "_blank", rel: "noopener noreferrer", onClick: onAbrir }
         : {})}
-      className={cn(
-        buttonClassName({
-          variant: tocaConfirmar || paso.hecho ? "outline" : "brand",
-          size: "lg",
-        }),
-        "h-14 w-full text-base",
-      )}
+      className={tocaConfirmar || paso.hecho ? SECUNDARIO : PRINCIPAL}
     >
       {tocaConfirmar ? "Abrir otra vez" : paso.boton.etiqueta}
     </a>
@@ -443,7 +446,7 @@ function PasoActual({
         {nombre}
       </p>
       <div className="flex flex-col gap-2">
-        <h2 className="text-xl font-semibold text-[color:var(--color-fg)]">
+        <h2 className="text-[length:var(--fs-6)] font-extrabold leading-tight tracking-[-0.01em] text-[color:var(--color-fg)]">
           {paso.titulo}
         </h2>
         <p className="text-base text-[color:var(--color-fg-muted)] sm:max-w-[var(--layout-measure-desc)]">
@@ -474,10 +477,7 @@ function PasoActual({
             onClick={onMarcar}
             disabled={comprobando}
             aria-busy={comprobando || undefined}
-            className={cn(
-              buttonClassName({ variant: "brand", size: "lg" }),
-              "h-14 w-full text-base",
-            )}
+            className={PRINCIPAL}
           >
             <Icon name="hecho" className="size-5" aria-hidden />
             {comprobando ? "Comprobando…" : etiquetaConfirmar}
@@ -488,10 +488,7 @@ function PasoActual({
           <button
             type="button"
             onClick={onSiguiente}
-            className={cn(
-              buttonClassName({ variant: "brand", size: "lg" }),
-              "h-14 w-full text-base",
-            )}
+            className={PRINCIPAL}
           >
             Siguiente
           </button>
@@ -556,13 +553,13 @@ function Listo({ onAtras }: { onAtras: () => void }) {
     <div className="flex flex-col items-center gap-3 py-2 text-center">
       <span
         className={cn(
-          "flex size-14 items-center justify-center rounded-full bg-[color:var(--color-success)]/15 text-[color:var(--color-success-text)]",
+          "boton-oro flex size-14 items-center justify-center rounded-full",
           styles.pop,
         )}
       >
         <PartyPopper className="size-7" aria-hidden />
       </span>
-      <h2 className="text-xl font-semibold text-[color:var(--color-fg)]">
+      <h2 className="text-[length:var(--fs-6)] font-extrabold leading-tight tracking-[-0.01em] text-[color:var(--color-fg)]">
         Has terminado los pasos
       </h2>
       <p className="text-base text-[color:var(--color-fg-muted)]">
@@ -599,7 +596,7 @@ function FilaServicio({
 }) {
   const { nombre, Icono, color } = SERVICIO[servicio];
   return (
-    <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-4">
+    <div className="vidrio flex flex-wrap items-center gap-3 p-4">
       <span className="flex shrink-0" style={{ color }}>
         <Icono className="size-5" aria-hidden />
       </span>

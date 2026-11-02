@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { CalendarAssignment, CalendarDay } from "./calendar";
 import {
+  cumplidoPorDeporte,
   horasMinutos,
   resumenDeLaSemana,
   semanaIso,
@@ -160,5 +161,47 @@ describe("resumenDeLaSemana", () => {
     ]);
     const r = resumenDeLaSemana(DIAS, porFecha, "2026-10-01", { estado: "error" });
     expect(fila(r, "total-duracion")?.hecho).toBe("0:00");
+  });
+});
+
+describe("cumplidoPorDeporte (la semana pasada)", () => {
+  it("mide por distancia si la había y por duración si no, con la vara de cada entreno", () => {
+    const d = dias([
+      [
+        "2026-09-28",
+        {
+          assignments: [
+            entreno({
+              id: "n",
+              discipline_code: "natacion",
+              planned: { duration_s: 3000, distance_m: 2000 } as CalendarAssignment["planned"],
+              primary_match: { moving_time_s: 3100, distance_m: 2020 } as CalendarAssignment["primary_match"],
+            }),
+            entreno({
+              id: "c",
+              discipline_code: "carrera",
+              planned: { duration_s: 3600, distance_m: 0 } as CalendarAssignment["planned"],
+              primary_match: { moving_time_s: 2400, distance_m: 6000 } as CalendarAssignment["primary_match"],
+            }),
+            entreno({
+              id: "b",
+              discipline_code: "ciclismo",
+              planned: { duration_s: 3600, distance_m: 0 } as CalendarAssignment["planned"],
+            }),
+          ],
+        },
+      ],
+    ]);
+    const r = resumenDeLaSemana(DIAS, d, "2026-10-10", { estado: "error" });
+    expect(cumplidoPorDeporte(r)).toEqual([
+      { deporte: "natacion", hecho: "2020 m", pct: 101, estado: "ok" },
+      { deporte: "ciclismo", hecho: "0:00 h", pct: 0, estado: "missed" },
+      { deporte: "carrera", hecho: "6 km", pct: 67, estado: "partial" },
+    ]);
+  });
+
+  it("una semana que aún no ha empezado no tiene nada cumplido", () => {
+    const d = dias([["2026-09-28", { assignments: [entreno({ id: "x", planned: { duration_s: 3600 } as CalendarAssignment["planned"] })] }]]);
+    expect(cumplidoPorDeporte(resumenDeLaSemana(DIAS, d, "2026-09-01", { estado: "error" }))).toEqual([]);
   });
 });

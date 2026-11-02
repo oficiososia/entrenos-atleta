@@ -5,6 +5,7 @@ import { z } from "zod";
 
 import { requireAthlete } from "@/lib/auth";
 import { obtenerCondicionEn, redondearCoordenada } from "@/lib/meteo/open-meteo";
+import { posicionDelTiempo } from "@/lib/meteo/posicion-del-tiempo";
 import { calcularWbgt } from "@/lib/meteo/wbgt";
 
 import { evaluarAjusteCalor, type VistaAjusteCalor } from "./ajuste-calor";
@@ -17,14 +18,16 @@ import { evaluarAjusteCalor, type VistaAjusteCalor } from "./ajuste-calor";
  * queda escrito en el propio contrato en vez de en un comentario que alguien
  * puede dejar de leer.
  *
- * Coordenadas SIEMPRE en el cuerpo (nunca query string, por privacidad —
- * URLs acaban en logs y en `Referer`) y redondeadas a 2 decimales por el
- * cliente; se redondean TAMBIÉN aquí con la misma función que usa
- * `open-meteo.ts` internamente — cinturón y tirantes, no cuesta nada.
+ * DE DÓNDE ES EL CALOR (1-nov-2026). Del MISMO sitio que el tiempo de «Hoy»:
+ * `posicionDelTiempo()` — la posición del dispositivo SOLO si el atleta activó
+ * «Usar mi ubicación» en este dispositivo (la deja el vigía, sin diálogo, en
+ * una cookie ya a 2 decimales) y, si no, su sitio PRINCIPAL guardado. Antes el
+ * banner pedía el GPS él solo al montar «Hoy», sin botón y saltándose esa
+ * preferencia: el permiso del navegador saltaba con solo abrir la pantalla.
+ * Ahora el cliente no manda coordenadas ni toca la geolocalización. Sin sitios
+ * guardados no hay tiempo, y tampoco ajuste por calor.
  */
 const Entrada = z.object({
-  lat: z.number().min(-90).max(90),
-  lon: z.number().min(-180).max(180),
   discipline: z.literal("carrera"),
   // Opcional: la mayoria de sesiones se prescriben por TIEMPO y no tienen
   // metros, asi que no hay ritmo objetivo. El aviso se da igual.
@@ -52,14 +55,15 @@ export async function calcularAjusteCalorHoy(
     const parseada = Entrada.safeParse(entrada);
     if (!parseada.success) return null;
 
-    const { lat, lon, discipline, ritmoObjetivoSKm, esContinua } = parseada.data;
+    const { discipline, ritmoObjetivoSKm, esContinua } = parseada.data;
+
+    const posicion = await posicionDelTiempo();
+    if (!posicion) return null;
+    const lat = redondearCoordenada(posicion.lat);
+    const lon = redondearCoordenada(posicion.lon);
 
     const instanteIso = new Date().toISOString();
-    const condicion = await obtenerCondicionEn(
-      redondearCoordenada(lat),
-      redondearCoordenada(lon),
-      instanteIso,
-    );
+    const condicion = await obtenerCondicionEn(lat, lon, instanteIso);
     if (!condicion.ok) {
       console.warn(
         "[hoy.ajusteCalor] no se pudo obtener la condición meteorológica:",

@@ -3,12 +3,12 @@ import { createClient } from "@/lib/supabase/server";
 import { fetchChannelMessages, fetchUnreadCount } from "@/lib/athlete/messages";
 import { markCoachMessagesRead } from "@/app/(app)/coach/actions";
 import { CoachChatView } from "@/components/coach-chat/coach-chat-view";
+import { Cielo } from "@/components/layout/cielo";
 import { Pantalla } from "@/components/layout/transiciones";
 import { SelectorDeVista } from "@/components/grupo-social/selector-de-vista";
 import { leerMiGrupo } from "@/lib/grupo-social/lecturas";
 
 import styles from "@/components/coach-chat/coach-chat.module.css";
-import estilosGrupo from "@/components/grupo-social/grupo.module.css";
 
 /**
  * Obtiene el nombre y las iniciales del entrenador desde `profiles`.
@@ -108,37 +108,35 @@ export default async function CoachPage() {
   if (!messagesResult.ok) {
     return (
       <Pantalla>
-        <div className={styles.fallo}>
-          <p className={styles.falloTitulo}>No se pudo cargar la conversación</p>
-          <p className={styles.falloTexto}>
-            Comprueba tu conexión e inténtalo de nuevo. Si el problema persiste,
-            avisa a tu entrenador.
-          </p>
+        {/* El mismo cielo que la conversación, con el aviso en una tarjeta de
+            vidrio encima (Amanecer). */}
+        <div className={styles.view}>
+          <Cielo alto="corto" />
+          <div className={styles.fallo}>
+            <div className={`vidrio ${styles.falloTarjeta}`}>
+              <p className={styles.falloTitulo}>No se pudo cargar la conversación</p>
+              <p className={styles.falloTexto}>
+                Comprueba tu conexión e inténtalo de nuevo. Si el problema persiste,
+                avisa a tu entrenador.
+              </p>
+            </div>
+          </div>
         </div>
       </Pantalla>
     );
   }
 
-  const chat = (
-    <CoachChatView
-      initialMessages={messagesResult.messages}
-      coachDisplayName={coachInfo.displayName}
-      coachInitials={coachInfo.initials}
-      athleteId={athlete.id}
-    />
-  );
-
-  if (!conGrupo) return <Pantalla>{chat}</Pantalla>;
-
-  // Con grupo: arriba el selector (fuera de <Pantalla>, para que al cambiar de
-  // vista solo se deslice su pastilla) y el chat se lleva EXACTAMENTE el resto
-  // de la altura (`.conChat`): el campo de escribir no puede quedar bajo el pliegue.
+  // Con grupo, el selector Grupo · Entrenador va arriba, sobre el mismo cielo
+  // que la cabecera del chat (Amanecer); sin grupo no hay nada que elegir.
   return (
-    <div className={estilosGrupo.conChat}>
-      <SelectorDeVista vista="entrenador" />
-      <div className={estilosGrupo.chatResto}>
-        <Pantalla>{chat}</Pantalla>
-      </div>
-    </div>
+    <Pantalla>
+      <CoachChatView
+        initialMessages={messagesResult.messages}
+        coachDisplayName={coachInfo.displayName}
+        coachInitials={coachInfo.initials}
+        athleteId={athlete.id}
+        arriba={conGrupo ? <SelectorDeVista vista="entrenador" /> : undefined}
+      />
+    </Pantalla>
   );
 }

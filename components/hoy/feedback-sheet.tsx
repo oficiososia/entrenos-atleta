@@ -3,17 +3,24 @@
 import { useActionState, useEffect, useState } from "react";
 import { IconoDeSensacion } from "@/components/hoy/icono-de-sensacion";
 import { CircleAlert } from "lucide-react";
+import { toast } from "sonner";
 
 import { saveAssignmentFeedback, type AssignmentActionResult } from "@/app/(app)/actions";
 import { CampoDolor } from "@/components/lesiones/campo-dolor";
+import { EscalaDeDiez } from "@/components/ui/escala-de-diez";
 import type { LesionParaElDolor } from "@/lib/lesiones/dolor-del-atleta";
 import type { AthleteFeeling } from "@/lib/athlete/queries";
-import { cn } from "@/lib/utils";
 
-import styles from "./hoy.module.css";
+import styles from "./feedback-sheet.module.css";
 
 /**
- * Hoja «Cómo fue el entreno» — el formulario del diseño, ya conectado.
+ * Hoja «Cómo fue el entreno» — el formulario del diseño, ya conectado. Es el
+ * ÚNICO formulario de feedback de la app: «Hoy» lo abre en una hoja
+ * (`hoy-screen.tsx`) y el detalle del día lo pinta EN LÍNEA, dentro de su
+ * tarjeta «¿Cómo te ha ido?» (`components/assignment-card.tsx`, `enLinea`:
+ * sin cabecera ni «Cancelar», y al guardar avisa con un toast). Sus estilos,
+ * con la dirección «Amanecer» (el valor elegido en oro), en
+ * `feedback-sheet.module.css`.
  *
  * Tres cosas que no se negocian:
  *
@@ -83,73 +90,77 @@ export function FeedbackSheet({
   target,
   dolor,
   lesionesDelDolor,
+  enLinea = false,
   onCancel,
   onSaved,
 }: {
   target: FeedbackTarget;
+  /** En línea dentro de una tarjeta (el detalle del día), no en una hoja. */
+  enLinea?: boolean;
   /** Con lesión abierta, el dolor ya apuntado (o `null`); `undefined` = no se pide. */
   dolor?: number | null;
   /** Con más de una lesión abierta, entre cuáles elige a cuál va el dolor. */
   lesionesDelDolor?: readonly LesionParaElDolor[];
-  onCancel: () => void;
-  /** Solo se llama si la escritura fue BIEN. */
-  onSaved: () => void;
+  /** Solo en la hoja: cerrarla sin guardar. */
+  onCancel?: () => void;
+  /** Solo se llama si la escritura fue BIEN. Sin él (en línea), un toast. */
+  onSaved?: () => void;
 }) {
   const [rpe, setRpe] = useState<number | null>(target.rpe);
   const [feeling, setFeeling] = useState<AthleteFeeling | null>(target.feeling);
   const [state, formAction, pending] = useActionState(submitFeedback, null);
 
   useEffect(() => {
-    if (state?.ok) onSaved();
+    if (!state?.ok) return;
+    if (onSaved) onSaved();
+    else toast.success("Guardado");
   }, [state, onSaved]);
 
+  // Los `id` de los rótulos, únicos por sesión: en el detalle del día puede
+  // haber varias en la misma pantalla.
+  const rpeId = `rpe-${target.id}`;
+  const feelingId = `feeling-${target.id}`;
+  const notaId = `fb-note-${target.id}`;
+
   return (
-    <form action={formAction}>
-      <div className={styles.sheetHead}>
-        <span style={{ minWidth: 0 }}>
-          <span className={styles.sheetTitle}>{target.title}</span>
-          <span className={styles.sheetWhen}>{target.when}</span>
-        </span>
-      </div>
+    <form action={formAction} className={enLinea ? styles.enLinea : undefined}>
+      {!enLinea && (
+        <div className={styles.sheetHead}>
+          <span style={{ minWidth: 0 }}>
+            <span className={styles.sheetTitle}>{target.title}</span>
+            <span className={styles.sheetWhen}>{target.when}</span>
+          </span>
+        </div>
+      )}
 
       <input type="hidden" name="id" value={target.id} />
 
-      <span className={styles.fieldLabel} id="rpe-label">
+      <span className={styles.fieldLabel} id={rpeId}>
         Esfuerzo percibido (RPE)
       </span>
-      <div className={styles.rpeGrid} role="radiogroup" aria-labelledby="rpe-label">
-        {Array.from({ length: 11 }, (_, i) => (
-          <label key={i} className={styles.rpeCell}>
-            <input
-              type="radio"
-              name="rpe"
-              value={i}
-              className={styles.rpeInput}
-              aria-label={`${i} · ${RPE_HINT[i]}`}
-              checked={rpe === i}
-              onChange={() => setRpe(i)}
-            />
-            <span className={`pulsable ${styles.rpe}`} aria-hidden>
-              {i}
-            </span>
-          </label>
-        ))}
-      </div>
+      <EscalaDeDiez
+        name="rpe"
+        etiquetaId={rpeId}
+        nombreDe={(i) => `${i} · ${RPE_HINT[i]}`}
+        valor={rpe}
+        onCambio={setRpe}
+        className={styles.rpeGrid}
+      />
       <span className={styles.rpeHint} aria-live="polite">
         {rpe == null ? "Toca un número del 0 al 10" : `${rpe} · ${RPE_HINT[rpe]}`}
       </span>
 
-      <span className={styles.fieldLabel} id="feeling-label">
-        Cómo te ha ido
+      <span className={styles.fieldLabel} id={feelingId}>
+        Sensaciones
       </span>
-      <div className={styles.feelings} role="radiogroup" aria-labelledby="feeling-label">
+      <div className={styles.feelings} role="radiogroup" aria-labelledby={feelingId}>
         {FEELINGS.map(([code, label]) => (
           <label key={code} className={styles.feelingCell}>
             <input
               type="radio"
               name="feeling"
               value={code}
-              className={cn(styles.rpeInput, styles.feelingInput)}
+              className={styles.feelingInput}
               checked={feeling === code}
               onChange={() => setFeeling(code)}
             />
@@ -163,11 +174,11 @@ export function FeedbackSheet({
 
       {dolor !== undefined && <CampoDolor id={target.id} guardado={dolor} lesiones={lesionesDelDolor} />}
 
-      <label className={styles.fieldLabel} htmlFor="fb-note">
+      <label className={styles.fieldLabel} htmlFor={notaId}>
         Nota para tu entrenador
       </label>
       <textarea
-        id="fb-note"
+        id={notaId}
         name="feedback"
         rows={2}
         defaultValue={target.feedback ?? ""}
@@ -183,10 +194,12 @@ export function FeedbackSheet({
       )}
 
       <div className={styles.sheetActions}>
-        <button type="button" className={`pulsable ${styles.sheetCancel}`} onClick={onCancel}>
-          Cancelar
-        </button>
-        <button type="submit" className={`pulsable ${styles.sheetSave}`} disabled={pending}>
+        {!enLinea && (
+          <button type="button" className={`pulsable ${styles.sheetCancel}`} onClick={onCancel}>
+            Cancelar
+          </button>
+        )}
+        <button type="submit" className={`pulsable boton-oro ${styles.sheetSave}`} disabled={pending} aria-busy={pending || undefined}>
           {pending ? "Guardando…" : "Guardar"}
         </button>
       </div>

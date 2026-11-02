@@ -53,7 +53,8 @@
   fill: var(--color-fg);
 }
 
-/* «Ampliar»: discreto, en la esquina, por encima de las capas de Leaflet. */
+/* «Ampliar»: en la esquina, por encima de las capas de Leaflet; el material
+ * es la pastilla de vidrio común (`.vidrio-pastilla`), 44 de alto. */
 .ampliar {
   position: absolute;
   top: 8px;
@@ -62,14 +63,10 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 32px;
-  padding: 0 12px;
-  border: 1px solid var(--color-border);
-  border-radius: 999px;
-  background: var(--color-surface);
-  color: var(--color-fg);
-  font-size: 12px;
-  font-weight: 500;
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: var(--fs-3);
+  font-weight: 700;
   cursor: pointer;
 }
 

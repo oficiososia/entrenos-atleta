@@ -1,5 +1,6 @@
+import { CabeceraDeAjustes } from "@/components/cuenta/cabecera-de-ajustes";
+import { Cielo } from "@/components/layout/cielo";
 import { Page, Prose } from "@/components/layout/layouts";
-import { VolverAAjustes } from "@/components/layout/volver-a-ajustes";
 import { Pantalla } from "@/components/layout/transiciones";
 import { requireAthlete } from "@/lib/auth";
 import { leerMisSitios } from "@/lib/meteo/sitios-queries";
@@ -21,17 +22,14 @@ export default async function TiempoPage() {
 
   return (
     <Pantalla>
-      <Page>
-        <VolverAAjustes />
-        <header className="mb-8">
-          <h1 className="text-[length:var(--fs-8)] font-bold leading-tight tracking-[-0.025em] text-[color:var(--color-fg)]">
-            Tus sitios para el tiempo
-          </h1>
-        </header>
-        <Prose>
-          <GestorDeSitios sitios={sitios} fallo={fallo} />
-        </Prose>
-      </Page>
+      <Cielo alto="corto">
+        <Page>
+          <CabeceraDeAjustes volver titulo="Tus sitios para el tiempo" />
+          <Prose>
+            <GestorDeSitios sitios={sitios} fallo={fallo} />
+          </Prose>
+        </Page>
+      </Cielo>
     </Pantalla>
   );
 }

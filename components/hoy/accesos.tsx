@@ -12,9 +12,9 @@
  * abre lo suyo —una hoja con el mismo contenido que antes era la tarjeta, o su
  * página—. No se pierde nada: se llega a todo con un toque.
  *
- * Forma (handoff de Nexo, «Botones → Secundario»): superficie, borde 1 px,
- * radio 10, sin sombra, 52 de alto (por encima del suelo táctil de 44). Dos
- * columnas en el móvil; las que quepan de 640 para arriba.
+ * Forma (Amanecer, 2-nov-2026): vidrio, como el resto de tarjetas de «Hoy»,
+ * 56 de alto (por encima del suelo táctil de 44). Dos columnas en el móvil;
+ * las que quepan de 640 para arriba.
  *
  * Los accesos que solo existen a veces (lesión, dónde entrenar, la carga si
  * hay datos) simplemente no se pintan: la rejilla se recoloca sola. «Descargar
@@ -30,7 +30,7 @@ import { cn } from "@/lib/utils";
 import styles from "./hoy.module.css";
 
 /** La clase del botón de acceso, para quien pinta el suyo propio (el reloj). */
-export const CLASE_ACCESO = cn("pulsable pulsable-tarjeta", styles.acceso);
+export const CLASE_ACCESO = cn("pulsable pulsable-tarjeta vidrio", styles.acceso);
 
 /**
  * Acceso a todo el ancho y con el dato entero, sin recortar. Para la lesión:
@@ -88,7 +88,7 @@ type PropsDeAcceso = {
 /** Un acceso que lleva a una página. */
 export function AccesoEnlace({ href, tour, className, ...contenido }: PropsDeAcceso & { href: string }) {
   return (
-    <Link href={href} className={cn("pulsable pulsable-tarjeta", styles.acceso, className)} data-tour={tour}>
+    <Link href={href} className={cn("pulsable pulsable-tarjeta vidrio", styles.acceso, className)} data-tour={tour}>
       <ContenidoDeAcceso {...contenido} />
     </Link>
   );
@@ -112,7 +112,7 @@ export function AccesoConHoja({
     <>
       <button
         type="button"
-        className={cn("pulsable pulsable-tarjeta", styles.acceso, className)}
+        className={cn("pulsable pulsable-tarjeta vidrio", styles.acceso, className)}
         onClick={() => setAbierta(true)}
         aria-haspopup="dialog"
         data-tour={tour}

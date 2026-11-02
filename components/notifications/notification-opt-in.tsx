@@ -4,7 +4,6 @@ import type { ReactNode } from "react";
 import { Icon } from "@/components/ui/icon";
 
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   usePushOptIn,
   type PushOptInStatus as Status,
@@ -17,30 +16,27 @@ import {
  * Solo PINTA: la máquina de estados (soporte, permiso, alta, baja) es
  * `use-push-opt-in.ts`, la misma que usa la franja de la pestaña Coach.
  *
- * El componente es autónomo (renderiza su propia Card): se puede soltar en
- * cualquier página.
+ * El componente es autónomo (renderiza su propia tarjeta, de vidrio desde
+ * Amanecer, 2-nov-2026): se puede soltar en cualquier página.
  */
 
 export function NotificationOptIn() {
   const { status, detail, activar, desactivar } = usePushOptIn();
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Avisos de entrenos y mensajes</CardTitle>
-      </CardHeader>
-
-      <CardContent>
-        <div aria-live="polite" aria-busy={status === "busy" || status === "checking"}>
-          <ActionArea
-            status={status}
-            detail={detail}
-            onActivate={activar}
-            onDeactivate={desactivar}
-          />
-        </div>
-      </CardContent>
-    </Card>
+    <section aria-labelledby="avisos-push" className="vidrio flex flex-col gap-3 p-4 sm:p-5">
+      <h3 id="avisos-push" className="text-[length:var(--fs-4)] font-semibold text-[color:var(--color-fg)]">
+        Avisos de entrenos y mensajes
+      </h3>
+      <div aria-live="polite" aria-busy={status === "busy" || status === "checking"}>
+        <ActionArea
+          status={status}
+          detail={detail}
+          onActivate={activar}
+          onDeactivate={desactivar}
+        />
+      </div>
+    </section>
   );
 }
 

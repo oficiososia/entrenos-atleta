@@ -146,6 +146,57 @@
   color: var(--color-fg-muted);
 }
 
+/* «Grande»: las cifras de un héroe de Amanecer (el boceto, «cifras»). Sin
+ * rayas ni rejilla: una fila que salta de línea, el número en display a 900 y
+ * la etiqueta debajo (el `<dt>` va primero en el DOM; lo baja `order`). */
+.grande .rejilla {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  margin: 0;
+}
+
+.grande .celda {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  border: 0;
+}
+
+.grande .valor {
+  order: 0;
+  margin: 0;
+  font-size: var(--fs-display);
+  font-weight: 900;
+  line-height: 1;
+}
+
+.grande .unidad {
+  margin-inline: 2px 0;
+  font-size: var(--fs-5);
+  font-weight: 700;
+}
+
+.grande .unidadPegada {
+  margin-left: 0;
+}
+
+.grande .etiqueta {
+  order: 1;
+  margin-top: 4px;
+  font-weight: 600;
+  color: var(--color-fg-muted);
+}
+
+.grande .detalle {
+  order: 2;
+}
+
+/* Un valor supuesto (`atenuado`): el número en gris, como su unidad. */
+.atenuado .valor {
+  color: var(--color-fg-muted);
+}
+
 .exito {
   color: var(--color-success-text);
 }

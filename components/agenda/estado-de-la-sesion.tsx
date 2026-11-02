@@ -26,6 +26,7 @@ import {
 } from "@/lib/athlete/marcar-hecho";
 import { haptic } from "@/lib/ui/haptic";
 import { cn } from "@/lib/utils";
+import { useCelebracion } from "@/components/hoy/celebracion";
 
 import styles from "./estado-de-la-sesion.module.css";
 
@@ -385,42 +386,60 @@ export function ChipDeLaSesion(props: RelevoProps) {
 }
 
 /**
- * «Marcar hecho» de la tarjeta del día. Va en DOS sitios y solo se pinta en el
+ * «Marcar hecho» de la tarjeta del día, en ORO (Amanecer, 2-nov-2026: el gesto
+ * principal se rellena de `--oro`). Va en DOS sitios y solo se pinta en el
  * que toca: en la `fila` de acciones cuando es el de siempre, y como `bloque`
  * propio, grande y a todo el ancho, cuando es la sesión de hoy. Si además es
  * la única pendiente de hoy, el bloque se pega abajo en el móvil (`sticky`
- * dentro de la tarjeta, que es hija directa: se queda sobre la barra de
- * pestañas mientras la tarjeta está a la vista y vuelve a su sitio al final,
+ * dentro de la sesión, de la que es hijo directo: se queda sobre la barra de
+ * pestañas mientras la sesión está a la vista y vuelve a su sitio al final,
  * así que no tapa nada ni pide reservar hueco).
+ *
+ * Al confirmarlo el servidor, la celebración media de «Hoy» (el sello y el
+ * confeti dorado, `components/hoy/celebracion.tsx`), una por cada «hecho».
  */
-export function MarcarHechoDeLaTarjeta({ lugar }: { lugar: "bloque" | "fila" }) {
+export function MarcarHechoDeLaTarjeta({
+  lugar,
+  nombre = null,
+}: {
+  lugar: "bloque" | "fila";
+  /** Su nombre de pila, para el sello («¡Bien, Carla!»). */
+  nombre?: string | null;
+}) {
   const sesion = useSesion();
-  if (!sesion.conBoton) return null;
   const grande = sesion.presentacion !== "normal";
-  if (grande !== (lugar === "bloque")) return null;
+  const aqui = sesion.conBoton && grande === (lugar === "bloque");
+  const fiesta = useCelebracion(sesion.recien, nombre, aqui);
+
+  if (!aqui) {
+    // Hecha y asentada, el botón se va, pero el sello sigue en el aire: se
+    // queda en el sitio del botón hasta acabar (sin él, se cortaba a medias).
+    if (!fiesta) return null;
+    return lugar === "bloque" ? (
+      <div className={styles.bloque}>{fiesta}</div>
+    ) : (
+      <span className={styles.conFiesta}>{fiesta}</span>
+    );
+  }
 
   if (!grande) {
     return (
-      <BotonMarcarHecho
-        sesion={sesion}
-        className={buttonClassName({ variant: "brand", size: "sm" })}
-        iconoClassName="size-3.5"
-      />
+      <span className={styles.conFiesta}>
+        <BotonMarcarHecho sesion={sesion} className={buttonClassName({ variant: "oro" })} iconoClassName="size-4" />
+        {fiesta}
+      </span>
     );
   }
 
   const fija = sesion.presentacion === "fija";
   return (
-    <div className={cn("mt-4", fija && "max-lg:sticky max-lg:bottom-3 max-lg:z-10")}>
+    <div className={cn(styles.bloque, fija && "max-lg:sticky max-lg:bottom-3 max-lg:z-10")}>
       <BotonMarcarHecho
         sesion={sesion}
-        className={buttonClassName({
-          variant: "brand",
-          size: "lg",
-          className: cn("h-[54px] w-full", fija && "max-lg:shadow-[0_6px_20px_rgb(18_26_38/0.2)]"),
-        })}
-        iconoClassName="size-[18px]"
+        className={buttonClassName({ variant: "oro", size: "grande" })}
+        iconoClassName="size-5"
       />
+      {fiesta}
     </div>
   );
 }

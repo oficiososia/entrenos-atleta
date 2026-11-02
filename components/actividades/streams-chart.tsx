@@ -1,7 +1,7 @@
 "use client";
 
 import { Activity } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
 import { ENTRA } from "@/lib/ui/entrada-en-pantalla";
@@ -232,6 +232,7 @@ export function StreamsChart({
   overlay,
   discipline,
   markers,
+  pie,
 }: {
   streams: CompactStreams;
   /** Overlay del entreno planificado (TrainingPeaks-style). */
@@ -243,6 +244,11 @@ export function StreamsChart({
    * Solo visual — no interceptan eventos.
    */
   markers?: StreamMarker[];
+  /**
+   * Lo que va al pie, dentro de la misma tarjeta: la cinta de cumplimiento
+   * (`compliance-ribbon.tsx`), que describe el mismo eje de tiempo.
+   */
+  pie?: ReactNode;
 }) {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -462,17 +468,18 @@ export function StreamsChart({
     : null;
 
   return (
-    <section className="rounded-xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-4">
+    // Amanecer: una tarjeta de vidrio (la pieza común `.vidrio`).
+    <section className="vidrio p-4">
       <div className="mb-3 flex items-center justify-between gap-2">
-        <h3 className="flex items-center gap-2 text-sm font-semibold text-[color:var(--color-fg)]">
-          <Activity className="size-4 text-[color:var(--color-fg-muted)]" aria-hidden />
+        <h3 className="flex items-center gap-2 text-[length:var(--fs-2)] font-extrabold tracking-[0.08em] text-[color:var(--color-fg-muted)] uppercase">
+          <Activity className="size-4" aria-hidden />
           Evolución de la actividad
         </h3>
         {overlay && overlay.length > 0 && primaryMetric && (
           <button
             type="button"
             onClick={() => setShowOverlay((v) => !v)}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[color:var(--color-border)] px-2 py-1 text-xs text-[color:var(--color-fg-muted)] pulsable hover:bg-[color:var(--color-surface-2)] hover:text-[color:var(--color-fg)]"
+            className="vidrio-pastilla -my-2 inline-flex min-h-11 items-center gap-1.5 px-3.5 text-[length:var(--fs-3)] font-semibold text-[color:var(--color-fg-muted)] pulsable"
             aria-pressed={showOverlay}
             title="Mostrar / ocultar el entreno planificado"
           >
@@ -881,9 +888,7 @@ export function StreamsChart({
         )}
       </div>
 
-      <p className="mt-2 text-[10px] text-[color:var(--color-fg-muted)]">
-        Cada panel tiene su propia escala. Bucket de muestreo: {streams.bucket_s}s.
-      </p>
+      {pie}
     </section>
   );
 }

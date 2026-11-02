@@ -119,6 +119,39 @@ export function iconoDe(codigo: number | null, deDia: boolean | null): IconoDelT
   return "nubes";
 }
 
+/**
+ * El cielo de un código WMO en palabras, como lo dice una app del tiempo
+ * («Despejado», «Lluvia débil», «Chubascos»…): la cabecera de la vista «El
+ * tiempo». Mismo código que `iconoDe`, con la intensidad que el icono no
+ * dice. `null` sin código.
+ */
+export function palabrasDelCodigo(codigo: number | null): string | null {
+  if (codigo == null) return null;
+  if (codigo === 0) return "Despejado";
+  if (codigo === 1) return "Casi despejado";
+  if (codigo === 2) return "Intervalos de nubes";
+  if (codigo === 3) return "Cubierto";
+  if (codigo === 45 || codigo === 48) return "Niebla";
+  if (codigo === 51) return "Llovizna débil";
+  if (codigo === 53) return "Llovizna";
+  if (codigo === 55) return "Llovizna intensa";
+  if (codigo === 56 || codigo === 57) return "Llovizna helada";
+  if (codigo === 61) return "Lluvia débil";
+  if (codigo === 63) return "Lluvia";
+  if (codigo === 65) return "Lluvia fuerte";
+  if (codigo === 66 || codigo === 67) return "Lluvia helada";
+  if (codigo === 71) return "Nieve débil";
+  if (codigo === 73 || codigo === 77) return "Nieve";
+  if (codigo === 75) return "Nieve fuerte";
+  if (codigo === 80) return "Chubascos débiles";
+  if (codigo === 81) return "Chubascos";
+  if (codigo === 82) return "Chubascos fuertes";
+  if (codigo === 85 || codigo === 86) return "Chubascos de nieve";
+  if (codigo === 95) return "Tormenta";
+  if (codigo >= 96) return "Tormenta con granizo";
+  return "Nubes";
+}
+
 export interface VientoDelDia {
   /** El de la franja más fuerte, km/h. */
   kmh: number;

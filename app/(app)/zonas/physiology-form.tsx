@@ -6,6 +6,7 @@ import { CheckCircle2, AlertCircle, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { inputClassName } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { CLASE_LISTA, CLASE_ROTULO } from "@/components/cuenta/lista-de-ajustes";
 import { saveAthletePhysiology, type SaveResult } from "./actions";
 
 function formatSecondsToMmSs(secs: number | null): string {
@@ -209,9 +210,10 @@ export function PhysiologyForm({
         </div>
       )}
 
-      {/* A todo el ancho en móvil (al alcance del pulgar); a la derecha desde 640. */}
+      {/* A todo el ancho en móvil (al alcance del pulgar); a la derecha desde
+          640. En oro: es el gesto principal de la pantalla (Amanecer). */}
       <div className="flex pt-1 sm:justify-end">
-        <Button type="submit" variant="brand" size="md" formAware className="w-full sm:w-auto">
+        <Button type="submit" variant="oro" size="lg" formAware className="w-full sm:w-auto">
           <Save className="size-4" aria-hidden />
           Guardar
         </Button>
@@ -239,16 +241,12 @@ function resumenGuardado(state: Extract<SaveResult, { ok: true }>): string {
   return `${partes.join(". ")}.`;
 }
 
-/** Un grupo de filas con su rótulo, en una lista con filetes (el patrón de Ajustes). */
+/** Un grupo de filas con su rótulo, en la tarjeta de vidrio de Ajustes (`components/cuenta/lista-de-ajustes.tsx`). */
 function Grupo({ titulo, children }: { titulo: string; children: React.ReactNode }) {
   return (
     <fieldset className="min-w-0">
-      <legend className="mb-2 text-[length:var(--fs-4)] font-semibold text-[color:var(--color-fg)]">
-        {titulo}
-      </legend>
-      <div className="overflow-hidden rounded-xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)] [&>*+*]:border-t [&>*+*]:border-[color:var(--color-border-subtle)]">
-        {children}
-      </div>
+      <legend className={CLASE_ROTULO}>{titulo}</legend>
+      <div className={CLASE_LISTA}>{children}</div>
     </fieldset>
   );
 }
@@ -279,7 +277,7 @@ function FilaDeUmbral({
   return (
     <label className="flex min-h-14 items-center gap-3 px-4 py-2.5">
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="text-[length:var(--fs-4)] font-medium text-[color:var(--color-fg)]">{etiqueta}</span>
+        <span className="text-[length:var(--fs-4)] font-semibold text-[color:var(--color-fg)]">{etiqueta}</span>
         {/* Dos líneas: «La más alta que has visto» son ~150 px y a 360 de
             ventana quedan ~146 al lado del campo; cortada no se entiende. */}
         <span className="line-clamp-2 text-[length:var(--fs-2)] text-[color:var(--color-fg-muted)]">{deporte}</span>

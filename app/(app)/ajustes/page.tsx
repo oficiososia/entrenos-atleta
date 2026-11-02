@@ -1,19 +1,18 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import {
-  Activity,
-  ChevronRight,
-  CloudSun,
-  LogOut,
-  MapPin,
-  Plug,
-  Target,
-} from "lucide-react";
+import { Activity, CloudSun, Download, LogOut, MapPin, Plug, Target, Trash2 } from "lucide-react";
 
 import { logoutAction } from "@/app/(auth)/actions";
-import { Badge } from "@/components/ui/badge";
-import { iconoNexo, type ComponenteIcono } from "@/components/ui/icon";
+import { iconoNexo } from "@/components/ui/icon";
 import { MainAside, Page } from "@/components/layout/layouts";
+import { Cielo } from "@/components/layout/cielo";
+import { CabeceraDeAjustes } from "@/components/cuenta/cabecera-de-ajustes";
+import {
+  CLASE_FILA,
+  FilaDeAjustes,
+  GrupoDeAjustes,
+  GruposDeAjustes,
+  piezasDeFila as f,
+} from "@/components/cuenta/lista-de-ajustes";
 import { NotificationOptIn } from "@/components/notifications/notification-opt-in";
 import { DescargarApp } from "@/components/pwa/descargar-app";
 import { VerTutorial } from "@/components/bienvenida/ver-tutorial";
@@ -29,7 +28,7 @@ import { ETIQUETA_ESTADO, estadoDeServicios } from "@/lib/integraciones/pasos";
 import { VERSION_APP } from "@/lib/pwa/version";
 import { cn } from "@/lib/utils";
 import { leerMisSitios } from "@/lib/meteo/sitios-queries";
-import { IR_AL_DETALLE, Pantalla } from "@/components/layout/transiciones";
+import { Pantalla } from "@/components/layout/transiciones";
 import { EntradaEscalonada } from "@/components/layout/entrada-escalonada";
 
 export const metadata: Metadata = {
@@ -63,6 +62,9 @@ export const metadata: Metadata = {
  * pesar más que la principal, y en móvil el orden del DOM es el de lectura.
  * Las listas agrupadas se quedan a 2/3 del lienzo en escritorio para no
  * estirar una fila de una línea a 1136px.
+ *
+ * Con Amanecer (2-nov-2026): el cielo corto con «Ajustes» en grande, y cada
+ * grupo en una tarjeta de vidrio (`components/cuenta/lista-de-ajustes.tsx`).
  */
 
 /** Lee una columna de `athletes`; `campo` es una clave real de la fila. */
@@ -83,51 +85,6 @@ const NO_COMPROBADO: Estado = {
   completo: false,
   resumen: "No se ha podido comprobar. Recarga la página.",
 };
-
-function Tarjeta({
-  href,
-  icono: Icono,
-  titulo,
-  estado,
-}: {
-  href: string;
-  icono: ComponenteIcono;
-  titulo: string;
-  estado: Estado;
-}) {
-  return (
-    <Link
-      href={href}
-      transitionTypes={IR_AL_DETALLE}
-      className="flex min-h-12 items-center gap-3 px-4 py-3 pulsable pulsable-fila hover:bg-[color:var(--color-surface-2)]"
-    >
-      <span className="shrink-0 text-[color:var(--color-fg-subtle)]">
-        <Icono className="size-[18px]" aria-hidden />
-      </span>
-
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        {/* El chip va en la fila del título, pegado a la derecha (antes del
-            chevron) cuando cabe y debajo del título cuando no: en una fila
-            aparte junto al chevron le robaba el ancho al dato en el móvil y
-            «Zonas y umbrales» partía en dos líneas. */}
-        <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-          <span className="text-[length:var(--fs-4)] font-medium text-[color:var(--color-fg)]">
-            {titulo}
-          </span>
-          {estado.falta ? <Badge tone="warning">{estado.falta}</Badge> : null}
-        </span>
-        <span className="text-[length:var(--fs-2)] leading-relaxed text-[color:var(--color-fg-muted)]">
-          {estado.resumen}
-        </span>
-      </span>
-
-      <ChevronRight
-        className="size-4 shrink-0 text-[color:var(--color-fg-subtle)]"
-        aria-hidden
-      />
-    </Link>
-  );
-}
 
 /* ── Los tres estados ────────────────────────────────────────────────────── */
 
@@ -220,49 +177,8 @@ function detalleDeSitios({ sitios, fallo }: Awaited<ReturnType<typeof leerMisSit
   return sitios.length === 1 ? sitios[0].nombre : `${sitios[0].nombre} · ${sitios.length} sitios`;
 }
 
-/** Una fila sin estado que vigilar: icono, título, detalle opcional y chevron. */
-function FilaDeAjustes({
-  href,
-  icono: Icono,
-  titulo,
-  detalle,
-  tour,
-}: {
-  href: string;
-  icono: ComponenteIcono;
-  titulo: string;
-  detalle?: string;
-  /** Su ancla en el recorrido del tutorial (`components/bienvenida/recorrido.ts`). */
-  tour?: string;
-}) {
-  return (
-    <Link
-      href={href}
-      transitionTypes={IR_AL_DETALLE}
-      data-tour={tour}
-      className="flex min-h-12 items-center gap-3 px-4 py-3 pulsable pulsable-fila hover:bg-[color:var(--color-surface-2)]"
-    >
-      <span className="shrink-0 text-[color:var(--color-fg-subtle)]">
-        <Icono className="size-[18px]" aria-hidden />
-      </span>
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="text-[length:var(--fs-4)] font-medium text-[color:var(--color-fg)]">{titulo}</span>
-        {detalle && (
-          <span className="text-[length:var(--fs-2)] leading-relaxed text-[color:var(--color-fg-muted)]">{detalle}</span>
-        )}
-      </span>
-      <ChevronRight className="size-4 shrink-0 text-[color:var(--color-fg-subtle)]" aria-hidden />
-    </Link>
-  );
-}
-
-/** El bloque de lista agrupada: una tarjeta (radio 10, borde, sin sombra) con filas separadas por un filete. */
-const LISTA =
-  "overflow-hidden rounded-xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)] [&>*+*]:border-t [&>*+*]:border-[color:var(--color-border-subtle)]";
 /** En escritorio, a 2/3 del lienzo (menos medio hueco), alineada con la columna principal de `<MainAside>`. */
 const A_DOS_TERCIOS = "lg:max-w-[calc((100%-16px)*2/3)]";
-/** El título de cada grupo: 14/600 en tinta, sin mayúsculas de adorno. */
-const ROTULO = "mb-2 px-1 text-[length:var(--fs-4)] font-semibold text-[color:var(--color-fg)]";
 
 export default async function AjustesPage() {
   const athlete = await requireAthlete();
@@ -306,121 +222,128 @@ export default async function AjustesPage() {
 
   return (
     <Pantalla entrada="escalonada">
-      <Page>
-        <EntradaEscalonada className="contents">
-          <header className="mb-6">
-            <h1 className="text-[length:var(--fs-8)] font-bold leading-tight tracking-[-0.025em] text-[color:var(--color-fg)]">
-              Ajustes
-            </h1>
-            {/* 60ch (`--layout-measure-desc`): la frase más larga son 42
-                caracteres, pero el tope es barato y entra en `sm:`. */}
-            <p className="mt-1.5 text-[length:var(--fs-4)] text-[color:var(--color-fg-muted)] sm:max-w-[var(--layout-measure-desc)]">
-              {huecos === 0
-                ? "Tu entrenador lo tiene todo."
-                : huecos === 1
-                  ? "Falta una cosa por decirle a tu entrenador."
-                  : `Faltan ${huecos} cosas por decirle a tu entrenador.`}
-            </p>
-          </header>
-
-          {/* TU PLAN — las tres fichas con estado que eran «Mi perfil». */}
-          <section aria-labelledby="ajustes-tu-plan">
-            <h2 id="ajustes-tu-plan" className={ROTULO}>
-              Tu plan
-            </h2>
-            <div data-tour="ajustes-plan" className={cn(LISTA, A_DOS_TERCIOS)}>
-              <Tarjeta
-                href="/ajustes/disponibilidad"
-                icono={iconoNexo("calendario")}
-                titulo="Disponibilidad"
-                estado={semana}
-              />
-              <Tarjeta href="/zonas" icono={Activity} titulo="Zonas y umbrales" estado={umbrales} />
-              <Tarjeta href="/objetivos" icono={Target} titulo="Objetivos" estado={objetivos} />
-            </div>
-          </section>
-
-          <section className="mt-8" aria-labelledby="ajustes-cuenta">
-            <h2 id="ajustes-cuenta" className={ROTULO}>
-              Cuenta
-            </h2>
-            <MainAside
-              aside={
-                /* Los avisos push. El `mt-3 sm:mt-2 lg:mt-0` devuelve los 24px de
-                   separación en móvil y tablet (`<MainAside>` separa 12/16px) y se
-                   apaga en escritorio, donde pasa a ser la segunda columna. */
-                <div className="mt-3 sm:mt-2 lg:mt-0">
-                  <NotificationOptIn />
-                </div>
+      <Cielo alto="corto">
+        <Page>
+          <EntradaEscalonada className="contents">
+            <CabeceraDeAjustes
+              titulo="Ajustes"
+              descripcion={
+                huecos === 0
+                  ? "Tu entrenador lo tiene todo."
+                  : huecos === 1
+                    ? "Falta una cosa por decirle a tu entrenador."
+                    : `Faltan ${huecos} cosas por decirle a tu entrenador.`
               }
-            >
-              {/* El filete va con `[&>*+*]:border-t` y no con `divide-y`: la fila
-                  de «Descargar app» desaparece con la app instalada. */}
-              <div className={LISTA}>
-                {/* Qué comparte con su grupo (la hoja de consentimiento de /grupo). */}
-                {pertenencia.grupo ? (
+            />
+
+            <GruposDeAjustes>
+              {/* TU PLAN — las tres fichas con estado que eran «Mi perfil». */}
+              <GrupoDeAjustes id="ajustes-tu-plan" titulo="Tu plan" tour="ajustes-plan" className={A_DOS_TERCIOS}>
+                <FilaDeAjustes
+                  href="/ajustes/disponibilidad"
+                  icono={iconoNexo("calendario")}
+                  titulo="Disponibilidad"
+                  detalle={semana.resumen}
+                  falta={semana.falta}
+                />
+                <FilaDeAjustes
+                  href="/zonas"
+                  icono={Activity}
+                  titulo="Zonas y umbrales"
+                  detalle={umbrales.resumen}
+                  falta={umbrales.falta}
+                />
+                <FilaDeAjustes
+                  href="/objetivos"
+                  icono={Target}
+                  titulo="Objetivos"
+                  detalle={objetivos.resumen}
+                  falta={objetivos.falta}
+                />
+              </GrupoDeAjustes>
+
+              <MainAside
+                aside={
+                  /* Los avisos push. En móvil y tablet, debajo de la cuenta (el
+                     `mt` completa los 24 px de entre grupos: `<MainAside>`
+                     separa 12/16); en escritorio, la segunda columna, bajada lo
+                     que mide el rótulo de «Cuenta» para alinear las tarjetas. */
+                  <div className="mt-3 sm:mt-2 lg:mt-[22px]">
+                    <NotificationOptIn />
+                  </div>
+                }
+              >
+                {/* La fila de «Descargar app» desaparece con la app instalada:
+                    el filete entre filas lo pone la lista con `* + *`. */}
+                <GrupoDeAjustes id="ajustes-cuenta" titulo="Cuenta">
+                  {/* Qué comparte con su grupo (la hoja de consentimiento de /grupo). */}
+                  {pertenencia.grupo ? (
+                    <FilaDeAjustes
+                      href="/grupo?ajustes=1"
+                      icono={iconoNexo("grupo")}
+                      titulo="Tu grupo"
+                      detalle={`Qué compartes con ${pertenencia.grupo}`}
+                    />
+                  ) : null}
                   <FilaDeAjustes
-                    href="/grupo?ajustes=1"
-                    icono={iconoNexo("grupo")}
-                    titulo="Tu grupo"
-                    detalle={`Qué compartes con ${pertenencia.grupo}`}
+                    href="/donde-entrenar"
+                    tour="ajustes-donde-entrenar"
+                    icono={MapPin}
+                    titulo="Dónde entrenar"
+                    detalle="Rutas, tramos, piscinas y pistas"
                   />
-                ) : null}
-                <FilaDeAjustes
-                  href="/donde-entrenar"
-                  tour="ajustes-donde-entrenar"
-                  icono={MapPin}
-                  titulo="Dónde entrenar"
-                  detalle="Rutas, tramos, piscinas y pistas"
-                />
-                {/* La localidad del tiempo de sus sesiones (components/meteo). */}
-                <FilaDeAjustes
-                  href="/ajustes/tiempo"
-                  icono={CloudSun}
-                  titulo="Tus sitios para el tiempo"
-                  detalle={detalleDeSitios(await leerMisSitios())}
-                />
-                <FilaDeAjustes
-                  href="/integraciones"
-                  tour="ajustes-integraciones"
-                  icono={Plug}
-                  titulo="Integraciones"
-                  detalle={`Tu reloj · intervals.icu: ${ETIQUETA_ESTADO[estados.intervals].toLowerCase()}`}
-                />
-                {/* Justo antes de los avisos (lo siguiente en el orden de lectura
-                    del móvil): en iOS los avisos push SOLO funcionan con la app
-                    instalada. Si ya lo está, no se renderiza. */}
-                <DescargarApp variante="fila" />
-              </div>
-            </MainAside>
-          </section>
+                  {/* La localidad del tiempo de sus sesiones (components/meteo). */}
+                  <FilaDeAjustes
+                    href="/ajustes/tiempo"
+                    icono={CloudSun}
+                    titulo="Tus sitios para el tiempo"
+                    detalle={detalleDeSitios(await leerMisSitios())}
+                  />
+                  <FilaDeAjustes
+                    href="/integraciones"
+                    tour="ajustes-integraciones"
+                    icono={Plug}
+                    titulo="Integraciones"
+                    detalle={`Tu reloj · intervals.icu: ${ETIQUETA_ESTADO[estados.intervals].toLowerCase()}`}
+                  />
+                  {/* Justo antes de los avisos (lo siguiente en el orden de
+                      lectura del móvil): en iOS los avisos push SOLO funcionan
+                      con la app instalada. Si ya lo está, no se renderiza. */}
+                  <DescargarApp variante="fila" />
+                </GrupoDeAjustes>
+              </MainAside>
 
-          <section className="mt-6" aria-labelledby="ajustes-mas">
-            <h2 id="ajustes-mas" className={ROTULO}>
-              Más opciones
-            </h2>
-            <div className={cn(LISTA, A_DOS_TERCIOS)}>
-              <FilaDeAjustes href="/actividades" icono={Activity} titulo="Actividades" />
-              {/* Vuelve a abrir la bienvenida del primer día (components/bienvenida). */}
-              {TUTORIAL_ACTIVO ? <VerTutorial /> : null}
-              <form action={logoutAction}>
-                <button
-                  type="submit"
-                  className="flex min-h-12 w-full cursor-pointer items-center gap-3 px-4 py-3 text-left text-[length:var(--fs-4)] font-medium text-[color:var(--color-danger-text)] pulsable pulsable-fila hover:bg-[color:var(--color-surface-2)]"
-                >
-                  <LogOut className="size-[18px] shrink-0" aria-hidden />
-                  Cerrar sesión
-                </button>
-              </form>
-            </div>
-          </section>
+              {/* TUS DATOS — sus derechos RGPD: llevárselos (`app/api/mis-datos`)
+                  y borrarse (`/ajustes/borrar-cuenta`, con la confirmación fuerte). */}
+              <GrupoDeAjustes id="ajustes-datos" titulo="Tus datos" className={A_DOS_TERCIOS}>
+                {/* Descarga de fichero, no navegación: `<a download>` y no `<Link>`. */}
+                <a href="/api/mis-datos" download className={CLASE_FILA}>
+                  <Download className={cn(f.icono, "size-[18px]")} aria-hidden />
+                  <span className={cn(f.texto, f.titulo)}>Descargar mis datos</span>
+                </a>
+                <FilaDeAjustes href="/ajustes/borrar-cuenta" icono={Trash2} titulo="Borrar mi cuenta" peligro />
+              </GrupoDeAjustes>
 
-          {/* La versión desplegada (sha corto), para comprobar que se ha actualizado sola. */}
-          <p className="mt-8 text-center text-[length:var(--fs-1)] text-[color:var(--color-fg-subtle)]">
-            Versión {VERSION_APP}
-          </p>
-        </EntradaEscalonada>
-      </Page>
+              <GrupoDeAjustes id="ajustes-mas" titulo="Más opciones" className={A_DOS_TERCIOS}>
+                <FilaDeAjustes href="/actividades" icono={Activity} titulo="Actividades" />
+                {/* Vuelve a abrir la bienvenida del primer día (components/bienvenida). */}
+                {TUTORIAL_ACTIVO ? <VerTutorial /> : null}
+                <form action={logoutAction}>
+                  <button type="submit" className={cn(CLASE_FILA, f.peligro, "cursor-pointer")}>
+                    <LogOut className={cn(f.icono, "size-[18px]")} aria-hidden />
+                    <span className={cn(f.texto, f.titulo)}>Cerrar sesión</span>
+                  </button>
+                </form>
+              </GrupoDeAjustes>
+            </GruposDeAjustes>
+
+            {/* La versión desplegada (sha corto), para comprobar que se ha actualizado sola. */}
+            <p className="mt-8 text-center text-[length:var(--fs-1)] text-[color:var(--color-fg-subtle)]">
+              Versión {VERSION_APP}
+            </p>
+          </EntradaEscalonada>
+        </Page>
+      </Cielo>
     </Pantalla>
   );
 }

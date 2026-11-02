@@ -135,23 +135,23 @@
   opacity: 0.6;
 }
 
-/* ── Campo «Dolor 0-10» (mismo dibujo que la rejilla de RPE de la hoja) */
+/* ── Campo «Dolor 0-10» */
 
 .dolorLabel {
   display: block;
   margin-bottom: 8px;
   font-size: var(--fs-4);
-  font-weight: 600;
+  /* El mismo rótulo que «Esfuerzo percibido» en la hoja. */
+  font-weight: 700;
   color: var(--color-fg);
 }
 
+/* La escala es `<EscalaDeDiez>` (`components/ui/`); aquí, su hueco. */
 .dolorGrid {
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 5px;
   margin-bottom: 16px;
 }
 
+/* El input de «Lesión» se oculta pero sigue siendo enfocable. */
 .dolorCell {
   display: contents;
 }
@@ -165,46 +165,6 @@
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
-}
-
-.dolor {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: var(--touch);
-  border: 1px solid var(--color-border-subtle);
-  border-radius: 9px;
-  background: var(--color-surface-2);
-  color: var(--color-fg-muted);
-  font-size: var(--fs-4);
-  font-weight: 600;
-  cursor: pointer;
-}
-
-/* El ANCHO táctil: seis columnas con 5 px de hueco no llegan a 44 en la
- * tarjeta del día a 360-375 px (la casilla visible sale a 40,5 y a 43). Sin
- * tocar el dibujo, cada casilla se queda también con la mitad del hueco de
- * cada lado (2,5 + 2,5): 45,5 × 44 a 360. Son 3,5 y no 2,5 porque `inset`
- * cuenta desde dentro del borde de 1 px. Los vecinos no se pisan; los de los
- * bordes asoman 2,5 px fuera de la rejilla, que no tapan nada. */
-.dolor::after {
-  content: "";
-  position: absolute;
-  inset: 0 -3.5px;
-}
-
-.dolorInput:checked + .dolor {
-  border-color: var(--color-warning);
-  background: var(--color-warning);
-  color: var(--color-warning-fg);
-}
-
-/* El input está oculto: el foco se pinta en su etiqueta, con el mismo anillo
- * latón que la regla global (`--color-focus`). */
-.dolorInput:focus-visible + .dolor {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
 }
 
 /* ── «Lesión»: a cuál va el dolor, solo con más de una abierta */
@@ -225,19 +185,18 @@
   align-items: center;
   min-height: var(--touch);
   padding: 0 14px;
-  border: 1px solid var(--color-border-subtle);
-  border-radius: 9px;
-  background: var(--color-surface-2);
-  color: var(--color-fg-muted);
+  border-radius: 12px;
+  background: color-mix(in oklab, var(--color-fg) 7%, transparent);
+  color: var(--color-fg);
   font-size: var(--fs-3);
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
 }
 
+/* Elegida, como el valor de la escala: en oro. */
 .dolorInput:checked + .dolorLesion {
-  border-color: var(--color-warning);
-  background: var(--color-warning);
-  color: var(--color-warning-fg);
+  background: var(--oro);
+  color: var(--oro-tx);
 }
 
 .dolorInput:focus-visible + .dolorLesion {

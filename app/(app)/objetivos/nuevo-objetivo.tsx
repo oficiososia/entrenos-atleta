@@ -3,36 +3,35 @@
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 
 import { EventForm } from "./event-form";
+import s from "./objetivos.module.css";
 
 /**
- * «Añadir objetivo»: un botón que abre el formulario de alta debajo de la
- * lista, y que vuelve a ser botón al guardar o al cancelar. Antes el
- * formulario estaba abierto de entrada, encima de la lista, y la pantalla de
- * Objetivos se leía como un formulario aunque ya tuvieras tus carreras
- * apuntadas. Lo monta `page.tsx`.
+ * «Añadir objetivo»: un botón que abre el formulario de alta en una tarjeta de
+ * vidrio, y que vuelve a ser botón al guardar o al cancelar. La pantalla dice
+ * primero qué tienes apuntado; el alta va debajo y cerrada. Lo monta `page.tsx`.
+ * Es el gesto principal de la pantalla: en oro (Amanecer), a todo el ancho en
+ * el móvil y a su medida desde 640.
  */
 export function NuevoObjetivo() {
   const [abierto, setAbierto] = useState(false);
 
   if (!abierto) {
     return (
-      <Button variant="brand" onClick={() => setAbierto(true)} className="self-start">
+      <Button variant="oro" size="lg" onClick={() => setAbierto(true)} className="sm:w-auto sm:justify-self-start">
         Añadir objetivo
       </Button>
     );
   }
 
   return (
-    <Card>
-      <CardContent className="p-4 sm:p-5">
-        <h2 className="mb-4 text-[length:var(--fs-5)] font-semibold text-[color:var(--color-fg)]">
-          Nuevo objetivo
-        </h2>
-        <EventForm initial={null} onDone={() => setAbierto(false)} />
-      </CardContent>
-    </Card>
+    <section aria-labelledby="nuevo-objetivo" className={cn("vidrio", s.alta)}>
+      <h2 id="nuevo-objetivo" className="mb-4 text-[length:var(--fs-6)] font-extrabold text-[color:var(--color-fg)]">
+        Nuevo objetivo
+      </h2>
+      <EventForm initial={null} onDone={() => setAbierto(false)} />
+    </section>
   );
 }

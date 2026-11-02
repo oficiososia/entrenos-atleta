@@ -1,0 +1,280 @@
+/**
+ * pantalla.module.css — ACTIVIDADES con la dirección «Amanecer» (2-nov-2026,
+ * `docs/marca/AMANECER.md`): la lista (`app/(app)/actividades/page.tsx`), su
+ * ficha (`activity-card.tsx`) y el detalle de una actividad hecha
+ * (`app/(app)/actividades/[id]/page.tsx`), hermano del detalle de la sesión
+ * planificada (`components/assignment-card.module.css`).
+ *
+ * El cielo es `<Cielo>` y la tarjeta, la pieza común `.vidrio`
+ * (`app/globals.css`), con su relleno y su rótulo (`.relleno-tarjeta`,
+ * `.rotulo`); aquí van el titular sobre el cielo, el héroe del detalle y la
+ * raya de la disciplina de cada ficha. Sin colores sueltos: todo sale de los tokens.
+ *
+ * Las reglas de ANCHO del detalle (la rejilla `.documento`, el techo de las
+ * gráficas) siguen en `actividades.module.css`.
+ */
+
+/* ───────────────────────────────────────────────── El color de la disciplina */
+/* Lo lleva quien pinta la raya (`.ficha`) o el héroe (`.heroe`). */
+.ficha[data-disciplina="natacion"],
+.heroe[data-disciplina="natacion"] {
+  --disc: var(--discipline-natacion);
+}
+
+.ficha[data-disciplina="ciclismo"],
+.heroe[data-disciplina="ciclismo"] {
+  --disc: var(--discipline-ciclismo);
+}
+
+.ficha[data-disciplina="carrera"],
+.heroe[data-disciplina="carrera"] {
+  --disc: var(--discipline-carrera);
+}
+
+/* ──────────────────────────────────────────────────────── Sobre el cielo */
+.cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 16px;
+  margin-bottom: 20px;
+}
+
+.titular {
+  font-size: var(--fs-display);
+  font-weight: 900;
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+  color: var(--cielo-tx);
+}
+
+@media (min-width: 640px) {
+  .titular {
+    font-size: var(--fs-display-xl);
+  }
+}
+
+/* «‹ Actividades»: 44 de alto sin moverse de sitio, en la tinta del cielo. */
+.volver {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 2px;
+  margin: -12px 0 4px -8px;
+  padding: 0 12px 0 4px;
+  border-radius: var(--radius-md);
+  font-size: var(--fs-4);
+  font-weight: 700;
+  color: var(--cielo-tx);
+  opacity: 0.85;
+}
+
+/* ──────────────────────────────────────────────────────────── El vidrio */
+/* El relleno de la tarjeta y su rótulo son piezas globales (`.relleno-tarjeta`
+ * y `.rotulo`, junto a `.vidrio` en `app/globals.css`). */
+
+/* La fila del rótulo con algo a la derecha (el rango de la semana, «Plan»). */
+.rotuloFila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin-bottom: 12px;
+}
+
+.rotuloFila > :global(.rotulo) {
+  margin-bottom: 0;
+}
+
+.aparte {
+  font-size: var(--fs-3);
+  font-weight: 600;
+  color: var(--color-fg-muted);
+}
+
+/* ───────────────────────────────────────────────────────── La lista */
+.dia {
+  margin-bottom: 8px;
+  font-size: var(--fs-4);
+  font-weight: 800;
+  color: var(--color-fg-muted);
+}
+
+/* La ficha de una actividad: vidrio con la raya de su disciplina a la
+ * izquierda, a todo el alto (como las fichas del calendario). */
+.ficha {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow: hidden;
+  padding: 14px 16px 14px 22px;
+}
+
+.ficha::before {
+  content: "";
+  position: absolute;
+  top: 12px;
+  bottom: 12px;
+  left: 8px;
+  width: 5px;
+  border-radius: 5px;
+  background: var(--disc, var(--color-fg-subtle));
+}
+
+.fichaTitulo {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  font-size: var(--fs-5);
+  font-weight: 800;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  color: var(--color-fg);
+}
+
+/* Los filtros por deporte: chips de vidrio; el elegido, relleno en tinta. */
+.filtro {
+  display: inline-flex;
+  min-height: 44px;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  padding: 0 14px;
+  font-size: var(--fs-4);
+  font-weight: 700;
+  color: var(--color-fg-muted);
+}
+
+.filtro[aria-selected="true"] {
+  border-color: transparent;
+  background: var(--color-brand-solid);
+  color: var(--color-brand-fg);
+}
+
+.filtroCuenta {
+  font-size: var(--fs-3);
+  font-weight: 600;
+  opacity: 0.75;
+}
+
+/* ───────────────────────────────────────────────── El héroe del detalle */
+.heroe {
+  padding: 18px;
+}
+
+@media (min-width: 640px) {
+  .heroe {
+    padding: 22px;
+  }
+}
+
+.disciplina {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-3);
+  font-weight: 800;
+}
+
+.titulo {
+  margin-top: 8px;
+  font-size: var(--fs-8);
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+  color: var(--color-fg);
+}
+
+@media (min-width: 640px) {
+  .titulo {
+    font-size: var(--fs-display);
+  }
+}
+
+.meta {
+  margin-top: 6px;
+  font-size: var(--fs-3);
+  font-weight: 600;
+  color: var(--color-fg-muted);
+}
+
+/* Las cifras del héroe (`CifrasClave grande`): sin relleno de celda, a plomo
+ * con el título. */
+.cifras {
+  margin-top: 14px;
+}
+
+/* El mapa, al pie del héroe: la ruta es parte de lo que hiciste. */
+.mapa {
+  margin-top: 16px;
+}
+
+.descripcion {
+  margin-top: 14px;
+  white-space: pre-wrap;
+  font-size: var(--fs-4);
+  color: var(--color-fg-muted);
+}
+
+@media (min-width: 1024px) {
+  .descripcion {
+    max-width: var(--layout-measure-desc);
+  }
+}
+
+/* ─────────────────────────────────────────────── El plan, al lado */
+.plan {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.planNombre {
+  font-size: var(--fs-5);
+  font-weight: 800;
+  color: var(--color-fg);
+}
+
+/* ─────────────────────────────────────── La cabeza del detalle, en el iPad */
+/*
+ * El héroe y lo que lo acompaña (lo que tocaba, las demás cifras, las notas):
+ * apilados en el teléfono y en el iPad vertical; desde 1280 px (el iPad
+ * apaisado), el héroe a la izquierda y lo demás a su lado, como el detalle de
+ * la sesión planificada. A 1024 de ventana el lienzo son 720 y media fila
+ * partía las cuatro cifras del héroe («Tiempo …»). Sin acompañantes, el héroe
+ * se queda con la fila entera.
+ */
+.cabeza,
+.lado {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 16px;
+}
+
+@media (min-width: 1280px) {
+  .cabeza {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  /* Sin acompañantes: el lado vacío, o solo con lo que no se ve aquí (las
+   * pestañas del teléfono, `data-solo-movil`). */
+  .cabeza:not(:has(> .lado > :not([data-solo-movil]))) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cabeza:not(:has(> .lado > :not([data-solo-movil]))) > .lado {
+    display: none;
+  }
+}

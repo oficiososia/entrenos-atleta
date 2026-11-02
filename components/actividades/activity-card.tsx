@@ -23,6 +23,8 @@ import { esIdIntervals } from "@/lib/actividades/fusion";
 import { tipoSiAporta } from "@/lib/actividades/tipo-si-aporta";
 import type { Fuente } from "@/lib/actividades/reglas";
 
+import s from "./pantalla.module.css";
+
 export interface ActivityForCard {
   /**
    * Id canónico (lib/actividades): el de intervals.icu (`i…`) o, si solo
@@ -188,36 +190,32 @@ export function ActivityCard({
 
   // Con su nombre: es la misma actividad que la cabecera de su detalle
   // (`app/(app)/actividades/[id]/page.tsx`), y viaja hasta allí al abrirla.
+  // Amanecer (2-nov-2026): vidrio con la raya de su disciplina a la izquierda
+  // (`pantalla.module.css`), como las fichas del calendario.
   const card = (
     <Compartido nombre={`actividad-${activity.id}`}>
-      <article
-        className={cn(
-          "group flex flex-col gap-3 rounded-xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-4",
-          "transition-colors duration-base hover:border-[color:var(--color-fg-subtle)]",
-        )}
-      >
-        {/* Cabecera: el icono en el color de la disciplina, el nombre y, debajo,
-            la hora y el tipo si aporta algo. La disciplina NO se repite en un
-            chip: la dicen el icono y casi siempre el propio nombre. */}
+      <article className={cn("vidrio", s.ficha)} data-disciplina={discipline ?? undefined}>
+        {/* Cabecera: el nombre y, debajo, la hora y el tipo si aporta algo, con
+            el icono en el color de la disciplina. La disciplina NO se repite en
+            un chip: la dicen la raya y casi siempre el propio nombre; sin hora
+            ni tipo no queda un icono suelto en su línea. */}
         <header className="flex items-start gap-3">
-          <SportIcon
-            discipline={discipline}
-            className={cn(
-              "mt-0.5 size-5 shrink-0",
-              discipline ? SPORT_COLOR[discipline] : "text-[color:var(--color-fg-muted)]",
-            )}
-            aria-hidden
-          />
-          <div className="flex min-w-0 flex-1 flex-col">
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
             {/* Dos líneas: el nombre lo pone el atleta o su reloj y en una se
                 cortaba lo que lo distingue («Rodaje + 6×… »). */}
-            <h3 className="line-clamp-2 text-base font-semibold wrap-anywhere text-[color:var(--color-fg)]">
-              {activity.name ?? sportLabel(activity.sport_type)}
-            </h3>
+            <h3 className={s.fichaTitulo}>{activity.name ?? sportLabel(activity.sport_type)}</h3>
             {(hora || tipo) && (
-              <p className="text-xs text-[color:var(--color-fg-subtle)]">
-                {hora && <time className="tabular-nums">{hora}</time>}
-                {hora && tipo && " · "}
+              <p className="flex items-center gap-1.5 text-[length:var(--fs-3)] font-semibold text-[color:var(--color-fg-muted)]">
+                <SportIcon
+                  discipline={discipline}
+                  className={cn(
+                    "size-4 shrink-0",
+                    discipline ? SPORT_COLOR[discipline] : "text-[color:var(--color-fg-muted)]",
+                  )}
+                  aria-hidden
+                />
+                {hora && <time>{hora}</time>}
+                {hora && tipo && <span aria-hidden>·</span>}
                 {tipo}
               </p>
             )}
@@ -263,7 +261,7 @@ export function ActivityCard({
       <Link
         href={href}
         transitionTypes={IR_AL_DETALLE}
-        className="pulsable pulsable-tarjeta block cursor-pointer rounded-xl"
+        className="pulsable pulsable-tarjeta block cursor-pointer rounded-[var(--radius-tarjeta)]"
       >
         {card}
       </Link>

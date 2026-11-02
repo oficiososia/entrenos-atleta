@@ -1,7 +1,11 @@
 /* Animaciones del asistente de Integraciones. Solo CSS (el repo no usa
    librería de animación). Duraciones, curva y distancias salen de los tokens de
    movimiento de app/globals.css; con `prefers-reduced-motion` las distancias
-   valen 0 y cada una queda en un fundido. */
+   valen 0 y cada una queda en un fundido.
+
+   Con Amanecer (2-nov-2026) el paso es una tarjeta de vidrio que entra de lado
+   como siempre, y el sello del final es un disco de oro (`.boton-oro`) que
+   salta. El material lo ponen las piezas comunes; aquí solo el movimiento. */
 
 /* Cada paso entra deslizándose desde el lado hacia el que se avanza. */
 .paso {

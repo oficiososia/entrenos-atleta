@@ -29,6 +29,9 @@
  * deslizarse: velo mientras busca y el foco aparece en su sitio. El globo
  * entra con un fundido corto en cada paso. Con `prefers-reduced-motion`, el
  * foco salta sin desplazarse, el globo solo funde y el scroll no es suave.
+ *
+ * Aspecto (Amanecer, 2-nov): el globo es vidrio, «Siguiente» va en oro y una
+ * barra en `--meta` cuenta el avance; el hueco lleva el filo en latón.
  */
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -275,7 +278,7 @@ export function Tutorial() {
 
           <div
             ref={globo}
-            className={styles.globo}
+            className={`vidrio ${styles.globo}`}
             style={topGlobo != null ? { top: topGlobo } : { bottom: "calc(env(safe-area-inset-bottom, 0px) + 24px)" }}
             data-buscando={buscando || undefined}
             data-vuelta={medida.vuelta % 2}
@@ -288,6 +291,9 @@ export function Tutorial() {
                 Saltar
               </button>
             </div>
+            <span className={styles.avance} aria-hidden>
+              <i style={{ "--avance": (paso + 1) / TOTAL } as React.CSSProperties} />
+            </span>
             <h2 id="tutorial-titulo" className={styles.titulo}>
               {p.titulo}
             </h2>
@@ -303,7 +309,7 @@ export function Tutorial() {
               ) : (
                 <span />
               )}
-              <button ref={siguiente} type="button" className={`pulsable ${styles.siguiente}`} onClick={avanzar}>
+              <button ref={siguiente} type="button" className={`pulsable boton-oro ${styles.siguiente}`} onClick={avanzar}>
                 {ultimo ? "Terminar" : "Siguiente"}
                 {!ultimo && <ArrowRight className="size-4" aria-hidden />}
               </button>

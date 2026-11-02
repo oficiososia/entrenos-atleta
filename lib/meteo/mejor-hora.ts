@@ -68,6 +68,8 @@ export interface MejorHora {
   /** La ventana en instantes UTC, para la banda de la gráfica. */
   desdeUtc: string | null;
   hastaUtc: string | null;
+  /** Sin el título: «mejor de 11 a 13» · «ninguna hora seca con luz; la menos mala, de 9 a 10». */
+  detalle: string;
   /** «Rodaje largo: mejor de 11 a 13» · «…: ninguna hora seca con luz; la menos mala, de 9 a 10». */
   texto: string;
 }
@@ -113,6 +115,7 @@ export function mejorHora(
   );
 
   if (ventanas.length === 0) {
+    const detalle = `no ${ahoraIso ? "quedan" : "hay"} ${n > 1 ? `${n} horas seguidas` : "horas"} con luz`;
     return {
       titulo: sesion.titulo,
       estado: "sin-hueco",
@@ -120,7 +123,8 @@ export function mejorHora(
       hasta: null,
       desdeUtc: null,
       hastaUtc: null,
-      texto: `${sesion.titulo}: no ${ahoraIso ? "quedan" : "hay"} ${n > 1 ? `${n} horas seguidas` : "horas"} con luz`,
+      detalle,
+      texto: `${sesion.titulo}: ${detalle}`,
     };
   }
 
@@ -148,7 +152,16 @@ export function mejorHora(
   const desdeUtc = elegida[0].inicioUtc;
   const hastaUtc = new Date(Date.parse(elegida[elegida.length - 1].inicioUtc) + HORA_MS).toISOString();
   return secas.length > 0
-    ? { titulo: sesion.titulo, estado: "buena", desde, hasta, desdeUtc, hastaUtc, texto: `${sesion.titulo}: mejor de ${desde} a ${hasta}` }
+    ? {
+        titulo: sesion.titulo,
+        estado: "buena",
+        desde,
+        hasta,
+        desdeUtc,
+        hastaUtc,
+        detalle: `mejor de ${desde} a ${hasta}`,
+        texto: `${sesion.titulo}: mejor de ${desde} a ${hasta}`,
+      }
     : {
         titulo: sesion.titulo,
         estado: "menos-mala",
@@ -156,6 +169,7 @@ export function mejorHora(
         hasta,
         desdeUtc,
         hastaUtc,
+        detalle: `ninguna hora seca con luz; la menos mala, de ${desde} a ${hasta}`,
         texto: `${sesion.titulo}: ninguna hora seca con luz; la menos mala, de ${desde} a ${hasta}`,
       };
 }

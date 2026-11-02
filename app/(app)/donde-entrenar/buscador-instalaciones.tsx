@@ -175,28 +175,26 @@ export function BuscadorInstalaciones({ tipoInicial }: { tipoInicial?: TipoInsta
                 type="button"
                 onClick={() => alternar(tipo)}
                 aria-pressed={activo}
-                style={activo ? { borderColor: color, color } : undefined}
                 className={cn(
-                  // 44px de alto mínimo mientras haya dedo —móvil Y tablet—, y
-                  // 36 solo de 1024 para arriba, que es donde el ratón da
-                  // precisión de un píxel y tres píldoras seguidas se leen como
-                  // una barra de herramientas.
+                  // Pastillas (Amanecer): la elegida, rellena en tinta como la
+                  // opción activa del selector común; las demás, en el vidrio,
+                  // con el icono en el color de su disciplina.
                   //
-                  // El corte era `sm:` (640) y se movió a `lg:` con el de
-                  // `button.tsx` e `input.tsx`; este se quedó atrás en aquel
-                  // barrido y lo cazó el verificador midiendo la tablet: era el
-                  // ÚNICO `sm:` de control vivo que quedaba en el repo, y dejaba
-                  // estos tres chips a 36px en toda la franja de 640 a 1023.
-                  // El porqué del corte, en el comentario de `sizeClasses`.
-                  "inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-4",
-                  "lg:min-h-9",
-                  "text-sm pulsable",
+                  // 44px de alto mínimo mientras haya dedo —móvil Y tablet—, y
+                  // 36 solo de 1024 para arriba, donde el ratón da precisión
+                  // (el mismo corte que `button.tsx` e `input.tsx`).
+                  "inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-4 lg:min-h-9",
+                  "text-[length:var(--fs-4)] font-bold pulsable",
                   activo
-                    ? "font-medium"
-                    : "border-[color:var(--color-border)] text-[color:var(--color-fg-muted)] hover:border-[color:var(--color-fg-subtle)]",
+                    ? "border-transparent bg-[color:var(--color-brand-solid)] text-[color:var(--color-brand-fg)]"
+                    : "vidrio-pastilla text-[color:var(--color-fg-muted)]",
                 )}
               >
-                <Icono className="size-4 shrink-0" aria-hidden />
+                <Icono
+                  className="size-4 shrink-0"
+                  style={activo ? undefined : { color }}
+                  aria-hidden
+                />
                 {etiqueta}
               </button>
             );
@@ -208,8 +206,10 @@ export function BuscadorInstalaciones({ tipoInicial }: { tipoInicial?: TipoInsta
             densidad en escritorio — dejaba un botón de 672×44. `sm:shrink-0`
             para que la fila no se lo coma cuando los chips ocupan mucho. */}
         <Button
+          variant="oro"
           onClick={buscar}
           disabled={ocupado || tipos.length === 0}
+          aria-busy={ocupado || undefined}
           className="sm:shrink-0"
         >
           <MapPin className="size-4" aria-hidden />
@@ -238,7 +238,7 @@ export function BuscadorInstalaciones({ tipoInicial }: { tipoInicial?: TipoInsta
       <div aria-live="polite">
         {estado.fase === "error" && (
           <Prose>
-            <div className="flex flex-col items-start gap-3 rounded-xl border border-[color:var(--color-danger)]/30 bg-[color:var(--color-danger)]/10 p-4">
+            <div className="flex flex-col items-start gap-3 rounded-[var(--radius-tarjeta)] border border-[color:var(--color-danger)]/30 bg-[color:var(--color-danger)]/10 p-4">
               <p className="text-sm text-[color:var(--color-fg)]">{estado.motivo}</p>
               {estado.reintentable && (
                 <Button variant="outline" size="sm" onClick={buscar}>
@@ -293,6 +293,7 @@ function Resultados({
       <EmptyState
         icon={<MapPin className="size-6" aria-hidden />}
         title="Nada a 5 km"
+        className="vidrio rounded-[var(--radius-tarjeta)] border-[color:var(--vidrio-borde)]"
         description="No hay instalaciones de ese tipo cerca de ti en el mapa. Prueba con otro tipo."
       />
     );
@@ -312,7 +313,7 @@ function Resultados({
 
         return (
           <section key={tipo} className="flex flex-col gap-3">
-            <h2 className="flex items-center gap-2 text-sm font-semibold text-[color:var(--color-fg)]">
+            <h2 className="flex items-center gap-2 text-[length:var(--fs-5)] font-extrabold text-[color:var(--color-fg)]">
               <Icono className="size-4 shrink-0" style={{ color }} aria-hidden />
               {etiqueta}
               <span className="font-normal text-[color:var(--color-fg-subtle)]">
@@ -412,24 +413,18 @@ function Ficha({ instalacion }: { instalacion: Instalacion }) {
     : null;
 
   return (
-    <article
-      className={cn(
-        "relative overflow-hidden rounded-xl border border-[color:var(--color-border)]",
-        "bg-[color:var(--color-surface)] p-3.5 pl-5",
-        instalacion.web &&
-          "transition-colors duration-base hover:border-[color:var(--color-fg-subtle)]",
-      )}
-    >
-      {/* Raíl de disciplina: identifica el tipo de un vistazo al recorrer la
-          lista, sin gastar una línea de texto en repetir «piscina». */}
+    <article className="vidrio relative h-full p-4 pl-7">
+      {/* Raya de disciplina: identifica el tipo de un vistazo al recorrer la
+          lista, sin gastar una línea de texto en repetir «piscina». Dentro de
+          la tarjeta y redondeada, como la de la lista del Calendario. */}
       <span
-        className="absolute inset-y-0 left-0 w-1"
+        className="absolute inset-y-4 left-3 w-1.5 rounded-full"
         style={{ backgroundColor: color }}
         aria-hidden
       />
 
       <div className="flex items-baseline justify-between gap-3">
-        <h3 className="text-sm font-medium wrap-anywhere text-[color:var(--color-fg)]">
+        <h3 className="text-[length:var(--fs-4-5)] font-extrabold wrap-anywhere text-[color:var(--color-fg)]">
           {instalacion.nombre ?? `Sin nombre en el mapa`}
         </h3>
         <span className="shrink-0 text-xs text-[color:var(--color-fg-muted)]">
@@ -443,7 +438,7 @@ function Ficha({ instalacion }: { instalacion: Instalacion }) {
       {vaso && (
         <>
           <p className="mt-2 flex items-baseline gap-1.5">
-            <span className="text-xl font-semibold" style={{ color }}>
+            <span className="text-[length:var(--fs-6)] font-black" style={{ color }}>
               {vaso}
             </span>
             <span className="text-xs text-[color:var(--color-fg-muted)]">
@@ -493,9 +488,7 @@ function Ficha({ instalacion }: { instalacion: Instalacion }) {
             target="_blank"
             rel="noreferrer"
             aria-label={`Horarios y tarifas de ${instalacion.nombre ?? singular} (abre en otra pestaña)`}
-            className={cn(
-              "absolute inset-0 rounded-xl",
-            )}
+            className="absolute inset-0 rounded-[inherit]"
           />
           <p
             className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-[color:var(--color-brand-text)]"

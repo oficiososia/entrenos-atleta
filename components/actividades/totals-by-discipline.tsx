@@ -42,20 +42,19 @@ function fechaLarga(dia: string): string {
 }
 
 /**
- * Relleno de cada celda: 16 px a los lados de la tabla y, entre columnas, 8 en
- * el móvil y 12 desde 640.
+ * Relleno de cada celda: entre columnas, 8 en el móvil y 12 desde 640; a los
+ * lados, nada, porque la tabla ya va dentro de la tarjeta de vidrio de
+ * Analítica, que pone el suyo.
  *
- * 31-oct (fase 6): con 12 la tabla medía 336 px en una caja de 326 a 360 de
- * ventana (con «Siempre» las cifras se alargan), y como la caja recortaba,
- * se perdía el borde de «Sesiones». Con 8 son 12 px menos. Y si con otras
- * cifras aun así no cabe, la caja SCROLLEA ella sola —nunca la página— con la
- * disciplina fija a la izquierda (`FIJA`), para no perder de qué fila es cada
- * cifra.
+ * 31-oct (fase 6): con 12 entre columnas la tabla medía 336 px en una caja de
+ * 326 (360 de ventana, con «Siempre» las cifras se alargan). 2-nov (Amanecer):
+ * sin los 16 px de cada lado de la caja que tenía, cabe con holgura (medido:
+ * 294 de 294 a 360 de ventana, en los tres periodos). Si con otras cifras aun
+ * así no cupiera, la caja SCROLLEA ella sola, nunca la página. La columna de
+ * la disciplina ya no va fija: sobre el vidrio no hay un fondo opaco con que
+ * tapar lo que pase por debajo.
  */
-const CELDA = "py-3 pl-2 first:pl-4 last:pr-4 sm:pl-3";
-
-/** La primera columna, fija al scrollear la tabla de lado (con fondo, que tape). */
-const FIJA = "sticky left-0 z-[1] bg-[color:var(--color-surface)]";
+const CELDA = "py-3 pl-2 first:pl-0 last:pr-0 sm:pl-3";
 
 export function TotalsByDiscipline({ result }: { result: AthleteTotalsResult }) {
   const [periodo, setPeriodo] = useState<TotalsPeriod>("recent");
@@ -78,7 +77,7 @@ export function TotalsByDiscipline({ result }: { result: AthleteTotalsResult }) 
   const numero = filas.reduce((s, f) => s + f.t.count, 0);
 
   return (
-    <div className="flex flex-col gap-3 lg:max-w-[calc((100%-16px)*2/3)]">
+    <div className="flex flex-col gap-3">
       <SelectorSegmentado
         etiqueta="Periodo"
         idPanel="totales"
@@ -92,25 +91,25 @@ export function TotalsByDiscipline({ result }: { result: AthleteTotalsResult }) 
         id={`totales-${periodo}`}
         role="tabpanel"
         aria-labelledby={`totales-tab-${periodo}`}
-        className="aparecer overflow-x-auto overscroll-x-contain rounded-xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)]"
+        className="aparecer overflow-x-auto overscroll-x-contain"
       >
         <table className="w-full border-collapse text-[length:var(--fs-4)]">
           <caption className="sr-only">Totales por disciplina</caption>
           <thead>
             <tr className="text-[length:var(--fs-3)] text-[color:var(--color-fg-subtle)]">
-              <th scope="col" className={cn(CELDA, FIJA, "text-left font-normal")}>
+              <th scope="col" className={cn(CELDA, "text-left font-normal")}>
                 <span className="sr-only">Disciplina</span>
               </th>
               <th scope="col" className={cn(CELDA, "text-right font-normal")}>Tiempo</th>
               <th scope="col" className={cn(CELDA, "text-right font-normal")}>Distancia</th>
-              <th scope="col" className={cn(CELDA, "text-right font-normal max-sm:pr-4")}>Sesiones</th>
+              <th scope="col" className={cn(CELDA, "text-right font-normal max-sm:pr-0")}>Sesiones</th>
               <th scope="col" className={cn(CELDA, "text-right font-normal max-sm:hidden")}>Desnivel</th>
             </tr>
           </thead>
           <tbody>
             {filas.map(({ d, t }) => (
               <tr key={d.discipline} className="border-t border-[color:var(--color-border-subtle)]">
-                <th scope="row" className={cn(CELDA, FIJA, "text-left font-medium text-[color:var(--color-fg)]")}>
+                <th scope="row" className={cn(CELDA, "text-left font-medium text-[color:var(--color-fg)]")}>
                   <span className="flex items-center gap-2">
                     <SportIcon
                       discipline={d.discipline}
@@ -126,7 +125,7 @@ export function TotalsByDiscipline({ result }: { result: AthleteTotalsResult }) 
                 <td className={cn(CELDA, "text-right whitespace-nowrap font-semibold text-[color:var(--color-fg)]")}>
                   {formatTotalDistance(t.distanceM)}
                 </td>
-                <td className={cn(CELDA, "text-right text-[color:var(--color-fg)] max-sm:pr-4")}>
+                <td className={cn(CELDA, "text-right text-[color:var(--color-fg)] max-sm:pr-0")}>
                   {formatTotalCount(t.count)}
                 </td>
                 <td className={cn(CELDA, "text-right whitespace-nowrap text-[color:var(--color-fg-muted)] max-sm:hidden")}>
@@ -139,10 +138,10 @@ export function TotalsByDiscipline({ result }: { result: AthleteTotalsResult }) 
           </tbody>
           <tfoot>
             <tr className="border-t border-[color:var(--color-border)] font-semibold text-[color:var(--color-fg)]">
-              <th scope="row" className={cn(CELDA, FIJA, "text-left font-semibold")}>Total</th>
+              <th scope="row" className={cn(CELDA, "text-left font-semibold")}>Total</th>
               <td className={cn(CELDA, "text-right whitespace-nowrap")}>{formatTotalDuration(tiempo)}</td>
               <td className={CELDA} />
-              <td className={cn(CELDA, "text-right max-sm:pr-4")}>{formatTotalCount(numero)}</td>
+              <td className={cn(CELDA, "text-right max-sm:pr-0")}>{formatTotalCount(numero)}</td>
               <td className={cn(CELDA, "max-sm:hidden")} />
             </tr>
           </tfoot>

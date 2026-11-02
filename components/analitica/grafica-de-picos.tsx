@@ -27,6 +27,9 @@ import { ENTRA } from "@/lib/ui/entrada-en-pantalla";
  * `pathLength` (ver `ENTRA` en `lib/ui/entrada-en-pantalla.ts`). El panel de
  * picos remonta la gráfica con cada periodo: la clave (`testId`) evita que
  * repita la entrada; ese cambio ya lo lleva el fundido del panel.
+ *
+ * Amanecer (2-nov-2026, solo en esta app, no se lleva al espejo): el área en
+ * degradado hacia el eje y un punto al final de la curva de ahora.
  */
 
 const ALTO = 280;
@@ -126,6 +129,7 @@ export function GraficaDePicos({
     return { titulo: etiquetaX(xs[i]), valores, ys };
   });
   const xsLectura = indices.map((i) => xDe(xs[i]) / ANCHO);
+  const fin = principal ? conDato(principal).at(-1) : undefined;
 
   return (
     <EntradaDeGrafica className="flex flex-col gap-2" data-testid={testId} clave={testId}>
@@ -160,15 +164,33 @@ export function GraficaDePicos({
               {series.map((s, k) => ({ s, k })).reverse().map(({ s, k }) => {
                 const pts = conDato(s);
                 if (pts.length === 0) return null;
+                const degradado = `${testId}-area-${k}`;
                 return (
                   <g key={s.leyenda} data-serie={k === 0 ? "principal" : "comparado"} {...ENTRA.area}>
-                    <path d={area(pts)} fill={s.color} opacity={k === 0 ? 0.28 : 0.18} />
+                    {/* Amanecer: el área se desvanece hacia el eje, más suave que el relleno plano. */}
+                    <defs>
+                      <linearGradient id={degradado} x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0" stopColor={s.color} stopOpacity={k === 0 ? 0.42 : 0.22} />
+                        <stop offset="1" stopColor={s.color} stopOpacity={0.02} />
+                      </linearGradient>
+                    </defs>
+                    <path d={area(pts)} fill={`url(#${degradado})`} />
                     <path d={trazo(pts)} fill="none" stroke={s.color} strokeWidth={k === 0 ? 2.25 : 1.5} strokeDasharray={k === 0 ? undefined : "5 4"} {...NS} />
                   </g>
                 );
               })}
             </svg>
           </ChartReadout>
+          {/* El punto final de la curva de ahora, en HTML para que no salga
+              deformado (el SVG se estira). */}
+          {fin ? (
+            <span
+              aria-hidden
+              {...ENTRA.area}
+              className="pointer-events-none absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[color:var(--color-bg)]"
+              style={{ left: `${(xDe(fin.x) / ANCHO) * 100}%`, top: yDe(fin.v), backgroundColor: principal?.color }}
+            />
+          ) : null}
           <div className="relative h-5 text-[10px] text-[color:var(--color-fg-muted)]">
             {marcasX.map((m) => (
               <span

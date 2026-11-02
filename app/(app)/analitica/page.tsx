@@ -4,7 +4,9 @@ import { requireAthlete } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { leerActividades } from "@/lib/actividades/leer";
 import { Page } from "@/components/layout/layouts";
-import { Card, CardContent } from "@/components/ui/card";
+import s from "@/components/analitica/analitica.module.css";
+import { Cielo } from "@/components/layout/cielo";
+import { TituloDeAnalitica } from "@/components/analitica/titulo";
 import chartStyles from "@/components/actividades/actividades.module.css";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -102,28 +104,18 @@ function incompatibilityNotice(
   return null;
 }
 
-const chartSkeleton = (
-  <Skeleton className="h-64 rounded-lg" />
-);
+const chartSkeleton = <Skeleton className={`rounded-[var(--radius-tarjeta)] ${s.ancha} h-64`} />;
 
 /**
  * Silueta de «Totales por disciplina».
  *
- * Tiene el MISMO esqueleto que lo que va a llegar —titulillo, tarjeta y tres
- * bloques de disciplina— porque la versión anterior era una caja de 176 px y
- * la sección real mide 492: al resolverse, empujaba 316 px hacia abajo todo lo
- * que venía después. Medido en 390×844: CLS 0,2175, casi todo por este salto.
- * Un esqueleto que miente sobre su tamaño se percibe peor que no poner ninguno.
+ * Mide LO MISMO que la tarjeta que va a llegar (rótulo, selector y tabla de
+ * tres disciplinas) porque la versión de antes era una caja de 176 px y la
+ * sección real medía 492: al resolverse, empujaba 316 px hacia abajo todo lo
+ * que venía después (CLS 0,2175 en 390×844). Un esqueleto que miente sobre su
+ * tamaño se percibe peor que no poner ninguno.
  */
-const totalsSkeleton = (
-  <section className="mb-6" aria-hidden>
-    <Skeleton className="mb-3 h-5 w-44" />
-    <div className="flex flex-col gap-3 lg:max-w-[calc((100%-16px)*2/3)]">
-      <Skeleton className="h-[50px] w-full rounded-lg" />
-      <Skeleton className="h-[13rem] w-full rounded-xl" />
-    </div>
-  </section>
-);
+const totalsSkeleton = <Skeleton aria-hidden className="rounded-[var(--radius-tarjeta)] h-[350px] w-full sm:h-[358px]" />;
 
 /* --------------------------------------------------------------------------
  * Async sub-components — stream in after the lighter zones section renders.
@@ -137,10 +129,8 @@ async function TotalsSection({ athleteId }: { athleteId: string }) {
   const result = await getAthleteTotalsForAthlete(athleteId);
 
   return (
-    <section className="mb-6">
-      <h2 className="mb-3 flex items-center gap-2 text-[length:var(--fs-5)] font-semibold text-[color:var(--color-fg)]">
-        Totales por disciplina
-      </h2>
+    <section className={`vidrio relleno-tarjeta`}>
+      <h2 className="rotulo">Totales por disciplina</h2>
       <TotalsByDiscipline result={result} />
     </section>
   );
@@ -178,7 +168,7 @@ async function PicosSection({
 
   if (!lectura.ok) {
     return (
-      <p role="alert" className="mb-6 text-sm text-[color:var(--color-danger-text)]">
+      <p role="alert" className={`${s.ancha} text-sm text-[color:var(--color-danger-text)]`}>
         No se pudieron leer tus curvas. Prueba a recargar.
       </p>
     );
@@ -196,19 +186,13 @@ async function PicosSection({
         mostrarCarrera={mostrarCarrera}
       />
       {mostrarBici && modelo ? (
-        <section className="mb-6">
-          <h2 className="mb-3 flex items-center gap-2 text-[length:var(--fs-5)] font-semibold text-[color:var(--color-fg)]">
-            Modelo de potencia · 90 días
-          </h2>
-          <Card>
-            <CardContent className="p-4 sm:p-5">
-              <PowerDurationCurve
-                mmp={modelo.puntos}
-                model={fitPowerDurationModel(modelo.puntos)}
-                currentFtp={vigentes?.ftpWatts ?? null}
-              />
-            </CardContent>
-          </Card>
+        <section className={`vidrio relleno-tarjeta ${s.ancha}`}>
+          <h2 className="rotulo">Modelo de potencia · 90 días</h2>
+          <PowerDurationCurve
+            mmp={modelo.puntos}
+            model={fitPowerDurationModel(modelo.puntos)}
+            currentFtp={vigentes?.ftpWatts ?? null}
+          />
         </section>
       ) : null}
     </>
@@ -224,66 +208,53 @@ async function RunPowerSection({ athleteId }: { athleteId: string }) {
   if (!data.hasPower) return null;
 
   return (
-    <section className="mb-6">
-      <h2 className="mb-3 flex items-center gap-2 text-[length:var(--fs-5)] font-semibold text-[color:var(--color-fg)]">
-        Potencia de carrera (Stryd)
-      </h2>
-
-      <Card>
-        <CardContent className="p-4 sm:p-5">
-          {/* Mismo reparto gráfica/pie que en la curva de ciclismo — ver el
-              comentario largo de `CurvaDePotenciaYModelo`
-              (components/actividades/curva-de-potencia-y-modelo.tsx). */}
-          <div className={chartStyles.consulta}>
-            <div className={chartStyles.partidoNota}>
-              <MmpCurveChart
-                current={data.mmp}
-                emptyDescription="Sincroniza carreras con potencia (Stryd) para ver tu curva."
-              />
-              <p className="text-[11px] text-[color:var(--color-fg-subtle)]">
-                Últimos 90 días. Solo carreras con potencia —{" "}
-                {data.activitiesWithPower}{" "}
-                {data.activitiesWithPower === 1 ? "carrera" : "carreras"}.
-              </p>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      <div className="mt-6">
-        <h2 className="mb-3 flex items-center gap-2 text-[length:var(--fs-5)] font-semibold text-[color:var(--color-fg)]">
-          Modelo de potencia (carrera)
-        </h2>
-        <Card>
-          <CardContent className="p-4 sm:p-5">
-            <PowerDurationCurve mmp={data.mmp} model={data.model} sport="running" />
-            <p className="mt-3 text-[11px] text-[color:var(--color-fg-subtle)]">
-              Modelo Monod-Scherrer P(t) = CP + W&apos;/t ajustado sobre
-              esfuerzos de 2–20 min de carrera.
+    <>
+      <section className={`vidrio relleno-tarjeta ${s.ancha}`}>
+        <h2 className="rotulo">Potencia de carrera (Stryd)</h2>
+        {/* Mismo reparto gráfica/pie que en la curva de ciclismo — ver el
+            comentario largo de `CurvaDePotenciaYModelo`
+            (components/actividades/curva-de-potencia-y-modelo.tsx). */}
+        <div className={chartStyles.consulta}>
+          <div className={chartStyles.partidoNota}>
+            <MmpCurveChart
+              current={data.mmp}
+              emptyDescription="Sincroniza carreras con potencia (Stryd) para ver tu curva."
+            />
+            <p className="text-[11px] text-[color:var(--color-fg-subtle)]">
+              Últimos 90 días. Solo carreras con potencia —{" "}
+              {data.activitiesWithPower}{" "}
+              {data.activitiesWithPower === 1 ? "carrera" : "carreras"}.
             </p>
-          </CardContent>
-        </Card>
-      </div>
+          </div>
+        </div>
+      </section>
+
+      <section className={`vidrio relleno-tarjeta ${s.ancha}`}>
+        <h2 className="rotulo">Modelo de potencia (carrera)</h2>
+        <PowerDurationCurve mmp={data.mmp} model={data.model} sport="running" />
+        <p className={s.pie}>
+          Modelo Monod-Scherrer P(t) = CP + W&apos;/t ajustado sobre
+          esfuerzos de 2–20 min de carrera.
+        </p>
+      </section>
 
       {data.powerZoneBuckets && data.model && (
-        <div className="mt-6">
-          <h2 className="mb-3 flex items-center gap-2 text-[length:var(--fs-5)] font-semibold text-[color:var(--color-fg)]">
-            Zonas de potencia (carrera)
-          </h2>
+        <section className={`vidrio relleno-tarjeta ${s.ancha}`}>
+          <h2 className="rotulo">Zonas de potencia (carrera)</h2>
           <ZoneBars
             buckets={data.powerZoneBuckets}
             kind="power"
             title="Tiempo en zonas de potencia"
           />
-          <p className="mt-2 text-[11px] text-[color:var(--color-fg-subtle)]">
+          <p className={s.pie}>
             La actividad no trae zonas de potencia de carrera. Estas son{" "}
             <strong>estimadas</strong>: anclamos el modelo de zonas a tu mFTP de
             carrera medido ({data.model.mFtp} W) y contamos el tiempo real de tus
             streams.
           </p>
-        </div>
+        </section>
       )}
-    </section>
+    </>
   );
 }
 
@@ -371,83 +342,82 @@ export default async function AnaliticaPage({
      *    altura y tipografía incluidas. Cada una lleva su techo de 760px y, en
      *    vez de dejar el resto de la tarjeta vacío, comparte fila con su pie o
      *    con su ficha de datos.
+     *
+     * Amanecer (2-nov-2026): el cielo detrás de la cabecera y cada bloque en
+     * una tarjeta de vidrio. De 1024 para arriba, totales y zonas comparten
+     * fila; las curvas y los modelos van a lo ancho (`s.ancha`).
      */
     <Pantalla entrada="escalonada">
-      <Page>
-        <EntradaEscalonada className="contents">
-          <header className="mb-6">
-            <h1 className="text-[length:var(--fs-8)] font-bold leading-tight tracking-[-0.025em] text-[color:var(--color-fg)]">
-                Analítica
-            </h1>
-          </header>
-
-          {/* Totales — todo el histórico, así que difiere en Suspense */}
-          <Revelado fallback={totalsSkeleton}>
-            <TotalsSection athleteId={athlete.id} />
-          </Revelado>
-
-          {/* Zone aggregates — fast, renders first */}
-          <section className="mb-6" data-tour="analitica-zonas">
-            <h2 className="mb-3 text-[length:var(--fs-5)] font-semibold text-[color:var(--color-fg)]">
-              Tiempo en zonas
-            </h2>
-
-            <div className="mb-3">
-              <ZonesAggregateControls current={{ range, metric, sport }} />
+      <Cielo>
+        <Page>
+          <EntradaEscalonada className={s.rejilla}>
+            <div className={s.ancha}>
+              <TituloDeAnalitica />
             </div>
 
-            {/* Los vacíos, en una línea gris sin caja ni icono; la tarjeta solo
-                cuando hay gráfica que enseñar. */}
-            {notice ? (
-              <p className="text-sm text-[color:var(--color-fg-muted)]">{notice}</p>
-            ) : !data ? (
-              <p role="alert" className="text-sm text-[color:var(--color-danger-text)]">
-                No se pudo leer tu tiempo en zonas. Prueba a recargar.
-              </p>
-            ) : data.activitiesIncluded === 0 ? (
-              neverSynced ? (
-                <p className="text-sm text-[color:var(--color-fg-muted)]">
-                  Todavía no ha llegado ninguna actividad.{" "}
-                  <Link href="/integraciones" className="text-[color:var(--color-fg)] underline underline-offset-4">
-                    Conectar mi reloj
-                  </Link>
+            {/* Totales — todo el histórico, así que difiere en Suspense */}
+            <Revelado fallback={totalsSkeleton}>
+              <TotalsSection athleteId={athlete.id} />
+            </Revelado>
+
+            {/* Zone aggregates — fast, renders first */}
+            <section className={`vidrio relleno-tarjeta`} data-tour="analitica-zonas">
+              <h2 className="rotulo">Tiempo en zonas</h2>
+
+              <div className="mb-4">
+                <ZonesAggregateControls current={{ range, metric, sport }} />
+              </div>
+
+              {/* Los vacíos, en una línea gris sin caja ni icono. */}
+              {notice ? (
+                <p className="text-sm text-[color:var(--color-fg-muted)]">{notice}</p>
+              ) : !data ? (
+                <p role="alert" className="text-sm text-[color:var(--color-danger-text)]">
+                  No se pudo leer tu tiempo en zonas. Prueba a recargar.
                 </p>
+              ) : data.activitiesIncluded === 0 ? (
+                neverSynced ? (
+                  <p className="text-sm text-[color:var(--color-fg-muted)]">
+                    Todavía no ha llegado ninguna actividad.{" "}
+                    <Link href="/integraciones" className="text-[color:var(--color-fg)] underline underline-offset-4">
+                      Conectar mi reloj
+                    </Link>
+                  </p>
+                ) : (
+                  <p className="text-sm text-[color:var(--color-fg-muted)]">Sin datos para esta selección.</p>
+                )
               ) : (
-                <p className="text-sm text-[color:var(--color-fg-muted)]">Sin datos para esta selección.</p>
-              )
-            ) : (
-              <Card>
-                <CardContent className="p-4 sm:p-5">
+                <>
                   <ZonesAggregateChart data={data} metric={metric as ZoneMetric} />
-                  <p className="mt-4 text-[length:var(--fs-2)] text-[color:var(--color-fg-subtle)]">
+                  <p className={s.pie}>
                     Calculado sobre {data.activitiesIncluded}{" "}
                     {data.activitiesIncluded === 1 ? "actividad" : "actividades"}.
                   </p>
-                </CardContent>
-              </Card>
+                </>
+              )}
+            </section>
+
+            {/* Curvas de picos + modelo: el histórico entero, diferido en Suspense */}
+            {(showCycling || showRunning) && (
+              <Revelado fallback={chartSkeleton}>
+                <PicosSection
+                  athleteId={athlete.id}
+                  periodo={periodoPicos}
+                  mostrarBici={showCycling}
+                  mostrarCarrera={showRunning}
+                />
+              </Revelado>
             )}
-          </section>
 
-          {/* Curvas de picos + modelo: el histórico entero, diferido en Suspense */}
-          {(showCycling || showRunning) && (
-            <Revelado fallback={<section className="mb-6">{chartSkeleton}</section>}>
-              <PicosSection
-                athleteId={athlete.id}
-                periodo={periodoPicos}
-                mostrarBici={showCycling}
-                mostrarCarrera={showRunning}
-              />
-            </Revelado>
-          )}
-
-          {/* Potencia de carrera (Stryd) — se auto-oculta si no hay datos. */}
-          {showRunning && (
-            <Revelado fallback={chartSkeleton}>
-              <RunPowerSection athleteId={athlete.id} />
-            </Revelado>
-          )}
-        </EntradaEscalonada>
-      </Page>
+            {/* Potencia de carrera (Stryd) — se auto-oculta si no hay datos. */}
+            {showRunning && (
+              <Revelado fallback={chartSkeleton}>
+                <RunPowerSection athleteId={athlete.id} />
+              </Revelado>
+            )}
+          </EntradaEscalonada>
+        </Page>
+      </Cielo>
     </Pantalla>
   );
 }

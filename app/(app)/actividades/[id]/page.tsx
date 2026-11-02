@@ -1,19 +1,18 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { Briefcase, ExternalLink, Home } from "lucide-react";
+import { Briefcase, ChevronRight, ExternalLink, Home } from "lucide-react";
 import { Icon } from "@/components/ui/icon";
 import { CifraClave, CifrasClave } from "@/components/ui/cifra-clave";
 
 import { cn } from "@/lib/utils";
 
 import { createClient } from "@/lib/supabase/server";
-import { sportLabel } from "@/lib/actividades/discipline";
+import { DISCIPLINE_META, sportLabel } from "@/lib/actividades/discipline";
 import { getSportConfig } from "@/lib/actividades/discipline-config";
 import {
   cadenceLabel,
   formatCadence,
   formatCalories,
-  formatDateLong,
   formatDistance,
   formatDuration,
   formatElevation,
@@ -23,6 +22,8 @@ import {
   formatSpeed,
   formatTimeShort,
   intensityLabel,
+  conDato,
+  SIN_DATO,
 } from "@/lib/actividades/format";
 import { largosTotales, swolfMedio } from "@/lib/actividades/largos";
 import { leerDetalleCompleto } from "@/lib/actividades/detalle-queries";
@@ -41,10 +42,8 @@ import { esIdIntervals, esIdTp, etiquetaOrigen, type Actividad } from "@/lib/act
 import { leerActividad } from "@/lib/actividades/leer";
 import { traerDetalleIcu } from "@/lib/intervals-icu/detalle";
 import { getIcuToken } from "@/lib/intervals-icu/rpc";
-import {
-  isValidStructure,
-  type WorkoutStructure,
-} from "@/lib/workouts/structure";
+import { fetchMyAssignments, type AthleteAssignment } from "@/lib/athlete/queries";
+import { tituloConTipo } from "@/lib/workouts/tipo-de-entreno";
 import { DetalleDelRecorrido, hayDetalleDelRecorrido } from "@/components/actividades/detalle-del-recorrido";
 import { tipoSiAporta } from "@/lib/actividades/tipo-si-aporta";
 import { MapaDelRecorrido } from "@/components/actividades/mapa-del-recorrido";
@@ -55,18 +54,29 @@ import {
 } from "@/components/actividades/trainingpeaks-notas";
 import type { ZoneBucket } from "@/lib/actividades/zones";
 import { Page } from "@/components/layout/layouts";
-import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { SportIcon, SPORT_COLOR } from "@/components/icons/sport";
+import { SelectorSegmentadoDeEnlaces } from "@/components/ui/selector-segmentado";
+import { Cielo } from "@/components/layout/cielo";
+import { EntradaEscalonada } from "@/components/layout/entrada-escalonada";
+import { todayIso } from "@/lib/athlete/agenda";
+import { tituloDelDia } from "@/lib/athlete/vista-del-calendario";
 
 import styles from "@/components/actividades/actividades.module.css";
-import { Compartido, Pantalla, VOLVER } from "@/components/layout/transiciones";
+import s from "@/components/actividades/pantalla.module.css";
+import { Compartido, IR_AL_DETALLE, Pantalla, VOLVER } from "@/components/layout/transiciones";
 
 /**
  * LA ACTIVIDAD, de cualquier fuente (`lib/actividades`): la de intervals.icu
  * con lo que aporte su gemela de TrainingPeaks, o la que solo llega por
  * TrainingPeaks (`sin_hora`), que trae el resumen y lo que el atleta anotó,
  * pero ni hora ni streams.
+ *
+ * Amanecer (2-nov-2026): hermana del detalle de la sesión planificada
+ * (`components/assignment-card.tsx`). El cielo arriba con el día en grande; el
+ * héroe de vidrio con la disciplina, el título, las cifras grandes y la ruta;
+ * lo que tocaba, si casó con una sesión; y el resto —cifras, zonas, la
+ * gráfica, el recorrido— en tarjetas de vidrio.
  */
 type ActivityFull = Actividad;
 
@@ -130,33 +140,26 @@ async function traerDetalleQueFalta(a: ActivityFull, athleteId: string): Promise
 }
 
 /**
- * Carga la `WorkoutStructure` del entreno emparejado con esta actividad
- * (vía `matched_assignment_id` de su fuente → `workout_assignments.workout_id`
- * → `workouts.structure`). Devuelve null si no hay match o la estructura no es
- * válida.
- *
- * Consulta dedicada para no acoplar este page a `lib/athlete/queries.ts` (que
- * está siendo refactorizado en paralelo).
+ * LO QUE TOCABA: la sesión del plan con la que casó esta actividad, leída como
+ * la lee el detalle del día (`fetchMyAssignments`): emparejada en la base
+ * (`matched_assignment_id`) o casada por día y deporte, que es como casa lo que
+ * llega solo por TrainingPeaks. `null` si no casó con ninguna. Accesorio: si
+ * la lectura falla, `fetchMyAssignments` lo registra y devuelve vacío, y la
+ * pantalla solo deja de comparar con lo prescrito.
  */
-async function fetchMatchedStructure(
-  matchedAssignmentId: string | null,
-): Promise<WorkoutStructure | null> {
-  if (!matchedAssignmentId) return null;
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("workout_assignments")
-    .select("workouts ( structure )")
-    .eq("id", matchedAssignmentId)
-    .maybeSingle();
-  // Accesorio: sin estructura la pantalla solo deja de comparar con lo
-  // prescrito. Se registra y se sigue.
-  if (error) {
-    console.warn("[actividad] estructura emparejada", error);
-    return null;
-  }
-  const structure = (data as { workouts: { structure: unknown } | null } | null)
-    ?.workouts?.structure;
-  return isValidStructure(structure) ? (structure as WorkoutStructure) : null;
+async function leerLoQueTocaba(actividadId: string, dia: string): Promise<AthleteAssignment | null> {
+  const delDia = await fetchMyAssignments({ from: dia, to: dia });
+  return (
+    delDia.find(
+      (a) => a.scheduled_date === dia && a.actividades_emparejadas.some((m) => m.activity.id === actividadId),
+    ) ?? null
+  );
+}
+
+/** «95 % del plan», o nada si no hay con qué comparar. */
+function delPlan(hecho: number | null | undefined, plan: number | null): string | undefined {
+  if (!hecho || !plan || plan <= 0) return undefined;
+  return `${Math.round((hecho / plan) * 100)} % del plan`;
 }
 
 type TabKey = "resumen" | "recorrido" | "zonas";
@@ -204,12 +207,10 @@ export default async function ActivityDetailPage({
     : null;
   const origen = etiquetaOrigen(activity);
   const tipo = tipoSiAporta(activity.sport_type, activity.name);
-  // Sin hora, `start_date_local` es la medianoche UTC del día: formateada en la
-  // zona del servidor podría caer en el día anterior. Se pide el mediodía del
-  // mismo día, que cae en él en cualquier zona.
-  const fechaParaMostrar = activity.sin_hora
-    ? `${activity.start_date_local.slice(0, 10)}T12:00:00`
-    : activity.start_date_local;
+  // El día, de los diez primeros caracteres de `start_date_local` (la fecha
+  // local): sin hora es la medianoche UTC, y formatearla en la zona del
+  // servidor podría caer en el día anterior.
+  const dia = activity.start_date_local.slice(0, 10);
   const notasTp = {
     rpe: activity.rpe,
     sensacion: activity.sensacion,
@@ -217,16 +218,13 @@ export default async function ActivityDetailPage({
     comentarioEntrenador: activity.comentario_entrenador,
   };
 
-  // Overlay del plan: aplanamos la `WorkoutStructure` del entreno emparejado
-  // y la estiramos a la duración real de la actividad para pintarla sobre los
-  // streams. Si no hay match o estructura, no se pinta nada.
-  // (Va después porque depende de `activity.matched_assignment_id`.)
-  const matchedStructure = await fetchMatchedStructure(
-    activity.matched_assignment_id,
-  );
+  // Overlay del plan: aplanamos la `WorkoutStructure` del entreno con el que
+  // casó y la estiramos a la duración real de la actividad para pintarla sobre
+  // los streams. Si no casó o no tiene estructura, no se pinta nada.
+  const plan = await leerLoQueTocaba(activity.id, dia);
   const overlay: OverlaySpan[] =
-    matchedStructure && cfg.discipline && activity.moving_time_s
-      ? buildOverlay(matchedStructure, activity.moving_time_s, cfg.discipline)
+    plan?.structure && cfg.discipline && activity.moving_time_s
+      ? buildOverlay(plan.structure, activity.moving_time_s, cfg.discipline)
       : [];
 
   // Intervalos auto-detectados sobre los streams reales. Pasamos los umbrales
@@ -306,10 +304,21 @@ export default async function ActivityDetailPage({
       potencia.push({ etiqueta: "Trabajo", valor: `${Math.round(activity.kilojoules)} kJ` });
     }
   }
+  // Una cifra sin dato («—») no se pinta: ni en el héroe ni en los grupos.
+  const cifrasDelHeroe = conDato<Cifra>([
+    { etiqueta: "Distancia", valor: formatDistance(activity.distance_m, cfg.discipline) },
+    { etiqueta: "Tiempo móvil", valor: formatDuration(activity.moving_time_s) },
+    { etiqueta: intensityLabel(cfg.discipline), valor: formatIntensity(activity.average_speed_ms, cfg.discipline) },
+    cfg.showElevation
+      ? { etiqueta: "Desnivel +", valor: formatElevation(activity.total_elevation_gain) }
+      : cfg.showSwimLengths
+        ? { etiqueta: "Largos", valor: lengthsCount != null ? String(lengthsCount) : SIN_DATO }
+        : { etiqueta: "Calorías", valor: formatCalories(activity.calories) },
+  ]);
   const gruposSecundarios = [
-    { nombre: "Tiempo y velocidad", cifras: marcha },
-    { nombre: "Pulso y cadencia", cifras: cuerpo },
-    { nombre: "Potencia", cifras: potencia },
+    { nombre: "Tiempo y velocidad", cifras: conDato(marcha) },
+    { nombre: "Pulso y cadencia", cifras: conDato(cuerpo) },
+    { nombre: "Potencia", cifras: conDato(potencia) },
   ].filter((g) => g.cifras.length > 0);
 
   const sportColor = cfg.discipline ? SPORT_COLOR[cfg.discipline] : "text-[color:var(--color-fg-muted)]";
@@ -359,348 +368,275 @@ export default async function ActivityDetailPage({
       ? `/actividades/${activity.id}`
       : `/actividades/${activity.id}?tab=${k}`;
 
-  return (
-    /* `<Page>` sustituye al `mx-auto w-full max-w-3xl px-4 py-6` de siempre, y
-     * `.documento` es la rejilla que convierte lo que había —un documento
-     * apilado en 736px— en una pantalla de escritorio. El porqué de cada clase
-     * de `actividades.module.css` está escrito allí; aquí solo van las decisiones
-     * que son de ESTA pantalla y no del CSS.
-     *
-     * LA DECISIÓN DE FONDO: las pestañas siguen apagadas en escritorio
-     * ────────────────────────────────────────────────────────────────
-     * Se ha mantenido lo que `tabClass` ya hacía (`lg:block` a todas las
-     * secciones, `lg:hidden` a la barra de pestañas) y no porque estuviera bien
-     * —el diagnóstico era exacto: el monitor recibía MENOS estructura que el
-     * teléfono— sino porque el defecto no eran las pestañas apagadas, era que
-     * al apagarlas no se ponía nada en su lugar. Quien abre el detalle de un
-     * entreno en un monitor viene a verlo entero y a comparar la gráfica con
-     * los intervalos y con las zonas; y cada pestaña de aquí es una
-     * navegación de servidor con `?tab=`, o sea que en escritorio esconder
-     * contenido cuesta un viaje de ida y vuelta a cambio de nada.
-     *
-     * Lo que sí cambia es que el documento deja de ser una columna: filas que
-     * emparejan lo que se explica junto —las dos zonas, la gráfica con sus
-     * intervalos— y las cifras en bloques que se reparten el ancho (ver
-     * «LAS CIFRAS» más abajo).
-     */
-    <Pantalla>
-      <Page>
-        <div className={styles.documento}>
-          <Link
-            href="/actividades"
-            transitionTypes={VOLVER}
-            // 44 de alto (medía 61×20) sin moverse de sitio: los márgenes
-            // negativos devuelven lo que crece la caja (12 arriba y 12 abajo:
-            // `mb-1` + 12 = el `mb-4` de antes) y `-ml-2` lo que crece a la
-            // izquierda. Como el «‹ Calendario» del detalle del día.
-            className={cn(
-              "-mt-3 mb-1 -ml-2 inline-flex min-h-11 items-center gap-1 rounded-[var(--radius-md)] pr-3 pl-2 text-sm text-[color:var(--color-fg-muted)] pulsable hover:text-[color:var(--color-fg)]",
-              styles.volver,
-            )}
-          >
-            <Icon name="atras" className="size-4" aria-hidden />
-            Volver
-          </Link>
+  const disciplinaMeta = cfg.discipline ? DISCIPLINE_META[cfg.discipline] : null;
+  // Lo que tocaba frente a lo hecho: solo lo que el plan prescribió.
+  const planT = plan?.planned?.duration_s || null;
+  const planD = plan?.planned?.distance_m || null;
+  const cifrasDelPlan = [
+    planT
+      ? { etiqueta: "Tiempo del plan", valor: formatDuration(planT), detalle: delPlan(activity.moving_time_s, planT) }
+      : null,
+    planD
+      ? {
+          etiqueta: "Distancia del plan",
+          valor: formatDistance(planD, cfg.discipline),
+          detalle: delPlan(activity.distance_m, planD),
+        }
+      : null,
+  ].filter((c) => c != null);
 
-          {/* Cabecera */}
-          {/* La misma actividad que su tarjeta en la lista (`activity-card.tsx`). */}
-          <Compartido nombre={`actividad-${activity.id}`}>
-            <Card className="mb-6 p-5 sm:p-6">
-              <div className="flex items-start gap-4">
-                <div
-                  className="flex size-10 shrink-0 items-center justify-center"
-                >
-                  <SportIcon
-                    discipline={cfg.discipline}
-                    className={`size-7 ${sportColor}`}
-                    aria-hidden
-                  />
-                </div>
-                <div className="flex flex-1 flex-col">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {/* La disciplina la dicen el icono y el nombre: el chip solo
-                        sale si el tipo aporta algo («Trail», «Gravel»). */}
-                    {tipo && <Badge tone="neutral">{tipo}</Badge>}
-                    {activity.trainer && (
-                      <Badge tone="neutral">
-                        <Home className="size-3" aria-hidden /> Indoor
-                      </Badge>
-                    )}
-                    {activity.commute && (
-                      <Badge tone="neutral">
-                        <Briefcase className="size-3" aria-hidden /> Commute
-                      </Badge>
-                    )}
-                    {cfg.discipline === "ciclismo" &&
-                      activity.device_watts === false && (
-                        <Badge
-                          tone="neutral"
-                          title="Potencia estimada sin medidor real"
-                        >
+  return (
+    /* `<Page>` pone la medida y `.documento` (`actividades.module.css`) es la
+     * rejilla que en escritorio sube «Ver en intervals.icu» a la primera fila,
+     * junto al «‹ Actividades». El porqué de cada clase de ancho está escrito
+     * allí; el aspecto Amanecer, en `pantalla.module.css`.
+     *
+     * LAS PESTAÑAS siguen apagadas en escritorio: quien abre el detalle de un
+     * entreno en un monitor viene a verlo entero y a comparar la gráfica con
+     * los intervalos y con las zonas, y cada pestaña es una navegación de
+     * servidor con `?tab=`. En su lugar, filas que emparejan lo que se explica
+     * junto (las dos zonas, la gráfica con sus intervalos).
+     */
+    <Pantalla entrada="escalonada">
+      <Cielo>
+        <Page>
+          <div className={styles.documento}>
+            <Link href="/actividades" transitionTypes={VOLVER} className={cn("pulsable", s.volver, styles.volver)}>
+              <Icon name="atras" className="size-5" aria-hidden />
+              Actividades
+            </Link>
+
+            <h1 className={cn(s.titular, "mb-5")}>{tituloDelDia(dia, todayIso())}</h1>
+
+            <EntradaEscalonada className="flex flex-col gap-4">
+              {/* La cabeza: el héroe y, a su lado en el iPad, lo que lo
+                  acompaña (`.cabeza` en `pantalla.module.css`). */}
+              <div className={s.cabeza}>
+                {/* EL HÉROE — la misma actividad que su ficha en la lista
+                    (`activity-card.tsx`): la disciplina en su color, el título,
+                    las cifras principales SIEMPRE visibles (no dependen de la
+                    pestaña) y, si hay GPS, la ruta al pie. */}
+                <Compartido nombre={`actividad-${activity.id}`}>
+                  <section className={cn("vidrio", s.heroe)} data-disciplina={cfg.discipline ?? undefined}>
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                      <span className={cn(s.disciplina, sportColor)}>
+                        <SportIcon discipline={cfg.discipline} className="size-[18px] shrink-0" aria-hidden />
+                        {disciplinaMeta && <span className="truncate">{disciplinaMeta.label}</span>}
+                      </span>
+                      {/* El chip solo sale si el tipo aporta algo («Trail», «Gravel»). */}
+                      {tipo && <Badge tone="neutral">{tipo}</Badge>}
+                      {activity.trainer && (
+                        <Badge tone="neutral">
+                          <Home className="size-3" aria-hidden /> Indoor
+                        </Badge>
+                      )}
+                      {activity.commute && (
+                        <Badge tone="neutral">
+                          <Briefcase className="size-3" aria-hidden /> Commute
+                        </Badge>
+                      )}
+                      {cfg.discipline === "ciclismo" && activity.device_watts === false && (
+                        <Badge tone="neutral">
                           <Icon name="potencia" className="size-3" aria-hidden /> Potencia estimada
                         </Badge>
                       )}
-                  </div>
-                  <h1 className="mt-1.5 text-xl font-bold tracking-tight text-[color:var(--color-fg)] sm:text-2xl">
-                    {activity.name ?? sportLabel(activity.sport_type)}
-                  </h1>
-                  <p className="text-xs text-[color:var(--color-fg-muted)]">
-                    {formatDateLong(fechaParaMostrar)}
-                    {!activity.sin_hora && <> · {formatTimeShort(activity.start_date_local)}</>}
-                    {activity.device_name && <> · {activity.device_name}</>}
-                    {/* «Vía TrainingPeaks» no se parte en dos líneas. */}
-                    {" · "}
-                    <span className="whitespace-nowrap">Vía {origen}</span>
-                    {cfg.showSwimLengths && activity.pool_length && (
-                      <> · Piscina {Math.round(activity.pool_length)}m</>
-                    )}
-                  </p>
-                </div>
-              </div>
-              {activity.description && (
-                /* `medidaDesc` acota la línea a 60ch en escritorio: es el único
-                   texto seguido de la pantalla y sin tope se lleva los 1376px del
-                   lienzo, ~215 caracteres por línea contra los 90 que fija el
-                   contrato. */
-                <p
-                  className={cn(
-                    "mt-4 whitespace-pre-wrap rounded-md bg-[color:var(--color-surface-2)] px-3 py-2 text-sm text-[color:var(--color-fg-muted)]",
-                    styles.medidaDesc,
-                  )}
-                >
-                  {activity.description}
-                </p>
-              )}
-            </Card>
-          </Compartido>
-
-          {/* EL MAPA — lo primero tras la cabecera, como en intervals.icu: fuera
-              de las pestañas, visible siempre. Sin GPS no hay traza y no sale
-              nada (ni hueco). */}
-          {traza && (
-            <MapaDelRecorrido traza={traza} disciplina={cfg.discipline} className="mb-6" />
-          )}
-
-          {/* Tabs (solo mobile / < lg).
-
-              El `-mx-6 px-6` de tablet no es simetría por gusto: la barra se
-              sangra en negativo para llegar a los bordes del lienzo, y el lienzo
-              dejó de tener 16px de relleno a partir de 640 —`<Page>` pone 24—, así
-              que con el `-mx-4` de siempre se quedaba 8px corta por cada lado y la
-              línea inferior no llegaba al borde. */}
-          {availableTabs.length > 1 && (
-            <nav
-              className="sticky top-0 z-10 mb-4 -mx-4 border-b border-[color:var(--color-border)] bg-[color:var(--color-bg)]/95 px-4 py-2 backdrop-blur sm:-mx-6 sm:px-6 lg:hidden"
-              aria-label="Secciones de la actividad"
-            >
-              <div className="flex gap-1 overflow-x-auto [&::-webkit-scrollbar]:hidden">
-                {availableTabs.map((k) => {
-                  const isActive = k === activeTab;
-                  return (
-                    <Link
-                      key={k}
-                      href={tabHref(k)}
-                      scroll={false}
-                      prefetch={false}
-                      aria-current={isActive ? "page" : undefined}
-                      className={cn(
-                        "shrink-0 whitespace-nowrap px-3 py-2 text-sm pulsable border-b-2",
-                        isActive
-                          ? "border-[color:var(--color-brand)] font-medium text-[color:var(--color-fg)]"
-                          : "border-transparent text-[color:var(--color-fg-muted)] hover:text-[color:var(--color-fg)]",
+                    </div>
+                    <h2 className={s.titulo}>{activity.name ?? sportLabel(activity.sport_type)}</h2>
+                    <p className={s.meta}>
+                      {!activity.sin_hora && <>{formatTimeShort(activity.start_date_local)} · </>}
+                      {activity.device_name && <>{activity.device_name} · </>}
+                      {/* «Vía TrainingPeaks» no se parte en dos líneas. */}
+                      <span className="whitespace-nowrap">Vía {origen}</span>
+                      {cfg.showSwimLengths && activity.pool_length && (
+                        <> · Piscina {Math.round(activity.pool_length)}m</>
                       )}
-                    >
-                      {k === "recorrido" && cfg.showSwimLengths ? "Largos" : TAB_LABELS[k]}
-                    </Link>
-                  );
-                })}
-              </div>
-            </nav>
-          )}
+                    </p>
 
-          {/* LAS CIFRAS — `CifrasClave` (components/ui/cifra-clave.tsx), el
-              bloque de la marca: etiqueta arriba, valor grande con su unidad en
-              pequeño y separadores de 1 px, sin tarjetas sueltas ni iconos.
+                    {/* LAS CIFRAS — `CifrasClave grande` (components/ui/cifra-clave.tsx),
+                        las grandes del boceto: una fila que salta de línea. */}
+                    {cifrasDelHeroe.length > 0 && (
+                      <CifrasClave sinMarco grande aria-label="Cifras principales" className={s.cifras}>
+                        {cifrasDelHeroe.map((c) => (
+                          <CifraClave key={c.etiqueta} etiqueta={c.etiqueta} valor={c.valor} />
+                        ))}
+                      </CifrasClave>
+                    )}
 
-              Arriba las cuatro principales, SIEMPRE visibles (no dependen de la
-              pestaña): 2×2 en el teléfono, en fila desde 640. Debajo, en la
-              pestaña «Resumen», las demás agrupadas por lo que miden —la marcha,
-              el cuerpo (pulso y cadencia) y la potencia— y a 20 px, un escalón
-              por debajo de las principales. Cada grupo crece en proporción a
-              sus cifras (`flex: n 1 n·150px`), así que las celdas de grupos
-              vecinos miden lo mismo y los grupos se reparten las filas solos.
+                    {activity.description && <p className={s.descripcion}>{activity.description}</p>}
 
-              La visibilidad de la pestaña va en un envoltorio y nunca en una
-              celda: `tabClass` mete `block`/`hidden`, y el bloque cuenta sus
-              celdas con CSS para no dejar huecos. */}
-          <div className="mb-6 flex flex-wrap gap-3">
-            <CifrasClave enFila aria-label="Cifras principales" className="basis-full">
-              <CifraClave etiqueta="Distancia" valor={formatDistance(activity.distance_m, cfg.discipline)} />
-              <CifraClave etiqueta="Tiempo móvil" valor={formatDuration(activity.moving_time_s)} />
-              <CifraClave
-                etiqueta={intensityLabel(cfg.discipline)}
-                valor={formatIntensity(activity.average_speed_ms, cfg.discipline)}
-              />
-              {cfg.showElevation ? (
-                <CifraClave etiqueta="Desnivel +" valor={formatElevation(activity.total_elevation_gain)} />
-              ) : cfg.showSwimLengths ? (
-                <CifraClave etiqueta="Largos" valor={lengthsCount != null ? String(lengthsCount) : "—"} />
-              ) : (
-                <CifraClave etiqueta="Calorías" valor={formatCalories(activity.calories)} />
-              )}
-            </CifrasClave>
+                    {/* EL MAPA — dentro del héroe, como el perfil en el de la
+                        sesión planificada: visible siempre, fuera de las
+                        pestañas. Sin GPS no hay traza y no sale nada (ni hueco). */}
+                    {traza && <MapaDelRecorrido traza={traza} disciplina={cfg.discipline} className={s.mapa} />}
+                  </section>
+                </Compartido>
 
-            {gruposSecundarios.map((grupo) => (
-              <div
-                key={grupo.nombre}
-                className={tabClass("resumen")}
-                style={{ flex: `${grupo.cifras.length} 1 ${grupo.cifras.length * 150}px` }}
-              >
-                <CifrasClave enFila compacta aria-label={grupo.nombre}>
-                  {grupo.cifras.map((c) => (
-                    <CifraClave key={c.etiqueta} etiqueta={c.etiqueta} valor={c.valor} />
-                  ))}
-                </CifrasClave>
-              </div>
-            ))}
-          </div>
+                <div className={s.lado}>
+                  {/* Las pestañas (solo por debajo de 1024px): el selector común,
+                      justo bajo el héroe para que no salte al cambiar. */}
+                  {availableTabs.length > 1 && (
+                    <div className="sticky top-2 z-10 lg:hidden" data-solo-movil>
+                      <SelectorSegmentadoDeEnlaces
+                        etiqueta="Secciones de la actividad"
+                        valor={activeTab}
+                        opciones={availableTabs.map((k) => ({
+                          id: k,
+                          etiqueta: k === "recorrido" && cfg.showSwimLengths ? "Largos" : TAB_LABELS[k],
+                          href: tabHref(k),
+                        }))}
+                      />
+                    </div>
+                  )}
 
-          {/* Lo que TrainingPeaks aporta además de las cifras: RPE, sensación y
-              comentarios (si los hay), y, si la sesión solo llega por allí, el
-              aviso de por qué no hay hora ni gráficas. Pestaña «Resumen». */}
-          {activity.sin_hora && (
-            <div className={cn("mb-6", tabClass("resumen"))}>
-              <AvisoSoloTrainingPeaks />
-            </div>
-          )}
-          {hayNotasDeTrainingPeaks(notasTp) && (
-            <div className={cn("mb-6", tabClass("resumen"))}>
-              <NotasDeTrainingPeaksCard notas={notasTp} />
-            </div>
-          )}
+                  {/* LO QUE TOCABA — si casó con una sesión del plan: su nombre, lo
+                      prescrito frente a lo hecho y el enlace al detalle del día.
+                      Pestaña «Resumen». */}
+                  {plan && (
+                    <section className={cn("vidrio relleno-tarjeta", tabClass("resumen"))}>
+                      <div className={s.rotuloFila}>
+                        <h2 className="rotulo">Lo que tocaba</h2>
+                        <Link
+                          href={`/calendario/dia/${plan.scheduled_date}`}
+                          transitionTypes={IR_AL_DETALLE}
+                          className="-my-3 -mr-2 inline-flex min-h-11 items-center gap-0.5 rounded-[var(--radius-md)] px-2 text-[length:var(--fs-4)] font-semibold text-[color:var(--color-fg)] underline underline-offset-4 pulsable"
+                        >
+                          Ver la sesión
+                          <ChevronRight className="size-4 text-[color:var(--color-fg-subtle)]" aria-hidden />
+                        </Link>
+                      </div>
+                      <p className={cn(s.planNombre, cifrasDelPlan.length > 0 && "mb-2")}>{tituloConTipo(plan.title, plan.tipo)}</p>
+                      {cifrasDelPlan.length > 0 && (
+                        <CifrasClave sinMarco compacta aria-label="Lo que tocaba" className="-mx-3 -mb-2">
+                          {cifrasDelPlan.map((c) => (
+                            <CifraClave key={c.etiqueta} etiqueta={c.etiqueta} valor={c.valor} detalle={c.detalle} />
+                          ))}
+                        </CifrasClave>
+                      )}
+                    </section>
+                  )}
 
-          {/* EL RECORRIDO → tab «Recorrido» («Largos» en natación): altitud,
-              clima, marcas, parciales, vueltas y largos; lo que no hay no sale.
-              El mapa no: va arriba, fuera de las pestañas. */}
-          {hasRecorridoTab && (
-            <div className={cn("mb-6", tabClass("recorrido"))}>
-              <DetalleDelRecorrido datos={datos} disciplina={cfg.discipline} />
-            </div>
-          )}
+                  {/* Las demás cifras, en la pestaña «Resumen», agrupadas por lo que
+                      miden —la marcha, el cuerpo (pulso y cadencia) y la potencia—,
+                      cada grupo en su vidrio. Cada grupo crece en proporción a sus
+                      cifras (`flex: n 1 n·150px`), así que las celdas de grupos
+                      vecinos miden lo mismo y los grupos se reparten las filas solos.
+                      La visibilidad de la pestaña va en el envoltorio y nunca en una
+                      celda: `tabClass` mete `block`/`hidden`. */}
+                  {gruposSecundarios.length > 0 && (
+                    <div className={tabClass("resumen")}>
+                      <div className="flex flex-wrap gap-4">
+                        {gruposSecundarios.map((grupo) => (
+                          <section
+                            key={grupo.nombre}
+                            className="vidrio relleno-tarjeta"
+                            style={{ flex: `${grupo.cifras.length} 1 ${grupo.cifras.length * 150}px` }}
+                          >
+                            <h2 className="rotulo">{grupo.nombre}</h2>
+                            <CifrasClave sinMarco enFila compacta aria-label={grupo.nombre} className="-mx-3 -mb-2">
+                              {grupo.cifras.map((c) => (
+                                <CifraClave key={c.etiqueta} etiqueta={c.etiqueta} valor={c.valor} />
+                              ))}
+                            </CifrasClave>
+                          </section>
+                        ))}
+                      </div>
+                    </div>
+                  )}
 
-          {/* Zonas (FC + potencia) → tab "Zonas".
-
-              EL `lg:grid` VA DESPUÉS DE `tabClass` A PROPÓSITO: `cn` es `twMerge`
-              y ante dos utilidades de `display` con el MISMO prefijo se queda con
-              la última. Con un `grid` sin prefijo, el `block`/`hidden` de la
-              pestaña lo pisaría y las dos tarjetas no llegarían a repartirse en
-              dos columnas en escritorio. Poniendo el `lg:grid` detrás, gana él
-              sobre el `lg:block`; y como lleva prefijo, el teléfono no se entera
-              de nada. */}
-          {(detail?.hr_zone_buckets?.length ||
-            detail?.power_zone_buckets?.length) && (
-            <div
-              className={cn(
-                "mb-6 grid-cols-1 gap-3",
-                tabClass("zonas"),
-                "lg:grid lg:grid-cols-2",
-              )}
-            >
-              {detail.hr_zone_buckets && detail.hr_zone_buckets.length > 0 && (
-                <ZoneBars
-                  buckets={detail.hr_zone_buckets}
-                  kind="hr"
-                  title="Tiempo en zonas de FC"
-                />
-              )}
-              {cfg.showPower &&
-                detail.power_zone_buckets &&
-                detail.power_zone_buckets.length > 0 && (
-                  <ZoneBars
-                    buckets={detail.power_zone_buckets}
-                    kind="power"
-                    title="Tiempo en zonas de potencia"
-                  />
-                )}
-            </div>
-          )}
-
-          {/* GRÁFICA DE SERIES + INTERVALOS DETECTADOS → tab "Zonas".
-
-              Es la fila donde la regla del techo de 760px deja de ser una
-              limitación y pasa a ser una maqueta: la gráfica no puede crecer (SVG
-              de viewBox 720 sin `ResizeObserver`; soltada a 1400px pasa de 224 a
-              451px de alto con la fuente del eje a 25px), así que en un lienzo de
-              1136-1376px sobraba un tercio de fila. Ese tercio es exactamente
-              donde cabe la lista de intervalos que la propia gráfica marca con sus
-              `markers`: se leen juntas o no se leen.
-
-              El umbral es de CONTENEDOR y no de ventana, y el porqué está en
-              `.parejaSerie`. La cinta de cumplimiento va DENTRO de la celda de la
-              gráfica —describe el mismo eje de tiempo, no puede acabar en otra
-              columna—; de ahí el div que las agrupa. */}
-          {detail?.streams && (
-            <div className={cn("mb-6", tabClass("zonas"), styles.consulta)}>
-              <div className={styles.parejaSerie}>
-                <div>
-                  <StreamsChart
-                    streams={detail.streams}
-                    overlay={overlay.length > 0 ? overlay : undefined}
-                    discipline={cfg.discipline}
-                    markers={
-                      intervalMarkers.length > 0 ? intervalMarkers : undefined
-                    }
-                  />
-                  {overlay.length > 0 && (
-                    <ComplianceRibbon
-                      overlay={overlay}
-                      streams={detail.streams}
-                      discipline={cfg.discipline}
-                    />
+                  {/* Lo que TrainingPeaks aporta además de las cifras: RPE, sensación y
+                      comentarios (si los hay), y, si la sesión solo llega por allí, el
+                      aviso de por qué no hay hora ni gráficas. Pestaña «Resumen». */}
+                  {activity.sin_hora && (
+                    <div className={tabClass("resumen")}>
+                      <AvisoSoloTrainingPeaks />
+                    </div>
+                  )}
+                  {hayNotasDeTrainingPeaks(notasTp) && (
+                    <div className={tabClass("resumen")}>
+                      <NotasDeTrainingPeaksCard notas={notasTp} />
+                    </div>
                   )}
                 </div>
-                {autoIntervals.length > 0 && (
-                  <div className="mt-3">
-                    <AutoIntervalsList
-                      intervals={autoIntervals}
-                      discipline={cfg.discipline}
-                    />
-                  </div>
-                )}
               </div>
+
+              {/* EL RECORRIDO → pestaña «Recorrido» («Largos» en natación):
+                  altitud, clima, marcas, parciales, vueltas y largos, cada uno
+                  en su vidrio; lo que no hay no sale. */}
+              {hasRecorridoTab && (
+                <div className={tabClass("recorrido")}>
+                  <DetalleDelRecorrido datos={datos} disciplina={cfg.discipline} />
+                </div>
+              )}
+
+              {/* Zonas (FC + potencia) → pestaña «Zonas».
+
+                  EL `lg:grid` VA DESPUÉS DE `tabClass` A PROPÓSITO: `cn` es
+                  `twMerge` y ante dos utilidades de `display` con el MISMO
+                  prefijo se queda con la última. Poniendo el `lg:grid` detrás,
+                  gana él sobre el `lg:block`; y como lleva prefijo, el teléfono
+                  no se entera. */}
+              {(detail?.hr_zone_buckets?.length || detail?.power_zone_buckets?.length) && (
+                <div className={cn("grid-cols-1 gap-4", tabClass("zonas"), "lg:grid lg:grid-cols-2")}>
+                  {detail.hr_zone_buckets && detail.hr_zone_buckets.length > 0 && (
+                    <section className="vidrio relleno-tarjeta mb-4 lg:mb-0">
+                      <ZoneBars buckets={detail.hr_zone_buckets} kind="hr" title="Tiempo en zonas de FC" />
+                    </section>
+                  )}
+                  {cfg.showPower && detail.power_zone_buckets && detail.power_zone_buckets.length > 0 && (
+                    <section className="vidrio relleno-tarjeta">
+                      <ZoneBars buckets={detail.power_zone_buckets} kind="power" title="Tiempo en zonas de potencia" />
+                    </section>
+                  )}
+                </div>
+              )}
+
+              {/* GRÁFICA DE SERIES + INTERVALOS DETECTADOS → pestaña «Zonas».
+                  La cinta de cumplimiento va DENTRO de la tarjeta de la gráfica
+                  —describe el mismo eje de tiempo—; el porqué del umbral de
+                  contenedor, en `.parejaSerie`. */}
+              {detail?.streams && (
+                <div className={cn(tabClass("zonas"), styles.consulta)}>
+                  <div className={styles.parejaSerie}>
+                    <StreamsChart
+                      streams={detail.streams}
+                      overlay={overlay.length > 0 ? overlay : undefined}
+                      discipline={cfg.discipline}
+                      markers={intervalMarkers.length > 0 ? intervalMarkers : undefined}
+                      pie={
+                        overlay.length > 0 ? (
+                          <ComplianceRibbon overlay={overlay} streams={detail.streams} discipline={cfg.discipline} />
+                        ) : undefined
+                      }
+                    />
+                    {autoIntervals.length > 0 && (
+                      <div className="mt-4">
+                        <AutoIntervalsList intervals={autoIntervals} discipline={cfg.discipline} />
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </EntradaEscalonada>
+
+            {/* ACCIONES DE PANTALLA — últimas en el DOM: en el teléfono el
+                pulgar llega al final del documento; en escritorio la rejilla de
+                `.documento` las sube arriba a la derecha sin moverlas del DOM. */}
+            <div className={cn("mt-4 flex flex-wrap items-center gap-2 lg:mt-0", styles.acciones)}>
+              {intervalsUrl && (
+                <a
+                  href={intervalsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="vidrio-pastilla inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 px-5 text-[length:var(--fs-4)] font-semibold pulsable"
+                >
+                  Ver en intervals.icu
+                  <ExternalLink className="size-4" aria-hidden />
+                </a>
+              )}
             </div>
-          )}
-
-          {/* ACCIONES DE PANTALLA — últimas en el DOM, arriba a la derecha en
-              escritorio.
-
-              En el teléfono este es su sitio: el pulgar llega al final del
-              documento y ahí están. En un monitor el final del documento está
-              detrás de una gráfica y tres tablas, o sea en ninguna parte. La
-              cabecera pegada del shell no tiene API para acciones de pantalla
-              —hueco conocido, PRIMITIVAS §4— y no se inventa una; la rejilla de
-              `.documento` las coloca en la primera fila sin moverlas del DOM, que
-              además deja el orden de tabulación donde estaba. */}
-          <div
-            className={cn(
-              "flex flex-wrap items-center gap-2",
-              styles.acciones,
-            )}
-          >
-            {intervalsUrl && (
-              <a
-                href={intervalsUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-md border border-[color:var(--color-border)] px-6 text-base font-medium text-[color:var(--color-fg)] pulsable hover:bg-[color:var(--color-surface-2)]"
-              >
-                Ver en intervals.icu
-                <ExternalLink className="size-4" aria-hidden />
-              </a>
-            )}
           </div>
-        </div>
-      </Page>
+        </Page>
+      </Cielo>
     </Pantalla>
   );
 }

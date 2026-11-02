@@ -7,7 +7,8 @@ import { loQuePideLaSesion } from "@/lib/rutas/sesion-de-hoy";
 import { TIPOS_INSTALACION, type TipoInstalacion } from "@/lib/instalaciones/tipos";
 import { Page } from "@/components/layout/layouts";
 import { SelectorSegmentadoDeEnlaces } from "@/components/ui/selector-segmentado";
-import { CabeceraDondeEntrenar } from "@/components/donde-entrenar/cabecera";
+import { Cielo } from "@/components/layout/cielo";
+import { EntradaEscalonada } from "@/components/layout/entrada-escalonada";
 import { VolverAAjustes } from "@/components/layout/volver-a-ajustes";
 
 import { AlAireLibre, type LoQueSeBusca } from "./al-aire-libre";
@@ -36,6 +37,10 @@ export const maxDuration = 300;
  * Unificada el 26-oct-2026 (decisiones del dueño: tramos en cualquier zona de
  * España, buscador con reglas y la IA de respaldo, entrada desde Ajustes y desde
  * el aviso de Hoy). La pestaña viaja en `?en=`; en la URL no va nada personal.
+ *
+ * Con Amanecer (2-nov-2026) va bajo `<Cielo>`, como las pantallas principales:
+ * el cielo sustituye a la franja topográfica que tenía de cabecera, y las
+ * fichas (rutas, tramos, instalaciones) son tarjetas de vidrio.
  */
 
 type Pestana = "aire-libre" | "interior";
@@ -117,32 +122,42 @@ export default async function DondeEntrenarPage({
   }
 
   return (
-    <Pantalla>
-      <Page>
-        <VolverAAjustes />
-        <CabeceraDondeEntrenar>
-          <SelectorSegmentadoDeEnlaces
-            etiqueta="Dónde"
-            valor={pestana}
-            opciones={[
-              { id: "aire-libre", etiqueta: "Al aire libre", href: "/donde-entrenar?en=aire-libre" },
-              { id: "interior", etiqueta: "Interior", href: "/donde-entrenar?en=interior" },
-            ]}
-            // Sobre la franja (`surface-2`) el carril va en el fondo de la página.
-            className="w-full bg-[color:var(--color-bg)] sm:max-w-xs"
-          />
-        </CabeceraDondeEntrenar>
+    <Pantalla entrada="escalonada">
+      <Cielo>
+        <Page>
+          <EntradaEscalonada className="flex flex-col gap-5">
+            {/* El título sobre el cielo y, debajo, la pestaña en la pastilla de
+                vidrio del selector común. */}
+            <header className="flex flex-col gap-4 px-1 text-[color:var(--cielo-tx)]">
+              <div>
+                <VolverAAjustes />
+                <h1 className="text-[length:var(--fs-display-xl)] leading-[1.02] font-black tracking-[-0.03em]">
+                  Dónde entrenar
+                </h1>
+              </div>
+              <SelectorSegmentadoDeEnlaces
+                etiqueta="Dónde"
+                valor={pestana}
+                opciones={[
+                  { id: "aire-libre", etiqueta: "Al aire libre", href: "/donde-entrenar?en=aire-libre" },
+                  { id: "interior", etiqueta: "Interior", href: "/donde-entrenar?en=interior" },
+                ]}
+                className="w-full sm:max-w-sm"
+              />
+            </header>
 
-        {/* `key`: al cambiar de pestaña lo de debajo se monta de nuevo y entra con
-            `.aparecer` (opacidad y 4 px, que `prefers-reduced-motion` anula). */}
-        <div key={pestana} className="aparecer">
-          {pestana === "aire-libre" ? (
-            <AlAireLibre inicial={inicial} avisoDeHoy={avisoDeHoy} />
-          ) : (
-            <BuscadorInstalaciones tipoInicial={tipoInicial ?? (sesionDentro ? "piscina" : null)} />
-          )}
-        </div>
-      </Page>
+            {/* `key`: al cambiar de pestaña lo de debajo se monta de nuevo y entra con
+                `.aparecer` (opacidad y 4 px, que `prefers-reduced-motion` anula). */}
+            <div key={pestana} className="aparecer">
+              {pestana === "aire-libre" ? (
+                <AlAireLibre inicial={inicial} avisoDeHoy={avisoDeHoy} />
+              ) : (
+                <BuscadorInstalaciones tipoInicial={tipoInicial ?? (sesionDentro ? "piscina" : null)} />
+              )}
+            </div>
+          </EntradaEscalonada>
+        </Page>
+      </Cielo>
     </Pantalla>
   );
 }

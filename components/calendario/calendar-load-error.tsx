@@ -38,7 +38,7 @@ export function CalendarLoadError({
   }, [detail]);
 
   return (
-    <section className={styles.loadError} role="alert">
+    <section className={`vidrio ${styles.loadError}`} role="alert">
       <span className={styles.loadErrorIcon}>
         <WifiOff className="size-6" aria-hidden />
       </span>

@@ -1,0 +1,39 @@
+import type { ReactNode } from "react";
+
+import { VolverAAjustes } from "@/components/layout/volver-a-ajustes";
+
+import s from "./ajustes.module.css";
+
+/**
+ * La cabecera de Ajustes y de las pantallas que cuelgan de él (Disponibilidad,
+ * Tus sitios para el tiempo, Borrar mi cuenta, Zonas, Integraciones), con
+ * Amanecer (2-nov-2026): el título grande sobre el cielo corto, con la tinta
+ * del cielo, y una línea debajo si la pantalla la necesita. UNA para todas.
+ *
+ * El cielo NO lo pinta ella: lo pone la página con `<Cielo alto="corto">`
+ * (`components/layout/cielo.tsx`) alrededor de su `<Page>`.
+ *
+ * `volver`: el «‹ Ajustes» del móvil (`VolverAAjustes`), en las subpantallas.
+ * `extra`: lo que va bajo la descripción (el «Descargar mis datos antes» de
+ * Borrar mi cuenta).
+ */
+export function CabeceraDeAjustes({
+  titulo,
+  descripcion,
+  volver = false,
+  extra,
+}: {
+  titulo: string;
+  descripcion?: ReactNode;
+  volver?: boolean;
+  extra?: ReactNode;
+}) {
+  return (
+    <header className={s.cabecera}>
+      {volver ? <VolverAAjustes /> : null}
+      <h1 className={s.titulo}>{titulo}</h1>
+      {descripcion ? <p className={s.descripcion}>{descripcion}</p> : null}
+      {extra}
+    </header>
+  );
+}

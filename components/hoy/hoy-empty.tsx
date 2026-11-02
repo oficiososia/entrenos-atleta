@@ -36,7 +36,7 @@ export async function HoyEmpty({ todayIso }: { todayIso: string }) {
   const nextIso = next.iso;
   if (!nextIso) {
     return (
-      <section data-tour="hoy-entreno" className={styles.vacio}>
+      <section data-tour="hoy-entreno" className={`vidrio ${styles.vacio}`}>
         <h2 className={styles.vacioTitulo}>Aún no tienes entrenos</h2>
       </section>
     );
@@ -56,7 +56,7 @@ export async function HoyEmpty({ todayIso }: { todayIso: string }) {
           : `En ${weeks} semanas`;
 
   return (
-    <section data-tour="hoy-entreno" className={styles.vacio}>
+    <section data-tour="hoy-entreno" className={`vidrio ${styles.vacio}`}>
       <h2 className={styles.vacioTitulo}>
         Tu plan empieza el {weekdayLongFromIso(nextIso)} {dayNum(nextIso)} de {monthName(nextIso)}
       </h2>

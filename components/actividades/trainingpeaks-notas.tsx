@@ -1,4 +1,3 @@
-import { Card } from "@/components/ui/card";
 
 /**
  * Lo que TrainingPeaks aporta a una sesión además de las cifras: lo que el
@@ -37,8 +36,8 @@ export function NotasDeTrainingPeaksCard({ notas }: { notas: NotasDeTrainingPeak
   const hayEscalas = notas.rpe != null || notas.sensacion != null;
 
   return (
-    <Card className="flex flex-col gap-4 p-4 sm:p-5" aria-label="Notas de TrainingPeaks">
-      <h2 className="text-[length:var(--fs-5)] font-semibold text-[color:var(--color-fg)]">
+    <section className="vidrio flex flex-col gap-4 p-4 sm:p-5" aria-label="Notas de TrainingPeaks">
+      <h2 className="text-[length:var(--fs-2)] font-extrabold tracking-[0.08em] text-[color:var(--color-fg-muted)] uppercase">
         Notas de TrainingPeaks
       </h2>
 
@@ -89,7 +88,7 @@ export function NotasDeTrainingPeaksCard({ notas }: { notas: NotasDeTrainingPeak
           </p>
         </div>
       )}
-    </Card>
+    </section>
   );
 }
 

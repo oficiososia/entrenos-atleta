@@ -3,38 +3,77 @@ import type { CSSProperties } from "react";
 import type { CalendarDay } from "@/lib/athlete/calendar";
 import {
   horasMinutos,
+  type CumplidoDelDeporte,
   type ResumenDeLaSemana,
 } from "@/lib/athlete/semana-del-calendario";
 
 import { EnviarAlReloj } from "@/components/intervals-icu/enviar-al-reloj";
 import type { ResumenDelDia } from "@/lib/meteo/resumen-del-dia";
 
-import { DISCIPLINE_LABEL, Dia, fechaCorta } from "./dias";
-import { WEEKDAYS } from "./labels";
+import { disciplineColor } from "@/lib/design/tokens";
+import type { DisciplineCode } from "@/lib/workouts/stringify";
+import { IR_AL_DETALLE } from "@/components/layout/transiciones";
+
+import { DISCIPLINE_LABEL, Dia, diaDelMes, etiquetaDelDia, fechaCorta } from "./dias";
+import { DIA_LARGO, INICIALES, WEEKDAYS } from "./labels";
 import { FilaDeResumen, LaForma } from "./resumen";
+import { SemanaPasada } from "./semana-pasada";
+import { TiraDeDias, TiraDeDiasEsqueleto, type DiaDeLaTira } from "./tira-de-dias";
 import styles from "./semanas.module.css";
 
 /**
  * vista-semana.tsx — la vista SEMANA del calendario (la de por defecto,
- * `?vista=semana`), tal cual la pantalla «Calendario» del handoff de Nexo:
+ * `?vista=semana`), con la dirección Amanecer (bocetos, «Calendario»):
  *
- *   1. La tarjeta de volumen: «6:40 de 8:30 h» y la barra APILADA por
+ *   0. La tira de los siete días sobre el cielo (`tira-de-dias.tsx`, la misma de Hoy).
+ *   1. La lista de los siete días (`dias.tsx`), en una tarjeta de vidrio: la
+ *      raya de la disciplina en cada ficha y su estado.
+ *   2. La tarjeta de volumen: «6:40 de 8:30 h» y la barra APILADA por
  *      disciplina —cada tramo, lo hecho en ese deporte; el resto del carril, lo
  *      que falta del plan—, con su leyenda. Debajo, en pequeño, el TSS hecho /
  *      planificado y la forma del domingo (CTL · ATL · TSB), que son las mismas
  *      piezas del resumen que el total de la vista Mes (`resumen.tsx`).
  *      Y, si queda algo por hacer, «Enviar la semana al reloj» (`EnviarAlReloj`).
- *   2. La lista de los siete días (`dias.tsx`), con la fila de hoy en `--color-hoy-fila`.
+ *   3. En la semana en curso, «La semana pasada» con lo cumplido por deporte
+ *      (`semana-pasada.tsx`).
  *
  * Todas las cifras salen de `resumenDeLaSemana` (puro): las de texto de sus
  * filas y las de la barra de su `volumen`, que son las mismas sumas sin pasar a
  * texto. Aquí no se suma nada.
  *
- * De 1024px para arriba la tarjeta se va a una columna a la derecha y la lista
- * se queda a la izquierda; es el mismo marcado (`semanas.module.css`).
+ * De 1200px para arriba el volumen y la semana pasada se van a una columna a
+ * la derecha y la tira y la lista se quedan a la izquierda; es el mismo
+ * marcado (`semanas.module.css`).
  */
 
 type Deporte = keyof typeof DISCIPLINE_LABEL;
+
+const ORDEN: DisciplineCode[] = ["natacion", "ciclismo", "carrera"];
+
+/**
+ * Los siete días para `<TiraDeDias>`: cada uno abre su detalle, con un punto
+ * por deporte (entrenos y actividades sueltas, una vez cada uno y en el orden
+ * de siempre) y lo mismo que dice su renglón de la lista a quien no lo ve.
+ */
+function diasDeLaTira(dias: string[], days: ReadonlyMap<string, CalendarDay>, todayIso: string): DiaDeLaTira[] {
+  return dias.map((date, i) => {
+    const day = days.get(date);
+    const hay = new Set<DisciplineCode>();
+    for (const a of day?.assignments ?? []) if (a.discipline_code) hay.add(a.discipline_code);
+    for (const act of day?.loose_activities ?? []) if (act.discipline_code) hay.add(act.discipline_code);
+    return {
+      iso: date,
+      inicial: INICIALES[i],
+      numero: diaDelMes(date),
+      hoy: date === todayIso,
+      colores: ORDEN.filter((d) => hay.has(d)).map(disciplineColor),
+      etiqueta: etiquetaDelDia(date, DIA_LARGO[i], day),
+      href: `/calendario/dia/${date}`,
+      transitionTypes: IR_AL_DETALLE,
+      actual: date === todayIso,
+    };
+  });
+}
 
 /**
  * Lo que queda de la semana para el reloj: de hoy (o del lunes, si aún no ha
@@ -74,14 +113,17 @@ function Volumen({ r, alReloj }: { r: ResumenDeLaSemana; alReloj: { desde: strin
 
   if (plan === 0 && hechoS === 0) {
     return (
-      <section className={styles.volumen} aria-label="Volumen de la semana">
+      <section className={`vidrio ${styles.volumen}`} aria-label="Volumen de la semana">
         <p className={styles.volumenVacio}>Sin sesiones esta semana</p>
       </section>
     );
   }
 
   return (
-    <section className={styles.volumen} aria-label="Volumen de la semana">
+    <section className={`vidrio ${styles.volumen}`} aria-label="Volumen de la semana">
+      <span className="rotulo m-0" aria-hidden>
+        Volumen
+      </span>
       <p className={styles.volumenCifra}>
         {empezada ? (
           <>
@@ -168,6 +210,7 @@ export function VistaSemana({
   days,
   todayIso,
   resumen,
+  semanaPasada = null,
   tiempo = {},
 }: {
   /** Las siete fechas ISO de la semana, de lunes a domingo. */
@@ -175,6 +218,8 @@ export function VistaSemana({
   days: ReadonlyMap<string, CalendarDay>;
   todayIso: string;
   resumen: ResumenDeLaSemana;
+  /** Lo cumplido por deporte de la semana anterior; solo en la semana en curso. */
+  semanaPasada?: CumplidoDelDeporte[] | null;
   /** El tiempo de los días que caen en la previsión (`components/meteo/tiempo-de-la-semana.tsx`). */
   tiempo?: Readonly<Record<string, ResumenDelDia>>;
 }) {
@@ -186,8 +231,8 @@ export function VistaSemana({
       data-lunes={dias[0]}
       data-tour={enCurso ? "calendario-semana-actual" : undefined}
     >
-      <Volumen r={resumen} alReloj={rangoParaElReloj(dias, days, todayIso)} />
-      <ol className={styles.listaDias}>
+      <TiraDeDias dias={diasDeLaTira(dias, days, todayIso)} className={styles.tira} />
+      <ol className={`vidrio ${styles.listaDias}`}>
         {dias.map((date, i) => (
           <Dia
             key={date}
@@ -199,6 +244,10 @@ export function VistaSemana({
           />
         ))}
       </ol>
+      <div className={styles.lateral}>
+        <Volumen r={resumen} alReloj={rangoParaElReloj(dias, days, todayIso)} />
+        {semanaPasada ? <SemanaPasada deportes={semanaPasada} /> : null}
+      </div>
     </section>
   );
 }
@@ -207,8 +256,11 @@ export function VistaSemana({
 export function VistaSemanaSkeleton() {
   return (
     <div className={styles.vistaSemana} aria-hidden>
-      <div className={`esqueleto ${styles.volumen} ${styles.volumenSkeleton}`} />
-      <div className={`esqueleto ${styles.listaDias} ${styles.listaSkeleton}`} />
+      <TiraDeDiasEsqueleto className={styles.tira} />
+      <div className={`vidrio esqueleto ${styles.listaDias} ${styles.listaSkeleton}`} />
+      <div className={styles.lateral}>
+        <div className={`vidrio esqueleto ${styles.volumen} ${styles.volumenSkeleton}`} />
+      </div>
     </div>
   );
 }

@@ -1,0 +1,161 @@
+/*
+ * ANALÍTICA CON «AMANECER» (2-nov-2026, `docs/marca/AMANECER.md`, fase 6): el
+ * cielo arriba con «Tu progreso» en grande, y cada bloque en una tarjeta de
+ * vidrio. Todos los colores son tokens de `app/globals.css` (bloque AMANECER);
+ * aquí solo se compone.
+ *
+ * Lo usan `app/(app)/analitica/page.tsx` y su `loading.tsx` (por `titulo.tsx`),
+ * `components/analitica/*` y las piezas de `components/actividades/` que solo
+ * pinta esta pantalla (totales, tiempo en zonas).
+ */
+
+/* ═══════════════════════════════════════════════════════════ La cabecera */
+
+/* El cielo es `<Cielo>` (`components/layout/cielo.tsx`). */
+.cabecera {
+  padding: 4px 4px 8px;
+  color: var(--cielo-tx);
+}
+
+.titulo {
+  font-size: var(--fs-display-xl);
+  font-weight: 900;
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+}
+
+/* ═══════════════════════════════════════════════════════════ La rejilla */
+
+/* Una columna; de 1280 para arriba (el iPad apaisado), dos (totales | zonas)
+ * y lo ancho a lo ancho (las curvas, los modelos). En el iPad vertical (1024)
+ * media fila dejaba ~350 px a la tabla de totales, que a ese ancho ya enseña
+ * la columna de desnivel y no cabía. */
+.rejilla {
+  display: grid;
+  gap: 16px;
+  align-items: start;
+}
+
+@media (min-width: 1280px) {
+  .rejilla {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+  }
+}
+
+.ancha {
+  grid-column: 1 / -1;
+}
+
+/* ═══════════════════════════════════════════════════ La tarjeta de vidrio */
+
+/* La tarjeta es `.vidrio` con `.relleno-tarjeta`, y su rótulo, `.rotulo`: las
+ * tres, piezas globales de `app/globals.css`. */
+
+/* El subtítulo de un trozo dentro de la tarjeta («Potencia en bici»). */
+.subtitulo {
+  margin-bottom: 8px;
+  font-size: var(--fs-5);
+  font-weight: 800;
+  color: var(--color-fg);
+}
+
+.pie {
+  margin-top: 12px;
+  font-size: var(--fs-2);
+  color: var(--color-fg-subtle);
+}
+
+/* ═══════════════════════════════════════════════════ Tus mejores marcas */
+
+.marcas {
+  display: grid;
+}
+
+.marca {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  min-height: 56px;
+  padding-block: 8px;
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.marca:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+/* El disco de la disciplina, con su icono en el color de la superficie (3:1
+ * o más sobre los tres colores de disciplina, en claro y en oscuro). */
+.disco {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  background: var(--d);
+  color: var(--color-surface);
+}
+
+.que {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  font-size: var(--fs-4-5);
+  font-weight: 700;
+  color: var(--color-fg);
+}
+
+.cuando {
+  flex-basis: 100%;
+  font-size: var(--fs-3);
+  font-weight: 600;
+  color: var(--color-fg-subtle);
+}
+
+.nueva {
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--oro);
+  color: var(--oro-tx);
+  font-size: var(--fs-1);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.valor {
+  font-size: var(--fs-6);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  color: var(--color-fg);
+}
+
+/* De 640 para arriba, las marcas en dos columnas (carrera | bici a lo ancho). */
+@media (min-width: 640px) {
+  .marcas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 32px;
+  }
+
+  .marca:nth-child(2) {
+    border-top: 0;
+    padding-top: 0;
+  }
+}
+
+/* Las dos curvas, una al lado de la otra en el iPad apaisado y más. */
+.curvas {
+  display: grid;
+  gap: 24px;
+}
+
+@media (min-width: 1280px) {
+  .curvas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

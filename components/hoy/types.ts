@@ -11,6 +11,7 @@
  * atleta navega con `?day=`.
  */
 import type { AthleteAssignment } from "@/lib/athlete/queries";
+import type { CifraDeSesion } from "@/lib/workouts/cifras-de-la-sesion";
 import type { WorkoutStructure } from "@/lib/workouts/structure";
 
 export interface DayCell {
@@ -52,10 +53,8 @@ export interface HeroView {
   discipline: AthleteAssignment["discipline_code"];
   /** «Natación», «Ciclismo», «Carrera», «Fuerza» o «Entreno». */
   disciplineLabel: string;
-  durationLabel: string;
-  distanceLabel: string | null;
-  /** La meta de la tarjeta en una línea: «60 min · 11,2 km · 74 TSS». Vacía si no hay nada. */
-  metaLabel: string;
+  /** Las cifras grandes de la tarjeta: «60 min · 11,2 km · 74 TSS». Vacía si no hay nada. */
+  cifras: CifraDeSesion[];
   structure: WorkoutStructure | null;
   /** Tu entreno por bloques (una fila por serie); null = se enseña `description`. */
   bloques: AthleteAssignment["bloques"];

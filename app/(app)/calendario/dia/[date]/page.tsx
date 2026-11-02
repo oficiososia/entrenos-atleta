@@ -9,9 +9,9 @@ import { sinNingunaConexion } from "@/lib/integraciones/pasos";
 import { ActivityCard } from "@/components/actividades/activity-card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Icon } from "@/components/ui/icon";
-import { Deck, Page } from "@/components/layout/layouts";
+import { Page } from "@/components/layout/layouts";
 import { createClient } from "@/lib/supabase/server";
-import { currentAthleteIdOrNull } from "@/lib/auth";
+import { getCurrentAthlete } from "@/lib/auth";
 import { leerActividades } from "@/lib/actividades/leer";
 import { aTarjetaDeActividad } from "@/lib/actividades/cached-queries";
 import { todayIso } from "@/lib/athlete/agenda";
@@ -20,33 +20,23 @@ import { leerMiLesion, type MiLesionLeida } from "@/lib/lesiones/mi-lesion-queri
 import { dolorPorSesion, lesionesParaElDolor, pideDolor } from "@/lib/lesiones/dolor-del-atleta";
 import { Pantalla, VOLVER } from "@/components/layout/transiciones";
 import { TiempoDeLaSesion } from "@/components/meteo/tiempo-de-la-sesion";
+import { Cielo } from "@/components/layout/cielo";
+import { leerNotasDeLasSesiones } from "@/lib/athlete/nota-del-entrenador-queries";
+import type { NotaDelEntrenador } from "@/lib/athlete/nota-del-entrenador";
 
 /**
- * ── EL DÍA, EN EL EJE DE ANCHOS ───────────────────────────────────────────
- * Esta era la ÚNICA página del núcleo que la auditoría dio por buena: ya se
- * centraba y ya se acotaba, con un `mx-auto w-full max-w-3xl px-4 py-6`
- * escrito a mano. El cambio aquí no es de composición sino de procedencia —
- * ese ancho pasa a salir de `<Page>`, que es la misma primitiva que usan las
- * otras trece rutas y el esqueleto de carga. Escribir el número dos veces es
- * lo que produjo el salto de 96px entre el esqueleto global y las cinco
- * páginas que cubre; aquí no se repite.
+ * EL DETALLE DE UN DÍA — lo que ve el atleta al abrir una sesión desde Hoy o
+ * desde el Calendario. Con la dirección «Amanecer» (2-nov-2026, fase 3 de
+ * `docs/marca/AMANECER.md`): el cielo arriba
+ * (`<Cielo>`, el de todas las pantallas), la fecha
+ * en grande sobre él y, por cada sesión, su pila de tarjetas de vidrio
+ * (`components/assignment-card.tsx`): el héroe con las cifras y el perfil, la
+ * nota del entrenador si escribió algo de ESA sesión, los pasos, «¿Cómo te ha
+ * ido?» y «Hecho» en oro.
  *
- * Pero unificar el envoltorio tiene una consecuencia que hay que atender y no
- * dejar pasar: `max-w-3xl` son 768px y `<Page>` da 1136px de contenido útil a
- * 1440 de ventana. Dejar la lista de entrenos como estaba —`flex flex-col`—
- * habría convertido una página sana en un caso de la «enfermedad A»: tarjetas
- * de 1136px con el título pegado al borde izquierdo y la duración a un palmo
- * largo de distancia. Por eso los entrenos del día pasan a `<Deck>`: son
- * tarjetas IGUALES, que es literalmente para lo que existe la baraja, y a
- * 390px el resultado es el MISMO píxel (una columna, hueco de 12px, que es
- * exactamente el `gap-3` que tenían).
- *
- * Las actividades sin emparejar se quedan como estaban, en su `flex
- * flex-col gap-2`, y la asimetría es deliberada: son una nota al pie —lo que
- * el atleta hizo y no casó con nada prescrito—, van con un ritmo más apretado
- * (8px, no 12) que la línea base de móvil fija, y una nota al pie no necesita
- * tres columnas. Meterlas en `<Deck>` habría movido el móvil 4px por hueco
- * para ganar una rejilla que nadie ha pedido.
+ * El ancho lo pone `<Page>`, como en las demás rutas. Las sesiones van una
+ * debajo de otra (cada una ya es una columna de tarjetas; en el iPad en
+ * horizontal, dos), y las actividades sin emparejar siguen como nota al pie.
  */
 
 export default async function DayPage({
@@ -59,7 +49,9 @@ export default async function DayPage({
   const hoy = todayIso();
 
   const supabase = await createClient();
-  const athleteId = await currentAthleteIdOrNull();
+  // Nunca lanza: sin atleta, las consultas van sin filtro (las protege RLS).
+  const athlete = await getCurrentAthlete().catch(() => null);
+  const athleteId = athlete?.id ?? null;
 
   // Solo las asignaciones de este día (no el mes entero) y las ACTIVIDADES del
   // día, de cualquier fuente (intervals.icu o TrainingPeaks), ya fundidas.
@@ -88,6 +80,11 @@ export default async function DayPage({
         return false;
       }),
   ]);
+  // Lo que escribió su entrenador sobre cada sesión (solo lo anclado a ella).
+  const notas: Map<string, NotaDelEntrenador> = athlete
+    ? await leerNotasDeLasSesiones(athlete.id, athlete.coach_id, dayAssignments.map((a) => a.id))
+    : new Map();
+  const nombre = athlete?.first_name?.trim() || null;
   const dolor = lesion.estado === "ok" && pideDolor(lesion.tarjetas) ? dolorPorSesion(lesion.reportes) : null;
   const lesionesDelDolor = lesion.estado === "ok" ? lesionesParaElDolor(lesion.tarjetas) : [];
 
@@ -113,85 +110,76 @@ export default async function DayPage({
     .filter((a) => !matchedIds.has(a.id));
 
   return (
-    <Pantalla>
-      <Page>
-        {/* «‹ Calendario», como las demás subpantallas («‹ Ajustes»): vuelve a
-            la semana de este día. */}
-        <Link
-          href={hrefSemana(date)}
-          transitionTypes={VOLVER}
-          className="-mt-3 -ml-2 mb-1 inline-flex min-h-11 items-center gap-0.5 rounded-[var(--radius-md)] pr-3 pl-1 text-[length:var(--fs-4)] font-medium text-[color:var(--color-fg-muted)] pulsable hover:text-[color:var(--color-fg)]"
-        >
-          <Icon name="atras" className="size-5" aria-hidden />
-          Calendario
-        </Link>
-        <h1 className="mb-5 text-[length:var(--fs-8)] leading-tight font-bold tracking-[-0.025em] text-[color:var(--color-fg)]">
-          {tituloDelDia(date, hoy)}
-        </h1>
+    <Pantalla entrada="escalonada">
+      <Cielo>
+        <Page>
+          {/* «‹ Calendario», como las demás subpantallas («‹ Ajustes»): vuelve a
+              la semana de este día. Sobre el cielo, en su tinta. */}
+          <Link
+            href={hrefSemana(date)}
+            transitionTypes={VOLVER}
+            className="-mt-3 -ml-2 mb-1 inline-flex min-h-11 items-center gap-0.5 rounded-[var(--radius-md)] pr-3 pl-1 text-[length:var(--fs-4)] font-bold text-[color:var(--cielo-tx)] opacity-85 pulsable"
+          >
+            <Icon name="atras" className="size-5" aria-hidden />
+            Calendario
+          </Link>
+          <h1 className="mb-5 text-[length:var(--fs-display)] leading-[1.02] font-extrabold tracking-[-0.03em] text-[color:var(--cielo-tx)] sm:text-[length:var(--fs-display-xl)]">
+            {tituloDelDia(date, hoy)}
+          </h1>
 
-        {dayAssignments.length === 0 && loose.length === 0 ? (
-          <EmptyState
-            icon={<CalendarX2 className="size-6" aria-hidden />}
-            title="No hay entrenos ni actividades este día"
-          />
-        ) : (
-          <div className="flex flex-col gap-6">
-            {dayAssignments.length > 0 && (
-              <section>
-                {/* El título del día ya lo dice: el rótulo, solo para el lector de pantalla. */}
-                <h2 className="sr-only">Entrenos del día</h2>
-                {/* `display: contents` (la clase `contents`) hace desaparecer la
-                    CAJA del <ul> sin desaparecer el <ul>: los <li> pasan a ser
-                    casillas de la rejilla del `<Deck>` —cosa que un envoltorio
-                    normal impediría, colapsando las N tarjetas en UNA sola
-                    casilla— y la lista sigue anunciándose como lista de N
-                    elementos en un lector de pantalla. Mismo truco que en
-                    /objetivos, y por el mismo motivo. */}
-                <Deck>
-                  <ul className="contents">
-                    {dayAssignments.map((a) => (
+          {dayAssignments.length === 0 && loose.length === 0 ? (
+            <EmptyState
+              icon={<CalendarX2 className="size-6" aria-hidden />}
+              title="No hay entrenos ni actividades este día"
+            />
+          ) : (
+            <div className="flex flex-col gap-8">
+              {dayAssignments.length > 0 && (
+                <section className="flex flex-col gap-8">
+                  {/* El título del día ya lo dice: el rótulo, solo para el lector de pantalla. */}
+                  <h2 className="sr-only">Entrenos del día</h2>
+                  {dayAssignments.map((a) => (
+                    <AssignmentCard
+                      key={a.id}
+                      a={a}
+                      nota={notas.get(a.id) ?? null}
+                      nombre={nombre}
+                      dolor={dolor ? (dolor[a.id] ?? null) : undefined}
+                      lesionesDelDolor={lesionesDelDolor}
+                      conIntervals={conIntervals}
+                      // Al reloj solo lo que está por venir: un día pasado no se entrena.
+                      alReloj={date >= hoy}
+                      esHoy={esHoy}
+                      // «¿Cómo te ha ido?» no se pregunta antes de que llegue el día.
+                      pideFeedback={a.status !== "planned" || date <= hoy}
+                      pendientesDelDia={pendientesDelDia}
+                    />
+                  ))}
+                </section>
+              )}
+
+              {/* El tiempo del día, si tiene algo por hacer al aire libre; nada si
+                  no (components/meteo/tiempo-de-la-sesion.tsx). */}
+              <TiempoDeLaSesion fecha={date} sesiones={dayAssignments} />
+
+              {loose.length > 0 && (
+                <section>
+                  <h2 className="mb-2 text-[length:var(--fs-2)] font-extrabold tracking-[0.08em] text-[color:var(--color-fg-muted)] uppercase">
+                    Actividades sin plan
+                  </h2>
+                  <ul className="flex flex-col gap-2">
+                    {loose.map((a) => (
                       <li key={a.id}>
-                        <AssignmentCard
-                          a={a}
-                          dolor={dolor ? (dolor[a.id] ?? null) : undefined}
-                          lesionesDelDolor={lesionesDelDolor}
-                          conIntervals={conIntervals}
-                          // Al reloj solo lo que está por venir: un día pasado no se entrena.
-                          alReloj={date >= hoy}
-                          esHoy={esHoy}
-                          pendientesDelDia={pendientesDelDia}
-                        />
+                        <ActivityCard activity={a} href={`/actividades/${a.id}`} />
                       </li>
                     ))}
                   </ul>
-                </Deck>
-              </section>
-            )}
-
-            {/* El tiempo del día, si tiene algo por hacer al aire libre; nada si
-                no (components/meteo/tiempo-de-la-sesion.tsx). */}
-            <TiempoDeLaSesion fecha={date} sesiones={dayAssignments} />
-
-            {loose.length > 0 && (
-              <section>
-                <h2 className="mb-2 text-[length:var(--fs-4)] font-semibold text-[color:var(--color-fg)]">
-                  Actividades sin plan
-                </h2>
-                <ul className="flex flex-col gap-2">
-                  {loose.map((a) => (
-                    <li key={a.id}>
-                      <ActivityCard
-                        activity={a}
-                        href={`/actividades/${a.id}`}
-                      />
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
-          </div>
-        )}
-      </Page>
+                </section>
+              )}
+            </div>
+          )}
+        </Page>
+      </Cielo>
     </Pantalla>
   );
 }

@@ -1,12 +1,16 @@
-import { Deck, Page, Prose } from "@/components/layout/layouts";
+import { Page } from "@/components/layout/layouts";
+import { Cielo } from "@/components/layout/cielo";
 import { LecturaFallida } from "@/components/ui/lectura-fallida";
 import { requireAthlete } from "@/lib/auth";
 import { fetchMyGoalEvents, type GoalEvent } from "@/lib/athlete/goal-events";
 import { eventCountdownLabel, todayIso } from "@/lib/athlete/agenda";
+import { carreraDelHero, diasHasta } from "@/lib/athlete/carrera-objetivo";
 import { createClient } from "@/lib/supabase/server";
+import { cn } from "@/lib/utils";
 
 import { EventRow } from "./event-row";
 import { NuevoObjetivo } from "./nuevo-objetivo";
+import s from "./objetivos.module.css";
 import { VolverAAjustes } from "@/components/layout/volver-a-ajustes";
 import { Pantalla } from "@/components/layout/transiciones";
 import { EntradaEscalonada } from "@/components/layout/entrada-escalonada";
@@ -32,103 +36,90 @@ function formatDateLong(iso: string): string {
 }
 
 /**
- * ─────────────────────────────────────────────────────────────────────────
- * POR QUÉ ESTA PANTALLA SE COMPONE ASÍ (rediseño por ancho, fase de rutas)
- * ─────────────────────────────────────────────────────────────────────────
- * Esta ruta padecía la «enfermedad B» del informe de auditoría: no se estiraba
- * sin freno, se ahogaba. Todo vivía dentro de un `mx-auto w-full max-w-2xl`
- * —672px— así que a 1440px de ventana dejaba 336px de canalón muerto POR LADO.
- * No se veía rota; se veía desaprovechada.
+ * «Objetivos» con Amanecer (2-nov-2026): el cielo arriba y, sobre él, la
+ * carrera objetivo en un hero de vidrio (nombre en display, cuenta atrás en
+ * grande, fecha). Debajo, las demás en una lista de vidrio y el alta, cerrada
+ * tras «Añadir objetivo». En el iPad apaisado (1280+), dos columnas: las próximas a la
+ * izquierda; el alta y las pasadas a la derecha.
  *
- * La página tiene DOS materias distintas y por eso lleva DOS primitivas:
- *
- *  · El alta va en `<Prose>` (48ch = 509,17px medidos, a partir de 640px),
- *    cerrada tras «Añadir objetivo» (`nuevo-objetivo.tsx`) y DEBAJO de la
- *    lista: la pantalla dice primero qué tienes apuntado. Un formulario es
- *    texto seguido con huecos: manda la medida de lectura, no el monitor.
- *
- *  · Las carreras van en `<Deck>`: son tarjetas IGUALES, que es literalmente
- *    para lo que existe la baraja. Medido con la barra lateral descontada: 1
- *    columna hasta 640, 2 de 288-480px hasta 1370 y 3 de 363px a 1440. Cada
- *    ficha queda en un ancho donde el nombre de la carrera, su fecha y sus dos
- *    botones se leen juntos, en vez de una fila de 1136px con el nombre pegado
- *    al borde izquierdo y «Eliminar» a un palmo largo de distancia — que es el
- *    mismo defecto del chevron huérfano que /ajustes y /perfil arrastraban.
- *
- * A 390px NO se mueve un píxel: `<Page>` pinta el mismo `px-4 py-6` que había
- * escrito a mano, `<Prose>` no acota nada por debajo de 1024 y el hueco de
- * `<Deck>` en móvil (12px) es exactamente el `gap-3` que tenían las dos listas.
+ * Cuál va en el hero lo decide `carreraDelHero` (la A más cercana; si no hay,
+ * la que viene) y no sale repetida en la lista.
  */
 export default async function ObjetivosPage() {
   const athlete = await requireAthlete();
   const supabase = await createClient();
   const today = todayIso();
 
-  // Carga eventos de los próximos 12 meses (futureOnly) + pasados recientes
-  // por si el atleta quiere repasar lo hecho. Para mantenerlo simple: mostramos
-  // todos los del atleta ordenados por fecha; el chip "Pasado" diferencia.
+  // Todas las del atleta (las suyas y las de su grupo), ordenadas por fecha.
   const leidos = await fetchMyGoalEvents(supabase, athlete.id);
   const lecturaFallida = leidos === null;
   const events = leidos ?? [];
 
-  const future = events.filter((e) => e.event_date >= today);
-  const past = events.filter((e) => e.event_date < today);
+  const delHero = carreraDelHero(events, today);
+  const future = events.filter((e) => e.event_date >= today && e.id !== delHero?.carrera.id);
+  const past = events.filter((e) => e.event_date < today).reverse();
 
-  const rotulo = "mb-3 text-[length:var(--fs-4)] font-semibold text-[color:var(--color-fg)]";
-  const lista = (eventos: GoalEvent[]) => (
-    <Deck>
-      {/* `display: contents`: los <li> son casillas de la rejilla del `<Deck>`
-          y la lista se sigue anunciando como lista de N elementos. */}
-      <ul className="contents">
-        {eventos.map((e) => (
-          <EventRow
-            key={e.id}
-            event={e}
-            relative={eventCountdownLabel(e.event_date, today)}
-            dateLabel={formatDateLong(e.event_date)}
-          />
-        ))}
-      </ul>
-    </Deck>
+  const lista = (eventos: GoalEvent[], pasada = false) => (
+    <ul className={cn("vidrio", s.lista)}>
+      {eventos.map((e) => (
+        <EventRow
+          key={e.id}
+          event={e}
+          relative={eventCountdownLabel(e.event_date, today)}
+          dateLabel={formatDateLong(e.event_date)}
+          pasada={pasada}
+        />
+      ))}
+    </ul>
   );
 
   return (
     <Pantalla entrada="escalonada">
-      <Page>
-        <EntradaEscalonada className="contents">
-          <VolverAAjustes />
-          <h1 className="mb-6 text-[length:var(--fs-8)] font-bold leading-tight tracking-[-0.025em] text-[color:var(--color-fg)]">
-            Objetivos
-          </h1>
+      <Cielo>
+        <Page>
+          <EntradaEscalonada className={s.pantalla}>
+            <header className={s.cabecera}>
+              <VolverAAjustes />
+              <h1 className={s.titulo}>Objetivos</h1>
+            </header>
 
-          {/* Primero lo que ya tienes apuntado; el alta, debajo y cerrada. */}
-          {lecturaFallida ? (
-            <div className="mb-6">
+            {lecturaFallida ? (
               <LecturaFallida titulo="No hemos podido cargar tus objetivos" />
+            ) : delHero ? (
+              <EventRow
+                event={delHero.carrera}
+                relative={eventCountdownLabel(delHero.carrera.event_date, today)}
+                dateLabel={formatDateLong(delHero.carrera.event_date)}
+                hero={{ objetivo: delHero.objetivo, dias: diasHasta(delHero.carrera.event_date, today) }}
+              />
+            ) : (
+              <p className={cn("vidrio", s.vacio)}>Ninguna carrera apuntada.</p>
+            )}
+
+            <div className={s.columnas}>
+              {future.length > 0 && (
+                <section className={s.columna} aria-labelledby="objetivos-proximas">
+                  <h2 id="objetivos-proximas" className="rotulo mb-1">
+                    Próximas
+                  </h2>
+                  {lista(future)}
+                </section>
+              )}
+              <div className={s.columna}>
+                <NuevoObjetivo />
+                {past.length > 0 && (
+                  <section className={s.columna} aria-labelledby="objetivos-pasadas">
+                    <h2 id="objetivos-pasadas" className="rotulo mb-1">
+                      Pasadas
+                    </h2>
+                    {lista(past, true)}
+                  </section>
+                )}
+              </div>
             </div>
-          ) : future.length === 0 ? (
-            <p className="mb-6 text-[length:var(--fs-4)] text-[color:var(--color-fg-muted)]">
-              Ninguna carrera apuntada.
-            </p>
-          ) : (
-            <section className="mb-6">
-              <h2 className={rotulo}>Próximos</h2>
-              {lista(future)}
-            </section>
-          )}
-
-          <Prose className="mb-8 flex flex-col">
-            <NuevoObjetivo />
-          </Prose>
-
-          {past.length > 0 && (
-            <section>
-              <h2 className={rotulo}>Pasados</h2>
-              {lista(past.slice().reverse())}
-            </section>
-          )}
-        </EntradaEscalonada>
-      </Page>
+          </EntradaEscalonada>
+        </Page>
+      </Cielo>
     </Pantalla>
   );
 }

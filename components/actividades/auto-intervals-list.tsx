@@ -81,11 +81,11 @@ export function AutoIntervalsList({
 
   return (
     <section
-      className="rounded-xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-4"
+      className="vidrio p-4"
       aria-label="Intervalos detectados"
     >
       <header className="mb-3 flex items-center gap-2">
-        <h3 className="text-sm font-semibold text-[color:var(--color-fg)]">
+        <h3 className="text-[length:var(--fs-2)] font-extrabold tracking-[0.08em] text-[color:var(--color-fg-muted)] uppercase">
           Intervalos detectados
         </h3>
         <span
@@ -151,10 +151,6 @@ export function AutoIntervalsList({
         </ul>
       </PlegadoEnMovil>
 
-      <p className="mt-3 text-[10px] text-[color:var(--color-fg-muted)]">
-        Tramos ≥ 30s por encima del 90% del umbral del atleta sobre la métrica
-        primaria de la disciplina.
-      </p>
     </section>
   );
 }

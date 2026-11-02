@@ -20,8 +20,9 @@ import { iconoDe, vistaDelTiempo, type IconoDelTiempo, type VistaDelTiempo } fro
  * action (`components/meteo/tiempo-actions.ts`, con el GPS); y la de los siete
  * días resumidos (`resumen-del-dia.ts`), que piden «Próximos días» en «Hoy»,
  * la cabecera de «Hoy» (con la temperatura de ahora) y la semana del
- * calendario; y la vista completa de un día (`/tiempo/[fecha]`), con los siete
- * días, las franjas de ese día y su luz. Todo de la MISMA petición de 7 días.
+ * calendario; y la vista completa (`/tiempo/[fecha]`, por `vista-del-tiempo.ts`),
+ * con los siete días enteros —franjas y luz de cada uno— para cambiar de día
+ * en el cliente sin volver al servidor. Todo de la MISMA petición de 7 días.
  *
  * «Hoy» es el de MADRID (`enMadrid`), no el del reloj del servidor (UTC en
  * Vercel): entre las 0 y la 1/2 de la madrugada serían días distintos, y las
@@ -67,18 +68,23 @@ export type ResumenDeLosProximosDias =
   | { estado: "ok"; dias: ResumenDelDia[]; ahora: TiempoDeAhora | null }
   | { estado: "error" };
 
+/** Un día entero de la previsión: sus franjas (24; 23 o 25 al cambiar la hora) y su luz. */
+export interface DiaCompleto {
+  fecha: string;
+  franjas: FranjaHoraria[];
+  luz: LuzDelDia | null;
+  /** El instante de ahora si el día es hoy (lo que ya pasó no se propone); si no, `null`. */
+  ahoraIso: string | null;
+}
+
 export type TiempoCompleto =
   | {
       estado: "ok";
       hoy: string;
       /** Los siete días, resumidos (el selector). */
       dias: ResumenDelDia[];
-      fecha: string;
-      /** Las 24 (o 23, 25) franjas del día elegido. */
-      franjas: FranjaHoraria[];
-      luz: LuzDelDia | null;
-      /** El instante de ahora si el día es hoy (lo que ya pasó no se propone). */
-      ahoraIso: string | null;
+      /** Los siete días enteros, en el mismo orden. */
+      completos: DiaCompleto[];
     }
   | { estado: "error" };
 
@@ -92,9 +98,9 @@ export async function leerLosProximosDias(opciones: {
   ahora?: Date;
 }): Promise<ResumenDeLosProximosDias> {
   const ahora = opciones.ahora ?? new Date();
-  const c = await leerElTiempoCompleto({ ...opciones, ahora, fecha: enMadrid(ahora).fecha });
+  const c = await leerElTiempoCompleto({ ...opciones, ahora });
   if (c.estado === "error") return c;
-  const f = franjaDeAhora(c.franjas, ahora.toISOString());
+  const f = franjaDeAhora(c.completos[0]?.franjas ?? [], ahora.toISOString());
   return {
     estado: "ok",
     dias: c.dias,
@@ -103,15 +109,13 @@ export async function leerLosProximosDias(opciones: {
 }
 
 /**
- * Los siete días resumidos y el día `fecha` entero (franjas y luz), en
+ * Los siete días, resumidos y enteros (franjas y luz de cada uno), en
  * `lat`,`lon`: UNA llamada a Open-Meteo. Nunca lanza; un fallo se loguea y
- * vuelve `error`. `fecha` fuera de los siete días también es `error` (la
- * página redirige antes).
+ * vuelve `error`.
  */
 export async function leerElTiempoCompleto(opciones: {
   lat: number;
   lon: number;
-  fecha: string;
   ahora?: Date;
 }): Promise<TiempoCompleto> {
   const ahora = opciones.ahora ?? new Date();
@@ -122,20 +126,13 @@ export async function leerElTiempoCompleto(opciones: {
       console.error("[meteo.tiempoCompleto]", hoy, p.error);
       return { estado: "error" };
     }
-    const elegido = p.dias.find((d) => d.fecha === opciones.fecha);
-    if (!elegido) return { estado: "error" };
-    const dias = p.dias
-      .map((d) => resumenDelDia(d.fecha, d.franjas, d.fecha === hoy ? ahora.toISOString() : null))
+    const completos = p.dias
+      .filter((d) => d.franjas.length > 0)
+      .map((d): DiaCompleto => ({ ...d, ahoraIso: d.fecha === hoy ? ahora.toISOString() : null }));
+    const dias = completos
+      .map((d) => resumenDelDia(d.fecha, d.franjas, d.ahoraIso))
       .filter((r): r is ResumenDelDia => r !== null);
-    return {
-      estado: "ok",
-      hoy,
-      dias,
-      fecha: opciones.fecha,
-      franjas: elegido.franjas,
-      luz: elegido.luz,
-      ahoraIso: opciones.fecha === hoy ? ahora.toISOString() : null,
-    };
+    return { estado: "ok", hoy, dias, completos };
   } catch (e) {
     console.error("[meteo.tiempoCompleto] excepción", e);
     return { estado: "error" };

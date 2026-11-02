@@ -4,10 +4,14 @@
  * forma y filas «hecho / planificado»), que también usa el total de la vista
  * Mes. La rejilla del Mes vive en `mes.module.css`.
  *
+ * AMANECER (2-nov-2026, tercera pantalla de `diseno/amanecer-bocetos.html`):
+ * la tira de días en pastillas de vidrio sobre el cielo, la semana y el
+ * volumen en tarjetas de vidrio (`--vidrio*`, `--radius-tarjeta`), la raya
+ * del color de la disciplina en cada ficha y el disco de cumplido.
+ *
  * Las reglas de la casa, como en `calendario.module.css`: ningún control por
  * debajo de `--touch` (44px), ningún color a mano (todo de `globals.css`),
- * filetes y listas agrupadas, sin tarjetas dentro de tarjetas, sin sombras ni
- * degradados. Y el FOCO no se pinta aquí: lo pone la regla única de
+ * filetes y listas agrupadas, sin tarjetas dentro de tarjetas. Y el FOCO no se pinta aquí: lo pone la regla única de
  * `globals.css` (anillo de latón, 2px, separado 2px). Por eso las listas NO
  * llevan `overflow: hidden` —recortaría el anillo de cada renglón contra el
  * borde de la tarjeta—: las esquinas del fondo de hoy y del hover se redondean
@@ -18,9 +22,9 @@
  * tamaños que la rampa no tiene —15 (título de la sesión, meta y rango) y 18
  * (el número del día)— y van escritos tal cual, con su porqué al lado.
  *
- * MÓVIL PRIMERO. El bloque base es el teléfono. El bloque `min-width: 1024px`
- * pone la vista Semana en dos columnas (días a la izquierda, volumen a la
- * derecha).
+ * MÓVIL PRIMERO. El bloque base es el teléfono. El bloque `min-width: 1200px`
+ * pone la vista Semana en dos columnas (tira y días a la izquierda; volumen y
+ * semana pasada a la derecha).
  */
 
 /* El color de cada deporte, una vez: lo leen cuadradito, barra y leyenda. */
@@ -43,9 +47,24 @@
 .vistaSemana {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
   min-width: 0;
 }
+
+/* El volumen y la semana pasada: debajo de la lista en el móvil, a la derecha en escritorio. */
+.lateral {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+/* ─────────────────────────────────────────────  El vidrio (Amanecer) */
+/* Las tarjetas (la lista de días, el volumen, la semana pasada) son la pieza
+ * común `.vidrio` (`app/globals.css`); aquí, su forma. */
+
+/* El rótulo de una tarjeta («VOLUMEN», «LA SEMANA PASADA») es la pieza
+ * global `.rotulo` (`app/globals.css`), aquí sin margen: lo da el `gap`. */
 
 /* ─────────────────────────────────────────────  La tarjeta de volumen */
 .volumen {
@@ -53,10 +72,8 @@
   flex-direction: column;
   gap: 12px;
   min-width: 0;
-  padding: 16px 18px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-xl);
-  background: var(--color-surface);
+  padding: 18px;
+  border-radius: var(--radius-tarjeta);
 }
 
 .volumenVacio {
@@ -75,15 +92,16 @@
 }
 
 .volumenHecho {
-  font-size: var(--fs-8);
-  font-weight: 700;
-  line-height: 1.1;
-  letter-spacing: -0.025em;
+  font-size: var(--fs-display);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.03em;
   color: var(--color-fg);
 }
 
 .volumenPlan {
-  font-size: var(--fs-4-5); /* handoff: 15 fg-subtle, medio escalón de la rampa */
+  font-size: var(--fs-4-5);
+  font-weight: 600;
   color: var(--color-fg-subtle);
 }
 
@@ -102,6 +120,22 @@
   min-width: 3px;
   height: 100%;
   background: var(--disc, var(--data-bar));
+}
+
+/* Las barras crecen al aparecer: se destapan de izquierda a derecha (sin
+ * desplazar nada). Con reduced-motion, ya llenas. */
+@media (prefers-reduced-motion: no-preference) {
+  .apilada,
+  .medidorRelleno {
+    animation: crece calc(var(--dur-slow) * 3) var(--ease-out) both;
+    animation-delay: calc(var(--escalon) * 4);
+  }
+}
+
+@keyframes crece {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
 }
 
 /*
@@ -168,19 +202,17 @@
   flex-direction: column;
   margin: 0;
   padding: 0;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-xl);
-  background: var(--color-surface);
+  border-radius: var(--radius-tarjeta);
   list-style: none;
 }
 
 /* Las esquinas del fondo de hoy y del hover, dentro del borde de la tarjeta. */
 .listaDias > .diaItem:first-child > .dia {
-  border-radius: calc(var(--radius-xl) - 1px) calc(var(--radius-xl) - 1px) 0 0;
+  border-radius: calc(var(--radius-tarjeta) - 1px) calc(var(--radius-tarjeta) - 1px) 0 0;
 }
 
 .listaDias > .diaItem:last-child > .dia {
-  border-radius: 0 0 calc(var(--radius-xl) - 1px) calc(var(--radius-xl) - 1px);
+  border-radius: 0 0 calc(var(--radius-tarjeta) - 1px) calc(var(--radius-tarjeta) - 1px);
 }
 
 /* El brillo lo pone `.esqueleto` (app/globals.css), que va junto a estas
@@ -217,7 +249,7 @@
   align-items: start;
   gap: 12px;
   min-height: var(--touch);
-  padding: 12px 16px 12px 14px;
+  padding: 14px 16px 14px 18px;
   color: inherit;
   text-decoration: none;
 }
@@ -258,8 +290,8 @@
 }
 
 .diaNumero {
-  font-size: var(--fs-5-5); /* handoff: 18/700 — medio escalón de la rampa */
-  font-weight: 700;
+  font-size: var(--fs-5-5);
+  font-weight: 800;
   line-height: 1.2;
   color: var(--color-fg);
 }
@@ -289,9 +321,9 @@
   color: var(--color-fg-subtle);
 }
 
-/* …salvo hoy, que se distingue siempre: número en tinta y a 700. */
+/* …salvo hoy, que se distingue siempre: número en tinta y a 800. */
 .diaHoy .diaNumero {
-  font-weight: 700;
+  font-weight: 800;
   color: var(--color-fg);
 }
 
@@ -304,55 +336,50 @@
 
 /* ──────────────────────────────────────────────────────────  La ficha */
 /*
- * Cuadradito de la disciplina + título; la meta debajo; el chip de estado a
- * la derecha, arriba. Sin caja: el renglón ya es la caja.
+ * La raya del color de la disciplina a la izquierda, a todo el alto; el
+ * título y debajo la meta; el estado a la derecha, arriba. Sin caja: el
+ * renglón ya es la caja.
  */
 .ficha {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: 6px minmax(0, 1fr) auto;
   /* La meta va a todo el ancho, también por debajo del estado: así «hecho /
      plan» no se parte en dos líneas por el chip. */
   grid-template-areas:
-    "titulo estado"
-    "meta   meta";
+    "raya nombre estado"
+    "raya meta   meta";
   align-items: start;
   gap: 2px 12px;
   min-width: 0;
 }
 
-.fichaTitulo {
-  grid-area: titulo;
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  min-width: 0;
-}
-
-.fichaCuadro {
-  width: 10px;
-  height: 10px;
-  flex-shrink: 0;
-  margin-top: 5px;
-  border-radius: 2px;
+.fichaRaya {
+  grid-area: raya;
+  align-self: stretch;
+  width: 6px;
+  min-height: 22px;
+  border-radius: 6px;
   background: var(--disc, var(--color-fg-subtle));
 }
 
-/* Lo que no estaba prescrito: el cuadradito hueco. */
-.fichaSuelta .fichaCuadro {
+/* Lo que no estaba prescrito: la raya hueca. */
+.fichaSuelta .fichaRaya {
   background: transparent;
   box-shadow: inset 0 0 0 2px var(--disc, var(--color-fg-subtle));
 }
 
 .fichaNombre {
+  grid-area: nombre;
   display: -webkit-box;
+  align-self: center;
   min-width: 0;
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   line-clamp: 2;
-  font-size: var(--fs-4-5); /* handoff: título 15/600 */
-  font-weight: 600;
-  line-height: 1.35;
+  font-size: var(--fs-5);
+  font-weight: 800;
+  line-height: 1.3;
   overflow-wrap: anywhere;
   color: var(--color-fg);
 }
@@ -363,8 +390,8 @@
   flex-wrap: wrap;
   gap: 0 8px;
   min-width: 0;
-  padding-left: 18px; /* bajo el título, no bajo el cuadradito */
   font-size: var(--fs-4);
+  font-weight: 600;
   color: var(--color-fg-subtle);
 }
 
@@ -402,18 +429,42 @@
   background: var(--estado);
 }
 
-/* «Cumplido» compacto: el punto y el porcentaje, sin píldora. */
-.estadoCompacto {
+/* «Cumplido» y «Pendiente»: el disco (y el porcentaje al lado, si lo hay). */
+.estadoDisco {
   grid-area: estado;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 0;
-  font-size: var(--fs-3);
-  font-weight: 600;
-  line-height: 1.2;
+  gap: 8px;
   white-space: nowrap;
-  color: var(--estado);
+}
+
+.estadoPct {
+  font-size: var(--fs-3);
+  font-weight: 700;
+  color: var(--color-success-text);
+}
+
+.disco {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: 999px;
+}
+
+.disco[data-tipo="hecho"] {
+  background: var(--color-success);
+  color: var(--color-success-fg);
+}
+
+/* Pendiente: hueco y rayado; el de hoy, con el borde en latón. */
+.disco[data-tipo="pendiente"] {
+  border: 2px dashed var(--color-fg-subtle);
+}
+
+.disco[data-tipo="pendiente"][data-hoy] {
+  border-color: var(--color-laton);
 }
 
 /* Lo que no estaba prescrito (actividad suelta) va rayado. */
@@ -435,6 +486,53 @@
 .fichaMeta .hecho {
   font-weight: 500;
   color: var(--color-fg);
+}
+
+/* ─────────────────────────────────────────────────  La semana pasada */
+.pasada {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 18px 18px 6px;
+  border-radius: var(--radius-tarjeta);
+}
+
+.pasadaLista {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pasadaItem {
+  display: grid;
+  grid-template-columns: 6px minmax(0, 1fr) auto;
+  grid-template-areas: "raya texto estado";
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+}
+
+.pasadaItem + .pasadaItem {
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.pasadaTexto {
+  grid-area: texto;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.pasadaNombre {
+  font-size: var(--fs-5);
+  font-weight: 800;
+  color: var(--color-fg);
+}
+
+.pasadaPct {
+  font-size: var(--fs-3);
+  font-weight: 600;
+  color: var(--color-fg-subtle);
 }
 
 /* ─────────────────────────────────────────────────  Las piezas del resumen */
@@ -550,22 +648,45 @@
   font-weight: 700;
 }
 
+/* ═════════════════════════════════════════  iPad: una columna, lado a lado */
+/* El volumen y la semana pasada, uno al lado del otro debajo de la lista.
+ * `auto-fit` y no `auto-fill`: sin «La semana pasada» (otra semana que no es
+ * la actual), la columna vacía se pliega y el volumen toma el ancho entero en
+ * vez de quedarse a media fila con un hueco al lado. */
+@media (min-width: 768px) and (max-width: 1199.98px) {
+  .lateral {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+    align-items: start;
+  }
+}
+
 /* ════════════════════════════════════════════════════════════  Escritorio */
-@media (min-width: 1024px) {
+/* Desde 1200 (no 1024): con la barra lateral, a 1024 la lista se quedaba en
+ * ~350 px y partía los títulos. */
+@media (min-width: 1200px) {
   /* ── Vista Semana: los días a la izquierda, el volumen a la derecha. */
   .vistaSemana {
     display: grid;
     /* Las columnas las fija `.screen` (`calendario.module.css`): el
        segmentado de arriba mide lo mismo que la lista. */
     grid-template-columns: minmax(0, var(--col-lista)) var(--col-volumen);
-    grid-template-areas: "lista volumen";
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      "tira  lateral"
+      "lista lateral";
     justify-content: start;
     align-items: start;
-    gap: var(--col-hueco);
+    gap: 14px var(--col-hueco);
   }
 
-  .vistaSemana > .volumen {
-    grid-area: volumen;
+  /* La tira es `<TiraDeDias>` (`tira-de-dias.tsx`); aquí, solo su sitio. */
+  .vistaSemana > .tira {
+    grid-area: tira;
+  }
+
+  .vistaSemana > .lateral {
+    grid-area: lateral;
     position: sticky;
     top: 16px;
   }
@@ -575,6 +696,6 @@
   }
 
   .dia {
-    padding: 14px 20px 14px 18px;
+    padding: 16px 20px 16px 22px;
   }
 }

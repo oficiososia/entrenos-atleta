@@ -46,7 +46,6 @@ import { EstaSemana } from "@/components/hoy/panel-semana";
 import { AccesoConHoja, Accesos, CLASE_ACCESO_ANCHO } from "@/components/hoy/accesos";
 import { Icon } from "@/components/ui/icon";
 import { TirarParaRecargar } from "@/components/ui/tirar-para-recargar";
-import type { NotaDelEntrenador } from "@/lib/athlete/nota-del-entrenador";
 import { HoySkeleton } from "@/components/hoy/hoy-skeleton";
 import { EsqueletoSaliente, Pantalla, Revelado } from "@/components/layout/transiciones";
 import { EntradaEscalonada } from "@/components/layout/entrada-escalonada";
@@ -181,6 +180,10 @@ async function HoyContent({ filterDate }: { filterDate: string | null }) {
   // foco). En paralelo con lo que queda por esperar; si falla, no hay nota.
   const nota = leerNotaDelEntrenador(athlete.id, athlete.coach_id, view.hero?.id ?? null);
 
+  // La nota, a la vista y no tras un acceso (Amanecer, 2-nov-2026): el
+  // entrenador también está en «Hoy».
+  panel.nota = <NotaDelEntrenadorVista nota={await nota} />;
+
   // Los accesos que salen del servidor (la rejilla bajo la sesión, ver
   // components/hoy/accesos.tsx): solo lo que NO es contenido del panel. La
   // semana y la carga, que fueron accesos el 28-oct, están a la vista.
@@ -191,7 +194,6 @@ async function HoyContent({ filterDate }: { filterDate: string | null }) {
         mananas={mananasDeAyer(lesion, [...previousWeek, ...assignments], todayIso)}
       />
     ),
-    nota: <AccesoNota nota={await nota} />,
     descargar: <DescargarApp variante="enlace" className={styles.descargar} />,
   };
 
@@ -235,17 +237,17 @@ async function HoyContent({ filterDate }: { filterDate: string | null }) {
           >
             <EntradaEscalonada className={styles.col}>
               <HoyEmpty todayIso={todayIso} />
-              <Accesos>
-                {accesos.lesion}
-                {accesos.nota}
-              </Accesos>
+              <Accesos>{accesos.lesion}</Accesos>
               {panel.semana}
+              {panel.nota}
               {panel.proximos}
             </EntradaEscalonada>
           </MainAside>
         ) : (
           <HoyScreen
             view={view}
+            // Para el sello al marcarla hecha: «¡Bien, Carla!».
+            nombre={athlete.first_name?.trim() || null}
             panel={panel}
             accesos={{ ...accesos, dondeEntrenar: await bannerDondeEntrenar(athlete.id, view, assignments) }}
             // El tiempo del día en foco, si tiene algo por hacer al aire libre
@@ -291,21 +293,6 @@ function AccesoLesion({
       aviso={mananas.length > 0}
     >
       <TuLesion lectura={lectura} mananas={mananas} />
-    </AccesoConHoja>
-  );
-}
-
-/** «Nota del entrenador» como acceso: su nombre y cuándo; la nota entera, en la hoja. */
-function AccesoNota({ nota }: { nota: NotaDelEntrenador | null }) {
-  if (!nota) return null;
-  return (
-    <AccesoConHoja
-      titulo="Nota de tu entrenador"
-      icono={<Icon name="coach" />}
-      etiqueta={nota.nombre || "Tu entrenador"}
-      detalle={`Nota · ${nota.cuando}`}
-    >
-      <NotaDelEntrenadorVista nota={nota} />
     </AccesoConHoja>
   );
 }
@@ -568,12 +555,12 @@ function panelDeHoy(
   const { siguiente, proximas } = proximaCarrera(eventos, hoy);
   return {
     semana: (
-      <Revelado fallback={<div className={styles.panelEsperando} aria-hidden />}>
+      <Revelado fallback={<div className={`vidrio ${styles.panelEsperando}`} aria-hidden />}>
         <SemanaDelPanel semana={semana} hoy={hoy} pmc={pmc} />
       </Revelado>
     ),
     forma: (
-      <Revelado fallback={<div className={styles.panelEsperando} aria-hidden />}>
+      <Revelado fallback={<div className={`vidrio ${styles.panelEsperando}`} aria-hidden />}>
         <FormaDelPanel pmc={pmc} />
       </Revelado>
     ),
@@ -620,7 +607,7 @@ async function SemanaDelPanel({ semana, hoy, pmc }: { semana: string[]; hoy: str
   ]);
   if (!cal) {
     return (
-      <p role="alert" className={styles.panelFallo}>
+      <p role="alert" className={`vidrio ${styles.panelFallo}`}>
         No se ha podido leer tu semana.
       </p>
     );

@@ -5,6 +5,7 @@ import type { CSSProperties, ReactNode } from "react";
 import type {
   CalendarActivity,
   CalendarAssignment,
+  CalendarComplianceKind,
   CalendarDay,
 } from "@/lib/athlete/calendar";
 import { horasMinutos } from "@/lib/athlete/semana-del-calendario";
@@ -12,6 +13,7 @@ import { formatNumber } from "@/lib/format";
 import type { DisciplineCode } from "@/lib/workouts/stringify";
 import { tituloConTipo } from "@/lib/workouts/tipo-de-entreno";
 import { Badge } from "@/components/ui/badge";
+import { CheckDibujado } from "@/components/ui/check-dibujado";
 import { TiempoEnLaFila } from "@/components/meteo/tiempo-en-la-fila";
 import { etiquetaDelResumen, type ResumenDelDia } from "@/lib/meteo/resumen-del-dia";
 
@@ -30,9 +32,9 @@ import styles from "./semanas.module.css";
  * y las acciones; las fichas de dentro no son enlaces (nada de enlaces
  * anidados), y el nombre accesible del día cuenta lo que hay en él.
  *
- * La ficha (handoff, «Pantallas → Calendario»): cuadradito de la disciplina +
- * título 15/600, la meta en 14 y el chip de estado a la derecha. El título
- * lleva su tipo en la misma línea («Carrera · Series», `tituloConTipo`).
+ * La ficha (Amanecer, «Calendario»): la raya del color de la disciplina a la
+ * izquierda, el título 16/800 y la meta en 14; el estado a la derecha. El
+ * título lleva su tipo en la misma línea («Carrera · Series», `tituloConTipo`).
  */
 
 export const DISCIPLINE_LABEL = {
@@ -137,33 +139,46 @@ function Comparacion({ medidas }: { medidas: Comparada[] }) {
 }
 
 /**
- * El estado de la ficha. «Cumplido» —lo normal, lo que más se repite— va
- * COMPACTO: punto verde y el porcentaje, sin píldora («● 101 %»); el nombre lo
- * dice el lector de pantalla. Los demás estados, que piden atención, llevan su
- * chip con texto (handoff, «Chips → Estado»: píldora tintada, punto de 6 px).
- * Así no hay una columna de «Cumplido · 98 %» en verde repetida en cada día.
+ * El estado de una ficha (Amanecer). «Cumplido» —lo normal, lo que más se
+ * repite— es un DISCO verde con el check, que se dibuja al aparecer, y su
+ * porcentaje al lado; «Pendiente», el disco vacío y rayado (el de hoy, con el
+ * borde en latón). Los demás estados, que piden atención, llevan su chip con
+ * texto (handoff, «Chips → Estado»: píldora tintada, punto de 6 px). El nombre
+ * del estado lo dice siempre el lector de pantalla.
+ *
+ * Lo pintan las fichas de la semana y «La semana pasada» (`semana-pasada.tsx`).
  */
-function Estado({
+export function EstadoDeCumplido({
   swatch,
+  tipo,
   pct,
   suelto = false,
-  compacto = false,
+  hoy = false,
 }: {
   swatch: ComplianceSwatch;
+  tipo: CalendarComplianceKind;
+  /** El porcentaje junto al estado; sin él, solo el estado. */
   pct?: number | null;
   suelto?: boolean;
-  compacto?: boolean;
+  hoy?: boolean;
 }) {
   const porcentaje = pct != null ? `${Math.round(pct)} %` : null;
-  const punto = (
-    <span className={`${styles.estadoPunto}${suelto ? ` ${styles.estadoPuntoSuelto}` : ""}`} aria-hidden />
-  );
-  if (compacto && porcentaje) {
+  if (tipo === "ok") {
     return (
-      <span className={styles.estadoCompacto} style={{ "--estado": swatch.color } as CSSProperties}>
-        {punto}
-        <span className="sr-only">{swatch.label}: </span>
-        {porcentaje}
+      <span className={styles.estadoDisco}>
+        <span className="sr-only">{swatch.label}{porcentaje ? ": " : ""}</span>
+        {porcentaje ? <span className={styles.estadoPct}>{porcentaje}</span> : null}
+        <span className={styles.disco} data-tipo="hecho" aria-hidden>
+          <CheckDibujado size={16} />
+        </span>
+      </span>
+    );
+  }
+  if (tipo === "pending") {
+    return (
+      <span className={styles.estadoDisco}>
+        <span className="sr-only">{swatch.label}</span>
+        <span className={styles.disco} data-tipo="pendiente" data-hoy={hoy || undefined} aria-hidden />
       </span>
     );
   }
@@ -175,7 +190,7 @@ function Estado({
       className={styles.estado}
       style={{ "--estado": swatch.color } as CSSProperties}
     >
-      {punto}
+      <span className={`${styles.estadoPunto}${suelto ? ` ${styles.estadoPuntoSuelto}` : ""}`} aria-hidden />
       {swatch.label}
       {porcentaje ? ` · ${porcentaje}` : ""}
     </Badge>
@@ -200,17 +215,15 @@ function Ficha({
       className={`${styles.ficha}${suelta ? ` ${styles.fichaSuelta}` : ""}`}
       data-disciplina={disciplina ?? undefined}
     >
-      <span className={styles.fichaTitulo}>
-        <span className={styles.fichaCuadro} aria-hidden />
-        <span className={styles.fichaNombre}>{titulo}</span>
-      </span>
+      <span className={styles.fichaRaya} aria-hidden />
+      <span className={styles.fichaNombre}>{titulo}</span>
       {meta ? <span className={styles.fichaMeta}>{meta}</span> : null}
       {estado}
     </span>
   );
 }
 
-function FichaDeEntreno({ a }: { a: CalendarAssignment }) {
+function FichaDeEntreno({ a, hoy }: { a: CalendarAssignment; hoy: boolean }) {
   const m = a.primary_match;
   const medidas = comparar(
     { segundos: a.planned?.duration_s, metros: a.planned?.distance_m, disciplina: a.discipline_code },
@@ -228,10 +241,11 @@ function FichaDeEntreno({ a }: { a: CalendarAssignment }) {
       titulo={tituloConTipo(a.title, a.tipo)}
       meta={medidas.length > 0 ? <Comparacion medidas={medidas} /> : null}
       estado={
-        <Estado
+        <EstadoDeCumplido
           swatch={COMPLIANCE_SWATCH[a.compliance]}
+          tipo={a.compliance}
           pct={a.compliance_pct}
-          compacto={a.compliance === "ok"}
+          hoy={hoy}
         />
       }
     />
@@ -248,7 +262,7 @@ function FichaSuelta({ act }: { act: CalendarActivity }) {
       disciplina={act.discipline_code}
       titulo={nombre}
       meta={v ? <span className={styles.hecho}>{v}</span> : null}
-      estado={<Estado swatch={COMPLIANCE_SWATCH.unplanned} suelto />}
+      estado={<EstadoDeCumplido swatch={COMPLIANCE_SWATCH.unplanned} tipo="unplanned" suelto />}
     />
   );
 }
@@ -309,7 +323,7 @@ export function Dia({
         <span className={styles.fichas} aria-hidden>
           {tiempo ? <TiempoEnLaFila r={tiempo} /> : null}
           {entrenos.map((a) => (
-            <FichaDeEntreno key={a.id} a={a} />
+            <FichaDeEntreno key={a.id} a={a} hoy={isToday} />
           ))}
           {sueltas.map((act) => (
             <FichaSuelta key={`s${act.id}`} act={act} />

@@ -1,0 +1,108 @@
+/**
+ * EL CIELO de Amanecer (2-nov-2026, `docs/marca/AMANECER.md`), UNO para toda
+ * la app: lo pinta `<Cielo>` (`cielo.tsx`). Antes había cuatro copias —Hoy,
+ * Calendario (+ el detalle del día), Analítica y el chat del Coach— con alturas,
+ * halos y ritmos que ya divergían.
+ *
+ * El degradado (`--cielo`) va de lado a lado del contexto que lo contiene,
+ * DETRÁS de todo (`z-index: -1` dentro de un contexto aislado) y se funde con el
+ * fondo por abajo (`mask-image`). Deriva despacio sobre un fondo un 40 % más
+ * alto que la caja, y el halo (`--cielo-sol`) respira: se apaga un poco y sube
+ * `--mov-y` (0 con reduced-motion). Con reduced-motion, además, quieto del todo.
+ *
+ * Sube por encima de su caja lo que mida la zona segura de arriba
+ * (`--safe-top`, de `shell.module.css`; 0 en el navegador): en la PWA con notch
+ * el cielo llega al borde, debajo de la hora (ver `.topInset` en el shell).
+ */
+
+/* El contexto, cuando `<Cielo>` envuelve a la pantalla. */
+.lienzo {
+  position: relative;
+  isolation: isolate;
+}
+
+.cielo {
+  --alto: 340px;
+
+  position: absolute;
+  z-index: -1;
+  top: calc(var(--safe-top, 0px) * -1);
+  right: 0;
+  left: 0;
+  height: calc(var(--alto) + var(--safe-top, 0px));
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--cielo);
+  background-size: 100% 140%;
+  -webkit-mask-image: linear-gradient(#000 55%, transparent);
+  mask-image: linear-gradient(#000 55%, transparent);
+}
+
+/* Las cuatro alturas. «medio» es el de casi todas; «largo», el de Hoy (cabe el
+ * saludo y la tira de días); «corto», el del chat, que quiere el alto para la
+ * conversación; «pantalla», la ventana entera, el de las pantallas de entrada
+ * (su máscara funde con el fondo el último tramo). */
+.largo {
+  --alto: 430px;
+}
+
+.corto {
+  --alto: 200px;
+}
+
+.pantalla {
+  --alto: 100svh;
+}
+
+@media (min-width: 640px) {
+  .medio {
+    --alto: 400px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .corto {
+    --alto: 240px;
+  }
+}
+
+.sol {
+  position: absolute;
+  top: calc(var(--safe-top, 0px) + 24px);
+  right: -60px;
+  width: 260px;
+  height: 260px;
+  border-radius: 50%;
+  background: var(--cielo-sol);
+}
+
+@media (min-width: 1024px) {
+  .sol {
+    right: 8%;
+    width: 320px;
+    height: 320px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cielo {
+    animation: deriva 18s ease-in-out infinite alternate;
+  }
+
+  .sol {
+    animation: respira 7s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes deriva {
+  to {
+    background-position: 0 100%;
+  }
+}
+
+@keyframes respira {
+  to {
+    opacity: 0.75;
+    translate: 0 var(--mov-y);
+  }
+}

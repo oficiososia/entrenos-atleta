@@ -6,6 +6,18 @@
 import type { DisciplineCode } from "@/lib/workouts/stringify";
 
 /**
+ * Lo que devuelven estos `format*` cuando no hay dato. Una cifra que lo lleva
+ * no se pinta en el detalle de una actividad (`conDato`): un «—» de relleno
+ * ocupa una celda y no dice nada.
+ */
+export const SIN_DATO = "—";
+
+/** Las cifras que traen dato: fuera las que salieron en `SIN_DATO`. */
+export function conDato<T extends { valor: string }>(cifras: T[]): T[] {
+  return cifras.filter((c) => c.valor !== SIN_DATO);
+}
+
+/**
  * Número en formato español: coma decimal, y el punto de millar que ya
  * decide la propia locale `es-ES` — SIN pasar `useGrouping`.
  *
@@ -47,7 +59,7 @@ function localeNumber(n: number, fractionDigits = 0): string {
  *     sí.
  */
 export function formatDistance(m: number | null | undefined, disciplina?: DisciplineCode | null): string {
-  if (m == null) return "—";
+  if (m == null) return SIN_DATO;
   // La natación se cuenta siempre en metros («3200 m», no «3,2 km»): así se nada y se programa.
   if (m < 1000 || disciplina === "natacion") return `${localeNumber(Math.round(m))} m`;
   const km = m / 1000;
@@ -57,7 +69,7 @@ export function formatDistance(m: number | null | undefined, disciplina?: Discip
 
 /* Duración humana redondeada: "1h 23min" / "45 min" / "30 s" — para resúmenes */
 export function formatDuration(s: number | null | undefined): string {
-  if (s == null) return "—";
+  if (s == null) return SIN_DATO;
   const total = Math.round(s);
   if (total < 60) return `${total}s`;
   const h = Math.floor(total / 3600);
@@ -71,7 +83,7 @@ export function formatDuration(s: number | null | undefined): string {
  * segundos importan. SIEMPRE muestra segundos.
  */
 export function formatTimePrecise(s: number | null | undefined): string {
-  if (s == null) return "—";
+  if (s == null) return SIN_DATO;
   const total = Math.round(s);
   const h = Math.floor(total / 3600);
   const m = Math.floor((total % 3600) / 60);
@@ -95,28 +107,28 @@ function secondsToMmSs(secondsFloat: number): { min: number; sec: number } {
 
 /* Pace running: min:ss/km a partir de speed (m/s) */
 export function formatPace(speed_ms: number | null | undefined): string {
-  if (!speed_ms || speed_ms <= 0) return "—";
+  if (!speed_ms || speed_ms <= 0) return SIN_DATO;
   const { min, sec } = secondsToMmSs(1000 / speed_ms);
   return `${min}:${String(sec).padStart(2, "0")}/km`;
 }
 
 /* Pace natación: min:ss/100m */
 export function formatSwimPace(speed_ms: number | null | undefined): string {
-  if (!speed_ms || speed_ms <= 0) return "—";
+  if (!speed_ms || speed_ms <= 0) return SIN_DATO;
   const { min, sec } = secondsToMmSs(100 / speed_ms);
   return `${min}:${String(sec).padStart(2, "0")}/100m`;
 }
 
 /** Pace /100m a partir de segundos por 100m. */
 export function formatPaceFromSec(secPer100: number | null | undefined): string {
-  if (secPer100 == null || !Number.isFinite(secPer100) || secPer100 <= 0) return "—";
+  if (secPer100 == null || !Number.isFinite(secPer100) || secPer100 <= 0) return SIN_DATO;
   const { min, sec } = secondsToMmSs(secPer100);
   return `${min}:${String(sec).padStart(2, "0")}/100m`;
 }
 
 /* Velocidad ciclismo: km/h — 1 decimal, nunca pasa de 3 cifras enteras. */
 export function formatSpeed(speed_ms: number | null | undefined): string {
-  if (!speed_ms || speed_ms <= 0) return "—";
+  if (!speed_ms || speed_ms <= 0) return SIN_DATO;
   const kmh = speed_ms * 3.6;
   return `${localeNumber(kmh, 1)} km/h`;
 }
@@ -154,25 +166,25 @@ export function intensityLabel(discipline: DisciplineCode | null): string {
 }
 
 export function formatHR(bpm: number | null | undefined): string {
-  if (!bpm) return "—";
+  if (!bpm) return SIN_DATO;
   return `${localeNumber(Math.round(bpm))} bpm`;
 }
 
 /** Vatios: sin decimales. Agrupa por si acaso (picos de sprint ≥ 1.000 W). */
 export function formatPower(w: number | null | undefined): string {
-  if (!w) return "—";
+  if (!w) return SIN_DATO;
   return `${localeNumber(Math.round(w))} W`;
 }
 
 /** Desnivel: sin decimales. Un puerto largo agrupa igual que una distancia. */
 export function formatElevation(m: number | null | undefined): string {
-  if (m == null) return "—";
+  if (m == null) return SIN_DATO;
   return `${localeNumber(Math.round(m))} m`;
 }
 
 /** Diferencia de elevación con signo correcto (sin "+0 m" raros). */
 export function formatElevationDelta(m: number | null | undefined): string {
-  if (m == null) return "—";
+  if (m == null) return SIN_DATO;
   const r = Math.round(m);
   if (r === 0) return "0 m";
   const signo = r > 0 ? "+" : "-";
@@ -180,7 +192,7 @@ export function formatElevationDelta(m: number | null | undefined): string {
 }
 
 export function formatCalories(c: number | null | undefined): string {
-  if (!c) return "—";
+  if (!c) return SIN_DATO;
   return `${localeNumber(Math.round(c))} kcal`;
 }
 
@@ -189,7 +201,7 @@ export function formatCalories(c: number | null | undefined): string {
  * Sin decimales: nadie necesita "87,3%" para saber si cumplió la sesión.
  */
 export function formatPercent(pct: number | null | undefined): string {
-  if (pct == null || !Number.isFinite(pct)) return "—";
+  if (pct == null || !Number.isFinite(pct)) return SIN_DATO;
   return `${localeNumber(Math.round(pct))}%`;
 }
 
@@ -202,7 +214,7 @@ export function formatCadence(
   value: number | null | undefined,
   kind: "ppm" | "rpm" | "strokes" | null,
 ): string {
-  if (value == null || !kind) return "—";
+  if (value == null || !kind) return SIN_DATO;
   switch (kind) {
     case "ppm":
       return `${localeNumber(Math.round(value * 2))} ppm`;
@@ -235,15 +247,6 @@ export function formatDateShort(iso: string): string {
     weekday: "short",
     day: "numeric",
     month: "short",
-  });
-}
-
-export function formatDateLong(iso: string): string {
-  return new Date(iso).toLocaleDateString("es-ES", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
   });
 }
 

@@ -13,7 +13,7 @@ import type { AthleteAssignment } from "@/lib/athlete/queries";
 import type { CurrentMicrocycleTarget } from "@/lib/athlete/microcycle";
 import type { GoalEvent } from "@/lib/athlete/goal-events";
 import { disciplineColor } from "@/lib/design/tokens";
-import { formatDistance, formatDuration } from "@/lib/actividades/format";
+import { cifrasDeLaAsignacion } from "@/lib/workouts/cifras-de-la-sesion";
 import { DISCIPLINE_META } from "@/lib/actividades/discipline";
 
 import { ritmoObjetivoDeSesion } from "./ajuste-calor";
@@ -45,9 +45,9 @@ import type { DayCell, HeroView, HoyView, ListItem } from "./types";
  * NO se usa `formatDuration` aquí, y no es un capricho: la tira son SIETE
  * columnas dentro de 390px, o sea ~43px útiles por celda. "2h 41min" mide unos
  * 46px a 11px de letra, así que rompe línea y descuadra la fila entera. El
- * prototipo también usa `h:mm` en este sitio. En el resto de la pantalla
- * (objetivos del hero, lista de la semana) sí manda `formatDuration`, que es
- * más legible cuando hay sitio.
+ * prototipo también usa `h:mm` en este sitio. Las cifras grandes de la
+ * sesión tienen su propio formato, compartido con el detalle del día
+ * (`lib/workouts/cifras-de-la-sesion.ts`).
  */
 function stripDuration(seconds: number): string {
   const total = Math.round(seconds);
@@ -71,36 +71,6 @@ export function fechaLarga(iso: string): string {
 function disciplineLabelOf(a: AthleteAssignment): string {
   if (a.discipline_code) return DISCIPLINE_META[a.discipline_code].label;
   return a.strength.length > 0 ? "Fuerza" : "Entreno";
-}
-
-/**
- * Duración en la meta de la tarjeta: «45 min», «60 min», y a partir de hora y
- * media «1 h 30 min» / «2 h». Es el formato del handoff de Nexo para esta
- * línea («60 min · 11,2 km · 74 TSS»). NO se cambia `formatDuration` para
- * esto: se usa en toda la app y su forma («1h 0min») tiene otros dueños.
- */
-export function duracionDeMeta(seconds: number): string {
-  const minutos = Math.round(seconds / 60);
-  if (minutos < 90) return `${minutos} min`;
-  const h = Math.floor(minutos / 60);
-  const m = minutos % 60;
-  return m > 0 ? `${h} h ${m} min` : `${h} h`;
-}
-
-/**
- * «60 min · 11,2 km · 74 TSS»: lo planificado que haya, en ese orden. La
- * distancia con el formateador del resto de la pantalla; lo que falta no se
- * rellena con «—».
- */
-function metaLabelOf(a: AthleteAssignment): string {
-  const partes: string[] = [];
-  if (a.planned?.duration_s) partes.push(duracionDeMeta(a.planned.duration_s));
-  if (a.planned?.distance_m) partes.push(formatDistance(a.planned.distance_m, a.discipline_code));
-  if (a.planned_tss != null && a.planned_tss > 0) partes.push(`${Math.round(a.planned_tss)} TSS`);
-  // La fuerza no tiene duración ni perfil de zonas: dice cuántos ejercicios
-  // son (la lista entera vive en «Ver la sesión» desde el 28-oct).
-  if (a.strength.length > 0) partes.push(`${a.strength.length} ${a.strength.length === 1 ? "ejercicio" : "ejercicios"}`);
-  return partes.join(" · ");
 }
 
 export function buildHoyView({
@@ -183,11 +153,8 @@ export function buildHoyView({
         done: heroA.status === "completed",
         discipline: heroA.discipline_code,
         disciplineLabel: disciplineLabelOf(heroA),
-        durationLabel: formatDuration(heroA.planned?.duration_s || null),
-        distanceLabel: heroA.planned?.distance_m
-          ? formatDistance(heroA.planned.distance_m)
-          : null,
-        metaLabel: metaLabelOf(heroA),
+        // Las mismas cifras que el detalle del día (`lib/workouts/cifras-de-la-sesion.ts`).
+        cifras: cifrasDeLaAsignacion(heroA),
         structure: heroA.structure,
         bloques: heroA.bloques,
         strength: heroA.strength,

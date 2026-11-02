@@ -119,3 +119,26 @@
 .capa[data-visible] {
   opacity: 1;
 }
+
+/* ──────────────────────────────────  «Marcar hecho» de la tarjeta del día */
+/**
+ * En ORO (Amanecer): el de la fila es `<Button variant="oro">` y el grande,
+ * `<Button variant="oro" size="grande">` (los dos por su clase,
+ * `buttonClassName`). Mientras guarda, el cursor de espera.
+ */
+.boton:disabled {
+  cursor: progress;
+}
+
+/* La celebración (`components/hoy/celebracion.tsx`) se posiciona en el
+ * bloque grande, que es de todo el ancho. En la fila, el botón es estrecho y
+ * el sello no cabría: se posiciona en la fila entera, que quien la pinta deja
+ * posicionada (`.acciones` de `assignment-card.module.css`). */
+.conFiesta {
+  display: contents;
+}
+
+.bloque {
+  position: relative;
+  display: block;
+}

@@ -1,5 +1,7 @@
-/* entreno-por-bloques.module.css — la lista densa de series de `entreno-por-bloques.tsx`:
-   una línea por serie (dosis · descripción · total), sin cajitas. */
+/* entreno-por-bloques.module.css — la lista de series de `entreno-por-bloques.tsx`:
+   una línea por serie (raya de su zona · dosis · descripción · total), sin
+   cajitas, con un filete fino entre series («La sesión, paso a paso» de
+   Amanecer, 2-nov-2026). */
 
 .entreno {
   display: flex;
@@ -64,7 +66,7 @@
    columna y la descripción arranca a la misma altura en cada serie. */
 .filas {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: 5px auto minmax(0, 1fr) auto;
   column-gap: 12px;
   min-width: 0;
   margin: 0;
@@ -77,14 +79,29 @@
   grid-column: 1 / -1;
   grid-template-columns: subgrid;
   align-items: baseline;
-  padding: 5px 0;
-  font-size: var(--fs-4);
+  padding: 10px 0;
+  font-size: var(--fs-4-5);
   line-height: 1.35;
   color: var(--color-fg);
 }
 
+.serie + .serie,
+.serie + .texto,
+.texto + .serie,
+.grupo + .serie,
+.serie + .grupo {
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+/* La raya de la zona: de arriba abajo de la fila (sin zona, neutra). */
+.raya {
+  align-self: stretch;
+  border-radius: 4px;
+  background: var(--color-border);
+}
+
 .dosis {
-  font-weight: 700;
+  font-weight: 800;
   white-space: nowrap;
 }
 
@@ -99,10 +116,18 @@
 }
 
 .totalFila {
-  font-size: var(--fs-2);
-  color: var(--color-fg-muted);
+  font-size: var(--fs-4-5);
+  font-weight: 800;
+  color: var(--color-fg);
   white-space: nowrap;
   text-align: right;
+}
+
+/* El total de un grupo («2×» … «1200 m»): el de sus filas, más discreto. */
+.grupoCabecera .totalFila {
+  font-size: var(--fs-3);
+  font-weight: 600;
+  color: var(--color-fg-muted);
 }
 
 .zona {
@@ -158,8 +183,8 @@
 
 .texto {
   grid-column: 1 / -1;
-  padding: 5px 0;
-  font-size: var(--fs-4);
+  padding: 10px 0;
+  font-size: var(--fs-4-5);
   line-height: 1.4;
   white-space: pre-wrap;
   overflow-wrap: anywhere;

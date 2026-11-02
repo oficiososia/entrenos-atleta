@@ -189,8 +189,9 @@ export default function TerminosPage() {
               valen las normas de uso aceptable: no envíes contenido ofensivo, ilegal
               o que no tengas derecho a compartir, ni fotos o audios de otras
               personas sin su permiso. Los mensajes, las fotos y los audios se
-              guardan mientras dure tu relación con tu entrenador y se borran con tu
-              cuenta; cómo se tratan está en la política de privacidad.
+              guardan mientras sigas con tu entrenador y 12 meses más después de la
+              baja, y se borran antes si borras tu cuenta; cómo se tratan está en la
+              política de privacidad.
             </p>
             <p>
               Tu entrenador responde en el día, no al instante: el chat no es un
@@ -237,9 +238,10 @@ export default function TerminosPage() {
 
           <Seccion n={11} titulo="Darte de baja">
             <p>
-              Puedes dejar de usar Entrenos cuando quieras y pedir que se borre tu
-              cuenta escribiendo a <strong>{CONTACTO}</strong>. Lo que pase con tus
-              datos está en la política de privacidad.
+              Puedes dejar de usar Entrenos cuando quieras y borrar tu cuenta tú
+              mismo desde Ajustes, con «Borrar mi cuenta», o pidiéndolo en{" "}
+              <strong>{CONTACTO}</strong>. Lo que pase con tus datos está en la
+              política de privacidad.
             </p>
           </Seccion>
 

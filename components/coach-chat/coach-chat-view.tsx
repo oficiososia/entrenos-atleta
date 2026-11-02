@@ -27,6 +27,8 @@ import { Icon } from "@/components/ui/icon";
 import { ChannelThread } from "@/components/coach-chat/channel-thread";
 import { Composer } from "@/components/coach-chat/composer";
 import { AvisosDelChat } from "@/components/coach-chat/avisos-del-chat";
+import { Cielo } from "@/components/layout/cielo";
+import { EntradaEscalonada } from "@/components/layout/entrada-escalonada";
 import { useCoachChannelRealtime } from "@/components/coach-chat/use-coach-channel-realtime";
 
 import styles from "./coach-chat.module.css";
@@ -40,6 +42,11 @@ interface CoachChatViewProps {
   coachInitials: string;
   /** ID del atleta (para el discriminador de burbuja). */
   athleteId: string;
+  /**
+   * Lo que va encima de la cabecera, sobre el mismo cielo: el selector
+   * Grupo · Entrenador cuando el atleta tiene grupo (`app/(app)/coach/page.tsx`).
+   */
+  arriba?: React.ReactNode;
 }
 
 /**
@@ -66,6 +73,7 @@ export function CoachChatView({
   coachDisplayName,
   coachInitials,
   athleteId,
+  arriba,
 }: CoachChatViewProps) {
   const [messages, setMessages] = React.useState<ChannelMessage[]>(initialMessages);
 
@@ -112,42 +120,53 @@ export function CoachChatView({
 
   return (
     <div className={styles.view}>
-      {/* Cabecera (handoff de Nexo, «Pantallas → Coach»): avatar de 44 con
-          las iniciales, el nombre y «Tu entrenador · responde en el día».
-          «Tu entrenador» y no «entrenador/a»: la barra se lee mal y la BD no
-          guarda el género del coach (solo `athletes.gender`), así que se usa
-          el mismo genérico que el resto de la app (la nota de «Hoy»).
+      {/* Amanecer (2-nov-2026): el cielo corto de arriba, detrás de la
+          cabecera. Decorado: no se anuncia. */}
+      <Cielo alto="corto" />
+
+      {arriba ? <div className={styles.arriba}>{arriba}</div> : null}
+
+      {/* Cabecera sobre el cielo: avatar grande en el azul del entrenador con
+          un anillo de vidrio, el nombre en display y «Tu entrenador · responde
+          en el día». «Tu entrenador» y no «entrenador/a»: la barra se lee mal y
+          la BD no guarda el género del coach (solo `athletes.gender`).
           Sin nombre legible (RLS no deja leer el perfil del coach, ver
           `page.tsx`) el avatar lleva el icono «coach» en vez de un «?», y la
-          línea de abajo no repite «Tu entrenador» debajo de «Tu entrenador». */}
-      <header className={styles.head}>
+          línea de abajo no repite «Tu entrenador» debajo de «Tu entrenador».
+          Del boceto queda fuera «Activo ahora»: no hay dato de presencia. */}
+      <EntradaEscalonada className={styles.head}>
         <div aria-hidden="true" className={styles.avatar}>
-          {sinNombre ? <Icon name="coach" size={22} /> : coachInitials}
+          {sinNombre ? <Icon name="coach" size={26} /> : coachInitials}
         </div>
         <div className={styles.identity}>
-          <span className={styles.name}>{coachDisplayName}</span>
+          <h1 className={styles.name}>{coachDisplayName}</h1>
           <span className={styles.status}>
             {sinNombre ? "Responde en el día" : "Tu entrenador · responde en el día"}
           </span>
         </div>
-      </header>
+      </EntradaEscalonada>
 
       {/* Franja para activar los avisos de mensajes (Web Push); casi siempre
           vacía: solo sale si hay algo que ofrecer o explicar. */}
       <AvisosDelChat />
 
-      {/* Área de mensajes — con scroll propio */}
-      <div
-        role="log"
-        aria-label="Canal con tu entrenador"
-        aria-live="polite"
-        className={styles.log}
-      >
-        <ChannelThread messages={messages} viewerRole="athlete" />
-      </div>
+      {/* Lo que scrollea: el hilo y, pegado abajo, el compositor flotante. El
+          compositor va DENTRO del scroll (`position: sticky`) para que los
+          mensajes pasen por debajo de su vidrio, y FUERA del `role="log"` para
+          que lo que cambia en él (un error, el contador de la grabación) no se
+          anuncie como si fuera un mensaje. */}
+      <div className={styles.desliza}>
+        <div
+          role="log"
+          aria-label="Canal con tu entrenador"
+          aria-live="polite"
+          className={styles.log}
+        >
+          <ChannelThread messages={messages} viewerRole="athlete" />
+        </div>
 
-      {/* Compositor de mensaje */}
-      <Composer athleteId={athleteId} />
+        <Composer athleteId={athleteId} />
+      </div>
     </div>
   );
 }

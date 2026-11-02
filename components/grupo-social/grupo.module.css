@@ -103,29 +103,6 @@
   }
 }
 
-/* En /coach: el selector arriba y el chat se lleva EXACTAMENTE el resto. */
-.conChat {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  min-height: 0;
-}
-
-.conChat > .selector {
-  flex-shrink: 0;
-}
-
-/* Rejilla de una pista: el `height: 100%` del `.view` del chat se resuelve
- * contra el área de la rejilla, sin depender de cómo cada navegador mida un
- * hijo de flex. */
-.chatResto {
-  flex: 1;
-  min-height: 0;
-  display: grid;
-  grid-template-rows: minmax(0, 1fr);
-  grid-template-columns: minmax(0, 1fr);
-}
-
 /* ── Tablón ─────────────────────────────────────────────────────────────── */
 
 .tablon {

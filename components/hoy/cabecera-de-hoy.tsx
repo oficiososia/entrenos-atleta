@@ -22,6 +22,11 @@
  *  · Lo cerrado vive en `localStorage`; si el navegador no deja (modo
  *    privado), se recuerda en memoria mientras dure la carga.
  *
+ * Amanecer (2-nov-2026): la cabecera va SOBRE el cielo, que pinta ella misma
+ * (así lo llevan los tres estados de la pantalla: con datos, vacía y con error;
+ * el esqueleto pinta el suyo), con el saludo grande (`--fs-display-xl`, 900)
+ * y el tiempo en un chip de vidrio.
+ *
  * El wordmark se pinta solo por debajo de 1024px: desde ahí la marca ya está
  * en la barra lateral y repetirla sería decir «Nexo» dos veces.
  */
@@ -31,6 +36,7 @@ import Link from "next/link";
 import { ChevronRight, Watch } from "lucide-react";
 import { Icon, iconoNexo, type ComponenteIcono } from "@/components/ui/icon";
 import { NexoLogo } from "@/components/brand/nexo-logo";
+import { Cielo } from "@/components/layout/cielo";
 
 import { hayHojaAbierta, Sheet } from "@/components/ui/sheet";
 import { almacenLocal, TUTORIAL_ACTIVO, tutorialAbierto, tutorialVisto } from "@/components/bienvenida/tutorial-estado";
@@ -168,10 +174,13 @@ export function CabeceraDeHoy({
 
   return (
     <>
+      {/* El cielo de Amanecer, detrás de la cabecera y de lo primero que
+          viene (el contexto es `.body`, la columna de Hoy). */}
+      <Cielo alto="largo" />
       <header className={styles.cabecera}>
         <div className={styles.cabeceraFila}>
           <span className={styles.cabeceraMarca}>
-            <NexoLogo size={22} />
+            <NexoLogo size={22} tone="cielo" />
           </span>
           <button
             ref={campana}
@@ -190,7 +199,8 @@ export function CabeceraDeHoy({
             <p className={styles.fecha}>{fecha}</p>
             <h1 className={styles.saludo}>{saludo}</h1>
           </div>
-          {tiempo}
+          {/* El tiempo de ahora, en un chip de vidrio sobre el cielo. */}
+          {tiempo && <div className={`vidrio-pastilla ${styles.chipTiempo}`}>{tiempo}</div>}
         </div>
       </header>
 

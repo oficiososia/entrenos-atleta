@@ -1,36 +1,41 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { Columns3, LocateFixed, Plus, Search, Star, X } from "lucide-react";
-import { toast } from "sonner";
+import { Check, ChevronDown, LocateFixed, Navigation, Plus, Star, X } from "lucide-react";
 
-import { Button, buttonClassName } from "@/components/ui/button";
+import type { Localidad } from "@/lib/meteo/localidad";
+import type { CabeceraDeLaVista, SitioDeLaVista } from "@/lib/meteo/vista-del-tiempo";
 import { cn } from "@/lib/utils";
 
 import { BuscadorDeSitios } from "./buscador-de-sitios";
-import { guardarSitio, hacerPrincipal, quitarSitio, verSitioBuscado } from "./sitios-actions";
-import styles from "./tiempo.module.css";
+import styles from "./vista-del-tiempo.module.css";
 
 /**
- * EL SELECTOR DE SITIOS de la vista «El tiempo» (`/tiempo/[fecha]`): una fila
- * con los sitios guardados (el principal primero, con su estrella; delante,
- * «Donde estás» si el permiso de ubicación está activo) y el buscador de
- * cualquier municipio. Elegir un sitio cambia toda la vista a ese sitio: un
- * guardado va por su id (`?sitio=<id>`); uno buscado, por la action
- * `verSitioBuscado` (su nombre y coordenadas en una cookie; en la URL,
- * `?sitio=buscado`). Las coordenadas nunca van en la URL.
+ * EL SELECTOR DE SITIOS de la vista «El tiempo» (`vista-del-tiempo.tsx`),
+ * DISCRETO como en las apps del tiempo (encargo 6, 2-nov-2026: «el nombre del
+ * sitio con un chevron que abre la lista + buscar», no una fila de fichas).
+ * Es el titular de la pantalla (`<h1>`): el nombre del sitio que se ve y su
+ * chevron. Al tocarlo se despliega debajo la lista —«Donde estás» si el permiso
+ * de ubicación está activo, los sitios guardados con el principal marcado—, el
+ * buscador de cualquier municipio y lo que se puede hacer con el que se ve:
+ * «Guardar» (el buscado, si hay hueco), «Hacer principal» y «Quitar» (un
+ * guardado que NO es el principal: el principal se cambia o se quita en
+ * Ajustes; quitar se puede deshacer). Escape o tocar fuera lo cierran.
  *
- * Debajo, lo que se puede hacer con el sitio que se está viendo: «Guardar» (el
- * buscado, si hay hueco), «Principal» y «Quitar» (un guardado), y «Comparar»
- * (la tabla de una ruta). «Hoy» y el calendario siguen con el principal.
+ * Elegir un sitio lo abre SIN salir de la pantalla (`alAbrir`, que llama a la
+ * action `abrirSitio`); cada fila es además un enlace a `?sitio=<id>`, que es
+ * lo que abre con modificadores. Las coordenadas nunca van en la URL. «Hoy» y
+ * el calendario siguen con el principal.
  */
 
-export interface SitioDelSelector {
-  id: string;
-  nombre: string;
-  principal: boolean;
+type Viendo = CabeceraDeLaVista["viendo"];
+
+/** Un clic normal se queda en la pantalla; con modificadores, el enlace de siempre. */
+function enLaPantalla(ev: React.MouseEvent, hacer: () => void) {
+  if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey || ev.button !== 0) return;
+  ev.preventDefault();
+  hacer();
 }
 
 export function SelectorDeSitios({
@@ -39,148 +44,162 @@ export function SelectorDeSitios({
   viendo,
   dispositivo,
   hayHueco,
+  ocupado,
+  alAbrir,
+  alGuardar,
+  alHacerPrincipal,
+  alQuitar,
 }: {
   fecha: string;
-  sitios: readonly SitioDelSelector[];
-  /** El sitio que se está viendo. */
-  viendo: { origen: "principal" | "guardado" | "dispositivo" | "buscado"; id: string | null; nombre: string; lat: number; lon: number };
+  sitios: readonly SitioDeLaVista[];
+  viendo: Viendo;
   /** El permiso de ubicación está activo y el tiempo de siempre es el de donde está. */
   dispositivo: boolean;
   hayHueco: boolean;
+  ocupado: boolean;
+  alAbrir: (peticion: { sitio: string | null } | { buscado: Localidad }) => void;
+  alGuardar: () => void;
+  alHacerPrincipal: () => void;
+  alQuitar: () => void;
 }) {
-  const router = useRouter();
-  const [buscar, setBuscar] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [ocupado, empezar] = useTransition();
-  const ir = (sitio: string | null) =>
-    router.push(sitio ? `/tiempo/${fecha}?sitio=${encodeURIComponent(sitio)}` : `/tiempo/${fecha}`, { scroll: false });
+  const [abierto, setAbierto] = useState(false);
+  const id = useId();
+  const caja = useRef<HTMLDivElement>(null);
+  const boton = useRef<HTMLButtonElement>(null);
 
-  const viendoGuardado = viendo.origen === "principal" || viendo.origen === "guardado";
+  useEffect(() => {
+    if (!abierto) return;
+    const fuera = (ev: PointerEvent) => {
+      if (caja.current && !caja.current.contains(ev.target as Node)) setAbierto(false);
+    };
+    const tecla = (ev: KeyboardEvent) => {
+      if (ev.key !== "Escape") return;
+      setAbierto(false);
+      boton.current?.focus();
+    };
+    document.addEventListener("pointerdown", fuera);
+    document.addEventListener("keydown", tecla);
+    return () => {
+      document.removeEventListener("pointerdown", fuera);
+      document.removeEventListener("keydown", tecla);
+    };
+  }, [abierto]);
+
+  const elegir = (peticion: { sitio: string | null } | { buscado: Localidad }) => {
+    setAbierto(false);
+    alAbrir(peticion);
+  };
+  const guardado = (viendo.origen === "principal" || viendo.origen === "guardado") && viendo.id != null;
+  const principal = viendo.origen === "principal";
 
   return (
-    <section className="flex flex-col gap-3" aria-label="Sitio">
-      <nav className={styles.chips} aria-label="Tus sitios">
-        {dispositivo && (
-          <Link href={`/tiempo/${fecha}`} scroll={false} className={cn("pulsable", styles.chip)} aria-current={viendo.origen === "dispositivo" ? "location" : undefined}>
-            <LocateFixed className={styles.chipEstrella} aria-hidden />
-            Donde estás
-          </Link>
-        )}
-        {sitios.map((s) => (
-          <Link
-            key={s.id}
-            href={`/tiempo/${fecha}?sitio=${s.id}`}
-            scroll={false}
-            className={cn("pulsable", styles.chip)}
-            aria-current={viendo.id === s.id ? "location" : undefined}
-            aria-label={s.principal ? `${s.nombre}, tu sitio principal` : s.nombre}
-          >
-            {s.principal && <Star className={cn(styles.chipEstrella, "fill-current")} aria-hidden />}
-            {s.nombre}
-          </Link>
-        ))}
-        {viendo.origen === "buscado" && (
-          <span className={cn(styles.chip)} aria-current="location">
-            {viendo.nombre}
-          </span>
-        )}
+    <div ref={caja} className={styles.sitio}>
+      <h1 className={styles.sitioTitular}>
+        <button
+          ref={boton}
+          type="button"
+          className={cn("pulsable", styles.sitioBoton)}
+          aria-expanded={abierto}
+          aria-controls={id}
+          onClick={() => setAbierto((a) => !a)}
+        >
+          {viendo.origen === "dispositivo" && <Navigation className={styles.sitioMarca} aria-hidden />}
+          {viendo.nombre}
+          {principal && <span className="sr-only">, tu sitio principal</span>}
+          <span className="sr-only">. Cambiar de sitio</span>
+          <ChevronDown className={styles.sitioChevron} data-abierto={abierto || undefined} aria-hidden />
+        </button>
+      </h1>
+
+      {viendo.origen === "buscado" && hayHueco && !abierto && (
         <button
           type="button"
-          className={cn("pulsable", styles.chip)}
-          aria-expanded={buscar}
-          aria-label="Buscar otro sitio"
-          onClick={() => setBuscar((b) => !b)}
+          className={cn("pulsable", styles.boton, styles.guardarRapido)}
+          disabled={ocupado}
+          onClick={alGuardar}
         >
-          <Search className={styles.chipEstrella} aria-hidden />
-          Buscar
+          <Plus className={styles.botonIcono} aria-hidden />
+          Guardar en tus sitios
         </button>
-      </nav>
-
-      {buscar && (
-        <BuscadorDeSitios
-          ocupado={ocupado}
-          alElegir={(l) => {
-            setError(null);
-            setBuscar(false);
-            empezar(async () => {
-              if (await verSitioBuscado({ nombre: l.nombre, lat: l.lat, lon: l.lon })) {
-                router.push(`/tiempo/${fecha}?sitio=buscado`, { scroll: false });
-                router.refresh();
-              } else setError("No se ha podido abrir ese sitio.");
-            });
-          }}
-        />
       )}
 
-      <div className={styles.accionesDelSitio}>
-        {viendo.origen === "buscado" && hayHueco && (
-          <Button
-            variant="outline"
-            size="sm"
-            loading={ocupado}
-            onClick={() =>
-              empezar(async () => {
-                const r = await guardarSitio({ nombre: viendo.nombre, lat: viendo.lat, lon: viendo.lon });
-                if (r.ok) {
-                  toast.success(`Guardado: ${r.nombre}`);
-                  ir(r.id);
-                } else setError(r.motivo);
-              })
-            }
-          >
-            <Plus className="size-4" aria-hidden />
-            Guardar
-          </Button>
-        )}
-        {viendoGuardado && viendo.origen !== "principal" && viendo.id && (
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={ocupado}
-            onClick={() =>
-              empezar(async () => {
-                const r = await hacerPrincipal({ id: viendo.id });
-                if (r.ok) {
-                  toast.success(`Principal: ${viendo.nombre}`);
-                  router.refresh();
-                } else setError(r.motivo);
-              })
-            }
-          >
-            <Star className="size-4" aria-hidden />
-            Principal
-          </Button>
-        )}
-        {viendoGuardado && viendo.id && (
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={ocupado}
-            onClick={() =>
-              empezar(async () => {
-                const r = await quitarSitio({ id: viendo.id });
-                if (r.ok) {
-                  toast.success(`Quitado: ${viendo.nombre}`);
-                  ir(null);
-                } else setError(r.motivo);
-              })
-            }
-          >
-            <X className="size-4" aria-hidden />
-            Quitar
-          </Button>
-        )}
-        <Link href={`/tiempo/comparar/${fecha}`} className={buttonClassName({ variant: "outline", size: "sm" })}>
-          <Columns3 className="size-4" aria-hidden />
-          Comparar
-        </Link>
-      </div>
+      {abierto && (
+        <div id={id} className={styles.panel} role="region" aria-label="Tus sitios">
+          <ul className={styles.panelLista}>
+            {dispositivo && (
+              <li>
+                <Link
+                  href={`/tiempo/${fecha}`}
+                  scroll={false}
+                  prefetch={false}
+                  className={cn("pulsable", styles.panelFila)}
+                  aria-current={viendo.origen === "dispositivo" ? "location" : undefined}
+                  onClick={(ev) => enLaPantalla(ev, () => elegir({ sitio: null }))}
+                >
+                  <LocateFixed className={styles.panelIcono} aria-hidden />
+                  <span className={styles.panelNombre}>Donde estás</span>
+                  {viendo.origen === "dispositivo" && <Check className={styles.panelVisto} aria-hidden />}
+                </Link>
+              </li>
+            )}
+            {sitios.map((s) => (
+              <li key={s.id}>
+                <Link
+                  href={`/tiempo/${fecha}?sitio=${s.id}`}
+                  scroll={false}
+                  prefetch={false}
+                  className={cn("pulsable", styles.panelFila)}
+                  aria-current={viendo.id === s.id ? "location" : undefined}
+                  aria-label={s.principal ? `${s.nombre}, tu sitio principal` : s.nombre}
+                  onClick={(ev) => enLaPantalla(ev, () => elegir({ sitio: s.id }))}
+                >
+                  <Star className={cn(styles.panelIcono, s.principal && styles.panelEstrella)} aria-hidden />
+                  <span className={styles.panelNombre}>{s.nombre}</span>
+                  {viendo.id === s.id && <Check className={styles.panelVisto} aria-hidden />}
+                </Link>
+              </li>
+            ))}
+            {viendo.origen === "buscado" && (
+              <li className={styles.panelFila} aria-current="location">
+                <Navigation className={styles.panelIcono} aria-hidden />
+                <span className={styles.panelNombre}>{viendo.nombre}</span>
+                <Check className={styles.panelVisto} aria-hidden />
+              </li>
+            )}
+          </ul>
 
-      {error && (
-        <p role="alert" className="text-[length:var(--fs-3)] text-[color:var(--color-danger-text)]">
-          {error}
-        </p>
+          {(viendo.origen === "buscado" && hayHueco) || (guardado && !principal) ? (
+            <div className={styles.panelAcciones}>
+              {viendo.origen === "buscado" && hayHueco && (
+                <button type="button" className={cn("pulsable", styles.panelAccion)} disabled={ocupado} onClick={alGuardar}>
+                  <Plus className={styles.panelAccionIcono} aria-hidden />
+                  Guardar {viendo.nombre}
+                </button>
+              )}
+              {guardado && !principal && (
+                <button type="button" className={cn("pulsable", styles.panelAccion)} disabled={ocupado} onClick={alHacerPrincipal}>
+                  <Star className={styles.panelAccionIcono} aria-hidden />
+                  Hacer principal
+                </button>
+              )}
+              {guardado && !principal && (
+                <button
+                  type="button"
+                  className={cn("pulsable", styles.panelAccion)}
+                  disabled={ocupado}
+                  aria-label={`Quitar ${viendo.nombre} de tus sitios`}
+                  onClick={alQuitar}
+                >
+                  <X className={styles.panelAccionIcono} aria-hidden />
+                  Quitar
+                </button>
+              )}
+            </div>
+          ) : null}
+
+          <BuscadorDeSitios ocupado={ocupado} alElegir={(l) => elegir({ buscado: l })} />
+        </div>
       )}
-    </section>
+    </div>
   );
 }

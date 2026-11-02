@@ -26,7 +26,8 @@
 
 import { formatNumber } from "@/lib/format";
 import type { DisciplineCode } from "@/lib/workouts/stringify";
-import type { CalendarDay } from "./calendar";
+import type { CalendarComplianceKind, CalendarDay } from "./calendar";
+import { cumplimientoDelPorcentaje } from "./cumplimiento";
 
 /** Un día del PMC: el TSS hecho ese día y la forma al acabarlo. */
 export interface PuntoDeForma {
@@ -334,4 +335,49 @@ export function resumenDeLaSemana(
     distancia: { plan: metrosDe(plan), hecho: futura ? null : metrosDe(hecho) },
     tss: { plan: planTss.valor, hecho: futura ? null : tssHecho },
   };
+}
+
+/** Lo cumplido de UN deporte en una semana ya hecha (la tarjeta «La semana pasada»). */
+export interface CumplidoDelDeporte {
+  deporte: DisciplineCode;
+  /** Lo hecho en texto, con su unidad: «2020 m», «42,8 km» o «1:05 h». */
+  hecho: string;
+  /** Hecho ÷ planificado en %, redondeado; `null` = no había plan de ese deporte. */
+  pct: number | null;
+  /** Con la vara de cada entreno (`cumplimientoDelPorcentaje`); nada hecho es «No realizado». */
+  estado: CalendarComplianceKind;
+}
+
+/**
+ * Lo cumplido de cada deporte de la semana, sacado de las MISMAS filas del
+ * resumen (no se vuelve a sumar). Como en cada entreno, se mide por distancia
+ * si había distancia puesta y, si no, por duración. Fuera los deportes sin
+ * plan ni nada hecho, y todos si la semana aún no ha empezado.
+ */
+export function cumplidoPorDeporte(r: ResumenDeLaSemana): CumplidoDelDeporte[] {
+  const out: CumplidoDelDeporte[] = [];
+  for (const d of DEPORTES) {
+    const dur = r.filas.find((f) => f.clave === `${d}-duracion`);
+    const dist = r.filas.find((f) => f.clave === `${d}-distancia`);
+    const vol = r.volumen.deportes.find((v) => v.deporte === d);
+    if (!dur || !vol || dur.hecho == null) continue;
+    // La medida: la distancia si estaba puesta (tiene fracción), si no la duración.
+    const medida = dist?.fraccion != null ? dist : dur;
+    const hecho =
+      dist?.hecho && dist.hecho !== "0" && dist.hecho !== "—"
+        ? `${dist.hecho} ${dist.unidad}`
+        : `${dur.hecho} h`;
+    if (medida.fraccion == null) {
+      if (vol.hecho > 0) out.push({ deporte: d, hecho, pct: null, estado: "unplanned" });
+      continue;
+    }
+    const pct = Math.round(medida.fraccion * 100);
+    out.push({
+      deporte: d,
+      hecho,
+      pct,
+      estado: medida.fraccion === 0 ? "missed" : cumplimientoDelPorcentaje(medida.fraccion * 100),
+    });
+  }
+  return out;
 }

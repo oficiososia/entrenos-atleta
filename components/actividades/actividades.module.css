@@ -392,29 +392,3 @@
     margin-block-start: 0;
   }
 }
-
-/* ──────────────────────────────────────────── La medida de la descripción */
-/**
- * `.medidaDesc` — el texto libre que el atleta escribió en su actividad, debajo del
- * título de la actividad.
- *
- * Es el único texto SEGUIDO de esta pantalla, y sin tope se lleva el lienzo
- * entero: 1376px de una línea de 14px son ~215 caracteres, más del doble del
- * máximo de 90 que fija el contrato. `--layout-measure-desc` (60ch) es la
- * medida que el repo ya tenía decidida para exactamente esto —una descripción
- * bajo un título, dentro de una tarjeta— en `agenda.module.css:423` (ya borrado; está en `git show ba64871:components/agenda/agenda.module.css`).
- *
- * Solo a partir de 1024px: en un teléfono, 60ch de esta fuente son ~430px
- * contra los 358 disponibles, así que no mordería nunca; pero una regla que no
- * muerde y una regla que no existe se distinguen mal al leerlas seis meses
- * después, y la invariante del móvil se cumple por construcción o no se cumple.
- */
-.medidaDesc {
-  max-width: none;
-}
-
-@media (min-width: 1024px) {
-  .medidaDesc {
-    max-width: var(--layout-measure-desc);
-  }
-}

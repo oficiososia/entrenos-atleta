@@ -28,7 +28,7 @@ const FONT_AXIS = 12;
  * Fecha "YYYY-MM-DD" → etiqueta corta en es-ES. Parseo en UTC (no
  * `new Date(iso)` a secas): `p.date` es una fecha de calendario, no un
  * instante, y sin `timeZone: "UTC"` un atleta en UTC-N vería el día anterior.
- * Mismo patrón que `formatGroupDate` en `app/(app)/actividades/page.tsx`.
+ * Mismo patrón que `tituloDelDia` (`lib/athlete/vista-del-calendario.ts`).
  */
 function formatPmcDate(iso: string, withYear = false): string {
   if (!iso) return "";

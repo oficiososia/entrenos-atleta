@@ -15,8 +15,9 @@
  *  · Símbolo y «exo» nunca se separan: van en el mismo elemento.
  *  · «Nexo» nunca se escribe en texto como logo: quien lo necesite, usa esto.
  *
- * Quién lo usa: la cabecera del acceso (`app/(auth)/layout.tsx`), el marco
- * del alta (`app/alta/marco.tsx`) y la barra lateral de escritorio
+ * Quién lo usa: el marco de las pantallas de entrada
+ * (`components/entrada/marco-de-entrada.tsx`: acceso, alta, errores), la
+ * cabecera de Hoy y la barra lateral de escritorio
  * (`components/layout/desktop-sidebar.tsx`). El icono de app (`public/icon.svg`)
  * se dibuja con la misma geometría, con trazo 8.
  */
@@ -26,7 +27,7 @@ import { useId, type CSSProperties } from "react";
  * Tonos del handoff (prop `tone`). `auto` no está en la tabla: es `dark` en tema claro y
  * `light` en oscuro, para las superficies que siguen el tema de la app.
  */
-export type NexoTone = "auto" | "dark" | "light" | "brass" | "monoDark" | "monoLight";
+export type NexoTone = "auto" | "cielo" | "dark" | "light" | "brass" | "monoDark" | "monoLight";
 
 const NOCHE = "#121A26";
 const PAPEL = "#F7F5F0";
@@ -35,6 +36,10 @@ const TONOS: Record<NexoTone, { tinta: string; diagonal: string }> = {
   // `light-dark()` resuelve por el `color-scheme` de la app (ver globals.css);
   // el latón sale del token, que ya tiene sus dos valores (#B08A4A / #C9A468).
   auto: { tinta: `light-dark(${NOCHE}, ${PAPEL})`, diagonal: "var(--color-laton)" },
+  // Sobre el cielo de Amanecer (`--cielo`), que en claro ES latón: la diagonal
+  // latón se perdía en él, así que en claro va como `brass` (Papel) y en
+  // oscuro, sobre Noche, como `auto`.
+  cielo: { tinta: `light-dark(${NOCHE}, ${PAPEL})`, diagonal: `light-dark(${PAPEL}, var(--color-laton))` },
   dark: { tinta: NOCHE, diagonal: "#B08A4A" },
   light: { tinta: PAPEL, diagonal: "#C9A468" },
   brass: { tinta: NOCHE, diagonal: PAPEL },

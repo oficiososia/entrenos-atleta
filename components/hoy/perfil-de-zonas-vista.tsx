@@ -6,6 +6,7 @@ import styles from "./hoy.module.css";
 
 /**
  * El perfil de zonas de la tarjeta de sesión: barras flex (no un SVG estirado),
+ * que crecen al llegar una detrás de otra (`--k`, Amanecer),
  * así que a cualquier ancho cada barra conserva su proporción y sus 2 px de
  * separación. Qué barras y con qué alto, en `perfil-de-zonas.ts`.
  *
@@ -34,7 +35,7 @@ export function PerfilDeZonas({
         <span
           key={i}
           className={styles.perfilBarra}
-          style={{ flexGrow: b.peso, height: `${Math.round(b.alto * 100)}%`, background: b.color }}
+          style={{ flexGrow: b.peso, height: `${Math.round(b.alto * 100)}%`, background: b.color, "--k": i } as React.CSSProperties}
         />
       ))}
     </div>

@@ -24,11 +24,25 @@
  *
  * Colores: no había ni un hex crudo que rescatar — las tres vistas ya salían
  * enteras de los tokens de `globals.css`. Se copian tal cual.
+ *
+ * AMANECER (2-nov-2026). Encima de lo de Nexo, la dirección visual nueva
+ * (`docs/marca/AMANECER.md`, cuarta pantalla de `diseno/amanecer-bocetos.html`):
+ * un cielo corto arriba (`<Cielo alto="corto">`) con la cabecera encima —avatar de 56 en el
+ * azul del entrenador con anillo de vidrio y el nombre en display—, la burbuja
+ * del entrenador de vidrio, la tuya en `--color-mia`, y el compositor flotante
+ * de vidrio con el enviar en oro. Todo sale de los tokens del bloque
+ * «AMANECER» de `globals.css`; aquí no se inventa ninguno. Del boceto quedan
+ * fuera las reacciones, el «escribiendo» y el «Activo ahora»: el canal no
+ * guarda ninguno de los tres datos.
  */
 
 /* ══════════════════════════════════════════════  coach-chat-view.tsx  ══════ */
 
 .view {
+  /* Contexto de `<Cielo>` (que va en absoluto detrás de todo): `isolation`
+   * deja su `z-index: -1` dentro de la vista, sin competir con el shell. */
+  position: relative;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -38,64 +52,72 @@
 /* Cabecera PROPIA de la vista: con quién estás hablando.
  *
  * LAS DOS CABECERAS APILADAS, Y CÓMO SE RESUELVEN. El shell de
- * `app/(app)/layout.tsx` pinta una cabecera pegada arriba, así que aquí había
- * —y en móvil sigue habiendo— dos franjas con línea inferior una debajo de
- * otra. En móvil eso se queda como está: la de arriba lleva la marca y el
- * avatar, no dice la ruta, y el móvil no entra en esta obra.
- *
- * En escritorio la de arriba SÍ dice la ruta («Coach», sacado de
- * `nav-config.ts`), y entonces dos franjas seguidas son literalmente dos
- * cabeceras diciendo lo mismo con distinta letra. La salida no es esconder
- * ninguna de las dos —el nombre del entrenador es información que no está en
- * ninguna otra parte— sino que esta DEJE DE SER
- * UNA FRANJA: a partir de 1024px pierde la línea de abajo, gana aire, alinea
- * con el mismo canalón de 32px que usa el título de arriba y se va con el
- * scroll. El resultado es una sola cabecera de app y, debajo, el encabezado de
- * la página. El bloque de escritorio del final del fichero lo hace. */
+ * `app/(app)/layout.tsx` pintaba una cabecera pegada arriba, y aquí había dos
+ * franjas con línea inferior una debajo de otra. La salida no fue esconder
+ * ninguna —el nombre del entrenador no está en ninguna otra parte— sino que
+ * esta DEJARA DE SER UNA FRANJA. Con Amanecer (2-nov-2026) no lo es en ningún
+ * ancho: va sobre el cielo, sin línea; a partir de 1024px además gana aire y
+ * alinea con el canalón de 32px del shell (bloque de escritorio del final). */
+/* Encima de la cabecera y sobre el cielo: el selector Grupo · Entrenador. */
+.arriba {
+  position: relative;
+  z-index: 1;
+  flex-shrink: 0;
+}
+
 .head {
+  position: relative;
+  z-index: 1;
   flex-shrink: 0;
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 12px 16px;
-  background: var(--color-bg);
-  border-bottom: 1px solid var(--color-border-subtle);
+  gap: 14px;
+  padding: 16px 16px 14px;
+  /* Amanecer: ya no es una franja con su línea; va sobre el cielo, con su
+   * color de texto (`--cielo-tx`, 6,8:1 sobre el oro más oscuro). */
+  color: var(--cielo-tx);
 }
 
-/* Nexo (handoff, «Pantallas → Coach»): avatar de 44 en Noche con las
- * iniciales en Papel; nombre 18/700; debajo, «Tu entrenador · responde en el
- * día» en fg-subtle. */
+/* Amanecer (boceto «Coach»): avatar de 56 en el azul del entrenador con un
+ * anillo de vidrio. Las iniciales, en su tinta (`--color-coach-fg`, AA en
+ * claro y en oscuro). */
 .avatar {
-  width: 44px;
-  height: 44px;
+  width: 56px;
+  height: 56px;
   border-radius: 999px;
-  background: var(--color-brand-solid);
-  color: var(--color-brand-fg);
+  background: var(--color-coach);
+  color: var(--color-coach-fg);
+  box-shadow:
+    0 0 0 3px var(--vidrio),
+    0 0 0 4px var(--vidrio-borde);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: var(--fs-4);
-  font-weight: 700;
+  font-size: var(--fs-6);
+  font-weight: 800;
   flex-shrink: 0;
 }
 
 .identity {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
   min-width: 0;
 }
 
+/* El nombre en display: 24/900 en el móvil (el boceto), 32 a partir de 1024. */
 .name {
-  font-size: var(--fs-5-5); /* handoff: 18/700 — medio escalón de la rampa */
-  font-weight: 700;
-  line-height: 1.2;
-  letter-spacing: -0.015em;
+  margin: 0;
+  font-size: var(--fs-7);
+  font-weight: 900;
+  line-height: 1.05;
+  letter-spacing: -0.025em;
+  overflow-wrap: anywhere;
 }
 
 .status {
   font-size: var(--fs-3);
-  color: var(--color-fg-subtle);
+  font-weight: 600;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -104,12 +126,39 @@
 /* El área de mensajes es la que scrollea, no la página. `min-height: 0` es
  * obligatorio: sin él un hijo flexible con contenido largo se niega a
  * encogerse por debajo de su tamaño intrínseco y el scroll se va al body,
- * llevándose el compositor fuera de la pantalla. */
-.log {
+ * llevándose el compositor fuera de la pantalla.
+ *
+ * Amanecer: el compositor vive DENTRO de este scroll, pegado abajo (`.bar`,
+ * `sticky`), para que los mensajes pasen por debajo de su vidrio. Columna
+ * flex para que el hilo (`.log`) ocupe el alto que sobre y el estado vacío
+ * quede centrado. */
+.desliza {
+  position: relative;
+  z-index: 1;
   flex: 1;
   min-height: 0;
+  display: flex;
+  flex-direction: column;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
+  /* Lo que sube se desvanece bajo la cabecera en vez de cortarse en seco
+   * contra el cielo. */
+  -webkit-mask-image: linear-gradient(transparent, #000 20px);
+  mask-image: linear-gradient(transparent, #000 20px);
+}
+
+/* El hilo (`role="log"`): el alto que deje libre el compositor. */
+.log {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+/* El ancla de «bajar al final» (`channel-thread.tsx`). El margen es mayor que
+ * cualquier compositor posible: el navegador lo recorta al máximo de scroll,
+ * o sea, al fondo del todo con el compositor incluido. */
+.fin {
+  scroll-margin-bottom: 100dvh;
 }
 
 /* ═══════════════════════════════════════════════  channel-thread.tsx  ══════ */
@@ -130,7 +179,9 @@
   list-style: none;
 }
 
-/* Separador de día (handoff): 13px fg-subtle, centrado, sin rayas. */
+/* Separador de día: centrado, sin rayas. Amanecer: una píldora de vidrio
+ * (`.vidrio-pastilla`), que además le asegura el contraste cuando pasa por
+ * delante del cielo. */
 .daySep {
   display: flex;
   justify-content: center;
@@ -138,8 +189,10 @@
 }
 
 .dayLabel {
+  padding: 4px 12px;
   font-size: var(--fs-3);
-  color: var(--color-fg-subtle);
+  font-weight: 600;
+  color: var(--color-fg-muted);
 }
 
 .dayLabel::first-letter {
@@ -188,32 +241,33 @@
   }
 }
 
+/* «Tú · 16:53» va sobre el cielo del chat. En claro, `--color-fg-muted` (5,6:1
+ * o más en el peor tramo); en oscuro, la tinta del cielo, porque el ocre del
+ * medio del degradado dejaba el gris en 3,8:1 (y el `-subtle` de antes, peor). */
 .meta {
   padding-inline: 4px;
   font-size: var(--fs-2);
-  color: var(--color-fg-subtle);
+  color: light-dark(var(--color-fg-muted), var(--cielo-tx));
 }
 
 .bubble {
-  padding: 10px 14px;
+  padding: 11px 15px;
   color: var(--color-fg);
 }
 
-/* Nexo (handoff, «Chat del entrenador»): lo tuyo en Noche con texto Papel y
- * la esquina de abajo a la derecha recogida; lo del entrenador en superficie
- * con su borde y la esquina de abajo a la izquierda recogida. En oscuro los
- * tokens se invierten solos (Papel con texto Noche). */
+/* Amanecer (boceto «Coach»): burbujas de radio 22 con la esquina del autor
+ * recortada a 6. Lo tuyo en `--color-mia` (Noche en claro, latón en oscuro)
+ * con su tinta; lo del entrenador, la pieza `.vidrio` (con su sombra, que lo
+ * despega del papel: el borde de vidrio es blanco y en claro no se ve). */
 .bubbleMine {
-  border-radius: 16px 16px 4px 16px;
-  background: var(--color-brand-solid);
-  color: var(--color-brand-fg);
+  border-radius: 22px 22px 6px 22px;
+  background: var(--color-mia);
+  color: var(--color-mia-fg);
   border: 1px solid transparent;
 }
 
 .bubbleTheirs {
-  border-radius: 16px 16px 16px 4px;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
+  border-radius: 22px 22px 22px 6px;
 }
 
 /* El mensaje lleva una sesión anclada: la etiqueta, en el color del texto de
@@ -236,11 +290,17 @@
 
 /* ═══════════════════════════════════════════════════  composer.tsx  ═══════ */
 
+/* Amanecer: el compositor FLOTA. Va pegado al fondo del scroll (`sticky`,
+ * dentro de `.desliza`), sin franja ni línea; lo que pasa por detrás se ve a
+ * través del vidrio de sus piezas y se apaga hacia abajo con un velo del
+ * color del fondo, para que un mensaje no compita con lo que escribes. */
 .bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
   flex-shrink: 0;
-  padding: 10px 16px 14px;
-  background: var(--color-bg);
-  border-top: 1px solid var(--color-border-subtle);
+  padding: 18px 16px 14px;
+  background: linear-gradient(transparent, var(--color-bg) 55%);
 }
 
 /* `--color-danger-text` y no `--color-danger`. Los dos existen y no son
@@ -264,20 +324,28 @@
   align-items: center;
 }
 
-/* El campo (handoff): píldora de 44 (`--touch`) sobre el fondo, en superficie
- * con su borde. El foco es el de toda la app (`globals.css`, anillo de latón):
- * aquí no se pinta otro. */
+/* El campo: píldora de 48 de vidrio (Amanecer). El foco es el de toda la app
+ * (`globals.css`, anillo de latón): aquí no se pinta otro.
+ *
+ * Las piezas de vidrio del compositor (campo, cámara, lo pendiente, la
+ * grabación) son la pastilla común (`.vidrio-pastilla`); como flotan, llevan
+ * además la sombra del vidrio. */
+.input,
+.accion,
+.pendienteAudio,
+.grabandoEstado {
+  box-shadow: var(--sombra-vidrio);
+}
+
 .input {
   flex: 1;
   min-width: 0;
   /* --fs-5 vale 16px EXACTOS y es el escalón de campos: por debajo de 16px iOS
    * Safari hace zoom al enfocar y el salto de layout te saca de la pantalla. */
   font-size: var(--fs-5);
-  min-height: var(--touch);
+  min-height: 48px;
   padding: 0 18px;
   border-radius: 999px;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
   font-family: inherit;
   color: var(--color-fg);
 }
@@ -291,15 +359,15 @@
   opacity: 0.6;
 }
 
-/* Enviar (handoff): círculo Noche de 44 con el icono «enviar» en Papel. */
+/* Enviar: círculo de 48 en oro (`.boton-oro`, el gesto principal). El
+ * micrófono ocupa su sitio cuando no hay nada escrito y es el mismo gesto
+ * —mandar—, así que va igual. Desactivado, el apagado común de `.boton-oro`;
+ * enviando (`aria-busy`), sigue en oro con el giro. */
 .send {
-  width: var(--touch);
-  height: var(--touch);
+  width: 48px;
+  height: 48px;
   flex-shrink: 0;
-  border: none;
   border-radius: 999px;
-  background: var(--color-brand-solid);
-  color: var(--color-brand-fg);
   /* Rejilla de UNA celda: el icono y el spinner van superpuestos en ella. */
   display: grid;
   place-items: center;
@@ -308,15 +376,12 @@
 }
 
 @media (hover: hover) {
-  .send:hover {
-    background: var(--color-brand-solid-hover);
+  .send:hover:not(:disabled) {
+    filter: brightness(1.06);
   }
 }
 
-/* Desactivado (handoff, «Botones»): superficie hundida y texto apagado. */
 .send:disabled {
-  background: var(--color-surface-2);
-  color: var(--color-fg-subtle);
   cursor: not-allowed;
 }
 
@@ -360,26 +425,22 @@
 /* ════════════════════════════════  fotos y audios (composer.tsx)  ═══════ */
 /**
  * Los botones redondos del compositor que NO son enviar: la cámara (adjuntar
- * foto) y la papelera (cancelar la grabación). 44 de objetivo táctil, círculo
- * de superficie con borde — la misma familia que el campo, para que ni la
- * cámara ni el micrófono compitan con el «enviar» en Noche.
+ * foto) y la papelera (cancelar la grabación). 48, de vidrio como el campo
+ * (el vidrio es común, arriba), para que no compitan con el enviar en oro.
  */
 .accion {
-  width: var(--touch);
-  height: var(--touch);
+  width: 48px;
+  height: 48px;
   flex-shrink: 0;
   display: grid;
   place-items: center;
-  border: 1px solid var(--color-border);
   border-radius: 999px;
-  background: var(--color-surface);
   color: var(--color-fg-muted);
   cursor: pointer;
 }
 
 @media (hover: hover) {
   .accion:hover:not(:disabled) {
-    background: var(--color-surface-2);
     color: var(--color-fg);
   }
 }
@@ -412,10 +473,7 @@
   min-height: var(--touch);
   padding: 0 16px;
   border-radius: 999px;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
   font-size: var(--fs-4);
-  font-variant-numeric: tabular-nums;
   color: var(--color-fg);
 }
 
@@ -447,14 +505,12 @@
 .grabandoEstado {
   flex: 1;
   min-width: 0;
-  min-height: var(--touch);
+  min-height: 48px;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 10px;
   border-radius: 999px;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
 }
 
 .grabandoPunto {
@@ -480,7 +536,6 @@
 
 .grabandoTiempo {
   font-size: var(--fs-5);
-  font-variant-numeric: tabular-nums;
   color: var(--color-fg);
 }
 
@@ -488,10 +543,13 @@
 /**
  * Dentro de la burbuja. Una foto sola va a sangre (4px de marco, la esquina
  * de la burbuja sigue recogida); con texto, el texto lleva su propio relleno.
+ * La burbuja mide lo que su foto (`fit-content`): si no, el `min(240px, 100%)`
+ * de la foto no le da un ancho propio y en el iPad se estiraba a la fila.
  * El audio usa `currentColor`: sirve igual sobre la burbuja Noche (la tuya,
  * texto Papel) que sobre la de superficie (la del entrenador).
  */
 .bubbleFoto {
+  width: fit-content;
   padding: 4px;
 }
 
@@ -505,7 +563,7 @@
   display: block;
   width: min(240px, 100%);
   aspect-ratio: 4 / 3;
-  border-radius: 12px;
+  border-radius: 18px;
   overflow: hidden;
 }
 
@@ -624,27 +682,28 @@
   min-width: 2.6em;
   text-align: right;
   font-size: var(--fs-3);
-  font-variant-numeric: tabular-nums;
 }
 
 /* ═════════════════════════════  avisos de mensajes (avisos-del-chat.tsx)  ═══ */
 /**
  * La franja de «activar los avisos»: una tarjeta compacta entre la cabecera y
- * el hilo, que solo existe cuando hay algo que ofrecer o explicar. Superficie
- * hundida (`surface-2`), sin sombra ni color de marca: es una sugerencia, no
- * una alerta. «Activar» es un botón secundario (borde), para que el único
- * botón Noche de la pantalla siga siendo «enviar».
+ * el hilo, que solo existe cuando hay algo que ofrecer o explicar. De vidrio,
+ * sin sombra ni color de marca: es una sugerencia, no una alerta. «Activar» es
+ * un botón secundario (borde), para que el único botón en oro de la pantalla
+ * siga siendo «enviar».
  */
 .avisos {
+  position: relative;
+  z-index: 1;
   flex-shrink: 0;
   display: flex;
   align-items: center;
   gap: 10px;
-  margin: 8px 16px 0;
-  padding: 4px 4px 4px 12px;
-  border-radius: 10px;
-  background: var(--color-surface-2);
-  color: var(--color-fg);
+  margin: 0 16px 4px;
+  padding: 4px 4px 4px 14px;
+  /* Amanecer: vidrio sin sombra (`.vidrio-pastilla`) sobre el final del
+   * cielo, menos redondo que una píldora: puede llevar dos líneas. */
+  border-radius: 18px;
 }
 
 .avisosIcono {
@@ -717,14 +776,23 @@
  * desde allí no arrastra ni un byte de JavaScript al navegador.
  */
 .fallo {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  display: grid;
+  place-items: center;
+  padding: 32px 16px;
+}
+
+/* Amanecer: el aviso va en una tarjeta de vidrio sobre el cielo. */
+.falloTarjeta {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  height: 100%;
-  padding: 32px 24px;
-  text-align: center;
   gap: 12px;
+  max-width: 26rem;
+  padding: 24px;
+  text-align: center;
 }
 
 .falloTitulo {
@@ -774,10 +842,15 @@
   background: var(--color-surface-2);
 }
 
-/* Mismas medidas que `.avatar` de la vista real: círculo de 44px. */
+/* Lo que espera SOBRE el cielo (la cabecera): vidrio, no la superficie. */
+.pulsoCielo {
+  background: var(--vidrio);
+}
+
+/* Mismas medidas que `.avatar` de la vista real: círculo de 56px. */
 .skelAvatar {
-  width: 44px;
-  height: 44px;
+  width: 56px;
+  height: 56px;
   border-radius: 999px;
   flex-shrink: 0;
 }
@@ -791,8 +864,8 @@
 }
 
 .skelNombre {
-  width: 120px;
-  height: 14px;
+  width: 160px;
+  height: 22px;
   border-radius: 4px;
 }
 
@@ -805,19 +878,19 @@
 /* La altura sale de la burbuja real: 10px de relleno arriba, 10 abajo y una
  * línea de `--fs-4` con interlineado 1,45 ≈ 20px. */
 .skelBurbuja {
-  height: 44px;
-  border-radius: 16px;
+  height: 46px;
+  border-radius: 22px;
 }
 
 .skelCampo {
   flex: 1;
-  height: 44px;
+  height: 48px;
   border-radius: 999px;
 }
 
 .skelEnviar {
-  width: 44px;
-  height: 44px;
+  width: 48px;
+  height: 48px;
   flex-shrink: 0;
   border-radius: 999px;
 }
@@ -939,19 +1012,22 @@
     padding-inline: 32px;
   }
 
-  /* Deja de ser una franja: sin línea inferior y con aire. Es la mitad de la
-   * respuesta a las dos cabeceras apiladas; la otra mitad es la alineación con
-   * el canalón de 32px que pone `.view`. */
+  /* Con aire (desde Amanecer ya no es una franja en ningún ancho). Es la
+   * mitad de la respuesta a las dos cabeceras apiladas; la otra mitad es la
+   * alineación con el canalón de 32px que pone `.view`. */
   .head {
-    padding-block: 20px 16px;
-    border-bottom: none;
+    padding-block: 28px 20px;
+  }
+
+  /* En el iPad el nombre sube al display (32); el cielo se alarga solo. */
+  .name {
+    font-size: var(--fs-display);
   }
 
   /* Encabezado, hilo y campo de escribir comparten columna y arrancan los tres
-   * en el mismo píxel, alineados con el título de la cabecera pegada. `.bar` se
-   * queda a lo ancho a propósito: su borde superior es la línea que separa la
-   * conversación de lo que se escribe, y una línea que solo cubriera 720 de los
-   * 1136px se leería como un subrayado del compositor. */
+   * en el mismo píxel, alineados con el título de la cabecera pegada. `.bar`
+   * se queda a lo ancho: su velo inferior cubre todo lo que scrollea por
+   * detrás, no solo la columna. */
   .head,
   .avisos,
   .list,
