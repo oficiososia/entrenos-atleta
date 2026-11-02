@@ -6,6 +6,8 @@
  * datos de salud y «Enviar». Valida con el MISMO esquema que el servidor
  * (`lib/altas/cuestionario.ts`) para marcar todos los fallos a la vez; el
  * servidor vuelve a validar antes de llamar a la base. Al enviar, «Enviado».
+ * Con el marco de entrada (Amanecer, 2-nov): el titular sobre el cielo y cada
+ * sección en su tarjeta de vidrio; «Enviar», en oro.
  *
  * Los números se escriben como texto (coma o punto) y se convierten al
  * enviar. Ni horas por semana ni umbrales: salen del histórico importado.
@@ -22,10 +24,11 @@
  */
 
 import { useEffect, useState, useSyncExternalStore, useTransition, type ReactNode } from "react";
-import { CheckCircle2, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { Icon } from "@/components/ui/icon";
 
 import { enviarAltaAction } from "@/app/alta/actions";
+import { TarjetaDeEntrada, TituloDeEntrada } from "@/components/entrada/marco-de-entrada";
 import { Button } from "@/components/ui/button";
 import { Campo, Input, inputClassName } from "@/components/ui/input";
 import { borrarBorrador, guardarBorrador, leerBorrador, marcarEnviado, mezclarConVacio, yaEnviado } from "@/lib/altas/borrador-local";
@@ -92,12 +95,15 @@ const selectClassName = cn(inputClassName, "appearance-auto");
 
 /* ── Piezas ───────────────────────────────────────────────────────────────── */
 
+/** Cada sección, en su tarjeta de vidrio sobre el cielo (Amanecer, 2-nov). */
 function Seccion({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
-    <section className="flex flex-col gap-4 border-t border-[color:var(--color-border-subtle)] pt-6">
-      <h2 className="text-lg font-semibold tracking-tight">{titulo}</h2>
-      {children}
-    </section>
+    <TarjetaDeEntrada>
+      <section className="flex flex-col gap-4">
+        <h2 className="text-[length:var(--fs-6)] font-extrabold tracking-tight">{titulo}</h2>
+        {children}
+      </section>
+    </TarjetaDeEntrada>
   );
 }
 
@@ -152,7 +158,7 @@ export function CuestionarioDeAlta({
   deGrupo: boolean;
 }) {
   const enCliente = useSyncExternalStore(sinSuscripcion, () => true, () => false);
-  if (!enCliente) return <div className="pt-4" aria-busy="true" />;
+  if (!enCliente) return <div aria-busy="true" />;
   // Ya enviado desde este móvil (el enlace de grupo sigue valiendo después).
   if (yaEnviado(codigo)) return <Enviado />;
   return <Formulario codigo={codigo} precarga={precarga} deGrupo={deGrupo} />;
@@ -160,15 +166,16 @@ export function CuestionarioDeAlta({
 
 function Enviado() {
   return (
-    <div className="flex flex-col items-start gap-3 pt-10">
-      <CheckCircle2 className="size-10 text-[color:var(--color-success)]" aria-hidden />
-      <h1 className="text-2xl font-bold tracking-tight">Enviado</h1>
+    <>
+      <TituloDeEntrada titulo="Enviado" />
       {/* La cuenta la crea la Edge Function `acceso-atleta` (entrenos-online) cuando él lo verifica,
           y el enlace se lo MANDA ÉL (WhatsApp…): desde el 24-oct ya no sale ningún correo. */}
-      <p className="text-[color:var(--color-fg-muted)]">
-        Cuando tu entrenador lo revise, te mandará un enlace para poner tu contraseña.
-      </p>
-    </div>
+      <TarjetaDeEntrada>
+        <p className="text-[length:var(--fs-5)] text-[color:var(--color-fg-muted)]">
+          Cuando tu entrenador lo revise, te mandará un enlace para poner tu contraseña.
+        </p>
+      </TarjetaDeEntrada>
+    </>
   );
 }
 
@@ -289,9 +296,9 @@ function Formulario({ codigo, precarga, deGrupo }: { codigo: string; precarga: P
         ev.preventDefault();
         enviar();
       }}
-      className="flex flex-col gap-6 pt-4"
+      className="flex flex-col gap-4"
     >
-      <h1 className="text-2xl font-bold tracking-tight">Alta</h1>
+      <TituloDeEntrada titulo="Alta" />
 
       <Seccion titulo="Tú">
         <Campo etiqueta="Nombre" error={e.first_name} id="campo-first_name">
@@ -533,37 +540,40 @@ function Formulario({ codigo, precarga, deGrupo }: { codigo: string; precarga: P
         </Campo>
       </Seccion>
 
-      <div className="flex flex-col gap-2 border-t border-[color:var(--color-border-subtle)] pt-6" id="campo-consentimiento">
-        <label className="flex min-h-11 items-start gap-3 text-sm">
-          <input
-            type="checkbox"
-            checked={consentimiento}
-            onChange={(x) => setConsentimiento(x.target.checked)}
-            className="mt-0.5 size-6 shrink-0 accent-[color:var(--color-brand-solid)]"
-          />
-          <span>
-            {textoDelConsentimiento(menor)}{" "}
-            <a href={URL_PRIVACIDAD} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center underline">
-              Privacidad
-            </a>
-          </span>
-        </label>
-        {e.consentimiento ? (
-          <span className="text-sm text-[color:var(--color-danger-text)]" role="alert">
-            {e.consentimiento}
-          </span>
+      {/* El cierre: el consentimiento y «Enviar» en oro, en la última tarjeta. */}
+      <TarjetaDeEntrada>
+        <div className="flex flex-col gap-2" id="campo-consentimiento">
+          <label className="flex min-h-11 items-start gap-3 text-[length:var(--fs-4)]">
+            <input
+              type="checkbox"
+              checked={consentimiento}
+              onChange={(x) => setConsentimiento(x.target.checked)}
+              className="mt-0.5 size-6 shrink-0 accent-[color:var(--color-brand-solid)]"
+            />
+            <span>
+              {textoDelConsentimiento(menor)}{" "}
+              <a href={URL_PRIVACIDAD} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center underline">
+                Privacidad
+              </a>
+            </span>
+          </label>
+          {e.consentimiento ? (
+            <span className="text-[length:var(--fs-4)] text-[color:var(--color-danger-text)]" role="alert">
+              {e.consentimiento}
+            </span>
+          ) : null}
+        </div>
+
+        {errorGeneral ? (
+          <p role="alert" className="text-[length:var(--fs-4)] text-[color:var(--color-danger-text)]">
+            {errorGeneral}
+          </p>
         ) : null}
-      </div>
 
-      {errorGeneral ? (
-        <p role="alert" className="text-sm text-[color:var(--color-danger-text)]">
-          {errorGeneral}
-        </p>
-      ) : null}
-
-      <Button type="submit" variant="brand" size="lg" loading={enviando} disabled={enviando}>
-        Enviar
-      </Button>
+        <Button type="submit" variant="oro" size="lg" className="w-full" loading={enviando} disabled={enviando}>
+          Enviar
+        </Button>
+      </TarjetaDeEntrada>
     </form>
   );
 }

@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 
 import { CuestionarioDeAlta } from "@/components/altas/cuestionario-de-alta";
+import { EnlaceDeEntrada } from "@/components/entrada/enlace-de-entrada";
+import { MarcoDeEntrada, TarjetaDeEntrada, TituloDeEntrada } from "@/components/entrada/marco-de-entrada";
 import { altaDisponible } from "@/lib/altas/cuestionario";
 import { esDeGrupo, estadoDelCodigo, precargaParaCompletar } from "@/lib/altas/enviar";
 import { createClient } from "@/lib/supabase/server";
-
-import { MarcoDelAlta } from "../marco";
 
 /**
  * `/alta/<código>` — el CUESTIONARIO DE ALTA que el atleta rellena sin cuenta
@@ -22,15 +21,6 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-/** Lleva a entrar o crear la cuenta, una vez enviado. */
-function EnlaceEntrar() {
-  return (
-    <Link href="/login" className="inline-flex h-11 items-center justify-center rounded-md border border-[color:var(--color-border)] px-6 text-base font-medium pulsable">
-      Entrar
-    </Link>
-  );
-}
-
 const NO_VALE: Record<string, string> = {
   caducada: "Este enlace ha caducado.",
   usada: "Este enlace ya se ha usado.",
@@ -42,11 +32,9 @@ export default async function AltaConCodigoPage({ params }: { params: Promise<{ 
   const { codigo } = await params;
   if (!altaDisponible()) {
     return (
-      <MarcoDelAlta>
-        <div className="flex flex-col gap-4 pt-8">
-          <h1 className="text-2xl font-bold tracking-tight">Este enlace aún no está disponible.</h1>
-        </div>
-      </MarcoDelAlta>
+      <MarcoDeEntrada>
+        <TituloDeEntrada titulo="Este enlace aún no está disponible." />
+      </MarcoDeEntrada>
     );
   }
   const supabase = await createClient();
@@ -60,37 +48,37 @@ export default async function AltaConCodigoPage({ params }: { params: Promise<{ 
       esDeGrupo(supabase, codigo),
     ]);
     return (
-      <MarcoDelAlta>
+      <MarcoDeEntrada ancho="ancho">
         <CuestionarioDeAlta codigo={codigo.toLowerCase()} precarga={precarga} deGrupo={deGrupo === true} />
-      </MarcoDelAlta>
+      </MarcoDeEntrada>
     );
   }
 
   if (estado === "enviada") {
     return (
-      <MarcoDelAlta>
-        <div className="flex flex-col gap-4 pt-8">
-          <h1 className="text-2xl font-bold tracking-tight">Ya lo has enviado.</h1>
-          <p className="text-[color:var(--color-fg-muted)]">Si necesitas cambiar algo, díselo a tu entrenador.</p>
-          <EnlaceEntrar />
-        </div>
-      </MarcoDelAlta>
+      <MarcoDeEntrada>
+        <TituloDeEntrada titulo="Ya lo has enviado." />
+        <TarjetaDeEntrada>
+          <p className="text-[length:var(--fs-5)] text-[color:var(--color-fg-muted)]">
+            Si necesitas cambiar algo, díselo a tu entrenador.
+          </p>
+          <EnlaceDeEntrada href="/login">Entrar</EnlaceDeEntrada>
+        </TarjetaDeEntrada>
+      </MarcoDeEntrada>
     );
   }
 
   return (
-    <MarcoDelAlta>
-      <div className="flex flex-col gap-4 pt-8">
-        <h1 className="text-2xl font-bold tracking-tight">
-          {estado ? NO_VALE[estado] : "No se ha podido comprobar el enlace."}
-        </h1>
-        <p className="text-[color:var(--color-fg-muted)]">
+    <MarcoDeEntrada>
+      <TituloDeEntrada titulo={estado ? NO_VALE[estado] : "No se ha podido comprobar el enlace."} />
+      <TarjetaDeEntrada>
+        <p className="text-[length:var(--fs-5)] text-[color:var(--color-fg-muted)]">
           {estado ? "Pide otro a tu entrenador." : "Vuelve a intentarlo en un rato."}
         </p>
-        <Link href="/alta" className="inline-flex h-11 items-center justify-center rounded-md border border-[color:var(--color-border)] px-6 text-base font-medium pulsable">
+        <EnlaceDeEntrada href="/alta" variante="outline">
           Tengo un código
-        </Link>
-      </div>
-    </MarcoDelAlta>
+        </EnlaceDeEntrada>
+      </TarjetaDeEntrada>
+    </MarcoDeEntrada>
   );
 }

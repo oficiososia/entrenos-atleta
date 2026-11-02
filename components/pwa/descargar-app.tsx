@@ -203,11 +203,13 @@ function PasosAndroid() {
   );
 }
 
-/** Un paso: el número en tinta y la frase. */
+/** Un paso: el número en su moneda de oro (Amanecer, 2-nov) y la frase. */
 function Paso({ n, children }: { n: number; children: ReactNode }) {
   return (
-    <li className="flex gap-3 text-base leading-normal text-[color:var(--color-fg-muted)] [&_b]:font-semibold [&_b]:text-[color:var(--color-fg)]">
-      <span className="w-4 shrink-0 font-semibold tabular-nums text-[color:var(--color-fg)]">{n}</span>
+    <li className="flex items-start gap-3 text-base leading-normal text-[color:var(--color-fg-muted)] [&_b]:font-semibold [&_b]:text-[color:var(--color-fg)]">
+      <span className="boton-oro flex size-7 shrink-0 items-center justify-center rounded-full text-[length:var(--fs-4)] shadow-none">
+        {n}
+      </span>
       <span>{children}</span>
     </li>
   );

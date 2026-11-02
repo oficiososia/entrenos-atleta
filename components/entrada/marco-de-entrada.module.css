@@ -1,0 +1,100 @@
+/**
+ * El marco de las pantallas de entrada (`marco-de-entrada.tsx`).
+ *
+ * El `<body>` del layout raíz es `min-h-full flex flex-col`: el marco ocupa lo
+ * que sobra (`flex: 1`) y no vuelve a pedir el alto de la ventana (pedirlo dos
+ * veces, `svh` y `%`, daba scroll en un aviso de cuatro líneas; ver la historia
+ * en git de `app/not-found.tsx`). El lienzo de `<Cielo>` lo llena igual.
+ */
+.marco {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  color: var(--color-fg);
+}
+
+.marco > * {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.columna {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: 20px;
+  width: 100%;
+  margin-inline: auto;
+  padding: calc(env(safe-area-inset-top, 0px) + 40px) 16px calc(env(safe-area-inset-bottom, 0px) + 40px);
+}
+
+.estrecho {
+  max-width: calc(420px + 32px);
+}
+
+.ancho {
+  max-width: calc(560px + 32px);
+}
+
+/* Dentro de la app: arriba, como cualquier pantalla, y sin el aire de la ventana. */
+.marco:not(.pantalla) .columna {
+  justify-content: flex-start;
+  padding-block: 24px 40px;
+}
+
+@media (min-width: 640px) {
+  .marco:not(.pantalla) .columna {
+    padding-top: 48px;
+  }
+}
+
+.logo {
+  margin-bottom: 4px;
+  color: var(--cielo-tx);
+}
+
+.cabecera {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-inline: 4px;
+  color: var(--cielo-tx);
+}
+
+.titulo {
+  margin: 0;
+  font-size: var(--fs-display);
+  font-weight: 900;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+@media (min-width: 640px) {
+  .titulo {
+    font-size: var(--fs-display-xl);
+  }
+}
+
+.entradilla {
+  margin: 0;
+  font-size: var(--fs-5);
+  font-weight: 600;
+  line-height: 1.4;
+  opacity: 0.85;
+}
+
+.tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 22px 20px 20px;
+}
+
+@media (min-width: 640px) {
+  .tarjeta {
+    padding: 26px 26px 24px;
+  }
+}

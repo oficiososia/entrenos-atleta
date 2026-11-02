@@ -4,7 +4,9 @@
  * El `<dialog>` cubre la pantalla y es transparente: lo que oscurece es la
  * sombra enorme del hueco (`.foco`), que deja a la vista solo el elemento que
  * se explica. Sin hueco (el elemento no está), un velo liso (`.velo`). El
- * globo es una tarjeta de la casa: superficie, borde y radio, sin sombra.
+ * globo es la tarjeta de vidrio de Amanecer (`.vidrio`, global: material,
+ * borde, radio y sombra), con «Siguiente» en oro (`.boton-oro`) y una barra
+ * de avance en `--meta` (2-nov-2026).
  *
  * Todo sale de los tokens de `app/globals.css`; la letra, de la rampa `--fs-*`.
  */
@@ -48,7 +50,7 @@
   left: 0;
   border-radius: 14px;
   box-shadow: 0 0 0 200vmax rgb(0 0 0 / 0.55);
-  outline: 2px solid var(--color-surface);
+  outline: 2px solid var(--color-laton);
   pointer-events: none;
   transition: translate var(--dur-slow) var(--ease-out);
 }
@@ -68,10 +70,14 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 16px 16px 14px;
-  border: 1px solid var(--color-border);
-  border-radius: 16px;
-  background: var(--color-surface);
+  padding: 18px 18px 16px;
+  /* El vidrio, OPACO: el globo vive en la capa superior del `<dialog>`, y su
+   * `backdrop-filter` no llega a la página de debajo (el diálogo corta el
+   * fondo que se desenfoca); translúcido y sin desenfoque, el texto de la
+   * pantalla se leía a través del globo. */
+  background: var(--vidrio-solido);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 /* En cada paso, el globo entra con un fundido y un ascenso leve (`--mov-sm`),
@@ -104,9 +110,31 @@
 }
 
 .contador {
-  color: var(--color-fg-subtle);
+  color: var(--color-fg-muted);
   font-size: var(--fs-2);
-  font-weight: 500;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* El avance del recorrido: la barra de progreso de Amanecer (`--meta`). Crece
+ * con `scale` (compositor) al cambiar de paso; con reduced-motion, de golpe. */
+.avance {
+  height: 6px;
+  margin-bottom: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--color-surface-2);
+}
+
+.avance > i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--meta);
+  transform-origin: left;
+  scale: var(--avance) 1;
+  transition: scale var(--dur-slow) var(--ease-out);
 }
 
 .saltar {
@@ -123,10 +151,10 @@
 
 .titulo {
   margin: 0;
-  font-size: var(--fs-6);
-  font-weight: 600;
-  line-height: 1.25;
-  letter-spacing: -0.01em;
+  font-size: var(--fs-7);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
 }
 
 .texto {
@@ -150,10 +178,11 @@
   align-items: center;
   gap: 6px;
   min-height: var(--touch);
-  padding: 0 16px;
+  padding: 0 18px;
   border-radius: 999px;
+  font-family: inherit;
   font-size: var(--fs-4);
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
 }
 
@@ -163,10 +192,9 @@
   color: var(--color-fg);
 }
 
+/* «Siguiente»: el material es `.boton-oro` (global); aquí, el peso. */
 .siguiente {
-  border: none;
-  background: var(--color-brand-solid);
-  color: var(--color-brand-fg);
+  font-weight: 800;
 }
 
 /* El foco de los tres botones es el anillo latón GLOBAL (app/globals.css):
@@ -190,7 +218,8 @@
  * distancia `--mov-*` que el token pueda poner a 0) y el globo solo funde
  * (`--mov-sm` ya vale 0), y más corto. */
 @media (prefers-reduced-motion: reduce) {
-  .foco {
+  .foco,
+  .avance > i {
     transition: none;
   }
 
