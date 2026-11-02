@@ -15,6 +15,9 @@
  *     motivo. Un vacío es «no hay nada», no «no lo sé».
  *   · Los adjuntos del chat salen como su RUTA en el almacén privado
  *     (`attachment_path`), no como el fichero.
+ *   · La sección social del grupo sale SOLO con lo suyo (todas sus fichas): sus
+ *     ajustes, el historial de sus consentimientos y sus insignias. Los aplausos
+ *     que dio y los comentarios que escribió aún no (ver `SECCIONES_PENDIENTES`).
  */
 
 /** La versión del formato del fichero (cambia si cambia su forma). */
@@ -28,8 +31,12 @@ export interface SeccionDeMisDatos {
   clave: string;
   /** Tabla de la que sale. */
   tabla: string;
-  /** Columna con su id de atleta; `null` = la RLS ya la limita a lo suyo. */
-  filtro: "athlete_id" | null;
+  /**
+   * Columna con su id de atleta; `null` = la RLS ya la limita a lo suyo;
+   * `"athlete_ids"` = la columna `athlete_id` contra TODAS sus fichas (las que
+   * devuelve `grupo_mis_ajustes`, más la de la sesión).
+   */
+  filtro: "athlete_id" | "athlete_ids" | null;
   /** Columna estable para paginar; `null` = una sola página (se avisa si llega llena). */
   orden: string | null;
   /**
@@ -38,6 +45,12 @@ export interface SeccionDeMisDatos {
    * devuelve lo suyo SIN la clave (la conexión de intervals.icu).
    */
   rpc?: string;
+  /**
+   * Cómo se llama a la RPC: `"atleta"` (por defecto) con `p_athlete_id` de la
+   * ficha de la sesión; `"propias"` sin argumentos (la RPC ya devuelve las de
+   * TODAS sus fichas por `auth.uid()`).
+   */
+  rpcArgs?: "atleta" | "propias";
 }
 
 /** Lo que la base guarda de él, tabla a tabla. */
@@ -71,6 +84,67 @@ export const SECCIONES_DE_MIS_DATOS: readonly SeccionDeMisDatos[] = [
     filtro: "athlete_id",
     orden: null,
     rpc: "icu_status",
+  },
+  // Sección social del grupo (spec grupo-social, migración 20261101160000).
+  // Sus ajustes de consentimiento: de todas sus fichas, con su grupo.
+  {
+    clave: "grupo_ajustes",
+    tabla: "grupo_social_ajustes",
+    filtro: null,
+    orden: null,
+    rpc: "grupo_mis_ajustes",
+    rpcArgs: "propias",
+  },
+  // La prueba de lo que consintió y cuándo (RGPD 7.1): lectura directa, su RLS.
+  {
+    clave: "grupo_consentimientos_historial",
+    tabla: "grupo_consentimientos_historial",
+    filtro: "athlete_ids",
+    orden: "id",
+  },
+  // Sus insignias ganadas, por su RPC (la vitrina del propio atleta).
+  {
+    clave: "grupo_insignias",
+    tabla: "grupo_insignias",
+    filtro: null,
+    orden: null,
+    rpc: "grupo_insignias_de",
+    rpcArgs: "propias",
+  },
+];
+
+/**
+ * Lo del grupo que el atleta TIENE derecho a ver y todavía no puede leerse: sus
+ * tablas no tienen lectura directa para él y no hay RPC que devuelva solo lo
+ * suyo. No se calla: sale en `incompletos` con su motivo. Se quita de aquí
+ * cuando exista la RPC (y entra en `SECCIONES_DE_MIS_DATOS` con
+ * `rpcArgs: "propias"`).
+ *
+ * RPC que haría falta (security definer, `set search_path = pg_catalog, public`,
+ * `grant execute … to authenticated`, filtrando por `auth.uid()`; nada de lo
+ * que recibió de otros):
+ *   · `public.grupo_mis_aplausos() returns table (item_tipo text, item_id text,
+ *     dueno_athlete_id uuid, group_id uuid, creado_en timestamptz)` — los
+ *     aplausos con `autor_athlete_id` en sus fichas.
+ *   · `public.grupo_mis_comentarios() returns table (id uuid, item_tipo text,
+ *     item_id text, group_id uuid, cuerpo text, creado_en timestamptz,
+ *     borrado_en timestamptz)` — los comentarios con `autor_user_id =
+ *     auth.uid()`.
+ */
+export const SECCIONES_PENDIENTES: readonly Incompleto[] = [
+  {
+    seccion: "grupo_aplausos_dados",
+    tabla: "grupo_aplausos",
+    motivo:
+      "Los aplausos que diste en tu grupo todavía no salen en esta descarga; pídelos a la dirección " +
+      "de contacto de la política de privacidad.",
+  },
+  {
+    seccion: "grupo_comentarios_escritos",
+    tabla: "grupo_comentarios",
+    motivo:
+      "Los comentarios que escribiste en tu grupo todavía no salen en esta descarga; pídelos a la dirección " +
+      "de contacto de la política de privacidad.",
   },
 ];
 
@@ -143,6 +217,8 @@ export function componerMisDatos(e: EntradaDeMisDatos): MisDatos {
     }
     secciones[s.clave] = { tabla: s.tabla, filas: l.filas.map(sinSecretos) };
   }
+
+  incompletos.push(...SECCIONES_PENDIENTES);
 
   let consentimientos: Fila[] = [];
   if ("error" in e.consentimientos) {
