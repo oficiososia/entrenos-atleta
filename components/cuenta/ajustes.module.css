@@ -1,0 +1,151 @@
+/*
+ * AJUSTES CON «AMANECER» (2-nov-2026, `docs/marca/AMANECER.md`): Ajustes y lo
+ * que cuelga de él (Disponibilidad, Tus sitios para el tiempo, Borrar mi
+ * cuenta), Zonas e Integraciones. Pantallas de lista y formulario: un cielo
+ * CORTO (`<Cielo alto="corto">`) con el título grande encima, y debajo grupos
+ * de filas en tarjetas de vidrio (la pieza común `.vidrio` de
+ * `app/globals.css`). Todos los colores son tokens; aquí solo se compone.
+ *
+ * Lo usan `cabecera-de-ajustes.tsx` y `lista-de-ajustes.tsx` (esta carpeta), y
+ * por ellos las pantallas de arriba.
+ */
+
+/* ═══════════════════════════════════════════════════════════ La cabecera */
+
+.cabecera {
+  margin-bottom: 20px;
+  padding: 4px 4px 0;
+  color: var(--cielo-tx);
+}
+
+.titulo {
+  font-size: var(--fs-display);
+  font-weight: 900;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+
+@media (min-width: 640px) {
+  .titulo {
+    font-size: var(--fs-display-xl);
+  }
+}
+
+.descripcion {
+  margin-top: 6px;
+  max-width: var(--layout-measure-desc);
+  font-size: var(--fs-4);
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+/* ═══════════════════════════════════════════════════════════ Los grupos */
+
+/* Una columna de grupos con aire entre ellos. */
+.grupos {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+/* El título de una sección que lleva grupos dentro («Tus zonas», «Tus
+ * umbrales»): un escalón por encima del rótulo. */
+.seccion {
+  margin-bottom: 12px;
+  padding-inline: 4px;
+  font-size: var(--fs-5);
+  font-weight: 800;
+  line-height: 1.25;
+  color: var(--color-fg);
+}
+
+/* La tarjeta de vidrio con las filas dentro, separadas por un filete. El
+ * filete va con `* + *` y no en cada fila: una fila que no se pinta (la de
+ * «Descargar app» con la app instalada) no deja una raya suelta. */
+.lista {
+  overflow: hidden;
+}
+
+.lista > * + * {
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+/* ═══════════════════════════════════════════════════════════ La fila */
+
+/* 52 de alto como mínimo (el suelo táctil es 44): icono, texto y chevron. */
+.fila {
+  display: flex;
+  min-height: 52px;
+  width: 100%;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  text-align: left;
+  color: var(--color-fg);
+}
+
+.icono {
+  flex-shrink: 0;
+  color: var(--color-fg-subtle);
+}
+
+.texto {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tituloFila {
+  font-size: var(--fs-4);
+  font-weight: 600;
+}
+
+.detalle {
+  font-size: var(--fs-2);
+  line-height: 1.45;
+  color: var(--color-fg-muted);
+}
+
+.chevron {
+  flex-shrink: 0;
+  color: var(--color-fg-subtle);
+}
+
+/* La acción que borra o cierra: en el token de peligro, nunca en oro. */
+.peligro,
+.peligro .icono {
+  color: var(--color-danger-text);
+}
+
+/* ═══════════════════════════════════════════════════ La tabla de zonas */
+
+/* La celda del chip de la zona, fija a la izquierda si la tabla scrollea de
+ * lado (`app/(app)/zonas/zones-table.tsx`). Tiene que tapar lo que pasa por
+ * debajo, pero un fondo opaco quieto se ve como una franja sobre el vidrio
+ * translúcido. Así que solo se vuelve opaca cuando la tabla se ha desplazado
+ * (animación ligada a su scroll, como la franja de arriba del shell); sin
+ * scroll, la línea de tiempo está inactiva y la celda queda transparente.
+ * Donde el navegador no sabe hacerlo, opaca siempre. */
+.celdaFija {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--vidrio-solido);
+}
+
+@supports (animation-timeline: scroll()) {
+  .celdaFija {
+    background: transparent;
+    animation: celda-opaca linear both;
+    animation-timeline: scroll(nearest inline);
+    animation-range: 0 1px;
+  }
+}
+
+@keyframes celda-opaca {
+  to {
+    background: var(--vidrio-solido);
+  }
+}

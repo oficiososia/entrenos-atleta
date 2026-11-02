@@ -52,7 +52,7 @@ export function MaxHrBanner({ estimacion, maxHrActual, umbral }: Props) {
 
   if (resultado?.ok === true) {
     return (
-      <div className="mb-4 flex items-start gap-2 rounded-md bg-[color:var(--color-success)]/10 px-3 py-2 text-sm text-[color:var(--color-success-text)]">
+      <div className="mb-4 flex items-start gap-2 rounded-[var(--radius-xl)] bg-[color:var(--color-success)]/10 px-3 py-2 text-sm text-[color:var(--color-success-text)]">
         <CheckCircle2 className="mt-0.5 size-4 shrink-0" aria-hidden />
         {/* 60ch. Con el umbral incluido este aviso ronda los 95 caracteres, ya
             por encima del techo de 90 del contrato. Ver la nota larga del
@@ -71,7 +71,8 @@ export function MaxHrBanner({ estimacion, maxHrActual, umbral }: Props) {
   const disciplina = DISCIPLINE_META[estimacion.disciplina].label.toLowerCase();
 
   return (
-    <div className="mb-4 rounded-xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-4">
+    // En tarjeta de vidrio, como el resto de la pantalla (Amanecer, 2-nov-2026).
+    <div className="vidrio mb-4 p-4">
       <div className="flex items-start gap-3">
         {/* Rojo de PULSO (`--metric-hr`), no de marca: el icono dice de qué
             métrica se habla. El aviso ya no lleva fondo tintado — hasta el
@@ -144,7 +145,7 @@ export function MaxHrBanner({ estimacion, maxHrActual, umbral }: Props) {
           )}
 
           {umbral && (
-            <div className="mt-3 rounded-md border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-3">
+            <div className="mt-3 rounded-[var(--radius-xl)] border border-[color:var(--color-border)] p-3">
               <p className="text-sm font-medium text-[color:var(--color-fg)]">
                 Y tu pulso de umbral rondaría {umbral.lpm} ppm
                 <span className="font-normal text-[color:var(--color-fg-muted)]">

@@ -6,7 +6,8 @@ import { ChevronDown, ChevronUp, LocateFixed, Star, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { BuscadorDeSitios, LISTA_DE_SITIOS } from "@/components/meteo/buscador-de-sitios";
+import { BuscadorDeSitios } from "@/components/meteo/buscador-de-sitios";
+import { CLASE_FILA, CLASE_LISTA, piezasDeFila as f } from "@/components/cuenta/lista-de-ajustes";
 import {
   guardarDesdeMiUbicacion,
   guardarSitio,
@@ -30,7 +31,8 @@ import { hayHueco, MAX_SITIOS, type SitioGuardado } from "@/lib/meteo/sitios";
  * quitar; el interruptor «Usar mi ubicación en este dispositivo» (encargo 4);
  * y, si hay hueco (`MAX_SITIOS`), añadir uno buscándolo o con el GPS. Todo pasa
  * por las actions de `components/meteo/sitios-actions.ts`, las mismas de la
- * vista «El tiempo».
+ * vista «El tiempo». Las listas, en la tarjeta de vidrio de Ajustes
+ * (`components/cuenta/lista-de-ajustes.tsx`).
  *
  * El interruptor es por DISPOSITIVO (`localStorage`, como el permiso del
  * navegador; `components/meteo/ubicacion-del-dispositivo.ts`). Activado, el
@@ -126,9 +128,9 @@ export function GestorDeSitios({ sitios, fallo }: { sitios: readonly SitioGuarda
           <p className="px-1 text-[length:var(--fs-2)] text-[color:var(--color-fg-subtle)]">
             {sitios.length} de {MAX_SITIOS}
           </p>
-          <ol className={LISTA_DE_SITIOS}>
+          <ol className={CLASE_LISTA}>
             {sitios.map((s, i) => (
-              <li key={s.id} className="flex min-h-12 items-center gap-1 py-1 pr-1 pl-4">
+              <li key={s.id} className="flex min-h-[52px] items-center gap-1 py-1 pr-1 pl-2">
                 <button
                   type="button"
                   className={ICONO_BOTON}
@@ -145,7 +147,7 @@ export function GestorDeSitios({ sitios, fallo }: { sitios: readonly SitioGuarda
                   />
                 </button>
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate text-[length:var(--fs-4)] font-medium text-[color:var(--color-fg)]">{s.nombre}</span>
+                  <span className={`truncate ${f.titulo}`}>{s.nombre}</span>
                   {s.principal && <span className="text-[length:var(--fs-2)] text-[color:var(--color-fg-muted)]">Principal</span>}
                 </span>
                 {sitios.length > 1 && (
@@ -177,19 +179,17 @@ export function GestorDeSitios({ sitios, fallo }: { sitios: readonly SitioGuarda
             ))}
           </ol>
 
-          <div className={LISTA_DE_SITIOS}>
+          <div className={CLASE_LISTA}>
             <button
               type="button"
               role="switch"
               aria-checked={usarUbicacion}
               onClick={cambiarUsarUbicacion}
               disabled={gps}
-              className="flex min-h-12 w-full items-center gap-3 px-4 py-3 text-left pulsable pulsable-fila hover:bg-[color:var(--color-surface-2)] disabled:cursor-progress"
+              className={`${CLASE_FILA} disabled:cursor-progress`}
             >
-              <LocateFixed className="size-[18px] shrink-0 text-[color:var(--color-fg-subtle)]" aria-hidden />
-              <span className="min-w-0 flex-1 text-[length:var(--fs-4)] font-medium text-[color:var(--color-fg)]">
-                Usar mi ubicación en este dispositivo
-              </span>
+              <LocateFixed className={`${f.icono} size-[18px]`} aria-hidden />
+              <span className={`${f.texto} ${f.titulo}`}>Usar mi ubicación en este dispositivo</span>
               {/* El interruptor: carril y botón, con los tokens de la app. */}
               <span
                 aria-hidden

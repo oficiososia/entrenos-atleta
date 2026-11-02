@@ -72,8 +72,12 @@ export function AlAireLibre({
 
   return (
     <div className="flex flex-col gap-8">
-      <form onSubmit={enviar} className="flex flex-col gap-2 sm:max-w-[var(--layout-measure-desc)]">
-        <label htmlFor="que-vas-a-hacer" className="text-sm font-medium text-[color:var(--color-fg)]">
+      {/* Lo que se busca, en una tarjeta de vidrio sobre el cielo. */}
+      <form
+        onSubmit={enviar}
+        className="vidrio flex flex-col gap-2 p-4 sm:max-w-[var(--layout-measure-desc)] sm:p-5"
+      >
+        <label htmlFor="que-vas-a-hacer" className="text-[length:var(--fs-4-5)] font-extrabold text-[color:var(--color-fg)]">
           ¿Qué vas a hacer?
         </label>
         <div className="flex gap-2">
@@ -85,9 +89,10 @@ export function AlAireLibre({
             autoComplete="off"
             maxLength={300}
           />
-          {/* El principal de la pantalla, con su palabra: un icono gris de
-              lupa junto al campo no se leía como botón. Enter también busca. */}
-          <Button type="submit" variant="brand" disabled={pendiente} className="shrink-0">
+          {/* El principal de la pantalla, con su palabra y en oro (Amanecer):
+              un icono gris de lupa junto al campo no se leía como botón. Enter
+              también busca. */}
+          <Button type="submit" variant="oro" disabled={pendiente} aria-busy={pendiente || undefined} className="shrink-0 lg:h-auto">
             Buscar
           </Button>
         </div>
@@ -105,7 +110,7 @@ export function AlAireLibre({
 
       {(busca?.objetivo || busca?.puerto?.nombre) && (
         <section className="flex flex-col gap-4" aria-labelledby="la-ruta">
-          <h2 id="la-ruta" className="text-base font-semibold text-[color:var(--color-fg)]">
+          <h2 id="la-ruta" className="text-[length:var(--fs-6)] font-extrabold text-[color:var(--color-fg)]">
             La ruta
           </h2>
           <BuscadorRutas
@@ -120,7 +125,7 @@ export function AlAireLibre({
 
       {busca?.exigencia && (
         <section className="flex flex-col gap-4" aria-labelledby="los-tramos">
-          <h2 id="los-tramos" className="text-base font-semibold text-[color:var(--color-fg)]">
+          <h2 id="los-tramos" className="text-[length:var(--fs-6)] font-extrabold text-[color:var(--color-fg)]">
             Tramos para las series
           </h2>
           <BuscadorTramos key={`tramos-${vuelta}`} exigencia={busca.exigencia} deporte={busca.deporte} />

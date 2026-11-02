@@ -117,7 +117,7 @@ export function BuscadorTramos({
           igual— y a partir de ahí impide que esta frase se estire a los 1136px
           de `<Page>`, que son ~167 caracteres a `text-sm`. */}
       <Prose>
-        <section className="rounded-xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-4">
+        <section className="vidrio p-4 sm:p-5">
           <p className="text-sm text-[color:var(--color-fg)]">
             <b>{exigencia.etiqueta}</b> {exigencia.repeticiones > 1 ? "necesitan" : "necesita"} un tramo de{" "}
             <b className="text-[color:var(--color-brand-text)]">{formatDistance(exigencia.largoM)}</b>{" "}
@@ -175,6 +175,7 @@ export function BuscadorTramos({
             haría creer al atleta que su barrio no tiene un solo tramo bueno. */}
         {estado.fase === "calculando" && (
           <EmptyState
+            className="vidrio rounded-[var(--radius-tarjeta)] border-[color:var(--vidrio-borde)]"
             icon={<Icon name="distancia" className="size-6" aria-hidden />}
             title="Calculando los tramos de tu zona"
             description="Es la primera vez que alguien busca por aquí: se miden las calles y su desnivel. Tarda un minuto o dos; si te vas, al volver ya estarán."
@@ -183,6 +184,7 @@ export function BuscadorTramos({
 
         {estado.fase === "sin-cobertura" && (
           <EmptyState
+            className="vidrio rounded-[var(--radius-tarjeta)] border-[color:var(--vidrio-borde)]"
             icon={<Icon name="distancia" className="size-6" aria-hidden />}
             title="Los tramos solo están en España"
             description="El desnivel sale del modelo del terreno del IGN, que solo cubre España. Las rutas y las instalaciones sí funcionan aquí."
@@ -191,7 +193,7 @@ export function BuscadorTramos({
 
         {estado.fase === "error" && (
           <Prose>
-            <div className="flex flex-col items-start gap-3 rounded-xl border border-[color:var(--color-danger)]/30 bg-[color:var(--color-danger)]/10 p-4">
+            <div className="flex flex-col items-start gap-3 rounded-[var(--radius-tarjeta)] border border-[color:var(--color-danger)]/30 bg-[color:var(--color-danger)]/10 p-4">
               <p className="text-sm text-[color:var(--color-fg)]">{estado.motivo}</p>
               {estado.reintentable && (
                 <Button variant="outline" size="sm" onClick={buscar}>
@@ -205,6 +207,7 @@ export function BuscadorTramos({
         {estado.fase === "ok" &&
           (estado.tramos.length === 0 ? (
             <EmptyState
+              className="vidrio rounded-[var(--radius-tarjeta)] border-[color:var(--vidrio-borde)]"
               icon={<Icon name="distancia" className="size-6" aria-hidden />}
               title="Ningún tramo llega"
               description="Alrededor no hay ninguna calle o camino lo bastante largo y sin cruces para esta serie."
@@ -257,12 +260,7 @@ export function BuscadorTramos({
 function FichaTramo({ tramo }: { tramo: TramoEncontrado }) {
   return (
     <article
-      className={cn(
-        "overflow-hidden rounded-xl border bg-[color:var(--color-surface)]",
-        tramo.sirve
-          ? "border-[color:var(--color-success)]/40"
-          : "border-[color:var(--color-border)]",
-      )}
+      className={cn("vidrio h-full overflow-hidden", tramo.sirve && "border-[color:var(--color-success)]/40")}
     >
       <MapaBucle coords={tramo.coords.map((c) => [c.lat, c.lon])} />
 

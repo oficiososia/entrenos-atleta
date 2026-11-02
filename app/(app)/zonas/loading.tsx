@@ -1,4 +1,6 @@
 import { Deck, Page, Prose } from "@/components/layout/layouts";
+import { Cielo } from "@/components/layout/cielo";
+import { CabeceraDeAjustes } from "@/components/cuenta/cabecera-de-ajustes";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Pantalla } from "@/components/layout/transiciones";
 
@@ -41,38 +43,49 @@ import { Pantalla } from "@/components/layout/transiciones";
  * La silueta de `/zonas` con su forma de ahora (26-oct-2026): título, las
  * zonas (en móvil, el selector de deporte y UNA tabla; desde 1024, las tres) y
  * debajo los umbrales en dos grupos de filas. Misma forma que lo que llega, para
- * que nada salte al cargar.
+ * que nada salte al cargar. Desde Amanecer (2-nov-2026), con el MISMO cielo y la
+ * MISMA cabecera que la página (el título no se carga: ya se sabe).
  */
 export default function Loading() {
   return (
     <Pantalla>
-      <Page>
-        <div className="mb-6 flex flex-col gap-1.5">
-          <Skeleton className="h-8 w-56" />
-          <Skeleton className="h-4 w-full sm:max-w-[var(--layout-measure-desc)]" />
-        </div>
+      <Cielo alto="corto">
+        <Page>
+          <CabeceraDeAjustes
+            volver
+            titulo="Zonas y umbrales"
+            descripcion="A cuánto va cada zona que te prescribe tu entrenador."
+          />
 
-        <div className="flex flex-col gap-3">
-          <Skeleton className="h-6 w-28" />
-          <Skeleton className="h-[50px] w-full rounded-lg lg:hidden" />
-          <Deck>
-            {Array.from({ length: 3 }, (_, i) => (
-              <Skeleton key={i} className={i === 0 ? "h-96 w-full rounded-xl" : "h-96 w-full rounded-xl max-lg:hidden"} />
-            ))}
-          </Deck>
-        </div>
+          <div className="flex flex-col gap-3">
+            <Skeleton className="h-6 w-28" />
+            <Skeleton className="h-[50px] w-full rounded-full lg:hidden" />
+            <Deck>
+              {Array.from({ length: 3 }, (_, i) => (
+                <Skeleton
+                  key={i}
+                  className={
+                    i === 0
+                      ? "h-96 w-full rounded-[var(--radius-tarjeta)]"
+                      : "h-96 w-full rounded-[var(--radius-tarjeta)] max-lg:hidden"
+                  }
+                />
+              ))}
+            </Deck>
+          </div>
 
-        <div className="mt-8 flex flex-col gap-3">
-          <Skeleton className="h-6 w-36" />
-          <Prose>
-            <div className="flex flex-col gap-4">
-              <Skeleton className="h-[13.5rem] w-full rounded-xl" />
-              <Skeleton className="h-36 w-full rounded-xl" />
-              <Skeleton className="h-11 w-full rounded-lg sm:ml-auto sm:w-32 lg:h-9" />
-            </div>
-          </Prose>
-        </div>
-      </Page>
+          <div className="mt-8 flex flex-col gap-3">
+            <Skeleton className="h-6 w-36" />
+            <Prose>
+              <div className="flex flex-col gap-4">
+                <Skeleton className="h-[13.5rem] w-full rounded-[var(--radius-tarjeta)]" />
+                <Skeleton className="h-36 w-full rounded-[var(--radius-tarjeta)]" />
+                <Skeleton className="h-12 w-full rounded-lg sm:ml-auto sm:w-32" />
+              </div>
+            </Prose>
+          </div>
+        </Page>
+      </Cielo>
     </Pantalla>
   );
 }

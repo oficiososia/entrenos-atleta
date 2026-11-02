@@ -229,7 +229,8 @@ export function EventForm({ initial, onDone }: EventFormProps) {
             Cancelar
           </Button>
         )}
-        <Button type="submit" variant="brand" size="md" formAware>
+        {/* Guardar es el gesto principal: en oro (Amanecer). */}
+        <Button type="submit" variant="oro" size="md" formAware>
           {mode === "create" ? "Guardar objetivo" : "Guardar cambios"}
         </Button>
       </div>

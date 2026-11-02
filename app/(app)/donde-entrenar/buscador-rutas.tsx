@@ -156,7 +156,7 @@ export function BuscadorRutas({
           esta caja sigue midiendo exactamente lo que medía. Y no se centra a sí
           mismo a propósito: deja libre lo que queda a su derecha. */}
       <Prose>
-        <section className="rounded-xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-4">
+        <section className="vidrio p-4 sm:p-5">
           <p className="text-sm text-[color:var(--color-fg)]">
             {soloPuertos && puerto?.nombre ? (
               <>
@@ -217,7 +217,7 @@ export function BuscadorRutas({
       <div aria-live="polite" className="flex flex-col gap-3">
         {estado.fase === "error" && (
           <Prose>
-            <div className="flex flex-col items-start gap-3 rounded-xl border border-[color:var(--color-danger)]/30 bg-[color:var(--color-danger)]/10 p-4">
+            <div className="flex flex-col items-start gap-3 rounded-[var(--radius-tarjeta)] border border-[color:var(--color-danger)]/30 bg-[color:var(--color-danger)]/10 p-4">
               <p className="text-sm text-[color:var(--color-fg)]">{estado.motivo}</p>
               {estado.reintentable && (
                 <Button variant="outline" size="sm" onClick={buscar}>
@@ -233,6 +233,7 @@ export function BuscadorRutas({
           metros != null &&
           (estado.bucles.length === 0 ? (
             <EmptyState
+              className="vidrio rounded-[var(--radius-tarjeta)] border-[color:var(--vidrio-borde)]"
               icon={<Icon name="distancia" className="size-6" aria-hidden />}
               title="No se ha podido trazar ninguna"
               description="Puede que no haya suficientes calles o caminos alrededor. Prueba desde otro sitio."
@@ -353,7 +354,7 @@ function ResumenVientoBanner({
   // viento pasa de los 90 caracteres en cuanto se suelta a ancho de `<Page>`.
   return (
     <Prose>
-      <div className="flex items-start gap-2.5 rounded-xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-3">
+      <div className="vidrio flex items-start gap-2.5 p-4">
         <Wind className="mt-0.5 size-4 shrink-0 text-[color:var(--color-fg-muted)]" aria-hidden />
         <div>
           <p className="text-sm text-[color:var(--color-fg)]">{resumen.frase}</p>
@@ -390,7 +391,7 @@ function FichaBucle({ bucle, objetivoM, bici }: { bucle: Bucle; objetivoM: numbe
   const ajusta = Math.abs(bucle.desvioPct) <= 5;
 
   return (
-    <article className="overflow-hidden rounded-xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)] ">
+    <article className="vidrio h-full overflow-hidden">
       <MapaBucle coords={bucle.coords} />
 
       <div className="flex flex-col gap-2 p-4">
@@ -431,7 +432,7 @@ function FichaPuerto({ ruta }: { ruta: RutaAlPuerto }) {
   const ajusta = ruta.desvioPct != null && Math.abs(ruta.desvioPct) <= 5;
 
   return (
-    <article className="overflow-hidden rounded-xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)] ">
+    <article className="vidrio h-full overflow-hidden">
       <MapaBucle coords={ruta.coords} cima={[puerto.punto.lat, puerto.punto.lon]} />
 
       <div className="flex flex-col gap-2 p-4">

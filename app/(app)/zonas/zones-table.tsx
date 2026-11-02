@@ -1,10 +1,10 @@
 import { SPORT_COLOR, SportIcon } from "@/components/icons/sport";
-import { Card } from "@/components/ui/card";
 import type { AthleteDisciplineZones } from "@/lib/athlete/zones-queries";
 import { ChipZona } from "@/components/ui/badge";
 import { formatCyclingPower, formatPace } from "@/lib/format";
 import { formatZoneRange, type DisciplineKind } from "@/lib/zones";
 import { cn } from "@/lib/utils";
+import { CLASE_CELDA_FIJA, CLASE_SECCION } from "@/components/cuenta/lista-de-ajustes";
 
 import { ZonasPorDeporte } from "./zonas-por-deporte";
 
@@ -27,6 +27,8 @@ import { ZonasPorDeporte } from "./zonas-por-deporte";
  *  · Una disciplina sin umbral NO enseña una tabla vacía ni ceros: declara qué
  *    dato falta y lleva al campo del formulario de arriba que lo rellena. Un
  *    cero inventado es peor que un hueco declarado.
+ *  · Con Amanecer (2-nov-2026), cada deporte en su tarjeta de vidrio; la tabla
+ *    sigue densa, sin leyendas: chip de la zona (su color), qué es y el rango.
  */
 
 interface DisciplineUi {
@@ -146,8 +148,8 @@ export function ZonesTables({
     disciplines.find((d) => d.zones.length > 0)?.disciplineKind ?? disciplines[0].disciplineKind;
 
   return (
-    <section className="flex flex-col gap-3" aria-labelledby="tus-zonas">
-      <h2 id="tus-zonas" className="text-[length:var(--fs-6)] font-semibold text-[color:var(--color-fg)]">
+    <section aria-labelledby="tus-zonas">
+      <h2 id="tus-zonas" className={CLASE_SECCION}>
         Tus zonas
       </h2>
       <ZonasPorDeporte
@@ -176,7 +178,7 @@ function DisciplineZones({
   const summary = thresholdSummary(discipline);
 
   return (
-    <Card>
+    <div className="vidrio">
       {/* El nombre del deporte solo cuando no lo dice ya el selector de
           encima (desde 1024 van las tres en fila y el selector se va). El
           umbral se queda siempre: es el dato del que salen las zonas. */}
@@ -193,7 +195,7 @@ function DisciplineZones({
             className={cn("size-[18px] shrink-0", SPORT_COLOR[kind])}
             aria-hidden
           />
-          <h3 className="truncate text-[length:var(--fs-4)] font-semibold text-[color:var(--color-fg)]">
+          <h3 className="truncate text-[length:var(--fs-4)] font-extrabold text-[color:var(--color-fg)]">
             {ui.name}
           </h3>
         </div>
@@ -229,8 +231,8 @@ function DisciplineZones({
          * desbordamiento es posible, y sin este contenedor lo pagaría la
          * página entera con una barra horizontal. Se queda, y ahora con
          * motivo. Y si llega a scrollear, el chip de la zona se queda fijo a
-         * la izquierda (con el fondo de la tarjeta, que tape lo que pasa
-         * por debajo): una cifra sin su zona no se lee. */
+         * la izquierda (opaca solo mientras scrollea, ver `.celdaFija`): una
+         * cifra sin su zona no se lee. */
         <div className="overflow-x-auto px-4 pb-4 sm:px-5 sm:pb-5">
           <table className="w-full border-collapse text-sm">
             <caption className="sr-only">
@@ -257,7 +259,7 @@ function DisciplineZones({
                   key={r.code}
                   className="border-t border-[color:var(--color-border-subtle)] first:border-t-0"
                 >
-                  <td className="sticky left-0 z-[1] bg-[color:var(--color-surface)] py-2 pr-2 align-middle">
+                  <td className={cn(CLASE_CELDA_FIJA, "py-2 pr-2 align-middle")}>
                     <ChipZona zona={r.code} />
                   </td>
                   <td className="py-2 pr-2 align-middle text-[color:var(--color-fg-muted)]">
@@ -277,6 +279,6 @@ function DisciplineZones({
           </table>
         </div>
       )}
-    </Card>
+    </div>
   );
 }

@@ -246,7 +246,7 @@ function CampoNumero({
         placeholder="—"
         value={valor ?? ""}
         onChange={(e) => onChange(e.target.value === "" ? null : Number(e.target.value))}
-        className="w-24 tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+        className="w-24 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
       />
       <span className="text-sm text-[color:var(--color-fg-muted)]">{unidad}</span>
     </div>
@@ -267,7 +267,9 @@ function Bloque({
   children: React.ReactNode;
 }) {
   return (
-    <section className="flex flex-col gap-3 border-t border-[color:var(--color-border)] pt-6 first:border-t-0 first:pt-0">
+    // Cada pregunta, su tarjeta de vidrio (Amanecer, 2-nov-2026); hasta
+    // entonces iban seguidas, separadas por un filete.
+    <section className="vidrio flex flex-col gap-3 p-4 sm:p-5">
       <div className="flex items-start gap-3">
         {/* Icono SUELTO (rediseño premium): sin el cuadradito tintado. Lleva
             el color del bloque solo cuando es una disciplina (piscina, bici). */}
@@ -354,7 +356,7 @@ export function FormularioMiSemana({
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       {grupoQueManda ? (
         <Bloque
           icono={iconoNexo("calendario")}
@@ -534,39 +536,13 @@ export function FormularioMiSemana({
         />
       </Bloque>
 
-      <div className="flex flex-col gap-3 border-t border-[color:var(--color-border)] pt-6">
-        {/* EL BOTÓN QUE CIERRA EL FORMULARIO: BARRA, COMO EN EL MÓVIL.
-
-            Aquí hubo dos defectos (HALLAZGOS §6) y una sobrecorrección, y las
-            tres cosas conviene dejarlas escritas porque la buena es la de en
-            medio.
-
-            · El defecto que SÍ era defecto: `min-h-11` ANULABA el `lg:h-9` de
-              `button.tsx:63`. El tamaño `md` del componente ya es `h-11 px-4
-              text-sm lg:h-9` —44px de suelo táctil mientras hay dedo, 36px de
-              densidad de ratón—, y un `min-height` de 44 gana siempre a un
-              `height` de 36, así que en escritorio este botón seguía midiendo
-              44px. Quitarlo no mueve un píxel por debajo de 1024 y devuelve la
-              densidad de arriba. Se queda quitado.
-
-            · La sobrecorrección: `sm:self-start`. Nació de que el botón se
-              estiraba a los 672px del viejo `max-w-2xl`, y era verdad. Pero el
-              remedio se aplicó al botón cuando el problema estaba en el
-              contenedor, y a `<Prose>` le tocó DESPUÉS bajar de 68ch a 48ch,
-              que es lo que de verdad lo arreglaba. Con `self-start` el
-              resultado medido a 1440 era un botón de 84,78 × 36px abajo a la
-              izquierda de una columna de 509: una píldora pequeña que se lee
-              como acción secundaria, cuando es la ÚNICA acción de la pantalla
-              y la que cierra seis bloques de formulario.
-
-            Así que vuelve a ser lo que es en el móvil: una barra de ancho
-            completo que cierra el formulario. «Completo» aquí son los 509px de
-            `<Prose>`, no los 1136 del lienzo ni los 672 de antes —y con la
-            altura de 36px que le toca en escritorio, no un tocho táctil de 44—.
-            Es exactamente el CONTRATO §2 bis: la misma app, más ancha. Y en
-            móvil no se mueve un píxel, porque ahí `sm:self-start` no llegaba a
-            aplicar. */}
-        <Button variant="brand" onClick={guardar} disabled={guardando || sinDias || faltaObjetivo}>
+      <div className="flex flex-col gap-3 pt-2">
+        {/* EL BOTÓN QUE CIERRA EL FORMULARIO: una barra a todo el ancho de
+            `<Prose>` (no una píldora a la izquierda, que se leía como acción
+            secundaria siendo la ÚNICA de la pantalla), en oro desde Amanecer
+            (2-nov-2026): es el gesto principal de la pantalla, la píldora
+            de `variant="oro" size="lg"`. */}
+        <Button variant="oro" size="lg" onClick={guardar} disabled={guardando || sinDias || faltaObjetivo}>
           {guardando ? "Guardando…" : "Guardar"}
         </Button>
 

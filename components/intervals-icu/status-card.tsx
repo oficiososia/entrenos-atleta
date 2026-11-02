@@ -11,7 +11,6 @@ import {
 import { toast } from "sonner";
 
 import {
-  Card,
   CardContent,
   CardDescription,
   CardHeader,
@@ -104,7 +103,8 @@ export function IntervalsIcuStatusCard({
   const etiqueta = llegaAlDispositivo ? "Llega a tu reloj" : "Sin reloj enlazado";
 
   return (
-    <Card>
+    // Tarjeta de vidrio (Amanecer, 2-nov-2026); el relleno, el de `CardHeader`/`CardContent`.
+    <section className="vidrio">
       <CardHeader className="flex-row items-start gap-3">
         <div className="flex flex-1 flex-col gap-1">
           <div className="flex flex-wrap items-center gap-2">
@@ -151,7 +151,7 @@ export function IntervalsIcuStatusCard({
         confirmTone="danger"
         onConfirm={desconectar}
       />
-    </Card>
+    </section>
   );
 }
 
