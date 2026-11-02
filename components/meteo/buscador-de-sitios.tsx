@@ -3,24 +3,21 @@
 import { useState, useTransition } from "react";
 import { Search } from "lucide-react";
 
+import { CLASE_FILA, CLASE_LISTA, piezasDeFila as f } from "@/components/cuenta/lista-de-ajustes";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { Localidad } from "@/lib/meteo/localidad";
 
 import { buscarLocalidad } from "./sitios-actions";
 
-/** La lista agrupada de Nexo: radio 10, borde, filas separadas por un filete. */
-export const LISTA_DE_SITIOS =
-  "overflow-hidden rounded-xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)] [&>*+*]:border-t [&>*+*]:border-[color:var(--color-border-subtle)]";
-const FILA =
-  "flex min-h-12 w-full items-center gap-3 px-4 py-3 text-left pulsable pulsable-fila hover:bg-[color:var(--color-surface-2)]";
-
 /**
  * EL BUSCADOR DE MUNICIPIOS de España (geocoding de Open-Meteo, por la action
  * `buscarLocalidad`): el campo y, debajo, los resultados. UNO para Ajustes
  * (`/ajustes/tiempo`: al elegir, se guarda) y la vista «El tiempo»
  * (`selector-de-sitios.tsx`: al elegir, se mira sin guardar). Qué pasa al
- * elegir lo decide quien lo usa (`alElegir`).
+ * elegir lo decide quien lo usa (`alElegir`). Los resultados son la lista de
+ * vidrio de Ajustes (`CLASE_LISTA` y `CLASE_FILA` de `lista-de-ajustes.tsx`):
+ * la misma pieza en los dos sitios.
  */
 export function BuscadorDeSitios({
   alElegir,
@@ -71,7 +68,7 @@ export function BuscadorDeSitios({
       </form>
 
       {resultados && (
-        <div className={LISTA_DE_SITIOS} aria-live="polite">
+        <div className={CLASE_LISTA} aria-live="polite">
           {resultados.length === 0 ? (
             <p className="px-4 py-3 text-[length:var(--fs-4)] text-[color:var(--color-fg-muted)]">Ningún municipio con ese nombre</p>
           ) : (
@@ -79,7 +76,7 @@ export function BuscadorDeSitios({
               <button
                 key={`${l.nombre}|${l.lat}|${l.lon}`}
                 type="button"
-                className={FILA}
+                className={CLASE_FILA}
                 disabled={ocupado}
                 onClick={() => {
                   setResultados(null);
@@ -87,9 +84,9 @@ export function BuscadorDeSitios({
                   alElegir(l);
                 }}
               >
-                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <span className="text-[length:var(--fs-4)] font-medium text-[color:var(--color-fg)]">{l.nombre}</span>
-                  {l.zona && <span className="text-[length:var(--fs-2)] text-[color:var(--color-fg-muted)]">{l.zona}</span>}
+                <span className={f.texto}>
+                  <span className={f.titulo}>{l.nombre}</span>
+                  {l.zona && <span className={f.detalle}>{l.zona}</span>}
                 </span>
               </button>
             ))

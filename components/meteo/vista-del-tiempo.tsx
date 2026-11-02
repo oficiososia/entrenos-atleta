@@ -167,7 +167,7 @@ export function VistaDelTiempo({
           <Icon name="atras" className="size-5" aria-hidden />
           Hoy
         </Link>
-        <Link href={`/tiempo/comparar/${fecha}`} className={cn("pulsable", styles.boton)}>
+        <Link href={`/tiempo/comparar/${fecha}`} className={cn("pulsable vidrio-pastilla", styles.boton)}>
           <Columns3 className={styles.botonIcono} aria-hidden />
           Comparar
         </Link>
@@ -225,7 +225,7 @@ export function VistaDelTiempo({
             )}
 
             <section className={cn(TARJETA, styles.bloque)} aria-labelledby="tiempo-horas">
-              <h2 id="tiempo-horas" className={styles.bloqueTitulo}>
+              <h2 id="tiempo-horas" className={cn("rotulo", styles.bloqueTitulo)}>
                 {dia.fecha === vista.hoy ? "Próximas horas" : "Hora a hora"}
                 <span className={styles.bloqueLectura}>{dia.lectura}</span>
               </h2>
@@ -235,7 +235,7 @@ export function VistaDelTiempo({
 
             <div className={styles.rejilla}>
               <section className={cn(TARJETA, styles.bloque)} aria-labelledby="tiempo-dias">
-                <h2 id="tiempo-dias" className={styles.bloqueTitulo}>
+                <h2 id="tiempo-dias" className={cn("rotulo", styles.bloqueTitulo)}>
                   7 días
                 </h2>
                 <DiasDeLaSemana

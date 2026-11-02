@@ -114,7 +114,7 @@ export function SelectorDeSitios({
       {viendo.origen === "buscado" && hayHueco && !abierto && (
         <button
           type="button"
-          className={cn("pulsable", styles.boton, styles.guardarRapido)}
+          className={cn("pulsable vidrio-pastilla", styles.boton, styles.guardarRapido)}
           disabled={ocupado}
           onClick={alGuardar}
         >
@@ -124,7 +124,7 @@ export function SelectorDeSitios({
       )}
 
       {abierto && (
-        <div id={id} className={styles.panel} role="region" aria-label="Tus sitios">
+        <div id={id} className={cn("vidrio", styles.panel)} role="region" aria-label="Tus sitios">
           <ul className={styles.panelLista}>
             {dispositivo && (
               <li>

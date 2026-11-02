@@ -100,7 +100,7 @@ export function Comparador({
             <button
               key={f}
               type="button"
-              className={cn("pulsable", styles.pildora)}
+              className={cn("pulsable vidrio-pastilla", styles.pildora)}
               aria-pressed={f === fecha}
               aria-label={i === 0 ? `Hoy, ${e.larga}` : e.larga}
               onClick={() => elegirDia(f)}
@@ -119,7 +119,7 @@ export function Comparador({
               <button
                 key={s.clave}
                 type="button"
-                className={cn("pulsable", styles.pildora)}
+                className={cn("pulsable vidrio-pastilla", styles.pildora)}
                 aria-pressed={dentro}
                 disabled={!dentro && lleno}
                 onClick={() => alternar(s)}
@@ -133,7 +133,7 @@ export function Comparador({
             <button
               key={s.clave}
               type="button"
-              className={cn("pulsable", styles.pildora)}
+              className={cn("pulsable vidrio-pastilla", styles.pildora)}
               aria-pressed
               aria-label={`Quitar ${s.nombre} de la ruta`}
               onClick={() => alternar(s)}
@@ -145,7 +145,7 @@ export function Comparador({
           {!lleno && (
             <button
               type="button"
-              className={cn("pulsable", styles.pildora, styles.pildoraSuave)}
+              className={cn("pulsable vidrio-pastilla", styles.pildora, styles.pildoraSuave)}
               aria-expanded={buscar}
               onClick={() => setBuscar((b) => !b)}
             >
@@ -155,7 +155,7 @@ export function Comparador({
           )}
         </div>
         {buscar && !lleno && (
-          <div className={styles.compararBuscador}>
+          <div className={cn("vidrio", styles.compararBuscador)}>
             <BuscadorDeSitios
               placeholder="Añadir un municipio"
               alElegir={(l) => {

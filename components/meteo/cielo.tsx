@@ -12,10 +12,11 @@ import styles from "./cielo.module.css";
  * `cielo.module.css`. Va en lugar del `<Page>` de la ruta, como primer hijo
  * del área de desplazamiento del shell, para cubrirla de lado a lado.
  *
- * `TARJETA`: la tarjeta translúcida con desenfoque (sólida si el navegador no
- * lo soporta) que va encima del cielo. Sin hooks.
+ * `TARJETA`: la tarjeta que va encima del cielo: la pieza global `.vidrio` de
+ * Amanecer (`app/globals.css`: respaldo opaco, desenfoque donde se puede,
+ * radio y sombra) más las variables del texto de esta pantalla. Sin hooks.
  */
-export const TARJETA = styles.tarjeta;
+export const TARJETA = `vidrio ${styles.tarjeta}`;
 
 export function CieloDeFondo({ cielo, children }: { cielo: Cielo | null; children: ReactNode }) {
   const estado = cielo?.estado ?? "nubes";

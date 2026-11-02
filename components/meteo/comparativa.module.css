@@ -50,22 +50,17 @@
   width: 36px;
 }
 
+/* Pegada arriba, el mismo vidrio que la tabla: el material es la pieza global
+ * `.vidrio-pastilla` (del TSX: respaldo opaco y desenfoque donde se puede);
+ * aquí se le quitan la píldora y el borde, que en una celda sobran. */
 .esquinaVertical,
 .sitioArriba {
   position: sticky;
   top: 0;
   z-index: 1;
+  border: 0;
+  border-radius: 0;
   border-bottom: 1px solid var(--raya);
-  background: var(--vidrio-solido);
-}
-/* Pegada arriba, el mismo vidrio que la tabla (sólido solo sin desenfoque). */
-@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .esquinaVertical,
-  .sitioArriba {
-    background: var(--vidrio);
-    -webkit-backdrop-filter: var(--vidrio-desenfoque);
-    backdrop-filter: var(--vidrio-desenfoque);
-  }
 }
 
 .sitioArriba {

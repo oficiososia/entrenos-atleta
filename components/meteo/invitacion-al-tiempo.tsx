@@ -58,7 +58,7 @@ export function InvitacionAlTiempo() {
       detalle="Lluvia por horas y la mejor hora para salir"
       acciones={
         <>
-          <Button variant="brand" size="lg" onClick={usarMiUbicacion} loading={buscando || guardando}>
+          <Button variant="oro" size="lg" onClick={usarMiUbicacion} loading={buscando || guardando}>
             {!(buscando || guardando) && <LocateFixed className="size-4" aria-hidden />}
             Usar mi ubicación
           </Button>

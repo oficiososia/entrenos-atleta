@@ -10,9 +10,9 @@
  * píxel a píxel en pantalla con los siete días de un sitio seco y de uno
  * lluvioso y los 28 cielos forzados, en claro y en oscuro.
  *
- * LAS TARJETAS SON LAS DE AMANECER (`docs/marca/AMANECER.md`, tokens en
- * `app/globals.css`): `--vidrio*` y `--radius-tarjeta`, UN concepto, UN
- * sitio. El vidrio de Amanecer es claro en claro y oscuro en oscuro, así que
+ * LAS TARJETAS SON LAS DE AMANECER (`docs/marca/AMANECER.md`): la pieza
+ * global `.vidrio` de `app/globals.css`, UN concepto, UN sitio. El vidrio
+ * de Amanecer es claro en claro y oscuro en oscuro, así que
  * DENTRO de una tarjeta las variables del texto (`--tinta*`, `--lluvia`,
  * `--marca`, `--raya`, `--velo`) pasan a los tokens de Nexo de su misma
  * polaridad: tinta Noche sobre vidrio claro, papel sobre vidrio oscuro. Lo
@@ -62,17 +62,15 @@
   transition: opacity var(--dur-slow, 320ms) var(--ease-out, ease-out);
 }
 
-/* El oscuro del sistema (o el manual de Nexo): el mismo cielo, más apagado. */
+/* El oscuro de Nexo (`data-theme="dark"`): el mismo cielo, más apagado. Sigue
+ * al TEMA de la app, como el vidrio, y no al del sistema: la app es clara
+ * aunque el sistema esté en oscuro (`app/globals.css`), y un cielo apagado
+ * bajo tarjetas claras no casaba. */
 .fondo::after {
   content: "";
   position: absolute;
   inset: 0;
   background: transparent;
-}
-@media (prefers-color-scheme: dark) {
-  :global(:root:not([data-theme="light"])) .fondo::after {
-    background: rgb(0 0 0 / 0.22);
-  }
 }
 :global(:root[data-theme="dark"]) .fondo::after {
   background: rgb(0 0 0 / 0.22);
@@ -153,6 +151,10 @@
 
 /* ───────────────────────────── La tarjeta de vidrio de Amanecer (vale para todas) */
 
+/* El material (respaldo opaco, vidrio con desenfoque, borde, radio y sombra)
+ * es la pieza global `.vidrio` de `app/globals.css`: `TARJETA` (`cielo.tsx`)
+ * la lleva junto a esta clase. Aquí, solo lo propio de esta pantalla: las
+ * variables del texto con la polaridad del vidrio, que sigue al tema. */
 .tarjeta {
   /* El vidrio deja pasar algo de cielo (oscuro): los tonos secundarios se
    * acercan un poco a la tinta para seguir en AA (medido píxel a píxel). */
@@ -163,16 +165,6 @@
   --raya: color-mix(in srgb, var(--color-fg) 12%, transparent);
   --velo: color-mix(in srgb, var(--color-fg) 7%, transparent);
   color: var(--tinta);
-  border-radius: var(--radius-tarjeta);
-  border: 1px solid var(--vidrio-borde);
-  background: var(--vidrio-solido);
-}
-@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .tarjeta {
-    background: var(--vidrio);
-    -webkit-backdrop-filter: var(--vidrio-desenfoque);
-    backdrop-filter: var(--vidrio-desenfoque);
-  }
 }
 /* En oscuro el vidrio es oscuro: el latón claro se lee y el oscuro no. */
 :global(:root[data-theme="dark"]) .tarjeta {

@@ -8,8 +8,11 @@
  *
  * Sin `tabular-nums` (regla de la app). Las variables `--tinta*`, `--lluvia`,
  * `--marca`, `--raya` y `--velo` las define `.cielo` (sobre el cielo) y las
- * redefine `.tarjeta` (sobre el vidrio de Amanecer); los botones, las
- * píldoras y la lista de sitios usan el mismo vidrio (`--vidrio*`).
+ * redefine `.tarjeta` (sobre el vidrio de Amanecer). El material es el de las
+ * piezas globales de `app/globals.css`, UN concepto, UN sitio: `.vidrio` en el
+ * panel de sitios y en el buscador de «Comparar», `.vidrio-pastilla` en los
+ * botones y las píldoras (las pone el TSX), y `.rotulo` en los títulos de las
+ * tarjetas y de las fichas. Aquí, solo la forma de cada pieza.
  */
 
 /* ───────────────────────────── La barra de arriba */
@@ -35,31 +38,19 @@
   text-decoration: none;
 }
 
+/* La píldora de vidrio (`.vidrio-pastilla`, del TSX): aquí su forma. */
 .boton {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 6px;
   min-height: 36px;
   padding: 0 14px;
-  border-radius: 999px;
-  border: 1px solid var(--vidrio-borde);
-  background: var(--vidrio-solido);
   font-size: var(--fs-3);
   font-weight: 600;
-  color: var(--color-fg);
   text-decoration: none;
 }
-@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .boton {
-    background: var(--vidrio);
-    -webkit-backdrop-filter: var(--vidrio-desenfoque);
-    backdrop-filter: var(--vidrio-desenfoque);
-  }
-}
 /* Un margen invisible hasta los 44 px de toque sin agrandar la píldora. */
-.boton {
-  position: relative;
-}
 .boton::after {
   content: "";
   position: absolute;
@@ -176,29 +167,18 @@
 
 /* ───────────────────────────── La lista de sitios (se despliega bajo el nombre) */
 
-/* El vidrio de Amanecer con los tokens de Nexo de su polaridad: el buscador encaja sin tocarlo. */
+/* La tarjeta de vidrio (`.vidrio`, del TSX) con los tokens de Nexo de su
+ * polaridad: el buscador encaja sin tocarlo. Aquí, su sitio y su forma. */
 .panel {
   position: relative;
   z-index: 2;
   width: min(100%, 420px);
   margin: 10px auto 4px;
   padding: 8px;
-  border-radius: var(--radius-tarjeta);
-  border: 1px solid var(--vidrio-borde);
-  background: var(--vidrio-solido);
-  color: var(--color-fg);
   text-align: left;
-  box-shadow: 0 18px 50px rgb(0 0 0 / 0.35);
   display: flex;
   flex-direction: column;
   gap: 8px;
-}
-@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .panel {
-    background: var(--vidrio);
-    -webkit-backdrop-filter: var(--vidrio-desenfoque);
-    backdrop-filter: var(--vidrio-desenfoque);
-  }
 }
 @media (prefers-reduced-motion: no-preference) {
   .panel {
@@ -334,13 +314,9 @@ a.panelFila:hover {
   margin: 0 16px 8px;
   padding-bottom: 8px;
   border-bottom: 1px solid var(--raya);
-  font-size: var(--fs-3);
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  color: var(--tinta-2);
 }
 
+/* Dentro del `.rotulo`: la lectura del día va en frase, no en rótulo. */
 .bloqueLectura {
   font-size: var(--fs-4);
   font-weight: 500;
@@ -640,11 +616,6 @@ a.panelFila:hover {
   align-items: center;
   gap: 6px;
   margin: 0 0 4px;
-  font-size: var(--fs-3);
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  color: var(--tinta-2);
 }
 
 .detalleMatiz {
@@ -865,27 +836,17 @@ a.panelFila:hover {
   padding: 0 11px;
 }
 
+/* La píldora de vidrio (`.vidrio-pastilla`, del TSX): aquí su forma. */
 .pildora {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   min-height: 40px;
   padding: 0 14px;
-  border-radius: 999px;
-  border: 1px solid var(--vidrio-borde);
-  background: var(--vidrio-solido);
   font: inherit;
   font-size: var(--fs-4);
   font-weight: 600;
-  color: var(--color-fg);
   cursor: pointer;
-}
-@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .pildora {
-    background: var(--vidrio);
-    -webkit-backdrop-filter: var(--vidrio-desenfoque);
-    backdrop-filter: var(--vidrio-desenfoque);
-  }
 }
 /* La elegida, en tinta llena (Noche en claro, papel en oscuro). */
 .pildora[aria-pressed="true"] {
@@ -911,14 +872,11 @@ a.panelFila:hover {
   flex: none;
 }
 
+/* En la tarjeta de vidrio (`.vidrio`, del TSX). */
 .compararBuscador {
   width: min(100%, 420px);
   margin-inline: auto;
   padding: 10px;
-  border-radius: var(--radius-tarjeta);
-  border: 1px solid var(--vidrio-borde);
-  background: var(--vidrio-solido);
-  color: var(--color-fg);
 }
 
 .compararAviso {

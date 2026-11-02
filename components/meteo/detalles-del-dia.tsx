@@ -24,7 +24,7 @@ export function DetallesDelDia({ dia, esHoy }: { dia: DiaDeLaVista; esHoy: boole
     <div className={styles.detalles}>
       {v && (
         <section className={cn(TARJETA, styles.detalle)} aria-labelledby="detalle-viento">
-          <h2 id="detalle-viento" className={styles.detalleTitulo}>
+          <h2 id="detalle-viento" className={cn("rotulo", styles.detalleTitulo)}>
             <Wind className={styles.detalleIcono} aria-hidden />
             {v.deAhora ? "Viento" : "Viento máx."}
           </h2>
@@ -63,7 +63,7 @@ export function DetallesDelDia({ dia, esHoy }: { dia: DiaDeLaVista; esHoy: boole
       )}
 
       <section className={cn(TARJETA, styles.detalle)} aria-labelledby="detalle-lluvia">
-        <h2 id="detalle-lluvia" className={styles.detalleTitulo}>
+        <h2 id="detalle-lluvia" className={cn("rotulo", styles.detalleTitulo)}>
           <Umbrella className={styles.detalleIcono} aria-hidden />
           Lluvia
         </h2>
@@ -77,7 +77,7 @@ export function DetallesDelDia({ dia, esHoy }: { dia: DiaDeLaVista; esHoy: boole
 
       {dia.luz && (
         <section className={cn(TARJETA, styles.detalle)} aria-labelledby="detalle-sol">
-          <h2 id="detalle-sol" className={styles.detalleTitulo}>
+          <h2 id="detalle-sol" className={cn("rotulo", styles.detalleTitulo)}>
             <Sun className={styles.detalleIcono} aria-hidden />
             Sol
           </h2>
@@ -91,7 +91,7 @@ export function DetallesDelDia({ dia, esHoy }: { dia: DiaDeLaVista; esHoy: boole
 
       {dia.calor && (
         <section className={cn(TARJETA, styles.detalle)} data-calor aria-labelledby="detalle-calor">
-          <h2 id="detalle-calor" className={styles.detalleTitulo}>
+          <h2 id="detalle-calor" className={cn("rotulo", styles.detalleTitulo)}>
             <Thermometer className={styles.detalleIcono} aria-hidden />
             Sensación
           </h2>

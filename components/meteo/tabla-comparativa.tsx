@@ -50,11 +50,11 @@ export function TablaComparativa({ c, titulo }: { c: Comparativa; titulo: string
           </colgroup>
           <thead>
             <tr>
-              <th scope="col" className={styles.esquinaVertical}>
+              <th scope="col" className={`vidrio-pastilla ${styles.esquinaVertical}`}>
                 <span className="sr-only">Hora</span>
               </th>
               {c.filas.map((f) => (
-                <th key={f.nombre} scope="col" className={styles.sitioArriba}>
+                <th key={f.nombre} scope="col" className={`vidrio-pastilla ${styles.sitioArriba}`}>
                   <span className={styles.sitioNombre}>{f.nombre}</span>
                   <span className={styles.sitioCorto} data-tipo={f.corto.tipo} aria-hidden>
                     {f.corto.texto}
