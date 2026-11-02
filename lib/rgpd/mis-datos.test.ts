@@ -4,7 +4,6 @@ import {
   CAMPOS_SECRETOS,
   FILAS_POR_PAGINA,
   SECCIONES_DE_MIS_DATOS,
-  SECCIONES_PENDIENTES,
   componerMisDatos,
   nombreDelFichero,
   sinSecretos,
@@ -105,24 +104,22 @@ describe("qué entra en «mis datos»", () => {
     expect(doc.incompletos).toEqual([
       { seccion: "lesiones", tabla: "athlete_injuries", motivo: "No se ha podido leer (42501)." },
       { seccion: "umbrales", tabla: "athlete_thresholds", motivo: `Puede haber más de ${FILAS_POR_PAGINA} filas; salen las primeras.` },
-      ...SECCIONES_PENDIENTES,
       { seccion: "consentimientos", tabla: "altas_pendientes", motivo: "No se ha podido leer (PGRST202)." },
     ]);
     const sinLeer = componerMisDatos(entrada({ lecturas: {} }));
-    expect(sinLeer.incompletos).toHaveLength(SECCIONES_DE_MIS_DATOS.length + SECCIONES_PENDIENTES.length);
+    expect(sinLeer.incompletos).toHaveLength(SECCIONES_DE_MIS_DATOS.length);
   });
 
-  it("la sección social del grupo: ajustes, historial de consentimientos e insignias, de todas sus fichas", () => {
+  it("la sección social del grupo: ajustes, historial de consentimientos, insignias, aplausos dados y comentarios escritos, de todas sus fichas", () => {
     const por = (t: string) => SECCIONES_DE_MIS_DATOS.find((s) => s.tabla === t);
     // Ajustes e insignias por RPC sin argumentos (auth.uid() = todas sus fichas).
     expect(por("grupo_social_ajustes")).toMatchObject({ rpc: "grupo_mis_ajustes", rpcArgs: "propias" });
     expect(por("grupo_insignias")).toMatchObject({ rpc: "grupo_insignias_de", rpcArgs: "propias" });
     // El historial por su policy, contra todas sus fichas.
     expect(por("grupo_consentimientos_historial")).toMatchObject({ filtro: "athlete_ids", orden: "id" });
-    // Nada de lo de otros: aplausos y comentarios no se leen directamente.
-    const tablas = SECCIONES_DE_MIS_DATOS.map((s) => s.tabla);
-    expect(tablas).not.toContain("grupo_aplausos");
-    expect(tablas).not.toContain("grupo_comentarios");
+    // Aplausos y comentarios sin lectura directa: solo por sus RPC (solo lo propio).
+    expect(por("grupo_aplausos")).toMatchObject({ rpc: "grupo_mis_aplausos", rpcArgs: "propias", filtro: null });
+    expect(por("grupo_comentarios")).toMatchObject({ rpc: "grupo_mis_comentarios", rpcArgs: "propias", filtro: null });
 
     const doc = componerMisDatos(
       entrada({
@@ -131,6 +128,10 @@ describe("qué entra en «mis datos»", () => {
           grupo_ajustes: { filas: [{ athlete_id: "a1", group_nombre: "Club", comparte_entrenos: true }] },
           grupo_consentimientos_historial: { filas: [{ id: "h1", athlete_id: "a1", en_rankings: true }] },
           grupo_insignias: { filas: [{ id: "i1", athlete_id: "a1", clave: "racha_4", periodo: "2026-W45" }] },
+          grupo_aplausos_dados: { filas: [{ item_tipo: "sesion", item_id: "x1", dueno_athlete_id: "a2", group_id: "g1" }] },
+          grupo_comentarios_escritos: {
+            filas: [{ id: "c1", item_tipo: "sesion", item_id: "x1", group_id: "g1", cuerpo: "", borrado_en: "2026-11-01T10:00:00Z" }],
+          },
         },
       }),
     );
@@ -140,15 +141,27 @@ describe("qué entra en «mis datos»", () => {
     });
     expect(doc.secciones.grupo_consentimientos_historial.filas).toHaveLength(1);
     expect(doc.secciones.grupo_insignias.filas[0]).toMatchObject({ clave: "racha_4" });
+    expect(doc.secciones.grupo_aplausos_dados.tabla).toBe("grupo_aplausos");
+    expect(doc.secciones.grupo_aplausos_dados.filas).toHaveLength(1);
+    expect(doc.secciones.grupo_comentarios_escritos.filas[0]).toMatchObject({ id: "c1", cuerpo: "" });
   });
 
-  it("aplausos dados y comentarios escritos aún no se pueden leer: salen en `incompletos`, no como vacío", () => {
-    const doc = componerMisDatos(entrada());
-    expect(SECCIONES_PENDIENTES.map((p) => p.tabla)).toEqual(["grupo_aplausos", "grupo_comentarios"]);
-    for (const p of SECCIONES_PENDIENTES) {
-      expect(doc.incompletos).toContainEqual(p);
-      expect(doc.secciones[p.seccion]).toBeUndefined();
-    }
+  it("si fallan las RPC de aplausos o comentarios, va a `incompletos`, nunca como vacío", () => {
+    const doc = componerMisDatos(
+      entrada({
+        lecturas: {
+          ...todasVacias(),
+          grupo_aplausos_dados: { error: "No se ha podido leer (PGRST202)." },
+          grupo_comentarios_escritos: { error: "No se ha podido leer (42883)." },
+        },
+      }),
+    );
+    expect(doc.secciones.grupo_aplausos_dados).toBeUndefined();
+    expect(doc.secciones.grupo_comentarios_escritos).toBeUndefined();
+    expect(doc.incompletos).toEqual([
+      { seccion: "grupo_aplausos_dados", tabla: "grupo_aplausos", motivo: "No se ha podido leer (PGRST202)." },
+      { seccion: "grupo_comentarios_escritos", tabla: "grupo_comentarios", motivo: "No se ha podido leer (42883)." },
+    ]);
   });
 
   it("formato y nombre del fichero (día de Madrid)", () => {

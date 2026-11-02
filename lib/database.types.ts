@@ -5874,6 +5874,28 @@ export type Database = {
           group_nombre: string
         }[]
       }
+      grupo_mis_aplausos: {
+        Args: never
+        Returns: {
+          creado_en: string
+          dueno_athlete_id: string
+          group_id: string
+          item_id: string
+          item_tipo: string
+        }[]
+      }
+      grupo_mis_comentarios: {
+        Args: never
+        Returns: {
+          borrado_en: string
+          creado_en: string
+          cuerpo: string
+          group_id: string
+          id: string
+          item_id: string
+          item_tipo: string
+        }[]
+      }
       grupo_mis_estadisticas_para_insignias: {
         Args: { p_hasta?: string; p_semanas?: number }
         Returns: {

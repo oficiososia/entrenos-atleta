@@ -16,8 +16,8 @@
  *   · Los adjuntos del chat salen como su RUTA en el almacén privado
  *     (`attachment_path`), no como el fichero.
  *   · La sección social del grupo sale SOLO con lo suyo (todas sus fichas): sus
- *     ajustes, el historial de sus consentimientos y sus insignias. Los aplausos
- *     que dio y los comentarios que escribió aún no (ver `SECCIONES_PENDIENTES`).
+ *     ajustes, el historial de sus consentimientos, sus insignias, los aplausos
+ *     que dio y los comentarios que escribió (nada de lo que recibió de otros).
  */
 
 /** La versión del formato del fichero (cambia si cambia su forma). */
@@ -111,40 +111,25 @@ export const SECCIONES_DE_MIS_DATOS: readonly SeccionDeMisDatos[] = [
     rpc: "grupo_insignias_de",
     rpcArgs: "propias",
   },
-];
-
-/**
- * Lo del grupo que el atleta TIENE derecho a ver y todavía no puede leerse: sus
- * tablas no tienen lectura directa para él y no hay RPC que devuelva solo lo
- * suyo. No se calla: sale en `incompletos` con su motivo. Se quita de aquí
- * cuando exista la RPC (y entra en `SECCIONES_DE_MIS_DATOS` con
- * `rpcArgs: "propias"`).
- *
- * RPC que haría falta (security definer, `set search_path = pg_catalog, public`,
- * `grant execute … to authenticated`, filtrando por `auth.uid()`; nada de lo
- * que recibió de otros):
- *   · `public.grupo_mis_aplausos() returns table (item_tipo text, item_id text,
- *     dueno_athlete_id uuid, group_id uuid, creado_en timestamptz)` — los
- *     aplausos con `autor_athlete_id` en sus fichas.
- *   · `public.grupo_mis_comentarios() returns table (id uuid, item_tipo text,
- *     item_id text, group_id uuid, cuerpo text, creado_en timestamptz,
- *     borrado_en timestamptz)` — los comentarios con `autor_user_id =
- *     auth.uid()`.
- */
-export const SECCIONES_PENDIENTES: readonly Incompleto[] = [
+  // Los aplausos que dio y los comentarios que escribió: sus tablas no tienen
+  // lectura directa, así que van por RPC (migración 20261102200000 de
+  // entrenos-online), que filtra por auth.uid(). Los borrados salen con el
+  // texto vacío, que es lo único que se guarda de ellos.
   {
-    seccion: "grupo_aplausos_dados",
+    clave: "grupo_aplausos_dados",
     tabla: "grupo_aplausos",
-    motivo:
-      "Los aplausos que diste en tu grupo todavía no salen en esta descarga; pídelos a la dirección " +
-      "de contacto de la política de privacidad.",
+    filtro: null,
+    orden: null,
+    rpc: "grupo_mis_aplausos",
+    rpcArgs: "propias",
   },
   {
-    seccion: "grupo_comentarios_escritos",
+    clave: "grupo_comentarios_escritos",
     tabla: "grupo_comentarios",
-    motivo:
-      "Los comentarios que escribiste en tu grupo todavía no salen en esta descarga; pídelos a la dirección " +
-      "de contacto de la política de privacidad.",
+    filtro: null,
+    orden: null,
+    rpc: "grupo_mis_comentarios",
+    rpcArgs: "propias",
   },
 ];
 
@@ -217,8 +202,6 @@ export function componerMisDatos(e: EntradaDeMisDatos): MisDatos {
     }
     secciones[s.clave] = { tabla: s.tabla, filas: l.filas.map(sinSecretos) };
   }
-
-  incompletos.push(...SECCIONES_PENDIENTES);
 
   let consentimientos: Fila[] = [];
   if ("error" in e.consentimientos) {
