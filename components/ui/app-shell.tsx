@@ -8,6 +8,7 @@ import {
   type ComponenteIcono,
 } from "@/components/ui/icon";
 
+import { NexoSimbolo } from "@/components/brand/nexo-logo";
 import { cn } from "@/lib/utils";
 
 import styles from "./shell.module.css";
@@ -42,6 +43,8 @@ export interface ShellTab {
   id: string;
   label: string;
   icon: ComponenteIcono;
+  /** La pestaña principal: botón redondo que sobresale de la barra (`.tabCentral`). */
+  central?: boolean;
 }
 
 /** Lo que el shell entrega a `renderTab` para que pinte la pestaña. */
@@ -163,13 +166,32 @@ export function AppShell({
       {/* Barra de pestañas de Nexo (`docs/marca/HANDOFF.md`): icono 24 +
           etiqueta 11 px; la activa en tinta, peso 600 y trazo 2; las demás en
           fg-subtle, 500 y 1.75. Sin pastillas, sin color y sin la rayita de
-          arriba que marcaba la activa hasta el 28-oct (no está en el handoff). */}
+          arriba que marcaba la activa hasta el 28-oct (no está en el handoff).
+          La `central` (Hoy, Amanecer 2-nov-2026) es la excepción: su icono va
+          dentro de un botón redondo de 64 px que sobresale por arriba, con la
+          etiqueta debajo, a la altura de las demás. */}
       <nav className={styles.tabs} style={ANCLA_PESTANAS} aria-label="Navegación principal">
         {tabs.map((t) => {
           const IconoTab = t.icon;
           const on = t.id === activeTab;
-          const className = cn(styles.tab, on && styles.tabOn, on && t.id === recienElegida && styles.tabSalta);
-          const content = (
+          // La central no salta al elegirla: su señal es el aro (`.tabBoton::after`).
+          const className = cn(
+            styles.tab,
+            t.central && styles.tabCentral,
+            on && styles.tabOn,
+            on && !t.central && t.id === recienElegida && styles.tabSalta,
+          );
+          const content = t.central ? (
+            <>
+              {/* La N de Nexo, no el icono de la pestaña: Hoy ES la marca. En
+                  latón (tono `brass`) cuando estás en Hoy; si no, en contraste
+                  con el relleno `--color-fg`. */}
+              <span className={styles.tabBoton} aria-hidden>
+                <NexoSimbolo size={30} tone={on ? "brass" : "invertido"} etiqueta="" className={styles.tabBotonIcono} />
+              </span>
+              <span>{t.label}</span>
+            </>
+          ) : (
             <>
               {/* Activa a 2, inactiva al 1.75 de la marca: solo cambia el grosor. */}
               <IconoTab

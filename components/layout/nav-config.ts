@@ -61,15 +61,22 @@ export interface NavItem {
    * es la segunda vista de la misma pestaña.
    */
   tambien?: string[];
+  /**
+   * La pestaña PRINCIPAL de la barra del móvil: va en el centro, como el botón
+   * redondo que sobresale (Amanecer, 2-nov-2026). Solo la lleva «Hoy». La
+   * barra lateral de escritorio no la mira: allí manda el orden de la lista.
+   */
+  central?: boolean;
 }
 
 /**
  * Grupo PRINCIPAL — lo que el atleta abre a diario.
  *
- * Estas cuatro entradas, en este orden, son TAMBIÉN las cuatro primeras
- * pestañas del móvil (ver `SHELL_TABS` más abajo); la quinta es Ajustes. El
- * orden es el del handoff de Nexo (`docs/marca/HANDOFF.md`, «Barra de
- * pestañas»): Hoy, Calendario, Grupo, Analítica, Ajustes.
+ * Estas cuatro entradas, más Ajustes, son TAMBIÉN las cinco pestañas del
+ * móvil (ver `NAV_PESTANAS` más abajo). En este orden van en la barra lateral:
+ * Hoy, Calendario, Grupo, Analítica. En el móvil, desde Amanecer (2-nov-2026,
+ * «quiero el hoy en el centro más grande en la parte de abajo»), Hoy pasa al
+ * centro por su marca `central`: Calendario, Grupo, Hoy, Analítica, Ajustes.
  *
  * «Grupo» era «Coach» hasta el 1-nov-2026 (decisión del dueño: «la sección de
  * chat la cambiamos por esto, que es una sección más social»). Abre `/grupo`,
@@ -83,7 +90,7 @@ export interface NavItem {
  * apunta unas pocas veces por temporada, no a diario. Se llega desde Ajustes.
  */
 export const NAV_PRINCIPAL: NavItem[] = [
-  { id: "hoy", href: "/", label: "Hoy", icon: iconoNexo("hoy") },
+  { id: "hoy", href: "/", label: "Hoy", icon: iconoNexo("hoy"), central: true },
   { id: "calendario", href: "/calendario", label: "Calendario", icon: iconoNexo("calendario") },
   { id: "grupo", href: "/grupo", label: "Grupo", icon: iconoNexo("grupo"), tambien: ["/coach"] },
   { id: "analitica", href: "/analitica", label: "Analítica", icon: iconoNexo("analitica") },
@@ -123,8 +130,23 @@ export const NAV_MAS: NavItem[] = [
   { id: "donde-entrenar", href: "/donde-entrenar", label: "Dónde entrenar", icon: MapPin },
 ];
 
-/** Las cinco entradas de la barra del móvil: el grupo principal + Ajustes. */
-export const NAV_PESTANAS: NavItem[] = [...NAV_PRINCIPAL, NAV_AJUSTES];
+/**
+ * Pone la entrada `central` en medio y deja las demás en su orden. No hay una
+ * segunda lista con el orden del móvil escrito a mano: lo decide la marca.
+ */
+function conLaCentralEnMedio(items: NavItem[]): NavItem[] {
+  const central = items.find((item) => item.central);
+  if (!central) return items;
+  const resto = items.filter((item) => item !== central);
+  const mitad = Math.floor(resto.length / 2);
+  return [...resto.slice(0, mitad), central, ...resto.slice(mitad)];
+}
+
+/**
+ * Las cinco entradas de la barra del móvil: el grupo principal + Ajustes, con
+ * Hoy en el centro (Calendario · Grupo · Hoy · Analítica · Ajustes).
+ */
+export const NAV_PESTANAS: NavItem[] = conLaCentralEnMedio([...NAV_PRINCIPAL, NAV_AJUSTES]);
 
 /** Los identificadores de las cinco pestañas del móvil. */
 export type ShellTabId = (typeof NAV_PESTANAS)[number]["id"];
@@ -133,11 +155,11 @@ export type ShellTabId = (typeof NAV_PESTANAS)[number]["id"];
  * Barra de 5 pestañas del móvil, DERIVADA de `NAV_PESTANAS`.
  *
  * `ShellTab` es un tipo del shell, que a propósito no sabe nada de rutas: solo
- * quiere `id`, `label` e `icon`. El `href` se lo pone quien monta el shell
+ * quiere `id`, `label`, `icon` y si es la `central`. El `href` se lo pone quien monta el shell
  * (`app-shell-wrapper.tsx`), buscando por `id` en `NAV_PESTANAS`.
  */
 export const SHELL_TABS: ShellTab[] = NAV_PESTANAS.map(
-  ({ id, label, icon }) => ({ id, label, icon }),
+  ({ id, label, icon, central }) => ({ id, label, icon, central }),
 );
 
 /**

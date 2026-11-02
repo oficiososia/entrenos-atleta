@@ -27,7 +27,15 @@ import { useId, type CSSProperties } from "react";
  * Tonos del handoff (prop `tone`). `auto` no está en la tabla: es `dark` en tema claro y
  * `light` en oscuro, para las superficies que siguen el tema de la app.
  */
-export type NexoTone = "auto" | "cielo" | "dark" | "light" | "brass" | "monoDark" | "monoLight";
+export type NexoTone =
+  | "auto"
+  | "cielo"
+  | "invertido"
+  | "dark"
+  | "light"
+  | "brass"
+  | "monoDark"
+  | "monoLight";
 
 const NOCHE = "#121A26";
 const PAPEL = "#F7F5F0";
@@ -40,6 +48,9 @@ const TONOS: Record<NexoTone, { tinta: string; diagonal: string }> = {
   // latón se perdía en él, así que en claro va como `brass` (Papel) y en
   // oscuro, sobre Noche, como `auto`.
   cielo: { tinta: `light-dark(${NOCHE}, ${PAPEL})`, diagonal: `light-dark(${PAPEL}, var(--color-laton))` },
+  // Sobre un relleno `--color-fg` (el botón de Hoy de la barra): el contrario
+  // de `auto`, Papel sobre Noche en claro y Noche sobre Papel en oscuro.
+  invertido: { tinta: `light-dark(${PAPEL}, ${NOCHE})`, diagonal: "var(--color-laton)" },
   dark: { tinta: NOCHE, diagonal: "#B08A4A" },
   light: { tinta: PAPEL, diagonal: "#C9A468" },
   brass: { tinta: NOCHE, diagonal: PAPEL },

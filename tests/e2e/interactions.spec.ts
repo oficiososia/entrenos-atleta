@@ -85,9 +85,11 @@ test.describe("interactions — verificaciones en pantalla", () => {
   /**
    * La barra inferior (AppShell) tiene exactamente 5 pestañas y cada una navega.
    *
-   * El AppShell usa SHELL_TABS (5 pestañas: Hoy, Calendario, Grupo —«Coach»
-   * hasta el 1-nov-2026—, Analítica y Ajustes — desde el 28-oct Perfil y Ajustes son una sola pantalla y su
-   * pestaña lleva el icono de ajustes). Las pestañas son enlaces `<Link>`.
+   * El AppShell usa SHELL_TABS (5 pestañas: Calendario, Grupo —«Coach»
+   * hasta el 1-nov-2026—, Hoy —en el centro desde el 2-nov-2026—, Analítica y
+   * Ajustes — desde el 28-oct Perfil y Ajustes son una sola pantalla y su
+   * pestaña lleva el icono de ajustes). Las pestañas son enlaces `<Link>`; se
+   * buscan por nombre, así que el orden no importa aquí.
    * Comprobamos:
    *  1. Que hay exactamente 5 elementos en la barra.
    *  2. Que clickar cada uno cambia la URL a la ruta correcta.

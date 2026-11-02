@@ -436,10 +436,10 @@
   --touch: 44px;
 
   /* Dónde se posan los avisos (sonner, `components/ui/avisos.tsx`): por
-   * encima de la barra de pestañas del móvil (≈56px más la zona segura) y con
-   * aire. De 1024 para arriba no hay barra y baja a 24 (ver «AVISOS» más
+   * encima de la barra de pestañas del móvil (≈56px más la zona segura) y del
+   * botón de Hoy, que sobresale 30px por arriba (Amanecer, 2-nov), con aire. De 1024 para arriba no hay barra y baja a 24 (ver «AVISOS» más
    * abajo). */
-  --avisos-abajo: calc(env(safe-area-inset-bottom, 0px) + 76px);
+  --avisos-abajo: calc(env(safe-area-inset-bottom, 0px) + 100px);
 
   /* ---------------------------------------------------------------------
    * MOVIMIENTO — la ÚNICA fuente de duraciones, curvas y distancias
