@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
+import { Cielo } from "@/components/layout/cielo";
+import { EntradaEscalonada } from "@/components/layout/entrada-escalonada";
 import { Page } from "@/components/layout/layouts";
 import { Pantalla } from "@/components/layout/transiciones";
 import { LecturaFallida } from "@/components/ui/lectura-fallida";
@@ -10,7 +12,9 @@ import {
   BotonAjustesDelGrupo,
   InvitacionACompartir,
 } from "@/components/grupo-social/ajustes-del-grupo";
-import { Feed } from "@/components/grupo-social/feed";
+import { CabeceraDelGrupo } from "@/components/grupo-social/cabecera";
+import { HojasDelGrupo } from "@/components/grupo-social/hojas-del-grupo";
+import { BloqueDelFeed, Feed } from "@/components/grupo-social/feed";
 import { MetaComun } from "@/components/grupo-social/meta-comun";
 import { Rankings } from "@/components/grupo-social/rankings";
 import { SelectorDeVista } from "@/components/grupo-social/selector-de-vista";
@@ -39,9 +43,11 @@ export const metadata: Metadata = { title: "Grupo" };
  * `entrenos-online/docs/specs/grupo-social/PLAN.md`). La pestaña «Grupo» de la
  * barra abre aquí; arriba, el selector Grupo · Entrenador (`/coach`, el chat).
  *
- * De arriba abajo: consentimiento (hoja), tablón del entrenador, meta común,
- * rankings de la semana, feed y mis insignias. Cada pieza se lee por su RPC
- * (`lib/grupo-social/lecturas.ts`) y se pinta según su `Lectura`: «no
+ * De arriba abajo, con Amanecer (2-nov-2026): el cielo con «Tu grupo», el
+ * selector, el tablón del entrenador, la meta común, los rankings de la
+ * semana, el feed y mis insignias, cada uno en su vidrio; el consentimiento,
+ * en una hoja. Cada pieza se lee por su RPC (`lib/grupo-social/lecturas.ts`)
+ * y se pinta según su `Lectura`: «no
  * compartes» es una invitación, un fallo es un fallo — nunca «no hay datos».
  *
  * Sin grupo (o con la migración del grupo aún sin aplicar en la base) no hay
@@ -63,14 +69,17 @@ export default async function GrupoPage({
   if (grupo.estado === "fallo") {
     return (
       <Pantalla>
-        <Page>
-          <div className={styles.columna}>
-            <LecturaFallida titulo="No se pudo cargar tu grupo" />
-            <Link href="/coach" className={styles.enlace}>
-              Ir al chat con tu entrenador
-            </Link>
-          </div>
-        </Page>
+        <Cielo>
+          <Page>
+            <div className={styles.columna}>
+              <CabeceraDelGrupo />
+              <LecturaFallida titulo="No se pudo cargar tu grupo" />
+              <Link href="/coach" className={styles.enlace}>
+                Ir al chat con tu entrenador
+              </Link>
+            </div>
+          </Page>
+        </Cielo>
       </Pantalla>
     );
   }
@@ -100,83 +109,83 @@ export default async function GrupoPage({
       nombreDelGrupo={a.group_nombre}
       abrirAlEntrar={pideAjustes === "1" || hayQuePedirConsentimiento(a)}
     >
-      {/* UN solo hijo para la rejilla del shell (`.scroll`): con dos, el selector
-          caería en la fila que se estira. El selector va FUERA de <Pantalla>: al
-          pasar a /coach no se funde, solo se desliza su pastilla. */}
-      <div>
-        <SelectorDeVista vista="grupo" />
-        <Pantalla>
-          <Page>
-            <div className={styles.columna}>
-              <header className={styles.cabecera}>
-                <div>
-                  <h1 className={styles.titulo}>{a.group_nombre ?? "Tu grupo"}</h1>
-                  <p className={styles.subtitulo}>
-                    {a.es_menor
+      {/* UN solo hijo para la rejilla del shell (`.scroll`): el lienzo del cielo
+          (las hojas, fuera de él, solo se montan abiertas: `hojas-del-grupo.tsx`).
+          El selector va FUERA de <Pantalla>: al pasar a /coach no se funde, solo
+          se desliza su pastilla (el chat lo pinta en su ranura `arriba`). */}
+      <HojasDelGrupo>
+        <Cielo>
+          <SelectorDeVista vista="grupo" />
+          <Pantalla entrada="escalonada">
+            <Page>
+              <EntradaEscalonada className={styles.columna}>
+                <CabeceraDelGrupo
+                  nombre={a.group_nombre}
+                  estado={
+                    a.es_menor
                       ? "Lees el tablón y la meta del grupo."
                       : comparteAlgo(a)
-                        ? "Compartes con tu grupo. Lo cambias cuando quieras."
-                        : "No compartes nada con tu grupo."}
-                  </p>
-                </div>
-                <BotonAjustesDelGrupo />
-              </header>
+                        ? "Compartes con tu grupo."
+                        : "No compartes nada con tu grupo."
+                  }
+                  accion={<BotonAjustesDelGrupo />}
+                />
 
-              {tablon.estado === "ok" ? (
-                <Tablon entradas={tablon.datos} />
-              ) : (
-                <LecturaFallida titulo="No se pudo cargar el tablón de tu entrenador" />
-              )}
+                {tablon.estado === "ok" ? (
+                  <Tablon entradas={tablon.datos} />
+                ) : (
+                  <LecturaFallida titulo="No se pudo cargar el tablón de tu entrenador" />
+                )}
 
-              {meta.estado === "ok" ? (
-                meta.datos ? <MetaComun meta={meta.datos} /> : null
-              ) : (
-                <LecturaFallida titulo="No se pudo cargar la meta del grupo" />
-              )}
+                {meta.estado === "ok" ? (
+                  meta.datos ? (
+                    <MetaComun meta={meta.datos} />
+                  ) : null
+                ) : (
+                  <LecturaFallida titulo="No se pudo cargar la meta del grupo" />
+                )}
 
-              {rankings.estado === "ok" ? (
-                <Rankings filas={rankings.datos} />
-              ) : rankings.estado === "fallo" ? (
-                <LecturaFallida titulo="No se pudieron cargar los rankings" />
-              ) : (
-                <section className={styles.seccion} aria-labelledby="grupo-rankings">
-                  <h2 id="grupo-rankings" className={styles.rotulo}>
-                    Rankings de la semana
-                  </h2>
-                  <InvitacionACompartir
-                    titulo="Los rankings son para quien aparece en ellos"
-                    texto="Constancia, racha, mejora, el que más anima y horas. Para verlos, actívalo: tú también apareces."
-                    esMenor={rankings.estado === "menor"}
-                  />
-                </section>
-              )}
+                {rankings.estado === "ok" ? (
+                  <Rankings filas={rankings.datos} />
+                ) : rankings.estado === "fallo" ? (
+                  <LecturaFallida titulo="No se pudieron cargar los rankings" />
+                ) : (
+                  <section className="vidrio relleno-tarjeta" aria-labelledby="grupo-rankings">
+                    <h2 id="grupo-rankings" className="rotulo">
+                      Rankings de la semana
+                    </h2>
+                    <InvitacionACompartir
+                      titulo="Los rankings son para quien aparece en ellos"
+                      texto="Constancia, racha, mejora, el que más anima y horas. Para verlos, actívalo: tú también apareces."
+                      esMenor={rankings.estado === "menor"}
+                    />
+                  </section>
+                )}
 
-              <section className={styles.seccion} aria-labelledby="grupo-feed">
-                <h2 id="grupo-feed" className={styles.rotulo}>
-                  Lo último del grupo
-                </h2>
                 {feed.estado === "ok" ? (
                   <Feed inicial={feed.datos} hoy={hoy} pagina={PAGINA_DEL_FEED} />
                 ) : feed.estado === "fallo" ? (
                   <LecturaFallida titulo="No se pudieron cargar los entrenos del grupo" />
                 ) : (
-                  <InvitacionACompartir
-                    titulo="Quien comparte, ve"
-                    texto="Para ver los entrenos de tus compañeros, aplaudir y comentar, comparte también los tuyos."
-                    esMenor={feed.estado === "menor"}
-                  />
+                  <BloqueDelFeed>
+                    <InvitacionACompartir
+                      titulo="Quien comparte, ve"
+                      texto="Para ver los entrenos de tus compañeros, aplaudir y comentar, comparte también los tuyos."
+                      esMenor={feed.estado === "menor"}
+                    />
+                  </BloqueDelFeed>
                 )}
-              </section>
 
-              {vitrina.estado === "ok" ? (
-                <Vitrina vitrina={vitrina.datos} seriesFallo={vitrina.datos.seriesFallo} />
-              ) : (
-                <LecturaFallida titulo="No se pudieron cargar tus insignias" />
-              )}
-            </div>
-          </Page>
-        </Pantalla>
-      </div>
+                {vitrina.estado === "ok" ? (
+                  <Vitrina vitrina={vitrina.datos} seriesFallo={vitrina.datos.seriesFallo} />
+                ) : (
+                  <LecturaFallida titulo="No se pudieron cargar tus insignias" />
+                )}
+              </EntradaEscalonada>
+            </Page>
+          </Pantalla>
+        </Cielo>
+      </HojasDelGrupo>
     </AjustesDelGrupo>
   );
 }

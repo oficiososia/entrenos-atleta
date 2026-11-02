@@ -1,19 +1,18 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
-import { Medal } from "lucide-react";
-import { toast } from "sonner";
+import { useState, useTransition, type ReactNode } from "react";
 
-import { aplaudir, cargarMasFeed, quitarAplauso } from "@/app/(app)/grupo/actions";
-import { SportIcon } from "@/components/icons/sport";
-import { Icon } from "@/components/ui/icon";
+import { cargarMasFeed } from "@/app/(app)/grupo/actions";
+import { AvatarDelGrupo } from "@/components/hoy/avatares-del-grupo";
+import { detalleDeInsignia } from "@/components/insignias/catalogo";
+import { Insignia } from "@/components/insignias/insignia";
 import { Button } from "@/components/ui/button";
 import type { FilaFeed } from "@/lib/grupo-social/contrato";
 import { deporteDe, diaYFranja, metaDeEntreno, tituloDeItemInsignia } from "@/lib/grupo-social/pantalla";
-import { haptic } from "@/lib/ui/haptic";
 
-import { HojaDeComentarios } from "./comentarios";
+import { BotonDeAplauso, CLASE_EMOJI_DEL_GRUPO, CLASE_PASTILLA_DEL_GRUPO } from "./boton-de-aplauso";
 import styles from "./grupo.module.css";
+import { useHojasDelGrupo } from "./hojas-del-grupo";
 
 /**
  * EL FEED del grupo: lo hecho por los compañeros que comparten (y lo propio),
@@ -21,58 +20,42 @@ import styles from "./grupo.module.css";
  * (`grupo_feed`; «Cargar más» pide la página siguiente con el `cursor_feed`
  * de la última).
  *
- * 👏 es OPTIMISTA: cambia al tocar, se confirma con la base y, si falla,
- * vuelve atrás con un aviso; tras aplaudir, un aviso con «Deshacer». No se
- * puede aplaudir lo propio (la base tampoco lo deja). 💬 abre la hoja de
- * comentarios (`comentarios.tsx`).
+ * Con Amanecer (2-nov-2026), filas dentro de la tarjeta de vidrio del bloque
+ * (`BloqueDelFeed`): a la izquierda el avatar del compañero (el mismo que en
+ * Hoy, `AvatarDelGrupo`: iniciales con el aro de su disciplina) o la insignia
+ * ganada a 36 px, en medio quién y qué, y el aplauso y los comentarios en
+ * pastillas de 44.
+ *
+ * 👏 es `<BotonDeAplauso>` (`boton-de-aplauso.tsx`, el mismo que en Hoy), con
+ * «Deshacer»; 💬 abre la hoja de comentarios (`comentarios.tsx`, por `useHojasDelGrupo`).
  */
 
-const AVISO_DESHACER_MS = 4000;
+/**
+ * La tarjeta de vidrio del feed, con su rótulo. La usan el feed y, cuando no
+ * se ve por reciprocidad, la invitación de `page.tsx`. La hoja de comentarios
+ * va fuera del cielo (`hojas-del-grupo.tsx`).
+ */
+export function BloqueDelFeed({ children }: { children: ReactNode }) {
+  return (
+    <section className="vidrio relleno-tarjeta" aria-labelledby="grupo-feed">
+      <h2 id="grupo-feed" className="rotulo">
+        Ahora en el grupo
+      </h2>
+      {children}
+    </section>
+  );
+}
 
 const clave = (f: Pick<FilaFeed, "item_tipo" | "item_id">) => `${f.item_tipo}:${f.item_id}`;
-
-const DISCIPLINAS = new Set(["natacion", "ciclismo", "carrera"]);
 
 export function Feed({ inicial, hoy, pagina }: { inicial: FilaFeed[]; hoy: string; pagina: number }) {
   const [items, setItems] = useState<FilaFeed[]>(inicial);
   const [hayMas, setHayMas] = useState(inicial.length >= pagina);
   const [falloAlCargar, setFalloAlCargar] = useState(false);
   const [cargando, empezarCarga] = useTransition();
-  const [abierto, setAbierto] = useState<FilaFeed | null>(null);
-  const enVuelo = useRef(new Set<string>());
-
+  const { comentarios } = useHojasDelGrupo();
   function actualizar(k: string, cambio: Partial<FilaFeed>) {
     setItems((xs) => xs.map((x) => (clave(x) === k ? { ...x, ...cambio } : x)));
-  }
-
-  async function cambiarAplauso(item: FilaFeed, quiere: boolean, conDeshacer: boolean) {
-    const k = clave(item);
-    if (item.es_mio || enVuelo.current.has(k)) return;
-    enVuelo.current.add(k);
-    // `item` es la foto de ANTES del toque: si la base dice que no, se vuelve a ella.
-    actualizar(k, { yo_aplaudi: quiere, n_aplausos: Math.max(0, item.n_aplausos + (quiere ? 1 : -1)) });
-    haptic(quiere ? "success" : "light");
-    try {
-      const r = quiere ? await aplaudir(item.item_tipo, item.item_id) : await quitarAplauso(item.item_tipo, item.item_id);
-      if (!r.ok) {
-        actualizar(k, { yo_aplaudi: item.yo_aplaudi, n_aplausos: item.n_aplausos });
-        haptic("warning");
-        toast.error(r.error);
-        return;
-      }
-      actualizar(k, { yo_aplaudi: quiere, n_aplausos: r.aplausos });
-      if (quiere && conDeshacer) {
-        toast.success(`Aplaudiste a ${item.nombre}`, {
-          duration: AVISO_DESHACER_MS,
-          action: {
-            label: "Deshacer",
-            onClick: () => void cambiarAplauso({ ...item, yo_aplaudi: true, n_aplausos: r.aplausos }, false, false),
-          },
-        });
-      }
-    } finally {
-      enVuelo.current.delete(k);
-    }
   }
 
   function cargarMas() {
@@ -94,103 +77,103 @@ export function Feed({ inicial, hoy, pagina }: { inicial: FilaFeed[]; hoy: strin
   }
 
   if (items.length === 0) {
-    return <p className={styles.textoSuave}>Aún no hay entrenos compartidos en tu grupo. Cuando alguien termine uno, saldrá aquí.</p>;
+    return (
+      <BloqueDelFeed>
+        <p className={styles.textoSuave}>Aún no hay entrenos compartidos en tu grupo. Cuando alguien termine uno, saldrá aquí.</p>
+      </BloqueDelFeed>
+    );
   }
 
   return (
     <>
-      <ul className={styles.feed}>
-        {items.map((f) => (
-          <li key={clave(f)} className={`${styles.tarjeta} ${styles.item}`}>
-            <div className={styles.itemCabecera}>
-              <span className={styles.itemNombre}>{f.es_mio ? "Tú" : f.nombre}</span>
-              <span className={styles.itemCuando}>{diaYFranja(f.dia, f.franja, hoy)}</span>
-            </div>
+      <BloqueDelFeed>
+        <ul className={styles.lista}>
+          {items.map((f, i) => {
+            const k = clave(f);
+            return (
+              // Lo que llega con «Cargar más» entra con el fundido común (`.aparecer`).
+              <li key={k} className={i >= inicial.length ? `${styles.fila} aparecer` : styles.fila}>
+                {f.item_tipo === "insignia" ? <FilaDeInsignia f={f} hoy={hoy} /> : <FilaDeEntreno f={f} hoy={hoy} />}
 
-            {f.item_tipo === "insignia" ? (
-              <div className={styles.itemInsignia}>
-                <span className={styles.medalla} aria-hidden>
-                  <Medal className="size-5" />
-                </span>
-                <p className={styles.itemTitulo}>
-                  {f.es_mio ? "Ganaste" : "Ganó"} «{tituloDeItemInsignia(f)}»
-                </p>
-              </div>
-            ) : (
-              <>
-                <Deporte deporte={f.deporte} />
-                {f.titulo ? <p className={styles.itemTitulo}>{f.titulo}</p> : null}
-                {metaDeEntreno(f) ? <p className={styles.itemMeta}>{metaDeEntreno(f)}</p> : null}
-              </>
-            )}
+                <div className={styles.acciones}>
+                  <BotonDeAplauso item={f} conDeshacer />
+                  <button
+                    type="button"
+                    className={`${CLASE_PASTILLA_DEL_GRUPO} pulsable`}
+                    onClick={() => comentarios(f, (k, n) => actualizar(k, { n_comentarios: n }))}
+                    aria-label={`Comentarios (${f.n_comentarios})`}
+                  >
+                    <span className={CLASE_EMOJI_DEL_GRUPO} aria-hidden>
+                      💬
+                    </span>
+                    {f.n_comentarios > 0 ? f.n_comentarios : null}
+                  </button>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
 
-            <div className={styles.acciones}>
-              <button
-                type="button"
-                className={`${styles.accion} pulsable`}
-                aria-pressed={f.yo_aplaudi}
-                disabled={f.es_mio}
-                onClick={() => void cambiarAplauso(f, !f.yo_aplaudi, true)}
-                aria-label={
-                  f.es_mio
-                    ? `${f.n_aplausos} aplausos`
-                    : f.yo_aplaudi
-                      ? `Quitar tu aplauso (${f.n_aplausos})`
-                      : `Aplaudir a ${f.nombre} (${f.n_aplausos})`
-                }
-              >
-                <span className={styles.emoji} aria-hidden>
-                  👏
-                </span>
-                {f.n_aplausos > 0 ? f.n_aplausos : null}
-              </button>
-              <button
-                type="button"
-                className={`${styles.accion} pulsable`}
-                onClick={() => setAbierto(f)}
-                aria-label={`Comentarios (${f.n_comentarios})`}
-              >
-                <span className={styles.emoji} aria-hidden>
-                  💬
-                </span>
-                {f.n_comentarios > 0 ? f.n_comentarios : null}
-              </button>
-            </div>
-          </li>
-        ))}
-      </ul>
-
-      {falloAlCargar ? (
-        <p className={styles.textoSuave} role="alert">
-          No se pudieron traer más entrenos. Comprueba tu conexión.
-        </p>
-      ) : null}
-      {hayMas ? (
-        <Button variant="outline" className={styles.cargarMas} onClick={cargarMas} disabled={cargando} aria-busy={cargando}>
-          {cargando ? "Cargando…" : falloAlCargar ? "Reintentar" : "Cargar más"}
-        </Button>
-      ) : null}
-
-      <HojaDeComentarios
-        item={abierto}
-        onClose={() => setAbierto(null)}
-        onCuenta={(k, n) => actualizar(k, { n_comentarios: n })}
-      />
+        {falloAlCargar ? (
+          <p className={`${styles.textoSuave} mt-3`} role="alert">
+            No se pudieron traer más entrenos. Comprueba tu conexión.
+          </p>
+        ) : null}
+        {hayMas ? (
+          <div className={styles.pieDeLista}>
+            <Button variant="outline" className={styles.cargarMas} onClick={cargarMas} disabled={cargando} aria-busy={cargando}>
+              {cargando ? "Cargando…" : falloAlCargar ? "Reintentar" : "Cargar más"}
+            </Button>
+          </div>
+        ) : null}
+      </BloqueDelFeed>
     </>
   );
 }
 
-function Deporte({ deporte }: { deporte: string | null }) {
-  const d = deporteDe(deporte);
-  if (!d) return null;
+/** Un entreno hecho: quién (con el aro de su deporte) y qué, y cuánto y cuándo. */
+function FilaDeEntreno({ f, hoy }: { f: FilaFeed; hoy: string }) {
+  const d = deporteDe(f.deporte);
+  // El título que repite el deporte («Natación» en natación) no dice nada más.
+  const titulo = f.titulo && f.titulo !== d?.etiqueta ? f.titulo : null;
+  const detalle = [d?.etiqueta, metaDeEntreno(f), diaYFranja(f.dia, f.franja, hoy)].filter(Boolean).join(" · ");
   return (
-    <span className={styles.itemDeporte} style={d.color ? { color: d.color } : undefined}>
-      {deporte && DISCIPLINAS.has(deporte) ? (
-        <SportIcon discipline={deporte as "natacion" | "ciclismo" | "carrera"} size={18} />
-      ) : deporte === "gimnasio" ? (
-        <Icon name="fuerza" size={18} />
-      ) : null}
-      {d.etiqueta}
-    </span>
+    <>
+      <span className={styles.quien}>
+        <AvatarDelGrupo nombre={f.nombre} deporte={f.deporte} />
+      </span>
+      <div className={styles.filaTexto}>
+        <p className={styles.frase}>
+          <b>{f.es_mio ? "Tú" : f.nombre}</b>
+          {titulo ? <> · {titulo}</> : null}
+        </p>
+        <p className={styles.detalle}>{detalle}</p>
+      </div>
+    </>
+  );
+}
+
+/** Una insignia ganada: el pin a 36 px y «Ana ganó «8 semanas seguidas»». */
+function FilaDeInsignia({ f, hoy }: { f: FilaFeed; hoy: string }) {
+  const titulo = tituloDeItemInsignia(f);
+  return (
+    <>
+      <span className={styles.quien} aria-hidden>
+        {f.insignia_clave ? (
+          <Insignia
+            clave={f.insignia_clave}
+            detalle={detalleDeInsignia(f.insignia_clave, f.insignia_periodo)}
+            tamano="36"
+            nombre={titulo}
+          />
+        ) : null}
+      </span>
+      <div className={styles.filaTexto}>
+        <p className={styles.frase}>
+          <b>{f.es_mio ? "Tú" : f.nombre}</b> {f.es_mio ? "ganaste" : "ganó"} «{titulo}»
+        </p>
+        <p className={styles.detalle}>{diaYFranja(f.dia, f.franja, hoy)}</p>
+      </div>
+    </>
   );
 }

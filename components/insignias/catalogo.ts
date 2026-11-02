@@ -1,39 +1,29 @@
 /**
  * LO QUE SE DIBUJA de cada insignia: su silueta, su caja dentro de los
- * 120 × 120, su metal y el esmalte de su campo. Y el nombre que lee el lector
- * de pantalla cuando quien la pinta no pasa otro.
+ * 120 × 120, su metal y el esmalte de su campo. Las claves, los nombres y el
+ * periodo son del catálogo del grupo (`lib/grupo-social/insignias.ts`, ESPEJO
+ * de entrenos-online): aquí solo se lee de él, no se copia.
  *
- * Las CLAVES son las del catálogo del grupo (`lib/grupo-social/insignias.ts`,
- * hoy en la rama `claude/grupo-social`). TODO(grupo-social): al fusionarla,
- * `ClaveDeInsignia` pasa a ser su `ClaveInsignia`, `nombreDeInsignia` llama a
- * su `tituloDeInsignia` y se retiran de aquí `CLAVES_DE_INSIGNIA` y la tabla
- * `NOMBRES` (un concepto, un sitio).
+ * `detalleDeInsignia` es el ÚNICO sitio que traduce lo que guarda la base (el
+ * `periodo`) a lo que necesita el dibujo (el `detalle`): la «primera
+ * distancia» guarda «deporte-metros» («carrera-21097») y el dorsal pinta el
+ * deporte y los kilómetros.
  *
- * Pura. La usan `insignia.tsx` y `escenas.tsx`.
+ * Pura. La usan `insignia.tsx`, `escenas.tsx` y la sección Grupo
+ * (`components/grupo-social/`).
  */
+
+import {
+  periodoDeDistancia,
+  tituloDeInsignia,
+  type ClaveInsignia,
+  type DeporteDeHito,
+} from "@/lib/grupo-social/insignias";
 
 import type { Caja, Forma } from "./formas";
 import type { Esmalte, Metal } from "./materiales";
 
-export const CLAVES_DE_INSIGNIA = [
-  "semana_cumplida",
-  "racha_4",
-  "racha_8",
-  "racha_12",
-  "racha_26",
-  "mes_constante",
-  "vuelta",
-  "agua_constante",
-  "meta_del_grupo",
-  "primera_distancia",
-  "mes_record",
-] as const;
-
-export type ClaveDeInsignia = (typeof CLAVES_DE_INSIGNIA)[number];
-
-export type DeporteDeDorsal = "natacion" | "carrera" | "ciclismo";
-
-/** Lo que trae el catálogo del grupo en `detalle` (solo se lee lo que el dibujo necesita). */
+/** Lo que lee el dibujo: la «primera distancia», `deporte` y `metros`. */
 export type DetalleDeInsignia = Readonly<Record<string, number | string>>;
 
 export interface FichaVisual {
@@ -43,7 +33,7 @@ export interface FichaVisual {
   campo: Esmalte;
 }
 
-export const FICHAS: Record<ClaveDeInsignia, FichaVisual> = {
+export const FICHAS: Record<ClaveInsignia, FichaVisual> = {
   semana_cumplida: { forma: "pastilla", caja: { x: 6, y: 29, w: 108, h: 60 }, metal: "oro", campo: "noche" },
   mes_constante: { forma: "hoja", caja: { x: 22, y: 22, w: 76, h: 82 }, metal: "oro", campo: "papel" },
   vuelta: { forma: "arco", caja: { x: 20, y: 14, w: 80, h: 90 }, metal: "oro", campo: "papel" },
@@ -58,14 +48,16 @@ export const FICHAS: Record<ClaveDeInsignia, FichaVisual> = {
 };
 
 export interface Dorsal {
-  deporte: DeporteDeDorsal | null;
+  deporte: DeporteDeHito | null;
   /** La cifra del dorsal: «2», «21,1», «160»; `null` si no llega distancia. */
   km: string | null;
 }
 
-const DEPORTES: readonly DeporteDeDorsal[] = ["natacion", "carrera", "ciclismo"];
+const DEPORTES: readonly DeporteDeHito[] = ["natacion", "carrera", "ciclismo"];
 
-/** Metros → «21,1» (coma decimal, una cifra como mucho). */
+const esDeporte = (x: unknown): x is DeporteDeHito => typeof x === "string" && (DEPORTES as readonly string[]).includes(x);
+
+/** Metros → «21,1» (coma decimal, una cifra como mucho): la cifra impresa en el dorsal. */
 export function kmDeMetros(metros: number): string {
   const k = Math.round(metros / 100) / 10;
   return Number.isInteger(k) ? String(k) : String(k).replace(".", ",");
@@ -73,39 +65,30 @@ export function kmDeMetros(metros: number): string {
 
 /** El dorsal de una «primera distancia» a partir de su `detalle` ({ deporte, metros }). */
 export function dorsalDe(detalle: DetalleDeInsignia | undefined): Dorsal {
-  const d = detalle?.deporte;
   const m = Number(detalle?.metros);
   return {
-    deporte: typeof d === "string" && (DEPORTES as readonly string[]).includes(d) ? (d as DeporteDeDorsal) : null,
+    deporte: esDeporte(detalle?.deporte) ? detalle.deporte : null,
     km: Number.isFinite(m) && m > 0 ? kmDeMetros(m) : null,
   };
 }
 
-const NOMBRES: Record<ClaveDeInsignia, string> = {
-  semana_cumplida: "Semana cumplida",
-  racha_4: "4 semanas seguidas",
-  racha_8: "8 semanas seguidas",
-  racha_12: "12 semanas seguidas",
-  racha_26: "26 semanas seguidas",
-  mes_constante: "Mes constante",
-  vuelta: "La vuelta",
-  agua_constante: "Agua constante",
-  meta_del_grupo: "Meta del grupo",
-  primera_distancia: "Primera distancia",
-  mes_record: "Mes récord",
-};
+/**
+ * El `periodo` que guarda la base → el `detalle` del dibujo. Solo la «primera
+ * distancia» lleva algo que pintar: «carrera-21097» → { deporte: "carrera",
+ * metros: 21097 }. Lo demás (y un periodo sin esa forma) no lleva detalle.
+ */
+export function detalleDeInsignia(clave: ClaveInsignia, periodo: string | null | undefined): DetalleDeInsignia | undefined {
+  if (clave !== "primera_distancia" || !periodo) return undefined;
+  const m = /^([a-z]+)-(\d+)$/.exec(periodo);
+  if (!m || !esDeporte(m[1])) return undefined;
+  const metros = Number(m[2]);
+  return metros > 0 ? { deporte: m[1], metros } : undefined;
+}
 
-const DEPORTE_EN_FRASE: Record<DeporteDeDorsal, string> = {
-  natacion: "nadando",
-  carrera: "corriendo",
-  ciclismo: "en bici",
-};
-
-/** El nombre de la insignia: «8 semanas seguidas», «Primeros 21,1 km corriendo». */
-export function nombreDeInsignia(clave: ClaveDeInsignia, detalle?: DetalleDeInsignia): string {
-  if (clave === "primera_distancia") {
-    const { deporte, km } = dorsalDe(detalle);
-    if (deporte && km) return `Primeros ${km} km ${DEPORTE_EN_FRASE[deporte]}`;
-  }
-  return NOMBRES[clave];
+/** El nombre de la insignia, el del catálogo del grupo: «8 semanas seguidas», «Primeros 21,1 km corriendo». */
+export function nombreDeInsignia(clave: ClaveInsignia, detalle?: DetalleDeInsignia): string {
+  const { deporte } = dorsalDe(detalle);
+  const metros = Number(detalle?.metros);
+  const periodo = deporte && metros > 0 ? periodoDeDistancia(deporte, metros) : "";
+  return tituloDeInsignia(clave, periodo);
 }

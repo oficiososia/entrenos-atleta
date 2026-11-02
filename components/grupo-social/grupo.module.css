@@ -1,10 +1,12 @@
 /**
- * La sección social del grupo (`/grupo`), móvil primero (390 px). Tokens de
- * `app/globals.css` y del handoff de Nexo (`docs/marca/HANDOFF.md`): tarjetas
- * surface con borde de 1 px y radio 10, sin sombra en reposo; rótulos 14/600;
- * cifras con tabular-nums solo donde son datos; nada por debajo de 44 px al
- * dedo. El movimiento, con los `--dur-*` / `--ease-*` de la casa, y quieto con
- * reduced-motion.
+ * La sección social del grupo (`/grupo`) con Amanecer (2-nov-2026, boceto
+ * «Grupo» de `diseno/amanecer-bocetos.html`): el cielo arriba con «Tu grupo»,
+ * el selector Grupo · Entrenador en pastillas y cada bloque en una tarjeta de
+ * vidrio. El cielo es `<Cielo>`, el vidrio y el rótulo son las piezas comunes
+ * de `app/globals.css` (`.vidrio`, `.rotulo`, `.relleno-tarjeta`) y el oro,
+ * `.boton-oro`: aquí solo va lo propio de esta pantalla. Móvil primero
+ * (390 px); nada por debajo de 44 px al dedo. El movimiento, con los
+ * `--dur-*` / `--ease-*` / `--mov-*` de la casa, y quieto con reduced-motion.
  */
 
 /* ── Página ─────────────────────────────────────────────────────────────── */
@@ -12,32 +14,43 @@
 .columna {
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: 16px;
   width: 100%;
   max-width: 720px;
   margin-inline: auto;
 }
 
+/* Sobre el cielo: el nombre del grupo, «Tu grupo» en display y lo que compartes. */
 .cabecera {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
+  padding: 4px 4px 8px;
+  color: var(--cielo-tx);
+}
+
+.antetitulo {
+  margin: 0 0 4px;
+  font-size: var(--fs-4);
+  font-weight: 700;
+  opacity: 0.85;
+  overflow-wrap: anywhere;
 }
 
 .titulo {
   margin: 0;
-  font-size: var(--fs-8);
-  font-weight: 700;
-  line-height: 1.15;
-  letter-spacing: -0.025em;
-  color: var(--color-fg);
+  font-size: var(--fs-display-xl);
+  font-weight: 900;
+  line-height: 1.02;
+  letter-spacing: -0.03em;
 }
 
 .subtitulo {
-  margin: 6px 0 0;
-  font-size: var(--fs-4);
-  color: var(--color-fg-muted);
+  margin: 8px 0 0;
+  font-size: var(--fs-3);
+  font-weight: 600;
+  opacity: 0.85;
 }
 
 .botonIcono {
@@ -47,32 +60,8 @@
   justify-content: center;
   width: 44px;
   height: 44px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
   color: var(--color-fg);
   cursor: pointer;
-}
-
-.seccion {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.rotulo {
-  margin: 0;
-  padding-inline: 4px;
-  font-size: var(--fs-4);
-  font-weight: 600;
-  color: var(--color-fg);
-}
-
-.tarjeta {
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-xl);
-  background: var(--color-surface);
-  padding: 16px;
 }
 
 .textoSuave {
@@ -88,30 +77,66 @@
   text-underline-offset: 3px;
 }
 
+/* El rótulo común (`.rotulo`) cuando abre una sublista dentro de la tarjeta. */
+.rotuloSegundo {
+  margin-top: 20px;
+}
+
 /* ── Selector Grupo · Entrenador ───────────────────────────────────────── */
 
+/* La misma columna que el contenido de `/grupo` (720 + el relleno del `<Page>`),
+ * sobre el cielo. En `/coach` va en la ranura `arriba` del chat. */
 .selector {
+  position: relative;
+  width: 100%;
+  max-width: calc(720px + 32px);
+  margin-inline: auto;
   padding: 12px 16px 0;
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 640px) {
   .selector {
-    padding: 16px 24px 0;
     max-width: calc(720px + 48px);
-    margin-inline: auto;
-    width: 100%;
+    padding: 16px 24px 0;
   }
+}
+
+/* ── Avatares ───────────────────────────────────────────────────────────── */
+
+.avatar {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  background: var(--color-surface-2);
+  color: var(--color-fg);
+  font-size: var(--fs-3);
+  font-weight: 800;
+}
+
+/* El entrenador fuera del chat, en su azul. */
+.avatarCoach {
+  background: var(--color-coach);
+  color: var(--color-coach-fg);
 }
 
 /* ── Tablón ─────────────────────────────────────────────────────────────── */
 
-.tablon {
+.lista {
   display: flex;
   flex-direction: column;
-  gap: 10px;
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.lista > li + li {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--color-border-subtle);
 }
 
 .nota {
@@ -126,20 +151,6 @@
   gap: 10px;
 }
 
-.avatar {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 999px;
-  background: var(--color-brand-solid);
-  color: var(--color-brand-fg);
-  font-size: var(--fs-3);
-  font-weight: 700;
-}
-
 .notaQuien {
   display: flex;
   min-width: 0;
@@ -149,28 +160,32 @@
 
 .notaNombre {
   font-size: var(--fs-4);
-  font-weight: 700;
+  font-weight: 800;
   color: var(--color-fg);
 }
 
 .notaCuando {
   font-size: var(--fs-2);
-  color: var(--color-fg-subtle);
+  font-weight: 600;
+  color: var(--color-fg-muted);
 }
 
 .fijado {
   display: inline-flex;
+  flex-shrink: 0;
   align-items: center;
   gap: 4px;
+  padding: 4px 10px;
   font-size: var(--fs-2);
-  font-weight: 600;
-  color: var(--color-laton-ink);
+  font-weight: 700;
+  color: var(--color-coach-text);
 }
 
 .notaTexto {
   margin: 0;
   font-size: var(--fs-5);
-  line-height: 1.5;
+  font-weight: 600;
+  line-height: 1.45;
   white-space: pre-line;
   overflow-wrap: anywhere;
   color: var(--color-fg);
@@ -181,7 +196,7 @@
   width: 100%;
   padding: 0;
   border: none;
-  border-radius: var(--radius-lg);
+  border-radius: calc(var(--radius-tarjeta) - 8px);
   overflow: hidden;
   background: var(--color-surface-2);
   cursor: zoom-in;
@@ -199,7 +214,7 @@
   align-items: center;
   justify-content: center;
   min-height: 80px;
-  border-radius: var(--radius-lg);
+  border-radius: calc(var(--radius-tarjeta) - 8px);
   background: var(--color-surface-2);
   font-size: var(--fs-3);
   color: var(--color-fg-muted);
@@ -226,51 +241,68 @@
 
 /* ── Meta común ─────────────────────────────────────────────────────────── */
 
-.meta {
+.metaFila {
   display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.metaTexto {
-  margin: 0;
-  font-size: var(--fs-4);
-  line-height: 1.45;
-  color: var(--color-fg);
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
 }
 
 .metaCifra {
-  font-variant-numeric: tabular-nums;
-  font-weight: 700;
+  font-size: var(--fs-display-xl);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--color-fg);
 }
 
+.metaDe {
+  margin-left: 6px;
+  font-size: var(--fs-4);
+  font-weight: 700;
+  letter-spacing: 0;
+  color: var(--color-fg-muted);
+}
+
+.metaObjetivo {
+  font-size: var(--fs-4);
+  font-weight: 800;
+  color: var(--color-fg);
+}
+
+.metaTexto {
+  margin: 10px 0 0;
+  font-size: var(--fs-4);
+  line-height: 1.45;
+  color: var(--color-fg-muted);
+}
+
+/* La barra que se llena: `--meta` sobre el hueco, con la marca de la meta. */
 .barra {
   position: relative;
-  height: 10px;
+  height: 14px;
+  margin-top: 14px;
   border-radius: 999px;
   background: var(--color-surface-2);
-  overflow: visible;
 }
 
 .barraRelleno {
   position: absolute;
   inset: 0 auto 0 0;
   border-radius: 999px;
-  background: var(--color-brand-solid);
-  animation: llenar var(--dur-slow) var(--ease-out) both;
-}
-
-.barraRelleno[data-alcanzada="true"] {
-  background: var(--color-success);
+  background: var(--meta);
+  /* Despacio (≈1,3 s), como la barra del boceto: se ve crecer. */
+  animation: llenar calc(var(--dur-slow) * 4) var(--ease-out) 120ms both;
 }
 
 .barraMarca {
   position: absolute;
-  top: -4px;
-  bottom: -4px;
-  width: 2px;
-  margin-left: -1px;
-  border-radius: 1px;
+  top: -5px;
+  bottom: -5px;
+  width: 3px;
+  margin-left: -1.5px;
+  border-radius: 2px;
   background: var(--color-fg);
 }
 
@@ -287,23 +319,40 @@
   align-self: flex-start;
   align-items: center;
   gap: 6px;
-  padding: 4px 10px;
+  margin-top: 12px;
+  padding: 6px 12px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--color-success) 12%, transparent);
+  background: color-mix(in srgb, var(--color-success) 14%, transparent);
   color: var(--color-success-text);
   font-size: var(--fs-3);
-  font-weight: 600;
+  font-weight: 700;
+}
+
+.metaFila .sello {
+  margin-top: 0;
 }
 
 /* ── Rankings (carrusel) ───────────────────────────────────────────────── */
 
+.seccion {
+  display: flex;
+  flex-direction: column;
+}
+
+/* El rótulo de un bloque que no va dentro de UNA tarjeta (el carrusel): sobre
+ * el papel, con el aire de la columna. */
+.rotuloSuelto {
+  margin-bottom: 10px;
+  padding-inline: 4px;
+}
+
 .carrusel {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: min(78%, 280px);
-  gap: 10px;
+  grid-auto-columns: min(80%, 280px);
+  gap: 12px;
   margin: 0 -16px;
-  padding: 2px 16px 6px;
+  padding: 2px 16px 12px;
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scroll-snap-type: x mandatory;
@@ -318,9 +367,9 @@
 
 @media (min-width: 640px) {
   .carrusel {
-    margin: 0;
-    padding-inline: 0;
-    scroll-padding-inline: 0;
+    margin: 0 -24px;
+    padding-inline: 24px;
+    scroll-padding-inline: 24px;
   }
 }
 
@@ -331,6 +380,8 @@
     grid-auto-flow: row;
     grid-auto-columns: auto;
     grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    margin: 0;
+    padding-inline: 0;
     overflow-x: visible;
     scroll-snap-type: none;
   }
@@ -345,21 +396,23 @@
 
 .rankingNombre {
   margin: 0;
-  font-size: var(--fs-5);
-  font-weight: 700;
+  font-size: var(--fs-5-5);
+  font-weight: 800;
+  letter-spacing: -0.01em;
   color: var(--color-fg);
 }
 
 .rankingDesc {
   margin: 2px 0 0;
   font-size: var(--fs-2);
-  color: var(--color-fg-subtle);
+  line-height: 1.35;
+  color: var(--color-fg-muted);
 }
 
 .podio {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -370,9 +423,17 @@
   grid-template-columns: 28px minmax(0, 1fr) auto;
   align-items: center;
   gap: 8px;
-  min-height: 32px;
+  min-height: 36px;
+  margin-inline: -8px;
+  padding: 0 10px 0 8px;
+  border-radius: 999px;
   font-size: var(--fs-4);
   color: var(--color-fg);
+}
+
+/* Tú, resaltado: la fila en latón suave y tu nombre en negrita. */
+.puesto[data-mio="true"] {
+  background: color-mix(in srgb, var(--color-laton) 22%, transparent);
 }
 
 .puestoNumero {
@@ -384,13 +445,12 @@
   border-radius: 999px;
   background: var(--color-surface-2);
   font-size: var(--fs-2);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
+  font-weight: 800;
 }
 
 .puesto[data-puesto="1"] .puestoNumero {
-  background: var(--color-laton);
-  color: var(--color-laton-ink);
+  background: var(--oro);
+  color: var(--oro-tx);
 }
 
 .puestoNombre {
@@ -399,13 +459,12 @@
   white-space: nowrap;
 }
 
-.puestoValor {
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
+.puesto[data-mio="true"] .puestoNombre {
+  font-weight: 800;
 }
 
-.puesto[data-mio="true"] .puestoNombre {
-  font-weight: 700;
+.puestoValor {
+  font-weight: 800;
 }
 
 .tuPuesto {
@@ -426,161 +485,101 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 10px;
-  border: 1px dashed var(--color-border);
-  border-radius: var(--radius-xl);
-  padding: 16px;
 }
 
 .invitacionTitulo {
   margin: 0;
-  font-size: var(--fs-4);
-  font-weight: 600;
+  font-size: var(--fs-5);
+  font-weight: 800;
   color: var(--color-fg);
 }
 
 /* ── Feed ───────────────────────────────────────────────────────────────── */
 
-.feed {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+/* Cada fila: quién (avatar con el deporte, o la insignia), qué, y el aplauso y
+ * los comentarios. En móvil, las acciones bajo el texto; desde 640, a la
+ * derecha, como en el boceto. */
+.fila {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    "quien texto"
+    ". acciones";
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 8px;
+  padding-block: 12px;
 }
 
-.item {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 14px 16px 6px;
-  animation: entrar var(--dur-base) var(--ease-out) both;
+.lista > li.fila + li.fila {
+  margin-top: 0;
+  padding-top: 12px;
 }
 
-@keyframes entrar {
-  from {
-    opacity: 0;
-    translate: 0 var(--mov-y, 6px);
+.fila:first-child {
+  padding-top: 0;
+}
+
+.fila:last-child {
+  padding-bottom: 0;
+}
+
+@media (min-width: 640px) {
+  .fila {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: "quien texto acciones";
   }
 }
 
-.itemCabecera {
+.quien {
+  grid-area: quien;
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.itemNombre {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: var(--fs-4);
-  font-weight: 700;
-  color: var(--color-fg);
-}
-
-.itemCuando {
-  flex-shrink: 0;
-  font-size: var(--fs-2);
-  color: var(--color-fg-subtle);
-}
-
-.itemDeporte {
-  display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-size: var(--fs-3);
-  font-weight: 600;
-  color: var(--color-fg-subtle);
+  justify-content: center;
+  width: 40px;
 }
 
-.itemTitulo {
+.filaTexto {
+  grid-area: texto;
+  min-width: 0;
+}
+
+.frase {
   margin: 0;
-  font-size: var(--fs-5);
-  font-weight: 700;
-  line-height: 1.3;
-  letter-spacing: -0.01em;
+  font-size: var(--fs-4);
+  line-height: 1.35;
   overflow-wrap: anywhere;
   color: var(--color-fg);
 }
 
-.itemMeta {
-  margin: 0;
-  font-size: var(--fs-4);
-  font-variant-numeric: tabular-nums;
+.frase b {
+  font-weight: 800;
+}
+
+.detalle {
+  margin: 2px 0 0;
+  font-size: var(--fs-2);
+  font-weight: 600;
+  line-height: 1.4;
   color: var(--color-fg-muted);
-}
-
-.itemInsignia {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.medalla {
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--color-laton) 22%, transparent);
-  color: var(--color-laton-ink);
 }
 
 .acciones {
+  grid-area: acciones;
   display: flex;
-  gap: 4px;
-  margin-left: -10px;
-}
-
-.accion {
-  display: inline-flex;
-  align-items: center;
   gap: 6px;
-  min-width: 44px;
-  height: 44px;
-  padding: 0 10px;
-  border: none;
-  border-radius: var(--radius-lg);
-  background: transparent;
-  color: var(--color-fg-muted);
-  font-size: var(--fs-4);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  cursor: pointer;
 }
 
-.accion:disabled {
-  cursor: default;
-}
-
-.accion[aria-pressed="true"] {
-  color: var(--color-brand-text);
-}
-
-.emoji {
-  font-size: 18px;
-  line-height: 1;
-  display: inline-block;
-}
-
-.accion[aria-pressed="true"] .emoji {
-  animation: aplauso var(--dur-base) var(--ease-spring);
-}
-
-/* El mismo salto que la pestaña recién elegida (`--mov-pestana`). */
-@keyframes aplauso {
-  40% {
-    scale: var(--mov-pestana);
-  }
-}
+/* Las pastillas (aplauso y comentarios) son de `boton-de-aplauso.module.css`. */
 
 .cargarMas {
   align-self: center;
+  margin-top: 14px;
+}
+
+.pieDeLista {
+  display: flex;
+  flex-direction: column;
 }
 
 /* ── Comentarios (hoja) ────────────────────────────────────────────────── */
@@ -613,19 +612,19 @@
 
 .comentarioAutor {
   font-size: var(--fs-3);
-  font-weight: 700;
+  font-weight: 800;
   color: var(--color-fg);
 }
 
 .comentarioEntrenador {
   font-size: var(--fs-2);
-  font-weight: 600;
-  color: var(--color-laton-ink);
+  font-weight: 700;
+  color: var(--color-coach-text);
 }
 
 .comentarioCuando {
   font-size: var(--fs-2);
-  color: var(--color-fg-subtle);
+  color: var(--color-fg-muted);
 }
 
 .comentarioBorrar {
@@ -639,7 +638,7 @@
   height: 44px;
   border: none;
   background: transparent;
-  color: var(--color-fg-subtle);
+  color: var(--color-fg-muted);
   cursor: pointer;
 }
 
@@ -660,11 +659,11 @@
 
 .campo {
   flex: 1;
-  min-height: 44px;
+  min-height: 48px;
   max-height: 140px;
-  padding: 10px 14px;
+  padding: 12px 16px;
   border: 1px solid var(--color-border);
-  border-radius: 22px;
+  border-radius: 24px;
   background: var(--color-bg);
   color: var(--color-fg);
   font: inherit;
@@ -673,31 +672,26 @@
   resize: none;
 }
 
+/* Enviar: el gesto principal, en oro (`.boton-oro`). */
 .enviar {
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
-  border: none;
+  width: 48px;
+  height: 48px;
   border-radius: 999px;
-  background: var(--color-brand-solid);
-  color: var(--color-brand-fg);
   cursor: pointer;
 }
 
 .enviar:disabled {
-  background: var(--color-surface-2);
-  color: var(--color-fg-subtle);
   cursor: not-allowed;
 }
 
 .contador {
   font-size: var(--fs-1);
-  color: var(--color-fg-subtle);
+  color: var(--color-fg-muted);
   text-align: right;
-  font-variant-numeric: tabular-nums;
 }
 
 /* ── Consentimiento (hoja) ─────────────────────────────────────────────── */
@@ -707,7 +701,7 @@
   flex-direction: column;
   margin: 14px 0;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-xl);
+  border-radius: var(--radius-tarjeta);
   overflow: hidden;
 }
 
@@ -720,8 +714,8 @@
   align-items: center;
   gap: 12px;
   width: 100%;
-  min-height: 56px;
-  padding: 12px 14px;
+  min-height: 60px;
+  padding: 12px 16px;
   border: none;
   background: var(--color-surface);
   text-align: left;
@@ -743,7 +737,7 @@
 
 .interruptorTitulo {
   font-size: var(--fs-4);
-  font-weight: 600;
+  font-weight: 700;
   color: var(--color-fg);
 }
 
@@ -784,14 +778,6 @@
   translate: 16px 0;
 }
 
-.nunca {
-  margin: 0;
-  padding-left: 18px;
-  font-size: var(--fs-3);
-  line-height: 1.5;
-  color: var(--color-fg-muted);
-}
-
 .avisoMenor {
   margin: 0 0 4px;
   padding: 10px 12px;
@@ -802,69 +788,91 @@
   line-height: 1.45;
 }
 
-/* ── Insignias ─────────────────────────────────────────────────────────── */
+/* ── Mis insignias ─────────────────────────────────────────────────────── */
 
 .vitrina {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.insignia {
+/* Cada pieza es un botón que abre su hoja: el pin de 120 y su nombre. */
+.pieza {
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: 6px;
-  padding: 14px;
-}
-
-.insignia[data-estado="en-camino"] {
-  border-style: dashed;
-}
-
-.insigniaTitulo {
-  margin: 0;
-  font-size: var(--fs-4);
-  font-weight: 700;
-  line-height: 1.3;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 4px 10px;
+  border: 0;
+  border-radius: calc(var(--radius-tarjeta) - 8px);
+  background: transparent;
   color: var(--color-fg);
+  text-align: center;
+  cursor: pointer;
 }
 
-.insigniaDetalle {
-  margin: 0;
+.piezaTitulo {
+  font-size: var(--fs-3);
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.piezaDetalle {
   font-size: var(--fs-2);
-  line-height: 1.4;
+  font-weight: 600;
+  line-height: 1.3;
   color: var(--color-fg-muted);
 }
 
-.veces {
+/* «Esta noche»: conseguida, el cron se la da de madrugada. */
+.piezaNueva {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-laton) 22%, transparent);
+  color: var(--color-fg);
   font-size: var(--fs-2);
   font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: var(--color-laton-ink);
 }
 
-.progreso {
-  height: 6px;
-  border-radius: 999px;
-  background: var(--color-surface-2);
-  overflow: hidden;
+/* La hoja de una insignia: el pin de 200 en el centro y lo que es. */
+.hojaInsignia {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding-top: 4px;
+  text-align: center;
 }
 
-.progresoRelleno {
-  height: 100%;
-  border-radius: 999px;
-  background: var(--color-fg-subtle);
-  animation: llenar var(--dur-slow) var(--ease-out) both;
+.hojaInsignia .barra {
+  align-self: stretch;
+  margin-top: 8px;
+}
+
+.hojaTitulo {
+  margin: 8px 0 0;
+  font-size: var(--fs-display);
+  font-weight: 900;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: var(--color-fg);
+}
+
+.hojaTexto {
+  margin: 0;
+  max-width: 34ch;
+  font-size: var(--fs-4);
+  line-height: 1.45;
+  color: var(--color-fg-muted);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .barraRelleno,
-  .progresoRelleno,
-  .item,
-  .accion[aria-pressed="true"] .emoji {
+  .barraRelleno {
     animation: none;
   }
   .carril,

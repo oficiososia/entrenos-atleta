@@ -6,10 +6,14 @@ import { FotoDelTablon } from "./foto-del-tablon";
 import styles from "./grupo.module.css";
 
 /**
- * EL TABLÓN del entrenador: lo fijado arriba y luego lo último (la base ya
- * lo ordena, `grupo_tablon_leer`). Lo ve cualquier miembro, consienta o no.
- * La foto viene del bucket privado `grupo-adjuntos` con una URL firmada que
+ * EL TABLÓN del entrenador, en una tarjeta de vidrio: lo fijado arriba y luego
+ * lo último (la base ya lo ordena, `grupo_tablon_leer`). Lo ve cualquier
+ * miembro, consienta o no. El entrenador va en su azul (`--color-coach`). La
+ * foto viene del bucket privado `grupo-adjuntos` con una URL firmada que
  * caduca en una hora (firmada en el servidor, `lecturas.ts`).
+ *
+ * Del boceto quedan fuera las respuestas («Voy · 6», 👏): el tablón no tiene
+ * aplausos ni comentarios en la base (`FilaTablon`).
  */
 
 const CUANDO = new Intl.DateTimeFormat("es-ES", {
@@ -28,15 +32,15 @@ function iniciales(nombre: string): string {
 export function Tablon({ entradas }: { entradas: EntradaTablon[] }) {
   if (entradas.length === 0) return null;
   return (
-    <section className={styles.seccion} aria-labelledby="grupo-tablon">
-      <h2 id="grupo-tablon" className={styles.rotulo}>
+    <section className="vidrio relleno-tarjeta" aria-labelledby="grupo-tablon">
+      <h2 id="grupo-tablon" className="rotulo">
         Tablón del entrenador
       </h2>
-      <ul className={styles.tablon}>
+      <ul className={styles.lista}>
         {entradas.map((e) => (
-          <li key={e.id} className={`${styles.tarjeta} ${styles.nota}`}>
+          <li key={e.id} className={styles.nota}>
             <div className={styles.notaCabecera}>
-              <span className={styles.avatar} aria-hidden>
+              <span className={`${styles.avatar} ${styles.avatarCoach}`} aria-hidden>
                 {iniciales(e.coach_nombre)}
               </span>
               <span className={styles.notaQuien}>
@@ -46,7 +50,7 @@ export function Tablon({ entradas }: { entradas: EntradaTablon[] }) {
                 </time>
               </span>
               {e.fijado ? (
-                <span className={styles.fijado}>
+                <span className={`vidrio-pastilla ${styles.fijado}`}>
                   <Pin className="size-3.5" aria-hidden />
                   Fijado
                 </span>

@@ -2,7 +2,9 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { CLAVES_DE_INSIGNIA, dorsalDe, nombreDeInsignia } from "./catalogo";
+import { CLAVES_INSIGNIA, catalogoDeInsignias, tituloDeInsignia } from "@/lib/grupo-social/insignias";
+
+import { detalleDeInsignia, dorsalDe, nombreDeInsignia } from "./catalogo";
 import { Insignia, type InsigniaProps, type TamanoDeInsignia } from "./insignia";
 
 /**
@@ -20,7 +22,7 @@ const DORSALES = [
 ];
 
 describe("<Insignia>", () => {
-  for (const clave of CLAVES_DE_INSIGNIA) {
+  for (const clave of CLAVES_INSIGNIA) {
     for (const tamano of TAMANOS) {
       it(`${clave} a ${tamano} px: ganada y bloqueada`, () => {
         const detalle = clave === "primera_distancia" ? DORSALES[1] : undefined;
@@ -46,6 +48,25 @@ describe("<Insignia>", () => {
     expect(nombreDeInsignia("primera_distancia", DORSALES[1])).toBe("Primeros 21,1 km corriendo");
     expect(nombreDeInsignia("primera_distancia", DORSALES[2])).toBe("Primeros 160 km en bici");
     expect(nombreDeInsignia("primera_distancia")).toBe("Primera distancia");
+  });
+
+  it("el periodo de la base («deporte-metros») llega al dorsal y al nombre", () => {
+    expect(detalleDeInsignia("primera_distancia", "carrera-21097")).toEqual({ deporte: "carrera", metros: 21097 });
+    expect(detalleDeInsignia("primera_distancia", "natacion-2000")).toEqual({ deporte: "natacion", metros: 2000 });
+    const detalle = detalleDeInsignia("primera_distancia", "carrera-21097");
+    expect(dorsalDe(detalle)).toEqual({ deporte: "carrera", km: "21,1" });
+    expect(nombreDeInsignia("primera_distancia", detalle)).toBe(tituloDeInsignia("primera_distancia", "carrera-21097"));
+    expect(pintar({ clave: "primera_distancia", detalle, tamano: "36" })).toContain('aria-label="Primeros 21,1 km corriendo"');
+    // Lo que no tiene esa forma, o no es una distancia, no lleva detalle.
+    expect(detalleDeInsignia("primera_distancia", "remo-5000")).toBeUndefined();
+    expect(detalleDeInsignia("primera_distancia", "carrera")).toBeUndefined();
+    expect(detalleDeInsignia("primera_distancia", null)).toBeUndefined();
+    expect(detalleDeInsignia("racha_8", "2026-W45")).toBeUndefined();
+  });
+
+  it("los nombres son los del catálogo del grupo (un concepto, un sitio)", () => {
+    const catalogo = catalogoDeInsignias();
+    for (const clave of CLAVES_INSIGNIA) expect(nombreDeInsignia(clave)).toBe(catalogo[clave].nombre);
   });
 
   it("las veces se cuentan en el nombre y en la pastilla (no a 36 px)", () => {

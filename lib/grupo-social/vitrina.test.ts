@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { entradaDeEstadisticas, vitrinaDe } from "@/lib/grupo-social/vitrina";
+import { entradaDeEstadisticas, esRecienGanada, vitrinaDe } from "@/lib/grupo-social/vitrina";
 
 const semana = (lunes: string, planificadas: number, hechas: number, extra: Record<string, unknown> = {}) => ({
   semana: lunes,
@@ -94,6 +94,8 @@ describe("vitrinaDe", () => {
       ["Semana cumplida", 2],
       ["Primeros 10 km corriendo", 1],
     ]);
+    // El periodo viaja con la insignia (el de la última vez): de él sale el dorsal.
+    expect(v.ganadas.map((g) => g.periodo)).toEqual(["2026-W46", "carrera-10000"]);
     expect(v.enCamino).toEqual([]);
     expect(v.proximas).toEqual([]);
   });
@@ -158,5 +160,15 @@ describe("vitrinaDe", () => {
     expect(porTitulo["Agua constante"]!.progreso).toMatch(/^2 de 4 semanas/);
     expect(porTitulo["Primeros 21,1 km corriendo"]!.progreso).toBe("Tu mejor: 12 de 21,1 km");
     expect(porTitulo["Primeros 2 km nadando"]!.progreso).toBe("Aún sin 2 km");
+  });
+});
+
+describe("esRecienGanada", () => {
+  const ahora = new Date("2026-11-20T12:00:00Z");
+  it("las «en camino» y las otorgadas en la última semana, sí; las de antes, no", () => {
+    expect(esRecienGanada({ ultima: null }, ahora)).toBe(true);
+    expect(esRecienGanada({ ultima: "2026-11-14T03:00:00Z" }, ahora)).toBe(true);
+    expect(esRecienGanada({ ultima: "2026-11-10T03:00:00Z" }, ahora)).toBe(false);
+    expect(esRecienGanada({ ultima: "no es una fecha" }, ahora)).toBe(false);
   });
 });

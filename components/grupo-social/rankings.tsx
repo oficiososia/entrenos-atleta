@@ -4,7 +4,8 @@ import { tarjetasDeRanking, type PuestoEnTarjeta } from "@/lib/grupo-social/rank
 import styles from "./grupo.module.css";
 
 /**
- * LOS RANKINGS de la semana en un carrusel de tarjetas (se reinician el
+ * LOS RANKINGS de la semana en un carrusel de tarjetas de vidrio, con TU
+ * fila resaltada en latón y el primero en oro (se reinician el
  * lunes): Constancia, Racha, Mejora, El que más anima y Horas —la única
  * absoluta, la última—. Cada tarjeta enseña el podio (3, con empates) y TU
  * puesto, nunca la cola: varios rankings = varios ganadores distintos, que es
@@ -27,12 +28,12 @@ export function Rankings({ filas }: { filas: FilaRanking[] }) {
   const tarjetas = tarjetasDeRanking(filas);
   return (
     <section className={styles.seccion} aria-labelledby="grupo-rankings">
-      <h2 id="grupo-rankings" className={styles.rotulo}>
+      <h2 id="grupo-rankings" className={`rotulo ${styles.rotuloSuelto}`}>
         Rankings de la semana
       </h2>
       <ul className={styles.carrusel} aria-label="Rankings de la semana">
         {tarjetas.map((t) => (
-          <li key={t.clave} className={`${styles.tarjeta} ${styles.ranking}`}>
+          <li key={t.clave} className={`vidrio relleno-tarjeta ${styles.ranking}`}>
             <div>
               <h3 className={styles.rankingNombre}>{t.nombre}</h3>
               <p className={styles.rankingDesc}>{t.descripcion}</p>

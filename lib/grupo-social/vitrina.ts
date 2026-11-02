@@ -17,6 +17,7 @@ import type { FilaEstadisticas, FilaInsignia } from "@/lib/grupo-social/contrato
 import {
   esClaveInsignia,
   evaluarInsignias,
+  periodoDeDistancia,
   proximas,
   tituloDeInsignia,
   catalogoDeInsignias,
@@ -89,6 +90,8 @@ export function entradaDeEstadisticas(
 
 export interface InsigniaEnVitrina {
   clave: ClaveInsignia;
+  /** El periodo de la base (la última vez): el dorsal de una «primera distancia» sale de él. */
+  periodo: string;
   /** «8 semanas seguidas», «Primeros 21,1 km corriendo». */
   titulo: string;
   descripcion: string;
@@ -100,6 +103,8 @@ export interface InsigniaEnVitrina {
 
 export interface ProximaInsignia {
   clave: ClaveInsignia;
+  /** El periodo que tendrá al ganarla (el dorsal del hito); vacío si no lo lleva. */
+  periodo: string;
   titulo: string;
   /** «3 de 4 semanas», «7,5 de 10 km». */
   progreso: string;
@@ -137,10 +142,14 @@ export function vitrinaDe(
     const ya = porTitulo.get(titulo);
     if (ya) {
       ya.veces += 1;
-      if (ya.ultima === null || o.ganada_en > ya.ultima) ya.ultima = o.ganada_en;
+      if (ya.ultima === null || o.ganada_en > ya.ultima) {
+        ya.ultima = o.ganada_en;
+        ya.periodo = o.periodo;
+      }
     } else {
       porTitulo.set(titulo, {
         clave: o.clave,
+        periodo: o.periodo,
         titulo,
         descripcion: catalogo[o.clave].descripcion,
         veces: 1,
@@ -163,6 +172,7 @@ export function vitrinaDe(
     .filter((n) => !yaOtorgadas.has(`${n.clave}|${n.periodo}`));
   const enCamino = nuevas.map((n) => ({
     clave: n.clave,
+    periodo: n.periodo,
     titulo: tituloDeInsignia(n.clave, n.periodo, p),
     descripcion: catalogo[n.clave].descripcion,
     veces: 1,
@@ -175,6 +185,7 @@ export function vitrinaDe(
     const clave = `racha_${pr.siguienteRacha}` as ClaveInsignia;
     prox.push({
       clave: esClaveInsignia(clave) ? clave : "semana_cumplida",
+      periodo: "",
       titulo: `${pr.siguienteRacha} semanas seguidas`,
       progreso: `${pr.racha} de ${pr.siguienteRacha} semanas`,
       fraccion: Math.min(1, pr.racha / pr.siguienteRacha),
@@ -185,6 +196,7 @@ export function vitrinaDe(
   const enTramo = pr.aguaSeguidas % tramo;
   prox.push({
     clave: "agua_constante",
+    periodo: "",
     titulo: catalogo.agua_constante.nombre,
     progreso: `${enTramo} de ${tramo} semanas con ${p.aguaNadosPorSemana} nados`,
     fraccion: enTramo / tramo,
@@ -192,12 +204,28 @@ export function vitrinaDe(
   for (const d of DEPORTES_HITO) {
     const h = pr.siguienteHito[d];
     if (!h) continue;
+    const periodo = periodoDeDistancia(d, h.hito);
     prox.push({
       clave: "primera_distancia",
-      titulo: tituloDeInsignia("primera_distancia", `${d}-${h.hito}`, p),
+      periodo,
+      titulo: tituloDeInsignia("primera_distancia", periodo, p),
       progreso: h.mejor > 0 ? `Tu mejor: ${km(h.mejor)} de ${km(h.hito)} km` : `Aún sin ${km(h.hito)} km`,
       fraccion: Math.min(1, h.mejor / h.hito),
     });
   }
   return { ganadas, enCamino, proximas: prox };
+}
+
+/** Cuántos días una insignia ganada se celebra al abrirla (el desbloqueo de su hoja). */
+export const DIAS_DE_RECIEN_GANADA = 7;
+
+/**
+ * ¿Recién ganada? Las «en camino» (conseguidas, el cron se las da esta noche)
+ * y las otorgadas en los últimos `DIAS_DE_RECIEN_GANADA` días. Su hoja de
+ * detalle la celebra con el desbloqueo (`components/grupo-social/vitrina.tsx`).
+ */
+export function esRecienGanada(i: Pick<InsigniaEnVitrina, "ultima">, ahora: Date = new Date(), dias = DIAS_DE_RECIEN_GANADA): boolean {
+  if (i.ultima === null) return true;
+  const t = Date.parse(i.ultima);
+  return Number.isFinite(t) && ahora.getTime() - t <= dias * 86_400_000;
 }

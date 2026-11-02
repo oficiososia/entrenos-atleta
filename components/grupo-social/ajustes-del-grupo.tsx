@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createContext, useContext, useState, useTransition, type ReactNode } from "react";
-import { Settings2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { guardarAjustesDelGrupo } from "@/app/(app)/grupo/actions";
 import { Button } from "@/components/ui/button";
+import { Icon } from "@/components/ui/icon";
 import { Sheet, SheetTitulo } from "@/components/ui/sheet";
 import { PARAMETROS_GRUPO_SOCIAL } from "@/lib/grupo-social/parametros";
 import { haptic } from "@/lib/ui/haptic";
@@ -164,7 +164,7 @@ export function AjustesDelGrupo({
             Ahora no
           </Button>
           <Button
-            variant="brand"
+            variant="oro"
             aria-busy={guardando}
             disabled={guardando}
             onClick={() => guardar(esMenor ? { comparteEntrenos: false, comparteInsignias: false, enRankings: false } : valores)}
@@ -177,19 +177,25 @@ export function AjustesDelGrupo({
   );
 }
 
-/** El icono de la cabecera de `/grupo`. */
+/** El icono de la cabecera de `/grupo`, en una pastilla de vidrio sobre el cielo. */
 export function BotonAjustesDelGrupo() {
   const abrir = useAbrirAjustesDelGrupo();
   return (
-    <button type="button" onClick={abrir} className={`${styles.botonIcono} pulsable`} aria-label="Qué compartes con tu grupo">
-      <Settings2 className="size-5" aria-hidden />
+    <button
+      type="button"
+      onClick={abrir}
+      className={`vidrio-pastilla ${styles.botonIcono} pulsable`}
+      aria-label="Qué compartes con tu grupo"
+    >
+      <Icon name="ajustes" size={20} />
     </button>
   );
 }
 
 /**
  * La invitación que sustituye a lo que no se ve por reciprocidad («quien no
- * comparte, no ve»): dice qué hace falta y abre la hoja.
+ * comparte, no ve»): dice qué hace falta y abre la hoja. Va dentro de la
+ * tarjeta de vidrio del bloque que sustituye (rankings, feed).
  */
 export function InvitacionACompartir({ titulo, texto, esMenor }: { titulo: string; texto: string; esMenor: boolean }) {
   const abrir = useAbrirAjustesDelGrupo();

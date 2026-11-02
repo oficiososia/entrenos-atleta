@@ -1,0 +1,63 @@
+/**
+ * EL APLAUSO (`boton-de-aplauso.tsx`) y la pastilla que comparte con el botón
+ * de comentarios del feed: 44 de alto, en el hueco; marcado, el material lo
+ * pone `.boton-oro` (que va en una capa: aquí no se le pisa ni el fondo ni la
+ * tinta). Al pulsarlo, la mano rebota con `--mov-pestana`.
+ */
+
+.pastilla {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  font-size: var(--fs-4);
+  font-weight: 800;
+  cursor: pointer;
+}
+
+/* El hilo de borde la separa del vidrio en oscuro, donde el hueco casi no se ve. */
+.pastilla:not([aria-pressed="true"]) {
+  background: var(--color-surface-2);
+  box-shadow: inset 0 0 0 1px var(--color-border);
+  color: var(--color-fg);
+}
+
+/* Lo tuyo no se aplaude: el aplauso queda apagado (solo cuenta). */
+.pastilla:disabled {
+  cursor: default;
+  color: var(--color-fg-muted);
+}
+
+.pastilla:disabled .emoji {
+  opacity: 0.5;
+}
+
+.emoji {
+  display: inline-block;
+  font-size: 18px;
+  line-height: 1;
+}
+
+.pastilla[data-rebote="true"] .emoji {
+  animation: aplauso var(--dur-slow) var(--ease-spring);
+}
+
+/* El mismo salto que la pestaña recién elegida (`--mov-pestana`), con un giro corto. */
+@keyframes aplauso {
+  40% {
+    scale: var(--mov-pestana);
+    rotate: calc((var(--mov-pestana) - 1) * -60deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pastilla[data-rebote="true"] .emoji {
+    animation: none;
+  }
+}

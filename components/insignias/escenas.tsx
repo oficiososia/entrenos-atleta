@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
 
 import { pathDeIcono } from "@/components/ui/icon";
+import type { ClaveInsignia, DeporteDeHito } from "@/lib/grupo-social/insignias";
 
-import type { ClaveDeInsignia, DeporteDeDorsal, Dorsal } from "./catalogo";
+import type { Dorsal } from "./catalogo";
 import { destello, estrella, polar, r2 } from "./formas";
 import type { Esmalte } from "./materiales";
 
@@ -779,10 +780,10 @@ const record: Escena = {
 // en bici, recto en carrera) y, desde 120 px, su icono.
 // ---------------------------------------------------------------------------
 
-const NOMBRE_DE_BANDA: Record<DeporteDeDorsal, string> = { natacion: "NADO", carrera: "CARRERA", ciclismo: "BICI" };
+const NOMBRE_DE_BANDA: Record<DeporteDeHito, string> = { natacion: "NADO", carrera: "CARRERA", ciclismo: "BICI" };
 
 /** El borde inferior de la banda, desde (110, y) hacia la izquierda hasta (10, y), en relativo. */
-function bordeDeBanda(deporte: DeporteDeDorsal | null, L: boolean): string {
+function bordeDeBanda(deporte: DeporteDeHito | null, L: boolean): string {
   if (deporte === "natacion") {
     const a = L ? 1.7 : 2.6;
     const n = L ? 7 : 5;
@@ -921,7 +922,7 @@ function imperdible(x: number, y: number, dir: 1 | -1, p: Pincel): ReactNode {
   );
 }
 
-export const ESCENAS: Record<ClaveDeInsignia, Escena> = {
+export const ESCENAS: Record<ClaveInsignia, Escena> = {
   semana_cumplida: semana,
   racha_4: racha(1),
   racha_8: racha(2),

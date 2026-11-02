@@ -2,13 +2,9 @@
 
 import { useId, type ReactNode } from "react";
 
-import {
-  dorsalDe,
-  FICHAS,
-  nombreDeInsignia,
-  type ClaveDeInsignia,
-  type DetalleDeInsignia,
-} from "./catalogo";
+import type { ClaveInsignia } from "@/lib/grupo-social/insignias";
+
+import { dorsalDe, FICHAS, nombreDeInsignia, type DetalleDeInsignia } from "./catalogo";
 import { ESCENAS, type NivelDeDetalle, type Pincel } from "./escenas";
 import { destello, FORMAS, r2, retranqueo } from "./formas";
 import { ESMALTES, esmalte, LUZ_DORADA, METALES, SOMBRA_DE_CONTACTO, type Metal } from "./materiales";
@@ -33,17 +29,19 @@ import styles from "./insignias.module.css";
  * Cliente por `useId`: los degradados y recortes de cada pin llevan su propio
  * id, para que dos insignias en la misma pantalla no se pisen.
  *
- * La usará la sección Grupo (vitrina, tablón y aviso de insignia nueva) en
- * cuanto se fusione su rama. Las piezas: `catalogo.ts` (qué se dibuja),
- * `escenas.tsx` (cada escena), `formas.ts` (siluetas) y `materiales.ts`.
+ * La pinta la sección Grupo (`components/grupo-social/`): la vitrina «Mis
+ * insignias» (120), la fila de insignia del feed (36) y la hoja de detalle
+ * (200, con el desbloqueo si es recién ganada). Las piezas: `catalogo.ts`
+ * (qué se dibuja), `escenas.tsx` (cada escena), `formas.ts` (siluetas) y
+ * `materiales.ts`.
  */
 
 export type TamanoDeInsignia = "36" | "120" | "200";
 export type EstadoDeInsignia = "ganada" | "bloqueada";
 
 export interface InsigniaProps {
-  clave: ClaveDeInsignia;
-  /** El `detalle` del catálogo; la «primera distancia» lee `deporte` y `metros`. */
+  clave: ClaveInsignia;
+  /** Lo que pinta el dibujo: el de `detalleDeInsignia(clave, periodo)` (`catalogo.ts`). */
   detalle?: DetalleDeInsignia;
   tamano?: TamanoDeInsignia;
   estado?: EstadoDeInsignia;

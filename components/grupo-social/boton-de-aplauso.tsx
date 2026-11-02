@@ -1,0 +1,97 @@
+"use client";
+
+import { useRef, useState } from "react";
+import { toast } from "sonner";
+
+import { aplaudir, quitarAplauso } from "@/app/(app)/grupo/actions";
+import type { FilaFeed } from "@/lib/grupo-social/contrato";
+import { haptic } from "@/lib/ui/haptic";
+import { cn } from "@/lib/utils";
+
+import styles from "./boton-de-aplauso.module.css";
+
+/**
+ * EL APLAUSO 👏 a un ítem del grupo, UNO para toda la app: el feed de `/grupo`
+ * (`feed.tsx`) y «Tu grupo» en Hoy (`components/hoy/grupo-en-hoy.tsx`).
+ *
+ * Pastilla de 44; marcado, relleno de oro (`.boton-oro`) y, al pulsarlo, la
+ * mano rebota. Es OPTIMISTA: cambia al tocar, se confirma con la base
+ * (`aplaudir` / `quitarAplauso`) y, si falla, vuelve atrás con un aviso. Con
+ * `conDeshacer`, tras aplaudir sale un aviso con «Deshacer». No se puede
+ * aplaudir lo propio (la base tampoco lo deja).
+ *
+ * La cuenta es suya desde que se monta: quien lo pinta le pasa el ítem tal
+ * como llegó y le pone `key` por ítem.
+ */
+
+const AVISO_DESHACER_MS = 4000;
+
+/** La forma de la pastilla, para el botón que va al lado (los comentarios del feed). */
+export const CLASE_PASTILLA_DEL_GRUPO = styles.pastilla;
+export const CLASE_EMOJI_DEL_GRUPO = styles.emoji;
+
+type Item = Pick<FilaFeed, "item_tipo" | "item_id" | "nombre" | "es_mio" | "yo_aplaudi" | "n_aplausos">;
+
+export function BotonDeAplauso({ item, conDeshacer = false }: { item: Item; conDeshacer?: boolean }) {
+  const [estado, setEstado] = useState({ yo: item.yo_aplaudi, n: item.n_aplausos });
+  // Solo rebota el que se acaba de pulsar, no el que ya venía marcado.
+  const [rebote, setRebote] = useState(false);
+  const enVuelo = useRef(false);
+
+  async function cambiar(antes: { yo: boolean; n: number }, quiere: boolean, deshacer: boolean) {
+    if (item.es_mio || enVuelo.current) return;
+    enVuelo.current = true;
+    setEstado({ yo: quiere, n: Math.max(0, antes.n + (quiere ? 1 : -1)) });
+    setRebote(quiere);
+    haptic(quiere ? "success" : "light");
+    const volverAtras = (error: string) => {
+      setEstado(antes);
+      setRebote(false);
+      haptic("warning");
+      toast.error(error);
+    };
+    try {
+      const r = quiere ? await aplaudir(item.item_tipo, item.item_id) : await quitarAplauso(item.item_tipo, item.item_id);
+      if (!r.ok) {
+        volverAtras(r.error);
+        return;
+      }
+      const ahora = { yo: quiere, n: r.aplausos };
+      setEstado(ahora);
+      if (quiere && deshacer) {
+        toast.success(`Aplaudiste a ${item.nombre}`, {
+          duration: AVISO_DESHACER_MS,
+          action: { label: "Deshacer", onClick: () => void cambiar(ahora, false, false) },
+        });
+      }
+    } catch {
+      // Sin red (la acción ni llegó): lo mismo que un «no» de la base.
+      volverAtras("No se pudo guardar tu aplauso. Comprueba tu conexión.");
+    } finally {
+      enVuelo.current = false;
+    }
+  }
+
+  return (
+    <button
+      type="button"
+      className={cn(styles.pastilla, estado.yo && "boton-oro", "pulsable")}
+      aria-pressed={estado.yo}
+      data-rebote={rebote && estado.yo}
+      disabled={item.es_mio}
+      onClick={() => void cambiar(estado, !estado.yo, conDeshacer)}
+      aria-label={
+        item.es_mio
+          ? `${estado.n} aplausos`
+          : estado.yo
+            ? `Quitar tu aplauso (${estado.n})`
+            : `Aplaudir a ${item.nombre} (${estado.n})`
+      }
+    >
+      <span className={styles.emoji} aria-hidden>
+        👏
+      </span>
+      {estado.n > 0 ? estado.n : null}
+    </button>
+  );
+}

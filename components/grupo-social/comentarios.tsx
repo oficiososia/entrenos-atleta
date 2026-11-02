@@ -235,7 +235,7 @@ export function HojaDeComentarios({
             />
             <button
               type="submit"
-              className={`${styles.enviar} pulsable`}
+              className={`${styles.enviar} boton-oro pulsable`}
               disabled={enviando || texto.trim().length === 0}
               aria-label="Publicar comentario"
             >

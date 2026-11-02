@@ -1,20 +1,38 @@
-import { Medal } from "lucide-react";
+"use client";
 
-import type { Vitrina as DatosVitrina } from "@/lib/grupo-social/vitrina";
+import { detalleDeInsignia } from "@/components/insignias/catalogo";
+import { Insignia } from "@/components/insignias/insignia";
+import { esRecienGanada, type Vitrina as DatosVitrina } from "@/lib/grupo-social/vitrina";
+import { haptic } from "@/lib/ui/haptic";
 
 import styles from "./grupo.module.css";
+import type { InsigniaElegida } from "./hoja-de-insignia";
+import { useHojasDelGrupo } from "./hojas-del-grupo";
 
 /**
- * MIS INSIGNIAS: las ganadas (con cuántas veces, si se repiten), las que ya
- * ha conseguido y el cron de la noche aún no le ha dado («en camino»), y lo
- * que le falta para las próximas. Es suya: se ve consienta o no compartirlas
- * con el grupo. El cálculo es `lib/grupo-social/vitrina.ts`.
+ * MIS INSIGNIAS, en vidrio: los pines de esmalte (`<Insignia>`, 120 px) de lo
+ * ganado (con cuántas veces, si se repiten), de lo que ya ha conseguido y el
+ * cron de la noche aún no le ha dado («esta noche»), y de lo que le falta para
+ * las próximas (bloqueadas, con el esmalte subiendo según su progreso). Es
+ * suya: se ve consienta o no compartirlas con el grupo. El cálculo es
+ * `lib/grupo-social/vitrina.ts`.
+ *
+ * Cada pin abre su hoja (`hoja-de-insignia.tsx`, montada fuera del cielo por
+ * `hojas-del-grupo.tsx`).
  */
+
 export function Vitrina({ vitrina, seriesFallo }: { vitrina: DatosVitrina; seriesFallo: boolean }) {
   const { ganadas, enCamino, proximas } = vitrina;
+  const { insignia } = useHojasDelGrupo();
+
+  function abrir(e: InsigniaElegida) {
+    if (e.tipo === "ganada" && esRecienGanada(e.i)) haptic("success");
+    insignia(e);
+  }
+
   return (
-    <section className={styles.seccion} aria-labelledby="grupo-insignias">
-      <h2 id="grupo-insignias" className={styles.rotulo}>
+    <section className="vidrio relleno-tarjeta" aria-labelledby="grupo-insignias">
+      <h2 id="grupo-insignias" className="rotulo">
         Mis insignias
       </h2>
 
@@ -23,49 +41,67 @@ export function Vitrina({ vitrina, seriesFallo }: { vitrina: DatosVitrina; serie
       ) : (
         <ul className={styles.vitrina}>
           {enCamino.map((i) => (
-            <li key={`c-${i.titulo}`} className={`${styles.tarjeta} ${styles.insignia}`} data-estado="en-camino">
-              <span className={styles.medalla} aria-hidden>
-                <Medal className="size-5" />
-              </span>
-              <p className={styles.insigniaTitulo}>{i.titulo}</p>
-              <p className={styles.insigniaDetalle}>Conseguida. Se suma a tu vitrina esta noche.</p>
+            <li key={`c-${i.titulo}`}>
+              <button
+                type="button"
+                className={`${styles.pieza} pulsable`}
+                onClick={() => abrir({ tipo: "ganada", i, enCamino: true })}
+                aria-label={`${i.titulo}, conseguida: se suma esta noche`}
+              >
+                <span aria-hidden>
+                  <Insignia clave={i.clave} detalle={detalleDeInsignia(i.clave, i.periodo)} nombre={i.titulo} />
+                </span>
+                <span className={styles.piezaTitulo}>{i.titulo}</span>
+                <span className={styles.piezaNueva}>Esta noche</span>
+              </button>
             </li>
           ))}
           {ganadas.map((i) => (
-            <li key={`g-${i.titulo}`} className={`${styles.tarjeta} ${styles.insignia}`}>
-              <span className={styles.medalla} aria-hidden>
-                <Medal className="size-5" />
-              </span>
-              <p className={styles.insigniaTitulo}>{i.titulo}</p>
-              <p className={styles.insigniaDetalle}>{i.descripcion}</p>
-              {i.veces > 1 ? <span className={styles.veces}>×{i.veces}</span> : null}
+            <li key={`g-${i.titulo}`}>
+              <button
+                type="button"
+                className={`${styles.pieza} pulsable`}
+                onClick={() => abrir({ tipo: "ganada", i, enCamino: false })}
+                aria-label={i.veces > 1 ? `${i.titulo}, ${i.veces} veces` : i.titulo}
+              >
+                <span aria-hidden>
+                  <Insignia clave={i.clave} detalle={detalleDeInsignia(i.clave, i.periodo)} veces={i.veces} nombre={i.titulo} />
+                </span>
+                <span className={styles.piezaTitulo}>{i.titulo}</span>
+              </button>
             </li>
           ))}
         </ul>
       )}
 
       {seriesFallo ? (
-        <p className={styles.textoSuave} role="status">
+        <p className={`${styles.textoSuave} mt-3`} role="status">
           No se pudo calcular lo que te falta para las próximas. Recarga la página.
         </p>
       ) : proximas.length > 0 ? (
         <>
-          <h3 className={styles.rotulo}>Próximas</h3>
+          <h3 className={`rotulo ${styles.rotuloSegundo}`}>Próximas</h3>
           <ul className={styles.vitrina}>
             {proximas.map((p) => (
-              <li key={`p-${p.titulo}`} className={`${styles.tarjeta} ${styles.insignia}`}>
-                <p className={styles.insigniaTitulo}>{p.titulo}</p>
-                <p className={styles.insigniaDetalle}>{p.progreso}</p>
-                <div
-                  className={styles.progreso}
-                  role="meter"
-                  aria-label={p.titulo}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={Math.round(p.fraccion * 100)}
+              <li key={`p-${p.titulo}`}>
+                <button
+                  type="button"
+                  className={`${styles.pieza} pulsable`}
+                  onClick={() => abrir({ tipo: "proxima", p })}
+                  aria-label={`${p.titulo}: ${p.progreso}`}
                 >
-                  <div className={styles.progresoRelleno} style={{ width: `${Math.round(p.fraccion * 100)}%` }} />
-                </div>
+                  <span aria-hidden>
+                    <Insignia
+                      clave={p.clave}
+                      detalle={detalleDeInsignia(p.clave, p.periodo)}
+                      estado="bloqueada"
+                      progreso={p.fraccion}
+                      nombre={p.titulo}
+                    />
+                  </span>
+                  <span className={styles.piezaTitulo}>{p.titulo}</span>
+                  <span className={styles.piezaDetalle}>{p.progreso}</span>
+                </button>
               </li>
             ))}
           </ul>
