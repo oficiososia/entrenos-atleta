@@ -29,7 +29,8 @@
  *   3. Éxito: se limpia el campo y el adjunto. El mensaje aparece por Realtime,
  *      no por optimismo — evita duplicados si Realtime llega rápido.
  *
- * Los estilos viven en `coach-chat.module.css`.
+ * Los estilos viven en `coach-chat.module.css`. Desde Amanecer (2-nov-2026)
+ * flota: vidrio, el enviar en oro y pegado al fondo del scroll del hilo.
  */
 
 import * as React from "react";
@@ -70,6 +71,16 @@ export function Composer({ athleteId, onSent }: ComposerProps) {
   const inputRef = React.useRef<HTMLInputElement>(null);
   const archivoRef = React.useRef<HTMLInputElement>(null);
   const terminandoRef = React.useRef(false);
+  const barraRef = React.useRef<HTMLDivElement>(null);
+
+  // El compositor flota pegado al fondo del scroll del hilo (`.bar`, sticky):
+  // si crece —la miniatura de lo pendiente, un error— taparía el último
+  // mensaje. Al crecer, el scroll baja al final para hacerle sitio.
+  React.useEffect(() => {
+    if (!pendiente && !error) return;
+    const desliza = barraRef.current?.parentElement;
+    if (desliza) desliza.scrollTop = desliza.scrollHeight;
+  }, [pendiente, error]);
 
   const grabador = useGrabadorAudio({
     onLimite: () => {
@@ -192,7 +203,7 @@ export function Composer({ athleteId, onSent }: ComposerProps) {
   /* ── Pintado ── */
 
   return (
-    <div className={styles.bar}>
+    <div ref={barraRef} className={styles.bar}>
       {error ? (
         <p role="alert" className={styles.error}>
           {error}
@@ -205,7 +216,7 @@ export function Composer({ athleteId, onSent }: ComposerProps) {
             // eslint-disable-next-line @next/next/no-img-element -- miniatura local (blob:) de la foto elegida
             <img src={pendiente.previewUrl} alt="Foto que vas a enviar" className={styles.pendienteFoto} />
           ) : (
-            <span className={styles.pendienteAudio}>
+            <span className={`vidrio-pastilla ${styles.pendienteAudio}`}>
               <Mic size={18} aria-hidden />
               Audio · {formatearDuracion(pendiente.durationS ?? 0)}
             </span>
@@ -229,11 +240,11 @@ export function Composer({ athleteId, onSent }: ComposerProps) {
             onClick={() => grabador.cancelar()}
             disabled={isPending}
             aria-label="Cancelar la grabación"
-            className={`pulsable ${styles.accion}`}
+            className={`pulsable vidrio-pastilla ${styles.accion}`}
           >
             <Trash2 size={20} aria-hidden />
           </button>
-          <div className={styles.grabandoEstado}>
+          <div className={`vidrio-pastilla ${styles.grabandoEstado}`}>
             <span className={styles.grabandoPunto} aria-hidden="true" />
             <span role="timer" className={styles.grabandoTiempo}>
               {formatearDuracion(grabador.segundos)}
@@ -245,7 +256,7 @@ export function Composer({ athleteId, onSent }: ComposerProps) {
             disabled={isPending}
             aria-busy={isPending || undefined}
             aria-label="Enviar el audio"
-            className={`pulsable ${styles.send}`}
+            className={`pulsable boton-oro ${styles.send}`}
           >
             <Icon name="enviar" aria-hidden className={styles.sendIcon} />
             <Loader2 aria-hidden className={`animate-spin ${styles.sendSpinner}`} />
@@ -267,7 +278,7 @@ export function Composer({ athleteId, onSent }: ComposerProps) {
             onClick={() => archivoRef.current?.click()}
             disabled={ocupado || pendiente !== null}
             aria-label="Adjuntar una foto"
-            className={`pulsable ${styles.accion}`}
+            className={`pulsable vidrio-pastilla ${styles.accion}`}
           >
             {preparando ? <Loader2 size={20} aria-hidden className="animate-spin" /> : <Camera size={20} aria-hidden />}
           </button>
@@ -282,7 +293,7 @@ export function Composer({ athleteId, onSent }: ComposerProps) {
             maxLength={2000}
             autoComplete="off"
             aria-label="Mensaje para tu entrenador"
-            className={styles.input}
+            className={`vidrio-pastilla ${styles.input}`}
           />
           {hayContenido || !grabador.soportado ? (
             <button
@@ -290,7 +301,7 @@ export function Composer({ athleteId, onSent }: ComposerProps) {
               disabled={ocupado || !hayContenido}
               aria-busy={isPending || undefined}
               aria-label="Enviar mensaje"
-              className={`pulsable ${styles.send}`}
+              className={`pulsable boton-oro ${styles.send}`}
             >
               {/* El «enviar» de Nexo, con el trazo de la casa (1.75). Mientras se
                   envía, funde a un spinner en la MISMA celda (los dos montados,
@@ -305,7 +316,7 @@ export function Composer({ athleteId, onSent }: ComposerProps) {
               onClick={() => void empezarGrabacion()}
               disabled={ocupado}
               aria-label="Grabar un audio"
-              className={`pulsable ${styles.send}`}
+              className={`pulsable boton-oro ${styles.send}`}
             >
               <Mic size={20} aria-hidden />
             </button>

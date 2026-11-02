@@ -33,6 +33,9 @@ vi.mock("@/lib/athlete/zones-queries", () => ({ getUmbralesVigentes: vi.fn(async
 vi.mock("@/lib/intervals-icu/rpc", () => ({ getIcuToken }));
 vi.mock("@/lib/intervals-icu/detalle", () => ({ traerDetalleIcu }));
 vi.mock("@/lib/actividades/leer", () => ({ leerActividad }));
+// Lo que tocaba (la sesión con la que casó): por defecto, ninguna.
+const { fetchMyAssignments } = vi.hoisted(() => ({ fetchMyAssignments: vi.fn(async (): Promise<unknown[]> => []) }));
+vi.mock("@/lib/athlete/queries", () => ({ fetchMyAssignments }));
 
 // Las piezas gráficas se sustituyen por una marca con su nombre: aquí se
 // comprueba SI la pantalla las pone, no cómo se dibujan.
@@ -136,7 +139,8 @@ describe("detalle de una actividad que solo llega por TrainingPeaks", () => {
 
     const out = await pintar(ID_TP);
 
-    expect(out).toContain("14 de marzo de 2026");
+    // El día es el título, como en el detalle del día (`tituloDelDia`).
+    expect(out).toContain("14 de marzo");
     expect(out).not.toMatch(/\d{1,2}:\d{2}/);
   });
 
@@ -245,15 +249,18 @@ describe("el mapa del recorrido", () => {
     ...over,
   });
 
-  it("con GPS va lo primero tras la cabecera, antes de las cifras y fuera de las pestañas", async () => {
+  it("con GPS va en el héroe, al pie de las cifras principales y fuera de las pestañas", async () => {
     devolver([filaIcu()], [], ID_ICU);
     leerDetalleCompleto.mockResolvedValueOnce({ detalle: detalle(), marcas: { distancia: [], potencia: [] }, clima: null } as never);
 
     const out = await pintar(ID_ICU);
 
     expect(out).toContain('data-pieza="mapa"');
-    expect(out.indexOf('data-pieza="mapa"')).toBeLessThan(out.indexOf("Distancia"));
     expect(out.indexOf('data-pieza="mapa"')).toBeGreaterThan(out.indexOf("Fondo con rampas"));
+    expect(out.indexOf('data-pieza="mapa"')).toBeGreaterThan(out.indexOf("Distancia"));
+    // Antes que cualquier pestaña: lo que hay detrás de «Secciones de la actividad».
+    const pestanas = out.indexOf("Secciones de la actividad");
+    if (pestanas >= 0) expect(out.indexOf('data-pieza="mapa"')).toBeLessThan(pestanas);
   });
 
   it("si la traza es lo único, no hay pestaña «Recorrido» vacía", async () => {
@@ -286,6 +293,38 @@ describe("el mapa del recorrido", () => {
     const out = await pintar(ID_ICU);
 
     expect(out).not.toContain('data-pieza="mapa"');
+  });
+});
+
+describe("lo que tocaba", () => {
+  it("si casó con una sesión del día, la nombra, compara con lo prescrito y lleva a ese día", async () => {
+    devolver([], [filaTp()], ID_TP);
+    fetchMyAssignments.mockResolvedValueOnce([
+      {
+        id: "s1",
+        scheduled_date: "2026-03-14",
+        title: "Fondo largo",
+        tipo: null,
+        structure: null,
+        planned: { duration_s: 12000, distance_m: 0 },
+        actividades_emparejadas: [{ activity: { id: ID_TP } }],
+      },
+    ]);
+
+    const out = await pintar(ID_TP);
+
+    expect(fetchMyAssignments).toHaveBeenCalledWith({ from: "2026-03-14", to: "2026-03-14" });
+    expect(out).toContain("Lo que tocaba");
+    expect(out).toContain("Fondo largo");
+    // 10 800 s hechos de 12 000 prescritos; sin distancia en el plan, no se compara.
+    expect(out).toContain("90 % del plan");
+    expect(out).not.toContain("Distancia del plan");
+    expect(out).toContain('href="/calendario/dia/2026-03-14"');
+  });
+
+  it("sin sesión con la que casar, no hay tarjeta", async () => {
+    devolver([], [filaTp()], ID_TP);
+    expect(await pintar(ID_TP)).not.toContain("Lo que tocaba");
   });
 });
 

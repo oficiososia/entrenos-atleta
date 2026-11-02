@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 
 import { cn } from "@/lib/utils";
+import { Cielo } from "@/components/layout/cielo";
 import { Pantalla } from "@/components/layout/transiciones";
 
 import styles from "@/components/coach-chat/coach-chat.module.css";
@@ -29,8 +30,8 @@ import styles from "@/components/coach-chat/coach-chat.module.css";
  *     `app/(app)/loading.tsx`—, y esta pantalla acaba de estrenar vista de
  *     escritorio, así que el esqueleto se habría quedado en el móvil para
  *     siempre. Aquí se REUTILIZAN las clases de maqueta del componente real
- *     (`.view`, `.head`, `.log`, `.list`, `.row`, `.rowMine`, `.rowTheirs`,
- *     `.bar`, `.form`) y solo se aportan las cajas grises. La geometría no
+ *     (`.view`, `.head`, `.desliza`, `.log`, `.list`, `.row`,
+ *     `.rowMine`, `.rowTheirs`, `.bar`, `.form`, y el mismo `<Cielo>`) y solo se aportan las cajas grises. La geometría no
  *     puede desincronizarse porque es la misma regla, media queries incluidas.
  */
 
@@ -54,46 +55,49 @@ export default function CoachLoading() {
   return (
     <Pantalla>
       <div className={styles.view}>
+        <Cielo alto="corto" />
+
         {/* Cabecera */}
         <div className={styles.head}>
-          <div className={cn("esqueleto", styles.skelAvatar, styles.pulso)} />
+          <div className={cn("esqueleto", styles.skelAvatar, styles.pulsoCielo)} />
           <div className={styles.skelIdentity}>
-            <div className={cn("esqueleto", styles.skelNombre, styles.pulso)} />
-            <div className={cn("esqueleto", styles.skelEstado, styles.pulso)} />
+            <div className={cn("esqueleto", styles.skelNombre, styles.pulsoCielo)} />
+            <div className={cn("esqueleto", styles.skelEstado, styles.pulsoCielo)} />
           </div>
         </div>
 
-        {/* Burbujas, en el mismo contenedor con scroll que usa el hilo real */}
-        <div className={styles.log}>
-          <div className={styles.list}>
-            {BURBUJAS.map(({ ancho, mia }, i) => (
-              <div
-                key={ancho}
-                className={cn(
-                  "esqueleto",
-                  styles.row,
-                  mia ? styles.rowMine : styles.rowTheirs,
-                  styles.skelBurbuja,
-                  styles.pulso,
-                )}
-                style={
-                  {
-                    width: ancho,
-                    // El desfase por burbuja es lo que convierte cuatro brillos
-                    // a la vez en una onda que se lee como «cargando».
-                    "--brillo-retraso": `${i * 0.12}s`,
-                  } as CSSProperties
-                }
-              />
-            ))}
+        {/* Burbujas y compositor, en el mismo scroll que usa el hilo real */}
+        <div className={styles.desliza}>
+          <div className={styles.log}>
+            <div className={styles.list}>
+              {BURBUJAS.map(({ ancho, mia }, i) => (
+                <div
+                  key={ancho}
+                  className={cn(
+                    "esqueleto",
+                    styles.row,
+                    mia ? styles.rowMine : styles.rowTheirs,
+                    styles.skelBurbuja,
+                    styles.pulso,
+                  )}
+                  style={
+                    {
+                      width: ancho,
+                      // El desfase por burbuja es lo que convierte cuatro brillos
+                      // a la vez en una onda que se lee como «cargando».
+                      "--brillo-retraso": `${i * 0.12}s`,
+                    } as CSSProperties
+                  }
+                />
+              ))}
+            </div>
           </div>
-        </div>
 
-        {/* Compositor */}
-        <div className={styles.bar}>
-          <div className={styles.form}>
-            <div className={cn("esqueleto", styles.skelCampo, styles.pulso)} />
-            <div className={cn("esqueleto", styles.skelEnviar, styles.pulso)} />
+          <div className={styles.bar}>
+            <div className={styles.form}>
+              <div className={cn("esqueleto", styles.skelCampo, styles.pulso)} />
+              <div className={cn("esqueleto", styles.skelEnviar, styles.pulso)} />
+            </div>
           </div>
         </div>
       </div>

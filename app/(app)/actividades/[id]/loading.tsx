@@ -1,83 +1,49 @@
 import { Page } from "@/components/layout/layouts";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Pantalla } from "@/components/layout/transiciones";
+import { Cielo } from "@/components/layout/cielo";
 
 import styles from "@/components/actividades/actividades.module.css";
-import { Pantalla } from "@/components/layout/transiciones";
+import s from "@/components/actividades/pantalla.module.css";
 
 /**
- * Esqueleto de carga del detalle de una actividad.
+ * Esqueleto del detalle de una actividad: el MISMO cielo y la misma medida
+ * (`<Page>`) que la página, y sus mismas piezas en el mismo sitio —el
+ * «‹ Actividades», el día en grande, la cabeza (`.cabeza`: el héroe y, en el
+ * iPad, lo que lo acompaña a su lado) y la gráfica con el techo de 760px—,
+ * para que nada salte al resolverse la carga.
  *
- * Su trabajo es reservar el sitio que va a ocupar la pantalla de verdad, y eso
- * solo funciona si mide LO MISMO que ella. Cuando no coincide, el contenido
- * pega un salto al terminar de cargar — el mismo fallo que la auditoría midió
- * en `app/(app)/loading.tsx`, donde un `max-w-3xl` cubría cinco rutas que
- * renderizan a `max-w-2xl` y el contenido encogía 96px de golpe.
- *
- * De ahí que aquí no haya ni un `max-w-*` ni una rejilla escritas a mano: el
- * lienzo lo pone `<Page>` (el mismo que la página), y el hueco de las cifras
- * copia las alturas del bloque de `CifrasClave` que pinta la página.
- *
- * ─────────────────────────────────────────────────────────────────────────
- * POR QUÉ TAMBIÉN ENVUELVE EN `.documento`
- * ─────────────────────────────────────────────────────────────────────────
- * La página real no cuelga sus piezas sueltas de `<Page>`: las mete dentro de
- * `.documento` (`actividades.module.css`), que en escritorio abre una PRIMERA FILA
- * de dos huecos — «Volver» a la izquierda y el botón «Ver en intervals.icu» a
- * la derecha — y deja el resto del documento a fila entera
- * debajo. Los botones de acción viven AL FINAL del DOM en los dos casos (el
- * pulgar lo alcanza ahí en el teléfono) y es la propia rejilla de
- * `.documento` la que los sube arriba a la derecha a partir de 1024px sin
- * moverlos de sitio en el árbol. Sin `.documento` este esqueleto los pintaría
- * debajo de la gráfica también en escritorio, que es justo donde la pantalla
- * real ya NO los pone desde que se corrigió el defecto medido en
- * `HALLAZGOS.md` §3 (el detalle de actividad recibía menos estructura en
- * monitor que en teléfono).
- *
- * Las dos piezas llevan las mismas clases-gancho que usa la página
- * (`.volver`, `.acciones`) y en el mismo lugar del DOM —la de acciones,
- * última—, así que es la MISMA regla de rejilla la que las coloca en los dos
- * sitios; no hay una copia de la posición que pueda desincronizarse.
- *
- * Por debajo de 1024px `.documento` es un no-op (`display: block`): las dos
- * piezas quedan donde las deja el flujo normal —arriba y al final—, que es
- * donde ya estaban antes de que existiera este bloque.
+ * Va dentro de `.documento` (`actividades.module.css`) con las mismas
+ * clases-gancho (`.volver`, `.acciones`, la de acciones última en el DOM): es
+ * la MISMA regla de rejilla la que coloca el botón de intervals.icu arriba a
+ * la derecha en escritorio en los dos sitios.
  */
 export default function Loading() {
   return (
     <Pantalla>
-      <Page>
-        <div className={styles.documento}>
-          <Skeleton className={`mb-4 h-4 w-24 ${styles.volver}`} />
-          <Skeleton className="mb-6 h-32 w-full" />
-          {/* Las cifras. Las mismas alturas que el bloque de `CifrasClave`
-              (components/ui/cifra-clave.module.css): las cuatro principales en
-              2×2 en el teléfono (151px) y en fila desde 640, y debajo
-              un grupo de las de la pestaña «Resumen» (60px). */}
-          <div className="mb-6 flex flex-col gap-3">
-            <Skeleton className="h-[151px] w-full rounded-[10px] sm:h-[76px]" />
-            <Skeleton className="h-[60px] w-full rounded-[10px]" />
+      <Cielo>
+        <Page>
+          <div className={styles.documento}>
+            <Skeleton className={`-mt-3 mb-1 h-11 w-36 rounded-[var(--radius-md)] ${styles.volver}`} />
+            <Skeleton className="mb-5 h-10 w-64 sm:h-11 sm:w-80" />
+            <div className="flex flex-col gap-4">
+              <div className={s.cabeza}>
+                <Skeleton className="h-[300px] w-full rounded-[var(--radius-tarjeta)] sm:h-[250px]" />
+                <div className={s.lado}>
+                  <Skeleton className="h-[120px] w-full rounded-[var(--radius-tarjeta)]" />
+                </div>
+              </div>
+              <Skeleton className={`h-[300px] w-full rounded-[var(--radius-tarjeta)] ${styles.grafica}`} />
+            </div>
+            <div className={`mt-4 flex flex-wrap items-center gap-2 lg:mt-0 ${styles.acciones}`}>
+              <Skeleton className="h-11 w-48 rounded-full" />
+            </div>
           </div>
-          {/* La gráfica de series, con el mismo techo de 760px que tendrá cuando
-              llegue: sin él, el hueco reservado sería casi el doble de ancho que el
-              dibujo que viene detrás. No lleva pareja de intervalos al lado
-              (`.parejaSerie`): cuántos detecta el algoritmo —o si detecta
-              alguno— es un DATO y no una regla de maqueta, y prometer una
-              columna que buena parte de las actividades no rellena es el mismo
-              error de CLS que `/zonas` ya corrigió dejando sin esqueleto a sus
-              dos avisos condicionales. El ancho de la gráfica no depende de si
-              esa columna existe o no: `.grafica` la capa sola a 760px. */}
-          <Skeleton className={`mb-6 h-[300px] w-full ${styles.grafica}`} />
-          {/* Acción de pantalla — «Ver en intervals.icu». Va última en el DOM,
-              como en la página real, y con la clase-gancho `.acciones`:
-              `.documento` la sube a la fila 1, arriba a la derecha, a partir de
-              1024px. El botón real mide 44px a los tres anchos. */}
-          <div
-            className={`flex flex-wrap items-center gap-2 ${styles.acciones}`}
-          >
-            <Skeleton className="h-11 w-48 rounded-md" />
-          </div>
-        </div>
-      </Page>
+          <span className="sr-only" role="status">
+            Cargando la actividad…
+          </span>
+        </Page>
+      </Cielo>
     </Pantalla>
   );
 }

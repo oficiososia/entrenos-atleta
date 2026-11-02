@@ -1,6 +1,5 @@
 import { CifraClave, CifrasClave } from "@/components/ui/cifra-clave";
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EntradaDeGrafica } from "@/components/ui/entra-en-pantalla";
 import { ENTRA } from "@/lib/ui/entrada-en-pantalla";
 import { SportIcon, SPORT_COLOR } from "@/components/icons/sport";
@@ -8,6 +7,8 @@ import { cn } from "@/lib/utils";
 import { DISCIPLINE_META, sportToDiscipline } from "@/lib/actividades/discipline";
 import { formatDistance, formatDuration } from "@/lib/actividades/format";
 import type { DisciplineCode } from "@/lib/workouts/stringify";
+
+import s from "./pantalla.module.css";
 
 export interface ActivityForSummary {
   start_date_local: string;
@@ -78,12 +79,10 @@ export function WeeklySummary({
     month: "short",
   })}`;
 
-  // Una línea, sin caja. Hasta el 28-oct era una tarjeta discontinua cuyo
-  // `pt-4` perdía contra el `sm:pt-0` de `CardContent`: en escritorio el texto
-  // quedaba pegado al borde de arriba y la caja parecía cortada.
+  // Una línea, sin caja, sobre el cielo y en su tinta.
   if (totalCount === 0) {
     return (
-      <p className="text-sm text-[color:var(--color-fg-muted)]">Esta semana, 0 actividades.</p>
+      <p className="text-[length:var(--fs-4)] font-semibold text-[color:var(--cielo-tx)]">Esta semana, 0 actividades.</p>
     );
   }
 
@@ -94,16 +93,15 @@ export function WeeklySummary({
   );
 
   return (
-    <Card>
-      <CardHeader className="flex flex-row items-baseline justify-between">
-        <CardTitle>Esta semana</CardTitle>
-        <span className="text-xs text-[color:var(--color-fg-subtle)]">
-          {weekRange}
-        </span>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4">
+    // Amanecer: una tarjeta de vidrio sobre el cielo, con su rótulo.
+    <section className="vidrio relleno-tarjeta">
+      <div className={s.rotuloFila}>
+        <h2 className="rotulo">Esta semana</h2>
+        <span className={s.aparte}>{weekRange}</span>
+      </div>
+      <div className="flex flex-col gap-4">
         {/* KPIs principales */}
-        <CifrasClave sinMarco compacta aria-label="La semana en cifras">
+        <CifrasClave sinMarco aria-label="La semana en cifras" className="-mx-3">
           <CifraClave etiqueta="Entrenos" valor={String(totalCount)} />
           <CifraClave etiqueta="Tiempo" valor={formatDuration(totalTime)} />
           <CifraClave etiqueta="Desnivel" valor={`${Math.round(totalElev)} m`} />
@@ -161,7 +159,7 @@ export function WeeklySummary({
             })}
           </ul>
         </EntradaDeGrafica>
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   );
 }

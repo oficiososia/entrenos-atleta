@@ -18,6 +18,10 @@
  *
  * - Auto-scroll al fondo cuando la lista crece (mensaje nuevo por Realtime).
  *
+ * Amanecer (2-nov-2026): la burbuja del entrenador es de vidrio y la tuya va
+ * en `--color-mia`. Del boceto quedan fuera las reacciones y el «escribiendo»:
+ * el canal no guarda ni una cosa ni la otra.
+ *
  * Los estilos viven en `coach-chat.module.css`. El lado de la burbuja, que era
  * un ternario `mine ?` dentro de `style={{}}`, es ahora un par de
  * modificadores (`rowMine`/`rowTheirs`, `bubbleMine`/`bubbleTheirs`).
@@ -147,7 +151,7 @@ export function ChannelThread({ messages, viewerRole }: ChannelThreadProps) {
           <React.Fragment key={m.id}>
             {showDay && day ? (
               <li className={styles.daySep} aria-hidden="true">
-                <span className={styles.dayLabel}>{day}</span>
+                <span className={`vidrio-pastilla ${styles.dayLabel}`}>{day}</span>
               </li>
             ) : null}
 
@@ -162,7 +166,7 @@ export function ChannelThread({ messages, viewerRole }: ChannelThreadProps) {
 
               {/* Burbuja */}
               <div
-                className={`${styles.bubble} ${mine ? styles.bubbleMine : styles.bubbleTheirs}${m.attachment_kind === "image" && tieneAdjunto(m) ? ` ${styles.bubbleFoto}` : ""}`}
+                className={`${styles.bubble} ${mine ? styles.bubbleMine : `vidrio ${styles.bubbleTheirs}`}${m.attachment_kind === "image" && tieneAdjunto(m) ? ` ${styles.bubbleFoto}` : ""}`}
               >
                 {/* Sesión anclada: mostrar indicador */}
                 {m.assignment_id ? (
@@ -185,7 +189,10 @@ export function ChannelThread({ messages, viewerRole }: ChannelThreadProps) {
           </React.Fragment>
         );
       })}
-      <div ref={endRef} />
+      {/* `.fin` lleva un `scroll-margin-bottom` enorme: el compositor flota
+          debajo (sticky, dentro del mismo scroll), y así «bajar al final» baja
+          del todo y no deja el último mensaje tapado por su vidrio. */}
+      <div ref={endRef} className={styles.fin} />
     </ol>
   );
 }

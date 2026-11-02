@@ -2,7 +2,6 @@ import Link from "next/link";
 
 import { getCurrentAthlete } from "@/lib/auth";
 import { Page } from "@/components/layout/layouts";
-import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { sportToDiscipline } from "@/lib/actividades/discipline";
 import { SportIcon } from "@/components/icons/sport";
@@ -24,6 +23,11 @@ import {
 } from "@/lib/actividades/cached-queries";
 import { Pantalla } from "@/components/layout/transiciones";
 import { EntradaEscalonada } from "@/components/layout/entrada-escalonada";
+import { Cielo } from "@/components/layout/cielo";
+import { todayIso } from "@/lib/athlete/agenda";
+import { tituloDelDia } from "@/lib/athlete/vista-del-calendario";
+
+import s from "@/components/actividades/pantalla.module.css";
 
 function groupByDay<T extends { start_date_local: string }>(items: T[]) {
   const map = new Map<string, T[]>();
@@ -34,18 +38,6 @@ function groupByDay<T extends { start_date_local: string }>(items: T[]) {
     map.set(day, list);
   }
   return Array.from(map.entries()).sort(([a], [b]) => b.localeCompare(a));
-}
-
-/** «Jueves, 22 de octubre»: en caja normal, con la inicial en mayúscula. */
-function formatGroupDate(iso: string): string {
-  const [y, m, d] = iso.split("-").map(Number);
-  const texto = new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("es-ES", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    timeZone: "UTC",
-  });
-  return texto.charAt(0).toUpperCase() + texto.slice(1);
 }
 
 type SportFilter = "all" | "run" | "ride" | "swim";
@@ -103,6 +95,11 @@ function countByFilter(
  *
  * Las actividades llegan desde el reloj por intervals.icu (`/integraciones`);
  * esta pantalla no conecta nada, solo enseña lo que hay.
+ *
+ * Amanecer (2-nov-2026): el cielo arriba (`<Cielo>`), el título grande sobre
+ * él y cada bloque en vidrio; las actividades, fichas de vidrio con la raya de
+ * su disciplina (`activity-card.tsx`). Los días se titulan como el detalle del
+ * día del calendario (`tituloDelDia`).
  */
 export default async function ActividadesPage({
   searchParams,
@@ -141,146 +138,117 @@ export default async function ActividadesPage({
   // Integraciones.
   const conIcu = deriveIntervalsIcuStatus(athlete?.intervals_icu_athlete_id).configured;
 
+  const hoy = todayIso();
+
   return (
-    /* `<Page>` sustituye al `max-w-3xl` de siempre. Esta pantalla tiene tres
-     * clases de contenido y cada una responde distinto al ancho:
+    /* `<Page>` pone la medida y la pantalla entera es UNA columna con la de la
+     * PMC (`--layout-chart-max` + el relleno de la tarjeta): en el iPad
+     * apaisado una ficha a todo el lienzo eran 1000 px de tres cifras. Tres
+     * clases de contenido:
      *
-     *  · El resumen de la semana: una tarjeta de cifras, con la medida de la
-     *    PMC para que las dos se lean como una columna.
+     *  · El resumen de la semana: una tarjeta de cifras.
      *  · La curva PMC: SVG con `preserveAspectRatio="none"` y altura clavada.
      *    Es la ÚNICA gráfica de la app que al ensancharse no se escala sino que
-     *    se ESTIRA (1,94× solo en horizontal a 1400px). Lleva su techo de 760px
-     *    dentro del propio componente.
+     *    se ESTIRA. Lleva su techo de 760px dentro del propio componente.
      *  · La lista de actividades: agrupada por día.
      */
     <Pantalla entrada="escalonada">
-      <Page>
-        {/* Tirar hacia abajo, arriba del todo, vuelve a pedir la lista (solo
-            datos: lo del reloj lo trae «Traer ya»). Fijo: no ocupa sitio. */}
-        <TirarParaRecargar />
-        <EntradaEscalonada className="contents">
-          <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-            <h1 className="text-[length:var(--fs-8)] font-bold leading-tight tracking-[-0.025em] text-[color:var(--color-fg)]">
-              Actividades
-            </h1>
-            {/* Vuelve a pedir el emparejado con tus sesiones (la actividad llegó
-                antes que la sesión, o se movió la sesión). Sin actividades no hay
-                nada que emparejar. */}
-            <div className="flex flex-wrap items-center gap-2">
-              {/* Lo entrenado, ya, sin esperar al cron de la mañana. */}
-              {conIcu && <TraerAhora />}
-              {activities.length > 0 && <RepairButton />}
-            </div>
-          </div>
-
-          <div className="mb-6 max-w-[calc(var(--layout-chart-max)+40px)]">
-            <WeeklySummary activities={activities} />
-          </div>
-
-          {hayCarga && (
-            <section className="mb-6">
-              <h2 className="mb-3 text-[length:var(--fs-5)] font-semibold text-[color:var(--color-fg)]">
-                Carga
-              </h2>
-              {/* El +40px compensa el relleno de `CardContent`: el dibujo de la PMC
-                  se capa a sí mismo a 760px (`pmc-chart.tsx`) y así llega lleno. */}
-              <Card className="max-w-[calc(var(--layout-chart-max)+40px)]">
-                <CardContent className="p-4 sm:p-5">
-                  {/* Con su estado: una previsión que no se pudo leer se dice
-                      («Previsión no disponible»), no se dibuja vacía. */}
-                  <PmcYPrevision pmc={pmc} lesiones={lesiones} />
-                </CardContent>
-              </Card>
-            </section>
-          )}
-
-          <section>
-            <h2 className="mb-3 text-[length:var(--fs-5)] font-semibold text-[color:var(--color-fg)]">
-              Actividades recientes
-            </h2>
-
-            {/* Los filtros saltan de línea en vez de cortarse: con la tira que
-                se arrastraba, en el móvil «Natación» quedaba fuera sin pista de
-                que hubiera más. 44 px de alto hasta `lg:` y 36 en escritorio. */}
-            {activities.length > 0 && (
-              <div className="mb-4 flex flex-wrap gap-2" role="tablist" aria-label="Filtrar por deporte">
-                {SPORT_FILTERS.map((f) => {
-                  const active = f.key === sportFilter;
-                  const count = sportCounts[f.key];
-                  return (
-                    <Link
-                      key={f.key}
-                      href={f.key === "all" ? "/actividades" : `/actividades?sport=${f.key}`}
-                      scroll={false}
-                      role="tab"
-                      aria-selected={active}
-                      className={cn(
-                        "inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3.5 min-h-11 lg:min-h-9 text-sm font-medium",
-                        "pulsable",
-                        active
-                          ? "bg-[color:var(--color-brand-solid)] text-[color:var(--color-brand-fg)]"
-                          : "bg-[color:var(--color-surface-2)] text-[color:var(--color-fg-muted)] hover:text-[color:var(--color-fg)]",
-                      )}
-                    >
-                      {f.discipline && (
-                        <SportIcon discipline={f.discipline} className="size-4" aria-hidden />
-                      )}
-                      <span>{f.label}</span>
-                      {/* En la elegida, la tinta de su fondo (antes iba en
-                          `--color-brand`, el mismo color que el relleno: el
-                          número de «Todos» no se veía). */}
-                      <span
-                        className={cn(
-                          "text-xs tabular-nums",
-                          active ? "opacity-70" : "text-[color:var(--color-fg-subtle)]",
-                        )}
-                      >
-                        {count}
-                      </span>
-                    </Link>
-                  );
-                })}
+      <Cielo>
+        <Page>
+          {/* Tirar hacia abajo, arriba del todo, vuelve a pedir la lista (solo
+              datos: lo del reloj lo trae «Traer ahora»). Fijo: no ocupa sitio. */}
+          <TirarParaRecargar />
+          <EntradaEscalonada className="flex max-w-[calc(var(--layout-chart-max)+40px)] flex-col gap-6">
+            <header className={s.cabecera}>
+              <h1 className={s.titular}>Actividades</h1>
+              {/* «Volver a emparejar» vuelve a pedir el emparejado con tus
+                  sesiones (la actividad llegó antes que la sesión, o se movió
+                  la sesión). Sin actividades no hay nada que emparejar. */}
+              <div className="flex flex-wrap items-center gap-2">
+                {/* Lo entrenado, ya, sin esperar al cron de la mañana. */}
+                {conIcu && <TraerAhora />}
+                {activities.length > 0 && <RepairButton />}
               </div>
+            </header>
+
+            <WeeklySummary activities={activities} />
+
+            {hayCarga && (
+              <section className="vidrio relleno-tarjeta">
+                <h2 className="rotulo">Carga</h2>
+                {/* Con su estado: una previsión que no se pudo leer se dice
+                    («Previsión no disponible»), no se dibuja vacía. */}
+                <PmcYPrevision pmc={pmc} lesiones={lesiones} />
+              </section>
             )}
 
-            {/* Vacíos en una línea, sin caja ni icono. */}
-            {grouped.length === 0 ? (
-              activities.length === 0 ? (
-                <p className="text-sm text-[color:var(--color-fg-muted)]">
-                  Sin actividades todavía.{" "}
-                  <Link
-                    href="/integraciones"
-                    className="text-[color:var(--color-fg)] underline underline-offset-4"
-                  >
-                    Conectar mi reloj
-                  </Link>
-                </p>
+            <section>
+              <h2 className="rotulo">Actividades recientes</h2>
+
+              {/* Los filtros saltan de línea en vez de cortarse: con la tira que
+                  se arrastraba, en el móvil «Natación» quedaba fuera sin pista
+                  de que hubiera más. Chips de vidrio de 44 px. */}
+              {activities.length > 0 && (
+                <div className="mb-5 flex flex-wrap gap-2" role="tablist" aria-label="Filtrar por deporte">
+                  {SPORT_FILTERS.map((f) => {
+                    const active = f.key === sportFilter;
+                    return (
+                      <Link
+                        key={f.key}
+                        href={f.key === "all" ? "/actividades" : `/actividades?sport=${f.key}`}
+                        scroll={false}
+                        role="tab"
+                        aria-selected={active}
+                        className={cn("vidrio-pastilla pulsable cursor-pointer", s.filtro)}
+                      >
+                        {f.discipline && (
+                          <SportIcon discipline={f.discipline} className="size-4" aria-hidden />
+                        )}
+                        <span>{f.label}</span>
+                        <span className={s.filtroCuenta}>{sportCounts[f.key]}</span>
+                      </Link>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* Vacíos en una línea, sin caja ni icono. */}
+              {grouped.length === 0 ? (
+                activities.length === 0 ? (
+                  <p className="text-[length:var(--fs-4)] text-[color:var(--color-fg-muted)]">
+                    Sin actividades todavía.{" "}
+                    <Link
+                      href="/integraciones"
+                      className="inline-flex min-h-11 items-center font-semibold text-[color:var(--color-fg)] underline underline-offset-4"
+                    >
+                      Conectar mi reloj
+                    </Link>
+                  </p>
+                ) : (
+                  <p className="text-[length:var(--fs-4)] text-[color:var(--color-fg-muted)]">
+                    Sin actividades de {activeFilterMeta?.label.toLowerCase() ?? "este deporte"}.
+                  </p>
+                )
               ) : (
-                <p className="text-sm text-[color:var(--color-fg-muted)]">
-                  Sin actividades de {activeFilterMeta?.label.toLowerCase() ?? "este deporte"}.
-                </p>
-              )
-            ) : (
-              <ul className="flex flex-col gap-6">
-                {grouped.map(([day, items]) => (
-                  <li key={day} className="flex flex-col gap-2">
-                    <h3 className="text-[length:var(--fs-3)] font-semibold text-[color:var(--color-fg-muted)]">
-                      {formatGroupDate(day)}
-                    </h3>
-                    <ul className="flex flex-col gap-2">
-                      {items.map((a) => (
-                        <li key={a.id}>
-                          <ActivityCard activity={a} href={`/actividades/${a.id}`} />
-                        </li>
-                      ))}
-                    </ul>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        </EntradaEscalonada>
-      </Page>
+                <ul className="flex flex-col gap-6">
+                  {grouped.map(([day, items]) => (
+                    <li key={day}>
+                      <h3 className={s.dia}>{tituloDelDia(day, hoy)}</h3>
+                      <ul className="flex flex-col gap-3">
+                        {items.map((a) => (
+                          <li key={a.id}>
+                            <ActivityCard activity={a} href={`/actividades/${a.id}`} />
+                          </li>
+                        ))}
+                      </ul>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          </EntradaEscalonada>
+        </Page>
+      </Cielo>
     </Pantalla>
   );
 }

@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { fetchChannelMessages, fetchUnreadCount } from "@/lib/athlete/messages";
 import { markCoachMessagesRead } from "@/app/(app)/coach/actions";
 import { CoachChatView } from "@/components/coach-chat/coach-chat-view";
+import { Cielo } from "@/components/layout/cielo";
 import { Pantalla } from "@/components/layout/transiciones";
 
 import styles from "@/components/coach-chat/coach-chat.module.css";
@@ -100,12 +101,19 @@ export default async function CoachPage() {
   if (!messagesResult.ok) {
     return (
       <Pantalla>
-        <div className={styles.fallo}>
-          <p className={styles.falloTitulo}>No se pudo cargar la conversación</p>
-          <p className={styles.falloTexto}>
-            Comprueba tu conexión e inténtalo de nuevo. Si el problema persiste,
-            avisa a tu entrenador.
-          </p>
+        {/* El mismo cielo que la conversación, con el aviso en una tarjeta de
+            vidrio encima (Amanecer). */}
+        <div className={styles.view}>
+          <Cielo alto="corto" />
+          <div className={styles.fallo}>
+            <div className={`vidrio ${styles.falloTarjeta}`}>
+              <p className={styles.falloTitulo}>No se pudo cargar la conversación</p>
+              <p className={styles.falloTexto}>
+                Comprueba tu conexión e inténtalo de nuevo. Si el problema persiste,
+                avisa a tu entrenador.
+              </p>
+            </div>
+          </div>
         </div>
       </Pantalla>
     );

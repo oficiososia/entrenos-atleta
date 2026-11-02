@@ -40,17 +40,18 @@ const R = "text-right";
  * La columna «#», fija al scrollear de lado: con FC, vatios, cadencia y
  * desnivel, la tabla de vueltas pasa de los 326 px que hay en el móvil, y una
  * fila de cifras sin su número no se sabe de qué vuelta es. Lleva el fondo de
- * lo que tiene detrás (la cabecera, surface-2; el cuerpo, el de la página;
- * la fila de descanso, surface-2) para tapar lo que pasa por debajo.
+ * lo que tiene detrás (la cabecera, surface-2; el cuerpo, el vidrio opaco de
+ * su tarjeta; la fila de descanso, surface-2) para tapar lo que pasa por debajo.
  */
 const FIJA = "sticky left-0 z-[1]";
 const FIJA_CABECERA = cn(FIJA, "bg-[color:var(--color-surface-2)]");
-const FIJA_FILA = cn(FIJA, "bg-[color:var(--color-bg)]");
+const FIJA_FILA = cn(FIJA, "bg-[color:var(--vidrio-solido)]");
 
 function Seccion({ titulo, children, className }: { titulo: string; children: React.ReactNode; className?: string }) {
   return (
-    <section className={cn("min-w-0", className)}>
-      <h2 className="mb-2 text-sm font-semibold text-[color:var(--color-fg)]">{titulo}</h2>
+    // Amanecer: cada sección, una tarjeta de vidrio con su rótulo.
+    <section className={cn("vidrio min-w-0 p-4 sm:p-5", className)}>
+      <h2 className="mb-3 text-[length:var(--fs-2)] font-extrabold tracking-[0.08em] text-[color:var(--color-fg-muted)] uppercase">{titulo}</h2>
       {children}
     </section>
   );
@@ -299,9 +300,9 @@ export function DetalleDelRecorrido({ datos, disciplina }: { datos: DetalleCompl
   const { detalle, marcas, clima } = datos;
   const hayMarcas = marcas.distancia.length > 0 || marcas.potencia.length > 0;
   return (
-    <div className="grid gap-6 xl:grid-cols-2" data-testid="detalle-del-recorrido">
+    <div className="grid gap-4 xl:grid-cols-2" data-testid="detalle-del-recorrido">
       {(detalle?.altitud || clima) && (
-        <div className="flex min-w-0 flex-col gap-6">
+        <div className="flex min-w-0 flex-col gap-4">
           {detalle?.altitud && (
             <Seccion titulo="Altitud">
               <Perfil perfil={detalle.altitud} />
@@ -314,7 +315,7 @@ export function DetalleDelRecorrido({ datos, disciplina }: { datos: DetalleCompl
           )}
         </div>
       )}
-      <div className="flex min-w-0 flex-col gap-6">
+      <div className="flex min-w-0 flex-col gap-4">
         {hayMarcas && (
           <Seccion titulo="Mejores marcas">
             <TablaDeMarcas distancia={marcas.distancia} potencia={marcas.potencia} />

@@ -53,6 +53,10 @@ function buildHref(next: Partial<ZonesControlsState>, current: ZonesControlsStat
  *
  * 28-oct-2026: eran tres carriles segmentados iguales apilados (tres barras
  * grises antes del dato en el móvil).
+ *
+ * 2-nov-2026 (Amanecer): siempre apilados (el periodo arriba, los dos
+ * desplegables debajo). La tarjeta de vidrio que los lleva ocupa media fila
+ * en el iPad apaisado, y en una fila de tres no cabían las cuatro opciones.
  */
 export function ZonesAggregateControls({ current }: { current: ZonesControlsState }) {
   const router = useRouter();
@@ -60,7 +64,7 @@ export function ZonesAggregateControls({ current }: { current: ZonesControlsStat
     router.push(buildHref(next, current), { scroll: false });
 
   return (
-    <div className="flex flex-col gap-2 lg:grid lg:grid-cols-[1.6fr_1fr_1fr] lg:gap-3">
+    <div className="flex flex-col gap-2">
       <SelectorSegmentadoDeEnlaces
         etiqueta="Periodo"
         opciones={RANGES.map((x) => ({
@@ -70,7 +74,7 @@ export function ZonesAggregateControls({ current }: { current: ZonesControlsStat
         }))}
         valor={current.range}
       />
-      <div className="grid grid-cols-2 gap-2 lg:contents">
+      <div className="grid grid-cols-2 gap-2">
         <Desplegable
           etiqueta="Métrica"
           valor={current.metric}

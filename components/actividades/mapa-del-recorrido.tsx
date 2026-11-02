@@ -7,8 +7,8 @@
  * en el servidor: cada primitiva se carga con `ssr: false`.
  *
  * Lo pinta el detalle de una actividad (`app/(app)/actividades/[id]/page.tsx`)
- * ARRIBA, antes de las cifras y fuera de las pestañas —como intervals.icu—, y
- * solo si hay traza: una actividad sin GPS (rodillo, piscina) no deja hueco.
+ * en su héroe, al pie de las cifras y fuera de las pestañas, y solo si hay
+ * traza: una actividad sin GPS (rodillo, piscina) no deja hueco.
  *
  * DOS MODOS, según el puntero, decididos al montar:
  *  · Táctil (`pointer: coarse`): el mapa es una VISTA, sin arrastre ni pellizco,
@@ -120,7 +120,7 @@ export function MapaDelRecorrido({
             de `MapContainer` solo se leen al crearlo. */}
         <Mapa key={tactil ? "quieto" : "vivo"} puntos={puntos} interactivo={!tactil} />
         {tactil && (
-          <button type="button" onClick={() => setAmpliado(true)} className={`pulsable ${styles.ampliar}`}>
+          <button type="button" onClick={() => setAmpliado(true)} className={`vidrio-pastilla pulsable ${styles.ampliar}`}>
             <Maximize2 className="size-3.5" aria-hidden />
             Ampliar
           </button>
