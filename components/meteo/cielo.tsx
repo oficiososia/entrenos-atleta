@@ -21,7 +21,7 @@ export function CieloDeFondo({ cielo, children }: { cielo: Cielo | null; childre
   const estado = cielo?.estado ?? "nubes";
   const momento = cielo?.momento ?? "dia";
   return (
-    <div className={styles.cielo} data-estado={estado} data-momento={momento}>
+    <div className={styles.cielo} data-cielo data-estado={estado} data-momento={momento}>
       {/* La clave hace que el cielo nuevo entre con un fundido al cambiar de día o de sitio. */}
       <span key={`${estado}-${momento}`} className={styles.fondo} aria-hidden />
       <Page>{children}</Page>
