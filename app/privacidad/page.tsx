@@ -35,6 +35,18 @@ import {
  * ningún corchete en `lib/legal/titular.ts`. Diseño en
  * `entrenos-online/docs/specs/apis-integracion/garmin/`.
  *
+ * REVISIÓN DEL 1-NOV-2026 (auditoría legal): el contrato de encargo se cita
+ * como algo que RIGE, no como «firmado» (hoy es un borrador); la ubicación
+ * distingue los sitios guardados (`athlete_weather_places`) de la del
+ * dispositivo (solo con «Usar mi ubicación»); proveedores sin CARTO, con las
+ * teselas de OSM, Open-Meteo en Suiza, Overpass, OpenAI desde Nexo y
+ * Anthropic; §5 dice qué datos de salud recibe hoy la IA; §8 da los plazos de
+ * la purga diaria; §9 los derechos en la app («Descargar mis datos», «Borrar
+ * mi cuenta») y el mes del art. 12.3; §11 la lista real de cookies y claves
+ * de almacenamiento local. Lo que falta para que todo sea cierto lo tiene el
+ * responsable en `entrenos-online/docs/legal/PENDIENTE-responsable.md`. Si
+ * cambia una cookie o una clave de `localStorage`, cambia §11.
+ *
  * Strava salió del producto el 24-oct-2026 (su política prohíbe enseñar los
  * datos al entrenador, cachearlos más de 7 días y usarlos con IA): aquí no se
  * nombra como fuente.
@@ -177,10 +189,11 @@ export default function PrivacidadPage() {
           <p>
             La aplicación la desarrollan y la mantienen{" "}
             <strong>{OPERADOR_NOMBRE}</strong> ({OPERADOR_MARCA}) por encargo de tu
-            entrenador. Tratan los datos solo para que funcione, y con un contrato de
-            encargo del tratamiento firmado con él. Entrenos no se comercializa: es{" "}
-            <strong>gratuito y sin ánimo de lucro</strong>, nadie paga por usarlo y
-            tus datos no se usan para ganar dinero.
+            entrenador. Tratan los datos solo para que la plataforma funcione, por
+            cuenta de él y según sus instrucciones, y esa relación se rige por un
+            contrato de encargo del tratamiento (artículo 28 del RGPD). Entrenos no
+            se comercializa: es <strong>gratuito y sin ánimo de lucro</strong>,
+            nadie paga por usarlo y tus datos no se usan para ganar dinero.
           </p>
         </Seccion>
 
@@ -191,19 +204,24 @@ export default function PrivacidadPage() {
             para="Identificarte, que tu entrenador sepa quién eres y poder escribirte."
           />
           <Dato
+            que="Cuestionario del alta"
+            detalle="Lo que rellenas al darte de alta (o tu madre, padre o tutor si tienes menos de 14 años) y la prueba de que aceptaste el tratamiento de tus datos de salud: qué versión del texto y cuándo."
+            para="Crear tu ficha. Pasados 30 días se borra el cuestionario y solo se guarda la prueba del consentimiento."
+          />
+          <Dato
             que="Perfil deportivo"
-            detalle="Peso, nivel por disciplina, umbrales (FTP, ritmo umbral, CSS, frecuencia cardiaca máxima y de reposo), años de experiencia, horas y días disponibles, material y piscina."
+            detalle="Nivel por disciplina, umbrales (FTP, ritmo umbral, CSS, frecuencia cardiaca máxima y de reposo), años de experiencia, horas y días disponibles, material y piscina."
             para="Calcular tus zonas de entrenamiento y ajustar el plan a lo que puedes hacer."
           />
           <Dato
             que="Salud"
-            detalle="Lesiones y restricciones que anotes tú o tu entrenador, y el seguimiento del ciclo menstrual si lo activas."
+            detalle="Lesiones y restricciones que anotes tú o tu entrenador, el peso, notas de salud y el seguimiento del ciclo menstrual si lo activas."
             para="No prescribirte lo que pueda hacerte daño y adaptar la carga."
             especial
           />
           <Dato
             que="Entrenamiento y actividad"
-            detalle="Los entrenos que te asignan y los que ejecutas: duración, distancia, ritmo, potencia, frecuencia cardiaca, cadencia, calorías, vueltas y la ruta GPS cuando la actividad la trae."
+            detalle="Los entrenos que te asignan y los que haces, con lo que reportas de ellos (esfuerzo percibido, sensaciones y notas): duración, distancia, ritmo, potencia, frecuencia cardiaca, cadencia, calorías, vueltas y la ruta GPS cuando la actividad la trae."
             para="Seguir tu progreso, medir tu carga y comparar lo planificado con lo hecho."
           />
           <Dato
@@ -212,9 +230,14 @@ export default function PrivacidadPage() {
             para="Que tu entrenador vea lo que haces sin que tengas que subir nada, y comparar lo planificado con lo hecho."
           />
           <Dato
-            que="Ubicación"
-            detalle="El municipio o las coordenadas que indiques, solo cuando usas la búsqueda de instalaciones o consultas el tiempo."
-            para="Encontrarte piscinas y pistas cerca y saber qué tiempo va a hacer en tu entreno."
+            que="Sitios del tiempo"
+            detalle="Los sitios que guardas para ver el tiempo, hasta cinco: su nombre y sus coordenadas redondeadas a dos decimales (un margen de alrededor de un kilómetro). Uno de ellos es el principal."
+            para="Enseñarte la previsión de tus entrenos y el ajuste de ritmo por calor. Los borras cuando quieras desde Ajustes › Tus sitios para el tiempo."
+          />
+          <Dato
+            que="Ubicación de tu dispositivo"
+            detalle="Solo si activas «Usar mi ubicación» en Ajustes › Tus sitios para el tiempo (se activa por dispositivo), o cuando pulsas buscar cerca de ti en Dónde entrenar. La app nunca pide el permiso de ubicación por abrir una pantalla. Para el tiempo, la posición se redondea a dos decimales y se guarda 30 minutos en una cookie de tu navegador, no en tu ficha; para Dónde entrenar se usa en esa búsqueda y no se guarda."
+            para="Darte el tiempo de donde estás y encontrarte piscinas, pistas y rutas cerca."
           />
           <Dato
             que="Mensajes"
@@ -223,7 +246,7 @@ export default function PrivacidadPage() {
           />
           <Dato
             que="Conversaciones con el copiloto"
-            detalle="Lo que se le pregunta al asistente de inteligencia artificial y el contexto de entrenamiento que necesita para responder."
+            detalle="Lo que tu entrenador le pregunta al asistente de inteligencia artificial y el contexto de entrenamiento que necesita para responder (detalle en el punto 5)."
             para="Ayudar a tu entrenador a preparar y explicar tus sesiones."
           />
           <Dato
@@ -232,14 +255,22 @@ export default function PrivacidadPage() {
             para="Que la app funcione y puedas recibir notificaciones."
           />
           <p className="pt-2">
-            La base legal es la <strong>ejecución de la relación de entrenamiento</strong>{" "}
-            que tienes con tu entrenador. Los datos de salud son una categoría
-            especial y se tratan <strong>solo con tu consentimiento explícito</strong>:
-            puedes retirarlo cuando quieras, y entonces se dejan de usar.
+            <strong>Base legal.</strong> Casi todo se trata porque es necesario para
+            la <strong>relación de entrenamiento</strong> que tienes con tu
+            entrenador o para darte una función que tú pides, como los sitios del
+            tiempo, tu ubicación o los avisos (artículo 6.1.b del RGPD). Los datos de
+            salud son una categoría especial y se tratan{" "}
+            <strong>solo con tu consentimiento explícito</strong> (artículo 9.2.a),
+            que das en el alta. Puedes retirarlo cuando quieras (artículo 7.3)
+            escribiendo a <strong>{CONTACTO}</strong> o diciéndoselo a tu
+            entrenador, y desde entonces se dejan de usar. Conectar una plataforma
+            como intervals.icu o Garmin es decisión tuya y la puedes deshacer cuando
+            quieras.
           </p>
           <p>
             Si tienes <strong>menos de 14 años</strong>, los consentimientos los da
-            tu madre, padre o tutor, y es a ellos a quien se dirige esta política.
+            tu madre, padre o tutor (artículo 7 de la Ley Orgánica 3/2018), y es a
+            ellos a quien se dirige esta política.
           </p>
         </Seccion>
 
@@ -281,88 +312,133 @@ export default function PrivacidadPage() {
 
         <Seccion n={4} titulo="Quién los ve">
           <p>
-            Tu entrenador, y nadie más. No se venden, no se ceden con fines
-            publicitarios y no se usan para entrenar modelos de inteligencia
-            artificial. Lo que llega de Garmin no se reenvía a ninguna otra
-            plataforma (ni a intervals.icu ni a nadie, ni por ninguna API), y en
-            la app se muestra siempre señalando que viene de Garmin.
+            De las personas, <strong>tu entrenador</strong>, y los titulares de la
+            plataforma solo cuando hace falta para mantenerla o arreglar un fallo.
+            Los proveedores del punto 6 reciben lo justo para dar su servicio. Tus
+            datos no se venden, no se ceden con fines publicitarios y no se usan
+            para entrenar modelos de inteligencia artificial. Lo que llega de Garmin
+            no se reenvía a ninguna otra plataforma (ni a intervals.icu ni a nadie,
+            ni por ninguna API), y en la app se muestra siempre señalando que viene
+            de Garmin.
           </p>
         </Seccion>
 
-        <Seccion n={5} titulo="Inteligencia artificial: qué hace y cuándo">
+        <Seccion n={5} titulo="Inteligencia artificial: qué hace y con qué datos">
           <p>
             Tu entrenador tiene un asistente de inteligencia artificial (el
-            «copiloto») que le ayuda a preparar, revisar y explicar tus sesiones.
-            Para eso puede leer tu perfil deportivo, tu plan y un{" "}
-            <strong>resumen de lo que has entrenado</strong>: duración, distancia,
-            carga, pulso, potencia o ritmo medios y cómo te fue. No toma decisiones
-            por su cuenta: propone, y quien decide es tu entrenador.
+            «copiloto») que le ayuda a preparar, revisar y explicar tus sesiones. Para
+            eso puede leer:
+          </p>
+          <ul className="flex list-disc flex-col gap-1.5 pl-5">
+            <li>
+              tu <strong>perfil deportivo completo</strong>, que incluye{" "}
+              <strong>datos de salud</strong>: tus lesiones y restricciones, tu peso
+              y, si lo tienes activado, el seguimiento del ciclo menstrual;
+            </li>
+            <li>
+              tu plan y un <strong>resumen de lo que has entrenado</strong>:
+              duración, distancia, carga, pulso, potencia o ritmo medios y cómo te
+              fue;
+            </li>
+            <li>
+              cuando tu entrenador le pide un borrador para contestarte, los últimos
+              mensajes de vuestra conversación, lo que reportaste de esa sesión
+              (esfuerzo percibido, sensaciones y tu nota) y tu estado de carga.
+            </li>
+          </ul>
+          <p>
+            No toma decisiones por su cuenta ni te escribe solo: propone, y quien
+            decide y firma es tu entrenador.
           </p>
           <p>
-            Lo hace con el modelo de lenguaje de <strong>OpenAI</strong>, a través de
-            su API, que según sus condiciones no usa esos datos para entrenar sus
-            modelos. Nosotros tampoco entrenamos ningún modelo con tus datos.
+            En esta app, el buscador de <strong>Dónde entrenar</strong> usa la
+            inteligencia artificial solo cuando no entiende tu frase con sus reglas:
+            le pasa la frase (hasta 300 caracteres), sin tu nombre ni tu ubicación,
+            para traducirla a una búsqueda.
           </p>
           <p>
-            <strong>Los datos que vienen de Garmin solo entran en la inteligencia
+            Todo eso lo hace el modelo de lenguaje de <strong>OpenAI</strong>, a
+            través de su API, que según sus condiciones no usa esos datos para
+            entrenar sus modelos. Nosotros tampoco entrenamos ningún modelo con tus
+            datos. Además, los titulares usan <strong>Claude</strong>, de Anthropic,
+            para desarrollar y mantener la plataforma, y tu entrenador puede
+            conectarlo a la plataforma para consultar los datos de sus atletas y
+            proponer sesiones (punto 6).
+          </p>
+          <p>
+            <strong>Los datos que vienen de Garmin solo entrarán en la inteligencia
             artificial si das tu consentimiento explícito</strong>, aparte del de
-            conectar la cuenta. Se te pregunta al conectar Garmin; puedes decir que
-            no y la conexión funciona igual, y puedes retirarlo en cualquier momento
-            desde{" "}
+            conectar la cuenta. Se te preguntará al conectar Garmin; podrás decir que
+            no y la conexión funcionará igual, y podrás retirarlo en cualquier
+            momento desde{" "}
             <Link href="/integraciones" className="underline underline-offset-2">
               Integraciones
             </Link>
-            . Si lo retiras, el copiloto deja de recibir tus datos de Garmin desde ese
-            momento.
+            .
           </p>
           <p>
             Si cambia lo que hace la inteligencia artificial con tus datos, esta
-            sección se actualiza y se te vuelve a pedir el consentimiento.
+            sección se actualiza y se te avisa dentro de la app.
           </p>
         </Seccion>
 
-        <Seccion n={6} titulo="Proveedores necesarios para que esto funcione">
+        <Seccion n={6} titulo="Proveedores y transferencias fuera de la UE">
           <ul className="flex list-disc flex-col gap-1.5 pl-5">
             <li>
-              <strong>Supabase</strong> — base de datos y sistema de cuentas.
+              <strong>Supabase</strong> (EE. UU.) — base de datos, cuentas y ficheros
+              (tu foto y los adjuntos del chat).
             </li>
             <li>
-              <strong>Vercel</strong> — alojamiento de las dos aplicaciones.
+              <strong>Vercel</strong> (EE. UU.) — alojamiento de las dos
+              aplicaciones; sus funciones se ejecutan en Dublín.
             </li>
             <li>
-              <strong>OpenAI</strong> — el copiloto y el dictado por voz. Recibe el
-              contexto de entrenamiento necesario para responder y, según sus
-              condiciones para la API, no lo usa para entrenar sus modelos.
+              <strong>OpenAI</strong> (EE. UU.) — el copiloto, los borradores de
+              respuesta, el dictado por voz de tu entrenador y el buscador de Dónde
+              entrenar. Recibe lo descrito en el punto 5.
             </li>
             <li>
-              <strong>intervals.icu</strong> — si conectas tu cuenta: para dejar tu
-              plan en su calendario (y que baje a tu reloj) y leer tus actividades.
+              <strong>Anthropic</strong> (EE. UU.) — el asistente Claude, que los
+              titulares usan para desarrollar y mantener la plataforma y que tu
+              entrenador puede conectar a ella. Puede ver los datos que haga falta
+              para esa tarea.
             </li>
             <li>
-              <strong>Garmin</strong> — cuando esté disponible y conectes tu cuenta:
-              nos envía tus
-              actividades y recibe los entrenos que te asigna tu entrenador.
+              <strong>Apple, Google o Mozilla</strong> (EE. UU.) — el servicio de
+              avisos de tu navegador o de tu móvil, solo si activas los avisos.
+              Transporta el aviso cifrado hasta tu dispositivo y no puede leerlo.
             </li>
             <li>
-              <strong>Apple, Google o Mozilla</strong> — el servicio de avisos de tu
-              navegador o de tu móvil, solo si activas los avisos. Transporta el
-              aviso cifrado hasta tu dispositivo y no puede leerlo.
+              <strong>Open-Meteo</strong> (Suiza) — la previsión y el tiempo que hizo.
+              Recibe desde nuestros servidores una coordenada redondeada a dos
+              decimales, nunca quién eres.
             </li>
             <li>
-              <strong>Open-Meteo</strong> y <strong>OpenStreetMap</strong> —
-              meteorología e instalaciones deportivas. Reciben una coordenada, nunca
-              quién eres.
+              <strong>OpenStreetMap</strong> (Reino Unido) — los mapas. Las imágenes
+              del mapa las pide tu navegador a <em>tile.openstreetmap.org</em>, así
+              que reciben tu dirección IP y la zona que miras.
             </li>
             <li>
-              <strong>CARTO</strong>, <strong>BRouter</strong> e{" "}
-              <strong>IGN</strong> — los mapas, las rutas y su desnivel. Reciben la
-              zona del mapa o los puntos de la ruta, nunca quién eres.
+              <strong>Overpass</strong> (servidores públicos de datos de
+              OpenStreetMap), <strong>BRouter</strong> y el{" "}
+              <strong>Instituto Geográfico Nacional</strong> — instalaciones
+              deportivas, rutas y su desnivel. Reciben desde nuestros servidores la
+              zona o los puntos de la búsqueda, nunca quién eres.
+            </li>
+            <li>
+              <strong>intervals.icu</strong> y, cuando esté disponible,{" "}
+              <strong>Garmin</strong> — no son proveedores nuestros, sino plataformas
+              que tú conectas (punto 3).
             </li>
           </ul>
           <p className="pt-2">
-            Algunos de estos proveedores están fuera de la Unión Europea. En ese caso
-            la transferencia se ampara en las cláusulas contractuales tipo aprobadas
-            por la Comisión Europea.
+            Cuando un proveedor está fuera del Espacio Económico Europeo, la
+            transferencia se apoya en una garantía del RGPD (artículos 44 a 46): para
+            Suiza y el Reino Unido, la decisión de adecuación de la Comisión Europea;
+            para las empresas de EE. UU., su adhesión al Marco de Privacidad de Datos
+            UE-EE. UU. o, si no, las cláusulas contractuales tipo aprobadas por la
+            Comisión que incluye su contrato de tratamiento. Si quieres una copia de
+            esas garantías, pídela en <strong>{CONTACTO}</strong>.
           </p>
         </Seccion>
 
@@ -391,25 +467,61 @@ export default function PrivacidadPage() {
         </Seccion>
 
         <Seccion n={8} titulo="Cuánto tiempo se conservan">
-          <p>
-            Mientras seas atleta de tu entrenador, y después el tiempo necesario para
-            mantener tu histórico deportivo. Si dejas la relación y pides que se
-            borren, se borran.
-          </p>
-          <p>
-            Los mensajes, las fotos y los audios del chat se conservan mientras dure
-            tu relación con tu entrenador y se borran cuando se borra tu cuenta. La
-            suscripción a los avisos se borra en cuanto los desactivas.
-          </p>
+          <ul className="flex list-disc flex-col gap-1.5 pl-5">
+            <li>
+              <strong>Tu histórico deportivo y el chat</strong> (mensajes, fotos y
+              audios): mientras sigas con tu entrenador y <strong>12 meses</strong>{" "}
+              más después de la baja, para que puedas volver sin perder tu
+              historial. Pasado ese plazo se borran solos.
+            </li>
+            <li>
+              <strong>El cuestionario del alta</strong>: 30 días desde que se crea tu
+              ficha. Después solo se guarda la prueba de tu consentimiento (qué
+              versión del texto aceptaste y cuándo).
+            </li>
+            <li>
+              <strong>Tus sitios del tiempo</strong>: hasta que los borres o borres tu
+              cuenta.
+            </li>
+            <li>
+              <strong>La suscripción a los avisos</strong>: hasta que los desactivas.
+            </li>
+            <li>
+              <strong>Las conversaciones del copiloto</strong>: en la cuenta de tu
+              entrenador, hasta que las borra.
+            </li>
+            <li>
+              <strong>Si borras tu cuenta</strong> (o tu entrenador elimina tu
+              ficha), se borra todo lo tuyo a la vez: tu
+              ficha, tu acceso, tu foto, los adjuntos del chat y tus datos del alta,
+              salvo la prueba del consentimiento.
+            </li>
+          </ul>
         </Seccion>
 
         <Seccion n={9} titulo="Tus derechos">
           <p>
-            Puedes pedir acceso a tus datos, corregirlos, borrarlos, oponerte a su
-            tratamiento, limitarlo o llevártelos a otro sitio. Para ejercerlos,
-            escribe a <strong>{CONTACTO}</strong>. Si crees que no se han atendido
-            como debían, puedes reclamar ante la Agencia Española de Protección de
-            Datos (<a
+            Puedes acceder a tus datos, corregirlos, borrarlos, oponerte a su
+            tratamiento, limitarlo o llevártelos a otro sitio (artículos 15 a 22 del
+            RGPD), y retirar tu consentimiento cuando quieras.
+          </p>
+          <p>
+            Dos de ellos los tienes <strong>en la propia app</strong>, en{" "}
+            <Link href="/ajustes" className="underline underline-offset-2">
+              Ajustes
+            </Link>
+            : <strong>«Descargar mis datos»</strong>, que te da una copia en un
+            formato que puedes llevarte, y <strong>«Borrar mi cuenta»</strong>, que
+            lo borra todo como se cuenta en el punto 8. Para todo lo demás, o si lo
+            prefieres, escribe a <strong>{CONTACTO}</strong>. Te contestamos en{" "}
+            <strong>un mes</strong> como máximo; si la petición es muy compleja ese
+            plazo puede ampliarse dos meses más, y te lo diríamos dentro del primer
+            mes (artículo 12.3).
+          </p>
+          <p>
+            Si crees que no se han atendido como debían, puedes reclamar ante la
+            Agencia Española de Protección de Datos (
+            <a
               href="https://www.aepd.es"
               target="_blank"
               rel="noopener noreferrer"
@@ -438,21 +550,82 @@ export default function PrivacidadPage() {
 
         <Seccion n={11} titulo="Cookies y almacenamiento en tu dispositivo">
           <p>
-            La app del atleta solo usa lo técnico imprescindible: la cookie de tu
-            sesión y, mientras rellenas el alta, un borrador guardado en tu propio
-            navegador para que no lo pierdas. No hay cookies de publicidad ni de
-            analítica. La app del entrenador mide visitas de forma agregada con la
-            analítica de Vercel, que no usa cookies ni identifica a nadie.
+            No hay cookies de publicidad ni de analítica. Todo lo que se guarda en
+            tu dispositivo es técnico o lo pides tú, así que no necesita tu
+            consentimiento (artículo 22.2 de la LSSI) y por eso no hay aviso de
+            cookies: aquí tienes la lista completa.
+          </p>
+          <p>
+            <strong>Cookies</strong>
+          </p>
+          <ul className="flex list-disc flex-col gap-1.5 pl-5">
+            <li>
+              <strong>La de tu sesión</strong> (Supabase): mantiene tu sesión
+              iniciada. Se renueva mientras usas la app y se borra al cerrar sesión.
+            </li>
+            <li>
+              <strong>nexo_tiempo_donde</strong>: la posición de tu dispositivo,
+              redondeada, cuando tienes activado «Usar mi ubicación». Dura 30
+              minutos.
+            </li>
+            <li>
+              <strong>nexo_tiempo_buscado</strong>: el sitio que has buscado en «El
+              tiempo» sin guardarlo. Dura 2 horas.
+            </li>
+            <li>
+              <strong>icu_oauth_state</strong>: un código de un solo uso mientras
+              conectas intervals.icu, para comprobar que la vuelta es tuya. Dura 10
+              minutos.
+            </li>
+          </ul>
+          <p>
+            <strong>Almacenamiento local del navegador</strong> (no sale de tu
+            dispositivo)
+          </p>
+          <ul className="flex list-disc flex-col gap-1.5 pl-5">
+            <li>
+              <strong>nexo.tiempo.usarMiUbicacion</strong>: si has activado «Usar mi
+              ubicación» en este dispositivo.
+            </li>
+            <li>
+              <strong>entrenos:tutorial-visto:v2</strong>: que ya viste el tutorial.
+            </li>
+            <li>
+              <strong>entrenos:avisos-cerrados:v1</strong>: los avisos de «Hoy» que
+              has cerrado.
+            </li>
+            <li>
+              <strong>nexo:coach-avisos-descartado</strong>: que dijiste «Ahora no» a
+              activar los avisos del chat.
+            </li>
+            <li>
+              <strong>integraciones:v1:…</strong>: los pasos que marcaste como
+              hechos en el asistente de Integraciones.
+            </li>
+            <li>
+              <strong>alta:…</strong>: el borrador del cuestionario del alta mientras
+              lo rellenas, para que no lo pierdas.
+            </li>
+          </ul>
+          <p>
+            La app también guarda en tu dispositivo sus propios ficheros (iconos y
+            código) para abrir más rápido y funcionar sin conexión; ahí no van datos
+            tuyos. La app del entrenador usa además su cookie de sesión, algunas
+            preferencias de pantalla en su navegador y mide visitas de forma
+            agregada con la analítica de Vercel, que no usa cookies ni identifica a
+            nadie.
           </p>
         </Seccion>
 
         <Seccion n={12} titulo="Seguridad">
           <p>
             Los datos viajan cifrados, cada persona solo puede leer lo suyo (tu
-            entrenador, lo de sus atletas) y las credenciales de las plataformas
-            conectadas no se muestran nunca. Si hubiera una brecha que pusiera en
-            riesgo tus datos, se te avisaría y se comunicaría a la Agencia Española de
-            Protección de Datos en los plazos que marca la ley.
+            entrenador, lo de sus atletas), las fotos y los adjuntos están en
+            almacenamiento privado y las credenciales de las plataformas conectadas
+            no se muestran nunca. Si hubiera una brecha que pusiera en riesgo tus
+            datos, se comunicaría a la Agencia Española de Protección de Datos en
+            72 horas y, si el riesgo para ti fuera alto, se te avisaría sin
+            dilación (artículos 33 y 34 del RGPD).
           </p>
         </Seccion>
 

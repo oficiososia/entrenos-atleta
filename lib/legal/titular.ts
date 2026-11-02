@@ -14,7 +14,8 @@
  *    físicas, co-titulares, con la marca OficiosOsIA (dicho por el dueño,
  *    24-oct-2026). Operan la plataforma y piden las altas de API. Tratan los
  *    datos por cuenta del entrenador, con el contrato de
- *    `docs/legal/contrato-encargo.md` (repo entrenos-online).
+ *    `docs/legal/contrato-encargo.md` (repo entrenos-online; a 1-nov-2026, un
+ *    borrador SIN FIRMAR: lo que falta, en `docs/legal/PENDIENTE-responsable.md`).
  *
  * Los mismos nombres van en el aviso legal de la web de OficiosOsIA
  * (`site/legal.html`) y en los formularios de alta: si cambian aquí, cambian

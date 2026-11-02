@@ -4,10 +4,12 @@ import {
   Activity,
   ChevronRight,
   CloudSun,
+  Download,
   LogOut,
   MapPin,
   Plug,
   Target,
+  Trash2,
 } from "lucide-react";
 
 import { logoutAction } from "@/app/(auth)/actions";
@@ -384,6 +386,34 @@ export default async function AjustesPage() {
                 <DescargarApp variante="fila" />
               </div>
             </MainAside>
+          </section>
+
+          {/* TUS DATOS — sus derechos RGPD: llevárselos (`app/api/mis-datos`) y
+              borrarse (`/ajustes/borrar-cuenta`, con la confirmación fuerte). */}
+          <section className="mt-6" aria-labelledby="ajustes-datos">
+            <h2 id="ajustes-datos" className={ROTULO}>
+              Tus datos
+            </h2>
+            <div className={cn(LISTA, A_DOS_TERCIOS)}>
+              {/* Descarga de fichero, no navegación: `<a download>` y no `<Link>`. */}
+              <a
+                href="/api/mis-datos"
+                download
+                className="flex min-h-12 items-center gap-3 px-4 py-3 pulsable pulsable-fila hover:bg-[color:var(--color-surface-2)]"
+              >
+                <Download className="size-[18px] shrink-0 text-[color:var(--color-fg-subtle)]" aria-hidden />
+                <span className="text-[length:var(--fs-4)] font-medium text-[color:var(--color-fg)]">Descargar mis datos</span>
+              </a>
+              <Link
+                href="/ajustes/borrar-cuenta"
+                transitionTypes={IR_AL_DETALLE}
+                className="flex min-h-12 items-center gap-3 px-4 py-3 text-[length:var(--fs-4)] font-medium text-[color:var(--color-danger-text)] pulsable pulsable-fila hover:bg-[color:var(--color-surface-2)]"
+              >
+                <Trash2 className="size-[18px] shrink-0" aria-hidden />
+                <span className="flex-1">Borrar mi cuenta</span>
+                <ChevronRight className="size-4 shrink-0 text-[color:var(--color-fg-subtle)]" aria-hidden />
+              </Link>
+            </div>
           </section>
 
           <section className="mt-6" aria-labelledby="ajustes-mas">
