@@ -1,5 +1,6 @@
 import "server-only";
 
+import { esSesionContinua, ritmoObjetivoDeSesion } from "@/components/hoy/ajuste-calor";
 import { fetchMyAssignments } from "@/lib/athlete/queries";
 import { sumarDias } from "@/lib/athlete/vista-del-calendario";
 import { tituloConTipo } from "@/lib/workouts/tipo-de-entreno";
@@ -22,8 +23,10 @@ import { vistaDelDia, type DiaDeLaVista } from "./vista-del-dia";
  *
  * De dónde es: `posicionParaLaVista` (el `?sitio=` guardado, el buscado, o el
  * de siempre). UNA petición de 7 días a Open-Meteo (`leerElTiempoCompleto`).
- * Las sesiones pendientes al aire libre de esos días, para resaltar los días y
- * para la mejor hora; si su lectura falla, `[]` (la loguea quien la hace).
+ * Las sesiones pendientes al aire libre de esos días, para resaltar los días,
+ * la mejor hora y el consejo de ritmo de la carrera (con el ritmo objetivo y
+ * los tramos que lee el ajuste de «Hoy», `components/hoy/ajuste-calor.ts`); si
+ * su lectura falla, `[]` (la loguea quien la hace).
  *
  * Coordenadas al cliente, solo las del sitio que se está viendo (a 2
  * decimales; las necesitan «Guardar» del buscado y «Deshacer» al quitar uno
@@ -85,7 +88,7 @@ export async function leerLaVistaDelTiempo(
   if (c.estado === "error") return { estado: "error", ...cabecera };
 
   const alAireLibre = asignadas.filter((s) => s.status === "planned" && llevaTiempo(s));
-  const dias = c.completos.flatMap((d) => {
+  const dias = c.completos.flatMap((d, i) => {
     const resumen = c.dias.find((r) => r.fecha === d.fecha);
     if (!resumen) return [];
     return [
@@ -93,12 +96,16 @@ export async function leerLaVistaDelTiempo(
         ...d,
         hoy: c.hoy,
         resumen,
+        siguiente: c.completos[i + 1] ?? null,
         sesiones: alAireLibre
           .filter((s) => s.scheduled_date === d.fecha)
           .map((s) => ({
             titulo: tituloConTipo(s.title, s.tipo),
             duracionS: s.planned?.duration_s ?? null,
             esCarrera: s.discipline_code === "carrera",
+            // El consejo de ritmo (`consejo-de-ritmo.ts`), con lo mismo que lee el ajuste de «Hoy».
+            ritmoObjetivoSKm: s.discipline_code === "carrera" ? ritmoObjetivoDeSesion(s.planned) : null,
+            esContinua: esSesionContinua(s.structure),
           })),
       }),
     ];

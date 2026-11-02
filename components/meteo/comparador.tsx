@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import { Check, X } from "lucide-react";
+import { Check, Plus, X } from "lucide-react";
 
 import { MAX_COMPARADOS, MIN_COMPARADOS, type Comparativa } from "@/lib/meteo/comparativa";
 import { etiquetasDelDia } from "@/lib/meteo/vista-del-dia";
@@ -10,9 +10,10 @@ import { cn } from "@/lib/utils";
 import { TiempoSinCargar } from "./aviso-del-tiempo";
 import { BuscadorDeSitios } from "./buscador-de-sitios";
 import { PieDelTiempo } from "./pie-del-tiempo";
+import { TARJETA } from "./cielo";
 import { TablaComparativa } from "./tabla-comparativa";
 import { compararSitios } from "./tiempo-actions";
-import styles from "./tiempo.module.css";
+import styles from "./vista-del-tiempo.module.css";
 
 /**
  * EL COMPARADOR DE UNA RUTA (`/tiempo/comparar/[fecha]`): eliges de 2 a 4
@@ -21,6 +22,10 @@ import styles from "./tiempo.module.css";
  * tabla llega hecha del servidor; al cambiar algo se pide otra con la action
  * `compararSitios` (UNA llamada a Open-Meteo para todos los sitios). Los sitios
  * viajan en el CUERPO de la action, nunca en la URL; en la URL solo va el día.
+ *
+ * Con el estilo de «El tiempo» (encargo 6, 2-nov-2026), sobre su cielo: el día
+ * y los sitios en píldoras translúcidas (la elegida, en blanco), el buscador
+ * detrás de «Añadir un sitio» y la tabla en su tarjeta.
  */
 
 export interface SitioComparable {
@@ -51,6 +56,7 @@ export function Comparador({
   const [seleccion, setSeleccion] = useState<SitioComparable[]>([...seleccionInicial]);
   const [tabla, setTabla] = useState(inicial);
   const [cargando, empezar] = useTransition();
+  const [buscar, setBuscar] = useState(false);
   const primera = useRef(true);
 
   useEffect(() => {
@@ -86,39 +92,39 @@ export function Comparador({
   const buscados = seleccion.filter((s) => !s.guardado);
 
   return (
-    <div className={styles.compara}>
-      <nav className={styles.chipsDias} aria-label="Día">
-        {fechas.map((f) => {
+    <div className={styles.comparar}>
+      <nav className={cn(styles.pildoras, styles.pildorasDias)} aria-label="Día">
+        {fechas.map((f, i) => {
           const e = etiquetasDelDia(f);
           return (
             <button
               key={f}
               type="button"
-              className={cn("pulsable", styles.chip)}
+              className={cn("pulsable", styles.pildora)}
               aria-pressed={f === fecha}
-              aria-label={e.larga}
+              aria-label={i === 0 ? `Hoy, ${e.larga}` : e.larga}
               onClick={() => elegirDia(f)}
             >
-              {e.corta}
+              {i === 0 ? "Hoy" : e.corta}
             </button>
           );
         })}
       </nav>
 
-      <section className="flex flex-col gap-3" aria-label="Sitios de la ruta">
-        <div className={styles.chips}>
+      <section className={styles.compararSitios} aria-label="Sitios de la ruta">
+        <div className={styles.pildoras}>
           {guardados.map((s) => {
             const dentro = seleccion.some((x) => x.clave === s.clave);
             return (
               <button
                 key={s.clave}
                 type="button"
-                className={cn("pulsable", styles.chip)}
+                className={cn("pulsable", styles.pildora)}
                 aria-pressed={dentro}
                 disabled={!dentro && lleno}
                 onClick={() => alternar(s)}
               >
-                {dentro && <Check className="size-3.5" aria-hidden />}
+                {dentro && <Check className={styles.pildoraIcono} aria-hidden />}
                 {s.nombre}
               </button>
             );
@@ -127,37 +133,51 @@ export function Comparador({
             <button
               key={s.clave}
               type="button"
-              className={cn("pulsable", styles.chip)}
+              className={cn("pulsable", styles.pildora)}
               aria-pressed
               aria-label={`Quitar ${s.nombre} de la ruta`}
               onClick={() => alternar(s)}
             >
               {s.nombre}
-              <X className="size-3.5" aria-hidden />
+              <X className={styles.pildoraIcono} aria-hidden />
             </button>
           ))}
+          {!lleno && (
+            <button
+              type="button"
+              className={cn("pulsable", styles.pildora, styles.pildoraSuave)}
+              aria-expanded={buscar}
+              onClick={() => setBuscar((b) => !b)}
+            >
+              <Plus className={styles.pildoraIcono} aria-hidden />
+              Añadir un sitio
+            </button>
+          )}
         </div>
-        {!lleno && (
-          <BuscadorDeSitios
-            placeholder="Añadir un municipio"
-            alElegir={(l) =>
-              alternar({ clave: `b:${l.lat},${l.lon}`, nombre: l.nombre, lat: l.lat, lon: l.lon, guardado: false })
-            }
-          />
+        {buscar && !lleno && (
+          <div className={styles.compararBuscador}>
+            <BuscadorDeSitios
+              placeholder="Añadir un municipio"
+              alElegir={(l) => {
+                setBuscar(false);
+                alternar({ clave: `b:${l.lat},${l.lon}`, nombre: l.nombre, lat: l.lat, lon: l.lon, guardado: false });
+              }}
+            />
+          </div>
         )}
       </section>
 
       {seleccion.length < MIN_COMPARADOS ? (
-        <p className={styles.comparaAviso}>Elige al menos {MIN_COMPARADOS} sitios</p>
+        <p className={cn(TARJETA, styles.compararAviso)}>Elige al menos {MIN_COMPARADOS} sitios</p>
       ) : tabla?.estado === "error" ? (
         <TiempoSinCargar />
       ) : tabla ? (
-        <div className={cn(styles.comparaTabla, cargando && styles.cargando)} aria-busy={cargando || undefined}>
+        <div className={cn(styles.compararTabla, cargando && styles.cargando)} aria-busy={cargando || undefined}>
           <TablaComparativa c={tabla.comparativa} titulo={`Comparativa del ${etiquetasDelDia(fecha).larga}`} />
-          <PieDelTiempo sitio={seleccion.map((s) => s.nombre).join(" · ")} atribucion={atribucion} />
+          <PieDelTiempo sitio={seleccion.map((s) => s.nombre).join(" · ")} atribucion={atribucion} className={styles.pie} />
         </div>
       ) : (
-        <div className={`esqueleto ${styles.esperandoDias}`} aria-hidden />
+        <div className={styles.esperandoPieza} style={{ height: 420 }} aria-hidden />
       )}
     </div>
   );

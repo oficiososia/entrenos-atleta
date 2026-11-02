@@ -2,7 +2,8 @@ import { ArrowUp } from "lucide-react";
 
 import type { CeldaComparada, Comparativa } from "@/lib/meteo/comparativa";
 
-import { IconoDelTiempoVista } from "./icono-del-tiempo";
+import { TARJETA } from "./cielo";
+import { IconoDelTiempoColor } from "./icono-del-tiempo";
 import styles from "./comparativa.module.css";
 
 /**
@@ -38,7 +39,7 @@ export function TablaComparativa({ c, titulo }: { c: Comparativa; titulo: string
   return (
     <>
       {/* Móvil: horas a lo alto, sitios en columnas. */}
-      <div className={`${styles.marco} ${styles.soloMovil}`}>
+      <div className={`${TARJETA} ${styles.marco} ${styles.soloMovil}`}>
         <table className={styles.vertical} data-estrecha={c.filas.length >= 4 || undefined}>
           <caption className="sr-only">{titulo}</caption>
           <colgroup>
@@ -79,7 +80,7 @@ export function TablaComparativa({ c, titulo }: { c: Comparativa; titulo: string
       </div>
 
       {/* iPad y escritorio: sitios en filas, horas en columnas. */}
-      <div className={`${styles.marco} ${styles.marcoAncho} ${styles.soloAncho}`}>
+      <div className={`${TARJETA} ${styles.marco} ${styles.marcoAncho} ${styles.soloAncho}`}>
         <table className={styles.horizontal} style={{ "--columnas": c.columnas.length } as React.CSSProperties}>
           <caption className="sr-only">{titulo}</caption>
           <thead>
@@ -129,7 +130,7 @@ function Celda({ celda, huecos, vacia }: { celda: CeldaComparada | null; huecos:
       aria-label={celda.etiqueta}
     >
       <span className={styles.cielo} aria-hidden>
-        <IconoDelTiempoVista icono={celda.icono} className={styles.icono} />
+        <IconoDelTiempoColor icono={celda.icono} className={styles.icono} />
         <span className={styles.temperatura}>{celda.temperatura}</span>
       </span>
       {(huecos.pct || huecos.mm) && (

@@ -32,7 +32,7 @@ describe("etiquetasDelDia", () => {
 describe("vistaDelDia", () => {
   const base = { fecha: "2026-11-03", franjas, luz, resumen: resumenDelDia("2026-11-03", franjas)! };
 
-  it("otro día: su título, sin «ahora», con amanecer y atardecer y la mejor hora de cada sesión", () => {
+  it("otro día: su título, el cielo del día en palabras, sus 24 horas y la mejor hora de cada sesión", () => {
     const d = vistaDelDia({
       ...base,
       hoy: "2026-11-01",
@@ -41,21 +41,46 @@ describe("vistaDelDia", () => {
     });
     expect(d.titulo).toBe("Martes 3 de noviembre");
     expect(d.ahora).toBeNull();
-    expect(d.luz).toEqual({ amanecer: "7:46", atardecer: "18:08" });
-    expect(d.mejores).toHaveLength(1);
-    expect(d.grafica!.bandas).toHaveLength(1);
+    expect(d.estado).toBe("Intervalos de nubes");
+    expect(d.cielo).toEqual({ estado: "nubes", momento: "dia" });
+    expect(d.luz).toEqual({ amanecer: "7:46", atardecer: "18:08", sol: null });
+    expect(d.sesiones).toHaveLength(1);
+    expect(d.sesiones[0].mejor.estado).toBe("buena");
+    // Noviembre, sin calor: ningún consejo de ritmo.
+    expect(d.sesiones[0].consejo).toBeNull();
     expect(d.lectura).toBe("Seco todo el día");
-    // Las horas útiles, como la comparativa: de la franja de las 6 a la de las 21 (hasta las 22).
-    expect(d.grafica!.horas.map((h) => h.horaLocal)).toEqual([6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21]);
-    expect(d.grafica!.horas.filter((h) => h.noche).map((h) => h.horaLocal)).toEqual([6, 7, 18, 19, 20, 21]);
+    // Sin día siguiente: de las 6 a las 23.
+    expect(d.tira.filter((e) => e.tipo === "hora")).toHaveLength(18);
+    expect(d.tira.filter((e) => e.tipo === "luz")).toHaveLength(2);
+    expect(d.viento).toMatchObject({ kmh: 10, rachaKmh: 20, cardinal: "noroeste", deAhora: false });
+    expect(d.lluviaMm).toBe(0);
+    expect(d.calor).toBeNull();
   });
 
-  it("hoy: «Hoy, …» y la temperatura de la hora en curso", () => {
-    const d = vistaDelDia({ ...base, hoy: "2026-11-03", ahoraIso: "2026-11-03T11:30:00.000Z", sesiones: [] });
+  it("hoy: «Hoy, …», la hora en curso en palabras y la tira desde «Ahora» hasta el día siguiente", () => {
+    const d = vistaDelDia({
+      ...base,
+      hoy: "2026-11-03",
+      ahoraIso: "2026-11-03T11:30:00.000Z",
+      sesiones: [],
+      siguiente: { franjas: franjas.map((f) => ({ ...f, inicioUtc: new Date(Date.parse(f.inicioUtc) + 86_400_000).toISOString() })), luz: null },
+    });
     expect(d.titulo).toBe("Hoy, martes 3 de noviembre");
     expect(d.ahora).toEqual({ temperaturaC: franjas[12].temperaturaC, icono: "sol-nubes" });
-    expect(d.mejores).toEqual([]);
-    // Hoy, solo lo que queda: empieza en la hora en curso.
-    expect(d.grafica!.horas[0].horaLocal).toBe(12);
+    expect(d.estado).toBe("Casi despejado");
+    expect(d.cielo.momento).toBe("dia");
+    expect(d.luz!.sol).toBeGreaterThan(0.4);
+    const horas = d.tira.filter((e) => e.tipo === "hora");
+    expect(horas).toHaveLength(24);
+    expect(horas[0]).toMatchObject({ etiqueta: "Ahora" });
+    expect(d.viento!.deAhora).toBe(true);
+  });
+
+  it("los mm del día cuentan solo las horas que no son secas (hoy, las que quedan)", () => {
+    const mojadas = franjas.map((f) => (f.horaLocal >= 14 && f.horaLocal < 17 ? { ...f, codigoTiempo: 63, probLluviaPct: 80, lluviaMm: 1.5 } : f));
+    const r = resumenDelDia("2026-11-03", mojadas)!;
+    const d = vistaDelDia({ ...base, franjas: mojadas, resumen: r, hoy: "2026-11-01", ahoraIso: null, sesiones: [] });
+    expect(d.lluviaMm).toBeCloseTo(4.5);
+    expect(d.lectura).toBe("Seco de 6 a 14 y de 17 a 22");
   });
 });

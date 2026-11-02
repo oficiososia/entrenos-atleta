@@ -11,8 +11,8 @@ import { Page } from "@/components/layout/layouts";
 import { Pantalla, VOLVER } from "@/components/layout/transiciones";
 import { Icon } from "@/components/ui/icon";
 import { InvitacionAlTiempo } from "@/components/meteo/invitacion-al-tiempo";
+import { TiempoCargando } from "@/components/meteo/tiempo-cargando";
 import { VistaDelTiempo } from "@/components/meteo/vista-del-tiempo";
-import styles from "@/components/meteo/vista-del-tiempo.module.css";
 
 export const metadata: Metadata = { title: "El tiempo" };
 
@@ -21,6 +21,10 @@ export const metadata: Metadata = { title: "El tiempo" };
  * analizarlo a fondo cuando quiera decidir cuándo salir. Se llega desde el
  * tiempo de la cabecera de «Hoy» y tocando un día de «Próximos días»; sin
  * entrada en el menú.
+ *
+ * Con el estilo de una app del tiempo (encargo 6, 2-nov-2026): la pantalla
+ * entera va sobre el cielo del día (`CieloDeFondo`, que pone ella misma su
+ * `<Page>`); la carga, también (`TiempoCargando`).
  *
  * Aquí solo se lee: la vista entera del sitio de `?sitio=` (o el de siempre),
  * con los SIETE días ya masticados (`leerLaVistaDelTiempo`, UNA petición de 7
@@ -51,6 +55,18 @@ export default async function TiempoPage({
 
   return (
     <Pantalla>
+      <Suspense fallback={<TiempoCargando />}>
+        <ElTiempo fecha={fecha} sitio={sitio} />
+      </Suspense>
+    </Pantalla>
+  );
+}
+
+async function ElTiempo({ fecha, sitio }: { fecha: string; sitio: string | null }) {
+  const vista = await leerLaVistaDelTiempo(sitio);
+  // Sin sitio guardado no hay cielo que pintar: la pantalla sobria de Nexo con la invitación.
+  if (vista.estado === "sin-sitios") {
+    return (
       <Page>
         <Link
           href="/"
@@ -63,16 +79,9 @@ export default async function TiempoPage({
         <h1 className="mb-4 text-[length:var(--fs-8)] leading-tight font-bold tracking-[-0.025em] text-[color:var(--color-fg)]">
           El tiempo
         </h1>
-        <Suspense fallback={<div className={`esqueleto ${styles.esperando}`} aria-hidden />}>
-          <ElTiempo fecha={fecha} sitio={sitio} />
-        </Suspense>
+        <InvitacionAlTiempo />
       </Page>
-    </Pantalla>
-  );
-}
-
-async function ElTiempo({ fecha, sitio }: { fecha: string; sitio: string | null }) {
-  const vista = await leerLaVistaDelTiempo(sitio);
-  if (vista.estado === "sin-sitios") return <InvitacionAlTiempo />;
+    );
+  }
   return <VistaDelTiempo inicial={vista} fechaInicial={fecha} atribucion={ATRIBUCION_OPEN_METEO_ENLACE} />;
 }

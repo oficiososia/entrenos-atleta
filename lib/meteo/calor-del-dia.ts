@@ -29,6 +29,12 @@ export interface HoraDeCalor {
 
 export interface CalorDelDia {
   horas: HoraDeCalor[];
+  /**
+   * Cuándo aprieta, en palabras y sin cifras técnicas (lo que lee el atleta en
+   * la ficha «Calor» de la vista, encargo 6): «De 13 a 19» · «De 12 a 14 y de
+   * 16 a 18». Los tramos de horas seguidas que pasan el umbral.
+   */
+  texto: string;
   /** Alguna hora con confianza baja (humedad < 30 % o sin radiación). */
   confianzaBaja: boolean;
   umbralC: number;
@@ -48,5 +54,13 @@ export function calorDelDia(
     aviso: f.wbgt!.c > umbralC,
     confianzaBaja: f.wbgt!.confianzaBaja,
   }));
-  return { horas, confianzaBaja: horas.some((h) => h.confianzaBaja), umbralC };
+  const tramos: { desde: number; hasta: number }[] = [];
+  for (const f of utiles) {
+    if (!(f.wbgt!.c > umbralC)) continue;
+    const ultimo = tramos.at(-1);
+    if (ultimo && ultimo.hasta === f.horaLocal) ultimo.hasta = f.horaLocal + 1;
+    else tramos.push({ desde: f.horaLocal, hasta: f.horaLocal + 1 });
+  }
+  const texto = tramos.map((t, i) => `${i === 0 ? "De" : "de"} ${t.desde} a ${t.hasta}`).join(" y ");
+  return { horas, texto, confianzaBaja: horas.some((h) => h.confianzaBaja), umbralC };
 }

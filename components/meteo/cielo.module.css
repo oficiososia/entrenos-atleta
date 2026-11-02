@@ -1,0 +1,180 @@
+/*
+ * EL CIELO DE FONDO de la vista «El tiempo» y de «Comparar» (encargo 6,
+ * 2-nov-2026): un degradado por ESTADO (despejado, nubes, cubierto, niebla,
+ * lluvia, nieve, tormenta) y MOMENTO (amanecer, día, atardecer, noche), como en
+ * las apps del tiempo. Solo esta pantalla sale del aspecto sobrio de Nexo (lo
+ * pidió el usuario); la barra de pestañas y la lateral no se tocan.
+ *
+ * CONTRASTE AA MEDIDO: cada parada de cada degradado deja el texto blanco al
+ * 90 % (el secundario) por encima de 4,5:1 sobre el cielo desnudo; y medido
+ * píxel a píxel en pantalla con los siete días de un sitio seco y de uno
+ * lluvioso y los 28 cielos forzados, en claro y en oscuro.
+ *
+ * LAS TARJETAS SON LAS DE AMANECER (`docs/marca/AMANECER.md`, tokens en
+ * `app/globals.css`): `--vidrio*` y `--radius-tarjeta`, UN concepto, UN
+ * sitio. El vidrio de Amanecer es claro en claro y oscuro en oscuro, así que
+ * DENTRO de una tarjeta las variables del texto (`--tinta*`, `--lluvia`,
+ * `--marca`, `--raya`, `--velo`) pasan a los tokens de Nexo de su misma
+ * polaridad: tinta Noche sobre vidrio claro, papel sobre vidrio oscuro. Lo
+ * propio de esta pantalla es solo el cielo que cambia con el tiempo. En oscuro el cielo se apaga un poco más:
+ * solo puede subir el contraste.
+ *
+ * El cielo se queda QUIETO al desplazar (capa `position: sticky` del alto de la
+ * pantalla) y lo que sobra por abajo es el color del horizonte (`--c3`).
+ */
+
+.cielo {
+  /* El texto SOBRE EL CIELO (la cabecera, la barra, el pie): blanco, la base
+   * del contraste medido. Dentro de una `.tarjeta` se redefinen. */
+  --tinta: #ffffff;
+  --tinta-2: rgb(255 255 255 / 0.9);
+  --lluvia: #9fdcff;
+  --marca: #ffd36b;
+  --raya: rgb(255 255 255 / 0.14);
+  --velo: rgb(255 255 255 / 0.12);
+
+  --c1: #0c3d8c;
+  --c2: #1859b0;
+  --c3: #2265b9;
+  --brillo: rgb(255 214 130 / 0.22);
+
+  position: relative;
+  /* Grid item de `.scroll` del shell: con `start` mide lo que su contenido y,
+   * con el mínimo, nunca menos que la pantalla. */
+  align-self: start;
+  min-height: 100%;
+  isolation: isolate;
+  color: var(--tinta);
+  background: var(--c3);
+}
+
+.fondo {
+  position: sticky;
+  top: 0;
+  z-index: -1;
+  display: block;
+  height: 100dvh;
+  margin-bottom: -100dvh;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 60% at 88% -6%, var(--brillo), transparent 55%),
+    linear-gradient(180deg, var(--c1) 0%, var(--c2) 55%, var(--c3) 100%);
+  transition: opacity var(--dur-slow, 320ms) var(--ease-out, ease-out);
+}
+
+/* El oscuro del sistema (o el manual de Nexo): el mismo cielo, más apagado. */
+.fondo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: transparent;
+}
+@media (prefers-color-scheme: dark) {
+  :global(:root:not([data-theme="light"])) .fondo::after {
+    background: rgb(0 0 0 / 0.22);
+  }
+}
+:global(:root[data-theme="dark"]) .fondo::after {
+  background: rgb(0 0 0 / 0.22);
+}
+
+/* ───────────────────────────── Los cielos (de arriba, al medio, al horizonte) */
+
+.cielo[data-estado="nubes"] { --c1: #1f4a7a; --c2: #33608e; --c3: #41688f; --brillo: rgb(255 220 150 / 0.14); }
+.cielo[data-estado="cubierto"] { --c1: #36475a; --c2: #46566a; --c3: #4f5d6d; --brillo: rgb(255 255 255 / 0.06); }
+.cielo[data-estado="niebla"] { --c1: #48535f; --c2: #56616c; --c3: #5b656f; --brillo: rgb(255 255 255 / 0.08); }
+.cielo[data-estado="lluvia"] { --c1: #253649; --c2: #33475b; --c3: #3a4d60; --brillo: rgb(160 200 255 / 0.08); }
+.cielo[data-estado="tormenta"] { --c1: #1c1f33; --c2: #2c2b47; --c3: #3a3550; --brillo: rgb(190 160 255 / 0.1); }
+.cielo[data-estado="nieve"] { --c1: #36507a; --c2: #48628a; --c3: #4f6889; --brillo: rgb(255 255 255 / 0.12); }
+
+.cielo[data-momento="noche"] { --c1: #050b22; --c2: #0e1a44; --c3: #1b2b5e; --brillo: rgb(200 210 255 / 0.1); }
+.cielo[data-momento="noche"][data-estado="nubes"] { --c1: #0d1530; --c2: #1c2747; --c3: #2a3553; }
+.cielo[data-momento="noche"][data-estado="cubierto"] { --c1: #141a26; --c2: #222a38; --c3: #2c3442; --brillo: transparent; }
+.cielo[data-momento="noche"][data-estado="niebla"] { --c1: #1b2029; --c2: #2a303a; --c3: #333a44; --brillo: transparent; }
+.cielo[data-momento="noche"][data-estado="lluvia"] { --c1: #0f1724; --c2: #1b2636; --c3: #243143; --brillo: transparent; }
+.cielo[data-momento="noche"][data-estado="tormenta"] { --c1: #0b0c18; --c2: #1a1830; --c3: #262340; --brillo: rgb(190 160 255 / 0.08); }
+.cielo[data-momento="noche"][data-estado="nieve"] { --c1: #18223a; --c2: #26324d; --c3: #2f3c58; }
+
+/* El amanecer y el atardecer pintan el horizonte cuando el cielo deja verlo. */
+.cielo[data-momento="amanecer"]:is([data-estado="despejado"], [data-estado="nubes"]) {
+  --c1: #1f2f68; --c2: #7a4266; --c3: #a04e3a; --brillo: rgb(255 190 120 / 0.2);
+}
+.cielo[data-momento="atardecer"]:is([data-estado="despejado"], [data-estado="nubes"]) {
+  --c1: #1d2160; --c2: #6e3460; --c3: #a8483a; --brillo: rgb(255 170 110 / 0.2);
+}
+
+/* ───────────────────────────── Lo que se mueve (solo sin reduced-motion) */
+
+/* Las estrellas de la noche despejada: puntos quietos. */
+.cielo[data-momento="noche"][data-estado="despejado"] .fondo {
+  background:
+    radial-gradient(1px 1px at 12% 18%, rgb(255 255 255 / 0.8), transparent),
+    radial-gradient(1px 1px at 32% 8%, rgb(255 255 255 / 0.6), transparent),
+    radial-gradient(1.5px 1.5px at 58% 22%, rgb(255 255 255 / 0.7), transparent),
+    radial-gradient(1px 1px at 76% 12%, rgb(255 255 255 / 0.6), transparent),
+    radial-gradient(1px 1px at 90% 30%, rgb(255 255 255 / 0.5), transparent),
+    radial-gradient(1px 1px at 22% 36%, rgb(255 255 255 / 0.45), transparent),
+    radial-gradient(1.5px 1.5px at 66% 4%, rgb(255 255 255 / 0.7), transparent),
+    radial-gradient(120% 60% at 88% -6%, var(--brillo), transparent 55%),
+    linear-gradient(180deg, var(--c1) 0%, var(--c2) 55%, var(--c3) 100%);
+}
+
+/* La lluvia cayendo: rayas finas que bajan despacio, detrás de todo. */
+.cielo:is([data-estado="lluvia"], [data-estado="tormenta"]) .fondo::before {
+  content: "";
+  position: absolute;
+  inset: -40px 0 0;
+  background: repeating-linear-gradient(
+    100deg,
+    transparent 0 22px,
+    rgb(255 255 255 / 0.06) 22px 23px
+  );
+  background-size: 100% 48px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cielo:is([data-estado="lluvia"], [data-estado="tormenta"]) .fondo::before {
+    animation: cae 1.4s linear infinite;
+  }
+  .fondo {
+    animation: aparece var(--dur-slow, 320ms) var(--ease-out, ease-out);
+  }
+}
+/* Un periodo de la raya: seis pasos de `--mov-y` (con reduced-motion vale 0). */
+@keyframes cae {
+  to {
+    transform: translateY(calc(var(--mov-y) * 6));
+  }
+}
+@keyframes aparece {
+  from {
+    opacity: 0.6;
+  }
+}
+
+/* ───────────────────────────── La tarjeta de vidrio de Amanecer (vale para todas) */
+
+.tarjeta {
+  /* El vidrio deja pasar algo de cielo (oscuro): los tonos secundarios se
+   * acercan un poco a la tinta para seguir en AA (medido píxel a píxel). */
+  --tinta: var(--color-fg);
+  --tinta-2: color-mix(in srgb, var(--color-fg-muted) 65%, var(--color-fg));
+  --lluvia: color-mix(in srgb, var(--color-info-text) 62%, var(--color-fg));
+  --marca: color-mix(in srgb, var(--color-laton-ink) 62%, var(--color-fg));
+  --raya: color-mix(in srgb, var(--color-fg) 12%, transparent);
+  --velo: color-mix(in srgb, var(--color-fg) 7%, transparent);
+  color: var(--tinta);
+  border-radius: var(--radius-tarjeta);
+  border: 1px solid var(--vidrio-borde);
+  background: var(--vidrio-solido);
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .tarjeta {
+    background: var(--vidrio);
+    -webkit-backdrop-filter: var(--vidrio-desenfoque);
+    backdrop-filter: var(--vidrio-desenfoque);
+  }
+}
+/* En oscuro el vidrio es oscuro: el latón claro se lee y el oscuro no. */
+:global(:root[data-theme="dark"]) .tarjeta {
+  --marca: color-mix(in srgb, var(--color-laton) 70%, var(--color-fg));
+}

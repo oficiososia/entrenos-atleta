@@ -28,6 +28,7 @@ describe("calorDelDia", () => {
     expect(c.horas.find((x) => x.hora === "13")).toMatchObject({ wbgt: "24,3", aviso: true });
     expect(c.horas.find((x) => x.hora === "08")!.aviso).toBe(false);
     expect(c.umbralC).toBe(15);
+    expect(c.texto).toBe("De 12 a 19");
   });
   it("calor solo de noche (fuera de 6-22) no cuenta", () => {
     expect(calorDelDia(dia((h) => (h < 6 ? 20 : 10)), null)).toBeNull();
