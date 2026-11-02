@@ -92,7 +92,7 @@ describe("avisarDelGrupo", () => {
     const s = supa({ grupo_push_destinos_item: { data: null, error: { message: "permission denied", code: "42501" } } });
     await expect(avisarDelGrupo(s, "sesion", "a1", { motivo: "aplauso" }, CRED)).resolves.toBeUndefined();
     expect(enviarAviso).not.toHaveBeenCalled();
-    expect(String(log.mock.calls[0]?.[0])).toMatch(/42501.*GRUPO_CRON_DB_SECRET/);
+    expect(String(log.mock.calls[0]?.[0])).toMatch(/42501.*GRUPO_PUSH_DB_SECRET/);
     log.mockRestore();
   });
 
@@ -113,7 +113,7 @@ describe("programarAvisoDelGrupo (el camino del secreto)", () => {
   };
   beforeEach(() => enviarAviso.mockReset().mockResolvedValue({ sent: 1, dropped: 0, failed: 0 }));
 
-  it("sin GRUPO_CRON_DB_SECRET: no-op, ni consulta la base", () => {
+  it("sin GRUPO_PUSH_DB_SECRET: no-op, ni consulta la base", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const s = supa({});
     programarAvisoDelGrupo(s, "sesion", "a1", { motivo: "aplauso" }, "user-autor", { ...VAPID });
@@ -124,21 +124,30 @@ describe("programarAvisoDelGrupo (el camino del secreto)", () => {
   it("sin VAPID: no-op, ni consulta la base", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const s = supa({});
-    programarAvisoDelGrupo(s, "sesion", "a1", { motivo: "aplauso" }, "user-autor", { GRUPO_CRON_DB_SECRET: "x" });
+    programarAvisoDelGrupo(s, "sesion", "a1", { motivo: "aplauso" }, "user-autor", { GRUPO_PUSH_DB_SECRET: "x" });
     expect(s.llamadas).toHaveLength(0);
     warn.mockRestore();
   });
 
   it("con VAPID y secreto: pide los destinos con el secreto y el autor", async () => {
     const s = supa({ grupo_push_destinos_item: { data: [], error: null } });
-    programarAvisoDelGrupo(s, "sesion", "a1", { motivo: "aplauso" }, "user-autor", { ...VAPID, GRUPO_CRON_DB_SECRET: " s3cr3t " });
+    programarAvisoDelGrupo(s, "sesion", "a1", { motivo: "aplauso" }, "user-autor", { ...VAPID, GRUPO_PUSH_DB_SECRET: " s3cr3t " });
     await vi.waitFor(() => expect(s.llamadas).toHaveLength(1));
     expect(s.llamadas[0]![1]).toMatchObject({ p_secreto: "s3cr3t", p_autor_user_id: "user-autor" });
   });
 
   it("leerSecretoDelGrupo: vacío o espacios = sin secreto", () => {
     expect(leerSecretoDelGrupo({})).toBeNull();
-    expect(leerSecretoDelGrupo({ GRUPO_CRON_DB_SECRET: "  " })).toBeNull();
-    expect(leerSecretoDelGrupo({ GRUPO_CRON_DB_SECRET: "abc" })).toBe("abc");
+    expect(leerSecretoDelGrupo({ GRUPO_PUSH_DB_SECRET: "  " })).toBeNull();
+    expect(leerSecretoDelGrupo({ GRUPO_PUSH_DB_SECRET: "abc" })).toBe("abc");
+  });
+
+  it("el secreto viejo del cron (GRUPO_CRON_DB_SECRET) ya no vale: no-op, ni consulta la base", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    expect(leerSecretoDelGrupo({ GRUPO_CRON_DB_SECRET: "abc" })).toBeNull();
+    const s = supa({});
+    programarAvisoDelGrupo(s, "sesion", "a1", { motivo: "aplauso" }, "user-autor", { ...VAPID, GRUPO_CRON_DB_SECRET: "abc" });
+    expect(s.llamadas).toHaveLength(0);
+    warn.mockRestore();
   });
 });

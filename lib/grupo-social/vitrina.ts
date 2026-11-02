@@ -44,9 +44,11 @@ const DEPORTES_HITO: readonly DeporteDeHito[] = ["natacion", "carrera", "ciclism
  * otra mezclaría el progreso de dos grupos. Lo que no tiene forma se descarta
  * (la base manda jsonb).
  *
- * El agregado del GRUPO (`grupo_planificadas`, `grupo_hechas`, `meta_pct`) ya
- * no llega al atleta (dejaba entrever lo de los demás): aquí se ignora aunque
- * llegara, y sin él `meta_del_grupo` nunca sale como «en camino» (`vitrinaDe`).
+ * Por semana llegan `planificadas`, `hechas`, `nados_hechos`,
+ * `segundos_hechos` y `meta_alcanzada` (20261102210000): ni lesiones ni cifras
+ * del grupo. `meta_alcanzada` solo la recibe el cron (al atleta le llega
+ * `null`); aquí se fuerza a `null` aunque llegara, y así `meta_del_grupo` nunca
+ * sale como «en camino» (`vitrinaDe`).
  */
 export function entradaDeEstadisticas(
   /** Lo que devolvió la RPC, tal cual (`FilaEstadisticas`, sin fiarse de su forma). */
@@ -65,11 +67,8 @@ export function entradaDeEstadisticas(
         hechas: num(s.hechas),
         nadosHechos: num(s.nados_hechos),
         segundosHechos: num(s.segundos_hechos),
-        lesion: s.lesion === true,
-        // Sin el agregado del grupo (ver arriba): `meta_del_grupo` solo la otorga el cron.
-        grupoPlanificadas: 0,
-        grupoHechas: 0,
-        metaPct: null,
+        // Ver arriba: `meta_del_grupo` solo la decide y otorga el cron.
+        metaAlcanzada: null,
       })),
     meses: lista(f.meses)
       .filter((m) => /^\d{4}-\d{2}$/.test(texto(m.mes)))

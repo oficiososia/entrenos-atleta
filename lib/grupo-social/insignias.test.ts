@@ -22,11 +22,11 @@ import { sumarDias } from "@/lib/grupo-social/semana";
 const L0 = "2026-01-05";
 const HOY = "2027-06-01"; // todo cerrado
 
-type Tipo = "C" | "R" | "B" | "-" | "L" | "LC";
+type Tipo = "C" | "R" | "B" | "-" | "0";
 
 /**
  * Una semana por letra: C cumplida (5/5), R rota (3/5 = 60 %), B baja (1/5 = 20 %),
- * «-» sin plan, L lesión (0/5), LC lesión y cumplida.
+ * «-» sin plan, 0 nada hecho (0/5). No hay «lesión»: las insignias no la miran.
  */
 function semanas(patron: string, extra: Partial<SemanaDeAtleta> = {}): SemanaDeAtleta[] {
   return patron.split(" ").map((t, i) => {
@@ -37,10 +37,7 @@ function semanas(patron: string, extra: Partial<SemanaDeAtleta> = {}): SemanaDeA
       hechas: 5,
       nadosHechos: 0,
       segundosHechos: 0,
-      lesion: false,
-      grupoPlanificadas: 0,
-      grupoHechas: 0,
-      metaPct: null,
+      metaAlcanzada: null,
       ...extra,
     };
     switch (tipo) {
@@ -52,10 +49,8 @@ function semanas(patron: string, extra: Partial<SemanaDeAtleta> = {}): SemanaDeA
         return { ...base, hechas: 1 };
       case "-":
         return { ...base, planificadas: 0, hechas: 0 };
-      case "L":
-        return { ...base, hechas: 0, lesion: true };
-      case "LC":
-        return { ...base, lesion: true };
+      case "0":
+        return { ...base, hechas: 0 };
     }
   });
 }
@@ -80,16 +75,24 @@ describe("reglas de la semana", () => {
     expect(semanaCumplida({ planificadas: 10, hechas: 8 })).toBe(true);
   });
 
-  it("neutra: sin plan o con lesión", () => {
-    expect(semanaNeutra({ planificadas: 1, lesion: false })).toBe(true);
-    expect(semanaNeutra({ planificadas: 5, lesion: true })).toBe(true);
-    expect(semanaNeutra({ planificadas: 5, lesion: false })).toBe(false);
+  it("neutra: solo sin plan (la lesión no se mira)", () => {
+    expect(semanaNeutra({ planificadas: 1 })).toBe(true);
+    expect(semanaNeutra({ planificadas: 0 })).toBe(true);
+    expect(semanaNeutra({ planificadas: 5 })).toBe(false);
   });
 
   it("racha actual se salta las neutras", () => {
-    expect(rachaActual(semanas("R C - C L C"))).toBe(3);
+    expect(rachaActual(semanas("R C - C C"))).toBe(3);
+    expect(rachaActual(semanas("C C 0 C"))).toBe(1);
     expect(rachaActual(semanas("C C R"))).toBe(0);
     expect(rachaActual([])).toBe(0);
+  });
+
+  it("con `hoy`, como el ranking: cerradas + la actual solo si ya está cumplida", () => {
+    const enCurso = sumarDias(L0, 14 + 2); // miércoles de la 3.ª semana
+    expect(rachaActual(semanas("C C R"), PARAMETROS_GRUPO_SOCIAL, enCurso)).toBe(2); // en curso sin cumplir: ni rompe ni cuenta
+    expect(rachaActual(semanas("C C C"), PARAMETROS_GRUPO_SOCIAL, enCurso)).toBe(3); // ya cumplida: cuenta
+    expect(rachaActual(semanas("C C R"), PARAMETROS_GRUPO_SOCIAL, sumarDias(L0, 21))).toBe(0); // cerrada sin cumplir: rompe
   });
 });
 
@@ -132,9 +135,9 @@ describe("rachas", () => {
     expect(claves(evaluar({ semanas: reindexadas }), "racha")).toEqual(["racha_4@2026-W02"]);
   });
 
-  it("una semana con lesión no rompe ni cuenta, aunque la cumpla", () => {
-    expect(claves(evaluar({ semanas: semanas("C C L C C") }), "racha")).toEqual(["racha_4@2026-W02"]);
-    expect(claves(evaluar({ semanas: semanas("C C LC C") }), "racha")).toEqual([]);
+  it("una semana con plan y sin cumplir la rompe, haya lesión o no (la lesión no se mira)", () => {
+    expect(claves(evaluar({ semanas: semanas("C C 0 C C") }), "racha")).toEqual([]);
+    expect(claves(evaluar({ semanas: semanas("C C C C") }), "racha")).toEqual(["racha_4@2026-W02"]);
   });
 
   it("una semana rota la reinicia", () => {
@@ -191,14 +194,11 @@ describe("agua constante", () => {
   const conNados = (patron: string) =>
     patron.split(" ").map((n, i): SemanaDeAtleta => ({
       semana: sumarDias(L0, 7 * i),
-      planificadas: n === "L" || n === "-" ? (n === "-" ? 0 : 5) : 5,
+      planificadas: n === "-" ? 0 : 5,
       hechas: 5,
-      nadosHechos: n === "L" || n === "-" ? 0 : Number(n),
+      nadosHechos: n === "-" ? 0 : Number(n),
       segundosHechos: 0,
-      lesion: n === "L",
-      grupoPlanificadas: 0,
-      grupoHechas: 0,
-      metaPct: null,
+      metaAlcanzada: null,
     }));
 
   it("≥ 3 nados 4 semanas seguidas, y otra vez a las 8", () => {
@@ -209,36 +209,29 @@ describe("agua constante", () => {
     ]);
   });
 
-  it("una semana con 2 rompe; lesión o sin plan no rompen", () => {
+  it("una semana con plan y menos de 3 nados rompe (haya lesión o no); sin plan, no", () => {
     expect(claves(evaluar({ semanas: conNados("3 3 2 3 3") }), "agua")).toEqual([]);
-    expect(claves(evaluar({ semanas: conNados("3 3 L 3 3") }), "agua")).toEqual(["agua_constante@2026-W02+4"]);
+    expect(claves(evaluar({ semanas: conNados("3 3 0 3 3") }), "agua")).toEqual([]);
     expect(claves(evaluar({ semanas: conNados("3 - 3 3 3") }), "agua")).toEqual(["agua_constante@2026-W02+4"]);
   });
 });
 
 describe("meta del grupo", () => {
-  it("el grupo llega y él cumple", () => {
-    const s = semanas("C", { grupoPlanificadas: 20, grupoHechas: 17 });
-    const r = evaluar({ semanas: s });
+  it("el grupo llega (lo dice la base) y él cumple; el detalle NO lleva cifras del grupo", () => {
+    const r = evaluar({ semanas: semanas("C", { metaAlcanzada: true }) });
     expect(claves(r, "meta")).toEqual(["meta_del_grupo@2026-W02"]);
-    expect(r.find((x) => x.clave === "meta_del_grupo")!.detalle).toEqual({ grupo_pct: 85, meta_pct: 85 });
+    expect(r.find((x) => x.clave === "meta_del_grupo")!.detalle).toEqual({});
   });
 
-  it("el grupo se queda a 84 %, no", () => {
-    expect(claves(evaluar({ semanas: semanas("C", { grupoPlanificadas: 100, grupoHechas: 84 }) }), "meta")).toEqual([]);
+  it("el grupo no llega (o él no comparte: la base manda false), no", () => {
+    expect(claves(evaluar({ semanas: semanas("C", { metaAlcanzada: false }) }), "meta")).toEqual([]);
   });
 
   it("él no cumplió, no (aunque el grupo llegue)", () => {
-    expect(claves(evaluar({ semanas: semanas("R", { grupoPlanificadas: 10, grupoHechas: 10 }) }), "meta")).toEqual([]);
+    expect(claves(evaluar({ semanas: semanas("R", { metaAlcanzada: true }) }), "meta")).toEqual([]);
   });
 
-  it("la meta propia del grupo manda", () => {
-    expect(
-      claves(evaluar({ semanas: semanas("C", { grupoPlanificadas: 100, grupoHechas: 82, metaPct: 80 }) }), "meta"),
-    ).toEqual(["meta_del_grupo@2026-W02"]);
-  });
-
-  it("sin plan del grupo, no", () => {
+  it("sin el dato (lo que lee el atleta: null), no se decide", () => {
     expect(claves(evaluar({ semanas: semanas("C") }), "meta")).toEqual([]);
   });
 });
@@ -252,12 +245,12 @@ describe("la vuelta", () => {
     expect(claves(evaluar({ semanas: semanas("C B C C") }), "vuelta")).toEqual([]);
   });
 
-  it("la lesión cuenta como baja", () => {
-    expect(claves(evaluar({ semanas: semanas("L L C C") }), "vuelta")).toEqual(["vuelta@2026-W05"]);
-    expect(claves(evaluar({ semanas: semanas("B L C C") }), "vuelta")).toEqual(["vuelta@2026-W05"]);
+  it("solo cuentan como bajas las semanas por debajo del 30 % de su plan (la lesión no se mira)", () => {
+    expect(claves(evaluar({ semanas: semanas("0 B C C") }), "vuelta")).toEqual(["vuelta@2026-W05"]);
+    expect(claves(evaluar({ semanas: semanas("R R C C") }), "vuelta")).toEqual([]);
   });
 
-  it("las semanas sin plan (y sin lesión) se saltan", () => {
+  it("las semanas sin plan se saltan", () => {
     expect(claves(evaluar({ semanas: semanas("B B - C C") }), "vuelta")).toEqual(["vuelta@2026-W06"]);
     expect(claves(evaluar({ semanas: semanas("B - B C - C") }), "vuelta")).toEqual(["vuelta@2026-W07"]);
   });
@@ -372,6 +365,13 @@ describe("próximas (la vitrina)", () => {
     expect(p.aguaSeguidas).toBe(6);
     expect(p.siguienteHito.carrera).toEqual({ mejor: 12000, hito: 21100 });
     expect(p.siguienteHito.natacion).toEqual({ mejor: 0, hito: 2000 });
+  });
+
+  it("la racha de la vitrina cuenta como el ranking: la semana en curso solo si ya está cumplida", () => {
+    const enCurso = sumarDias(L0, 7 * 5 + 2); // miércoles de la 6.ª semana
+    expect(proximas({ ...vacio, semanas: semanas("C C C C C R") }, enCurso).racha).toBe(5);
+    expect(proximas({ ...vacio, semanas: semanas("C C C C C C") }, enCurso).racha).toBe(6);
+    expect(proximas({ ...vacio, semanas: semanas("C C C C C R") }, sumarDias(L0, 7 * 6)).racha).toBe(0);
   });
 
   it("con todas las rachas y todos los hitos, nada siguiente", () => {

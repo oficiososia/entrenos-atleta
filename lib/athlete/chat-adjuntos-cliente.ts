@@ -30,8 +30,12 @@ export class ErrorDeAdjunto extends Error {}
  * orientación EXIF (sin eso las fotos de móvil salen tumbadas) y pinta un
  * fondo blanco antes (un PNG con transparencia saldría negro en JPEG).
  *
- * Si el navegador no sabe descodificarla (un HEIC en Chrome, por ejemplo), se
- * sube tal cual SI su tipo está permitido y cabe; si no, error legible.
+ * Re-dibujarla en un canvas además TIRA los metadatos (EXIF con el GPS de
+ * dónde se hizo, el modelo del móvil, la hora). Por eso, si el navegador no
+ * sabe descodificarla (un HEIC en Chrome, por ejemplo), NO se sube el original
+ * —llevaría ese EXIF—: se rechaza con `FOTO_NO_PREPARABLE`, que el compositor
+ * enseña tal cual. Como `prepareImage` del entrenador
+ * (`components/messages/attachment-client.ts`, 05395f8f).
  */
 export async function comprimirFoto(archivo: File): Promise<{ blob: Blob; mime: string }> {
   try {
@@ -50,13 +54,12 @@ export async function comprimirFoto(archivo: File): Promise<{ blob: Blob; mime: 
     if (!blob) throw new Error("sin blob");
     return { blob, mime: "image/jpeg" };
   } catch {
-    const mime = mimeBase(archivo.type);
-    if (esMimeAdjuntoValido(mime, "image") && archivo.size <= MAX_BYTES_ADJUNTO) {
-      return { blob: archivo, mime };
-    }
-    throw new ErrorDeAdjunto("No se pudo leer esa foto. Prueba con otra.");
+    throw new ErrorDeAdjunto(FOTO_NO_PREPARABLE);
   }
 }
+
+/** Lo que se le dice a quien elige una foto que el navegador no puede re-codificar. */
+export const FOTO_NO_PREPARABLE = "Esta foto no se puede preparar; prueba con otra o haz una captura.";
 
 /**
  * Sube el fichero a `chat-adjuntos/{athleteId}/{uuid}.{ext}` y devuelve lo que

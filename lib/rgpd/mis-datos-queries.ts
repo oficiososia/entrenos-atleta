@@ -6,7 +6,9 @@
  *
  * Por páginas de `FILAS_POR_PAGINA`: PostgREST corta en 1000 filas sin avisar y
  * `.limit()` no lo levanta, así que una tabla larga (actividades, sesiones)
- * saldría recortada en silencio.
+ * saldría recortada en silencio. Las RPC igual (aplausos, comentarios,
+ * insignias): se piden con `.order()` + `.range()` en bucle hasta que llega
+ * una página incompleta.
  */
 import "server-only";
 
@@ -33,34 +35,36 @@ async function leerSeccion(
   athleteId: string,
   fichas: () => Promise<string[]>,
 ): Promise<LecturaDeSeccion> {
-  if (s.rpc) {
-    const { data, error } = await (s.rpcArgs === "propias"
-      ? supabase.rpc(s.rpc)
-      : supabase.rpc(s.rpc, { p_athlete_id: athleteId }));
-    if (error) {
-      console.error("[mis-datos]", s.rpc, error.code, error.message);
-      return { error: motivo(error) };
-    }
-    return { filas: (Array.isArray(data) ? data : data ? [data] : []) as Record<string, unknown>[] };
-  }
+  const nombre = s.rpc ?? s.tabla;
+  const columnas = s.orden === null ? [] : typeof s.orden === "string" ? [s.orden] : [...s.orden];
+  const todasLasFichas = !s.rpc && s.filtro === "athlete_ids" ? await fichas() : [];
 
-  const filas: Record<string, unknown>[] = [];
-  const todasLasFichas = s.filtro === "athlete_ids" ? await fichas() : [];
-  for (let pagina = 0; pagina < PAGINAS_MAXIMAS; pagina++) {
+  /** Una página nueva de la consulta (tabla o RPC), ya ordenada. */
+  const consulta = () => {
+    if (s.rpc) {
+      let q = s.rpcArgs === "propias" ? supabase.rpc(s.rpc) : supabase.rpc(s.rpc, { p_athlete_id: athleteId });
+      for (const c of columnas) q = q.order(c, { ascending: true });
+      return q;
+    }
     let q = supabase.from(s.tabla).select("*");
     if (s.filtro === "athlete_id") q = q.eq("athlete_id", athleteId);
     else if (s.filtro === "athlete_ids") q = q.in("athlete_id", todasLasFichas);
-    if (s.orden) q = q.order(s.orden, { ascending: true });
+    for (const c of columnas) q = q.order(c, { ascending: true });
+    return q;
+  };
+
+  const filas: Record<string, unknown>[] = [];
+  for (let pagina = 0; pagina < PAGINAS_MAXIMAS; pagina++) {
     const desde = pagina * FILAS_POR_PAGINA;
-    const { data, error } = await q.range(desde, desde + FILAS_POR_PAGINA - 1);
+    const { data, error } = await consulta().range(desde, desde + FILAS_POR_PAGINA - 1);
     if (error) {
-      console.error("[mis-datos]", s.tabla, error.code, error.message);
+      console.error("[mis-datos]", nombre, error.code, error.message);
       return { error: motivo(error) };
     }
-    const lote = (data ?? []) as unknown as Record<string, unknown>[];
+    const lote = (Array.isArray(data) ? data : data ? [data] : []) as unknown as Record<string, unknown>[];
     filas.push(...lote);
     if (lote.length < FILAS_POR_PAGINA) return { filas };
-    if (!s.orden) return { filas, llena: true };
+    if (columnas.length === 0) return { filas, llena: true };
   }
   return { filas, llena: true };
 }

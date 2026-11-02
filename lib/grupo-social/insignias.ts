@@ -1,4 +1,4 @@
-// ESPEJO de entrenos-online/lib/grupo-social/insignias.ts — idéntico (copiado de d2c64cb1, 1-nov-2026). Un arreglo allí debe traerse aquí (y al revés).
+// ESPEJO de entrenos-online/lib/grupo-social/insignias.ts — idéntico (copiado de 05395f8f, 2-nov-2026). Un arreglo allí debe traerse aquí (y al revés).
 /**
  * LAS INSIGNIAS del grupo: dada la serie de un atleta (semanas y meses de SU
  * plan, sus récords de distancia y lo que ya ganó), decide qué insignias
@@ -9,8 +9,13 @@
  * §Insignias), con los umbrales de `parametros.ts`:
  *  - «Semana cumplida» = ≥ 80 % de lo planificado hecho, con al menos 2
  *    sesiones planificadas. Solo semanas CERRADAS (su domingo ya pasó).
- *  - Una semana sin plan (menos del mínimo) o con lesión activa NO rompe la
- *    racha ni cuenta.
+ *  - Una semana sin plan (menos del mínimo) NO rompe la racha ni cuenta. Con
+ *    plan y sin cumplir, la ROMPE, haya lesión o no: las insignias NO miran
+ *    lesiones (20261102210000; como la racha del ranking, que no puede
+ *    delatarlas). La base ni siquiera las manda.
+ *  - «Meta del grupo» la decide la BASE (`meta_alcanzada` de cada semana: el
+ *    grupo llegó a su meta Y el atleta comparte sus entrenos); aquí solo se
+ *    exige que él cumpliera su semana. Su detalle no lleva cifras del grupo.
  *  - Rachas y «agua constante» se dan al llegar a su número; el agua, en cada
  *    múltiplo (4, 8, 12… semanas seguidas). Su PERIODO es la semana en que
  *    EMPEZÓ la racha («2026-W45»; el agua, con su múltiplo: «2026-W45+8») y
@@ -65,13 +70,12 @@ export interface SemanaDeAtleta {
   nadosHechos: number;
   /** Segundos hechos (plan hecho + actividades sueltas, sin Strava). */
   segundosHechos: number;
-  /** ¿Tuvo una lesión activa algún día de la semana? */
-  lesion: boolean;
-  /** Lo del grupo esa semana (para «meta del grupo»). */
-  grupoPlanificadas: number;
-  grupoHechas: number;
-  /** Meta del grupo en % (0-100); `null` = la de `parametros.ts`. */
-  metaPct: number | null;
+  /**
+   * ¿El grupo llegó esa semana a su meta común y él entra en el agregado
+   * (comparte sus entrenos)? Lo calcula la base y SOLO lo recibe el cron; al
+   * atleta le llega `null` (y entonces no se decide «meta del grupo»).
+   */
+  metaAlcanzada: boolean | null;
 }
 
 /** Un mes de un atleta. */
@@ -137,21 +141,28 @@ export function semanaCumplida(s: Pick<SemanaDeAtleta, "planificadas" | "hechas"
   return tienePlan(s, p) && f !== null && f >= p.semanaCumplida - 1e-9;
 }
 
-/** Para la racha: una semana sin plan o con lesión ni rompe ni cuenta. */
-export function semanaNeutra(s: Pick<SemanaDeAtleta, "planificadas" | "lesion">, p = PARAMETROS_GRUPO_SOCIAL): boolean {
-  return !tienePlan(s, p) || s.lesion;
+/** Para la racha: una semana sin plan ni rompe ni cuenta. La lesión NO se mira. */
+export function semanaNeutra(s: Pick<SemanaDeAtleta, "planificadas">, p = PARAMETROS_GRUPO_SOCIAL): boolean {
+  return !tienePlan(s, p);
 }
 
 /**
  * La racha de semanas cumplidas que termina en la última semana de la lista
- * (se salta las neutras). La usa la vitrina («llevas 6, la próxima es 8»).
+ * (se salta las neutras). Con `hoy`, cuenta como el RANKING de racha
+ * (`private.grupo_rankings_calculo`): las semanas CERRADAS y la que está en
+ * curso solo si ya está cumplida (si no, ni rompe ni cuenta). Sin `hoy`, todas
+ * las de la lista como si estuvieran cerradas. La usa la vitrina («llevas 6, la
+ * próxima es 8»).
  */
-export function rachaActual(semanas: readonly SemanaDeAtleta[], p = PARAMETROS_GRUPO_SOCIAL): number {
+export function rachaActual(semanas: readonly SemanaDeAtleta[], p = PARAMETROS_GRUPO_SOCIAL, hoy?: string): number {
+  const orden = [...semanas].sort((a, b) => a.semana.localeCompare(b.semana));
   let n = 0;
-  for (let i = semanas.length - 1; i >= 0; i--) {
-    const s = semanas[i]!;
+  for (let i = orden.length - 1; i >= 0; i--) {
+    const s = orden[i]!;
     if (semanaNeutra(s, p)) continue;
-    if (semanaCumplida(s, p)) n++;
+    const cumplida = semanaCumplida(s, p);
+    if (cumplida) n++;
+    else if (hoy !== undefined && !semanaCerrada(s.semana, hoy)) continue; // en curso y aún sin cumplir
     else break;
   }
   return n;
@@ -222,7 +233,7 @@ export function evaluarInsignias(entrada: EntradaInsignias, opciones: OpcionesIn
 
     if (cumplida) dar("semana_cumplida", periodo, fin, { pct: pct(fraccionHecha(s)!) });
 
-    // Rachas.
+    // Rachas: sin plan, neutra; con plan y sin cumplir, rota (haya lesión o no).
     if (!semanaNeutra(s, p)) {
       if (cumplida) {
         if (racha === 0) rachaInicio = periodo;
@@ -239,8 +250,8 @@ export function evaluarInsignias(entrada: EntradaInsignias, opciones: OpcionesIn
       }
     }
 
-    // Agua constante: neutra con lesión o sin ningún plan.
-    if (!(s.lesion || s.planificadas === 0)) {
+    // Agua constante: neutra sin ningún plan. La lesión no se mira.
+    if (s.planificadas > 0) {
       if (s.nadosHechos >= p.aguaNadosPorSemana) {
         if (agua === 0) aguaInicio = periodo;
         agua++;
@@ -253,21 +264,18 @@ export function evaluarInsignias(entrada: EntradaInsignias, opciones: OpcionesIn
       }
     }
 
-    // Meta del grupo: el grupo llegó y él cumplió.
-    if (cumplida && s.grupoPlanificadas > 0) {
-      const meta = (s.metaPct ?? p.metaDelGrupo * 100) / 100;
-      const delGrupo = s.grupoHechas / s.grupoPlanificadas;
-      if (delGrupo >= meta - 1e-9) dar("meta_del_grupo", periodo, fin, { grupo_pct: pct(delGrupo), meta_pct: pct(meta) });
-    }
+    // Meta del grupo: el grupo llegó (y él comparte: lo dice la base) y él
+    // cumplió. Sin cifras del grupo en el detalle.
+    if (cumplida && s.metaAlcanzada === true) dar("meta_del_grupo", periodo, fin, {});
   }
 
-  // Vuelta: ≥ 2 semanas bajas (o con lesión) y luego 2 cumplidas. Se saltan
-  // las semanas sin plan que no tienen lesión.
-  const relevantes = semanas.filter((s) => tienePlan(s, p) || s.lesion);
+  // Vuelta: ≥ 2 semanas bajas (< 30 % de su plan) y luego 2 cumplidas. Se
+  // saltan las semanas sin plan. La lesión no se mira.
+  const relevantes = semanas.filter((s) => tienePlan(s, p));
   const tipo = relevantes.map((s): "C" | "B" | "N" => {
     if (semanaCumplida(s, p)) return "C";
     const f = fraccionHecha(s);
-    if (s.lesion || (f !== null && f < p.vueltaBaja)) return "B";
+    if (f !== null && f < p.vueltaBaja) return "B";
     return "N";
   });
   const nc = p.vueltaSemanasCumplidas;
@@ -342,11 +350,12 @@ export function proximas(
   const cerradas = [...entrada.semanas]
     .filter((s) => semanaCerrada(s.semana, hoy))
     .sort((a, b) => a.semana.localeCompare(b.semana));
-  const racha = rachaActual(cerradas, p);
+  // La racha, como el ranking: cerradas + la actual solo si ya está cumplida.
+  const racha = rachaActual(entrada.semanas, p, hoy);
   let agua = 0;
   for (let i = cerradas.length - 1; i >= 0; i--) {
     const s = cerradas[i]!;
-    if (s.lesion || s.planificadas === 0) continue;
+    if (s.planificadas === 0) continue;
     if (s.nadosHechos >= p.aguaNadosPorSemana) agua++;
     else break;
   }

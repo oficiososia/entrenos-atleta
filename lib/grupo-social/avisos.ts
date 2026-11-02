@@ -7,8 +7,10 @@ import "server-only";
  * `grupo_push_soltar`.
  *
  * El camino del SECRETO: las dos RPC solo responden a quien trae el secreto
- * `grupo_cron` (`GRUPO_CRON_DB_SECRET`, el mismo valor que usa el cron del
- * entrenador); el atleta con su JWT y sin secreto recibe 42501. Por eso esto
+ * `grupo_push` (`GRUPO_PUSH_DB_SECRET`), PROPIO de Nexo: desde
+ * 20261102210000_grupo_social_validador2.sql ya no vale el `grupo_cron` del
+ * cron del entrenador (Nexo no lo tiene); el atleta con su JWT y sin secreto
+ * recibe 42501. Por eso esto
  * corre SOLO en el servidor (`after()` de la server action) y el secreto nunca
  * llega al navegador. Con el secreto, la base no puede fiarse de `auth.uid()`
  * para saber quién actuó: se le pasa `p_autor_user_id` (el usuario de la
@@ -49,7 +51,7 @@ export type MotivoAviso = { motivo: "aplauso" } | { motivo: "comentario"; coment
 
 /** Quién actuó y con qué secreto se pide a la base. */
 export interface Credencial {
-  /** `GRUPO_CRON_DB_SECRET`: solo servidor. */
+  /** `GRUPO_PUSH_DB_SECRET`: solo servidor. */
   secreto: string;
   /** El user id de la sesión que acaba de aplaudir o comentar. */
   autorUserId: string;
@@ -60,9 +62,9 @@ type FilaDestinoItem = Partial<FilaDestinoPush> & { titulo_item?: string | null 
 
 type EnvLike = Record<string, string | undefined>;
 
-/** El secreto `grupo_cron` del entorno, o `null` si no está. */
+/** El secreto `grupo_push` del entorno, o `null` si no está. */
 export function leerSecretoDelGrupo(env: EnvLike = process.env): string | null {
-  return env.GRUPO_CRON_DB_SECRET?.trim() || null;
+  return env.GRUPO_PUSH_DB_SECRET?.trim() || null;
 }
 
 let avisadoSinSecreto = false;
@@ -71,13 +73,13 @@ let avisadoSinSecreto = false;
 function avisarSinSecretoUnaVez(): void {
   if (avisadoSinSecreto) return;
   avisadoSinSecreto = true;
-  console.warn("[grupo] Sin GRUPO_CRON_DB_SECRET: Nexo no enviará avisos del grupo (aplausos, comentarios).");
+  console.warn("[grupo] Sin GRUPO_PUSH_DB_SECRET: Nexo no enviará avisos del grupo (aplausos, comentarios).");
 }
 
 function registrarError(fn: string, error: { message?: string | null; code?: string | null }): void {
   if (error.code === "42501") {
     console.error(
-      `[grupo] ${fn} rechazó la llamada (42501): ¿GRUPO_CRON_DB_SECRET distinto del secreto grupo_cron de la base, o la acción ya no consta?`,
+      `[grupo] ${fn} rechazó la llamada (42501): ¿GRUPO_PUSH_DB_SECRET distinto del secreto grupo_push de la base, o la acción ya no consta?`,
       error.message,
     );
     return;

@@ -8,7 +8,7 @@ import { borrarComentario, cargarComentarios, comentar } from "@/app/(app)/grupo
 import { Icon } from "@/components/ui/icon";
 import { Sheet, SheetTitulo } from "@/components/ui/sheet";
 import type { FilaComentario, FilaFeed } from "@/lib/grupo-social/contrato";
-import { haceCuanto, tituloDeItemInsignia, type Lectura } from "@/lib/grupo-social/pantalla";
+import { haceCuanto, queEsDelItem, type Lectura } from "@/lib/grupo-social/pantalla";
 import { PARAMETROS_GRUPO_SOCIAL } from "@/lib/grupo-social/parametros";
 import { haptic } from "@/lib/ui/haptic";
 
@@ -161,11 +161,7 @@ export function HojaDeComentarios({
     onCuenta(k, lista.length + 1);
   }
 
-  const queEs = item
-    ? item.item_tipo === "insignia"
-      ? `«${tituloDeItemInsignia(item)}» de ${item.es_mio ? "ti" : item.nombre}`
-      : `${item.titulo ?? "El entreno"} de ${item.es_mio ? "ti" : item.nombre}`
-    : "";
+  const queEs = item ? queEsDelItem(item) : "";
 
   return (
     <Sheet open={item !== null} onClose={cerrar} label="Comentarios">
