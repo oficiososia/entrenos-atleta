@@ -39,9 +39,12 @@ interface PerDisciplineTotals {
 export function WeeklySummary({
   activities,
   weekRef,
+  marcadasComoHechas = 0,
 }: {
   activities: ActivityForSummary[];
   weekRef?: Date;
+  /** Sesiones de la semana marcadas como hechas sin actividad del reloj (no son «0»). */
+  marcadasComoHechas?: number;
 }) {
   const ref = weekRef ?? new Date();
   const weekStart = startOfWeek(ref);
@@ -82,7 +85,11 @@ export function WeeklySummary({
   // Una línea, sin caja, sobre el cielo y en su tinta.
   if (totalCount === 0) {
     return (
-      <p className="text-[length:var(--fs-4)] font-semibold text-[color:var(--cielo-tx)]">Esta semana, 0 actividades.</p>
+      <p className="text-[length:var(--fs-4)] font-semibold text-[color:var(--cielo-tx)]">
+        {marcadasComoHechas > 0
+          ? `Esta semana, ${marcadasComoHechas} ${marcadasComoHechas === 1 ? "sesión marcada" : "sesiones marcadas"} como hecha${marcadasComoHechas === 1 ? "" : "s"}, sin datos del reloj.`
+          : "Esta semana, 0 actividades."}
+      </p>
     );
   }
 

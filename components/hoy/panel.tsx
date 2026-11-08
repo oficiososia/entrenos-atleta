@@ -45,7 +45,9 @@ function Tendencia({ c }: { c: CifraDeForma }) {
       ? "igual que hace 7 días"
       : `${c.delta > 0 ? "sube" : "baja"} ${Math.abs(c.delta)} en 7 días`;
   return (
-    <span aria-label={dicho} className={styles.tendencia}>
+    <span className={styles.tendencia}>
+      {/* `aria-label` en un span sin rol está prohibido (axe, N-15): el texto para el lector va aparte. */}
+      <span className="sr-only">{dicho}</span>
       <span aria-hidden>
         {flecha}
         {c.delta !== 0 ? ` ${Math.abs(c.delta)}` : ""} en 7 días

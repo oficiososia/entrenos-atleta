@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { avisoQueToca, cerradoHacePoco, conCerrado, leerCerrados, ordenarAvisos, PAUSA_MS } from "./avisos";
+import { avisoQueToca, cerradoHacePoco, conCerrado, leerCerrados, leerVisitas, ordenarAvisos, PAUSA_MS } from "./avisos";
 
 const AHORA = Date.UTC(2026, 9, 25, 10);
 const HORA = 60 * 60 * 1000;
@@ -63,5 +63,17 @@ describe("leerCerrados", () => {
 describe("ordenarAvisos", () => {
   it("ordena por importancia y quita repetidos", () => {
     expect(ordenarAvisos(["reloj", "disponibilidad", "reloj"])).toEqual(["disponibilidad", "reloj"]);
+  });
+});
+
+describe("la primera visita no avisa sola (M-06)", () => {
+  it("con 1 visita, ninguno; con 2, el que toque", () => {
+    expect(avisoQueToca(["reloj"], {}, AHORA, 1)).toBeNull();
+    expect(avisoQueToca(["reloj"], {}, AHORA, 2)).toBe("reloj");
+  });
+  it("leerVisitas: basura es 0", () => {
+    expect(leerVisitas(null)).toBe(0);
+    expect(leerVisitas("x")).toBe(0);
+    expect(leerVisitas("3")).toBe(3);
   });
 });

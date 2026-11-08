@@ -346,6 +346,45 @@
   pointer-events: none;
 }
 
+/* MÓVIL APAISADO (844×390, QA 8-nov N-08): la barra de 5 pestañas con el botón
+ * de Hoy ocupaba ~100 de 390 px (25 %) y tapaba contenido. Icono y etiqueta en
+ * fila, el botón central más pequeño y menos alto: unos 48 px de barra, con
+ * objetivos de 44. Solo en pantallas bajas; de 1024 hay barra lateral. */
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 1023px) {
+  .tab {
+    flex-direction: row;
+    gap: 6px;
+    padding: 4px 0;
+    min-height: 44px;
+  }
+
+  .tabCentral {
+    justify-content: center;
+  }
+
+  /* «Hoy» ya es el botón redondo: su etiqueta, solo para el lector de pantalla. */
+  .tabCentral > span:last-child {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .tabBoton {
+    top: -14px;
+    width: 48px;
+    height: 48px;
+    margin-left: -24px;
+  }
+
+  .tabBotonIcono {
+    width: 24px;
+    height: 24px;
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .tabCentral.tabOn .tabBoton::after {
     animation: aro-de-hoy 2.8s var(--ease-out) infinite;

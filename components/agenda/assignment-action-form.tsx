@@ -59,7 +59,25 @@ export function AssignmentActionForm({
         return;
       }
 
-      if (successMessage) toast.success(successMessage);
+      // «Saltar» no pedía nada y no se podía deshacer a la vista (QA 8-nov, N-07):
+      // un aviso con «Deshacer» vuelve la sesión a pendiente, como «Reabrir».
+      if (formData.get("status") === "skipped" && formData.get("id")) {
+        const id = String(formData.get("id"));
+        toast("Sesión saltada", {
+          duration: 8000,
+          action: {
+            label: "Deshacer",
+            onClick: () => {
+              const f = new FormData();
+              f.set("id", id);
+              f.set("status", "planned");
+              void action(f).then((r) => {
+                if (!r.ok) toast.error(r.error);
+              });
+            },
+          },
+        });
+      } else if (successMessage) toast.success(successMessage);
       onSuccess?.();
     },
     [action, successMessage, onSuccess],

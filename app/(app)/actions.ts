@@ -1,5 +1,6 @@
 "use server";
 
+import { LIMITE_NOTA } from "@/lib/athlete/limites";
 import { revalidatePath } from "next/cache";
 
 import {
@@ -154,6 +155,9 @@ export async function saveAssignmentFeedback(
 
   const feedbackRaw = formData.get("feedback");
   const feedback = typeof feedbackRaw === "string" ? feedbackRaw.trim() : null;
+  if (feedback && feedback.length > LIMITE_NOTA) {
+    return { ok: false, error: `La nota es demasiado larga (máximo ${LIMITE_NOTA} caracteres).` };
+  }
 
   const rpe = parseRpe(formData.get("rpe"));
   if (!rpe.ok) return { ok: false, error: "El RPE debe ser un número del 0 al 10." };
@@ -165,23 +169,42 @@ export async function saveAssignmentFeedback(
   const dolor = leerDolor(formData.get("dolor"));
   if (!dolor.ok) return { ok: false, error: "El dolor debe ser un número del 0 al 10." };
 
+  // Lo que el atleta ha QUITADO (N-05): la nota vacía borra la que había; el RPE
+  // y la sensación, con su propia RPC (la de guardar usa coalesce).
+  const quitaNota = formData.get("quitar_nota") === "1" && !feedback;
+  const quitaRpe = formData.get("quitar_rpe") === "1" && rpe.value == null;
+  const quitaFeeling = formData.get("quitar_feeling") === "1" && feeling.value == null;
+  const quita = quitaNota || quitaRpe || quitaFeeling;
+
   // Un submit sin nada dentro no es un guardado correcto: no escribe, así que
   // decirle "guardado" al atleta sería mentirle igual que el silencio de antes.
   const conFeedback = !!feedback || rpe.value != null || feeling.value != null;
-  if (!conFeedback && dolor.value == null) {
+  if (!conFeedback && dolor.value == null && !quita) {
     return {
       ok: false,
       error: "Añade RPE, sensación o una nota antes de guardar.",
     };
   }
 
-  if (conFeedback) {
+  if (conFeedback || quitaNota) {
     const res = await logAssignment(id, {
-      feedback,
+      feedback: quitaNota ? "" : feedback,
       rpe: rpe.value,
       feeling: feeling.value,
     });
     if (!res.ok) return { ok: false, error: explainFailure(res) };
+  }
+
+  if (quitaRpe || quitaFeeling) {
+    const { error } = await (await createClient()).rpc("athlete_clear_assignment_feedback" as never, {
+      p_assignment_id: id,
+      p_clear_rpe: quitaRpe,
+      p_clear_feeling: quitaFeeling,
+    } as never);
+    if (error) {
+      console.error("[saveAssignmentFeedback] quitar", error);
+      return { ok: false, error: "No se ha podido quitar el RPE o la sensación. Inténtalo de nuevo en un rato." };
+    }
   }
 
   if (dolor.value != null) {

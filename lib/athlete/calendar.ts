@@ -7,15 +7,12 @@ import {
   type WorkoutStructure,
 } from "@/lib/workouts/structure";
 import { type DisciplineCode } from "@/lib/workouts/stringify";
-import {
-  computePlannedTotals,
-  type PlannedTotals,
-} from "@/lib/workouts/totals";
+import type { PlannedTotals } from "@/lib/workouts/totals";
 import { cumplimientoDelPorcentaje } from "./cumplimiento";
 import { esDeporteDeFuerza, sportToDiscipline } from "@/lib/actividades/discipline";
 import { casarSueltasDelDia, hayDatoDelDia } from "@/lib/actividades/hecho-del-dia";
 import { tramoConDatos } from "@/lib/actividades/hecho-del-dia-queries";
-import { leerLibre, plannedDeLaFila, tituloPorDeporte } from "@/lib/workouts/libre";
+import { leerLibre, plannedConFila, tituloPorDeporte } from "@/lib/workouts/libre";
 import {
   SELECT_DEL_TIPO_DEL_HUECO,
   domingoDeLaSemana,
@@ -396,7 +393,7 @@ export async function fetchCalendarMonthOrThrow(
       duracionPlanS: raw.planned_duration_s,
     });
     tipos.set(raw.id, tipo);
-    const planned = computePlannedTotals(structure) ?? plannedDeLaFila(raw);
+    const planned = plannedConFila(structure, raw);
     return { fecha: raw.scheduled_date, disciplina: discipline, tipo, duracionS: planned?.duration_s ?? raw.planned_duration_s };
   });
   for (const i of rodajesLargosDeLaSemana(paraElLargo)) tipos.set(deLaSemanaEntera[i]!.id, "Rodaje largo");
@@ -409,7 +406,7 @@ export async function fetchCalendarMonthOrThrow(
     const status =
       (raw.status as CalendarAssignmentStatus | undefined) ?? "planned";
     const structure = estructuraDe(raw);
-    const planned = computePlannedTotals(structure) ?? plannedDeLaFila(raw);
+    const planned = plannedConFila(structure, raw);
     const planned_tss = estimatePlannedTss(structure, discipline, SIN_UMBRALES);
     const tipo = tipos.get(raw.id) ?? null;
 
@@ -483,6 +480,12 @@ export function weekTotals(
         t.done_duration_s += a.primary_match.moving_time_s;
       if (a.primary_match?.distance_m)
         t.done_distance_m += a.primary_match.distance_m;
+      // Marcada como hecha sin datos del reloj: cuenta lo planificado (N-01), como en
+      // `resumenDeLaSemana` (`semana-del-calendario.ts`).
+      if (!a.primary_match && a.status === "completed") {
+        if (a.planned?.duration_s) t.done_duration_s += a.planned.duration_s;
+        if (a.planned?.distance_m) t.done_distance_m += a.planned.distance_m;
+      }
     }
     for (const act of cell.loose_activities) {
       if (act.moving_time_s) t.done_duration_s += act.moving_time_s;

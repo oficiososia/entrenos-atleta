@@ -57,8 +57,28 @@ export function cerradoHacePoco(id: AvisoId, cerrados: Cerrados, ahora: number):
   return hace >= 0 && hace < PAUSA_MS;
 }
 
-/** El aviso que toca enseñar en la ventana, o `null` si ninguno. */
-export function avisoQueToca(pendientes: readonly AvisoId[], cerrados: Cerrados, ahora: number): AvisoId | null {
+/** Dónde cuenta este dispositivo las veces que ha abierto «Hoy». */
+export const CLAVE_VISITAS_HOY = "entrenos:hoy-visitas:v1";
+
+/**
+ * Visitas a «Hoy» que hacen falta en un dispositivo para que un aviso salga
+ * SOLO: la primera vez (QA 8-nov, M-06) la hoja tapaba la sesión de hoy, que es
+ * lo que el atleta viene a ver; el punto de la campana ya dice que hay algo.
+ */
+export const VISITAS_PARA_AVISAR = 2;
+
+/**
+ * El aviso que toca enseñar en la ventana, o `null` si ninguno. `visitas` es
+ * cuántas veces se ha abierto «Hoy» en este dispositivo (esta incluida); sin
+ * darlo, no se limita.
+ */
+export function avisoQueToca(
+  pendientes: readonly AvisoId[],
+  cerrados: Cerrados,
+  ahora: number,
+  visitas: number = VISITAS_PARA_AVISAR,
+): AvisoId | null {
+  if (visitas < VISITAS_PARA_AVISAR) return null;
   return ordenarAvisos(pendientes).find((id) => !cerradoHacePoco(id, cerrados, ahora)) ?? null;
 }
 
@@ -81,4 +101,10 @@ export function leerCerrados(guardado: string | null): Cerrados {
 
 export function conCerrado(cerrados: Cerrados, id: AvisoId, ahora: number): Cerrados {
   return { ...cerrados, [id]: ahora };
+}
+
+/** Lo guardado de visitas → número (cualquier cosa rara vale 0; nunca lanza). */
+export function leerVisitas(guardado: string | null): number {
+  const n = Number(guardado);
+  return Number.isInteger(n) && n > 0 && n < 1_000_000 ? n : 0;
 }

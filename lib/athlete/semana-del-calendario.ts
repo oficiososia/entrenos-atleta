@@ -229,6 +229,16 @@ export function resumenDeLaSemana(
         anadirSiHay(c.metros, a.planned?.distance_m);
       }
       const m = a.primary_match;
+      if (!m && a.status === "completed" && cuentaHecho) {
+        // Marcada como hecha sin datos del reloj: cuenta lo planificado (QA 8-nov, N-01).
+        // Antes sumaba 0 y la semana decía «0 %» con la sesión hecha, mientras Grupo
+        // decía «50 min» de la misma sesión. Es la cifra del plan, no una medida.
+        anadir(hechoTotal, a.planned?.duration_s);
+        if (a.discipline_code) {
+          anadir(hecho[a.discipline_code].segundos, a.planned?.duration_s);
+          anadirSiHay(hecho[a.discipline_code].metros, a.planned?.distance_m);
+        }
+      }
       if (m && cuentaHecho) {
         anadir(hechoTotal, m.moving_time_s);
         const d = m.discipline_code ?? a.discipline_code;

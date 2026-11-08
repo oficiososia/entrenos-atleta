@@ -92,7 +92,7 @@ export function ChannelThread({ messages, viewerRole }: ChannelThreadProps) {
     });
   }, [messages]);
 
-  const endRef = React.useRef<HTMLDivElement>(null);
+  const endRef = React.useRef<HTMLLIElement>(null);
   // Cuántos había al abrir: los que lleguen después entran con fundido.
   const [vistosAlAbrir] = React.useState(items.length);
 
@@ -192,7 +192,7 @@ export function ChannelThread({ messages, viewerRole }: ChannelThreadProps) {
       {/* `.fin` lleva un `scroll-margin-bottom` enorme: el compositor flota
           debajo (sticky, dentro del mismo scroll), y así «bajar al final» baja
           del todo y no deja el último mensaje tapado por su vidrio. */}
-      <div ref={endRef} className={styles.fin} />
+      <li ref={endRef} className={styles.fin} aria-hidden="true" />
     </ol>
   );
 }

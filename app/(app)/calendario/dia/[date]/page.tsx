@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CalendarX2 } from "lucide-react";
@@ -21,6 +22,7 @@ import { dolorPorSesion, lesionesParaElDolor, pideDolor } from "@/lib/lesiones/d
 import { Pantalla, VOLVER } from "@/components/layout/transiciones";
 import { TiempoDeLaSesion } from "@/components/meteo/tiempo-de-la-sesion";
 import { Cielo } from "@/components/layout/cielo";
+import { rangosDeZonaPorDeporte } from "@/lib/athlete/zones-queries";
 import { leerNotasDeLasSesiones } from "@/lib/athlete/nota-del-entrenador-queries";
 import type { NotaDelEntrenador } from "@/lib/athlete/nota-del-entrenador";
 import { leerElGrupoEseDia, type ElGrupoEseDia } from "@/lib/grupo-social/en-hoy-queries";
@@ -95,6 +97,10 @@ export default async function DayPage({
         })
       : Promise.resolve<ElGrupoEseDia>({ estado: "nada" }),
   ]);
+  // Cada zona en su ritmo/vatios (N-06). Un fallo solo quita los rangos.
+  const rangosDeZona = athlete
+    ? await rangosDeZonaPorDeporte(supabase, athlete.id, athlete.body_weight_kg ?? null).catch(() => ({}))
+    : {};
   // Lo que escribió su entrenador sobre cada sesión (solo lo anclado a ella).
   const notas: Map<string, NotaDelEntrenador> = athlete
     ? await leerNotasDeLasSesiones(athlete.id, athlete.coach_id, dayAssignments.map((a) => a.id))
@@ -168,6 +174,7 @@ export default async function DayPage({
                       // «¿Cómo te ha ido?» no se pregunta antes de que llegue el día.
                       pideFeedback={a.status !== "planned" || date <= hoy}
                       pendientesDelDia={pendientesDelDia}
+                      rangosDeZona={rangosDeZona}
                     />
                   ))}
                 </section>
@@ -200,3 +207,5 @@ export default async function DayPage({
     </Pantalla>
   );
 }
+
+export const metadata: Metadata = { title: "Día" };

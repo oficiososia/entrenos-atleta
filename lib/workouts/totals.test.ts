@@ -111,3 +111,25 @@ describe("computePlannedTotals — contrato estable", () => {
     expect(totals!.duration_s).toBe(0);
   });
 });
+
+describe("computePlannedTotals — metros con pausas en segundos (M-02)", () => {
+  const mixta: WorkoutStructure = {
+    version: 1,
+    steps: [
+      { type: "repeat", reps: 6, children: [
+        { type: "interval", distance_m: 300, target: { zone: "Z2" } },
+        { type: "rest", duration_s: 20 },
+      ] },
+      { type: "interval", distance_m: 300, target: { zone: "Z1" } },
+    ],
+  };
+  it("no da como duración la suma de las pausas: 2 min para 2100 m es un tiempo a medias", () => {
+    const t = computePlannedTotals(mixta);
+    expect(t!.distance_m).toBe(2100);
+    expect(t!.duration_s).toBe(0);
+  });
+  it("si todos los pasos con distancia traen su tiempo, se suma entero", () => {
+    const t = computePlannedTotals({ version: 1, steps: [{ type: "interval", distance_m: 400, duration_s: 120 }, { type: "rest", duration_s: 30 }] });
+    expect(t).toEqual({ distance_m: 400, duration_s: 150 });
+  });
+});

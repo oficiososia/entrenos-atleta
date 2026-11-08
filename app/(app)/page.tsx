@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { unstable_rethrow } from "next/navigation";
 
@@ -681,3 +682,5 @@ async function SemanaDelPanel({ semana, hoy, pmc }: { semana: string[]; hoy: str
   }
   return <EstaSemana semana={semanaDelPanel(semana, cal.days, hoy, forma)} rango={weekRangeLabel(semana)} />;
 }
+
+export const metadata: Metadata = { title: "Hoy" };

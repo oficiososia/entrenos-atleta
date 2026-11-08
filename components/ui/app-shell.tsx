@@ -158,7 +158,12 @@ export function AppShell({
         ) : (
           <div className={styles.topInset} style={ANCLA_ARRIBA} aria-hidden />
         )}
-        {children}
+        {/* La región principal (axe, QA 8-nov N-15: faltaba `<main>` en todas las
+            pantallas). `display: contents`: no es una caja nueva de la rejilla de
+            `.scroll`, así que el reparto de filas no cambia. */}
+        <main id="contenido" className="contents">
+          {children}
+        </main>
       </div>
 
       {overlay}

@@ -1,6 +1,8 @@
 "use client";
 
 import { useActionState, useEffect, useState } from "react";
+
+import { LIMITE_NOTA } from "@/lib/athlete/limites";
 import { IconoDeSensacion } from "@/components/hoy/icono-de-sensacion";
 import { CircleAlert } from "lucide-react";
 import { toast } from "sonner";
@@ -109,6 +111,11 @@ export function FeedbackSheet({
   const [rpe, setRpe] = useState<number | null>(target.rpe);
   const [feeling, setFeeling] = useState<AthleteFeeling | null>(target.feeling);
   const [state, formAction, pending] = useActionState(submitFeedback, null);
+  // Lo que ya había y el atleta ha quitado (N-05): el servidor lo borra.
+  const quitaRpe = target.rpe != null && rpe == null;
+  const quitaFeeling = target.feeling != null && feeling == null;
+  const [notaVacia, setNotaVacia] = useState((target.feedback ?? "") === "");
+  const quitaNota = !!target.feedback && notaVacia;
 
   useEffect(() => {
     if (!state?.ok) return;
@@ -134,6 +141,9 @@ export function FeedbackSheet({
       )}
 
       <input type="hidden" name="id" value={target.id} />
+      {quitaRpe && <input type="hidden" name="quitar_rpe" value="1" />}
+      {quitaFeeling && <input type="hidden" name="quitar_feeling" value="1" />}
+      {quitaNota && <input type="hidden" name="quitar_nota" value="1" />}
 
       <span className={styles.fieldLabel} id={rpeId}>
         Esfuerzo percibido (RPE)
@@ -149,6 +159,11 @@ export function FeedbackSheet({
       <span className={styles.rpeHint} aria-live="polite">
         {rpe == null ? "Toca un número del 0 al 10" : `${rpe} · ${RPE_HINT[rpe]}`}
       </span>
+      {rpe != null && (
+        <button type="button" className={`pulsable ${styles.sheetCancel}`} onClick={() => setRpe(null)}>
+          Quitar RPE
+        </button>
+      )}
 
       <span className={styles.fieldLabel} id={feelingId}>
         Sensaciones
@@ -172,6 +187,12 @@ export function FeedbackSheet({
         ))}
       </div>
 
+      {feeling != null && (
+        <button type="button" className={`pulsable ${styles.sheetCancel}`} onClick={() => setFeeling(null)}>
+          Quitar sensación
+        </button>
+      )}
+
       {dolor !== undefined && <CampoDolor id={target.id} guardado={dolor} lesiones={lesionesDelDolor} />}
 
       <label className={styles.fieldLabel} htmlFor={notaId}>
@@ -182,6 +203,8 @@ export function FeedbackSheet({
         name="feedback"
         rows={2}
         defaultValue={target.feedback ?? ""}
+        maxLength={LIMITE_NOTA}
+        onChange={(e) => setNotaVacia(e.currentTarget.value.trim() === "")}
         className={styles.note}
         placeholder="Cuenta cómo fue: sensaciones, condiciones, si tuviste que cambiar algo…"
       />

@@ -23,7 +23,10 @@ export function BuscadorDeSitios({
   alElegir,
   ocupado = false,
   placeholder = "Buscar un municipio",
+  alEscribir,
 }: {
+  /** Al teclear: quien muestra un error de una acción anterior lo quita (N-10). */
+  alEscribir?: () => void;
   alElegir: (l: Localidad) => void;
   ocupado?: boolean;
   placeholder?: string;
@@ -36,6 +39,12 @@ export function BuscadorDeSitios({
   const buscar = (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    // Enter con una sola letra buscaba «V» y respondía «Ningún municipio» (N-10).
+    if (texto.trim().length < 2) {
+      setResultados(null);
+      setError("Escribe al menos 2 letras del municipio.");
+      return;
+    }
     empezar(async () => {
       const r = await buscarLocalidad({ texto });
       if (r.estado === "ok") setResultados(r.localidades);
@@ -49,7 +58,11 @@ export function BuscadorDeSitios({
         <Input
           type="search"
           value={texto}
-          onChange={(e) => setTexto(e.target.value)}
+          onChange={(e) => {
+            setTexto(e.target.value);
+            setError(null);
+            alEscribir?.();
+          }}
           placeholder={placeholder}
           aria-label="Buscar un municipio"
           autoComplete="address-level2"

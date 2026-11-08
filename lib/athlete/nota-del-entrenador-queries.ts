@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createClient } from "@/lib/supabase/server";
+import { nombreLegibleDelEntrenador, nombreDelEntrenador } from "@/lib/athlete/nombre-del-entrenador";
 
 import {
   VENTANA_DIAS,
@@ -55,11 +56,11 @@ export async function leerNotaDelEntrenador(
     if (!elegido) return null;
 
     if (perfil.error) console.error("[leerNotaDelEntrenador] nombre", perfil.error);
-    const nombre = (perfil.data?.display_name as string | null | undefined)?.trim() || "Tu entrenador";
+    const nombre = nombreDelEntrenador(perfil.data?.display_name as string | null | undefined);
 
     return {
       nombre,
-      iniciales: perfil.data?.display_name ? inicialesDe(nombre) : "",
+      iniciales: nombreLegibleDelEntrenador(perfil.data?.display_name as string | null | undefined) ? inicialesDe(nombre) : "",
       texto: elegido.body.trim(),
       cuando: haceCuanto(elegido.created_at, ahora),
     };
@@ -103,8 +104,8 @@ export async function leerNotasDeLasSesiones(
       return out;
     }
     if (perfil.error) console.error("[leerNotasDeLasSesiones] nombre", perfil.error);
-    const nombre = (perfil.data?.display_name as string | null | undefined)?.trim() || "Tu entrenador";
-    const iniciales = perfil.data?.display_name ? inicialesDe(nombre) : "";
+    const nombre = nombreDelEntrenador(perfil.data?.display_name as string | null | undefined);
+    const iniciales = nombreLegibleDelEntrenador(perfil.data?.display_name as string | null | undefined) ? inicialesDe(nombre) : "";
     for (const [id, m] of mensajesDeLasSesiones((mensajes.data ?? []) as MensajeDelEntrenador[], sesionIds)) {
       out.set(id, { nombre, iniciales, texto: m.body.trim(), cuando: haceCuanto(m.created_at, ahora) });
     }

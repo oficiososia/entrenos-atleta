@@ -30,7 +30,7 @@ import {
   SEPARADOR_DE_CABECERA,
 } from "@/lib/workouts/disciplina-del-libre";
 import type { DisciplineCode } from "@/lib/workouts/stringify";
-import type { PlannedTotals } from "@/lib/workouts/totals";
+import { computePlannedTotals, type PlannedTotals } from "@/lib/workouts/totals";
 
 export interface LibreLeido {
   discipline: DisciplineCode | null;
@@ -59,6 +59,22 @@ export function plannedDeLaFila(fila: {
   const duration_s = positivo(fila.planned_duration_s);
   const distance_m = positivo(fila.planned_distance_m);
   return duration_s > 0 || distance_m > 0 ? { duration_s, distance_m } : null;
+}
+
+/**
+ * Lo planificado de una sesión: lo de su estructura y, si esta no sabe el
+ * tiempo (sesión en metros: `computePlannedTotals` lo deja en 0), la duración
+ * de la fila. La usan el calendario y Hoy (`lib/athlete/calendar.ts`,
+ * `lib/athlete/queries.ts`).
+ */
+export function plannedConFila(
+  structure: Parameters<typeof computePlannedTotals>[0],
+  fila: { planned_duration_s?: number | string | null; planned_distance_m?: number | string | null },
+): PlannedTotals | null {
+  const deLaFila = plannedDeLaFila(fila);
+  const t = computePlannedTotals(structure);
+  if (!t) return deLaFila;
+  return t.duration_s > 0 ? t : { ...t, duration_s: deLaFila?.duration_s ?? 0 };
 }
 
 export function leerLibre(fila: {

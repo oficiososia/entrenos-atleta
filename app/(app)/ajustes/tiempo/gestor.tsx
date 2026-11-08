@@ -212,6 +212,7 @@ export function GestorDeSitios({ sitios, fallo }: { sitios: readonly SitioGuarda
         <section aria-label="Añadir un sitio" className="flex flex-col gap-3">
           <BuscadorDeSitios
             ocupado={ocupado}
+            alEscribir={() => setError(null)}
             placeholder={sitios.length > 0 ? "Añadir un sitio" : "Tu pueblo o ciudad"}
             alElegir={(l) => {
               setError(null);

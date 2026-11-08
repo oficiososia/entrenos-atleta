@@ -3,6 +3,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Database } from "@/lib/database.types";
+import { formatZoneRange } from "@/lib/zones";
 import type { PhysiologyThresholds } from "@/lib/actividades/metrics";
 import {
   resolveAthleteZones,
@@ -177,4 +178,37 @@ export async function getAthleteZones(
     ftpWatts: vatios.ftpWattsEspejo,
     bodyWeightKg: vatios.bodyWeightKg,
   });
+}
+
+/**
+ * Cada zona de cada deporte en SU ritmo o vatios («Z2» → «4:30–4:50 /km»), para
+ * que «Ver la sesión» no diga solo «Z2» (QA 8-nov, N-06). Vacío por deporte si
+ * no hay umbral; `{}` si no se pudo leer (la sesión se ve igual, sin rangos).
+ */
+export async function rangosDeZonaPorDeporte(
+  supabase: SC,
+  athleteId: string,
+  bodyWeightKg: number | null,
+): Promise<Partial<Record<"natacion" | "ciclismo" | "carrera", Record<string, string>>>> {
+  const { data: fc } = await supabase
+    .from("athlete_physiology")
+    .select("ftp_watts")
+    .eq("athlete_id", athleteId)
+    .maybeSingle();
+  const zonas = await getAthleteZones(supabase, athleteId, {
+    ftpWattsEspejo: fc?.ftp_watts ?? null,
+    bodyWeightKg,
+  });
+  const out: Partial<Record<"natacion" | "ciclismo" | "carrera", Record<string, string>>> = {};
+  for (const z of zonas ?? []) {
+    const kind = z.disciplineKind;
+    if (kind !== "natacion" && kind !== "ciclismo" && kind !== "carrera") continue;
+    const mapa: Record<string, string> = {};
+    for (const r of z.zones) {
+      const t = formatZoneRange(r, kind);
+      if (t !== "—") mapa[r.zoneCode] = t;
+    }
+    if (Object.keys(mapa).length > 0) out[kind] = mapa;
+  }
+  return out;
 }

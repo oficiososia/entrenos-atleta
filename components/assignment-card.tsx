@@ -170,6 +170,7 @@ export function AssignmentCard({
   esHoy = false,
   pideFeedback = true,
   pendientesDelDia = 0,
+  rangosDeZona,
 }: {
   a: AthleteAssignment;
   /** Lo que escribió su entrenador sobre ESTA sesión, o `null`. */
@@ -182,6 +183,8 @@ export function AssignmentCard({
   pideFeedback?: boolean;
   /** Cuántas sesiones del día siguen pendientes, contando esta. */
   pendientesDelDia?: number;
+  /** Cada zona en su ritmo o vatios, por deporte (`rangosDeZonaPorDeporte`); sin umbral, sin rangos. */
+  rangosDeZona?: Partial<Record<"natacion" | "ciclismo" | "carrera", Record<string, string>>>;
   /** ¿Se ofrece «Enviar al reloj»? Lo decide quien la pinta (lo pasado no se manda). */
   alReloj?: boolean;
   /** ¿Tiene intervals.icu conectado? Decide si «Sin datos del reloj» lleva «Cómo grabarlo». */
@@ -262,7 +265,7 @@ export function AssignmentCard({
               <section className={cn("vidrio relleno-tarjeta", styles.pasos)}>
                 <Rotulo>La sesión, paso a paso</Rotulo>
                 {a.bloques ? (
-                  <EntrenoPorBloquesVista entreno={a.bloques} className="mt-2" />
+                  <EntrenoPorBloquesVista entreno={a.bloques} className="mt-2" rangos={discipline ? rangosDeZona?.[discipline] : undefined} />
                 ) : a.description.trim() && a.description.trim() !== a.title.trim() ? (
                   <p className="mt-2 text-[length:var(--fs-4-5)] whitespace-pre-wrap text-[color:var(--color-fg)]">
                     {a.description}

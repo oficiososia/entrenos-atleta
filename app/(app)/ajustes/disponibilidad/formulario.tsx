@@ -170,8 +170,9 @@ function SelectorDias({
       aria-label={etiqueta}
     >
       {DIAS.map((dia) => (
-        <span key={dia.n} aria-label={dia.largo}>
+        <span key={dia.n}>
           <Casilla
+            aria-label={dia.largo}
             activa={valor.includes(dia.n)}
             forma="cuadrada"
             onClick={() =>

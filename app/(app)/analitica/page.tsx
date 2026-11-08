@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 
 import { requireAthlete } from "@/lib/auth";
@@ -384,7 +385,17 @@ export default async function AnaliticaPage({
                     </Link>
                   </p>
                 ) : (
-                  <p className="text-sm text-[color:var(--color-fg-muted)]">Sin datos para esta selección.</p>
+                  <div className="flex flex-col gap-2 text-sm text-[color:var(--color-fg-muted)]">
+                    <p>Tus actividades de estas fechas no traen el tiempo en cada zona.</p>
+                    <p>
+                      Cuando una actividad llega solo con el resumen (por ejemplo, desde TrainingPeaks) no hay zonas
+                      que sumar; con un reloj conectado sí las trae.{" "}
+                      {range === 9999 ? null : "También puedes probar con otro periodo o con «Todo». "}
+                      <Link href="/integraciones" className="text-[color:var(--color-fg)] underline underline-offset-4">
+                        Conectar mi reloj
+                      </Link>
+                    </p>
+                  </div>
                 )
               ) : (
                 <>
@@ -421,3 +432,5 @@ export default async function AnaliticaPage({
     </Pantalla>
   );
 }
+
+export const metadata: Metadata = { title: "Analítica" };

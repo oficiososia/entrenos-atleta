@@ -13,7 +13,13 @@ import { irAlCodigo } from "./actions";
 
 export const metadata: Metadata = { title: "Alta", robots: { index: false, follow: false } };
 
-export default function AltaPage() {
+export default async function AltaPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ codigo?: string; error?: string }>;
+}) {
+  const { codigo, error } = await searchParams;
+  const noExiste = error === "no_existe";
   return (
     <MarcoDeEntrada>
       <TituloDeEntrada titulo="Alta" />
@@ -22,6 +28,9 @@ export default function AltaPage() {
           <label className="flex flex-col gap-1.5">
             <span className="text-[length:var(--fs-4)] font-semibold">Código</span>
             <Input
+              defaultValue={noExiste ? (codigo ?? "").slice(0, 40) : undefined}
+              aria-invalid={noExiste || undefined}
+              aria-describedby={noExiste ? "codigo-error" : undefined}
               name="codigo"
               required
               autoComplete="off"
@@ -31,6 +40,11 @@ export default function AltaPage() {
               maxLength={40}
               className="font-mono tracking-widest"
             />
+            {noExiste ? (
+              <span id="codigo-error" role="alert" className="text-[length:var(--fs-4)] text-[color:var(--color-danger-text)]">
+                Ese código no existe. Revísalo con cuidado o pídele otro a tu entrenador.
+              </span>
+            ) : null}
           </label>
           <Button type="submit" variant="oro" size="lg" formAware className="w-full">
             Seguir

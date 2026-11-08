@@ -737,6 +737,10 @@ a.panelFila:hover {
   color: var(--tinta-2);
 }
 .pie a {
+  /* Zona táctil de 44 px sin mover el texto (QA 8-nov, M-11). */
+  display: inline-block;
+  padding-block: 14px;
+  margin-block: -14px;
   color: var(--tinta);
   text-decoration: underline;
   text-underline-offset: 2px;

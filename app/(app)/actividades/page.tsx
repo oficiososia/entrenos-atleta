@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 
 import { getCurrentAthlete } from "@/lib/auth";
@@ -25,6 +26,7 @@ import { Pantalla } from "@/components/layout/transiciones";
 import { EntradaEscalonada } from "@/components/layout/entrada-escalonada";
 import { Cielo } from "@/components/layout/cielo";
 import { todayIso } from "@/lib/athlete/agenda";
+import { lunesDeLaSemana } from "@/lib/workouts/tipo-de-entreno";
 import { tituloDelDia } from "@/lib/athlete/vista-del-calendario";
 
 import s from "@/components/actividades/pantalla.module.css";
@@ -140,6 +142,22 @@ export default async function ActividadesPage({
 
   const hoy = todayIso();
 
+  // Sesiones marcadas como hechas esta semana (con o sin actividad del reloj):
+  // «0 actividades» no puede convivir con una sesión hecha (QA 8-nov, N-01).
+  const marcadasComoHechas = athlete
+    ? await createClient()
+        .then((sb) =>
+          sb
+            .from("workout_assignments")
+            .select("id", { count: "exact", head: true })
+            .eq("status", "completed")
+            .gte("scheduled_date", lunesDeLaSemana(hoy))
+            .lte("scheduled_date", hoy),
+        )
+        .then((r) => r.count ?? 0)
+        .catch(() => 0)
+    : 0;
+
   return (
     /* `<Page>` pone la medida y la pantalla entera es UNA columna con la de la
      * PMC (`--layout-chart-max` + el relleno de la tarjeta): en el iPad
@@ -171,7 +189,7 @@ export default async function ActividadesPage({
               </div>
             </header>
 
-            <WeeklySummary activities={activities} />
+            <WeeklySummary activities={activities} marcadasComoHechas={marcadasComoHechas} />
 
             {hayCarga && (
               <section className="vidrio relleno-tarjeta">
@@ -252,3 +270,5 @@ export default async function ActividadesPage({
     </Pantalla>
   );
 }
+
+export const metadata: Metadata = { title: "Actividades" };

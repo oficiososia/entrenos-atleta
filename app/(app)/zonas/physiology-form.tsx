@@ -1,13 +1,14 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState, useTransition } from "react";
 import { CheckCircle2, AlertCircle, Save } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { inputClassName } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { CLASE_LISTA, CLASE_ROTULO } from "@/components/cuenta/lista-de-ajustes";
-import { saveAthletePhysiology, type SaveResult } from "./actions";
+import { RANGOS } from "@/lib/athlete/rangos-fisiologicos";
+import { retirarPropuestaDeUmbral, saveAthletePhysiology, type SaveResult } from "./actions";
 
 function formatSecondsToMmSs(secs: number | null): string {
   if (secs == null || !Number.isFinite(secs)) return "";
@@ -82,9 +83,11 @@ export function PhysiologyForm({
     saveAthletePhysiology,
     null,
   );
-  const textosPendientes = (pendientes ?? [])
-    .map((p) => describirPendiente(p, bodyWeightKg))
-    .filter((t): t is string => t != null);
+  const [retirando, retirar] = useTransition();
+  const [errorRetirar, setErrorRetirar] = useState<string | null>(null);
+  const filasPendientes = (pendientes ?? [])
+    .map((p) => ({ id: p.disciplineId, texto: describirPendiente(p, bodyWeightKg) }))
+    .filter((t): t is { id: number; texto: string } => t.texto != null);
 
   return (
     <form action={formAction} className="flex flex-col gap-4">
@@ -104,6 +107,7 @@ export function PhysiologyForm({
           defaultValue={initial.ftp_watts != null ? String(initial.ftp_watts) : ""}
           placeholder="Añadir"
           unidad="W"
+          rango={RANGOS.ftpWatts}
         />
         <FilaDeUmbral
           name="threshold_pace"
@@ -132,6 +136,7 @@ export function PhysiologyForm({
           defaultValue={initial.threshold_hr != null ? String(initial.threshold_hr) : ""}
           placeholder="Añadir"
           unidad="lpm"
+          rango={RANGOS.fcUmbral}
         />
         <FilaDeUmbral
           name="max_hr"
@@ -141,6 +146,7 @@ export function PhysiologyForm({
           defaultValue={initial.max_hr != null ? String(initial.max_hr) : ""}
           placeholder="Añadir"
           unidad="lpm"
+          rango={RANGOS.fcMaxima}
         />
       </Grupo>
 
@@ -150,10 +156,35 @@ export function PhysiologyForm({
           entrenador.
         </p>
       )}
-      {textosPendientes.length > 0 && (
-        <p className="text-sm text-[color:var(--color-fg-muted)] sm:max-w-[var(--layout-measure-desc)]">
-          Pendiente de que tu entrenador lo revise: {textosPendientes.join(" · ")}.
-        </p>
+      {filasPendientes.length > 0 && (
+        <div className="flex flex-col gap-1.5 text-sm text-[color:var(--color-fg-muted)] sm:max-w-[var(--layout-measure-desc)]">
+          <p>Pendiente de que tu entrenador lo revise:</p>
+          <ul className="flex flex-col gap-1">
+            {filasPendientes.map((f) => (
+              <li key={f.id} className="flex items-center justify-between gap-3">
+                <span>{f.texto}</span>
+                <button
+                  type="button"
+                  disabled={retirando}
+                  onClick={() =>
+                    retirar(async () => {
+                      const r = await retirarPropuestaDeUmbral(f.id);
+                      setErrorRetirar(r.ok ? null : r.error);
+                    })
+                  }
+                  className="pulsable min-h-11 shrink-0 px-3 font-semibold text-[color:var(--color-fg)] underline underline-offset-4"
+                >
+                  Retirar
+                </button>
+              </li>
+            ))}
+          </ul>
+          {errorRetirar && (
+            <p role="alert" className="text-[color:var(--color-danger-text)]">
+              {errorRetirar}
+            </p>
+          )}
+        </div>
       )}
 
       {state?.ok === true && state.blocked === 0 && (
@@ -265,7 +296,9 @@ function FilaDeUmbral({
   defaultValue,
   placeholder,
   unidad,
+  rango,
 }: {
+  rango?: { min: number; max: number };
   name: string;
   etiqueta: string;
   deporte: string;
@@ -291,7 +324,7 @@ function FilaDeUmbral({
           name={name}
           defaultValue={defaultValue}
           {...(tipo === "numero"
-            ? { type: "number", inputMode: "numeric" as const, step: "1", min: "0", placeholder }
+            ? { type: "number", inputMode: "numeric" as const, step: "1", min: String(rango?.min ?? 0), ...(rango ? { max: String(rango.max) } : {}), placeholder }
             : { type: "text", inputMode: "numeric" as const, pattern: "[0-9]{1,2}:[0-9]{2}", placeholder: "mm:ss" })}
           style={{ "--hueco-unidad": `calc(${unidad.length * 0.75}ch + 22px)` } as React.CSSProperties}
           className={cn(

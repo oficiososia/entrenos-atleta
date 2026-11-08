@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { leerLibre, plannedDeLaFila, tituloPorDeporte } from "./libre";
+import { leerLibre, plannedConFila, plannedDeLaFila, tituloPorDeporte } from "./libre";
 
 describe("leerLibre — el Libre importado de TrainingPeaks", () => {
   it("cabecera con deporte y título: la primera línea es el título; el resto, la descripción", () => {
@@ -56,5 +56,15 @@ describe("tituloPorDeporte", () => {
     expect(tituloPorDeporte("natacion")).toBe("Natación");
     expect(tituloPorDeporte(null, true)).toBe("Fuerza");
     expect(tituloPorDeporte(null)).toBe("Entreno");
+  });
+});
+
+describe("plannedConFila (M-02)", () => {
+  const mixta = { version: 1, steps: [{ type: "interval", distance_m: 2100 }, { type: "rest", duration_s: 120 }] } as never;
+  it("si la estructura no sabe el tiempo, usa el de la fila", () => {
+    expect(plannedConFila(mixta, { planned_duration_s: 1881, planned_distance_m: 2100 })).toEqual({ distance_m: 2100, duration_s: 1881 });
+  });
+  it("sin estructura, la fila", () => {
+    expect(plannedConFila(null, { planned_duration_s: 600, planned_distance_m: null })).toEqual({ distance_m: 0, duration_s: 600 });
   });
 });

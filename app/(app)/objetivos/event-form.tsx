@@ -62,12 +62,31 @@ export function EventForm({ initial, onDone }: EventFormProps) {
   const [fechaConFoco, setFechaConFoco] = useState(false);
   const pistaFecha = fecha === "" && !fechaConFoco;
 
-  const [priority, setPriority] = useState<GoalPriority>(
-    initial?.priority ?? "A",
+  // Una carrera nueva NO viene con la prioridad A puesta: es la «carrera
+  // objetivo» y el motor planifica hacia ella; que la elija (QA 8-nov, N-13).
+  const [priority, setPriority] = useState<GoalPriority | null>(
+    initial?.priority ?? null,
   );
+  // Mensajes propios en español (los nativos salían en inglés: «Please fill out this field»).
+  const [faltan, setFaltan] = useState<{ nombre?: string; fecha?: string; prioridad?: string }>({});
+  const hoyIso = new Date().toISOString().slice(0, 10);
+  const fechaPasada = fecha !== "" && fecha < hoyIso;
 
   return (
-    <form action={formAction} className="flex flex-col gap-4">
+    <form
+      action={formAction}
+      noValidate
+      onSubmit={(e) => {
+        const datos = new FormData(e.currentTarget);
+        const f: typeof faltan = {};
+        if (!String(datos.get("name") ?? "").trim()) f.nombre = "Escribe el nombre de la carrera.";
+        if (!String(datos.get("event_date") ?? "")) f.fecha = "Elige la fecha.";
+        if (!datos.get("priority")) f.prioridad = "Elige la prioridad.";
+        setFaltan(f);
+        if (Object.keys(f).length > 0) e.preventDefault();
+      }}
+      className="flex flex-col gap-4"
+    >
       <label className="flex flex-col gap-1.5">
         <span className={etiquetaClassName}>
           Nombre
@@ -80,7 +99,9 @@ export function EventForm({ initial, onDone }: EventFormProps) {
           defaultValue={initial?.name ?? ""}
           placeholder="Ej. Maratón de Sevilla"
           className={inputClassName}
+          aria-invalid={faltan.nombre ? true : undefined}
         />
+        {faltan.nombre && <span role="alert" className="text-[length:var(--fs-4)] text-[color:var(--color-danger-text)]">{faltan.nombre}</span>}
       </label>
 
       <label className="flex flex-col gap-1.5">
@@ -109,6 +130,12 @@ export function EventForm({ initial, onDone }: EventFormProps) {
             </span>
           ) : null}
         </span>
+        {faltan.fecha && <span role="alert" className="text-[length:var(--fs-4)] text-[color:var(--color-danger-text)]">{faltan.fecha}</span>}
+        {fechaPasada && (
+          <span className="text-[length:var(--fs-3)] text-[color:var(--color-fg-subtle)]">
+            Esa fecha ya ha pasado: la carrera irá a «Pasadas».
+          </span>
+        )}
       </label>
 
       <label className="flex flex-col gap-1.5">
@@ -191,6 +218,7 @@ export function EventForm({ initial, onDone }: EventFormProps) {
             );
           })}
         </div>
+        {faltan.prioridad && <span role="alert" className="text-[length:var(--fs-4)] text-[color:var(--color-danger-text)]">{faltan.prioridad}</span>}
       </fieldset>
 
       <label className="flex flex-col gap-1.5">

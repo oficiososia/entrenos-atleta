@@ -10,14 +10,11 @@ import {
   stringifyStructure,
   type DisciplineCode,
 } from "@/lib/workouts/stringify";
-import {
-  computePlannedTotals,
-  type PlannedTotals,
-} from "@/lib/workouts/totals";
+import type { PlannedTotals } from "@/lib/workouts/totals";
 import { esDeporteDeFuerza, sportToDiscipline } from "@/lib/actividades/discipline";
 import { casarSueltasDelDia, estadoDelHecho, hayDatoDelDia, type TramoConDatos } from "@/lib/actividades/hecho-del-dia";
 import { tramoConDatos } from "@/lib/actividades/hecho-del-dia-queries";
-import { leerLibre, plannedDeLaFila, tituloPorDeporte } from "@/lib/workouts/libre";
+import { leerLibre, plannedConFila, tituloPorDeporte } from "@/lib/workouts/libre";
 import {
   SELECT_DEL_TIPO_DEL_HUECO,
   domingoDeLaSemana,
@@ -452,7 +449,7 @@ async function loadAssignments(
       duracionPlanS: a.planned_duration_s,
     });
     tipos.set(a.id, tipo);
-    const planned = computePlannedTotals(structure) ?? plannedDeLaFila(a);
+    const planned = plannedConFila(structure, a);
     return { fecha: a.scheduled_date, disciplina: discipline, tipo, duracionS: planned?.duration_s ?? a.planned_duration_s };
   });
   for (const i of rodajesLargosDeLaSemana(paraElLargo)) tipos.set(deLaSemanaEntera[i]!.id, "Rodaje largo");
@@ -483,7 +480,7 @@ async function loadAssignments(
       const structure = isValidStructure(a.workouts?.structure)
         ? (a.workouts!.structure as WorkoutStructure)
         : null;
-      const planned = computePlannedTotals(structure) ?? plannedDeLaFila(a);
+      const planned = plannedConFila(structure, a);
       const bloques = !discipline
         ? null
         : structure

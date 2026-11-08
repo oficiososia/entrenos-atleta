@@ -17,6 +17,7 @@ import {
   umbralesEnPantalla,
 } from "@/lib/athlete/zones-queries";
 import type { Database } from "@/lib/database.types";
+import { validarFisiologia } from "@/lib/athlete/rangos-fisiologicos";
 
 /**
  * Las acciones de /zonas. DOS caminos que no se mezclan (2026-10-11):
@@ -186,6 +187,16 @@ export async function saveAthletePhysiology(
     formData.get("threshold_hr") as string | null,
   );
   const maxHr = parsePositiveInt(formData.get("max_hr") as string | null);
+
+  // Rangos plausibles: nada imposible llega ni a la base ni al entrenador.
+  const implausible = validarFisiologia({
+    ftpWatts: escrito.ftpWatts,
+    thresholdPaceSPerKm: escrito.thresholdPaceSPerKm,
+    cssSwimSPer100m: escrito.cssSwimSPer100m,
+    thresholdHr,
+    maxHr,
+  });
+  if (implausible) return { ok: false, error: implausible };
 
   const { data: before, error: readError } = await supabase
     .from("athlete_physiology")
@@ -381,4 +392,27 @@ export async function applyModeledFtp(mFtp: number): Promise<SaveResult> {
     propuestas: enviadas,
     avisos: [],
   };
+}
+
+/**
+ * RETIRA la propuesta de umbral pendiente de una disciplina (N-02: antes no
+ * había salida). Llama a `athlete_retirar_propuesta_umbral`
+ * (`supabase/migrations/20261108140000_*`), que el dueño aplica en la base.
+ */
+export async function retirarPropuestaDeUmbral(
+  disciplineId: number,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const athlete = await requireAthlete();
+  const supabase = await createClient();
+  if (![1, 2, 3].includes(disciplineId)) return { ok: false, error: "Disciplina no válida." };
+  // La RPC es nueva y aún no está en los tipos generados.
+  const { error } = await (supabase as unknown as {
+    rpc: (n: string, a: Record<string, unknown>) => Promise<{ error: { message: string } | null }>;
+  }).rpc("athlete_retirar_propuesta_umbral", { p_athlete_id: athlete.id, p_discipline_id: disciplineId });
+  if (error) {
+    console.error("[zonas.retirar]", error);
+    return { ok: false, error: "No hemos podido retirar la propuesta. Inténtalo de nuevo en un rato." };
+  }
+  revalidatePath("/zonas");
+  return { ok: true };
 }

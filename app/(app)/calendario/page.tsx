@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import {
   CalendarCheck2,
@@ -455,3 +456,5 @@ export default async function CalendarPage({
     </Pantalla>
   );
 }
+
+export const metadata: Metadata = { title: "Calendario" };

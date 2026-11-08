@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { requireAthlete } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { fetchChannelMessages, fetchUnreadCount } from "@/lib/athlete/messages";
@@ -6,6 +7,7 @@ import { CoachChatView } from "@/components/coach-chat/coach-chat-view";
 import { Cielo } from "@/components/layout/cielo";
 import { Pantalla } from "@/components/layout/transiciones";
 import { SelectorDeVista } from "@/components/grupo-social/selector-de-vista";
+import { nombreLegibleDelEntrenador } from "@/lib/athlete/nombre-del-entrenador";
 import { leerMiGrupo } from "@/lib/grupo-social/lecturas";
 
 import styles from "@/components/coach-chat/coach-chat.module.css";
@@ -59,12 +61,9 @@ async function fetchCoachName(coachId: string): Promise<{
     console.error("[fetchCoachName] RLS o error de red:", error.message);
     return FALLBACK;
   }
-  if (!data?.display_name) {
-    // La fila no llegó (RLS la bloqueó) o no tiene display_name configurado.
-    return FALLBACK;
-  }
-
-  const name = data.display_name.trim();
+  // Sin fila (RLS), sin display_name o con un usuario/email en vez de nombre.
+  const name = nombreLegibleDelEntrenador(data?.display_name);
+  if (!name) return FALLBACK;
   const parts = name.split(/\s+/);
   const initials = parts
     .slice(0, 2)
@@ -140,3 +139,5 @@ export default async function CoachPage() {
     </Pantalla>
   );
 }
+
+export const metadata: Metadata = { title: "Tu entrenador" };

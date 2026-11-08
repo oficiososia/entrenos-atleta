@@ -200,3 +200,10 @@
   font-weight: 700;
   color: var(--color-fg);
 }
+
+/* El rango de la zona en SU ritmo o vatios, detrás del código: «Z2 4:30–4:50 /km». */
+.rangoDeZona {
+  color: var(--color-fg-muted);
+  font-size: 0.9em;
+  white-space: nowrap;
+}

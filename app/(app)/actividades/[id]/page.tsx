@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Briefcase, ChevronRight, ExternalLink, Home } from "lucide-react";
@@ -640,3 +641,5 @@ export default async function ActivityDetailPage({
     </Pantalla>
   );
 }
+
+export const metadata: Metadata = { title: "Actividad" };

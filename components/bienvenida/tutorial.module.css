@@ -97,8 +97,9 @@
   animation: globoPasoB var(--dur-base) var(--ease-out);
 }
 
-/* Mientras busca su elemento, el globo no se enseña: así nunca asoma el
-   texto de un paso que al final se salta. */
+/* Mientras busca su elemento, el globo de un paso que puede saltarse no se
+   enseña: así nunca asoma el texto de un paso que al final se salta. Los
+   demás pasos enseñan su tarjeta enseguida (`tutorial.tsx`). */
 .globo[data-buscando] {
   visibility: hidden;
 }

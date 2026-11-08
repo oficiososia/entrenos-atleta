@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Page } from "@/components/layout/layouts";
 import { Cielo } from "@/components/layout/cielo";
 import { LecturaFallida } from "@/components/ui/lectura-fallida";
@@ -123,3 +124,5 @@ export default async function ObjetivosPage() {
     </Pantalla>
   );
 }
+
+export const metadata: Metadata = { title: "Objetivos" };

@@ -24,7 +24,7 @@ export const metadata: Metadata = {
 const NO_VALE: Record<string, string> = {
   caducada: "Este enlace ha caducado.",
   usada: "Este enlace ya se ha usado.",
-  no_existe: "Este enlace no vale.",
+  no_existe: "Este enlace o código no vale.",
   revocada: "Este enlace ya no vale.",
 };
 

@@ -299,7 +299,11 @@
   bottom: 0;
   z-index: 2;
   flex-shrink: 0;
-  padding: 18px 16px 14px;
+  /* Abajo 32: el botón central «N» de la barra inferior sobresale ~28 px sobre
+   * ella y el campo pasa por encima en horizontal; con 14 quedaban 20 px y, con
+   * el teclado o en pantallas bajas, el campo se tocaba con él (QA 8-nov, b).
+   * De 1024 hay barra lateral y esto vuelve a 20 (bloque de escritorio). */
+  padding: 18px 16px 32px;
   background: linear-gradient(transparent, var(--color-bg) 55%);
 }
 

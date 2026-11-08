@@ -44,8 +44,10 @@ import { almacenLocal, TUTORIAL_ACTIVO, tutorialAbierto, tutorialVisto } from "@
 import {
   avisoQueToca,
   CLAVE_AVISOS_CERRADOS,
+  CLAVE_VISITAS_HOY,
   conCerrado,
   leerCerrados,
+  leerVisitas,
   ordenarAvisos,
   type AvisoId,
   type Cerrados,
@@ -101,9 +103,35 @@ function guardarCerrado(id: AvisoId) {
   }
 }
 
-/** Qué toca enseñar con la hora de ahora y lo que recuerda el dispositivo. */
-function queTocaAhora(pendientes: readonly AvisoId[]): AvisoId | null {
-  return avisoQueToca(pendientes, leer(), Date.now());
+let visitasEnMemoria = 0;
+let visitaContada = false;
+
+/**
+ * Cuenta esta apertura de «Hoy» en el dispositivo y dice cuántas lleva (esta
+ * incluida). Una vez por carga de página: el efecto puede repetirse (React en
+ * desarrollo, o al cambiar los pendientes) y no debe sumar visitas de más.
+ */
+function contarVisita(): number {
+  try {
+    const guardadas = leerVisitas(almacenLocal()?.getItem(CLAVE_VISITAS_HOY) ?? null);
+    if (visitaContada) return Math.max(guardadas, visitasEnMemoria);
+    const n = guardadas + 1;
+    visitaContada = true;
+    visitasEnMemoria = n;
+    almacenLocal()?.setItem(CLAVE_VISITAS_HOY, String(n));
+    return n;
+  } catch {
+    if (!visitaContada) {
+      visitaContada = true;
+      visitasEnMemoria += 1;
+    }
+    return visitasEnMemoria;
+  }
+}
+
+/** Qué toca enseñar con la hora de ahora, lo que recuerda el dispositivo y cuántas veces ha abierto Hoy. */
+function queTocaAhora(pendientes: readonly AvisoId[], visitas: number): AvisoId | null {
+  return avisoQueToca(pendientes, leer(), Date.now(), visitas);
 }
 
 /** Lo justo para que primero se vea «Hoy» y luego llegue la ventana, no a la vez. */
@@ -135,10 +163,13 @@ export function CabeceraDeHoy({
   const campana = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
+    // Cuenta la visita aunque no haya nada pendiente: «la primera vez» es de
+    // este dispositivo, no de este aviso.
+    const visitas = contarVisita();
     if (!clave) return;
     // Nunca encima del tutorial (ni el día que aún no lo ha visto), mientras esté encendido.
     if ((TUTORIAL_ACTIVO && !tutorialVisto()) || tutorialAbierto()) return;
-    const toca = queTocaAhora(clave.split(",") as AvisoId[]);
+    const toca = queTocaAhora(clave.split(",") as AvisoId[], visitas);
     if (!toca) return;
     // Si en el retardo el atleta ya ha tocado o tecleado algo, está a lo suyo:
     // la ventana no sale en esta visita. Antes salía igual, y un Escape o un

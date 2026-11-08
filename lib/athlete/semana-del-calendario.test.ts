@@ -205,3 +205,26 @@ describe("cumplidoPorDeporte (la semana pasada)", () => {
     expect(cumplidoPorDeporte(resumenDeLaSemana(DIAS, d, "2026-09-01", { estado: "error" }))).toEqual([]);
   });
 });
+
+describe("sesión marcada como hecha sin datos del reloj (N-01)", () => {
+  it("cuenta lo planificado como hecho: la semana no dice 0 con la sesión hecha", () => {
+    const porFecha = dias([
+      [
+        "2026-09-28",
+        {
+          assignments: [
+            entreno({ id: "n", status: "completed", discipline_code: "natacion", planned: { duration_s: 3000, distance_m: 2100 } }),
+          ],
+        },
+      ],
+    ]);
+    const r = resumenDeLaSemana(DIAS, porFecha, "2026-10-04", forma({}));
+    expect(r.volumen.hecho).toBe(3000);
+    expect(fila(r, "total-duracion")?.hecho).toBe("0:50");
+    expect(fila(r, "natacion-distancia")?.hecho).toMatch(/^2.?100$/);
+  });
+  it("una sesión solo planificada no suma", () => {
+    const porFecha = dias([["2026-09-28", { assignments: [entreno({ id: "p", planned: { duration_s: 3000, distance_m: 0 } })] }]]);
+    expect(resumenDeLaSemana(DIAS, porFecha, "2026-10-04", forma({})).volumen.hecho).toBe(0);
+  });
+});

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { requireAthlete, type Athlete } from "@/lib/auth";
@@ -169,3 +170,5 @@ export default async function ZonasPage() {
     </Pantalla>
   );
 }
+
+export const metadata: Metadata = { title: "Zonas" };

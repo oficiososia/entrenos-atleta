@@ -280,7 +280,10 @@ export function Tutorial() {
             ref={globo}
             className={`vidrio ${styles.globo}`}
             style={topGlobo != null ? { top: topGlobo } : { bottom: "calc(env(safe-area-inset-bottom, 0px) + 24px)" }}
-            data-buscando={buscando || undefined}
+            // Solo se esconde un paso que PUEDE saltarse; los demás enseñan su
+            // tarjeta ya, abajo, mientras llega la pantalla: antes quedaba el
+            // velo 1-2 s sin nada (QA 8-nov, hallazgo a).
+            data-buscando={(buscando && p.siNoEsta === "saltar") || undefined}
             data-vuelta={medida.vuelta % 2}
           >
             <div className={styles.cabecera}>

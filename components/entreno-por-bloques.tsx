@@ -39,32 +39,43 @@ import type {
 
 import styles from "./entreno-por-bloques.module.css";
 
+/** Zona («Z2») → su rango en el ritmo o los vatios del atleta («4:30–4:50 /km»). */
+export type RangosDeZona = Readonly<Record<string, string>>;
+
 export function EntrenoPorBloquesVista({
   entreno,
   className,
+  rangos,
 }: {
   entreno: EntrenoPorBloques;
   className?: string;
+  /** Con umbrales, cada zona dice a qué ritmo o potencia es para ESTE atleta (QA 8-nov, N-06). */
+  rangos?: RangosDeZona;
 }) {
+  const soloDigitos = (t: string | null | undefined) => (t ?? "").replace(/\D/g, "");
+  // Una sola sección: su total, el del pie y el de la tarjeta de arriba eran el mismo «2100 m».
+  const unaSeccion = entreno.secciones.length === 1;
   return (
     <div
       data-testid="entreno-por-bloques"
       className={[styles.entreno, className].filter(Boolean).join(" ")}
     >
       {/* `?.`: una maqueta guardada antes de que existiera el campo no lo trae. */}
-      {entreno.material?.length ? <LineaDeMaterial material={entreno.material} /> : null}
+      {entreno.material?.length ? (
+        <LineaDeMaterial material={entreno.material} total={soloDigitos(entreno.total)} />
+      ) : null}
       {entreno.secciones.map((s, i) => (
         <section key={i} className={styles.seccion}>
           {s.titulo || s.total ? (
             <div className={styles.cabecera}>
               <span>{s.titulo}</span>
-              {s.total ? <span className={styles.num}>{s.total}</span> : null}
+              {s.total && !unaSeccion ? <span className={styles.num}>{s.total}</span> : null}
             </div>
           ) : null}
-          <Filas filas={s.filas} />
+          <Filas filas={s.filas} rangos={rangos} />
         </section>
       ))}
-      {entreno.total ? (
+      {entreno.total && !unaSeccion ? (
         <div className={styles.total}>
           <span className={styles.num}>{entreno.total}</span>
         </div>
@@ -81,13 +92,13 @@ function minutos(s: number): string {
 }
 
 /** «Aletas 600 m · Palas 800 m»: el material que te hace falta para TODO el entreno. */
-function LineaDeMaterial({ material }: { material: EntrenoPorBloques["material"] }) {
+function LineaDeMaterial({ material, total }: { material: EntrenoPorBloques["material"]; total: string }) {
   return (
     <ul data-testid="material-de-sesion" aria-label="Material" className={styles.material}>
       {material.map((x) => (
         <li key={x.material} className={styles.materialItem}>
           <span className={styles.materialNombre}>{x.etiqueta}</span>
-          {x.metros != null ? (
+          {x.metros != null && String(x.metros) === total ? null : x.metros != null ? (
             <span className={styles.num}>{x.metros} m</span>
           ) : x.segundos != null ? (
             <span className={styles.num}>{minutos(x.segundos)}</span>
@@ -98,7 +109,7 @@ function LineaDeMaterial({ material }: { material: EntrenoPorBloques["material"]
   );
 }
 
-function Filas({ filas }: { filas: readonly Fila[] }) {
+function Filas({ filas, rangos }: { filas: readonly Fila[]; rangos?: RangosDeZona }) {
   return (
     <ol className={styles.filas}>
       {filas.map((f, i) =>
@@ -113,11 +124,11 @@ function Filas({ filas }: { filas: readonly Fila[] }) {
               {f.total ? <span className={styles.totalFila}>{f.total}</span> : null}
             </div>
             <div className={styles.grupoCuerpo}>
-              <Filas filas={f.filas} />
+              <Filas filas={f.filas} rangos={rangos} />
             </div>
           </li>
         ) : (
-          <FilaDeSerie key={i} f={f} />
+          <FilaDeSerie key={i} f={f} rangos={rangos} />
         ),
       )}
     </ol>
@@ -125,7 +136,7 @@ function Filas({ filas }: { filas: readonly Fila[] }) {
 }
 
 /** La zona: un punto de su color y su código, pequeño; con rampa, «Z1→Z3». */
-function Zona({ zona, hasta }: { zona: string | null; hasta: string | null }) {
+function Zona({ zona, hasta, rangos }: { zona: string | null; hasta: string | null; rangos?: RangosDeZona }) {
   if (!zona && !hasta) return null;
   const punto = zona ?? hasta!;
   return (
@@ -133,12 +144,13 @@ function Zona({ zona, hasta }: { zona: string | null; hasta: string | null }) {
       <span aria-hidden className={styles.punto} style={{ background: zoneColor(punto) }} />
       {zona ?? ""}
       {hasta ? `→${hasta}` : ""}
+      {zona && !hasta && rangos?.[zona] ? <span className={styles.rangoDeZona}> {rangos[zona]}</span> : null}
     </span>
   );
 }
 
 /** Una pieza en texto corrido: «25 estilos patada», «50 ● Z1», «100 resp C3-C5». */
-function Pieza({ p }: { p: PiezaDeSerie }) {
+function Pieza({ p, rangos }: { p: PiezaDeSerie; rangos?: RangosDeZona }) {
   return (
     <span>
       {/* La cifra y su zona no se separan al partir la línea. */}
@@ -147,7 +159,7 @@ function Pieza({ p }: { p: PiezaDeSerie }) {
         {p.zona || p.zonaHasta ? (
           <>
             {" "}
-            <Zona zona={p.zona} hasta={p.zonaHasta} />
+            <Zona zona={p.zona} hasta={p.zonaHasta} rangos={rangos} />
           </>
         ) : null}
       </span>
@@ -158,9 +170,9 @@ function Pieza({ p }: { p: PiezaDeSerie }) {
 }
 
 /** Lo que va detrás de la dosis: zona, material y técnica de toda la fila, su nota y su reparto. */
-function Descripcion({ f }: { f: FilaSerie }) {
+function Descripcion({ f, rangos }: { f: FilaSerie; rangos?: RangosDeZona }) {
   const partes: ReactNode[] = [];
-  if (f.zona || f.zonaHasta) partes.push(<Zona key="z" zona={f.zona} hasta={f.zonaHasta} />);
+  if (f.zona || f.zonaHasta) partes.push(<Zona key="z" zona={f.zona} hasta={f.zonaHasta} rangos={rangos} />);
   const palabras = [...f.etiquetas, f.nota].filter((x): x is string => !!x).join(" ");
   if (palabras) partes.push(<span key="e">{palabras}</span>);
   if (f.piezas.length > 0) {
@@ -169,7 +181,7 @@ function Descripcion({ f }: { f: FilaSerie }) {
         {f.piezas.map((p, i) => (
           <Fragment key={i}>
             {i > 0 ? <span className={styles.sep}> – </span> : null}
-            <Pieza p={p} />
+            <Pieza p={p} rangos={rangos} />
           </Fragment>
         ))}
       </span>,
@@ -184,7 +196,7 @@ function Descripcion({ f }: { f: FilaSerie }) {
             {a.map((p, j) => (
               <Fragment key={j}>
                 {j > 0 ? <span className={styles.sep}> – </span> : null}
-                <Pieza p={p} />
+                <Pieza p={p} rangos={rangos} />
               </Fragment>
             ))}
           </Fragment>
@@ -215,7 +227,7 @@ function zonaDeLaRaya(f: FilaSerie): string | null {
   return zonas.reduce((alta, z) => (n(z) > n(alta) ? z : alta));
 }
 
-function FilaDeSerie({ f }: { f: FilaSerie }) {
+function FilaDeSerie({ f, rangos }: { f: FilaSerie; rangos?: RangosDeZona }) {
   const zona = zonaDeLaRaya(f);
   return (
     <li className={styles.serie}>
@@ -227,7 +239,7 @@ function FilaDeSerie({ f }: { f: FilaSerie }) {
         {f.salida ? <span className={styles.descanso}> {f.salida}</span> : null}
       </span>
       <span className={styles.contenido}>
-        <Descripcion f={f} />
+        <Descripcion f={f} rangos={rangos} />
       </span>
       <span className={styles.totalFila}>{f.total}</span>
     </li>
