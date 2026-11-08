@@ -16,6 +16,7 @@ import { CabeceraDelGrupo } from "@/components/grupo-social/cabecera";
 import { HojasDelGrupo } from "@/components/grupo-social/hojas-del-grupo";
 import { BloqueDelFeed, Feed } from "@/components/grupo-social/feed";
 import { MetaComun } from "@/components/grupo-social/meta-comun";
+import { MetasDelMes } from "@/components/grupo-social/metas-del-mes";
 import { Rankings } from "@/components/grupo-social/rankings";
 import { SelectorDeVista } from "@/components/grupo-social/selector-de-vista";
 import { Tablon } from "@/components/grupo-social/tablon";
@@ -31,6 +32,8 @@ import {
   leerTablon,
   leerVitrina,
 } from "@/lib/grupo-social/lecturas";
+import { mesesAMostrar } from "@/lib/grupo-social/metas-mes";
+import { leerMetasMes } from "@/lib/grupo-social/metas-mes-lecturas";
 import { comparteAlgo, hayQuePedirConsentimiento, type Lectura } from "@/lib/grupo-social/pantalla";
 import { hoyEnMadrid } from "@/lib/grupo-social/semana";
 
@@ -90,9 +93,12 @@ export default async function GrupoPage({
   const veRankings = a.en_rankings && !a.es_menor;
 
   // En paralelo. Lo que la base no le dejaría ver (reciprocidad, menor) ni se pide.
-  const [tablon, meta, rankings, feed, vitrina] = await Promise.all([
+  const meses = mesesAMostrar(hoy);
+  const [tablon, meta, metasMes, metasCerrado, rankings, feed, vitrina] = await Promise.all([
     leerTablon(supabase),
     leerMeta(supabase),
+    leerMetasMes(supabase),
+    meses.cerrado ? leerMetasMes(supabase, meses.cerrado) : Promise.resolve(null),
     veRankings ? leerRankings(supabase) : Promise.resolve<Lectura<never>>({ estado: a.es_menor ? "menor" : "reciprocidad" }),
     veFeed ? leerFeed(supabase, null) : Promise.resolve<Lectura<never>>({ estado: a.es_menor ? "menor" : "reciprocidad" }),
     leerVitrina(supabase, a.athlete_id, hoy),
@@ -144,6 +150,16 @@ export default async function GrupoPage({
                 ) : (
                   <LecturaFallida titulo="No se pudo cargar la meta del grupo" />
                 )}
+
+                {metasMes.estado === "ok" ? (
+                  <MetasDelMes
+                    actual={metasMes.datos}
+                    cerrado={metasCerrado?.estado === "ok" ? metasCerrado.datos : null}
+                    hoy={hoy}
+                  />
+                ) : metasMes.estado === "fallo" ? (
+                  <LecturaFallida titulo="No se pudieron cargar las metas del mes" />
+                ) : null}
 
                 {rankings.estado === "ok" ? (
                   <Rankings filas={rankings.datos} />
