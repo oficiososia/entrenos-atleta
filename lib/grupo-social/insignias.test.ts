@@ -314,6 +314,7 @@ describe("primera distancia", () => {
     });
     expect(claves(r, "primera")).toEqual([
       "primera_distancia@carrera-10000",
+      "primera_distancia@natacion-1000",
       "primera_distancia@natacion-2000",
       "primera_distancia@carrera-21100",
     ]);
@@ -322,7 +323,56 @@ describe("primera distancia", () => {
 
   it("un récord grande da todos los hitos que cruza el mismo día", () => {
     const r = evaluar({ records: [{ deporte: "ciclismo", dia: "2026-06-01", metros: 170000 }] });
-    expect(claves(r, "primera")).toEqual(["primera_distancia@ciclismo-100000", "primera_distancia@ciclismo-160000"]);
+    expect(claves(r, "primera")).toEqual(["primera_distancia@ciclismo-100000", "primera_distancia@ciclismo-150000"]);
+  });
+
+  it("bici: 100, 150 y 200 km; el 160 ya no es un hito (170 km da el 150, no un 160)", () => {
+    expect(PARAMETROS_GRUPO_SOCIAL.hitos.ciclismo).toEqual([100000, 150000, 200000]);
+    const r = evaluar({ records: [{ deporte: "ciclismo", dia: "2026-06-01", metros: 205000 }] });
+    expect(claves(r, "primera")).toEqual([
+      "primera_distancia@ciclismo-100000",
+      "primera_distancia@ciclismo-150000",
+      "primera_distancia@ciclismo-200000",
+    ]);
+    expect(evaluar({ records: [{ deporte: "ciclismo", dia: "2026-06-01", metros: 149999 }] }).map((x) => x.periodo)).toEqual(["ciclismo-100000"]);
+  });
+
+  it("natación: un km por escalón, del 1 al 10, y solo el que cruza (en UNA sesión)", () => {
+    expect(PARAMETROS_GRUPO_SOCIAL.hitos.natacion).toEqual([1000, 2000, 3000, 4000, 5000, 6000, 7000, 8000, 9000, 10000]);
+    const r = evaluar({ records: [{ deporte: "natacion", dia: "2026-06-01", metros: 3450 }] });
+    expect(r.map((x) => x.periodo)).toEqual(["natacion-1000", "natacion-2000", "natacion-3000"]);
+    const diez = evaluar({ records: [{ deporte: "natacion", dia: "2026-06-01", metros: 10000 }] });
+    expect(diez).toHaveLength(10);
+    expect(evaluar({ records: [{ deporte: "natacion", dia: "2026-06-01", metros: 999 }] })).toEqual([]);
+    // Dos nados de 1,5 km NO suman 3 km: cada récord es de una sesión.
+    const sueltos = evaluar({
+      records: [
+        { deporte: "natacion", dia: "2026-06-01", metros: 1500 },
+        { deporte: "natacion", dia: "2026-06-03", metros: 1500 },
+      ],
+    });
+    expect(sueltos.map((x) => x.periodo)).toEqual(["natacion-1000"]);
+  });
+
+  it("lo que se cruzó antes del lanzamiento no se reparte (sin histórico)", () => {
+    const r = evaluar(
+      { records: [{ deporte: "natacion", dia: "2026-10-20", metros: 6000 }] },
+      PARAMETROS_GRUPO_SOCIAL.inicioInsignias,
+      "2026-11-08",
+    );
+    expect(r).toEqual([]);
+    const despues = evaluar(
+      {
+        records: [
+          { deporte: "natacion", dia: "2026-10-20", metros: 2500 },
+          { deporte: "natacion", dia: "2026-11-05", metros: 4200 },
+        ],
+      },
+      PARAMETROS_GRUPO_SOCIAL.inicioInsignias,
+      "2026-11-08",
+    );
+    // Los km 1 y 2 ya estaban cruzados en octubre; 3 y 4 son nuevos.
+    expect(despues.map((x) => x.periodo)).toEqual(["natacion-3000", "natacion-4000"]);
   });
 
   it("no da lo que aún no ha pasado ni lo ya ganado", () => {
@@ -338,6 +388,78 @@ describe("primera distancia", () => {
       "2026-02-28",
     );
     expect(r).toEqual([]);
+  });
+});
+
+describe("desnivel en una salida", () => {
+  it("umbrales: carrera 500/1000/2000 y bici 500/1000/2000/3000", () => {
+    expect(PARAMETROS_GRUPO_SOCIAL.hitosDesnivel).toEqual({ carrera: [500, 1000, 2000, 8848], ciclismo: [500, 1000, 2000, 3000, 8848] });
+  });
+
+  it("da cada hito que cruza una sola salida, por deporte", () => {
+    const r = evaluar({
+      desniveles: [
+        { deporte: "ciclismo", dia: "2026-05-01", metros: 1250 },
+        { deporte: "carrera", dia: "2026-05-02", metros: 480 },
+      ],
+    });
+    expect(claves(r, "desnivel")).toEqual(["desnivel@ciclismo-500", "desnivel@ciclismo-1000"]);
+    expect(r[0]!.detalle).toEqual({ deporte: "ciclismo", metros: 500, dia: "2026-05-01" });
+  });
+
+  it("3000 m en bici llega a todos; 2000 m corriendo es el techo de la carrera", () => {
+    const r = evaluar({
+      desniveles: [
+        { deporte: "ciclismo", dia: "2026-05-01", metros: 3100 },
+        { deporte: "carrera", dia: "2026-05-02", metros: 2600 },
+      ],
+    });
+    expect(r.filter((x) => x.clave === "desnivel" && x.periodo.startsWith("ciclismo")).map((x) => x.periodo)).toEqual([
+      "ciclismo-500",
+      "ciclismo-1000",
+      "ciclismo-2000",
+      "ciclismo-3000",
+    ]);
+    expect(r.filter((x) => x.clave === "desnivel" && x.periodo.startsWith("carrera")).map((x) => x.periodo)).toEqual([
+      "carrera-500",
+      "carrera-1000",
+      "carrera-2000",
+    ]); // 2600 m: aún no llega al Everesting (8848)
+  });
+
+  it("sin datos de desnivel (base antigua) no hay nada, y lo ya ganado no se repite", () => {
+    expect(evaluar({})).toEqual([]);
+    const r = evaluar({
+      desniveles: [{ deporte: "carrera", dia: "2026-05-02", metros: 600 }],
+      ganadas: [{ clave: "desnivel", periodo: "carrera-500" }],
+    });
+    expect(r).toEqual([]);
+  });
+
+  it("no se otorga lo cruzado antes del lanzamiento", () => {
+    const r = evaluar(
+      { desniveles: [{ deporte: "ciclismo", dia: "2026-10-31", metros: 900 }] },
+      PARAMETROS_GRUPO_SOCIAL.inicioInsignias,
+      "2026-11-08",
+    );
+    expect(r).toEqual([]);
+  });
+
+  it("próximas: el siguiente hito de desnivel de cada deporte", () => {
+    const p = proximas({ ...vacio, desniveles: [{ deporte: "ciclismo", dia: "2026-01-01", metros: 1200 }] }, HOY);
+    expect(p.siguienteDesnivel.ciclismo).toEqual({ mejor: 1200, hito: 2000 });
+    expect(p.siguienteDesnivel.carrera).toEqual({ mejor: 0, hito: 500 });
+    const tope = proximas({ ...vacio, desniveles: [{ deporte: "carrera", dia: "2026-01-01", metros: 9000 }] }, HOY);
+    expect(tope.siguienteDesnivel.carrera).toBeNull();
+    // Everesting: 8848 m en una salida.
+    const ev = evaluar({ desniveles: [{ deporte: "ciclismo", dia: "2026-05-01", metros: 8900 }] });
+    expect(ev.map((x) => x.periodo)).toContain("ciclismo-8848");
+  });
+
+  it("títulos", () => {
+    expect(tituloDeInsignia("desnivel", "ciclismo-1000")).toBe("+1000 m de desnivel en bici");
+    expect(tituloDeInsignia("desnivel", "carrera-500")).toBe("+500 m de desnivel corriendo");
+    expect(tituloDeInsignia("desnivel", "rara")).toBe("Desnivel");
   });
 });
 
@@ -364,7 +486,7 @@ describe("próximas (la vitrina)", () => {
     expect(p.siguienteRacha).toBe(8);
     expect(p.aguaSeguidas).toBe(6);
     expect(p.siguienteHito.carrera).toEqual({ mejor: 12000, hito: 21100 });
-    expect(p.siguienteHito.natacion).toEqual({ mejor: 0, hito: 2000 });
+    expect(p.siguienteHito.natacion).toEqual({ mejor: 0, hito: 1000 });
   });
 
   it("la racha de la vitrina cuenta como el ranking: la semana en curso solo si ya está cumplida", () => {
@@ -395,7 +517,10 @@ describe("catálogo", () => {
   it("los títulos del feed", () => {
     expect(tituloDeInsignia("primera_distancia", "carrera-21100")).toBe("Primeros 21,1 km corriendo");
     expect(tituloDeInsignia("primera_distancia", "natacion-2000")).toBe("Primeros 2 km nadando");
+    expect(tituloDeInsignia("primera_distancia", "ciclismo-150000")).toBe("Primeros 150 km en bici");
+    // El 160 que alguien ya ganó antes del cambio sigue leyéndose (el título sale del periodo).
     expect(tituloDeInsignia("primera_distancia", "ciclismo-160000")).toBe("Primeros 160 km en bici");
+    expect(tituloDeInsignia("primera_distancia", "natacion-10000")).toBe("Primeros 10 km nadando");
     expect(tituloDeInsignia("racha_8", "2026-W45")).toBe("8 semanas seguidas");
     expect(tituloDeInsignia("primera_distancia", "rara")).toBe("Primera distancia");
   });

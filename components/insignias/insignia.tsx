@@ -4,7 +4,7 @@ import { useId, type ReactNode } from "react";
 
 import type { ClaveInsignia } from "@/lib/grupo-social/insignias";
 
-import { dorsalDe, FICHAS, nombreDeInsignia, type DetalleDeInsignia } from "./catalogo";
+import { desnivelDe, dorsalDe, emblemaDe, FICHAS, metalDeInsignia, nombreDeInsignia, type DetalleDeInsignia } from "./catalogo";
 import { ESCENAS, type NivelDeDetalle, type Pincel } from "./escenas";
 import { destello, FORMAS, r2, retranqueo } from "./formas";
 import { ESMALTES, esmalte, LUZ_DORADA, METALES, SOMBRA_DE_CONTACTO, type Metal } from "./materiales";
@@ -79,7 +79,7 @@ export function Insignia({
   const lod = NIVEL[tamano];
   const L = lod !== "s";
   const bloqueada = estado === "bloqueada";
-  const metal: Metal = bloqueada ? "mate" : ficha.metal;
+  const metal: Metal = bloqueada ? "mate" : metalDeInsignia(clave, detalle);
   const m = METALES[metal];
   const p01 = Math.max(0, Math.min(1, Number.isFinite(progreso) ? progreso : 0));
 
@@ -110,6 +110,10 @@ export function Insignia({
       luzOro: oro ? oro.luz : m.luz,
       cielo: url("cielo"),
       dorsal: dorsalDe(detalle),
+      desnivel: desnivelDe(detalle),
+      emblema: emblemaDe(detalle),
+      campo: ficha.campo,
+      caja: ficha.caja,
       letra: styles.letra,
     };
   };

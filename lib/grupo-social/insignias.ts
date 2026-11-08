@@ -1,4 +1,4 @@
-// ESPEJO de entrenos-online/lib/grupo-social/insignias.ts — idéntico (copiado de 05395f8f, 2-nov-2026). Un arreglo allí debe traerse aquí (y al revés).
+// ESPEJO de entrenos-online/lib/grupo-social/insignias.ts. Desde el 8-nov-2026 MANDA ESTA (Nexo): añade la insignia «desnivel» y los hitos nuevos; la copia de entrenos-online está desfasada y su cron (que es quien otorga) debe traerla.
 /**
  * LAS INSIGNIAS del grupo: dada la serie de un atleta (semanas y meses de SU
  * plan, sus récords de distancia y lo que ya ganó), decide qué insignias
@@ -21,6 +21,11 @@
  *    EMPEZÓ la racha («2026-W45»; el agua, con su múltiplo: «2026-W45+8») y
  *    un umbral ya ganado en esa misma racha no se repite aunque el cron solo
  *    vea las últimas 60 semanas.
+ *  - «Primera distancia» y «Desnivel» miran UNA sola actividad (su distancia
+ *    total o su desnivel positivo, de intervals.icu sin Strava): nada sabe
+ *    de continuidad dentro de ella (las paradas cuentan). Natación: 1 a 10
+ *    km; bici 100/150/200; desnivel carrera y bici. Un hito que se cruzó
+ *    ANTES de `inicioInsignias` no se otorga (sin histórico).
  *  - Lo que acaba antes de `inicioInsignias` no se otorga (el histórico no se
  *    reparte de golpe la primera noche).
  *
@@ -32,6 +37,14 @@
  */
 
 import { PARAMETROS_GRUPO_SOCIAL, type ParametrosGrupoSocial } from "@/lib/grupo-social/parametros";
+import {
+  CLAVES_DE_LOGRO,
+  evaluarLogros,
+  esTipoDeLogro,
+  tituloDeLogro,
+  type ClaveDeLogro,
+  type LogroDeBase,
+} from "@/lib/grupo-social/logros";
 import {
   claveSemana,
   domingoDe,
@@ -52,11 +65,18 @@ export const CLAVES_INSIGNIA = [
   "meta_del_grupo",
   "primera_distancia",
   "mes_record",
+  "desnivel",
+  // Logros (8-nov-2026; los decide `logros.ts`):
+  ...CLAVES_DE_LOGRO,
 ] as const;
 
 export type ClaveInsignia = (typeof CLAVES_INSIGNIA)[number];
 
 export type DeporteDeHito = "natacion" | "carrera" | "ciclismo";
+
+/** Los deportes en que se sube (los únicos con insignia de desnivel). */
+export type DeporteConDesnivel = "carrera" | "ciclismo";
+export const DEPORTES_CON_DESNIVEL: readonly DeporteConDesnivel[] = ["carrera", "ciclismo"];
 
 /** Una semana (lunes-domingo) de un atleta. */
 export interface SemanaDeAtleta {
@@ -95,6 +115,19 @@ export interface RecordDeDistancia {
   metros: number;
 }
 
+/**
+ * Un récord de desnivel positivo de UNA salida: la primera vez que superó lo
+ * que había subido antes en una sola actividad de ese deporte. `metros` es el
+ * desnivel positivo (no la distancia). La base lo manda en `records` con
+ * `deporte: "desnivel_carrera" | "desnivel_ciclismo"`.
+ */
+export interface RecordDeDesnivel {
+  deporte: DeporteConDesnivel;
+  /** Día local, «YYYY-MM-DD». */
+  dia: string;
+  metros: number;
+}
+
 export interface InsigniaYaGanada {
   clave: ClaveInsignia;
   periodo: string;
@@ -104,6 +137,10 @@ export interface EntradaInsignias {
   semanas: readonly SemanaDeAtleta[];
   meses: readonly MesDeAtleta[];
   records: readonly RecordDeDistancia[];
+  /** Récords de desnivel por salida; sin ellos (base antigua), no hay insignias de desnivel. */
+  desniveles?: readonly RecordDeDesnivel[];
+  /** Hechos de las insignias de logros (salida larga, brick, días seguidos…); ver `logros.ts`. */
+  logros?: readonly LogroDeBase[];
   ganadas: readonly InsigniaYaGanada[];
 }
 
@@ -321,6 +358,17 @@ export function evaluarInsignias(entrada: EntradaInsignias, opciones: OpcionesIn
     }
   }
 
+  // Desnivel: el primer récord que llega a cada hito, en una sola salida.
+  const desniveles = [...(entrada.desniveles ?? [])].sort((a, b) => a.dia.localeCompare(b.dia));
+  for (const deporte of DEPORTES_CON_DESNIVEL) {
+    for (const hito of p.hitosDesnivel[deporte]) {
+      const r = desniveles.find((x) => x.deporte === deporte && x.metros >= hito && x.dia <= hoy);
+      if (r) dar("desnivel", periodoDeDesnivel(deporte, hito), r.dia, { deporte, metros: hito, dia: r.dia });
+    }
+  }
+
+  evaluarLogros(entrada.logros ?? [], entrada.meses, hoy, dar as Parameters<typeof evaluarLogros>[3], p);
+
   return nuevas
     .sort((a, b) => a.orden.localeCompare(b.orden))
     .map(({ clave, periodo, detalle }) => ({ clave, periodo, detalle }));
@@ -336,6 +384,11 @@ export function periodoDeDistancia(deporte: DeporteDeHito, metros: number): stri
   return `${deporte}-${metros}`;
 }
 
+/** El periodo de una insignia de desnivel: «ciclismo-1000» (metros de desnivel positivo). */
+export function periodoDeDesnivel(deporte: DeporteConDesnivel, metros: number): string {
+  return `${deporte}-${metros}`;
+}
+
 /** Lo que falta para las próximas (la vitrina): racha, agua y el siguiente hito de cada deporte. */
 export function proximas(
   entrada: EntradaInsignias,
@@ -346,6 +399,7 @@ export function proximas(
   siguienteRacha: number | null;
   aguaSeguidas: number;
   siguienteHito: Record<DeporteDeHito, { mejor: number; hito: number } | null>;
+  siguienteDesnivel: Record<DeporteConDesnivel, { mejor: number; hito: number } | null>;
 } {
   const cerradas = [...entrada.semanas]
     .filter((s) => semanaCerrada(s.semana, hoy))
@@ -365,7 +419,13 @@ export function proximas(
     const hito = p.hitos[d].find((h) => h > mejor);
     siguienteHito[d] = hito === undefined ? null : { mejor, hito };
   }
-  return { racha, siguienteRacha: p.rachas.find((n) => n > racha) ?? null, aguaSeguidas: agua, siguienteHito };
+  const siguienteDesnivel = {} as Record<DeporteConDesnivel, { mejor: number; hito: number } | null>;
+  for (const d of DEPORTES_CON_DESNIVEL) {
+    const mejor = Math.max(0, ...(entrada.desniveles ?? []).filter((r) => r.deporte === d).map((r) => r.metros));
+    const hito = p.hitosDesnivel[d].find((h) => h > mejor);
+    siguienteDesnivel[d] = hito === undefined ? null : { mejor, hito };
+  }
+  return { racha, siguienteRacha: p.rachas.find((n) => n > racha) ?? null, aguaSeguidas: agua, siguienteHito, siguienteDesnivel };
 }
 
 // ---------------------------------------------------------------------------
@@ -405,8 +465,29 @@ export function catalogoDeInsignias(p: ParametrosGrupoSocial = PARAMETROS_GRUPO_
       nombre: "Meta del grupo",
       descripcion: "El grupo llegó a su meta de la semana y tú cumpliste la tuya.",
     },
-    primera_distancia: { nombre: "Primera distancia", descripcion: "Una distancia que no habías hecho nunca." },
+    primera_distancia: {
+      nombre: "Primera distancia",
+      descripcion: "Una distancia que no habías hecho nunca, en una sola sesión (la distancia total de la actividad).",
+    },
     mes_record: { nombre: "Mes récord", descripcion: "Tu mes con más horas de entreno." },
+    desnivel: {
+      nombre: "Desnivel",
+      descripcion: "Un desnivel positivo que no habías subido nunca en una sola salida, corriendo o en bici.",
+    },
+    salida_larga: { nombre: "Salida larga", descripcion: "Tiempo seguido en una sola actividad (parones incluidos), sin más límite que tu reloj." },
+    gran_fondo: {
+      nombre: "Gran fondo",
+      descripcion: `Una salida en bici de ${p.logros.granFondo.distanciaM / 1000} km con ${p.logros.granFondo.desnivelM} m de desnivel positivo, las dos a la vez.`,
+    },
+    brick: { nombre: "Brick", descripcion: "Bici y carrera el mismo día, al menos 30 minutos de cada una." },
+    triatleta: { nombre: "Semana de triatleta", descripcion: "Nado, bici y carrera en la misma semana." },
+    aniversario: { nombre: "Aniversario", descripcion: "Años desde que entrenas con tu entrenador." },
+    sesiones: { nombre: "Sesiones hechas", descripcion: "Sesiones de tu plan hechas, en total." },
+    horario: { nombre: "Alba y noche", descripcion: "Días entrenando antes de las 7:00 (alba) o a partir de las 21:00 (noche)." },
+    racha_dias: { nombre: "Días seguidos", descripcion: "Días consecutivos con alguna actividad. Descansar también forma parte del plan: no la busques a toda costa." },
+    animador: { nombre: "Animador", descripcion: "Aplausos y comentarios que has dado a tus compañeros del grupo." },
+    km_anio: { nombre: "Kilómetros del año", descripcion: "Kilómetros acumulados en el año natural, por deporte." },
+    desnivel_mes: { nombre: "Desnivel del mes", descripcion: "Desnivel positivo acumulado en un mes natural, corriendo o en bici." },
   };
 }
 
@@ -421,9 +502,11 @@ function km(metros: number): string {
   return Number.isInteger(k) ? String(k) : k.toLocaleString("es-ES", { maximumFractionDigits: 1 });
 }
 
+const NOMBRE_DEPORTE_DESNIVEL: Record<DeporteConDesnivel, string> = { carrera: "corriendo", ciclismo: "en bici" };
+
 /**
  * El título de una insignia ganada, para el feed y la vitrina:
- * «8 semanas seguidas», «Primeros 21,1 km corriendo», «Mes récord».
+ * «8 semanas seguidas», «Primeros 21,1 km corriendo», «+1000 m de desnivel en bici», «Mes récord».
  */
 export function tituloDeInsignia(clave: ClaveInsignia, periodo: string, p: ParametrosGrupoSocial = PARAMETROS_GRUPO_SOCIAL): string {
   if (clave === "primera_distancia") {
@@ -432,7 +515,46 @@ export function tituloDeInsignia(clave: ClaveInsignia, periodo: string, p: Param
     const m = Number(metros);
     if (NOMBRE_DEPORTE[d] && Number.isFinite(m)) return `Primeros ${km(m)} km ${NOMBRE_DEPORTE[d]}`;
   }
+  if ((CLAVES_DE_LOGRO as readonly string[]).includes(clave)) {
+    const t = tituloDeLogro(clave as ClaveDeLogro, periodo);
+    if (t) return t;
+  }
+  if (clave === "desnivel") {
+    const [deporte, metros] = periodo.split("-");
+    const d = deporte as DeporteConDesnivel;
+    const m = Number(metros);
+    if (NOMBRE_DEPORTE_DESNIVEL[d] && Number.isFinite(m) && m > 0) return `+${m} m de desnivel ${NOMBRE_DEPORTE_DESNIVEL[d]}`;
+  }
   return catalogoDeInsignias(p)[clave]?.nombre ?? "Insignia";
+}
+
+/**
+ * Los `records` que manda la base, separados: distancia por deporte (los tres
+ * de siempre), récords de desnivel por salida («desnivel_carrera» /
+ * «desnivel_ciclismo») y hechos de logros (`logros.ts`). Lo que no encaja se
+ * descarta. El ÚNICO sitio que lo traduce: lo usan la vitrina de Nexo y el cron.
+ */
+export function separarRecords(crudos: readonly unknown[]): {
+  records: RecordDeDistancia[];
+  desniveles: RecordDeDesnivel[];
+  logros: LogroDeBase[];
+} {
+  const out = { records: [] as RecordDeDistancia[], desniveles: [] as RecordDeDesnivel[], logros: [] as LogroDeBase[] };
+  const num = (x: unknown) => (Number.isFinite(Number(x)) ? Number(x) : 0);
+  for (const c of crudos) {
+    if (!c || typeof c !== "object") continue;
+    const r = c as Record<string, unknown>;
+    const tipo = typeof r.deporte === "string" ? r.deporte : "";
+    const dia = typeof r.dia === "string" && /^\d{4}-\d{2}-\d{2}$/.test(r.dia) ? r.dia : "";
+    if (!dia) continue;
+    if (tipo === "natacion" || tipo === "carrera" || tipo === "ciclismo") out.records.push({ deporte: tipo, dia, metros: num(r.metros) });
+    else if (tipo === "desnivel_carrera" || tipo === "desnivel_ciclismo") {
+      out.desniveles.push({ deporte: tipo === "desnivel_carrera" ? "carrera" : "ciclismo", dia, metros: num(r.metros) });
+    } else if (esTipoDeLogro(tipo)) {
+      out.logros.push({ tipo, dia, valor: num(r.metros), ...(r.extra == null ? {} : { extra: num(r.extra) }) });
+    }
+  }
+  return out;
 }
 
 /** ¿Es una clave del catálogo? (lo que devuelve la base se valida antes de pintarlo) */

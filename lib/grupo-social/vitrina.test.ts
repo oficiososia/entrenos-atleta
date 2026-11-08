@@ -44,6 +44,42 @@ describe("entradaDeEstadisticas (snake_case de la base → insignias.ts)", () =>
     expect(e.ganadas).toEqual([{ clave: "semana_cumplida", periodo: "2026-W44" }]);
   });
 
+  it("los récords de desnivel («desnivel_*») van aparte y no se confunden con distancia", () => {
+    const e = entradaDeEstadisticas(
+      [
+        {
+          athlete_id: "yo",
+          semanas: [],
+          meses: [],
+          records: [
+            { deporte: "ciclismo", dia: "2026-11-03", metros: 80000 },
+            { deporte: "desnivel_ciclismo", dia: "2026-11-03", metros: 1200 },
+            { deporte: "desnivel_carrera", dia: "2026-11-04", metros: 640 },
+            { deporte: "desnivel_natacion", dia: "2026-11-04", metros: 90 },
+          ],
+          ganadas: [],
+        },
+      ],
+      "yo",
+    );
+    expect(e.records).toEqual([{ deporte: "ciclismo", dia: "2026-11-03", metros: 80000 }]);
+    expect(e.desniveles).toEqual([
+      { deporte: "ciclismo", dia: "2026-11-03", metros: 1200 },
+      { deporte: "carrera", dia: "2026-11-04", metros: 640 },
+    ]);
+  });
+
+  it("la vitrina enseña el desnivel conseguido y el siguiente", () => {
+    const entrada = entradaDeEstadisticas(
+      [{ athlete_id: "yo", semanas: [], meses: [], records: [{ deporte: "desnivel_ciclismo", dia: "2026-11-05", metros: 1200 }], ganadas: [] }],
+      "yo",
+    );
+    const v = vitrinaDe([], entrada, "2026-11-08");
+    expect(v.enCamino.map((x) => x.titulo)).toEqual(["+500 m de desnivel en bici", "+1000 m de desnivel en bici"]);
+    const prox = v.proximas.find((x) => x.clave === "desnivel" && x.periodo === "ciclismo-2000");
+    expect(prox?.progreso).toBe("Tu mejor: 1200 de 2000 m");
+  });
+
   it("descarta lo que no tiene forma (jsonb manda lo que sea)", () => {
     const e = entradaDeEstadisticas(
       [
@@ -57,11 +93,11 @@ describe("entradaDeEstadisticas (snake_case de la base → insignias.ts)", () =>
       ],
       "yo",
     );
-    expect(e).toEqual({ semanas: [], meses: [], records: [], ganadas: [] });
+    expect(e).toEqual({ semanas: [], meses: [], records: [], desniveles: [], logros: [], ganadas: [] });
   });
 
   it("sin filas, entrada vacía", () => {
-    expect(entradaDeEstadisticas([], "yo")).toEqual({ semanas: [], meses: [], records: [], ganadas: [] });
+    expect(entradaDeEstadisticas([], "yo")).toEqual({ semanas: [], meses: [], records: [], desniveles: [], logros: [], ganadas: [] });
   });
 
   it("con varias fichas y ninguna la del grupo, entrada vacía (no coge la de otro grupo)", () => {
@@ -69,7 +105,7 @@ describe("entradaDeEstadisticas (snake_case de la base → insignias.ts)", () =>
       [{ athlete_id: "otra", semanas: [semana("2026-10-26", 9, 9)], meses: [], records: [], ganadas: [] }],
       "yo",
     );
-    expect(e).toEqual({ semanas: [], meses: [], records: [], ganadas: [] });
+    expect(e).toEqual({ semanas: [], meses: [], records: [], desniveles: [], logros: [], ganadas: [] });
   });
 });
 
@@ -154,7 +190,7 @@ describe("vitrinaDe", () => {
     expect(porTitulo["4 semanas seguidas"]!.fraccion).toBeCloseTo(0.5);
     expect(porTitulo["Agua constante"]!.progreso).toMatch(/^2 de 4 semanas/);
     expect(porTitulo["Primeros 21,1 km corriendo"]!.progreso).toBe("Tu mejor: 12 de 21,1 km");
-    expect(porTitulo["Primeros 2 km nadando"]!.progreso).toBe("Aún sin 2 km");
+    expect(porTitulo["Primeros 1 km nadando"]!.progreso).toBe("Aún sin 1 km");
   });
 });
 

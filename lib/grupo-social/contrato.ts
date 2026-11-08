@@ -193,7 +193,8 @@ export interface MesJson {
 }
 
 export interface RecordJson {
-  deporte: "natacion" | "carrera" | "ciclismo";
+  /** `desnivel_*`: récord de desnivel positivo de una salida (metros = D+), no de distancia. */
+  deporte: "natacion" | "carrera" | "ciclismo" | "desnivel_carrera" | "desnivel_ciclismo";
   dia: string;
   metros: number;
 }

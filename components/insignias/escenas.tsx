@@ -3,8 +3,9 @@ import type { ReactNode } from "react";
 import { pathDeIcono } from "@/components/ui/icon";
 import type { ClaveInsignia, DeporteDeHito } from "@/lib/grupo-social/insignias";
 
-import type { Dorsal } from "./catalogo";
+import type { DesnivelImpreso, Dorsal, Emblema } from "./catalogo";
 import { destello, estrella, polar, r2 } from "./formas";
+import type { Caja } from "./formas";
 import type { Esmalte } from "./materiales";
 
 /**
@@ -43,6 +44,13 @@ export interface Pincel {
   /** El degradado del cielo de «La vuelta». */
   cielo: string;
   dorsal: Dorsal;
+  /** Deporte y metros de D+ de la insignia de desnivel. */
+  desnivel: DesnivelImpreso;
+  /** Cifra, rótulo y adorno de los logros (escena genérica «emblema»). */
+  emblema: Emblema;
+  /** El esmalte del campo y su caja (para colocar el emblema y escoger la tinta). */
+  campo: Esmalte;
+  caja: Caja;
   /** Clase de la letra en relieve (la familia de Nexo). */
   letra: string;
 }
@@ -922,6 +930,162 @@ function imperdible(x: number, y: number, dir: 1 | -1, p: Pincel): ReactNode {
   );
 }
 
+
+// ---------------------------------------------------------------------------
+// DESNIVEL: la cumbre al anochecer en el color de su deporte (verde carrera,
+// naranja bici), casquete de nieve y los metros de D+ debajo. El metal sube
+// con el hito (cobre 500 · plata 1000 · oro 2000+): ver `metalDeInsignia`.
+// ---------------------------------------------------------------------------
+
+const desnivel: Escena = {
+  arte: (p) => {
+    const L = p.L;
+    const { deporte, metros } = p.desnivel;
+    const sw = L ? 1.1 : 2;
+    const texto = metros ? `+${metros}` : "";
+    const ancho = texto ? anchoDeCifra(texto.replace("+", "")) + 0.6 : 1;
+    const mes = p.desnivel.mes;
+    const size = texto ? Math.min(L ? (mes ? 20 : 23) : 28, 48 / ancho) : 0;
+    const monte = p.c(deporte ?? "coach");
+    return (
+      <>
+        {L
+          ? [
+              [38, 30, 1.8],
+              [84, 28, 1.5],
+              [90, 50, 1.2],
+              [30, 46, 1.2],
+            ].map(([x, y, r]) => <path key={x} d={destello(x!, y!, r!)} style={relleno(p.cara)} />)
+          : null}
+        <path d="M14 70L33 50L44 61L52 54V74H14Z" strokeWidth={sw} strokeLinejoin="round" style={{ fill: p.c("ladera"), stroke: p.filete }} />
+        <path d="M70 74L88 52L106 70V74Z" strokeWidth={sw} strokeLinejoin="round" style={{ fill: p.c("ladera"), stroke: p.filete }} />
+        <path d="M26 74L60 30L94 74Z" strokeWidth={sw} strokeLinejoin="round" style={{ fill: monte, stroke: p.filete }} />
+        <path d="M60 30L94 74H72L66 58L70 46Z" style={relleno(p.c("sombra"), 0.45)} />
+        <path
+          d={L ? "M60 30L69 41.7C66 40.4 64.4 41.4 62.4 43C60.6 41.2 58.6 41.2 56.8 43C55 41.4 53 40.6 51 41.7Z" : "M60 30L71 44.5C67 43 64.5 44 62 46C60 44 58 44 56 46C53.5 44 51 43 49 44.5Z"}
+          strokeWidth={L ? 0.9 : 1.8}
+          strokeLinejoin="round"
+          style={{ fill: p.c("papel"), stroke: p.filete }}
+        />
+        <path d="M14 74H106" strokeWidth={L ? 0.9 : 1.6} style={trazo(p.filete, 0.9)} />
+        {texto ? (
+          <text
+            x={60}
+            y={L ? (mes ? 91 : 94) : 96}
+            textAnchor="middle"
+            fontSize={r2(size)}
+            fontWeight={900}
+            letterSpacing={-0.5}
+            className={p.letra}
+            style={relleno(p.c("papel"))}
+          >
+            {texto}
+            {L && !mes ? (
+              <tspan fontSize={9} fontWeight={800} dx={1.2} letterSpacing={0.4}>
+                M
+              </tspan>
+            ) : null}
+          </text>
+        ) : null}
+        {p.desnivel.mes && L ? (
+          <text x={60} y={98} textAnchor="middle" fontSize={5} fontWeight={800} letterSpacing={0.8} className={p.letra} style={relleno(p.c("arena"))}>
+            M AL MES
+          </text>
+        ) : null}
+        {p.XL && deporte && !p.desnivel.mes ? (
+          <text x={60} y={84} textAnchor="middle" fontSize={5.4} fontWeight={800} letterSpacing={0.9} className={p.letra} style={relleno(p.c("arena"))}>
+            {deporte === "ciclismo" ? "D+ EN BICI" : "D+ CORRIENDO"}
+          </text>
+        ) : null}
+      </>
+    );
+  },
+};
+
+// ---------------------------------------------------------------------------
+// EMBLEMA: la escena de los logros (salida larga, gran fondo, brick, triatleta,
+// aniversario, sesiones, alba/noche, días seguidos, animador, km del año). Un
+// adorno arriba (la pastilla del deporte con su icono, el sol o la luna, o una
+// estrella de latón), la cifra grande y el rótulo debajo. Todo relativo a la
+// caja de la silueta. El metal sube con el escalón (`metalDeInsignia`).
+// ---------------------------------------------------------------------------
+
+const emblema: Escena = {
+  arte: (p) => {
+    const L = p.L;
+    const { numero, rotulo, deporte, icono } = p.emblema;
+    const { x, y, w, h } = p.caja;
+    const cx = x + w / 2;
+    const tinta = p.campo === "noche" ? p.c("papel") : p.c("noche");
+    const yOrn = y + h * 0.27;
+    const yNum = y + h * 0.69;
+    const yRot = y + h * (h >= 88 ? 0.81 : 0.84);
+    const anchoMax = w * 0.62;
+    const size = numero ? Math.min(L ? 26 : 32, h * 0.34, anchoMax / (anchoDeCifra(numero.replace(".", ",")) + 0.2)) : 0;
+    const orn = deporte ? (
+      <>
+        <circle cx={cx} cy={yOrn} r={L ? 9 : 11} style={relleno(p.c(deporte))} />
+        {L ? (
+          <g transform={`translate(${r2(cx - 7)} ${r2(yOrn - 7)}) scale(.58)`}>
+            <path d={pathDeIcono(deporte)} fill="none" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" style={trazo(p.c("noche"))} />
+          </g>
+        ) : null}
+      </>
+    ) : icono === "sol" ? (
+      <>
+        <circle cx={cx} cy={yOrn} r={L ? 4.6 : 6} style={relleno(p.c("laton"))} />
+        {L
+          ? Array.from({ length: 8 }, (_, i) => {
+              const [x1, y1] = polar(cx, yOrn, 7, i * 45);
+              const [x2, y2] = polar(cx, yOrn, 10, i * 45);
+              return <path key={i} d={`M${r2(x1)} ${r2(y1)}L${r2(x2)} ${r2(y2)}`} strokeWidth={1.6} strokeLinecap="round" style={trazo(p.c("laton"))} />;
+            })
+          : null}
+      </>
+    ) : icono === "luna" ? (
+      <path
+        d={`M${r2(cx + 3)} ${r2(yOrn - 8)}A8.4 8.4 0 1 0 ${r2(cx + 8)} ${r2(yOrn + 4)}A6.6 6.6 0 0 1 ${r2(cx + 3)} ${r2(yOrn - 8)}Z`}
+        style={relleno(p.c("laton"))}
+      />
+    ) : h < 62 ? null : (
+      <path d={estrella(cx, yOrn, L ? 8 : 10)} strokeWidth={L ? 0.8 : 1.4} strokeLinejoin="round" style={{ fill: p.c("laton"), stroke: p.filete }} />
+    );
+    return (
+      <>
+        {orn}
+        {numero ? (
+          <text
+            x={cx}
+            y={r2(yNum)}
+            textAnchor="middle"
+            fontSize={r2(size)}
+            fontWeight={900}
+            letterSpacing={-0.6}
+            className={p.letra}
+            style={relleno(tinta)}
+          >
+            {numero}
+          </text>
+        ) : null}
+        {rotulo && L ? (
+          <text
+            x={cx}
+            y={r2(yRot)}
+            textAnchor="middle"
+            fontSize={r2(Math.min(6.6, (w * (h >= 88 ? 0.5 : 0.7)) / (rotulo.length * 0.78)))}
+            fontWeight={800}
+            letterSpacing={0.8}
+            className={p.letra}
+            style={relleno(tinta, 0.85)}
+          >
+            {rotulo}
+          </text>
+        ) : null}
+      </>
+    );
+  },
+};
+
 export const ESCENAS: Record<ClaveInsignia, Escena> = {
   semana_cumplida: semana,
   racha_4: racha(1),
@@ -934,4 +1098,16 @@ export const ESCENAS: Record<ClaveInsignia, Escena> = {
   meta_del_grupo: meta,
   primera_distancia: dorsal,
   mes_record: record,
+  desnivel,
+  salida_larga: emblema,
+  gran_fondo: emblema,
+  brick: emblema,
+  triatleta: emblema,
+  aniversario: emblema,
+  sesiones: emblema,
+  horario: emblema,
+  racha_dias: emblema,
+  animador: emblema,
+  km_anio: emblema,
+  desnivel_mes: desnivel,
 };

@@ -17,14 +17,18 @@ import type { FilaEstadisticas, FilaInsignia } from "@/lib/grupo-social/contrato
 import {
   esClaveInsignia,
   evaluarInsignias,
+  DEPORTES_CON_DESNIVEL,
+  periodoDeDesnivel,
   periodoDeDistancia,
   proximas,
+  separarRecords,
   tituloDeInsignia,
   catalogoDeInsignias,
   type ClaveInsignia,
   type DeporteDeHito,
   type EntradaInsignias,
 } from "@/lib/grupo-social/insignias";
+import { proximosLogros } from "@/lib/grupo-social/logros";
 import { PARAMETROS_GRUPO_SOCIAL, type ParametrosGrupoSocial } from "@/lib/grupo-social/parametros";
 
 const num = (x: unknown): number => {
@@ -57,7 +61,7 @@ export function entradaDeEstadisticas(
 ): EntradaInsignias {
   const filas = lista(crudas) as Partial<Record<keyof FilaEstadisticas, unknown>>[];
   const f = filas.find((x) => x.athlete_id === athleteId);
-  if (!f) return { semanas: [], meses: [], records: [], ganadas: [] };
+  if (!f) return { semanas: [], meses: [], records: [], desniveles: [], logros: [], ganadas: [] };
   return {
     semanas: lista(f.semanas)
       .filter((s) => /^\d{4}-\d{2}-\d{2}$/.test(texto(s.semana)))
@@ -78,9 +82,8 @@ export function entradaDeEstadisticas(
         planificadas: num(m.planificadas),
         hechas: num(m.hechas),
       })),
-    records: lista(f.records)
-      .filter((r) => (DEPORTES_HITO as readonly string[]).includes(texto(r.deporte)))
-      .map((r) => ({ deporte: texto(r.deporte) as DeporteDeHito, dia: texto(r.dia), metros: num(r.metros) })),
+    // Distancia, desnivel por salida y logros viajan juntos en `records` (ver `separarRecords`).
+    ...separarRecords(Array.isArray(f.records) ? f.records : []),
     ganadas: lista(f.ganadas)
       .filter((g) => esClaveInsignia(g.clave))
       .map((g) => ({ clave: g.clave as ClaveInsignia, periodo: texto(g.periodo) })),
@@ -211,6 +214,21 @@ export function vitrinaDe(
       progreso: h.mejor > 0 ? `Tu mejor: ${km(h.mejor)} de ${km(h.hito)} km` : `Aún sin ${km(h.hito)} km`,
       fraccion: Math.min(1, h.mejor / h.hito),
     });
+  }
+  for (const d of DEPORTES_CON_DESNIVEL) {
+    const h = pr.siguienteDesnivel[d];
+    if (!h) continue;
+    const periodo = periodoDeDesnivel(d, h.hito);
+    prox.push({
+      clave: "desnivel",
+      periodo,
+      titulo: tituloDeInsignia("desnivel", periodo, p),
+      progreso: h.mejor > 0 ? `Tu mejor: ${Math.round(h.mejor)} de ${h.hito} m` : `Aún sin ${h.hito} m en una salida`,
+      fraccion: Math.min(1, h.mejor / h.hito),
+    });
+  }
+  for (const l of proximosLogros(entrada.logros ?? [], entrada.meses, hoy, p)) {
+    prox.push({ clave: l.clave, periodo: l.periodo, titulo: l.titulo, progreso: l.progreso, fraccion: l.fraccion });
   }
   return { ganadas, enCamino, proximas: prox };
 }
