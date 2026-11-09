@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { ENTRA } from "@/lib/ui/entrada-en-pantalla";
 import { LECTURA, useLecturaQueSeVa } from "@/components/ui/chart-readout";
 import { useEntraEnPantalla } from "@/components/ui/entra-en-pantalla";
+import { letraEnUnidades, useAnchoReal } from "@/components/ui/use-letra-de-grafica";
 import { formatDuration } from "@/lib/actividades/format";
 import type { DisciplineCode } from "@/lib/workouts/stringify";
 import {
@@ -109,7 +110,12 @@ const TOOLTIP_EXTRA: SeriesSpec[] = [
  * el valor máx/mín (números tabulares, ancho fijo por dígito), así que
  * `PADDING_L` puede bajar a lo que esos números necesitan.
  */
-const FONT_AXIS = 13;
+/* El tamaño en unidades ya no es una constante: `useLetraDeGrafica` lo despeja
+ * del ancho real para que salga a 12 px (QA 9-nov, X-02). Entre 13 (a 720 px o
+ * más, su ancho nativo) y 22 (a 420 px, el `min-w` del móvil: 22 × 420/720 ≈
+ * 12,8 px). */
+const LETRA_MIN = 13;
+const LETRA_MAX = 22;
 
 function safeRound(n: number): string {
   // Evita "-0" cuando el valor está muy cerca de cero.
@@ -251,6 +257,8 @@ export function StreamsChart({
   pie?: ReactNode;
 }) {
   const svgRef = useRef<SVGSVGElement | null>(null);
+  const anchoReal = useAnchoReal(svgRef);
+  const fontAxis = letraEnUnidades({ px: 12, anchoViewBox: 720, anchoReal, min: LETRA_MIN, max: LETRA_MAX });
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
   const [tooltipPos, setTooltipPos] = useState<{ left: number; top: number } | null>(null);
@@ -286,13 +294,15 @@ export function StreamsChart({
   // "3500"/"1500" ocupan 32,45 unidades a tamaño 13 negrita; con
   // PADDING_L=44 el hueco disponible (PADDING_L-4=40) deja margen de sobra,
   // incluso para el caso límite de 5 caracteres ("-1234" = 37,88).
-  const PADDING_L = 44;
+  // 60 (antes 44): «3500» en negrita a 22 unidades ocupa ≈55.
+  const PADDING_L = 60;
   const PADDING_R = 16;
   const PADDING_T = 8;
   const PADDING_B = 4;
   // Sube de 18 a 22 para dejar sitio a la etiqueta de tiempo, que pasa de 9 a
   // 13 unidades de viewBox (descendentes incluidas).
-  const TIME_AXIS_H = 22;
+  // 30 (antes 22): la etiqueta de tiempo llega a 22 unidades.
+  const TIME_AXIS_H = 30;
   const width = 720;
 
   const layout = useMemo(() => {
@@ -711,9 +721,9 @@ export function StreamsChart({
                     leyenda de arriba, no aquí — ver comentario de PADDING_L. */}
                 <text
                   x={PADDING_L - 4}
-                  y={PADDING_T + 10}
+                  y={PADDING_T + fontAxis * 0.75}
                   textAnchor="end"
-                  fontSize={FONT_AXIS}
+                  fontSize={fontAxis}
                   fill={p.spec.color}
                   fontWeight="600"
                 >
@@ -723,7 +733,7 @@ export function StreamsChart({
                   x={PADDING_L - 4}
                   y={PANEL_H - PADDING_B - 2}
                   textAnchor="end"
-                  fontSize={FONT_AXIS}
+                  fontSize={fontAxis}
                   fill="var(--color-fg-subtle)"
                 >
                   {safeRound(p.min)}
@@ -771,9 +781,9 @@ export function StreamsChart({
                   />
                   <text
                     x={xAt(t)}
-                    y={17}
+                    y={fontAxis + 4}
                     textAnchor="middle"
-                    fontSize={FONT_AXIS}
+                    fontSize={fontAxis}
                     fill="var(--color-fg-subtle)"
                   >
                     {formatDuration(t)}

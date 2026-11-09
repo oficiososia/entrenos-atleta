@@ -683,7 +683,9 @@ a.panelFila:hover {
   stroke-width: 1.5;
 }
 .brujulaLetra {
-  font-size: 0.75rem;
+  /* 12 px REALES: la brújula pinta un viewBox de 64 en 56 px (× 0,875), así
+   * que la letra va a 64/56 de 0,75rem (QA 9-nov, X-02: salía a 10,5 px). */
+  font-size: calc(0.75rem * 64 / 56);
   font-weight: 700;
   fill: var(--tinta-2);
   text-anchor: middle;

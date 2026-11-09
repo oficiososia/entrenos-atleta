@@ -6,6 +6,7 @@ import { Activity } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ENTRA } from "@/lib/ui/entrada-en-pantalla";
 import { EmptyState } from "@/components/ui/empty-state";
+import { EtiquetaDeGrafica, pct } from "@/components/ui/etiqueta-de-grafica";
 import { EntradaDeGrafica } from "@/components/ui/entra-en-pantalla";
 import type { MmpPoint } from "@/lib/actividades/mmp";
 
@@ -199,9 +200,12 @@ export function MmpCurveChart({
         </p>
       )}
 
+      {/* Los ejes van en HTML encima (`EtiquetaDeGrafica`): con 10 unidades de
+          un viewBox de 720 salían a 4,5 px en el móvil (QA 9-nov, X-02). */}
+      <div className="relative">
       <svg
         viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-        className="w-full"
+        className="block w-full"
         role="img"
         aria-label="Curva de potencia media máxima sostenida"
       >
@@ -219,15 +223,6 @@ export function MmpCurveChart({
                 strokeWidth="0.5"
                 strokeDasharray="2 3"
               />
-              <text
-                x={PAD_LEFT - 6}
-                y={y + 3}
-                textAnchor="end"
-                fontSize="10"
-                fill="var(--color-fg-subtle)"
-              >
-                {w}W
-              </text>
             </g>
           );
         })}
@@ -254,15 +249,6 @@ export function MmpCurveChart({
                 stroke="var(--color-border)"
                 strokeWidth="1"
               />
-              <text
-                x={x}
-                y={HEIGHT - PAD_BOTTOM + 16}
-                textAnchor="middle"
-                fontSize="10"
-                fill="var(--color-fg-subtle)"
-              >
-                {t.label}
-              </text>
             </g>
           );
         })}
@@ -326,6 +312,19 @@ export function MmpCurveChart({
             );
           })}
       </svg>
+      <div aria-hidden className="pointer-events-none absolute inset-0">
+        {yTicks.map((w, i) => (
+          <EtiquetaDeGrafica key={`yl-${i}`} left={pct(PAD_LEFT + 4, WIDTH)} top={pct(yOf(w) - 2, HEIGHT)} horizontal="inicio" vertical="encima">
+            {w} W
+          </EtiquetaDeGrafica>
+        ))}
+        {TICK_LABELS.filter((t) => t.s >= minDuration && t.s <= maxDuration).map((t) => (
+          <EtiquetaDeGrafica key={`xl-${t.s}`} left={pct(xOf(t.s), WIDTH)} top={pct(HEIGHT - PAD_BOTTOM + 6, HEIGHT)} vertical="debajo">
+            {t.label}
+          </EtiquetaDeGrafica>
+        ))}
+      </div>
+      </div>
 
       <div className="flex items-center gap-4 text-[0.75rem] text-[color:var(--color-fg-muted)]">
         <span className="flex items-center gap-1.5">

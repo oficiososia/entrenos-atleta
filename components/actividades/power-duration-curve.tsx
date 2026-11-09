@@ -110,6 +110,8 @@ const FONT_AXIS_TARGET_PX = 12;
  * `ResizeObserver`). En la práctica no se alcanza — es una defensa, no un
  * valor que se vaya a ver en pantalla. */
 const FONT_AXIS_MIN = 8;
+/** Techo en el móvil: 12 px reales hasta en una caja de 300 px (12 × 560 / 300 = 22,4). */
+const FONT_AXIS_MAX_MOVIL = 23;
 
 /**
  * `containerWidthPx` llega de un `ResizeObserver` sobre la caja (`null`
@@ -121,9 +123,13 @@ function fontAxisFor(
   containerWidthPx: number | null,
   isDesktopViewport: boolean,
 ): number {
-  if (!isDesktopViewport || !containerWidthPx) return FONT_AXIS_MOBILE;
+  if (!containerWidthPx) return FONT_AXIS_MOBILE;
   const scaled = (FONT_AXIS_TARGET_PX * WIDTH) / containerWidthPx;
-  return Math.min(FONT_AXIS_MOBILE, Math.max(FONT_AXIS_MIN, scaled));
+  // QA 9-nov (X-02): en el móvil las 18 unidades fijas salían a ~10,5 px. Ahora
+  // también allí se apunta a 12 px reales (≈20,6 unidades a 326 px; `PAD_LEFT`
+  // = 68 sigue alojando «1000 W»). En escritorio, como antes, con techo de 18.
+  const techo = isDesktopViewport ? FONT_AXIS_MOBILE : FONT_AXIS_MAX_MOVIL;
+  return Math.min(techo, Math.max(FONT_AXIS_MIN, scaled));
 }
 
 const TICK_LABELS: Array<{ s: number; label: string }> = [

@@ -6,6 +6,8 @@ import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { ENTRA } from "@/lib/ui/entrada-en-pantalla";
 import { CifraAnimada } from "@/components/ui/cifra-animada";
+import { EtiquetaDeGrafica, pct } from "@/components/ui/etiqueta-de-grafica";
+import { useAnchoReal } from "@/components/ui/use-letra-de-grafica";
 import { LECTURA, useLecturaQueSeVa } from "@/components/ui/chart-readout";
 import { useEntraEnPantalla } from "@/components/ui/entra-en-pantalla";
 import type { PmcPoint } from "@/lib/actividades/metrics";
@@ -14,15 +16,15 @@ import { periodoDelDia, type PeriodoDeLesion } from "@/lib/lesiones/para-el-atle
 import styles from "./actividades.module.css";
 
 /**
- * Tamaño del texto de ejes y leyenda, en UNIDADES DE viewBox.
+ * EL TEXTO DE LA GRÁFICA VA EN HTML (QA 9-nov, X-02: «leyenda ≈7 px»).
  *
- * Aquí el SVG lleva `preserveAspectRatio="none"` y una altura en px igual a
- * la altura del viewBox, así que la escala vertical es exactamente 1: 9
- * unidades eran 9 px de alto. Lo que sí se deforma es el ANCHO (720 unidades
- * en ~326 px de móvil ⇒ los glifos salen al 45% de su anchura). Subir a 12
- * recupera altura; la compresión horizontal es estructural (ver informe).
+ * El SVG lleva `preserveAspectRatio="none"` y una altura en px igual a la del
+ * viewBox: la escala vertical es 1, pero el ANCHO se comprime (720 unidades en
+ * ~326 px de móvil ⇒ glifos al 45 %). Ningún tamaño en unidades lo arregla, así
+ * que los ejes van en una capa HTML encima (`EtiquetaDeGrafica`: x en % del
+ * viewBox, y en px, que aquí coinciden con las unidades) y la leyenda, debajo
+ * del dibujo, fuera del SVG. Letra `--fs-1` (12 px, en rem).
  */
-const FONT_AXIS = 12;
 
 /**
  * Fecha "YYYY-MM-DD" → etiqueta corta en es-ES. Parseo en UTC (no
@@ -120,6 +122,10 @@ export function PmcChart({
   const histN = points.length;
   const futN = forecast?.length ?? 0;
   const all: PmcPoint[] = futN > 0 ? [...points, ...forecast!] : points;
+  // La caja de la gráfica (puntero, tooltip) y su ancho real, que decide cuántas
+  // fechas caben en el eje sin pisarse (ver `MIN_TICK_GAP`).
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const anchoReal = useAnchoReal(containerRef);
 
   // Geometría: usamos un viewBox fijo y dejamos que el SVG escale.
   const W = 720;
@@ -217,7 +223,10 @@ export function PmcChart({
    * de otra, ilegibles ya con la letra a 9. Al subir a 12 se solapan del todo,
    * así que se reduce la CANTIDAD de marcas en vez de encoger el texto.
    */
-  const MIN_TICK_GAP = 44;
+  // Las etiquetas ya van en HTML a 12 px REALES (ver arriba): el hueco mínimo
+  // entre dos es de 48 px de pantalla, pasado a unidades del viewBox con el
+  // ancho medido (sin medir, el de un móvil de 390: ~340 px).
+  const MIN_TICK_GAP = (48 * W) / (anchoReal ?? 340);
   const xTicks = (() => {
     const candidates = all
       .map((p, i) => ({ i, p }))
@@ -261,7 +270,6 @@ export function PmcChart({
   // de `last`) para que nunca explote con `points=[]`.
   // -----------------------------------------------------------------------
   const svgRef = useRef<SVGSVGElement | null>(null);
-  const containerRef = useRef<HTMLDivElement | null>(null);
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
   const [pinnedIndex, setPinnedIndex] = useState<number | null>(null);
   const [tooltipPos, setTooltipPos] = useState<TooltipPos | null>(null);
@@ -452,16 +460,6 @@ export function PmcChart({
                 strokeOpacity={v === 0 ? 0.35 : 0.1}
                 strokeDasharray={v === 0 ? undefined : "2 3"}
               />
-              <text
-                x={padL - 6}
-                y={yLoadFor(v) + 4}
-                fontSize={FONT_AXIS}
-                textAnchor="end"
-                fill="currentColor"
-                opacity={0.55}
-              >
-                {v}
-              </text>
             </g>
           ))}
 
@@ -477,16 +475,6 @@ export function PmcChart({
               strokeOpacity={0.25}
               strokeDasharray="2 4"
             />
-            <text
-              x={W - padR + 4}
-              y={tsbZero + 4}
-              fontSize={FONT_AXIS}
-              textAnchor="start"
-              fill="currentColor"
-              opacity={0.55}
-            >
-              TSB 0
-            </text>
           </>
         )}
 
@@ -602,70 +590,7 @@ export function PmcChart({
               strokeOpacity={0.45}
               strokeDasharray="2 2"
             />
-            {variant === "full" && (
-              <text
-                x={todayX + 4}
-                y={padT + 10}
-                fontSize={FONT_AXIS}
-                fill="currentColor"
-                opacity={0.6}
-              >
-                hoy
-              </text>
-            )}
           </>
-        )}
-
-        {/* Eje X */}
-        {variant === "full" &&
-          xTicks.map(({ i, p }) => (
-            <text
-              key={`xt-${p.date}`}
-              x={xFor(i)}
-              y={H - padB + 14}
-              fontSize={FONT_AXIS}
-              textAnchor="middle"
-              fill="currentColor"
-              opacity={0.55}
-            >
-              {p.date.slice(5)}
-            </text>
-          ))}
-
-        {/* Leyenda */}
-        {variant === "full" && (
-          <g transform={`translate(${W - padR - 200}, ${padT + 4})`}>
-            <rect width={200} height={20} fill="var(--color-surface)" opacity={0.7} rx={4} />
-            <g
-              transform="translate(8, 13)"
-              fontSize={FONT_AXIS}
-              fill="currentColor"
-            >
-              <line x1={0} x2={14} y1={-4} y2={-4} stroke="var(--color-brand)" strokeWidth={2} />
-              <text x={18} y={0}>CTL</text>
-              <line
-                x1={50}
-                x2={64}
-                y1={-4}
-                y2={-4}
-                stroke="var(--color-danger)"
-                strokeWidth={1.5}
-                strokeDasharray="3 2"
-              />
-              <text x={68} y={0}>ATL</text>
-              <rect x={102} y={-8} width={10} height={8} fill="currentColor" opacity={0.22} />
-              <text x={116} y={0}>TSS</text>
-              <rect
-                x={144}
-                y={-8}
-                width={10}
-                height={8}
-                fill="var(--color-success)"
-                opacity={0.4}
-              />
-              <text x={158} y={0}>TSB</text>
-            </g>
-          </g>
         )}
 
         {/* Guía vertical del día activo (tap/hover/teclado). */}
@@ -740,6 +665,62 @@ export function PmcChart({
           }}
         />
       </svg>
+
+      {/* Ejes en HTML, encima del dibujo y del mismo alto (ver arriba). La
+          carga, a la izquierda y apoyada SOBRE su línea (dentro del área: el
+          margen izquierdo del viewBox son 16 px en el móvil); «TSB 0», a la
+          derecha; las fechas, bajo el eje. */}
+      {variant === "full" && (
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0" style={{ height: H }}>
+          {yTickValues.map((v) => (
+            <EtiquetaDeGrafica key={`yl-${v}`} left={pct(padL + 4, W)} top={`${yLoadFor(v) - 2}px`} horizontal="inicio" vertical="encima">
+              {v}
+            </EtiquetaDeGrafica>
+          ))}
+          <EtiquetaDeGrafica left="100%" top={`${tsbZero - 2}px`} horizontal="fin" vertical="encima">
+            TSB 0
+          </EtiquetaDeGrafica>
+          {futN > 0 && (
+            <EtiquetaDeGrafica left={pct(todayX + 4, W)} top={`${padT + 2}px`} horizontal="inicio" vertical="debajo">
+              hoy
+            </EtiquetaDeGrafica>
+          )}
+          {xTicks.map(({ i, p }, k) => (
+            <EtiquetaDeGrafica
+              key={`xt-${p.date}`}
+              left={pct(xFor(i), W)}
+              top={`${H - padB + 6}px`}
+              // Los de los extremos, hacia dentro: centrados se saldrían.
+              horizontal={k === 0 ? "inicio" : k === xTicks.length - 1 ? "fin" : "centro"}
+              vertical="debajo"
+            >
+              {p.date.slice(5)}
+            </EtiquetaDeGrafica>
+          ))}
+        </div>
+      )}
+
+      {/* Leyenda, en HTML y fuera del SVG. */}
+      {variant === "full" && (
+        <ul aria-hidden className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[length:var(--fs-1)] text-[color:var(--color-fg-muted)]">
+          <li className="flex items-center gap-1.5">
+            <span className="h-0.5 w-3.5 rounded-full bg-[color:var(--color-brand)]" />
+            CTL
+          </li>
+          <li className="flex items-center gap-1.5">
+            <span className="w-3.5 border-t-[1.5px] border-dashed border-[color:var(--color-danger)]" />
+            ATL
+          </li>
+          <li className="flex items-center gap-1.5">
+            <span className="h-2 w-2.5 bg-current opacity-25" />
+            TSS
+          </li>
+          <li className="flex items-center gap-1.5">
+            <span className="h-2 w-2.5 bg-[color:var(--color-success)] opacity-40" />
+            TSB
+          </li>
+        </ul>
+      )}
 
       {/* Tooltip HTML — visual únicamente (aria-hidden): el anuncio a lector
           de pantalla ya lo hace `aria-valuetext` del control de arriba. */}
