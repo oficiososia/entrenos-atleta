@@ -39,6 +39,8 @@ const ACTUALIZADA = "1 de noviembre de 2026";
 
 export default function TerminosPage() {
   return (
+    // La región principal (axe, QA 9-nov X-07: «/privacidad sin <main>»).
+    <main id="contenido">
     <Page className="my-2">
       <Prose className="mx-auto">
         <div className="flex flex-col gap-6">
@@ -262,5 +264,6 @@ export default function TerminosPage() {
         </div>
       </Prose>
     </Page>
+    </main>
   );
 }

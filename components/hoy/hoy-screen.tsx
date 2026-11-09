@@ -417,7 +417,6 @@ function FocusBlock({
 }) {
   const hasFeedback =
     hero.rpe != null || hero.feeling != null || !!hero.feedback;
-  const hoyIso = view.days.find((d) => d.isToday)?.iso ?? null;
   // Una sesión sin título propio se titula como su disciplina («Natación»):
   // entonces el rótulo de arriba diría lo mismo que el título, y se queda solo
   // el icono en su color.
@@ -501,11 +500,10 @@ function FocusBlock({
               ))}
             </p>
           )}
-          {/* De dónde salen las cifras de lo hecho (QA 9-nov): el reloj o, si no
-              hay datos, el plan («Sin datos del reloj» arriba ya lo dice). */}
-          {hero.done && !hero.sinDatosDelReloj && hero.cifras.length > 0 && (
-            <p className={styles.fuenteDeLoHecho}>Según tu reloj</p>
-          )}
+          {/* De dónde salen las cifras de lo hecho (QA 9-nov): el reloj, o el
+              reloj sin cifras; marcada sin actividad, «Sin datos del reloj»
+              arriba ya lo dice (`fuenteDeLoHecho`). */}
+          {hero.done && hero.fuente && <p className={styles.fuenteDeLoHecho}>{hero.fuente}</p>}
 
           {/* El perfil de zonas sale de la MISMA estructura que el resto de
               pantallas (`flattenStructure`); ver `perfil-de-zonas.ts`. Sus

@@ -11,6 +11,7 @@ import type { VistaCompletaDelTiempo } from "@/lib/meteo/vista-del-tiempo";
 import { cn } from "@/lib/utils";
 import { VOLVER } from "@/components/layout/transiciones";
 import { Icon } from "@/components/ui/icon";
+import { AyudaDeTermino } from "@/components/ayuda/ayuda-de-termino";
 
 import { TiempoSinCargar } from "./aviso-del-tiempo";
 import { CieloDeFondo, TARJETA } from "./cielo";
@@ -216,6 +217,8 @@ export function VistaDelTiempo({
                           <span className="sr-only">: </span>
                           {s.mejor.detalle}
                         </span>
+                        {/* Qué es «mejor de X a Y» y de dónde sale (glosario). */}
+                        <AyudaDeTermino termino="mejor-hora" className="-mr-3 align-middle" />
                       </p>
                       {s.consejo && <p className={styles.sesionConsejo}>{s.consejo}</p>}
                     </div>

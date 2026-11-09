@@ -25,9 +25,10 @@ import { EntrenoPorBloquesVista } from "@/components/entreno-por-bloques";
 import { EntradaEscalonada } from "@/components/layout/entrada-escalonada";
 import { cn } from "@/lib/utils";
 import { tituloConTipo } from "@/lib/workouts/tipo-de-entreno";
-import { cifrasDeLaAsignacion, type CifraDeSesion } from "@/lib/workouts/cifras-de-la-sesion";
+import { cifrasDeLaAsignacion, fuenteDeLaAsignacion, type CifraDeSesion } from "@/lib/workouts/cifras-de-la-sesion";
 import { updateAssignmentStatus } from "@/app/(app)/actions";
 import { AssignmentActionForm } from "@/components/agenda/assignment-action-form";
+import { BotonDelAcordeon, CuerpoDelAcordeon } from "@/components/agenda/acordeon-del-dia";
 import { DeslizarLaSesion } from "@/components/agenda/deslizar-la-sesion";
 import { EnviarAlReloj } from "@/components/intervals-icu/enviar-al-reloj";
 import { SinDatosDelReloj } from "@/components/agenda/sin-datos-del-reloj";
@@ -196,6 +197,8 @@ export function AssignmentCard({
 }) {
   const expectedMeta = a.discipline_code ? DISCIPLINE_META[a.discipline_code] : null;
   const primary = a.actividades_emparejadas[0]?.activity ?? null;
+  // «Según tu reloj» · «De tu reloj, sin cifras» (`fuenteDeLoHecho`).
+  const fuente = fuenteDeLaAsignacion(a);
   const estado = chipDeEstado(a.status, a.compliance);
 
   const discipline = a.discipline_code;
@@ -217,7 +220,7 @@ export function AssignmentCard({
   return (
     // La misma sesión que su tarjeta en «Hoy» (`components/hoy/hoy-screen.tsx`).
     <Compartido nombre={`sesion-${a.id}`}>
-      <SesionConEstado id={a.id} status={a.status} esHoy={esHoy} pendientesDelDia={pendientesDelDia}>
+      <SesionConEstado id={a.id} status={a.status} esHoy={esHoy} pendientesDelDia={pendientesDelDia} titulo={a.title}>
         <DeslizarLaSesion>
           <article aria-labelledby={idTitulo} style={{ "--filas": filas } as CSSProperties}>
             {/* Las tarjetas entran una detrás de otra al abrir el día. */}
@@ -251,15 +254,20 @@ export function AssignmentCard({
               {a.sin_datos_del_reloj && <SinDatosDelReloj conIntervals={conIntervals} className="mt-1" />}
 
               <Cifras cifras={cifrasDeLaAsignacion(a)} />
-              {primary && !a.sin_datos_del_reloj && (
-                <p className="mt-1 text-[length:var(--fs-2)] text-[color:var(--color-fg-muted)]">Según tu reloj</p>
+              {fuente && (
+                <p className="mt-1 text-[length:var(--fs-2)] text-[color:var(--color-fg-muted)]">{fuente}</p>
               )}
 
               {a.structure && <PerfilDeZonas structure={a.structure} className={styles.perfil} />}
 
               {primary && <ActualLink match={primary} expectedDiscipline={discipline} />}
+
+              {/* Con varias sesiones en el día, una desplegada a la vez (QA 9-nov,
+                  X-09): `acordeon-del-dia.tsx`. Con una, no sale. */}
+              <BotonDelAcordeon id={a.id} titulo={a.title} />
             </section>
 
+            <CuerpoDelAcordeon id={a.id}>
             {/* 2 · Lo que le dijo su entrenador de esta sesión. */}
             <NotaDelEntrenadorVista nota={nota} />
 
@@ -310,12 +318,12 @@ export function AssignmentCard({
                 <input type="hidden" name="id" value={a.id} />
                 {/* Saltar algo ya hecho (u omitido) no tiene sentido: para eso está «Reabrir». */}
                 {a.status === "planned" && (
-                  <BotonDeEstado valor="skipped" icono={<SkipForward className="size-3.5" aria-hidden />} variante="outline">
+                  <BotonDeEstado valor="skipped" icono={<SkipForward className="size-3.5" aria-hidden />} variante="outline" contexto={a.title}>
                     Saltar
                   </BotonDeEstado>
                 )}
                 {a.status !== "planned" && (
-                  <BotonDeEstado valor="planned" icono={<RotateCcw className="size-3.5" aria-hidden />} variante="ghost">
+                  <BotonDeEstado valor="planned" icono={<RotateCcw className="size-3.5" aria-hidden />} variante="ghost" contexto={a.title}>
                     Reabrir
                   </BotonDeEstado>
                 )}
@@ -324,6 +332,7 @@ export function AssignmentCard({
                 <EnviarAlReloj desde={a.scheduled_date} ariaLabel={`Enviar «${a.title}» al reloj`} />
               )}
             </div>
+            </CuerpoDelAcordeon>
             </EntradaEscalonada>
           </article>
         </DeslizarLaSesion>

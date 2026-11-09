@@ -110,13 +110,51 @@ export function cifrasDeLaSesion(s: SesionParaCifras): CifraDeSesion[] {
   return out;
 }
 
+/* ───────────────────────────────────────────────  De dónde salen (QA 9-nov) */
+
+/**
+ * De dónde salen las cifras de lo HECHO, dicho en una línea bajo las cifras
+ * («según plan / según reloj», QA 9-nov, el escéptico). UN sitio para el texto:
+ * lo pintan «Hoy» (`components/hoy/hoy-screen.tsx`), la tarjeta del día
+ * (`components/assignment-card.tsx`) y las fichas de Actividades
+ * (`components/actividades/activity-card.tsx`). «Sin datos del reloj» (marcada
+ * hecha sin actividad) tiene su propia marca: `SinDatosDelReloj`.
+ */
+export const SEGUN_TU_RELOJ = "Según tu reloj";
+/** Llegó la actividad del reloj pero sin tiempo, distancia ni pulso. */
+export const RELOJ_SIN_CIFRAS = "De tu reloj, sin cifras";
+/** Solo existe en TrainingPeaks (historial de antes del plan). */
+export const SEGUN_TRAININGPEAKS = "Según TrainingPeaks";
+
+/**
+ * La línea de procedencia de una sesión hecha, o `null` si no toca (no está
+ * hecha con actividad: pendiente, o marcada sin datos del reloj).
+ */
+export function fuenteDeLoHecho(hecha: SesionParaCifras["hecha"]): string | null {
+  if (!hecha) return null;
+  const conCifras = (hecha.tiempoS ?? 0) > 0 || (hecha.distanciaM ?? 0) > 0 || (hecha.pulsoMedio ?? 0) > 0;
+  return conCifras ? SEGUN_TU_RELOJ : RELOJ_SIN_CIFRAS;
+}
+
+/** Lo hecho de una asignación: la PRIMERA actividad con la que casó. */
+function hechaDe(a: AthleteAssignment): SesionParaCifras["hecha"] {
+  const hecha = a.actividades_emparejadas[0]?.activity ?? null;
+  return hecha
+    ? { tiempoS: hecha.moving_time_s, distanciaM: hecha.distance_m, pulsoMedio: hecha.average_heartrate }
+    : null;
+}
+
+/** `fuenteDeLoHecho` de una asignación tal cual llega. */
+export function fuenteDeLaAsignacion(a: AthleteAssignment): string | null {
+  return fuenteDeLoHecho(hechaDe(a));
+}
+
 /**
  * Las cifras de una asignación tal cual llega (`fetchMyAssignments`), con la
  * PRIMERA actividad con la que casó como lo hecho. Es la puerta que usan las
  * dos pantallas: así las dos parten exactamente de lo mismo.
  */
 export function cifrasDeLaAsignacion(a: AthleteAssignment): CifraDeSesion[] {
-  const hecha = a.actividades_emparejadas[0]?.activity ?? null;
   return cifrasDeLaSesion({
     disciplina: a.discipline_code,
     plan: {
@@ -126,8 +164,6 @@ export function cifrasDeLaAsignacion(a: AthleteAssignment): CifraDeSesion[] {
     },
     ejercicios: a.strength.length,
     sinDatosDelReloj: a.sin_datos_del_reloj,
-    hecha: hecha
-      ? { tiempoS: hecha.moving_time_s, distanciaM: hecha.distance_m, pulsoMedio: hecha.average_heartrate }
-      : null,
+    hecha: hechaDe(a),
   });
 }

@@ -151,6 +151,8 @@ export default function PrivacidadPage() {
      * es un móvil que se pueda comparar contra su línea base. Un MARGEN no
      * compite con nada: 8 + 24 = 32, y a 390px la captura no se mueve un píxel.
      */
+    // La región principal (axe, QA 9-nov X-07: «/privacidad sin <main>»).
+    <main id="contenido">
     <Page className="my-2">
       <Prose className="mx-auto">
         {/* El `flex flex-col gap-6` es de esta columna de texto y no de
@@ -734,6 +736,7 @@ export default function PrivacidadPage() {
         </div>
       </Prose>
     </Page>
+    </main>
   );
 }
 

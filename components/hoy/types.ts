@@ -74,6 +74,8 @@ export interface HeroView {
   feedback: string | null;
   /** La marcaste hecha y no llegó ninguna actividad (`sin_datos_del_reloj`). */
   sinDatosDelReloj: boolean;
+  /** «Según tu reloj» · «De tu reloj, sin cifras», o `null` (`fuenteDeLoHecho`). */
+  fuente: string | null;
 }
 
 export interface HoyView {

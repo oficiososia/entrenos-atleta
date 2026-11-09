@@ -13,7 +13,7 @@ import type { AthleteAssignment } from "@/lib/athlete/queries";
 import type { CurrentMicrocycleTarget } from "@/lib/athlete/microcycle";
 import type { GoalEvent } from "@/lib/athlete/goal-events";
 import { disciplineColor } from "@/lib/design/tokens";
-import { cifrasDeLaAsignacion } from "@/lib/workouts/cifras-de-la-sesion";
+import { cifrasDeLaAsignacion, fuenteDeLaAsignacion } from "@/lib/workouts/cifras-de-la-sesion";
 import { DISCIPLINE_META } from "@/lib/actividades/discipline";
 
 import { ritmoObjetivoDeSesion } from "./ajuste-calor";
@@ -173,6 +173,7 @@ export function buildHoyView({
         feeling: heroA.athlete_feeling,
         feedback: heroA.athlete_feedback,
         sinDatosDelReloj: heroA.sin_datos_del_reloj,
+        fuente: fuenteDeLaAsignacion(heroA),
       }
     : null;
 

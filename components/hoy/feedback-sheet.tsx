@@ -224,6 +224,8 @@ export function FeedbackSheet({
         )}
         <button type="submit" className={`pulsable boton-oro ${styles.sheetSave}`} disabled={pending} aria-busy={pending || undefined}>
           {pending ? "Guardando…" : "Guardar"}
+          {/* En el día van varias en la misma pantalla: el lector oye de cuál (QA 9-nov, X-09). */}
+          {enLinea && target.title && <span className="sr-only">: {target.title}</span>}
         </button>
       </div>
     </form>

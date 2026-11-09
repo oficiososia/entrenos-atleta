@@ -6,6 +6,7 @@ import {
   CLAVE_TUTORIAL_VISTO,
   marcarTutorialVisto,
   reiniciarTutorialParaTests,
+  rutaAbreElTutorial,
   rutaAdmiteTutorial,
   suscribirTutorial,
   tutorialAbierto,
@@ -76,5 +77,16 @@ describe("abierto", () => {
     quitar();
     abrirTutorial();
     expect(f).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("rutaAbreElTutorial (QA 9-nov, MAS-10: no secuestra los enlaces profundos)", () => {
+  it("sale solo en «Hoy»", () => {
+    expect(rutaAbreElTutorial("/")).toBe(true);
+  });
+  it("por un enlace profundo, espera", () => {
+    for (const r of ["/coach", "/ajustes", "/calendario", "/calendario/dia/2026-11-03", "/actividades/i123"]) {
+      expect(rutaAbreElTutorial(r)).toBe(false);
+    }
   });
 });

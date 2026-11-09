@@ -33,12 +33,16 @@
     gap: 16px;
   }
 
-  .sesion > * {
+  /* Las piezas van dentro del cuerpo del acordeón (`acordeon-del-dia.tsx`,
+   * `display: contents`): siguen siendo piezas de esta rejilla. */
+  .sesion > *,
+  .sesion > [data-cuerpo-de-sesion] > * {
     grid-column: 1;
   }
 
   /* Tantas filas como piezas tiene la columna izquierda (`--filas`, lo
    * cuenta `assignment-card.tsx`): con más, sus huecos vacíos sumarían aire. */
+  .sesion > [data-cuerpo-de-sesion] > .pasos,
   .sesion > .pasos {
     grid-column: 2;
     grid-row: 1 / span var(--filas, 3);

@@ -226,8 +226,12 @@
   /* 11 px: el suelo de la rampa, que el handoff solo permite en pestañas y
    * ejes de gráfica. */
   /* En rem (sigue el texto grande) con tope por ancho de pantalla: cinco
-   * etiquetas en una barra de 320 no caben a 2× (QA 9-nov, X-01). */
-  font-size: min(var(--fs-1), 4.4vw);
+   * etiquetas en una barra de 320 no caben a 2× (QA 9-nov, X-01). El tope
+   * sale de la etiqueta más larga: «Calendario» mide ≈5,2 em en negrita y
+   * cada pestaña es 1/5 del ancho (20vw), así que 3,7vw la deja dentro con
+   * margen a cualquier ancho; con el texto normal (12 px) no cambia nada a
+   * partir de 325 px. */
+  font-size: min(var(--fs-1), 3.7vw);
   font-weight: 500;
   /* fg-muted y no fg-subtle (2-nov, Amanecer): a 11 px la etiqueta inactiva
    * daba 3,95:1 sobre la barra translúcida; muted pasa AA. */
@@ -601,4 +605,35 @@
   .headerRow {
     display: none;
   }
+}
+
+/* ─────────────────────────────────────────────  «Saltar al contenido» */
+/* Fuera de la vista hasta que recibe el foco del teclado; entonces, arriba a la
+ * izquierda, por encima de todo (las hojas van a 80). */
+.saltar {
+  position: absolute;
+  top: calc(var(--safe-top, 0px) + 8px);
+  left: 8px;
+  z-index: 90;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: var(--color-fg);
+  color: var(--color-bg);
+  font-size: var(--fs-4);
+  font-weight: 700;
+  text-decoration: none;
+  translate: 0 -200%;
+}
+
+.saltar:focus-visible,
+.saltar:focus {
+  translate: 0 0;
+}
+
+/* El anillo de foco de las pestañas, POR DENTRO: la barra está en el borde de
+ * `.shell` (`overflow: hidden`) y el anillo de fuera (`outline-offset: 2px`,
+ * globals.css) se cortaba por abajo y por los lados (QA 9-nov, foco visible). */
+.tab:focus-visible {
+  outline-offset: -3px;
+  border-radius: 12px;
 }

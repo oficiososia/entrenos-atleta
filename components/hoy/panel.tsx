@@ -60,7 +60,12 @@ export function TuForma({ lectura }: { lectura: { estado: "ok"; forma: FormaConT
   if (lectura.estado === "ok" && !lectura.forma) return null;
   return (
     <section aria-labelledby="hoy-forma" className={cn("vidrio", styles.tarjeta)}>
-      <CabezaDeSeccion id="hoy-forma" titulo="Tu forma" enlace={{ href: "/actividades", texto: "Ver la carga" }} />
+      <CabezaDeSeccion
+        id="hoy-forma"
+        titulo="Tu forma"
+        ayuda="forma"
+        enlace={{ href: "/actividades", texto: "Ver la carga" }}
+      />
       {lectura.estado === "error" ? (
         <p role="alert" className={styles.panelFallo}>
           No se ha podido leer tu carga.

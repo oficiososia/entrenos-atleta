@@ -203,6 +203,10 @@
  */
 .sectionHead {
   display: flex;
+  /* Con el texto del sistema grande (200 % a 320 px) el enlace baja a otra
+   * línea en vez de comerse el título (QA 9-nov). */
+  flex-wrap: wrap;
+  row-gap: 0;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
@@ -211,14 +215,17 @@
 }
 
 .sectionTitle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  min-width: 0;
   margin: 0;
-  overflow: hidden;
   font-size: var(--fs-2);
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  /* Parte en líneas, no se recorta: «ES…» no se lee (QA 9-nov, 200 %). */
+  overflow-wrap: break-word;
   color: var(--color-fg-muted);
 }
 
@@ -1032,7 +1039,9 @@
 /** La rejilla bajo la sesión: dos columnas en el móvil, las que quepan después. */
 .accesos {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* Dos columnas en el móvil; con el texto del sistema grande (la columna
+   * mínima va en rem), una: así las etiquetas se leen enteras (QA 9-nov). */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
   gap: 8px;
 }
 
@@ -1070,11 +1079,10 @@
 }
 
 .accesoEtiqueta {
-  overflow: hidden;
   font-size: var(--fs-4);
   font-weight: 700;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  /* Parte en dos líneas antes que cortarse con «…» (QA 9-nov, 200 %). */
+  overflow-wrap: break-word;
 }
 
 /* El dato, en dos líneas como mucho: un tercer renglón descuadraría la rejilla. */

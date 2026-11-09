@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useState, type CSSProperties, type ReactNode } from "react";
+import { Fragment, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 
 import {
   TRAZO_ICONO,
@@ -111,6 +111,17 @@ const ANCLA_PESTANAS: CSSProperties = { viewTransitionName: "barra-pestanas" };
 const ANCLA_LATERAL: CSSProperties = { viewTransitionName: "barra-lateral" };
 const ANCLA_ARRIBA: CSSProperties = { viewTransitionName: "franja-superior" };
 
+/** El destino de «Saltar al contenido»: el primer titular del `<main>`, enfocable sin entrar en el orden del tabulador. */
+function saltarAlContenido(e: MouseEvent<HTMLAnchorElement>) {
+  const main = document.getElementById("contenido");
+  const destino = main?.querySelector<HTMLElement>("h1, h2") ?? (main?.firstElementChild as HTMLElement | null);
+  if (!destino) return;
+  e.preventDefault();
+  if (!destino.hasAttribute("tabindex")) destino.setAttribute("tabindex", "-1");
+  destino.focus();
+  destino.scrollIntoView({ block: "start" });
+}
+
 export function AppShell({
   tabs,
   activeTab,
@@ -135,6 +146,13 @@ export function AppShell({
 
   return (
     <div className={cn(styles.shell, className)} data-capa-de-hojas>
+      {/* «Saltar al contenido» (QA 9-nov, teclado): la PRIMERA parada del
+          tabulador, invisible hasta que recibe el foco. Lleva al `<main>`; como
+          este es `display: contents` (no admite foco), enfoca su primer titular
+          o, si no hay, su primer hijo. */}
+      <a href="#contenido" className={styles.saltar} onClick={saltarAlContenido}>
+        Saltar al contenido
+      </a>
       {/* Primera en el DOM porque a partir de 1024px es la primera columna de
           la fila, y porque en un lector de pantalla la navegación del sitio se
           anuncia antes que el contenido de la página. Por debajo de 1024px el

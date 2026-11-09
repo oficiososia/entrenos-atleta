@@ -52,7 +52,10 @@ const columnas = (n: number) => ({ gridTemplateColumns: `repeat(${n}, minmax(0, 
 const opcion = (activa: boolean) =>
   cn(
     // `relative`: por encima de la pastilla, que va posicionada.
-    "relative inline-flex h-11 items-center justify-center truncate rounded-full px-2 text-[length:var(--fs-4-5)] font-semibold pulsable",
+    // Letra con tope por ancho (QA 9-nov, texto del sistema al 200 % a 320 px: las
+    // etiquetas se salían de su columna) y el texto en su propio `truncate`: en un
+    // flex el recorte con puntos solo funciona en un hijo.
+    "relative inline-flex h-11 min-w-0 items-center justify-center rounded-full px-2 text-[length:min(var(--fs-4-5),4.2vw)] font-semibold pulsable",
     activa
       ? "text-[color:var(--color-brand-fg)]"
       : "text-[color:var(--color-fg-muted)] hover:text-[color:var(--color-fg)]",
@@ -114,7 +117,7 @@ export function SelectorSegmentado<T extends string>({
           onClick={() => onCambio(o.id)}
           className={opcion(valor === o.id)}
         >
-          {o.etiqueta}
+          <span className="min-w-0 truncate">{o.etiqueta}</span>
         </button>
       ))}
     </div>
@@ -155,7 +158,7 @@ export function SelectorSegmentadoDeEnlaces<T extends string | number>({
           onNavigate={() => setPulsado({ desde: valor, id: o.id })}
           className={opcion(elegido === o.id)}
         >
-          {o.etiqueta}
+          <span className="min-w-0 truncate">{o.etiqueta}</span>
         </Link>
       ))}
     </nav>

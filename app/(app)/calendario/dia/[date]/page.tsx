@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { CalendarX2 } from "lucide-react";
 
 import { fetchMyAssignments } from "@/lib/athlete/queries";
+import { AcordeonDelDia } from "@/components/agenda/acordeon-del-dia";
 import { AssignmentCard } from "@/components/assignment-card";
 import { leerIntegraciones } from "@/lib/integraciones/leer";
 import { sinNingunaConexion } from "@/lib/integraciones/pasos";
@@ -167,6 +168,10 @@ export default async function DayPage({
                 <section className="flex flex-col gap-8">
                   {/* El título del día ya lo dice: el rótulo, solo para el lector de pantalla. */}
                   <h2 className="sr-only">Entrenos del día</h2>
+                  <AcordeonDelDia
+                    ids={dayAssignments.map((a) => a.id)}
+                    inicial={(dayAssignments.find((a) => a.status === "planned") ?? dayAssignments[0])?.id ?? null}
+                  >
                   {dayAssignments.map((a) => (
                     <AssignmentCard
                       key={a.id}
@@ -185,6 +190,7 @@ export default async function DayPage({
                       rangosDeZona={rangosDeZona}
                     />
                   ))}
+                  </AcordeonDelDia>
                 </section>
               )}
 

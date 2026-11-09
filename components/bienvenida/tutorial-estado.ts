@@ -37,6 +37,17 @@ export function rutaAdmiteTutorial(pathname: string): boolean {
   return !RUTAS_SIN_TUTORIAL.some((r) => pathname === r || pathname.startsWith(`${r}/`));
 }
 
+/**
+ * Dónde SALE SOLO la primera vez: en «Hoy» y en ninguna otra (QA 9-nov,
+ * MAS-10). Quien entra por un enlace profundo (un aviso a un hilo del chat,
+ * `/ajustes`, un día del calendario) llega a lo que buscaba; el tutorial
+ * espera a su siguiente visita a «Hoy». Desde Ajustes («Ver el tutorial») se
+ * abre en cualquier ruta que lo admita.
+ */
+export function rutaAbreElTutorial(pathname: string): boolean {
+  return pathname === "/";
+}
+
 /* ─────────────────────────────────────────────────────────  Visto o no */
 
 let vistoEnMemoria = false;

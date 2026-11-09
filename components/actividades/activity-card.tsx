@@ -22,6 +22,7 @@ import { PairModal } from "@/components/actividades/pair-modal";
 import { esIdIntervals } from "@/lib/actividades/fusion";
 import { tipoSiAporta } from "@/lib/actividades/tipo-si-aporta";
 import type { Fuente } from "@/lib/actividades/reglas";
+import { RELOJ_SIN_CIFRAS, SEGUN_TRAININGPEAKS, SEGUN_TU_RELOJ } from "@/lib/workouts/cifras-de-la-sesion";
 
 import s from "./pantalla.module.css";
 
@@ -154,6 +155,8 @@ export function ActivityCard({
   // así que no se ofrece el botón: solo las de intervals.icu.
   const sePuedeEmparejar = esIdIntervals(activity.id);
 
+  // Solo en TrainingPeaks (`tp-…`): historial importado, no del reloj.
+  const esDeTrainingPeaks = !esIdIntervals(activity.id) && activity.id.startsWith("tp-");
   const tipo = tipoSiAporta(activity.sport_type, activity.name);
   const hora = activity.sin_hora
     ? null
@@ -233,7 +236,13 @@ export function ActivityCard({
           </CifrasClave>
         )}
 
-        {/* De dónde llega ya no se repite en cada tarjeta: lo dice el detalle. */}
+        {/* De dónde salen las cifras, en una línea (QA 9-nov, «según plan /
+            según reloj»): el MISMO texto que Hoy y el día
+            (`lib/workouts/cifras-de-la-sesion.ts`). Las plataformas concretas
+            las dice el detalle. */}
+        <p className="text-[length:var(--fs-2)] text-[color:var(--color-fg-muted)]">
+          {esDeTrainingPeaks ? SEGUN_TRAININGPEAKS : cifras.length > 0 ? SEGUN_TU_RELOJ : RELOJ_SIN_CIFRAS}
+        </p>
         {sePuedeEmparejar && (
           <footer
             className="flex items-center justify-end gap-2"

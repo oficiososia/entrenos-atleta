@@ -43,7 +43,7 @@ import { RECORRIDO, selectorDe } from "./recorrido";
 import {
   abrirTutorial,
   cerrarTutorial,
-  rutaAdmiteTutorial,
+  rutaAbreElTutorial,
   suscribirTutorial,
   tutorialAbierto,
   tutorialVisto,
@@ -111,12 +111,15 @@ export function Tutorial() {
   const p = RECORRIDO[paso];
   const ultimo = paso === TOTAL - 1;
 
-  // La primera vez, al entrar. Solo al montar el shell: navegar entre
-  // pestañas no lo vuelve a comprobar.
+  // La primera vez, en «Hoy» (`rutaAbreElTutorial`): si se entra por un enlace
+  // profundo, espera a la siguiente visita a «Hoy» sin secuestrar el destino
+  // (QA 9-nov, MAS-10). Una vez por carga: cerrarlo lo da por visto.
+  const ofrecido = useRef(false);
   useEffect(() => {
-    if (rutaAdmiteTutorial(pathname) && !tutorialVisto()) abrirTutorial();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    if (ofrecido.current || !rutaAbreElTutorial(pathname) || tutorialVisto()) return;
+    ofrecido.current = true;
+    abrirTutorial();
+  }, [pathname]);
 
   // El estado manda sobre el `<dialog>`. Abrir es empezar por el principio.
   useEffect(() => {

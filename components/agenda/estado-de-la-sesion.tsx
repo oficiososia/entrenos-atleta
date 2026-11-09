@@ -5,6 +5,7 @@ import {
   startTransition,
   useContext,
   useEffect,
+  useMemo,
   useOptimistic,
   useState,
   type ReactNode,
@@ -70,6 +71,12 @@ interface Recien {
 
 export interface EstadoDeLaSesion {
   id: string;
+  /**
+   * El título de la sesión, solo para el lector de pantalla: con varias
+   * sesiones en el día, cada «Hecho según el plan» dice de cuál es (QA 9-nov,
+   * X-09). Lo pone `SesionConEstado`.
+   */
+  titulo?: string;
   /** El estado que dice el servidor. */
   base: AssignmentStatus;
   /** El que se pinta: el optimista mientras hay una escritura en vuelo. */
@@ -238,6 +245,7 @@ function BotonDelHecho({
       <span className={styles.texto} data-oculto={conCheck || undefined}>
         <Icon name="hecho" className={iconoClassName} aria-hidden strokeWidth={2.25} />
         {textoDelHecho(sesion.presentacion)}
+        {sesion.titulo && <span className="sr-only">: {sesion.titulo}</span>}
       </span>
       {conCheck && (
         <span className={styles.capaCheck}>
@@ -318,9 +326,12 @@ export function BotonDeEstado({
   variante,
   className,
   iconoClassName = "size-3.5",
+  contexto,
   children,
 }: {
   valor: "skipped" | "planned";
+  /** El título de la sesión, solo para el lector: «Saltar: Rodaje» (QA 9-nov, X-09). */
+  contexto?: string;
   icono: ReactNode;
   variante?: "outline" | "ghost";
   className?: string;
@@ -343,6 +354,7 @@ export function BotonDeEstado({
     >
       {mio ? <Loader2 className={cn(iconoClassName, "animate-spin")} aria-hidden /> : icono}
       {children}
+      {contexto && <span className="sr-only">: {contexto}</span>}
     </button>
   );
 }
@@ -360,16 +372,20 @@ export function SesionConEstado({
   status,
   esHoy,
   pendientesDelDia,
+  titulo,
   children,
 }: {
   id: string;
   status: AssignmentStatus;
   esHoy: boolean;
   pendientesDelDia: number;
+  /** Para el nombre accesible de sus botones (ver `EstadoDeLaSesion.titulo`). */
+  titulo?: string;
   children: ReactNode;
 }) {
   const sesion = useEstadoDeLaSesion({ id, status, esHoy, pendientesDelDia });
-  return <SesionContexto.Provider value={sesion}>{children}</SesionContexto.Provider>;
+  const conTitulo = useMemo(() => ({ ...sesion, titulo }), [sesion, titulo]);
+  return <SesionContexto.Provider value={conTitulo}>{children}</SesionContexto.Provider>;
 }
 
 function useSesion(): EstadoDeLaSesion {
