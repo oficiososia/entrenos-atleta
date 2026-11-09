@@ -82,6 +82,8 @@ export const SECCIONES_DE_MIS_DATOS: readonly SeccionDeMisDatos[] = [
   { clave: "mensajes", tabla: "coach_athlete_messages", filtro: "athlete_id", orden: "id" },
   { clave: "sitios_del_tiempo", tabla: "athlete_weather_places", filtro: "athlete_id", orden: "id" },
   { clave: "suscripciones_push", tabla: "push_subscriptions", filtro: "athlete_id", orden: "id" },
+  // TEMPORAL («Mandar una mejora», QUITAR-SUGERENCIAS.md): los fallos e ideas que mandó.
+  { clave: "mejoras_enviadas", tabla: "nexo_sugerencias", filtro: "athlete_id", orden: "id" },
   {
     clave: "conexion_intervals",
     tabla: "intervals_icu_connections",

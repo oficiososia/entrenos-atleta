@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Activity, CloudSun, Download, LogOut, MapPin, Plug, Target, Trash2 } from "lucide-react";
+import { Activity, CloudSun, Download, Lightbulb, LogOut, MapPin, Plug, Target, Trash2 } from "lucide-react";
 
 import { logoutAction } from "@/app/(auth)/actions";
 import { iconoNexo } from "@/components/ui/icon";
@@ -326,6 +326,8 @@ export default async function AjustesPage() {
 
               <GrupoDeAjustes id="ajustes-mas" titulo="Más opciones" className={A_DOS_TERCIOS}>
                 <FilaDeAjustes href="/actividades" icono={Activity} titulo="Actividades" />
+                {/* TEMPORAL («Mandar una mejora»): se quita con QUITAR-SUGERENCIAS.md. */}
+                <FilaDeAjustes href="/ajustes/mejora" icono={Lightbulb} titulo="Mandar una mejora" detalle="Un fallo o una idea" />
                 {/* Vuelve a abrir la bienvenida del primer día (components/bienvenida). */}
                 {TUTORIAL_ACTIVO ? <VerTutorial /> : null}
                 <form action={logoutAction}>

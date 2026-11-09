@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { RotateCcw } from "lucide-react";
 
 import { MarcoDeEntrada, TarjetaDeEntrada, TituloDeEntrada } from "@/components/entrada/marco-de-entrada";
@@ -40,6 +42,8 @@ export default function ErrorBoundary({
   }, [error]);
 
   const cargaCortada = esFalloDeCarga(error);
+  // TEMPORAL («Mandar una mejora», QUITAR-SUGERENCIAS.md): contar el fallo con la pantalla ya puesta.
+  const ruta = usePathname();
 
   return (
     <MarcoDeEntrada enLaApp>
@@ -52,6 +56,12 @@ export default function ErrorBoundary({
           <RotateCcw className="size-4" aria-hidden />
           {cargaCortada ? "Recargar" : "Reintentar"}
         </Button>
+        <Link
+          href={`/ajustes/mejora?tipo=fallo&desde=${encodeURIComponent(ruta ?? "/")}`}
+          className="mx-auto inline-flex min-h-11 items-center px-2 text-[length:var(--fs-4)] text-[color:var(--color-fg-muted)] underline underline-offset-4 pulsable"
+        >
+          Contar qué ha pasado
+        </Link>
       </TarjetaDeEntrada>
     </MarcoDeEntrada>
   );
