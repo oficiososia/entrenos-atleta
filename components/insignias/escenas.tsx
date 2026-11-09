@@ -1024,7 +1024,7 @@ const emblema: Escena = {
     const size = numero ? Math.min(L ? 26 : 32, h * 0.34, anchoMax / (anchoDeCifra(numero.replace(".", ",")) + 0.2)) : 0;
     const orn = deporte ? (
       <>
-        <circle cx={cx} cy={yOrn} r={L ? 9 : 11} style={relleno(p.c(deporte))} />
+        <circle cx={cx} cy={yOrn} r={L ? 9 : 11} style={relleno(p.c(deporte === "fuerza" ? "laton" : deporte))} />
         {L ? (
           <g transform={`translate(${r2(cx - 7)} ${r2(yOrn - 7)}) scale(.58)`}>
             <path d={pathDeIcono(deporte)} fill="none" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" style={trazo(p.c("noche"))} />
@@ -1110,4 +1110,15 @@ export const ESCENAS: Record<ClaveInsignia, Escena> = {
   animador: emblema,
   km_anio: emblema,
   desnivel_mes: desnivel,
+  // Metas del mes del grupo: el emblema (mes, META/RÉCORD y disco del deporte).
+  meta_mes_total: emblema,
+  meta_mes_natacion: emblema,
+  meta_mes_ciclismo: emblema,
+  meta_mes_carrera: emblema,
+  meta_mes_fuerza: emblema,
+  record_grupo_total: emblema,
+  record_grupo_natacion: emblema,
+  record_grupo_ciclismo: emblema,
+  record_grupo_carrera: emblema,
+  record_grupo_fuerza: emblema,
 };

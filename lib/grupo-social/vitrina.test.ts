@@ -203,3 +203,49 @@ describe("esRecienGanada", () => {
     expect(esRecienGanada({ ultima: "no es una fecha" }, ahora)).toBe(false);
   });
 });
+
+describe("vitrinaDe · metas del mes del grupo (fase 2)", () => {
+  const meta = (x: Record<string, unknown>) => ({
+    mes: "2026-11",
+    clave: "natacion" as const,
+    unidad: "km" as const,
+    modo: "auto" as const,
+    hecho: 40,
+    objetivo: 50,
+    record: null,
+    alcanzada: false,
+    record_batido: false,
+    mi_parte: 3,
+    participantes: 6,
+    ...x,
+  });
+
+  it("meta alcanzada y récord batido con su parte → en camino, con la entrega del día 1", () => {
+    const v = vitrinaDe([], null, "2026-11-20", undefined, [meta({ alcanzada: true, record_batido: true })]);
+    expect(v.enCamino.map((i) => i.clave)).toEqual(["meta_mes_natacion", "record_grupo_natacion"]);
+    expect(v.enCamino[0]!.entrega).toBe("El día 1 de diciembre, al cerrar el mes.");
+    expect(v.enCamino[0]!.titulo).toBe("Meta del mes · Natación");
+  });
+
+  it("sin aportar nada ese mes, ni en camino ni próxima; ya otorgada, no se repite", () => {
+    expect(vitrinaDe([], null, "2026-11-20", undefined, [meta({ alcanzada: true, mi_parte: 0 })])).toMatchObject({ enCamino: [], proximas: [] });
+    const v = vitrinaDe(
+      [{ clave: "meta_mes_natacion", periodo: "2026-11", ganada_en: "2026-12-01T06:00:00Z" }],
+      null,
+      "2026-11-20",
+      undefined,
+      [meta({ alcanzada: true })],
+    );
+    expect(v.enCamino).toEqual([]);
+  });
+
+  it("aún sin llegar → próxima con el % del grupo; grupo pequeño, sin cifras ni barra", () => {
+    const v = vitrinaDe([], null, "2026-11-20", undefined, [meta({}), meta({ clave: "carrera", hecho: null, objetivo: null })]);
+    expect(v.proximas[0]).toMatchObject({ clave: "meta_mes_natacion", progreso: "El grupo lleva el 80 % de la meta de natación", fraccion: 0.8 });
+    expect(v.proximas[1]).toMatchObject({ clave: "meta_mes_carrera", progreso: "El grupo está en marcha este mes", fraccion: 0 });
+  });
+
+  it("una meta en «sin meta» no sale", () => {
+    expect(vitrinaDe([], null, "2026-11-20", undefined, [meta({ modo: "sin_meta", alcanzada: true })]).enCamino).toEqual([]);
+  });
+});

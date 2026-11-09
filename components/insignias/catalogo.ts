@@ -14,6 +14,8 @@
  */
 
 import {
+  deporteDeMesRecord,
+  metaDeInsignia,
   periodoDeDesnivel,
   periodoDeDistancia,
   tituloDeInsignia,
@@ -23,6 +25,7 @@ import {
 } from "@/lib/grupo-social/insignias";
 
 import { CLAVES_DE_LOGRO, type ClaveDeLogro } from "@/lib/grupo-social/logros";
+import { CLAVES_META, type ClaveMeta } from "@/lib/grupo-social/metas-mes";
 import { PARAMETROS_GRUPO_SOCIAL } from "@/lib/grupo-social/parametros";
 
 import type { Caja, Forma } from "./formas";
@@ -63,7 +66,24 @@ export const FICHAS: Record<ClaveInsignia, FichaVisual> = {
   animador: { forma: "escudo", caja: { x: 20, y: 16, w: 80, h: 90 }, metal: "plata", campo: "papel" },
   km_anio: { forma: "hoja", caja: { x: 22, y: 22, w: 76, h: 82 }, metal: "plata", campo: "noche" },
   desnivel_mes: { forma: "cumbre", caja: { x: 18, y: 12, w: 84, h: 92 }, metal: "plata", campo: "noche" },
+  // Metas del mes del grupo (fase 2): escudo del grupo («Meta del mes») y cumbre
+  // («Récord del grupo»), con el emblema del mes y el disco del deporte. Plata la
+  // meta de un deporte, oro la del Total y cualquier récord.
+  ...fichasDeMetas(),
 };
+
+function fichasDeMetas(): Record<`meta_mes_${ClaveMeta}` | `record_grupo_${ClaveMeta}`, FichaVisual> {
+  const escudo = { forma: "escudo", caja: { x: 20, y: 16, w: 80, h: 90 }, campo: "noche" } as const;
+  const cumbre = { forma: "cumbre", caja: { x: 18, y: 12, w: 84, h: 92 }, campo: "noche" } as const;
+  const out = {} as Record<`meta_mes_${ClaveMeta}` | `record_grupo_${ClaveMeta}`, FichaVisual>;
+  for (const m of CLAVES_META) {
+    out[`meta_mes_${m}`] = { ...escudo, metal: m === "total" ? "oro" : "plata" };
+    out[`record_grupo_${m}`] = { ...cumbre, metal: "oro" };
+  }
+  return out;
+}
+
+const MES_CORTO = ["ENE", "FEB", "MAR", "ABR", "MAY", "JUN", "JUL", "AGO", "SEP", "OCT", "NOV", "DIC"];
 
 const esLogro = (clave: ClaveInsignia): clave is ClaveDeLogro => (CLAVES_DE_LOGRO as readonly string[]).includes(clave);
 
@@ -136,7 +156,8 @@ function detalleDeLogro(clave: ClaveDeLogro, periodo: string): DetalleDeInsignia
 export interface Emblema {
   numero: string;
   rotulo: string;
-  deporte: DeporteDeHito | null;
+  /** El disco del deporte (la fuerza, con el azul del entrenador). */
+  deporte: DeporteDeHito | "fuerza" | null;
   icono: "sol" | "luna" | null;
   /** 0-1: dónde está en su escalera (de él sale el metal). */
   escalon: number;
@@ -148,7 +169,7 @@ export function emblemaDe(detalle: DetalleDeInsignia | undefined): Emblema {
   return {
     numero: typeof detalle?.numero === "string" ? detalle.numero : "",
     rotulo: typeof detalle?.rotulo === "string" ? detalle.rotulo : "",
-    deporte: d === "natacion" || d === "carrera" || d === "ciclismo" ? d : null,
+    deporte: d === "natacion" || d === "carrera" || d === "ciclismo" || d === "fuerza" ? d : null,
     icono: detalle?.icono === "sol" || detalle?.icono === "luna" ? detalle.icono : null,
     escalon: Number.isFinite(e) ? e : 1,
   };
@@ -227,6 +248,18 @@ export function dorsalDe(detalle: DetalleDeInsignia | undefined): Dorsal {
  */
 export function detalleDeInsignia(clave: ClaveInsignia, periodo: string | null | undefined): DetalleDeInsignia | undefined {
   if (periodo && esLogro(clave)) return detalleDeLogro(clave, periodo);
+  const meta = metaDeInsignia(clave);
+  if (meta) {
+    // «2026-11» → el emblema «NOV» con «META»/«RÉCORD» y el disco del deporte (el Total, la estrella).
+    const mes = periodo && /^\d{4}-(\d{2})$/.exec(periodo);
+    return {
+      numero: mes ? (MES_CORTO[Number(mes[1]) - 1] ?? "") : "",
+      rotulo: meta.tipo === "meta" ? "META" : "RÉCORD",
+      escalon: 1,
+      ...(meta.meta === "total" ? {} : { deporte: meta.meta }),
+    };
+  }
+  if (clave === "mes_record" && periodo && deporteDeMesRecord(periodo)) return { periodo, deporte: deporteDeMesRecord(periodo)! };
   if ((clave !== "primera_distancia" && clave !== "desnivel") || !periodo) return undefined;
   const m = /^([a-z]+)-(\d+)$/.exec(periodo);
   if (!m || !esDeporte(m[1])) return undefined;
@@ -237,7 +270,7 @@ export function detalleDeInsignia(clave: ClaveInsignia, periodo: string | null |
 
 /** El nombre de la insignia, el del catálogo del grupo: «8 semanas seguidas», «Primeros 21,1 km corriendo». */
 export function nombreDeInsignia(clave: ClaveInsignia, detalle?: DetalleDeInsignia): string {
-  if (esLogro(clave) && typeof detalle?.periodo === "string") return tituloDeInsignia(clave, detalle.periodo);
+  if ((esLogro(clave) || clave === "mes_record") && typeof detalle?.periodo === "string") return tituloDeInsignia(clave, detalle.periodo);
   const { deporte } = dorsalDe(detalle);
   const metros = Number(detalle?.metros);
   if (clave === "desnivel") {

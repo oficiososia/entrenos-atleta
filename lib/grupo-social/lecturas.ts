@@ -40,6 +40,7 @@ import {
 } from "@/lib/grupo-social/pantalla";
 import { esClaveRanking } from "@/lib/grupo-social/rankings";
 import { entradaDeEstadisticas, vitrinaDe, type Vitrina } from "@/lib/grupo-social/vitrina";
+import type { FilaMetaMes } from "@/lib/grupo-social/metas-mes";
 
 type Supa = Pick<SupabaseClient, "rpc" | "storage">;
 
@@ -208,6 +209,8 @@ export async function leerVitrina(
   supabase: Supa,
   athleteId: string,
   hoy: string,
+  /** Las metas del mes en curso (`leerMetasMes`): «Meta del mes» y «Récord del grupo» en camino y próximas. */
+  metas: readonly FilaMetaMes[] = [],
 ): Promise<Lectura<Vitrina & { seriesFallo: boolean }>> {
   const [ins, est] = await Promise.all([
     supabase.rpc(RPC_GRUPO.insigniasDe, { p_athlete_id: athleteId }),
@@ -223,5 +226,5 @@ export async function leerVitrina(
       !!x && typeof x.clave === "string" && typeof x.ganada_en === "string" && (x.athlete_id == null || x.athlete_id === athleteId),
   );
   const entrada = est.error ? null : entradaDeEstadisticas(Array.isArray(est.data) ? est.data : [], athleteId);
-  return { estado: "ok", datos: { ...vitrinaDe(otorgadas, entrada, hoy), seriesFallo: !!est.error } };
+  return { estado: "ok", datos: { ...vitrinaDe(otorgadas, entrada, hoy, undefined, metas), seriesFallo: !!est.error } };
 }

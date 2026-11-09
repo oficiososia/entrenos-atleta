@@ -33,7 +33,7 @@ import {
   leerVitrina,
 } from "@/lib/grupo-social/lecturas";
 import { mesesAMostrar } from "@/lib/grupo-social/metas-mes";
-import { leerMetasMes } from "@/lib/grupo-social/metas-mes-lecturas";
+import { leerHistorialDeMetas, leerMetasMes } from "@/lib/grupo-social/metas-mes-lecturas";
 import { comparteAlgo, hayQuePedirConsentimiento, type Lectura } from "@/lib/grupo-social/pantalla";
 import { hoyEnMadrid } from "@/lib/grupo-social/semana";
 
@@ -94,14 +94,17 @@ export default async function GrupoPage({
 
   // En paralelo. Lo que la base no le dejaría ver (reciprocidad, menor) ni se pide.
   const meses = mesesAMostrar(hoy);
-  const [tablon, meta, metasMes, metasCerrado, rankings, feed, vitrina] = await Promise.all([
+  // Las metas del mes alimentan también la vitrina («Meta del mes» en camino y próxima).
+  const metasMesP = leerMetasMes(supabase);
+  const [tablon, meta, metasMes, metasCerrado, rankings, feed, vitrina, historialMetas] = await Promise.all([
     leerTablon(supabase),
     leerMeta(supabase),
-    leerMetasMes(supabase),
+    metasMesP,
     meses.cerrado ? leerMetasMes(supabase, meses.cerrado) : Promise.resolve(null),
     veRankings ? leerRankings(supabase) : Promise.resolve<Lectura<never>>({ estado: a.es_menor ? "menor" : "reciprocidad" }),
     veFeed ? leerFeed(supabase, null) : Promise.resolve<Lectura<never>>({ estado: a.es_menor ? "menor" : "reciprocidad" }),
-    leerVitrina(supabase, a.athlete_id, hoy),
+    metasMesP.then((m) => leerVitrina(supabase, a.athlete_id, hoy, m.estado === "ok" ? m.datos : [])),
+    leerHistorialDeMetas(supabase),
   ]);
 
   return (
@@ -155,6 +158,7 @@ export default async function GrupoPage({
                   <MetasDelMes
                     actual={metasMes.datos}
                     cerrado={metasCerrado?.estado === "ok" ? metasCerrado.datos : null}
+                    historial={historialMetas.estado === "ok" ? historialMetas.datos : []}
                     hoy={hoy}
                   />
                 ) : metasMes.estado === "fallo" ? (

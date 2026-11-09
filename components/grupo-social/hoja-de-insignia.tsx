@@ -38,7 +38,9 @@ export function HojaDeInsignia({ elegida: e, onClose }: { elegida: InsigniaElegi
               <h2 className={styles.hojaTitulo}>{e.i.titulo}</h2>
               <p className={styles.hojaTexto}>{e.i.descripcion}</p>
               {e.enCamino ? (
-                <p className={styles.hojaTexto}>Conseguida. Se suma a tu vitrina esta noche.</p>
+                <p className={styles.hojaTexto}>
+                  {e.i.entrega ? `Conseguida. Se suma a tu vitrina ${e.i.entrega[0]!.toLowerCase()}${e.i.entrega.slice(1)}` : "Conseguida. Se suma a tu vitrina esta noche."}
+                </p>
               ) : e.i.veces > 1 ? (
                 <p className={styles.hojaTexto}>La has ganado {e.i.veces} veces.</p>
               ) : null}

@@ -221,3 +221,178 @@
   line-height: 1.15;
   color: var(--color-fg);
 }
+
+/* ── Fase 2 (9-nov-2026): filas que se tocan, el sello de la celebración y la hoja de historial ── */
+
+.barra {
+  display: block;
+}
+
+/* La fila de un deporte es un botón: abre su historial. Sin aspecto de botón. */
+.dep {
+  width: 100%;
+  min-height: 44px;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-top: 1px solid var(--color-border-subtle);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.dep:focus-visible,
+.verMeses:focus-visible {
+  outline: 2px solid var(--color-focus, var(--color-fg));
+  outline-offset: 2px;
+  border-radius: 12px;
+}
+
+.depNombre {
+  min-width: 0;
+}
+
+.chevron {
+  margin-left: 2px;
+  font-size: var(--fs-5);
+  font-weight: 700;
+  color: var(--color-fg-subtle);
+}
+
+.depValor {
+  white-space: nowrap;
+}
+
+.verMeses {
+  display: block;
+  min-height: 44px;
+  margin: 4px 0 0;
+  padding: 0;
+  font: inherit;
+  font-size: var(--fs-3);
+  font-weight: 800;
+  color: var(--color-fg-muted);
+  background: none;
+  border: 0;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* El sello: se estampa (escala y giro leves) y un brillo cruza la pastilla. Una vez por hito y dispositivo. */
+.sello {
+  position: relative;
+  overflow: hidden;
+  animation: estampar 520ms var(--ease-out, cubic-bezier(0.2, 0.8, 0.2, 1)) 300ms both;
+}
+
+.sello::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 35%, color-mix(in srgb, white 70%, transparent) 50%, transparent 65%);
+  transform: translateX(calc(-1.2 * var(--mov-brillo)));
+  animation: brillo 900ms ease-out 820ms both;
+  pointer-events: none;
+}
+
+@keyframes estampar {
+  0% {
+    opacity: 0;
+    transform: scale(calc(1 + var(--mov-pop))) rotate(calc(-8deg * var(--mov-pop)));
+  }
+  60% {
+    opacity: 1;
+    transform: scale(calc(1 - var(--mov-pop) / 10));
+  }
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes brillo {
+  to {
+    transform: translateX(calc(1.2 * var(--mov-brillo)));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sello,
+  .sello::after,
+  .relleno {
+    animation: none;
+  }
+  .sello::after {
+    display: none;
+  }
+}
+
+/* La hoja de detalle */
+.hojaSub {
+  margin: 2px 0 12px;
+  font-size: var(--fs-3);
+  font-weight: 600;
+  color: var(--color-fg-subtle);
+}
+
+.historial {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hMes {
+  display: grid;
+  gap: 4px;
+  padding: 12px 0;
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.hCabeza {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.hNombre {
+  font-size: var(--fs-5);
+  font-weight: 800;
+  color: var(--color-fg);
+}
+
+.hNombre small,
+.hValor small {
+  font-size: var(--fs-2);
+  font-weight: 600;
+  color: var(--color-fg-subtle);
+}
+
+.hValor {
+  text-align: right;
+  font-size: var(--fs-5);
+  font-weight: 800;
+  color: var(--color-fg);
+  white-space: nowrap;
+}
+
+.hEstrella {
+  color: var(--color-laton);
+}
+
+.hBarra {
+  height: 8px;
+  margin: 4px 0 2px;
+}
+
+.hBarra .marcaMeta {
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  margin-left: -1px;
+}
+
+.hRellenoOk {
+  background: var(--color-success);
+}

@@ -14,7 +14,13 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { filasDeMetas, type FilaMetaMes } from "@/lib/grupo-social/metas-mes";
+import {
+  filasDeHistorial,
+  filasDeMetas,
+  MESES_DE_HISTORIAL,
+  type FilaDeHistorial,
+  type FilaMetaMes,
+} from "@/lib/grupo-social/metas-mes";
 import { esFuncionSinDesplegar } from "@/lib/grupo-social/pantalla";
 
 type Supa = Pick<SupabaseClient, "rpc">;
@@ -33,4 +39,25 @@ export async function leerMetasMes(supabase: Supa, mes?: string): Promise<Lectur
     return { estado: "fallo", mensaje: error.message ?? "error desconocido" };
   }
   return { estado: "ok", datos: filasDeMetas(data) };
+}
+
+export type LecturaDeHistorial =
+  | { estado: "ok"; datos: FilaDeHistorial[] }
+  | { estado: "no_disponible" }
+  | { estado: "fallo"; mensaje: string };
+
+/**
+ * El historial de las metas (`grupo_metas_historial`, migración 20261109110000):
+ * los últimos meses abiertos del grupo (agregado) y, de los demás, solo lo
+ * propio. Sin la migración, `no_disponible`: la hoja de detalle sale solo con
+ * el mes en curso.
+ */
+export async function leerHistorialDeMetas(supabase: Supa, meses = MESES_DE_HISTORIAL): Promise<LecturaDeHistorial> {
+  const { data, error } = await supabase.rpc("grupo_metas_historial", { p_meses: meses });
+  if (error) {
+    if (esFuncionSinDesplegar(error)) return { estado: "no_disponible" };
+    console.error("[grupo] grupo_metas_historial", error.message);
+    return { estado: "fallo", mensaje: error.message ?? "error desconocido" };
+  }
+  return { estado: "ok", datos: filasDeHistorial(data) };
 }

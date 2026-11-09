@@ -24,11 +24,15 @@ import {
   separarRecords,
   tituloDeInsignia,
   catalogoDeInsignias,
+  claveDeMetaDelMes,
+  claveDeRecordDelGrupo,
+  porDeporteDeMes,
   type ClaveInsignia,
   type DeporteDeHito,
   type EntradaInsignias,
 } from "@/lib/grupo-social/insignias";
 import { proximosLogros } from "@/lib/grupo-social/logros";
+import { NOMBRE_DE_META, nombreDelMes, type FilaMetaMes } from "@/lib/grupo-social/metas-mes";
 import { PARAMETROS_GRUPO_SOCIAL, type ParametrosGrupoSocial } from "@/lib/grupo-social/parametros";
 
 const num = (x: unknown): number => {
@@ -81,6 +85,7 @@ export function entradaDeEstadisticas(
         segundos: num(m.segundos),
         planificadas: num(m.planificadas),
         hechas: num(m.hechas),
+        porDeporte: porDeporteDeMes(m.por_deporte),
       })),
     // Distancia, desnivel por salida y logros viajan juntos en `records` (ver `separarRecords`).
     ...separarRecords(Array.isArray(f.records) ? f.records : []),
@@ -101,6 +106,8 @@ export interface InsigniaEnVitrina {
   veces: number;
   /** La última vez, ISO (para ordenar). `null` en las «en camino». */
   ultima: string | null;
+  /** Solo «en camino» que no llegan esta noche: cuándo se entrega («El 1 de diciembre, al cerrar el mes»). */
+  entrega?: string;
 }
 
 export interface ProximaInsignia {
@@ -135,6 +142,8 @@ export function vitrinaDe(
   entrada: EntradaInsignias | null,
   hoy: string,
   p: ParametrosGrupoSocial = PARAMETROS_GRUPO_SOCIAL,
+  /** Las metas del mes en curso (`grupo_metas_mes`): de ellas salen «Meta del mes» y «Récord del grupo». */
+  metas: readonly FilaMetaMes[] = [],
 ): Vitrina {
   const catalogo = catalogoDeInsignias(p);
   const porTitulo = new Map<string, InsigniaEnVitrina>();
@@ -161,7 +170,8 @@ export function vitrinaDe(
   }
   const ganadas = [...porTitulo.values()].sort((a, b) => (b.ultima ?? "").localeCompare(a.ultima ?? ""));
 
-  if (!entrada) return { ganadas, enCamino: [], proximas: [] };
+  const metasMes = deLasMetas(metas, otorgadas, hoy, p);
+  if (!entrada) return { ganadas, enCamino: metasMes.enCamino, proximas: metasMes.proximas };
 
   // Lo que el cron le dará esta noche: lo nuevo según su serie, sin lo ya otorgado.
   const yaOtorgadas = new Set(otorgadas.map((o) => `${o.clave}|${o.periodo}`));
@@ -230,7 +240,67 @@ export function vitrinaDe(
   for (const l of proximosLogros(entrada.logros ?? [], entrada.meses, hoy, p)) {
     prox.push({ clave: l.clave, periodo: l.periodo, titulo: l.titulo, progreso: l.progreso, fraccion: l.fraccion });
   }
-  return { ganadas, enCamino, proximas: prox };
+  return { ganadas, enCamino: [...enCamino, ...metasMes.enCamino], proximas: [...metasMes.proximas, ...prox] };
+}
+
+/**
+ * «Meta del mes» y «Récord del grupo» del mes en curso. EN CAMINO si el grupo
+ * ya llegó (o batió su récord) y el atleta ha aportado algo ese mes en ese
+ * deporte (`mi_parte` > 0): se entrega al cerrar el mes, el día 1. PRÓXIMAS,
+ * las metas aún sin alcanzar en las que ha aportado, con el % del grupo si la
+ * base manda cifras (grupo pequeño: sin barra). Nunca «te faltan X».
+ */
+function deLasMetas(
+  metas: readonly FilaMetaMes[],
+  otorgadas: readonly Pick<FilaInsignia, "clave" | "periodo">[],
+  hoy: string,
+  p: ParametrosGrupoSocial,
+): { enCamino: InsigniaEnVitrina[]; proximas: ProximaInsignia[] } {
+  const catalogo = catalogoDeInsignias(p);
+  const ya = new Set(otorgadas.map((o) => `${o.clave}|${o.periodo}`));
+  const enCamino: InsigniaEnVitrina[] = [];
+  const proximas: ProximaInsignia[] = [];
+  const mesActual = hoy.slice(0, 7);
+  const entrega = `El día 1 de ${nombreDelMes(mesSiguiente(mesActual))}, al cerrar el mes.`;
+  for (const f of metas) {
+    if (f.mes !== mesActual || f.modo === "sin_meta" || !(f.mi_parte != null && f.mi_parte > 0)) continue;
+    const claves = [
+      ...(f.alcanzada ? [claveDeMetaDelMes(f.clave)] : []),
+      ...(f.record_batido ? [claveDeRecordDelGrupo(f.clave)] : []),
+    ];
+    for (const clave of claves) {
+      if (ya.has(`${clave}|${f.mes}`)) continue;
+      enCamino.push({
+        clave,
+        periodo: f.mes,
+        titulo: tituloDeInsignia(clave, f.mes, p),
+        descripcion: catalogo[clave].descripcion,
+        veces: 1,
+        ultima: null,
+        entrega,
+      });
+    }
+    if (!f.alcanzada) {
+      const conCifras = f.hecho != null && f.objetivo != null && f.objetivo > 0;
+      const fraccion = conCifras ? Math.min(1, f.hecho! / f.objetivo!) : 0;
+      proximas.push({
+        clave: claveDeMetaDelMes(f.clave),
+        periodo: f.mes,
+        titulo: tituloDeInsignia(claveDeMetaDelMes(f.clave), f.mes, p),
+        progreso: conCifras
+          ? `El grupo lleva el ${Math.round(fraccion * 100)} % de la meta ${f.clave === "total" ? "del mes" : `de ${NOMBRE_DE_META[f.clave].toLowerCase()}`}`
+          : "El grupo está en marcha este mes",
+        fraccion,
+      });
+    }
+  }
+  return { enCamino, proximas };
+}
+
+/** «2026-11» → «2026-12». */
+function mesSiguiente(mes: string): string {
+  const [a, m] = mes.split("-").map(Number);
+  return m === 12 ? `${a! + 1}-01` : `${a}-${String(m! + 1).padStart(2, "0")}`;
 }
 
 /** Cuántos días una insignia ganada se celebra al abrirla (el desbloqueo de su hoja). */
