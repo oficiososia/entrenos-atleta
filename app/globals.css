@@ -1389,3 +1389,25 @@ h3 {
     scroll-behavior: auto !important;
   }
 }
+
+/*
+ * SIN BARRAS DE SCROLL VISIBLES EN EL MÓVIL (pedido del dueño, 9-nov): la
+ * barra gris con flechas del scroller interno del shell (`.scroll`,
+ * `components/ui/shell.module.css`) y las de hojas, tiras y carruseles se
+ * veían DENTRO de la app. Se ocultan las barras, NO el desplazamiento: el
+ * dedo, la rueda, el teclado y el lector de pantalla siguen moviendo cada
+ * caja igual. Los carruseles siguen diciendo que hay más con su recorte del
+ * siguiente elemento o su sombra (cada uno en su módulo; aquí no se tocan).
+ * Va sobre TODO (`*`) para no dejar ningún contenedor suelto, y con
+ * `!important` para ganar a los `scrollbar-width` de los módulos (p. ej. el
+ * `thin` de `comparativa.module.css`). En el escritorio (ratón fino y ancho
+ * ≥ 768 px) las barras siguen como estaban.
+ */
+@media (max-width: 767px), (pointer: coarse) {
+  * {
+    scrollbar-width: none !important;
+  }
+  *::-webkit-scrollbar {
+    display: none !important;
+  }
+}
