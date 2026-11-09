@@ -47,6 +47,8 @@ interface CoachChatViewProps {
    * Grupo · Entrenador cuando el atleta tiene grupo (`app/(app)/coach/page.tsx`).
    */
   arriba?: React.ReactNode;
+  /** El campo de escribir arranca con esto (`/coach?me-duele=1`). */
+  textoInicial?: string;
 }
 
 /**
@@ -74,6 +76,7 @@ export function CoachChatView({
   coachInitials,
   athleteId,
   arriba,
+  textoInicial,
 }: CoachChatViewProps) {
   const [messages, setMessages] = React.useState<ChannelMessage[]>(initialMessages);
 
@@ -165,7 +168,7 @@ export function CoachChatView({
           <ChannelThread messages={messages} viewerRole="athlete" />
         </div>
 
-        <Composer athleteId={athleteId} />
+        <Composer athleteId={athleteId} textoInicial={textoInicial} />
       </div>
     </div>
   );

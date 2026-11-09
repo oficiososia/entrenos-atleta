@@ -16,6 +16,14 @@
    * pruebas los sobreescribe para simular la barra de estado del iPhone. */
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
+  /* Los de los lados (iPhone horizontal con notch, `viewport-fit=cover`): el
+   * contenido y la barra se apartan del recorte (QA 9-nov, D-01). */
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  /* Lo que el botón de Hoy asoma por encima de la barra. La barra lo RESERVA
+   * (margen superior de `.tabs`): el contenido nunca pasa por debajo del botón
+   * y no tapa «Hecho según el plan» (QA 9-nov, D-02). */
+  --saliente: 30px;
 
   position: relative;
   display: flex;
@@ -191,9 +199,15 @@
   flex-shrink: 0;
   display: flex;
   align-items: stretch;
-  padding-bottom: var(--safe-bottom);
+  margin-top: var(--saliente);
+  padding: 0 var(--safe-right) var(--safe-bottom) var(--safe-left);
   background: var(--color-surface);
   border-top: 1px solid var(--color-border);
+}
+
+/* A los lados, el contenido respeta el recorte (con los 0 de siempre sin él). */
+.scroll {
+  padding-inline: var(--safe-left) var(--safe-right);
 }
 
 .tab {
@@ -211,7 +225,9 @@
   font-family: inherit;
   /* 11 px: el suelo de la rampa, que el handoff solo permite en pestañas y
    * ejes de gráfica. */
-  font-size: var(--fs-1);
+  /* En rem (sigue el texto grande) con tope por ancho de pantalla: cinco
+   * etiquetas en una barra de 320 no caben a 2× (QA 9-nov, X-01). */
+  font-size: min(var(--fs-1), 4.4vw);
   font-weight: 500;
   /* fg-muted y no fg-subtle (2-nov, Amanecer): a 11 px la etiqueta inactiva
    * daba 3,95:1 sobre la barra translúcida; muted pasa AA. */
@@ -246,6 +262,13 @@
 }
 
 /* Pestaña activa: tinta plena y peso; el trazo 2 lo pone el componente. */
+.tab > span:last-child {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .tabOn {
   color: var(--color-fg);
   font-weight: 600;
@@ -346,11 +369,34 @@
   pointer-events: none;
 }
 
+/* Pantallas bajas (SE, Android pequeños): el botón de Hoy, más pequeño. */
+@media (max-height: 700px) {
+  .shell {
+    --saliente: 20px;
+  }
+
+  .tabBoton {
+    top: -20px;
+    width: 52px;
+    height: 52px;
+    margin-left: -26px;
+  }
+
+  .tabBotonIcono {
+    width: 26px;
+    height: 26px;
+  }
+}
+
 /* MÓVIL APAISADO (844×390, QA 8-nov N-08): la barra de 5 pestañas con el botón
  * de Hoy ocupaba ~100 de 390 px (25 %) y tapaba contenido. Icono y etiqueta en
  * fila, el botón central más pequeño y menos alto: unos 48 px de barra, con
  * objetivos de 44. Solo en pantallas bajas; de 1024 hay barra lateral. */
 @media (orientation: landscape) and (max-height: 500px) and (max-width: 1023px) {
+  .shell {
+    --saliente: 14px;
+  }
+
   .tab {
     flex-direction: row;
     gap: 6px;

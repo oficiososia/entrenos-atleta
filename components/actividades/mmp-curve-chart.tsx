@@ -327,7 +327,7 @@ export function MmpCurveChart({
           })}
       </svg>
 
-      <div className="flex items-center gap-4 text-[11px] text-[color:var(--color-fg-muted)]">
+      <div className="flex items-center gap-4 text-[0.75rem] text-[color:var(--color-fg-muted)]">
         <span className="flex items-center gap-1.5">
           <span
             className="inline-block h-0.5 w-4"

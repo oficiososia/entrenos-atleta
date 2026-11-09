@@ -222,8 +222,10 @@ async function HoyContent({ filterDate }: { filterDate: string | null }) {
         <CabeceraDeHoy
           fecha={view.phaseLabel ? `${view.fechaLarga} · ${view.phaseLabel}` : view.fechaLarga}
           saludo={saludoDe(athlete)}
-          // El tiempo de ahora junto al saludo; se suspende solo.
-          tiempo={<TiempoDeLaCabecera />}
+          // El tiempo de ahora junto al saludo; se suspende solo. UNA vez (QA
+          // 9-nov): con la tarjeta del tiempo de la sesión debajo, que ya dice
+          // qué hora conviene, el chip sobra.
+          tiempo={conTarjetaDelTiempo ? null : <TiempoDeLaCabecera />}
           pendientes={avisosPendientes(
             await faltanHorasObjetivo(athlete),
             await mostrarAvisoIntegraciones(integraciones),

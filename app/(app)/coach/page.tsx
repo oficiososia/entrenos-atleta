@@ -73,7 +73,12 @@ async function fetchCoachName(coachId: string): Promise<{
   return { displayName: name, initials: initials || "?" };
 }
 
-export default async function CoachPage() {
+export default async function CoachPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ "me-duele"?: string }>;
+}) {
+  const { "me-duele": meDuele } = await searchParams;
   const athlete = await requireAthlete();
 
   // Cargar en paralelo: historial de mensajes, no-leídos, nombre del coach y
@@ -135,6 +140,8 @@ export default async function CoachPage() {
         coachInitials={coachInfo.initials}
         athleteId={athlete.id}
         arriba={conGrupo ? <SelectorDeVista vista="entrenador" /> : undefined}
+        // «Me duele algo» de Hoy: el campo arranca listo para contar dónde.
+        textoInicial={meDuele ? "Me duele " : undefined}
       />
     </Pantalla>
   );

@@ -228,3 +228,11 @@
     animation-duration: var(--dur-fast);
   }
 }
+
+/* La sigla del paso, explicada con el glosario (`lib/ayuda/glosario.ts`). */
+.glosa {
+  margin: 8px 0 0;
+  font-size: var(--fs-3);
+  line-height: 1.4;
+  color: var(--color-fg-muted);
+}

@@ -635,14 +635,14 @@ export function PowerDurationCurve({
                 {fmtDuration(globoPunto.duration_s)} · {globoPunto.max_watts} W
               </div>
               {globoPunto.degraded && (
-                <div className="mt-0.5 max-w-[11rem] text-[11px] text-[color:var(--color-fg-subtle)]">
+                <div className="mt-0.5 max-w-[11rem] text-[0.75rem] text-[color:var(--color-fg-subtle)]">
                   Aproximado — datos de menor resolución
                 </div>
               )}
             </div>
           )}
 
-          <div className="flex items-center gap-4 text-[11px] text-[color:var(--color-fg-muted)]">
+          <div className="flex items-center gap-4 text-[0.75rem] text-[color:var(--color-fg-muted)]">
             <span className="flex items-center gap-1.5">
               <span
                 className="inline-block size-2 rounded-full"
@@ -665,7 +665,7 @@ export function PowerDurationCurve({
         {/* Sidebar tarjeta */}
         <aside className="flex flex-col gap-3 rounded-lg border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-4">
           <div>
-            <div className="text-[11px] uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
+            <div className="text-[0.75rem] uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
               Potencia crítica
             </div>
             <div className="text-2xl font-semibold text-[color:var(--color-fg)]">
@@ -676,7 +676,7 @@ export function PowerDurationCurve({
             </div>
           </div>
           <div>
-            <div className="text-[11px] uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
+            <div className="text-[0.75rem] uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
               W&apos; (anaeróbico)
             </div>
             <div className="text-base font-semibold text-[color:var(--color-fg)]">
@@ -687,7 +687,7 @@ export function PowerDurationCurve({
             </div>
           </div>
           <div>
-            <div className="text-[11px] uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
+            <div className="text-[0.75rem] uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
               mFTP (CP × 0.95)
             </div>
             <div className="text-base font-semibold text-[color:var(--color-fg)]">
@@ -700,7 +700,7 @@ export function PowerDurationCurve({
 
           <div className="flex items-center gap-2 pt-1">
             <span
-              className="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide"
+              className="inline-flex items-center rounded-full px-2 py-0.5 text-[0.75rem] font-medium uppercase tracking-wide"
               style={{
                 backgroundColor: QUALITY_COLOR[model.fitQuality],
                 color: "white",
@@ -708,14 +708,14 @@ export function PowerDurationCurve({
             >
               {QUALITY_LABEL[model.fitQuality]}
             </span>
-            <span className="text-[11px] text-[color:var(--color-fg-muted)]">
+            <span className="text-[0.75rem] text-[color:var(--color-fg-muted)]">
               R² = {model.r2.toFixed(2)}
             </span>
           </div>
           {/* Todo el texto en una sola expresión: partir el plural en dos líneas
               de JSX metía un espacio entre medias y en pantalla se leía
               «8 punto s». */}
-          <p className="text-[11px] text-[color:var(--color-fg-subtle)]">
+          <p className="text-[0.75rem] text-[color:var(--color-fg-subtle)]">
             {`Calculado sobre ${model.pointsUsed} ${
               model.pointsUsed === 1 ? "punto" : "puntos"
             } (2–20 min, no degradados).`}

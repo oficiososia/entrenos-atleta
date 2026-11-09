@@ -9,6 +9,7 @@ import s from "@/components/analitica/analitica.module.css";
 import { Cielo } from "@/components/layout/cielo";
 import { TituloDeAnalitica } from "@/components/analitica/titulo";
 import chartStyles from "@/components/actividades/actividades.module.css";
+import { AyudaDeTermino } from "@/components/ayuda/ayuda-de-termino";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   getZonesAggregateForAthlete,
@@ -188,7 +189,10 @@ async function PicosSection({
       />
       {mostrarBici && modelo ? (
         <section className={`vidrio relleno-tarjeta ${s.ancha}`}>
-          <h2 className="rotulo">Modelo de potencia · 90 días</h2>
+          <div className="flex items-center gap-1">
+            <h2 className="rotulo">Modelo de potencia · 90 días</h2>
+            <AyudaDeTermino termino="ftp" />
+          </div>
           <PowerDurationCurve
             mmp={modelo.puntos}
             model={fitPowerDurationModel(modelo.puntos)}
@@ -221,7 +225,7 @@ async function RunPowerSection({ athleteId }: { athleteId: string }) {
               current={data.mmp}
               emptyDescription="Sincroniza carreras con potencia (Stryd) para ver tu curva."
             />
-            <p className="text-[11px] text-[color:var(--color-fg-subtle)]">
+            <p className="text-[0.75rem] text-[color:var(--color-fg-subtle)]">
               Últimos 90 días. Solo carreras con potencia —{" "}
               {data.activitiesWithPower}{" "}
               {data.activitiesWithPower === 1 ? "carrera" : "carreras"}.
@@ -363,7 +367,10 @@ export default async function AnaliticaPage({
 
             {/* Zone aggregates — fast, renders first */}
             <section className={`vidrio relleno-tarjeta`} data-tour="analitica-zonas">
-              <h2 className="rotulo">Tiempo en zonas</h2>
+              <div className="flex items-center gap-1">
+                <h2 className="rotulo">Tiempo en zonas</h2>
+                <AyudaDeTermino termino="zonas" />
+              </div>
 
               <div className="mb-4">
                 <ZonesAggregateControls current={{ range, metric, sport }} />

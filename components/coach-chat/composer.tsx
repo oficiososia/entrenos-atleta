@@ -50,6 +50,8 @@ interface ComposerProps {
   athleteId: string;
   /** Se llama tras un envío exitoso, para que el padre limpie UI si hace falta. */
   onSent?: () => void;
+  /** Texto con el que arranca el campo («Me duele …», del acceso de Hoy). */
+  textoInicial?: string;
 }
 
 /** Un adjunto elegido o grabado que aún no se ha enviado. */
@@ -62,11 +64,11 @@ interface Pendiente {
   previewUrl: string | null;
 }
 
-export function Composer({ athleteId, onSent }: ComposerProps) {
+export function Composer({ athleteId, onSent, textoInicial = "" }: ComposerProps) {
   const [isPending, setIsPending] = React.useState(false);
   const [preparando, setPreparando] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
-  const [texto, setTexto] = React.useState("");
+  const [texto, setTexto] = React.useState(textoInicial);
   const [pendiente, setPendiente] = React.useState<Pendiente | null>(null);
   const inputRef = React.useRef<HTMLInputElement>(null);
   const archivoRef = React.useRef<HTMLInputElement>(null);

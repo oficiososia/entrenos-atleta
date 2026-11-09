@@ -171,7 +171,7 @@ export function ComplianceRibbon({
           );
         })}
       </div>
-      <div className="mt-1.5 flex items-center gap-3 text-[10px] text-[color:var(--color-fg-muted)]">
+      <div className="mt-1.5 flex items-center gap-3 text-[0.75rem] text-[color:var(--color-fg-muted)]">
         <span className="inline-flex items-center gap-1">
           <span
             className="inline-block size-2 rounded-sm"

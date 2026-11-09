@@ -22,6 +22,8 @@
  * reloj y la semana pasaron a ser accesos (botones) bajo la sesión.
  */
 
+import type { ClaveDeTermino } from "@/lib/ayuda/glosario";
+
 export interface PasoDelRecorrido {
   /** La pantalla a la que lleva. */
   ruta: string;
@@ -35,6 +37,8 @@ export interface PasoDelRecorrido {
   siNoEsta?: "explicar" | "saltar";
   titulo: string;
   texto: string;
+  /** Una sigla del paso, explicada debajo con el glosario (`lib/ayuda/glosario.ts`). */
+  termino?: ClaveDeTermino;
 }
 
 export const RECORRIDO: readonly PasoDelRecorrido[] = [
@@ -57,6 +61,7 @@ export const RECORRIDO: readonly PasoDelRecorrido[] = [
     siNoEsta: "saltar",
     titulo: "Cómo va tu semana",
     texto: "Lo hecho frente a lo planificado, día a día, en tiempo, distancia o TSS, y cuántos entrenos llevas cumplidos.",
+    termino: "tss",
   },
   {
     ruta: "/calendario",
@@ -69,6 +74,7 @@ export const RECORRIDO: readonly PasoDelRecorrido[] = [
     ancla: "analitica-zonas",
     titulo: "Analítica",
     texto: "Tu forma, tu carga, el tiempo en cada zona y tus mejores marcas.",
+    termino: "forma",
   },
   {
     ruta: "/coach",

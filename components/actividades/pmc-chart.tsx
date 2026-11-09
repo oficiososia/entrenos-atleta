@@ -771,7 +771,7 @@ export function PmcChart({
               {formatPmcDate(globo.date)}
             </span>
             {globoEsFuturo && (
-              <span className="rounded-full bg-[color:var(--color-surface-2)] px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
+              <span className="rounded-full bg-[color:var(--color-surface-2)] px-1.5 py-0.5 text-[0.75rem] font-medium uppercase tracking-wide text-[color:var(--color-fg-subtle)]">
                 plan
               </span>
             )}
@@ -834,8 +834,8 @@ export function PmcChart({
             <b
               className={
                 last.tsb >= 0
-                  ? "text-[color:var(--color-success)]"
-                  : "text-[color:var(--color-danger)]"
+                  ? "text-[color:var(--color-success-text)]"
+                  : "text-[color:var(--color-danger-text)]"
               }
             >
               <CifraAnimada texto={`${last.tsb >= 0 ? "+" : ""}${last.tsb.toFixed(1)}`} clave="pmc-tsb" />

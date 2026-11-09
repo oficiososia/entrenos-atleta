@@ -31,7 +31,6 @@ import {
   useEstadoDeLaSesion,
 } from "@/components/agenda/estado-de-la-sesion";
 import { SinDatosDelReloj } from "@/components/agenda/sin-datos-del-reloj";
-import { EnviarAlReloj } from "@/components/intervals-icu/enviar-al-reloj";
 import { updateAssignmentStatus } from "@/app/(app)/actions";
 import { disciplineColor } from "@/lib/design/tokens";
 import { cn } from "@/lib/utils";
@@ -40,7 +39,7 @@ import { tituloConTipo } from "@/lib/workouts/tipo-de-entreno";
 import { TiraDeDias, type DiaDeLaTira } from "@/components/calendario/tira-de-dias";
 import { INICIALES } from "@/components/calendario/labels";
 
-import { Accesos } from "./accesos";
+import { AccesoEnlace, Accesos, CLASE_ACCESO, ContenidoDeAcceso } from "./accesos";
 import { useCelebracion } from "./celebracion";
 import { AjusteCalorBanner } from "./ajuste-calor-banner";
 import { esSesionContinua } from "./ajuste-calor";
@@ -260,6 +259,36 @@ export function HoyScreen({
       <Accesos>
         {/* La lesión primero y a todo el ancho: es lo que no puede hacer hoy. */}
         {accesos.lesion}
+        {/* «Me duele algo» A UN TOQUE (QA 9-nov, Juan): con una lesión abierta y
+            una sesión, abre la MISMA hoja de «cómo te ha ido» con su campo de
+            Dolor; si no, el chat con tu entrenador con el campo ya empezado.
+            Nada nuevo: son la hoja y el chat que ya hay. */}
+        {dolor !== null && view.hero ? (
+          <button
+            type="button"
+            className={cn(CLASE_ACCESO)}
+            onClick={() =>
+              setSheetFor({
+                id: view.hero!.id,
+                title: view.hero!.title,
+                when: view.hero!.whenLabel,
+                rpe: view.hero!.rpe,
+                feeling: view.hero!.feeling,
+                feedback: view.hero!.feedback,
+              })
+            }
+            aria-haspopup="dialog"
+          >
+            <ContenidoDeAcceso icono={<Icon name="coach" size={22} />} etiqueta="Me duele algo" detalle="Apunta tu dolor" />
+          </button>
+        ) : (
+          <AccesoEnlace
+            href="/coach?me-duele=1"
+            icono={<Icon name="coach" size={22} />}
+            etiqueta="Me duele algo"
+            detalle="Avisa a tu entrenador"
+          />
+        )}
         {/* UN «Mandar a mi reloj»: abre una hoja con el día en foco y lo que
             queda de semana (ver mandar-a-mi-reloj.ts). */}
         <MandarAMiRelojHoy opciones={paraMandar} />
@@ -472,6 +501,11 @@ function FocusBlock({
               ))}
             </p>
           )}
+          {/* De dónde salen las cifras de lo hecho (QA 9-nov): el reloj o, si no
+              hay datos, el plan («Sin datos del reloj» arriba ya lo dice). */}
+          {hero.done && !hero.sinDatosDelReloj && hero.cifras.length > 0 && (
+            <p className={styles.fuenteDeLoHecho}>Según tu reloj</p>
+          )}
 
           {/* El perfil de zonas sale de la MISMA estructura que el resto de
               pantallas (`flattenStructure`); ver `perfil-de-zonas.ts`. Sus
@@ -554,11 +588,8 @@ function FocusBlock({
                 Reabrir
               </BotonDeEstado>
             )}
-            {/* Dentro de la sesión, como en la tarjeta del día (29-oct): solo
-                lo pendiente de hoy en adelante; lo pasado no va al reloj. */}
-            {!hero.done && hero.status !== "skipped" && hoyIso && hero.iso >= hoyIso && (
-              <EnviarAlReloj className={styles.relojEnLaSesion} desde={hero.iso} ariaLabel={`Enviar «${hero.title}» al reloj`} />
-            )}
+            {/* «Enviar al reloj» ya no va aquí: «Mandar a mi reloj» (arriba, en los
+                accesos) hace lo mismo para hoy y la semana — UN sitio (QA 9-nov). */}
           </AssignmentActionForm>
 
           {fiesta}

@@ -85,6 +85,24 @@
   box-shadow: 0 0 0 1.5px var(--color-brand-fg);
 }
 
+/* La forma, además del color (el recorte se lleva el halo de «hoy»; ahí la
+ * forma sola ya basta). Un poco más grandes para que se distingan. */
+.punto[data-forma="rombo"],
+.punto[data-forma="triangulo"] {
+  width: 8px;
+  height: 8px;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.punto[data-forma="rombo"] {
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
+
+.punto[data-forma="triangulo"] {
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+
 /* El aro del día en foco: un solo elemento que se desliza de celda en celda. */
 .aro {
   --ancho-dia: max(var(--touch), calc((100cqw - 6 * var(--hueco-tira)) / 7));
@@ -121,5 +139,18 @@
   .tira {
     overflow-x: visible;
     scroll-snap-type: none;
+  }
+}
+
+/* Móviles de 320 (iPhone SE 1.ª gen, Galaxy S9+): 7 × 44 + 6 × 6 no caben en 288 y
+ * el domingo quedaba cortado (QA 9-nov, D-02). Aquí los siete días se reparten el
+ * ancho (≥ 38 px; el alto sigue en 64) y no hace falta deslizar. */
+@container (max-width: 343px) {
+  .dia {
+    min-width: 0;
+  }
+
+  .aro {
+    --ancho-dia: calc((100cqw - 6 * var(--hueco-tira)) / 7);
   }
 }

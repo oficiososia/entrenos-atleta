@@ -143,7 +143,7 @@ export function GraficaDePicos({
       </div>
 
       <div className="flex">
-        <div className="relative w-14 shrink-0 text-[10px] text-[color:var(--color-fg-muted)]" style={{ height: ALTO }}>
+        <div className="relative w-14 shrink-0 text-[0.75rem] text-[color:var(--color-fg-muted)]" style={{ height: ALTO }}>
           {eje.valores.map((v) => (
             <span key={v} className="absolute right-1.5 -translate-y-1/2 whitespace-nowrap" style={{ top: yDe(v) }}>
               {eje.formato(v)}
@@ -191,7 +191,7 @@ export function GraficaDePicos({
               style={{ left: `${(xDe(fin.x) / ANCHO) * 100}%`, top: yDe(fin.v), backgroundColor: principal?.color }}
             />
           ) : null}
-          <div className="relative h-5 text-[10px] text-[color:var(--color-fg-muted)]">
+          <div className="relative h-5 text-[0.75rem] text-[color:var(--color-fg-muted)]">
             {marcasX.map((m) => (
               <span
                 key={m.x}

@@ -251,6 +251,9 @@ export function AssignmentCard({
               {a.sin_datos_del_reloj && <SinDatosDelReloj conIntervals={conIntervals} className="mt-1" />}
 
               <Cifras cifras={cifrasDeLaAsignacion(a)} />
+              {primary && !a.sin_datos_del_reloj && (
+                <p className="mt-1 text-[length:var(--fs-2)] text-[color:var(--color-fg-muted)]">Según tu reloj</p>
+              )}
 
               {a.structure && <PerfilDeZonas structure={a.structure} className={styles.perfil} />}
 

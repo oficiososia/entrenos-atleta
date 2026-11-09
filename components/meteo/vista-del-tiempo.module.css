@@ -683,7 +683,7 @@ a.panelFila:hover {
   stroke-width: 1.5;
 }
 .brujulaLetra {
-  font-size: 8.5px;
+  font-size: 0.75rem;
   font-weight: 700;
   fill: var(--tinta-2);
   text-anchor: middle;

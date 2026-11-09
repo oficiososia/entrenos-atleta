@@ -165,7 +165,10 @@ function SelectorDias({
      * siempre (allí ya daba 44,3).
      */
     <div
-      className="grid grid-cols-7 gap-[3px] min-[390px]:gap-2 sm:max-w-[calc(7*var(--touch)+6*0.5rem)]"
+      // QA 9-nov, D-03: en móvil (< 420) siete casillas medían 34-43 px de ancho. Ahí van
+      // 4 + 3 en dos filas, cada una ≥ 44 (el ancho de la columna); de 420 en
+      // adelante, los siete en fila como siempre.
+      className="grid grid-cols-4 gap-2 min-[420px]:grid-cols-7 sm:max-w-[calc(7*var(--touch)+6*0.5rem)]"
       role="group"
       aria-label={etiqueta}
     >

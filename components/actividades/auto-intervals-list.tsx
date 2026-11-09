@@ -89,7 +89,7 @@ export function AutoIntervalsList({
           Intervalos detectados
         </h3>
         <span
-          className="inline-flex items-center gap-1 text-[10px] uppercase tracking-wide text-[color:var(--color-fg-muted)]"
+          className="inline-flex items-center gap-1 text-[0.75rem] uppercase tracking-wide text-[color:var(--color-fg-muted)]"
           title={
             "Detectado automáticamente: tramos sostenidos por encima del 90% " +
             "del umbral del atleta. Heurística — no sustituye a las vueltas " +
@@ -125,7 +125,7 @@ export function AutoIntervalsList({
                 className="flex items-center gap-3 rounded-md border border-[color:var(--color-border)]/60 bg-[color:var(--color-surface-2)]/50 px-3 py-2 text-sm"
               >
                 <span
-                  className="inline-flex h-6 min-w-[2.25rem] items-center justify-center rounded px-1.5 text-[11px] font-semibold"
+                  className="inline-flex h-6 min-w-[2.25rem] items-center justify-center rounded px-1.5 text-[0.75rem] font-semibold"
                   style={{ backgroundColor: badgeBg, color: badgeFg }}
                   aria-label={`Zona ${zoneLabel}`}
                 >

@@ -406,28 +406,28 @@
    *    16px y el salto de layout te saca de la pantalla. El prototipo tiene
    *    tres campos a 13 / 12.5 / 13.
    * ------------------------------------------------------------------ */
-  --fs-1: 11px;
-  --fs-2: 12px;
-  --fs-3: 13px;
-  --fs-4: 14px;
-  --fs-5: 16px;
-  --fs-6: 20px;
-  --fs-7: 24px;
-  --fs-8: 28px;
+  --fs-1: 0.75rem; /* 12 px (era 11): el suelo de la rampa, en rem para que siga el texto grande del sistema (QA 9-nov, X-01/X-02) */
+  --fs-2: 0.75rem;
+  --fs-3: 0.8125rem;
+  --fs-4: 0.875rem;
+  --fs-5: 1rem;
+  --fs-6: 1.25rem;
+  --fs-7: 1.5rem;
+  --fs-8: 1.75rem;
 
   /* Dos medios escalones que pide el handoff de Nexo y ningún otro: 15 (la
    * fecha y la meta de «Hoy», el rango del calendario, los títulos de sus
    * filas, el texto de la nota y del chat, el control segmentado) y 18 (el
    * día del calendario y el nombre del coach). Son UN token cada uno para que
    * no vuelvan a nacer literales sueltos por pantalla (28-oct-2026). */
-  --fs-4-5: 15px;
-  --fs-5-5: 18px;
+  --fs-4-5: 0.9375rem;
+  --fs-5-5: 1.125rem;
 
   /* Display de Amanecer (2-nov-2026): el saludo de Hoy y las cifras grandes
    * (duración, forma, meta común). Fuera de la rampa a propósito: solo dos
    * tamaños, en peso 800-900, para que el titular mande de verdad. */
-  --fs-display: 32px;
-  --fs-display-xl: 40px;
+  --fs-display: 2rem;
+  --fs-display-xl: 2.5rem;
 
   /* Suelo táctil (Apple HIG y WCAG 2.5.5 Target Size). Se usa como
    * `min-height`/`min-width` en cualquier control del rediseño: el prototipo

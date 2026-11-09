@@ -25,6 +25,7 @@ import {
 import { Pantalla } from "@/components/layout/transiciones";
 import { EntradaEscalonada } from "@/components/layout/entrada-escalonada";
 import { Cielo } from "@/components/layout/cielo";
+import { AyudaDeTermino } from "@/components/ayuda/ayuda-de-termino";
 import { todayIso } from "@/lib/athlete/agenda";
 import { lunesDeLaSemana } from "@/lib/workouts/tipo-de-entreno";
 import { tituloDelDia } from "@/lib/athlete/vista-del-calendario";
@@ -193,7 +194,11 @@ export default async function ActividadesPage({
 
             {hayCarga && (
               <section className="vidrio relleno-tarjeta">
-                <h2 className="rotulo">Carga</h2>
+                <div className="flex items-center gap-1">
+                  <h2 className="rotulo">Carga</h2>
+                  {/* Las siglas de la gráfica, en llano (glosario). */}
+                  <AyudaDeTermino termino="forma" />
+                </div>
                 {/* Con su estado: una previsión que no se pudo leer se dice
                     («Previsión no disponible»), no se dibuja vacía. */}
                 <PmcYPrevision pmc={pmc} lesiones={lesiones} />

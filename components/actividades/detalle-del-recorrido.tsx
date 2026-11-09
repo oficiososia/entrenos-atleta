@@ -33,8 +33,8 @@ import { ENTRA } from "@/lib/ui/entrada-en-pantalla";
 
 type Disciplina = "carrera" | "ciclismo" | "natacion" | string | null;
 
-const TH = "px-2 py-1.5 text-left text-[11px] font-medium uppercase tracking-wide text-[color:var(--color-fg-muted)] whitespace-nowrap";
-const TD = "px-2 py-1.5 text-[13px] whitespace-nowrap";
+const TH = "px-2 py-1.5 text-left text-[0.75rem] font-medium uppercase tracking-wide text-[color:var(--color-fg-muted)] whitespace-nowrap";
+const TD = "px-2 py-1.5 text-[0.8125rem] whitespace-nowrap";
 const R = "text-right";
 /*
  * La columna «#», fija al scrollear de lado: con FC, vatios, cadencia y
@@ -216,21 +216,21 @@ function Perfil({ perfil }: { perfil: PerfilDeAltitud }) {
   const linea = perfil.puntos.map(([d, a], i) => `${i ? "L" : "M"}${x(d).toFixed(1)},${y(a).toFixed(1)}`).join("");
   return (
     <div>
-      <div className="mb-1 flex flex-wrap gap-x-4 gap-y-0.5 text-[13px]">
+      <div className="mb-1 flex flex-wrap gap-x-4 gap-y-0.5 text-[0.8125rem]">
         <span>
-          <span className="font-sans text-[11px] uppercase tracking-wide text-[color:var(--color-fg-muted)]">D+ </span>
+          <span className="font-sans text-[0.75rem] uppercase tracking-wide text-[color:var(--color-fg-muted)]">D+ </span>
           {perfil.subida_m} m
         </span>
         <span>
-          <span className="font-sans text-[11px] uppercase tracking-wide text-[color:var(--color-fg-muted)]">D− </span>
+          <span className="font-sans text-[0.75rem] uppercase tracking-wide text-[color:var(--color-fg-muted)]">D− </span>
           {perfil.bajada_m} m
         </span>
         <span>
-          <span className="font-sans text-[11px] uppercase tracking-wide text-[color:var(--color-fg-muted)]">Mín </span>
+          <span className="font-sans text-[0.75rem] uppercase tracking-wide text-[color:var(--color-fg-muted)]">Mín </span>
           {perfil.min_m} m
         </span>
         <span>
-          <span className="font-sans text-[11px] uppercase tracking-wide text-[color:var(--color-fg-muted)]">Máx </span>
+          <span className="font-sans text-[0.75rem] uppercase tracking-wide text-[color:var(--color-fg-muted)]">Máx </span>
           {perfil.max_m} m
         </span>
       </div>
@@ -245,7 +245,7 @@ function Perfil({ perfil }: { perfil: PerfilDeAltitud }) {
           </g>
         </svg>
       </EntradaDeGrafica>
-      <div className="mt-0.5 flex justify-between text-[11px] text-[color:var(--color-fg-muted)]">
+      <div className="mt-0.5 flex justify-between text-[0.75rem] text-[color:var(--color-fg-muted)]">
         <span>0</span>
         <span>{km(total)} km</span>
       </div>
@@ -270,12 +270,12 @@ function Clima({ clima }: { clima: ClimaDeActividad }) {
       <dl className="grid grid-cols-3 gap-px overflow-hidden rounded-md border border-[color:var(--color-border)] bg-[color:var(--color-border)] sm:grid-cols-6">
         {celdas.map(([k, v]) => (
           <div key={k} className="bg-[color:var(--color-surface)] px-2 py-1.5">
-            <dt className="text-[11px] font-medium uppercase tracking-wide text-[color:var(--color-fg-muted)]">{k}</dt>
-            <dd className="text-[13px]">{v}</dd>
+            <dt className="text-[0.75rem] font-medium uppercase tracking-wide text-[color:var(--color-fg-muted)]">{k}</dt>
+            <dd className="text-[0.8125rem]">{v}</dd>
           </div>
         ))}
       </dl>
-      <p className="mt-1 text-[11px] text-[color:var(--color-fg-muted)]">
+      <p className="mt-1 text-[0.75rem] text-[color:var(--color-fg-muted)]">
         {clima.hora.slice(11, 16)} UTC ·{" "}
         <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
           {ATRIBUCION_OPEN_METEO_ENLACE}

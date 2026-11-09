@@ -337,6 +337,12 @@
 }
 
 /* «60 min · 11,2 km · 74 TSS», con la cifra a 32/900. */
+.fuenteDeLoHecho {
+  margin: 2px 0 0;
+  font-size: var(--fs-2);
+  color: var(--color-fg-muted);
+}
+
 .cifras {
   display: flex;
   flex-wrap: wrap;

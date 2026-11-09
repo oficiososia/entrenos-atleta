@@ -362,6 +362,16 @@
   background: var(--disc, var(--color-fg-subtle));
 }
 
+/* El deporte también por la TEXTURA de la raya, no solo por el color (QA 9-nov, X-04):
+ * carrera lisa, ciclismo a rayas, natación a puntos. */
+[data-disciplina="ciclismo"] > .fichaRaya {
+  background: repeating-linear-gradient(to bottom, var(--disc) 0 5px, transparent 5px 8px);
+}
+
+[data-disciplina="natacion"] > .fichaRaya {
+  background: radial-gradient(circle, var(--disc) 1.6px, transparent 2px) 50% 0 / 6px 7px repeat-y;
+}
+
 /* Lo que no estaba prescrito: la raya hueca. */
 .fichaSuelta .fichaRaya {
   background: transparent;

@@ -38,6 +38,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExter
 import { usePathname, useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 
+import { GLOSARIO } from "@/lib/ayuda/glosario";
 import { RECORRIDO, selectorDe } from "./recorrido";
 import {
   abrirTutorial,
@@ -303,6 +304,11 @@ export function Tutorial() {
             <p id="tutorial-texto" className={styles.texto}>
               {p.texto}
             </p>
+            {p.termino ? (
+              <p className={styles.glosa}>
+                <b>{GLOSARIO[p.termino].nombre}:</b> {GLOSARIO[p.termino].definicion}
+              </p>
+            ) : null}
             <div className={styles.pie}>
               {paso > 0 ? (
                 <button type="button" className={`pulsable ${styles.atras}`} onClick={retroceder}>

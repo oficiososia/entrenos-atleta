@@ -106,7 +106,14 @@ export function TiraDeDias({
           </span>
           <span className={styles.puntos} aria-hidden>
             {d.colores.map((color) => (
-              <span key={color} className={styles.punto} style={{ background: color }} />
+              <span
+                key={color}
+                className={styles.punto}
+                style={{ background: color }}
+                // La forma dice el deporte además del color (deuteranopía: carrera y
+                // ciclismo se confundían, QA 9-nov X-04): círculo, rombo, triángulo.
+                data-forma={/natacion/.test(color) ? "triangulo" : /ciclismo/.test(color) ? "rombo" : "circulo"}
+              />
             ))}
           </span>
         </Link>
