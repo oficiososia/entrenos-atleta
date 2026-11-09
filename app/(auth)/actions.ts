@@ -6,12 +6,17 @@ import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 
 import { createClient } from "@/lib/supabase/server";
 import { mensajeDeLogin } from "@/lib/supabase/mensaje-de-login";
+import { LIMITE_CONTRASENA, LIMITE_EMAIL } from "@/lib/athlete/limites";
 
 export async function loginAction(_: unknown, formData: FormData) {
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
   if (!email || !password) {
     return { error: "Email y contraseña son obligatorios.", email };
+  }
+  // Los topes del formulario, también aquí: el `maxLength` del cliente se salta.
+  if (email.length > LIMITE_EMAIL || password.length > LIMITE_CONTRASENA) {
+    return { error: "Email o contraseña incorrectos.", email: email.slice(0, LIMITE_EMAIL) };
   }
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
@@ -35,8 +40,8 @@ export async function loginAction(_: unknown, formData: FormData) {
  * recoge `/poner-contrasena` (`lib/supabase/enlace-de-correo.ts`).
  */
 export async function recuperarAction(_: unknown, formData: FormData): Promise<{ error?: string; enviado?: boolean }> {
-  const email = String(formData.get("email") ?? "").trim().slice(0, 200);
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "Escribe tu email." };
+  const email = String(formData.get("email") ?? "").trim();
+  if (email.length > LIMITE_EMAIL || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "Escribe tu email." };
   const base = await direccionPublica();
   const supabase = createSupabaseClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
     auth: { flowType: "implicit", persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },

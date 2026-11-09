@@ -1,5 +1,6 @@
 "use client";
 
+import { LIMITE_CONTRASENA, LIMITE_EMAIL } from "@/lib/athlete/limites";
 import Link from "next/link";
 import { useActionState } from "react";
 
@@ -31,12 +32,20 @@ export default function LoginPage() {
             type="email"
             required
             autoComplete="email"
+            maxLength={LIMITE_EMAIL}
             // Tras un intento fallido, el email sigue escrito: solo hay que repetir la contraseña.
             defaultValue={state?.email}
             key={state?.email ?? "vacio"}
           />
 
-          <Field label="Contraseña" name="password" type="password" required autoComplete="current-password" />
+          <Field
+            label="Contraseña"
+            name="password"
+            type="password"
+            required
+            autoComplete="current-password"
+            maxLength={LIMITE_CONTRASENA}
+          />
 
           {state?.error && (
             <p role="alert" className="-mt-2 text-[length:var(--fs-4)] text-[color:var(--color-danger-text)]">
@@ -68,10 +77,11 @@ interface FieldProps {
   required?: boolean;
   autoComplete?: string;
   defaultValue?: string;
+  maxLength?: number;
 }
 
 /** Etiqueta encima (14/600, a 6 px) y el campo del handoff (`inputClassName`: 48 de alto, 16 px). */
-function Field({ label, name, type, required, autoComplete, defaultValue }: FieldProps) {
+function Field({ label, name, type, required, autoComplete, defaultValue, maxLength }: FieldProps) {
   return (
     <label className="flex flex-col gap-1.5">
       <span className="text-[length:var(--fs-4)] font-semibold text-[color:var(--color-fg)]">{label}</span>
@@ -81,6 +91,7 @@ function Field({ label, name, type, required, autoComplete, defaultValue }: Fiel
         required={required}
         autoComplete={autoComplete}
         defaultValue={defaultValue}
+        maxLength={maxLength}
         className={inputClassName}
       />
     </label>

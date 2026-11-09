@@ -1,5 +1,6 @@
 "use client";
 
+import { LIMITE_EMAIL } from "@/lib/athlete/limites";
 import Link from "next/link";
 import { useActionState } from "react";
 
@@ -42,7 +43,7 @@ export default function RecuperarPage() {
         <form action={action} className="flex flex-col gap-5">
           <label className="flex flex-col gap-1.5">
             <span className="text-[length:var(--fs-4)] font-semibold text-[color:var(--color-fg)]">Email</span>
-            <input name="email" type="email" required autoComplete="email" className={inputClassName} />
+            <input name="email" type="email" required autoComplete="email" maxLength={LIMITE_EMAIL} className={inputClassName} />
           </label>
           {state?.error && (
             <p role="alert" className="-mt-2 text-[length:var(--fs-4)] text-[color:var(--color-danger-text)]">

@@ -1,5 +1,6 @@
 "use client";
 
+import { LIMITE_RITMO } from "@/lib/athlete/limites";
 import { useActionState, useState, useTransition } from "react";
 import { CheckCircle2, AlertCircle, Save } from "lucide-react";
 
@@ -325,7 +326,7 @@ function FilaDeUmbral({
           defaultValue={defaultValue}
           {...(tipo === "numero"
             ? { type: "number", inputMode: "numeric" as const, step: "1", min: String(rango?.min ?? 0), ...(rango ? { max: String(rango.max) } : {}), placeholder }
-            : { type: "text", inputMode: "numeric" as const, pattern: "[0-9]{1,2}:[0-9]{2}", placeholder: "mm:ss" })}
+            : { type: "text", inputMode: "numeric" as const, pattern: "[0-9]{1,2}:[0-9]{2}", placeholder: "mm:ss", maxLength: LIMITE_RITMO })}
           style={{ "--hueco-unidad": `calc(${unidad.length * 0.75}ch + 22px)` } as React.CSSProperties}
           className={cn(
             inputClassName,

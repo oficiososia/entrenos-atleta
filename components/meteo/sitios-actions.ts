@@ -1,5 +1,6 @@
 "use server";
 
+import { LIMITE_BUSQUEDA_MUNICIPIO } from "@/lib/athlete/limites";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { z } from "zod";
@@ -35,7 +36,7 @@ import { createClient } from "@/lib/supabase/server";
 export type ResultadoGuardar = { ok: true; id: string; nombre: string } | { ok: false; motivo: string };
 export type ResultadoCambio = { ok: true } | { ok: false; motivo: string };
 
-const Texto = z.object({ texto: z.string().trim().min(2).max(80) });
+const Texto = z.object({ texto: z.string().trim().min(2).max(LIMITE_BUSQUEDA_MUNICIPIO) });
 const Punto = z.object({ lat: z.number().min(-90).max(90), lon: z.number().min(-180).max(180) });
 const Guardar = Punto.extend({ nombre: z.string().trim().min(1).max(120) });
 const Id = z.object({ id: z.string().uuid() });

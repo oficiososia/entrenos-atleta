@@ -1,5 +1,6 @@
 "use client";
 
+import { LIMITE_BUSQUEDA_MUNICIPIO } from "@/lib/athlete/limites";
 import { useState, useTransition } from "react";
 import { Search } from "lucide-react";
 
@@ -58,6 +59,7 @@ export function BuscadorDeSitios({
         <Input
           type="search"
           value={texto}
+          maxLength={LIMITE_BUSQUEDA_MUNICIPIO}
           onChange={(e) => {
             setTexto(e.target.value);
             setError(null);

@@ -1,5 +1,6 @@
 "use server";
 
+import { LIMITE_RITMO } from "@/lib/athlete/limites";
 import { revalidatePath } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -69,7 +70,8 @@ const NOMBRE: Record<ProposalDisciplineCode, string> = {
 function parseMmSs(value: string | null): number | null {
   if (!value) return null;
   const trimmed = value.trim();
-  if (trimmed === "") return null;
+  // Tope del campo (`maxLength`), también en el servidor (QA 9-nov, MAS-07).
+  if (trimmed === "" || trimmed.length > LIMITE_RITMO) return null;
   const m = /^(\d{1,2}):(\d{2})$/.exec(trimmed);
   if (!m) {
     // permit also plain seconds

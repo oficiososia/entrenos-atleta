@@ -4,6 +4,7 @@
  * El formulario de «Borrar mi cuenta»: escribe BORRAR y el botón se enciende.
  * La action vuelve a comprobarlo (`app/(app)/ajustes/borrar-cuenta/actions.ts`).
  */
+import { LIMITE_CONFIRMACION } from "@/lib/athlete/limites";
 import { useActionState, useState } from "react";
 
 import { borrarMiCuentaAction, type EstadoDelBorrado } from "@/app/(app)/ajustes/borrar-cuenta/actions";
@@ -22,6 +23,7 @@ export function BorrarCuenta() {
         <Input
           name="confirmacion"
           value={texto}
+          maxLength={LIMITE_CONFIRMACION}
           onChange={(e) => setTexto(e.target.value)}
           autoComplete="off"
           autoCapitalize="characters"
