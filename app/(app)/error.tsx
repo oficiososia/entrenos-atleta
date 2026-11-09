@@ -5,6 +5,7 @@ import { RotateCcw } from "lucide-react";
 
 import { MarcoDeEntrada, TarjetaDeEntrada, TituloDeEntrada } from "@/components/entrada/marco-de-entrada";
 import { Button } from "@/components/ui/button";
+import { esFalloDeCarga, mensajeDeError } from "@/lib/errores/mensaje-de-error";
 
 /**
  * El error de una pantalla de la app. Con el marco de entrada en su forma de
@@ -23,18 +24,33 @@ export default function ErrorBoundary({
 }) {
   useEffect(() => {
     console.error("[app-error]", error);
+    // Un trozo de código que no cargó (red cortada, despliegue nuevo): recargar
+    // lo arregla. Una sola vez por minuto, para no entrar en bucle sin red.
+    if (!esFalloDeCarga(error)) return;
+    try {
+      const clave = "nexo-recarga-por-fallo-de-carga";
+      const ultima = Number(window.sessionStorage.getItem(clave) ?? 0);
+      if (Date.now() - ultima < 60_000) return;
+      window.sessionStorage.setItem(clave, String(Date.now()));
+    } catch {
+      return;
+    }
+    if (navigator.onLine) window.location.reload();
+    else window.addEventListener("online", () => window.location.reload(), { once: true });
   }, [error]);
+
+  const cargaCortada = esFalloDeCarga(error);
 
   return (
     <MarcoDeEntrada enLaApp>
       <TituloDeEntrada titulo="Algo ha fallado" />
       <TarjetaDeEntrada>
         <p className="text-[length:var(--fs-5)] text-[color:var(--color-fg-muted)]">
-          {error.message || "No hemos podido cargar esta pantalla."}
+          {mensajeDeError(error)}
         </p>
-        <Button variant="oro" size="lg" className="w-full" onClick={() => unstable_retry()}>
+        <Button variant="oro" size="lg" className="w-full" onClick={() => (cargaCortada ? window.location.reload() : unstable_retry())}>
           <RotateCcw className="size-4" aria-hidden />
-          Reintentar
+          {cargaCortada ? "Recargar" : "Reintentar"}
         </Button>
       </TarjetaDeEntrada>
     </MarcoDeEntrada>

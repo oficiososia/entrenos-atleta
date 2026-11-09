@@ -48,13 +48,21 @@ import { ElGrupoEseDiaVista } from "@/components/hoy/el-grupo-ese-dia";
  * horizontal, dos), y las actividades sin emparejar siguen como nota al pie.
  */
 
+/** ¿Existe ese día en el calendario? `2026-02-29`, `2026-13-01` o `0000-01-01` no: a la base no deben llegar (MAS-02). */
+function esFechaReal(iso: string): boolean {
+  const [a, m, d] = iso.split("-").map(Number);
+  if (a < 1900 || a > 2100) return false;
+  const f = new Date(Date.UTC(a, m - 1, d));
+  return f.getUTCFullYear() === a && f.getUTCMonth() === m - 1 && f.getUTCDate() === d;
+}
+
 export default async function DayPage({
   params,
 }: {
   params: Promise<{ date: string }>;
 }) {
   const { date } = await params;
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) notFound();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !esFechaReal(date)) notFound();
   const hoy = todayIso();
 
   const supabase = await createClient();
