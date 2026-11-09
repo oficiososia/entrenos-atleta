@@ -145,7 +145,15 @@ export async function leerTodas<T>(
 ): Promise<{ filas: T[]; error: { message: string; code?: string } | null }> {
   const filas: T[] = [];
   for (let desde = 0; ; desde += PAGINA_POSTGREST) {
-    const { data, error } = await consulta(desde, desde + PAGINA_POSTGREST - 1);
+    let { data, error } = await consulta(desde, desde + PAGINA_POSTGREST - 1);
+    // 57014 = `statement_timeout` (8 s del rol `authenticated`): casi siempre es
+    // la base cargada un instante (ráfagas de pestañas, recálculos), no una
+    // consulta rota. Un segundo intento tras una pausa corta lo salva casi
+    // siempre; si vuelve a fallar, el error sale como siempre (`ok: false`).
+    if (error?.code === "57014") {
+      await new Promise((r) => setTimeout(r, 400));
+      ({ data, error } = await consulta(desde, desde + PAGINA_POSTGREST - 1));
+    }
     if (error) return { filas, error };
     filas.push(...((data ?? []) as T[]));
     if (!data || data.length < PAGINA_POSTGREST) return { filas, error: null };

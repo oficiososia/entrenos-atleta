@@ -43,6 +43,8 @@ import {
 import { sportToDiscipline } from "@/lib/actividades/discipline";
 import type { Actividad } from "@/lib/actividades/fusion";
 import { leerActividades } from "@/lib/actividades/leer";
+import { picosPersistidos } from "@/lib/actividades/picos-persistidos";
+import { miniaturasDeActividades } from "@/lib/actividades/sparklines-persistidos";
 
 /**
  * Helpers para el feed de ACTIVIDADES del atleta — de cualquier fuente
@@ -93,11 +95,13 @@ export function aTarjetaDeActividad(a: Actividad): ActivityForCard {
  * Lista las últimas 30 actividades del atleta (de cualquier fuente) para el
  * feed. Deduplicada dentro del mismo request con React.cache().
  *
- * NOTA sparkline (payload): se pide el detalle `streams` COMPLETO (hasta ~7856
- * muestras/h a 1 s en salidas largas) y se reduce a ~24 puntos con
- * `computeActivitySparkline` en `aTarjetaDeActividad`, antes de construir el
- * `ActivityForCard`: nunca llega al árbol de componentes ni al cliente.
- * Acotado por el límite de 30.
+ * NOTA sparkline: la línea (~24 puntos) está GUARDADA por actividad
+ * (`sparklines-persistidos.ts`, tabla `activity_sparklines`): leer los streams
+ * completos de 30 salidas en cada visita (~690 bloques, ~490 ms) era la segunda
+ * lectura más cara de la app. Solo se leen los streams de las actividades sin
+ * línea guardada. Sin la migración se pide el detalle `streams` COMPLETO y se
+ * reduce con `computeActivitySparkline` en `aTarjetaDeActividad` (nunca llega
+ * al cliente). Acotado por el límite de 30.
  */
 export const getActivitiesForAthlete = cache(async (
   athleteId: string,
@@ -106,10 +110,26 @@ export const getActivitiesForAthlete = cache(async (
   const lectura = await leerActividades(supabase, {
     athleteIds: [athleteId],
     limite: 30,
-    detalle: ["streams"],
   });
   if (!lectura.ok) return [];
-  return lectura.actividades.map(aTarjetaDeActividad);
+
+  // La línea de cada tarjeta sale de la tabla de miniaturas (24 números), no de
+  // los streams: solo se leen los de las actividades que aún no la tienen.
+  const miniaturas = await miniaturasDeActividades(supabase, athleteId, lectura.actividades);
+  if (miniaturas) {
+    return lectura.actividades.map((a) => ({
+      ...aTarjetaDeActividad(a),
+      sparkline: a.intervals_id ? (miniaturas.get(a.intervals_id) ?? null) : undefined,
+    }));
+  }
+
+  // Sin la tabla (migración sin aplicar): el camino de siempre, con los streams de las 30.
+  const conStreams = await leerActividades(supabase, {
+    athleteIds: [athleteId],
+    limite: 30,
+    detalle: ["streams"],
+  });
+  return (conStreams.ok ? conStreams.actividades : lectura.actividades).map(aTarjetaDeActividad);
 });
 
 /* --------------------------------------------------------------------------
@@ -319,13 +339,77 @@ export type LecturaDePicos =
   | { ok: true; hoy: string; porPeriodo: Record<PeriodoDePicos, PicosDeUnPeriodo>; modelo: CurvaDePotencia }
   | { ok: false; error: string };
 
-export const getPicosForAthlete = cache(async (athleteId: string): Promise<LecturaDePicos> => {
-  const hoy = new Date().toISOString().slice(0, 10);
+/**
+ * CACHÉ CORTA de los picos, por atleta, en la memoria de la instancia. La
+ * lectura es la más pesada de la app (todo el histórico con sus streams: ~17 MB
+ * para un atleta con 130 salidas) y `React.cache()` solo la comparte dentro de
+ * UNA petición: diez pestañas a la vez eran diez lecturas simultáneas y
+ * `statement_timeout` (57014; QA masivo 9-nov, MAS-03). Aquí las peticiones
+ * concurrentes comparten UNA promesa y las siguientes, durante `TTL_PICOS_MS`,
+ * el resultado. El `athleteId` sale siempre de la sesión del servidor y la
+ * lectura va con su RLS: nadie ve la caché de otro. Un fallo NO se guarda.
+ */
+const TTL_PICOS_MS = 60_000;
+const MAX_PICOS_EN_CACHE = 50;
+const picosEnCache = new Map<string, { hasta: number; lectura: Promise<LecturaDePicos> }>();
+
+export function getPicosForAthlete(athleteId: string): Promise<LecturaDePicos> {
+  const ahora = Date.now();
+  const previa = picosEnCache.get(athleteId);
+  if (previa && previa.hasta > ahora) return previa.lectura;
+  if (picosEnCache.size >= MAX_PICOS_EN_CACHE) {
+    for (const [k, v] of picosEnCache) if (v.hasta <= ahora) picosEnCache.delete(k);
+    if (picosEnCache.size >= MAX_PICOS_EN_CACHE) picosEnCache.delete(picosEnCache.keys().next().value as string);
+  }
+  const lectura = leerPicos(athleteId);
+  picosEnCache.set(athleteId, { hasta: ahora + TTL_PICOS_MS, lectura });
+  void lectura.then(
+    (l) => { if (!l.ok && picosEnCache.get(athleteId)?.lectura === lectura) picosEnCache.delete(athleteId); },
+    () => { if (picosEnCache.get(athleteId)?.lectura === lectura) picosEnCache.delete(athleteId); },
+  );
+  return lectura;
+}
+
+/** Vacía la caché de picos (los tests). */
+export function vaciarCacheDePicos(): void {
+  picosEnCache.clear();
+}
+
+/** Lo que se guarda por atleta en `athlete_picos` (migración 20261108170000): los picos y la potencia de carrera de 90 días. */
+interface PicosCalculados {
+  /** Versión del formato: si cambia, lo guardado se descarta y se recalcula. */
+  v: number;
+  hoy: string;
+  porPeriodo: Record<PeriodoDePicos, PicosDeUnPeriodo>;
+  modelo: CurvaDePotencia;
+  potenciaCarrera: RunPowerAnalytics;
+}
+
+/** Sube con cada cambio del cálculo o de la forma de `PicosCalculados`: invalida lo guardado. */
+const VERSION_DE_PICOS = 1;
+const DIAS_DE_POTENCIA_DE_CARRERA = 90;
+
+function esPicosCalculados(x: unknown): x is PicosCalculados {
+  if (!x || typeof x !== "object") return false;
+  const p = x as Partial<PicosCalculados>;
+  return (
+    p.v === VERSION_DE_PICOS &&
+    typeof p.hoy === "string" &&
+    !!p.porPeriodo &&
+    PERIODOS_DE_PICOS.every((k) => !!p.porPeriodo?.[k]?.potencia && !!p.porPeriodo?.[k]?.ritmo) &&
+    !!p.modelo &&
+    !!p.potenciaCarrera &&
+    typeof p.potenciaCarrera.hasPower === "boolean"
+  );
+}
+
+/** El cálculo pesado: UNA lectura del histórico con streams y todo lo que de ahí sale. */
+async function calcularPicos(athleteId: string, hoy: string): Promise<PicosCalculados | { error: string }> {
   const supabase = await createClient();
   const l = await leerParaPicos(supabase, athleteId, undefined, undefined);
   if (!l.ok) {
     console.error("[getPicosForAthlete]", l.error);
-    return { ok: false, error: l.error };
+    return { error: l.error };
   }
   const porPeriodo = Object.fromEntries(
     PERIODOS_DE_PICOS.map((p) => {
@@ -340,8 +424,54 @@ export const getPicosForAthlete = cache(async (athleteId: string): Promise<Lectu
     }),
   ) as Record<PeriodoDePicos, PicosDeUnPeriodo>;
   const modelo = rangoDePicos("90d", hoy);
-  return { ok: true, hoy, porPeriodo, modelo: curvaDelRango(l.acts, modelo.desde, modelo.hasta, l.mmpTp) };
-});
+  // La potencia de carrera sale de las MISMAS actividades (las de carrera de los últimos 90 días): no es otra lectura.
+  const desdeCarrera = new Date(`${hoy}T00:00:00Z`);
+  desdeCarrera.setUTCDate(desdeCarrera.getUTCDate() - DIAS_DE_POTENCIA_DE_CARRERA);
+  const carreras = l.acts.filter(
+    (a) => a.start_date_local >= desdeCarrera.toISOString() && sportToDiscipline(a.sport_type) === "carrera",
+  );
+  return {
+    v: VERSION_DE_PICOS,
+    hoy,
+    porPeriodo,
+    modelo: curvaDelRango(l.acts, modelo.desde, modelo.hasta, l.mmpTp),
+    potenciaCarrera: potenciaDeCarreraDe(carreras),
+  };
+}
+
+/**
+ * Los picos y la potencia de carrera, de la fila guardada si sigue vigente
+ * (`picos-persistidos.ts`) o recalculados UNA vez. Deduplicada dentro del mismo
+ * request con React.cache(): `getPicosForAthlete` y `getRunPowerForAthlete`
+ * comparten una sola lectura.
+ */
+const leerPicosCalculados = cache(
+  async (athleteId: string): Promise<{ ok: true; picos: PicosCalculados } | { ok: false; error: string }> => {
+    const hoy = new Date().toISOString().slice(0, 10);
+    const supabase = await createClient();
+    let fallo = "No se pudieron leer los picos";
+    const picos = await picosPersistidos<PicosCalculados>(supabase, athleteId, {
+      extra: `v${VERSION_DE_PICOS}|${hoy}`,
+      calcular: async () => {
+        const r = await calcularPicos(athleteId, hoy);
+        if ("error" in r) {
+          fallo = r.error;
+          return null;
+        }
+        return r;
+      },
+      esValido: esPicosCalculados,
+    });
+    return picos ? { ok: true, picos } : { ok: false, error: fallo };
+  },
+);
+
+const leerPicos = async (athleteId: string): Promise<LecturaDePicos> => {
+  const r = await leerPicosCalculados(athleteId);
+  if (!r.ok) return r;
+  const { hoy, porPeriodo, modelo } = r.picos;
+  return { ok: true, hoy, porPeriodo, modelo };
+};
 
 /* --------------------------------------------------------------------------
  * Potencia de CARRERA (Stryd u otro potenciómetro de footpod).
@@ -392,8 +522,18 @@ function emptyRunPower(): RunPowerAnalytics {
  */
 export const getRunPowerForAthlete = cache(async (
   athleteId: string,
-  days = 90,
+  days = DIAS_DE_POTENCIA_DE_CARRERA,
 ): Promise<RunPowerAnalytics> => {
+  // Los 90 días de siempre salen de la fila guardada de los picos (cero lecturas de streams).
+  if (days === DIAS_DE_POTENCIA_DE_CARRERA) {
+    const r = await leerPicosCalculados(athleteId);
+    if (!r.ok) {
+      console.error("[getRunPowerForAthlete] lectura de picos", r.error);
+      return emptyRunPower();
+    }
+    return r.picos.potenciaCarrera;
+  }
+
   const since = new Date();
   since.setUTCDate(since.getUTCDate() - days);
 
@@ -402,7 +542,11 @@ export const getRunPowerForAthlete = cache(async (
     console.error("[getRunPowerForAthlete] lectura de actividades");
     return emptyRunPower();
   }
+  return potenciaDeCarreraDe(rows);
+});
 
+/** La analítica de potencia de carrera de unas actividades de carrera con sus streams. */
+function potenciaDeCarreraDe(rows: Actividad[]): RunPowerAnalytics {
   const inputs = toMmpInputs(rows);
   if (inputs.length === 0) return emptyRunPower();
 
@@ -426,4 +570,4 @@ export const getRunPowerForAthlete = cache(async (
     model,
     powerZoneBuckets: buckets.length > 0 ? buckets : null,
   };
-});
+}

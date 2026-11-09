@@ -31,7 +31,7 @@ vi.mock("@/lib/actividades/leer", async (original) => ({
 }));
 
 import type { Actividad } from "@/lib/actividades/fusion";
-import { getPicosForAthlete, getZonesAggregateForAthlete } from "./cached-queries";
+import { getPicosForAthlete, getZonesAggregateForAthlete, vaciarCacheDePicos } from "./cached-queries";
 
 function deTp(id: string, dia: string, sport: string): Actividad {
   return {
@@ -47,6 +47,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date("2026-10-24T10:00:00Z"));
   leerActividades.mockReset();
+  vaciarCacheDePicos();
   cliente.tablas = {};
 });
 afterEach(() => {
@@ -111,5 +112,21 @@ describe("getZonesAggregateForAthlete — los minutos por zona del CSV de Traini
     vi.spyOn(console, "error").mockImplementation(() => {});
     leerActividades.mockResolvedValue({ ok: false, error: "boom" });
     expect(await getZonesAggregateForAthlete("a4", 30, "hr", "all")).toEqual({ ok: false, error: "boom" });
+  });
+});
+
+describe("getPicosForAthlete — la caché corta", () => {
+  it("las peticiones concurrentes y las siguientes (60 s) comparten UNA lectura; un fallo no se guarda", async () => {
+    leerActividades.mockResolvedValue({ ok: true, actividades: [deTp("tp-1", "2026-10-01", "Ride")] });
+    await Promise.all([getPicosForAthlete("a1"), getPicosForAthlete("a1"), getPicosForAthlete("a1")]);
+    await getPicosForAthlete("a1");
+    expect(leerActividades).toHaveBeenCalledTimes(1);
+
+    leerActividades.mockResolvedValue({ ok: false, error: "canceling statement due to statement timeout" });
+    const fallo = await getPicosForAthlete("a2");
+    expect(fallo.ok).toBe(false);
+    await Promise.resolve();
+    leerActividades.mockResolvedValue({ ok: true, actividades: [] });
+    expect((await getPicosForAthlete("a2")).ok).toBe(true);
   });
 });
