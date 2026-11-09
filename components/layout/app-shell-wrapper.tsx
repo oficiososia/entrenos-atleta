@@ -30,6 +30,7 @@ import { AppShell } from "@/components/ui/app-shell";
 import { Tutorial } from "@/components/bienvenida/tutorial";
 import { TUTORIAL_ACTIVO } from "@/components/bienvenida/tutorial-estado";
 import { DesktopSidebar } from "./desktop-sidebar";
+import { RefrescarAlVolver } from "./refrescar-al-volver";
 import { CAMBIAR_DE_PESTANA } from "./transiciones";
 import {
   NAV_AJUSTES,
@@ -130,6 +131,8 @@ export function AppShellWrapper({
           contraseña ni el acceso. Es un <dialog> modal: va a la capa
           superior del navegador, da igual dónde se monte. */}
       {TUTORIAL_ACTIVO ? <Tutorial /> : null}
+      {/* Al volver a la app, datos frescos (como mucho uno por pantalla cada 5 min). */}
+      <RefrescarAlVolver />
     </div>
   );
 }
