@@ -57,9 +57,44 @@ export const CONTACTO_DATOS = "oficiososia@gmail.com";
 /** Ciudad cuyos juzgados se citan en los términos (la del domicilio de los titulares). */
 export const CIUDAD_TITULAR = "Logroño";
 
-/** ¿Quedan corchetes por rellenar? Mientras sí, nada de esto se publica ni se declara. */
+/**
+ * Un dato que falta y que SOLO puede dar el dueño. Sale TAL CUAL en pantalla
+ * («[POR COMPLETAR: …]»), a la vista: nunca se inventa un NIF ni un domicilio
+ * (auditoría 10-nov-2026, L-01). La lista de lo que falta y dónde se hace,
+ * en `entrenos-online/docs/legal/PENDIENTE-DUENO.md`.
+ */
+export function porCompletar(que: string): string {
+  return `[POR COMPLETAR: ${que}]`;
+}
+
+/** ¿Es un marcador de `porCompletar` (o un corchete sin rellenar)? */
+export function faltaPorCompletar(valor: string): boolean {
+  return valor.includes("[");
+}
+
+/**
+ * Los NIF de los dos titulares, en el orden de `TITULARES`. Solo los pide el
+ * aviso legal (LSSI art. 10.1.a y d), no la política (RGPD art. 13.1.a).
+ * ⚖️ El abogado decide si el art. 10 aplica a un servicio gratuito y sin
+ * lucro de dos personas físicas (auditoría L-01).
+ */
+export const NIF_TITULARES: readonly [string, string] = [
+  porCompletar(`NIF de ${TITULARES[0]}`),
+  porCompletar(`NIF de ${TITULARES[1]}`),
+];
+
+/** Domicilio postal de los titulares (LSSI art. 10.1.a). */
+export const DOMICILIO_TITULARES = porCompletar("domicilio postal de los titulares");
+
+/**
+ * ¿Están los datos de la POLÍTICA y los TÉRMINOS? (nombres, entrenador,
+ * ciudad de los juzgados). Mientras no, no se publican ni se declaran.
+ */
 export function datosLegalesCompletos(): boolean {
-  return ![RESPONSABLE_NOMBRE, ...TITULARES, CIUDAD_TITULAR].some((v) =>
-    v.includes("["),
-  );
+  return ![RESPONSABLE_NOMBRE, ...TITULARES, CIUDAD_TITULAR].some(faltaPorCompletar);
+}
+
+/** ¿Está el AVISO LEGAL completo? (además, NIF y domicilio de los titulares). */
+export function avisoLegalCompleto(): boolean {
+  return datosLegalesCompletos() && ![...NIF_TITULARES, DOMICILIO_TITULARES].some(faltaPorCompletar);
 }

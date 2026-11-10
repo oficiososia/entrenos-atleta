@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { Page, Prose } from "@/components/layout/layouts";
+import { MarcoLegal } from "@/components/legal/marco-legal";
 import { Seccion } from "@/components/legal/seccion";
 import {
   CIUDAD_TITULAR,
@@ -26,6 +26,22 @@ import {
  *
  * Borrador: lo revisa un asesor antes de publicarse, y los corchetes de
  * `lib/legal/titular.ts` tienen que estar rellenos.
+ *
+ * REVISIÓN DEL 10-NOV-2026 (auditoría `entrenos-online/docs/legal/
+ * AUDITORIA-CUMPLIMIENTO-2026-11-10.md`, anexo A.2): la app del atleta se
+ * llama Nexo; versión del texto junto a la fecha (la cita la casilla de
+ * aceptación del alta, R-08/C-02); licencia limitada para mostrar lo que el
+ * atleta publica en su grupo (C-03); metas del mes, «Mandar una mejora» y el
+ * aviso legal.
+ *
+ * ⚖️ CLÁUSULAS QUE DEBE VALIDAR UN ABOGADO (marcadas con «⚖️» junto a cada una):
+ *   A. §1 — aceptación: hoy «usar supone aceptar»; la casilla expresa del alta
+ *      está pendiente (C-02).
+ *   B. §5 y §9 — propiedad intelectual y licencia de lo publicado en el grupo
+ *      (TRLPI; falta el acuerdo escrito titulares↔entrenador, C-03).
+ *   C. §7 — la cláusula a favor de Garmin (FRM-0952 §5.3) frente a consumidores.
+ *   D. §10 — limitación de responsabilidad (TRLGDCU arts. 86 y ss.).
+ *   E. §13 — fuero: juzgados de la ciudad de los titulares salvo consumidor.
  */
 
 export const metadata: Metadata = {
@@ -35,30 +51,41 @@ export const metadata: Metadata = {
 };
 
 /** Fecha de la última revisión del texto. */
-const ACTUALIZADA = "1 de noviembre de 2026";
+const ACTUALIZADA = "10 de noviembre de 2026";
+
+/** Versión del texto: cambiar una coma es una versión nueva. */
+const VERSION_TERMINOS = "terminos-2026-11-10.1";
+
+/** Los apartados, en orden: el índice de `<MarcoLegal>` y los `<Seccion>` salen de aquí. */
+const APARTADOS = [
+  "Qué es Entrenos y quién lo presta",
+  "Quién puede usarla",
+  "Entrenar es responsabilidad tuya",
+  "Uso aceptable",
+  "De quién es cada cosa",
+  "Plataformas que conectas",
+  "Garmin",
+  "Mensajes y avisos",
+  "El grupo: comentarios y aplausos",
+  "Disponibilidad y responsabilidad",
+  "Darte de baja",
+  "Cambios en estos términos",
+  "Ley y tribunales",
+] as const;
 
 export default function TerminosPage() {
   return (
     // La región principal (axe, QA 9-nov X-07: «/privacidad sin <main>»).
-    <main id="contenido">
-    <Page className="my-2">
-      <Prose className="mx-auto">
-        <div className="flex flex-col gap-6">
-          <header className="flex flex-col gap-1">
-            <h1 className="text-2xl font-bold text-[color:var(--color-fg)]">
-              Términos de uso
-            </h1>
-            <p className="text-sm text-[color:var(--color-fg-muted)]">
-              Última actualización: {ACTUALIZADA}
-            </p>
-          </header>
+    <MarcoLegal titulo="Términos de uso" actualizada={ACTUALIZADA} version={VERSION_TERMINOS} apartados={APARTADOS}>
 
-          <Seccion n={1} titulo="Qué es Entrenos y quién lo presta">
+          {/* ⚖️ A — aceptación de los términos. */}
+          <Seccion n={1} titulo={APARTADOS[0]}>
             <p>
               Entrenos es la plataforma con la que{" "}
               <strong>{RESPONSABLE_NOMBRE}</strong> entrena a sus atletas de triatlón.
-              Tiene dos aplicaciones: la suya, donde planifica, y la del atleta, donde
-              se ven los entrenos y se recoge lo que se hace. Su objetivo es ayudarle a
+              Tiene dos aplicaciones: la suya, donde planifica, y la del atleta, que
+              se llama <strong>Nexo</strong>, donde se ven los entrenos y se recoge lo
+              que se hace. Su objetivo es ayudarle a
               sacar más rendimiento del entrenamiento de sus atletas, con métricas más
               completas que las de las aplicaciones habituales. La desarrollan y la
               mantienen <strong>{OPERADOR_NOMBRE}</strong> ({OPERADOR_MARCA}) por
@@ -70,16 +97,20 @@ export default function TerminosPage() {
               haya aceptado.
             </p>
             <p>
-              Usar las aplicaciones supone aceptar estos términos. Cómo se tratan los
-              datos está en la{" "}
+              Usar las aplicaciones supone aceptar estos términos (versión{" "}
+              {VERSION_TERMINOS}). Cómo se tratan los datos está en la{" "}
               <Link href="/privacidad" className="underline underline-offset-2">
                 política de privacidad
+              </Link>{" "}
+              y quién presta el servicio, en el{" "}
+              <Link href="/aviso-legal" className="underline underline-offset-2">
+                aviso legal
               </Link>
               .
             </p>
           </Seccion>
 
-          <Seccion n={2} titulo="Quién puede usarla">
+          <Seccion n={2} titulo={APARTADOS[1]}>
             <p>
               {RESPONSABLE_NOMBRE} y los atletas a los que él invita. Si tienes menos de 14 años, necesitas que tu madre,
               padre o tutor acepte estos términos y los consentimientos por ti.
@@ -90,7 +121,7 @@ export default function TerminosPage() {
             </p>
           </Seccion>
 
-          <Seccion n={3} titulo="Entrenar es responsabilidad tuya">
+          <Seccion n={3} titulo={APARTADOS[2]}>
             <p>
               Entrenos ayuda a tu entrenador a planificar y a ti a seguir el plan,
               pero <strong>no es un servicio médico</strong> ni sustituye a un
@@ -110,7 +141,7 @@ export default function TerminosPage() {
             </p>
           </Seccion>
 
-          <Seccion n={4} titulo="Uso aceptable">
+          <Seccion n={4} titulo={APARTADOS[3]}>
             <p>
               No está permitido usar la plataforma para algo ilegal; suplantar a otra
               persona; acceder a datos que no son tuyos; extraer datos de forma
@@ -124,7 +155,8 @@ export default function TerminosPage() {
             </p>
           </Seccion>
 
-          <Seccion n={5} titulo="De quién es cada cosa">
+          {/* ⚖️ B — propiedad intelectual. */}
+          <Seccion n={5} titulo={APARTADOS[4]}>
             <p>
               Tus datos son tuyos. Los planes, sesiones y la biblioteca de entrenos son
               de tu entrenador: puedes usarlos para entrenar, no para copiarlos ni
@@ -133,7 +165,7 @@ export default function TerminosPage() {
             </p>
           </Seccion>
 
-          <Seccion n={6} titulo="Plataformas que conectas">
+          <Seccion n={6} titulo={APARTADOS[5]}>
             <p>
               Si conectas otras plataformas (hoy intervals.icu; Garmin Connect cuando
               esté disponible), lo haces con tu cuenta en ellas y bajo sus propias
@@ -147,7 +179,8 @@ export default function TerminosPage() {
             </p>
           </Seccion>
 
-          <Seccion n={7} titulo="Garmin">
+          {/* ⚖️ C — cláusula exigida por Garmin (FRM-0952 §5.3). */}
+          <Seccion n={7} titulo={APARTADOS[6]}>
             <p>
               Si conectas tu cuenta de Garmin Connect, los datos llegan a través de
               los servicios de Garmin y los entrenos que aceptes se envían a tu cuenta
@@ -185,7 +218,7 @@ export default function TerminosPage() {
             <p>Garmin y Garmin Connect son marcas de Garmin Ltd. o sus filiales.</p>
           </Seccion>
 
-          <Seccion n={8} titulo="Mensajes y avisos">
+          <Seccion n={8} titulo={APARTADOS[7]}>
             <p>
               El chat es para hablar de tu entrenamiento con tu entrenador, y le
               valen las normas de uso aceptable: no envíes contenido ofensivo, ilegal
@@ -202,14 +235,21 @@ export default function TerminosPage() {
             </p>
             <p>
               Los avisos en el móvil son opcionales: solo se envían si los activas y
-              tu dispositivo lo permite, y puedes desactivarlos cuando quieras desde
-              los ajustes de la app o del móvil.
+              tu dispositivo lo permite, son siempre avisos del servicio (nunca
+              publicidad) y puedes desactivarlos cuando quieras desde los ajustes de
+              la app o del móvil.
+            </p>
+            <p>
+              «Mandar una mejora» es para contar un fallo o proponer una idea sobre la
+              app; no lo uses para urgencias ni para datos de salud: eso, a tu
+              entrenador por el chat.
             </p>
           </Seccion>
 
           {/* Sección social del grupo (1-nov-2026). Lo que se comparte y con
-              qué base está en la política de privacidad (sección 8). */}
-          <Seccion n={9} titulo="El grupo: comentarios y aplausos">
+              qué base está en la política de privacidad (sección 8).
+              ⚖️ B — licencia de lo publicado en el grupo (anexo A.2). */}
+          <Seccion n={9} titulo={APARTADOS[8]}>
             <p>
               Si compartes tus entrenos con tu grupo, puedes aplaudir y comentar los
               de tus compañeros. Los comentarios son para animar y hablar de
@@ -220,14 +260,20 @@ export default function TerminosPage() {
               cuando quieras.
             </p>
             <p>
+              Lo que publicas en tu grupo sigue siendo tuyo. Al publicarlo, permites
+              que se muestre a tu entrenador y a los atletas de tu grupo dentro de la
+              plataforma mientras no lo borres, y para nada más.
+            </p>
+            <p>
               Compartir es opcional y lo cambias en cualquier momento desde la
-              pestaña «Grupo» o desde Ajustes. Los rankings y las insignias son un
-              juego para animar a la constancia, no una valoración de tu
+              pestaña «Grupo» o desde Ajustes. Los rankings, las insignias y las
+              metas del mes son un juego para animar a la constancia, no una valoración de tu
               entrenamiento: lo que cuenta es lo que hablas con tu entrenador.
             </p>
           </Seccion>
 
-          <Seccion n={10} titulo="Disponibilidad y responsabilidad">
+          {/* ⚖️ D — limitación de responsabilidad. */}
+          <Seccion n={10} titulo={APARTADOS[9]}>
             <p>
               Al ser un servicio gratuito, se presta tal cual y según disponibilidad:
               puede haber fallos, interrupciones o cambios, y se procura avisar con
@@ -238,7 +284,7 @@ export default function TerminosPage() {
             </p>
           </Seccion>
 
-          <Seccion n={11} titulo="Darte de baja">
+          <Seccion n={11} titulo={APARTADOS[10]}>
             <p>
               Puedes dejar de usar Entrenos cuando quieras y borrar tu cuenta tú
               mismo desde Ajustes, con «Borrar mi cuenta», o pidiéndolo en{" "}
@@ -247,23 +293,21 @@ export default function TerminosPage() {
             </p>
           </Seccion>
 
-          <Seccion n={12} titulo="Cambios en estos términos">
+          <Seccion n={12} titulo={APARTADOS[11]}>
             <p>
               Si cambian en algo importante se avisa dentro de la app antes de que se
               apliquen, y aquí siempre está la fecha de la última revisión.
             </p>
           </Seccion>
 
-          <Seccion n={13} titulo="Ley y tribunales">
+          {/* ⚖️ E — ley aplicable y fuero. */}
+          <Seccion n={13} titulo={APARTADOS[12]}>
             <p>
               Se rigen por la ley española. Para cualquier conflicto son competentes
               los juzgados de {CIUDAD_TITULAR}, salvo que seas consumidor: entonces
               puedes acudir a los de tu domicilio.
             </p>
           </Seccion>
-        </div>
-      </Prose>
-    </Page>
-    </main>
+    </MarcoLegal>
   );
 }
