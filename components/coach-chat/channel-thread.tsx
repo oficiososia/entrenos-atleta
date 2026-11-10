@@ -166,7 +166,7 @@ export function ChannelThread({ messages, viewerRole }: ChannelThreadProps) {
 
               {/* Burbuja */}
               <div
-                className={`${styles.bubble} ${mine ? styles.bubbleMine : `vidrio ${styles.bubbleTheirs}`}${m.attachment_kind === "image" && tieneAdjunto(m) ? ` ${styles.bubbleFoto}` : ""}`}
+                className={`${styles.bubble} ${mine ? styles.bubbleMine : `vidrio ${styles.bubbleTheirs}`}${m.attachment_kind === "image" && tieneAdjunto(m) ? ` concentrica ${styles.bubbleFoto}` : ""}`}
               >
                 {/* Sesión anclada: mostrar indicador */}
                 {m.assignment_id ? (

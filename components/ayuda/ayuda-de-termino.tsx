@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 
-import { Sheet, SheetTitulo } from "@/components/ui/sheet";
+import { Button } from "@/components/ui/button";
+import { Sheet, SheetAcciones, SheetTitulo } from "@/components/ui/sheet";
 import { GLOSARIO, type ClaveDeTermino } from "@/lib/ayuda/glosario";
 import { cn } from "@/lib/utils";
 
@@ -33,9 +34,19 @@ export function AyudaDeTermino({ termino, className }: { termino: ClaveDeTermino
         </span>
       </button>
       <Sheet open={abierta} onClose={() => setAbierta(false)} label={`¿Qué es ${t.nombre}?`}>
+        {/* El ritmo de las demás hojas (QA A-14): título, cuerpo a 16, la
+            fuente apartada por un filete, y el cierre estándar (el
+            secundario `grande`) para no depender del gesto ni de Escape. */}
         <SheetTitulo>{t.nombre}</SheetTitulo>
-        <p className="mt-2 text-[length:var(--fs-5)] text-[color:var(--color-fg)]">{t.definicion}</p>
-        <p className="mt-3 text-[length:var(--fs-3)] text-[color:var(--color-fg-muted)]">{t.fuente}</p>
+        <p className="text-[length:var(--fs-5)] leading-relaxed text-[color:var(--color-fg)]">{t.definicion}</p>
+        <p className="mt-4 border-t border-[color:var(--color-border-subtle)] pt-3 text-[length:var(--fs-3)] leading-snug text-[color:var(--color-fg-muted)]">
+          {t.fuente}
+        </p>
+        <SheetAcciones>
+          <Button variant="outline" size="grande" onClick={() => setAbierta(false)}>
+            Entendido
+          </Button>
+        </SheetAcciones>
       </Sheet>
     </>
   );

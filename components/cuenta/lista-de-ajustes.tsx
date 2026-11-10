@@ -82,8 +82,10 @@ export function GrupoDeAjustes({
 
 /**
  * Una fila que lleva a otra pantalla. `falta`, el chip ámbar corto que dice lo
- * que le queda por decir a su entrenador (va en la fila del título cuando cabe
- * y debajo cuando no: junto al chevron le robaba el ancho al detalle).
+ * que le queda por decir a su entrenador: SIEMPRE debajo del título, al
+ * principio de la línea del detalle (9-nov, QA C-06). Antes iba junto al título
+ * cuando cabía y debajo cuando no, y dos filas hermanas salían distintas.
+ * Icono de fila 20 y chevron 16 (la guía: 16/20/24; era 18).
  */
 export function FilaDeAjustes({
   href,
@@ -110,12 +112,14 @@ export function FilaDeAjustes({
       data-tour={tour}
       className={cn(CLASE_FILA, peligro && s.peligro)}
     >
-      <Icono className={cn(s.icono, "size-[18px]")} aria-hidden />
+      <Icono className={cn(s.icono, "size-5")} aria-hidden />
       <span className={s.texto}>
-        <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-          <span className={s.tituloFila}>{titulo}</span>
-          {falta ? <Badge tone="warning">{falta}</Badge> : null}
-        </span>
+        <span className={s.tituloFila}>{titulo}</span>
+        {falta ? (
+          <span className="flex">
+            <Badge tone="warning">{falta}</Badge>
+          </span>
+        ) : null}
         {detalle ? <span className={s.detalle}>{detalle}</span> : null}
       </span>
       <ChevronRight className={cn(s.chevron, "size-4")} aria-hidden />

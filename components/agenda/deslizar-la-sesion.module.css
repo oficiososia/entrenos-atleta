@@ -23,7 +23,8 @@
   align-items: center;
   justify-content: space-between;
   padding-inline: 24px;
-  border-radius: var(--radius-xl);
+  /* El radio de la tarjeta que se desliza encima. */
+  border-radius: var(--radio-tarjeta);
   background: var(--color-surface-2);
   color: var(--color-fg-muted);
   opacity: 0;

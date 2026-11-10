@@ -95,6 +95,13 @@
   margin-top: 16px;
 }
 
+/* Sin pasos escritos: una línea en su tarjeta, donde irían los pasos. */
+.sinPasos {
+  margin: 0;
+  font-size: var(--fs-4);
+  color: var(--color-fg-muted);
+}
+
 /* ─────────────────────────────────────────────────  Saltar · reloj */
 .acciones {
   /* Aquí cae la celebración del «Marcar hecho» de la fila. */

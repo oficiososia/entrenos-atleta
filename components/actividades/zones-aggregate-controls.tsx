@@ -1,11 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { ChevronDown } from "lucide-react";
-
-import { inputClassName } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import { SelectorSegmentadoDeEnlaces } from "@/components/ui/selector-segmentado";
-import { cn } from "@/lib/utils";
 
 export type SportFilterKey = "all" | "carrera" | "ciclismo" | "natacion";
 export type MetricKey = "hr" | "power";
@@ -17,10 +14,12 @@ export interface ZonesControlsState {
   sport: SportFilterKey;
 }
 
+// «7 d» y no «7 días»: cuatro columnas iguales a 320 dejaban «30 dí…» (B-15:
+// ninguna etiqueta del selector con elipsis).
 const RANGES: Array<{ key: RangeKey; label: string }> = [
-  { key: 7, label: "7 días" },
-  { key: 30, label: "30 días" },
-  { key: 90, label: "90 días" },
+  { key: 7, label: "7 d" },
+  { key: 30, label: "30 d" },
+  { key: 90, label: "90 d" },
   { key: 9999, label: "Todo" },
 ];
 
@@ -92,7 +91,7 @@ export function ZonesAggregateControls({ current }: { current: ZonesControlsStat
   );
 }
 
-/** Un `<select>` nativo con la forma del campo y su propio chevron. */
+/** El desplegable del sistema (`<Select>`: campo de 48, radio de control; B-16). */
 function Desplegable({
   etiqueta,
   valor,
@@ -105,23 +104,12 @@ function Desplegable({
   onCambio: (valor: string) => void;
 }) {
   return (
-    <span className="relative block">
-      <select
-        aria-label={etiqueta}
-        value={valor}
-        onChange={(e) => onCambio(e.target.value)}
-        className={cn(inputClassName, "cursor-pointer appearance-none pr-10")}
-      >
-        {opciones.map((o) => (
-          <option key={o.key} value={o.key}>
-            {o.label}
-          </option>
-        ))}
-      </select>
-      <ChevronDown
-        className="pointer-events-none absolute right-3.5 top-1/2 size-4 -translate-y-1/2 text-[color:var(--color-fg-subtle)]"
-        aria-hidden
-      />
-    </span>
+    <Select aria-label={etiqueta} value={valor} onChange={(e) => onCambio(e.target.value)}>
+      {opciones.map((o) => (
+        <option key={o.key} value={o.key}>
+          {o.label}
+        </option>
+      ))}
+    </Select>
   );
 }

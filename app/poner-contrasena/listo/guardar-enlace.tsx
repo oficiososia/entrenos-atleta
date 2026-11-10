@@ -3,7 +3,7 @@
 import { Copy, Share2 } from "lucide-react";
 import { useState, useSyncExternalStore } from "react";
 
-import { buttonClassName } from "@/components/ui/button";
+import { buttonClassName } from "@/components/ui/button-clases";
 import { Icon } from "@/components/ui/icon";
 
 /**

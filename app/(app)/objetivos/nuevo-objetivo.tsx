@@ -15,7 +15,7 @@ import s from "./objetivos.module.css";
  * Es el gesto principal de la pantalla: en oro (Amanecer), a todo el ancho en
  * el móvil y a su medida desde 640.
  */
-export function NuevoObjetivo() {
+export function NuevoObjetivo({ dentroDelVacio = false }: { dentroDelVacio?: boolean }) {
   const [abierto, setAbierto] = useState(false);
 
   if (!abierto) {
@@ -26,8 +26,10 @@ export function NuevoObjetivo() {
     );
   }
 
+  // Dentro del estado vacío (pulido 9-nov, C-15) el alta se abre EN esa
+  // tarjeta: otra tarjeta de vidrio dentro sería vidrio sobre vidrio.
   return (
-    <section aria-labelledby="nuevo-objetivo" className={cn("vidrio", s.alta)}>
+    <section aria-labelledby="nuevo-objetivo" className={dentroDelVacio ? s.altaEnVacio : cn("vidrio", s.alta)}>
       <h2 id="nuevo-objetivo" className="mb-4 text-[length:var(--fs-6)] font-extrabold text-[color:var(--color-fg)]">
         Nuevo objetivo
       </h2>

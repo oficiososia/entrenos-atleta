@@ -287,6 +287,13 @@ export function AssignmentCard({
                 <StrengthList items={a.strength} />
               </section>
             )}
+            {/* Sin pasos escritos, «Ver la sesión» no puede abrir un hueco
+                vacío: lo dice (QA 9-nov, A-20). */}
+            {!conPasos && (
+              <p className={cn("vidrio relleno-tarjeta", styles.sinPasos)}>
+                Tu entrenador no ha detallado los pasos de esta sesión.
+              </p>
+            )}
 
             {/* 4 · ¿Cómo te ha ido? La hoja de «Hoy», en línea. */}
             {pideFeedback && (
@@ -317,13 +324,15 @@ export function AssignmentCard({
               <AssignmentActionForm action={updateAssignmentStatus} className="flex flex-wrap gap-1.5">
                 <input type="hidden" name="id" value={a.id} />
                 {/* Saltar algo ya hecho (u omitido) no tiene sentido: para eso está «Reabrir». */}
+                {/* Terciarios los dos, como «Enviar al reloj» de al lado: misma
+                    altura, mismo icono y sin borde (QA 9-nov, A-22). */}
                 {a.status === "planned" && (
-                  <BotonDeEstado valor="skipped" icono={<SkipForward className="size-3.5" aria-hidden />} variante="outline" contexto={a.title}>
+                  <BotonDeEstado valor="skipped" icono={<SkipForward className="size-4" aria-hidden />} variante="tertiary" iconoClassName="size-4" contexto={a.title}>
                     Saltar
                   </BotonDeEstado>
                 )}
                 {a.status !== "planned" && (
-                  <BotonDeEstado valor="planned" icono={<RotateCcw className="size-3.5" aria-hidden />} variante="ghost" contexto={a.title}>
+                  <BotonDeEstado valor="planned" icono={<RotateCcw className="size-4" aria-hidden />} variante="tertiary" iconoClassName="size-4" contexto={a.title}>
                     Reabrir
                   </BotonDeEstado>
                 )}

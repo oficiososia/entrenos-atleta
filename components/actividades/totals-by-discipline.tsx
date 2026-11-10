@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { SPORT_COLOR, SportIcon } from "@/components/icons/sport";
+import { DesplazableHorizontal } from "@/components/ui/desplazable-horizontal";
 import { SelectorSegmentado } from "@/components/ui/selector-segmentado";
 import { DISCIPLINE_META } from "@/lib/actividades/discipline";
 import {
@@ -54,7 +55,21 @@ function fechaLarga(dia: string): string {
  * la disciplina ya no va fija: sobre el vidrio no hay un fondo opaco con que
  * tapar lo que pase por debajo.
  */
-const CELDA = "py-3 pl-2 first:pl-0 last:pr-0 sm:pl-3";
+// Bajo 360, 6 px entre columnas (y sin el icono de la fila): a 320 la tabla
+// cabe entera (B-15) y la fila deslizable queda solo de red de seguridad.
+const CELDA = "py-3 pl-1.5 first:pl-0 last:pr-0 min-[360px]:pl-2 sm:pl-3";
+
+/** Una cabecera que se abrevia bajo 360 px de ventana. */
+function Corta({ corta, larga }: { corta: string; larga: string }) {
+  return (
+    <>
+      <span aria-hidden className="min-[360px]:hidden">
+        {corta}
+      </span>
+      <span className="max-[359px]:sr-only">{larga}</span>
+    </>
+  );
+}
 
 export function TotalsByDiscipline({ result }: { result: AthleteTotalsResult }) {
   const [periodo, setPeriodo] = useState<TotalsPeriod>("recent");
@@ -91,8 +106,12 @@ export function TotalsByDiscipline({ result }: { result: AthleteTotalsResult }) 
         id={`totales-${periodo}`}
         role="tabpanel"
         aria-labelledby={`totales-tab-${periodo}`}
-        className="aparecer overflow-x-auto overscroll-x-contain"
+        className="aparecer"
       >
+        {/* Si aun así no cabe (cifras de «Siempre», texto grande), se desliza
+            con su flecha y su desvanecido: nunca una columna cortada sin
+            aviso (B-15). A 320 cabe: el icono de la fila se va bajo 360. */}
+        <DesplazableHorizontal etiqueta="Totales" anteriores="Ver columnas anteriores" siguientes="Ver más columnas">
         <table className="w-full border-collapse text-[length:var(--fs-4)]">
           <caption className="sr-only">Totales por disciplina</caption>
           <thead>
@@ -101,8 +120,15 @@ export function TotalsByDiscipline({ result }: { result: AthleteTotalsResult }) 
                 <span className="sr-only">Disciplina</span>
               </th>
               <th scope="col" className={cn(CELDA, "text-right font-normal")}>Tiempo</th>
-              <th scope="col" className={cn(CELDA, "text-right font-normal")}>Distancia</th>
-              <th scope="col" className={cn(CELDA, "text-right font-normal max-sm:pr-0")}>Sesiones</th>
+              {/* Bajo 360 la cabecera, abreviada (el lector oye la palabra
+                  entera): «Distancia» y «Sesiones» eran más anchas que sus
+                  cifras y empujaban la tabla fuera de la tarjeta (B-15). */}
+              <th scope="col" className={cn(CELDA, "text-right font-normal")}>
+                <Corta corta="Dist." larga="Distancia" />
+              </th>
+              <th scope="col" className={cn(CELDA, "text-right font-normal max-sm:pr-0")}>
+                <Corta corta="Ses." larga="Sesiones" />
+              </th>
               <th scope="col" className={cn(CELDA, "text-right font-normal max-sm:hidden")}>Desnivel</th>
             </tr>
           </thead>
@@ -113,7 +139,7 @@ export function TotalsByDiscipline({ result }: { result: AthleteTotalsResult }) 
                   <span className="flex items-center gap-2">
                     <SportIcon
                       discipline={d.discipline}
-                      className={cn("size-[18px] shrink-0", SPORT_COLOR[d.discipline])}
+                      className={cn("size-5 shrink-0 max-[359px]:hidden", SPORT_COLOR[d.discipline])}
                       aria-hidden
                     />
                     {DISCIPLINE_META[d.discipline].label}
@@ -122,7 +148,7 @@ export function TotalsByDiscipline({ result }: { result: AthleteTotalsResult }) 
                 <td className={cn(CELDA, "text-right whitespace-nowrap text-[color:var(--color-fg)]")}>
                   {formatTotalDuration(t.movingTimeS)}
                 </td>
-                <td className={cn(CELDA, "text-right whitespace-nowrap font-semibold text-[color:var(--color-fg)]")}>
+                <td className={cn(CELDA, "text-right whitespace-nowrap text-[color:var(--color-fg)]")}>
                   {formatTotalDistance(t.distanceM)}
                 </td>
                 <td className={cn(CELDA, "text-right text-[color:var(--color-fg)] max-sm:pr-0")}>
@@ -140,12 +166,17 @@ export function TotalsByDiscipline({ result }: { result: AthleteTotalsResult }) 
             <tr className="border-t border-[color:var(--color-border)] font-semibold text-[color:var(--color-fg)]">
               <th scope="row" className={cn(CELDA, "text-left font-semibold")}>Total</th>
               <td className={cn(CELDA, "text-right whitespace-nowrap")}>{formatTotalDuration(tiempo)}</td>
-              <td className={CELDA} />
+              {/* Nado + bici + carrera en km no suman nada: se dice «—», no un hueco (B-18). */}
+              <td className={cn(CELDA, "text-right font-normal text-[color:var(--color-fg-subtle)]")}>
+                <span aria-hidden>—</span>
+                <span className="sr-only">Sin total de distancia</span>
+              </td>
               <td className={cn(CELDA, "text-right max-sm:pr-0")}>{formatTotalCount(numero)}</td>
               <td className={cn(CELDA, "max-sm:hidden")} />
             </tr>
           </tfoot>
         </table>
+        </DesplazableHorizontal>
       </div>
 
       {periodo === "all" && (

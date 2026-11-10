@@ -43,11 +43,39 @@ function formatPmcDate(iso: string, withYear = false): string {
   });
 }
 
+/**
+ * La etiqueta del eje X (B-20): «12 ago» en español, no el «08-12» crudo; la
+ * primera marca de un año distinto al de la primera lleva el año corto
+ * («8 ene ’27»), para que el salto de diciembre a enero se lea.
+ */
+export function etiquetaDelEje(iso: string, anioDeLaPrimera: string): string {
+  const corta = formatPmcDate(iso);
+  const anio = iso.slice(0, 4);
+  return anio !== anioDeLaPrimera ? `${corta} ’${anio.slice(2)}` : corta;
+}
+
+/** Una cifra tal cual llega, con coma decimal. */
+const coma = (v: number) => String(v).replace(".", ",");
+
+/** Una cifra con un decimal y coma, como el resto de la app («4,3», no «4.3»). */
+export function unDecimal(v: number): string {
+  return v.toFixed(1).replace(".", ",");
+}
+
+/**
+ * El techo del eje de carga (B-20): lo que piden los datos con un 20 % de
+ * aire, con suelo de 25 (antes, suelo fijo de 100: con un CTL de 4 las líneas
+ * se aplastaban en el 4 % de abajo).
+ */
+export function techoDeCarga(maxDato: number): number {
+  return Math.max(25, Math.ceil(maxDato * 1.2));
+}
+
 /** Descripción hablada de un día — la misma información que antes solo vivía
  * en el `<title>` nativo de la barra, ahora también como `aria-valuetext`. */
 function describeDay(p: PmcPoint, isFuture: boolean): string {
   const sign = p.tsb >= 0 ? "+" : "";
-  return `${formatPmcDate(p.date, true)}${isFuture ? " (plan)" : ""}. TSS ${p.tss}, CTL ${p.ctl}, ATL ${p.atl}, TSB ${sign}${p.tsb}.`;
+  return `${formatPmcDate(p.date, true)}${isFuture ? " (plan)" : ""}. TSS ${coma(p.tss)}, CTL ${coma(p.ctl)}, ATL ${coma(p.atl)}, TSB ${sign}${coma(p.tsb)}.`;
 }
 
 interface TooltipPos {
@@ -148,10 +176,7 @@ export function PmcChart({
   const barW = Math.max(1.5, (innerW / n) * 0.6);
 
   // Escala Y izquierda — TSS/CTL/ATL (0..maxLoad).
-  const maxLoad = Math.max(
-    100,
-    ...all.map((p) => Math.max(p.tss, p.ctl, p.atl)),
-  );
+  const maxLoad = techoDeCarga(Math.max(0, ...all.map((p) => Math.max(p.tss, p.ctl, p.atl))));
   const yLoadFor = (v: number) =>
     padT + innerH - (v / maxLoad) * innerH;
 
@@ -226,7 +251,11 @@ export function PmcChart({
   // Las etiquetas ya van en HTML a 12 px REALES (ver arriba): el hueco mínimo
   // entre dos es de 48 px de pantalla, pasado a unidades del viewBox con el
   // ancho medido (sin medir, el de un móvil de 390: ~340 px).
-  const MIN_TICK_GAP = (48 * W) / (anchoReal ?? 340);
+  // «12 ago» mide ~40 px a 12 px y «8 ene ’27» ~56; la última va alineada al
+  // final (se extiende entera hacia la izquierda), así que entre dos marcas
+  // hacen falta ~76 px. Sin medir, se supone el ancho más estrecho (320 →
+  // ~250 px de gráfica): mejor menos fechas que pisadas (B-20).
+  const MIN_TICK_GAP = (76 * W) / (anchoReal ?? 250);
   const xTicks = (() => {
     const candidates = all
       .map((p, i) => ({ i, p }))
@@ -244,7 +273,7 @@ export function PmcChart({
 
   // Ticks eje Y carga: 0, ~50, ~100, máx redondeado.
   const yTickValues = (() => {
-    const step = maxLoad <= 100 ? 25 : maxLoad <= 200 ? 50 : 100;
+    const step = maxLoad <= 50 ? 10 : maxLoad <= 100 ? 25 : maxLoad <= 200 ? 50 : 100;
     const ticks: number[] = [];
     for (let v = 0; v <= maxLoad; v += step) ticks.push(v);
     return ticks;
@@ -411,7 +440,7 @@ export function PmcChart({
         className="w-full"
         style={{ height: variant === "mini" ? 140 : 220 }}
         role="group"
-        aria-label={`Curva de carga (PMC). CTL actual ${last.ctl}, ATL ${last.atl}, TSB ${last.tsb}.`}
+        aria-label={`Curva de carga (PMC). CTL actual ${coma(last.ctl)}, ATL ${coma(last.atl)}, TSB ${coma(last.tsb)}.`}
       >
         {/* Tinte de TSB (debajo de todo) */}
         <defs>
@@ -526,7 +555,7 @@ export function PmcChart({
                   esto renderizaba `<title></title>`, es decir, SIN texto.
                   El `<title>` nativo llevaba tiempo sin decir nada a nadie,
                   ni con ratón ni con lector de pantalla. */}
-              <title>{`${p.date}${isFuture ? " (plan)" : ""} — TSS ${p.tss} · CTL ${p.ctl} · ATL ${p.atl} · TSB ${p.tsb}`}</title>
+              <title>{`${formatPmcDate(p.date, true)}${isFuture ? " (plan)" : ""} — TSS ${coma(p.tss)} · CTL ${coma(p.ctl)} · ATL ${coma(p.atl)} · TSB ${coma(p.tsb)}`}</title>
             </rect>
           );
         })}
@@ -694,7 +723,7 @@ export function PmcChart({
               horizontal={k === 0 ? "inicio" : k === xTicks.length - 1 ? "fin" : "centro"}
               vertical="debajo"
             >
-              {p.date.slice(5)}
+              {etiquetaDelEje(p.date, all[0]?.date.slice(0, 4) ?? "")}
             </EtiquetaDeGrafica>
           ))}
         </div>
@@ -719,6 +748,20 @@ export function PmcChart({
             <span className="h-2 w-2.5 bg-[color:var(--color-success)] opacity-40" />
             TSB
           </li>
+          {/* Lo que se dibuja y no tenía nombre (B-20): la zona del plan, a la
+              derecha de «hoy», y la banda de la lesión. */}
+          {futN > 0 && (
+            <li className="flex items-center gap-1.5">
+              <span className="h-2 w-2.5 bg-current opacity-10" />
+              Plan
+            </li>
+          )}
+          {bandas.length > 0 && (
+            <li className="flex items-center gap-1.5">
+              <span className="h-2 w-2.5 border-t-2 border-[color:var(--color-lesion)] bg-[color:var(--color-lesion)]/15" />
+              Lesión
+            </li>
+          )}
         </ul>
       )}
 
@@ -765,19 +808,19 @@ export function PmcChart({
           <dl className="grid grid-cols-2 gap-x-3 gap-y-0.5">
             <dt className="text-[color:var(--color-fg-muted)]">TSS</dt>
             <dd className="text-right font-medium text-[color:var(--color-fg)]">
-              {globo.tss}
+              {coma(globo.tss)}
             </dd>
             <dt className="font-medium" style={{ color: "var(--color-brand)" }}>
               CTL
             </dt>
             <dd className="text-right font-medium" style={{ color: "var(--color-brand)" }}>
-              {globo.ctl}
+              {coma(globo.ctl)}
             </dd>
             <dt className="font-medium" style={{ color: "var(--color-danger)" }}>
               ATL
             </dt>
             <dd className="text-right font-medium" style={{ color: "var(--color-danger)" }}>
-              {globo.atl}
+              {coma(globo.atl)}
             </dd>
             <dt className="text-[color:var(--color-fg-muted)]">TSB</dt>
             <dd
@@ -787,7 +830,7 @@ export function PmcChart({
               }}
             >
               {globo.tsb >= 0 ? "+" : ""}
-              {globo.tsb}
+              {coma(globo.tsb)}
             </dd>
           </dl>
         </div>
@@ -798,13 +841,13 @@ export function PmcChart({
           <span>
             CTL{" "}
             <b className="text-[color:var(--color-fg)]">
-              <CifraAnimada texto={last.ctl.toFixed(1)} clave="pmc-ctl" />
+              <CifraAnimada texto={unDecimal(last.ctl)} clave="pmc-ctl" />
             </b>
           </span>
           <span>
             ATL{" "}
             <b className="text-[color:var(--color-fg)]">
-              <CifraAnimada texto={last.atl.toFixed(1)} clave="pmc-atl" />
+              <CifraAnimada texto={unDecimal(last.atl)} clave="pmc-atl" />
             </b>
           </span>
           <span>
@@ -819,7 +862,7 @@ export function PmcChart({
                   : "text-[color:var(--color-danger-text)]"
               }
             >
-              <CifraAnimada texto={`${last.tsb >= 0 ? "+" : ""}${last.tsb.toFixed(1)}`} clave="pmc-tsb" />
+              <CifraAnimada texto={`${last.tsb >= 0 ? "+" : ""}${unDecimal(last.tsb)}`} clave="pmc-tsb" />
             </b>
           </span>
         </div>

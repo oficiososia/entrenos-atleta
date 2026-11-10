@@ -145,9 +145,10 @@ export function BuscadorTramos({
         onClick={buscar}
         disabled={ocupado || estado.fase === "calculando"}
         variant="outline"
-        className="sm:self-start"
+        size="grande"
+        className="sm:w-auto sm:self-start"
       >
-        <MapPin className="size-4" aria-hidden />
+        <MapPin className="size-5" aria-hidden />
         {estado.fase === "ubicando"
           ? "Localizándote…"
           : estado.fase === "buscando"

@@ -99,7 +99,9 @@ export function NotasDeTrainingPeaksCard({ notas }: { notas: NotasDeTrainingPeak
  */
 export function AvisoSoloTrainingPeaks() {
   return (
-    <p role="note" className="text-sm text-[color:var(--color-fg-muted)]">
+    // En su caja de vidrio, como el resto de la pestaña (B-23): suelta, la
+    // línea flotaba sobre el papel.
+    <p role="note" className="vidrio relleno-tarjeta text-sm text-[color:var(--color-fg-muted)]">
       Sin gráfica ni mapa: TrainingPeaks solo envía el resumen.
     </p>
   );

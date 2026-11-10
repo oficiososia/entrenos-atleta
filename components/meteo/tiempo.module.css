@@ -1,9 +1,15 @@
 /**
  * La tarjeta del tiempo de la sesión (`tarjeta-del-tiempo.tsx`). El lenguaje
  * es el de las tarjetas de «Hoy» (hoy.module.css): cabecera fuera de la caja
- * (`.sectionHead`), caja de radio xl con borde de 1 px sobre `--color-surface`
- * y filas densas. Colores y tiempos, solo de los tokens de `globals.css`; sin
- * cifras tabulares (prohibidas desde el 28-oct).
+ * (`.sectionHead`), la tarjeta de vidrio de Amanecer (`.vidrio`, 26) y filas
+ * densas. Colores y tiempos, solo de los tokens de `globals.css`; sin cifras
+ * tabulares (prohibidas desde el 28-oct).
+ *
+ * Pulido 9-nov-2026 (T-12): la caja era de radio 10 con borde sobre la
+ * superficie, junto a tarjetas de 26. Ahora es `vidrio concentrica` (del TSX)
+ * y lo de dentro que toca su esquina (un día de «Próximos días») lleva
+ * `--radio-interior`; aquí solo su `--relleno`, nunca `padding` ni radio
+ * sueltos. Lo mismo el aviso (`.aviso`).
  */
 
 .cabeza {
@@ -24,43 +30,33 @@
 }
 
 .caja {
+  --relleno: 8px;
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 12px 0 10px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-xl);
-  background: var(--color-surface);
+  min-width: 0;
 }
 
+/* 8 del relleno + 6: el texto sigue a 14 del borde. */
 .resumen {
-  margin: 0;
-  padding: 0 14px;
+  margin: 4px 0 0;
+  padding: 0 6px;
   font-size: var(--fs-4);
   font-weight: 600;
   color: var(--color-fg);
 }
 
 /**
- * La tira por horas (`tira-por-horas.tsx`). El MARCO se desplaza en horizontal
- * (móvil); el LIENZO mide lo que sus celdas (44 px como mínimo cada una, o el
- * ancho del marco si caben: iPad) y es la referencia de lo que va encima en
- * porcentaje —la curva, sus cifras, el amanecer y el atardecer—, que así se
- * desplaza con las celdas.
+ * La tira por horas (`tira-por-horas.tsx`). Se desplaza en horizontal (móvil)
+ * dentro de la fila común (`DesplazableHorizontal`: desvanecido y flechas por
+ * donde hay más); el LIENZO es su único hijo, mide lo que sus celdas (44 px
+ * como mínimo cada una, o el ancho de la fila si caben: iPad) y es la
+ * referencia de lo que va encima en porcentaje —la curva, sus cifras, el
+ * amanecer y el atardecer—, que así se desplaza con las celdas.
  */
-.tiraMarco {
-  overflow-x: auto;
-  padding: 0 10px;
-  scroll-snap-type: x proximity;
-  scrollbar-width: none;
-}
-
-.tiraMarco::-webkit-scrollbar {
-  display: none;
-}
-
 .tiraLienzo {
   position: relative;
+  width: 100%;
   min-width: calc(var(--celdas) * 44px);
   /* La fila del amanecer y el atardecer, debajo de la curva. */
   padding-bottom: 16px;
@@ -194,14 +190,14 @@
   align-items: center;
   gap: 6px;
   margin: 0;
-  padding: 0 14px;
+  padding: 0 6px;
   font-size: var(--fs-3);
   color: var(--color-fg-muted);
 }
 
 .pie {
-  margin: 0;
-  padding: 0 14px;
+  margin: 0 0 2px;
+  padding: 0 6px;
   font-size: var(--fs-1);
   color: var(--color-fg-subtle);
 }
@@ -219,7 +215,7 @@
 .esperando {
   height: 168px;
   border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-xl);
+  border-radius: var(--radio-tarjeta);
   background: var(--color-surface);
 }
 
@@ -235,7 +231,7 @@
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 2px;
   margin: 0;
-  padding: 0 6px;
+  padding: 0;
   list-style: none;
 }
 
@@ -251,15 +247,17 @@
   min-height: var(--touch);
   height: 100%;
   padding: 7px 0 8px;
-  border-radius: var(--radius-md);
+  /* Toca la esquina de la caja (`.caja`, concéntrica): su radio interior. */
+  border-radius: var(--radio-interior);
   color: inherit;
   text-decoration: none;
   transition: background-color var(--dur-fast) var(--ease-out);
 }
 
-/* El día con sesión al aire libre: el fondo, como el resaltado de la tira. */
+/* El día con sesión al aire libre: un velo de latón, el de la paleta cálida de
+ * Nexo (A-02: la tinta al 9 % salía gris frío, #e8e8e8, sobre el crema). */
 .diaDelTiempo[data-sesion] {
-  background: color-mix(in oklab, var(--color-brand) 9%, transparent);
+  background: color-mix(in oklab, var(--color-laton) 16%, transparent);
 }
 
 @media (hover: hover) {
@@ -329,7 +327,7 @@
 .esperandoDias {
   height: 152px;
   border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-xl);
+  border-radius: var(--radio-tarjeta);
   background: var(--color-surface);
 }
 
@@ -402,7 +400,8 @@
   gap: 8px;
   min-height: var(--touch);
   padding: 4px 6px 4px 0;
-  border-radius: var(--radius-md);
+  /* Va dentro del chip de vidrio de la cabecera de «Hoy» (una píldora). */
+  border-radius: var(--radio-pildora);
   color: inherit;
   text-decoration: none;
   transition: background-color var(--dur-fast) var(--ease-out);
@@ -469,15 +468,13 @@
 
 /* ─────────────────────────  Los estados que no son el tiempo (aviso-del-tiempo.tsx) */
 
-/** La invitación y el fallo: icono en su pastilla, título, una línea y las acciones. */
+/** La invitación y el fallo: icono en su pastilla, título, una línea y las
+ * acciones. La tarjeta es `vidrio concentrica` (del TSX), con relleno de 14. */
 .aviso {
+  --relleno: 14px;
   display: flex;
   align-items: flex-start;
   gap: 12px;
-  padding: 14px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-xl);
-  background: var(--color-surface);
 }
 
 .avisoIcono {
@@ -487,7 +484,8 @@
   justify-content: center;
   width: 40px;
   height: 40px;
-  border-radius: var(--radius-lg);
+  /* En la esquina de arriba del aviso: 26 − 14 − 1 = 11. */
+  border-radius: var(--radio-interior);
   color: var(--color-info-text);
   background: color-mix(in oklab, var(--color-info) 12%, transparent);
 }

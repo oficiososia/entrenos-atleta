@@ -191,7 +191,7 @@ export function VistaDelTiempo({
       </header>
 
       {error && (
-        <p role="alert" className={styles.error}>
+        <p role="alert" className={cn(styles.error, styles.errorVista)}>
           {error}
         </p>
       )}
@@ -217,17 +217,19 @@ export function VistaDelTiempo({
                           <span className="sr-only">: </span>
                           {s.mejor.detalle}
                         </span>
-                        {/* Qué es «mejor de X a Y» y de dónde sale (glosario). */}
-                        <AyudaDeTermino termino="mejor-hora" className="-mr-3 align-middle" />
                       </p>
                       {s.consejo && <p className={styles.sesionConsejo}>{s.consejo}</p>}
                     </div>
+                    {/* Qué es «mejor de X a Y» y de dónde sale (glosario). A la derecha
+                        de la fila, con su diana de 44: dentro de la frase se quedaba
+                        sola en otra línea (T-07). */}
+                    <AyudaDeTermino termino="mejor-hora" className={styles.sesionAyuda} />
                   </li>
                 ))}
               </ul>
             )}
 
-            <section className={cn(TARJETA, styles.bloque)} aria-labelledby="tiempo-horas">
+            <section className={cn(TARJETA, "concentrica", styles.bloque)} aria-labelledby="tiempo-horas">
               <h2 id="tiempo-horas" className={cn("rotulo", styles.bloqueTitulo)}>
                 {dia.fecha === vista.hoy ? "Próximas horas" : "Hora a hora"}
                 <span className={styles.bloqueLectura}>{dia.lectura}</span>
@@ -237,7 +239,7 @@ export function VistaDelTiempo({
             </section>
 
             <div className={styles.rejilla}>
-              <section className={cn(TARJETA, styles.bloque)} aria-labelledby="tiempo-dias">
+              <section className={cn(TARJETA, "concentrica", styles.bloque)} aria-labelledby="tiempo-dias">
                 <h2 id="tiempo-dias" className={cn("rotulo", styles.bloqueTitulo)}>
                   7 días
                 </h2>

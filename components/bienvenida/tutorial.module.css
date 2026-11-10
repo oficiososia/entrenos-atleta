@@ -40,7 +40,7 @@
  * se desliza hasta él sin tocar layout en ningún fotograma.
  *
  * El tamaño NO se anima, y tampoco con `scale`: el hueco es un recorte con
- * radio de 14 y un borde de 2 px, y una escala no uniforme los estira (de una
+ * radio de `--radio-control` y un borde de 2 px, y una escala no uniforme los estira (de una
  * tarjeta ancha a un botón de 44 la esquina saldría elíptica y el borde de
  * 16 px de un lado y 3 del otro). `width`/`height` cambian de golpe, una vez
  * por paso, y el hueco ya con la medida del destino viaja hasta él. */
@@ -48,7 +48,7 @@
   position: fixed;
   top: 0;
   left: 0;
-  border-radius: 14px;
+  border-radius: var(--radio-control);
   box-shadow: 0 0 0 200vmax rgb(0 0 0 / 0.55);
   outline: 2px solid var(--color-laton);
   pointer-events: none;
@@ -138,6 +138,7 @@
   transition: scale var(--dur-slow) var(--ease-out);
 }
 
+/* «Saltar»: un enlace de texto (subrayado), no una etiqueta suelta. */
 .saltar {
   min-height: var(--touch);
   margin: -10px -8px -10px 0;
@@ -146,7 +147,9 @@
   background: none;
   color: var(--color-fg-muted);
   font-size: var(--fs-3);
-  font-weight: 500;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
   cursor: pointer;
 }
 
@@ -167,35 +170,15 @@
 
 .pie {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
   gap: 8px;
   margin-top: 6px;
 }
 
-.atras,
-.siguiente {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: var(--touch);
-  padding: 0 18px;
-  border-radius: 999px;
-  font-family: inherit;
-  font-size: var(--fs-4);
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.atras {
-  border: 1px solid var(--color-border);
-  background: none;
-  color: var(--color-fg);
-}
-
-/* «Siguiente»: el material es `.boton-oro` (global); aquí, el peso. */
-.siguiente {
-  font-weight: 800;
+/* Los botones son `<Button>` en `grande` (`buttonClassName`): a todo el ancho;
+ * con «Atrás» al lado, mitad y mitad. */
+.pie > * {
+  flex: 1 1 0;
+  min-width: 0;
 }
 
 /* El foco de los tres botones es el anillo latón GLOBAL (app/globals.css):

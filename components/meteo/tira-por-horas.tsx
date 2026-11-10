@@ -1,6 +1,7 @@
 import { Sunrise, Sunset } from "lucide-react";
 
 import type { CurvaDeTemperatura, HoraDelTiempo, MarcaDeLuz } from "@/lib/meteo/tiempo-de-la-sesion";
+import { DesplazableHorizontal } from "@/components/ui/desplazable-horizontal";
 
 import { IconoDelTiempoVista } from "./icono-del-tiempo";
 import styles from "./tiempo.module.css";
@@ -14,9 +15,12 @@ import styles from "./tiempo.module.css";
  *   · el amanecer y el atardecer marcados con una línea y su hora.
  *
  * Todo llega hecho de `vistaDelTiempo` (`lib/meteo/tiempo-de-la-sesion.ts`);
- * aquí solo se pinta. Sin hooks: vale en servidor y en cliente. El lienzo
- * tiene el ancho de las celdas (44 px como mínimo): en el móvil se desplaza
- * en horizontal DENTRO de la tarjeta; en el iPad reparte el ancho.
+ * aquí solo se pinta. Sin hooks propios: vale en servidor y en cliente (la
+ * fila deslizable es un componente de cliente). El lienzo tiene el ancho de
+ * las celdas (44 px como mínimo): en el móvil se desplaza en horizontal DENTRO
+ * de la tarjeta, en la fila común (`DesplazableHorizontal`: desvanecido y
+ * flechas por donde hay más horas, pulido 9-nov-2026); en el iPad reparte el
+ * ancho y no hay flechas.
  */
 
 /** Alto de la curva (px) y su margen arriba/abajo para que quepan las cifras. */
@@ -66,9 +70,9 @@ export function TiraPorHoras({
     : [];
 
   return (
-    <div className={styles.tiraMarco}>
+    <DesplazableHorizontal etiqueta="Hora a hora" anteriores="Ver horas anteriores" siguientes="Ver horas siguientes">
       <div className={styles.tiraLienzo} style={{ "--celdas": n } as React.CSSProperties}>
-        <ol className={styles.tira} aria-label="Hora a hora">
+        <ol className={styles.tira}>
           {horas.map((h) => (
             <li
               key={h.clave}
@@ -122,6 +126,6 @@ export function TiraPorHoras({
           );
         })}
       </div>
-    </div>
+    </DesplazableHorizontal>
   );
 }

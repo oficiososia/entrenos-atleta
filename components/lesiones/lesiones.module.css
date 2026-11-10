@@ -120,7 +120,7 @@
 .boton {
   min-height: var(--touch);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radio-control);
   background: var(--color-surface-2);
   color: var(--color-fg);
   font-size: var(--fs-3);
@@ -146,9 +146,17 @@
   color: var(--color-fg);
 }
 
-/* La escala es `<EscalaDeDiez>` (`components/ui/`); aquí, su hueco. */
+/* La escala es `<EscalaDeDiez>` (`components/ui/`); aquí, su hueco con la
+ * pista de debajo, la misma que la del esfuerzo (QA 9-nov, A-11). */
 .dolorGrid {
+  margin-bottom: 6px;
+}
+
+.dolorPista {
+  display: block;
   margin-bottom: 16px;
+  font-size: var(--fs-2);
+  color: var(--color-fg-muted);
 }
 
 /* El input de «Lesión» se oculta pero sigue siendo enfocable. */
@@ -181,16 +189,24 @@
 }
 
 .dolorLesion {
+  position: relative;
   display: flex;
   align-items: center;
-  min-height: var(--touch);
+  /* Chip de elección (guía §3): píldora de 40 con la diana a 44. */
+  min-height: var(--control-chip);
   padding: 0 14px;
-  border-radius: 12px;
+  border-radius: var(--radio-pildora);
   background: color-mix(in oklab, var(--color-fg) 7%, transparent);
   color: var(--color-fg);
   font-size: var(--fs-3);
   font-weight: 700;
   cursor: pointer;
+}
+
+.dolorLesion::after {
+  content: "";
+  position: absolute;
+  inset: calc((var(--control-chip) - var(--touch)) / 2) 0;
 }
 
 /* Elegida, como el valor de la escala: en oro. */

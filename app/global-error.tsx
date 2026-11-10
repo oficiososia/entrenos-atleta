@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect } from "react";
-import { RotateCcw } from "lucide-react";
 
 import { EnlaceDeEntrada } from "@/components/entrada/enlace-de-entrada";
 import { MarcoDeEntrada, TarjetaDeEntrada, TituloDeEntrada } from "@/components/entrada/marco-de-entrada";
@@ -55,7 +54,6 @@ export default function GlobalError({
             )}
             <div className="flex flex-col gap-3">
               <Button variant="oro" size="lg" className="w-full" onClick={() => unstable_retry()}>
-                <RotateCcw className="size-4" aria-hidden />
                 Reintentar
               </Button>
               {/* Un documento nuevo y no una navegación de cliente: si el

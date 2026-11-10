@@ -59,7 +59,7 @@ function Tendencia({ c }: { c: CifraDeForma }) {
 export function TuForma({ lectura }: { lectura: { estado: "ok"; forma: FormaConTendencia | null } | { estado: "error" } }) {
   if (lectura.estado === "ok" && !lectura.forma) return null;
   return (
-    <section aria-labelledby="hoy-forma" className={cn("vidrio", styles.tarjeta)}>
+    <section aria-labelledby="hoy-forma" className={cn("vidrio", styles.tarjeta, styles.forma)}>
       <CabezaDeSeccion
         id="hoy-forma"
         titulo="Tu forma"

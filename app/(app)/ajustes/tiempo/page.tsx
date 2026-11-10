@@ -24,7 +24,11 @@ export default async function TiempoPage() {
     <Pantalla>
       <Cielo alto="corto">
         <Page>
-          <CabeceraDeAjustes volver titulo="Tus sitios para el tiempo" />
+          <CabeceraDeAjustes
+            volver
+            titulo="Tus sitios para el tiempo"
+            descripcion="El principal es el de Hoy y el calendario; los demás, para mirarlos en El tiempo."
+          />
           <Prose>
             <GestorDeSitios sitios={sitios} fallo={fallo} />
           </Prose>

@@ -38,7 +38,7 @@ import { Icon, iconoNexo, type ComponenteIcono } from "@/components/ui/icon";
 import { NexoLogo } from "@/components/brand/nexo-logo";
 import { Cielo } from "@/components/layout/cielo";
 
-import { hayHojaAbierta, Sheet } from "@/components/ui/sheet";
+import { hayHojaAbierta, Sheet, SheetDescripcion, SheetTitulo } from "@/components/ui/sheet";
 import { almacenLocal, TUTORIAL_ACTIVO, tutorialAbierto, tutorialVisto } from "@/components/bienvenida/tutorial-estado";
 
 import {
@@ -245,8 +245,8 @@ export function CabeceraDeHoy({
         {c && enVentana && (
           <div className={styles.aviso}>
             <c.icono className={styles.avisoIcono} aria-hidden strokeWidth={1.75} />
-            <h2 className={styles.avisoTitulo}>{c.titulo}</h2>
-            <p className={styles.avisoTexto}>{c.texto}</p>
+            <SheetTitulo>{c.titulo}</SheetTitulo>
+            <SheetDescripcion>{c.texto}</SheetDescripcion>
             <div className={styles.avisoAcciones}>
               <Link
                 href={c.accion.href}
@@ -270,9 +270,9 @@ export function CabeceraDeHoy({
 
       {/* La de la campana: todo lo pendiente, sin marcar nada como cerrado. */}
       <Sheet open={lista} onClose={() => setLista(false)} label="Avisos">
-        <h2 className={styles.avisosTitulo}>Avisos</h2>
+        <SheetTitulo>Avisos</SheetTitulo>
         {n === 0 ? (
-          <p className={styles.avisoTexto}>No tienes nada pendiente.</p>
+          <SheetDescripcion>No tienes nada pendiente.</SheetDescripcion>
         ) : (
           <ul className={styles.avisosLista}>
             {orden.map((id) => {

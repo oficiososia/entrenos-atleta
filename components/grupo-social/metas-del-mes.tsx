@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ChevronRight } from "lucide-react";
 
+import { Button } from "@/components/ui/button";
 import { Sheet, SheetTitulo } from "@/components/ui/sheet";
 import {
   CLAVES_META,
@@ -18,6 +20,7 @@ import {
   type VistaDeMetaMensual,
 } from "@/lib/grupo-social/metas-mes";
 
+import grupo from "./grupo.module.css";
 import styles from "./metas-del-mes.module.css";
 
 /**
@@ -97,7 +100,7 @@ function Barra({ v, etiqueta }: { v: VistaDeMetaMensual; etiqueta: string }) {
 }
 
 /** La pastilla de estado; si la meta o el récord son nuevos en este dispositivo, el sello se estampa. */
-function Estado({ v, mes }: { v: VistaDeMetaMensual; mes: string }) {
+function Estado({ v, mes, sinNeutro = false }: { v: VistaDeMetaMensual; mes: string; sinNeutro?: boolean }) {
   const hito = v.recordBatido ? "record" : v.alcanzada ? "meta" : null;
   const estreno = useEstreno(hito ? `${mes}:${v.clave}:${hito}` : null);
   const sello = estreno ? ` ${styles.sello}` : "";
@@ -121,7 +124,8 @@ function Estado({ v, mes }: { v: VistaDeMetaMensual; mes: string }) {
     );
   if (v.ritmo === "por_delante") return <span className={`${styles.pastilla} ${styles.pastillaOk}`}>Por delante</span>;
   if (v.ritmo === "al_ritmo") return <span className={styles.pastilla}>Al ritmo</span>;
-  if (v.tipo === "sin_cifras") return <span className={styles.pastilla}>En marcha</span>;
+  // «En marcha» no informa repetido en cada deporte (B-06): solo lo dice el Total.
+  if (v.tipo === "sin_cifras" && !sinNeutro) return <span className={styles.pastilla}>En marcha</span>;
   return null;
 }
 
@@ -138,9 +142,7 @@ function FilaDeDeporte({ v, mes, abrir }: { v: VistaDeMetaMensual; mes: string; 
         <span className={styles.depNombre}>
           <span className={styles.punto} style={punto ? { background: punto } : undefined} aria-hidden />
           {v.nombre}
-          <span className={styles.chevron} aria-hidden>
-            ›
-          </span>
+          <ChevronRight className={styles.chevron} aria-hidden />
         </span>
         {v.tipo === "barra" ? (
           <span className={styles.depValor}>
@@ -152,7 +154,7 @@ function FilaDeDeporte({ v, mes, abrir }: { v: VistaDeMetaMensual; mes: string; 
           </span>
         ) : (
           <span className={styles.depValor}>
-            <Estado v={v} mes={mes} />
+            <Estado v={v} mes={mes} sinNeutro />
           </span>
         )}
         {v.tipo === "barra" && <Barra v={v} etiqueta={`${v.nombre}: lo hecho por el grupo`} />}
@@ -210,9 +212,10 @@ function HojaDeHistorial({
                 ) : m.alcanzada ? (
                   "Meta conseguida"
                 ) : m.tipo === "sin_meta" ? (
-                  <small>—</small>
+                  <small>Sin meta</small>
                 ) : (
-                  <small>{m.actual ? "En marcha" : "—"}</small>
+                  // Un guion no decía nada (B-07): el mes en curso sigue, el cerrado se cerró sin llegar.
+                  <small>{m.actual ? "En marcha" : "Cerrado"}</small>
                 )}
               </span>
             </span>
@@ -264,7 +267,7 @@ export function MetasDelMes({
   return (
     <>
       {vistas.length > 0 && (
-        <section className="vidrio relleno-tarjeta" aria-labelledby="grupo-metas-mes">
+        <section className={`vidrio concentrica ${grupo.tarjeta}`} aria-labelledby="grupo-metas-mes">
           <h2 id="grupo-metas-mes" className="rotulo">
             Metas de {mes} · día {dia} de {dias}
           </h2>
@@ -306,9 +309,11 @@ export function MetasDelMes({
             </div>
           )}
           {total && (
-            <button type="button" className={styles.verMeses} onClick={() => setAbierta("total")}>
+            // El botón compacto del sistema (40 + diana), secundario (B-06).
+            <Button variant="outline" size="sm" className={styles.verMeses} onClick={() => setAbierta("total")}>
               Ver los últimos meses
-            </button>
+              <ChevronRight className={styles.verMesesIcono} aria-hidden />
+            </Button>
           )}
 
           {deportes.length > 0 && (

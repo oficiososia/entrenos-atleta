@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { ChevronDown, ChevronUp, LocateFixed, Star, X } from "lucide-react";
 import { toast } from "sonner";
 
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { BuscadorDeSitios } from "@/components/meteo/buscador-de-sitios";
 import { CLASE_FILA, CLASE_LISTA, piezasDeFila as f } from "@/components/cuenta/lista-de-ajustes";
@@ -51,7 +52,7 @@ function suscribir(avisar: () => void) {
 }
 
 const ICONO_BOTON =
-  "inline-flex size-11 shrink-0 items-center justify-center rounded-[var(--radius-md)] text-[color:var(--color-fg-subtle)] pulsable hover:bg-[color:var(--color-surface-2)] hover:text-[color:var(--color-fg)] disabled:opacity-40 lg:size-9";
+  "inline-flex size-11 shrink-0 items-center justify-center rounded-[var(--radio-pildora)] text-[color:var(--color-fg-subtle)] pulsable hover:bg-[color:var(--color-surface-2)] hover:text-[color:var(--color-fg)] disabled:opacity-40 lg:size-9";
 
 export function GestorDeSitios({ sitios, fallo }: { sitios: readonly SitioGuardado[]; fallo: boolean }) {
   const router = useRouter();
@@ -125,9 +126,10 @@ export function GestorDeSitios({ sitios, fallo }: { sitios: readonly SitioGuarda
 
       {sitios.length > 0 && (
         <section aria-label="Tus sitios" className="flex flex-col gap-2">
-          <p className="px-1 text-[length:var(--fs-2)] text-[color:var(--color-fg-subtle)]">
+          {/* El contador como insignia (pulido 9-nov, C-25), no un gris suelto. */}
+          <Badge tone="neutral" className="self-start">
             {sitios.length} de {MAX_SITIOS}
-          </p>
+          </Badge>
           <ol className={CLASE_LISTA}>
             {sitios.map((s, i) => (
               <li key={s.id} className="flex min-h-[52px] items-center gap-1 py-1 pr-1 pl-2">
@@ -142,7 +144,7 @@ export function GestorDeSitios({ sitios, fallo }: { sitios: readonly SitioGuarda
                   }}
                 >
                   <Star
-                    className={`size-[18px] ${s.principal ? "fill-[color:var(--color-laton)] text-[color:var(--color-laton)]" : ""}`}
+                    className={`size-5 ${s.principal ? "fill-[color:var(--color-laton)] text-[color:var(--color-laton)]" : ""}`}
                     aria-hidden
                   />
                 </button>
@@ -153,7 +155,7 @@ export function GestorDeSitios({ sitios, fallo }: { sitios: readonly SitioGuarda
                 {sitios.length > 1 && (
                   <>
                     <button type="button" className={ICONO_BOTON} aria-label={`Subir ${s.nombre}`} disabled={ocupado || i === 0} onClick={() => mover(i, -1)}>
-                      <ChevronUp className="size-4" aria-hidden />
+                      <ChevronUp className="size-5" aria-hidden />
                     </button>
                     <button
                       type="button"
@@ -162,7 +164,7 @@ export function GestorDeSitios({ sitios, fallo }: { sitios: readonly SitioGuarda
                       disabled={ocupado || i === sitios.length - 1}
                       onClick={() => mover(i, 1)}
                     >
-                      <ChevronDown className="size-4" aria-hidden />
+                      <ChevronDown className="size-5" aria-hidden />
                     </button>
                   </>
                 )}
@@ -173,7 +175,7 @@ export function GestorDeSitios({ sitios, fallo }: { sitios: readonly SitioGuarda
                   disabled={ocupado}
                   onClick={() => accion(() => quitarSitio({ id: s.id }), `Quitado: ${s.nombre}`)}
                 >
-                  <X className="size-4" aria-hidden />
+                  <X className="size-5" aria-hidden />
                 </button>
               </li>
             ))}
@@ -188,13 +190,13 @@ export function GestorDeSitios({ sitios, fallo }: { sitios: readonly SitioGuarda
               disabled={gps}
               className={`${CLASE_FILA} disabled:cursor-progress`}
             >
-              <LocateFixed className={`${f.icono} size-[18px]`} aria-hidden />
+              <LocateFixed className={`${f.icono} size-5`} aria-hidden />
               <span className={`${f.texto} ${f.titulo}`}>Usar mi ubicación en este dispositivo</span>
               {/* El interruptor: carril y botón, con los tokens de la app. */}
               <span
                 aria-hidden
                 className={`relative inline-flex h-6 w-10 shrink-0 rounded-full transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out)] ${
-                  usarUbicacion ? "bg-[color:var(--color-success)]" : "bg-[color:var(--color-border)]"
+                  usarUbicacion ? "bg-[color:var(--color-brand-solid)]" : "bg-[color:var(--color-border)]"
                 }`}
               >
                 <span
@@ -223,7 +225,7 @@ export function GestorDeSitios({ sitios, fallo }: { sitios: readonly SitioGuarda
             }}
           />
           <Button variant="outline" onClick={usarMiUbicacion} loading={gps} disabled={ocupado} className="self-start">
-            {!gps && <LocateFixed className="size-4" aria-hidden />}
+            {!gps && <LocateFixed className="size-5" aria-hidden />}
             Añadir mi ubicación
           </Button>
         </section>

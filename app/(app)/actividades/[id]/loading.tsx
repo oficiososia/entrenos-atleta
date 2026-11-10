@@ -24,8 +24,8 @@ export default function Loading() {
       <Cielo>
         <Page>
           <div className={styles.documento}>
-            <Skeleton className={`-mt-3 mb-1 h-11 w-36 rounded-[var(--radius-md)] ${styles.volver}`} />
-            <Skeleton className="mb-5 h-10 w-64 sm:h-11 sm:w-80" />
+            <Skeleton className={`-mt-3 mb-1 h-11 w-36 rounded-[var(--radio-control)] ${styles.volver}`} />
+            <Skeleton className="mb-3 h-4 w-44" />
             <div className="flex flex-col gap-4">
               <div className={s.cabeza}>
                 <Skeleton className="h-[300px] w-full rounded-[var(--radius-tarjeta)] sm:h-[250px]" />

@@ -6,11 +6,11 @@ import { Check, Plus, X } from "lucide-react";
 import { MAX_COMPARADOS, MIN_COMPARADOS, type Comparativa } from "@/lib/meteo/comparativa";
 import { etiquetasDelDia } from "@/lib/meteo/vista-del-dia";
 import { cn } from "@/lib/utils";
+import { DesplazableHorizontal } from "@/components/ui/desplazable-horizontal";
 
 import { TiempoSinCargar } from "./aviso-del-tiempo";
 import { BuscadorDeSitios } from "./buscador-de-sitios";
 import { PieDelTiempo } from "./pie-del-tiempo";
-import { TARJETA } from "./cielo";
 import { TablaComparativa } from "./tabla-comparativa";
 import { compararSitios } from "./tiempo-actions";
 import styles from "./vista-del-tiempo.module.css";
@@ -26,6 +26,11 @@ import styles from "./vista-del-tiempo.module.css";
  * Con el estilo de «El tiempo» (encargo 6, 2-nov-2026), sobre su cielo: el día
  * y los sitios en píldoras translúcidas (la elegida, en blanco), el buscador
  * detrás de «Añadir un sitio» y la tabla en su tarjeta.
+ *
+ * Pulido 9-nov-2026: los días van en la fila deslizable común (flechas y
+ * desvanecido donde hay más: en el móvil no hay barra) y el buscador es la
+ * cápsula de vidrio suelta sobre el cielo, como las píldoras (antes, un campo
+ * rectangular y una lupa beige dentro de una tarjeta, sin casar).
  */
 
 export interface SitioComparable {
@@ -93,7 +98,14 @@ export function Comparador({
 
   return (
     <div className={styles.comparar}>
-      <nav className={cn(styles.pildoras, styles.pildorasDias)} aria-label="Día">
+      <DesplazableHorizontal
+        etiqueta="Día"
+        anteriores="Ver días anteriores"
+        siguientes="Ver días siguientes"
+        tono="cielo"
+        className={styles.diasComparar}
+        clasePista={styles.diasPista}
+      >
         {fechas.map((f, i) => {
           const e = etiquetasDelDia(f);
           return (
@@ -109,7 +121,7 @@ export function Comparador({
             </button>
           );
         })}
-      </nav>
+      </DesplazableHorizontal>
 
       <section className={styles.compararSitios} aria-label="Sitios de la ruta">
         <div className={styles.pildoras}>
@@ -155,8 +167,10 @@ export function Comparador({
           )}
         </div>
         {buscar && !lleno && (
-          <div className={cn("vidrio", styles.compararBuscador)}>
+          <div className={styles.compararBuscador}>
             <BuscadorDeSitios
+              material="vidrio"
+              enfocar
               placeholder="Añadir un municipio"
               alElegir={(l) => {
                 setBuscar(false);
@@ -168,7 +182,7 @@ export function Comparador({
       </section>
 
       {seleccion.length < MIN_COMPARADOS ? (
-        <p className={cn(TARJETA, styles.compararAviso)}>Elige al menos {MIN_COMPARADOS} sitios</p>
+        <p className={styles.compararAviso}>Elige al menos {MIN_COMPARADOS} sitios</p>
       ) : tabla?.estado === "error" ? (
         <TiempoSinCargar />
       ) : tabla ? (

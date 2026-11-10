@@ -138,6 +138,7 @@ export function EstaSemana({ semana, rango }: { semana: SemanaDelPanel; rango: s
         onCambio={setMedida}
         etiqueta="Medida de la semana"
         idPanel="hoy-semana"
+        className={styles.semanaSelector}
       />
 
       <div

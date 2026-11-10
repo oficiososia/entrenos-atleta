@@ -1,3 +1,4 @@
+import { DesplazableHorizontal } from "@/components/ui/desplazable-horizontal";
 import type { FilaRanking } from "@/lib/grupo-social/contrato";
 import { tarjetasDeRanking, type PuestoEnTarjeta } from "@/lib/grupo-social/rankings";
 
@@ -10,6 +11,11 @@ import styles from "./grupo.module.css";
  * absoluta, la última—. Cada tarjeta enseña el podio (3, con empates) y TU
  * puesto, nunca la cola: varios rankings = varios ganadores distintos, que es
  * lo que motiva al resto. El orden y los textos son `rankings.ts` (ESPEJO).
+ *
+ * El carrusel es la fila común `<DesplazableHorizontal>` (pulido 9-nov, B-01):
+ * desvanece el borde y pone flecha por donde quedan rankings, también en el
+ * iPad táctil. Con ratón en pantalla ancha, todas en rejilla (sin flechas:
+ * no hay nada fuera).
  */
 
 function Puesto({ p }: { p: PuestoEnTarjeta }) {
@@ -31,9 +37,14 @@ export function Rankings({ filas }: { filas: FilaRanking[] }) {
       <h2 id="grupo-rankings" className={`rotulo ${styles.rotuloSuelto}`}>
         Rankings de la semana
       </h2>
-      <ul className={styles.carrusel} aria-label="Rankings de la semana">
+      <DesplazableHorizontal
+        etiqueta="Rankings de la semana"
+        anteriores="Ver rankings anteriores"
+        siguientes="Ver más rankings"
+        clasePista={styles.carrusel}
+      >
         {tarjetas.map((t) => (
-          <li key={t.clave} className={`vidrio relleno-tarjeta ${styles.ranking}`}>
+          <article key={t.clave} className={`vidrio relleno-tarjeta ${styles.ranking}`} aria-label={t.nombre}>
             <div>
               <h3 className={styles.rankingNombre}>{t.nombre}</h3>
               <p className={styles.rankingDesc}>{t.descripcion}</p>
@@ -54,9 +65,9 @@ export function Rankings({ filas }: { filas: FilaRanking[] }) {
             ) : !t.enElPodio && t.podio.length > 0 ? (
               <p className={`${styles.vacio} ${styles.tuPuesto}`}>Aún no puntúas en este.</p>
             ) : null}
-          </li>
+          </article>
         ))}
-      </ul>
+      </DesplazableHorizontal>
     </section>
   );
 }

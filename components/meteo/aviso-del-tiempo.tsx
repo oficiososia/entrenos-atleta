@@ -6,8 +6,7 @@ import styles from "./tiempo.module.css";
 /**
  * EL PATRÓN DE LOS ESTADOS DEL TIEMPO que no son el tiempo: la invitación a
  * guardarlo (`invitacion-al-tiempo.tsx`) y «No se ha podido cargar el tiempo».
- * Una tarjeta con el lenguaje de Nexo —radio xl, borde de 1 px sobre la
- * superficie—, el icono en su pastilla a la izquierda, un título corto, como
+ * La tarjeta de vidrio de Amanecer (`vidrio concentrica`, como las de «Hoy»), el icono en su pastilla a la izquierda, un título corto, como
  * mucho una línea secundaria y, si las hay, las acciones. Nunca una caja
  * blanca con una frase suelta. Sin hooks: vale en servidor y en cliente.
  */
@@ -29,7 +28,7 @@ export function AvisoDelTiempo({
   tono?: "normal" | "fallo";
 }) {
   return (
-    <div className={styles.aviso} data-tono={tono} role={tono === "fallo" ? "alert" : undefined}>
+    <div className={`vidrio concentrica ${styles.aviso}`} data-tono={tono} role={tono === "fallo" ? "alert" : undefined}>
       <span className={styles.avisoIcono} aria-hidden>
         <Icono className="size-5" />
       </span>

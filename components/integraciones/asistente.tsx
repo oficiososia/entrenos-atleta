@@ -13,7 +13,7 @@ import { CheckCircle2, PartyPopper, Watch } from "lucide-react";
 import { Icon } from "@/components/ui/icon";
 
 import { Badge } from "@/components/ui/badge";
-import { buttonClassName } from "@/components/ui/button";
+import { buttonClassName } from "@/components/ui/button-clases";
 import { cn } from "@/lib/utils";
 import {
   ETIQUETA_ESTADO,
@@ -258,31 +258,33 @@ function Asistente({
     <div className="flex flex-col gap-6">
       {avisos}
 
-      {/* PROGRESO: un círculo por paso, y nada más (cada círculo lleva a su
-          paso; el hecho, con su marca). Hubo además «Paso 1 de 4», «0 de 4
-          hechos» y una barra: tres formas de decir lo mismo. */}
-      <div>
-        <ol className="flex flex-wrap gap-2" aria-label="Pasos">
+      {/* PROGRESO: un círculo por paso (cada uno lleva a su paso; el hecho,
+          con su marca) y, al lado, en palabras, en cuál está. Pulido 9-nov
+          (C-26): eran cuatro círculos de vidrio crema sobre el cielo crema,
+          casi invisibles a 320 y sin decir qué paso era cada uno. Ahora los
+          pendientes van en superficie con borde de 3:1, el de ahora en tinta,
+          y la línea «Paso 2 de 4» nombra el actual (su título está en la
+          tarjeta de debajo). */}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <ol className="flex gap-2" aria-label="Pasos">
           {pasos.map((p, i) => (
             <li key={p.id}>
               <button
                 type="button"
                 onClick={() => irA(i)}
                 aria-current={i === indice ? "step" : undefined}
-                aria-label={`${p.titulo}${p.hecho ? " (hecho)" : ""}`}
+                aria-label={`Paso ${i + 1}: ${p.titulo}${p.hecho ? " (hecho)" : ""}`}
                 className={cn(
-                  "flex size-11 cursor-pointer items-center justify-center rounded-full text-[length:var(--fs-4)] font-extrabold pulsable",
-                  // El de ahora, relleno en tinta (como la opción elegida de
-                  // un selector); los demás, pastillas de vidrio sobre el cielo.
+                  "flex size-11 cursor-pointer items-center justify-center rounded-[var(--radio-pildora)] border text-[length:var(--fs-4)] font-extrabold pulsable",
                   i === indice
-                    ? "bg-[color:var(--color-brand-solid)] text-[color:var(--color-brand-fg)]"
+                    ? "border-transparent bg-[color:var(--color-brand-solid)] text-[color:var(--color-brand-fg)]"
                     : p.hecho
-                      ? "vidrio-pastilla text-[color:var(--color-success-text)]"
-                      : "vidrio-pastilla text-[color:var(--color-fg-muted)]",
+                      ? "border-[color:var(--color-success-text)] bg-[color:var(--color-surface)] text-[color:var(--color-success-text)]"
+                      : "border-[color:var(--color-fg-subtle)] bg-[color:var(--color-surface)] text-[color:var(--color-fg)]",
                 )}
               >
                 {p.hecho && i !== indice ? (
-                  <Icon name="hecho" className="size-4" aria-hidden />
+                  <Icon name="hecho" className="size-5" aria-hidden />
                 ) : (
                   i + 1
                 )}
@@ -290,6 +292,11 @@ function Asistente({
             </li>
           ))}
         </ol>
+        {indice < pasos.length ? (
+          <p className="text-[length:var(--fs-4)] font-bold text-[color:var(--cielo-tx)]" aria-hidden>
+            Paso {indice + 1} de {pasos.length}
+          </p>
+        ) : null}
       </div>
 
       {/* EL PASO. `key` fuerza el montaje y con él la animación de entrada. El
@@ -529,7 +536,7 @@ function PasoActual({
             type="button"
             onClick={onMarcar}
             disabled={comprobando}
-            className={buttonClassName({ variant: "ghost", size: "sm", className: DIANA })}
+            className={buttonClassName({ variant: "tertiary", size: "sm", className: DIANA })}
           >
             {comprobando ? "Comprobando…" : reintentar ? "Comprobar de nuevo" : paso.secundario}
           </button>
@@ -538,7 +545,7 @@ function PasoActual({
           <button
             type="button"
             onClick={onDesmarcar}
-            className={buttonClassName({ variant: "ghost", size: "sm", className: DIANA })}
+            className={buttonClassName({ variant: "tertiary", size: "sm", className: DIANA })}
           >
             Aún no lo he hecho
           </button>

@@ -66,6 +66,38 @@
   padding: 14px 18px 16px;
 }
 
+/* «Tu forma» (`panel.tsx`): tres cifras con su tendencia («↓ 1 en 7 días»,
+ * ~100 px por celda). Cuando la tarjeta no da para tres columnas así —la
+ * columna de al lado de 232-290 entre 1024 y 1200, o el móvil de 320— cada
+ * cifra pasa a ser una FILA: etiqueta, número y tendencia a la derecha, en vez
+ * de apretar la tendencia hasta pisar la celda vecina (pulido 10-nov). */
+.forma {
+  container-type: inline-size;
+}
+
+@container (max-width: 300px) {
+  .forma dl {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .forma dl > div {
+    display: grid;
+    grid-template-columns: 2.75em auto minmax(0, 1fr);
+    align-items: baseline;
+    column-gap: 12px;
+    padding: 8px 0;
+  }
+
+  .forma dl > div > dd {
+    margin: 0;
+  }
+
+  .forma dl > div > dd:last-child:not(:nth-child(2)) {
+    justify-self: end;
+    text-align: right;
+  }
+}
+
 /* ─────────────────────────────────────────────────────────────  Cabecera */
 /**
  * Sobre el cielo: el wordmark y la campana en una fila; la fecha y el saludo
@@ -402,7 +434,8 @@
 .perfilBarra {
   flex-basis: 0;
   min-width: 2px;
-  border-radius: 6px 6px 3px 3px;
+  /* Arriba el radio pequeño de la escala; abajo apoya en la base (QA 9-nov, A-21). */
+  border-radius: var(--radio-pequeno) var(--radio-pequeno) 0 0;
   transform-origin: bottom;
 }
 
@@ -458,29 +491,20 @@
   flex-direction: column;
 }
 
-/** «Hecho»: EL gesto de la pantalla, el botón de oro común
- * (`buttonClassName({ variant: "oro", size: "grande" })`). Aquí solo lo que es de esta fila:
- * de 640 para arriba mide su texto (`.hecho`, en el eje de anchos). */
+/** Los botones de la fila son `buttonClassName({ size: "grande" })`: la
+ * píldora de `.boton-grande` (oro, Noche o `outline`). Aquí solo el reparto:
+ * en fila, los dos a partes iguales. «Marcar hecho» llega dentro de su
+ * `<form>` (`display: contents`): el que entra en la fila es su botón. */
+.heroActions > :not(form),
+.heroActions > form > button {
+  flex: 1 1 0;
+  min-width: 0;
+}
 
-/** «Ver la sesión» cuando no hay «Hecho» que dar: Noche lleno. */
-.primary {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  min-height: 48px;
-  padding: 0 22px;
-  border: none;
-  border-radius: 999px;
-  background: var(--color-fg);
-  color: var(--color-bg);
-  font-family: inherit;
-  font-size: var(--fs-5);
-  font-weight: 700;
-  text-decoration: none;
-  white-space: nowrap;
-  cursor: pointer;
+/* En columna (con «Hecho» de principal, en el móvil), cada uno a su alto. */
+.heroActions[data-principal] > :not(form),
+.heroActions[data-principal] > form > button {
+  flex: none;
 }
 
 /** El de al lado: el material es la pastilla de vidrio común
@@ -807,12 +831,6 @@
   gap: 6px;
 }
 
-.dondeEntrenarPregunta {
-  margin: 0 0 6px;
-  font-size: var(--fs-4);
-  color: var(--color-fg-muted);
-}
-
 .dondeEntrenarOpciones {
   display: flex;
   flex-direction: column;
@@ -826,7 +844,7 @@
   min-height: 56px;
   padding: 10px 14px;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-xl);
+  border-radius: var(--radio-control);
   background: var(--color-surface);
   text-decoration: none;
   color: var(--color-fg);
@@ -839,35 +857,19 @@
 }
 
 /* ─────────────────────────────────────────────  Avisos (cabecera-de-hoy) */
-/** La ventana de UN aviso que sale sola al entrar (dentro de su hoja). */
+/** La ventana de UN aviso que sale sola al entrar (dentro de su hoja). El
+ * título y la frase son los comunes de la hoja (`SheetTitulo`,
+ * `SheetDescripcion`), con sus márgenes: aquí no hay hueco propio. */
 .aviso {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 8px;
 }
 
 .avisoIcono {
   width: 28px;
   height: 28px;
-  margin-bottom: 4px;
-  color: var(--color-fg-muted);
-}
-
-.avisoTitulo {
-  margin: 0;
-  font-size: var(--fs-6);
-  font-weight: 700;
-  line-height: 1.25;
-  letter-spacing: -0.02em;
-  text-wrap: balance;
-  color: var(--color-fg);
-}
-
-.avisoTexto {
-  margin: 0;
-  font-size: var(--fs-4);
-  line-height: 1.5;
+  margin-bottom: 12px;
   color: var(--color-fg-muted);
 }
 
@@ -876,7 +878,7 @@
   flex-direction: column;
   align-self: stretch;
   gap: 8px;
-  margin-top: 12px;
+  margin-top: 4px;
 }
 
 .avisoPrincipal,
@@ -911,14 +913,8 @@
   }
 }
 
-/* La hoja de la campana: las filas sueltas, con un filete entre ellas. */
-.avisosTitulo {
-  margin: 0 0 8px;
-  font-size: var(--fs-6);
-  font-weight: 800;
-  letter-spacing: -0.015em;
-  color: var(--color-fg);
-}
+/* La hoja de la campana (título: `SheetTitulo`): las filas sueltas, con un
+ * filete entre ellas. */
 
 .avisosLista {
   margin: 4px -4px 0;
@@ -936,7 +932,7 @@
   gap: 12px;
   min-height: 56px;
   padding: 12px 4px;
-  border-radius: var(--radius-lg);
+  border-radius: var(--radio-control);
   color: var(--color-fg-subtle);
   text-decoration: none;
 }
@@ -1039,10 +1035,23 @@
 /** La rejilla bajo la sesión: dos columnas en el móvil, las que quepan después. */
 .accesos {
   display: grid;
-  /* Dos columnas en el móvil; con el texto del sistema grande (la columna
-   * mínima va en rem), una: así las etiquetas se leen enteras (QA 9-nov). */
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
+  /* Dos columnas en el móvil; a 320 o con el texto del sistema grande (la
+   * columna mínima va en rem), una: así las etiquetas se leen enteras, sin
+   * «Me duele / algo» en dos renglones (QA 9-nov, A-03). */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
+  /* Todas las filas a la altura de la más alta: un dato que parte en dos
+   * líneas no deja a su vecino más bajo (QA 9-nov, A-03). */
+  grid-auto-rows: 1fr;
   gap: 8px;
+}
+
+/* El último que se queda SOLO en su fila (impar entre los de media fila; la
+ * lesión ya va entera) ocupa el ancho: sin medio hueco vacío al lado. Solo
+ * con dos columnas, que es el móvil. */
+@media (max-width: 639.98px) {
+  .accesos > :last-child:nth-child(odd of :not(.accesoAncho)) {
+    grid-column: 1 / -1;
+  }
 }
 
 .acceso {
@@ -1261,6 +1270,17 @@
   color: var(--color-fg);
 }
 
+/* Con sitio (≥640), la gráfica y el segmentado no se estiran a todo el
+ * ancho: siete columnas de 145 px dejaban la gráfica más vacía que ancha y la
+ * pastilla activa lejos de las otras dos (QA 9-nov, A-06, A-09, A-25). */
+@media (min-width: 640px) {
+  .barras,
+  .semanaSelector {
+    width: 100%;
+    max-width: 28rem;
+  }
+}
+
 /* Una barra por día: planificado de fondo, hecho encima en tinta. */
 .barras {
   display: grid;
@@ -1282,7 +1302,8 @@
   gap: 6px;
   min-height: var(--touch);
   padding: 4px 0 2px;
-  border-radius: var(--radius-lg);
+  /* Control suelto dentro de la tarjeta (guía §1; QA 9-nov, A-06). */
+  border-radius: var(--radio-control);
   text-decoration: none;
   color: var(--color-fg-subtle);
 }
@@ -1309,7 +1330,8 @@
   bottom: 0;
   left: 0;
   height: 100%;
-  border-radius: 4px 4px 2px 2px;
+  /* Arriba el radio pequeño de la escala; abajo apoya en la base, recta. */
+  border-radius: var(--radio-pequeno) var(--radio-pequeno) 0 0;
   transform-origin: bottom;
   scale: 1 max(var(--alto, 0), 0.028);
 }
@@ -1384,7 +1406,7 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  border-radius: var(--radius-lg);
+  border-radius: var(--radio-control);
   text-decoration: none;
   color: var(--color-fg);
 }
@@ -1431,7 +1453,8 @@
   align-items: center;
   gap: 6px;
   margin: 0;
-  padding: 0 4px;
+  /* Al margen de las tarjetas (16), sin sangría propia (QA 9-nov, A-05). */
+  padding: 0;
   font-size: var(--fs-4);
   font-weight: 500;
   color: var(--cielo-tx);
@@ -1477,25 +1500,29 @@
     max-width: var(--layout-measure-desc);
   }
 
-  /* Con ratón, los botones miden su texto: uno de 700px no es más fácil. */
+  /* Con ratón, los botones miden su texto: uno de 700px no es más fácil.
+   * `wrap`: si la columna no da para dos de 16rem (el héroe de 464 entre 1024
+   * y ~1180, con la barra lateral), el segundo baja de fila en vez de partir
+   * «Hecho según el plan» en dos líneas (pulido 10-nov). */
   .heroActions,
   .heroActions[data-principal] {
     flex-direction: row;
+    flex-wrap: wrap;
     justify-content: flex-start;
   }
 
-  .hecho {
-    width: auto;
-    padding: 0 32px;
+  /* Con ratón no hace falta un botón de 700 px: los dos al MISMO ancho. */
+  .heroActions > :not(form),
+  .heroActions > form > button,
+  .heroActions[data-principal] > :not(form),
+  .heroActions[data-principal] > form > button {
+    flex: 0 1 16rem;
   }
 
-  .primary {
-    flex: 0 0 auto;
-    padding: 0 26px;
-  }
-
+  /* `auto-fit`: con dos accesos (sin lesión ni «Dónde entrenar») se reparten
+   * el ancho en vez de dejar una columna vacía. */
   .accesos {
-    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   }
 }
 

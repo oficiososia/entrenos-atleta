@@ -5,13 +5,13 @@ import { IconoDeSensacion } from "@/components/hoy/icono-de-sensacion";
 import { useCallback, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Moon, RotateCcw, SkipForward } from "lucide-react";
+import { Moon, PencilLine, RotateCcw, SkipForward } from "lucide-react";
 import { Icon } from "@/components/ui/icon";
 import { toast } from "sonner";
 
 import { Sheet } from "@/components/ui/sheet";
 import { Badge } from "@/components/ui/badge";
-import { buttonClassName } from "@/components/ui/button";
+import { buttonClassName } from "@/components/ui/button-clases";
 import { MainAside } from "@/components/layout/layouts";
 import { EntradaEscalonada } from "@/components/layout/entrada-escalonada";
 import {
@@ -279,12 +279,12 @@ export function HoyScreen({
             }
             aria-haspopup="dialog"
           >
-            <ContenidoDeAcceso icono={<Icon name="coach" size={22} />} etiqueta="Me duele algo" detalle="Apunta tu dolor" />
+            <ContenidoDeAcceso icono={<Icon name="coach" size={20} />} etiqueta="Me duele algo" detalle="Apunta tu dolor" />
           </button>
         ) : (
           <AccesoEnlace
             href="/coach?me-duele=1"
-            icono={<Icon name="coach" size={22} />}
+            icono={<Icon name="coach" size={20} />}
             etiqueta="Me duele algo"
             detalle="Avisa a tu entrenador"
           />
@@ -533,23 +533,35 @@ function FocusBlock({
             {hechoPrincipal && (
               <BotonMarcarHecho
                 sesion={sesion}
-                className={buttonClassName({ variant: "oro", size: "grande", className: styles.hecho })}
-                iconoClassName="size-[18px]"
+                className={buttonClassName({ variant: "oro", size: "grande" })}
+                iconoClassName="size-5"
               />
             )}
+            {/* Los dos de la fila son la píldora `grande` (guía §6, QA 9-nov
+                A-04): con «Hecho» en oro, «Ver la sesión» es su `outline`; sin
+                él, «Ver la sesión» es el principal (Noche, `brand`) y su vecino
+                el `outline`. Misma altura y, de 640 arriba, mismo ancho. */}
             <Link
               href={`/calendario/dia/${hero.iso}`}
               transitionTypes={IR_AL_DETALLE}
-              className={cn("pulsable", hechoPrincipal ? cn("vidrio-pastilla", styles.secondary) : styles.primary)}
+              className={buttonClassName({ variant: hechoPrincipal ? "outline" : "brand", size: "grande" })}
             >
               Ver la sesión
             </Link>
             {!hechoPrincipal &&
               (sesion.conBoton ? (
-                <BotonMarcarHecho sesion={sesion} className={cn("vidrio-pastilla", styles.secondary)} />
+                <BotonMarcarHecho
+                  sesion={sesion}
+                  className={buttonClassName({ variant: "outline", size: "grande" })}
+                  iconoClassName="size-5"
+                />
               ) : (
-                <button type="button" className={cn("pulsable vidrio-pastilla", styles.secondary)} onClick={abrirFeedback}>
-                  <Icon name="hecho" className="size-[17px]" aria-hidden strokeWidth={2.25} />
+                <button
+                  type="button"
+                  className={buttonClassName({ variant: "outline", size: "grande" })}
+                  onClick={abrirFeedback}
+                >
+                  <Icon name="hecho" className="size-5" aria-hidden strokeWidth={2.25} />
                   Editar cómo fue
                 </button>
               ))}
@@ -565,13 +577,15 @@ function FocusBlock({
             <input type="hidden" name="id" value={hero.id} />
             {!hero.done && (
               <button type="button" className={`pulsable ${styles.minorBtn}`} onClick={abrirFeedback}>
+                <PencilLine className="size-5" aria-hidden />
                 {hasFeedback ? "Editar cómo fue" : "Añadir cómo fue"}
               </button>
             )}
             {hero.status !== "skipped" && (
               <BotonDeEstado
                 valor="skipped"
-                icono={<SkipForward className="size-3.5" aria-hidden />}
+                icono={<SkipForward className="size-5" aria-hidden />}
+                iconoClassName="size-5"
                 className={styles.minorBtn}
               >
                 Saltar
@@ -580,7 +594,8 @@ function FocusBlock({
             {hero.status !== "planned" && (
               <BotonDeEstado
                 valor="planned"
-                icono={<RotateCcw className="size-3.5" aria-hidden />}
+                icono={<RotateCcw className="size-5" aria-hidden />}
+                iconoClassName="size-5"
                 className={styles.minorBtn}
               >
                 Reabrir

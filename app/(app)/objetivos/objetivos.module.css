@@ -52,11 +52,39 @@
 /* El rótulo de un bloque es la pieza global `.rotulo` (`app/globals.css`),
  * con 4 de margen (`mb-1`): lo que sigue va en la misma columna con su `gap`. */
 
+/* El estado vacío: icono, título, porqué y la acción dentro (pulido 9-nov). */
 .vacio {
-  padding: 18px;
-  font-size: var(--fs-4-5);
-  font-weight: 600;
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  padding: 20px;
+}
+
+.vacioIcono {
+  width: 24px;
+  height: 24px;
+  margin-bottom: 4px;
+  color: var(--color-fg-subtle);
+}
+
+.vacioTitulo {
+  font-size: var(--fs-5);
+  font-weight: 800;
+  color: var(--color-fg);
+}
+
+.vacioTexto {
+  margin-bottom: 10px;
+  max-width: var(--layout-measure-desc);
+  font-size: var(--fs-4);
+  line-height: 1.4;
   color: var(--color-fg-muted);
+}
+
+/* Abierto dentro del vacío, el alta no lleva su propia tarjeta (ya está en una). */
+.altaEnVacio {
+  justify-self: stretch;
+  margin-top: 8px;
 }
 
 /* ═══════════════════════════════════════════════════════════ El hero */

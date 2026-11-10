@@ -54,12 +54,11 @@ export function EnviarAlReloj({ desde, hasta = desde, texto = "Enviar al reloj",
         onClick={() => mandar(desde, hasta)}
         disabled={pendiente}
         aria-label={ariaLabel}
-        className="gap-1.5"
       >
         {pendiente ? (
-          <Loader2 className="size-4 animate-spin" aria-hidden />
+          <Loader2 className="size-5 animate-spin" aria-hidden />
         ) : (
-          <Watch className="size-4" aria-hidden />
+          <Watch className="size-5" aria-hidden />
         )}
         {pendiente ? "Enviando…" : texto}
       </Button>

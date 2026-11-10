@@ -18,7 +18,7 @@ import { useCallback, useState } from "react";
 import { CalendarDays, CalendarRange, Loader2, Watch } from "lucide-react";
 import { Icon } from "@/components/ui/icon";
 
-import { Sheet } from "@/components/ui/sheet";
+import { Sheet, SheetDescripcion, SheetTitulo } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { AvisoDeMandar, useMandarAMiReloj } from "@/components/intervals-icu/boton-mandar-a-mi-reloj";
 import { cn } from "@/lib/utils";
@@ -52,14 +52,10 @@ export function MandarAMiRelojHoy({ opciones }: { opciones: readonly OpcionManda
       </button>
 
       <Sheet open={abierta} onClose={cerrar} label="Mandar a mi reloj">
-        <h2 className="text-[length:var(--fs-6)] font-semibold tracking-[-0.02em] text-[color:var(--color-fg)]">
-          Mandar a mi reloj
-        </h2>
-        <p className="mt-1 text-[length:var(--fs-4)] text-[color:var(--color-fg-muted)]">
-          Llega a tu calendario de intervals.icu y, de ahí, a tu reloj.
-        </p>
+        <SheetTitulo>Mandar a mi reloj</SheetTitulo>
+        <SheetDescripcion>Llega a tu calendario de intervals.icu y, de ahí, a tu reloj.</SheetDescripcion>
 
-        <ul className="mt-4 overflow-hidden rounded-xl border border-[color:var(--color-border)] [&>*+*]:border-t [&>*+*]:border-[color:var(--color-border-subtle)]">
+        <ul className="overflow-hidden rounded-[var(--radio-control)] border border-[color:var(--color-border)] [&>*+*]:border-t [&>*+*]:border-[color:var(--color-border-subtle)]">
           {opciones.map((o) => {
             const Icono = o.id === "dia" ? CalendarDays : CalendarRange;
             const enviando = pendiente && elegida === o.id;
@@ -77,15 +73,15 @@ export function MandarAMiRelojHoy({ opciones }: { opciones: readonly OpcionManda
                     pendiente && !enviando && "opacity-50",
                   )}
                 >
-                  <Icono className="size-[18px] shrink-0 text-[color:var(--color-fg-subtle)]" aria-hidden />
+                  <Icono className="size-5 shrink-0 text-[color:var(--color-fg-subtle)]" aria-hidden />
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <span className="text-[length:var(--fs-5)] font-medium text-[color:var(--color-fg)]">{o.titulo}</span>
+                    <span className="text-[length:var(--fs-5)] font-semibold text-[color:var(--color-fg)]">{o.titulo}</span>
                     <span className="line-clamp-2 text-[length:var(--fs-3)] wrap-anywhere text-[color:var(--color-fg-muted)]">{o.detalle}</span>
                   </span>
                   {enviando ? (
-                    <Loader2 className="size-4 shrink-0 animate-spin text-[color:var(--color-fg-muted)]" aria-label="Mandando" />
+                    <Loader2 className="size-5 shrink-0 animate-spin text-[color:var(--color-fg-muted)]" aria-label="Mandando" />
                   ) : (
-                    <Icon name="enviar" className="size-4 shrink-0 text-[color:var(--color-fg-subtle)]" aria-hidden />
+                    <Icon name="enviar" className="size-5 shrink-0 text-[color:var(--color-fg-subtle)]" aria-hidden />
                   )}
                 </button>
               </li>
@@ -93,9 +89,11 @@ export function MandarAMiRelojHoy({ opciones }: { opciones: readonly OpcionManda
           })}
         </ul>
 
-        <AvisoDeMandar aviso={aviso} className="mt-3 min-h-5" />
+        <AvisoDeMandar aviso={aviso} className="mt-3 empty:mt-0" />
 
-        <Button type="button" variant="ghost" size="lg" onClick={cerrar} className="mt-3 w-full">
+        {/* El cierre es el secundario de las hojas: `outline` `grande`, como el
+            «Cancelar» de «Cómo te ha ido» (QA 9-nov, A-13). */}
+        <Button type="button" variant="outline" size="grande" onClick={cerrar} className="mt-4">
           Cerrar
         </Button>
       </Sheet>

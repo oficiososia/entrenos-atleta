@@ -1,7 +1,9 @@
 /**
  * La tira de los siete días (`tira-de-dias.tsx`), UNA para Hoy y el
  * Calendario. Cada día es la pastilla de vidrio común (`.vidrio-pastilla`,
- * `app/globals.css`) con el radio de 16 del boceto; hoy, en tinta (en oscuro
+ * `app/globals.css`) en píldora (`--radio-pildora`, la forma de los días en la
+ * guía de estilo §1; antes un 16 fuera de escala, QA 9-nov A-08/A-19), la
+ * misma familia que el segmentado y las flechas de encima; hoy, en tinta (en oscuro
  * se invierte solo). Ningún color a mano: los puntos llevan el color de su
  * deporte en línea (`disciplineColor`).
  */
@@ -23,6 +25,7 @@
 }
 
 .dia {
+  position: relative;
   display: flex;
   flex: 1;
   flex-shrink: 0;
@@ -33,7 +36,7 @@
   min-width: var(--touch);
   min-height: 64px;
   padding: 8px 0 7px;
-  border-radius: 16px;
+  border-radius: var(--radio-pildora);
   font-size: var(--fs-2);
   font-weight: 700;
   text-decoration: none;
@@ -114,7 +117,7 @@
   left: 0;
   width: var(--ancho-dia);
   border: 2px solid var(--color-fg);
-  border-radius: 16px;
+  border-radius: var(--radio-pildora);
   pointer-events: none;
   translate: calc(var(--indice, 0) * var(--paso-dia)) 0;
   transition:
@@ -148,6 +151,14 @@
 @container (max-width: 343px) {
   .dia {
     min-width: 0;
+  }
+
+  /* La diana, con la mitad del hueco de cada lado (guía §3): los vecinos no
+   * se pisan y el dedo no cae en tierra de nadie (QA 9-nov, A-08). */
+  .dia::after {
+    content: "";
+    position: absolute;
+    inset: 0 calc(var(--hueco-tira) / -2);
   }
 
   .aro {

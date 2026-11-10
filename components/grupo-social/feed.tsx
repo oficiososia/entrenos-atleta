@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition, type ReactNode } from "react";
+import { MessageCircle } from "lucide-react";
 
 import { cargarMasFeed } from "@/app/(app)/grupo/actions";
 import { AvatarDelGrupo } from "@/components/hoy/avatares-del-grupo";
@@ -10,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import type { FilaFeed } from "@/lib/grupo-social/contrato";
 import { deporteDe, diaYFranja, metaDeEntreno, tituloDeItemInsignia } from "@/lib/grupo-social/pantalla";
 
-import { BotonDeAplauso, CLASE_EMOJI_DEL_GRUPO, CLASE_PASTILLA_DEL_GRUPO } from "./boton-de-aplauso";
+import { BotonDeAplauso, CLASE_CIFRA_DEL_GRUPO, CLASE_ICONO_DEL_GRUPO, CLASE_PASTILLA_DEL_GRUPO } from "./boton-de-aplauso";
 import styles from "./grupo.module.css";
 import { useHojasDelGrupo } from "./hojas-del-grupo";
 
@@ -99,14 +100,12 @@ export function Feed({ inicial, hoy, pagina }: { inicial: FilaFeed[]; hoy: strin
                   <BotonDeAplauso item={f} conDeshacer />
                   <button
                     type="button"
-                    className={`${CLASE_PASTILLA_DEL_GRUPO} pulsable`}
+                    className={CLASE_PASTILLA_DEL_GRUPO}
                     onClick={() => comentarios(f, (k, n) => actualizar(k, { n_comentarios: n }))}
                     aria-label={`Comentarios (${f.n_comentarios})`}
                   >
-                    <span className={CLASE_EMOJI_DEL_GRUPO} aria-hidden>
-                      💬
-                    </span>
-                    {f.n_comentarios > 0 ? f.n_comentarios : null}
+                    <MessageCircle className={CLASE_ICONO_DEL_GRUPO} aria-hidden />
+                    <span className={CLASE_CIFRA_DEL_GRUPO}>{f.n_comentarios > 0 ? f.n_comentarios : null}</span>
                   </button>
                 </div>
               </li>

@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CloudSun, LocateFixed } from "lucide-react";
 
-import { Button, buttonClassName } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
+import { buttonClassName } from "@/components/ui/button-clases";
 import { guardarDesdeMiUbicacion } from "./sitios-actions";
 
 import { AvisoDelTiempo } from "./aviso-del-tiempo";

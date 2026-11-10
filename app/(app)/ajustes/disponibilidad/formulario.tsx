@@ -56,13 +56,9 @@ import { guardarMiSemana } from "./actions";
  *    fichas de material se ajustan a su texto y la tira de días mide 356px.
  *    Estirarlos era el defecto, no la cura.
  *
- * 2. LA TIRA DE SIETE DÍAS VUELVE A SER CUADRADA. Medido: a 390px cada
- *    casilla mide 44,3 × 44px —un cuadrado, que es como se lee un día— y a
- *    672px se estiraba a 88 × 44, un rectángulo 2:1 que ya no parece una
- *    casilla de calendario. La altura estaba clavada (`h-11`) y el ancho era
- *    `w-full`, así que crecía sola. Ahora la REJILLA tiene tope: 7 × 44px de
- *    casilla + 6 × 8px de hueco = 356px, escrito con `--touch` para que el
- *    día siga siendo exactamente un objetivo táctil. Ver `SelectorDias`.
+ * 2. LA TIRA DE SIETE DÍAS: siete píldoras redondas de 40 en UNA fila
+ *    (pulido 9-nov, C-10); a 320 de ventana, 4 + 3 centradas. Ver
+ *    `SelectorDias`.
  *
  * 3. LOS TEXTOS TIENEN MEDIDA. La línea más larga de toda la ruta era el
  *    «para qué» del bloque de horas: 98 caracteres en 592px a 1440px de
@@ -138,46 +134,27 @@ function SelectorDias({
 }) {
   return (
     /**
-     * EL TOPE DE 356px ES LA CASILLA CUADRADA, no un ancho estético.
-     *
-     * `Casilla forma="cuadrada"` es `h-11 w-full`: la altura está clavada en
-     * 44px y el ancho lo pone la rejilla. Medido en la línea base: a 390px de
-     * ventana la tira dispone de 358px y cada casilla sale a 44,3 × 44px —un
-     * cuadrado—, pero a 672px (el viejo `max-w-2xl`) salía a 88 × 44 y a los
-     * 1136px útiles de `<Page>` habría llegado a ~155 × 44. Siete rectángulos
-     * 3:1 con una letra dentro dejan de leerse como los siete días.
-     *
-     * La cuenta del tope: 7 casillas × `--touch` (44px) + 6 huecos × 0.5rem
-     * (el `gap-2`) = 308 + 48 = 356px. Se escribe con el token y no con el
-     * número para que, si algún día el suelo táctil cambia, la tira siga
-     * siendo exactamente siete objetivos táctiles y no una cifra congelada.
-     *
-     * Entra en `sm:` por dos razones: por debajo de 640px no se toca nada, y
-     * además el tope solo empieza a morder cuando hay más de 356px para la
-     * tira — a 390px de ventana hay 358, o sea que aun sin el prefijo el
-     * móvil se movería 2px. Con `sm:` no se mueve ninguno.
-     *
-     * POR DEBAJO DE 390px EL HUECO BAJA A 3px (31-oct, fase 6). Medido: a
-     * 360px la tira dispone de 328 y con `gap-2` cada día salía a 40 × 44
-     * (42 × 44 a 375). Siete días de 44 son 308, así que en 328 caben con
-     * huecos de hasta 3,3px: con 3, cada día mide 44,3 a 360 y 46,4 a 375.
-     * Se encoge el hueco, nunca el botón. De 390 para arriba, `gap-2` como
-     * siempre (allí ya daba 44,3).
+     * PULIDO 9-nov (C-10): LOS SIETE DÍAS EN UNA FILA. Antes eran casillas
+     * estiradas a 75 px en una rejilla de 4 + 3 con la octava celda vacía, y
+     * salía tres veces en la pantalla. Ahora cada día es una píldora redonda
+     * de `--control-chip` (40) con la diana a 44 por el `::after`: 7 × 40 +
+     * 6 × 4 = 304 px, que caben en la tarjeta desde 360 de ventana. La fila se
+     * mide por su CONTENEDOR (`@container`), no por la ventana: si la tarjeta
+     * no llega a 304 (320 de ventana), los días van 4 + 3 con la segunda fila
+     * centrada bajo la primera, sin hueco al final.
      */
-    <div
-      // QA 9-nov, D-03: en móvil (< 420) siete casillas medían 34-43 px de ancho. Ahí van
-      // 4 + 3 en dos filas, cada una ≥ 44 (el ancho de la columna); de 420 en
-      // adelante, los siete en fila como siempre.
-      className="grid grid-cols-4 gap-2 min-[420px]:grid-cols-7 sm:max-w-[calc(7*var(--touch)+6*0.5rem)]"
-      role="group"
-      aria-label={etiqueta}
-    >
-      {DIAS.map((dia) => (
-        <span key={dia.n}>
+    <div className="@container">
+      <div
+        className="flex max-w-[calc(4*var(--control-chip)+3*0.75rem)] flex-wrap justify-center gap-x-3 gap-y-2 @min-[304px]:max-w-none @min-[304px]:justify-start @min-[304px]:gap-1 @min-[340px]:gap-2"
+        role="group"
+        aria-label={etiqueta}
+      >
+        {DIAS.map((dia) => (
           <Casilla
+            key={dia.n}
             aria-label={dia.largo}
             activa={valor.includes(dia.n)}
-            forma="cuadrada"
+            className="relative size-[var(--control-chip)] min-h-0 shrink-0 rounded-[var(--radio-pildora)] px-0 after:absolute after:-inset-0.5 after:content-['']"
             onClick={() =>
               onChange(
                 valor.includes(dia.n)
@@ -188,8 +165,8 @@ function SelectorDias({
           >
             {dia.corto}
           </Casilla>
-        </span>
-      ))}
+        ))}
+      </div>
     </div>
   );
 }
@@ -259,13 +236,11 @@ function CampoNumero({
 
 function Bloque({
   icono: Icono,
-  color = "var(--color-fg-subtle)",
   titulo,
   porQue,
   children,
 }: {
   icono: ComponenteIcono;
-  color?: string;
   titulo: string;
   porQue: string;
   children: React.ReactNode;
@@ -275,10 +250,11 @@ function Bloque({
     // entonces iban seguidas, separadas por un filete.
     <section className="vidrio flex flex-col gap-3 p-4 sm:p-5">
       <div className="flex items-start gap-3">
-        {/* Icono SUELTO (rediseño premium): sin el cuadradito tintado. Lleva
-            el color del bloque solo cuando es una disciplina (piscina, bici). */}
-        <span className="mt-[3px] flex shrink-0" style={{ color }}>
-          <Icono className="size-[18px]" aria-hidden />
+        {/* Icono SUELTO (rediseño premium), de 20 y en gris en las seis
+            tarjetas (pulido 9-nov, C-12): tintar solo Piscina y Material hacía
+            que dos de seis parecieran de otra familia. */}
+        <span className="mt-px flex shrink-0 text-[color:var(--color-fg-subtle)]">
+          <Icono className="size-5" aria-hidden />
         </span>
         <div className="min-w-0">
           <h2 className="text-[length:var(--fs-5)] font-semibold text-[color:var(--color-fg)]">{titulo}</h2>
@@ -301,9 +277,6 @@ function Bloque({
 }
 
 /* ── Formulario ──────────────────────────────────────────────────────────── */
-
-const NATACION = "var(--color-discipline-natacion)";
-const CICLISMO = "var(--color-discipline-ciclismo)";
 
 export function FormularioMiSemana({
   iniciales,
@@ -476,7 +449,6 @@ export function FormularioMiSemana({
 
       <Bloque
         icono={iconoNexo("natacion")}
-        color={NATACION}
         titulo="Piscina"
         porQue="Para que el nado caiga en día de piscina."
       >
@@ -510,7 +482,6 @@ export function FormularioMiSemana({
 
       <Bloque
         icono={iconoNexo("ciclismo")}
-        color={CICLISMO}
         titulo="Material"
         porQue="Lo que tienes para bici y carrera."
       >

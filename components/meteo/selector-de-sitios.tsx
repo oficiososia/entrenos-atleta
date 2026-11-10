@@ -124,7 +124,7 @@ export function SelectorDeSitios({
       )}
 
       {abierto && (
-        <div id={id} className={cn("vidrio", styles.panel)} role="region" aria-label="Tus sitios">
+        <div id={id} className={cn("vidrio concentrica", styles.panel)} role="region" aria-label="Tus sitios">
           <ul className={styles.panelLista}>
             {dispositivo && (
               <li>
@@ -197,7 +197,7 @@ export function SelectorDeSitios({
             </div>
           ) : null}
 
-          <BuscadorDeSitios ocupado={ocupado} alElegir={(l) => elegir({ buscado: l })} />
+          <BuscadorDeSitios forma="interior" ocupado={ocupado} alElegir={(l) => elegir({ buscado: l })} />
         </div>
       )}
     </div>

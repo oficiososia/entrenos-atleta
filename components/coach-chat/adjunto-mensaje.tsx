@@ -16,7 +16,7 @@
  */
 
 import * as React from "react";
-import { Pause, Play } from "lucide-react";
+import { ImageOff, Pause, Play, RotateCcw } from "lucide-react";
 
 import { Icon } from "@/components/ui/icon";
 import { formatearDuracion } from "@/lib/athlete/chat-adjuntos";
@@ -25,20 +25,26 @@ import type { ChannelMessage } from "@/lib/athlete/messages";
 
 import styles from "./coach-chat.module.css";
 
-/** La URL firmada de una ruta. `cargando` hasta que responde; `url: null` si falló. */
+/**
+ * La URL firmada de una ruta. `cargando` hasta que responde; `url: null` si
+ * falló. `reintentar` la vuelve a pedir (B-13: un fallo tiene salida).
+ */
 function useUrlFirmada(path: string) {
-  const [res, setRes] = React.useState<{ path: string; url: string | null } | null>(null);
+  const [intento, setIntento] = React.useState(0);
+  const [res, setRes] = React.useState<{ clave: string; url: string | null } | null>(null);
+  const clave = `${intento}:${path}`;
   React.useEffect(() => {
     let vigente = true;
     void urlFirmadaDe(path).then((url) => {
-      if (vigente) setRes({ path, url });
+      if (vigente) setRes({ clave, url });
     });
     return () => {
       vigente = false;
     };
-  }, [path]);
-  const lista = res?.path === path;
-  return { cargando: !lista, url: lista ? res.url : null };
+  }, [path, clave]);
+  const lista = res?.clave === clave;
+  const reintentar = React.useCallback(() => setIntento((i) => i + 1), []);
+  return { cargando: !lista, url: lista ? res.url : null, reintentar };
 }
 
 export function AdjuntoMensaje({
@@ -64,12 +70,28 @@ export function AdjuntoMensaje({
 /* ── Foto ─────────────────────────────────────────────────────────────────── */
 
 function Foto({ path, autor }: { path: string; autor: string }) {
-  const { cargando, url } = useUrlFirmada(path);
+  const { cargando, url, reintentar } = useUrlFirmada(path);
   const visor = React.useRef<HTMLDialogElement>(null);
   const [fallo, setFallo] = React.useState(false);
 
+  // Sin foto, una fila corta con salida (B-13), no un hueco del tamaño de la foto.
   if (!cargando && (!url || fallo)) {
-    return <div className={styles.fotoHueco}>No se pudo cargar la foto</div>;
+    return (
+      <div className={styles.adjuntoFallido} role="status">
+        <ImageOff className={styles.adjuntoFallidoIcono} aria-hidden />
+        <span className={styles.adjuntoFallidoTexto}>No se pudo cargar la foto</span>
+        <button
+          type="button"
+          className={`pulsable ${styles.reintentar}`}
+          onClick={() => {
+            setFallo(false);
+            reintentar();
+          }}
+        >
+          Reintentar
+        </button>
+      </div>
+    );
   }
   if (cargando || !url) {
     return <div className={`esqueleto ${styles.fotoHueco}`} aria-hidden="true" />;
@@ -117,7 +139,7 @@ function Foto({ path, autor }: { path: string; autor: string }) {
 let sonando: HTMLAudioElement | null = null;
 
 function ReproductorAudio({ path, duracion }: { path: string; duracion: number | null }) {
-  const { cargando, url } = useUrlFirmada(path);
+  const { cargando, url, reintentar } = useUrlFirmada(path);
   const audioRef = React.useRef<HTMLAudioElement>(null);
   const [reproduciendo, setReproduciendo] = React.useState(false);
   const [tiempo, setTiempo] = React.useState(0);
@@ -153,23 +175,39 @@ function ReproductorAudio({ path, duracion }: { path: string; duracion: number |
   }
 
   const avance = total > 0 ? Math.min(1, tiempo / total) : 0;
+  // Sin audio, el botón deja de ser «reproducir» y pasa a «reintentar» (B-13):
+  // un ▶ con aspecto de activo que no hacía nada no era una salida.
+  const sinAudio = fallo || (!cargando && !url);
 
   return (
     <div className={styles.audio}>
       <button
         type="button"
         className={`pulsable ${styles.audioBoton}`}
-        onClick={() => void alternar()}
-        disabled={cargando || !url}
-        aria-label={reproduciendo ? "Pausar el audio" : "Reproducir el audio"}
+        onClick={() => {
+          if (sinAudio && !url) {
+            reintentar();
+            return;
+          }
+          setFallo(false);
+          void alternar();
+        }}
+        disabled={cargando && !sinAudio}
+        aria-label={sinAudio ? "Volver a cargar el audio" : reproduciendo ? "Pausar el audio" : "Reproducir el audio"}
       >
-        {reproduciendo ? <Pause size={18} aria-hidden /> : <Play size={18} aria-hidden />}
+        {sinAudio ? (
+          <RotateCcw size={20} aria-hidden />
+        ) : reproduciendo ? (
+          <Pause size={20} aria-hidden />
+        ) : (
+          <Play size={20} aria-hidden />
+        )}
       </button>
       <div className={styles.audioPista} aria-hidden="true">
         <div className={styles.audioAvance} style={{ transform: `scaleX(${avance})` }} />
       </div>
       <span className={styles.audioTiempo}>
-        {fallo || (!cargando && !url)
+        {sinAudio
           ? "No se pudo cargar"
           : formatearDuracion(reproduciendo || tiempo > 0 ? tiempo : total)}
       </span>

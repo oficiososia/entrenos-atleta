@@ -47,6 +47,9 @@
   flex-direction: column;
   height: 100%;
   background: var(--color-bg);
+  /* La burbuja: el radio de la hoja (20) con la esquina del autor en
+   * `--radio-pequeno` (6). Un nivel con nombre, no un 22 suelto (B-11). */
+  --radio-burbuja: var(--radio-hoja);
 }
 
 /* Cabecera PROPIA de la vista: con quién estás hablando.
@@ -63,6 +66,21 @@
   position: relative;
   z-index: 1;
   flex-shrink: 0;
+}
+
+/* El selector mide lo MISMO aquí que en `/grupo` (B-09): `.view` pone su
+ * canalón (24 → 32) y el selector trae el suyo; sin deshacer el de la vista,
+ * a 768 el control saltaba 24 px por lado al cambiar de pestaña. */
+@media (min-width: 640px) {
+  .arriba {
+    margin-inline: -24px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .arriba {
+    margin-inline: -32px;
+  }
 }
 
 .head {
@@ -121,6 +139,34 @@
   display: flex;
   align-items: center;
   gap: 6px;
+}
+
+/* Pantalla pequeña (320 de ancho, o baja: SE, Android pequeños) — B-10: la
+ * cabecera grande se comía la mitad del alto y el hilo se quedaba en 284 de
+ * 568. Compacta: avatar de 40, el nombre en una línea y sin la línea de abajo
+ * (lo dice el selector «Entrenador» o la pestaña). */
+@media (max-width: 359px), (max-height: 640px) {
+  .head {
+    gap: 10px;
+    padding-block: 8px 6px;
+  }
+
+  .avatar {
+    width: 40px;
+    height: 40px;
+    font-size: var(--fs-4);
+  }
+
+  .name {
+    overflow: hidden;
+    font-size: var(--fs-6);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .status {
+    display: none;
+  }
 }
 
 /* El área de mensajes es la que scrollea, no la página. `min-height: 0` es
@@ -260,14 +306,14 @@
  * con su tinta; lo del entrenador, la pieza `.vidrio` (con su sombra, que lo
  * despega del papel: el borde de vidrio es blanco y en claro no se ve). */
 .bubbleMine {
-  border-radius: 22px 22px 6px 22px;
+  border-radius: var(--radio-burbuja) var(--radio-burbuja) var(--radio-pequeno) var(--radio-burbuja);
   background: var(--color-mia);
   color: var(--color-mia-fg);
   border: 1px solid transparent;
 }
 
 .bubbleTheirs {
-  border-radius: 22px 22px 22px 6px;
+  border-radius: var(--radio-burbuja) var(--radio-burbuja) var(--radio-burbuja) var(--radio-pequeno);
 }
 
 /* El mensaje lleva una sesión anclada: la etiqueta, en el color del texto de
@@ -303,7 +349,10 @@
    * ella y el campo pasa por encima en horizontal; con 14 quedaban 20 px y, con
    * el teclado o en pantallas bajas, el campo se tocaba con él (QA 8-nov, b).
    * De 1024 hay barra lateral y esto vuelve a 20 (bloque de escritorio). */
-  padding: 18px 16px 32px;
+  /* Abajo 12: lo que asoma el botón de Hoy ya lo reserva la barra
+   * (`--saliente`, margen de `.tabs` en `shell.module.css`); los 32 de antes
+   * lo contaban dos veces y dejaban ~100 px muertos bajo el campo (B-10). */
+  padding: 18px 16px 12px;
   background: linear-gradient(transparent, var(--color-bg) 55%);
 }
 
@@ -465,7 +514,7 @@
 .pendienteFoto {
   width: 56px;
   height: 56px;
-  border-radius: 12px;
+  border-radius: var(--radio-pequeno);
   object-fit: cover;
   border: 1px solid var(--color-border);
 }
@@ -552,9 +601,13 @@
  * El audio usa `currentColor`: sirve igual sobre la burbuja Noche (la tuya,
  * texto Papel) que sobre la de superficie (la del entrenador).
  */
+/* Con foto, la burbuja es `.concentrica` (lo pone `channel-thread.tsx`): la
+ * foto toma su `--radio-interior` (20 − 4 − 1 = 15), no un 18 suelto. */
 .bubbleFoto {
+  --radio-exterior: var(--radio-burbuja);
+  --relleno: 4px;
   width: fit-content;
-  padding: 4px;
+  padding: var(--relleno);
 }
 
 .bodyConAdjunto {
@@ -567,7 +620,7 @@
   display: block;
   width: min(240px, 100%);
   aspect-ratio: 4 / 3;
-  border-radius: 18px;
+  border-radius: var(--radio-interior, var(--radio-control));
   overflow: hidden;
 }
 
@@ -593,6 +646,45 @@
   font-size: var(--fs-3);
   color: var(--color-fg-muted);
   background: var(--color-surface-2);
+}
+
+/* Un adjunto que no llegó (B-13): una fila de 56 con icono, el aviso y
+ * «Reintentar», en vez de un hueco del tamaño de la foto sin salida. */
+.adjuntoFallido {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 56px;
+  padding: 4px 4px 4px 12px;
+  border-radius: var(--radio-interior, var(--radio-control));
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  font-size: var(--fs-3);
+}
+
+.adjuntoFallidoIcono {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  opacity: 0.75;
+}
+
+.adjuntoFallidoTexto {
+  flex: 1;
+  min-width: 0;
+}
+
+.reintentar {
+  flex: none;
+  min-height: var(--touch);
+  padding: 0 14px;
+  border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+  border-radius: var(--radio-pildora);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--fs-3);
+  font-weight: 700;
+  cursor: pointer;
 }
 
 /* La foto en grande: diálogo modal a pantalla completa, sobre fondo oscuro. */
@@ -706,8 +798,9 @@
   margin: 0 16px 4px;
   padding: 4px 4px 4px 14px;
   /* Amanecer: vidrio sin sombra (`.vidrio-pastilla`) sobre el final del
-   * cielo, menos redondo que una píldora: puede llevar dos líneas. */
-  border-radius: 18px;
+   * cielo, menos redondo que una píldora: puede llevar dos líneas. El radio
+   * de control de la escala (B-11), no un 18 suelto. */
+  border-radius: var(--radio-control);
 }
 
 .avisosIcono {
@@ -883,7 +976,7 @@
  * línea de `--fs-4` con interlineado 1,45 ≈ 20px. */
 .skelBurbuja {
   height: 46px;
-  border-radius: 22px;
+  border-radius: var(--radio-burbuja);
 }
 
 .skelCampo {
@@ -956,6 +1049,16 @@
   .list,
   .bar {
     padding-inline: 0;
+  }
+
+  /* El tope de la tableta (QA A-25, `layouts.module.css`): entre 640 y 1023
+   * el contenido se frena en 592, centrado, como en `<Page>`. Así el selector
+   * Grupo · Entrenador (592 en las dos rutas) casa con la cabecera, el hilo y
+   * el campo de escribir (pulido 10-nov). */
+  @media (max-width: 1023.98px) {
+    .view {
+      padding-inline: max(24px, calc((100% - 592px) / 2));
+    }
   }
 
   /* La franja de avisos ya no necesita su sangrado de móvil: la vista pone el suyo. */

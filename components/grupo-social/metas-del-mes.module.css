@@ -114,7 +114,8 @@
   align-items: baseline;
   margin-top: 12px;
   padding: 10px 14px;
-  border-radius: 18px;
+  /* Dentro de la tarjeta `.concentrica` (B-02): su radio interior, no 18 a ojo. */
+  border-radius: var(--radio-interior);
   background: var(--color-surface);
   border: 1px solid var(--color-border-subtle);
   font-size: var(--fs-3);
@@ -242,21 +243,22 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-.dep:focus-visible,
-.verMeses:focus-visible {
+.dep:focus-visible {
   outline: 2px solid var(--color-focus, var(--color-fg));
   outline-offset: 2px;
-  border-radius: 12px;
+  border-radius: var(--radio-interior);
 }
 
 .depNombre {
   min-width: 0;
 }
 
+/* El «se abre» de la fila: icono de 16 (no un «›» de texto; B-06). */
 .chevron {
-  margin-left: 2px;
-  font-size: var(--fs-5);
-  font-weight: 700;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-left: -2px;
   color: var(--color-fg-subtle);
 }
 
@@ -264,20 +266,18 @@
   white-space: nowrap;
 }
 
+/* «Ver los últimos meses»: el botón compacto del sistema (`<Button sm>`,
+ * píldora de 40 con diana de 44) con su chevron de 16 (B-06). */
 .verMeses {
-  display: block;
-  min-height: 44px;
-  margin: 4px 0 0;
-  padding: 0;
-  font: inherit;
-  font-size: var(--fs-3);
-  font-weight: 800;
-  color: var(--color-fg-muted);
-  background: none;
-  border: 0;
-  cursor: pointer;
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  margin-top: 12px;
+  padding-right: 12px;
+}
+
+.verMesesIcono {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-left: -4px;
 }
 
 /* El sello: se estampa (escala y giro leves) y un brillo cruza la pastilla. Una vez por hito y dispositivo. */

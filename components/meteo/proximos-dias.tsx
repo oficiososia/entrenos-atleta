@@ -64,7 +64,7 @@ async function ProximosDiasConDatos() {
   );
 
   return (
-    <div className={styles.caja}>
+    <div className={`vidrio concentrica ${styles.caja}`}>
       <DiasDelTiempo dias={tiempo.dias} hoy={hoy} conSesion={conSesion} />
       <PieDelTiempo sitio={p.sitio} atribucion={ATRIBUCION_OPEN_METEO_ENLACE} />
     </div>

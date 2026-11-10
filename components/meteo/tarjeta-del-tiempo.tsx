@@ -41,7 +41,7 @@ export function TarjetaDelTiempo({
       {vista.estado === "error" ? (
         <TiempoSinCargar />
       ) : (
-        <div className={styles.caja}>
+        <div className={`vidrio concentrica ${styles.caja}`}>
           <p className={styles.resumen}>{vista.resumen}</p>
           <TiraPorHoras horas={vista.horas} curva={vista.curva} marcasDeLuz={vista.marcasDeLuz} />
           {vista.viento && (

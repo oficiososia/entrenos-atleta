@@ -3,7 +3,6 @@
 import { useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { RotateCcw } from "lucide-react";
 
 import { MarcoDeEntrada, TarjetaDeEntrada, TituloDeEntrada } from "@/components/entrada/marco-de-entrada";
 import { Button } from "@/components/ui/button";
@@ -53,7 +52,6 @@ export default function ErrorBoundary({
           {mensajeDeError(error)}
         </p>
         <Button variant="oro" size="lg" className="w-full" onClick={() => (cargaCortada ? window.location.reload() : unstable_retry())}>
-          <RotateCcw className="size-4" aria-hidden />
           {cargaCortada ? "Recargar" : "Reintentar"}
         </Button>
         <Link

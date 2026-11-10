@@ -50,6 +50,7 @@ export function CampoDolor({
         defecto={guardado}
         className={styles.dolorGrid}
       />
+      <span className={styles.dolorPista}>0 es nada; 10, el peor dolor</span>
     </>
   );
 }

@@ -189,8 +189,9 @@ async function PicosSection({
       />
       {mostrarBici && modelo ? (
         <section className={`vidrio relleno-tarjeta ${s.ancha}`}>
-          <div className="flex items-center gap-1">
-            <h2 className="rotulo">Modelo de potencia · 90 días</h2>
+          {/* El margen del rótulo pasa a la fila: dentro, descentraba el «?» 6 px (B-17). */}
+          <div className="mb-3 flex items-center gap-1">
+            <h2 className="rotulo mb-0">Modelo de potencia · 90 días</h2>
             <AyudaDeTermino termino="ftp" />
           </div>
           <PowerDurationCurve
@@ -367,8 +368,9 @@ export default async function AnaliticaPage({
 
             {/* Zone aggregates — fast, renders first */}
             <section className={`vidrio relleno-tarjeta`} data-tour="analitica-zonas">
-              <div className="flex items-center gap-1">
-                <h2 className="rotulo">Tiempo en zonas</h2>
+              {/* El margen del rótulo pasa a la fila: dentro, descentraba el «?» 6 px (B-17). */}
+              <div className="mb-3 flex items-center gap-1">
+                <h2 className="rotulo mb-0">Tiempo en zonas</h2>
                 <AyudaDeTermino termino="zonas" />
               </div>
 
@@ -392,17 +394,14 @@ export default async function AnaliticaPage({
                     </Link>
                   </p>
                 ) : (
-                  <div className="flex flex-col gap-2 text-sm text-[color:var(--color-fg-muted)]">
-                    <p>Tus actividades de estas fechas no traen el tiempo en cada zona.</p>
-                    <p>
-                      Cuando una actividad llega solo con el resumen (por ejemplo, desde TrainingPeaks) no hay zonas
-                      que sumar; con un reloj conectado sí las trae.{" "}
-                      {range === 9999 ? null : "También puedes probar con otro periodo o con «Todo». "}
-                      <Link href="/integraciones" className="text-[color:var(--color-fg)] underline underline-offset-4">
-                        Conectar mi reloj
-                      </Link>
-                    </p>
-                  </div>
+                  // Una línea, como los demás vacíos de la tarjeta (B-19): los tres
+                  // párrafos que explicaban el porqué eran texto de relleno.
+                  <p className="text-sm text-[color:var(--color-fg-muted)]">
+                    Sin zonas en estas fechas.{" "}
+                    <Link href="/integraciones" className="text-[color:var(--color-fg)] underline underline-offset-4">
+                      Conectar mi reloj
+                    </Link>
+                  </p>
                 )
               ) : (
                 <>

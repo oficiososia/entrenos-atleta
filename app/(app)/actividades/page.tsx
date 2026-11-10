@@ -26,6 +26,8 @@ import { Pantalla } from "@/components/layout/transiciones";
 import { EntradaEscalonada } from "@/components/layout/entrada-escalonada";
 import { Cielo } from "@/components/layout/cielo";
 import { AyudaDeTermino } from "@/components/ayuda/ayuda-de-termino";
+import { casillaClassName } from "@/components/ui/casilla";
+import { DesplazableHorizontal } from "@/components/ui/desplazable-horizontal";
 import { todayIso } from "@/lib/athlete/agenda";
 import { lunesDeLaSemana } from "@/lib/workouts/tipo-de-entreno";
 import { tituloDelDia } from "@/lib/athlete/vista-del-calendario";
@@ -194,8 +196,9 @@ export default async function ActividadesPage({
 
             {hayCarga && (
               <section className="vidrio relleno-tarjeta">
-                <div className="flex items-center gap-1">
-                  <h2 className="rotulo">Carga</h2>
+                {/* El margen del rótulo pasa a la fila: dentro, descentraba el «?» 6 px (B-17). */}
+                <div className="mb-3 flex items-center gap-1">
+                  <h2 className="rotulo mb-0">Carga</h2>
                   {/* Las siglas de la gráfica, en llano (glosario). */}
                   <AyudaDeTermino termino="forma" />
                 </div>
@@ -208,11 +211,18 @@ export default async function ActividadesPage({
             <section>
               <h2 className="rotulo">Actividades recientes</h2>
 
-              {/* Los filtros saltan de línea en vez de cortarse: con la tira que
-                  se arrastraba, en el móvil «Natación» quedaba fuera sin pista
-                  de que hubiera más. Chips de vidrio de 44 px. */}
+              {/* Los filtros, en UNA fila que se desliza con su flecha y su
+                  desvanecido (B-21): envueltos en dos filas, «Natación» caía sola
+                  abajo. Cada uno es el chip del sistema (`casillaClassName`,
+                  píldora de 40 con diana de 44); el elegido, `aria-current`. */}
               {activities.length > 0 && (
-                <div className="mb-5 flex flex-wrap gap-2" role="tablist" aria-label="Filtrar por deporte">
+                <DesplazableHorizontal
+                  etiqueta="Filtrar por deporte"
+                  anteriores="Ver deportes anteriores"
+                  siguientes="Ver más deportes"
+                  className="mb-5"
+                  clasePista={s.filtros}
+                >
                   {SPORT_FILTERS.map((f) => {
                     const active = f.key === sportFilter;
                     return (
@@ -220,9 +230,8 @@ export default async function ActividadesPage({
                         key={f.key}
                         href={f.key === "all" ? "/actividades" : `/actividades?sport=${f.key}`}
                         scroll={false}
-                        role="tab"
-                        aria-selected={active}
-                        className={cn("vidrio-pastilla pulsable cursor-pointer", s.filtro)}
+                        aria-current={active ? "page" : undefined}
+                        className={cn(casillaClassName(active), "whitespace-nowrap")}
                       >
                         {f.discipline && (
                           <SportIcon discipline={f.discipline} className="size-4" aria-hidden />
@@ -232,7 +241,7 @@ export default async function ActividadesPage({
                       </Link>
                     );
                   })}
-                </div>
+                </DesplazableHorizontal>
               )}
 
               {/* Vacíos en una línea, sin caja ni icono. */}

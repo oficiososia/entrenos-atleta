@@ -6,6 +6,7 @@ import { iconoNexo, type ComponenteIcono } from "@/components/ui/icon";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { DesplazableHorizontal } from "@/components/ui/desplazable-horizontal";
 import { EmptyState } from "@/components/ui/empty-state";
 import { CardSkeleton } from "@/components/ui/skeleton";
 import { Deck, Prose } from "@/components/layout/layouts";
@@ -165,7 +166,16 @@ export function BuscadorInstalaciones({ tipoInicial }: { tipoInicial?: TipoInsta
           separaba a los dos hermanos cuando eran hijos sueltos del contenedor
           de arriba. */}
       <div className="flex flex-col gap-5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
-        <div className="flex flex-wrap gap-2">
+        {/* Los tres chips en UNA fila (pulido 9-nov, C-23: a 390 «Pistas» se
+            quedaba sola en la segunda): píldoras de `--control-chip` (40) con
+            la diana a 44 por el `::after`. Donde no caben (320), la fila se
+            desliza con su flecha (`<DesplazableHorizontal>`), sin partirse. */}
+        <DesplazableHorizontal
+          etiqueta="Tipo de instalación"
+          anteriores="Ver tipos anteriores"
+          siguientes="Ver más tipos"
+          clasePista="gap-2 py-0.5"
+        >
           {TIPOS_INSTALACION.map((tipo) => {
             const { etiqueta, icono: Icono, color } = CONFIG[tipo];
             const activo = tipos.includes(tipo);
@@ -183,7 +193,7 @@ export function BuscadorInstalaciones({ tipoInicial }: { tipoInicial?: TipoInsta
                   // 44px de alto mínimo mientras haya dedo —móvil Y tablet—, y
                   // 36 solo de 1024 para arriba, donde el ratón da precisión
                   // (el mismo corte que `button.tsx` e `input.tsx`).
-                  "inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-4 lg:min-h-9",
+                  "relative inline-flex h-[var(--control-chip)] cursor-pointer items-center gap-1.5 rounded-[var(--radio-pildora)] border px-3.5 after:absolute after:-inset-y-0.5 after:inset-x-0 after:content-['']",
                   "text-[length:var(--fs-4)] font-bold pulsable",
                   activo
                     ? "border-transparent bg-[color:var(--color-brand-solid)] text-[color:var(--color-brand-fg)]"
@@ -199,20 +209,21 @@ export function BuscadorInstalaciones({ tipoInicial }: { tipoInicial?: TipoInsta
               </button>
             );
           })}
-        </div>
+        </DesplazableHorizontal>
 
-        {/* Sin `min-h-11`: `Button` ya da 44px por debajo de 640 con su `h-11`,
-            y el `min-h-11` anulaba justo el `lg:h-9` que le devuelve la
-            densidad en escritorio — dejaba un botón de 672×44. `sm:shrink-0`
-            para que la fila no se lo coma cuando los chips ocupan mucho. */}
+        {/* La acción principal de la pestaña en la forma común: la píldora
+            `grande` en oro (pulido 9-nov, C-22; antes un oro rectangular de 8).
+            A todo el ancho en el móvil y a su medida desde 640; `sm:shrink-0`
+            para que la fila no se la coma cuando los chips ocupan mucho. */}
         <Button
           variant="oro"
+          size="grande"
           onClick={buscar}
           disabled={ocupado || tipos.length === 0}
           aria-busy={ocupado || undefined}
-          className="sm:shrink-0"
+          className="sm:w-auto sm:shrink-0"
         >
-          <MapPin className="size-4" aria-hidden />
+          <MapPin className="size-5" aria-hidden />
           {estado.fase === "ubicando"
             ? "Localizándote…"
             : estado.fase === "buscando"

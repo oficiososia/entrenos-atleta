@@ -6,7 +6,8 @@ import { useActionState } from "react";
 
 import { loginAction } from "../actions";
 import { TarjetaDeEntrada, TituloDeEntrada } from "@/components/entrada/marco-de-entrada";
-import { Button, buttonClassName } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
+import { buttonClassName } from "@/components/ui/button-clases";
 import { inputClassName } from "@/components/ui/input";
 
 const initial: { error?: string; email?: string } = {};

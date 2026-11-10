@@ -2,7 +2,7 @@
 
 import { LIMITE_RITMO } from "@/lib/athlete/limites";
 import { useActionState, useState, useTransition } from "react";
-import { CheckCircle2, AlertCircle, Save } from "lucide-react";
+import { CheckCircle2, AlertCircle } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { inputClassName } from "@/components/ui/input";
@@ -246,7 +246,6 @@ export function PhysiologyForm({
           640. En oro: es el gesto principal de la pantalla (Amanecer). */}
       <div className="flex pt-1 sm:justify-end">
         <Button type="submit" variant="oro" size="lg" formAware className="w-full sm:w-auto">
-          <Save className="size-4" aria-hidden />
           Guardar
         </Button>
       </div>

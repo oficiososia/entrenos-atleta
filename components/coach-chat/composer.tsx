@@ -290,7 +290,8 @@ export function Composer({ athleteId, onSent, textoInicial = "" }: ComposerProps
             type="text"
             value={texto}
             onChange={(e) => setTexto(e.target.value)}
-            placeholder="Escribe un mensaje"
+            // Corto: a 320 «Escribe un mensaje» salía cortado (B-10); un placeholder no se corta.
+            placeholder="Mensaje"
             disabled={isPending}
             maxLength={2000}
             autoComplete="off"

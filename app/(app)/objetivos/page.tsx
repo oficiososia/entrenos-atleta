@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Trophy } from "lucide-react";
 import { Page } from "@/components/layout/layouts";
 import { Cielo } from "@/components/layout/cielo";
 import { LecturaFallida } from "@/components/ui/lectura-fallida";
@@ -12,6 +13,7 @@ import { cn } from "@/lib/utils";
 import { EventRow } from "./event-row";
 import { NuevoObjetivo } from "./nuevo-objetivo";
 import s from "./objetivos.module.css";
+import ajustes from "@/components/cuenta/ajustes.module.css";
 import { VolverAAjustes } from "@/components/layout/volver-a-ajustes";
 import { Pantalla } from "@/components/layout/transiciones";
 import { EntradaEscalonada } from "@/components/layout/entrada-escalonada";
@@ -82,6 +84,9 @@ export default async function ObjetivosPage() {
             <header className={s.cabecera}>
               <VolverAAjustes />
               <h1 className={s.titulo}>Objetivos</h1>
+              {/* Una línea bajo el título, como sus hermanas de Ajustes
+                  (Disponibilidad, Zonas, Integraciones). Pulido 9-nov, C-15. */}
+              <p className={ajustes.descripcion}>Las carreras hacia las que se ordena tu plan.</p>
             </header>
 
             {lecturaFallida ? (
@@ -94,7 +99,17 @@ export default async function ObjetivosPage() {
                 hero={{ objetivo: delHero.objetivo, dias: diasHasta(delHero.carrera.event_date, today) }}
               />
             ) : (
-              <p className={cn("vidrio", s.vacio)}>Ninguna carrera apuntada.</p>
+              // El estado vacío es una tarjeta con su icono, su porqué y la
+              // acción dentro (pulido 9-nov, C-15): antes era una línea suelta
+              // sobre 600 px de nada.
+              <section className={cn("vidrio", s.vacio)} aria-labelledby="objetivos-vacio">
+                <Trophy className={s.vacioIcono} aria-hidden />
+                <h2 id="objetivos-vacio" className={s.vacioTitulo}>
+                  Ninguna carrera apuntada
+                </h2>
+                <p className={s.vacioTexto}>Apunta la que preparas y tu entrenador ordenará el plan hacia ella.</p>
+                <NuevoObjetivo dentroDelVacio />
+              </section>
             )}
 
             <div className={s.columnas}>
@@ -107,7 +122,7 @@ export default async function ObjetivosPage() {
                 </section>
               )}
               <div className={s.columna}>
-                <NuevoObjetivo />
+                {delHero || lecturaFallida ? <NuevoObjetivo /> : null}
                 {past.length > 0 && (
                   <section className={s.columna} aria-labelledby="objetivos-pasadas">
                     <h2 id="objetivos-pasadas" className="rotulo mb-1">

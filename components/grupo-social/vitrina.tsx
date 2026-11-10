@@ -31,7 +31,7 @@ export function Vitrina({ vitrina, seriesFallo }: { vitrina: DatosVitrina; serie
   }
 
   return (
-    <section className="vidrio relleno-tarjeta" aria-labelledby="grupo-insignias">
+    <section className={`vidrio concentrica ${styles.tarjeta}`} aria-labelledby="grupo-insignias">
       <h2 id="grupo-insignias" className="rotulo">
         Mis insignias
       </h2>

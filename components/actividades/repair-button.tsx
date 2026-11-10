@@ -52,7 +52,9 @@ export function RepairButton() {
       size="sm"
       loading={loading}
       onClick={onClick}
-      className="text-[color:var(--color-fg-muted)]"
+      // Sin relleno lateral: es un enlace y su texto alinea con el titular
+      // (B-22; a 320 quedaba sangrado 12 px). La diana de 44 sigue (`sm`).
+      className="px-0 text-[color:var(--color-fg-muted)]"
     >
       Volver a emparejar
     </Button>

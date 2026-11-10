@@ -38,6 +38,16 @@
   max-width: calc(560px + 32px);
 }
 
+/* Fuera de la app, la columna se ANCLA ARRIBA con un aire fijo (pulido 9-nov,
+ * C-31): centrada en vertical, el logo y el título bajaban o subían hasta 55 px
+ * al pasar de «Inicia sesión» a «He olvidado mi contraseña» o del alta a «Este
+ * enlace no vale», porque el centro dependía del alto de la tarjeta. Con el
+ * mismo `padding-top` en todas, el logo está siempre en el mismo sitio. */
+.pantalla .columna {
+  justify-content: flex-start;
+  padding-top: calc(env(safe-area-inset-top, 0px) + clamp(48px, 14svh, 140px));
+}
+
 /* Dentro de la app: arriba, como cualquier pantalla, y sin el aire de la ventana. */
 .marco:not(.pantalla) .columna {
   justify-content: flex-start;
@@ -97,4 +107,10 @@
   .tarjeta {
     padding: 26px 26px 24px;
   }
+}
+
+/* Los enlaces legales, al fondo de la columna (empujados por `margin-top: auto`). */
+.pie {
+  margin-top: auto;
+  padding-top: 8px;
 }

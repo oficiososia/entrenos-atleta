@@ -200,8 +200,8 @@ export function BuscadorRutas({
           flex el botón se estira a todo lo ancho, que en el móvil es lo que se
           quiere y en un monitor es una diana absurda. */}
       {sePuede && (
-        <Button onClick={buscar} disabled={ocupado} className="sm:self-start">
-          <MapPin className="size-4" aria-hidden />
+        <Button variant="outline" size="grande" onClick={buscar} disabled={ocupado} className="sm:w-auto sm:self-start">
+          <MapPin className="size-5" aria-hidden />
           {estado.fase === "ubicando"
             ? "Localizándote…"
             : ocupado

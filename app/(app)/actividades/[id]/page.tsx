@@ -4,6 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { Briefcase, ChevronRight, ExternalLink, Home } from "lucide-react";
 import { Icon } from "@/components/ui/icon";
 import { CifraClave, CifrasClave } from "@/components/ui/cifra-clave";
+import { buttonClassName } from "@/components/ui/button-clases";
 
 import { cn } from "@/lib/utils";
 
@@ -407,7 +408,10 @@ export default async function ActivityDetailPage({
               Actividades
             </Link>
 
-            <h1 className={cn(s.titular, "mb-5")}>{tituloDelDia(dia, todayIso())}</h1>
+            {/* El día, como antetítulo sobre el cielo: el titular es el nombre
+                de la sesión, en el héroe (B-23: dos titulares casi iguales
+                competían, el día a 32 y la sesión a 28). */}
+            <p className={s.fecha}>{tituloDelDia(dia, todayIso())}</p>
 
             <EntradaEscalonada className="flex flex-col gap-4">
               {/* La cabeza: el héroe y, a su lado en el iPad, lo que lo
@@ -418,10 +422,13 @@ export default async function ActivityDetailPage({
                     las cifras principales SIEMPRE visibles (no dependen de la
                     pestaña) y, si hay GPS, la ruta al pie. */}
                 <Compartido nombre={`actividad-${activity.id}`}>
-                  <section className={cn("vidrio", s.heroe)} data-disciplina={cfg.discipline ?? undefined}>
+                  {/* `concentrica` con el relleno de las demás tarjetas (16 → 20):
+                      el mismo borde de texto que «Lo que tocaba», y el mapa toma
+                      su radio interior (B-23, B-26). */}
+                  <section className={cn("vidrio concentrica", s.heroe)} data-disciplina={cfg.discipline ?? undefined}>
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
                       <span className={cn(s.disciplina, sportColor)}>
-                        <SportIcon discipline={cfg.discipline} className="size-[18px] shrink-0" aria-hidden />
+                        <SportIcon discipline={cfg.discipline} className="size-5 shrink-0" aria-hidden />
                         {disciplinaMeta && <span className="truncate">{disciplinaMeta.label}</span>}
                       </span>
                       {/* El chip solo sale si el tipo aporta algo («Trail», «Gravel»). */}
@@ -442,7 +449,7 @@ export default async function ActivityDetailPage({
                         </Badge>
                       )}
                     </div>
-                    <h2 className={s.titulo}>{activity.name ?? sportLabel(activity.sport_type)}</h2>
+                    <h1 className={s.titulo}>{activity.name ?? sportLabel(activity.sport_type)}</h1>
                     <p className={s.meta}>
                       {!activity.sin_hora && <>{formatTimeShort(activity.start_date_local)} · </>}
                       {activity.device_name && <>{activity.device_name} · </>}
@@ -499,7 +506,7 @@ export default async function ActivityDetailPage({
                         <Link
                           href={`/calendario/dia/${plan.scheduled_date}`}
                           transitionTypes={IR_AL_DETALLE}
-                          className="-my-3 -mr-2 inline-flex min-h-11 items-center gap-0.5 rounded-[var(--radius-md)] px-2 text-[length:var(--fs-4)] font-semibold text-[color:var(--color-fg)] underline underline-offset-4 pulsable"
+                          className={buttonClassName({ variant: "tertiary", size: "sm", className: "-my-3 gap-0.5 px-0" })}
                         >
                           Ver la sesión
                           <ChevronRight className="size-4 text-[color:var(--color-fg-subtle)]" aria-hidden />
@@ -507,7 +514,7 @@ export default async function ActivityDetailPage({
                       </div>
                       <p className={cn(s.planNombre, cifrasDelPlan.length > 0 && "mb-2")}>{tituloConTipo(plan.title, plan.tipo)}</p>
                       {cifrasDelPlan.length > 0 && (
-                        <CifrasClave sinMarco compacta aria-label="Lo que tocaba" className="-mx-3 -mb-2">
+                        <CifrasClave sinMarco compacta aria-label="Lo que tocaba" className="-mx-2.5 -mb-2">
                           {cifrasDelPlan.map((c) => (
                             <CifraClave key={c.etiqueta} etiqueta={c.etiqueta} valor={c.valor} detalle={c.detalle} />
                           ))}
@@ -533,7 +540,9 @@ export default async function ActivityDetailPage({
                             style={{ flex: `${grupo.cifras.length} 1 ${grupo.cifras.length * 150}px` }}
                           >
                             <h2 className="rotulo">{grupo.nombre}</h2>
-                            <CifrasClave sinMarco enFila compacta aria-label={grupo.nombre} className="-mx-3 -mb-2">
+                            {/* -2.5 = el relleno de la celda compacta: la cifra cae al
+                                borde del rótulo (B-23: 31 frente a 33). */}
+                            <CifrasClave sinMarco enFila compacta aria-label={grupo.nombre} className="-mx-2.5 -mb-2">
                               {grupo.cifras.map((c) => (
                                 <CifraClave key={c.etiqueta} etiqueta={c.etiqueta} valor={c.valor} />
                               ))}
@@ -628,7 +637,7 @@ export default async function ActivityDetailPage({
                   href={intervalsUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="vidrio-pastilla inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 px-5 text-[length:var(--fs-4)] font-semibold pulsable"
+                  className={buttonClassName({ variant: "outline", size: "sm" })}
                 >
                   Ver en intervals.icu
                   <ExternalLink className="size-4" aria-hidden />

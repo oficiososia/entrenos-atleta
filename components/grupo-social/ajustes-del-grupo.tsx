@@ -161,11 +161,12 @@ export function AjustesDelGrupo({
         </p>
 
         <div className="mt-5 grid grid-cols-2 gap-2">
-          <Button variant="outline" onClick={cerrar} disabled={guardando}>
+          <Button variant="outline" size="grande" onClick={cerrar} disabled={guardando}>
             Ahora no
           </Button>
           <Button
             variant="oro"
+            size="grande"
             aria-busy={guardando}
             disabled={guardando}
             onClick={() => guardar(esMenor ? { comparteEntrenos: false, comparteInsignias: false, enRankings: false } : valores)}
@@ -182,14 +183,10 @@ export function AjustesDelGrupo({
 export function BotonAjustesDelGrupo() {
   const abrir = useAbrirAjustesDelGrupo();
   return (
-    <button
-      type="button"
-      onClick={abrir}
-      className={`vidrio-pastilla ${styles.botonIcono} pulsable`}
-      aria-label="Qué compartes con tu grupo"
-    >
+    // El botón de icono del sistema (40 + diana de 44), no una pastilla propia.
+    <Button variant="outline" size="icon" onClick={abrir} aria-label="Qué compartes con tu grupo">
       <Icon name="ajustes" size={20} />
-    </button>
+    </Button>
   );
 }
 

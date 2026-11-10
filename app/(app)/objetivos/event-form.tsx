@@ -246,19 +246,23 @@ export function EventForm({ initial, onDone }: EventFormProps) {
         </p>
       )}
 
-      <div className="flex justify-end gap-2 pt-1">
+      {/* La pareja común (pulido 9-nov): el principal en la píldora `grande`
+          y «Cancelar» en su `outline` al lado. En el móvil, una sobre otra con
+          el principal arriba; a 320 «Guardar objetivo» partía en dos líneas. */}
+      <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end">
         {onDone && (
           <Button
             type="button"
-            variant="ghost"
-            size="md"
+            variant="outline"
+            size="grande"
             onClick={onDone}
+            className="sm:w-auto"
           >
             Cancelar
           </Button>
         )}
         {/* Guardar es el gesto principal: en oro (Amanecer). */}
-        <Button type="submit" variant="oro" size="md" formAware>
+        <Button type="submit" variant="oro" size="grande" formAware className="sm:w-auto">
           {mode === "create" ? "Guardar objetivo" : "Guardar cambios"}
         </Button>
       </div>

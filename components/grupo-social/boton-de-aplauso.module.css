@@ -1,50 +1,48 @@
 /**
- * EL APLAUSO (`boton-de-aplauso.tsx`) y la pastilla que comparte con el botón
- * de comentarios del feed: 44 de alto, en el hueco; marcado, el material lo
- * pone `.boton-oro` (que va en una capa: aquí no se le pisa ni el fondo ni la
- * tinta). Al pulsarlo, la mano rebota con `--mov-pestana`.
+ * EL APLAUSO (`boton-de-aplauso.tsx`) y el botón de comentarios del feed: el
+ * botón compacto del sistema (`buttonClassName` `sm`: píldora de 40 con diana
+ * de 44; `outline`, y `oro` al marcarlo). Aquí solo lo propio (B-04): icono
+ * de Lucide a 20 (no emoji), la cifra en un hueco fijo (la fila no baila
+ * entre «sin cifra», «3» y «12»), sin el halo del oro (en reposo no hay más
+ * sombra que la del vidrio) y el rebote de la mano con `--mov-pestana`. El
+ * desactivado (lo tuyo) es el común de `<Button>`: la pastilla entera.
  */
 
 .pastilla {
-  display: inline-flex;
   flex: none;
-  align-items: center;
-  justify-content: center;
   gap: 6px;
-  min-width: 44px;
-  height: 44px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: 999px;
-  font-size: var(--fs-4);
+  min-width: 68px;
+  padding-inline: 12px;
   font-weight: 800;
-  cursor: pointer;
+  font-variant-numeric: tabular-nums;
 }
 
-/* El hilo de borde la separa del vidrio en oscuro, donde el hueco casi no se ve. */
-.pastilla:not([aria-pressed="true"]) {
-  background: var(--color-surface-2);
-  box-shadow: inset 0 0 0 1px var(--color-border);
-  color: var(--color-fg);
+/* Marcado: el oro, sin su sombra latón. */
+.pastilla[aria-pressed="true"] {
+  box-shadow: none;
 }
 
-/* Lo tuyo no se aplaude: el aplauso queda apagado (solo cuenta). */
 .pastilla:disabled {
   cursor: default;
-  color: var(--color-fg-muted);
 }
 
-.pastilla:disabled .emoji {
-  opacity: 0.5;
+.icono {
+  flex: none;
+  width: 20px;
+  height: 20px;
 }
 
-.emoji {
-  display: inline-block;
-  font-size: 18px;
-  line-height: 1;
+/* El hueco de la cifra: dos dígitos, esté o no. */
+.cifra {
+  min-width: 2ch;
+  text-align: left;
 }
 
-.pastilla[data-rebote="true"] .emoji {
+.cifra:empty {
+  display: none;
+}
+
+.pastilla[data-rebote="true"] .icono {
   animation: aplauso var(--dur-slow) var(--ease-spring);
 }
 
@@ -57,7 +55,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pastilla[data-rebote="true"] .emoji {
+  .pastilla[data-rebote="true"] .icono {
     animation: none;
   }
 }

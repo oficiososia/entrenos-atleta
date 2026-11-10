@@ -32,13 +32,16 @@ export function BorrarCuenta() {
           enterKeyHint="done"
         />
       </Campo>
+      {/* La acción de más riesgo de la app en la forma de las principales
+          (pulido 9-nov, C-28): la píldora `grande`, en el token de peligro.
+          Desactivada conserva el contorno rojo (lo pone la variante). */}
       <Button
         type="submit"
         variant="danger"
-        size="lg"
+        size="grande"
         disabled={!listo || pendiente}
         loading={pendiente}
-        className="sm:self-start"
+        className="sm:w-auto sm:self-start"
       >
         Borrar mi cuenta
       </Button>

@@ -20,7 +20,9 @@ export default function NotLinkedPage() {
         <div className="flex flex-col gap-3">
           <EnlaceDeEntrada href="/">Reintentar</EnlaceDeEntrada>
           <form action={logoutAction}>
-            <Button type="submit" variant="outline" size="lg" formAware className="w-full">
+            {/* El secundario de al lado de la píldora casa con ella (pulido
+                9-nov, C-03): `outline` en `grande`, no el rectángulo de 48. */}
+            <Button type="submit" variant="outline" size="grande" formAware>
               Salir
             </Button>
           </form>

@@ -38,6 +38,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExter
 import { usePathname, useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 
+import { buttonClassName } from "@/components/ui/button-clases";
 import { GLOSARIO } from "@/lib/ayuda/glosario";
 import { RECORRIDO, selectorDe } from "./recorrido";
 import {
@@ -312,18 +313,20 @@ export function Tutorial() {
                 <b>{GLOSARIO[p.termino].nombre}:</b> {GLOSARIO[p.termino].definicion}
               </p>
             ) : null}
+            {/* «Atrás» y «Siguiente» en la forma común de la pareja principal
+                (pulido 9-nov, C-29): la píldora `grande` en oro y su `outline`
+                al lado, a medias del ancho. Antes eran píldoras de 44 propias,
+                el único oro de 44 de la app. */}
             <div className={styles.pie}>
               {paso > 0 ? (
-                <button type="button" className={`pulsable ${styles.atras}`} onClick={retroceder}>
-                  <ArrowLeft className="size-4" aria-hidden />
+                <button type="button" className={buttonClassName({ variant: "outline", size: "grande" })} onClick={retroceder}>
+                  <ArrowLeft className="size-5" aria-hidden />
                   Atrás
                 </button>
-              ) : (
-                <span />
-              )}
-              <button ref={siguiente} type="button" className={`pulsable boton-oro ${styles.siguiente}`} onClick={avanzar}>
+              ) : null}
+              <button ref={siguiente} type="button" className={buttonClassName({ variant: "oro", size: "grande" })} onClick={avanzar}>
                 {ultimo ? "Terminar" : "Siguiente"}
-                {!ultimo && <ArrowRight className="size-4" aria-hidden />}
+                {!ultimo && <ArrowRight className="size-5" aria-hidden />}
               </button>
             </div>
           </div>

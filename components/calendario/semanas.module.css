@@ -284,7 +284,7 @@
 .diaSemana {
   font-size: var(--fs-1);
   font-weight: 600;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--color-fg-subtle);
 }
@@ -378,15 +378,13 @@
   box-shadow: inset 0 0 0 2px var(--disc, var(--color-fg-subtle));
 }
 
+/* El título entero, sin «…»: parte en las líneas que haga falta y las
+ * equilibra (guía §6, «no se corta nada que lleve datos»; QA 9-nov, A-17). */
 .fichaNombre {
   grid-area: nombre;
-  display: -webkit-box;
   align-self: center;
   min-width: 0;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
+  text-wrap: balance;
   font-size: var(--fs-5);
   font-weight: 800;
   line-height: 1.3;
@@ -563,7 +561,7 @@
 .formaNombre {
   font-size: var(--fs-1);
   font-weight: 600;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--color-fg-subtle);
 }

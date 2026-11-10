@@ -3,7 +3,8 @@
 import { useCallback, useState, useSyncExternalStore, type ReactNode } from "react";
 import { ChevronRight, Download, EllipsisVertical, Share, SquarePlus } from "lucide-react";
 
-import { Button, buttonClassName } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
+import { buttonClassName } from "@/components/ui/button-clases";
 import { Sheet, SheetAcciones, SheetTitulo } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import {

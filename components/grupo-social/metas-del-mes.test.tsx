@@ -37,7 +37,7 @@ describe("MetasDelMes", () => {
   it("cada deporte es un botón que abre sus últimos meses; el Total tiene su «Ver los últimos meses»", () => {
     const h = html([fila({ clave: "total", unidad: "h", hecho: 200, objetivo: 240, alcanzada: false }), fila({})]);
     expect(h).toMatch(/<button[^>]*aria-label="Natación: 52 km de 50 km, récord 60 km, meta conseguida\. Ver los últimos meses"/);
-    expect(h).toContain("Ver los últimos meses</button>");
+    expect(h).toMatch(/>Ver los últimos meses<svg[^]*?<\/svg><\/button>/);
     expect(h).toContain("Meta conseguida");
     expect(h).toContain("Tu parte: 6,4 km");
   });

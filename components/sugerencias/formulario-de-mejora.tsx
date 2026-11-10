@@ -8,11 +8,11 @@
  * Valida el servidor (`app/(app)/ajustes/mejora/actions.ts`).
  */
 import { useActionState, useState } from "react";
-import { CircleCheck, Send } from "lucide-react";
+import { CircleCheck } from "lucide-react";
 
 import { mandarMejoraAction, type EstadoDeLaMejora } from "@/app/(app)/ajustes/mejora/actions";
 import { Button } from "@/components/ui/button";
-import { Campo, etiquetaClassName, inputClassName } from "@/components/ui/input";
+import { Campo, etiquetaClassName, textareaClassName } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { SelectorSegmentado } from "@/components/ui/selector-segmentado";
 import {
@@ -61,7 +61,15 @@ export function FormularioDeMejora({
         <span className={etiquetaClassName} id="mejora-tipo">
           Qué es
         </span>
-        <SelectorSegmentado opciones={TIPOS_DE_SUGERENCIA} valor={tipo} onCambio={setTipo} etiqueta="Qué es" />
+        {/* Dentro de una tarjeta blanca el carril de vidrio no se veía (pulido
+            9-nov, C-30): aquí va en `surface-2` con su filete. */}
+        <SelectorSegmentado
+          opciones={TIPOS_DE_SUGERENCIA}
+          valor={tipo}
+          onCambio={setTipo}
+          etiqueta="Qué es"
+          className="border-[color:var(--color-border)] bg-[color:var(--color-surface-2)] backdrop-blur-none"
+        />
       </div>
 
       <Campo id="mejora-texto" etiqueta={tipo === "fallo" ? "Qué ha pasado" : "Qué se te ocurre"} error={errorTexto}>
@@ -73,14 +81,14 @@ export function FormularioDeMejora({
           value={texto}
           onChange={(e) => setTexto(e.target.value)}
           placeholder={tipo === "fallo" ? "Toqué… y pasó…" : "Estaría bien que…"}
-          className={cn(inputClassName, "h-auto min-h-32 resize-y py-3 leading-snug")}
+          className={textareaClassName}
         />
       </Campo>
       <p
         aria-live="polite"
         className={cn(
-          "-mt-3.5 self-end text-[length:var(--fs-1)] tabular-nums",
-          largo >= MAX_TEXTO ? "text-[color:var(--color-danger-text)]" : "text-[color:var(--color-fg-subtle)]",
+          "-mt-3.5 self-end text-[length:var(--fs-2)] tabular-nums",
+          largo >= MAX_TEXTO ? "text-[color:var(--color-danger-text)]" : "text-[color:var(--color-fg-muted)]",
         )}
       >
         {largo}/{MAX_TEXTO}
@@ -121,7 +129,6 @@ export function FormularioDeMejora({
         loading={pendiente}
         className="w-full sm:w-auto sm:self-start"
       >
-        <Send className="size-4" aria-hidden />
         Enviar
       </Button>
     </form>

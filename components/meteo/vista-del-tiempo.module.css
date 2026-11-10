@@ -29,22 +29,24 @@
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  min-height: 44px;
+  min-height: var(--touch);
   padding: 0 12px 0 4px;
-  border-radius: 12px;
+  border-radius: var(--radio-pildora);
   font-size: var(--fs-4);
   font-weight: 600;
   color: var(--tinta);
   text-decoration: none;
 }
 
-/* La píldora de vidrio (`.vidrio-pastilla`, del TSX): aquí su forma. */
+/* La píldora de vidrio (`.vidrio-pastilla`, del TSX): aquí su forma. Mide una
+ * píldora de elección (`--control-chip`, 40) y su diana llega a 44 (T-08: antes
+ * 36, junto a los 44 de «‹ Hoy» en la misma fila). */
 .boton {
   position: relative;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 36px;
+  min-height: var(--control-chip);
   padding: 0 14px;
   font-size: var(--fs-3);
   font-weight: 600;
@@ -54,7 +56,7 @@
 .boton::after {
   content: "";
   position: absolute;
-  inset: -4px -2px;
+  inset: -2px;
 }
 
 .botonIcono {
@@ -88,7 +90,7 @@
   min-height: 44px;
   padding: 4px 10px;
   border: 0;
-  border-radius: 14px;
+  border-radius: var(--radio-control);
   background: none;
   font: inherit;
   font-size: 30px;
@@ -168,13 +170,15 @@
 /* ───────────────────────────── La lista de sitios (se despliega bajo el nombre) */
 
 /* La tarjeta de vidrio (`.vidrio`, del TSX) con los tokens de Nexo de su
- * polaridad: el buscador encaja sin tocarlo. Aquí, su sitio y su forma. */
+ * polaridad: el buscador encaja sin tocarlo. Es una caja `.concentrica` (del
+ * TSX): su relleno de 8 deja a las filas y a la cápsula de búsqueda el radio
+ * interior (26 − 8 − 1 = 17), y así sus esquinas siguen las del panel. */
 .panel {
+  --relleno: 8px;
   position: relative;
   z-index: 2;
   width: min(100%, 420px);
   margin: 10px auto 4px;
-  padding: 8px;
   text-align: left;
   display: flex;
   flex-direction: column;
@@ -201,9 +205,9 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  min-height: 48px;
+  min-height: var(--control-alto);
   padding: 0 12px;
-  border-radius: 12px;
+  border-radius: var(--radio-interior);
   font-size: var(--fs-4-5);
   font-weight: 500;
   color: var(--color-fg);
@@ -254,9 +258,9 @@ a.panelFila:hover {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 40px;
+  min-height: var(--control-chip);
   padding: 0 14px;
-  border-radius: 999px;
+  border-radius: var(--radio-pildora);
   border: 1px solid color-mix(in srgb, var(--color-fg) 16%, transparent);
   background: color-mix(in srgb, var(--color-fg) 6%, transparent);
   font: inherit;
@@ -290,18 +294,35 @@ a.panelFila:hover {
   opacity: 0.55;
 }
 
+/* Un error SOBRE EL CIELO: pastilla roja translúcida con texto blanco (AA en
+ * todos los cielos: el rojo al 55 % oscurece el fondo). La usan la vista (bajo
+ * la cabecera, `.errorVista`) y el buscador cuando va suelto sobre el cielo
+ * (`buscador-de-sitios.tsx`, material «vidrio», T-11: antes, rojo directo
+ * sobre el azul). */
 .error {
   width: fit-content;
-  margin: -8px auto 14px;
+  max-width: 100%;
   padding: 8px 14px;
-  border-radius: 999px;
+  border-radius: var(--radio-pildora);
   background: rgb(120 20 20 / 0.55);
   font-size: var(--fs-4);
   font-weight: 600;
+  line-height: 1.35;
+  text-wrap: balance;
+  color: #fff;
 }
 
+.errorVista {
+  margin: -8px auto 14px;
+}
+
+/* La tarjeta de un bloque («Próximas horas», «7 días»): una caja `.concentrica`
+ * (del TSX) con relleno de 8, así lo de dentro que toca la esquina (la hora
+ * resaltada, el día elegido) toma `--radio-interior` (26 − 8 − 1 = 17) y casa
+ * con la tarjeta (T-06). Aquí solo su variable: el `padding` lo pone la clase
+ * común. */
 .bloque {
-  padding: 12px 0 10px;
+  --relleno: 8px;
   min-width: 0;
 }
 
@@ -311,7 +332,8 @@ a.panelFila:hover {
   align-items: baseline;
   justify-content: space-between;
   gap: 2px 12px;
-  margin: 0 16px 8px;
+  /* 8 del relleno + 4 / 8: el título sigue a 12 y 16 del borde. */
+  margin: 4px 8px 8px;
   padding-bottom: 8px;
   border-bottom: 1px solid var(--raya);
 }
@@ -349,8 +371,18 @@ a.panelFila:hover {
 
 .sesionTexto {
   display: grid;
+  flex: 1;
   gap: 4px;
   min-width: 0;
+}
+
+/* La «?» del glosario (`AyudaDeTermino`, 44 × 44 con un círculo de 20): a la
+ * derecha de la fila, centrada en la primera línea del título y con el círculo
+ * alineado al relleno de la tarjeta; los márgenes negativos no agrandan la
+ * tarjeta (T-07). */
+.sesionAyuda {
+  flex: none;
+  margin: -12px -12px -12px 0;
 }
 
 .sesionTitulo {
@@ -376,26 +408,11 @@ a.panelFila:hover {
 
 /* ───────────────────────────── La tira de horas */
 
-.tiraMarco {
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scroll-snap-type: x proximity;
-  scroll-padding-inline: 8px;
-  scrollbar-width: none;
-  outline: none;
-  border-radius: 12px;
-}
-.tiraMarco::-webkit-scrollbar {
-  display: none;
-}
-.tiraMarco:focus-visible {
-  box-shadow: inset 0 0 0 2px var(--tinta);
-}
-
+/* La pista, el desvanecido y las flechas son de `DesplazableHorizontal`
+ * (`components/ui/`); aquí, la lista que va dentro y cada hora. */
 .tira {
   display: flex;
   width: max-content;
-  padding: 2px 8px;
 }
 
 .hora {
@@ -407,7 +424,8 @@ a.panelFila:hover {
   align-items: center;
   gap: 2px;
   padding: 6px 0 8px;
-  border-radius: 16px;
+  /* Toca la esquina de abajo de la tarjeta `.bloque`: su radio interior. */
+  border-radius: var(--radio-interior);
   scroll-snap-align: start;
 }
 
@@ -491,7 +509,6 @@ a.panelFila:hover {
 .dias {
   display: flex;
   flex-direction: column;
-  padding: 0 6px;
 }
 
 .dias > li + li {
@@ -504,12 +521,21 @@ a.panelFila:hover {
   align-items: center;
   gap: 10px;
   min-height: 52px;
-  padding: 4px 10px;
-  border-radius: 12px;
+  padding: 4px 8px;
+  /* El primero y el último tocan la esquina de la tarjeta `.bloque` (T-06). */
+  border-radius: var(--radio-interior);
   color: var(--tinta);
   text-decoration: none;
   font-size: 17px;
   font-weight: 500;
+}
+/* A 320 las cinco columnas no cabían (283 de 270: la máxima se salía de la
+ * tarjeta): menos hueco y la barra más corta. */
+@media (max-width: 359px) {
+  .dia {
+    grid-template-columns: 4em 2.5em 2.3em minmax(28px, 1fr) 2.3em;
+    gap: 6px;
+  }
 }
 .dia:hover {
   background: var(--velo);
@@ -764,7 +790,7 @@ a.panelFila:hover {
   margin: 8px 0 22px;
 }
 .esperandoPieza {
-  border-radius: var(--radius-tarjeta);
+  border-radius: var(--radio-tarjeta);
   background: rgb(255 255 255 / 0.12);
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -825,21 +851,25 @@ a.panelFila:hover {
   justify-content: center;
   gap: 8px;
 }
-/* Los siete días, en UNA fila: si no caben, se desliza dentro. */
-.pildorasDias {
-  flex-wrap: nowrap;
-  justify-content: safe center;
-  overflow-x: auto;
-  scrollbar-width: none;
-  padding: 2px;
+/* Los siete días, en UNA fila: si no caben, se desliza dentro de la fila común
+ * (`DesplazableHorizontal`: flechas y desvanecido donde hay más). Centrada
+ * cuando cabe; el relleno de 2 deja ver el anillo de foco. */
+/* `diasComparar`, no `dias`: `.dias` es la lista de los siete días de la vista
+ * (más arriba) y compartir la clase estrechaba esa lista y le ponía columna y
+ * relleno a esta fila. */
+.diasComparar {
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+}
+.diasPista {
   gap: 6px;
+  /* 4 = anillo de foco (2) + su separación (2): la pista recorta lo que sale. */
+  padding: 4px;
+  margin-block: -2px;
 }
-.pildorasDias::-webkit-scrollbar {
-  display: none;
-}
-.pildorasDias > .pildora {
-  flex: none;
-  padding: 0 11px;
+.diasPista > .pildora {
+  padding: 0 12px;
 }
 
 /* La píldora de vidrio (`.vidrio-pastilla`, del TSX): aquí su forma. */
@@ -847,7 +877,7 @@ a.panelFila:hover {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 40px;
+  min-height: var(--control-chip);
   padding: 0 14px;
   font: inherit;
   font-size: var(--fs-4);
@@ -878,18 +908,23 @@ a.panelFila:hover {
   flex: none;
 }
 
-/* En la tarjeta de vidrio (`.vidrio`, del TSX). */
+/* La cápsula de vidrio suelta (`CampoDeBusqueda`, material «vidrio»), del ancho
+ * de la fila de sitios; los resultados, debajo, en la lista de vidrio. */
 .compararBuscador {
   width: min(100%, 420px);
   margin-inline: auto;
-  padding: 10px;
 }
 
+/* «Elige al menos 2 sitios»: una indicación, no un botón. Texto sobre el cielo,
+ * sin tarjeta (T-10: una tarjeta de 26 con una línea parecía un botón gordo). */
 .compararAviso {
-  padding: 16px;
+  margin: 4px 0 0;
   text-align: center;
   font-size: var(--fs-4-5);
   font-weight: 500;
+  text-wrap: balance;
+  color: var(--tinta-2);
+  text-shadow: 0 1px 12px rgb(0 0 0 / 0.18);
 }
 
 .compararTabla {

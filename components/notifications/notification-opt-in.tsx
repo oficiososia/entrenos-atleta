@@ -25,7 +25,10 @@ export function NotificationOptIn() {
 
   return (
     <section aria-labelledby="avisos-push" className="vidrio flex flex-col gap-3 p-4 sm:p-5">
-      <h3 id="avisos-push" className="text-[length:var(--fs-4)] font-semibold text-[color:var(--color-fg)]">
+      {/* Con su campana de 20, como las filas de Ajustes (pulido 9-nov,
+          C-08): sin ella el título iba suelto y rompía la columna de iconos. */}
+      <h3 id="avisos-push" className="flex items-center gap-3 text-[length:var(--fs-4)] font-semibold text-[color:var(--color-fg)]">
+        <Icon name="avisos" className="size-5 shrink-0 text-[color:var(--color-fg-subtle)]" aria-hidden />
         Avisos de entrenos y mensajes
       </h3>
       <div aria-live="polite" aria-busy={status === "busy" || status === "checking"}>
@@ -65,7 +68,6 @@ function ActionArea({
   );
   const activar = (deshabilitado: boolean) => (
     <Button variant="brand" size="md" onClick={onActivate} disabled={deshabilitado}>
-      <Icon name="avisos" className="size-4" aria-hidden />
       Activar avisos
     </Button>
   );

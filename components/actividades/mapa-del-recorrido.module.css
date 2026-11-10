@@ -17,7 +17,8 @@
   height: 240px;
   overflow: hidden;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-xl);
+  /* Dentro del héroe (`.concentrica`): su radio interior (B-26). */
+  border-radius: var(--radio-interior, var(--radio-control));
   background: var(--color-surface-2);
 }
 
@@ -73,7 +74,9 @@
 /* La hoja ampliada. La clase va doble para ganar a la de `sheet.module.css`
  * sin depender del orden en que se cargan los dos CSS. */
 .hoja.hoja {
-  padding: 10px 12px calc(12px + var(--safe-bottom));
+  /* El mapa aprovecha el ancho: su margen lateral es 12, por la variable común. */
+  --relleno-hoja: 12px;
+  padding: 10px var(--relleno-hoja) calc(12px + var(--safe-bottom));
 }
 
 .lienzoAmpliado {
@@ -81,13 +84,14 @@
   height: 72dvh;
   overflow: hidden;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radio-control);
 }
 
 @media (min-width: 1024px) {
   .hoja.hoja {
     max-width: 960px;
     max-height: 90%;
-    padding: 16px 20px 20px;
+    --relleno-hoja: 20px;
+    padding: 16px var(--relleno-hoja) 20px;
   }
 }

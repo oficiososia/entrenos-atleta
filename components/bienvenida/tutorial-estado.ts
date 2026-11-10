@@ -31,7 +31,7 @@ export const CLAVE_TUTORIAL_VISTO = "entrenos:tutorial-visto:v2";
  * monta en `(app)`, que no incluye ninguna de estas; la lista está para que un
  * cambio de layout no lo cuele en el alta, la contraseña o el acceso.
  */
-const RUTAS_SIN_TUTORIAL = ["/alta", "/poner-contrasena", "/login", "/auth", "/sin-vincular", "/privacidad", "/terminos"];
+const RUTAS_SIN_TUTORIAL = ["/alta", "/poner-contrasena", "/login", "/auth", "/sin-vincular", "/privacidad", "/terminos", "/aviso-legal"];
 
 export function rutaAdmiteTutorial(pathname: string): boolean {
   return !RUTAS_SIN_TUTORIAL.some((r) => pathname === r || pathname.startsWith(`${r}/`));

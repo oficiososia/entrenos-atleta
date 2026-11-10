@@ -15,7 +15,7 @@ import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { updateAssignmentStatus, type AssignmentActionResult } from "@/app/(app)/actions";
-import { buttonClassName } from "@/components/ui/button";
+import { buttonClassName } from "@/components/ui/button-clases";
 import { CheckDibujado } from "@/components/ui/check-dibujado";
 import { Icon } from "@/components/ui/icon";
 import type { AssignmentStatus } from "@/lib/athlete/queries";
@@ -316,9 +316,8 @@ export function RelevoDeEstado({
  * el giro en el sitio de su icono (el ancho no cambia). Sabe que es el suyo
  * por el `status` que viaja con el envío.
  *
- * `variante` le pone el aspecto de un `Button` pequeño; existe porque quien lo
- * pinta puede ser de servidor (la tarjeta del día), y desde allí no se puede
- * llamar a `buttonClassName`, que vive en un módulo de cliente.
+ * `variante` le pone el aspecto de un `Button` pequeño (`buttonClassName`, de
+ * `components/ui/button-clases.ts`) sin que quien lo pinta tenga que pedirlo.
  */
 export function BotonDeEstado({
   valor,
@@ -333,7 +332,7 @@ export function BotonDeEstado({
   /** El título de la sesión, solo para el lector: «Saltar: Rodaje» (QA 9-nov, X-09). */
   contexto?: string;
   icono: ReactNode;
-  variante?: "outline" | "ghost";
+  variante?: "outline" | "ghost" | "tertiary";
   className?: string;
   iconoClassName?: string;
   children: ReactNode;

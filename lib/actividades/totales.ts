@@ -29,7 +29,9 @@ export const TOTALS_DISCIPLINES: readonly DisciplineCode[] = [
 ];
 
 export const PERIOD_LABELS: Record<TotalsPeriod, string> = {
-  recent: "4 semanas",
+  // «28 días» y no «4 semanas»: a 320 la etiqueta salía «4 sema…» en el
+  // selector de tres columnas iguales (QA 9-nov, B-15). Es el mismo periodo.
+  recent: "28 días",
   ytd: "Este año",
   all: "Siempre",
 };

@@ -32,27 +32,25 @@
 }
 
 /* ──────────────────────────────────────────────────────── Sobre el cielo */
+/* La cabecera de la lista: el MISMO arriba que «Tu grupo» y «Tu progreso»
+ * (B-22): relleno 4/4/8 y el titular a `--fs-display-xl` (40/900) en todos
+ * los anchos. Antes 32 en el móvil y un margen propio de 20 que, sumado al
+ * hueco de la columna, dejaba la línea de la semana flotando. */
 .cabecera {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 12px 16px;
-  margin-bottom: 20px;
+  gap: 8px 16px;
+  padding: 4px 4px 8px;
 }
 
 .titular {
-  font-size: var(--fs-display);
+  font-size: var(--fs-display-xl);
   font-weight: 900;
   line-height: 1.02;
   letter-spacing: -0.03em;
   color: var(--cielo-tx);
-}
-
-@media (min-width: 640px) {
-  .titular {
-    font-size: var(--fs-display-xl);
-  }
 }
 
 /* «‹ Actividades»: 44 de alto sin moverse de sitio, en la tinta del cielo. */
@@ -63,7 +61,7 @@
   gap: 2px;
   margin: -12px 0 4px -8px;
   padding: 0 12px 0 4px;
-  border-radius: var(--radius-md);
+  border-radius: var(--radio-control);
   font-size: var(--fs-4);
   font-weight: 700;
   color: var(--cielo-tx);
@@ -120,7 +118,7 @@
   bottom: 12px;
   left: 8px;
   width: 5px;
-  border-radius: 5px;
+  border-radius: var(--radio-pildora);
   background: var(--disc, var(--color-fg-subtle));
 }
 
@@ -137,23 +135,11 @@
   color: var(--color-fg);
 }
 
-/* Los filtros por deporte: chips de vidrio; el elegido, relleno en tinta. */
-.filtro {
-  display: inline-flex;
-  min-height: 44px;
-  flex-shrink: 0;
-  align-items: center;
-  gap: 6px;
-  padding: 0 14px;
-  font-size: var(--fs-4);
-  font-weight: 700;
-  color: var(--color-fg-muted);
-}
-
-.filtro[aria-selected="true"] {
-  border-color: transparent;
-  background: var(--color-brand-solid);
-  color: var(--color-brand-fg);
+/* Los filtros por deporte: la pista de `<DesplazableHorizontal>`; cada chip
+ * es `casillaClassName` (B-21). Aquí solo el hueco y el aire de la diana. */
+.filtros {
+  gap: 8px;
+  padding-block: 2px;
 }
 
 .filtroCuenta {
@@ -163,14 +149,30 @@
 }
 
 /* ───────────────────────────────────────────────── El héroe del detalle */
+/* `vidrio concentrica`: el relleno de `.relleno-tarjeta` (16 → 20), no 18/22
+ * propios, así su texto cae donde el de las demás tarjetas (B-23). */
 .heroe {
-  padding: 18px;
+  min-width: 0;
 }
 
 @media (min-width: 640px) {
   .heroe {
-    padding: 22px;
+    --relleno: 20px;
   }
+}
+
+/* El día de la actividad, sobre el cielo: antetítulo (B-23). */
+.fecha {
+  margin-bottom: 12px;
+  padding-inline: 4px;
+  font-size: var(--fs-3);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: var(--cielo-tx);
+}
+
+.fecha::first-letter {
+  text-transform: uppercase;
 }
 
 .disciplina {

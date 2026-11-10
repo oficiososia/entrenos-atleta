@@ -24,7 +24,7 @@ export function MisMejoras({ mejoras, hoy }: { mejoras: MiSugerencia[] | null; h
               {fechaCorta(m.createdAt, hoy)}
             </time>
             <Badge tone={m.tipo === "fallo" ? "danger" : "info"}>{m.tipo === "fallo" ? "Fallo" : "Idea"}</Badge>
-            {m.pantalla ? <span className="min-w-0 truncate">{m.pantalla}</span> : null}
+            {m.pantalla ? <span className="min-w-0 truncate" title={m.pantalla}>{m.pantalla}</span> : null}
           </span>
           <p className="whitespace-pre-line break-words text-[length:var(--fs-4)] text-[color:var(--color-fg)]">{m.texto}</p>
         </li>

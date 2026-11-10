@@ -10,6 +10,8 @@ import {
   type SesionDelDia,
 } from "@/lib/instalaciones/desde-entreno";
 
+import { SheetDescripcion, SheetTitulo } from "@/components/ui/sheet";
+
 import { AccesoConHoja, AccesoEnlace } from "./accesos";
 import styles from "./hoy.module.css";
 
@@ -69,10 +71,8 @@ export function BannerDondeEntrenar({ sesion }: { sesion: SesionDelDia | null })
         style={{ ["--disc" as string]: color }}
         aria-labelledby="donde-entrenar-titulo"
       >
-        <p id="donde-entrenar-titulo" className={styles.dondeEntrenarTitulo}>
-          {titulo}
-        </p>
-        <p className={styles.dondeEntrenarPregunta}>¿Dónde las haces?</p>
+        <SheetTitulo id="donde-entrenar-titulo">{titulo}</SheetTitulo>
+        <SheetDescripcion>¿Dónde las haces?</SheetDescripcion>
 
         <div className={styles.dondeEntrenarOpciones}>
           {destinos.map((destino) => (

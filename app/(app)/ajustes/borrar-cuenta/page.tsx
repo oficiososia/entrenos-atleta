@@ -32,7 +32,7 @@ export default async function BorrarCuentaPage() {
               <a
                 href="/api/mis-datos"
                 download
-                className="-ml-1 mt-2 inline-flex min-h-11 items-center rounded-[var(--radius-md)] px-1 text-[length:var(--fs-4)] font-semibold underline underline-offset-4 pulsable"
+                className="-ml-1 mt-2 inline-flex min-h-11 items-center rounded-[var(--radio-control)] px-1 text-[length:var(--fs-4)] font-semibold underline underline-offset-4 pulsable"
               >
                 Descargar mis datos antes
               </a>

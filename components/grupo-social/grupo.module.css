@@ -53,17 +53,6 @@
   opacity: 0.85;
 }
 
-.botonIcono {
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  color: var(--color-fg);
-  cursor: pointer;
-}
-
 .textoSuave {
   margin: 0;
   font-size: var(--fs-3);
@@ -75,6 +64,20 @@
   color: var(--color-fg);
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+/* La tarjeta de vidrio cuyos hijos tocan su esquina (la foto del tablón, «Tu
+ * parte», las piezas de la vitrina): `vidrio concentrica` en vez de
+ * `relleno-tarjeta`, con el MISMO relleno (16 → 20 desde 640), así sus hijos
+ * toman `--radio-interior` (26 − 16 − 1 = 9) y no un radio a ojo (B-02). */
+.tarjeta {
+  min-width: 0;
+}
+
+@media (min-width: 640px) {
+  .tarjeta {
+    --relleno: 20px;
+  }
 }
 
 /* El rótulo común (`.rotulo`) cuando abre una sublista dentro de la tarjeta. */
@@ -98,6 +101,16 @@
   .selector {
     max-width: calc(720px + 48px);
     padding: 16px 24px 0;
+  }
+}
+
+/* En la tableta el contenido de `<Page>` se frena en 592 (QA A-25,
+ * `components/layout/layouts.module.css`); el selector, que va fuera de
+ * `<Page>`, se frena igual para no quedar 128 px más ancho que la columna
+ * (pulido 10-nov). En `/coach` el chat lleva el mismo tope. */
+@media (min-width: 640px) and (max-width: 1023.98px) {
+  .selector {
+    max-width: calc(592px + 48px);
   }
 }
 
@@ -195,8 +208,9 @@
   display: block;
   width: 100%;
   padding: 0;
+  max-width: 480px;
   border: none;
-  border-radius: calc(var(--radius-tarjeta) - 8px);
+  border-radius: var(--radio-interior);
   overflow: hidden;
   background: var(--color-surface-2);
   cursor: zoom-in;
@@ -214,7 +228,7 @@
   align-items: center;
   justify-content: center;
   min-height: 80px;
-  border-radius: calc(var(--radius-tarjeta) - 8px);
+  border-radius: var(--radio-interior);
   background: var(--color-surface-2);
   font-size: var(--fs-3);
   color: var(--color-fg-muted);
@@ -340,50 +354,35 @@
 }
 
 /* El rótulo de un bloque que no va dentro de UNA tarjeta (el carrusel): sobre
- * el papel, con el aire de la columna. */
+ * el papel, al MISMO borde que las tarjetas (16 de la columna; B-05). */
 .rotuloSuelto {
   margin-bottom: 10px;
-  padding-inline: 4px;
 }
 
+/* La pista de `<DesplazableHorizontal>` (la pieza pone el deslizar, el
+ * encaje, el desvanecido y las flechas): aquí, solo el hueco y el aire de
+ * abajo para la sombra del vidrio. */
 .carrusel {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: min(80%, 280px);
   gap: 12px;
-  margin: 0 -16px;
-  padding: 2px 16px 12px;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scroll-snap-type: x mandatory;
-  scroll-padding-inline: 16px;
-  scrollbar-width: none;
-  list-style: none;
+  padding-block: 2px 12px;
 }
 
-.carrusel::-webkit-scrollbar {
-  display: none;
+.carrusel > .ranking {
+  width: min(80%, 280px);
 }
 
-@media (min-width: 640px) {
-  .carrusel {
-    margin: 0 -24px;
-    padding-inline: 24px;
-    scroll-padding-inline: 24px;
-  }
-}
-
-/* Con ratón no se desliza: el carrusel (sin barra) escondía las tarjetas del
-   final. En pantalla ancha y puntero fino, todas a la vista en rejilla. */
+/* Con ratón en pantalla ancha, todas a la vista en rejilla: no queda nada
+ * fuera, así que la pieza no pone flechas. Un iPad táctil sigue en carrusel
+ * (con sus flechas). Doble clase: le gana a la pista de la pieza. */
 @media (min-width: 640px) and (hover: hover) and (pointer: fine) {
-  .carrusel {
-    grid-auto-flow: row;
-    grid-auto-columns: auto;
+  .seccion .carrusel {
+    display: grid;
     grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-    margin: 0;
-    padding-inline: 0;
     overflow-x: visible;
-    scroll-snap-type: none;
+  }
+
+  .carrusel > .ranking {
+    width: auto;
   }
 }
 
@@ -391,7 +390,6 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-  scroll-snap-align: start;
 }
 
 .rankingNombre {
@@ -663,7 +661,7 @@
   max-height: 140px;
   padding: 12px 16px;
   border: 1px solid var(--color-border);
-  border-radius: 24px;
+  border-radius: var(--radio-control);
   background: var(--color-bg);
   color: var(--color-fg);
   font: inherit;
@@ -701,7 +699,7 @@
   flex-direction: column;
   margin: 14px 0;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-tarjeta);
+  border-radius: var(--radio-control);
   overflow: hidden;
 }
 
@@ -781,7 +779,7 @@
 .avisoMenor {
   margin: 0 0 4px;
   padding: 10px 12px;
-  border-radius: var(--radius-lg);
+  border-radius: var(--radio-control);
   background: color-mix(in srgb, var(--color-warning) 14%, transparent);
   color: var(--color-warning-text);
   font-size: var(--fs-3);
@@ -809,7 +807,7 @@
   min-height: 44px;
   padding: 8px 4px 10px;
   border: 0;
-  border-radius: calc(var(--radius-tarjeta) - 8px);
+  border-radius: var(--radio-interior);
   background: transparent;
   color: var(--color-fg);
   text-align: center;

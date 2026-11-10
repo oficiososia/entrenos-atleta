@@ -1,16 +1,14 @@
-"use client";
-
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { buttonClassName } from "@/components/ui/button";
+import { buttonClassName } from "@/components/ui/button-clases";
 
 /**
  * Un enlace con forma de botón en las pantallas de entrada: «oro» es la acción
- * principal (entrar, ir a Hoy), «outline» la otra. Es de cliente porque
- * `buttonClassName` vive en un módulo `"use client"` y no se puede llamar en el
- * render de servidor: así el 404, `/sin-vincular`, `/cuenta-borrada`, el alta y
- * `/poner-contrasena` dejan de copiarse a mano las clases del botón.
+ * principal (entrar, ir a Hoy), «outline» la otra, siempre en la píldora
+ * `grande`: así el 404, `/sin-vincular`, `/cuenta-borrada`, el alta y
+ * `/poner-contrasena` dejan de copiarse a mano las clases del botón. Ya no es
+ * de cliente: `buttonClassName` vive en `button-clases.ts`, sin `"use client"`.
  *
  * `documento`: un `<a>` y no `<Link>`, para pedir un documento nuevo (el error
  * global, donde una navegación de cliente volvería al mismo árbol roto).

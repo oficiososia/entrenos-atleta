@@ -38,7 +38,7 @@ import { Cielo } from "@/components/layout/cielo";
  * y así el esqueleto no puede desincronizarse de la pantalla que sustituye.
  *
  * A 390px no se mueve un píxel: el bloque `@media (max-width: 639.98px)` de
- * `calendario.module.css` CLAVA el `padding: 12px 12px 8px` de siempre sobre
+ * `calendario.module.css` CLAVA el `padding: 12px 16px 8px` sobre
  * `.screen.screen`, con la especificidad doblada a propósito para ganarle a
  * `.page` venga en el orden que venga el CSS de Turbopack. `<Page>` no pinta
  * nada nuevo por debajo de 640: sigue siendo un no-op ahí.

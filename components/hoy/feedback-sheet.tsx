@@ -9,7 +9,10 @@ import { toast } from "sonner";
 
 import { saveAssignmentFeedback, type AssignmentActionResult } from "@/app/(app)/actions";
 import { CampoDolor } from "@/components/lesiones/campo-dolor";
+import { Button } from "@/components/ui/button";
 import { EscalaDeDiez } from "@/components/ui/escala-de-diez";
+import { SheetDescripcion, SheetTitulo } from "@/components/ui/sheet";
+import { Textarea } from "@/components/ui/input";
 import type { LesionParaElDolor } from "@/lib/lesiones/dolor-del-atleta";
 import type { AthleteFeeling } from "@/lib/athlete/queries";
 
@@ -132,12 +135,10 @@ export function FeedbackSheet({
   return (
     <form action={formAction} className={enLinea ? styles.enLinea : undefined}>
       {!enLinea && (
-        <div className={styles.sheetHead}>
-          <span style={{ minWidth: 0 }}>
-            <span className={styles.sheetTitle}>{target.title}</span>
-            <span className={styles.sheetWhen}>{target.when}</span>
-          </span>
-        </div>
+        <>
+          <SheetTitulo>{target.title}</SheetTitulo>
+          <SheetDescripcion>{target.when}</SheetDescripcion>
+        </>
       )}
 
       <input type="hidden" name="id" value={target.id} />
@@ -160,9 +161,9 @@ export function FeedbackSheet({
         {rpe == null ? "Toca un número del 0 al 10" : `${rpe} · ${RPE_HINT[rpe]}`}
       </span>
       {rpe != null && (
-        <button type="button" className={`pulsable ${styles.sheetCancel}`} onClick={() => setRpe(null)}>
+        <Button type="button" variant="tertiary" size="sm" className={styles.quitar} onClick={() => setRpe(null)}>
           Quitar RPE
-        </button>
+        </Button>
       )}
 
       <span className={styles.fieldLabel} id={feelingId}>
@@ -188,9 +189,9 @@ export function FeedbackSheet({
       </div>
 
       {feeling != null && (
-        <button type="button" className={`pulsable ${styles.sheetCancel}`} onClick={() => setFeeling(null)}>
+        <Button type="button" variant="tertiary" size="sm" className={styles.quitar} onClick={() => setFeeling(null)}>
           Quitar sensación
-        </button>
+        </Button>
       )}
 
       {dolor !== undefined && <CampoDolor id={target.id} guardado={dolor} lesiones={lesionesDelDolor} />}
@@ -198,15 +199,15 @@ export function FeedbackSheet({
       <label className={styles.fieldLabel} htmlFor={notaId}>
         Nota para tu entrenador
       </label>
-      <textarea
+      <Textarea
         id={notaId}
         name="feedback"
-        rows={2}
+        rows={3}
         defaultValue={target.feedback ?? ""}
         maxLength={LIMITE_NOTA}
         onChange={(e) => setNotaVacia(e.currentTarget.value.trim() === "")}
         className={styles.note}
-        placeholder="Cuenta cómo fue: sensaciones, condiciones, si tuviste que cambiar algo…"
+        placeholder="Sensaciones, condiciones, si cambiaste algo…"
       />
 
       {state && !state.ok && (
@@ -218,15 +219,20 @@ export function FeedbackSheet({
 
       <div className={styles.sheetActions}>
         {!enLinea && (
-          <button type="button" className={`pulsable ${styles.sheetCancel}`} onClick={onCancel}>
+          <Button type="button" variant="outline" size="grande" onClick={onCancel}>
             Cancelar
-          </button>
+          </Button>
         )}
-        <button type="submit" className={`pulsable boton-oro ${styles.sheetSave}`} disabled={pending} aria-busy={pending || undefined}>
+        <Button
+          type="submit"
+          variant={enLinea ? "outline" : "oro"}
+          size="grande"
+          loading={pending}
+        >
           {pending ? "Guardando…" : "Guardar"}
           {/* En el día van varias en la misma pantalla: el lector oye de cuál (QA 9-nov, X-09). */}
           {enLinea && target.title && <span className="sr-only">: {target.title}</span>}
-        </button>
+        </Button>
       </div>
     </form>
   );

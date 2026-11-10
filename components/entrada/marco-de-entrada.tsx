@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { NexoLogo } from "@/components/brand/nexo-logo";
+import { EnlacesLegales } from "@/components/legal/enlaces-legales";
 import { Cielo } from "@/components/layout/cielo";
 import { EntradaEscalonada } from "@/components/layout/entrada-escalonada";
 import { cn } from "@/lib/utils";
@@ -21,6 +22,8 @@ import styles from "./marco-de-entrada.module.css";
  * cielo y el contenido en tarjetas de vidrio (`.vidrio`). Dentro de la app
  * (`enLaApp`, el error de `(app)`) no hay logo —ya está la barra— y el cielo
  * es el de siempre. Las piezas entran escalonadas (`<EntradaEscalonada>`).
+ * Fuera de la app, al pie, los enlaces a Privacidad, Términos y Aviso legal
+ * (`<EnlacesLegales>`, auditoría 10-nov-2026 R-08).
  */
 export function MarcoDeEntrada({
   children,
@@ -40,6 +43,10 @@ export function MarcoDeEntrada({
         <EntradaEscalonada className={cn(styles.columna, styles[ancho])}>
           {enLaApp ? null : <NexoLogo size={32} tone="cielo" className={styles.logo} />}
           {children}
+          {/* Privacidad · Términos · Aviso legal, al pie de toda pantalla de
+              entrada (auditoría 10-nov, R-08). Dentro de la app, no: allí
+              están en Ajustes. */}
+          {enLaApp ? null : <EnlacesLegales className={styles.pie} />}
         </EntradaEscalonada>
       </Cielo>
     </Raiz>

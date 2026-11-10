@@ -32,7 +32,7 @@ function iniciales(nombre: string): string {
 export function Tablon({ entradas }: { entradas: EntradaTablon[] }) {
   if (entradas.length === 0) return null;
   return (
-    <section className="vidrio relleno-tarjeta" aria-labelledby="grupo-tablon">
+    <section className={`vidrio concentrica ${styles.tarjeta}`} aria-labelledby="grupo-tablon">
       <h2 id="grupo-tablon" className="rotulo">
         Tablón del entrenador
       </h2>
@@ -51,7 +51,7 @@ export function Tablon({ entradas }: { entradas: EntradaTablon[] }) {
               </span>
               {e.fijado ? (
                 <span className={`vidrio-pastilla ${styles.fijado}`}>
-                  <Pin className="size-3.5" aria-hidden />
+                  <Pin className="size-4" aria-hidden />
                   Fijado
                 </span>
               ) : null}

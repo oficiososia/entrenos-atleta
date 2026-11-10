@@ -18,7 +18,8 @@ import {
 } from "@/components/ui/card";
 import { AlertDialog } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
-import { Button, buttonClassName } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
+import { buttonClassName } from "@/components/ui/button-clases";
 import { MenuDeAcciones } from "@/components/ui/menu-de-acciones";
 import {
   comprobarConexionesIcu,

@@ -1,6 +1,7 @@
 import { Sunrise, Sunset } from "lucide-react";
 
 import type { ElementoDeLaTira } from "@/lib/meteo/tira-de-horas";
+import { DesplazableHorizontal } from "@/components/ui/desplazable-horizontal";
 
 import { IconoDelTiempoColor } from "./icono-del-tiempo";
 import styles from "./vista-del-tiempo.module.css";
@@ -15,12 +16,20 @@ import styles from "./vista-del-tiempo.module.css";
  * `tiraDeHoras` (`lib/meteo/tira-de-horas.ts`).
  *
  * Accesible: una lista con su nombre; cada elemento, con su `aria-label`
- * entero. La caja se desplaza con el teclado (es enfocable: flechas a los
- * lados) y con el dedo, con imán en cada hora. Sin hooks.
+ * entero. Va en la fila deslizable común (`DesplazableHorizontal`, pulido
+ * 9-nov-2026, T-05): desvanecido y flecha por el lado donde hay más horas
+ * (antes la tira se cortaba en seco, sin barra en el móvil), las flechas como
+ * botones con nombre para el teclado y el imán en cada hora. Sin hooks.
  */
 export function TiraDeHoras({ elementos, titulo }: { elementos: readonly ElementoDeLaTira[]; titulo: string }) {
   return (
-    <div className={styles.tiraMarco} tabIndex={0} role="region" aria-label={`Hora a hora, ${titulo.toLowerCase()}`}>
+    <DesplazableHorizontal
+      etiqueta={`Hora a hora, ${titulo.toLowerCase()}`}
+      anteriores="Ver horas anteriores"
+      siguientes="Ver horas siguientes"
+      tono="cielo"
+    >
+      {/* La lista entera es el hijo de la pista; el imán va en cada hora (`.hora`). */}
       <ol className={styles.tira}>
         {elementos.map((e) =>
           e.tipo === "hora" ? (
@@ -58,6 +67,6 @@ export function TiraDeHoras({ elementos, titulo }: { elementos: readonly Element
           ),
         )}
       </ol>
-    </div>
+    </DesplazableHorizontal>
   );
 }

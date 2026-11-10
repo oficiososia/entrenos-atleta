@@ -15,26 +15,6 @@
   margin-top: 12px;
 }
 
-.sheetHead {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  margin-bottom: 16px;
-}
-
-.sheetTitle {
-  display: block;
-  font-size: var(--fs-5);
-  font-weight: 800;
-  letter-spacing: -0.02em;
-}
-
-.sheetWhen {
-  display: block;
-  font-size: var(--fs-2);
-  color: var(--color-fg-subtle);
-}
-
 .fieldLabel {
   display: block;
   margin-bottom: 8px;
@@ -87,8 +67,9 @@
   justify-content: center;
   gap: 3px;
   min-height: 60px;
-  padding: 0;
-  border-radius: 14px;
+  padding: 6px 0;
+  /* Control suelto en la hoja (guía §1): el mismo 10 que las casillas. */
+  border-radius: var(--radio-control);
   background: color-mix(in oklab, var(--color-fg) 7%, transparent);
   font-family: inherit;
   cursor: pointer;
@@ -110,11 +91,13 @@
   color: var(--color-fg-muted);
 }
 
+/* Entera: a 320 «Muy bien» parte en dos líneas antes que cortarse (guía §6). */
 .feelingLabel {
   max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  padding-inline: 2px;
+  line-height: 1.15;
+  text-align: center;
+  text-wrap: balance;
   font-size: var(--fs-1);
   font-weight: 700;
   color: var(--color-fg-muted);
@@ -125,37 +108,12 @@
   color: var(--oro-tx);
 }
 
-/**
- * iOS Safari hace zoom al enfocar cualquier campo por debajo de 16px y el
- * salto te saca de la hoja: va a `--fs-5`, que vale 16 exactos.
- */
+/* La nota es el `<Textarea>` común (`components/ui/input.tsx`: radio de
+ * control, 16 px —sin zoom de iOS—, foco de campo y 128 de mínimo, así que
+ * el placeholder nunca se corta; QA 9-nov, A-10/A-23). Aquí, su hueco. */
 .note {
   display: block;
-  width: 100%;
-  box-sizing: border-box;
-  min-height: 72px;
   margin-bottom: 16px;
-  padding: 11px 13px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
-  color: var(--color-fg);
-  font-family: inherit;
-  font-size: var(--fs-5);
-  line-height: 1.45;
-  resize: none;
-}
-
-.note::placeholder {
-  color: var(--color-fg-subtle);
-}
-
-/* Foco de CAMPO del handoff: borde en tinta y halo de latón, en lugar del
- * anillo de los controles (un campo ya tiene borde que marcar). */
-.note:focus-visible {
-  outline: none;
-  border-color: var(--color-fg);
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-laton) 35%, transparent);
 }
 
 /**
@@ -170,54 +128,29 @@
   margin-bottom: 14px;
   padding: 10px 12px;
   border: 1px solid color-mix(in srgb, var(--color-danger) 45%, transparent);
-  border-radius: var(--radius-md);
+  border-radius: var(--radio-control);
   background: color-mix(in srgb, var(--color-danger) 8%, transparent);
   font-size: var(--fs-3);
   line-height: 1.4;
   color: var(--color-danger-text);
 }
 
+/* El pie: «Cancelar» y «Guardar» son `<Button size="grande">` (píldora de
+ * 54, `.boton-grande`), secundario `outline` y principal `oro`, a la misma
+ * altura (guía §6; QA 9-nov, A-10). Aquí solo el reparto. En línea, en el
+ * detalle del día, «Guardar» no es el principal de la pantalla (lo es «Hecho
+ * según el plan», y puede haber varias sesiones): va en `outline`. */
 .sheetActions {
-  display: flex;
-  gap: 9px;
-}
-
-.sheetCancel {
-  min-height: 50px;
-  min-width: var(--touch);
-  padding: 0 20px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
-  color: var(--color-fg-muted);
-  font-family: inherit;
-  font-size: var(--fs-5);
-  font-weight: 600;
-  cursor: pointer;
-}
-
-/* «Guardar» es el gesto principal de la hoja: en oro (`.boton-oro`, la pieza
- * común de `app/globals.css`), como «Hecho». En línea va a la derecha y a su
- * ancho. */
-.sheetSave {
-  flex: 1;
-  min-height: 50px;
-  border-radius: var(--radius-lg);
-  font-family: inherit;
-  font-size: var(--fs-5);
-  cursor: pointer;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 8px;
 }
 
 .enLinea .sheetActions {
-  justify-content: flex-end;
+  grid-template-columns: minmax(0, 1fr);
 }
 
-.enLinea .sheetSave {
-  flex: 0 0 auto;
-  min-height: var(--touch);
-  padding: 0 22px;
-}
-
-.sheetSave:disabled {
-  cursor: progress;
+/* «Quitar RPE» / «Quitar sensación»: terciario, con su hueco. */
+.quitar {
+  margin: -6px 0 12px;
 }
