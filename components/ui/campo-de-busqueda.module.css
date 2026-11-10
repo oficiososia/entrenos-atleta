@@ -1,0 +1,133 @@
+/**
+ * La cápsula de búsqueda (`campo-de-busqueda.tsx`): UN contorno con el campo y
+ * el botón dentro, con radios concéntricos.
+ *
+ *   radio de la cápsula   --radio-capsula (píldora si nadie dice otro; dentro
+ *                         de una caja `.concentrica`, su `--radio-interior`)
+ *   radio del botón       radio de la cápsula − relleno − borde (mín. 6)
+ *   alto                  --control-alto (48), botón de 38 con diana de 44
+ *
+ * Foco: el del campo es el de la CÁPSULA (borde en tinta + halo latón al 35 %,
+ * el mismo del campo del handoff); el botón conserva el anillo latón global
+ * cuando se llega con el teclado. Sin `tabular-nums`.
+ */
+.capsula {
+  --radio-capsula: var(--radio-pildora);
+  --radio-boton: max(
+    calc(var(--radio-capsula) - var(--control-relleno) - 1px),
+    var(--radio-minimo)
+  );
+  display: flex;
+  align-items: center;
+  gap: var(--control-relleno);
+  width: 100%;
+  min-width: 0;
+  height: var(--control-alto);
+  padding: var(--control-relleno);
+  border-radius: var(--radio-capsula);
+  color: var(--color-fg);
+  transition:
+    border-color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out);
+}
+
+/* Dentro de una caja `.concentrica` (tarjeta, panel): su radio interior. */
+.capsula[data-forma="interior"] {
+  --radio-capsula: var(--radio-interior, var(--radio-control));
+}
+
+/* Material por defecto: la superficie con su borde, como un campo suelto. El
+ * de vidrio (sobre el cielo de «El tiempo») es `.vidrio-pastilla`, que pone el
+ * TSX: aquí no se pinta, para no pisarlo. */
+.capsula[data-material="superficie"] {
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.capsula:has(.campo:focus-visible),
+.capsula:has(.campo:focus) {
+  border-color: var(--color-fg);
+  box-shadow: 0 0 0 3px rgb(176 138 74 / 0.35);
+}
+
+.capsula[data-invalido] {
+  border-color: var(--color-danger-text);
+}
+
+.campo {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  /* El texto arranca donde arrancaría en un campo suelto (14 del handoff),
+   * descontando el relleno de la cápsula. */
+  padding: 0 4px 0 calc(14px - var(--control-relleno));
+  border: 0;
+  border-radius: calc(var(--radio-boton) - 2px);
+  background: transparent;
+  font: inherit;
+  font-size: 16px; /* nunca menos: iOS hace zoom al enfocar */
+  color: inherit;
+  outline: none;
+  appearance: none;
+}
+
+.campo::placeholder {
+  color: var(--color-fg-subtle);
+}
+
+/* La X nativa de `type=search` sale distinta en cada navegador (azul en Chrome)
+ * y no casa con nada: fuera. Se borra con el teclado como cualquier campo. */
+.campo::-webkit-search-cancel-button,
+.campo::-webkit-search-decoration {
+  appearance: none;
+}
+
+.boton {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: calc(var(--control-alto) - 2 * var(--control-relleno) - 2px);
+  height: calc(var(--control-alto) - 2 * var(--control-relleno) - 2px);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radio-boton);
+  background: var(--color-brand-solid);
+  color: var(--color-brand-fg);
+  font: inherit;
+  font-size: var(--fs-4);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Con texto («Buscar»), el relleno lateral de un botón; solo icono, cuadrado. */
+.boton[data-con-texto] {
+  padding-inline: 14px;
+}
+
+/* La diana táctil, hasta 44 sin agrandar el botón (sale por el relleno). */
+.boton::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+}
+
+.boton:hover:not(:disabled, [aria-disabled="true"]) {
+  background: var(--color-brand-solid-hover);
+}
+
+/* Apagado (`aria-disabled`, falta texto): se ve gris pero se puede pulsar, y
+ * el Enter del campo sigue enviando; quien valida explica qué falta. */
+.boton:disabled:not([aria-busy="true"]),
+.boton[aria-disabled="true"] {
+  background: var(--color-surface-2);
+  color: var(--color-fg-subtle);
+  cursor: not-allowed;
+}
+
+.icono {
+  width: 18px;
+  height: 18px;
+}

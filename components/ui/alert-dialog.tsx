@@ -154,7 +154,7 @@ export function AlertDialog({
       aria-labelledby={titleId}
       aria-describedby={description ? descriptionId : undefined}
       className={cn(
-        "m-auto w-[calc(100%-2rem)] max-w-sm rounded-xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-0 text-[color:var(--color-fg)] shadow-xl",
+        "m-auto w-[calc(100%-2rem)] max-w-sm rounded-[var(--radio-hoja)] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-0 text-[color:var(--color-fg)] shadow-xl",
         "backdrop:bg-black/50",
       )}
     >

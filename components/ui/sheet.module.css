@@ -35,7 +35,13 @@
   cursor: pointer;
 }
 
+/* `--relleno-hoja`: el margen lateral COMÚN de toda hoja (pulido 10-nov, QA
+ * B-07). 16, el mismo que la página: antes eran 18 y el contenido de la hoja
+ * no casaba con las tarjetas de debajo. 24 en el diálogo de escritorio. Quien
+ * necesite sangrar a todo el ancho de la hoja usa
+ * `margin-inline: calc(-1 * var(--relleno-hoja))`, nunca un número suyo. */
 .sheet {
+  --relleno-hoja: 16px;
   position: relative;
   max-height: 92%;
   overflow-y: auto;
@@ -44,7 +50,7 @@
   /* La zona segura la define el shell (`--safe-bottom`); fuera de él (la hoja
    * de «Descargar app» en `/poner-contrasena/listo`) la variable no existe, y
    * sin la reserva la declaración entera quedaba inválida: hoja sin relleno. */
-  padding: 10px 18px calc(30px + var(--safe-bottom, env(safe-area-inset-bottom, 0px)));
+  padding: 10px var(--relleno-hoja) calc(30px + var(--safe-bottom, env(safe-area-inset-bottom, 0px)));
   background: var(--color-surface);
   border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
   /* La «capa» del handoff de Nexo (hojas y menús): sombra corta y anillo de
@@ -80,7 +86,9 @@
   background: var(--color-border);
 }
 
-/* Título de la hoja: 20/700 (`--fs-6`), con el tracking de titular. */
+/* Título de la hoja: 20/700 (`--fs-6`), con el tracking de titular. UNO para
+ * todas las hojas (9-nov, QA A-12: había títulos de 18/600, 22/600 y 22/700):
+ * quien pinta una hoja usa `<SheetTitulo>` y no le cambia tamaño ni peso. */
 .title {
   margin: 0 0 12px;
   font-size: var(--fs-6);
@@ -88,6 +96,17 @@
   line-height: 1.25;
   letter-spacing: -0.015em;
   color: var(--color-fg);
+}
+
+/* La frase que explica la hoja, bajo el título: 15/400 en `--color-fg-muted`.
+ * Junta al título (se come 6 de sus 12) y separada 16 de lo que sigue. El
+ * CUERPO de la hoja va al tamaño del cuerpo de la página (16), nunca mayor. */
+.descripcion {
+  margin: -6px 0 16px;
+  font-size: var(--fs-4-5);
+  line-height: 1.45;
+  color: var(--color-fg-muted);
+  text-wrap: pretty;
 }
 
 /* Acciones: principal y secundaria a partes iguales; la terciaria, debajo y a
@@ -204,11 +223,12 @@
      * parecer una hoja. */
     max-height: 80%;
     /* Las cuatro esquinas, no solo las de arriba. */
-    border-radius: var(--radius-xl);
+    border-radius: var(--radio-hoja);
     /* El relleno de abajo dejaba de tener sentido: los `30px + safe-bottom`
      * eran para despegarse del borde inferior de un móvil con gesto de inicio.
      * Aquí no hay borde inferior que esquivar. */
-    padding: 20px 24px 24px;
+    --relleno-hoja: 24px;
+    padding: 20px var(--relleno-hoja) 24px;
     /* La misma capa que en móvil (sombra + anillo de 1 px), ahora en las
      * cuatro esquinas. */
     animation: sheetPop var(--dur-base) var(--ease-out);

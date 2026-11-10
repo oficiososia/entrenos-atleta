@@ -215,6 +215,14 @@ export function SheetTitulo({ children, className, id }: { children: ReactNode; 
 }
 
 /**
+ * La descripción de la hoja, bajo `<SheetTitulo>`: 15/400 apagada. Una sola
+ * forma para todas las hojas (QA A-12).
+ */
+export function SheetDescripcion({ children, className }: { children: ReactNode; className?: string }) {
+  return <p className={cn(styles.descripcion, className)}>{children}</p>;
+}
+
+/**
  * Las acciones de la hoja, en el orden del handoff: principal, secundaria (las
  * dos a partes iguales) y, si hay, la terciaria debajo. Se pasan como hijos en
  * ese orden; con una sola, ocupa el ancho entero.

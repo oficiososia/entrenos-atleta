@@ -29,7 +29,7 @@ export function VolverAAjustes() {
     <Link
       href="/ajustes"
       transitionTypes={VOLVER}
-      className="-mt-3 -ml-2 mb-1 inline-flex min-h-11 items-center gap-0.5 rounded-[var(--radius-md)] pr-3 pl-1 text-[length:var(--fs-4)] font-medium text-[color:var(--cielo-tx)] pulsable lg:hidden"
+      className="-mt-3 -ml-2 mb-1 inline-flex min-h-11 items-center gap-0.5 rounded-[var(--radio-pildora)] pr-3 pl-1 text-[length:var(--fs-4)] font-medium text-[color:var(--cielo-tx)] pulsable lg:hidden"
     >
       <Icon name="atras" className="size-5" aria-hidden />
       Ajustes

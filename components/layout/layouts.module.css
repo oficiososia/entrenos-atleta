@@ -70,6 +70,22 @@
   }
 }
 
+/* EL TOPE DE LA TABLETA (9-nov, QA A-25). Entre 640 y 1023 no hay barra
+ * lateral ni dos columnas, y la columna única se estiraba de borde a borde (720
+ * de contenido a 768): la tarjeta del día, la semana y el tiempo con la gráfica
+ * y el texto muy separados. Se frena el CONTENIDO en 592, centrado, con el
+ * relleno lateral y no con `max-width`: el lienzo sigue a todo el ancho, y lo
+ * que pinta de fondo (el cielo de Amanecer) no se recorta en una franja.
+ * Se probó la otra salida, abrir `<MainAside>` en dos columnas desde 768, y se
+ * descartó medido: la columna de al lado se queda en 232 y «Tu forma» monta sus
+ * cifras unas encima de otras, y los dos botones del héroe parten en dos
+ * líneas. `<Deck>` sigue en dos columnas (de 288). */
+@media (min-width: 640px) and (max-width: 1023.98px) {
+  .page {
+    padding-inline: max(24px, calc((100% - 592px) / 2));
+  }
+}
+
 @media (min-width: 1024px) {
   .page {
     /* El tope incluye el relleno (`box-sizing: border-box`, que Tailwind pone

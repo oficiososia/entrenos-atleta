@@ -125,7 +125,7 @@ export function MenuDeAcciones({
           id={id}
           role="menu"
           aria-label={etiqueta}
-          className="aparecer absolute right-0 bottom-full z-20 mb-1 flex min-w-44 flex-col rounded-lg border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-1"
+          className="aparecer absolute right-0 bottom-full z-20 mb-1 flex min-w-44 flex-col rounded-[var(--radio-control)] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-1"
         >
           {acciones.map((a) => (
             <button
@@ -138,7 +138,7 @@ export function MenuDeAcciones({
                 a.alElegir();
               }}
               className={cn(
-                "flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-md px-3 text-left text-[length:var(--fs-4)] font-semibold pulsable",
+                "flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-[var(--radio-pequeno)] px-3 text-left text-[length:var(--fs-4)] font-semibold pulsable",
                 a.peligro
                   ? "text-[color:var(--color-danger-text)] hover:bg-[color:var(--color-danger)]/10"
                   : "text-[color:var(--color-fg)] hover:bg-[color:var(--color-surface-2)]",

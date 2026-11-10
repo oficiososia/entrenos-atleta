@@ -128,8 +128,8 @@ export function CifrasClave({
   compacta?: boolean;
   /**
    * Las cifras grandes de un héroe de Amanecer (boceto, «cifras»): el número
-   * en display a 900, la etiqueta DEBAJO y sin rayas, en una fila que salta
-   * de línea. Va con `sinMarco`.
+   * en display a 900, sin rayas, en una fila que salta de línea. La etiqueta
+   * va arriba, como en las demás (QA B-23). Va con `sinMarco`.
    */
   grande?: boolean;
   className?: string;

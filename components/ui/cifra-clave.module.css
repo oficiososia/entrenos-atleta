@@ -147,8 +147,9 @@
 }
 
 /* «Grande»: las cifras de un héroe de Amanecer (el boceto, «cifras»). Sin
- * rayas ni rejilla: una fila que salta de línea, el número en display a 900 y
- * la etiqueta debajo (el `<dt>` va primero en el DOM; lo baja `order`). */
+ * rayas ni rejilla: una fila que salta de línea y el número en display a 900.
+ * La etiqueta va ARRIBA, como en toda cifra clave (pulido 10-nov, QA B-23:
+ * el héroe la ponía debajo y «Lo que tocaba», encima; un solo orden). */
 .grande .rejilla {
   display: flex;
   flex-wrap: wrap;
@@ -164,8 +165,7 @@
 }
 
 .grande .valor {
-  order: 0;
-  margin: 0;
+  margin: 4px 0 0;
   font-size: var(--fs-display);
   font-weight: 900;
   line-height: 1;
@@ -182,14 +182,15 @@
 }
 
 .grande .etiqueta {
-  order: 1;
-  margin-top: 4px;
   font-weight: 600;
   color: var(--color-fg-muted);
 }
 
-.grande .detalle {
-  order: 2;
+/* Arriba, la etiqueta empieza en mayúscula como las demás («Duración», no
+ * «duración»): las del héroe del día salen de `cifras-de-la-sesion.ts`, que
+ * las escribe en minúscula porque se leían DEBAJO del número. */
+.grande .etiqueta::first-letter {
+  text-transform: uppercase;
 }
 
 /* Un valor supuesto (`atenuado`): el número en gris, como su unidad. */

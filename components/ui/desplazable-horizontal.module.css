@@ -1,0 +1,110 @@
+/**
+ * La fila que se desliza en horizontal (`desplazable-horizontal.tsx`): la pista
+ * sin barra (regla global del móvil), el desvanecido del borde por donde hay
+ * más (de ancho proporcional) y las flechas, que solo existen a ese lado (`hidden` desde el TSX).
+ */
+/* `--fundido-izq/der` los pone el TSX: lo que queda por ver a cada lado, hasta
+ * 44 px (`desborde-horizontal.ts`); 0 en el HTML del servidor. */
+.marco {
+  --fundido: 44px;
+  --fundido-izq: 0px;
+  --fundido-der: 0px;
+  position: relative;
+  min-width: 0;
+}
+
+.pista {
+  display: flex;
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  /* Al encajar, lo que queda junto a una flecha no se esconde debajo. */
+  scroll-padding-inline: var(--fundido);
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 var(--fundido-izq),
+    #000 calc(100% - var(--fundido-der)),
+    transparent
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 var(--fundido-izq),
+    #000 calc(100% - var(--fundido-der)),
+    transparent
+  );
+}
+
+.pista::-webkit-scrollbar {
+  display: none;
+}
+
+.pista > * {
+  flex: none;
+  scroll-snap-align: start;
+}
+
+/* La flecha: un botón redondo de la altura de una píldora de elección, sobre
+ * el desvanecido, centrado en el alto de la fila. */
+.flecha {
+  position: absolute;
+  top: 50%;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-chip);
+  height: var(--control-chip);
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radio-pildora);
+  background: var(--color-surface);
+  box-shadow: 0 2px 8px rgb(18 26 38 / 0.14);
+  color: var(--color-fg);
+  cursor: pointer;
+  translate: 0 -50%;
+}
+
+.flecha[hidden] {
+  display: none;
+}
+
+/* Diana de 44 sin agrandar el círculo. */
+.flecha::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+}
+
+.marco[data-tono="cielo"] .flecha {
+  border-color: var(--vidrio-borde);
+  background: var(--vidrio-solido);
+}
+
+.izquierda {
+  left: 0;
+}
+
+.derecha {
+  right: 0;
+}
+
+.flechaIcono {
+  width: 20px;
+  height: 20px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .flecha:not([hidden]) {
+    animation: aparece var(--dur-fast) var(--ease-out);
+  }
+}
+
+@keyframes aparece {
+  from {
+    opacity: 0;
+  }
+}

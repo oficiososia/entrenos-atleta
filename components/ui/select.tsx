@@ -7,7 +7,7 @@ import { inputClassName } from "./input";
 
 /**
  * El desplegable de la app: el mismo «Campo» del handoff que `<Input>` (alto
- * 48, radio 6, borde 1 px, 16 px) con un chevron propio. Sin `appearance-none`
+ * 48, radio de control 10, borde 1 px, 16 px) con un chevron propio. Sin `appearance-none`
  * el navegador pinta el suyo —en Chrome un relleno gris con un triángulo
  * negro— y el `<select>` dejaba de parecer de la misma familia que el campo
  * de texto de al lado. El chevron no recibe clics: el `<select>` ocupa toda la

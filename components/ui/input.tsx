@@ -4,8 +4,13 @@ import { cn } from "@/lib/utils";
 
 /**
  * Clases del campo de texto — el «Campo» del handoff de Nexo
- * (`docs/marca/HANDOFF.md`, «Campos y selección»): alto 48, relleno lateral 14,
- * radio 6, borde 1 px, texto a 16 px.
+ * (`docs/marca/HANDOFF.md`, «Campos y selección»): alto 48 (`--control-alto`),
+ * relleno lateral 14, radio de CONTROL (`--radio-control`, 10), borde 1 px,
+ * texto a 16 px.
+ *
+ *  · Radio 10 desde el 9-nov (fase 2 del pulido, decisión del dueño): el 6 del
+ *    handoff no estaba en la escala de la guía y, dentro de una tarjeta de 26
+ *    con relleno 16, la regla concéntrica da 9. El botón de al lado es píldora.
  *
  *  · 48 px de alto en TODOS los anchos. Hasta el 28-oct medía 44 por debajo de
  *    `lg:` y 36 en escritorio; el handoff fija 48 y no distingue anchos.
@@ -23,7 +28,7 @@ import { cn } from "@/lib/utils";
  * `<textarea>`): esos componen sobre esta base sin copiar las reglas.
  */
 export const inputClassName = cn(
-  "campo h-12 w-full rounded-md border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-3.5",
+  "campo h-[var(--control-alto)] w-full rounded-[var(--radio-control)] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-3.5",
   "text-base text-[color:var(--color-fg)] placeholder:text-[color:var(--color-fg-subtle)]",
   "transition-[border-color,box-shadow] duration-fast",
   "focus:border-[color:var(--color-fg)] focus:shadow-[0_0_0_3px_rgb(176_138_74/0.35)]",
@@ -41,6 +46,17 @@ export const etiquetaClassName =
  */
 export function Input({ className, ...rest }: ComponentPropsWithRef<"input">) {
   return <input className={cn(inputClassName, className)} {...rest} />;
+}
+
+/**
+ * El campo de varias líneas: el mismo campo (radio, borde, foco, 16 px) sin el
+ * alto fijo, con 128 de mínimo y estirable en vertical. Para no repetir en cada
+ * pantalla el `cn(inputClassName, "h-auto …")`.
+ */
+export const textareaClassName = cn(inputClassName, "h-auto min-h-32 resize-y py-3 leading-snug");
+
+export function Textarea({ className, ...rest }: ComponentPropsWithRef<"textarea">) {
+  return <textarea className={cn(textareaClassName, className)} {...rest} />;
 }
 
 /**

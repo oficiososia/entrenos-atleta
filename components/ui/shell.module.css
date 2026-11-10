@@ -635,5 +635,5 @@
  * globals.css) se cortaba por abajo y por los lados (QA 9-nov, foco visible). */
 .tab:focus-visible {
   outline-offset: -3px;
-  border-radius: 12px;
+  border-radius: var(--radio-control);
 }

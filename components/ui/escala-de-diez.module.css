@@ -1,19 +1,26 @@
 /**
  * La escala del 0 al 10 (`escala-de-diez.tsx`): el esfuerzo (RPE) y el dolor
- * de la hoja «Cómo fue». En el móvil, en dos filas de seis (once en una fila
+ * de la hoja «Cómo fue». En el móvil, seis arriba y cinco centradas abajo (once en una fila
  * darían casillas de 26 px, por debajo del mínimo táctil); con sitio, en una.
  * Los huecos son un velo de tinta sobre el vidrio (no una superficie opaca,
  * que sobre el cielo se leería como un parche); el valor elegido, en oro.
  */
 .escala {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 5px;
+  /* Flex que envuelve y CENTRA (9-nov, QA A-11): en rejilla de seis, la fila
+   * de abajo (6–10) se quedaba a la izquierda con un hueco a la derecha. Cada
+   * casilla mide una sexta parte (o una undécima con sitio): arriba seis,
+   * abajo cinco centradas, simétricas bajo las de arriba. */
+  --columnas: 6;
+  --hueco: 5px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--hueco);
 }
 
 @media (min-width: 640px) {
   .escala {
-    grid-template-columns: repeat(11, minmax(0, 1fr));
+    --columnas: 11;
   }
 }
 
@@ -36,11 +43,12 @@
 
 .valor {
   position: relative;
+  flex: 0 0 calc((100% - (var(--columnas) - 1) * var(--hueco)) / var(--columnas));
   display: flex;
   align-items: center;
   justify-content: center;
   min-height: var(--touch);
-  border-radius: 12px;
+  border-radius: var(--radio-control);
   background: color-mix(in oklab, var(--color-fg) 7%, transparent);
   color: var(--color-fg);
   font-family: inherit;

@@ -177,6 +177,10 @@ export const viewport: Viewport = {
   // Imprescindible para que env(safe-area-inset-*) devuelva algo distinto de 0
   // en modo standalone (notch e indicador de inicio del iPhone).
   viewportFit: "cover",
+  // El teclado del móvil ENCOGE el contenido (y con él `dvh`) en vez de
+  // taparlo: así el compositor del chat sube con el teclado (QA 9-nov, B-10).
+  // Chrome Android lo respeta; Safari iOS lo ignora y ya redimensiona `dvh`.
+  interactiveWidget: "resizes-content",
 };
 
 export default function RootLayout({

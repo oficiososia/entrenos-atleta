@@ -29,11 +29,11 @@ import { cn } from "@/lib/utils";
  * segmentado» del handoff de Nexo (pista surface-2 de radio 8 y el activo en
  * superficie con sombra).
  *
- * 44 de alto en los tres anchos (31-oct, fase 6): el handoff dice 40, pero
- * 40 es la caja que se toca, y el suelo táctil de la app es 44 (`--touch`).
- * Medido en el navegador: los once selectores de la app (calendario,
- * Analítica, Zonas, Dónde entrenar) salían a 40. La pista con su relleno da
- * 50. La pastilla no cambia: va con `inset-y-[3px]`, o sea que sigue la
+ * 40 de alto (`--control-chip`) con su diana de 44 (`.diana`) desde el 9-nov
+ * (fase 2 del pulido): es la familia de los chips, una sola altura para toda
+ * píldora de elección. Del 31-oct al 9-nov midió 44 (el suelo táctil lo da
+ * ahora la diana, no la caja). La pista con su relleno da 46.
+ * La pastilla no cambia: va con `inset-y-[3px]`, o sea que sigue la
  * altura que tenga la opción.
  *
  * EL FONDO DEL ACTIVO SE DESLIZA (fase 4 del movimiento): no lo pinta cada
@@ -47,15 +47,21 @@ import { cn } from "@/lib/utils";
  * no se mueve), y la verdad (`aria-current`) sigue siendo lo que diga el
  * servidor.
  */
+/*
+ * Bajo 360 px (pulido 10-nov): la letra baja a 4vw (12,8 a 320) y el relleno
+ * de cada opción a 4 px. Con tres opciones dentro de una tarjeta de 320 cada
+ * una deja ~73 px de texto: «Temporada» (los picos de Analítica) pedía 73 a
+ * 13,4 y se cortaba en «Tempora…». Desde 375 no cambia nada (15 px y 8 px).
+ */
 const carril = "vidrio-pastilla relative grid gap-[var(--hueco)] p-[3px] [--hueco:2px]";
 const columnas = (n: number) => ({ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` });
 const opcion = (activa: boolean) =>
   cn(
-    // `relative`: por encima de la pastilla, que va posicionada.
+    // `.diana` la deja en `relative`: por encima de la pastilla, que va posicionada.
     // Letra con tope por ancho (QA 9-nov, texto del sistema al 200 % a 320 px: las
     // etiquetas se salían de su columna) y el texto en su propio `truncate`: en un
     // flex el recorte con puntos solo funciona en un hijo.
-    "relative inline-flex h-11 min-w-0 items-center justify-center rounded-full px-2 text-[length:min(var(--fs-4-5),4.2vw)] font-semibold pulsable",
+    "diana inline-flex h-[var(--control-chip)] min-w-0 items-center justify-center rounded-full px-2 text-[length:min(var(--fs-4-5),4vw)] font-semibold pulsable max-[359px]:px-1",
     activa
       ? "text-[color:var(--color-brand-fg)]"
       : "text-[color:var(--color-fg-muted)] hover:text-[color:var(--color-fg)]",

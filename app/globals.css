@@ -376,6 +376,45 @@
   --radius-tarjeta: 26px;
 
   /* ---------------------------------------------------------------------
+   * ESCALA DE RADIOS CON NOMBRE + REGLA CONCÉNTRICA (pulido 9-nov-2026)
+   *
+   * Cinco niveles y uno solo para cada cosa (guía: docs/marca/GUIA-ESTILO-UI.md):
+   *   · --radio-pildora  píldoras: chips, días, el botón «grande», la cápsula
+   *                      de búsqueda suelta, botones redondos.
+   *   · --radio-hoja     hojas inferiores (solo arriba) — = --radius-sheet.
+   *   · --radio-tarjeta  la tarjeta de Amanecer (`.vidrio`) — = --radius-tarjeta.
+   *   · --radio-control  campo, select, botón rectangular SUELTO (fuera de una
+   *                      tarjeta). 10 = lo que da la regla en la tarjeta normal
+   *                      (26 − 16 de relleno), así casan dentro y fuera.
+   *   · --radio-pequeno  insignias, casillas de dato, miniaturas.
+   * Un radio que no sea uno de estos o el `--radio-interior` de su caja es un
+   * error de diseño (las zonas Z1–Z8 a 4 px, que son dato, aparte).
+   *
+   * REGLA CONCÉNTRICA: lo que va DENTRO de una caja redondeada y toca su
+   * esquina lleva  radio interior = radio exterior − separación, nunca menos
+   * de --radio-minimo. No se calcula a mano: la caja lleva la clase
+   * `.concentrica` (más abajo, en `@layer components`) con su `--radio-exterior`
+   * y su `--relleno`, y cada hijo pone `border-radius: var(--radio-interior)`.
+   * Un control compuesto que a su vez tiene hijos (la cápsula de búsqueda)
+   * recibe su radio como variable (`--radio-capsula: var(--radio-interior)`)
+   * y calcula el de dentro él mismo. */
+  --radio-pildora: 999px;
+  --radio-hoja: var(--radius-sheet);
+  --radio-tarjeta: var(--radius-tarjeta);
+  --radio-control: 10px;
+  --radio-pequeno: 6px;
+  --radio-minimo: 6px;
+
+  /* ALTURAS DE CONTROL: una fila campo + botón casa siempre porque los dos
+   * salen de aquí. `--control-alto` es el campo del handoff (48); el botón de
+   * icono que va DENTRO de una cápsula mide `--control-alto` − 2 × 4 de
+   * relleno − 2 de borde = 38, y su diana táctil sube a 44 con un `::after`.
+   * `--control-chip` es la píldora de elección (días, sitios, filtros). */
+  --control-alto: 48px;
+  --control-chip: 40px;
+  --control-relleno: 4px;
+
+  /* ---------------------------------------------------------------------
    * RAMPA TIPOGRÁFICA — 8 escalones
    *
    * El prototipo del rediseño usa VEINTIÚN tamaños distintos entre 9 y 25px
@@ -755,17 +794,21 @@ body {
   outline: none;
 }
 
-/* Titulares: interletra apretada, como cualquier grotesca a tamaño display. */
-h1,
-h2,
-h3 {
-  letter-spacing: -0.015em;
-  text-wrap: balance;
-}
-
-/* Peso de titular de Nexo (700). En `@layer base` para que una utilidad
- * (`font-semibold`, …) puesta en el propio titular siga mandando. */
+/* Titulares: interletra apretada, como cualquier grotesca a tamaño display,
+ * y peso de titular de Nexo (700). TODO en `@layer base` (9-nov, QA A-01):
+ * fuera de capa, la interletra de -0.015em ganaba a cualquier clase en capa,
+ * y un `<h2 class="rotulo">` («LA SESIÓN, PASO A PASO», «LA SEMANA PASADA»)
+ * perdía su 0.08em de versalitas y salía apretado. En la capa base mandan
+ * sobre ella `.rotulo` (components), las utilidades (`tracking-*`,
+ * `font-semibold`) y los módulos CSS. */
 @layer base {
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+
   h1,
   h2 {
     font-weight: 700;
@@ -795,8 +838,9 @@ h3 {
  *                       solo el material; la forma la pone quien lo pinta o
  *                       `<Button variant="oro">`. Ocupado (`aria-busy`) sigue
  *                       en oro; desactivado sin más, el apagado común.
+ *  · `.diana`           la diana táctil de 44 de un control de 40.
  *  · `.boton-grande`    LA forma de la acción principal, una sola: a todo el
- *                       ancho, 54 de alto, píldora y `--fs-5-5`. La pone
+ *                       ancho, 48 de alto, píldora y `--fs-5-5`. La pone
  *                       `<Button size="grande">` (y `buttonClassName`), que es
  *                       lo que da `variant="oro" size="lg"`: acceso, alta,
  *                       errores, formularios, Objetivos y el asistente de
@@ -819,6 +863,38 @@ h3 {
 
   .vidrio-pastilla {
     border-radius: 999px;
+  }
+
+  /* La caja de la REGLA CONCÉNTRICA (ver «ESCALA DE RADIOS» arriba): pone su
+   * radio y su relleno y deja a sus hijos `--radio-interior`. Quien la usa
+   * cambia `--radio-exterior` o `--relleno` en su módulo, nunca el `padding`
+   * o el `border-radius` sueltos (se desincronizarían). El borde de 1 px se
+   * descuenta: el interior se mide desde el borde de dentro. */
+  .concentrica {
+    --radio-exterior: var(--radio-tarjeta);
+    --relleno: 16px;
+    --radio-interior: max(calc(var(--radio-exterior) - var(--relleno) - 1px), var(--radio-minimo));
+    border-radius: var(--radio-exterior);
+    padding: var(--relleno);
+  }
+
+  /* LA DIANA TÁCTIL: un control de 40 (`--control-chip`: chip, botón
+   * compacto, botón de icono) se toca como uno de 44 (`--touch`) sin crecer.
+   * Un `::after` centrado de al menos 44 × 44 recoge el dedo; el control se
+   * queda con su caja. La ponen `<Button size="sm"|"icon">` y `<Casilla>`;
+   * quien la use a mano necesita que el control no tenga ya su `::after`. */
+  .diana {
+    position: relative;
+  }
+
+  .diana::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, var(--touch));
+    height: max(100%, var(--touch));
+    translate: -50% -50%;
   }
 
   .relleno-tarjeta {
@@ -865,17 +941,24 @@ h3 {
     color: var(--color-fg-subtle);
   }
 
+  /* 48 (`--control-alto`) desde el pulido del 9-nov, fase 2: antes 54, y en
+   * un formulario el campo (48) y su botón (54) no casaban. Decisión del
+   * dueño: una sola escala de alturas, 48 normal y 40 compacto. */
   .boton-grande {
     display: flex;
     align-items: center;
     justify-content: center;
     gap: 8px;
     width: 100%;
-    min-height: 54px;
-    padding: 0 24px;
-    border-radius: 999px;
+    min-height: var(--control-alto);
+    /* Relleno y letra que ceden un poco por debajo de ~360 (QA 9-nov, a 320:
+     * «Hecho según el plan» con su icono partía en dos líneas y la píldora
+     * medía 55 junto a una de 48). Nunca baja de 16/16: nada diminuto. Con
+     * el texto del sistema grande sigue partiendo en líneas (abajo). */
+    padding: 0 clamp(16px, 6.5vw, 24px);
+    border-radius: var(--radio-pildora);
     font-family: inherit;
-    font-size: var(--fs-5-5);
+    font-size: clamp(var(--fs-5), 5vw, var(--fs-5-5)); /* 16 → 18 */
     /* Parte en líneas con el texto del sistema grande en vez de salirse de la
      * píldora (QA 9-nov: «Hecho según el pla…» a 200 % y 320 px). Con el texto
      * normal cabe en una. */
