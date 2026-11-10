@@ -44,8 +44,8 @@ describe("el cuestionario de alta (espejo)", () => {
       body_weight_kg: 58,
     };
     const v = CONSENTIMIENTO_VERSION;
-    expect(envioAltaSchema.safeParse({ codigo: "a1b2c3d4e5f6", datos, consentimiento: true, version_consentimiento: v }).success).toBe(true);
-    expect(envioAltaSchema.safeParse({ codigo: "a1b2c3d4e5f6", datos, consentimiento: false, version_consentimiento: v }).success).toBe(false);
+    expect(envioAltaSchema.safeParse({ codigo: "a1b2c3d4e5f6", datos, consentimiento: true, version_consentimiento: v, terminos: true, ia_salud: false }).success).toBe(true);
+    expect(envioAltaSchema.safeParse({ codigo: "a1b2c3d4e5f6", datos, consentimiento: false, version_consentimiento: v, terminos: true, ia_salud: false }).success).toBe(false);
   });
 });
 
@@ -89,7 +89,7 @@ describe("en un grupo manda el grupo", () => {
 
   it("lo demás se valida igual", () => {
     expect(esquemaDelCuestionario(true).safeParse({ ...base, email: "x" }).success).toBe(false);
-    const envio = { codigo: "a1b2c3d4e5f6", datos: base, consentimiento: true, version_consentimiento: CONSENTIMIENTO_VERSION };
+    const envio = { codigo: "a1b2c3d4e5f6", datos: base, consentimiento: true, version_consentimiento: CONSENTIMIENTO_VERSION, terminos: true, ia_salud: false };
     expect(esquemaDelEnvio(true).safeParse(envio).success).toBe(true);
     expect(esquemaDelEnvio(true).safeParse({ ...envio, consentimiento: false }).success).toBe(false);
   });

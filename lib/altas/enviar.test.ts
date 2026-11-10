@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CONSENTIMIENTO_VERSION, cuestionarioVacio } from "./cuestionario";
-import { enviarAlta, estadoDelCodigo, type ClienteRpc } from "./enviar";
+import { consentimientosDelAlta, enviarAlta, estadoDelCodigo, type ClienteRpc } from "./enviar";
+import { VERSIONES, textoDe } from "@/lib/consentimientos/textos";
 
 // Hoy el responsable de los datos está vacío y `altaDisponible()` da false: aquí se fuerza.
 const disponible = vi.hoisted(() => ({ valor: true }));
@@ -36,7 +37,7 @@ const DATOS = {
   available_days: [2, 4],
 };
 
-const ENVIO = { codigo: "a1b2c3d4e5f6", datos: DATOS, consentimiento: true, version_consentimiento: CONSENTIMIENTO_VERSION };
+const ENVIO = { codigo: "a1b2c3d4e5f6", datos: DATOS, consentimiento: true, version_consentimiento: CONSENTIMIENTO_VERSION, terminos: true, ia_salud: false };
 
 describe("el envío del alta", () => {
   it("valida antes de llamar a la base y no la llama si falla", async () => {
@@ -54,7 +55,42 @@ describe("el envío del alta", () => {
       p_datos: DATOS,
       p_consentimiento: true,
       p_version: CONSENTIMIENTO_VERSION,
+      p_consentimientos: consentimientosDelAlta(false, false),
     });
+  });
+
+  it("manda las tres casillas con su versión y su texto; la de IA, la que eligió", async () => {
+    const { rpc, c } = cliente({ data: "enviada", error: null });
+    await enviarAlta(c, { ...ENVIO, ia_salud: true });
+    const args = (rpc.mock.calls.find(([fn]) => fn === "enviar_alta") as unknown[])[1] as { p_consentimientos: Array<Record<string, unknown>> };
+    expect(args.p_consentimientos.map((x) => [x.tipo, x.otorgado])).toEqual([
+      ["terminos", true],
+      ["salud", true],
+      ["ia_salud", true],
+    ]);
+    for (const x of args.p_consentimientos) {
+      expect(x.version).toBe(VERSIONES[x.tipo as keyof typeof VERSIONES]);
+      expect(x.texto).toBe(textoDe(x.tipo as "salud", false));
+    }
+  });
+
+  it("sin términos no llama a la base; sin elegir la IA, tampoco (se elige: no viene marcada)", async () => {
+    const { rpc, c } = cliente({ data: "enviada", error: null });
+    expect((await enviarAlta(c, { ...ENVIO, terminos: false })).ok).toBe(false);
+    const { ia_salud: _ia, ...sinIa } = ENVIO;
+    void _ia;
+    expect((await enviarAlta(c, sinIa)).ok).toBe(false);
+    expect(llamoAEnviar(rpc)).toBe(false);
+  });
+
+  it("sin la migración nueva (PGRST202) cae a la enviar_alta de 4 argumentos", async () => {
+    const rpc = vi
+      .fn()
+      .mockResolvedValueOnce({ data: false, error: null })
+      .mockResolvedValueOnce({ data: null, error: { code: "PGRST202", message: "Could not find the function" } })
+      .mockResolvedValueOnce({ data: "enviada", error: null });
+    expect(await enviarAlta({ rpc } as unknown as ClienteRpc, ENVIO)).toEqual({ ok: true });
+    expect(rpc.mock.calls[2]![1]).not.toHaveProperty("p_consentimientos");
   });
 
   it("sin la versión del consentimiento o con otra no llama a la base", async () => {

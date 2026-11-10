@@ -14,12 +14,13 @@
  */
 
 import { altaDisponible, esquemaDelEnvio, primerError } from "./cuestionario";
+import { VERSIONES, textoDe, type TipoDeConsentimiento } from "@/lib/consentimientos/textos";
 
 export type EstadoDelCodigo = "vigente" | "enviada" | "caducada" | "usada" | "revocada" | "no_existe";
 
 /** Lo mínimo del cliente de Supabase que hace falta (las dos funciones). */
 export interface ClienteRpc {
-  rpc(fn: string, args: Record<string, unknown>): PromiseLike<{ data: unknown; error: { message?: string } | null }>;
+  rpc(fn: string, args: Record<string, unknown>): PromiseLike<{ data: unknown; error: { message?: string; code?: string } | null }>;
 }
 
 const ESTADOS: readonly EstadoDelCodigo[] = ["vigente", "enviada", "caducada", "usada", "revocada", "no_existe"];
@@ -72,6 +73,7 @@ const MENSAJE: Record<string, string> = {
   ya_enviada: "Ya lo has enviado. Si necesitas cambiar algo, díselo a tu entrenador.",
   version_no_valida: "Recarga la página e inténtalo de nuevo.",
   sin_consentimiento: "Marca la casilla para enviar.",
+  sin_terminos: "Acepta los términos y la privacidad para enviar.",
   datos_no_validos: "Revisa los datos.",
   demasiado_grande: "Hay demasiado texto. Acorta las notas.",
 };
@@ -87,13 +89,37 @@ export async function enviarAlta(supabase: ClienteRpc, entrada: unknown): Promis
     const e = primerError(v.error);
     return { ok: false, error: e.mensaje, campo: e.campo.replace(/^datos\./, "") };
   }
-  const { data, error } = await supabase.rpc("enviar_alta", {
+  const base = {
     p_codigo: v.data.codigo,
     p_datos: v.data.datos,
     p_consentimiento: v.data.consentimiento,
     p_version: v.data.version_consentimiento,
+  };
+  let { data, error } = await supabase.rpc("enviar_alta", {
+    ...base,
+    p_consentimientos: consentimientosDelAlta(v.data.datos.tutor != null, v.data.ia_salud),
   });
+  // Sin la migración 20261110100000 (la de 5 argumentos no existe): la de
+  // antes, que guarda solo el «sí» de salud. Los términos y la IA se le
+  // pedirán al entrar en Nexo.
+  if (error?.code === "PGRST202") ({ data, error } = await supabase.rpc("enviar_alta", base));
   if (error) return { ok: false, error: "No se ha podido enviar. Inténtalo de nuevo." };
   if (data === "enviada") return { ok: true };
   return { ok: false, error: MENSAJE[String(data)] ?? "No se ha podido enviar. Inténtalo de nuevo." };
+}
+
+/**
+ * Las tres casillas del alta como las guarda `enviar_alta` (tabla
+ * `consentimientos`): tipo, versión, sí/no y el TEXTO literal que vio
+ * (`lib/consentimientos/textos.ts`, con tutor si es menor). Términos y salud
+ * llegan en «sí» (el esquema no deja enviar sin ellas); la IA, lo que eligió.
+ */
+export function consentimientosDelAlta(conTutor: boolean, iaSalud: boolean) {
+  const fila = (tipo: TipoDeConsentimiento, otorgado: boolean) => ({
+    tipo,
+    version: VERSIONES[tipo],
+    otorgado,
+    texto: textoDe(tipo, conTutor),
+  });
+  return [fila("terminos", true), fila("salud", true), fila("ia_salud", iaSalud)];
 }

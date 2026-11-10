@@ -30,7 +30,7 @@ import { Icon } from "@/components/ui/icon";
 import { enviarAltaAction } from "@/app/alta/actions";
 import { TarjetaDeEntrada, TituloDeEntrada } from "@/components/entrada/marco-de-entrada";
 import { Button } from "@/components/ui/button";
-import { Campo, Input, inputClassName } from "@/components/ui/input";
+import { Campo, Input, inputClassName, textareaClassName } from "@/components/ui/input";
 import { borrarBorrador, guardarBorrador, leerBorrador, marcarEnviado, mezclarConVacio, yaEnviado } from "@/lib/altas/borrador-local";
 import type { PrecargaParaCompletar } from "@/lib/altas/enviar";
 import {
@@ -58,18 +58,18 @@ import {
   PLATAFORMAS,
   PLATAFORMA_ETIQUETA,
   ZONAS_LESION,
-  URL_PRIVACIDAD,
   VERSION_CUESTIONARIO,
   ZONA_LESION_ETIQUETA,
   cuestionarioVacio,
   edadEn,
   esquemaDelCuestionario,
   sinLoQueMandaElGrupo,
-  textoDelConsentimiento,
   type BorradorDeCuestionario,
   type LesionDelCuestionario,
 } from "@/lib/altas/cuestionario";
 import { cn } from "@/lib/utils";
+import { CasillaDeConsentimiento, EnlacesLegales } from "@/components/consentimientos/casilla-de-consentimiento";
+import { NOMBRE_CONSENTIMIENTO, textoDe } from "@/lib/consentimientos/textos";
 
 type Numeros = {
   peso: string;
@@ -191,7 +191,11 @@ function Formulario({ codigo, precarga, deGrupo }: { codigo: string; precarga: P
     const g = leerBorrador(codigo) as { n?: unknown } | null;
     return mezclarConVacio(NUMEROS_VACIOS, g?.n);
   });
+  // Las tres casillas, SEPARADAS y desmarcadas: términos y salud hacen falta
+  // para enviar; la de la IA es opcional (lib/consentimientos/textos.ts).
+  const [terminos, setTerminos] = useState(false);
   const [consentimiento, setConsentimiento] = useState(false);
+  const [iaSalud, setIaSalud] = useState(false);
   const [errores, setErrores] = useState<Record<string, string>>({});
   const [errorGeneral, setErrorGeneral] = useState<string | null>(null);
   const [enviado, setEnviado] = useState(false);
@@ -248,7 +252,8 @@ function Formulario({ codigo, precarga, deGrupo }: { codigo: string; precarga: P
         if (!nuevos[campo]) nuevos[campo] = noEsNumero ? "Número no válido" : i.message;
       }
     }
-    if (!consentimiento) nuevos.consentimiento = "Marca la casilla para enviar";
+    if (!terminos) nuevos.terminos = "Acepta los términos y la privacidad para enviar";
+    if (!consentimiento) nuevos.consentimiento = "Marca la casilla de salud para enviar";
     setErrores(nuevos);
     const primero = Object.keys(nuevos)[0];
     if (primero) {
@@ -256,7 +261,14 @@ function Formulario({ codigo, precarga, deGrupo }: { codigo: string; precarga: P
       return;
     }
     startTransition(async () => {
-      const r = await enviarAltaAction({ codigo, datos: d, consentimiento: true, version_consentimiento: CONSENTIMIENTO_VERSION });
+      const r = await enviarAltaAction({
+        codigo,
+        datos: d,
+        terminos: true,
+        consentimiento: true,
+        version_consentimiento: CONSENTIMIENTO_VERSION,
+        ia_salud: iaSalud,
+      });
       if (r.ok) {
         borrarBorrador(codigo);
         marcarEnviado(codigo);
@@ -400,7 +412,7 @@ function Formulario({ codigo, precarga, deGrupo }: { codigo: string; precarga: P
             onChange={(x) => poner("material_notas", x.target.value)}
             maxLength={500}
             rows={2}
-            className={cn(inputClassName, "h-auto py-2")}
+            className={textareaClassName}
           />
         </Campo>
       </Seccion>
@@ -419,7 +431,7 @@ function Formulario({ codigo, precarga, deGrupo }: { codigo: string; precarga: P
             onChange={(x) => poner("marcas", x.target.value)}
             maxLength={1000}
             rows={3}
-            className={cn(inputClassName, "h-auto py-2")}
+            className={textareaClassName}
           />
         </Campo>
         <Campo etiqueta="Reloj" error={e.reloj} id="campo-reloj">
@@ -509,7 +521,7 @@ function Formulario({ codigo, precarga, deGrupo }: { codigo: string; precarga: P
                 onChange={(x) => ponerLesion(i, { notas: x.target.value })}
                 maxLength={500}
                 rows={2}
-                className={cn(inputClassName, "h-auto py-2")}
+                className={textareaClassName}
               />
             </Campo>
           </fieldset>
@@ -535,34 +547,45 @@ function Formulario({ codigo, precarga, deGrupo }: { codigo: string; precarga: P
             onChange={(x) => poner("salud_notas", x.target.value)}
             maxLength={1000}
             rows={3}
-            className={cn(inputClassName, "h-auto py-2")}
+            className={textareaClassName}
           />
         </Campo>
       </Seccion>
 
-      {/* El cierre: el consentimiento y «Enviar» en oro, en la última tarjeta. */}
+      {/* El cierre: los tres consentimientos, separados y sin marcar, y «Enviar»
+          en oro, en la última tarjeta (auditoría 10-nov, R-01 y R-08). */}
       <TarjetaDeEntrada>
-        <div className="flex flex-col gap-2" id="campo-consentimiento">
-          <label className="flex min-h-11 items-start gap-3 text-[length:var(--fs-4)]">
-            <input
-              type="checkbox"
-              checked={consentimiento}
-              onChange={(x) => setConsentimiento(x.target.checked)}
-              className="mt-0.5 size-6 shrink-0 accent-[color:var(--color-brand-solid)]"
-            />
-            <span>
-              {textoDelConsentimiento(menor)}{" "}
-              <a href={URL_PRIVACIDAD} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center underline">
-                Privacidad
-              </a>
-            </span>
-          </label>
-          {e.consentimiento ? (
-            <span className="text-[length:var(--fs-4)] text-[color:var(--color-danger-text)]" role="alert">
-              {e.consentimiento}
-            </span>
-          ) : null}
+        <div className="flex flex-col gap-1">
+          <h2 className="text-[length:var(--fs-5)] font-bold text-[color:var(--color-fg)]">Tus permisos</h2>
+          <p className="text-[length:var(--fs-4)] text-[color:var(--color-fg-muted)]">
+            Los puedes cambiar cuando quieras en Ajustes › Privacidad.
+          </p>
         </div>
+        <CasillaDeConsentimiento
+          id="terminos"
+          titulo={NOMBRE_CONSENTIMIENTO.terminos}
+          texto={textoDe("terminos", menor)}
+          marcada={terminos}
+          alCambiar={setTerminos}
+          error={e.terminos}
+          enlaces={<EnlacesLegales />}
+        />
+        <CasillaDeConsentimiento
+          id="consentimiento"
+          titulo={NOMBRE_CONSENTIMIENTO.salud}
+          texto={textoDe("salud", menor)}
+          marcada={consentimiento}
+          alCambiar={setConsentimiento}
+          error={e.consentimiento}
+        />
+        <CasillaDeConsentimiento
+          id="ia_salud"
+          titulo={NOMBRE_CONSENTIMIENTO.ia_salud}
+          texto={textoDe("ia_salud", menor)}
+          marcada={iaSalud}
+          alCambiar={setIaSalud}
+          opcional
+        />
 
         {errorGeneral ? (
           <p role="alert" className="text-[length:var(--fs-4)] text-[color:var(--color-danger-text)]">

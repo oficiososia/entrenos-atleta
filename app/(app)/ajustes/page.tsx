@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Activity, CloudSun, Download, Lightbulb, LogOut, MapPin, Plug, Target, Trash2 } from "lucide-react";
+import { Activity, CloudSun, Download, FileText, Lightbulb, LogOut, MapPin, Plug, ShieldCheck, Target, Trash2 } from "lucide-react";
 
 import { logoutAction } from "@/app/(auth)/actions";
 import { iconoNexo } from "@/components/ui/icon";
@@ -28,6 +28,7 @@ import { ETIQUETA_ESTADO, estadoDeServicios } from "@/lib/integraciones/pasos";
 import { VERSION_APP } from "@/lib/pwa/version";
 import { cn } from "@/lib/utils";
 import { leerMisSitios } from "@/lib/meteo/sitios-queries";
+import { leerMisConsentimientos, type LecturaDeConsentimientos } from "@/lib/consentimientos/mis-consentimientos";
 import { Pantalla } from "@/components/layout/transiciones";
 import { EntradaEscalonada } from "@/components/layout/entrada-escalonada";
 
@@ -177,6 +178,14 @@ function detalleDeSitios({ sitios, fallo }: Awaited<ReturnType<typeof leerMisSit
   return sitios.length === 1 ? sitios[0].nombre : `${sitios[0].nombre} · ${sitios.length} sitios`;
 }
 
+/** «IA: no» · «Todo dado» · lo que dice la fila de Privacidad y consentimientos. */
+function detalleDePermisos(l: LecturaDeConsentimientos): string {
+  if (!l.ok) return "Términos, salud e IA";
+  const salud = l.estado.salud?.otorgado ? "Salud: sí" : "Salud: no";
+  const ia = l.estado.ia_salud?.otorgado ? "IA: sí" : "IA: no";
+  return `${salud} · ${ia}`;
+}
+
 /** En escritorio, a 2/3 del lienzo (menos medio hueco), alineada con la columna principal de `<MainAside>`. */
 const A_DOS_TERCIOS = "lg:max-w-[calc((100%-16px)*2/3)]";
 
@@ -186,7 +195,7 @@ export default async function AjustesPage() {
 
   // Los umbrales VIGENTES (los de sus zonas, los de su entrenador) y su FC:
   // el resumen tiene que decir lo mismo que /zonas.
-  const [vigentes, eventos, pertenencia, { entrada }] = await Promise.all([
+  const [vigentes, eventos, pertenencia, { entrada }, permisos] = await Promise.all([
     getUmbralesVigentes(
       supabase,
       athlete.id,
@@ -197,6 +206,7 @@ export default async function AjustesPage() {
     fetchMyGoalEvents(supabase, athlete.id, { futureOnly: true, todayIso: todayIso() }),
     leerPertenenciaAGrupo(supabase, athlete.id),
     leerIntegraciones(),
+    leerMisConsentimientos(supabase, athlete.id),
   ]);
   // Sin los «Ya lo he hecho» del navegador: aquí solo cuenta lo detectado.
   const estados = estadoDeServicios({ ...entrada, marcados: new Set() });
@@ -316,12 +326,25 @@ export default async function AjustesPage() {
               {/* TUS DATOS — sus derechos RGPD: llevárselos (`app/api/mis-datos`)
                   y borrarse (`/ajustes/borrar-cuenta`, con la confirmación fuerte). */}
               <GrupoDeAjustes id="ajustes-datos" titulo="Tus datos" className={A_DOS_TERCIOS}>
+                {/* Sus permisos: ver, dar y retirar (auditoría 10-nov, R-01/R-08). */}
+                <FilaDeAjustes
+                  href="/ajustes/privacidad"
+                  icono={ShieldCheck}
+                  titulo="Privacidad y consentimientos"
+                  detalle={detalleDePermisos(permisos)}
+                />
                 {/* Descarga de fichero, no navegación: `<a download>` y no `<Link>`. */}
                 <a href="/api/mis-datos" download className={CLASE_FILA}>
-                  <Download className={cn(f.icono, "size-[18px]")} aria-hidden />
+                  <Download className={cn(f.icono, "size-5")} aria-hidden />
                   <span className={cn(f.texto, f.titulo)}>Descargar mis datos</span>
                 </a>
                 <FilaDeAjustes href="/ajustes/borrar-cuenta" icono={Trash2} titulo="Borrar mi cuenta" peligro />
+              </GrupoDeAjustes>
+
+              {/* Los textos legales, siempre a mano (R-08). Páginas públicas. */}
+              <GrupoDeAjustes id="ajustes-legal" titulo="Legal" className={A_DOS_TERCIOS}>
+                <FilaDeAjustes href="/privacidad" icono={ShieldCheck} titulo="Política de privacidad" />
+                <FilaDeAjustes href="/terminos" icono={FileText} titulo="Términos de uso" />
               </GrupoDeAjustes>
 
               <GrupoDeAjustes id="ajustes-mas" titulo="Más opciones" className={A_DOS_TERCIOS}>
@@ -332,7 +355,7 @@ export default async function AjustesPage() {
                 {TUTORIAL_ACTIVO ? <VerTutorial /> : null}
                 <form action={logoutAction}>
                   <button type="submit" className={cn(CLASE_FILA, f.peligro, "cursor-pointer")}>
-                    <LogOut className={cn(f.icono, "size-[18px]")} aria-hidden />
+                    <LogOut className={cn(f.icono, "size-5")} aria-hidden />
                     <span className={cn(f.texto, f.titulo)}>Cerrar sesión</span>
                   </button>
                 </form>
