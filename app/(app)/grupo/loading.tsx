@@ -9,7 +9,7 @@ import styles from "@/components/grupo-social/grupo.module.css";
 /**
  * Esqueleto de `/grupo` mientras llegan las RPC: el mismo cielo, la misma
  * cabecera («Tu grupo», con el nombre aún por llegar) y las mismas tarjetas de
- * vidrio que la pantalla real (tablón, meta, carrusel, feed, insignias), con
+ * vidrio que la pantalla real (anuncios, meta, carrusel, feed, insignias), con
  * el brillo común `.esqueleto` de `app/globals.css`. Sin el selector Grupo ·
  * Entrenador: aún no se sabe si tiene grupo (sin grupo, la página redirige al
  * chat).

@@ -23,12 +23,10 @@
  *   canal que no parpadea que uno que bloquea.
  */
 
-import * as React from "react";
-
-import { createClient } from "@/lib/supabase/client";
+import { useTablaEnVivo, type RealtimeStatus } from "./use-tabla-en-vivo";
 import type { ChannelMessage } from "@/lib/athlete/messages";
 
-export type RealtimeStatus = "connecting" | "live" | "off";
+export type { RealtimeStatus } from "./use-tabla-en-vivo";
 
 interface UseCoachChannelRealtimeOptions {
   /** Se llama con cada fila nueva o modificada, ya normalizada. */
@@ -78,66 +76,7 @@ export function useCoachChannelRealtime({
   onMessage,
   enabled = true,
 }: UseCoachChannelRealtimeOptions): RealtimeStatus {
-  const [connected, setConnected] = React.useState(false);
-
-  /**
-   * Topic único por instancia del hook: evita colisiones en StrictMode y en
-   * cualquier montaje doble. `useId` es estable entre renders de la misma
-   * instancia y distinto entre instancias.
-   */
-  const topic = `athlete-coach-channel:${React.useId()}`;
-
-  /**
-   * El callback vive en una ref para que cambiar su identidad (p.ej. al
-   * reordenar los mensajes) no derribe y reabra el websocket.
-   */
-  const handlerRef = React.useRef(onMessage);
-  React.useEffect(() => {
-    handlerRef.current = onMessage;
-  }, [onMessage]);
-
-  React.useEffect(() => {
-    if (!enabled) return;
-
-    const supabase = createClient();
-    let channel: ReturnType<typeof supabase.channel> | null = null;
-    let cancelled = false;
-
-    void (async () => {
-      // OBLIGATORIO antes de suscribir: el socket necesita el JWT del usuario
-      // (no la anon key) para que la RLS de Realtime evalúe correctamente las
-      // policies de SELECT. Sin `setAuth()` el canal dice SUBSCRIBED pero no
-      // entrega nada — verificado en el repo hermano (entrenos-online).
-      await supabase.auth.getSession();
-      if (cancelled) return;
-      await supabase.realtime.setAuth();
-      if (cancelled) return;
-
-      channel = supabase
-        .channel(topic)
-        .on(
-          "postgres_changes",
-          {
-            event: "*",
-            schema: "public",
-            table: "coach_athlete_messages",
-          },
-          (payload) => {
-            const message = parseRow(payload.new);
-            if (message) handlerRef.current(message);
-          },
-        )
-        .subscribe((state) => {
-          setConnected(state === "SUBSCRIBED");
-        });
-    })();
-
-    return () => {
-      cancelled = true;
-      if (channel) void supabase.removeChannel(channel);
-    };
-  }, [enabled, topic]);
-
-  if (!enabled) return "off";
-  return connected ? "live" : "connecting";
+  // La suscripción (token antes de suscribir, topic único, INSERT y UPDATE) es
+  // UNA para todas las tablas: `use-tabla-en-vivo.ts` (espejo del entrenador).
+  return useTablaEnVivo({ tabla: "coach_athlete_messages", leer: parseRow, alCambiar: onMessage, enabled });
 }

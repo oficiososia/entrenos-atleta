@@ -1,0 +1,481 @@
+/**
+ * El chat del GRUPO (`/grupo/chat`) — solo lo que el chat con el entrenador no
+ * tiene: lo fijado arriba, el autor de cada burbuja, la burbuja del entrenador
+ * (su azul), las pastillas del sistema, la cita respondida y las acciones de
+ * un mensaje. La conversación (cabecera, hilo, burbujas, compositor) usa
+ * `coach-chat.module.css`: el mismo chat, no una copia. Todo sale de los
+ * tokens de `app/globals.css` (guía de estilo de Nexo, 9-nov); aquí no se
+ * inventa ningún valor de color ni de radio.
+ */
+
+/* El nombre del grupo es más largo que el de un entrenador: se parte en dos
+ * líneas antes que cortarse (guía, §6: no se corta nada que lleve datos). */
+.nombreDelGrupo {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  text-wrap: balance;
+}
+
+/* El botón de los avisos, a la derecha de la cabecera. */
+.ajustesBoton {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+/* ── Lo fijado ─────────────────────────────────────────────────────────── */
+
+.fijado {
+  position: relative;
+  z-index: 1;
+  margin: 0 16px 4px;
+  --relleno: 8px;
+}
+
+.fijadoCabecera {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: var(--touch);
+  padding: 0 10px;
+  border-radius: var(--radio-interior);
+  font-size: var(--fs-4);
+  font-weight: 600;
+  color: var(--color-fg);
+  text-align: left;
+}
+
+.fijadoCabecera svg {
+  flex-shrink: 0;
+}
+
+.fijadoResumen {
+  flex: 1;
+  min-width: 0;
+  padding-block: 6px;
+  text-wrap: balance;
+}
+
+.fijadoVer {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: var(--fs-3);
+  font-weight: 500;
+  color: var(--color-fg-muted);
+}
+
+.citas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.cita {
+  display: grid;
+  grid-template-columns: 4px 1fr auto;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  min-height: var(--touch);
+  padding: 8px 10px;
+  border-radius: var(--radio-interior);
+  text-align: left;
+  color: var(--color-fg);
+}
+
+.citas li + li .cita {
+  border-top: 1px solid var(--color-border-subtle);
+  border-radius: 0;
+}
+
+.barra {
+  align-self: stretch;
+  border-radius: 4px;
+  background: var(--color-fg-subtle);
+}
+
+.barra[data-deporte="natacion"],
+.barra[data-deporte="aguas_abiertas"] {
+  background: var(--color-discipline-natacion);
+}
+.barra[data-deporte="ciclismo"] {
+  background: var(--color-discipline-ciclismo);
+}
+.barra[data-deporte="carrera"] {
+  background: var(--color-discipline-carrera);
+}
+
+.citaTitulo {
+  display: block;
+  font-size: var(--fs-4-5);
+  font-weight: 600;
+}
+
+.citaDetalle {
+  display: block;
+  font-size: var(--fs-3);
+  color: var(--color-fg-muted);
+}
+
+.tachado {
+  text-decoration: line-through;
+  color: var(--color-fg-subtle);
+}
+
+.cambio {
+  font-weight: 600;
+  color: var(--color-danger-text);
+}
+
+.movida {
+  font-weight: 600;
+  color: var(--color-warning-text);
+}
+
+.anuncio {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+  padding: 10px;
+  border-radius: var(--radio-interior);
+  background: var(--color-surface-2);
+  font-size: var(--fs-4);
+  line-height: 1.4;
+  color: var(--color-fg);
+}
+
+.anuncio svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--color-laton);
+}
+
+/* ── El hilo ───────────────────────────────────────────────────────────── */
+
+.autor {
+  font-weight: 600;
+}
+
+.etiquetaEntrenador {
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: var(--radio-pequeno);
+  background: var(--color-coach);
+  color: var(--color-coach-fg);
+  font-size: var(--fs-1);
+  font-weight: 600;
+}
+
+/* La burbuja del entrenador, en su azul (el mismo de «Tu entrenador»). */
+.burbujaEntrenador {
+  border-radius: var(--radio-burbuja) var(--radio-burbuja) var(--radio-burbuja) var(--radio-pequeno);
+  background: var(--color-coach);
+  color: var(--color-coach-fg);
+  border: 1px solid transparent;
+}
+
+.borrado {
+  font-style: italic;
+  color: var(--color-fg-subtle);
+}
+
+.respuesta {
+  margin: 0 0 6px;
+  padding: 3px 8px;
+  border-left: 3px solid var(--color-laton);
+  border-radius: var(--radio-minimo);
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  font-size: var(--fs-3);
+  line-height: 1.35;
+}
+
+.respuestaAutor {
+  display: block;
+  font-weight: 600;
+}
+
+.respuestaTexto {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.fotoChat {
+  display: block;
+  max-width: 100%;
+  max-height: 260px;
+  margin-bottom: 6px;
+  border-radius: var(--radio-interior, var(--radio-pequeno));
+  object-fit: cover;
+}
+
+.nota {
+  margin: 0 0 4px;
+  font-size: var(--fs-3);
+  color: inherit;
+  opacity: 0.8;
+}
+
+/* El toque sobre una burbuja abre sus acciones (sin hover en el móvil). */
+.burbujaBoton {
+  all: unset;
+  display: block;
+  cursor: pointer;
+}
+
+.burbujaBoton:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+  border-radius: var(--radio-burbuja);
+}
+
+.acciones {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+/* ── Las pastillas del sistema ─────────────────────────────────────────── */
+
+.sistema {
+  display: flex;
+  justify-content: center;
+}
+
+.pastilla {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: 92%;
+  padding: 8px 12px;
+  border-radius: 16px;
+  font-size: var(--fs-3);
+  line-height: 1.35;
+  color: var(--color-fg-muted);
+  box-shadow: var(--sombra-vidrio);
+}
+
+.pastilla svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.pastilla[data-clave="cita_cancelada"] {
+  border-color: color-mix(in srgb, var(--color-danger-text) 40%, transparent);
+}
+.pastilla[data-clave="cita_cancelada"] svg {
+  color: var(--color-danger-text);
+}
+.pastilla[data-clave="tiempo_adverso"] svg {
+  color: var(--color-warning-text);
+}
+.pastilla[data-clave="logro_insignia"],
+.pastilla[data-clave="logro_meta"] {
+  border-color: var(--color-laton);
+}
+.pastilla[data-clave="logro_insignia"] svg,
+.pastilla[data-clave="logro_meta"] svg {
+  color: var(--color-laton);
+}
+
+.pastillaTexto {
+  color: var(--color-fg);
+}
+
+.pastillaHora {
+  flex-shrink: 0;
+  font-size: var(--fs-1);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-fg-subtle);
+}
+
+/* ── Debajo del hilo ───────────────────────────────────────────────────── */
+
+.respondiendo {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding: 8px 12px;
+  border-radius: var(--radio-control);
+  font-size: var(--fs-3);
+}
+
+.respondiendo > div {
+  flex: 1;
+  min-width: 0;
+  border-left: 3px solid var(--color-laton);
+  padding-left: 8px;
+}
+
+.soloLee {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radio-control);
+  background: var(--color-surface-2);
+  font-size: var(--fs-4);
+  line-height: 1.4;
+  color: var(--color-fg-muted);
+}
+
+.soloLee svg {
+  flex-shrink: 0;
+}
+
+.masAntiguos {
+  display: flex;
+  justify-content: center;
+}
+
+/* ── Las hojas ─────────────────────────────────────────────────────────── */
+
+.datos {
+  display: grid;
+  grid-template-columns: 24px 1fr;
+  gap: 12px 10px;
+  margin: 12px 0;
+  font-size: var(--fs-4-5);
+}
+
+.datos svg {
+  color: var(--color-fg-subtle);
+}
+
+.datos small {
+  display: block;
+  font-size: var(--fs-3);
+  color: var(--color-fg-subtle);
+}
+
+.tiempo {
+  margin: 12px 0;
+  padding: 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radio-control);
+}
+
+.tiempoTitulo {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  font-size: var(--fs-1);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-fg-subtle);
+}
+
+.horas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: center;
+  font-size: var(--fs-3);
+}
+
+.horas li {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 8px 0;
+  border-radius: var(--radio-pequeno);
+  background: var(--color-surface-2);
+}
+
+.horas li[data-moja="true"] {
+  outline: 1.5px solid var(--color-warning-text);
+}
+
+.horas b {
+  font-size: var(--fs-4-5);
+  font-variant-numeric: tabular-nums;
+}
+
+.lluvia {
+  font-weight: 600;
+  color: var(--color-warning-text);
+}
+
+.atribucion {
+  margin-top: 8px;
+  font-size: var(--fs-1);
+  color: var(--color-fg-subtle);
+}
+
+.opciones {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.opcion {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-height: var(--touch);
+  padding: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radio-control);
+  text-align: left;
+  color: var(--color-fg);
+}
+
+.opcion[aria-checked="true"] {
+  border-color: var(--color-fg);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-laton) 35%, transparent);
+}
+
+.opcion b {
+  display: block;
+  font-size: var(--fs-4-5);
+  font-weight: 600;
+}
+
+.opcion small {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--fs-3);
+  line-height: 1.35;
+  color: var(--color-fg-subtle);
+}
+
+.radio {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  border: 1.5px solid var(--color-fg-subtle);
+  border-radius: 999px;
+}
+
+.opcion[aria-checked="true"] .radio {
+  border: 6px solid var(--color-fg);
+}
+
+.filas {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.filas li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--color-border-subtle);
+  font-size: var(--fs-4-5);
+}
+
+.filas li span:last-child {
+  color: var(--color-fg-subtle);
+  font-size: var(--fs-4);
+  text-align: right;
+}

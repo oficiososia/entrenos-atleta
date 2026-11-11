@@ -117,7 +117,7 @@ export function AjustesDelGrupo({
         {esMenor ? (
           <p className={styles.avisoMenor} role="note">
             Eres menor de {PARAMETROS_GRUPO_SOCIAL.edadMinima} años: no puedes compartir nada con el grupo ni
-            aparecer en los rankings. Sí puedes leer el tablón de tu entrenador y la meta del grupo.
+            aparecer en los rankings. Sí puedes leer los anuncios y el chat del grupo, y la meta del grupo.
           </p>
         ) : (
           <p className={styles.textoSuave}>

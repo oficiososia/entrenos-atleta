@@ -19,7 +19,8 @@ import { MetaComun } from "@/components/grupo-social/meta-comun";
 import { MetasDelMes } from "@/components/grupo-social/metas-del-mes";
 import { Rankings } from "@/components/grupo-social/rankings";
 import { SelectorDeVista } from "@/components/grupo-social/selector-de-vista";
-import { Tablon } from "@/components/grupo-social/tablon";
+import { AnunciosDelEntrenador } from "@/components/grupo-social/anuncios-del-entrenador";
+import { firmarFotos, leerAnunciosFijados } from "@/lib/grupo-chat/lecturas";
 import { Vitrina } from "@/components/grupo-social/vitrina";
 import { requireAthlete } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -29,7 +30,6 @@ import {
   leerMeta,
   leerMiGrupo,
   leerRankings,
-  leerTablon,
   leerVitrina,
 } from "@/lib/grupo-social/lecturas";
 import { mesesAMostrar } from "@/lib/grupo-social/metas-mes";
@@ -47,7 +47,8 @@ export const metadata: Metadata = { title: "Grupo" };
  * barra abre aquí; arriba, el selector Grupo · Entrenador (`/coach`, el chat).
  *
  * De arriba abajo, con Amanecer (2-nov-2026): el cielo con «Tu grupo», el
- * selector, el tablón del entrenador, la meta común, los rankings de la
+ * selector, los anuncios del entrenador (fijados en el chat del grupo desde el
+ * 11-nov; se leen de allí), la meta común, los rankings de la
  * semana, el feed y mis insignias, cada uno en su vidrio; el consentimiento,
  * en una hoja. Cada pieza se lee por su RPC (`lib/grupo-social/lecturas.ts`)
  * y se pinta según su `Lectura`: «no
@@ -96,8 +97,8 @@ export default async function GrupoPage({
   const meses = mesesAMostrar(hoy);
   // Las metas del mes alimentan también la vitrina («Meta del mes» en camino y próxima).
   const metasMesP = leerMetasMes(supabase);
-  const [tablon, meta, metasMes, metasCerrado, rankings, feed, vitrina, historialMetas] = await Promise.all([
-    leerTablon(supabase),
+  const [anuncios, meta, metasMes, metasCerrado, rankings, feed, vitrina, historialMetas] = await Promise.all([
+    leerAnunciosFijados(supabase, null),
     leerMeta(supabase),
     metasMesP,
     meses.cerrado ? leerMetasMes(supabase, meses.cerrado) : Promise.resolve(null),
@@ -106,6 +107,9 @@ export default async function GrupoPage({
     metasMesP.then((m) => leerVitrina(supabase, a.athlete_id, hoy, m.estado === "ok" ? m.datos : [])),
     leerHistorialDeMetas(supabase),
   ]);
+
+  const fotosDeAnuncios =
+    anuncios.estado === "ok" ? await firmarFotos(supabase, anuncios.datos.map((x) => x.adjuntoPath ?? "").filter(Boolean)) : {};
 
   return (
     <AjustesDelGrupo
@@ -132,7 +136,7 @@ export default async function GrupoPage({
                   nombre={a.group_nombre}
                   estado={
                     a.es_menor
-                      ? "Lees el tablón y la meta del grupo."
+                      ? "Lees los anuncios, el chat y la meta del grupo."
                       : comparteAlgo(a)
                         ? "Compartes con tu grupo."
                         : "No compartes nada con tu grupo."
@@ -140,11 +144,11 @@ export default async function GrupoPage({
                   accion={<BotonAjustesDelGrupo />}
                 />
 
-                {tablon.estado === "ok" ? (
-                  <Tablon entradas={tablon.datos} />
-                ) : (
-                  <LecturaFallida titulo="No se pudo cargar el tablón de tu entrenador" />
-                )}
+                {anuncios.estado === "ok" ? (
+                  <AnunciosDelEntrenador anuncios={anuncios.datos} fotos={fotosDeAnuncios} />
+                ) : anuncios.estado === "error" ? (
+                  <LecturaFallida titulo="No se pudieron cargar los anuncios de tu entrenador" />
+                ) : null}
 
                 {meta.estado === "ok" ? (
                   meta.datos ? (

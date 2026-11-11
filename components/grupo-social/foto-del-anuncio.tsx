@@ -5,12 +5,12 @@ import { useRef, useState } from "react";
 import styles from "./grupo.module.css";
 
 /**
- * La foto de una nota del tablón, con su visor a pantalla completa (el patrón
+ * La foto de un anuncio del entrenador (el tablón fundido en el chat), con su visor a pantalla completa (el patrón
  * de la foto del chat, `components/coach-chat/adjunto-mensaje.tsx`). La URL
  * llega YA firmada del servidor; si no se pudo firmar o la imagen no carga
  * (caducó, se borró), se dice: un hueco vacío parecería que no hay foto.
  */
-export function FotoDelTablon({ url, autor }: { url: string | null; autor: string }) {
+export function FotoDelAnuncio({ url, autor }: { url: string | null; autor: string }) {
   const visor = useRef<HTMLDialogElement>(null);
   const [fallo, setFallo] = useState(false);
 

@@ -19,14 +19,12 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import {
-  BUCKET_GRUPO,
   RPC_GRUPO,
   type FilaComentario,
   type FilaFeed,
   type FilaInsignia,
   type FilaMisAjustes,
   type FilaRanking,
-  type FilaTablon,
   type ItemTipo,
 } from "@/lib/grupo-social/contrato";
 import {
@@ -43,9 +41,6 @@ import { entradaDeEstadisticas, vitrinaDe, type Vitrina } from "@/lib/grupo-soci
 import type { FilaMetaMes } from "@/lib/grupo-social/metas-mes";
 
 type Supa = Pick<SupabaseClient, "rpc" | "storage">;
-
-/** Lo que dura la URL firmada de una foto del tablón (como las del chat). */
-const SEGUNDOS_URL_FIRMADA = 60 * 60;
 
 /** Cuántos ítems pide cada página del feed. */
 export const PAGINA_DEL_FEED = 20;
@@ -96,37 +91,6 @@ export async function leerMiGrupo(supabase: Pick<SupabaseClient, "rpc">): Promis
     .map((x) => filaDeAjustes(x as Record<string, unknown>))
     .find((f): f is FilaMisAjustes & { group_id: string } => f.group_id !== null && f.athlete_id !== "");
   return fila ? { estado: "con_grupo", ajustes: fila } : { estado: "sin_grupo" };
-}
-
-/* ── Tablón ─────────────────────────────────────────────────────────────── */
-
-export interface EntradaTablon extends FilaTablon {
-  /** URL firmada de la foto; `null` si no hay foto o no se pudo firmar (se dice en pantalla). */
-  fotoUrl: string | null;
-}
-
-export async function leerTablon(supabase: Supa, limite = 10): Promise<Lectura<EntradaTablon[]>> {
-  const { data, error } = await supabase.rpc(RPC_GRUPO.tablonLeer, { p_limite: limite });
-  if (error) {
-    console.error("[grupo] grupo_tablon_leer", error.message);
-    return lecturaDeError(error);
-  }
-  const filas = (Array.isArray(data) ? data : []).filter(
-    (x): x is FilaTablon => !!x && typeof x.id === "string" && typeof x.cuerpo === "string",
-  );
-  const rutas = filas.map((f) => f.adjunto_path).filter((p): p is string => !!p);
-  const urls = new Map<string, string>();
-  if (rutas.length > 0) {
-    const { data: firmadas, error: e } = await supabase.storage
-      .from(BUCKET_GRUPO)
-      .createSignedUrls(rutas, SEGUNDOS_URL_FIRMADA);
-    if (e) console.error("[grupo] firmar fotos del tablón", e.message);
-    for (const s of firmadas ?? []) if (s.path && s.signedUrl) urls.set(s.path, s.signedUrl);
-  }
-  return {
-    estado: "ok",
-    datos: filas.map((f) => ({ ...f, fotoUrl: f.adjunto_path ? urls.get(f.adjunto_path) ?? null : null })),
-  };
 }
 
 /* ── Meta común y rankings ──────────────────────────────────────────────── */
