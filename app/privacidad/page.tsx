@@ -390,7 +390,7 @@ export default function PrivacidadPage() {
           <li>
             <strong>Supabase</strong> (EE. UU.; los datos se alojan en la Unión Europea) —
             base de datos, cuentas y ficheros (tu foto, los adjuntos del chat y las
-            fotos del tablón del grupo).
+            fotos del chat del grupo).
           </li>
           <li>
             <strong>Vercel</strong> (EE. UU.) — alojamiento de las dos aplicaciones;
@@ -471,7 +471,8 @@ export default function PrivacidadPage() {
           propio permiso. Al activarlos se guarda la suscripción técnica de tu
           navegador, que sirve únicamente para enviarte avisos del servicio: de tus
           entrenos, de los mensajes de tu entrenador y, si estás en un grupo, de su
-          tablón, de los aplausos y comentarios que recibes, de las insignias «Meta
+          chat (según elijas en «Avisos del chat»: todo, solo el entrenador y los
+          avisos de horario, o nada), de los aplausos y comentarios que recibes, de las insignias «Meta
           del mes» y «Récord del grupo», un <strong>empujón</strong> en los últimos
           días del mes si una meta del grupo va justa pero aún se alcanza (sin
           cifras ni nombres de nadie) y el <strong>resumen del mes</strong> cerrado
@@ -539,7 +540,7 @@ export default function PrivacidadPage() {
         </p>
         <p>
           <strong>Metas del mes y récords del grupo.</strong> Sin compartir nada
-          puedes leer el tablón de tu entrenador (texto y, a veces, una foto) y las
+          puedes leer los anuncios de tu entrenador (texto y, a veces, una foto) y las
           metas comunes del grupo: un porcentaje por meta, sin nombres, que{" "}
           <strong>solo cuenta a quienes comparten</strong> con el grupo (si no
           compartes, lo tuyo no suma). Para fijar cada meta se usa lo que hizo cada
@@ -607,6 +608,16 @@ export default function PrivacidadPage() {
             <strong>[POR COMPLETAR: plazo del copiloto, p. ej. 90 días]</strong> y, en
             cualquier caso, cuando se borra tu ficha se borran los mensajes en los que
             se consultaron tus datos y tu nombre se quita del resto.
+          </li>
+          <li>
+            <strong>El chat de tu grupo</strong>: cada mensaje, <strong>12 meses</strong>{" "}
+            desde que se escribe; sus fotos, <strong>90 días</strong> (después queda
+            «Foto caducada»); los avisos automáticos (recordatorios, tiempo, logros),
+            90 días. Tu entrenador modera el chat (puede borrar mensajes y pausar los
+            de alguien). En el grupo se te ve con tu nombre y la inicial de tu
+            apellido, nunca tu teléfono ni tu email; si tienes menos de 16 años,
+            puedes leerlo pero no escribir. Al borrar tu cuenta se borran tus
+            mensajes y tus fotos del chat.
           </li>
           <li>
             <strong>Lo que compartes con tu grupo</strong>: como se cuenta en el punto

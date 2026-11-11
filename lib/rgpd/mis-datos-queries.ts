@@ -45,7 +45,7 @@ export async function* paginasDeSeccion(
   const nombre = s.privada ? `rgpd_mis_datos_privados(${s.tabla})` : (s.rpc ?? s.tabla);
   const porPagina = Math.min(s.pagina ?? FILAS_POR_PAGINA, FILAS_POR_PAGINA);
   const columnas = s.orden === null ? [] : typeof s.orden === "string" ? [s.orden] : [...s.orden];
-  const todasLasFichas = !s.rpc && s.filtro === "athlete_ids" ? await fichas() : [];
+  const todasLasFichas = !s.rpc && (s.filtro === "athlete_ids" || s.filtro === "autor_athlete_ids") ? await fichas() : [];
 
   /** Una página de la consulta (tabla, RPC o tabla privada), ya ordenada. */
   const pagina = (desde: number) => {
@@ -61,6 +61,7 @@ export async function* paginasDeSeccion(
     let q = supabase.from(s.tabla).select("*");
     if (s.filtro === "athlete_id") q = q.eq("athlete_id", athleteId);
     else if (s.filtro === "athlete_ids") q = q.in("athlete_id", todasLasFichas);
+    else if (s.filtro === "autor_athlete_ids") q = q.in("autor_athlete_id", todasLasFichas);
     for (const c of columnas) q = q.order(c, { ascending: true });
     return q.range(desde, desde + porPagina - 1);
   };
@@ -82,7 +83,7 @@ export async function* paginasDeSeccion(
   return { llena: true };
 }
 
-/** Sus ficheros: su foto y los adjuntos del chat, con enlace firmado de 24 h. */
+/** Sus ficheros: su foto, los adjuntos del chat y sus fotos del chat del grupo, con enlace firmado de 24 h. */
 async function ficherosConEnlace(
   supabase: SupabaseClient,
   athlete: Athlete,
@@ -114,6 +115,22 @@ async function ficherosConEnlace(
     const filas = (data ?? []) as { attachment_path: string | null }[];
     for (const f of filas) if (f.attachment_path) anadir("chat-adjuntos", f.attachment_path);
     if (filas.length < FILAS_POR_PAGINA) break;
+  }
+
+  // Sus fotos del chat del grupo (lo que escribió él; sin la migración del chat, la tabla no existe y no hay nada).
+  {
+    const { data, error: e } = await supabase
+      .from("grupo_chat_mensajes")
+      .select("adjunto_path")
+      .eq("autor_athlete_id", athlete.id)
+      .not("adjunto_path", "is", null)
+      .order("creado_en", { ascending: true })
+      .range(0, FILAS_POR_PAGINA - 1);
+    if (e && !/does not exist|could not find/i.test(e.message ?? "")) {
+      console.error("[mis-datos] fotos del grupo", e.code, e.message);
+      error = error ?? motivoDeError(e);
+    }
+    for (const f of (data ?? []) as { adjunto_path: string | null }[]) if (f.adjunto_path) anadir("grupo-adjuntos", f.adjunto_path);
   }
 
   const ficheros: FicheroDescargable[] = [];

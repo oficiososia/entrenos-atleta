@@ -51,9 +51,11 @@ export interface SeccionDeMisDatos {
   /**
    * Columna con su id de atleta; `null` = la RLS ya la limita a lo suyo;
    * `"athlete_ids"` = la columna `athlete_id` contra TODAS sus fichas (las que
-   * devuelve `grupo_mis_ajustes`, más la de la sesión).
+   * devuelve `grupo_mis_ajustes`, más la de la sesión); `"autor_athlete_ids"`
+   * = lo mismo contra la columna `autor_athlete_id` (lo que ESCRIBIÓ él, no lo
+   * que hay en su grupo: el chat del grupo).
    */
-  filtro: "athlete_id" | "athlete_ids" | null;
+  filtro: "athlete_id" | "athlete_ids" | "autor_athlete_ids" | null;
   /**
    * Columna(s) estable(s) para paginar (varias = desempate, en ese orden);
    * `null` = una sola página (se avisa si llega llena). Vale también para las
@@ -209,6 +211,22 @@ export const SECCIONES_DE_MIS_DATOS: readonly SeccionDeMisDatos[] = [
     orden: ["creado_en", "id"],
     rpc: "grupo_mis_comentarios",
     rpcArgs: "propias",
+  },
+  // El chat del grupo (migración 20261111100000 de entrenos-online): SOLO lo
+  // que escribió él (lo de sus compañeros es de ellos), con sus fotos.
+  {
+    clave: "grupo_chat_mis_mensajes",
+    tabla: "grupo_chat_mensajes",
+    que: "Los mensajes que escribiste en el chat de tu grupo (y si se borraron), con sus fotos. Se guardan 12 meses; las fotos, 90 días.",
+    filtro: "autor_athlete_ids",
+    orden: ["creado_en", "id"],
+  },
+  {
+    clave: "grupo_chat_lecturas",
+    tabla: "grupo_chat_lecturas",
+    que: "Hasta dónde leíste el chat de tu grupo.",
+    filtro: null,
+    orden: ["group_id"],
   },
   { clave: "grupo_avisos_recibidos", tabla: "grupo_avisos_enviados", que: "Los avisos del grupo que te mandó la app (aplausos, comentarios, metas, empujón, resumen del mes) y cuándo.", filtro: null, orden: null, privada: true },
   { clave: "grupo_metas_tu_referencia", tabla: "grupo_metas_referencias", que: "Tu referencia en las metas del mes de tu grupo, calculada de tus meses anteriores.", filtro: null, orden: null, privada: true },
