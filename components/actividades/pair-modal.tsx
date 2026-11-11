@@ -166,7 +166,7 @@ export function PairModal({
                           onClick={() => handlePair(c.id)}
                           disabled={pending || isCurrent}
                           className={cn(
-                            "flex w-full items-start justify-between gap-3 rounded-lg border px-3 py-2 text-left pulsable",
+                            "flex w-full items-start justify-between gap-3 rounded-[var(--radio-control)] border px-3 py-2 text-left pulsable",
                             isCurrent
                               ? "border-[color:var(--color-brand)] bg-[color:var(--color-brand-soft)]"
                               : "border-[color:var(--color-border)] hover:bg-[color:var(--color-surface-2)]",

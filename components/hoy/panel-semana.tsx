@@ -100,6 +100,9 @@ export function EstaSemana({ semana, rango }: { semana: SemanaDelPanel; rango: s
     ...semana.dias.map((d) => Math.max(d.plan[medida], d.hecho?.[medida] ?? 0)),
   );
   const vacia = plan === 0 && (hecho ?? 0) === 0;
+  // Ningún día con barra en esta medida: el carril de 72 px se queda en las
+  // letras (sin él quedaba un hueco vacío bajo «Sin tiempo planificado»).
+  const sinBarras = semana.dias.every((d) => d.plan[medida] === 0 && !(d.hecho?.[medida] ?? 0));
   const sinNada =
     semana.plan.tiempo === 0 &&
     semana.plan.distancia === 0 &&
@@ -180,7 +183,7 @@ export function EstaSemana({ semana, rango }: { semana: SemanaDelPanel; rango: s
           </p>
         </div>
 
-        <ol className={styles.barras}>
+        <ol className={styles.barras} data-sin-barras={sinBarras || undefined}>
             {semana.dias.map((d, i) => {
               const p = d.plan[medida];
               const h = d.hecho?.[medida] ?? null;

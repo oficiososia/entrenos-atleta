@@ -117,7 +117,7 @@ function Chip({ activo, onClick, children, nombre }: { activo: boolean; onClick:
       aria-label={nombre}
       onClick={onClick}
       className={cn(
-        "min-h-11 min-w-11 rounded-md border px-3 text-sm font-medium pulsable",
+        "min-h-11 min-w-11 rounded-[var(--radio-pildora)] border px-3 text-sm font-medium pulsable",
         activo
           ? "border-transparent bg-[color:var(--color-brand-solid)] text-[color:var(--color-brand-fg)]"
           : "border-[color:var(--color-border)] bg-[color:var(--color-surface)] text-[color:var(--color-fg)]",

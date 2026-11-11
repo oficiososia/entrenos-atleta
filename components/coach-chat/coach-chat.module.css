@@ -796,11 +796,13 @@
   align-items: center;
   gap: 10px;
   margin: 0 16px 4px;
-  padding: 4px 4px 4px 14px;
   /* Amanecer: vidrio sin sombra (`.vidrio-pastilla`) sobre el final del
-   * cielo, menos redondo que una píldora: puede llevar dos líneas. El radio
-   * de control de la escala (B-11), no un 18 suelto. */
-  border-radius: var(--radio-control);
+   * cielo, menos redondo que una píldora: puede llevar dos líneas. Es una
+   * caja `.concentrica` (11-nov): radio de tarjeta y 4 de relleno, y
+   * «Activar» y la X toman su `--radio-interior` (26 − 4 − 1 = 21), así
+   * casan con la esquina en vez de ir en píldora dentro de un rectángulo. */
+  --relleno: 4px;
+  padding-left: 14px;
 }
 
 .avisosIcono {
@@ -828,7 +830,7 @@
   min-height: var(--touch);
   padding: 0 16px;
   border: 1px solid var(--color-border);
-  border-radius: 999px;
+  border-radius: var(--radio-interior);
   background: var(--color-surface);
   color: var(--color-fg);
   font: inherit;
@@ -849,7 +851,7 @@
   display: grid;
   place-items: center;
   border: none;
-  border-radius: 999px;
+  border-radius: var(--radio-interior);
   background: transparent;
   color: var(--color-fg-subtle);
   cursor: pointer;

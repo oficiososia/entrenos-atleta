@@ -53,6 +53,17 @@ const nextConfig: NextConfig = {
   // pero añadir `sonner` evita arrastrar utilidades no usadas.
   experimental: {
     optimizePackageImports: ["sonner", "lucide-react"],
+    // SIN caché persistente de Turbopack en `next build` (11-nov-2026). Viene
+    // encendida por defecto desde Next 16.3 y Vercel restaura `.next/cache`
+    // entre despliegues. El despliegue de 1623ef5 salió con el `app/globals.css`
+    // de 0ac65dc compilado (sin `--radio-*`, `--control-*`, `.concentrica` ni
+    // `.diana`) y con las utilidades de Tailwind y los CSS Modules ya nuevos:
+    // la tira de días en pico, el segmentado seleccionado tapado por su
+    // pastilla y los avisos cuadrados, solo en producción. Un `next build`
+    // limpio del mismo commit sale bien. Cada build parte de cero; el
+    // guardián `scripts/comprobar-css-del-build.mjs` (en `npm run build`)
+    // tumba el build si vuelve a faltar algo de `globals.css`.
+    turbopackFileSystemCacheForBuild: false,
   },
 
   // La pantalla de actividades vivió en `/strava` hasta el 24-oct-2026 (la

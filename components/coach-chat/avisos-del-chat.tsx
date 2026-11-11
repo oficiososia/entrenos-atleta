@@ -128,7 +128,7 @@ export function AvisosDelChat() {
   if (!contenido) return null;
 
   return (
-    <div role="region" aria-label="Avisos de mensajes" className={`aparecer vidrio-pastilla ${styles.avisos}`}>
+    <div role="region" aria-label="Avisos de mensajes" className={`aparecer vidrio-pastilla concentrica ${styles.avisos}`}>
       <Icon name="avisos" size={20} aria-hidden className={styles.avisosIcono} />
       {contenido}
       <button

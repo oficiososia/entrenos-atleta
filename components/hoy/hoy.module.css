@@ -1316,6 +1316,11 @@
   height: 72px;
 }
 
+/* Semana sin nada que dibujar en la medida elegida: solo las letras. */
+.barras[data-sin-barras] .barraCarril {
+  display: none;
+}
+
 /*
  * Cada barra mide el carril entero y se ESCALA en vertical desde abajo
  * (`--alto`, de 0 a 1, lo pone `panel-semana.tsx`): animar `scale` no recoloca
