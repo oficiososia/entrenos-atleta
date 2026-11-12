@@ -40,6 +40,8 @@ export interface LesionParaElDolor {
   id: string;
   /** Su título; sin título, la zona («Rodilla derecha»). */
   etiqueta: string;
+  /** La zona y el lado («Rodilla derecha»): lo que pregunta «¿Te ha dolido?» al marcar hecho. */
+  zona?: string;
 }
 
 /**
@@ -47,7 +49,7 @@ export interface LesionParaElDolor {
  * más de una, el atleta ELIGE a cuál va (decisión del entrenador, 24-oct-2026).
  */
 export function lesionesParaElDolor(tarjetas: readonly TarjetaDeLesion[]): LesionParaElDolor[] {
-  return tarjetas.filter((t) => t.pideDolor).map((t) => ({ id: t.id, etiqueta: t.titulo ?? t.zona }));
+  return tarjetas.filter((t) => t.pideDolor).map((t) => ({ id: t.id, etiqueta: t.titulo ?? t.zona, zona: t.zona }));
 }
 
 /**

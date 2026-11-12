@@ -44,6 +44,7 @@ import { useCelebracion } from "./celebracion";
 import { AjusteCalorBanner } from "./ajuste-calor-banner";
 import { esSesionContinua } from "./ajuste-calor";
 import { FeedbackSheet, type FeedbackTarget } from "./feedback-sheet";
+import { PreguntaDeDolor } from "@/components/lesiones/pregunta-de-dolor";
 import { MandarAMiRelojHoy } from "./mandar-a-mi-reloj-hoy";
 import { PerfilDeZonas } from "./perfil-de-zonas-vista";
 import { opcionesParaMandar } from "./mandar-a-mi-reloj";
@@ -319,7 +320,8 @@ export function HoyScreen({
   );
 
   return (
-    <>
+    // Con lesión abierta, «Marcar hecho» pregunta el dolor (12-nov).
+    <PreguntaDeDolor lesiones={dolor !== null ? lesionesDelDolor : []} yaApuntado={dolor}>
       {/* Dos columnas en escritorio (2fr la sesión y la semana, 1fr la forma y
           la carrera); una en móvil, en ese orden. */}
       <MainAside className={styles.split} aside={acompanante}>
@@ -340,7 +342,7 @@ export function HoyScreen({
           />
         ) : null}
       </Sheet>
-    </>
+    </PreguntaDeDolor>
   );
 }
 

@@ -13,7 +13,7 @@ import {
 import { todayIso } from "@/lib/athlete/agenda";
 import { currentAthleteIdOrNull } from "@/lib/auth";
 import { leerComoSiempre, leerDolor, leerLesionElegida } from "@/lib/lesiones/dolor-del-atleta";
-import { guardarDolorDeSesion, guardarMananaSiguiente } from "@/lib/lesiones/mi-lesion-escritura";
+import { guardarDolorDeSesion, guardarMananaSiguiente, marcarMeHeRecuperado } from "@/lib/lesiones/mi-lesion-escritura";
 import { createClient } from "@/lib/supabase/server";
 import { traerMisActividades } from "@/lib/intervals-icu/traer-al-momento-actions";
 import { hayNuevas } from "@/lib/intervals-icu/traer-al-momento";
@@ -257,5 +257,26 @@ export async function saveMananaSiguiente(
   if (r.ok === false) return { ok: false, error: "No se ha podido guardar. Inténtalo otra vez." };
 
   revalidatePath("/");
+  return { ok: true };
+}
+
+/**
+ * «Me he recuperado» / «Deshacer» de la tarjeta «Tu lesión» (decisión del
+ * 12-nov). Campos: `injury` (su lesión) y `si` (`1` / `0`). La lesión sigue
+ * abierta hasta que su entrenador lo confirme.
+ */
+export async function saveMeHeRecuperado(formData: FormData): Promise<AssignmentActionResult> {
+  const injuryId = String(formData.get("injury") ?? "").trim();
+  if (!/^[0-9a-f-]{36}$/i.test(injuryId)) return { ok: false, error: "No se ha podido identificar la lesión." };
+  const si = formData.get("si");
+  if (si !== "1" && si !== "0") return { ok: false, error: "Respuesta no válida." };
+  if (!(await currentAthleteIdOrNull())) return { ok: false, error: "Tu sesión ha caducado. Vuelve a entrar e inténtalo de nuevo." };
+
+  const r = await marcarMeHeRecuperado(await createClient(), { injuryId, si: si === "1" });
+  if (r.ok === "sin-migracion") return { ok: false, error: "Esto aún no está activado. Díselo a tu entrenador por el chat." };
+  if (r.ok === false) return { ok: false, error: r.error === "Esa lesión ya no está abierta." ? r.error : "No se ha podido guardar. Inténtalo otra vez." };
+
+  revalidatePath("/");
+  revalidatePath("/calendario");
   return { ok: true };
 }

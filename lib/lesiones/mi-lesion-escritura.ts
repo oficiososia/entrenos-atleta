@@ -126,3 +126,19 @@ export async function guardarMananaSiguiente(
     como_siempre: args.comoSiempre,
   });
 }
+
+/**
+ * «Me he recuperado» (`si = true`) o «Deshacer» (`false`) sobre SU lesión
+ * abierta, por `fn_me_he_recuperado` (migración 20261112100000; decisión del
+ * dueño del 12-nov). No cierra nada: la lesión y sus adaptaciones siguen hasta
+ * que su entrenador lo confirme. Sin la migración, `sin-migracion`.
+ */
+export async function marcarMeHeRecuperado(
+  supabase: ClienteLesiones,
+  args: { injuryId: string; si: boolean },
+): Promise<ResultadoReporte> {
+  const r = await supabase.rpc("fn_me_he_recuperado", { p_injury_id: args.injuryId, p_si: args.si });
+  if (!r.error) return { ok: true };
+  if (r.error.code === "P0002") return { ok: false, error: "Esa lesión ya no está abierta." };
+  return fallo("fn_me_he_recuperado", r.error);
+}

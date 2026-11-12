@@ -28,6 +28,7 @@ import {
 import { haptic } from "@/lib/ui/haptic";
 import { cn } from "@/lib/utils";
 import { useCelebracion } from "@/components/hoy/celebracion";
+import { usePreguntaDeDolor } from "@/components/lesiones/pregunta-de-dolor";
 
 import styles from "./estado-de-la-sesion.module.css";
 
@@ -120,6 +121,9 @@ export function useEstadoDeLaSesion({
   const [estado, ponerEstado] = useOptimistic(status);
   const [recien, setRecien] = useState<Recien | null>(null);
   const [sacudidas, setSacudidas] = useState(0);
+  // Con una lesión abierta, al acertar se pregunta el dolor (12-nov,
+  // components/lesiones/pregunta-de-dolor.tsx). Fuera de su proveedor, nada.
+  const preguntarDolor = usePreguntaDeDolor();
 
   useEffect(() => {
     if (!recien) return;
@@ -167,6 +171,7 @@ export function useEstadoDeLaSesion({
       return;
     }
     setRecien({ celebra, presentacion: alPulsar });
+    preguntarDolor?.({ id });
     toast.success("Sesión marcada como hecha", {
       duration: AVISO_DESHACER_MS,
       action: { label: "Deshacer", onClick: deshacer },

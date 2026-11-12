@@ -800,6 +800,8 @@ export type Database = {
           nota_para_atleta: string | null
           notes: string | null
           objetivo_gestion: string | null
+          recuperacion_pedida_en: string | null
+          recuperacion_rechazada_en: string | null
           resolved_on: string | null
           severity: string | null
           side: string | null
@@ -821,6 +823,8 @@ export type Database = {
           nota_para_atleta?: string | null
           notes?: string | null
           objetivo_gestion?: string | null
+          recuperacion_pedida_en?: string | null
+          recuperacion_rechazada_en?: string | null
           resolved_on?: string | null
           severity?: string | null
           side?: string | null
@@ -842,6 +846,8 @@ export type Database = {
           nota_para_atleta?: string | null
           notes?: string | null
           objetivo_gestion?: string | null
+          recuperacion_pedida_en?: string | null
+          recuperacion_rechazada_en?: string | null
           resolved_on?: string | null
           severity?: string | null
           side?: string | null
@@ -5703,6 +5709,10 @@ export type Database = {
       }
       fn_mis_carreras: { Args: never; Returns: string[] }
       fn_mis_grupos: { Args: never; Returns: string[] }
+      fn_me_he_recuperado: {
+        Args: { p_injury_id: string; p_si?: boolean }
+        Returns: string
+      }
       fn_mis_lesiones: {
         Args: never
         Returns: {
@@ -5718,6 +5728,8 @@ export type Database = {
           started_on: string
           status: string
           tejido: string
+          recuperacion_pedida_en: string
+          recuperacion_rechazada_en: string
           title: string
         }[]
       }

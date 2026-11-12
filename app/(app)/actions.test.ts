@@ -29,15 +29,17 @@ vi.mock("@/lib/intervals-icu/traer-al-momento-actions", () => ({
 vi.mock("@/lib/lesiones/mi-lesion-escritura", () => ({
   guardarDolorDeSesion: vi.fn(),
   guardarMananaSiguiente: vi.fn(),
+  marcarMeHeRecuperado: vi.fn(),
 }));
 
 import {
   updateAssignmentStatus,
   saveAssignmentFeedback,
   saveMananaSiguiente,
+  saveMeHeRecuperado,
 } from "@/app/(app)/actions";
 import { logAssignment } from "@/lib/athlete/queries";
-import { guardarDolorDeSesion, guardarMananaSiguiente } from "@/lib/lesiones/mi-lesion-escritura";
+import { guardarDolorDeSesion, guardarMananaSiguiente, marcarMeHeRecuperado } from "@/lib/lesiones/mi-lesion-escritura";
 import { revalidatePath } from "next/cache";
 import { traerMisActividades } from "@/lib/intervals-icu/traer-al-momento-actions";
 
@@ -312,5 +314,24 @@ describe("updateAssignmentStatus · «Marcar hecho» trae antes de marcar", () =
     mockLog({ ok: true });
     await updateAssignmentStatus(form({ id: ID, status: "skipped" }));
     expect(traerMisActividades).not.toHaveBeenCalled();
+  });
+});
+
+describe("saveMeHeRecuperado (12-nov)", () => {
+  it("marca y deshace en su lesión", async () => {
+    vi.mocked(marcarMeHeRecuperado).mockResolvedValue({ ok: true });
+    expect(await saveMeHeRecuperado(form({ injury: ID, si: "1" }))).toEqual({ ok: true });
+    expect(marcarMeHeRecuperado).toHaveBeenLastCalledWith({}, { injuryId: ID, si: true });
+    expect(await saveMeHeRecuperado(form({ injury: ID, si: "0" }))).toEqual({ ok: true });
+    expect(marcarMeHeRecuperado).toHaveBeenLastCalledWith({}, { injuryId: ID, si: false });
+    expect(revalidatePath).toHaveBeenCalledWith("/");
+  });
+  it("rechaza lo que no es una lesión o una respuesta", async () => {
+    expect((await saveMeHeRecuperado(form({ injury: "x", si: "1" }))).ok).toBe(false);
+    expect((await saveMeHeRecuperado(form({ injury: ID, si: "quizá" }))).ok).toBe(false);
+  });
+  it("sin la migración no finge que fue bien", async () => {
+    vi.mocked(marcarMeHeRecuperado).mockResolvedValue({ ok: "sin-migracion" });
+    expect((await saveMeHeRecuperado(form({ injury: ID, si: "1" }))).ok).toBe(false);
   });
 });

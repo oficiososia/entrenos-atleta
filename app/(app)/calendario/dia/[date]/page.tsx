@@ -29,6 +29,7 @@ import type { NotaDelEntrenador } from "@/lib/athlete/nota-del-entrenador";
 import { leerElGrupoEseDia, type ElGrupoEseDia } from "@/lib/grupo-social/en-hoy-queries";
 import { hoyEnMadrid } from "@/lib/grupo-social/semana";
 import { ElGrupoEseDiaVista } from "@/components/hoy/el-grupo-ese-dia";
+import { PreguntaDeDolor } from "@/components/lesiones/pregunta-de-dolor";
 
 /**
  * EL DETALLE DE UN DÍA — lo que ve el atleta al abrir una sesión desde Hoy o
@@ -168,6 +169,8 @@ export default async function DayPage({
                 <section className="flex flex-col gap-8">
                   {/* El título del día ya lo dice: el rótulo, solo para el lector de pantalla. */}
                   <h2 className="sr-only">Entrenos del día</h2>
+                  {/* Con lesión abierta, «Marcar hecho» pregunta el dolor (12-nov). */}
+                  <PreguntaDeDolor lesiones={dolor !== null ? lesionesDelDolor : []} yaApuntado={dolor}>
                   <AcordeonDelDia
                     ids={dayAssignments.map((a) => a.id)}
                     inicial={(dayAssignments.find((a) => a.status === "planned") ?? dayAssignments[0])?.id ?? null}
@@ -191,6 +194,7 @@ export default async function DayPage({
                     />
                   ))}
                   </AcordeonDelDia>
+                  </PreguntaDeDolor>
                 </section>
               )}
 

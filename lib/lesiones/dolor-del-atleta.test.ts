@@ -13,7 +13,7 @@ import {
 import type { TarjetaDeLesion } from "@/lib/lesiones/para-el-atleta";
 
 function tarjeta(id: string, pide = true, titulo: string | null = null): TarjetaDeLesion {
-  return { id, zona: "Rodilla", titulo, etapa: null, noPuedes: [], mejorEvita: [], siVaBien: null, criterio: null, nota: null, pideDolor: pide };
+  return { id, zona: "Rodilla", titulo, etapa: null, noPuedes: [], mejorEvita: [], siVaBien: null, criterio: null, nota: null, pideDolor: pide, recuperacion: null };
 }
 
 describe("leerDolor", () => {
@@ -55,8 +55,8 @@ describe("a qué lesión va el dolor", () => {
 
   it("entre cuáles elige: las que piden el dolor, por su título o su zona", () => {
     expect(lesionesParaElDolor([tarjeta("A", false), tarjeta("B", true, "Fascitis"), tarjeta("C")])).toEqual([
-      { id: "B", etiqueta: "Fascitis" },
-      { id: "C", etiqueta: "Rodilla" },
+      { id: "B", etiqueta: "Fascitis", zona: "Rodilla" },
+      { id: "C", etiqueta: "Rodilla", zona: "Rodilla" },
     ]);
   });
 

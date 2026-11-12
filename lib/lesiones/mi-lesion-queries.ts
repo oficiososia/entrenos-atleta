@@ -2,8 +2,11 @@
  * mi-lesion-queries.ts — La LECTURA de la lesión del atleta para su app: sus
  * lesiones por `fn_mis_lesiones()` (con su título desde 20261024190000; nunca
  * `notes`, que son del entrenador), las etapas de esas lesiones (`injury_stages`) y lo que ha
- * apuntado de dolor los últimos días (`injury_reports`). Devuelve las tarjetas
- * «Tu lesión» (`tarjetasDeLesiones`, el espejo) y esos reportes.
+ * apuntado de dolor (`injury_reports`, desde la semana de antes de la que se
+ * resume: `leerPartesDesde`). Devuelve las tarjetas «Tu lesión»
+ * (`tarjetasDeLesiones`, el espejo), esos reportes (con su lesión, para el
+ * resumen semanal de `resumen-de-dolor.ts`) y las altas recién confirmadas de
+ * lo que él dio por recuperado (`altasConfirmadas`).
  *
  * FAIL-SOFT con la migración 20261024130000 sin aplicar: si falta la función o
  * la tabla, `sin-migracion` y la app sigue como antes (sin tarjeta ni campo de
@@ -23,7 +26,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { isoOfUtc, parseIso } from "@/lib/athlete/agenda";
 import type { Database } from "@/lib/database.types";
 import { faltaLaMigracionDeLesiones } from "@/lib/lesiones/dolor-del-atleta";
+import { leerPartesDesde } from "@/lib/lesiones/resumen-de-dolor";
 import {
+  altasConfirmadas,
   periodosDeLesion,
   tarjetasDeLesiones,
   type MiEtapa,
@@ -38,10 +43,13 @@ export type ClienteLesiones = SupabaseClient<Database>;
 export type MiLesionLeida =
   | { estado: "sin-migracion" }
   | { estado: "error"; error: string }
-  | { estado: "ok"; tarjetas: TarjetaDeLesion[]; reportes: MiReporte[] };
-
-/** Días hacia atrás de reportes que se leen: ayer y anteayer bastan para la mañana siguiente y el dolor ya apuntado. */
-const DIAS_DE_REPORTES = 3;
+  | {
+      estado: "ok";
+      tarjetas: TarjetaDeLesion[];
+      reportes: MiReporte[];
+      /** «Alta confirmada · fecha» de lo que él dio por recuperado (7 días). */
+      altas: { id: string; zona: string; texto: string }[];
+    };
 
 function fallo(donde: string, e: { message: string; code?: string | null }): MiLesionLeida {
   if (faltaLaMigracionDeLesiones(e)) return { estado: "sin-migracion" };
@@ -64,13 +72,21 @@ export async function leerMiLesion(supabase: ClienteLesiones, athleteId: string,
     alta_prevista: l.alta_prevista ?? null,
     etapa_actual_id: l.etapa_actual_id ?? null,
     nota_para_atleta: l.nota_para_atleta ?? null,
+    title: l.title ?? null,
+    resolved_on: l.resolved_on ?? null,
+    // Sin la migración 20261112100000 no vienen: nada pedido.
+    recuperacion_pedida_en: (l as { recuperacion_pedida_en?: string | null }).recuperacion_pedida_en ?? null,
+    recuperacion_rechazada_en: (l as { recuperacion_rechazada_en?: string | null }).recuperacion_rechazada_en ?? null,
   }));
+  const altas = altasConfirmadas(lesiones, hoy);
   // Sin lesiones abiertas no hay nada que pintar ni que preguntar: ni un viaje más.
   const abiertas = lesiones.filter((l) => l.status !== "historica");
-  if (abiertas.length === 0) return { estado: "ok", tarjetas: [], reportes: [] };
+  if (abiertas.length === 0) return { estado: "ok", tarjetas: [], reportes: [], altas };
 
-  const desde = parseIso(hoy);
-  desde.setUTCDate(desde.getUTCDate() - DIAS_DE_REPORTES);
+  // Desde la semana de antes de la que se resume (y nunca menos de 3 días, la mañana siguiente).
+  const tresDias = parseIso(hoy);
+  tresDias.setUTCDate(tresDias.getUTCDate() - 3);
+  const desde = [leerPartesDesde(hoy), isoOfUtc(tresDias)].sort()[0]!;
   const [et, rp] = await Promise.all([
     supabase
       .from("injury_stages")
@@ -81,9 +97,9 @@ export async function leerMiLesion(supabase: ClienteLesiones, athleteId: string,
       ),
     supabase
       .from("injury_reports")
-      .select("assignment_id, fecha, tipo, dolor, como_siempre")
+      .select("assignment_id, injury_id, fecha, tipo, dolor, como_siempre")
       .eq("athlete_id", athleteId)
-      .gte("fecha", isoOfUtc(desde)),
+      .gte("fecha", desde),
   ]);
   if (et.error) return fallo("injury_stages", et.error);
   if (rp.error) return fallo("injury_reports", rp.error);
@@ -91,12 +107,13 @@ export async function leerMiLesion(supabase: ClienteLesiones, athleteId: string,
   const etapas: MiEtapa[] = (et.data ?? []).map((e) => ({ ...e, restrictions: e.restrictions ?? [], solo_aviso: e.solo_aviso ?? [] }));
   const reportes: MiReporte[] = (rp.data ?? []).map((r) => ({
     assignment_id: r.assignment_id,
+    injury_id: r.injury_id ?? null,
     fecha: r.fecha,
     tipo: r.tipo === "manana_siguiente" ? "manana_siguiente" : "sesion",
     dolor: r.dolor,
     como_siempre: r.como_siempre,
   }));
-  return { estado: "ok", tarjetas: tarjetasDeLesiones(abiertas, etapas, hoy), reportes };
+  return { estado: "ok", tarjetas: tarjetasDeLesiones(abiertas, etapas, hoy), reportes, altas };
 }
 
 /**

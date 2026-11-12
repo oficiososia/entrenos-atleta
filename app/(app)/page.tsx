@@ -200,6 +200,7 @@ async function HoyContent({ filterDate }: { filterDate: string | null }) {
       <AccesoLesion
         lectura={lesion}
         mananas={mananasDeAyer(lesion, [...previousWeek, ...assignments], todayIso)}
+        hoy={todayIso}
       />
     ),
     descargar: <DescargarApp variante="enlace" className={styles.descargar} />,
@@ -287,24 +288,31 @@ async function HoyContent({ filterDate }: { filterDate: string | null }) {
 function AccesoLesion({
   lectura,
   mananas,
+  hoy,
 }: {
   lectura: MiLesionLeida;
   mananas: readonly { id: string; titulo: string }[];
+  hoy: string;
 }) {
   if (lectura.estado === "sin-migracion") return null;
-  if (lectura.estado === "ok" && lectura.tarjetas.length === 0) return null;
-  const t = lectura.estado === "ok" ? lectura.tarjetas[0] : null;
-  const restriccion = t ? (t.noPuedes[0] ?? t.mejorEvita[0] ?? t.etapa ?? null) : null;
+  if (lectura.estado === "ok" && lectura.tarjetas.length === 0 && lectura.altas.length === 0) return null;
+  const t = lectura.estado === "ok" ? (lectura.tarjetas[0] ?? null) : null;
+  const alta = lectura.estado === "ok" && !t ? (lectura.altas[0] ?? null) : null;
+  const restriccion = t
+    ? t.recuperacion === "pedida"
+      ? "Esperando a tu entrenador"
+      : (t.noPuedes[0] ?? t.mejorEvita[0] ?? t.etapa ?? null)
+    : null;
   return (
     <AccesoConHoja
       titulo="Tu lesión"
       className={CLASE_ACCESO_ANCHO}
       icono={<Icon name="pulso" />}
       etiqueta={lectura.estado === "ok" && lectura.tarjetas.length > 1 ? "Tus lesiones" : "Tu lesión"}
-      detalle={t ? [t.zona, restriccion].filter(Boolean).join(" · ") : "No se ha podido leer"}
+      detalle={t ? [t.zona, restriccion].filter(Boolean).join(" · ") : alta ? `${alta.zona} · ${alta.texto}` : "No se ha podido leer"}
       aviso={mananas.length > 0}
     >
-      <TuLesion lectura={lectura} mananas={mananas} />
+      <TuLesion lectura={lectura} mananas={mananas} hoy={hoy} />
     </AccesoConHoja>
   );
 }
