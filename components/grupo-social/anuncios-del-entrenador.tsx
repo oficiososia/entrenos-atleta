@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Pin } from "lucide-react";
 
 import type { AnuncioFijado } from "@/lib/grupo-chat/contrato";
+import { autorDelAnuncio } from "@/lib/grupo-chat/entrenador-a-la-vista";
 
 import { FotoDelAnuncio } from "./foto-del-anuncio";
 import styles from "./grupo.module.css";
@@ -37,7 +38,7 @@ export function AnunciosDelEntrenador({ anuncios, fotos }: { anuncios: AnuncioFi
         Anuncios del entrenador
       </h2>
       <ul className={styles.lista}>
-        {anuncios.map((e) => (
+        {anuncios.map((anuncio) => ({ ...anuncio, autorNombre: autorDelAnuncio(anuncio.autorNombre) })).map((e) => (
           <li key={e.id} className={styles.nota}>
             <div className={styles.notaCabecera}>
               <span className={`${styles.avatar} ${styles.avatarCoach}`} aria-hidden>

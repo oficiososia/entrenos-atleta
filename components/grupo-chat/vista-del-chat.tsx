@@ -44,6 +44,7 @@ import { useTablaEnVivo } from "@/components/coach-chat/use-tabla-en-vivo";
 import { borrarMiMensaje, cargarPaginaDelChat, enviarAlChatDelGrupo, type PaginaDelChat } from "@/app/(app)/grupo/chat/actions";
 import { cuandoCorto, enMadrid, horaCorta, proximas, type Ocurrencia } from "@/lib/grupo-chat/agenda";
 import { TABLA_MENSAJES, type AnuncioFijado, type ClaveSistema, type Cita, type ContextoDelChat, type MensajeDelChat } from "@/lib/grupo-chat/contrato";
+import { autorDeLaCita, autorDelAnuncio, autorDelMensaje, lineaDelEntrenador } from "@/lib/grupo-chat/entrenador-a-la-vista";
 import { subirFotoAlGrupo } from "@/lib/grupo-chat/foto-cliente";
 
 import chat from "@/components/coach-chat/coach-chat.module.css";
@@ -161,7 +162,7 @@ function Fijado({ citas, anuncios, hoy, ahora, onCita }: { citas: Cita[]; anunci
             <p className={styles.anuncio}>
               <Pin size={16} aria-hidden />
               <span>
-                <b>{anuncio.autorNombre}:</b> {anuncio.cuerpo || "Foto"}
+                <b>{autorDelAnuncio(anuncio.autorNombre)}:</b> {anuncio.cuerpo || "Foto"}
               </span>
             </p>
           ) : null}
@@ -198,6 +199,7 @@ function Mensaje({
   onResponder,
   onBorrar,
   puedeEscribir,
+  entrenadorNombre,
 }: {
   m: MensajeDelChat;
   foto: string | null;
@@ -207,9 +209,11 @@ function Mensaje({
   onResponder: () => void;
   onBorrar: () => void;
   puedeEscribir: boolean;
+  /** El nombre crudo del entrenador del grupo: para saber si la cita es suya. */
+  entrenadorNombre: string;
 }) {
   const borrado = m.borradoEn !== null;
-  const autor = m.esMio ? "Tú" : (m.autorNombre ?? "Compañero");
+  const autor = autorDelMensaje(m);
   const claseBurbuja = m.esMio ? chat.bubbleMine : m.autorEsEntrenador ? styles.burbujaEntrenador : `vidrio ${chat.bubbleTheirs}`;
   return (
     <li className={`${chat.row} ${m.esMio ? chat.rowMine : chat.rowTheirs}${enTanda ? ` ${chat.rowEnTanda}` : ""}`}>
@@ -233,7 +237,7 @@ function Mensaje({
             <>
               {m.respuestaA ? (
                 <span className={styles.respuesta}>
-                  <span className={styles.respuestaAutor}>{m.respuestaAutor ?? "Mensaje"}</span>
+                  <span className={styles.respuestaAutor}>{autorDeLaCita(m.respuestaAutor, entrenadorNombre) ?? "Mensaje"}</span>
                   <span className={styles.respuestaTexto}>{m.respuestaExtracto || "Mensaje borrado"}</span>
                 </span>
               ) : null}
@@ -381,7 +385,7 @@ export function VistaDelChat({
         <div className={chat.identity}>
           <h1 className={`${chat.name} ${styles.nombreDelGrupo}`}>{contexto.nombre}</h1>
           <span className={chat.status}>
-            {contexto.miembros} miembros · Entrenador: {contexto.entrenadorNombre}
+            {contexto.miembros} miembros · {lineaDelEntrenador(contexto.entrenadorNombre)}
           </span>
         </div>
         <button
@@ -445,6 +449,7 @@ export function VistaDelChat({
                         }}
                         onBorrar={() => void borrar(m)}
                         puedeEscribir={puedeEscribir}
+                        entrenadorNombre={contexto.entrenadorNombre}
                       />
                     )}
                   </React.Fragment>
@@ -475,7 +480,7 @@ export function VistaDelChat({
               {respuesta ? (
                 <div className={`vidrio-pastilla ${styles.respondiendo}`}>
                   <div>
-                    <span className={styles.respuestaAutor}>{respuesta.esMio ? "Tú" : respuesta.autorNombre}</span>
+                    <span className={styles.respuestaAutor}>{autorDelMensaje(respuesta)}</span>
                     <span className={styles.respuestaTexto}>{respuesta.cuerpo || "Foto"}</span>
                   </div>
                   <button type="button" onClick={() => setRespuesta(null)} aria-label="Quitar la respuesta" className="pulsable diana">

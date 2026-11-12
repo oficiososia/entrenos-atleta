@@ -2,8 +2,9 @@
  * El nombre con el que el atleta ve a su entrenador. `profiles.display_name`
  * a veces trae el usuario o el email en vez de un nombre («miguelbenito2003»,
  * «ana@club.es»; QA 8-nov): eso no es un nombre y suena a que el entrenador es
- * un bot o el propio atleta. Lo usan `app/(app)/coach/page.tsx` y
- * `lib/athlete/nota-del-entrenador-queries.ts`.
+ * un bot o el propio atleta. Lo usan `app/(app)/coach/page.tsx`,
+ * `lib/athlete/nota-del-entrenador-queries.ts` y, para el chat del grupo,
+ * `lib/grupo-chat/entrenador-a-la-vista.ts`.
  */
 
 export const ENTRENADOR_SIN_NOMBRE = "Tu entrenador";
