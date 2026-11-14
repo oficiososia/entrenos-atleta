@@ -1,10 +1,16 @@
+// ESPEJO de entrenos-online/lib/messages/nombre-del-entrenador.ts — idéntico salvo esta línea. Un cambio aquí se lleva allí (y al revés).
 /**
  * El nombre con el que el atleta ve a su entrenador. `profiles.display_name`
  * a veces trae el usuario o el email en vez de un nombre («miguelbenito2003»,
  * «ana@club.es»; QA 8-nov): eso no es un nombre y suena a que el entrenador es
- * un bot o el propio atleta. Lo usan `app/(app)/coach/page.tsx`,
- * `lib/athlete/nota-del-entrenador-queries.ts` y, para el chat del grupo,
- * `lib/grupo-chat/entrenador-a-la-vista.ts`.
+ * un bot o el propio atleta.
+ *
+ * ORIGINAL de la app del entrenador; ESPEJO idéntico en Nexo
+ * (`entrenos-atleta/lib/athlete/nombre-del-entrenador.ts`), vigilado por
+ * `espejo-nexo.test.ts`: un cambio aquí se lleva allí en el mismo paso. Lo usan
+ * Nexo (`app/(app)/coach/page.tsx`, `lib/athlete/nota-del-entrenador-queries.ts`,
+ * `lib/grupo-chat/entrenador-a-la-vista.ts`) y los avisos push del entrenador
+ * (`lib/push/chat-push.ts`, `grupo-chat-push.ts`, `comentario-push.ts`).
  */
 
 export const ENTRENADOR_SIN_NOMBRE = "Tu entrenador";
