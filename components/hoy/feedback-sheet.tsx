@@ -157,6 +157,15 @@ export function FeedbackSheet({
         onCambio={setRpe}
         className={styles.rpeGrid}
       />
+      {/* El 0, el 5 y el 10 con su palabra: los once botones ya la dicen al
+          lector (`nombreDe`), así que aquí es solo para la vista. */}
+      <p className={styles.rpeAnclas} aria-hidden>
+        {[0, 5, 10].map((i) => (
+          <span key={i}>
+            <b>{i}</b> {RPE_HINT[i]}
+          </span>
+        ))}
+      </p>
       <span className={styles.rpeHint} aria-live="polite">
         {rpe == null ? "Toca un número del 0 al 10" : `${rpe} · ${RPE_HINT[rpe]}`}
       </span>

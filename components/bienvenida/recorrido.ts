@@ -39,6 +39,8 @@ export interface PasoDelRecorrido {
   texto: string;
   /** Una sigla del paso, explicada debajo con el glosario (`lib/ayuda/glosario.ts`). */
   termino?: ClaveDeTermino;
+  /** Un enlace en el globo, que cierra el recorrido y lleva allí (la guía, en el último). */
+  enlace?: { href: string; texto: string };
 }
 
 export const RECORRIDO: readonly PasoDelRecorrido[] = [
@@ -104,7 +106,9 @@ export const RECORRIDO: readonly PasoDelRecorrido[] = [
     ruta: "/ajustes",
     ancla: "ajustes-tutorial",
     titulo: "Ya está",
-    texto: "Cuando quieras repetir este recorrido, está aquí, en Ajustes.",
+    texto: "Repite el recorrido cuando quieras desde Ajustes. Y la guía te explica cada pantalla y cada palabra.",
+    // La guía de Nexo (`app/(app)/ayuda`, plan de intuitividad 14-nov).
+    enlace: { href: "/ayuda", texto: "Abrir la guía" },
   },
 ];
 

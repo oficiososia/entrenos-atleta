@@ -23,6 +23,11 @@ import {
 export function NotificationOptIn() {
   const { status, detail, activar, desactivar } = usePushOptIn();
 
+  // Sin servidor de avisos configurado (sin la clave VAPID) no hay nada que el
+  // atleta pueda hacer: un botón apagado con «Aún no están disponibles» solo
+  // confundía (QA 9-nov, M-01; plan de intuitividad, P7). La tarjeta no sale.
+  if (status === "unconfigured") return null;
+
   return (
     <section aria-labelledby="avisos-push" className="vidrio flex flex-col gap-3 p-4 sm:p-5">
       {/* Con su campana de 20, como las filas de Ajustes (pulido 9-nov,
@@ -82,12 +87,6 @@ function ActionArea({
     case "unsupported":
       return (
         <Bloque linea="Este navegador no los admite. Instala la app." tono="muted">
-          {activar(true)}
-        </Bloque>
-      );
-    case "unconfigured":
-      return (
-        <Bloque linea="Aún no están disponibles." tono="muted">
           {activar(true)}
         </Bloque>
       );

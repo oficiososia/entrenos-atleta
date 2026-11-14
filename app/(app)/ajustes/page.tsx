@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Activity, CloudSun, Download, FileText, Lightbulb, LogOut, MapPin, Plug, ShieldCheck, Target, Trash2 } from "lucide-react";
+import { Activity, CircleHelp, CloudSun, Download, FileText, Lightbulb, LogOut, MapPin, Plug, ShieldCheck, Target, Trash2 } from "lucide-react";
 
 import { logoutAction } from "@/app/(auth)/actions";
 import { iconoNexo } from "@/components/ui/icon";
@@ -266,8 +266,9 @@ export default async function AjustesPage() {
                   detalle={umbrales.resumen}
                   falta={umbrales.falta}
                 />
+                {/* Sin carrera apuntada, el alta ya abierta (plan de intuitividad, P4). */}
                 <FilaDeAjustes
-                  href="/objetivos"
+                  href={eventos !== null && eventos.length === 0 ? "/objetivos?nuevo=1" : "/objetivos"}
                   icono={Target}
                   titulo="Objetivos"
                   detalle={objetivos.resumen}
@@ -289,6 +290,10 @@ export default async function AjustesPage() {
                 {/* La fila de «Descargar app» desaparece con la app instalada:
                     el filete entre filas lo pone la lista con `* + *`. */}
                 <GrupoDeAjustes id="ajustes-cuenta" titulo="Cuenta">
+                  {/* Primera (plan de intuitividad, P9): en iOS los avisos push
+                      SOLO funcionan con la app instalada. Si ya lo está, no se
+                      renderiza. */}
+                  <DescargarApp variante="fila" />
                   {/* Qué comparte con su grupo (la hoja de consentimiento de /grupo). */}
                   {pertenencia.grupo ? (
                     <FilaDeAjustes
@@ -317,14 +322,25 @@ export default async function AjustesPage() {
                     tour="ajustes-integraciones"
                     icono={Plug}
                     titulo="Integraciones"
-                    detalle={`Tu reloj · intervals.icu: ${ETIQUETA_ESTADO[estados.intervals].toLowerCase()}`}
+                    // Las marcas que conoce, no la del puente (plan de intuitividad, P8).
+                    detalle={`Garmin, COROS, Wahoo o Suunto · ${ETIQUETA_ESTADO[estados.intervals].toLowerCase()}`}
                   />
-                  {/* Justo antes de los avisos (lo siguiente en el orden de
-                      lectura del móvil): en iOS los avisos push SOLO funcionan
-                      con la app instalada. Si ya lo está, no se renderiza. */}
-                  <DescargarApp variante="fila" />
                 </GrupoDeAjustes>
               </MainAside>
+
+              {/* AYUDA — la guía de cada pantalla (`/ayuda`) y el recorrido de
+                  bienvenida, juntos y antes de los datos: es lo que busca quien
+                  empieza (plan de intuitividad, P1). */}
+              <GrupoDeAjustes id="ajustes-ayuda" titulo="Ayuda" className={A_DOS_TERCIOS}>
+                <FilaDeAjustes
+                  href="/ayuda"
+                  icono={CircleHelp}
+                  titulo="Guía de Nexo"
+                  detalle="Cada pantalla y cada palabra, en llano"
+                />
+                {/* Vuelve a abrir la bienvenida del primer día (components/bienvenida). */}
+                {TUTORIAL_ACTIVO ? <VerTutorial /> : null}
+              </GrupoDeAjustes>
 
               {/* TUS DATOS — sus derechos RGPD: llevárselos (`app/api/mis-datos`)
                   y borrarse (`/ajustes/borrar-cuenta`, con la confirmación fuerte). */}
@@ -354,8 +370,6 @@ export default async function AjustesPage() {
                 <FilaDeAjustes href="/actividades" icono={Activity} titulo="Actividades" />
                 {/* TEMPORAL («Mandar una mejora»): se quita con QUITAR-SUGERENCIAS.md. */}
                 <FilaDeAjustes href="/ajustes/mejora" icono={Lightbulb} titulo="Mandar una mejora" detalle="Un fallo o una idea" />
-                {/* Vuelve a abrir la bienvenida del primer día (components/bienvenida). */}
-                {TUTORIAL_ACTIVO ? <VerTutorial /> : null}
                 <form action={logoutAction}>
                   <button type="submit" className={cn(CLASE_FILA, f.peligro, "cursor-pointer")}>
                     <LogOut className={cn(f.icono, "size-5")} aria-hidden />

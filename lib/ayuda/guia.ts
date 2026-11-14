@@ -1,0 +1,208 @@
+/**
+ * LA GUÍA DE NEXO: cada pantalla explicada en llano, para quien abre la app por
+ * primera vez y no sabe nada de entrenar con datos (plan de intuitividad,
+ * 14-nov-2026, `entrenos-online/docs/qa/PLAN-intuitividad.md`).
+ *
+ * Solo DATOS. La pinta `app/(app)/ayuda/page.tsx`, a la que se llega desde
+ * Ajustes («Guía de Nexo») y desde el último paso del tutorial.
+ *
+ * UN concepto, UN sitio — lo que esta guía NO copia:
+ *  · Las siglas: cada sección dice qué términos usa (`terminos`) y la página
+ *    los enlaza a su entrada del glosario, que sale ENTERO de
+ *    `lib/ayuda/glosario.ts`. Aquí no se define ninguna sigla.
+ *  · La frase de cada pantalla que ya dice el tutorial: `recorrido` es el
+ *    `data-tour` de su paso en `components/bienvenida/recorrido.ts`, y la
+ *    página pinta ESE texto como entrada de la sección.
+ *
+ * `guia.test.ts` comprueba que cada ruta existe, que cada `recorrido` es un
+ * paso del tutorial y que ninguna sección nombra una sigla (CTL, TSS, Z2…) sin
+ * llevarla en `terminos`: jerga sin explicar no pasa.
+ *
+ * La voz: tuteando al atleta, frases cortas, sin siglas sueltas.
+ */
+
+import type { ClaveDeTermino } from "./glosario";
+
+export interface SeccionDeLaGuia {
+  /** El ancla de la sección en la página (`/ayuda#hoy`). */
+  id: string;
+  titulo: string;
+  /** Adónde lleva «Ir a…». Sin ruta, la sección no tiene botón. */
+  ruta?: { href: string; texto: string };
+  /** El `ancla` del paso del tutorial cuya frase abre la sección. */
+  recorrido?: string;
+  /** Qué puedes hacer ahí, una cosa por línea. */
+  puntos: readonly string[];
+  /** Las siglas que salen en esta sección, enlazadas al glosario. */
+  terminos?: readonly ClaveDeTermino[];
+}
+
+export const GUIA: readonly SeccionDeLaGuia[] = [
+  {
+    id: "hoy",
+    titulo: "Hoy",
+    ruta: { href: "/", texto: "Ir a Hoy" },
+    recorrido: "hoy-entreno",
+    puntos: [
+      "«Hecho según el plan» la marca hecha. Si te has equivocado, «Deshacer» o, más tarde, «Reabrir».",
+      "«Añadir cómo fue»: cuánto te ha costado del 0 al 10 (el RPE), cómo te has sentido y una nota para tu entrenador.",
+      "«Me duele algo» avisa a tu entrenador de una molestia en un toque.",
+      "«Mandar a mi reloj» manda el entreno de hoy, o lo que queda de semana, a tu reloj si lo tienes conectado.",
+      "Toca un día de la tira de arriba, o desliza la sesión a un lado, para ver otro día de esta semana.",
+      "Arriba a la derecha: el globo abre el chat con tu entrenador y la campana, lo que tienes pendiente.",
+      "«Esta semana» compara lo hecho con lo planificado, en tiempo, distancia o TSS. «Tu forma» lo resume en tres números: CTL, ATL y TSB.",
+    ],
+    terminos: ["rpe", "tss", "forma", "ctl", "atl", "tsb"],
+  },
+  {
+    id: "calendario",
+    titulo: "Calendario",
+    ruta: { href: "/calendario", texto: "Ir al Calendario" },
+    recorrido: "calendario-semana-actual",
+    puntos: [
+      "Cada entreno dice si está «Pendiente», «Hecho» o «No realizado».",
+      "Toca un día para ver sus sesiones enteras: cada bloque, su ritmo y su zona (Z1, Z2…).",
+      "En el día también apuntas cómo te ha ido cada sesión, o la marcas hecha o saltada.",
+    ],
+    terminos: ["zonas"],
+  },
+  {
+    id: "tiempo",
+    titulo: "El tiempo",
+    ruta: { href: "/ajustes/tiempo", texto: "Elegir tus sitios" },
+    puntos: [
+      "Si tu entreno es al aire libre, Hoy te enseña el tiempo de ese día debajo de la sesión.",
+      "«Mejor de 17 a 18» es el rato del día con el tiempo más cómodo para salir.",
+      "Tócalo para ver la previsión hora a hora: lluvia, viento y temperatura.",
+      "Para que acierte, guarda en Ajustes la localidad donde entrenas.",
+    ],
+    terminos: ["mejor-hora"],
+  },
+  {
+    id: "entrenador",
+    titulo: "Tu entrenador",
+    ruta: { href: "/coach", texto: "Escribir a tu entrenador" },
+    recorrido: "coach-escribir",
+    puntos: [
+      "Puedes mandarle texto, fotos y notas de voz.",
+      "Llegas desde el globo de arriba en Hoy, o desde la pestaña Grupo → «Entrenador».",
+      "Lo que apuntas en «cómo fue» también le llega, sin escribirle.",
+    ],
+  },
+  {
+    id: "grupo",
+    titulo: "Grupo",
+    ruta: { href: "/grupo", texto: "Ir a Grupo" },
+    puntos: [
+      "Arriba eliges: «Chat» (el del grupo), «Grupo» (lo que hacen tus compañeros) o «Entrenador» (tu chat a solas con él).",
+      "En «Grupo» ves los entrenos de tus compañeros, los aplaudes y miras las metas del mes y las insignias.",
+      "Qué compartes con el grupo lo decides tú, en Ajustes → «Tu grupo».",
+      "Si no tienes grupo, esta pestaña te lleva directo al chat con tu entrenador.",
+    ],
+  },
+  {
+    id: "analitica",
+    titulo: "Analítica",
+    ruta: { href: "/analitica", texto: "Ir a Analítica" },
+    recorrido: "analitica-zonas",
+    puntos: [
+      "«Tu carga» dibuja tu forma de fondo (CTL), tu fatiga (ATL) y lo fresco que estás (TSB) día a día, con lo que viene por delante.",
+      "Cada entreno suma a la carga según lo que te cuesta: su TSS.",
+      "«Tiempo en zonas» dice cuánto has ido suave y cuánto fuerte (de Z1 a Z8).",
+      "Las curvas de potencia guardan tus mejores marcas en la bici y corriendo, si tu reloj o tu potenciómetro las mide.",
+      "Toca cualquier «?» para leer qué significa una sigla y de dónde sale.",
+    ],
+    terminos: ["ctl", "atl", "tsb", "tss", "zonas"],
+  },
+  {
+    id: "actividades",
+    titulo: "Actividades",
+    ruta: { href: "/actividades", texto: "Ir a Actividades" },
+    puntos: [
+      "Lo que has hecho de verdad, tal como llega de tu reloj, ordenado por días.",
+      "«Traer ahora» pide lo último que has grabado sin esperar a mañana.",
+      "Se llega desde Ajustes → «Actividades».",
+    ],
+  },
+  {
+    id: "tu-plan",
+    titulo: "Lo que tu entrenador necesita saber",
+    ruta: { href: "/ajustes", texto: "Ir a Ajustes" },
+    recorrido: "ajustes-plan",
+    puntos: [
+      "«Disponibilidad»: qué días entrenas, cuántas horas a la semana, si vas al gimnasio o a la piscina y qué material tienes.",
+      "«Zonas y umbrales»: tus ritmos y vatios de referencia (FTP en bici, CSS en natación). Los fija tu entrenador; tú puedes proponer un cambio.",
+      "«Objetivos»: las carreras que preparas. El plan se ordena hacia la más importante.",
+    ],
+    terminos: ["ftp", "css", "zonas"],
+  },
+  {
+    id: "reloj",
+    titulo: "Tu reloj",
+    ruta: { href: "/integraciones", texto: "Conectar tu reloj" },
+    recorrido: "ajustes-integraciones",
+    puntos: [
+      "Funciona con Garmin, COROS, Wahoo y Suunto.",
+      "El reloj se conecta a través de intervals.icu, un servicio gratuito que hace de puente: te creas una cuenta allí una vez y no tienes que volver.",
+      "Cada paso dice qué vas a ver y qué pulsar, y «Paso 2 de 4» te dice por dónde vas.",
+      "Sin reloj puedes usar Nexo igual: marca tus entrenos a mano.",
+    ],
+  },
+  {
+    id: "donde-entrenar",
+    titulo: "Dónde entrenar",
+    ruta: { href: "/donde-entrenar", texto: "Ir a Dónde entrenar" },
+    recorrido: "ajustes-donde-entrenar",
+    puntos: [
+      "Si tu sesión de hoy es al aire libre, Hoy también te sugiere dónde hacerla.",
+    ],
+  },
+  {
+    id: "lesion",
+    titulo: "Si te duele algo",
+    ruta: { href: "/coach?me-duele=1", texto: "Avisar a tu entrenador" },
+    puntos: [
+      "Toca «Me duele algo» en Hoy y cuéntale dónde y desde cuándo.",
+      "Si tu entrenador te apunta una lesión, sale «Tu lesión» en Hoy con lo que no puedes hacer y lo que mejor evitas.",
+      "Mientras dure, al marcar un entreno hecho te preguntará cuánto te ha dolido, del 0 al 10.",
+      "Cuando estés bien, toca «Me he recuperado» en «Tu lesión»; tu entrenador lo confirma.",
+    ],
+  },
+  {
+    id: "instalar",
+    titulo: "Nexo en tu móvil",
+    ruta: { href: "/ajustes", texto: "Ir a Ajustes" },
+    puntos: [
+      "«Descargar app», en Ajustes, te dice cómo dejar Nexo en la pantalla de inicio de tu móvil, con los pasos de tu sistema.",
+      "En iPhone, los avisos solo llegan con la app instalada así.",
+      "Con los avisos activados te enteras de los entrenos nuevos y de los mensajes de tu entrenador.",
+    ],
+  },
+  {
+    id: "tus-datos",
+    titulo: "Tus datos",
+    ruta: { href: "/ajustes/privacidad", texto: "Privacidad y consentimientos" },
+    puntos: [
+      "En Ajustes → «Tus datos» ves y cambias lo que has permitido, descargas todos tus datos y puedes borrar tu cuenta.",
+    ],
+  },
+];
+
+/**
+ * Las siglas que una sección no puede nombrar sin llevarlas en `terminos`:
+ * la regla de «sin jerga sin explicar», la usa `guia.test.ts`.
+ */
+export const SIGLAS_CON_TERMINO: readonly { patron: RegExp; termino: ClaveDeTermino }[] = [
+  { patron: /\bCTL\b/, termino: "ctl" },
+  { patron: /\bATL\b/, termino: "atl" },
+  { patron: /\bTSB\b/, termino: "tsb" },
+  { patron: /\bTSS\b/, termino: "tss" },
+  { patron: /\bFTP\b/, termino: "ftp" },
+  { patron: /\bCSS\b/, termino: "css" },
+  { patron: /\bRPE\b/, termino: "rpe" },
+  { patron: /\bZ[1-8]\b/, termino: "zonas" },
+  { patron: /«Mejor de/, termino: "mejor-hora" },
+];
+
+/** El ancla de la entrada del glosario en la guía: `/ayuda#termino-ctl`. */
+export const anclaDeTermino = (clave: ClaveDeTermino) => `termino-${clave}`;

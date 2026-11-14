@@ -142,8 +142,14 @@ export function CabeceraDeHoy({
   fecha,
   saludo,
   tiempo = null,
+  mensajes = null,
 }: {
   pendientes: readonly AvisoId[];
+  /**
+   * El chat con tu entrenador, con los suyos sin leer (`fetchUnreadCount`).
+   * `null`: sin el icono (la pantalla de error, que no lee nada más).
+   */
+  mensajes?: { sinLeer: number } | null;
   /** «Martes, 28 de octubre» (y la fase, si la hay). */
   fecha: string;
   /** «Hola, Marta». */
@@ -213,17 +219,36 @@ export function CabeceraDeHoy({
           <span className={styles.cabeceraMarca}>
             <NexoLogo size={22} tone="cielo" />
           </span>
-          <button
-            ref={campana}
-            type="button"
-            className={`pulsable ${styles.campana}`}
-            onClick={() => setLista(true)}
-            aria-haspopup="dialog"
-            aria-label={n > 0 ? `Avisos: ${n} pendiente${n === 1 ? "" : "s"}` : "Avisos"}
-          >
-            <Icon name="avisos" size={24} />
-            {n > 0 && <span className={styles.campanaPunto} aria-hidden />}
-          </button>
+          <span className={styles.botonesCabecera}>
+            {/* El chat con tu entrenador a UN toque (plan de intuitividad,
+                P2): antes había que adivinar Grupo → «Entrenador». Con algo
+                sin leer, el mismo punto que la campana. */}
+            {mensajes ? (
+              <Link
+                href="/coach"
+                className={`pulsable ${styles.campana}`}
+                aria-label={
+                  mensajes.sinLeer > 0
+                    ? `Mensajes de tu entrenador: ${mensajes.sinLeer} sin leer`
+                    : "Mensajes de tu entrenador"
+                }
+              >
+                <Icon name="coach" size={24} />
+                {mensajes.sinLeer > 0 && <span className={styles.campanaPunto} aria-hidden />}
+              </Link>
+            ) : null}
+            <button
+              ref={campana}
+              type="button"
+              className={`pulsable ${styles.campana}`}
+              onClick={() => setLista(true)}
+              aria-haspopup="dialog"
+              aria-label={n > 0 ? `Avisos: ${n} pendiente${n === 1 ? "" : "s"}` : "Avisos"}
+            >
+              <Icon name="avisos" size={24} />
+              {n > 0 && <span className={styles.campanaPunto} aria-hidden />}
+            </button>
+          </span>
         </div>
         <div className={styles.cabeceraSaludo}>
           <div>

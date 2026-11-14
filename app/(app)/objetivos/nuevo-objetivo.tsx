@@ -15,8 +15,15 @@ import s from "./objetivos.module.css";
  * Es el gesto principal de la pantalla: en oro (Amanecer), a todo el ancho en
  * el móvil y a su medida desde 640.
  */
-export function NuevoObjetivo({ dentroDelVacio = false }: { dentroDelVacio?: boolean }) {
-  const [abierto, setAbierto] = useState(false);
+export function NuevoObjetivo({
+  dentroDelVacio = false,
+  abiertoAlEntrar = false,
+}: {
+  dentroDelVacio?: boolean;
+  /** Llega abierto (`/objetivos?nuevo=1`): desde Hoy o Ajustes sin carrera. */
+  abiertoAlEntrar?: boolean;
+}) {
+  const [abierto, setAbierto] = useState(abiertoAlEntrar);
 
   if (!abierto) {
     return (

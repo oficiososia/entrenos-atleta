@@ -64,7 +64,8 @@ export function TuForma({ lectura }: { lectura: { estado: "ok"; forma: FormaConT
         id="hoy-forma"
         titulo="Tu forma"
         ayuda="forma"
-        enlace={{ href: "/actividades", texto: "Ver la carga" }}
+        // La carga vive en Analítica, su primera tarjeta (plan de intuitividad, P3).
+        enlace={{ href: "/analitica#carga", texto: "Ver la carga" }}
       />
       {lectura.estado === "error" ? (
         <p role="alert" className={styles.panelFallo}>
@@ -103,7 +104,8 @@ export function TuProximaCarrera({
         <p className={styles.sinCarrera}>
           <span id="hoy-carrera">Sin carrera apuntada</span>
           <span aria-hidden>·</span>
-          <Link href="/objetivos" transitionTypes={IR_AL_DETALLE} className={`pulsable ${styles.sinCarreraEnlace}`}>
+          {/* Con el alta ya abierta (plan de intuitividad, P4). */}
+          <Link href="/objetivos?nuevo=1" transitionTypes={IR_AL_DETALLE} className={`pulsable ${styles.sinCarreraEnlace}`}>
             Añadir
             <ChevronRight className="size-3.5" aria-hidden />
           </Link>

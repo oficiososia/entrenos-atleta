@@ -31,6 +31,7 @@ import { MainAside, Page } from "@/components/layout/layouts";
 import { CabeceraDeHoy } from "@/components/hoy/cabecera-de-hoy";
 import { NotaDelEntrenadorVista } from "@/components/hoy/nota-del-entrenador";
 import { leerNotaDelEntrenador } from "@/lib/athlete/nota-del-entrenador-queries";
+import { fetchUnreadCount } from "@/lib/athlete/messages";
 import type { AvisoId } from "@/components/hoy/avisos";
 import { DescargarApp } from "@/components/pwa/descargar-app";
 import { leerIntegraciones } from "@/lib/integraciones/leer";
@@ -151,6 +152,9 @@ async function HoyContent({ filterDate }: { filterDate: string | null }) {
   const foco = promesaPendiente<string | null>();
   const sesionEnFoco = foco.resolver;
   const nota = leerNotaDelEntrenador(athlete.id, athlete.coach_id, foco.promesa);
+  // Los mensajes del entrenador sin leer, para el icono del chat de la
+  // cabecera (plan de intuitividad, P2). Un recuento sin filas; si falla, 0.
+  const sinLeer = fetchUnreadCount(athlete.id).catch(() => 0);
 
   let loaded: Loaded;
   try {
@@ -243,6 +247,7 @@ async function HoyContent({ filterDate }: { filterDate: string | null }) {
           // 9-nov): con la tarjeta del tiempo de la sesión debajo, que ya dice
           // qué hora conviene, el chip sobra.
           tiempo={conTarjetaDelTiempo ? null : <TiempoDeLaCabecera />}
+          mensajes={{ sinLeer: await sinLeer }}
           pendientes={avisosPendientes(
             await faltanHoras,
             await mostrarAvisoIntegraciones(integraciones),
@@ -266,6 +271,7 @@ async function HoyContent({ filterDate }: { filterDate: string | null }) {
               <HoyEmpty todayIso={todayIso} />
               <Accesos>{accesos.lesion}</Accesos>
               {panel.semana}
+              {panel.sinCarrera}
               {panel.insignia}
               {panel.nota}
               {panel.grupo}
@@ -598,7 +604,12 @@ function panelDeHoy(
         <FormaDelPanel pmc={pmc} />
       </Revelado>
     ),
-    carrera: <TuProximaCarrera siguiente={siguiente} proximas={proximas} hoy={hoy} />,
+    // Sin carrera, la invitación a apuntarla sube a la columna principal,
+    // bajo la semana (plan de intuitividad, P4): al pie quedaba a tres
+    // pantallas. Con carrera, la tarjeta sigue en la columna que acompaña.
+    ...(siguiente
+      ? { carrera: <TuProximaCarrera siguiente={siguiente} proximas={proximas} hoy={hoy} /> }
+      : { sinCarrera: <TuProximaCarrera siguiente={null} proximas={0} hoy={hoy} /> }),
   };
 }
 

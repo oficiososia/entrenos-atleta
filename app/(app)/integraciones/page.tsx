@@ -57,7 +57,9 @@ export default async function IntegracionesPage({
             <CabeceraDeAjustes
               volver
               titulo="Integraciones"
-              descripcion="Tus entrenos al reloj y tus actividades, sin hacer nada a mano."
+              // Quién es intervals.icu, en una línea (plan de intuitividad, P8):
+              // el asistente lo nombraba sin presentarlo.
+              descripcion="Tu reloj (Garmin, COROS, Wahoo o Suunto) se conecta a través de intervals.icu, un servicio gratuito que hace de puente: tus entrenos llegan al reloj y lo que haces vuelve aquí."
             />
             <div className="flex flex-col gap-6">
               <AsistenteIntegraciones

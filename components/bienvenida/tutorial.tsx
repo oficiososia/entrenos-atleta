@@ -313,6 +313,19 @@ export function Tutorial() {
                 <b>{GLOSARIO[p.termino].nombre}:</b> {GLOSARIO[p.termino].definicion}
               </p>
             ) : null}
+            {/* El enlace del paso (la guía, en el último): cierra el recorrido y va allí. */}
+            {p.enlace ? (
+              <button
+                type="button"
+                className={`${buttonClassName({ variant: "tertiary", size: "sm" })} self-start`}
+                onClick={() => {
+                  cerrarTutorial();
+                  router.push(p.enlace!.href);
+                }}
+              >
+                {p.enlace.texto}
+              </button>
+            ) : null}
             {/* «Atrás» y «Siguiente» en la forma común de la pareja principal
                 (pulido 9-nov, C-29): la píldora `grande` en oro y su `outline`
                 al lado, a medias del ancho. Antes eran píldoras de 44 propias,

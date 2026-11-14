@@ -16,7 +16,11 @@ import {
   getPicosForAthlete,
   getRunPowerForAthlete,
   getAthleteTotalsForAthlete,
+  getPmcForecastForAthlete,
 } from "@/lib/actividades/cached-queries";
+import { PmcYPrevision } from "@/components/actividades/pmc-y-prevision";
+import { leerPeriodosDeMiLesion } from "@/lib/lesiones/mi-lesion-queries";
+import { todayIso } from "@/lib/athlete/agenda";
 import { fitPowerDurationModel } from "@/lib/actividades/power-duration";
 import { leerPeriodoDePicos, type PeriodoDePicos } from "@/lib/actividades/periodos-de-picos";
 import { PicosDelAtleta } from "@/components/analitica/picos-del-atleta";
@@ -118,6 +122,36 @@ const chartSkeleton = <Skeleton className={`rounded-[var(--radius-tarjeta)] ${s.
  * tamaño se percibe peor que no poner ninguno.
  */
 const totalsSkeleton = <Skeleton aria-hidden className="rounded-[var(--radius-tarjeta)] h-[350px] w-full sm:h-[358px]" />;
+
+/**
+ * «Tu carga» (CTL · ATL · TSB con la previsión): vivía en Actividades, donde el
+ * tutorial no la prometía y nadie la buscaba (QA 9-nov, flujo 2). Desde el
+ * 14-nov es la PRIMERA tarjeta de Analítica (plan de intuitividad, P3) y
+ * Actividades se queda con la lista. «Ver la carga» de Hoy trae aquí
+ * (`#carga`). 90 días a la vista y 60 de previsión, los de siempre: el CTL de
+ * hoy es el mismo que el de Hoy y el de su entrenador.
+ */
+async function CargaSection({ athleteId }: { athleteId: string }) {
+  const [pmc, lesiones] = await Promise.all([
+    getPmcForecastForAthlete(athleteId, 90, 60),
+    // Los tramos de su lesión: una banda sobre la PMC.
+    createClient().then((supabase) => leerPeriodosDeMiLesion(supabase, todayIso())),
+  ]);
+  // Sin carga, ni título ni caja con «Sin datos» dentro; si no se pudo leer, se dice.
+  if (pmc.estado !== "error" && pmc.historical.length === 0) return null;
+  return (
+    <section id="carga" className={`vidrio relleno-tarjeta scroll-mt-4 ${s.ancha}`} aria-labelledby="analitica-carga">
+      {/* El margen del rótulo pasa a la fila: dentro, descentraba el «?» 6 px (B-17). */}
+      <div className="mb-3 flex items-center gap-1">
+        <h2 id="analitica-carga" className="rotulo mb-0">
+          Tu carga
+        </h2>
+        <AyudaDeTermino termino="forma" />
+      </div>
+      <PmcYPrevision pmc={pmc} lesiones={lesiones} />
+    </section>
+  );
+}
 
 /* --------------------------------------------------------------------------
  * Async sub-components — stream in after the lighter zones section renders.
@@ -315,6 +349,11 @@ export default async function AnaliticaPage({
             <div className={s.ancha}>
               <TituloDeAnalitica />
             </div>
+
+            {/* Tu carga, lo primero (plan de intuitividad, P3), en su Suspense. */}
+            <Revelado fallback={chartSkeleton}>
+              <CargaSection athleteId={athlete.id} />
+            </Revelado>
 
             {/* Totales — todo el histórico, así que difiere en Suspense */}
             <Revelado fallback={totalsSkeleton}>

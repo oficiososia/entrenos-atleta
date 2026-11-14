@@ -109,6 +109,8 @@ export interface PanelDelServidor {
   forma?: React.ReactNode;
   /** «Tu próxima carrera». */
   carrera?: React.ReactNode;
+  /** «Sin carrera apuntada · Añadir»: en la columna principal, bajo la semana. */
+  sinCarrera?: React.ReactNode;
   /** «Próximos días»: el tiempo de hoy y los seis siguientes (`components/meteo/proximos-dias.tsx`). */
   proximos?: React.ReactNode;
   /** La nota de tu entrenador, a la vista (`nota-del-entrenador.tsx`). */
@@ -299,6 +301,7 @@ export function HoyScreen({
       </Accesos>
 
       {panel.semana}
+      {panel.sinCarrera}
       {panel.insignia}
       {panel.nota}
       {panel.grupo}

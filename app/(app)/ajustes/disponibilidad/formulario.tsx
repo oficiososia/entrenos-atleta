@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Casilla, casillaClassName } from "@/components/ui/casilla";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { diasEnPalabras } from "@/components/calendario/labels";
 
 import { guardarMiSemana } from "./actions";
 
@@ -167,6 +168,10 @@ function SelectorDias({
           </Casilla>
         ))}
       </div>
+      {/* Lo marcado, en palabras, a la vista y para el lector. */}
+      <p className="mt-2 text-[length:var(--fs-3)] text-[color:var(--color-fg-muted)]" aria-live="polite">
+        {diasEnPalabras(valor)}
+      </p>
     </div>
   );
 }
@@ -298,12 +303,15 @@ export function FormularioMiSemana({
   const [material, setMaterial] = useState<Material>(iniciales.material);
 
   const [estado, setEstado] = useState<"limpio" | "guardado" | "error">("limpio");
+  // Hay cambios sin guardar: «Guardar» se pega abajo (plan de intuitividad, P5).
+  const [cambiado, setCambiado] = useState(false);
   const [motivo, setMotivo] = useState<string | null>(null);
   const [guardando, startTransition] = useTransition();
 
   function tocar<T>(set: (v: T) => void) {
     return (v: T) => {
       setEstado("limpio");
+      setCambiado(true);
       set(v);
     };
   }
@@ -329,6 +337,7 @@ export function FormularioMiSemana({
 
       setEstado(r.ok ? "guardado" : "error");
       setMotivo(r.ok ? null : r.motivo);
+      if (r.ok) setCambiado(false);
     });
   }
 
@@ -511,15 +520,19 @@ export function FormularioMiSemana({
         />
       </Bloque>
 
-      <div className="flex flex-col gap-3 pt-2">
-        {/* EL BOTÓN QUE CIERRA EL FORMULARIO: una barra a todo el ancho de
-            `<Prose>` (no una píldora a la izquierda, que se leía como acción
-            secundaria siendo la ÚNICA de la pantalla), en oro desde Amanecer
-            (2-nov-2026): es el gesto principal de la pantalla, la píldora
-            de `variant="oro" size="lg"`. */}
-        <Button variant="oro" size="lg" onClick={guardar} disabled={guardando || sinDias || faltaObjetivo}>
+      {/* EL BOTÓN QUE CIERRA EL FORMULARIO: una barra a todo el ancho de
+          `<Prose>` (no una píldora a la izquierda, que se leía como acción
+          secundaria siendo la ÚNICA de la pantalla), en oro desde Amanecer
+          (2-nov-2026): es el gesto principal de la pantalla, la píldora
+          de `variant="oro" size="lg"`. Con cambios sin guardar se queda
+          PEGADO abajo, sobre la barra de pestañas (plan de intuitividad, P5):
+          antes había que bajar cinco tarjetas para encontrarlo. */}
+      <div className={cn("pt-2", cambiado && "sticky bottom-3 z-10")}>
+        <Button variant="oro" size="lg" onClick={guardar} disabled={guardando || sinDias || faltaObjetivo} className="w-full">
           {guardando ? "Guardando…" : "Guardar"}
         </Button>
+      </div>
+      <div className="flex flex-col gap-3">
 
         {/* El estado se dice, no se insinúa: un guardado que falla en silencio
             es peor que no guardar. */}

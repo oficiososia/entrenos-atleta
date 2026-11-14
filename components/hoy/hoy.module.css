@@ -123,6 +123,14 @@
   color: var(--cielo-tx);
 }
 
+/* El chat con tu entrenador y la campana, juntos a la derecha (plan de
+ * intuitividad, P2): el borde del icono de la derecha se alinea con la página. */
+.botonesCabecera {
+  display: inline-flex;
+  align-items: center;
+  margin-right: -10px;
+}
+
 .campana {
   position: relative;
   display: inline-flex;
@@ -130,7 +138,6 @@
   justify-content: center;
   width: var(--touch);
   height: var(--touch);
-  margin-right: -10px;
   border: none;
   border-radius: 999px;
   background: transparent;
@@ -1550,7 +1557,8 @@
   }
 
   .cabeceraSaludo {
-    padding-right: 56px;
+    /* Dos iconos de 44 arriba a la derecha (el chat y la campana). */
+    padding-right: 100px;
   }
 
   .col {

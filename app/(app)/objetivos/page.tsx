@@ -48,7 +48,14 @@ function formatDateLong(iso: string): string {
  * Cuál va en el hero lo decide `carreraDelHero` (la A más cercana; si no hay,
  * la que viene) y no sale repetida en la lista.
  */
-export default async function ObjetivosPage() {
+export default async function ObjetivosPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ nuevo?: string }>;
+}) {
+  // `?nuevo=1` (el «Añadir» de Hoy y la fila de Ajustes sin carrera): el alta
+  // llega ya abierta, sin el toque de «Añadir objetivo» (plan de intuitividad, P4).
+  const abrirAlta = (await searchParams).nuevo === "1";
   const athlete = await requireAthlete();
   const supabase = await createClient();
   const today = todayIso();
@@ -108,7 +115,7 @@ export default async function ObjetivosPage() {
                   Ninguna carrera apuntada
                 </h2>
                 <p className={s.vacioTexto}>Apunta la que preparas y tu entrenador ordenará el plan hacia ella.</p>
-                <NuevoObjetivo dentroDelVacio />
+                <NuevoObjetivo dentroDelVacio abiertoAlEntrar={abrirAlta} />
               </section>
             )}
 
@@ -122,7 +129,7 @@ export default async function ObjetivosPage() {
                 </section>
               )}
               <div className={s.columna}>
-                {delHero || lecturaFallida ? <NuevoObjetivo /> : null}
+                {delHero || lecturaFallida ? <NuevoObjetivo abiertoAlEntrar={abrirAlta} /> : null}
                 {past.length > 0 && (
                   <section className={s.columna} aria-labelledby="objetivos-pasadas">
                     <h2 id="objetivos-pasadas" className="rotulo mb-1">
