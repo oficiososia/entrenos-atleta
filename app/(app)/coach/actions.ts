@@ -1,7 +1,12 @@
 "use server";
 
 import { requireAthlete } from "@/lib/auth";
-import { postMessage, markChannelRead } from "@/lib/athlete/messages";
+import {
+  fetchChannelMessages,
+  markChannelRead,
+  postMessage,
+  type FetchMessagesResult,
+} from "@/lib/athlete/messages";
 import { esquemaAdjunto, type AdjuntoSubido } from "@/lib/athlete/chat-adjuntos";
 
 /**
@@ -97,4 +102,25 @@ export async function markCoachMessagesRead(): Promise<CoachMessageActionResult>
     return { ok: false, error: result.error };
   }
   return { ok: true };
+}
+
+/**
+ * «Ver mensajes anteriores»: la página del hilo de justo antes del mensaje más
+ * antiguo que ya se ve (cursor `created_at` + `id`). Solo lectura; la RLS sigue
+ * mandando y el atleta sale de la sesión, no del cliente.
+ */
+export async function cargarMensajesAnteriores(cursor: {
+  created_at: string;
+  id: string;
+}): Promise<FetchMessagesResult> {
+  const athlete = await requireAthlete();
+  if (
+    typeof cursor?.created_at !== "string" ||
+    Number.isNaN(Date.parse(cursor.created_at)) ||
+    typeof cursor?.id !== "string" ||
+    !/^[0-9a-f-]{36}$/i.test(cursor.id)
+  ) {
+    return { ok: false, error: "Cursor no válido." };
+  }
+  return fetchChannelMessages(athlete.id, { created_at: cursor.created_at, id: cursor.id });
 }

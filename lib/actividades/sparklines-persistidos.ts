@@ -45,11 +45,16 @@ function aMiniatura(f: FilaMiniatura): ActivitySparkline | null {
  * streams) y se guardan. Una actividad sin streams utilizables no tiene
  * miniatura (y se reintenta la próxima vez: puede que sus streams lleguen
  * después).
+ *
+ * `diferir` (la página pasa `after` de next/server, 14-nov-2026): el guardado
+ * de las nuevas va DESPUÉS de responder, no mientras se pinta. Sin él, se
+ * espera aquí (pruebas).
  */
 export async function miniaturasDeActividades(
   supabase: SupabaseClient,
   athleteId: string,
   actividades: readonly Actividad[],
+  diferir?: (tarea: () => Promise<unknown>) => void,
 ): Promise<Map<string, ActivitySparkline> | null> {
   const ids = actividades.flatMap((a) => (a.intervals_id ? [a.intervals_id] : []));
   const miniaturas = new Map<string, ActivitySparkline>();
@@ -98,13 +103,22 @@ export async function miniaturasDeActividades(
         rpc?: (fn: string, args: Record<string, unknown>) => PromiseLike<{ error: { message?: string } | null }>;
       };
       // De 60 en 60 (el tope de la función). Un fallo al guardar no estropea la pantalla: se recalcula la próxima vez.
-      for (let i = 0; i < nuevas.length && typeof rpc.rpc === "function"; i += 60) {
-        const { error } = await rpc.rpc("fn_sparklines_guardar", { p_athlete_id: athleteId, p_items: nuevas.slice(i, i + 60) });
-        if (error) {
-          console.warn("[sparklines-persistidos] guardar:", error.message);
-          break;
+      const guardar = async () => {
+        for (let i = 0; i < nuevas.length && typeof rpc.rpc === "function"; i += 60) {
+          try {
+            const { error } = await rpc.rpc("fn_sparklines_guardar", { p_athlete_id: athleteId, p_items: nuevas.slice(i, i + 60) });
+            if (error) {
+              console.warn("[sparklines-persistidos] guardar:", error.message);
+              break;
+            }
+          } catch (e) {
+            console.warn("[sparklines-persistidos] guardar:", e instanceof Error ? e.message : e);
+            break;
+          }
         }
-      }
+      };
+      if (diferir) diferir(guardar);
+      else await guardar();
     }
     return miniaturas;
   } catch (e) {

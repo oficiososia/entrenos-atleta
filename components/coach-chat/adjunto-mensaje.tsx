@@ -29,11 +29,17 @@ import styles from "./coach-chat.module.css";
  * La URL firmada de una ruta. `cargando` hasta que responde; `url: null` si
  * falló. `reintentar` la vuelve a pedir (B-13: un fallo tiene salida).
  */
-function useUrlFirmada(path: string) {
+function useUrlFirmada(path: string, inicial: string | null | undefined) {
   const [intento, setIntento] = React.useState(0);
-  const [res, setRes] = React.useState<{ clave: string; url: string | null } | null>(null);
+  // La firmada en el servidor (`attachment_url`) vale para el primer intento:
+  // la foto sale en el HTML, sin esperar a hidratar ni a otra petición.
+  const [res, setRes] = React.useState<{ clave: string; url: string | null } | null>(() =>
+    inicial ? { clave: `0:${path}`, url: inicial } : null,
+  );
   const clave = `${intento}:${path}`;
+  const yaFirmada = res?.clave === clave && !!res.url;
   React.useEffect(() => {
+    if (yaFirmada) return;
     let vigente = true;
     void urlFirmadaDe(path).then((url) => {
       if (vigente) setRes({ clave, url });
@@ -41,7 +47,7 @@ function useUrlFirmada(path: string) {
     return () => {
       vigente = false;
     };
-  }, [path, clave]);
+  }, [path, clave, yaFirmada]);
   const lista = res?.clave === clave;
   const reintentar = React.useCallback(() => setIntento((i) => i + 1), []);
   return { cargando: !lista, url: lista ? res.url : null, reintentar };
@@ -53,24 +59,24 @@ export function AdjuntoMensaje({
 }: {
   mensaje: Pick<
     ChannelMessage,
-    "attachment_path" | "attachment_kind" | "attachment_duration_s"
+    "attachment_path" | "attachment_kind" | "attachment_duration_s" | "attachment_url"
   >;
   /** «Tú» / «Tu entrenador»: para el texto alternativo. */
   autor: string;
 }) {
   const path = mensaje.attachment_path;
   if (!path) return null;
-  if (mensaje.attachment_kind === "image") return <Foto path={path} autor={autor} />;
+  if (mensaje.attachment_kind === "image") return <Foto path={path} inicial={mensaje.attachment_url} autor={autor} />;
   if (mensaje.attachment_kind === "audio") {
-    return <ReproductorAudio path={path} duracion={mensaje.attachment_duration_s} />;
+    return <ReproductorAudio path={path} inicial={mensaje.attachment_url} duracion={mensaje.attachment_duration_s} />;
   }
   return null;
 }
 
 /* ── Foto ─────────────────────────────────────────────────────────────────── */
 
-function Foto({ path, autor }: { path: string; autor: string }) {
-  const { cargando, url, reintentar } = useUrlFirmada(path);
+function Foto({ path, inicial, autor }: { path: string; inicial?: string | null; autor: string }) {
+  const { cargando, url, reintentar } = useUrlFirmada(path, inicial);
   const visor = React.useRef<HTMLDialogElement>(null);
   const [fallo, setFallo] = React.useState(false);
 
@@ -138,8 +144,16 @@ function Foto({ path, autor }: { path: string; autor: string }) {
 /** El que suena ahora: al dar play a otro, éste se pausa. */
 let sonando: HTMLAudioElement | null = null;
 
-function ReproductorAudio({ path, duracion }: { path: string; duracion: number | null }) {
-  const { cargando, url, reintentar } = useUrlFirmada(path);
+function ReproductorAudio({
+  path,
+  inicial,
+  duracion,
+}: {
+  path: string;
+  inicial?: string | null;
+  duracion: number | null;
+}) {
+  const { cargando, url, reintentar } = useUrlFirmada(path, inicial);
   const audioRef = React.useRef<HTMLAudioElement>(null);
   const [reproduciendo, setReproduciendo] = React.useState(false);
   const [tiempo, setTiempo] = React.useState(0);

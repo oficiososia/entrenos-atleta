@@ -12,11 +12,19 @@
  *
  *   1. Se pide el estado (UN viaje, ~4 ms): la clave de ahora y lo guardado.
  *   2. Si la clave coincide, se devuelve lo guardado. Fin: sin streams.
- *   3. Si no, se RESERVA el recálculo (`fn_picos_reservar`, atómica, caduca a
- *      los 45 s). Quien la consigue calcula (la lectura pesada de siempre) y
- *      guarda (`fn_picos_guardar`). Quien no, sirve lo guardado aunque esté
- *      un poco viejo, o —si aún no hay nada— espera unos segundos a que el
- *      otro termine y, si no llega, calcula sin guardar.
+ *   3. Si no, y nadie lo está calculando (`calculando`), se calcula (la
+ *      lectura pesada de siempre) y se GUARDA (`fn_picos_guardar`) DESPUÉS de
+ *      responder (`diferir`: en la página, `after` de next/server). Si otro lo
+ *      está calculando, se sirve lo guardado aunque esté un poco viejo, o —si
+ *      aún no hay nada— se esperan unos segundos a que el otro termine y, si no
+ *      llega, se calcula sin guardar.
+ *
+ * NINGUNA ESCRITURA MIENTRAS SE PINTA (14-nov-2026): antes se RESERVABA el
+ * recálculo (`fn_picos_reservar`, un UPDATE) y se guardaba dentro del render.
+ * Sin la reserva, dos visitas del MISMO atleta en el mismo segundo con la
+ * clave caducada calcularían las dos (una vez al día como mucho, y la pantalla
+ * que lo pide, Analítica, ya deduplica dentro de la petición con React.cache);
+ * a cambio, pintar solo lee. `fn_picos_reservar` queda en la base sin uso.
  *
  * Sin la migración aplicada (la función no existe) o ante cualquier fallo de
  * esta capa, se calcula como antes: este módulo nunca hace peor la pantalla.
@@ -49,6 +57,11 @@ export interface OpcionesDePicos<T> {
   intentosDeEspera?: number;
   /** Pausa entre intentos (por defecto 1500 ms). */
   pausaMs?: number;
+  /**
+   * Cómo lanzar el GUARDADO para que no vaya dentro del render: la página pasa
+   * `after` (next/server). Sin él, se espera aquí (pruebas, scripts).
+   */
+  diferir?: (tarea: () => Promise<unknown>) => void;
 }
 
 const dormir = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
@@ -120,22 +133,18 @@ export async function picosPersistidos<T>(
 
   const guardadoViejo = o.esValido(estado.payload) ? estado.payload : null;
 
-  const reservada = await llamar<boolean>(cli, "fn_picos_reservar", { p_athlete_id: athleteId });
-  if (reservada === true) {
-    let calculado: T | null = null;
-    try {
-      calculado = await o.calcular();
-    } finally {
-      // Suelta la reserva si no hay nada que guardar (fallo o excepción).
-      if (calculado == null) await llamar(cli, "fn_picos_guardar", { p_athlete_id: athleteId, p_clave: estado.clave, p_payload: null });
-    }
+  if (!estado.calculando) {
+    const calculado = await o.calcular();
     if (calculado != null) {
-      await llamar(cli, "fn_picos_guardar", { p_athlete_id: athleteId, p_clave: estado.clave, p_payload: calculado });
+      const guardar = () =>
+        llamar(cli, "fn_picos_guardar", { p_athlete_id: athleteId, p_clave: estado.clave, p_payload: calculado });
+      if (o.diferir) o.diferir(guardar);
+      else await guardar();
     }
     return calculado;
   }
 
-  // Otro lo está calculando (o no se pudo reservar). Lo guardado, aunque viejo, vale hoy.
+  // Otro lo está calculando. Lo guardado, aunque viejo, vale hoy.
   if (guardadoViejo) return guardadoViejo;
 
   // Aún no hay nada: esperar a que el otro termine.

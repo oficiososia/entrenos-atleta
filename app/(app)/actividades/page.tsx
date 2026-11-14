@@ -13,19 +13,11 @@ import { TraerAhora } from "@/components/actividades/traer-ahora";
 import { TirarParaRecargar } from "@/components/ui/tirar-para-recargar";
 import { deriveIntervalsIcuStatus } from "@/lib/intervals-icu/status";
 import { WeeklySummary } from "@/components/actividades/weekly-summary";
-import { PmcYPrevision } from "@/components/actividades/pmc-y-prevision";
-import type { PmcConPrevision } from "@/lib/actividades/metrics-sql";
-import { leerPeriodosDeMiLesion } from "@/lib/lesiones/mi-lesion-queries";
 import { createClient } from "@/lib/supabase/server";
-import type { PeriodoDeLesion } from "@/lib/lesiones/para-el-atleta";
-import {
-  getActivitiesForAthlete,
-  getPmcForecastForAthlete,
-} from "@/lib/actividades/cached-queries";
+import { getActivitiesForAthlete } from "@/lib/actividades/cached-queries";
 import { Pantalla } from "@/components/layout/transiciones";
 import { EntradaEscalonada } from "@/components/layout/entrada-escalonada";
 import { Cielo } from "@/components/layout/cielo";
-import { AyudaDeTermino } from "@/components/ayuda/ayuda-de-termino";
 import { casillaClassName } from "@/components/ui/casilla";
 import { DesplazableHorizontal } from "@/components/ui/desplazable-horizontal";
 import { todayIso } from "@/lib/athlete/agenda";
@@ -96,7 +88,7 @@ function countByFilter(
 /**
  * LO HECHO por el atleta, de cualquier fuente (intervals.icu, la viva, y el
  * histórico de TrainingPeaks, ya fundidas por `lib/actividades/leer.ts`): el
- * resumen de la semana, la PMC con su previsión y la lista por días.
+ * resumen de la semana y la lista por días (la PMC, desde el 14-nov, en Analítica).
  *
  * Las actividades llegan desde el reloj por intervals.icu (`/integraciones`);
  * esta pantalla no conecta nada, solo enseña lo que hay.
@@ -130,23 +122,9 @@ export default async function ActividadesPage({
         .then((r) => r.count ?? 0)
         .catch(() => 0)
     : Promise.resolve(0);
-  const [activities, pmc, lesiones] =
-    athlete
-      ? await Promise.all([
-          getActivitiesForAthlete(athlete.id),
-          // 90 días A LA VISTA. El histórico arranca siempre
-          // `PMC_ARRANQUE_DIAS` atrás (dentro de `getAthletePmcForecast`): el
-          // CTL de hoy es el mismo que el de la pantalla Hoy y el de su
-          // entrenador.
-          getPmcForecastForAthlete(athlete.id, 90, 60),
-          // Los tramos de su lesión: una banda sobre la PMC.
-          createClient().then((supabase) => leerPeriodosDeMiLesion(supabase, new Date().toISOString().slice(0, 10))),
-        ])
-      : [
-          [] as ActivityForCard[],
-          { estado: "sin_ancla", historical: [], forecast: [] } satisfies PmcConPrevision,
-          [] as PeriodoDeLesion[],
-        ];
+  // La carga (la PMC) ya no vive aquí: es la primera tarjeta de Analítica
+  // desde el 14-nov (plan de intuitividad, P3). Aquí, solo la lista.
+  const activities: ActivityForCard[] = athlete ? await getActivitiesForAthlete(athlete.id) : [];
 
   const marcadasComoHechas = await marcadasComoHechasP;
 
@@ -155,9 +133,6 @@ export default async function ActividadesPage({
   const grouped = groupByDay(filteredActivities);
   const sportCounts = countByFilter(activities);
   const activeFilterMeta = SPORT_FILTERS.find((f) => f.key === sportFilter);
-  // La carga solo se enseña si hay algo que dibujar, o si NO se pudo leer (eso
-  // se dice). Sin carga, ni título ni caja con «Sin datos» dentro.
-  const hayCarga = pmc.estado === "error" || pmc.historical.length > 0;
   // Sin intervals.icu no hay de dónde traer: el vacío de abajo ya lleva a
   // Integraciones.
   const conIcu = deriveIntervalsIcuStatus(athlete?.intervals_icu_athlete_id).configured;
@@ -194,20 +169,6 @@ export default async function ActividadesPage({
             </header>
 
             <WeeklySummary activities={activities} marcadasComoHechas={marcadasComoHechas} />
-
-            {hayCarga && (
-              <section className="vidrio relleno-tarjeta">
-                {/* El margen del rótulo pasa a la fila: dentro, descentraba el «?» 6 px (B-17). */}
-                <div className="mb-3 flex items-center gap-1">
-                  <h2 className="rotulo mb-0">Carga</h2>
-                  {/* Las siglas de la gráfica, en llano (glosario). */}
-                  <AyudaDeTermino termino="forma" />
-                </div>
-                {/* Con su estado: una previsión que no se pudo leer se dice
-                    («Previsión no disponible»), no se dibuja vacía. */}
-                <PmcYPrevision pmc={pmc} lesiones={lesiones} />
-              </section>
-            )}
 
             <section>
               <h2 className="rotulo">Actividades recientes</h2>

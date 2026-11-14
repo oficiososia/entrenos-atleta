@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { Cielo } from "@/components/layout/cielo";
 import { EntradaEscalonada } from "@/components/layout/entrada-escalonada";
 import { Page } from "@/components/layout/layouts";
-import { Pantalla } from "@/components/layout/transiciones";
+import { Pantalla, Revelado } from "@/components/layout/transiciones";
 import { LecturaFallida } from "@/components/ui/lectura-fallida";
 import {
   AjustesDelGrupo,
@@ -33,7 +33,12 @@ import {
   leerVitrina,
 } from "@/lib/grupo-social/lecturas";
 import { mesesAMostrar } from "@/lib/grupo-social/metas-mes";
-import { leerHistorialDeMetas, leerMetasMes } from "@/lib/grupo-social/metas-mes-lecturas";
+import {
+  leerHistorialDeMetas,
+  leerMetasMes,
+  type LecturaDeHistorial,
+  type LecturaDeMetas,
+} from "@/lib/grupo-social/metas-mes-lecturas";
 import { comparteAlgo, hayQuePedirConsentimiento, type Lectura } from "@/lib/grupo-social/pantalla";
 import { hoyEnMadrid } from "@/lib/grupo-social/semana";
 
@@ -97,19 +102,27 @@ export default async function GrupoPage({
   const meses = mesesAMostrar(hoy);
   // Las metas del mes alimentan también la vitrina («Meta del mes» en camino y próxima).
   const metasMesP = leerMetasMes(supabase);
-  const [anuncios, meta, metasMes, metasCerrado, rankings, feed, vitrina, historialMetas] = await Promise.all([
-    leerAnunciosFijados(supabase, null),
+  // Las fotos de los anuncios se firman en cuanto llegan los anuncios, no al
+  // final de todo; y la vitrina lanza sus RPC ya y solo ESPERA a las metas para
+  // juntarlas (14-nov-2026: antes iban en serie detrás de `grupo_metas_mes`).
+  const anunciosP = leerAnunciosFijados(supabase, null);
+  const fotosDeAnunciosP = anunciosP.then((an) =>
+    an.estado === "ok" ? firmarFotos(supabase, an.datos.map((x) => x.adjuntoPath ?? "").filter(Boolean)) : {},
+  );
+  // Lo que más tarda (`grupo_metas_mes` y su historial, 0,3-1 s; y la vitrina,
+  // que junta las metas) va en STREAMING, cada uno en su <Revelado>: el resto
+  // de la pantalla pinta sin esperarlo. Todas las lecturas salen ya, a la vez
+  // (14-nov-2026: antes la vitrina y la firma de las fotos iban en serie).
+  const metasCerradoP = meses.cerrado ? leerMetasMes(supabase, meses.cerrado) : Promise.resolve(null);
+  const historialMetasP = leerHistorialDeMetas(supabase);
+  const vitrinaP = leerVitrina(supabase, a.athlete_id, hoy, metasMesP.then((m) => (m.estado === "ok" ? m.datos : [])));
+  const [anuncios, fotosDeAnuncios, meta, rankings, feed] = await Promise.all([
+    anunciosP,
+    fotosDeAnunciosP,
     leerMeta(supabase),
-    metasMesP,
-    meses.cerrado ? leerMetasMes(supabase, meses.cerrado) : Promise.resolve(null),
     veRankings ? leerRankings(supabase) : Promise.resolve<Lectura<never>>({ estado: a.es_menor ? "menor" : "reciprocidad" }),
     veFeed ? leerFeed(supabase, null) : Promise.resolve<Lectura<never>>({ estado: a.es_menor ? "menor" : "reciprocidad" }),
-    metasMesP.then((m) => leerVitrina(supabase, a.athlete_id, hoy, m.estado === "ok" ? m.datos : [])),
-    leerHistorialDeMetas(supabase),
   ]);
-
-  const fotosDeAnuncios =
-    anuncios.estado === "ok" ? await firmarFotos(supabase, anuncios.datos.map((x) => x.adjuntoPath ?? "").filter(Boolean)) : {};
 
   return (
     <AjustesDelGrupo
@@ -158,16 +171,14 @@ export default async function GrupoPage({
                   <LecturaFallida titulo="No se pudo cargar la meta del grupo" />
                 )}
 
-                {metasMes.estado === "ok" ? (
-                  <MetasDelMes
-                    actual={metasMes.datos}
-                    cerrado={metasCerrado?.estado === "ok" ? metasCerrado.datos : null}
-                    historial={historialMetas.estado === "ok" ? historialMetas.datos : []}
+                <Revelado fallback={<div className="vidrio esqueleto h-32" aria-hidden="true" />}>
+                  <MetasDelMesDiferidas
+                    metasMes={metasMesP}
+                    metasCerrado={metasCerradoP}
+                    historial={historialMetasP}
                     hoy={hoy}
                   />
-                ) : metasMes.estado === "fallo" ? (
-                  <LecturaFallida titulo="No se pudieron cargar las metas del mes" />
-                ) : null}
+                </Revelado>
 
                 {rankings.estado === "ok" ? (
                   <Rankings filas={rankings.datos} />
@@ -200,11 +211,9 @@ export default async function GrupoPage({
                   </BloqueDelFeed>
                 )}
 
-                {vitrina.estado === "ok" ? (
-                  <Vitrina vitrina={vitrina.datos} seriesFallo={vitrina.datos.seriesFallo} />
-                ) : (
-                  <LecturaFallida titulo="No se pudieron cargar tus insignias" />
-                )}
+                <Revelado fallback={<div className="vidrio esqueleto h-64" aria-hidden="true" />}>
+                  <VitrinaDiferida vitrina={vitrinaP} />
+                </Revelado>
               </EntradaEscalonada>
             </Page>
           </Pantalla>
@@ -212,4 +221,36 @@ export default async function GrupoPage({
       </HojasDelGrupo>
     </AjustesDelGrupo>
   );
+}
+
+/** Las metas del mes, cuando llegan (en streaming: `grupo_metas_mes` es la RPC más lenta de /grupo). */
+async function MetasDelMesDiferidas({
+  metasMes,
+  metasCerrado,
+  historial,
+  hoy,
+}: {
+  metasMes: Promise<LecturaDeMetas>;
+  metasCerrado: Promise<LecturaDeMetas | null>;
+  historial: Promise<LecturaDeHistorial>;
+  hoy: string;
+}) {
+  const [actual, cerrado, hist] = await Promise.all([metasMes, metasCerrado, historial]);
+  if (actual.estado === "fallo") return <LecturaFallida titulo="No se pudieron cargar las metas del mes" />;
+  if (actual.estado !== "ok") return null;
+  return (
+    <MetasDelMes
+      actual={actual.datos}
+      cerrado={cerrado?.estado === "ok" ? cerrado.datos : null}
+      historial={hist.estado === "ok" ? hist.datos : []}
+      hoy={hoy}
+    />
+  );
+}
+
+/** Mis insignias, cuando llegan (juntan las metas del mes: van detrás de ellas). */
+async function VitrinaDiferida({ vitrina }: { vitrina: ReturnType<typeof leerVitrina> }) {
+  const v = await vitrina;
+  if (v.estado !== "ok") return <LecturaFallida titulo="No se pudieron cargar tus insignias" />;
+  return <Vitrina vitrina={v.datos} seriesFallo={v.datos.seriesFallo} />;
 }

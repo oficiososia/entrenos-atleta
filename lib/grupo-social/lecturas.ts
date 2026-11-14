@@ -173,12 +173,18 @@ export async function leerVitrina(
   supabase: Supa,
   athleteId: string,
   hoy: string,
-  /** Las metas del mes en curso (`leerMetasMes`): «Meta del mes» y «Récord del grupo» en camino y próximas. */
-  metas: readonly FilaMetaMes[] = [],
+  /**
+   * Las metas del mes en curso (`leerMetasMes`): «Meta del mes» y «Récord del
+   * grupo» en camino y próximas. Puede llegar como PROMESA: así las dos RPC de
+   * las insignias salen ya, a la vez que la de las metas, y no detrás de ella
+   * (en /grupo, `grupo_metas_mes` es la más lenta: 14-nov-2026).
+   */
+  metas: readonly FilaMetaMes[] | PromiseLike<readonly FilaMetaMes[]> = [],
 ): Promise<Lectura<Vitrina & { seriesFallo: boolean }>> {
-  const [ins, est] = await Promise.all([
+  const [ins, est, metasDelMes] = await Promise.all([
     supabase.rpc(RPC_GRUPO.insigniasDe, { p_athlete_id: athleteId }),
     supabase.rpc(RPC_GRUPO.misEstadisticasParaInsignias),
+    metas,
   ]);
   if (ins.error) {
     console.error("[grupo] grupo_insignias_de", ins.error.message);
@@ -190,5 +196,5 @@ export async function leerVitrina(
       !!x && typeof x.clave === "string" && typeof x.ganada_en === "string" && (x.athlete_id == null || x.athlete_id === athleteId),
   );
   const entrada = est.error ? null : entradaDeEstadisticas(Array.isArray(est.data) ? est.data : [], athleteId);
-  return { estado: "ok", datos: { ...vitrinaDe(otorgadas, entrada, hoy, undefined, metas), seriesFallo: !!est.error } };
+  return { estado: "ok", datos: { ...vitrinaDe(otorgadas, entrada, hoy, undefined, metasDelMes), seriesFallo: !!est.error } };
 }

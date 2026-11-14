@@ -253,6 +253,8 @@ export async function saveAthletePhysiology(
 
   revalidatePath("/zonas");
   revalidatePath("/actividades");
+  // La carga (la PMC) vive en Analítica desde el 14-nov.
+  revalidatePath("/analitica");
   revalidatePath("/");
 
   if (fallo) {

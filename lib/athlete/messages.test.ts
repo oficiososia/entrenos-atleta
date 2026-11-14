@@ -44,6 +44,8 @@ vi.mock("@/lib/supabase/server", () => ({
 
 import {
   fetchChannelMessages,
+  filtroAntesDe,
+  paginaDelHilo,
   postMessage,
   markChannelRead,
 } from "./messages";
@@ -136,5 +138,26 @@ describe("markChannelRead", () => {
     if (!result.ok) {
       expect(result.error).toMatch(/athleteId/i);
     }
+  });
+});
+
+describe("paginaDelHilo (la página del hilo, 14-nov-2026)", () => {
+  it("de las filas en orden descendente saca las N más recientes en orden ascendente", () => {
+    expect(paginaDelHilo([5, 4, 3, 2, 1], 3)).toEqual({ filas: [3, 4, 5], hayAnteriores: true });
+  });
+  it("sin la fila de más, no hay anteriores", () => {
+    expect(paginaDelHilo([2, 1], 3)).toEqual({ filas: [1, 2], hayAnteriores: false });
+    expect(paginaDelHilo([3, 2, 1], 3)).toEqual({ filas: [1, 2, 3], hayAnteriores: false });
+    expect(paginaDelHilo([], 3)).toEqual({ filas: [], hayAnteriores: false });
+  });
+});
+
+describe("filtroAntesDe", () => {
+  it("antes por fecha, o en la misma fecha con menor id (sin saltar ni repetir empates)", () => {
+    expect(
+      filtroAntesDe({ created_at: "2026-11-14T10:00:00.123+00:00", id: "0b6c1f0e-0000-4000-8000-000000000001" }),
+    ).toBe(
+      'created_at.lt."2026-11-14T10:00:00.123+00:00",and(created_at.eq."2026-11-14T10:00:00.123+00:00",id.lt.0b6c1f0e-0000-4000-8000-000000000001)',
+    );
   });
 });

@@ -93,8 +93,11 @@ export function ChannelThread({ messages, viewerRole }: ChannelThreadProps) {
   }, [messages]);
 
   const endRef = React.useRef<HTMLLIElement>(null);
-  // Cuántos había al abrir: los que lleguen después entran con fundido.
-  const [vistosAlAbrir] = React.useState(items.length);
+  // El más reciente al abrir: los que lleguen DESPUÉS entran con fundido. Por
+  // fecha y no por posición: «Ver mensajes anteriores» mete filas por arriba y
+  // con un índice el historial de abajo se tomaría por nuevo.
+  const [ultimoAlAbrir] = React.useState(() => items.at(-1)?.message.created_at ?? "");
+  const ultimoId = items.at(-1)?.message.id ?? null;
 
   // Al abrir, el historial ya está abajo del todo (sin animar); al llegar uno
   // nuevo, el desplazamiento es suave, salvo con reduced-motion (instantáneo:
@@ -102,9 +105,10 @@ export function ChannelThread({ messages, viewerRole }: ChannelThreadProps) {
   // de `globals.css`, hay que pedirlo así).
   const yaAbierto = React.useRef(false);
 
-  // Scroll al fondo cuando entra un mensaje nuevo.
-  // Se usa `items.length`, no el array — reordenar sin añadir no debe
-  // saltar la vista mientras el atleta lee algo de más arriba.
+  // Scroll al fondo cuando entra un mensaje nuevo (cambia el ÚLTIMO).
+  // Se usa su id, no el array ni la longitud: reordenar sin añadir, o cargar
+  // los anteriores por arriba, no debe saltar la vista mientras el atleta lee
+  // algo de más arriba.
   // OJO: no hay lógica de «no bajar si está leyendo arriba»: un mensaje nuevo
   // siempre baja hasta el final, como antes de la fase 5.
   React.useEffect(() => {
@@ -112,7 +116,7 @@ export function ChannelThread({ messages, viewerRole }: ChannelThreadProps) {
       yaAbierto.current && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     yaAbierto.current = true;
     endRef.current?.scrollIntoView({ block: "end", behavior: suave ? "smooth" : "auto" });
-  }, [items.length]);
+  }, [ultimoId]);
 
   if (items.length === 0) {
     return (
@@ -145,7 +149,7 @@ export function ChannelThread({ messages, viewerRole }: ChannelThreadProps) {
           new Date(m.created_at).getTime() - new Date(previo.created_at).getTime() < 10 * 60_000;
         // Los que llegan con la conversación ya abierta entran desde abajo con
         // fundido (`.rowNuevo`); el historial que ya estaba, quieto.
-        const nuevo = i >= vistosAlAbrir;
+        const nuevo = ultimoAlAbrir !== "" && m.created_at > ultimoAlAbrir;
 
         return (
           <React.Fragment key={m.id}>

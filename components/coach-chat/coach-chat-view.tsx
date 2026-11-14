@@ -30,12 +30,15 @@ import { AvisosDelChat } from "@/components/coach-chat/avisos-del-chat";
 import { Cielo } from "@/components/layout/cielo";
 import { EntradaEscalonada } from "@/components/layout/entrada-escalonada";
 import { useCoachChannelRealtime } from "@/components/coach-chat/use-coach-channel-realtime";
+import { cargarMensajesAnteriores } from "@/app/(app)/coach/actions";
 
 import styles from "./coach-chat.module.css";
 
 interface CoachChatViewProps {
-  /** Historial inicial cargado en el servidor. */
+  /** Historial inicial cargado en el servidor (la última página del hilo). */
   initialMessages: ChannelMessage[];
+  /** Hay mensajes más antiguos que el primero de `initialMessages`. */
+  hayAnteriores?: boolean;
   /** Nombre del entrenador para la cabecera. */
   coachDisplayName: string;
   /** Iniciales del entrenador para el avatar (máx. 2 caracteres). */
@@ -72,6 +75,7 @@ function upsertMessage(
 
 export function CoachChatView({
   initialMessages,
+  hayAnteriores: hayAnterioresInicial = false,
   coachDisplayName,
   coachInitials,
   athleteId,
@@ -100,10 +104,52 @@ export function CoachChatView({
    * acumulando Realtime no se tocan.
    */
   const [historialPrevio, setHistorialPrevio] = React.useState(initialMessages);
+  const [hayAnteriores, setHayAnteriores] = React.useState(hayAnterioresInicial);
   if (historialPrevio !== initialMessages) {
     setHistorialPrevio(initialMessages);
     setMessages(initialMessages);
+    setHayAnteriores(hayAnterioresInicial);
   }
+
+  /*
+   * «Ver mensajes anteriores»: la pantalla abre con la última página del hilo
+   * (`MENSAJES_POR_PAGINA`, `lib/athlete/messages.ts`) y esto trae la de antes
+   * del más antiguo que se ve. Al meterlos por arriba se conserva lo que el
+   * atleta tenía delante: se guarda la distancia al final del scroll y se
+   * repone en cuanto React pinta las filas nuevas.
+   */
+  const deslizaRef = React.useRef<HTMLDivElement>(null);
+  const distanciaAlFinal = React.useRef<number | null>(null);
+  const [cargandoAnteriores, setCargandoAnteriores] = React.useState(false);
+  const [falloAnteriores, setFalloAnteriores] = React.useState(false);
+
+  async function verAnteriores() {
+    const primero = messages[0];
+    if (!primero || cargandoAnteriores) return;
+    setCargandoAnteriores(true);
+    setFalloAnteriores(false);
+    const r = await cargarMensajesAnteriores({ created_at: primero.created_at, id: primero.id });
+    setCargandoAnteriores(false);
+    if (!r.ok) {
+      setFalloAnteriores(true);
+      return;
+    }
+    const el = deslizaRef.current;
+    distanciaAlFinal.current = el ? el.scrollHeight - el.scrollTop : null;
+    setHayAnteriores(r.hayAnteriores);
+    setMessages((prev) => {
+      const ya = new Set(prev.map((m) => m.id));
+      return [...r.messages.filter((m) => !ya.has(m.id)), ...prev];
+    });
+  }
+
+  React.useLayoutEffect(() => {
+    const el = deslizaRef.current;
+    if (el && distanciaAlFinal.current != null) {
+      el.scrollTop = el.scrollHeight - distanciaAlFinal.current;
+      distanciaAlFinal.current = null;
+    }
+  }, [messages]);
 
   const handleMessage = React.useCallback((message: ChannelMessage) => {
     // Solo mensajes del canal de ESTE atleta.
@@ -158,7 +204,24 @@ export function CoachChatView({
           mensajes pasen por debajo de su vidrio, y FUERA del `role="log"` para
           que lo que cambia en él (un error, el contador de la grabación) no se
           anuncie como si fuera un mensaje. */}
-      <div className={styles.desliza}>
+      <div ref={deslizaRef} className={styles.desliza}>
+        {hayAnteriores ? (
+          <div className={styles.anteriores}>
+            <button
+              type="button"
+              className={`pulsable vidrio-pastilla ${styles.anterioresBoton}`}
+              onClick={() => void verAnteriores()}
+              disabled={cargandoAnteriores}
+              aria-busy={cargandoAnteriores || undefined}
+            >
+              {cargandoAnteriores
+                ? "Cargando…"
+                : falloAnteriores
+                  ? "No se pudieron cargar · Reintentar"
+                  : "Ver mensajes anteriores"}
+            </button>
+          </div>
+        ) : null}
         <div
           role="log"
           aria-label="Canal con tu entrenador"

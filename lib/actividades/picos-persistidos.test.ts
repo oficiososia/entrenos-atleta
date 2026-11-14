@@ -36,13 +36,24 @@ describe("picosPersistidos", () => {
     expect(llamadas.map((l) => l.fn)).toEqual(["fn_picos_estado"]);
   });
 
-  it("clave distinta: reserva, calcula UNA vez y guarda con la clave de antes de calcular", async () => {
+  it("clave distinta: calcula UNA vez y guarda con la clave de antes de calcular, sin reservar", async () => {
     const { cliente, llamadas } = base({ estados: [{ clave: "nueva", guardada: "vieja", payload: { n: 1 }, calculando: false }] });
     const calcular = vi.fn(async () => ({ n: 2 }));
     expect(await picosPersistidos(cliente, "a1", opciones(calcular))).toEqual({ n: 2 });
     expect(calcular).toHaveBeenCalledTimes(1);
-    expect(llamadas.map((l) => l.fn)).toEqual(["fn_picos_estado", "fn_picos_reservar", "fn_picos_guardar"]);
-    expect(llamadas[2]!.args).toEqual({ p_athlete_id: "a1", p_clave: "nueva", p_payload: { n: 2 } });
+    expect(llamadas.map((l) => l.fn)).toEqual(["fn_picos_estado", "fn_picos_guardar"]);
+    expect(llamadas[1]!.args).toEqual({ p_athlete_id: "a1", p_clave: "nueva", p_payload: { n: 2 } });
+  });
+
+  it("con `diferir`, el guardado NO se hace mientras se pinta: se entrega para después", async () => {
+    const { cliente, llamadas } = base({ estados: [{ clave: "nueva", guardada: "vieja", payload: { n: 1 }, calculando: false }] });
+    const tareas: Array<() => Promise<unknown>> = [];
+    const r = await picosPersistidos(cliente, "a1", { ...opciones(async () => ({ n: 2 })), diferir: (t) => tareas.push(t) });
+    expect(r).toEqual({ n: 2 });
+    expect(llamadas.map((l) => l.fn)).toEqual(["fn_picos_estado"]);
+    expect(tareas).toHaveLength(1);
+    await tareas[0]!();
+    expect(llamadas.map((l) => l.fn)).toEqual(["fn_picos_estado", "fn_picos_guardar"]);
   });
 
   it("si otro está calculando y hay algo guardado, sirve lo guardado (no calcula)", async () => {
@@ -74,16 +85,16 @@ describe("picosPersistidos", () => {
     expect(llamadas.some((l) => l.fn === "fn_picos_guardar")).toBe(false);
   });
 
-  it("si el cálculo falla (null) o lanza, suelta la reserva y no guarda nada", async () => {
+  it("si el cálculo falla (null) o lanza, no escribe nada", async () => {
     const a = base({ estados: [{ clave: "k", guardada: null, payload: null, calculando: false }] });
     expect(await picosPersistidos(a.cliente, "a1", opciones(async () => null))).toBeNull();
-    expect(a.llamadas.at(-1)).toEqual({ fn: "fn_picos_guardar", args: { p_athlete_id: "a1", p_clave: "k", p_payload: null } });
+    expect(a.llamadas.map((l) => l.fn)).toEqual(["fn_picos_estado"]);
 
     const b = base({ estados: [{ clave: "k", guardada: null, payload: null, calculando: false }] });
     await expect(
       picosPersistidos(b.cliente, "a1", opciones(async () => { throw new Error("boom"); })),
     ).rejects.toThrow("boom");
-    expect(b.llamadas.at(-1)?.args.p_payload).toBeNull();
+    expect(b.llamadas.map((l) => l.fn)).toEqual(["fn_picos_estado"]);
   });
 
   it("lo guardado con otra forma (versión vieja) se recalcula", async () => {

@@ -7,7 +7,12 @@
  * (bucket, topes, tipos, forma de la ruta) está en `chat-adjuntos.ts`.
  */
 
-import { createClient } from "@/lib/supabase/client";
+/**
+ * El cliente de Supabase del navegador se pide al usarlo (subir, re-firmar),
+ * no al abrir el chat: las fotos y audios del hilo ya llegan firmados del
+ * servidor y su código (~240 kB) no hace falta para pintar.
+ */
+const createClient = () => import("@/lib/supabase/client").then((m) => m.createClient());
 
 import {
   BUCKET_ADJUNTOS,
@@ -86,7 +91,7 @@ export async function subirAdjunto(
   const path = rutaDeAdjunto(athleteId, crypto.randomUUID(), base);
   if (!path) throw new ErrorDeAdjunto("Ese tipo de archivo no se puede enviar.");
 
-  const { error } = await createClient()
+  const { error } = await (await createClient())
     .storage.from(BUCKET_ADJUNTOS)
     .upload(path, blob, { contentType: base, cacheControl: "3600", upsert: false });
   if (error) {
@@ -119,7 +124,7 @@ export function urlFirmadaDe(path: string): Promise<string | null> {
 
   const pedida = (async () => {
     try {
-      const { data, error } = await createClient()
+      const { data, error } = await (await createClient())
         .storage.from(BUCKET_ADJUNTOS)
         .createSignedUrl(path, SEGUNDOS_URL_FIRMADA);
       if (error || !data?.signedUrl) {

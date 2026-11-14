@@ -1,4 +1,4 @@
-// ESPEJO de entrenos-online/lib/auth.ts — adaptado: aquí se resuelve la fila de `athletes` (getCurrentAthlete, requireAthlete) y allí el `profiles` del entrenador; getCurrentUser y requireUser son los mismos. Además, aquí el atleta se resuelve con `getCurrentUserId` (getClaims, sin viaje al servidor de Auth; 14-nov-2026). Un arreglo aquí debe llevarse allí (y al revés).
+// ESPEJO de entrenos-online/lib/auth.ts — adaptado: aquí se resuelve la fila de `athletes` (getCurrentAthlete, requireAthlete) y allí el `profiles` del entrenador; requireUser es el mismo. Aquí el atleta se resuelve con `getCurrentUserId` (getClaims, sin viaje al servidor de Auth; 14-nov-2026) y `getCurrentUser` sigue con getUser(); allí, desde la misma fecha, `getCurrentUser` sale del JWT verificado (getClaims) y `getCurrentUserId` es su id. Un arreglo aquí debe llevarse allí (y al revés).
 import "server-only";
 
 import { cache } from "react";

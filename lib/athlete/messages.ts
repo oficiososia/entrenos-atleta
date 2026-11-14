@@ -1,7 +1,12 @@
 import "server-only";
 
 import { createClient } from "@/lib/supabase/server";
-import { type AdjuntoSubido, type CamposAdjunto } from "@/lib/athlete/chat-adjuntos";
+import {
+  BUCKET_ADJUNTOS,
+  SEGUNDOS_URL_FIRMADA,
+  type AdjuntoSubido,
+  type CamposAdjunto,
+} from "@/lib/athlete/chat-adjuntos";
 
 /**
  * Fila de `coach_athlete_messages` normalizada para el atleta.
@@ -27,11 +32,13 @@ export interface ChannelMessage extends CamposAdjunto {
   created_at: string;
   read_at: string | null;
   broadcast_id: string | null;
+  /**
+   * URL firmada del adjunto, puesta en el SERVIDOR al leer la página
+   * (`conUrlsFirmadas`). No es columna: los mensajes que llegan por Realtime
+   * no la traen y la burbuja la pide en el navegador.
+   */
+  attachment_url?: string | null;
 }
-
-export type FetchMessagesResult =
-  | { ok: true; messages: ChannelMessage[] }
-  | { ok: false; error: string };
 
 export type PostMessageResult =
   | { ok: true; id: string }
@@ -62,15 +69,62 @@ function faltaColumnaDeAdjunto(error: { code?: string; message?: string }): bool
 }
 
 /**
- * Devuelve todos los mensajes del canal del atleta, ordenados por creación.
+ * Cuántos mensajes trae cada página del hilo. La pantalla abre con los últimos
+ * `MENSAJES_POR_PAGINA` y «Ver mensajes anteriores» pide la página de antes
+ * (cursor `created_at` + `id` del más antiguo que ya se ve). Antes se leía el
+ * hilo ENTERO en cada visita (14-nov-2026, informe de carga).
+ */
+export const MENSAJES_POR_PAGINA = 40;
+
+/** El mensaje más antiguo que ya se ve: de ahí hacia atrás va la página siguiente. */
+export interface CursorDelHilo {
+  created_at: string;
+  id: string;
+}
+
+export type FetchMessagesResult =
+  | {
+      ok: true;
+      /** En orden de creación (el más antiguo primero). */
+      messages: ChannelMessage[];
+      /** Quedan mensajes más antiguos que el primero de `messages`. */
+      hayAnteriores: boolean;
+    }
+  | { ok: false; error: string };
+
+/**
+ * De las filas leídas en orden DESCENDENTE (`tamano + 1` como mucho) a la
+ * página que se pinta: las `tamano` más recientes en orden ascendente, y si
+ * había una de más (`hayAnteriores`). Pura.
+ */
+export function paginaDelHilo<T>(filasDesc: readonly T[], tamano: number): { filas: T[]; hayAnteriores: boolean } {
+  const hayAnteriores = filasDesc.length > tamano;
+  return { filas: filasDesc.slice(0, tamano).reverse(), hayAnteriores };
+}
+
+/**
+ * El filtro PostgREST «estrictamente antes del cursor» en el orden
+ * (`created_at` desc, `id` desc): misma fecha y menor id también cuenta, para
+ * que dos mensajes del mismo instante no se salten ni se repitan. Pura.
+ */
+export function filtroAntesDe(cursor: CursorDelHilo): string {
+  const t = `"${cursor.created_at}"`;
+  return `created_at.lt.${t},and(created_at.eq.${t},id.lt.${cursor.id})`;
+}
+
+/**
+ * Una página del canal del atleta: los `MENSAJES_POR_PAGINA` más recientes o,
+ * con `antesDe`, los de justo antes de ese mensaje. Se devuelven en orden de
+ * creación.
  *
  * RLS `cam_athlete_read` (`fn_athlete_is_self`) garantiza que solo llegan
  * filas de este atleta — la query no necesita filtro explícito.
  *
- * Devuelve `{ ok: true, messages }` o `{ ok: false, error }`.
+ * Devuelve `{ ok: true, messages, hayAnteriores }` o `{ ok: false, error }`.
  */
 export async function fetchChannelMessages(
   athleteId: string,
+  antesDe?: CursorDelHilo | null,
 ): Promise<FetchMessagesResult> {
   if (!athleteId) {
     return { ok: false, error: "athleteId requerido" };
@@ -81,13 +135,19 @@ export async function fetchChannelMessages(
   // La RLS del atleta (`cam_athlete_read`) filtra por `fn_athlete_is_self`,
   // que comprueba `athletes.user_id = auth.uid()`. El `eq` explícito en
   // `athlete_id` actúa como estrechamiento de índice (usa `cam_channel_idx`),
-  // no como guarda de seguridad — esa ya la pone la BD.
-  const pedir = (columnas: string) =>
-    supabase
+  // no como guarda de seguridad — esa ya la pone la BD. Se pide UNA fila de
+  // más para saber si quedan anteriores sin otra consulta de recuento.
+  const pedir = (columnas: string) => {
+    let q = supabase
       .from("coach_athlete_messages")
       .select(columnas)
-      .eq("athlete_id", athleteId)
-      .order("created_at", { ascending: true });
+      .eq("athlete_id", athleteId);
+    if (antesDe) q = q.or(filtroAntesDe(antesDe));
+    return q
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
+      .limit(MENSAJES_POR_PAGINA + 1);
+  };
 
   let { data, error } = await pedir(`${COLUMNAS_BASE}, ${COLUMNAS_ADJUNTO}`);
 
@@ -102,8 +162,36 @@ export async function fetchChannelMessages(
     return { ok: false, error: error.message };
   }
 
-  const filas = (data ?? []) as unknown as Array<Omit<ChannelMessage, keyof CamposAdjunto> & Partial<CamposAdjunto>>;
-  return { ok: true, messages: filas.map((f) => ({ ...SIN_ADJUNTO, ...f })) };
+  type Fila = Omit<ChannelMessage, keyof CamposAdjunto> & Partial<CamposAdjunto>;
+  const { filas, hayAnteriores } = paginaDelHilo((data ?? []) as unknown as Fila[], MENSAJES_POR_PAGINA);
+  const messages = filas.map((f) => ({ ...SIN_ADJUNTO, ...f }));
+  return { ok: true, messages: await conUrlsFirmadas(supabase, messages), hayAnteriores };
+}
+
+/**
+ * Firma en el SERVIDOR, en UNA petición a Storage para toda la página
+ * (`createSignedUrls`), las fotos y audios de `messages` y deja la URL en
+ * `attachment_url`. Antes cada burbuja la pedía desde el navegador al hidratar
+ * —una petición por adjunto, y la foto era un esqueleto hasta que bajaba el
+ * cliente de Supabase—. Si la firma falla, los mensajes salen sin URL y la
+ * burbuja la pide como antes (no se pierde nada).
+ */
+async function conUrlsFirmadas(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  messages: ChannelMessage[],
+): Promise<ChannelMessage[]> {
+  const rutas = [...new Set(messages.map((m) => m.attachment_path).filter((p): p is string => !!p))];
+  if (rutas.length === 0) return messages;
+  const { data, error } = await supabase.storage.from(BUCKET_ADJUNTOS).createSignedUrls(rutas, SEGUNDOS_URL_FIRMADA);
+  if (error || !data) {
+    console.error("[fetchChannelMessages.firmar]", error?.message);
+    return messages;
+  }
+  const porRuta = new Map<string, string>();
+  for (const d of data) if (d.path && d.signedUrl && !d.error) porRuta.set(d.path, d.signedUrl);
+  return messages.map((m) =>
+    m.attachment_path && porRuta.has(m.attachment_path) ? { ...m, attachment_url: porRuta.get(m.attachment_path)! } : m,
+  );
 }
 
 /**

@@ -1,6 +1,7 @@
 import "server-only";
 
 import { cache } from "react";
+import { after } from "next/server";
 
 import { createClient } from "@/lib/supabase/server";
 import { totalesDesdeActividades, type AthleteTotals } from "@/lib/actividades/totales";
@@ -115,7 +116,8 @@ export const getActivitiesForAthlete = cache(async (
 
   // La línea de cada tarjeta sale de la tabla de miniaturas (24 números), no de
   // los streams: solo se leen los de las actividades que aún no la tienen.
-  const miniaturas = await miniaturasDeActividades(supabase, athleteId, lectura.actividades);
+  // Lo nuevo se guarda DESPUÉS de responder (`after`): pintar solo lee.
+  const miniaturas = await miniaturasDeActividades(supabase, athleteId, lectura.actividades, after);
   if (miniaturas) {
     return lectura.actividades.map((a) => ({
       ...aTarjetaDeActividad(a),
@@ -461,6 +463,8 @@ const leerPicosCalculados = cache(
         return r;
       },
       esValido: esPicosCalculados,
+      // El guardado, DESPUÉS de responder: pintar Analítica solo lee.
+      diferir: after,
     });
     return picos ? { ok: true, picos } : { ok: false, error: fallo };
   },

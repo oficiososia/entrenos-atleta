@@ -225,6 +225,21 @@
   list-style: none;
 }
 
+/* «Ver mensajes anteriores» (`coach-chat-view.tsx`): la misma píldora de vidrio
+ * que el separador de día, arriba del hilo; con su altura táctil de 44px. */
+.anteriores {
+  display: flex;
+  justify-content: center;
+  padding: 16px 16px 0;
+}
+
+.anterioresBoton {
+  min-height: 44px;
+  padding: 0 16px;
+  font-size: var(--fs-3);
+  color: var(--color-fg);
+}
+
 /* Separador de día: centrado, sin rayas. Amanecer: una píldora de vidrio
  * (`.vidrio-pastilla`), que además le asegura el contraste cuando pasa por
  * delante del cielo. */

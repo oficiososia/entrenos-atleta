@@ -81,7 +81,8 @@ export default async function CoachPage({
   const { "me-duele": meDuele } = await searchParams;
   const athlete = await requireAthlete();
 
-  // Cargar en paralelo: historial de mensajes, no-leídos, nombre del coach y
+  // Cargar en paralelo: la última página del hilo (con sus adjuntos ya
+  // firmados), no-leídos, nombre del coach y
   // si tiene grupo (para el selector Grupo · Entrenador de arriba).
   const [messagesResult, unreadCount, coachInfo, grupo] = await Promise.all([
     fetchChannelMessages(athlete.id),
@@ -136,6 +137,7 @@ export default async function CoachPage({
     <Pantalla>
       <CoachChatView
         initialMessages={messagesResult.messages}
+        hayAnteriores={messagesResult.hayAnteriores}
         coachDisplayName={coachInfo.displayName}
         coachInitials={coachInfo.initials}
         athleteId={athlete.id}

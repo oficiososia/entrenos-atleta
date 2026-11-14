@@ -26,6 +26,8 @@ export async function traerMisActividades(aMano = false): Promise<RespuestaTraer
     revalidatePath("/");
     revalidatePath("/calendario");
     revalidatePath("/actividades");
+    // La carga (la PMC) vive en Analítica desde el 14-nov.
+    revalidatePath("/analitica");
   }
   return respuesta;
 }
