@@ -75,6 +75,11 @@ export default async function DayPage({
   // Solo las asignaciones de este día (no el mes entero) y las ACTIVIDADES del
   // día, de cualquier fuente (intervals.icu o TrainingPeaks), ya fundidas.
   const hoyDelGrupo = hoyEnMadrid();
+  // Cada zona en su ritmo/vatios (N-06). Un fallo solo quita los rangos. Sale
+  // a la vez que el resto (14-nov-2026, carga): no depende de nada de abajo.
+  const rangosDeZonaP = athlete
+    ? rangosDeZonaPorDeporte(supabase, athlete.id, athlete.body_weight_kg ?? null).catch(() => ({}))
+    : Promise.resolve({});
   const [dayAssignments, lectura, lesion, conIntervals, grupo] = await Promise.all([
     fetchMyAssignments({ from: date, to: date }),
     athleteId
@@ -107,14 +112,13 @@ export default async function DayPage({
         })
       : Promise.resolve<ElGrupoEseDia>({ estado: "nada" }),
   ]);
-  // Cada zona en su ritmo/vatios (N-06). Un fallo solo quita los rangos.
-  const rangosDeZona = athlete
-    ? await rangosDeZonaPorDeporte(supabase, athlete.id, athlete.body_weight_kg ?? null).catch(() => ({}))
-    : {};
   // Lo que escribió su entrenador sobre cada sesión (solo lo anclado a ella).
-  const notas: Map<string, NotaDelEntrenador> = athlete
-    ? await leerNotasDeLasSesiones(athlete.id, athlete.coach_id, dayAssignments.map((a) => a.id))
-    : new Map();
+  const [rangosDeZona, notas] = await Promise.all([
+    rangosDeZonaP,
+    athlete
+      ? leerNotasDeLasSesiones(athlete.id, athlete.coach_id, dayAssignments.map((a) => a.id))
+      : Promise.resolve(new Map<string, NotaDelEntrenador>()),
+  ]);
   const nombre = athlete?.first_name?.trim() || null;
   const dolor = lesion.estado === "ok" && pideDolor(lesion.tarjetas) ? dolorPorSesion(lesion.reportes) : null;
   const lesionesDelDolor = lesion.estado === "ok" ? lesionesParaElDolor(lesion.tarjetas) : [];

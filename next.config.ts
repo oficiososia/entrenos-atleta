@@ -53,6 +53,16 @@ const nextConfig: NextConfig = {
   // pero añadir `sonner` evita arrastrar utilidades no usadas.
   experimental: {
     optimizePackageImports: ["sonner", "lucide-react"],
+    // VOLVER A UNA PESTAÑA YA VISTA, SIN PEDIRLA OTRA VEZ (14-nov-2026, carga).
+    // Por defecto (`dynamic: 0`) cada toque en la barra volvía a pedir la
+    // pantalla entera al servidor —y con ella todas sus lecturas de Supabase—
+    // aunque se hubiera visto hacía cinco segundos. Con 30 s, ir de «Hoy» a
+    // «Calendario» y volver pinta al instante lo ya leído: menos espera y
+    // MENOS lecturas a la base (plan Nano). No se queda viejo: toda acción que
+    // escribe hace `revalidatePath` (y eso vacía esta caché), «Tirar para
+    // recargar» y `RefrescarAlVolver` siguen pidiendo datos frescos, y pasado
+    // ese medio minuto se vuelve a pedir como antes.
+    staleTimes: { dynamic: 30 },
     // SIN caché persistente de Turbopack en `next build` (11-nov-2026). Viene
     // encendida por defecto desde Next 16.3 y Vercel restaura `.next/cache`
     // entre despliegues. El despliegue de 1623ef5 salió con el `app/globals.css`

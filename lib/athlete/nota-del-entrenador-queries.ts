@@ -23,11 +23,15 @@ import {
  * El nombre sale de `profiles.display_name`, legible para el atleta por la
  * policy `profiles_coach_visible_to_athlete` (comprobada en la BD el
  * 28-oct-2026). Si no llega, «Tu entrenador» — y el avatar sin iniciales.
+ *
+ * `sesionId` puede llegar como PROMESA: «Hoy» lanza esta lectura al empezar,
+ * en paralelo con su carga, y la sesión en foco solo se sabe después; solo
+ * hace falta para ELEGIR el mensaje, no para leerlo (14-nov-2026, carga).
  */
 export async function leerNotaDelEntrenador(
   athleteId: string,
   coachId: string,
-  sesionId: string | null,
+  sesionId: string | null | Promise<string | null>,
   ahora: Date = new Date(),
 ): Promise<NotaDelEntrenador | null> {
   try {
@@ -52,7 +56,7 @@ export async function leerNotaDelEntrenador(
       console.error("[leerNotaDelEntrenador] mensajes", mensajes.error);
       return null;
     }
-    const elegido = elegirMensaje((mensajes.data ?? []) as MensajeDelEntrenador[], sesionId, ahora);
+    const elegido = elegirMensaje((mensajes.data ?? []) as MensajeDelEntrenador[], await sesionId, ahora);
     if (!elegido) return null;
 
     if (perfil.error) console.error("[leerNotaDelEntrenador] nombre", perfil.error);

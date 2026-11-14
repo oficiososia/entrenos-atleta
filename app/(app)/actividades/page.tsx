@@ -113,6 +113,23 @@ export default async function ActividadesPage({
 }) {
   const params = await searchParams;
   const athlete = await getCurrentAthlete();
+  const hoy = todayIso();
+  // Sesiones marcadas como hechas esta semana (con o sin actividad del reloj):
+  // «0 actividades» no puede convivir con una sesión hecha (QA 8-nov, N-01).
+  // Sale a la vez que lo de abajo (14-nov-2026, carga): antes iba después.
+  const marcadasComoHechasP: Promise<number> = athlete
+    ? createClient()
+        .then((sb) =>
+          sb
+            .from("workout_assignments")
+            .select("id", { count: "exact", head: true })
+            .eq("status", "completed")
+            .gte("scheduled_date", lunesDeLaSemana(hoy))
+            .lte("scheduled_date", hoy),
+        )
+        .then((r) => r.count ?? 0)
+        .catch(() => 0)
+    : Promise.resolve(0);
   const [activities, pmc, lesiones] =
     athlete
       ? await Promise.all([
@@ -131,6 +148,8 @@ export default async function ActividadesPage({
           [] as PeriodoDeLesion[],
         ];
 
+  const marcadasComoHechas = await marcadasComoHechasP;
+
   const sportFilter = parseSportFilter(params.sport);
   const filteredActivities = filterBySport(activities, sportFilter);
   const grouped = groupByDay(filteredActivities);
@@ -142,24 +161,6 @@ export default async function ActividadesPage({
   // Sin intervals.icu no hay de dónde traer: el vacío de abajo ya lleva a
   // Integraciones.
   const conIcu = deriveIntervalsIcuStatus(athlete?.intervals_icu_athlete_id).configured;
-
-  const hoy = todayIso();
-
-  // Sesiones marcadas como hechas esta semana (con o sin actividad del reloj):
-  // «0 actividades» no puede convivir con una sesión hecha (QA 8-nov, N-01).
-  const marcadasComoHechas = athlete
-    ? await createClient()
-        .then((sb) =>
-          sb
-            .from("workout_assignments")
-            .select("id", { count: "exact", head: true })
-            .eq("status", "completed")
-            .gte("scheduled_date", lunesDeLaSemana(hoy))
-            .lte("scheduled_date", hoy),
-        )
-        .then((r) => r.count ?? 0)
-        .catch(() => 0)
-    : 0;
 
   return (
     /* `<Page>` pone la medida y la pantalla entera es UNA columna con la de la

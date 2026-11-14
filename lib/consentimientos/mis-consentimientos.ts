@@ -11,7 +11,10 @@
  */
 import "server-only";
 
+import { cache } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
+
+import { createClient } from "@/lib/supabase/server";
 
 import { EDAD_MINIMA_SIN_TUTOR, edadEn } from "@/lib/altas/cuestionario";
 
@@ -54,6 +57,16 @@ export async function leerMisConsentimientos(supabase: SupabaseClient, athleteId
     ),
   };
 }
+
+/**
+ * La misma lectura, UNA vez por petición (`React.cache`, por atleta): el layout
+ * de (app) la hace en cada pantalla y Ajustes la vuelve a necesitar para su
+ * fila de permisos; con esto, una sola consulta (14-nov-2026, carga).
+ */
+export const leerMisConsentimientosDeLaPeticion = cache(
+  async (athleteId: string): Promise<LecturaDeConsentimientos> =>
+    leerMisConsentimientos(await createClient(), athleteId),
+);
 
 /**
  * ¿Hay que pararle al entrar? Solo si consta que le FALTA un obligatorio.

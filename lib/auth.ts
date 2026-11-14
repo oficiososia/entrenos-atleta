@@ -1,4 +1,4 @@
-// ESPEJO de entrenos-online/lib/auth.ts — adaptado: aquí se resuelve la fila de `athletes` (getCurrentAthlete, requireAthlete) y allí el `profiles` del entrenador; getCurrentUser y requireUser son los mismos. Un arreglo aquí debe llevarse allí (y al revés).
+// ESPEJO de entrenos-online/lib/auth.ts — adaptado: aquí se resuelve la fila de `athletes` (getCurrentAthlete, requireAthlete) y allí el `profiles` del entrenador; getCurrentUser y requireUser son los mismos. Además, aquí el atleta se resuelve con `getCurrentUserId` (getClaims, sin viaje al servidor de Auth; 14-nov-2026). Un arreglo aquí debe llevarse allí (y al revés).
 import "server-only";
 
 import { cache } from "react";
@@ -27,6 +27,26 @@ export const getCurrentUser = cache(async (): Promise<User | null> => {
 });
 
 /**
+ * El id del usuario autenticado, o null. A diferencia de `getCurrentUser`, NO
+ * pregunta al servidor de Auth: `getClaims()` verifica la firma del JWT en
+ * local con la clave pública del proyecto (ES256; el JWKS se cachea en memoria
+ * del proceso) — un viaje de red menos en cada petición (14-nov-2026, carga).
+ * El token ya lo ha refrescado el proxy (`lib/supabase/middleware.ts`).
+ *
+ * Basta para lo que solo necesita SABER QUIÉN es (resolver su fila de
+ * `athletes`; la RLS sigue mandando en cada consulta). Quien necesita el
+ * usuario completo y al día (correo, metadatos) sigue con `getCurrentUser`.
+ * Si la verificación local falla por lo que sea, cae a `getCurrentUser`.
+ */
+export const getCurrentUserId = cache(async (): Promise<string | null> => {
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.getClaims();
+  if (!error && typeof data?.claims?.sub === "string") return data.claims.sub;
+  if (!error && !data) return null;
+  return (await getCurrentUser())?.id ?? null;
+});
+
+/**
  * Athlete row linked to the current user via `athletes.user_id`, or null if
  * there is no session or the user is not linked to an athlete.
  *
@@ -34,16 +54,16 @@ export const getCurrentUser = cache(async (): Promise<User | null> => {
  * tanto el layout como la página llaman a `requireAthlete`.
  */
 export const getCurrentAthlete = cache(async (): Promise<Athlete | null> => {
-  // Reusa el getUser memoizado: si el layout ya lo llamó, esta llamada es
-  // gratis (no se vuelve a hacer la RPC al servidor de auth).
-  const user = await getCurrentUser();
-  if (!user) return null;
+  // Solo hace falta el id: `getCurrentUserId` lo saca del JWT sin viaje al
+  // servidor de Auth (y está memoizado: layout y página lo comparten).
+  const userId = await getCurrentUserId();
+  if (!userId) return null;
 
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("athletes")
     .select("*")
-    .eq("user_id", user.id)
+    .eq("user_id", userId)
     .maybeSingle();
 
   if (error) {
@@ -91,8 +111,8 @@ export async function requireAthlete(): Promise<Athlete> {
   const athlete = await getCurrentAthlete();
   if (!athlete) {
     // Distingue entre "sin sesión" y "con sesión pero sin athlete vinculado".
-    const user = await getCurrentUser();
-    if (!user) redirect("/login");
+    const userId = await getCurrentUserId();
+    if (!userId) redirect("/login");
     redirect("/sin-vincular");
   }
   return athlete;

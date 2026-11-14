@@ -136,11 +136,27 @@ async function HoyContent({ filterDate }: { filterDate: string | null }) {
     console.error("[HoyPage] integraciones", e);
     return null;
   });
+  // TODO lo que no depende de la carga del día sale YA, a la vez que ella
+  // (14-nov-2026, carga): antes cada una esperaba a la anterior, y el panel
+  // —PMC y semana, lo más pesado— no arrancaba hasta pintar la sesión.
+  // Ninguna lectura nueva: son las mismas, antes.
+  const sitios = leerMisSitios();
+  const faltanHoras = faltanHorasObjetivo(athlete);
+  // Si la carga del día falla y se sale antes, que no queden sin atrapar
+  // (cuando se esperan más abajo, su fallo llega igual que antes).
+  sitios.catch(() => {});
+  faltanHoras.catch(() => {});
+  const pmc = pmcDeLaSemana(athlete.id, weekIsos, todayIso);
+  const calendarioDeLaSemana = leerCalendarioDeLaSemana(weekIsos);
+  const foco = promesaPendiente<string | null>();
+  const sesionEnFoco = foco.resolver;
+  const nota = leerNotaDelEntrenador(athlete.id, athlete.coach_id, foco.promesa);
 
   let loaded: Loaded;
   try {
     loaded = await loadHoy(athlete.id, weekIsos, todayIso);
   } catch (e) {
+    sesionEnFoco(null);
     // `unstable_rethrow` deja pasar redirect/notFound y cualquier señal interna
     // de Next; solo se queda con los fallos de verdad.
     unstable_rethrow(e);
@@ -157,7 +173,7 @@ async function HoyContent({ filterDate }: { filterDate: string | null }) {
   }
 
   const { assignments, previousWeek, micro, goalEvents, lesion } = loaded;
-  const panel = { ...panelDeHoy(athlete.id, weekIsos, todayIso, goalEvents), ...panelDelGrupo(grupo) };
+  const panel = { ...panelDeHoy(weekIsos, todayIso, goalEvents, pmc, calendarioDeLaSemana), ...panelDelGrupo(grupo) };
 
   // Un `?day=` fuera de la semana en curso no tiene celda en la tira: se
   // ignora y manda hoy. Para mirar un día cualquiera está /calendario/dia/…
@@ -181,12 +197,12 @@ async function HoyContent({ filterDate }: { filterDate: string | null }) {
   const sesionesDelFoco = assignments.filter((a) => a.scheduled_date === view.focusIso);
   const conTarjetaDelTiempo = assignments.length > 0 && hayTiempoDeLaSesion(view.focusIso, sesionesDelFoco);
   panel.proximos = (
-    <ProximosDias conLocalidad={(await leerMisSitios()).sitios.length > 0} invitar={!conTarjetaDelTiempo} />
+    <ProximosDias conLocalidad={(await sitios).sitios.length > 0} invitar={!conTarjetaDelTiempo} />
   );
 
   // La nota del entrenador: su último mensaje (prefiere el de la sesión en
-  // foco). En paralelo con lo que queda por esperar; si falla, no hay nota.
-  const nota = leerNotaDelEntrenador(athlete.id, athlete.coach_id, view.hero?.id ?? null);
+  // foco, que ya se sabe). Leída desde el principio; si falla, no hay nota.
+  sesionEnFoco(view.hero?.id ?? null);
 
   // La nota, a la vista y no tras un acceso (Amanecer, 2-nov-2026): el
   // entrenador también está en «Hoy».
@@ -228,7 +244,7 @@ async function HoyContent({ filterDate }: { filterDate: string | null }) {
           // qué hora conviene, el chip sobra.
           tiempo={conTarjetaDelTiempo ? null : <TiempoDeLaCabecera />}
           pendientes={avisosPendientes(
-            await faltanHorasObjetivo(athlete),
+            await faltanHoras,
             await mostrarAvisoIntegraciones(integraciones),
           )}
         />
@@ -564,19 +580,17 @@ async function loadHoy(athleteId: string, weekIsos: string[], hoy: string): Prom
  * la tendencia— hasta el domingo (la previsión de lo que queda).
  */
 function panelDeHoy(
-  athleteId: string,
   semana: string[],
   hoy: string,
   eventos: Loaded["goalEvents"],
+  pmc: ReturnType<typeof getPmcForecastForAthlete>,
+  calendario: Promise<CalendarioDeLaSemana | null>,
 ): PanelDelServidor {
-  const historico = Math.max(7, diasEntre(semana[0], hoy)) + 1;
-  const futuro = Math.max(0, diasEntre(hoy, semana[6]));
-  const pmc = () => getPmcForecastForAthlete(athleteId, historico, futuro);
   const { siguiente, proximas } = proximaCarrera(eventos, hoy);
   return {
     semana: (
       <Revelado fallback={<div className={`vidrio ${styles.panelEsperando}`} aria-hidden />}>
-        <SemanaDelPanel semana={semana} hoy={hoy} pmc={pmc} />
+        <SemanaDelPanel semana={semana} hoy={hoy} pmc={pmc} calendario={calendario} />
       </Revelado>
     ),
     forma: (
@@ -586,6 +600,33 @@ function panelDeHoy(
     ),
     carrera: <TuProximaCarrera siguiente={siguiente} proximas={proximas} hoy={hoy} />,
   };
+}
+
+/**
+ * El PMC del panel, desde el día que haga falta —el lunes o hace siete días,
+ * lo que caiga antes, para la tendencia— hasta el domingo (la previsión de lo
+ * que queda). Se lanza al empezar `HoyContent` (ver allí); `React.cache` hace
+ * que «Tu forma» y «Esta semana» compartan el mismo viaje. Una promesa que ya
+ * se ha atrapado: un fallo lo pinta cada sección, no tumba nada.
+ */
+function pmcDeLaSemana(athleteId: string, semana: string[], hoy: string): ReturnType<typeof getPmcForecastForAthlete> {
+  const historico = Math.max(7, diasEntre(semana[0], hoy)) + 1;
+  const futuro = Math.max(0, diasEntre(hoy, semana[6]));
+  const p = getPmcForecastForAthlete(athleteId, historico, futuro);
+  p.catch(() => {});
+  return p;
+}
+
+type CalendarioDeLaSemana = Awaited<ReturnType<typeof fetchCalendarMonthOrThrow>>;
+
+/** Las cuentas del calendario de la semana (lunes-domingo), para «Esta semana». `null` si falla. */
+function leerCalendarioDeLaSemana(semana: string[]): Promise<CalendarioDeLaSemana | null> {
+  const [y, m] = semana[0].split("-").map(Number);
+  return fetchCalendarMonthOrThrow(y, m, { first: semana[0], last: semana[6] }).catch((e: unknown) => {
+    unstable_rethrow(e);
+    console.error("[HoyPage] semana", e);
+    return null;
+  });
 }
 
 /* ─────────────────────────────────────────────────────────────────  Grupo */
@@ -646,15 +687,24 @@ async function GrupoDelPanel({ grupo }: { grupo: Promise<ElGrupoEnHoy> }) {
   return <GrupoEnHoy {...g.grupo} hoy={hoyEnMadrid()} />;
 }
 
+/** Una promesa y su `resolve`, para dar un valor que aún no se sabe (la sesión en foco de la nota). */
+function promesaPendiente<T>(): { promesa: Promise<T>; resolver: (v: T) => void } {
+  let resolver: (v: T) => void = () => {};
+  const promesa = new Promise<T>((r) => {
+    resolver = r;
+  });
+  return { promesa, resolver };
+}
+
 function diasEntre(desde: string, hasta: string): number {
   return Math.round((Date.parse(`${hasta}T00:00:00Z`) - Date.parse(`${desde}T00:00:00Z`)) / 86_400_000);
 }
 
-type LeerPmc = () => ReturnType<typeof getPmcForecastForAthlete>;
+type LeerPmc = ReturnType<typeof getPmcForecastForAthlete>;
 
 /** «Tu forma». Un fallo de lectura se dice; sin carga todavía, la sección no sale. */
 async function FormaDelPanel({ pmc }: { pmc: LeerPmc }) {
-  const p = await pmc().catch((e: unknown) => {
+  const p = await pmc.catch((e: unknown) => {
     unstable_rethrow(e);
     console.error("[HoyPage] forma", e);
     return null;
@@ -669,15 +719,20 @@ async function FormaDelPanel({ pmc }: { pmc: LeerPmc }) {
  * TSS hecho. Si el calendario no se puede leer, se dice; sin PMC solo el TSS
  * hecho queda en «—».
  */
-async function SemanaDelPanel({ semana, hoy, pmc }: { semana: string[]; hoy: string; pmc: LeerPmc }) {
-  const [y, m] = semana[0].split("-").map(Number);
+async function SemanaDelPanel({
+  semana,
+  hoy,
+  pmc,
+  calendario,
+}: {
+  semana: string[];
+  hoy: string;
+  pmc: LeerPmc;
+  calendario: Promise<CalendarioDeLaSemana | null>;
+}) {
   const [cal, forma] = await Promise.all([
-    fetchCalendarMonthOrThrow(y, m, { first: semana[0], last: semana[6] }).catch((e: unknown) => {
-      unstable_rethrow(e);
-      console.error("[HoyPage] semana", e);
-      return null;
-    }),
-    pmc().then(lecturaDeFormaDelPmc, (e: unknown) => {
+    calendario,
+    pmc.then(lecturaDeFormaDelPmc, (e: unknown) => {
       unstable_rethrow(e);
       console.error("[HoyPage] PMC de la semana", e);
       return { estado: "error" as const };

@@ -1,5 +1,7 @@
 import "server-only";
 
+import { cache } from "react";
+
 import { currentAthleteIdOrNull } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -228,6 +230,16 @@ export async function fetchCalendarMonth(
 }
 
 /**
+ * El tramo con datos del atleta (`tramoConDatos`: cuatro lecturas de una fila),
+ * UNA vez por petición. «Hoy» lo necesitaba tres veces —sus dos semanas, la
+ * semana del panel y los próximos días— y Día y Tiempo otra más (14-nov-2026,
+ * carga). Lo usan esta lectura y `lib/athlete/queries.ts`.
+ */
+export const tramoConDatosDeLaPeticion = cache(async (athleteId: string) =>
+  tramoConDatos(await createClient(), athleteId),
+);
+
+/**
  * Implementación ÚNICA del mes del calendario: lanza si alguna de las dos
  * queries de BD falla, en vez de continuar silenciosamente con datos vacíos.
  * `fetchCalendarMonth` la envuelve para la variante tolerante.
@@ -287,7 +299,7 @@ export async function fetchCalendarMonthOrThrow(
     : Promise.resolve({ ok: true as const, actividades: [] });
 
   // De qué días tenemos datos suyos (primera y última actividad, cualquier fuente).
-  const tramoPromise = athleteId ? tramoConDatos(supabase, athleteId) : Promise.resolve(null);
+  const tramoPromise = athleteId ? tramoConDatosDeLaPeticion(athleteId) : Promise.resolve(null);
 
   const [aRes, sRes, tramo] = await Promise.all([assignmentsQuery, actividadesPromise, tramoPromise]);
 

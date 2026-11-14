@@ -28,7 +28,7 @@ import { ETIQUETA_ESTADO, estadoDeServicios } from "@/lib/integraciones/pasos";
 import { VERSION_APP } from "@/lib/pwa/version";
 import { cn } from "@/lib/utils";
 import { leerMisSitios } from "@/lib/meteo/sitios-queries";
-import { leerMisConsentimientos, type LecturaDeConsentimientos } from "@/lib/consentimientos/mis-consentimientos";
+import { leerMisConsentimientosDeLaPeticion, type LecturaDeConsentimientos } from "@/lib/consentimientos/mis-consentimientos";
 import { Pantalla } from "@/components/layout/transiciones";
 import { EntradaEscalonada } from "@/components/layout/entrada-escalonada";
 
@@ -195,7 +195,8 @@ export default async function AjustesPage() {
 
   // Los umbrales VIGENTES (los de sus zonas, los de su entrenador) y su FC:
   // el resumen tiene que decir lo mismo que /zonas.
-  const [vigentes, eventos, pertenencia, { entrada }, permisos] = await Promise.all([
+  // Todo a la vez (sus sitios también: antes se esperaban DESPUÉS, en medio del JSX).
+  const [vigentes, eventos, pertenencia, { entrada }, permisos, sitios] = await Promise.all([
     getUmbralesVigentes(
       supabase,
       athlete.id,
@@ -206,7 +207,9 @@ export default async function AjustesPage() {
     fetchMyGoalEvents(supabase, athlete.id, { futureOnly: true, todayIso: todayIso() }),
     leerPertenenciaAGrupo(supabase, athlete.id),
     leerIntegraciones(),
-    leerMisConsentimientos(supabase, athlete.id),
+    // La misma lectura que ya hizo el layout (`React.cache`): no se repite.
+    leerMisConsentimientosDeLaPeticion(athlete.id),
+    leerMisSitios(),
   ]);
   // Sin los «Ya lo he hecho» del navegador: aquí solo cuenta lo detectado.
   const estados = estadoDeServicios({ ...entrada, marcados: new Set() });
@@ -307,7 +310,7 @@ export default async function AjustesPage() {
                     href="/ajustes/tiempo"
                     icono={CloudSun}
                     titulo="Tus sitios para el tiempo"
-                    detalle={detalleDeSitios(await leerMisSitios())}
+                    detalle={detalleDeSitios(sitios)}
                   />
                   <FilaDeAjustes
                     href="/integraciones"

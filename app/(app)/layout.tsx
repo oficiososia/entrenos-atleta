@@ -1,8 +1,7 @@
 import { redirect } from "next/navigation";
 
 import { requireAthlete } from "@/lib/auth";
-import { hayQuePedirAlEntrar, leerMisConsentimientos } from "@/lib/consentimientos/mis-consentimientos";
-import { createClient } from "@/lib/supabase/server";
+import { hayQuePedirAlEntrar, leerMisConsentimientosDeLaPeticion } from "@/lib/consentimientos/mis-consentimientos";
 import { AppShellWrapper } from "@/components/layout/app-shell-wrapper";
 import { VigiaDeLaUbicacion } from "@/components/meteo/vigia-de-la-ubicacion";
 
@@ -32,7 +31,7 @@ export default async function AppLayout({
   children: React.ReactNode;
 }) {
   const athlete = await requireAthlete();
-  if (hayQuePedirAlEntrar(await leerMisConsentimientos(await createClient(), athlete.id))) {
+  if (hayQuePedirAlEntrar(await leerMisConsentimientosDeLaPeticion(athlete.id))) {
     redirect("/consentimientos");
   }
   const fullName = `${athlete.first_name ?? ""} ${athlete.last_name ?? ""}`.trim();

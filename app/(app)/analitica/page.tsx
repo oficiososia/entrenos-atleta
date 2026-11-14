@@ -283,53 +283,8 @@ export default async function AnaliticaPage({
 
   const discipline = sportToDisciplineKey(sport);
 
-  // Periodo: si viene explícito en la URL (el atleta tocó un chip, o es un
-  // enlace compartido) se respeta tal cual — incluye "30" a propósito. Si
-  // no viene (aterrizaje en frío en /analitica), se calcula el más corto
-  // que SÍ contiene la última actividad conocida, en vez de asumir 30 y
-  // enseñar la pantalla estrella de analítica vacía a cualquiera que lleve
-  // más de un mes sin sincronizar. `lastActivityIso` solo se pide cuando
-  // hace falta (coste: cero consultas extra si el rango ya viene en la URL,
-  // una fila si no).
-  const explicitRange = parseRangeParam(params.range);
-  let lastActivity: Awaited<ReturnType<typeof fetchLastActivityIso>> | undefined;
-  let range: RangeKey;
-  if (explicitRange != null) {
-    range = explicitRange;
-  } else {
-    lastActivity = await fetchLastActivityIso(athlete.id);
-    // Si la consulta falla, el periodo más amplio: es el que no esconde nada.
-    range = pickDefaultTimeframe(lastActivity.ok ? lastActivity.iso : null);
-  }
-
-  // Fetch only zone aggregates eagerly — they are fast (aggregated counts, no streams).
-  const lecturaZonas = await getZonesAggregateForAthlete(
-    athlete.id,
-    range,
-    metric as ZoneMetric,
-    discipline,
-  );
-  const data = lecturaZonas.ok ? lecturaZonas.zonas : null;
-
   const showCycling = sport === "ciclismo" || sport === "all";
   const showRunning = sport === "carrera" || sport === "all";
-
-  const notice = incompatibilityNotice(metric, sport);
-
-  // Vacío honesto: si de verdad no hay NINGUNA actividad sincronizada (en
-  // ningún periodo/deporte/métrica), lo decimos así en vez de sugerir
-  // "cambia el filtro", que no arreglaría nada. Reutiliza la consulta de
-  // arriba si ya se hizo (rango implícito); si el rango vino explícito y
-  // aun así salió vacío, se pregunta ahora — una sola vez, y solo entonces.
-  let neverSynced = false;
-  if (data && data.activitiesIncluded === 0) {
-    if (lastActivity === undefined) {
-      lastActivity = await fetchLastActivityIso(athlete.id);
-    }
-    // Solo se afirma «nunca has sincronizado» si la consulta lo ha DICHO; si
-    // ha fallado, se queda el vacío genérico del filtro.
-    neverSynced = lastActivity.ok && lastActivity.iso === null;
-  }
 
   return (
     /* `<Page>` en vez del `mx-auto w-full max-w-3xl px-4 py-6` de siempre.
@@ -366,53 +321,19 @@ export default async function AnaliticaPage({
               <TotalsSection athleteId={athlete.id} />
             </Revelado>
 
-            {/* Zone aggregates — fast, renders first */}
-            <section className={`vidrio relleno-tarjeta`} data-tour="analitica-zonas">
-              {/* El margen del rótulo pasa a la fila: dentro, descentraba el «?» 6 px (B-17). */}
-              <div className="mb-3 flex items-center gap-1">
-                <h2 className="rotulo mb-0">Tiempo en zonas</h2>
-                <AyudaDeTermino termino="zonas" />
-              </div>
-
-              <div className="mb-4">
-                <ZonesAggregateControls current={{ range, metric, sport }} />
-              </div>
-
-              {/* Los vacíos, en una línea gris sin caja ni icono. */}
-              {notice ? (
-                <p className="text-sm text-[color:var(--color-fg-muted)]">{notice}</p>
-              ) : !data ? (
-                <p role="alert" className="text-sm text-[color:var(--color-danger-text)]">
-                  No se pudo leer tu tiempo en zonas. Prueba a recargar.
-                </p>
-              ) : data.activitiesIncluded === 0 ? (
-                neverSynced ? (
-                  <p className="text-sm text-[color:var(--color-fg-muted)]">
-                    Todavía no ha llegado ninguna actividad.{" "}
-                    <Link href="/integraciones" className="text-[color:var(--color-fg)] underline underline-offset-4">
-                      Conectar mi reloj
-                    </Link>
-                  </p>
-                ) : (
-                  // Una línea, como los demás vacíos de la tarjeta (B-19): los tres
-                  // párrafos que explicaban el porqué eran texto de relleno.
-                  <p className="text-sm text-[color:var(--color-fg-muted)]">
-                    Sin zonas en estas fechas.{" "}
-                    <Link href="/integraciones" className="text-[color:var(--color-fg)] underline underline-offset-4">
-                      Conectar mi reloj
-                    </Link>
-                  </p>
-                )
-              ) : (
-                <>
-                  <ZonesAggregateChart data={data} metric={metric as ZoneMetric} />
-                  <p className={s.pie}>
-                    Calculado sobre {data.activitiesIncluded}{" "}
-                    {data.activitiesIncluded === 1 ? "actividad" : "actividades"}.
-                  </p>
-                </>
-              )}
-            </section>
+            {/* El tiempo en zonas, en su propio Suspense (14-nov-2026, carga): su
+                lectura —y la de la última actividad, sin `?range=`— frenaba la
+                pantalla entera, y las otras tres secciones no ARRANCABAN hasta
+                que acabase. Ahora salen las cuatro a la vez. */}
+            <Revelado fallback={zonasSkeleton}>
+              <ZonasSection
+                athleteId={athlete.id}
+                rangeParam={params.range}
+                metric={metric}
+                sport={sport}
+                discipline={discipline}
+              />
+            </Revelado>
 
             {/* Curvas de picos + modelo: el histórico entero, diferido en Suspense */}
             {(showCycling || showRunning) && (
@@ -438,5 +359,126 @@ export default async function AnaliticaPage({
     </Pantalla>
   );
 }
+
+
+/**
+ * «Tiempo en zonas»: sus lecturas (la última actividad, si no viene el periodo
+ * en la URL, y los agregados de zonas) en su propio Suspense.
+ */
+async function ZonasSection({
+  athleteId,
+  rangeParam,
+  metric,
+  sport,
+  discipline,
+}: {
+  athleteId: string;
+  rangeParam: string | undefined;
+  metric: ReturnType<typeof parseMetric>;
+  sport: ReturnType<typeof parseSport>;
+  discipline: ReturnType<typeof sportToDisciplineKey>;
+}) {
+  // Periodo: si viene explícito en la URL (el atleta tocó un chip, o es un
+  // enlace compartido) se respeta tal cual — incluye "30" a propósito. Si
+  // no viene (aterrizaje en frío en /analitica), se calcula el más corto
+  // que SÍ contiene la última actividad conocida, en vez de asumir 30 y
+  // enseñar la pantalla estrella de analítica vacía a cualquiera que lleve
+  // más de un mes sin sincronizar. `lastActivityIso` solo se pide cuando
+  // hace falta (coste: cero consultas extra si el rango ya viene en la URL,
+  // una fila si no).
+  const explicitRange = parseRangeParam(rangeParam);
+  let lastActivity: Awaited<ReturnType<typeof fetchLastActivityIso>> | undefined;
+  let range: RangeKey;
+  if (explicitRange != null) {
+    range = explicitRange;
+  } else {
+    lastActivity = await fetchLastActivityIso(athleteId);
+    // Si la consulta falla, el periodo más amplio: es el que no esconde nada.
+    range = pickDefaultTimeframe(lastActivity.ok ? lastActivity.iso : null);
+  }
+
+  // Fetch only zone aggregates eagerly — they are fast (aggregated counts, no streams).
+  const lecturaZonas = await getZonesAggregateForAthlete(
+    athleteId,
+    range,
+    metric as ZoneMetric,
+    discipline,
+  );
+  const data = lecturaZonas.ok ? lecturaZonas.zonas : null;
+
+  const notice = incompatibilityNotice(metric, sport);
+
+  // Vacío honesto: si de verdad no hay NINGUNA actividad sincronizada (en
+  // ningún periodo/deporte/métrica), lo decimos así en vez de sugerir
+  // "cambia el filtro", que no arreglaría nada. Reutiliza la consulta de
+  // arriba si ya se hizo (rango implícito); si el rango vino explícito y
+  // aun así salió vacío, se pregunta ahora — una sola vez, y solo entonces.
+  let neverSynced = false;
+  if (data && data.activitiesIncluded === 0) {
+    if (lastActivity === undefined) {
+      lastActivity = await fetchLastActivityIso(athleteId);
+    }
+    // Solo se afirma «nunca has sincronizado» si la consulta lo ha DICHO; si
+    // ha fallado, se queda el vacío genérico del filtro.
+    neverSynced = lastActivity.ok && lastActivity.iso === null;
+  }
+
+  return (
+    <section className={`vidrio relleno-tarjeta`} data-tour="analitica-zonas">
+      {/* El margen del rótulo pasa a la fila: dentro, descentraba el «?» 6 px (B-17). */}
+      <div className="mb-3 flex items-center gap-1">
+        <h2 className="rotulo mb-0">Tiempo en zonas</h2>
+        <AyudaDeTermino termino="zonas" />
+      </div>
+
+      <div className="mb-4">
+        <ZonesAggregateControls current={{ range, metric, sport }} />
+      </div>
+
+      {/* Los vacíos, en una línea gris sin caja ni icono. */}
+      {notice ? (
+        <p className="text-sm text-[color:var(--color-fg-muted)]">{notice}</p>
+      ) : !data ? (
+        <p role="alert" className="text-sm text-[color:var(--color-danger-text)]">
+          No se pudo leer tu tiempo en zonas. Prueba a recargar.
+        </p>
+      ) : data.activitiesIncluded === 0 ? (
+        neverSynced ? (
+          <p className="text-sm text-[color:var(--color-fg-muted)]">
+            Todavía no ha llegado ninguna actividad.{" "}
+            <Link href="/integraciones" className="text-[color:var(--color-fg)] underline underline-offset-4">
+              Conectar mi reloj
+            </Link>
+          </p>
+        ) : (
+          // Una línea, como los demás vacíos de la tarjeta (B-19): los tres
+          // párrafos que explicaban el porqué eran texto de relleno.
+          <p className="text-sm text-[color:var(--color-fg-muted)]">
+            Sin zonas en estas fechas.{" "}
+            <Link href="/integraciones" className="text-[color:var(--color-fg)] underline underline-offset-4">
+              Conectar mi reloj
+            </Link>
+          </p>
+        )
+      ) : (
+        <>
+          <ZonesAggregateChart data={data} metric={metric as ZoneMetric} />
+          <p className={s.pie}>
+            Calculado sobre {data.activitiesIncluded}{" "}
+            {data.activitiesIncluded === 1 ? "actividad" : "actividades"}.
+          </p>
+        </>
+      )}
+    </section>
+  );
+}
+
+/**
+ * Silueta de «Tiempo en zonas»: rótulo, controles y la barra con su leyenda.
+ * Medida en el build de producción (14-nov-2026, 390/834/1440): la tarjeta
+ * con el vacío de una línea mide 206-214 px; con la barra y su leyenda, más.
+ * 300 px queda entre las dos para que ninguna empuje mucho al llegar.
+ */
+const zonasSkeleton = <Skeleton aria-hidden className="rounded-[var(--radius-tarjeta)] h-[300px] w-full" />;
 
 export const metadata: Metadata = { title: "Analítica" };

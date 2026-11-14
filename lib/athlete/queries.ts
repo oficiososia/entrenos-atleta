@@ -13,7 +13,7 @@ import {
 import type { PlannedTotals } from "@/lib/workouts/totals";
 import { esDeporteDeFuerza, sportToDiscipline } from "@/lib/actividades/discipline";
 import { casarSueltasDelDia, estadoDelHecho, hayDatoDelDia, type TramoConDatos } from "@/lib/actividades/hecho-del-dia";
-import { tramoConDatos } from "@/lib/actividades/hecho-del-dia-queries";
+import { tramoConDatosDeLaPeticion } from "@/lib/athlete/calendar";
 import { leerLibre, plannedConFila, tituloPorDeporte } from "@/lib/workouts/libre";
 import {
   SELECT_DEL_TIPO_DEL_HUECO,
@@ -363,11 +363,24 @@ async function loadAssignments(
   if (assignmentIds.length > 0) {
     const athleteId = await currentAthleteIdOrNull();
     if (athleteId) {
-      if (range?.from && range?.to) {
-        const [delRango, t] = await Promise.all([
-          leerActividades(supabase, { athleteIds: [athleteId], desde: range.from, hasta: range.to }),
-          tramoConDatos(supabase, athleteId),
-        ]);
+      // Las tres lecturas a la vez (14-nov-2026, carga): lo emparejado no
+      // depende de las sueltas ni del tramo, y antes iba DESPUÉS, en serie.
+      const delRangoYTramo =
+        range?.from && range?.to
+          ? Promise.all([
+              leerActividades(supabase, { athleteIds: [athleteId], desde: range.from, hasta: range.to }),
+              tramoConDatosDeLaPeticion(athleteId),
+            ])
+          : null;
+      const [lectura, rangoYTramo] = await Promise.all([
+        leerActividades(supabase, {
+          athleteIds: [athleteId],
+          asignaciones: assignmentIds,
+        }),
+        delRangoYTramo,
+      ]);
+      if (rangoYTramo) {
+        const [delRango, t] = rangoYTramo;
         tramo = t;
         // No crítico: sin esto se ve lo emparejado en la base, como antes.
         // Una descasada a mano (`manual_pair` sin sesión) no se casa sola.
@@ -375,10 +388,6 @@ async function loadAssignments(
           sueltas = delRango.actividades.filter((x) => !x.matched_assignment_id && !x.manual_pair).map(aActividadLite);
         else console.error("[fetchMyAssignments] sueltas", delRango.error);
       }
-      const lectura = await leerActividades(supabase, {
-        athleteIds: [athleteId],
-        asignaciones: assignmentIds,
-      });
       if (!lectura.ok) {
         // Ver la nota de `strictActivities` arriba: para la variante tolerante
         // este fallo NO aborta — se pierden los emparejamientos, no la agenda.
