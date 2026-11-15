@@ -27,6 +27,7 @@ import {
   claveDeMetaDelMes,
   claveDeRecordDelGrupo,
   porDeporteDeMes,
+  periodoDelAnio,
   type ClaveInsignia,
   type DeporteDeHito,
   type EntradaInsignias,
@@ -203,16 +204,38 @@ export function vitrinaDe(
       fraccion: Math.min(1, pr.racha / pr.siguienteRacha),
     });
   }
-  // El agua se da en cada múltiplo: lo que falta para el siguiente.
-  const tramo = p.aguaSemanasSeguidas;
-  const enTramo = pr.aguaSeguidas % tramo;
-  prox.push({
-    clave: "agua_constante",
-    periodo: "",
-    titulo: catalogo.agua_constante.nombre,
-    progreso: `${enTramo} de ${tramo} semanas con ${p.aguaNadosPorSemana} nados`,
-    fraccion: enTramo / tramo,
-  });
+  // El agua: el siguiente peldaño de semanas seguidas con sus nados.
+  if (pr.siguienteAgua !== null) {
+    const periodo = `+${pr.siguienteAgua}`;
+    prox.push({
+      clave: "agua_constante",
+      periodo,
+      titulo: tituloDeInsignia("agua_constante", periodo, p),
+      progreso: `${pr.aguaSeguidas} de ${pr.siguienteAgua} semanas con ${p.aguaNadosPorSemana} nados`,
+      fraccion: Math.min(1, pr.aguaSeguidas / pr.siguienteAgua),
+    });
+  }
+  // Las semanas cumplidas del año y los meses constantes seguidos: el siguiente peldaño.
+  if (pr.siguienteCumplidasAnio !== null) {
+    const periodo = periodoDelAnio(pr.siguienteCumplidasAnio, hoy.slice(0, 4));
+    prox.push({
+      clave: "semana_cumplida",
+      periodo,
+      titulo: tituloDeInsignia("semana_cumplida", periodo, p),
+      progreso: `${pr.cumplidasAnio} de ${pr.siguienteCumplidasAnio} semanas este año`,
+      fraccion: Math.min(1, pr.cumplidasAnio / pr.siguienteCumplidasAnio),
+    });
+  }
+  if (pr.siguienteMesesConstantes !== null) {
+    const periodo = `${pr.siguienteMesesConstantes}-${hoy.slice(0, 7)}`;
+    prox.push({
+      clave: "mes_constante",
+      periodo,
+      titulo: tituloDeInsignia("mes_constante", periodo, p),
+      progreso: `${pr.mesesConstantes} de ${pr.siguienteMesesConstantes} meses`,
+      fraccion: Math.min(1, pr.mesesConstantes / pr.siguienteMesesConstantes),
+    });
+  }
   for (const d of DEPORTES_HITO) {
     const h = pr.siguienteHito[d];
     if (!h) continue;

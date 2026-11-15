@@ -132,19 +132,21 @@ describe("vitrinaDe", () => {
   });
 
   it("enseña lo conseguido que el cron aún no ha otorgado, y no lo ya otorgado", () => {
-    // Semana del 2-nov (la primera que vale: inicioInsignias) cumplida y cerrada.
+    // Cinco semanas de 2026 cumplidas antes y la del 2-nov (la primera que vale:
+    // inicioInsignias), la 6.ª del año: «6 semanas cumplidas en 2026».
+    const lunes = ["2026-09-28", "2026-10-05", "2026-10-12", "2026-10-19", "2026-10-26", "2026-11-02"];
     const entrada = entradaDeEstadisticas(
-      [{ athlete_id: "yo", semanas: [semana("2026-11-02", 4, 4)], meses: [], records: [], ganadas: [] }],
+      [{ athlete_id: "yo", semanas: lunes.map((l) => semana(l, 4, 4)), meses: [], records: [], ganadas: [] }],
       "yo",
     );
     const sinOtorgar = vitrinaDe([], entrada, "2026-11-10");
-    expect(sinOtorgar.enCamino.map((i) => i.titulo)).toContain("Semana cumplida");
+    expect(sinOtorgar.enCamino.map((i) => i.titulo)).toContain("6 semanas cumplidas en 2026");
     const otorgada = vitrinaDe(
-      [{ clave: "semana_cumplida", periodo: "2026-W45", ganada_en: "2026-11-09T03:00:00Z" }],
+      [{ clave: "semana_cumplida", periodo: "6-2026", ganada_en: "2026-11-09T03:00:00Z" }],
       entrada,
       "2026-11-10",
     );
-    expect(otorgada.enCamino.map((i) => i.titulo)).not.toContain("Semana cumplida");
+    expect(otorgada.enCamino.map((i) => i.titulo)).not.toContain("6 semanas cumplidas en 2026");
   });
 
   it("meta_del_grupo: nunca «en camino» calculada en cliente, aunque llegue meta_alcanzada; sí ganada", () => {
@@ -188,9 +190,10 @@ describe("vitrinaDe", () => {
     const porTitulo = Object.fromEntries(v.proximas.map((p) => [p.titulo, p]));
     expect(porTitulo["4 semanas seguidas"]!.progreso).toBe("2 de 4 semanas");
     expect(porTitulo["4 semanas seguidas"]!.fraccion).toBeCloseTo(0.5);
-    expect(porTitulo["Agua constante"]!.progreso).toMatch(/^2 de 4 semanas/);
-    expect(porTitulo["Primeros 21,1 km corriendo"]!.progreso).toBe("Tu mejor: 12 de 21,1 km");
-    expect(porTitulo["Primeros 1 km nadando"]!.progreso).toBe("Aún sin 1 km");
+    expect(porTitulo["Agua constante · 4 semanas"]!.progreso).toMatch(/^2 de 4 semanas/);
+    expect(porTitulo["Primeros 15 km corriendo"]!.progreso).toBe("Tu mejor: 12 de 15 km");
+    expect(porTitulo["Primeros 1,5 km nadando"]!.progreso).toBe("Aún sin 1,5 km");
+    expect(porTitulo["6 semanas cumplidas en 2026"]!.progreso).toBe("2 de 6 semanas este año");
   });
 });
 

@@ -13,7 +13,8 @@ import styles from "./insignias.module.css";
 /**
  * UNA INSIGNIA de Nexo: un pin de esmalte duro dibujado en SVG. Metal con
  * bisel, campo de esmalte rehundido entre filetes y una escena propia por
- * pieza; la silueta dice la familia y las rachas suben de cobre a oro.
+ * pieza; la silueta dice la familia y el metal, su nivel en la escalera
+ * (cobre · plata · oro · platino · aurora, `metalDeInsignia`).
  *
  *  · `tamano`   36 (tablón: silueta, color y cifra), 120 (vitrina) o 200
  *               (hoja de detalle, desbloqueo). Cada uno con su nivel de detalle.
@@ -79,7 +80,7 @@ export function Insignia({
   const lod = NIVEL[tamano];
   const L = lod !== "s";
   const bloqueada = estado === "bloqueada";
-  const metal: Metal = bloqueada ? "mate" : metalDeInsignia(clave, detalle);
+  const metal: Metal = bloqueada ? "mate" : metalDeInsignia(clave, detalle, veces);
   const m = METALES[metal];
   const p01 = Math.max(0, Math.min(1, Number.isFinite(progreso) ? progreso : 0));
 
@@ -125,7 +126,8 @@ export function Insignia({
     (bloqueada ? `, bloqueada${p01 > 0 ? `, ${Math.round(p01 * 100)} %` : ""}` : "") +
     (!bloqueada && veces && veces > 1 ? `, ${veces} veces` : "");
 
-  const abajo = ficha.caja.y + ficha.caja.h + (clave === "racha_26" ? 14 : clave === "racha_12" ? 6 : 0);
+  const abajo =
+    ficha.caja.y + ficha.caja.h + (clave === "racha_26" || clave === "racha_52" ? 14 : clave === "racha_12" || clave === "racha_16" ? 6 : 0);
   const px = Number(tamano);
 
   return (

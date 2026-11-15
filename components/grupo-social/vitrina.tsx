@@ -37,7 +37,7 @@ export function Vitrina({ vitrina, seriesFallo }: { vitrina: DatosVitrina; serie
       </h2>
 
       {ganadas.length === 0 && enCamino.length === 0 ? (
-        <p className={styles.textoSuave}>Aún no tienes ninguna. La primera llega al cumplir una semana de tu plan.</p>
+        <p className={styles.textoSuave}>Aún no tienes ninguna. Cuatro semanas seguidas cumpliendo tu plan te dan la primera de constancia.</p>
       ) : (
         <ul className={styles.vitrina}>
           {enCamino.map((i) => (
@@ -49,7 +49,7 @@ export function Vitrina({ vitrina, seriesFallo }: { vitrina: DatosVitrina; serie
                 aria-label={`${i.titulo}, conseguida: se suma esta noche`}
               >
                 <span aria-hidden>
-                  <Insignia clave={i.clave} detalle={detalleDeInsignia(i.clave, i.periodo)} nombre={i.titulo} />
+                  <Insignia clave={i.clave} detalle={detalleDeInsignia(i.clave, i.periodo)} veces={i.veces} nombre={i.titulo} />
                 </span>
                 <span className={styles.piezaTitulo}>{i.titulo}</span>
                 <span className={styles.piezaNueva}>Esta noche</span>

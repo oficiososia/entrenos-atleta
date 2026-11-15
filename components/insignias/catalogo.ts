@@ -16,6 +16,7 @@
 import {
   deporteDeMesRecord,
   metaDeInsignia,
+  nivelDeInsignia,
   periodoDeDesnivel,
   periodoDeDistancia,
   tituloDeInsignia,
@@ -48,10 +49,13 @@ export const FICHAS: Record<ClaveInsignia, FichaVisual> = {
   agua_constante: { forma: "ola", caja: { x: 16, y: 18, w: 88, h: 86 }, metal: "plata", campo: "natacion" },
   meta_del_grupo: { forma: "escudo", caja: { x: 20, y: 16, w: 80, h: 90 }, metal: "oro", campo: "noche" },
   mes_record: { forma: "cumbre", caja: { x: 18, y: 12, w: 84, h: 92 }, metal: "oro", campo: "noche" },
+  // Rachas: el metal es el de su peldaño (`nivelDeInsignia`); estos, los de respaldo.
   racha_4: { forma: "disco", caja: { x: 20, y: 16, w: 80, h: 80 }, metal: "cobre", campo: "noche" },
   racha_8: { forma: "disco", caja: { x: 20, y: 16, w: 80, h: 80 }, metal: "plata", campo: "noche" },
-  racha_12: { forma: "disco", caja: { x: 23, y: 15, w: 74, h: 74 }, metal: "oro", campo: "noche" },
-  racha_26: { forma: "disco", caja: { x: 25, y: 16, w: 70, h: 70 }, metal: "oro", campo: "noche" },
+  racha_12: { forma: "disco", caja: { x: 23, y: 15, w: 74, h: 74 }, metal: "plata", campo: "noche" },
+  racha_16: { forma: "disco", caja: { x: 23, y: 15, w: 74, h: 74 }, metal: "oro", campo: "noche" },
+  racha_26: { forma: "disco", caja: { x: 25, y: 16, w: 70, h: 70 }, metal: "platino", campo: "noche" },
+  racha_52: { forma: "disco", caja: { x: 25, y: 16, w: 70, h: 70 }, metal: "aurora", campo: "noche" },
   primera_distancia: { forma: "dorsal", caja: { x: 12, y: 28, w: 96, h: 66 }, metal: "plata", campo: "papel" },
   desnivel: { forma: "cumbre", caja: { x: 18, y: 12, w: 84, h: 92 }, metal: "plata", campo: "noche" },
   // Logros: escena genérica «emblema» (cifra + rótulo + adorno); el metal sube con el escalón.
@@ -89,65 +93,55 @@ const esLogro = (clave: ClaveInsignia): clave is ClaveDeLogro => (CLAVES_DE_LOGR
 
 const km1 = (n: number) => String(n).replace(".", ",");
 
-/** Posición (0 = primer escalón, 1 = el último) de `valor` en la escalera `hitos`. */
-function escalonDe(hitos: readonly number[], valor: number): number {
-  const i = hitos.indexOf(valor);
-  return hitos.length <= 1 || i < 0 ? 1 : i / (hitos.length - 1);
-}
-
 /**
  * El `detalle` del dibujo de un LOGRO a partir del `periodo` que guarda la
- * base: la cifra grande, el rótulo, el deporte (si lo tiene), el escalón (0-1,
- * de él sale el metal) y el propio periodo (de él sale el nombre).
+ * base: la cifra grande, el rótulo, el deporte (si lo tiene) y el propio
+ * periodo (de él salen el nombre y el nivel, `nivelDeInsignia`).
  */
 function detalleDeLogro(clave: ClaveDeLogro, periodo: string): DetalleDeInsignia | undefined {
   const L = PARAMETROS_GRUPO_SOCIAL.logros;
   const t = periodo.split("-");
   const n = Number(t[1]);
-  const base = (numero: string, rotulo: string, escalon: number, extra: Record<string, number | string> = {}): DetalleDeInsignia => ({
+  const base = (numero: string, rotulo: string, extra: Record<string, number | string> = {}): DetalleDeInsignia => ({
     numero,
     rotulo,
-    escalon,
     periodo,
     ...extra,
   });
   switch (clave) {
     case "salida_larga": {
       const d = t[0] as DeporteDeHito;
-      const hitos = L.salidaLargaSegundos[d];
-      return hitos && n > 0 ? base(km1(n / 3600), "HORAS", escalonDe(hitos, n), { deporte: d }) : undefined;
+      return L.salidaLargaSegundos[d] && n > 0 ? base(km1(n / 3600), "HORAS", { deporte: d }) : undefined;
     }
-    case "gran_fondo":
-      return base(String(L.granFondo.distanciaM / 1000), `KM · ${L.granFondo.desnivelM} M`, 1, { deporte: "ciclismo" });
+    case "gran_fondo": {
+      // «ciclismo» (antes del 15-nov) = el peldaño de 100 km; «ciclismo-130» = el de 130.
+      const km = n > 0 ? n : 100;
+      const g = L.granFondo.find((x) => x.distanciaM === km * 1000);
+      return base(String(km), g ? `KM · ${g.desnivelM} M` : "KM", { deporte: "ciclismo" });
+    }
     case "brick":
-      return Number(periodo) > 0 ? base(String(Number(periodo)), "BRICK", escalonDe(L.brick, Number(periodo))) : undefined;
+      return Number(periodo) > 0 ? base(String(Number(periodo)), "BRICK") : undefined;
     case "triatleta":
-      return Number(periodo) > 0 ? base(String(Number(periodo)), "SEMANAS", escalonDe(L.triatleta, Number(periodo))) : undefined;
+      return Number(periodo) > 0 ? base(String(Number(periodo)), "SEMANAS") : undefined;
     case "aniversario":
-      return Number(periodo) > 0
-        ? base(String(Number(periodo)), Number(periodo) === 1 ? "AÑO" : "AÑOS", escalonDe(L.aniversarioAnios, Number(periodo)))
-        : undefined;
+      return Number(periodo) > 0 ? base(String(Number(periodo)), Number(periodo) === 1 ? "AÑO" : "AÑOS") : undefined;
     case "sesiones":
-      return Number(periodo) > 0 ? base(String(Number(periodo)), "SESIONES", escalonDe(L.sesiones, Number(periodo))) : undefined;
+      return Number(periodo) > 0 ? base(String(Number(periodo)), "SESIONES") : undefined;
     case "horario":
       return (t[0] === "alba" || t[0] === "noche") && n > 0
-        ? base(String(n), t[0] === "alba" ? "ALBA" : "NOCHE", escalonDe(L[t[0]], n), { icono: t[0] === "alba" ? "sol" : "luna" })
+        ? base(String(n), t[0] === "alba" ? "ALBA" : "NOCHE", { icono: t[0] === "alba" ? "sol" : "luna" })
         : undefined;
     case "racha_dias":
-      return Number(t[0]) > 0 ? base(t[0]!, "DÍAS", escalonDe(L.rachaDias, Number(t[0]))) : undefined;
+      return Number(t[0]) > 0 ? base(t[0]!, "DÍAS") : undefined;
     case "animador":
-      return (t[0] === "aplausos" || t[0] === "comentarios") && n > 0
-        ? base(String(n), t[0] === "aplausos" ? "APLAUSOS" : "COMENT.", escalonDe(t[0] === "aplausos" ? L.aplausos : L.comentarios, n))
-        : undefined;
+      return (t[0] === "aplausos" || t[0] === "comentarios") && n > 0 ? base(String(n), t[0] === "aplausos" ? "APLAUSOS" : "COMENT.") : undefined;
     case "km_anio": {
       const d = t[0] as DeporteDeHito;
-      return L.kmAnio[d] && n > 0
-        ? base(n.toLocaleString("es-ES"), `KM ${t[2] ?? ""}`.trim(), escalonDe(L.kmAnio[d], n), { deporte: d })
-        : undefined;
+      return L.kmAnio[d] && n > 0 ? base(n.toLocaleString("es-ES"), `KM ${t[2] ?? ""}`.trim(), { deporte: d }) : undefined;
     }
     case "desnivel_mes": {
       const d = t[0] as "carrera" | "ciclismo";
-      return L.desnivelMes[d] && n > 0 ? base(String(n), "M", escalonDe(L.desnivelMes[d], n), { deporte: d, metros: n, mes: 1 }) : undefined;
+      return L.desnivelMes[d] && n > 0 ? base(String(n), "M", { deporte: d, metros: n, mes: 1 }) : undefined;
     }
   }
 }
@@ -159,43 +153,39 @@ export interface Emblema {
   /** El disco del deporte (la fuerza, con el azul del entrenador). */
   deporte: DeporteDeHito | "fuerza" | null;
   icono: "sol" | "luna" | null;
-  /** 0-1: dónde está en su escalera (de él sale el metal). */
-  escalon: number;
 }
 
 export function emblemaDe(detalle: DetalleDeInsignia | undefined): Emblema {
   const d = detalle?.deporte;
-  const e = Number(detalle?.escalon);
   return {
     numero: typeof detalle?.numero === "string" ? detalle.numero : "",
     rotulo: typeof detalle?.rotulo === "string" ? detalle.rotulo : "",
     deporte: d === "natacion" || d === "carrera" || d === "ciclismo" || d === "fuerza" ? d : null,
     icono: detalle?.icono === "sol" || detalle?.icono === "luna" ? detalle.icono : null,
-    escalon: Number.isFinite(e) ? e : 1,
   };
 }
 
 /**
- * El metal de una insignia ganada. Casi todas llevan el suyo fijo
- * (`FICHAS`); las que tienen escalera de hitos lo suben con el hito, para que
- * se vea cuál es cuál sin leerlo:
- *  · Dorsal de NATACIÓN (1 a 10 km): 1-3 km cobre · 4-6 km plata · 7-10 km oro.
- *  · Desnivel: 500 m cobre · 1000 m plata · 2000 m y más oro.
- * El dorsal de carrera y bici y las demás conservan su metal.
+ * El metal de una insignia ganada: el de su NIVEL en la escalera
+ * (`nivelDeInsignia`, `lib/grupo-social/insignias.ts`): cobre · plata · oro ·
+ * platino · aurora, para que se vea en qué peldaño está sin leerlo. «Meta del
+ * mes» y «Récord del grupo» suben con las `veces` que se tienen. Las que no
+ * tienen escalera («La vuelta», «Mes récord»), o sin datos para saberlo,
+ * llevan el suyo fijo (`FICHAS`).
  */
-export function metalDeInsignia(clave: ClaveInsignia, detalle?: DetalleDeInsignia): Exclude<Metal, "mate"> {
+export function metalDeInsignia(clave: ClaveInsignia, detalle?: DetalleDeInsignia, veces?: number): Exclude<Metal, "mate"> {
+  const periodo = periodoDelDetalle(clave, detalle);
+  return (periodo !== null ? nivelDeInsignia(clave, periodo, veces) : null) ?? FICHAS[clave].metal;
+}
+
+/** El periodo de la base a partir del detalle del dibujo (el de `detalleDeInsignia`, o deporte + metros a mano). */
+function periodoDelDetalle(clave: ClaveInsignia, detalle?: DetalleDeInsignia): string | null {
+  if (typeof detalle?.periodo === "string") return detalle.periodo;
   const m = Number(detalle?.metros);
-  if (clave === "primera_distancia" && detalle?.deporte === "natacion" && Number.isFinite(m) && m > 0) {
-    return m <= 3000 ? "cobre" : m <= 6000 ? "plata" : "oro";
-  }
-  if ((esLogro(clave) || clave === "desnivel") && detalle && Number.isFinite(Number(detalle.escalon))) {
-    const e = Number(detalle.escalon);
-    return e < 0.3 ? "cobre" : e < 0.7 ? "plata" : "oro";
-  }
-  if (clave === "desnivel" && Number.isFinite(m) && m > 0) {
-    return m < 1000 ? "cobre" : m < 2000 ? "plata" : "oro";
-  }
-  return FICHAS[clave].metal;
+  const d = detalle?.deporte;
+  if ((clave === "primera_distancia" || clave === "desnivel") && typeof d === "string" && Number.isFinite(m) && m > 0) return `${d}-${m}`;
+  // Las rachas llevan el nivel en la clave; las metas del mes, en las veces.
+  return /^racha_\d+$/.test(clave) || metaDeInsignia(clave) ? "" : null;
 }
 
 /** El desnivel que imprime la insignia: deporte y metros de D+ (`null` si no llega). */
@@ -255,22 +245,24 @@ export function detalleDeInsignia(clave: ClaveInsignia, periodo: string | null |
     return {
       numero: mes ? (MES_CORTO[Number(mes[1]) - 1] ?? "") : "",
       rotulo: meta.tipo === "meta" ? "META" : "RÉCORD",
-      escalon: 1,
+      ...(periodo ? { periodo } : {}),
       ...(meta.meta === "total" ? {} : { deporte: meta.meta }),
     };
   }
   if (clave === "mes_record" && periodo && deporteDeMesRecord(periodo)) return { periodo, deporte: deporteDeMesRecord(periodo)! };
-  if ((clave !== "primera_distancia" && clave !== "desnivel") || !periodo) return undefined;
+  if (!periodo) return undefined;
+  // Las demás llevan su periodo: de él salen el nombre y el nivel.
+  if (clave !== "primera_distancia" && clave !== "desnivel") return { periodo };
   const m = /^([a-z]+)-(\d+)$/.exec(periodo);
   if (!m || !esDeporte(m[1])) return undefined;
   if (clave === "desnivel" && m[1] === "natacion") return undefined; // en el agua no se sube
   const metros = Number(m[2]);
-  return metros > 0 ? { deporte: m[1], metros } : undefined;
+  return metros > 0 ? { deporte: m[1], metros, periodo } : undefined;
 }
 
 /** El nombre de la insignia, el del catálogo del grupo: «8 semanas seguidas», «Primeros 21,1 km corriendo». */
 export function nombreDeInsignia(clave: ClaveInsignia, detalle?: DetalleDeInsignia): string {
-  if ((esLogro(clave) || clave === "mes_record") && typeof detalle?.periodo === "string") return tituloDeInsignia(clave, detalle.periodo);
+  if (typeof detalle?.periodo === "string") return tituloDeInsignia(clave, detalle.periodo);
   const { deporte } = dorsalDe(detalle);
   const metros = Number(detalle?.metros);
   if (clave === "desnivel") {

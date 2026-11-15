@@ -271,10 +271,12 @@ const semana: Escena = {
 };
 
 // ---------------------------------------------------------------------------
-// RACHAS: la cifra en relieve; cobre → plata → oro con laurel → oro con cinta
+// RACHAS: la cifra en relieve; cobre → plata → oro con laurel → platino con
+// cinta y tres estrellas → aurora con cinta, 52 remaches y cinco estrellas.
+// El metal es el del peldaño (`metalDeInsignia`); el dibujo, el de su escalón.
 // ---------------------------------------------------------------------------
 
-function racha(nivel: 1 | 2 | 3 | 4): Escena {
+function racha(nivel: 1 | 2 | 3 | 4 | 5, cifra: string): Escena {
   return {
     arte: (p) => {
       const L = p.L;
@@ -282,7 +284,7 @@ function racha(nivel: 1 | 2 | 3 | 4): Escena {
         return (
           <>
             {L ? <circle cx={60} cy={56} r={30.5} fill="none" strokeWidth={0.9} style={trazo(p.filete)} /> : null}
-            <Relieve t="4" x={60} y={L ? 71.5 : 76} size={L ? 44 : 58} p={p} />
+            <Relieve t={cifra} x={60} y={L ? 71.5 : 76} size={L ? 44 : 58} p={p} />
             {p.XL ? <Relieve t="SEMANAS" x={60} y={83.4} size={5.6} p={p} ls={0.9} peso={800} /> : null}
           </>
         );
@@ -295,7 +297,7 @@ function racha(nivel: 1 | 2 | 3 | 4): Escena {
             {!p.ciego ? <circle cx={60} cy={56} r={36} style={relleno(p.c("noche"), 0.86)} /> : null}
             {L ? <circle cx={60} cy={56} r={29.2} fill="none" strokeWidth={1} style={trazo(p.filete)} /> : null}
             {L ? remaches(60, 56, 29.2, 8, 1.6, p) : null}
-            <Relieve t="8" x={60} y={L ? 68.5 : 72} size={L ? 38 : 50} p={p} />
+            <Relieve t={cifra} x={60} y={L ? 68.5 : 72} size={L ? 38 : 50} p={p} />
           </>
         );
       }
@@ -306,23 +308,23 @@ function racha(nivel: 1 | 2 | 3 | 4): Escena {
             {rayos(60, 52, 34, L ? 64 : 24, p, L ? 0.45 : 0.3)}
             {!p.ciego ? <circle cx={60} cy={52} r={34} style={relleno(p.c("noche"), 0.8)} /> : null}
             {L ? remaches(60, 52, 26.4, 12, 1.25, p) : null}
-            <Relieve t="12" x={60} y={L ? 62.5 : 66} size={L ? 29 : 40} p={p} ls={-0.5} />
+            <Relieve t={cifra} x={60} y={L ? 62.5 : 66} size={L ? 29 : 40} p={p} ls={-0.5} />
           </>
         );
       }
       return (
         <>
           <circle cx={60} cy={51} r={31} style={relleno(p.c("noche"))} />
-          {L ? remaches(60, 51, 26.6, 26, 0.82, p) : null}
+          {L ? remaches(60, 51, 26.6, nivel === 5 ? 52 : 26, nivel === 5 ? 0.62 : 0.82, p) : null}
           <circle cx={60} cy={51} r={L ? 23.4 : 21.5} strokeWidth={L ? 1.4 : 2.4} style={{ fill: p.cara, stroke: p.filete }} />
           {rayos(60, 51, 23.4, L ? 56 : 20, p, 0.45)}
           {!p.ciego ? <circle cx={60} cy={51} r={L ? 22.6 : 20.5} style={relleno(p.c("coach"), 0.86)} /> : null}
-          <Relieve t="26" x={60} y={L ? 60 : 63} size={L ? 25 : 33} p={p} ls={-0.5} />
+          <Relieve t={cifra} x={60} y={L ? 60 : 63} size={L ? 25 : 33} p={p} ls={-0.5} />
         </>
       );
     },
     debajo: (p) => {
-      if (nivel === 4) {
+      if (nivel >= 4) {
         const largo = p.L ? 111 : 112;
         return (
           <>
@@ -351,18 +353,33 @@ function racha(nivel: 1 | 2 | 3 | 4): Escena {
     encima: (p) => {
       if (nivel === 2) return banderola(p, 60, p.L ? 82.5 : 85, p.L ? 58 : 66, p.L ? 11 : 13, "coach", "SEMANAS", 6.6);
       if (nivel === 3) return banderola(p, 60, p.L ? 79 : 81, p.L ? 62 : 70, p.L ? 11 : 13, "coach", "SEMANAS", 6.6);
-      if (nivel === 4) {
-        const estrellas: [number, number, number][] = p.L
-          ? [
-              [48.5, 15.5, 4.2],
-              [60, 11.5, 5.4],
-              [71.5, 15.5, 4.2],
-            ]
-          : [
-              [46, 16, 6],
-              [60, 11, 7.4],
-              [74, 16, 6],
-            ];
+      if (nivel >= 4) {
+        const estrellas: [number, number, number][] =
+          nivel === 5
+            ? p.L
+              ? [
+                  [38.5, 21.5, 3.4],
+                  [48.5, 15.5, 4.2],
+                  [60, 11.5, 5.4],
+                  [71.5, 15.5, 4.2],
+                  [81.5, 21.5, 3.4],
+                ]
+              : [
+                  [46, 16, 6],
+                  [60, 11, 7.4],
+                  [74, 16, 6],
+                ]
+            : p.L
+              ? [
+                  [48.5, 15.5, 4.2],
+                  [60, 11.5, 5.4],
+                  [71.5, 15.5, 4.2],
+                ]
+              : [
+                  [46, 16, 6],
+                  [60, 11, 7.4],
+                  [74, 16, 6],
+                ];
         return (
           <>
             {banderola(p, 60, p.L ? 78 : 80, p.L ? 66 : 74, p.L ? 12 : 14, "coach", "SEMANAS", 7)}
@@ -1088,10 +1105,12 @@ const emblema: Escena = {
 
 export const ESCENAS: Record<ClaveInsignia, Escena> = {
   semana_cumplida: semana,
-  racha_4: racha(1),
-  racha_8: racha(2),
-  racha_12: racha(3),
-  racha_26: racha(4),
+  racha_4: racha(1, "4"),
+  racha_8: racha(2, "8"),
+  racha_12: racha(3, "12"),
+  racha_16: racha(3, "16"),
+  racha_26: racha(4, "26"),
+  racha_52: racha(5, "52"),
   mes_constante: mes,
   vuelta,
   agua_constante: agua,

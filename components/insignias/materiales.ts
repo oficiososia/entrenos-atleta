@@ -24,7 +24,14 @@
  * de presentación de SVG, no).
  */
 
-export type Metal = "oro" | "plata" | "cobre" | "mate";
+/**
+ * Los cinco niveles de la escalera (15-nov-2026, `NIVELES` de
+ * `lib/grupo-social/insignias.ts`): cobre · plata · oro · platino · aurora.
+ * El platino es una plata fría y más pulida (azulada, de más contraste); la
+ * AURORA, el de arriba, es el metal irisado de Amanecer: del rosa del alba
+ * al violeta de la última hora de la noche, sobre un hondo de ciruela.
+ */
+export type Metal = "oro" | "plata" | "cobre" | "platino" | "aurora" | "mate";
 
 export interface MaterialMetal {
   /** Cinco paradas, de la luz a la sombra. */
@@ -42,6 +49,8 @@ export const METALES: Record<Metal, MaterialMetal> = {
   oro: { s: ["#FFF3CF", "#E8C987", "#C9A468", "#9A773B", "#6B5226"], hondo: "#4A3816", luz: "#FFF8E8" },
   plata: { s: ["#FFFFFF", "#E4E8EC", "#B9C0C8", "#8A929C", "#5C636D"], hondo: "#3A4049", luz: "#FFFFFF" },
   cobre: { s: ["#FFE4CF", "#EDB089", "#C77C4E", "#94512D", "#62331A"], hondo: "#45220F", luz: "#FFF0E4" },
+  platino: { s: ["#FFFFFF", "#EEF4FA", "#C3D0DF", "#8597AE", "#4F5E73"], hondo: "#2D3746", luz: "#FFFFFF" },
+  aurora: { s: ["#FFF1EC", "#F8C9BE", "#E4949F", "#A4628E", "#5B3866"], hondo: "#371F43", luz: "#FFF6F2" },
   mate: {
     s: ["var(--mate-0)", "var(--mate-1)", "var(--mate-2)", "var(--mate-3)", "var(--mate-4)"],
     hondo: "var(--mate-hondo)",

@@ -51,8 +51,8 @@ describe("<Insignia>", () => {
   });
 
   it("el periodo de la base («deporte-metros») llega al dorsal y al nombre", () => {
-    expect(detalleDeInsignia("primera_distancia", "carrera-21097")).toEqual({ deporte: "carrera", metros: 21097 });
-    expect(detalleDeInsignia("primera_distancia", "natacion-2000")).toEqual({ deporte: "natacion", metros: 2000 });
+    expect(detalleDeInsignia("primera_distancia", "carrera-21097")).toEqual({ deporte: "carrera", metros: 21097, periodo: "carrera-21097" });
+    expect(detalleDeInsignia("primera_distancia", "natacion-2000")).toEqual({ deporte: "natacion", metros: 2000, periodo: "natacion-2000" });
     const detalle = detalleDeInsignia("primera_distancia", "carrera-21097");
     expect(dorsalDe(detalle)).toEqual({ deporte: "carrera", km: "21,1" });
     expect(nombreDeInsignia("primera_distancia", detalle)).toBe(tituloDeInsignia("primera_distancia", "carrera-21097"));
@@ -61,10 +61,11 @@ describe("<Insignia>", () => {
     expect(detalleDeInsignia("primera_distancia", "remo-5000")).toBeUndefined();
     expect(detalleDeInsignia("primera_distancia", "carrera")).toBeUndefined();
     expect(detalleDeInsignia("primera_distancia", null)).toBeUndefined();
-    expect(detalleDeInsignia("racha_8", "2026-W45")).toBeUndefined();
+    // Las demás llevan solo su periodo (de él salen el nombre y el nivel).
+    expect(detalleDeInsignia("racha_8", "2026-W45")).toEqual({ periodo: "2026-W45" });
   });
 
-  it("natación 1 a 10 km: cada km imprime su cifra y el metal sube (cobre 1-3, plata 4-6, oro 7-10)", () => {
+  it("natación de 1 a 10 km (también las ganadas antes del 15-nov): cada km imprime su cifra y el metal es el de su peldaño", () => {
     const metales: string[] = [];
     for (let km = 1; km <= 10; km++) {
       const detalle = detalleDeInsignia("primera_distancia", `natacion-${km * 1000}`);
@@ -77,31 +78,35 @@ describe("<Insignia>", () => {
       }
       metales.push(metalDeInsignia("primera_distancia", detalle));
     }
-    expect(metales).toEqual(["cobre", "cobre", "cobre", "plata", "plata", "plata", "oro", "oro", "oro", "oro"]);
-    // Carrera y bici conservan su metal.
-    expect(metalDeInsignia("primera_distancia", DORSALES[1])).toBe("plata");
-    expect(metalDeInsignia("primera_distancia", DORSALES[2])).toBe("plata");
+    // Peldaños 1,5 · 1,9 · 3,8 · 6 · 10 km: cada km toma el más alto que alcanza (1 km, por debajo: cobre).
+    expect(metales).toEqual(["cobre", "plata", "plata", "oro", "oro", "platino", "platino", "platino", "platino", "aurora"]);
+    // Carrera y bici, también por su peldaño: 21,1 km oro; 150 km oro.
+    expect(metalDeInsignia("primera_distancia", DORSALES[1])).toBe("oro");
+    expect(metalDeInsignia("primera_distancia", DORSALES[2])).toBe("oro");
+    expect(metalDeInsignia("primera_distancia", detalleDeInsignia("primera_distancia", "ciclismo-250000"))).toBe("aurora");
   });
 
   it("desnivel: el periodo («ciclismo-1000») llega al dibujo, al nombre y al metal", () => {
     const detalle = detalleDeInsignia("desnivel", "ciclismo-1000");
-    expect(detalle).toEqual({ deporte: "ciclismo", metros: 1000 });
+    expect(detalle).toEqual({ deporte: "ciclismo", metros: 1000, periodo: "ciclismo-1000" });
     expect(desnivelDe(detalle)).toEqual({ deporte: "ciclismo", metros: 1000, mes: false });
     expect(nombreDeInsignia("desnivel", detalle)).toBe("+1000 m de desnivel en bici");
     expect(nombreDeInsignia("desnivel")).toBe("Desnivel");
     expect(pintar({ clave: "desnivel", detalle, tamano: "120" })).toContain("+1000");
-    expect(metalDeInsignia("desnivel", { deporte: "carrera", metros: 500 })).toBe("cobre");
-    expect(metalDeInsignia("desnivel", { deporte: "carrera", metros: 1000 })).toBe("plata");
-    expect(metalDeInsignia("desnivel", { deporte: "ciclismo", metros: 3000 })).toBe("oro");
+    expect(metalDeInsignia("desnivel", { deporte: "carrera", metros: 250 })).toBe("cobre");
+    expect(metalDeInsignia("desnivel", { deporte: "carrera", metros: 1000 })).toBe("oro");
+    expect(metalDeInsignia("desnivel", { deporte: "ciclismo", metros: 3000 })).toBe("platino");
+    expect(metalDeInsignia("desnivel", { deporte: "ciclismo", metros: 8848 })).toBe("aurora"); // el Everesting de antes
     // En el agua no se sube, y el dorsal no se confunde con el desnivel.
     expect(detalleDeInsignia("desnivel", "natacion-1000")).toBeUndefined();
-    expect(detalleDeInsignia("racha_8", "ciclismo-1000")).toBeUndefined();
+    expect(detalleDeInsignia("racha_8", "ciclismo-1000")).toEqual({ periodo: "ciclismo-1000" });
   });
 
-  it("los logros: cada periodo llega al dibujo, al nombre y al metal (cobre → plata → oro)", () => {
+  it("los logros: cada periodo llega al dibujo, al nombre y al metal (cobre → … → aurora)", () => {
     const casos: [Parameters<typeof detalleDeInsignia>[0], string, string][] = [
       ["salida_larga", "ciclismo-7200", "2 horas en bici"],
       ["gran_fondo", "ciclismo", "Gran fondo"],
+      ["gran_fondo", "ciclismo-160", "Gran fondo · 160 km"],
       ["brick", "20", "20 bricks"],
       ["triatleta", "5", "5 semanas de triatleta"],
       ["aniversario", "3", "3 años entrenando"],
@@ -123,8 +128,14 @@ describe("<Insignia>", () => {
       expect(nombreDeInsignia(clave, detalle)).toBe(tituloDeInsignia(clave, periodo));
     }
     expect(metalDeInsignia("sesiones", detalleDeInsignia("sesiones", "50"))).toBe("cobre");
-    expect(metalDeInsignia("sesiones", detalleDeInsignia("sesiones", "250"))).toBe("plata");
-    expect(metalDeInsignia("sesiones", detalleDeInsignia("sesiones", "1000"))).toBe("oro");
+    expect(metalDeInsignia("sesiones", detalleDeInsignia("sesiones", "150"))).toBe("plata");
+    expect(metalDeInsignia("sesiones", detalleDeInsignia("sesiones", "1000"))).toBe("platino"); // de antes: ≥ 800
+    expect(metalDeInsignia("sesiones", detalleDeInsignia("sesiones", "1500"))).toBe("aurora");
+    expect(metalDeInsignia("gran_fondo", detalleDeInsignia("gran_fondo", "ciclismo"))).toBe("plata");
+    // Las rachas, por su clave; las metas del mes, por las veces.
+    expect(metalDeInsignia("racha_16")).toBe("oro");
+    expect(metalDeInsignia("racha_52")).toBe("aurora");
+    expect(metalDeInsignia("meta_mes_carrera", detalleDeInsignia("meta_mes_carrera", "2026-11"), 9)).toBe("platino");
     expect(detalleDeInsignia("sesiones", "rara")).toBeUndefined();
     expect(detalleDeInsignia("brick", null)).toBeUndefined();
   });
