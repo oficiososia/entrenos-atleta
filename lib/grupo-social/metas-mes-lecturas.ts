@@ -4,7 +4,9 @@ import "server-only";
  * LA LECTURA de las metas mensuales del grupo (`grupo_metas_mes`, migración
  * `entrenos-online/supabase/migrations/20261108120000_metas_mensuales_grupo.sql`).
  * Una sola RPC que devuelve el AGREGADO del grupo (sin nada de otros atletas)
- * y lo propio del que mira. Mientras la migración no esté aplicada, la función
+ * y lo propio del que mira. SOLO LEE (migración 20261115100000): el mes lo
+ * abre el cron diario del entrenador; si aún no está abierto, la base calcula
+ * la foto de ahora sin escribir. Mientras la migración no esté aplicada, la función
  * no existe en la base: la tarjeta simplemente no sale (`no_disponible`), igual
  * que la pestaña Grupo sin su migración. Un fallo real es un fallo, nunca «sin
  * metas».
