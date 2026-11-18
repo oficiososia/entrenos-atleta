@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Activity, CircleHelp, CloudSun, Download, FileText, Lightbulb, LogOut, MapPin, Plug, ShieldCheck, Target, Trash2 } from "lucide-react";
+import { Activity, CircleHelp, CloudSun, Download, FileText, Lightbulb, LogOut, MapPin, Plug, Route, ShieldCheck, Target, Trash2 } from "lucide-react";
 
 import { logoutAction } from "@/app/(auth)/actions";
 import { iconoNexo } from "@/components/ui/icon";
@@ -310,6 +310,8 @@ export default async function AjustesPage() {
                     titulo="Dónde entrenar"
                     detalle="Rutas, tramos, piscinas y pistas"
                   />
+                  {/* Sus rutas guardadas y el tiempo por el camino (18-nov-2026). */}
+                  <FilaDeAjustes href="/rutas" icono={Route} titulo="Mis rutas" detalle="Con el tiempo por el camino" />
                   {/* La localidad del tiempo de sus sesiones (components/meteo). */}
                   <FilaDeAjustes
                     href="/ajustes/tiempo"

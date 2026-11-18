@@ -1025,6 +1025,62 @@ export type Database = {
           },
         ]
       }
+      athlete_routes: {
+        Row: {
+          alturas: number[] | null
+          athlete_id: string
+          created_at: string
+          deporte: string
+          en_linea_recta: boolean
+          id: string
+          largo_m: number
+          nombre: string
+          origen: string
+          pueblos: Json | null
+          puntos: string
+          subida_m: number
+          updated_at: string
+        }
+        Insert: {
+          alturas?: number[] | null
+          athlete_id: string
+          created_at?: string
+          deporte: string
+          en_linea_recta?: boolean
+          id?: string
+          largo_m: number
+          nombre: string
+          origen: string
+          pueblos?: Json | null
+          puntos: string
+          subida_m?: number
+          updated_at?: string
+        }
+        Update: {
+          alturas?: number[] | null
+          athlete_id?: string
+          created_at?: string
+          deporte?: string
+          en_linea_recta?: boolean
+          id?: string
+          largo_m?: number
+          nombre?: string
+          origen?: string
+          pueblos?: Json | null
+          puntos?: string
+          subida_m?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "athlete_routes_athlete_id_fkey"
+            columns: ["athlete_id"]
+            isOneToOne: false
+            referencedRelation: "athletes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       athlete_threshold_proposals: {
         Row: {
           athlete_id: string

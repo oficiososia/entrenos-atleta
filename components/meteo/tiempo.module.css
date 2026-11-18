@@ -21,6 +21,22 @@
   padding: 0 2px;
 }
 
+/* «Tus rutas ›» a la derecha del título (con bici o carrera al aire libre). */
+.enlaceRutas {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: var(--touch);
+  /* La diana de 44 sin agrandar la cabecera (el título mide ~24). */
+  margin-block: -10px;
+  padding: 0 4px 0 8px;
+  border-radius: var(--radio-pildora);
+  font-size: var(--fs-4);
+  font-weight: 600;
+  color: var(--color-fg-muted);
+  text-decoration: none;
+}
+
 .titulo {
   margin: 0;
   font-size: var(--fs-5);

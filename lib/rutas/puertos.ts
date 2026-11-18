@@ -1,4 +1,4 @@
-import { distanciaHaversineM, type Punto } from "@/lib/geo";
+import { distanciaHaversineM, rumboHacia, type Punto } from "@/lib/geo";
 
 import {
   adelgazar,
@@ -6,7 +6,6 @@ import {
   destino,
   enTandas,
   parsearTrazado,
-  rumboHacia,
   salidaEnRejilla,
   type RespuestaBrouter,
   type Trazado,

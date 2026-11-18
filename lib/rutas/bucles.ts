@@ -134,16 +134,6 @@ export function destino(origen: Punto, rumbo: number, metros: number): Punto {
   return { lat: lat2 / rad, lon: lon2 / rad };
 }
 
-/** Rumbo inicial de `a` hacia `b`, en grados (0 = norte, 90 = este). */
-export function rumboHacia(a: Punto, b: Punto): number {
-  const rad = Math.PI / 180;
-  const y = Math.sin((b.lon - a.lon) * rad) * Math.cos(b.lat * rad);
-  const x =
-    Math.cos(a.lat * rad) * Math.sin(b.lat * rad) -
-    Math.sin(a.lat * rad) * Math.cos(b.lat * rad) * Math.cos((b.lon - a.lon) * rad);
-  return (Math.atan2(y, x) / rad + 360) % 360;
-}
-
 /**
  * Rejilla a la que se redondea el punto de salida: 0,0005° ≈ 55 m.
  *

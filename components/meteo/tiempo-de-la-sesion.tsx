@@ -23,6 +23,9 @@ import styles from "./tiempo.module.css";
  * que «Hoy» usa también para saber dónde va la invitación). Lo decide ANTES
  * de suspender, para no pintar un esqueleto que luego desaparece.
  *
+ * Con una sesión de bici o carrera al aire libre, la tarjeta enlaza con «Mis
+ * rutas» en ese día (`rutas`, 18-nov-2026).
+ *
  * La previsión se lee aquí, en el servidor, del sitio que diga
  * `posicionDelTiempo` (la localidad guardada, o donde está si concedió «usar
  * mi ubicación» en este dispositivo). Sin localidad guardada, en su sitio va
@@ -46,16 +49,20 @@ export function TiempoDeLaSesion({
   sesiones: readonly (SesionParaElTiempo & { status: string })[];
 }) {
   if (!hayTiempoDeLaSesion(fecha, sesiones)) return null;
+  // Con bici o carrera al aire libre, la tarjeta lleva a «Mis rutas» ese día.
+  const conRutas = sesiones.some(
+    (s) => s.status === "planned" && (s.discipline_code === "ciclismo" || s.discipline_code === "carrera") && llevaTiempo(s),
+  );
   return (
     <Suspense fallback={<div className={`esqueleto ${styles.esperando}`} aria-hidden />}>
-      <TiempoConLocalidad fecha={fecha} />
+      <TiempoConLocalidad fecha={fecha} rutas={conRutas ? `/rutas?dia=${fecha}` : undefined} />
     </Suspense>
   );
 }
 
-async function TiempoConLocalidad({ fecha }: { fecha: string }) {
+async function TiempoConLocalidad({ fecha, rutas }: { fecha: string; rutas?: string }) {
   const p = await posicionDelTiempo();
   if (!p) return <InvitacionAlTiempo />;
   const inicial = await leerTiempoDelDia({ fecha, lat: p.lat, lon: p.lon, sitio: p.sitio });
-  return <TarjetaDelTiempo key={fecha} inicial={inicial} atribucion={ATRIBUCION_OPEN_METEO_ENLACE} />;
+  return <TarjetaDelTiempo key={fecha} inicial={inicial} atribucion={ATRIBUCION_OPEN_METEO_ENLACE} rutas={rutas} />;
 }

@@ -158,6 +158,16 @@ export const GUIA: readonly SeccionDeLaGuia[] = [
     ],
   },
   {
+    id: "mis-rutas",
+    titulo: "Mis rutas",
+    ruta: { href: "/rutas", texto: "Ir a Mis rutas" },
+    puntos: [
+      "Guarda una ruta subiendo su GPX (de Strava, Garmin Connect o Komoot) o diciendo los pueblos por los que pasas.",
+      "Elige el día y la hora de salida y verás el tiempo de cada tramo a la hora a la que pasas por él.",
+      "Te marca la mejor hora para salir, en qué sentido te da menos viento de cara y qué ruta te conviene ese día.",
+    ],
+  },
+  {
     id: "lesion",
     titulo: "Si te duele algo",
     ruta: { href: "/coach?me-duele=1", texto: "Avisar a tu entrenador" },

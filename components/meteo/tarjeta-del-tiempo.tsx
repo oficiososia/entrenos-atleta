@@ -1,4 +1,5 @@
-import { Wind } from "lucide-react";
+import Link from "next/link";
+import { ChevronRight, Wind } from "lucide-react";
 
 import type { VistaDelTiempo } from "@/lib/meteo/tiempo-de-la-sesion";
 
@@ -20,14 +21,20 @@ import styles from "./tiempo.module.css";
  *
  * La atribución (CC BY 4.0, obligatoria) llega por prop
  * (`ATRIBUCION_OPEN_METEO_ENLACE`; `open-meteo.ts` es `server-only`).
+ *
+ * `rutas`: con una sesión de bici o carrera al aire libre, «Tus rutas» a la
+ * derecha del título lleva a «Mis rutas» en ese día (18-nov-2026).
  */
 export function TarjetaDelTiempo({
   inicial,
   atribucion,
+  rutas,
 }: {
   inicial: VistaDelTiempo;
   /** `ATRIBUCION_OPEN_METEO_ENLACE`. */
   atribucion: string;
+  /** La dirección de «Mis rutas» en el día de la sesión; sin ella, no sale. */
+  rutas?: string;
 }) {
   const vista = inicial;
   return (
@@ -36,6 +43,12 @@ export function TarjetaDelTiempo({
         <h2 id="tiempo-de-la-sesion" className={styles.titulo}>
           El tiempo
         </h2>
+        {rutas && (
+          <Link href={rutas} className={`pulsable ${styles.enlaceRutas}`}>
+            Tus rutas
+            <ChevronRight className="size-4" aria-hidden />
+          </Link>
+        )}
       </div>
 
       {vista.estado === "error" ? (

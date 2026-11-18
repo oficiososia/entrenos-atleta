@@ -1,4 +1,4 @@
-import { Activity, Gauge, MapPin, Trophy } from "lucide-react";
+import { Activity, Gauge, MapPin, Route, Trophy } from "lucide-react";
 import { iconoNexo, type ComponenteIcono } from "@/components/ui/icon";
 
 import type { ShellTab } from "@/components/ui/app-shell";
@@ -128,6 +128,8 @@ export const NAV_MAS: NavItem[] = [
   { id: "actividades", href: "/actividades", label: "Actividades", icon: Activity },
   { id: "objetivos", href: "/objetivos", label: "Objetivos", icon: Trophy },
   { id: "donde-entrenar", href: "/donde-entrenar", label: "Dónde entrenar", icon: MapPin },
+  // «Mis rutas» (18-nov-2026): en el móvil, desde Ajustes, El tiempo y la tarjeta del tiempo de «Hoy».
+  { id: "rutas", href: "/rutas", label: "Mis rutas", icon: Route },
 ];
 
 /**

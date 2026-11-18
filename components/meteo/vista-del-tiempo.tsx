@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
-import { CalendarClock, Columns3 } from "lucide-react";
+import { CalendarClock, Columns3, Route } from "lucide-react";
 import { toast } from "sonner";
 
 import type { Localidad } from "@/lib/meteo/localidad";
@@ -40,7 +40,7 @@ import styles from "./vista-del-tiempo.module.css";
  *     vuelve a abrir el sitio que toca.
  *
  * Lo que se ve, de arriba abajo, sobre el cielo del día (`CieloDeFondo`):
- * «‹ Hoy» y «Comparar»; la cabecera grande (el sitio, que abre la lista de
+ * «‹ Hoy», «Mis rutas» y «Comparar»; la cabecera grande (el sitio, que abre la lista de
  * sitios y el buscador; la temperatura; el cielo en palabras; máxima y
  * mínima); la ficha de cada sesión al aire libre con su mejor hora y, en
  * carrera, el consejo de ritmo; la tira de las próximas horas; los siete días
@@ -168,10 +168,17 @@ export function VistaDelTiempo({
           <Icon name="atras" className="size-5" aria-hidden />
           Hoy
         </Link>
-        <Link href={`/tiempo/comparar/${fecha}`} className={cn("pulsable vidrio-pastilla", styles.boton)}>
-          <Columns3 className={styles.botonIcono} aria-hidden />
-          Comparar
-        </Link>
+        <div className={styles.barraAcciones}>
+          {/* «Mis rutas» (18-nov-2026): el tiempo por el camino de sus rutas, ese mismo día. */}
+          <Link href={`/rutas?dia=${fecha}`} className={cn("pulsable vidrio-pastilla", styles.boton)}>
+            <Route className={styles.botonIcono} aria-hidden />
+            Mis rutas
+          </Link>
+          <Link href={`/tiempo/comparar/${fecha}`} className={cn("pulsable vidrio-pastilla", styles.boton)}>
+            <Columns3 className={styles.botonIcono} aria-hidden />
+            Comparar
+          </Link>
+        </div>
       </div>
 
       <header className={styles.cabecera}>

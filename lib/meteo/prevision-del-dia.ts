@@ -357,3 +357,36 @@ export async function obtenerPrevisionDeVariosSitios(
   }
   return { ok: true, sitios };
 }
+
+/**
+ * Las franjas de VARIOS sitios en VARIOS días (el tiempo en una ruta,
+ * `tiempo-en-ruta.ts`: una ruta que acaba pasada la medianoche cae en dos
+ * días), en UNA llamada: una lista por sitio, en el orden de `puntos`, con las
+ * franjas de los `fechas` seguidas. Los días fuera de la previsión no se
+ * piden (sus horas no estarán: quien busque la suya no la encontrará).
+ */
+export async function obtenerFranjasDeVariosSitios(
+  puntos: ReadonlyArray<{ lat: number; lon: number }>,
+  fechas: readonly string[],
+  hoy: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<{ ok: true; sitios: FranjaHoraria[][] } | { ok: false; error: string }> {
+  const validas = [...new Set(fechas)].filter((f) => /^\d{4}-\d{2}-\d{2}$/.test(f) && dentroDeLaPrevision(f, hoy)).sort();
+  if (validas.length === 0) return { ok: true, sitios: puntos.map(() => []) };
+  const r = await pedir(puntos, hoy, fetchImpl);
+  if (!r.ok) return r;
+  const respuestas = Array.isArray(r.json) ? r.json : [r.json];
+  if (respuestas.length !== puntos.length) return { ok: false, error: FORMA_INESPERADA };
+  const capturadoEn = new Date().toISOString();
+  const sitios: FranjaHoraria[][] = [];
+  for (let i = 0; i < puntos.length; i++) {
+    const franjas: FranjaHoraria[] = [];
+    for (const fecha of validas) {
+      const delDia = franjasDelDia(respuestas[i], fecha, capturadoEn, puntos[i]);
+      if (!delDia) return { ok: false, error: FORMA_INESPERADA };
+      franjas.push(...delDia);
+    }
+    sitios.push(franjas);
+  }
+  return { ok: true, sitios };
+}

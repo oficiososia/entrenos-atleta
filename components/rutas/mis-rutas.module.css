@@ -1,0 +1,453 @@
+/*
+ * «MIS RUTAS» (`/rutas`, `/rutas/nueva`, `/rutas/[id]`, `/rutas/comparar`):
+ * la forma de sus piezas. El material es el global (UN concepto, UN sitio):
+ * `.vidrio` + `.concentrica` en las tarjetas, `.rotulo` en sus títulos,
+ * `casillaClassName` en los chips, `<Button>` y `inputClassName` en los
+ * controles. Aquí solo la forma: rejillas, la tabla densa y sus celdas.
+ *
+ * Sin `tabular-nums` (regla de «El tiempo», ENCARGO-6). La lluvia en
+ * `--color-info-text`, lo seco con la raya verde de la tira de horas.
+ */
+
+/* ───────────────────────────── Cabecera de pantalla (sobre el cielo) */
+
+.cabecera {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 0 4px;
+  color: var(--cielo-tx);
+}
+
+.titular {
+  margin: 0;
+  font-size: var(--fs-display-xl);
+  line-height: 1.02;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.titularRuta {
+  margin: 0;
+  font-size: var(--fs-display);
+  line-height: 1.05;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.meta {
+  margin: 0;
+  font-size: var(--fs-4);
+  font-weight: 600;
+}
+
+.volver {
+  margin: -12px 0 4px -8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: var(--touch);
+  align-self: flex-start;
+  padding: 0 12px 0 4px;
+  border-radius: var(--radio-pildora);
+  font-size: var(--fs-4);
+  font-weight: 500;
+  color: var(--cielo-tx);
+  text-decoration: none;
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.columna {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+/* ───────────────────────────── La lista */
+
+.filaRuta {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.filaEnlace {
+  flex: 1;
+  min-width: 0;
+  text-decoration: none;
+  color: inherit;
+}
+
+.etiquetaRecta {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: var(--radio-pequeno);
+  background: var(--color-surface-2);
+  font-size: var(--fs-1);
+  font-weight: 600;
+  color: var(--color-fg-muted);
+  vertical-align: 1px;
+}
+
+.aviso {
+  margin: 0;
+  padding: 14px 16px;
+  font-size: var(--fs-4);
+  color: var(--color-fg-muted);
+}
+
+.error {
+  margin: 0;
+  font-size: var(--fs-4);
+  color: var(--color-danger-text);
+}
+
+/* ───────────────────────────── Nueva ruta */
+
+.tarjeta {
+  --relleno: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.linea {
+  margin: 0;
+  font-size: var(--fs-4);
+  color: var(--color-fg-muted);
+}
+
+.fichero {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.medida {
+  margin: 0;
+  font-size: var(--fs-4);
+  font-weight: 600;
+  color: var(--color-fg);
+}
+
+.pueblos {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pueblo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--control-chip);
+  padding-left: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radio-control);
+  font-size: var(--fs-4-5);
+  color: var(--color-fg);
+}
+
+.puebloNumero {
+  min-width: 18px;
+  font-size: var(--fs-3);
+  font-weight: 700;
+  color: var(--color-fg-subtle);
+}
+
+.puebloNombre {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* ───────────────────────────── Controles del día */
+
+.controles {
+  --relleno: 12px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px 12px;
+  min-width: 0;
+}
+
+.controlAncho {
+  grid-column: 1 / -1;
+}
+
+.diasPista {
+  gap: 6px;
+  padding: 2px 0;
+}
+
+/* ───────────────────────────── La tira de la hora de salida */
+
+.horasPista {
+  gap: 4px;
+  padding: 2px 0;
+}
+
+.hora {
+  position: relative;
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 44px;
+  min-height: 52px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radio-control);
+  background: var(--color-surface);
+  font-size: var(--fs-4);
+  font-weight: 700;
+  color: var(--color-fg);
+}
+
+.hora[aria-pressed="true"] {
+  border-color: var(--color-brand-solid);
+  box-shadow: inset 0 0 0 1px var(--color-brand-solid);
+}
+
+.hora[data-mejor] {
+  background: var(--color-brand-solid);
+  border-color: var(--color-brand-solid);
+  color: var(--color-brand-fg);
+}
+
+.hora[data-estado="pasada"],
+.hora[data-estado="sin-prevision"] {
+  color: var(--color-fg-subtle);
+}
+
+.horaMarca {
+  display: inline-flex;
+  height: 16px;
+  font-size: var(--fs-1);
+  font-weight: 600;
+  line-height: 16px;
+  color: var(--color-fg-subtle);
+}
+
+.hora[data-estado="lluvia"] .horaMarca {
+  color: var(--color-info-text);
+}
+
+.hora[data-mejor] .horaMarca {
+  color: inherit;
+}
+
+.horaIcono {
+  width: 16px;
+  height: 16px;
+}
+
+/* ───────────────────────────── Tablas densas */
+
+.marco {
+  --relleno: 4px;
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-4);
+  color: var(--color-fg);
+}
+
+.tabla th,
+.tabla td {
+  padding: 7px 6px;
+  text-align: left;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.tabla thead th {
+  font-size: var(--fs-1);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-fg-subtle);
+}
+
+.tabla tbody tr + tr > * {
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.tabla tbody th {
+  font-weight: 700;
+}
+
+/* La raya de lo seco y el tinte de la lluvia, como la tira de horas. */
+.tabla tr[data-seca] > :first-child {
+  box-shadow: inset 2px 0 0 var(--color-success);
+}
+
+.tabla tr[data-llueve] > * {
+  background: color-mix(in srgb, var(--color-info-text) 7%, transparent);
+}
+
+.resumen {
+  font-weight: 700;
+}
+
+.resumen td,
+.resumen th {
+  background: var(--color-surface-2);
+  white-space: normal;
+}
+
+.km {
+  color: var(--color-fg-muted);
+}
+
+.sub {
+  display: block;
+  font-size: var(--fs-1);
+  font-weight: 500;
+  color: var(--color-fg-subtle);
+}
+
+.cielo {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.icono {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+
+.lluvia {
+  color: var(--color-info-text);
+  font-weight: 600;
+}
+
+.seco {
+  color: var(--color-fg-subtle);
+}
+
+.viento {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.flecha {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.viento[data-tipo="de-cara"] {
+  color: var(--color-danger-text);
+  font-weight: 600;
+}
+
+.viento[data-tipo="a-favor"] {
+  color: var(--color-success-text);
+  font-weight: 600;
+}
+
+.calor {
+  color: var(--color-warning-text);
+  font-weight: 600;
+}
+
+.nada {
+  color: var(--color-fg-subtle);
+}
+
+/* La columna elegida (sentido) o la fila mejor (comparativa). */
+.mejor {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 0 5px;
+  border-radius: var(--radio-pequeno);
+  background: var(--color-brand-solid);
+  color: var(--color-brand-fg);
+  font-size: var(--fs-1);
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+  vertical-align: 1px;
+}
+
+.botonColumna {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch);
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-transform: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+}
+
+.botonColumna[aria-pressed="true"] {
+  color: var(--color-fg);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* La comparativa: el nombre de la ruta en su fila, encima de sus datos. */
+.tabla .filaNombre > th {
+  padding-bottom: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.tabla tbody .filaNombre + tr > * {
+  border-top: 0;
+}
+
+.filaNombre a {
+  color: inherit;
+}
+
+.cargando {
+  opacity: 0.55;
+  transition: opacity 150ms;
+}
+
+.pie {
+  margin: 0;
+  padding: 0 4px;
+  font-size: var(--fs-1);
+  color: var(--color-fg-subtle);
+}
+
+.pie a {
+  color: inherit;
+}
+
+/* El hueco del mapa de la fase 2: hoy no ocupa nada. */
+.mapa:empty {
+  display: none;
+}

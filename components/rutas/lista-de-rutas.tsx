@@ -1,0 +1,134 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import Link from "next/link";
+import { Bike, ChevronRight, Footprints, Pencil, Trash2 } from "lucide-react";
+import { toast } from "sonner";
+
+import { kmDe, NOMBRE_DEL_DEPORTE, NOMBRE_MAX, type RutaResumen } from "@/lib/rutas/mis-rutas";
+import { borrarRuta, renombrarRuta } from "@/app/(app)/rutas/actions";
+import { CLASE_FILA, CLASE_LISTA, piezasDeFila as f } from "@/components/cuenta/lista-de-ajustes";
+import { IR_AL_DETALLE } from "@/components/layout/transiciones";
+import { AlertDialog } from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
+import { Campo, Input } from "@/components/ui/input";
+import { MenuDeAcciones } from "@/components/ui/menu-de-acciones";
+import { Sheet, SheetAcciones, SheetTitulo } from "@/components/ui/sheet";
+import { cn } from "@/lib/utils";
+
+import styles from "./mis-rutas.module.css";
+
+/**
+ * LA LISTA DE «MIS RUTAS» (`/rutas`): una fila por ruta (nombre, deporte, km y
+ * desnivel; «en línea recta» si BRouter no la pudo trazar) que abre su detalle
+ * en el día `fecha` si llega (desde «Hoy»), y en su ⋯ cambiar el nombre y
+ * borrar (con confirmación). Las escrituras son las actions de
+ * `app/(app)/rutas/actions.ts`; al volver, la página se repinta sola
+ * (`revalidatePath`).
+ */
+export function ListaDeRutas({ rutas, fecha }: { rutas: readonly RutaResumen[]; fecha: string | null }) {
+  return (
+    <div className={CLASE_LISTA}>
+      {rutas.map((r) => (
+        <FilaDeRuta key={r.id} ruta={r} fecha={fecha} />
+      ))}
+    </div>
+  );
+}
+
+function FilaDeRuta({ ruta, fecha }: { ruta: RutaResumen; fecha: string | null }) {
+  const [renombrando, setRenombrando] = useState(false);
+  const [borrando, setBorrando] = useState(false);
+  const [nombre, setNombre] = useState(ruta.nombre);
+  const [error, setError] = useState<string | null>(null);
+  const [ocupado, empezar] = useTransition();
+  const Icono = ruta.deporte === "bici" ? Bike : Footprints;
+
+  const guardarNombre = () =>
+    empezar(async () => {
+      setError(null);
+      const r = await renombrarRuta({ id: ruta.id, nombre });
+      if (r.ok) setRenombrando(false);
+      else setError(r.motivo);
+    });
+
+  const borrar = () =>
+    empezar(async () => {
+      const r = await borrarRuta({ id: ruta.id });
+      setBorrando(false);
+      if (r.ok) toast.success(`Borrada: ${ruta.nombre}`);
+      else toast.error(r.motivo);
+    });
+
+  return (
+    <div className={styles.filaRuta}>
+      <Link
+        href={`/rutas/${ruta.id}${fecha ? `?dia=${fecha}` : ""}`}
+        transitionTypes={IR_AL_DETALLE}
+        className={cn(CLASE_FILA, styles.filaEnlace)}
+      >
+        <Icono className={cn(f.icono, "size-5")} aria-hidden />
+        <span className={f.texto}>
+          <span className={f.titulo}>{ruta.nombre}</span>
+          <span className={f.detalle}>
+            {NOMBRE_DEL_DEPORTE[ruta.deporte]} · {kmDe(ruta.largoM)}
+            {ruta.subidaM > 0 ? ` · ${ruta.subidaM} m+` : ""}
+            {ruta.enLineaRecta && <span className={styles.etiquetaRecta}>En línea recta</span>}
+          </span>
+        </span>
+        <ChevronRight className={cn(f.chevron, "size-4")} aria-hidden />
+      </Link>
+      <MenuDeAcciones
+        etiqueta={`Acciones de ${ruta.nombre}`}
+        disabled={ocupado}
+        acciones={[
+          {
+            etiqueta: "Cambiar el nombre",
+            icono: <Pencil className="size-4" aria-hidden />,
+            alElegir: () => {
+              setNombre(ruta.nombre);
+              setError(null);
+              setRenombrando(true);
+            },
+          },
+          {
+            etiqueta: "Borrar",
+            icono: <Trash2 className="size-4" aria-hidden />,
+            peligro: true,
+            alElegir: () => setBorrando(true),
+          },
+        ]}
+      />
+
+      <Sheet open={renombrando} onClose={() => setRenombrando(false)} label={`Cambiar el nombre de ${ruta.nombre}`}>
+        <form
+          className="flex flex-col gap-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            guardarNombre();
+          }}
+        >
+          <SheetTitulo>Cambiar el nombre</SheetTitulo>
+          <Campo etiqueta="Nombre" error={error ?? undefined}>
+            <Input value={nombre} maxLength={NOMBRE_MAX} onChange={(e) => setNombre(e.target.value)} autoFocus />
+          </Campo>
+          <SheetAcciones>
+            <Button type="submit" variant="oro" size="lg" disabled={ocupado || nombre.trim().length === 0}>
+              Guardar
+            </Button>
+          </SheetAcciones>
+        </form>
+      </Sheet>
+
+      <AlertDialog
+        open={borrando}
+        onOpenChange={setBorrando}
+        title={`¿Borrar «${ruta.nombre}»?`}
+        confirmLabel="Borrar"
+        confirmTone="danger"
+        confirmLoading={ocupado}
+        onConfirm={borrar}
+      />
+    </div>
+  );
+}

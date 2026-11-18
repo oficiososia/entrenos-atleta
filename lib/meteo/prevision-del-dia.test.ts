@@ -6,6 +6,7 @@ import {
   franjasDelDia,
   luzDelDia,
   obtenerPrevisionDeLaSemana,
+  obtenerFranjasDeVariosSitios,
   obtenerPrevisionDeVariosSitios,
   obtenerPrevisionDelDia,
   urlDeLaPrevision,
@@ -202,5 +203,34 @@ describe("varios sitios en UNA llamada (la comparativa)", () => {
     const f = (async () => new Response(JSON.stringify([respuesta("2026-10-31T00:00Z", 8 * 24, () => 0)]), { status: 200 })) as unknown as typeof fetch;
     const r = await obtenerPrevisionDeVariosSitios([{ lat: 40, lon: -3 }, { lat: 41, lon: -4 }], "2026-11-03", "2026-11-01", f);
     expect(r.ok).toBe(false);
+  });
+});
+
+describe("varios sitios en varios días (el tiempo en una ruta)", () => {
+  it("una petición; las franjas de los días pedidos, seguidas, y nada de los de fuera de la previsión", async () => {
+    let llamadas = 0;
+    const f = (async () => {
+      llamadas++;
+      return new Response(JSON.stringify([respuesta("2026-10-31T00:00Z", 8 * 24, () => 0), respuesta("2026-10-31T00:00Z", 8 * 24, () => 50)]), { status: 200 });
+    }) as unknown as typeof fetch;
+    const r = await obtenerFranjasDeVariosSitios(
+      [{ lat: 40, lon: -3 }, { lat: 41, lon: -4 }],
+      ["2026-11-03", "2026-11-02", "2026-11-20"],
+      "2026-11-01",
+      f,
+    );
+    expect(llamadas).toBe(1);
+    if (!r.ok) throw new Error(r.error);
+    expect(r.sitios[0]).toHaveLength(48);
+    expect(r.sitios[0][0].inicioUtc).toBe("2026-11-01T23:00:00.000Z");
+    expect(r.sitios[1][30].probLluviaPct).toBe(50);
+  });
+
+  it("sin ningún día dentro de la previsión no se pide nada", async () => {
+    const f = (async () => {
+      throw new Error("no debería llamar");
+    }) as unknown as typeof fetch;
+    const r = await obtenerFranjasDeVariosSitios([{ lat: 40, lon: -3 }], ["2026-12-20"], "2026-11-01", f);
+    expect(r).toEqual({ ok: true, sitios: [[]] });
   });
 });
