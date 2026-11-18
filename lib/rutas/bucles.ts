@@ -89,7 +89,7 @@ export type Bucle = {
   rumbo: number;
   /** Cuánto se desvía del objetivo, en %. Negativo = se queda corto. */
   desvioPct: number;
-  /** Trazado en orden [lat, lon], listo para Leaflet. */
+  /** Trazado en orden [lat, lon], el de la app (el mapa le da la vuelta). */
   coords: Array<[number, number]>;
 };
 
@@ -237,7 +237,7 @@ export function adelgazar(coords: number[][]): Array<[number, number]> {
   const paso = Math.max(1, Math.ceil(coords.length / MAX_PUNTOS_DIBUJO));
   const salida: Array<[number, number]> = [];
   for (let i = 0; i < coords.length; i += paso) {
-    // GeoJSON viene en [lon, lat]; Leaflet quiere [lat, lon].
+    // GeoJSON viene en [lon, lat]; la app guarda [lat, lon].
     salida.push([coords[i][1], coords[i][0]]);
   }
   const ultimo = coords.at(-1);

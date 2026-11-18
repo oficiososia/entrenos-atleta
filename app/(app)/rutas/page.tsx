@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Columns3, Plus, Route } from "lucide-react";
+import { Columns3, Map as IconoMapa, Plus, Route } from "lucide-react";
 
 import { requireAthlete } from "@/lib/auth";
 import { dentroDeLaPrevision, enMadrid } from "@/lib/meteo/prevision-del-dia";
@@ -29,7 +29,9 @@ export const metadata: Metadata = { title: "Mis rutas" };
  * lateral.
  *
  * Aquí: la lista (`ListaDeRutas`, con renombrar y borrar), «Añadir una ruta»
- * (`/rutas/nueva`) y «Comparar» (`/rutas/comparar`, con dos o más).
+ * (`/rutas/nueva`), «Comparar» (`/rutas/comparar`, con dos o más) y «Mapa»
+ * (`/rutas/mapa`: todas sus salidas con GPS y sus rutas, fase 2). «Mapa» está
+ * también sin rutas guardadas: sus salidas se ven igual.
  */
 export default async function MisRutasPage({ searchParams }: { searchParams: Promise<{ dia?: string | string[] }> }) {
   const crudo = (await searchParams).dia;
@@ -74,8 +76,19 @@ async function LasRutas({ fecha }: { fecha: string | null }) {
       Añadir una ruta
     </Link>
   );
+  const mapa = (
+    <Link href="/rutas/mapa" className={buttonClassName({ variant: "outline", size: "md" })}>
+      <IconoMapa className="size-5" aria-hidden />
+      Mapa
+    </Link>
+  );
   if (rutas.length === 0) {
-    return <EmptyState icon={<Route className="size-6" aria-hidden />} title="Aún no tienes rutas" action={anadir} />;
+    return (
+      <>
+        <div className={styles.acciones}>{mapa}</div>
+        <EmptyState icon={<Route className="size-6" aria-hidden />} title="Aún no tienes rutas" action={anadir} />
+      </>
+    );
   }
   return (
     <>
@@ -90,6 +103,7 @@ async function LasRutas({ fecha }: { fecha: string | null }) {
             Comparar
           </Link>
         )}
+        {mapa}
       </div>
       <ListaDeRutas rutas={rutas} fecha={fecha} />
     </>

@@ -23,6 +23,7 @@ import { Campo, inputClassName } from "@/components/ui/input";
 import { SelectorSegmentado } from "@/components/ui/selector-segmentado";
 
 import { DiasDeLaRuta } from "./dias-de-la-ruta";
+import { MapaDeLaRuta } from "./mapa-de-la-ruta";
 import { PieDeLaRuta } from "./pie-de-la-ruta";
 import { TablaDeLaRuta } from "./tabla-de-la-ruta";
 import styles from "./mis-rutas.module.css";
@@ -36,9 +37,9 @@ import styles from "./mis-rutas.module.css";
  * (`leerPrevisionDeLaRuta`); aquí se recalcula al momento con
  * `lib/meteo/salida-en-ruta.ts`, sin volver a pedir nada.
  *
- * HUECO PARA EL MAPA (fase 2, `docs/specs/mis-rutas/FASE2-MAPA-3D.md`): va
- * entre la cabecera y los controles; esta pieza recibe los puntos
- * (`ruta.puntos`), que es lo que el mapa necesita.
+ * EL MAPA (fase 2, `MapaDeLaRuta`) va lo primero, entre la cabecera y los
+ * controles: la ruta en el sentido elegido y una flecha de viento en cada
+ * tramo de la tabla, de la misma salida que se está mirando.
  */
 export function RutaDelDia({
   ruta,
@@ -94,6 +95,8 @@ export function RutaDelDia({
 
   return (
     <div className={styles.columna}>
+      <MapaDeLaRuta puntos={puntos} deporte={ruta.deporte} salida={prevision ? analisis : null} />
+
       <div className={`vidrio concentrica ${styles.tarjeta}`}>
         <DiasDeLaRuta dias={dias} fecha={fecha} />
         <div className={styles.controles}>

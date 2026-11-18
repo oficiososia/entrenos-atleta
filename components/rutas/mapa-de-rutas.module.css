@@ -1,0 +1,147 @@
+/*
+ * Los mapas de «Mis rutas»: el de todas las salidas (`/rutas/mapa`,
+ * `mapa-de-mis-entrenos.tsx`) y el de una ruta (`/rutas/[id]`,
+ * `mapa-de-la-ruta.tsx`). Solo la forma de sus cajas: el mapa de dentro es
+ * `MapaBase`, los chips son `<Casilla>` y el material, `.vidrio` y
+ * `.vidrio-pastilla`.
+ */
+
+/* `MapaBase` llena la caja que le toque. */
+.mapa {
+  position: absolute;
+  inset: 0;
+}
+
+/* ───────────────────────────── El mapa de todas las salidas */
+
+.tarjeta {
+  --relleno: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* El color del deporte, el mismo de su línea en el mapa. */
+.punto {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+}
+
+/*
+ * El mapa llena lo que queda de pantalla. Lo que se descuenta es lo que hay
+ * alrededor: la cabecera de la página, los chips (dos filas en el teléfono,
+ * una desde 640) y la barra de pestañas, que por debajo de 1024 va abajo.
+ */
+.lienzoGrande {
+  position: relative;
+  isolation: isolate;
+  height: clamp(320px, calc(100dvh - 323px), 900px);
+  overflow: hidden;
+  border-radius: var(--radio-interior);
+  background: var(--color-surface-2);
+}
+
+@media (min-width: 640px) {
+  .lienzoGrande {
+    height: clamp(360px, calc(100dvh - 308px), 900px);
+  }
+}
+
+@media (min-width: 1024px) {
+  .lienzoGrande {
+    height: clamp(420px, calc(100dvh - 236px), 1200px);
+  }
+}
+
+/* Mientras se leen las salidas: la misma caja, vacía (la tarjeta con sus chips mide ~56 más). */
+.esqueleto {
+  height: clamp(376px, calc(100dvh - 300px), 956px);
+  border-radius: var(--radio-tarjeta);
+}
+
+/*
+ * A la derecha del «3D» (8 + 40 de chip + 8), en su misma línea: la cuenta de
+ * lo que se ve o, si se ha tocado una ruta, su enlace.
+ */
+.elegida {
+  position: absolute;
+  top: 6px;
+  left: 64px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100% - 72px);
+  min-height: var(--touch);
+  padding: 4px 10px 4px 16px;
+  font-size: var(--fs-4);
+  font-weight: 700;
+  color: var(--color-fg);
+  text-decoration: none;
+  box-shadow: 0 2px 8px rgb(18 26 38 / 0.14);
+}
+
+/* Un nombre largo parte en dos líneas antes que cortarse. */
+.elegidaNombre {
+  min-width: 0;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.elegidaDato {
+  flex: none;
+  font-weight: 500;
+  color: var(--color-fg-muted);
+}
+
+.cuenta {
+  position: absolute;
+  top: 14px;
+  left: 64px;
+  z-index: 2;
+  margin: 0;
+  padding: 5px 12px;
+  font-size: var(--fs-2);
+  font-weight: 600;
+  color: var(--color-fg-muted);
+}
+
+/* ───────────────────────────── El mapa de una ruta */
+
+.lienzoDeRuta {
+  position: relative;
+  isolation: isolate;
+  height: 280px;
+  overflow: hidden;
+  border: 1px solid var(--vidrio-borde);
+  border-radius: var(--radio-tarjeta);
+  background: var(--color-surface-2);
+}
+
+@media (min-width: 640px) {
+  .lienzoDeRuta {
+    height: 340px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .lienzoDeRuta {
+    height: 420px;
+  }
+}

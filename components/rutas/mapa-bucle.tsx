@@ -1,62 +1,41 @@
 "use client";
 
-import "leaflet/dist/leaflet.css";
+import { useMemo } from "react";
 
-import dynamic from "next/dynamic";
-import type { LatLngBoundsExpression, LatLngTuple } from "leaflet";
+import { cajaDe, coleccionDelMapa, lineaDelMapa, puntoDelMapa, type PuntoDelMapa } from "@/lib/mapa/geometria";
+import { MapaBase, type CapaDelMapa } from "@/components/mapa/mapa-base";
 
 /**
- * Dibuja un bucle generado (patrón de carga perezosa del mapa, teselas y
- * tratamiento del modo oscuro): recibe las coordenadas ya decodificadas.
+ * Dibuja un bucle generado, un puerto o un tramo de «Dónde entrenar» sobre el
+ * mapa de la app (`MapaBase`): recibe las coordenadas ya decodificadas,
+ * `[lat, lon]`.
  *
  * Una ruta sin mapa no sirve de nada: el atleta no puede seguir una lista de
  * kilómetros.
+ *
+ * Varias fichas a la vez no son varios mapas a la vez: `MapaBase` solo crea el
+ * suyo cuando la ficha se acerca a la pantalla y lo suelta al alejarse. Y va
+ * dentro de una lista que se desplaza: el dedo y la rueda mueven la lista; el
+ * mapa se mueve con dos dedos y se acerca con Ctrl + rueda (lo dice él).
+ * Reencuadra solo cuando la ficha cambia de ancho (la rejilla pasa de 2 a 3
+ * columnas, se gira el iPad).
  */
-
-const MapContainer = dynamic(() => import("react-leaflet").then((m) => m.MapContainer), {
-  ssr: false,
-});
-const TileLayer = dynamic(() => import("react-leaflet").then((m) => m.TileLayer), {
-  ssr: false,
-});
-const Polyline = dynamic(() => import("react-leaflet").then((m) => m.Polyline), {
-  ssr: false,
-});
-const CircleMarker = dynamic(() => import("react-leaflet").then((m) => m.CircleMarker), {
-  ssr: false,
-});
-/**
- * Reencuadra el bucle cuando la ficha cambia de ancho. Va en su propio fichero
- * porque necesita `useMap()` —y con él un import estático de `react-leaflet`—,
- * que en el servidor revienta al tocar `document`. El porqué completo, allí.
- */
-const AjusteDeTamano = dynamic(
-  () => import("./ajuste-de-tamano").then((m) => m.AjusteDeTamano),
-  { ssr: false },
-);
 
 /**
  * El ALTO del mapa, en un solo sitio.
  *
- * Se exporta porque los esqueletos de carga de `/tramos` lo necesitan y hasta
- * ahora se lo inventaban: `buscador-rutas.tsx` reservaba 280px y
- * `buscador-tramos.tsx` 260 para un mapa que medía 220. Eso es un salto de
- * maqueta de 40-60px al terminar de cargar, y existía YA EN MÓVIL. La regla es
- * la de siempre —un número de maqueta duplicado se desincroniza—, así que el
- * esqueleto no vuelve a copiar la cifra: importa esta constante.
+ * Se exporta porque los esqueletos de carga de «Dónde entrenar» lo necesitan y
+ * antes se lo inventaban (reservaban 260-280px para un mapa de 220: un salto
+ * de maqueta al terminar de cargar). El esqueleto no copia la cifra: importa
+ * esta constante.
  *
- * POR QUÉ PASA DE ALTURA FIJA A PROPORCIÓN. Leaflet encuadra con `fitBounds`
- * contra la dimensión LIMITANTE de la caja. Con 220px clavados de alto y un
- * contenedor que se ensancha manda siempre la altura: el bucle se queda pequeño
- * en el centro y los lados se llenan de teselas vacías. A 672px de ancho la
- * ficha ya iba a 3,05:1. Con la proporción, la caja crece con la columna y el
- * bucle sigue ocupándola entera.
- *
- * Los 16/10 no son un número de catálogo: son la proporción que la ficha YA
- * tiene en el móvil (358px de ancho útil ÷ 220 de alto = 1,627; 16/10 = 1,6).
- * O sea que de 640 para arriba la ficha no cambia de forma, solo de tamaño. Y
- * por debajo de 640 no se toca nada: ahí sigue el `h-[220px]` literal, que es
- * la línea base del móvil.
+ * POR QUÉ ES UNA PROPORCIÓN de 640 para arriba: el mapa encuadra contra la
+ * dimensión LIMITANTE de la caja. Con 220px clavados de alto y un contenedor
+ * que se ensancha manda siempre la altura: el bucle se queda pequeño en el
+ * centro y los lados se llenan de mapa vacío. Con la proporción, la caja crece
+ * con la columna y el bucle sigue ocupándola entera. Los 16/10 son la
+ * proporción que la ficha YA tiene en el móvil (358 ÷ 220 = 1,627): de 640
+ * para arriba no cambia de forma, solo de tamaño.
  */
 export const ALTO_MAPA = "h-[220px] sm:h-auto sm:aspect-[16/10]";
 
@@ -70,53 +49,30 @@ export function MapaBucle({
   cima?: [number, number];
   className?: string;
 }) {
-  if (coords.length < 2) return null;
+  const encuadre = useMemo(() => cajaDe(coords), [coords]);
+  const [cimaLat, cimaLon] = cima ?? [null, null];
+  const capas = useMemo<CapaDelMapa[]>(() => {
+    if (coords.length < 2) return [];
+    const capas: CapaDelMapa[] = [
+      { tipo: "linea", id: "bucle", datos: lineaDelMapa(coords), color: "var(--color-brand)", ancho: 4, opacidad: 0.9, funda: "var(--color-surface)" },
+    ];
+    if (cimaLat != null && cimaLon != null) {
+      const punto: PuntoDelMapa = [cimaLat, cimaLon];
+      capas.push({ tipo: "puntos", id: "cima", datos: coleccionDelMapa([puntoDelMapa(punto)]), color: "var(--color-surface)", borde: "var(--color-fg)", radio: 5 });
+    }
+    // Un solo punto: en un bucle la salida y la meta son el mismo sitio.
+    capas.push({ tipo: "puntos", id: "salida", datos: coleccionDelMapa([puntoDelMapa(coords[0])]), color: "var(--color-success)", borde: "var(--color-fg)", radio: 6 });
+    return capas;
+  }, [coords, cimaLat, cimaLon]);
 
-  const posiciones = coords as LatLngTuple[];
-  const salida = posiciones[0];
-
+  if (!encuadre || capas.length === 0) return null;
   return (
-    <div className={`${ALTO_MAPA} w-full overflow-hidden rounded-lg ${className ?? ""}`}>
-      <MapContainer
-        bounds={posiciones as LatLngBoundsExpression}
-        boundsOptions={{ padding: [16, 16] }}
-        scrollWheelZoom={false}
-        style={{ height: "100%", width: "100%" }}
-      >
-        {/* Sin esto el mapa se queda con el tamaño que tenía al crearse: ni
-            reajusta las teselas ni vuelve a encuadrar el bucle cuando la ficha
-            cambia de ancho (rejilla que pasa de 2 a 3 columnas, ventana que se
-            arrastra). Ver `ajuste-de-tamano.tsx`. */}
-        <AjusteDeTamano bounds={posiciones as LatLngBoundsExpression} />
-        <TileLayer
-          // Teselas claras siempre: la app es clara por defecto (globals.css).
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-        />
-        <Polyline
-          positions={posiciones}
-          pathOptions={{ color: "var(--color-brand)", weight: 4, opacity: 0.9 }}
-        />
-        {/* Un solo punto: en un bucle la salida y la meta son el mismo sitio,
-            así que pintar dos marcadores encima sobraría. */}
-        <CircleMarker
-          center={salida}
-          radius={6}
-          pathOptions={{
-            color: "var(--color-fg)",
-            weight: 2,
-            fillColor: "var(--color-success)",
-            fillOpacity: 1,
-          }}
-        />
-        {cima && (
-          <CircleMarker
-            center={cima}
-            radius={5}
-            pathOptions={{ color: "var(--color-fg)", weight: 2, fillColor: "var(--color-surface)", fillOpacity: 1 }}
-          />
-        )}
-      </MapContainer>
-    </div>
+    <MapaBase
+      encuadre={encuadre}
+      capas={capas}
+      margen={16}
+      etiqueta="Mapa de la ruta"
+      className={`${ALTO_MAPA} relative isolate w-full overflow-hidden rounded-lg bg-[color:var(--color-surface-2)] ${className ?? ""}`}
+    />
   );
 }

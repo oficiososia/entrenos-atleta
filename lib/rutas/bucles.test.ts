@@ -112,7 +112,7 @@ describe("parsearBucle", () => {
     expect(parsearBucle(respuesta("8800", "0", []), 8000, 0)!.desvioPct).toBe(10);
   });
 
-  it("da la vuelta a las coordenadas: GeoJSON es [lon,lat] y Leaflet [lat,lon]", () => {
+  it("da la vuelta a las coordenadas: GeoJSON es [lon,lat] y la app guarda [lat,lon]", () => {
     const b = parsearBucle(respuesta("100", "0", [[-3.7035, 40.4169]]), 100, 0)!;
     expect(b.coords[0]).toEqual([40.4169, -3.7035]);
   });

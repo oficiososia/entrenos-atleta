@@ -1,16 +1,12 @@
 /**
- * El mapa del recorrido (`mapa-del-recorrido.tsx`).
- *
- * El color llega en `--color-ruta` (el de la disciplina, puesto en el
- * envoltorio); las clases de abajo van en las rutas SVG que pinta Leaflet y
- * pisan sus atributos `stroke`/`fill` (una regla de CSS gana a un atributo de
- * presentación).
+ * El mapa del recorrido (`mapa-del-recorrido.tsx`): solo la forma de sus dos
+ * cajas (en el sitio y ampliado). El mapa de dentro es `MapaBase`.
  */
 
 /* La caja del mapa: alto de tarjeta en el teléfono, más en escritorio; borde y
- * esquinas como `Card`. `isolation` encierra los z-index de Leaflet (sus capas
- * van de 400 a 1000): sin él, el mapa se pintaba ENCIMA de la barra de
- * pestañas pegada al hacer scroll. */
+ * esquinas como `Card`. `isolation` encierra los z-index del mapa (sus
+ * controles van por encima del lienzo): sin él, se pintaban ENCIMA de la barra
+ * de pestañas pegada al hacer scroll. */
 .lienzo {
   position: relative;
   isolation: isolate;
@@ -34,33 +30,19 @@
   }
 }
 
-.lienzo :global(.leaflet-container),
-.lienzoAmpliado :global(.leaflet-container) {
-  background: var(--color-surface-2);
-  font-family: inherit;
+/* `MapaBase` llena la caja que le toque. */
+.mapa {
+  position: absolute;
+  inset: 0;
 }
 
-.ruta {
-  stroke: var(--color-ruta);
-}
-
-.salida {
-  stroke: var(--color-ruta);
-  fill: var(--color-surface);
-}
-
-.llegada {
-  stroke: var(--color-surface);
-  fill: var(--color-fg);
-}
-
-/* «Ampliar»: en la esquina, por encima de las capas de Leaflet; el material
- * es la pastilla de vidrio común (`.vidrio-pastilla`), 44 de alto. */
+/* «Ampliar»: en la esquina, por encima del mapa; el material es la pastilla
+ * de vidrio común (`.vidrio-pastilla`), 44 de alto. */
 .ampliar {
   position: absolute;
   top: 8px;
   right: 8px;
-  z-index: 1000;
+  z-index: 2;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -80,11 +62,13 @@
 }
 
 .lienzoAmpliado {
+  position: relative;
   isolation: isolate;
   height: 72dvh;
   overflow: hidden;
   border: 1px solid var(--color-border);
   border-radius: var(--radio-control);
+  background: var(--color-surface-2);
 }
 
 @media (min-width: 1024px) {

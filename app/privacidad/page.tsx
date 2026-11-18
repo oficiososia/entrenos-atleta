@@ -419,9 +419,12 @@ export default function PrivacidadPage() {
             redondeada a dos decimales, nunca quién eres.
           </li>
           <li>
-            <strong>OpenStreetMap</strong> (Reino Unido) — los mapas. Las imágenes del
-            mapa las pide tu navegador a <em>tile.openstreetmap.org</em>, así que
-            reciben tu dirección IP y la zona que miras.
+            <strong>OpenFreeMap</strong> y <strong>Mapterhorn</strong> — los mapas y su
+            relieve, con datos de OpenStreetMap. El dibujo del mapa lo pide tu
+            navegador a <em>tiles.openfreemap.org</em> y, si enciendes el 3D, el
+            relieve a <em>tiles.mapterhorn.com</em>, así que reciben tu dirección IP y
+            la zona que miras. Tus recorridos se pintan en tu dispositivo: no se les
+            envían.
           </li>
           <li>
             <strong>Overpass</strong> (servidores públicos de datos de OpenStreetMap),{" "}

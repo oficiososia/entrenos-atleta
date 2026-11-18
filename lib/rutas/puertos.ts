@@ -46,7 +46,7 @@ export type RutaAlPuerto = {
   solapePct: number;
   /** Respecto a la distancia pedida, en %. `null` si no se pidió distancia. */
   desvioPct: number | null;
-  /** Trazado [lat, lon] adelgazado, listo para Leaflet. */
+  /** Trazado [lat, lon] adelgazado, listo para el mapa. */
   coords: Array<[number, number]>;
 };
 

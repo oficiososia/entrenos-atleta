@@ -67,6 +67,8 @@ describe("qué entra en «mis datos»", () => {
       "corpus_identidad",
       "coach_athlete_messages",
       "athlete_weather_places",
+      "actividad_trazas",
+      "athlete_routes",
       "push_subscriptions",
       "nexo_sugerencias",
       "consentimientos",
