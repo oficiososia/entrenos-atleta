@@ -44,7 +44,7 @@ import { esIdIntervals, esIdTp, etiquetaOrigen, type Actividad } from "@/lib/act
 import { leerActividad } from "@/lib/actividades/leer";
 import { traerDetalleIcu } from "@/lib/intervals-icu/detalle";
 import { detectarAlLlegar } from "@/lib/segmentos/al-llegar";
-import { leerSegmentosDeLaActividad } from "@/lib/segmentos/segmentos-queries";
+import { leerSegmentosDeLaSesion } from "@/lib/segmentos/segmentos-queries";
 import { getIcuToken } from "@/lib/intervals-icu/rpc";
 import { fetchMyAssignments, type AthleteAssignment } from "@/lib/athlete/queries";
 import { tituloConTipo } from "@/lib/workouts/tipo-de-entreno";
@@ -342,12 +342,12 @@ export default async function ActivityDetailPage({
   // El mapa va arriba y fuera de las pestañas: la de «Recorrido» solo existe si
   // hay algo más (altitud, parciales, vueltas, largos, marcas o clima).
   const traza = datos.detalle?.traza ?? null;
-  // «Mis segmentos» de esta salida: solo si es de bici o carrera con su traza resumida guardada (lo de
-  // intervals.icu). Con ella salen «Crear segmento», los segmentos por los que pasó y las subidas que se le
-  // proponen. SOLO SE LEE: los pasos ya estaban medidos y las subidas se calculan al pintar.
-  const deSegmentos =
-    traza && activity.intervals_id ? await leerSegmentosDeLaActividad(activity.intervals_id, activity.sport_type, activity.trainer) : null;
-  const origenDeSegmento = deSegmentos ? activity.intervals_id : null;
+  // «Mis segmentos» de esta salida: solo si es de bici o carrera con su traza resumida guardada (la de
+  // intervals.icu si la tiene; si no, la del fichero de TrainingPeaks que importó su entrenador). Con ella salen
+  // «Crear segmento», los segmentos por los que pasó y las subidas que se le proponen. SOLO SE LEE: los pasos ya
+  // estaban medidos y las subidas se calculan al pintar.
+  const deSegmentos = traza ? await leerSegmentosDeLaSesion(activity) : null;
+  const origenDeSegmento = deSegmentos?.actividadId ?? null;
   const haySegmentos = !!deSegmentos && (deSegmentos.pasos === null || deSegmentos.pasos.length > 0 || deSegmentos.subidas.length > 0);
   const hasRecorridoTab = hayDetalleDelRecorrido(datos) || haySegmentos;
 

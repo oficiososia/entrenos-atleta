@@ -4,6 +4,7 @@ import { trazaDeLaFila } from "@/lib/actividades/traza-resumida";
 import { decodificarRuta } from "@/lib/rutas/forma-de-la-ruta";
 import { createClient } from "@/lib/supabase/server";
 
+import { leerActividadesParaMedir } from "./al-llegar";
 import { columnasDeLaForma, cortarLinea, formaDelSegmento, lineaDeLaRuta, lineaDeLaTraza, motivoDeLaForma, type LineaConDistancia } from "./cortar";
 import { deporteDeLaActividad } from "./detectar";
 import { LIMITES_DE_SEGMENTO, type DeporteDeSegmento, type OrigenDeSegmento } from "./segmento";
@@ -87,14 +88,16 @@ export async function insertarSegmentoDeActividad(s: SegmentoDeActividad): Promi
       .eq("actividad_id", s.actividadId)
       .eq("athlete_id", s.athleteId)
       .maybeSingle(),
-    supabase.from("intervals_activities").select("type, trainer").eq("id", s.actividadId).eq("athlete_id", s.athleteId).maybeSingle(),
+    // El deporte, de la lectura única de las dos fuentes (`i…` de intervals.icu y `tp-…` de TrainingPeaks).
+    leerActividadesParaMedir(supabase, [s.actividadId]),
   ]);
-  if (t.error || a.error) {
-    console.error("[segmentos] crear: origen", t.error?.message ?? a.error?.message);
+  if (t.error || !a) {
+    console.error("[segmentos] crear: origen", t.error?.message ?? "no se pudo leer la actividad");
     return { ok: false, motivo: "No se ha podido leer esa actividad. Inténtalo en un momento." };
   }
   const traza = t.data ? trazaDeLaFila(t.data) : null;
-  const deporte = a.data ? deporteDeLaActividad({ tipo: a.data.type, rodillo: a.data.trainer }) : null;
+  const actividad = a.get(s.actividadId);
+  const deporte = actividad ? deporteDeLaActividad(actividad) : null;
   if (!traza || !deporte) return { ok: false, motivo: "Esa actividad no tiene un recorrido del que sacar un segmento." };
   return insertar(s, lineaDeLaTraza(traza), deporte, s.subidaDetectada ? "subida_detectada" : "actividad", s.actividadId);
 }

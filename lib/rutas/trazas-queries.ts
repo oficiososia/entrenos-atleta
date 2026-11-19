@@ -6,7 +6,7 @@ import { esFaltaDeEsquema, leerActividades, leerTodas } from "@/lib/actividades/
 import { currentAthleteIdOrNull } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
-import { aligerar, DEPORTE_DE_LA_RUTA, salidasDelMapa, type RutaEnElMapa, type SalidaEnElMapa } from "./mapa-de-trazas";
+import { aligerar, DEPORTE_DE_LA_RUTA, lineasPorFuente, salidasDelMapa, type LineaDeUnaFuente, type RutaEnElMapa, type SalidaEnElMapa } from "./mapa-de-trazas";
 import { resumenDeFila, type FilaDeRuta } from "./mis-rutas";
 
 /**
@@ -17,11 +17,21 @@ import { resumenDeFila, type FilaDeRuta } from "./mis-rutas";
  *
  * De dónde sale cada línea:
  *   · `actividad_trazas.polilinea` (migración 20261118110000 de
- *     entrenos-online): la traza resumida de lo que llega por intervals.icu;
+ *     entrenos-online): la traza resumida de lo que llega por intervals.icu
+ *     (`i…`) y, desde el 19-nov-2026, la de los .FIT de bici y carrera al aire
+ *     libre que reimporta el entrenador (`tp-…`);
  *   · `trainingpeaks_detalle.detalle->>'traza'`: la línea simplificada de los
- *     .FIT importados de TrainingPeaks (sin tiempo: vale para dibujar);
+ *     .FIT importados de TrainingPeaks (sin tiempo: vale para dibujar). Es lo
+ *     único que hay de lo que no se reimporta (aguas abiertas, senderismo) o
+ *     aún no se ha reimportado;
  * y de qué deporte y de qué día es, de la lectura única de actividades
  * (`leerActividades`), que además funde la misma sesión de las dos fuentes.
+ *
+ * CADA SALIDA, UNA LÍNEA. Las líneas van por el id de su FUENTE, y de cada
+ * sesión se pinta una sola (`salidasDelMapa`): la de intervals.icu si la
+ * tiene; si no, la de TrainingPeaks — y de esta, la traza resumida gana a la
+ * línea del detalle (las dos tienen el mismo id `tp-…`: la segunda pisa a la
+ * primera al montar el mapa de abajo).
  *
  * Sin la tabla de trazas (Nexo desplegado antes que la migración) se pinta lo
  * de TrainingPeaks y no se rompe. La RLS deja ver solo lo suyo; el filtro por
@@ -32,10 +42,7 @@ import { resumenDeFila, type FilaDeRuta } from "./mis-rutas";
  */
 export type LecturaDelMapa = { estado: "ok"; salidas: SalidaEnElMapa[]; rutas: RutaEnElMapa[] } | { estado: "error" };
 
-interface FilaDeTraza {
-  actividad_id: string;
-  polilinea: string | null;
-}
+type FilaDeTraza = LineaDeUnaFuente;
 
 /** Las rutas guardadas, con su línea aligerada (menos que una salida: es la que se mira). */
 function rutasDelMapa(filas: ReadonlyArray<FilaDeRuta>): RutaEnElMapa[] {
@@ -53,7 +60,7 @@ export const leerElMapaDeMisRutas = cache(async (): Promise<LecturaDelMapa> => {
   if (!athleteId) return { estado: "ok", salidas: [], rutas: [] };
   const supabase = await createClient();
 
-  const [actividades, icu, tp, rutas] = await Promise.all([
+  const [actividades, resumidas, tp, rutas] = await Promise.all([
     leerActividades(supabase, { athleteIds: [athleteId], soloCarga: true }),
     leerTodas<FilaDeTraza>((desde, hasta) =>
       supabase.from("actividad_trazas").select("actividad_id, polilinea").eq("athlete_id", athleteId).order("actividad_id").range(desde, hasta),
@@ -71,14 +78,13 @@ export const leerElMapaDeMisRutas = cache(async (): Promise<LecturaDelMapa> => {
 
   if (!actividades.ok) return { estado: "error" };
   // Las tres fuentes de líneas son accesorias una a una: la que falta (o aún no existe) no tumba el mapa.
-  for (const [nombre, error] of [["actividad_trazas", icu.error], ["trainingpeaks_detalle", tp.error], ["athlete_routes", rutas.error]] as const) {
+  for (const [nombre, error] of [["actividad_trazas", resumidas.error], ["trainingpeaks_detalle", tp.error], ["athlete_routes", rutas.error]] as const) {
     if (!error) continue;
     if (esFaltaDeEsquema(error)) console.warn(`[rutas.mapa] ${nombre} aún no existe: el mapa sale sin ello.`);
     else console.error(`[rutas.mapa] ${nombre}`, error.message);
   }
 
-  const trazas = new Map<string, string>();
-  for (const f of [...tp.filas, ...icu.filas]) if (f.polilinea) trazas.set(f.actividad_id, f.polilinea);
+  const trazas = lineasPorFuente(tp.filas, resumidas.filas);
 
   return {
     estado: "ok",

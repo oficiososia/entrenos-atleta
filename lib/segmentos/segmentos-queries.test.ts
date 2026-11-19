@@ -12,7 +12,7 @@ vi.mock("react", async (original) => ({ ...(await original<typeof import("react"
 vi.mock("@/lib/auth", () => ({ currentAthleteIdOrNull: async () => ATLETA, getCurrentAthlete: async () => ({ id: ATLETA, coach_id: COACH }) }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => base.cliente }));
 
-import { leerMisSegmentos, leerOrigenDeRuta, leerSegmento, leerSegmentosDeLaActividad } from "./segmentos-queries";
+import { leerMisSegmentos, leerOrigenDeActividad, leerOrigenDeRuta, leerSegmento, leerSegmentosDeLaActividad, leerSegmentosDeLaSesion } from "./segmentos-queries";
 
 const ATLETA = "00000000-0000-0000-0000-000000000021";
 const COACH = "00000000-0000-0000-0000-000000000001";
@@ -112,9 +112,9 @@ describe("leerSegmentosDeLaActividad", () => {
 
   it("sin las tablas (migración sin aplicar) no hay pasos ni propuestas, pero se puede crear; otro fallo se dice (`pasos: null`)", async () => {
     base = baseDePrueba(tablas(), { errores: { segmento_pasos: { code: "PGRST205", message: "no existe" } } });
-    expect(await leerSegmentosDeLaActividad("i100", "Ride", null)).toEqual({ deporte: "bici", pasos: [], subidas: [] });
+    expect(await leerSegmentosDeLaActividad("i100", "Ride", null)).toEqual({ actividadId: "i100", deporte: "bici", pasos: [], subidas: [] });
     base = baseDePrueba(tablas(), { errores: { segmento_pasos: { code: "57014", message: "timeout" } } });
-    expect(await leerSegmentosDeLaActividad("i100", "Ride", null)).toEqual({ deporte: "bici", pasos: null, subidas: [] });
+    expect(await leerSegmentosDeLaActividad("i100", "Ride", null)).toEqual({ actividadId: "i100", deporte: "bici", pasos: null, subidas: [] });
   });
 });
 
@@ -200,5 +200,34 @@ describe("leerOrigenDeRuta", () => {
   it("un fallo de la base no es «no existe»", async () => {
     base = baseDePrueba({ athlete_routes: [] }, { errores: { athlete_routes: { code: "57014", message: "timeout" } } });
     expect(await leerOrigenDeRuta("r1")).toEqual({ estado: "error" });
+  });
+});
+
+describe("una salida que solo está en TrainingPeaks, con el recorrido que reimportó su entrenador (`tp-…`)", () => {
+  const TP = "tp-30000000-0000-4000-8000-000000000001";
+  const conTp = () => ({
+    ...tablas([paso({ actividad_id: TP })], [{ id: "s1", athlete_id: ATLETA, nombre: "Cuesta de la presa", deporte: "bici", tipo: "subida" }]),
+    actividad_trazas: [{ ...filaDeLaTraza(TRAZA, "i100", ATLETA) }, { ...filaDeLaTraza(TRAZA, TP, ATLETA) }],
+    intervals_activities: [],
+    trainingpeaks_activities: [{ id: TP, athlete_id: ATLETA, workout_day: "2025-03-01", sport_type: "Ride", moving_time_s: 1200, name: "Rodaje por la sierra" }],
+    // `instante` suelto: la base de mentira no entiende `detalle->salida->>instante`.
+    trainingpeaks_detalle: [{ actividad_id: TP, instante: "2025-03-01T08:00:00.000Z" }],
+  });
+
+  it("su detalle enseña sus pasos, medidos sobre SU traza; si la sesión también está en icu con traza, manda la de icu", async () => {
+    base = baseDePrueba(conTp());
+    const sola = (await leerSegmentosDeLaSesion({ intervals_id: null, trainingpeaks_id: TP, sport_type: "Ride", trainer: null }))!;
+    expect(sola.actividadId).toBe(TP);
+    expect(sola.pasos).toHaveLength(1);
+    const fundida = (await leerSegmentosDeLaSesion({ intervals_id: "i100", trainingpeaks_id: TP, sport_type: "Ride", trainer: false }))!;
+    expect(fundida.actividadId).toBe("i100");
+    expect(base.escrituras).toEqual([]);
+    expect(base.rpcs).toEqual([]);
+  });
+
+  it("se puede crear un segmento de ella: el origen dice su nombre y su día", async () => {
+    base = baseDePrueba(conTp());
+    const r = await leerOrigenDeActividad(TP);
+    expect(r.estado === "ok" && r.datos).toMatchObject({ de: "actividad", actividadId: TP, nombre: "Rodaje por la sierra", dia: "2025-03-01", deporte: "bici" });
   });
 });

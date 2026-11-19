@@ -82,6 +82,24 @@ export function aligerar(
 
 type ActividadDelMapa = Pick<Actividad, "id" | "intervals_id" | "trainingpeaks_id" | "sport_type" | "start_date_local">;
 
+/** Una línea guardada, con el id de su fuente (`i…` de intervals.icu o `tp-…` de TrainingPeaks). */
+export interface LineaDeUnaFuente {
+  actividad_id: string;
+  polilinea: string | null;
+}
+
+/**
+ * La línea de cada fuente, por su id. De una sesión de TrainingPeaks puede
+ * haber DOS: la del detalle de su fichero (solo el dibujo) y su traza resumida
+ * (`actividad_trazas`, desde que se reimportan los .FIT). Manda la resumida:
+ * así una salida no se pinta dos veces.
+ */
+export function lineasPorFuente(delDetalleDeTp: readonly LineaDeUnaFuente[], resumidas: readonly LineaDeUnaFuente[]): Map<string, string> {
+  const lineas = new Map<string, string>();
+  for (const f of [...delDetalleDeTp, ...resumidas]) if (f.polilinea) lineas.set(f.actividad_id, f.polilinea);
+  return lineas;
+}
+
 /**
  * Las salidas con línea, de la más antigua a la más reciente (la última se
  * pinta encima). `trazas` va por el id de la FUENTE (`i…` o `tp-…`): la de

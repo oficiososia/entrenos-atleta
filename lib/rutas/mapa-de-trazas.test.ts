@@ -9,6 +9,7 @@ import {
   encuadreHabitual,
   entraEnElMapa,
   filtroDelMapa,
+  lineasPorFuente,
   MAPA_DE_TRAZAS,
   opacidadDelCalor,
   salidasDelMapa,
@@ -81,6 +82,31 @@ describe("salidasDelMapa", () => {
     expect(decodificarPolilinea(conLasDos[0].p)[0][0]).toBeCloseTo(40.6, 3);
     const soloTp = salidasDelMapa([fundida], new Map([["tp-1", otra]]));
     expect(decodificarPolilinea(soloTp[0].p)[0][0]).toBeCloseTo(41, 3);
+  });
+
+  it("una salida de TrainingPeaks con su .FIT reimportado tiene DOS líneas guardadas y se pinta UNA: la traza resumida", () => {
+    // La del detalle de su fichero (solo el dibujo) y la traza resumida, las dos con el id `tp-…`.
+    const lineas = lineasPorFuente(
+      [
+        { actividad_id: "tp-1", polilinea: otra },
+        { actividad_id: "tp-2", polilinea: otra },
+        { actividad_id: "tp-3", polilinea: null },
+      ],
+      [
+        { actividad_id: "tp-1", polilinea: linea },
+        { actividad_id: "i9", polilinea: linea },
+      ],
+    );
+    expect([...lineas.keys()].sort()).toEqual(["i9", "tp-1", "tp-2"]);
+    expect(lineas.get("tp-1")).toBe(linea);
+    // Tres sesiones: la reimportada, una de aguas abiertas que solo tiene la línea del detalle y una fundida con icu.
+    const salidas = salidasDelMapa(
+      [actividad("tp-1"), actividad("tp-2", { sport_type: "Swim" }), actividad("i9", { trainingpeaks_id: "tp-1", start_date_local: "2026-11-01T08:00:00" })],
+      lineas,
+    );
+    expect(salidas).toHaveLength(3);
+    expect(decodificarPolilinea(salidas.find((s) => s.id === "tp-1")!.p)[0][0]).toBeCloseTo(40.6, 3);
+    expect(decodificarPolilinea(salidas.find((s) => s.id === "tp-2")!.p)[0][0]).toBeCloseTo(41, 3);
   });
 
   it("un mundo virtual no es un recorrido aunque tenga línea", () => {
