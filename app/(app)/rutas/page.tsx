@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Columns3, Map as IconoMapa, Plus, Route } from "lucide-react";
+import { Columns3, Plus, Route } from "lucide-react";
 
 import { requireAthlete } from "@/lib/auth";
 import { dentroDeLaPrevision, enMadrid } from "@/lib/meteo/prevision-del-dia";
@@ -15,6 +15,7 @@ import { VolverAAjustes } from "@/components/layout/volver-a-ajustes";
 import { buttonClassName } from "@/components/ui/button-clases";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ListaDeRutas } from "@/components/rutas/lista-de-rutas";
+import { SeccionesDeMisRutas } from "@/components/rutas/secciones-de-mis-rutas";
 import styles from "@/components/rutas/mis-rutas.module.css";
 
 export const metadata: Metadata = { title: "Mis rutas" };
@@ -28,10 +29,10 @@ export const metadata: Metadata = { title: "Mis rutas" };
  * `?dia=`, que pasa a cada ruta) y, en escritorio, desde «Más» de la barra
  * lateral.
  *
- * Aquí: la lista (`ListaDeRutas`, con renombrar y borrar), «Añadir una ruta»
- * (`/rutas/nueva`), «Comparar» (`/rutas/comparar`, con dos o más) y «Mapa»
- * (`/rutas/mapa`: todas sus salidas con GPS y sus rutas, fase 2). «Mapa» está
- * también sin rutas guardadas: sus salidas se ven igual.
+ * Es la primera de las tres secciones de «Mis rutas» (`SeccionesDeMisRutas`:
+ * Rutas · Mapa · Segmentos; el mapa y los segmentos se ven igual sin rutas
+ * guardadas). Aquí: la lista (`ListaDeRutas`, con renombrar y borrar), «Añadir
+ * una ruta» (`/rutas/nueva`) y «Comparar» (`/rutas/comparar`, con dos o más).
  */
 export default async function MisRutasPage({ searchParams }: { searchParams: Promise<{ dia?: string | string[] }> }) {
   const crudo = (await searchParams).dia;
@@ -50,6 +51,7 @@ export default async function MisRutasPage({ searchParams }: { searchParams: Pro
                 <h1 className={styles.titular}>Mis rutas</h1>
               </div>
             </header>
+            <SeccionesDeMisRutas actual="rutas" dia={fecha} />
             <Suspense fallback={<div className="esqueleto h-48 rounded-[var(--radio-tarjeta)]" aria-hidden />}>
               <LasRutas fecha={fecha} />
             </Suspense>
@@ -76,19 +78,8 @@ async function LasRutas({ fecha }: { fecha: string | null }) {
       Añadir una ruta
     </Link>
   );
-  const mapa = (
-    <Link href="/rutas/mapa" className={buttonClassName({ variant: "outline", size: "md" })}>
-      <IconoMapa className="size-5" aria-hidden />
-      Mapa
-    </Link>
-  );
   if (rutas.length === 0) {
-    return (
-      <>
-        <div className={styles.acciones}>{mapa}</div>
-        <EmptyState icon={<Route className="size-6" aria-hidden />} title="Aún no tienes rutas" action={anadir} />
-      </>
-    );
+    return <EmptyState icon={<Route className="size-6" aria-hidden />} title="Aún no tienes rutas" action={anadir} />;
   }
   return (
     <>
@@ -103,7 +94,6 @@ async function LasRutas({ fecha }: { fecha: string | null }) {
             Comparar
           </Link>
         )}
-        {mapa}
       </div>
       <ListaDeRutas rutas={rutas} fecha={fecha} />
     </>

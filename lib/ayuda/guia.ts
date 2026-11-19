@@ -165,6 +165,20 @@ export const GUIA: readonly SeccionDeLaGuia[] = [
       "Guarda una ruta subiendo su GPX (de Strava, Garmin Connect o Komoot) o diciendo los pueblos por los que pasas.",
       "Elige el día y la hora de salida y verás el tiempo de cada tramo a la hora a la que pasas por él.",
       "Te marca la mejor hora para salir, en qué sentido te da menos viento de cara y qué ruta te conviene ese día.",
+      "«Mapa» pinta todas tus salidas con GPS a la vez; «3D» le pone el relieve.",
+    ],
+  },
+  {
+    id: "mis-segmentos",
+    titulo: "Mis segmentos",
+    ruta: { href: "/rutas/segmentos", texto: "Ir a Mis segmentos" },
+    puntos: [
+      "Un segmento es un trozo de una salida tuya que quieres cronometrar: una cuesta, una recta, la vuelta a un circuito.",
+      "Para crearlo, abre una actividad con mapa y toca «Crear segmento». Mueve los dos tiradores sobre el perfil hasta el principio y el final, y ponle nombre.",
+      "Desde entonces, cada vez que pases por ahí en bici o corriendo se guarda tu tiempo, sin que hagas nada.",
+      "En su ficha ves tu mejor tiempo, el último y todos los demás. Toca uno para abrir esa salida.",
+      "Un tiempo con «~» es de un día con el GPS dudoso y uno con «⏸», con una parada dentro: se enseñan, pero no cuentan como mejor tiempo.",
+      "Solo los ves tú y tu entrenador. No salen en el grupo.",
     ],
   },
   {

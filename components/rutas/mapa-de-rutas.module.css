@@ -44,13 +44,15 @@
 
 /*
  * El mapa llena lo que queda de pantalla. Lo que se descuenta es lo que hay
- * alrededor: la cabecera de la página, los chips (dos filas en el teléfono,
- * una desde 640) y la barra de pestañas, que por debajo de 1024 va abajo.
+ * alrededor: la cabecera de la página con el selector Rutas · Mapa · Segmentos
+ * (18-nov: 65 px más que la de antes; 25 desde 1024, donde no sale «‹ Ajustes»),
+ * los chips (dos filas en el teléfono, una desde 640) y la barra de pestañas,
+ * que por debajo de 1024 va abajo.
  */
 .lienzoGrande {
   position: relative;
   isolation: isolate;
-  height: clamp(320px, calc(100dvh - 323px), 900px);
+  height: clamp(320px, calc(100dvh - 388px), 900px);
   overflow: hidden;
   border-radius: var(--radio-interior);
   background: var(--color-surface-2);
@@ -58,19 +60,19 @@
 
 @media (min-width: 640px) {
   .lienzoGrande {
-    height: clamp(360px, calc(100dvh - 308px), 900px);
+    height: clamp(360px, calc(100dvh - 373px), 900px);
   }
 }
 
 @media (min-width: 1024px) {
   .lienzoGrande {
-    height: clamp(420px, calc(100dvh - 236px), 1200px);
+    height: clamp(420px, calc(100dvh - 261px), 1200px);
   }
 }
 
 /* Mientras se leen las salidas: la misma caja, vacía (la tarjeta con sus chips mide ~56 más). */
 .esqueleto {
-  height: clamp(376px, calc(100dvh - 300px), 956px);
+  height: clamp(376px, calc(100dvh - 365px), 956px);
   border-radius: var(--radio-tarjeta);
 }
 

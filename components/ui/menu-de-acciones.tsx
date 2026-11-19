@@ -21,6 +21,9 @@
  * Se abre HACIA ARRIBA y pegado a la derecha del botón: el botón va al pie de
  * su tarjeta, y hacia abajo taparía la tarjeta siguiente o, en la última, se
  * metería bajo la barra de pestañas. Borde y superficie, sin sombra (marca).
+ * En la cabecera de una pantalla (la ficha de un segmento) no hay sitio
+ * arriba: `abre="abajo"`; y si esa cabecera va sobre el cielo, `tono="cielo"`
+ * pone el botón en su tinta (`--cielo-tx`).
  */
 import { Ellipsis } from "lucide-react";
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
@@ -42,12 +45,18 @@ export function MenuDeAcciones({
   acciones,
   etiqueta = "Más acciones",
   disabled,
+  abre = "arriba",
+  tono,
   className,
 }: {
   acciones: readonly AccionDelMenu[];
   /** Nombre accesible del botón. */
   etiqueta?: string;
   disabled?: boolean;
+  /** Hacia dónde se despliega. */
+  abre?: "arriba" | "abajo";
+  /** `"cielo"`: el botón va sobre el cielo de Amanecer. */
+  tono?: "cielo";
   className?: string;
 }) {
   const [abierto, setAbierto] = useState(false);
@@ -115,7 +124,11 @@ export function MenuDeAcciones({
         aria-controls={abierto ? id : undefined}
         disabled={disabled}
         onClick={() => setAbierto((a) => !a)}
-        className="text-[color:var(--color-fg-muted)] hover:text-[color:var(--color-fg)]"
+        className={
+          tono === "cielo"
+            ? "text-[color:var(--cielo-tx)] hover:text-[color:var(--cielo-tx)]"
+            : "text-[color:var(--color-fg-muted)] hover:text-[color:var(--color-fg)]"
+        }
       >
         <Ellipsis className="size-5" aria-hidden />
       </Button>
@@ -125,7 +138,10 @@ export function MenuDeAcciones({
           id={id}
           role="menu"
           aria-label={etiqueta}
-          className="aparecer absolute right-0 bottom-full z-20 mb-1 flex min-w-44 flex-col rounded-[var(--radio-control)] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-1"
+          className={cn(
+            "aparecer absolute right-0 z-20 flex min-w-44 flex-col rounded-[var(--radio-control)] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-1",
+            abre === "abajo" ? "top-full mt-1" : "bottom-full mb-1",
+          )}
         >
           {acciones.map((a) => (
             <button
@@ -138,7 +154,7 @@ export function MenuDeAcciones({
                 a.alElegir();
               }}
               className={cn(
-                "flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-[var(--radio-pequeno)] px-3 text-left text-[length:var(--fs-4)] font-semibold pulsable",
+                "flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-[var(--radio-pequeno)] px-3 text-left text-[length:var(--fs-4)] font-semibold whitespace-nowrap pulsable",
                 a.peligro
                   ? "text-[color:var(--color-danger-text)] hover:bg-[color:var(--color-danger)]/10"
                   : "text-[color:var(--color-fg)] hover:bg-[color:var(--color-surface-2)]",

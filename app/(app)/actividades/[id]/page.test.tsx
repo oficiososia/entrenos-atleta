@@ -33,6 +33,13 @@ vi.mock("@/lib/athlete/zones-queries", () => ({ getUmbralesVigentes: vi.fn(async
 vi.mock("@/lib/intervals-icu/rpc", () => ({ getIcuToken }));
 vi.mock("@/lib/intervals-icu/detalle", () => ({ traerDetalleIcu }));
 vi.mock("@/lib/actividades/leer", () => ({ leerActividad }));
+// «Mis segmentos»: si la actividad tiene un recorrido del que crear uno (por defecto, no) y la medición al traer su traza.
+const { tieneRecorridoParaSegmento, detectarAlLlegar } = vi.hoisted(() => ({
+  tieneRecorridoParaSegmento: vi.fn(async (): Promise<boolean> => false),
+  detectarAlLlegar: vi.fn(async (): Promise<number> => 0),
+}));
+vi.mock("@/lib/segmentos/segmentos-queries", () => ({ tieneRecorridoParaSegmento }));
+vi.mock("@/lib/segmentos/al-llegar", () => ({ detectarAlLlegar }));
 // Lo que tocaba (la sesión con la que casó): por defecto, ninguna.
 const { fetchMyAssignments } = vi.hoisted(() => ({ fetchMyAssignments: vi.fn(async (): Promise<unknown[]> => []) }));
 vi.mock("@/lib/athlete/queries", () => ({ fetchMyAssignments }));
@@ -216,6 +223,24 @@ describe("detalle de una actividad de intervals.icu", () => {
 
     expect(getIcuToken).toHaveBeenCalledWith("a1");
     expect(traerDetalleIcu).toHaveBeenCalledWith(expect.objectContaining({ icuActivityId: ID_ICU }));
+    // No se trajo nada: no hay traza nueva que medir.
+    expect(detectarAlLlegar).not.toHaveBeenCalled();
+  });
+
+  it("si trae el detalle (y con él su traza), mide sus pasos por los segmentos; si ya lo tenía, no mide nada", async () => {
+    devolver([filaIcu()], [], ID_ICU);
+    getIcuToken.mockResolvedValue("tok");
+    traerDetalleIcu.mockResolvedValue({ ok: true, streams: true, vueltas: false });
+    await pintar(ID_ICU);
+    expect(detectarAlLlegar).toHaveBeenCalledTimes(1);
+    expect(detectarAlLlegar).toHaveBeenCalledWith(expect.anything(), ID_ICU);
+
+    // Con el detalle ya guardado, abrir la actividad solo lee.
+    vi.clearAllMocks();
+    devolver([filaIcu({ detalle: { streams: { sampled_at_s: [0, 1], bucket_s: 1 } } } as never)], [], ID_ICU);
+    await pintar(ID_ICU);
+    expect(traerDetalleIcu).not.toHaveBeenCalled();
+    expect(detectarAlLlegar).not.toHaveBeenCalled();
   });
 
   it("con TrainingPeaks del mismo día: los comentarios de allí, la hora de intervals.icu; sin aviso", async () => {
@@ -283,6 +308,20 @@ describe("el mapa del recorrido", () => {
     expect(out).toContain("?tab=recorrido");
     expect(out).toContain('data-pieza="recorrido"');
     expect(out).toContain('data-pieza="mapa"');
+  });
+
+  it("«Crear segmento» sale bajo el mapa solo si la salida tiene un recorrido del que crearlo, y lleva su id", async () => {
+    devolver([filaIcu()], [], ID_ICU);
+    leerDetalleCompleto.mockResolvedValue({ detalle: detalle(), marcas: { distancia: [], potencia: [] }, clima: null } as never);
+    expect(await pintar(ID_ICU)).not.toContain("Crear segmento");
+    expect(tieneRecorridoParaSegmento).toHaveBeenCalledWith(ID_ICU, "Ride", null);
+
+    tieneRecorridoParaSegmento.mockResolvedValueOnce(true);
+    const out = await pintar(ID_ICU);
+    expect(out).toContain("Crear segmento");
+    expect(out).toContain(`href="/rutas/segmentos/nuevo?actividad=${ID_ICU}"`);
+    expect(out.indexOf("Crear segmento")).toBeGreaterThan(out.indexOf('data-pieza="mapa"'));
+    leerDetalleCompleto.mockResolvedValue({ detalle: null, marcas: { distancia: [], potencia: [] }, clima: null });
   });
 
   it("sin GPS no hay mapa (ni hueco)", async () => {

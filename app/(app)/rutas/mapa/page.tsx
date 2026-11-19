@@ -1,6 +1,5 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { MapPinned } from "lucide-react";
 
 import { requireAthlete } from "@/lib/auth";
@@ -8,10 +7,11 @@ import { enMadrid } from "@/lib/meteo/prevision-del-dia";
 import { leerElMapaDeMisRutas } from "@/lib/rutas/trazas-queries";
 import { Cielo } from "@/components/layout/cielo";
 import { Page } from "@/components/layout/layouts";
-import { Pantalla, VOLVER } from "@/components/layout/transiciones";
+import { Pantalla } from "@/components/layout/transiciones";
+import { VolverAAjustes } from "@/components/layout/volver-a-ajustes";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Icon } from "@/components/ui/icon";
 import { MapaDeMisEntrenos } from "@/components/rutas/mapa-de-mis-entrenos";
+import { SeccionesDeMisRutas } from "@/components/rutas/secciones-de-mis-rutas";
 import estilosDelMapa from "@/components/rutas/mapa-de-rutas.module.css";
 import styles from "@/components/rutas/mis-rutas.module.css";
 
@@ -20,10 +20,11 @@ export const metadata: Metadata = { title: "Mapa de mis rutas" };
 /**
  * EL MAPA DE «MIS RUTAS» (fase 2, 18-nov-2026;
  * `docs/specs/mis-rutas/FASE2-MAPA-3D.md` en entrenos-online): todas las
- * salidas del atleta con GPS a la vez y, encima, sus rutas guardadas. Se llega
- * desde «Mapa» en `/rutas`. Va en su propia pantalla, y no encima de la lista,
- * para que `/rutas` —a la que se entra a mirar el tiempo de una ruta— no
- * cargue el mapa ni lea las trazas.
+ * salidas del atleta con GPS a la vez y, encima, sus rutas guardadas. Es la
+ * segunda sección de «Mis rutas» (`SeccionesDeMisRutas`: Rutas · Mapa ·
+ * Segmentos). Va en su propia ruta, y no encima de la lista, para que `/rutas`
+ * —a la que se entra a mirar el tiempo de una ruta— no cargue el mapa ni lea
+ * las trazas.
  *
  * Aquí solo se lee (`leerElMapaDeMisRutas`); lo que se ve y se toca es
  * `MapaDeMisEntrenos`. En la URL no va nada: ni coordenadas ni filtros.
@@ -42,12 +43,12 @@ export default async function MapaDeMisRutasPage() {
         <Page>
           <div className={styles.columna}>
             <header className={styles.cabecera}>
-              <Link href="/rutas" transitionTypes={VOLVER} className={`pulsable ${styles.volver}`}>
-                <Icon name="atras" className="size-5" aria-hidden />
-                Mis rutas
-              </Link>
-              <h1 className={styles.titularRuta}>Mapa</h1>
+              <div>
+                <VolverAAjustes />
+                <h1 className={styles.titular}>Mis rutas</h1>
+              </div>
             </header>
+            <SeccionesDeMisRutas actual="mapa" />
             <Suspense fallback={<div className={`esqueleto ${estilosDelMapa.esqueleto}`} aria-hidden />}>
               <ElMapa hoy={hoy} />
             </Suspense>

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { Briefcase, ChevronRight, ExternalLink, Home } from "lucide-react";
+import { Briefcase, ChevronRight, ExternalLink, Flag, Home } from "lucide-react";
 import { Icon } from "@/components/ui/icon";
 import { CifraClave, CifrasClave } from "@/components/ui/cifra-clave";
 import { buttonClassName } from "@/components/ui/button-clases";
@@ -43,6 +43,8 @@ import { requireAthlete } from "@/lib/auth";
 import { esIdIntervals, esIdTp, etiquetaOrigen, type Actividad } from "@/lib/actividades/fusion";
 import { leerActividad } from "@/lib/actividades/leer";
 import { traerDetalleIcu } from "@/lib/intervals-icu/detalle";
+import { detectarAlLlegar } from "@/lib/segmentos/al-llegar";
+import { tieneRecorridoParaSegmento } from "@/lib/segmentos/segmentos-queries";
 import { getIcuToken } from "@/lib/intervals-icu/rpc";
 import { fetchMyAssignments, type AthleteAssignment } from "@/lib/athlete/queries";
 import { tituloConTipo } from "@/lib/workouts/tipo-de-entreno";
@@ -125,17 +127,22 @@ function detalleDe(a: ActivityFull): DetailRow | null {
 
 /**
  * Sin detalle guardado, se pide a intervals.icu (con el permiso del atleta).
- * Devuelve si se trajo algo.
+ * Devuelve si se trajo algo. Con la serie llega su traza resumida, y con la
+ * traza recién guardada se miden sus pasos por los segmentos del atleta
+ * (`detectarAlLlegar`: es el ÚNICO sitio de Nexo que guarda una traza; nunca
+ * tumba la página).
  */
 async function traerDetalleQueFalta(a: ActivityFull, athleteId: string): Promise<boolean> {
   if (a.intervals_id) {
     const token = await getIcuToken(athleteId);
     if (!token) return false;
+    const supabase = await createClient();
     const r = await traerDetalleIcu({
-      supabase: await createClient(),
+      supabase,
       icuActivityId: a.intervals_id,
       credential: { kind: "athlete-token", accessToken: token },
     });
+    if (r.ok) await detectarAlLlegar(supabase, a.intervals_id);
     return r.ok;
   }
   return false;
@@ -335,6 +342,11 @@ export default async function ActivityDetailPage({
   // hay algo más (altitud, parciales, vueltas, largos, marcas o clima).
   const traza = datos.detalle?.traza ?? null;
   const hasRecorridoTab = hayDetalleDelRecorrido(datos);
+  // «Crear segmento»: solo si es una salida de bici o carrera con su traza resumida guardada (lo de intervals.icu).
+  const origenDeSegmento =
+    traza && activity.intervals_id && (await tieneRecorridoParaSegmento(activity.intervals_id, activity.sport_type, activity.trainer))
+      ? activity.intervals_id
+      : null;
 
   const orderByDiscipline: TabKey[] = ["resumen", "recorrido", "zonas"];
 
@@ -476,6 +488,18 @@ export default async function ActivityDetailPage({
                         sesión planificada: visible siempre, fuera de las
                         pestañas. Sin GPS no hay traza y no sale nada (ni hueco). */}
                     {traza && <MapaDelRecorrido traza={traza} disciplina={cfg.discipline} className={s.mapa} />}
+                    {origenDeSegmento && (
+                      <div className="mt-3 flex justify-end">
+                        <Link
+                          href={`/rutas/segmentos/nuevo?actividad=${origenDeSegmento}`}
+                          transitionTypes={IR_AL_DETALLE}
+                          className={buttonClassName({ variant: "outline", size: "sm" })}
+                        >
+                          <Flag className="size-4" aria-hidden />
+                          Crear segmento
+                        </Link>
+                      </div>
+                    )}
                   </section>
                 </Compartido>
 
