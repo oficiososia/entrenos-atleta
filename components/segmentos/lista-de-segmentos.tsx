@@ -22,6 +22,10 @@ import styles from "./segmentos.module.css";
  * la palabra) van bajo el nombre; desde 768 son columnas. Si hay segmentos de bici y de carrera, dos chips los filtran (y
  * cada fila lleva su icono). La fila entera abre la ficha.
  *
+ * Los ARCHIVADOS (ya no se miden) van plegados: no salen hasta que se toca su
+ * chip «Archivados · n», y entonces van al final, apagados. Si todos lo están,
+ * salen sin más.
+ *
  * Solo pinta: lo que enseña llega leído de `leerMisSegmentos`.
  */
 const ICONO: Record<DeporteDeSegmento, typeof Bike> = { bici: Bike, carrera: Footprints };
@@ -45,18 +49,27 @@ function Tiempo({ paso, clase }: { paso: PasoBreve | null; clase?: string }) {
 export function ListaDeSegmentos({ segmentos, anoActual }: { segmentos: readonly SegmentoEnLaLista[]; anoActual: number }) {
   const deportes = (["bici", "carrera"] as const).filter((d) => segmentos.some((s) => s.deporte === d));
   const [solo, setSolo] = useState<DeporteDeSegmento | null>(null);
+  const [conArchivados, setConArchivados] = useState(false);
   const hayDos = deportes.length > 1;
-  const visibles = solo && hayDos ? segmentos.filter((s) => s.deporte === solo) : segmentos;
+  const archivados = segmentos.filter((s) => s.archivadoAt).length;
+  const plegados = archivados > 0 && archivados < segmentos.length;
+  const visibles = segmentos.filter((s) => (!solo || !hayDos || s.deporte === solo) && (!plegados || conArchivados || !s.archivadoAt));
 
   return (
     <>
-      {hayDos && (
-        <div className={styles.chips} role="group" aria-label="Deporte">
-          {deportes.map((d) => (
-            <Casilla key={d} activa={solo === d} onClick={() => setSolo(solo === d ? null : d)}>
-              {NOMBRE_DEL_DEPORTE[d]}
+      {(hayDos || plegados) && (
+        <div className={styles.chips} role="group" aria-label="Filtros">
+          {hayDos &&
+            deportes.map((d) => (
+              <Casilla key={d} activa={solo === d} onClick={() => setSolo(solo === d ? null : d)}>
+                {NOMBRE_DEL_DEPORTE[d]}
+              </Casilla>
+            ))}
+          {plegados && (
+            <Casilla activa={conArchivados} onClick={() => setConArchivados(!conArchivados)}>
+              Archivados · {archivados}
             </Casilla>
-          ))}
+          )}
         </div>
       )}
       <div className={cn("vidrio concentrica", styles.tarjetaTabla)}>
@@ -81,7 +94,7 @@ export function ListaDeSegmentos({ segmentos, anoActual }: { segmentos: readonly
               return (
                 <tr key={s.id} className={styles.fila}>
                   <td className={cn(styles.td, styles.celdaNombre)}>
-                    <Link href={`/rutas/segmentos/${s.id}`} transitionTypes={IR_AL_DETALLE} className={cn(styles.enlaceDeFila, styles.nombre)}>
+                    <Link href={`/rutas/segmentos/${s.id}`} transitionTypes={IR_AL_DETALLE} className={cn(styles.enlaceDeFila, styles.nombre, s.archivadoAt && styles.archivado)}>
                       {hayDos && <Icono className="size-4" aria-label={NOMBRE_DEL_DEPORTE[s.deporte]} />}
                       {s.nombre}
                     </Link>

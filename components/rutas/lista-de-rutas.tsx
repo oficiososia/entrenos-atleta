@@ -2,7 +2,8 @@
 
 import { useState, useTransition } from "react";
 import Link from "next/link";
-import { Bike, ChevronRight, Footprints, Pencil, Trash2 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Bike, ChevronRight, Flag, Footprints, Pencil, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { kmDe, NOMBRE_DEL_DEPORTE, NOMBRE_MAX, type RutaResumen } from "@/lib/rutas/mis-rutas";
@@ -21,14 +22,16 @@ import styles from "./mis-rutas.module.css";
 /**
  * LA LISTA DE «MIS RUTAS» (`/rutas`): una fila por ruta (nombre, deporte, km y
  * desnivel; «en línea recta» si BRouter no la pudo trazar) que abre su detalle
- * en el día `fecha` si llega (desde «Hoy»), y en su ⋯ cambiar el nombre y
- * borrar (con confirmación). Las escrituras son las actions de
+ * en el día `fecha` si llega (desde «Hoy»), y en su ⋯ cambiar el nombre,
+ * crear un segmento de un trozo suyo (`/rutas/segmentos/nuevo?ruta=…`; no en
+ * una ruta en línea recta, que no es un camino) y borrar (con confirmación).
+ * Las escrituras son las actions de
  * `app/(app)/rutas/actions.ts`; al volver, la página se repinta sola
  * (`revalidatePath`).
  */
 export function ListaDeRutas({ rutas, fecha }: { rutas: readonly RutaResumen[]; fecha: string | null }) {
   return (
-    <div className={CLASE_LISTA}>
+    <div className={cn(CLASE_LISTA, styles.listaConMenu)}>
       {rutas.map((r) => (
         <FilaDeRuta key={r.id} ruta={r} fecha={fecha} />
       ))}
@@ -42,6 +45,7 @@ function FilaDeRuta({ ruta, fecha }: { ruta: RutaResumen; fecha: string | null }
   const [nombre, setNombre] = useState(ruta.nombre);
   const [error, setError] = useState<string | null>(null);
   const [ocupado, empezar] = useTransition();
+  const router = useRouter();
   const Icono = ruta.deporte === "bici" ? Bike : Footprints;
 
   const guardarNombre = () =>
@@ -91,6 +95,15 @@ function FilaDeRuta({ ruta, fecha }: { ruta: RutaResumen; fecha: string | null }
               setRenombrando(true);
             },
           },
+          ...(ruta.enLineaRecta
+            ? []
+            : [
+                {
+                  etiqueta: "Crear segmento",
+                  icono: <Flag className="size-4" aria-hidden />,
+                  alElegir: () => router.push(`/rutas/segmentos/nuevo?ruta=${ruta.id}`),
+                },
+              ]),
           {
             etiqueta: "Borrar",
             icono: <Trash2 className="size-4" aria-hidden />,

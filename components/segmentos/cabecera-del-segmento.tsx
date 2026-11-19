@@ -3,11 +3,11 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Pencil, RefreshCw, Trash2 } from "lucide-react";
+import { Archive, ArchiveRestore, Pencil, RefreshCw, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { LIMITES_DE_SEGMENTO } from "@/lib/segmentos/segmento";
-import { borrarSegmento, buscarEnMisSalidas, renombrarSegmento } from "@/app/(app)/rutas/segmentos/actions";
+import { archivarSegmento, borrarSegmento, buscarEnMisSalidas, renombrarSegmento } from "@/app/(app)/rutas/segmentos/actions";
 import { VOLVER } from "@/components/layout/transiciones";
 import { AlertDialog } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
@@ -21,8 +21,12 @@ import styles from "./segmentos.module.css";
 
 /**
  * LA CABECERA DE LA FICHA DE UN SEGMENTO (`/rutas/segmentos/[id]`): su nombre,
- * sus medidas y su ⋯ (cambiar el nombre · buscar otra vez · borrar), y debajo
- * el estado de la búsqueda en sus salidas.
+ * sus medidas y su ⋯ (cambiar el nombre · buscar otra vez · archivar · borrar),
+ * y debajo el estado de la búsqueda en sus salidas.
+ *
+ * ARCHIVAR: el segmento deja de medirse en las salidas nuevas y baja al final
+ * de la lista; sus tiempos se quedan. «Recuperar» lo devuelve y busca en sus
+ * salidas lo que pasó por él mientras tanto.
  *
  * LA BÚSQUEDA SOLO LA LANZA UN TOQUE («Buscar otra vez», o «Seguir buscando»
  * si se quedó a medias al crearlo): abrir la ficha no mide nada. Va por tandas
@@ -35,7 +39,19 @@ import styles from "./segmentos.module.css";
 /** Tandas seguidas como mucho: 100 × 50 salidas, de sobra; evita un bucle sin fin si algo va mal. */
 const TANDAS_MAXIMAS = 100;
 
-export function CabeceraDelSegmento({ id, nombre, medidas, buscado }: { id: string; nombre: string; medidas: string; buscado: boolean }) {
+export function CabeceraDelSegmento({
+  id,
+  nombre,
+  medidas,
+  buscado,
+  archivado,
+}: {
+  id: string;
+  nombre: string;
+  medidas: string;
+  buscado: boolean;
+  archivado: boolean;
+}) {
   const router = useRouter();
   const [renombrando, setRenombrando] = useState(false);
   const [borrando, setBorrando] = useState(false);
@@ -60,6 +76,17 @@ export function CabeceraDelSegmento({ id, nombre, medidas, buscado }: { id: stri
         toast.success(`Borrado: ${nombre}`);
         router.replace("/rutas/segmentos");
       } else toast.error(r.motivo);
+    });
+
+  const archivar = () =>
+    empezar(async () => {
+      const r = await archivarSegmento({ id, archivar: !archivado });
+      if (!r.ok) {
+        toast.error(r.motivo);
+        return;
+      }
+      if (archivado) void buscar();
+      else toast.success(`Archivado: ${nombre}`);
     });
 
   async function buscar() {
@@ -97,7 +124,10 @@ export function CabeceraDelSegmento({ id, nombre, medidas, buscado }: { id: stri
               Segmentos
             </Link>
             <h1 className={rutas.titularRuta}>{nombre}</h1>
-            <p className={rutas.meta}>{medidas}</p>
+            <p className={rutas.meta}>
+              {medidas}
+              {archivado && " · Archivado"}
+            </p>
           </div>
           <MenuDeAcciones
             etiqueta={`Acciones de ${nombre}`}
@@ -116,6 +146,9 @@ export function CabeceraDelSegmento({ id, nombre, medidas, buscado }: { id: stri
                 },
               },
               { etiqueta: "Buscar otra vez", icono: <RefreshCw className="size-4" aria-hidden />, alElegir: () => void buscar() },
+              archivado
+                ? { etiqueta: "Recuperar", icono: <ArchiveRestore className="size-4" aria-hidden />, alElegir: archivar }
+                : { etiqueta: "Archivar", icono: <Archive className="size-4" aria-hidden />, alElegir: archivar },
               { etiqueta: "Borrar", icono: <Trash2 className="size-4" aria-hidden />, peligro: true, alElegir: () => setBorrando(true) },
             ]}
           />

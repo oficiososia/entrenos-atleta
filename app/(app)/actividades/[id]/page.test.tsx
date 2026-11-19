@@ -33,13 +33,17 @@ vi.mock("@/lib/athlete/zones-queries", () => ({ getUmbralesVigentes: vi.fn(async
 vi.mock("@/lib/intervals-icu/rpc", () => ({ getIcuToken }));
 vi.mock("@/lib/intervals-icu/detalle", () => ({ traerDetalleIcu }));
 vi.mock("@/lib/actividades/leer", () => ({ leerActividad }));
-// «Mis segmentos»: si la actividad tiene un recorrido del que crear uno (por defecto, no) y la medición al traer su traza.
-const { tieneRecorridoParaSegmento, detectarAlLlegar } = vi.hoisted(() => ({
-  tieneRecorridoParaSegmento: vi.fn(async (): Promise<boolean> => false),
+// «Mis segmentos»: lo que la actividad tiene de ellos (por defecto, `null`: de ella no se crea ninguno) y la medición
+// al traer su traza. Las tablas se sustituyen por una marca, como las demás piezas.
+const { leerSegmentosDeLaActividad, detectarAlLlegar } = vi.hoisted(() => ({
+  leerSegmentosDeLaActividad: vi.fn(async (): Promise<unknown> => null),
   detectarAlLlegar: vi.fn(async (): Promise<number> => 0),
 }));
-vi.mock("@/lib/segmentos/segmentos-queries", () => ({ tieneRecorridoParaSegmento }));
+vi.mock("@/lib/segmentos/segmentos-queries", () => ({ leerSegmentosDeLaActividad }));
 vi.mock("@/lib/segmentos/al-llegar", () => ({ detectarAlLlegar }));
+vi.mock("@/components/segmentos/segmentos-de-la-actividad", () => ({
+  SegmentosDeLaActividad: ({ actividadId }: { actividadId: string }) => createElement("div", { "data-pieza": "segmentos", "data-actividad": actividadId }),
+}));
 // Lo que tocaba (la sesión con la que casó): por defecto, ninguna.
 const { fetchMyAssignments } = vi.hoisted(() => ({ fetchMyAssignments: vi.fn(async (): Promise<unknown[]> => []) }));
 vi.mock("@/lib/athlete/queries", () => ({ fetchMyAssignments }));
@@ -314,13 +318,33 @@ describe("el mapa del recorrido", () => {
     devolver([filaIcu()], [], ID_ICU);
     leerDetalleCompleto.mockResolvedValue({ detalle: detalle(), marcas: { distancia: [], potencia: [] }, clima: null } as never);
     expect(await pintar(ID_ICU)).not.toContain("Crear segmento");
-    expect(tieneRecorridoParaSegmento).toHaveBeenCalledWith(ID_ICU, "Ride", null);
+    expect(leerSegmentosDeLaActividad).toHaveBeenCalledWith(ID_ICU, "Ride", null);
 
-    tieneRecorridoParaSegmento.mockResolvedValueOnce(true);
+    leerSegmentosDeLaActividad.mockResolvedValueOnce({ deporte: "bici", pasos: [], subidas: [] });
     const out = await pintar(ID_ICU);
     expect(out).toContain("Crear segmento");
     expect(out).toContain(`href="/rutas/segmentos/nuevo?actividad=${ID_ICU}"`);
     expect(out.indexOf("Crear segmento")).toBeGreaterThan(out.indexOf('data-pieza="mapa"'));
+    // Sin segmentos por los que pasara ni subidas que proponer, no hay tablas (ni pestaña por ellas).
+    expect(out).not.toContain('data-pieza="segmentos"');
+    expect(out).not.toContain("?tab=recorrido");
+    leerDetalleCompleto.mockResolvedValue({ detalle: null, marcas: { distancia: [], potencia: [] }, clima: null });
+  });
+
+  it("los segmentos por los que pasó y las subidas que se proponen van en «Recorrido», y bastan para que exista la pestaña", async () => {
+    devolver([filaIcu()], [], ID_ICU);
+    leerDetalleCompleto.mockResolvedValue({ detalle: detalle(), marcas: { distancia: [], potencia: [] }, clima: null } as never);
+    const subida = { desdeM: 2000, hastaM: 3800, largoM: 1800, pendientePct: 6.5, subidaM: 117, duracionS: 462, potenciaW: 262, velocidadMs: 3.9 };
+
+    leerSegmentosDeLaActividad.mockResolvedValueOnce({ deporte: "bici", pasos: [], subidas: [subida] });
+    let out = await pintar(ID_ICU);
+    expect(out).toContain("?tab=recorrido");
+    expect(out).toContain(`data-pieza="segmentos" data-actividad="${ID_ICU}"`);
+
+    // Si los pasos no se pudieron leer, la pieza sale igual (es ella la que lo dice).
+    leerSegmentosDeLaActividad.mockResolvedValueOnce({ deporte: "bici", pasos: null, subidas: [] });
+    out = await pintar(ID_ICU);
+    expect(out).toContain('data-pieza="segmentos"');
     leerDetalleCompleto.mockResolvedValue({ detalle: null, marcas: { distancia: [], potencia: [] }, clima: null });
   });
 

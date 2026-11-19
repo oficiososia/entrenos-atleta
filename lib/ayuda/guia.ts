@@ -175,8 +175,12 @@ export const GUIA: readonly SeccionDeLaGuia[] = [
     puntos: [
       "Un segmento es un trozo de una salida tuya que quieres cronometrar: una cuesta, una recta, la vuelta a un circuito.",
       "Para crearlo, abre una actividad con mapa y toca «Crear segmento». Mueve los dos tiradores sobre el perfil hasta el principio y el final, y ponle nombre.",
+      "También sale de una ruta guardada: «Crear segmento» bajo su mapa, o en su ⋯ en Mis rutas.",
+      "En «Recorrido» de una actividad, «Subidas» te enseña las cuestas de esa salida. Toca «Guardar» en la que quieras y ya es un segmento.",
       "Desde entonces, cada vez que pases por ahí en bici o corriendo se guarda tu tiempo, sin que hagas nada.",
       "En su ficha ves tu mejor tiempo, el último y todos los demás. Toca uno para abrir esa salida.",
+      "En «Recorrido» de cada actividad, «Segmentos» te dice por cuáles pasaste, en cuánto y qué puesto hace entre todas tus veces.",
+      "«Archivar», en el ⋯ de su ficha, deja de medirlo sin borrar sus tiempos. «Recuperar» lo devuelve.",
       "Un tiempo con «~» es de un día con el GPS dudoso y uno con «⏸», con una parada dentro: se enseñan, pero no cuentan como mejor tiempo.",
       "Solo los ves tú y tu entrenador. No salen en el grupo.",
     ],

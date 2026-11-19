@@ -74,6 +74,25 @@
 
 /* ───────────────────────────── La lista */
 
+/*
+ * La lista de rutas lleva un ⋯ en cada fila y su menú se abre FUERA de la
+ * tarjeta (hacia arriba): la lista común recorta lo que se sale
+ * (`overflow: hidden`, para redondear sus filas) y se comía el menú de las
+ * primeras filas. Aquí no recorta; las esquinas del enlace de la primera y la
+ * última fila se redondean a mano.
+ */
+.listaConMenu {
+  overflow: visible;
+}
+
+.listaConMenu > :first-child .filaEnlace {
+  border-top-left-radius: var(--radio-tarjeta);
+}
+
+.listaConMenu > :last-child .filaEnlace {
+  border-bottom-left-radius: var(--radio-tarjeta);
+}
+
 .filaRuta {
   display: flex;
   align-items: center;

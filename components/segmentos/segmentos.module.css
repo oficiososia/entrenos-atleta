@@ -171,6 +171,12 @@
   overflow-wrap: anywhere;
 }
 
+/* Un segmento archivado: ya no se mide. */
+.archivado {
+  font-weight: 500;
+  color: var(--color-fg-muted);
+}
+
 .nombre svg {
   flex: none;
   color: var(--color-fg-muted);
@@ -590,4 +596,56 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+
+/* El atajo de una ruta («La ruta entera»), bajo el ajuste fino. */
+.atajos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* ───────────────────────────── En el detalle de una actividad */
+
+/* «Segmentos» y «Subidas»: una bajo la otra; lado a lado cuando caben. */
+.deLaActividad {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.deLaActividad > * {
+  min-width: 0;
+}
+
+/* La columna del nombre se lleva lo que sobra: las cifras, lo que miden. */
+.thAncha {
+  width: 100%;
+}
+
+/* En estrecho, también la del km de una subida (lleva sus medidas debajo). */
+@media (max-width: 767px) {
+  .thAnchaEnEstrecho {
+    width: 100%;
+  }
+}
+
+@media (min-width: 1280px) {
+  .deLaActividad {
+    grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+    align-items: start;
+  }
+}
+
+.sinLeer {
+  margin: 0;
+  padding: 0 14px 14px;
+  font-size: var(--fs-4);
+  color: var(--color-fg-muted);
+}
+
+/* La celda de «Guardar»: lo que mide su botón, pegada al borde. */
+.celdaAccion {
+  width: 1%;
+  padding-left: 4px;
 }

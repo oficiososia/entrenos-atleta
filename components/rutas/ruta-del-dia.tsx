@@ -1,7 +1,8 @@
 "use client";
 
 import { useDeferredValue, useMemo, useState } from "react";
-import { CloudRain, Moon, Wind } from "lucide-react";
+import Link from "next/link";
+import { CloudRain, Flag, Moon, Wind } from "lucide-react";
 
 import { indexar, type PrevisionDeLaRuta } from "@/lib/meteo/rejilla-de-la-ruta";
 import {
@@ -17,7 +18,9 @@ import {
 import { instanteDeMadrid } from "@/lib/meteo/tiempo-en-ruta";
 import { VELOCIDAD_LIMITES_KMH, type RutaGuardada } from "@/lib/rutas/mis-rutas";
 import { cn } from "@/lib/utils";
+import { IR_AL_DETALLE } from "@/components/layout/transiciones";
 import { TiempoSinCargar } from "@/components/meteo/aviso-del-tiempo";
+import { buttonClassName } from "@/components/ui/button-clases";
 import { DesplazableHorizontal } from "@/components/ui/desplazable-horizontal";
 import { Campo, inputClassName } from "@/components/ui/input";
 import { SelectorSegmentado } from "@/components/ui/selector-segmentado";
@@ -39,7 +42,8 @@ import styles from "./mis-rutas.module.css";
  *
  * EL MAPA (fase 2, `MapaDeLaRuta`) va lo primero, entre la cabecera y los
  * controles: la ruta en el sentido elegido y una flecha de viento en cada
- * tramo de la tabla, de la misma salida que se está mirando.
+ * tramo de la tabla, de la misma salida que se está mirando. Debajo, «Crear
+ * segmento» (`/rutas/segmentos/nuevo?ruta=…`).
  */
 export function RutaDelDia({
   ruta,
@@ -96,6 +100,15 @@ export function RutaDelDia({
   return (
     <div className={styles.columna}>
       <MapaDeLaRuta puntos={puntos} deporte={ruta.deporte} salida={prevision ? analisis : null} />
+      {/* «Crear segmento» de un trozo de la ruta, como bajo el mapa de una actividad. Una ruta en línea recta no es un camino. */}
+      {!ruta.enLineaRecta && (
+        <div className="-mt-1 flex justify-end">
+          <Link href={`/rutas/segmentos/nuevo?ruta=${ruta.id}`} transitionTypes={IR_AL_DETALLE} className={buttonClassName({ variant: "outline", size: "sm" })}>
+            <Flag className="size-4" aria-hidden />
+            Crear segmento
+          </Link>
+        </div>
+      )}
 
       <div className={`vidrio concentrica ${styles.tarjeta}`}>
         <DiasDeLaRuta dias={dias} fecha={fecha} />

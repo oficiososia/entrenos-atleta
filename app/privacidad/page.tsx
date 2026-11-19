@@ -172,6 +172,11 @@ export default function PrivacidadPage() {
           para="Seguir tu progreso, medir tu carga y comparar lo planificado con lo hecho."
         />
         <Dato
+          que="Tus segmentos"
+          detalle="Los trozos de recorrido que marcas sobre tus salidas o sobre tus rutas guardadas, o que guardas de las subidas que la app te propone en una actividad: su trazado, su nombre y, de cada vez que pasas por ellos, el tiempo, la potencia, el pulso y la cadencia, que se calculan de tus actividades. Dicen por dónde entrenas: los ves tú y tu entrenador y no salen en el grupo. Se borran cuando los borras y con tu cuenta, y van en la descarga de tus datos."
+          para="Cronometrarte en los trozos que tú eliges y ver cómo vas en ellos."
+        />
+        <Dato
           que="Datos de Garmin Connect"
           detalle="Cuando la conexión directa esté disponible y conectes tu cuenta de Garmin: tus actividades (resumen, vueltas, pulso, potencia, ritmo, cadencia, la ruta GPS y el fichero .FIT original que genera tu reloj). No se piden tus datos de salud diarios (sueño, estrés, variabilidad cardiaca)."
           para="Que tu entrenador vea lo que haces sin que tengas que subir nada, y comparar lo planificado con lo hecho."

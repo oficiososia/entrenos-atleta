@@ -3,11 +3,12 @@ import "server-only";
 import { cache } from "react";
 
 import { leerTodas } from "@/lib/actividades/leer";
-import type { FilaDeTraza } from "@/lib/actividades/traza-resumida";
+import { trazaDeLaFila, type FilaDeTraza } from "@/lib/actividades/traza-resumida";
 import { currentAthleteIdOrNull } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
 import { deporteDeLaActividad } from "./detectar";
+import { pasosEnLaActividad, subidasPropuestas, type PasoEnLaActividad, type SegmentoDelPaso, type SubidaPropuesta } from "./en-la-actividad";
 import { ordenarLaLista, resumenDePasos, type PasoBreve, type SegmentoEnLaLista } from "./resumen";
 import {
   COLUMNAS_DE_PASO,
@@ -34,15 +35,20 @@ import {
  *   · `leerSegmento`: uno con su forma y todos sus pasos (la ficha);
  *   · `leerOrigenDeActividad`: el recorrido de una actividad suya, para la
  *     pantalla de crear (su traza resumida, sin la potencia ni el pulso);
+ *   · `leerOrigenDeRuta`: lo mismo, de una ruta suya de «Mis rutas»;
  *   · `leerActividadesConRecorrido`: sus últimas salidas de las que se puede
- *     crear un segmento.
+ *     crear un segmento;
+ *   · `leerSegmentosDeLaActividad`: lo que el detalle de una actividad enseña
+ *     de esto — por qué segmentos suyos pasó y las subidas que se le proponen
+ *     (se CALCULAN al pintar, de su traza; no se guarda nada).
  *
  * La RLS ya deja ver solo lo suyo; el filtro por atleta va igual. Si las
  * tablas aún no existen (Nexo desplegado antes que la migración) se dice
  * `sin-tabla` y las pantallas lo cuentan sin romperse; cualquier otro fallo es
  * `error`, nunca una lista vacía.
  *
- * Lo llaman las páginas de `/rutas/segmentos`.
+ * Lo llaman las páginas de `/rutas/segmentos` y el detalle de una actividad
+ * (`app/(app)/actividades/[id]/page.tsx`).
  */
 export type Lectura<T> = { estado: "ok"; datos: T } | { estado: "sin-tabla" } | { estado: "error" };
 
@@ -129,6 +135,7 @@ export async function leerSegmento(id: string): Promise<Lectura<SegmentoConPasos
 
 /** Lo que la pantalla de crear necesita de la actividad de origen. */
 export interface OrigenDeActividad {
+  de: "actividad";
   actividadId: string;
   nombre: string;
   /** El día local de la salida (`AAAA-MM-DD`). */
@@ -169,12 +176,50 @@ export async function leerOrigenDeActividad(actividadId: string): Promise<Lectur
   return {
     estado: "ok",
     datos: {
+      de: "actividad",
       actividadId,
       nombre: a.data.name ?? "Actividad",
       dia: String(a.data.start_date_local).slice(0, 10),
       deporte,
       traza: { ...t.data, canales },
     },
+  };
+}
+
+/** Lo que la pantalla de crear necesita de una ruta guardada: su forma tal como está en la base (sin tiempo: nadie la ha recorrido). */
+export interface OrigenDeRuta {
+  de: "ruta";
+  rutaId: string;
+  nombre: string;
+  deporte: DeporteDeSegmento;
+  /** Polilínea (precisión 5) y sus alturas a la par, como en `athlete_routes`. */
+  puntos: string;
+  alturas: number[] | null;
+}
+
+/** De dónde sale un segmento nuevo. */
+export type OrigenDeSegmentoNuevo = OrigenDeActividad | OrigenDeRuta;
+
+/**
+ * Una ruta suya de «Mis rutas» para crear un segmento; `datos: null` si no es
+ * suya, o si va EN LÍNEA RECTA entre pueblos (no es un camino: ninguna salida
+ * pasaría por él).
+ */
+export async function leerOrigenDeRuta(rutaId: string): Promise<Lectura<OrigenDeRuta | null>> {
+  const athleteId = await currentAthleteIdOrNull();
+  if (!athleteId) return { estado: "ok", datos: null };
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("athlete_routes")
+    .select("nombre, deporte, puntos, alturas, en_linea_recta")
+    .eq("id", rutaId)
+    .eq("athlete_id", athleteId)
+    .maybeSingle();
+  if (error) return fallo("origen: ruta", error);
+  if (!data || data.en_linea_recta || (data.deporte !== "bici" && data.deporte !== "carrera") || !data.puntos) return { estado: "ok", datos: null };
+  return {
+    estado: "ok",
+    datos: { de: "ruta", rutaId, nombre: data.nombre, deporte: data.deporte, puntos: data.puntos, alturas: (data.alturas as number[] | null) ?? null },
   };
 }
 
@@ -214,12 +259,82 @@ export async function leerActividadesConRecorrido(): Promise<Lectura<ActividadCo
   return { estado: "ok", datos: salidas.filter((s) => conTraza.has(s.id)).slice(0, SALIDAS_PARA_ELEGIR) };
 }
 
-/** ¿Tiene esta actividad un recorrido del que crear un segmento? Para pintar o no el botón. Si falla, que no. */
-export async function tieneRecorridoParaSegmento(actividadId: string, tipo: string | null, rodillo: boolean | null): Promise<boolean> {
-  if (!deporteDeLaActividad({ tipo, rodillo })) return false;
+/** Lo de «Mis segmentos» que enseña el detalle de una actividad. */
+export interface SegmentosDeLaActividad {
+  deporte: DeporteDeSegmento;
+  /** Por qué segmentos suyos pasó, en su orden; `null` si no se han podido leer (se dice, no se calla). */
+  pasos: PasoEnLaActividad[] | null;
+  /** Las subidas de su perfil que aún no son un segmento. */
+  subidas: SubidaPropuesta[];
+}
+
+type FilaDePasoConInicio = FilaDePaso & { t_inicio_s: number };
+
+/**
+ * Lo de «Mis segmentos» de UNA actividad suya de intervals.icu: `null` si de
+ * ella no se puede crear un segmento (no es de bici ni de carrera al aire
+ * libre, o no tiene su traza resumida guardada) — entonces el detalle no
+ * enseña nada de esto, ni «Crear segmento».
+ *
+ * SOLO LEE: los pasos son los que ya midió el detector al llegar la actividad
+ * o al crear cada segmento; las subidas se calculan aquí, de la traza, y no se
+ * guardan. Sin las tablas (migración sin aplicar) no hay pasos ni propuestas.
+ */
+export async function leerSegmentosDeLaActividad(actividadId: string, tipo: string | null, rodillo: boolean | null): Promise<SegmentosDeLaActividad | null> {
+  const deporte = deporteDeLaActividad({ tipo, rodillo });
+  if (!deporte) return null;
   const athleteId = await currentAthleteIdOrNull();
-  if (!athleteId) return false;
+  if (!athleteId) return null;
   const supabase = await createClient();
-  const { data, error } = await supabase.from("actividad_trazas").select("actividad_id").eq("actividad_id", actividadId).eq("athlete_id", athleteId).maybeSingle();
-  return !error && !!data;
+  const [t, p] = await Promise.all([
+    supabase
+      .from("actividad_trazas")
+      .select("version, polilinea, canales, min_lat, min_lon, max_lat, max_lon")
+      .eq("actividad_id", actividadId)
+      .eq("athlete_id", athleteId)
+      .maybeSingle(),
+    supabase.from("segmento_pasos").select(`${COLUMNAS_DE_PASO}, t_inicio_s`).eq("actividad_id", actividadId).eq("athlete_id", athleteId).order("inicio_at"),
+  ]);
+  if (t.error) console.error("[segmentos] actividad: traza", t.error.message);
+  const traza = t.data ? trazaDeLaFila(t.data as Pick<FilaDeTraza, "version" | "polilinea" | "canales" | "min_lat" | "min_lon" | "max_lat" | "max_lon">) : null;
+  if (!traza) return null;
+  if (p.error) {
+    // Sin las tablas no hay nada que enseñar ni que guardar; otro fallo se dice.
+    return { deporte, pasos: fallo("actividad: pasos", p.error).estado === "sin-tabla" ? [] : null, subidas: [] };
+  }
+  const filas = (p.data ?? []) as unknown as FilaDePasoConInicio[];
+  const ids = [...new Set(filas.map((f) => f.segmento_id))];
+  const segmentos = new Map<string, SegmentoDelPaso>();
+  const deCadaSegmento = new Map<string, PasoBreve[]>();
+  if (ids.length > 0) {
+    const [s, todos] = await Promise.all([
+      supabase.from("segmentos").select("id, nombre, deporte, tipo").in("id", ids).eq("athlete_id", athleteId),
+      leerTodas<FilaBreve>((desde, hasta) =>
+        supabase
+          .from("segmento_pasos")
+          .select("segmento_id, actividad_id, inicio_at, duracion_s, pausa_s, calidad")
+          .in("segmento_id", ids)
+          .eq("athlete_id", athleteId)
+          .order("id")
+          .range(desde, hasta),
+      ),
+    ]);
+    if (s.error || todos.error) {
+      console.error("[segmentos] actividad: segmentos", s.error?.message ?? todos.error?.message);
+      return { deporte, pasos: null, subidas: [] };
+    }
+    for (const f of (s.data ?? []) as unknown as SegmentoDelPaso[]) {
+      if ((f.deporte === "bici" || f.deporte === "carrera") && typeof f.nombre === "string") segmentos.set(f.id, { id: f.id, nombre: f.nombre, deporte: f.deporte, tipo: f.tipo });
+    }
+    for (const f of todos.filas) {
+      const paso: PasoBreve = { actividadId: f.actividad_id, inicioAt: f.inicio_at, duracionS: f.duracion_s, pausaS: f.pausa_s, calidad: f.calidad };
+      const lista = deCadaSegmento.get(f.segmento_id);
+      if (lista) lista.push(paso);
+      else deCadaSegmento.set(f.segmento_id, [paso]);
+    }
+  }
+  const deEsta = filas.map(pasoDeFila).filter((x): x is PasoPorSegmento => x !== null);
+  // Solo tapan una subida los pasos por segmentos SUYOS (los que la tabla «Segmentos» enseña).
+  const yaMedidos = filas.filter((f) => segmentos.has(f.segmento_id)).map((f) => ({ tInicioS: f.t_inicio_s, duracionS: f.duracion_s }));
+  return { deporte, pasos: pasosEnLaActividad(deEsta, segmentos, deCadaSegmento), subidas: subidasPropuestas(traza, deporte, yaMedidos) };
 }

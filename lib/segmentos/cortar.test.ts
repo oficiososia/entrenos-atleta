@@ -3,10 +3,10 @@ import { describe, expect, it } from "vitest";
 import { decodificarPolilinea, distanciaM } from "@/lib/actividades/traza";
 import { trazaResumidaDeLaSerie } from "@/lib/actividades/traza-resumida";
 
-import { cortarLinea, formaDelSegmento, lineaDeLaTraza } from "./cortar";
+import { cortarLinea, formaDelSegmento, lineaDeLaRuta, lineaDeLaTraza } from "./cortar";
 import { detectarPasos } from "./detectar";
 import { instanteALaDistancia, medidasDelTrozo } from "./medidas";
-import { alReves, camino, circulo, curva, salidaPor, type Metro } from "./salida-inventada";
+import { aGrados, alReves, camino, circulo, curva, salidaPor, type Metro } from "./salida-inventada";
 import type { SegmentoParaDetectar } from "./segmento";
 
 // Una salida de ~7 km que sube: revirada, con la velocidad cambiando y la altitud subiendo un 5 %.
@@ -55,7 +55,43 @@ describe("cortarLinea", () => {
   });
 });
 
+describe("lineaDeLaRuta", () => {
+  // Una ruta guardada: una recta de 2 km hacia el este con un punto cada 100 m, que sube un 4 %.
+  const puntos = Array.from({ length: 21 }, (_, i) => {
+    const [lat, lon] = aGrados([i * 100, 0]);
+    return { lat, lon, ele: 800 + i * 4 };
+  });
+
+  it("la distancia de cada punto es la de su línea, y se corta como una actividad", () => {
+    const linea = lineaDeLaRuta(puntos);
+    expect(linea.d_m[0]).toBe(0);
+    expect(linea.d_m[20]).toBeGreaterThan(1990);
+    expect(linea.d_m[20]).toBeLessThan(2010);
+    const trozo = cortarLinea(linea, 450, 1250);
+    expect(trozo[0].ele).toBeCloseTo(818, 0);
+    expect(trozo[trozo.length - 1].ele).toBeCloseTo(850, 0);
+    const r = formaDelSegmento(trozo);
+    expect(r.ok && r.forma.largoM).toBeGreaterThan(790);
+    expect(r.ok && r.forma.largoM).toBeLessThan(810);
+    expect(r.ok && r.forma.tipo).toBe("subida");
+  });
+
+  it("sin altitud, la línea no la lleva", () => {
+    expect(lineaDeLaRuta(puntos.map((p) => ({ ...p, ele: null }))).ele).toBeNull();
+    expect(lineaDeLaRuta([])).toEqual({ lat: [], lon: [], d_m: [], ele: null });
+  });
+});
+
 describe("formaDelSegmento", () => {
+  it("el tipo sale de sus medidas, salvo que llegue dicho (una subida detectada)", () => {
+    // Llano: por sus medidas, «otro».
+    const llano = cortarLinea(lineaDeLaRuta(Array.from({ length: 11 }, (_, i) => ({ lat: aGrados([i * 100, 0])[0], lon: aGrados([i * 100, 0])[1], ele: 800 }))), 0, 1000);
+    const medido = formaDelSegmento(llano);
+    const dicho = formaDelSegmento(llano, "subida");
+    expect(medido.ok && medido.forma.tipo).toBe("otro");
+    expect(dicho.ok && dicho.forma.tipo).toBe("subida");
+  });
+
   it("mide el trozo, lo codifica en como mucho 1.000 puntos y dice si es una subida", () => {
     const r = formaDelSegmento(cortarLinea(lineaDeLaTraza(TRAZA), 1234, 2876));
     expect(r.ok).toBe(true);

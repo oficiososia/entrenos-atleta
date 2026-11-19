@@ -29,6 +29,7 @@ export const metadata: Metadata = { title: "Mis segmentos" };
  * SOLO LEE (`leerSegmento`). Los tiempos se guardan al llegar cada actividad y
  * al crear el segmento; aquí solo se relanza la búsqueda si el atleta lo pide
  * en el ⋯ («Buscar otra vez») o con «Seguir buscando» si se quedó a medias.
+ * El ⋯ también lo archiva (deja de medirse) y lo recupera.
  *
  * En la URL, solo el id del segmento.
  */
@@ -96,7 +97,13 @@ async function ElSegmento({ id, anoActual }: { id: string; anoActual: number }) 
 
   return (
     <div className={rutas.columna}>
-      <CabeceraDelSegmento id={segmento.id} nombre={segmento.nombre} medidas={medidasDelSegmento(segmento)} buscado={segmento.buscadoAt != null} />
+      <CabeceraDelSegmento
+        id={segmento.id}
+        nombre={segmento.nombre}
+        medidas={medidasDelSegmento(segmento)}
+        buscado={segmento.buscadoAt != null}
+        archivado={segmento.archivadoAt != null}
+      />
       <div className={styles.rejillaFicha}>
         <div className={styles.columna}>
           <section className={`vidrio concentrica ${styles.tarjetaMapa}`} aria-label="Mapa">

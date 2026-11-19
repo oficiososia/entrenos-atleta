@@ -44,13 +44,14 @@ import { esIdIntervals, esIdTp, etiquetaOrigen, type Actividad } from "@/lib/act
 import { leerActividad } from "@/lib/actividades/leer";
 import { traerDetalleIcu } from "@/lib/intervals-icu/detalle";
 import { detectarAlLlegar } from "@/lib/segmentos/al-llegar";
-import { tieneRecorridoParaSegmento } from "@/lib/segmentos/segmentos-queries";
+import { leerSegmentosDeLaActividad } from "@/lib/segmentos/segmentos-queries";
 import { getIcuToken } from "@/lib/intervals-icu/rpc";
 import { fetchMyAssignments, type AthleteAssignment } from "@/lib/athlete/queries";
 import { tituloConTipo } from "@/lib/workouts/tipo-de-entreno";
 import { DetalleDelRecorrido, hayDetalleDelRecorrido } from "@/components/actividades/detalle-del-recorrido";
 import { tipoSiAporta } from "@/lib/actividades/tipo-si-aporta";
 import { MapaDelRecorrido } from "@/components/actividades/mapa-del-recorrido";
+import { SegmentosDeLaActividad } from "@/components/segmentos/segmentos-de-la-actividad";
 import {
   AvisoSoloTrainingPeaks,
   hayNotasDeTrainingPeaks,
@@ -341,12 +342,14 @@ export default async function ActivityDetailPage({
   // El mapa va arriba y fuera de las pestañas: la de «Recorrido» solo existe si
   // hay algo más (altitud, parciales, vueltas, largos, marcas o clima).
   const traza = datos.detalle?.traza ?? null;
-  const hasRecorridoTab = hayDetalleDelRecorrido(datos);
-  // «Crear segmento»: solo si es una salida de bici o carrera con su traza resumida guardada (lo de intervals.icu).
-  const origenDeSegmento =
-    traza && activity.intervals_id && (await tieneRecorridoParaSegmento(activity.intervals_id, activity.sport_type, activity.trainer))
-      ? activity.intervals_id
-      : null;
+  // «Mis segmentos» de esta salida: solo si es de bici o carrera con su traza resumida guardada (lo de
+  // intervals.icu). Con ella salen «Crear segmento», los segmentos por los que pasó y las subidas que se le
+  // proponen. SOLO SE LEE: los pasos ya estaban medidos y las subidas se calculan al pintar.
+  const deSegmentos =
+    traza && activity.intervals_id ? await leerSegmentosDeLaActividad(activity.intervals_id, activity.sport_type, activity.trainer) : null;
+  const origenDeSegmento = deSegmentos ? activity.intervals_id : null;
+  const haySegmentos = !!deSegmentos && (deSegmentos.pasos === null || deSegmentos.pasos.length > 0 || deSegmentos.subidas.length > 0);
+  const hasRecorridoTab = hayDetalleDelRecorrido(datos) || haySegmentos;
 
   const orderByDiscipline: TabKey[] = ["resumen", "recorrido", "zonas"];
 
@@ -593,12 +596,18 @@ export default async function ActivityDetailPage({
                 </div>
               </div>
 
-              {/* EL RECORRIDO → pestaña «Recorrido» («Largos» en natación):
-                  altitud, clima, marcas, parciales, vueltas y largos, cada uno
-                  en su vidrio; lo que no hay no sale. */}
+              {/* EL RECORRIDO → pestaña «Recorrido» («Largos» en natación): los
+                  segmentos por los que pasó y las subidas que se le proponen
+                  (`SegmentosDeLaActividad`), y altitud, clima, marcas,
+                  parciales, vueltas y largos, cada uno en su vidrio; lo que no
+                  hay no sale. La visibilidad de la pestaña, en el envoltorio;
+                  la maqueta, dentro. */}
               {hasRecorridoTab && (
                 <div className={tabClass("recorrido")}>
-                  <DetalleDelRecorrido datos={datos} disciplina={cfg.discipline} />
+                  <div className="flex flex-col gap-4">
+                    {haySegmentos && origenDeSegmento && <SegmentosDeLaActividad actividadId={origenDeSegmento} datos={deSegmentos} />}
+                    <DetalleDelRecorrido datos={datos} disciplina={cfg.discipline} />
+                  </div>
                 </div>
               )}
 

@@ -1,11 +1,13 @@
 /**
- * CORTAR LA FORMA DE UN SEGMENTO de una actividad: el trozo de su recorrido
- * entre dos DISTANCIAS (los dos tiradores de la pantalla de crear). El
- * navegador manda solo esas dos distancias; las coordenadas las pone siempre
- * el servidor, de lo guardado.
+ * CORTAR LA FORMA DE UN SEGMENTO de una actividad o de una ruta guardada: el
+ * trozo de su recorrido entre dos DISTANCIAS (los dos tiradores de la
+ * pantalla de crear). El navegador manda solo esas dos distancias; las
+ * coordenadas las pone siempre el servidor, de lo guardado.
  *
  *   · `lineaDeLaTraza`: el recorrido de la actividad, de su TRAZA RESUMIDA
  *     (`actividad_trazas`), con la distancia y la altitud en cada vértice;
+ *   · `lineaDeLaRuta`: el de una ruta de «Mis rutas» (`athlete_routes`), con
+ *     la distancia medida sobre su línea;
  *   · `cortarLinea`: los puntos entre dos distancias, con los dos extremos
  *     interpolados. En una parada, el trozo empieza cuando ARRANCA y acaba
  *     cuando LLEGA (igual que `instanteALaDistancia` de `medidas.ts`);
@@ -24,9 +26,12 @@
  * un vértice cada 10 s como mucho), es la que mira la pantalla de crear y
  * ahorra leer la serie (60-180 KB).
  *
- * Lo llama la escritura (`segmentos-escritura.ts`). PURO, con su test al lado.
+ * Lo llaman la escritura (`segmentos-escritura.ts`), la pantalla de crear
+ * (`components/segmentos/crear-segmento.tsx`, para enseñar lo que se va a
+ * guardar) y las subidas que se proponen (`en-la-actividad.ts`). PURO, con su
+ * test al lado.
  */
-import { decodificarPolilinea } from "@/lib/actividades/traza";
+import { decodificarPolilinea, distanciaM } from "@/lib/actividades/traza";
 import type { TrazaResumida } from "@/lib/actividades/traza-resumida";
 import { codificarRuta, medidaDeLaRuta, simplificarRuta } from "@/lib/rutas/forma-de-la-ruta";
 import type { PuntoDeRuta } from "@/lib/rutas/gpx";
@@ -50,6 +55,20 @@ export function lineaDeLaTraza(traza: TrazaResumida): LineaConDistancia {
     lon: vertices.map((v) => v[1]),
     d_m: traza.d_m.slice(0, vertices.length),
     ele: traza.alt_m ? traza.alt_m.slice(0, vertices.length) : null,
+  };
+}
+
+/** El recorrido de una ruta guardada: la distancia es la de su línea; la altitud, la suya o ninguna. */
+export function lineaDeLaRuta(puntos: readonly PuntoDeRuta[]): LineaConDistancia {
+  const d_m: number[] = [];
+  for (let i = 0; i < puntos.length; i++) {
+    d_m.push(i === 0 ? 0 : d_m[i - 1] + distanciaM([puntos[i - 1].lat, puntos[i - 1].lon], [puntos[i].lat, puntos[i].lon]));
+  }
+  return {
+    lat: puntos.map((p) => p.lat),
+    lon: puntos.map((p) => p.lon),
+    d_m,
+    ele: puntos.some((p) => p.ele != null) ? puntos.map((p) => p.ele) : null,
   };
 }
 
@@ -117,8 +136,13 @@ export interface FormaDelSegmento {
 
 export type FormaODefecto = { ok: true; forma: FormaDelSegmento } | { ok: false; motivo: "corto" | "largo" };
 
-/** Los puntos de un trozo → lo que se guarda, medido; dice si es demasiado corto o demasiado largo. */
-export function formaDelSegmento(trozo: readonly PuntoDeRuta[]): FormaODefecto {
+/**
+ * Los puntos de un trozo → lo que se guarda, medido; dice si es demasiado
+ * corto o demasiado largo. El tipo sale de sus medidas (`UMBRAL_DE_SUBIDA`),
+ * salvo que llegue dicho: una subida detectada (`subidas.ts`) ES una subida
+ * aunque no llegue a ese umbral (el de carrera es más bajo).
+ */
+export function formaDelSegmento(trozo: readonly PuntoDeRuta[], tipo?: TipoDeSegmento): FormaODefecto {
   const puntos = simplificarRuta(trozo, LIMITES_DE_SEGMENTO.puntosMax);
   const medida = puntos.length >= 2 ? medidaDeLaRuta(puntos) : null;
   if (!medida || medida.largoM < LIMITES_DE_SEGMENTO.largoMinM) return { ok: false, motivo: "corto" };
@@ -148,7 +172,7 @@ export function formaDelSegmento(trozo: readonly PuntoDeRuta[]): FormaODefecto {
       largoM: medida.largoM,
       subidaM,
       pendientePct,
-      tipo: pendientePct >= UMBRAL_DE_SUBIDA.pendienteMinPct && subidaM >= UMBRAL_DE_SUBIDA.subidaMinM ? "subida" : "otro",
+      tipo: tipo ?? (pendientePct >= UMBRAL_DE_SUBIDA.pendienteMinPct && subidaM >= UMBRAL_DE_SUBIDA.subidaMinM ? "subida" : "otro"),
       caja: [minLat, minLon, maxLat, maxLon],
     },
   };

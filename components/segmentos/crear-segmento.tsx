@@ -4,15 +4,15 @@ import { useDeferredValue, useMemo, useRef, useState, type KeyboardEvent, type P
 import { useRouter } from "next/navigation";
 import { ChevronLeft, ChevronRight, ZoomIn, ZoomOut } from "lucide-react";
 
-import { decodificarPolilinea } from "@/lib/actividades/traza";
 import { trazaDeLaFila } from "@/lib/actividades/traza-resumida";
 import { cajaDe, coleccionDelMapa, lineaDelMapa, puntoDelMapa, type CajaDelMapa, type PuntoDelMapa } from "@/lib/mapa/geometria";
-import { cortarLinea, formaDelSegmento, lineaDeLaTraza } from "@/lib/segmentos/cortar";
+import { decodificarRuta } from "@/lib/rutas/forma-de-la-ruta";
+import { cortarLinea, formaDelSegmento, lineaDeLaRuta, lineaDeLaTraza } from "@/lib/segmentos/cortar";
 import { instanteALaDistancia, medidasDelTrozo } from "@/lib/segmentos/medidas";
 import { acercar, ajustar, alejar, estaAlMinimo, estaEntero, PASO_LARGO_M, PASO_M, trazoDelPerfil, ventanaTrasSoltar, type Tramo } from "@/lib/segmentos/perfil";
 import { kmSolos, medidasDelSegmento, reloj } from "@/lib/segmentos/resumen";
 import { LIMITES_DE_SEGMENTO, type DeporteDeSegmento } from "@/lib/segmentos/segmento";
-import type { OrigenDeActividad } from "@/lib/segmentos/segmentos-queries";
+import type { OrigenDeSegmentoNuevo } from "@/lib/segmentos/segmentos-queries";
 import { buscarEnMisSalidas, crearSegmento } from "@/app/(app)/rutas/segmentos/actions";
 import { Boton3d } from "@/components/mapa/boton-3d";
 import { MapaBase, type CapaDelMapa, type ToqueEnElMapa } from "@/components/mapa/mapa-base";
@@ -24,9 +24,12 @@ import { cn } from "@/lib/utils";
 import styles from "./segmentos.module.css";
 
 /**
- * CREAR UN SEGMENTO DE UNA ACTIVIDAD (`/rutas/segmentos/nuevo?actividad=…`):
- * el atleta marca el principio y el final sobre el PERFIL de su salida con dos
- * tiradores y le pone nombre.
+ * CREAR UN SEGMENTO (`/rutas/segmentos/nuevo?actividad=…` o `?ruta=…`): el
+ * atleta marca el principio y el final sobre el PERFIL de una salida suya o de
+ * una ruta guardada de «Mis rutas» con dos tiradores y le pone nombre. Es LA
+ * pantalla de crear para los dos orígenes: lo único que cambia es de dónde
+ * sale la línea (la traza resumida de la actividad o los puntos de la ruta) y
+ * que una ruta no tiene tiempo (nadie la ha recorrido todavía).
  *
  * De arriba abajo en el teléfono:
  *   1. el mapa — el recorrido entero, fino y gris; el trozo elegido, grueso;
@@ -37,10 +40,11 @@ import styles from "./segmentos.module.css";
  *   3. el ajuste fino: «Inicio ‹ ›» y «Fin ‹ ›», 10 m por toque (mantener:
  *      100 m), y − + para acercar el perfil. Al soltar un tirador, si el trozo
  *      se ve pequeño, el perfil se acerca solo (`ventanaTrasSoltar`);
- *   4. las cifras del trozo: largo, pendiente, desnivel y el tiempo de ESE día;
+ *   4. las cifras del trozo: largo, pendiente, desnivel y, de una actividad,
+ *      el tiempo de ESE día; de una ruta, el atajo «La ruta entera»;
  *   5. el nombre y «Guardar» (apagado sin nombre o con menos de 200 m).
  *
- * LO QUE VIAJA AL GUARDAR: la actividad y las DOS DISTANCIAS. Las coordenadas
+ * LO QUE VIAJA AL GUARDAR: la actividad o la ruta y las DOS DISTANCIAS. Las coordenadas
  * no salen de aquí: la forma la corta el servidor. Lo que esta pantalla enseña
  * (largo, pendiente, desnivel) lo calcula con las mismas funciones que el
  * servidor (`cortar.ts`), así que es lo que se va a guardar.
@@ -64,12 +68,18 @@ type Extremo = "inicio" | "fin";
 
 const kmDe = (m: number) => `${kmSolos(m)} km`;
 
-export function CrearSegmento({ origen }: { origen: OrigenDeActividad }) {
+export function CrearSegmento({ origen }: { origen: OrigenDeSegmentoNuevo }) {
   const router = useRouter();
-  const traza = useMemo(() => trazaDeLaFila(origen.traza), [origen.traza]);
-  const linea = useMemo(() => (traza ? lineaDeLaTraza(traza) : null), [traza]);
-  const vertices = useMemo<PuntoDelMapa[]>(() => (traza ? decodificarPolilinea(traza.polilinea) : []), [traza]);
-  const total = traza ? traza.d_m[traza.d_m.length - 1] : 0;
+  // De una actividad, su traza (con el tiempo de ese día); de una ruta, solo su línea.
+  const traza = useMemo(() => (origen.de === "actividad" ? trazaDeLaFila(origen.traza) : null), [origen]);
+  const linea = useMemo(() => {
+    if (origen.de === "ruta") return lineaDeLaRuta(decodificarRuta(origen.puntos, origen.alturas));
+    return traza ? lineaDeLaTraza(traza) : null;
+  }, [origen, traza]);
+  const vertices = useMemo<PuntoDelMapa[]>(() => (linea ? linea.lat.map((lat, i) => [lat, linea.lon[i]]) : []), [linea]);
+  const total = linea && linea.d_m.length > 0 ? linea.d_m[linea.d_m.length - 1] : 0;
+  // La altitud de cada punto, si la tiene entera.
+  const alturas = useMemo(() => (linea?.ele && linea.ele.every((e) => e != null) ? (linea.ele as number[]) : null), [linea]);
 
   const [trozo, setTrozo] = useState<Tramo>(() => [ajustar(total / 3, total), ajustar((2 * total) / 3, total)]);
   const [ventana, setVentana] = useState<Tramo>([0, total]);
@@ -96,16 +106,16 @@ export function CrearSegmento({ origen }: { origen: OrigenDeActividad }) {
 
   const todo = useMemo(() => cajaDe(vertices), [vertices]);
   const recorrido = useMemo(() => {
-    if (!traza || vertices.length < 2) return null;
+    if (!linea || vertices.length < 2) return null;
     // Trozos seguidos (comparten su vértice de unión); cada uno lleva la distancia de su mitad.
     const cada = Math.max(1, Math.ceil((vertices.length - 1) / TROZOS_TOCABLES));
     const trozos = [];
     for (let i = 0; i < vertices.length - 1; i += cada) {
       const j = Math.min(vertices.length - 1, i + cada);
-      trozos.push(lineaDelMapa(vertices.slice(i, j + 1), { d: Math.round((traza.d_m[i] + traza.d_m[j]) / 2) }));
+      trozos.push(lineaDelMapa(vertices.slice(i, j + 1), { d: Math.round((linea.d_m[i] + linea.d_m[j]) / 2) }));
     }
     return coleccionDelMapa(trozos);
-  }, [traza, vertices]);
+  }, [linea, vertices]);
 
   const capas = useMemo<CapaDelMapa[]>(() => {
     if (!recorrido) return [];
@@ -122,10 +132,10 @@ export function CrearSegmento({ origen }: { origen: OrigenDeActividad }) {
     return capas;
   }, [recorrido, puntosDelTrozo, origen.deporte]);
 
-  const perfil = useMemo(() => (traza?.alt_m ? trazoDelPerfil(traza.d_m, traza.alt_m, ventana, ANCHO, ALTO) : null), [traza, ventana]);
+  const perfil = useMemo(() => (linea && alturas ? trazoDelPerfil(linea.d_m, alturas, ventana, ANCHO, ALTO) : null), [linea, alturas, ventana]);
 
-  if (!traza || !linea || !todo || total < LIMITES_DE_SEGMENTO.largoMinM) {
-    return <p className={`vidrio ${rutas.aviso}`}>Esta actividad no tiene un recorrido del que sacar un segmento.</p>;
+  if (!linea || !todo || total < LIMITES_DE_SEGMENTO.largoMinM) {
+    return <p className={`vidrio ${rutas.aviso}`}>{origen.de === "ruta" ? "Esta ruta" : "Esta actividad"} no tiene un recorrido del que sacar un segmento.</p>;
   }
 
   /** Al soltar: el perfil se acerca si hace falta y el mapa encuadra el trozo. */
@@ -144,6 +154,16 @@ export function CrearSegmento({ origen }: { origen: OrigenDeActividad }) {
     setTrozo(nuevo);
     setError(null);
     if (alSoltar) soltar(nuevo);
+  }
+
+  /** El atajo de una ruta: de su primer metro al último (los extremos no se ajustan a 10 m: es la ruta tal cual). */
+  function elegirTodo() {
+    const todoElRecorrido: Tramo = [0, total];
+    ahora.current = todoElRecorrido;
+    setTrozo(todoElRecorrido);
+    setVentana(todoElRecorrido);
+    setEncuadreDelTrozo(todo);
+    setError(null);
   }
 
   const masCercano = (d: number): Extremo => (Math.abs(d - ahora.current[0]) <= Math.abs(d - ahora.current[1]) ? "inicio" : "fin");
@@ -220,7 +240,7 @@ export function CrearSegmento({ origen }: { origen: OrigenDeActividad }) {
     if (fase !== "quieto") return;
     setError(null);
     setFase("guardando");
-    const r = await crearSegmento({ actividadId: origen.actividadId, desdeM: desde, hastaM: hasta, nombre });
+    const r = await crearSegmento({ ...(origen.de === "ruta" ? { rutaId: origen.rutaId } : { actividadId: origen.actividadId }), desdeM: desde, hastaM: hasta, nombre });
     if (!r.ok) {
       setError(r.motivo);
       setFase("quieto");
@@ -309,7 +329,7 @@ export function CrearSegmento({ origen }: { origen: OrigenDeActividad }) {
             margen={MARGEN_DEL_MAPA}
             con3d
             alTocar={alTocarElMapa}
-            etiqueta="Mapa de la actividad, con el trozo elegido"
+            etiqueta={origen.de === "ruta" ? "Mapa de la ruta, con el trozo elegido" : "Mapa de la actividad, con el trozo elegido"}
             className={styles.mapa}
             controles={Boton3d}
           />
@@ -355,6 +375,13 @@ export function CrearSegmento({ origen }: { origen: OrigenDeActividad }) {
             {ajuste("inicio")}
             {ajuste("fin")}
           </div>
+          {origen.de === "ruta" && total <= LIMITES_DE_SEGMENTO.largoMaxM && (
+            <div className={styles.atajos}>
+              <Button type="button" variant="outline" size="sm" disabled={desde === 0 && hasta === total} onClick={elegirTodo}>
+                La ruta entera
+              </Button>
+            </div>
+          )}
         </section>
 
         <section className={cn("vidrio concentrica", styles.tarjeta)}>

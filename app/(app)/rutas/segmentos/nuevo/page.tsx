@@ -9,7 +9,7 @@ import { requireAthlete } from "@/lib/auth";
 import { enMadrid } from "@/lib/meteo/prevision-del-dia";
 import { NOMBRE_DEL_DEPORTE } from "@/lib/rutas/mis-rutas";
 import { fechaDeTabla, kmSolos } from "@/lib/segmentos/resumen";
-import { leerActividadesConRecorrido, leerOrigenDeActividad } from "@/lib/segmentos/segmentos-queries";
+import { leerActividadesConRecorrido, leerOrigenDeActividad, leerOrigenDeRuta } from "@/lib/segmentos/segmentos-queries";
 import { Cielo } from "@/components/layout/cielo";
 import { Page } from "@/components/layout/layouts";
 import { Pantalla, VOLVER } from "@/components/layout/transiciones";
@@ -23,21 +23,28 @@ import { cn } from "@/lib/utils";
 export const metadata: Metadata = { title: "Crear segmento" };
 
 /**
- * CREAR UN SEGMENTO («Mis segmentos», 18-nov-2026). Dos pasos en la misma
- * ruta:
- *   · sin `?actividad=`: sus últimas salidas con recorrido, para elegir una
- *     (se llega desde «Crear» en la lista);
+ * CREAR UN SEGMENTO («Mis segmentos», 18-nov-2026). En la misma ruta:
+ *   · sin nada: sus últimas salidas con recorrido, para elegir una (se llega
+ *     desde «Crear» en la lista);
  *   · con `?actividad=<id>`: esa salida, con el perfil y los dos tiradores
- *     (`CrearSegmento`). Se llega también desde el detalle de la actividad.
+ *     (`CrearSegmento`). Se llega también desde el detalle de la actividad;
+ *   · con `?ruta=<id>`: una ruta guardada de «Mis rutas», en la MISMA pantalla
+ *     (sin el tiempo: nadie la ha recorrido). Se llega desde la ruta.
  *
- * En la URL va solo el id de la actividad (y `de=lista` si se eligió aquí,
- * para saber adónde vuelve): ni coordenadas ni distancias. Aquí solo se lee;
- * guardar es una action.
+ * En la URL va solo el id de la actividad o de la ruta (y `de=lista` si la
+ * actividad se eligió aquí, para saber adónde vuelve): ni coordenadas ni
+ * distancias. Aquí solo se lee; guardar es una action.
  */
-export default async function NuevoSegmentoPage({ searchParams }: { searchParams: Promise<{ actividad?: string | string[]; de?: string | string[] }> }) {
-  const { actividad: crudo, de } = await searchParams;
+export default async function NuevoSegmentoPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ actividad?: string | string[]; ruta?: string | string[]; de?: string | string[] }>;
+}) {
+  const { actividad: crudo, ruta: rutaCruda, de } = await searchParams;
   const actividad = typeof crudo === "string" ? crudo : null;
+  const ruta = actividad === null && typeof rutaCruda === "string" ? rutaCruda : null;
   if (actividad !== null && !esIdIntervals(actividad)) notFound();
+  if (ruta !== null && !/^[0-9a-f-]{36}$/.test(ruta)) notFound();
   // FUERA del Suspense: `requireAthlete` redirige si la sesión ha caducado.
   await requireAthlete();
   const anoActual = Number(enMadrid(new Date()).fecha.slice(0, 4));
@@ -47,7 +54,13 @@ export default async function NuevoSegmentoPage({ searchParams }: { searchParams
       <Cielo>
         <Page>
           <Suspense fallback={<Esperando />}>
-            {actividad ? <DeLaActividad id={actividad} anoActual={anoActual} deLaLista={de === "lista"} /> : <ElegirActividad anoActual={anoActual} />}
+            {actividad ? (
+              <DeLaActividad id={actividad} anoActual={anoActual} deLaLista={de === "lista"} />
+            ) : ruta ? (
+              <DeLaRuta id={ruta} />
+            ) : (
+              <ElegirActividad anoActual={anoActual} />
+            )}
           </Suspense>
         </Page>
       </Cielo>
@@ -55,12 +68,18 @@ export default async function NuevoSegmentoPage({ searchParams }: { searchParams
   );
 }
 
-/** Adónde vuelve: a la lista de segmentos, a elegir otra salida o a la actividad desde la que se entró. */
-type Vuelta = { a: "segmentos" } | { a: "elegir" } | { a: "actividad"; id: string };
+/** Adónde vuelve: a la lista de segmentos, a elegir otra salida, o a la actividad o la ruta desde la que se entró. */
+type Vuelta = { a: "segmentos" } | { a: "elegir" } | { a: "actividad"; id: string } | { a: "ruta"; id: string };
 
 function Cabecera({ meta, vuelta }: { meta?: string; vuelta: Vuelta }) {
   const [href, texto] =
-    vuelta.a === "segmentos" ? ["/rutas/segmentos", "Segmentos"] : vuelta.a === "elegir" ? ["/rutas/segmentos/nuevo", "Actividades"] : [`/actividades/${vuelta.id}`, "Actividad"];
+    vuelta.a === "segmentos"
+      ? ["/rutas/segmentos", "Segmentos"]
+      : vuelta.a === "elegir"
+        ? ["/rutas/segmentos/nuevo", "Actividades"]
+        : vuelta.a === "ruta"
+          ? [`/rutas/${vuelta.id}`, "Ruta"]
+          : [`/actividades/${vuelta.id}`, "Actividad"];
   return (
     <header className={rutas.cabecera}>
       <Link href={href} transitionTypes={VOLVER} className={`pulsable ${rutas.volver}`}>
@@ -105,6 +124,28 @@ async function DeLaActividad({ id, anoActual, deLaLista }: { id: string; anoActu
   return (
     <div className={rutas.columna}>
       <Cabecera meta={`${origen.nombre} · ${fechaDeTabla(mediodia(origen.dia), anoActual)}`} vuelta={vuelta} />
+      <CrearSegmento origen={origen} />
+    </div>
+  );
+}
+
+async function DeLaRuta({ id }: { id: string }) {
+  const vuelta: Vuelta = { a: "ruta", id };
+  const lectura = await leerOrigenDeRuta(id);
+  if (lectura.estado !== "ok" || !lectura.datos) {
+    return (
+      <div className={rutas.columna}>
+        <Cabecera vuelta={lectura.estado === "ok" ? { a: "segmentos" } : vuelta} />
+        <p className={`vidrio ${rutas.aviso}`}>
+          {lectura.estado === "ok" ? "Esta ruta no tiene un recorrido del que sacar un segmento." : "No se ha podido leer la ruta."}
+        </p>
+      </div>
+    );
+  }
+  const origen = lectura.datos;
+  return (
+    <div className={rutas.columna}>
+      <Cabecera meta={`${origen.nombre} · ${NOMBRE_DEL_DEPORTE[origen.deporte]}`} vuelta={vuelta} />
       <CrearSegmento origen={origen} />
     </div>
   );
