@@ -1,10 +1,11 @@
+// ESPEJO de entrenos-online/lib/segmentos/en-la-actividad.ts — idéntico. Un arreglo aquí debe llevarse allí (y al revés).
 /**
  * «MIS SEGMENTOS» EN EL DETALLE DE UNA ACTIVIDAD (paso 2 de
  * `docs/specs/mis-rutas/MIS-SEGMENTOS.md` §5.4, entrenos-online): las dos
  * tablas que salen en la pestaña «Recorrido» de una salida.
  *
- *   · `pasosEnLaActividad` — «Segmentos»: por qué segmentos suyos pasó esa
- *     salida, con el tiempo de cada paso, lo que le saca el mejor y su PUESTO
+ *   · `pasosEnLaActividad` — «Segmentos»: por qué segmentos pasó esa salida
+ *     (los del atleta y los de su entrenador), con el tiempo de cada paso, lo que le saca el mejor y su PUESTO
  *     entre todos los pasos de ese segmento. El puesto y el mejor solo cuentan
  *     los pasos `ok` (la regla de `resumen.ts`): un paso con el GPS dudoso o
  *     con una parada se enseña, sin puesto.
@@ -24,8 +25,10 @@
  * se mueve más que eso de una salida a otra (depende del perfil de ese día) y
  * la misma cuesta se habría propuesto otra vez.
  *
- * Lo usa la lectura (`segmentos-queries.ts`) y lo pinta
- * `components/segmentos/segmentos-de-la-actividad.tsx`. PURO, con su test al lado.
+ * Lo usa la lectura de cada app (`segmentos-queries.ts` en Nexo,
+ * `del-entrenador-queries.ts` en la del entrenador) y lo pinta su
+ * `components/segmentos/segmentos-de-la-actividad.tsx`. PURO, con su test al
+ * lado. ES EL MISMO FICHERO EN LAS DOS APPS.
  */
 import type { TrazaResumida } from "@/lib/actividades/traza-resumida";
 
@@ -36,7 +39,7 @@ import type { DeporteDeSegmento, PasoPorSegmento, Segmento } from "./segmento";
 import { detectarSubidas, UMBRALES_DE_SUBIDA, type UmbralesDeSubida } from "./subidas";
 
 /** Lo que la tabla necesita saber del segmento de cada paso. */
-export type SegmentoDelPaso = Pick<Segmento, "id" | "nombre" | "deporte" | "tipo">;
+export type SegmentoDelPaso = Pick<Segmento, "id" | "nombre" | "deporte" | "tipo" | "delEntrenador">;
 
 /** Un paso de esta salida por un segmento, con su sitio entre todos los de ese segmento. */
 export interface PasoEnLaActividad {

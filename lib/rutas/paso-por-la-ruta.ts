@@ -9,7 +9,8 @@
  *
  * Cómo se hace:
  *   1. la ruta se remuestrea cada `pasoM` metros (interpolando la posición y la
- *      altitud) y la altitud se suaviza con la media móvil de
+ *      altitud; `remuestrearRuta` de `forma-de-la-ruta.ts`, el MISMO remuestreo
+ *      con que se mide una ruta al guardarla) y la altitud se suaviza con la media móvil de
  *      `lib/actividades/altitud.ts` (el GPS tiembla y cada temblor sería una
  *      pendiente);
  *   2. la velocidad de cada paso sale de su pendiente: en BICI, a POTENCIA
@@ -42,16 +43,14 @@
  * subida tarde más que el llano en una proporción razonable.
  *
  * Lo llaman «Mis rutas» (`lib/meteo/salida-en-ruta.ts`: el horario de cada
- * sentido y de cada hora de salida) y el guardado de una ruta (su largo y su
- * desnivel, `lib/rutas/forma-de-la-ruta.ts`).
+ * sentido y de cada hora de salida).
  *
  * PURO, con su test al lado.
  */
 import { desnivel, suavizar } from "@/lib/actividades/altitud";
-import { distanciaM } from "@/lib/actividades/traza";
 import { rumboHacia } from "@/lib/geo";
 
-import type { PuntoDeRuta } from "./gpx";
+import { REMUESTREO_DE_RUTA, remuestrearRuta, type PuntoDeRuta } from "./forma-de-la-ruta";
 
 export type DeporteDeRuta = "bici" | "carrera";
 
@@ -94,8 +93,8 @@ export interface ParametrosPaso {
 }
 
 export const PARAMETROS_PASO_POR_DEFECTO: ParametrosPaso = {
-  pasoM: 25,
-  suavizadoM: 150,
+  pasoM: REMUESTREO_DE_RUTA.pasoM,
+  suavizadoM: REMUESTREO_DE_RUTA.suavizadoM,
   pendienteMax: 0.25,
   tramoMinS: 30 * 60,
   maxTramos: 24,
@@ -214,62 +213,6 @@ export function velocidadCorriendo(
   return porPendiente / Math.max(0.85, Math.min(1.5, 1 + frena));
 }
 
-interface Muestra {
-  m: number;
-  lat: number;
-  lon: number;
-  ele: number;
-}
-
-/** La ruta cada `paso` metros, con la altitud rellena (interpolada) donde falte. */
-function remuestrear(puntos: readonly PuntoDeRuta[], paso: number): { muestras: Muestra[]; conAltura: boolean } | null {
-  const limpios: PuntoDeRuta[] = [];
-  for (const p of puntos) {
-    const ultimo = limpios.at(-1);
-    if (ultimo && ultimo.lat === p.lat && ultimo.lon === p.lon) continue;
-    limpios.push(p);
-  }
-  if (limpios.length < 2) return null;
-  const acumulada = [0];
-  for (let i = 1; i < limpios.length; i++) {
-    acumulada.push(acumulada[i - 1] + distanciaM([limpios[i - 1].lat, limpios[i - 1].lon], [limpios[i].lat, limpios[i].lon]));
-  }
-  const largo = acumulada.at(-1)!;
-  if (largo < paso * 4) return null;
-
-  // Con menos de la mitad de los puntos con altitud, no se fía: llana.
-  const conEle = limpios.filter((p) => p.ele != null).length;
-  const conAltura = conEle >= limpios.length / 2;
-  const eles: number[] = limpios.map((p) => p.ele ?? Number.NaN);
-  if (conAltura) {
-    // Rellena los huecos con la más cercana conocida (hacia atrás y adelante).
-    let previa = eles.find((e) => Number.isFinite(e))!;
-    for (let i = 0; i < eles.length; i++) {
-      if (Number.isFinite(eles[i])) previa = eles[i];
-      else eles[i] = previa;
-    }
-  }
-
-  const muestras: Muestra[] = [];
-  let j = 0;
-  const n = Math.ceil(largo / paso);
-  for (let k = 0; k <= n; k++) {
-    const m = Math.min(largo, k * paso);
-    while (j < acumulada.length - 2 && acumulada[j + 1] < m) j++;
-    const tramo = acumulada[j + 1] - acumulada[j];
-    const f = tramo > 0 ? (m - acumulada[j]) / tramo : 0;
-    const a = limpios[j];
-    const b = limpios[j + 1];
-    muestras.push({
-      m,
-      lat: a.lat + (b.lat - a.lat) * f,
-      lon: a.lon + (b.lon - a.lon) * f,
-      ele: conAltura ? eles[j] + (eles[j + 1] - eles[j]) * f : 0,
-    });
-  }
-  return { muestras, conAltura };
-}
-
 /** El índice `k` tal que `valores[k] <= x < valores[k+1]` (por bisección; `valores` crece). */
 function indiceDe(valores: readonly number[], x: number): number {
   let lo = 0;
@@ -296,7 +239,7 @@ export function pasoPorLaRuta(
   const p = opciones.parametros ?? PARAMETROS_PASO_POR_DEFECTO;
   const viento = opciones.viento;
   if (!Number.isFinite(velocidadLlanoKmh) || velocidadLlanoKmh <= 0) return null;
-  const r = remuestrear(puntos, p.pasoM);
+  const r = remuestrearRuta(puntos, p.pasoM);
   if (!r) return null;
   const { muestras, conAltura } = r;
   const eles = conAltura ? suavizar(muestras.map((x) => x.ele), Math.max(1, Math.round(p.suavizadoM / p.pasoM))) : muestras.map(() => 0);

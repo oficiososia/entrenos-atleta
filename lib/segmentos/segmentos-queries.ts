@@ -4,7 +4,7 @@ import { cache } from "react";
 
 import { leerTodas } from "@/lib/actividades/leer";
 import { trazaDeLaFila, type FilaDeTraza } from "@/lib/actividades/traza-resumida";
-import { currentAthleteIdOrNull } from "@/lib/auth";
+import { currentAthleteIdOrNull, getCurrentAthlete } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
 import { deporteDeLaActividad } from "./detectar";
@@ -42,7 +42,14 @@ import {
  *     de esto — por qué segmentos suyos pasó y las subidas que se le proponen
  *     (se CALCULAN al pintar, de su traza; no se guarda nada).
  *
- * La RLS ya deja ver solo lo suyo; el filtro por atleta va igual. Si las
+ * LOS DEL ENTRENADOR (decisión D2 del dueño, paso 3): el atleta ve también los
+ * segmentos de SU entrenador en los que tiene algún tiempo, marcados
+ * (`delEntrenador`), con SUS pasos y nada más — nunca los de otro atleta, y
+ * no puede cambiarlos. Uno del entrenador por el que aún no ha pasado NO sale:
+ * aquí se enseña lo que ya hizo, no adónde ir. Hace falta la migración
+ * 20261119110000 (sin ella la base no devuelve esas filas y no pasa nada).
+ *
+ * La RLS ya deja ver solo lo suyo; el filtro por dueño va igual. Si las
  * tablas aún no existen (Nexo desplegado antes que la migración) se dice
  * `sin-tabla` y las pantallas lo cuentan sin romperse; cualquier otro fallo es
  * `error`, nunca una lista vacía.
@@ -61,6 +68,20 @@ function fallo<T>(donde: string, error: { code?: string; message?: string }): Le
   return { estado: "error" };
 }
 
+/** Quién ha entrado: su ficha y la de su entrenador. */
+async function quienSoy(): Promise<{ athleteId: string; coachId: string | null } | null> {
+  try {
+    const atleta = await getCurrentAthlete();
+    return atleta ? { athleteId: atleta.id, coachId: atleta.coach_id ?? null } : null;
+  } catch {
+    return null;
+  }
+}
+
+/** El filtro de `segmentos` que deja los suyos y los de su entrenador (va en un `or`). */
+const suyosYDeSuEntrenador = (yo: { athleteId: string; coachId: string | null }): string =>
+  yo.coachId ? `athlete_id.eq.${yo.athleteId},coach_id.eq.${yo.coachId}` : `athlete_id.eq.${yo.athleteId}`;
+
 interface FilaBreve {
   segmento_id: string;
   actividad_id: string;
@@ -71,11 +92,12 @@ interface FilaBreve {
 }
 
 export const leerMisSegmentos = cache(async (): Promise<Lectura<SegmentoEnLaLista[]>> => {
-  const athleteId = await currentAthleteIdOrNull();
-  if (!athleteId) return { estado: "ok", datos: [] };
+  const yo = await quienSoy();
+  if (!yo) return { estado: "ok", datos: [] };
+  const { athleteId } = yo;
   const supabase = await createClient();
   const [s, p] = await Promise.all([
-    supabase.from("segmentos").select(COLUMNAS_DE_SEGMENTO).eq("athlete_id", athleteId).order("created_at", { ascending: false }),
+    supabase.from("segmentos").select(COLUMNAS_DE_SEGMENTO).or(suyosYDeSuEntrenador(yo)).order("created_at", { ascending: false }),
     leerTodas<FilaBreve>((desde, hasta) =>
       supabase
         .from("segmento_pasos")
@@ -97,7 +119,11 @@ export const leerMisSegmentos = cache(async (): Promise<Lectura<SegmentoEnLaList
   const lista: SegmentoEnLaLista[] = [];
   for (const fila of (s.data ?? []) as unknown as FilaDeSegmento[]) {
     const segmento = segmentoDeFila(fila);
-    if (segmento) lista.push({ ...segmento, resumen: resumenDePasos(porSegmento.get(segmento.id) ?? []) });
+    if (!segmento) continue;
+    const suyos = porSegmento.get(segmento.id) ?? [];
+    // Uno del entrenador sale solo si ya tiene algún tiempo suyo en él.
+    if (segmento.delEntrenador && suyos.length === 0) continue;
+    lista.push({ ...segmento, resumen: resumenDePasos(suyos) });
   }
   return { estado: "ok", datos: ordenarLaLista(lista) };
 });
@@ -108,13 +134,18 @@ export interface SegmentoConPasos {
   pasos: PasoPorSegmento[];
 }
 
-/** Un segmento suyo con su forma y sus pasos; `datos: null` si no existe o no es suyo. */
+/**
+ * Un segmento con su forma y SUS pasos: uno suyo, o uno de su entrenador en el
+ * que tiene algún tiempo. `datos: null` si no existe, no le toca o es del
+ * entrenador y aún no ha pasado por él.
+ */
 export async function leerSegmento(id: string): Promise<Lectura<SegmentoConPasos | null>> {
-  const athleteId = await currentAthleteIdOrNull();
-  if (!athleteId) return { estado: "ok", datos: null };
+  const yo = await quienSoy();
+  if (!yo) return { estado: "ok", datos: null };
+  const { athleteId } = yo;
   const supabase = await createClient();
   const [s, p] = await Promise.all([
-    supabase.from("segmentos").select(COLUMNAS_DE_SEGMENTO_CON_FORMA).eq("id", id).eq("athlete_id", athleteId).maybeSingle(),
+    supabase.from("segmentos").select(COLUMNAS_DE_SEGMENTO_CON_FORMA).eq("id", id).or(suyosYDeSuEntrenador(yo)).maybeSingle(),
     leerTodas<FilaDePaso>((desde, hasta) =>
       supabase
         .from("segmento_pasos")
@@ -130,7 +161,9 @@ export async function leerSegmento(id: string): Promise<Lectura<SegmentoConPasos
   if (p.error) return fallo("pasos de la ficha", p.error);
   const segmento = s.data ? segmentoConFormaDeFila(s.data as unknown as FilaDeSegmento) : null;
   if (!segmento) return { estado: "ok", datos: null };
-  return { estado: "ok", datos: { segmento, pasos: p.filas.map(pasoDeFila).filter((x): x is PasoPorSegmento => x !== null) } };
+  const pasos = p.filas.map(pasoDeFila).filter((x): x is PasoPorSegmento => x !== null);
+  if (segmento.delEntrenador && pasos.length === 0) return { estado: "ok", datos: null };
+  return { estado: "ok", datos: { segmento, pasos } };
 }
 
 /** Lo que la pantalla de crear necesita de la actividad de origen. */
@@ -262,7 +295,7 @@ export async function leerActividadesConRecorrido(): Promise<Lectura<ActividadCo
 /** Lo de «Mis segmentos» que enseña el detalle de una actividad. */
 export interface SegmentosDeLaActividad {
   deporte: DeporteDeSegmento;
-  /** Por qué segmentos suyos pasó, en su orden; `null` si no se han podido leer (se dice, no se calla). */
+  /** Por qué segmentos pasó (los suyos y los de su entrenador), en su orden; `null` si no se han podido leer (se dice, no se calla). */
   pasos: PasoEnLaActividad[] | null;
   /** Las subidas de su perfil que aún no son un segmento. */
   subidas: SubidaPropuesta[];
@@ -271,7 +304,7 @@ export interface SegmentosDeLaActividad {
 type FilaDePasoConInicio = FilaDePaso & { t_inicio_s: number };
 
 /**
- * Lo de «Mis segmentos» de UNA actividad suya de intervals.icu: `null` si de
+ * Lo de los segmentos de UNA actividad suya de intervals.icu: `null` si de
  * ella no se puede crear un segmento (no es de bici ni de carrera al aire
  * libre, o no tiene su traza resumida guardada) — entonces el detalle no
  * enseña nada de esto, ni «Crear segmento».
@@ -283,8 +316,9 @@ type FilaDePasoConInicio = FilaDePaso & { t_inicio_s: number };
 export async function leerSegmentosDeLaActividad(actividadId: string, tipo: string | null, rodillo: boolean | null): Promise<SegmentosDeLaActividad | null> {
   const deporte = deporteDeLaActividad({ tipo, rodillo });
   if (!deporte) return null;
-  const athleteId = await currentAthleteIdOrNull();
-  if (!athleteId) return null;
+  const yo = await quienSoy();
+  if (!yo) return null;
+  const { athleteId } = yo;
   const supabase = await createClient();
   const [t, p] = await Promise.all([
     supabase
@@ -308,7 +342,7 @@ export async function leerSegmentosDeLaActividad(actividadId: string, tipo: stri
   const deCadaSegmento = new Map<string, PasoBreve[]>();
   if (ids.length > 0) {
     const [s, todos] = await Promise.all([
-      supabase.from("segmentos").select("id, nombre, deporte, tipo").in("id", ids).eq("athlete_id", athleteId),
+      supabase.from("segmentos").select("id, nombre, deporte, tipo, coach_id").in("id", ids).or(suyosYDeSuEntrenador(yo)),
       leerTodas<FilaBreve>((desde, hasta) =>
         supabase
           .from("segmento_pasos")
@@ -323,8 +357,10 @@ export async function leerSegmentosDeLaActividad(actividadId: string, tipo: stri
       console.error("[segmentos] actividad: segmentos", s.error?.message ?? todos.error?.message);
       return { deporte, pasos: null, subidas: [] };
     }
-    for (const f of (s.data ?? []) as unknown as SegmentoDelPaso[]) {
-      if ((f.deporte === "bici" || f.deporte === "carrera") && typeof f.nombre === "string") segmentos.set(f.id, { id: f.id, nombre: f.nombre, deporte: f.deporte, tipo: f.tipo });
+    for (const f of (s.data ?? []) as unknown as Array<Omit<SegmentoDelPaso, "delEntrenador"> & { coach_id: string | null }>) {
+      if ((f.deporte === "bici" || f.deporte === "carrera") && typeof f.nombre === "string") {
+        segmentos.set(f.id, { id: f.id, nombre: f.nombre, deporte: f.deporte, tipo: f.tipo, delEntrenador: f.coach_id != null });
+      }
     }
     for (const f of todos.filas) {
       const paso: PasoBreve = { actividadId: f.actividad_id, inicioAt: f.inicio_at, duracionS: f.duracion_s, pausaS: f.pausa_s, calidad: f.calidad };
@@ -334,7 +370,7 @@ export async function leerSegmentosDeLaActividad(actividadId: string, tipo: stri
     }
   }
   const deEsta = filas.map(pasoDeFila).filter((x): x is PasoPorSegmento => x !== null);
-  // Solo tapan una subida los pasos por segmentos SUYOS (los que la tabla «Segmentos» enseña).
+  // Solo tapan una subida los pasos por los segmentos que la tabla «Segmentos» enseña (los suyos y los de su entrenador).
   const yaMedidos = filas.filter((f) => segmentos.has(f.segmento_id)).map((f) => ({ tInicioS: f.t_inicio_s, duracionS: f.duracion_s }));
   return { deporte, pasos: pasosEnLaActividad(deEsta, segmentos, deCadaSegmento), subidas: subidasPropuestas(traza, deporte, yaMedidos) };
 }

@@ -58,7 +58,7 @@ export async function crearSegmento(entrada: unknown): Promise<Resultado<{ id: s
   const r = "rutaId" in p.data ? await insertarSegmentoDeRuta({ athleteId: athlete.id, ...p.data }) : await insertarSegmentoDeActividad({ athleteId: athlete.id, ...p.data });
   if (!r.ok) return r;
   // Si la búsqueda falla, el segmento ya está: su ficha deja seguirla.
-  const b = await buscarEnHistorico(athlete.id, r.datos.id, null);
+  const b = await buscarEnHistorico({ athleteId: athlete.id }, r.datos.id, null);
   revalidar();
   return { ok: true, datos: { id: r.datos.id, busqueda: b.ok ? b.tanda : null } };
 }
@@ -68,7 +68,7 @@ export async function buscarEnMisSalidas(entrada: unknown): Promise<Resultado<Ta
   const athlete = await requireAthlete();
   const p = Buscar.safeParse(entrada);
   if (!p.success) return { ok: false, motivo: "Ese segmento ya no está." };
-  const r = await buscarEnHistorico(athlete.id, p.data.id, p.data.cursor || null);
+  const r = await buscarEnHistorico({ athleteId: athlete.id }, p.data.id, p.data.cursor || null);
   if (!r.ok) return r;
   if (r.tanda.siguiente === null) revalidar();
   return { ok: true, datos: r.tanda };

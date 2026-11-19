@@ -24,12 +24,10 @@
  */
 import { distanciaM, esPosicion } from "@/lib/actividades/traza";
 
-export interface PuntoDeRuta {
-  lat: number;
-  lon: number;
-  /** Altitud (m); `null` si el GPX no la trae en ese punto. */
-  ele: number | null;
-}
+import type { PuntoDeRuta } from "./forma-de-la-ruta";
+
+// El punto de una ruta vive con su forma guardada (`forma-de-la-ruta.ts`, que comparten las dos apps).
+export type { PuntoDeRuta };
 
 export interface RutaGpx {
   nombre: string | null;

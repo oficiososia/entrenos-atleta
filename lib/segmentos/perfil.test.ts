@@ -1,3 +1,4 @@
+// ESPEJO de entrenos-online/lib/segmentos/perfil.test.ts — idéntico. Un arreglo aquí debe llevarse allí (y al revés).
 import { describe, expect, it } from "vitest";
 
 import { acercar, ajustar, alejar, distanciasDe, estaAlMinimo, estaEntero, trazoDelPerfil, ventanaTrasSoltar, ZOOM } from "./perfil";

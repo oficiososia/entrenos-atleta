@@ -13,7 +13,8 @@ import styles from "./segmentos.module.css";
  * «MIS SEGMENTOS» EN EL DETALLE DE UNA ACTIVIDAD (pestaña «Recorrido»): dos
  * tablas densas, cada una solo si tiene filas.
  *
- *   · «Segmentos»: por qué segmentos suyos pasó esa salida — el tiempo, lo que
+ *   · «Segmentos»: por qué segmentos pasó esa salida (los suyos y los de su
+ *     entrenador, estos con «De tu entrenador») — el tiempo, lo que
  *     le saca el mejor («Mejor» si lo es) y su puesto entre todas las veces
  *     que lo ha hecho. La fila abre la ficha del segmento. Un paso con el GPS
  *     dudoso o con una parada lleva su marca y no tiene puesto.
@@ -75,6 +76,7 @@ export function SegmentosDeLaActividad({ actividadId, datos }: { actividadId: st
                             </span>
                           </Link>
                           {puesto != null && <span className={cn(styles.medidas, styles.soloEstrecho)}>{lugar}</span>}
+                          {segmento.delEntrenador && <span className={styles.medidas}>De tu entrenador</span>}
                         </td>
                         <td className={cn(styles.td, esElMejor && styles.mejor)}>
                           {reloj(paso.duracionS)}

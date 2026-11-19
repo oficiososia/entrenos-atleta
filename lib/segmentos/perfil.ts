@@ -1,3 +1,4 @@
+// ESPEJO de entrenos-online/lib/segmentos/perfil.ts — idéntico. Un arreglo aquí debe llevarse allí (y al revés).
 /**
  * EL PERFIL SOBRE EL QUE SE MARCA Y SE MIRA UN SEGMENTO: el dibujo de la
  * altitud contra la distancia y la VENTANA del perfil que se enseña mientras
@@ -14,7 +15,8 @@
  *     sigue;
  *   · `acercar` / `alejar`: los botones − y +.
  *
- * PURO, con su test al lado.
+ * PURO, con su test al lado. ES EL MISMO FICHERO EN LAS DOS APPS (en la del
+ * entrenador, `components/segmentos/crear-segmento.tsx`).
  */
 
 /** A cuántos metros se ajusta un extremo (un toque de ‹ ›) y cuánto salta al mantener. */

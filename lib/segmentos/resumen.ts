@@ -1,3 +1,4 @@
+// ESPEJO de entrenos-online/lib/segmentos/resumen.ts — idéntico. Un arreglo aquí debe llevarse allí (y al revés).
 /**
  * LO QUE SE ENSEÑA DE LOS PASOS de un segmento («Mis segmentos», Nexo): el
  * mejor, el último y lo que los separa; la tabla «Tiempos» (qué columnas
@@ -10,11 +11,12 @@
  *   · la diferencia de cada paso es contra el mejor.
  *
  * Lo usan la lectura (`segmentos-queries.ts`) y las pantallas de
- * `/rutas/segmentos` (`components/segmentos/`). PURO, con su test al lado.
+ * `/rutas/segmentos` (`components/segmentos/`), y en la app del entrenador
+ * las de `/athletes/segmentos`. PURO, con su test al lado. ES EL MISMO FICHERO
+ * EN LAS DOS APPS.
  */
-import { formatTimePrecise } from "@/lib/actividades/format";
 import { PAUSA_S } from "@/lib/actividades/serie";
-import { formatNumber, formatPaceValue } from "@/lib/format";
+import { formatNumber, formatPaceValue, formatReloj } from "@/lib/format";
 
 import type { CalidadDelPaso, DeporteDeSegmento, PasoPorSegmento, Segmento } from "./segmento";
 
@@ -117,7 +119,7 @@ export function ordenarPasos(pasos: readonly PasoPorSegmento[], orden: OrdenDeTi
 // ─────────────────────────────────────────────────────────── Cómo se escribe
 
 /** «21:04», «1:02:10». */
-export const reloj = (s: number): string => formatTimePrecise(s);
+export const reloj = (s: number): string => formatReloj(s);
 
 /**
  * Lo que tarda de más sobre el mejor: «+1:06»; lo mismo (0), «—». Un paso que
@@ -125,7 +127,7 @@ export const reloj = (s: number): string => formatTimePrecise(s);
  */
 export function masQueElMejor(s: number | null): string {
   if (s == null || s === 0) return "—";
-  return s > 0 ? `+${formatTimePrecise(s)}` : `−${formatTimePrecise(-s)}`;
+  return s > 0 ? `+${formatReloj(s)}` : `−${formatReloj(-s)}`;
 }
 
 const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
@@ -176,6 +178,6 @@ export const entero = (v: number | null): string => formatNumber(v == null ? nul
 export function marcaDelPaso(p: Pick<PasoBreve, "calidad" | "pausaS">): { signo: string; texto: string } | null {
   const calidad: CalidadDelPaso = p.calidad;
   if (calidad === "gps_dudoso") return { signo: "~", texto: "GPS dudoso" };
-  if (calidad === "con_pausa" || p.pausaS > PAUSA_S) return { signo: "⏸", texto: `Con una parada de ${formatTimePrecise(p.pausaS)}` };
+  if (calidad === "con_pausa" || p.pausaS > PAUSA_S) return { signo: "⏸", texto: `Con una parada de ${formatReloj(p.pausaS)}` };
   return null;
 }

@@ -4,7 +4,7 @@ import { trazaDeLaFila } from "@/lib/actividades/traza-resumida";
 import { decodificarRuta } from "@/lib/rutas/forma-de-la-ruta";
 import { createClient } from "@/lib/supabase/server";
 
-import { cortarLinea, formaDelSegmento, lineaDeLaRuta, lineaDeLaTraza, type LineaConDistancia } from "./cortar";
+import { columnasDeLaForma, cortarLinea, formaDelSegmento, lineaDeLaRuta, lineaDeLaTraza, motivoDeLaForma, type LineaConDistancia } from "./cortar";
 import { deporteDeLaActividad } from "./detectar";
 import { LIMITES_DE_SEGMENTO, type DeporteDeSegmento, type OrigenDeSegmento } from "./segmento";
 
@@ -64,37 +64,11 @@ async function insertar(
   origenRef: string,
 ): Promise<Escritura<{ id: string }>> {
   const r = formaDelSegmento(cortarLinea(linea, s.desdeM, s.hastaM), origen === "subida_detectada" ? "subida" : undefined);
-  if (!r.ok) {
-    return {
-      ok: false,
-      motivo:
-        r.motivo === "corto"
-          ? `Demasiado corto: como poco ${LIMITES_DE_SEGMENTO.largoMinM} m.`
-          : `Demasiado largo: como mucho ${LIMITES_DE_SEGMENTO.largoMaxM / 1000} km.`,
-    };
-  }
-  const { forma } = r;
+  if (!r.ok) return { ok: false, motivo: motivoDeLaForma(r.motivo) };
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("segmentos")
-    .insert({
-      athlete_id: s.athleteId,
-      nombre: s.nombre,
-      deporte,
-      tipo: forma.tipo,
-      puntos: forma.puntos,
-      alturas: forma.alturas,
-      largo_m: forma.largoM,
-      subida_m: forma.subidaM,
-      pendiente_pct: forma.pendientePct,
-      tolerancia_m: LIMITES_DE_SEGMENTO.toleranciaM,
-      min_lat: forma.caja[0],
-      min_lon: forma.caja[1],
-      max_lat: forma.caja[2],
-      max_lon: forma.caja[3],
-      origen,
-      origen_ref: origenRef,
-    })
+    .insert({ athlete_id: s.athleteId, nombre: s.nombre, deporte, ...columnasDeLaForma(r.forma), origen, origen_ref: origenRef })
     .select("id")
     .single();
   if (error) {

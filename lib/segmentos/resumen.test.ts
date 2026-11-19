@@ -1,3 +1,4 @@
+// ESPEJO de entrenos-online/lib/segmentos/resumen.test.ts — idéntico. Un arreglo aquí debe llevarse allí (y al revés).
 import { describe, expect, it } from "vitest";
 
 import {
@@ -23,6 +24,7 @@ import type { PasoPorSegmento } from "./segmento";
 const paso = (id: string, dia: string, duracionS: number, extra: Partial<PasoPorSegmento> = {}): PasoPorSegmento => ({
   id,
   segmentoId: "s",
+  athleteId: null,
   actividadId: `i${id}`,
   indice: 1,
   inicioAt: `${dia}T08:00:00.000Z`,
@@ -69,6 +71,8 @@ describe("resumenDePasos", () => {
 describe("ordenarLaLista", () => {
   const seg = (nombre: string, ultimoDia: string | null, archivado = false): SegmentoEnLaLista => ({
     id: nombre,
+    delEntrenador: false,
+    athleteId: "a",
     nombre,
     deporte: "bici",
     tipo: "subida",

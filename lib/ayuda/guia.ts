@@ -182,7 +182,8 @@ export const GUIA: readonly SeccionDeLaGuia[] = [
       "En «Recorrido» de cada actividad, «Segmentos» te dice por cuáles pasaste, en cuánto y qué puesto hace entre todas tus veces.",
       "«Archivar», en el ⋯ de su ficha, deja de medirlo sin borrar sus tiempos. «Recuperar» lo devuelve.",
       "Un tiempo con «~» es de un día con el GPS dudoso y uno con «⏸», con una parada dentro: se enseñan, pero no cuentan como mejor tiempo.",
-      "Solo los ves tú y tu entrenador. No salen en el grupo.",
+      "Si tu entrenador tiene segmentos y pasas por uno, sale aquí con tus tiempos y la marca «De tu entrenador». Ese no lo puedes cambiar.",
+      "Solo los ves tú y tu entrenador. No salen en el grupo, y nadie ve los tiempos de otro.",
     ],
   },
   {

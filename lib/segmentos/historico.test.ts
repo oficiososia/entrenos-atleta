@@ -1,3 +1,4 @@
+// ESPEJO de entrenos-online/lib/segmentos/historico.test.ts — idéntico. Un arreglo aquí debe llevarse allí (y al revés).
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { codificarPolilinea } from "@/lib/actividades/traza";
@@ -61,7 +62,7 @@ describe("buscarEnHistorico", () => {
       actividad_trazas: [filaDeLaTraza(PASA, "i100", ATLETA), filaDeLaTraza(NO_PASA, "i101", ATLETA), filaDeLaTraza(LEJOS, "i102", ATLETA), filaDeLaTraza(PASA, "i103", ATLETA), filaDeLaTraza(PASA, "i900", "otra")],
       intervals_activities: [actividad("i100"), actividad("i101"), actividad("i102"), actividad("i103", "Run")],
     } as never);
-    const r = await buscarEnHistorico(ATLETA, "seg", null);
+    const r = await buscarEnHistorico({ athleteId: ATLETA }, "seg", null);
     expect(r).toEqual({ ok: true, tanda: { miradas: 2, encontrados: 1, siguiente: null } });
     // i100 pasa (1 paso); i101 es de su zona y no pasa (se guarda «ninguno»); i102 no sale de la base; i103 es corriendo; i900 es de otra.
     expect(base.rpcs.map((x) => [x.args.p_actividad_id, (x.args.p_pasos as unknown[]).length])).toEqual([
@@ -78,10 +79,10 @@ describe("buscarEnHistorico", () => {
       actividad_trazas: muchas.map((id) => filaDeLaTraza(PASA, id, ATLETA)),
       intervals_activities: muchas.map((id) => actividad(id)),
     } as never);
-    const primera = await buscarEnHistorico(ATLETA, "seg", null);
+    const primera = await buscarEnHistorico({ athleteId: ATLETA }, "seg", null);
     expect(primera).toEqual({ ok: true, tanda: { miradas: TRAZAS_POR_TANDA, encontrados: TRAZAS_POR_TANDA, siguiente: muchas[TRAZAS_POR_TANDA - 1] } });
     expect(base.tablas.segmentos[0].buscado_at).toBeNull();
-    const segunda = await buscarEnHistorico(ATLETA, "seg", muchas[TRAZAS_POR_TANDA - 1]);
+    const segunda = await buscarEnHistorico({ athleteId: ATLETA }, "seg", muchas[TRAZAS_POR_TANDA - 1]);
     expect(segunda).toEqual({ ok: true, tanda: { miradas: 5, encontrados: 5, siguiente: null } });
     expect(base.tablas.segmentos[0].buscado_at).toEqual(expect.any(String));
     // Ninguna salida se miró dos veces.
@@ -97,7 +98,7 @@ describe("buscarEnHistorico", () => {
     } as never);
     // El reloj salta 3 s cada vez que se le pregunta: da para dos salidas.
     let t = 0;
-    const r = await buscarEnHistorico(ATLETA, "seg", null, () => (t += 3_000));
+    const r = await buscarEnHistorico({ athleteId: ATLETA }, "seg", null, () => (t += 3_000));
     expect(PRESUPUESTO_MS).toBe(8_000);
     expect(r).toEqual({ ok: true, tanda: { miradas: 2, encontrados: 2, siguiente: "i2" } });
     expect(base.tablas.segmentos[0].buscado_at).toBeNull();
@@ -105,15 +106,32 @@ describe("buscarEnHistorico", () => {
 
   it("un segmento que no es suyo o ya no está, y la base sin las tablas", async () => {
     base = baseDePrueba({ segmentos: [segmento()], actividad_trazas: [], intervals_activities: [] } as never);
-    expect(await buscarEnHistorico("otro-atleta", "seg", null)).toEqual({ ok: false, motivo: "Ese segmento ya no está." });
-    expect(await buscarEnHistorico(ATLETA, "no-existe", null)).toEqual({ ok: false, motivo: "Ese segmento ya no está." });
+    expect(await buscarEnHistorico({ athleteId: "otro-atleta" }, "seg", null)).toEqual({ ok: false, motivo: "Ese segmento ya no está." });
+    expect(await buscarEnHistorico({ athleteId: ATLETA }, "no-existe", null)).toEqual({ ok: false, motivo: "Ese segmento ya no está." });
     base = baseDePrueba({}, { errores: { segmentos: { code: "PGRST205", message: "no existe" } } });
-    expect(await buscarEnHistorico(ATLETA, "seg", null)).toEqual({ ok: false, motivo: "Aún no se pueden guardar segmentos." });
+    expect(await buscarEnHistorico({ athleteId: ATLETA }, "seg", null)).toEqual({ ok: false, motivo: "Aún no se pueden guardar segmentos." });
+  });
+
+  it("el de un ENTRENADOR mira las salidas de todos sus atletas (las que le deja ver la RLS) y solo si el segmento es suyo", async () => {
+    const delEntrenador = { ...segmento(), athlete_id: null, coach_id: "coach" };
+    base = baseDePrueba({
+      segmentos: [delEntrenador],
+      actividad_trazas: [filaDeLaTraza(PASA, "i100", ATLETA), filaDeLaTraza(PASA, "i900", "otra"), filaDeLaTraza(LEJOS, "i901", "otra")],
+      intervals_activities: [actividad("i100"), actividad("i900"), actividad("i901")],
+    } as never);
+    expect(await buscarEnHistorico({ coachId: "otro-coach" }, "seg", null)).toEqual({ ok: false, motivo: "Ese segmento ya no está." });
+    // Con su sesión de atleta no se busca en el segmento de su entrenador.
+    expect(await buscarEnHistorico({ athleteId: ATLETA }, "seg", null)).toEqual({ ok: false, motivo: "Ese segmento ya no está." });
+    expect(base.rpcs).toEqual([]);
+    const r = await buscarEnHistorico({ coachId: "coach" }, "seg", null);
+    expect(r).toEqual({ ok: true, tanda: { miradas: 2, encontrados: 2, siguiente: null } });
+    expect(base.rpcs.map((x) => x.args.p_actividad_id)).toEqual(["i100", "i900"]);
+    expect(base.tablas.segmentos[0].buscado_at).toEqual(expect.any(String));
   });
 
   it("sin salidas en su zona acaba a la primera", async () => {
     base = baseDePrueba({ segmentos: [segmento()], actividad_trazas: [filaDeLaTraza(LEJOS, "i102", ATLETA)], intervals_activities: [actividad("i102")] } as never);
-    expect(await buscarEnHistorico(ATLETA, "seg", null)).toEqual({ ok: true, tanda: { miradas: 0, encontrados: 0, siguiente: null } });
+    expect(await buscarEnHistorico({ athleteId: ATLETA }, "seg", null)).toEqual({ ok: true, tanda: { miradas: 0, encontrados: 0, siguiente: null } });
     expect(base.rpcs).toEqual([]);
     expect(base.tablas.segmentos[0].buscado_at).toEqual(expect.any(String));
   });

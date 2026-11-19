@@ -1,7 +1,7 @@
+// ESPEJO de entrenos-online/lib/rutas/forma-de-la-ruta.test.ts — idéntico. Un arreglo aquí debe llevarse allí (y al revés).
 import { describe, expect, it } from "vitest";
 
-import { codificarRuta, decodificarRuta, medidaDeLaRuta, simplificarRuta } from "./forma-de-la-ruta";
-import type { PuntoDeRuta } from "./gpx";
+import { codificarRuta, decodificarRuta, medidaDeLaRuta, simplificarRuta, type PuntoDeRuta } from "./forma-de-la-ruta";
 
 const GRADO = 111_195; // m por grado de latitud
 

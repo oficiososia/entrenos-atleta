@@ -1,3 +1,4 @@
+// ESPEJO de entrenos-online/lib/rutas/forma-de-la-ruta.ts — idéntico. Un arreglo aquí debe llevarse allí (y al revés).
 /**
  * LA FORMA QUE SE GUARDA DE UNA RUTA de «Mis rutas» (tabla `athlete_routes`):
  * sus puntos SIMPLIFICADOS hasta `PUNTOS_MAXIMOS_RUTA` y, aparte, su altitud.
@@ -13,20 +14,32 @@
  *     (precisión 5, ~1 m; la misma de `traza.ts`, la que pintará el mapa de la
  *     fase 2) y la altitud como una lista de metros enteros a la par, o `null`
  *     si el GPX no la traía (la polilínea no tiene sitio para ella).
- *   · `medidaDeLaRuta`: el largo y el desnivel, con el mismo remuestreo y
- *     suavizado que el horario.
+ *   · `remuestrearRuta` y `medidaDeLaRuta`: la ruta cada 25 m y, de ahí, su
+ *     largo y su desnivel — el mismo remuestreo y suavizado que usa el horario.
  *
  * Lo llaman la subida de un GPX (en el navegador, antes de mandar nada:
  * `components/rutas/nueva-ruta.tsx`), las actions de «Mis rutas»
  * (`app/(app)/rutas/actions.ts`, que vuelven a medir en el servidor) y la
  * lectura (`lib/rutas/rutas-queries.ts`).
  *
- * PURO, con su test al lado.
+ * También la forma de un SEGMENTO (`lib/segmentos/cortar.ts`, en las dos
+ * apps): UN formato para «una línea guardada con altitud». Por eso este
+ * fichero no depende del horario ni del GPX: el punto (`PuntoDeRuta`) y el
+ * remuestreo (`remuestrearRuta`) viven aquí, y el horario
+ * (`paso-por-la-ruta.ts`, solo en Nexo) los toma de aquí.
+ *
+ * PURO, con su test al lado. ES EL MISMO FICHERO EN LAS DOS APPS.
  */
+import { desnivel, suavizar } from "@/lib/actividades/altitud";
 import { codificarPolilinea, decodificarPolilinea, distanciaM } from "@/lib/actividades/traza";
 
-import type { PuntoDeRuta } from "./gpx";
-import { pasoPorLaRuta } from "./paso-por-la-ruta";
+/** Un punto de una línea guardada: dónde está y, si se sabe, a qué altura. */
+export interface PuntoDeRuta {
+  lat: number;
+  lon: number;
+  /** Altitud (m); `null` si no se conoce en ese punto (un GPX sin `<ele>`). */
+  ele: number | null;
+}
 
 /** Tope de puntos guardados: una ruta de 200 km queda con uno cada ~100 m, de sobra para el horario y el mapa. */
 export const PUNTOS_MAXIMOS_RUTA = 2_000;
@@ -195,6 +208,71 @@ export function decodificarRuta(polilinea: string, alturas: readonly number[] | 
   return planta.map(([lat, lon], i) => ({ lat, lon, ele: casan ? alturas[i] : null }));
 }
 
+/**
+ * Cada cuántos metros se remuestrea una ruta y con qué ancho (m) se suaviza su
+ * altitud: los del horario (`PARAMETROS_PASO_POR_DEFECTO` los toma de aquí),
+ * para que el desnivel que se guarda sea el que el horario sube.
+ */
+export const REMUESTREO_DE_RUTA = { pasoM: 25, suavizadoM: 150 } as const;
+
+export interface MuestraDeRuta {
+  /** Metros desde el principio. */
+  m: number;
+  lat: number;
+  lon: number;
+  /** Altitud (m), interpolada; 0 si la ruta no la trae (`conAltura` lo dice). */
+  ele: number;
+}
+
+/** La ruta cada `paso` metros, con la altitud rellena (interpolada) donde falte; `null` si mide menos de cuatro pasos. */
+export function remuestrearRuta(puntos: readonly PuntoDeRuta[], paso: number): { muestras: MuestraDeRuta[]; conAltura: boolean } | null {
+  const limpios: PuntoDeRuta[] = [];
+  for (const p of puntos) {
+    const ultimo = limpios.at(-1);
+    if (ultimo && ultimo.lat === p.lat && ultimo.lon === p.lon) continue;
+    limpios.push(p);
+  }
+  if (limpios.length < 2) return null;
+  const acumulada = [0];
+  for (let i = 1; i < limpios.length; i++) {
+    acumulada.push(acumulada[i - 1] + distanciaM([limpios[i - 1].lat, limpios[i - 1].lon], [limpios[i].lat, limpios[i].lon]));
+  }
+  const largo = acumulada.at(-1)!;
+  if (largo < paso * 4) return null;
+
+  // Con menos de la mitad de los puntos con altitud, no se fía: llana.
+  const conEle = limpios.filter((p) => p.ele != null).length;
+  const conAltura = conEle >= limpios.length / 2;
+  const eles: number[] = limpios.map((p) => p.ele ?? Number.NaN);
+  if (conAltura) {
+    // Rellena los huecos con la más cercana conocida (hacia atrás y adelante).
+    let previa = eles.find((e) => Number.isFinite(e))!;
+    for (let i = 0; i < eles.length; i++) {
+      if (Number.isFinite(eles[i])) previa = eles[i];
+      else eles[i] = previa;
+    }
+  }
+
+  const muestras: MuestraDeRuta[] = [];
+  let j = 0;
+  const n = Math.ceil(largo / paso);
+  for (let k = 0; k <= n; k++) {
+    const m = Math.min(largo, k * paso);
+    while (j < acumulada.length - 2 && acumulada[j + 1] < m) j++;
+    const tramo = acumulada[j + 1] - acumulada[j];
+    const f = tramo > 0 ? (m - acumulada[j]) / tramo : 0;
+    const a = limpios[j];
+    const b = limpios[j + 1];
+    muestras.push({
+      m,
+      lat: a.lat + (b.lat - a.lat) * f,
+      lon: a.lon + (b.lon - a.lon) * f,
+      ele: conAltura ? eles[j] + (eles[j + 1] - eles[j]) * f : 0,
+    });
+  }
+  return { muestras, conAltura };
+}
+
 export interface MedidaDeLaRuta {
   largoM: number;
   subidaM: number;
@@ -202,7 +280,9 @@ export interface MedidaDeLaRuta {
 
 /** El largo y el desnivel positivo; `null` si no es una ruta (menos de 100 m). */
 export function medidaDeLaRuta(puntos: readonly PuntoDeRuta[]): MedidaDeLaRuta | null {
-  // La velocidad no cambia el largo ni el desnivel: cualquiera vale.
-  const r = pasoPorLaRuta(puntos, "bici", 25);
-  return r ? { largoM: Math.round(r.largoM), subidaM: r.subidaM } : null;
+  const r = remuestrearRuta(puntos, REMUESTREO_DE_RUTA.pasoM);
+  if (!r) return null;
+  const ancho = Math.max(1, Math.round(REMUESTREO_DE_RUTA.suavizadoM / REMUESTREO_DE_RUTA.pasoM));
+  const subida = r.conAltura ? desnivel(suavizar(r.muestras.map((x) => x.ele), ancho)).subida : 0;
+  return { largoM: Math.round(r.muestras.at(-1)!.m), subidaM: Math.round(subida) };
 }

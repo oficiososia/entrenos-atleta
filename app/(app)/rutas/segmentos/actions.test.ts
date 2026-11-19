@@ -32,7 +32,7 @@ describe("crearSegmento", () => {
     expect(r).toEqual({ ok: true, datos: { id: "s-actividad", busqueda: { miradas: 3, encontrados: 1, siguiente: null } } });
     expect(insertarSegmentoDeActividad).toHaveBeenCalledWith({ athleteId: "a1", actividadId: "i123", desdeM: 1000, hastaM: 2500, nombre: "La rampa" });
     expect(insertarSegmentoDeRuta).not.toHaveBeenCalled();
-    expect(buscarEnHistorico).toHaveBeenCalledWith("a1", "s-actividad", null);
+    expect(buscarEnHistorico).toHaveBeenCalledWith({ athleteId: "a1" }, "s-actividad", null);
   });
 
   it("una subida propuesta que el atleta guarda viaja como tal", async () => {

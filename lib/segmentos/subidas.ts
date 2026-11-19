@@ -1,3 +1,4 @@
+// ESPEJO de entrenos-online/lib/segmentos/subidas.ts — idéntico. Un arreglo aquí debe llevarse allí (y al revés).
 /**
  * LAS SUBIDAS DE UNA SALIDA, sacadas de su perfil de altitud: dónde empieza y
  * dónde acaba cada cuesta que el atleta subió ese día. Se PROPONEN en el
@@ -38,7 +39,7 @@
  * perfil de una subida con el de otra ni con un entreno.
  *
  * Lo usa `en-la-actividad.ts` (las subidas que se proponen en el detalle de
- * una actividad). PURO, con su test al lado.
+ * una actividad). PURO, con su test al lado. ES EL MISMO FICHERO EN LAS DOS APPS.
  */
 import { PASO_M, perfilDeAltitud } from "@/lib/actividades/altitud";
 

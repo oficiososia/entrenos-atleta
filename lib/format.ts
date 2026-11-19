@@ -153,3 +153,11 @@ export function formatPace(
 export function formatCyclingPower(v: number | null | undefined): string {
   return v == null || !Number.isFinite(v) ? "—" : `${formatNumber(v, 2)} W/kg`;
 }
+
+/**
+ * Segundos → reloj con segundos («4:59», «1:23:45»), con el nombre que tiene
+ * en la app del entrenador: es `formatTimePrecise`, una sola cuenta. Lo usan
+ * los ficheros ESPEJO (`lib/segmentos/resumen.ts`), que tienen que importar lo
+ * mismo en las dos apps.
+ */
+export { formatTimePrecise as formatReloj } from "@/lib/actividades/format";

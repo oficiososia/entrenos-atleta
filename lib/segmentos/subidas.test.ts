@@ -1,3 +1,4 @@
+// ESPEJO de entrenos-online/lib/segmentos/subidas.test.ts — idéntico. Un arreglo aquí debe llevarse allí (y al revés).
 import { describe, expect, it } from "vitest";
 
 import { detectarSubidas, UMBRALES_DE_SUBIDA, type UmbralesDeSubida } from "./subidas";

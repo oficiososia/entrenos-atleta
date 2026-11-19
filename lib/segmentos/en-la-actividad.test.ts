@@ -1,3 +1,4 @@
+// ESPEJO de entrenos-online/lib/segmentos/en-la-actividad.test.ts — idéntico. Un arreglo aquí debe llevarse allí (y al revés).
 import { describe, expect, it } from "vitest";
 
 import { trazaResumidaDeLaSerie } from "@/lib/actividades/traza-resumida";
@@ -12,6 +13,7 @@ import type { CalidadDelPaso, PasoPorSegmento } from "./segmento";
 function paso(p: Partial<PasoPorSegmento> & Pick<PasoPorSegmento, "segmentoId" | "duracionS">): PasoPorSegmento {
   return {
     id: `${p.segmentoId}-${p.actividadId ?? "i1"}-${p.indice ?? 1}`,
+    athleteId: null,
     actividadId: "i1",
     indice: 1,
     inicioAt: "2026-10-12T08:00:00Z",
@@ -30,8 +32,8 @@ function paso(p: Partial<PasoPorSegmento> & Pick<PasoPorSegmento, "segmentoId" |
 
 const breve = (duracionS: number, calidad: CalidadDelPaso = "ok", actividadId = "i0"): PasoBreve => ({ actividadId, inicioAt: "2026-06-03T08:00:00Z", duracionS, pausaS: 0, calidad });
 
-const LEON: SegmentoDelPaso = { id: "leon", nombre: "Alto del León", deporte: "bici", tipo: "subida" };
-const CEMENTERIO: SegmentoDelPaso = { id: "cementerio", nombre: "Cuesta del cementerio", deporte: "bici", tipo: "subida" };
+const LEON: SegmentoDelPaso = { id: "leon", nombre: "Alto del León", deporte: "bici", tipo: "subida", delEntrenador: false };
+const CEMENTERIO: SegmentoDelPaso = { id: "cementerio", nombre: "Cuesta del cementerio", deporte: "bici", tipo: "subida", delEntrenador: false };
 const SEGMENTOS = new Map([LEON, CEMENTERIO].map((s) => [s.id, s]));
 
 describe("pasosEnLaActividad", () => {

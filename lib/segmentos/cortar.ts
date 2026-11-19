@@ -1,3 +1,4 @@
+// ESPEJO de entrenos-online/lib/segmentos/cortar.ts — idéntico. Un arreglo aquí debe llevarse allí (y al revés).
 /**
  * CORTAR LA FORMA DE UN SEGMENTO de una actividad o de una ruta guardada: el
  * trozo de su recorrido entre dos DISTANCIAS (los dos tiradores de la
@@ -15,7 +16,10 @@
  *     hasta `LIMITES_DE_SEGMENTO.puntosMax`, codificados y medidos con las
  *     piezas de «Mis rutas» (`lib/rutas/forma-de-la-ruta.ts`: UN formato para
  *     una línea guardada con altitud), la pendiente neta, si es una subida y
- *     su caja.
+ *     su caja;
+ *   · `columnasDeLaForma`: esa forma en las columnas de `segmentos`, y
+ *     `motivoDeLaForma`: por qué un trozo no vale. Las usa la inserción de
+ *     cada app (el atleta guarda los suyos; el entrenador, los suyos).
  *
  * POR QUÉ DE LA TRAZA Y NO DE LA SERIE A 1 s (el diseño pedía la serie): la
  * forma del segmento se compara luego con trazas resumidas, y tiene que ser
@@ -28,13 +32,12 @@
  *
  * Lo llaman la escritura (`segmentos-escritura.ts`), la pantalla de crear
  * (`components/segmentos/crear-segmento.tsx`, para enseñar lo que se va a
- * guardar) y las subidas que se proponen (`en-la-actividad.ts`). PURO, con su
- * test al lado.
+ * guardar) y las subidas que se proponen (`en-la-actividad.ts`), en las dos
+ * apps. PURO, con su test al lado. ES EL MISMO FICHERO EN LAS DOS APPS.
  */
 import { decodificarPolilinea, distanciaM } from "@/lib/actividades/traza";
 import type { TrazaResumida } from "@/lib/actividades/traza-resumida";
-import { codificarRuta, medidaDeLaRuta, simplificarRuta } from "@/lib/rutas/forma-de-la-ruta";
-import type { PuntoDeRuta } from "@/lib/rutas/gpx";
+import { codificarRuta, medidaDeLaRuta, simplificarRuta, type PuntoDeRuta } from "@/lib/rutas/forma-de-la-ruta";
 
 import { LIMITES_DE_SEGMENTO, UMBRAL_DE_SUBIDA, type Caja, type TipoDeSegmento } from "./segmento";
 
@@ -176,4 +179,28 @@ export function formaDelSegmento(trozo: readonly PuntoDeRuta[], tipo?: TipoDeSeg
       caja: [minLat, minLon, maxLat, maxLon],
     },
   };
+}
+
+/** Las columnas de `segmentos` que guardan la forma: las mismas, sea de quien sea el segmento. */
+export function columnasDeLaForma(forma: FormaDelSegmento) {
+  return {
+    tipo: forma.tipo,
+    puntos: forma.puntos,
+    alturas: forma.alturas,
+    largo_m: forma.largoM,
+    subida_m: forma.subidaM,
+    pendiente_pct: forma.pendientePct,
+    tolerancia_m: LIMITES_DE_SEGMENTO.toleranciaM,
+    min_lat: forma.caja[0],
+    min_lon: forma.caja[1],
+    max_lat: forma.caja[2],
+    max_lon: forma.caja[3],
+  };
+}
+
+/** Por qué un trozo no vale para un segmento, dicho a quien lo marca. */
+export function motivoDeLaForma(motivo: "corto" | "largo"): string {
+  return motivo === "corto"
+    ? `Demasiado corto: como poco ${LIMITES_DE_SEGMENTO.largoMinM} m.`
+    : `Demasiado largo: como mucho ${LIMITES_DE_SEGMENTO.largoMaxM / 1000} km.`;
 }

@@ -33,6 +33,10 @@ import styles from "./segmentos.module.css";
  * (`buscarEnMisSalidas`); mientras dura, una barra fina; al acabar, la página
  * se repinta con los tiempos.
  *
+ * UNO DE SU ENTRENADOR (`delEntrenador`) es de solo lectura: sin ⋯ y sin
+ * búsqueda (lo mide la traída de cada salida y lo busca su entrenador al
+ * crearlo); en su sitio, «De tu entrenador».
+ *
  * Las escrituras son las actions de `app/(app)/rutas/segmentos/actions.ts`.
  */
 
@@ -45,12 +49,15 @@ export function CabeceraDelSegmento({
   medidas,
   buscado,
   archivado,
+  delEntrenador = false,
 }: {
   id: string;
   nombre: string;
   medidas: string;
   buscado: boolean;
   archivado: boolean;
+  /** Es de su entrenador: se ve, no se cambia. */
+  delEntrenador?: boolean;
 }) {
   const router = useRouter();
   const [renombrando, setRenombrando] = useState(false);
@@ -126,32 +133,35 @@ export function CabeceraDelSegmento({
             <h1 className={rutas.titularRuta}>{nombre}</h1>
             <p className={rutas.meta}>
               {medidas}
+              {delEntrenador && " · De tu entrenador"}
               {archivado && " · Archivado"}
             </p>
           </div>
-          <MenuDeAcciones
-            etiqueta={`Acciones de ${nombre}`}
-            disabled={ocupado || buscando}
-            abre="abajo"
-            tono="cielo"
-            className={styles.menu}
-            acciones={[
-              {
-                etiqueta: "Cambiar el nombre",
-                icono: <Pencil className="size-4" aria-hidden />,
-                alElegir: () => {
-                  setNuevo(nombre);
-                  setError(null);
-                  setRenombrando(true);
+          {!delEntrenador && (
+            <MenuDeAcciones
+              etiqueta={`Acciones de ${nombre}`}
+              disabled={ocupado || buscando}
+              abre="abajo"
+              tono="cielo"
+              className={styles.menu}
+              acciones={[
+                {
+                  etiqueta: "Cambiar el nombre",
+                  icono: <Pencil className="size-4" aria-hidden />,
+                  alElegir: () => {
+                    setNuevo(nombre);
+                    setError(null);
+                    setRenombrando(true);
+                  },
                 },
-              },
-              { etiqueta: "Buscar otra vez", icono: <RefreshCw className="size-4" aria-hidden />, alElegir: () => void buscar() },
-              archivado
-                ? { etiqueta: "Recuperar", icono: <ArchiveRestore className="size-4" aria-hidden />, alElegir: archivar }
-                : { etiqueta: "Archivar", icono: <Archive className="size-4" aria-hidden />, alElegir: archivar },
-              { etiqueta: "Borrar", icono: <Trash2 className="size-4" aria-hidden />, peligro: true, alElegir: () => setBorrando(true) },
-            ]}
-          />
+                { etiqueta: "Buscar otra vez", icono: <RefreshCw className="size-4" aria-hidden />, alElegir: () => void buscar() },
+                archivado
+                  ? { etiqueta: "Recuperar", icono: <ArchiveRestore className="size-4" aria-hidden />, alElegir: archivar }
+                  : { etiqueta: "Archivar", icono: <Archive className="size-4" aria-hidden />, alElegir: archivar },
+                { etiqueta: "Borrar", icono: <Trash2 className="size-4" aria-hidden />, peligro: true, alElegir: () => setBorrando(true) },
+              ]}
+            />
+          )}
         </div>
       </header>
 
@@ -161,7 +171,8 @@ export function CabeceraDelSegmento({
           <span className={styles.barra} aria-hidden />
         </div>
       ) : (
-        !buscado && (
+        !buscado &&
+        !delEntrenador && (
           <div>
             <Button type="button" variant="outline" size="sm" onClick={() => void buscar()}>
               <RefreshCw className="size-4" aria-hidden />

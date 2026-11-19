@@ -26,6 +26,10 @@ import styles from "./segmentos.module.css";
  * chip «Archivados · n», y entonces van al final, apagados. Si todos lo están,
  * salen sin más.
  *
+ * Los de SU ENTRENADOR (solo aquellos en los que tiene algún tiempo) van en la
+ * misma lista, con «De tu entrenador» bajo el nombre: los tiempos son los
+ * suyos; el segmento no lo puede cambiar.
+ *
  * Solo pinta: lo que enseña llega leído de `leerMisSegmentos`.
  */
 const ICONO: Record<DeporteDeSegmento, typeof Bike> = { bici: Bike, carrera: Footprints };
@@ -101,6 +105,7 @@ export function ListaDeSegmentos({ segmentos, anoActual }: { segmentos: readonly
                     <span className={cn(styles.medidas, styles.soloEstrecho)}>
                       {medidasDelSegmento({ largoM: s.largoM, pendientePct: s.pendientePct, subidaM: 0 })} · <span aria-label={veces === 1 ? "1 vez" : `${veces} veces`}>{veces}</span>
                     </span>
+                    {s.delEntrenador && <span className={styles.medidas}>De tu entrenador</span>}
                   </td>
                   <td className={cn(styles.td, styles.soloAncho)}>{kmSolos(s.largoM)}</td>
                   <td className={cn(styles.td, styles.soloAncho)}>{pendienteSola(s.pendientePct)}</td>

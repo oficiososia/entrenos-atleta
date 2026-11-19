@@ -9,12 +9,13 @@ import { aGrados, camino, salidaPor } from "./salida-inventada";
 
 let base: BaseDePrueba;
 vi.mock("react", async (original) => ({ ...(await original<typeof import("react")>()), cache: <T,>(f: T) => f }));
-vi.mock("@/lib/auth", () => ({ currentAthleteIdOrNull: async () => ATLETA }));
+vi.mock("@/lib/auth", () => ({ currentAthleteIdOrNull: async () => ATLETA, getCurrentAthlete: async () => ({ id: ATLETA, coach_id: COACH }) }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => base.cliente }));
 
-import { leerOrigenDeRuta, leerSegmentosDeLaActividad } from "./segmentos-queries";
+import { leerMisSegmentos, leerOrigenDeRuta, leerSegmento, leerSegmentosDeLaActividad } from "./segmentos-queries";
 
 const ATLETA = "00000000-0000-0000-0000-000000000021";
+const COACH = "00000000-0000-0000-0000-000000000001";
 
 // Una salida de 6 km: 2 km llanos, una cuesta de 1,8 km al 6,5 % y llano.
 const TRAZA = trazaResumidaDeLaSerie(
@@ -87,8 +88,16 @@ describe("leerSegmentosDeLaActividad", () => {
     expect(r.subidas).toEqual([]);
   });
 
-  it("un paso por un segmento que no es suyo (de su entrenador: aún no lo ve) ni sale ni tapa la subida", async () => {
-    base = baseDePrueba(tablas([paso({ segmento_id: "del-entrenador" })], []));
+  it("un paso por un segmento de SU entrenador sale, marcado, y tapa la subida", async () => {
+    base = baseDePrueba(tablas([paso({ segmento_id: "c1" })], [{ id: "c1", athlete_id: null, coach_id: COACH, nombre: "Puerto del entrenador", deporte: "bici", tipo: "subida" }]));
+    const r = (await leerSegmentosDeLaActividad("i100", "Ride", null))!;
+    expect(r.pasos).toHaveLength(1);
+    expect(r.pasos![0]).toMatchObject({ segmento: { id: "c1", nombre: "Puerto del entrenador", delEntrenador: true }, puesto: 1, de: 1, esElMejor: true });
+    expect(r.subidas).toEqual([]);
+  });
+
+  it("un paso por un segmento que no ve (la base no se lo devuelve, o es de otro entrenador) ni sale ni tapa la subida", async () => {
+    base = baseDePrueba(tablas([paso({ segmento_id: "ajeno" })], [{ id: "ajeno", athlete_id: null, coach_id: "otro-coach", nombre: "De otro", deporte: "bici", tipo: "subida" }]));
     const r = (await leerSegmentosDeLaActividad("i100", "Ride", null))!;
     expect(r.pasos).toEqual([]);
     expect(r.subidas).toHaveLength(1);
@@ -106,6 +115,66 @@ describe("leerSegmentosDeLaActividad", () => {
     expect(await leerSegmentosDeLaActividad("i100", "Ride", null)).toEqual({ deporte: "bici", pasos: [], subidas: [] });
     base = baseDePrueba(tablas(), { errores: { segmento_pasos: { code: "57014", message: "timeout" } } });
     expect(await leerSegmentosDeLaActividad("i100", "Ride", null)).toEqual({ deporte: "bici", pasos: null, subidas: [] });
+  });
+});
+
+describe("los segmentos de su entrenador en la lista y en la ficha", () => {
+  const fila = (id: string, dueno: Record<string, unknown>, nombre: string) => ({
+    id,
+    athlete_id: null,
+    coach_id: null,
+    ...dueno,
+    nombre,
+    deporte: "bici",
+    tipo: "subida",
+    largo_m: 1800,
+    subida_m: 117,
+    pendiente_pct: 6.5,
+    tolerancia_m: 25,
+    min_lat: 40,
+    min_lon: -4,
+    max_lat: 40.1,
+    max_lon: -3.9,
+    version: 1,
+    buscado_at: "2026-10-12T09:00:00Z",
+    archivado_at: null,
+    created_at: `2026-10-0${id.length}T00:00:00Z`,
+    puntos: "_p~iF~ps|U_ulLnnqC",
+    alturas: null,
+  });
+  const SEGMENTOS = [
+    fila("s1", { athlete_id: ATLETA }, "El suyo"),
+    fila("c1", { coach_id: COACH }, "Con un tiempo suyo"),
+    fila("c22", { coach_id: COACH }, "Aún sin pasar"),
+    fila("x333", { coach_id: "otro-coach" }, "De otro entrenador"),
+    fila("y4444", { athlete_id: "otra-atleta" }, "De otra atleta"),
+  ];
+  // Un paso suyo por el del entrenador, y uno de OTRA atleta por el mismo (la base no se lo daría; aquí, por si acaso).
+  const PASOS = [paso({ id: "p1", segmento_id: "c1" }), paso({ id: "p9", segmento_id: "c1", athlete_id: "otra-atleta", duracion_s: 1 })];
+
+  it("la lista lleva los suyos y los de su entrenador en los que tiene algún tiempo, marcados; el resumen es solo de SUS pasos", async () => {
+    base = baseDePrueba({ segmentos: SEGMENTOS, segmento_pasos: PASOS });
+    const r = await leerMisSegmentos();
+    if (r.estado !== "ok") throw new Error(r.estado);
+    expect(r.datos.map((s) => [s.nombre, s.delEntrenador, s.resumen.veces])).toEqual([
+      ["Con un tiempo suyo", true, 1],
+      ["El suyo", false, 0],
+    ]);
+    expect(r.datos[0].resumen.mejor?.duracionS).toBeCloseTo(T1 - T0, 3);
+  });
+
+  it("la ficha de uno del entrenador enseña solo SUS pasos; sin ninguno suyo, o de otro, no existe", async () => {
+    base = baseDePrueba({ segmentos: SEGMENTOS, segmento_pasos: PASOS });
+    const r = await leerSegmento("c1");
+    if (r.estado !== "ok" || !r.datos) throw new Error("no se leyó");
+    expect(r.datos.segmento).toMatchObject({ nombre: "Con un tiempo suyo", delEntrenador: true });
+    expect(r.datos.pasos.map((p) => p.id)).toEqual(["p1"]);
+    expect(await leerSegmento("c22")).toEqual({ estado: "ok", datos: null });
+    expect(await leerSegmento("x333")).toEqual({ estado: "ok", datos: null });
+    expect(await leerSegmento("y4444")).toEqual({ estado: "ok", datos: null });
+    expect((await leerSegmento("s1")).estado).toBe("ok");
+    expect(base.escrituras).toEqual([]);
+    expect(base.rpcs).toEqual([]);
   });
 });
 
