@@ -4,7 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Flag } from "lucide-react";
 
-import { esIdIntervals } from "@/lib/actividades/fusion";
+import { esIdConTraza } from "@/lib/actividades/fusion";
 import { requireAthlete } from "@/lib/auth";
 import { enMadrid } from "@/lib/meteo/prevision-del-dia";
 import { NOMBRE_DEL_DEPORTE } from "@/lib/rutas/mis-rutas";
@@ -24,8 +24,9 @@ export const metadata: Metadata = { title: "Crear segmento" };
 
 /**
  * CREAR UN SEGMENTO («Mis segmentos», 18-nov-2026). En la misma ruta:
- *   · sin nada: sus últimas salidas con recorrido, para elegir una (se llega
- *     desde «Crear» en la lista);
+ *   · sin nada: sus últimas salidas con recorrido (las de intervals.icu y las
+ *     de TrainingPeaks, cada una una vez), para elegir una (se llega desde
+ *     «Crear» en la lista);
  *   · con `?actividad=<id>`: esa salida, con el perfil y los dos tiradores
  *     (`CrearSegmento`). Se llega también desde el detalle de la actividad;
  *   · con `?ruta=<id>`: una ruta guardada de «Mis rutas», en la MISMA pantalla
@@ -43,7 +44,7 @@ export default async function NuevoSegmentoPage({
   const { actividad: crudo, ruta: rutaCruda, de } = await searchParams;
   const actividad = typeof crudo === "string" ? crudo : null;
   const ruta = actividad === null && typeof rutaCruda === "string" ? rutaCruda : null;
-  if (actividad !== null && !esIdIntervals(actividad)) notFound();
+  if (actividad !== null && !esIdConTraza(actividad)) notFound();
   if (ruta !== null && !/^[0-9a-f-]{36}$/.test(ruta)) notFound();
   // FUERA del Suspense: `requireAthlete` redirige si la sesión ha caducado.
   await requireAthlete();

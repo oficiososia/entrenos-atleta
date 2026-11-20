@@ -40,6 +40,12 @@ describe("crearSegmento", () => {
     expect(insertarSegmentoDeActividad).toHaveBeenCalledWith(expect.objectContaining({ actividadId: "i123", subidaDetectada: true }));
   });
 
+  it("de la salida de un fichero de TrainingPeaks (`tp-…`) también: es el id de la fuente de su traza", async () => {
+    const TP = "tp-00000000-0000-4000-8000-000000000001";
+    expect((await crearSegmento({ actividadId: TP, subidaDetectada: true, ...trozo })).ok).toBe(true);
+    expect(insertarSegmentoDeActividad).toHaveBeenCalledWith(expect.objectContaining({ athleteId: "a1", actividadId: TP, subidaDetectada: true }));
+  });
+
   it("de una ruta guardada: corta de sus puntos", async () => {
     const r = await crearSegmento({ rutaId: RUTA, ...trozo });
     expect(r.ok && r.datos.id).toBe("s-ruta");
@@ -52,6 +58,7 @@ describe("crearSegmento", () => {
       { actividadId: "i123", rutaId: RUTA, ...trozo },
       { ...trozo },
       { actividadId: "tp-abc", ...trozo },
+      { actividadId: "16034977123", ...trozo },
       { rutaId: "no-es-un-uuid", ...trozo },
       { rutaId: RUTA, subidaDetectada: true, ...trozo },
       { actividadId: "i123", ...trozo, puntos: "abc" },

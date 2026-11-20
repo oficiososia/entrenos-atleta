@@ -37,7 +37,7 @@ describe("insertarSegmentoDeActividad", () => {
     const r = await insertarSegmentoDeActividad(nuevo);
     expect(r).toEqual({ ok: true, datos: { id: "nuevo-1" } });
     const fila = base.escrituras[0].valores!;
-    expect(fila).toMatchObject({ athlete_id: ATLETA, nombre: "Cuesta de la presa", deporte: "bici", tipo: "subida", tolerancia_m: 25, origen: "actividad", origen_ref: "i100" });
+    expect(fila).toMatchObject({ athlete_id: ATLETA, nombre: "Cuesta de la presa", deporte: "bici", tipo: "subida", tolerancia_m: 25, origen: "actividad", origen_ref: "i100@2000" });
     expect(fila).not.toHaveProperty("coach_id");
     const puntos = decodificarPolilinea(fila.puntos as string);
     expect(puntos.length).toBeGreaterThan(10);
@@ -90,7 +90,7 @@ describe("una subida detectada que el atleta guarda", () => {
   it("nace como subida y dice de dónde salió; el mismo trozo marcado a mano, no", async () => {
     base = baseDePrueba(tablasSuaves());
     await insertarSegmentoDeActividad({ ...trozo, subidaDetectada: true });
-    expect(base.escrituras[0].valores).toMatchObject({ tipo: "subida", origen: "subida_detectada", origen_ref: "i200", deporte: "carrera" });
+    expect(base.escrituras[0].valores).toMatchObject({ tipo: "subida", origen: "subida_detectada", origen_ref: "i200@1000", deporte: "carrera" });
     base = baseDePrueba(tablasSuaves());
     await insertarSegmentoDeActividad(trozo);
     expect(base.escrituras[0].valores).toMatchObject({ tipo: "otro", origen: "actividad" });

@@ -12,7 +12,7 @@ vi.mock("react", async (original) => ({ ...(await original<typeof import("react"
 vi.mock("@/lib/auth", () => ({ currentAthleteIdOrNull: async () => ATLETA, getCurrentAthlete: async () => ({ id: ATLETA, coach_id: COACH }) }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => base.cliente }));
 
-import { leerMisSegmentos, leerOrigenDeActividad, leerOrigenDeRuta, leerSegmento, leerSegmentosDeLaActividad, leerSegmentosDeLaSesion } from "./segmentos-queries";
+import { leerActividadesConRecorrido, leerMisSegmentos, leerOrigenDeActividad, leerOrigenDeRuta, leerSegmento, leerSegmentosDeLaActividad, leerSegmentosDeLaSesion } from "./segmentos-queries";
 
 const ATLETA = "00000000-0000-0000-0000-000000000021";
 const COACH = "00000000-0000-0000-0000-000000000001";
@@ -229,5 +229,29 @@ describe("una salida que solo está en TrainingPeaks, con el recorrido que reimp
     base = baseDePrueba(conTp());
     const r = await leerOrigenDeActividad(TP);
     expect(r.estado === "ok" && r.datos).toMatchObject({ de: "actividad", actividadId: TP, nombre: "Rodaje por la sierra", dia: "2025-03-01", deporte: "bici" });
+  });
+
+  it("sale en la lista de salidas para elegir, con las de intervals.icu; la que está por las dos fuentes, UNA vez (la de icu)", async () => {
+    const GEMELA = "tp-30000000-0000-4000-8000-000000000002";
+    const t = conTp();
+    base = baseDePrueba({
+      ...t,
+      intervals_activities: [{ id: "i100", athlete_id: ATLETA, type: "Ride", trainer: false, name: "Puerto", start_date: "2026-10-12T08:00:00Z", start_date_local: "2026-10-12T10:00:00", moving_time_s: 3600, distance_m: 6000 }],
+      trainingpeaks_activities: [...t.trainingpeaks_activities, { id: GEMELA, athlete_id: ATLETA, workout_day: "2026-10-12", sport_type: "Ride", moving_time_s: 3610, name: "Puerto (TP)" }],
+      actividad_trazas: [...t.actividad_trazas, { ...filaDeLaTraza(TRAZA, GEMELA, ATLETA) }],
+    });
+    const r = await leerActividadesConRecorrido();
+    if (r.estado !== "ok") throw new Error(r.estado);
+    expect(r.datos.map((s) => [s.id, s.nombre, s.dia, s.deporte])).toEqual([
+      ["i100", "Puerto", "2026-10-12", "bici"],
+      [TP, "Rodaje por la sierra", "2025-03-01", "bici"],
+    ]);
+    expect(base.escrituras).toEqual([]);
+    expect(base.rpcs).toEqual([]);
+  });
+
+  it("si no se pueden leer, se dice (`error`), no una lista vacía", async () => {
+    base = baseDePrueba(conTp(), { errores: { actividad_trazas: { code: "57014", message: "timeout" } } });
+    expect(await leerActividadesConRecorrido()).toEqual({ estado: "error" });
   });
 });

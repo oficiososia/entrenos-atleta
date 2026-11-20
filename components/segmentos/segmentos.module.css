@@ -649,3 +649,27 @@
   width: 1%;
   padding-left: 4px;
 }
+
+/* «Ver las N» / «Ver menos»: la última fila de una tabla con filas plegadas, entera (diana de 44 de alto). */
+.celdaVerTodas {
+  padding: 0;
+}
+
+.verTodas {
+  display: block;
+  width: 100%;
+  min-height: var(--touch);
+  padding: 0 14px;
+  font: inherit;
+  font-size: var(--fs-4);
+  text-align: center;
+  color: var(--color-fg-muted);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.verTodas:hover {
+  color: var(--color-fg);
+  background: var(--color-surface-2);
+}

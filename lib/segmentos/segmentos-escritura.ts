@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { leerActividadesParaMedir } from "./al-llegar";
 import { columnasDeLaForma, cortarLinea, formaDelSegmento, lineaDeLaRuta, lineaDeLaTraza, motivoDeLaForma, type LineaConDistancia } from "./cortar";
 import { deporteDeLaActividad } from "./detectar";
-import { LIMITES_DE_SEGMENTO, type DeporteDeSegmento, type OrigenDeSegmento } from "./segmento";
+import { LIMITES_DE_SEGMENTO, referenciaDelCorte, type DeporteDeSegmento, type OrigenDeSegmento } from "./segmento";
 
 /**
  * ESCRIBIR «MIS SEGMENTOS» (tabla `segmentos`): crear uno de una actividad del
@@ -99,7 +99,8 @@ export async function insertarSegmentoDeActividad(s: SegmentoDeActividad): Promi
   const actividad = a.get(s.actividadId);
   const deporte = actividad ? deporteDeLaActividad(actividad) : null;
   if (!traza || !deporte) return { ok: false, motivo: "Esa actividad no tiene un recorrido del que sacar un segmento." };
-  return insertar(s, lineaDeLaTraza(traza), deporte, s.subidaDetectada ? "subida_detectada" : "actividad", s.actividadId);
+  // El metro del que se cortó viaja con el id: el detector se queda siempre con ESE paso (`segmento.ts`, `CorteDeOrigen`).
+  return insertar(s, lineaDeLaTraza(traza), deporte, s.subidaDetectada ? "subida_detectada" : "actividad", referenciaDelCorte(s.actividadId, s.desdeM));
 }
 
 /**

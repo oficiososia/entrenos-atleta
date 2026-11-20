@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
-import { esIdIntervals } from "@/lib/actividades/fusion";
+import { esIdConTraza } from "@/lib/actividades/fusion";
 import { requireAthlete } from "@/lib/auth";
 import { buscarEnHistorico, type TandaDelHistorico } from "@/lib/segmentos/historico";
 import { LIMITES_DE_SEGMENTO } from "@/lib/segmentos/segmento";
@@ -38,9 +38,9 @@ const Id = z.object({ id: z.string().uuid() });
 const Renombrar = Id.extend({ nombre: Nombre });
 const Archivar = Id.extend({ archivar: z.boolean() });
 const Trozo = { desdeM: z.number().finite().min(0).max(2_000_000), hastaM: z.number().finite().min(0).max(2_000_000), nombre: Nombre };
-/** De una actividad (`actividadId`) o de una ruta (`rutaId`): una de las dos, nunca coordenadas. */
+/** De una actividad (`actividadId`: `i…` de intervals.icu o `tp-…` de TrainingPeaks) o de una ruta (`rutaId`): una de las dos, nunca coordenadas. */
 const Crear = z.union([
-  z.object({ actividadId: z.string().max(40).refine(esIdIntervals), subidaDetectada: z.boolean().optional(), ...Trozo }).strict(),
+  z.object({ actividadId: z.string().max(40).refine(esIdConTraza), subidaDetectada: z.boolean().optional(), ...Trozo }).strict(),
   z.object({ rutaId: z.string().uuid(), ...Trozo }).strict(),
 ]);
 const Buscar = Id.extend({ cursor: z.string().max(64).nullable() });

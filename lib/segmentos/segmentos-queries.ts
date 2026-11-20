@@ -7,7 +7,7 @@ import { trazaDeLaFila, type FilaDeTraza } from "@/lib/actividades/traza-resumid
 import { currentAthleteIdOrNull, getCurrentAthlete } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
-import { leerActividadesParaMedir } from "./al-llegar";
+import { leerActividadesParaMedir, leerSalidasConRecorrido, type SalidaConRecorrido } from "./al-llegar";
 import { deporteDeLaActividad } from "./detectar";
 import { pasosEnLaActividad, subidasPropuestas, type PasoEnLaActividad, type SegmentoDelPaso, type SubidaPropuesta } from "./en-la-actividad";
 import { ordenarLaLista, resumenDePasos, type PasoBreve, type SegmentoEnLaLista } from "./resumen";
@@ -38,7 +38,8 @@ import {
  *     pantalla de crear (su traza resumida, sin la potencia ni el pulso);
  *   · `leerOrigenDeRuta`: lo mismo, de una ruta suya de «Mis rutas»;
  *   · `leerActividadesConRecorrido`: sus últimas salidas de las que se puede
- *     crear un segmento;
+ *     crear un segmento (de intervals.icu y de TrainingPeaks, cada una UNA
+ *     vez);
  *   · `leerSegmentosDeLaSesion`: lo mismo que la siguiente, eligiendo la
  *     traza de la sesión (la de intervals.icu si la tiene; si no, la de su
  *     fichero de TrainingPeaks);
@@ -185,9 +186,10 @@ export interface OrigenDeActividad {
 const CANALES_DE_LA_PANTALLA = ["t_s", "d_m", "mov_s", "alt_m"] as const;
 
 /**
- * El recorrido de una actividad suya (de intervals.icu) para crear un
- * segmento; `datos: null` si no es suya, no tiene traza guardada o no es de
- * bici ni de carrera al aire libre.
+ * El recorrido de una actividad suya para crear un segmento (`actividadId` es
+ * el id de la fuente de su traza: `i…` de intervals.icu o `tp-…` de
+ * TrainingPeaks); `datos: null` si no es suya, no tiene traza guardada o no es
+ * de bici ni de carrera al aire libre.
  */
 export async function leerOrigenDeActividad(actividadId: string): Promise<Lectura<OrigenDeActividad | null>> {
   const athleteId = await currentAthleteIdOrNull();
@@ -262,40 +264,24 @@ export async function leerOrigenDeRuta(rutaId: string): Promise<Lectura<OrigenDe
   };
 }
 
-export interface ActividadConRecorrido {
-  id: string;
-  nombre: string;
-  dia: string;
-  deporte: DeporteDeSegmento;
-  distanciaM: number | null;
-}
+/** Una salida suya de la que se puede crear un segmento; su `id` es el de la fuente de su traza (`i…` o `tp-…`). */
+export type ActividadConRecorrido = SalidaConRecorrido;
 
-/** Cuántas de sus últimas salidas se miran, y cuántas se enseñan. */
+/** Cuántas de sus últimas actividades se miran (de cada fuente), y cuántas salidas se enseñan. */
 const SALIDAS_QUE_SE_MIRAN = 200;
 export const SALIDAS_PARA_ELEGIR = 60;
 
-/** Sus últimas salidas de bici y carrera con recorrido guardado, de la más reciente a la más antigua. */
+/**
+ * Sus últimas salidas de bici y carrera con recorrido guardado, de la más
+ * reciente a la más antigua: las de intervals.icu y las de TrainingPeaks,
+ * cada salida UNA vez (`leerSalidasConRecorrido`).
+ */
 export async function leerActividadesConRecorrido(): Promise<Lectura<ActividadConRecorrido[]>> {
   const athleteId = await currentAthleteIdOrNull();
   if (!athleteId) return { estado: "ok", datos: [] };
   const supabase = await createClient();
-  const a = await supabase
-    .from("intervals_activities")
-    .select("id, name, type, trainer, start_date_local, distance_m")
-    .eq("athlete_id", athleteId)
-    .order("start_date_local", { ascending: false })
-    .limit(SALIDAS_QUE_SE_MIRAN);
-  if (a.error) return fallo("salidas", a.error);
-  const salidas: ActividadConRecorrido[] = [];
-  for (const f of a.data ?? []) {
-    const deporte = deporteDeLaActividad({ tipo: f.type, rodillo: f.trainer });
-    if (deporte) salidas.push({ id: f.id, nombre: f.name ?? "Actividad", dia: String(f.start_date_local).slice(0, 10), deporte, distanciaM: f.distance_m ?? null });
-  }
-  if (salidas.length === 0) return { estado: "ok", datos: [] };
-  const t = await supabase.from("actividad_trazas").select("actividad_id").eq("athlete_id", athleteId).in("actividad_id", salidas.map((s) => s.id));
-  if (t.error) return fallo("salidas: trazas", t.error);
-  const conTraza = new Set((t.data ?? []).map((f) => f.actividad_id as string));
-  return { estado: "ok", datos: salidas.filter((s) => conTraza.has(s.id)).slice(0, SALIDAS_PARA_ELEGIR) };
+  const salidas = await leerSalidasConRecorrido(supabase, { athleteId, seMiran: SALIDAS_QUE_SE_MIRAN, cuantas: SALIDAS_PARA_ELEGIR });
+  return salidas ? { estado: "ok", datos: salidas } : { estado: "error" };
 }
 
 /** Lo de «Mis segmentos» que enseña el detalle de una actividad. */

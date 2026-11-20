@@ -1,11 +1,12 @@
 import Link from "next/link";
 
-import { nombreDeLaSubida } from "@/lib/segmentos/en-la-actividad";
+import { nombreDeLaSubida, subidasALaVista } from "@/lib/segmentos/en-la-actividad";
 import { entero, kmSolos, largoCorto, marcaDelPaso, masQueElMejor, pendienteSola, reloj, ritmoDe } from "@/lib/segmentos/resumen";
 import type { SegmentosDeLaActividad as Datos } from "@/lib/segmentos/segmentos-queries";
 import { IR_AL_DETALLE } from "@/components/layout/transiciones";
 import { cn } from "@/lib/utils";
 
+import { FilasPlegadas } from "./filas-plegadas";
 import { GuardarSubida } from "./guardar-subida";
 import styles from "./segmentos.module.css";
 
@@ -20,7 +21,8 @@ import styles from "./segmentos.module.css";
  *     dudoso o con una parada lleva su marca y no tiene puesto.
  *   · «Subidas»: las cuestas de su perfil que aún no son un segmento, con su
  *     tiempo de ese día y «Guardar» (`GuardarSubida`: un toque). Sin
- *     categorías.
+ *     categorías. Con muchas, se ven las cinco que más suben y las demás van
+ *     plegadas tras «Ver las N» (`subidasALaVista`, `FilasPlegadas`).
  *
  * A 375 px las medidas de cada fila van bajo su primera celda (el patrón de
  * la lista de segmentos); desde 768 son columnas. En carrera, el ritmo; los
@@ -38,6 +40,7 @@ export function SegmentosDeLaActividad({ actividadId, datos }: { actividadId: st
   const corriendo = deporte === "carrera";
   const pasosConVatios = !!pasos?.some((f) => f.paso.potenciaW != null);
   const subidasConVatios = subidas.some((s) => s.potenciaW != null);
+  const aLaVista = subidasALaVista(subidas);
 
   return (
     <div className={styles.deLaActividad} data-testid="segmentos-de-la-actividad">
@@ -120,33 +123,38 @@ export function SegmentosDeLaActividad({ actividadId, datos }: { actividadId: st
                   </th>
                 </tr>
               </thead>
-              <tbody>
-                {subidas.map((s) => (
-                  <tr key={s.desdeM} className={styles.fila}>
-                    <td className={cn(styles.td, styles.celdaNombre)}>
-                      <span className={styles.nombre}>{kmSolos(s.desdeM)}</span>
-                      <span className={cn(styles.medidas, styles.soloEstrecho)}>
-                        {[largoCorto(s.largoM), `${pendienteSola(s.pendientePct)} %`, `${entero(s.subidaM)} m+`].map(sinPartir).join(" · ")}
-                      </span>
-                    </td>
-                    <td className={cn(styles.td, styles.soloAncho)}>{largoCorto(s.largoM)}</td>
-                    <td className={cn(styles.td, styles.soloAncho)}>{pendienteSola(s.pendientePct)}</td>
-                    <td className={cn(styles.td, styles.soloAncho)}>{entero(s.subidaM)}</td>
-                    <td className={styles.td}>{s.duracionS != null ? reloj(s.duracionS) : "—"}</td>
-                    {corriendo && <td className={styles.td}>{ritmoDe(s.velocidadMs)}</td>}
-                    {subidasConVatios && <td className={styles.td}>{entero(s.potenciaW)}</td>}
-                    <td className={cn(styles.td, styles.celdaAccion)}>
-                      <GuardarSubida
-                        actividadId={actividadId}
-                        desdeM={s.desdeM}
-                        hastaM={s.hastaM}
-                        nombreDePartida={nombreDeLaSubida(s)}
-                        etiqueta={`Guardar la subida del km ${kmSolos(s.desdeM)}`}
-                      />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
+              <FilasPlegadas
+                columnas={6 + (corriendo ? 1 : 0) + (subidasConVatios ? 1 : 0)}
+                filas={subidas.map((s, i) => ({
+                  clave: s.desdeM,
+                  aLaVista: aLaVista[i],
+                  fila: (
+                    <tr className={styles.fila}>
+                      <td className={cn(styles.td, styles.celdaNombre)}>
+                        <span className={styles.nombre}>{kmSolos(s.desdeM)}</span>
+                        <span className={cn(styles.medidas, styles.soloEstrecho)}>
+                          {[largoCorto(s.largoM), `${pendienteSola(s.pendientePct)} %`, `${entero(s.subidaM)} m+`].map(sinPartir).join(" · ")}
+                        </span>
+                      </td>
+                      <td className={cn(styles.td, styles.soloAncho)}>{largoCorto(s.largoM)}</td>
+                      <td className={cn(styles.td, styles.soloAncho)}>{pendienteSola(s.pendientePct)}</td>
+                      <td className={cn(styles.td, styles.soloAncho)}>{entero(s.subidaM)}</td>
+                      <td className={styles.td}>{s.duracionS != null ? reloj(s.duracionS) : "—"}</td>
+                      {corriendo && <td className={styles.td}>{ritmoDe(s.velocidadMs)}</td>}
+                      {subidasConVatios && <td className={styles.td}>{entero(s.potenciaW)}</td>}
+                      <td className={cn(styles.td, styles.celdaAccion)}>
+                        <GuardarSubida
+                          actividadId={actividadId}
+                          desdeM={s.desdeM}
+                          hastaM={s.hastaM}
+                          nombreDePartida={nombreDeLaSubida(s)}
+                          etiqueta={`Guardar la subida del km ${kmSolos(s.desdeM)}`}
+                        />
+                      </td>
+                    </tr>
+                  ),
+                }))}
+              />
             </table>
           </div>
         </section>
