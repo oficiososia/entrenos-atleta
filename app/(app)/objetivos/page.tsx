@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Trophy } from "lucide-react";
 import { Page } from "@/components/layout/layouts";
 import { Cielo } from "@/components/layout/cielo";
@@ -15,7 +16,8 @@ import { NuevoObjetivo } from "./nuevo-objetivo";
 import s from "./objetivos.module.css";
 import ajustes from "@/components/cuenta/ajustes.module.css";
 import { VolverAAjustes } from "@/components/layout/volver-a-ajustes";
-import { Pantalla } from "@/components/layout/transiciones";
+import { IR_AL_DETALLE, Pantalla } from "@/components/layout/transiciones";
+import { buttonClassName } from "@/components/ui/button-clases";
 import { EntradaEscalonada } from "@/components/layout/entrada-escalonada";
 
 const MONTHS_LONG = [
@@ -118,6 +120,19 @@ export default async function ObjetivosPage({
                 <NuevoObjetivo dentroDelVacio abiertoAlEntrar={abrirAlta} />
               </section>
             )}
+
+            {/* «Preparar carrera»: el informe del día de la carrera (comer y beber, ritmo,
+                avituallamientos y los días previos). Secundario: el gesto principal de
+                la pantalla sigue siendo «Añadir objetivo». */}
+            {!lecturaFallida ? (
+              <Link
+                href="/preparar-carrera"
+                transitionTypes={IR_AL_DETALLE}
+                className={cn(buttonClassName({ variant: "outline", size: "lg" }), "sm:w-auto sm:justify-self-start")}
+              >
+                Preparar una carrera
+              </Link>
+            ) : null}
 
             <div className={s.columnas}>
               {future.length > 0 && (

@@ -62,6 +62,8 @@ export interface GoalEvent {
   grupo: string | null;
   /** Lugar, enlace… de la carrera (null si no se pudo leer). */
   carrera: InfoDeCarrera | null;
+  /** La carrera del calendario del entrenador (para su ficha del catálogo en «Preparar carrera»). */
+  carrera_id?: string | null;
 }
 
 function coercePriority(p: string): GoalPriority {
@@ -188,6 +190,7 @@ export async function fetchMyGoalEvents(
         updated_at: row.updated_at,
         origen: heredadas.has(row) ? "grupo" : "propia",
         grupo: heredadas.has(row) ? (grupo?.nombre ?? null) : null,
+        carrera_id: row.carrera_id ?? null,
         carrera: c
           ? {
               lugar: c.lugar ?? null,

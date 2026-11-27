@@ -1,0 +1,153 @@
+/*
+ * «PREPARAR CARRERA» en Nexo: la lista de informes, la elección de carrera y
+ * el formulario, sobre el cielo (Amanecer) y en vidrio, como /objetivos. Lo
+ * usan las pantallas de `app/(app)/preparar-carrera/` y sus componentes.
+ */
+
+.pantalla {
+  display: grid;
+  gap: 16px;
+}
+
+.cabecera {
+  padding: 0 4px 4px;
+  color: var(--cielo-tx);
+}
+
+.titulo {
+  font-size: var(--fs-display-xl);
+  font-weight: 900;
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.descripcion {
+  margin-top: 6px;
+  max-width: var(--layout-measure-desc);
+  font-size: var(--fs-4-5);
+  line-height: 1.4;
+}
+
+.columnas {
+  display: grid;
+  gap: 16px;
+  align-items: start;
+}
+
+@media (min-width: 1024px) {
+  .columnas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+  }
+}
+
+.bloque {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.lista {
+  display: grid;
+  padding: 4px 16px;
+}
+
+@media (min-width: 640px) {
+  .lista {
+    padding-inline: 20px;
+  }
+}
+
+.lista > li + li {
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.fila {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 8px;
+  align-items: center;
+  min-width: 0;
+  min-height: var(--touch);
+  padding-block: 12px;
+  color: var(--color-fg);
+}
+
+.filaNombre {
+  grid-column: 1;
+  font-size: var(--fs-5);
+  font-weight: 800;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.meta {
+  grid-column: 1;
+  font-size: var(--fs-4);
+  color: var(--color-fg-muted);
+}
+
+.estado {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+
+.vacio {
+  padding: 16px 20px;
+  font-size: var(--fs-4);
+  color: var(--color-fg-muted);
+}
+
+.filtros {
+  display: flex;
+  gap: 8px;
+  padding-block: 2px;
+}
+
+.tarjeta {
+  display: grid;
+  gap: 16px;
+  padding: 18px;
+}
+
+@media (min-width: 640px) {
+  .tarjeta {
+    padding: 24px;
+  }
+}
+
+.carrera {
+  display: grid;
+  gap: 4px;
+}
+
+.carreraNombre {
+  font-size: var(--fs-display);
+  font-weight: 900;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+/* La página del informe: el papel sobre el fondo. */
+.fondoDelInforme {
+  min-height: 100dvh;
+  background: #eceae4;
+}
+
+@media print {
+  .fondoDelInforme {
+    background: none;
+  }
+}
+
+.pendiente {
+  display: grid;
+  gap: 12px;
+  max-width: 34rem;
+  margin: 0 auto;
+  padding: 48px 20px;
+  color: #121a26;
+}

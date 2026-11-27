@@ -23,4 +23,33 @@ export const MODELO_POR_TAREA = {
    * independiente de 160 respuestas. Lo llama `lib/rutas/interpretar-con-ia.ts`.
    */
   busquedaDondeEntrenar: openai("gpt-6-luna"),
+  /**
+   * La prosa del informe «Preparar carrera» (`lib/preparacion-carrera/prosa.ts`):
+   * un párrafo corto por sección, con marcadores `{{…}}` en vez de cifras y un
+   * validador que rechaza lo que no cumpla (cae al texto por reglas). Es
+   * redacción acotada, no razonamiento: la gama pequeña basta, y Luna es la
+   * que ya se paga aquí. gpt-5-nano es más barato por token ($0,05/$0,40) y
+   * NO se ha medido para esta tarea (sin llamadas en vivo: orden del dueño);
+   * cambiarlo es esta línea y la de `race_report_prose` del cron de D-7 de la
+   * app del entrenador. Una llamada por informe y otra en la D-7.
+   */
+  prosaInformeCarrera: openai("gpt-6-luna"),
 };
+
+/**
+ * PRECIO por millón de tokens de los modelos de arriba, en USD, para apuntar
+ * el coste de cada informe (`informes_carrera.coste_usd`). La tabla completa
+ * del proyecto es la de la app del entrenador (`entrenos-online/lib/ai/pricing.ts`,
+ * entrada `openai/gpt-6-luna`): si cambia allí, cambia aquí.
+ */
+export const PRECIO_POR_MILLON: Record<string, { entrada: number; salida: number; cache: number }> = {
+  "openai/gpt-6-luna": { entrada: 0.1, salida: 0.5, cache: 0.01 },
+};
+
+/** Coste en USD de una llamada; null si el modelo no está en la tabla («no se sabe» no es «costó 0»). */
+export function costeDeLlamada(modelo: string, entrada: number, salida: number, cache = 0): number | null {
+  const p = PRECIO_POR_MILLON[modelo];
+  if (!p) return null;
+  const sinCache = Math.max(0, entrada - cache);
+  return Math.round(((sinCache * p.entrada + cache * p.cache + salida * p.salida) / 1_000_000) * 1e6) / 1e6;
+}
