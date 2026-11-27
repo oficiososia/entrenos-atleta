@@ -52,6 +52,7 @@ describe("qué entra en «mis datos»", () => {
     const tablas = SECCIONES_DE_MIS_DATOS.map((s) => s.tabla);
     for (const t of [
       "workout_assignments",
+      "informes_carrera",
       "intervals_activities",
       "intervals_activity_details",
       "trainingpeaks_activities",

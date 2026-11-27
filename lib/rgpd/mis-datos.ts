@@ -139,6 +139,15 @@ export const SECCIONES_DE_MIS_DATOS: readonly SeccionDeMisDatos[] = [
   { clave: "marcas_precalculadas", tabla: "athlete_picos", que: `Tus mejores marcas (potencia, ritmo y pulso por duración y distancia). ${DERIVADO}`, filtro: "athlete_id", orden: "athlete_id" },
   { clave: "miniaturas_de_actividades", tabla: "activity_sparklines", que: `Pequeños gráficos de cada actividad para la lista. ${DERIVADO}`, filtro: "athlete_id", orden: "activity_id", pagina: 200 },
   { clave: "carreras", tabla: "athlete_goal_events", que: "Tus carreras y objetivos.", filtro: "athlete_id", orden: "id" },
+  // «Preparar carrera» (migración 20261127100000 de entrenos-online): lo que se usó, las cifras y el texto de cada informe.
+  {
+    clave: "informes_de_carrera",
+    tabla: "informes_carrera",
+    que: "Tus informes de «Preparar carrera»: lo que contestaste, las cifras (hidratos por hora, bandas de hidratación y sodio), el tiempo que se usó y el texto de cada versión.",
+    filtro: "athlete_ids",
+    orden: "id",
+    pagina: 100,
+  },
   { clave: "lesiones", tabla: "athlete_injuries", que: "Tus lesiones y su seguimiento (dato de salud).", filtro: null, orden: null, privada: true },
   { clave: "partes_de_lesion", tabla: "injury_reports", que: "Los partes de dolor que mandaste (dato de salud).", filtro: "athlete_id", orden: "id" },
   { clave: "etapas_de_lesion", tabla: "injury_stages", que: "Las etapas de vuelta tras una lesión (dato de salud).", filtro: "athlete_id", orden: "id" },
