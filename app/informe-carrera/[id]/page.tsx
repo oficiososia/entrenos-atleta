@@ -10,16 +10,20 @@ import { buttonClassName } from "@/components/ui/button-clases";
 import { requireAthlete } from "@/lib/auth";
 import { preguntasSugeridas } from "@/lib/preparacion-carrera/chat-contexto";
 import { cargarDatosDelChat, leerConversacion } from "@/lib/preparacion-carrera/chat-queries";
-import { leerMiInforme } from "@/lib/preparacion-carrera/del-atleta";
+import { leerEntradaDelCatalogo } from "@/lib/preparacion-carrera/catalogo-queries";
+import { estadoParaElAtleta, leerMiInforme } from "@/lib/preparacion-carrera/del-atleta";
+import { fmtFecha } from "@/lib/preparacion-carrera/informe";
 import { createClient } from "@/lib/supabase/server";
 
 /**
  * `/informe-carrera/<id>` — EL INFORME del atleta, como página para leer y
  * para imprimir o guardar en PDF (A4). Fuera del marco de la app a propósito:
  * sin barra de pestañas, para que el papel salga limpio. La RLS solo deja ver
- * los suyos; uno ajeno o que no existe, 404. «Preguntar» (el chat de la
- * carrera) solo sale si su tabla existe (`leerConversacion` ≠ null) y el
- * informe tiene ficha del catálogo.
+ * los suyos; uno ajeno o que no existe, 404. La fila solo trae lo que su
+ * entrenador aprobó: sin nada aprobado, solo «Esperando a tu entrenador» (o
+ * «No lo va a preparar» con su motivo, D12) y la carrera. «Preguntar» (el chat de la
+ * carrera) solo sale si su tabla existe (`leerConversacion` ≠ null) y la
+ * fila trae la foto de la carrera (`cargarDatosDelChat`).
  */
 
 export const metadata: Metadata = { title: "Informe de carrera", robots: { index: false, follow: false } };
@@ -40,15 +44,34 @@ export default async function InformeDeCarreraPage({ params }: { params: Promise
     </Link>
   );
 
-  if (!r.ok || !r.datos || r.datos.estado !== "listo" || !r.datos.cifras?.plan) {
-    const estado = r.ok ? r.datos?.estado : null;
+  if (!r.ok || !r.datos) {
     return (
       <main className={s.fondoDelInforme}>
         <div className={s.pendiente}>
-          <h1 className="text-[length:var(--fs-6)] font-extrabold">
-            {!r.ok ? "No hemos podido cargar el informe" : estado === "error" ? "Tu informe no ha salido" : "Tu informe se está preparando"}
-          </h1>
-          <p>{estado === "error" ? "Vuelve a pedirlo desde Preparar carrera." : "Vuelve en un rato: en cuanto esté, aparecerá aquí."}</p>
+          <h1 className="text-[length:var(--fs-6)] font-extrabold">No hemos podido cargar el informe</h1>
+          <div>{volver}</div>
+        </div>
+      </main>
+    );
+  }
+
+  if (r.datos.estado !== "listo" || !r.datos.cifras?.plan) {
+    const informe = r.datos;
+    const ficha = informe.catalogo_id ? await leerEntradaDelCatalogo(cliente, informe.catalogo_id) : null;
+    // Nada que pintar: se lee como «sin entregar» (esperando o rechazado).
+    const e = estadoParaElAtleta({ ...informe, estado: "pendiente" });
+    const carrera = ficha?.ok ? ficha.datos : null;
+    const nombre = carrera?.nombre ?? informe.entradas.carrera?.nombre ?? "Carrera";
+    const linea = [carrera?.distancia_oficial, fmtFecha(carrera?.fecha ?? informe.fecha_carrera), carrera?.ciudad].filter(Boolean).join(" · ");
+    return (
+      <main className={s.fondoDelInforme}>
+        <div className={s.pendiente}>
+          <h1 className="text-[length:var(--fs-6)] font-extrabold">{e.clave === "rechazado" ? "Tu entrenador no lo va a preparar" : "Esperando a tu entrenador"}</h1>
+          {e.clave === "rechazado" && e.motivo ? <p>{e.motivo}</p> : null}
+          <p>
+            <strong>{nombre}</strong>
+            {linea ? <> · {linea}</> : null}
+          </p>
           <div>{volver}</div>
         </div>
       </main>

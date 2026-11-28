@@ -58,6 +58,8 @@ function textoDelFallo(r: Exclude<ResultadoDelTurno, { ok: true }>): string {
       return r.vuelveA
         ? `Has hecho las ${TOPE_DE_PREGUNTAS} preguntas de hoy. Vuelve a las ${horaLocal(r.vuelveA)}.`
         : `Has hecho las ${TOPE_DE_PREGUNTAS} preguntas de hoy.`;
+    case "tope_global":
+      return "El chat está muy solicitado hoy. Prueba mañana.";
     case "sin_activar":
       return "El chat aún no está disponible.";
     case "informe_no_listo":

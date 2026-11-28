@@ -1,17 +1,24 @@
 /**
- * «PREPARAR CARRERA» PARA EL ATLETA DE NEXO, con su sesión:
+ * «PREPARAR CARRERA» PARA EL ATLETA DE NEXO, con su sesión. Nexo PIDE al
+ * entrenador y pinta lo que él aprobó; no genera nada (MOTOR-UNICO §6):
  *   · `carrerasParaPreparar` — las de sus objetivos que su entrenador enlazó al
  *     catálogo (`carreras.catalogo_id`) y las del catálogo común de los
  *     próximos 11 meses;
- *   · `prepararMiInforme` — pide el informe (`informe_carrera_pedir`, su
- *     sesión) y lo genera al momento (`generar.ts`: reglas, prosa con IA si hay
- *     clave, `informe_carrera_guardar` con el secreto `preparar_carrera`);
- *   · `leerMiInforme` — uno suyo (la RLS solo deja los suyos).
- * SIN PESO (`USAR_PESO_DEL_ATLETA = false`) y sin nada de salud: de su ficha
- * solo sale si es mayor de edad el día de la carrera (para la cafeína, R11).
+ *   · `solicitarMiInforme` — se lo pide a su entrenador
+ *     (`informe_carrera_solicitar`): crea o actualiza el expediente SIN tocar
+ *     lo aprobado (D6: si vuelve a pedir, sigue viendo lo entregado);
+ *   · `leerMiInforme` — uno suyo (la RLS solo deja los suyos; la fila solo
+ *     tiene lo aprobado);
+ *   · `estadoParaElAtleta` — lo que enseña la lista, de las columnas del
+ *     ciclo de la propia fila: esperando, listo, actualizado, cambio pedido o
+ *     rechazado con su motivo (D12);
+ *   · `nombresDeLasCarreras` — el nombre de las que aún no tienen nada
+ *     aprobado (su fila no trae la foto de la carrera).
+ * SIN PESO (`USAR_PESO_DEL_ATLETA = false`) y sin nada de salud.
  *
- * Sin la migración 24 aplicada: `sinActivar`, nunca «no hay nada». Lo llaman
- * las pantallas y la acción de `app/(app)/preparar-carrera/`.
+ * Sin la migración aplicada: `sinActivar`, nunca «no hay nada». Lo llaman
+ * las pantallas y la acción de `app/(app)/preparar-carrera/` y
+ * `app/informe-carrera/[id]`.
  */
 import "server-only";
 
@@ -19,12 +26,18 @@ import { esChatSinActivar as esSinActivar } from "@/lib/grupo-chat/contrato";
 import { todayIso } from "@/lib/athlete/agenda";
 import { fetchMyGoalEvents } from "@/lib/athlete/goal-events";
 
-import { leerCatalogo, leerEntornoDeLaCarrera, leerEntradaDelCatalogo, type LecturaDelCatalogo } from "./catalogo-queries";
-import { generarInforme } from "./generar";
-import { pedirMiInforme, type ClienteDeMisInformes, type ResultadoDePedir } from "./mis-informes-queries";
-import { COLUMNAS_INFORME, informeDeFila, TABLAS_PREPARAR, type EntradaDelCatalogo, type InformeDeCarrera, type RespuestasDelFormulario } from "./modelo";
-import { costeDeLaProsa, redactorDeNexo } from "./redactar-con-ia";
-import { secretoDePrepararCarrera } from "./solicitud-publica";
+import { leerCatalogo, type LecturaDelCatalogo } from "./catalogo-queries";
+import type { ClienteDeMisInformes } from "./mis-informes-queries";
+import {
+  COLUMNAS_INFORME,
+  informeDeFila,
+  RPC_PREPARAR,
+  TABLAS_PREPARAR,
+  validarRespuestas,
+  type EntradaDelCatalogo,
+  type InformeDeCarrera,
+  type RespuestasDelFormulario,
+} from "./modelo";
 import { sumarDias } from "./reglas";
 
 export interface ObjetivoParaPreparar {
@@ -90,49 +103,92 @@ export async function leerMiInforme(cliente: ClienteDeMisInformes, informeId: st
   }
 }
 
-/** ¿Mayor de edad el día de la carrera? `null` si no hay fecha de nacimiento (el informe lo condiciona). */
-export function esAdultoEn(birthdate: string | null, fecha: string | null): boolean | null {
-  if (!birthdate || !/^\d{4}-\d{2}-\d{2}/.test(birthdate)) return null;
-  const dia = fecha ?? todayIso();
-  const [y, m, d] = birthdate.slice(0, 10).split("-").map(Number) as [number, number, number];
-  const [Y, M, D] = dia.split("-").map(Number) as [number, number, number];
-  const edad = Y - y - (M < m || (M === m && D < d) ? 1 : 0);
-  return edad >= 18;
+/* ── Pedírselo al entrenador ──────────────────────────────────────────── */
+
+export type ResultadoDeSolicitar =
+  | { ok: true; informeId: string | null }
+  | { ok: false; motivo: "sin_activar" | "respuestas" | "demasiadas" | "no_es_tuya" | "error" };
+
+/** Se lo pide a su entrenador (`informe_carrera_solicitar`, MOTOR-UNICO §4.6): deja el expediente «solicitado»; no genera ni toca lo entregado. */
+export async function solicitarMiInforme(
+  cliente: ClienteDeMisInformes,
+  pedido: { athleteId: string; catalogoId: string | null; carreraId: string | null; respuestas: RespuestasDelFormulario },
+): Promise<ResultadoDeSolicitar> {
+  const respuestas = validarRespuestas(pedido.respuestas);
+  if (!respuestas) return { ok: false, motivo: "respuestas" };
+  if (!pedido.catalogoId && !pedido.carreraId) return { ok: false, motivo: "error" };
+  try {
+    const { data, error } = await cliente.rpc(RPC_PREPARAR.solicitarDelAtleta, {
+      p_athlete_id: pedido.athleteId,
+      p_catalogo_id: pedido.catalogoId,
+      p_carrera_id: pedido.carreraId,
+      p_respuestas: respuestas,
+    });
+    if (error) {
+      if (esSinActivar(error)) return { ok: false, motivo: "sin_activar" };
+      if (error.code === "54000") return { ok: false, motivo: "demasiadas" };
+      if (error.code === "42501") return { ok: false, motivo: "no_es_tuya" };
+      console.error("[preparacion.solicitar]", error.code, error.message);
+      return { ok: false, motivo: "error" };
+    }
+    return { ok: true, informeId: typeof data === "string" ? data : null };
+  } catch (e) {
+    console.error("[preparacion.solicitar]", e instanceof Error ? e.name : "error");
+    return { ok: false, motivo: "error" };
+  }
 }
 
-export type ResultadoDePreparar =
-  | { ok: true; informeId: string; generado: boolean }
-  | { ok: false; motivo: Exclude<ResultadoDePedir, { ok: true }>["motivo"] | "sin_carrera" };
+/* ── Lo que enseña la lista ───────────────────────────────────────────── */
 
-/** Pide el informe y lo genera (si el servidor tiene el secreto; si no, queda pendiente). */
-export async function prepararMiInforme(
-  cliente: ClienteDeMisInformes,
-  atleta: { id: string; birthdate: string | null },
-  pedido: { catalogoId: string | null; carreraId: string | null; respuestas: RespuestasDelFormulario },
-): Promise<ResultadoDePreparar> {
-  const pedidoHecho = await pedirMiInforme(cliente, { athleteId: atleta.id, ...pedido });
-  if (!pedidoHecho.ok) return pedidoHecho;
-  const informeId = pedidoHecho.informeId;
-  const fila = await leerMiInforme(cliente, informeId);
-  if (!fila.ok || !fila.datos) return { ok: false, motivo: "error" };
-  const informe = fila.datos;
-  const secreto = secretoDePrepararCarrera();
-  if (!secreto || !informe.catalogo_id) return { ok: true, informeId, generado: false };
-  const [carrera, entorno] = await Promise.all([leerEntradaDelCatalogo(cliente, informe.catalogo_id), leerEntornoDeLaCarrera(cliente, informe.catalogo_id)]);
-  const r = await generarInforme(
-    {
-      informeId,
-      version: informe.version,
-      carrera: carrera.ok ? carrera.datos : null,
-      respuestas: informe.entradas.respuestas,
-      adulto: esAdultoEn(atleta.birthdate, informe.fecha_carrera),
-      hoy: todayIso(),
-      prevision: null,
-      regeneracion: false,
-      // El entorno de OSM se lee al generar (y la D-7 lo vuelve a leer): `generar.ts`.
-      entorno: entorno.ok ? entorno.datos : null,
-    },
-    { cliente, secreto, redactor: redactorDeNexo(), coste: costeDeLaProsa },
-  );
-  return { ok: true, informeId, generado: r.ok };
+export type EstadoParaElAtleta =
+  | { clave: "esperando" }
+  | { clave: "rechazado"; motivo: string | null }
+  | { clave: "listo" | "actualizado" | "cambio_pedido"; motivo: string | null };
+
+/** Lo que mira `estadoParaElAtleta` de la fila (todo en `COLUMNAS_INFORME`). */
+export type CicloDelInforme = Pick<InformeDeCarrera, "estado" | "entregas_n" | "solicitado_at" | "rechazado_at" | "rechazo_motivo" | "entregado_at" | "generado_at">;
+
+const ms = (iso: string | null | undefined): number | null => {
+  if (!iso) return null;
+  const t = Date.parse(iso);
+  return Number.isFinite(t) ? t : null;
+};
+
+/**
+ * Lo que ve el atleta de un expediente (MOTOR-UNICO §6). Puro.
+ *   · Sin nada entregado (`pendiente`): «esperando», o «rechazado» si el
+ *     entrenador rechazó la última petición (D12). `error` no se enseña: es
+ *     cosa del entrenador.
+ *   · `listo`: «cambio_pedido» si hay una petición posterior a lo entregado y
+ *     sin rechazar (D6); si no, «actualizado» (`entregas_n > 1`: se le han
+ *     entregado versiones distintas; `version` cuenta también los borradores)
+ *     o «listo». Un cambio rechazado deja lo entregado y trae su motivo.
+ */
+export function estadoParaElAtleta(i: CicloDelInforme): EstadoParaElAtleta {
+  const pedida = ms(i.solicitado_at);
+  const rechazada = ms(i.rechazado_at);
+  const rechazoVigente = rechazada !== null && (pedida === null || rechazada >= pedida);
+  const motivo = rechazoVigente ? i.rechazo_motivo : null;
+  if (i.estado !== "listo") return rechazoVigente ? { clave: "rechazado", motivo } : { clave: "esperando" };
+  const entregada = ms(i.entregado_at) ?? ms(i.generado_at);
+  if (pedida !== null && entregada !== null && pedida > entregada && !rechazoVigente) return { clave: "cambio_pedido", motivo: null };
+  return { clave: i.entregas_n > 1 ? "actualizado" : "listo", motivo };
+}
+
+/** El nombre de cada ficha del catálogo (lo que aún no tiene nada aprobado no trae la foto de la carrera). */
+export async function nombresDeLasCarreras(cliente: ClienteDeMisInformes, catalogoIds: readonly string[]): Promise<Map<string, string>> {
+  const fuera = new Map<string, string>();
+  const ids = [...new Set(catalogoIds)];
+  if (ids.length === 0) return fuera;
+  try {
+    const { data, error } = await cliente.from(TABLAS_PREPARAR.catalogo).select("id, nombre").in("id", ids);
+    if (error) {
+      if (!esSinActivar(error)) console.error("[preparacion.nombres]", error.code, error.message);
+      return fuera;
+    }
+    for (const f of (data ?? []) as Array<{ id: string; nombre: string | null }>) if (f.nombre) fuera.set(f.id, f.nombre);
+  } catch (e) {
+    console.error("[preparacion.nombres]", e instanceof Error ? e.name : "error");
+  }
+  return fuera;
 }

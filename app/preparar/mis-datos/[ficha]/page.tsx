@@ -22,7 +22,7 @@ import { bajaComercialAccion, borrarTodoAccion, otroEnlaceAccion, quitarD7Accion
 export const metadata: Metadata = { title: "Tus datos", robots: { index: false, follow: false } };
 
 const HECHO: Record<string, string> = {
-  confirmado: "Correo confirmado. Tu informe está listo.",
+  confirmado: "Correo confirmado. Tu entrenador lo está preparando.",
   sin_d7: "Hecho: no te mandaremos la actualización de D-7.",
   baja: "Hecho: ya no recibirás correos comerciales.",
   sin_correo: "Ahora mismo no podemos enviarte correos: este enlace sigue valiendo, guárdalo.",
@@ -76,7 +76,7 @@ export default async function MisDatosPage({ params, searchParams }: { params: P
               Abrir mi informe
             </Link>
           ) : (
-            <p className="text-[length:var(--fs-4-5)] text-[color:var(--color-fg)]">Tu informe se está preparando: vuelve a este enlace en un rato.</p>
+            <p className="text-[length:var(--fs-4-5)] text-[color:var(--color-fg)]">Tu entrenador lo está preparando: vuelve a este enlace más adelante.</p>
           )}
 
           <section aria-labelledby="md-tenemos" className="grid gap-2">

@@ -17,8 +17,8 @@
  * `components/preparacion-carrera/chat-de-la-carrera.tsx`.
  */
 
-import { ATRIBUCION_OSM, URL_ATRIBUCION_OSM, type LugarDelEntorno, type TipoDelEntorno } from "./entorno-del-informe";
-import type { CifrasDelInforme, EntradaDelCatalogo } from "./modelo";
+import { ATRIBUCION_OSM, URL_ATRIBUCION_OSM, type TipoDelEntorno } from "./entorno-del-informe";
+import type { DatosDelChat } from "./motor/pintar-chat";
 
 /* ── Los nombres en la base ──────────────────────────────────────────────── */
 
@@ -57,13 +57,12 @@ export const NOMBRES_DE_LUGAR: Record<TipoDelEntorno, { uno: string; varios: str
 };
 
 /** TODO lo que el chat puede contar de una carrera: lo único que leen las herramientas. */
-export interface DatosDelChat {
-  /** Con su `logistica` (null si no hay o la columna aún no existe). */
-  carrera: EntradaDelCatalogo;
-  entorno: LugarDelEntorno[];
-  /** Las del informe del atleta (`informes_carrera.cifras`). */
-  cifras: CifrasDelInforme | null;
-}
+/**
+ * Lo que el chat sabe de UNA carrera: su único sitio es el pintado del chat
+ * (`motor/pintar-chat.ts`, espejo del motor de entrenos-online), que lo arma
+ * de la fila APROBADA y quita lo que el entrenador ocultó.
+ */
+export type { DatosDelChat };
 
 const numero = (v: unknown): number | null => {
   const n = typeof v === "string" && v.trim() !== "" ? Number(v) : v;
@@ -159,7 +158,8 @@ export interface TurnoDelHistorial {
 export type ResultadoDePreguntar =
   | { resultado: "ok"; preguntaId: string; restantes: number; historial: TurnoDelHistorial[] }
   | { resultado: "tope"; vuelveA: string | null }
-  | { resultado: "no_es_tuyo" | "informe_no_listo" | "texto_no_valido" };
+  // El tope GLOBAL de preguntas o de gasto de IA de las últimas 24 h (migración 20261128190000).
+  | { resultado: "tope_global" | "no_es_tuyo" | "informe_no_listo" | "texto_no_valido" };
 
 /** Lo que devuelve `chat_carrera_preguntar`, leído; `null` si no tiene forma. */
 export function resultadoDePreguntar(v: unknown): ResultadoDePreguntar | null {
@@ -176,6 +176,7 @@ export function resultadoDePreguntar(v: unknown): ResultadoDePreguntar | null {
     }
     case "tope":
       return { resultado: "tope", vuelveA: typeof o.vuelve_a === "string" ? o.vuelve_a : null };
+    case "tope_global":
     case "no_es_tuyo":
     case "informe_no_listo":
     case "texto_no_valido":
@@ -199,7 +200,7 @@ export interface RespuestaDelChat {
 export type ResultadoDelTurno =
   | { ok: true; respuesta: RespuestaDelChat }
   | { ok: false; motivo: "tope"; vuelveA: string | null }
-  | { ok: false; motivo: "no_es_tuyo" | "informe_no_listo" | "texto_no_valido" | "sin_activar" | "error" };
+  | { ok: false; motivo: "tope_global" | "no_es_tuyo" | "informe_no_listo" | "texto_no_valido" | "sin_activar" | "error" };
 
 /* ── La petición a la ruta (`POST /api/chat-carrera`) ────────────────────── */
 
@@ -218,6 +219,7 @@ export function estadoHttpDelTurno(r: ResultadoDelTurno): number {
   if (r.ok) return 200;
   switch (r.motivo) {
     case "tope":
+    case "tope_global":
       return 429;
     case "no_es_tuyo":
       return 404;

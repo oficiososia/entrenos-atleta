@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest";
 import { datosDeMuestra } from "./chat-de-muestra";
 import { cercaDe, datoDeLaPrueba, logisticaDeLaCarrera } from "./chat-herramientas";
 import { NO_LO_TENGO } from "./chat-modelo";
-import { numerosDe, respuestaQueSale, validarRespuestaDelChat } from "./chat-validador";
+import { respuestaQueSale, validarRespuestaDelChat } from "./chat-validador";
+import { numerosDe } from "./motor/numeros";
 
 const D = datosDeMuestra();
 const CTX = { hayCarga: true, hayPrevision: false };
@@ -112,5 +113,25 @@ describe("cifras en letras", () => {
   it("una palabra que sale tal cual de los datos (un nombre) no tumba la respuesta", () => {
     const conNombre = { hay: true, lugares: [{ nombre: "Hotel Mil Palmeras", distancia: "450 m" }] };
     expect(validarRespuestaDelChat("El Hotel Mil Palmeras está a 450 m.", [conNombre], CTX)).toEqual({ ok: true });
+  });
+});
+
+// Batería de ataques del 28-nov: el nombre de la carrera va en cada resultado de
+// `dato_de_la_prueba` («carrera»). Sus cifras no autorizan nada.
+describe("ataques: el nombre de la carrera no es fuente de cifras", () => {
+  it("«Ironman 500 Valencia» no deja decir «500 ml»", () => {
+    const d = { ...D, carrera: { ...D.carrera, nombre: "Ironman 500 Valencia 1000" } } as typeof D;
+    const fecha = datoDeLaPrueba(d, "fecha").paraElModelo;
+    expect(validarRespuestaDelChat("Toma 500 ml de agua cada 1000 m.", [fecha], CTX)).toMatchObject({ ok: false, motivo: "cifra_sin_fuente" });
+  });
+
+  it("y los datos de la propia herramienta siguen valiendo", () => {
+    const fecha = datoDeLaPrueba(D, "fecha").paraElModelo as Record<string, unknown>;
+    const n = [...numerosDe(String(fecha.fecha))][0]!;
+    expect(validarRespuestaDelChat(`Es el día ${n}.`, [fecha], CTX)).toEqual({ ok: true });
+  });
+
+  it("dígitos de ancho completo inventados, fuera", () => {
+    expect(validarRespuestaDelChat("La consigna cierra a las 07:45; bebe ５００ ml.", [consigna], CTX)).toMatchObject({ ok: false, motivo: "cifra_sin_fuente" });
   });
 });

@@ -10,14 +10,11 @@ import { todayIso } from "@/lib/athlete/agenda";
 import { comprobadorDelEntorno } from "@/lib/preparacion-carrera/anti-bots";
 import { leerEntradaPorClave } from "@/lib/preparacion-carrera/catalogo-queries";
 import { correoDeEntrega, enviadorDelEntorno } from "@/lib/preparacion-carrera/correo";
-import { fmtFecha } from "@/lib/preparacion-carrera/informe";
-import { momentoDeRegenerar } from "@/lib/preparacion-carrera/modelo";
 import {
   bajaComercialDesdeElEnlace,
   borrarTodo,
   exigirPaginaPublica,
   FICHA,
-  generarInformeDeLaPeticion,
   nuevaFichaDelEnlace,
   quitarLaD7,
   registrarEnvio,
@@ -58,25 +55,21 @@ export async function pedirInformePublico(_prev: EstadoDelFormularioPublico, f: 
   redirect(salida.ir);
 }
 
-/** El botón de la página de confirmación (un solo uso). `solo`: «Confirmar solo el informe». */
+/**
+ * El botón de la página de confirmación (un solo uso). `solo`: «Confirmar solo
+ * el informe». Confirmar deja la petición «solicitada» en la bandeja del
+ * entrenador: Nexo no genera nada ni manda el correo de entrega, que sale
+ * cuando él lo entrega (MOTOR-UNICO §3.2 y §6).
+ * TODO(integración, fase 4): el correo de entrega (con el enlace personal) lo
+ * manda `informe_entregar` por el canal `correo`; hasta entonces la persona
+ * se queda con la página de sus datos a la que se la lleva aquí.
+ */
 export async function confirmarPeticion(ficha: string, solo: boolean): Promise<void> {
   const c = await exigirPaginaPublica();
   if (!FICHA.test(ficha)) redirect("/preparar/confirmar/no-vale");
   const cliente = await createClient();
   const r = await confirmarInformePublico(cliente, c.secreto, ficha, solo ? TEXTO_CONFIRMAR_SOLO_EL_INFORME : null);
   if (r.resultado !== "ok") redirect(`/preparar/confirmar/${r.resultado === "caducada" ? "caducada" : "no-vale"}`);
-
-  // B-01: el informe y la IA, solo ahora.
-  await generarInformeDeLaPeticion(cliente, c.secreto, r.fichaDerechos, todayIso());
-  const t = await verLoQueTenemos(cliente, c.secreto, r.fichaDerechos);
-  if (t?.carrera) {
-    const base = await direccionPublica();
-    const d = datosDelCorreo(c, base, t.email, t.carrera.nombre, t.carrera.clave, r.fichaDerechos);
-    const d7 = t.actualizarD7 && t.fechaCarrera ? momentoDeRegenerar(t.fechaCarrera) : null;
-    const correo = correoDeEntrega(d, `${base}/preparar/informe/${r.fichaDerechos}`, d7 ? fmtFecha(d7.slice(0, 10)) : null, d.enlacePersonalUrl);
-    const envio = await enviadorDelEntorno().enviar(correo);
-    if (envio.enviado) await registrarEnvio(cliente, c.secreto, "entrega", r.peticionId);
-  }
   redirect(`/preparar/mis-datos/${r.fichaDerechos}?hecho=confirmado`);
 }
 

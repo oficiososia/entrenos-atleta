@@ -3,8 +3,10 @@ import { describe, expect, it, vi } from "vitest";
 import { claudeDeMentira, herramientaDeMentira, textoDeMentira } from "@/lib/ai/claude-de-mentira";
 
 import { datosDeMuestra } from "./chat-de-muestra";
+import { estadoHttpDelTurno } from "./chat-modelo";
 import { cargarDatosDelChat, leerConversacion } from "./chat-queries";
 import { atenderPregunta } from "./chat-turno";
+import { fotoDeLaCarrera } from "./modelo";
 
 /**
  * Una pregunta de principio a fin contra una base FALSA (las mismas llamadas
@@ -18,7 +20,6 @@ const INFORME = "11111111-1111-1111-1111-111111111111";
 interface Opciones {
   informe?: Record<string, unknown> | null;
   preguntar?: { data: unknown; error: { code: string; message: string } | null };
-  sinEntorno?: boolean;
 }
 
 function baseFalsa(o: Opciones = {}) {
@@ -26,21 +27,19 @@ function baseFalsa(o: Opciones = {}) {
   const rpcs: Array<{ fn: string; args: Record<string, unknown> }> = [];
   const informe =
     o.informe === undefined
-      ? { id: INFORME, athlete_id: "a1", catalogo_id: D.carrera.id, estado: "listo", version: 1, entradas: { respuestas: {} }, cifras: D.cifras }
+      ? {
+          id: INFORME,
+          athlete_id: "a1",
+          catalogo_id: D.carrera.id,
+          estado: "listo",
+          version: 1,
+          // La fila entregada lleva la foto de la carrera y el entorno guardado al generar: el chat no lee nada más.
+          entradas: { respuestas: {}, carrera: fotoDeLaCarrera(D.carrera), entorno: { fecha: null, referencia: "salida", lugares: D.entorno } },
+          cifras: D.cifras,
+        }
       : o.informe;
   const filas: Record<string, (columnas: string) => { data: unknown; error: unknown }> = {
     informes_carrera: () => ({ data: informe, error: null }),
-    carreras_catalogo: () => ({ data: { ...D.carrera }, error: null }),
-    carreras_entorno: () =>
-      o.sinEntorno
-        ? { data: null, error: { code: "42P01", message: 'relation "carreras_entorno" does not exist' } }
-        : {
-            data: D.entorno.map((l) => {
-              const [osm_tipo, osm_id] = (l.osm ?? "node/1").split("/");
-              return { tipo: l.tipo, osm_tipo, osm_id: Number(osm_id), nombre: l.nombre, lat: l.lat, lon: l.lon, distancia_m: l.distancia_m, subtipo: null, referencia: l.referencia, datos: l.datos };
-            }),
-            error: null,
-          },
     chat_carrera_mensajes: () => ({
       data: [
         { id: "m2", rol: "asistente", texto: "Cierra a las 07:45.", citas: [], herramientas: [], created_at: "2027-01-10T10:00:01Z" },
@@ -85,7 +84,7 @@ const claudeQueContesta = () =>
   ]);
 
 describe("cargarDatosDelChat", () => {
-  it("el informe, la ficha con su logística y el entorno", async () => {
+  it("la fila entregada: la foto con su logística y el entorno guardado", async () => {
     const { cliente } = baseFalsa();
     const r = await cargarDatosDelChat(cliente, INFORME);
     expect(r.ok).toBe(true);
@@ -93,12 +92,6 @@ describe("cargarDatosDelChat", () => {
     expect(r.datos.carrera.logistica?.consigna?.cierre).toBe("07:45");
     expect(r.datos.entorno).toHaveLength(D.entorno.length);
     expect(r.datos.entorno[0]!.referencia).toBe("salida");
-  });
-
-  it("sin la tabla del entorno (la 26 sin aplicar), el chat sigue sin sitios", async () => {
-    const { cliente } = baseFalsa({ sinEntorno: true });
-    const r = await cargarDatosDelChat(cliente, INFORME);
-    expect(r.ok && r.datos.entorno).toEqual([]);
   });
 
   it("uno que no es suyo (la RLS no lo da) o sin hacer", async () => {
@@ -133,6 +126,16 @@ describe("atenderPregunta", () => {
     const { cliente: claude, peticiones } = claudeQueContesta();
     const { cliente, rpcs } = baseFalsa({ preguntar: { data: { resultado: "tope", vuelve_a: "2027-01-11T09:00:00Z" }, error: null } });
     expect(await atenderPregunta({ cliente, userId: "u1", informeId: INFORME, texto: "¿?", claude, secreto: "x" })).toEqual({ ok: false, motivo: "tope", vuelveA: "2027-01-11T09:00:00Z" });
+    expect(peticiones).toHaveLength(0);
+    expect(rpcs.map((x) => x.fn)).toEqual(["chat_carrera_preguntar"]);
+  });
+
+  it("el tope GLOBAL (o de gasto) de la base: no llama al modelo y lo dice (429)", async () => {
+    const { cliente: claude, peticiones } = claudeQueContesta();
+    const { cliente, rpcs } = baseFalsa({ preguntar: { data: { resultado: "tope_global" }, error: null } });
+    const r = await atenderPregunta({ cliente, userId: "u1", informeId: INFORME, texto: "¿?", claude, secreto: "x" });
+    expect(r).toEqual({ ok: false, motivo: "tope_global" });
+    expect(estadoHttpDelTurno(r)).toBe(429);
     expect(peticiones).toHaveLength(0);
     expect(rpcs.map((x) => x.fn)).toEqual(["chat_carrera_preguntar"]);
   });

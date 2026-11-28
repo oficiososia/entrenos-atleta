@@ -36,6 +36,7 @@ describe("resultadoDePreguntar", () => {
     });
     expect(resultadoDePreguntar({ resultado: "tope", vuelve_a: "2027-01-01T10:00:00Z" })).toEqual({ resultado: "tope", vuelveA: "2027-01-01T10:00:00Z" });
     expect(resultadoDePreguntar({ resultado: "no_es_tuyo" })).toEqual({ resultado: "no_es_tuyo" });
+    expect(resultadoDePreguntar({ resultado: "tope_global" })).toEqual({ resultado: "tope_global" });
     expect(resultadoDePreguntar({ resultado: "ok" })).toBeNull();
     expect(resultadoDePreguntar(null)).toBeNull();
   });

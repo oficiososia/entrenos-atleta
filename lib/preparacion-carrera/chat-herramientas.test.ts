@@ -6,7 +6,7 @@ import { META_DE_MUESTRA, SALIDA_DE_MUESTRA, datosDeMuestra } from "./chat-de-mu
 import { CAMPOS_DE_LA_PRUEBA, cercaDe, cifraDelInforme, datoDeLaPrueba, ejecutar, ESQUEMAS_DE_ENTRADA, fuenteDe, LARGO_MAXIMO_DESDE, loQueLeeElModelo, logisticaDeLaCarrera } from "./chat-herramientas";
 import type { DatosDelChat } from "./chat-modelo";
 import { ATRIBUCION_OSM, fmtDistancia } from "./entorno-del-informe";
-import { textoAplanado } from "./chat-validador";
+import { textoAplanado } from "./motor/numeros";
 
 const D = datosDeMuestra();
 
@@ -224,5 +224,24 @@ describe("los esquemas de entrada (lista blanca)", () => {
     expect(ESQUEMAS_DE_ENTRADA.cifra_del_informe.safeParse({ clave: "cafeina" }).success).toBe(false);
     expect(ESQUEMAS_DE_ENTRADA.logistica.safeParse({ clave: "consigna" }).success).toBe(true);
     expect(ejecutar(D, "logistica", { clave: "cajones" }).paraElModelo).toMatchObject({ cierran_a_las: "08:15" });
+  });
+});
+
+// Batería de ataques del 28-nov: una cita del chat solo enlaza a https (el
+// `fuentes` del catálogo no tenía CHECK y la respuesta en vivo no filtraba).
+describe("ataques: las citas solo enlazan a https", () => {
+  it.each(["javascript:alert(1)", "http://phishing.example/oficial", "data:text/html,hola", "//evil.example", "https://"])(
+    "«%s» no sale como enlace",
+    (malo) => {
+      const d = { ...D, carrera: { ...D.carrera, fuentes: { fecha: malo, cortes: malo }, web_oficial: malo, guia_atleta_url: null } } as typeof D;
+      for (const r of [datoDeLaPrueba(d, "fecha"), datoDeLaPrueba(d, "cortes")]) {
+        for (const c of r.citas) expect(c.url).toBeNull();
+      }
+    },
+  );
+
+  it("una https buena sigue saliendo", () => {
+    const d = { ...D, carrera: { ...D.carrera, fuentes: { fecha: "https://organizacion.example/fecha" } } } as typeof D;
+    expect(datoDeLaPrueba(d, "fecha").citas[0]).toMatchObject({ url: "https://organizacion.example/fecha", texto: "organizacion.example" });
   });
 });

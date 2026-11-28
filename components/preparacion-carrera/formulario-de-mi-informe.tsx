@@ -15,7 +15,8 @@ export type EstadoDeMiInforme = { error: string } | null;
  * descargo corto (TEXTOS §4.1) y el enlace al punto de la política
  * (TEXTOS §7). Sin casilla comercial. Valida en el cliente con la MISMA
  * lectura que el servidor (`respuestasDelFormulario`) para no perder lo
- * escrito; la acción vuelve a validarlo y, si va bien, lleva al informe.
+ * escrito; la acción vuelve a validarlo y, si va bien, se lo pide a su
+ * entrenador y vuelve a la lista.
  */
 export function FormularioDeMiInforme({
   accion,
@@ -57,7 +58,7 @@ export function FormularioDeMiInforme({
         </p>
       ) : null}
       <Button type="submit" variant="oro" size="grande" disabled={enviando}>
-        {enviando ? "Preparando tu informe…" : "Preparar mi informe"}
+        {enviando ? "Enviando…" : "Pedírselo a mi entrenador"}
       </Button>
     </form>
   );

@@ -102,7 +102,7 @@ export function FormularioPublico({
           <dd>Porque nos pides el informe (art. 6.1.b del RGPD). Los correos comerciales, solo con tu consentimiento (art. 6.1.a del RGPD y art. 21 de la LSSI), que puedes retirar cuando quieras.</dd>
           <dt className="font-bold">Quién más los trata</dt>
           <dd>
-            Nadie los recibe para sus propios fines. Los tratan por encargo del entrenador quienes mantienen la plataforma y sus proveedores (alojamiento, base de datos, correo y la inteligencia artificial de OpenAI), algunos en EE. UU. con las garantías del RGPD. <strong>La IA no recibe tu nombre ni tu correo.</strong>
+            Nadie los recibe para sus propios fines. Los tratan por encargo del entrenador quienes mantienen la plataforma y sus proveedores (alojamiento, base de datos, correo y la inteligencia artificial de Anthropic), algunos en EE. UU. con las garantías del RGPD. <strong>La IA no recibe tu nombre ni tu correo.</strong>
           </dd>
           <dt className="font-bold">Perfil</dt>
           <dd>Las cifras se adaptan a tu objetivo y a tu nivel. No se toma ninguna decisión automática que te afecte.</dd>

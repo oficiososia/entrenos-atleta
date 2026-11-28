@@ -12,10 +12,9 @@ import { Icon } from "@/components/ui/icon";
 import { LecturaFallida } from "@/components/ui/lectura-fallida";
 import { todayIso } from "@/lib/athlete/agenda";
 import { requireAthlete } from "@/lib/auth";
-import { carrerasParaPreparar } from "@/lib/preparacion-carrera/del-atleta";
+import { carrerasParaPreparar, estadoParaElAtleta, nombresDeLasCarreras, type EstadoParaElAtleta } from "@/lib/preparacion-carrera/del-atleta";
 import { fmtFecha } from "@/lib/preparacion-carrera/informe";
 import { leerMisInformes } from "@/lib/preparacion-carrera/mis-informes-queries";
-import type { InformeDeCarrera } from "@/lib/preparacion-carrera/modelo";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
 
@@ -23,15 +22,24 @@ import { cn } from "@/lib/utils";
  * `/preparar-carrera` — «PREPARAR CARRERA» en Nexo: sus informes (del más
  * próximo al más lejano) y la carrera para uno nuevo, de sus objetivos que su
  * entrenador enlazó al catálogo o del catálogo común. Se llega desde
- * /objetivos. Sin la migración aplicada, lo dice (nunca «no hay nada»).
+ * /objetivos. Nexo PIDE: el estado de cada uno sale de `estadoParaElAtleta`
+ * con las columnas del ciclo de su propia fila (esperando, listo, actualizado
+ * = más de una entrega, cambio pedido o rechazado con su motivo; MOTOR-UNICO §6). Sin la migración aplicada, lo dice (nunca «no hay nada»).
  */
 
 export const metadata: Metadata = { title: "Preparar carrera" };
 
-function EstadoDelInforme({ i }: { i: InformeDeCarrera }) {
-  if (i.estado === "listo") return <Badge tone={i.clima_origen === "prevision" ? "success" : "default"}>{i.clima_origen === "prevision" ? "Con la previsión" : "Listo"}</Badge>;
-  if (i.estado === "error") return <Badge tone="danger">No salió</Badge>;
-  return <Badge tone="warning">Preparando</Badge>;
+const INSIGNIA: Record<EstadoParaElAtleta["clave"], { texto: string; tono: "success" | "warning" | "info" | "neutral" }> = {
+  esperando: { texto: "Esperando a tu entrenador", tono: "warning" },
+  listo: { texto: "Listo", tono: "success" },
+  actualizado: { texto: "Actualizado", tono: "success" },
+  cambio_pedido: { texto: "Listo · cambio pedido", tono: "info" },
+  rechazado: { texto: "No lo va a preparar", tono: "neutral" },
+};
+
+function EstadoDelInforme({ e }: { e: EstadoParaElAtleta }) {
+  const { texto, tono } = INSIGNIA[e.clave];
+  return <Badge tone={tono}>{texto}</Badge>;
 }
 
 export default async function PrepararCarreraPage() {
@@ -41,6 +49,9 @@ export default async function PrepararCarreraPage() {
   const [informes, carreras] = await Promise.all([leerMisInformes(supabase, [atleta.id]), carrerasParaPreparar(supabase, atleta.id, hoy)]);
   const sinActivar = (!informes.ok && informes.sinActivar) || (!carreras.ok && carreras.sinActivar);
   const vivos = informes.ok ? informes.datos.filter((i) => !i.fecha_carrera || i.fecha_carrera >= hoy) : [];
+  // Lo que aún no tiene nada aprobado no trae la foto de la carrera: su nombre, del catálogo.
+  const sinNombre = vivos.filter((i) => !i.entradas.carrera?.nombre && i.catalogo_id).map((i) => i.catalogo_id!);
+  const nombres = await nombresDeLasCarreras(supabase, sinNombre);
   const catalogo: CarreraDelCatalogo[] = carreras.ok
     ? carreras.datos.catalogo.map((c) => ({
         id: c.id,
@@ -69,7 +80,7 @@ export default async function PrepararCarreraPage() {
                 Objetivos
               </Link>
               <h1 className={s.titulo}>Preparar carrera</h1>
-              <p className={s.descripcion}>Tu informe para el día: comer y beber, ritmo, avituallamientos y los días previos. Se rehace solo con la previsión del tiempo una semana antes.</p>
+              <p className={s.descripcion}>Tu informe para el día, preparado por tu entrenador: comer y beber, ritmo, avituallamientos y los días previos.</p>
             </header>
 
             {sinActivar ? (
@@ -85,17 +96,22 @@ export default async function PrepararCarreraPage() {
                         Tus informes
                       </h2>
                       <ul className={cn("vidrio", s.lista)}>
-                        {vivos.map((i) => (
-                          <li key={i.id}>
-                            <Link href={`/informe-carrera/${i.id}`} transitionTypes={IR_AL_DETALLE} className={cn(s.fila, "pulsable")}>
-                              <span className={s.filaNombre}>{i.entradas.carrera?.nombre ?? "Carrera"}</span>
-                              <span className={s.meta}>{fmtFecha(i.fecha_carrera, true, false)}</span>
-                              <span className={s.estado}>
-                                <EstadoDelInforme i={i} />
-                              </span>
-                            </Link>
-                          </li>
-                        ))}
+                        {vivos.map((i) => {
+                          const e = estadoParaElAtleta(i);
+                          const motivo = "motivo" in e ? e.motivo : null;
+                          return (
+                            <li key={i.id}>
+                              <Link href={`/informe-carrera/${i.id}`} transitionTypes={IR_AL_DETALLE} className={cn(s.fila, "pulsable")}>
+                                <span className={s.filaNombre}>{i.entradas.carrera?.nombre ?? (i.catalogo_id ? nombres.get(i.catalogo_id) : null) ?? "Carrera"}</span>
+                                <span className={s.meta}>{fmtFecha(i.fecha_carrera, true, false)}</span>
+                                {motivo ? <span className={s.meta}>{motivo}</span> : null}
+                                <span className={s.estado}>
+                                  <EstadoDelInforme e={e} />
+                                </span>
+                              </Link>
+                            </li>
+                          );
+                        })}
                       </ul>
                     </section>
                   ) : null}

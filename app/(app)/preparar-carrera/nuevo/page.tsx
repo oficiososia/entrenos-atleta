@@ -15,12 +15,13 @@ import { fmtFecha } from "@/lib/preparacion-carrera/informe";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
 
-import { prepararMiInformeAction } from "../actions";
+import { solicitarMiInformeAction } from "../actions";
 
 /**
  * `/preparar-carrera/nuevo?catalogo=<id>[&carrera=<id>]` — confirmar unas
- * pocas respuestas y preparar el informe de una carrera del catálogo (o de un
- * objetivo suyo enlazado a ella). La carrera la comprueba la base al pedir.
+ * pocas respuestas y pedirle a su entrenador el informe de una carrera del
+ * catálogo (o de un objetivo suyo enlazado a ella). Nexo no genera: la acción
+ * vuelve a la lista. La carrera la comprueba la base al pedir.
  */
 
 export const metadata: Metadata = { title: "Preparar carrera" };
@@ -67,7 +68,7 @@ export default async function NuevoInformePage({ searchParams }: { searchParams:
                   </p>
                 </div>
                 <FormularioDeMiInforme
-                  accion={prepararMiInformeAction}
+                  accion={solicitarMiInformeAction}
                   catalogoId={entrada.datos.id}
                   carreraId={carrera ?? null}
                   triatlon={entrada.datos.deporte === "triathlon"}

@@ -2,7 +2,6 @@ import "server-only";
 
 import { esChatSinActivar as esSinActivar } from "@/lib/grupo-chat/contrato";
 
-import { leerEntornoDeLaCarrera, leerEntradaDelCatalogo } from "./catalogo-queries";
 import type { TurnoRespondido, UsoDelChat } from "./chat-ia";
 import {
   COLUMNAS_MENSAJE,
@@ -16,14 +15,19 @@ import {
 } from "./chat-modelo";
 import { leerMiInforme } from "./del-atleta";
 import type { ClienteDeMisInformes } from "./mis-informes-queries";
+import { datosDelChat } from "./motor/pintar-chat";
 
 /**
  * EL CHAT «PREGÚNTALE A TU CARRERA» Y LA BASE, con la SESIÓN del atleta (RLS de
  * las migraciones 20261127100000, 20261128100000 y 20261128120000 de
  * entrenos-online):
- *   · `cargarDatosDelChat` — el informe (solo uno suyo), su ficha del catálogo
- *     con `logistica` y su entorno de OSM (las lecturas de `catalogo-queries.ts`,
- *     las mismas del informe): lo único que leen las herramientas;
+ *   · `cargarDatosDelChat` — la FILA ENTREGADA del informe (solo uno suyo y
+ *     `listo`) pintada por `motor/pintar-chat.ts` (`datosDelChat`, MOTOR-UNICO
+ *     §2.5 y §6): la carrera de la foto congelada, el entorno guardado al
+ *     generar y las cifras de la fila, sin lo que el entrenador ocultó (sus
+ *     consultas contestan «eso no lo tengo»). Nada de la ficha viva del
+ *     catálogo: el chat sabe lo mismo que el informe. Es lo único que leen las
+ *     herramientas;
  *   · `preguntarAlChat` — `chat_carrera_preguntar`: suyo, el tope y el historial;
  *   · `guardarRespuesta` — `chat_carrera_responder` con el secreto
  *     `preparar_carrera` (el atleta no puede escribir respuestas);
@@ -31,9 +35,7 @@ import type { ClienteDeMisInformes } from "./mis-informes-queries";
  *     `user_id = auth.uid()`), sin texto;
  *   · `leerConversacion` — lo ya hablado de un informe, para abrir la hoja.
  *
- * Sin la migración del chat: `sin_activar`, nunca «no hay nada». Sin la
- * tabla del entorno o la columna `logistica` (la 26 sin aplicar): el chat sigue
- * con lo que haya.
+ * Sin la migración del chat: `sin_activar`, nunca «no hay nada».
  * NADA de lo que escribe el atleta va a los registros (G-01).
  */
 
@@ -46,15 +48,9 @@ export async function cargarDatosDelChat(cliente: ClienteDeMisInformes, informeI
   if (!informe.ok) return { ok: false, motivo: informe.sinActivar ? "sin_activar" : "error" };
   if (!informe.datos) return { ok: false, motivo: "no_es_tuyo" };
   if (informe.datos.estado !== "listo") return { ok: false, motivo: "informe_no_listo" };
-  if (!informe.datos.catalogo_id) return { ok: false, motivo: "sin_ficha" };
-
-  const carrera = await leerEntradaDelCatalogo(cliente, informe.datos.catalogo_id);
-  if (!carrera.ok) return { ok: false, motivo: carrera.sinActivar ? "sin_activar" : "error" };
-  if (!carrera.datos) return { ok: false, motivo: "sin_ficha" };
-
-  // Sin entorno (la tabla aún no existe o falla), el chat sigue: `cerca_de` dirá que no lo tiene.
-  const entorno = await leerEntornoDeLaCarrera(cliente, carrera.datos.id);
-  return { ok: true, datos: { carrera: carrera.datos, entorno: entorno.ok ? entorno.datos : [], cifras: informe.datos.cifras } };
+  // Una fila sin la foto de la carrera (anterior al 28-nov) no tiene de qué hablar.
+  const datos = datosDelChat(informe.datos);
+  return datos ? { ok: true, datos } : { ok: false, motivo: "sin_ficha" };
 }
 
 export async function preguntarAlChat(

@@ -20,10 +20,7 @@ import { connection } from "next/server";
 import { TEXTO_BAJA_COMERCIAL } from "@/lib/consentimientos/textos";
 import { CONTACTO_DATOS, RESPONSABLE_NOMBRE } from "@/lib/legal/titular";
 
-import { generarInforme } from "./generar";
 import { informeDeFila, RPC_PREPARAR, type InformeDeCarrera, type RespuestasDelFormulario } from "./modelo";
-import { leerEntornoDeLaCarrera, leerEntradaPorClave } from "./catalogo-queries";
-import { costeDeLaProsa, redactorDeNexo } from "./redactar-con-ia";
 import { formularioPublicoEncendido, secretoDePrepararCarrera, type RpcDelFormulario } from "./solicitud-publica";
 
 export interface ConfiguracionPublica {
@@ -128,38 +125,3 @@ export async function nuevaFichaDelEnlace(c: RpcDelFormulario, secreto: string, 
 
 export const registrarEnvio = (c: RpcDelFormulario, secreto: string, tipo: string, peticionId: string | null, destinatarioId: string | null = null) =>
   booleana(c, RPC_PREPARAR.registrarEnvio, { p_secreto: secreto, p_tipo: tipo, p_peticion_id: peticionId, p_destinatario_id: destinatarioId });
-
-/**
- * Tras confirmar: genera el informe de la petición (versión 1) con lo que la
- * base devuelve del enlace personal. La catalogación va por la `clave` de la
- * carrera (la base no da su id a quien no tiene sesión).
- */
-export async function generarInformeDeLaPeticion(
-  cliente: RpcDelFormulario & { from: (t: string) => unknown },
-  secreto: string,
-  fichaDerechos: string,
-  hoy: string,
-): Promise<{ ok: boolean }> {
-  const t = await verLoQueTenemos(cliente, secreto, fichaDerechos);
-  if (!t?.informe || !t.carrera) return { ok: false };
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const entrada = await leerEntradaPorClave(cliente as any, t.carrera.clave, t.fechaCarrera ?? hoy);
-  // El entorno de OSM se lee como la ficha: sin sesión, solo el de las carreras visibles.
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const entorno = entrada.ok && entrada.datos ? await leerEntornoDeLaCarrera(cliente as any, entrada.datos.id) : null;
-  const r = await generarInforme(
-    {
-      informeId: t.informe.id,
-      version: t.informe.version,
-      carrera: entrada.ok ? entrada.datos : null,
-      respuestas: t.respuestas,
-      adulto: t.tramoEdad === "18_o_mas",
-      hoy,
-      prevision: null,
-      regeneracion: false,
-      entorno: entorno?.ok ? entorno.datos : null,
-    },
-    { cliente, secreto, redactor: redactorDeNexo(), coste: costeDeLaProsa },
-  );
-  return { ok: r.ok };
-}

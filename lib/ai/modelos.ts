@@ -11,9 +11,10 @@ import { openai } from "@ai-sdk/openai";
  *   · OpenAI, con el AI SDK y la misma `OPENAI_API_KEY` que la app del
  *     entrenador: «Dónde entrenar»;
  *   · Claude, con el SDK OFICIAL `@anthropic-ai/sdk` (`lib/ai/claude.ts`,
- *     `ANTHROPIC_API_KEY`): «Preparar carrera» (la prosa del informe y el
- *     chat). Decisión del dueño del 28-nov-2026: la prueba del sistema va con
- *     Claude, no con OpenAI.
+ *     `ANTHROPIC_API_KEY`): el chat de «Preparar carrera». Decisión del
+ *     dueño del 28-nov-2026: la prueba del sistema va con Claude, no con
+ *     OpenAI. El informe ya no se redacta aquí: lo prepara el motor de la app
+ *     del entrenador (MOTOR-UNICO §6).
  * Cambiar el modelo de una tarea es cambiar una línea de aquí.
  */
 
@@ -21,14 +22,12 @@ import { openai } from "@ai-sdk/openai";
 export type ModeloDeClaude = "claude-opus-5-5" | "claude-sonnet-5-5" | "claude-haiku-5-5";
 
 /**
- * EL MODELO DE «PREPARAR CARRERA» (prosa del informe y chat): cambiarlo es
- * ESTA línea. `claude-opus-5-5` es el de partida (el dueño no ha pedido
+ * EL MODELO DEL CHAT DE «PREPARAR CARRERA»: cambiarlo es ESTA línea. `claude-opus-5-5` es el de partida (el dueño no ha pedido
  * otro); `claude-sonnet-5-5` o `claude-haiku-5-5` son el paso a más barato
  * si el dueño lo decide (los tres aceptan lo que se les manda: pensamiento
- * adaptativo, `effort`, salida estructurada y herramientas `strict`). La D-7
- * de la app del entrenador tiene su línea en
- * `entrenos-online/lib/ai/model-config.ts` (`race_report_prose`): si cambia
- * aquí, que cambie allí, para que la D-7 suene igual que el original.
+ * adaptativo, `effort` y herramientas `strict`). La prosa del informe tiene
+ * su línea en la app del entrenador (`entrenos-online/lib/ai/model-config.ts`,
+ * `race_report_prose`).
  */
 const CLAUDE_DE_PREPARAR_CARRERA: ModeloDeClaude = "claude-opus-5-5";
 
@@ -44,13 +43,6 @@ export const MODELO_POR_TAREA = {
    */
   busquedaDondeEntrenar: openai("gpt-6-luna"),
   /**
-   * La prosa del informe «Preparar carrera» (`lib/preparacion-carrera/prosa.ts`,
-   * llamada en `redactar-con-ia.ts`): un párrafo corto por sección, con
-   * marcadores `{{…}}` en vez de cifras y un validador que rechaza lo que no
-   * cumpla (cae al texto por reglas). Una llamada por informe y otra en la D-7.
-   */
-  prosaInformeCarrera: CLAUDE_DE_PREPARAR_CARRERA,
-  /**
    * «Pregúntale a tu carrera» (`lib/preparacion-carrera/chat-ia.ts`): una
    * pregunta corta, 1-3 llamadas a herramientas de lista blanca y una o tres
    * frases; un validador tira cualquier cifra que no salga de ellas. Como
@@ -61,8 +53,7 @@ export const MODELO_POR_TAREA = {
 
 /**
  * PRECIO por millón de tokens de los modelos de arriba, en USD, para apuntar
- * el coste de cada informe (`informes_carrera.coste_usd`) y de cada pregunta
- * del chat (`ai_usage`). La clave es `proveedor/modelo` tal como se apunta: en
+ * el coste de cada pregunta del chat (`ai_usage`). La clave es `proveedor/modelo` tal como se apunta: en
  * Claude, el modelo QUE CONTESTÓ (`message.model`). La tabla completa del
  * proyecto es la de la app del entrenador (`entrenos-online/lib/ai/pricing.ts`):
  * si cambia allí, cambia aquí.

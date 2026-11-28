@@ -42,6 +42,7 @@ import { distanciaHaversineM, type Punto } from "@/lib/geo";
 
 import { abiertoEn } from "./horario-osm";
 import { NOMBRES_DE_LUGAR, type Cita, type DatosDelChat, type TablaDelChat } from "./chat-modelo";
+import { consultaOculta } from "./motor/pintar-chat";
 import { ATRIBUCION_OSM, fmtDistancia, TIPOS_DEL_ENTORNO, URL_ATRIBUCION_OSM, type LugarDelEntorno, type TipoDelEntorno } from "./entorno-del-informe";
 import { fmtDia, fmtFecha, fmtRango, marcadoresDelPlan, textoDelEvento } from "./informe";
 import { BLOQUES_DE_LOGISTICA, horarioDelDia, type BloqueDeLogistica } from "./logistica";
@@ -103,8 +104,19 @@ export function fuenteDe(c: Pick<EntradaDelCatalogo, "fuentes" | "web_oficial" |
   return c.web_oficial ?? c.guia_atleta_url ?? null;
 }
 
-function citaDeFicha(url: string | null): Cita {
-  return { tipo: "ficha", texto: url ? anfitrion(url) : "Ficha de la carrera", url };
+/** Solo https con anfitrión: lo demás (javascript:, http:, data:, «//x») no se enlaza. */
+function urlSegura(url: string | null | undefined): string | null {
+  if (typeof url !== "string" || !/^https:\/\/[^\s/]/i.test(url)) return null;
+  try {
+    return new URL(url).protocol === "https:" ? url : null;
+  } catch {
+    return null;
+  }
+}
+
+function citaDeFicha(url: string | null | undefined): Cita {
+  const segura = urlSegura(url);
+  return { tipo: "ficha", texto: segura ? anfitrion(segura) : "Ficha de la carrera", url: segura };
 }
 
 /* ── 1. dato_de_la_prueba ────────────────────────────────────────────────── */
@@ -550,6 +562,8 @@ export const DESCRIPCIONES: Record<NombreDeHerramienta, string> = {
 
 /** Ejecuta una herramienta por su nombre con una entrada ya validada por su esquema. */
 export function ejecutar(d: DatosDelChat, nombre: NombreDeHerramienta, entrada: unknown): ResultadoDeHerramienta {
+  // Lo que el entrenador ocultó en el informe aprobado, el chat no lo cuenta (MOTOR-UNICO §2.5).
+  if (consultaOculta(d, nombre, entrada)) return SIN_DATO;
   switch (nombre) {
     case "dato_de_la_prueba":
       return datoDeLaPrueba(d, (entrada as { campo: CampoDeLaPrueba }).campo);

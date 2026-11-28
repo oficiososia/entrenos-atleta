@@ -346,7 +346,14 @@ export default function PrivacidadPage() {
           traducirla a una búsqueda.
         </p>
         <p>
-          Todo eso lo hace el modelo de lenguaje de <strong>OpenAI</strong> (en EE.
+          En <strong>Preparar carrera</strong>, el texto de tu informe y las respuestas
+          del chat de tu carrera los redacta <strong>Claude</strong>, el modelo de
+          lenguaje de <strong>Anthropic</strong> (en EE. UU.), a través de su API: recibe
+          los datos de la carrera, las cifras ya calculadas de tu informe y, en el chat,
+          lo que le preguntas; nunca tu nombre, tu correo ni tu peso.
+        </p>
+        <p>
+          Lo demás lo hace el modelo de lenguaje de <strong>OpenAI</strong> (en EE.
           UU.), a través de su API, que según sus condiciones no usa esos datos para
           entrenar sus modelos. Nosotros tampoco entrenamos ningún modelo con tus
           datos. Además, los titulares usan <strong>Claude</strong>, de Anthropic,
@@ -408,7 +415,9 @@ export default function PrivacidadPage() {
             entrenar. Recibe lo descrito en el punto 5.
           </li>
           <li>
-            <strong>Anthropic</strong> (EE. UU.) — el asistente Claude, que los
+            <strong>Anthropic</strong> (EE. UU.) — el modelo Claude, que redacta el
+            texto de los informes de Preparar carrera y las respuestas de su chat
+            (punto 5), y el asistente Claude, que los
             titulares usan para desarrollar y mantener la plataforma y que tu
             entrenador puede conectar a ella. Puede ver los datos que haga falta para
             esa tarea.
