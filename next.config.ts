@@ -3,6 +3,8 @@ import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import type { NextConfig } from "next";
 
+import { CABECERAS_DE_LA_PAGINA_PUBLICA, CABECERAS_DE_SEGURIDAD } from "./lib/seguridad/cabeceras";
+
 /**
  * La versión que viaja dentro del service worker y se enseña en /ajustes
  * (`lib/pwa/version.ts`): `APP_VERSION` si se fija a mano, si no el sha corto
@@ -101,9 +103,14 @@ const nextConfig: NextConfig = {
     ];
   },
 
-  // Cabeceras de cache para assets estáticos del PWA.
+  // Cabeceras de seguridad y de caché de los assets estáticos del PWA.
   async headers() {
     return [
+      // SEGURIDAD (lib/seguridad/cabeceras.ts; SEGURIDAD-FORMULARIO.md S-10): en todas las rutas.
+      { source: "/:path*", headers: [...CABECERAS_DE_SEGURIDAD] },
+      // La página pública y su API: sin Referer (la ficha va en la URL). Va después y la pisa.
+      { source: "/preparar/:path*", headers: [...CABECERAS_DE_LA_PAGINA_PUBLICA] },
+      { source: "/api/preparar/:path*", headers: [...CABECERAS_DE_LA_PAGINA_PUBLICA] },
       {
         // `icon.svg` e `icon-maskable.svg`: los dos los pide el manifest y los
         // dos los guarda el service worker. La regla de abajo solo cubre los

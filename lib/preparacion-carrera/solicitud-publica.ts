@@ -22,6 +22,7 @@
 import "server-only";
 
 import { createHmac } from "node:crypto";
+import { isIP } from "node:net";
 
 import {
   textoDeCasillaPublica,
@@ -45,16 +46,53 @@ export function secretoDePrepararCarrera(env: Record<string, string | undefined>
   return s && s.length >= 24 ? s : null;
 }
 
-/** La huella de la IP (hex de 64): HMAC con una clave derivada del secreto, para no reutilizarlo tal cual. */
-export function huellaDeIp(ip: string, secreto: string): string {
-  const clave = createHmac("sha256", secreto).update("preparar-carrera:ip").digest();
-  return createHmac("sha256", clave).update(ip.trim().toLowerCase()).digest("hex");
+/**
+ * LA IP COMO CUENTA PARA LOS LÍMITES (SEGURIDAD-FORMULARIO.md S-04): una IPv4
+ * tal cual (y la IPv4 escrita como IPv6, `::ffff:a.b.c.d`, es la misma); una
+ * IPv6, su RED /64 (`2a01:4f8:1:2::/64`), que es lo que tiene una casa o un
+ * servidor: con la dirección entera, cada una de sus 2^64 direcciones
+ * estrenaba límite. null si no es una IP.
+ */
+export function agruparIp(ip: string): string | null {
+  const t = ip.trim().toLowerCase().replace(/^\[|\]$/g, "").split("%")[0]!;
+  const v4 = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/.exec(t);
+  if (v4) return isIP(v4[1]!) === 4 ? v4[1]! : null;
+  const tipo = isIP(t);
+  if (tipo === 4) return t;
+  if (tipo !== 6) return null;
+  const grupos = (parte: string) => {
+    if (!parte) return [];
+    const g = parte.split(":");
+    const ultimo = g[g.length - 1]!;
+    if (!ultimo.includes(".")) return g;
+    const [a, b, c, d] = ultimo.split(".").map(Number) as [number, number, number, number];
+    return [...g.slice(0, -1), ((a << 8) | b).toString(16), ((c << 8) | d).toString(16)];
+  };
+  const [cabeza, cola] = t.includes("::") ? (t.split("::") as [string, string]) : [t, null];
+  const a = grupos(cabeza);
+  const b = cola === null ? [] : grupos(cola);
+  const todos = [...a, ...Array<string>(Math.max(0, 8 - a.length - b.length)).fill("0"), ...b];
+  return `${todos.slice(0, 4).map((g) => parseInt(g, 16).toString(16)).join(":")}::/64`;
 }
 
-/** La primera IP de `x-forwarded-for` (la del cliente en Vercel), o la de `x-real-ip`. */
+/** La huella de la IP agrupada (hex de 64): HMAC con una clave derivada del secreto, para no reutilizarlo tal cual. */
+export function huellaDeIp(ip: string, secreto: string): string {
+  const clave = createHmac("sha256", secreto).update("preparar-carrera:ip").digest();
+  return createHmac("sha256", clave).update(agruparIp(ip) ?? ip.trim().toLowerCase()).digest("hex");
+}
+
+/**
+ * La IP del cliente: primero `x-vercel-forwarded-for`, que pone Vercel y que
+ * un proxy delante no pisa; luego la primera de `x-forwarded-for` (Vercel la
+ * sobrescribe: no se falsifica) y la de `x-real-ip`. null si no hay: entonces
+ * no se pide nada (antes iba todo a una huella común «0.0.0.0»).
+ */
 export function ipDeLaPeticion(cabeceras: Headers): string | null {
-  const reenviada = cabeceras.get("x-forwarded-for")?.split(",")[0]?.trim();
-  return reenviada || cabeceras.get("x-real-ip")?.trim() || null;
+  for (const nombre of ["x-vercel-forwarded-for", "x-forwarded-for", "x-real-ip"]) {
+    const ip = cabeceras.get(nombre)?.split(",")[0]?.trim();
+    if (ip) return ip;
+  }
+  return null;
 }
 
 export interface DatosDelFormulario {
@@ -74,6 +112,8 @@ export interface DatosDelFormulario {
 
 export type ResultadoDeLaSolicitud =
   | { resultado: "ok"; peticionId: string; fichaConfirmacion: string; caducaAt: string }
+  /** Ya la tiene confirmada: la pantalla es la MISMA que con ok y su enlace va a SU correo (S-03). */
+  | { resultado: "ya_pedida"; peticionId: string }
   | {
       resultado:
         | "apagado"
@@ -82,7 +122,6 @@ export type ResultadoDeLaSolicitud =
         | "email_no_valido"
         | "carrera_no_disponible"
         | "sin_consentimiento"
-        | "ya_pedida"
         | "datos_no_validos"
         | "error";
     };
@@ -137,7 +176,8 @@ export async function solicitarInformePublico(
   if (r.resultado === "ok" && typeof r.peticion_id === "string" && typeof r.ficha_confirmacion === "string") {
     return { resultado: "ok", peticionId: r.peticion_id, fichaConfirmacion: r.ficha_confirmacion, caducaAt: String(r.caduca_at) };
   }
-  const conocidos = ["apagado", "menor_de_14", "demasiadas", "email_no_valido", "carrera_no_disponible", "sin_consentimiento", "ya_pedida", "datos_no_validos"] as const;
+  if (r.resultado === "ya_pedida" && typeof r.peticion_id === "string") return { resultado: "ya_pedida", peticionId: r.peticion_id };
+  const conocidos = ["apagado", "menor_de_14", "demasiadas", "email_no_valido", "carrera_no_disponible", "sin_consentimiento", "datos_no_validos"] as const;
   const resultado = conocidos.find((c) => c === r.resultado);
   return { resultado: resultado ?? "error" };
 }

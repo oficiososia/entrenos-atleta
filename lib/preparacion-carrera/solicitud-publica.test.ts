@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 
 import {
+  agruparIp,
   casillasDelFormulario,
   confirmarInformePublico,
   formularioPublicoEncendido,
@@ -104,5 +105,44 @@ describe("confirmarInformePublico", () => {
       fichaBaja: null,
     });
     expect(await confirmarInformePublico(cliente({ data: { resultado: "caducada" }, error: null }).c, SECRETO, "x", null)).toEqual({ resultado: "caducada" });
+  });
+});
+
+describe("la IP de los límites (SEGURIDAD-FORMULARIO.md S-04, S-05)", () => {
+  it("IPv6: toda una /64 es la MISMA huella (cambiar de dirección dentro de la red no estrena límite)", () => {
+    expect(agruparIp("2a01:4f8:1:2::1")).toBe("2a01:4f8:1:2::/64");
+    expect(agruparIp("2A01:04F8:0001:0002:ffff:0:0:9")).toBe("2a01:4f8:1:2::/64");
+    expect(agruparIp("::1")).toBe("0:0:0:0::/64");
+    const misma = ["2a01:4f8:1:2::1", "2a01:4f8:1:2::2", "2a01:4f8:1:2:ffff::9"].map((ip) => huellaDeIp(ip, SECRETO));
+    expect(new Set(misma).size).toBe(1);
+    expect(huellaDeIp("2a01:4f8:1:3::1", SECRETO)).not.toBe(misma[0]);
+  });
+
+  it("IPv4 tal cual, y la IPv4 escrita como IPv6 (::ffff:a.b.c.d) es la misma", () => {
+    expect(agruparIp("203.0.113.7")).toBe("203.0.113.7");
+    expect(agruparIp("::ffff:203.0.113.7")).toBe("203.0.113.7");
+    expect(huellaDeIp("::ffff:203.0.113.7", SECRETO)).toBe(huellaDeIp("203.0.113.7", SECRETO));
+  });
+
+  it("lo que no es una IP no vale", () => {
+    expect(agruparIp("")).toBeNull();
+    expect(agruparIp("hola")).toBeNull();
+    expect(agruparIp("999.1.1.1")).toBeNull();
+  });
+
+  it("lee primero la cabecera que pone Vercel y que un proxy no pisa (x-vercel-forwarded-for)", () => {
+    expect(ipDeLaPeticion(new Headers({ "x-vercel-forwarded-for": "198.51.100.4", "x-forwarded-for": "10.0.0.1" }))).toBe("198.51.100.4");
+    expect(ipDeLaPeticion(new Headers({ "x-forwarded-for": "203.0.113.7, 10.0.0.1" }))).toBe("203.0.113.7");
+    expect(ipDeLaPeticion(new Headers({ "x-real-ip": "203.0.113.8" }))).toBe("203.0.113.8");
+  });
+});
+
+describe("«ya_pedida» trae la petición (S-03: el servidor le manda su enlace sin decirlo en pantalla)", () => {
+  it("devuelve el id de la petición para mandar el enlace", async () => {
+    const { c } = cliente({ data: { resultado: "ya_pedida", peticion_id: "00000000-0000-0000-0000-000000000042" }, error: null });
+    expect(await solicitarInformePublico(c, SECRETO, "203.0.113.7", DATOS, ENCENDIDO)).toEqual({
+      resultado: "ya_pedida",
+      peticionId: "00000000-0000-0000-0000-000000000042",
+    });
   });
 });

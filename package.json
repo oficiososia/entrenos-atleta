@@ -16,6 +16,7 @@
     "@supabase/ssr": "^0.10.3",
     "@supabase/supabase-js": "^2.106.2",
     "ai": "^7.0.153",
+    "botid": "^1.5.13",
     "clsx": "^2.1.1",
     "lucide-react": "^1.17.0",
     "maplibre-gl": "6.18.0",

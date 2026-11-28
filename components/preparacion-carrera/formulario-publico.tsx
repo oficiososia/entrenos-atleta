@@ -6,8 +6,8 @@ import { useActionState, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { casillaClassName } from "@/components/ui/casilla";
 import { etiquetaClassName, inputClassName } from "@/components/ui/input";
-import { CAMPO_TIEMPO, CAMPO_TRAMPA } from "@/lib/preparacion-carrera/anti-bots";
-import { respuestasDelFormulario } from "@/lib/preparacion-carrera/formulario";
+import { CAMPO_TIEMPO, CAMPO_TRAMPA, respuestasDelFormulario } from "@/lib/preparacion-carrera/formulario";
+import { correoValido } from "@/lib/preparacion-carrera/modelo";
 import { cn } from "@/lib/utils";
 
 import { PreguntasDelInforme } from "./preguntas-del-informe";
@@ -44,7 +44,8 @@ export function FormularioPublico({
 }: {
   accion: (prev: EstadoDelFormularioPublico, datos: FormData) => Promise<EstadoDelFormularioPublico>;
   clave: string;
-  abiertoEn: number;
+  /** La hora de apertura FIRMADA por el servidor (`anti-bots.ts`). */
+  abiertoEn: string;
   responsable: string;
   contacto: string;
   textoCasillaInforme: string;
@@ -68,13 +69,13 @@ export function FormularioPublico({
         const otros: typeof errores = { ...leido.errores };
         if (!edad) otros.edad = "Dinos tu tramo de edad.";
         if (f.get("acepta_condiciones") !== "si") otros.condiciones = "Marca la casilla para pedir el informe.";
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(f.get("email") ?? ""))) otros.email = "Escribe un correo válido.";
+        if (!correoValido(String(f.get("email") ?? ""))) otros.email = "Escribe un correo válido.";
         setErrores(otros);
         if (!leido.respuestas || Object.keys(otros).length > 0 || menor14) e.preventDefault();
       }}
     >
       <input type="hidden" name="clave" value={clave} />
-      <input type="hidden" name={CAMPO_TIEMPO} value={String(abiertoEn)} />
+      <input type="hidden" name={CAMPO_TIEMPO} value={abiertoEn} />
       {/* El campo trampa: invisible para personas y fuera del tabulador; un bot lo rellena. */}
       <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
         <label>

@@ -18,6 +18,14 @@ export const ETIQUETAS = {
   marca_distancia: { "5k": "5 km", "10k": "10 km", media: "Media maratón", maraton: "Maratón" },
 } as const;
 
+/**
+ * Los dos campos ocultos de la barrera contra bots de la página pública (los
+ * pinta el formulario y los mira `anti-bots.ts` en el servidor): el CAMPO
+ * TRAMPA, invisible para personas, y la HORA DE APERTURA firmada por el servidor.
+ */
+export const CAMPO_TRAMPA = "sitio_web";
+export const CAMPO_TIEMPO = "abierto_en";
+
 type Lector = { get(nombre: string): FormDataEntryValue | null };
 
 const entero = (v: FormDataEntryValue | null): number | null => {

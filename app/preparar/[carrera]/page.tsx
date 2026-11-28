@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { MarcoDeEntrada, TarjetaDeEntrada, TituloDeEntrada } from "@/components/entrada/marco-de-entrada";
 import { FormularioPublico } from "@/components/preparacion-carrera/formulario-publico";
 import { todayIso } from "@/lib/athlete/agenda";
-import { horaDeApertura } from "@/lib/preparacion-carrera/anti-bots";
+import { horaFirmada } from "@/lib/preparacion-carrera/anti-bots";
 import { TEXTOS_PUBLICOS_SON_BORRADOR, textoDeCasillaPublica } from "@/lib/consentimientos/textos";
 import { leerEntradaPorClave } from "@/lib/preparacion-carrera/catalogo-queries";
 import { fmtFecha } from "@/lib/preparacion-carrera/informe";
@@ -39,7 +39,7 @@ export default async function PaginaPublicaDeLaCarrera({ params }: { params: Pro
         <FormularioPublico
           accion={pedirInformePublico}
           clave={e.clave}
-          abiertoEn={horaDeApertura()}
+          abiertoEn={horaFirmada(c.secreto, e.clave)}
           responsable={c.responsable}
           contacto={c.contacto}
           textoCasillaInforme={textoDeCasillaPublica("informe_carrera", c.responsable)}
