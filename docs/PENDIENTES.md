@@ -3,6 +3,15 @@
 Lo que está decidido pero sin hacer, o hecho a medias a propósito. Cada punto
 dice dónde está el código y qué falta. Se actualiza al cerrar cada cosa.
 
+## «Preparar carrera» con Claude (28-nov)
+
+- **`ANTHROPIC_API_KEY` en el proyecto de Vercel del atleta y en el del
+  entrenador** (la D-7). La prosa del informe y el chat de la carrera van con
+  Claude por el SDK oficial (`lib/ai/claude.ts`, modelo en `lib/ai/modelos.ts`,
+  `CLAUDE_DE_PREPARAR_CARRERA`). Sin ella, el informe sale por reglas y el chat
+  dice «aún no disponible». Antes de producción, lo legal de
+  `entrenos-online/docs/legal/preparar-carrera/CHECKLIST.md` (DU-14, J-09).
+
 ## Para mañana (27-oct)
 
 - **`OPENAI_API_KEY` en el proyecto de Vercel del atleta** (la misma que la del

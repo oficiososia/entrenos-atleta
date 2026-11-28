@@ -6,8 +6,8 @@
  *
  * PRIVACIDAD: al modelo no llega NADA del atleta (ni nombre, ni correo, ni
  * ids, ni sus respuestas del formulario): la carrera es pública y sus cifras
- * las pide él con `cifra_del_informe`. Lo que escribe el atleta sí va, con
- * `store: false` (`chat-ia.ts`).
+ * las pide él con `cifra_del_informe`. Lo que escribe el atleta sí va
+ * (`chat-ia.ts`).
  *
  * El resumen NO lleva números a propósito: un número que el modelo vea fuera
  * de una herramienta no lo puede decir (`chat-validador.ts`), así que no se le
@@ -16,7 +16,7 @@
  * Puro. Lo usan `chat-ia.ts` y la ruta (las sugeridas van a la hoja).
  */
 
-import type { ModelMessage } from "ai";
+import type Anthropic from "@anthropic-ai/sdk";
 
 import { cercaDe, cifraDelInforme, datoDeLaPrueba, logisticaDeLaCarrera } from "./chat-herramientas";
 import { NO_LO_TENGO, NOMBRES_DE_LUGAR, type DatosDelChat, type TurnoDelHistorial } from "./chat-modelo";
@@ -54,7 +54,7 @@ export function instruccionesDelChat(d: DatosDelChat): string {
     "Eres el asistente de Nexo para UNA carrera. Respondes al atleta de tú, en español, en una a tres frases cortas.",
     "",
     "REGLAS",
-    "1. Solo sabes lo que devuelven las herramientas. Antes de responder, llama a la que haga falta. No sabes nada de internet ni de otras carreras.",
+    "1. Solo sabes lo que devuelven las herramientas. Antes de responder, llama SIEMPRE al menos a una, aunque creas saber la respuesta: lo que no sale de una herramienta no se puede enseñar. No sabes nada de internet ni de otras carreras.",
     "2. Cada número que escribas tiene que estar, tal cual, en lo que devolvió una herramienta en ESTE turno. Copia los textos («450 m», «domingo 21 de febrero de 2027», «08:15»). No calcules, no conviertas unidades, no redondees, no sumes ni cuentes. Lo de «lo_que_pediste» es tu propia petición (radio, día, hora), no un dato: no lo repitas como cifra.",
     `3. Si una herramienta dice "hay": false, o la pregunta no es sobre esta carrera o no se contesta con las herramientas, responde exactamente: «${NO_LO_TENGO}»`,
     "4. Nada de consejo médico, dosis, suplementos, medicamentos ni diagnósticos. Nunca litros ni miligramos por hora: hidratación y sodio van en bandas (baja, moderada, alta).",
@@ -69,8 +69,8 @@ export function instruccionesDelChat(d: DatosDelChat): string {
 }
 
 /** El historial corto + la pregunta, como mensajes del modelo. */
-export function mensajesDelTurno(historial: readonly TurnoDelHistorial[], pregunta: string): ModelMessage[] {
-  const fuera: ModelMessage[] = historial.slice(-6).map((t) =>
+export function mensajesDelTurno(historial: readonly TurnoDelHistorial[], pregunta: string): Anthropic.MessageParam[] {
+  const fuera: Anthropic.MessageParam[] = historial.slice(-6).map((t) =>
     t.rol === "atleta" ? { role: "user" as const, content: t.texto } : { role: "assistant" as const, content: t.texto },
   );
   fuera.push({ role: "user", content: pregunta });

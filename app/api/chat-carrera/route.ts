@@ -1,5 +1,5 @@
 import { getCurrentUserId } from "@/lib/auth";
-import { modeloDelChat } from "@/lib/preparacion-carrera/chat-ia";
+import { clienteDelChat } from "@/lib/preparacion-carrera/chat-ia";
 import { estadoHttpDelTurno, peticionDeLaApp, peticionDelChat, type ResultadoDelTurno } from "@/lib/preparacion-carrera/chat-modelo";
 import { atenderPregunta } from "@/lib/preparacion-carrera/chat-turno";
 import { secretoDePrepararCarrera } from "@/lib/preparacion-carrera/solicitud-publica";
@@ -33,8 +33,9 @@ export async function POST(request: Request): Promise<Response> {
   if (!userId) return Response.json({ ok: false, motivo: "no_es_tuyo" }, { status: 401 });
 
   const secreto = secretoDePrepararCarrera();
-  const modelo = modeloDelChat();
-  if (!secreto || !modelo) return con({ ok: false, motivo: "sin_activar" });
+  // Sin `ANTHROPIC_API_KEY` no hay cliente de Claude: el chat dice «aún no disponible».
+  const claude = clienteDelChat();
+  if (!secreto || !claude) return con({ ok: false, motivo: "sin_activar" });
 
-  return con(await atenderPregunta({ cliente: await createClient(), userId, ...peticion, modelo, secreto }));
+  return con(await atenderPregunta({ cliente: await createClient(), userId, ...peticion, claude, secreto }));
 }

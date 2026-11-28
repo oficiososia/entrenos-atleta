@@ -1,5 +1,6 @@
-import { MockLanguageModelV4 } from "ai/test";
 import { describe, expect, it, vi } from "vitest";
+
+import { claudeDeMentira, herramientaDeMentira, textoDeMentira } from "@/lib/ai/claude-de-mentira";
 
 import { datosDeMuestra } from "./chat-de-muestra";
 import { cargarDatosDelChat, leerConversacion } from "./chat-queries";
@@ -7,7 +8,7 @@ import { atenderPregunta } from "./chat-turno";
 
 /**
  * Una pregunta de principio a fin contra una base FALSA (las mismas llamadas
- * que hace supabase-js) y el modelo simulado: qué se lee, en qué orden, qué se
+ * que hace supabase-js) y un cliente de Claude de mentira (`lib/ai/claude-de-mentira.ts`): qué se lee, en qué orden, qué se
  * guarda con el secreto, qué va a `ai_usage` y qué no se registra.
  */
 
@@ -77,23 +78,11 @@ function baseFalsa(o: Opciones = {}) {
   return { cliente, inserts, rpcs };
 }
 
-const modeloQueContesta = () =>
-  new MockLanguageModelV4({
-    doGenerate: [
-      {
-        content: [{ type: "tool-call", toolCallId: "c1", toolName: "logistica", input: JSON.stringify({ clave: "consigna" }) }],
-        finishReason: { unified: "tool-calls", raw: undefined },
-        usage: { inputTokens: { total: 500, noCache: 500, cacheRead: 0, cacheWrite: undefined }, outputTokens: { total: 20, text: 20, reasoning: undefined } },
-        warnings: [],
-      },
-      {
-        content: [{ type: "text", text: "La consigna cierra a las 07:45." }],
-        finishReason: { unified: "stop", raw: undefined },
-        usage: { inputTokens: { total: 600, noCache: 600, cacheRead: 0, cacheWrite: undefined }, outputTokens: { total: 15, text: 15, reasoning: undefined } },
-        warnings: [],
-      },
-    ],
-  });
+const claudeQueContesta = () =>
+  claudeDeMentira([
+    { content: [herramientaDeMentira("logistica", { clave: "consigna" })], stop_reason: "tool_use", usage: { input_tokens: 500, output_tokens: 20 } },
+    { content: [textoDeMentira("La consigna cierra a las 07:45.")], stop_reason: "end_turn", usage: { input_tokens: 600, output_tokens: 15 } },
+  ]);
 
 describe("cargarDatosDelChat", () => {
   it("el informe, la ficha con su logística y el entorno", async () => {
@@ -124,37 +113,37 @@ describe("cargarDatosDelChat", () => {
 describe("atenderPregunta", () => {
   it("pregunta (tope en la base), responde, guarda con el secreto y apunta el gasto del atleta sin texto", async () => {
     const { cliente, rpcs, inserts } = baseFalsa();
-    const r = await atenderPregunta({ cliente, userId: "u1", informeId: INFORME, texto: " ¿A qué hora cierra la consigna? ", modelo: modeloQueContesta(), secreto: "s".repeat(24) });
+    const r = await atenderPregunta({ cliente, userId: "u1", informeId: INFORME, texto: " ¿A qué hora cierra la consigna? ", claude: claudeQueContesta().cliente, secreto: "s".repeat(24) });
     expect(r).toEqual({
       ok: true,
       respuesta: { texto: "La consigna cierra a las 07:45.", citas: [{ tipo: "ficha", texto: "zurichmaratonsevilla.es", url: "https://www.zurichmaratonsevilla.es/guia-del-corredor" }], tablas: [], restantes: 7 },
     });
     expect(rpcs.map((x) => x.fn)).toEqual(["chat_carrera_preguntar", "chat_carrera_responder"]);
-    expect(rpcs[1]!.args).toMatchObject({ p_secreto: "s".repeat(24), p_pregunta_id: "p1", p_texto: "La consigna cierra a las 07:45.", p_rechazo: null, p_modelo: "openai/gpt-6-luna" });
+    expect(rpcs[1]!.args).toMatchObject({ p_secreto: "s".repeat(24), p_pregunta_id: "p1", p_texto: "La consigna cierra a las 07:45.", p_rechazo: null, p_modelo: "anthropic/claude-opus-5-5" });
     expect(inserts).toEqual([
       {
         tabla: "ai_usage",
-        fila: expect.objectContaining({ user_id: "u1", task: "race_chat", kind: "chat", model: "openai/gpt-6-luna", prompt_tokens: 1100, completion_tokens: 35 }),
+        fila: expect.objectContaining({ user_id: "u1", task: "race_chat", kind: "chat", model: "anthropic/claude-opus-5-5", prompt_tokens: 1100, completion_tokens: 35 }),
       },
     ]);
     expect(JSON.stringify(inserts)).not.toContain("consigna");
   });
 
   it("el tope: no llama al modelo y dice cuándo vuelve a poder", async () => {
-    const modelo = modeloQueContesta();
+    const { cliente: claude, peticiones } = claudeQueContesta();
     const { cliente, rpcs } = baseFalsa({ preguntar: { data: { resultado: "tope", vuelve_a: "2027-01-11T09:00:00Z" }, error: null } });
-    expect(await atenderPregunta({ cliente, userId: "u1", informeId: INFORME, texto: "¿?", modelo, secreto: "x" })).toEqual({ ok: false, motivo: "tope", vuelveA: "2027-01-11T09:00:00Z" });
-    expect(modelo.doGenerateCalls).toHaveLength(0);
+    expect(await atenderPregunta({ cliente, userId: "u1", informeId: INFORME, texto: "¿?", claude, secreto: "x" })).toEqual({ ok: false, motivo: "tope", vuelveA: "2027-01-11T09:00:00Z" });
+    expect(peticiones).toHaveLength(0);
     expect(rpcs.map((x) => x.fn)).toEqual(["chat_carrera_preguntar"]);
   });
 
   it("un informe ajeno no cuenta ni gasta; sin la migración, «sin activar»", async () => {
     const { cliente, rpcs } = baseFalsa({ informe: null });
-    expect(await atenderPregunta({ cliente, userId: "u1", informeId: INFORME, texto: "hola", modelo: modeloQueContesta(), secreto: "x" })).toEqual({ ok: false, motivo: "no_es_tuyo" });
+    expect(await atenderPregunta({ cliente, userId: "u1", informeId: INFORME, texto: "hola", claude: claudeQueContesta().cliente, secreto: "x" })).toEqual({ ok: false, motivo: "no_es_tuyo" });
     expect(rpcs).toEqual([]);
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     const sin = baseFalsa({ preguntar: { data: null, error: { code: "PGRST202", message: "Could not find the function" } } });
-    expect(await atenderPregunta({ cliente: sin.cliente, userId: "u1", informeId: INFORME, texto: "hola", modelo: modeloQueContesta(), secreto: "x" })).toEqual({
+    expect(await atenderPregunta({ cliente: sin.cliente, userId: "u1", informeId: INFORME, texto: "hola", claude: claudeQueContesta().cliente, secreto: "x" })).toEqual({
       ok: false,
       motivo: "sin_activar",
     });

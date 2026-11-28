@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { LanguageModel } from "ai";
+import type Anthropic from "@anthropic-ai/sdk";
 
 import { responderTurno } from "./chat-ia";
 import type { ResultadoDelTurno } from "./chat-modelo";
@@ -13,7 +13,7 @@ import type { ClienteDeMisInformes } from "./mis-informes-queries";
  *      ni cuenta ni gasta);
  *   2. `chat_carrera_preguntar`: el tope en la base, guarda la pregunta y da
  *      el historial corto;
- *   3. el modelo con sus herramientas y el validador (`chat-ia.ts`);
+ *   3. Claude con sus herramientas y el validador (`chat-ia.ts`);
  *   4. guarda la respuesta con el secreto y apunta el gasto en `ai_usage`.
  * Si guardar la respuesta falla, se enseña igual (la pregunta ya contó).
  */
@@ -22,14 +22,14 @@ export async function atenderPregunta({
   userId,
   informeId,
   texto,
-  modelo,
+  claude,
   secreto,
 }: {
   cliente: ClienteDeMisInformes;
   userId: string;
   informeId: string;
   texto: string;
-  modelo: LanguageModel;
+  claude: Anthropic;
   secreto: string;
 }): Promise<ResultadoDelTurno> {
   const carga = await cargarDatosDelChat(cliente, informeId);
@@ -41,7 +41,7 @@ export async function atenderPregunta({
   if (pregunta.resultado === "tope") return { ok: false, motivo: "tope", vuelveA: pregunta.vuelveA };
   if (pregunta.resultado !== "ok") return { ok: false, motivo: pregunta.resultado };
 
-  const turno = await responderTurno({ datos: carga.datos, historial: pregunta.historial, pregunta: texto.trim(), modelo });
+  const turno = await responderTurno({ datos: carga.datos, historial: pregunta.historial, pregunta: texto.trim(), cliente: claude });
   await Promise.all([guardarRespuesta(cliente, secreto, pregunta.preguntaId, turno), apuntarUso(cliente, userId, turno.uso)]);
   return { ok: true, respuesta: { texto: turno.texto, citas: turno.citas, tablas: turno.tablas, restantes: pregunta.restantes } };
 }
