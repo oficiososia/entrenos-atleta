@@ -18,6 +18,7 @@ import "server-only";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 
 import type { Athlete } from "@/lib/auth";
+import { esChatSinActivar } from "@/lib/grupo-chat/contrato";
 import {
   FILAS_POR_PAGINA,
   SEGUNDOS_ENLACE_FICHERO,
@@ -72,6 +73,8 @@ export async function* paginasDeSeccion(
   for (let n = 0; n < PAGINAS_MAXIMAS; n++) {
     const { data, error } = await pagina(n * porPagina);
     if (error) {
+      // Sin la tabla no hay nada suyo que dar (ver `puedeNoExistir`).
+      if (s.puedeNoExistir && esChatSinActivar(error)) return {};
       console.error("[mis-datos]", nombre, error.code, error.message);
       return { error: motivoDeError(error) };
     }

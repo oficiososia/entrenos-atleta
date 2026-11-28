@@ -19,7 +19,7 @@ import { esChatSinActivar as esSinActivar } from "@/lib/grupo-chat/contrato";
 import { todayIso } from "@/lib/athlete/agenda";
 import { fetchMyGoalEvents } from "@/lib/athlete/goal-events";
 
-import { leerCatalogo, leerEntradaDelCatalogo, type LecturaDelCatalogo } from "./catalogo-queries";
+import { leerCatalogo, leerEntornoDeLaCarrera, leerEntradaDelCatalogo, type LecturaDelCatalogo } from "./catalogo-queries";
 import { generarInforme } from "./generar";
 import { pedirMiInforme, type ClienteDeMisInformes, type ResultadoDePedir } from "./mis-informes-queries";
 import { COLUMNAS_INFORME, informeDeFila, TABLAS_PREPARAR, type EntradaDelCatalogo, type InformeDeCarrera, type RespuestasDelFormulario } from "./modelo";
@@ -118,7 +118,7 @@ export async function prepararMiInforme(
   const informe = fila.datos;
   const secreto = secretoDePrepararCarrera();
   if (!secreto || !informe.catalogo_id) return { ok: true, informeId, generado: false };
-  const carrera = await leerEntradaDelCatalogo(cliente, informe.catalogo_id);
+  const [carrera, entorno] = await Promise.all([leerEntradaDelCatalogo(cliente, informe.catalogo_id), leerEntornoDeLaCarrera(cliente, informe.catalogo_id)]);
   const r = await generarInforme(
     {
       informeId,
@@ -129,6 +129,8 @@ export async function prepararMiInforme(
       hoy: todayIso(),
       prevision: null,
       regeneracion: false,
+      // El entorno de OSM se lee al generar (y la D-7 lo vuelve a leer): `generar.ts`.
+      entorno: entorno.ok ? entorno.datos : null,
     },
     { cliente, secreto, redactor: redactorDeNexo(), coste: costeDeLaProsa },
   );

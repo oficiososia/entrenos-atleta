@@ -1,0 +1,563 @@
+/**
+ * LAS HERRAMIENTAS del chat «Pregúntale a tu carrera», con LISTA BLANCA y sobre
+ * datos YA cargados (`DatosDelChat`): no leen la base ni la red, y no hay
+ * búsqueda web. Diseño: DISENO-chatbot-y-entorno.md §2.
+ *
+ *   · `dato_de_la_prueba(campo)` — un campo de la ficha del catálogo;
+ *   · `cerca_de(tipo, desde, max_km, abierto)` — sitios de `carreras_entorno`
+ *     por distancia (en línea recta), y si abren un día a una hora
+ *     (`chat-horario.ts`; lo dudoso sale «sin horario»);
+ *   · `cifra_del_informe(clave)` — una cifra YA calculada del informe, con su
+ *     regla y su grado;
+ *   · `logistica(clave)` — dorsal, feria, consigna, cajones, transporte.
+ *
+ * Cada una devuelve:
+ *   · `paraElModelo` — lo que sale de los DATOS: textos ya formateados
+ *     («450 m», «domingo 21 de febrero de 2027»), SIN coordenadas,
+ *     identificadores ni enlaces. De aquí (y solo de aquí) salen los números
+ *     que la respuesta puede decir (`chat-validador.ts`): un número que el
+ *     modelo no necesita no se le enseña, para que no pueda colarlo;
+ *   · `eco` — lo que PIDIÓ el modelo y se le devuelve para que sepa qué se
+ *     buscó (el radio, el día o la hora que puso él). El modelo lo lee
+ *     (`loQueLeeElModelo`, bajo `lo_que_pediste`), pero NO es fuente de
+ *     cifras: si lo fuera, el modelo se daría por buena cualquier cifra con
+ *     solo pasarla en la entrada (`max_km: 2.5` → «2,5 geles por hora»);
+ *   · `citas` — de dónde sale (URL de la ficha, «© OpenStreetMap
+ *     contributors», la regla y su grado);
+ *   · `tabla` — si es una lista, la tabla que pinta la hoja: la hace el
+ *     CÓDIGO, nunca el modelo.
+ *
+ * FUERA A PROPÓSITO: la cafeína (es una dosis: está en el informe con sus
+ * condiciones, pero el chat no la repite), los litros y miligramos por hora
+ * (no existen: el informe da bandas), el texto completo de la normativa y
+ * cualquier `textos_oficiales`: es texto LITERAL del organizador, y lo que ve
+ * el modelo lo puede citar. Pasan el resumen (con sus cifras) y la URL.
+ *
+ * Puro. Lo llama `chat-ia.ts`.
+ */
+
+import { z } from "zod";
+
+import { distanciaHaversineM, type Punto } from "@/lib/geo";
+
+import { abiertoEn } from "./chat-horario";
+import { NOMBRES_DE_LUGAR, type Cita, type DatosDelChat, type TablaDelChat } from "./chat-modelo";
+import { ATRIBUCION_OSM, fmtDistancia, TIPOS_DEL_ENTORNO, URL_ATRIBUCION_OSM, type LugarDelEntorno, type TipoDelEntorno } from "./entorno-del-informe";
+import { fmtDia, fmtFecha, fmtRango, marcadoresDelPlan, textoDelEvento } from "./informe";
+import { BLOQUES_DE_LOGISTICA, horarioDelDia, type BloqueDeLogistica } from "./logistica";
+import type { EntradaDelCatalogo, TramoDelRecorrido } from "./modelo";
+import type { PlanDelInforme } from "./plan";
+import { sumarDias, type Grado, type Traza } from "./reglas";
+
+export interface ResultadoDeHerramienta {
+  /** Lo que sale de los datos: la ÚNICA fuente de cifras del validador. */
+  paraElModelo: Record<string, unknown>;
+  /** Lo que pidió el modelo (radio, día, hora), devuelto como eco: lo lee, pero no cuenta como dato. */
+  eco?: Record<string, unknown>;
+  citas: Cita[];
+  tabla: TablaDelChat | null;
+}
+
+/** Lo que recibe el modelo de una herramienta: los datos y, aparte, el eco de lo que pidió. */
+export function loQueLeeElModelo(r: ResultadoDeHerramienta): Record<string, unknown> {
+  return r.eco && Object.keys(r.eco).length > 0 ? { ...r.paraElModelo, lo_que_pediste: r.eco } : r.paraElModelo;
+}
+
+const SIN_DATO: ResultadoDeHerramienta = {
+  paraElModelo: { hay: false, motivo: "no está en los datos de esta carrera" },
+  citas: [],
+  tabla: null,
+};
+
+/* ── Formatos ────────────────────────────────────────────────────────────── */
+
+const num = (x: number, dec = 0) => x.toLocaleString("es-ES", { maximumFractionDigits: dec, useGrouping: false });
+
+function fmtMetrosDeTramo(m: number, tramo: string): string {
+  return tramo === "natacion" ? `${num(m)} m` : `${num(m / 1000, 3)} km`;
+}
+
+const GRADOS: Record<Grado, string> = { alta: "alta", moderada: "moderada", baja: "baja", muy_baja: "muy baja", ausente: "sin evidencia" };
+
+function citaDeRegla(t: Traza): Cita {
+  return { tipo: "regla", texto: `Regla ${t.regla} del informe · evidencia ${GRADOS[t.grado] ?? t.grado}`, url: null };
+}
+
+function anfitrion(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return "Web oficial";
+  }
+}
+
+/** La URL de un dato de la ficha: la suya en `fuentes`, la de un hijo, o la web oficial. */
+export function fuenteDe(c: Pick<EntradaDelCatalogo, "fuentes" | "web_oficial" | "guia_atleta_url">, claves: readonly string[]): string | null {
+  for (const k of claves) {
+    if (c.fuentes[k]) return c.fuentes[k]!;
+    const hijo = Object.keys(c.fuentes)
+      .sort()
+      .find((x) => x.startsWith(`${k}.`));
+    if (hijo) return c.fuentes[hijo]!;
+  }
+  return c.web_oficial ?? c.guia_atleta_url ?? null;
+}
+
+function citaDeFicha(url: string | null): Cita {
+  return { tipo: "ficha", texto: url ? anfitrion(url) : "Ficha de la carrera", url };
+}
+
+/* ── 1. dato_de_la_prueba ────────────────────────────────────────────────── */
+
+export const CAMPOS_DE_LA_PRUEBA = [
+  "fecha",
+  "hora_salida",
+  "sede",
+  "distancia",
+  "recorrido_natacion",
+  "recorrido_bici",
+  "recorrido_carrera",
+  "avituallamientos",
+  "cortes",
+  "normativa",
+  "clima_tipico",
+] as const;
+export type CampoDeLaPrueba = (typeof CAMPOS_DE_LA_PRUEBA)[number];
+
+const ESTADOS_DE_FECHA: Record<string, string> = {
+  confirmada_oficial: "confirmada por la organización",
+  confirmada_fuente_institucional: "confirmada por una fuente institucional",
+  confirmada_nota_patrocinador: "anunciada por un patrocinador",
+  confirmada_fuente_prensa: "publicada en prensa",
+  confirmada_agregador: "publicada en un calendario de carreras",
+  pendiente_anuncio: "pendiente de anuncio",
+};
+
+function tramoParaElModelo(t: TramoDelRecorrido, tramo: string): Record<string, unknown> {
+  const o: Record<string, unknown> = {};
+  if (typeof t.distancia_m === "number") o.distancia = fmtMetrosDeTramo(t.distancia_m, tramo);
+  if (typeof t.desnivel_positivo_m === "number") o.desnivel_positivo = `${num(t.desnivel_positivo_m)} m`;
+  if (t.perfil) o.perfil = t.perfil;
+  if (t.vueltas !== null && t.vueltas !== undefined) o.vueltas = String(t.vueltas);
+  if (t.circuito) o.circuito = t.circuito;
+  if (t.agua) o.agua = t.agua;
+  if (typeof t.temperatura_agua_c === "number") o.temperatura_agua = `${num(t.temperatura_agua_c, 1)} °C`;
+  if (t.neopreno_habitual !== null && t.neopreno_habitual !== undefined)
+    o.neopreno = typeof t.neopreno_habitual === "boolean" ? (t.neopreno_habitual ? "habitual" : "no habitual") : t.neopreno_habitual;
+  if (typeof t.drafting_permitido === "boolean") o.ir_a_rueda = t.drafting_permitido ? "permitido" : "prohibido";
+  if (t.notas?.length) o.notas = t.notas.slice(0, 5);
+  return o;
+}
+
+const NOMBRE_DE_TRAMO: Record<string, string> = { natacion: "Natación", bici: "Bici", carrera: "A pie" };
+
+export function datoDeLaPrueba(d: DatosDelChat, campo: CampoDeLaPrueba): ResultadoDeHerramienta {
+  const c = d.carrera;
+  const conCita = (paraElModelo: Record<string, unknown>, claves: string[], tabla: TablaDelChat | null = null): ResultadoDeHerramienta => ({
+    paraElModelo: { hay: true, carrera: c.nombre, ...paraElModelo },
+    citas: [citaDeFicha(fuenteDe(c, claves))],
+    tabla,
+  });
+  switch (campo) {
+    case "fecha":
+      if (!c.fecha) return SIN_DATO;
+      return conCita({ fecha: fmtFecha(c.fecha), estado: ESTADOS_DE_FECHA[c.fecha_estado] ?? c.fecha_estado }, ["fecha"]);
+    case "hora_salida":
+      if (!c.hora_salida) return SIN_DATO;
+      return conCita({ hora_salida: c.hora_salida, nota: "hora local de la primera salida" }, ["hora_salida"]);
+    case "sede":
+      if (!c.ciudad) return SIN_DATO;
+      return conCita({ ciudad: c.ciudad, provincia: c.provincia, pais: c.pais }, ["ciudad", "sede"]);
+    case "distancia": {
+      const tramos = Object.entries(c.recorrido)
+        .filter(([, t]) => typeof t?.distancia_m === "number")
+        .map(([k, t]) => `${NOMBRE_DE_TRAMO[k] ?? k}: ${fmtMetrosDeTramo(t!.distancia_m!, k)}`);
+      if (!c.distancia_oficial && tramos.length === 0) return SIN_DATO;
+      return conCita({ distancia: c.distancia_oficial, tramos }, ["distancia_oficial", "recorrido"]);
+    }
+    case "recorrido_natacion":
+    case "recorrido_bici":
+    case "recorrido_carrera": {
+      const tramo = campo.replace("recorrido_", "");
+      const t = c.recorrido[tramo as keyof typeof c.recorrido];
+      const o = t ? tramoParaElModelo(t, tramo) : {};
+      if (Object.keys(o).length === 0) return SIN_DATO;
+      return conCita({ tramo: NOMBRE_DE_TRAMO[tramo], ...o }, [`recorrido.${tramo}`, "recorrido"]);
+    }
+    case "avituallamientos": {
+      const a = c.avituallamientos;
+      const puntos = (a?.puntos ?? []).filter((p) => p.km || p.da.length > 0);
+      const productos = Object.entries(a?.productos ?? {}).filter(([, v]) => v);
+      if (puntos.length === 0 && productos.length === 0) return SIN_DATO;
+      const filas = puntos.map((p) => [p.tramo ? (NOMBRE_DE_TRAMO[p.tramo] ?? p.tramo) : "—", p.km || "—", p.da.join(", ") || "—"]);
+      return conCita(
+        {
+          puntos: puntos.map((p) => ({ tramo: p.tramo ? NOMBRE_DE_TRAMO[p.tramo] : null, km: p.km, dan: p.da, nota: p.nota ?? undefined })),
+          productos: Object.fromEntries(productos),
+          nota: a?.nota ?? undefined,
+        },
+        ["avituallamientos"],
+        filas.length > 0 ? { titulo: "Avituallamientos", columnas: ["Tramo", "Km", "Qué dan"], filas } : null,
+      );
+    }
+    case "cortes": {
+      // Los `textos_oficiales` son literales del organizador: no van al modelo (ver la cabecera).
+      const k = c.cortes;
+      if (!k?.resumen && !(k?.textos_oficiales?.length)) return SIN_DATO;
+      const o = k.resumen ? { resumen: k.resumen } : { resumen: null, donde: "la organización publica los cortes en su texto oficial (enlazado debajo)" };
+      return { ...conCita(o, ["cortes"]), citas: [citaDeFicha(k.url ?? fuenteDe(c, ["cortes"]))] };
+    }
+    case "normativa":
+      if (!c.normativa_resumen) return SIN_DATO;
+      return { ...conCita({ resumen: c.normativa_resumen.slice(0, 1500) }, ["normativa"]), citas: [citaDeFicha(c.normativa_url ?? fuenteDe(c, ["normativa"]))] };
+    case "clima_tipico": {
+      const k = c.clima_tipico;
+      if (!k) return SIN_DATO;
+      const o: Record<string, unknown> = { que_es: "lo típico de ese mes en la sede, no una previsión" };
+      if (k.mes) o.mes = k.mes;
+      if (typeof k.aire_max_c === "number") o.maxima = `${num(k.aire_max_c, 1)} °C`;
+      if (typeof k.aire_min_c === "number") o.minima = `${num(k.aire_min_c, 1)} °C`;
+      if (typeof k.agua_c === "number") o.agua = `${num(k.agua_c, 1)} °C`;
+      if (typeof k.humedad_pct === "number") o.humedad = `${num(k.humedad_pct)} %`;
+      if (typeof k.viento_kmh === "number") o.viento = `${num(k.viento_kmh)} km/h`;
+      if (Object.keys(o).length <= 2) return SIN_DATO;
+      return conCita(o, ["clima_tipico"]);
+    }
+  }
+}
+
+/* ── 2. cerca_de ─────────────────────────────────────────────────────────── */
+
+export const PUNTOS_DE_PARTIDA = ["salida", "meta", "sede"] as const;
+export type PuntoDePartida = (typeof PUNTOS_DE_PARTIDA)[number];
+
+export interface EntradaDeCercaDe {
+  tipo: TipoDelEntorno;
+  /** salida · meta · sede, o el nombre de un sitio del entorno («Hotel Colón»). */
+  desde?: string | null;
+  max_km?: number | null;
+  /** Un día (dia_antes · dia_carrera · AAAA-MM-DD) y, si se quiere, una hora HH:MM. */
+  abierto?: { dia: string; hora?: string | null } | null;
+  limite?: number | null;
+}
+
+const sinTildes = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+
+interface Origen {
+  punto: Punto | null;
+  /** Si no hay punto: las filas medidas desde aquí valen tal cual. */
+  referencia: "salida" | "sede" | null;
+  etiqueta: string;
+}
+
+function origenDe(d: DatosDelChat, desde: string): Origen | null {
+  const c = d.carrera;
+  const sede: Origen = {
+    punto: c.lat !== null && c.lon !== null ? { lat: c.lat, lon: c.lon } : null,
+    referencia: "sede",
+    etiqueta: c.ciudad ? `el centro de ${c.ciudad}` : "el centro de la sede",
+  };
+  const clave = sinTildes(desde);
+  if (clave === "salida" || clave === "meta") {
+    const p = d.carrera.logistica?.[clave];
+    if (p && p.lat !== null && p.lon !== null) {
+      return { punto: { lat: p.lat, lon: p.lon }, referencia: null, etiqueta: `la ${clave}${p.lugar ? ` (${p.lugar})` : ""}` };
+    }
+    // Sin la salida situada, las filas que se midieron DESDE la salida valen; si no, la sede, y se dice.
+    if (clave === "salida" && d.entorno.some((l) => l.referencia === "salida")) {
+      return { punto: null, referencia: "salida", etiqueta: `la salida${p?.lugar ? ` (${p.lugar})` : ""}` };
+    }
+    return { ...sede, etiqueta: `${sede.etiqueta} (no tenemos situada la ${clave})` };
+  }
+  if (clave === "sede" || clave === "") return sede;
+  const lugar = d.entorno.find((l) => sinTildes(l.nombre) === clave) ?? d.entorno.find((l) => sinTildes(l.nombre).includes(clave));
+  return lugar ? { punto: { lat: lugar.lat, lon: lugar.lon }, referencia: null, etiqueta: lugar.nombre } : null;
+}
+
+function distanciaDesde(o: Origen, l: LugarDelEntorno): number | null {
+  if (o.punto) return distanciaHaversineM(o.punto, l);
+  return o.referencia && l.referencia === o.referencia ? l.distancia_m : null;
+}
+
+function diaPedido(d: DatosDelChat, dia: string): string | null {
+  const f = d.carrera.fecha;
+  if (dia === "dia_carrera") return f;
+  if (dia === "dia_antes") return f ? sumarDias(f, -1) : null;
+  return /^\d{4}-\d{2}-\d{2}$/.test(dia) ? dia : null;
+}
+
+const RADIO_POR_DEFECTO_KM = 3;
+const RADIO_MAXIMO_KM = 10;
+
+export function cercaDe(d: DatosDelChat, e: EntradaDeCercaDe): ResultadoDeHerramienta {
+  const nombre = NOMBRES_DE_LUGAR[e.tipo];
+  if (!nombre) return { ...SIN_DATO, paraElModelo: { hay: false, motivo: "no busco ese tipo de sitio" } };
+  const origen = origenDe(d, e.desde ?? "salida");
+  // Sin repetir lo que escribió el modelo: volvería como «dato» (`desde: "500 ml"`).
+  if (!origen) return { ...SIN_DATO, paraElModelo: { hay: false, motivo: "no encuentro ese sitio" } };
+  const maxKm = Math.min(Math.max(e.max_km ?? RADIO_POR_DEFECTO_KM, 0.1), RADIO_MAXIMO_KM);
+  const limite = Math.min(Math.max(Math.round(e.limite ?? 5), 1), 8);
+  const fecha = e.abierto ? diaPedido(d, e.abierto.dia) : null;
+  if (e.abierto && !fecha) return { ...SIN_DATO, paraElModelo: { hay: false, motivo: "no sé qué día es ese" } };
+  const hora = e.abierto?.hora && /^([01]\d|2[0-3]):[0-5]\d$/.test(e.abierto.hora) ? e.abierto.hora : null;
+
+  const cerca = d.entorno
+    .filter((l) => l.tipo === e.tipo)
+    .map((l) => ({ l, m: distanciaDesde(origen, l) }))
+    .filter((x): x is { l: LugarDelEntorno; m: number } => x.m !== null && x.m <= maxKm * 1000)
+    .sort((a, b) => a.m - b.m || a.l.nombre.localeCompare(b.l.nombre, "es"))
+    .map((x) => ({ ...x, h: fecha ? abiertoEn(x.l.datos.horario, fecha, hora) : null }));
+
+  const abiertos = fecha ? cerca.filter((x) => x.h!.estado === "abierto") : cerca;
+  const sinHorario = fecha ? cerca.filter((x) => x.h!.estado === "desconocido") : [];
+  const cerrados = fecha ? cerca.filter((x) => x.h!.estado === "cerrado").length : 0;
+  const elegidos = [...abiertos, ...sinHorario].slice(0, limite);
+
+  // `medido_desde` sale de los datos (la salida, la meta, la sede o un sitio del entorno), nunca del texto del modelo.
+  const criterio: Record<string, unknown> = {
+    hay: elegidos.length > 0,
+    que: nombre.varios,
+    medido_desde: origen.etiqueta,
+    distancia: "en línea recta",
+  };
+  // Lo que puso el modelo (radio, una fecha suya, la hora) va al eco; lo que pone el código (el radio por
+  // defecto, el día de la carrera o el de antes, sacados de la ficha) sí es dato.
+  const eco: Record<string, unknown> = {};
+  if (e.max_km === null || e.max_km === undefined) criterio.radio = `${num(maxKm, 1)} km`;
+  else eco.radio = `${num(maxKm, 1)} km`;
+  if (fecha) {
+    if (e.abierto!.dia === "dia_carrera" || e.abierto!.dia === "dia_antes") criterio.dia = fmtFecha(fecha);
+    else eco.dia = fmtFecha(fecha);
+    if (hora) eco.hora = hora;
+    criterio.cerrados_ese_dia = cerrados;
+    criterio.sin_horario = sinHorario.length;
+  }
+  if (e.tipo === "farmacia" || e.tipo === "urgencias") criterio.emergencias = "En una emergencia, llama al 112.";
+
+  const estadoTexto = (x: (typeof elegidos)[number]): string => {
+    if (!x.h || x.h.estado === "desconocido") return "sin horario";
+    const base = x.h.franjas.length > 0 ? x.h.franjas.join(" y ") : "cerrado";
+    return x.h.salvoFestivo ? `${base} (salvo festivo)` : base;
+  };
+  const lugares = elegidos.map((x) => {
+    const o: Record<string, unknown> = { nombre: x.l.nombre, distancia: fmtDistancia(x.m) };
+    if (fecha) o.ese_dia = estadoTexto(x);
+    if (x.l.datos.estrellas) o.estrellas = `${x.l.datos.estrellas} estrellas`;
+    if (x.l.datos.direccion) o.direccion = x.l.datos.direccion;
+    if (x.l.datos.web) o.tiene_web = true;
+    return o;
+  });
+
+  const conEstrellas = e.tipo === "hotel" && elegidos.some((x) => x.l.datos.estrellas);
+  const columnas = ["Nombre", "Distancia", ...(fecha ? [hora ? `${fmtFecha(fecha, false)}, ${hora}` : fmtFecha(fecha, false)] : []), ...(conEstrellas ? ["Estrellas"] : [])];
+  const filas = elegidos.map((x) => [
+    x.l.nombre,
+    fmtDistancia(x.m),
+    ...(fecha ? [estadoTexto(x)] : []),
+    ...(conEstrellas ? [x.l.datos.estrellas ? "★".repeat(Math.round(x.l.datos.estrellas)) : "—"] : []),
+  ]);
+  const titulo = `${nombre.varios[0]!.toUpperCase()}${nombre.varios.slice(1)} a menos de ${num(maxKm, 1)} km de ${origen.etiqueta}`;
+  return {
+    paraElModelo: { ...criterio, lugares },
+    ...(Object.keys(eco).length > 0 ? { eco } : {}),
+    citas: elegidos.length > 0 ? [{ tipo: "osm", texto: ATRIBUCION_OSM, url: URL_ATRIBUCION_OSM }] : [],
+    tabla: filas.length > 0 ? { titulo, columnas, filas } : null,
+  };
+}
+
+/* ── 3. cifra_del_informe ────────────────────────────────────────────────── */
+
+export const CLAVES_DE_CIFRA = [
+  "hidratos",
+  "bandas",
+  "ritmo",
+  "duracion",
+  "afinamiento",
+  "carga",
+  "intestino",
+  "calor",
+  "calendario",
+  "tiempo",
+] as const;
+export type ClaveDeCifra = (typeof CLAVES_DE_CIFRA)[number];
+
+export function cifraDelInforme(d: DatosDelChat, clave: ClaveDeCifra): ResultadoDeHerramienta {
+  const plan: PlanDelInforme | null | undefined = d.cifras?.plan;
+  if (!plan) return SIN_DATO;
+  const m = marcadoresDelPlan(plan, d.carrera);
+  const con = (o: Record<string, unknown>, trazas: Traza[], tabla: TablaDelChat | null = null): ResultadoDeHerramienta => {
+    const limpio = Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== null));
+    if (Object.keys(limpio).length === 0) return SIN_DATO;
+    return { paraElModelo: { hay: true, del_informe: true, ...limpio }, citas: trazas.map(citaDeRegla), tabla };
+  };
+  switch (clave) {
+    case "hidratos":
+      if (plan.hidratos.tipo === "nada") return con({ en_carrera: "no hace falta tomar hidratos durante esta prueba" }, [plan.hidratos]);
+      if (plan.hidratos.tipo === "poco") return con({ en_carrera: "pequeñas cantidades o enjuague, sin gramos por hora" }, [plan.hidratos]);
+      return con({ en_carrera: m.hidratos, en_la_bici: m.hidratos_bici, a_pie: m.hidratos_carrera }, [plan.hidratos]);
+    case "bandas":
+      if (!plan.bebida.banda && !plan.sodio.banda) {
+        return plan.bebida.motivo === "menos_de_60_min" ? con({ bandas: "en pruebas de menos de una hora el informe no da banda" }, [plan.bebida]) : SIN_DATO;
+      }
+      return con(
+        {
+          hidratacion: m.banda_bebida ? `banda ${m.banda_bebida}` : undefined,
+          sodio: m.banda_sodio ? `banda ${m.banda_sodio}` : undefined,
+          aviso: "son bandas generales (baja, moderada, alta), no litros ni miligramos por hora",
+        },
+        [plan.bebida, plan.sodio],
+      );
+    case "ritmo":
+      if (!plan.ritmo.aplica) {
+        const porQue =
+          plan.ritmo.motivo === "triatlon"
+            ? "en triatlón el informe no da ritmo a pie: acuérdalo con tu entrenador"
+            : "el informe no da ritmo sin una marca reciente o un tiempo objetivo";
+        return con({ ritmo: porQue }, [plan.ritmo]);
+      }
+      return con(
+        {
+          ritmo: m.ritmo,
+          tiempo_previsto: m.tiempo_previsto,
+          margen: m.incertidumbre,
+          por_tramos: plan.ritmo.tramos.map((t) => `km ${num(t.desde_km, 1)}–${num(t.hasta_km, 1)}: ${fmtRitmoRango(t.s_km)}`),
+        },
+        [plan.ritmo],
+      );
+    case "duracion":
+      return con({ duracion_estimada: m.duracion }, [plan.duracion]);
+    case "afinamiento":
+      if (!plan.afinamiento.aplica) return SIN_DATO;
+      return con({ dias: m.dias_afinamiento, recorte_de_volumen: m.recorte_volumen, intensidad: "la misma" }, [plan.afinamiento]);
+    case "carga":
+      if (!plan.carga.aplica) return con({ carga: "esta prueba no necesita carga de hidratos" }, [plan.carga]);
+      return con({ horas: m.horas_carga, cantidad: fmtRango(plan.carga.gkg_dia, "g de hidratos por kilo y día") }, [plan.carga]);
+    case "intestino":
+      if (!plan.intestino.aplica) return SIN_DATO;
+      return con(
+        { empieza: m.dia_intestino, subir_hasta: plan.intestino.subir_hasta_gh ? `${plan.intestino.subir_hasta_gh} g/h` : undefined },
+        [plan.intestino],
+      );
+    case "calor":
+      if (!plan.calor.aplica) return SIN_DATO;
+      return con({ empieza: m.dia_calor, sesiones: fmtRango(plan.calor.min_sesion, "min") }, [plan.calor]);
+    case "calendario": {
+      const filas: string[][] = [];
+      const reglas: Traza[] = [];
+      for (const dia of plan.calendario) {
+        for (const ev of dia.eventos) {
+          if (ev.clave === "cafeina") continue;
+          filas.push([fmtDia(dia.dia), fmtFecha(dia.fecha, false), textoDelEvento(ev.clave, plan, d.carrera)]);
+          if (!reglas.some((r) => r.regla === ev.regla)) reglas.push(ev);
+        }
+      }
+      if (filas.length === 0) return SIN_DATO;
+      return con({ dias: filas.map(([dd, f, t]) => `${dd} (${f}): ${t}`) }, reglas, { titulo: "Tu calendario", columnas: ["Día", "Fecha", "Qué toca"], filas });
+    }
+    case "tiempo": {
+      const k = d.cifras?.clima;
+      if (!k) return SIN_DATO;
+      return con(
+        {
+          origen: k.origen === "prevision" ? "previsión del tiempo" : "lo típico del mes (aún no hay previsión)",
+          maxima: typeof k.aire_max_c === "number" ? `${num(k.aire_max_c, 1)} °C` : undefined,
+          minima: typeof k.aire_min_c === "number" ? `${num(k.aire_min_c, 1)} °C` : undefined,
+          agua: typeof k.agua_c === "number" ? `${num(k.agua_c, 1)} °C` : undefined,
+          humedad: typeof k.humedad_pct === "number" ? `${num(k.humedad_pct)} %` : undefined,
+          viento: typeof k.viento_kmh === "number" ? `${num(k.viento_kmh)} km/h` : undefined,
+        },
+        [plan.clima],
+      );
+    }
+  }
+}
+
+function fmtRitmoRango(r: { rapido: number; lento: number }): string {
+  const f = (s: number) => `${Math.floor(Math.round(s) / 60)}:${String(Math.round(s) % 60).padStart(2, "0")}`;
+  return `${f(r.rapido)}–${f(r.lento)} /km`;
+}
+
+/* ── 4. logistica ────────────────────────────────────────────────────────── */
+
+export function logisticaDeLaCarrera(d: DatosDelChat, clave: BloqueDeLogistica): ResultadoDeHerramienta {
+  const c = d.carrera;
+  const l = c.logistica;
+  const url = (propia: string | null | undefined) => propia ?? fuenteDe(c, [`logistica.${clave}`, "logistica"]);
+  const con = (o: Record<string, unknown>, propia: string | null | undefined, tabla: TablaDelChat | null = null): ResultadoDeHerramienta => {
+    const limpio = Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== null));
+    if (Object.keys(limpio).length === 0) return SIN_DATO;
+    return { paraElModelo: { hay: true, ...limpio }, citas: [citaDeFicha(url(propia))], tabla };
+  };
+  switch (clave) {
+    case "salida":
+    case "meta":
+      return con({ lugar: l?.[clave]?.lugar }, null);
+    case "dorsal": {
+      const b = l?.dorsal;
+      if (!b) return SIN_DATO;
+      const filas = b.dias.map((x) => [fmtFecha(x.fecha), horarioDelDia(x)]);
+      return con(
+        { lugar: b.lugar, direccion: b.direccion, dias: filas.map(([f, h]) => `${f}: ${h}`) },
+        b.url,
+        filas.length > 0 ? { titulo: `Recogida del dorsal${b.lugar ? ` · ${b.lugar}` : ""}`, columnas: ["Día", "Horario"], filas } : null,
+      );
+    }
+    case "feria":
+      return con({ nombre: l?.feria?.nombre, lugar: l?.feria?.lugar }, l?.feria?.url);
+    case "consigna":
+      return con({ lugar: l?.consigna?.lugar, cierra_a_las: l?.consigna?.cierre }, l?.consigna?.url);
+    case "cajones":
+      return con({ cierran_a_las: l?.cajones?.cierre }, l?.cajones?.url);
+    case "transporte":
+      return con({ nota: l?.transporte?.nota }, l?.transporte?.url);
+  }
+}
+
+/* ── Las entradas, con su esquema (lo que el modelo puede pedir) ─────────── */
+
+/** El nombre de sitio más largo que se acepta en `desde`: el mismo tope que el de un nombre del entorno (`lugarDeFila`). */
+export const LARGO_MAXIMO_DESDE = 200;
+
+export const ESQUEMAS_DE_ENTRADA = {
+  dato_de_la_prueba: z.object({ campo: z.enum(CAMPOS_DE_LA_PRUEBA).describe("Qué dato de la ficha de la carrera.") }),
+  cerca_de: z.object({
+    tipo: z.enum(TIPOS_DEL_ENTORNO).describe("Qué se busca (atraccion = sitios para ver)."),
+    // Con largo máximo: la entrada se guarda en `chat_carrera_mensajes.herramientas` (CHECK de 32 KB).
+    desde: z.string().max(LARGO_MAXIMO_DESDE).optional().describe("Desde dónde: salida, meta, sede, o el nombre exacto de un sitio que ya salió. Por defecto, la salida."),
+    max_km: z.number().optional().describe("Radio en km (hasta 10). Por defecto, 3."),
+    abierto: z
+      .object({
+        dia: z.string().max(12).describe("dia_carrera, dia_antes o una fecha AAAA-MM-DD."),
+        hora: z.string().max(5).optional().describe("HH:MM, hora local. Sin hora: si abre en algún momento ese día."),
+      })
+      .optional()
+      .describe("Solo si se pregunta si abre un día."),
+    limite: z.number().optional().describe("Cuántos como mucho (hasta 8). Por defecto, 5."),
+  }),
+  cifra_del_informe: z.object({ clave: z.enum(CLAVES_DE_CIFRA).describe("Qué cifra del informe del atleta.") }),
+  logistica: z.object({ clave: z.enum(BLOQUES_DE_LOGISTICA).describe("Qué bloque de la logística oficial.") }),
+} as const;
+
+export type NombreDeHerramienta = keyof typeof ESQUEMAS_DE_ENTRADA;
+export const NOMBRES_DE_HERRAMIENTA = Object.keys(ESQUEMAS_DE_ENTRADA) as NombreDeHerramienta[];
+
+export const DESCRIPCIONES: Record<NombreDeHerramienta, string> = {
+  dato_de_la_prueba: "Un dato de la ficha oficial de la carrera: fecha, hora de salida, sede, distancia, recorrido por tramo, avituallamientos, cortes, normativa o el clima típico del mes.",
+  cerca_de: "Sitios cerca (OpenStreetMap), ordenados por distancia en línea recta: hoteles, supermercados, farmacias, urgencias, estaciones, aparcamientos, fuentes, parques y sitios para ver. Puede decir si abren un día a una hora.",
+  cifra_del_informe: "Una cifra YA calculada del informe del atleta (hidratos por hora, bandas de hidratación y sodio, ritmo, duración, afinamiento, carga, entrenar el intestino, calor, el calendario o el tiempo), con su regla.",
+  logistica: "La logística oficial: dónde están la salida y la meta, la recogida del dorsal, la feria, la consigna, el cierre de cajones y el transporte.",
+};
+
+/** Ejecuta una herramienta por su nombre con una entrada ya validada por su esquema. */
+export function ejecutar(d: DatosDelChat, nombre: NombreDeHerramienta, entrada: unknown): ResultadoDeHerramienta {
+  switch (nombre) {
+    case "dato_de_la_prueba":
+      return datoDeLaPrueba(d, (entrada as { campo: CampoDeLaPrueba }).campo);
+    case "cerca_de":
+      return cercaDe(d, entrada as EntradaDeCercaDe);
+    case "cifra_del_informe":
+      return cifraDelInforme(d, (entrada as { clave: ClaveDeCifra }).clave);
+    case "logistica":
+      return logisticaDeLaCarrera(d, (entrada as { clave: BloqueDeLogistica }).clave);
+  }
+}

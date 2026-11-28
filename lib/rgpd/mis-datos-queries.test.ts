@@ -12,7 +12,7 @@ import type { Athlete } from "@/lib/auth";
 import { FILAS_POR_PAGINA, SECCIONES_DE_MIS_DATOS, type SeccionDeMisDatos } from "@/lib/rgpd/mis-datos";
 import { fuenteDeMisDatos, paginasDeSeccion } from "@/lib/rgpd/mis-datos-queries";
 
-type Llamada = { nombre: string; args?: Record<string, unknown>; orden: string[]; rango: [number, number] | null };
+type Llamada = { nombre: string; args?: Record<string, unknown>; orden: string[]; rango: [number, number] | null; en?: [string, unknown] };
 
 function baseSimulada(filasPor: Record<string, number>, errores: Record<string, { code: string; message: string }> = {}) {
   const llamadas: Llamada[] = [];
@@ -41,7 +41,10 @@ function baseSimulada(filasPor: Record<string, number>, errores: Record<string, 
     const q = {
       select: () => q,
       eq: () => q,
-      in: () => q,
+      in: (c: string, v: unknown) => {
+        ll.en = [c, v];
+        return q;
+      },
       not: () => q,
       order: (c: string) => {
         ll.orden.push(c);
@@ -141,6 +144,29 @@ describe("paginasDeSeccion", () => {
     const { paginas, fin } = await leer(supabase, seccion("lesiones"));
     expect(paginas).toEqual([]);
     expect(fin.error).toMatch(/aún no está activada/);
+  });
+});
+
+describe("el chat de «Preparar carrera» (chat_carrera_mensajes)", () => {
+  it("sale con lo de TODAS sus fichas, por páginas estables", async () => {
+    const { supabase, llamadas } = baseSimulada({ chat_carrera_mensajes: 3 });
+    const it = paginasDeSeccion(supabase, seccion("chat_de_carrera"), ATLETA.id, async () => ["a1", "a2"]);
+    const paginas: unknown[][] = [];
+    for (let r = await it.next(); !r.done; r = await it.next()) paginas.push(r.value);
+    expect(paginas.flat()).toHaveLength(3);
+    expect(llamadas[0]).toMatchObject({ nombre: "chat_carrera_mensajes", orden: ["created_at", "id"], en: ["athlete_id", ["a1", "a2"]] });
+  });
+
+  it("sin la migración (la tabla aún no existe): no hay nada que dar, sin error", async () => {
+    const { supabase } = baseSimulada({}, { chat_carrera_mensajes: { code: "PGRST205", message: "Could not find the table 'public.chat_carrera_mensajes'" } });
+    const { paginas, fin } = await leer(supabase, seccion("chat_de_carrera"));
+    expect(paginas).toEqual([]);
+    expect(fin).toEqual({});
+  });
+
+  it("otro fallo sí va a `incompletos`", async () => {
+    const { supabase } = baseSimulada({}, { chat_carrera_mensajes: { code: "42501", message: "permission denied" } });
+    expect((await leer(supabase, seccion("chat_de_carrera"))).fin.error).toMatch(/42501/);
   });
 });
 

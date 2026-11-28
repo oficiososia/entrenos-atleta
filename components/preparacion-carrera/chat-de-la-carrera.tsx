@@ -1,0 +1,253 @@
+"use client";
+
+/**
+ * chat-de-la-carrera.tsx — «PREGÚNTALE A TU CARRERA»: el botón «Preguntar» y
+ * la hoja desde abajo (móvil primero) con las preguntas listas como botones,
+ * las respuestas (las que son una lista, como tabla densa), las citas al pie
+ * de cada una y el aviso del tope. Sin textos explicativos.
+ *
+ * Lo monta el coordinador en `/informe-carrera/[id]`; la página le pasa el
+ * informe, las preguntas sugeridas (`preguntasSugeridas`, ya probadas contra
+ * los datos) y, si quiere, lo ya hablado (`leerConversacion`). Pregunta a
+ * `POST /api/chat-carrera`; `enviar` se puede cambiar (pruebas).
+ *
+ * No sale al imprimir: el informe es el papel, el chat no.
+ */
+
+import * as React from "react";
+import { ArrowUp, MessageCircleQuestion } from "lucide-react";
+
+import { Button } from "@/components/ui/button";
+import { Sheet, SheetTitulo } from "@/components/ui/sheet";
+import { LARGO_MAXIMO_DE_PREGUNTA, TOPE_DE_PREGUNTAS, type Cita, type MensajeDelChat, type ResultadoDelTurno, type TablaDelChat } from "@/lib/preparacion-carrera/chat-modelo";
+import { cn } from "@/lib/utils";
+
+import s from "./chat-de-la-carrera.module.css";
+
+type Enviar = (texto: string) => Promise<ResultadoDelTurno>;
+
+function enviarALaRuta(informeId: string): Enviar {
+  return async (texto) => {
+    try {
+      const r = await fetch("/api/chat-carrera", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ informeId, texto }),
+      });
+      const cuerpo = (await r.json().catch(() => null)) as ResultadoDelTurno | null;
+      return cuerpo && typeof cuerpo === "object" && "ok" in cuerpo ? cuerpo : { ok: false, motivo: "error" };
+    } catch {
+      return { ok: false, motivo: "error" };
+    }
+  };
+}
+
+interface Turno {
+  id: string;
+  rol: "atleta" | "asistente";
+  texto: string;
+  citas: Cita[];
+  tablas: TablaDelChat[];
+}
+
+const horaLocal = (iso: string) => new Date(iso).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
+
+function textoDelFallo(r: Exclude<ResultadoDelTurno, { ok: true }>): string {
+  switch (r.motivo) {
+    case "tope":
+      return r.vuelveA
+        ? `Has hecho las ${TOPE_DE_PREGUNTAS} preguntas de hoy. Vuelve a las ${horaLocal(r.vuelveA)}.`
+        : `Has hecho las ${TOPE_DE_PREGUNTAS} preguntas de hoy.`;
+    case "sin_activar":
+      return "El chat aún no está disponible.";
+    case "informe_no_listo":
+      return "Tu informe todavía no está listo.";
+    case "texto_no_valido":
+      return `Escribe una pregunta de hasta ${LARGO_MAXIMO_DE_PREGUNTA} caracteres.`;
+    default:
+      return "No se ha podido responder. Prueba otra vez.";
+  }
+}
+
+export function ChatDeLaCarrera({
+  informeId,
+  sugeridas,
+  conversacion = [],
+  enviar,
+}: {
+  informeId: string;
+  sugeridas: readonly string[];
+  /** Lo ya hablado de este informe (`leerConversacion`), del más antiguo al más nuevo. */
+  conversacion?: readonly MensajeDelChat[];
+  enviar?: Enviar;
+}) {
+  const [abierta, setAbierta] = React.useState(false);
+  const [turnos, setTurnos] = React.useState<Turno[]>(() => conversacion.map(({ id, rol, texto, citas, tablas }) => ({ id, rol, texto, citas, tablas })));
+  const [texto, setTexto] = React.useState("");
+  const [esperando, setEsperando] = React.useState(false);
+  const [aviso, setAviso] = React.useState<string | null>(null);
+  const [tope, setTope] = React.useState(false);
+  const [restantes, setRestantes] = React.useState<number | null>(null);
+  const fin = React.useRef<HTMLLIElement>(null);
+  const mandar = React.useMemo(() => enviar ?? enviarALaRuta(informeId), [enviar, informeId]);
+
+  React.useEffect(() => {
+    // Al final del hilo: se desplaza la HOJA (el campo va pegado abajo, encima del final).
+    if (!abierta) return;
+    const hoja = fin.current?.closest<HTMLElement>('[role="dialog"]');
+    hoja?.scrollTo({ top: hoja.scrollHeight });
+  }, [abierta, turnos.length, esperando]);
+
+  async function preguntar(pregunta: string) {
+    const t = pregunta.trim();
+    if (!t || esperando || tope) return;
+    setAviso(null);
+    setTexto("");
+    setTurnos((xs) => [...xs, { id: `p${Date.now()}`, rol: "atleta", texto: t, citas: [], tablas: [] }]);
+    setEsperando(true);
+    const r = await mandar(t);
+    setEsperando(false);
+    if (r.ok) {
+      setTurnos((xs) => [...xs, { id: `r${Date.now()}`, rol: "asistente", ...r.respuesta }]);
+      setRestantes(r.respuesta.restantes);
+      if (r.respuesta.restantes <= 0) {
+        setTope(true);
+        setAviso(textoDelFallo({ ok: false, motivo: "tope", vuelveA: null }));
+      }
+      return;
+    }
+    // Sin respuesta, la pregunta sale del hilo; si fue un fallo, vuelve al campo para reintentar.
+    setTurnos((xs) => xs.slice(0, -1));
+    if (r.motivo === "error") setTexto(t);
+    if (r.motivo === "tope") setTope(true);
+    setAviso(textoDelFallo(r));
+  }
+
+  const yaPreguntadas = new Set(turnos.filter((t) => t.rol === "atleta").map((t) => t.texto));
+  const quedan = sugeridas.filter((p) => !yaPreguntadas.has(p));
+
+  return (
+    <>
+      <Button variant="oro" size="sm" className={s.disparador} onClick={() => setAbierta(true)}>
+        <MessageCircleQuestion size={18} aria-hidden />
+        Preguntar
+      </Button>
+      <div className={s.capa}>
+        <Sheet open={abierta} onClose={() => setAbierta(false)} label="Pregúntale a tu carrera">
+          <div className={s.hoja}>
+            <SheetTitulo>Pregúntale a tu carrera</SheetTitulo>
+            <ol className={s.hilo} aria-live="polite">
+              {turnos.map((t) => (
+                <li key={t.id} className={cn(s.fila, t.rol === "atleta" && s.filaMia)}>
+                  {t.rol === "atleta" ? (
+                    <p className={cn(s.burbuja, s.burbujaMia)}>{t.texto}</p>
+                  ) : (
+                    <Respuesta turno={t} />
+                  )}
+                </li>
+              ))}
+              {esperando ? (
+                <li className={s.fila}>
+                  <p className={cn(s.burbuja, s.escribiendo)} aria-label="Respondiendo">
+                    ···
+                  </p>
+                </li>
+              ) : null}
+              <li ref={fin} aria-hidden />
+            </ol>
+            {quedan.length > 0 && !tope ? (
+              <ul className={s.sugeridas}>
+                {quedan.map((p) => (
+                  <li key={p}>
+                    <button type="button" className={s.sugerida} disabled={esperando} onClick={() => void preguntar(p)}>
+                      {p}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            <div className={s.pie}>
+              {aviso ? (
+                <p className={s.aviso} role="status">
+                  {aviso}
+                </p>
+              ) : null}
+              {!tope ? (
+                <form
+                  className={s.form}
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    void preguntar(texto);
+                  }}
+                >
+                  <input
+                    className={s.campo}
+                    value={texto}
+                    onChange={(e) => setTexto(e.target.value)}
+                    maxLength={LARGO_MAXIMO_DE_PREGUNTA}
+                    placeholder="Escribe tu pregunta"
+                    aria-label="Tu pregunta"
+                    enterKeyHint="send"
+                    disabled={esperando}
+                  />
+                  <button type="submit" className={cn("boton-oro", s.enviar)} disabled={esperando || !texto.trim()} aria-label="Enviar" aria-busy={esperando}>
+                    <ArrowUp size={20} aria-hidden />
+                  </button>
+                </form>
+              ) : null}
+              {restantes !== null && restantes > 0 && restantes <= 5 ? <p className={s.quedan}>{restantes === 1 ? "Te queda 1 pregunta hoy" : `Te quedan ${restantes} preguntas hoy`}</p> : null}
+            </div>
+          </div>
+        </Sheet>
+      </div>
+    </>
+  );
+}
+
+function Respuesta({ turno }: { turno: Turno }) {
+  return (
+    <div className={s.respuesta}>
+      <p className={s.burbuja}>{turno.texto}</p>
+      {turno.tablas.map((t, i) => (
+        <div key={i} className={s.tablaCaja}>
+          <table className={s.tabla}>
+            <caption>{t.titulo}</caption>
+            <thead>
+              <tr>
+                {t.columnas.map((c) => (
+                  <th key={c} scope="col">
+                    {c}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {t.filas.map((f, j) => (
+                <tr key={j}>
+                  {f.map((celda, k) => (
+                    <td key={k}>{celda}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ))}
+      {turno.citas.length > 0 ? (
+        <ul className={s.citas} aria-label="Fuentes">
+          {turno.citas.map((c) => (
+            <li key={`${c.tipo}-${c.texto}-${c.url ?? ""}`}>
+              {c.url ? (
+                <a href={c.url} target="_blank" rel="noopener noreferrer">
+                  {c.texto}
+                </a>
+              ) : (
+                c.texto
+              )}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
+}

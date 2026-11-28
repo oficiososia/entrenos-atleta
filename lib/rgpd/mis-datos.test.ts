@@ -53,6 +53,7 @@ describe("qué entra en «mis datos»", () => {
     for (const t of [
       "workout_assignments",
       "informes_carrera",
+      "chat_carrera_mensajes",
       "intervals_activities",
       "intervals_activity_details",
       "trainingpeaks_activities",

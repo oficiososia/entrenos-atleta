@@ -1,0 +1,235 @@
+/**
+ * «Pregúntale a tu carrera» (`chat-de-la-carrera.tsx`): la hoja desde abajo
+ * con las preguntas listas, las respuestas, sus tablas densas y sus citas.
+ * Todo sale de los tokens de `app/globals.css`; móvil primero.
+ */
+
+/* Fuera del marco de la app (la página del informe no tiene shell), la hoja
+ * se ancla aquí: una capa fija del tamaño de la pantalla que no recibe toques
+ * salvo la hoja. Dentro del shell, la hoja se va a su capa y esta queda vacía. */
+.capa {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  pointer-events: none;
+}
+
+.capa > * {
+  pointer-events: auto;
+}
+
+.disparador {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hoja {
+  display: flex;
+  flex-direction: column;
+  min-height: 60%;
+}
+
+.hilo {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fila {
+  display: flex;
+  flex-direction: column;
+  max-width: 100%;
+}
+
+.filaMia {
+  align-items: flex-end;
+}
+
+.burbuja {
+  max-width: 88%;
+  padding: 10px 14px;
+  font-size: var(--fs-5);
+  line-height: 1.45;
+  border-radius: var(--radius-sheet) var(--radius-sheet) var(--radius-sheet) var(--radio-pequeno);
+  background: var(--color-surface-2);
+  color: var(--color-fg);
+  overflow-wrap: anywhere;
+}
+
+.burbujaMia {
+  border-radius: var(--radius-sheet) var(--radius-sheet) var(--radio-pequeno) var(--radius-sheet);
+  background: var(--color-mia);
+  color: var(--color-mia-fg);
+}
+
+/* La respuesta que es una lista: tabla densa a todo el ancho de la hoja. */
+.respuesta {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.tablaCaja {
+  overflow-x: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-3);
+}
+
+.tabla caption {
+  padding: 6px 10px;
+  text-align: left;
+  font-weight: 600;
+  color: var(--color-fg-muted);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.tabla th,
+.tabla td {
+  padding: 5px 10px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.tabla th {
+  font-weight: 600;
+  color: var(--color-fg-subtle);
+  white-space: nowrap;
+}
+
+.tabla tr:last-child td {
+  border-bottom: none;
+}
+
+.citas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  margin: 0;
+  padding: 0 2px;
+  list-style: none;
+  font-size: var(--fs-1);
+  color: var(--color-fg-subtle);
+}
+
+.citas a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.escribiendo {
+  color: var(--color-fg-subtle);
+  letter-spacing: 0.2em;
+}
+
+.sugeridas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sugerida {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radio-pildora);
+  background: var(--color-surface);
+  color: var(--color-fg);
+  font: inherit;
+  font-size: var(--fs-4);
+  line-height: 1.3;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sugerida:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.aviso {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-2);
+  font-size: var(--fs-4);
+  color: var(--color-fg-muted);
+}
+
+/* El campo, pegado abajo mientras se desplaza el hilo. Baja hasta el borde
+ * de la hoja (se come su relleno inferior) para que nada asome por debajo. */
+.pie {
+  --bajo: calc(30px + var(--safe-bottom, env(safe-area-inset-bottom, 0px)));
+  position: sticky;
+  bottom: calc(-1 * var(--bajo));
+  margin: 16px 0 calc(-1 * var(--bajo));
+  padding: 10px 0 calc(8px + var(--bajo));
+  background: var(--color-surface);
+}
+
+.form {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.campo {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 18px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radio-pildora);
+  background: var(--color-surface);
+  color: var(--color-fg);
+  /* 16 px: por debajo, iOS hace zoom al enfocar. */
+  font: inherit;
+  font-size: var(--fs-5);
+}
+
+.campo::placeholder {
+  color: var(--color-fg-subtle);
+}
+
+.enviar {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  border-radius: var(--radio-pildora);
+  cursor: pointer;
+}
+
+.enviar:disabled {
+  cursor: not-allowed;
+}
+
+.quedan {
+  margin: 6px 0 0;
+  font-size: var(--fs-1);
+  color: var(--color-fg-subtle);
+  text-align: right;
+}
+
+@media print {
+  .disparador,
+  .capa {
+    display: none !important;
+  }
+}

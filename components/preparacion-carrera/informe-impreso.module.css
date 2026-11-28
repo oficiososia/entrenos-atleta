@@ -304,6 +304,132 @@
   break-inside: avoid;
 }
 
+/* ── Los bloques del 28-nov (informe-impreso-bloques.tsx) ─────────────── */
+
+/* Tablas de texto con columnas de ancho fijo: a 375 px parten en líneas, nunca
+ * piden scroll horizontal. */
+.tablaFija {
+  table-layout: fixed;
+}
+
+/* Parte por sílabas (el informe va con lang="es") y solo rompe una palabra si no cabe ni sola. */
+.tablaFija td,
+.tablaFija th {
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+
+.colQue {
+  width: 28%;
+}
+
+.colCuando {
+  width: 30%;
+}
+
+.colFuente {
+  width: 30%;
+}
+
+.colDistancia {
+  width: 74px;
+}
+
+.colEstrellas {
+  width: 30px;
+}
+
+.colDia {
+  width: 24%;
+}
+
+/* La primera celda de una fila que nombra el dato (Dorsal, Consigna…). */
+.tabla .filaQue {
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--linea);
+  vertical-align: top;
+  text-align: left;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--tinta);
+}
+
+.sinCortar {
+  white-space: nowrap;
+}
+
+.tabla + .tabla,
+.cifras + .cifras,
+.ficha + .tabla {
+  margin-top: 10px;
+}
+
+.h3 {
+  margin: 8px 0 3px;
+  font-size: 12.5px;
+  font-weight: 800;
+}
+
+/* La lista de material, para marcar a mano: un cuadro delante de cada cosa. */
+.listas {
+  display: grid;
+  gap: 4px 16px;
+  margin-bottom: 8px;
+}
+
+@media (min-width: 640px) {
+  .listas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.lista {
+  break-inside: avoid;
+}
+
+.lista .h3 {
+  margin-top: 4px;
+}
+
+.lista ul {
+  display: grid;
+  gap: 2px;
+}
+
+.lista li {
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr);
+  gap: 7px;
+  align-items: start;
+}
+
+.lista li::before {
+  content: "";
+  width: 11px;
+  height: 11px;
+  margin-top: 3px;
+  border: 1.5px solid var(--tinta);
+  border-radius: 2px;
+}
+
+.detalle {
+  display: block;
+  font-size: 11px;
+  color: var(--tinta-suave);
+}
+
+.osm {
+  white-space: nowrap;
+}
+
+@media print {
+  .listas {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 @media print {
   .informe {
     max-width: none;

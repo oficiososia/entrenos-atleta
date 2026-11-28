@@ -1,0 +1,251 @@
+/**
+ * «PREGÚNTALE A TU CARRERA»: LA FORMA de sus datos, en un sitio (spec
+ * entrenos-online/docs/specs/preparar-carrera/DISENO-chatbot-y-entorno.md §2 y
+ * §7.3; migraciones 20261128120000 y 20261128130000 de entrenos-online).
+ *
+ *   · los nombres en la base (tabla y RPC) y el tope (la base manda);
+ *   · lo que el chat sabe de UNA carrera (`DatosDelChat`): la ficha del
+ *     catálogo (con `logistica`, `logistica.ts`), su entorno de OpenStreetMap
+ *     (`LugarDelEntorno` y su lectura son de `entorno-del-informe.ts`: un
+ *     sitio para el informe y el chat) y las cifras del informe del atleta.
+ *     Nada más: ni web, ni la identidad del atleta;
+ *   · las CITAS (ficha, OSM, regla), las TABLAS que pinta la pantalla y los
+ *     mensajes guardados.
+ *
+ * Puro. Lo usan `chat-herramientas.ts`, `chat-contexto.ts`, `chat-ia.ts`,
+ * `chat-queries.ts`, la ruta `app/api/chat-carrera/` y la hoja
+ * `components/preparacion-carrera/chat-de-la-carrera.tsx`.
+ */
+
+import { ATRIBUCION_OSM, URL_ATRIBUCION_OSM, type LugarDelEntorno, type TipoDelEntorno } from "./entorno-del-informe";
+import type { CifrasDelInforme, EntradaDelCatalogo } from "./modelo";
+
+/* ── Los nombres en la base ──────────────────────────────────────────────── */
+
+export const TABLAS_CHAT_CARRERA = {
+  mensajes: "chat_carrera_mensajes",
+} as const;
+
+export const RPC_CHAT_CARRERA = {
+  /** El atleta, con su sesión. */
+  preguntar: "chat_carrera_preguntar",
+  /** El servidor de Nexo, secreto `preparar_carrera`. */
+  responder: "chat_carrera_responder",
+} as const;
+
+/** El tope por atleta en 24 h. La base lo hace cumplir (`max_chat_por_atleta_dia`); esto solo lo cuenta en pantalla. */
+export const TOPE_DE_PREGUNTAS = 20;
+/** Lo más largo que puede ser una pregunta (CHECK de la base). */
+export const LARGO_MAXIMO_DE_PREGUNTA = 500;
+
+/** La respuesta cuando no está en los datos (o no pasa el validador). Sin cifras. */
+export const NO_LO_TENGO = "Eso no lo tengo; pregúntaselo a tu entrenador o a la organización.";
+
+/* ── Lo que sabe el chat ─────────────────────────────────────────────────── */
+
+/** Cómo se dice cada tipo de lugar de `carreras_entorno` (`TIPOS_DEL_ENTORNO`, decisión P3 del dueño). */
+export const NOMBRES_DE_LUGAR: Record<TipoDelEntorno, { uno: string; varios: string }> = {
+  hotel: { uno: "hotel", varios: "hoteles" },
+  supermercado: { uno: "supermercado", varios: "supermercados" },
+  atraccion: { uno: "sitio para ver", varios: "sitios para ver" },
+  farmacia: { uno: "farmacia", varios: "farmacias" },
+  urgencias: { uno: "urgencias", varios: "urgencias" },
+  estacion: { uno: "estación", varios: "estaciones" },
+  aparcamiento: { uno: "aparcamiento", varios: "aparcamientos" },
+  fuente: { uno: "fuente", varios: "fuentes" },
+  parque: { uno: "parque", varios: "parques" },
+};
+
+/** TODO lo que el chat puede contar de una carrera: lo único que leen las herramientas. */
+export interface DatosDelChat {
+  /** Con su `logistica` (null si no hay o la columna aún no existe). */
+  carrera: EntradaDelCatalogo;
+  entorno: LugarDelEntorno[];
+  /** Las del informe del atleta (`informes_carrera.cifras`). */
+  cifras: CifrasDelInforme | null;
+}
+
+const numero = (v: unknown): number | null => {
+  const n = typeof v === "string" && v.trim() !== "" ? Number(v) : v;
+  return typeof n === "number" && Number.isFinite(n) ? n : null;
+};
+
+/* ── Citas, tablas y mensajes ────────────────────────────────────────────── */
+
+/** De dónde sale lo que dice una respuesta. Se pintan al pie. */
+export type Cita =
+  | { tipo: "ficha"; texto: string; url: string | null }
+  | { tipo: "osm"; texto: string; url: string }
+  | { tipo: "regla"; texto: string; url: null };
+
+/** Una lista como tabla densa: la arma el CÓDIGO con el resultado de una herramienta, nunca el modelo. */
+export interface TablaDelChat {
+  titulo: string;
+  columnas: string[];
+  filas: string[][];
+}
+
+/** Lo que se guarda de cada herramienta llamada (`chat_carrera_mensajes.herramientas`). */
+export interface HerramientaUsada {
+  nombre: string;
+  entrada: Record<string, unknown>;
+  tabla: TablaDelChat | null;
+}
+
+export interface MensajeDelChat {
+  id: string;
+  rol: "atleta" | "asistente";
+  texto: string;
+  citas: Cita[];
+  tablas: TablaDelChat[];
+  createdAt: string;
+}
+
+export const COLUMNAS_MENSAJE = "id, rol, texto, citas, herramientas, created_at";
+
+const lista = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+
+function citaDe(v: unknown): Cita | null {
+  const o = v !== null && typeof v === "object" ? (v as Record<string, unknown>) : null;
+  if (!o || typeof o.texto !== "string") return null;
+  if (o.tipo === "osm") return { tipo: "osm", texto: ATRIBUCION_OSM, url: URL_ATRIBUCION_OSM };
+  if (o.tipo === "regla") return { tipo: "regla", texto: o.texto, url: null };
+  if (o.tipo === "ficha") return { tipo: "ficha", texto: o.texto, url: typeof o.url === "string" && /^https?:\/\//i.test(o.url) ? o.url : null };
+  return null;
+}
+
+function tablaDe(v: unknown): TablaDelChat | null {
+  const o = v !== null && typeof v === "object" ? (v as Record<string, unknown>) : null;
+  if (!o || typeof o.titulo !== "string") return null;
+  const columnas = lista(o.columnas).filter((c): c is string => typeof c === "string");
+  const filas = lista(o.filas)
+    .map((f) => lista(f).map((c) => (typeof c === "string" ? c : "")))
+    .filter((f) => f.length === columnas.length);
+  return columnas.length > 0 && filas.length > 0 ? { titulo: o.titulo, columnas, filas } : null;
+}
+
+/** Una fila de `chat_carrera_mensajes` → mensaje para la pantalla. */
+export function mensajeDeFila(f: Record<string, unknown>): MensajeDelChat {
+  return {
+    id: String(f.id ?? ""),
+    rol: f.rol === "asistente" ? "asistente" : "atleta",
+    texto: String(f.texto ?? ""),
+    citas: lista(f.citas).map(citaDe).filter((c): c is Cita => c !== null),
+    tablas: lista(f.herramientas)
+      .map((h) => tablaDe((h as Record<string, unknown> | null)?.tabla))
+      .filter((t): t is TablaDelChat => t !== null),
+    createdAt: String(f.created_at ?? ""),
+  };
+}
+
+/** Las citas sin repetir (misma clase y mismo texto y enlace). */
+export function citasSinRepetir(citas: readonly Cita[]): Cita[] {
+  const vistas = new Set<string>();
+  return citas.filter((c) => {
+    const k = `${c.tipo}|${c.texto}|${c.url ?? ""}`;
+    if (vistas.has(k)) return false;
+    vistas.add(k);
+    return true;
+  });
+}
+
+/* ── Lo que devuelve preguntar ───────────────────────────────────────────── */
+
+export interface TurnoDelHistorial {
+  rol: "atleta" | "asistente";
+  texto: string;
+}
+
+export type ResultadoDePreguntar =
+  | { resultado: "ok"; preguntaId: string; restantes: number; historial: TurnoDelHistorial[] }
+  | { resultado: "tope"; vuelveA: string | null }
+  | { resultado: "no_es_tuyo" | "informe_no_listo" | "texto_no_valido" };
+
+/** Lo que devuelve `chat_carrera_preguntar`, leído; `null` si no tiene forma. */
+export function resultadoDePreguntar(v: unknown): ResultadoDePreguntar | null {
+  const o = v !== null && typeof v === "object" ? (v as Record<string, unknown>) : null;
+  if (!o) return null;
+  switch (o.resultado) {
+    case "ok": {
+      if (typeof o.pregunta_id !== "string") return null;
+      const historial = lista(o.historial)
+        .map((t) => t as Record<string, unknown>)
+        .filter((t) => (t?.rol === "atleta" || t?.rol === "asistente") && typeof t.texto === "string")
+        .map((t) => ({ rol: t.rol as TurnoDelHistorial["rol"], texto: t.texto as string }));
+      return { resultado: "ok", preguntaId: o.pregunta_id, restantes: numero(o.restantes) ?? 0, historial };
+    }
+    case "tope":
+      return { resultado: "tope", vuelveA: typeof o.vuelve_a === "string" ? o.vuelve_a : null };
+    case "no_es_tuyo":
+    case "informe_no_listo":
+    case "texto_no_valido":
+      return { resultado: o.resultado };
+    default:
+      return null;
+  }
+}
+
+/* ── Lo que recibe la pantalla ───────────────────────────────────────────── */
+
+/** La respuesta de un turno, como la pinta la hoja (y como la devuelve la ruta). */
+export interface RespuestaDelChat {
+  texto: string;
+  citas: Cita[];
+  tablas: TablaDelChat[];
+  /** Le quedan estas preguntas en las próximas 24 h. */
+  restantes: number;
+}
+
+export type ResultadoDelTurno =
+  | { ok: true; respuesta: RespuestaDelChat }
+  | { ok: false; motivo: "tope"; vuelveA: string | null }
+  | { ok: false; motivo: "no_es_tuyo" | "informe_no_listo" | "texto_no_valido" | "sin_activar" | "error" };
+
+/* ── La petición a la ruta (`POST /api/chat-carrera`) ────────────────────── */
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** El cuerpo de la petición, validado; `null` si no vale (la base lo vuelve a mirar). */
+export function peticionDelChat(v: unknown): { informeId: string; texto: string } | null {
+  const o = v !== null && typeof v === "object" ? (v as Record<string, unknown>) : null;
+  if (!o || typeof o.informeId !== "string" || !UUID.test(o.informeId) || typeof o.texto !== "string") return null;
+  const texto = o.texto.trim();
+  return texto.length >= 1 && texto.length <= LARGO_MAXIMO_DE_PREGUNTA ? { informeId: o.informeId, texto } : null;
+}
+
+/** El código HTTP de cada resultado. */
+export function estadoHttpDelTurno(r: ResultadoDelTurno): number {
+  if (r.ok) return 200;
+  switch (r.motivo) {
+    case "tope":
+      return 429;
+    case "no_es_tuyo":
+      return 404;
+    case "informe_no_listo":
+      return 409;
+    case "texto_no_valido":
+      return 400;
+    case "sin_activar":
+      return 503;
+    default:
+      return 500;
+  }
+}
+
+/**
+ * ¿Viene de la propia app? Con sesión por cookie, una petición de otra web
+ * podría colarse (CSRF): se exige `Origin` del mismo sitio (los navegadores lo
+ * mandan siempre en un POST) y cuerpo JSON (que otra web no puede mandar sin
+ * permiso de CORS).
+ */
+export function peticionDeLaApp(cabeceras: Headers, url: string): boolean {
+  const origen = cabeceras.get("origin");
+  const tipo = cabeceras.get("content-type") ?? "";
+  if (!origen || !tipo.toLowerCase().startsWith("application/json")) return false;
+  try {
+    const host = cabeceras.get("x-forwarded-host") ?? cabeceras.get("host") ?? new URL(url).host;
+    return new URL(origen).host === host;
+  } catch {
+    return false;
+  }
+}

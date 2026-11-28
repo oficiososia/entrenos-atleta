@@ -16,6 +16,7 @@ import {
 import type { ClaveDeSeccion, FotoDeLaCarrera, InformeDeCarrera, SeccionDelInforme, Tramo, TramoDelRecorrido } from "@/lib/preparacion-carrera/modelo";
 import type { PlanDelInforme } from "@/lib/preparacion-carrera/plan";
 
+import { BloqueDiaD, BloqueEntorno, BloqueLogistica, BloqueMaterial, Dato, DatosDeLaLuz, Seccion } from "./informe-impreso-bloques";
 import s from "./informe-impreso.module.css";
 
 /**
@@ -28,32 +29,13 @@ import s from "./informe-impreso.module.css";
  * los grados NO se enseñan (van en los datos y en `data-regla`, para revisar).
  * El recuadro del descargo va antes de cualquier cifra (TEXTOS.md §4.2), el de
  * la bebida junto a la bebida (§4.3) y el corto en el pie de cada hoja (§4.1).
- * Denso y sin relleno: tablas, no párrafos.
+ * Denso y sin relleno: tablas, no párrafos. Los bloques del 28-nov (logística,
+ * día D, material y normativa, luz y alrededor de la salida) están en
+ * `informe-impreso-bloques.tsx`.
  */
 
 const NOMBRE_TRAMO: Record<Tramo, string> = { natacion: "Natación", bici: "Bici", carrera: "Carrera a pie" };
 const BANDA: Record<string, string> = { baja: "Baja", moderada: "Moderada", alta: "Alta" };
-
-function Seccion({ id, titulo, texto, children, regla }: { id: ClaveDeSeccion; titulo: string; texto?: string; children?: ReactNode; regla?: string }) {
-  return (
-    <section className={s.seccion} aria-labelledby={`sec-${id}`} data-regla={regla}>
-      <h2 id={`sec-${id}`} className={s.h2}>
-        {titulo}
-      </h2>
-      {texto ? <p className={s.prosa}>{texto}</p> : null}
-      {children}
-    </section>
-  );
-}
-
-function Dato({ k, v }: { k: string; v: ReactNode }) {
-  return (
-    <>
-      <dt>{k}</dt>
-      <dd data-k={k}>{v}</dd>
-    </>
-  );
-}
 
 const grados = (x: number) => x.toLocaleString("es-ES", { maximumFractionDigits: 1 });
 
@@ -93,9 +75,11 @@ export interface PropsDelInforme {
   privacidadHref?: string;
   /** Lo que va arriba a la derecha en pantalla (imprimir, volver): no se imprime. */
   acciones?: ReactNode;
+  /** Enlazar a «Dónde entrenar» de Nexo (el día antes). Sin sesión —la página pública—, no. */
+  conDondeEntrenar?: boolean;
 }
 
-export function InformeImpreso({ informe, privacidadHref = "/privacidad#preparar-carrera", acciones }: PropsDelInforme) {
+export function InformeImpreso({ informe, privacidadHref = "/privacidad#preparar-carrera", acciones, conDondeEntrenar = false }: PropsDelInforme) {
   const carrera = informe.entradas.carrera as FotoDeLaCarrera | undefined;
   const plan = informe.cifras?.plan as PlanDelInforme | undefined;
   const secciones = new Map<ClaveDeSeccion, SeccionDelInforme>((informe.secciones ?? []).map((x) => [x.clave, x]));
@@ -106,7 +90,6 @@ export function InformeImpreso({ informe, privacidadHref = "/privacidad#preparar
   const clima = c.clima;
   const fuentes = carrera.fuentes ?? {};
   const normativa = carrera?.normativa_url ?? null;
-  const fuenteNormativa = fuentes["normativa_url"] ?? null;
   const tramos = (["natacion", "bici", "carrera"] as const).filter((t) => carrera.recorrido?.[t]);
   // Los días del calendario que ya habían pasado al hacer el informe, en gris.
   const hecho = (informe.generado_at ?? informe.created_at).slice(0, 10);
@@ -176,17 +159,16 @@ export function InformeImpreso({ informe, privacidadHref = "/privacidad#preparar
           {carrera.normativa_general_url ? <Dato k="Reglas generales" v={<a href={carrera.normativa_general_url}>{carrera.normativa_general_url}</a>} /> : null}
           {carrera.guia_atleta_url ? <Dato k="Guía del atleta" v={<a href={carrera.guia_atleta_url}>{carrera.guia_atleta_url}</a>} /> : null}
         </dl>
-        {carrera.normativa_resumen ? (
-          <p className={s.nota}>
-            <strong>Reglamento en corto:</strong> {carrera.normativa_resumen}
-            {fuenteNormativa ? <> (fuente: <a href={fuenteNormativa}>{fuenteNormativa}</a>)</> : null} — manda el texto completo.
-          </p>
-        ) : null}
+        {/* El resumen del reglamento va, frase a frase, en «Lo que puede descalificarte» (Material y normativa). */}
         {carrera.descripcion ? <p className={s.nota}>{carrera.descripcion}</p> : null}
         {/* El texto oficial de cada tramo NO se reproduce: es obra de la organización (propiedad
             intelectual) y suele venir en inglés. Se queda en el catálogo para trazar las cifras;
             al atleta le llegan las cifras y los enlaces de arriba. */}
       </Seccion>
+
+      <BloqueLogistica carrera={carrera} entorno={informe.entradas.entorno} />
+
+      <BloqueDiaD diaD={c.dia_d} />
 
       <Seccion id="avituallamientos" titulo={TITULOS_DE_SECCION.avituallamientos} texto={texto("avituallamientos")} regla={plan.avituallamientos.regla}>
         {plan.avituallamientos.tramos
@@ -363,6 +345,8 @@ export function InformeImpreso({ informe, privacidadHref = "/privacidad#preparar
         ) : null}
       </Seccion>
 
+      <BloqueMaterial material={c.material} carrera={carrera} />
+
       <Seccion id="tiempo" titulo={TITULOS_DE_SECCION.tiempo} texto={texto("tiempo")} regla={plan.clima.regla}>
         {clima ? (
           <dl className={s.cifras}>
@@ -376,7 +360,10 @@ export function InformeImpreso({ informe, privacidadHref = "/privacidad#preparar
           </dl>
         ) : null}
         {clima?.origen === "prevision" ? <p className={s.fuente}>{ATRIBUCION_OPEN_METEO}</p> : null}
+        <DatosDeLaLuz luz={c.luz} />
       </Seccion>
+
+      <BloqueEntorno entorno={informe.entradas.entorno} fecha={carrera.fecha} triatlon={plan.triatlon} conDondeEntrenar={conDondeEntrenar} />
 
       <footer className={s.cierre}>
         <p>

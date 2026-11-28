@@ -22,7 +22,7 @@ import { CONTACTO_DATOS, RESPONSABLE_NOMBRE } from "@/lib/legal/titular";
 
 import { generarInforme } from "./generar";
 import { informeDeFila, RPC_PREPARAR, type InformeDeCarrera, type RespuestasDelFormulario } from "./modelo";
-import { leerEntradaPorClave } from "./catalogo-queries";
+import { leerEntornoDeLaCarrera, leerEntradaPorClave } from "./catalogo-queries";
 import { costeDeLaProsa, redactorDeNexo } from "./redactar-con-ia";
 import { formularioPublicoEncendido, secretoDePrepararCarrera, type RpcDelFormulario } from "./solicitud-publica";
 
@@ -144,6 +144,9 @@ export async function generarInformeDeLaPeticion(
   if (!t?.informe || !t.carrera) return { ok: false };
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const entrada = await leerEntradaPorClave(cliente as any, t.carrera.clave, t.fechaCarrera ?? hoy);
+  // El entorno de OSM se lee como la ficha: sin sesión, solo el de las carreras visibles.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const entorno = entrada.ok && entrada.datos ? await leerEntornoDeLaCarrera(cliente as any, entrada.datos.id) : null;
   const r = await generarInforme(
     {
       informeId: t.informe.id,
@@ -154,6 +157,7 @@ export async function generarInformeDeLaPeticion(
       hoy,
       prevision: null,
       regeneracion: false,
+      entorno: entorno?.ok ? entorno.datos : null,
     },
     { cliente, secreto, redactor: redactorDeNexo(), coste: costeDeLaProsa },
   );

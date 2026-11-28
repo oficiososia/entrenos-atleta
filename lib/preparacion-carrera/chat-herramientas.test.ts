@@ -1,0 +1,228 @@
+import { describe, expect, it } from "vitest";
+
+import { distanciaHaversineM } from "@/lib/geo";
+
+import { META_DE_MUESTRA, SALIDA_DE_MUESTRA, datosDeMuestra } from "./chat-de-muestra";
+import { CAMPOS_DE_LA_PRUEBA, cercaDe, cifraDelInforme, datoDeLaPrueba, ejecutar, ESQUEMAS_DE_ENTRADA, fuenteDe, LARGO_MAXIMO_DESDE, loQueLeeElModelo, logisticaDeLaCarrera } from "./chat-herramientas";
+import type { DatosDelChat } from "./chat-modelo";
+import { ATRIBUCION_OSM, fmtDistancia } from "./entorno-del-informe";
+import { textoAplanado } from "./chat-validador";
+
+const D = datosDeMuestra();
+
+describe("dato_de_la_prueba", () => {
+  it("la fecha, formateada y con la URL de la ficha", () => {
+    const r = datoDeLaPrueba(D, "fecha");
+    expect(r.paraElModelo).toMatchObject({ hay: true, fecha: "domingo 21 de febrero de 2027", estado: "confirmada por la organización" });
+    expect(r.citas[0]).toMatchObject({ tipo: "ficha", url: expect.stringMatching(/^https:\/\//) });
+  });
+
+  it("los avituallamientos, con su tabla (la hace el código)", () => {
+    const r = datoDeLaPrueba(D, "avituallamientos");
+    expect(r.tabla?.columnas).toEqual(["Tramo", "Km", "Qué dan"]);
+    expect(r.tabla?.filas.some((f) => f[2]!.includes("geles"))).toBe(true);
+  });
+
+  it("lo que no está, «hay: false», sin cita ni tabla", () => {
+    const r = datoDeLaPrueba(D, "recorrido_natacion");
+    expect(r).toEqual({ paraElModelo: { hay: false, motivo: expect.any(String) }, citas: [], tabla: null });
+  });
+
+  it("fuenteDe: la del dato, la de un hijo o la web oficial", () => {
+    const c = { fuentes: { "recorrido.bici.perfil": "https://a.es/bici", fecha: "https://a.es/fecha" }, web_oficial: "https://a.es", guia_atleta_url: null };
+    expect(fuenteDe(c, ["fecha"])).toBe("https://a.es/fecha");
+    expect(fuenteDe(c, ["recorrido.bici"])).toBe("https://a.es/bici");
+    expect(fuenteDe(c, ["cortes"])).toBe("https://a.es");
+  });
+});
+
+describe("cerca_de", () => {
+  it("supermercados que abren el día de la carrera cerca de la salida: el cerrado fuera, el dudoso «sin horario»", () => {
+    const r = cercaDe(D, { tipo: "supermercado", desde: "salida", max_km: 1.5, abierto: { dia: "dia_carrera" } });
+    const m = r.paraElModelo as { lugares: Array<{ nombre: string; ese_dia: string }>; cerrados_ese_dia: number; sin_horario: number; dia: string };
+    expect(m.dia).toBe("domingo 21 de febrero de 2027");
+    expect(m.lugares.map((l) => [l.nombre, l.ese_dia])).toEqual([
+      ["Supermercado de muestra Sur", "09:00–15:00"],
+      ["Supermercado de muestra Triana", "sin horario"],
+    ]);
+    expect(m.cerrados_ese_dia).toBe(1);
+    expect(m.sin_horario).toBe(1);
+    expect(r.citas).toEqual([{ tipo: "osm", texto: ATRIBUCION_OSM, url: "https://www.openstreetmap.org/copyright" }]);
+    expect(r.tabla?.columnas).toEqual(["Nombre", "Distancia", "domingo 21 de febrero"]);
+  });
+
+  it("el día antes a una hora: el que cierra a esa hora no sale", () => {
+    const r = cercaDe(D, { tipo: "supermercado", desde: "salida", max_km: 1.5, abierto: { dia: "dia_antes", hora: "21:45" } });
+    const nombres = (r.paraElModelo.lugares as Array<{ nombre: string }>).map((l) => l.nombre);
+    expect(nombres).toEqual(["Supermercado de muestra Triana"]);
+    expect(r.paraElModelo).toMatchObject({ dia: "sábado 20 de febrero de 2027", cerrados_ese_dia: 2 });
+    // La hora la pidió el modelo: vuelve como eco, no como dato.
+    expect(r.paraElModelo).not.toHaveProperty("hora");
+    expect(r.eco).toEqual({ radio: "1,5 km", hora: "21:45" });
+  });
+
+  it("hoteles a menos de 1 km de la meta, medidos desde la meta, con estrellas", () => {
+    const r = cercaDe(D, { tipo: "hotel", desde: "meta", max_km: 1 });
+    const esperado = (lat: number, lon: number) => fmtDistancia(distanciaHaversineM(META_DE_MUESTRA, { lat, lon }));
+    expect(r.tabla).toEqual({
+      titulo: "Hoteles a menos de 1 km de la meta (Paseo de las Delicias)",
+      columnas: ["Nombre", "Distancia", "Estrellas"],
+      filas: [
+        ["Hotel de muestra Meta", esperado(37.3751, -5.9894), "★★★★"],
+        ["Hostal de muestra Parque", esperado(37.3769, -5.9905), "★★"],
+      ],
+    });
+  });
+
+  it("sin la salida situada: las filas medidas desde la salida valen tal cual", () => {
+    const d: DatosDelChat = { ...D, carrera: { ...D.carrera, logistica: { ...D.carrera.logistica, salida: { lugar: "Avenida", lat: null, lon: null } } } };
+    const r = cercaDe(d, { tipo: "farmacia" });
+    expect(r.paraElModelo).toMatchObject({ medido_desde: "la salida (Avenida)", emergencias: "En una emergencia, llama al 112." });
+    expect((r.paraElModelo.lugares as Array<{ distancia: string }>)[0]!.distancia).toBe("170 m");
+  });
+
+  it("sin salida ni filas desde ella: desde la sede, y lo dice", () => {
+    const d: DatosDelChat = { ...D, carrera: { ...D.carrera, logistica: null }, entorno: D.entorno.map((l) => ({ ...l, referencia: "sede" as const })) };
+    expect(cercaDe(d, { tipo: "hotel", max_km: 5 }).paraElModelo.medido_desde).toBe("el centro de Sevilla (no tenemos situada la salida)");
+  });
+
+  it("radio y límite con tope; lo que no conoce, «hay: false»", () => {
+    const r = cercaDe(D, { tipo: "hotel", desde: "salida", max_km: 500, limite: 50 });
+    expect(r.eco?.radio).toBe("10 km");
+    expect(r.paraElModelo).not.toHaveProperty("radio");
+    // Sin radio pedido, el de por defecto es del código: sí es dato.
+    expect(cercaDe(D, { tipo: "hotel" }).paraElModelo.radio).toBe("3 km");
+    expect(cercaDe(D, { tipo: "hotel", desde: "la catedral" }).paraElModelo.hay).toBe(false);
+    expect(ESQUEMAS_DE_ENTRADA.cerca_de.safeParse({ tipo: "bar" }).success).toBe(false);
+    expect(cercaDe(D, { tipo: "hotel", abierto: { dia: "el finde" } }).paraElModelo.hay).toBe(false);
+    expect(cercaDe(D, { tipo: "estacion" })).toMatchObject({ citas: [], tabla: null, paraElModelo: { hay: false } });
+  });
+
+  it("al modelo no le llegan coordenadas, identificadores ni enlaces", () => {
+    const r = cercaDe(D, { tipo: "hotel", desde: "salida", max_km: 5 });
+    const visto = JSON.stringify(r.paraElModelo);
+    expect(visto).not.toMatch(/37\.3|5\.98|https?:|osm|node/);
+    expect(textoAplanado(r.paraElModelo)).not.toContain(String(SALIDA_DE_MUESTRA.lat));
+  });
+});
+
+describe("cifra_del_informe", () => {
+  it("hidratos y bandas, con su regla y su grado; nunca litros ni mg por hora", () => {
+    const h = cifraDelInforme(D, "hidratos");
+    expect(h.paraElModelo.en_carrera).toMatch(/g\/h$/);
+    expect(h.citas[0]).toMatchObject({ tipo: "regla", texto: expect.stringMatching(/^Regla R1 del informe · evidencia /) });
+    const b = cifraDelInforme(D, "bandas");
+    expect(b.paraElModelo.hidratacion).toMatch(/^banda (baja|moderada|alta)$/);
+    expect(JSON.stringify(b.paraElModelo)).not.toMatch(/\bml\b|mg\/h|L\/h/);
+    expect(b.citas.map((c) => c.texto.split(" ")[1])).toEqual(["H1", "H2"]);
+  });
+
+  it("el calendario como tabla, sin la cafeína", () => {
+    const r = cifraDelInforme(D, "calendario");
+    expect(r.tabla?.columnas).toEqual(["Día", "Fecha", "Qué toca"]);
+    expect(r.tabla!.filas.at(-1)![0]).toBe("D-0");
+    expect(JSON.stringify(r)).not.toMatch(/cafe[ií]na/i);
+  });
+
+  it("sin informe hecho, nada", () => {
+    expect(cifraDelInforme({ ...D, cifras: null }, "ritmo").paraElModelo.hay).toBe(false);
+  });
+});
+
+describe("logistica", () => {
+  it("el dorsal con su tabla y su URL; la consigna con la de fuentes", () => {
+    const r = logisticaDeLaCarrera(D, "dorsal");
+    expect(r.tabla?.filas).toEqual([
+      ["viernes 19 de febrero de 2027", "10:00–20:00"],
+      ["sábado 20 de febrero de 2027", "10:00–20:00"],
+    ]);
+    expect(r.citas[0]).toEqual({ tipo: "ficha", texto: "zurichmaratonsevilla.es", url: "https://www.zurichmaratonsevilla.es/recogida-dorsal" });
+    expect(logisticaDeLaCarrera(D, "consigna")).toMatchObject({ paraElModelo: { cierra_a_las: "07:45" }, citas: [{ url: "https://www.zurichmaratonsevilla.es/guia-del-corredor" }] });
+    expect(logisticaDeLaCarrera(D, "transporte").paraElModelo.hay).toBe(false);
+    expect(logisticaDeLaCarrera({ ...D, carrera: { ...D.carrera, logistica: null } }, "dorsal").paraElModelo.hay).toBe(false);
+  });
+
+  it("un día con solo «hasta» o solo «desde» dice esa hora (Santa Pola, 24 de enero: «hasta 09:00»)", () => {
+    const l = D.carrera.logistica!;
+    const d: DatosDelChat = {
+      ...D,
+      carrera: {
+        ...D.carrera,
+        logistica: { ...l, dorsal: { ...l.dorsal!, dias: [{ fecha: "2027-01-23", desde: "10:00", hasta: null }, { fecha: "2027-01-24", desde: null, hasta: "09:00" }] } },
+      },
+    };
+    const r = logisticaDeLaCarrera(d, "dorsal");
+    expect(r.tabla?.filas.map((f) => f[1])).toEqual(["desde 10:00", "hasta 09:00"]);
+    expect(r.paraElModelo.dias).toEqual(["sábado 23 de enero de 2027: desde 10:00", "domingo 24 de enero de 2027: hasta 09:00"]);
+  });
+});
+
+describe("el eco: lo que pidió el modelo va aparte de los datos", () => {
+  it("el modelo lee los datos y, aparte, lo que pidió (sin que cuente como dato)", () => {
+    const r = cercaDe(D, { tipo: "supermercado", desde: "salida", max_km: 1.5, abierto: { dia: "2027-02-21", hora: "10:30" } });
+    expect(r.eco).toEqual({ radio: "1,5 km", dia: "domingo 21 de febrero de 2027", hora: "10:30" });
+    expect(r.paraElModelo).not.toHaveProperty("radio");
+    expect(r.paraElModelo).not.toHaveProperty("dia");
+    expect(loQueLeeElModelo(r)).toEqual({ ...r.paraElModelo, lo_que_pediste: r.eco });
+    // Sin eco, el modelo lee lo mismo que el validador.
+    const sinEco = cercaDe(D, { tipo: "hotel" });
+    expect(loQueLeeElModelo(sinEco)).toEqual(sinEco.paraElModelo);
+  });
+
+  it("un sitio que no encuentra no repite lo que escribió el modelo", () => {
+    const r = cercaDe(D, { tipo: "hotel", desde: "Hotel 500 ml" });
+    expect(r.paraElModelo).toEqual({ hay: false, motivo: "no encuentro ese sitio" });
+    expect(JSON.stringify(loQueLeeElModelo(r))).not.toContain("500");
+  });
+});
+
+describe("dato_de_la_prueba: el texto literal del organizador no va al modelo", () => {
+  const literal = "El tiempo máximo para completar la prueba será de 6 horas desde el disparo de salida.";
+  const conTextos: DatosDelChat = {
+    ...D,
+    carrera: {
+      ...D.carrera,
+      cortes: { resumen: "6 h desde la salida", textos_oficiales: [literal], url: "https://ejemplo.es/reglamento", nota: null },
+      avituallamientos: D.carrera.avituallamientos ? { ...D.carrera.avituallamientos, textos_oficiales: [literal] } : null,
+    },
+  };
+
+  it("los cortes: el resumen (sus cifras) y la URL, sí; los textos oficiales, no", () => {
+    const r = datoDeLaPrueba(conTextos, "cortes");
+    expect(r.paraElModelo).toMatchObject({ hay: true, resumen: "6 h desde la salida" });
+    expect(r.citas).toEqual([{ tipo: "ficha", texto: "ejemplo.es", url: "https://ejemplo.es/reglamento" }]);
+    expect(JSON.stringify(r.paraElModelo)).not.toContain("disparo");
+  });
+
+  it("solo textos oficiales, sin resumen: dice que la organización los publica y enlaza, sin copiarlos", () => {
+    const d: DatosDelChat = { ...conTextos, carrera: { ...conTextos.carrera, cortes: { ...conTextos.carrera.cortes!, resumen: null } } };
+    const r = datoDeLaPrueba(d, "cortes");
+    expect(r.paraElModelo.hay).toBe(true);
+    expect(JSON.stringify(r.paraElModelo)).not.toContain("disparo");
+    expect(r.citas[0]!.url).toBe("https://ejemplo.es/reglamento");
+  });
+
+  it("ningún campo le pasa al modelo un texto oficial", () => {
+    for (const campo of CAMPOS_DE_LA_PRUEBA) expect(JSON.stringify(datoDeLaPrueba(conTextos, campo).paraElModelo)).not.toContain("disparo");
+  });
+});
+
+describe("los esquemas de entrada (lista blanca)", () => {
+  it("los textos que escribe el modelo tienen un largo máximo (lo guardado en `herramientas` no pasa del CHECK)", () => {
+    const cerca = ESQUEMAS_DE_ENTRADA.cerca_de;
+    expect(cerca.safeParse({ tipo: "hotel", desde: "Hotel de muestra Meta" }).success).toBe(true);
+    for (const dia of ["dia_carrera", "dia_antes", "2027-02-21"]) expect(cerca.safeParse({ tipo: "hotel", abierto: { dia, hora: "08:30" } }).success).toBe(true);
+    expect(cerca.safeParse({ tipo: "hotel", desde: "x".repeat(LARGO_MAXIMO_DESDE + 1) }).success).toBe(false);
+    expect(cerca.safeParse({ tipo: "hotel", desde: "x".repeat(40_000) }).success).toBe(false);
+    expect(cerca.safeParse({ tipo: "hotel", abierto: { dia: "x".repeat(13) } }).success).toBe(false);
+    expect(cerca.safeParse({ tipo: "hotel", abierto: { dia: "dia_carrera", hora: "x".repeat(6) } }).success).toBe(false);
+  });
+
+  it("solo los campos y claves conocidos", () => {
+    expect(ESQUEMAS_DE_ENTRADA.dato_de_la_prueba.safeParse({ campo: "fecha" }).success).toBe(true);
+    expect(ESQUEMAS_DE_ENTRADA.dato_de_la_prueba.safeParse({ campo: "normativa_texto" }).success).toBe(false);
+    expect(ESQUEMAS_DE_ENTRADA.cifra_del_informe.safeParse({ clave: "cafeina" }).success).toBe(false);
+    expect(ESQUEMAS_DE_ENTRADA.logistica.safeParse({ clave: "consigna" }).success).toBe(true);
+    expect(ejecutar(D, "logistica", { clave: "cajones" }).paraElModelo).toMatchObject({ cierran_a_las: "08:15" });
+  });
+});

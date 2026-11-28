@@ -34,6 +34,16 @@ export const MODELO_POR_TAREA = {
    * app del entrenador. Una llamada por informe y otra en la D-7.
    */
   prosaInformeCarrera: openai("gpt-6-luna"),
+  /**
+   * «Pregúntale a tu carrera» (`lib/preparacion-carrera/chat-ia.ts`): una
+   * pregunta corta, 1-3 llamadas a herramientas de lista blanca y una o tres
+   * frases. Es elegir la herramienta y copiar sus textos (un validador tira
+   * cualquier cifra que no salga de ellas), no razonamiento: la misma gama y
+   * el mismo modelo que la prosa del informe, con el atleta esperando
+   * (la latencia de Luna manda, como en «Dónde entrenar»). `store: false`.
+   * Como mucho 20 preguntas por atleta en 24 h (tope en la base).
+   */
+  chatCarrera: openai("gpt-6-luna"),
 };
 
 /**

@@ -82,6 +82,13 @@ export interface SeccionDeMisDatos {
    * (migración 20261110110000), que ya ordena y filtra lo suyo.
    */
   privada?: true;
+  /**
+   * La tabla puede no existir aún (su migración va después): si falta, NO hay
+   * nada suyo que dar —sin la tabla no se pudo guardar nada—, así que la
+   * sección sale vacía y sin aviso, como las fotos del chat del grupo. Solo
+   * para eso (`esChatSinActivar`); cualquier otro fallo va a `incompletos`.
+   */
+  puedeNoExistir?: true;
 }
 
 /** Lo derivado: se dice qué es. */
@@ -147,6 +154,16 @@ export const SECCIONES_DE_MIS_DATOS: readonly SeccionDeMisDatos[] = [
     filtro: "athlete_ids",
     orden: "id",
     pagina: 100,
+  },
+  // «Pregúntale a tu carrera» (migración 20261128120000 de entrenos-online): sus preguntas y las respuestas, de todas sus fichas.
+  {
+    clave: "chat_de_carrera",
+    tabla: "chat_carrera_mensajes",
+    que: "Lo que preguntaste al chat de tu carrera («Pregúntale a tu carrera») y lo que te respondió, con sus fuentes. Se borra a los 30 días.",
+    filtro: "athlete_ids",
+    orden: ["created_at", "id"],
+    pagina: 200,
+    puedeNoExistir: true,
   },
   { clave: "lesiones", tabla: "athlete_injuries", que: "Tus lesiones y su seguimiento (dato de salud).", filtro: null, orden: null, privada: true },
   { clave: "partes_de_lesion", tabla: "injury_reports", que: "Los partes de dolor que mandaste (dato de salud).", filtro: "athlete_id", orden: "id" },
