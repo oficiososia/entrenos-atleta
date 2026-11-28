@@ -1,3 +1,4 @@
+// ESPEJO de entrenos-online/lib/preparacion-carrera/horario-osm.ts — idéntico. Nació en Nexo (chat de la carrera); un arreglo en un lado se lleva al otro en el mismo paso.
 /**
  * EL HORARIO DE OPENSTREETMAP (`opening_hours`) leído con prudencia: ¿está
  * abierto este sitio tal día a tal hora? Lo usa el chat de la carrera

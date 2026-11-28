@@ -6,7 +6,7 @@
  *   · `dato_de_la_prueba(campo)` — un campo de la ficha del catálogo;
  *   · `cerca_de(tipo, desde, max_km, abierto)` — sitios de `carreras_entorno`
  *     por distancia (en línea recta), y si abren un día a una hora
- *     (`chat-horario.ts`; lo dudoso sale «sin horario»);
+ *     (`horario-osm.ts`; lo dudoso sale «sin horario»);
  *   · `cifra_del_informe(clave)` — una cifra YA calculada del informe, con su
  *     regla y su grado;
  *   · `logistica(clave)` — dorsal, feria, consigna, cajones, transporte.
@@ -40,7 +40,7 @@ import { z } from "zod";
 
 import { distanciaHaversineM, type Punto } from "@/lib/geo";
 
-import { abiertoEn } from "./chat-horario";
+import { abiertoEn } from "./horario-osm";
 import { NOMBRES_DE_LUGAR, type Cita, type DatosDelChat, type TablaDelChat } from "./chat-modelo";
 import { ATRIBUCION_OSM, fmtDistancia, TIPOS_DEL_ENTORNO, URL_ATRIBUCION_OSM, type LugarDelEntorno, type TipoDelEntorno } from "./entorno-del-informe";
 import { fmtDia, fmtFecha, fmtRango, marcadoresDelPlan, textoDelEvento } from "./informe";

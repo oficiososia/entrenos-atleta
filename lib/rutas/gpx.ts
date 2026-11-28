@@ -1,3 +1,4 @@
+// ESPEJO de entrenos-online/lib/rutas/gpx.ts — idéntico. Nació en Nexo (Mis rutas); un arreglo en un lado se lleva al otro en el mismo paso.
 /**
  * LEER UN GPX: los puntos de la ruta (`<trkpt>` de un track o, si no hay,
  * `<rtept>` de una ruta) con su altitud si la trae (`<ele>`), y su nombre.

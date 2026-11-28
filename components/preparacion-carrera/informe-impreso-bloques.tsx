@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { abiertoEn } from "@/lib/preparacion-carrera/chat-horario";
+import { abiertoEn } from "@/lib/preparacion-carrera/horario-osm";
 import { fmtHoraDelDiaD, TEXTO_DEL_DIA_D, type DiaD } from "@/lib/preparacion-carrera/dia-d";
 import {
   ATRIBUCION_OSM,
