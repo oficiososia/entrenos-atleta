@@ -11,15 +11,31 @@
  * los datos) y, si quiere, lo ya hablado (`leerConversacion`). Pregunta a
  * `POST /api/chat-carrera`; `enviar` se puede cambiar (pruebas).
  *
+ * La pregunta del atleta se queda SIEMPRE en el hilo, aunque no llegue
+ * respuesta (QA 29-nov): sale marcada «sin respuesta» y, si fue un fallo,
+ * con «Reintentar». Una respuesta que lo manda a su entrenador (la de
+ * reglas que no lo encuentra, o «eso no lo tengo») lleva el botón a su chat.
+ *
  * No sale al imprimir: el informe es el papel, el chat no.
  */
 
 import * as React from "react";
-import { ArrowUp, MessageCircleQuestion } from "lucide-react";
+import Link from "next/link";
+import { ArrowUp, MessageCircleQuestion, MessagesSquare, RotateCcw } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { buttonClassName } from "@/components/ui/button-clases";
 import { Sheet, SheetTitulo } from "@/components/ui/sheet";
-import { LARGO_MAXIMO_DE_PREGUNTA, TOPE_DE_PREGUNTAS, type Cita, type MensajeDelChat, type ResultadoDelTurno, type TablaDelChat } from "@/lib/preparacion-carrera/chat-modelo";
+import {
+  LARGO_MAXIMO_DE_PREGUNTA,
+  mandaAlEntrenador,
+  RUTA_DEL_CHAT_CON_EL_ENTRENADOR,
+  TOPE_DE_PREGUNTAS,
+  type Cita,
+  type MensajeDelChat,
+  type ResultadoDelTurno,
+  type TablaDelChat,
+} from "@/lib/preparacion-carrera/chat-modelo";
 import { cn } from "@/lib/utils";
 
 import s from "./chat-de-la-carrera.module.css";
@@ -48,6 +64,8 @@ interface Turno {
   texto: string;
   citas: Cita[];
   tablas: TablaDelChat[];
+  /** Una pregunta que se quedó sin respuesta; `reintentar`: si fue un fallo (se puede volver a mandar). */
+  sinRespuesta?: { reintentar: boolean };
 }
 
 const horaLocal = (iso: string) => new Date(iso).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
@@ -84,7 +102,17 @@ export function ChatDeLaCarrera({
   enviar?: Enviar;
 }) {
   const [abierta, setAbierta] = React.useState(false);
-  const [turnos, setTurnos] = React.useState<Turno[]>(() => conversacion.map(({ id, rol, texto, citas, tablas }) => ({ id, rol, texto, citas, tablas })));
+  // Una pregunta guardada sin respuesta detrás (sin el secreto no se guarda la respuesta) sale marcada, no a solas.
+  const [turnos, setTurnos] = React.useState<Turno[]>(() =>
+    conversacion.map(({ id, rol, texto, citas, tablas }, i) => ({
+      id,
+      rol,
+      texto,
+      citas,
+      tablas,
+      ...(rol === "atleta" && conversacion[i + 1]?.rol !== "asistente" ? { sinRespuesta: { reintentar: false } } : {}),
+    })),
+  );
   const [texto, setTexto] = React.useState("");
   const [esperando, setEsperando] = React.useState(false);
   const [aviso, setAviso] = React.useState<string | null>(null);
@@ -118,14 +146,19 @@ export function ChatDeLaCarrera({
       }
       return;
     }
-    // Sin respuesta, la pregunta sale del hilo; si fue un fallo, vuelve al campo para reintentar.
-    setTurnos((xs) => xs.slice(0, -1));
-    if (r.motivo === "error") setTexto(t);
+    // Sin respuesta, la pregunta SE QUEDA en el hilo, marcada; si fue un fallo, con «Reintentar».
+    setTurnos((xs) => xs.map((x, i) => (i === xs.length - 1 ? { ...x, sinRespuesta: { reintentar: r.motivo === "error" } } : x)));
     if (r.motivo === "tope") setTope(true);
     setAviso(textoDelFallo(r));
   }
 
-  const yaPreguntadas = new Set(turnos.filter((t) => t.rol === "atleta").map((t) => t.texto));
+  function reintentar(turno: Turno) {
+    if (esperando || tope) return;
+    setTurnos((xs) => xs.filter((x) => x.id !== turno.id));
+    void preguntar(turno.texto);
+  }
+
+  const yaPreguntadas = new Set(turnos.filter((t) => t.rol === "atleta" && !t.sinRespuesta).map((t) => t.texto));
   const quedan = sugeridas.filter((p) => !yaPreguntadas.has(p));
 
   return (
@@ -142,7 +175,20 @@ export function ChatDeLaCarrera({
               {turnos.map((t) => (
                 <li key={t.id} className={cn(s.fila, t.rol === "atleta" && s.filaMia)}>
                   {t.rol === "atleta" ? (
-                    <p className={cn(s.burbuja, s.burbujaMia)}>{t.texto}</p>
+                    <>
+                      <p className={cn(s.burbuja, s.burbujaMia)}>{t.texto}</p>
+                      {t.sinRespuesta ? (
+                        <p className={s.sinRespuesta}>
+                          Sin respuesta
+                          {t.sinRespuesta.reintentar ? (
+                            <button type="button" className={s.reintentar} disabled={esperando || tope} onClick={() => reintentar(t)}>
+                              <RotateCcw size={14} aria-hidden />
+                              Reintentar
+                            </button>
+                          ) : null}
+                        </p>
+                      ) : null}
+                    </>
                   ) : (
                     <Respuesta turno={t} />
                   )}
@@ -210,6 +256,12 @@ function Respuesta({ turno }: { turno: Turno }) {
   return (
     <div className={s.respuesta}>
       <p className={s.burbuja}>{turno.texto}</p>
+      {mandaAlEntrenador(turno.texto) ? (
+        <Link href={RUTA_DEL_CHAT_CON_EL_ENTRENADOR} className={cn(buttonClassName({ variant: "oro", size: "sm" }), s.alEntrenador)}>
+          <MessagesSquare size={16} aria-hidden />
+          Escribir a tu entrenador
+        </Link>
+      ) : null}
       {turno.tablas.map((t, i) => (
         <div key={i} className={s.tablaCaja}>
           <table className={s.tabla}>

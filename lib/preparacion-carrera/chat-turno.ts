@@ -5,6 +5,7 @@ import type Anthropic from "@anthropic-ai/sdk";
 import { responderTurno } from "./chat-ia";
 import type { ResultadoDelTurno } from "./chat-modelo";
 import { apuntarUso, cargarDatosDelChat, guardarRespuesta, preguntarAlChat } from "./chat-queries";
+import { respuestaSinIa } from "./chat-sin-ia";
 import type { ClienteDeMisInformes } from "./mis-informes-queries";
 
 /**
@@ -13,8 +14,12 @@ import type { ClienteDeMisInformes } from "./mis-informes-queries";
  *      ni cuenta ni gasta);
  *   2. `chat_carrera_preguntar`: el tope en la base, guarda la pregunta y da
  *      el historial corto;
- *   3. Claude con sus herramientas y el validador (`chat-ia.ts`);
- *   4. guarda la respuesta con el secreto y apunta el gasto en `ai_usage`.
+ *   3. Claude con sus herramientas y el validador (`chat-ia.ts`); SIN IA
+ *      (sin cliente de Claude o sin el secreto para guardar lo que responde),
+ *      la respuesta por reglas, gratis, con el texto del informe entregado
+ *      (`chat-sin-ia.ts`). Los topes son los mismos: van en el paso 2;
+ *   4. guarda la respuesta con el secreto (sin secreto, no se guarda) y
+ *      apunta el gasto en `ai_usage` (la de reglas no gasta).
  * Si guardar la respuesta falla, se enseña igual (la pregunta ya contó).
  */
 export async function atenderPregunta({
@@ -29,8 +34,10 @@ export async function atenderPregunta({
   userId: string;
   informeId: string;
   texto: string;
-  claude: Anthropic;
-  secreto: string;
+  /** null sin `ANTHROPIC_API_KEY`: responde por reglas. */
+  claude: Anthropic | null;
+  /** null sin `PREPARAR_CARRERA_DB_SECRET`: no se puede guardar lo que responde Claude, así que responde por reglas y no se guarda. */
+  secreto: string | null;
 }): Promise<ResultadoDelTurno> {
   const carga = await cargarDatosDelChat(cliente, informeId);
   if (!carga.ok) {
@@ -41,7 +48,10 @@ export async function atenderPregunta({
   if (pregunta.resultado === "tope") return { ok: false, motivo: "tope", vuelveA: pregunta.vuelveA };
   if (pregunta.resultado !== "ok") return { ok: false, motivo: pregunta.resultado };
 
-  const turno = await responderTurno({ datos: carga.datos, historial: pregunta.historial, pregunta: texto.trim(), cliente: claude });
-  await Promise.all([guardarRespuesta(cliente, secreto, pregunta.preguntaId, turno), apuntarUso(cliente, userId, turno.uso)]);
+  const turno =
+    claude && secreto
+      ? await responderTurno({ datos: carga.datos, historial: pregunta.historial, pregunta: texto.trim(), cliente: claude })
+      : respuestaSinIa(carga.datos, carga.secciones, texto.trim());
+  await Promise.all([secreto ? guardarRespuesta(cliente, secreto, pregunta.preguntaId, turno) : null, apuntarUso(cliente, userId, turno.uso)]);
   return { ok: true, respuesta: { texto: turno.texto, citas: turno.citas, tablas: turno.tablas, restantes: pregunta.restantes } };
 }

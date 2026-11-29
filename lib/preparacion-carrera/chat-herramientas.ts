@@ -44,7 +44,7 @@ import { abiertoEn } from "./horario-osm";
 import { NOMBRES_DE_LUGAR, type Cita, type DatosDelChat, type TablaDelChat } from "./chat-modelo";
 import { consultaOculta } from "./motor/pintar-chat";
 import { ATRIBUCION_OSM, fmtDistancia, TIPOS_DEL_ENTORNO, URL_ATRIBUCION_OSM, type LugarDelEntorno, type TipoDelEntorno } from "./entorno-del-informe";
-import { fmtDia, fmtFecha, fmtRango, marcadoresDelPlan, textoDelEvento } from "./informe";
+import { fmtDia, fmtFecha, fmtRango, fmtRangoDeRitmo, marcadoresDelPlan, textoDelEvento } from "./informe";
 import { BLOQUES_DE_LOGISTICA, horarioDelDia, type BloqueDeLogistica } from "./logistica";
 import type { EntradaDelCatalogo, TramoDelRecorrido } from "./modelo";
 import type { PlanDelInforme } from "./plan";
@@ -432,7 +432,7 @@ export function cifraDelInforme(d: DatosDelChat, clave: ClaveDeCifra): Resultado
           ritmo: m.ritmo,
           tiempo_previsto: m.tiempo_previsto,
           margen: m.incertidumbre,
-          por_tramos: plan.ritmo.tramos.map((t) => `km ${num(t.desde_km, 1)}–${num(t.hasta_km, 1)}: ${fmtRitmoRango(t.s_km)}`),
+          por_tramos: plan.ritmo.tramos.map((t) => `km ${num(t.desde_km, 1)}–${num(t.hasta_km, 1)}: ${fmtRangoDeRitmo(t.s_km)}`),
         },
         [plan.ritmo],
       );
@@ -482,11 +482,6 @@ export function cifraDelInforme(d: DatosDelChat, clave: ClaveDeCifra): Resultado
       );
     }
   }
-}
-
-function fmtRitmoRango(r: { rapido: number; lento: number }): string {
-  const f = (s: number) => `${Math.floor(Math.round(s) / 60)}:${String(Math.round(s) % 60).padStart(2, "0")}`;
-  return `${f(r.rapido)}–${f(r.lento)} /km`;
 }
 
 /* ── 4. logistica ────────────────────────────────────────────────────────── */

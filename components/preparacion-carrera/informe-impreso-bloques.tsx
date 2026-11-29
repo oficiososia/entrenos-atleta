@@ -1,3 +1,4 @@
+// ORIGINAL; entrenos-online/components/preparacion-carrera/informe-impreso-bloques.tsx es su ESPEJO idéntico (`COPIAS_EN_EL_ENTRENADOR`, `npm run espejo:check`): la pestaña «Nexo» de la revisión del entrenador lo pinta tal cual.
 import type { ReactNode } from "react";
 
 import { abiertoEn } from "@/lib/preparacion-carrera/horario-osm";
@@ -16,6 +17,7 @@ import {
 import { TITULOS_DE_SECCION } from "@/lib/preparacion-carrera/informe";
 import { horarioDelDia, type Logistica } from "@/lib/preparacion-carrera/logistica";
 import { fmtDiferencia, type LuzDeLaCarrera } from "@/lib/preparacion-carrera/luz";
+import { fmtEntre } from "@/lib/preparacion-carrera/rango";
 import {
   normativaDeLaCarrera,
   REGLAS_DE_NEOPRENO,
@@ -303,7 +305,7 @@ export function DatosDeLaLuz({ luz }: { luz: LuzDeLaCarrera | null | undefined }
           k="Llegada prevista"
           v={`${
             // Sin `llegada_hasta`: la más lenta pasa de medianoche (IRONMAN); se da la primera y que es de noche.
-            !luz.llegada_hasta ? `desde ${luz.llegada_desde}` : luz.llegada_desde === luz.llegada_hasta ? luz.llegada_desde : `${luz.llegada_desde}–${luz.llegada_hasta}`
+            !luz.llegada_hasta ? `desde ${luz.llegada_desde}` : fmtEntre(luz.llegada_desde, luz.llegada_hasta)
           }${luz.llegada_despues_de_la_puesta ? " · de noche" : ""}`}
         />
       ) : luz.llegada_despues_de_la_puesta ? (

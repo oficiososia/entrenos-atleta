@@ -15,6 +15,7 @@ import {
 } from "./chat-modelo";
 import { leerMiInforme } from "./del-atleta";
 import type { ClienteDeMisInformes } from "./mis-informes-queries";
+import type { SeccionDelInforme } from "./modelo";
 import { datosDelChat } from "./motor/pintar-chat";
 
 /**
@@ -40,7 +41,8 @@ import { datosDelChat } from "./motor/pintar-chat";
  */
 
 export type CargaDelChat =
-  | { ok: true; datos: DatosDelChat }
+  // `secciones`: las del informe entregado, para la respuesta sin IA (`chat-sin-ia.ts`, que copia su texto).
+  | { ok: true; datos: DatosDelChat; secciones: SeccionDelInforme[] }
   | { ok: false; motivo: "no_es_tuyo" | "informe_no_listo" | "sin_ficha" | "sin_activar" | "error" };
 
 export async function cargarDatosDelChat(cliente: ClienteDeMisInformes, informeId: string): Promise<CargaDelChat> {
@@ -50,7 +52,7 @@ export async function cargarDatosDelChat(cliente: ClienteDeMisInformes, informeI
   if (informe.datos.estado !== "listo") return { ok: false, motivo: "informe_no_listo" };
   // Una fila sin la foto de la carrera (anterior al 28-nov) no tiene de qué hablar.
   const datos = datosDelChat(informe.datos);
-  return datos ? { ok: true, datos } : { ok: false, motivo: "sin_ficha" };
+  return datos ? { ok: true, datos, secciones: [...(informe.datos.secciones ?? [])] } : { ok: false, motivo: "sin_ficha" };
 }
 
 export async function preguntarAlChat(

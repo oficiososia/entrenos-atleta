@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { claudeDeMentira, herramientaDeMentira, textoDeMentira } from "@/lib/ai/claude-de-mentira";
 
 import { datosDeMuestra } from "./chat-de-muestra";
-import { estadoHttpDelTurno } from "./chat-modelo";
+import { estadoHttpDelTurno, RESPUESTA_AUTOMATICA, SIN_IA_NO_LO_SE } from "./chat-modelo";
 import { cargarDatosDelChat, leerConversacion } from "./chat-queries";
 import { atenderPregunta } from "./chat-turno";
 import { fotoDeLaCarrera } from "./modelo";
@@ -151,6 +151,54 @@ describe("atenderPregunta", () => {
       motivo: "sin_activar",
     });
     error.mockRestore();
+  });
+});
+
+describe("atenderPregunta SIN IA (QA 29-nov)", () => {
+  const conSecciones = (secciones: unknown[]) => {
+    return baseFalsa({
+      informe: {
+        id: INFORME,
+        athlete_id: "a1",
+        catalogo_id: D.carrera.id,
+        estado: "listo",
+        version: 1,
+        entradas: { respuestas: {}, carrera: fotoDeLaCarrera(D.carrera), entorno: { fecha: null, referencia: "salida", lugares: D.entorno } },
+        cifras: D.cifras,
+        secciones,
+      },
+    });
+  };
+  const LOGISTICA = { clave: "logistica", titulo: "Logística", texto: "Recoge el dorsal en la feria.", fuentes: [], origen: "reglas", visible: true };
+
+  it("sin Claude: pasa por el tope de la base, contesta por reglas con el texto del informe, lo guarda y NO apunta gasto", async () => {
+    const { cliente, rpcs, inserts } = conSecciones([LOGISTICA]);
+    const r = await atenderPregunta({ cliente, userId: "u1", informeId: INFORME, texto: "¿Dónde recojo el dorsal?", claude: null, secreto: "s".repeat(24) });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.respuesta.texto).toContain(RESPUESTA_AUTOMATICA);
+    expect(r.respuesta.texto).toContain("«Recoge el dorsal en la feria.»");
+    expect(r.respuesta.restantes).toBe(7);
+    expect(rpcs.map((x) => x.fn)).toEqual(["chat_carrera_preguntar", "chat_carrera_responder"]);
+    expect(rpcs[1]!.args).toMatchObject({ p_rechazo: "sin_ia", p_modelo: null, p_coste_usd: null });
+    expect(inserts).toEqual([]);
+  });
+
+  it("con Claude pero sin el secreto para guardar: por reglas (gratis) y sin guardar la respuesta", async () => {
+    const { cliente: claude, peticiones } = claudeQueContesta();
+    const { cliente, rpcs } = conSecciones([LOGISTICA]);
+    const r = await atenderPregunta({ cliente, userId: "u1", informeId: INFORME, texto: "¿Dónde recojo el dorsal?", claude, secreto: null });
+    expect(r.ok).toBe(true);
+    expect(peticiones).toHaveLength(0);
+    expect(rpcs.map((x) => x.fn)).toEqual(["chat_carrera_preguntar"]);
+  });
+
+  it("sin IA y sin saberlo: «Pregúntaselo a tu entrenador»; el tope de la base manda igual", async () => {
+    const { cliente } = conSecciones([LOGISTICA]);
+    const r = await atenderPregunta({ cliente, userId: "u1", informeId: INFORME, texto: "¿Quién ganó el año pasado?", claude: null, secreto: "s".repeat(24) });
+    expect(r).toMatchObject({ ok: true, respuesta: { texto: SIN_IA_NO_LO_SE } });
+    const tope = baseFalsa({ preguntar: { data: { resultado: "tope", vuelve_a: null }, error: null } });
+    expect(await atenderPregunta({ cliente: tope.cliente, userId: "u1", informeId: INFORME, texto: "¿Dorsal?", claude: null, secreto: null })).toEqual({ ok: false, motivo: "tope", vuelveA: null });
   });
 });
 

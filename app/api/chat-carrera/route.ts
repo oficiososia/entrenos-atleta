@@ -16,6 +16,9 @@ import { createClient } from "@/lib/supabase/server";
  * activar») y su propio `maxDuration`; el origen se comprueba aquí
  * (`peticionDeLaApp`), como haría una acción.
  *
+ * Sin IA (sin `ANTHROPIC_API_KEY` o sin el secreto), contesta por reglas con
+ * el texto del informe (`chat-sin-ia.ts`), gratis y con los mismos topes.
+ *
  * Sin streaming: el validador necesita la respuesta entera antes de enseñarla.
  * NADA del texto del atleta va a los registros (G-01).
  */
@@ -32,10 +35,9 @@ export async function POST(request: Request): Promise<Response> {
   const userId = await getCurrentUserId();
   if (!userId) return Response.json({ ok: false, motivo: "no_es_tuyo" }, { status: 401 });
 
+  // Sin `ANTHROPIC_API_KEY` (o sin el secreto para guardar), la respuesta por reglas, sin IA.
   const secreto = secretoDePrepararCarrera();
-  // Sin `ANTHROPIC_API_KEY` no hay cliente de Claude: el chat dice «aún no disponible».
   const claude = clienteDelChat();
-  if (!secreto || !claude) return con({ ok: false, motivo: "sin_activar" });
 
   return con(await atenderPregunta({ cliente: await createClient(), userId, ...peticion, claude, secreto }));
 }

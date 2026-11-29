@@ -67,7 +67,8 @@ export interface TurnoRespondido {
   citas: Cita[];
   tablas: TablaDelChat[];
   herramientas: HerramientaUsada[];
-  rechazo: MotivoDeRechazo | "error" | null;
+  /** Por qué no es la respuesta del modelo; `sin_ia`: la respuesta por reglas (`chat-sin-ia.ts`). */
+  rechazo: MotivoDeRechazo | "error" | "sin_ia" | null;
   uso: UsoDelChat | null;
 }
 

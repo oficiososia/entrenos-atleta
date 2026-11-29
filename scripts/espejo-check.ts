@@ -16,6 +16,11 @@
  *      cambian de nombre entre repos (`ALIAS_IMPORT`). Si un «idéntico»
  *      difiere, sale con código 1.
  *      Los marcados «adaptado: …» solo se listan: su diferencia es a propósito.
+ *   1b. Al revés: las COPIAS que el entrenador tiene de ficheros que nacen
+ *      AQUÍ (`COPIAS_EN_EL_ENTRENADOR`; allí llevan en su primera línea
+ *      `// ESPEJO de entrenos-atleta/<ruta> — idéntico`), con la misma
+ *      normalización (un CSS: sin comentarios y con los espacios juntos). Si
+ *      una difiere o falta, también sale con código 1.
  *   2. Las funciones exportadas con el MISMO NOMBRE en `lib/` de los dos repos,
  *      con la misma normalización. Lista las que difieren, separando las que
  *      viven en ficheros ESPEJO (copias) de las homónimas (mismo nombre, otra
@@ -46,6 +51,25 @@ const ALIAS_IMPORT: ReadonlyArray<readonly [string, string]> = [
 const CARPETAS = ["lib", "components", "app"];
 
 const CABECERA = /^\/\/ ESPEJO de entrenos-online\/(\S+) — (idéntico|adaptado)/;
+
+/**
+ * Lo que nace aquí y el entrenador copia (la misma ruta en los dos repos): el
+ * pintor del informe de Nexo, para que la pestaña «Nexo» de su revisión
+ * enseñe EXACTAMENTE lo que le llega al atleta (QA 29-nov), y lo que necesita.
+ */
+const COPIAS_EN_EL_ENTRENADOR = [
+  "components/preparacion-carrera/informe-impreso.tsx",
+  "components/preparacion-carrera/informe-impreso-bloques.tsx",
+  "components/preparacion-carrera/informe-impreso.module.css",
+  "lib/legal/titular.ts",
+];
+
+/** Un CSS comparable: sin comentarios, con los espacios juntos. */
+const cssNormalizado = (ruta: string) =>
+  readFileSync(ruta, "utf8")
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/\s+/g, " ")
+    .trim();
 
 function hermanoDeArgs(): string {
   const i = process.argv.indexOf("--hermano");
@@ -175,6 +199,40 @@ function main(): number {
     } else {
       rotos++;
       console.log(`  ✗ ${f.ruta} DIFIERE de ${f.original}\n      ${primeraDiferencia(a, b)}`);
+    }
+  }
+
+  // 1b. Las copias que el entrenador tiene de lo que nace aquí.
+  console.log(`\n== Copias en el entrenador (${COPIAS_EN_EL_ENTRENADOR.length}) de ficheros que nacen aquí\n`);
+  for (const ruta of COPIAS_EN_EL_ENTRENADOR) {
+    const copia = join(hermano, ruta);
+    if (!existsSync(copia)) {
+      rotos++;
+      console.log(`  ✗ ${ruta}: falta la copia allí`);
+      continue;
+    }
+    const cabecera = readFileSync(copia, "utf8").split(/\r?\n/, 1)[0] ?? "";
+    if (!cabecera.includes(`ESPEJO de entrenos-atleta/${ruta} — idéntico`)) {
+      rotos++;
+      console.log(`  ✗ ${ruta}: la copia no lleva la cabecera ESPEJO`);
+      continue;
+    }
+    let iguales: boolean;
+    let detalle = "";
+    if (ruta.endsWith(".css")) {
+      iguales = cssNormalizado(join(RAIZ, ruta)) === cssNormalizado(copia);
+    } else {
+      const sfA = parsear(join(RAIZ, ruta));
+      const sfB = parsear(copia);
+      const a = tokens(sfA, sfA, false);
+      const b = tokens(sfB, sfB, false);
+      iguales = a.length === b.length && a.every((t, i) => t === b[i]);
+      if (!iguales) detalle = `\n      ${primeraDiferencia(a, b)}`;
+    }
+    if (iguales) console.log(`  ✓ ${ruta} = la copia del entrenador`);
+    else {
+      rotos++;
+      console.log(`  ✗ ${ruta} DIFIERE de su copia en el entrenador${detalle}`);
     }
   }
 

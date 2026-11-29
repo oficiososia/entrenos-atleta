@@ -41,6 +41,20 @@ export const LARGO_MAXIMO_DE_PREGUNTA = 500;
 /** La respuesta cuando no está en los datos (o no pasa el validador). Sin cifras. */
 export const NO_LO_TENGO = "Eso no lo tengo; pregúntaselo a tu entrenador o a la organización.";
 
+/** Cómo empieza la respuesta por reglas, sin IA (`chat-sin-ia.ts`): que se sepa que es automática. Sin cifras. */
+export const RESPUESTA_AUTOMATICA = "Respuesta automática, sin IA: esto es lo que dice tu informe.";
+
+/** La respuesta por reglas cuando la pregunta no casa con nada del informe. Sin cifras. */
+export const SIN_IA_NO_LO_SE = "Respuesta automática, sin IA: eso no lo encuentro en tu informe. Pregúntaselo a tu entrenador.";
+
+/** El chat con su entrenador (la pestaña «Entrenador» de Nexo). */
+export const RUTA_DEL_CHAT_CON_EL_ENTRENADOR = "/coach";
+
+/** ¿La respuesta lo manda al entrenador? Entonces la hoja pone el botón a su chat (también al releer el hilo). */
+export function mandaAlEntrenador(texto: string): boolean {
+  return texto === SIN_IA_NO_LO_SE || texto === NO_LO_TENGO;
+}
+
 /* ── Lo que sabe el chat ─────────────────────────────────────────────────── */
 
 /** Cómo se dice cada tipo de lugar de `carreras_entorno` (`TIPOS_DEL_ENTORNO`, decisión P3 del dueño). */

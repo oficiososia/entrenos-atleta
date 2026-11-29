@@ -58,6 +58,8 @@
   background: var(--color-surface-2);
   color: var(--color-fg);
   overflow-wrap: anywhere;
+  /* La respuesta sin IA copia el informe en párrafos. */
+  white-space: pre-line;
 }
 
 .burbujaMia {
@@ -232,4 +234,43 @@
   .capa {
     display: none !important;
   }
+}
+
+/* Una pregunta que se quedó sin respuesta: lo dice debajo y, si fue un fallo, deja reintentar. */
+.sinRespuesta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 4px 2px 0;
+  font-size: var(--fs-2);
+  color: var(--color-fg-subtle);
+}
+
+.reintentar {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 700;
+  color: var(--color-fg);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.reintentar:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* «Escribir a tu entrenador»: debajo de la respuesta que lo manda a él. */
+.alEntrenador {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  align-self: flex-start;
 }

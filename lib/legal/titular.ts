@@ -1,10 +1,11 @@
+// ORIGINAL; entrenos-online/lib/legal/titular.ts es su ESPEJO idéntico (`COPIAS_EN_EL_ENTRENADOR`, `npm run espejo:check`): la pestaña «Nexo» de la revisión del entrenador lo pinta tal cual.
 /**
  * QUIÉN ES QUIÉN en lo legal del producto — el ÚNICO sitio.
  *
  * Lo leen la política de privacidad (`app/privacidad`), los términos de uso
  * (`app/terminos`) y el consentimiento de salud del alta
- * (`lib/altas/cuestionario.ts`). La app del entrenador no tiene copia: sus
- * rutas `/privacy` y `/terms` redirigen a las de aquí.
+ * (`lib/altas/cuestionario.ts`). El entrenador tiene su copia (ESPEJO) solo para el pie del informe de
+ * Nexo que ve en su revisión; sus rutas `/privacy` y `/terms` redirigen a las de aquí.
  *
  * Dos papeles, y no son el mismo (RGPD arts. 4.7, 4.8 y 28):
  *

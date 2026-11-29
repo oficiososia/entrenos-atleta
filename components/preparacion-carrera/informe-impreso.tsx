@@ -1,3 +1,4 @@
+// ORIGINAL; entrenos-online/components/preparacion-carrera/informe-impreso.tsx es su ESPEJO idéntico (`COPIAS_EN_EL_ENTRENADOR`, `npm run espejo:check`): la pestaña «Nexo» de la revisión del entrenador lo pinta tal cual.
 import type { ReactNode } from "react";
 
 import { RESPONSABLE_NOMBRE } from "@/lib/legal/titular";
@@ -16,6 +17,7 @@ import {
 import type { ClaveDeSeccion, FotoDeLaCarrera, InformeDeCarrera, SeccionDelInforme, Tramo, TramoDelRecorrido } from "@/lib/preparacion-carrera/modelo";
 import { estaVisible } from "@/lib/preparacion-carrera/motor/secciones";
 import type { PlanDelInforme } from "@/lib/preparacion-carrera/plan";
+import { fmtEntre } from "@/lib/preparacion-carrera/rango";
 
 import { BloqueDiaD, BloqueEntorno, BloqueLogistica, BloqueMaterial, Dato, DatosDeLaLuz, Seccion } from "./informe-impreso-bloques";
 import s from "./informe-impreso.module.css";
@@ -246,7 +248,7 @@ export function InformeImpreso({ informe, privacidadHref = "/privacidad#preparar
         </aside>
         <div className={s.dosColumnas}>
           <table className={s.tabla}>
-            <caption>Comida previa · {fmtRango(plan.comida_previa.gkg, "g/kg")} · {plan.comida_previa.desde && plan.comida_previa.hasta ? `${plan.comida_previa.desde}–${plan.comida_previa.hasta}` : `${fmtRango(plan.comida_previa.horas, "h")} antes`}</caption>
+            <caption>Comida previa · {fmtRango(plan.comida_previa.gkg, "g/kg")} · {plan.comida_previa.desde && plan.comida_previa.hasta ? fmtEntre(plan.comida_previa.desde, plan.comida_previa.hasta) : `${fmtRango(plan.comida_previa.horas, "h")} antes`}</caption>
             <thead>
               <tr>
                 <th scope="col">Si pesas</th>
@@ -345,7 +347,7 @@ export function InformeImpreso({ informe, privacidadHref = "/privacidad#preparar
                 <td>Tiempo final</td>
                 <td />
                 <td className={s.num}>
-                  {fmtReloj(plan.ritmo.tiempo_s.rapido)}–{fmtReloj(plan.ritmo.tiempo_s.lento)}
+                  {fmtEntre(fmtReloj(plan.ritmo.tiempo_s.rapido), fmtReloj(plan.ritmo.tiempo_s.lento))}
                   {plan.ritmo.incertidumbre_min ? ` (±${plan.ritmo.incertidumbre_min} min)` : ""}
                 </td>
               </tr>
