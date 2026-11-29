@@ -29,6 +29,7 @@ import { Sheet, SheetTitulo } from "@/components/ui/sheet";
 import {
   LARGO_MAXIMO_DE_PREGUNTA,
   mandaAlEntrenador,
+  redactadaPorIa,
   RUTA_DEL_CHAT_CON_EL_ENTRENADOR,
   TOPE_DE_PREGUNTAS,
   type Cita,
@@ -256,6 +257,7 @@ function Respuesta({ turno }: { turno: Turno }) {
   return (
     <div className={s.respuesta}>
       <p className={s.burbuja}>{turno.texto}</p>
+      {redactadaPorIa(turno.texto) ? <p className={s.ia}>Redactada por IA</p> : null}
       {mandaAlEntrenador(turno.texto) ? (
         <Link href={RUTA_DEL_CHAT_CON_EL_ENTRENADOR} className={cn(buttonClassName({ variant: "oro", size: "sm" }), s.alEntrenador)}>
           <MessagesSquare size={16} aria-hidden />

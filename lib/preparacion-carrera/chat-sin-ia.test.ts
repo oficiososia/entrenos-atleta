@@ -63,7 +63,7 @@ describe("temaDeLaPregunta — la batería de preguntas reales", () => {
     ["¿Cuántos hidratos por hora dice mi informe?", "comer_y_beber"],
     ["¿Qué desayuno y cuánto bebo?", "comer_y_beber"],
     ["¿Cuánta agua tengo que beber?", "comer_y_beber"],
-    ["¿Cuántos geles me tomo?", "comer_y_beber"],
+    // «¿Cuántos geles me tomo?» es de sus tomas (NUTRICION-TOMAS §7): ver «las tomas», abajo.
     ["¿Necesito sales o sodio?", "comer_y_beber"],
     ["¿Qué ceno la noche antes?", "comer_y_beber"],
     // Ritmo
@@ -257,5 +257,111 @@ describe("respuestaSinIa — lo que no sabe", () => {
     expect(mandaAlEntrenador(SIN_IA_NO_LO_SE)).toBe(true);
     expect(mandaAlEntrenador(NO_LO_TENGO)).toBe(true);
     expect(mandaAlEntrenador(preguntar("¿A qué ritmo salgo?").texto)).toBe(false);
+  });
+});
+
+/*
+ * LAS TOMAS (NUTRICION-TOMAS §7): «¿cuándo me tomo el gel?», «¿el gel de la
+ * carrera me sirve?». Con la muestra `conTomas` (dos geles de muestra elegidos,
+ * cafeína en sí + sí, y el gel de la carrera enlazado y confirmado).
+ */
+describe("las tomas, sin IA", () => {
+  const DT = datosDeMuestra(undefined, { conTomas: true });
+  const conTomas = (texto: string, d: DatosDelChat = DT, secciones = SECCIONES) => respuestaSinIa(d, secciones, texto);
+
+  it.each([
+    "¿Cuándo me tomo el gel?",
+    "cuando me tomo el gel",
+    "¿En qué km me tomo el gel?",
+    "¿Cada cuánto tomo un gel?",
+    "¿El gel de la carrera me sirve?",
+    "¿Me sirven los geles que dan?",
+    "¿Cuántos geles me tomo?",
+    "¿Cuántos geles llevo?",
+    "¿Cuándo me tomo la cafeína?",
+    "¿Puedo tomar cafeína?",
+    "¿Qué tomo en carrera?",
+    "¿Cómo van mis tomas?",
+  ])("«%s» → tomas", (pregunta) => {
+    expect(temaDeLaPregunta(pregunta)).toBe("tomas");
+  });
+
+  it.each([
+    ["¿Reparten geles?", "avituallamientos"],
+    ["¿Llevo geles o los dan en los avituallamientos?", "avituallamientos"],
+    ["¿Puedo llevar mis propios geles?", "material"],
+    ["¿Cuántos hidratos por hora dice mi informe?", "comer_y_beber"],
+    ["¿Qué como durante la carrera?", "comer_y_beber"],
+    ["¿gel?", null],
+    ["¿me sirve?", null],
+  ] as const)("no se come otros temas: «%s» → %s", (pregunta, tema) => {
+    expect(temaDeLaPregunta(pregunta)).toBe(tema);
+  });
+
+  it("«¿cuándo me tomo el gel?»: el texto de «Hidratos, bebida y sodio» y la tabla de sus tomas, con los nombres de sus datos", () => {
+    const r = conTomas("¿Cuándo me tomo el gel?");
+    expect(r.texto.startsWith(RESPUESTA_AUTOMATICA)).toBe(true);
+    expect(r.texto).toContain("Hidratos, bebida y sodio: «");
+    const tabla = r.tablas[0]!;
+    expect(tabla.titulo).toMatch(/^Tus tomas · llevas /);
+    expect(tabla.columnas).toEqual(["Km", "Tiempo", "Qué", "Hidr.", "Cafeína"]);
+    expect(tabla.filas.length).toBe((DT.cifras!.plan as PlanDelInforme).tomas.tramos[0]!.tomas.length);
+    expect(tabla.filas[0]![2]).toContain("Gel de muestra Naranja");
+    expect(tabla.filas.some((f) => f[2]!.includes("del puesto"))).toBe(true);
+    expect(r.herramientas[0]).toMatchObject({ nombre: "cifra_del_informe", entrada: { clave: "tomas" } });
+  });
+
+  it("«¿el gel de la carrera me sirve?»: primero los puestos con «Para ti» (frase neutra), luego sus tomas", () => {
+    const r = conTomas("¿El gel de la carrera me sirve?");
+    expect(r.tablas.map((t) => t.titulo.split(" · ")[0])).toEqual(["Avituallamientos", "Tus tomas"]);
+    const av = r.tablas[0]!;
+    expect(av.columnas.at(-1)).toBe("Para ti");
+    expect(av.filas.find((f) => f[2]!.includes("geles"))!.at(-1)).toBe("«gel de naranja de muestra» · Gel de muestra Naranja · Marca de muestra: Es el que usas: cuenta como toma");
+  });
+
+  it("NINGUNA cifra inventada en las tablas de las tomas", () => {
+    const deLosDatos = numerosDe(textoAplanado(DT));
+    for (const p of ["¿Cuándo me tomo el gel?", "¿El gel de la carrera me sirve?", "¿Cuándo me tomo la cafeína?"]) {
+      const r = conTomas(p);
+      const tablas = r.tablas.map((t) => [t.titulo, ...t.columnas, ...t.filas.flat()].join(" ")).join(" ");
+      // Los minutos (0:20, 1:25…) son el pintado de los minutos de las tomas: se comparan también en minutos.
+      const minutos = (DT.cifras!.plan as PlanDelInforme).tomas.tramos.flatMap((x) => x.tomas.flatMap((m) => [m.min.min, m.min.max])).flatMap((m) => [String(Math.floor(m / 60)), String(m % 60)]);
+      expect(cifraSinFuente(tablas, new Set([...deLosDatos, ...minutos])), p).toBeNull();
+    }
+  });
+
+  it("sin tomas en el informe (uno de antes del 29-nov): el texto de la sección, como «comer y beber»", () => {
+    const r = conTomas("¿Cuándo me tomo el gel?", D);
+    expect(r.texto).toContain(`Hidratos, bebida y sodio: «Hidratos: ${m.hidratos}`);
+    expect(r.tablas.some((t) => t.titulo.startsWith("Tus tomas"))).toBe(false);
+  });
+
+  it("si el entrenador ocultó «Hidratos, bebida y sodio», ni sus tomas ni «Para ti»", () => {
+    const oculta = SECCIONES.map((s) => (s.clave === "nutricion" ? { ...s, visible: false } : s));
+    expect(conTomas("¿Cuándo me tomo el gel?", { ...DT, ocultas: ["nutricion"] }, oculta).texto).toBe(SIN_IA_NO_LO_SE);
+    const r = conTomas("¿El gel de la carrera me sirve?", { ...DT, ocultas: ["nutricion"] }, oculta);
+    expect(r.tablas.map((t) => t.titulo)).toEqual(["Avituallamientos"]);
+    expect(r.tablas[0]!.columnas).not.toContain("Para ti");
+  });
+});
+
+/* Validación legal 29-nov (VALIDACION-SALUD-CONSUMO §9): ningún «te sirve», «no te sirve» ni «probablemente» llega al atleta. */
+describe("lo que da la carrera, sin veredictos de marca", () => {
+  const VEREDICTO = /te sirven?|probablemente/i;
+  const DT = datosDeMuestra(undefined, { conTomas: true });
+  const tomas = (DT.cifras!.plan as PlanDelInforme).tomas;
+  const variantes: DatosDelChat[] = (["es_el_tuyo", "da_lo_mismo_o_mas", "da_menos", "sin_cifras", "sin_comparar", "con_cafeina_segunda_mitad", "con_cafeina_no"] as const).flatMap((estado) =>
+    (["confirmado", "probable"] as const).map((certeza) => ({
+      ...DT,
+      cifras: { ...DT.cifras!, plan: { ...(DT.cifras!.plan as PlanDelInforme), tomas: { ...tomas, carrera: tomas.carrera.map((c) => ({ ...c, estado, certeza, cuenta: estado === "es_el_tuyo" && certeza === "confirmado" })) } } },
+    })),
+  );
+
+  it.each(["¿El gel de la carrera me sirve?", "¿Me sirven los geles que dan?", "¿Cuándo me tomo el gel?"])("«%s»: ni el texto ni las tablas", (pregunta) => {
+    for (const d of variantes) {
+      const r = respuestaSinIa(d, SECCIONES, pregunta);
+      const todo = [r.texto, ...r.tablas.flatMap((t) => [t.titulo, ...t.columnas, ...t.filas.flat()])].join(" ");
+      expect(todo).not.toMatch(VEREDICTO);
+    }
   });
 });

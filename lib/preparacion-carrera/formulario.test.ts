@@ -28,3 +28,40 @@ describe("respuestasDelFormulario", () => {
     expect(respuestasDelFormulario(lector({ peso_kg: "70", objetivo: "terminar" })).respuestas).toEqual({ objetivo: "terminar" });
   });
 });
+
+describe("respuestasDelFormulario · lo que va a tomar en carrera (NUTRICION-TOMAS §4)", () => {
+  const REF = "00000000-0000-4000-8000-000000000001";
+  const libre = { tipo: "gel", nombre: "Mi gel", hidratos_g: 30, cafeina_mg: null, sodio_mg: 40 };
+
+  it("la lista del campo oculto, validada con la regla de la base", () => {
+    const r = respuestasDelFormulario(lector({ productos: JSON.stringify([{ ref: REF }, { libre }]) }));
+    expect(r).toEqual({ respuestas: { productos: [{ ref: REF }, { libre }] }, errores: {} });
+  });
+
+  it("vacío o ausente: sin productos y sin error", () => {
+    expect(respuestasDelFormulario(lector({ productos: "" }))).toEqual({ respuestas: {}, errores: {} });
+    expect(respuestasDelFormulario(lector({}))).toEqual({ respuestas: {}, errores: {} });
+  });
+
+  it.each([
+    ["no es JSON", "{"],
+    ["siete productos", JSON.stringify(Array.from({ length: 7 }, () => ({ libre })))],
+    ["un uuid malo", JSON.stringify([{ ref: "no-es-un-uuid" }])],
+    ["un nombre con correo", JSON.stringify([{ libre: { ...libre, nombre: "yo@correo.es" } }])],
+    ["un teléfono en el nombre", JSON.stringify([{ libre: { ...libre, nombre: "Juan 666555444" } }])],
+    ["hidratos de más", JSON.stringify([{ libre: { ...libre, hidratos_g: 151 } }])],
+    ["cafeína con decimales", JSON.stringify([{ libre: { ...libre, cafeina_mg: 2.5 } }])],
+    ["el mismo del catálogo dos veces", JSON.stringify([{ ref: REF }, { ref: REF }])],
+  ])("%s: error y nada guardado", (_, valor) => {
+    const r = respuestasDelFormulario(lector({ productos: valor, objetivo: "terminar" }));
+    expect(r.respuestas).toBeNull();
+    expect(r.errores.productos).toBeDefined();
+  });
+
+  it("la cafeína: «¿ya la has probado?» solo cuenta con «sí»", () => {
+    expect(respuestasDelFormulario(lector({ cafeina_quiere: "si", cafeina_probada: "no" })).respuestas).toEqual({ cafeina_quiere: "si", cafeina_probada: "no" });
+    expect(respuestasDelFormulario(lector({ cafeina_quiere: "no", cafeina_probada: "si" })).respuestas).toEqual({ cafeina_quiere: "no" });
+    expect(respuestasDelFormulario(lector({ cafeina_probada: "si" })).respuestas).toEqual({});
+    expect(respuestasDelFormulario(lector({ cafeina_quiere: "quizas" })).respuestas).toEqual({});
+  });
+});

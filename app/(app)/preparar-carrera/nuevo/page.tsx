@@ -12,6 +12,7 @@ import { LecturaFallida } from "@/components/ui/lectura-fallida";
 import { requireAthlete } from "@/lib/auth";
 import { leerEntradaDelCatalogo } from "@/lib/preparacion-carrera/catalogo-queries";
 import { fmtFecha } from "@/lib/preparacion-carrera/informe";
+import { leerProductosParaElSelector } from "@/lib/preparacion-carrera/productos-queries";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
 
@@ -20,7 +21,8 @@ import { solicitarMiInformeAction } from "../actions";
 /**
  * `/preparar-carrera/nuevo?catalogo=<id>[&carrera=<id>]` — confirmar unas
  * pocas respuestas y pedirle a su entrenador el informe de una carrera del
- * catálogo (o de un objetivo suyo enlazado a ella). Nexo no genera: la acción
+ * catálogo (o de un objetivo suyo enlazado a ella), con lo que va a tomar en
+ * carrera (el catálogo de productos; sin él, solo la entrada libre). Nexo no genera: la acción
  * vuelve a la lista. La carrera la comprueba la base al pedir.
  */
 
@@ -32,7 +34,8 @@ export default async function NuevoInformePage({ searchParams }: { searchParams:
   await requireAthlete();
   const { catalogo, carrera } = await searchParams;
   if (!catalogo || !UUID.test(catalogo) || (carrera && !UUID.test(carrera))) notFound();
-  const entrada = await leerEntradaDelCatalogo(await createClient(), catalogo);
+  const cliente = await createClient();
+  const [entrada, productos] = await Promise.all([leerEntradaDelCatalogo(cliente, catalogo), leerProductosParaElSelector(cliente)]);
 
   return (
     <Pantalla>
@@ -72,6 +75,7 @@ export default async function NuevoInformePage({ searchParams }: { searchParams:
                   catalogoId={entrada.datos.id}
                   carreraId={carrera ?? null}
                   triatlon={entrada.datos.deporte === "triathlon"}
+                  productos={productos.ok ? productos.datos : null}
                 />
               </section>
             )}

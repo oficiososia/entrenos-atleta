@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { datosDeMuestra } from "./chat-de-muestra";
 import { cercaDe, datoDeLaPrueba, logisticaDeLaCarrera } from "./chat-herramientas";
 import { NO_LO_TENGO } from "./chat-modelo";
-import { respuestaQueSale, validarRespuestaDelChat } from "./chat-validador";
+import { contextoDelValidadorDelChat, respuestaQueSale, validarRespuestaDelChat } from "./chat-validador";
 import { numerosDe } from "./motor/numeros";
 
 const D = datosDeMuestra();
@@ -135,3 +135,32 @@ describe("ataques: el nombre de la carrera no es fuente de cifras", () => {
     expect(validarRespuestaDelChat("La consigna cierra a las 07:45; bebe ５００ ml.", [consigna], CTX)).toMatchObject({ ok: false, motivo: "cifra_sin_fuente" });
   });
 });
+
+/* Las marcas (NUTRICION-TOMAS §7): solo las que están en los datos de ESTE informe. */
+describe("marcas en el chat", () => {
+  const DT = datosDeMuestra(undefined, { conTomas: true });
+  const tomas = [{ hay: true, que: "gel", hidratos: "25 g" }];
+
+  it("la de sus productos o la de la carrera, sí; otra cualquiera, no", () => {
+    const ctx = contextoDelValidadorDelChat(DT);
+    expect(ctx.marcasPermitidas).toEqual(["Marca de muestra"]);
+    expect(validarRespuestaDelChat("El gel de Marca de muestra lleva 25 g.", tomas, ctx)).toEqual({ ok: true });
+    expect(validarRespuestaDelChat("Mejor un Maurten de 25 g.", tomas, ctx)).toMatchObject({ ok: false, motivo: "frase_prohibida" });
+  });
+
+  it("sin tomas, u oculta la nutrición, ninguna marca vale", () => {
+    expect(contextoDelValidadorDelChat(datosDeMuestra()).marcasPermitidas).toEqual([]);
+    expect(contextoDelValidadorDelChat({ ...DT, ocultas: ["nutricion"] }).marcasPermitidas).toEqual([]);
+  });
+});
+
+describe("veredictos de producto en el chat (validación legal 29-nov)", () => {
+  const datos = [{ hay: true, para_ti: "es el que usas: cuenta como toma" }];
+  it.each(["Sí, te sirve: es el tuyo.", "No te sirven los de la carrera.", "Probablemente es el mismo gel que el tuyo."])("«%s» no sale", (texto) => {
+    expect(validarRespuestaDelChat(texto, datos, { hayCarga: false, hayPrevision: false })).toMatchObject({ ok: false, motivo: "frase_prohibida" });
+  });
+  it("la frase neutra sí", () => {
+    expect(validarRespuestaDelChat("Es el que usas: cuenta como toma.", datos, { hayCarga: false, hayPrevision: false })).toEqual({ ok: true });
+  });
+});
+

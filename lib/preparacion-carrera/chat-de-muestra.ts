@@ -3,7 +3,10 @@
  * de `carreras-de-muestra.json` (datos públicos), con su informe calculado
  * por las reglas de verdad (`cifrasDelInforme`), y una logística, un clima
  * típico y un entorno INVENTADOS (nombres «de muestra», no sitios reales).
- * Solo para las pruebas del chat; ninguna pantalla lo usa.
+ * Con `conTomas`, además, dos geles INVENTADOS («de muestra», cifras de
+ * prueba) elegidos por la persona, la cafeína en «sí» y «sí», y el gel de la
+ * carrera enlazado (confirmado) a uno de los suyos: así el informe trae sus
+ * tomas (regla TM). Solo para las pruebas del chat; ninguna pantalla lo usa.
  */
 
 import MUESTRAS from "./carreras-de-muestra.json";
@@ -11,6 +14,7 @@ import type { DatosDelChat } from "./chat-modelo";
 import type { DatosDelLugar, LugarDelEntorno, TipoDelEntorno } from "./entorno-del-informe";
 import { cifrasDelInforme } from "./informe";
 import { entradaDelCatalogoDeFila } from "./modelo";
+import type { ProductoDeLaCarrera, ProductoDelPlan } from "./productos";
 
 const lugar = (tipo: TipoDelEntorno, nombre: string, lat: number, lon: number, distancia_m: number, datos: DatosDelLugar = {}): LugarDelEntorno => ({
   tipo,
@@ -28,7 +32,40 @@ const lugar = (tipo: TipoDelEntorno, nombre: string, lat: number, lon: number, d
 export const SALIDA_DE_MUESTRA = { lat: 37.3772, lon: -5.9869 };
 export const META_DE_MUESTRA = { lat: 37.3745, lon: -5.9888 };
 
-export function datosDeMuestra(hoy = "2027-01-10"): DatosDelChat {
+const GEL = (n: number, nombre: string, hidratos_g: number, cafeina_mg: number): ProductoDelPlan => ({
+  origen: "catalogo",
+  producto_id: `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`,
+  marca: "Marca de muestra",
+  nombre,
+  tipo: "gel",
+  unidad_ml: 60,
+  unidad_g: null,
+  hidratos_g,
+  cafeina_mg,
+  sodio_mg: 20,
+  sodio_origen: "etiqueta",
+  verificado: true,
+  fuente_url: "https://ejemplo.org/ficha",
+  verificado_at: "2026-11-29",
+  certeza: null,
+});
+
+/** Los dos geles de muestra que elige la persona con `conTomas` (cifras de prueba). */
+export const GEL_DE_MUESTRA = GEL(1, "Gel de muestra Naranja", 25, 0);
+export const GEL_CAFEINA_DE_MUESTRA = GEL(2, "Gel de muestra Cafeína", 25, 50);
+
+/** Lo que da la carrera en sus puestos de geles con `conTomas`: el de naranja, confirmado. */
+export const GEL_DE_LA_CARRERA_DE_MUESTRA: ProductoDeLaCarrera = {
+  da: "geles",
+  texto_oficial: "gel de naranja de muestra",
+  producto_id: GEL_DE_MUESTRA.producto_id,
+  certeza: "confirmado",
+  cafeina: false,
+  fuente_url: "https://www.zurichmaratonsevilla.es/guia-del-corredor",
+  verificado_at: "2026-11-29",
+};
+
+export function datosDeMuestra(hoy = "2027-01-10", { conTomas = false }: { conTomas?: boolean } = {}): DatosDelChat {
   const fila = (MUESTRAS as Array<Record<string, unknown>>).find((f) => f.clave === "maraton-sevilla")!;
   const carrera = entradaDelCatalogoDeFila({
     id: "muestra-maraton-sevilla",
@@ -52,13 +89,27 @@ export function datosDeMuestra(hoy = "2027-01-10"): DatosDelChat {
       consigna: { lugar: "Junto a la salida", cierre: "07:45" },
       cajones: { cierre: "08:15" },
     },
+    ...(conTomas ? { avituallamientos: { ...(fila.avituallamientos as Record<string, unknown>), productos_ref: [GEL_DE_LA_CARRERA_DE_MUESTRA] } } : {}),
   });
   const { cifras } = cifrasDelInforme({
     carrera,
-    respuestas: { objetivo: "mejorar", experiencia: "repite", marca_distancia: "media", marca_s: 6300, hidratos_entreno_g_h: "30_a_60" },
+    respuestas: {
+      objetivo: "mejorar",
+      experiencia: "repite",
+      marca_distancia: "media",
+      marca_s: 6300,
+      hidratos_entreno_g_h: "30_a_60",
+      ...(conTomas ? { cafeina_quiere: "si", cafeina_probada: "si" } : {}),
+    },
     prevision: null,
     adulto: true,
     hoy,
+    ...(conTomas
+      ? {
+          productos: [GEL_DE_MUESTRA, GEL_CAFEINA_DE_MUESTRA],
+          productos_de_la_carrera: [{ ref: GEL_DE_LA_CARRERA_DE_MUESTRA, producto: { ...GEL_DE_MUESTRA, certeza: "confirmado" } }],
+        }
+      : {}),
   });
   return {
     carrera,

@@ -27,13 +27,22 @@
  * Puro. Lo llama `chat-ia.ts`.
  */
 
-import { NO_LO_TENGO } from "./chat-modelo";
+import { NO_LO_TENGO, type DatosDelChat } from "./chat-modelo";
 import { buscarFrasesProhibidas, type ContextoDelValidador } from "./frases-prohibidas";
 import { cifraSinFuente, numeroEnLetras, numerosDe, textoAplanado } from "./motor/numeros";
+import { marcasDeLasTomas } from "./tomas";
 
 export type MotivoDeRechazo = "sin_herramientas" | "cifra_sin_fuente" | "numero_en_letras" | "frase_prohibida" | "vacia";
 
 export type VeredictoDelValidador = { ok: true } | { ok: false; motivo: MotivoDeRechazo; fragmento: string };
+
+/**
+ * Un VEREDICTO sobre un producto («te sirve», «no te sirven», «probablemente
+ * es…»): al atleta no le llega ni del informe ni del chat (validación legal
+ * 29-nov, VALIDACION-SALUD-CONSUMO §9: LCD arts. 9-10). Sobre lo que da la
+ * carrera, la frase neutra de la herramienta (`para_ti`).
+ */
+const VEREDICTO_DE_PRODUCTO = /\b(?:no\s+)?te\s+sirven?\b|\bprobablemente\s+(?:es|sea|son)\b/i;
 
 /** Claves de los resultados de las herramientas que no son fuente de cifras (el nombre de la carrera). */
 const CLAVES_SIN_CIFRAS: ReadonlySet<string> = new Set(["carrera"]);
@@ -58,7 +67,25 @@ export function validarRespuestaDelChat(respuesta: string, deLasHerramientas: re
   if (letras) return { ok: false, motivo: "numero_en_letras", fragmento: letras };
   const prohibidas = buscarFrasesProhibidas(t, ctx);
   if (prohibidas.length > 0) return { ok: false, motivo: "frase_prohibida", fragmento: prohibidas[0]!.fragmento };
+  const deMarca = VEREDICTO_DE_PRODUCTO.exec(t);
+  if (deMarca) return { ok: false, motivo: "frase_prohibida", fragmento: deMarca[0] };
   return { ok: true };
+}
+
+/**
+ * El contexto de las frases prohibidas para el chat, del plan del informe
+ * (como `contextoDelValidador` de `motor/redaccion.ts` en entrenos-online). Las
+ * MARCAS: solo las que están en los datos de ESTE informe (las suyas y las de
+ * la carrera, `marcasDeLasTomas`, NUTRICION-TOMAS §7), y ninguna si el
+ * entrenador ocultó «Hidratos, bebida y sodio». Cualquier otra se rechaza.
+ */
+export function contextoDelValidadorDelChat(d: DatosDelChat): ContextoDelValidador {
+  const plan = d.cifras?.plan;
+  return {
+    hayCarga: !!plan?.carga.aplica,
+    hayPrevision: (plan?.clima.origen ?? d.cifras?.clima?.origen) === "prevision",
+    marcasPermitidas: (d.ocultas ?? []).includes("nutricion") ? [] : marcasDeLasTomas(plan?.tomas),
+  };
 }
 
 /** Lo que se enseña: la respuesta si pasa; si no, «eso no lo tengo». */

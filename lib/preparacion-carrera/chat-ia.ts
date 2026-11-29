@@ -9,7 +9,7 @@ import { costeDeLlamada, MODELO_POR_TAREA, type ModeloDeClaude } from "@/lib/ai/
 import { instruccionesDelChat, mensajesDelTurno } from "./chat-contexto";
 import { DESCRIPCIONES, ESQUEMAS_DE_ENTRADA, ejecutar, loQueLeeElModelo, NOMBRES_DE_HERRAMIENTA, type NombreDeHerramienta, type ResultadoDeHerramienta } from "./chat-herramientas";
 import { citasSinRepetir, NO_LO_TENGO, type Cita, type DatosDelChat, type HerramientaUsada, type TablaDelChat, type TurnoDelHistorial } from "./chat-modelo";
-import { respuestaQueSale, type MotivoDeRechazo } from "./chat-validador";
+import { contextoDelValidadorDelChat, respuestaQueSale, type MotivoDeRechazo } from "./chat-validador";
 
 /**
  * UN TURNO del chat «Pregúntale a tu carrera»: la pregunta del atleta, Claude
@@ -67,8 +67,8 @@ export interface TurnoRespondido {
   citas: Cita[];
   tablas: TablaDelChat[];
   herramientas: HerramientaUsada[];
-  /** Por qué no es la respuesta del modelo; `sin_ia`: la respuesta por reglas (`chat-sin-ia.ts`). */
-  rechazo: MotivoDeRechazo | "error" | "sin_ia" | null;
+  /** Por qué no es la respuesta del modelo; `sin_ia`: la respuesta por reglas (`chat-sin-ia.ts`); `salud`: pregunta de salud, ni IA ni respuesta (`chat-salud.ts`). */
+  rechazo: MotivoDeRechazo | "error" | "sin_ia" | "salud" | null;
   uso: UsoDelChat | null;
 }
 
@@ -234,8 +234,5 @@ function herramientasUsadas(llamadas: Llamada[], conTablas: boolean): Herramient
   return llamadas.slice(0, 12).map((l) => ({ nombre: l.nombre, entrada: l.entrada, tabla: conTabla.has(l) ? l.r.tabla : null }));
 }
 
-/** El contexto de las frases prohibidas, del plan del informe (como `contextoDelValidador` de `motor/redaccion.ts` en entrenos-online). */
-function contextoDelValidador(d: DatosDelChat) {
-  const plan = d.cifras?.plan;
-  return { hayCarga: !!plan?.carga.aplica, hayPrevision: (plan?.clima.origen ?? d.cifras?.clima?.origen) === "prevision" };
-}
+/** El contexto de las frases prohibidas: el de `chat-validador.ts` (con las marcas de los datos de este informe). */
+const contextoDelValidador = contextoDelValidadorDelChat;

@@ -5,7 +5,10 @@ import { useState } from "react";
 import { casillaClassName } from "@/components/ui/casilla";
 import { etiquetaClassName, inputClassName } from "@/components/ui/input";
 import { ETIQUETAS } from "@/lib/preparacion-carrera/formulario";
+import type { ProductoDeNutricion } from "@/lib/preparacion-carrera/productos";
 import { cn } from "@/lib/utils";
+
+import { ElegirProductos } from "./elegir-productos";
 
 /**
  * LAS PREGUNTAS DEL INFORME (las mismas en Nexo y en la página pública):
@@ -14,6 +17,8 @@ import { cn } from "@/lib/utils";
  * `<Casilla>`, como la prioridad de /objetivos) y tiempos en h · min · s.
  * Sin peso ni salud: no hay campo para ello. Va dentro del `<form>` de quien
  * la usa; los nombres de los campos los lee `lib/preparacion-carrera/formulario.ts`.
+ * Con `productos` (el catálogo leído; `null` si no se pudo leer), además, lo
+ * que va a tomar en carrera y la cafeína (`elegir-productos.tsx`, NUTRICION-TOMAS §4).
  */
 
 function Chips<K extends keyof typeof ETIQUETAS>({ nombre, titulo, ayuda }: { nombre: K; titulo: string; ayuda?: string }) {
@@ -74,7 +79,16 @@ function Tiempo({ titulo, campos, error, ayuda }: { titulo: string; campos: Arra
   );
 }
 
-export function PreguntasDelInforme({ errores = {}, triatlon = false }: { errores?: { tiempo_objetivo?: string; marca?: string }; triatlon?: boolean }) {
+export function PreguntasDelInforme({
+  errores = {},
+  triatlon = false,
+  productos,
+}: {
+  errores?: { tiempo_objetivo?: string; marca?: string; productos?: string };
+  triatlon?: boolean;
+  /** El catálogo de productos (activos). `undefined`: sin selector; `null`: no se pudo leer (solo la entrada libre). */
+  productos?: readonly ProductoDeNutricion[] | null;
+}) {
   return (
     <div className="grid gap-5">
       <Chips nombre="objetivo" titulo="Tu objetivo" />
@@ -102,6 +116,7 @@ export function PreguntasDelInforme({ errores = {}, triatlon = false }: { errore
           />
         </div>
       ) : null}
+      {productos !== undefined ? <ElegirProductos catalogo={productos} error={errores.productos} /> : null}
     </div>
   );
 }

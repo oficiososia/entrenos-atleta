@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { claudeDeMentira, herramientaDeMentira, textoDeMentira } from "@/lib/ai/claude-de-mentira";
 
 import { datosDeMuestra } from "./chat-de-muestra";
-import { estadoHttpDelTurno, RESPUESTA_AUTOMATICA, SIN_IA_NO_LO_SE } from "./chat-modelo";
+import { estadoHttpDelTurno, RESPUESTA_AUTOMATICA, RESPUESTA_DE_SALUD, SIN_IA_NO_LO_SE } from "./chat-modelo";
 import { cargarDatosDelChat, leerConversacion } from "./chat-queries";
 import { atenderPregunta } from "./chat-turno";
 import { fotoDeLaCarrera } from "./modelo";
@@ -151,6 +151,17 @@ describe("atenderPregunta", () => {
       motivo: "sin_activar",
     });
     error.mockRestore();
+  });
+
+  it("una pregunta de SALUD: cuenta para el tope, NO llama a Claude, guarda el texto fijo y no gasta (auditoría legal A-2)", async () => {
+    const { cliente: claude, peticiones } = claudeQueContesta();
+    const { cliente, rpcs, inserts } = baseFalsa();
+    const r = await atenderPregunta({ cliente, userId: "u1", informeId: INFORME, texto: "Tomo ibuprofeno, ¿lo tomo en carrera?", claude, secreto: "s".repeat(24) });
+    expect(r).toEqual({ ok: true, respuesta: { texto: RESPUESTA_DE_SALUD, citas: [], tablas: [], restantes: 7 } });
+    expect(peticiones).toHaveLength(0);
+    expect(rpcs.map((x) => x.fn)).toEqual(["chat_carrera_preguntar", "chat_carrera_responder"]);
+    expect(rpcs[1]!.args).toMatchObject({ p_texto: RESPUESTA_DE_SALUD, p_rechazo: "salud", p_modelo: null, p_coste_usd: null });
+    expect(inserts).toEqual([]);
   });
 });
 

@@ -27,8 +27,16 @@
  *   · `tabla` — si es una lista, la tabla que pinta la hoja: la hace el
  *     CÓDIGO, nunca el modelo.
  *
- * FUERA A PROPÓSITO: la cafeína (es una dosis: está en el informe con sus
- * condiciones, pero el chat no la repite), los litros y miligramos por hora
+ * LAS TOMAS (`cifra_del_informe("tomas")`, NUTRICION-TOMAS §7): cuándo y dónde
+ * va cada toma, lo que se lleva, la cafeína DE LAS TOMAS (los mg de cada
+ * producto, con su motivo si no hay) y si lo que da la carrera es lo que usa
+ * (frase neutra, sin «te sirve» ni «probablemente»: `paraTiEnTexto`). El
+ * modelo NO ve nombres, marcas, la entrada libre ni el texto oficial de la
+ * organización: sale de `tomasParaLaIA` (solo el tipo y las cifras). Los
+ * nombres van en la TABLA, que pinta el código para el atleta.
+ *
+ * FUERA A PROPÓSITO: la dosis de cafeína de antes de la salida (es una dosis:
+ * está en el informe con sus condiciones, pero el chat no la repite), los litros y miligramos por hora
  * (no existen: el informe da bandas), el texto completo de la normativa y
  * cualquier `textos_oficiales`: es texto LITERAL del organizador, y lo que ve
  * el modelo lo puede citar. Pasan el resumen (con sus cifras) y la URL.
@@ -48,7 +56,11 @@ import { fmtDia, fmtFecha, fmtRango, fmtRangoDeRitmo, marcadoresDelPlan, textoDe
 import { BLOQUES_DE_LOGISTICA, horarioDelDia, type BloqueDeLogistica } from "./logistica";
 import type { EntradaDelCatalogo, TramoDelRecorrido } from "./modelo";
 import type { PlanDelInforme } from "./plan";
-import { sumarDias, type Grado, type Traza } from "./reglas";
+import { filaDeLaCarrera, filasDeLasTomas, fmtMinutos, loQueLleva, textoDeLoQueLleva, TRAMO_DE_LA_TOMA } from "./pintar-tomas";
+import type { ProductoDelPlan, TipoDeProducto } from "./productos";
+import { fmtEntre } from "./rango";
+import { sumarDias, type Grado, type MotivoSinCafeina, type Traza } from "./reglas";
+import { tomasParaLaIA, type ComparacionDeLaCarrera, type TomasDelPlan } from "./tomas";
 
 export interface ResultadoDeHerramienta {
   /** Lo que sale de los datos: la ÚNICA fuente de cifras del validador. */
@@ -201,15 +213,25 @@ export function datoDeLaPrueba(d: DatosDelChat, campo: CampoDeLaPrueba): Resulta
       const puntos = (a?.puntos ?? []).filter((p) => p.km || p.da.length > 0);
       const productos = Object.entries(a?.productos ?? {}).filter(([, v]) => v);
       if (puntos.length === 0 && productos.length === 0) return SIN_DATO;
-      const filas = puntos.map((p) => [p.tramo ? (NOMBRE_DE_TRAMO[p.tramo] ?? p.tramo) : "—", p.km || "—", p.da.join(", ") || "—"]);
+      // Lo que da cada puesto frente a lo suyo (las tomas): el modelo, sin nombres; la tabla, con ellos.
+      // Las tomas son de «Hidratos, bebida y sodio»: si el entrenador la ocultó, la columna no sale.
+      const t = d.cifras?.plan?.tomas;
+      const conSirve = !!t && t.carrera.length > 0 && !(d.ocultas ?? []).includes("nutricion");
+      const filas = puntos.map((p) => [
+        p.tramo ? (NOMBRE_DE_TRAMO[p.tramo] ?? p.tramo) : "—",
+        p.km || "—",
+        p.da.join(", ") || "—",
+        ...(conSirve ? [comparacionesDelPuesto(t!, a?.productos_ref ?? [], p.da).map((c) => `${filaDeLaCarrera(c, t!.productos, t!.cafeina, "persona").dice}: ${paraTiEnTexto(c, t!)}`).join(" · ") || "—"] : []),
+      ]);
       return conCita(
         {
           puntos: puntos.map((p) => ({ tramo: p.tramo ? NOMBRE_DE_TRAMO[p.tramo] : null, km: p.km, dan: p.da, nota: p.nota ?? undefined })),
           productos: Object.fromEntries(productos),
+          lo_que_da_frente_a_lo_tuyo: conSirve ? comparacionesParaElModelo(t!) : undefined,
           nota: a?.nota ?? undefined,
         },
         ["avituallamientos"],
-        filas.length > 0 ? { titulo: "Avituallamientos", columnas: ["Tramo", "Km", "Qué dan"], filas } : null,
+        filas.length > 0 ? { titulo: "Avituallamientos", columnas: ["Tramo", "Km", "Qué dan", ...(conSirve ? ["Para ti"] : [])], filas } : null,
       );
     }
     case "cortes": {
@@ -390,6 +412,7 @@ export const CLAVES_DE_CIFRA = [
   "calor",
   "calendario",
   "tiempo",
+  "tomas",
 ] as const;
 export type ClaveDeCifra = (typeof CLAVES_DE_CIFRA)[number];
 
@@ -466,6 +489,8 @@ export function cifraDelInforme(d: DatosDelChat, clave: ClaveDeCifra): Resultado
       if (filas.length === 0) return SIN_DATO;
       return con({ dias: filas.map(([dd, f, t]) => `${dd} (${f}): ${t}`) }, reglas, { titulo: "Tu calendario", columnas: ["Día", "Fecha", "Qué toca"], filas });
     }
+    case "tomas":
+      return tomasDelChat(plan);
     case "tiempo": {
       const k = d.cifras?.clima;
       if (!k) return SIN_DATO;
@@ -482,6 +507,122 @@ export function cifraDelInforme(d: DatosDelChat, clave: ClaveDeCifra): Resultado
       );
     }
   }
+}
+
+/* ── 3b. Las tomas (`cifra_del_informe("tomas")`, NUTRICION-TOMAS §7) ────── */
+
+const TIPO_DE_PRODUCTO: Record<TipoDeProducto, string> = { gel: "gel", bebida: "bebida", barrita: "barrita", gominola: "gominolas" };
+
+/** Lo que ve el MODELO de un producto: su tipo, nunca su nombre ni su marca (`tomasParaLaIA`). */
+const tipoParaElModelo = (p: ProductoDelPlan | undefined) =>
+  p ? `${TIPO_DE_PRODUCTO[p.tipo]}${p.cafeina_mg ? " con cafeína" : ""}${p.origen === "libre" ? " (escrito por ti)" : ""}` : "producto sin identificar";
+
+const POR_QUE_SIN_CAFEINA: Record<MotivoSinCafeina, string> = {
+  no_quiere: "no quieres cafeína en carrera",
+  no_probada: "no la has probado en entrenos",
+  menor: "menores de 18, sin cafeína",
+  sin_respuesta: "no dijiste si la quieres",
+};
+
+const AVISO_DE_LAS_TOMAS: Record<TomasDelPlan["avisos"][number], string> = {
+  no_llega: "con lo que llevas no llegas a tu banda: háblalo con tu entrenador",
+  hueco_largo: "hay un hueco largo entre dos tomas",
+  cafeina_por_encima_del_tope: "un producto lleva más cafeína que el tope: no entra",
+  cafeina_sin_dato: "de un producto no se sabe cuánta cafeína lleva: no entra",
+  producto_sin_verificar: "un producto está sin verificar: no entra",
+  producto_con_cafeina_sin_permiso: "un producto lleva cafeína y no hay cafeína para ti: no entra",
+  bebida_no_cuenta: "la bebida no entra en el reparto: bebe según la sed",
+};
+
+/**
+ * Lo que da la carrera frente a lo suyo, en una frase NEUTRA (P2: solo cuenta
+ * si es el que usa). Sin «te sirve / no te sirve» ni «probablemente» delante de
+ * una marca (validación legal 29-nov, VALIDACION-SALUD-CONSUMO §9, LCD arts.
+ * 9-10): el atleta solo lee el texto literal de la organización y esta frase,
+ * la MISMA que el informe (`filaDeLaCarrera`, `pintar-tomas.ts`). No lleva nombres.
+ */
+function paraTiEnTexto(c: ComparacionDeLaCarrera, t: TomasDelPlan): string {
+  return filaDeLaCarrera(c, t.productos, t.cafeina, "persona").porque;
+}
+
+/** Lo que da la carrera frente a lo suyo, para el MODELO: sin nombres ni texto oficial (`tomasParaLaIA`). */
+function comparacionesParaElModelo(t: TomasDelPlan): Array<Record<string, unknown>> {
+  const ia = tomasParaLaIA(t);
+  return ia.carrera.map((c) => {
+    const p = c.producto !== null ? ia.productos[c.producto] : undefined;
+    return {
+      tramo: NOMBRE_DE_TRAMO[c.tramo],
+      km: c.km.map((k) => num(k, 1)),
+      que: tipoParaElModelo(p),
+      hidratos: p?.verificado && p.hidratos_g !== null ? `${num(p.hidratos_g, 1)} g` : undefined,
+      cafeina: p?.cafeina_mg ? `${p.cafeina_mg} mg` : undefined,
+      para_ti: paraTiEnTexto(c, ia),
+    };
+  });
+}
+
+/** Lo que da UN puesto (por su texto `da`) de lo que compara el plan; con el texto oficial, para la tabla. */
+function comparacionesDelPuesto(t: TomasDelPlan, refs: ReadonlyArray<{ da: string; texto_oficial: string }>, da: readonly string[]): ComparacionDeLaCarrera[] {
+  const textos = new Set(refs.filter((r) => da.some((x) => sinTildes(x) === sinTildes(r.da))).map((r) => r.texto_oficial));
+  return t.carrera.filter((c, i, xs) => textos.has(c.texto_oficial) && xs.findIndex((x) => x.texto_oficial === c.texto_oficial) === i);
+}
+
+const ESTADO_DE_LAS_TOMAS: Record<TomasDelPlan["estado"], string> = {
+  plan: "hay tomas",
+  nada: "en esta prueba no hace falta tomar hidratos",
+  poco: "pequeñas cantidades o enjuague, sin tomas",
+  sin_datos: "sin datos para repartir tomas",
+  sin_tiempo: "sin tomas: falta el tiempo previsto",
+  sin_productos: "sin tomas: no hay productos tuyos que entren en el reparto",
+};
+
+/**
+ * Las tomas del informe. Al MODELO, de `tomasParaLaIA` (tipo y cifras, sin
+ * nombres); la TABLA, con los nombres de los datos. La cafeína: la de las
+ * tomas (mg de cada producto y el total) o su motivo; nunca la dosis de antes
+ * de la salida ni un tope que se pueda leer como dosis.
+ */
+function tomasDelChat(plan: PlanDelInforme): ResultadoDeHerramienta {
+  const t = plan.tomas;
+  if (!t) return SIN_DATO;
+  if (t.estado !== "plan" && t.carrera.length === 0 && t.tambien_llevas.length === 0) return SIN_DATO;
+  const ia = tomasParaLaIA(t);
+  const triatlon = t.tramos.length > 1;
+  const tramoDe = (x: string) => (x === "bici" ? "bici" : triatlon ? "carrera a pie" : "en carrera");
+
+  const paraElModelo: Record<string, unknown> = {
+    hay: true,
+    del_informe: true,
+    estado: ESTADO_DE_LAS_TOMAS[t.estado],
+    tramos: ia.tramos.map((tr) => ({
+      tramo: tramoDe(tr.tramo),
+      banda: fmtRango(tr.banda_g_h, "g/h"),
+      con_lo_que_llevas: `${tr.conseguido_g_h} g/h`,
+      tomas: tr.tomas.map((x) => ({
+        km: x.km_publicado ?? (x.km !== null ? num(x.km, 1) : undefined),
+        tiempo: `${fmtEntre(fmtMinutos(x.min.min), fmtMinutos(x.min.max))}${tr.tramo === "bici" ? " de bici" : triatlon ? " a pie" : " de carrera"}`,
+        que: tipoParaElModelo(ia.productos[x.producto]),
+        de: x.de === "carrera" ? "del puesto (es el tuyo)" : "lo llevas tú",
+        hidratos: `${num(x.g, 1)} g`,
+        cafeina: x.cafeina_mg > 0 ? `${x.cafeina_mg} mg` : undefined,
+      })),
+    })),
+    llevar: ia.llevar.map((l) => `${l.unidades} × ${tipoParaElModelo(ia.productos[l.producto])}`),
+    no_entran: ia.tambien_llevas.map((i) => tipoParaElModelo(ia.productos[i])),
+    cafeina: t.cafeina.aplica
+      ? { en_tus_tomas: t.cafeina.total_mg > 0 ? `${t.cafeina.total_mg} mg` : "ninguna", desde_el_km: t.cafeina.desde_km !== null ? num(t.cafeina.desde_km, 1) : undefined }
+      : { en_tus_tomas: "sin cafeína", por_que: POR_QUE_SIN_CAFEINA[t.cafeina.motivo ?? "sin_respuesta"] },
+    lo_que_da_la_carrera: comparacionesParaElModelo(t),
+    avisos: t.avisos.map((a) => AVISO_DE_LAS_TOMAS[a]),
+  };
+
+  // La tabla del atleta: las tomas, con los nombres de sus datos (la pinta el código, no el modelo).
+  const conCafeina = t.tramos.some((x) => x.tomas.some((m) => m.cafeina_mg > 0));
+  const filas = filasDeLasTomas(t).map((f) => [f.km, `${f.hora}${triatlon ? ` ${TRAMO_DE_LA_TOMA[f.tramo]}` : ""}`, f.que, f.hidratos, ...(conCafeina ? [f.cafeina ?? "—"] : [])]);
+  const llevar = loQueLleva(t).map(textoDeLoQueLleva).join(" · ");
+  const tabla: TablaDelChat | null =
+    filas.length > 0 ? { titulo: llevar ? `Tus tomas · llevas ${llevar}` : "Tus tomas", columnas: ["Km", "Tiempo", "Qué", "Hidr.", ...(conCafeina ? ["Cafeína"] : [])], filas } : null;
+  return { paraElModelo, citas: [citaDeRegla(t), ...(conCafeina ? [citaDeRegla(plan.cafeina)] : [])], tabla };
 }
 
 /* ── 4. logistica ────────────────────────────────────────────────────────── */
@@ -551,14 +692,19 @@ export const NOMBRES_DE_HERRAMIENTA = Object.keys(ESQUEMAS_DE_ENTRADA) as Nombre
 export const DESCRIPCIONES: Record<NombreDeHerramienta, string> = {
   dato_de_la_prueba: "Un dato de la ficha oficial de la carrera: fecha, hora de salida, sede, distancia, recorrido por tramo, avituallamientos, cortes, normativa o el clima típico del mes.",
   cerca_de: "Sitios cerca (OpenStreetMap), ordenados por distancia en línea recta: hoteles, supermercados, farmacias, urgencias, estaciones, aparcamientos, fuentes, parques y sitios para ver. Puede decir si abren un día a una hora.",
-  cifra_del_informe: "Una cifra YA calculada del informe del atleta (hidratos por hora, bandas de hidratación y sodio, ritmo, duración, afinamiento, carga, entrenar el intestino, calor, el calendario o el tiempo), con su regla.",
+  cifra_del_informe:
+    "Una cifra YA calculada del informe del atleta (hidratos por hora, bandas de hidratación y sodio, ritmo, duración, afinamiento, carga, entrenar el intestino, calor, el calendario, el tiempo o sus tomas: cuándo y en qué km toma cada cosa, qué lleva, la cafeína de sus tomas y si lo que da la carrera le sirve), con su regla.",
   logistica: "La logística oficial: dónde están la salida y la meta, la recogida del dorsal, la feria, la consigna, el cierre de cajones y el transporte.",
 };
+
+const esDeLasTomas = (nombre: NombreDeHerramienta, entrada: unknown) => nombre === "cifra_del_informe" && (entrada as { clave?: unknown } | null)?.clave === "tomas";
 
 /** Ejecuta una herramienta por su nombre con una entrada ya validada por su esquema. */
 export function ejecutar(d: DatosDelChat, nombre: NombreDeHerramienta, entrada: unknown): ResultadoDeHerramienta {
   // Lo que el entrenador ocultó en el informe aprobado, el chat no lo cuenta (MOTOR-UNICO §2.5).
-  if (consultaOculta(d, nombre, entrada)) return SIN_DATO;
+  // Las tomas son de «Hidratos, bebida y sodio»: `seccionDeLaConsulta` (motor/pintar-chat.ts, espejo
+  // del motor) aún no conoce la clave `tomas` y la daría por de los días previos.
+  if (esDeLasTomas(nombre, entrada) ? (d.ocultas ?? []).includes("nutricion") : consultaOculta(d, nombre, entrada)) return SIN_DATO;
   switch (nombre) {
     case "dato_de_la_prueba":
       return datoDeLaPrueba(d, (entrada as { campo: CampoDeLaPrueba }).campo);

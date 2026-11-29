@@ -7,16 +7,28 @@
  * una marca reciente para el rango de Riegel. NADA de peso ni salud. Los
  * tiempos llegan en horas, minutos y segundos y se guardan en minutos (el
  * objetivo) y en segundos (la marca). Lo llaman las dos acciones.
+ *
+ * LO QUE VA A TOMAR EN CARRERA (NUTRICION-TOMAS.md §1.3 y §4): la lista de
+ * productos llega en UN campo oculto con su JSON (`CAMPO_PRODUCTOS`, lo
+ * escribe `elegir-productos.tsx`) y se valida con `validarProductosElegidos`,
+ * la MISMA regla que la base; la cafeína, en dos tramos (`cafeina_quiere`,
+ * `cafeina_probada`; la segunda solo cuenta con la primera en «sí»).
  */
 
 import { LIMITES_NUMERICOS_DE_RESPUESTA, validarRespuestas, VALORES_DE_RESPUESTA, type RespuestasDelFormulario } from "./modelo";
+import { validarProductosElegidos } from "./productos";
 
 export const ETIQUETAS = {
   objetivo: { terminar: "Terminar", mejorar: "Mejorar mi marca", competir: "Competir" },
   experiencia: { primera_vez: "Primera vez en esta distancia", repite: "Ya la he hecho" },
   hidratos_entreno_g_h: { nunca: "Nada", hasta_30: "Hasta 30 g/h", "30_a_60": "30–60 g/h", mas_de_60: "Más de 60 g/h" },
   marca_distancia: { "5k": "5 km", "10k": "10 km", media: "Media maratón", maraton: "Maratón" },
+  cafeina_quiere: { si: "Sí", no: "No" },
+  cafeina_probada: { si: "Sí", no: "No" },
 } as const;
+
+/** El campo oculto con la lista de productos (JSON de `ProductoElegido[]`). */
+export const CAMPO_PRODUCTOS = "productos";
 
 /**
  * Los dos campos ocultos de la barrera contra bots de la página pública (los
@@ -42,16 +54,33 @@ const deLista = (v: FormDataEntryValue | null, lista: readonly string[]) => {
 
 export interface LecturaDelFormulario {
   respuestas: RespuestasDelFormulario | null;
-  errores: Partial<Record<"tiempo_objetivo" | "marca", string>>;
+  errores: Partial<Record<"tiempo_objetivo" | "marca" | "productos", string>>;
+}
+
+/** El JSON del campo oculto → la lista validada; `null` si no vale (la base la rechazaría). Vacío o ausente: `[]`. */
+export function productosDelCampo(v: FormDataEntryValue | null): ReturnType<typeof validarProductosElegidos> {
+  const t = v === null ? "" : String(v).trim();
+  if (t === "") return [];
+  try {
+    return validarProductosElegidos(JSON.parse(t));
+  } catch {
+    return null;
+  }
 }
 
 export function respuestasDelFormulario(f: Lector): LecturaDelFormulario {
   const errores: LecturaDelFormulario["errores"] = {};
   const r: Record<string, unknown> = {};
-  for (const k of ["objetivo", "experiencia", "hidratos_entreno_g_h", "marca_distancia"] as const) {
+  for (const k of ["objetivo", "experiencia", "hidratos_entreno_g_h", "marca_distancia", "cafeina_quiere", "cafeina_probada"] as const) {
     const v = deLista(f.get(k), VALORES_DE_RESPUESTA[k]);
     if (v) r[k] = v;
   }
+  // «¿Ya la has probado?» solo se pregunta (y solo cuenta) con «Cafeína en carrera: sí».
+  if (r.cafeina_quiere !== "si") delete r.cafeina_probada;
+
+  const productos = productosDelCampo(f.get(CAMPO_PRODUCTOS));
+  if (productos === null) errores.productos = "Revisa los productos: alguno no vale.";
+  else if (productos.length > 0) r.productos = productos;
 
   const oh = entero(f.get("objetivo_h"));
   const om = entero(f.get("objetivo_min"));

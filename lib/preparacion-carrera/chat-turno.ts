@@ -2,9 +2,10 @@ import "server-only";
 
 import type Anthropic from "@anthropic-ai/sdk";
 
-import { responderTurno } from "./chat-ia";
-import type { ResultadoDelTurno } from "./chat-modelo";
+import { responderTurno, type TurnoRespondido } from "./chat-ia";
+import { RESPUESTA_DE_SALUD, type ResultadoDelTurno } from "./chat-modelo";
 import { apuntarUso, cargarDatosDelChat, guardarRespuesta, preguntarAlChat } from "./chat-queries";
+import { preguntaDeSalud } from "./chat-salud";
 import { respuestaSinIa } from "./chat-sin-ia";
 import type { ClienteDeMisInformes } from "./mis-informes-queries";
 
@@ -48,8 +49,10 @@ export async function atenderPregunta({
   if (pregunta.resultado === "tope") return { ok: false, motivo: "tope", vuelveA: pregunta.vuelveA };
   if (pregunta.resultado !== "ok") return { ok: false, motivo: pregunta.resultado };
 
-  const turno =
-    claude && secreto
+  // Una pregunta de SALUD ni va a la IA ni se contesta: al entrenador (`chat-salud.ts`). Cuenta para el tope igual.
+  const turno: TurnoRespondido = preguntaDeSalud(texto)
+    ? { texto: RESPUESTA_DE_SALUD, citas: [], tablas: [], herramientas: [], rechazo: "salud", uso: null }
+    : claude && secreto
       ? await responderTurno({ datos: carga.datos, historial: pregunta.historial, pregunta: texto.trim(), cliente: claude })
       : respuestaSinIa(carga.datos, carga.secciones, texto.trim());
   await Promise.all([secreto ? guardarRespuesta(cliente, secreto, pregunta.preguntaId, turno) : null, apuntarUso(cliente, userId, turno.uso)]);

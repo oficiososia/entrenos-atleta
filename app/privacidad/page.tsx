@@ -345,7 +345,8 @@ export default function PrivacidadPage() {
           pasa la frase (hasta 300 caracteres), sin tu nombre ni tu ubicación, para
           traducirla a una búsqueda.
         </p>
-        <p>
+        {/* Ancla de los enlaces «Privacidad › Preparar la carrera» (formularios, informe y correo). El apartado propio (TEXTOS §6.1) lo aprueba el abogado (AB-11). */}
+        <p id="preparar-carrera">
           En <strong>Preparar carrera</strong>, el texto de tu informe y las respuestas
           del chat de tu carrera los redacta <strong>Claude</strong>, el modelo de
           lenguaje de <strong>Anthropic</strong> (en EE. UU.), a través de su API: recibe

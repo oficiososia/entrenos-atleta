@@ -5,6 +5,7 @@ import { useActionState, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { respuestasDelFormulario } from "@/lib/preparacion-carrera/formulario";
+import type { ProductoDeNutricion } from "@/lib/preparacion-carrera/productos";
 
 import { PreguntasDelInforme } from "./preguntas-del-informe";
 
@@ -23,14 +24,17 @@ export function FormularioDeMiInforme({
   catalogoId,
   carreraId,
   triatlon,
+  productos,
 }: {
   accion: (prev: EstadoDeMiInforme, datos: FormData) => Promise<EstadoDeMiInforme>;
   catalogoId: string;
   carreraId: string | null;
   triatlon: boolean;
+  /** El catálogo de productos para «Lo que vas a tomar en carrera» (`null`: no se pudo leer; solo la entrada libre). */
+  productos: readonly ProductoDeNutricion[] | null;
 }) {
   const [estado, enviar, enviando] = useActionState(accion, null);
-  const [errores, setErrores] = useState<{ tiempo_objetivo?: string; marca?: string }>({});
+  const [errores, setErrores] = useState<{ tiempo_objetivo?: string; marca?: string; productos?: string }>({});
   return (
     <form
       action={enviar}
@@ -44,7 +48,7 @@ export function FormularioDeMiInforme({
     >
       <input type="hidden" name="catalogo_id" value={catalogoId} />
       {carreraId ? <input type="hidden" name="carrera_id" value={carreraId} /> : null}
-      <PreguntasDelInforme errores={errores} triatlon={triatlon} />
+      <PreguntasDelInforme errores={errores} triatlon={triatlon} productos={productos} />
       <p className="text-[length:var(--fs-4)] leading-snug text-[color:var(--color-fg-muted)]">
         Pauta orientativa general, basada en consensos científicos publicados. <strong>No es consejo médico, dietético ni sanitario</strong> y no sustituye a tu médico ni a un dietista-nutricionista.{" "}
         <Link href="/privacidad#preparar-carrera" className="underline underline-offset-4">

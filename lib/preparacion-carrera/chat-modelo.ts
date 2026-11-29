@@ -50,9 +50,28 @@ export const SIN_IA_NO_LO_SE = "Respuesta automática, sin IA: eso no lo encuent
 /** El chat con su entrenador (la pestaña «Entrenador» de Nexo). */
 export const RUTA_DEL_CHAT_CON_EL_ENTRENADOR = "/coach";
 
+/**
+ * La respuesta a una pregunta de SALUD (`preguntaDeSalud`, `chat-salud.ts`):
+ * ni va a la IA ni se contesta. Sin cifras. Empieza como las de reglas: no la
+ * ha escrito una IA.
+ */
+export const RESPUESTA_DE_SALUD =
+  "Respuesta automática, sin IA: eso es de salud y aquí no lo contesto. Háblalo con tu entrenador y, si hace falta, con un profesional sanitario.";
+
 /** ¿La respuesta lo manda al entrenador? Entonces la hoja pone el botón a su chat (también al releer el hilo). */
 export function mandaAlEntrenador(texto: string): boolean {
-  return texto === SIN_IA_NO_LO_SE || texto === NO_LO_TENGO;
+  return texto === SIN_IA_NO_LO_SE || texto === NO_LO_TENGO || texto === RESPUESTA_DE_SALUD;
+}
+
+/**
+ * ¿Esta respuesta del asistente la ha redactado una IA? Las de reglas empiezan
+ * por «Respuesta automática, sin IA» y «eso no lo tengo» es un texto fijo; el
+ * resto sale de Claude. La hoja lo marca («Redactada por IA»): quien habla con
+ * un chat tiene que saber que es una IA (Reglamento (UE) 2024/1689, art. 50.1;
+ * auditoría legal 29-nov, hallazgo A-3).
+ */
+export function redactadaPorIa(texto: string): boolean {
+  return !texto.startsWith("Respuesta automática, sin IA") && texto !== NO_LO_TENGO;
 }
 
 /* ── Lo que sabe el chat ─────────────────────────────────────────────────── */

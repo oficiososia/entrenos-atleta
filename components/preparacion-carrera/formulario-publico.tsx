@@ -8,6 +8,7 @@ import { casillaClassName } from "@/components/ui/casilla";
 import { etiquetaClassName, inputClassName } from "@/components/ui/input";
 import { CAMPO_TIEMPO, CAMPO_TRAMPA, respuestasDelFormulario } from "@/lib/preparacion-carrera/formulario";
 import { correoValido } from "@/lib/preparacion-carrera/modelo";
+import type { ProductoDeNutricion } from "@/lib/preparacion-carrera/productos";
 import { cn } from "@/lib/utils";
 
 import { PreguntasDelInforme } from "./preguntas-del-informe";
@@ -41,6 +42,7 @@ export function FormularioPublico({
   textoCasillaComercial,
   triatlon,
   borrador,
+  productos,
 }: {
   accion: (prev: EstadoDelFormularioPublico, datos: FormData) => Promise<EstadoDelFormularioPublico>;
   clave: string;
@@ -52,10 +54,12 @@ export function FormularioPublico({
   textoCasillaComercial: string;
   triatlon: boolean;
   borrador: boolean;
+  /** El catálogo de productos (NUTRICION-TOMAS §12 P11: construido también aquí; la página sigue apagada). */
+  productos: readonly ProductoDeNutricion[] | null;
 }) {
   const [estado, enviar, enviando] = useActionState(accion, null);
   const [edad, setEdad] = useState<"18_o_mas" | "14_a_17" | "menos_de_14" | null>(null);
-  const [errores, setErrores] = useState<{ tiempo_objetivo?: string; marca?: string; edad?: string; condiciones?: string; email?: string }>({});
+  const [errores, setErrores] = useState<{ tiempo_objetivo?: string; marca?: string; productos?: string; edad?: string; condiciones?: string; email?: string }>({});
   const menor14 = edad === "menos_de_14";
 
   return (
@@ -155,7 +159,7 @@ export function FormularioPublico({
 
       {!menor14 ? (
         <>
-          <PreguntasDelInforme errores={errores} triatlon={triatlon} />
+          <PreguntasDelInforme errores={errores} triatlon={triatlon} productos={productos} />
 
           <div className="grid gap-3">
             <label className="flex items-start gap-3 text-[length:var(--fs-4)] leading-snug text-[color:var(--color-fg)]">

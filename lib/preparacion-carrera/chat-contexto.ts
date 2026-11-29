@@ -21,6 +21,7 @@ import type Anthropic from "@anthropic-ai/sdk";
 
 import { cercaDe, cifraDelInforme, datoDeLaPrueba, logisticaDeLaCarrera } from "./chat-herramientas";
 import { mandaAlEntrenador, NO_LO_TENGO, NOMBRES_DE_LUGAR, type DatosDelChat, type TurnoDelHistorial } from "./chat-modelo";
+import { preguntaDeSalud } from "./chat-salud";
 import { fmtFecha } from "./informe";
 
 const DEPORTES: Record<string, string> = {
@@ -44,7 +45,9 @@ export function resumenDeLaCarrera(d: DatosDelChat): string {
     `Ficha oficial: ${c.fecha ? "con fecha" : "sin fecha confirmada"}${c.hora_salida ? ", con hora de salida" : ""}${c.avituallamientos ? ", con avituallamientos" : ""}${c.cortes ? ", con cortes" : ""}${c.normativa_resumen ? ", con normativa" : ""}.`,
     logistica.length > 0 ? `Logística oficial: ${logistica.join(", ")}.` : "Logística oficial: no hay.",
     tipos.length > 0 ? `Sitios cerca (OpenStreetMap): ${tipos.join(", ")}.` : "Sitios cerca: no hay.",
-    d.cifras?.plan ? "Informe del atleta: hecho (sus cifras, con cifra_del_informe)." : "Informe del atleta: sin cifras.",
+    d.cifras?.plan
+      ? `Informe del atleta: hecho (sus cifras, con cifra_del_informe)${d.cifras.plan.tomas?.estado === "plan" ? "; con sus tomas en carrera (clave tomas)" : ""}.`
+      : "Informe del atleta: sin cifras.",
   ];
   return lineas.join("\n");
 }
@@ -63,6 +66,9 @@ export function instruccionesDelChat(d: DatosDelChat): string {
     "6. No digas de dónde sale cada dato ni pongas enlaces: las fuentes se ponen solas debajo.",
     "7. Las distancias son en línea recta. Si un sitio sale «sin horario», dilo así: no sabes si abre.",
     "8. Sin listas numeradas, sin Markdown y sin emojis.",
+    "9. De sus productos solo sabes el tipo y sus cifras (cifra_del_informe, clave tomas). No propongas ningún producto ni marca que no salga de las herramientas.",
+    "10. Nada de dosis de cafeína: ni por kilo ni fuera de sus tomas. Solo puedes decir los mg de cafeína de una toma o el total de sus tomas, tal cual salen.",
+    "11. Si pregunta si le vale algo que da la carrera, contesta con la frase de para_ti tal cual (por ejemplo «Es el que usas: cuenta como toma» o «No cuenta en tu plan: no lo has probado en tus entrenos → sigue con el tuyo»). Nunca digas «te sirve», «no te sirve» ni «probablemente».",
     "",
     "LO QUE HAY",
     resumenDeLaCarrera(d),
@@ -81,14 +87,16 @@ const MAXIMO_DE_PARES = 3;
  * anteriores. Fuera también:
  *   · la respuesta suelta del principio (su pregunta quedó fuera del corte de 6);
  *   · los pares cuya respuesta fue «no lo sé» (`mandaAlEntrenador`): no le
- *     dan nada al modelo y le recuerdan una pregunta que ya se cerró.
+ *     dan nada al modelo y le recuerdan una pregunta que ya se cerró;
+ *   · los pares cuya PREGUNTA es de salud (`preguntaDeSalud`), aunque se
+ *     contestaran antes de la puerta de salud: la salud no va a la IA.
  */
 export function paresCerrados(historial: readonly TurnoDelHistorial[]): TurnoDelHistorial[] {
   const pares: Array<[TurnoDelHistorial, TurnoDelHistorial]> = [];
   for (let i = 0; i < historial.length - 1; i++) {
     const [pregunta, respuesta] = [historial[i]!, historial[i + 1]!];
     if (pregunta.rol !== "atleta" || respuesta.rol !== "asistente") continue;
-    if (!mandaAlEntrenador(respuesta.texto)) pares.push([pregunta, respuesta]);
+    if (!mandaAlEntrenador(respuesta.texto) && !preguntaDeSalud(pregunta.texto)) pares.push([pregunta, respuesta]);
     i++;
   }
   return pares.slice(-MAXIMO_DE_PARES).flat();
@@ -126,6 +134,8 @@ export function preguntasSugeridas(d: DatosDelChat): string[] {
   const puntos = c.avituallamientos?.puntos ?? [];
   if (puntos.some((p) => p.da.some((x) => /gel/i.test(x)))) fuera.push("¿Dónde están los avituallamientos con gel?");
   else if (datoDeLaPrueba(d, "avituallamientos").tabla) fuera.push("¿Dónde están los avituallamientos?");
+  // 2b. Sus tomas, si el informe las trae (y no están ocultas).
+  if (cifraDelInforme(d, "tomas").tabla) fuera.push(d.cifras?.plan?.tomas?.productos.some((p) => p.tipo === "gel") ? "¿Cuándo me tomo cada gel?" : "¿Qué tomo en carrera y cuándo?");
   // 3. La consigna.
   if (logisticaDeLaCarrera(d, "consigna").paraElModelo.cierra_a_las) fuera.push("¿A qué hora cierra la consigna?");
   // 4. Un hotel a menos de 1 km de la meta (o de la salida, si la meta no está situada).

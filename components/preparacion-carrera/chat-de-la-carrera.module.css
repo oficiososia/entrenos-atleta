@@ -242,6 +242,14 @@
   text-align: right;
 }
 
+/* «Redactada por IA» bajo cada respuesta de Claude (RIA art. 50.1). */
+.ia {
+  margin: 0;
+  padding: 0 2px;
+  font-size: var(--fs-1);
+  color: var(--color-fg-subtle);
+}
+
 @media print {
   .disparador,
   .capa {

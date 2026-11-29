@@ -6,7 +6,7 @@
  *
  * Qué hace con una pregunta:
  *   1. busca su TEMA por SEÑALES CON PESO (`temaDeLaPregunta`, QA 29-nov):
- *      avituallamientos, salida y hora, comer y beber, ritmo, material y
+ *      avituallamientos, salida y hora, sus tomas, comer y beber, ritmo, material y
  *      normativa, el tiempo, logística, recorrido y desnivel, días previos y
  *      sitios cerca. Gana el que más suma si llega al umbral; los verbos de
  *      relleno («llevar», «poder», «tener») no suman solos, y lo que no es
@@ -37,7 +37,7 @@ import type { TipoDelEntorno } from "./entorno-del-informe";
 import type { ClaveDeSeccion, SeccionDelInforme } from "./modelo";
 import { estaVisible } from "./motor/secciones";
 
-export const TEMAS = ["avituallamientos", "salida", "comer_y_beber", "ritmo", "material", "tiempo", "logistica", "recorrido", "dias_previos", "cerca"] as const;
+export const TEMAS = ["avituallamientos", "salida", "tomas", "comer_y_beber", "ritmo", "material", "tiempo", "logistica", "recorrido", "dias_previos", "cerca"] as const;
 export type Tema = (typeof TEMAS)[number];
 
 type Consulta = readonly [NombreDeHerramienta, Record<string, unknown>];
@@ -128,6 +128,41 @@ const TEMA: Record<Tema, DefinicionDelTema> = {
       ["dato_de_la_prueba", { campo: "hora_salida" }],
       ["logistica", { clave: "salida" }],
     ],
+  },
+  /**
+   * Las TOMAS del informe (NUTRICION-TOMAS §7): «¿cuándo me tomo el gel?», «¿el
+   * gel de la carrera me sirve?», «¿cuántos geles llevo?», la cafeína. Va antes
+   * que «comer y beber»: a igualdad, la pregunta es de sus tomas. Sin tomas en
+   * el informe (uno de antes del 29-nov), contesta con el texto de «Hidratos,
+   * bebida y sodio», como «comer y beber».
+   */
+  tomas: {
+    senales: [
+      [/\btomas\b/, 2],
+      [/\b(?:cuando|en que km|en que kilometro|en que minuto|a que hora|donde|cada cuanto) (?:me )?(?:tomo|tomar|tomarme|tomarlo|tomarla|tomarlos|tomarlas)\b/, 3],
+      [/\bcada cuanto\b/, 2],
+      [/\bque (?:me )?tomo (?:en|durante)\b/, 3],
+      [/\b(?:gel(?:es)?|barritas?|gominolas?|productos?|lo que dan)\b(?: \w+){0,5} sirv\w*/, 3],
+      [/\bsirv\w*(?: \w+){0,4} (?:gel(?:es)?|barritas?|gominolas?|productos?)\b/, 3],
+      [/\bgel(?:es)? de (?:la carrera|la organizacion|los puestos|carrera)\b/, 2],
+      [/\bcuantos (?:geles|sobres|barritas|gominolas)\b/, 3],
+      [/\bcafeina\b/, 3],
+      [/\bsirv\w*/, 1],
+      [/\bgel(?:es)?\b/, 1],
+      [/\b(?:tomo|tomar|tomarme)\b/, 1],
+    ],
+    secciones: ["nutricion"],
+    // Si pregunta por lo que da la carrera, primero los puestos (con «¿te sirve?»); si no, sus tomas.
+    consultas: (t) =>
+      /\b(?:sirv\w*|de la carrera|de la organizacion|puestos?|avituall\w*|dan|reparten)\b/.test(t)
+        ? [
+            ["dato_de_la_prueba", { campo: "avituallamientos" }],
+            ["cifra_del_informe", { clave: "tomas" }],
+          ]
+        : [
+            ["cifra_del_informe", { clave: "tomas" }],
+            ["cifra_del_informe", { clave: "hidratos" }],
+          ],
   },
   comer_y_beber: {
     senales: [

@@ -4,8 +4,11 @@
  * lib/preparacion-carrera/plan.ts` es su ESPEJO idéntico (`npm run
  * espejo:check` del atleta). Un cambio en un lado se lleva al otro en el mismo paso.
  *
- * EL PLAN DEL INFORME: corre todas las reglas (`reglas.ts`, R1–R12 y H1–H2) y
- * la de avituallamientos (`estrategia-avituallamientos.ts`) sobre UNA carrera
+ * EL PLAN DEL INFORME: corre todas las reglas (`reglas.ts`, R1–R12 y H1–H2),
+ * la de avituallamientos (`estrategia-avituallamientos.ts`) y el reparto en
+ * tomas (`tomas.ts`, regla TM, con los productos resueltos que trae la
+ * entrada; después, la cafeína de antes de la salida con lo que deja el tope:
+ * `cafeinaConLasTomas`) sobre UNA carrera
  * y UNAS respuestas, y arma el calendario de D-28 a D-0. Es lo que se guarda en
  * `informes_carrera.cifras.plan` (cada salida con su regla y su grado) y lo
  * que pinta el informe. Puro: la fecha de hoy entra como dato.
@@ -53,6 +56,7 @@ import {
   type RitmoDeCarrera,
 } from "./reglas";
 import { estrategiaDeAvituallamientos, type EstrategiaDeAvituallamientos } from "./estrategia-avituallamientos";
+import { cafeinaConLasTomas, tomasDelPlan, type TomasDelPlan } from "./tomas";
 
 export const CLAVES_DE_EVENTO = [
   "intestino_empieza",
@@ -120,6 +124,8 @@ export interface PlanDelInforme {
   bebida: BandaConTraza;
   sodio: BandaConTraza;
   avituallamientos: EstrategiaDeAvituallamientos;
+  /** El reparto de la banda en tomas (TM). Las versiones de antes del 29-nov no lo traen. */
+  tomas: TomasDelPlan;
   calendario: DiaDelCalendario[];
   avisos: ClaveDeAviso[];
 }
@@ -143,11 +149,13 @@ export function planDelInforme(e: EntradaDeLasReglas, productos: Record<string, 
   const calor = aclimatacionAlCalor(e, P);
   const bici = biciYTransicion(e, P);
   const clima = climaDeLasReglas(e, P);
-  const cafe = cafeina(e, P);
+  const cafeDeR11 = cafeina(e, P);
   const sanitario = banderaSanitaria(P);
   const bebida = bandaDeBebida(T, e.clima, P);
   const sodio = bandaDeSodio(T, bebida, P);
   const avituallamientos = estrategiaDeAvituallamientos(e, T, hidratos, ritmo, P, productos);
+  const tomas = tomasDelPlan(e, T, hidratos, ritmo, cafeDeR11, P);
+  const cafe = cafeinaConLasTomas(cafeDeR11, tomas);
 
   const plan: PlanDelInforme = {
     reglas_version: REGLAS_VERSION,
@@ -169,6 +177,7 @@ export function planDelInforme(e: EntradaDeLasReglas, productos: Record<string, 
     bebida,
     sodio,
     avituallamientos,
+    tomas,
     calendario: [],
     avisos: [],
   };
@@ -218,7 +227,7 @@ export function calendarioDelPlan(p: PlanDelInforme, fecha: string | null): DiaD
   }
   poner(-1, "nada_nuevo", { regla: "R2", grado: "alta" });
   poner(0, "comida_previa", p.comida_previa);
-  if (p.cafeina.aplica) poner(0, "cafeina", p.cafeina);
+  if (p.cafeina.aplica && p.cafeina.antes_mg_max > 0) poner(0, "cafeina", p.cafeina);
   poner(0, "carrera", { regla: "R10", grado: p.clima.grado });
 
   const porDia = new Map<number, EventoDelCalendario[]>();

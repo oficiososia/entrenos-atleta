@@ -5,6 +5,7 @@ import { distanciaHaversineM } from "@/lib/geo";
 import { META_DE_MUESTRA, SALIDA_DE_MUESTRA, datosDeMuestra } from "./chat-de-muestra";
 import { CAMPOS_DE_LA_PRUEBA, cercaDe, cifraDelInforme, datoDeLaPrueba, ejecutar, ESQUEMAS_DE_ENTRADA, fuenteDe, LARGO_MAXIMO_DESDE, loQueLeeElModelo, logisticaDeLaCarrera } from "./chat-herramientas";
 import type { DatosDelChat } from "./chat-modelo";
+import type { PlanDelInforme } from "./plan";
 import { ATRIBUCION_OSM, fmtDistancia } from "./entorno-del-informe";
 import { textoAplanado } from "./motor/numeros";
 
@@ -243,5 +244,68 @@ describe("ataques: las citas solo enlazan a https", () => {
   it("una https buena sigue saliendo", () => {
     const d = { ...D, carrera: { ...D.carrera, fuentes: { fecha: "https://organizacion.example/fecha" } } } as typeof D;
     expect(datoDeLaPrueba(d, "fecha").citas[0]).toMatchObject({ url: "https://organizacion.example/fecha", texto: "organizacion.example" });
+  });
+});
+
+/*
+ * LAS TOMAS (NUTRICION-TOMAS §7): `cifra_del_informe("tomas")`. La IA no ve
+ * NINGÚN nombre ni la entrada libre (`tomasParaLaIA`); la tabla del atleta sí.
+ */
+describe("cifra_del_informe · tomas", () => {
+  const DT = datosDeMuestra(undefined, { conTomas: true });
+  const t = (DT.cifras!.plan as PlanDelInforme).tomas;
+
+  it("cuándo, en qué km y qué: con su regla TM y la R11 (lleva cafeína)", () => {
+    const r = cifraDelInforme(DT, "tomas");
+    expect(r.paraElModelo).toMatchObject({ hay: true, del_informe: true, estado: "hay tomas" });
+    const [tramo] = r.paraElModelo.tramos as Array<{ tomas: Array<Record<string, string>>; banda: string; con_lo_que_llevas: string }>;
+    expect(tramo!.tomas).toHaveLength(t.tramos[0]!.tomas.length);
+    expect(tramo!.tomas[0]).toMatchObject({ km: "4", tiempo: "0:20 de carrera", que: "gel", de: "lo llevas tú", hidratos: "25 g" });
+    expect(tramo!.tomas.find((x) => x.cafeina)).toMatchObject({ que: "gel con cafeína", cafeina: "50 mg" });
+    expect(tramo!.tomas.filter((x) => x.de === "del puesto (es el tuyo)").map((x) => x.km)).toEqual(["30", "35"]);
+    expect(r.paraElModelo.cafeina).toEqual({ en_tus_tomas: "50 mg", desde_el_km: "20,5" });
+    expect(r.citas.map((c) => c.texto)).toEqual([expect.stringContaining("Regla TM"), expect.stringContaining("Regla R11")]);
+  });
+
+  it("la IA no ve nombres, marcas, la entrada libre ni el texto oficial; la tabla, sí", () => {
+    const conLibre = datosDeMuestra(undefined, { conTomas: true });
+    const plan = conLibre.cifras!.plan as PlanDelInforme;
+    plan.tomas = { ...plan.tomas, productos: plan.tomas.productos.map((p, i) => (i === 0 ? { ...p, origen: "libre", producto_id: null, marca: null, nombre: "Juan 666555444" } : p)) };
+    const r = cifraDelInforme(conLibre, "tomas");
+    const loQueVe = JSON.stringify(loQueLeeElModelo(r)) + JSON.stringify(loQueLeeElModelo(datoDeLaPrueba(conLibre, "avituallamientos")));
+    for (const prohibido of ["Gel de muestra", "Marca de muestra", "Juan", "666555444", "gel de naranja de muestra", "ejemplo.org", "00000000-0000"]) {
+      expect(loQueVe, prohibido).not.toContain(prohibido);
+    }
+    expect(r.tabla!.filas.map((f) => f[2]).join(" ")).toContain("Gel de muestra Cafeína · Marca de muestra");
+    expect(r.tabla!.filas[0]![2]).toBe("Tu gel · Juan 666555444");
+  });
+
+  it("lo que da la carrera, con la frase neutra: «cuenta como toma» si es el que usa; si no, «sigue con el tuyo»", () => {
+    const [c] = cifraDelInforme(DT, "tomas").paraElModelo.lo_que_da_la_carrera as Array<Record<string, unknown>>;
+    expect(c).toMatchObject({ km: ["20", "25", "30", "35", "40"], que: "gel", hidratos: "25 g", para_ti: "Es el que usas: cuenta como toma" });
+    const ajeno = { ...DT, cifras: { ...DT.cifras!, plan: { ...(DT.cifras!.plan as PlanDelInforme), tomas: { ...t, carrera: t.carrera.map((x) => ({ ...x, estado: "da_menos" as const, cuenta: false })) } } } };
+    const [otro] = cifraDelInforme(ajeno, "tomas").paraElModelo.lo_que_da_la_carrera as Array<Record<string, unknown>>;
+    expect(otro).toMatchObject({ para_ti: "No cuenta en tu plan: no lo has probado en tus entrenos → sigue con el tuyo" });
+  });
+
+  it("cada cifra que ve la IA sale de las tomas (ni el tope de cafeína ni la dosis de antes de la salida)", () => {
+    const visto = JSON.stringify(cifraDelInforme(DT, "tomas").paraElModelo);
+    expect(visto).not.toContain(`${(DT.cifras!.plan as PlanDelInforme).cafeina.mg_max_toma} mg`);
+    expect(visto).not.toContain(`${(DT.cifras!.plan as PlanDelInforme).cafeina.antes_mg_max} mg`);
+  });
+
+  it("si el entrenador ocultó «Hidratos, bebida y sodio», no lo cuenta (aunque los días previos se vean)", () => {
+    expect(ejecutar({ ...DT, ocultas: ["nutricion"] }, "cifra_del_informe", { clave: "tomas" }).paraElModelo.hay).toBe(false);
+    expect(ejecutar({ ...DT, ocultas: ["dias_previos"] }, "cifra_del_informe", { clave: "tomas" }).paraElModelo.hay).toBe(true);
+  });
+
+  it("un informe sin tomas (de antes del 29-nov) o sin nada que repartir: «hay: false»", () => {
+    expect(cifraDelInforme(D, "tomas").paraElModelo.hay).toBe(false);
+    const sinPlan = { ...DT, cifras: { ...DT.cifras!, plan: { ...(DT.cifras!.plan as PlanDelInforme), tomas: undefined as never } } };
+    expect(cifraDelInforme(sinPlan, "tomas").paraElModelo.hay).toBe(false);
+  });
+
+  it("la clave `tomas` está en la lista blanca", () => {
+    expect(ESQUEMAS_DE_ENTRADA.cifra_del_informe.safeParse({ clave: "tomas" }).success).toBe(true);
   });
 });
