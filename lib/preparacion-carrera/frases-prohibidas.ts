@@ -1,7 +1,8 @@
-// ESPEJO de entrenos-online/lib/preparacion-carrera/frases-prohibidas.ts — idéntico. Nació en Nexo; un arreglo en un lado se lleva al otro en el mismo paso.
+// ESPEJO de entrenos-online/lib/preparacion-carrera/frases-prohibidas.ts — idéntico. Nace en entrenos-online (el motor, D9); un arreglo en un lado se lleva al otro en el mismo paso.
 /**
- * NACE EN NEXO y se copia aquí idéntico (`npm run espejo:check` del atleta):
- * `entrenos-atleta/lib/preparacion-carrera/frases-prohibidas.ts`.
+ * ORIGINAL desde el motor único (D9: nace en entrenos-online); `entrenos-atleta/
+ * lib/preparacion-carrera/frases-prohibidas.ts` es su ESPEJO idéntico (`npm run
+ * espejo:check` del atleta). Un cambio en un lado se lleva al otro en el mismo paso.
  *
  * EL VALIDADOR DEL TEXTO (CHECKLIST H-03): lo que el informe NUNCA dice, de
  * las dos tablas del brief —docs/investigacion/hidratacion-y-calor-evidencia.md

@@ -1,7 +1,8 @@
-// ESPEJO de entrenos-online/lib/preparacion-carrera/plan.ts — idéntico. Nació en Nexo; un arreglo en un lado se lleva al otro en el mismo paso.
+// ESPEJO de entrenos-online/lib/preparacion-carrera/plan.ts — idéntico. Nace en entrenos-online (el motor, D9); un arreglo en un lado se lleva al otro en el mismo paso.
 /**
- * NACE EN NEXO y se copia aquí idéntico (`npm run espejo:check` del atleta):
- * `entrenos-atleta/lib/preparacion-carrera/plan.ts`.
+ * ORIGINAL desde el motor único (D9: nace en entrenos-online); `entrenos-atleta/
+ * lib/preparacion-carrera/plan.ts` es su ESPEJO idéntico (`npm run
+ * espejo:check` del atleta). Un cambio en un lado se lleva al otro en el mismo paso.
  *
  * EL PLAN DEL INFORME: corre todas las reglas (`reglas.ts`, R1–R12 y H1–H2) y
  * la de avituallamientos (`estrategia-avituallamientos.ts`) sobre UNA carrera

@@ -1,4 +1,4 @@
-// ESPEJO de entrenos-online/lib/preparacion-carrera/horario-osm.test.ts — idéntico. Nació en Nexo; un arreglo en un lado se lleva al otro en el mismo paso.
+// ESPEJO de entrenos-online/lib/preparacion-carrera/horario-osm.test.ts — idéntico. Nace en entrenos-online (el motor, D9); un arreglo en un lado se lleva al otro en el mismo paso.
 import { describe, expect, it } from "vitest";
 
 import { abiertoEn, leerHorario } from "./horario-osm";

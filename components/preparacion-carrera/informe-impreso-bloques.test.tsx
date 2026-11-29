@@ -42,8 +42,8 @@ describe("BloqueLogistica", () => {
       { fecha: "2027-04-17", desde: "10:00", hasta: "14:00" },
       { fecha: "2027-04-17", desde: "17:00", hasta: "20:00" },
     ]);
-    expect(clavesRepetidas(BloqueLogistica({ carrera, entorno: null }))).toEqual([]);
-    const html = renderToStaticMarkup(<BloqueLogistica carrera={carrera} entorno={null} />);
+    expect(clavesRepetidas(BloqueLogistica({ carrera, entorno: null, secciones: null }))).toEqual([]);
+    const html = renderToStaticMarkup(<BloqueLogistica carrera={carrera} entorno={null} secciones={null} />);
     expect(html).toContain("10:00–14:00");
     expect(html).toContain("17:00–20:00");
   });
@@ -56,6 +56,7 @@ describe("BloqueLogistica", () => {
           { fecha: "2027-01-24", desde: null, hasta: "09:00" },
         ])}
         entorno={null}
+        secciones={null}
       />,
     );
     expect(html).toContain("desde 10:00");
@@ -76,7 +77,7 @@ describe("la columna de distancia", () => {
   });
 
   it("con una referencia «mixta» (un informe viejo) la cabecera no dice «A la salida» y cada fila dice desde dónde", () => {
-    const html = renderToStaticMarkup(<BloqueEntorno entorno={entorno("mixta")} fecha="2027-02-21" triatlon={false} conDondeEntrenar={false} />);
+    const html = renderToStaticMarkup(<BloqueEntorno entorno={entorno("mixta")} fecha="2027-02-21" triatlon={false} conDondeEntrenar={false} secciones={null} />);
     expect(html).not.toContain("A la salida");
     expect(html).toContain(">Distancia<");
     expect(html).toContain("desde la sede");
@@ -84,8 +85,8 @@ describe("la columna de distancia", () => {
   });
 
   it("desde la salida o desde la sede, como siempre", () => {
-    expect(renderToStaticMarkup(<BloqueEntorno entorno={entorno("salida")} fecha={null} triatlon={false} conDondeEntrenar={false} />)).toContain("A la salida");
-    expect(renderToStaticMarkup(<BloqueEntorno entorno={entorno("sede")} fecha={null} triatlon={false} conDondeEntrenar={false} />)).toContain("A la sede");
+    expect(renderToStaticMarkup(<BloqueEntorno entorno={entorno("salida")} fecha={null} triatlon={false} conDondeEntrenar={false} secciones={null} />)).toContain("A la salida");
+    expect(renderToStaticMarkup(<BloqueEntorno entorno={entorno("sede")} fecha={null} triatlon={false} conDondeEntrenar={false} secciones={null} />)).toContain("A la sede");
   });
 });
 

@@ -233,7 +233,7 @@ function herramientasUsadas(llamadas: Llamada[], conTablas: boolean): Herramient
   return llamadas.slice(0, 12).map((l) => ({ nombre: l.nombre, entrada: l.entrada, tabla: conTabla.has(l) ? l.r.tabla : null }));
 }
 
-/** El contexto de las frases prohibidas, del plan del informe (como en `prosa.ts`). */
+/** El contexto de las frases prohibidas, del plan del informe (como `contextoDelValidador` de `motor/redaccion.ts` en entrenos-online). */
 function contextoDelValidador(d: DatosDelChat) {
   const plan = d.cifras?.plan;
   return { hayCarga: !!plan?.carga.aplica, hayPrevision: (plan?.clima.origen ?? d.cifras?.clima?.origen) === "prevision" };

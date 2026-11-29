@@ -25,7 +25,8 @@ import {
   umbralesDelNeopreno,
   type MaterialDelInforme,
 } from "@/lib/preparacion-carrera/material";
-import type { ClaveDeSeccion, FotoDeLaCarrera } from "@/lib/preparacion-carrera/modelo";
+import type { ClaveDeSeccion, FotoDeLaCarrera, SeccionDelInforme } from "@/lib/preparacion-carrera/modelo";
+import { estaVisible } from "@/lib/preparacion-carrera/motor/secciones";
 
 import s from "./informe-impreso.module.css";
 
@@ -33,13 +34,40 @@ import s from "./informe-impreso.module.css";
  * LOS BLOQUES DEL INFORME DEL 28-NOV (DISENO-chatbot-y-entorno.md §3, P4):
  * logística oficial (D, con E), el día de la carrera por horas (C), material y
  * normativa (F, G), la luz (H) y lo de alrededor de la salida (A, B, I, J, K).
- * TABLAS, sin prosa ni IA: los números salen de `cifras` (reglas) y de
- * `entradas` (la foto de la carrera y el entorno de OpenStreetMap, leído al
- * generar). Lo que no hay no se pinta; lo de OSM lleva su atribución.
+ * TABLAS, sin IA: los números salen de `cifras` (reglas) y de `entradas` (la
+ * foto de la carrera y el entorno de OpenStreetMap, leído al generar); encima,
+ * si la hay, la frase de su sección (de las reglas o del entrenador). Lo que
+ * no hay no se pinta; lo de OSM lleva su atribución.
  * Lo usa `informe-impreso.tsx`, que también toma de aquí `Seccion` y `Dato`.
+ *
+ * LO OCULTO NO SE PINTA (MOTOR-UNICO §3.3): cada sección y cada bloque reciben
+ * las `secciones` de la fila y miran `estaVisible` (`motor/secciones.ts`, espejo).
+ * Una sección que el entrenador ocultó no sale, ni su texto ni sus tablas; el
+ * material oculto quita la lista, pero el neopreno y la normativa siguen.
  */
 
-export function Seccion({ id, titulo, texto, children, regla }: { id: ClaveDeSeccion; titulo: string; texto?: string; children?: ReactNode; regla?: string }) {
+/** Las secciones de la fila (lo que dice si cada una se ve). Sin ellas (filas de antes), todo se ve. */
+export type SeccionesDeLaFila = ReadonlyArray<Pick<SeccionDelInforme, "clave" | "visible">> | null | undefined;
+
+export function Seccion({
+  id,
+  titulo,
+  texto,
+  children,
+  regla,
+  secciones,
+  aunqueOculta = false,
+}: {
+  id: ClaveDeSeccion;
+  titulo: string;
+  texto?: string;
+  children?: ReactNode;
+  regla?: string;
+  secciones: SeccionesDeLaFila;
+  /** Solo el material: ocultarlo quita la lista, no la normativa (`SECCIONES`). */
+  aunqueOculta?: boolean;
+}) {
+  if (!aunqueOculta && !estaVisible(secciones, id)) return null;
   return (
     <section className={s.seccion} aria-labelledby={`sec-${id}`} data-regla={regla}>
       <h2 id={`sec-${id}`} className={s.h2}>
@@ -83,7 +111,19 @@ const grados = (x: number) => x.toLocaleString("es-ES", { maximumFractionDigits:
 
 /* ── D. Logística oficial (y E, cómo llegar) ─────────────────────────────── */
 
-export function BloqueLogistica({ carrera, entorno }: { carrera: FotoDeLaCarrera; entorno: EntornoDelInforme | null | undefined }) {
+export function BloqueLogistica({
+  carrera,
+  entorno,
+  secciones,
+  texto,
+}: {
+  carrera: FotoDeLaCarrera;
+  entorno: EntornoDelInforme | null | undefined;
+  secciones: SeccionesDeLaFila;
+  /** Su frase (de las reglas, o la que escribió el entrenador). */
+  texto?: string;
+}) {
+  if (!estaVisible(secciones, "logistica")) return null;
   const l: Logistica | null = carrera.logistica ?? null;
   const llegar = [...delTipo(entorno, "estacion"), ...delTipo(entorno, "aparcamiento")];
   if (!l && llegar.length === 0) return null;
@@ -116,7 +156,7 @@ export function BloqueLogistica({ carrera, entorno }: { carrera: FotoDeLaCarrera
   if (l?.transporte?.nota) filas.push({ que: "Transporte", donde: l.transporte.nota, cuando: "—", url: l.transporte.url });
 
   return (
-    <Seccion id="logistica" titulo={TITULOS_DE_SECCION.logistica}>
+    <Seccion id="logistica" titulo={TITULOS_DE_SECCION.logistica} texto={texto} secciones={secciones}>
       {filas.length > 0 ? (
         <table className={`${s.tabla} ${s.tablaFija}`}>
           <thead>
@@ -160,10 +200,10 @@ export function BloqueLogistica({ carrera, entorno }: { carrera: FotoDeLaCarrera
 
 /* ── C. El día de la carrera por horas ───────────────────────────────────── */
 
-export function BloqueDiaD({ diaD }: { diaD: DiaD | null | undefined }) {
-  if (!diaD || diaD.filas.length === 0) return null;
+export function BloqueDiaD({ diaD, secciones, texto }: { diaD: DiaD | null | undefined; secciones: SeccionesDeLaFila; texto?: string }) {
+  if (!diaD || diaD.filas.length === 0 || !estaVisible(secciones, "dia_d")) return null;
   return (
-    <Seccion id="dia_d" titulo={TITULOS_DE_SECCION.dia_d}>
+    <Seccion id="dia_d" titulo={TITULOS_DE_SECCION.dia_d} texto={texto} secciones={secciones}>
       <table className={s.tabla}>
         <thead>
           <tr>
@@ -188,24 +228,27 @@ export function BloqueDiaD({ diaD }: { diaD: DiaD | null | undefined }) {
 
 const ORIGEN_DEL_AGUA: Record<string, string> = { prevision: "previsión", tipico: "típica" };
 
-export function BloqueMaterial({ material, carrera }: { material: MaterialDelInforme | null | undefined; carrera: FotoDeLaCarrera }) {
+export function BloqueMaterial({ material, carrera, secciones }: { material: MaterialDelInforme | null | undefined; carrera: FotoDeLaCarrera; secciones: SeccionesDeLaFila }) {
   if (!material) return null;
   const n = material.neopreno;
   const normativa = normativaDeLaCarrera(carrera, n);
+  const conLista = estaVisible(secciones, "material");
   return (
-    <Seccion id="material" titulo={TITULOS_DE_SECCION.material}>
-      <div className={s.listas}>
-        {material.grupos.map((g) => (
-          <div key={g.grupo} className={s.lista}>
-            <h3 className={s.h3}>{tituloDelGrupo(g.grupo, material.bolsas)}</h3>
-            <ul>
-              {g.items.map((k) => (
-                <li key={k}>{TEXTO_DE_MATERIAL[k]}</li>
-              ))}
-            </ul>
-          </div>
-        ))}
-      </div>
+    <Seccion id="material" titulo={TITULOS_DE_SECCION.material} secciones={secciones} aunqueOculta>
+      {conLista ? (
+        <div className={s.listas}>
+          {material.grupos.map((g) => (
+            <div key={g.grupo} className={s.lista}>
+              <h3 className={s.h3}>{tituloDelGrupo(g.grupo, material.bolsas)}</h3>
+              <ul>
+                {g.items.map((k) => (
+                  <li key={k}>{TEXTO_DE_MATERIAL[k]}</li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      ) : null}
       {n ? (
         <dl className={s.ficha} data-regla="neopreno">
           <Dato k="Agua" v={n.agua_c !== null ? `${grados(n.agua_c)} °C${n.origen_agua ? ` (${ORIGEN_DEL_AGUA[n.origen_agua]})` : ""}` : "sin dato"} />
@@ -343,14 +386,18 @@ export function BloqueEntorno({
   fecha,
   triatlon,
   conDondeEntrenar,
+  secciones,
+  texto,
 }: {
   entorno: EntornoDelInforme | null | undefined;
   fecha: string | null;
   triatlon: boolean;
   /** ¿Enlazar a «Dónde entrenar» de Nexo? Sin sesión (la página pública), no. */
   conDondeEntrenar: boolean;
+  secciones: SeccionesDeLaFila;
+  texto?: string;
 }) {
-  if (!entorno || entorno.lugares.length === 0) return null;
+  if (!entorno || entorno.lugares.length === 0 || !estaVisible(secciones, "entorno")) return null;
   const ref = entorno.referencia;
   const hoteles = delTipo(entorno, "hotel");
   const supers = delTipo(entorno, "supermercado");
@@ -363,7 +410,7 @@ export function BloqueEntorno({
   const dondeEntrenarHref = conDondeEntrenar ? (triatlon ? "/donde-entrenar?en=interior&tipo=piscina" : "/donde-entrenar?en=aire-libre") : null;
 
   return (
-    <Seccion id="entorno" titulo={TITULOS_DE_SECCION.entorno}>
+    <Seccion id="entorno" titulo={TITULOS_DE_SECCION.entorno} texto={texto} secciones={secciones}>
       {hoteles.length > 0 ? (
         <table className={`${s.tabla} ${s.tablaFija}`}>
           <caption>Dormir</caption>

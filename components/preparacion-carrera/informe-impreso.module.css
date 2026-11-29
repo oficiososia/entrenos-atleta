@@ -139,6 +139,28 @@
   list-style: disc;
 }
 
+/* La nota del entrenador (enmienda `nota.cabecera`): arriba, tras el descargo. */
+.notaDelEntrenador {
+  margin-top: 14px;
+  padding: 8px 14px;
+  border-left: 3px solid var(--laton);
+  break-inside: avoid;
+}
+
+.notaTitulo {
+  margin-bottom: 2px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--tinta-suave);
+}
+
+.notaTexto {
+  max-width: 72ch;
+  white-space: pre-line;
+}
+
 .seccion {
   margin-top: 18px;
 }

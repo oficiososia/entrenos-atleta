@@ -14,6 +14,7 @@ import {
   TITULOS_DE_SECCION,
 } from "@/lib/preparacion-carrera/informe";
 import type { ClaveDeSeccion, FotoDeLaCarrera, InformeDeCarrera, SeccionDelInforme, Tramo, TramoDelRecorrido } from "@/lib/preparacion-carrera/modelo";
+import { estaVisible } from "@/lib/preparacion-carrera/motor/secciones";
 import type { PlanDelInforme } from "@/lib/preparacion-carrera/plan";
 
 import { BloqueDiaD, BloqueEntorno, BloqueLogistica, BloqueMaterial, Dato, DatosDeLaLuz, Seccion } from "./informe-impreso-bloques";
@@ -32,6 +33,13 @@ import s from "./informe-impreso.module.css";
  * Denso y sin relleno: tablas, no párrafos. Los bloques del 28-nov (logística,
  * día D, material y normativa, luz y alrededor de la salida) están en
  * `informe-impreso-bloques.tsx`.
+ *
+ * Lo que el entrenador ocultó (`visible: false`) no se pinta: ni su texto, ni
+ * sus tablas, ni sus cifras en el resumen (`estaVisible`, MOTOR-UNICO §3.3).
+ * Su nota (`nota`, la pone el motor primera) va arriba, justo después del
+ * descargo: el descargo va antes de cualquier cifra (TEXTOS §4.2) y la nota
+ * puede llevar alguna. El A4 del entrenador (`components/competiciones/
+ * informe-a4.tsx`) y la guía hacen lo mismo con la misma fila.
  */
 
 const NOMBRE_TRAMO: Record<Tramo, string> = { natacion: "Natación", bici: "Bici", carrera: "Carrera a pie" };
@@ -82,9 +90,12 @@ export interface PropsDelInforme {
 export function InformeImpreso({ informe, privacidadHref = "/privacidad#preparar-carrera", acciones, conDondeEntrenar = false }: PropsDelInforme) {
   const carrera = informe.entradas.carrera as FotoDeLaCarrera | undefined;
   const plan = informe.cifras?.plan as PlanDelInforme | undefined;
-  const secciones = new Map<ClaveDeSeccion, SeccionDelInforme>((informe.secciones ?? []).map((x) => [x.clave, x]));
-  const texto = (k: ClaveDeSeccion) => secciones.get(k)?.texto;
-  const conIa = (informe.secciones ?? []).some((x) => x.origen === "ia");
+  const filas = informe.secciones;
+  const secciones = new Map<ClaveDeSeccion, SeccionDelInforme>((filas ?? []).map((x) => [x.clave, x]));
+  const ve = (k: ClaveDeSeccion) => estaVisible(filas, k);
+  const texto = (k: ClaveDeSeccion) => (ve(k) ? secciones.get(k)?.texto : undefined);
+  const nota = texto("nota")?.trim() || null;
+  const conIa = (filas ?? []).some((x) => x.origen === "ia" && ve(x.clave));
   if (!carrera || !plan || !informe.cifras) return null;
   const c = informe.cifras;
   const clima = c.clima;
@@ -136,7 +147,14 @@ export function InformeImpreso({ informe, privacidadHref = "/privacidad#preparar
         </ul>
       </aside>
 
-      <Seccion id="resumen" titulo={TITULOS_DE_SECCION.resumen} texto={texto("resumen")}>
+      {nota ? (
+        <aside className={s.notaDelEntrenador} aria-label={TITULOS_DE_SECCION.nota}>
+          <h2 className={s.notaTitulo}>{TITULOS_DE_SECCION.nota}</h2>
+          <p className={s.notaTexto}>{nota}</p>
+        </aside>
+      ) : null}
+
+      <Seccion id="resumen" titulo={TITULOS_DE_SECCION.resumen} texto={texto("resumen")} secciones={filas}>
         <dl className={s.cifras}>
           {plan.duracion.min ? <Dato k={plan.duracion.origen === "tipica" ? "Duración (genérica)" : "Duración prevista"} v={fmtDuracion(plan.duracion.min * 60)} /> : null}
           <Dato
@@ -145,11 +163,16 @@ export function InformeImpreso({ informe, privacidadHref = "/privacidad#preparar
           />
           <Dato k="Bebida" v={c.hidratacion.banda ? BANDA[c.hidratacion.banda] : c.hidratacion.motivo === "menos_de_60_min" ? "Según la sed" : "Con la previsión"} />
           <Dato k="Sodio" v={c.sodio.banda ? (c.sodio.banda === "baja" ? "Al gusto" : BANDA[c.sodio.banda]) : "—"} />
-          {plan.ritmo.tramos[0] ? <Dato k="Ritmo" v={fmtRangoDeRitmo(plan.ritmo.tramos[0].s_km)} /> : plan.bici.aplica ? <Dato k="Bici" v={plan.bici.pct_ftp ? fmtRango(plan.bici.pct_ftp, "% FTP") : "Con tu entrenador"} /> : null}
+          {/* El ritmo y la bici son de «Ritmo y estrategia»: si está oculta, tampoco aquí. */}
+          {!ve("gestion") ? null : plan.ritmo.tramos[0] ? (
+            <Dato k="Ritmo" v={fmtRangoDeRitmo(plan.ritmo.tramos[0].s_km)} />
+          ) : plan.bici.aplica ? (
+            <Dato k="Bici" v={plan.bici.pct_ftp ? fmtRango(plan.bici.pct_ftp, "% FTP") : "Con tu entrenador"} />
+          ) : null}
         </dl>
       </Seccion>
 
-      <Seccion id="prueba" titulo={TITULOS_DE_SECCION.prueba} texto={texto("prueba")}>
+      <Seccion id="prueba" titulo={TITULOS_DE_SECCION.prueba} texto={texto("prueba")} secciones={filas}>
         <dl className={s.ficha}>
           {tramos.map((t) => (
             <Dato key={t} k={NOMBRE_TRAMO[t]} v={tramoEnUnaLinea(carrera.recorrido[t]!, t) || "—"} />
@@ -166,11 +189,11 @@ export function InformeImpreso({ informe, privacidadHref = "/privacidad#preparar
             al atleta le llegan las cifras y los enlaces de arriba. */}
       </Seccion>
 
-      <BloqueLogistica carrera={carrera} entorno={informe.entradas.entorno} />
+      <BloqueLogistica carrera={carrera} entorno={informe.entradas.entorno} secciones={filas} texto={texto("logistica")} />
 
-      <BloqueDiaD diaD={c.dia_d} />
+      <BloqueDiaD diaD={c.dia_d} secciones={filas} texto={texto("dia_d")} />
 
-      <Seccion id="avituallamientos" titulo={TITULOS_DE_SECCION.avituallamientos} texto={texto("avituallamientos")} regla={plan.avituallamientos.regla}>
+      <Seccion id="avituallamientos" titulo={TITULOS_DE_SECCION.avituallamientos} texto={texto("avituallamientos")} regla={plan.avituallamientos.regla} secciones={filas}>
         {plan.avituallamientos.tramos
           .filter((t) => t.puestos.length > 0)
           .map((t) => (
@@ -207,7 +230,7 @@ export function InformeImpreso({ informe, privacidadHref = "/privacidad#preparar
         ) : null}
       </Seccion>
 
-      <Seccion id="nutricion" titulo={TITULOS_DE_SECCION.nutricion} texto={texto("nutricion")} regla={plan.hidratos.regla}>
+      <Seccion id="nutricion" titulo={TITULOS_DE_SECCION.nutricion} texto={texto("nutricion")} regla={plan.hidratos.regla} secciones={filas}>
         <aside className={s.recuadro} aria-label="Sobre la bebida">
           {c.hidratacion.motivo === "menos_de_60_min" ? (
             <p>En una prueba de esta duración no hace falta un plan de bebida: bebe si tienes sed.</p>
@@ -269,7 +292,7 @@ export function InformeImpreso({ informe, privacidadHref = "/privacidad#preparar
         ) : null}
       </Seccion>
 
-      <Seccion id="dias_previos" titulo={TITULOS_DE_SECCION.dias_previos} texto={texto("dias_previos")} regla={plan.afinamiento.regla}>
+      <Seccion id="dias_previos" titulo={TITULOS_DE_SECCION.dias_previos} texto={texto("dias_previos")} regla={plan.afinamiento.regla} secciones={filas}>
         {plan.calendario.length > 0 ? (
           <table className={s.tabla}>
             <thead>
@@ -298,7 +321,7 @@ export function InformeImpreso({ informe, privacidadHref = "/privacidad#preparar
         ) : null}
       </Seccion>
 
-      <Seccion id="gestion" titulo={TITULOS_DE_SECCION.gestion} texto={texto("gestion")} regla={plan.ritmo.regla}>
+      <Seccion id="gestion" titulo={TITULOS_DE_SECCION.gestion} texto={texto("gestion")} regla={plan.ritmo.regla} secciones={filas}>
         {plan.ritmo.aplica && plan.ritmo.tiempo_s ? (
           <table className={s.tabla}>
             <thead>
@@ -345,9 +368,9 @@ export function InformeImpreso({ informe, privacidadHref = "/privacidad#preparar
         ) : null}
       </Seccion>
 
-      <BloqueMaterial material={c.material} carrera={carrera} />
+      <BloqueMaterial material={c.material} carrera={carrera} secciones={filas} />
 
-      <Seccion id="tiempo" titulo={TITULOS_DE_SECCION.tiempo} texto={texto("tiempo")} regla={plan.clima.regla}>
+      <Seccion id="tiempo" titulo={TITULOS_DE_SECCION.tiempo} texto={texto("tiempo")} regla={plan.clima.regla} secciones={filas}>
         {clima ? (
           <dl className={s.cifras}>
             <Dato k={clima.origen === "prevision" ? "Previsión" : "Típico del mes"} v={clima.origen === "prevision" && clima.consultado_at ? `consultada ${fmtFecha(clima.consultado_at.slice(0, 10), false)}` : "no es una previsión"} />
@@ -363,7 +386,7 @@ export function InformeImpreso({ informe, privacidadHref = "/privacidad#preparar
         <DatosDeLaLuz luz={c.luz} />
       </Seccion>
 
-      <BloqueEntorno entorno={informe.entradas.entorno} fecha={carrera.fecha} triatlon={plan.triatlon} conDondeEntrenar={conDondeEntrenar} />
+      <BloqueEntorno entorno={informe.entradas.entorno} fecha={carrera.fecha} triatlon={plan.triatlon} conDondeEntrenar={conDondeEntrenar} secciones={filas} texto={texto("entorno")} />
 
       <footer className={s.cierre}>
         <p>

@@ -1,4 +1,4 @@
-// ESPEJO de entrenos-online/lib/preparacion-carrera/reglas.ts — idéntico. Nació en Nexo; un arreglo en un lado se lleva al otro en el mismo paso.
+// ESPEJO de entrenos-online/lib/preparacion-carrera/reglas.ts — idéntico. Nace en entrenos-online (el motor, D9); un arreglo en un lado se lleva al otro en el mismo paso.
 /**
  * ORIGINAL desde el motor único (D9: nace en entrenos-online); `entrenos-atleta/
  * lib/preparacion-carrera/reglas.ts` es su ESPEJO idéntico (`npm run
