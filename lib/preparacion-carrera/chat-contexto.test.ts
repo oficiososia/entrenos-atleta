@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { instruccionesDelChat, mensajesDelTurno, preguntasSugeridas, resumenDeLaCarrera } from "./chat-contexto";
+import { instruccionesDelChat, mensajesDelTurno, paresCerrados, preguntasSugeridas, resumenDeLaCarrera } from "./chat-contexto";
 import { datosDeMuestra } from "./chat-de-muestra";
-import type { DatosDelChat } from "./chat-modelo";
+import { NO_LO_TENGO, SIN_IA_NO_LO_SE, type DatosDelChat } from "./chat-modelo";
 
 const D = datosDeMuestra();
 
@@ -36,6 +36,46 @@ describe("el contexto corto", () => {
       { role: "assistant", content: "En FIBES." },
       { role: "user", content: "¿Qué días?" },
     ]);
+  });
+
+  it("las preguntas «Sin respuesta» NO van al modelo: solo pares cerrados y la pregunta de ahora (QA 29-nov)", () => {
+    const m = mensajesDelTurno(
+      [
+        { rol: "asistente", texto: "Respuesta suelta: su pregunta quedó fuera del corte." },
+        { rol: "atleta", texto: "¿Y el dorsal?" },
+        { rol: "asistente", texto: "En FIBES." },
+        { rol: "atleta", texto: "¿qué como durante la carrera?" },
+        { rol: "atleta", texto: "¿puedo llevar a mi perro a la carrera?" },
+      ],
+      "¿A qué hora es la salida?",
+    );
+    expect(m).toEqual([
+      { role: "user", content: "¿Y el dorsal?" },
+      { role: "assistant", content: "En FIBES." },
+      { role: "user", content: "¿A qué hora es la salida?" },
+    ]);
+    expect(JSON.stringify(m)).not.toMatch(/perro|como durante|suelta/);
+  });
+
+  it("los pares que acabaron en «no lo sé» tampoco: ya se cerraron", () => {
+    const m = mensajesDelTurno(
+      [
+        { rol: "atleta", texto: "¿Puedo llevar a mi perro?" },
+        { rol: "asistente", texto: NO_LO_TENGO },
+        { rol: "atleta", texto: "¿Y la música?" },
+        { rol: "asistente", texto: SIN_IA_NO_LO_SE },
+      ],
+      "¿A qué hora es la salida?",
+    );
+    expect(m).toEqual([{ role: "user", content: "¿A qué hora es la salida?" }]);
+  });
+
+  it("como mucho los 3 últimos pares", () => {
+    const h = Array.from({ length: 5 }, (_, i) => [
+      { rol: "atleta" as const, texto: `P${i}` },
+      { rol: "asistente" as const, texto: `R${i}` },
+    ]).flat();
+    expect(paresCerrados(h).map((t) => t.texto)).toEqual(["P2", "R2", "P3", "R3", "P4", "R4"]);
   });
 });
 

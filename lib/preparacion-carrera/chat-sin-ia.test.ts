@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { datosDeMuestra } from "./chat-de-muestra";
 import { mandaAlEntrenador, NO_LO_TENGO, RESPUESTA_AUTOMATICA, SIN_IA_NO_LO_SE, type DatosDelChat } from "./chat-modelo";
-import { respuestaSinIa, temaDeLaPregunta, TEMAS } from "./chat-sin-ia";
+import { normalizarPregunta, puntosDeLosTemas, respuestaSinIa, temaDeLaPregunta, TEMAS } from "./chat-sin-ia";
 import { fmtRango, marcadoresDelPlan } from "./informe";
 import type { ClaveDeSeccion, SeccionDelInforme } from "./modelo";
 import { cifraSinFuente, numerosDe, textoAplanado } from "./motor/numeros";
@@ -35,41 +35,122 @@ const SECCIONES: SeccionDelInforme[] = [
 
 const preguntar = (texto: string, secciones = SECCIONES, d: DatosDelChat = D) => respuestaSinIa(d, secciones, texto);
 
-describe("temaDeLaPregunta — de qué habla, por palabras", () => {
+/**
+ * LA BATERÍA (QA 29-nov): preguntas como las escribe un atleta, con y sin
+ * tildes. «¿Puedo llevar a mi perro a la carrera?» salía con la tabla del
+ * material (casaba «llevar») y «¿Qué como durante la carrera?» decía «no lo
+ * encuentro» con los hidratos en el informe. Cada tema, sus positivas; luego
+ * las que NO son del informe y las ambiguas.
+ */
+describe("temaDeLaPregunta — la batería de preguntas reales", () => {
   it.each([
+    // Avituallamientos
     ["¿Dónde están los avituallamientos con gel?", "avituallamientos"],
     ["¿Dan isotónica en los puestos?", "avituallamientos"],
+    ["¿Hay agua en el recorrido?", "avituallamientos"],
+    ["¿Dónde hay agua?", "avituallamientos"],
+    ["cada cuantos km hay avituallamiento", "avituallamientos"],
+    ["¿Reparten geles?", "avituallamientos"],
+    // Salida y hora
     ["¿A qué hora es la salida?", "salida"],
     ["¿A qué hora pongo el despertador?", "salida"],
+    ["a que hora empieza", "salida"],
+    ["¿Cuándo empieza la carrera?", "salida"],
+    ["¿Dónde está mi cajón?", "salida"],
+    // Comer y beber
+    ["¿Qué como durante la carrera?", "comer_y_beber"],
+    ["que como antes de la carrera", "comer_y_beber"],
     ["¿Cuántos hidratos por hora dice mi informe?", "comer_y_beber"],
     ["¿Qué desayuno y cuánto bebo?", "comer_y_beber"],
+    ["¿Cuánta agua tengo que beber?", "comer_y_beber"],
+    ["¿Cuántos geles me tomo?", "comer_y_beber"],
+    ["¿Necesito sales o sodio?", "comer_y_beber"],
+    ["¿Qué ceno la noche antes?", "comer_y_beber"],
+    // Ritmo
     ["¿A qué ritmo salgo?", "ritmo"],
     ["¿Cuál es mi tiempo final?", "ritmo"],
+    ["¿Cuánto voy a tardar?", "ritmo"],
+    // Material y normativa
     ["¿Qué material tengo que llevar?", "material"],
     ["¿Qué me puede descalificar según el reglamento?", "material"],
+    ["¿Puedo llevar mis propios geles?", "material"],
+    ["¿Es obligatorio el neopreno?", "material"],
+    ["¿Qué zapatillas me pongo?", "material"],
+    // El tiempo
     ["¿Qué tiempo va a hacer?", "tiempo"],
     ["¿Hará calor o lloverá?", "tiempo"],
+    ["¿A qué hora amanece?", "tiempo"],
+    // Logística
     ["¿Cuándo y dónde recojo el dorsal?", "logistica"],
     ["¿Hay consigna?", "logistica"],
+    ["¿A qué hora cierra la consigna?", "logistica"],
+    ["¿Cómo llego a la salida?", "logistica"],
+    ["¿Dónde está la meta?", "logistica"],
+    // Recorrido
     ["¿Cuánto desnivel tiene el recorrido?", "recorrido"],
     ["¿Hay cuestas?", "recorrido"],
+    ["¿Hay tiempo límite o cortes?", "recorrido"],
+    // Días previos
     ["¿Qué me toca cada día antes de la carrera?", "dias_previos"],
     ["¿Cuándo empiezo el afinamiento?", "dias_previos"],
+    ["¿Cuánto entreno la última semana?", "dias_previos"],
+    // Sitios cerca (las sugeridas sin IA tienen que caer aquí, no en «salida»)
+    ["¿Qué supermercado abre el domingo cerca de la salida?", "cerca"],
+    ["¿Qué hotel hay a menos de 1 km de la meta?", "cerca"],
+    ["¿Dónde está la farmacia más cercana a la salida?", "cerca"],
   ] as const)("«%s» → %s", (pregunta, tema) => {
+    expect(temaDeLaPregunta(pregunta)).toBe(tema);
+  });
+
+  it.each([
+    // No son del informe: «no lo sé» y el botón a su entrenador.
+    "¿Puedo llevar a mi perro a la carrera?",
+    "¿puedo llevar a mi perro a la carrera?",
+    "¿Puedo correr con música?",
+    "¿Puedo llevar auriculares en la salida?",
+    "¿Mi pareja puede acompañarme en bici?",
+    "¿Puede mi familia verme en la meta?",
+    "¿Quién ganó el año pasado?",
+    "¿Me tomo un ibuprofeno si me duele la rodilla?",
+    "¿Dónde veo las fotos de la carrera?",
+    // Los verbos de relleno solos no son tema.
+    "¿Puedo llevar algo?",
+    "¿Qué tengo que hacer?",
+    "¿Puedo tenerlo?",
+    "hola",
+    "gracias",
+  ])("«%s» → null", (pregunta) => {
+    expect(temaDeLaPregunta(pregunta)).toBeNull();
+  });
+
+  it.each([
+    // Ambiguas: con UNA señal débil no basta.
+    ["¿gel?", null],
+    ["¿Y la hora?", null],
+    ["¿Algo de la semana?", null],
+    // «cómo» con tilde es el interrogativo, no «como» de comer.
+    ["¿Cómo durante la carrera?", null],
+    ["como durante la carrera", "comer_y_beber"],
+    // Dos temas: gana el que más pesa.
+    ["¿Llevo geles o los dan en los avituallamientos?", "avituallamientos"],
+    ["¿Cuánta agua bebo en cada avituallamiento?", "avituallamientos"],
+  ] as const)("ambigua «%s» → %s", (pregunta, tema) => {
     expect(temaDeLaPregunta(pregunta)).toBe(tema);
   });
 
   it("sin tildes ni mayúsculas, igual", () => {
     expect(temaDeLaPregunta("DONDE RECOJO EL DORSAL")).toBe("logistica");
+    expect(temaDeLaPregunta("QUE COMO DURANTE LA CARRERA")).toBe("comer_y_beber");
   });
 
-  it("lo que no es de ningún tema: null", () => {
-    expect(temaDeLaPregunta("¿Quién ganó el año pasado?")).toBeNull();
-    expect(temaDeLaPregunta("hola")).toBeNull();
+  it("los verbos de relleno no suman nada solos", () => {
+    for (const p of ["llevar", "poder llevar", "tengo", "puedo tener", "hacer"]) {
+      expect(Object.values(puntosDeLosTemas(normalizarPregunta(p))).every((n) => n === 0), p).toBe(true);
+    }
   });
 
-  it("cada tema tiene sus palabras", () => {
-    expect(TEMAS.length).toBeGreaterThanOrEqual(8);
+  it("cada tema tiene sus señales", () => {
+    expect(TEMAS.length).toBeGreaterThanOrEqual(10);
   });
 });
 
@@ -129,6 +210,33 @@ describe("respuestaSinIa — el texto del informe, dicho como automático", () =
     const r = preguntar("¿Cuántos hidratos por hora dice mi informe?", oculta, { ...D, ocultas: ["nutricion"] });
     expect(r.texto).toBe(SIN_IA_NO_LO_SE);
     expect(r.texto).not.toContain(fmtRango(plan.hidratos.g_h!, "g/h"));
+  });
+});
+
+describe("respuestaSinIa — los fallos del QA del 29-nov", () => {
+  it("«¿puedo llevar a mi perro a la carrera?»: «no lo sé» y el botón, ni el material ni lo que descalifica", () => {
+    const r = preguntar("¿puedo llevar a mi perro a la carrera?");
+    expect(r).toMatchObject({ texto: SIN_IA_NO_LO_SE, tablas: [], citas: [], herramientas: [] });
+    expect(mandaAlEntrenador(r.texto)).toBe(true);
+  });
+
+  it("«¿qué como durante la carrera?»: los hidratos del informe, no «no lo encuentro»", () => {
+    const r = preguntar("¿qué como durante la carrera?");
+    expect(r.texto.startsWith(RESPUESTA_AUTOMATICA)).toBe(true);
+    expect(r.texto).toContain(`Hidratos, bebida y sodio: «Hidratos: ${m.hidratos}`);
+  });
+
+  it("la sugerida del supermercado, sin IA: la tabla de sitios abiertos ese día, no la del día D", () => {
+    const r = preguntar("¿Qué supermercado abre el domingo cerca de la salida?");
+    expect(r.texto).toBe(RESPUESTA_AUTOMATICA);
+    expect(r.herramientas[0]).toMatchObject({ nombre: "cerca_de", entrada: { tipo: "supermercado", desde: "salida", abierto: { dia: "dia_carrera" } } });
+    expect(r.tablas[0]!.filas[0]![0]).toBe("Supermercado de muestra Sur");
+    expect(r.tablas.map((t) => t.titulo)).not.toContain("El día de la carrera");
+  });
+
+  it("los sitios cerca, si el entrenador ocultó «Alrededores», no se cuentan", () => {
+    const r = preguntar("¿Qué supermercado abre el domingo cerca de la salida?", SECCIONES, { ...D, ocultas: ["entorno"] });
+    expect(r.texto).toBe(SIN_IA_NO_LO_SE);
   });
 });
 

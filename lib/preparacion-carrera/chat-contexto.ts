@@ -1,6 +1,7 @@
 /**
  * EL CONTEXTO CORTO del chat «Pregúntale a tu carrera»: las instrucciones, un
- * resumen de la carrera SIN cifras y el historial corto (lo que devuelve
+ * resumen de la carrera SIN cifras y el historial corto, solo sus pares
+ * cerrados de pregunta y respuesta (`paresCerrados`; lo que devuelve
  * `chat_carrera_preguntar`). Y LAS PREGUNTAS SUGERIDAS, sacadas de los datos:
  * solo salen las que las herramientas pueden contestar.
  *
@@ -19,7 +20,7 @@
 import type Anthropic from "@anthropic-ai/sdk";
 
 import { cercaDe, cifraDelInforme, datoDeLaPrueba, logisticaDeLaCarrera } from "./chat-herramientas";
-import { NO_LO_TENGO, NOMBRES_DE_LUGAR, type DatosDelChat, type TurnoDelHistorial } from "./chat-modelo";
+import { mandaAlEntrenador, NO_LO_TENGO, NOMBRES_DE_LUGAR, type DatosDelChat, type TurnoDelHistorial } from "./chat-modelo";
 import { fmtFecha } from "./informe";
 
 const DEPORTES: Record<string, string> = {
@@ -68,9 +69,34 @@ export function instruccionesDelChat(d: DatosDelChat): string {
   ].join("\n");
 }
 
-/** El historial corto + la pregunta, como mensajes del modelo. */
+/** Pares del historial que van al modelo, como mucho (3 preguntas con su respuesta). */
+const MAXIMO_DE_PARES = 3;
+
+/**
+ * Del historial, SOLO LOS PARES CERRADOS: una pregunta del atleta con su
+ * respuesta justo detrás. QA 29-nov (en producción): las preguntas que se
+ * quedaron «Sin respuesta» (la respuesta por reglas no se guarda sin el
+ * secreto) iban al modelo como mensajes del atleta seguidos, y al preguntar
+ * «¿A qué hora es la salida?» contestó también la comida y el perro de las
+ * anteriores. Fuera también:
+ *   · la respuesta suelta del principio (su pregunta quedó fuera del corte de 6);
+ *   · los pares cuya respuesta fue «no lo sé» (`mandaAlEntrenador`): no le
+ *     dan nada al modelo y le recuerdan una pregunta que ya se cerró.
+ */
+export function paresCerrados(historial: readonly TurnoDelHistorial[]): TurnoDelHistorial[] {
+  const pares: Array<[TurnoDelHistorial, TurnoDelHistorial]> = [];
+  for (let i = 0; i < historial.length - 1; i++) {
+    const [pregunta, respuesta] = [historial[i]!, historial[i + 1]!];
+    if (pregunta.rol !== "atleta" || respuesta.rol !== "asistente") continue;
+    if (!mandaAlEntrenador(respuesta.texto)) pares.push([pregunta, respuesta]);
+    i++;
+  }
+  return pares.slice(-MAXIMO_DE_PARES).flat();
+}
+
+/** El historial corto (solo los pares cerrados: `paresCerrados`) + la pregunta, como mensajes del modelo. */
 export function mensajesDelTurno(historial: readonly TurnoDelHistorial[], pregunta: string): Anthropic.MessageParam[] {
-  const fuera: Anthropic.MessageParam[] = historial.slice(-6).map((t) =>
+  const fuera: Anthropic.MessageParam[] = paresCerrados(historial).map((t) =>
     t.rol === "atleta" ? { role: "user" as const, content: t.texto } : { role: "assistant" as const, content: t.texto },
   );
   fuera.push({ role: "user", content: pregunta });

@@ -132,4 +132,23 @@ describe("responderTurno", () => {
     expect(JSON.stringify(aviso.mock.calls)).not.toContain("pregunta secreta");
     aviso.mockRestore();
   });
+
+  it("lo que llega al modelo: las preguntas «Sin respuesta» de antes NO van (QA 29-nov, producción)", async () => {
+    const { cliente, peticiones } = claudeDeMentira([llamada("dato_de_la_prueba", { campo: "hora_salida" }), texto("La salida es a las 08:30.")]);
+    // Como lo devuelve `chat_carrera_preguntar`: dos preguntas sin respuesta guardada (la de reglas no se guarda sin secreto).
+    const historial = [
+      { rol: "atleta" as const, texto: "¿Cuándo y dónde recojo el dorsal?" },
+      { rol: "asistente" as const, texto: "En la feria del corredor." },
+      { rol: "atleta" as const, texto: "¿qué como durante la carrera?" },
+      { rol: "atleta" as const, texto: "¿puedo llevar a mi perro a la carrera?" },
+    ];
+    await responderTurno({ datos: D, historial, pregunta: "¿A qué hora es la salida?", cliente });
+    const mensajes = peticiones[0]!.messages as Array<{ role: string; content: unknown }>;
+    expect(mensajes).toEqual([
+      { role: "user", content: "¿Cuándo y dónde recojo el dorsal?" },
+      { role: "assistant", content: "En la feria del corredor." },
+      { role: "user", content: "¿A qué hora es la salida?" },
+    ]);
+    expect(JSON.stringify(peticiones)).not.toMatch(/perro|como durante/);
+  });
 });
