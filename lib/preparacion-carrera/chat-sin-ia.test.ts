@@ -316,7 +316,7 @@ describe("las tomas, sin IA", () => {
     expect(r.tablas.map((t) => t.titulo.split(" · ")[0])).toEqual(["Avituallamientos", "Tus tomas"]);
     const av = r.tablas[0]!;
     expect(av.columnas.at(-1)).toBe("Para ti");
-    expect(av.filas.find((f) => f[2]!.includes("geles"))!.at(-1)).toBe("«gel de naranja de muestra» · Gel de muestra Naranja · Marca de muestra: Es el que usas: cuenta como toma");
+    expect(av.filas.find((f) => f[2]!.includes("geles"))!.at(-1)).toBe("«gel de naranja de muestra» · Marca de muestra · Gel de muestra Naranja: Es el que usas: cuenta como toma");
   });
 
   it("NINGUNA cifra inventada en las tablas de las tomas", () => {

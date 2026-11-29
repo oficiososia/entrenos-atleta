@@ -91,10 +91,12 @@ describe("InformeImpreso · Tus tomas", () => {
     expect(html).toMatch(/<td class="[^"]*num[^"]*">0:20<\/td>/);
     expect(html).toContain("50 mg");
     expect(html).toContain(TEXTOS_DE_LAS_TOMAS.cafeina);
+    // Nuestro dibujo del producto, en línea delante de «Qué» (14 px: cabe en el A4).
+    expect(html).toMatch(/<td><svg[^>]*width="14"[^>]*data-dibujo="gel"/);
   });
 
   it("lo que se lleva (con la reserva), lo que da la carrera («¿Cuenta en tu plan?») y dónde comprarlo", () => {
-    expect(html).toContain("4 × Gel de muestra Naranja · Marca de muestra (1 de reserva)");
+    expect(html).toContain("4 × Marca de muestra · Gel de muestra Naranja (1 de reserva)");
     expect(html).toContain(TEXTOS_DE_LAS_TOMAS.cuenta);
     expect(html).toContain("«gel de naranja de muestra»");
     expect(html).toContain("Es el que usas: cuenta como toma");

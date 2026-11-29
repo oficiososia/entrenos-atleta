@@ -7,7 +7,8 @@
  * los segundos «sin verificar»).
  *
  * Sin `discrepancia`: es solo para el entrenador (§5) y lo que se pasa al
- * selector viaja al navegador. Sin la migración aplicada, `{ ok: false,
+ * selector viaja al navegador. Con las columnas de la variante (marca →
+ * producto → sabor, migración 20261129160000); sin ellas, repite sin ellas. Sin la migración aplicada, `{ ok: false,
  * sinActivar: true }`: el selector deja solo la entrada libre.
  *
  * Lo llaman `app/(app)/preparar-carrera/nuevo/page.tsx` y `app/preparar/[carrera]/page.tsx`.
@@ -16,16 +17,23 @@
 import { esChatSinActivar as esSinActivar } from "@/lib/grupo-chat/contrato";
 
 import type { ClienteDelCatalogo, LecturaDelCatalogo } from "./catalogo-queries";
-import { productoDeFila, TABLA_DE_PRODUCTOS, type ProductoDeNutricion } from "./productos";
-
-/** Lo que se pide: todo lo que pinta el selector, sin `discrepancia` (solo la ve el entrenador). */
-const COLUMNAS_DEL_SELECTOR =
-  "id, clave, marca, nombre, tipo, unidad_ml, unidad_g, hidratos_g, cafeina_mg, sodio_mg, sodio_origen, verificado, fuente_url, fuente_tipo, verificado_at, activo";
+import {
+  COLUMNAS_PRODUCTO,
+  COLUMNAS_PRODUCTO_SIN_VARIANTES,
+  columnasSinDiscrepancia,
+  esColumnaQueFalta,
+  productoDeFila,
+  TABLA_DE_PRODUCTOS,
+  type ProductoDeNutricion,
+} from "./productos";
 
 /** Los productos activos del catálogo, por marca y nombre. Son unas decenas: PostgREST corta en 1.000. */
 export async function leerProductosParaElSelector(cliente: ClienteDelCatalogo): Promise<LecturaDelCatalogo<ProductoDeNutricion[]>> {
+  const pedir = (columnas: string) => cliente.from(TABLA_DE_PRODUCTOS).select(columnasSinDiscrepancia(columnas)).eq("activo", true).order("marca").order("nombre");
   try {
-    const { data, error } = await cliente.from(TABLA_DE_PRODUCTOS).select(COLUMNAS_DEL_SELECTOR).eq("activo", true).order("marca").order("nombre");
+    let { data, error } = await pedir(COLUMNAS_PRODUCTO);
+    // Sin la migración de las variantes (20261129160000), otra vez sin ellas: el selector va por marca y nombre.
+    if (error && esColumnaQueFalta(error)) ({ data, error } = await pedir(COLUMNAS_PRODUCTO_SIN_VARIANTES));
     if (error) {
       if (!esSinActivar(error)) console.error("[preparacion.productos.leer]", error.code, error.message);
       return { ok: false, sinActivar: esSinActivar(error) };

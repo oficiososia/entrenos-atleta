@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { casillaClassName } from "@/components/ui/casilla";
 import { Icon } from "@/components/ui/icon";
 import { etiquetaClassName, inputClassName } from "@/components/ui/input";
-import { Select } from "@/components/ui/select";
+import { DibujoDelProducto } from "@/components/preparacion-carrera/dibujo-del-producto";
 import { CAMPO_PRODUCTOS, ETIQUETAS } from "@/lib/preparacion-carrera/formulario";
 import { fmtFecha } from "@/lib/preparacion-carrera/informe";
 import {
@@ -23,6 +23,17 @@ import {
   type ProductoLibre,
   type TipoDeProducto,
 } from "@/lib/preparacion-carrera/productos";
+import {
+  cifrasCortas,
+  COLOR_NEUTRO,
+  colorDeLaVariante,
+  etiquetaDelSabor,
+  marcasDelCatalogo,
+  nombreDeLaVariante,
+  textoDeLosSabores,
+  variantesQueCasan,
+  type ProductoDeLaMarca,
+} from "@/lib/preparacion-carrera/productos-variantes";
 import { cn } from "@/lib/utils";
 
 /**
@@ -30,8 +41,13 @@ import { cn } from "@/lib/utils";
  * productos del formulario de «Preparar una carrera» y de la página pública
  * (apagada), pensado para el móvil. El mismo contrato que el selector del
  * entrenador (`components/competiciones/productos-elegidos.tsx`, entrenos-online):
- *   · el CATÁLOGO por tipo y por marca (`<select>` nativo: en el móvil, la
- *     ruleta), con «sin verificar» marcado; uno sin verificar se puede pasar a
+ *   · el CATÁLOGO por MARCA → PRODUCTO → SABOR (decisión del dueño, 29-nov;
+ *     `marcasDelCatalogo` de `lib/preparacion-carrera/productos-variantes.ts`,
+ *     el mismo árbol que el del entrenador): el sabor solo se pregunta si el
+ *     producto tiene variantes con cifras distintas; buscar es el atajo
+ *     (`variantesQueCasan`). Cada producto con NUESTRO dibujo
+ *     (`DibujoDelProducto`: por tipo y en el color del sabor, nunca la foto
+ *     de la marca). «Sin verificar» marcado; uno sin verificar se puede pasar a
  *     ENTRADA LIBRE con su nombre puesto («Escribir las cifras de mi paquete»):
  *     cuentan las cifras de SU envase;
  *   · «Uno que no está»: tipo, nombre (≤ 40, opcional), hidratos (obligatorio),
@@ -48,8 +64,8 @@ const TIPO: Record<TipoDeProducto, string> = { gel: "Gel", bebida: "Bebida", bar
 const coma = (x: number) => x.toLocaleString("es-ES", { maximumFractionDigits: 1 });
 const unidad = (p: Pick<ProductoDeNutricion, "unidad_ml" | "unidad_g">) => (p.unidad_ml ? `${coma(p.unidad_ml)} ml` : p.unidad_g ? `${coma(p.unidad_g)} g` : null);
 
-/** «Gel X · Marca · 60 ml»: lo que se lee en el desplegable y en la lista. */
-const nombreDelCatalogo = (p: ProductoDeNutricion) => [p.nombre, p.marca, unidad(p)].filter(Boolean).join(" · ");
+/** «Marca · Producto · sabor · 60 ml»: lo que se lee en la lista. */
+const nombreDelCatalogo = (p: ProductoDeNutricion) => [nombreDeLaVariante(p), unidad(p)].filter(Boolean).join(" · ");
 
 /** El nombre de uno sin verificar, pasado a entrada libre: solo los caracteres que admite y hasta 40. */
 function nombreParaLibre(p: ProductoDeNutricion): string {
@@ -106,12 +122,152 @@ export function libreDelBorrador(b: Borrador): { libre: ProductoLibre | null; er
   return { libre: { tipo: b.tipo, nombre, hidratos_g: h!, cafeina_mg: cafeina, sodio_mg: sodio }, errores };
 }
 
-function Cifras({ hidratos, cafeina, sodio, derivado }: { hidratos: number | null; cafeina: number | null; sodio: number | null; derivado: boolean }) {
+const PEQUENO = "text-[length:var(--fs-4)] text-[color:var(--color-fg-muted)]";
+const FILA = "flex min-h-11 w-full items-center gap-3 rounded-[var(--radio-control)] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-3 py-2 text-left pulsable disabled:opacity-50";
+
+/** Lo que se lee de una variante: tipo y cifras por unidad; «sin verificar» si no cuenta. */
+function DetalleDeLaVariante({ p, conSabores = true }: { p: ProductoDeNutricion; conSabores?: boolean }) {
+  const sabores = conSabores && !p.sabor && (p.sabores?.length ?? 0) > 1 ? textoDeLosSabores(p) : null;
   return (
-    <span className="text-[length:var(--fs-4)] text-[color:var(--color-fg-muted)]">
-      {hidratos !== null ? `${coma(hidratos)} g hidratos` : "? g hidratos"} · {cafeina === null ? "? cafeína" : cafeina > 0 ? `${cafeina} mg cafeína` : "sin cafeína"} ·{" "}
-      {sodio === null ? "sodio ?" : derivado ? `≈${sodio} mg sodio*` : `${sodio} mg sodio`}
+    <span className={cn(PEQUENO, "block")}>
+      {[TIPO[p.tipo], unidad(p), cifrasCortas(p), sabores].filter(Boolean).join(" · ")}
+      {p.verificado ? null : <span className="font-semibold text-[color:var(--color-warning-text)]"> · sin verificar</span>}
     </span>
+  );
+}
+
+/** Marca → producto → sabor, con la búsqueda de atajo. Elegir uno vuelve a las marcas. */
+export function ElegirDelCatalogo({
+  catalogo,
+  elegidos,
+  elegir,
+  inicial,
+}: {
+  catalogo: readonly ProductoDeNutricion[];
+  elegidos: ReadonlySet<string>;
+  elegir: (p: ProductoDeNutricion) => void;
+  /** Dónde empieza (las pruebas pintan cada paso sin tocar). */
+  inicial?: { busca?: string; marca?: string; producto?: string };
+}) {
+  const [busca, setBusca] = useState(inicial?.busca ?? "");
+  const [marca, setMarca] = useState<string | null>(inicial?.marca ?? null);
+  const [producto, setProducto] = useState<string | null>(inicial?.producto ?? null);
+  const arbol = useMemo(() => marcasDelCatalogo(catalogo), [catalogo]);
+  const deLaMarca = arbol.find((m) => m.marca === marca) ?? null;
+  const elProducto = deLaMarca?.productos.find((p) => p.clave === producto) ?? null;
+  const libre = (p: ProductoDeNutricion) => !elegidos.has(p.id.toLowerCase());
+  const tomar = (p: ProductoDeNutricion) => {
+    elegir(p);
+    setBusca("");
+    setMarca(null);
+    setProducto(null);
+  };
+  const tocarProducto = (p: ProductoDeLaMarca) => (p.preguntarSabor ? setProducto(p.clave) : tomar(p.unica));
+  const casan = busca.trim() ? variantesQueCasan(catalogo, busca).filter(libre) : [];
+
+  return (
+    <div className="grid gap-2">
+      <input
+        type="search"
+        className={inputClassName}
+        value={busca}
+        onChange={(ev) => setBusca(ev.currentTarget.value)}
+        onKeyDown={(ev) => {
+          // Intro busca; no envía el formulario de fuera.
+          if (ev.key === "Enter") ev.preventDefault();
+        }}
+        placeholder="Buscar marca, producto o sabor"
+        aria-label="Buscar en el catálogo"
+        autoComplete="off"
+      />
+      {busca.trim() ? (
+        <ul className="grid gap-1.5" aria-label="Lo que casa">
+          {casan.length === 0 ? <li className={PEQUENO}>Nada.</li> : null}
+          {casan.map((p) => (
+            <li key={p.id}>
+              <button type="button" className={FILA} onClick={() => tomar(p)}>
+                <DibujoDelProducto tipo={p.tipo} color={colorDeLaVariante(p)} tamano={32} />
+                <span className="grid min-w-0">
+                  <span className="text-[length:var(--fs-4-5)] leading-snug font-semibold break-words text-[color:var(--color-fg)]">{nombreDeLaVariante(p)}</span>
+                  <DetalleDeLaVariante p={p} />
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <>
+          {marca ? (
+            <nav aria-label="Dónde estás" className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                className={casillaClassName(false)}
+                onClick={() => {
+                  setMarca(null);
+                  setProducto(null);
+                }}
+              >
+                ‹ Marcas
+              </button>
+              {elProducto ? (
+                <button type="button" className={casillaClassName(false)} onClick={() => setProducto(null)}>
+                  ‹ {marca}
+                </button>
+              ) : null}
+            </nav>
+          ) : null}
+          {!deLaMarca ? (
+            <ul className="grid grid-cols-3 gap-2" aria-label="Marcas">
+              {arbol.map((m) => {
+                const primero = m.productos[0]!.unica;
+                return (
+                  <li key={m.marca}>
+                    <button
+                      type="button"
+                      disabled={!m.productos.some((p) => p.variantes.some(libre))}
+                      onClick={() => setMarca(m.marca)}
+                      className="flex h-full min-h-24 w-full flex-col items-center justify-center gap-1 rounded-[var(--radio-control)] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-2 text-center pulsable disabled:opacity-50"
+                    >
+                      <DibujoDelProducto tipo={primero.tipo} color={colorDeLaVariante(primero)} marca={m.marca} tamano={44} />
+                      <span className="text-[length:var(--fs-4)] leading-tight font-semibold break-words text-[color:var(--color-fg)]">{m.marca}</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : !elProducto ? (
+            <ul className="grid gap-1.5" aria-label={`Productos de ${deLaMarca.marca}`}>
+              {deLaMarca.productos.map((p) => (
+                <li key={p.clave}>
+                  <button type="button" className={FILA} disabled={!p.variantes.some(libre)} onClick={() => tocarProducto(p)}>
+                    <DibujoDelProducto tipo={p.tipo} color={colorDeLaVariante(p.unica)} tamano={32} />
+                    <span className="grid min-w-0 flex-1">
+                      <span className="text-[length:var(--fs-4-5)] leading-snug font-semibold break-words text-[color:var(--color-fg)]">{p.producto}</span>
+                      {p.preguntarSabor ? <span className={PEQUENO}>{`${TIPO[p.tipo]} · ${p.variantes.length} sabores`}</span> : <DetalleDeLaVariante p={p.unica} />}
+                    </span>
+                    {p.preguntarSabor ? <span aria-hidden className="text-[color:var(--color-fg-muted)]">›</span> : null}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <ul className="grid gap-1.5" aria-label={`Sabores de ${elProducto.producto}`}>
+              {elProducto.variantes.map((v) => (
+                <li key={v.id}>
+                  <button type="button" className={FILA} disabled={!libre(v)} onClick={() => tomar(v)}>
+                    <DibujoDelProducto tipo={v.tipo} color={colorDeLaVariante(v)} tamano={32} />
+                    <span className="grid min-w-0">
+                      <span className="text-[length:var(--fs-4-5)] leading-snug font-semibold break-words text-[color:var(--color-fg)]">{etiquetaDelSabor(v) ?? v.nombre}</span>
+                      <DetalleDeLaVariante p={v} conSabores={false} />
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      )}
+    </div>
   );
 }
 
@@ -133,7 +289,6 @@ function ChipsDeUna({ nombre, titulo, valor, onCambio }: { nombre: "cafeina_quie
 
 export function ElegirProductos({ catalogo, error }: { catalogo: readonly ProductoDeNutricion[] | null; error?: string }) {
   const [lista, setLista] = useState<ProductoElegido[]>([]);
-  const [tipo, setTipo] = useState<TipoDeProducto | null>(null);
   const [borrador, setBorrador] = useState<Borrador | null>(null);
   const [errores, setErrores] = useState<ErroresDelBorrador>({});
   const [quiere, setQuiere] = useState<string | null>(null);
@@ -142,11 +297,6 @@ export function ElegirProductos({ catalogo, error }: { catalogo: readonly Produc
   const porId = useMemo(() => new Map((catalogo ?? []).map((p) => [p.id.toLowerCase(), p])), [catalogo]);
   const elegidos = new Set(lista.filter(esDelCatalogo).map((e) => e.ref.toLowerCase()));
   const lleno = lista.length >= MAX_PRODUCTOS_ELEGIDOS;
-  const marcas = useMemo(() => {
-    const m = new Map<string, ProductoDeNutricion[]>();
-    for (const p of catalogo ?? []) if (!tipo || p.tipo === tipo) m.set(p.marca, [...(m.get(p.marca) ?? []), p]);
-    return [...m.entries()].sort(([a], [b]) => a.localeCompare(b, "es"));
-  }, [catalogo, tipo]);
   const fechas = (catalogo ?? []).map((p) => p.verificado_at).sort();
   const hayDerivado = lista.some((e) => esDelCatalogo(e) && porId.get(e.ref.toLowerCase())?.sodio_origen === "derivado_de_sal");
 
@@ -158,7 +308,7 @@ export function ElegirProductos({ catalogo, error }: { catalogo: readonly Produc
   };
 
   const anadirDelCatalogo = (id: string) => {
-    if (!id || lleno) return;
+    if (lleno) return;
     poner([...lista, { ref: id }]);
   };
 
@@ -192,14 +342,15 @@ export function ElegirProductos({ catalogo, error }: { catalogo: readonly Produc
             const quitar = () => setLista(lista.filter((_, j) => j !== i));
             return (
               <li key={esDelCatalogo(e) ? e.ref : `libre-${i}`} className="flex items-start gap-2 rounded-[var(--radio-control)] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] py-2 pr-1 pl-3">
+                <DibujoDelProducto tipo={p?.tipo ?? l?.tipo ?? "gel"} color={p ? colorDeLaVariante(p) : COLOR_NEUTRO} tamano={32} className="mt-0.5" />
                 <div className="grid min-w-0 flex-1 gap-0.5">
                   <span className="text-[length:var(--fs-4-5)] leading-snug font-semibold break-words text-[color:var(--color-fg)]">
                     {p ? nombreDelCatalogo(p) : l ? `${l.nombre ?? TIPO[l.tipo]} · escrito por ti` : "Producto que ya no está en el catálogo"}
                   </span>
                   {p ? (
-                    <Cifras hidratos={p.hidratos_g} cafeina={p.cafeina_mg} sodio={p.sodio_mg} derivado={p.sodio_origen === "derivado_de_sal"} />
+                    <span className={PEQUENO}>{[cifrasCortas(p), !p.sabor && (p.sabores?.length ?? 0) > 1 ? textoDeLosSabores(p) : null].filter(Boolean).join(" · ")}</span>
                   ) : l ? (
-                    <Cifras hidratos={l.hidratos_g} cafeina={l.cafeina_mg} sodio={l.sodio_mg} derivado={false} />
+                    <span className={PEQUENO}>{cifrasCortas({ ...l, sodio_origen: l.sodio_mg === null ? "sin_dato" : "etiqueta" })}</span>
                   ) : null}
                   {p && !p.verificado ? (
                     <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -217,7 +368,7 @@ export function ElegirProductos({ catalogo, error }: { catalogo: readonly Produc
                     </span>
                   ) : null}
                 </div>
-                <button type="button" onClick={quitar} aria-label={`Quitar ${p ? p.nombre : (l?.nombre ?? "este producto")}`} className="inline-flex size-11 shrink-0 items-center justify-center rounded-full pulsable">
+                <button type="button" onClick={quitar} aria-label={`Quitar ${p ? nombreDeLaVariante(p) : (l?.nombre ?? "este producto")}`} className="inline-flex size-11 shrink-0 items-center justify-center rounded-full pulsable">
                   <Icon name="cerrar" className="size-5" aria-hidden />
                 </button>
               </li>
@@ -226,34 +377,7 @@ export function ElegirProductos({ catalogo, error }: { catalogo: readonly Produc
         </ul>
       ) : null}
 
-      {catalogo && catalogo.length > 0 && !lleno ? (
-        <div className="grid gap-2">
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Tipo">
-            <button type="button" className={casillaClassName(tipo === null)} aria-pressed={tipo === null} onClick={() => setTipo(null)}>
-              Todos
-            </button>
-            {TIPOS_DE_PRODUCTO.map((t) => (
-              <button key={t} type="button" className={casillaClassName(tipo === t)} aria-pressed={tipo === t} onClick={() => setTipo(t)}>
-                {TIPO[t]}
-              </button>
-            ))}
-          </div>
-          <Select aria-label="Elegir del catálogo" value="" onChange={(ev) => anadirDelCatalogo(ev.currentTarget.value)}>
-            <option value="">Elegir gel, bebida o barrita…</option>
-            {marcas.map(([marca, productos]) => (
-              <optgroup key={marca} label={marca}>
-                {productos.map((p) => (
-                  <option key={p.id} value={p.id} disabled={elegidos.has(p.id.toLowerCase())}>
-                    {[p.nombre, unidad(p), p.hidratos_g !== null ? `${coma(p.hidratos_g)} g` : null, p.cafeina_mg ? `${p.cafeina_mg} mg cafeína` : null, p.verificado ? null : "sin verificar"]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </option>
-                ))}
-              </optgroup>
-            ))}
-          </Select>
-        </div>
-      ) : null}
+      {catalogo && catalogo.length > 0 && !lleno && !borrador ? <ElegirDelCatalogo catalogo={catalogo} elegidos={elegidos} elegir={(x) => anadirDelCatalogo(x.id)} /> : null}
 
       {borrador ? (
         <fieldset
@@ -353,7 +477,7 @@ export function ElegirProductos({ catalogo, error }: { catalogo: readonly Produc
 
       <p className="text-[length:var(--fs-4)] leading-snug text-[color:var(--color-fg-muted)]">
         Las cifras de cada producto son las de su envase o su fabricante{fechas.length > 0 ? ` a ${fmtFecha(fechas[fechas.length - 1]!, true, false)}` : ""}. Comprueba la etiqueta del tuyo y sus ingredientes, sobre todo si tienes alergias o intolerancias.
-        {hayDerivado ? " * Calculado de la sal." : ""}
+        {hayDerivado ? " ≈ Sodio calculado de la sal." : ""}
       </p>
 
       <ChipsDeUna

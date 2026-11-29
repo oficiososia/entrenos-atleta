@@ -276,7 +276,7 @@ describe("cifra_del_informe · tomas", () => {
     for (const prohibido of ["Gel de muestra", "Marca de muestra", "Juan", "666555444", "gel de naranja de muestra", "ejemplo.org", "00000000-0000"]) {
       expect(loQueVe, prohibido).not.toContain(prohibido);
     }
-    expect(r.tabla!.filas.map((f) => f[2]).join(" ")).toContain("Gel de muestra Cafeína · Marca de muestra");
+    expect(r.tabla!.filas.map((f) => f[2]).join(" ")).toContain("Marca de muestra · Gel de muestra Cafeína");
     expect(r.tabla!.filas[0]![2]).toBe("Tu gel · Juan 666555444");
   });
 

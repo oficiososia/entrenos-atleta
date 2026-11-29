@@ -23,6 +23,7 @@ import { fmtEntre } from "@/lib/preparacion-carrera/rango";
 
 import { BloqueDiaD, BloqueEntorno, BloqueLogistica, BloqueMaterial, BloqueTomas, Dato, DatosDeLaLuz, Seccion } from "./informe-impreso-bloques";
 import { MapaDeLaCarrera } from "./mapa-de-la-carrera";
+import { PerfilPorTramos } from "./perfil-por-tramos";
 import s from "./informe-impreso.module.css";
 
 /**
@@ -203,9 +204,11 @@ export function InformeImpreso({ informe, privacidadHref = "/privacidad#preparar
       {mapas && mapas.length > 0 ? (
         <Seccion id="recorrido" titulo={TITULOS_DE_SECCION.recorrido} texto={texto("recorrido")} secciones={filas}>
           <div className={s.mapas}>
-            {mapas.map((m) => (
-              <MapaDeLaCarrera key={m.clave} plano={m} titulo={tituloDelPlano(m)} />
-            ))}
+            {mapas.flatMap((m) => [
+              <MapaDeLaCarrera key={m.clave} plano={m} titulo={tituloDelPlano(m)} />,
+              // El perfil con sus tramos de ritmo, bajo el mapa de la carrera a pie (RITMO-POR-DESNIVEL.md §5).
+              m.perfil_por_tramos ? <PerfilPorTramos key={`${m.clave}-ritmo`} {...m.perfil_por_tramos} /> : null,
+            ])}
           </div>
         </Seccion>
       ) : null}

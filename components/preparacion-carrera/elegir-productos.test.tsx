@@ -3,13 +3,14 @@ import { describe, expect, it } from "vitest";
 
 import { validarProductosElegidos, type ProductoDeNutricion } from "@/lib/preparacion-carrera/productos";
 
-import { ElegirProductos, libreDelBorrador, type Borrador } from "./elegir-productos";
+import { ElegirDelCatalogo, ElegirProductos, libreDelBorrador, type Borrador } from "./elegir-productos";
 
 /*
  * El selector del atleta (NUTRICION-TOMAS §4): lo que acepta su borrador de
  * «uno que no está» es EXACTAMENTE lo que acepta `validarProductosElegidos`
- * (la regla del servidor y de la base), y el catálogo sale por marca con
- * «sin verificar» marcado.
+ * (la regla del servidor y de la base), y el catálogo sale por marca →
+ * producto → sabor (el sabor solo si sus cifras cambian), con nuestro dibujo,
+ * la búsqueda de atajo y «sin verificar» marcado.
  */
 
 const b = (cambios: Partial<Borrador>): Borrador => ({ tipo: "gel", nombre: "", hidratos: "30", cafeina: "", sodio: "", sustituye: null, ...cambios });
@@ -61,22 +62,73 @@ const producto = (n: number, marca: string, nombre: string, verificado: boolean)
   activo: true,
 });
 
+const ID = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+const variante = (n: number, marca: string, prod: string, sabor: string | null, sabores: string[], cambios: Partial<ProductoDeNutricion> = {}): ProductoDeNutricion => ({
+  ...producto(n, marca, `${prod} (${sabor ?? sabores.join(", ")})`, true),
+  producto: prod,
+  sabor,
+  sabores,
+  color: null,
+  ...cambios,
+});
+const CATALOGO = [
+  variante(10, "Crown Sport Nutrition", "Energy Gel", "naranja, limón", ["naranja", "limón"]),
+  variante(11, "Crown Sport Nutrition", "Energy Gel", "cola", ["cola"], { cafeina_mg: 40 }),
+  variante(12, "Victory Endurance", "Energy Up!", null, ["limón", "naranja", "sandía"]),
+  producto(13, "HSN", "EvoEnergy Gel sin cafeína", false),
+];
+const pintar = (inicial?: { busca?: string; marca?: string; producto?: string }, elegidos: string[] = []) =>
+  renderToStaticMarkup(<ElegirDelCatalogo catalogo={CATALOGO} elegidos={new Set(elegidos)} elegir={() => {}} inicial={inicial} />);
+
+describe("ElegirDelCatalogo: marca → producto → sabor", () => {
+  it("1 · las marcas, por orden, cada una con su dibujo y la marca en texto", () => {
+    const html = pintar();
+    expect(html).toContain('aria-label="Marcas"');
+    expect(html.indexOf("Crown Sport Nutrition")).toBeLessThan(html.indexOf("HSN"));
+    expect(html.indexOf("HSN")).toBeLessThan(html.indexOf("Victory Endurance"));
+    expect(html.match(/data-dibujo="gel"/g)).toHaveLength(3);
+    expect(html).toContain('placeholder="Buscar marca, producto o sabor"');
+  });
+
+  it("2 · los productos de la marca: con variantes de cifras distintas, «2 sabores»; sin ellas, sus cifras y sus sabores", () => {
+    expect(pintar({ marca: "Crown Sport Nutrition" })).toContain("Gel · 2 sabores");
+    const victory = pintar({ marca: "Victory Endurance" });
+    expect(victory).toContain("30 g · sin cafeína · ≈ 3 mg sodio · sabores: limón, naranja, sandía");
+    expect(victory).toContain("‹ Marcas");
+  });
+
+  it("3 · el sabor, solo cuando las cifras cambian: cada variante con su color y sus cifras", () => {
+    const html = pintar({ marca: "Crown Sport Nutrition", producto: "Crown Sport Nutrition|Energy Gel|gel" });
+    expect(html).toContain('aria-label="Sabores de Energy Gel"');
+    expect(html).toContain("40 mg cafeína");
+    expect(html).toContain('fill="#5b3a29"');
+    expect(html).toContain('fill="#f28c28"');
+    expect(html).toContain("‹ Crown Sport Nutrition");
+  });
+
+  it("la búsqueda: por sabor y marca; «sin verificar» marcado; lo ya elegido no sale", () => {
+    expect(pintar({ busca: "cola crown" })).toContain("Crown Sport Nutrition · Energy Gel · cola");
+    expect(pintar({ busca: "evoenergy" })).toContain("sin verificar");
+    expect(pintar({ busca: "cola" }, [ID(11)])).toContain("Nada.");
+  });
+});
+
 describe("ElegirProductos", () => {
-  it("el catálogo por marca, «sin verificar» marcado, la cafeína y el campo oculto vacío", () => {
-    const html = renderToStaticMarkup(<ElegirProductos catalogo={[producto(1, "Marca B", "Gel uno", true), producto(2, "Marca A", "Gel dos", false)]} />);
-    expect(html.indexOf('label="Marca A"')).toBeLessThan(html.indexOf('label="Marca B"'));
-    expect(html).toContain("Gel dos · 60 ml · sin verificar");
-    expect(html).toContain("Gel uno · 60 ml · 30 g");
+  it("el catálogo por marca, la cafeína y el campo oculto vacío; sin <select>", () => {
+    const html = renderToStaticMarkup(<ElegirProductos catalogo={CATALOGO} />);
+    expect(html).toContain('aria-label="Marcas"');
+    expect(html).not.toContain("<select");
     expect(html).toContain('name="productos" value=""');
     expect(html).toContain('name="cafeina_quiere"');
     expect(html).not.toContain('name="cafeina_probada"');
     expect(html).toContain("Menores de 18, sin cafeína.");
     expect(html).toContain("Comprueba la etiqueta del tuyo y sus ingredientes");
+    expect(html).toContain("Uno que no está");
   });
 
   it("sin catálogo (no se pudo leer): solo la entrada libre", () => {
     const html = renderToStaticMarkup(<ElegirProductos catalogo={null} />);
-    expect(html).not.toContain("<select");
+    expect(html).not.toContain('aria-label="Marcas"');
     expect(html).toContain("Uno que no está");
   });
 });

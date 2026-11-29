@@ -653,11 +653,26 @@ export function logisticaDeLaCarrera(d: DatosDelChat, clave: BloqueDeLogistica):
     case "feria":
       return con({ nombre: l?.feria?.nombre, lugar: l?.feria?.lugar }, l?.feria?.url);
     case "consigna":
-      return con({ lugar: l?.consigna?.lugar, cierra_a_las: l?.consigna?.cierre }, l?.consigna?.url);
-    case "cajones":
-      return con({ cierran_a_las: l?.cajones?.cierre }, l?.cajones?.url);
+      return con({ lugar: l?.consigna?.lugar, abre_a_las: l?.consigna?.abre, abierta_hasta: l?.consigna?.hasta, cierra_a_las: l?.consigna?.cierre }, l?.consigna?.url);
+    case "cajones": {
+      const oleadas = l?.cajones?.oleadas ?? [];
+      const filas = oleadas.map((o) => [String(o.n), o.hora, o.marca_desde && o.marca_hasta ? `${o.marca_desde}–${o.marca_hasta}` : o.marca_hasta ? `hasta ${o.marca_hasta}` : o.marca_desde ? `desde ${o.marca_desde}` : "—"]);
+      return con(
+        { abren_a_las: l?.cajones?.abre, cierran_a_las: l?.cajones?.cierre, oleadas: filas.length > 0 ? filas.map(([n, h, m]) => `oleada ${n}: ${h} (marca ${m})`) : undefined },
+        l?.cajones?.url,
+        filas.length > 0 ? { titulo: "Oleadas de la salida", columnas: ["Oleada", "Sale", "Marca acreditada"], filas } : null,
+      );
+    }
     case "transporte":
       return con({ nota: l?.transporte?.nota }, l?.transporte?.url);
+    case "encuentro":
+      return con({ puntos: l?.encuentro?.puntos.map((p) => `${p.nombre}: ${p.lugar}`) }, l?.encuentro?.url);
+    case "llegada":
+    case "antes_de_salir":
+    case "tras_la_meta": {
+      const hechos = l?.[clave]?.hechos ?? [];
+      return con({ hechos: hechos.length > 0 ? hechos.map((h) => h.texto) : undefined }, hechos[0]?.url ?? null);
+    }
   }
 }
 

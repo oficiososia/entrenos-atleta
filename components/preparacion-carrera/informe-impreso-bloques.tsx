@@ -16,6 +16,8 @@ import {
 } from "@/lib/preparacion-carrera/entorno-del-informe";
 import { fmtFecha, TITULOS_DE_SECCION } from "@/lib/preparacion-carrera/informe";
 import { horarioDelDia, type Logistica } from "@/lib/preparacion-carrera/logistica";
+
+import { LogisticaDelInforme } from "./logistica-del-informe";
 import { fmtDiferencia, type LuzDeLaCarrera } from "@/lib/preparacion-carrera/luz";
 import { fmtEntre } from "@/lib/preparacion-carrera/rango";
 import type { TomasDelPlan, TramoDeTomas } from "@/lib/preparacion-carrera/tomas";
@@ -47,6 +49,7 @@ import {
   textoDeLoQueLleva,
 } from "@/lib/preparacion-carrera/pintar-tomas";
 
+import { DibujoDelProducto } from "./dibujo-del-producto";
 import s from "./informe-impreso.module.css";
 
 /**
@@ -178,8 +181,15 @@ export function BloqueLogistica({
     });
   }
   if (l?.feria) filas.push({ que: "Feria", donde: [l.feria.nombre, l.feria.lugar].filter(Boolean).join(" · ") || "—", cuando: "—", url: l.feria.url });
-  if (l?.consigna) filas.push({ que: "Consigna", donde: l.consigna.lugar ?? "—", cuando: l.consigna.cierre ? `cierra ${l.consigna.cierre}` : "sin hora publicada", url: l.consigna.url });
-  if (l?.cajones) filas.push({ que: "Cajones", donde: "—", cuando: l.cajones.cierre ? `cierran ${l.cajones.cierre}` : "sin hora publicada", url: l.cajones.url });
+  if (l?.consigna) {
+    const servicio = l.consigna.abre && l.consigna.hasta ? `abre ${l.consigna.abre}–${l.consigna.hasta}` : l.consigna.abre ? `abre ${l.consigna.abre}` : null;
+    const cuando = [servicio, l.consigna.cierre ? `cierra ${l.consigna.cierre}` : null].filter(Boolean).join(" · ") || "sin hora publicada";
+    filas.push({ que: "Consigna", donde: l.consigna.lugar ?? "—", cuando, url: l.consigna.url });
+  }
+  if (l?.cajones) {
+    const cuando = [l.cajones.abre ? `abren ${l.cajones.abre}` : null, l.cajones.cierre ? `cierran ${l.cajones.cierre}` : null].filter(Boolean).join(" · ") || "sin hora publicada";
+    filas.push({ que: "Cajones", donde: l.cajones.lugar ?? "—", cuando, url: l.cajones.url });
+  }
   if (l?.transporte?.nota) filas.push({ que: "Transporte", donde: l.transporte.nota, cuando: "—", url: l.transporte.url });
 
   return (
@@ -210,6 +220,8 @@ export function BloqueLogistica({
           </tbody>
         </table>
       ) : null}
+      {/* Oleadas, puntos de encuentro y lo de llegar, bolsas y tras la meta, cada hecho con su fuente (MAPA-RECORRIDO.md §8). */}
+      <LogisticaDelInforme logistica={l} />
       {llegar.length > 0 ? <TablaDeLugares lugares={llegar} titulo="Cómo llegar a la salida" conTipo referencia={entorno?.referencia} /> : null}
       {l ? (
         <p className={s.fuente}>
@@ -615,7 +627,10 @@ function TablaDeTomas({ t, tramo, cabecera, triatlon, conCafeina }: { t: TomasDe
           <tr key={`${f.tramo}-${i}`} className={f.donde === "puesto" ? s.destacada : undefined}>
             <td className={s.num}>{f.km}</td>
             <td className={s.num}>{f.hora}</td>
-            <td>{f.que}</td>
+            <td>
+              {f.dibujo ? <DibujoDelProducto tipo={f.dibujo.tipo} color={f.dibujo.color} tamano={14} className={s.dibujo} /> : null}
+              {f.que}
+            </td>
             <td className={s.num}>{f.hidratos}</td>
             {conCafeina ? <td className={s.num}>{f.cafeina ?? "—"}</td> : null}
           </tr>
