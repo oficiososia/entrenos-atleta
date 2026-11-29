@@ -3,9 +3,9 @@ import { describe, expect, it, vi } from "vitest";
 import { claudeDeMentira, herramientaDeMentira, textoDeMentira } from "@/lib/ai/claude-de-mentira";
 
 import { datosDeMuestra } from "./chat-de-muestra";
-import { estadoHttpDelTurno, RESPUESTA_AUTOMATICA, RESPUESTA_DE_SALUD, SIN_IA_NO_LO_SE } from "./chat-modelo";
+import { estadoHttpDelTurno, PREGUNTA_DE_SALUD_GUARDADA, RESPUESTA_AUTOMATICA, RESPUESTA_DE_SALUD, SIN_IA_NO_LO_SE } from "./chat-modelo";
 import { cargarDatosDelChat, leerConversacion } from "./chat-queries";
-import { atenderPregunta } from "./chat-turno";
+import { atenderPregunta, chatConIa } from "./chat-turno";
 import { fotoDeLaCarrera } from "./modelo";
 
 /**
@@ -20,6 +20,8 @@ const INFORME = "11111111-1111-1111-1111-111111111111";
 interface Opciones {
   informe?: Record<string, unknown> | null;
   preguntar?: { data: unknown; error: { code: string; message: string } | null };
+  /** La fecha de nacimiento de la ficha (por defecto, un adulto); `null` = no consta. */
+  nacimiento?: string | null;
 }
 
 function baseFalsa(o: Opciones = {}) {
@@ -40,6 +42,7 @@ function baseFalsa(o: Opciones = {}) {
       : o.informe;
   const filas: Record<string, (columnas: string) => { data: unknown; error: unknown }> = {
     informes_carrera: () => ({ data: informe, error: null }),
+    athletes: () => ({ data: { birthdate: o.nacimiento === undefined ? "1990-05-01" : o.nacimiento }, error: null }),
     chat_carrera_mensajes: () => ({
       data: [
         { id: "m2", rol: "asistente", texto: "Cierra a las 07:45.", citas: [], herramientas: [], created_at: "2027-01-10T10:00:01Z" },
@@ -160,8 +163,66 @@ describe("atenderPregunta", () => {
     expect(r).toEqual({ ok: true, respuesta: { texto: RESPUESTA_DE_SALUD, citas: [], tablas: [], restantes: 7 } });
     expect(peticiones).toHaveLength(0);
     expect(rpcs.map((x) => x.fn)).toEqual(["chat_carrera_preguntar", "chat_carrera_responder"]);
+    // La puerta va ANTES de guardar: de la pregunta solo queda la marca, nunca su texto (VALIDACION-DATOS §5).
+    expect(rpcs[0]!.args).toEqual({ p_informe_id: INFORME, p_texto: PREGUNTA_DE_SALUD_GUARDADA });
+    expect(JSON.stringify(rpcs)).not.toMatch(/ibuprofeno/i);
     expect(rpcs[1]!.args).toMatchObject({ p_texto: RESPUESTA_DE_SALUD, p_rechazo: "salud", p_modelo: null, p_coste_usd: null });
     expect(inserts).toEqual([]);
+  });
+
+  it("una pregunta que no es de salud se guarda tal cual", async () => {
+    const { cliente, rpcs } = baseFalsa();
+    await atenderPregunta({ cliente, userId: "u1", informeId: INFORME, texto: "¿A qué hora cierra la consigna?", claude: claudeQueContesta().cliente, secreto: "s".repeat(24) });
+    expect(rpcs[0]!.args).toEqual({ p_informe_id: INFORME, p_texto: "¿A qué hora cierra la consigna?" });
+  });
+});
+
+describe("atenderPregunta: la IA solo con adultos (VALIDACION-DATOS §6)", () => {
+  const conAdulto = (nacimiento: string | null, adulto?: boolean) =>
+    baseFalsa({
+      nacimiento,
+      informe: {
+        id: INFORME,
+        athlete_id: "a1",
+        catalogo_id: D.carrera.id,
+        estado: "listo",
+        version: 1,
+        entradas: { respuestas: {}, carrera: fotoDeLaCarrera(D.carrera), entorno: { fecha: null, referencia: "salida", lugares: D.entorno }, ...(adulto === undefined ? {} : { atleta: { adulto } }) },
+        cifras: D.cifras,
+      },
+    });
+
+  it("un menor (por su fecha) no habla con Claude: contestan las reglas, sin gasto", async () => {
+    const { cliente: claude, peticiones } = claudeQueContesta();
+    const hace = (anios: number) => `${new Date().getUTCFullYear() - anios}-01-01`;
+    const { cliente, rpcs, inserts } = conAdulto(hace(16), true);
+    const r = await atenderPregunta({ cliente, userId: "u1", informeId: INFORME, texto: "¿A qué hora cierra la consigna?", claude, secreto: "s".repeat(24) });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.respuesta.texto.startsWith("Respuesta automática, sin IA")).toBe(true);
+    expect(peticiones).toHaveLength(0);
+    expect(rpcs[1]!.args).toMatchObject({ p_rechazo: "sin_ia", p_modelo: null });
+    expect(inserts).toEqual([]);
+  });
+
+  it("sin fecha, manda el `adulto` del informe; sin saberlo, NO (falla cerrado)", async () => {
+    const a = claudeQueContesta();
+    await atenderPregunta({ cliente: conAdulto(null, true).cliente, userId: "u1", informeId: INFORME, texto: "¿Consigna?", claude: a.cliente, secreto: "s".repeat(24) });
+    expect(a.peticiones.length).toBeGreaterThan(0);
+    const b = claudeQueContesta();
+    await atenderPregunta({ cliente: conAdulto(null).cliente, userId: "u1", informeId: INFORME, texto: "¿Consigna?", claude: b.cliente, secreto: "s".repeat(24) });
+    expect(b.peticiones).toHaveLength(0);
+    const c = claudeQueContesta();
+    await atenderPregunta({ cliente: conAdulto("1990-05-01", false).cliente, userId: "u1", informeId: INFORME, texto: "¿Consigna?", claude: c.cliente, secreto: "s".repeat(24) });
+    expect(c.peticiones).toHaveLength(0);
+  });
+
+  it("chatConIa: adulto, cliente y secreto, los tres", () => {
+    const claude = claudeQueContesta().cliente;
+    expect(chatConIa({ adulto: true, claude, secreto: "s" })).toBe(true);
+    expect(chatConIa({ adulto: false, claude, secreto: "s" })).toBe(false);
+    expect(chatConIa({ adulto: true, claude: null, secreto: "s" })).toBe(false);
+    expect(chatConIa({ adulto: true, claude, secreto: null })).toBe(false);
   });
 });
 

@@ -16,6 +16,14 @@
  * con «Reintentar». Una respuesta que lo manda a su entrenador (la de
  * reglas que no lo encuentra, o «eso no lo tengo») lleva el botón a su chat.
  *
+ * ENCIMA DEL CAMPO, ANTES DE LA PRIMERA PREGUNTA (VALIDACION-DATOS §5, §7, §9 y §11 cambio 7; RIA
+ * art. 50.1 y 50.5): quién contesta (la IA o las reglas, según `conIa`), que
+ * no escriba nada de su salud y que su entrenador puede leer la conversación.
+ * Cada respuesta de la IA lleva «Redactada por IA» y, legible por máquina
+ * (RIA art. 50.2), `data-ai-generated="true"`; en la base, la columna
+ * `generado_por_ia`. Una pregunta de salud se queda como «[pregunta de
+ * salud]» también en la pantalla: es lo único que se ha guardado.
+ *
  * No sale al imprimir: el informe es el papel, el chat no.
  */
 
@@ -27,9 +35,14 @@ import { Button } from "@/components/ui/button";
 import { buttonClassName } from "@/components/ui/button-clases";
 import { Sheet, SheetTitulo } from "@/components/ui/sheet";
 import {
+  AVISO_DEL_CHAT_CON_IA,
+  AVISO_DEL_CHAT_SIN_IA,
+  AVISO_LO_LEE_EL_ENTRENADOR,
   LARGO_MAXIMO_DE_PREGUNTA,
   mandaAlEntrenador,
+  PREGUNTA_DE_SALUD_GUARDADA,
   redactadaPorIa,
+  RESPUESTA_DE_SALUD,
   RUTA_DEL_CHAT_CON_EL_ENTRENADOR,
   TOPE_DE_PREGUNTAS,
   type Cita,
@@ -94,10 +107,13 @@ export function ChatDeLaCarrera({
   informeId,
   sugeridas,
   conversacion = [],
+  conIa = false,
   enviar,
 }: {
   informeId: string;
   sugeridas: readonly string[];
+  /** ¿Contesta la IA (adulto, con clave y secreto)? Si no, las reglas. Solo cambia el aviso de arriba: quien decide es el servidor. */
+  conIa?: boolean;
   /** Lo ya hablado de este informe (`leerConversacion`), del más antiguo al más nuevo. */
   conversacion?: readonly MensajeDelChat[];
   enviar?: Enviar;
@@ -139,7 +155,12 @@ export function ChatDeLaCarrera({
     const r = await mandar(t);
     setEsperando(false);
     if (r.ok) {
-      setTurnos((xs) => [...xs, { id: `r${Date.now()}`, rol: "asistente", ...r.respuesta }]);
+      // De una pregunta de salud solo se guardó la marca: el hilo enseña lo mismo que verá al volver (y su entrenador).
+      const deSalud = r.respuesta.texto === RESPUESTA_DE_SALUD;
+      setTurnos((xs) => [
+        ...xs.map((x, i) => (deSalud && i === xs.length - 1 ? { ...x, texto: PREGUNTA_DE_SALUD_GUARDADA } : x)),
+        { id: `r${Date.now()}`, rol: "asistente", ...r.respuesta },
+      ]);
       setRestantes(r.respuesta.restantes);
       if (r.respuesta.restantes <= 0) {
         setTope(true);
@@ -216,6 +237,8 @@ export function ChatDeLaCarrera({
               </ul>
             ) : null}
             <div className={s.pie}>
+              {/* Encima del campo, siempre a la vista (también con el hilo largo): quién contesta, nada de salud y que lo lee su entrenador. */}
+              <AvisosDelChat conIa={conIa} />
               {aviso ? (
                 <p className={s.aviso} role="status">
                   {aviso}
@@ -253,11 +276,24 @@ export function ChatDeLaCarrera({
   );
 }
 
-function Respuesta({ turno }: { turno: Turno }) {
+/** Los avisos fijos de arriba de la hoja, antes de la primera pregunta: quién contesta, nada de salud y que lo lee su entrenador. */
+export function AvisosDelChat({ conIa }: { conIa: boolean }) {
   return (
-    <div className={s.respuesta}>
+    <div className={s.avisos} role="note">
+      <p>{conIa ? AVISO_DEL_CHAT_CON_IA : AVISO_DEL_CHAT_SIN_IA}</p>
+      <p>{AVISO_LO_LEE_EL_ENTRENADOR}</p>
+    </div>
+  );
+}
+
+/** Una respuesta del asistente: la de la IA, marcada para la persona y para las máquinas. */
+export function Respuesta({ turno }: { turno: Pick<Turno, "texto" | "citas" | "tablas"> }) {
+  // RIA art. 50.2: lo que redactó la IA, marcado también para las máquinas (atributo de datos en el bloque).
+  const ia = redactadaPorIa(turno.texto);
+  return (
+    <div className={s.respuesta} {...(ia ? { "data-ai-generated": "true", "data-ai-model": "Anthropic Claude" } : {})}>
       <p className={s.burbuja}>{turno.texto}</p>
-      {redactadaPorIa(turno.texto) ? <p className={s.ia}>Redactada por IA</p> : null}
+      {ia ? <p className={s.ia}>Redactada por IA</p> : null}
       {mandaAlEntrenador(turno.texto) ? (
         <Link href={RUTA_DEL_CHAT_CON_EL_ENTRENADOR} className={cn(buttonClassName({ variant: "oro", size: "sm" }), s.alEntrenador)}>
           <MessagesSquare size={16} aria-hidden />

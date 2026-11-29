@@ -150,7 +150,7 @@ export const SECCIONES_DE_MIS_DATOS: readonly SeccionDeMisDatos[] = [
   {
     clave: "informes_de_carrera",
     tabla: "informes_carrera",
-    que: "Tus informes de «Preparar carrera»: lo que contestaste, las cifras (hidratos por hora, bandas de hidratación y sodio), el tiempo que se usó y el texto de cada versión.",
+    que: "Tus informes de «Preparar carrera»: lo que contestaste, las cifras (hidratos por hora, bandas de hidratación y sodio), el tiempo que se usó y el texto de cada versión. Cada sección dice quién la redactó en «origen»: «ia» es texto generado por una IA (Anthropic Claude; el modelo, en «modelo»), «reglas» y «entrenador», no.",
     filtro: "athlete_ids",
     orden: "id",
     pagina: 100,

@@ -243,6 +243,21 @@
 }
 
 /* «Redactada por IA» bajo cada respuesta de Claude (RIA art. 50.1). */
+/* Los avisos fijos encima del campo (quién contesta, nada de salud, lo lee su entrenador): a la vista antes de la primera pregunta. */
+.avisos {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0 0 8px;
+  font-size: var(--fs-1);
+  line-height: 1.4;
+  color: var(--color-fg-muted);
+}
+
+.avisos p {
+  margin: 0;
+}
+
 .ia {
   margin: 0;
   padding: 0 2px;

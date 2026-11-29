@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { logoutAction } from "../(auth)/actions";
@@ -9,6 +10,7 @@ import { todayIso } from "@/lib/athlete/agenda";
 import { conTutor, leerMisConsentimientos } from "@/lib/consentimientos/mis-consentimientos";
 import {
   CONTACTO_CONSENTIMIENTOS,
+  NOVEDAD_DE_LA_VERSION,
   TIPOS_DE_CONSENTIMIENTO,
   obligatoriosQueFaltan,
   textoDe,
@@ -43,6 +45,8 @@ export default async function ConsentimientosPage() {
     string
   >;
   const cambio = faltan.some((t) => lectura.estado[t] !== null);
+  // El aviso de una versión NUEVA (la de la política de 29-nov): qué ha cambiado, con su enlace.
+  const novedades = faltan.filter((t) => lectura.estado[t] !== null && NOVEDAD_DE_LA_VERSION[t]);
 
   return (
     <MarcoDeEntrada>
@@ -52,6 +56,14 @@ export default async function ConsentimientosPage() {
           : "Necesitamos tu permiso para que tu entrenador te entrene con Nexo."}
       </TituloDeEntrada>
       <TarjetaDeEntrada>
+        {novedades.map((t) => (
+          <p key={t} className="text-[length:var(--fs-4)]">
+            {NOVEDAD_DE_LA_VERSION[t]}{" "}
+            <Link href="/privacidad#preparar-carrera" className="font-semibold underline underline-offset-2">
+              Leer la política
+            </Link>
+          </p>
+        ))}
         <FormularioAlEntrar faltan={faltan} textos={textos} preguntaIa={lectura.estado.ia_salud === null} />
         <p className="text-[length:var(--fs-3)] text-[color:var(--color-fg-subtle)]">
           ¿Dudas o no estás de acuerdo? Escribe a {CONTACTO_CONSENTIMIENTOS} o habla con tu entrenador.

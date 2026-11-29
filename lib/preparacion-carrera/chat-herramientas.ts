@@ -697,14 +697,11 @@ export const DESCRIPCIONES: Record<NombreDeHerramienta, string> = {
   logistica: "La logística oficial: dónde están la salida y la meta, la recogida del dorsal, la feria, la consigna, el cierre de cajones y el transporte.",
 };
 
-const esDeLasTomas = (nombre: NombreDeHerramienta, entrada: unknown) => nombre === "cifra_del_informe" && (entrada as { clave?: unknown } | null)?.clave === "tomas";
-
 /** Ejecuta una herramienta por su nombre con una entrada ya validada por su esquema. */
 export function ejecutar(d: DatosDelChat, nombre: NombreDeHerramienta, entrada: unknown): ResultadoDeHerramienta {
-  // Lo que el entrenador ocultó en el informe aprobado, el chat no lo cuenta (MOTOR-UNICO §2.5).
-  // Las tomas son de «Hidratos, bebida y sodio»: `seccionDeLaConsulta` (motor/pintar-chat.ts, espejo
-  // del motor) aún no conoce la clave `tomas` y la daría por de los días previos.
-  if (esDeLasTomas(nombre, entrada) ? (d.ocultas ?? []).includes("nutricion") : consultaOculta(d, nombre, entrada)) return SIN_DATO;
+  // Lo que el entrenador ocultó en el informe aprobado, el chat no lo cuenta (MOTOR-UNICO §2.5;
+  // las tomas van con «Hidratos, bebida y sodio»: `seccionDeLaConsulta`, motor/pintar-chat.ts).
+  if (consultaOculta(d, nombre, entrada)) return SIN_DATO;
   switch (nombre) {
     case "dato_de_la_prueba":
       return datoDeLaPrueba(d, (entrada as { campo: CampoDeLaPrueba }).campo);

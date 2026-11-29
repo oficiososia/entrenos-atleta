@@ -9,10 +9,14 @@ import s from "@/components/preparacion-carrera/preparar-carrera.module.css";
 import { buttonClassName } from "@/components/ui/button-clases";
 import { requireAthlete } from "@/lib/auth";
 import { preguntasSugeridas } from "@/lib/preparacion-carrera/chat-contexto";
+import { clienteDelChat } from "@/lib/preparacion-carrera/chat-ia";
 import { cargarDatosDelChat, leerConversacion } from "@/lib/preparacion-carrera/chat-queries";
+import { chatConIa } from "@/lib/preparacion-carrera/chat-turno";
 import { leerEntradaDelCatalogo } from "@/lib/preparacion-carrera/catalogo-queries";
 import { estadoParaElAtleta, leerMiInforme } from "@/lib/preparacion-carrera/del-atleta";
 import { fmtFecha } from "@/lib/preparacion-carrera/informe";
+import { secretoDePrepararCarrera } from "@/lib/preparacion-carrera/solicitud-publica";
+import { leerMapasDeLaFila } from "@/lib/preparacion-carrera/mapa/mapa-base-queries";
 import { createClient } from "@/lib/supabase/server";
 
 /**
@@ -78,15 +82,19 @@ export default async function InformeDeCarreraPage({ params }: { params: Promise
     );
   }
 
-  const [chat, conversacion] = await Promise.all([cargarDatosDelChat(cliente, id), leerConversacion(cliente, id)]);
+  // Los mapas del recorrido (la línea y la base del catálogo de su carrera: entrenos-online, MAPA-RECORRIDO.md).
+  const [chat, conversacion, mapas] = await Promise.all([cargarDatosDelChat(cliente, id), leerConversacion(cliente, id), leerMapasDeLaFila(cliente, r.datos)]);
+  // El aviso de arriba de la hoja dice quién contesta ANTES de la primera pregunta: la IA (adulto, con clave y secreto) o las reglas.
+  const conIa = chat.ok && chatConIa({ adulto: chat.adulto, claude: clienteDelChat(), secreto: secretoDePrepararCarrera() });
   const preguntar =
-    chat.ok && conversacion ? <ChatDeLaCarrera informeId={id} sugeridas={preguntasSugeridas(chat.datos)} conversacion={conversacion} /> : null;
+    chat.ok && conversacion ? <ChatDeLaCarrera informeId={id} sugeridas={preguntasSugeridas(chat.datos)} conversacion={conversacion} conIa={conIa} /> : null;
 
   return (
     <main className={s.fondoDelInforme}>
       <InformeImpreso
         informe={r.datos}
         conDondeEntrenar
+        mapas={mapas}
         acciones={
           <>
             {volver}

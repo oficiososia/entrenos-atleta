@@ -3,7 +3,10 @@ import "server-only";
 import { esChatSinActivar as esSinActivar } from "@/lib/grupo-chat/contrato";
 
 import type { TurnoRespondido, UsoDelChat } from "./chat-ia";
+import { todayIso } from "@/lib/athlete/agenda";
+
 import {
+  adultoParaElChat,
   COLUMNAS_MENSAJE,
   mensajeDeFila,
   resultadoDePreguntar,
@@ -23,7 +26,9 @@ import { datosDelChat } from "./motor/pintar-chat";
  * las migraciones 20261127100000, 20261128100000 y 20261128120000 de
  * entrenos-online):
  *   · `cargarDatosDelChat` — la FILA ENTREGADA del informe (solo uno suyo y
- *     `listo`) pintada por `motor/pintar-chat.ts` (`datosDelChat`, MOTOR-UNICO
+ *     `listo`) y si es adulto para la IA (`adultoParaElChat`, con la fecha de
+ *     nacimiento de su ficha y el `adulto` del informe). La fila,
+ *     pintada por `motor/pintar-chat.ts` (`datosDelChat`, MOTOR-UNICO
  *     §2.5 y §6): la carrera de la foto congelada, el entorno guardado al
  *     generar y las cifras de la fila, sin lo que el entrenador ocultó (sus
  *     consultas contestan «eso no lo tengo»). Nada de la ficha viva del
@@ -42,7 +47,8 @@ import { datosDelChat } from "./motor/pintar-chat";
 
 export type CargaDelChat =
   // `secciones`: las del informe entregado, para la respuesta sin IA (`chat-sin-ia.ts`, que copia su texto).
-  | { ok: true; datos: DatosDelChat; secciones: SeccionDelInforme[] }
+  // `adulto`: ¿puede hablar con la IA? (`adultoParaElChat`: solo si consta que tiene 18 o más).
+  | { ok: true; datos: DatosDelChat; secciones: SeccionDelInforme[]; adulto: boolean }
   | { ok: false; motivo: "no_es_tuyo" | "informe_no_listo" | "sin_ficha" | "sin_activar" | "error" };
 
 export async function cargarDatosDelChat(cliente: ClienteDeMisInformes, informeId: string): Promise<CargaDelChat> {
@@ -52,7 +58,26 @@ export async function cargarDatosDelChat(cliente: ClienteDeMisInformes, informeI
   if (informe.datos.estado !== "listo") return { ok: false, motivo: "informe_no_listo" };
   // Una fila sin la foto de la carrera (anterior al 28-nov) no tiene de qué hablar.
   const datos = datosDelChat(informe.datos);
-  return datos ? { ok: true, datos, secciones: [...(informe.datos.secciones ?? [])] } : { ok: false, motivo: "sin_ficha" };
+  if (!datos) return { ok: false, motivo: "sin_ficha" };
+  const adulto = adultoParaElChat({
+    adultoDelInforme: informe.datos.entradas?.atleta?.adulto,
+    nacimiento: await nacimientoDeLaFicha(cliente, informe.datos.athlete_id),
+    hoy: todayIso(),
+  });
+  return { ok: true, datos, secciones: [...(informe.datos.secciones ?? [])], adulto };
+}
+
+/** La fecha de nacimiento de la ficha del informe (la suya: RLS). `null` si no consta o no se pudo leer: entonces manda el informe. */
+async function nacimientoDeLaFicha(cliente: ClienteDeMisInformes, athleteId: string | null): Promise<string | null> {
+  if (!athleteId) return null;
+  try {
+    const { data, error } = await cliente.from("athletes").select("birthdate").eq("id", athleteId).maybeSingle();
+    if (error) return null;
+    const b = (data as { birthdate?: unknown } | null)?.birthdate;
+    return typeof b === "string" ? b : null;
+  } catch {
+    return null;
+  }
 }
 
 export async function preguntarAlChat(

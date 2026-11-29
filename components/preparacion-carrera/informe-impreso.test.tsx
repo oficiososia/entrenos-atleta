@@ -5,7 +5,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { datosDeMuestra } from "@/lib/preparacion-carrera/chat-de-muestra";
-import { TEXTO_DEL_DIA_D } from "@/lib/preparacion-carrera/dia-d";
+import { TEXTO_DEL_DIA_D, textoDeAvisoDeCafeina } from "@/lib/preparacion-carrera/dia-d";
+import { COLORES_DE_POSITRON, encuadre } from "@/lib/preparacion-carrera/mapa/base";
+import { planoParaPintar } from "@/lib/preparacion-carrera/mapa/plano";
 import type { InformeDeCarrera, SeccionDelInforme } from "@/lib/preparacion-carrera/modelo";
 import { tituloDe } from "@/lib/preparacion-carrera/motor/secciones";
 import { avisosDeLaCafeina, avisosDeNoLlega, cabeceraDeLasTomas, filasDeLasTomas, TEXTOS_DE_LAS_TOMAS } from "@/lib/preparacion-carrera/pintar-tomas";
@@ -141,6 +143,13 @@ describe("InformeImpreso · Tus tomas", () => {
     expect(conPlan({ ...PLAN, cafeina: { ...PLAN.cafeina, aplica: false } })).not.toContain(desayuno[0]);
   });
 
+  it("los avisos de la cafeína salen UNA vez, junto a la de antes de la salida (no también en el día D): las frases y las claves son de dia-d.ts", () => {
+    const desayuno = textoDeAvisoDeCafeina("cuenta_el_desayuno", PLAN.cafeina.mg_max_toma);
+    expect(avisosDeLaCafeina({ aplica: true, tope_mg: PLAN.cafeina.mg_max_toma, calor: false, hora_salida: "08:30" })).toEqual([desayuno]);
+    expect(html.split(desayuno).length - 1).toBe(1);
+    expect(html.indexOf("Cafeína (opcional):")).toBeLessThan(html.indexOf(desayuno));
+  });
+
   it("no llega a su banda: el aviso con las dos cifras y nada añadido", () => {
     const tramos = PLAN.tomas.tramos.map((x) => ({ ...x, conseguido_g_h: 20 }));
     const tomas = { ...PLAN.tomas, tramos, avisos: ["no_llega" as const] };
@@ -155,5 +164,34 @@ describe("InformeImpreso · Tus tomas", () => {
     expect(pintar()).not.toContain(TEXTOS_DE_LAS_TOMAS.titulo);
     // La fila de antes del 29-nov no trae `antes_mg_max`: el tope, como siempre.
     expect(pintar()).toContain(`Cafeína (opcional):</strong> hasta ${(informe.cifras!.plan as PlanDelInforme).cafeina.mg_max_toma} mg unos`);
+  });
+});
+
+describe("InformeImpreso · el mapa del recorrido (entrenos-online, MAPA-RECORRIDO.md)", () => {
+  const plano = planoParaPintar({
+    clave: "salida_meta",
+    base: { ...encuadre([[37.39, -5.99]], { ladoMinimoM: 1600 })!, zoom: 14, capas: { agua: "", verde: "", rios: "", tren: "", vias: { principal: "", secundaria: "", local: "" } }, nombres: [], colores: COLORES_DE_POSITRON },
+    trazado: null,
+    distancia_km: null,
+    vueltas: 1,
+    triatlon: false,
+    salida: { lat: 37.39, lon: -5.99, lugar: "Estadio" },
+    meta: null,
+    puestos: [],
+    lugares: [],
+    trazado_de_osm: false,
+  });
+
+  it("con mapas, «El recorrido» con el mapa y el crédito impreso; sin ellos, no hay sección", () => {
+    const h = renderToStaticMarkup(<InformeImpreso informe={{ ...informe, secciones }} mapas={[plano]} />);
+    expect(h).toContain('id="sec-recorrido"');
+    expect(h).toContain('aria-label="Mapa de la salida y la meta"');
+    expect(h).toContain("openstreetmap.org/copyright");
+    expect(pintar()).not.toContain('id="sec-recorrido"');
+  });
+
+  it("oculto por el entrenador, no sale", () => {
+    const ocultas: SeccionDelInforme[] = [...secciones, { clave: "recorrido", titulo: "El recorrido", texto: "Llano.", fuentes: [], origen: "reglas", visible: false }];
+    expect(renderToStaticMarkup(<InformeImpreso informe={{ ...informe, secciones: ocultas }} mapas={[plano]} />)).not.toContain("Mapa de la salida");
   });
 });

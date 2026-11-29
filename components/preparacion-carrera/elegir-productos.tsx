@@ -13,6 +13,7 @@ import {
   LIMITES_DEL_PRODUCTO,
   MAX_NOMBRE_LIBRE,
   MAX_PRODUCTOS_ELEGIDOS,
+  nombreConDatoDeSalud,
   nombreLibreValido,
   NOMBRE_LIBRE,
   TIPOS_DE_PRODUCTO,
@@ -59,7 +60,7 @@ function nombreParaLibre(p: ProductoDeNutricion): string {
     .trim()
     .slice(0, MAX_NOMBRE_LIBRE)
     .trim();
-  return nombreLibreValido(limpio) ? limpio : "";
+  return nombreLibreValido(limpio) && !nombreConDatoDeSalud(limpio) ? limpio : "";
 }
 
 /** «30» o «30,5» → 30.5; vacío → null; lo demás → NaN. */
@@ -89,6 +90,8 @@ export function libreDelBorrador(b: Borrador): { libre: ProductoLibre | null; er
   const errores: ErroresDelBorrador = {};
   const nombre = b.nombre.trim() === "" ? null : b.nombre.trim();
   if (nombre !== null && !nombreLibreValido(nombre)) errores.nombre = `Hasta ${MAX_NOMBRE_LIBRE} letras o cifras, sin correo, enlace ni teléfono.`;
+  // Art. 9 RGPD (VALIDACION-DATOS §5): nada de salud ni de dieta en el nombre (la base tampoco lo guarda).
+  else if (nombre !== null && nombreConDatoDeSalud(nombre)) errores.nombre = "Sin datos de salud ni de dieta (gluten, lactosa, vegano…).";
   const h = leerCifra(b.hidratos);
   const [hMin, hMax] = LIMITES_DEL_PRODUCTO.hidratos_g;
   if (h === null || Number.isNaN(h) || h < hMin || h > hMax || Math.round(h * 10) / 10 !== h) errores.hidratos = `Hidratos de ${hMin} a ${hMax} g, con un decimal como mucho.`;

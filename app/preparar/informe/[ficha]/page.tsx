@@ -8,6 +8,7 @@ import { InformeImpreso } from "@/components/preparacion-carrera/informe-impreso
 import s from "@/components/preparacion-carrera/preparar-carrera.module.css";
 import { buttonClassName } from "@/components/ui/button-clases";
 import { exigirPaginaPublica, verLoQueTenemos } from "@/lib/preparacion-carrera/pagina-publica";
+import { leerMapasDeLaFila } from "@/lib/preparacion-carrera/mapa/mapa-base-queries";
 import { createClient } from "@/lib/supabase/server";
 
 /**
@@ -22,7 +23,8 @@ export const metadata: Metadata = { title: "Tu informe de carrera", robots: { in
 export default async function InformePublicoPage({ params }: { params: Promise<{ ficha: string }> }) {
   const c = await exigirPaginaPublica();
   const { ficha } = await params;
-  const t = await verLoQueTenemos(await createClient(), c.secreto, ficha);
+  const cliente = await createClient();
+  const t = await verLoQueTenemos(cliente, c.secreto, ficha);
   if (!t) notFound();
   const tusDatos = (
     <Link href={`/preparar/mis-datos/${ficha}`} className={buttonClassName({ variant: "outline", size: "sm" })}>
@@ -46,10 +48,13 @@ export default async function InformePublicoPage({ params }: { params: Promise<{
       </MarcoDeEntrada>
     );
   }
+  // Los mapas del recorrido (la línea y la base del catálogo de su carrera: entrenos-online, MAPA-RECORRIDO.md).
+  const mapas = await leerMapasDeLaFila(cliente, t.informe);
   return (
     <main className={s.fondoDelInforme}>
       <InformeImpreso
         informe={t.informe}
+        mapas={mapas}
         acciones={
           <>
             {tusDatos}

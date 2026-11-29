@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { MarcoLegal } from "@/components/legal/marco-legal";
-import { Seccion } from "@/components/legal/seccion";
+import { idDeSeccion, Seccion } from "@/components/legal/seccion";
 import {
   NOMBRE_CONSENTIMIENTO,
   OBLIGATORIOS,
@@ -64,6 +64,18 @@ import {
  * Los marcadores visibles «[POR COMPLETAR: …]» los rellena el dueño (lista en
  * `entrenos-online/docs/legal/PENDIENTE-DUENO.md`).
  *
+ * REVISIÓN DEL 29-NOV-2026 (validación legal SIN abogado, decisión del dueño:
+ * `entrenos-online/docs/legal/preparar-carrera/VALIDACION-DATOS.md` §4, §5, §6,
+ * §7, §9 y §10; decisiones P-2 y P-4): el apartado propio «Preparar la carrera»
+ * (§14, ancla `#preparar-carrera`), con su IA (Anthropic Ireland, Limited y
+ * Anthropic, PBC, cláusulas tipo), el chat (solo con 18 o más; la puerta de
+ * salud; el entrenador lo lee desde que se acepta esta versión), los plazos y
+ * los derechos; §6 con la entidad irlandesa y la garantía; §9 manda al §14; §12
+ * nombra Vercel BotID del formulario público. Con esta versión sube la de
+ * `terminos` (`lib/consentimientos/textos.ts`): Nexo la vuelve a pedir al entrar,
+ * y ese es el aviso en la app. Lo marcado «{pública}» en la validación espera a
+ * que se encienda la página pública (P-3) y NO está aquí.
+ *
  * Si cambia una cookie o una clave de `localStorage`/`sessionStorage` en
  * CUALQUIERA de las dos apps, cambia §12. Strava salió del producto el
  * 24-oct-2026: aquí no se nombra como fuente.
@@ -76,10 +88,10 @@ export const metadata: Metadata = {
 };
 
 /** Fecha de la última revisión del texto. */
-const ACTUALIZADA = "10 de noviembre de 2026";
+const ACTUALIZADA = "29 de noviembre de 2026";
 
 /** Versión del texto: cambiar una coma es una versión nueva. */
-const VERSION_PRIVACIDAD = "privacidad-2026-11-10.1";
+const VERSION_PRIVACIDAD = "privacidad-2026-11-29.1";
 
 /** Los apartados, en orden: el índice de `<MarcoLegal>` y los `<Seccion>` salen de aquí. */
 const APARTADOS = [
@@ -96,6 +108,7 @@ const APARTADOS = [
   "Desconectar una plataforma",
   "Cookies y almacenamiento en tu dispositivo",
   "Seguridad",
+  "Preparar la carrera",
   "Cambios en esta política",
 ] as const;
 
@@ -345,13 +358,14 @@ export default function PrivacidadPage() {
           pasa la frase (hasta 300 caracteres), sin tu nombre ni tu ubicación, para
           traducirla a una búsqueda.
         </p>
-        {/* Ancla de los enlaces «Privacidad › Preparar la carrera» (formularios, informe y correo). El apartado propio (TEXTOS §6.1) lo aprueba el abogado (AB-11). */}
-        <p id="preparar-carrera">
-          En <strong>Preparar carrera</strong>, el texto de tu informe y las respuestas
-          del chat de tu carrera los redacta <strong>Claude</strong>, el modelo de
-          lenguaje de <strong>Anthropic</strong> (en EE. UU.), a través de su API: recibe
-          los datos de la carrera, las cifras ya calculadas de tu informe y, en el chat,
-          lo que le preguntas; nunca tu nombre, tu correo ni tu peso.
+        <p>
+          En <strong>Preparar la carrera</strong>, el texto de tu informe y las
+          respuestas del chat de tu carrera los redacta <strong>Claude</strong>, de
+          Anthropic: qué recibe y qué no, en el{" "}
+          <a href="#preparar-carrera" className={enlace}>
+            punto 14
+          </a>
+          .
         </p>
         <p>
           Lo demás lo hace el modelo de lenguaje de <strong>OpenAI</strong> (en EE.
@@ -416,12 +430,15 @@ export default function PrivacidadPage() {
             entrenar. Recibe lo descrito en el punto 5.
           </li>
           <li>
-            <strong>Anthropic</strong> (EE. UU.) — el modelo Claude, que redacta el
-            texto de los informes de Preparar carrera y las respuestas de su chat
-            (punto 5), y el asistente Claude, que los
-            titulares usan para desarrollar y mantener la plataforma y que tu
-            entrenador puede conectar a ella. Puede ver los datos que haga falta para
-            esa tarea.
+            <strong>Anthropic Ireland, Limited</strong> (Irlanda), que se apoya en{" "}
+            <strong>Anthropic, PBC</strong> (EE. UU.) — el modelo Claude, que redacta
+            el texto de los informes de Preparar la carrera y las respuestas de su chat
+            (punto 14). El envío a EE. UU. va con las{" "}
+            <strong>cláusulas contractuales tipo</strong> de la Comisión Europea
+            (Decisión 2021/914, de encargado a encargado) que incorpora su acuerdo de
+            tratamiento de datos. También es el asistente Claude, que los titulares
+            usan para desarrollar y mantener la plataforma y que tu entrenador puede
+            conectar a ella; puede ver los datos que haga falta para esa tarea.
           </li>
           <li>
             <strong>Apple, Google o Mozilla</strong> (EE. UU.) — el servicio de avisos
@@ -642,6 +659,15 @@ export default function PrivacidadPage() {
             8.
           </li>
           <li>
+            <strong>Tus informes de Preparar la carrera y su chat</strong>: como se
+            cuenta en el{" "}
+            <a href="#preparar-carrera" className={enlace}>
+              punto 14
+            </a>{" "}
+            (el informe, hasta 30 días después de la carrera; cada mensaje del chat, 30
+            días).
+          </li>
+          <li>
             <strong>Si borras tu cuenta</strong> (o tu entrenador elimina tu ficha), se
             borra todo lo tuyo a la vez: tu ficha, tu acceso, tu foto, los adjuntos
             del chat, tus datos del alta, tus actividades con sus marcas, lo del
@@ -793,6 +819,14 @@ export default function PrivacidadPage() {
           </li>
         </ul>
         <p>
+          <strong>El formulario público de Preparar la carrera</strong> (la página
+          para pedir un informe sin cuenta) usa <strong>Vercel BotID</strong> para
+          distinguir a las personas de los programas automáticos: lee señales técnicas
+          de tu navegador al enviar el formulario, sin cookies de seguimiento ni
+          publicidad. Es seguridad del servicio que pides (artículo 22.2 de la LSSI) y
+          no se usa para nada más.
+        </p>
+        <p>
           La app también guarda en tu dispositivo sus propios ficheros (iconos y
           código) para abrir más rápido y funcionar sin conexión; ahí no van datos
           tuyos.
@@ -838,7 +872,86 @@ export default function PrivacidadPage() {
         </p>
       </Seccion>
 
-      <Seccion n={14} titulo={APARTADOS[13]}>
+      {/* Validado SIN abogado (VALIDACION-DATOS.md §10, decisión P-4 del dueño). Lo
+          que dice tiene que seguir siendo cierto en el código: la puerta de salud
+          antes de guardar y la IA solo con 18 (chat-turno.ts), el aviso y la marca de
+          la IA (chat-de-la-carrera.tsx), la RLS del entrenador (migración
+          20261129130000) y los plazos (lib/rgpd/plazos.ts de entrenos-online). El
+          ancla #preparar-carrera la enlazan el informe, los formularios y el correo. */}
+      <div id="preparar-carrera" className="scroll-mt-6">
+        <Seccion n={14} titulo={APARTADOS[13]}>
+          <p>
+            <strong>Qué es.</strong> Tu entrenador, <strong>{RESPONSABLE_NOMBRE}</strong>,
+            puede prepararte un informe para una carrera: cuánto comer y beber, el plan
+            de los días previos, los ritmos y lo que da la organización. Lo revisa y lo
+            aprueba él antes de que te llegue.
+          </p>
+          <p>
+            <strong>Qué datos usa.</strong> La carrera y tus respuestas en tramos:
+            objetivo, tiempo objetivo, una marca reciente, volumen y sesión larga, los
+            hidratos que ya tomas en entrenos, si quieres cafeína y si ya la has
+            probado, y los geles o barritas que eliges. También si eres mayor de edad
+            (no tu fecha). <strong>No</strong> usa tu peso, tus lesiones ni otros datos
+            de salud. <strong>Por qué:</strong> es parte de tu entrenamiento o se lo
+            pides tú (artículo 6.1.b del RGPD).
+          </p>
+          <p>
+            <strong>Cómo se calcula.</strong> Con reglas basadas en estudios
+            publicados, adaptadas a tus respuestas. Eso es un perfil, pero no se toma
+            ninguna decisión automática que te afecte: es una pauta que sigues o no.
+          </p>
+          <p>
+            <strong>La inteligencia artificial.</strong> El texto alrededor de las
+            cifras y las respuestas del chat «Pregúntale a tu carrera» los redacta{" "}
+            <strong>Claude</strong>, de <strong>Anthropic Ireland, Limited</strong>{" "}
+            (Irlanda), que se apoya en <strong>Anthropic, PBC</strong> (EE. UU.).
+            Recibe la carrera, tus tramos, las cifras ya calculadas y, en el chat, lo
+            que preguntas y tus últimas preguntas; <strong>nunca</strong> tu nombre, tu
+            correo, tu edad, tu peso ni el nombre de tus productos. Según su contrato,{" "}
+            <strong>no entrena sus modelos con ello</strong> y lo borra a los 30 días.
+            La transferencia a EE. UU. va con las{" "}
+            <strong>cláusulas contractuales tipo</strong> de la Comisión Europea: pide
+            una copia en <strong>{CONTACTO}</strong>. Lo que redacta la IA se dice en
+            el propio informe y en cada respuesta del chat, y puede equivocarse: si algo
+            no te cuadra, pregunta a tu entrenador.
+          </p>
+          <p>
+            <strong>El chat.</strong> Solo con 18 años o más; si no, te contestan reglas
+            fijas, sin IA. Antes de tu primera pregunta se te dice quién te contesta.{" "}
+            <strong>No escribas ahí nada de tu salud</strong>: si la app reconoce que tu
+            pregunta es de salud, no se envía a la IA ni se guarda su texto (solo que
+            hubo una pregunta de salud) y te mandamos a hablar con tu entrenador.{" "}
+            <strong>Tu entrenador puede leer tus conversaciones del chat</strong> desde
+            que aceptas esta versión de la política; las de antes, no.
+          </p>
+          <p>
+            <strong>7 días antes</strong> se rehace con la previsión del tiempo. Si tu
+            entrenador lo deja así y solo cambia el tiempo, te llega sola, con el texto
+            que él ya aprobó; si cambia algo más, la revisa él antes. Te avisamos en la
+            app, sin cifras.
+          </p>
+          <p>
+            <strong>Sin cuenta.</strong> Si se lo pides a tu entrenador sin ser atleta
+            de Nexo, él apunta tus respuestas con una etiqueta (sin tu correo ni tu
+            teléfono) y te da el informe en PDF. Solo con 14 años o más.
+          </p>
+          <p>
+            <strong>Cuánto tiempo.</strong> El informe y tus respuestas, hasta 30 días
+            después de la carrera y nunca más de 12 meses; el chat, 30 días desde cada
+            mensaje; antes, si se borra el informe o tu cuenta.
+          </p>
+          <p>
+            <strong>Tus derechos.</strong> Los del{" "}
+            <a href={`#${idDeSeccion(10)}`} className={enlace}>
+              punto 10
+            </a>
+            . Con cuenta, «Descargar mis datos» ya trae tus informes y el chat; sin
+            cuenta, escribe a <strong>{CONTACTO}</strong> con el código de tu PDF.
+          </p>
+        </Seccion>
+      </div>
+
+      <Seccion n={15} titulo={APARTADOS[14]}>
         <p>
           Si cambia algo importante se avisa dentro de la app, y aquí siempre están
           la fecha de la última revisión y la versión del texto ({VERSION_PRIVACIDAD}).

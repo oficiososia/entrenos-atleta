@@ -1,0 +1,64 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+
+import { VERSIONES } from "@/lib/consentimientos/textos";
+import { CONTACTO_DATOS } from "@/lib/legal/titular";
+
+import PrivacidadPage from "./page";
+
+// «Volver» (MarcoLegal) usa el router del cliente: aquí solo se pinta el texto.
+vi.mock("next/navigation", () => ({ useRouter: () => ({ back: () => {}, push: () => {} }) }));
+
+/**
+ * La política publica «Preparar la carrera» (VALIDACION-DATOS.md §10,
+ * decisión P-4 del dueño) y dice lo que el código hace (art. 5.1.a RGPD):
+ * quién redacta y con qué garantía, el chat solo con 18, la puerta de salud,
+ * que el entrenador lee el chat desde que se acepta esta versión, los plazos
+ * y BotID. Con la versión nueva sube la de `terminos` (el aviso en la app).
+ */
+
+const html = renderToStaticMarkup(<PrivacidadPage />)
+  .replace(/<[^>]+>/g, " ")
+  .replace(/&quot;/g, '"')
+  .replace(/&#x27;/g, "'")
+  .replace(/\s+/g, " ");
+const marcado = renderToStaticMarkup(<PrivacidadPage />);
+
+describe("la política: Preparar la carrera", () => {
+  it("versión nueva y el apartado con su ancla, antes de «Cambios en esta política»", () => {
+    expect(html).toContain("privacidad-2026-11-29.1");
+    expect(html).toContain("29 de noviembre de 2026");
+    expect(marcado).toContain('id="preparar-carrera"');
+    expect(html.indexOf("14. Preparar la carrera")).toBeGreaterThan(0);
+    expect(html.indexOf("15. Cambios en esta política")).toBeGreaterThan(html.indexOf("14. Preparar la carrera"));
+  });
+
+  it("la IA: Anthropic Ireland y Anthropic, PBC, cláusulas tipo y cómo pedir copia; nada de DPF para Anthropic", () => {
+    expect(html).toContain("Anthropic Ireland, Limited");
+    expect(html).toContain("Anthropic, PBC");
+    expect(html).toMatch(/cláusulas contractuales tipo de la Comisión Europea: pide una copia en/);
+    expect(html).toContain(CONTACTO_DATOS);
+    expect(html).toContain("no entrena sus modelos con ello");
+    expect(html).toContain("lo borra a los 30 días");
+  });
+
+  it("el chat: solo con 18, la puerta de salud y que lo lee el entrenador desde esta versión", () => {
+    expect(html).toContain("Solo con 18 años o más; si no, te contestan reglas fijas, sin IA.");
+    expect(html).toContain("no se envía a la IA ni se guarda su texto");
+    expect(html).toContain("Tu entrenador puede leer tus conversaciones del chat");
+    expect(html).toContain("desde que aceptas esta versión de la política");
+  });
+
+  it("plazos, derechos, externos y BotID", () => {
+    expect(html).toContain("hasta 30 días después de la carrera y nunca más de 12 meses");
+    expect(html).toContain("el chat, 30 días desde cada mensaje");
+    expect(html).toContain("Solo con 14 años o más.");
+    expect(html).toContain("Vercel BotID");
+    // Lo de la página pública ({pública} en la validación) espera a que se encienda.
+    expect(html).not.toContain("{pública}");
+  });
+
+  it("la versión de términos (la que se pide al entrar) es de la misma fecha o posterior", () => {
+    expect(VERSIONES.terminos >= "terminos-2026-11-29.1").toBe(true);
+  });
+});

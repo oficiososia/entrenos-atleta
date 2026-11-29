@@ -17,6 +17,8 @@
  * `components/preparacion-carrera/chat-de-la-carrera.tsx`.
  */
 
+import { edadEn } from "@/lib/altas/cuestionario";
+
 import { ATRIBUCION_OSM, URL_ATRIBUCION_OSM, type TipoDelEntorno } from "./entorno-del-informe";
 import type { DatosDelChat } from "./motor/pintar-chat";
 
@@ -57,6 +59,42 @@ export const RUTA_DEL_CHAT_CON_EL_ENTRENADOR = "/coach";
  */
 export const RESPUESTA_DE_SALUD =
   "Respuesta automática, sin IA: eso es de salud y aquí no lo contesto. Háblalo con tu entrenador y, si hace falta, con un profesional sanitario.";
+
+/**
+ * Lo que se GUARDA en lugar de una pregunta de SALUD: ni su texto ni nada que
+ * deje deducirlo (VALIDACION-DATOS §5: lo que corta la puerta no se guarda;
+ * §9: el entrenador lee el hilo). Lo pone `chat-turno.ts` ANTES de guardar.
+ */
+export const PREGUNTA_DE_SALUD_GUARDADA = "[pregunta de salud]";
+
+/* ── Los avisos fijos de la hoja (VALIDACION-DATOS §5, §7 y §9) ──────────── */
+
+/**
+ * El aviso ANTES de la primera pregunta (RIA art. 50.1 y 50.5: a más tardar en
+ * la primera interacción), con la IA encendida. Va encima del campo, por debajo
+ * de las sugeridas, siempre a la vista.
+ */
+export const AVISO_DEL_CHAT_CON_IA = "Te contesta una IA (Claude) con las cifras de tu informe; puede equivocarse. No escribas aquí nada de tu salud.";
+/** El mismo aviso cuando contestan las reglas (menor de edad, o sin IA en el servidor). */
+export const AVISO_DEL_CHAT_SIN_IA = "Te contestan reglas fijas con el texto de tu informe, sin IA. No escribas aquí nada de tu salud.";
+/** La línea fija de la decisión P-2: el entrenador lee el hilo (migración 20261129130000 de entrenos-online). */
+export const AVISO_LO_LEE_EL_ENTRENADOR = "Tu entrenador puede leer esta conversación.";
+
+/** Con cuántos años se habla con la IA (VALIDACION-DATOS §6; Política de uso de Anthropic: menor es quien tiene menos de 18). */
+export const EDAD_DEL_CHAT_CON_IA = 18;
+
+/**
+ * ¿Es adulto PARA EL CHAT CON IA? Solo si consta que sí y nada dice que no
+ * (VALIDACION-DATOS §6, «`adulto === true`»): la fecha de nacimiento de su
+ * ficha manda; sin ella, el `adulto` que el motor guardó en el informe
+ * (`entradas.atleta.adulto`). Si las dos dicen algo y una dice menor, menor.
+ * Sin saberlo, NO (falla cerrado: contestan las reglas).
+ */
+export function adultoParaElChat({ adultoDelInforme, nacimiento, hoy }: { adultoDelInforme: unknown; nacimiento: string | null | undefined; hoy: string }): boolean {
+  const porFecha = typeof nacimiento === "string" && /^\d{4}-\d{2}-\d{2}$/u.test(nacimiento) ? edadEn(nacimiento, hoy) >= EDAD_DEL_CHAT_CON_IA : null;
+  if (porFecha === false || adultoDelInforme === false) return false;
+  return porFecha === true || adultoDelInforme === true;
+}
 
 /** ¿La respuesta lo manda al entrenador? Entonces la hoja pone el botón a su chat (también al releer el hilo). */
 export function mandaAlEntrenador(texto: string): boolean {

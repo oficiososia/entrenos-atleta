@@ -1,6 +1,19 @@
 import { describe, expect, it } from "vitest";
 
-import { citasSinRepetir, estadoHttpDelTurno, mensajeDeFila, peticionDeLaApp, peticionDelChat, resultadoDePreguntar } from "./chat-modelo";
+import {
+  adultoParaElChat,
+  AVISO_DEL_CHAT_CON_IA,
+  AVISO_DEL_CHAT_SIN_IA,
+  AVISO_LO_LEE_EL_ENTRENADOR,
+  citasSinRepetir,
+  estadoHttpDelTurno,
+  LARGO_MAXIMO_DE_PREGUNTA,
+  mensajeDeFila,
+  peticionDeLaApp,
+  peticionDelChat,
+  PREGUNTA_DE_SALUD_GUARDADA,
+  resultadoDePreguntar,
+} from "./chat-modelo";
 import { ATRIBUCION_OSM, URL_ATRIBUCION_OSM as URL_OSM } from "./entorno-del-informe";
 
 describe("mensajeDeFila", () => {
@@ -65,5 +78,32 @@ describe("la petición a la ruta", () => {
     expect(peticionDeLaApp(h({ origin: "https://mala.com", host: "nexo.app", "content-type": "application/json" }), "https://nexo.app/x")).toBe(false);
     expect(peticionDeLaApp(h({ origin: "https://nexo.app", host: "nexo.app", "content-type": "text/plain" }), "https://nexo.app/x")).toBe(false);
     expect(peticionDeLaApp(h({ host: "nexo.app", "content-type": "application/json" }), "https://nexo.app/x")).toBe(false);
+  });
+});
+
+describe("adultoParaElChat (VALIDACION-DATOS §6: IA solo con `adulto === true`)", () => {
+  const HOY = "2026-11-29";
+  it("la fecha de su ficha manda: 18 cumplidos sí, 17 no", () => {
+    expect(adultoParaElChat({ adultoDelInforme: null, nacimiento: "2008-11-29", hoy: HOY })).toBe(true);
+    expect(adultoParaElChat({ adultoDelInforme: true, nacimiento: "2008-11-30", hoy: HOY })).toBe(false);
+  });
+  it("sin fecha, el `adulto` del informe; sin nada, NO", () => {
+    expect(adultoParaElChat({ adultoDelInforme: true, nacimiento: null, hoy: HOY })).toBe(true);
+    expect(adultoParaElChat({ adultoDelInforme: null, nacimiento: null, hoy: HOY })).toBe(false);
+    expect(adultoParaElChat({ adultoDelInforme: "si", nacimiento: "no-es-fecha", hoy: HOY })).toBe(false);
+  });
+  it("si una de las dos dice menor, menor", () => {
+    expect(adultoParaElChat({ adultoDelInforme: false, nacimiento: "1990-01-01", hoy: HOY })).toBe(false);
+  });
+});
+
+describe("los avisos de la hoja y la marca de salud", () => {
+  it("dicen quién contesta, que no escriba de salud y que lo lee su entrenador", () => {
+    expect(AVISO_DEL_CHAT_CON_IA).toMatch(/IA \(Claude\).*puede equivocarse.*salud/);
+    expect(AVISO_DEL_CHAT_SIN_IA).toMatch(/sin IA.*salud/);
+    expect(AVISO_LO_LEE_EL_ENTRENADOR).toBe("Tu entrenador puede leer esta conversación.");
+    expect(PREGUNTA_DE_SALUD_GUARDADA).toBe("[pregunta de salud]");
+    // La marca no es de salud para la puerta (no vuelve a entrar en bucle) y cabe en el CHECK de la base.
+    expect(PREGUNTA_DE_SALUD_GUARDADA.length).toBeLessThanOrEqual(LARGO_MAXIMO_DE_PREGUNTA);
   });
 });
