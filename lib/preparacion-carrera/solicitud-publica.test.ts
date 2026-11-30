@@ -5,7 +5,6 @@ vi.mock("server-only", () => ({}));
 import {
   agruparIp,
   casillasDelFormulario,
-  confirmarInformePublico,
   formularioPublicoEncendido,
   huellaDeIp,
   ipDeLaPeticion,
@@ -27,6 +26,7 @@ const DATOS: DatosDelFormulario = {
   respuestas: { objetivo: "terminar", hidratos_entreno_g_h: "30_a_60" },
   aceptaCondiciones: true,
   aceptaComerciales: false,
+  avisoPorCorreo: false,
 };
 
 function cliente(r: { data: unknown; error: { message: string; code?: string } | null }) {
@@ -76,14 +76,28 @@ describe("solicitarInformePublico", () => {
     expect(rpc).not.toHaveBeenCalled();
   });
 
-  it("manda la HUELLA de la IP (nunca la IP) y devuelve la ficha de confirmación", async () => {
-    const { c, rpc } = cliente({ data: { resultado: "ok", peticion_id: "p1", ficha_confirmacion: "f".repeat(64), caduca_at: "2027-01-04T10:00:00Z" }, error: null });
+  it("manda la HUELLA de la IP (nunca la IP) y devuelve la ficha del ENLACE PERSONAL", async () => {
+    const { c, rpc } = cliente({ data: { resultado: "ok", peticion_id: "p1", informe_id: "i1", ficha: "f".repeat(64) }, error: null });
     const r = await solicitarInformePublico(c, SECRETO, "203.0.113.7", DATOS, ENCENDIDO);
-    expect(r).toEqual({ resultado: "ok", peticionId: "p1", fichaConfirmacion: "f".repeat(64), caducaAt: "2027-01-04T10:00:00Z" });
+    expect(r).toEqual({ resultado: "ok", peticionId: "p1", informeId: "i1", ficha: "f".repeat(64) });
     const [fn, args] = rpc.mock.calls[0] as unknown as [string, Record<string, unknown>];
-    expect(fn).toBe("informe_publico_solicitar");
+    expect(fn).toBe("informe_publico_pedir");
     expect(args.p_ip_huella).toBe(huellaDeIp("203.0.113.7", SECRETO));
     expect(JSON.stringify(args)).not.toContain("203.0.113.7");
+  });
+
+  it("el correo solo viaja si algo lo pide: escrito sin casilla, no sale; con «Avisos de Nexo» sin correo, se para", async () => {
+    const { c, rpc } = cliente({ data: { resultado: "ok", peticion_id: "p1", informe_id: "i1", ficha: "f".repeat(64) }, error: null });
+    await solicitarInformePublico(c, SECRETO, "1.2.3.4", DATOS, ENCENDIDO);
+    expect((rpc.mock.calls[0] as unknown as [string, Record<string, unknown>])[1]).toMatchObject({ p_email: null, p_aviso_por_correo: false });
+    await solicitarInformePublico(c, SECRETO, "1.2.3.4", { ...DATOS, aceptaComerciales: true }, ENCENDIDO);
+    expect((rpc.mock.calls[1] as unknown as [string, Record<string, unknown>])[1]).toMatchObject({ p_email: "ana@ejemplo.es" });
+    expect(await solicitarInformePublico(c, SECRETO, "1.2.3.4", { ...DATOS, email: null, aceptaComerciales: true }, ENCENDIDO)).toEqual({ resultado: "email_no_valido" });
+    expect(rpc).toHaveBeenCalledTimes(2);
+  });
+
+  it("una ficha que no es de 64 hex no vale como «ok»", async () => {
+    expect(await solicitarInformePublico(cliente({ data: { resultado: "ok", peticion_id: "p1", ficha: "corta" }, error: null }).c, SECRETO, "x", DATOS, ENCENDIDO)).toEqual({ resultado: "error" });
   });
 
   it("traduce las negativas de la base y un error a «error»", async () => {
@@ -91,20 +105,6 @@ describe("solicitarInformePublico", () => {
     expect(await solicitarInformePublico(cliente({ data: { resultado: "demasiadas" }, error: null }).c, SECRETO, "x", DATOS, ENCENDIDO)).toEqual({ resultado: "demasiadas" });
     expect(await solicitarInformePublico(cliente({ data: { resultado: "raro" }, error: null }).c, SECRETO, "x", DATOS, ENCENDIDO)).toEqual({ resultado: "error" });
     expect(await solicitarInformePublico(cliente({ data: null, error: { message: "x", code: "PGRST202" } }).c, SECRETO, "x", DATOS, ENCENDIDO)).toEqual({ resultado: "error" });
-  });
-});
-
-describe("confirmarInformePublico", () => {
-  it("devuelve las fichas del enlace personal y de la baja", async () => {
-    const { c } = cliente({ data: { resultado: "ok", peticion_id: "p1", informe_id: "i1", ficha_derechos: "d".repeat(64), ficha_baja: null }, error: null });
-    expect(await confirmarInformePublico(c, SECRETO, "f".repeat(64), "Confirmar solo el informe")).toEqual({
-      resultado: "ok",
-      peticionId: "p1",
-      informeId: "i1",
-      fichaDerechos: "d".repeat(64),
-      fichaBaja: null,
-    });
-    expect(await confirmarInformePublico(cliente({ data: { resultado: "caducada" }, error: null }).c, SECRETO, "x", null)).toEqual({ resultado: "caducada" });
   });
 });
 
@@ -134,15 +134,5 @@ describe("la IP de los límites (SEGURIDAD-FORMULARIO.md S-04, S-05)", () => {
     expect(ipDeLaPeticion(new Headers({ "x-vercel-forwarded-for": "198.51.100.4", "x-forwarded-for": "10.0.0.1" }))).toBe("198.51.100.4");
     expect(ipDeLaPeticion(new Headers({ "x-forwarded-for": "203.0.113.7, 10.0.0.1" }))).toBe("203.0.113.7");
     expect(ipDeLaPeticion(new Headers({ "x-real-ip": "203.0.113.8" }))).toBe("203.0.113.8");
-  });
-});
-
-describe("«ya_pedida» trae la petición (S-03: el servidor le manda su enlace sin decirlo en pantalla)", () => {
-  it("devuelve el id de la petición para mandar el enlace", async () => {
-    const { c } = cliente({ data: { resultado: "ya_pedida", peticion_id: "00000000-0000-0000-0000-000000000042" }, error: null });
-    expect(await solicitarInformePublico(c, SECRETO, "203.0.113.7", DATOS, ENCENDIDO)).toEqual({
-      resultado: "ya_pedida",
-      peticionId: "00000000-0000-0000-0000-000000000042",
-    });
   });
 });

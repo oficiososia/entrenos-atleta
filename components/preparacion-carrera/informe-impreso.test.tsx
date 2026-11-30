@@ -242,7 +242,7 @@ describe("InformeImpreso · lo del motor pc-reglas-1.2", () => {
   const html = pintarCon(PLAN);
   const seccion = (h: string, id: string) => h.slice(h.indexOf(`id="sec-${id}"`), h.indexOf("<section", h.indexOf(`id="sec-${id}"`)));
 
-  it("la carga y la comida previa: sus filas (gramos por comida y raciones de ejemplo), sin la tabla por peso", () => {
+  it("la carga y la comida previa: sus filas (gramos por comida y raciones de ejemplo); la tabla de antes no, la general por kilos sí", () => {
     const filas = filasDeLaCargaYLaComidaPrevia(PLAN);
     expect(filas.map((f) => f.que)).toEqual(expect.arrayContaining([expect.stringMatching(/^Comida previa · /), expect.stringMatching(/^Carga · las /), "Una comida", "Entre horas"]));
     const n = seccion(html, "nutricion");
@@ -251,7 +251,10 @@ describe("InformeImpreso · lo del motor pc-reglas-1.2", () => {
       expect(n).toContain(f.que);
       expect(n).toContain(f.valor);
     }
-    expect(n).not.toContain("Si pesas");
+    // La tabla por peso de las versiones de antes (su caption llevaba el g/kg), no.
+    expect(n).not.toContain("g/kg y día");
+    // La tabla GENERAL por kilos (VALIDACION-PESO §8.4), una vez: consta que es adulto.
+    expect(n.split('data-bloque="por-kilos"')).toHaveLength(2);
   });
 
   it("los pasos, en «Ritmo y estrategia»: cada uno con su tiempo de carrera", () => {

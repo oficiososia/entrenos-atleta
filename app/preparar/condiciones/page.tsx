@@ -4,6 +4,9 @@ import { MarcoDeEntrada, TarjetaDeEntrada, TituloDeEntrada } from "@/components/
 import { OPERADOR_MARCA, OPERADOR_NOMBRE } from "@/lib/legal/titular";
 import { exigirPaginaPublica } from "@/lib/preparacion-carrera/pagina-publica";
 
+/** Bloquea a propósito: apagada tiene que ser un 404 de verdad (`exigirPaginaPublica`). */
+export const instant = false;
+
 /** `/preparar/condiciones` — las condiciones del informe (TEXTOS.md §5, BORRADOR pendiente del abogado, AB-11). */
 
 export const metadata: Metadata = { title: "Condiciones del informe", robots: { index: false, follow: false } };

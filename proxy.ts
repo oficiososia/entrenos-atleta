@@ -1,7 +1,14 @@
-import { type NextRequest } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
+
+import { esRutaDeLaPaginaPublica, formularioPublicoEncendido } from "@/lib/preparacion-carrera/interruptor";
 import { updateSession } from "@/lib/supabase/middleware";
 
 export async function proxy(request: NextRequest) {
+  // «Preparar carrera» APAGADA: un 404 de verdad, sin pintar nada ni decir que
+  // existe (dentro de la página, `notFound()` sale como 200 con cacheComponents).
+  if (esRutaDeLaPaginaPublica(request.nextUrl.pathname) && !formularioPublicoEncendido()) {
+    return new NextResponse("Not Found", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
+  }
   return await updateSession(request);
 }
 

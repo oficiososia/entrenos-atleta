@@ -1,10 +1,12 @@
 /**
  * LA PÁGINA PÚBLICA de «Preparar carrera» (personas SIN cuenta), en el
  * servidor: el interruptor, el entrenador al que va la petición y las
- * llamadas del ENLACE PERSONAL (ver, descargar, quitar la D-7, baja comercial,
- * borrar todo, pedir otro enlace) y de la baja en un toque. Habla con las RPC
- * de las migraciones 24 y 25 de entrenos-online con el secreto
- * `preparar_carrera` (`PREPARAR_CARRERA_DB_SECRET`) y el cliente SIN sesión.
+ * llamadas del ENLACE PERSONAL (ver el estado y el plan, descargar, quitar la
+ * D-7, darse de baja de «Avisos de Nexo», borrar todo) y de la baja en un
+ * toque. Habla con las RPC de las migraciones 24, 25 y 41 (el formulario sin
+ * correo) de entrenos-online con el secreto `preparar_carrera`
+ * (`PREPARAR_CARRERA_DB_SECRET`) y el cliente SIN sesión. El enlace personal
+ * no se puede recuperar ni rotar: no hay correo al que mandar otro.
  *
  * APAGADA: sin `PREPARAR_CARRERA_PUBLICO=1`, sin secreto o sin
  * `PREPARAR_CARRERA_ENTRENADOR_ID` (el uuid del entrenador dueño de la página),
@@ -45,7 +47,10 @@ export function configuracionPublica(env: Record<string, string | undefined> = p
 /**
  * En cada página, acción y ruta de `app/preparar/`: apagada → 404, sin decir
  * que existe. `connection()` primero: el interruptor se lee en CADA petición,
- * nunca en el prerender del build.
+ * nunca en el prerender del build. Por eso cada página de `app/preparar/`
+ * exporta `instant = false` (Next 16, cacheComponents; QA 30-nov: «uncached
+ * data … `connection()` outside of <Suspense>»): BLOQUEA a propósito; con un
+ * `<Suspense>` o un `loading.tsx` el 404 llegaría dentro de un 200.
  */
 export async function exigirPaginaPublica(): Promise<ConfiguracionPublica> {
   await connection();
@@ -56,9 +61,15 @@ export async function exigirPaginaPublica(): Promise<ConfiguracionPublica> {
 
 /* ── El enlace personal ───────────────────────────────────────────────── */
 
+/** En qué está su petición, para la cabecera del enlace personal. */
+export type EstadoDeLaPeticion = "pendiente" | "listo" | "rechazado";
+
 export interface LoQueTenemos {
   peticionId: string;
-  email: string;
+  /** null = no dejó correo (la base no enseña el relleno `.invalid`). */
+  email: string | null;
+  /** Pidió el aviso por correo (hoy no se enseña: VALIDACION-DATOS §12.2). */
+  avisoPorCorreo: boolean;
   tramoEdad: string;
   actualizarD7: boolean;
   respuestas: RespuestasDelFormulario;
@@ -69,8 +80,24 @@ export interface LoQueTenemos {
   casillas: Array<{ tipo: string; version: string; otorgado: boolean; texto: string; marcada_at: string; confirmada_at: string | null }>;
   listaComercial: boolean;
   informe: InformeDeCarrera | null;
+  estado: EstadoDeLaPeticion;
+  /** El motivo corto del entrenador si no pudo hacerlo (D12; validado en la base). */
+  rechazoMotivo: string | null;
+  entregadoAt: string | null;
   /** Lo que devolvió la base, tal cual (la descarga, RGPD art. 20). */
   crudo: Record<string, unknown>;
+}
+
+/**
+ * Listo = el entrenador entregó (la fila está `listo` y trae el plan);
+ * rechazado = lo rechazó y no hay nada entregado; si no, pendiente. Puro.
+ */
+export function estadoDeLaPeticion(i: Record<string, unknown> | null | undefined): EstadoDeLaPeticion {
+  if (!i) return "pendiente";
+  const cifras = i.cifras as { plan?: unknown } | null | undefined;
+  if (i.estado === "listo" && cifras?.plan) return "listo";
+  if (typeof i.rechazado_at === "string" && i.rechazado_at !== "") return "rechazado";
+  return "pendiente";
 }
 
 export async function verLoQueTenemos(cliente: RpcDelFormulario, secreto: string, ficha: string): Promise<LoQueTenemos | null> {
@@ -85,7 +112,8 @@ export async function verLoQueTenemos(cliente: RpcDelFormulario, secreto: string
   const i = r.informe as Record<string, unknown> | null;
   return {
     peticionId: String(p.peticion_id ?? ""),
-    email: String(p.email ?? ""),
+    email: typeof p.email === "string" && p.email !== "" ? p.email : null,
+    avisoPorCorreo: p.aviso_por_correo === true,
     tramoEdad: String(p.tramo_edad ?? ""),
     actualizarD7: p.actualizar_d7 === true,
     respuestas: (p.respuestas ?? {}) as RespuestasDelFormulario,
@@ -96,6 +124,9 @@ export async function verLoQueTenemos(cliente: RpcDelFormulario, secreto: string
     casillas: Array.isArray(r.casillas) ? (r.casillas as LoQueTenemos["casillas"]) : [],
     listaComercial: r.lista_comercial === true,
     informe: i ? informeDeFila({ ...i, id: i.informe_id, peticion_id: p.peticion_id, fecha_carrera: p.fecha_carrera }) : null,
+    estado: estadoDeLaPeticion(i),
+    rechazoMotivo: i && typeof i.rechazo_motivo === "string" && i.rechazo_motivo !== "" ? i.rechazo_motivo : null,
+    entregadoAt: i && typeof i.entregado_at === "string" ? i.entregado_at : null,
     crudo: r as Record<string, unknown>,
   };
 }
@@ -114,14 +145,3 @@ export const bajaComercialDesdeElEnlace = (c: RpcDelFormulario, secreto: string,
   booleana(c, RPC_PREPARAR.bajaComercial, { p_secreto: secreto, p_ficha: ficha, p_texto: TEXTO_BAJA_COMERCIAL });
 
 export const bajaEnUnToque = (c: RpcDelFormulario, secreto: string, ficha: string) => booleana(c, RPC_PREPARAR.bajaDestinatario, { p_secreto: secreto, p_ficha: ficha });
-
-/** Una ficha nueva del enlace personal (la anterior deja de valer). */
-export async function nuevaFichaDelEnlace(c: RpcDelFormulario, secreto: string, peticionId: string): Promise<string | null> {
-  if (!UUID.test(peticionId)) return null;
-  const { data, error } = await c.rpc(RPC_PREPARAR.nuevaFicha, { p_secreto: secreto, p_peticion_id: peticionId });
-  if (error) console.error("[preparacion.nueva_ficha]", error.code ?? "");
-  return typeof data === "string" ? data : null;
-}
-
-export const registrarEnvio = (c: RpcDelFormulario, secreto: string, tipo: string, peticionId: string | null, destinatarioId: string | null = null) =>
-  booleana(c, RPC_PREPARAR.registrarEnvio, { p_secreto: secreto, p_tipo: tipo, p_peticion_id: peticionId, p_destinatario_id: destinatarioId });

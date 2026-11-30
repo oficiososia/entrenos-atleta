@@ -28,6 +28,7 @@ import {
   COLOR_NEUTRO,
   colorDeLaVariante,
   etiquetaDelSabor,
+  marcaTrasElegir,
   marcasDelCatalogo,
   nombreDeLaVariante,
   textoDeLosSabores,
@@ -143,7 +144,7 @@ function DetalleDeLaVariante({ p, conSabores = true }: { p: ProductoDeNutricion;
   );
 }
 
-/** Marca → producto → sabor, con la búsqueda de atajo. Elegir uno vuelve a las marcas. */
+/** Marca → producto → sabor, con la búsqueda de atajo. Elegir uno deja en SU marca (`marcaTrasElegir`): «‹ Elegir otra marca» vuelve. */
 export function ElegirDelCatalogo({
   catalogo,
   elegidos,
@@ -163,10 +164,11 @@ export function ElegirDelCatalogo({
   const deLaMarca = arbol.find((m) => m.marca === marca) ?? null;
   const elProducto = deLaMarca?.productos.find((p) => p.clave === producto) ?? null;
   const libre = (p: ProductoDeNutricion) => !elegidos.has(p.id.toLowerCase());
+  // Tras elegir, en su marca (el segundo gel de la misma, sin volver a abrirla); en las marcas si ya no queda nada de ella.
   const tomar = (p: ProductoDeNutricion) => {
     elegir(p);
     setBusca("");
-    setMarca(null);
+    setMarca(marcaTrasElegir(arbol, elegidos, p));
     setProducto(null);
   };
   const tocarProducto = (p: ProductoDeLaMarca) => (p.preguntarSabor ? setProducto(p.clave) : tomar(p.unica));
@@ -214,7 +216,7 @@ export function ElegirDelCatalogo({
                   setProducto(null);
                 }}
               >
-                ‹ Marcas
+                ‹ Elegir otra marca
               </button>
               {elProducto ? (
                 <button type="button" className={casillaClassName(false)} onClick={() => setProducto(null)}>

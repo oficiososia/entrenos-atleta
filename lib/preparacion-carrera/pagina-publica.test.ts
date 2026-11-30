@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import { comprobadorDelEntorno } from "./anti-bots";
-import { correoComercial, correoDeConfirmacion, correoDeEntrega, cuerpoParaResend, enviadorDelEntorno } from "./correo";
-import { configuracionPublica } from "./pagina-publica";
+import { correoComercial, correoDeEntrega, cuerpoParaResend, enviadorDelEntorno } from "./correo";
+import { fotoDePortada } from "./foto-de-portada";
+import { configuracionPublica, estadoDeLaPeticion } from "./pagina-publica";
 
 const SECRETO = "s".repeat(24);
 const ENTRENADOR = "11111111-2222-3333-4444-555555555555";
@@ -43,12 +44,10 @@ describe("los correos (sin proveedor: no sale nada)", () => {
   it("el enviador del entorno es el de consola y no envía", async () => {
     const e = enviadorDelEntorno({});
     expect(e.real).toBe(false);
-    expect(await e.enviar(correoDeConfirmacion(D, "https://x/confirmar", null))).toEqual({ enviado: false });
+    expect(await e.enviar(correoDeEntrega(D, "https://x/informe", null, null))).toEqual({ enviado: false });
   });
 
-  it("confirmación: «solo el informe» solo si marcó la casilla; sin ofertas ni cifras", () => {
-    expect(correoDeConfirmacion(D, "https://x/c", null).texto).not.toContain("solo el informe");
-    expect(correoDeConfirmacion(D, "https://x/c", "https://x/c?solo=informe").texto).toContain("confirma solo el informe");
+  it("la entrega: sin ofertas ni cifras (la confirmación por correo se retiró el 30-nov)", () => {
     const entrega = correoDeEntrega(D, "https://x/informe", "14 de febrero de 2027", "https://x/sin-d7");
     expect(entrega.texto).not.toMatch(/g\/h|oferta|plazas/);
     expect(entrega.cabeceras).toEqual({});
@@ -89,10 +88,32 @@ describe("listo para Resend (decisión del dueño; sin integrar: el enviador sig
   });
 
   it("nada de lo que escriba alguien llega a una cabecera: el asunto en una línea y un destinatario de forma estricta", () => {
-    const c = correoDeConfirmacion({ ...D, carrera: "Carrera\r\nBcc: otro@ejemplo.es" }, "https://x/c", null);
+    const c = correoDeEntrega({ ...D, carrera: "Carrera\r\nBcc: otro@ejemplo.es" }, "https://x/i", null, null);
     expect(cuerpoParaResend(c, REMITENTE).subject).not.toMatch(/[\r\n]/);
     for (const para of ["a@b.es, c@d.es", "a@b.es\r\nBcc: c@d.es", "<a@b.es>", ""]) {
       expect(() => cuerpoParaResend({ ...c, para }, REMITENTE)).toThrow(/destinatario/);
     }
+  });
+});
+
+describe("el estado del enlace personal (formulario sin correo, 30-nov)", () => {
+  it("listo solo con lo entregado (estado listo Y plan); rechazado con su fecha; si no, pendiente", () => {
+    expect(estadoDeLaPeticion(null)).toBe("pendiente");
+    expect(estadoDeLaPeticion({ estado: "pendiente", cifras: null })).toBe("pendiente");
+    expect(estadoDeLaPeticion({ estado: "listo", cifras: null })).toBe("pendiente");
+    expect(estadoDeLaPeticion({ estado: "listo", cifras: { plan: {} } })).toBe("listo");
+    expect(estadoDeLaPeticion({ estado: "pendiente", rechazado_at: "2026-12-01T10:00:00Z" })).toBe("rechazado");
+    // Lo entregado sigue a la vista aunque luego se rechace otra petición (D6).
+    expect(estadoDeLaPeticion({ estado: "listo", cifras: { plan: {} }, rechazado_at: "2026-12-01T10:00:00Z" })).toBe("listo");
+  });
+});
+
+describe("la foto de la portada: la de la guía, del SITIO de la carrera o ninguna", () => {
+  it("Valencia lleva la suya, con autor y licencia; una carrera sin lugar, ninguna", () => {
+    const f = fotoDePortada("maraton-valencia");
+    expect(f?.src).toMatch(/^https:\/\//);
+    expect(f?.autor).toBeTruthy();
+    expect(f?.licencia).toBeTruthy();
+    expect(fotoDePortada("carrera-que-no-existe")).toBeNull();
   });
 });

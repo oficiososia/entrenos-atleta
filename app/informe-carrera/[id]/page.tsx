@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { BotonImprimir } from "@/components/preparacion-carrera/boton-imprimir";
+import { CalculadoraDeCarga } from "@/components/preparacion-carrera/calculadora-de-carga";
 import { ChatDeLaCarrera } from "@/components/preparacion-carrera/chat-de-la-carrera";
 import { InformeImpreso } from "@/components/preparacion-carrera/informe-impreso";
 import s from "@/components/preparacion-carrera/preparar-carrera.module.css";
@@ -14,7 +15,8 @@ import { cargarDatosDelChat, leerConversacion } from "@/lib/preparacion-carrera/
 import { chatConIa } from "@/lib/preparacion-carrera/chat-turno";
 import { leerEntradaDelCatalogo } from "@/lib/preparacion-carrera/catalogo-queries";
 import { estadoParaElAtleta, leerMiInforme } from "@/lib/preparacion-carrera/del-atleta";
-import { fmtFecha } from "@/lib/preparacion-carrera/informe";
+import { bandasDeLaCalculadora, constaQueEsAdulto, fmtFecha } from "@/lib/preparacion-carrera/informe";
+import type { PlanDelInforme } from "@/lib/preparacion-carrera/plan";
 import { secretoDePrepararCarrera } from "@/lib/preparacion-carrera/solicitud-publica";
 import { leerMapasDeLaFila } from "@/lib/preparacion-carrera/mapa/mapa-base-queries";
 import { createClient } from "@/lib/supabase/server";
@@ -28,6 +30,10 @@ import { createClient } from "@/lib/supabase/server";
  * «No lo va a preparar» con su motivo, D12) y la carrera. «Preguntar» (el chat de la
  * carrera) solo sale si su tabla existe (`leerConversacion` ≠ null) y la
  * fila trae la foto de la carrera (`cargarDatosDelChat`).
+ *
+ * La calculadora con SU peso (VALIDACION-PESO) solo si la versión aprobada trae
+ * las bandas y consta que es mayor de edad (en el plan y, si se puede leer, por su
+ * fecha de nacimiento: `chat.adulto`). Recibe SOLO las bandas: nunca `body_weight_kg`.
  */
 
 export const metadata: Metadata = { title: "Informe de carrera", robots: { index: false, follow: false } };
@@ -88,6 +94,10 @@ export default async function InformeDeCarreraPage({ params }: { params: Promise
   const conIa = chat.ok && chatConIa({ adulto: chat.adulto, claude: clienteDelChat(), secreto: secretoDePrepararCarrera() });
   const preguntar =
     chat.ok && conversacion ? <ChatDeLaCarrera informeId={id} sugeridas={preguntasSugeridas(chat.datos)} conversacion={conversacion} conIa={conIa} /> : null;
+  const plan = r.datos.cifras.plan as PlanDelInforme;
+  const bandas = bandasDeLaCalculadora(plan);
+  const adulto = constaQueEsAdulto(plan) && r.datos.entradas?.atleta?.adulto === true && (!chat.ok || chat.adulto);
+  const calculadora = bandas && adulto ? <CalculadoraDeCarga bandas={bandas} adulto={adulto} /> : null;
 
   return (
     <main className={s.fondoDelInforme}>
@@ -95,6 +105,7 @@ export default async function InformeDeCarreraPage({ params }: { params: Promise
         informe={r.datos}
         conDondeEntrenar
         mapas={mapas}
+        calculadora={calculadora}
         acciones={
           <>
             {volver}

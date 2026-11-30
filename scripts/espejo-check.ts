@@ -21,6 +21,8 @@
  *      `// ESPEJO de entrenos-atleta/<ruta> — idéntico`), con la misma
  *      normalización (un CSS: sin comentarios y con los espacios juntos). Si
  *      una difiere o falta, también sale con código 1.
+ *   1c. Los DATOS copiados de allí (`DATOS_COPIADOS`, un JSON): iguales una
+ *      vez leídos; si no, también sale con código 1.
  *   2. Las funciones exportadas con el MISMO NOMBRE en `lib/` de los dos repos,
  *      con la misma normalización. Lista las que difieren, separando las que
  *      viven en ficheros ESPEJO (copias) de las homónimas (mismo nombre, otra
@@ -64,6 +66,21 @@ const COPIAS_EN_EL_ENTRENADOR = [
   "components/preparacion-carrera/antes-de-usar.tsx",
   "lib/legal/titular.ts",
 ];
+
+/**
+ * DATOS copiados de entrenos-online (la misma ruta en los dos repos). Un JSON
+ * no lleva cabecera: se compara entero, ya leído (el orden de las claves y el
+ * formato no cuentan). Las fotos de la portada de la carrera: la página pública
+ * pinta la misma que la guía (`foto-de-portada.ts`).
+ */
+const DATOS_COPIADOS = ["lib/preparacion-carrera/fotos-de-la-guia.json"];
+
+/** Un JSON comparable: con las claves ordenadas. */
+function jsonOrdenado(v: unknown): unknown {
+  if (Array.isArray(v)) return v.map(jsonOrdenado);
+  if (v && typeof v === "object") return Object.fromEntries(Object.keys(v).sort().map((k) => [k, jsonOrdenado((v as Record<string, unknown>)[k])]));
+  return v;
+}
 
 /** Un CSS comparable: sin comentarios, con los espacios juntos. */
 const cssNormalizado = (ruta: string) =>
@@ -234,6 +251,25 @@ function main(): number {
     else {
       rotos++;
       console.log(`  ✗ ${ruta} DIFIERE de su copia en el entrenador${detalle}`);
+    }
+  }
+
+  // 1c. Los datos copiados de allí.
+  console.log(`
+== Datos copiados de entrenos-online (${DATOS_COPIADOS.length})
+`);
+  for (const ruta of DATOS_COPIADOS) {
+    const original = join(hermano, ruta);
+    if (!existsSync(original) || !existsSync(join(RAIZ, ruta))) {
+      rotos++;
+      console.log(`  ✗ ${ruta}: falta aquí o allí`);
+      continue;
+    }
+    const leer = (r: string) => JSON.stringify(jsonOrdenado(JSON.parse(readFileSync(r, "utf8"))));
+    if (leer(join(RAIZ, ruta)) === leer(original)) console.log(`  ✓ ${ruta} = ${ruta}`);
+    else {
+      rotos++;
+      console.log(`  ✗ ${ruta} DIFIERE de su original: cópialo otra vez`);
     }
   }
 

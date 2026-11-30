@@ -88,10 +88,14 @@ export const metadata: Metadata = {
 };
 
 /** Fecha de la última revisión del texto. */
-const ACTUALIZADA = "29 de noviembre de 2026";
+const ACTUALIZADA = "30 de noviembre de 2026";
 
-/** Versión del texto: cambiar una coma es una versión nueva. */
-const VERSION_PRIVACIDAD = "privacidad-2026-11-29.1";
+/**
+ * Versión del texto: cambiar una coma es una versión nueva. La 30-nov aclara en el
+ * punto 14 la calculadora del peso (VALIDACION-PESO §6): no es un uso nuevo, así que
+ * `VERSIONES.terminos` no cambia y no se vuelve a pedir a nadie.
+ */
+const VERSION_PRIVACIDAD = "privacidad-2026-11-30.1";
 
 /** Los apartados, en orden: el índice de `<MarcoLegal>` y los `<Seccion>` salen de aquí. */
 const APARTADOS = [
@@ -891,8 +895,10 @@ export default function PrivacidadPage() {
             objetivo, tiempo objetivo, una marca reciente, volumen y sesión larga, los
             hidratos que ya tomas en entrenos, si quieres cafeína y si ya la has
             probado, y los geles o barritas que eliges. También si eres mayor de edad
-            (no tu fecha). <strong>No</strong> usa tu peso, tus lesiones ni otros datos
-            de salud. <strong>Por qué:</strong> es parte de tu entrenamiento o se lo
+            (no tu fecha). <strong>No</strong> usa tus lesiones ni otros datos de
+            salud. <strong>No recibimos tu peso.</strong> Si lo escribes en la
+            calculadora del informe, la cuenta se hace en tu dispositivo y no se envía
+            ni se guarda. <strong>Por qué:</strong> es parte de tu entrenamiento o se lo
             pides tú (artículo 6.1.b del RGPD).
           </p>
           <p>

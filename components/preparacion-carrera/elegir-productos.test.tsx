@@ -1,3 +1,6 @@
+// @vitest-environment jsdom
+import { act, useState } from "react";
+import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
@@ -94,7 +97,7 @@ describe("ElegirDelCatalogo: marca → producto → sabor", () => {
     expect(pintar({ marca: "Crown Sport Nutrition" })).toContain("Gel · 2 sabores");
     const victory = pintar({ marca: "Victory Endurance" });
     expect(victory).toContain("30 g · sin cafeína · ≈ 3 mg sodio · sabores: limón, naranja, sandía");
-    expect(victory).toContain("‹ Marcas");
+    expect(victory).toContain("‹ Elegir otra marca");
   });
 
   it("3 · el sabor, solo cuando las cifras cambian: cada variante con su color y sus cifras", () => {
@@ -133,5 +136,55 @@ describe("ElegirProductos", () => {
     const html = renderToStaticMarkup(<ElegirProductos catalogo={null} />);
     expect(html).not.toContain('aria-label="Marcas"');
     expect(html).toContain("Uno que no está");
+  });
+});
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+/** El selector de verdad (con su estado), eligiendo con toques: lo elegido sale de la lista como en el formulario. */
+function montar() {
+  const caja = document.createElement("div");
+  document.body.appendChild(caja);
+  const elegidos: string[] = [];
+  function Con() {
+    const [ids, setIds] = useState<string[]>([]);
+    return (
+      <ElegirDelCatalogo
+        catalogo={CATALOGO}
+        elegidos={new Set(ids)}
+        elegir={(p) => {
+          elegidos.push(p.id);
+          setIds((x) => [...x, p.id.toLowerCase()]);
+        }}
+      />
+    );
+  }
+  const raiz = createRoot(caja);
+  act(() => raiz.render(<Con />));
+  const boton = (texto: string) => [...caja.querySelectorAll("button")].find((x) => x.textContent?.includes(texto))!;
+  const tocar = (texto: string) => act(() => boton(texto).click());
+  const lista = (nombre: string) => caja.querySelector(`ul[aria-label="${nombre}"]`);
+  return { elegidos, tocar, lista, boton, fin: () => act(() => raiz.unmount()) };
+}
+
+describe("tras elegir, se queda en la marca (30-nov)", () => {
+  it("el segundo gel de la misma marca sin volver a abrirla; «‹ Elegir otra marca» vuelve a las marcas", () => {
+    const m = montar();
+    m.tocar("Crown Sport Nutrition");
+    m.tocar("Energy Gel");
+    m.tocar("cola");
+    expect(m.elegidos).toEqual([ID(11)]);
+    // Sigue en Crown: los productos de la marca, no las marcas.
+    expect(m.lista("Productos de Crown Sport Nutrition")).not.toBeNull();
+    expect(m.lista("Marcas")).toBeNull();
+    m.tocar("Energy Gel");
+    m.tocar("naranja, limón");
+    expect(m.elegidos).toEqual([ID(11), ID(10)]);
+    // De Crown ya no queda nada: a las marcas.
+    expect(m.lista("Marcas")).not.toBeNull();
+    m.tocar("Victory Endurance");
+    m.tocar("‹ Elegir otra marca");
+    expect(m.lista("Marcas")).not.toBeNull();
+    m.fin();
   });
 });

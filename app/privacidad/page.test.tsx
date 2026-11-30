@@ -26,8 +26,10 @@ const marcado = renderToStaticMarkup(<PrivacidadPage />);
 
 describe("la política: Preparar la carrera", () => {
   it("versión nueva y el apartado con su ancla, antes de «Cambios en esta política»", () => {
-    expect(html).toContain("privacidad-2026-11-29.1");
-    expect(html).toContain("29 de noviembre de 2026");
+    expect(html).toContain("privacidad-2026-11-30.1");
+    expect(html).toContain("30 de noviembre de 2026");
+    // VALIDACION-PESO §6: el peso no se recibe; la calculadora cuenta en su dispositivo.
+    expect(html).toContain("No recibimos tu peso. Si lo escribes en la calculadora del informe, la cuenta se hace en tu dispositivo y no se envía ni se guarda.");
     expect(marcado).toContain('id="preparar-carrera"');
     expect(html.indexOf("14. Preparar la carrera")).toBeGreaterThan(0);
     expect(html.indexOf("15. Cambios en esta política")).toBeGreaterThan(html.indexOf("14. Preparar la carrera"));

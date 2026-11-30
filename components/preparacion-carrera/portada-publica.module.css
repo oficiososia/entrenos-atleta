@@ -1,0 +1,130 @@
+/**
+ * La PORTADA de la página pública de «Preparar carrera» (`portada-publica.tsx`):
+ * la foto del sitio de la carrera, la misma que la portada de su guía (el velo
+ * Noche y el reflejo de latón de `guia-carrera.css` del entrenador), o el cielo
+ * de Amanecer si no hay foto. Móvil primero.
+ */
+.portada {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 320px;
+  padding: 16px 18px 18px;
+  overflow: hidden;
+  border-radius: var(--radio-tarjeta);
+  color: #f7f5f0;
+  background: #121a26 center / cover no-repeat;
+  box-shadow: var(--sombra-vidrio);
+  isolation: isolate;
+}
+
+.sinFoto {
+  background-image:
+    radial-gradient(120% 80% at 85% 0%, rgb(217 173 102 / 0.55), transparent 60%),
+    linear-gradient(160deg, #1c2a3f 0%, #121a26 70%);
+}
+
+.velo {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(180deg, rgb(18 26 38 / 0.5) 0%, rgb(18 26 38 / 0.1) 26%, rgb(18 26 38 / 0.6) 50%, rgb(18 26 38 / 0.95) 85%),
+    linear-gradient(115deg, rgb(201 154 85 / 0.35), transparent 45%);
+}
+
+/* Arriba, en el flujo (no encima): un nombre largo empuja hacia abajo, no se monta. */
+.arriba {
+  display: flex;
+  flex-wrap: wrap;
+  margin-bottom: auto;
+  padding-bottom: 72px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sello {
+  padding: 5px 11px;
+  border: 1px solid rgb(247 245 240 / 0.35);
+  border-radius: 999px;
+  font-size: var(--fs-2);
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  background: rgb(18 26 38 / 0.35);
+  backdrop-filter: blur(6px);
+}
+
+.distancia {
+  font-size: var(--fs-2);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgb(247 245 240 / 0.9);
+}
+
+.titulo {
+  margin: 0;
+  font-size: var(--fs-display);
+  font-weight: 900;
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.meta {
+  margin: 8px 0 0;
+  font-size: var(--fs-4-5);
+  font-weight: 700;
+  color: rgb(247 245 240 / 0.88);
+}
+
+.entradilla {
+  margin: 14px 0 0;
+  max-width: 30rem;
+  font-size: var(--fs-5);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.claves {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.claves li {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: var(--fs-3);
+  font-weight: 700;
+  background: rgb(247 245 240 / 0.14);
+  border: 1px solid rgb(247 245 240 / 0.22);
+}
+
+.credito {
+  margin: 12px 0 0;
+  font-size: 0.6875rem;
+  color: rgb(247 245 240 / 0.7);
+}
+
+.credito a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+@media (min-width: 640px) {
+  .portada {
+    min-height: 380px;
+    padding: 22px 28px 24px;
+  }
+
+  .titulo {
+    font-size: var(--fs-display-xl);
+  }
+}

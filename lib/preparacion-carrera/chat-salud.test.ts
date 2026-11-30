@@ -25,6 +25,15 @@ describe("preguntaDeSalud", () => {
     "Quiero perder peso antes de la carrera",
     "¿Qué suplementos me tomo?",
     "LESIÓN de tobillo",
+    // Un peso escrito (VALIDACION-PESO §8.7): ni va a la IA ni se calcula con él.
+    "Peso 70 kg, ¿cuántos hidratos cargo?",
+    "peso 65",
+    "Si peso unos 80, ¿cuánto desayuno?",
+    "Mido 1,80 y peso 72,5",
+    "Tengo 70kg",
+    "¿Y con 58 kg?",
+    "¿Cuántos kilos tengo que comer de pasta?",
+    "Son 75 kilogramos",
   ])("de salud: %s", (t) => {
     expect(preguntaDeSalud(t)).toBe(true);
   });
@@ -41,6 +50,11 @@ describe("preguntaDeSalud", () => {
     "¿Qué tiempo va a hacer?",
     "¿Dónde dejo la bolsa en la consigna?",
     "¿Cuál es la regla de los avituallamientos?",
+    // La banda por kilo, los kilómetros y el peso del equipaje no son su peso.
+    "¿Por qué la carga es de 8–10 g/kg?",
+    "¿La cafeína va en mg/kg?",
+    "¿Cuántos kilómetros hay hasta el puesto 3?",
+    "¿Cuánto peso puedo dejar en la consigna?",
   ])("de la carrera: %s", (t) => {
     expect(preguntaDeSalud(t)).toBe(false);
   });

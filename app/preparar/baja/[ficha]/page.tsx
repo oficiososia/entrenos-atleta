@@ -4,6 +4,9 @@ import { MarcoDeEntrada, TarjetaDeEntrada, TituloDeEntrada } from "@/components/
 import { bajaEnUnToque, exigirPaginaPublica, FICHA } from "@/lib/preparacion-carrera/pagina-publica";
 import { createClient } from "@/lib/supabase/server";
 
+/** Bloquea a propósito: apagada tiene que ser un 404 de verdad (`exigirPaginaPublica`). */
+export const instant = false;
+
 /**
  * `/preparar/baja/<ficha>` — LA BAJA EN UN TOQUE de cada correo comercial
  * (TEXTOS §3.2, CHECKLIST C-01..C-04): abrir el enlace ya da de baja, al
@@ -20,10 +23,10 @@ export default async function BajaPage({ params }: { params: Promise<{ ficha: st
   if (FICHA.test(ficha)) await bajaEnUnToque(await createClient(), c.secreto, ficha);
   return (
     <MarcoDeEntrada>
-      <TituloDeEntrada titulo={`Hecho: ya no recibirás correos comerciales de ${c.responsable}.`} />
+      <TituloDeEntrada titulo={`Hecho: ya no recibirás avisos de Nexo de ${c.responsable}.`} />
       <TarjetaDeEntrada>
         <p className="text-[length:var(--fs-5)] leading-snug">
-          Si tienes un informe pendiente, ese sigue llegando. ¿Te has equivocado? Vuelve a marcar la casilla la próxima vez que pidas un informe: te pediremos confirmarlo por correo.
+          Tu plan no cambia: sigue en tu enlace personal. ¿Te has equivocado? Vuelve a marcar «Avisos de Nexo» la próxima vez que pidas un plan.
         </p>
       </TarjetaDeEntrada>
     </MarcoDeEntrada>

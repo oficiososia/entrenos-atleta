@@ -66,6 +66,13 @@ const TEMAS_DE_SALUD: readonly RegExp[] = [
   /\b(?:nausea|vomit|diarrea|mareo|desmay|flato|calambre)/,
   // peso (por prudencia, dato de salud: AB-03)
   /\b(?:mi peso|perder peso|bajar de peso|adelgaz|engord|kilos de mas)/,
+  // un peso escrito (VALIDACION-PESO §8.7): «peso 70 kg», «peso 65», «pesa unos 80», «70 kg», «kilos».
+  // El chat no calcula con él: la cuenta con su peso la hace la calculadora del informe, en su
+  // dispositivo. «g/kg» y «mg/kg» (la banda por kilo) no son un peso; «km» y «kilómetro», tampoco.
+  /\bpes(?:o|a|as|amos|ando)\b\D{0,15}\d/,
+  /(?<![/\w])kg\b/,
+  /\d\s*kg\b/,
+  /\bkilo(?:s|gramos?)?\b/,
   // «médico», «sanitario» y «salud» NO: «¿dónde está el puesto médico?» o «el
   // centro de salud más cerca» son logística (farmacias y urgencias salen de
   // OpenStreetMap) y tienen que seguir contestándose.

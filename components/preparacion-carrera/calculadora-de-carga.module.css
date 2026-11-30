@@ -1,0 +1,52 @@
+/* La calculadora con su peso (calculadora-de-carga.tsx). Usa los tokens de informe-impreso.module.css. */
+
+.calculadora {
+  margin: 6px 0 4px;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 2px 0 6px;
+}
+
+.etiqueta {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* 16 px: en el iPhone, menos hace zoom al tocar el campo. */
+.campo {
+  width: 6.5em;
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 1.5px solid var(--tinta);
+  border-radius: var(--radio-control);
+  background: #fff;
+  color: var(--tinta);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.campo:focus-visible {
+  outline: 2px solid var(--laton);
+  outline-offset: 2px;
+}
+
+/* En el papel sale lo que haya escrito (es su papel); vacía, no sale. */
+@media print {
+  .calculadora[data-vacia] {
+    display: none;
+  }
+
+  .campo {
+    min-height: 0;
+    padding: 2px 6px;
+    border-width: 1px;
+  }
+}

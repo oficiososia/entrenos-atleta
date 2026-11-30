@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { MarcoDeEntrada, TarjetaDeEntrada, TituloDeEntrada } from "@/components/entrada/marco-de-entrada";
+import { MarcoDeEntrada, TarjetaDeEntrada } from "@/components/entrada/marco-de-entrada";
 import { FormularioPublico } from "@/components/preparacion-carrera/formulario-publico";
+import { PortadaPublica } from "@/components/preparacion-carrera/portada-publica";
 import { todayIso } from "@/lib/athlete/agenda";
-import { horaFirmada } from "@/lib/preparacion-carrera/anti-bots";
 import { TEXTOS_PUBLICOS_SON_BORRADOR, textoDeCasillaPublica } from "@/lib/consentimientos/textos";
+import { horaFirmada } from "@/lib/preparacion-carrera/anti-bots";
 import { leerEntradaPorClave } from "@/lib/preparacion-carrera/catalogo-queries";
+import { enviadorDelEntorno } from "@/lib/preparacion-carrera/correo";
+import { fotoDePortada } from "@/lib/preparacion-carrera/foto-de-portada";
 import { fmtFecha } from "@/lib/preparacion-carrera/informe";
 import { exigirPaginaPublica } from "@/lib/preparacion-carrera/pagina-publica";
 import { leerProductosParaElSelector } from "@/lib/preparacion-carrera/productos-queries";
@@ -14,11 +17,17 @@ import { createClient } from "@/lib/supabase/server";
 
 import { pedirInformePublico } from "../acciones";
 
+/** Bloquea a propósito: apagada tiene que ser un 404 de verdad (`exigirPaginaPublica`). */
+export const instant = false;
+
 /**
  * `/preparar/<clave>` — LA PÁGINA PÚBLICA de una carrera del catálogo
- * («maraton-sevilla», «im-barcelona»): el formulario para pedir el informe sin
- * cuenta (TEXTOS.md §1). APAGADA (404) hasta el visto bueno legal
- * (`exigirPaginaPublica`). Sin indexar mientras los textos sean borrador.
+ * («maraton-valencia», «im-barcelona»): adonde lleva el final de su guía. La
+ * portada con la foto del sitio (la de la guía) y el formulario en tres
+ * bloques para pedir el plan SIN cuenta y SIN correo (TEXTOS.md §1): al
+ * enviarlo, su enlace personal en pantalla. APAGADA (404) hasta el visto bueno
+ * (`exigirPaginaPublica`); sin indexar mientras los textos sean borrador. El
+ * `<Suspense>` de los datos sin caché es `app/preparar/loading.tsx`.
  */
 
 export const metadata: Metadata = { title: "Prepara tu carrera", robots: { index: false, follow: false } };
@@ -34,9 +43,13 @@ export default async function PaginaPublicaDeLaCarrera({ params }: { params: Pro
 
   return (
     <MarcoDeEntrada ancho="ancho">
-      <TituloDeEntrada titulo={`Tu informe para ${e.nombre}`}>
-        {[e.distancia_oficial, fmtFecha(e.fecha), e.ciudad].filter(Boolean).join(" · ")}. Comer y beber, ritmo, avituallamientos y los días previos, en un PDF. Gratis y sin cuenta.
-      </TituloDeEntrada>
+      <PortadaPublica
+        carrera={e.nombre}
+        distancia={e.distancia_oficial}
+        meta={[fmtFecha(e.fecha), e.ciudad].filter(Boolean).join(" · ")}
+        entrenador={c.responsable}
+        foto={fotoDePortada(e.clave)}
+      />
       <TarjetaDeEntrada>
         <FormularioPublico
           accion={pedirInformePublico}
@@ -49,6 +62,7 @@ export default async function PaginaPublicaDeLaCarrera({ params }: { params: Pro
           triatlon={e.deporte === "triathlon"}
           borrador={TEXTOS_PUBLICOS_SON_BORRADOR}
           productos={productos.ok ? productos.datos : null}
+          conCorreo={enviadorDelEntorno().real}
         />
       </TarjetaDeEntrada>
     </MarcoDeEntrada>
