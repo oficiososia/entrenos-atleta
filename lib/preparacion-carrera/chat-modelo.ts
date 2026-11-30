@@ -77,6 +77,25 @@ export const PREGUNTA_DE_SALUD_GUARDADA = "[pregunta de salud]";
 export const AVISO_DEL_CHAT_CON_IA = "Te contesta una IA (Claude) con las cifras de tu informe; puede equivocarse. No escribas aquí nada de tu salud.";
 /** El mismo aviso cuando contestan las reglas (menor de edad, o sin IA en el servidor). */
 export const AVISO_DEL_CHAT_SIN_IA = "Te contestan reglas fijas con el texto de tu informe, sin IA. No escribas aquí nada de tu salud.";
+/**
+ * Sin IA AHORA pero con respuestas de IA de antes en el hilo (otra configuración del
+ * servidor, o ahora consta que es menor): el aviso dice que desde ahora contestan las
+ * reglas y que las marcadas «Redactada por IA» las escribió una IA (juicio 29-nov #11:
+ * «Redactada por IA» arriba y «sin IA» abajo, sin decir cuál vale para qué).
+ */
+export const AVISO_DEL_CHAT_SIN_IA_TRAS_IA =
+  "Ahora te contestan reglas fijas con el texto de tu informe, sin IA; las respuestas marcadas «Redactada por IA» son de antes. No escribas aquí nada de tu salud.";
+
+/**
+ * El aviso de quién contesta, con UNA verdad por respuesta: `conIa` es lo que decide el
+ * servidor AHORA (`chatConIa`: adulto, con clave y secreto); `hayDeIa`, si el hilo ya
+ * trae respuestas que redactó una IA (cada una lleva su marca).
+ */
+export function avisoDeQuienContesta(conIa: boolean, hayDeIa: boolean): string {
+  if (conIa) return AVISO_DEL_CHAT_CON_IA;
+  return hayDeIa ? AVISO_DEL_CHAT_SIN_IA_TRAS_IA : AVISO_DEL_CHAT_SIN_IA;
+}
+
 /** La línea fija de la decisión P-2: el entrenador lee el hilo (migración 20261129130000 de entrenos-online). */
 export const AVISO_LO_LEE_EL_ENTRENADOR = "Tu entrenador puede leer esta conversación.";
 
@@ -206,6 +225,19 @@ export function mensajeDeFila(f: Record<string, unknown>): MensajeDelChat {
       .filter((t): t is TablaDelChat => t !== null),
     createdAt: String(f.created_at ?? ""),
   };
+}
+
+/** Cómo ve el ATLETA la cita de una regla: sin su id ni su grado de evidencia (juicio 29-nov #10). */
+export const CITA_DE_REGLA_PARA_EL_ATLETA = "Tu informe";
+
+/**
+ * Las citas como las ve el ATLETA (juicio de calidad 29-nov, backlog #10): la de una
+ * regla («Regla H1 del informe · evidencia muy baja», como se guarda y la ve su
+ * entrenador) pasa a «Tu informe», sin id ni grado: el grado es para quien revisa y,
+ * sin explicarlo, le dice que su plan se apoya en poco. Las de la ficha y OSM, igual.
+ */
+export function citasParaElAtleta(citas: readonly Cita[]): Cita[] {
+  return citasSinRepetir(citas.map((c) => (c.tipo === "regla" ? { tipo: "regla", texto: CITA_DE_REGLA_PARA_EL_ATLETA, url: null } : c)));
 }
 
 /** Las citas sin repetir (misma clase y mismo texto y enlace). */

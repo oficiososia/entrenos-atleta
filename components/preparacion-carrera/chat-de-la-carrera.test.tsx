@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { AvisosDelChat, Respuesta } from "@/components/preparacion-carrera/chat-de-la-carrera";
-import { AVISO_DEL_CHAT_CON_IA, AVISO_DEL_CHAT_SIN_IA, AVISO_LO_LEE_EL_ENTRENADOR, NO_LO_TENGO, RESPUESTA_DE_SALUD } from "@/lib/preparacion-carrera/chat-modelo";
+import { AVISO_DEL_CHAT_CON_IA, AVISO_DEL_CHAT_SIN_IA, AVISO_DEL_CHAT_SIN_IA_TRAS_IA, AVISO_LO_LEE_EL_ENTRENADOR, CITA_DE_REGLA_PARA_EL_ATLETA, NO_LO_TENGO, RESPUESTA_DE_SALUD } from "@/lib/preparacion-carrera/chat-modelo";
 
 /**
  * La hoja del chat (VALIDACION-DATOS §5, §7 y §9): los avisos fijos de arriba
@@ -25,6 +25,35 @@ describe("AvisosDelChat", () => {
     expect(html).toContain(AVISO_DEL_CHAT_SIN_IA);
     expect(html).toContain(AVISO_LO_LEE_EL_ENTRENADOR);
     expect(html).not.toContain("Claude");
+  });
+
+  it("sin IA ahora pero con respuestas de IA de antes en el hilo: no dice solo «sin IA» (juicio 29-nov #11)", () => {
+    const html = renderToStaticMarkup(<AvisosDelChat conIa={false} hayDeIa />);
+    expect(html).toContain(AVISO_DEL_CHAT_SIN_IA_TRAS_IA);
+    expect(html).not.toContain(AVISO_DEL_CHAT_SIN_IA);
+    expect(html).toContain("Redactada por IA");
+  });
+});
+
+describe("Respuesta: las citas que ve el atleta (juicio 29-nov #10)", () => {
+  it("la de una regla sale como «Tu informe», sin su id ni el grado de evidencia; las de la ficha, igual", () => {
+    const html = renderToStaticMarkup(
+      <Respuesta
+        turno={{
+          texto: "Respuesta automática, sin IA: esto es lo que dice tu informe.",
+          tablas: [],
+          citas: [
+            { tipo: "regla", texto: "Regla H1 del informe · evidencia muy baja", url: null },
+            { tipo: "regla", texto: "Regla R1 del informe · evidencia alta", url: null },
+            { tipo: "ficha", texto: "valenciaciudaddelrunning.com", url: "https://www.valenciaciudaddelrunning.com" },
+          ],
+        }}
+      />,
+    );
+    expect(html).toContain(CITA_DE_REGLA_PARA_EL_ATLETA);
+    expect(html.match(new RegExp(CITA_DE_REGLA_PARA_EL_ATLETA, "g"))).toHaveLength(1);
+    expect(html).not.toMatch(/evidencia|Regla H1|Regla R1/);
+    expect(html).toContain("valenciaciudaddelrunning.com");
   });
 });
 

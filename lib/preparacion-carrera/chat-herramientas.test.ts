@@ -260,10 +260,14 @@ describe("cifra_del_informe · tomas", () => {
     expect(r.paraElModelo).toMatchObject({ hay: true, del_informe: true, estado: "hay tomas" });
     const [tramo] = r.paraElModelo.tramos as Array<{ tomas: Array<Record<string, string>>; banda: string; con_lo_que_llevas: string }>;
     expect(tramo!.tomas).toHaveLength(t.tramos[0]!.tomas.length);
-    expect(tramo!.tomas[0]).toMatchObject({ km: "4", tiempo: "0:20 de carrera", que: "gel", de: "lo llevas tú", hidratos: "25 g" });
+    // pc-reglas-1.2: la primera, al puesto de agua del km 5 (sin perder hidratos).
+    expect(tramo!.tomas[0]).toMatchObject({ km: "5", tiempo: "0:25 de carrera", que: "gel", de: "lo llevas tú", hidratos: "25 g" });
     expect(tramo!.tomas.find((x) => x.cafeina)).toMatchObject({ que: "gel con cafeína", cafeina: "50 mg" });
-    expect(tramo!.tomas.filter((x) => x.de === "del puesto (es el tuyo)").map((x) => x.km)).toEqual(["30", "35"]);
-    expect(r.paraElModelo.cafeina).toEqual({ en_tus_tomas: "50 mg", desde_el_km: "20,5" });
+    // P13 (dueño, 29-nov): en la segunda mitad su gel con cafeína va antes que el del puesto (aunque sea el suyo):
+    // el puesto entra en la primera mitad (km 20) y del 25 al 35 van los de cafeína, 3 × 50 mg (el 4.º caería en los últimos 15 min).
+    expect(tramo!.tomas.filter((x) => x.de === "del puesto (es el tuyo)").map((x) => x.km)).toEqual(["20"]);
+    expect(tramo!.tomas.filter((x) => x.cafeina).map((x) => x.km)).toEqual(["25", "30", "35"]);
+    expect(r.paraElModelo.cafeina).toEqual({ en_tus_tomas: "150 mg", desde_el_km: "20,5" });
     expect(r.citas.map((c) => c.texto)).toEqual([expect.stringContaining("Regla TM"), expect.stringContaining("Regla R11")]);
   });
 
@@ -289,9 +293,12 @@ describe("cifra_del_informe · tomas", () => {
   });
 
   it("cada cifra que ve la IA sale de las tomas (ni el tope de cafeína ni la dosis de antes de la salida)", () => {
-    const visto = JSON.stringify(cifraDelInforme(DT, "tomas").paraElModelo);
-    expect(visto).not.toContain(`${(DT.cifras!.plan as PlanDelInforme).cafeina.mg_max_toma} mg`);
-    expect(visto).not.toContain(`${(DT.cifras!.plan as PlanDelInforme).cafeina.antes_mg_max} mg`);
+    const plan = DT.cifras!.plan as PlanDelInforme;
+    // La de antes de la salida (50 mg) coincide con la de cada gel de la muestra: se le da una cifra que no sale de ninguna toma.
+    const conAntes = { ...DT, cifras: { ...DT.cifras!, plan: { ...plan, cafeina: { ...plan.cafeina, antes_mg_max: 77 } } } };
+    const visto = JSON.stringify(cifraDelInforme(conAntes, "tomas").paraElModelo);
+    expect(visto).not.toContain(`${plan.cafeina.mg_max_toma} mg`);
+    expect(visto).not.toContain("77 mg");
   });
 
   it("si el entrenador ocultó «Hidratos, bebida y sodio», no lo cuenta (aunque los días previos se vean)", () => {

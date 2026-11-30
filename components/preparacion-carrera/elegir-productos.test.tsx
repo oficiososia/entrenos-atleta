@@ -10,7 +10,7 @@ import { ElegirDelCatalogo, ElegirProductos, libreDelBorrador, type Borrador } f
  * «uno que no está» es EXACTAMENTE lo que acepta `validarProductosElegidos`
  * (la regla del servidor y de la base), y el catálogo sale por marca →
  * producto → sabor (el sabor solo si sus cifras cambian), con nuestro dibujo,
- * la búsqueda de atajo y «sin verificar» marcado.
+ * la búsqueda de atajo y el que no cuenta dicho en llano.
  */
 
 const b = (cambios: Partial<Borrador>): Borrador => ({ tipo: "gel", nombre: "", hidratos: "30", cafeina: "", sodio: "", sustituye: null, ...cambios });
@@ -106,9 +106,12 @@ describe("ElegirDelCatalogo: marca → producto → sabor", () => {
     expect(html).toContain("‹ Crown Sport Nutrition");
   });
 
-  it("la búsqueda: por sabor y marca; «sin verificar» marcado; lo ya elegido no sale", () => {
+  it("la búsqueda: por sabor y marca; el que no cuenta, en llano (sin «sin verificar»: juicio 29-nov); lo ya elegido no sale", () => {
     expect(pintar({ busca: "cola crown" })).toContain("Crown Sport Nutrition · Energy Gel · cola");
-    expect(pintar({ busca: "evoenergy" })).toContain("sin verificar");
+    const sinCifras = pintar({ busca: "evoenergy" });
+    expect(sinCifras).toContain("no cuenta en tu plan: escribe las cifras de tu paquete");
+    expect(sinCifras.toLowerCase()).not.toContain("sin verificar");
+    expect(sinCifras).not.toContain("⚠");
     expect(pintar({ busca: "cola" }, [ID(11)])).toContain("Nada.");
   });
 });

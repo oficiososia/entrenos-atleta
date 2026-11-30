@@ -10,7 +10,10 @@ import { COLORES_DE_POSITRON, encuadre } from "@/lib/preparacion-carrera/mapa/ba
 import { planoParaPintar } from "@/lib/preparacion-carrera/mapa/plano";
 import type { InformeDeCarrera, SeccionDelInforme } from "@/lib/preparacion-carrera/modelo";
 import { tituloDe } from "@/lib/preparacion-carrera/motor/secciones";
-import { avisosDeLaCafeina, avisosDeNoLlega, cabeceraDeLasTomas, filasDeLasTomas, TEXTOS_DE_LAS_TOMAS } from "@/lib/preparacion-carrera/pintar-tomas";
+import { textoDelCalentamiento } from "@/lib/preparacion-carrera/calentamiento";
+import { etiquetaDelPaso, fmtTiempoDelPaso, textoDelPlanB } from "@/lib/preparacion-carrera/estrategia-de-ritmo";
+import { filasDeLaCargaYLaComidaPrevia } from "@/lib/preparacion-carrera/informe";
+import { avisosDeLaCafeina, avisosDeNoLlega, cabeceraDeLasTomas, filasDeLasTomas, loQueLleva, TEXTOS_DE_LAS_TOMAS, textoDeLoQueLleva, textoJuntoAlAgua } from "@/lib/preparacion-carrera/pintar-tomas";
 import type { PlanDelInforme } from "@/lib/preparacion-carrera/plan";
 
 import FILA from "./informe-impreso.fila-con-ocultas.json";
@@ -88,7 +91,10 @@ describe("InformeImpreso · Tus tomas", () => {
     expect(html).toContain(TEXTOS_DE_LAS_TOMAS.titulo);
     for (const c of cabeceraDeLasTomas(PLAN.tomas)) expect(html).toContain(c);
     for (const f of filasDeLasTomas(PLAN.tomas)) expect(html).toContain(f.que);
-    expect(html).toMatch(/<td class="[^"]*num[^"]*">0:20<\/td>/);
+    // pc-reglas-1.2: la primera va al puesto de agua del km 5 (0:25), y cada fila dice si va con agua.
+    expect(html).toMatch(/<td class="[^"]*num[^"]*">0:25<\/td>/);
+    expect(html).toContain(textoJuntoAlAgua("5"));
+    for (const f of filasDeLasTomas(PLAN.tomas)) if (f.agua) expect(html).toContain(f.agua);
     expect(html).toContain("50 mg");
     expect(html).toContain(TEXTOS_DE_LAS_TOMAS.cafeina);
     // Nuestro dibujo del producto, en línea delante de «Qué» (14 px: cabe en el A4).
@@ -127,7 +133,9 @@ describe("InformeImpreso · Tus tomas", () => {
 
   it("la cafeína de antes de la salida es lo que deja el tope tras las tomas (antes_mg_max), no el tope", () => {
     const c = PLAN.cafeina;
-    expect(c.antes_mg_max).toBe(150);
+    // P13: sus tres geles de 50 mg van primero en la segunda mitad (150 mg): quedan 50 para antes de la salida.
+    expect(PLAN.tomas.cafeina.total_mg).toBe(150);
+    expect(c.antes_mg_max).toBe(50);
     expect(html).toContain(`Cafeína (opcional):</strong> hasta ${c.antes_mg_max} mg unos ${c.minutos_antes} min antes de la salida`);
     expect(html).not.toContain(`Cafeína (opcional):</strong> hasta ${c.mg_max_toma} mg`);
     // Si las tomas se comen todo el tope, no hay toma de antes de la salida.
@@ -138,9 +146,10 @@ describe("InformeImpreso · Tus tomas", () => {
     const desayuno = avisosDeLaCafeina({ aplica: true, tope_mg: PLAN.cafeina.mg_max_toma, calor: false, hora_salida: "08:30" });
     expect(desayuno).toHaveLength(1);
     expect(html).toContain(desayuno[0]);
-    const tarde = { ...(informe.entradas.carrera as object), hora_salida: "18:00" };
+    // La hora es la de SU salida (`plan.salida`, la de su oleada), no la de la ficha.
     const caluroso = { ...informe.cifras!, hidratacion: { ...informe.cifras!.hidratacion, banda: "alta" as const } };
-    const h = renderToStaticMarkup(<InformeImpreso informe={{ ...informe, secciones: TODO_VISIBLE, entradas: { ...informe.entradas, carrera: tarde as never }, cifras: { ...caluroso, plan: PLAN } }} />);
+    const deTarde = { ...PLAN, salida: { ...PLAN.salida!, hora: "18:00" } };
+    const h = renderToStaticMarkup(<InformeImpreso informe={{ ...informe, secciones: TODO_VISIBLE, cifras: { ...caluroso, plan: deTarde } }} />);
     for (const a of avisosDeLaCafeina({ aplica: true, tope_mg: PLAN.cafeina.mg_max_toma, calor: true, hora_salida: "18:00" })) expect(h).toContain(a);
     expect(conPlan({ ...PLAN, cafeina: { ...PLAN.cafeina, aplica: false } })).not.toContain(desayuno[0]);
   });
@@ -195,5 +204,91 @@ describe("InformeImpreso · el mapa del recorrido (entrenos-online, MAPA-RECORRI
   it("oculto por el entrenador, no sale", () => {
     const ocultas: SeccionDelInforme[] = [...secciones, { clave: "recorrido", titulo: "El recorrido", texto: "Llano.", fuentes: [], origen: "reglas", visible: false }];
     expect(renderToStaticMarkup(<InformeImpreso informe={{ ...informe, secciones: ocultas }} mapas={[plano]} />)).not.toContain("Mapa de la salida");
+  });
+});
+
+describe("InformeImpreso · juicio de calidad 29-nov", () => {
+  const html = pintar();
+
+  it("«Antes de usar este informe» es un <details> abierto (la primera vez y al imprimir), antes de cualquier cifra y entero", () => {
+    expect(html).toMatch(/<details open="" class="[^"]*" aria-label="Antes de usar este informe" data-bloque="antes-de-usar"><summary[^>]*>Antes de usar este informe<\/summary>/);
+    expect(html).toContain("No es consejo médico, dietético ni sanitario");
+    expect(html).toContain("Consulta antes con un profesional sanitario");
+    expect(html.indexOf('data-bloque="antes-de-usar"')).toBeLessThan(html.indexOf("data-k="));
+  });
+
+  it("la logística sale con el MISMO pintor que el A4 (un concepto, un sitio): la tabla de la ficha con la consigna y el transporte", () => {
+    const i = html.indexOf('data-bloque="logistica"');
+    expect(i).toBeGreaterThan(-1);
+    const l = html.slice(i, html.indexOf("</section>", i));
+    expect(l).toContain("Consigna");
+    expect(l).toContain("Transporte");
+    expect(l).toContain("Dorsal");
+  });
+});
+
+/*
+ * LO QUE AÑADIÓ EL MOTOR pc-reglas-1.2 (juicio de calidad 29-nov), pintado: la carga y
+ * la comida previa sin peso, los pasos y el plan B en «Ritmo y estrategia», el
+ * calentamiento también en el día D, SU oleada junto a la salida y lo que lleva de sus
+ * tomas junto a «Tus hidratos de carrera».
+ */
+describe("InformeImpreso · lo del motor pc-reglas-1.2", () => {
+  const DT = datosDeMuestra(undefined, { conTomas: true });
+  const PLAN = DT.cifras!.plan as PlanDelInforme;
+  const TODO_VISIBLE = secciones.map((x) => ({ ...x, visible: true }));
+  const pintarCon = (plan: PlanDelInforme, cifras: Partial<NonNullable<InformeDeCarrera["cifras"]>> = {}, s: SeccionDelInforme[] = TODO_VISIBLE) =>
+    renderToStaticMarkup(<InformeImpreso informe={{ ...informe, secciones: s, cifras: { ...informe.cifras!, ...cifras, plan } }} />);
+  const html = pintarCon(PLAN);
+  const seccion = (h: string, id: string) => h.slice(h.indexOf(`id="sec-${id}"`), h.indexOf("<section", h.indexOf(`id="sec-${id}"`)));
+
+  it("la carga y la comida previa: sus filas (gramos por comida y raciones de ejemplo), sin la tabla por peso", () => {
+    const filas = filasDeLaCargaYLaComidaPrevia(PLAN);
+    expect(filas.map((f) => f.que)).toEqual(expect.arrayContaining([expect.stringMatching(/^Comida previa · /), expect.stringMatching(/^Carga · las /), "Una comida", "Entre horas"]));
+    const n = seccion(html, "nutricion");
+    expect(n).toContain('data-bloque="carga"');
+    for (const f of filas) {
+      expect(n).toContain(f.que);
+      expect(n).toContain(f.valor);
+    }
+    expect(n).not.toContain("Si pesas");
+  });
+
+  it("los pasos, en «Ritmo y estrategia»: cada uno con su tiempo de carrera", () => {
+    const pasos = PLAN.pasos ?? [];
+    expect(pasos.length).toBeGreaterThan(3);
+    const g = seccion(html, "gestion");
+    expect(g).toContain('data-bloque="pasos"');
+    for (const p of pasos) {
+      expect(g).toContain(`<td>${etiquetaDelPaso(p)}</td>`);
+      expect(g).toContain(fmtTiempoDelPaso(p));
+    }
+  });
+
+  it("el plan B y el calentamiento: debajo, salvo lo que la prosa ya dice tal cual (no sale dos veces)", () => {
+    const frases = PLAN.plan_b!.claves.map((k) => textoDelPlanB(k, PLAN.plan_b!));
+    const cal = textoDelCalentamiento(PLAN.calentamiento!);
+    const g = seccion(html, "gestion");
+    for (const f of frases) expect(g).toContain(f);
+    expect(g).toContain(cal);
+    const conProsa = TODO_VISIBLE.map((x) => (x.clave === "gestion" ? { ...x, texto: [...frases, cal].join(" ") } : x));
+    const h = seccion(pintarCon(PLAN, {}, conProsa), "gestion");
+    for (const f of [...frases, cal]) expect(h.split(f).length - 1).toBe(1);
+    expect(h).not.toContain('data-bloque="plan-b"');
+  });
+
+  it("el día D: el calentamiento debajo y, con SU oleada, la salida oficial al lado", () => {
+    const d = seccion(html, "dia_d");
+    expect(d).toContain(textoDelCalentamiento(PLAN.calentamiento!));
+    expect(d).not.toContain("salida oficial");
+    const dia_d = { ...informe.cifras!.dia_d!, hora_oficial: "08:15", oleada: { n: 8, hora: "09:25", marca_desde: "3:56:00", marca_hasta: "4:09:59" } };
+    expect(seccion(pintarCon(PLAN, { dia_d }), "dia_d")).toContain("oleada 8 · salida oficial 08:15");
+  });
+
+  it("el material: lo que lleva de sus tomas junto a «Tus hidratos de carrera»; con «Hidratos, bebida y sodio» oculta, no", () => {
+    const lleva = loQueLleva(PLAN.tomas).map(textoDeLoQueLleva).join(" · ");
+    expect(seccion(html, "material")).toContain(lleva);
+    const sinNutricion = TODO_VISIBLE.map((x) => ({ ...x, visible: x.clave !== "nutricion" }));
+    expect(seccion(pintarCon(PLAN, {}, sinNutricion), "material")).not.toContain(lleva);
   });
 });

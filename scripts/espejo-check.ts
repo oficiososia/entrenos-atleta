@@ -61,6 +61,7 @@ const COPIAS_EN_EL_ENTRENADOR = [
   "components/preparacion-carrera/informe-impreso.tsx",
   "components/preparacion-carrera/informe-impreso-bloques.tsx",
   "components/preparacion-carrera/informe-impreso.module.css",
+  "components/preparacion-carrera/antes-de-usar.tsx",
   "lib/legal/titular.ts",
 ];
 

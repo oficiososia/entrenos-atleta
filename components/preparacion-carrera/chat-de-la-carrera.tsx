@@ -35,9 +35,9 @@ import { Button } from "@/components/ui/button";
 import { buttonClassName } from "@/components/ui/button-clases";
 import { Sheet, SheetTitulo } from "@/components/ui/sheet";
 import {
-  AVISO_DEL_CHAT_CON_IA,
-  AVISO_DEL_CHAT_SIN_IA,
   AVISO_LO_LEE_EL_ENTRENADOR,
+  avisoDeQuienContesta,
+  citasParaElAtleta,
   LARGO_MAXIMO_DE_PREGUNTA,
   mandaAlEntrenador,
   PREGUNTA_DE_SALUD_GUARDADA,
@@ -238,7 +238,7 @@ export function ChatDeLaCarrera({
             ) : null}
             <div className={s.pie}>
               {/* Encima del campo, siempre a la vista (también con el hilo largo): quién contesta, nada de salud y que lo lee su entrenador. */}
-              <AvisosDelChat conIa={conIa} />
+              <AvisosDelChat conIa={conIa} hayDeIa={turnos.some((t) => t.rol === "asistente" && redactadaPorIa(t.texto))} />
               {aviso ? (
                 <p className={s.aviso} role="status">
                   {aviso}
@@ -276,11 +276,15 @@ export function ChatDeLaCarrera({
   );
 }
 
-/** Los avisos fijos de arriba de la hoja, antes de la primera pregunta: quién contesta, nada de salud y que lo lee su entrenador. */
-export function AvisosDelChat({ conIa }: { conIa: boolean }) {
+/**
+ * Los avisos fijos de arriba de la hoja, antes de la primera pregunta: quién contesta
+ * (lo que decide el servidor AHORA y, si el hilo trae respuestas de IA de antes, que
+ * esas son de antes: una sola verdad por respuesta), nada de salud y que lo lee su entrenador.
+ */
+export function AvisosDelChat({ conIa, hayDeIa = false }: { conIa: boolean; hayDeIa?: boolean }) {
   return (
     <div className={s.avisos} role="note">
-      <p>{conIa ? AVISO_DEL_CHAT_CON_IA : AVISO_DEL_CHAT_SIN_IA}</p>
+      <p>{avisoDeQuienContesta(conIa, hayDeIa)}</p>
       <p>{AVISO_LO_LEE_EL_ENTRENADOR}</p>
     </div>
   );
@@ -290,6 +294,8 @@ export function AvisosDelChat({ conIa }: { conIa: boolean }) {
 export function Respuesta({ turno }: { turno: Pick<Turno, "texto" | "citas" | "tablas"> }) {
   // RIA art. 50.2: lo que redactó la IA, marcado también para las máquinas (atributo de datos en el bloque).
   const ia = redactadaPorIa(turno.texto);
+  // Al atleta, sin el id de la regla ni su grado de evidencia (su entrenador sí los ve).
+  const citas = citasParaElAtleta(turno.citas);
   return (
     <div className={s.respuesta} {...(ia ? { "data-ai-generated": "true", "data-ai-model": "Anthropic Claude" } : {})}>
       <p className={s.burbuja}>{turno.texto}</p>
@@ -325,9 +331,9 @@ export function Respuesta({ turno }: { turno: Pick<Turno, "texto" | "citas" | "t
           </table>
         </div>
       ))}
-      {turno.citas.length > 0 ? (
+      {citas.length > 0 ? (
         <ul className={s.citas} aria-label="Fuentes">
-          {turno.citas.map((c) => (
+          {citas.map((c) => (
             <li key={`${c.tipo}-${c.texto}-${c.url ?? ""}`}>
               {c.url ? (
                 <a href={c.url} target="_blank" rel="noopener noreferrer">

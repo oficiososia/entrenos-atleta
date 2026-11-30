@@ -125,13 +125,20 @@ export function libreDelBorrador(b: Borrador): { libre: ProductoLibre | null; er
 const PEQUENO = "text-[length:var(--fs-4)] text-[color:var(--color-fg-muted)]";
 const FILA = "flex min-h-11 w-full items-center gap-3 rounded-[var(--radio-control)] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-3 py-2 text-left pulsable disabled:opacity-50";
 
-/** Lo que se lee de una variante: tipo y cifras por unidad; «sin verificar» si no cuenta. */
+/**
+ * Lo que lee el ATLETA de un producto cuyas cifras no tenemos confirmadas (juicio 29-nov
+ * #10): ni «sin verificar» (un estado interno del catálogo que, al lado de una marca, se
+ * lee como un juicio sobre el producto) ni ⚠. Lenguaje llano: que no cuenta y qué hacer.
+ */
+export const NO_CUENTA_SIN_TUS_CIFRAS = "no cuenta en tu plan: escribe las cifras de tu paquete";
+
+/** Lo que se lee de una variante: tipo y cifras por unidad; si no cuenta, por qué en llano. */
 function DetalleDeLaVariante({ p, conSabores = true }: { p: ProductoDeNutricion; conSabores?: boolean }) {
   const sabores = conSabores && !p.sabor && (p.sabores?.length ?? 0) > 1 ? textoDeLosSabores(p) : null;
   return (
     <span className={cn(PEQUENO, "block")}>
       {[TIPO[p.tipo], unidad(p), cifrasCortas(p), sabores].filter(Boolean).join(" · ")}
-      {p.verificado ? null : <span className="font-semibold text-[color:var(--color-warning-text)]"> · sin verificar</span>}
+      {p.verificado ? null : <span className="font-semibold text-[color:var(--color-fg)]"> · {NO_CUENTA_SIN_TUS_CIFRAS}</span>}
     </span>
   );
 }
@@ -354,7 +361,7 @@ export function ElegirProductos({ catalogo, error }: { catalogo: readonly Produc
                   ) : null}
                   {p && !p.verificado ? (
                     <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                      <span className="text-[length:var(--fs-4)] font-semibold text-[color:var(--color-warning-text)]">⚠ Sin verificar: no cuenta</span>
+                      <span className="text-[length:var(--fs-4)] font-semibold text-[color:var(--color-fg)]">No cuenta en tu plan hasta que escribas las cifras de tu paquete.</span>
                       <button
                         type="button"
                         className="min-h-11 text-left text-[length:var(--fs-4)] font-semibold text-[color:var(--color-fg)] underline underline-offset-4"
