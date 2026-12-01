@@ -295,3 +295,24 @@ describe("InformeImpreso · lo del motor pc-reglas-1.2", () => {
     expect(seccion(pintarCon(PLAN, {}, sinNutricion), "material")).not.toContain(lleva);
   });
 });
+
+describe("InformeImpreso: la marca Nexo y la firma del entrenador (C5)", () => {
+  it("arriba, el logo de Nexo (nunca «Nexo» escrito como logo)", () => {
+    const html = pintar();
+    expect(html).toContain('aria-label="Nexo"');
+    expect(html).not.toContain("<span>Nexo</span>");
+  });
+
+  it("con su nombre (de los datos): firma él en primera persona y lo prepara él", () => {
+    const html = renderToStaticMarkup(<InformeImpreso informe={informe} entrenador="Borja Langarica" />);
+    expect(html).toContain("Lo he revisado y aprobado yo. Si algo no te cuadra, escríbeme antes de la carrera.");
+    expect(html).toContain("Preparado para ti por Borja Langarica con Nexo.");
+  });
+
+  it("sin nombre: «tu entrenador», sin primera persona y sin un nombre puesto a mano", () => {
+    const html = pintar();
+    expect(html).toContain("Preparado para ti por tu entrenador con Nexo.");
+    expect(html).not.toContain("data-firma");
+    expect(html).not.toContain("Langarica");
+  });
+});

@@ -2,18 +2,22 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { AccesoParaAnimar } from "@/components/preparacion-carrera/acceso-para-animar";
 import { BotonImprimir } from "@/components/preparacion-carrera/boton-imprimir";
 import { CalculadoraDeCarga } from "@/components/preparacion-carrera/calculadora-de-carga";
 import { ChatDeLaCarrera } from "@/components/preparacion-carrera/chat-de-la-carrera";
 import { InformeImpreso } from "@/components/preparacion-carrera/informe-impreso";
+import { ParaLlevar } from "@/components/preparacion-carrera/para-llevar";
 import s from "@/components/preparacion-carrera/preparar-carrera.module.css";
 import { buttonClassName } from "@/components/ui/button-clases";
+import { leerNombreDelEntrenador } from "@/lib/athlete/nota-del-entrenador-queries";
 import { requireAthlete } from "@/lib/auth";
 import { preguntasSugeridas } from "@/lib/preparacion-carrera/chat-contexto";
 import { clienteDelChat } from "@/lib/preparacion-carrera/chat-ia";
 import { cargarDatosDelChat, leerConversacion } from "@/lib/preparacion-carrera/chat-queries";
 import { chatConIa } from "@/lib/preparacion-carrera/chat-turno";
 import { leerEntradaDelCatalogo } from "@/lib/preparacion-carrera/catalogo-queries";
+import { planParaLlevar } from "@/lib/preparacion-carrera/exportar/plan-para-llevar";
 import { estadoParaElAtleta, leerMiInforme } from "@/lib/preparacion-carrera/del-atleta";
 import { bandasDeLaCalculadora, constaQueEsAdulto, fmtFecha } from "@/lib/preparacion-carrera/informe";
 import type { PlanDelInforme } from "@/lib/preparacion-carrera/plan";
@@ -41,7 +45,7 @@ export const metadata: Metadata = { title: "Informe de carrera", robots: { index
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export default async function InformeDeCarreraPage({ params }: { params: Promise<{ id: string }> }) {
-  await requireAthlete();
+  const atleta = await requireAthlete();
   const { id } = await params;
   if (!UUID.test(id)) notFound();
   const cliente = await createClient();
@@ -89,7 +93,13 @@ export default async function InformeDeCarreraPage({ params }: { params: Promise
   }
 
   // Los mapas del recorrido (la línea y la base del catálogo de su carrera: entrenos-online, MAPA-RECORRIDO.md).
-  const [chat, conversacion, mapas] = await Promise.all([cargarDatosDelChat(cliente, id), leerConversacion(cliente, id), leerMapasDeLaFila(cliente, r.datos)]);
+  // Y el nombre de su entrenador, que firma el informe (de los datos, nunca una constante).
+  const [chat, conversacion, mapas, entrenador] = await Promise.all([
+    cargarDatosDelChat(cliente, id),
+    leerConversacion(cliente, id),
+    leerMapasDeLaFila(cliente, r.datos),
+    leerNombreDelEntrenador(atleta.coach_id),
+  ]);
   // El aviso de arriba de la hoja dice quién contesta ANTES de la primera pregunta: la IA (adulto, con clave y secreto) o las reglas.
   const conIa = chat.ok && chatConIa({ adulto: chat.adulto, claude: clienteDelChat(), secreto: secretoDePrepararCarrera() });
   const preguntar =
@@ -101,8 +111,11 @@ export default async function InformeDeCarreraPage({ params }: { params: Promise
 
   return (
     <main className={s.fondoDelInforme}>
+      {/* F6: la página para quien le anima (la crea y la quita él; no sale al imprimir). */}
+      <AccesoParaAnimar informeId={id} />
       <InformeImpreso
         informe={r.datos}
+        entrenador={entrenador}
         conDondeEntrenar
         mapas={mapas}
         calculadora={calculadora}
@@ -110,6 +123,7 @@ export default async function InformeDeCarreraPage({ params }: { params: Promise
           <>
             {volver}
             {preguntar}
+            <ParaLlevar plan={planParaLlevar(r.datos, mapas)} />
             <BotonImprimir />
           </>
         }

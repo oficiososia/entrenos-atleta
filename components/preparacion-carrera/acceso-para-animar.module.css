@@ -1,0 +1,42 @@
+/** La tira «¿Vienen a animarte?» encima del informe de Nexo (`acceso-para-animar.tsx`). */
+.tira {
+  max-width: 210mm;
+  margin: 0 auto;
+  padding: 10px 16px 0;
+}
+
+.enlace {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1px solid color-mix(in srgb, #b08a4a 55%, #e2ded5);
+  border-radius: var(--radio-control);
+  font-size: var(--fs-4);
+  line-height: 1.35;
+  color: #121a26;
+  background: #fffdf9;
+  text-decoration: none;
+}
+
+.enlace:hover {
+  background: #f6efe2;
+}
+
+.texto strong {
+  font-weight: 800;
+}
+
+.flecha {
+  flex: none;
+  font-weight: 800;
+  color: #7d5f2c;
+}
+
+@media print {
+  .tira {
+    display: none;
+  }
+}

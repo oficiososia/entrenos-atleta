@@ -1,0 +1,329 @@
+/**
+ * LA PÁGINA PARA QUIEN TE ANIMA (`pagina-del-animador.tsx`): la cabecera con la foto
+ * (el velo Noche y el reflejo de latón de la portada pública), tarjetas de vidrio
+ * sobre el cielo de Amanecer y una tabla densa de horas. Móvil primero.
+ */
+.portada {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 260px;
+  padding: 16px 18px 18px;
+  overflow: hidden;
+  border-radius: var(--radio-tarjeta);
+  color: #f7f5f0;
+  background: #121a26 center / cover no-repeat;
+  box-shadow: var(--sombra-vidrio);
+  isolation: isolate;
+}
+
+.sinFoto {
+  background-image:
+    radial-gradient(120% 80% at 85% 0%, rgb(217 173 102 / 0.55), transparent 60%),
+    linear-gradient(160deg, #1c2a3f 0%, #121a26 70%);
+}
+
+.velo {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(180deg, rgb(18 26 38 / 0.5) 0%, rgb(18 26 38 / 0.1) 26%, rgb(18 26 38 / 0.6) 55%, rgb(18 26 38 / 0.95) 90%),
+    linear-gradient(115deg, rgb(201 154 85 / 0.35), transparent 45%);
+}
+
+.arriba {
+  display: flex;
+  flex-wrap: wrap;
+  margin-bottom: auto;
+  padding-bottom: 64px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sello {
+  padding: 5px 11px;
+  border: 1px solid rgb(247 245 240 / 0.35);
+  border-radius: 999px;
+  font-size: var(--fs-2);
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  background: rgb(18 26 38 / 0.35);
+  backdrop-filter: blur(6px);
+}
+
+.distancia {
+  font-size: var(--fs-2);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgb(247 245 240 / 0.9);
+}
+
+.titulo {
+  margin: 0;
+  font-size: var(--fs-display);
+  font-weight: 900;
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.meta {
+  margin: 8px 0 0;
+  font-size: var(--fs-4-5);
+  font-weight: 700;
+  color: rgb(247 245 240 / 0.88);
+}
+
+.credito {
+  margin: 12px 0 0;
+  font-size: 0.6875rem;
+  color: rgb(247 245 240 / 0.7);
+}
+
+.credito a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* ── Las tarjetas ─────────────────────────────────────────────────────── */
+
+.tarjeta {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.tarjetaMapa {
+  gap: 8px;
+}
+
+.rotulo {
+  margin: 0;
+  font-size: var(--fs-2);
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-laton-ink);
+}
+
+.subrotulo {
+  margin: 6px 0 0;
+  font-size: var(--fs-4);
+  font-weight: 800;
+}
+
+.horaGrande {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0;
+  font-size: var(--fs-display);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.oleada {
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: var(--fs-4);
+  font-weight: 800;
+  letter-spacing: 0;
+  color: var(--oro-tx);
+  background: var(--oro);
+}
+
+.sinHora {
+  margin: 0;
+  font-size: var(--fs-5);
+  font-weight: 700;
+}
+
+.lugar {
+  margin: 0;
+  font-size: var(--fs-4-5);
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.nota {
+  margin: 0;
+  font-size: var(--fs-3);
+  color: var(--color-fg-muted);
+}
+
+/* ── La tabla de pasos ─────────────────────────────────────────────────── */
+
+.tabla {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.tabla thead th {
+  padding: 0 0 6px;
+  font-size: var(--fs-2);
+  font-weight: 700;
+  text-align: left;
+  color: var(--color-fg-subtle);
+}
+
+.tabla thead th:last-child,
+.tabla td {
+  text-align: right;
+}
+
+.tabla tbody th,
+.tabla td {
+  padding: 9px 0;
+  border-top: 1px solid var(--color-border-subtle);
+  font-size: var(--fs-4-5);
+  font-weight: 600;
+  text-align: left;
+}
+
+.tabla td {
+  font-size: var(--fs-5);
+  font-weight: 800;
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.punto {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Como los hitos del mapa: círculo blanco con borde tinta y el km dentro. */
+.hito {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  flex: none;
+  border: 1.5px solid #121a26;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: #121a26;
+  background: #fff;
+}
+
+.tabla .filaMedia th,
+.tabla .filaMedia td {
+  font-weight: 800;
+}
+
+.tabla .filaMeta th,
+.tabla .filaMeta td {
+  border-top: 2px solid var(--color-laton);
+  font-weight: 900;
+  color: var(--color-laton-ink);
+}
+
+.oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ── Encuentro, llegar y seguir ────────────────────────────────────────── */
+
+.encuentro,
+.hechos {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.encuentro li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: var(--fs-4-5);
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+/* El color de «ENCUENTRO» del mapa (`COLORES_DEL_SITIO.encuentro`). */
+.letra {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 800;
+  color: #fff;
+  background: #0f766e;
+}
+
+.hechos li {
+  font-size: var(--fs-4);
+  line-height: 1.45;
+}
+
+.fuente {
+  font-size: var(--fs-3);
+  color: var(--color-fg-subtle);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.oficial {
+  display: grid;
+  gap: 2px;
+  min-height: 44px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radio-control);
+  font-size: var(--fs-4-5);
+  font-weight: 800;
+  color: var(--color-fg);
+  background: var(--color-surface);
+  text-decoration: none;
+}
+
+.oficialNota {
+  font-size: var(--fs-3);
+  font-weight: 600;
+  color: var(--color-fg-muted);
+}
+
+.pie {
+  margin: 0;
+  padding-inline: 4px;
+  font-size: var(--fs-3);
+  line-height: 1.45;
+  color: var(--cielo-tx);
+  opacity: 0.85;
+}
+
+.marca {
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+@media (min-width: 640px) {
+  .portada {
+    min-height: 320px;
+    padding: 22px 28px 24px;
+  }
+
+  .titulo {
+    font-size: var(--fs-display-xl);
+  }
+}

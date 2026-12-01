@@ -111,6 +111,8 @@ const nextConfig: NextConfig = {
       // La página pública y su API: sin Referer (la ficha va en la URL). Va después y la pisa.
       { source: "/preparar/:path*", headers: [...CABECERAS_DE_LA_PAGINA_PUBLICA] },
       { source: "/api/preparar/:path*", headers: [...CABECERAS_DE_LA_PAGINA_PUBLICA] },
+      // La página para quien anima (F6): la ficha también va en la URL.
+      { source: "/animar/:path*", headers: [...CABECERAS_DE_LA_PAGINA_PUBLICA] },
       {
         // `icon.svg` e `icon-maskable.svg`: los dos los pide el manifest y los
         // dos los guarda el service worker. La regla de abajo solo cubre los

@@ -15,7 +15,7 @@ import { direccionPublica } from "@/lib/direccion-publica";
 import { ETIQUETAS } from "@/lib/preparacion-carrera/formulario";
 import { bandasDeLaCalculadora, constaQueEsAdulto, fmtFecha } from "@/lib/preparacion-carrera/informe";
 import { leerMapasDeLaFila } from "@/lib/preparacion-carrera/mapa/mapa-base-queries";
-import { exigirPaginaPublica, verLoQueTenemos, type LoQueTenemos } from "@/lib/preparacion-carrera/pagina-publica";
+import { entrenadorDeLaFicha, exigirPaginaPublica, verLoQueTenemos, type LoQueTenemos } from "@/lib/preparacion-carrera/pagina-publica";
 import type { PlanDelInforme } from "@/lib/preparacion-carrera/plan";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
@@ -56,7 +56,8 @@ export default async function MisDatosPage({ params, searchParams }: { params: P
   const { ficha } = await params;
   const { hecho, borrar, nuevo } = await searchParams;
   const cliente = await createClient();
-  const t = await verLoQueTenemos(cliente, c.secreto, ficha);
+  // El nombre de SU entrenador, de la base (la 50); sin él, «tu entrenador» (nunca una constante).
+  const [t, entrenador] = await Promise.all([verLoQueTenemos(cliente, c.secreto, ficha), entrenadorDeLaFicha(cliente, c.secreto, ficha)]);
   if (!t) {
     return (
       <MarcoDeEntrada>
@@ -91,7 +92,7 @@ export default async function MisDatosPage({ params, searchParams }: { params: P
             <div className={e.bandaCabeza}>
               <span className={e.listoSello}>Listo</span>
               <p className="m-0 text-[length:var(--fs-4-5)] font-bold">
-                {c.responsable} lo ha revisado{t.entregadoAt ? ` el ${fecha(t.entregadoAt)}` : ""}.
+                {entrenador ?? "Tu entrenador"} lo ha revisado{t.entregadoAt ? ` el ${fecha(t.entregadoAt)}` : ""}.
               </p>
             </div>
             {aviso}
@@ -101,6 +102,7 @@ export default async function MisDatosPage({ params, searchParams }: { params: P
           informe={t.informe}
           mapas={mapas}
           calculadora={calculadora}
+          entrenador={entrenador}
           acciones={
             <>
               <a href="#tus-datos" className={buttonClassName({ variant: "outline", size: "sm" })}>
@@ -122,7 +124,7 @@ export default async function MisDatosPage({ params, searchParams }: { params: P
   return (
     <MarcoDeEntrada ancho="ancho">
       <TituloDeEntrada titulo={recien ? "Pedido. Tu entrenador lo revisa." : `Tu plan para ${carrera}`}>
-        {recien ? `${c.responsable} prepara tu plan para ${carrera} y lo revisa antes de dártelo. Aparecerá aquí, en tu enlace.` : null}
+        {recien ? `${entrenador ?? "Tu entrenador"} prepara tu plan para ${carrera} y lo revisa antes de dártelo. Aparecerá aquí, en tu enlace.` : null}
       </TituloDeEntrada>
       {aviso}
       <TarjetaDeEntrada>
@@ -138,7 +140,7 @@ export default async function MisDatosPage({ params, searchParams }: { params: P
         </div>
       </TarjetaDeEntrada>
       <TarjetaDeEntrada>
-        <EstadoDeLaPeticion t={t} entrenador={c.responsable} />
+        <EstadoDeLaPeticion t={t} entrenador={entrenador ?? "Tu entrenador"} />
       </TarjetaDeEntrada>
       <TarjetaDeEntrada>{datos}</TarjetaDeEntrada>
     </MarcoDeEntrada>

@@ -5,7 +5,6 @@ vi.mock("server-only", () => ({}));
 import {
   agruparIp,
   casillasDelFormulario,
-  formularioPublicoEncendido,
   huellaDeIp,
   ipDeLaPeticion,
   secretoDePrepararCarrera,
@@ -14,10 +13,9 @@ import {
 } from "./solicitud-publica";
 
 const SECRETO = "un-secreto-de-mas-de-24-caracteres";
-const ENCENDIDO = { PREPARAR_CARRERA_PUBLICO: "1" };
 
 const DATOS: DatosDelFormulario = {
-  entrenador: "00000000-0000-0000-0000-000000000001",
+  entrenador: "borja",
   responsable: "Borja",
   email: "ana@ejemplo.es",
   catalogoId: "00000000-0000-0000-0000-000000000031",
@@ -34,11 +32,9 @@ function cliente(r: { data: unknown; error: { message: string; code?: string } |
   return { rpc, c: { rpc } };
 }
 
-describe("los interruptores y la huella", () => {
-  it("apagado salvo PREPARAR_CARRERA_PUBLICO=1; sin secreto (o corto), null", () => {
-    expect(formularioPublicoEncendido({})).toBe(false);
-    expect(formularioPublicoEncendido({ PREPARAR_CARRERA_PUBLICO: "true" })).toBe(false);
-    expect(formularioPublicoEncendido(ENCENDIDO)).toBe(true);
+describe("el secreto y la huella", () => {
+  it("sin secreto (o corto), null", () => {
+    expect(secretoDePrepararCarrera({})).toBeNull();
     expect(secretoDePrepararCarrera({ PREPARAR_CARRERA_DB_SECRET: "corto" })).toBeNull();
     expect(secretoDePrepararCarrera({ PREPARAR_CARRERA_DB_SECRET: SECRETO })).toBe(SECRETO);
   });
@@ -62,49 +58,50 @@ describe("los interruptores y la huella", () => {
 });
 
 describe("solicitarInformePublico", () => {
-  it("apagado: ni llama a la base", async () => {
-    const { c, rpc } = cliente({ data: null, error: null });
-    expect(await solicitarInformePublico(c, SECRETO, "1.2.3.4", DATOS, {})).toEqual({ resultado: "apagado" });
-    expect(rpc).not.toHaveBeenCalled();
+  it("apagado lo dice la base (el interruptor es del entrenador, la 49)", async () => {
+    expect(await solicitarInformePublico(cliente({ data: { resultado: "apagado" }, error: null }).c, SECRETO, "1.2.3.4", DATOS)).toEqual({ resultado: "apagado" });
   });
 
   it("menos de 14, respuestas con peso o sin la casilla 1: se para antes de la base", async () => {
     const { c, rpc } = cliente({ data: null, error: null });
-    expect(await solicitarInformePublico(c, SECRETO, "1.2.3.4", { ...DATOS, tramoEdad: "menos_de_14" }, ENCENDIDO)).toEqual({ resultado: "menor_de_14" });
-    expect(await solicitarInformePublico(c, SECRETO, "1.2.3.4", { ...DATOS, respuestas: { peso_kg: 60 } as never }, ENCENDIDO)).toEqual({ resultado: "datos_no_validos" });
-    expect(await solicitarInformePublico(c, SECRETO, "1.2.3.4", { ...DATOS, aceptaCondiciones: false }, ENCENDIDO)).toEqual({ resultado: "sin_consentimiento" });
+    expect(await solicitarInformePublico(c, SECRETO, "1.2.3.4", { ...DATOS, tramoEdad: "menos_de_14" })).toEqual({ resultado: "menor_de_14" });
+    expect(await solicitarInformePublico(c, SECRETO, "1.2.3.4", { ...DATOS, respuestas: { peso_kg: 60 } as never })).toEqual({ resultado: "datos_no_validos" });
+    expect(await solicitarInformePublico(c, SECRETO, "1.2.3.4", { ...DATOS, aceptaCondiciones: false })).toEqual({ resultado: "sin_consentimiento" });
     expect(rpc).not.toHaveBeenCalled();
   });
 
   it("manda la HUELLA de la IP (nunca la IP) y devuelve la ficha del ENLACE PERSONAL", async () => {
     const { c, rpc } = cliente({ data: { resultado: "ok", peticion_id: "p1", informe_id: "i1", ficha: "f".repeat(64) }, error: null });
-    const r = await solicitarInformePublico(c, SECRETO, "203.0.113.7", DATOS, ENCENDIDO);
+    const r = await solicitarInformePublico(c, SECRETO, "203.0.113.7", DATOS);
     expect(r).toEqual({ resultado: "ok", peticionId: "p1", informeId: "i1", ficha: "f".repeat(64) });
     const [fn, args] = rpc.mock.calls[0] as unknown as [string, Record<string, unknown>];
     expect(fn).toBe("informe_publico_pedir");
+    // El entrenador va como su DIRECCIÓN; la base lo resuelve (nunca un uuid).
+    expect(args.p_entrenador_slug).toBe("borja");
+    expect(args).not.toHaveProperty("p_entrenador");
     expect(args.p_ip_huella).toBe(huellaDeIp("203.0.113.7", SECRETO));
     expect(JSON.stringify(args)).not.toContain("203.0.113.7");
   });
 
   it("el correo solo viaja si algo lo pide: escrito sin casilla, no sale; con «Avisos de Nexo» sin correo, se para", async () => {
     const { c, rpc } = cliente({ data: { resultado: "ok", peticion_id: "p1", informe_id: "i1", ficha: "f".repeat(64) }, error: null });
-    await solicitarInformePublico(c, SECRETO, "1.2.3.4", DATOS, ENCENDIDO);
+    await solicitarInformePublico(c, SECRETO, "1.2.3.4", DATOS);
     expect((rpc.mock.calls[0] as unknown as [string, Record<string, unknown>])[1]).toMatchObject({ p_email: null, p_aviso_por_correo: false });
-    await solicitarInformePublico(c, SECRETO, "1.2.3.4", { ...DATOS, aceptaComerciales: true }, ENCENDIDO);
+    await solicitarInformePublico(c, SECRETO, "1.2.3.4", { ...DATOS, aceptaComerciales: true });
     expect((rpc.mock.calls[1] as unknown as [string, Record<string, unknown>])[1]).toMatchObject({ p_email: "ana@ejemplo.es" });
-    expect(await solicitarInformePublico(c, SECRETO, "1.2.3.4", { ...DATOS, email: null, aceptaComerciales: true }, ENCENDIDO)).toEqual({ resultado: "email_no_valido" });
+    expect(await solicitarInformePublico(c, SECRETO, "1.2.3.4", { ...DATOS, email: null, aceptaComerciales: true })).toEqual({ resultado: "email_no_valido" });
     expect(rpc).toHaveBeenCalledTimes(2);
   });
 
   it("una ficha que no es de 64 hex no vale como «ok»", async () => {
-    expect(await solicitarInformePublico(cliente({ data: { resultado: "ok", peticion_id: "p1", ficha: "corta" }, error: null }).c, SECRETO, "x", DATOS, ENCENDIDO)).toEqual({ resultado: "error" });
+    expect(await solicitarInformePublico(cliente({ data: { resultado: "ok", peticion_id: "p1", ficha: "corta" }, error: null }).c, SECRETO, "x", DATOS)).toEqual({ resultado: "error" });
   });
 
   it("traduce las negativas de la base y un error a «error»", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
-    expect(await solicitarInformePublico(cliente({ data: { resultado: "demasiadas" }, error: null }).c, SECRETO, "x", DATOS, ENCENDIDO)).toEqual({ resultado: "demasiadas" });
-    expect(await solicitarInformePublico(cliente({ data: { resultado: "raro" }, error: null }).c, SECRETO, "x", DATOS, ENCENDIDO)).toEqual({ resultado: "error" });
-    expect(await solicitarInformePublico(cliente({ data: null, error: { message: "x", code: "PGRST202" } }).c, SECRETO, "x", DATOS, ENCENDIDO)).toEqual({ resultado: "error" });
+    expect(await solicitarInformePublico(cliente({ data: { resultado: "demasiadas" }, error: null }).c, SECRETO, "x", DATOS)).toEqual({ resultado: "demasiadas" });
+    expect(await solicitarInformePublico(cliente({ data: { resultado: "raro" }, error: null }).c, SECRETO, "x", DATOS)).toEqual({ resultado: "error" });
+    expect(await solicitarInformePublico(cliente({ data: null, error: { message: "x", code: "PGRST202" } }).c, SECRETO, "x", DATOS)).toEqual({ resultado: "error" });
   });
 });
 

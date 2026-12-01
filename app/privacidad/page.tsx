@@ -76,6 +76,15 @@ import {
  * y ese es el aviso en la app. Lo marcado «{pública}» en la validación espera a
  * que se encienda la página pública (P-3) y NO está aquí.
  *
+ * REVISIÓN DEL 1-DIC-2026 («mi hotel», decisión del dueño; validado SIN abogado en
+ * `entrenos-online/docs/legal/preparar-carrera/VALIDACION-DATOS.md` §13): el
+ * punto 14 dice qué se guarda de dónde se aloja (solo un punto a unos 100 m,
+ * nunca la dirección; no va a la IA; se borra con el informe) y el punto 6
+ * nombra a Nominatim (Fundación OpenStreetMap, Reino Unido), que recibe desde
+ * nuestro servidor el texto escrito. Es un dato y un destinatario nuevos: sube
+ * `VERSIONES.terminos` (`terminos-2026-12-01.1`) y Nexo la vuelve a pedir con
+ * su novedad (el aviso en la app del punto 15).
+ *
  * Si cambia una cookie o una clave de `localStorage`/`sessionStorage` en
  * CUALQUIERA de las dos apps, cambia §12. Strava salió del producto el
  * 24-oct-2026: aquí no se nombra como fuente.
@@ -88,14 +97,15 @@ export const metadata: Metadata = {
 };
 
 /** Fecha de la última revisión del texto. */
-const ACTUALIZADA = "30 de noviembre de 2026";
+const ACTUALIZADA = "1 de diciembre de 2026";
 
 /**
- * Versión del texto: cambiar una coma es una versión nueva. La 30-nov aclara en el
- * punto 14 la calculadora del peso (VALIDACION-PESO §6): no es un uso nuevo, así que
- * `VERSIONES.terminos` no cambia y no se vuelve a pedir a nadie.
+ * Versión del texto: cambiar una coma es una versión nueva. La 30-nov aclaró en el
+ * punto 14 la calculadora del peso (VALIDACION-PESO §6), sin uso nuevo. La 1-dic
+ * añade «dónde te alojas» (punto 14) y Nominatim (punto 6): dato y destinatario
+ * nuevos, así que sube `VERSIONES.terminos` y se vuelve a pedir al entrar.
  */
-const VERSION_PRIVACIDAD = "privacidad-2026-11-30.1";
+const VERSION_PRIVACIDAD = "privacidad-2026-12-01.1";
 
 /** Los apartados, en orden: el índice de `<MarcoLegal>` y los `<Seccion>` salen de aquí. */
 const APARTADOS = [
@@ -467,6 +477,15 @@ export default function PrivacidadPage() {
             <strong>BRouter</strong> y el <strong>Instituto Geográfico Nacional</strong>{" "}
             — instalaciones deportivas, rutas, tramos y su desnivel. Reciben desde
             nuestros servidores la zona o los puntos de la búsqueda, nunca quién eres.
+          </li>
+          <li>
+            <strong>Nominatim</strong>, el buscador de direcciones de OpenStreetMap, de la{" "}
+            <strong>Fundación OpenStreetMap</strong> (Reino Unido) — solo si tú o tu
+            entrenador escribís el nombre o la dirección de tu alojamiento en Preparar
+            la carrera (punto 14). Recibe desde nuestros servidores ese texto, nunca
+            quién eres, y lo trata con su propia política de privacidad: según ella,
+            guarda sus registros en el Reino Unido y los Países Bajos y puede analizar
+            las búsquedas para completar el mapa. Nosotros no guardamos lo escrito.
           </li>
           <li>
             <strong>intervals.icu</strong>, <strong>TrainingPeaks</strong> y, cuando
@@ -900,6 +919,21 @@ export default function PrivacidadPage() {
             calculadora del informe, la cuenta se hace en tu dispositivo y no se envía
             ni se guarda. <strong>Por qué:</strong> es parte de tu entrenamiento o se lo
             pides tú (artículo 6.1.b del RGPD).
+          </p>
+          <p>
+            <strong>Dónde te alojas (opcional).</strong> Si nos dices dónde duermes la
+            noche antes de la carrera, guardamos <strong>solo un punto aproximado (unos
+            100 m), nunca la dirección ni el nombre del alojamiento</strong>, para medir
+            los trayectos a pie hasta la salida, la consigna y la meta y ver qué
+            supermercados y farmacias tienes cerca. Si escribes un nombre o una
+            dirección, se busca en el buscador de OpenStreetMap (<strong>Nominatim</strong>,
+            de la Fundación OpenStreetMap, punto 6) desde nuestro servidor, sin nada tuyo,
+            y lo escrito <strong>no se guarda</strong>; escribe el nombre o la calle y el
+            número, sin piso ni puerta. Para las calles y las tiendas, a OpenStreetMap
+            solo va una zona de más de 2 km de lado, no el punto. El punto{" "}
+            <strong>no va a la IA</strong>, lo ve tu entrenador y{" "}
+            <strong>se borra con el informe</strong>. Por qué: lo mismo que el resto
+            (artículo 6.1.b del RGPD).
           </p>
           <p>
             <strong>Cómo se calcula.</strong> Con reglas basadas en estudios

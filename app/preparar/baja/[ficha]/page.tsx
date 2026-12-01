@@ -23,7 +23,8 @@ export default async function BajaPage({ params }: { params: Promise<{ ficha: st
   if (FICHA.test(ficha)) await bajaEnUnToque(await createClient(), c.secreto, ficha);
   return (
     <MarcoDeEntrada>
-      <TituloDeEntrada titulo={`Hecho: ya no recibirás avisos de Nexo de ${c.responsable}.`} />
+      {/* Sin nombre: esta ficha es la de la baja (no la del enlace personal) y el formulario ya no da el de una constante. */}
+      <TituloDeEntrada titulo="Hecho: ya no recibirás avisos de Nexo." />
       <TarjetaDeEntrada>
         <p className="text-[length:var(--fs-5)] leading-snug">
           Tu plan no cambia: sigue en tu enlace personal. ¿Te has equivocado? Vuelve a marcar «Avisos de Nexo» la próxima vez que pidas un plan.

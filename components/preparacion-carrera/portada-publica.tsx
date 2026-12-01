@@ -3,8 +3,11 @@ import { cn } from "@/lib/utils";
 
 import s from "./portada-publica.module.css";
 
+/** «Borja Langarica Gines» → «Borja»: en primera persona se presenta por su nombre. */
+const nombreDePila = (nombre: string) => nombre.trim().split(/\s+/)[0] || nombre;
+
 /**
- * LA PORTADA de la página pública de «Preparar carrera» (`app/preparar/[carrera]`):
+ * LA PORTADA de la página pública de «Preparar carrera» (`app/preparar/[entrenador]/[carrera]`):
  * la foto del SITIO de la carrera —la misma de la portada de su guía
  * (`foto-de-portada.ts`)— con su crédito (lo pide la licencia), la carrera, su
  * fecha y su ciudad, y lo que trae el plan. Sin foto, el cielo de Amanecer.
@@ -22,6 +25,7 @@ export function PortadaPublica({
   distancia: string | null;
   /** «7 dic 2026 · Valencia». */
   meta: string;
+  /** El nombre del entrenador de la dirección, de los datos (habla él, en primera persona). */
   entrenador: string;
   foto: FotoDePortada | null;
 }) {
@@ -34,7 +38,9 @@ export function PortadaPublica({
       </div>
       <h1 className={s.titulo}>{carrera}</h1>
       <p className={s.meta}>{meta}</p>
-      <p className={s.entradilla}>Tu plan para el día de la carrera, gratis y sin cuenta. Lo prepara y lo revisa {entrenador}.</p>
+      <p className={s.entradilla}>
+        Tu plan para el día de la carrera, gratis y sin cuenta. Soy {nombreDePila(entrenador)}: te lo preparo y lo reviso antes de dártelo.
+      </p>
       <ul className={s.claves} aria-label="Lo que trae">
         <li>Comer y beber</li>
         <li>Ritmo</li>

@@ -26,8 +26,8 @@ const marcado = renderToStaticMarkup(<PrivacidadPage />);
 
 describe("la política: Preparar la carrera", () => {
   it("versión nueva y el apartado con su ancla, antes de «Cambios en esta política»", () => {
-    expect(html).toContain("privacidad-2026-11-30.1");
-    expect(html).toContain("30 de noviembre de 2026");
+    expect(html).toContain("privacidad-2026-12-01.1");
+    expect(html).toContain("1 de diciembre de 2026");
     // VALIDACION-PESO §6: el peso no se recibe; la calculadora cuenta en su dispositivo.
     expect(html).toContain("No recibimos tu peso. Si lo escribes en la calculadora del informe, la cuenta se hace en tu dispositivo y no se envía ni se guarda.");
     expect(marcado).toContain('id="preparar-carrera"');
@@ -60,7 +60,23 @@ describe("la política: Preparar la carrera", () => {
     expect(html).not.toContain("{pública}");
   });
 
+  it("«dónde te alojas» (VALIDACION-DATOS §13): solo un punto, nunca la dirección; Nominatim nombrado; ni IA ni más plazo", () => {
+    expect(html).toMatch(/guardamos solo un punto aproximado \(unos 100 m\), nunca la dirección ni el nombre del alojamiento/);
+    expect(html).toMatch(/lo escrito no se guarda/);
+    expect(html).toContain("sin piso ni puerta");
+    expect(html).toMatch(/El punto no va a la IA/);
+    expect(html).toMatch(/se borra con el informe/);
+    // Punto 6: el destinatario, su país y lo que dice su política.
+    expect(html).toMatch(/Nominatim , el buscador de direcciones de OpenStreetMap, de la Fundación OpenStreetMap \(Reino Unido\)/);
+    expect(html).toContain("Recibe desde nuestros servidores ese texto, nunca quién eres");
+    // El Reino Unido tiene decisión de adecuación (art. 45): la frase general del punto 6 la cubre.
+    expect(html).toContain("para Suiza y el Reino Unido, la decisión de adecuación");
+  });
+
   it("la versión de términos (la que se pide al entrar) es de la misma fecha o posterior", () => {
+    // 1-dic: dato y destinatario nuevos ⇒ se vuelve a pedir (art. 12.1 y la promesa del punto 15).
+    expect(VERSIONES.terminos >= "terminos-2026-12-01.1").toBe(true);
+    // La RLS del chat compara con `>=`: la nueva sigue dejando leer el chat (migración 20261129130000).
     expect(VERSIONES.terminos >= "terminos-2026-11-29.1").toBe(true);
   });
 });

@@ -16,6 +16,7 @@
  */
 
 import { LIMITES_NUMERICOS_DE_RESPUESTA, validarRespuestas, VALORES_DE_RESPUESTA, type RespuestasDelFormulario } from "./modelo";
+import { validarHotel } from "./hotel/respuesta";
 import { validarProductosElegidos } from "./productos";
 
 export const ETIQUETAS = {
@@ -29,6 +30,50 @@ export const ETIQUETAS = {
 
 /** El campo oculto con la lista de productos (JSON de `ProductoElegido[]`). */
 export const CAMPO_PRODUCTOS = "productos";
+
+/**
+ * «MI HOTEL» EN EL FORMULARIO PÚBLICO (nota del dueño del 30-nov; INTERACTIVO desde
+ * el 1-dic): la persona pulsa «Buscar» con el nombre o la calle de su alojamiento
+ * (`hotel-del-formulario-publico.tsx` → `buscarHotelPublico`, que pregunta a
+ * Nominatim DESDE NUESTRO SERVIDOR y devuelve hasta cinco sitios con el punto ya
+ * redondeado), toca el suyo y lo ajusta en el mapa de la carrera. O pega un punto o
+ * un enlace de un mapa, que se lee en el navegador sin preguntar a nadie.
+ * AL ENVIAR viaja SOLO el punto redondeado (`CAMPO_HOTEL`, «lat,lon»): el texto
+ * escrito no tiene `name`, no sale nunca con la petición y el servidor ya no busca
+ * nada al pedir (`pedir-publico.ts`). No lo lee `respuestasDelFormulario`: lo lee
+ * `pedir-publico.ts`, y solo con el interruptor encendido.
+ *
+ * ENCENDIDO (1-dic-2026, decisión del dueño), con lo legal cerrado sin abogado
+ * en `entrenos-online/docs/legal/preparar-carrera/VALIDACION-DATOS.md` §13
+ * (la búsqueda ANTES de la casilla final, §13.8): REGISTRO §2.1 tiene la fila
+ * «Dónde duerme la noche antes» y CHECKLIST A-01/A-10 la excepción a «ningún
+ * texto libre» (el texto no se guarda ni va a la IA); la primera capa (TEXTOS
+ * §1.1, `formulario-publico.tsx`) lo nombra en «Para qué» y «Quién más los
+ * trata» (Nominatim, de la Fundación OpenStreetMap, Reino Unido) y la línea
+ * junto a «Buscar» lo avisa en el momento; la política de Nexo,
+ * `privacidad-2026-12-01.1` (§6 y §14). La migración 46 (`private.hotel_valido`)
+ * ya está en la base (comprobado el 1-dic). La página lo pinta plegado y opcional.
+ */
+export const HOTEL_EN_EL_FORMULARIO_PUBLICO = true;
+
+/** El campo OCULTO de «mi hotel»: el punto ya redondeado, «lat,lon». Nunca un texto. */
+export const CAMPO_HOTEL = "hotel_punto";
+
+/** El punto → lo que lleva el campo oculto («39.459,-0.351»). */
+export const valorDelCampoDelHotel = (p: { lat: number; lon: number }) => `${p.lat},${p.lon}`;
+
+/**
+ * Lo que llega en el campo oculto → el punto, SOLO si es exactamente «lat,lon» con 3
+ * decimales como mucho y válido (`validarHotel`); cualquier otra cosa (un texto, una
+ * dirección, más decimales) es `"no_vale"`: aquí no se busca nada. Vacío = `null`.
+ */
+export function hotelDelCampo(v: unknown): { lat: number; lon: number } | null | "no_vale" {
+  const t = typeof v === "string" ? v.trim() : "";
+  if (!t) return null;
+  const m = /^(-?\d{1,2}(?:\.\d{1,3})?),(-?\d{1,3}(?:\.\d{1,3})?)$/.exec(t);
+  if (!m) return "no_vale";
+  return validarHotel({ lat: Number(m[1]), lon: Number(m[2]) }) ?? "no_vale";
+}
 
 /**
  * Los dos campos ocultos de la barrera contra bots de la página pública (los

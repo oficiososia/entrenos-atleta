@@ -296,7 +296,16 @@ function ChipsDeUna({ nombre, titulo, valor, onCambio }: { nombre: "cafeina_quie
   );
 }
 
-export function ElegirProductos({ catalogo, error }: { catalogo: readonly ProductoDeNutricion[] | null; error?: string }) {
+export function ElegirProductos({
+  catalogo,
+  error,
+  conTitulo = true,
+}: {
+  catalogo: readonly ProductoDeNutricion[] | null;
+  error?: string;
+  /** `false` dentro de un plegable que ya lo titula (el formulario público): el título queda solo para el lector de pantalla. */
+  conTitulo?: boolean;
+}) {
   const [lista, setLista] = useState<ProductoElegido[]>([]);
   const [borrador, setBorrador] = useState<Borrador | null>(null);
   const [errores, setErrores] = useState<ErroresDelBorrador>({});
@@ -335,7 +344,7 @@ export function ElegirProductos({ catalogo, error }: { catalogo: readonly Produc
     <section aria-labelledby="pc-productos" className="grid gap-3">
       <input type="hidden" name={CAMPO_PRODUCTOS} value={lista.length > 0 ? JSON.stringify(lista) : ""} />
       <div className="flex items-baseline justify-between gap-3">
-        <h2 id="pc-productos" className={etiquetaClassName}>
+        <h2 id="pc-productos" className={conTitulo ? etiquetaClassName : "sr-only"}>
           Lo que vas a tomar en carrera (opcional)
         </h2>
         <span className="text-[length:var(--fs-4)] text-[color:var(--color-fg-muted)] tabular-nums">
@@ -479,7 +488,7 @@ export function ElegirProductos({ catalogo, error }: { catalogo: readonly Produc
       ) : null}
 
       {error ? (
-        <p role="alert" className="text-[length:var(--fs-4)] text-[color:var(--color-danger-text)]">
+        <p role="alert" data-error className="text-[length:var(--fs-4)] text-[color:var(--color-danger-text)]">
           {error}
         </p>
       ) : null}

@@ -1,12 +1,14 @@
 /**
  * EL FORMULARIO PÚBLICO de «Preparar carrera» (personas SIN cuenta): la capa
- * de servidor que habla con `informe_publico_pedir` (migración 20261130100000
- * de entrenos-online, «el formulario sin correo»; secreto `preparar_carrera`,
- * el mismo valor que `PREPARAR_CARRERA_DB_SECRET`). Pedir = QUEDA PEDIDA: la
- * base guarda la petición en firme, el expediente del entrenador y devuelve la
- * ficha del enlace personal, que la página enseña EN PANTALLA (no hay correo de
- * confirmación). ARRANCA APAGADA (dos interruptores: este,
- * `PREPARAR_CARRERA_PUBLICO=1`, y el de la base, `formulario_publico_activo`).
+ * de servidor que habla con `informe_publico_pedir` (migraciones 20261130100000,
+ * «el formulario sin correo», y 20261201190000, «por entrenador», de
+ * entrenos-online; secreto `preparar_carrera`, el mismo valor que
+ * `PREPARAR_CARRERA_DB_SECRET`). Pedir = QUEDA PEDIDA: la base guarda la
+ * petición en firme, el expediente del entrenador y devuelve la ficha del
+ * enlace personal, que la página enseña EN PANTALLA (no hay correo de
+ * confirmación). El entrenador va como su DIRECCIÓN (`/preparar/<entrenador>/…`)
+ * y lo resuelve la base, con su interruptor (`formularios_publicos.activo`):
+ * aquí nunca se elige por uuid.
  * Diseño: entrenos-online/docs/specs/preparar-carrera/DISENO.md; legal:
  * entrenos-online/docs/legal/preparar-carrera/ (CHECKLIST.md).
  *
@@ -31,21 +33,15 @@ import {
   VERSIONES_CASILLA_PUBLICA,
   type TipoDeCasillaPublica,
 } from "@/lib/consentimientos/textos";
-import { formularioPublicoEncendido } from "@/lib/preparacion-carrera/interruptor";
+import { secretoDePrepararCarrera } from "@/lib/preparacion-carrera/interruptor";
 import { RPC_PREPARAR, validarRespuestas, type RespuestasDelFormulario, type TramoDeEdad } from "@/lib/preparacion-carrera/modelo";
 
 export interface RpcDelFormulario {
   rpc(fn: string, args?: Record<string, unknown>): PromiseLike<{ data: unknown; error: { message: string; code?: string } | null }>;
 }
 
-/** ¿Está encendida la página pública en ESTE servidor? La regla vive en `interruptor.ts`. */
-export { formularioPublicoEncendido };
-
-/** El secreto de la base para estas RPC, o null si falta (entonces nada funciona: falla cerrado). */
-export function secretoDePrepararCarrera(env: Record<string, string | undefined> = process.env): string | null {
-  const s = env.PREPARAR_CARRERA_DB_SECRET?.trim();
-  return s && s.length >= 24 ? s : null;
-}
+/** El secreto de la base para estas RPC; la regla vive en `interruptor.ts` (el proxy también la usa). */
+export { secretoDePrepararCarrera };
 
 /**
  * LA IP COMO CUENTA PARA LOS LÍMITES (SEGURIDAD-FORMULARIO.md S-04): una IPv4
@@ -97,6 +93,7 @@ export function ipDeLaPeticion(cabeceras: Headers): string | null {
 }
 
 export interface DatosDelFormulario {
+  /** La DIRECCIÓN del entrenador («borja»), de la URL; la base resuelve a quién va. */
   entrenador: string;
   /** El nombre con el que el entrenador escribiría (va en el texto de «Avisos de Nexo»). */
   responsable: string;
@@ -152,9 +149,7 @@ export async function solicitarInformePublico(
   secreto: string,
   ip: string,
   d: DatosDelFormulario,
-  env: Record<string, string | undefined> = process.env,
 ): Promise<ResultadoDeLaSolicitud> {
-  if (!formularioPublicoEncendido(env)) return { resultado: "apagado" };
   if (d.tramoEdad === "menos_de_14") return { resultado: "menor_de_14" };
   const respuestas = validarRespuestas(d.respuestas);
   if (!respuestas) return { resultado: "datos_no_validos" };
@@ -167,7 +162,7 @@ export async function solicitarInformePublico(
   const { data, error } = await cliente.rpc(RPC_PREPARAR.pedir, {
     p_secreto: secreto,
     p_ip_huella: huellaDeIp(ip, secreto),
-    p_entrenador: d.entrenador,
+    p_entrenador_slug: d.entrenador,
     p_catalogo_id: d.catalogoId,
     p_tramo_edad: d.tramoEdad,
     p_actualizar_d7: d.actualizarD7,

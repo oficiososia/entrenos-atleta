@@ -4,8 +4,8 @@ vi.mock("server-only", () => ({}));
 vi.mock("botid/server", () => ({ checkBotId: vi.fn() }));
 
 import { comprobadorSinProveedor, horaFirmada, type ComprobadorDeBots } from "./anti-bots";
-import { CAMPO_TIEMPO } from "./formulario";
-import { atenderPeticionPublica, enlaceDeLaPeticion, errorDeEnvio, type DependenciasDePedir } from "./pedir-publico";
+import { CAMPO_HOTEL, CAMPO_TIEMPO, HOTEL_EN_EL_FORMULARIO_PUBLICO } from "./formulario";
+import { atenderPeticionPublica, enlaceDeLaPeticion, errorDeEnvio, MENSAJE_HOTEL_NO_VALIDO, type DependenciasDePedir } from "./pedir-publico";
 
 const SECRETO = "un-secreto-de-mas-de-24-caracteres";
 const CLAVE = "maraton-sevilla";
@@ -29,7 +29,10 @@ function formulario(o: Record<string, string> = {}): FormData {
   return f;
 }
 
-function montar(resultadoDeLaBase: Record<string, unknown>, opciones: { conCorreo?: boolean; comprobador?: ComprobadorDeBots; cabeceras?: Headers } = {}) {
+function montar(
+  resultadoDeLaBase: Record<string, unknown>,
+  opciones: { conCorreo?: boolean; comprobador?: ComprobadorDeBots; cabeceras?: Headers; conHotel?: boolean } = {},
+) {
   const llamadas: Array<[string, Record<string, unknown>]> = [];
   const cliente = {
     rpc: async (fn: string, args: Record<string, unknown> = {}) => {
@@ -39,14 +42,15 @@ function montar(resultadoDeLaBase: Record<string, unknown>, opciones: { conCorre
     },
   };
   const d: DependenciasDePedir = {
-    config: { secreto: SECRETO, entrenador: "00000000-0000-0000-0000-000000000001", responsable: "Borja", contacto: CONTACTO },
+    config: { secreto: SECRETO, entrenador: "borja", responsable: "Borja", contacto: CONTACTO },
     cliente,
     cabeceras: opciones.cabeceras ?? new Headers({ "x-vercel-forwarded-for": "203.0.113.7" }),
     ahoraMs: T0,
     conCorreo: opciones.conCorreo ?? false,
     comprobador: opciones.comprobador ?? comprobadorSinProveedor,
-    leerCarrera: async (clave) => (clave === CLAVE ? { id: "00000000-0000-0000-0000-000000000031", nombre: "Maratón de Sevilla", clave } : null),
-    env: { PREPARAR_CARRERA_PUBLICO: "1" },
+    leerCarrera: async (clave) =>
+      clave === CLAVE ? { id: "00000000-0000-0000-0000-000000000031", nombre: "Maratón de Sevilla", clave, lat: 37.384, lon: -5.97, logistica: null } : null,
+    conHotel: opciones.conHotel ?? false,
   };
   const rpcs = () => llamadas.map(([fn]) => fn);
   const args = () => llamadas[0]?.[1] ?? {};
@@ -127,5 +131,49 @@ describe("pedir el plan desde la página pública, sin correo", () => {
   it("las negativas de la base se dicen en pantalla", async () => {
     const m = montar({ resultado: "demasiadas" });
     expect(await atenderPeticionPublica(m.d, formulario())).toEqual({ error: "Demasiadas peticiones. Vuelve a intentarlo más tarde." });
+  });
+});
+
+describe("«mi hotel» desde la página pública (al pedir, SOLO el punto; la búsqueda fue antes)", () => {
+  it("ENCENDIDO el 1-dic (lo legal en VALIDACION-DATOS §13)", () => {
+    expect(HOTEL_EN_EL_FORMULARIO_PUBLICO).toBe(true);
+  });
+
+  it("encendido: a la base va el punto del campo oculto, tal cual", async () => {
+    const m = montar(OK, { conHotel: true });
+    expect(await atenderPeticionPublica(m.d, formulario({ [CAMPO_HOTEL]: "37.389,-5.984" }))).toEqual({ ir: `/preparar/mis-datos/${FICHA}?nuevo=1` });
+    expect(m.args().p_respuestas).toMatchObject({ objetivo: "terminar", hotel: { lat: 37.389, lon: -5.984 } });
+  });
+
+  it("un TEXTO en el campo (un cliente viejo, un bot) no se busca ni llega a la base: se pide otra vez", async () => {
+    const m = montar(OK, { conHotel: true });
+    expect(await atenderPeticionPublica(m.d, formulario({ [CAMPO_HOTEL]: "Hotel Alfonso XIII" }))).toEqual({ error: MENSAJE_HOTEL_NO_VALIDO });
+    expect(m.llamadas).toEqual([]);
+  });
+
+  it("más decimales de los que se guardan (~110 m) tampoco: no se redondea a escondidas", async () => {
+    const m = montar(OK, { conHotel: true });
+    expect(await atenderPeticionPublica(m.d, formulario({ [CAMPO_HOTEL]: "37.3891,-5.984" }))).toEqual({ error: MENSAJE_HOTEL_NO_VALIDO });
+    expect(m.llamadas).toEqual([]);
+  });
+
+  it("en blanco, sin hotel", async () => {
+    const m = montar(OK, { conHotel: true });
+    await atenderPeticionPublica(m.d, formulario({ [CAMPO_HOTEL]: "  " }));
+    expect(m.args().p_respuestas).not.toHaveProperty("hotel");
+  });
+
+  it("apagado, el campo se ignora", async () => {
+    const m = montar(OK);
+    await atenderPeticionPublica(m.d, formulario({ [CAMPO_HOTEL]: "37.389,-5.984" }));
+    expect(m.args().p_respuestas).not.toHaveProperty("hotel");
+  });
+
+  it("al pedir NO se llama a nadie de fuera (ni aunque falte la casilla: la base lo rechaza como siempre)", async () => {
+    const pedir = vi.spyOn(globalThis, "fetch");
+    const m = montar(OK, { conHotel: true });
+    await atenderPeticionPublica(m.d, formulario({ [CAMPO_HOTEL]: "37.389,-5.984" }));
+    expect(pedir).not.toHaveBeenCalled();
+    pedir.mockRestore();
   });
 });

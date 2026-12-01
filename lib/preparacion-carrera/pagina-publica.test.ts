@@ -1,23 +1,62 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { comprobadorDelEntorno } from "./anti-bots";
 import { correoComercial, correoDeEntrega, cuerpoParaResend, enviadorDelEntorno } from "./correo";
 import { fotoDePortada } from "./foto-de-portada";
-import { configuracionPublica, estadoDeLaPeticion } from "./pagina-publica";
+import { configuracionPublica, entrenadorDeLaFicha, estadoDeLaPeticion, formularioEncendido } from "./pagina-publica";
 
 const SECRETO = "s".repeat(24);
-const ENTRENADOR = "11111111-2222-3333-4444-555555555555";
 
-describe("el interruptor de la página pública (APAGADA por defecto)", () => {
-  it("sin PREPARAR_CARRERA_PUBLICO=1, sin secreto o sin entrenador: apagada", () => {
+describe("la página pública: el secreto en el servidor, el interruptor en la base", () => {
+  it("sin secreto (o corto): apagada; con él, la configuración (sin entrenador: sale de la dirección)", () => {
     expect(configuracionPublica({})).toBeNull();
-    expect(configuracionPublica({ PREPARAR_CARRERA_PUBLICO: "1", PREPARAR_CARRERA_DB_SECRET: SECRETO })).toBeNull();
-    expect(configuracionPublica({ PREPARAR_CARRERA_PUBLICO: "1", PREPARAR_CARRERA_ENTRENADOR_ID: ENTRENADOR })).toBeNull();
-    expect(configuracionPublica({ PREPARAR_CARRERA_PUBLICO: "0", PREPARAR_CARRERA_DB_SECRET: SECRETO, PREPARAR_CARRERA_ENTRENADOR_ID: ENTRENADOR })).toBeNull();
+    expect(configuracionPublica({ PREPARAR_CARRERA_DB_SECRET: "corto" })).toBeNull();
+    const c = configuracionPublica({ PREPARAR_CARRERA_DB_SECRET: SECRETO });
+    expect(c).toMatchObject({ secreto: SECRETO });
+    expect(c).not.toHaveProperty("entrenador");
+    // El nombre del entrenador NO es una constante: sale de la dirección (la base).
+    expect(c).not.toHaveProperty("responsable");
   });
 
-  it("con los tres, encendida", () => {
-    expect(configuracionPublica({ PREPARAR_CARRERA_PUBLICO: "1", PREPARAR_CARRERA_DB_SECRET: SECRETO, PREPARAR_CARRERA_ENTRENADOR_ID: ENTRENADOR })).toMatchObject({ entrenador: ENTRENADOR, secreto: SECRETO });
+  it("el formulario de un entrenador: lo dice la base, con SU nombre; una dirección sin forma ni pregunta", async () => {
+    const llamadas: Array<[string, Record<string, unknown>]> = [];
+    const cliente = (data: unknown, error: { message: string; code?: string } | null = null) => ({
+      rpc: async (fn: string, args: Record<string, unknown> = {}) => {
+        llamadas.push([fn, args]);
+        return { data, error };
+      },
+    });
+    expect(await formularioEncendido(cliente({ nombre: "Borja Langarica Gines" }), SECRETO, "borja")).toEqual({ nombre: "Borja Langarica Gines" });
+    expect(llamadas[0]).toEqual(["informe_publico_formulario", { p_secreto: SECRETO, p_entrenador: "borja" }]);
+    expect(await formularioEncendido(cliente(null), SECRETO, "borja")).toBeNull();
+    // Un nombre que no es de persona (un correo, un usuario): como si no tuviera; no se pinta un formulario sin responsable.
+    expect(await formularioEncendido(cliente({ nombre: "borja@club.es" }), SECRETO, "borja")).toBeNull();
+    expect(await formularioEncendido(cliente(true), SECRETO, "borja")).toBeNull();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(await formularioEncendido(cliente(null, { message: "no existe", code: "PGRST202" }), SECRETO, "borja")).toBeNull();
+    const antes = llamadas.length;
+    for (const mala of ["Borja", "a".repeat(41), "-x-", "mis datos", ""]) {
+      expect(await formularioEncendido(cliente({ nombre: "X Y" }), SECRETO, mala), mala).toBeNull();
+    }
+    expect(llamadas.length).toBe(antes);
+  });
+
+  it("el entrenador de una ficha: de la base; ficha mala o sin la 50, null («tu entrenador»)", async () => {
+    const llamadas: string[] = [];
+    const cliente = (data: unknown, error: { message: string; code?: string } | null = null) => ({
+      rpc: async (fn: string) => {
+        llamadas.push(fn);
+        return { data, error };
+      },
+    });
+    const ficha = "a".repeat(64);
+    expect(await entrenadorDeLaFicha(cliente("Ana Pérez"), SECRETO, ficha)).toBe("Ana Pérez");
+    expect(llamadas).toEqual(["peticion_informe_entrenador"]);
+    expect(await entrenadorDeLaFicha(cliente(null), SECRETO, ficha)).toBeNull();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(await entrenadorDeLaFicha(cliente(null, { message: "no existe", code: "PGRST202" }), SECRETO, ficha)).toBeNull();
+    expect(await entrenadorDeLaFicha(cliente("Ana"), SECRETO, "no-es-ficha")).toBeNull();
+    expect(llamadas.length).toBe(3);
   });
 });
 
@@ -36,7 +75,7 @@ describe("los correos (sin proveedor: no sale nada)", () => {
     carrera: "Zurich Maratón de Sevilla",
     responsable: "Entrenador",
     contacto: "contacto@ejemplo.es",
-    paginaUrl: "https://nexo.ejemplo/preparar/maraton-sevilla",
+    paginaUrl: "https://nexo.ejemplo/preparar/borja/maraton-sevilla",
     privacidadUrl: "https://nexo.ejemplo/privacidad#preparar-carrera",
     enlacePersonalUrl: "https://nexo.ejemplo/preparar/mis-datos/abc",
   };
@@ -67,7 +106,7 @@ describe("listo para Resend (decisión del dueño; sin integrar: el enviador sig
     carrera: "Zurich Maratón de Sevilla",
     responsable: "Entrenador",
     contacto: "contacto@ejemplo.es",
-    paginaUrl: "https://nexo.ejemplo/preparar/maraton-sevilla",
+    paginaUrl: "https://nexo.ejemplo/preparar/borja/maraton-sevilla",
     privacidadUrl: "https://nexo.ejemplo/privacidad#preparar-carrera",
     enlacePersonalUrl: null,
   };

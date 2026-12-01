@@ -1,18 +1,21 @@
 /**
  * LA PÁGINA PÚBLICA de «Preparar carrera» (personas SIN cuenta), en el
- * servidor: el interruptor, el entrenador al que va la petición y las
- * llamadas del ENLACE PERSONAL (ver el estado y el plan, descargar, quitar la
- * D-7, darse de baja de «Avisos de Nexo», borrar todo) y de la baja en un
- * toque. Habla con las RPC de las migraciones 24, 25 y 41 (el formulario sin
- * correo) de entrenos-online con el secreto `preparar_carrera`
+ * servidor: el interruptor del formulario de cada entrenador y las llamadas
+ * del ENLACE PERSONAL (ver el estado y el plan, descargar, quitar la D-7,
+ * darse de baja de «Avisos de Nexo», borrar todo) y de la baja en un toque.
+ * Habla con las RPC de las migraciones 24, 25, 41 (el formulario sin correo)
+ * y 49 (por entrenador) de entrenos-online con el secreto `preparar_carrera`
  * (`PREPARAR_CARRERA_DB_SECRET`) y el cliente SIN sesión. El enlace personal
  * no se puede recuperar ni rotar: no hay correo al que mandar otro.
  *
- * APAGADA: sin `PREPARAR_CARRERA_PUBLICO=1`, sin secreto o sin
- * `PREPARAR_CARRERA_ENTRENADOR_ID` (el uuid del entrenador dueño de la página),
- * todas las rutas de `app/preparar/` dan 404 (`exigirPaginaPublica`). La base
- * tiene su propio interruptor (`formulario_publico_activo`). No registra
- * correos, fichas ni respuestas (G-01).
+ * EL INTERRUPTOR ES DE LA BASE, de cada entrenador (la 49:
+ * `formularios_publicos.activo`, con su encargo vigente). El formulario vive
+ * en `/preparar/<entrenador>/<carrera>`: dirección desconocida o apagada → 404
+ * (`exigirFormularioDelEntrenador`). Las rutas de la ficha (`mis-datos`,
+ * `baja`, `informe`) y las fijas (`condiciones`, `borrado`) solo piden el
+ * secreto (`exigirPaginaPublica`): la ficha ya sabe de qué entrenador es, y
+ * apagar el formulario no le quita a nadie sus derechos sobre lo que pidió.
+ * Sin secreto, todo 404. No registra correos, fichas ni respuestas (G-01).
  */
 import "server-only";
 
@@ -20,36 +23,70 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 
 import { TEXTO_BAJA_COMERCIAL } from "@/lib/consentimientos/textos";
-import { CONTACTO_DATOS, RESPONSABLE_NOMBRE } from "@/lib/legal/titular";
+import { nombreLegibleDelEntrenador } from "@/lib/athlete/nombre-del-entrenador";
+import { CONTACTO_DATOS } from "@/lib/legal/titular";
 
-import { informeDeFila, RPC_PREPARAR, type InformeDeCarrera, type RespuestasDelFormulario } from "./modelo";
-import { formularioPublicoEncendido, secretoDePrepararCarrera, type RpcDelFormulario } from "./solicitud-publica";
+import { FORMA_DEL_ENTRENADOR, informeDeFila, RPC_PREPARAR, type InformeDeCarrera, type RespuestasDelFormulario } from "./modelo";
+import { secretoDePrepararCarrera, type RpcDelFormulario } from "./solicitud-publica";
 
 export interface ConfiguracionPublica {
   secreto: string;
-  entrenador: string;
-  responsable: string;
   contacto: string;
 }
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/**
+ * La de un formulario encendido: con la DIRECCIÓN del entrenador (nunca su
+ * uuid) y su NOMBRE, de la base (`informe_publico_formulario`, la 50): el que
+ * firma la portada, figura como responsable y va en el texto de las casillas.
+ */
+export interface FormularioDelEntrenador extends ConfiguracionPublica {
+  entrenador: string;
+  responsable: string;
+}
+
 export const FICHA = /^[0-9a-f]{64}$/;
 
-/** La configuración si la página está encendida en ESTE servidor; null si no (falla cerrada). */
+/** La configuración si el servidor tiene el secreto de la base; null si no (falla cerrada). */
 export function configuracionPublica(env: Record<string, string | undefined> = process.env): ConfiguracionPublica | null {
-  if (!formularioPublicoEncendido(env)) return null;
   const secreto = secretoDePrepararCarrera(env);
-  const entrenador = env.PREPARAR_CARRERA_ENTRENADOR_ID?.trim() ?? "";
-  if (!secreto || !UUID.test(entrenador)) return null;
-  return { secreto, entrenador, responsable: RESPONSABLE_NOMBRE, contacto: CONTACTO_DATOS };
+  if (!secreto) return null;
+  return { secreto, contacto: CONTACTO_DATOS };
 }
 
 /**
- * En cada página, acción y ruta de `app/preparar/`: apagada → 404, sin decir
- * que existe. `connection()` primero: el interruptor se lee en CADA petición,
- * nunca en el prerender del build. Por eso cada página de `app/preparar/`
- * exporta `instant = false` (Next 16, cacheComponents; QA 30-nov: «uncached
- * data … `connection()` outside of <Suspense>»): BLOQUEA a propósito; con un
+ * El formulario de esta dirección: el NOMBRE de su entrenador si está
+ * encendido (`informe_publico_formulario`, la 50: la regla del interruptor es
+ * la de la 49); `null` si está apagado, no existe o no tiene un nombre legible.
+ * Una forma que no vale ni llega a preguntar. Si la llamada falla (p. ej. la
+ * base aún sin la 50), `null`: falla cerrada.
+ */
+export async function formularioEncendido(cliente: RpcDelFormulario, secreto: string, entrenador: string): Promise<{ nombre: string } | null> {
+  if (!FORMA_DEL_ENTRENADOR.test(entrenador)) return null;
+  const { data, error } = await cliente.rpc(RPC_PREPARAR.formulario, { p_secreto: secreto, p_entrenador: entrenador });
+  if (error) console.error("[preparacion.formulario]", error.code ?? "");
+  const nombre = data && typeof data === "object" ? nombreLegibleDelEntrenador((data as { nombre?: unknown }).nombre as string | null) : null;
+  return nombre ? { nombre } : null;
+}
+
+/**
+ * El nombre del entrenador de UNA petición (su enlace personal: `mis-datos`,
+ * `baja`), de la base (`peticion_informe_entrenador`, la 50); `null` si no se
+ * sabe (ficha mala, base sin la 50): entonces la página dice «tu entrenador».
+ */
+export async function entrenadorDeLaFicha(cliente: RpcDelFormulario, secreto: string, ficha: string): Promise<string | null> {
+  if (!FICHA.test(ficha)) return null;
+  const { data, error } = await cliente.rpc(RPC_PREPARAR.entrenadorDeLaFicha, { p_secreto: secreto, p_ficha: ficha });
+  if (error) console.error("[preparacion.entrenadorDeLaFicha]", error.code ?? "");
+  return typeof data === "string" ? nombreLegibleDelEntrenador(data) : null;
+}
+
+/**
+ * En las páginas, acciones y rutas de `app/preparar/` que no son de un
+ * entrenador (la ficha, las condiciones, el borrado): sin secreto → 404, sin
+ * decir que existe. `connection()` primero: se lee en CADA petición, nunca en
+ * el prerender del build. Por eso cada página de `app/preparar/` exporta
+ * `instant = false` (Next 16, cacheComponents; QA 30-nov: «uncached data …
+ * `connection()` outside of <Suspense>»): BLOQUEA a propósito; con un
  * `<Suspense>` o un `loading.tsx` el 404 llegaría dentro de un 200.
  */
 export async function exigirPaginaPublica(): Promise<ConfiguracionPublica> {
@@ -57,6 +94,14 @@ export async function exigirPaginaPublica(): Promise<ConfiguracionPublica> {
   const c = configuracionPublica();
   if (!c) notFound();
   return c;
+}
+
+/** El formulario de `/preparar/<entrenador>/…`: además del secreto, su interruptor en la base. Apagado o desconocido → 404. */
+export async function exigirFormularioDelEntrenador(cliente: RpcDelFormulario, entrenador: string): Promise<FormularioDelEntrenador> {
+  const c = await exigirPaginaPublica();
+  const f = await formularioEncendido(cliente, c.secreto, entrenador);
+  if (!f) notFound();
+  return { ...c, entrenador, responsable: f.nombre };
 }
 
 /* ── El enlace personal ───────────────────────────────────────────────── */

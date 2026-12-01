@@ -11,8 +11,13 @@
  *   3. la IP del cliente (sin IP no se pide nada) y lo que se escribió; el
  *      correo, SOLO si algo lo pide («Avisos de Nexo» o el aviso, que hoy no se
  *      enseña: VALIDACION-DATOS.md §12.2);
- *   4. `solicitarInformePublico` (la base pone los topes en cascada y deja la
- *      petición en firme, con su expediente en la bandeja del entrenador);
+ *   3b. «mi hotel», si está encendido y lo puso: SOLO su punto redondeado, del
+ *      campo oculto (`hotelDelCampo`). Desde el 1-dic aquí NO se busca nada: la
+ *      búsqueda ya la hizo «Buscar» (`buscar-hotel-publico.ts`) y lo escrito no
+ *      viaja con la petición;
+ *   4. `solicitarInformePublico` (la base resuelve el entrenador de la
+ *      dirección, pone los topes en cascada y deja la petición en firme, con
+ *      su expediente en la bandeja de ESE entrenador);
  *   5. a su ENLACE PERSONAL, con `?nuevo=1`: la pantalla de «Pedido» con el
  *      enlace para copiar.
  * Diseño: entrenos-online/docs/specs/preparar-carrera/SEGURIDAD-FORMULARIO.md §7.
@@ -22,9 +27,9 @@ import "server-only";
 
 import type { ComprobadorDeBots } from "./anti-bots";
 import { pareceUnBot } from "./anti-bots";
-import { respuestasDelFormulario } from "./formulario";
-import { correoValido, normalizarCorreo, type TramoDeEdad } from "./modelo";
-import type { ConfiguracionPublica } from "./pagina-publica";
+import { CAMPO_HOTEL, hotelDelCampo, respuestasDelFormulario } from "./formulario";
+import { correoValido, normalizarCorreo, validarRespuestas, type EntradaDelCatalogo, type TramoDeEdad } from "./modelo";
+import type { FormularioDelEntrenador } from "./pagina-publica";
 import { ipDeLaPeticion, huellaDeIp, solicitarInformePublico, type RpcDelFormulario } from "./solicitud-publica";
 
 /** Adonde va la petición en firme: su enlace personal, con la pantalla de «Pedido». */
@@ -41,10 +46,14 @@ export const MENSAJES_DEL_FORMULARIO: Record<string, string> = {
   error: "No se ha podido enviar. Vuelve a intentarlo en un rato.",
 };
 
+/** Un campo de «mi hotel» que no es un punto redondeado (un texto, más decimales): no se busca, se pide otra vez. */
+export const MENSAJE_HOTEL_NO_VALIDO = "Vuelve a elegir dónde duermes en el mapa, o quítalo: es opcional.";
+
 const TRAMOS: readonly TramoDeEdad[] = ["18_o_mas", "14_a_17", "menos_de_14"];
 
 export interface DependenciasDePedir {
-  config: ConfiguracionPublica;
+  /** El formulario ENCENDIDO del entrenador de la dirección (`exigirFormularioDelEntrenador`). */
+  config: FormularioDelEntrenador;
   cliente: RpcDelFormulario;
   cabeceras: Headers;
   ahoraMs: number;
@@ -54,11 +63,16 @@ export interface DependenciasDePedir {
    */
   conCorreo: boolean;
   comprobador: ComprobadorDeBots;
-  /** La carrera visible del catálogo por su clave, o null. */
-  leerCarrera(clave: string): Promise<{ id: string; nombre: string; clave: string } | null>;
-  /** Para el interruptor del servidor (por defecto, `process.env`). */
-  env?: Record<string, string | undefined>;
+  /** La carrera visible del catálogo por su clave, o null (con su sitio, para buscar el hotel cerca). */
+  leerCarrera(clave: string): Promise<CarreraDePedir | null>;
+  /**
+   * «Mi hotel» encendido (`HOTEL_EN_EL_FORMULARIO_PUBLICO`): entonces se lee el
+   * punto del campo oculto. Apagado, el campo se ignora.
+   */
+  conHotel?: boolean;
 }
+
+export type CarreraDePedir = Pick<EntradaDelCatalogo, "id" | "nombre" | "clave" | "lat" | "lon" | "logistica">;
 
 export type SalidaDePedir = { ir: string } | { error: string };
 
@@ -88,7 +102,7 @@ export async function atenderPeticionPublica(d: DependenciasDePedir, f: FormData
   const tramo = String(f.get("tramo_edad") ?? "") as TramoDeEdad;
   if (!TRAMOS.includes(tramo)) return { error: "Dinos tu tramo de edad." };
   if (tramo === "menos_de_14") return { error: "Con menos de 14 años no podemos preparar el plan desde aquí." };
-  const { respuestas } = respuestasDelFormulario(f);
+  let { respuestas } = respuestasDelFormulario(f);
   if (!respuestas) return { error: MENSAJES_DEL_FORMULARIO.datos_no_validos! };
   const comerciales = tramo === "18_o_mas" ? f.get("acepta_comerciales") === "si" : null;
   const avisoPorCorreo = d.conCorreo && f.get("aviso_correo") === "si";
@@ -101,25 +115,31 @@ export async function atenderPeticionPublica(d: DependenciasDePedir, f: FormData
   const carrera = await d.leerCarrera(clave);
   if (!carrera) return { error: MENSAJES_DEL_FORMULARIO.carrera_no_disponible! };
 
+  // «Mi hotel» (opcional): SOLO el punto redondeado del campo oculto. Aquí no se busca nada ni sale
+  // nada a terceros (la búsqueda fue antes, al pulsar «Buscar»; VALIDACION-DATOS.md §13.8). Un texto
+  // en el campo (un cliente viejo, un bot) no se busca: se pide otra vez.
+  if (d.conHotel) {
+    const hotel = hotelDelCampo(f.get(CAMPO_HOTEL));
+    if (hotel === "no_vale") return { error: MENSAJE_HOTEL_NO_VALIDO };
+    if (hotel) {
+      respuestas = validarRespuestas({ ...respuestas, hotel });
+      if (!respuestas) return { error: MENSAJES_DEL_FORMULARIO.datos_no_validos! };
+    }
+  }
+
   // 4. La base.
-  const r = await solicitarInformePublico(
-    d.cliente,
-    c.secreto,
-    ip,
-    {
-      entrenador: c.entrenador,
-      responsable: c.responsable,
-      email,
-      catalogoId: carrera.id,
-      tramoEdad: tramo,
-      actualizarD7: f.get("actualizar_d7") === "si",
-      respuestas,
-      aceptaCondiciones: f.get("acepta_condiciones") === "si",
-      aceptaComerciales: comerciales,
-      avisoPorCorreo,
-    },
-    d.env,
-  );
+  const r = await solicitarInformePublico(d.cliente, c.secreto, ip, {
+    entrenador: c.entrenador,
+    responsable: c.responsable,
+    email,
+    catalogoId: carrera.id,
+    tramoEdad: tramo,
+    actualizarD7: f.get("actualizar_d7") === "si",
+    respuestas,
+    aceptaCondiciones: f.get("acepta_condiciones") === "si",
+    aceptaComerciales: comerciales,
+    avisoPorCorreo,
+  });
 
   // 5. Su enlace personal, en pantalla.
   if (r.resultado === "ok") return { ir: enlaceDeLaPeticion(r.ficha) };

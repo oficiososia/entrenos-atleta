@@ -1,7 +1,7 @@
 // ORIGINAL; entrenos-online/components/preparacion-carrera/informe-impreso.tsx es su ESPEJO idéntico (`COPIAS_EN_EL_ENTRENADOR`, `npm run espejo:check`): la pestaña «Nexo» de la revisión del entrenador lo pinta tal cual.
 import type { ReactNode } from "react";
 
-import { RESPONSABLE_NOMBRE } from "@/lib/legal/titular";
+import { NexoLogo } from "@/components/brand/nexo-logo";
 import { ATRIBUCION_OPEN_METEO } from "@/lib/meteo/open-meteo";
 import { textoDelCalentamiento } from "@/lib/preparacion-carrera/calentamiento";
 import { etiquetaDelPaso, fmtHoraDelPaso, fmtTiempoDelPaso, textoDelPlanB } from "@/lib/preparacion-carrera/estrategia-de-ritmo";
@@ -111,9 +111,15 @@ export interface PropsDelInforme {
    * adulto; el entrenador nunca la pasa. El peso no sale del navegador.
    */
   calculadora?: ReactNode;
+  /**
+   * El nombre de su entrenador, que firma el informe en primera persona (C5: su voz).
+   * Sale de los datos (`profiles.display_name`, legible); sin él, «tu entrenador» y sin
+   * la frase en primera persona. Nunca una constante.
+   */
+  entrenador?: string | null;
 }
 
-export function InformeImpreso({ informe, privacidadHref = "/privacidad#preparar-carrera", acciones, conDondeEntrenar = false, mapas = null, calculadora = null }: PropsDelInforme) {
+export function InformeImpreso({ informe, privacidadHref = "/privacidad#preparar-carrera", acciones, conDondeEntrenar = false, mapas = null, calculadora = null, entrenador = null }: PropsDelInforme) {
   const carrera = informe.entradas.carrera as FotoDeLaCarrera | undefined;
   const plan = informe.cifras?.plan as PlanDelInforme | undefined;
   const filas = informe.secciones;
@@ -149,7 +155,8 @@ export function InformeImpreso({ informe, privacidadHref = "/privacidad#preparar
     <article className={s.informe} lang="es">
       <header className={s.cabecera}>
         <div className={s.marca}>
-          <span>Nexo</span> · Preparar carrera
+          <NexoLogo size={20} tone="dark" />
+          <span>Preparar carrera</span>
         </div>
         {acciones ? <div className={s.acciones}>{acciones}</div> : null}
         <h1 className={s.h1}>{carrera.nombre}</h1>
@@ -565,8 +572,13 @@ export function InformeImpreso({ informe, privacidadHref = "/privacidad#preparar
         <p className={s.fuente}>
           Referencias: {referenciasDeLasReglas().join(" · ")}. Fuentes de la carrera: {[...new Set(Object.values(fuentes))].slice(0, 6).join(" · ") || "web oficial"}.
         </p>
+        {entrenador ? (
+          <p className={s.firma} data-firma>
+            Lo he revisado y aprobado yo. Si algo no te cuadra, escríbeme antes de la carrera. <strong>{entrenador}</strong>
+          </p>
+        ) : null}
         <p className={s.fuente}>
-          Preparado para ti por {RESPONSABLE_NOMBRE} con Nexo. Privacidad: <a href={privacidadHref}>{privacidadHref.replace(/^https?:\/\//, "")}</a>.
+          Preparado para ti por {entrenador ?? "tu entrenador"} con Nexo. Privacidad: <a href={privacidadHref}>{privacidadHref.replace(/^https?:\/\//, "")}</a>.
         </p>
         <p className={s.pie}>
           Pauta orientativa general, basada en consensos científicos publicados. No es consejo médico, dietético ni sanitario y no sustituye a tu médico ni a un dietista-nutricionista.
