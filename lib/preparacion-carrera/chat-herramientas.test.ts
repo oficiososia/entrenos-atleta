@@ -125,6 +125,13 @@ describe("cifra_del_informe", () => {
     expect(JSON.stringify(r)).not.toMatch(/cafe[ií]na/i);
   });
 
+  it("el ritmo: el margen es el del plan, no lo que falla una predicción (QA 2-dic, el v8 de Carla)", () => {
+    const r = cifraDelInforme(D, "ritmo").paraElModelo;
+    const t = D.cifras!.plan!.ritmo.tiempo_s!;
+    expect(r.margen).toBe(`±${Math.round((t.lento - t.rapido) / 2 / 60)} min`);
+    expect(r.margen).not.toBe(r.error_de_cualquier_prediccion);
+  });
+
   it("sin informe hecho, nada", () => {
     expect(cifraDelInforme({ ...D, cifras: null }, "ritmo").paraElModelo.hay).toBe(false);
   });
