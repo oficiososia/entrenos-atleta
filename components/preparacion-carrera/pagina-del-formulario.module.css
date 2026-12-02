@@ -1,0 +1,25 @@
+/**
+ * La página pública de «Preparar carrera» (`pagina-del-formulario.tsx`). En el
+ * móvil, la portada y debajo el formulario (como siempre). Desde 1024 px
+ * —escritorio y el iPad en las dos posturas— dos columnas: la portada, alta y
+ * fija a la izquierda mientras se rellena; el formulario a la derecha, a su
+ * ancho de lectura.
+ */
+.rejilla {
+  display: grid;
+  gap: 20px;
+}
+
+@media (min-width: 1024px) {
+  .rejilla {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 600px);
+    align-items: start;
+    gap: 28px;
+  }
+
+  .rejilla > .portada {
+    position: sticky;
+    top: 24px;
+    min-height: min(720px, calc(100dvh - 48px));
+  }
+}

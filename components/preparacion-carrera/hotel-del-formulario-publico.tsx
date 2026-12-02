@@ -4,7 +4,7 @@ import { useRef, useState, useTransition } from "react";
 
 import { Button } from "@/components/ui/button";
 import { etiquetaClassName, inputClassName } from "@/components/ui/input";
-import { CAMPO_HOTEL, CAMPO_TIEMPO, CAMPO_TRAMPA, valorDelCampoDelHotel } from "@/lib/preparacion-carrera/formulario";
+import { CAMPO_HOTEL, CAMPO_TIEMPO, CAMPO_TRAMPA, MENSAJE_BUSQUEDA_FALLIDA, valorDelCampoDelHotel } from "@/lib/preparacion-carrera/formulario";
 import { distanciaDesde, textoDeLaDistancia, type CandidatoDelHotel, type PuntoDeReferencia } from "@/lib/preparacion-carrera/hotel/candidatos";
 import type { CandidatosDelHotel } from "@/lib/preparacion-carrera/hotel/geocodificar";
 import { leerPuntoEscrito, type HotelDeLaRespuesta } from "@/lib/preparacion-carrera/hotel/respuesta";
@@ -97,7 +97,7 @@ export function HotelDelFormularioPublico({
         setCandidatos(r.candidatos);
         requestAnimationFrame(() => lista.current?.querySelector("button")?.focus());
       } catch {
-        setError("No he podido buscar ahora. Prueba en un rato o pega un enlace del mapa.");
+        setError(MENSAJE_BUSQUEDA_FALLIDA);
       }
     });
   };

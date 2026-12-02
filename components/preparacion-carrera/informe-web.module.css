@@ -1,0 +1,280 @@
+/**
+ * LA VISTA WEB DEL INFORME (`informe-web.tsx`): solo PANTALLA. En el móvil no
+ * cambia nada (la columna solo trae `encima`); desde 1024 px —escritorio y el
+ * iPad en las dos posturas— la columna fija con los datos clave y el índice a
+ * la izquierda y el papel, más ancho, a la derecha. Al imprimir, la columna
+ * desaparece y el papel queda tal cual (todo lo de la rejilla va en
+ * `@media screen`). Tinta Noche, latón y la letra de Nexo; radios de 6 px,
+ * los del papel.
+ */
+
+.clave,
+.indice {
+  display: none;
+}
+
+/* «Ir al informe»: el primer tabulador salta la columna; solo se ve con el foco. */
+.saltar {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  z-index: 1;
+  padding: 10px 14px;
+  border-radius: 6px;
+  font-weight: 700;
+  color: #f7f5f0;
+  background: #121a26;
+  transform: translateY(-200%);
+}
+
+.saltar:focus-visible {
+  transform: none;
+  outline: 2px solid #b08a4a;
+  outline-offset: 2px;
+}
+
+@media print {
+  .saltar {
+    display: none;
+  }
+}
+
+/* La cabecera del papel con sus botones: en el papel, los botones van
+ * `position: absolute` arriba a la derecha desde 768 px y se montaban encima
+ * de un nombre largo («Valencia Trinidad Alfonso Maratón»). Aquí van en la
+ * primera fila, junto a la marca, y el nombre debajo a todo el ancho. Solo
+ * cuando hay botones (el h1 es entonces el tercer hijo). */
+@media screen and (min-width: 768px) {
+  .papel > article > header:has(> h1:nth-child(3)) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 16px;
+  }
+
+  .papel > article > header:has(> h1:nth-child(3)) > :nth-child(2) {
+    position: static;
+    margin: 0;
+    justify-content: flex-end;
+  }
+
+  .papel > article > header:has(> h1:nth-child(3)) > :nth-child(n + 3) {
+    grid-column: 1 / -1;
+  }
+
+  .papel > article > header:has(> h1:nth-child(3)) > h1 {
+    margin-top: 10px;
+  }
+}
+
+@media screen and (min-width: 1024px) {
+  /* 1024–1279 (el iPad en vertical): columna estrecha, para que el papel no baje de ~770 px. */
+  .marco {
+    display: grid;
+    grid-template-columns: 208px minmax(0, 1fr);
+    justify-content: center;
+    align-items: start;
+    gap: 16px;
+    padding: 16px 12px 56px;
+  }
+
+  .columna {
+    position: sticky;
+    top: 16px;
+    display: grid;
+    gap: 14px;
+    max-height: calc(100dvh - 32px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+
+  /* `encima` (la tira «¿Vienen a animarte?», el «Listo») ya no va sobre el papel: en la columna. */
+  .encima > * {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .papel > article {
+    max-width: none;
+    margin: 0;
+  }
+
+  .papel:focus {
+    outline: none;
+  }
+
+  /* Un salto del índice deja el título a la vista, no pegado al borde. */
+  .papel :global(h2[id^="sec-"]),
+  .papel :global([data-indice]) {
+    scroll-margin-top: 20px;
+  }
+
+  /* Los mapas del recorrido y el perfil de ritmo, a todo el ancho del papel, uno bajo otro. */
+  .papel section[aria-labelledby="sec-recorrido"] > div:has(> figure) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+
+  /* ── Los datos clave ─────────────────────────────────────────────── */
+
+  /* La tarjeta dice lo que ya dicen la cabecera y las cifras grandes del resumen: fuera
+   * mientras se ven (`ResumenALaVista`); al bajar, aparece bajo el índice, que no se mueve. */
+  .columna[data-resumen-a-la-vista] .clave {
+    display: none;
+  }
+
+  .clave {
+    animation: aparecer 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+    display: grid;
+    gap: 2px;
+    padding: 16px 16px 14px;
+    border-radius: 6px;
+    color: #f7f5f0;
+    background: #121a26;
+    box-shadow: 0 10px 30px -18px rgb(18 26 38 / 0.45);
+  }
+
+  .claveCarrera {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 800;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+
+  .claveLinea {
+    margin: 0;
+    font-size: 12px;
+    color: rgb(247 245 240 / 0.78);
+  }
+
+  .claveDatos {
+    display: grid;
+    gap: 10px;
+    margin: 12px 0 0;
+    padding-top: 12px;
+    border-top: 1px solid rgb(247 245 240 / 0.16);
+  }
+
+  .claveDato {
+    display: grid;
+    gap: 1px;
+    min-width: 0;
+  }
+
+
+
+  .claveDato dt {
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: rgb(247 245 240 / 0.72);
+  }
+
+  /* El valor y, a su lado, su detalle («oleada 8», «±15 min»): una línea. */
+  .claveDato dd {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 8px;
+    margin: 0;
+    font-size: 19px;
+    font-weight: 800;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+  }
+
+  .claveDato dd span {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0;
+    color: #d9ad66;
+  }
+
+  /* ── El índice ───────────────────────────────────────────────────── */
+
+  .indice {
+    display: block;
+    font-size: 13px;
+  }
+
+  .indice ol {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-left: 1px solid #d6d1c6;
+  }
+
+  .entrada {
+    display: flex;
+    align-items: center;
+    min-height: 40px;
+    margin-left: -1px;
+    padding: 4px 10px 4px 13px;
+    border-left: 2px solid transparent;
+    font-weight: 600;
+    line-height: 1.25;
+    color: #4a5260;
+    text-decoration: none;
+  }
+
+  .entrada:hover {
+    color: #121a26;
+  }
+
+  .entrada:focus-visible {
+    outline: 2px solid #b08a4a;
+    outline-offset: 1px;
+    border-radius: 2px;
+  }
+
+  .entradaActiva {
+    border-left-color: #b08a4a;
+    font-weight: 800;
+    color: #121a26;
+  }
+}
+
+@media screen and (min-width: 1280px) {
+  .marco {
+    grid-template-columns: 248px minmax(0, 900px);
+    gap: 28px;
+    padding: 24px 24px 56px;
+  }
+
+  .columna {
+    top: 24px;
+  }
+}
+
+/* Con una ventana ancha, el papel crece un poco más y la columna también. */
+@media screen and (min-width: 1440px) {
+  .marco {
+    grid-template-columns: 272px minmax(0, 940px);
+    gap: 36px;
+  }
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
+    transform: translateY(calc(-1 * var(--mov-sm)));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .clave {
+    animation: none;
+  }
+}
+
+@media print {
+  .columna {
+    display: none;
+  }
+}

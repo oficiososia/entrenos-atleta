@@ -12,6 +12,7 @@ import type { CandidatosDelHotel } from "@/lib/preparacion-carrera/hotel/geocodi
 import type { PlanoParaPintar } from "@/lib/preparacion-carrera/mapa/plano";
 import { correoValido } from "@/lib/preparacion-carrera/modelo";
 import type { ProductoDeNutricion } from "@/lib/preparacion-carrera/productos";
+import { ENLACES_A_GOOGLE_MAPS } from "@/lib/consentimientos/textos";
 import { cn } from "@/lib/utils";
 
 import s from "./formulario-publico.module.css";
@@ -274,7 +275,7 @@ export function FormularioPublico({
                   {conHotel
                     ? "Nadie los recibe para sus propios fines, salvo el nombre o la dirección de tu alojamiento si lo escribes: ese texto, sin nada tuyo, se busca en OpenStreetMap (Nominatim, de la Fundación OpenStreetMap, en el Reino Unido, con decisión de adecuación de la UE), que lo trata con su propia política; nosotros no lo guardamos. "
                     : "Nadie los recibe para sus propios fines. "}
-                  Los tratan por encargo del entrenador quienes mantienen la plataforma y sus proveedores (alojamiento, base de datos y la inteligencia artificial de Anthropic), algunos en EE. UU. con las garantías del RGPD (cláusulas contractuales tipo). <strong>{conHotel ? "La IA nunca recibe tu nombre, tu correo ni dónde te alojas." : "La IA nunca recibe tu nombre ni tu correo."}</strong>
+                  Los tratan por encargo del entrenador quienes mantienen la plataforma y sus proveedores (alojamiento, base de datos y la inteligencia artificial de Anthropic), algunos en EE. UU. con las garantías del RGPD (cláusulas contractuales tipo). <strong>{conHotel ? "La IA nunca recibe tu nombre, tu correo ni dónde te alojas." : "La IA nunca recibe tu nombre ni tu correo."}</strong> {ENLACES_A_GOOGLE_MAPS}
                 </dd>
                 <dt>Perfil</dt>
                 <dd>Las cifras se adaptan a tu objetivo y a tu nivel. No se toma ninguna decisión automática que te afecte.</dd>

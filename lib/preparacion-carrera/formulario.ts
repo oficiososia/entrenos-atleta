@@ -59,6 +59,14 @@ export const HOTEL_EN_EL_FORMULARIO_PUBLICO = true;
 /** El campo OCULTO de «mi hotel»: el punto ya redondeado, «lat,lon». Nunca un texto. */
 export const CAMPO_HOTEL = "hotel_punto";
 
+/**
+ * El error de «Buscar» mi hotel en la página pública (la barrera, sin IP, el proveedor
+ * o un fallo de la llamada): habla de BUSCAR, no de enviar la petición (el de enviar,
+ * `errorDeEnvio` de `pedir-publico.ts`, no cambia). Aquí y no en el servidor: lo
+ * usan la acción (`buscar-hotel-publico.ts`) y el botón (`hotel-del-formulario-publico.tsx`).
+ */
+export const MENSAJE_BUSQUEDA_FALLIDA = "No he podido buscar ahora. Prueba otra vez en un momento o pega un enlace del mapa.";
+
 /** El punto → lo que lleva el campo oculto («39.459,-0.351»). */
 export const valorDelCampoDelHotel = (p: { lat: number; lon: number }) => `${p.lat},${p.lon}`;
 

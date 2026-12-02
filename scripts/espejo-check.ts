@@ -65,6 +65,8 @@ const COPIAS_EN_EL_ENTRENADOR = [
   "components/preparacion-carrera/informe-impreso.module.css",
   "components/preparacion-carrera/antes-de-usar.tsx",
   "lib/legal/titular.ts",
+  // Las cifras grandes del resumen (rediseño 2-dic): las mismas que la columna fija de Nexo.
+  "lib/preparacion-carrera/datos-clave-del-informe.ts",
 ];
 
 /**

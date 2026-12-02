@@ -11,6 +11,7 @@ import type { EntradaDelCatalogo } from "@/lib/preparacion-carrera/modelo";
 import type { ProductoDeNutricion } from "@/lib/preparacion-carrera/productos";
 
 import { FormularioPublico, type EstadoDelFormularioPublico } from "./formulario-publico";
+import s from "./pagina-del-formulario.module.css";
 import { PortadaPublica } from "./portada-publica";
 
 /**
@@ -18,7 +19,9 @@ import { PortadaPublica } from "./portada-publica";
  * `/preparar/<entrenador>/<carrera>` (la de verdad) y `/formulario-de-muestra/<carrera>`
  * (`formulario-de-muestra.ts`, solo en local), para que la muestra sea
  * EXACTAMENTE lo que se publica. El nombre del entrenador llega de los datos
- * (la dirección resuelta en la base), nunca de una constante.
+ * (la dirección resuelta en la base), nunca de una constante. En el móvil, la
+ * portada encima del formulario; desde 1024 px (escritorio y el iPad en las dos
+ * posturas), la portada fija a la izquierda y el formulario a la derecha.
  */
 export function PaginaDelFormulario({
   entrada: e,
@@ -41,31 +44,34 @@ export function PaginaDelFormulario({
   entrenador: string | null;
 }) {
   return (
-    <MarcoDeEntrada ancho="ancho">
-      <PortadaPublica
-        carrera={e.nombre}
-        distancia={e.distancia_oficial}
-        meta={[fmtFecha(e.fecha), e.ciudad].filter(Boolean).join(" · ")}
-        entrenador={config.responsable}
-        foto={fotoDePortada(e.clave)}
-      />
-      <TarjetaDeEntrada>
-        <FormularioPublico
-          accion={accion}
-          clave={e.clave}
-          abiertoEn={horaFirmada(config.secreto, e.clave)}
-          responsable={config.responsable}
-          contacto={config.contacto}
-          textoCasillaInforme={textoDeCasillaPublica("informe_carrera", config.responsable)}
-          textoCasillaComercial={textoDeCasillaPublica("comunicaciones_entrenador", config.responsable)}
-          triatlon={e.deporte === "triathlon"}
-          borrador={TEXTOS_PUBLICOS_SON_BORRADOR}
-          productos={productos}
-          conCorreo={enviadorDelEntorno().real}
-          hotel={hotel ? { ...hotel, referencia: desdeDondeSeMide(e) } : null}
-          condicionesHref={entrenador ? `/preparar/condiciones?de=${encodeURIComponent(entrenador)}` : "/preparar/condiciones"}
+    <MarcoDeEntrada ancho="doble">
+      <div className={s.rejilla}>
+        <PortadaPublica
+          carrera={e.nombre}
+          distancia={e.distancia_oficial}
+          meta={[fmtFecha(e.fecha), e.ciudad].filter(Boolean).join(" · ")}
+          entrenador={config.responsable}
+          foto={fotoDePortada(e.clave)}
+          className={s.portada}
         />
-      </TarjetaDeEntrada>
+        <TarjetaDeEntrada className={s.formulario}>
+          <FormularioPublico
+            accion={accion}
+            clave={e.clave}
+            abiertoEn={horaFirmada(config.secreto, e.clave)}
+            responsable={config.responsable}
+            contacto={config.contacto}
+            textoCasillaInforme={textoDeCasillaPublica("informe_carrera", config.responsable)}
+            textoCasillaComercial={textoDeCasillaPublica("comunicaciones_entrenador", config.responsable)}
+            triatlon={e.deporte === "triathlon"}
+            borrador={TEXTOS_PUBLICOS_SON_BORRADOR}
+            productos={productos}
+            conCorreo={enviadorDelEntorno().real}
+            hotel={hotel ? { ...hotel, referencia: desdeDondeSeMide(e) } : null}
+            condicionesHref={entrenador ? `/preparar/condiciones?de=${encodeURIComponent(entrenador)}` : "/preparar/condiciones"}
+          />
+        </TarjetaDeEntrada>
+      </div>
     </MarcoDeEntrada>
   );
 }

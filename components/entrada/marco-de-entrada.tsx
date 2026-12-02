@@ -31,8 +31,12 @@ export function MarcoDeEntrada({
   enLaApp = false,
 }: {
   children: ReactNode;
-  /** «estrecho» (420): un formulario o un aviso; «ancho» (560): el cuestionario del alta. */
-  ancho?: "estrecho" | "ancho";
+  /**
+   * «estrecho» (420): un formulario o un aviso; «ancho» (560): el cuestionario del alta;
+   * «doble» (1120): dos columnas en escritorio (la página pública y el enlace personal de
+   * «Preparar carrera»); en el móvil es una columna como «ancho».
+   */
+  ancho?: "estrecho" | "ancho" | "doble";
   enLaApp?: boolean;
 }) {
   // Fuera de la app, el marco ES la región principal; dentro ya la pone el shell.

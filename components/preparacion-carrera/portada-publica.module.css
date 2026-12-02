@@ -97,13 +97,22 @@
   list-style: none;
 }
 
+/* Texto, no píldoras: con el formulario al lado, unas píldoras con borde se leían como
+ * sus opciones («Terminar», «Mejorar mi marca») y no se tocan. */
+.claves {
+  gap: 4px 0;
+}
+
 .claves li {
-  padding: 4px 10px;
-  border-radius: 999px;
-  font-size: var(--fs-3);
+  font-size: var(--fs-4);
   font-weight: 700;
-  background: rgb(247 245 240 / 0.14);
-  border: 1px solid rgb(247 245 240 / 0.22);
+  color: rgb(247 245 240 / 0.92);
+}
+
+.claves li + li::before {
+  content: "·";
+  margin-inline: 8px;
+  color: #d9ad66;
 }
 
 .credito {
@@ -126,5 +135,22 @@
 
   .titulo {
     font-size: var(--fs-display-xl);
+  }
+}
+
+/* Escritorio y el iPad (desde 1024 px): la portada es la columna de la izquierda, alta y
+ * fija (`pagina-del-formulario.module.css`); el nombre de la carrera, más grande. */
+@media (min-width: 1024px) {
+  .portada {
+    padding: 28px 32px 28px;
+  }
+
+  .titulo {
+    font-size: clamp(2.5rem, 3.4vw, 3.25rem);
+    line-height: 1;
+  }
+
+  .entradilla {
+    font-size: var(--fs-5-5);
   }
 }

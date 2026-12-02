@@ -4,6 +4,7 @@ import Link from "next/link";
 import { MarcoLegal } from "@/components/legal/marco-legal";
 import { idDeSeccion, Seccion } from "@/components/legal/seccion";
 import {
+  ENLACES_A_GOOGLE_MAPS,
   NOMBRE_CONSENTIMIENTO,
   OBLIGATORIOS,
   SI_LO_RETIRAS,
@@ -934,6 +935,9 @@ export default function PrivacidadPage() {
             <strong>no va a la IA</strong>, lo ve tu entrenador y{" "}
             <strong>se borra con el informe</strong>. Por qué: lo mismo que el resto
             (artículo 6.1.b del RGPD).
+          </p>
+          <p>
+            <strong>Los enlaces a Google Maps.</strong> {ENLACES_A_GOOGLE_MAPS}
           </p>
           <p>
             <strong>Cómo se calcula.</strong> Con reglas basadas en estudios

@@ -251,6 +251,53 @@
   background: #fff;
 }
 
+/* «Borrar todo», el primer paso: con borde y letra rojos, sin relleno (el
+ * relleno rojo es para la confirmación, «Sí, borrar todo ahora»). */
+.borrar {
+  border-color: var(--color-danger-text);
+  color: var(--color-danger-text);
+}
+
+/* ── Escritorio y el iPad (desde 1024 px) ─────────────────────────────────
+ * Pendiente: el título a todo el ancho; debajo, el enlace y cómo va a la
+ * izquierda y «Tus datos» a la derecha, alineadas arriba. Listo: la banda va
+ * en la columna de la vista web del informe (`informe-web.tsx`) y «Tus
+ * datos», bajo el papel, a su ancho. */
+.rejilla,
+.principal {
+  display: grid;
+  gap: 20px;
+}
+
+@media (min-width: 1024px) {
+  .rejilla {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 28px;
+  }
+
+  .bandaTarjeta {
+    padding: 14px;
+    border-radius: 6px;
+    box-shadow: none;
+    border: 1px solid #e2ded5;
+  }
+
+  .bandaCabeza {
+    align-items: flex-start;
+  }
+
+  .datosSobrePapel {
+    max-width: none;
+    padding: 20px 0 0;
+  }
+
+  .datosSobrePapel > div {
+    padding: 28px 36px;
+    border-radius: 6px;
+  }
+}
+
 @media print {
   .banda,
   .datosSobrePapel {

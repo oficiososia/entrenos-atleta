@@ -10,6 +10,8 @@
  *      `/preparar/<entrenador>/<clave>`, que `proteccion-bots.tsx` protege);
  *   4. la carrera (para acotar la búsqueda a ~15 km de ella) y la búsqueda, en la fila
  *      de 1 por segundo (`hotel-del-formulario.ts`).
+ * Si la barrera, la IP o el proveedor dicen que no, el error de BUSCAR
+ * (`MENSAJE_BUSQUEDA_FALLIDA`), nunca el de enviar la petición.
  * Devuelve hasta cinco candidatos con el punto YA redondeado; lo escrito no se
  * registra, no se guarda y no se devuelve. Lo legal: VALIDACION-DATOS.md §13.8.
  */
@@ -18,7 +20,8 @@ import "server-only";
 import type { ComprobadorDeBots } from "./anti-bots";
 import { pareceUnBot } from "./anti-bots";
 import type { CandidatosDelHotel } from "./hotel/geocodificar";
-import { errorDeEnvio, MENSAJES_DEL_FORMULARIO, type CarreraDePedir } from "./pedir-publico";
+import { MENSAJE_BUSQUEDA_FALLIDA } from "./formulario";
+import { MENSAJES_DEL_FORMULARIO, type CarreraDePedir } from "./pedir-publico";
 import { huellaDeIp, ipDeLaPeticion } from "./solicitud-publica";
 
 /** El campo de la búsqueda: viaja SOLO en el POST de «Buscar», nunca con la petición. */
@@ -44,17 +47,17 @@ export async function atenderBusquedaDelHotel(d: DependenciasDeBuscarHotel, f: F
   // 1. La barrera propia.
   const motivo = pareceUnBot(f, d.ahoraMs, d.config.secreto, clave);
   if (motivo === "caducado") return { ok: false, error: MENSAJES_DEL_FORMULARIO.caducado! };
-  if (motivo) return { ok: false, error: errorDeEnvio(d.config.contacto) };
+  if (motivo) return { ok: false, error: MENSAJE_BUSQUEDA_FALLIDA };
 
   // 2. La IP, solo su huella, con su tope.
   const ip = ipDeLaPeticion(d.cabeceras);
-  if (!ip) return { ok: false, error: MENSAJES_DEL_FORMULARIO.error! };
+  if (!ip) return { ok: false, error: MENSAJE_BUSQUEDA_FALLIDA };
   const huella = huellaDeIp(ip, d.config.secreto);
   if (!d.permitir(huella, d.ahoraMs)) return { ok: false, error: MENSAJE_DEMASIADAS_BUSQUEDAS };
 
   // 3. El proveedor.
   const bots = await d.comprobador.comprobar({ ficha: null, ipHuella: huella });
-  if (!bots.ok || bots.fallo) return { ok: false, error: errorDeEnvio(d.config.contacto) };
+  if (!bots.ok || bots.fallo) return { ok: false, error: MENSAJE_BUSQUEDA_FALLIDA };
 
   // 4. La carrera y la búsqueda.
   const carrera = await d.leerCarrera(clave);

@@ -19,6 +19,7 @@ export function PortadaPublica({
   meta,
   entrenador,
   foto,
+  className,
 }: {
   carrera: string;
   /** «Maratón», «70.3»… tal cual lo anuncia la organización; null si no consta. */
@@ -28,9 +29,11 @@ export function PortadaPublica({
   /** El nombre del entrenador de la dirección, de los datos (habla él, en primera persona). */
   entrenador: string;
   foto: FotoDePortada | null;
+  /** La página la coloca (en escritorio, fija a la izquierda del formulario). */
+  className?: string;
 }) {
   return (
-    <header className={cn(s.portada, !foto && s.sinFoto)} style={foto ? { backgroundImage: `url("${foto.src}")` } : undefined}>
+    <header className={cn(s.portada, !foto && s.sinFoto, className)} style={foto ? { backgroundImage: `url("${foto.src}")` } : undefined}>
       <div className={s.velo} aria-hidden="true" />
       <div className={s.arriba}>
         <span className={s.sello}>Plan de carrera</span>

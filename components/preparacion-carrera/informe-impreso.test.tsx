@@ -63,7 +63,7 @@ describe("InformeImpreso con dos secciones ocultas y una nota", () => {
 
   it("enseña la nota arriba: tras el descargo y antes de la primera cifra", () => {
     expect(html).toContain(NOTA);
-    expect(html.indexOf(NOTA)).toBeGreaterThan(html.indexOf('aria-label="Antes de usar este informe"'));
+    expect(html.indexOf(NOTA)).toBeGreaterThan(html.indexOf('data-bloque="antes-de-usar"'));
     expect(html.indexOf(NOTA)).toBeLessThan(html.indexOf('id="sec-resumen"'));
   });
 
@@ -210,11 +210,57 @@ describe("InformeImpreso · el mapa del recorrido (entrenos-online, MAPA-RECORRI
 describe("InformeImpreso · juicio de calidad 29-nov", () => {
   const html = pintar();
 
-  it("«Antes de usar este informe» es un <details> abierto (la primera vez y al imprimir), antes de cualquier cifra y entero", () => {
-    expect(html).toMatch(/<details open="" class="[^"]*" aria-label="Antes de usar este informe" data-bloque="antes-de-usar"><summary[^>]*>Antes de usar este informe<\/summary>/);
+  it("«Antes de usar este informe» es una tira plegada (rediseño 2-dic), antes de cualquier cifra y con su texto entero dentro", () => {
+    // Plegada: sin `open` (al imprimir la abre `antes-de-usar.tsx`).
+    expect(html).toMatch(/<details class="[^"]*" data-bloque="antes-de-usar"><summary[^>]*><span data-titulo="[^"]*"><strong>Antes de usar este informe<\/strong>/);
+    expect(html).not.toMatch(/<details open=""[^>]*data-bloque="antes-de-usar"/);
     expect(html).toContain("No es consejo médico, dietético ni sanitario");
     expect(html).toContain("Consulta antes con un profesional sanitario");
     expect(html.indexOf('data-bloque="antes-de-usar"')).toBeLessThan(html.indexOf("data-k="));
+  });
+
+  it("sin abrir la tira, siempre a la vista: «no es consejo médico» y el aviso de la IA (AI Act art. 50); con reglas, que sale de reglas", () => {
+    const resumen = (h: string) => h.slice(h.indexOf("<summary"), h.indexOf("</summary>"));
+    const conIa = renderToStaticMarkup(<InformeImpreso informe={{ ...informe, secciones: secciones.map((x) => (x.clave === "resumen" ? { ...x, origen: "ia" as const } : x)) }} />);
+    expect(resumen(conIa)).toContain("Antes de usar este informe");
+    expect(resumen(conIa)).toContain("Pauta orientativa: no es consejo médico.");
+    expect(resumen(conIa)).toContain("Parte del texto lo ha redactado una IA: puede contener errores.");
+    // Y dentro, entero y palabra por palabra.
+    expect(conIa).toContain("Parte del texto lo ha redactado una inteligencia artificial a partir de cifras calculadas con reglas. Puede contener errores: si algo no te cuadra, no lo sigas y pregunta.");
+    expect(resumen(html)).toContain("Pauta orientativa: no es consejo médico.");
+    expect(resumen(html)).toContain("El texto sale de reglas fijas: puede contener errores.");
+    expect(resumen(html)).not.toContain("inteligencia artificial");
+  });
+
+  it("el resumen arranca con tres cifras grandes (tiempo final con su ±, ritmo, hidratos) y la bebida y el sodio en pequeño", () => {
+    const todo = renderToStaticMarkup(<InformeImpreso informe={{ ...informe, secciones: secciones.map((x) => ({ ...x, visible: true })) }} />);
+    const r = todo.slice(todo.indexOf('data-bloque="resumen"'), todo.indexOf("</section>", todo.indexOf('data-bloque="resumen"')));
+    const grandes = [...r.matchAll(/<dd data-k="([^"]+)"><span class="[^"]*grandeValor/g)].map((m) => m[1]);
+    expect(grandes).toEqual(["Tiempo final", "Ritmo", "Hidratos en carrera"]);
+    expect(r).toContain("3:38:55");
+    expect(r).toMatch(/±\d+ min/);
+    expect(r).toContain('data-k="Bebida"');
+    // La frase del resumen, debajo de las cifras.
+    expect(todo.indexOf(texto("resumen"))).toBeGreaterThan(todo.indexOf('data-bloque="resumen"'));
+  });
+
+  it("«La carrera» no repite en la ficha lo que su prosa ya dice: ni los cortes ni la descripción del recorrido", () => {
+    const fila = informe.entradas.carrera as Record<string, unknown> & { cortes?: { resumen?: string }; recorrido: Record<string, unknown> };
+    const cortes = "5 h 30 min desde el paso por la línea de salida; quien pase el km 25 después de las 12:57 se retira";
+    const circuito = "Salida en la Plaça de la Marató y meta en la Ciutat de les Arts i les Ciències";
+    const carrera = { ...fila, cortes: { ...fila.cortes, resumen: cortes }, recorrido: { carrera: { circuito } } };
+    const con = (prosa: string) =>
+      renderToStaticMarkup(
+        <InformeImpreso informe={{ ...informe, entradas: { ...informe.entradas, carrera } as InformeDeCarrera["entradas"], secciones: secciones.map((x) => (x.clave === "prueba" ? { ...x, texto: prosa } : x)) }} />,
+      );
+    const seccion = (h: string) => h.slice(h.indexOf('id="sec-prueba"'), h.indexOf("</section>", h.indexOf('id="sec-prueba"')));
+    const repetida = seccion(con(`Es un circuito urbano y llano. El corte es de ${cortes}.`));
+    expect(repetida).not.toContain('data-k="Cortes"');
+    expect(repetida).not.toContain(circuito);
+    // Sin prosa, la ficha lo lleva todo.
+    const sola = seccion(con(""));
+    expect(sola).toContain('data-k="Cortes"');
+    expect(sola).toContain(circuito);
   });
 
   it("la logística sale con el MISMO pintor que el A4 (un concepto, un sitio): la tabla de la ficha con la consigna y el transporte", () => {

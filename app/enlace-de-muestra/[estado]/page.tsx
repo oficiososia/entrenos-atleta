@@ -1,0 +1,80 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { connection } from "next/server";
+
+import FILA from "@/components/preparacion-carrera/informe-impreso.fila-con-ocultas.json";
+import { PaginaDelEnlacePersonal } from "@/components/preparacion-carrera/pagina-del-enlace-personal";
+import { formularioDeMuestra } from "@/lib/preparacion-carrera/formulario-de-muestra";
+import type { InformeDeCarrera, SeccionDelInforme } from "@/lib/preparacion-carrera/modelo";
+import type { LoQueTenemos } from "@/lib/preparacion-carrera/pagina-publica";
+
+/** Bloquea a propósito, como la de verdad. */
+export const instant = false;
+
+/**
+ * `/enlace-de-muestra/<pendiente|nuevo|rechazado|listo>` — EL ENLACE PERSONAL DE
+ * MUESTRA, para mirarlo en local sin la base ni una ficha de verdad: la misma
+ * página que `/preparar/mis-datos/<ficha>` (`PaginaDelEnlacePersonal`) con una
+ * petición inventada; «listo» pinta la fila de las pruebas del informe
+ * (`informe-impreso.fila-con-ocultas.json`, todo visible). Las acciones de «Tus
+ * datos» no hacen nada. Solo con `PREPARAR_DE_MUESTRA=1` y nunca en la
+ * producción de Vercel (`formularioDeMuestra`); si no, 404.
+ */
+
+export const metadata: Metadata = { title: "Tu plan de carrera (muestra)", robots: { index: false, follow: false } };
+
+const ESTADOS = ["pendiente", "nuevo", "rechazado", "listo"] as const;
+
+/** Las acciones de «Tus datos» de la muestra: no hacen nada (sin parámetros; `bind` les pasa la ficha y la ignoran). */
+async function nada(): Promise<void> {
+  "use server";
+}
+
+function peticionDeMuestra(estado: (typeof ESTADOS)[number]): LoQueTenemos {
+  const fila = FILA as unknown as InformeDeCarrera;
+  const informe = { ...fila, secciones: (fila.secciones as SeccionDelInforme[]).map((s) => ({ ...s, visible: true })) };
+  return {
+    peticionId: "muestra",
+    email: null,
+    avisoPorCorreo: false,
+    tramoEdad: "18_o_mas",
+    actualizarD7: true,
+    respuestas: { objetivo: "mejorar", experiencia: "repite", hidratos_entreno_g_h: "30_a_60", tiempo_objetivo_min: 225 },
+    fechaCarrera: "2026-12-06",
+    pedidaAt: "2026-11-30T18:12:00Z",
+    confirmadaAt: null,
+    carrera: { clave: "maraton-valencia", nombre: "Valencia Trinidad Alfonso Maratón", edicion: 2026, ciudad: "Valencia" },
+    casillas: [
+      { tipo: "informe_carrera", version: "muestra", otorgado: true, texto: "", marcada_at: "2026-11-30T18:12:00Z", confirmada_at: null },
+      { tipo: "comunicaciones_entrenador", version: "muestra", otorgado: false, texto: "", marcada_at: "2026-11-30T18:12:00Z", confirmada_at: null },
+    ],
+    listaComercial: false,
+    informe: estado === "listo" ? informe : null,
+    estado: estado === "listo" ? "listo" : estado === "rechazado" ? "rechazado" : "pendiente",
+    rechazoMotivo: estado === "rechazado" ? "Esa semana no llego a revisarlo a tiempo." : null,
+    entregadoAt: estado === "listo" ? "2026-12-01T19:52:00Z" : null,
+    crudo: {},
+  };
+}
+
+export default async function EnlaceDeMuestraPage({ params }: { params: Promise<{ estado: string }> }) {
+  await connection();
+  const config = formularioDeMuestra();
+  if (!config) notFound();
+  const { estado } = await params;
+  if (!(ESTADOS as readonly string[]).includes(estado)) notFound();
+  const e = estado as (typeof ESTADOS)[number];
+  return (
+    <PaginaDelEnlacePersonal
+      t={peticionDeMuestra(e)}
+      ficha="muestra"
+      enlace="http://localhost/preparar/mis-datos/muestra"
+      entrenador={config.responsable}
+      contacto={config.contacto}
+      borrar={false}
+      nuevo={e === "nuevo"}
+      mapas={null}
+      acciones={{ quitarD7: nada, bajaComercial: nada, borrarTodo: nada }}
+    />
+  );
+}

@@ -38,6 +38,18 @@
   max-width: calc(560px + 32px);
 }
 
+/* Una columna de 560 en el móvil y la tableta; dos, hasta 1120, desde 1024 px (quien lo usa pone la rejilla). */
+.doble {
+  max-width: calc(560px + 32px);
+}
+
+@media (min-width: 1024px) {
+  .doble {
+    max-width: calc(1120px + 48px);
+    padding-inline: 24px;
+  }
+}
+
 /* Fuera de la app, la columna se ANCLA ARRIBA con un aire fijo (pulido 9-nov,
  * C-31): centrada en vertical, el logo y el título bajaban o subían hasta 55 px
  * al pasar de «Inicia sesión» a «He olvidado mi contraseña» o del alta a «Este

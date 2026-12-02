@@ -5,7 +5,7 @@ vi.mock("botid/server", () => ({ checkBotId: vi.fn() }));
 
 import { comprobadorSinProveedor, horaFirmada } from "./anti-bots";
 import { atenderBusquedaDelHotel, CAMPO_BUSCAR_HOTEL, MENSAJE_DEMASIADAS_BUSQUEDAS, type DependenciasDeBuscarHotel } from "./buscar-hotel-publico";
-import { CAMPO_HOTEL, CAMPO_TIEMPO, CAMPO_TRAMPA, hotelDelCampo, valorDelCampoDelHotel } from "./formulario";
+import { CAMPO_HOTEL, CAMPO_TIEMPO, CAMPO_TRAMPA, hotelDelCampo, MENSAJE_BUSQUEDA_FALLIDA, valorDelCampoDelHotel } from "./formulario";
 import { loQueEnviariaLaMuestra } from "./formulario-de-muestra";
 import { limiteDeBusquedasPorIp } from "./hotel-del-formulario";
 
@@ -43,23 +43,26 @@ describe("«Buscar» mi hotel desde la página pública", () => {
     expect(m.buscar).toHaveBeenCalledWith("Hotel Primus", expect.objectContaining({ clave: CLAVE }));
   });
 
-  it("el campo trampa o una hora falsa: error genérico con el contacto, y no se busca", async () => {
+  it("el campo trampa o una hora falsa: el error de BUSCAR (no el de enviar la petición), y no se busca", async () => {
+    expect(MENSAJE_BUSQUEDA_FALLIDA).toBe("No he podido buscar ahora. Prueba otra vez en un momento o pega un enlace del mapa.");
     for (const f of [busqueda({ [CAMPO_TRAMPA]: "http://spam" }), busqueda({ [CAMPO_TIEMPO]: "123.abc" })]) {
       const m = montar();
-      expect(await atenderBusquedaDelHotel(m.d, f)).toEqual({ ok: false, error: expect.stringContaining(CONTACTO) });
+      const r = await atenderBusquedaDelHotel(m.d, f);
+      expect(r).toEqual({ ok: false, error: MENSAJE_BUSQUEDA_FALLIDA });
+      expect(JSON.stringify(r)).not.toMatch(/enviar tu petición|No se ha podido enviar/);
       expect(m.buscar).not.toHaveBeenCalled();
     }
   });
 
-  it("BotID dice bot (o falla): no se busca", async () => {
+  it("BotID dice bot (o falla): el error de buscar, y no se busca", async () => {
     const m = montar({ comprobador: { nombre: "botid", comprobar: async () => ({ ok: false }) } });
-    expect(await atenderBusquedaDelHotel(m.d, busqueda())).toMatchObject({ ok: false });
+    expect(await atenderBusquedaDelHotel(m.d, busqueda())).toEqual({ ok: false, error: MENSAJE_BUSQUEDA_FALLIDA });
     expect(m.buscar).not.toHaveBeenCalled();
   });
 
   it("sin IP no se busca; y el tope por huella de IP corta", async () => {
     const sinIp = montar({ cabeceras: new Headers() });
-    expect(await atenderBusquedaDelHotel(sinIp.d, busqueda())).toMatchObject({ ok: false });
+    expect(await atenderBusquedaDelHotel(sinIp.d, busqueda())).toEqual({ ok: false, error: MENSAJE_BUSQUEDA_FALLIDA });
     expect(sinIp.buscar).not.toHaveBeenCalled();
     const huellas: string[] = [];
     const tope = montar({ permitir: (h) => (huellas.push(h), false) });

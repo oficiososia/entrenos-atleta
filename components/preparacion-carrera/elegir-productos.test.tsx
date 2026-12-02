@@ -112,7 +112,7 @@ describe("ElegirDelCatalogo: marca → producto → sabor", () => {
   it("la búsqueda: por sabor y marca; el que no cuenta, en llano (sin «sin verificar»: juicio 29-nov); lo ya elegido no sale", () => {
     expect(pintar({ busca: "cola crown" })).toContain("Crown Sport Nutrition · Energy Gel · cola");
     const sinCifras = pintar({ busca: "evoenergy" });
-    expect(sinCifras).toContain("no cuenta en tu plan: escribe las cifras de tu paquete");
+    expect(sinCifras).toContain("no tengo comprobada su dosis: cópiala del paquete para que cuente en tu plan");
     expect(sinCifras.toLowerCase()).not.toContain("sin verificar");
     expect(sinCifras).not.toContain("⚠");
     expect(pintar({ busca: "cola" }, [ID(11)])).toContain("Nada.");

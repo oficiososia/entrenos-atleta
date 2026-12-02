@@ -129,9 +129,13 @@ const FILA = "flex min-h-11 w-full items-center gap-3 rounded-[var(--radio-contr
 /**
  * Lo que lee el ATLETA de un producto cuyas cifras no tenemos confirmadas (juicio 29-nov
  * #10): ni «sin verificar» (un estado interno del catálogo que, al lado de una marca, se
- * lee como un juicio sobre el producto) ni ⚠. Lenguaje llano: que no cuenta y qué hacer.
+ * lee como un juicio sobre el producto) ni ⚠. Lenguaje llano: POR QUÉ se piden (no la
+ * tenemos comprobada), qué hacer y que hasta entonces no cuenta (1-dic, el dueño).
  */
-export const NO_CUENTA_SIN_TUS_CIFRAS = "no cuenta en tu plan: escribe las cifras de tu paquete";
+export const NO_CUENTA_SIN_TUS_CIFRAS = "no tengo comprobada su dosis: cópiala del paquete para que cuente en tu plan";
+
+/** Lo mismo, con el producto ya elegido (frase entera, junto al botón para escribirlas). */
+export const DOSIS_SIN_COMPROBAR = "No tengo comprobada la dosis de este producto: cópiala del paquete. Hasta entonces no cuenta en tu plan.";
 
 /** Lo que se lee de una variante: tipo y cifras por unidad; si no cuenta, por qué en llano. */
 function DetalleDeLaVariante({ p, conSabores = true }: { p: ProductoDeNutricion; conSabores?: boolean }) {
@@ -372,7 +376,7 @@ export function ElegirProductos({
                   ) : null}
                   {p && !p.verificado ? (
                     <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                      <span className="text-[length:var(--fs-4)] font-semibold text-[color:var(--color-fg)]">No cuenta en tu plan hasta que escribas las cifras de tu paquete.</span>
+                      <span className="text-[length:var(--fs-4)] font-semibold text-[color:var(--color-fg)]">{DOSIS_SIN_COMPROBAR}</span>
                       <button
                         type="button"
                         className="min-h-11 text-left text-[length:var(--fs-4)] font-semibold text-[color:var(--color-fg)] underline underline-offset-4"

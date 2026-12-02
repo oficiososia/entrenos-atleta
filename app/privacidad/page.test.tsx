@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
-import { VERSIONES } from "@/lib/consentimientos/textos";
+import { ENLACES_A_GOOGLE_MAPS, VERSIONES } from "@/lib/consentimientos/textos";
 import { CONTACTO_DATOS } from "@/lib/legal/titular";
 
 import PrivacidadPage from "./page";
@@ -71,6 +71,14 @@ describe("la política: Preparar la carrera", () => {
     expect(html).toContain("Recibe desde nuestros servidores ese texto, nunca quién eres");
     // El Reino Unido tiene decisión de adecuación (art. 45): la frase general del punto 6 la cubre.
     expect(html).toContain("para Suiza y el Reino Unido, la decisión de adecuación");
+  });
+
+  it("los enlaces a Google Maps (2-dic): la línea de transparencia, junto a «Dónde te alojas»; sin subir la versión", () => {
+    expect(html).toContain(ENLACES_A_GOOGLE_MAPS);
+    expect(html.indexOf("Los enlaces a Google Maps.")).toBeGreaterThan(html.indexOf("Dónde te alojas (opcional)."));
+    // Informativo, sin destinatario nuevo de nuestros datos: la versión sigue siendo la del 1-dic.
+    expect(VERSIONES.terminos).toBe("terminos-2026-12-01.1");
+    expect(html).toContain("privacidad-2026-12-01.1");
   });
 
   it("la versión de términos (la que se pide al entrar) es de la misma fecha o posterior", () => {

@@ -52,7 +52,7 @@ import { abiertoEn } from "./horario-osm";
 import { NOMBRES_DE_LUGAR, type Cita, type DatosDelChat, type TablaDelChat } from "./chat-modelo";
 import { consultaOculta } from "./motor/pintar-chat";
 import { ATRIBUCION_OSM, fmtDistancia, TIPOS_DEL_ENTORNO, URL_ATRIBUCION_OSM, type LugarDelEntorno, type TipoDelEntorno } from "./entorno-del-informe";
-import { fmtDia, fmtFecha, fmtRango, fmtRangoDeRitmo, marcadoresDelPlan, textoDelEvento } from "./informe";
+import { fmtDia, fmtFecha, fmtRango, fmtRangoDeRitmo, fmtRitmo, marcadoresDelPlan, textoDelEvento } from "./informe";
 import { BLOQUES_DE_LOGISTICA, horarioDelDia, type BloqueDeLogistica } from "./logistica";
 import type { EntradaDelCatalogo, TramoDelRecorrido } from "./modelo";
 import type { PlanDelInforme } from "./plan";
@@ -455,9 +455,15 @@ export function cifraDelInforme(d: DatosDelChat, clave: ClaveDeCifra): Resultado
           ritmo: m.ritmo,
           tiempo_previsto: m.tiempo_previsto,
           margen: m.incertidumbre,
-          por_tramos: plan.ritmo.tramos.map((t) => `km ${num(t.desde_km, 1)}–${num(t.hasta_km, 1)}: ${fmtRangoDeRitmo(t.s_km)}`),
+          // El plan de ritmo (pc-reglas-1.3: desnivel y viento a su paso), el mismo de su informe; antes, las dos mitades.
+          por_tramos: plan.ritmo_por_tramos?.aplica
+            ? plan.ritmo_por_tramos.tramos.map(
+                (t) =>
+                  `km ${num(t.desde_km, 1)}–${num(t.hasta_km, 1)}: ${fmtRitmo(t.s_km)}${t.tipo !== "llano" ? ` (${t.tipo === "subida" ? "sube" : "baja"} ${num(Math.abs(t.pendiente_pct), 1)} %)` : ""}${t.viento === "cara" ? ", viento de cara" : t.viento === "favor" ? ", viento a favor" : ""}`,
+              )
+            : plan.ritmo.tramos.map((t) => `km ${num(t.desde_km, 1)}–${num(t.hasta_km, 1)}: ${fmtRangoDeRitmo(t.s_km)}`),
         },
-        [plan.ritmo],
+        plan.ritmo_por_tramos?.aplica ? [plan.ritmo, plan.ritmo_por_tramos] : [plan.ritmo],
       );
     case "duracion":
       return con({ duracion_estimada: m.duracion }, [plan.duracion]);
