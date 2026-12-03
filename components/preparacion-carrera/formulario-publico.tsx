@@ -305,7 +305,7 @@ export function FormularioPublico({
               <Button type="submit" variant="oro" size="grande" disabled={enviando}>
                 {enviando ? "Enviando…" : "Pedir mi informe"}
               </Button>
-              <p className={s.nota}>Al momento tienes tu enlace personal: ahí ves cómo va y tu plan en cuanto lo apruebe. Sin correo y sin cuenta.</p>
+              <p className={s.nota}>Al enviarlo pasas a tu página personal (tu enlace): ahí ves cómo va y, cuando esté listo, tu plan. Sin correo y sin cuenta.</p>
               <p className={s.letraPequena}>
                 Pauta orientativa general, basada en consensos científicos publicados. No es consejo médico, dietético ni sanitario y no sustituye a tu médico ni a un dietista-nutricionista.
               </p>

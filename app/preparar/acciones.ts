@@ -1,6 +1,6 @@
 "use server";
 
-import { redirect } from "next/navigation";
+import { redirect, RedirectType } from "next/navigation";
 import { headers } from "next/headers";
 import { after } from "next/server";
 
@@ -60,7 +60,10 @@ export async function pedirInformePublico(entrenador: string, _prev: EstadoDelFo
   // (52) «Generar y entregar al recibir»: el aviso a la app del entrenador, DESPUÉS de responder (la base decide).
   const alRecibir = salida.alRecibir;
   if (alRecibir) after(() => avisarAlEntrenadorAlRecibir(alRecibir).then(() => undefined));
-  redirect(salida.ir);
+  // A su enlace personal SUSTITUYENDO el formulario en el historial: «Atrás» no vuelve al
+  // formulario ya enviado (ni a reenviarlo), y la dirección que queda es la que se guarda.
+  // Sin JavaScript, Next responde un 303 (POST → GET): recargar tampoco reenvía.
+  redirect(salida.ir, RedirectType.replace);
 }
 
 /* ── «Mi hotel»: buscar y el mapita (1-dic, la búsqueda interactiva) ─────── */

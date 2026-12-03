@@ -5,6 +5,7 @@ import { PaginaDelEnlacePersonal } from "@/components/preparacion-carrera/pagina
 import { direccionPublica } from "@/lib/direccion-publica";
 import { leerMapasDeLaFila } from "@/lib/preparacion-carrera/mapa/mapa-base-queries";
 import { entrenadorDeLaFicha, exigirPaginaPublica, verLoQueTenemos } from "@/lib/preparacion-carrera/pagina-publica";
+import { recienPedida } from "@/lib/preparacion-carrera/pedir-publico";
 import { createClient } from "@/lib/supabase/server";
 
 import { bajaComercialAccion, borrarTodoAccion, quitarD7Accion } from "../../acciones";
@@ -16,10 +17,12 @@ export const instant = false;
  * `/preparar/mis-datos/<ficha>` — EL ENLACE PERSONAL de una petición pública
  * (sin cuenta y sin correo, 30-nov-2026; TEXTOS §1.3 y §2.4, CHECKLIST D-01,
  * D-04). Es lo ÚNICO que se lleva la persona: la base solo guarda su huella.
- *   · Recién pedida (`?nuevo=1`): «Pedido», el enlace para copiar y «Guárdalo:
- *     es tu acceso».
+ *   · Al enviar el formulario se llega AQUÍ (3-dic, la dirección limpia: la
+ *     que se guarda). Recién pedida (`recienPedida`, por la hora de la
+ *     petición, no por la dirección): «Pedido.» delante del estado.
  *   · Pendiente o rechazada: el estado en tres pasos (Pedido → En revisión →
- *     Listo, o el motivo corto del entrenador) y el enlace.
+ *     Listo, o el motivo corto del entrenador) y, debajo y en pequeño,
+ *     «Guarda esta página» (copiar o compartir el enlace).
  *   · Lista (el entrenador la entregó «en su enlace»): EL PLAN con el mismo
  *     pintor que Nexo (`informe-impreso`), la calculadora con su peso si es
  *     adulto (el peso no sale del navegador, VALIDACION-PESO) y «Guardar en PDF».
@@ -29,12 +32,13 @@ export const instant = false;
  * aquí, si el enlace vale, los datos y los mapas.
  */
 
-export const metadata: Metadata = { title: "Tu plan de carrera", robots: { index: false, follow: false } };
+/** Sin Referer (la ficha va en la dirección): además de la cabecera de `/preparar/*` (`next.config.ts`). */
+export const metadata: Metadata = { title: "Tu plan de carrera", robots: { index: false, follow: false }, referrer: "no-referrer" };
 
-export default async function MisDatosPage({ params, searchParams }: { params: Promise<{ ficha: string }>; searchParams: Promise<{ hecho?: string; borrar?: string; nuevo?: string }> }) {
+export default async function MisDatosPage({ params, searchParams }: { params: Promise<{ ficha: string }>; searchParams: Promise<{ hecho?: string; borrar?: string }> }) {
   const c = await exigirPaginaPublica();
   const { ficha } = await params;
-  const { hecho, borrar, nuevo } = await searchParams;
+  const { hecho, borrar } = await searchParams;
   const cliente = await createClient();
   // El nombre de SU entrenador, de la base (la 50); sin él, «tu entrenador» (nunca una constante).
   const [t, entrenador] = await Promise.all([verLoQueTenemos(cliente, c.secreto, ficha), entrenadorDeLaFicha(cliente, c.secreto, ficha)]);
@@ -59,7 +63,7 @@ export default async function MisDatosPage({ params, searchParams }: { params: P
       contacto={c.contacto}
       hecho={hecho}
       borrar={borrar === "1"}
-      nuevo={nuevo === "1"}
+      nuevo={recienPedida(t.pedidaAt)}
       mapas={mapas}
       acciones={{ quitarD7: quitarD7Accion, bajaComercial: bajaComercialAccion, borrarTodo: borrarTodoAccion }}
     />

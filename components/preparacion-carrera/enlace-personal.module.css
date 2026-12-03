@@ -1,72 +1,9 @@
 /**
  * El ENLACE PERSONAL de una petición pública (`app/preparar/mis-datos/[ficha]`):
- * el enlace para copiar, el estado (Pedido → En revisión → Listo) y «Tus datos».
+ * el estado (Pedido → En revisión → Listo) y «Tus datos»; el enlace, en pequeño,
+ * en `guarda-esta-pagina.module.css`.
  * Sobre el cielo (pendiente) o sobre el papel del informe (listo). Móvil primero.
  */
-.copiar {
-  display: grid;
-  gap: 8px;
-}
-
-.campoDelEnlace {
-  width: 100%;
-  min-height: 44px;
-  padding: 10px 12px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radio-control);
-  font: 600 var(--fs-4) / 1.3 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  color: var(--color-fg);
-  background: var(--color-surface-2);
-  text-overflow: ellipsis;
-}
-
-.copiarDestacado .campoDelEnlace {
-  border-color: color-mix(in srgb, #b08a4a 60%, var(--color-border));
-  background: color-mix(in srgb, #d9ad66 10%, var(--color-surface));
-}
-
-.botonCopiar {
-  width: 100%;
-}
-
-@media (min-width: 640px) {
-  .copiar {
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-  }
-
-  .botonCopiar {
-    width: auto;
-  }
-
-  .copiadoAviso {
-    grid-column: 1 / -1;
-  }
-}
-
-.copiadoAviso {
-  min-height: 1.2em;
-  margin: 0;
-  font-size: var(--fs-3);
-  color: var(--color-fg-muted);
-}
-
-.guardalo {
-  display: grid;
-  gap: 4px;
-  padding: 12px 14px;
-  border-left: 4px solid #b08a4a;
-  border-radius: 0 var(--radio-pequeno) var(--radio-pequeno) 0;
-  background: color-mix(in srgb, #d9ad66 14%, var(--color-surface));
-  font-size: var(--fs-4);
-  line-height: 1.45;
-  color: var(--color-fg);
-}
-
-.guardalo strong {
-  font-size: var(--fs-4-5);
-}
-
 /* ── El estado: tres pasos ─────────────────────────────────────────────── */
 
 .pasos {
@@ -309,12 +246,11 @@
 }
 
 /* ── Escritorio y el iPad (desde 1024 px) ─────────────────────────────────
- * Pendiente: el título a todo el ancho; debajo, el enlace y cómo va a la
- * izquierda y «Tus datos» a la derecha, alineadas arriba. Listo: la banda va
+ * Pendiente: el título a todo el ancho; debajo, cómo va (con «Guarda esta
+ * página») a la izquierda y «Tus datos» a la derecha, alineadas arriba. Listo: la banda va
  * en la columna de la vista web del informe (`informe-web.tsx`) y «Tus
  * datos», bajo el papel, a su ancho. */
-.rejilla,
-.principal {
+.rejilla {
   display: grid;
   gap: 20px;
 }

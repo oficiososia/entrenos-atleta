@@ -7,7 +7,7 @@ import { comprobadorSinProveedor, horaFirmada, type ComprobadorDeBots } from "./
 import { VERSION_CASILLA_CONDICIONES_AUTO } from "@/lib/consentimientos/textos";
 
 import { CAMPO_ENTREGA_AUTOMATICA, CAMPO_HOTEL, CAMPO_TIEMPO, HOTEL_EN_EL_FORMULARIO_PUBLICO } from "./formulario";
-import { atenderPeticionPublica, enlaceDeLaPeticion, errorDeEnvio, MENSAJE_HOTEL_NO_VALIDO, type DependenciasDePedir } from "./pedir-publico";
+import { atenderPeticionPublica, enlaceDeLaPeticion, errorDeEnvio, MENSAJE_HOTEL_NO_VALIDO, RECIEN_PEDIDA_MS, recienPedida, type DependenciasDePedir } from "./pedir-publico";
 
 const SECRETO = "un-secreto-de-mas-de-24-caracteres";
 const CLAVE = "maraton-sevilla";
@@ -62,8 +62,8 @@ function montar(
 describe("pedir el plan desde la página pública, sin correo", () => {
   it("ok: queda pedida y va a SU ENLACE PERSONAL (la pantalla de «Pedido»), sin mandar nada", async () => {
     const m = montar(OK);
-    expect(await atenderPeticionPublica(m.d, formulario())).toEqual({ ir: `/preparar/mis-datos/${FICHA}?nuevo=1` });
-    expect(enlaceDeLaPeticion(FICHA)).toBe(`/preparar/mis-datos/${FICHA}?nuevo=1`);
+    expect(await atenderPeticionPublica(m.d, formulario())).toEqual({ ir: `/preparar/mis-datos/${FICHA}` });
+    expect(enlaceDeLaPeticion(FICHA)).toBe(`/preparar/mis-datos/${FICHA}`);
     expect(m.rpcs()).toEqual(["informe_publico_pedir"]);
     expect(m.args()).toMatchObject({ p_email: null, p_aviso_por_correo: false });
   });
@@ -143,7 +143,7 @@ describe("«mi hotel» desde la página pública (al pedir, SOLO el punto; la b�
 
   it("encendido: a la base va el punto del campo oculto, tal cual", async () => {
     const m = montar(OK, { conHotel: true });
-    expect(await atenderPeticionPublica(m.d, formulario({ [CAMPO_HOTEL]: "37.389,-5.984" }))).toEqual({ ir: `/preparar/mis-datos/${FICHA}?nuevo=1` });
+    expect(await atenderPeticionPublica(m.d, formulario({ [CAMPO_HOTEL]: "37.389,-5.984" }))).toEqual({ ir: `/preparar/mis-datos/${FICHA}` });
     expect(m.args().p_respuestas).toMatchObject({ objetivo: "terminar", hotel: { lat: 37.389, lon: -5.984 } });
   });
 
@@ -185,19 +185,36 @@ describe("(52) «Generar y entregar al recibir»: la primera capa que se le ense
 
   it("enseñada (campo oculto «si») y adulto: la casilla con su versión propia y el expediente que hay que avisar", async () => {
     const m = montar(OK);
-    expect(await atenderPeticionPublica(m.d, formulario({ [CAMPO_ENTREGA_AUTOMATICA]: "si", acepta_comerciales: "no" }))).toEqual({ ir: `/preparar/mis-datos/${FICHA}?nuevo=1`, alRecibir: OK.informe_id });
+    expect(await atenderPeticionPublica(m.d, formulario({ [CAMPO_ENTREGA_AUTOMATICA]: "si", acepta_comerciales: "no" }))).toEqual({ ir: `/preparar/mis-datos/${FICHA}`, alRecibir: OK.informe_id });
     expect(conCasilla(m)).toBe(VERSION_CASILLA_CONDICIONES_AUTO);
   });
 
   it("con 14-17 se apunta lo que vio, pero no se avisa a nadie (espera al entrenador)", async () => {
     const m = montar(OK);
-    expect(await atenderPeticionPublica(m.d, formulario({ [CAMPO_ENTREGA_AUTOMATICA]: "si", tramo_edad: "14_a_17" }))).toEqual({ ir: `/preparar/mis-datos/${FICHA}?nuevo=1` });
+    expect(await atenderPeticionPublica(m.d, formulario({ [CAMPO_ENTREGA_AUTOMATICA]: "si", tramo_edad: "14_a_17" }))).toEqual({ ir: `/preparar/mis-datos/${FICHA}` });
     expect(conCasilla(m)).toBe(VERSION_CASILLA_CONDICIONES_AUTO);
   });
 
   it("sin enseñarla: la casilla de siempre y nada que avisar", async () => {
     const m = montar(OK);
-    expect(await atenderPeticionPublica(m.d, formulario({ [CAMPO_ENTREGA_AUTOMATICA]: "no" }))).toEqual({ ir: `/preparar/mis-datos/${FICHA}?nuevo=1` });
+    expect(await atenderPeticionPublica(m.d, formulario({ [CAMPO_ENTREGA_AUTOMATICA]: "no" }))).toEqual({ ir: `/preparar/mis-datos/${FICHA}` });
     expect(conCasilla(m)).not.toBe(VERSION_CASILLA_CONDICIONES_AUTO);
+  });
+});
+
+describe("el enlace personal tras pedir: la dirección limpia y «Pedido.» por la hora", () => {
+  it("se va a la dirección que se guarda, sin parámetros", () => {
+    expect(enlaceDeLaPeticion("abc")).toBe("/preparar/mis-datos/abc");
+  });
+
+  it("«Pedido.» solo mientras es reciente (y nunca sin hora o con una del futuro)", () => {
+    const pedida = "2026-12-03T10:00:00Z";
+    const t = Date.parse(pedida);
+    expect(recienPedida(pedida, t + 60_000)).toBe(true);
+    expect(recienPedida(pedida, t + RECIEN_PEDIDA_MS - 1)).toBe(true);
+    expect(recienPedida(pedida, t + RECIEN_PEDIDA_MS)).toBe(false);
+    expect(recienPedida(pedida, t - 1)).toBe(false);
+    expect(recienPedida(null, t)).toBe(false);
+    expect(recienPedida("no es una fecha", t)).toBe(false);
   });
 });

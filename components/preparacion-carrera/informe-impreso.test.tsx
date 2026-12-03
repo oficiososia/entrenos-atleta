@@ -386,3 +386,67 @@ describe("InformeImpreso: la marca Nexo y la firma del entrenador (C5)", () => {
     expect(html).not.toContain("Langarica");
   });
 });
+
+/*
+ * EL PAPEL DE NEXO (QA 3-dic, el PDF impreso del v9 de Carla): lo que en pantalla ya se
+ * arregló (la chincheta, el dibujo del producto y el detalle del material en su línea; las
+ * cifras sin el ancho fijo) también al imprimir, y las tablas por sus filas: nunca menos de
+ * tres a un lado del corte, la cabecera repetida, la gráfica del ritmo sin partir y la nota
+ * del modelo con su tabla. Todo dentro de `@media print`: la pantalla no cambia.
+ */
+describe("InformeImpreso · el papel impreso", () => {
+  const fuente = readFileSync(resolve(__dirname, "informe-impreso.module.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  /** El contenido de todos los bloques `@media print { … }` (con sus llaves equilibradas). */
+  const impreso = (() => {
+    let fuera = "";
+    for (const m of fuente.matchAll(/@media print\s*\{/g)) {
+      let n = 1;
+      let i = m.index! + m[0].length;
+      const desde = i;
+      for (; i < fuente.length && n > 0; i++) n += fuente[i] === "{" ? 1 : fuente[i] === "}" ? -1 : 0;
+      fuera += fuente.slice(desde, i - 1) + "\n";
+    }
+    return fuera;
+  })();
+  /** Las declaraciones de una regla impresa con ese selector exacto. */
+  const reglas = (selector: string) =>
+    [...impreso.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => m[1]!.split(",").map((x) => x.trim()).includes(selector)).map((m) => m[2]!).join(";");
+
+  it("la chincheta de «Mapa», el dibujo del producto y el detalle del material, en su línea", () => {
+    expect(reglas('.informe a[data-enlace="mapa"] > svg')).toMatch(/display:\s*inline/);
+    expect(reglas(".dibujo")).toMatch(/display:\s*inline-block/);
+    expect(reglas(".lista li > .detalle")).toMatch(/grid-column:\s*2/);
+  });
+
+  it("las cifras sin el ancho fijo de las tabulares («4 : 00 : 00»)", () => {
+    expect(reglas(".informe figure table")).toMatch(/font-variant-numeric:\s*normal\s*!important/);
+    expect(reglas('.informe [style*="tabular-nums"]')).toMatch(/font-variant-numeric:\s*normal\s*!important/);
+  });
+
+  it("las tablas, por sus filas: la cabecera repetida y nunca menos de tres filas a un lado del corte", () => {
+    expect(reglas(".informe table")).toMatch(/break-inside:\s*auto\s*!important/);
+    expect(reglas(".informe thead")).toMatch(/display:\s*table-header-group/);
+    expect(reglas(".informe tr")).toMatch(/break-inside:\s*avoid/);
+    for (const s of [".informe tbody > tr:nth-child(-n + 3)", ".informe tbody > tr:nth-last-child(-n + 2)"]) expect(reglas(s), s).toMatch(/break-before:\s*avoid/);
+  });
+
+  it("la gráfica del ritmo: el dibujo nunca se parte y va con su leyenda; la meta con tres tramos; la nota del modelo, con la tabla", () => {
+    expect(reglas('.informe [data-bloque="plan-de-ritmo"]')).toMatch(/break-inside:\s*auto\s*!important/);
+    expect(reglas('.informe [data-grafica="ritmo"]')).toMatch(/display:\s*block\s*!important/);
+    expect(reglas('.informe [data-grafica="ritmo"] [data-parte="dibujo"]')).toMatch(/break-inside:\s*avoid[\s\S]*break-after:\s*avoid/);
+    expect(reglas('.informe [data-grafica="ritmo"] [data-parte="tabla"]')).toMatch(/overflow:\s*visible\s*!important/);
+    expect(reglas('.informe [data-grafica="ritmo"] [data-parte="tabla"] tbody > tr:nth-last-child(-n + 4)')).toMatch(/break-before:\s*avoid/);
+    expect(reglas('.informe [data-grafica="ritmo"] figcaption')).toMatch(/break-before:\s*avoid/);
+  });
+
+  it("ningún título solo al pie y ninguna cifra partida; la logística, por sus bloques", () => {
+    expect(reglas(".h3")).toMatch(/break-after:\s*avoid/);
+    expect(reglas(".tomas > .recuadro")).toMatch(/break-after:\s*avoid/);
+    expect(reglas(".cifras")).toMatch(/break-inside:\s*avoid/);
+    expect(reglas(".informe p")).toMatch(/orphans:\s*3[\s\S]*widows:\s*3/);
+    expect(reglas('.informe [data-bloque="logistica"] > div')).toMatch(/break-inside:\s*auto\s*!important/);
+    expect(reglas('.informe [data-bloque="logistica"] > div > table + a')).toMatch(/break-before:\s*avoid/);
+    expect(reglas('.informe [data-bloque="logistica"]')).toMatch(/display:\s*block\s*!important/);
+    expect(reglas(".informe caption")).toMatch(/break-after:\s*avoid/);
+  });
+});

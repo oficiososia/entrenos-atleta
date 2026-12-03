@@ -18,8 +18,10 @@
  *   4. `solicitarInformePublico` (la base resuelve el entrenador de la
  *      dirección, pone los topes en cascada y deja la petición en firme, con
  *      su expediente en la bandeja de ESE entrenador);
- *   5. a su ENLACE PERSONAL, con `?nuevo=1`: la pantalla de «Pedido» con el
- *      enlace para copiar.
+ *   5. a su ENLACE PERSONAL, la dirección LIMPIA (3-dic): la misma que se
+ *      guarda, para que quede en la barra y el historial y se pueda guardar
+ *      en favoritos; allí, el estado y, cuando esté, el plan. «Pedido» sale
+ *      de la hora de la petición (`recienPedida`), no de la dirección.
  * Diseño: entrenos-online/docs/specs/preparar-carrera/SEGURIDAD-FORMULARIO.md §7.
  * NO registra el formulario, el correo ni las fichas (G-01).
  */
@@ -32,8 +34,17 @@ import { correoValido, normalizarCorreo, validarRespuestas, type EntradaDelCatal
 import type { FormularioDelEntrenador } from "./pagina-publica";
 import { ipDeLaPeticion, huellaDeIp, solicitarInformePublico, type RpcDelFormulario } from "./solicitud-publica";
 
-/** Adonde va la petición en firme: su enlace personal, con la pantalla de «Pedido». */
-export const enlaceDeLaPeticion = (ficha: string) => `/preparar/mis-datos/${ficha}?nuevo=1`;
+/** Adonde va la petición en firme: su enlace personal, tal cual (sin parámetros: es lo que se guarda). */
+export const enlaceDeLaPeticion = (ficha: string) => `/preparar/mis-datos/${ficha}`;
+
+/** Cuánto dura «Pedido.» en el título del enlace personal tras pedir: lo que tarda en prepararse solo, con holgura. */
+export const RECIEN_PEDIDA_MS = 30 * 60_000;
+
+/** ¿Se pidió hace menos de `RECIEN_PEDIDA_MS`? (el «Pedido.» del título; sin hora o con una del futuro, no). */
+export function recienPedida(pedidaAt: string | null, ahoraMs: number = Date.now()): boolean {
+  const t = pedidaAt ? Date.parse(pedidaAt) : NaN;
+  return Number.isFinite(t) && ahoraMs >= t && ahoraMs - t < RECIEN_PEDIDA_MS;
+}
 
 export const MENSAJES_DEL_FORMULARIO: Record<string, string> = {
   apagado: "Esta página no está disponible ahora mismo.",

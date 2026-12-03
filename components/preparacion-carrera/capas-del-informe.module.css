@@ -1,0 +1,469 @@
+/**
+ * LAS CAPAS Y EL MOVIMIENTO DEL INFORME (`capas-del-informe.tsx`, decisión del dueño
+ * 3-dic). Solo PANTALLA: al imprimir, el papel sale entero, quieto y sin filas.
+ *
+ * `.capas` es el marco de la vista web (`informe-web.tsx`); sus atributos los pone el
+ * guion de antes de pintar (y, al navegar, el componente):
+ *   · `data-capas`: hay JavaScript, se pliega (la hoja de QUÉ se pliega sale de
+ *     `cssDeLasCapas`, en línea en `informe-web.tsx`: la lista vive en un sitio);
+ *   · `data-capas-mov="espera"`: hay `IntersectionObserver` y no hay reduced-motion,
+ *     así que lo que se dibuja espera ESCONDIDO hasta verse (`data-mov` en su caja:
+ *     «entra» mientras se dibuja, «hecho» después);
+ *   · `data-capas-js`: el componente arrancó. Sin él, a los 4 s el respaldo enseña lo
+ *     escondido (si el JavaScript no llega, nada se queda en blanco).
+ *
+ * Se anima `opacity`, `clip-path`, `stroke-dashoffset` y, con `--mov-*` (que
+ * reduced-motion lleva a su valor final, como en `app/globals.css`; lo vigila
+ * `lib/ui/movimiento.test.ts`), `scale`. Los colores son los del papel
+ * (`informe-impreso.module.css`: `--tinta`, `--linea`, `--laton`).
+ */
+
+.capas {
+  /* La gráfica: el perfil, el viento y el ritmo, en ese orden (ms). */
+  --perfil: 600ms;
+  --viento-desde: 520ms;
+  --viento-cada: 360ms;
+  --ritmo-desde: 820ms;
+  --ritmo: 520ms;
+  /* «Tu día D»: lo que tarda cada tramo de la línea en llenarse. */
+  --dia-d-paso: 130ms;
+  /* Lo que mide una sección plegada con su fila (título de 17 px y fila de 44): la reserva antes de meterla. */
+  --capa-alto: 72px;
+  --mov-traza: 1;
+  --mov-marca: 0.4;
+  --mov-llena: 0;
+}
+
+@media screen and (max-width: 639px) {
+  .capas {
+    --capa-alto: 92px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .capas {
+    --mov-traza: 0;
+    --mov-marca: 1;
+    --mov-llena: 1;
+  }
+}
+
+/* ── Las filas de las capas plegadas ─────────────────────────────────────── */
+
+@media print {
+  .capas [data-capa-fila] {
+    display: none;
+  }
+}
+
+@media screen {
+  /* La FORMA de una sección plegada sale de `cssDeLasCapas` (antes de pintar); aquí, lo que necesita la fila. */
+  .capas section[data-capa] > h2 {
+    cursor: pointer;
+  }
+
+  /* Las parciales (dentro de una sección) y la de las fuentes: una fila a lo ancho. */
+  .capas [data-capa-fila][data-parcial] {
+    margin-top: 18px;
+    border-top: 1px solid var(--linea);
+  }
+
+  .capas footer[data-capa-parcial] > [data-capa-fila] {
+    margin: 8px 0;
+  }
+
+  .capas [data-capa-parcial]:not([data-capa-abierta]) > [data-capa-oculta] {
+    display: none !important;
+  }
+}
+
+.fila {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--tinta-suave);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+[data-parcial] > .fila {
+  padding-top: 10px;
+}
+
+.fila:focus-visible {
+  outline: 2px solid var(--laton);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.etiqueta {
+  flex: none;
+  font-weight: 800;
+  color: var(--tinta);
+}
+
+.resumen {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Abierta, el resumen sobra (lo de dentro ya lo dice): se queda solo para el lector de pantalla. */
+.fila[aria-expanded="true"] .resumen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.fila[aria-expanded="true"] {
+  justify-content: flex-end;
+}
+
+.fila[aria-expanded="true"] .etiqueta {
+  margin-right: auto;
+}
+
+/* La flecha: un ángulo de dos trazos; abierta, apunta arriba. */
+.flecha {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  margin: 0 6px 4px auto;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  rotate: 45deg;
+  transition: rotate var(--dur-base) var(--ease-out);
+}
+
+.resumen + .flecha,
+.etiqueta + .flecha {
+  margin-left: 4px;
+}
+
+.fila[aria-expanded="true"] .flecha {
+  rotate: 225deg;
+  margin-bottom: 0;
+  margin-top: 4px;
+}
+
+@media (hover: hover) {
+  .fila:hover {
+    color: var(--tinta);
+  }
+
+  .capas section[data-capa] > h2:hover {
+    color: var(--laton-texto);
+  }
+}
+
+/* En el móvil: el título y la flecha arriba; el resumen, debajo, en una línea. */
+@media screen and (max-width: 639px) {
+  .fila:has(.etiqueta) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 10px;
+    row-gap: 2px;
+  }
+
+  .fila:has(.etiqueta) .flecha {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+
+  .fila:has(.etiqueta) .resumen {
+    grid-column: 1;
+  }
+
+  .capas section[data-capa]:not([data-capa-abierta]) > [data-capa-fila] .fila {
+    font-size: 13.5px;
+  }
+}
+
+/* ── «Tu día D», una línea de tiempo hasta la salida ───────────────────────── */
+
+@media screen {
+  .capas section[aria-labelledby="sec-dia_d"] table {
+    border: 0;
+    max-width: 30rem;
+  }
+
+  .capas section[aria-labelledby="sec-dia_d"] thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  /* Una rejilla para todas las filas: la hora mide lo que su hora más larga («antes de las 05:30»). */
+  .capas section[aria-labelledby="sec-dia_d"] tbody {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+  }
+
+  .capas section[aria-labelledby="sec-dia_d"] tbody tr {
+    display: contents;
+  }
+
+  .capas section[aria-labelledby="sec-dia_d"] tbody tr td {
+    /* El centro de la primera línea de texto: ahí van el punto y los extremos de la línea. */
+    --centro: calc(9px + 0.5lh);
+    position: relative;
+    padding: 9px 0;
+    border: 0;
+    background: transparent;
+    font-size: 14.5px;
+    line-height: 1.4;
+  }
+
+  .capas section[aria-labelledby="sec-dia_d"] tbody tr td:first-child {
+    padding-right: 12px;
+    font-weight: 700;
+    font-variant-numeric: normal;
+    color: var(--tinta);
+  }
+
+  /* El texto, a la derecha de la línea. */
+  .capas section[aria-labelledby="sec-dia_d"] tbody tr td:nth-child(2) {
+    padding-left: 30px;
+  }
+
+  /* La línea (gris) y lo ya recorrido (latón), en el hueco entre la hora y el texto. */
+  .capas section[aria-labelledby="sec-dia_d"] tbody tr td:nth-child(2)::before,
+  .capas section[aria-labelledby="sec-dia_d"] tbody tr td:first-child::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+  }
+
+  .capas section[aria-labelledby="sec-dia_d"] tbody tr td:nth-child(2)::before {
+    left: 9px;
+    background: var(--linea);
+  }
+
+  .capas section[aria-labelledby="sec-dia_d"] tbody tr td:first-child::after {
+    left: calc(100% + 9px);
+    background: var(--laton);
+    transform-origin: 50% 0;
+  }
+
+  /* La línea empieza en el primer punto y acaba en el último; lo recorrido, en la salida. */
+  .capas section[aria-labelledby="sec-dia_d"] tbody tr:first-child td:nth-child(2)::before,
+  .capas section[aria-labelledby="sec-dia_d"] tbody tr:first-child td:first-child::after {
+    top: var(--centro);
+  }
+
+  .capas section[aria-labelledby="sec-dia_d"] tbody tr:last-child td:nth-child(2)::before,
+  .capas section[aria-labelledby="sec-dia_d"] tbody tr[data-salida] td:first-child::after {
+    bottom: calc(100% - var(--centro));
+  }
+
+  .capas section[aria-labelledby="sec-dia_d"] tbody tr[data-despues] td:first-child::after {
+    content: none;
+  }
+
+  /* El punto de cada hora; el de la salida, lleno y más grande. */
+  .capas section[aria-labelledby="sec-dia_d"] tbody tr td:nth-child(2)::after {
+    content: "";
+    position: absolute;
+    left: 4px;
+    top: calc(var(--centro) - 6px);
+    width: 12px;
+    height: 12px;
+    box-sizing: border-box;
+    border: 2px solid var(--laton);
+    border-radius: 50%;
+    background: var(--papel);
+  }
+
+  .capas section[aria-labelledby="sec-dia_d"] tbody tr[data-despues] td:nth-child(2)::after {
+    border-color: var(--linea);
+  }
+
+  .capas section[aria-labelledby="sec-dia_d"] tbody tr[data-salida] td:nth-child(2)::after {
+    left: 2px;
+    top: calc(var(--centro) - 8px);
+    width: 16px;
+    height: 16px;
+    border: 0;
+    background: var(--laton);
+    box-shadow: 0 0 0 3px var(--laton-suave);
+  }
+
+  .capas section[aria-labelledby="sec-dia_d"] tbody tr[data-salida] td {
+    font-weight: 800;
+    color: var(--tinta);
+  }
+
+  .capas section[aria-labelledby="sec-dia_d"] tbody tr[data-salida] td:first-child {
+    color: var(--laton-texto);
+  }
+}
+
+/* ── Lo que espera a verse (solo con `data-capas-mov`) ─────────────────────── */
+
+@media screen {
+  .capas[data-capas-mov="espera"] [data-bloque="resumen"]:not([data-mov]) dd[data-k] > span:first-child {
+    -webkit-text-fill-color: transparent;
+  }
+
+  .capas[data-capas-mov="espera"] section[aria-labelledby="sec-dia_d"] table:not([data-mov]) tbody tr td:first-child::after {
+    scale: 1 var(--mov-llena);
+  }
+
+  .capas[data-capas-mov="espera"] figure[data-grafica="ritmo"]:not([data-mov]) [data-pieza] {
+    opacity: 0;
+  }
+
+  /* El respaldo: sin el componente, a los 4 s se enseña todo, quieto; las cifras grandes, a los 1,2 s. */
+  .capas[data-capas-mov="espera"]:not([data-capas-js]) [data-bloque="resumen"] dd[data-k] > span:first-child {
+    animation: capas-respaldo 1ms linear 1.2s forwards;
+  }
+
+  .capas[data-capas-mov="espera"]:not([data-capas-js]) figure[data-grafica="ritmo"] [data-pieza] {
+    animation: capas-respaldo 1ms linear 4s forwards;
+  }
+
+  .capas[data-capas-mov="espera"]:not([data-capas-js]) section[aria-labelledby="sec-dia_d"] tbody tr td:first-child::after {
+    animation: capas-respaldo-linea 1ms linear 4s forwards;
+  }
+}
+
+@keyframes capas-respaldo {
+  to {
+    opacity: 1;
+    -webkit-text-fill-color: currentColor;
+  }
+}
+
+@keyframes capas-respaldo-linea {
+  to {
+    scale: none;
+  }
+}
+
+/* ── Las cifras grandes: cuentan una vez (`textoDelConteo`, en `data-conteo`) ── */
+
+@media screen {
+  .capas [data-bloque="resumen"] dd[data-k] > span[data-contando] {
+    position: relative;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .capas [data-bloque="resumen"] dd[data-k] > span[data-contando]::after {
+    content: attr(data-conteo);
+    content: attr(data-conteo) / "";
+    position: absolute;
+    inset: 0 auto auto 0;
+    white-space: nowrap;
+    -webkit-text-fill-color: currentColor;
+  }
+}
+
+/* ── «Tu día D» se llena hasta la salida ─────────────────────────────────── */
+
+@media screen {
+  .capas section[aria-labelledby="sec-dia_d"] table[data-mov="entra"] tbody tr td:first-child::after {
+    animation: capas-llena var(--dia-d-paso) linear calc(var(--i, 0) * var(--dia-d-paso)) backwards;
+  }
+
+  .capas section[aria-labelledby="sec-dia_d"] table[data-mov="entra"] tbody tr:not([data-despues]) td:nth-child(2)::after {
+    animation: capas-aparece var(--dur-base) var(--ease-out) calc(var(--i, 0) * var(--dia-d-paso)) backwards;
+  }
+}
+
+@keyframes capas-llena {
+  from {
+    scale: 1 var(--mov-llena);
+  }
+}
+
+@keyframes capas-aparece {
+  from {
+    border-color: var(--linea);
+    background-color: var(--papel);
+    box-shadow: none;
+  }
+}
+
+/* ── La gráfica del ritmo: perfil (con puestos y tomas), viento y ritmo ───────── */
+
+@media screen {
+  .capas figure[data-grafica="ritmo"][data-mov="entra"] [data-traza] {
+    stroke-dasharray: 1;
+  }
+
+  /* Lineal: así el trazo pasa por cada km cuando aparece su puesto o su toma (`--k`). */
+  .capas figure[data-grafica="ritmo"][data-mov="entra"] [data-pieza="perfil"] {
+    animation: capas-trazo var(--perfil) linear backwards;
+  }
+
+  .capas figure[data-grafica="ritmo"][data-mov="entra"] [data-pieza="perfil-area"] {
+    animation: capas-funde calc(var(--perfil) * 0.8) var(--ease-out) 120ms backwards;
+  }
+
+  /* Cada puesto y cada toma, cuando el perfil pasa por su km. */
+  .capas figure[data-grafica="ritmo"][data-mov="entra"] [data-pieza="puesto"],
+  .capas figure[data-grafica="ritmo"][data-mov="entra"] [data-pieza="toma"] {
+    transform-box: fill-box;
+    transform-origin: 50% 50%;
+    animation: capas-marca 240ms var(--ease-out) calc(var(--k, 0) * var(--perfil)) backwards;
+  }
+
+  .capas figure[data-grafica="ritmo"][data-mov="entra"] [data-pieza="viento"] {
+    animation: capas-barre 260ms var(--ease-out) calc(var(--viento-desde) + var(--k, 0) * var(--viento-cada)) backwards;
+  }
+
+  .capas figure[data-grafica="ritmo"][data-mov="entra"] [data-pieza="ritmo"] {
+    animation: capas-trazo var(--ritmo) var(--ease-out) var(--ritmo-desde) backwards;
+  }
+
+  .capas figure[data-grafica="ritmo"][data-mov="entra"] [data-pieza="ritmo-v"],
+  .capas figure[data-grafica="ritmo"][data-mov="entra"] [data-pieza="ritmo-medio"] {
+    animation: capas-funde 260ms var(--ease-out) calc(var(--ritmo-desde) + 120ms) backwards;
+  }
+
+  .capas figure[data-grafica="ritmo"][data-mov="entra"] [data-pieza="ritmo-etiqueta"] {
+    animation: capas-funde 240ms var(--ease-out) calc(var(--ritmo-desde) + var(--ritmo) - 120ms) backwards;
+  }
+}
+
+@keyframes capas-trazo {
+  from {
+    stroke-dashoffset: var(--mov-traza);
+  }
+}
+
+@keyframes capas-funde {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes capas-marca {
+  from {
+    opacity: 0;
+    scale: var(--mov-marca);
+  }
+}
+
+@keyframes capas-barre {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+}

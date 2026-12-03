@@ -1,7 +1,10 @@
 import type { ReactNode } from "react";
 
+import { cssDeLasCapas, type ResumenesDeLasCapas } from "@/lib/preparacion-carrera/capas-del-informe";
 import type { DatosClaveDelInforme } from "@/lib/preparacion-carrera/datos-clave-del-informe";
 
+import { CapasDelInforme } from "./capas-del-informe";
+import c from "./capas-del-informe.module.css";
 import { IndiceDelInforme, ResumenALaVista } from "./indice-del-informe";
 import s from "./informe-web.module.css";
 import { TablasApiladas } from "./tablas-apiladas";
@@ -23,13 +26,27 @@ import { TablasApiladas } from "./tablas-apiladas";
  *     (rediseño 2-dic: nada dicho dos veces en la misma pantalla).
  *   · en el móvil, las tablas con texto largo del papel se leen apiladas, una
  *     fila por bloque (`TablasApiladas`, 3-dic).
+ *   · con `capas` (decisión del dueño, 3-dic): arriba lo del día D y lo demás plegado
+ *     en una línea con su resumen; las cifras, «Tu día D» y la gráfica del ritmo se
+ *     dibujan una vez al verlas (`CapasDelInforme`). El guion de arriba marca el marco
+ *     ANTES de pintar (`data-capas`, y `data-capas-mov` si se puede mover) y la hoja de
+ *     `cssDeLasCapas` pliega desde el primer momento: sin saltos. Sin JavaScript, nada
+ *     se pliega ni se esconde.
  * Al imprimir no sale nada de esto: el papel imprime igual que antes.
  */
-export function InformeWeb({ datos, encima, children }: { datos: DatosClaveDelInforme | null; encima?: ReactNode; children: ReactNode }) {
+const GUION_DE_LAS_CAPAS = `(function(){var m=document.currentScript&&document.currentScript.parentElement;if(!m)return;m.setAttribute("data-capas","");try{m.setAttribute("data-capas-t",String(Math.round(performance.now())));if("IntersectionObserver"in window&&!window.matchMedia("(prefers-reduced-motion: reduce)").matches)m.setAttribute("data-capas-mov","espera")}catch(e){}})()`;
+
+export function InformeWeb({ datos, encima, capas, children }: { datos: DatosClaveDelInforme | null; encima?: ReactNode; capas?: ResumenesDeLasCapas; children: ReactNode }) {
   const papel = "papel-del-informe";
   const columna = "columna-del-informe";
   return (
-    <div className={s.marco}>
+    <div className={capas ? `${s.marco} ${c.capas}` : s.marco} data-capas-web={capas ? "" : undefined} suppressHydrationWarning>
+      {capas ? (
+        <>
+          <script dangerouslySetInnerHTML={{ __html: GUION_DE_LAS_CAPAS }} />
+          <style dangerouslySetInnerHTML={{ __html: cssDeLasCapas(`.${c.capas}[data-capas]`) }} />
+        </>
+      ) : null}
       <a href={`#${papel}`} className={s.saltar}>
         Ir al informe
       </a>
@@ -63,6 +80,7 @@ export function InformeWeb({ datos, encima, children }: { datos: DatosClaveDelIn
         {children}
       </div>
       <TablasApiladas papel={papel} />
+      {capas ? <CapasDelInforme papel={papel} resumenes={capas} /> : null}
     </div>
   );
 }

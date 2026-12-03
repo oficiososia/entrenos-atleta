@@ -4,6 +4,7 @@ import { MarcoDeEntrada, TarjetaDeEntrada, TituloDeEntrada } from "@/components/
 import { Button } from "@/components/ui/button";
 import { buttonClassName } from "@/components/ui/button-clases";
 import { NOMBRE_CASILLA_PUBLICA, TEXTO_BAJA_COMERCIAL, type TipoDeCasillaPublica } from "@/lib/consentimientos/textos";
+import { resumenesDeLasCapas } from "@/lib/preparacion-carrera/capas-del-informe";
 import { datosClaveDelInforme } from "@/lib/preparacion-carrera/datos-clave-del-informe";
 import { ETIQUETAS } from "@/lib/preparacion-carrera/formulario";
 import { bandasDeLaCalculadora, constaQueEsAdulto, fmtFecha } from "@/lib/preparacion-carrera/informe";
@@ -15,8 +16,8 @@ import { cn } from "@/lib/utils";
 
 import { BotonImprimir } from "./boton-imprimir";
 import { CalculadoraDeCarga } from "./calculadora-de-carga";
-import { CopiarEnlace } from "./copiar-enlace";
 import e from "./enlace-personal.module.css";
+import { GuardaEstaPagina } from "./guarda-esta-pagina";
 import { InformeImpreso } from "./informe-impreso";
 import { InformeWeb } from "./informe-web";
 import { RecargarMientrasSePrepara } from "./recargar-mientras-se-prepara";
@@ -27,10 +28,14 @@ import s from "./preparar-carrera.module.css";
  * D-04): la pinta `/preparar/mis-datos/<ficha>` con lo que lee de la base. La
  * ruta decide si el enlace vale y carga los mapas del recorrido; aquí solo se
  * pinta, con las acciones de «Tus datos» por parámetro.
- *   · Recién pedida (`nuevo`): «Pedido», el enlace para copiar y «Guárdalo:
- *     es tu acceso».
+ *   · Al enviar el formulario se llega AQUÍ (3-dic): primero el ESTADO y, si
+ *     está, el plan; el enlace, secundario y en pequeño debajo («Guarda esta
+ *     página», `guarda-esta-pagina.tsx`). Recién pedida (`nuevo`, por la
+ *     hora): «Pedido.» delante del estado. Con el plan listo, el PLAN primero:
+ *     encima solo la tira de una línea (Guarda esta página · Copiar ·
+ *     Compartir) y el bloque entero después del plan, antes de «Tus datos».
  *   · Pendiente o rechazada: el estado en tres pasos (Pedido → En revisión →
- *     Listo, o el motivo corto del entrenador) y el enlace.
+ *     Listo, o el motivo corto del entrenador) y, debajo, «Guarda esta página».
  *   · Lista (el entrenador la entregó «en su enlace»): EL PLAN con el mismo
  *     pintor que Nexo (`informe-impreso`), la calculadora con su peso si es
  *     adulto (el peso no sale del navegador, VALIDACION-PESO) y «Guardar en PDF».
@@ -88,7 +93,7 @@ export function PaginaDelEnlacePersonal({
         {HECHO[hecho]}
       </p>
     ) : null;
-  const datos = <TusDatos t={t} ficha={ficha} contacto={contacto} borrar={borrar} enlace={enlace} acciones={acciones} />;
+  const datos = <TusDatos t={t} ficha={ficha} contacto={contacto} borrar={borrar} acciones={acciones} />;
 
   // LISTO: el plan, sobre su papel, con la banda de arriba y «Tus datos» debajo.
   if (t.estado === "listo" && t.informe?.cifras?.plan) {
@@ -100,6 +105,7 @@ export function PaginaDelEnlacePersonal({
       <main className={s.fondoDelInforme}>
         <InformeWeb
           datos={datosClaveDelInforme(t.informe)}
+          capas={resumenesDeLasCapas(t.informe, mapas?.length ?? 0)}
           encima={
             <div className={e.banda}>
               <div className={e.bandaTarjeta}>
@@ -116,6 +122,7 @@ export function PaginaDelEnlacePersonal({
                   )}
                 </div>
                 {aviso}
+                <GuardaEstaPagina enlace={enlace} compacta />
               </div>
             </div>
           }
@@ -135,20 +142,23 @@ export function PaginaDelEnlacePersonal({
             }
           />
           <section className={e.datosSobrePapel} aria-label="Tus datos">
-            <div>{datos}</div>
+            <div>
+              <GuardaEstaPagina enlace={enlace} />
+              {datos}
+            </div>
           </section>
         </InformeWeb>
       </main>
     );
   }
 
-  // PENDIENTE (o rechazada): el enlace, el estado y «Tus datos». (52) Si se está generando solo, «Estoy preparando tu plan…».
+  // PENDIENTE (o rechazada): el estado, «Guarda esta página» debajo y «Tus datos». (52) Si se está generando solo, «Estoy preparando tu plan…».
   const preparando = t.preparando && t.estado === "pendiente";
   const titulo = preparando ? (nuevo ? "Pedido. Estoy preparando tu plan…" : "Estoy preparando tu plan…") : nuevo ? "Pedido. Tu entrenador lo revisa." : `Tu plan para ${carrera}`;
   const entradilla = preparando
     ? `Aparecerá aquí en unos minutos, sin que ${entrenador ?? "tu entrenador"} lo haya revisado todavía.`
     : nuevo
-      ? `${entrenador ?? "Tu entrenador"} prepara tu plan para ${carrera} y lo revisa antes de dártelo. Aparecerá aquí, en tu enlace.`
+      ? `${entrenador ?? "Tu entrenador"} prepara tu plan para ${carrera} y lo revisa antes de dártelo. Aparecerá aquí, en esta página.`
       : null;
   return (
     <MarcoDeEntrada ancho="doble">
@@ -156,23 +166,12 @@ export function PaginaDelEnlacePersonal({
       <TituloDeEntrada titulo={titulo}>{entradilla}</TituloDeEntrada>
       {aviso}
       <div className={e.rejilla}>
-        <div className={e.principal}>
-          <TarjetaDeEntrada>
-            <div className="grid gap-3">
-              <h2 className={e.subtitulo}>Tu enlace personal</h2>
-              <CopiarEnlace enlace={enlace} destacado={nuevo} />
-              <div className={e.guardalo}>
-                <strong>Guárdalo: es tu acceso.</strong>
-                <span>
-                  Con él ves cómo va, abres tu plan cuando esté listo y gestionas tus datos. No lo mandamos por correo y no podemos recuperarlo: solo guardamos una huella cifrada. Si lo pierdes, no sabremos cuál es tu petición, y se borrará sola 30 días después de la carrera.
-                </span>
-              </div>
-            </div>
-          </TarjetaDeEntrada>
-          <TarjetaDeEntrada>
+        <TarjetaDeEntrada>
+          <div className="grid gap-6">
             <EstadoDeLaPeticion t={t} entrenador={entrenador ?? "Tu entrenador"} />
-          </TarjetaDeEntrada>
-        </div>
+            <GuardaEstaPagina enlace={enlace} />
+          </div>
+        </TarjetaDeEntrada>
         <TarjetaDeEntrada>{datos}</TarjetaDeEntrada>
       </div>
     </MarcoDeEntrada>
@@ -208,8 +207,8 @@ function EstadoDeLaPeticion({ t, entrenador }: { t: LoQueTenemos; entrenador: st
               {rechazado
                 ? (t.rechazoMotivo ?? "Tu entrenador no ha podido preparar este plan.")
                 : t.preparando
-                  ? `Se prepara con tus respuestas y llega aquí en unos minutos, sin revisar. ${entrenador} puede revisarlo después y mandarte otra versión a este enlace.`
-                  : "Prepara tu plan con tus respuestas y lo revisa antes de dártelo. Vuelve a este enlace en unos días."}
+                  ? `Se prepara con tus respuestas y llega aquí en unos minutos, sin revisar. ${entrenador} puede revisarlo después y mandarte otra versión a esta página.`
+                  : "Prepara tu plan con tus respuestas y lo revisa antes de dártelo. Vuelve a esta página en unos días."}
             </p>
           </div>
         </li>
@@ -228,7 +227,7 @@ function EstadoDeLaPeticion({ t, entrenador }: { t: LoQueTenemos; entrenador: st
 }
 
 /** «Tus datos»: lo que tenemos y lo que puedes hacer con ellos (RGPD arts. 15, 17, 20 y 7.3). */
-function TusDatos({ t, ficha, contacto, borrar, enlace, acciones }: { t: LoQueTenemos; ficha: string; contacto: string; borrar: boolean; enlace: string; acciones: AccionesDelEnlacePersonal }) {
+function TusDatos({ t, ficha, contacto, borrar, acciones }: { t: LoQueTenemos; ficha: string; contacto: string; borrar: boolean; acciones: AccionesDelEnlacePersonal }) {
   const r = t.respuestas;
   const filas: Array<[string, string]> = [
     ["Carrera", t.carrera ? `${t.carrera.nombre} (${fecha(t.fechaCarrera)})` : "—"],
@@ -306,12 +305,6 @@ function TusDatos({ t, ficha, contacto, borrar, enlace, acciones }: { t: LoQueTe
           </Link>
         )}
       </div>
-      {t.estado === "listo" ? (
-        <div className="grid gap-2">
-          <p className="m-0 text-[length:var(--fs-4)] font-bold">Tu enlace personal (guárdalo: es tu acceso)</p>
-          <CopiarEnlace enlace={enlace} />
-        </div>
-      ) : null}
       <p className={e.letraPequena}>Para corregir algo, oponerte o limitar el uso, escribe a {contacto}. Te contestamos en un mes como máximo (art. 12.3 del RGPD).</p>
     </div>
   );

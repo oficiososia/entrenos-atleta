@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
-import { notFound } from "next/navigation";
+import { notFound, redirect, RedirectType } from "next/navigation";
 import { connection } from "next/server";
 
 import type { EstadoDelFormularioPublico } from "@/components/preparacion-carrera/formulario-publico";
@@ -29,14 +29,20 @@ export const instant = false;
  * «Buscar» mi hotel sí busca de verdad (Nominatim, la misma barrera sin BotID,
  * que solo existe en Vercel), para mirar la búsqueda interactiva en local.
  * Con `?auto=1`, como si el entrenador tuviera la entrega automática encendida.
+ * Con `?flujo=1`, enviar hace lo que la de verdad: lleva (sustituyendo el
+ * formulario en el historial) al enlace personal de muestra recién pedido; con
+ * `?auto=1` además, «Estoy preparando tu plan…» y, a los 20 s, el plan en su
+ * sitio (`/enlace-de-muestra/nuevo-preparando?listo-en=…`).
  * Solo con `PREPARAR_DE_MUESTRA=1` y nunca en la producción de Vercel; si no, 404.
  */
 
 export const metadata: Metadata = { title: "Prepara tu carrera (muestra)", robots: { index: false, follow: false } };
 
-async function noEnviar(_prev: EstadoDelFormularioPublico, f: FormData): Promise<EstadoDelFormularioPublico> {
+async function noEnviar(flujo: boolean, auto: boolean, _prev: EstadoDelFormularioPublico, f: FormData): Promise<EstadoDelFormularioPublico> {
   "use server";
-  return { error: loQueEnviariaLaMuestra(f) };
+  if (!flujo) return { error: loQueEnviariaLaMuestra(f) };
+  if (!formularioDeMuestra()) return { error: "No disponible." };
+  redirect(auto ? `/enlace-de-muestra/nuevo-preparando?listo-en=${Date.now() + 20_000}` : "/enlace-de-muestra/nuevo", RedirectType.replace);
 }
 
 const LIMITE_DE_LA_MUESTRA = limiteDeBusquedasPorIp();
@@ -75,16 +81,17 @@ async function planosDeMuestra(clave: string): Promise<PlanoParaPintar[]> {
   return e.ok && e.datos ? planosDelHotelDeLaCarrera(cliente, e.datos) : [];
 }
 
-export default async function FormularioDeMuestraPage({ params, searchParams }: { params: Promise<{ carrera: string }>; searchParams: Promise<{ auto?: string | string[] }> }) {
+export default async function FormularioDeMuestraPage({ params, searchParams }: { params: Promise<{ carrera: string }>; searchParams: Promise<{ auto?: string | string[]; flujo?: string | string[] }> }) {
   await connection();
   const muestra = formularioDeMuestra();
   if (!muestra) notFound();
   const { carrera } = await params;
   // `?auto=1`: como un entrenador con «Generar y entregar al recibir» encendido (la primera capa que lo dice).
-  const config = { ...muestra, entregaAutomatica: (await searchParams).auto === "1" };
+  const sp = await searchParams;
+  const config = { ...muestra, entregaAutomatica: sp.auto === "1" };
   if (!FORMA_DE_LA_CLAVE.test(carrera)) notFound();
   const cliente = await createClient();
   const [entrada, productos] = await Promise.all([leerEntradaPorClave(cliente, carrera, todayIso()), leerProductosParaElSelector(cliente)]);
   if (!entrada.ok || !entrada.datos) notFound();
-  return <PaginaDelFormulario entrada={entrada.datos} productos={productos.ok ? productos.datos : null} config={config} accion={noEnviar} hotel={{ buscar: buscarDeMuestra, planos: planosDeMuestra.bind(null, entrada.datos.clave) }} entrenador={null} />;
+  return <PaginaDelFormulario entrada={entrada.datos} productos={productos.ok ? productos.datos : null} config={config} accion={noEnviar.bind(null, sp.flujo === "1", config.entregaAutomatica)} hotel={{ buscar: buscarDeMuestra, planos: planosDeMuestra.bind(null, entrada.datos.clave) }} entrenador={null} />;
 }

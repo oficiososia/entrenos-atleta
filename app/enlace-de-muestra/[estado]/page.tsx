@@ -5,6 +5,7 @@ import { connection } from "next/server";
 import FILA from "@/components/preparacion-carrera/informe-impreso.fila-con-ocultas.json";
 import { PaginaDelEnlacePersonal } from "@/components/preparacion-carrera/pagina-del-enlace-personal";
 import { formularioDeMuestra } from "@/lib/preparacion-carrera/formulario-de-muestra";
+import { conPlanDeRitmo } from "@/lib/preparacion-carrera/muestra-con-ritmo";
 import type { InformeDeCarrera, SeccionDelInforme } from "@/lib/preparacion-carrera/modelo";
 import type { LoQueTenemos } from "@/lib/preparacion-carrera/pagina-publica";
 
@@ -12,28 +13,34 @@ import type { LoQueTenemos } from "@/lib/preparacion-carrera/pagina-publica";
 export const instant = false;
 
 /**
- * `/enlace-de-muestra/<pendiente|nuevo|rechazado|listo|preparando|nuevo-preparando|sin-revisar>` — EL ENLACE PERSONAL DE
+ * `/enlace-de-muestra/<pendiente|nuevo|rechazado|listo|listo-con-ritmo|preparando|nuevo-preparando|sin-revisar>` — EL ENLACE PERSONAL DE
  * MUESTRA, para mirarlo en local sin la base ni una ficha de verdad: la misma
  * página que `/preparar/mis-datos/<ficha>` (`PaginaDelEnlacePersonal`) con una
  * petición inventada; «listo» pinta la fila de las pruebas del informe
- * (`informe-impreso.fila-con-ocultas.json`, todo visible). Las acciones de «Tus
+ * (`informe-impreso.fila-con-ocultas.json`, todo visible); «listo-con-ritmo», la misma con
+ * plan de ritmo, pasos y tomas (`muestra-con-ritmo.ts`). Las acciones de «Tus
  * datos» no hacen nada. Solo con `PREPARAR_DE_MUESTRA=1` y nunca en la
  * producción de Vercel (`formularioDeMuestra`); si no, 404.
+ * «preparando» con `?listo-en=<ms>` (adonde lleva `/formulario-de-muestra/<clave>?flujo=1&auto=1`):
+ * pasada esa hora, «listo»; la recarga sola de la página lo trae en su sitio.
  */
 
 export const metadata: Metadata = { title: "Tu plan de carrera (muestra)", robots: { index: false, follow: false } };
 
 /** (52) «preparando» y «nuevo-preparando»: se genera solo; «sin-revisar»: entregado por el sistema, sin revisar. */
-const ESTADOS = ["pendiente", "nuevo", "rechazado", "listo", "preparando", "nuevo-preparando", "sin-revisar"] as const;
+const ESTADOS = ["pendiente", "nuevo", "rechazado", "listo", "listo-con-ritmo", "preparando", "nuevo-preparando", "sin-revisar"] as const;
 
 /** Las acciones de «Tus datos» de la muestra: no hacen nada (sin parámetros; `bind` les pasa la ficha y la ignoran). */
 async function nada(): Promise<void> {
   "use server";
 }
 
+/** ¿Ya es (o pasó) la hora `ms`? Fuera del componente: la hora no es parte del pintado. */
+const yaHaPasado = (ms: number, ahora: number = Date.now()) => Number.isFinite(ms) && ahora >= ms;
+
 function peticionDeMuestra(estado: (typeof ESTADOS)[number]): LoQueTenemos {
-  const fila = FILA as unknown as InformeDeCarrera;
-  const listo = estado === "listo" || estado === "sin-revisar";
+  const fila = estado === "listo-con-ritmo" ? conPlanDeRitmo(FILA as unknown as InformeDeCarrera) : (FILA as unknown as InformeDeCarrera);
+  const listo = estado === "listo" || estado === "listo-con-ritmo" || estado === "sin-revisar";
   const informe = { ...fila, secciones: (fila.secciones as SeccionDelInforme[]).map((s) => ({ ...s, visible: true })), ...(estado === "sin-revisar" ? { sin_revisar: true } : {}) };
   return {
     peticionId: "muestra",
@@ -60,16 +67,18 @@ function peticionDeMuestra(estado: (typeof ESTADOS)[number]): LoQueTenemos {
   };
 }
 
-export default async function EnlaceDeMuestraPage({ params }: { params: Promise<{ estado: string }> }) {
+export default async function EnlaceDeMuestraPage({ params, searchParams }: { params: Promise<{ estado: string }>; searchParams: Promise<{ "listo-en"?: string | string[] }> }) {
   await connection();
   const config = formularioDeMuestra();
   if (!config) notFound();
   const { estado } = await params;
   if (!(ESTADOS as readonly string[]).includes(estado)) notFound();
   const e = estado as (typeof ESTADOS)[number];
+  const listoEn = Number((await searchParams)["listo-en"]);
+  const yaListo = (e === "preparando" || e === "nuevo-preparando") && yaHaPasado(listoEn);
   return (
     <PaginaDelEnlacePersonal
-      t={peticionDeMuestra(e)}
+      t={peticionDeMuestra(yaListo ? "listo" : e)}
       ficha="muestra"
       enlace="http://localhost/preparar/mis-datos/muestra"
       entrenador={config.responsable}

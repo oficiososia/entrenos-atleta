@@ -16,6 +16,7 @@ import { requireAthlete } from "@/lib/auth";
 import { preguntasSugeridas } from "@/lib/preparacion-carrera/chat-contexto";
 import { clienteDelChat } from "@/lib/preparacion-carrera/chat-ia";
 import { cargarDatosDelChat, leerConversacion } from "@/lib/preparacion-carrera/chat-queries";
+import { resumenesDeLasCapas } from "@/lib/preparacion-carrera/capas-del-informe";
 import { datosClaveDelInforme } from "@/lib/preparacion-carrera/datos-clave-del-informe";
 import { chatConIa } from "@/lib/preparacion-carrera/chat-turno";
 import { leerEntradaDelCatalogo } from "@/lib/preparacion-carrera/catalogo-queries";
@@ -114,7 +115,7 @@ export default async function InformeDeCarreraPage({ params }: { params: Promise
   return (
     <main className={s.fondoDelInforme}>
       {/* F6: la página para quien le anima (la crea y la quita él; no sale al imprimir). En escritorio va en la columna de la vista web. */}
-      <InformeWeb datos={datosClaveDelInforme(r.datos)} encima={<AccesoParaAnimar informeId={id} />}>
+      <InformeWeb datos={datosClaveDelInforme(r.datos)} capas={resumenesDeLasCapas(r.datos, mapas?.length ?? 0)} encima={<AccesoParaAnimar informeId={id} />}>
         <InformeImpreso
           informe={r.datos}
           entrenador={entrenador}
