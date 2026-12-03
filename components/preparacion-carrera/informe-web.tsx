@@ -4,6 +4,7 @@ import type { DatosClaveDelInforme } from "@/lib/preparacion-carrera/datos-clave
 
 import { IndiceDelInforme, ResumenALaVista } from "./indice-del-informe";
 import s from "./informe-web.module.css";
+import { TablasApiladas } from "./tablas-apiladas";
 
 /**
  * LA VISTA WEB DEL INFORME (Nexo: `/informe-carrera/<id>` y el enlace personal
@@ -20,6 +21,8 @@ import s from "./informe-web.module.css";
  *     no sale mientras la cabecera y las cifras grandes del resumen están a la vista
  *     (`ResumenALaVista`; dicen lo mismo): al bajar, aparece, sin mover el índice
  *     (rediseño 2-dic: nada dicho dos veces en la misma pantalla).
+ *   · en el móvil, las tablas con texto largo del papel se leen apiladas, una
+ *     fila por bloque (`TablasApiladas`, 3-dic).
  * Al imprimir no sale nada de esto: el papel imprime igual que antes.
  */
 export function InformeWeb({ datos, encima, children }: { datos: DatosClaveDelInforme | null; encima?: ReactNode; children: ReactNode }) {
@@ -59,6 +62,7 @@ export function InformeWeb({ datos, encima, children }: { datos: DatosClaveDelIn
       <div id={papel} className={s.papel} tabIndex={-1}>
         {children}
       </div>
+      <TablasApiladas papel={papel} />
     </div>
   );
 }

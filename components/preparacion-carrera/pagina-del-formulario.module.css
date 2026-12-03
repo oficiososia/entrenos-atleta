@@ -12,7 +12,7 @@
 
 @media (min-width: 1024px) {
   .rejilla {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 600px);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 580px);
     align-items: start;
     gap: 28px;
   }
@@ -20,6 +20,7 @@
   .rejilla > .portada {
     position: sticky;
     top: 24px;
-    min-height: min(720px, calc(100dvh - 48px));
+    /* Alta como una portada, no como la ventana: el nombre queda sobre la foto, no en un bloque aparte debajo. */
+    min-height: min(600px, calc(100dvh - 48px));
   }
 }

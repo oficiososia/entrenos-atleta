@@ -16,6 +16,8 @@
   background: #121a26 center / cover no-repeat;
   box-shadow: var(--sombra-vidrio);
   isolation: isolate;
+  /* El nombre de la carrera se mide contra el ancho de la portada, no de la ventana. */
+  container-type: inline-size;
 }
 
 .sinFoto {
@@ -29,8 +31,8 @@
   inset: 0;
   z-index: -1;
   background:
-    linear-gradient(180deg, rgb(18 26 38 / 0.5) 0%, rgb(18 26 38 / 0.1) 26%, rgb(18 26 38 / 0.6) 50%, rgb(18 26 38 / 0.95) 85%),
-    linear-gradient(115deg, rgb(201 154 85 / 0.35), transparent 45%);
+    linear-gradient(180deg, rgb(18 26 38 / 0.6) 0%, rgb(18 26 38 / 0.22) 20%, rgb(18 26 38 / 0.05) 30%, rgb(18 26 38 / 0.2) 42%, rgb(18 26 38 / 0.72) 68%, rgb(18 26 38 / 0.86) 100%),
+    linear-gradient(115deg, rgb(201 154 85 / 0.3), transparent 45%);
 }
 
 /* Arriba, en el flujo (no encima): un nombre largo empuja hacia abajo, no se monta. */
@@ -57,6 +59,7 @@
 }
 
 .distancia {
+  text-shadow: 0 1px 8px rgb(18 26 38 / 0.6);
   font-size: var(--fs-2);
   font-weight: 700;
   letter-spacing: 0.14em;
@@ -66,18 +69,26 @@
 
 .titulo {
   margin: 0;
-  font-size: var(--fs-display);
+  font-size: clamp(1.75rem, 9.6cqi, 2.5rem);
   font-weight: 900;
   line-height: 1.02;
   letter-spacing: -0.03em;
   text-wrap: balance;
+  /* Sobre la foto, no sobre un bloque oscuro: una sombra corta lo lee en cualquier cielo. */
+  text-shadow: 0 1px 18px rgb(18 26 38 / 0.45);
 }
 
 .meta {
   margin: 8px 0 0;
   font-size: var(--fs-4-5);
   font-weight: 700;
-  color: rgb(247 245 240 / 0.88);
+  color: rgb(247 245 240 / 0.92);
+}
+
+.meta,
+.entradilla,
+.claves {
+  text-shadow: 0 1px 10px rgb(18 26 38 / 0.5);
 }
 
 .entradilla {
@@ -109,7 +120,8 @@
   color: rgb(247 245 240 / 0.92);
 }
 
-.claves li + li::before {
+/* El punto, DETRÁS de cada una menos la última: al partir la línea no queda uno colgando al principio. */
+.claves li:not(:last-child)::after {
   content: "·";
   margin-inline: 8px;
   color: #d9ad66;
@@ -133,9 +145,6 @@
     padding: 22px 28px 24px;
   }
 
-  .titulo {
-    font-size: var(--fs-display-xl);
-  }
 }
 
 /* Escritorio y el iPad (desde 1024 px): la portada es la columna de la izquierda, alta y
@@ -145,8 +154,9 @@
     padding: 28px 32px 28px;
   }
 
+  /* Contra el ancho de la portada: «Valencia Trinidad» cabe en una línea a 1024 y a 1366. */
   .titulo {
-    font-size: clamp(2.5rem, 3.4vw, 3.25rem);
+    font-size: clamp(2rem, 9cqi, 3.25rem);
     line-height: 1;
   }
 

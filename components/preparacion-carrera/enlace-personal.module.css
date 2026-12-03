@@ -56,7 +56,7 @@
   gap: 4px;
   padding: 12px 14px;
   border-left: 4px solid #b08a4a;
-  border-radius: var(--radio-pequeno);
+  border-radius: 0 var(--radio-pequeno) var(--radio-pequeno) 0;
   background: color-mix(in srgb, #d9ad66 14%, var(--color-surface));
   font-size: var(--fs-4);
   line-height: 1.45;
@@ -157,29 +157,54 @@
 
 /* ── «Tus datos» ───────────────────────────────────────────────────────── */
 
+/* Como la ficha del A4: etiqueta en pequeño a la izquierda, el dato a la derecha, una regla fina
+ * entre filas. Dos columnas también en el móvil: once filas caben en media pantalla. */
 .tenemos {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-  gap: 4px 12px;
+  grid-template-columns: minmax(7.5rem, 38%) minmax(0, 1fr);
+  column-gap: 14px;
   margin: 0;
   font-size: var(--fs-4);
+  line-height: 1.4;
 }
 
-@media (min-width: 640px) {
-  .tenemos {
-    grid-template-columns: minmax(150px, max-content) minmax(0, 1fr);
-  }
+.tenemos dt,
+.tenemos dd {
+  padding-block: 7px;
+  border-top: 1px solid var(--color-border-subtle);
 }
 
 .tenemos dt {
+  padding-top: 9px;
+  font-size: 0.6875rem;
   font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
   color: var(--color-fg-muted);
 }
 
 .tenemos dd {
   min-width: 0;
   margin: 0;
+  font-weight: 600;
   overflow-wrap: anywhere;
+}
+
+.tenemos > :first-child > dt,
+.tenemos > :first-child > dd {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.tenemos > :first-child > dt {
+  padding-top: 2px;
+}
+
+@media (min-width: 640px) {
+  .tenemos {
+    grid-template-columns: minmax(150px, max-content) minmax(0, 1fr);
+    column-gap: 16px;
+  }
 }
 
 .acciones {
@@ -187,9 +212,17 @@
   gap: 8px;
 }
 
+/* Botones de una acción de datos: rectángulos del radio de los controles, no píldoras;
+ * un texto largo («Quitar la actualización de 7 días antes») baja de línea sin deformarlos. */
 .acciones > form > button,
 .acciones > a {
   width: 100%;
+  height: auto;
+  min-height: 48px;
+  padding-block: 10px;
+  border-radius: var(--radio-control);
+  white-space: normal;
+  text-wrap: balance;
 }
 
 .letraPequena {
@@ -201,20 +234,17 @@
 
 /* ── Listo: la banda de arriba y «Tus datos» sobre el papel del informe ── */
 
+/* En el móvil, una línea de estado sobre el papel, sin tarjeta: «LISTO · Lucía lo ha revisado…». */
 .banda {
   max-width: 820px;
   margin: 0 auto;
-  padding: 16px 16px 0;
+  padding: 14px 16px 12px;
 }
 
 .bandaTarjeta {
   display: grid;
-  gap: 12px;
-  padding: 16px;
-  border-radius: var(--radio-tarjeta);
+  gap: 10px;
   color: #121a26;
-  background: #fff;
-  box-shadow: 0 10px 30px -22px rgb(18 26 38 / 0.6);
   color-scheme: light;
 }
 
@@ -222,6 +252,11 @@
   display: flex;
   align-items: center;
   gap: 10px;
+}
+
+.bandaCabeza > p {
+  font-size: 0.875rem;
+  line-height: 1.35;
 }
 
 .listoSello {
@@ -246,9 +281,24 @@
   display: grid;
   gap: 16px;
   padding: 20px 16px;
-  border-radius: var(--radio-tarjeta);
+  border-radius: 6px;
   color: #121a26;
   background: #fff;
+}
+
+/* En el móvil el papel va a sangre: «Tus datos» lo sigue sin hueco, separado por su regla gruesa, como una sección más. */
+@media (max-width: 767px) {
+  .datosSobrePapel {
+    padding: 0 0 40px;
+    background: #fff;
+  }
+
+  .datosSobrePapel > div {
+    margin-inline: 16px;
+    padding: 20px 0 0;
+    border-top: 2px solid #121a26;
+    border-radius: 0;
+  }
 }
 
 /* «Borrar todo», el primer paso: con borde y letra rojos, sin relleno (el
@@ -276,15 +326,26 @@
     gap: 28px;
   }
 
+  .banda {
+    padding: 0;
+  }
+
   .bandaTarjeta {
     padding: 14px;
     border-radius: 6px;
-    box-shadow: none;
     border: 1px solid #e2ded5;
+    background: #fff;
   }
 
+  /* En la columna estrecha: el sello encima y la frase debajo, en la letra de la columna. */
   .bandaCabeza {
+    flex-direction: column;
     align-items: flex-start;
+    gap: 8px;
+  }
+
+  .bandaCabeza > p {
+    font-size: 13px;
   }
 
   .datosSobrePapel {
