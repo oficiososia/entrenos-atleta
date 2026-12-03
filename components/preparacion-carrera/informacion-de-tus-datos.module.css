@@ -1,0 +1,53 @@
+/**
+ * La información de protección de datos del formulario público
+ * (`informacion-de-tus-datos.tsx`): la capa corta («breve», dentro del
+ * recuadro del formulario) y la tabla entera de su página. Móvil primero.
+ */
+.breve {
+  display: grid;
+  gap: 6px;
+}
+
+.breve p {
+  margin: 0;
+}
+
+.tituloBreve {
+  font-weight: 800;
+}
+
+.tabla {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  font-size: var(--fs-4);
+  line-height: 1.5;
+  color: var(--color-fg);
+}
+
+.fila {
+  display: grid;
+  gap: 2px;
+}
+
+.fila dt {
+  font-weight: 800;
+}
+
+.fila dd {
+  margin: 0;
+}
+
+.borrador {
+  margin: 0;
+  font-weight: 600;
+  color: var(--color-warning-text);
+}
+
+@media (min-width: 640px) {
+  .fila {
+    /* Fija: cada fila es su propia rejilla y así las columnas casan. */
+    grid-template-columns: 8.5rem minmax(0, 1fr);
+    gap: 16px;
+  }
+}

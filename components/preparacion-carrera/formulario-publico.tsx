@@ -1,5 +1,6 @@
 "use client";
 
+import { ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { startTransition, useActionState, useRef, useState, type ReactNode } from "react";
 
@@ -12,11 +13,12 @@ import type { CandidatosDelHotel } from "@/lib/preparacion-carrera/hotel/geocodi
 import type { PlanoParaPintar } from "@/lib/preparacion-carrera/mapa/plano";
 import { correoValido } from "@/lib/preparacion-carrera/modelo";
 import type { ProductoDeNutricion } from "@/lib/preparacion-carrera/productos";
-import { ENLACES_A_GOOGLE_MAPS } from "@/lib/consentimientos/textos";
+import { ANTES_DEL_ENLACE_COMPLETO, ENLACE_INFORMACION_COMPLETA, informacionBasicaDelFormulario, TITULO_INFORMACION_BASICA } from "@/lib/consentimientos/textos";
 import { cn } from "@/lib/utils";
 
 import s from "./formulario-publico.module.css";
 import { HotelDelFormularioPublico } from "./hotel-del-formulario-publico";
+import { FilasDeInformacion } from "./informacion-de-tus-datos";
 import { Plegable, PreguntasDelInforme } from "./preguntas-del-informe";
 
 export type EstadoDelFormularioPublico = { error: string } | null;
@@ -43,6 +45,21 @@ function Bloque({ n, titulo, ayuda, children, id }: { n: number; titulo: string;
   );
 }
 
+/**
+ * Un enlace que se abre en OTRA pestaña (las condiciones y la información completa):
+ * si fuera en esta, volver dejaba el formulario vacío. Lo dice el icono y, a quien no
+ * lo ve, el texto oculto.
+ */
+function EnOtraPestana({ href, children, className }: { href: string; children: ReactNode; className?: string }) {
+  return (
+    <Link href={href} target="_blank" rel="noopener" className={cn("underline underline-offset-4", className)}>
+      {children}
+      <ExternalLink aria-hidden="true" className="ml-1 inline size-3.5 align-[-0.1em]" />
+      <span className="sr-only"> (se abre en otra pestaña)</span>
+    </Link>
+  );
+}
+
 /** Un error de un campo; `data-error` es por donde la pantalla va al primero. */
 function ErrorDelCampo({ children }: { children: ReactNode }) {
   return (
@@ -66,8 +83,8 @@ function ErrorDelCampo({ children }: { children: ReactNode }) {
  *      (obligatoria, sin marcar), la de la D-7 (marcada: es parte del servicio)
  *      y, APARTE y con su título, «Avisos de Nexo» (opcional, SIN marcar, solo
  *      18+; el correo aparece al marcarla, A-03); la información básica
- *      ENTERA y a la vista antes del botón (A-02: no se pliega); «Pedir mi
- *      informe» (A-05).
+ *      CORTA y a la vista antes del botón (A-02: no se pliega; 3-dic), con la
+ *      completa en su página, en otra pestaña; «Pedir mi informe» (A-05).
  * Lo que se quitó de delante no se quitó: la edad pasa al final, con las
  * casillas (donde la pone TEXTOS §1.2), y lo opcional se pliega. El CORREO
  * solo se pide para «Avisos de Nexo». «Avísame por correo cuando esté listo»
@@ -91,6 +108,7 @@ export function FormularioPublico({
   conCorreo,
   hotel = null,
   condicionesHref = "/preparar/condiciones",
+  privacidadHref,
   entregaAutomatica = false,
 }: {
   accion: (prev: EstadoDelFormularioPublico, datos: FormData) => Promise<EstadoDelFormularioPublico>;
@@ -115,6 +133,11 @@ export function FormularioPublico({
   hotel?: { buscar: (f: FormData) => Promise<CandidatosDelHotel>; planos: () => Promise<PlanoParaPintar[]>; referencia: PuntoDeReferencia | null } | null;
   /** Las condiciones con la dirección del entrenador (`?de=`), para que nombren a ESTE entrenador. */
   condicionesHref?: string;
+  /**
+   * La información COMPLETA de protección de datos de este formulario (su página:
+   * `/preparar/<entrenador>/privacidad`, o la de la muestra), que la capa corta enlaza.
+   */
+  privacidadHref: string;
   /**
    * (52) Su «Generar y entregar al recibir» está encendido: la primera capa dice
    * que el plan puede llegar SIN que él lo revise, y el campo oculto lo apunta
@@ -219,9 +242,7 @@ export function FormularioPublico({
                 {/* El texto LITERAL que se guarda como prueba (A-06), sin retocar; el enlace va aparte. */}
                 <span>
                   {textoCasillaInforme}{" "}
-                  <Link href={condicionesHref} className="underline underline-offset-4">
-                    Leer las condiciones
-                  </Link>
+                  <EnOtraPestana href={condicionesHref}>Leer las condiciones</EnOtraPestana>
                 </span>
               </label>
               {errores.condiciones ? <ErrorDelCampo>{errores.condiciones}</ErrorDelCampo> : null}
@@ -259,57 +280,20 @@ export function FormularioPublico({
               </div>
             ) : null}
 
-            {/* La primera capa (TEXTOS §1.1), ENTERA y sin plegar antes del botón (CHECKLIST A-02). */}
+            {/* La primera capa (TEXTOS §1.1), CORTA y sin plegar antes del botón, con el enlace a la
+                completa en OTRA pestaña: el formulario no pierde nada (CHECKLIST A-02, 3-dic). */}
             <section aria-labelledby="pp-proteccion" className={s.proteccion}>
               <h3 id="pp-proteccion" className={s.tituloProteccion}>
-                Información básica sobre protección de datos
+                {TITULO_INFORMACION_BASICA}
               </h3>
               {borrador ? <p className="font-semibold text-[color:var(--color-warning-text)]">Texto en borrador.</p> : null}
-              <dl className={s.datos}>
-                <dt>Responsable</dt>
-                <dd>
-                  {responsable}, entrenador. Contacto: {contacto}.
-                </dd>
-                <dt>Para qué</dt>
-                <dd>
-                  {entregaAutomatica ? (
-                    <>
-                      Preparar tu plan para la carrera que eliges y dártelo en tu enlace personal. <strong>Ahora mismo {responsable} tiene activada la entrega automática</strong>: si tienes 18 años o más, el plan se prepara solo (las cifras con reglas y parte del texto con inteligencia artificial, con las comprobaciones de siempre) y te llega en unos minutos <strong>sin que él lo haya revisado</strong>; puede revisarlo después y mandarte otra versión. Con menos de 18, lo revisa antes de dártelo.
-                    </>
-                  ) : (
-                    "Preparar tu plan para la carrera que eliges; tu entrenador lo revisa antes de dártelo y lo ves en tu enlace personal."
-                  )}{" "}
-                  Si dejas marcada la casilla, lo actualizamos 7 días antes con la previsión del tiempo.
-                  {conHotel ? " Si nos dices dónde duermes la noche antes, guardamos solo un punto aproximado (unos 100 m), nunca la dirección, para medir los trayectos a pie y ver qué tiendas tienes cerca." : ""}
-                  {conCorreo ? " Tu correo, solo si pides que te avisemos cuando esté listo." : ""} «Avisos de Nexo», solo si marcas su casilla.
-                </dd>
-                <dt>Por qué podemos</dt>
-                <dd>Porque nos pides el plan (art. 6.1.b del RGPD). Avisos de Nexo: tu consentimiento (art. 6.1.a del RGPD y art. 21 de la LSSI), que puedes retirar cuando quieras.</dd>
-                <dt>Quién más los trata</dt>
-                <dd>
-                  {conHotel
-                    ? "Nadie los recibe para sus propios fines, salvo el nombre o la dirección de tu alojamiento si lo escribes: ese texto, sin nada tuyo, se busca en OpenStreetMap (Nominatim, de la Fundación OpenStreetMap, en el Reino Unido, con decisión de adecuación de la UE), que lo trata con su propia política; nosotros no lo guardamos. "
-                    : "Nadie los recibe para sus propios fines. "}
-                  Los tratan por encargo del entrenador quienes mantienen la plataforma y sus proveedores (alojamiento, base de datos y la inteligencia artificial de Anthropic), algunos en EE. UU. con las garantías del RGPD (cláusulas contractuales tipo). <strong>{conHotel ? "La IA nunca recibe tu nombre, tu correo ni dónde te alojas." : "La IA nunca recibe tu nombre ni tu correo."}</strong> {ENLACES_A_GOOGLE_MAPS}
-                </dd>
-                <dt>Perfil</dt>
-                <dd>
-                  Las cifras se adaptan a tu objetivo y a tu nivel. No se toma ninguna decisión automática que te afecte
-                  {entregaAutomatica ? ": que el plan llegue sin revisar no cambia eso, es una pauta que sigues o no." : "."}
-                </dd>
-                <dt>Cuánto tiempo</dt>
-                <dd>Hasta 30 días después de tu carrera, y nunca más de 12 meses. Avisos de Nexo: 12 meses o hasta que lo retires.</dd>
-                <dt>Tus derechos</dt>
-                <dd>
-                  Desde tu enlace personal: ver y descargar tus datos, borrarlos y retirar Avisos de Nexo. Para corregir, oponerte o limitar, escribe a {contacto}. Puedes reclamar ante la Agencia Española de Protección de Datos (aepd.es).
-                </dd>
-                <dt>Más información</dt>
-                <dd>
-                  <Link href="/privacidad#preparar-carrera" className="underline underline-offset-4">
-                    Política de privacidad › Preparar la carrera
-                  </Link>
-                </dd>
-              </dl>
+              <FilasDeInformacion filas={informacionBasicaDelFormulario({ responsable, contacto, conHotel, conCorreo, entregaAutomatica })} forma="breve" />
+              <p className="m-0">
+                {ANTES_DEL_ENLACE_COMPLETO}{" "}
+                <EnOtraPestana href={privacidadHref} className="font-semibold">
+                  {ENLACE_INFORMACION_COMPLETA}
+                </EnOtraPestana>
+              </p>
             </section>
 
             {estado?.error ? (

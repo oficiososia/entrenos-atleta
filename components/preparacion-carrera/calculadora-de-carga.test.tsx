@@ -4,9 +4,11 @@ import { createRoot, type Root } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { bandasDeLaCalculadora, TEXTOS_DE_LA_CALCULADORA, type BandasDeLaCalculadora } from "@/lib/preparacion-carrera/informe";
+import { cargaDeHidratos, comidaPrevia, type BandasDeLaCalculadora } from "@/lib/preparacion-carrera/carga-de-hidratos";
+import { bandasDeLaCalculadora, TEXTOS_DE_LA_CALCULADORA } from "@/lib/preparacion-carrera/informe";
 import type { InformeDeCarrera } from "@/lib/preparacion-carrera/modelo";
 import type { PlanDelInforme } from "@/lib/preparacion-carrera/plan";
+import { PARAMETROS_POR_DEFECTO, type EntradaDeLasReglas } from "@/lib/preparacion-carrera/reglas";
 
 import FILA from "./informe-impreso.fila-con-ocultas.json";
 import { CalculadoraDeCarga, pesoEscrito } from "./calculadora-de-carga";
@@ -23,12 +25,24 @@ import { InformeImpreso } from "./informe-impreso";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-/** La fila de muestra del motor, con la carga y la comida previa de pc-reglas-1.2 (en gramos). */
+/** La fila de muestra del motor, con la carga comida a comida de pc-reglas-1.4 (un maratón de 3 h 40, salida 08:30, adulto). */
 function informeConGramos(): InformeDeCarrera {
   const i = structuredClone(FILA) as unknown as InformeDeCarrera;
   const plan = i.cifras!.plan as PlanDelInforme;
-  plan.carga = { ...plan.carga, tabla: [], g_por_comida: { min: 120, max: 180 }, tentempies: { min: 2, max: 3 }, g_por_tentempie: { min: 25, max: 50 }, g_dia: { min: 410, max: 690 }, raciones: [] };
-  plan.comida_previa = { ...plan.comida_previa, tabla: [], g: { min: 75, max: 150 }, raciones: [] };
+  const e: EntradaDeLasReglas = {
+    distancia: "marathon",
+    deporte: "run",
+    fecha: "2027-02-21",
+    hora_salida: "08:30",
+    metros: { natacion: null, bici: null, carrera: null },
+    puntos: [],
+    respuestas: {},
+    clima: null,
+    adulto: true,
+    hoy: "2026-12-01",
+  };
+  plan.comida_previa = comidaPrevia(220, e, PARAMETROS_POR_DEFECTO);
+  plan.carga = cargaDeHidratos(220, e, PARAMETROS_POR_DEFECTO, plan.comida_previa);
   return i;
 }
 
@@ -113,9 +127,11 @@ describe("la calculadora: el peso no sale del componente", () => {
       input.dispatchEvent(new FocusEvent("blur"));
     });
 
-    // Su cifra, en su pantalla.
-    expect(caja.textContent).toContain("560–700 g de hidratos");
-    expect(caja.textContent).toContain("70–250 g de hidratos");
+    // Su tabla entera, en su pantalla: un día de carga (8–9 g/kg), cada comida y el desayuno del día D.
+    expect(caja.textContent).toContain("un día de carga, 560–630 g de hidratos");
+    expect(caja.textContent).toContain("140–160 g");
+    expect(caja.textContent).toContain("140–175 g");
+    expect(caja.querySelectorAll("tbody tr")).toHaveLength(10);
 
     // Ni red, ni almacenamiento, ni formulario, ni URL.
     for (const [que, espia] of Object.entries(espias)) expect(espia, que).not.toHaveBeenCalled();
@@ -177,6 +193,7 @@ describe("en el informe", () => {
     expect(html).toContain('data-bloque="por-kilos"');
     for (const peso of ["50 kg", "60 kg", "70 kg", "80 kg", "90 kg"]) expect(html).toContain(peso);
     expect(html).toContain("DGE 2020");
+    expect(html).toContain('data-bloque="carga"');
     expect(html).toContain(TEXTOS_DE_LA_CALCULADORA.derivacion);
     const doc = new DOMParser().parseFromString(html, "text/html");
     const input = doc.querySelector('[data-bloque="calculadora"] input')!;

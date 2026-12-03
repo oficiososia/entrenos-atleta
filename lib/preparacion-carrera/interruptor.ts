@@ -6,7 +6,8 @@
  * streaming.md, «Status codes»; medido el 1-dic con `/preparar/no-existe/x`).
  *   · Sin el secreto de la base (`PREPARAR_CARRERA_DB_SECRET`), todo
  *     `/preparar/*` y su API: 404.
- *   · El formulario, `/preparar/<entrenador>/<carrera>`: se pregunta a la base
+ *   · El formulario, `/preparar/<entrenador>/<carrera>` (y la información
+ *     completa de sus datos, `/preparar/<entrenador>/privacidad`): se pregunta a la base
  *     si esa dirección está encendida (`informe_publico_entrenador`, la 49 de
  *     entrenos-online: SU interruptor, rol de entrenador y encargo vigente).
  *     Si no, o si no contesta, 404.

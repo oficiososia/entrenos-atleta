@@ -95,7 +95,7 @@ export function PaginaDelEnlacePersonal({
     const plan = t.informe.cifras.plan as PlanDelInforme;
     const bandas = bandasDeLaCalculadora(plan);
     const adulto = t.tramoEdad === "18_o_mas" && constaQueEsAdulto(plan);
-    const calculadora = bandas && adulto ? <CalculadoraDeCarga bandas={bandas} adulto={adulto} /> : null;
+    const calculadora = bandas && adulto ? <CalculadoraDeCarga bandas={bandas} adulto={adulto} fecha={t.informe.entradas?.carrera?.fecha ?? null} /> : null;
     return (
       <main className={s.fondoDelInforme}>
         <InformeWeb

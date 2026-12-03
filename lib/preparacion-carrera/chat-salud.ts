@@ -78,6 +78,27 @@ const TEMAS_DE_SALUD: readonly RegExp[] = [
   // OpenStreetMap) y tienen que seguir contestándose.
 ];
 
+/**
+ * LA PUERTA DE «LO QUE COMO» (VALIDACION-PLAN-COMIDAS C5): el reparto de la carga es una guía para
+ * UNA carrera, sin seguimiento. Lo que pide ajustarla a lo que comió, contar lo que come o su
+ * alimentación del día a día no se contesta (ni va a la IA): al entrenador y, para el día a día, a un
+ * dietista-nutricionista (`RESPUESTA_DE_COMIDA`). Lo que pregunta por SU reparto («¿cuánto en la cena
+ * del sábado?») sí lo contesta la herramienta de la carga.
+ */
+const SEGUIMIENTO_DE_LA_COMIDA: readonly RegExp[] = [
+  /\b(?:he comido|comi|cene|desayune|me he comido|me comi)\b/,
+  /\b(?:ajust|adapt|cambi|recalcul|corrig)\w* (?:la |mi |el |los |las )?(?:comida|comidas|carga|dieta|menu|plan de comidas|alimentacion|desayuno|cena)\b/,
+  /\b(?:mi|una|la) (?:dieta|alimentacion)\b/,
+  /\b(?:lo que|que|cuanto) (?:como|debo comer|tengo que comer|deberia comer) (?:normalmente|a diario|cada dia|al dia|el resto|entre semana|habitualmente|en general)\b/,
+  /\b(?:dia a dia|diario de comidas|registro de comidas|contar (?:las )?calorias)\b/,
+];
+
+/** ¿Pide ajustar la comida a lo que comió o su alimentación diaria? Ni va a la IA ni se contesta. */
+export function preguntaDeLoQueCome(texto: string): boolean {
+  const t = normal(texto);
+  return SEGUIMIENTO_DE_LA_COMIDA.some((r) => r.test(t));
+}
+
 /** ¿La pregunta es de salud? Entonces ni va a la IA ni se contesta: se manda al entrenador. */
 export function preguntaDeSalud(texto: string): boolean {
   const t = normal(texto);

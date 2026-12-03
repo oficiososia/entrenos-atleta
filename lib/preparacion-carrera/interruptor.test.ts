@@ -13,6 +13,8 @@ describe("la puerta de la página pública en el proxy", () => {
   it("el entrenador solo en `/preparar/<entrenador>/<carrera>` (la ficha no lo es)", () => {
     expect(entrenadorDeLaRuta("/preparar/borja/maraton-valencia")).toBe("borja");
     expect(entrenadorDeLaRuta("/preparar/borja/maraton-valencia/")).toBe("borja");
+    // La información completa de su formulario (3-dic) va con su interruptor, como el formulario.
+    expect(entrenadorDeLaRuta("/preparar/borja/privacidad")).toBe("borja");
     for (const r of ["/preparar/mis-datos/abc", "/preparar/informe/abc", "/preparar/baja/abc", "/preparar/condiciones", "/preparar/maraton-valencia", "/preparar/mis-datos/abc/descargar", "/api/preparar/baja/abc"]) {
       expect(entrenadorDeLaRuta(r), r).toBeNull();
     }

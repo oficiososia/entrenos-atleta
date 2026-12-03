@@ -110,31 +110,6 @@
   font-weight: 800;
 }
 
-.datos {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 2px 12px;
-  margin: 0;
-}
-
-.datos dt {
-  font-weight: 800;
-}
-
-.datos dd {
-  margin: 0 0 6px;
-}
-
-@media (min-width: 640px) {
-  .datos {
-    grid-template-columns: minmax(110px, max-content) minmax(0, 1fr);
-  }
-
-  .datos dd {
-    margin: 0 0 4px;
-  }
-}
-
 .error {
   margin: 0;
   font-size: var(--fs-4);

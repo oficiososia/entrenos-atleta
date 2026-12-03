@@ -2,21 +2,23 @@
 
 import { useId, useState } from "react";
 
-import { filasConMiPeso, TEXTOS_DE_LA_CALCULADORA, type BandasDeLaCalculadora } from "@/lib/preparacion-carrera/informe";
+import type { BandasDeLaCalculadora } from "@/lib/preparacion-carrera/carga-de-hidratos";
+import { filasConMiPeso, TEXTOS_DE_LA_CALCULADORA } from "@/lib/preparacion-carrera/informe";
 
 import c from "./calculadora-de-carga.module.css";
 import s from "./informe-impreso.module.css";
 
 /**
  * LA CALCULADORA CON SU PESO (entrenos-online/docs/legal/preparar-carrera/
- * VALIDACION-PESO.md, diseño «L»): la persona escribe su peso y SU NAVEGADOR
- * multiplica la banda por kilo que aprobó su entrenador (solo la carga, R3, y
- * la comida previa, R4; `filasConMiPeso` → `cargaConMiPeso`, reglas.ts).
+ * VALIDACION-PESO.md, diseño «L»; VALIDACION-PLAN-COMIDAS C8): la persona escribe
+ * su peso y SU NAVEGADOR escala la TABLA ENTERA de su carga comida a comida y el
+ * desayuno del día D con la banda por kilo de su nivel que aprobó su entrenador
+ * (`filasConMiPeso` → `cargaConMiPeso`, carga-de-hidratos.ts), con sus ejemplos.
  *
  * El peso NO SALE DE AQUÍ: estado solo en memoria; sin `<form>` (ni antepasado),
  * sin `name` y con `autocomplete="off"`; nada en `localStorage`, cookies ni la
  * URL; no se precarga de la ficha (`body_weight_kg`) ni lo ve el entrenador ni
- * la IA. Lo vigila `calculadora-de-carga.test.tsx` (espía la red y el almacenamiento).
+ * la IA. Lo mismo la tabla escalada: tabla ÷ banda = el peso. Lo vigila `calculadora-de-carga.test.tsx` (espía la red y el almacenamiento).
  *
  * No se pinta si no consta que es mayor de edad (`adulto` ≠ true) o la versión no
  * trae bandas (`bandasDeLaCalculadora` = null). Sin consentimiento: un aviso fijo
@@ -34,13 +36,13 @@ export function pesoEscrito(texto: string): number | null {
 
 const [AVISO_FUERTE, ...AVISO_RESTO] = TEXTOS_DE_LA_CALCULADORA.aviso.split(/(?<=\.) /u);
 
-export function CalculadoraDeCarga({ bandas, adulto }: { bandas: BandasDeLaCalculadora | null; adulto: boolean }) {
+export function CalculadoraDeCarga({ bandas, adulto, fecha = null }: { bandas: BandasDeLaCalculadora | null; adulto: boolean; fecha?: string | null }) {
   const [texto, setTexto] = useState("");
   const id = useId();
   if (adulto !== true || !bandas) return null;
 
   const peso = pesoEscrito(texto);
-  const resultado = peso === null ? null : filasConMiPeso(peso, bandas);
+  const resultado = peso === null ? null : filasConMiPeso(peso, bandas, fecha);
   const escrito = texto.trim() !== "";
 
   return (
@@ -68,19 +70,43 @@ export function CalculadoraDeCarga({ bandas, adulto }: { bandas: BandasDeLaCalcu
         />
       </div>
       {resultado ? (
-        <table className={`${s.tabla} ${s.tablaFija} ${s.entera}`} aria-live="polite">
-          <caption>Con tu peso</caption>
-          <tbody>
-            {resultado.filas.map((f) => (
-              <tr key={f.que}>
-                <th scope="row" className={s.colCarga}>
-                  {f.que}
+        <div aria-live="polite">
+          <table className={`${s.tabla} ${s.tablaFija} ${s.entera} ${s.tablaCarga}`}>
+            <caption>Con tu peso{resultado.dia ? ` · un día de carga, ${resultado.dia} de hidratos` : ""}</caption>
+            <thead>
+              <tr>
+                <th scope="col" className={s.colDia}>
+                  Día
                 </th>
-                <td>{f.valor}</td>
+                <th scope="col" className={s.colHora}>
+                  Hora
+                </th>
+                <th scope="col" className={s.colComida}>
+                  Comida
+                </th>
+                <th scope="col" className={s.colG}>
+                  Hidratos
+                </th>
+                <th scope="col">Por ejemplo</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {resultado.filas.map((f) => (
+                <tr key={`${f.dia}-${f.comida}`}>
+                  <td>{f.dia}</td>
+                  <td className={s.num}>{f.hora}</td>
+                  <td>{f.comida}</td>
+                  <td className={s.num}>{f.g}</td>
+                  <td className={s.ejemplos}>
+                    {f.ejemplos.map((ej, i) => (
+                      <span key={ej}>{i > 0 ? `o ${ej}` : ej}</span>
+                    ))}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       ) : escrito ? (
         <p className={s.nota} aria-live="polite">
           {TEXTOS_DE_LA_CALCULADORA.fuera}

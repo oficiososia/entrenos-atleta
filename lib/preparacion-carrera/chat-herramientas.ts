@@ -52,7 +52,7 @@ import { abiertoEn } from "./horario-osm";
 import { NOMBRES_DE_LUGAR, type Cita, type DatosDelChat, type TablaDelChat } from "./chat-modelo";
 import { consultaOculta } from "./motor/pintar-chat";
 import { ATRIBUCION_OSM, fmtDistancia, TIPOS_DEL_ENTORNO, URL_ATRIBUCION_OSM, type LugarDelEntorno, type TipoDelEntorno } from "./entorno-del-informe";
-import { fmtDia, fmtFecha, fmtRango, fmtRangoDeRitmo, fmtRitmo, marcadoresDelPlan, textoDelEvento } from "./informe";
+import { fmtDia, fmtFecha, fmtRango, fmtRangoDeRitmo, fmtRitmo, marcadoresDelPlan, seccionDeLaCarga, textoDelEvento } from "./informe";
 import { BLOQUES_DE_LOGISTICA, horarioDelDia, type BloqueDeLogistica } from "./logistica";
 import type { EntradaDelCatalogo, TramoDelRecorrido } from "./modelo";
 import type { PlanDelInforme } from "./plan";
@@ -472,9 +472,29 @@ export function cifraDelInforme(d: DatosDelChat, clave: ClaveDeCifra): Resultado
     case "afinamiento":
       if (!plan.afinamiento.aplica) return SIN_DATO;
       return con({ dias: m.dias_afinamiento, recorte_de_volumen: m.recorte_volumen, intensidad: "la misma" }, [plan.afinamiento]);
-    case "carga":
-      if (!plan.carga.aplica) return con({ carga: "esta prueba no necesita carga de hidratos" }, [plan.carga]);
-      return con({ horas: m.horas_carga, cantidad: fmtRango(plan.carga.gkg_dia, "g de hidratos por kilo y día") }, [plan.carga]);
+    case "carga": {
+      // pc-reglas-1.4: LO MISMO que su informe (`seccionDeLaCarga`, un sitio): la decisión, sus comidas y el
+      // desayuno del día D. El chat no lo recalcula ni lo ajusta a lo que comió (VALIDACION-PLAN-COMIDAS C5).
+      const sc = seccionDeLaCarga(plan, d.carrera.fecha);
+      if (!sc) {
+        if (!plan.carga.aplica) return con({ carga: "esta prueba no necesita carga de hidratos" }, [plan.carga]);
+        return con({ horas: m.horas_carga, cantidad: fmtRango(plan.carga.gkg_dia, "g de hidratos por kilo y día") }, [plan.carga]);
+      }
+      const tabla: TablaDelChat | null = sc.filas.length
+        ? { titulo: sc.titulo, columnas: ["Día", "Hora", "Comida", "Hidratos", "Por ejemplo"], filas: sc.filas.map((f) => [f.dia, f.hora, f.comida, f.g, f.ejemplos.join(" o ")]) }
+        : null;
+      return con(
+        {
+          carga: sc.decision.join(" "),
+          comidas: sc.filas.length ? sc.filas.map((f) => `${f.dia}, ${f.hora}, ${f.comida.toLowerCase()}: ${f.g} de hidratos`) : undefined,
+          en_general: sc.generales.length ? sc.generales.map((g) => `${g.que}: ${g.valor}`) : undefined,
+          desayuno: sc.desayuno.join(" "),
+          aviso: plan.carga.aplica ? "reparto orientativo de la parte de hidratos: suma, no cambies; el resto de cada comida, como siempre" : undefined,
+        },
+        [plan.carga, plan.comida_previa],
+        tabla,
+      );
+    }
     case "intestino":
       if (!plan.intestino.aplica) return SIN_DATO;
       return con(

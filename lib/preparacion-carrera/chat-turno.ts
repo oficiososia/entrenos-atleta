@@ -3,9 +3,9 @@ import "server-only";
 import type Anthropic from "@anthropic-ai/sdk";
 
 import { responderTurno, type TurnoRespondido } from "./chat-ia";
-import { PREGUNTA_DE_SALUD_GUARDADA, RESPUESTA_DE_SALUD, type ResultadoDelTurno } from "./chat-modelo";
+import { PREGUNTA_DE_SALUD_GUARDADA, RESPUESTA_DE_COMIDA, RESPUESTA_DE_SALUD, type ResultadoDelTurno } from "./chat-modelo";
 import { apuntarUso, cargarDatosDelChat, guardarRespuesta, preguntarAlChat } from "./chat-queries";
-import { preguntaDeSalud } from "./chat-salud";
+import { preguntaDeLoQueCome, preguntaDeSalud } from "./chat-salud";
 import { respuestaSinIa } from "./chat-sin-ia";
 import type { ClienteDeMisInformes } from "./mis-informes-queries";
 
@@ -57,9 +57,12 @@ export async function atenderPregunta({
   if (pregunta.resultado !== "ok") return { ok: false, motivo: pregunta.resultado };
 
   // Una pregunta de SALUD ni va a la IA ni se contesta: al entrenador (`chat-salud.ts`). Cuenta para el tope igual.
+  // Tampoco «ajústame la comida a lo que comí» (VALIDACION-PLAN-COMIDAS C5): la carga no tiene seguimiento.
   const turno: TurnoRespondido = deSalud
     ? { texto: RESPUESTA_DE_SALUD, citas: [], tablas: [], herramientas: [], rechazo: "salud", uso: null }
-    : chatConIa({ adulto: carga.adulto, claude, secreto }) && claude
+    : preguntaDeLoQueCome(texto)
+      ? { texto: RESPUESTA_DE_COMIDA, citas: [], tablas: [], herramientas: [], rechazo: "salud", uso: null }
+      : chatConIa({ adulto: carga.adulto, claude, secreto }) && claude
       ? await responderTurno({ datos: carga.datos, historial: pregunta.historial, pregunta: texto.trim(), cliente: claude })
       : respuestaSinIa(carga.datos, carga.secciones, texto.trim());
   await Promise.all([secreto ? guardarRespuesta(cliente, secreto, pregunta.preguntaId, turno) : null, apuntarUso(cliente, userId, turno.uso)]);

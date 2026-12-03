@@ -61,6 +61,13 @@ export const RESPUESTA_DE_SALUD =
   "Respuesta automática, sin IA: eso es de salud y aquí no lo contesto. Háblalo con tu entrenador y, si hace falta, con un profesional sanitario.";
 
 /**
+ * La respuesta a «ajústame la comida a lo que comí» o a su alimentación del día a día
+ * (`preguntaDeLoQueCome`, `chat-salud.ts`; VALIDACION-PLAN-COMIDAS C5): sin seguimiento ni ajuste.
+ */
+export const RESPUESTA_DE_COMIDA =
+  "Respuesta automática, sin IA: eso háblalo con tu entrenador; para tu alimentación del día a día, con un dietista-nutricionista.";
+
+/**
  * Lo que se GUARDA en lugar de una pregunta de SALUD: ni su texto ni nada que
  * deje deducirlo (VALIDACION-DATOS §5: lo que corta la puerta no se guarda;
  * §9: el entrenador lee el hilo). Lo pone `chat-turno.ts` ANTES de guardar.
@@ -117,7 +124,7 @@ export function adultoParaElChat({ adultoDelInforme, nacimiento, hoy }: { adulto
 
 /** ¿La respuesta lo manda al entrenador? Entonces la hoja pone el botón a su chat (también al releer el hilo). */
 export function mandaAlEntrenador(texto: string): boolean {
-  return texto === SIN_IA_NO_LO_SE || texto === NO_LO_TENGO || texto === RESPUESTA_DE_SALUD;
+  return texto === SIN_IA_NO_LO_SE || texto === NO_LO_TENGO || texto === RESPUESTA_DE_SALUD || texto === RESPUESTA_DE_COMIDA;
 }
 
 /**

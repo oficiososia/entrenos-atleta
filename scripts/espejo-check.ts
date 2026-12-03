@@ -75,7 +75,11 @@ const COPIAS_EN_EL_ENTRENADOR = [
  * formato no cuentan). Las fotos de la portada de la carrera: la página pública
  * pinta la misma que la guía (`foto-de-portada.ts`).
  */
-const DATOS_COPIADOS = ["lib/preparacion-carrera/fotos-de-la-guia.json"];
+const DATOS_COPIADOS = [
+  "lib/preparacion-carrera/fotos-de-la-guia.json",
+  // Las raciones de USDA de la carga de hidratos (pc-reglas-1.4): las lee `reglas.ts`.
+  "lib/preparacion-carrera/raciones-de-hidratos.json",
+];
 
 /** Un JSON comparable: con las claves ordenadas. */
 function jsonOrdenado(v: unknown): unknown {

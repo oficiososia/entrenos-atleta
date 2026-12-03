@@ -12,7 +12,7 @@ import type { InformeDeCarrera, SeccionDelInforme } from "@/lib/preparacion-carr
 import { tituloDe } from "@/lib/preparacion-carrera/motor/secciones";
 import { textoDelCalentamiento } from "@/lib/preparacion-carrera/calentamiento";
 import { etiquetaDelPaso, fmtTiempoDelPaso, textoDelPlanB } from "@/lib/preparacion-carrera/estrategia-de-ritmo";
-import { filasDeLaCargaYLaComidaPrevia } from "@/lib/preparacion-carrera/informe";
+import { seccionDeLaCarga, seccionDespuesDeMeta, TEXTOS_DE_LA_CARGA } from "@/lib/preparacion-carrera/informe";
 import { avisosDeLaCafeina, avisosDeNoLlega, cabeceraDeLasTomas, filasDeLasTomas, loQueLleva, TEXTOS_DE_LAS_TOMAS, textoDeLoQueLleva, textoJuntoAlAgua } from "@/lib/preparacion-carrera/pintar-tomas";
 import type { PlanDelInforme } from "@/lib/preparacion-carrera/plan";
 
@@ -288,19 +288,43 @@ describe("InformeImpreso · lo del motor pc-reglas-1.2", () => {
   const html = pintarCon(PLAN);
   const seccion = (h: string, id: string) => h.slice(h.indexOf(`id="sec-${id}"`), h.indexOf("<section", h.indexOf(`id="sec-${id}"`)));
 
-  it("la carga y la comida previa: sus filas (gramos por comida y raciones de ejemplo); la tabla de antes no, la general por kilos sí", () => {
-    const filas = filasDeLaCargaYLaComidaPrevia(PLAN);
-    expect(filas.map((f) => f.que)).toEqual(expect.arrayContaining([expect.stringMatching(/^Comida previa · /), expect.stringMatching(/^Carga · las /), "Una comida", "Entre horas"]));
+  it("la carga comida a comida (pc-reglas-1.4): su tabla con ejemplos y sus líneas fijas; la tabla de antes no, la general por kilos sí", () => {
+    const sc = seccionDeLaCarga(PLAN, (informe.entradas.carrera as { fecha?: string | null } | undefined)?.fecha ?? null)!;
+    expect(sc.filas.length).toBeGreaterThan(3);
     const n = seccion(html, "nutricion");
     expect(n).toContain('data-bloque="carga"');
-    for (const f of filas) {
-      expect(n).toContain(f.que);
-      expect(n).toContain(f.valor);
+    expect(n).toContain(sc.titulo);
+    for (const f of sc.filas) {
+      expect(n).toContain(f.g);
+      expect(n).toContain(f.ejemplos[0]!);
     }
+    for (const l of [...sc.decision, ...sc.desayuno]) expect(n).toContain(l);
+    expect(n).toContain(TEXTOS_DE_LA_CARGA.suma);
+    // La derivación (C12), una vez: con la tabla por kilos, debajo de la regla por kilo.
+    expect(n.split(TEXTOS_DE_LA_CARGA.derivacion)).toHaveLength(2);
+    expect(n).toContain("FoodData Central");
     // La tabla por peso de las versiones de antes (su caption llevaba el g/kg), no.
     expect(n).not.toContain("g/kg y día");
     // La tabla GENERAL por kilos (VALIDACION-PESO §8.4), una vez: consta que es adulto.
     expect(n.split('data-bloque="por-kilos"')).toHaveLength(2);
+  });
+
+  it("la línea fija de qué es la carga (TEXTOS §4.7), una vez, junto a la tabla", () => {
+    expect(seccion(html, "nutricion").split(TEXTOS_DE_LA_CARGA.que_es)).toHaveLength(2);
+  });
+
+  it("después de meta (R13): su sección tras «Hidratos, bebida y sodio», con la línea y las dos ideas; oculta o a un menor, nada", () => {
+    const d = seccionDespuesDeMeta(PLAN)!;
+    const m = seccion(html, "despues_de_meta");
+    expect(m).toContain(">Después de meta</h2>");
+    for (const l of d.lineas) expect(m).toContain(l);
+    expect(html.indexOf('id="sec-despues_de_meta"')).toBeGreaterThan(html.indexOf('id="sec-nutricion"'));
+    const oculta = TODO_VISIBLE.map((x) => (x.clave === "despues_de_meta" ? { ...x, visible: false } : x));
+    expect(pintarCon(PLAN, {}, [...oculta, { clave: "despues_de_meta", titulo: "Después de meta", texto: "", origen: "reglas", visible: false } as SeccionDelInforme])).not.toContain('id="sec-despues_de_meta"');
+    const menor = { ...PLAN, despues_de_meta: { ...PLAN.despues_de_meta!, aplica: false, ideas: [] } };
+    expect(pintarCon(menor)).not.toContain('id="sec-despues_de_meta"');
+    const deAntes = { ...PLAN, despues_de_meta: undefined };
+    expect(pintarCon(deAntes)).not.toContain('id="sec-despues_de_meta"');
   });
 
   it("los pasos, en «Ritmo y estrategia»: cada uno con su tiempo de carrera", () => {

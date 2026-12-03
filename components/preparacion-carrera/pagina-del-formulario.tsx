@@ -15,6 +15,16 @@ import s from "./pagina-del-formulario.module.css";
 import { PortadaPublica } from "./portada-publica";
 
 /**
+ * La página de la información COMPLETA de protección de datos de este formulario:
+ * la de su entrenador (`app/preparar/[entrenador]/privacidad`) o, en la muestra
+ * (sin entrenador), la suya, que con la entrega automática lleva `?auto=1`.
+ */
+export function rutaDeLaInformacionCompleta(entrenador: string | null, entregaAutomatica: boolean): string {
+  if (entrenador) return `/preparar/${encodeURIComponent(entrenador)}/privacidad`;
+  return `/formulario-de-muestra/privacidad${entregaAutomatica ? "?auto=1" : ""}`;
+}
+
+/**
  * LA PÁGINA DEL FORMULARIO PÚBLICO, entera (portada + formulario): la pintan
  * `/preparar/<entrenador>/<carrera>` (la de verdad) y `/formulario-de-muestra/<carrera>`
  * (`formulario-de-muestra.ts`, solo en local), para que la muestra sea
@@ -70,6 +80,7 @@ export function PaginaDelFormulario({
             conCorreo={enviadorDelEntorno().real}
             hotel={hotel ? { ...hotel, referencia: desdeDondeSeMide(e) } : null}
             condicionesHref={entrenador ? `/preparar/condiciones?de=${encodeURIComponent(entrenador)}` : "/preparar/condiciones"}
+            privacidadHref={rutaDeLaInformacionCompleta(entrenador, config.entregaAutomatica === true)}
             entregaAutomatica={config.entregaAutomatica === true}
           />
         </TarjetaDeEntrada>

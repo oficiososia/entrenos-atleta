@@ -28,6 +28,7 @@ export const instant = false;
  * acción que no envía nada (contesta lo que IRÍA de «mi hotel»: solo el punto).
  * «Buscar» mi hotel sí busca de verdad (Nominatim, la misma barrera sin BotID,
  * que solo existe en Vercel), para mirar la búsqueda interactiva en local.
+ * Con `?auto=1`, como si el entrenador tuviera la entrega automática encendida.
  * Solo con `PREPARAR_DE_MUESTRA=1` y nunca en la producción de Vercel; si no, 404.
  */
 
@@ -74,11 +75,13 @@ async function planosDeMuestra(clave: string): Promise<PlanoParaPintar[]> {
   return e.ok && e.datos ? planosDelHotelDeLaCarrera(cliente, e.datos) : [];
 }
 
-export default async function FormularioDeMuestraPage({ params }: { params: Promise<{ carrera: string }> }) {
+export default async function FormularioDeMuestraPage({ params, searchParams }: { params: Promise<{ carrera: string }>; searchParams: Promise<{ auto?: string | string[] }> }) {
   await connection();
-  const config = formularioDeMuestra();
-  if (!config) notFound();
+  const muestra = formularioDeMuestra();
+  if (!muestra) notFound();
   const { carrera } = await params;
+  // `?auto=1`: como un entrenador con «Generar y entregar al recibir» encendido (la primera capa que lo dice).
+  const config = { ...muestra, entregaAutomatica: (await searchParams).auto === "1" };
   if (!FORMA_DE_LA_CLAVE.test(carrera)) notFound();
   const cliente = await createClient();
   const [entrada, productos] = await Promise.all([leerEntradaPorClave(cliente, carrera, todayIso()), leerProductosParaElSelector(cliente)]);

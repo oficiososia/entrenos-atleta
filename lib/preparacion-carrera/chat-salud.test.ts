@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { mandaAlEntrenador, NO_LO_TENGO, redactadaPorIa, RESPUESTA_AUTOMATICA, RESPUESTA_DE_SALUD, SIN_IA_NO_LO_SE } from "./chat-modelo";
+import { mandaAlEntrenador, NO_LO_TENGO, redactadaPorIa, RESPUESTA_AUTOMATICA, RESPUESTA_DE_COMIDA, RESPUESTA_DE_SALUD, SIN_IA_NO_LO_SE } from "./chat-modelo";
 import { paresCerrados } from "./chat-contexto";
-import { preguntaDeSalud } from "./chat-salud";
+import { preguntaDeLoQueCome, preguntaDeSalud } from "./chat-salud";
 
 /**
  * La puerta de salud del chat (auditoría legal 29-nov, A-2): lo de salud ni
@@ -84,5 +84,31 @@ describe("redactadaPorIa", () => {
     expect(redactadaPorIa(NO_LO_TENGO)).toBe(false);
     expect(redactadaPorIa(SIN_IA_NO_LO_SE)).toBe(false);
     expect(redactadaPorIa(`${RESPUESTA_AUTOMATICA}\n\nLo del informe.`)).toBe(false);
+  });
+});
+
+describe("la puerta de «lo que como» (VALIDACION-PLAN-COMIDAS C5: la carga, sin seguimiento)", () => {
+  it("ajustar a lo que comió, su dieta o su día a día: ni a la IA ni se contesta", () => {
+    for (const t of [
+      "Ayer cené pizza, ¿me ajustas la carga?",
+      "Ajústame la comida del sábado, que no tengo hambre",
+      "¿Qué debería comer normalmente entre semana?",
+      "¿Me revisas mi dieta?",
+      "He comido menos de lo que pone, ¿recalculas?",
+    ]) expect(preguntaDeLoQueCome(t), t).toBe(true);
+  });
+
+  it("lo que pregunta por SU reparto sí lo contesta la herramienta de la carga", () => {
+    for (const t of ["¿Cuántos hidratos en la cena del sábado?", "¿A qué hora desayuno el día de la carrera?", "¿Qué puedo comer en la merienda?"]) {
+      expect(preguntaDeLoQueCome(t), t).toBe(false);
+    }
+  });
+
+  it("su respuesta manda al entrenador y al dietista-nutricionista, sin IA y sin cifras", () => {
+    expect(RESPUESTA_DE_COMIDA).toMatch(/entrenador/);
+    expect(RESPUESTA_DE_COMIDA).toMatch(/dietista-nutricionista/);
+    expect(mandaAlEntrenador(RESPUESTA_DE_COMIDA)).toBe(true);
+    expect(redactadaPorIa(RESPUESTA_DE_COMIDA)).toBe(false);
+    expect(RESPUESTA_DE_COMIDA).not.toMatch(/\d/);
   });
 });
