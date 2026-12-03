@@ -98,15 +98,21 @@ export const metadata: Metadata = {
 };
 
 /** Fecha de la última revisión del texto. */
-const ACTUALIZADA = "1 de diciembre de 2026";
+const ACTUALIZADA = "2 de diciembre de 2026";
 
 /**
  * Versión del texto: cambiar una coma es una versión nueva. La 30-nov aclaró en el
  * punto 14 la calculadora del peso (VALIDACION-PESO §6), sin uso nuevo. La 1-dic
  * añade «dónde te alojas» (punto 14) y Nominatim (punto 6): dato y destinatario
  * nuevos, así que sube `VERSIONES.terminos` y se vuelve a pedir al entrar.
+ * La 2-dic (migración 52, VALIDACION-DATOS §14) dice en el punto 14 que, con la
+ * «entrega automática» de su entrenador encendida, el plan pedido desde el
+ * formulario público puede llegar SIN que él lo revise: sube esta versión (el
+ * texto cambia), pero NO `VERSIONES.terminos`, porque a quien tiene cuenta no
+ * le cambia nada (no hay uso nuevo de sus datos, art. 13.3) y quien pide sin
+ * cuenta lo lee antes de pedir, en la primera capa, con su casilla propia.
  */
-const VERSION_PRIVACIDAD = "privacidad-2026-12-01.1";
+const VERSION_PRIVACIDAD = "privacidad-2026-12-02.1";
 
 /** Los apartados, en orden: el índice de `<MarcoLegal>` y los `<Seccion>` salen de aquí. */
 const APARTADOS = [
@@ -908,7 +914,8 @@ export default function PrivacidadPage() {
             <strong>Qué es.</strong> Tu entrenador, <strong>{RESPONSABLE_NOMBRE}</strong>,
             puede prepararte un informe para una carrera: cuánto comer y beber, el plan
             de los días previos, los ritmos y lo que da la organización. Lo revisa y lo
-            aprueba él antes de que te llegue.
+            aprueba él antes de que te llegue, salvo lo que se dice en «Entrega
+            automática».
           </p>
           <p>
             <strong>Qué datos usa.</strong> La carrera y tus respuestas en tramos:
@@ -973,6 +980,18 @@ export default function PrivacidadPage() {
             entrenador lo deja así y solo cambia el tiempo, te llega sola, con el texto
             que él ya aprobó; si cambia algo más, la revisa él antes. Te avisamos en la
             app, sin cifras.
+          </p>
+          <p>
+            <strong>Entrega automática (solo el formulario público).</strong> Tu
+            entrenador puede activar que el plan que se pide desde su formulario
+            público, sin cuenta, se prepare solo y llegue al enlace personal en unos
+            minutos <strong>sin que él lo haya revisado</strong>. Solo con 18 años o
+            más (con menos, lo revisa siempre antes), con un tope de planes al día, y
+            solo si al pedirlo se te dijo así en el formulario. Las cifras salen de las
+            mismas reglas; el texto de la IA pasa las mismas comprobaciones y, si alguna
+            no la pasa, se usa el de las reglas. El plan lo dice arriba y en lugar de su
+            firma; él puede revisarlo después y mandarte otra versión al mismo enlace.
+            No es una decisión automática que te afecte: es una pauta que sigues o no.
           </p>
           <p>
             <strong>Sin cuenta.</strong> Si se lo pides a tu entrenador sin ser atleta

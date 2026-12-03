@@ -27,7 +27,7 @@ import "server-only";
 
 import type { ComprobadorDeBots } from "./anti-bots";
 import { pareceUnBot } from "./anti-bots";
-import { CAMPO_HOTEL, hotelDelCampo, respuestasDelFormulario } from "./formulario";
+import { CAMPO_ENTREGA_AUTOMATICA, CAMPO_HOTEL, hotelDelCampo, respuestasDelFormulario } from "./formulario";
 import { correoValido, normalizarCorreo, validarRespuestas, type EntradaDelCatalogo, type TramoDeEdad } from "./modelo";
 import type { FormularioDelEntrenador } from "./pagina-publica";
 import { ipDeLaPeticion, huellaDeIp, solicitarInformePublico, type RpcDelFormulario } from "./solicitud-publica";
@@ -74,7 +74,12 @@ export interface DependenciasDePedir {
 
 export type CarreraDePedir = Pick<EntradaDelCatalogo, "id" | "nombre" | "clave" | "lat" | "lon" | "logistica">;
 
-export type SalidaDePedir = { ir: string } | { error: string };
+/**
+ * `alRecibir`: el expediente que hay que avisar para «Generar y entregar al
+ * recibir» (migración 52), solo si se le enseñó esa primera capa y tiene 18 o
+ * más; la base vuelve a decidirlo todo.
+ */
+export type SalidaDePedir = { ir: string; alRecibir?: string } | { error: string };
 
 /** El error de un bot (o del proveedor): genérico y con el contacto (TEXTOS.md §1.3). */
 export function errorDeEnvio(contacto: string): string {
@@ -139,9 +144,14 @@ export async function atenderPeticionPublica(d: DependenciasDePedir, f: FormData
     aceptaCondiciones: f.get("acepta_condiciones") === "si",
     aceptaComerciales: comerciales,
     avisoPorCorreo,
+    // (52) Lo que se le ENSEÑÓ (el campo oculto de la página), no el interruptor de ahora: la prueba dice qué leyó.
+    entregaAutomatica: f.get(CAMPO_ENTREGA_AUTOMATICA) === "si",
   });
 
   // 5. Su enlace personal, en pantalla.
-  if (r.resultado === "ok") return { ir: enlaceDeLaPeticion(r.ficha) };
+  if (r.resultado === "ok") {
+    const alRecibir = f.get(CAMPO_ENTREGA_AUTOMATICA) === "si" && tramo === "18_o_mas" && r.informeId ? r.informeId : null;
+    return { ir: enlaceDeLaPeticion(r.ficha), ...(alRecibir ? { alRecibir } : {}) };
+  }
   return { error: MENSAJES_DEL_FORMULARIO[r.resultado] ?? MENSAJES_DEL_FORMULARIO.error! };
 }

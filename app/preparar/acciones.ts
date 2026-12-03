@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
+import { after } from "next/server";
 
 import type { EstadoDelFormularioPublico } from "@/components/preparacion-carrera/formulario-publico";
 import { todayIso } from "@/lib/athlete/agenda";
@@ -15,6 +16,7 @@ import { buscarCandidatosDelFormulario, limiteDeBusquedasPorIp, planosDelHotelDe
 import type { PlanoParaPintar } from "@/lib/preparacion-carrera/mapa/plano";
 import { bajaComercialDesdeElEnlace, borrarTodo, exigirFormularioDelEntrenador, exigirPaginaPublica, quitarLaD7 } from "@/lib/preparacion-carrera/pagina-publica";
 import { FORMA_DE_LA_CLAVE } from "@/lib/preparacion-carrera/modelo";
+import { avisarAlEntrenadorAlRecibir } from "@/lib/preparacion-carrera/entrega-automatica";
 import { atenderPeticionPublica } from "@/lib/preparacion-carrera/pedir-publico";
 import { createClient } from "@/lib/supabase/server";
 
@@ -55,6 +57,9 @@ export async function pedirInformePublico(entrenador: string, _prev: EstadoDelFo
     f,
   );
   if ("error" in salida) return { error: salida.error };
+  // (52) «Generar y entregar al recibir»: el aviso a la app del entrenador, DESPUÉS de responder (la base decide).
+  const alRecibir = salida.alRecibir;
+  if (alRecibir) after(() => avisarAlEntrenadorAlRecibir(alRecibir).then(() => undefined));
   redirect(salida.ir);
 }
 

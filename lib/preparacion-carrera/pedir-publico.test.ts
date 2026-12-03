@@ -4,7 +4,9 @@ vi.mock("server-only", () => ({}));
 vi.mock("botid/server", () => ({ checkBotId: vi.fn() }));
 
 import { comprobadorSinProveedor, horaFirmada, type ComprobadorDeBots } from "./anti-bots";
-import { CAMPO_HOTEL, CAMPO_TIEMPO, HOTEL_EN_EL_FORMULARIO_PUBLICO } from "./formulario";
+import { VERSION_CASILLA_CONDICIONES_AUTO } from "@/lib/consentimientos/textos";
+
+import { CAMPO_ENTREGA_AUTOMATICA, CAMPO_HOTEL, CAMPO_TIEMPO, HOTEL_EN_EL_FORMULARIO_PUBLICO } from "./formulario";
 import { atenderPeticionPublica, enlaceDeLaPeticion, errorDeEnvio, MENSAJE_HOTEL_NO_VALIDO, type DependenciasDePedir } from "./pedir-publico";
 
 const SECRETO = "un-secreto-de-mas-de-24-caracteres";
@@ -42,7 +44,7 @@ function montar(
     },
   };
   const d: DependenciasDePedir = {
-    config: { secreto: SECRETO, entrenador: "borja", responsable: "Borja", contacto: CONTACTO },
+    config: { secreto: SECRETO, entrenador: "borja", responsable: "Borja", contacto: CONTACTO, entregaAutomatica: false },
     cliente,
     cabeceras: opciones.cabeceras ?? new Headers({ "x-vercel-forwarded-for": "203.0.113.7" }),
     ahoraMs: T0,
@@ -175,5 +177,27 @@ describe("«mi hotel» desde la página pública (al pedir, SOLO el punto; la b�
     await atenderPeticionPublica(m.d, formulario({ [CAMPO_HOTEL]: "37.389,-5.984" }));
     expect(pedir).not.toHaveBeenCalled();
     pedir.mockRestore();
+  });
+});
+
+describe("(52) «Generar y entregar al recibir»: la primera capa que se le enseñó", () => {
+  const conCasilla = (m: ReturnType<typeof montar>) => (m.args().p_consentimientos as Array<{ tipo: string; version: string }>).find((c) => c.tipo === "informe_carrera")!.version;
+
+  it("enseñada (campo oculto «si») y adulto: la casilla con su versión propia y el expediente que hay que avisar", async () => {
+    const m = montar(OK);
+    expect(await atenderPeticionPublica(m.d, formulario({ [CAMPO_ENTREGA_AUTOMATICA]: "si", acepta_comerciales: "no" }))).toEqual({ ir: `/preparar/mis-datos/${FICHA}?nuevo=1`, alRecibir: OK.informe_id });
+    expect(conCasilla(m)).toBe(VERSION_CASILLA_CONDICIONES_AUTO);
+  });
+
+  it("con 14-17 se apunta lo que vio, pero no se avisa a nadie (espera al entrenador)", async () => {
+    const m = montar(OK);
+    expect(await atenderPeticionPublica(m.d, formulario({ [CAMPO_ENTREGA_AUTOMATICA]: "si", tramo_edad: "14_a_17" }))).toEqual({ ir: `/preparar/mis-datos/${FICHA}?nuevo=1` });
+    expect(conCasilla(m)).toBe(VERSION_CASILLA_CONDICIONES_AUTO);
+  });
+
+  it("sin enseñarla: la casilla de siempre y nada que avisar", async () => {
+    const m = montar(OK);
+    expect(await atenderPeticionPublica(m.d, formulario({ [CAMPO_ENTREGA_AUTOMATICA]: "no" }))).toEqual({ ir: `/preparar/mis-datos/${FICHA}?nuevo=1` });
+    expect(conCasilla(m)).not.toBe(VERSION_CASILLA_CONDICIONES_AUTO);
   });
 });

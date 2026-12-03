@@ -33,7 +33,8 @@ export function PaginaDelFormulario({
 }: {
   entrada: EntradaDelCatalogo;
   productos: readonly ProductoDeNutricion[] | null;
-  config: { secreto: string; responsable: string; contacto: string };
+  /** (52) `entregaAutomatica`: su «Generar y entregar al recibir» encendido (la primera capa lo dice). */
+  config: { secreto: string; responsable: string; contacto: string; entregaAutomatica?: boolean };
   accion: (prev: EstadoDelFormularioPublico, datos: FormData) => Promise<EstadoDelFormularioPublico>;
   /**
    * «Mi hotel» (las dos acciones: «Buscar» y el mapita): la de verdad, con
@@ -69,6 +70,7 @@ export function PaginaDelFormulario({
             conCorreo={enviadorDelEntorno().real}
             hotel={hotel ? { ...hotel, referencia: desdeDondeSeMide(e) } : null}
             condicionesHref={entrenador ? `/preparar/condiciones?de=${encodeURIComponent(entrenador)}` : "/preparar/condiciones"}
+            entregaAutomatica={config.entregaAutomatica === true}
           />
         </TarjetaDeEntrada>
       </div>

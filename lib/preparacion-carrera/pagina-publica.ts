@@ -42,6 +42,11 @@ export interface ConfiguracionPublica {
 export interface FormularioDelEntrenador extends ConfiguracionPublica {
   entrenador: string;
   responsable: string;
+  /**
+   * (52) Su «Generar y entregar al recibir» está encendido: la página enseña la
+   * primera capa que dice que el plan puede llegar sin que él lo revise.
+   */
+  entregaAutomatica: boolean;
 }
 
 export const FICHA = /^[0-9a-f]{64}$/;
@@ -60,12 +65,13 @@ export function configuracionPublica(env: Record<string, string | undefined> = p
  * Una forma que no vale ni llega a preguntar. Si la llamada falla (p. ej. la
  * base aún sin la 50), `null`: falla cerrada.
  */
-export async function formularioEncendido(cliente: RpcDelFormulario, secreto: string, entrenador: string): Promise<{ nombre: string } | null> {
+export async function formularioEncendido(cliente: RpcDelFormulario, secreto: string, entrenador: string): Promise<{ nombre: string; entregaAutomatica: boolean } | null> {
   if (!FORMA_DEL_ENTRENADOR.test(entrenador)) return null;
   const { data, error } = await cliente.rpc(RPC_PREPARAR.formulario, { p_secreto: secreto, p_entrenador: entrenador });
   if (error) console.error("[preparacion.formulario]", error.code ?? "");
   const nombre = data && typeof data === "object" ? nombreLegibleDelEntrenador((data as { nombre?: unknown }).nombre as string | null) : null;
-  return nombre ? { nombre } : null;
+  // (52) Sin la 52 no viene: apagado (la primera capa de siempre).
+  return nombre ? { nombre, entregaAutomatica: (data as { entrega_automatica?: unknown }).entrega_automatica === true } : null;
 }
 
 /**
@@ -101,7 +107,7 @@ export async function exigirFormularioDelEntrenador(cliente: RpcDelFormulario, e
   const c = await exigirPaginaPublica();
   const f = await formularioEncendido(cliente, c.secreto, entrenador);
   if (!f) notFound();
-  return { ...c, entrenador, responsable: f.nombre };
+  return { ...c, entrenador, responsable: f.nombre, entregaAutomatica: f.entregaAutomatica };
 }
 
 /* ── El enlace personal ───────────────────────────────────────────────── */
@@ -128,6 +134,8 @@ export interface LoQueTenemos {
   estado: EstadoDeLaPeticion;
   /** El motivo corto del entrenador si no pudo hacerlo (D12; validado en la base). */
   rechazoMotivo: string | null;
+  /** (52) Se está generando sola («Generar y entregar al recibir»): «Estoy preparando tu plan…». */
+  preparando: boolean;
   entregadoAt: string | null;
   /** Lo que devolvió la base, tal cual (la descarga, RGPD art. 20). */
   crudo: Record<string, unknown>;
@@ -171,6 +179,7 @@ export async function verLoQueTenemos(cliente: RpcDelFormulario, secreto: string
     informe: i ? informeDeFila({ ...i, id: i.informe_id, peticion_id: p.peticion_id, fecha_carrera: p.fecha_carrera }) : null,
     estado: estadoDeLaPeticion(i),
     rechazoMotivo: i && typeof i.rechazo_motivo === "string" && i.rechazo_motivo !== "" ? i.rechazo_motivo : null,
+    preparando: i?.preparando === true,
     entregadoAt: i && typeof i.entregado_at === "string" ? i.entregado_at : null,
     crudo: r as Record<string, unknown>,
   };

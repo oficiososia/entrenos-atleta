@@ -6,7 +6,7 @@ import { startTransition, useActionState, useRef, useState, type ReactNode } fro
 import { Button } from "@/components/ui/button";
 import { casillaClassName } from "@/components/ui/casilla";
 import { etiquetaClassName, inputClassName } from "@/components/ui/input";
-import { CAMPO_TIEMPO, CAMPO_TRAMPA, respuestasDelFormulario } from "@/lib/preparacion-carrera/formulario";
+import { CAMPO_ENTREGA_AUTOMATICA, CAMPO_TIEMPO, CAMPO_TRAMPA, respuestasDelFormulario } from "@/lib/preparacion-carrera/formulario";
 import type { PuntoDeReferencia } from "@/lib/preparacion-carrera/hotel/candidatos";
 import type { CandidatosDelHotel } from "@/lib/preparacion-carrera/hotel/geocodificar";
 import type { PlanoParaPintar } from "@/lib/preparacion-carrera/mapa/plano";
@@ -91,6 +91,7 @@ export function FormularioPublico({
   conCorreo,
   hotel = null,
   condicionesHref = "/preparar/condiciones",
+  entregaAutomatica = false,
 }: {
   accion: (prev: EstadoDelFormularioPublico, datos: FormData) => Promise<EstadoDelFormularioPublico>;
   clave: string;
@@ -114,6 +115,12 @@ export function FormularioPublico({
   hotel?: { buscar: (f: FormData) => Promise<CandidatosDelHotel>; planos: () => Promise<PlanoParaPintar[]>; referencia: PuntoDeReferencia | null } | null;
   /** Las condiciones con la dirección del entrenador (`?de=`), para que nombren a ESTE entrenador. */
   condicionesHref?: string;
+  /**
+   * (52) Su «Generar y entregar al recibir» está encendido: la primera capa dice
+   * que el plan puede llegar SIN que él lo revise, y el campo oculto lo apunta
+   * para que la casilla se guarde con la versión de esa primera capa.
+   */
+  entregaAutomatica?: boolean;
 }) {
   const [estado, enviar, enviando] = useActionState(accion, null);
   const [edad, setEdad] = useState<Edad | null>(null);
@@ -152,6 +159,7 @@ export function FormularioPublico({
       }}
     >
       <input type="hidden" name="clave" value={clave} />
+      <input type="hidden" name={CAMPO_ENTREGA_AUTOMATICA} value={entregaAutomatica ? "si" : "no"} />
       <input type="hidden" name={CAMPO_TIEMPO} value={abiertoEn} />
       {/* El campo trampa: invisible para personas y fuera del tabulador; un bot lo rellena. */}
       <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
@@ -264,7 +272,14 @@ export function FormularioPublico({
                 </dd>
                 <dt>Para qué</dt>
                 <dd>
-                  Preparar tu plan para la carrera que eliges; tu entrenador lo revisa antes de dártelo y lo ves en tu enlace personal. Si dejas marcada la casilla, lo actualizamos 7 días antes con la previsión del tiempo.
+                  {entregaAutomatica ? (
+                    <>
+                      Preparar tu plan para la carrera que eliges y dártelo en tu enlace personal. <strong>Ahora mismo {responsable} tiene activada la entrega automática</strong>: si tienes 18 años o más, el plan se prepara solo (las cifras con reglas y parte del texto con inteligencia artificial, con las comprobaciones de siempre) y te llega en unos minutos <strong>sin que él lo haya revisado</strong>; puede revisarlo después y mandarte otra versión. Con menos de 18, lo revisa antes de dártelo.
+                    </>
+                  ) : (
+                    "Preparar tu plan para la carrera que eliges; tu entrenador lo revisa antes de dártelo y lo ves en tu enlace personal."
+                  )}{" "}
+                  Si dejas marcada la casilla, lo actualizamos 7 días antes con la previsión del tiempo.
                   {conHotel ? " Si nos dices dónde duermes la noche antes, guardamos solo un punto aproximado (unos 100 m), nunca la dirección, para medir los trayectos a pie y ver qué tiendas tienes cerca." : ""}
                   {conCorreo ? " Tu correo, solo si pides que te avisemos cuando esté listo." : ""} «Avisos de Nexo», solo si marcas su casilla.
                 </dd>
@@ -278,7 +293,10 @@ export function FormularioPublico({
                   Los tratan por encargo del entrenador quienes mantienen la plataforma y sus proveedores (alojamiento, base de datos y la inteligencia artificial de Anthropic), algunos en EE. UU. con las garantías del RGPD (cláusulas contractuales tipo). <strong>{conHotel ? "La IA nunca recibe tu nombre, tu correo ni dónde te alojas." : "La IA nunca recibe tu nombre ni tu correo."}</strong> {ENLACES_A_GOOGLE_MAPS}
                 </dd>
                 <dt>Perfil</dt>
-                <dd>Las cifras se adaptan a tu objetivo y a tu nivel. No se toma ninguna decisión automática que te afecte.</dd>
+                <dd>
+                  Las cifras se adaptan a tu objetivo y a tu nivel. No se toma ninguna decisión automática que te afecte
+                  {entregaAutomatica ? ": que el plan llegue sin revisar no cambia eso, es una pauta que sigues o no." : "."}
+                </dd>
                 <dt>Cuánto tiempo</dt>
                 <dd>Hasta 30 días después de tu carrera, y nunca más de 12 meses. Avisos de Nexo: 12 meses o hasta que lo retires.</dd>
                 <dt>Tus derechos</dt>

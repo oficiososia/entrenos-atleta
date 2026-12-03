@@ -59,6 +59,9 @@ export const HOTEL_EN_EL_FORMULARIO_PUBLICO = true;
 /** El campo OCULTO de «mi hotel»: el punto ya redondeado, «lat,lon». Nunca un texto. */
 export const CAMPO_HOTEL = "hotel_punto";
 
+/** (52) El campo oculto con la primera capa que se le enseñó: «si» = la de «Generar y entregar al recibir» (TEXTOS §1.1). */
+export const CAMPO_ENTREGA_AUTOMATICA = "entrega_automatica";
+
 /**
  * El error de «Buscar» mi hotel en la página pública (la barrera, sin IP, el proveedor
  * o un fallo de la llamada): habla de BUSCAR, no de enviar la petición (el de enviar,

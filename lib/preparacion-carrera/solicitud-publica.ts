@@ -30,6 +30,7 @@ import { isIP } from "node:net";
 
 import {
   textoDeCasillaPublica,
+  VERSION_CASILLA_CONDICIONES_AUTO,
   VERSIONES_CASILLA_PUBLICA,
   type TipoDeCasillaPublica,
 } from "@/lib/consentimientos/textos";
@@ -112,6 +113,13 @@ export interface DatosDelFormulario {
    * mientras no haya proveedor de correo (VALIDACION-DATOS.md §12.2).
    */
   avisoPorCorreo: boolean;
+  /**
+   * (52) La página se le enseñó con «Generar y entregar al recibir» encendido
+   * (la primera capa que dice que puede llegar sin revisar): su casilla de las
+   * condiciones va con `VERSION_CASILLA_CONDICIONES_AUTO`. Solo con esa la base
+   * lo entrega sin revisar.
+   */
+  entregaAutomatica?: boolean;
 }
 
 export type ResultadoDeLaSolicitud =
@@ -130,10 +138,10 @@ export type ResultadoDeLaSolicitud =
     };
 
 /** Las casillas tal y como se guardan (tipo, versión, sí/no, texto literal). */
-export function casillasDelFormulario(d: Pick<DatosDelFormulario, "responsable" | "aceptaCondiciones" | "aceptaComerciales" | "tramoEdad">) {
+export function casillasDelFormulario(d: Pick<DatosDelFormulario, "responsable" | "aceptaCondiciones" | "aceptaComerciales" | "tramoEdad" | "entregaAutomatica">) {
   const casilla = (tipo: TipoDeCasillaPublica, otorgado: boolean) => ({
     tipo,
-    version: VERSIONES_CASILLA_PUBLICA[tipo],
+    version: tipo === "informe_carrera" && d.entregaAutomatica === true ? VERSION_CASILLA_CONDICIONES_AUTO : VERSIONES_CASILLA_PUBLICA[tipo],
     otorgado,
     texto: textoDeCasillaPublica(tipo, d.responsable),
   });

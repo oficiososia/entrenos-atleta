@@ -15,7 +15,7 @@ import { createClient } from "@/lib/supabase/server";
 import { urlDeLaRutaDelAtleta } from "@/lib/intervals-icu/reloj-del-atleta";
 
 /** La app del entrenador; en producción la de siempre si no se configura otra. */
-function baseDelEntrenador(): string {
+export function baseDelEntrenador(): string {
   return process.env.ENTRENADOR_APP_URL?.trim() || "https://entrenos-online.vercel.app";
 }
 

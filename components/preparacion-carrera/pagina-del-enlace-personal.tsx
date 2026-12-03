@@ -7,6 +7,7 @@ import { NOMBRE_CASILLA_PUBLICA, TEXTO_BAJA_COMERCIAL, type TipoDeCasillaPublica
 import { datosClaveDelInforme } from "@/lib/preparacion-carrera/datos-clave-del-informe";
 import { ETIQUETAS } from "@/lib/preparacion-carrera/formulario";
 import { bandasDeLaCalculadora, constaQueEsAdulto, fmtFecha } from "@/lib/preparacion-carrera/informe";
+import { TEXTO_SIN_REVISAR } from "@/lib/preparacion-carrera/modelo";
 import type { PlanoParaPintar } from "@/lib/preparacion-carrera/mapa/plano";
 import type { LoQueTenemos } from "@/lib/preparacion-carrera/pagina-publica";
 import type { PlanDelInforme } from "@/lib/preparacion-carrera/plan";
@@ -18,6 +19,7 @@ import { CopiarEnlace } from "./copiar-enlace";
 import e from "./enlace-personal.module.css";
 import { InformeImpreso } from "./informe-impreso";
 import { InformeWeb } from "./informe-web";
+import { RecargarMientrasSePrepara } from "./recargar-mientras-se-prepara";
 import s from "./preparar-carrera.module.css";
 
 /**
@@ -32,6 +34,10 @@ import s from "./preparar-carrera.module.css";
  *   · Lista (el entrenador la entregó «en su enlace»): EL PLAN con el mismo
  *     pintor que Nexo (`informe-impreso`), la calculadora con su peso si es
  *     adulto (el peso no sale del navegador, VALIDACION-PESO) y «Guardar en PDF».
+ *   · (52) Con «Generar y entregar al recibir»: mientras se genera solo,
+ *     «Estoy preparando tu plan…» (y se vuelve a pedir sola cada poco); ya
+ *     lista y entregada por el sistema, en vez de «lo ha revisado», la línea
+ *     `TEXTO_SIN_REVISAR` (y el pintor la pone en lugar de su firma).
  *   · Siempre, «Tus datos»: lo que tenemos, descargarlo (JSON), quitar la D-7,
  *     darse de baja de «Avisos de Nexo» y borrarlo todo (con confirmación).
  */
@@ -99,9 +105,15 @@ export function PaginaDelEnlacePersonal({
               <div className={e.bandaTarjeta}>
                 <div className={e.bandaCabeza}>
                   <span className={e.listoSello}>Listo</span>
-                  <p className="m-0 text-[length:var(--fs-4-5)] font-bold">
-                    {entrenador ?? "Tu entrenador"} lo ha revisado{t.entregadoAt ? ` el ${fecha(t.entregadoAt)}` : ""}.
-                  </p>
+                  {t.informe.sin_revisar ? (
+                    <p className="m-0 text-[length:var(--fs-4-5)] font-bold" data-sin-revisar>
+                      {TEXTO_SIN_REVISAR}
+                    </p>
+                  ) : (
+                    <p className="m-0 text-[length:var(--fs-4-5)] font-bold">
+                      {entrenador ?? "Tu entrenador"} lo ha revisado{t.entregadoAt ? ` el ${fecha(t.entregadoAt)}` : ""}.
+                    </p>
+                  )}
                 </div>
                 {aviso}
               </div>
@@ -130,12 +142,18 @@ export function PaginaDelEnlacePersonal({
     );
   }
 
-  // PENDIENTE (o rechazada): el enlace, el estado y «Tus datos».
+  // PENDIENTE (o rechazada): el enlace, el estado y «Tus datos». (52) Si se está generando solo, «Estoy preparando tu plan…».
+  const preparando = t.preparando && t.estado === "pendiente";
+  const titulo = preparando ? (nuevo ? "Pedido. Estoy preparando tu plan…" : "Estoy preparando tu plan…") : nuevo ? "Pedido. Tu entrenador lo revisa." : `Tu plan para ${carrera}`;
+  const entradilla = preparando
+    ? `Aparecerá aquí en unos minutos, sin que ${entrenador ?? "tu entrenador"} lo haya revisado todavía.`
+    : nuevo
+      ? `${entrenador ?? "Tu entrenador"} prepara tu plan para ${carrera} y lo revisa antes de dártelo. Aparecerá aquí, en tu enlace.`
+      : null;
   return (
     <MarcoDeEntrada ancho="doble">
-      <TituloDeEntrada titulo={nuevo ? "Pedido. Tu entrenador lo revisa." : `Tu plan para ${carrera}`}>
-        {nuevo ? `${entrenador ?? "Tu entrenador"} prepara tu plan para ${carrera} y lo revisa antes de dártelo. Aparecerá aquí, en tu enlace.` : null}
-      </TituloDeEntrada>
+      {preparando ? <RecargarMientrasSePrepara /> : null}
+      <TituloDeEntrada titulo={titulo}>{entradilla}</TituloDeEntrada>
       {aviso}
       <div className={e.rejilla}>
         <div className={e.principal}>
@@ -185,9 +203,13 @@ function EstadoDeLaPeticion({ t, entrenador }: { t: LoQueTenemos; entrenador: st
             {rechazado ? "!" : "2"}
           </span>
           <div>
-            <p className={e.pasoTitulo}>{rechazado ? "No ha podido prepararlo" : `${entrenador} lo revisa`}</p>
+            <p className={e.pasoTitulo}>{rechazado ? "No ha podido prepararlo" : t.preparando ? "Estoy preparando tu plan…" : `${entrenador} lo revisa`}</p>
             <p className={e.pasoDetalle}>
-              {rechazado ? (t.rechazoMotivo ?? "Tu entrenador no ha podido preparar este plan.") : "Prepara tu plan con tus respuestas y lo revisa antes de dártelo. Vuelve a este enlace en unos días."}
+              {rechazado
+                ? (t.rechazoMotivo ?? "Tu entrenador no ha podido preparar este plan.")
+                : t.preparando
+                  ? `Se prepara con tus respuestas y llega aquí en unos minutos, sin revisar. ${entrenador} puede revisarlo después y mandarte otra versión a este enlace.`
+                  : "Prepara tu plan con tus respuestas y lo revisa antes de dártelo. Vuelve a este enlace en unos días."}
             </p>
           </div>
         </li>

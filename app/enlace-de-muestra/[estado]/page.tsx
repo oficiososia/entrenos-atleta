@@ -12,7 +12,7 @@ import type { LoQueTenemos } from "@/lib/preparacion-carrera/pagina-publica";
 export const instant = false;
 
 /**
- * `/enlace-de-muestra/<pendiente|nuevo|rechazado|listo>` — EL ENLACE PERSONAL DE
+ * `/enlace-de-muestra/<pendiente|nuevo|rechazado|listo|preparando|nuevo-preparando|sin-revisar>` — EL ENLACE PERSONAL DE
  * MUESTRA, para mirarlo en local sin la base ni una ficha de verdad: la misma
  * página que `/preparar/mis-datos/<ficha>` (`PaginaDelEnlacePersonal`) con una
  * petición inventada; «listo» pinta la fila de las pruebas del informe
@@ -23,7 +23,8 @@ export const instant = false;
 
 export const metadata: Metadata = { title: "Tu plan de carrera (muestra)", robots: { index: false, follow: false } };
 
-const ESTADOS = ["pendiente", "nuevo", "rechazado", "listo"] as const;
+/** (52) «preparando» y «nuevo-preparando»: se genera solo; «sin-revisar»: entregado por el sistema, sin revisar. */
+const ESTADOS = ["pendiente", "nuevo", "rechazado", "listo", "preparando", "nuevo-preparando", "sin-revisar"] as const;
 
 /** Las acciones de «Tus datos» de la muestra: no hacen nada (sin parámetros; `bind` les pasa la ficha y la ignoran). */
 async function nada(): Promise<void> {
@@ -32,7 +33,8 @@ async function nada(): Promise<void> {
 
 function peticionDeMuestra(estado: (typeof ESTADOS)[number]): LoQueTenemos {
   const fila = FILA as unknown as InformeDeCarrera;
-  const informe = { ...fila, secciones: (fila.secciones as SeccionDelInforme[]).map((s) => ({ ...s, visible: true })) };
+  const listo = estado === "listo" || estado === "sin-revisar";
+  const informe = { ...fila, secciones: (fila.secciones as SeccionDelInforme[]).map((s) => ({ ...s, visible: true })), ...(estado === "sin-revisar" ? { sin_revisar: true } : {}) };
   return {
     peticionId: "muestra",
     email: null,
@@ -49,10 +51,11 @@ function peticionDeMuestra(estado: (typeof ESTADOS)[number]): LoQueTenemos {
       { tipo: "comunicaciones_entrenador", version: "muestra", otorgado: false, texto: "", marcada_at: "2026-11-30T18:12:00Z", confirmada_at: null },
     ],
     listaComercial: false,
-    informe: estado === "listo" ? informe : null,
-    estado: estado === "listo" ? "listo" : estado === "rechazado" ? "rechazado" : "pendiente",
+    informe: listo ? informe : null,
+    estado: listo ? "listo" : estado === "rechazado" ? "rechazado" : "pendiente",
     rechazoMotivo: estado === "rechazado" ? "Esa semana no llego a revisarlo a tiempo." : null,
-    entregadoAt: estado === "listo" ? "2026-12-01T19:52:00Z" : null,
+    preparando: estado === "preparando" || estado === "nuevo-preparando",
+    entregadoAt: listo ? "2026-12-01T19:52:00Z" : null,
     crudo: {},
   };
 }
@@ -72,7 +75,7 @@ export default async function EnlaceDeMuestraPage({ params }: { params: Promise<
       entrenador={config.responsable}
       contacto={config.contacto}
       borrar={false}
-      nuevo={e === "nuevo"}
+      nuevo={e === "nuevo" || e === "nuevo-preparando"}
       mapas={null}
       acciones={{ quitarD7: nada, bajaComercial: nada, borrarTodo: nada }}
     />

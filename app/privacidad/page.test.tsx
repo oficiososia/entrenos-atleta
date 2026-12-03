@@ -26,8 +26,10 @@ const marcado = renderToStaticMarkup(<PrivacidadPage />);
 
 describe("la política: Preparar la carrera", () => {
   it("versión nueva y el apartado con su ancla, antes de «Cambios en esta política»", () => {
-    expect(html).toContain("privacidad-2026-12-01.1");
-    expect(html).toContain("1 de diciembre de 2026");
+    // 2-dic (migración 52): la entrega automática del formulario público sube la versión del texto.
+    expect(html).toContain("privacidad-2026-12-02.1");
+    expect(html).toContain("2 de diciembre de 2026");
+    expect(html).toContain("sin que él lo haya revisado");
     // VALIDACION-PESO §6: el peso no se recibe; la calculadora cuenta en su dispositivo.
     expect(html).toContain("No recibimos tu peso. Si lo escribes en la calculadora del informe, la cuenta se hace en tu dispositivo y no se envía ni se guarda.");
     expect(marcado).toContain('id="preparar-carrera"');
@@ -76,9 +78,9 @@ describe("la política: Preparar la carrera", () => {
   it("los enlaces a Google Maps (2-dic): la línea de transparencia, junto a «Dónde te alojas»; sin subir la versión", () => {
     expect(html).toContain(ENLACES_A_GOOGLE_MAPS);
     expect(html.indexOf("Los enlaces a Google Maps.")).toBeGreaterThan(html.indexOf("Dónde te alojas (opcional)."));
-    // Informativo, sin destinatario nuevo de nuestros datos: la versión sigue siendo la del 1-dic.
+    // Informativo, sin destinatario nuevo de nuestros datos: no subió la versión (la del 2-dic es por la entrega automática, migración 52).
     expect(VERSIONES.terminos).toBe("terminos-2026-12-01.1");
-    expect(html).toContain("privacidad-2026-12-01.1");
+    expect(html).toContain("privacidad-2026-12-02.1");
   });
 
   it("la versión de términos (la que se pide al entrar) es de la misma fecha o posterior", () => {
