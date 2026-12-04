@@ -453,9 +453,9 @@ export function cifraDelInforme(d: DatosDelChat, clave: ClaveDeCifra): Resultado
       return con(
         {
           ritmo: m.ritmo,
+          // La meta como RANGO, que ya lleva el margen del plan (R7.banda_objetivo_s): la única forma de decirlo, sin un
+          // «±» aparte (QA 4-dic). La incertidumbre es lo que falla CUALQUIER predicción de maratón, no un margen (QA 2-dic).
           tiempo_previsto: m.tiempo_previsto,
-          // El margen del plan (la meta ± R7.banda_objetivo_s); la incertidumbre es lo que falla CUALQUIER predicción de maratón, no un margen (QA 2-dic).
-          margen: m.margen,
           error_de_cualquier_prediccion: m.incertidumbre,
           // El plan de ritmo (pc-reglas-1.3: desnivel y viento a su paso), el mismo de su informe; antes, las dos mitades.
           por_tramos: plan.ritmo_por_tramos?.aplica

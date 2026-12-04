@@ -17,6 +17,10 @@
  *     páginas (una ficha que no son 64 hex, una carrera con «.png», `/preparar`
  *     a secas, tramos de más): 404 sin preguntar a nadie. Antes pasaba y la
  *     página daba un 404 blando con 200.
+ *   · (56) La guía pública, `/preparar/guia/<entrenador>/<carrera>`: solo el
+ *     secreto y la FORMA (sin preguntar a la base: es un documento publicado en
+ *     Storage; si no está, la ruta da su 404 de verdad, `guia-publica.ts`).
+ *     Cualquier otra cosa bajo `/preparar/guia`, 404.
  *   · (NX-02) Las rutas de muestra (`/formulario-de-muestra`,
  *     `/enlace-de-muestra`): 404 salvo con la muestra encendida
  *     (`muestraEncendida`, el mismo criterio que `formularioDeMuestra`).
@@ -39,15 +43,21 @@ export function esRutaDeLaPaginaPublica(ruta: string): boolean {
   return /^\/(api\/)?preparar(\/|$)/.test(ruta);
 }
 
-/** Las rutas de dos tramos que NO son de un entrenador (la ficha). */
-const RUTAS_DE_LA_FICHA = new Set(["mis-datos", "informe", "baja"]);
+/** Las rutas de dos tramos que NO son de un entrenador (la ficha; y `guia`, la guía pública de la 56, reservada en la base). */
+const RUTAS_DE_LA_FICHA = new Set(["mis-datos", "informe", "baja", "guia"]);
+
+/** `/preparar/<entrenador>/<carrera>` y sus dos imágenes para compartir (`opengraph-image`, `historia.png`): la misma puerta. */
+const RUTA_DEL_FORMULARIO = /^\/preparar\/([^/]+)\/([^/]+)(?:\/(?:opengraph-image|historia\.png))?\/?$/;
 
 /** El entrenador de `/preparar/<entrenador>/<carrera>` (tal cual viene), o null si la ruta no es la del formulario. */
 export function entrenadorDeLaRuta(ruta: string): string | null {
-  const m = /^\/preparar\/([^/]+)\/[^/]+\/?$/.exec(ruta);
+  const m = RUTA_DEL_FORMULARIO.exec(ruta);
   if (!m || RUTAS_DE_LA_FICHA.has(m[1]!)) return null;
   return m[1]!;
 }
+
+/** (56) La guía pública: `/preparar/guia/<entrenador>/<carrera>` (`guia-publica.ts`). */
+const RUTA_DE_LA_GUIA = /^\/preparar\/guia\/([^/]+)\/([^/]+)\/?$/;
 
 /**
  * ¿Pasa? `preguntar` contesta si la dirección está encendida (en el proxy,
@@ -56,9 +66,13 @@ export function entrenadorDeLaRuta(ruta: string): string | null {
 export async function puertaAbierta(ruta: string, secreto: string | null, preguntar: (entrenador: string, secreto: string) => Promise<boolean>): Promise<boolean> {
   if (!esRutaDeLaPaginaPublica(ruta)) return true;
   if (!secreto) return false;
+  if (/^\/preparar\/guia(\/|$)/.test(ruta)) {
+    const g = RUTA_DE_LA_GUIA.exec(ruta);
+    return g !== null && FORMA_DEL_ENTRENADOR.test(g[1]!) && FORMA_DE_LA_CLAVE.test(g[2]!);
+  }
   const entrenador = entrenadorDeLaRuta(ruta);
   if (entrenador === null) return conFormaDePagina(ruta);
-  const carrera = /^\/preparar\/[^/]+\/([^/]+)\/?$/.exec(ruta)![1]!;
+  const carrera = RUTA_DEL_FORMULARIO.exec(ruta)![2]!;
   return FORMA_DEL_ENTRENADOR.test(entrenador) && FORMA_DE_LA_CLAVE.test(carrera) && (await preguntar(entrenador, secreto));
 }
 

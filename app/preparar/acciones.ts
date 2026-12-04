@@ -14,7 +14,7 @@ import { atenderBusquedaDelHotel, atenderPlanosDelHotel } from "@/lib/preparacio
 import type { CandidatosDelHotel } from "@/lib/preparacion-carrera/hotel/geocodificar";
 import { buscarCandidatosDelFormulario, limiteDeBusquedasPorIp, planosDelHotelDeLaCarrera } from "@/lib/preparacion-carrera/hotel-del-formulario";
 import type { PlanoParaPintar } from "@/lib/preparacion-carrera/mapa/plano";
-import { bajaComercialDesdeElEnlace, borrarTodo, exigirFormularioDelEntrenador, exigirPaginaPublica, quitarAvisoListo, quitarLaD7 } from "@/lib/preparacion-carrera/pagina-publica";
+import { bajaComercialDesdeElEnlace, borrarTodo, exigirFicha, exigirFormularioDelEntrenador, exigirPaginaPublica, quitarAvisoListo, quitarLaD7 } from "@/lib/preparacion-carrera/pagina-publica";
 import { avisarAlEntrenadorAlRecibir } from "@/lib/preparacion-carrera/entrega-automatica";
 import { atenderPeticionPublica } from "@/lib/preparacion-carrera/pedir-publico";
 import { createClient } from "@/lib/supabase/server";
@@ -128,29 +128,34 @@ export async function planosDelHotelPublico(entrenador: string, f: FormData): Pr
 }
 
 /* ── El enlace personal ───────────────────────────────────────────────── */
+/* La ficha la manda el cliente: `exigirFicha` (su forma o 404) antes de la RPC y de la redirección (NX-08). */
 
-export async function quitarD7Accion(ficha: string): Promise<void> {
+export async function quitarD7Accion(entrada: string): Promise<void> {
   const c = await exigirPaginaPublica();
+  const ficha = exigirFicha(entrada);
   await quitarLaD7(await createClient(), c.secreto, ficha);
   redirect(`/preparar/mis-datos/${ficha}?hecho=sin_d7#tus-datos`);
 }
 
 /** (55) «Quitar» el aviso por correo: se borra ya (la base). */
-export async function quitarAvisoListoAccion(ficha: string): Promise<void> {
+export async function quitarAvisoListoAccion(entrada: string): Promise<void> {
   const c = await exigirPaginaPublica();
+  const ficha = exigirFicha(entrada);
   await quitarAvisoListo(await createClient(), c.secreto, ficha);
   redirect(`/preparar/mis-datos/${ficha}?hecho=sin_aviso`);
 }
 
-export async function bajaComercialAccion(ficha: string): Promise<void> {
+export async function bajaComercialAccion(entrada: string): Promise<void> {
   const c = await exigirPaginaPublica();
+  const ficha = exigirFicha(entrada);
   await bajaComercialDesdeElEnlace(await createClient(), c.secreto, ficha);
   redirect(`/preparar/mis-datos/${ficha}?hecho=baja#tus-datos`);
 }
 
 /** «Borrar todo»: la petición, el plan y su alta SIN VERIFICAR en «Avisos de Nexo» (la base, migración 41). */
-export async function borrarTodoAccion(ficha: string): Promise<void> {
+export async function borrarTodoAccion(entrada: string): Promise<void> {
   const c = await exigirPaginaPublica();
+  const ficha = exigirFicha(entrada);
   const ok = await borrarTodo(await createClient(), c.secreto, ficha);
   redirect(ok ? "/preparar/borrado" : `/preparar/mis-datos/${ficha}?hecho=error#tus-datos`);
 }

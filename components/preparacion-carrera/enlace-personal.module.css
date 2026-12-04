@@ -111,12 +111,10 @@
   border-top: 1px solid var(--color-border-subtle);
 }
 
+/* La etiqueta, en letra normal y gris (no en mayúsculas pequeñas): se lee como la ficha del plan. */
 .tenemos dt {
-  padding-top: 9px;
-  font-size: 0.6875rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  font-size: var(--fs-4);
+  font-weight: 600;
   color: var(--color-fg-muted);
 }
 
@@ -169,31 +167,17 @@
   color: var(--color-fg-muted);
 }
 
-/* ── Listo: la banda de arriba y «Tus datos» sobre el papel del informe ── */
+/* ── Listo: la tira bajo la portada y «Tus datos» después del plan ─────── */
 
-/* En el móvil, una línea de estado sobre el papel, sin tarjeta: «LISTO · Lucía lo ha revisado…». */
-.banda {
-  max-width: 820px;
-  margin: 0 auto;
-  padding: 14px 16px 12px;
-}
-
-.bandaTarjeta {
+/* Bajo la portada (`portada-del-plan.tsx`): «Guarda esta página · Copiar» y, dentro de Instagram & cía.,
+ * «Ábrelo en Safari». Una tira fina sobre el papel crema, sin tarjeta. */
+.tira {
   display: grid;
   gap: 10px;
+  padding: 12px 16px;
   color: #121a26;
   color-scheme: light;
-}
-
-.bandaCabeza {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.bandaCabeza > p {
-  font-size: 0.875rem;
-  line-height: 1.35;
+  border-bottom: 1px solid #e2ded5;
 }
 
 .listoSello {
@@ -203,39 +187,25 @@
   font-weight: 900;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--oro-tx);
-  background: var(--oro);
+  color: #121a26;
+  background: linear-gradient(100deg, #b08a4a, #d9ad66);
 }
 
 .datosSobrePapel {
   max-width: 820px;
   margin: 0 auto;
-  padding: 0 16px 48px;
+  padding: 8px 16px 56px;
   color-scheme: light;
 }
 
 .datosSobrePapel > div {
   display: grid;
   gap: 16px;
-  padding: 20px 16px;
-  border-radius: 6px;
+  padding: 22px 18px;
+  border-radius: 18px;
   color: #121a26;
   background: #fff;
-}
-
-/* En el móvil el papel va a sangre: «Tus datos» lo sigue sin hueco, separado por su regla gruesa, como una sección más. */
-@media (max-width: 767px) {
-  .datosSobrePapel {
-    padding: 0 0 40px;
-    background: #fff;
-  }
-
-  .datosSobrePapel > div {
-    margin-inline: 16px;
-    padding: 20px 0 0;
-    border-top: 2px solid #121a26;
-    border-radius: 0;
-  }
+  box-shadow: 0 1px 2px rgb(18 26 38 / 0.05), 0 10px 30px -18px rgb(18 26 38 / 0.4);
 }
 
 /* «Borrar todo», el primer paso: con borde y letra rojos, sin relleno (el
@@ -247,9 +217,8 @@
 
 /* ── Escritorio y el iPad (desde 1024 px) ─────────────────────────────────
  * Pendiente: el título a todo el ancho; debajo, cómo va (con «Guarda esta
- * página») a la izquierda y «Tus datos» a la derecha, alineadas arriba. Listo: la banda va
- * en la columna de la vista web del informe (`informe-web.tsx`) y «Tus
- * datos», bajo el papel, a su ancho. */
+ * página») a la izquierda y «Tus datos» a la derecha, alineadas arriba. Listo: la tira va
+ * bajo la portada (`informe-web.tsx`) y «Tus datos», bajo el papel, a su ancho. */
 .rejilla {
   display: grid;
   gap: 20px;
@@ -262,41 +231,22 @@
     gap: 28px;
   }
 
-  .banda {
-    padding: 0;
-  }
-
-  .bandaTarjeta {
-    padding: 14px;
-    border-radius: 6px;
-    border: 1px solid #e2ded5;
-    background: #fff;
-  }
-
-  /* En la columna estrecha: el sello encima y la frase debajo, en la letra de la columna. */
-  .bandaCabeza {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 8px;
-  }
-
-  .bandaCabeza > p {
-    font-size: 13px;
+  .tira {
+    padding: 14px 0;
   }
 
   .datosSobrePapel {
     max-width: none;
-    padding: 20px 0 0;
+    padding: 24px 0 0;
   }
 
   .datosSobrePapel > div {
-    padding: 28px 36px;
-    border-radius: 6px;
+    padding: 30px 36px;
   }
 }
 
 @media print {
-  .banda,
+  .tira,
   .datosSobrePapel {
     display: none;
   }

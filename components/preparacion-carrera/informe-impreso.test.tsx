@@ -1,7 +1,8 @@
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-import { renderToStaticMarkup } from "react-dom/server";
+import type { ReactElement } from "react";
+import { renderToStaticMarkup as pintarConEspaciosDuros } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { datosDeMuestra } from "@/lib/preparacion-carrera/chat-de-muestra";
@@ -26,6 +27,12 @@ import { InformeImpreso } from "./informe-impreso";
  * nota. El pintor de Nexo no enseña lo oculto y enseña la nota, arriba.
  */
 
+/**
+ * El pintor pega cada cifra a su unidad con un espacio duro (`unidadesPegadas`, QA 4-dic): aquí se
+ * compara con los textos de siempre, con el espacio normal. Lo pegado lo mira su propio caso, abajo.
+ */
+const renderToStaticMarkup = (n: ReactElement) => pintarConEspaciosDuros(n).replace(/\u00a0/g, " ");
+
 const NOTA = "Sal tranquilo y disfruta: nos vemos en meta.";
 const informe = FILA as unknown as InformeDeCarrera;
 const secciones = informe.secciones as SeccionDelInforme[];
@@ -37,7 +44,7 @@ const LO_OCULTO = [
   TEXTO_DEL_DIA_D.despertador,
   tituloDe("gestion", "personal"),
   texto("gestion"),
-  "3:38:55", // el tiempo final (solo en «Ritmo y estrategia»)
+  "3:39–3:49", // el tiempo final (solo en «Ritmo y estrategia»; sin «:00» desde el QA 4-dic)
   'data-k="Ritmo"', // la cifra del resumen
 ];
 
@@ -219,26 +226,36 @@ describe("InformeImpreso · juicio de calidad 29-nov", () => {
     expect(html.indexOf('data-bloque="antes-de-usar"')).toBeLessThan(html.indexOf("data-k="));
   });
 
-  it("sin abrir la tira, siempre a la vista: «no es consejo médico» y el aviso de la IA (AI Act art. 50); con reglas, que sale de reglas", () => {
+  it("sin abrir la tira, siempre a la vista: «no es consejo médico»; la IA y lo automático NO van arriba, sino en UNA línea del cierre (4-dic, VALIDACION-DATOS §14)", () => {
     const resumen = (h: string) => h.slice(h.indexOf("<summary"), h.indexOf("</summary>"));
-    const conIa = renderToStaticMarkup(<InformeImpreso informe={{ ...informe, secciones: secciones.map((x) => (x.clave === "resumen" ? { ...x, origen: "ia" as const } : x)) }} />);
+    const conIa = renderToStaticMarkup(<InformeImpreso informe={{ ...informe, secciones: secciones.map((x) => (x.clave === "resumen" ? { ...x, origen: "ia" as const } : x)) }} entrenador="Borja" />);
     expect(resumen(conIa)).toContain("Antes de usar este informe");
     expect(resumen(conIa)).toContain("Pauta orientativa: no es consejo médico.");
-    expect(resumen(conIa)).toContain("Parte del texto lo ha redactado una IA: puede contener errores.");
-    // Y dentro, entero y palabra por palabra.
-    expect(conIa).toContain("Parte del texto lo ha redactado una inteligencia artificial a partir de cifras calculadas con reglas. Puede contener errores: si algo no te cuadra, no lo sigas y pregunta.");
-    expect(resumen(html)).toContain("Pauta orientativa: no es consejo médico.");
-    expect(resumen(html)).toContain("El texto sale de reglas fijas: puede contener errores.");
-    expect(resumen(html)).not.toContain("inteligencia artificial");
+    expect(resumen(conIa)).not.toContain("IA");
+    expect(conIa).toContain("Puede contener errores: si algo no te cuadra, no lo sigas y pregunta.");
+    // La IA, al final (RIA 50.1), junto a su firma; nunca antes de las cifras.
+    const linea = "Parte del texto lo redacta una IA sobre cifras calculadas con reglas.";
+    expect(conIa).toContain(linea);
+    expect(conIa.indexOf(linea)).toBeGreaterThan(conIa.indexOf("data-firma"));
+    expect(conIa.slice(0, conIa.indexOf("data-k="))).not.toMatch(/inteligencia artificial|una IA/);
+    // Sin IA y revisado: nada que decir.
+    expect(html).not.toContain("data-autoria");
+    // Sin revisar: sin su firma; la línea dice lo automático y la IA, y que puede mandar otra versión.
+    const sinRevisar = renderToStaticMarkup(<InformeImpreso informe={{ ...informe, sin_revisar: true, secciones: secciones.map((x) => (x.clave === "resumen" ? { ...x, origen: "ia" as const } : x)) }} entrenador="Borja" />);
+    expect(sinRevisar).not.toContain("data-firma");
+    expect(sinRevisar).toContain('data-autoria="sin-revisar"');
+    expect(sinRevisar).toContain("Plan generado automáticamente a partir de tus respuestas; parte del texto lo redacta una IA sobre cifras calculadas con reglas. Borja puede revisarlo y mandarte una versión nueva a esta misma página.");
+    expect(sinRevisar).not.toContain("no lo ha revisado");
   });
 
-  it("el resumen arranca con tres cifras grandes (tiempo final con su ±, ritmo, hidratos) y la bebida y el sodio en pequeño", () => {
+  it("el resumen arranca con tres cifras grandes (tiempo final, ritmo, hidratos) y la bebida y el sodio en pequeño", () => {
     const todo = renderToStaticMarkup(<InformeImpreso informe={{ ...informe, secciones: secciones.map((x) => ({ ...x, visible: true })) }} />);
     const r = todo.slice(todo.indexOf('data-bloque="resumen"'), todo.indexOf("</section>", todo.indexOf('data-bloque="resumen"')));
     const grandes = [...r.matchAll(/<dd data-k="([^"]+)"><span class="[^"]*grandeValor/g)].map((m) => m[1]);
     expect(grandes).toEqual(["Tiempo final", "Ritmo", "Hidratos en carrera"]);
-    expect(r).toContain("3:38:55");
-    expect(r).toMatch(/±\d+ min/);
+    expect(r).toContain("3:39–3:49");
+    // El rango ya dice el margen: sin «±» al lado (QA 4-dic).
+    expect(r).not.toContain("±");
     expect(r).toContain('data-k="Bebida"');
     // La frase del resumen, debajo de las cifras.
     expect(todo.indexOf(texto("resumen"))).toBeGreaterThan(todo.indexOf('data-bloque="resumen"'));
@@ -448,5 +465,20 @@ describe("InformeImpreso · el papel impreso", () => {
     expect(reglas('.informe [data-bloque="logistica"] > div > table + a')).toMatch(/break-before:\s*avoid/);
     expect(reglas('.informe [data-bloque="logistica"]')).toMatch(/display:\s*block\s*!important/);
     expect(reglas(".informe caption")).toMatch(/break-after:\s*avoid/);
+  });
+});
+
+/* ── La cifra y su unidad, sin partirse (QA 4-dic) ───────────────────────── */
+
+describe("InformeImpreso · cada cifra pegada a su unidad", () => {
+  it("la prosa de las secciones y lo de dentro (tablas, listas) llevan el espacio duro entre la cifra y su unidad", () => {
+    const html = pintarConEspaciosDuros(<InformeImpreso informe={{ ...informe, secciones: secciones.map((x) => ({ ...x, visible: true })) }} />);
+    // La prosa (del motor): «5:11–5:26 /km», «±15 min».
+    expect(html).toContain("5:11–5:26 /km");
+    expect(html).toContain("±15 min");
+    // Lo de dentro de una sección, que pinta el código: «30–60 g/h».
+    expect(html).toContain("30–60 g/h");
+    // Y ni una cifra suelta de su unidad en el texto (las celdas de cifras, `.num`, ya no se parten).
+    expect(html.replace(/<(style|svg)[\s\S]*?<\/\1>/g, "").replace(/<td class="[^"]*_num_[^"]*">[^<]*<\/td>/g, "")).not.toMatch(/>[^<]*\d (?:\/km|km|min|g\/h|mg|°C)(?![\p{L}\d])[^<]*</u);
   });
 });

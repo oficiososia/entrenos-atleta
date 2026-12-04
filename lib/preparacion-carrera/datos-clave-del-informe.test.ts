@@ -15,14 +15,15 @@ describe("datosClaveDelInforme", () => {
     const k = d.datos.map((x) => x.k);
     expect(k).toContain("Tiempo final");
     expect(k).toContain("Ritmo");
-    expect(d.datos.find((x) => x.k === "Tiempo final")!.v).toContain("3:38:55");
+    // Sin los «:00» de una marca por Riegel: al minuto (QA 4-dic, `fmtTiempoFinal`).
+    expect(d.datos.find((x) => x.k === "Tiempo final")!.v).toBe("3:39–3:49");
     expect(d.carrera.length).toBeGreaterThan(0);
   });
 
   it("con «Ritmo y estrategia» oculta no enseña ni su tiempo final ni su ritmo", () => {
     const d = datosClaveDelInforme(informe)!;
     const todo = JSON.stringify(d);
-    expect(todo).not.toContain("3:38:55");
+    expect(todo).not.toContain("3:39");
     expect(d.datos.map((x) => x.k)).not.toContain("Ritmo");
   });
 
@@ -32,17 +33,18 @@ describe("datosClaveDelInforme", () => {
 });
 
 describe("cifrasDelResumen (el arranque del informe)", () => {
-  it("con todo visible: tres grandes (tiempo final con su ±, ritmo, hidratos) y la bebida en pequeño", () => {
+  it("con todo visible: tres grandes (tiempo final, ritmo, hidratos) y la bebida en pequeño", () => {
     const r = cifrasDelResumen({ ...informe, secciones: todoVisible })!;
     expect(r.grandes.map((x) => x.k)).toEqual(["Tiempo final", "Ritmo", "Hidratos en carrera"]);
-    expect(r.grandes[0]!.v).toContain("3:38:55");
-    expect(r.grandes[0]!.detalle).toMatch(/^±\d+ min$/);
+    expect(r.grandes[0]!.v).toBe("3:39–3:49");
+    // El rango ya dice el margen: sin «±» debajo que lo repita (QA 4-dic).
+    expect(r.grandes[0]!.detalle).toBeUndefined();
     expect(r.pequenas.map((x) => x.k)).toContain("Bebida");
   });
 
   it("con «Ritmo y estrategia» oculta: la duración en vez del tiempo final y sin ritmo", () => {
     const r = cifrasDelResumen(informe)!;
-    expect(JSON.stringify(r)).not.toContain("3:38:55");
+    expect(JSON.stringify(r)).not.toContain("3:39");
     expect(r.grandes.map((x) => x.k)).not.toContain("Ritmo");
     expect(r.grandes[0]!.k).toMatch(/^Duración/);
   });

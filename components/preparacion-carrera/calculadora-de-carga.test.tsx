@@ -189,7 +189,7 @@ describe("a quién no se le pinta", () => {
 
 describe("en el informe", () => {
   it("la tabla general por kilos y, debajo, la calculadora, sin ningún `<form>` por encima", () => {
-    const html = renderToStaticMarkup(<InformeImpreso informe={informeConGramos()} calculadora={<CalculadoraDeCarga bandas={BANDAS} adulto />} />);
+    const html = renderToStaticMarkup(<InformeImpreso informe={informeConGramos()} calculadora={<CalculadoraDeCarga bandas={BANDAS} adulto />} />).replace(/\u00a0/g, " "); // el pintor pega cada cifra a su unidad con un espacio duro
     expect(html).toContain('data-bloque="por-kilos"');
     for (const peso of ["50 kg", "60 kg", "70 kg", "80 kg", "90 kg"]) expect(html).toContain(peso);
     expect(html).toContain("DGE 2020");
@@ -206,7 +206,7 @@ describe("en el informe", () => {
   });
 
   it("sin calculadora (el entrenador, la página de un menor), la tabla general igual y ningún campo", () => {
-    const html = renderToStaticMarkup(<InformeImpreso informe={informeConGramos()} />);
+    const html = renderToStaticMarkup(<InformeImpreso informe={informeConGramos()} />).replace(/\u00a0/g, " "); // el pintor pega cada cifra a su unidad con un espacio duro
     expect(html).toContain('data-bloque="por-kilos"');
     expect(html).not.toContain("<input");
   });

@@ -132,9 +132,10 @@
 }
 
 /* La página del informe: el papel sobre el fondo. */
+/* El papel crema de la guía (4-dic): la página entera, como las hojas del PDF. */
 .fondoDelInforme {
   min-height: 100dvh;
-  background: #eceae4;
+  background: #f7f5f0;
 }
 
 @media print {

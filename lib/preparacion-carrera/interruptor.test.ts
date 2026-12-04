@@ -18,7 +18,7 @@ describe("la puerta de la página pública en el proxy", () => {
     expect(entrenadorDeLaRuta("/preparar/borja/maraton-valencia/")).toBe("borja");
     // La información completa de su formulario (3-dic) va con su interruptor, como el formulario.
     expect(entrenadorDeLaRuta("/preparar/borja/privacidad")).toBe("borja");
-    for (const r of ["/preparar/mis-datos/abc", "/preparar/informe/abc", "/preparar/baja/abc", "/preparar/condiciones", "/preparar/maraton-valencia", "/preparar/mis-datos/abc/descargar", "/api/preparar/baja/abc"]) {
+    for (const r of ["/preparar/mis-datos/abc", "/preparar/informe/abc", "/preparar/baja/abc", "/preparar/condiciones", "/preparar/maraton-valencia", "/preparar/mis-datos/abc/descargar", "/api/preparar/baja/abc", "/preparar/guia/borja", "/preparar/guia/borja/opengraph-image", "/preparar/guia/borja/media-sevilla"]) {
       expect(entrenadorDeLaRuta(r), r).toBeNull();
     }
   });
@@ -40,6 +40,17 @@ describe("la puerta de la página pública en el proxy", () => {
     const llamadas = si.mock.calls.length;
     expect(await puertaAbierta("/preparar/Borja/maraton-valencia", SECRETO, si)).toBe(false);
     expect(si.mock.calls.length).toBe(llamadas);
+  });
+
+  it("(56) la guía pública: con el secreto y la forma pasa SIN preguntar a la base; lo demás bajo /preparar/guia, 404", async () => {
+    const si = vi.fn(async () => true);
+    expect(await puertaAbierta("/preparar/guia/borja/media-sevilla", SECRETO, si)).toBe(true);
+    expect(await puertaAbierta("/preparar/guia/borja/media-sevilla/", SECRETO, si)).toBe(true);
+    expect(await puertaAbierta("/preparar/guia/borja/media-sevilla", null, si)).toBe(false);
+    for (const r of ["/preparar/guia", "/preparar/guia/", "/preparar/guia/borja", "/preparar/guia/Borja/media-sevilla", "/preparar/guia/borja/media.sevilla.png", "/preparar/guia/borja/media-sevilla/a4.pdf", "/preparar/guia/borja/media-sevilla/opengraph-image/x"]) {
+      expect(await puertaAbierta(r, SECRETO, si), r).toBe(false);
+    }
+    expect(si).not.toHaveBeenCalled();
   });
 
   it("el secreto: corto o ausente, null", () => {
@@ -91,11 +102,13 @@ describe("404 de verdad, no un 404 blando con 200", () => {
       `/api/preparar/baja/${F}.png`,
       "/api/preparar",
       "/preparar/condiciones.txt",
+      "/preparar/borja/maraton-valencia/historia.jpg",
+      "/preparar/borja/maraton-valencia/opengraph-image/x",
     ]) {
       expect(await puertaAbierta(r, SECRETO, si), r).toBe(false);
     }
     expect(si).not.toHaveBeenCalled();
-    for (const r of [`/preparar/mis-datos/${F}`, `/preparar/mis-datos/${F}/`, `/preparar/mis-datos/${F}/descargar`, `/preparar/informe/${F}`, `/preparar/baja/${F}`, `/api/preparar/baja/${F}`, "/preparar/condiciones", "/preparar/borrado", "/preparar/borja/privacidad", "/preparar/borja/maraton-valencia"]) {
+    for (const r of [`/preparar/mis-datos/${F}`, `/preparar/mis-datos/${F}/`, `/preparar/mis-datos/${F}/descargar`, `/preparar/informe/${F}`, `/preparar/baja/${F}`, `/api/preparar/baja/${F}`, "/preparar/condiciones", "/preparar/borrado", "/preparar/borja/privacidad", "/preparar/borja/maraton-valencia", "/preparar/borja/maraton-valencia/opengraph-image", "/preparar/borja/maraton-valencia/historia.png"]) {
       expect(await puertaAbierta(r, SECRETO, si), r).toBe(true);
     }
   });

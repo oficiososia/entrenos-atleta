@@ -63,9 +63,19 @@
   }
 
   /* Las parciales (dentro de una sección) y la de las fuentes: una fila a lo ancho. */
+  /* (4-dic) Una tarjeta blanca, como las secciones plegadas: «Tus pasos», «Carga de hidratos…», «Para comprar». */
   .capas [data-capa-fila][data-parcial] {
-    margin-top: 18px;
-    border-top: 1px solid var(--linea);
+    margin-top: 14px;
+    padding: 2px 14px;
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 1px 2px rgb(18 26 38 / 0.05), 0 10px 28px -18px rgb(18 26 38 / 0.38);
+  }
+
+  .capas footer[data-capa-parcial] > [data-capa-fila] {
+    box-shadow: none;
+    background: none;
+    padding-inline: 0;
   }
 
   .capas footer[data-capa-parcial] > [data-capa-fila] {

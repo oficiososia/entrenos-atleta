@@ -1,0 +1,103 @@
+/**
+ * El mapa INTERACTIVO del recorrido (`mapa-vivo-del-recorrido.tsx`): una tarjeta como las de la guía,
+ * el mapa con sus esquinas redondas y, debajo, la leyenda de la gráfica del ritmo y la atribución
+ * entera. Solo pantalla: al imprimir sale el SVG de siempre.
+ */
+
+.figura {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  min-width: 0;
+}
+
+.mapa {
+  position: relative;
+  aspect-ratio: 4 / 3.4;
+  overflow: hidden;
+  border-radius: 16px;
+  background: #e8e4da;
+  box-shadow: 0 1px 2px rgb(18 26 38 / 0.05), 0 10px 28px -18px rgb(18 26 38 / 0.38);
+}
+
+/* Los botones + y −: 44 px, para el dedo (el iPad sin ratón). */
+.mapa :global(.maplibregl-ctrl-group button) {
+  width: 44px;
+  height: 44px;
+}
+
+.pie {
+  display: grid;
+  gap: 6px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: #3a4250;
+}
+
+.pie [data-parte="leyenda"] {
+  font-size: 12.5px !important;
+  color: #3a4250 !important;
+}
+
+.pista {
+  font-weight: 700;
+  color: #121a26;
+}
+
+.credito {
+  font-size: 11px;
+  color: #4a5260;
+}
+
+.tramo {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+}
+
+.tramo > div {
+  display: grid;
+  gap: 2px;
+}
+
+.tramo dt {
+  font-size: 13px;
+  font-weight: 700;
+  color: #77592a;
+}
+
+.tramo dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 20px;
+  font-weight: 900;
+  letter-spacing: -0.015em;
+  color: #121a26;
+}
+
+.tramo dd span:not(.chip) {
+  font-size: 14px;
+  font-weight: 600;
+  color: #4a5260;
+}
+
+.chip {
+  width: 14px;
+  height: 14px;
+  border-radius: var(--radio-minimo);
+}
+
+@media (min-width: 768px) {
+  .mapa {
+    aspect-ratio: 16 / 10;
+  }
+}
+
+@media print {
+  .figura {
+    display: none;
+  }
+}

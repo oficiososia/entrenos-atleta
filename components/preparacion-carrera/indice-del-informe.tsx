@@ -70,7 +70,9 @@ export function ResumenALaVista({ papel, columna }: { papel: string; columna: st
   useEffect(() => {
     const aside = document.getElementById(columna);
     if (!aside) return;
-    const resumen = document.getElementById(papel)?.querySelector('[data-bloque="resumen"]');
+    // Con la portada de la web (4-dic), la portada: sus cifras son las mismas que la tarjeta.
+    const marco = document.getElementById(papel)?.closest("[data-capas-web], [data-con-portada]") ?? document;
+    const resumen = marco.querySelector("[data-portada]") ?? document.getElementById(papel)?.querySelector('[data-bloque="resumen"]');
     if (!resumen) {
       delete aside.dataset.resumenALaVista;
       return;

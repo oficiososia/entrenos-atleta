@@ -1,0 +1,148 @@
+/**
+ * El ÍNDICE visual del plan (`indice-del-plan.tsx`): tarjetas blancas sin borde sobre el papel
+ * crema, el número de la sección en su píldora Noche con la letra de latón (la de los títulos) y
+ * la cifra en 900. Sin hover: un toque. Solo pantalla.
+ */
+
+.indice {
+  padding: 26px 16px 8px;
+  font-family: var(--font-nexo), system-ui, sans-serif;
+  color: #121a26;
+}
+
+.titulo {
+  margin: 0 0 12px;
+  font-size: 22px;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+.lista {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lista > li {
+  display: grid;
+}
+
+.entrada {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: start;
+  gap: 2px 8px;
+  min-height: 92px;
+  padding: 11px 12px 12px;
+  border-radius: 14px;
+  color: inherit;
+  text-decoration: none;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgb(18 26 38 / 0.05), 0 8px 22px -16px rgb(18 26 38 / 0.35);
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.entrada:active {
+  transform: scale(0.98);
+}
+
+.entrada:focus-visible {
+  outline: 2px solid #121a26;
+  outline-offset: 2px;
+}
+
+.numero {
+  grid-row: 1;
+  align-self: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: #d9ad66;
+  background: #121a26;
+}
+
+.nombre {
+  grid-row: 1;
+  align-self: center;
+  font-size: 12.5px;
+  font-weight: 800;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.dato {
+  grid-column: 1 / -1;
+  margin-top: 6px;
+  font-size: 21px;
+  font-weight: 900;
+  line-height: 1.05;
+  letter-spacing: -0.025em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.detalle,
+.detalleSolo {
+  grid-column: 1 / -1;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: #4a5260;
+}
+
+/* Sin cifra (la logística, después de meta): su línea, un punto más grande y hasta tres renglones. */
+.detalleSolo {
+  margin-top: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #121a26;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+@media (min-width: 640px) {
+  .lista {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+  }
+}
+
+@media (min-width: 768px) {
+  .indice {
+    padding: 32px 0 8px;
+  }
+
+  .titulo {
+    font-size: 26px;
+  }
+
+  .entrada {
+    min-height: 108px;
+    padding: 14px 16px 16px;
+    border-radius: 18px;
+  }
+
+  .nombre {
+    font-size: 13.5px;
+  }
+
+  .dato {
+    font-size: 26px;
+  }
+}
+
+@media print {
+  .indice {
+    display: none;
+  }
+}

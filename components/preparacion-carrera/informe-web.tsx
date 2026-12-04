@@ -6,6 +6,8 @@ import type { DatosClaveDelInforme } from "@/lib/preparacion-carrera/datos-clave
 import { CapasDelInforme } from "./capas-del-informe";
 import c from "./capas-del-informe.module.css";
 import { IndiceDelInforme, ResumenALaVista } from "./indice-del-informe";
+import { InfoDelPapel } from "./info-del-papel";
+import { MapasVivosEnElPapel } from "./mapas-vivos-en-el-papel";
 import s from "./informe-web.module.css";
 import { TablasApiladas } from "./tablas-apiladas";
 
@@ -32,15 +34,41 @@ import { TablasApiladas } from "./tablas-apiladas";
  *     ANTES de pintar (`data-capas`, y `data-capas-mov` si se puede mover) y la hoja de
  *     `cssDeLasCapas` pliega desde el primer momento: sin saltos. Sin JavaScript, nada
  *     se pliega ni se esconde.
+ *   · (4-dic, «tiene que ser mucho más atractivo, como el PDF») con `portada` (`PortadaDelPlan`) e
+ *     `indice` (`IndiceDelPlan`): arriba la portada con la foto del sitio y la cifra protagonista,
+ *     debajo `encima` (una tira) y el índice visual; el papel después, sin su cabecera en pantalla
+ *     (la portada la sustituye; al imprimir sale la de siempre). Las secciones, con el lenguaje de la
+ *     guía (`informe-impreso.module.css`, «el lenguaje de la guía en pantalla»).
+ *   · en el móvil, lo que es información extra del papel (fuentes, el pie y la leyenda de la
+ *     gráfica) va detrás de una «i» (`InfoDelPapel`, con `InfoExtra`).
  * Al imprimir no sale nada de esto: el papel imprime igual que antes.
  */
 const GUION_DE_LAS_CAPAS = `(function(){var m=document.currentScript&&document.currentScript.parentElement;if(!m)return;m.setAttribute("data-capas","");try{m.setAttribute("data-capas-t",String(Math.round(performance.now())));if("IntersectionObserver"in window&&!window.matchMedia("(prefers-reduced-motion: reduce)").matches)m.setAttribute("data-capas-mov","espera")}catch(e){}})()`;
 
-export function InformeWeb({ datos, encima, capas, children }: { datos: DatosClaveDelInforme | null; encima?: ReactNode; capas?: ResumenesDeLasCapas; children: ReactNode }) {
+export function InformeWeb({
+  datos,
+  encima,
+  capas,
+  portada,
+  indice,
+  mapasVivos,
+  children,
+}: {
+  datos: DatosClaveDelInforme | null;
+  encima?: ReactNode;
+  capas?: ResumenesDeLasCapas;
+  /** La portada de la web (`PortadaDelPlan`): sustituye en pantalla a la cabecera del papel. */
+  portada?: ReactNode;
+  /** El índice visual (`IndiceDelPlan`), bajo la portada. */
+  indice?: ReactNode;
+  /** Los mapas interactivos (`MapaVivoDelRecorrido`), uno por mapa del papel y en su orden: en pantalla, en su sitio. */
+  mapasVivos?: readonly ReactNode[];
+  children: ReactNode;
+}) {
   const papel = "papel-del-informe";
   const columna = "columna-del-informe";
   return (
-    <div className={capas ? `${s.marco} ${c.capas}` : s.marco} data-capas-web={capas ? "" : undefined} suppressHydrationWarning>
+    <div className={capas ? `${s.marco} ${c.capas}` : s.marco} data-capas-web={capas ? "" : undefined} data-con-portada={portada ? "" : undefined} suppressHydrationWarning>
       {capas ? (
         <>
           <script dangerouslySetInnerHTML={{ __html: GUION_DE_LAS_CAPAS }} />
@@ -73,13 +101,20 @@ export function InformeWeb({ datos, encima, capas, children }: { datos: DatosCla
             </dl>
           </section>
         ) : null}
-        {encima ? <div className={s.encima}>{encima}</div> : null}
+        {portada ? null : encima ? <div className={s.encima}>{encima}</div> : null}
         <ResumenALaVista papel={papel} columna={columna} />
       </aside>
-      <div id={papel} className={s.papel} tabIndex={-1}>
-        {children}
+      <div className={s.principal}>
+        {portada}
+        {portada && encima ? <div className={s.tira}>{encima}</div> : null}
+        {indice}
+        <div id={papel} className={s.papel} tabIndex={-1}>
+          {children}
+        </div>
       </div>
       <TablasApiladas papel={papel} />
+      <InfoDelPapel papel={papel} />
+      {mapasVivos && mapasVivos.length > 0 ? <MapasVivosEnElPapel papel={papel} mapas={mapasVivos} /> : null}
       {capas ? <CapasDelInforme papel={papel} resumenes={capas} /> : null}
     </div>
   );

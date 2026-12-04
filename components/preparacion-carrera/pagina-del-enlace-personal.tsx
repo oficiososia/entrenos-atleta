@@ -9,9 +9,10 @@ import { datosClaveDelInforme } from "@/lib/preparacion-carrera/datos-clave-del-
 import { ETIQUETAS } from "@/lib/preparacion-carrera/formulario";
 import { bandasDeLaCalculadora, constaQueEsAdulto, fmtFecha } from "@/lib/preparacion-carrera/informe";
 import { enmascararCorreo } from "@/lib/preparacion-carrera/aviso-listo";
-import { TEXTO_SIN_REVISAR } from "@/lib/preparacion-carrera/modelo";
+import { indiceDelPlan } from "@/lib/preparacion-carrera/indice-del-plan";
+import type { FotoDeLaCarrera } from "@/lib/preparacion-carrera/modelo";
 import { haciaLas, tituloDeLaEspera } from "@/lib/preparacion-carrera/recordatorios";
-import type { PlanoParaPintar } from "@/lib/preparacion-carrera/mapa/plano";
+import { tituloDelPlano, type PlanoParaPintar } from "@/lib/preparacion-carrera/mapa/plano";
 import type { LoQueTenemos } from "@/lib/preparacion-carrera/pagina-publica";
 import type { PlanDelInforme } from "@/lib/preparacion-carrera/plan";
 import { cn } from "@/lib/utils";
@@ -20,6 +21,10 @@ import { BotonImprimir } from "./boton-imprimir";
 import { CalculadoraDeCarga } from "./calculadora-de-carga";
 import e from "./enlace-personal.module.css";
 import { GuardaEstaPagina } from "./guarda-esta-pagina";
+import { IndiceDelPlan } from "./indice-del-plan";
+import { MapaVivoDelRecorrido } from "./mapa-vivo-del-recorrido";
+import { hayLogisticaQuePintar } from "./logistica-del-informe";
+import { PortadaDelPlan } from "./portada-del-plan";
 import { AbreloFuera, RecordatoriosDelPlan } from "./recordatorios-del-plan";
 import { InformeImpreso } from "./informe-impreso";
 import { InformeWeb } from "./informe-web";
@@ -44,8 +49,9 @@ import s from "./preparar-carrera.module.css";
  *     adulto (el peso no sale del navegador, VALIDACION-PESO) y «Guardar en PDF».
  *   · (52) Con «Generar y entregar al recibir»: mientras se genera solo,
  *     «Estoy preparando tu plan…» (y se vuelve a pedir sola cada poco); ya
- *     lista y entregada por el sistema, en vez de «lo ha revisado», la línea
- *     `TEXTO_SIN_REVISAR` (y el pintor la pone en lugar de su firma).
+ *     lista y entregada por el sistema, arriba solo «Listo» y la fecha: nada
+ *     de la IA ni de la revisión (4-dic, VALIDACION-DATOS §14); lo dice UNA
+ *     línea al final del plan, donde iría su firma (`lineaDeLaAutoria`).
  *   · (55) Con la entrega CON RETRASO: «Tu plan estará listo hacia las HH:MM»
  *     y, debajo, los recordatorios (`RecordatoriosDelPlan`: WhatsApp, el .ics y,
  *     dentro de Instagram & cía., «Ábrelo en Safari/Chrome»); si pidió el aviso
@@ -112,47 +118,47 @@ export function PaginaDelEnlacePersonal({
     const bandas = bandasDeLaCalculadora(plan);
     const adulto = t.tramoEdad === "18_o_mas" && constaQueEsAdulto(plan);
     const calculadora = bandas && adulto ? <CalculadoraDeCarga bandas={bandas} adulto={adulto} fecha={t.informe.entradas?.carrera?.fecha ?? null} /> : null;
+    const nMapas = mapas?.length ?? 0;
+    const carreraDelPlan = t.informe.entradas?.carrera as FotoDeLaCarrera | undefined;
+    const conLogistica = !!carreraDelPlan && hayLogisticaQuePintar(carreraDelPlan, t.informe.entradas?.entorno);
+    const acciones = (
+      <>
+        <a href="#tus-datos" className={buttonClassName({ variant: "outline", size: "sm" })}>
+          Tus datos
+        </a>
+        <BotonImprimir />
+      </>
+    );
+    // (4-dic) Arriba, el estado en una línea: «Listo» y quién y cuándo; sin revisar, solo cuándo (nada de la IA ni de la revisión).
+    const estado = (
+      <>
+        <span className={e.listoSello}>Listo</span>
+        <span>
+          {t.informe.sin_revisar
+            ? `Entregado${t.entregadoAt ? ` el ${fecha(t.entregadoAt)}` : ""}`
+            : `${entrenador ?? "Tu entrenador"} lo ha revisado${t.entregadoAt ? ` el ${fecha(t.entregadoAt)}` : ""}`}
+        </span>
+      </>
+    );
     return (
       <main className={s.fondoDelInforme}>
         <InformeWeb
           datos={datosClaveDelInforme(t.informe)}
-          capas={resumenesDeLasCapas(t.informe, mapas?.length ?? 0)}
+          capas={resumenesDeLasCapas(t.informe, nMapas)}
+          portada={<PortadaDelPlan informe={t.informe} entrenador={entrenador} estado={estado} acciones={acciones} />}
+          indice={<IndiceDelPlan entradas={indiceDelPlan(t.informe, { mapas: nMapas, conLogistica })} />}
+          mapasVivos={(mapas ?? []).map((m) => (
+            <MapaVivoDelRecorrido key={m.clave} plano={m} titulo={tituloDelPlano(m)} ritmo={m.clave === "carrera" ? (plan.ritmo_por_tramos ?? null) : null} />
+          ))}
           encima={
-            <div className={e.banda}>
-              <div className={e.bandaTarjeta}>
-                <div className={e.bandaCabeza}>
-                  <span className={e.listoSello}>Listo</span>
-                  {t.informe.sin_revisar ? (
-                    <p className="m-0 text-[length:var(--fs-4-5)] font-bold" data-sin-revisar>
-                      {TEXTO_SIN_REVISAR}
-                    </p>
-                  ) : (
-                    <p className="m-0 text-[length:var(--fs-4-5)] font-bold">
-                      {entrenador ?? "Tu entrenador"} lo ha revisado{t.entregadoAt ? ` el ${fecha(t.entregadoAt)}` : ""}.
-                    </p>
-                  )}
-                </div>
-                {aviso}
-                <AbreloFuera enlace={enlace} />
-                <GuardaEstaPagina enlace={enlace} compacta />
-              </div>
+            <div className={e.tira}>
+              {aviso}
+              <AbreloFuera enlace={enlace} />
+              <GuardaEstaPagina enlace={enlace} compacta />
             </div>
           }
         >
-          <InformeImpreso
-            informe={t.informe}
-            mapas={mapas}
-            calculadora={calculadora}
-            entrenador={entrenador}
-            acciones={
-              <>
-                <a href="#tus-datos" className={buttonClassName({ variant: "outline", size: "sm" })}>
-                  Tus datos
-                </a>
-                <BotonImprimir />
-              </>
-            }
-          />
+          <InformeImpreso informe={t.informe} mapas={mapas} calculadora={calculadora} entrenador={entrenador} acciones={acciones} />
           <section className={e.datosSobrePapel} aria-label="Tus datos">
             <div>
               <GuardaEstaPagina enlace={enlace} />
@@ -178,9 +184,9 @@ export function PaginaDelEnlacePersonal({
         ? "Pedido. Tu entrenador lo revisa."
         : `Tu plan para ${carrera}`;
   const entradilla = espera
-    ? `Aparecerá aquí, en esta página, sin que ${entrenador ?? "tu entrenador"} lo haya revisado todavía. Para no perderlo:`
+    ? "Aparecerá aquí, en esta página. Para no perderlo:"
     : preparando
-      ? `Aparecerá aquí en unos minutos, sin que ${entrenador ?? "tu entrenador"} lo haya revisado todavía.`
+      ? "Aparecerá aquí en unos minutos."
       : nuevo
         ? `${entrenador ?? "Tu entrenador"} prepara tu plan para ${carrera} y lo revisa antes de dártelo. Aparecerá aquí, en esta página.`
         : null;
@@ -242,9 +248,9 @@ function EstadoDeLaPeticion({ t, entrenador }: { t: LoQueTenemos; entrenador: st
               {rechazado
                 ? (t.rechazoMotivo ?? "Tu entrenador no ha podido preparar este plan.")
                 : t.listoHacia
-                  ? `Se prepara con tus respuestas y llega aquí a esa hora, sin revisar. ${entrenador} puede revisarlo antes o después.`
+                  ? "Se prepara con tus respuestas y llega aquí a esa hora."
                   : t.preparando
-                  ? `Se prepara con tus respuestas y llega aquí en unos minutos, sin revisar. ${entrenador} puede revisarlo después y mandarte otra versión a esta página.`
+                  ? "Se prepara con tus respuestas y llega aquí en unos minutos."
                   : "Prepara tu plan con tus respuestas y lo revisa antes de dártelo. Vuelve a esta página en unos días."}
             </p>
           </div>

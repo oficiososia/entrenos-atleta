@@ -39,6 +39,62 @@
   }
 }
 
+/* ── Con portada (4-dic) ──────────────────────────────────────────────────
+ * La portada (`portada-del-plan.tsx`) sustituye EN PANTALLA a la cabecera del papel; al imprimir,
+ * la cabecera de siempre. Debajo, la tira de `encima` y el índice visual. */
+@media screen {
+  .marco[data-con-portada] .papel > article > header {
+    display: none;
+  }
+
+  .marco[data-con-portada] .papel > article {
+    padding-top: 8px;
+  }
+
+  /* El tiempo y el ritmo ya son la cifra de la portada: en el resumen, lo que no dice (la bebida, el sodio y su frase). */
+  .marco[data-con-portada] .papel [data-bloque="resumen"] > dl:first-child {
+    display: none;
+  }
+}
+
+.principal {
+  min-width: 0;
+}
+
+/* La información extra del papel, detrás de su «i» en el móvil (`info-del-papel.tsx`): la «i» en
+ * su sitio, a la derecha; lo que explica, escondido (solo en pantalla; al imprimir, impreso). */
+@media screen and (max-width: 767px) {
+  .papel [data-info-oculta] {
+    display: none !important;
+  }
+}
+
+/* Los mapas del recorrido: en pantalla, el interactivo; el SVG (`data-mapa-fijo`) se queda para imprimir. */
+@media screen {
+  /* `!important`: el SVG lleva su `display` en línea (espejo del A4). */
+  .papel [data-mapa-fijo] {
+    display: none !important;
+  }
+}
+
+@media print {
+  .papel [data-sitio-del-mapa] {
+    display: none;
+  }
+}
+
+.papel [data-info-sitio] {
+  display: flex;
+  justify-content: flex-end;
+  margin: 2px 0 8px;
+}
+
+@media print {
+  .papel [data-info-sitio] {
+    display: none;
+  }
+}
+
 /* La cabecera del papel con sus botones: en el papel, los botones van
  * `position: absolute` arriba a la derecha desde 768 px y se montaban encima
  * de un nombre largo («Valencia Trinidad Alfonso Maratón»). Aquí van en la
@@ -77,7 +133,14 @@
     padding: 16px 12px 56px;
   }
 
+  .principal {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
   .columna {
+    grid-column: 1;
+    grid-row: 1;
     position: sticky;
     top: 16px;
     display: grid;
@@ -202,7 +265,9 @@
     font-size: 13px;
   }
 
+  /* El número de cada sección, el mismo que su título (el contador del papel): «Tus datos», sin número. */
   .indice ol {
+    counter-reset: seccion;
     display: grid;
     margin: 0;
     padding: 0;
@@ -231,6 +296,20 @@
     outline: 2px solid #b08a4a;
     outline-offset: 1px;
     border-radius: 2px;
+  }
+
+  .indice li:has(> a[href^="#sec-"]) {
+    counter-increment: seccion;
+  }
+
+  .indice li:has(> a[href^="#sec-"]) > .entrada::before {
+    content: counter(seccion, decimal-leading-zero);
+    flex: none;
+    width: 26px;
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    color: #77592a;
   }
 
   .entradaActiva {

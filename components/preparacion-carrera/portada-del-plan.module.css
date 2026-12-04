@@ -1,0 +1,282 @@
+/**
+ * La PORTADA del plan en la web (`portada-del-plan.tsx`): la de la guía y las imágenes para
+ * compartir. Foto del sitio bajo el velo Noche (o el cielo de Amanecer), píldoras de latón, la
+ * carrera en 900 y la cifra protagonista. Solo pantalla. Móvil primero; desde 768, más aire.
+ */
+
+.portada {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: min(640px, 92svh);
+  padding: 18px 18px 16px;
+  overflow: hidden;
+  color: #f7f5f0;
+  background: #121a26 center 30% / cover no-repeat;
+  isolation: isolate;
+  container-type: inline-size;
+  font-family: var(--font-nexo), system-ui, sans-serif;
+}
+
+.sinFoto {
+  background-image:
+    radial-gradient(120% 70% at 85% 0%, rgb(217 173 102 / 0.55), transparent 62%),
+    radial-gradient(90% 60% at 0% 100%, rgb(176 138 74 / 0.22), transparent 70%),
+    linear-gradient(165deg, #1c2a3f 0%, #121a26 72%);
+}
+
+/* El velo Noche: el cielo se deja ver arriba y la parte de abajo es tinta (donde va la cifra). */
+.velo {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(180deg, rgb(18 26 38 / 0.55) 0%, rgb(18 26 38 / 0.12) 18%, rgb(18 26 38 / 0.08) 30%, rgb(18 26 38 / 0.5) 52%, rgb(18 26 38 / 0.9) 74%, #121a26 100%),
+    linear-gradient(115deg, rgb(201 154 85 / 0.24), transparent 46%);
+}
+
+.arriba {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: auto;
+  padding-bottom: 96px;
+}
+
+.sello {
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #121a26;
+  background: linear-gradient(100deg, #b08a4a, #d9ad66);
+}
+
+.distancia {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgb(247 245 240 / 0.92);
+  text-shadow: 0 1px 8px rgb(18 26 38 / 0.6);
+}
+
+.abajo {
+  display: grid;
+  gap: 0;
+}
+
+/* La fecha y la ciudad, en su píldora de vidrio con la letra de latón claro. */
+.cuando {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  justify-self: start;
+  margin: 0 0 10px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #d9ad66;
+  background: rgb(18 26 38 / 0.62);
+  backdrop-filter: blur(6px);
+}
+
+.cuando > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cuando svg {
+  width: 15px;
+  height: 15px;
+  stroke-width: 2.25;
+}
+
+.titulo {
+  margin: 0;
+  font-size: clamp(2.15rem, 12.4cqi, 3.6rem);
+  font-weight: 900;
+  line-height: 0.98;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+  text-shadow: 0 1px 18px rgb(18 26 38 / 0.45);
+}
+
+.con {
+  margin: 8px 0 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: rgb(247 245 240 / 0.9);
+}
+
+.descargo {
+  margin: 14px 0 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: rgb(247 245 240 / 0.74);
+}
+
+/* Las cifras: el tiempo, protagonista; el ritmo y la salida, a su lado en dos columnas. */
+.cifras {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 16px;
+  margin: 10px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid rgb(247 245 240 / 0.18);
+}
+
+.cifras dt {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #d9ad66;
+}
+
+.cifras dd {
+  margin: 2px 0 0;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.protagonista {
+  grid-column: 1 / -1;
+}
+
+.protagonista dd {
+  font-size: clamp(2.6rem, 15cqi, 4.25rem);
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+
+.secundaria dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
+  font-size: 22px;
+  line-height: 1.15;
+}
+
+.secundaria dd svg {
+  align-self: center;
+  width: 18px;
+  height: 18px;
+  stroke-width: 2.5;
+  color: #d9ad66;
+}
+
+.secundaria dd span {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0;
+  color: rgb(247 245 240 / 0.78);
+}
+
+.pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.estado {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: rgb(247 245 240 / 0.9);
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Los botones de siempre, sobre tinta: el contorno, claro. */
+.acciones a,
+.acciones button {
+  min-height: 44px;
+}
+
+.acciones a {
+  border-color: rgb(247 245 240 / 0.35);
+  color: #f7f5f0;
+  background: rgb(247 245 240 / 0.06);
+}
+
+.firma {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+  padding-top: 10px;
+  border-top: 1px solid rgb(247 245 240 / 0.14);
+}
+
+.credito {
+  margin: 0;
+  font-size: 11px;
+  color: rgb(247 245 240 / 0.66);
+}
+
+.credito a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+@media (min-width: 640px) {
+  .cifras {
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr);
+    align-items: end;
+  }
+
+  .protagonista {
+    grid-column: auto;
+  }
+
+  .protagonista dd {
+    font-size: clamp(2.6rem, 9cqi, 4.5rem);
+  }
+}
+
+@media (min-width: 768px) {
+  .portada {
+    min-height: 560px;
+    padding: 26px 36px 22px;
+    border-radius: 18px;
+  }
+
+  .titulo {
+    font-size: clamp(2.8rem, 7.6cqi, 4.6rem);
+  }
+
+  .con {
+    font-size: 18px;
+  }
+
+  .secundaria dd {
+    font-size: 26px;
+  }
+}
+
+@media print {
+  .portada {
+    display: none;
+  }
+}

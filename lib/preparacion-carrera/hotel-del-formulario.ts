@@ -3,7 +3,8 @@
  *   · `buscarCandidatosDelFormulario`: los candidatos de lo escrito
  *     (`hotel/geocodificar.ts` → `buscarCandidatos`, espejo del entrenador) con UNA
  *     búsqueda por segundo como mucho en esta instancia (`conUnaPorSegundo`), lo que
- *     pide la política de Nominatim (operations.osmfoundation.org/policies/nominatim).
+ *     pide la política de Nominatim (operations.osmfoundation.org/policies/nominatim),
+ *     y sin colas de más de 10 s (`filaLlena`, NX-06).
  *     Un punto o un enlace de mapa escrito no espera: no pregunta a nadie. Lo escrito
  *     no se registra;
  *   · `planosDelHotelDeLaCarrera`: el mapita para confirmar y ajustar, de la base
@@ -17,7 +18,7 @@
 import "server-only";
 
 import type { ClienteDelCatalogo } from "./catalogo-queries";
-import { buscarCandidatos, conUnaPorSegundo, type CandidatosDelHotel } from "./hotel/geocodificar";
+import { buscarCandidatos, conUnaPorSegundo, filaLlena, MENSAJE_DE_FILA_LLENA, type CandidatosDelHotel } from "./hotel/geocodificar";
 import { planosParaElHotel } from "./hotel/mapa-del-hotel";
 import { leerPuntoEscrito } from "./hotel/respuesta";
 import { leerLoDelMapa } from "./mapa/mapa-base-queries";
@@ -27,9 +28,11 @@ import type { CarreraDePedir } from "./pedir-publico";
 
 const FILA = { siguiente: 0 };
 
-export function buscarCandidatosDelFormulario(texto: string, carrera: CarreraDePedir): Promise<CandidatosDelHotel> {
-  if (leerPuntoEscrito(texto)) return buscarCandidatos(texto, carrera);
-  return conUnaPorSegundo(() => buscarCandidatos(texto, carrera), FILA);
+/** `fila` y `pedir` solo cambian en las pruebas. Con la fila llena (NX-06), «prueba en unos segundos» sin buscar. */
+export function buscarCandidatosDelFormulario(texto: string, carrera: CarreraDePedir, fila = FILA, pedir: typeof fetch = fetch): Promise<CandidatosDelHotel> {
+  if (leerPuntoEscrito(texto)) return buscarCandidatos(texto, carrera, pedir);
+  if (filaLlena(fila)) return Promise.resolve({ ok: false, error: MENSAJE_DE_FILA_LLENA });
+  return conUnaPorSegundo(() => buscarCandidatos(texto, carrera, pedir), fila);
 }
 
 /** Los planos para situar el hotel en ESTA carrera (del más cerca al más lejos); ninguno sin base o con un fallo. */

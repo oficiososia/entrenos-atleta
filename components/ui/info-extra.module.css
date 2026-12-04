@@ -1,0 +1,135 @@
+/**
+ * La «i» de la información extra (`info-extra.tsx`). El botón: 28 px a la vista y 44 de objetivo
+ * táctil (un pseudo-elemento invisible alrededor), sin hover. La hoja: la de Nexo (`sheet.module.css`),
+ * en una capa fija a la pantalla; la letra de lo copiado del papel, a tamaño de lectura.
+ */
+
+.boton {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  color: var(--laton-texto, #77592a);
+  background: rgb(176 138 74 / 0.14);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform var(--dur-fast, 120ms) cubic-bezier(0.16, 1, 0.3, 1), background-color var(--dur-fast, 120ms) cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.boton::before {
+  content: "";
+  position: absolute;
+  inset: -8px;
+}
+
+.boton svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 2.25;
+}
+
+.boton:active {
+  transform: scale(0.94);
+  background: rgb(176 138 74 / 0.24);
+}
+
+.boton:focus-visible {
+  outline: 2px solid #121a26;
+  outline-offset: 2px;
+}
+
+.boton[aria-expanded="true"] {
+  color: #f7f5f0;
+  background: #121a26;
+}
+
+/* La capa de la hoja: fija a la pantalla, sin tapar nada mientras está vacía. */
+.capa {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  pointer-events: none;
+}
+
+.capa > * {
+  pointer-events: auto;
+}
+
+.hoja {
+  color-scheme: light;
+  color: #121a26;
+  background: #fbfaf7;
+}
+
+.contenido {
+  display: grid;
+  gap: 10px;
+  padding: 4px var(--relleno-hoja, 16px) calc(20px + env(safe-area-inset-bottom));
+}
+
+.cabeza {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cerrar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-right: -10px;
+  border: 0;
+  border-radius: 999px;
+  color: inherit;
+  background: none;
+  cursor: pointer;
+}
+
+.cerrar svg {
+  width: 20px;
+  height: 20px;
+}
+
+.cerrar:focus-visible {
+  outline: 2px solid #121a26;
+  outline-offset: -4px;
+}
+
+/* Lo copiado del papel (una fuente, el pie de la gráfica, su leyenda), a tamaño de lectura. */
+.cuerpo {
+  max-height: 60dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  font-size: 15px;
+  line-height: 1.55;
+  color: #2a3140;
+}
+
+.cuerpo > * {
+  margin: 0;
+  max-width: none;
+  font-size: inherit !important;
+  line-height: inherit;
+  color: inherit;
+}
+
+.cuerpo a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .boton {
+    transition: none;
+  }
+}

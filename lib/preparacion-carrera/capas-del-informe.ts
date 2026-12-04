@@ -187,6 +187,9 @@ export const selectorDeLaSeccion = (seccion: string) => `section[aria-labelledby
  * hasta su ancla. `data-capa-abierta` (en la sección) la abre. También la FORMA de la
  * sección plegada (una línea: el título y, al lado o debajo en el móvil, su fila, que
  * mide `--capa-alto` con la fila dentro): así, al meter la fila después, nada salta.
+ * (4-dic, el lenguaje de la guía) Plegada, la sección es una TARJETA blanca con su número en la
+ * píldora y su título en 900 (el número lo pone `informe-impreso.module.css`); las plegadas
+ * seguidas van juntas, a 10 px; abierta, vuelve a ser un capítulo.
  */
 export function cssDeLasCapas(raiz: string): string {
   const reglas = CAPAS.map(({ seccion, desde }) => {
@@ -195,6 +198,7 @@ export function cssDeLasCapas(raiz: string): string {
   });
   const enteras = CAPAS.filter((c) => !c.desde).map((c) => `${raiz} ${selectorDeLaSeccion(c.seccion)}`);
   const todas = (sufijo: string) => enteras.map((e) => `${e}${sufijo}`).join(",");
+  const plegada = `:is(${enteras.join(",")}):not([data-capa-abierta])`;
   // `!important`: algunos bloques del papel llevan su `display` en línea (la logística, espejo del A4).
   return [
     `@media screen{`,
@@ -202,8 +206,10 @@ export function cssDeLasCapas(raiz: string): string {
     `${todas("")}{display:grid;grid-template-columns:minmax(0,max-content) minmax(0,1fr);align-items:center;column-gap:14px}`,
     `${todas(">:not(h2):not([data-capa-fila])")}{grid-column:1/-1;min-width:0}`,
     `${todas(">h2")}{margin-bottom:0}`,
-    `${todas(":not([data-capa-abierta])")}{margin-top:0;padding-top:14px;padding-bottom:14px;min-height:var(--capa-alto)}`,
-    `${todas(":not([data-capa-abierta])>h2")}{font-size:17px}`,
+    `${todas(":not([data-capa-abierta])")}{margin-top:36px;padding:14px 16px;min-height:var(--capa-alto);border-radius:16px;background:#fff;box-shadow:0 1px 2px rgb(18 26 38/.05),0 10px 28px -18px rgb(18 26 38/.38)}`,
+    `${plegada}+${plegada}{margin-top:10px}`,
+    `${todas(":not([data-capa-abierta])>h2")}{font-size:19px;line-height:1.15;letter-spacing:-.02em}`,
+    `${todas(":not([data-capa-abierta])>h2::before")}{display:inline-block;margin:0 10px 0 0;vertical-align:2px;font-size:11px}`,
     `${todas("[data-capa-abierta]>h2")}{margin-bottom:10px}`,
     `}`,
     `@media screen and (max-width:639px){`,

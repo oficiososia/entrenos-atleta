@@ -202,23 +202,36 @@ export async function verLoQueTenemos(cliente: RpcDelFormulario, secreto: string
   };
 }
 
-async function booleana(cliente: RpcDelFormulario, fn: string, args: Record<string, unknown>): Promise<boolean> {
-  const { data, error } = await cliente.rpc(fn, args);
+/**
+ * (NX-08) La ficha que llega a una ACCIÓN del enlace personal: la manda el
+ * cliente y puede ser cualquier cosa (un objeto, CRLF, NUL). Con la forma de
+ * la ficha sigue; si no, 404 ANTES de la RPC y de la redirección (que con
+ * CRLF daba 500 después de haber llamado a la base).
+ */
+export function exigirFicha(ficha: unknown): string {
+  if (typeof ficha !== "string" || !FICHA.test(ficha)) notFound();
+  return ficha;
+}
+
+/** Las RPC del enlace personal: una ficha sin su forma ni llega a la base (NX-08). */
+async function booleana(cliente: RpcDelFormulario, fn: string, ficha: unknown, args: Record<string, unknown>): Promise<boolean> {
+  if (typeof ficha !== "string" || !FICHA.test(ficha)) return false;
+  const { data, error } = await cliente.rpc(fn, { ...args, p_ficha: ficha });
   if (error) console.error(`[preparacion.${fn}]`, error.code ?? "");
   return data === true;
 }
 
-export const quitarLaD7 = (c: RpcDelFormulario, secreto: string, ficha: string) => booleana(c, RPC_PREPARAR.sinD7, { p_secreto: secreto, p_ficha: ficha });
+export const quitarLaD7 = (c: RpcDelFormulario, secreto: string, ficha: string) => booleana(c, RPC_PREPARAR.sinD7, ficha, { p_secreto: secreto });
 
-export const borrarTodo = (c: RpcDelFormulario, secreto: string, ficha: string) => booleana(c, RPC_PREPARAR.borrar, { p_secreto: secreto, p_ficha: ficha });
+export const borrarTodo = (c: RpcDelFormulario, secreto: string, ficha: string) => booleana(c, RPC_PREPARAR.borrar, ficha, { p_secreto: secreto });
 
 export const bajaComercialDesdeElEnlace = (c: RpcDelFormulario, secreto: string, ficha: string) =>
-  booleana(c, RPC_PREPARAR.bajaComercial, { p_secreto: secreto, p_ficha: ficha, p_texto: TEXTO_BAJA_COMERCIAL });
+  booleana(c, RPC_PREPARAR.bajaComercial, ficha, { p_secreto: secreto, p_texto: TEXTO_BAJA_COMERCIAL });
 
 /** (55) Las RPC del aviso «ya está listo» (migración 55 de entrenos-online). */
 export const RPC_AVISO_LISTO = { guardar: "informe_aviso_listo_guardar", quitar: "peticion_aviso_listo_quitar" } as const;
 
 /** (55) «Quitar» su aviso por correo desde el enlace personal: se borra ya. */
-export const quitarAvisoListo = (c: RpcDelFormulario, secreto: string, ficha: string) => booleana(c, RPC_AVISO_LISTO.quitar, { p_secreto: secreto, p_ficha: ficha });
+export const quitarAvisoListo = (c: RpcDelFormulario, secreto: string, ficha: string) => booleana(c, RPC_AVISO_LISTO.quitar, ficha, { p_secreto: secreto });
 
-export const bajaEnUnToque = (c: RpcDelFormulario, secreto: string, ficha: string) => booleana(c, RPC_PREPARAR.bajaDestinatario, { p_secreto: secreto, p_ficha: ficha });
+export const bajaEnUnToque = (c: RpcDelFormulario, secreto: string, ficha: string) => booleana(c, RPC_PREPARAR.bajaDestinatario, ficha, { p_secreto: secreto });

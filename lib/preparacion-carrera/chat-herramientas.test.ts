@@ -6,6 +6,7 @@ import { META_DE_MUESTRA, SALIDA_DE_MUESTRA, datosDeMuestra } from "./chat-de-mu
 import { CAMPOS_DE_LA_PRUEBA, cercaDe, cifraDelInforme, datoDeLaPrueba, ejecutar, ESQUEMAS_DE_ENTRADA, fuenteDe, LARGO_MAXIMO_DESDE, loQueLeeElModelo, logisticaDeLaCarrera } from "./chat-herramientas";
 import type { DatosDelChat } from "./chat-modelo";
 import type { PlanDelInforme } from "./plan";
+import { fmtTiempoFinal } from "./rango";
 import { ATRIBUCION_OSM, fmtDistancia } from "./entorno-del-informe";
 import { textoAplanado } from "./motor/numeros";
 
@@ -125,11 +126,12 @@ describe("cifra_del_informe", () => {
     expect(JSON.stringify(r)).not.toMatch(/cafe[ií]na/i);
   });
 
-  it("el ritmo: el margen es el del plan, no lo que falla una predicción (QA 2-dic, el v8 de Carla)", () => {
+  it("el ritmo: la meta es el rango del plan (ya con su margen, sin un «±» aparte), no lo que falla una predicción (QA 2-dic y 4-dic)", () => {
     const r = cifraDelInforme(D, "ritmo").paraElModelo;
     const t = D.cifras!.plan!.ritmo.tiempo_s!;
-    expect(r.margen).toBe(`±${Math.round((t.lento - t.rapido) / 2 / 60)} min`);
-    expect(r.margen).not.toBe(r.error_de_cualquier_prediccion);
+    expect(r.tiempo_previsto).toBe(fmtTiempoFinal(t));
+    expect(r).not.toHaveProperty("margen");
+    expect(r.tiempo_previsto).not.toBe(r.error_de_cualquier_prediccion);
   });
 
   it("sin informe hecho, nada", () => {
