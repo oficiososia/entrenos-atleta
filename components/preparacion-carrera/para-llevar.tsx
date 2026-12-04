@@ -1,29 +1,44 @@
 "use client";
 
 /**
- * «PARA LLEVAR» en el informe entregado (PROPUESTA-MEJORAS-2026-11-30 A1, A2 y A5): un
- * botón junto a «Guardar en PDF» que abre un diálogo con la PULSERA (hoja A4 para
- * imprimir o guardar en PDF, en su talla), el FONDO DE PANTALLA (PNG del tamaño de este
- * móvil) y el ENTRENO PARA EL RELOJ (.FIT). Todo se hace aquí, en el aparato: no sube
- * nada ni llama a ninguna API.
+ * «PARA LLEVAR» en el plan entregado (PROPUESTA-MEJORAS-2026-11-30 A1, A2 y A5; mejoras del
+ * día de la carrera del 4-dic, «Si yo fuera corredor» 1 y 2): un botón que abre un diálogo con
+ *   · la FICHA DEL DÍA: una pantalla con la mañana (despertarse → salida), el ritmo de salida y
+ *     los km de geles y puestos, para guardarla en Fotos y abrirla sin cobertura;
+ *   · el FONDO DE PANTALLA: el ritmo por tramos, los geles y los puestos, en grande, para la
+ *     pantalla de bloqueo;
+ *   · la PULSERA (hoja A4 para imprimir o guardar en PDF, en su talla) y el ENTRENO PARA EL
+ *     RELOJ (.FIT).
+ * Lo que llevan las dos imágenes es UNO (`contenidoDelFondo`, `exportar/fondo.ts`). Con
+ * `imagenes` (el enlace personal), son PNG del SERVIDOR (`dia.png`, `imagen-del-dia.tsx`):
+ * se ven aquí mismo y se guardan con «Guardar imagen» o manteniéndolas pulsadas, también
+ * dentro de Instagram (allí no hay descargas: el botón abre la imagen). Sin `imagenes` (Nexo
+ * con sesión), se dibujan aquí, en el aparato (SVG → PNG). Nada sube a ningún sitio.
  *
- * Recibe el `PlanParaLlevar` ya hecho en el servidor (`planParaLlevar` de la fila que la
- * RLS da: solo lo que el entrenador aprobó). Sin nada que llevar, no se pinta.
- * Lo dibujan `lib/preparacion-carrera/exportar/` (pulsera, fondo, reloj); el diálogo es
- * un `<dialog>` nativo (va fuera del marco de la app: aquí no hay capa de hojas).
- * Lo monta `app/informe-carrera/[id]/page.tsx`.
+ * Recibe el `PlanParaLlevar` ya hecho en el servidor (`planParaLlevar` de la fila que la RLS
+ * da: solo lo que el entrenador aprobó). Sin nada que llevar, no se pinta. El diálogo es un
+ * `<dialog>` nativo. Lo montan `app/informe-carrera/[id]/page.tsx` y, en la portada del plan
+ * del enlace personal, `pagina-del-enlace-personal.tsx` (`destacado`: en oro).
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type MouseEvent } from "react";
 
 import { Button } from "@/components/ui/button";
+import { buttonClassName } from "@/components/ui/button-clases";
 import { SelectorSegmentado } from "@/components/ui/selector-segmentado";
 import { abrirParaImprimir, descargar, pantallaDeEsteAparato, svgAPng } from "@/lib/preparacion-carrera/exportar/en-el-navegador";
-import { fondoDePantalla, nombreDelFondo, PANTALLAS, tamanoDelFondo } from "@/lib/preparacion-carrera/exportar/fondo";
+import { fondoDePantalla, nombreDelFondo, PANTALLAS, tamanoDelFondo, type ModoDelFondo } from "@/lib/preparacion-carrera/exportar/fondo";
 import { hayAlgoQueLlevar, vaAlReloj, type PlanParaLlevar } from "@/lib/preparacion-carrera/exportar/plan-para-llevar";
 import { hojaDeLaPulsera, TALLAS, type Talla } from "@/lib/preparacion-carrera/exportar/pulsera";
 import { ficheroDelReloj } from "@/lib/preparacion-carrera/exportar/reloj";
+import { navegadorDeApp } from "@/lib/preparacion-carrera/recordatorios";
 
 const OPCIONES_DE_TALLA = (Object.keys(TALLAS) as Talla[]).map((t) => ({ id: t, etiqueta: t }));
+
+/** Las dos imágenes, en el orden del diálogo. */
+const IMAGENES: Array<{ modo: ModoDelFondo; titulo: string; nota: string }> = [
+  { modo: "ficha", titulo: "Ficha del día", nota: "La mañana, el ritmo de salida y los km de geles y puestos. Guárdala en Fotos: se abre sin cobertura." },
+  { modo: "bloqueo", titulo: "Fondo de pantalla", nota: "Ritmo por tramos, geles y puestos, para la pantalla de bloqueo." },
+];
 
 /** Comparte el fichero (en el móvil: «Guardar imagen» va a Fotos) o, si no se puede, lo descarga. */
 async function compartirODescargar(datos: Blob, nombre: string): Promise<void> {
@@ -40,12 +55,19 @@ async function compartirODescargar(datos: Blob, nombre: string): Promise<void> {
   descargar(datos, nombre);
 }
 
-export function ParaLlevar({ plan }: { plan: PlanParaLlevar | null }) {
+/** La dirección del PNG de una imagen, del tamaño de esta pantalla. */
+export const direccionDeLaImagen = (base: string, modo: ModoDelFondo, t: { ancho: number; alto: number }) => `${base}?modo=${modo}&w=${t.ancho}&h=${t.alto}`;
+
+export function ParaLlevar({ plan, imagenes, destacado = false }: { plan: PlanParaLlevar | null; imagenes?: string; destacado?: boolean }) {
+  const id = useId();
   const dialogo = useRef<HTMLDialogElement>(null);
   const [abierto, setAbierto] = useState(false);
   const [talla, setTalla] = useState<Talla>("M");
   const [aviso, setAviso] = useState<string | null>(null);
-  const [haciendo, setHaciendo] = useState<"fondo" | null>(null);
+  const [haciendo, setHaciendo] = useState<ModoDelFondo | null>(null);
+  // El tamaño de ESTA pantalla y si es el navegador de una app: solo se saben en el aparato (al abrir).
+  const [pantalla, setPantalla] = useState<{ ancho: number; alto: number }>(() => tamanoDelFondo(PANTALLAS[0].ancho, PANTALLAS[0].alto));
+  const [enApp, setEnApp] = useState(false);
 
   useEffect(() => {
     const d = dialogo.current;
@@ -64,19 +86,42 @@ export function ParaLlevar({ plan }: { plan: PlanParaLlevar | null }) {
   if (!hayAlgoQueLlevar(plan)) return null;
   const alReloj = vaAlReloj(plan);
 
+  const abrir = () => {
+    const p = pantallaDeEsteAparato() ?? PANTALLAS[0];
+    setPantalla(tamanoDelFondo(p.ancho, p.alto));
+    setEnApp(!!navegadorDeApp(navigator.userAgent));
+    setAbierto(true);
+  };
   const pulsera = () => {
     setAviso(abrirParaImprimir(hojaDeLaPulsera(plan, talla, { imprimir: true })) ? null : "El navegador no dejó abrir la hoja: permite las ventanas emergentes y vuelve a probar.");
   };
-  const fondo = async () => {
-    setHaciendo("fondo");
+  /** Sin `imagenes`: el PNG se dibuja aquí (SVG → lienzo). */
+  const dibujar = async (modo: ModoDelFondo) => {
+    setHaciendo(modo);
     setAviso(null);
     try {
-      const p = pantallaDeEsteAparato() ?? PANTALLAS[0];
-      const t = tamanoDelFondo(p.ancho, p.alto);
-      const png = await svgAPng(fondoDePantalla(plan, t), t.ancho, t.alto);
-      await compartirODescargar(png, nombreDelFondo(plan, t));
+      const png = await svgAPng(fondoDePantalla(plan, pantalla, modo), pantalla.ancho, pantalla.alto);
+      await compartirODescargar(png, nombreDelFondo(plan, pantalla, modo));
     } catch {
       setAviso("No se pudo crear la imagen en este navegador.");
+    } finally {
+      setHaciendo(null);
+    }
+  };
+  /** Con `imagenes`: en el móvil, a «Compartir» (Guardar imagen); si no, el enlace descarga. Dentro de una app, el enlace abre la imagen. */
+  const guardar = async (e: MouseEvent<HTMLAnchorElement>, modo: ModoDelFondo, url: string) => {
+    if (enApp) return;
+    const nav = navigator as Navigator & { canShare?: (d: { files: File[] }) => boolean };
+    if (!nav.canShare || !window.matchMedia("(pointer: coarse)").matches) return;
+    e.preventDefault();
+    setHaciendo(modo);
+    setAviso(null);
+    try {
+      const r = await fetch(url);
+      if (!r.ok) throw new Error(String(r.status));
+      await compartirODescargar(await r.blob(), nombreDelFondo(plan, pantalla, modo));
+    } catch {
+      window.location.href = url;
     } finally {
       setHaciendo(null);
     }
@@ -93,12 +138,12 @@ export function ParaLlevar({ plan }: { plan: PlanParaLlevar | null }) {
 
   return (
     <>
-      <Button type="button" variant="outline" size="sm" aria-haspopup="dialog" onClick={() => setAbierto(true)}>
+      <Button type="button" variant={destacado ? "oro" : "outline"} size="sm" aria-haspopup="dialog" onClick={abrir}>
         Para llevar
       </Button>
       <dialog
         ref={dialogo}
-        aria-labelledby="para-llevar-titulo"
+        aria-labelledby={`${id}-titulo`}
         onClick={(e) => {
           if (e.target === dialogo.current) setAbierto(false);
         }}
@@ -106,7 +151,7 @@ export function ParaLlevar({ plan }: { plan: PlanParaLlevar | null }) {
       >
         <div className="flex flex-col gap-4">
           <div className="flex items-center justify-between gap-3">
-            <h2 id="para-llevar-titulo" className="text-[length:var(--fs-6)] font-extrabold">
+            <h2 id={`${id}-titulo`} className="text-[length:var(--fs-6)] font-extrabold">
               Para llevar
             </h2>
             <Button type="button" variant="ghost" size="sm" onClick={() => setAbierto(false)}>
@@ -114,20 +159,46 @@ export function ParaLlevar({ plan }: { plan: PlanParaLlevar | null }) {
             </Button>
           </div>
 
+          {IMAGENES.map((m) => {
+            const url = imagenes ? direccionDeLaImagen(imagenes, m.modo, pantalla) : null;
+            return (
+              <section key={m.modo} className={fila} aria-label={m.titulo} data-imagen-del-dia={m.modo}>
+                <h3 className={titulo}>{m.titulo}</h3>
+                <p className={nota}>{m.nota}</p>
+                {url ? (
+                  <>
+                    {/* La imagen misma: se guarda manteniéndola pulsada (también en Instagram). Solo se pide con el diálogo abierto. */}
+                    {abierto ? (
+                      // eslint-disable-next-line @next/next/no-img-element -- un PNG personal, sin optimizar ni cachear
+                      <img src={url} alt={`${m.titulo}: vista previa`} width={pantalla.ancho} height={pantalla.alto} className="mx-auto h-auto w-[52%] max-w-[200px] rounded-[14px] border border-[color:var(--color-border)]" />
+                    ) : null}
+                    <a
+                      href={url}
+                      download={enApp ? undefined : nombreDelFondo(plan, pantalla, m.modo)}
+                      onClick={(e) => void guardar(e, m.modo, url)}
+                      aria-busy={haciendo === m.modo || undefined}
+                      className={buttonClassName({ variant: m.modo === "ficha" ? "oro" : "outline", size: "md" })}
+                    >
+                      Guardar imagen
+                    </a>
+                    {enApp ? <p className={nota}>Mantén pulsada la imagen y elige «Guardar» o «Añadir a Fotos».</p> : null}
+                  </>
+                ) : (
+                  <Button type="button" variant={m.modo === "ficha" ? "oro" : "outline"} size="md" loading={haciendo === m.modo} onClick={() => void dibujar(m.modo)}>
+                    Guardar imagen
+                  </Button>
+                )}
+              </section>
+            );
+          })}
+
           <section className={fila} aria-label="Pulsera">
             <h3 className={titulo}>Pulsera</h3>
             <SelectorSegmentado opciones={OPCIONES_DE_TALLA} valor={talla} onCambio={setTalla} etiqueta="Talla de la muñeca" />
-            <Button type="button" variant="oro" size="md" onClick={pulsera}>
+            <Button type="button" variant="outline" size="md" onClick={pulsera}>
               Imprimir o guardar en PDF
             </Button>
-            <p className={nota}>Muñeca {TALLAS[talla].muneca} · imprime a tamaño real (100 %).</p>
-          </section>
-
-          <section className={fila} aria-label="Fondo de pantalla">
-            <h3 className={titulo}>Fondo de pantalla</h3>
-            <Button type="button" variant="outline" size="md" loading={haciendo === "fondo"} onClick={fondo}>
-              Descargar imagen
-            </Button>
+            <p className={nota}>Muñeca {TALLAS[talla].muneca} · imprime a tamaño real (100 %).</p>
           </section>
 
           <section className={fila} aria-label="Reloj">

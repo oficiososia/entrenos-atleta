@@ -51,7 +51,7 @@
     padding-top: 8px;
   }
 
-  /* El tiempo y el ritmo ya son la cifra de la portada: en el resumen, lo que no dice (la bebida, el sodio y su frase). */
+  /* Las tres cifras del resumen ya son las de la portada (mejora 8): en el resumen, solo su frase. */
   .marco[data-con-portada] .papel [data-bloque="resumen"] > dl:first-child {
     display: none;
   }

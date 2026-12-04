@@ -108,7 +108,7 @@ describe("404 de verdad, no un 404 blando con 200", () => {
       expect(await puertaAbierta(r, SECRETO, si), r).toBe(false);
     }
     expect(si).not.toHaveBeenCalled();
-    for (const r of [`/preparar/mis-datos/${F}`, `/preparar/mis-datos/${F}/`, `/preparar/mis-datos/${F}/descargar`, `/preparar/informe/${F}`, `/preparar/baja/${F}`, `/api/preparar/baja/${F}`, "/preparar/condiciones", "/preparar/borrado", "/preparar/borja/privacidad", "/preparar/borja/maraton-valencia", "/preparar/borja/maraton-valencia/opengraph-image", "/preparar/borja/maraton-valencia/historia.png"]) {
+    for (const r of [`/preparar/mis-datos/${F}`, `/preparar/mis-datos/${F}/`, `/preparar/mis-datos/${F}/descargar`, `/preparar/mis-datos/${F}/dia.png`, `/preparar/informe/${F}`, `/preparar/baja/${F}`, `/api/preparar/baja/${F}`, "/preparar/condiciones", "/preparar/borrado", "/preparar/borja/privacidad", "/preparar/borja/maraton-valencia", "/preparar/borja/maraton-valencia/opengraph-image", "/preparar/borja/maraton-valencia/historia.png"]) {
       expect(await puertaAbierta(r, SECRETO, si), r).toBe(true);
     }
   });

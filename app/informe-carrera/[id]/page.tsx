@@ -108,7 +108,7 @@ export default async function InformeDeCarreraPage({ params }: { params: Promise
   const preguntar =
     chat.ok && conversacion ? <ChatDeLaCarrera informeId={id} sugeridas={preguntasSugeridas(chat.datos)} conversacion={conversacion} conIa={conIa} /> : null;
   const plan = r.datos.cifras.plan as PlanDelInforme;
-  const bandas = bandasDeLaCalculadora(plan);
+  const bandas = bandasDeLaCalculadora(plan, r.datos.entradas?.parametros);
   const adulto = constaQueEsAdulto(plan) && r.datos.entradas?.atleta?.adulto === true && (!chat.ok || chat.adulto);
   const calculadora = bandas && adulto ? <CalculadoraDeCarga bandas={bandas} adulto={adulto} fecha={r.datos.entradas?.carrera?.fecha ?? null} /> : null;
 

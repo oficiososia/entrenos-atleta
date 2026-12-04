@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { cargaDeHidratos, comidaPrevia, type BandasDeLaCalculadora } from "@/lib/preparacion-carrera/carga-de-hidratos";
-import { bandasDeLaCalculadora, TEXTOS_DE_LA_CALCULADORA } from "@/lib/preparacion-carrera/informe";
+import { bandasDeLaCalculadora, TEXTOS_DE_LA_CALCULADORA, TEXTOS_DE_LA_CARGA } from "@/lib/preparacion-carrera/informe";
 import type { InformeDeCarrera } from "@/lib/preparacion-carrera/modelo";
 import type { PlanDelInforme } from "@/lib/preparacion-carrera/plan";
 import { PARAMETROS_POR_DEFECTO, type EntradaDeLasReglas } from "@/lib/preparacion-carrera/reglas";
@@ -128,7 +128,10 @@ describe("la calculadora: el peso no sale del componente", () => {
     });
 
     // Su tabla entera, en su pantalla: un día de carga (8–9 g/kg), cada comida y el desayuno del día D.
-    expect(caja.textContent).toContain("un día de carga, 560–630 g de hidratos");
+    expect(caja.textContent).toContain("un día de carga, unos 560–630 g de hidratos, repartidos así");
+    // Y lo que son esos gramos en la cocina: «Equivale, por ejemplo, a» y cada ración con su peso (mejora 5).
+    expect(caja.textContent).toContain(TEXTOS_DE_LA_CARGA.columna_ejemplos);
+    expect(caja.textContent).toMatch(/un plátano mediano \(115 g\)/);
     expect(caja.textContent).toContain("140–160 g");
     expect(caja.textContent).toContain("140–175 g");
     expect(caja.querySelectorAll("tbody tr")).toHaveLength(10);
@@ -208,6 +211,7 @@ describe("en el informe", () => {
   it("sin calculadora (el entrenador, la página de un menor), la tabla general igual y ningún campo", () => {
     const html = renderToStaticMarkup(<InformeImpreso informe={informeConGramos()} />).replace(/\u00a0/g, " "); // el pintor pega cada cifra a su unidad con un espacio duro
     expect(html).toContain('data-bloque="por-kilos"');
-    expect(html).not.toContain("<input");
+    // Ningún campo para escribir (las casillas del material, mejora 9, no son un campo: no reciben nada).
+    expect(html).not.toMatch(/<input(?![^>]*type="checkbox")/);
   });
 });

@@ -9,6 +9,7 @@ import { datosClaveDelInforme } from "@/lib/preparacion-carrera/datos-clave-del-
 import { CIFRA_DE_HIDRATOS_ENTRENO, ETIQUETAS } from "@/lib/preparacion-carrera/formulario";
 import { bandasDeLaCalculadora, constaQueEsAdulto, fmtFecha } from "@/lib/preparacion-carrera/informe";
 import { enmascararCorreo } from "@/lib/preparacion-carrera/aviso-listo";
+import { planParaLlevar } from "@/lib/preparacion-carrera/exportar/plan-para-llevar";
 import { indiceDelPlan } from "@/lib/preparacion-carrera/indice-del-plan";
 import type { FotoDeLaCarrera } from "@/lib/preparacion-carrera/modelo";
 import { haciaLas, tituloDeLaEspera } from "@/lib/preparacion-carrera/recordatorios";
@@ -24,6 +25,7 @@ import { GuardaEstaPagina } from "./guarda-esta-pagina";
 import { IndiceDelPlan } from "./indice-del-plan";
 import { MapaVivoDelRecorrido } from "./mapa-vivo-del-recorrido";
 import { hayLogisticaQuePintar } from "./logistica-del-informe";
+import { ParaLlevar } from "./para-llevar";
 import { PortadaDelPlan } from "./portada-del-plan";
 import { AbreloFuera, RecordatoriosDelPlan } from "./recordatorios-del-plan";
 import { InformeImpreso } from "./informe-impreso";
@@ -92,6 +94,7 @@ export function PaginaDelEnlacePersonal({
   nuevo,
   mapas,
   acciones,
+  imagenesDelDia,
 }: {
   t: LoQueTenemos;
   ficha: string;
@@ -105,6 +108,8 @@ export function PaginaDelEnlacePersonal({
   /** Los mapas del recorrido (solo con el plan listo). */
   mapas: readonly PlanoParaPintar[] | null;
   acciones: AccionesDelEnlacePersonal;
+  /** Dónde están las imágenes del día (`dia.png`); por defecto, las de esta ficha. La muestra pone las suyas. */
+  imagenesDelDia?: string;
 }) {
   const carrera = t.carrera?.nombre ?? "tu carrera";
   const aviso =
@@ -118,14 +123,16 @@ export function PaginaDelEnlacePersonal({
   // LISTO: el plan, sobre su papel, con la banda de arriba y «Tus datos» debajo.
   if (t.estado === "listo" && t.informe?.cifras?.plan) {
     const plan = t.informe.cifras.plan as PlanDelInforme;
-    const bandas = bandasDeLaCalculadora(plan);
+    const bandas = bandasDeLaCalculadora(plan, t.informe.entradas?.parametros);
     const adulto = t.tramoEdad === "18_o_mas" && constaQueEsAdulto(plan);
     const calculadora = bandas && adulto ? <CalculadoraDeCarga bandas={bandas} adulto={adulto} fecha={t.informe.entradas?.carrera?.fecha ?? null} /> : null;
     const nMapas = mapas?.length ?? 0;
     const carreraDelPlan = t.informe.entradas?.carrera as FotoDeLaCarrera | undefined;
     const conLogistica = !!carreraDelPlan && hayLogisticaQuePintar(carreraDelPlan, t.informe.entradas?.entorno);
+    // (4-dic) «Para llevar» a la vista, en la portada: la ficha del día, el fondo, la pulsera y el reloj.
     const acciones = (
       <>
+        <ParaLlevar plan={planParaLlevar(t.informe)} imagenes={imagenesDelDia ?? `/preparar/mis-datos/${ficha}/dia.png`} destacado />
         <a href="#tus-datos" className={buttonClassName({ variant: "outline", size: "sm" })}>
           Tus datos
         </a>

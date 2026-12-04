@@ -64,6 +64,14 @@ const COPIAS_EN_EL_ENTRENADOR = [
   "components/preparacion-carrera/informe-impreso-bloques.tsx",
   "components/preparacion-carrera/informe-impreso.module.css",
   "components/preparacion-carrera/antes-de-usar.tsx",
+  // «Mañana» arriba del día D (4-dic): la pinta `BloqueDiaD`.
+  "components/preparacion-carrera/manana-del-dia-d.tsx",
+  "components/preparacion-carrera/manana-del-dia-d.module.css",
+  // La lista de material para tachar (mejora 9, 4-dic): la pinta `BloqueMaterial`.
+  "components/preparacion-carrera/material-para-tachar.tsx",
+  "components/preparacion-carrera/material-para-tachar.module.css",
+  // Una idea de la carga con su «≈ g de hidratos» sin partirse (mejora 5): la pinta el plan.
+  "components/preparacion-carrera/idea-de-hidratos.tsx",
   "lib/legal/titular.ts",
   // Las cifras grandes del resumen (rediseño 2-dic): las mismas que la columna fija de Nexo.
   "lib/preparacion-carrera/datos-clave-del-informe.ts",

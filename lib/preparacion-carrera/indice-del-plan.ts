@@ -14,30 +14,21 @@
  *     `cifras.plan`, con los formatos del informe. Puro.
  */
 import { resumenesDeLasCapas } from "./capas-del-informe";
-import { fmtFecha, fmtRango, fmtRangoDeRitmo, seccionDespuesDeMeta } from "./informe";
+import { fmtFecha, fmtRango, fmtRangoDeRitmo, seccionDespuesDeMeta, TITULOS_DE_SECCION } from "./informe";
 import type { ClaveDeSeccion, FotoDeLaCarrera, InformeDeCarrera } from "./modelo";
-import { estaVisible } from "./motor/secciones";
+import { CLAVES_DE_SECCION, estaVisible } from "./motor/secciones";
 import type { PlanDelInforme } from "./plan";
 import { fmtTiempoFinal } from "./rango";
 
 type LoQueLee = Pick<InformeDeCarrera, "entradas" | "cifras" | "secciones">;
 
-/** El orden del papel (`informe-impreso.tsx`): el de sus `<section>` de arriba abajo. */
-const ORDEN_DEL_PAPEL: readonly ClaveDeSeccion[] = [
-  "resumen",
-  "prueba",
-  "recorrido",
-  "logistica",
-  "dia_d",
-  "avituallamientos",
-  "nutricion",
-  "despues_de_meta",
-  "dias_previos",
-  "gestion",
-  "material",
-  "tiempo",
-  "entorno",
-];
+/**
+ * El orden del papel (`informe-impreso.tsx`): el de sus `<section>` de arriba abajo, que es el ORDEN
+ * CANÓNICO (`CLAVES_DE_SECCION`, motor/secciones.ts: el mismo de la guía y del A4 del entrenador).
+ * Fuera las que el papel no pinta como sección (la portada y la frase son de la guía; la nota va en
+ * su recuadro, sin número; el cierre es el pie).
+ */
+const ORDEN_DEL_PAPEL: readonly ClaveDeSeccion[] = CLAVES_DE_SECCION.filter((k) => k !== "portada" && k !== "nota" && k !== "frase" && k !== "cierre");
 
 /** Las secciones que el papel pinta, en su orden (la primera es la 1). */
 export function seccionesDelPapel(informe: LoQueLee, o: { mapas: number; conLogistica: boolean }): ClaveDeSeccion[] {
@@ -68,7 +59,7 @@ export interface EntradaDelIndice {
   clave: ClaveDeSeccion;
   /** El número de la sección en el papel (el mismo que lleva su título en pantalla). */
   n: number;
-  /** Cómo se llama en el índice: lo que el corredor busca («Qué tomar y cuándo»). */
+  /** Cómo se llama en el índice: el título de su sección («Comer y beber»). */
   titulo: string;
   /** La cifra que se lee de un vistazo; null si la sección no tiene una. */
   dato: string | null;
@@ -76,17 +67,11 @@ export interface EntradaDelIndice {
   detalle: string | null;
 }
 
-/** Las que van al índice y cómo se llaman en él (el orden lo pone el papel). */
-const DEL_INDICE: Partial<Record<ClaveDeSeccion, string>> = {
-  gestion: "Tu ritmo",
-  nutricion: "Qué tomar y cuándo",
-  avituallamientos: "Avituallamientos",
-  dias_previos: "Días previos y carga",
-  dia_d: "El día D y el calentamiento",
-  logistica: "Logística y hotel",
-  tiempo: "El tiempo",
-  despues_de_meta: "Después de meta",
-};
+/**
+ * Las que van al índice. Se llaman COMO SU SECCIÓN (`TITULOS_DE_SECCION`, el título canónico de
+ * motor/secciones.ts): el índice, el título del papel, la guía y el A4 dicen lo mismo (mejora 10).
+ */
+const DEL_INDICE: ReadonlySet<ClaveDeSeccion> = new Set(["gestion", "avituallamientos", "nutricion", "dias_previos", "logistica", "dia_d", "despues_de_meta", "tiempo"]);
 
 const km = (v: number) => (Math.round(v * 10) / 10).toLocaleString("es-ES", { maximumFractionDigits: 1 });
 
@@ -100,8 +85,8 @@ export function indiceDelPlan(informe: LoQueLee & Pick<InformeDeCarrera, "entrad
   const resumenes = resumenesDeLasCapas(informe as InformeDeCarrera, o.mapas);
   const fuera: EntradaDelIndice[] = [];
   orden.forEach((clave, i) => {
-    const titulo = DEL_INDICE[clave];
-    if (!titulo) return;
+    if (!DEL_INDICE.has(clave)) return;
+    const titulo = TITULOS_DE_SECCION[clave];
     const { dato, detalle } = datoDe(clave, plan, c, carrera, resumenes[clave]?.resumen ?? null);
     fuera.push({ clave, n: i + 1, titulo, dato, detalle });
   });

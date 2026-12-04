@@ -16,7 +16,8 @@ import s from "./portada-del-plan.module.css";
  * de la carrera (la misma de la guía, `foto-de-portada.ts`, con su crédito, que lo pide la licencia)
  * bajo el velo Noche; sin foto, el cielo de Amanecer. Encima: «Plan de carrera» en la píldora de
  * latón, la carrera en 900, la fecha y la ciudad en su píldora, y la cifra protagonista: el tiempo
- * con su ritmo y la hora de salida (`cifrasDelResumen`, las mismas del resumen del papel).
+ * con su ritmo, los hidratos por hora y la hora de salida (`cifrasDelResumen`, las TRES del resumen del
+ * papel, mejora 8: ninguna más).
  *
  * Solo pantalla y solo la vista web (`informe-web.tsx`): al imprimir no sale y el papel imprime su
  * cabecera de siempre. Antes de la cifra, la línea del descargo (TEXTOS §4.2: antes de cualquier
@@ -28,8 +29,8 @@ export function PortadaDelPlan({ informe, entrenador, estado, acciones }: { info
   if (!carrera || !plan) return null;
   const foto = carrera.clave ? fotoDePortada(carrera.clave) : null;
   const resumen = cifrasDelResumen(informe);
-  const [tiempo, ritmo] = resumen?.grandes ?? [];
-  const hora = plan.salida?.hora ?? carrera.hora_salida ?? null;
+  // Las TRES cifras del resumen (mejora 8): el tiempo con su ritmo, los hidratos por hora y la salida; ninguna más.
+  const [tiempo, ...otras] = resumen?.grandes ?? [];
   const fecha = fmtFecha(carrera.fecha);
   return (
     <header className={foto ? s.portada : `${s.portada} ${s.sinFoto}`} style={foto ? { backgroundImage: `url("${foto.src}")` } : undefined} data-portada="">
@@ -54,33 +55,25 @@ export function PortadaDelPlan({ informe, entrenador, estado, acciones }: { info
         <h1 className={s.titulo}>{carrera.nombre}</h1>
         {entrenador ? <p className={s.con}>con {entrenador}</p> : null}
         <p className={s.descargo}>Pauta orientativa: no es consejo médico.</p>
-        {tiempo || hora ? (
+        {tiempo ? (
           <dl className={s.cifras}>
-            {tiempo ? (
-              <div className={s.protagonista}>
-                <dt>{tiempo.k === "Tiempo final" ? "Tu tiempo" : tiempo.k}</dt>
-                <dd>{tiempo.v}</dd>
-              </div>
-            ) : null}
-            {ritmo ? (
-              <div className={s.secundaria}>
-                <dt>{ritmo.k}</dt>
+            <div className={s.protagonista}>
+              <dt>{tiempo.k}</dt>
+              <dd>
+                {tiempo.v}
+                {tiempo.detalle ? <span className={s.detalle}>{tiempo.detalle}</span> : null}
+              </dd>
+            </div>
+            {otras.map((d) => (
+              <div key={d.k} className={s.secundaria}>
+                <dt>{d.k}</dt>
                 <dd>
-                  {ritmo.v}
-                  {ritmo.detalle ? <span>{ritmo.detalle}</span> : null}
+                  {d.k.endsWith("salida") || d.k === "Salida" ? <Clock3 aria-hidden="true" /> : null}
+                  {d.v}
+                  {d.detalle ? <span>{d.detalle}</span> : null}
                 </dd>
               </div>
-            ) : null}
-            {hora ? (
-              <div className={s.secundaria}>
-                <dt>{plan.salida?.oleada ? "Tu salida" : "Salida"}</dt>
-                <dd>
-                  <Clock3 aria-hidden="true" />
-                  {hora}
-                  {plan.salida?.oleada ? <span>oleada {plan.salida.oleada.n}</span> : null}
-                </dd>
-              </div>
-            ) : null}
+            ))}
           </dl>
         ) : null}
         {estado || acciones ? (

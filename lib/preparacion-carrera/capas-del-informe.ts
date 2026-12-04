@@ -27,18 +27,18 @@ export interface Capa {
   desde?: string;
 }
 
-/** En el orden del papel. Lo que no está aquí (resumen, nota, día D) no se pliega. */
+/** En el orden del papel (el canónico, `CLAVES_DE_SECCION`). Lo que no está aquí (resumen, nota, día D) no se pliega. */
 export const CAPAS: readonly Capa[] = [
   { seccion: "prueba" },
+  { seccion: "tiempo" },
   { seccion: "recorrido" },
-  { seccion: "logistica" },
+  { seccion: "gestion", desde: '[data-bloque="plan-de-ritmo"]' },
   { seccion: "avituallamientos" },
   { seccion: "nutricion", desde: '[data-regla="TM"]' },
-  { seccion: "despues_de_meta" },
   { seccion: "dias_previos" },
-  { seccion: "gestion", desde: '[data-bloque="plan-de-ritmo"]' },
+  { seccion: "logistica" },
   { seccion: "material" },
-  { seccion: "tiempo" },
+  { seccion: "despues_de_meta" },
   { seccion: "entorno" },
 ];
 

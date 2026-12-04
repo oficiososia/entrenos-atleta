@@ -3,7 +3,7 @@
  * `PREPARAR_DE_MUESTRA=1`): la fila de las pruebas del informe
  * (`informe-impreso.fila-con-ocultas.json`, una versión de antes de pc-reglas-1.3, sin
  * gráfica ni tomas) con lo que trae una versión de hoy: el plan de ritmo por tramos
- * (desnivel y viento), sus pasos y sus tomas. Para mirar en local la vista web entera
+ * (desnivel y viento), sus pasos, sus tomas y la carga de hidratos comida a comida. Para mirar en local la vista web entera
  * (las capas y la gráfica que se dibuja, 3-dic) sin la base. Las tomas las reparte el
  * motor (`planDelInforme`) con un gel inventado; los tramos del ritmo son de muestra.
  * Nada de esto es de una persona.
@@ -76,8 +76,8 @@ function pasosDe(r: PlanDeRitmo, banda: number): NonNullable<PlanDelInforme["pas
   }) as NonNullable<PlanDelInforme["pasos"]>;
 }
 
-/** Las tomas: las del motor con un gel de 25 g en los puestos de la carrera. */
-function tomasDeMuestra(): PlanDelInforme["tomas"] {
+/** El plan del motor de hoy (las tomas con un gel de 25 g en los puestos; la carga comida a comida, pc-reglas-1.4+). */
+function planDeHoy(): PlanDelInforme {
   const e: EntradaDeLasReglas = {
     distancia: "marathon",
     deporte: "run",
@@ -93,14 +93,32 @@ function tomasDeMuestra(): PlanDelInforme["tomas"] {
       { origen: "libre", producto_id: null, marca: null, nombre: "Gel de 25 g", tipo: "gel", unidad_ml: null, unidad_g: null, hidratos_g: 25, cafeina_mg: 0, sodio_mg: null, sodio_origen: "sin_dato", verificado: true, fuente_url: null, verificado_at: null, certeza: null },
     ] as EntradaDeLasReglas["productos"],
   };
-  return planDelInforme(e).tomas;
+  return planDelInforme(e);
 }
 
-/** La fila de muestra con el plan de ritmo, sus pasos y sus tomas. */
+/** La fila de muestra con el plan de ritmo, sus pasos, sus tomas y la carga comida a comida de hoy (con sus equivalencias). */
 export function conPlanDeRitmo(fila: InformeDeCarrera): InformeDeCarrera {
   const plan = fila.cifras?.plan as PlanDelInforme | undefined;
   if (!fila.cifras || !plan) return fila;
   const ritmo_por_tramos = planDeRitmoDeMuestra();
   const pasos = pasosDe(ritmo_por_tramos, ritmo_por_tramos.banda_s);
-  return { ...fila, cifras: { ...fila.cifras, plan: { ...plan, ritmo_por_tramos, pasos, tomas: tomasDeMuestra() } } } as InformeDeCarrera;
+  const hoy = planDeHoy();
+  return { ...fila, cifras: { ...fila.cifras, plan: { ...plan, ritmo_por_tramos, pasos, tomas: hoy.tomas, carga: hoy.carga, comida_previa: hoy.comida_previa } } } as InformeDeCarrera;
+}
+
+/**
+ * «MI HOTEL» DE MUESTRA (`/enlace-de-muestra/listo-con-hotel`, 4-dic): un hotel a 1,4 km por
+ * calles de la salida (18 min andando), como lo deja `rutas-a-pie.ts` al generar. Para mirar
+ * la fila «Salir del hotel» de «Mañana» y de la ficha del día. Inventado.
+ */
+export function conHotelDeMuestra(fila: InformeDeCarrera): InformeDeCarrera {
+  const hotel = {
+    punto: { lat: 37.383, lon: -5.99 },
+    trayectos: [{ destinos: ["salida", "meta"], lat: 37.3756, lon: -5.9871, linea_m: 1_150, calles_m: 1_400 }],
+    tiendas: [],
+    calculado: "2026-12-01",
+    datos_osm: null,
+    trote: null,
+  };
+  return { ...fila, entradas: { ...fila.entradas, entorno: { ...(fila.entradas.entorno ?? { lugares: [] }), hotel } } } as InformeDeCarrera;
 }

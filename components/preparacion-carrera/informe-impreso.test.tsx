@@ -44,8 +44,8 @@ const LO_OCULTO = [
   TEXTO_DEL_DIA_D.despertador,
   tituloDe("gestion", "personal"),
   texto("gestion"),
-  "3:39–3:49", // el tiempo final (solo en «Ritmo y estrategia»; sin «:00» desde el QA 4-dic)
-  'data-k="Ritmo"', // la cifra del resumen
+  "3:39–3:49", // el tiempo final (solo en «Tu plan de ritmo»; sin «:00» desde el QA 4-dic)
+  'data-k="Tu tiempo"', // la cifra del resumen (con el ritmo debajo; sin «Tu plan de ritmo», la duración)
 ];
 
 const pintar = (s: SeccionDelInforme[] | null = secciones) => renderToStaticMarkup(<InformeImpreso informe={{ ...informe, secciones: s }} />);
@@ -248,15 +248,18 @@ describe("InformeImpreso · juicio de calidad 29-nov", () => {
     expect(sinRevisar).not.toMatch(/revisad|revisarlo/);
   });
 
-  it("el resumen arranca con tres cifras grandes (tiempo final, ritmo, hidratos) y la bebida y el sodio en pequeño", () => {
+  it("el resumen arranca con TRES cifras y ninguna más (mejora 8): el tiempo con su ritmo, los hidratos y la salida; la bebida, en «Comer y beber»", () => {
     const todo = renderToStaticMarkup(<InformeImpreso informe={{ ...informe, secciones: secciones.map((x) => ({ ...x, visible: true })) }} />);
     const r = todo.slice(todo.indexOf('data-bloque="resumen"'), todo.indexOf("</section>", todo.indexOf('data-bloque="resumen"')));
     const grandes = [...r.matchAll(/<dd data-k="([^"]+)"><span class="[^"]*grandeValor/g)].map((m) => m[1]);
-    expect(grandes).toEqual(["Tiempo final", "Ritmo", "Hidratos en carrera"]);
+    expect(grandes).toEqual(["Tu tiempo", "Hidratos en carrera", "Salida"]);
     expect(r).toContain("3:39–3:49");
+    expect(r).toContain("5:11–5:26 /km");
     // El rango ya dice el margen: sin «±» al lado (QA 4-dic).
     expect(r).not.toContain("±");
-    expect(r).toContain('data-k="Bebida"');
+    expect(r).not.toContain('data-k="Bebida"');
+    const nutricion = todo.slice(todo.indexOf('id="sec-nutricion"'), todo.indexOf("</section>", todo.indexOf('id="sec-nutricion"')));
+    expect(nutricion).toContain('data-k="Bebida"');
     // La frase del resumen, debajo de las cifras.
     expect(todo.indexOf(texto("resumen"))).toBeGreaterThan(todo.indexOf('data-bloque="resumen"'));
   });
@@ -313,7 +316,8 @@ describe("InformeImpreso · lo del motor pc-reglas-1.2", () => {
     expect(n).toContain(sc.titulo);
     for (const f of sc.filas) {
       expect(n).toContain(f.g);
-      expect(n).toContain(f.ejemplos[0]!);
+      // La idea va partida en dos piezas («… zumo:» y «≈ 100 g de hidratos», sin partirse): se mira su texto.
+      expect(n.replace(/<[^>]+>/g, "")).toContain(f.ejemplos[0]!);
     }
     for (const l of [...sc.decision, ...sc.desayuno]) expect(n).toContain(l);
     expect(n).toContain(TEXTOS_DE_LA_CARGA.suma);

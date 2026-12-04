@@ -77,11 +77,13 @@
   overflow-wrap: anywhere;
 }
 
+/* Mejora 8 (4-dic): arriba, las TRES cifras grandes son las de la portada; aquí el dato es una pista
+ * para saber adónde ir, en el tamaño del texto, no otra cifra grande que compita con ellas. */
 .dato {
   grid-column: 1 / -1;
   margin-top: 6px;
-  font-size: 21px;
-  font-weight: 900;
+  font-size: 15px;
+  font-weight: 800;
   line-height: 1.05;
   letter-spacing: -0.025em;
   white-space: nowrap;
@@ -137,7 +139,7 @@
   }
 
   .dato {
-    font-size: 26px;
+    font-size: 16px;
   }
 }
 

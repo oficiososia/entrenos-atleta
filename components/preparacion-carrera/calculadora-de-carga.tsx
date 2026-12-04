@@ -3,9 +3,10 @@
 import { useId, useState } from "react";
 
 import type { BandasDeLaCalculadora } from "@/lib/preparacion-carrera/carga-de-hidratos";
-import { filasConMiPeso, TEXTOS_DE_LA_CALCULADORA } from "@/lib/preparacion-carrera/informe";
+import { filasConMiPeso, TEXTOS_DE_LA_CALCULADORA, TEXTOS_DE_LA_CARGA } from "@/lib/preparacion-carrera/informe";
 
 import c from "./calculadora-de-carga.module.css";
+import { IdeaDeHidratos } from "./idea-de-hidratos";
 import s from "./informe-impreso.module.css";
 
 /**
@@ -13,7 +14,9 @@ import s from "./informe-impreso.module.css";
  * VALIDACION-PESO.md, diseño «L»; VALIDACION-PLAN-COMIDAS C8): la persona escribe
  * su peso y SU NAVEGADOR escala la TABLA ENTERA de su carga comida a comida y el
  * desayuno del día D con la banda por kilo de su nivel que aprobó su entrenador
- * (`filasConMiPeso` → `cargaConMiPeso`, carga-de-hidratos.ts), con sus ejemplos.
+ * (`filasConMiPeso` → `cargaConMiPeso`, carga-de-hidratos.ts), con sus ejemplos: «equivale,
+ * por ejemplo, a…» con las ideas de SU biblioteca (`bandas.ideas`, la copia de la versión) y el
+ * peso de cada ración, para que «560 g» se lea en platos (mejora 5, 4-dic).
  *
  * El peso NO SALE DE AQUÍ: estado solo en memoria; sin `<form>` (ni antepasado),
  * sin `name` y con `autocomplete="off"`; nada en `localStorage`, cookies ni la
@@ -72,7 +75,7 @@ export function CalculadoraDeCarga({ bandas, adulto, fecha = null }: { bandas: B
       {resultado ? (
         <div aria-live="polite">
           <table className={`${s.tabla} ${s.tablaFija} ${s.entera} ${s.tablaCarga}`}>
-            <caption>Con tu peso{resultado.dia ? ` · un día de carga, ${resultado.dia} de hidratos` : ""}</caption>
+            <caption>Con tu peso{resultado.dia ? ` · un día de carga, unos ${resultado.dia} de hidratos, repartidos así` : ""}</caption>
             <thead>
               <tr>
                 <th scope="col" className={s.colDia}>
@@ -87,7 +90,7 @@ export function CalculadoraDeCarga({ bandas, adulto, fecha = null }: { bandas: B
                 <th scope="col" className={s.colG}>
                   Hidratos
                 </th>
-                <th scope="col">Por ejemplo</th>
+                <th scope="col">{TEXTOS_DE_LA_CARGA.columna_ejemplos}</th>
               </tr>
             </thead>
             <tbody>
@@ -99,7 +102,7 @@ export function CalculadoraDeCarga({ bandas, adulto, fecha = null }: { bandas: B
                   <td className={s.num}>{f.g}</td>
                   <td className={s.ejemplos}>
                     {f.ejemplos.map((ej, i) => (
-                      <span key={ej}>{i > 0 ? `o ${ej}` : ej}</span>
+                      <IdeaDeHidratos key={ej} idea={ej} primera={i === 0} />
                     ))}
                   </td>
                 </tr>

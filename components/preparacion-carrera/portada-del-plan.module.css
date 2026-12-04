@@ -206,13 +206,14 @@
   gap: 8px;
 }
 
-/* Los botones de siempre, sobre tinta: el contorno, claro. */
-.acciones a,
-.acciones button {
+/* Los botones de siempre, sobre tinta: el contorno, claro. Solo los de la fila (`>`): el diálogo
+ * de «Para llevar» cuelga de aquí y sus botones van sobre su hoja clara. */
+.acciones > a,
+.acciones > button {
   min-height: 44px;
 }
 
-.acciones a {
+.acciones > a {
   border-color: rgb(247 245 240 / 0.35);
   color: #f7f5f0;
   background: rgb(247 245 240 / 0.06);
@@ -279,4 +280,14 @@
   .portada {
     display: none;
   }
+}
+
+/* El ritmo, debajo del tiempo (mejora 8: «el tiempo con su ritmo», una cifra). */
+.detalle {
+  display: block;
+  margin-top: 6px;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0;
+  color: rgb(247 245 240 / 0.82);
 }
