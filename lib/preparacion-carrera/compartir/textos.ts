@@ -36,6 +36,13 @@ export function fechaYLugar(d: Pick<DatosParaCompartir, "fecha" | "ciudad">): st
   return [fechaParaCompartir(d.fecha), d.ciudad].filter(Boolean).join(" · ");
 }
 
+/**
+ * LA PROMESA del plan, en la voz del entrenador: UN sitio (portada del
+ * formulario y página del enlace personal). Nada de la revisión, ni que la hay
+ * ni que no (decisión del dueño, 4-dic-2026; VALIDACION-DATOS §14).
+ */
+export const PROMESA_DEL_PLAN = "te lo preparo con tus datos, para tu carrera";
+
 /** El título, la descripción y el texto alternativo de la vista previa. */
 export function textosParaCompartir(d: DatosParaCompartir): { titulo: string; descripcion: string; alt: string } {
   return {

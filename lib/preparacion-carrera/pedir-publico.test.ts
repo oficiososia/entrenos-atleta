@@ -114,7 +114,7 @@ describe("pedir el plan desde la página pública, sin correo", () => {
     const m = montar(OK, { entrega: "retraso" });
     const r = await atenderPeticionPublica(m.d, formulario({ [CAMPO_ENTREGA_AUTOMATICA]: "retraso" }));
     expect(r).toMatchObject({ alRecibir: OK.informe_id });
-    expect((m.args().p_consentimientos as Array<{ version: string }>)[0]!.version).toBe("pc-cond-auto-borrador-2026-12-03.2");
+    expect((m.args().p_consentimientos as Array<{ version: string }>)[0]!.version).toBe("pc-cond-auto-2026-12-04.2");
   });
 
   it("con 14-17 «Avisos de Nexo» no existe aunque llegue marcada", async () => {
@@ -252,7 +252,7 @@ describe("NX-04 · la versión de la casilla la decide el SERVIDOR, no el campo 
   it("si coincide, la versión sale del servidor", async () => {
     const m = montar(OK, { entrega: "retraso" });
     expect(await atenderPeticionPublica(m.d, formulario({ [CAMPO_ENTREGA_AUTOMATICA]: "retraso" }))).toMatchObject({ alRecibir: OK.informe_id });
-    expect((m.args().p_consentimientos as Array<{ version: string }>)[0]!.version).toBe("pc-cond-auto-borrador-2026-12-03.2");
+    expect((m.args().p_consentimientos as Array<{ version: string }>)[0]!.version).toBe("pc-cond-auto-2026-12-04.2");
   });
 });
 

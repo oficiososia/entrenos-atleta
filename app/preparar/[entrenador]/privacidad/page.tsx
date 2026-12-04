@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 
 import { PaginaDeInformacionCompleta } from "@/components/preparacion-carrera/informacion-de-tus-datos";
-import { TEXTOS_PUBLICOS_SON_BORRADOR } from "@/lib/consentimientos/textos";
 import { enviadorDelEntorno } from "@/lib/preparacion-carrera/correo";
 import { HOTEL_EN_EL_FORMULARIO_PUBLICO } from "@/lib/preparacion-carrera/formulario";
 import { exigirFormularioDelEntrenador } from "@/lib/preparacion-carrera/pagina-publica";
@@ -27,7 +26,6 @@ export default async function InformacionCompletaPage({ params }: { params: Prom
   return (
     <PaginaDeInformacionCompleta
       circunstancias={{ responsable: c.responsable, contacto: c.contacto, conHotel: HOTEL_EN_EL_FORMULARIO_PUBLICO, conCorreo: enviadorDelEntorno().real, entregaAutomatica: c.entregaAutomatica, conRetraso: c.conRetraso }}
-      borrador={TEXTOS_PUBLICOS_SON_BORRADOR}
     />
   );
 }

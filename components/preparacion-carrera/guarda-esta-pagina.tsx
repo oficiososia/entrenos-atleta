@@ -8,6 +8,7 @@ import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/utils";
 
 import g from "./guarda-esta-pagina.module.css";
+import { useNavegadorDeApp } from "./recordatorios-del-plan";
 
 /**
  * «GUARDA ESTA PÁGINA»: el ENLACE PERSONAL de una petición pública
@@ -21,7 +22,8 @@ import g from "./guarda-esta-pagina.module.css";
  * La pinta `pagina-del-enlace-personal.tsx`: pendiente, entera bajo «Cómo va»;
  * con el plan listo (el plan va PRIMERO), `compacta` (una línea: título,
  * Copiar y Compartir) sobre el plan y entera después del plan, antes de
- * «Tus datos».
+ * «Tus datos». Dentro del navegador de una app (Instagram & cía.) no hay
+ * favoritos ni pantalla de inicio: la pista dice qué hacer allí (4-dic).
  */
 const nada = () => () => {};
 const puedeCompartir = () => typeof navigator !== "undefined" && typeof navigator.share === "function";
@@ -30,6 +32,7 @@ export function GuardaEstaPagina({ enlace, compacta = false, className, conAviso
   const campo = useRef<HTMLInputElement>(null);
   const [copiado, setCopiado] = useState<"si" | "a_mano" | null>(null);
   const compartir = useSyncExternalStore(nada, puedeCompartir, () => false);
+  const dentroDeApp = useNavegadorDeApp();
 
   async function copiar() {
     try {
@@ -84,7 +87,11 @@ export function GuardaEstaPagina({ enlace, compacta = false, className, conAviso
   return (
     <section className={cn(g.guarda, className)} aria-label="Guarda esta página">
       <p className={g.titulo}>Guarda esta página</p>
-      <p className={g.pista}>Es tu acceso a tu plan y a tus datos: añádela a favoritos o a tu pantalla de inicio.</p>
+      <p className={g.pista}>
+        {dentroDeApp
+          ? `Es tu acceso a tu plan y a tus datos. Estás dentro de ${dentroDeApp.app}: mándate el enlace por WhatsApp o ábrelo en ${dentroDeApp.sistema === "ios" ? "Safari" : dentroDeApp.sistema === "android" ? "Chrome" : "tu navegador"} para no perderlo.`
+          : "Es tu acceso a tu plan y a tus datos: añádela a favoritos o a tu pantalla de inicio."}
+      </p>
       <div className={g.botones}>{botones}</div>
       {aMano}
       <p aria-live="polite" className={g.hecho}>

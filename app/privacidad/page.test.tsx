@@ -27,11 +27,11 @@ const marcado = renderToStaticMarkup(<PrivacidadPage />);
 describe("la política: Preparar la carrera", () => {
   it("versión nueva y el apartado con su ancla, antes de «Cambios en esta política»", () => {
     // 2-dic (migración 52): la entrega automática del formulario público sube la versión del texto; 3-dic (55), con retraso.
-    expect(html).toContain("privacidad-2026-12-03.1");
-    expect(html).toContain("3 de diciembre de 2026");
-    expect(html).toContain("sin que él lo haya revisado");
+    expect(html).toContain("privacidad-2026-12-04.1");
+    expect(html).toContain("4 de diciembre de 2026");
+    expect(html).not.toMatch(/sin que él lo haya revisado|lo revisa|revisarlo/);
     // VALIDACION-PESO §6: el peso no se recibe; la calculadora cuenta en su dispositivo.
-    expect(html).toContain("No recibimos tu peso. Si lo escribes en la calculadora del informe, la cuenta se hace en tu dispositivo y no se envía ni se guarda.");
+    expect(html).toContain("No recibimos tu peso. Si lo escribes en la calculadora del plan, la cuenta se hace en tu dispositivo y no se envía ni se guarda.");
     expect(marcado).toContain('id="preparar-carrera"');
     expect(html.indexOf("14. Preparar la carrera")).toBeGreaterThan(0);
     expect(html.indexOf("15. Cambios en esta política")).toBeGreaterThan(html.indexOf("14. Preparar la carrera"));
@@ -67,7 +67,7 @@ describe("la política: Preparar la carrera", () => {
     expect(html).toMatch(/lo escrito no se guarda/);
     expect(html).toContain("sin piso ni puerta");
     expect(html).toMatch(/El punto no va a la IA/);
-    expect(html).toMatch(/se borra con el informe/);
+    expect(html).toMatch(/se borra con el plan/);
     // Punto 6: el destinatario, su país y lo que dice su política.
     expect(html).toMatch(/Nominatim , el buscador de direcciones de OpenStreetMap, de la Fundación OpenStreetMap \(Reino Unido\)/);
     expect(html).toContain("Recibe desde nuestros servidores ese texto, nunca quién eres");
@@ -80,7 +80,7 @@ describe("la política: Preparar la carrera", () => {
     expect(html.indexOf("Los enlaces a Google Maps.")).toBeGreaterThan(html.indexOf("Dónde te alojas (opcional)."));
     // Informativo, sin destinatario nuevo de nuestros datos: no subió la versión (la del 2-dic es por la entrega automática, migración 52; la del 3-dic, por su retraso, la 55).
     expect(VERSIONES.terminos).toBe("terminos-2026-12-01.1");
-    expect(html).toContain("privacidad-2026-12-03.1");
+    expect(html).toContain("privacidad-2026-12-04.1");
   });
 
   it("la versión de términos (la que se pide al entrar) es de la misma fecha o posterior", () => {
@@ -101,6 +101,6 @@ describe("(55) el aviso por correo en la política: solo con Resend configurado"
     vi.unstubAllEnvs();
     expect(con).toContain("El aviso por correo (opcional, 18 años o más).");
     expect(con).toContain("Resend (EE. UU.)");
-    expect(con).toContain("privacidad-2026-12-03.1-c");
+    expect(con).toContain("privacidad-2026-12-04.1-c");
   });
 });

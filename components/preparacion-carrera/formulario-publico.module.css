@@ -93,26 +93,20 @@
   color: var(--color-fg-muted);
 }
 
-/* La capa corta de protección de datos: un recuadro de ficha (regla de latón a la izquierda,
- * cada línea separada por una regla fina), no un bloque gris que se lee como «letra pequeña». */
-.proteccion {
-  display: grid;
-  gap: 8px;
-  padding: 14px 16px 14px 14px;
-  border: 1px solid var(--color-border-subtle);
-  border-left: 3px solid #b08a4a;
-  border-radius: 0 var(--radio-pequeno, 6px) var(--radio-pequeno, 6px) 0;
-  background: color-mix(in srgb, var(--color-surface) 82%, transparent);
+/* La primera capa de protección de datos (4-dic): UNA línea en letra pequeña junto a la casilla,
+ * sin caja ni negritas (art. 11 LOPDGDD); lo demás, en su página. */
+.primeraCapa {
+  margin: 0;
   font-size: var(--fs-3);
   line-height: 1.45;
-  color: var(--color-fg);
+  color: var(--color-fg-muted);
 }
 
-.tituloProteccion {
-  margin: 0;
-  font-size: var(--fs-4-5);
-  font-weight: 800;
-  line-height: 1.25;
+/* Dentro del navegador de una app: el aviso de abrirlo fuera, discreto, antes del botón. */
+.dentroDeApp {
+  padding: 10px 12px;
+  border-left: 3px solid var(--color-laton, #b08a4a);
+  font-weight: 600;
 }
 
 .error {

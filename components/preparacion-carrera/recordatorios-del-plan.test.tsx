@@ -59,6 +59,9 @@ describe("los recordatorios, puros", () => {
     expect(navegadorDeApp(null)).toBeNull();
     expect(lineaDeAbrirFuera({ app: "Instagram", sistema: "ios" })).toBe("Ábrelo en Safari para no perderlo");
     expect(lineaDeAbrirFuera({ app: "Instagram", sistema: "android" })).toBe("Ábrelo en Chrome para no perderlo");
+    expect(lineaDeAbrirFuera({ app: "Instagram", sistema: "ios" }, "formulario")).toBe("Estás dentro de Instagram: para no perder tu plan, ábrelo en Safari");
+    expect(lineaDeAbrirFuera({ app: "TikTok", sistema: "android" }, "pdf")).toBe("Para guardarlo en PDF, ábrelo en Chrome");
+    expect(navegadorDeApp("Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131 Mobile Safari/537.36 WhatsApp/2.24.1")).toEqual({ app: "WhatsApp", sistema: "android" });
     expect(abrirEnChrome(ENLACE)).toBe(`intent://nexo.example/preparar/mis-datos/${"a".repeat(64)}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(ENLACE)};end`);
   });
 });
@@ -104,12 +107,16 @@ describe("la página de la espera", () => {
     expect(html).not.toContain("No te la mandamos por correo");
   });
 
-  it("sin hora (la 52, al momento), lo de siempre: sin recordatorios", () => {
+  it("sin hora (la 52, al momento): «Estoy preparando…» y los recordatorios ARRIBA (4-dic: en Instagram, cerrar es perderlo)", () => {
     const html = renderToStaticMarkup(
       <PaginaDelEnlacePersonal t={{ ...T, listoHacia: null, avisoListo: null, preparando: true }} ficha={"a".repeat(64)} enlace={ENLACE} entrenador="Borja" contacto="datos@ejemplo.es" borrar={false} nuevo={false} mapas={null} acciones={{ quitarD7: nada, quitarAviso: nada, bajaComercial: nada, borrarTodo: nada }} />,
     );
     expect(html).toContain("Estoy preparando tu plan…");
-    expect(html).not.toContain("Envíatelo por WhatsApp");
+    expect(html).toContain("Envíatelo por WhatsApp");
+    expect(html).toContain("Recuérdamelo");
+    // Arriba: antes de «Cómo va».
+    expect(html.indexOf("Envíatelo por WhatsApp")).toBeLessThan(html.indexOf("Cómo va"));
+    expect(html).not.toMatch(/revisad|lo revisa|revisarlo/);
   });
 });
 
@@ -121,11 +128,9 @@ describe("el campo del correo del formulario", () => {
         clave="maraton-valencia"
         abiertoEn="x"
         responsable="Borja"
-        contacto="datos@ejemplo.es"
         textoCasillaInforme="He leído…"
         textoCasillaComercial="Sí, quiero…"
         triatlon={false}
-        borrador
         productos={null}
         conCorreo={conCorreo}
         privacidadHref="/preparar/borja/privacidad"
@@ -141,8 +146,7 @@ describe("el campo del correo del formulario", () => {
     expect(html).not.toContain("aviso_correo");
     expect(html).not.toContain("Avísame por correo");
     expect(html).not.toContain("avisarte cuando esté listo");
-    // La capa de la entrega con retraso, y el campo oculto lo apunta.
-    expect(html).toContain("a la hora que te decimos al pedirlo");
+    // El campo oculto apunta la entrega con retraso (lo que cambia está en la información completa, no en la página).
     expect(html).toContain('value="retraso"');
   });
 

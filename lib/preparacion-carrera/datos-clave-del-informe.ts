@@ -82,7 +82,9 @@ function ritmoOBici(plan: PlanDelInforme, conRitmo: boolean): DatoClave | null {
 function hidratos(plan: PlanDelInforme): DatoClave {
   return {
     k: "Hidratos en carrera",
-    v: plan.hidratos.g_h ? fmtRango(plan.hidratos.por_tramo?.bici ?? plan.hidratos.g_h, "g/h") : plan.hidratos.tipo === "poco" ? "Poco o enjuague" : "No hace falta",
+    // La primera vez que se lee, entero (juez 4-dic, I3): «30–60 g» y debajo «de hidratos por hora», nunca «g/h» suelto.
+    v: plan.hidratos.g_h ? fmtRango(plan.hidratos.por_tramo?.bici ?? plan.hidratos.g_h, "g") : plan.hidratos.tipo === "poco" ? "Poco o enjuague" : "No hace falta",
+    detalle: plan.hidratos.g_h ? `de hidratos por hora${plan.hidratos.por_tramo?.bici ? " en la bici" : ""}` : undefined,
   };
 }
 

@@ -124,7 +124,8 @@ function datoDe(
     }
     case "nutricion": {
       const tomas = (plan.tomas?.tramos ?? []).reduce((n, t) => n + t.tomas.length, 0);
-      if (plan.hidratos.g_h) return { dato: fmtRango(plan.hidratos.por_tramo?.bici ?? plan.hidratos.g_h, "g/h"), detalle: tomas > 0 ? `${tomas} ${tomas === 1 ? "toma" : "tomas"} en carrera` : "de hidratos en carrera" };
+      // Entero, nunca «g/h» suelto (juez 4-dic, I3): «30–60 g» · «de hidratos por hora, en 4 tomas».
+      if (plan.hidratos.g_h) return { dato: fmtRango(plan.hidratos.por_tramo?.bici ?? plan.hidratos.g_h, "g"), detalle: `de hidratos por hora${tomas > 0 ? `, en ${tomas} ${tomas === 1 ? "toma" : "tomas"}` : ""}` };
       return { dato: null, detalle: plan.hidratos.tipo === "poco" ? "Poco o enjuague" : "Sin hidratos en carrera" };
     }
     case "avituallamientos": {
@@ -133,7 +134,8 @@ function datoDe(
       return { dato: `${puestos.length} ${puestos.length === 1 ? "puesto" : "puestos"}`, detalle: `el primero en el km ${km(Math.min(...puestos.map((p) => p.km)))}` };
     }
     case "dias_previos":
-      if (plan.carga.aplica && plan.carga.gkg_dia) return { dato: fmtRango(plan.carga.gkg_dia, "g/kg"), detalle: "de hidratos al día en la carga" };
+      // Los gramos por kilo, en palabras (juez 4-dic, I3).
+      if (plan.carga.aplica && plan.carga.gkg_dia) return { dato: fmtRango(plan.carga.gkg_dia, "g"), detalle: "de hidratos por kilo de tu peso, al día de carga" };
       return { dato: null, detalle: resumen };
     case "dia_d": {
       const hora = plan.salida?.hora ?? carrera.hora_salida ?? null;

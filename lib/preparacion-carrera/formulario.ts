@@ -22,11 +22,22 @@ import { validarProductosElegidos } from "./productos";
 export const ETIQUETAS = {
   objetivo: { terminar: "Terminar", mejorar: "Mejorar mi marca", competir: "Competir" },
   experiencia: { primera_vez: "Primera vez en esta distancia", repite: "Ya la he hecho" },
-  hidratos_entreno_g_h: { nunca: "Nada", hasta_30: "Hasta 30 g/h", "30_a_60": "30–60 g/h", mas_de_60: "Más de 60 g/h" },
+  // (4-dic) En geles, que es lo que cuenta un popular: un gel lleva unos 20-30 g de hidratos. La cifra, debajo (`CIFRA_DE_HIDRATOS_ENTRENO`).
+  hidratos_entreno_g_h: { nunca: "Nada", hasta_30: "Hasta 1 gel por hora", "30_a_60": "1–2 geles por hora", mas_de_60: "Más de 2 geles por hora" },
   marca_distancia: { "5k": "5 km", "10k": "10 km", media: "Media maratón", maraton: "Maratón" },
   cafeina_quiere: { si: "Sí", no: "No" },
   cafeina_probada: { si: "Sí", no: "No" },
 } as const;
+
+/**
+ * La cifra de cada tramo de hidratos en entreno, en pequeño debajo de su etiqueta en geles
+ * (formulario y «Tus datos»). Las claves y los tramos de la base no cambian: es lo que mide R2.
+ */
+export const CIFRA_DE_HIDRATOS_ENTRENO: Partial<Record<keyof typeof ETIQUETAS.hidratos_entreno_g_h, string>> = {
+  hasta_30: "hasta 30 gramos de hidratos por hora",
+  "30_a_60": "30–60 gramos de hidratos por hora",
+  mas_de_60: "más de 60 gramos de hidratos por hora",
+};
 
 /** El campo oculto con la lista de productos (JSON de `ProductoElegido[]`). */
 export const CAMPO_PRODUCTOS = "productos";

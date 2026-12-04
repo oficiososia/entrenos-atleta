@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react";
 
 import { casillaClassName } from "@/components/ui/casilla";
 import { etiquetaClassName, inputClassName } from "@/components/ui/input";
-import { ETIQUETAS } from "@/lib/preparacion-carrera/formulario";
+import { CIFRA_DE_HIDRATOS_ENTRENO, ETIQUETAS } from "@/lib/preparacion-carrera/formulario";
 import type { ProductoDeNutricion } from "@/lib/preparacion-carrera/productos";
 import { cn } from "@/lib/utils";
 
@@ -57,7 +57,7 @@ export function Plegable({ titulo, resumen, abrir = false, children }: { titulo:
   );
 }
 
-function Chips<K extends keyof typeof ETIQUETAS>({ nombre, titulo, ayuda }: { nombre: K; titulo: string; ayuda?: string }) {
+function Chips<K extends keyof typeof ETIQUETAS>({ nombre, titulo, ayuda, detalle }: { nombre: K; titulo: string; ayuda?: string; detalle?: Partial<Record<string, string>> }) {
   const [elegido, setElegido] = useState<string | null>(null);
   const opciones = Object.entries(ETIQUETAS[nombre]) as Array<[string, string]>;
   return (
@@ -76,7 +76,14 @@ function Chips<K extends keyof typeof ETIQUETAS>({ nombre, titulo, ayuda }: { no
               onChange={() => setElegido(valor)}
               onClick={() => elegido === valor && setElegido(null)}
             />
-            {etiqueta}
+            {detalle?.[valor] ? (
+              <span className="grid text-left leading-tight">
+                <span>{etiqueta}</span>
+                <span className="text-[length:var(--fs-3)] font-normal text-[color:var(--color-fg-muted)]">{detalle[valor]}</span>
+              </span>
+            ) : (
+              etiqueta
+            )}
           </label>
         ))}
       </div>
@@ -138,6 +145,7 @@ export function PreguntasDelInforme({
         <Chips nombre="experiencia" titulo="¿Has hecho ya esta distancia?" />
         <Chips
           nombre="hidratos_entreno_g_h"
+          detalle={CIFRA_DE_HIDRATOS_ENTRENO}
           titulo="¿Cuántos hidratos tomas en tus entrenos largos?"
           ayuda="Geles, barritas o bebida con hidratos, por hora. Con esto decido cuánto puedes tomar en carrera. Si no lo sabes, déjalo."
         />
@@ -170,7 +178,7 @@ export function PreguntasDelInforme({
     <div className="grid gap-5">
       <Chips nombre="objetivo" titulo="Tu objetivo" />
       <Chips nombre="experiencia" titulo="¿Has hecho ya esta distancia?" />
-      <Chips nombre="hidratos_entreno_g_h" titulo="Hidratos que ya tomas en tus entrenos largos" ayuda="Geles, barritas o bebida con hidratos, por hora. Decide cuánto puedes tomar en carrera." />
+      <Chips nombre="hidratos_entreno_g_h" detalle={CIFRA_DE_HIDRATOS_ENTRENO} titulo="Hidratos que ya tomas en tus entrenos largos" ayuda="Geles, barritas o bebida con hidratos, por hora. Decide cuánto puedes tomar en carrera." />
       <Tiempo
         titulo="Tiempo objetivo (opcional)"
         campos={[

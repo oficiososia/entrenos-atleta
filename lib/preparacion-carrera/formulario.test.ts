@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { respuestasDelFormulario } from "./formulario";
+import { CIFRA_DE_HIDRATOS_ENTRENO, ETIQUETAS, respuestasDelFormulario } from "./formulario";
 
 const lector = (o: Record<string, string>) => ({ get: (k: string) => (k in o ? o[k]! : null) });
 
@@ -63,5 +63,12 @@ describe("respuestasDelFormulario · lo que va a tomar en carrera (NUTRICION-TOM
     expect(respuestasDelFormulario(lector({ cafeina_quiere: "no", cafeina_probada: "si" })).respuestas).toEqual({ cafeina_quiere: "no" });
     expect(respuestasDelFormulario(lector({ cafeina_probada: "si" })).respuestas).toEqual({});
     expect(respuestasDelFormulario(lector({ cafeina_quiere: "quizas" })).respuestas).toEqual({});
+  });
+});
+
+describe("los hidratos en entreno, en geles (4-dic)", () => {
+  it("la etiqueta cuenta geles (uno ≈ 20-30 g) y la cifra va aparte; las claves no cambian", () => {
+    expect(ETIQUETAS.hidratos_entreno_g_h).toEqual({ nunca: "Nada", hasta_30: "Hasta 1 gel por hora", "30_a_60": "1–2 geles por hora", mas_de_60: "Más de 2 geles por hora" });
+    expect(CIFRA_DE_HIDRATOS_ENTRENO).toEqual({ hasta_30: "hasta 30 gramos de hidratos por hora", "30_a_60": "30–60 gramos de hidratos por hora", mas_de_60: "más de 60 gramos de hidratos por hora" });
   });
 });

@@ -13,12 +13,13 @@ import type { CandidatosDelHotel } from "@/lib/preparacion-carrera/hotel/geocodi
 import type { PlanoParaPintar } from "@/lib/preparacion-carrera/mapa/plano";
 import { correoValido } from "@/lib/preparacion-carrera/modelo";
 import type { ProductoDeNutricion } from "@/lib/preparacion-carrera/productos";
-import { ANTES_DEL_ENLACE_COMPLETO, ENLACE_INFORMACION_COMPLETA, informacionBasicaDelFormulario, TEXTO_AVISO_POR_CORREO, TITULO_INFORMACION_BASICA } from "@/lib/consentimientos/textos";
+import { primeraCapaDelFormulario, TEXTO_AVISO_POR_CORREO } from "@/lib/consentimientos/textos";
 import { cn } from "@/lib/utils";
 
 import s from "./formulario-publico.module.css";
 import { HotelDelFormularioPublico } from "./hotel-del-formulario-publico";
-import { FilasDeInformacion } from "./informacion-de-tus-datos";
+import { Trozos } from "./informacion-de-tus-datos";
+import { AbreloFuera } from "./recordatorios-del-plan";
 import { Plegable, PreguntasDelInforme } from "./preguntas-del-informe";
 
 export type EstadoDelFormularioPublico = { error: string } | null;
@@ -82,9 +83,14 @@ function ErrorDelCampo({ children }: { children: ReactNode }) {
  *      desaparece «Avisos de Nexo», E-03), la casilla de las condiciones
  *      (obligatoria, sin marcar), la de la D-7 (marcada: es parte del servicio)
  *      y, APARTE y con su título, «Avisos de Nexo» (opcional, SIN marcar, solo
- *      18+; el correo aparece al marcarla, A-03); la información básica
- *      CORTA y a la vista antes del botón (A-02: no se pliega; 3-dic), con la
- *      completa en su página, en otra pestaña; «Pedir mi informe» (A-05).
+ *      18+; el correo aparece al marcarla, A-03); junto a la casilla, la
+ *      PRIMERA CAPA en una línea (4-dic: responsable, finalidad y dónde ejercer
+ *      los derechos, art. 11 LOPDGDD), con la información completa en su página,
+ *      en otra pestaña; «Pedir mi plan» (A-05).
+ * Dentro del navegador de una app (Instagram & cía.), antes del botón, un aviso
+ * discreto para abrirlo fuera (`AbreloFuera`): cerrar la historia es perder el
+ * plan. No bloquea el envío.
+ * Ningún texto habla de la revisión del entrenador (decisión del dueño, 4-dic).
  * Lo que se quitó de delante no se quitó: la edad pasa al final, con las
  * casillas (donde la pone TEXTOS §1.2), y lo opcional se pliega. El CORREO
  * solo se pide para «Avisos de Nexo». «Avísame por correo cuando esté listo»
@@ -100,11 +106,9 @@ export function FormularioPublico({
   clave,
   abiertoEn,
   responsable,
-  contacto,
   textoCasillaInforme,
   textoCasillaComercial,
   triatlon,
-  borrador,
   productos,
   conCorreo,
   hotel = null,
@@ -119,11 +123,9 @@ export function FormularioPublico({
   abiertoEn: string;
   /** El entrenador de esta dirección, de los datos (la base), nunca una constante. */
   responsable: string;
-  contacto: string;
   textoCasillaInforme: string;
   textoCasillaComercial: string;
   triatlon: boolean;
-  borrador: boolean;
   /** El catálogo de productos (NUTRICION-TOMAS §12 P11). */
   productos: readonly ProductoDeNutricion[] | null;
   /** ¿Hay proveedor de correo? Solo entonces existe «Avísame por correo cuando esté listo». */
@@ -137,13 +139,13 @@ export function FormularioPublico({
   condicionesHref?: string;
   /**
    * La información COMPLETA de protección de datos de este formulario (su página:
-   * `/preparar/<entrenador>/privacidad`, o la de la muestra), que la capa corta enlaza.
+   * `/preparar/<entrenador>/privacidad`, o la de la muestra), que la primera capa enlaza.
    */
   privacidadHref: string;
   /**
-   * (52) Su «Generar y entregar al recibir» está encendido: la primera capa dice
-   * que el plan puede llegar SIN que él lo revise, y el campo oculto lo apunta
-   * para que la casilla se guarde con la versión de esa primera capa.
+   * (52) Su «Generar y entregar al recibir» está encendido: la información
+   * completa dice cuándo llega, y el campo oculto lo apunta para que la casilla
+   * se guarde con la versión de esa información (`pc-cond-auto-*`).
    */
   entregaAutomatica?: boolean;
   /** (55) …con retraso: la capa dice «a la hora que te decimos» y el campo oculto lo apunta («retraso»). */
@@ -159,7 +161,6 @@ export function FormularioPublico({
   const adulto = edad === "18_o_mas";
   // (55) «Avísame cuando esté listo» lleva su enlace: solo 18+ (VALIDACION-DATOS §16).
   const pideCorreo = adulto && (avisos || (conCorreo && avisoCorreo));
-  const conHotel = !!hotel;
 
   return (
     <form
@@ -234,7 +235,7 @@ export function FormularioPublico({
           {errores.edad ? <ErrorDelCampo>{errores.edad}</ErrorDelCampo> : null}
           {menor14 ? (
             <p role="status" className={s.aviso}>
-              Con menos de 14 años no podemos preparar el informe desde aquí. Pídeselo a tu entrenador o habla con tu madre, padre o tutor.
+              Con menos de 14 años no podemos preparar el plan desde aquí. Pídeselo a tu entrenador o habla con tu madre, padre o tutor.
             </p>
           ) : null}
         </fieldset>
@@ -251,6 +252,10 @@ export function FormularioPublico({
                 </span>
               </label>
               {errores.condiciones ? <ErrorDelCampo>{errores.condiciones}</ErrorDelCampo> : null}
+              {/* La primera capa (art. 11 LOPDGDD; TEXTOS §1.1), una línea junto a la casilla; lo demás, en su página, en otra pestaña. */}
+              <p className={s.primeraCapa} data-primera-capa>
+                <Trozos trozos={primeraCapaDelFormulario({ responsable }, privacidadHref)} enOtraPestana />
+              </p>
               <label className={s.casilla}>
                 <input type="checkbox" name="actualizar_d7" value="si" defaultChecked className={s.check} />
                 <span>Actualiza mi plan 7 días antes de la carrera, con la previsión del tiempo (lo verás en mi enlace personal).</span>
@@ -285,30 +290,15 @@ export function FormularioPublico({
               </div>
             ) : null}
 
-            {/* La primera capa (TEXTOS §1.1), CORTA y sin plegar antes del botón, con el enlace a la
-                completa en OTRA pestaña: el formulario no pierde nada (CHECKLIST A-02, 3-dic). */}
-            <section aria-labelledby="pp-proteccion" className={s.proteccion}>
-              <h3 id="pp-proteccion" className={s.tituloProteccion}>
-                {TITULO_INFORMACION_BASICA}
-              </h3>
-              {borrador ? <p className="font-semibold text-[color:var(--color-warning-text)]">Texto en borrador.</p> : null}
-              <FilasDeInformacion filas={informacionBasicaDelFormulario({ responsable, contacto, conHotel, conCorreo, entregaAutomatica, conRetraso })} forma="breve" />
-              <p className="m-0">
-                {ANTES_DEL_ENLACE_COMPLETO}{" "}
-                <EnOtraPestana href={privacidadHref} className="font-semibold">
-                  {ENLACE_INFORMACION_COMPLETA}
-                </EnOtraPestana>
-              </p>
-            </section>
-
             {estado?.error ? (
               <p role="alert" className={cn(s.error, "font-semibold")}>
                 {estado.error}
               </p>
             ) : null}
+            <AbreloFuera motivo="formulario" className={s.dentroDeApp} />
             <div className="grid gap-2">
               <Button type="submit" variant="oro" size="grande" disabled={enviando}>
-                {enviando ? "Enviando…" : "Pedir mi informe"}
+                {enviando ? "Enviando…" : "Pedir mi plan"}
               </Button>
               <p className={s.nota}>Al enviarlo pasas a tu página personal (tu enlace): ahí ves cómo va y, cuando esté listo, tu plan. Sin correo y sin cuenta.</p>
               <p className={s.letraPequena}>

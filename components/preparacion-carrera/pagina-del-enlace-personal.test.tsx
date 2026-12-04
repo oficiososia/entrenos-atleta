@@ -49,7 +49,8 @@ const pintar = (nuevo: boolean) =>
 describe("el enlace personal tras pedir (3-dic): el estado primero, el enlace en pequeño debajo", () => {
   it("recién pedida: «Pedido.», el estado y, DEBAJO, «Guarda esta página» con su aviso", () => {
     const html = pintar(true);
-    expect(html).toContain("Pedido. Tu entrenador lo revisa.");
+    expect(html).toContain("Pedido. Tu plan está en marcha.");
+    expect(html).not.toMatch(/revisad|lo revisa|revisarlo/);
     expect(html).toContain("Aparecerá aquí, en esta página.");
     const estado = html.indexOf("Cómo va");
     const guarda = html.indexOf("Guarda esta página");
@@ -90,7 +91,7 @@ describe("con el plan listo: el plan primero", () => {
       />,
     );
     const tira = html.indexOf("Guarda esta página");
-    const plan = html.indexOf("Antes de usar este informe");
+    const plan = html.indexOf("Antes de usar este plan");
     const pista = html.indexOf("añádela a favoritos");
     const aviso = html.indexOf("no podemos recuperarla");
     const datos = html.indexOf('id="tus-datos"');

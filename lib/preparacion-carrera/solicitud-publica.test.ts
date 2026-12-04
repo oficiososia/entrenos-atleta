@@ -52,7 +52,8 @@ describe("el secreto y la huella", () => {
     const adultas = casillasDelFormulario(DATOS);
     expect(adultas.map((c) => [c.tipo, c.otorgado])).toEqual([["informe_carrera", true], ["comunicaciones_entrenador", false]]);
     expect(adultas[1]!.texto).toContain("Borja");
-    expect(adultas.every((c) => /borrador/.test(c.version))).toBe(true);
+    // Definitivas desde el 4-dic: sin «borrador» y con la forma de la base.
+    expect(adultas.every((c) => !/borrador/.test(c.version) && /^[a-z0-9.-]{1,40}$/.test(c.version))).toBe(true);
     expect(casillasDelFormulario({ ...DATOS, tramoEdad: "14_a_17", aceptaComerciales: null }).map((c) => c.tipo)).toEqual(["informe_carrera"]);
   });
 });

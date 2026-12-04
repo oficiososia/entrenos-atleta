@@ -1,5 +1,5 @@
 import { MarcoDeEntrada, TarjetaDeEntrada } from "@/components/entrada/marco-de-entrada";
-import { TEXTOS_PUBLICOS_SON_BORRADOR, textoDeCasillaPublica } from "@/lib/consentimientos/textos";
+import { textoDeCasillaPublica } from "@/lib/consentimientos/textos";
 import { horaFirmada } from "@/lib/preparacion-carrera/anti-bots";
 import { enviadorDelEntorno } from "@/lib/preparacion-carrera/correo";
 import { fotoDePortada } from "@/lib/preparacion-carrera/foto-de-portada";
@@ -43,7 +43,7 @@ export function PaginaDelFormulario({
 }: {
   entrada: EntradaDelCatalogo;
   productos: readonly ProductoDeNutricion[] | null;
-  /** (52) `entregaAutomatica`: su «Generar y entregar al recibir» encendido (la primera capa lo dice). */
+  /** (52) `entregaAutomatica`: su «Generar y entregar al recibir» encendido (la casilla se guarda con su versión). */
   config: { secreto: string; responsable: string; contacto: string; entregaAutomatica?: boolean; conRetraso?: boolean };
   accion: (prev: EstadoDelFormularioPublico, datos: FormData) => Promise<EstadoDelFormularioPublico>;
   /**
@@ -71,11 +71,9 @@ export function PaginaDelFormulario({
             clave={e.clave}
             abiertoEn={horaFirmada(config.secreto, e.clave)}
             responsable={config.responsable}
-            contacto={config.contacto}
             textoCasillaInforme={textoDeCasillaPublica("informe_carrera", config.responsable)}
             textoCasillaComercial={textoDeCasillaPublica("comunicaciones_entrenador", config.responsable)}
             triatlon={e.deporte === "triathlon"}
-            borrador={TEXTOS_PUBLICOS_SON_BORRADOR}
             productos={productos}
             conCorreo={enviadorDelEntorno().real}
             hotel={hotel ? { ...hotel, referencia: desdeDondeSeMide(e) } : null}

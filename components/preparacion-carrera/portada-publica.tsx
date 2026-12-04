@@ -1,3 +1,4 @@
+import { PROMESA_DEL_PLAN } from "@/lib/preparacion-carrera/compartir/textos";
 import type { FotoDePortada } from "@/lib/preparacion-carrera/foto-de-portada";
 import { cn } from "@/lib/utils";
 
@@ -42,7 +43,7 @@ export function PortadaPublica({
       <h1 className={s.titulo}>{carrera}</h1>
       <p className={s.meta}>{meta}</p>
       <p className={s.entradilla}>
-        Tu plan para el día de la carrera, gratis y sin cuenta. Soy {nombreDePila(entrenador)}: te lo preparo y lo reviso antes de dártelo.
+        Tu plan para el día de la carrera, gratis y sin cuenta. Soy {nombreDePila(entrenador)}: {PROMESA_DEL_PLAN}.
       </p>
       <ul className={s.claves} aria-label="Lo que trae">
         <li>Comer y beber</li>

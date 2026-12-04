@@ -217,9 +217,9 @@ describe("InformeImpreso · el mapa del recorrido (entrenos-online, MAPA-RECORRI
 describe("InformeImpreso · juicio de calidad 29-nov", () => {
   const html = pintar();
 
-  it("«Antes de usar este informe» es una tira plegada (rediseño 2-dic), antes de cualquier cifra y con su texto entero dentro", () => {
+  it("«Antes de usar este plan» es una tira plegada (rediseño 2-dic), antes de cualquier cifra y con su texto entero dentro", () => {
     // Plegada: sin `open` (al imprimir la abre `antes-de-usar.tsx`).
-    expect(html).toMatch(/<details class="[^"]*" data-bloque="antes-de-usar"><summary[^>]*><span data-titulo="[^"]*"><strong>Antes de usar este informe<\/strong>/);
+    expect(html).toMatch(/<details class="[^"]*" data-bloque="antes-de-usar"><summary[^>]*><span data-titulo="[^"]*"><strong>Antes de usar este plan<\/strong>/);
     expect(html).not.toMatch(/<details open=""[^>]*data-bloque="antes-de-usar"/);
     expect(html).toContain("No es consejo médico, dietético ni sanitario");
     expect(html).toContain("Consulta antes con un profesional sanitario");
@@ -229,7 +229,7 @@ describe("InformeImpreso · juicio de calidad 29-nov", () => {
   it("sin abrir la tira, siempre a la vista: «no es consejo médico»; la IA y lo automático NO van arriba, sino en UNA línea del cierre (4-dic, VALIDACION-DATOS §14)", () => {
     const resumen = (h: string) => h.slice(h.indexOf("<summary"), h.indexOf("</summary>"));
     const conIa = renderToStaticMarkup(<InformeImpreso informe={{ ...informe, secciones: secciones.map((x) => (x.clave === "resumen" ? { ...x, origen: "ia" as const } : x)) }} entrenador="Borja" />);
-    expect(resumen(conIa)).toContain("Antes de usar este informe");
+    expect(resumen(conIa)).toContain("Antes de usar este plan");
     expect(resumen(conIa)).toContain("Pauta orientativa: no es consejo médico.");
     expect(resumen(conIa)).not.toContain("IA");
     expect(conIa).toContain("Puede contener errores: si algo no te cuadra, no lo sigas y pregunta.");
@@ -240,12 +240,12 @@ describe("InformeImpreso · juicio de calidad 29-nov", () => {
     expect(conIa.slice(0, conIa.indexOf("data-k="))).not.toMatch(/inteligencia artificial|una IA/);
     // Sin IA y revisado: nada que decir.
     expect(html).not.toContain("data-autoria");
-    // Sin revisar: sin su firma; la línea dice lo automático y la IA, y que puede mandar otra versión.
+    // Sin revisar: sin su firma; la línea dice lo automático y la IA, y nada de la revisión (4-dic).
     const sinRevisar = renderToStaticMarkup(<InformeImpreso informe={{ ...informe, sin_revisar: true, secciones: secciones.map((x) => (x.clave === "resumen" ? { ...x, origen: "ia" as const } : x)) }} entrenador="Borja" />);
     expect(sinRevisar).not.toContain("data-firma");
     expect(sinRevisar).toContain('data-autoria="sin-revisar"');
-    expect(sinRevisar).toContain("Plan generado automáticamente a partir de tus respuestas; parte del texto lo redacta una IA sobre cifras calculadas con reglas. Borja puede revisarlo y mandarte una versión nueva a esta misma página.");
-    expect(sinRevisar).not.toContain("no lo ha revisado");
+    expect(sinRevisar).toContain("Plan generado automáticamente a partir de tus respuestas; parte del texto lo redacta una IA sobre cifras calculadas con reglas.");
+    expect(sinRevisar).not.toMatch(/revisad|revisarlo/);
   });
 
   it("el resumen arranca con tres cifras grandes (tiempo final, ritmo, hidratos) y la bebida y el sodio en pequeño", () => {

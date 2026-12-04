@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 
 import { PaginaDeInformacionCompleta } from "@/components/preparacion-carrera/informacion-de-tus-datos";
-import { TEXTOS_PUBLICOS_SON_BORRADOR } from "@/lib/consentimientos/textos";
 import { enviadorDelEntorno } from "@/lib/preparacion-carrera/correo";
 import { formularioDeMuestra } from "@/lib/preparacion-carrera/formulario-de-muestra";
 
@@ -27,7 +26,6 @@ export default async function InformacionCompletaDeMuestraPage({ searchParams }:
   return (
     <PaginaDeInformacionCompleta
       circunstancias={{ responsable: config.responsable, contacto: config.contacto, conHotel: true, conCorreo: enviadorDelEntorno().real, entregaAutomatica: auto === "1" }}
-      borrador={TEXTOS_PUBLICOS_SON_BORRADOR}
     />
   );
 }

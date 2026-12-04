@@ -38,7 +38,8 @@ describe("el índice del plan: los mismos números que los títulos del papel", 
     expect(entradas.length).toBeGreaterThan(3);
     for (const e of entradas) expect(e.n).toBe(orden.indexOf(e.clave) + 1);
     expect(entradas.find((e) => e.clave === "gestion")?.dato).toMatch(/\d:\d\d/);
-    expect(entradas.find((e) => e.clave === "nutricion")?.dato).toMatch(/g\/h$/);
+    expect(entradas.find((e) => e.clave === "nutricion")?.dato).toMatch(/^\d+–\d+ g$/);
+    expect(entradas.find((e) => e.clave === "nutricion")?.detalle).toMatch(/^de hidratos por hora/);
     const html = renderToStaticMarkup(<IndiceDelPlan entradas={entradas} />);
     for (const e of entradas) expect(html).toContain(`href="#sec-${e.clave}"`);
   });

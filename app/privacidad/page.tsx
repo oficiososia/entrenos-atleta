@@ -100,7 +100,7 @@ export const metadata: Metadata = {
 };
 
 /** Fecha de la última revisión del texto. */
-const ACTUALIZADA = "3 de diciembre de 2026";
+const ACTUALIZADA = "4 de diciembre de 2026";
 
 /**
  * Versión del texto: cambiar una coma es una versión nueva. La 30-nov aclaró en el
@@ -121,8 +121,13 @@ const ACTUALIZADA = "3 de diciembre de 2026";
  * con proveedor de correo de verdad (`enviadorDelEntorno().real`: las dos
  * variables puestas); entonces la versión lleva `-c`: sube SOLA el día que se
  * enciende, sin tocar nada aquí (§16.2).
+ * La 4-dic (decisión del dueño, VALIDACION-DATOS §14): el punto 14 deja de decir
+ * nada de la revisión del entrenador (ni que la hay ni que no) y llama «plan» a lo
+ * que recibe; la entrega automática sigue informada (cuándo llega, con reglas y
+ * una IA). Sube esta versión; NO `VERSIONES.terminos`: a quien tiene cuenta no le
+ * cambia ningún uso de sus datos (art. 13.3).
  */
-const VERSION_PRIVACIDAD = "privacidad-2026-12-03.1";
+const VERSION_PRIVACIDAD = "privacidad-2026-12-04.1";
 
 /** Los apartados, en orden: el índice de `<MarcoLegal>` y los `<Seccion>` salen de aquí. */
 const APARTADOS = [
@@ -933,10 +938,8 @@ export default function PrivacidadPage() {
         <Seccion n={14} titulo={APARTADOS[13]}>
           <p>
             <strong>Qué es.</strong> Tu entrenador, <strong>{RESPONSABLE_NOMBRE}</strong>,
-            puede prepararte un informe para una carrera: cuánto comer y beber, el plan
-            de los días previos, los ritmos y lo que da la organización. Lo revisa y lo
-            aprueba él antes de que te llegue, salvo lo que se dice en «Entrega
-            automática».
+            puede prepararte un plan para una carrera: cuánto comer y beber, los días
+            previos, los ritmos y lo que da la organización.
           </p>
           <p>
             <strong>Qué datos usa.</strong> La carrera y tus respuestas en tramos:
@@ -945,7 +948,7 @@ export default function PrivacidadPage() {
             probado, y los geles o barritas que eliges. También si eres mayor de edad
             (no tu fecha). <strong>No</strong> usa tus lesiones ni otros datos de
             salud. <strong>No recibimos tu peso.</strong> Si lo escribes en la
-            calculadora del informe, la cuenta se hace en tu dispositivo y no se envía
+            calculadora del plan, la cuenta se hace en tu dispositivo y no se envía
             ni se guarda. <strong>Por qué:</strong> es parte de tu entrenamiento o se lo
             pides tú (artículo 6.1.b del RGPD).
           </p>
@@ -961,7 +964,7 @@ export default function PrivacidadPage() {
             número, sin piso ni puerta. Para las calles y las tiendas, a OpenStreetMap
             solo va una zona de más de 2 km de lado, no el punto. El punto{" "}
             <strong>no va a la IA</strong>, lo ve tu entrenador y{" "}
-            <strong>se borra con el informe</strong>. Por qué: lo mismo que el resto
+            <strong>se borra con el plan</strong>. Por qué: lo mismo que el resto
             (artículo 6.1.b del RGPD).
           </p>
           <p>
@@ -984,7 +987,7 @@ export default function PrivacidadPage() {
             La transferencia a EE. UU. va con las{" "}
             <strong>cláusulas contractuales tipo</strong> de la Comisión Europea: pide
             una copia en <strong>{CONTACTO}</strong>. Lo que redacta la IA se dice en
-            el propio informe y en cada respuesta del chat, y puede equivocarse: si algo
+            el propio plan y en cada respuesta del chat, y puede equivocarse: si algo
             no te cuadra, pregunta a tu entrenador.
           </p>
           <p>
@@ -997,25 +1000,20 @@ export default function PrivacidadPage() {
             que aceptas esta versión de la política; las de antes, no.
           </p>
           <p>
-            <strong>7 días antes</strong> se rehace con la previsión del tiempo. Si tu
-            entrenador lo deja así y solo cambia el tiempo, te llega sola, con el texto
-            que él ya aprobó; si cambia algo más, la revisa él antes. Te avisamos en la
-            app, sin cifras.
+            <strong>7 días antes</strong> se rehace con la previsión del tiempo y te
+            llega al mismo sitio. Te avisamos en la app, sin cifras.
           </p>
           <p>
             <strong>Entrega automática (solo el formulario público).</strong> Tu
             entrenador puede activar (o tenerla activada por defecto en la plataforma,
             y apagarla cuando quiera) que el plan que se pide desde su formulario
             público, sin cuenta, se prepare solo y llegue al enlace personal a la hora
-            que se te dice al pedirlo (de unos minutos a, como mucho, un día){" "}
-            <strong>sin que él lo haya revisado</strong>; hasta esa hora puede
-            revisarlo o pararlo. Solo con 18 años o más (con menos, lo revisa siempre
-            antes), con un tope de planes al día, y solo si al pedirlo se te dijo así en
-            el formulario. Las cifras salen de las mismas reglas; el texto de la IA pasa
-            las mismas comprobaciones y, si alguna no la pasa, se usa el de las reglas.
-            El plan lo dice arriba y en lugar de su firma; él puede revisarlo después y
-            mandarte otra versión al mismo enlace. No es una decisión automática que te
-            afecte: es una pauta que sigues o no.
+            que se te dice al pedirlo (de unos minutos a, como mucho, un día). Solo con
+            18 años o más, con un tope de planes al día, y solo si al pedirlo se te dijo
+            así. Las cifras salen de las mismas reglas; el texto de la IA pasa las
+            mismas comprobaciones y, si alguna no la pasa, se usa el de las reglas. El
+            plan dice al final que se ha generado así. No es una decisión automática
+            que te afecte: es una pauta que sigues o no.
           </p>
           {conCorreo ? (
             <p>
@@ -1031,19 +1029,19 @@ export default function PrivacidadPage() {
           <p>
             <strong>Sin cuenta.</strong> Si se lo pides a tu entrenador sin ser atleta
             de Nexo, él apunta tus respuestas con una etiqueta (sin tu correo ni tu
-            teléfono) y te da el informe en PDF. Solo con 14 años o más.
+            teléfono) y te da el plan en PDF. Solo con 14 años o más.
           </p>
           <p>
-            <strong>Cuánto tiempo.</strong> El informe y tus respuestas, hasta 30 días
+            <strong>Cuánto tiempo.</strong> El plan y tus respuestas, hasta 30 días
             después de la carrera y nunca más de 12 meses; el chat, 30 días desde cada
-            mensaje; antes, si se borra el informe o tu cuenta.
+            mensaje; antes, si se borra el plan o tu cuenta.
           </p>
           <p>
             <strong>Tus derechos.</strong> Los del{" "}
             <a href={`#${idDeSeccion(10)}`} className={enlace}>
               punto 10
             </a>
-            . Con cuenta, «Descargar mis datos» ya trae tus informes y el chat; sin
+            . Con cuenta, «Descargar mis datos» ya trae tus planes y el chat; sin
             cuenta, escribe a <strong>{CONTACTO}</strong> con el código de tu PDF.
           </p>
         </Seccion>

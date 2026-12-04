@@ -1,6 +1,7 @@
 /**
- * (55) LOS RECORDATORIOS DEL ENLACE PERSONAL, mientras el plan espera su hora
- * (la entrega con retraso, migración 55 de entrenos-online). El enlace se
+ * (55) LOS RECORDATORIOS DEL ENLACE PERSONAL, mientras el plan se prepara o
+ * espera su hora (la 52 al momento y la 55 con retraso, de entrenos-online;
+ * desde el 4-dic también «Estoy preparando…»). El enlace se
  * comparte en una historia de Instagram y la gente lo abre DENTRO de la app,
  * donde la página se pierde al cerrar. Tres ayudas, todas GRATIS y SIN GUARDAR
  * NADA (ni servidor, ni analítica, ni cookies):
@@ -8,9 +9,11 @@
  *     con el enlace dentro, hecho en el navegador (`recordatorioIcs`);
  *   · «Envíatelo por WhatsApp»: `wa.me/?text=` con el enlace, SIN número (elige
  *     ella a quién, normalmente a sí misma);
- *   · el navegador de una app (Instagram, Facebook, TikTok…): una línea «Ábrelo
- *     en Safari/Chrome para no perderlo», con lo que se puede hacer en cada
- *     sistema (`navegadorDeApp`, `abrirEnChrome`).
+ *   · el navegador de una app (Instagram, Facebook, TikTok, WhatsApp…): una
+ *     línea «Ábrelo en Safari/Chrome…», con lo que se puede hacer en cada
+ *     sistema (`navegadorDeApp`, `abrirEnChrome`); la usan también el
+ *     FORMULARIO (antes de enviar) y «Guardar en PDF» (`window.print()` no
+ *     funciona dentro de esas apps), cada uno con su frase (`lineaDeAbrirFuera`).
  * Puro: lo usan `components/preparacion-carrera/recordatorios-del-plan.tsx` y
  * `pagina-del-enlace-personal.tsx`.
  */
@@ -104,7 +107,7 @@ export type SistemaDelMovil = "ios" | "android" | "otro";
 
 export interface NavegadorDeApp {
   /** La app que lo abrió, para la línea («dentro de Instagram»). */
-  app: "Instagram" | "Facebook" | "TikTok" | "Threads" | "LinkedIn" | "Snapchat" | "X";
+  app: "Instagram" | "Facebook" | "TikTok" | "Threads" | "LinkedIn" | "Snapchat" | "X" | "WhatsApp";
   sistema: SistemaDelMovil;
 }
 
@@ -116,6 +119,9 @@ const APPS: ReadonlyArray<[RegExp, NavegadorDeApp["app"]]> = [
   [/LinkedInApp/i, "LinkedIn"],
   [/Snapchat/i, "Snapchat"],
   [/Twitter for|TwitterAndroid/i, "X"],
+  // WhatsApp suele abrir el navegador del sistema (Safari View Controller, Chrome Custom Tabs: sin marca);
+  // cuando usa su propia vista web, la pone en el agente.
+  [/WhatsApp/i, "WhatsApp"],
 ];
 
 /** ¿Es el navegador de una app (Instagram, Facebook, TikTok…)? null si es un navegador de verdad. Por el agente de usuario. */
@@ -127,9 +133,14 @@ export function navegadorDeApp(ua: string | null | undefined): NavegadorDeApp | 
   return { app, sistema };
 }
 
-/** La línea, según el sistema: Safari en el iPhone, Chrome en Android, «tu navegador» si no se sabe. */
-export function lineaDeAbrirFuera(n: NavegadorDeApp): string {
+/** Para qué se pide abrirlo fuera: no perder el plan (enlace personal), antes de enviar el formulario, o guardar el PDF. */
+export type MotivoDeAbrirFuera = "plan" | "formulario" | "pdf";
+
+/** La línea, según el sistema (Safari en el iPhone, Chrome en Android, «tu navegador» si no se sabe) y el motivo. */
+export function lineaDeAbrirFuera(n: NavegadorDeApp, motivo: MotivoDeAbrirFuera = "plan"): string {
   const donde = n.sistema === "ios" ? "Safari" : n.sistema === "android" ? "Chrome" : "tu navegador";
+  if (motivo === "formulario") return `Estás dentro de ${n.app}: para no perder tu plan, ábrelo en ${donde}`;
+  if (motivo === "pdf") return `Para guardarlo en PDF, ábrelo en ${donde}`;
   return `Ábrelo en ${donde} para no perderlo`;
 }
 

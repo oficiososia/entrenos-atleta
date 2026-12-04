@@ -62,7 +62,7 @@ function peticionDeMuestra(estado: (typeof ESTADOS)[number]): LoQueTenemos {
     listaComercial: false,
     informe: listo ? informe : null,
     estado: listo ? "listo" : estado === "rechazado" ? "rechazado" : "pendiente",
-    rechazoMotivo: estado === "rechazado" ? "Esa semana no llego a revisarlo a tiempo." : null,
+    rechazoMotivo: estado === "rechazado" ? "Esa semana no llego a preparártelo a tiempo." : null,
     preparando: estado === "preparando" || estado === "nuevo-preparando",
     // (55) Dentro de 2 h, en punto de 5 minutos (como la de verdad: la petición + el retraso).
     listoHacia: estado === "en-espera" ? new Date(Math.ceil((Date.now() + 120 * 60_000) / 300_000) * 300_000).toISOString() : null,

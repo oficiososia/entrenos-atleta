@@ -6,7 +6,7 @@ import { buttonClassName } from "@/components/ui/button-clases";
 import { NOMBRE_CASILLA_PUBLICA, TEXTO_BAJA_COMERCIAL, type TipoDeCasillaPublica } from "@/lib/consentimientos/textos";
 import { resumenesDeLasCapas } from "@/lib/preparacion-carrera/capas-del-informe";
 import { datosClaveDelInforme } from "@/lib/preparacion-carrera/datos-clave-del-informe";
-import { ETIQUETAS } from "@/lib/preparacion-carrera/formulario";
+import { CIFRA_DE_HIDRATOS_ENTRENO, ETIQUETAS } from "@/lib/preparacion-carrera/formulario";
 import { bandasDeLaCalculadora, constaQueEsAdulto, fmtFecha } from "@/lib/preparacion-carrera/informe";
 import { enmascararCorreo } from "@/lib/preparacion-carrera/aviso-listo";
 import { indiceDelPlan } from "@/lib/preparacion-carrera/indice-del-plan";
@@ -42,16 +42,19 @@ import s from "./preparar-carrera.module.css";
  *     hora): «Pedido.» delante del estado. Con el plan listo, el PLAN primero:
  *     encima solo la tira de una línea (Guarda esta página · Copiar ·
  *     Compartir) y el bloque entero después del plan, antes de «Tus datos».
- *   · Pendiente o rechazada: el estado en tres pasos (Pedido → En revisión →
+ *   · Pendiente o rechazada: el estado en tres pasos (Pedido → Se prepara →
  *     Listo, o el motivo corto del entrenador) y, debajo, «Guarda esta página».
+ *     NINGÚN texto habla de la revisión del entrenador, ni para decir que la
+ *     hay ni que no (decisión del dueño, 4-dic; VALIDACION-DATOS §14).
  *   · Lista (el entrenador la entregó «en su enlace»): EL PLAN con el mismo
  *     pintor que Nexo (`informe-impreso`), la calculadora con su peso si es
  *     adulto (el peso no sale del navegador, VALIDACION-PESO) y «Guardar en PDF».
  *   · (52) Con «Generar y entregar al recibir»: mientras se genera solo,
- *     «Estoy preparando tu plan…» (y se vuelve a pedir sola cada poco); ya
- *     lista y entregada por el sistema, arriba solo «Listo» y la fecha: nada
- *     de la IA ni de la revisión (4-dic, VALIDACION-DATOS §14); lo dice UNA
- *     línea al final del plan, donde iría su firma (`lineaDeLaAutoria`).
+ *     «Estoy preparando tu plan…» (y se vuelve a pedir sola cada poco) con los
+ *     RECORDATORIOS arriba (4-dic: dentro de Instagram, cerrar la historia es
+ *     perder el plan); ya lista, arriba solo «Listo» y la fecha: nada de la IA
+ *     ni de la revisión (4-dic, VALIDACION-DATOS §14); lo de la IA lo dice UNA
+ *     línea al final del plan (`lineaDeLaAutoria`).
  *   · (55) Con la entrega CON RETRASO: «Tu plan estará listo hacia las HH:MM»
  *     y, debajo, los recordatorios (`RecordatoriosDelPlan`: WhatsApp, el .ics y,
  *     dentro de Instagram & cía., «Ábrelo en Safari/Chrome»); si pidió el aviso
@@ -126,18 +129,14 @@ export function PaginaDelEnlacePersonal({
         <a href="#tus-datos" className={buttonClassName({ variant: "outline", size: "sm" })}>
           Tus datos
         </a>
-        <BotonImprimir />
+        <BotonImprimir enlace={enlace} />
       </>
     );
-    // (4-dic) Arriba, el estado en una línea: «Listo» y quién y cuándo; sin revisar, solo cuándo (nada de la IA ni de la revisión).
+    // (4-dic) Arriba, el estado en una línea: «Listo» y cuándo. Nada de la IA ni de la revisión (VALIDACION-DATOS §14).
     const estado = (
       <>
         <span className={e.listoSello}>Listo</span>
-        <span>
-          {t.informe.sin_revisar
-            ? `Entregado${t.entregadoAt ? ` el ${fecha(t.entregadoAt)}` : ""}`
-            : `${entrenador ?? "Tu entrenador"} lo ha revisado${t.entregadoAt ? ` el ${fecha(t.entregadoAt)}` : ""}`}
-        </span>
+        <span>{`Entregado${t.entregadoAt ? ` el ${fecha(t.entregadoAt)}` : ""}`}</span>
       </>
     );
     return (
@@ -181,20 +180,20 @@ export function PaginaDelEnlacePersonal({
         ? "Pedido. Estoy preparando tu plan…"
         : "Estoy preparando tu plan…"
       : nuevo
-        ? "Pedido. Tu entrenador lo revisa."
+        ? "Pedido. Tu plan está en marcha."
         : `Tu plan para ${carrera}`;
   const entradilla = espera
     ? "Aparecerá aquí, en esta página. Para no perderlo:"
     : preparando
-      ? "Aparecerá aquí en unos minutos."
+      ? "Aparecerá aquí en unos minutos. Para no perderlo:"
       : nuevo
-        ? `${entrenador ?? "Tu entrenador"} prepara tu plan para ${carrera} y lo revisa antes de dártelo. Aparecerá aquí, en esta página.`
+        ? `${entrenador ?? "Tu entrenador"} prepara tu plan con tus datos, para ${carrera}. Aparecerá aquí, en esta página.`
         : null;
   return (
     <MarcoDeEntrada ancho="doble">
       {espera ? <RecargarMientrasSePrepara hasta={espera} /> : preparando ? <RecargarMientrasSePrepara /> : null}
       <TituloDeEntrada titulo={titulo}>{entradilla}</TituloDeEntrada>
-      {espera ? <RecordatoriosDelPlan listoHacia={espera} carrera={t.carrera?.nombre ?? null} enlace={enlace} /> : null}
+      {espera || preparando ? <RecordatoriosDelPlan listoHacia={espera} carrera={t.carrera?.nombre ?? null} enlace={enlace} /> : null}
       {t.avisoListo && t.estado === "pendiente" ? (
         <form action={acciones.quitarAviso.bind(null, ficha)} className="m-0 flex flex-wrap items-center gap-2 text-[length:var(--fs-4)]" data-aviso-listo>
           <span>
@@ -219,7 +218,7 @@ export function PaginaDelEnlacePersonal({
   );
 }
 
-/** Pedido → En revisión → Listo; o, si el entrenador no pudo, su motivo corto. */
+/** Pedido → Se prepara → Listo; o, si el entrenador no pudo, su motivo corto. */
 function EstadoDeLaPeticion({ t, entrenador }: { t: LoQueTenemos; entrenador: string }) {
   const rechazado = t.estado === "rechazado";
   return (
@@ -243,7 +242,7 @@ function EstadoDeLaPeticion({ t, entrenador }: { t: LoQueTenemos; entrenador: st
             {rechazado ? "!" : "2"}
           </span>
           <div>
-            <p className={e.pasoTitulo}>{rechazado ? "No ha podido prepararlo" : t.listoHacia ? `Listo ${haciaLas(t.listoHacia)}` : t.preparando ? "Estoy preparando tu plan…" : `${entrenador} lo revisa`}</p>
+            <p className={e.pasoTitulo}>{rechazado ? "No ha podido prepararlo" : t.listoHacia ? `Listo ${haciaLas(t.listoHacia)}` : t.preparando ? "Estoy preparando tu plan…" : `${entrenador} lo prepara`}</p>
             <p className={e.pasoDetalle}>
               {rechazado
                 ? (t.rechazoMotivo ?? "Tu entrenador no ha podido preparar este plan.")
@@ -251,7 +250,7 @@ function EstadoDeLaPeticion({ t, entrenador }: { t: LoQueTenemos; entrenador: st
                   ? "Se prepara con tus respuestas y llega aquí a esa hora."
                   : t.preparando
                   ? "Se prepara con tus respuestas y llega aquí en unos minutos."
-                  : "Prepara tu plan con tus respuestas y lo revisa antes de dártelo. Vuelve a esta página en unos días."}
+                  : "Prepara tu plan con tus respuestas, para tu carrera. Vuelve a esta página en unos días."}
             </p>
           </div>
         </li>
@@ -277,7 +276,12 @@ function TusDatos({ t, ficha, contacto, borrar, acciones }: { t: LoQueTenemos; f
     ["Edad", t.tramoEdad === "18_o_mas" ? "18 años o más" : "Entre 14 y 17"],
     ["Objetivo", r.objetivo ? ETIQUETAS.objetivo[r.objetivo] : "—"],
     ["Experiencia", r.experiencia ? ETIQUETAS.experiencia[r.experiencia] : "—"],
-    ["Hidratos en entrenos", r.hidratos_entreno_g_h ? ETIQUETAS.hidratos_entreno_g_h[r.hidratos_entreno_g_h] : "—"],
+    [
+      "Hidratos en entrenos",
+      r.hidratos_entreno_g_h
+        ? `${ETIQUETAS.hidratos_entreno_g_h[r.hidratos_entreno_g_h]}${CIFRA_DE_HIDRATOS_ENTRENO[r.hidratos_entreno_g_h] ? ` (${CIFRA_DE_HIDRATOS_ENTRENO[r.hidratos_entreno_g_h]})` : ""}`
+        : "—",
+    ],
     ["Tiempo objetivo", r.tiempo_objetivo_min ? `${Math.floor(r.tiempo_objetivo_min / 60)} h ${r.tiempo_objetivo_min % 60} min` : "—"],
     [
       "Marca reciente",
