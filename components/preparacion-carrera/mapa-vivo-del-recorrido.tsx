@@ -8,7 +8,8 @@
  * queda el mapa. La atribución, ENTERA y a la vista debajo (`plano.credito`).
  *
  * Con el plan de ritmo (la carrera a pie de una vuelta), los TRAMOS de «El ritmo por tramos»: la línea
- * partida en sus km y en sus colores (`COLOR_DEL_TRAMO`), el viento con flecha y color
+ * partida en sus km y en el color de `colorDelTrazo` (la misma regla que el PDF: con viento que marque,
+ * el viento de cada tramo; si no, la pendiente), el viento con flecha y color
  * (`COLOR_DEL_VIENTO`), los puestos (los colores de la gráfica, `COLORES_DEL_PUESTO`) y la MISMA
  * leyenda (`LeyendaDelRitmo`): todo de `grafica-del-ritmo.tsx`, un sitio. Tocar un tramo abre su
  * hoja (`HojaDeInfo`, la de la «i»): km, pendiente, viento, ritmo y esfuerzo.
@@ -24,7 +25,7 @@ import { COLORES_DEL_PUESTO } from "@/lib/preparacion-carrera/colores-de-avitual
 import { capasDelMapaVivo } from "@/lib/preparacion-carrera/mapa/mapa-vivo";
 import type { PlanoParaPintar } from "@/lib/preparacion-carrera/mapa/plano";
 
-import { COLOR_DEL_TRAMO, COLOR_DEL_VIENTO, etiquetaDelTramo, LeyendaDelRitmo, vientoDelTramo, type PlanParaLaGrafica } from "./grafica-del-ritmo";
+import { COLOR_DEL_TRAZO, COLOR_DEL_VIENTO, etiquetaDelTramo, LeyendaDelRitmo, trazoDelRecorrido, vientoDelTramo, type PlanParaLaGrafica } from "./grafica-del-ritmo";
 import s from "./mapa-vivo-del-recorrido.module.css";
 
 const TINTA = "#121a26";
@@ -37,6 +38,7 @@ const pct = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(Math.r
 export function MapaVivoDelRecorrido({ plano, titulo, ritmo = null }: { plano: PlanoParaPintar; titulo: string; ritmo?: PlanParaLaGrafica | null }) {
   const tramos = useMemo(() => (ritmo?.aplica && plano.clave === "carrera" ? ritmo.tramos : []), [ritmo, plano.clave]);
   const datos = useMemo(() => capasDelMapaVivo(plano, tramos), [plano, tramos]);
+  const por = trazoDelRecorrido(tramos);
   const [tocado, setTocado] = useState<number | null>(null);
   const medio = ritmo && ritmo.objetivo_s && ritmo.distancia_km ? ritmo.objetivo_s / ritmo.distancia_km : 0;
 
@@ -47,7 +49,7 @@ export function MapaVivoDelRecorrido({ plano, titulo, ritmo = null }: { plano: P
         id: "linea",
         tipo: "linea",
         datos: datos.linea,
-        color: { segun: "tipo", valores: { subida: COLOR_DEL_TRAMO.subida.trazo, bajada: COLOR_DEL_TRAMO.bajada.trazo, llano: COLOR_DEL_TRAMO.llano.trazo }, resto: TINTA },
+        color: por === "viento" ? { segun: "viento", valores: COLOR_DEL_TRAZO.viento, resto: TINTA } : { segun: "tipo", valores: COLOR_DEL_TRAZO.pendiente, resto: TINTA },
         ancho: 5,
         funda: "#ffffff",
         tocable: tramos.length > 0,
@@ -61,7 +63,7 @@ export function MapaVivoDelRecorrido({ plano, titulo, ritmo = null }: { plano: P
       { id: "meta", tipo: "puntos", datos: datos.extremos, filtro: ["==", ["get", "que"], "meta"], color: LATON, borde: TINTA, radio: 7, anchoBorde: 3 },
     );
     return fuera;
-  }, [datos, tramos.length]);
+  }, [datos, tramos.length, por]);
 
   const alTocar = useCallback((t: ToqueEnElMapa | null) => {
     const i = t ? Number(t.propiedades.i) : NaN;
@@ -77,7 +79,7 @@ export function MapaVivoDelRecorrido({ plano, titulo, ritmo = null }: { plano: P
       <figcaption className={s.pie}>
         {tramos.length > 0 && ritmo ? (
           <>
-            <LeyendaDelRitmo plan={ritmo} puestos />
+            <LeyendaDelRitmo plan={ritmo} puestos trazo={por} />
             <span className={s.pista}>Toca un tramo para ver su ritmo.</span>
           </>
         ) : null}

@@ -6,7 +6,8 @@
  *
  * De `PlanoParaPintar.geo` (las coordenadas de la línea, la salida, la meta y los puestos) y del plan
  * de ritmo saca, en GeoJSON: la línea partida en los MISMOS km que la gráfica y el mapa del PDF (un
- * trozo por tramo, con su `tipo`: el color sale de `COLOR_DEL_TRAMO`, un sitio), una flecha de viento
+ * trozo por tramo, con su `tipo` y su `viento`: el color, la MISMA regla que el PDF, `colorDelTrazo`
+ * de `grafica-del-ritmo.tsx`: con viento que marque, el viento; si no, la pendiente), una flecha de viento
  * por tramo (su `tono`, cara · favor · lado, el de `COLOR_DEL_VIENTO`; su `rumbo`, el de la marcha:
  * a favor empuja, de cara viene de frente, de lado cruza), los puestos (su clase, la de la gráfica) y
  * la salida y la meta. Solo con UNA vuelta se parte por tramos (con varias los trozos se pisan: la
@@ -29,8 +30,8 @@ export interface TramoDelMapaVivo {
 
 export interface CapasDelMapaVivo {
   encuadre: CajaDelMapa;
-  /** Un trozo por tramo (`i`, `tipo`), o la línea entera (`i` = -1, `tipo` llano) sin tramos. */
-  linea: FeatureCollection<LineString, { i: number; tipo: string }>;
+  /** Un trozo por tramo (`i`, `tipo`, `viento`: flojo sin dato), o la línea entera (`i` = -1, `tipo` llano, `viento` flojo) sin tramos. */
+  linea: FeatureCollection<LineString, { i: number; tipo: string; viento: string }>;
   /** Una flecha por tramo con viento que marca (`rumbo` en grados, 0 = norte; `tono`). */
   vientos: FeatureCollection<Point, { i: number; rumbo: number; tono: string }>;
   puestos: FeatureCollection<Point, { km: number; clase: string }>;
@@ -78,14 +79,14 @@ export function capasDelMapaVivo(plano: Pick<PlanoParaPintar, "geo" | "vueltas" 
       const b = enElKm(tr.hasta_km);
       const medio = t.slice(a.j, b.j).filter((_, k) => acum[a.j + k]! > a.m && acum[a.j + k]! < b.m);
       const coords = [a.punto, ...medio, b.punto].map(aLonLat);
-      if (coords.length >= 2) linea.features.push({ type: "Feature", properties: { i, tipo: tr.tipo }, geometry: { type: "LineString", coordinates: coords } });
+      if (coords.length >= 2) linea.features.push({ type: "Feature", properties: { i, tipo: tr.tipo, viento: tr.viento ?? "flojo" }, geometry: { type: "LineString", coordinates: coords } });
       if (tr.viento && tr.viento !== "flojo") {
         const c = enElKm((tr.desde_km + tr.hasta_km) / 2);
         vientos.features.push({ type: "Feature", properties: { i, tono: tr.viento, rumbo: (rumbo(c.a, c.b) + GIRO_DEL_VIENTO[tr.viento]) % 360 }, geometry: { type: "Point", coordinates: aLonLat(c.punto) } });
       }
     });
   } else {
-    linea.features.push({ type: "Feature", properties: { i: -1, tipo: "llano" }, geometry: { type: "LineString", coordinates: t.map(aLonLat) } });
+    linea.features.push({ type: "Feature", properties: { i: -1, tipo: "llano", viento: "flojo" }, geometry: { type: "LineString", coordinates: t.map(aLonLat) } });
   }
 
   const puestos: CapasDelMapaVivo["puestos"] = {
