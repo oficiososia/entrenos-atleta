@@ -43,7 +43,8 @@ export function HotelDelFormularioPublico({
 }: {
   clave: string;
   buscar: (f: FormData) => Promise<CandidatosDelHotel>;
-  planos: () => Promise<PlanoParaPintar[]>;
+  /** El mapita: con la misma barrera que `buscar` (la clave, la hora firmada y el campo trampa del formulario). */
+  planos: (f: FormData) => Promise<PlanoParaPintar[]>;
   /** Desde dónde se mide «a X m de la salida» (`desdeDondeSeMide`). */
   referencia: PuntoDeReferencia | null;
 }) {
@@ -59,6 +60,16 @@ export function HotelDelFormularioPublico({
   const caja = useRef<HTMLDivElement>(null);
   const lista = useRef<HTMLUListElement>(null);
 
+  /** La clave y la barrera del formulario (hora firmada y campo trampa): las piden «Buscar» y el mapita. */
+  const conLaBarrera = () => {
+    const formulario = caja.current?.closest("form");
+    const f = new FormData();
+    f.set("clave", clave);
+    f.set(CAMPO_TIEMPO, String((formulario?.elements.namedItem(CAMPO_TIEMPO) as HTMLInputElement | null)?.value ?? ""));
+    f.set(CAMPO_TRAMPA, String((formulario?.elements.namedItem(CAMPO_TRAMPA) as HTMLInputElement | null)?.value ?? ""));
+    return f;
+  };
+
   const elegir = (p: HotelDeLaRespuesta) => {
     setPunto(p);
     setEleccion((n) => n + 1);
@@ -68,7 +79,7 @@ export function HotelDelFormularioPublico({
     setError(null);
     if (planos === null) {
       setPlanos("cargando");
-      pedirPlanos()
+      pedirPlanos(conLaBarrera())
         .then(setPlanos)
         .catch(() => setPlanos([]));
     }
@@ -80,12 +91,8 @@ export function HotelDelFormularioPublico({
     const pegado = leerPuntoEscrito(t);
     if (pegado) return elegir(pegado);
     if (t.length < 3) return setError("Escribe el nombre del alojamiento o la calle y el número (sin piso ni puerta).");
-    const formulario = caja.current?.closest("form");
-    const f = new FormData();
-    f.set("clave", clave);
+    const f = conLaBarrera();
     f.set(CAMPO_BUSCAR_HOTEL, t);
-    f.set(CAMPO_TIEMPO, String((formulario?.elements.namedItem(CAMPO_TIEMPO) as HTMLInputElement | null)?.value ?? ""));
-    f.set(CAMPO_TRAMPA, String((formulario?.elements.namedItem(CAMPO_TRAMPA) as HTMLInputElement | null)?.value ?? ""));
     empezar(async () => {
       try {
         const r = await buscar(f);

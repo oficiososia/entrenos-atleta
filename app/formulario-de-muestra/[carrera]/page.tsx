@@ -73,8 +73,9 @@ async function buscarDeMuestra(f: FormData): Promise<CandidatosDelHotel> {
   );
 }
 
-async function planosDeMuestra(clave: string): Promise<PlanoParaPintar[]> {
+async function planosDeMuestra(f: FormData): Promise<PlanoParaPintar[]> {
   "use server";
+  const clave = String(f.get("clave") ?? "");
   if (!formularioDeMuestra() || !FORMA_DE_LA_CLAVE.test(clave)) return [];
   const cliente = await createClient();
   const e = await leerEntradaPorClave(cliente, clave, todayIso());
@@ -93,5 +94,5 @@ export default async function FormularioDeMuestraPage({ params, searchParams }: 
   const cliente = await createClient();
   const [entrada, productos] = await Promise.all([leerEntradaPorClave(cliente, carrera, todayIso()), leerProductosParaElSelector(cliente)]);
   if (!entrada.ok || !entrada.datos) notFound();
-  return <PaginaDelFormulario entrada={entrada.datos} productos={productos.ok ? productos.datos : null} config={config} accion={noEnviar.bind(null, sp.flujo === "1", config.entregaAutomatica)} hotel={{ buscar: buscarDeMuestra, planos: planosDeMuestra.bind(null, entrada.datos.clave) }} entrenador={null} />;
+  return <PaginaDelFormulario entrada={entrada.datos} productos={productos.ok ? productos.datos : null} config={config} accion={noEnviar.bind(null, sp.flujo === "1", config.entregaAutomatica)} hotel={{ buscar: buscarDeMuestra, planos: planosDeMuestra }} entrenador={null} />;
 }

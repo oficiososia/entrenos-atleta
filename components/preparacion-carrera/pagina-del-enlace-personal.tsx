@@ -8,7 +8,9 @@ import { resumenesDeLasCapas } from "@/lib/preparacion-carrera/capas-del-informe
 import { datosClaveDelInforme } from "@/lib/preparacion-carrera/datos-clave-del-informe";
 import { ETIQUETAS } from "@/lib/preparacion-carrera/formulario";
 import { bandasDeLaCalculadora, constaQueEsAdulto, fmtFecha } from "@/lib/preparacion-carrera/informe";
+import { enmascararCorreo } from "@/lib/preparacion-carrera/aviso-listo";
 import { TEXTO_SIN_REVISAR } from "@/lib/preparacion-carrera/modelo";
+import { haciaLas, tituloDeLaEspera } from "@/lib/preparacion-carrera/recordatorios";
 import type { PlanoParaPintar } from "@/lib/preparacion-carrera/mapa/plano";
 import type { LoQueTenemos } from "@/lib/preparacion-carrera/pagina-publica";
 import type { PlanDelInforme } from "@/lib/preparacion-carrera/plan";
@@ -18,6 +20,7 @@ import { BotonImprimir } from "./boton-imprimir";
 import { CalculadoraDeCarga } from "./calculadora-de-carga";
 import e from "./enlace-personal.module.css";
 import { GuardaEstaPagina } from "./guarda-esta-pagina";
+import { AbreloFuera, RecordatoriosDelPlan } from "./recordatorios-del-plan";
 import { InformeImpreso } from "./informe-impreso";
 import { InformeWeb } from "./informe-web";
 import { RecargarMientrasSePrepara } from "./recargar-mientras-se-prepara";
@@ -43,12 +46,19 @@ import s from "./preparar-carrera.module.css";
  *     «Estoy preparando tu plan…» (y se vuelve a pedir sola cada poco); ya
  *     lista y entregada por el sistema, en vez de «lo ha revisado», la línea
  *     `TEXTO_SIN_REVISAR` (y el pintor la pone en lugar de su firma).
+ *   · (55) Con la entrega CON RETRASO: «Tu plan estará listo hacia las HH:MM»
+ *     y, debajo, los recordatorios (`RecordatoriosDelPlan`: WhatsApp, el .ics y,
+ *     dentro de Instagram & cía., «Ábrelo en Safari/Chrome»); si pidió el aviso
+ *     por correo, a qué correo va (enmascarado) y «Quitar». La página se vuelve
+ *     a pedir sola a esa hora (la base lo entrega al mirarla).
  *   · Siempre, «Tus datos»: lo que tenemos, descargarlo (JSON), quitar la D-7,
  *     darse de baja de «Avisos de Nexo» y borrarlo todo (con confirmación).
  */
 
 export interface AccionesDelEnlacePersonal {
   quitarD7: (ficha: string) => Promise<void>;
+  /** (55) Quitar el aviso «ya está listo» por correo. */
+  quitarAviso: (ficha: string) => Promise<void>;
   bajaComercial: (ficha: string) => Promise<void>;
   borrarTodo: (ficha: string) => Promise<void>;
 }
@@ -56,6 +66,7 @@ export interface AccionesDelEnlacePersonal {
 const HECHO: Record<string, string> = {
   sin_d7: "Hecho: no actualizaremos tu plan 7 días antes.",
   baja: "Hecho: ya no recibirás avisos de Nexo.",
+  sin_aviso: "Hecho: no te avisaré por correo y he borrado tu correo.",
   error: "No se ha podido hacer. Vuelve a intentarlo en un rato.",
 };
 
@@ -122,6 +133,7 @@ export function PaginaDelEnlacePersonal({
                   )}
                 </div>
                 {aviso}
+                <AbreloFuera enlace={enlace} />
                 <GuardaEstaPagina enlace={enlace} compacta />
               </div>
             </div>
@@ -153,23 +165,46 @@ export function PaginaDelEnlacePersonal({
   }
 
   // PENDIENTE (o rechazada): el estado, «Guarda esta página» debajo y «Tus datos». (52) Si se está generando solo, «Estoy preparando tu plan…».
-  const preparando = t.preparando && t.estado === "pendiente";
-  const titulo = preparando ? (nuevo ? "Pedido. Estoy preparando tu plan…" : "Estoy preparando tu plan…") : nuevo ? "Pedido. Tu entrenador lo revisa." : `Tu plan para ${carrera}`;
-  const entradilla = preparando
-    ? `Aparecerá aquí en unos minutos, sin que ${entrenador ?? "tu entrenador"} lo haya revisado todavía.`
-    : nuevo
-      ? `${entrenador ?? "Tu entrenador"} prepara tu plan para ${carrera} y lo revisa antes de dártelo. Aparecerá aquí, en esta página.`
-      : null;
+  // (55) Con retraso: la hora a la que estará, y los recordatorios para no perderlo.
+  const espera = t.estado === "pendiente" && t.listoHacia ? t.listoHacia : null;
+  const preparando = t.preparando && t.estado === "pendiente" && !espera;
+  const titulo = espera
+    ? `${nuevo ? "Pedido. " : ""}${tituloDeLaEspera(espera)}`
+    : preparando
+      ? nuevo
+        ? "Pedido. Estoy preparando tu plan…"
+        : "Estoy preparando tu plan…"
+      : nuevo
+        ? "Pedido. Tu entrenador lo revisa."
+        : `Tu plan para ${carrera}`;
+  const entradilla = espera
+    ? `Aparecerá aquí, en esta página, sin que ${entrenador ?? "tu entrenador"} lo haya revisado todavía. Para no perderlo:`
+    : preparando
+      ? `Aparecerá aquí en unos minutos, sin que ${entrenador ?? "tu entrenador"} lo haya revisado todavía.`
+      : nuevo
+        ? `${entrenador ?? "Tu entrenador"} prepara tu plan para ${carrera} y lo revisa antes de dártelo. Aparecerá aquí, en esta página.`
+        : null;
   return (
     <MarcoDeEntrada ancho="doble">
-      {preparando ? <RecargarMientrasSePrepara /> : null}
+      {espera ? <RecargarMientrasSePrepara hasta={espera} /> : preparando ? <RecargarMientrasSePrepara /> : null}
       <TituloDeEntrada titulo={titulo}>{entradilla}</TituloDeEntrada>
+      {espera ? <RecordatoriosDelPlan listoHacia={espera} carrera={t.carrera?.nombre ?? null} enlace={enlace} /> : null}
+      {t.avisoListo && t.estado === "pendiente" ? (
+        <form action={acciones.quitarAviso.bind(null, ficha)} className="m-0 flex flex-wrap items-center gap-2 text-[length:var(--fs-4)]" data-aviso-listo>
+          <span>
+            Te aviso en <strong>{enmascararCorreo(t.avisoListo)}</strong> cuando esté listo.
+          </span>
+          <Button type="submit" variant="ghost" size="sm">
+            Quitar
+          </Button>
+        </form>
+      ) : null}
       {aviso}
       <div className={e.rejilla}>
         <TarjetaDeEntrada>
           <div className="grid gap-6">
             <EstadoDeLaPeticion t={t} entrenador={entrenador ?? "Tu entrenador"} />
-            <GuardaEstaPagina enlace={enlace} />
+            <GuardaEstaPagina enlace={enlace} conAvisoPorCorreo={!!t.avisoListo} />
           </div>
         </TarjetaDeEntrada>
         <TarjetaDeEntrada>{datos}</TarjetaDeEntrada>
@@ -202,11 +237,13 @@ function EstadoDeLaPeticion({ t, entrenador }: { t: LoQueTenemos; entrenador: st
             {rechazado ? "!" : "2"}
           </span>
           <div>
-            <p className={e.pasoTitulo}>{rechazado ? "No ha podido prepararlo" : t.preparando ? "Estoy preparando tu plan…" : `${entrenador} lo revisa`}</p>
+            <p className={e.pasoTitulo}>{rechazado ? "No ha podido prepararlo" : t.listoHacia ? `Listo ${haciaLas(t.listoHacia)}` : t.preparando ? "Estoy preparando tu plan…" : `${entrenador} lo revisa`}</p>
             <p className={e.pasoDetalle}>
               {rechazado
                 ? (t.rechazoMotivo ?? "Tu entrenador no ha podido preparar este plan.")
-                : t.preparando
+                : t.listoHacia
+                  ? `Se prepara con tus respuestas y llega aquí a esa hora, sin revisar. ${entrenador} puede revisarlo antes o después.`
+                  : t.preparando
                   ? `Se prepara con tus respuestas y llega aquí en unos minutos, sin revisar. ${entrenador} puede revisarlo después y mandarte otra versión a esta página.`
                   : "Prepara tu plan con tus respuestas y lo revisa antes de dártelo. Vuelve a esta página en unos días."}
             </p>
@@ -242,7 +279,7 @@ function TusDatos({ t, ficha, contacto, borrar, acciones }: { t: LoQueTenemos; f
         ? `${ETIQUETAS.marca_distancia[r.marca_distancia]} en ${Math.floor(r.marca_s / 3600)}:${String(Math.floor((r.marca_s % 3600) / 60)).padStart(2, "0")}:${String(r.marca_s % 60).padStart(2, "0")}`
         : "—",
     ],
-    ["Correo", t.email ?? "Sin correo"],
+    ["Correo", t.avisoListo ? `${enmascararCorreo(t.avisoListo)} (solo para avisarte; se borra al enviarlo)` : (t.email ?? "Sin correo")],
     ["Pedido", fecha(t.pedidaAt)],
     ["Actualización 7 días antes", t.actualizarD7 ? "Sí" : "No"],
     ["Avisos de Nexo", t.listaComercial ? "Sí (tu correo se guarda aparte, sin tus respuestas)" : "No"],

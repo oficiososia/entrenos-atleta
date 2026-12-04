@@ -26,9 +26,9 @@ const marcado = renderToStaticMarkup(<PrivacidadPage />);
 
 describe("la política: Preparar la carrera", () => {
   it("versión nueva y el apartado con su ancla, antes de «Cambios en esta política»", () => {
-    // 2-dic (migración 52): la entrega automática del formulario público sube la versión del texto.
-    expect(html).toContain("privacidad-2026-12-02.1");
-    expect(html).toContain("2 de diciembre de 2026");
+    // 2-dic (migración 52): la entrega automática del formulario público sube la versión del texto; 3-dic (55), con retraso.
+    expect(html).toContain("privacidad-2026-12-03.1");
+    expect(html).toContain("3 de diciembre de 2026");
     expect(html).toContain("sin que él lo haya revisado");
     // VALIDACION-PESO §6: el peso no se recibe; la calculadora cuenta en su dispositivo.
     expect(html).toContain("No recibimos tu peso. Si lo escribes en la calculadora del informe, la cuenta se hace en tu dispositivo y no se envía ni se guarda.");
@@ -78,9 +78,9 @@ describe("la política: Preparar la carrera", () => {
   it("los enlaces a Google Maps (2-dic): la línea de transparencia, junto a «Dónde te alojas»; sin subir la versión", () => {
     expect(html).toContain(ENLACES_A_GOOGLE_MAPS);
     expect(html.indexOf("Los enlaces a Google Maps.")).toBeGreaterThan(html.indexOf("Dónde te alojas (opcional)."));
-    // Informativo, sin destinatario nuevo de nuestros datos: no subió la versión (la del 2-dic es por la entrega automática, migración 52).
+    // Informativo, sin destinatario nuevo de nuestros datos: no subió la versión (la del 2-dic es por la entrega automática, migración 52; la del 3-dic, por su retraso, la 55).
     expect(VERSIONES.terminos).toBe("terminos-2026-12-01.1");
-    expect(html).toContain("privacidad-2026-12-02.1");
+    expect(html).toContain("privacidad-2026-12-03.1");
   });
 
   it("la versión de términos (la que se pide al entrar) es de la misma fecha o posterior", () => {
@@ -88,5 +88,19 @@ describe("la política: Preparar la carrera", () => {
     expect(VERSIONES.terminos >= "terminos-2026-12-01.1").toBe(true);
     // La RLS del chat compara con `>=`: la nueva sigue dejando leer el chat (migración 20261129130000).
     expect(VERSIONES.terminos >= "terminos-2026-11-29.1").toBe(true);
+  });
+});
+
+describe("(55) el aviso por correo en la política: solo con Resend configurado", () => {
+  it("sin las dos variables, ni el párrafo ni Resend; con ellas, los dos y la versión con «-c»", () => {
+    expect(html).not.toContain("El aviso por correo (opcional");
+    expect(html).not.toContain("Resend");
+    vi.stubEnv("RESEND_API_KEY", "re_1234567890");
+    vi.stubEnv("CORREO_REMITENTE", "Nexo <avisos@nexo.example>");
+    const con = renderToStaticMarkup(<PrivacidadPage />).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+    vi.unstubAllEnvs();
+    expect(con).toContain("El aviso por correo (opcional, 18 años o más).");
+    expect(con).toContain("Resend (EE. UU.)");
+    expect(con).toContain("privacidad-2026-12-03.1-c");
   });
 });

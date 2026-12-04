@@ -44,13 +44,13 @@ export function PaginaDelFormulario({
   entrada: EntradaDelCatalogo;
   productos: readonly ProductoDeNutricion[] | null;
   /** (52) `entregaAutomatica`: su «Generar y entregar al recibir» encendido (la primera capa lo dice). */
-  config: { secreto: string; responsable: string; contacto: string; entregaAutomatica?: boolean };
+  config: { secreto: string; responsable: string; contacto: string; entregaAutomatica?: boolean; conRetraso?: boolean };
   accion: (prev: EstadoDelFormularioPublico, datos: FormData) => Promise<EstadoDelFormularioPublico>;
   /**
    * «Mi hotel» (las dos acciones: «Buscar» y el mapita): la de verdad, con
    * `HOTEL_EN_EL_FORMULARIO_PUBLICO`; la muestra lo enseña siempre. `null`, sin él.
    */
-  hotel: { buscar: (f: FormData) => Promise<CandidatosDelHotel>; planos: () => Promise<PlanoParaPintar[]> } | null;
+  hotel: { buscar: (f: FormData) => Promise<CandidatosDelHotel>; planos: (f: FormData) => Promise<PlanoParaPintar[]> } | null;
   /** La dirección del entrenador («borja»): las condiciones la llevan para nombrarle. `null` en la muestra. */
   entrenador: string | null;
 }) {
@@ -82,6 +82,7 @@ export function PaginaDelFormulario({
             condicionesHref={entrenador ? `/preparar/condiciones?de=${encodeURIComponent(entrenador)}` : "/preparar/condiciones"}
             privacidadHref={rutaDeLaInformacionCompleta(entrenador, config.entregaAutomatica === true)}
             entregaAutomatica={config.entregaAutomatica === true}
+            conRetraso={config.conRetraso === true}
           />
         </TarjetaDeEntrada>
       </div>

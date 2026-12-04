@@ -28,10 +28,11 @@
 import "server-only";
 
 import type { ComprobadorDeBots } from "./anti-bots";
+import { cifrarAvisoListo } from "./aviso-listo";
 import { pareceUnBot } from "./anti-bots";
 import { CAMPO_ENTREGA_AUTOMATICA, CAMPO_HOTEL, hotelDelCampo, respuestasDelFormulario } from "./formulario";
 import { correoValido, normalizarCorreo, validarRespuestas, type EntradaDelCatalogo, type TramoDeEdad } from "./modelo";
-import type { FormularioDelEntrenador } from "./pagina-publica";
+import { RPC_AVISO_LISTO, type FormularioDelEntrenador } from "./pagina-publica";
 import { ipDeLaPeticion, huellaDeIp, solicitarInformePublico, type RpcDelFormulario } from "./solicitud-publica";
 
 /** Adonde va la petición en firme: su enlace personal, tal cual (sin parámetros: es lo que se guarda). */
@@ -54,6 +55,7 @@ export const MENSAJES_DEL_FORMULARIO: Record<string, string> = {
   sin_consentimiento: "Marca la casilla de las condiciones para pedir tu plan.",
   datos_no_validos: "Revisa las respuestas.",
   caducado: "La página lleva demasiado rato abierta. Recárgala y vuelve a enviar el formulario.",
+  cambiado: "Esta página ha cambiado mientras la tenías abierta. Recárgala y vuelve a enviar el formulario.",
   error: "No se ha podido enviar. Vuelve a intentarlo en un rato.",
 };
 
@@ -81,6 +83,12 @@ export interface DependenciasDePedir {
    * punto del campo oculto. Apagado, el campo se ignora.
    */
   conHotel?: boolean;
+  /**
+   * (55) La dirección pública de Nexo (`https://…`): con ella se arma el enlace
+   * personal ABSOLUTO que va, cifrado, en el aviso «ya está listo». Sin ella, no
+   * se guarda el aviso.
+   */
+  base?: string;
 }
 
 export type CarreraDePedir = Pick<EntradaDelCatalogo, "id" | "nombre" | "clave" | "lat" | "lon" | "logistica">;
@@ -121,7 +129,14 @@ export async function atenderPeticionPublica(d: DependenciasDePedir, f: FormData
   let { respuestas } = respuestasDelFormulario(f);
   if (!respuestas) return { error: MENSAJES_DEL_FORMULARIO.datos_no_validos! };
   const comerciales = tramo === "18_o_mas" ? f.get("acepta_comerciales") === "si" : null;
-  const avisoPorCorreo = d.conCorreo && f.get("aviso_correo") === "si";
+  // (55) El aviso «ya está listo» lleva su enlace dentro: solo con proveedor de correo y 18+ (VALIDACION-DATOS §16).
+  const avisoPorCorreo = d.conCorreo && tramo === "18_o_mas" && f.get("aviso_correo") === "si";
+  // (52, 55) La primera capa que se le enseñó: la decide el SERVIDOR con el interruptor releído al pedir
+  // (`c`, NX-04 de la batería del 3-dic), nunca el campo oculto. Si no coincide con lo que se pintó, la
+  // página cambió mientras estaba abierta: recargar (no queda prueba de una capa que no leyó).
+  const variante = c.entregaAutomatica ? (c.conRetraso ? "retraso" : "si") : "no";
+  if (String(f.get(CAMPO_ENTREGA_AUTOMATICA) ?? "no") !== variante) return { error: MENSAJES_DEL_FORMULARIO.cambiado! };
+  const entregaAutomatica = c.entregaAutomatica;
   // El correo solo se lee si algo lo pide; escrito sin casilla, se ignora.
   let email: string | null = null;
   if (comerciales || avisoPorCorreo) {
@@ -147,22 +162,45 @@ export async function atenderPeticionPublica(d: DependenciasDePedir, f: FormData
   const r = await solicitarInformePublico(d.cliente, c.secreto, ip, {
     entrenador: c.entrenador,
     responsable: c.responsable,
-    email,
+    // (55) El correo del aviso NO va a la petición (va cifrado y aparte, abajo): a la base, solo el de «Avisos de Nexo».
+    email: comerciales ? email : null,
     catalogoId: carrera.id,
     tramoEdad: tramo,
     actualizarD7: f.get("actualizar_d7") === "si",
     respuestas,
     aceptaCondiciones: f.get("acepta_condiciones") === "si",
     aceptaComerciales: comerciales,
-    avisoPorCorreo,
-    // (52) Lo que se le ENSEÑÓ (el campo oculto de la página), no el interruptor de ahora: la prueba dice qué leyó.
-    entregaAutomatica: f.get(CAMPO_ENTREGA_AUTOMATICA) === "si",
+    // (55) Retirado: el correo de (a) ya no se guarda en la petición (va en `informes_avisos_listo`, cifrado).
+    avisoPorCorreo: false,
+    entregaAutomatica,
+    conRetraso: variante === "retraso",
+    // (55) La capa que nombra el correo solo se enseñó con proveedor: la versión de la casilla lo dice.
+    conCorreo: d.conCorreo,
   });
 
   // 5. Su enlace personal, en pantalla.
   if (r.resultado === "ok") {
-    const alRecibir = f.get(CAMPO_ENTREGA_AUTOMATICA) === "si" && tramo === "18_o_mas" && r.informeId ? r.informeId : null;
+    // (55) «Avísame cuando esté listo»: el correo y el enlace, cifrados (la base no los ve). Si no se puede, sigue sin aviso.
+    if (avisoPorCorreo && email && d.base) await guardarAvisoListo(d.cliente, c.secreto, r.ficha, email, `${d.base.replace(/\/+$/, "")}${enlaceDeLaPeticion(r.ficha)}`);
+    const alRecibir = entregaAutomatica && tramo === "18_o_mas" && r.informeId ? r.informeId : null;
     return { ir: enlaceDeLaPeticion(r.ficha), ...(alRecibir ? { alRecibir } : {}) };
   }
   return { error: MENSAJES_DEL_FORMULARIO[r.resultado] ?? MENSAJES_DEL_FORMULARIO.error! };
+}
+
+/**
+ * (55) Guarda el aviso «ya está listo» de esta petición: el correo y el enlace,
+ * CIFRADOS (`aviso-listo.ts`); la base solo mira el correo para validarlo y
+ * contarlo (3 al día). Nunca lanza: si no se guarda, la petición sigue (su
+ * enlace dirá que no hay aviso). Devuelve lo que dijo la base.
+ */
+export async function guardarAvisoListo(cliente: RpcDelFormulario, secreto: string, ficha: string, email: string, enlace: string): Promise<string> {
+  try {
+    const { data, error } = await cliente.rpc(RPC_AVISO_LISTO.guardar, { p_secreto: secreto, p_ficha: ficha, p_email: email, p_cifrado: cifrarAvisoListo(secreto, { email, enlace }) });
+    if (error) console.error("[preparacion.aviso_listo]", error.code ?? "");
+    return typeof data === "string" ? data : "error";
+  } catch (e) {
+    console.error("[preparacion.aviso_listo]", e instanceof Error ? e.name : "error");
+    return "error";
+  }
 }

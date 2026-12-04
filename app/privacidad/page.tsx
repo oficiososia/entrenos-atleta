@@ -8,6 +8,7 @@ import {
   NOMBRE_CONSENTIMIENTO,
   OBLIGATORIOS,
   SI_LO_RETIRAS,
+  SUFIJO_DE_VERSION_CON_CORREO,
   TIPOS_DE_CONSENTIMIENTO,
   VERSIONES,
   textoDe,
@@ -18,6 +19,7 @@ import {
   OPERADOR_NOMBRE,
   RESPONSABLE_NOMBRE,
 } from "@/lib/legal/titular";
+import { enviadorDelEntorno } from "@/lib/preparacion-carrera/correo";
 
 /**
  * Política de privacidad — PÚBLICA, sin sesión.
@@ -98,7 +100,7 @@ export const metadata: Metadata = {
 };
 
 /** Fecha de la última revisión del texto. */
-const ACTUALIZADA = "2 de diciembre de 2026";
+const ACTUALIZADA = "3 de diciembre de 2026";
 
 /**
  * Versión del texto: cambiar una coma es una versión nueva. La 30-nov aclaró en el
@@ -111,8 +113,16 @@ const ACTUALIZADA = "2 de diciembre de 2026";
  * texto cambia), pero NO `VERSIONES.terminos`, porque a quien tiene cuenta no
  * le cambia nada (no hay uso nuevo de sus datos, art. 13.3) y quien pide sin
  * cuenta lo lee antes de pedir, en la primera capa, con su casilla propia.
+ * La 3-dic (migración 55, VALIDACION-DATOS §16): la entrega automática ya no
+ * llega «en unos minutos» sino a la hora que se le dice al pedir, la puede
+ * encender el interruptor general y el entrenador puede pararla; el texto
+ * cambia, sube esta versión y, por lo mismo que la del 2-dic, NO `terminos`.
+ * EL CORREO DEL AVISO «ya está listo» (y Resend en el punto 6) SOLO aparece
+ * con proveedor de correo de verdad (`enviadorDelEntorno().real`: las dos
+ * variables puestas); entonces la versión lleva `-c`: sube SOLA el día que se
+ * enciende, sin tocar nada aquí (§16.2).
  */
-const VERSION_PRIVACIDAD = "privacidad-2026-12-02.1";
+const VERSION_PRIVACIDAD = "privacidad-2026-12-03.1";
 
 /** Los apartados, en orden: el índice de `<MarcoLegal>` y los `<Seccion>` salen de aquí. */
 const APARTADOS = [
@@ -136,11 +146,14 @@ const APARTADOS = [
 const enlace = "underline underline-offset-2";
 
 export default function PrivacidadPage() {
+  // (55) El aviso por correo y Resend, solo con proveedor de verdad; y entonces, otra versión.
+  const conCorreo = enviadorDelEntorno().real;
+  const version = `${VERSION_PRIVACIDAD}${conCorreo ? SUFIJO_DE_VERSION_CON_CORREO : ""}`;
   return (
     <MarcoLegal
       titulo="Política de privacidad"
       actualizada={ACTUALIZADA}
-      version={VERSION_PRIVACIDAD}
+      version={version}
       apartados={APARTADOS}
     >
       <p className="leading-relaxed">
@@ -461,6 +474,14 @@ export default function PrivacidadPage() {
             usan para desarrollar y mantener la plataforma y que tu entrenador puede
             conectar a ella; puede ver los datos que haga falta para esa tarea.
           </li>
+          {conCorreo ? (
+            <li>
+              <strong>Resend</strong> (EE. UU.) — envía el único correo del aviso «ya
+              está listo» de Preparar la carrera, si lo pides (punto 14): tu correo y tu
+              enlace, nada más. La transferencia va con las garantías del RGPD de su
+              acuerdo de tratamiento de datos.
+            </li>
+          ) : null}
           <li>
             <strong>Apple, Google o Mozilla</strong> (EE. UU.) — el servicio de avisos
             de tu navegador o de tu móvil, solo si activas los avisos. Transporta el
@@ -983,16 +1004,30 @@ export default function PrivacidadPage() {
           </p>
           <p>
             <strong>Entrega automática (solo el formulario público).</strong> Tu
-            entrenador puede activar que el plan que se pide desde su formulario
-            público, sin cuenta, se prepare solo y llegue al enlace personal en unos
-            minutos <strong>sin que él lo haya revisado</strong>. Solo con 18 años o
-            más (con menos, lo revisa siempre antes), con un tope de planes al día, y
-            solo si al pedirlo se te dijo así en el formulario. Las cifras salen de las
-            mismas reglas; el texto de la IA pasa las mismas comprobaciones y, si alguna
-            no la pasa, se usa el de las reglas. El plan lo dice arriba y en lugar de su
-            firma; él puede revisarlo después y mandarte otra versión al mismo enlace.
-            No es una decisión automática que te afecte: es una pauta que sigues o no.
+            entrenador puede activar (o tenerla activada por defecto en la plataforma,
+            y apagarla cuando quiera) que el plan que se pide desde su formulario
+            público, sin cuenta, se prepare solo y llegue al enlace personal a la hora
+            que se te dice al pedirlo (de unos minutos a, como mucho, un día){" "}
+            <strong>sin que él lo haya revisado</strong>; hasta esa hora puede
+            revisarlo o pararlo. Solo con 18 años o más (con menos, lo revisa siempre
+            antes), con un tope de planes al día, y solo si al pedirlo se te dijo así en
+            el formulario. Las cifras salen de las mismas reglas; el texto de la IA pasa
+            las mismas comprobaciones y, si alguna no la pasa, se usa el de las reglas.
+            El plan lo dice arriba y en lugar de su firma; él puede revisarlo después y
+            mandarte otra versión al mismo enlace. No es una decisión automática que te
+            afecte: es una pauta que sigues o no.
           </p>
+          {conCorreo ? (
+            <p>
+              <strong>El aviso por correo (opcional, 18 años o más).</strong> Si al
+              pedirlo nos das tu correo para avisarte cuando esté listo, te mandamos{" "}
+              <strong>un único correo</strong> con tu enlace personal y lo borramos al
+              enviarlo (o antes, si lo quitas desde tu enlace o lo ves ya listo). Hasta
+              entonces lo guardamos <strong>cifrado</strong>, junto con tu enlace, y no
+              lo usamos para nada más. Lo envía Resend (punto 6). Base: que nos pides el
+              plan y el aviso (art. 6.1.b del RGPD). No es publicidad.
+            </p>
+          ) : null}
           <p>
             <strong>Sin cuenta.</strong> Si se lo pides a tu entrenador sin ser atleta
             de Nexo, él apunta tus respuestas con una etiqueta (sin tu correo ni tu
@@ -1017,7 +1052,7 @@ export default function PrivacidadPage() {
       <Seccion n={15} titulo={APARTADOS[14]}>
         <p>
           Si cambia algo importante se avisa dentro de la app, y aquí siempre están
-          la fecha de la última revisión y la versión del texto ({VERSION_PRIVACIDAD}).
+          la fecha de la última revisión y la versión del texto ({version}).
         </p>
       </Seccion>
       <p className="pt-2 text-xs text-[color:var(--color-fg-subtle)]">

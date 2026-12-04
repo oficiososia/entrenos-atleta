@@ -6,12 +6,14 @@
  * entrenador inventado y una acción que no envía nada.
  *
  * Solo con `PREPARAR_DE_MUESTRA=1` y NUNCA en producción de Vercel
- * (`VERCEL_ENV=production`): si no, `null` y la página da 404. El mismo
+ * (`VERCEL_ENV=production`; `muestraEncendida`, que también mira el proxy para
+ * dar un 404 de verdad): si no, `null` y la página da 404. El mismo
  * criterio que `animadores-de-muestra.ts` (`ANIMAR_DE_MUESTRA`). Puro.
  */
 import { CONTACTO_DATOS } from "@/lib/legal/titular";
 
 import { CAMPO_HOTEL, hotelDelCampo } from "./formulario";
+import { muestraEncendida } from "./interruptor";
 
 export interface FormularioDeMuestra {
   /** La hora firmada necesita un secreto: el de la muestra no abre nada. */
@@ -21,7 +23,7 @@ export interface FormularioDeMuestra {
 }
 
 export function formularioDeMuestra(env: Record<string, string | undefined> = process.env): FormularioDeMuestra | null {
-  if (env.PREPARAR_DE_MUESTRA !== "1" || env.VERCEL_ENV === "production") return null;
+  if (!muestraEncendida(env)) return null;
   return { secreto: "muestra-sin-base-no-abre-nada-0000", responsable: "Lucía Ejemplo", contacto: CONTACTO_DATOS };
 }
 

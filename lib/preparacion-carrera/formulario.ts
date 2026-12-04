@@ -59,7 +59,7 @@ export const HOTEL_EN_EL_FORMULARIO_PUBLICO = true;
 /** El campo OCULTO de «mi hotel»: el punto ya redondeado, «lat,lon». Nunca un texto. */
 export const CAMPO_HOTEL = "hotel_punto";
 
-/** (52) El campo oculto con la primera capa que se le enseñó: «si» = la de «Generar y entregar al recibir» (TEXTOS §1.1). */
+/** (52, 55) El campo oculto con la primera capa que se le enseñó: «si» = la de «Generar y entregar al recibir» (TEXTOS §1.1); «retraso» = la misma con la entrega a su hora (55). */
 export const CAMPO_ENTREGA_AUTOMATICA = "entrega_automatica";
 
 /**

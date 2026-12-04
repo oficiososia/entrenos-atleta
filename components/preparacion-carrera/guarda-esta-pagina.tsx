@@ -26,7 +26,7 @@ import g from "./guarda-esta-pagina.module.css";
 const nada = () => () => {};
 const puedeCompartir = () => typeof navigator !== "undefined" && typeof navigator.share === "function";
 
-export function GuardaEstaPagina({ enlace, compacta = false, className }: { enlace: string; compacta?: boolean; className?: string }) {
+export function GuardaEstaPagina({ enlace, compacta = false, className, conAvisoPorCorreo = false }: { enlace: string; compacta?: boolean; className?: string; conAvisoPorCorreo?: boolean }) {
   const campo = useRef<HTMLInputElement>(null);
   const [copiado, setCopiado] = useState<"si" | "a_mano" | null>(null);
   const compartir = useSyncExternalStore(nada, puedeCompartir, () => false);
@@ -90,7 +90,12 @@ export function GuardaEstaPagina({ enlace, compacta = false, className }: { enla
       <p aria-live="polite" className={g.hecho}>
         {voz}
       </p>
-      <p className={g.aviso}>No te la mandamos por correo y no podemos recuperarla: solo guardamos una huella cifrada. Si la pierdes, no sabremos cuál es tu petición; se borrará sola 30 días después de la carrera.</p>
+      <p className={g.aviso}>
+        {/* (55) Con el aviso por correo, se la mandamos UNA vez (cifrada hasta entonces); si no, nunca. */}
+        {conAvisoPorCorreo
+          ? "Te la mandamos una vez por correo cuando esté listo y borramos tu correo. Aparte de eso no podemos recuperarla: solo guardamos una huella cifrada. Si la pierdes, se borrará sola 30 días después de la carrera."
+          : "No te la mandamos por correo y no podemos recuperarla: solo guardamos una huella cifrada. Si la pierdes, no sabremos cuál es tu petición; se borrará sola 30 días después de la carrera."}
+      </p>
     </section>
   );
 }

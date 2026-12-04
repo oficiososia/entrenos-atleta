@@ -30,7 +30,7 @@ import { isIP } from "node:net";
 
 import {
   textoDeCasillaPublica,
-  VERSION_CASILLA_CONDICIONES_AUTO,
+  versionDeLaCasillaDeCondiciones,
   VERSIONES_CASILLA_PUBLICA,
   type TipoDeCasillaPublica,
 } from "@/lib/consentimientos/textos";
@@ -120,6 +120,10 @@ export interface DatosDelFormulario {
    * lo entrega sin revisar.
    */
   entregaAutomatica?: boolean;
+  /** (55) …con retraso: la capa decía «a la hora que te decimos» (otra versión). */
+  conRetraso?: boolean;
+  /** (55) La página enseñó el campo del correo (hay proveedor): la capa lo nombraba (versión con `-c`). */
+  conCorreo?: boolean;
 }
 
 export type ResultadoDeLaSolicitud =
@@ -138,10 +142,11 @@ export type ResultadoDeLaSolicitud =
     };
 
 /** Las casillas tal y como se guardan (tipo, versión, sí/no, texto literal). */
-export function casillasDelFormulario(d: Pick<DatosDelFormulario, "responsable" | "aceptaCondiciones" | "aceptaComerciales" | "tramoEdad" | "entregaAutomatica">) {
+export function casillasDelFormulario(d: Pick<DatosDelFormulario, "responsable" | "aceptaCondiciones" | "aceptaComerciales" | "tramoEdad" | "entregaAutomatica" | "conRetraso" | "conCorreo">) {
   const casilla = (tipo: TipoDeCasillaPublica, otorgado: boolean) => ({
     tipo,
-    version: tipo === "informe_carrera" && d.entregaAutomatica === true ? VERSION_CASILLA_CONDICIONES_AUTO : VERSIONES_CASILLA_PUBLICA[tipo],
+    // (55) La versión de la capa que se le enseñó, en UN sitio (`versionDeLaCasillaDeCondiciones`).
+    version: tipo === "informe_carrera" ? versionDeLaCasillaDeCondiciones({ entregaAutomatica: d.entregaAutomatica === true, conRetraso: d.conRetraso === true, conCorreo: d.conCorreo === true }) : VERSIONES_CASILLA_PUBLICA[tipo],
     otorgado,
     texto: textoDeCasillaPublica(tipo, d.responsable),
   });

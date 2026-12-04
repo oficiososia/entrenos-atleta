@@ -27,8 +27,11 @@ describe("la página pública: el secreto en el servidor, el interruptor en la b
       },
     });
     // Sin la 52 (sin `entrega_automatica`), apagada: la primera capa de siempre.
-    expect(await formularioEncendido(cliente({ nombre: "Borja Langarica Gines" }), SECRETO, "borja")).toEqual({ nombre: "Borja Langarica Gines", entregaAutomatica: false });
-    expect(await formularioEncendido(cliente({ nombre: "Borja Langarica Gines", entrega_automatica: true }), SECRETO, "borja")).toEqual({ nombre: "Borja Langarica Gines", entregaAutomatica: true });
+    expect(await formularioEncendido(cliente({ nombre: "Borja Langarica Gines" }), SECRETO, "borja")).toEqual({ nombre: "Borja Langarica Gines", entregaAutomatica: false, conRetraso: false });
+    expect(await formularioEncendido(cliente({ nombre: "Borja Langarica Gines", entrega_automatica: true }), SECRETO, "borja")).toEqual({ nombre: "Borja Langarica Gines", entregaAutomatica: true, conRetraso: false });
+    // (55) Con retraso, la capa de «a la hora que te decimos».
+    expect(await formularioEncendido(cliente({ nombre: "Borja Langarica Gines", entrega_automatica: true, retraso_min: 120 }), SECRETO, "borja")).toEqual({ nombre: "Borja Langarica Gines", entregaAutomatica: true, conRetraso: true });
+    expect(await formularioEncendido(cliente({ nombre: "Borja Langarica Gines", entrega_automatica: true, retraso_min: 0 }), SECRETO, "borja")).toMatchObject({ conRetraso: false });
     expect(llamadas[0]).toEqual(["informe_publico_formulario", { p_secreto: SECRETO, p_entrenador: "borja" }]);
     expect(await formularioEncendido(cliente(null), SECRETO, "borja")).toBeNull();
     // Un nombre que no es de persona (un correo, un usuario): como si no tuviera; no se pinta un formulario sin responsable.

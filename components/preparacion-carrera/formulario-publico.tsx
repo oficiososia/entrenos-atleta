@@ -13,7 +13,7 @@ import type { CandidatosDelHotel } from "@/lib/preparacion-carrera/hotel/geocodi
 import type { PlanoParaPintar } from "@/lib/preparacion-carrera/mapa/plano";
 import { correoValido } from "@/lib/preparacion-carrera/modelo";
 import type { ProductoDeNutricion } from "@/lib/preparacion-carrera/productos";
-import { ANTES_DEL_ENLACE_COMPLETO, ENLACE_INFORMACION_COMPLETA, informacionBasicaDelFormulario, TITULO_INFORMACION_BASICA } from "@/lib/consentimientos/textos";
+import { ANTES_DEL_ENLACE_COMPLETO, ENLACE_INFORMACION_COMPLETA, informacionBasicaDelFormulario, TEXTO_AVISO_POR_CORREO, TITULO_INFORMACION_BASICA } from "@/lib/consentimientos/textos";
 import { cn } from "@/lib/utils";
 
 import s from "./formulario-publico.module.css";
@@ -88,7 +88,8 @@ function ErrorDelCampo({ children }: { children: ReactNode }) {
  * Lo que se quitó de delante no se quitó: la edad pasa al final, con las
  * casillas (donde la pone TEXTOS §1.2), y lo opcional se pliega. El CORREO
  * solo se pide para «Avisos de Nexo». «Avísame por correo cuando esté listo»
- * solo existe con proveedor de correo (`conCorreo`; VALIDACION-DATOS.md §12.2).
+ * solo existe con proveedor de correo (`conCorreo`; VALIDACION-DATOS.md §12.2)
+ * y con 18 o más (55: lleva su enlace dentro; §16).
  * El campo trampa y la hora de apertura, F-02. Los textos de las casillas y de
  * la información básica llegan tal y como se guardan y validan: la voz en
  * primera persona es la de lo que los rodea. Con un error, la pantalla va al
@@ -110,6 +111,7 @@ export function FormularioPublico({
   condicionesHref = "/preparar/condiciones",
   privacidadHref,
   entregaAutomatica = false,
+  conRetraso = false,
 }: {
   accion: (prev: EstadoDelFormularioPublico, datos: FormData) => Promise<EstadoDelFormularioPublico>;
   clave: string;
@@ -130,7 +132,7 @@ export function FormularioPublico({
    * «Mi hotel» (`HOTEL_EN_EL_FORMULARIO_PUBLICO`; encendido el 1-dic, VALIDACION-DATOS §13),
    * INTERACTIVO: «Buscar» y el mapita (`HotelDelFormularioPublico`). Con él, la primera capa lo nombra.
    */
-  hotel?: { buscar: (f: FormData) => Promise<CandidatosDelHotel>; planos: () => Promise<PlanoParaPintar[]>; referencia: PuntoDeReferencia | null } | null;
+  hotel?: { buscar: (f: FormData) => Promise<CandidatosDelHotel>; planos: (f: FormData) => Promise<PlanoParaPintar[]>; referencia: PuntoDeReferencia | null } | null;
   /** Las condiciones con la dirección del entrenador (`?de=`), para que nombren a ESTE entrenador. */
   condicionesHref?: string;
   /**
@@ -144,6 +146,8 @@ export function FormularioPublico({
    * para que la casilla se guarde con la versión de esa primera capa.
    */
   entregaAutomatica?: boolean;
+  /** (55) …con retraso: la capa dice «a la hora que te decimos» y el campo oculto lo apunta («retraso»). */
+  conRetraso?: boolean;
 }) {
   const [estado, enviar, enviando] = useActionState(accion, null);
   const [edad, setEdad] = useState<Edad | null>(null);
@@ -153,7 +157,8 @@ export function FormularioPublico({
   const formulario = useRef<HTMLFormElement>(null);
   const menor14 = edad === "menos_de_14";
   const adulto = edad === "18_o_mas";
-  const pideCorreo = (adulto && avisos) || (conCorreo && avisoCorreo);
+  // (55) «Avísame cuando esté listo» lleva su enlace: solo 18+ (VALIDACION-DATOS §16).
+  const pideCorreo = adulto && (avisos || (conCorreo && avisoCorreo));
   const conHotel = !!hotel;
 
   return (
@@ -182,7 +187,7 @@ export function FormularioPublico({
       }}
     >
       <input type="hidden" name="clave" value={clave} />
-      <input type="hidden" name={CAMPO_ENTREGA_AUTOMATICA} value={entregaAutomatica ? "si" : "no"} />
+      <input type="hidden" name={CAMPO_ENTREGA_AUTOMATICA} value={entregaAutomatica ? (conRetraso ? "retraso" : "si") : "no"} />
       <input type="hidden" name={CAMPO_TIEMPO} value={abiertoEn} />
       {/* El campo trampa: invisible para personas y fuera del tabulador; un bot lo rellena. */}
       <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
@@ -250,10 +255,10 @@ export function FormularioPublico({
                 <input type="checkbox" name="actualizar_d7" value="si" defaultChecked className={s.check} />
                 <span>Actualiza mi plan 7 días antes de la carrera, con la previsión del tiempo (lo verás en mi enlace personal).</span>
               </label>
-              {conCorreo ? (
+              {conCorreo && adulto ? (
                 <label className={s.casilla}>
                   <input type="checkbox" name="aviso_correo" value="si" className={s.check} checked={avisoCorreo} onChange={(e) => setAvisoCorreo(e.target.checked)} />
-                  <span>Avísame por correo cuando esté listo. Uso mi correo solo para ese aviso, y se borra con mi petición.</span>
+                  <span>{TEXTO_AVISO_POR_CORREO}</span>
                 </label>
               ) : null}
             </div>
@@ -287,7 +292,7 @@ export function FormularioPublico({
                 {TITULO_INFORMACION_BASICA}
               </h3>
               {borrador ? <p className="font-semibold text-[color:var(--color-warning-text)]">Texto en borrador.</p> : null}
-              <FilasDeInformacion filas={informacionBasicaDelFormulario({ responsable, contacto, conHotel, conCorreo, entregaAutomatica })} forma="breve" />
+              <FilasDeInformacion filas={informacionBasicaDelFormulario({ responsable, contacto, conHotel, conCorreo, entregaAutomatica, conRetraso })} forma="breve" />
               <p className="m-0">
                 {ANTES_DEL_ENLACE_COMPLETO}{" "}
                 <EnOtraPestana href={privacidadHref} className="font-semibold">

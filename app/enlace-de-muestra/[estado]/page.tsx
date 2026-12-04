@@ -23,12 +23,14 @@ export const instant = false;
  * producción de Vercel (`formularioDeMuestra`); si no, 404.
  * «preparando» con `?listo-en=<ms>` (adonde lleva `/formulario-de-muestra/<clave>?flujo=1&auto=1`):
  * pasada esa hora, «listo»; la recarga sola de la página lo trae en su sitio.
+ * (55) «en-espera»: la entrega con retraso, «Tu plan estará listo hacia las
+ * HH:MM» (dentro de 2 h) con los recordatorios y el aviso por correo pedido.
  */
 
 export const metadata: Metadata = { title: "Tu plan de carrera (muestra)", robots: { index: false, follow: false } };
 
 /** (52) «preparando» y «nuevo-preparando»: se genera solo; «sin-revisar»: entregado por el sistema, sin revisar. */
-const ESTADOS = ["pendiente", "nuevo", "rechazado", "listo", "listo-con-ritmo", "preparando", "nuevo-preparando", "sin-revisar"] as const;
+const ESTADOS = ["pendiente", "nuevo", "rechazado", "listo", "listo-con-ritmo", "preparando", "nuevo-preparando", "sin-revisar", "en-espera"] as const;
 
 /** Las acciones de «Tus datos» de la muestra: no hacen nada (sin parámetros; `bind` les pasa la ficha y la ignoran). */
 async function nada(): Promise<void> {
@@ -62,6 +64,9 @@ function peticionDeMuestra(estado: (typeof ESTADOS)[number]): LoQueTenemos {
     estado: listo ? "listo" : estado === "rechazado" ? "rechazado" : "pendiente",
     rechazoMotivo: estado === "rechazado" ? "Esa semana no llego a revisarlo a tiempo." : null,
     preparando: estado === "preparando" || estado === "nuevo-preparando",
+    // (55) Dentro de 2 h, en punto de 5 minutos (como la de verdad: la petición + el retraso).
+    listoHacia: estado === "en-espera" ? new Date(Math.ceil((Date.now() + 120 * 60_000) / 300_000) * 300_000).toISOString() : null,
+    avisoListo: estado === "en-espera" ? "ana.corredora@gmail.com" : null,
     entregadoAt: listo ? "2026-12-01T19:52:00Z" : null,
     crudo: {},
   };
@@ -84,9 +89,9 @@ export default async function EnlaceDeMuestraPage({ params, searchParams }: { pa
       entrenador={config.responsable}
       contacto={config.contacto}
       borrar={false}
-      nuevo={e === "nuevo" || e === "nuevo-preparando"}
+      nuevo={e === "nuevo" || e === "nuevo-preparando" || e === "en-espera"}
       mapas={null}
-      acciones={{ quitarD7: nada, bajaComercial: nada, borrarTodo: nada }}
+      acciones={{ quitarD7: nada, quitarAviso: nada, bajaComercial: nada, borrarTodo: nada }}
     />
   );
 }

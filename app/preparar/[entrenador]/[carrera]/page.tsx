@@ -45,7 +45,7 @@ export default async function PaginaPublicaDeLaCarrera({ params }: { params: Pro
       productos={productos.ok ? productos.datos : null}
       config={c}
       accion={pedirInformePublico.bind(null, c.entrenador)}
-      hotel={HOTEL_EN_EL_FORMULARIO_PUBLICO ? { buscar: buscarHotelPublico.bind(null, c.entrenador), planos: planosDelHotelPublico.bind(null, c.entrenador, entrada.datos.clave) } : null}
+      hotel={HOTEL_EN_EL_FORMULARIO_PUBLICO ? { buscar: buscarHotelPublico.bind(null, c.entrenador), planos: planosDelHotelPublico.bind(null, c.entrenador) } : null}
       entrenador={c.entrenador}
     />
   );

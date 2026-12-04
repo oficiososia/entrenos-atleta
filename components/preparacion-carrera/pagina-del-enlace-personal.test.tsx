@@ -25,6 +25,8 @@ const PENDIENTE: LoQueTenemos = {
   estado: "pendiente",
   rechazoMotivo: null,
   preparando: false,
+  listoHacia: null,
+  avisoListo: null,
   entregadoAt: null,
   crudo: {},
 } as unknown as LoQueTenemos;
@@ -40,7 +42,7 @@ const pintar = (nuevo: boolean) =>
       borrar={false}
       nuevo={nuevo}
       mapas={null}
-      acciones={{ quitarD7: nada, bajaComercial: nada, borrarTodo: nada }}
+      acciones={{ quitarD7: nada, quitarAviso: nada, bajaComercial: nada, borrarTodo: nada }}
     />,
   );
 
@@ -84,7 +86,7 @@ describe("con el plan listo: el plan primero", () => {
         borrar={false}
         nuevo
         mapas={null}
-        acciones={{ quitarD7: nada, bajaComercial: nada, borrarTodo: nada }}
+        acciones={{ quitarD7: nada, quitarAviso: nada, bajaComercial: nada, borrarTodo: nada }}
       />,
     );
     const tira = html.indexOf("Guarda esta página");

@@ -26,7 +26,9 @@ import { TEXTO_BAJA_COMERCIAL } from "@/lib/consentimientos/textos";
 import { nombreLegibleDelEntrenador } from "@/lib/athlete/nombre-del-entrenador";
 import { CONTACTO_DATOS } from "@/lib/legal/titular";
 
+import { descifrarAvisoListo } from "./aviso-listo";
 import { FORMA_DEL_ENTRENADOR, informeDeFila, RPC_PREPARAR, type InformeDeCarrera, type RespuestasDelFormulario } from "./modelo";
+import { FICHA } from "./interruptor";
 import { secretoDePrepararCarrera, type RpcDelFormulario } from "./solicitud-publica";
 
 export interface ConfiguracionPublica {
@@ -47,9 +49,12 @@ export interface FormularioDelEntrenador extends ConfiguracionPublica {
    * primera capa que dice que el plan puede llegar sin que él lo revise.
    */
   entregaAutomatica: boolean;
+  /** (55) …y con RETRASO: la primera capa dice «a la hora que te decimos al pedirlo». */
+  conRetraso: boolean;
 }
 
-export const FICHA = /^[0-9a-f]{64}$/;
+/** La forma de la ficha: la de `interruptor.ts` (la puerta del proxy), UN sitio. */
+export { FICHA };
 
 /** La configuración si el servidor tiene el secreto de la base; null si no (falla cerrada). */
 export function configuracionPublica(env: Record<string, string | undefined> = process.env): ConfiguracionPublica | null {
@@ -65,13 +70,16 @@ export function configuracionPublica(env: Record<string, string | undefined> = p
  * Una forma que no vale ni llega a preguntar. Si la llamada falla (p. ej. la
  * base aún sin la 50), `null`: falla cerrada.
  */
-export async function formularioEncendido(cliente: RpcDelFormulario, secreto: string, entrenador: string): Promise<{ nombre: string; entregaAutomatica: boolean } | null> {
+export async function formularioEncendido(cliente: RpcDelFormulario, secreto: string, entrenador: string): Promise<{ nombre: string; entregaAutomatica: boolean; conRetraso: boolean } | null> {
   if (!FORMA_DEL_ENTRENADOR.test(entrenador)) return null;
   const { data, error } = await cliente.rpc(RPC_PREPARAR.formulario, { p_secreto: secreto, p_entrenador: entrenador });
   if (error) console.error("[preparacion.formulario]", error.code ?? "");
   const nombre = data && typeof data === "object" ? nombreLegibleDelEntrenador((data as { nombre?: unknown }).nombre as string | null) : null;
   // (52) Sin la 52 no viene: apagado (la primera capa de siempre).
-  return nombre ? { nombre, entregaAutomatica: (data as { entrega_automatica?: unknown }).entrega_automatica === true } : null;
+  // (55) Sin la 55 no viene el retraso: al momento (la capa de la 52).
+  const d = (data ?? {}) as { entrega_automatica?: unknown; retraso_min?: unknown };
+  const entregaAutomatica = d.entrega_automatica === true;
+  return nombre ? { nombre, entregaAutomatica, conRetraso: entregaAutomatica && typeof d.retraso_min === "number" && d.retraso_min > 0 } : null;
 }
 
 /**
@@ -107,7 +115,7 @@ export async function exigirFormularioDelEntrenador(cliente: RpcDelFormulario, e
   const c = await exigirPaginaPublica();
   const f = await formularioEncendido(cliente, c.secreto, entrenador);
   if (!f) notFound();
-  return { ...c, entrenador, responsable: f.nombre, entregaAutomatica: f.entregaAutomatica };
+  return { ...c, entrenador, responsable: f.nombre, entregaAutomatica: f.entregaAutomatica, conRetraso: f.conRetraso };
 }
 
 /* ── El enlace personal ───────────────────────────────────────────────── */
@@ -136,6 +144,10 @@ export interface LoQueTenemos {
   rechazoMotivo: string | null;
   /** (52) Se está generando sola («Generar y entregar al recibir»): «Estoy preparando tu plan…». */
   preparando: boolean;
+  /** (55) Cuándo estará (la entrega con retraso): «Tu plan estará listo hacia las HH:MM». null = sin hora. */
+  listoHacia: string | null;
+  /** (55) El correo al que le avisaremos cuando esté listo (descifrado aquí; la base solo lo tiene cifrado). null = sin aviso. */
+  avisoListo: string | null;
   entregadoAt: string | null;
   /** Lo que devolvió la base, tal cual (la descarga, RGPD art. 20). */
   crudo: Record<string, unknown>;
@@ -163,6 +175,9 @@ export async function verLoQueTenemos(cliente: RpcDelFormulario, secreto: string
   const r = data as Record<string, Record<string, unknown> | unknown>;
   const p = (r.peticion ?? {}) as Record<string, unknown>;
   const i = r.informe as Record<string, unknown> | null;
+  // (55) El aviso viene cifrado: aquí se descifra (para enseñarle a qué correo va y para su descarga, en claro).
+  const avisoListo = typeof p.aviso_listo === "string" ? (descifrarAvisoListo(secreto, p.aviso_listo)?.email ?? null) : null;
+  const crudo = { ...r, peticion: { ...p, aviso_listo: avisoListo } } as Record<string, unknown>;
   return {
     peticionId: String(p.peticion_id ?? ""),
     email: typeof p.email === "string" && p.email !== "" ? p.email : null,
@@ -180,8 +195,10 @@ export async function verLoQueTenemos(cliente: RpcDelFormulario, secreto: string
     estado: estadoDeLaPeticion(i),
     rechazoMotivo: i && typeof i.rechazo_motivo === "string" && i.rechazo_motivo !== "" ? i.rechazo_motivo : null,
     preparando: i?.preparando === true,
+    listoHacia: i && typeof i.listo_hacia === "string" ? i.listo_hacia : null,
+    avisoListo,
     entregadoAt: i && typeof i.entregado_at === "string" ? i.entregado_at : null,
-    crudo: r as Record<string, unknown>,
+    crudo,
   };
 }
 
@@ -197,5 +214,11 @@ export const borrarTodo = (c: RpcDelFormulario, secreto: string, ficha: string) 
 
 export const bajaComercialDesdeElEnlace = (c: RpcDelFormulario, secreto: string, ficha: string) =>
   booleana(c, RPC_PREPARAR.bajaComercial, { p_secreto: secreto, p_ficha: ficha, p_texto: TEXTO_BAJA_COMERCIAL });
+
+/** (55) Las RPC del aviso «ya está listo» (migración 55 de entrenos-online). */
+export const RPC_AVISO_LISTO = { guardar: "informe_aviso_listo_guardar", quitar: "peticion_aviso_listo_quitar" } as const;
+
+/** (55) «Quitar» su aviso por correo desde el enlace personal: se borra ya. */
+export const quitarAvisoListo = (c: RpcDelFormulario, secreto: string, ficha: string) => booleana(c, RPC_AVISO_LISTO.quitar, { p_secreto: secreto, p_ficha: ficha });
 
 export const bajaEnUnToque = (c: RpcDelFormulario, secreto: string, ficha: string) => booleana(c, RPC_PREPARAR.bajaDestinatario, { p_secreto: secreto, p_ficha: ficha });

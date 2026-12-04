@@ -13,10 +13,20 @@
  *     Si no, o si no contesta, 404.
  *   · Lo de la ficha (`mis-datos`, `informe`, `baja`) y lo fijo
  *     (`condiciones`, `borrado`), solo el secreto.
+ *   · (batería del 3-dic, NX-01) Lo que no tiene la FORMA de una de esas
+ *     páginas (una ficha que no son 64 hex, una carrera con «.png», `/preparar`
+ *     a secas, tramos de más): 404 sin preguntar a nadie. Antes pasaba y la
+ *     página daba un 404 blando con 200.
+ *   · (NX-02) Las rutas de muestra (`/formulario-de-muestra`,
+ *     `/enlace-de-muestra`): 404 salvo con la muestra encendida
+ *     (`muestraEncendida`, el mismo criterio que `formularioDeMuestra`).
  * Las páginas lo vuelven a comprobar (`pagina-publica.ts`): esto es la puerta,
  * no la única barrera. Pura, sin `server-only`: el proxy la importa.
  */
-import { FORMA_DEL_ENTRENADOR, RPC_PREPARAR } from "./modelo";
+import { FORMA_DE_LA_CLAVE, FORMA_DEL_ENTRENADOR, RPC_PREPARAR } from "./modelo";
+
+/** La ficha del enlace personal: 64 hex en minúscula (la huella va a la base). */
+export const FICHA = /^[0-9a-f]{64}$/;
 
 /** El secreto de la base para estas RPC, o null si falta (entonces nada funciona: falla cerrado). */
 export function secretoDePrepararCarrera(env: Record<string, string | undefined> = process.env): string | null {
@@ -47,8 +57,31 @@ export async function puertaAbierta(ruta: string, secreto: string | null, pregun
   if (!esRutaDeLaPaginaPublica(ruta)) return true;
   if (!secreto) return false;
   const entrenador = entrenadorDeLaRuta(ruta);
-  if (entrenador === null) return true;
-  return FORMA_DEL_ENTRENADOR.test(entrenador) && (await preguntar(entrenador, secreto));
+  if (entrenador === null) return conFormaDePagina(ruta);
+  const carrera = /^\/preparar\/[^/]+\/([^/]+)\/?$/.exec(ruta)![1]!;
+  return FORMA_DEL_ENTRENADOR.test(entrenador) && FORMA_DE_LA_CLAVE.test(carrera) && (await preguntar(entrenador, secreto));
+}
+
+/** Las páginas fijas y las de la ficha (con una ficha con forma); lo demás de `/preparar`, ninguna (NX-01). */
+function conFormaDePagina(ruta: string): boolean {
+  const r = ruta.length > 1 ? ruta.replace(/\/$/, "") : ruta;
+  if (r === "/preparar/condiciones" || r === "/preparar/borrado") return true;
+  const m = /^\/preparar\/mis-datos\/([^/]+)(?:\/descargar)?$/.exec(r) ?? /^\/preparar\/(?:informe|baja)\/([^/]+)$/.exec(r) ?? /^\/api\/preparar\/baja\/([^/]+)$/.exec(r);
+  return m !== null && FICHA.test(m[1]!);
+}
+
+/**
+ * ¿Está encendida la MUESTRA del formulario y del enlace personal? Solo con
+ * `PREPARAR_DE_MUESTRA=1` y NUNCA en la producción de Vercel. UN sitio: lo usan
+ * `formularioDeMuestra` (las páginas) y el proxy (`rutaDeMuestraAbierta`).
+ */
+export function muestraEncendida(env: Record<string, string | undefined> = process.env): boolean {
+  return env.PREPARAR_DE_MUESTRA === "1" && env.VERCEL_ENV !== "production";
+}
+
+/** NX-02: `/formulario-de-muestra/*` y `/enlace-de-muestra/*` con la muestra apagada → false (el proxy da un 404 de verdad). */
+export function rutaDeMuestraAbierta(ruta: string, env: Record<string, string | undefined> = process.env): boolean {
+  return !/^\/(?:formulario|enlace)-de-muestra(?:\/|$)/.test(ruta) || muestraEncendida(env);
 }
 
 /** La pregunta a la base desde el proxy (PostgREST con la clave pública; la RPC pide el secreto). Falla cerrada. */

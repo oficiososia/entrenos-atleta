@@ -1,6 +1,9 @@
+import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
 import { describe, expect, it, vi } from "vitest";
 
-import { encendidoEnLaBase, entrenadorDeLaRuta, esRutaDeLaPaginaPublica, puertaAbierta, secretoDePrepararCarrera } from "./interruptor";
+import { config } from "@/proxy";
+
+import { encendidoEnLaBase, entrenadorDeLaRuta, esRutaDeLaPaginaPublica, puertaAbierta, rutaDeMuestraAbierta, secretoDePrepararCarrera } from "./interruptor";
 
 const SECRETO = "un-secreto-de-mas-de-24-caracteres";
 
@@ -31,7 +34,7 @@ describe("la puerta de la página pública en el proxy", () => {
     expect(await puertaAbierta("/preparar/borja/maraton-valencia", SECRETO, si)).toBe(true);
     expect(si).toHaveBeenCalledWith("borja", SECRETO);
     expect(await puertaAbierta("/preparar/borja/maraton-valencia", SECRETO, no)).toBe(false);
-    expect(await puertaAbierta("/preparar/mis-datos/abc", SECRETO, no)).toBe(true);
+    expect(await puertaAbierta(`/preparar/mis-datos/${"a".repeat(64)}`, SECRETO, no)).toBe(true);
     expect(await puertaAbierta("/preparar/condiciones", SECRETO, no)).toBe(true);
     // Una dirección sin forma ni pregunta.
     const llamadas = si.mock.calls.length;
@@ -56,5 +59,53 @@ describe("la puerta de la página pública en el proxy", () => {
     expect(await encendidoEnLaBase("borja", SECRETO, env, (async () => new Response("{}", { status: 404 })) as unknown as typeof fetch)).toBe(false);
     expect(await encendidoEnLaBase("borja", SECRETO, env, (async () => { throw new Error("red"); }) as unknown as typeof fetch)).toBe(false);
     expect(await encendidoEnLaBase("borja", SECRETO, {}, pedir as unknown as typeof fetch)).toBe(false);
+  });
+});
+
+// Batería de seguridad del 3-dic (entrenos-online/docs/qa/BATERIA-SEGURIDAD-2026-12.md, NX-01 y NX-02).
+describe("404 de verdad, no un 404 blando con 200", () => {
+  const F = "a".repeat(64);
+
+  it("NX-01 · el proxy corre también en lo de /preparar y de muestra con extensión (.png, .txt…)", () => {
+    for (const url of ["/preparar/borja/no-existe-xx.png", `/preparar/mis-datos/${F}.png`, `/preparar/informe/${F}.txt`, `/api/preparar/baja/${F}.xml`, "/formulario-de-muestra/x.png", "/enlace-de-muestra/listo.svg"]) {
+      expect(unstable_doesMiddlewareMatch({ config, url }), url).toBe(true);
+    }
+    expect(unstable_doesMiddlewareMatch({ config, url: "/icon.svg" })).toBe(false);
+    expect(unstable_doesMiddlewareMatch({ config, url: "/_next/static/chunks/x.js" })).toBe(false);
+  });
+
+  it("NX-01 · lo que no tiene la forma de una página de /preparar es 404 sin preguntar a la base", async () => {
+    const si = vi.fn(async () => true);
+    for (const r of [
+      "/preparar",
+      "/preparar/",
+      "/preparar/borja/no-existe-xx.png",
+      "/preparar/borja/maraton-valencia.png",
+      `/preparar/mis-datos/${F}.png`,
+      "/preparar/mis-datos/abc",
+      `/preparar/informe/${F}.txt`,
+      `/preparar/baja/${F.toUpperCase()}`,
+      `/preparar/informe/${F}/descargar`,
+      "/preparar/x/y/z",
+      "/preparar/maraton-valencia",
+      `/api/preparar/baja/${F}.png`,
+      "/api/preparar",
+      "/preparar/condiciones.txt",
+    ]) {
+      expect(await puertaAbierta(r, SECRETO, si), r).toBe(false);
+    }
+    expect(si).not.toHaveBeenCalled();
+    for (const r of [`/preparar/mis-datos/${F}`, `/preparar/mis-datos/${F}/`, `/preparar/mis-datos/${F}/descargar`, `/preparar/informe/${F}`, `/preparar/baja/${F}`, `/api/preparar/baja/${F}`, "/preparar/condiciones", "/preparar/borrado", "/preparar/borja/privacidad", "/preparar/borja/maraton-valencia"]) {
+      expect(await puertaAbierta(r, SECRETO, si), r).toBe(true);
+    }
+  });
+
+  it("NX-02 · las rutas de muestra: 404 de verdad salvo con PREPARAR_DE_MUESTRA=1 y fuera de la producción de Vercel", () => {
+    for (const r of ["/formulario-de-muestra/maraton-sevilla", "/formulario-de-muestra/privacidad", "/enlace-de-muestra/listo", "/enlace-de-muestra"]) {
+      expect(rutaDeMuestraAbierta(r, {}), r).toBe(false);
+      expect(rutaDeMuestraAbierta(r, { PREPARAR_DE_MUESTRA: "1", VERCEL_ENV: "production" }), r).toBe(false);
+      expect(rutaDeMuestraAbierta(r, { PREPARAR_DE_MUESTRA: "1" }), r).toBe(true);
+    }
+    for (const r of ["/hoy", "/formulario-de-muestras", "/preparar/borja/maraton-valencia"]) expect(rutaDeMuestraAbierta(r, {}), r).toBe(true);
   });
 });

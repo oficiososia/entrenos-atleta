@@ -26,7 +26,7 @@ export default async function InformacionCompletaPage({ params }: { params: Prom
   const c = await exigirFormularioDelEntrenador(await createClient(), entrenador);
   return (
     <PaginaDeInformacionCompleta
-      circunstancias={{ responsable: c.responsable, contacto: c.contacto, conHotel: HOTEL_EN_EL_FORMULARIO_PUBLICO, conCorreo: enviadorDelEntorno().real, entregaAutomatica: c.entregaAutomatica }}
+      circunstancias={{ responsable: c.responsable, contacto: c.contacto, conHotel: HOTEL_EN_EL_FORMULARIO_PUBLICO, conCorreo: enviadorDelEntorno().real, entregaAutomatica: c.entregaAutomatica, conRetraso: c.conRetraso }}
       borrador={TEXTOS_PUBLICOS_SON_BORRADOR}
     />
   );

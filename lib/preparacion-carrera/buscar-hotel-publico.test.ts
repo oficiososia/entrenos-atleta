@@ -4,7 +4,7 @@ vi.mock("server-only", () => ({}));
 vi.mock("botid/server", () => ({ checkBotId: vi.fn() }));
 
 import { comprobadorSinProveedor, horaFirmada } from "./anti-bots";
-import { atenderBusquedaDelHotel, CAMPO_BUSCAR_HOTEL, MENSAJE_DEMASIADAS_BUSQUEDAS, type DependenciasDeBuscarHotel } from "./buscar-hotel-publico";
+import { atenderBusquedaDelHotel, atenderPlanosDelHotel, CAMPO_BUSCAR_HOTEL, MENSAJE_DEMASIADAS_BUSQUEDAS, type DependenciasDeBuscarHotel, type DependenciasDePlanosDelHotel } from "./buscar-hotel-publico";
 import { CAMPO_HOTEL, CAMPO_TIEMPO, CAMPO_TRAMPA, hotelDelCampo, MENSAJE_BUSQUEDA_FALLIDA, valorDelCampoDelHotel } from "./formulario";
 import { loQueEnviariaLaMuestra } from "./formulario-de-muestra";
 import { limiteDeBusquedasPorIp } from "./hotel-del-formulario";
@@ -76,6 +76,64 @@ describe("«Buscar» mi hotel desde la página pública", () => {
     const m = montar();
     expect(await atenderBusquedaDelHotel(m.d, busqueda({ clave: "otra-carrera", [CAMPO_TIEMPO]: horaFirmada(SECRETO, "otra-carrera", T0 - 30_000) }))).toMatchObject({ ok: false });
     expect(m.buscar).not.toHaveBeenCalled();
+  });
+});
+
+// Batería de seguridad del 3-dic (entrenos-online/docs/qa/BATERIA-SEGURIDAD-2026-12.md, NX-05): el mapita
+// costaba 4 consultas a la base por llamada, sin barrera ni tope.
+describe("NX-05 · el mapita del hotel, con la MISMA barrera que «Buscar»", () => {
+  const PLANOS = [{ id: "p" }] as unknown as Awaited<ReturnType<DependenciasDePlanosDelHotel["leerPlanos"]>>;
+  function montarPlanos(o: Partial<DependenciasDePlanosDelHotel> = {}) {
+    const leerPlanos = vi.fn(async () => PLANOS);
+    const d: DependenciasDePlanosDelHotel = {
+      config: { secreto: SECRETO, contacto: CONTACTO },
+      cabeceras: new Headers({ "x-vercel-forwarded-for": "203.0.113.7" }),
+      ahoraMs: T0,
+      comprobador: comprobadorSinProveedor,
+      permitir: limiteDeBusquedasPorIp().permitir,
+      leerPlanos,
+      ...o,
+    };
+    return { d, leerPlanos };
+  }
+  const pedirPlanos = (o: Record<string, string> = {}) => {
+    const f = new FormData();
+    for (const [k, v] of Object.entries({ clave: CLAVE, [CAMPO_TIEMPO]: horaFirmada(SECRETO, CLAVE, T0 - 30_000), ...o })) f.set(k, v);
+    return f;
+  };
+
+  it("con la barrera pasada: los planos de ESA carrera (la de la hora firmada)", async () => {
+    const m = montarPlanos();
+    expect(await atenderPlanosDelHotel(m.d, pedirPlanos())).toBe(PLANOS);
+    expect(m.leerPlanos).toHaveBeenCalledWith(CLAVE);
+  });
+
+  it("sin hora firmada, con otra clave, con el campo trampa, BotID en contra, sin IP o pasado el tope por IP: nada y NINGUNA consulta", async () => {
+    const casos: Array<[Partial<DependenciasDePlanosDelHotel>, FormData]> = [
+      [{}, pedirPlanos({ [CAMPO_TIEMPO]: "" })],
+      [{}, pedirPlanos({ clave: "otra-carrera" })],
+      [{}, pedirPlanos({ clave: "NO VALE" , [CAMPO_TIEMPO]: horaFirmada(SECRETO, "NO VALE", T0 - 30_000) })],
+      [{}, pedirPlanos({ [CAMPO_TRAMPA]: "http://spam" })],
+      [{ comprobador: { nombre: "botid", comprobar: async () => ({ ok: false }) } }, pedirPlanos()],
+      [{ comprobador: { nombre: "botid", comprobar: async () => ({ ok: false, fallo: true }) } }, pedirPlanos()],
+      [{ cabeceras: new Headers() }, pedirPlanos()],
+      [{ permitir: () => false }, pedirPlanos()],
+    ];
+    for (const [o, f] of casos) {
+      const m = montarPlanos(o);
+      expect(await atenderPlanosDelHotel(m.d, f)).toEqual([]);
+      expect(m.leerPlanos).not.toHaveBeenCalled();
+    }
+  });
+
+  it("30 llamadas seguidas de la misma IP: el tope corta (antes, 30 de 30)", async () => {
+    const tope = limiteDeBusquedasPorIp();
+    let servidas = 0;
+    for (let k = 0; k < 30; k++) {
+      const m = montarPlanos({ permitir: tope.permitir });
+      if ((await atenderPlanosDelHotel(m.d, pedirPlanos())).length > 0) servidas++;
+    }
+    expect(servidas).toBe(10);
   });
 });
 

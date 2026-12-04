@@ -10,15 +10,15 @@ import { comprobadorDelEntorno } from "@/lib/preparacion-carrera/anti-bots";
 import { leerEntradaPorClave } from "@/lib/preparacion-carrera/catalogo-queries";
 import { enviadorDelEntorno } from "@/lib/preparacion-carrera/correo";
 import { HOTEL_EN_EL_FORMULARIO_PUBLICO } from "@/lib/preparacion-carrera/formulario";
-import { atenderBusquedaDelHotel } from "@/lib/preparacion-carrera/buscar-hotel-publico";
+import { atenderBusquedaDelHotel, atenderPlanosDelHotel } from "@/lib/preparacion-carrera/buscar-hotel-publico";
 import type { CandidatosDelHotel } from "@/lib/preparacion-carrera/hotel/geocodificar";
 import { buscarCandidatosDelFormulario, limiteDeBusquedasPorIp, planosDelHotelDeLaCarrera } from "@/lib/preparacion-carrera/hotel-del-formulario";
 import type { PlanoParaPintar } from "@/lib/preparacion-carrera/mapa/plano";
-import { bajaComercialDesdeElEnlace, borrarTodo, exigirFormularioDelEntrenador, exigirPaginaPublica, quitarLaD7 } from "@/lib/preparacion-carrera/pagina-publica";
-import { FORMA_DE_LA_CLAVE } from "@/lib/preparacion-carrera/modelo";
+import { bajaComercialDesdeElEnlace, borrarTodo, exigirFormularioDelEntrenador, exigirPaginaPublica, quitarAvisoListo, quitarLaD7 } from "@/lib/preparacion-carrera/pagina-publica";
 import { avisarAlEntrenadorAlRecibir } from "@/lib/preparacion-carrera/entrega-automatica";
 import { atenderPeticionPublica } from "@/lib/preparacion-carrera/pedir-publico";
 import { createClient } from "@/lib/supabase/server";
+import { direccionConfigurada } from "@/lib/direccion-publica";
 
 /**
  * Las acciones de la PÁGINA PÚBLICA de «Preparar carrera», finas: comprueban
@@ -53,6 +53,9 @@ export async function pedirInformePublico(entrenador: string, _prev: EstadoDelFo
       },
       // «Mi hotel»: encendido el 1-dic con lo legal cerrado (`HOTEL_EN_EL_FORMULARIO_PUBLICO`, VALIDACION-DATOS §13); solo el punto, nunca un texto.
       conHotel: HOTEL_EN_EL_FORMULARIO_PUBLICO,
+      // (55) Para el enlace absoluto del aviso «ya está listo» (cifrado): SOLO la dirección configurada,
+      // nunca la de las cabeceras de la petición (NX-10); sin ella, no se guarda el aviso.
+      base: direccionConfigurada() ?? undefined,
     },
     f,
   );
@@ -68,8 +71,9 @@ export async function pedirInformePublico(entrenador: string, _prev: EstadoDelFo
 
 /* ── «Mi hotel»: buscar y el mapita (1-dic, la búsqueda interactiva) ─────── */
 
-/** El tope de búsquedas por huella de IP de esta instancia. */
+/** El tope de búsquedas por huella de IP de esta instancia (y el del mapita, aparte: elegir un sitio no gasta búsquedas). */
 const LIMITE_DE_BUSQUEDAS = limiteDeBusquedasPorIp();
+const LIMITE_DE_PLANOS = limiteDeBusquedasPorIp();
 
 /**
  * «Buscar» mi hotel: SOLO al pulsar el botón, con la barrera, el tope por IP y BotID
@@ -98,13 +102,29 @@ export async function buscarHotelPublico(entrenador: string, f: FormData): Promi
   );
 }
 
-/** El mapita de la carrera para confirmar y ajustar el punto: de la base PROPIA (`mapa_base`), sin terceros. */
-export async function planosDelHotelPublico(entrenador: string, clave: string): Promise<PlanoParaPintar[]> {
-  if (!HOTEL_EN_EL_FORMULARIO_PUBLICO || !FORMA_DE_LA_CLAVE.test(String(clave))) return [];
+/**
+ * El mapita de la carrera para confirmar y ajustar el punto: de la base PROPIA (`mapa_base`), sin terceros.
+ * Con la MISMA barrera que «Buscar» (hora firmada de esa clave, tope por huella de IP y BotID; NX-05):
+ * la clave viaja en el formulario y la ata la hora firmada.
+ */
+export async function planosDelHotelPublico(entrenador: string, f: FormData): Promise<PlanoParaPintar[]> {
+  if (!HOTEL_EN_EL_FORMULARIO_PUBLICO) return [];
   const cliente = await createClient();
-  await exigirFormularioDelEntrenador(cliente, String(entrenador));
-  const e = await leerEntradaPorClave(cliente, String(clave), todayIso());
-  return e.ok && e.datos ? planosDelHotelDeLaCarrera(cliente, e.datos) : [];
+  const c = await exigirFormularioDelEntrenador(cliente, String(entrenador));
+  return atenderPlanosDelHotel(
+    {
+      config: c,
+      cabeceras: await headers(),
+      ahoraMs: Date.now(),
+      comprobador: comprobadorDelEntorno(),
+      permitir: LIMITE_DE_PLANOS.permitir,
+      leerPlanos: async (clave) => {
+        const e = await leerEntradaPorClave(cliente, clave, todayIso());
+        return e.ok && e.datos ? planosDelHotelDeLaCarrera(cliente, e.datos) : [];
+      },
+    },
+    f,
+  );
 }
 
 /* ── El enlace personal ───────────────────────────────────────────────── */
@@ -113,6 +133,13 @@ export async function quitarD7Accion(ficha: string): Promise<void> {
   const c = await exigirPaginaPublica();
   await quitarLaD7(await createClient(), c.secreto, ficha);
   redirect(`/preparar/mis-datos/${ficha}?hecho=sin_d7#tus-datos`);
+}
+
+/** (55) «Quitar» el aviso por correo: se borra ya (la base). */
+export async function quitarAvisoListoAccion(ficha: string): Promise<void> {
+  const c = await exigirPaginaPublica();
+  await quitarAvisoListo(await createClient(), c.secreto, ficha);
+  redirect(`/preparar/mis-datos/${ficha}?hecho=sin_aviso`);
 }
 
 export async function bajaComercialAccion(ficha: string): Promise<void> {

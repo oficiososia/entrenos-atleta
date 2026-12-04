@@ -8,7 +8,7 @@ import { entrenadorDeLaFicha, exigirPaginaPublica, verLoQueTenemos } from "@/lib
 import { recienPedida } from "@/lib/preparacion-carrera/pedir-publico";
 import { createClient } from "@/lib/supabase/server";
 
-import { bajaComercialAccion, borrarTodoAccion, quitarD7Accion } from "../../acciones";
+import { bajaComercialAccion, borrarTodoAccion, quitarAvisoListoAccion, quitarD7Accion } from "../../acciones";
 
 /** Bloquea a propósito: apagada tiene que ser un 404 de verdad (`exigirPaginaPublica`). */
 export const instant = false;
@@ -65,7 +65,7 @@ export default async function MisDatosPage({ params, searchParams }: { params: P
       borrar={borrar === "1"}
       nuevo={recienPedida(t.pedidaAt)}
       mapas={mapas}
-      acciones={{ quitarD7: quitarD7Accion, bajaComercial: bajaComercialAccion, borrarTodo: borrarTodoAccion }}
+      acciones={{ quitarD7: quitarD7Accion, quitarAviso: quitarAvisoListoAccion, bajaComercial: bajaComercialAccion, borrarTodo: borrarTodoAccion }}
     />
   );
 }

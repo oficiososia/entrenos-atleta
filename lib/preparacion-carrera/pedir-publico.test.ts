@@ -4,10 +4,11 @@ vi.mock("server-only", () => ({}));
 vi.mock("botid/server", () => ({ checkBotId: vi.fn() }));
 
 import { comprobadorSinProveedor, horaFirmada, type ComprobadorDeBots } from "./anti-bots";
+import { descifrarAvisoListo } from "./aviso-listo";
 import { VERSION_CASILLA_CONDICIONES_AUTO } from "@/lib/consentimientos/textos";
 
 import { CAMPO_ENTREGA_AUTOMATICA, CAMPO_HOTEL, CAMPO_TIEMPO, HOTEL_EN_EL_FORMULARIO_PUBLICO } from "./formulario";
-import { atenderPeticionPublica, enlaceDeLaPeticion, errorDeEnvio, MENSAJE_HOTEL_NO_VALIDO, RECIEN_PEDIDA_MS, recienPedida, type DependenciasDePedir } from "./pedir-publico";
+import { atenderPeticionPublica, enlaceDeLaPeticion, errorDeEnvio, MENSAJE_HOTEL_NO_VALIDO, MENSAJES_DEL_FORMULARIO, RECIEN_PEDIDA_MS, recienPedida, type DependenciasDePedir } from "./pedir-publico";
 
 const SECRETO = "un-secreto-de-mas-de-24-caracteres";
 const CLAVE = "maraton-sevilla";
@@ -33,7 +34,7 @@ function formulario(o: Record<string, string> = {}): FormData {
 
 function montar(
   resultadoDeLaBase: Record<string, unknown>,
-  opciones: { conCorreo?: boolean; comprobador?: ComprobadorDeBots; cabeceras?: Headers; conHotel?: boolean } = {},
+  opciones: { conCorreo?: boolean; comprobador?: ComprobadorDeBots; cabeceras?: Headers; conHotel?: boolean; entrega?: "no" | "si" | "retraso" } = {},
 ) {
   const llamadas: Array<[string, Record<string, unknown>]> = [];
   const cliente = {
@@ -44,7 +45,7 @@ function montar(
     },
   };
   const d: DependenciasDePedir = {
-    config: { secreto: SECRETO, entrenador: "borja", responsable: "Borja", contacto: CONTACTO, entregaAutomatica: false },
+    config: { secreto: SECRETO, entrenador: "borja", responsable: "Borja", contacto: CONTACTO, entregaAutomatica: (opciones.entrega ?? "no") !== "no", conRetraso: opciones.entrega === "retraso" },
     cliente,
     cabeceras: opciones.cabeceras ?? new Headers({ "x-vercel-forwarded-for": "203.0.113.7" }),
     ahoraMs: T0,
@@ -53,6 +54,7 @@ function montar(
     leerCarrera: async (clave) =>
       clave === CLAVE ? { id: "00000000-0000-0000-0000-000000000031", nombre: "Maratón de Sevilla", clave, lat: 37.384, lon: -5.97, logistica: null } : null,
     conHotel: opciones.conHotel ?? false,
+    base: "https://nexo.example",
   };
   const rpcs = () => llamadas.map(([fn]) => fn);
   const args = () => llamadas[0]?.[1] ?? {};
@@ -77,13 +79,42 @@ describe("pedir el plan desde la página pública, sin correo", () => {
     expect(con.args()).toMatchObject({ p_email: "eva@ejemplo.es", p_aviso_por_correo: false });
   });
 
-  it("VALIDACION-DATOS §12.2: sin proveedor de correo, «avísame por correo» se ignora; con él, viaja", async () => {
+  it("VALIDACION-DATOS §12.2 y §16: sin proveedor de correo, «avísame por correo» se ignora; con él, va CIFRADO y aparte (nunca a la petición)", async () => {
     const hoy = montar(OK);
     await atenderPeticionPublica(hoy.d, formulario({ email: "eva@ejemplo.es", aviso_correo: "si" }));
     expect(hoy.args()).toMatchObject({ p_email: null, p_aviso_por_correo: false });
+    expect(hoy.rpcs()).toEqual(["informe_publico_pedir"]);
     const manana = montar(OK, { conCorreo: true });
-    await atenderPeticionPublica(manana.d, formulario({ email: "eva@ejemplo.es", aviso_correo: "si" }));
-    expect(manana.args()).toMatchObject({ p_email: "eva@ejemplo.es", p_aviso_por_correo: true });
+    await atenderPeticionPublica(manana.d, formulario({ email: "Eva@Ejemplo.es", aviso_correo: "si" }));
+    expect(manana.args()).toMatchObject({ p_email: null, p_aviso_por_correo: false });
+    expect(manana.rpcs()).toEqual(["informe_publico_pedir", "informe_aviso_listo_guardar"]);
+    const aviso = manana.llamadas[1]![1];
+    expect(aviso).toMatchObject({ p_secreto: SECRETO, p_ficha: FICHA, p_email: "eva@ejemplo.es" });
+    expect(String(aviso.p_cifrado)).not.toContain("eva");
+    expect(descifrarAvisoListo(SECRETO, String(aviso.p_cifrado))).toEqual({ email: "eva@ejemplo.es", enlace: `https://nexo.example/preparar/mis-datos/${FICHA}` });
+    // La casilla lo dice: la capa que nombra el correo (versión con `-c`).
+    expect((manana.args().p_consentimientos as Array<{ version: string }>)[0]!.version).toMatch(/-c$/);
+  });
+
+  it("NX-10 · sin la dirección configurada (`base`), el aviso NO se guarda: nunca se arma con la de la petición", async () => {
+    const m = montar(OK, { conCorreo: true });
+    m.d.base = undefined;
+    expect(await atenderPeticionPublica(m.d, formulario({ email: "eva@ejemplo.es", aviso_correo: "si" }))).toEqual({ ir: `/preparar/mis-datos/${FICHA}` });
+    expect(m.rpcs()).toEqual(["informe_publico_pedir"]);
+  });
+
+  it("(55) el aviso por correo, solo con 18 o más: con 14-17 ni se pide ni se guarda", async () => {
+    const m = montar(OK, { conCorreo: true });
+    await atenderPeticionPublica(m.d, formulario({ tramo_edad: "14_a_17", email: "eva@ejemplo.es", aviso_correo: "si" }));
+    expect(m.rpcs()).toEqual(["informe_publico_pedir"]);
+    expect(m.args()).toMatchObject({ p_email: null });
+  });
+
+  it("(55) la capa que se le enseñó con retraso: la versión .2 de la entrega automática, y avisa al entrenador", async () => {
+    const m = montar(OK, { entrega: "retraso" });
+    const r = await atenderPeticionPublica(m.d, formulario({ [CAMPO_ENTREGA_AUTOMATICA]: "retraso" }));
+    expect(r).toMatchObject({ alRecibir: OK.informe_id });
+    expect((m.args().p_consentimientos as Array<{ version: string }>)[0]!.version).toBe("pc-cond-auto-borrador-2026-12-03.2");
   });
 
   it("con 14-17 «Avisos de Nexo» no existe aunque llegue marcada", async () => {
@@ -184,13 +215,13 @@ describe("(52) «Generar y entregar al recibir»: la primera capa que se le ense
   const conCasilla = (m: ReturnType<typeof montar>) => (m.args().p_consentimientos as Array<{ tipo: string; version: string }>).find((c) => c.tipo === "informe_carrera")!.version;
 
   it("enseñada (campo oculto «si») y adulto: la casilla con su versión propia y el expediente que hay que avisar", async () => {
-    const m = montar(OK);
+    const m = montar(OK, { entrega: "si" });
     expect(await atenderPeticionPublica(m.d, formulario({ [CAMPO_ENTREGA_AUTOMATICA]: "si", acepta_comerciales: "no" }))).toEqual({ ir: `/preparar/mis-datos/${FICHA}`, alRecibir: OK.informe_id });
     expect(conCasilla(m)).toBe(VERSION_CASILLA_CONDICIONES_AUTO);
   });
 
   it("con 14-17 se apunta lo que vio, pero no se avisa a nadie (espera al entrenador)", async () => {
-    const m = montar(OK);
+    const m = montar(OK, { entrega: "si" });
     expect(await atenderPeticionPublica(m.d, formulario({ [CAMPO_ENTREGA_AUTOMATICA]: "si", tramo_edad: "14_a_17" }))).toEqual({ ir: `/preparar/mis-datos/${FICHA}` });
     expect(conCasilla(m)).toBe(VERSION_CASILLA_CONDICIONES_AUTO);
   });
@@ -199,6 +230,29 @@ describe("(52) «Generar y entregar al recibir»: la primera capa que se le ense
     const m = montar(OK);
     expect(await atenderPeticionPublica(m.d, formulario({ [CAMPO_ENTREGA_AUTOMATICA]: "no" }))).toEqual({ ir: `/preparar/mis-datos/${FICHA}` });
     expect(conCasilla(m)).not.toBe(VERSION_CASILLA_CONDICIONES_AUTO);
+  });
+});
+
+// Batería de seguridad del 3-dic (entrenos-online/docs/qa/BATERIA-SEGURIDAD-2026-12.md, NX-04).
+describe("NX-04 · la versión de la casilla la decide el SERVIDOR, no el campo oculto", () => {
+  it("el campo dice «si» pero su interruptor (releído al pedir) está apagado: recargar, sin tocar la base ni avisar a nadie", async () => {
+    const m = montar(OK);
+    expect(await atenderPeticionPublica(m.d, formulario({ [CAMPO_ENTREGA_AUTOMATICA]: "si" }))).toEqual({ error: MENSAJES_DEL_FORMULARIO.cambiado });
+    expect(m.rpcs()).toEqual([]);
+  });
+
+  it("al revés (el campo dice «no» y está encendido), sin campo o con otra variante, tampoco: no hay prueba de una capa que no se enseñó", async () => {
+    for (const f of [formulario({ [CAMPO_ENTREGA_AUTOMATICA]: "no" }), formulario(), formulario({ [CAMPO_ENTREGA_AUTOMATICA]: "retraso" })]) {
+      const m = montar(OK, { entrega: "si" });
+      expect(await atenderPeticionPublica(m.d, f)).toEqual({ error: MENSAJES_DEL_FORMULARIO.cambiado });
+      expect(m.rpcs()).toEqual([]);
+    }
+  });
+
+  it("si coincide, la versión sale del servidor", async () => {
+    const m = montar(OK, { entrega: "retraso" });
+    expect(await atenderPeticionPublica(m.d, formulario({ [CAMPO_ENTREGA_AUTOMATICA]: "retraso" }))).toMatchObject({ alRecibir: OK.informe_id });
+    expect((m.args().p_consentimientos as Array<{ version: string }>)[0]!.version).toBe("pc-cond-auto-borrador-2026-12-03.2");
   });
 });
 
