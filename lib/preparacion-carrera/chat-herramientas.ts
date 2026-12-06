@@ -28,7 +28,9 @@
  *     CÓDIGO, nunca el modelo.
  *
  * LAS TOMAS (`cifra_del_informe("tomas")`, NUTRICION-TOMAS §7): cuándo y dónde
- * va cada toma, lo que se lleva, la cafeína DE LAS TOMAS (los mg de cada
+ * va cada toma (con la de ANTES DE LA SALIDA, `previa` del 6-dic: sus minutos,
+ * sus gramos y «con agua que lleves», también en la primera fila de la tabla),
+ * lo que se lleva, la cafeína DE LAS TOMAS (los mg de cada
  * producto, con su motivo si no hay) y si lo que da la carrera es lo que usa
  * (frase neutra, sin «te sirve» ni «probablemente»: `paraTiEnTexto`). El
  * modelo NO ve nombres, marcas, la entrada libre ni el texto oficial de la
@@ -56,7 +58,7 @@ import { fmtDia, fmtFecha, fmtRango, fmtRangoDeRitmo, fmtRitmo, marcadoresDelPla
 import { BLOQUES_DE_LOGISTICA, horarioDelDia, type BloqueDeLogistica } from "./logistica";
 import type { EntradaDelCatalogo, TramoDelRecorrido } from "./modelo";
 import type { PlanDelInforme } from "./plan";
-import { filaDeLaCarrera, filasDeLasTomas, fmtMinutos, loQueLleva, textoDeLoQueLleva, TRAMO_DE_LA_TOMA } from "./pintar-tomas";
+import { filaDeLaCarrera, filasDeLasTomas, fmtMinutos, loQueLleva, TEXTOS_DE_LAS_TOMAS, textoDeLoQueLleva, TRAMO_DE_LA_TOMA } from "./pintar-tomas";
 import type { ProductoDelPlan, TipoDeProducto } from "./productos";
 import { fmtEntre } from "./rango";
 import { sumarDias, type Grado, type MotivoSinCafeina, type Traza } from "./reglas";
@@ -635,6 +637,16 @@ function tomasDelChat(plan: PlanDelInforme): ResultadoDeHerramienta {
         cafeina: x.cafeina_mg > 0 ? `${x.cafeina_mg} mg` : undefined,
       })),
     })),
+    // La de antes de la salida (D3, 6-dic): cuenta en la banda y en lo que lleva.
+    antes_de_la_salida: ia.previa
+      ? {
+          cuando: `${ia.previa.min_antes} min antes de la salida`,
+          que: tipoParaElModelo(ia.productos[ia.previa.producto]),
+          hidratos: `${num(ia.previa.g, 1)} g`,
+          cafeina: ia.previa.cafeina_mg > 0 ? `${ia.previa.cafeina_mg} mg` : undefined,
+          agua: "con agua que lleves",
+        }
+      : undefined,
     llevar: ia.llevar.map((l) => `${l.unidades} × ${tipoParaElModelo(ia.productos[l.producto])}`),
     no_entran: ia.tambien_llevas.map((i) => tipoParaElModelo(ia.productos[i])),
     cafeina: t.cafeina.aplica
@@ -646,7 +658,14 @@ function tomasDelChat(plan: PlanDelInforme): ResultadoDeHerramienta {
 
   // La tabla del atleta: las tomas, con los nombres de sus datos (la pinta el código, no el modelo).
   const conCafeina = t.tramos.some((x) => x.tomas.some((m) => m.cafeina_mg > 0));
-  const filas = filasDeLasTomas(t).map((f) => [f.km, `${f.hora}${triatlon ? ` ${TRAMO_DE_LA_TOMA[f.tramo]}` : ""}`, f.que, f.hidratos, ...(conCafeina ? [f.cafeina ?? "—"] : [])]);
+  // La de antes de la salida va la primera, y dice que es con agua que lleve (`TEXTOS_DE_LAS_TOMAS.previa`).
+  const filas = filasDeLasTomas(t).map((f, i) => [
+    f.km,
+    `${f.hora}${triatlon ? ` ${TRAMO_DE_LA_TOMA[f.tramo]}` : ""}`,
+    i === 0 && t.previa ? `${f.que}. ${TEXTOS_DE_LAS_TOMAS.previa}` : f.que,
+    f.hidratos,
+    ...(conCafeina ? [f.cafeina ?? "—"] : []),
+  ]);
   const llevar = loQueLleva(t).map(textoDeLoQueLleva).join(" · ");
   const tabla: TablaDelChat | null =
     filas.length > 0 ? { titulo: llevar ? `Tus tomas · llevas ${llevar}` : "Tus tomas", columnas: ["Km", "Tiempo", "Qué", "Hidr.", ...(conCafeina ? ["Cafeína"] : [])], filas } : null;

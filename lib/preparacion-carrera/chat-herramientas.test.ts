@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { distanciaHaversineM } from "@/lib/geo";
 
 import { META_DE_MUESTRA, SALIDA_DE_MUESTRA, datosDeMuestra } from "./chat-de-muestra";
+import { filaDeSevilla } from "./exportar/muestra-para-tests";
 import { CAMPOS_DE_LA_PRUEBA, cercaDe, cifraDelInforme, datoDeLaPrueba, ejecutar, ESQUEMAS_DE_ENTRADA, fuenteDe, LARGO_MAXIMO_DESDE, loQueLeeElModelo, logisticaDeLaCarrera } from "./chat-herramientas";
 import type { DatosDelChat } from "./chat-modelo";
 import type { PlanDelInforme } from "./plan";
@@ -291,7 +292,7 @@ describe("cifra_del_informe · tomas", () => {
       expect(loQueVe, prohibido).not.toContain(prohibido);
     }
     expect(r.tabla!.filas.map((f) => f[2]).join(" ")).toContain("Marca de muestra · Gel de muestra Cafeína");
-    expect(r.tabla!.filas[0]![2]).toBe("Tu gel · Juan 666555444");
+    expect(r.tabla!.filas[0]![2]).toBe("Tu gel · Juan 666555444. Antes de la salida, con agua que lleves.");
   });
 
   it("lo que da la carrera, con la frase neutra: «cuenta como toma» si es el que usa; si no, «sigue con el tuyo»", () => {
@@ -324,5 +325,35 @@ describe("cifra_del_informe · tomas", () => {
 
   it("la clave `tomas` está en la lista blanca", () => {
     expect(ESQUEMAS_DE_ENTRADA.cifra_del_informe.safeParse({ clave: "tomas" }).success).toBe(true);
+  });
+});
+
+/*
+ * LA TOMA DE ANTES DE LA SALIDA (D3, 6-dic) en el chat: la Media de Sevilla de 3 h pasada
+ * por el motor (`filaDeSevilla`, la misma de las exportaciones) y una de menos de 90 min.
+ */
+describe("cifra_del_informe · tomas · la de antes de la salida", () => {
+  const DT = datosDeMuestra(undefined, { conTomas: true });
+  const con = (tiempo_min: number): DatosDelChat => ({ ...DT, cifras: { ...DT.cifras!, plan: filaDeSevilla(tiempo_min).cifras!.plan as PlanDelInforme } });
+
+  it("Media de Sevilla (3 h): el modelo la ve con su minuto, sus gramos y «con agua que lleves»; sin nombres", () => {
+    const r = cifraDelInforme(con(180), "tomas");
+    expect(r.paraElModelo.antes_de_la_salida).toEqual({ cuando: "10 min antes de la salida", que: "gel", hidratos: "50 g", agua: "con agua que lleves" });
+    expect(JSON.stringify(loQueLeeElModelo(r))).not.toContain("Gel 1");
+    // Cuenta en lo que lleva: 4 geles (la previa y los km 5, 10 y 15) más la reserva.
+    expect(r.paraElModelo.llevar).toEqual(expect.arrayContaining([expect.stringMatching(/× gel$/)]));
+  });
+
+  it("Media de Sevilla (3 h): la tabla la pone la primera, km 0, −0:10, con agua que lleves", () => {
+    const { tabla } = cifraDelInforme(con(180), "tomas");
+    expect(tabla!.filas[0]).toEqual(["0", "−0:10", "Tu gel · Marca · Gel 1. Antes de la salida, con agua que lleves.", "50 g", "—"]);
+    expect(tabla!.filas.slice(1).map((f) => f[0])).toEqual(["5", "10", "15"]);
+    expect(tabla!.filas.slice(1).some((f) => f[2]!.includes("Antes de la salida"))).toBe(false);
+  });
+
+  it("una carrera de menos de 90 min: sin toma de antes de la salida", () => {
+    const r = cifraDelInforme(con(85), "tomas");
+    expect(r.paraElModelo.antes_de_la_salida).toBeUndefined();
+    expect(r.tabla!.filas.some((f) => f[1]!.startsWith("−") || f[2]!.includes("Antes de la salida"))).toBe(false);
   });
 });
