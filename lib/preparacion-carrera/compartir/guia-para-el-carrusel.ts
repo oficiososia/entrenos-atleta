@@ -205,9 +205,10 @@ export function svgDelMapa(html: string): string | null {
  * punto y píldora), para cuando el viento no marca y todas dirían «±0 %».
  */
 export function mapaDelCarrusel(svgEntero: string, aspecto: number, margen = 30, conEtiquetas = true): MapaDelCarrusel | null {
-  const vb = /viewBox="0 0 (\d+(?:\.\d+)?) (\d+(?:\.\d+)?)"/.exec(svgEntero);
+  // El lienzo de la guía: desde el 6-dic, la VISTA del plano (`viewBox="x y ancho alto"`, no siempre desde 0).
+  const vb = /viewBox="(-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?) (\d+(?:\.\d+)?) (\d+(?:\.\d+)?)"/.exec(svgEntero);
   if (!vb) return null;
-  const [W, H] = [Number(vb[1]), Number(vb[2])];
+  const [VX, VY, W, H] = [Number(vb[1]), Number(vb[2]), Number(vb[3]), Number(vb[4])];
 
   // Lo que manda en el recorte: la línea, los cortes y las etiquetas (no la base, que llena el lienzo).
   const xs: number[] = [];
@@ -218,7 +219,8 @@ export function mapaDelCarrusel(svgEntero: string, aspecto: number, margen = 30,
       ys.push(y);
     }
   };
-  for (const m of svgEntero.matchAll(/<path data-pieza="tramo" d="([^"]+)"/g)) {
+  // La línea: sus trozos por la distancia (`linea`, desde el 6-dic) y, si los hay, los tramos del ritmo (`tramo`).
+  for (const m of svgEntero.matchAll(/<path data-pieza="(?:tramo|linea)" d="([^"]+)"/g)) {
     for (const p of m[1]!.matchAll(/[ML](-?[\d.]+) (-?[\d.]+)/g)) punto(Number(p[1]), Number(p[2]));
   }
   if (xs.length === 0) return null;
@@ -276,8 +278,9 @@ export function mapaDelCarrusel(svgEntero: string, aspecto: number, margen = 30,
     punto(x + w, y + h);
   }
   // Los textos de las marcas (no los barrios: si uno queda fuera, se corta y no pasa nada), con su caja aproximada.
+  // Los números de los hitos de km llevan halo como los barrios, pero van en 800 (un barrio, 600 o 700): esos sí caben.
   for (const t of textos) {
-    if (t.halo) continue;
+    if (t.halo && t.peso < 800) continue;
     const medio = t.pildora ? 0 : (t.letra * (0.62 * t.texto.length + 0.4)) / 2;
     punto(t.x - medio, t.y - t.letra);
     punto(t.x + medio, t.y + t.letra * 0.3);
@@ -299,8 +302,8 @@ export function mapaDelCarrusel(svgEntero: string, aspecto: number, margen = 30,
     alto = nuevo;
   }
   // Dentro del lienzo si cabe (sin franjas); si no, centrado en lo que manda.
-  x0 = ancho <= W ? Math.min(Math.max(0, x0), W - ancho) : x0;
-  y0 = alto <= H ? Math.min(Math.max(0, y0), H - alto) : y0;
+  x0 = ancho <= W ? Math.min(Math.max(VX, x0), VX + W - ancho) : x0;
+  y0 = alto <= H ? Math.min(Math.max(VY, y0), VY + H - alto) : y0;
   const x1 = x0 + ancho;
   const y1 = y0 + alto;
   const r = (v: number) => Math.round(v * 10) / 10;

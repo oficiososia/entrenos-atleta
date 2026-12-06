@@ -103,6 +103,19 @@ describe("lo que el carrusel lee de la guía publicada", () => {
     }
   });
 
+  it("el mapa del 6-dic: la vista no empieza en 0, la línea va en trozos `linea` y los números de km (con halo, en 800) también caben", () => {
+    const nuevo = `<svg viewBox="200 100 500 600" aria-label="Mapa del recorrido a pie"><rect x="200" y="100" width="500" height="600" fill="#eee"></rect><g><path d="M300 200L300 400" stroke="#fff"></path><path data-pieza="linea" d="M300 200L300 400" stroke="#e2b868"></path></g><g><path d="M300 400L600 600" stroke="#fff"></path><path data-pieza="linea" d="M300 400L600 600" stroke="#121a26"></path></g><g><line x1="290" y1="160" x2="310" y2="160" stroke="#121a26"></line><text x="300" y="130" text-anchor="middle" font-size="25" font-weight="800" fill="#121a26" stroke="#fff" stroke-width="5">9</text></g><text x="500" y="300" text-anchor="middle" font-size="20" font-weight="600" fill="#5b6270" stroke="#fff" stroke-width="4">TRIANA</text></svg>`;
+    const m = mapaDelCarrusel(nuevo, 1)!;
+    const { x, y, ancho, alto } = m.caja;
+    // La línea entera (de 300,200 a 600,600) y el «9» de arriba (su texto, hasta y = 130 − 25), con margen.
+    expect(x).toBeLessThanOrEqual(300 - 30);
+    expect(x + ancho).toBeGreaterThanOrEqual(600 + 30 - 0.1);
+    expect(y).toBeLessThanOrEqual(105);
+    expect(y + alto).toBeGreaterThanOrEqual(600 + 30 - 0.1);
+    // El barrio no manda en el recorte, pero sale en los textos.
+    expect(m.textos.map((t) => t.texto)).toEqual(expect.arrayContaining(["9", "TRIANA"]));
+  });
+
   it("una guía sin esas piezas: todo vacío o null, nunca inventado", () => {
     const g = guiaParaElCarrusel("<html><body><p>Otra cosa</p></body></html>", 1.25);
     expect(g).toEqual({ mapa: null, tramos: [], puestosDeAgua: null, salida: null, consultada: null, tiempo: null });
