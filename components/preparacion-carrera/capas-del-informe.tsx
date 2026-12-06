@@ -2,17 +2,17 @@
 
 /**
  * LAS CAPAS Y EL MOVIMIENTO DEL INFORME EN PANTALLA (decisión del dueño, 3-dic). Lo
- * monta `informe-web.tsx` junto al papel (`informe-impreso.tsx`, espejo del entrenador:
- * no cambia) y trabaja sobre lo ya pintado, como `TablasApiladas`:
+ * monta `informe-web.tsx` junto al informe (`informe-carrera.tsx`, el pintor único, espejo
+ * del entrenador: no cambia) y trabaja sobre lo ya pintado, por sus ganchos estables
+ * (`section[data-seccion]` > `header.cabecera` + `div.cuerpo`, los `data-bloque`):
  *
  *  · PLIEGA lo que no es del día D (`CAPAS`, `lib/preparacion-carrera/capas-del-informe.ts`):
- *    cada capa deja su título y una fila con el resumen de sus datos y la flecha; un
+ *    cada capa deja su cabecera y una fila con el resumen de sus datos y la flecha; un
  *    toque (o Intro / espacio) la abre. La fila es un `<button aria-expanded>`. Ir a una
  *    sección por el índice (`#sec-…`) la abre. La hoja que pliega antes de pintar la
  *    pone `informe-web.tsx`; esto añade las filas y el abrir y cerrar.
  *  · DIBUJA, una sola vez y al verlas: las tres cifras grandes cuentan desde cero
- *    (`textoDelConteo`, las reglas de `CifraAnimada`); «Tu día D» se llena hasta la
- *    salida; la gráfica del ritmo traza el perfil (con los puestos y las tomas en su
+ *    (`textoDelConteo`, las reglas de `CifraAnimada`); la gráfica del ritmo traza el perfil (con los puestos y las tomas en su
  *    km), luego el viento y luego los escalones del ritmo. Solo si el guion de
  *    `informe-web.tsx` dejó `data-capas-mov="espera"` (hay `IntersectionObserver` y no
  *    hay `prefers-reduced-motion`): si no, todo sale pintado. Los tiempos y las
@@ -28,12 +28,9 @@ import { DURACION_DEL_CONTEO_MS, textoDelConteo, trocearTexto, valoresDe } from 
 import { haEntrado, UMBRAL_DE_ENTRADA } from "@/lib/ui/entrada-en-pantalla";
 
 import s from "./capas-del-informe.module.css";
-import papelS from "./informe-impreso.module.css";
 
 /** Lo que dura la entrada de la gráfica (ms), la del CSS más su último retraso: al pasar, queda quieta. */
 const DURA_DE_LA_GRAFICA = 1500;
-/** «Tu día D»: lo que tarda cada tramo de la línea sale del CSS (`--dia-d-paso`); y el último punto (`--dur-base`). */
-const PUNTO_DEL_DIA_D = 200;
 /**
  * Si el componente arranca más tarde que esto desde que se pintó el marco (`data-capas-t`),
  * el respaldo del CSS ya enseñó lo escondido: no se anima. Las cifras grandes, antes:
@@ -90,35 +87,34 @@ export function CapasDelInforme({ papel, resumenes }: { papel: string; resumenes
       else caja.dataset.capa = id;
       nuevas.push({ id, sitio, caja, titulo, linea: resumenes[id], parcial });
     };
-    for (const { seccion, desde } of CAPAS) {
+    for (const { seccion, desde, solo } of CAPAS) {
       const sec = raiz.querySelector<HTMLElement>(selectorDeLaSeccion(seccion));
-      const h2 = sec?.querySelector(":scope > h2");
-      if (!sec || !h2) continue;
-      if (!desde) {
-        if (h2.nextElementSibling) meter(seccion, sec, h2, null, h2.textContent ?? "", false);
-        continue;
-      }
-      const ancla = sec.querySelector(`:scope > ${desde}`);
-      if (ancla?.nextElementSibling) meter(seccion, sec, ancla, null, h2.textContent ?? "", true);
+      const cabecera = sec?.querySelector<HTMLElement>(":scope > header");
+      const cuerpo = sec?.querySelector<HTMLElement>(":scope > .cuerpo");
+      const titulo = cabecera?.querySelector("h2")?.textContent ?? "";
+      if (!sec || !cabecera || !cuerpo) continue;
+      if (desde) {
+        const ancla = cuerpo.querySelector(`:scope > ${desde}`);
+        if (ancla?.nextElementSibling) meter(seccion, sec, ancla, null, titulo, true);
+      } else if (solo) {
+        const pieza = cuerpo.querySelector(`:scope > ${solo}`);
+        if (pieza) meter(seccion, sec, null, pieza, titulo, true);
+      } else if (cuerpo.childElementCount > 0) meter(seccion, sec, cabecera, null, titulo, false);
     }
-    // Dos piezas sueltas: «Para comprar lo que te falta» (en «Tus tomas», con su nota) y las referencias del pie.
+    // Dos piezas sueltas: «Para comprar lo que te falta» (en «Tus tomas») y las fuentes del cierre.
     const ocultas: HTMLElement[] = [];
-    const tomas = raiz.querySelector<HTMLElement>(`${selectorDeLaSeccion("nutricion")} > [data-regla="TM"]`);
-    const compra = tomas ? [...tomas.querySelectorAll<HTMLTableElement>(":scope > table")].find((t) => t.caption?.textContent?.trim().startsWith("Para comprar")) : undefined;
+    const tomas = raiz.querySelector<HTMLElement>(`${selectorDeLaSeccion("nutricion")} [data-bloque="tomas"]`);
+    const compra = tomas?.querySelector<HTMLElement>(":scope > .tomas-comprar");
     if (tomas && compra) {
-      for (let el: Element | null = compra; el; el = el.nextElementSibling) ocultas.push(el as HTMLElement);
+      ocultas.push(compra);
       meter(CAPA_DE_LA_COMPRA, tomas, null, compra, resumenes[CAPA_DE_LA_COMPRA]?.etiqueta ?? "Para comprar", true);
     }
-    const pie = raiz.querySelector<HTMLElement>("article > footer");
-    const refs = pie ? [...pie.querySelectorAll<HTMLElement>(":scope > p")].find((p) => p.textContent?.trim().startsWith("Referencias")) : undefined;
-    if (pie && refs) {
-      ocultas.push(refs);
-      meter(CAPA_DE_LAS_FUENTES, pie, null, refs, resumenes[CAPA_DE_LAS_FUENTES]?.etiqueta ?? "Fuentes", true);
+    const fuentes = raiz.querySelector<HTMLElement>(`${selectorDeLaSeccion("fuentes")} > .cuerpo > [data-bloque="fuentes"]`);
+    if (fuentes?.parentElement) {
+      ocultas.push(fuentes);
+      meter(CAPA_DE_LAS_FUENTES, fuentes.parentElement, null, fuentes, resumenes[CAPA_DE_LAS_FUENTES]?.etiqueta ?? "Fuentes", true);
     }
     for (const el of ocultas) el.dataset.capaOculta = "";
-    // «Tu día D»: el orden de cada hora hasta la salida, que se marca (la línea se pinta hasta ella).
-    const diaD = raiz.querySelector<HTMLTableElement>(`${selectorDeLaSeccion("dia_d")} table`);
-    if (diaD) marcarElDiaD(diaD);
     // Las filas son nodos que se acaban de meter en el papel (fuera de React): el estado solo dice dónde pintar los botones.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setFilas(nuevas);
@@ -148,11 +144,11 @@ export function CapasDelInforme({ papel, resumenes }: { papel: string; resumenes
     const quitar = filas
       .filter((f) => !f.parcial)
       .map((f) => {
-        const h2 = f.caja.querySelector<HTMLElement>(":scope > h2");
-        if (!h2) return () => {};
+        const cabecera = f.caja.querySelector<HTMLElement>(":scope > header");
+        if (!cabecera) return () => {};
         const alPulsar = () => alternar(f.id);
-        h2.addEventListener("click", alPulsar);
-        return () => h2.removeEventListener("click", alPulsar);
+        cabecera.addEventListener("click", alPulsar);
+        return () => cabecera.removeEventListener("click", alPulsar);
       });
     return () => quitar.forEach((q) => q());
   }, [filas, alternar]);
@@ -199,12 +195,6 @@ export function CapasDelInforme({ papel, resumenes }: { papel: string; resumenes
     if (resumen && tarde > TARDE_PARA_LAS_CIFRAS_MS) resumen.dataset.mov = "hecho";
     else if (resumen) piezas.push([resumen, () => contar(resumen, marcos)]);
 
-    const diaD = raiz.querySelector<HTMLTableElement>(`${selectorDeLaSeccion("dia_d")} table`);
-    if (diaD) {
-      const paso = parseFloat(getComputedStyle(diaD).getPropertyValue("--dia-d-paso")) || 0;
-      piezas.push([diaD, () => Number(diaD.style.getPropertyValue("--filas") || 1) * paso + PUNTO_DEL_DIA_D]);
-    }
-
     for (const figura of raiz.querySelectorAll<HTMLElement>('figure[data-grafica="ritmo"]')) {
       prepararLaGrafica(figura);
       piezas.push([figura, () => DURA_DE_LA_GRAFICA]);
@@ -245,7 +235,7 @@ export function CapasDelInforme({ papel, resumenes }: { papel: string; resumenes
         const abierta = abiertas.has(f.id);
         // El nombre del botón: el título de su sección (o su etiqueta) y el resumen.
         const resumenId = `capa-${f.id}-resumen`;
-        const titulo = f.parcial ? undefined : `sec-${f.id}`;
+        const titulo = f.parcial ? undefined : `sec-${f.id}-titulo`;
         const nombre = [titulo, f.linea?.resumen ? resumenId : null].filter(Boolean).join(" ") || undefined;
         return createPortal(
           <button type="button" className={s.fila} aria-expanded={abierta} onClick={() => alternar(f.id)} aria-labelledby={nombre} aria-label={!nombre && !f.linea?.etiqueta ? f.titulo : undefined}>
@@ -272,49 +262,44 @@ function acabar(el: HTMLElement) {
     p.removeAttribute("pathLength");
     p.removeAttribute("data-traza");
   }
-  for (const v of el.querySelectorAll<HTMLElement>("[data-conteo]")) {
-    v.removeAttribute("data-conteo");
-    v.removeAttribute("data-contando");
-  }
+  for (const v of el.querySelectorAll<HTMLElement>("[data-contando]")) restaurar.get(v)?.();
 }
 
-/** Las cifras grandes del resumen cuentan desde cero hasta su texto. Devuelve lo que dura. */
+/**
+ * Las cifras grandes del resumen cuentan desde cero hasta su texto (el número del pintor, sin
+ * su unidad: el primer texto de `strong.cifra-valor`; la unidad, su `<small>`, no se toca).
+ * Devuelve lo que dura.
+ */
 function contar(resumen: HTMLElement, marcos: number[]): number {
-  const valores = [...resumen.querySelectorAll<HTMLElement>("dd[data-k] > span:first-child")];
+  const valores = [...resumen.querySelectorAll<HTMLElement>("strong.cifra-valor")];
   const t0 = performance.now();
   for (const v of valores) {
-    const final = v.textContent ?? "";
+    const nodo = [...v.childNodes].find((n): n is Text => n.nodeType === Node.TEXT_NODE && !!n.nodeValue?.trim());
+    if (!nodo) continue;
+    const final = nodo.nodeValue ?? "";
     const destino = trocearTexto(final);
     const ceros = valoresDe(destino).map(() => 0);
     if (ceros.length === 0) continue;
     v.dataset.contando = "";
-    v.dataset.conteo = textoDelConteo(ceros, destino, final, 0);
+    nodo.nodeValue = textoDelConteo(ceros, destino, final, 0);
     const paso = (ahora: number) => {
       const t = Math.min(1, (ahora - t0) / DURACION_DEL_CONTEO_MS);
-      v.dataset.conteo = textoDelConteo(ceros, destino, final, t);
+      nodo.nodeValue = t < 1 ? textoDelConteo(ceros, destino, final, t) : final;
       if (t < 1) marcos.push(requestAnimationFrame(paso));
-      else {
-        delete v.dataset.contando;
-        delete v.dataset.conteo;
-      }
+      else delete v.dataset.contando;
     };
     marcos.push(requestAnimationFrame(paso));
+    // Si se corta (la página se va), el texto vuelve a ser el suyo.
+    restaurar.set(v, () => {
+      nodo.nodeValue = final;
+      delete v.dataset.contando;
+    });
   }
   return DURACION_DEL_CONTEO_MS;
 }
 
-/** «Tu día D»: el orden de cada fila (`--i`) hasta la salida, que se marca. */
-function marcarElDiaD(tabla: HTMLTableElement) {
-  const filas = [...(tabla.tBodies[0]?.rows ?? [])];
-  const salida = filas.findIndex((f) => f.classList.contains(papelS.destacada ?? ""));
-  const hasta = salida >= 0 ? salida : filas.length - 1;
-  filas.forEach((f, i) => {
-    f.style.setProperty("--i", String(i));
-    if (i === hasta) f.dataset.salida = "";
-    if (i > hasta) f.dataset.despues = "";
-  });
-  tabla.style.setProperty("--filas", String(hasta + 1));
-}
+/** Cómo devolver cada cifra a su texto si el conteo se corta. */
+const restaurar = new WeakMap<HTMLElement, () => void>();
 
 /** La gráfica: en qué punto del recorrido va cada pieza (`--k`, de 0 a 1), y los trazos que se dibujan. */
 function prepararLaGrafica(figura: HTMLElement) {

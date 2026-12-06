@@ -1,6 +1,6 @@
 /**
  * LA FOTO DEL SITIO dentro de las imágenes para compartir (`imagenes-para-compartir.tsx`):
- * la misma miniatura de Wikimedia Commons que pinta la portada (`foto-de-portada.ts`),
+ * la misma miniatura de Wikimedia Commons que pinta la portada (`fotos-de-la-guia.ts`, `fotosDeLaCarrera(clave).portada`),
  * traída en el servidor y metida como `data:` para que el dibujo (Satori) no la
  * pida él. Con User-Agent (lo pide Wikimedia), un tope de tiempo y de tamaño, y
  * solo JPEG/PNG. Si falla, null: la imagen sale con el cielo, nunca rota.

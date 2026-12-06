@@ -2,7 +2,7 @@ import { MarcoDeEntrada, TarjetaDeEntrada } from "@/components/entrada/marco-de-
 import { textoDeCasillaPublica } from "@/lib/consentimientos/textos";
 import { horaFirmada } from "@/lib/preparacion-carrera/anti-bots";
 import { enviadorDelEntorno } from "@/lib/preparacion-carrera/correo";
-import { fotoDePortada } from "@/lib/preparacion-carrera/foto-de-portada";
+import { fotosDeLaCarrera } from "@/lib/preparacion-carrera/fotos-de-la-guia";
 import { desdeDondeSeMide } from "@/lib/preparacion-carrera/hotel/candidatos";
 import type { CandidatosDelHotel } from "@/lib/preparacion-carrera/hotel/geocodificar";
 import { fmtFecha } from "@/lib/preparacion-carrera/informe";
@@ -62,7 +62,7 @@ export function PaginaDelFormulario({
           distancia={e.distancia_oficial}
           meta={[fmtFecha(e.fecha), e.ciudad].filter(Boolean).join(" · ")}
           entrenador={config.responsable}
-          foto={fotoDePortada(e.clave)}
+          foto={fotosDeLaCarrera(e.clave).portada}
           className={s.portada}
         />
         <TarjetaDeEntrada className={s.formulario}>

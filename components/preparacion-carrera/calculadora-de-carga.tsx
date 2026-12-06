@@ -7,7 +7,6 @@ import { filasConMiPeso, TEXTOS_DE_LA_CALCULADORA, TEXTOS_DE_LA_CARGA } from "@/
 
 import c from "./calculadora-de-carga.module.css";
 import { IdeaDeHidratos } from "./idea-de-hidratos";
-import s from "./informe-impreso.module.css";
 
 /**
  * LA CALCULADORA CON SU PESO (entrenos-online/docs/legal/preparar-carrera/
@@ -26,7 +25,10 @@ import s from "./informe-impreso.module.css";
  * No se pinta si no consta que es mayor de edad (`adulto` ≠ true) o la versión no
  * trae bandas (`bandasDeLaCalculadora` = null). Sin consentimiento: un aviso fijo
  * encima (TEXTOS.md §4.5) y, debajo, la regla y la derivación, que pinta el
- * informe (`InformeImpreso`). Al imprimir sale lo que haya escrito (es su papel);
+ * informe (`InformeCarrera`, que la recibe en su hueco `calculadora`, entre la tabla por kilos
+ * y la regla). Va DENTRO del informe: la tabla lleva las clases planas de la carga del pintor
+ * (`tomas-tabla carga-comidas`, `informe-carrera.css`) y se lee igual que la suya; lo propio
+ * (el aviso y el campo), en `calculadora-de-carga.module.css`. Al imprimir sale lo que haya escrito (es su papel);
  * vacía, no sale. Ni kcal, ni peso objetivo, ni dieta: solo gramos de hidratos.
  */
 
@@ -50,7 +52,7 @@ export function CalculadoraDeCarga({ bandas, adulto, fecha = null }: { bandas: B
 
   return (
     <section className={c.calculadora} aria-label="Con tu peso" data-bloque="calculadora" data-vacia={escrito ? undefined : ""}>
-      <p className={s.recuadro}>
+      <p className={c.aviso}>
         <strong>{AVISO_FUERTE}</strong> {AVISO_RESTO.join(" ")}
       </p>
       <div className={c.fila}>
@@ -74,33 +76,25 @@ export function CalculadoraDeCarga({ bandas, adulto, fecha = null }: { bandas: B
       </div>
       {resultado ? (
         <div aria-live="polite">
-          <table className={`${s.tabla} ${s.tablaFija} ${s.entera} ${s.tablaCarga}`}>
+          <table className="tomas-tabla carga-comidas">
             <caption>Con tu peso{resultado.dia ? ` · un día de carga, unos ${resultado.dia} de hidratos, repartidos así` : ""}</caption>
             <thead>
               <tr>
-                <th scope="col" className={s.colDia}>
-                  Día
-                </th>
-                <th scope="col" className={s.colHora}>
-                  Hora
-                </th>
-                <th scope="col" className={s.colComida}>
-                  Comida
-                </th>
-                <th scope="col" className={s.colG}>
-                  Hidratos
-                </th>
+                <th scope="col">Día</th>
+                <th scope="col">Hora</th>
+                <th scope="col">Comida</th>
+                <th scope="col">Hidratos</th>
                 <th scope="col">{TEXTOS_DE_LA_CARGA.columna_ejemplos}</th>
               </tr>
             </thead>
             <tbody>
               {resultado.filas.map((f) => (
                 <tr key={`${f.dia}-${f.comida}`}>
-                  <td>{f.dia}</td>
-                  <td className={s.num}>{f.hora}</td>
-                  <td>{f.comida}</td>
-                  <td className={s.num}>{f.g}</td>
-                  <td className={s.ejemplos}>
+                  <td className="carga-dia">{f.dia}</td>
+                  <td className="tomas-num carga-hora">{f.hora}</td>
+                  <td className="carga-comida">{f.comida}</td>
+                  <td className="tomas-num carga-g">{f.g}</td>
+                  <td className="carga-ejemplos">
                     {f.ejemplos.map((ej, i) => (
                       <IdeaDeHidratos key={ej} idea={ej} primera={i === 0} />
                     ))}
@@ -111,11 +105,11 @@ export function CalculadoraDeCarga({ bandas, adulto, fecha = null }: { bandas: B
           </table>
         </div>
       ) : escrito ? (
-        <p className={s.nota} aria-live="polite">
+        <p className="nota" aria-live="polite">
           {TEXTOS_DE_LA_CALCULADORA.fuera}
         </p>
       ) : null}
-      {resultado?.recortado ? <p className={s.fuente}>{TEXTOS_DE_LA_CALCULADORA.tope}</p> : null}
+      {resultado?.recortado ? <p className="tomas-cifras">{TEXTOS_DE_LA_CALCULADORA.tope}</p> : null}
     </section>
   );
 }

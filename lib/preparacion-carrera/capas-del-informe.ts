@@ -3,16 +3,19 @@
  * mira el día antes y el día D (las tres cifras grandes, «Tu día D», «Tus tomas» y la
  * gráfica del ritmo); todo lo demás, PLEGADO en una línea con un resumen sacado de sus
  * datos, que se abre con un toque o con el teclado. Las reglas puras:
- *   · `CAPAS`: qué se pliega. Una sección entera (su `h2` queda a la vista) o, dentro
+ *   · `CAPAS`: qué se pliega. Una sección entera (su cabecera queda a la vista) o, dentro
  *     de una sección, lo que va DESPUÉS de su ancla (`desde`: el ritmo deja la gráfica
- *     arriba y pliega pasos y plan B; los hidratos dejan las tomas y pliegan la carga).
+ *     arriba y pliega pasos y plan B) o UNA pieza (`solo`: los hidratos pliegan la carga y
+ *     dejan «Tus tomas» a la vista).
  *   · `resumenesDeLasCapas`: la línea de cada una, de los datos de la fila (nada de IA,
  *     nada de prosa explicativa: cifras, sitios y fechas).
  *   · `cssDeLasCapas`: la hoja que pliega ANTES de pintar (la pone `informe-web.tsx`
  *     con el resto de la vista web), sacada de la misma lista: un sitio.
  *
- * Lo pinta `components/preparacion-carrera/capas-del-informe.tsx` sobre el papel ya
- * pintado (`informe-impreso.tsx`, espejo del entrenador, no cambia). Solo pantalla y
+ * Lo pinta `components/preparacion-carrera/capas-del-informe.tsx` sobre el informe ya
+ * pintado (`informe-carrera.tsx`, el pintor único, espejo del entrenador: no cambia), con
+ * sus ganchos estables: `section.capitulo[data-seccion=<clave>]` con `header.cabecera`
+ * y `div.cuerpo`, y los `data-bloque` de dentro. Solo pantalla y
  * solo con JavaScript (`data-capas`, que pone el guion de `informe-web.tsx`): sin
  * JavaScript se lee entero, como siempre; al imprimir, entero.
  */
@@ -21,10 +24,12 @@ import type { FotoDeLaCarrera, InformeDeCarrera } from "./modelo";
 import type { PlanDelInforme } from "./plan";
 
 export interface Capa {
-  /** La sección del papel (`h2#sec-<seccion>`). */
+  /** La sección del informe (`section[data-seccion=<seccion>]`). */
   seccion: string;
-  /** Si solo se pliega lo de DESPUÉS de esta pieza (hija directa de la sección). */
+  /** Si solo se pliega lo de DESPUÉS de esta pieza (hija directa de su `div.cuerpo`). */
   desde?: string;
+  /** Si solo se pliega ESTA pieza (hija directa de su `div.cuerpo`). */
+  solo?: string;
 }
 
 /** En el orden del papel (el canónico, `CLAVES_DE_SECCION`). Lo que no está aquí (resumen, nota, día D) no se pliega. */
@@ -34,7 +39,7 @@ export const CAPAS: readonly Capa[] = [
   { seccion: "recorrido" },
   { seccion: "gestion", desde: '[data-bloque="plan-de-ritmo"]' },
   { seccion: "avituallamientos" },
-  { seccion: "nutricion", desde: '[data-regla="TM"]' },
+  { seccion: "nutricion", solo: '[data-bloque="carga"]' },
   { seccion: "dias_previos" },
   { seccion: "logistica" },
   { seccion: "material" },
@@ -178,43 +183,30 @@ export function resumenesDeLasCapas(informe: InformeDeCarrera, mapas = 0): Resum
   return r;
 }
 
-/** El selector de la sección `seccion` del papel. */
-export const selectorDeLaSeccion = (seccion: string) => `section[aria-labelledby="sec-${seccion}"]`;
+/** El selector de la sección `seccion` del informe (el gancho del pintor). */
+export const selectorDeLaSeccion = (seccion: string) => `section[data-seccion="${seccion}"]`;
 
 /**
- * La hoja que pliega cada capa ANTES de pintar (solo pantalla y solo con `data-capas`
- * en `raiz`): de una sección entera queda su título y su fila; de una parcial, lo de
- * hasta su ancla. `data-capa-abierta` (en la sección) la abre. También la FORMA de la
- * sección plegada (una línea: el título y, al lado o debajo en el móvil, su fila, que
- * mide `--capa-alto` con la fila dentro): así, al meter la fila después, nada salta.
- * (4-dic, el lenguaje de la guía) Plegada, la sección es una TARJETA blanca con su número en la
- * píldora y su título en 900 (el número lo pone `informe-impreso.module.css`); las plegadas
- * seguidas van juntas, a 10 px; abierta, vuelve a ser un capítulo.
+ * La hoja que pliega cada capa ANTES de pintar (solo pantalla y solo con `data-capas` en
+ * `raiz`): de una sección entera queda su cabecera y su fila (el `div.cuerpo` se esconde); de
+ * una parcial, lo que va tras su ancla o su pieza. `data-capa-abierta` (en la sección) la abre.
+ * Plegada, la sección es una TARJETA blanca con su número y su título (los del pintor); las
+ * plegadas seguidas van juntas; abierta, vuelve a ser un capítulo.
  */
 export function cssDeLasCapas(raiz: string): string {
-  const reglas = CAPAS.map(({ seccion, desde }) => {
-    const sec = `${raiz} ${selectorDeLaSeccion(seccion)}:not([data-capa-abierta])`;
-    return desde ? `${sec} > ${desde} ~ :not([data-capa-fila])` : `${sec} > :not(h2):not([data-capa-fila])`;
+  const reglas = CAPAS.map(({ seccion, desde, solo }) => {
+    const sec = `${raiz} ${selectorDeLaSeccion(seccion)}:not([data-capa-abierta]) > .cuerpo`;
+    return desde ? `${sec} > ${desde} ~ :not([data-capa-fila])` : solo ? `${sec} > ${solo}` : sec;
   });
-  const enteras = CAPAS.filter((c) => !c.desde).map((c) => `${raiz} ${selectorDeLaSeccion(c.seccion)}`);
-  const todas = (sufijo: string) => enteras.map((e) => `${e}${sufijo}`).join(",");
+  const enteras = CAPAS.filter((c) => !c.desde && !c.solo).map((c) => `${raiz} ${selectorDeLaSeccion(c.seccion)}`);
   const plegada = `:is(${enteras.join(",")}):not([data-capa-abierta])`;
-  // `!important`: algunos bloques del papel llevan su `display` en línea (la logística, espejo del A4).
+  // `!important`: algunos bloques del informe llevan su `display` en línea.
   return [
     `@media screen{`,
     `${reglas.join(",")}{display:none!important}`,
-    `${todas("")}{display:grid;grid-template-columns:minmax(0,max-content) minmax(0,1fr);align-items:center;column-gap:14px}`,
-    `${todas(">:not(h2):not([data-capa-fila])")}{grid-column:1/-1;min-width:0}`,
-    `${todas(">h2")}{margin-bottom:0}`,
-    `${todas(":not([data-capa-abierta])")}{margin-top:36px;padding:14px 16px;min-height:var(--capa-alto);border-radius:16px;background:#fff;box-shadow:0 1px 2px rgb(18 26 38/.05),0 10px 28px -18px rgb(18 26 38/.38)}`,
+    `${plegada}{margin:14px var(--m,18px) 0;min-height:var(--capa-alto);border-radius:16px;background:#fff;box-shadow:0 1px 2px rgb(18 26 38/.05),0 10px 28px -18px rgb(18 26 38/.38);overflow:hidden}`,
     `${plegada}+${plegada}{margin-top:10px}`,
-    `${todas(":not([data-capa-abierta])>h2")}{font-size:19px;line-height:1.15;letter-spacing:-.02em}`,
-    `${todas(":not([data-capa-abierta])>h2::before")}{display:inline-block;margin:0 10px 0 0;vertical-align:2px;font-size:11px}`,
-    `${todas("[data-capa-abierta]>h2")}{margin-bottom:10px}`,
-    `}`,
-    `@media screen and (max-width:639px){`,
-    `${todas(":not([data-capa-abierta])")}{grid-template-columns:minmax(0,1fr);align-content:start}`,
-    `${todas("[data-capa-abierta]")}{grid-template-columns:minmax(0,1fr) auto}`,
+    `${plegada}>[data-capa-fila]{padding:0 16px 6px}`,
     `}`,
   ].join("");
 }

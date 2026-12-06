@@ -6,7 +6,7 @@ import {
   type PaginaDelAnimador,
   type PasoParaAnimar,
 } from "@/lib/preparacion-carrera/animadores";
-import type { FotoDePortada } from "@/lib/preparacion-carrera/foto-de-portada";
+import type { FotoDeLaGuia } from "@/lib/preparacion-carrera/fotos-de-la-guia";
 import { fmtFecha } from "@/lib/preparacion-carrera/informe";
 import {
   tituloDelPlano,
@@ -33,7 +33,7 @@ export function PaginaDelAnimador({
 }: {
   p: PaginaDelAnimador;
   mapas: readonly PlanoParaPintar[];
-  foto: FotoDePortada | null;
+  foto: FotoDeLaGuia | null;
 }) {
   const recorrido = mapas.filter((m) => m.clave !== "salida_meta");
   const salidaMeta = mapas.find((m) => m.clave === "salida_meta") ?? null;

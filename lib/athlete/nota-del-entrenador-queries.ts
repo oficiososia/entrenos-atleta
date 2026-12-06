@@ -122,7 +122,7 @@ export async function leerNotasDeLasSesiones(
 /**
  * El nombre LEGIBLE de su entrenador (`profiles.display_name`, con la misma
  * policy que la nota), o `null` si no llega o no parece un nombre. Lo firma el
- * informe de carrera (`app/informe-carrera/[id]`, `InformeImpreso.entrenador`):
+ * informe de carrera (`app/informe-carrera/[id]`, `contexto.entrenador` de `datosDelInformePersonal`):
  * el nombre sale de los datos, nunca de una constante. Nunca lanza.
  */
 export async function leerNombreDelEntrenador(coachId: string | null | undefined): Promise<string | null> {

@@ -14,7 +14,7 @@ export const instant = false;
  * MUESTRA, para mirarlo en local sin la base ni una ficha de verdad: la misma
  * página que `/preparar/mis-datos/<ficha>` (`PaginaDelEnlacePersonal`) con una
  * petición inventada; «listo» pinta la fila de las pruebas del informe
- * (`informe-impreso.fila-con-ocultas.json`, todo visible); «listo-con-ritmo», la misma con
+ * (`fila-de-muestra.json`, todo visible); «listo-con-ritmo», la misma con
  * plan de ritmo, pasos y tomas (`muestra-con-ritmo.ts`); «listo-con-hotel», además, «mi
  * hotel» con su camino a pie (la fila «Salir del hotel» de «Mañana»). Las acciones de «Tus
  * datos» no hacen nada. Solo con `PREPARAR_DE_MUESTRA=1` y nunca en la

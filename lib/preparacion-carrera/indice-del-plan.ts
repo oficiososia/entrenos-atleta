@@ -1,11 +1,11 @@
 /**
  * EL ÍNDICE DEL PLAN EN LA WEB (encargo del dueño, 4-dic: «al inicio, qué contiene el plan, de un
  * vistazo»). Lo pinta `components/preparacion-carrera/indice-del-plan.tsx` bajo la portada de la vista
- * web (`informe-web.tsx`); el papel (`informe-impreso.tsx`, espejo del entrenador) no cambia.
+ * web (`informe-web.tsx`); el papel (`InformeCarrera`, espejo del entrenador) no cambia.
  *
  *   · `seccionesDelPapel`: las secciones que el papel pinta, EN SU ORDEN. De aquí sale el número de
  *     cada una, el mismo que el contador de CSS pone delante de cada título en pantalla
- *     (`informe-impreso.module.css`, «el lenguaje de la guía en pantalla»). Las condiciones son las
+ *     (`informe-carrera.css`, el número de cada `.antetitulo`). Las condiciones son las
  *     del papel (lo oculto no sale; sin mapas, no hay recorrido…); la de la logística la decide el
  *     componente (`hayLogisticaQuePintar`, que vive con su pintor) y entra por parámetro. Un test
  *     compara este orden con los títulos del papel pintado (`indice-del-plan.test.tsx`).
@@ -23,7 +23,7 @@ import { fmtTiempoFinal } from "./rango";
 type LoQueLee = Pick<InformeDeCarrera, "entradas" | "cifras" | "secciones">;
 
 /**
- * El orden del papel (`informe-impreso.tsx`): el de sus `<section>` de arriba abajo, que es el ORDEN
+ * El orden del papel (`InformeCarrera`): el de sus `<section>` de arriba abajo, que es el ORDEN
  * CANÓNICO (`CLAVES_DE_SECCION`, motor/secciones.ts: el mismo de la guía y del A4 del entrenador).
  * Fuera las que el papel no pinta como sección (la portada y la frase son de la guía; la nota va en
  * su recuadro, sin número; el cierre es el pie).

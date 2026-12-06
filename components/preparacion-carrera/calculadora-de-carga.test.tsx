@@ -1,18 +1,28 @@
 // @vitest-environment jsdom
-import { act } from "react";
+import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { cargaDeHidratos, comidaPrevia, type BandasDeLaCalculadora } from "@/lib/preparacion-carrera/carga-de-hidratos";
+import { datosDelInformePersonal } from "@/lib/preparacion-carrera/datos-del-informe-personal";
 import { bandasDeLaCalculadora, TEXTOS_DE_LA_CALCULADORA, TEXTOS_DE_LA_CARGA } from "@/lib/preparacion-carrera/informe";
+import { entradaDelPintorDeLaFila } from "@/lib/preparacion-carrera/informe-personal-de-la-fila";
 import type { InformeDeCarrera } from "@/lib/preparacion-carrera/modelo";
 import type { PlanDelInforme } from "@/lib/preparacion-carrera/plan";
 import { PARAMETROS_POR_DEFECTO, type EntradaDeLasReglas } from "@/lib/preparacion-carrera/reglas";
 
-import FILA from "./informe-impreso.fila-con-ocultas.json";
+import FILA from "@/lib/preparacion-carrera/fila-de-muestra.json";
 import { CalculadoraDeCarga, pesoEscrito } from "./calculadora-de-carga";
-import { InformeImpreso } from "./informe-impreso";
+import { InformeCarrera } from "./informe-carrera";
+
+/** La fila pintada con el pintor único, como la monta la página (sin mapas). */
+function pintarLaFila(informe: InformeDeCarrera, huecos: { calculadora?: ReactNode } = {}): string {
+  const e = entradaDelPintorDeLaFila(informe, { hoy: "2026-12-06", entrenador: null });
+  if (!e) return "";
+  return renderToStaticMarkup(<InformeCarrera datos={datosDelInformePersonal(e.version, e.contexto)} marcaDePrueba={null} {...huecos} />);
+}
+
 
 /*
  * EL PESO NO SALE DEL COMPONENTE (entrenos-online/docs/legal/preparar-carrera/
@@ -183,7 +193,7 @@ describe("a quién no se le pinta", () => {
       const plan = i.cifras!.plan as PlanDelInforme;
       plan.cafeina = { ...plan.cafeina, ...cafeina } as PlanDelInforme["cafeina"];
       expect(bandasDeLaCalculadora(plan)).toBeNull();
-      const html = renderToStaticMarkup(<InformeImpreso informe={i} />);
+      const html = pintarLaFila(i);
       expect(html).not.toContain('data-bloque="por-kilos"');
       expect(html).not.toContain("Si pesas");
     }
@@ -192,7 +202,7 @@ describe("a quién no se le pinta", () => {
 
 describe("en el informe", () => {
   it("la tabla general por kilos y, debajo, la calculadora, sin ningún `<form>` por encima", () => {
-    const html = renderToStaticMarkup(<InformeImpreso informe={informeConGramos()} calculadora={<CalculadoraDeCarga bandas={BANDAS} adulto />} />).replace(/\u00a0/g, " "); // el pintor pega cada cifra a su unidad con un espacio duro
+    const html = pintarLaFila(informeConGramos(), { calculadora: <CalculadoraDeCarga bandas={BANDAS} adulto /> }).replace(/\u00a0/g, " "); // el pintor pega cada cifra a su unidad con un espacio duro
     expect(html).toContain('data-bloque="por-kilos"');
     for (const peso of ["50 kg", "60 kg", "70 kg", "80 kg", "90 kg"]) expect(html).toContain(peso);
     expect(html).toContain("DGE 2020");
@@ -209,7 +219,7 @@ describe("en el informe", () => {
   });
 
   it("sin calculadora (el entrenador, la página de un menor), la tabla general igual y ningún campo", () => {
-    const html = renderToStaticMarkup(<InformeImpreso informe={informeConGramos()} />).replace(/\u00a0/g, " "); // el pintor pega cada cifra a su unidad con un espacio duro
+    const html = pintarLaFila(informeConGramos()).replace(/\u00a0/g, " "); // el pintor pega cada cifra a su unidad con un espacio duro
     expect(html).toContain('data-bloque="por-kilos"');
     // Ningún campo para escribir (las casillas del material, mejora 9, no son un campo: no reciben nada).
     expect(html).not.toMatch(/<input(?![^>]*type="checkbox")/);

@@ -14,7 +14,7 @@
  * `{ version, contexto }`. El reparto campo a campo en `DatosDelInformePersonal`
  * es de la función compartida; aquí no se repite.
  *
- * Uso (cuando estén copiados el pintor y `datos-del-informe-personal.ts`):
+ * Uso (las dos páginas del informe: `app/informe-carrera/[id]` y el enlace personal):
  *   const e = entradaDelPintorDeLaFila(informe, { hoy: hoyEnMadrid(), entrenador, mapas,
  *     atribucionDelTiempo: ATRIBUCION_OPEN_METEO, politicaPrivacidadUrl });
  *   if (!e) → la espera o el rechazo; si no, <InformeCarrera datos={datosDelInformePersonal(e.version, e.contexto)} />
@@ -25,7 +25,7 @@
  *   version.entradas.entorno    ← `entradas.entorno`
  *   version.entradas.parametros ← `entradas.parametros` (la compartida pone `?? null`)
  *   version.cifras              ← `cifras` (sin ellas o sin `cifras.plan`, null:
- *                                 la página enseña la espera, como `InformeImpreso`)
+ *                                 la página enseña la espera)
  *   version.secciones           ← `secciones ?? []`
  *   version.n                   ← `version`
  *   contexto.fecha              ← `fechaDeLaEntrega` (ver «LA FECHA»)
@@ -50,43 +50,20 @@
  * pasados del calendario. La fila no guarda la aprobación (`aprobada_at` es de
  * la versión, allí); lo más cercano es `entregado_at`: en el motor único el
  * entrenador revisa, aprueba y entrega en el mismo acto. Si falta, la de
- * `generado_at` (la que enseñaba `InformeImpreso`). Sin revisar (lo entregó el
+ * `generado_at`. Sin revisar (lo entregó el
  * sistema), null: no hay aprobación que fechar. El día va en hora de Madrid
  * (un `entregado_at` de las 00:30 en Madrid es del día anterior en UTC).
  * Riesgo: si la base re-entrega en D-7 sin aprobación nueva, `entregado_at`
  * será la de esa entrega.
  *
- * Los tipos de vuelta son estructurales y locales (`VersionDeLaFila`,
- * `ContextoDeLaFila`) mientras `datos-del-informe-personal.ts` no esté copiado
- * aquí; quien lo copie puede cambiarlos por `VersionParaElInforme` y
- * `ContextoDelInforme` (encajan). Puro.
+ * Devuelve la entrada de `datosDelInformePersonal` (`VersionParaElInforme`,
+ * `ContextoDelInforme`, del espejo `datos-del-informe-personal.ts`). Puro.
  */
 import { hoyEnMadrid } from "@/lib/grupo-social/semana";
 
+import type { ContextoDelInforme, VersionParaElInforme } from "./datos-del-informe-personal";
 import type { PlanoParaPintar } from "./mapa/plano";
-import type { CifrasDelInforme, EntradasDelInforme, FotoDeLaCarrera, InformeDeCarrera, SeccionDelInforme } from "./modelo";
-
-/** La forma de `VersionParaElInforme` (`datos-del-informe-personal.ts` de entrenos-online). */
-export interface VersionDeLaFila {
-  entradas: Partial<Pick<EntradasDelInforme, "respuestas" | "entorno" | "parametros">> & { carrera: FotoDeLaCarrera };
-  cifras: CifrasDelInforme;
-  secciones: readonly SeccionDelInforme[];
-  n: number;
-}
-
-/** La forma de `ContextoDelInforme` (`datos-del-informe-personal.ts` de entrenos-online). */
-export interface ContextoDeLaFila {
-  fecha: string | null;
-  hoy: string;
-  sinRevisar: boolean;
-  para: string | null;
-  entrenador: string | null;
-  atribucionDelTiempo?: string | null;
-  mapas?: readonly PlanoParaPintar[] | null;
-  informeId?: string | null;
-  esExterno?: boolean;
-  politicaPrivacidadUrl?: string | null;
-}
+import type { InformeDeCarrera } from "./modelo";
 
 /** Lo que la página lee en el servidor y no está en la fila. */
 export interface LoQueLeeLaPagina {
@@ -123,7 +100,7 @@ export function fechaDeLaEntrega(informe: Pick<InformeDeCarrera, "entregado_at" 
 export function entradaDelPintorDeLaFila(
   informe: InformeDeCarrera,
   pagina: LoQueLeeLaPagina,
-): { version: VersionDeLaFila; contexto: ContextoDeLaFila } | null {
+): { version: VersionParaElInforme; contexto: ContextoDelInforme } | null {
   const { carrera, respuestas, entorno, parametros } = informe.entradas ?? {};
   const cifras = informe.cifras;
   if (!carrera || !cifras?.plan) return null;

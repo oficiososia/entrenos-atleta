@@ -1,9 +1,21 @@
-/* La calculadora con su peso (calculadora-de-carga.tsx). Usa los tokens de informe-impreso.module.css. */
+/* La calculadora con su peso (calculadora-de-carga.tsx), dentro del informe: usa sus tokens
+ * (`--tinta`, `--laton`, `--blanco`: `informe-carrera.css`); su tabla, las clases de la carga del pintor. */
 
 .calculadora {
-  margin: 6px 0 4px;
+  margin: 12px 0 8px;
   break-inside: avoid;
   page-break-inside: avoid;
+}
+
+/* El aviso fijo (TEXTOS §4.5), con la raya de latón de los recuadros del informe. */
+.aviso {
+  margin: 0 0 8px;
+  padding: 10px 12px;
+  border-left: 4px solid var(--laton);
+  border-radius: 10px;
+  background: var(--blanco, #fff);
+  font-size: 12.5px;
+  line-height: 1.45;
 }
 
 .fila {

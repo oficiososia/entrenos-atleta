@@ -16,7 +16,7 @@ import { todayIso } from "@/lib/athlete/agenda";
 import { createClient } from "@/lib/supabase/server";
 
 import { leerEntradaPorClave, type ClienteDelCatalogo } from "../catalogo-queries";
-import { fotoDePortada } from "../foto-de-portada";
+import { fotosDeLaCarrera } from "../fotos-de-la-guia";
 import { FORMA_DE_LA_CLAVE, FORMA_DEL_ENTRENADOR, type EntradaDelCatalogo } from "../modelo";
 import { configuracionPublica, formularioEncendido } from "../pagina-publica";
 import type { RpcDelFormulario } from "../solicitud-publica";
@@ -26,7 +26,7 @@ export type { DatosParaCompartir };
 
 /** De la fila del catálogo y el nombre del entrenador, lo que pintan la vista previa y la historia. Puro. */
 export function datosDeLaEntrada(e: EntradaDelCatalogo, entrenador: string): DatosParaCompartir {
-  const foto = fotoDePortada(e.clave);
+  const foto = fotosDeLaCarrera(e.clave).portada;
   return {
     clave: e.clave,
     carrera: e.nombre,

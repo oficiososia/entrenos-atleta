@@ -1,12 +1,47 @@
 /**
- * LA VISTA WEB DEL INFORME (`informe-web.tsx`): solo PANTALLA. En el móvil no
- * cambia nada (la columna solo trae `encima`); desde 1024 px —escritorio y el
- * iPad en las dos posturas— la columna fija con los datos clave y el índice a
- * la izquierda y el papel, más ancho, a la derecha. Al imprimir, la columna
- * desaparece y el papel queda tal cual (todo lo de la rejilla va en
- * `@media screen`). Tinta Noche, latón y la letra de Nexo; radios de 6 px,
- * los del papel.
+ * LA VISTA WEB DEL INFORME (`informe-web.tsx`): solo PANTALLA. En el móvil la
+ * columna solo trae `encima`; desde 1024 px —escritorio y el iPad en las dos
+ * posturas— la columna fija con el índice y los datos clave a la izquierda y el
+ * informe (el pintor único, `informe-carrera.css`) a la derecha. Al imprimir,
+ * todo lo de pantalla desaparece y el informe queda tal cual. Tinta Noche,
+ * latón y la letra de Nexo; radios de 6 px.
  */
+
+/* La letra del informe: su CSS pide la familia «Nexo» (la del PDF, que entrenos-online incrusta en el
+ * documento); aquí es la de la app (`--font-nexo`, next/font local), sin cargar nada más. */
+.papel :global(.informe) {
+  font-family: var(--font-nexo), system-ui, sans-serif;
+}
+
+/* El informe ocupa su columna (el pintor mide su ancho con `@container informe`). */
+.papel {
+  min-width: 0;
+}
+
+/* Lo de Nexo que va en el hueco `acciones` del pintor («Para llevar» con su diálogo, «Guardar en PDF»)
+ * se pinta con utilidades de Tailwind, que viven en capas (`@layer`); el reinicio del pintor
+ * (`* { margin: 0; padding: 0 }`, sin capa) les gana siempre. `revert-layer` devuelve esas
+ * propiedades a lo que digan las capas, solo dentro del hueco. */
+.papel :global(.informe [data-bloque="acciones"] *) {
+  margin: revert-layer;
+  padding: revert-layer;
+  text-decoration: revert-layer;
+}
+
+/* En pantalla, la hoja nunca más ancha que su columna: el pintor pasa a una columna por debajo de
+ * 720 px y entre 721 y 793 (el iPad en vertical, ~776) se saldría con sus 210 mm fijos. Al imprimir, A4. */
+@media screen {
+  .papel :global(.informe.a4) {
+    --W: min(210mm, 100%);
+  }
+}
+
+@media print {
+  .papel :global([data-capa-fila]),
+  .encima {
+    display: none !important;
+  }
+}
 
 .clave,
 .indice {
@@ -35,24 +70,6 @@
 
 @media print {
   .saltar {
-    display: none;
-  }
-}
-
-/* ── Con portada (4-dic) ──────────────────────────────────────────────────
- * La portada (`portada-del-plan.tsx`) sustituye EN PANTALLA a la cabecera del papel; al imprimir,
- * la cabecera de siempre. Debajo, la tira de `encima` y el índice visual. */
-@media screen {
-  .marco[data-con-portada] .papel > article > header {
-    display: none;
-  }
-
-  .marco[data-con-portada] .papel > article {
-    padding-top: 8px;
-  }
-
-  /* Las tres cifras del resumen ya son las de la portada (mejora 8): en el resumen, solo su frase. */
-  .marco[data-con-portada] .papel [data-bloque="resumen"] > dl:first-child {
     display: none;
   }
 }
@@ -95,33 +112,6 @@
   }
 }
 
-/* La cabecera del papel con sus botones: en el papel, los botones van
- * `position: absolute` arriba a la derecha desde 768 px y se montaban encima
- * de un nombre largo («Valencia Trinidad Alfonso Maratón»). Aquí van en la
- * primera fila, junto a la marca, y el nombre debajo a todo el ancho. Solo
- * cuando hay botones (el h1 es entonces el tercer hijo). */
-@media screen and (min-width: 768px) {
-  .papel > article > header:has(> h1:nth-child(3)) {
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    column-gap: 16px;
-  }
-
-  .papel > article > header:has(> h1:nth-child(3)) > :nth-child(2) {
-    position: static;
-    margin: 0;
-    justify-content: flex-end;
-  }
-
-  .papel > article > header:has(> h1:nth-child(3)) > :nth-child(n + 3) {
-    grid-column: 1 / -1;
-  }
-
-  .papel > article > header:has(> h1:nth-child(3)) > h1 {
-    margin-top: 10px;
-  }
-}
-
 @media screen and (min-width: 1024px) {
   /* 1024–1279 (el iPad en vertical): columna estrecha, para que el papel no baje de ~770 px. */
   .marco {
@@ -151,16 +141,11 @@
     scrollbar-width: thin;
   }
 
-  /* `encima` (la tira «¿Vienen a animarte?», el «Listo») ya no va sobre el papel: en la columna. */
+  /* `encima` (la tira del enlace, «¿Vienen a animarte?») ya no va sobre el informe: en la columna. */
   .encima > * {
     max-width: none;
     margin: 0;
     padding: 0;
-  }
-
-  .papel > article {
-    max-width: none;
-    margin: 0;
   }
 
   .papel:focus {
@@ -168,13 +153,13 @@
   }
 
   /* Un salto del índice deja el título a la vista, no pegado al borde. */
-  .papel :global(h2[id^="sec-"]),
+  .papel :global(section[data-seccion]),
   .papel :global([data-indice]) {
     scroll-margin-top: 20px;
   }
 
-  /* Los mapas del recorrido y el perfil de ritmo, a todo el ancho del papel, uno bajo otro. */
-  .papel section[aria-labelledby="sec-recorrido"] > div:has(> figure) {
+  /* Los mapas del recorrido, a todo el ancho del informe, uno bajo otro. */
+  .papel :global([data-bloque="mapas"]) {
     grid-template-columns: minmax(0, 1fr);
     gap: 20px;
   }
@@ -302,6 +287,7 @@
     counter-increment: seccion;
   }
 
+  /* «01» es «Tu plan en cifras», como en el informe. */
   .indice li:has(> a[href^="#sec-"]) > .entrada::before {
     content: counter(seccion, decimal-leading-zero);
     flex: none;

@@ -1,8 +1,9 @@
-// ORIGINAL; entrenos-online/components/preparacion-carrera/idea-de-hidratos.tsx es su ESPEJO idéntico (`COPIAS_EN_EL_ENTRENADOR`, `npm run espejo:check`).
+// ESPEJO de entrenos-online/components/preparacion-carrera/idea-de-hidratos.tsx — idéntico. Nace en entrenos-online (el pintor personal único, 6-dic); un arreglo en un lado se lleva al otro en el mismo paso.
 /**
  * Una idea de la carga (`ejemplosDeHidratos`): «… y un vaso de zumo: ≈ 100 g de hidratos», con
  * «≈ 100 g de hidratos» sin partirse; desde la segunda, con su «o» delante. Una versión de antes
  * («(≈ 100 g)»), tal cual. La pintan la tabla del plan y la calculadora (mejora 5).
+ * NACE AQUÍ (6-dic, pintor único): la pinta `informe-carrera.tsx` y la app del atleta la copia tal cual.
  */
 export function IdeaDeHidratos({ idea, primera }: { idea: string; primera: boolean }) {
   const m = /^([\s\S]*): (≈ \d+ g de hidratos)$/u.exec(idea);

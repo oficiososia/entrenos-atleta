@@ -1,7 +1,7 @@
 /**
  * LA MUESTRA CON PLAN DE RITMO (`/enlace-de-muestra/listo-con-ritmo`, solo con
  * `PREPARAR_DE_MUESTRA=1`): la fila de las pruebas del informe
- * (`informe-impreso.fila-con-ocultas.json`, una versión de antes de pc-reglas-1.3, sin
+ * (`fila-de-muestra.json`, una versión de antes de pc-reglas-1.3, sin
  * gráfica ni tomas) con lo que trae una versión de hoy: el plan de ritmo por tramos
  * (desnivel y viento), sus pasos, sus tomas y la carga de hidratos comida a comida. Para mirar en local la vista web entera
  * (las capas y la gráfica que se dibuja, 3-dic) sin la base. Las tomas las reparte el

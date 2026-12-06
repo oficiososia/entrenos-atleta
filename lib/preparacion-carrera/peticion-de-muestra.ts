@@ -4,7 +4,7 @@
  * pruebas del informe. Sacada de la página (4-dic) para que la ruta de las imágenes pinte LA
  * MISMA. Nada de esto es de una persona.
  */
-import FILA from "@/components/preparacion-carrera/informe-impreso.fila-con-ocultas.json";
+import FILA from "@/lib/preparacion-carrera/fila-de-muestra.json";
 
 import type { InformeDeCarrera, SeccionDelInforme } from "./modelo";
 import { conHotelDeMuestra, conPlanDeRitmo } from "./muestra-con-ritmo";

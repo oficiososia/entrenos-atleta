@@ -3,7 +3,7 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { fotoDePortada } from "@/lib/preparacion-carrera/foto-de-portada";
+import { fotosDeLaCarrera } from "@/lib/preparacion-carrera/fotos-de-la-guia";
 import { creditoDeLaFoto, type DatosParaCompartir } from "@/lib/preparacion-carrera/compartir/textos";
 
 import { respuestaDeLaHistoria, respuestaDelEnlace, ZONA_DEL_STICKER } from "./imagenes-para-compartir";
@@ -63,7 +63,7 @@ describe("las imágenes para compartir", () => {
     const dir = join(process.cwd(), ".qa-shots", "compartir");
     await mkdir(dir, { recursive: true });
     const conFoto = (d: DatosParaCompartir): DatosParaCompartir => {
-      const f = fotoDePortada(d.clave);
+      const f = fotosDeLaCarrera(d.clave).portada;
       return { ...d, foto: f ? { src: f.src, credito: creditoDeLaFoto(f) } : null };
     };
     const casos: Array<[string, DatosParaCompartir]> = [

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import FILA from "@/components/preparacion-carrera/informe-impreso.fila-con-ocultas.json";
+import FILA from "@/lib/preparacion-carrera/fila-de-muestra.json";
 
 import { CAPA_DE_LA_COMPRA, CAPA_DE_LAS_FUENTES, CAPAS, cssDeLasCapas, enumerar, fechaCorta, resumenesDeLasCapas, sitioCorto } from "./capas-del-informe";
 import type { InformeDeCarrera } from "./modelo";
@@ -12,9 +12,9 @@ describe("las capas del informe en pantalla", () => {
   it("arriba se queda lo del día D: ni el resumen, ni la nota, ni «Tu día D» se pliegan", () => {
     const secciones = CAPAS.map((c) => c.seccion);
     for (const k of ["resumen", "nota", "dia_d"]) expect(secciones).not.toContain(k);
-    // Del ritmo se queda la gráfica; de los hidratos, las tomas.
+    // Del ritmo se queda la gráfica; de los hidratos, todo menos la carga (comida a comida).
     expect(CAPAS.find((c) => c.seccion === "gestion")?.desde).toBe('[data-bloque="plan-de-ritmo"]');
-    expect(CAPAS.find((c) => c.seccion === "nutricion")?.desde).toBe('[data-regla="TM"]');
+    expect(CAPAS.find((c) => c.seccion === "nutricion")?.solo).toBe('[data-bloque="carga"]');
   });
 
   it("cada línea sale de los datos de la fila", () => {
@@ -46,8 +46,9 @@ describe("las capas del informe en pantalla", () => {
   it("la hoja pliega solo en pantalla, lo de la lista y nada más", () => {
     const css = cssDeLasCapas(".x[data-capas]");
     expect(css.startsWith("@media screen{")).toBe(true);
-    for (const { seccion } of CAPAS) expect(css).toContain(`section[aria-labelledby="sec-${seccion}"]:not([data-capa-abierta])`);
-    expect(css).not.toContain("sec-dia_d");
+    for (const { seccion } of CAPAS) expect(css).toContain(`section[data-seccion="${seccion}"]:not([data-capa-abierta]) > .cuerpo`);
+    expect(css).not.toContain('"dia_d"');
+    expect(css).toContain('section[data-seccion="nutricion"]:not([data-capa-abierta]) > .cuerpo > [data-bloque="carga"],');
     expect(css).toContain('[data-bloque="plan-de-ritmo"] ~ :not([data-capa-fila])');
   });
 

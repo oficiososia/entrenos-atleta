@@ -1,4 +1,4 @@
-// ESPEJO de entrenos-online/lib/preparacion-carrera/pintar-tomas.ts — idéntico. Nace en entrenos-online (trabajo C); Nexo lo usa en su pintor (informe-impreso-bloques.tsx). Un arreglo en un lado se lleva al otro en el mismo paso.
+// ESPEJO de entrenos-online/lib/preparacion-carrera/pintar-tomas.ts — idéntico. Nace en entrenos-online (trabajo C); Nexo lo usa en su pintor (informe-carrera.tsx, el pintor único).
 /**
  * LAS TOMAS COMO SE LEEN (NUTRICION-TOMAS.md §6 y §9): de `cifras.plan.tomas`
  * (`TomasDelPlan`, regla TM, `tomas.ts`) a las filas, los rótulos y las frases
@@ -13,7 +13,7 @@
  * (`VALIDACION-*.md`) y, si cambian, se cambian aquí y en ningún otro sitio.
  * Nada de esto va al correo ni al push (H-05, C-08).
  *
- * NACE AQUÍ. Nexo (`informe-impreso-bloques.tsx`, trabajo D) pinta lo mismo:
+ * NACE AQUÍ. Nexo (su informe web, que usa el mismo pintor `informe-carrera.tsx`) pinta lo mismo:
  * si lo necesita, se copia como ESPEJO idéntico y entra en `espejo:check`.
  * Puro: sin red, sin base, sin reloj, sin React.
  */
@@ -346,6 +346,9 @@ function apertura(horario: string | undefined, fecha: string): { estado: "abiert
   const texto = a.estado === "cerrado" ? "cerrado" : a.franjas.join(", ") || "abierto";
   return { estado: a.estado, texto: a.salvoFestivo ? `${texto} (salvo festivo)` : texto };
 }
+
+/** Lo que dice el horario de OSM ese día, sin suponer nada: las tablas de «Alrededores» del informe personal (`piezas-del-informe.tsx`). */
+export const textoDeApertura = (horario: string | undefined, fecha: string): string => apertura(horario, fecha).texto;
 
 /**
  * Hasta `max` supermercados del entorno de la versión (`entradas.entorno`,

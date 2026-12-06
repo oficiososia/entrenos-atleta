@@ -6,18 +6,23 @@ import { AccesoParaAnimar } from "@/components/preparacion-carrera/acceso-para-a
 import { BotonImprimir } from "@/components/preparacion-carrera/boton-imprimir";
 import { CalculadoraDeCarga } from "@/components/preparacion-carrera/calculadora-de-carga";
 import { ChatDeLaCarrera } from "@/components/preparacion-carrera/chat-de-la-carrera";
-import { InformeImpreso } from "@/components/preparacion-carrera/informe-impreso";
+import { InformeCarrera } from "@/components/preparacion-carrera/informe-carrera";
 import { InformeWeb } from "@/components/preparacion-carrera/informe-web";
 import { ParaLlevar } from "@/components/preparacion-carrera/para-llevar";
 import s from "@/components/preparacion-carrera/preparar-carrera.module.css";
 import { buttonClassName } from "@/components/ui/button-clases";
 import { leerNombreDelEntrenador } from "@/lib/athlete/nota-del-entrenador-queries";
 import { requireAthlete } from "@/lib/auth";
+import { direccionPublica } from "@/lib/direccion-publica";
+import { hoyEnMadrid } from "@/lib/grupo-social/semana";
+import { ATRIBUCION_OPEN_METEO } from "@/lib/meteo/open-meteo";
 import { preguntasSugeridas } from "@/lib/preparacion-carrera/chat-contexto";
 import { clienteDelChat } from "@/lib/preparacion-carrera/chat-ia";
 import { cargarDatosDelChat, leerConversacion } from "@/lib/preparacion-carrera/chat-queries";
 import { resumenesDeLasCapas } from "@/lib/preparacion-carrera/capas-del-informe";
 import { datosClaveDelInforme } from "@/lib/preparacion-carrera/datos-clave-del-informe";
+import { datosDelInformePersonal } from "@/lib/preparacion-carrera/datos-del-informe-personal";
+import { entradaDelPintorDeLaFila } from "@/lib/preparacion-carrera/informe-personal-de-la-fila";
 import { chatConIa } from "@/lib/preparacion-carrera/chat-turno";
 import { leerEntradaDelCatalogo } from "@/lib/preparacion-carrera/catalogo-queries";
 import { planParaLlevar } from "@/lib/preparacion-carrera/exportar/plan-para-llevar";
@@ -41,6 +46,11 @@ import { createClient } from "@/lib/supabase/server";
  * La calculadora con SU peso (VALIDACION-PESO) solo si la versión aprobada trae
  * las bandas y consta que es mayor de edad (en el plan y, si se puede leer, por su
  * fecha de nacimiento: `chat.adulto`). Recibe SOLO las bandas: nunca `body_weight_kg`.
+ *
+ * El informe lo pinta EL MISMO pintor que el PDF del entrenador (`InformeCarrera`, espejo de
+ * entrenos-online), con los datos de la fila leídos de la base en CADA petición (RLS, sin caché:
+ * `requireAthlete` lee la sesión) por `entradaDelPintorDeLaFila` + `datosDelInformePersonal`.
+ * Lo de la pantalla entra por sus huecos: `acciones`, `calculadora` y `dondeEntrenar`.
  */
 
 export const metadata: Metadata = { title: "Informe de carrera", robots: { index: false, follow: false } };
@@ -97,12 +107,21 @@ export default async function InformeDeCarreraPage({ params }: { params: Promise
 
   // Los mapas del recorrido (la línea y la base del catálogo de su carrera: entrenos-online, MAPA-RECORRIDO.md).
   // Y el nombre de su entrenador, que firma el informe (de los datos, nunca una constante).
-  const [chat, conversacion, mapas, entrenador] = await Promise.all([
+  const [chat, conversacion, mapas, entrenador, direccion] = await Promise.all([
     cargarDatosDelChat(cliente, id),
     leerConversacion(cliente, id),
     leerMapasDeLaFila(cliente, r.datos),
     leerNombreDelEntrenador(atleta.coach_id),
+    direccionPublica(),
   ]);
+  const entrada = entradaDelPintorDeLaFila(r.datos, {
+    hoy: hoyEnMadrid(),
+    entrenador,
+    mapas,
+    atribucionDelTiempo: ATRIBUCION_OPEN_METEO,
+    politicaPrivacidadUrl: `${direccion}/privacidad`,
+  });
+  if (!entrada) notFound();
   // El aviso de arriba de la hoja dice quién contesta ANTES de la primera pregunta: la IA (adulto, con clave y secreto) o las reglas.
   const conIa = chat.ok && chatConIa({ adulto: chat.adulto, claude: clienteDelChat(), secreto: secretoDePrepararCarrera() });
   const preguntar =
@@ -115,13 +134,25 @@ export default async function InformeDeCarreraPage({ params }: { params: Promise
   return (
     <main className={s.fondoDelInforme}>
       {/* F6: la página para quien le anima (la crea y la quita él; no sale al imprimir). En escritorio va en la columna de la vista web. */}
-      <InformeWeb datos={datosClaveDelInforme(r.datos)} capas={resumenesDeLasCapas(r.datos, mapas?.length ?? 0)} encima={<AccesoParaAnimar informeId={id} />}>
-        <InformeImpreso
-          informe={r.datos}
-          entrenador={entrenador}
-          conDondeEntrenar
-          mapas={mapas}
+      <InformeWeb
+        datos={datosClaveDelInforme(r.datos)}
+        nombre={entrada.version.entradas.carrera.nombre}
+        capas={resumenesDeLasCapas(r.datos, mapas?.length ?? 0)}
+        encima={<AccesoParaAnimar informeId={id} />}
+      >
+        <InformeCarrera
+          datos={datosDelInformePersonal(entrada.version, entrada.contexto)}
+          marcaDePrueba={null}
+          privacidadHref={`${direccion}/privacidad#preparar-carrera`}
           calculadora={calculadora}
+          dondeEntrenar={
+            <p className="nota">
+              {/* La pestaña de «Dónde entrenar» viaja en `?en=` (y la instalación en `?tipo=`): app/(app)/donde-entrenar. */}
+              <a href={plan.triatlon ? "/donde-entrenar?en=interior&tipo=piscina" : "/donde-entrenar?en=aire-libre"}>
+                {plan.triatlon ? "Piscinas cerca: Dónde entrenar" : "Rutas para soltar piernas: Dónde entrenar"}
+              </a>
+            </p>
+          }
           acciones={
             <>
               {volver}

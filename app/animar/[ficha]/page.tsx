@@ -7,7 +7,7 @@ import { PaginaDelAnimador } from "@/components/preparacion-carrera/pagina-del-a
 import { paginaDelAnimador } from "@/lib/preparacion-carrera/animadores";
 import { animadorDeMuestra } from "@/lib/preparacion-carrera/animadores-de-muestra";
 import { verPaginaDelAnimador } from "@/lib/preparacion-carrera/animadores-queries";
-import { fotoDePortada } from "@/lib/preparacion-carrera/foto-de-portada";
+import { fotosDeLaCarrera } from "@/lib/preparacion-carrera/fotos-de-la-guia";
 import { leerMapasDelInforme } from "@/lib/preparacion-carrera/mapa/mapa-base-queries";
 import { secretoDePrepararCarrera } from "@/lib/preparacion-carrera/solicitud-publica";
 import { createClient } from "@/lib/supabase/server";
@@ -51,7 +51,7 @@ export default async function AnimarPage({ params }: { params: Promise<{ ficha: 
 
   return (
     <MarcoDeEntrada ancho="ancho">
-      <PaginaDelAnimador p={p} mapas={mapas} foto={fotoDePortada(p.carrera.clave)} />
+      <PaginaDelAnimador p={p} mapas={mapas} foto={fotosDeLaCarrera(p.carrera.clave).portada} />
     </MarcoDeEntrada>
   );
 }

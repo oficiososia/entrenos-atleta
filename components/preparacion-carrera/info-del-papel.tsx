@@ -2,23 +2,22 @@
 
 /**
  * LA INFORMACIÓN EXTRA DEL PAPEL, DETRÁS DE UNA «i» EN EL MÓVIL (encargo del dueño, 4-dic). Lo monta
- * `informe-web.tsx` junto al papel (`informe-impreso.tsx`, espejo del entrenador: no cambia) y
- * trabaja sobre lo ya pintado, como `TablasApiladas` y `CapasDelInforme`:
+ * `informe-web.tsx` junto al informe (`informe-carrera.tsx`, el pintor único, espejo del
+ * entrenador: no cambia) y trabaja sobre lo ya pintado, como `CapasDelInforme`:
  *
- *  · Por debajo de 768 px, las fuentes y derivaciones (`.fuente`), el pie de la gráfica del ritmo
+ *  · Por debajo de 768 px, de dónde salen las cifras (`p.tomas-cifras` de «Tus tomas» y la regla
+ *    por kilo de la carga, `[data-bloque="carga"] > p.tomas-cifras` tras la tabla), el pie de la gráfica del ritmo
  *    (cómo se calcula) y su leyenda se esconden (`data-info-oculta`) y en su sitio queda una «i»
  *    (`InfoExtra`, la de toda la app) que los abre en la hoja inferior.
  *  · Desde 768 px (el iPad y el escritorio), todo a la vista: cabe con elegancia.
  *  · Al imprimir no hay nada de esto: el papel sale con su información impresa (las marcas solo
  *    esconden en pantalla, `informe-web.module.css`).
- * Lo que ya pliega una capa (las referencias del pie) no se toca.
+ * Lo que ya pliega una capa (las fuentes del cierre) no se toca.
  */
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { InfoExtra } from "@/components/ui/info-extra";
-
-import papel from "./informe-impreso.module.css";
 
 const MOVIL = "(max-width: 767px)";
 
@@ -31,7 +30,7 @@ interface Pieza {
 
 /** El título de la sección en la que está (para el nombre del botón). */
 function seccionDe(el: Element): string {
-  return el.closest("section")?.querySelector(":scope > h2")?.textContent?.trim() ?? "el plan";
+  return el.closest("section[data-seccion]")?.querySelector(":scope > header h2")?.textContent?.trim() ?? "el plan";
 }
 
 export function InfoDelPapel({ papel: idDelPapel }: { papel: string }) {
@@ -58,7 +57,8 @@ export function InfoDelPapel({ papel: idDelPapel }: { papel: string }) {
       contenido.dataset.infoOculta = "";
       nuevas.push({ sitio, contenido, titulo, etiqueta });
     };
-    for (const p of raiz.querySelectorAll<HTMLElement>(`.${papel.fuente}`)) poner(p, "De dónde sale", `De dónde sale: ${seccionDe(p)}`);
+    for (const p of raiz.querySelectorAll<HTMLElement>('[data-bloque="tomas"] > p.tomas-cifras, [data-bloque="carga"] > [data-bloque="por-kilos"] ~ p.tomas-cifras'))
+      poner(p, "De dónde sale", `De dónde sale: ${seccionDe(p)}`);
     for (const f of raiz.querySelectorAll<HTMLElement>('figure[data-grafica="ritmo"]')) {
       const leyenda = f.querySelector<HTMLElement>('[data-parte="leyenda"]');
       const pie = f.querySelector<HTMLElement>("figcaption");

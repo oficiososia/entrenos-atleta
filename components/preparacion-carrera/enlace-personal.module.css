@@ -167,9 +167,9 @@
   color: var(--color-fg-muted);
 }
 
-/* ── Listo: la tira bajo la portada y «Tus datos» después del plan ─────── */
+/* ── Listo: la tira sobre el informe y «Tus datos» después del plan ─────── */
 
-/* Bajo la portada (`portada-del-plan.tsx`): «Guarda esta página · Copiar» y, dentro de Instagram & cía.,
+/* Sobre el informe: «Listo», «Guarda esta página · Copiar» y, dentro de Instagram & cía.,
  * «Ábrelo en Safari». Una tira fina sobre el papel crema, sin tarjeta. */
 .tira {
   display: grid;
@@ -218,7 +218,7 @@
 /* ── Escritorio y el iPad (desde 1024 px) ─────────────────────────────────
  * Pendiente: el título a todo el ancho; debajo, cómo va (con «Guarda esta
  * página») a la izquierda y «Tus datos» a la derecha, alineadas arriba. Listo: la tira va
- * bajo la portada (`informe-web.tsx`) y «Tus datos», bajo el papel, a su ancho. */
+ * sobre el informe (`informe-web.tsx`) y «Tus datos», bajo el informe, a su ancho. */
 .rejilla {
   display: grid;
   gap: 20px;
@@ -250,4 +250,15 @@
   .datosSobrePapel {
     display: none;
   }
+}
+
+/* «Listo · Entregado el …», la primera línea de la tira. */
+.estado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: var(--fs-3);
+  font-weight: 700;
 }

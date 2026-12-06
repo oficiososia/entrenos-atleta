@@ -24,7 +24,7 @@ export const instant = false;
  *     Listo, o el motivo corto del entrenador) y, debajo y en pequeño,
  *     «Guarda esta página» (copiar o compartir el enlace).
  *   · Lista (el entrenador la entregó «en su enlace»): EL PLAN con el mismo
- *     pintor que Nexo (`informe-impreso`), la calculadora con su peso si es
+ *     pintor que el PDF del entrenador (`InformeCarrera`), la calculadora con su peso si es
  *     adulto (el peso no sale del navegador, VALIDACION-PESO) y «Guardar en PDF».
  *   · Siempre, «Tus datos»: lo que tenemos, descargarlo (JSON), quitar la D-7,
  *     darse de baja de «Avisos de Nexo» y borrarlo todo (con confirmación).

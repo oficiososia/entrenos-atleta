@@ -75,7 +75,7 @@ describe("el enlace personal tras pedir (3-dic): el estado primero, el enlace en
 
 describe("con el plan listo: el plan primero", () => {
   it("encima solo la tira de una línea; el bloque entero (pista y aviso) después del plan, antes de «Tus datos»", async () => {
-    const FILA = (await import("./informe-impreso.fila-con-ocultas.json")).default as unknown as NonNullable<LoQueTenemos["informe"]>;
+    const FILA = (await import("@/lib/preparacion-carrera/fila-de-muestra.json")).default as unknown as NonNullable<LoQueTenemos["informe"]>;
     const informe = { ...FILA, secciones: (FILA.secciones as Array<{ visible: boolean }>).map((x) => ({ ...x, visible: true })) } as unknown as NonNullable<LoQueTenemos["informe"]>;
     const html = renderToStaticMarkup(
       <PaginaDelEnlacePersonal

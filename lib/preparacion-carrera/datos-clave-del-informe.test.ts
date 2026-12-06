@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import FILA from "@/components/preparacion-carrera/informe-impreso.fila-con-ocultas.json";
+import FILA from "@/lib/preparacion-carrera/fila-de-muestra.json";
 
 import { bebidaYSodio, cifrasDelResumen, datosClaveDelInforme } from "./datos-clave-del-informe";
 import type { InformeDeCarrera, SeccionDelInforme } from "./modelo";

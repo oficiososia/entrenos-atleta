@@ -1,5 +1,5 @@
 import { PROMESA_DEL_PLAN } from "@/lib/preparacion-carrera/compartir/textos";
-import type { FotoDePortada } from "@/lib/preparacion-carrera/foto-de-portada";
+import type { FotoDeLaGuia } from "@/lib/preparacion-carrera/fotos-de-la-guia";
 import { cn } from "@/lib/utils";
 
 import s from "./portada-publica.module.css";
@@ -10,7 +10,7 @@ const nombreDePila = (nombre: string) => nombre.trim().split(/\s+/)[0] || nombre
 /**
  * LA PORTADA de la página pública de «Preparar carrera» (`app/preparar/[entrenador]/[carrera]`):
  * la foto del SITIO de la carrera —la misma de la portada de su guía
- * (`foto-de-portada.ts`)— con su crédito (lo pide la licencia), la carrera, su
+ * (`fotos-de-la-guia.ts`, `fotosDeLaCarrera(clave).portada`)— con su crédito (lo pide la licencia), la carrera, su
  * fecha y su ciudad, y lo que trae el plan. Sin foto, el cielo de Amanecer.
  * La foto es decorativa: el texto de la portada ya lo dice todo.
  */
@@ -29,7 +29,7 @@ export function PortadaPublica({
   meta: string;
   /** El nombre del entrenador de la dirección, de los datos (habla él, en primera persona). */
   entrenador: string;
-  foto: FotoDePortada | null;
+  foto: FotoDeLaGuia | null;
   /** La página la coloca (en escritorio, fija a la izquierda del formulario). */
   className?: string;
 }) {

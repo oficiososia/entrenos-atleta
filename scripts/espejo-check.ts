@@ -63,9 +63,10 @@ const CABECERA = /^\/\/ ESPEJO de entrenos-online\/(\S+) — (idéntico|adaptado
  * Lo que nace aquí y el entrenador copia (la misma ruta en los dos repos). Hoy
  * vacía: el pintor del informe personal pasó a nacer en entrenos-online (el
  * pintor único, 6-dic) y Nexo lo copia en sentido normal (cabecera ESPEJO de
- * entrenos-online). Salieron de aquí `informe-impreso*` (se retira de los dos
- * repos) y las piezas que ahora nacen allí: `antes-de-usar.tsx`,
- * `manana-del-dia-d.*`, `material-para-tachar.*`, `idea-de-hidratos.tsx`,
+ * entrenos-online). Salieron de aquí el pintor viejo de Nexo (retirado de los dos
+ * repos), `antes-de-usar.tsx` (se retira: el pintor trae su recuadro) y las piezas
+ * que ahora nacen allí: `manana-del-dia-d.tsx` y `material-para-tachar.tsx` (sin
+ * `.module.css`: sus clases están en `informe-carrera.css`), `idea-de-hidratos.tsx`,
  * `lib/legal/titular.ts` y `lib/preparacion-carrera/datos-clave-del-informe.ts`.
  * Se queda la comprobación por si vuelve a nacer algo aquí.
  */
@@ -75,7 +76,7 @@ const COPIAS_EN_EL_ENTRENADOR: string[] = [];
  * DATOS copiados de entrenos-online (la misma ruta en los dos repos). Un JSON
  * no lleva cabecera: se compara entero, ya leído (el orden de las claves y el
  * formato no cuentan). Las fotos de la portada de la carrera: la página pública
- * pinta la misma que la guía (`foto-de-portada.ts`).
+ * pinta la misma que la guía (`fotos-de-la-guia.ts`, `fotosDeLaCarrera(clave).portada`).
  */
 const DATOS_COPIADOS = [
   "lib/preparacion-carrera/fotos-de-la-guia.json",
