@@ -5,7 +5,7 @@
  * wordmark). Lo sirve `app/preparar/[entrenador]/[carrera]/carrusel/[n]/route.tsx`.
  * (6-dic, el dueño: sin ManyChat no hay «Comenta SEVILLA»; abre con el gancho y lo que estresa
  * prepararlo todo, con fuente, y cierra con «el enlace, en mi bio».)
- *   1. La apertura: el gancho de la campaña y tres cifras con fuente, sobre la foto del sitio.
+ *   1. La apertura: el gancho de la campaña y tres cifras del estrés del día a día, con fuente, sobre la foto.
  *   2. El tiempo del día, el mapa del recorrido con la línea
  *      coloreada por el viento de cada tramo (el de la guía publicada,
  *      `guia-para-el-carrusel.ts`) y la franja con las cifras de la previsión.
@@ -304,7 +304,7 @@ export function DiapositivaDeApertura({ datos, foto }: { datos: DatosDelCarrusel
       <div style={{ display: "flex", flexDirection: "column", marginTop: 26 }}>
         {t.datos.map((x, i) => (
           <div key={i} style={{ display: "flex", alignItems: "center", paddingTop: 20, paddingBottom: 20, ...(i === 0 ? {} : { borderTop: "2px solid rgba(217, 173, 102, 0.3)" }) }}>
-            <div style={{ display: "flex", width: 250, flexShrink: 0, fontSize: x.cifra.length > 4 ? 70 : 84, fontWeight: 900, letterSpacing: -2, color: LATON_CLARO, lineHeight: 1 }}>{x.cifra}</div>
+            <div style={{ display: "flex", width: 250, flexShrink: 0, fontSize: x.cifra.length > 5 ? 66 : x.cifra.length > 4 ? 70 : 84, fontWeight: 900, letterSpacing: -2, color: LATON_CLARO, lineHeight: 1 }}>{x.cifra}</div>
             <div style={{ display: "flex", flexDirection: "column", flex: 1 }}>
               <div style={{ display: "flex", fontSize: 36, fontWeight: 600, lineHeight: 1.2, color: PAPEL }}>{x.texto}</div>
               <div style={{ display: "flex", marginTop: 8, fontSize: 22, fontWeight: 600, color: PAPEL_60, lineHeight: 1 }}>{x.fuente}</div>

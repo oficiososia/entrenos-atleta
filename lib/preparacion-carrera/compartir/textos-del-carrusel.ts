@@ -45,19 +45,18 @@ export interface DatoDelEstres {
 }
 
 /**
- * Las cifras de la apertura (el dueño, 6-dic: «datos clave del estrés que supone prepararlo todo»,
- * con fuente). Solo estudios revisados por pares, la frase sin estirar lo que dice cada uno.
+ * Las cifras de la apertura (el dueño, 6-dic: el ESTRÉS DEL DÍA A DÍA, con fuente; las de maratón,
+ * fuera). Solo estudios revisados por pares (comprobados en PubMed), sin estirar lo que dice cada uno.
  */
 export const DATOS_DEL_ESTRES: readonly DatoDelEstres[] = [
-  // Nikolaidis, Ćuk, Knechtle (2019) Medicina 55(1):14, doi:10.3390/medicina55010014: 7.258 que acabaron la
-  // media de Liubliana 2017; frenada progresiva, cada tramo más lento que el anterior y sin acelerón final.
-  { cifra: "7.258", texto: "corredores de media maratón: de media, cada tramo más lento que el anterior", fuente: "Nikolaidis y cols., 2019" },
-  // Pugh y cols. (2018) Nutrients 10(7):811, doi:10.3390/nu10070811: 96 populares de Liverpool y Dublín 2017,
-  // el 27 % con síntomas digestivos moderados en carrera. MARATÓN: se dice.
-  { cifra: "27 %", texto: "de maratonianos populares, con molestias de estómago en carrera", fuente: "Pugh y cols., 2018" },
-  // Smyth (2021) PLoS One 16(5):e0251513, doi:10.1371/journal.pone.0251513: >4 millones de registros; «muro»
-  // definido por el ritmo (hundimiento al final), 28 % de hombres y 17 % de mujeres. MARATÓN: se dice.
-  { cifra: "28 %", texto: "de los hombres se hunden al final del maratón (el 17 % de ellas)", fuente: "Smyth, 2021" },
+  // Scheer, Valero, Valero, Weiss, Rosemann, Knechtle (2025) Front Psychol 16:1619220, doi:10.3389/fpsyg.2025.1619220:
+  // 601 corredores de fondo; en los de MEDIA, el 25,2 % da positivo en el cribado de ansiedad (cuestionario, no diagnóstico).
+  { cifra: "1 de 4", texto: "corredores de media maratón da positivo en ansiedad", fuente: "Scheer y cols., 2025" },
+  // El mismo estudio: el 38,3 % de los de media da positivo en problemas de sueño (en general, no la víspera).
+  { cifra: "38 %", texto: "de corredores de media maratón duerme mal", fuente: "Scheer y cols., 2025" },
+  // Juliff, Halson, Peiffer (2015) J Sci Med Sport 18(1):13-8, doi:10.1016/j.jsams.2014.02.007: 283 deportistas de élite
+  // de varios deportes (NO corredores: se dice «deportistas»); el 64 % durmió peor la víspera de una competición importante.
+  { cifra: "2 de 3", texto: "deportistas duermen peor la noche antes de competir", fuente: "Juliff y cols., 2015" },
 ];
 
 /** «Borja Langarica Gines» → «Borja». */
@@ -122,7 +121,7 @@ export function textosDelCarrusel(d: { clave: string; carrera: string; ciudad: s
     creditoDelTiempo: cifras.length > 0 && t?.openMeteo ? "Tiempo: Open-Meteo.com (CC BY 4.0)." : null,
     apertura: {
       gancho: GANCHO_DE_CAMPANA[d.clave] ?? `${lugar}: que no se te escape nada`,
-      entradilla: "Prepararlo todo estresa. Y es fácil fallar en algo:",
+      entradilla: "Ya vas con el estrés del día a día. Prepararlo todo no debería sumar más:",
       datos: DATOS_DEL_ESTRES,
       remate: "Mi guía te lo deja hecho",
     },

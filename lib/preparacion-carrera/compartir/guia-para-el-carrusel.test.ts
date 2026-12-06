@@ -167,8 +167,8 @@ describe("los textos del carrusel", () => {
     expect(t.gancho).toBe("Después de Valencia, toca Sevilla");
     expect(t.datos).toHaveLength(3);
     for (const x of t.datos) expect(x.fuente).toMatch(/\d{4}$/);
-    // Las de maratón lo dicen: no se venden como de media.
-    expect(t.datos.filter((x) => !/media maratón/.test(x.texto)).every((x) => /maraton|maratón/i.test(x.texto))).toBe(true);
+// Del día a día y sin maratón (el dueño, 6-dic): de media maratón, o «deportistas» si el estudio no es de corredores.
+    expect(t.datos.every((x) => /media maratón|deportistas/.test(x.texto) && !/maratón/.test(x.texto.replace("media maratón", "")))).toBe(true);
     expect(textosDelCarrusel({ ...d, clave: "otra" }, null).apertura.gancho).toBe("Sevilla: que no se te escape nada");
   });
 
