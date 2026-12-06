@@ -23,19 +23,19 @@ import { cuerpoDelNombre, fechaParaCompartir, type DatosParaCompartir } from "@/
 export const TAMANO_DEL_ENLACE = { width: 1200, height: 630 } as const;
 export const TAMANO_DE_LA_HISTORIA = { width: 1080, height: 1920 } as const;
 
-const NOCHE = "#121a26";
-const PAPEL = "#f7f5f0";
-const LATON_CLARO = "#d9ad66";
-const ORO = "linear-gradient(100deg, #b08a4a, #d9ad66)";
-const PAPEL_92 = "rgba(247, 245, 240, 0.92)";
+export const NOCHE = "#121a26";
+export const PAPEL = "#f7f5f0";
+export const LATON_CLARO = "#d9ad66";
+export const ORO = "linear-gradient(100deg, #b08a4a, #d9ad66)";
+export const PAPEL_92 = "rgba(247, 245, 240, 0.92)";
 /** Sobre la foto, no sobre un bloque oscuro: una sombra corta lo lee en cualquier cielo (la de la portada). */
-const SOMBRA = "0 1px 14px rgba(18, 26, 38, 0.55)";
+export const SOMBRA = "0 1px 14px rgba(18, 26, 38, 0.55)";
 
 /** El velo de la portada de la guía (`guia-carrera.css`, `.portada-velo`). */
-const VELO =
+export const VELO =
   "linear-gradient(180deg, rgba(18, 26, 38, 0.55) 0%, rgba(18, 26, 38, 0.08) 28%, rgba(18, 26, 38, 0.4) 55%, rgba(18, 26, 38, 0.95) 82%), linear-gradient(115deg, rgba(201, 154, 85, 0.35), rgba(201, 154, 85, 0) 45%)";
 /** Sin foto, el cielo de la portada pública (`portada-publica.module.css`, `.sinFoto`). */
-const CIELO = "radial-gradient(circle at 85% 0%, rgba(217, 173, 102, 0.55), rgba(217, 173, 102, 0) 60%), linear-gradient(160deg, #1c2a3f 0%, #121a26 70%)";
+export const CIELO = "radial-gradient(circle at 85% 0%, rgba(217, 173, 102, 0.55), rgba(217, 173, 102, 0) 60%), linear-gradient(160deg, #1c2a3f 0%, #121a26 70%)";
 
 /** El símbolo de Nexo, tono light (sobre Noche): el mismo SVG que `public/icon.svg`, con trazo 9 y corte 15. */
 const SIMBOLO =
@@ -45,7 +45,7 @@ const SIMBOLO =
   ).toString("base64");
 
 /** El wordmark: símbolo + «exo», 700, -0.04em (HANDOFF.md). `cuerpo` = font-size en px. */
-function Wordmark({ cuerpo }: { cuerpo: number }) {
+export function Wordmark({ cuerpo }: { cuerpo: number }) {
   return (
     <div style={{ display: "flex", alignItems: "flex-end", color: PAPEL, fontSize: cuerpo, fontWeight: 700, letterSpacing: -0.04 * cuerpo, lineHeight: 1 }}>
       {/* eslint-disable-next-line @next/next/no-img-element -- Satori, no el navegador */}
@@ -76,7 +76,7 @@ function Chincheta({ lado, color }: { lado: number; color: string }) {
 }
 
 /** La píldora de la fecha y la ciudad, como en la portada de la guía (`.portada-fecha`). */
-function Fecha({ d, cuerpo }: { d: DatosParaCompartir; cuerpo: number }) {
+export function Fecha({ d, cuerpo }: { d: DatosParaCompartir; cuerpo: number }) {
   const icono = Math.round(cuerpo * 0.95);
   return (
     <div
@@ -135,7 +135,7 @@ function Distancia({ d, cuerpo }: { d: DatosParaCompartir; cuerpo: number }) {
 }
 
 /** El fondo: la foto (ya como `data:`) con su velo, o el cielo. */
-function Fondo({ foto, alto, ancho, velo }: { foto: string | null; alto: number; ancho: number; velo: string }) {
+export function Fondo({ foto, alto, ancho, velo }: { foto: string | null; alto: number; ancho: number; velo: string }) {
   const lleno: CSSProperties = { position: "absolute", top: 0, left: 0, width: ancho, height: alto };
   return foto ? (
     <div style={{ ...lleno, display: "flex" }}>
@@ -241,13 +241,13 @@ export function imagenNoEncontrada(): Response {
  * se rehace: la carrera cambia poco. El proxy va antes que la caché: apagar el
  * formulario sigue dando 404 al momento.
  */
-const CACHE = "public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400";
+export const CACHE_DE_LAS_IMAGENES = "public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400";
 
 /** La vista previa del enlace (1200 × 630), o el 404. */
 export async function respuestaDelEnlace(d: DatosParaCompartir | null): Promise<Response> {
   if (!d) return imagenNoEncontrada();
   const [fonts, foto] = await Promise.all([fuentesDeLaImagen(), d.foto ? fotoComoDato(d.foto.src) : null]);
-  return new ImageResponse(<TarjetaDelEnlace d={d} foto={foto} />, { ...TAMANO_DEL_ENLACE, fonts, headers: { "Cache-Control": CACHE } });
+  return new ImageResponse(<TarjetaDelEnlace d={d} foto={foto} />, { ...TAMANO_DEL_ENLACE, fonts, headers: { "Cache-Control": CACHE_DE_LAS_IMAGENES } });
 }
 
 /** La historia de Instagram (1080 × 1920), o el 404. Se guarda como `historia-<carrera>.png`. */
@@ -257,6 +257,6 @@ export async function respuestaDeLaHistoria(d: DatosParaCompartir | null): Promi
   return new ImageResponse(<HistoriaDeLaCarrera d={d} foto={foto} />, {
     ...TAMANO_DE_LA_HISTORIA,
     fonts,
-    headers: { "Cache-Control": CACHE, "Content-Disposition": `inline; filename="historia-${d.clave}.png"` },
+    headers: { "Cache-Control": CACHE_DE_LAS_IMAGENES, "Content-Disposition": `inline; filename="historia-${d.clave}.png"` },
   });
 }

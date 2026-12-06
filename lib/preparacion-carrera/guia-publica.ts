@@ -60,6 +60,17 @@ function sinGuia(status: 404 | 503): Response {
 }
 
 /**
+ * La URL pública de `guia.html` en Storage, o null si falta la base o la forma
+ * no vale. UN sitio: la sirve la guía (abajo) y la lee el carrusel de
+ * Instagram (`compartir/carrusel-datos.ts`).
+ */
+export function urlDeLaGuia(entrenador: string, carrera: string, env: Record<string, string | undefined> = process.env): string | null {
+  const objeto = objetoDeLaGuia(entrenador, carrera);
+  const base = env.NEXT_PUBLIC_SUPABASE_URL?.trim().replace(/\/+$/, "");
+  return objeto && base ? `${base}/storage/v1/object/public/${BUCKET_DE_GUIAS}/${objeto}` : null;
+}
+
+/**
  * La respuesta de `/preparar/guia/<entrenador>/<carrera>`: el HTML publicado
  * con sus cabeceras, o un 404 (o un 503 si Storage falla) de verdad. `env` y
  * `pedir` entran para probarla sin red.
@@ -71,12 +82,11 @@ export async function respuestaDeLaGuia(
   pedir: typeof fetch = fetch,
 ): Promise<Response> {
   if (!secretoDePrepararCarrera(env)) return sinGuia(404);
-  const objeto = objetoDeLaGuia(entrenador, carrera);
-  const base = env.NEXT_PUBLIC_SUPABASE_URL?.trim().replace(/\/+$/, "");
-  if (!objeto || !base) return sinGuia(404);
+  const url = urlDeLaGuia(entrenador, carrera, env);
+  if (!url) return sinGuia(404);
   let r: Response;
   try {
-    r = await pedir(`${base}/storage/v1/object/public/${BUCKET_DE_GUIAS}/${objeto}`, { cache: "no-store" });
+    r = await pedir(url, { cache: "no-store" });
   } catch {
     return sinGuia(503);
   }

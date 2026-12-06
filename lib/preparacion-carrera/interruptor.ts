@@ -46,8 +46,12 @@ export function esRutaDeLaPaginaPublica(ruta: string): boolean {
 /** Las rutas de dos tramos que NO son de un entrenador (la ficha; y `guia`, la guía pública de la 56, reservada en la base). */
 const RUTAS_DE_LA_FICHA = new Set(["mis-datos", "informe", "baja", "guia"]);
 
-/** `/preparar/<entrenador>/<carrera>` y sus dos imágenes para compartir (`opengraph-image`, `historia.png`): la misma puerta. */
-const RUTA_DEL_FORMULARIO = /^\/preparar\/([^/]+)\/([^/]+)(?:\/(?:opengraph-image|historia\.png))?\/?$/;
+/**
+ * `/preparar/<entrenador>/<carrera>` y sus imágenes para compartir (`opengraph-image`, `historia.png` y las
+ * cuatro del carrusel de Instagram, `carrusel/1.png`…`carrusel/4.png`): la misma puerta. `?o=` (el origen
+ * del enlace, `visitas.ts`) no cuenta aquí: la puerta solo mira la ruta.
+ */
+const RUTA_DEL_FORMULARIO = /^\/preparar\/([^/]+)\/([^/]+)(?:\/(?:opengraph-image|historia\.png|carrusel\/[1-4]\.png))?\/?$/;
 
 /** El entrenador de `/preparar/<entrenador>/<carrera>` (tal cual viene), o null si la ruta no es la del formulario. */
 export function entrenadorDeLaRuta(ruta: string): string | null {

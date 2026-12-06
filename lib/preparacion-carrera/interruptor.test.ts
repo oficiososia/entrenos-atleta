@@ -113,6 +113,33 @@ describe("404 de verdad, no un 404 blando con 200", () => {
     }
   });
 
+  it("el carrusel de Instagram (carrusel/1.png…4.png): la puerta del formulario (pregunta a la base); otra forma, 404 sin preguntar", async () => {
+    const si = vi.fn(async () => true);
+    const no = vi.fn(async () => false);
+    for (const n of [1, 2, 3, 4]) {
+      const r = `/preparar/borja/media-sevilla/carrusel/${n}.png`;
+      expect(entrenadorDeLaRuta(r), r).toBe("borja");
+      expect(await puertaAbierta(r, SECRETO, si), r).toBe(true);
+      expect(await puertaAbierta(r, SECRETO, no), r).toBe(false);
+      expect(await puertaAbierta(r, null, si), r).toBe(false);
+      expect(unstable_doesMiddlewareMatch({ config, url: r }), r).toBe(true);
+    }
+    const llamadas = si.mock.calls.length;
+    for (const r of ["/preparar/borja/media-sevilla/carrusel", "/preparar/borja/media-sevilla/carrusel/0.png", "/preparar/borja/media-sevilla/carrusel/5.png", "/preparar/borja/media-sevilla/carrusel/1.jpg", "/preparar/borja/media-sevilla/carrusel/1.png/x", "/preparar/borja/media-sevilla/carrusel/12.png", "/preparar/guia/borja/media-sevilla/carrusel/1.png"]) {
+      expect(await puertaAbierta(r, SECRETO, si), r).toBe(false);
+    }
+    expect(si.mock.calls.length).toBe(llamadas);
+  });
+
+  it("(58) ?o= no toca la puerta ni el matcher: el proxy corre con la consulta y la puerta solo mira la ruta", async () => {
+    const si = vi.fn(async () => true);
+    for (const url of ["/preparar/guia/borja/media-sevilla?o=ig", "/preparar/borja/media-sevilla?o=wa", "/preparar/borja/media-sevilla?o=dm", "/preparar/borja/media-sevilla?o=otro"]) {
+      expect(unstable_doesMiddlewareMatch({ config, url }), url).toBe(true);
+      const ruta = new URL(url, "https://x.test").pathname;
+      expect(await puertaAbierta(ruta, SECRETO, si), url).toBe(true);
+    }
+  });
+
   it("NX-02 · las rutas de muestra: 404 de verdad salvo con PREPARAR_DE_MUESTRA=1 y fuera de la producción de Vercel", () => {
     for (const r of ["/formulario-de-muestra/maraton-sevilla", "/formulario-de-muestra/privacidad", "/enlace-de-muestra/listo", "/enlace-de-muestra"]) {
       expect(rutaDeMuestraAbierta(r, {}), r).toBe(false);
