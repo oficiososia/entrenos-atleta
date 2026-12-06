@@ -188,3 +188,34 @@ describe("tras elegir, se queda en la marca (30-nov)", () => {
     m.fin();
   });
 });
+
+describe("«Me da igual: cuádramelo con productos de <marca>» (6-dic)", () => {
+  const campo = (caja: HTMLElement) => (caja.querySelector('input[name="productos"]') as HTMLInputElement).value;
+  it("dentro de la marca, la opción primero; al tocarla, el campo oculto lleva su gel sin cafeína, y el con cafeína solo con «sí» y probada", () => {
+    const caja = document.createElement("div");
+    document.body.appendChild(caja);
+    const raiz = createRoot(caja);
+    act(() => raiz.render(<ElegirProductos catalogo={CATALOGO} />));
+    const tocar = (texto: string) => act(() => [...caja.querySelectorAll("button")].find((x) => x.textContent?.includes(texto))!.click());
+    tocar("Crown Sport Nutrition");
+    const lista = caja.querySelector('ul[aria-label="Productos de Crown Sport Nutrition"]')!;
+    expect(lista.querySelector("li")?.textContent).toContain("Me da igual: cuádramelo con productos de Crown Sport Nutrition");
+    tocar("Me da igual");
+    expect(JSON.parse(campo(caja))).toEqual([{ ref: ID(10) }]);
+    expect(caja.querySelector("[data-gama]")?.textContent).toContain("Productos de Crown Sport Nutrition: te los cuadro yo");
+    const radio = (nombre: string) => act(() => (caja.querySelector(`input[name="${nombre}"][value="si"]`) as HTMLInputElement).click());
+    radio("cafeina_quiere");
+    expect(JSON.parse(campo(caja))).toEqual([{ ref: ID(10) }]);
+    radio("cafeina_probada");
+    expect(JSON.parse(campo(caja))).toEqual([{ ref: ID(10) }, { ref: ID(11) }]);
+    // Quitarla vacía el campo.
+    act(() => (caja.querySelector('[aria-label="Quitar los productos de Crown Sport Nutrition"]') as HTMLButtonElement).click());
+    expect(campo(caja)).toBe("");
+    act(() => raiz.unmount());
+  });
+
+  it("una marca sin gel verificado sin cafeína no la ofrece", () => {
+    const html = renderToStaticMarkup(<ElegirDelCatalogo catalogo={CATALOGO} elegidos={new Set()} elegir={() => {}} cuadrar={() => {}} inicial={{ marca: "HSN" }} />);
+    expect(html).not.toContain("Me da igual");
+  });
+});

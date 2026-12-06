@@ -30,6 +30,7 @@ import { PortadaDelPlan } from "./portada-del-plan";
 import { AbreloFuera, RecordatoriosDelPlan } from "./recordatorios-del-plan";
 import { InformeImpreso } from "./informe-impreso";
 import { InformeWeb } from "./informe-web";
+import { CargandoElPlan } from "./cargando-el-plan";
 import { RecargarMientrasSePrepara } from "./recargar-mientras-se-prepara";
 import s from "./preparar-carrera.module.css";
 
@@ -52,7 +53,8 @@ import s from "./preparar-carrera.module.css";
  *     pintor que Nexo (`informe-impreso`), la calculadora con su peso si es
  *     adulto (el peso no sale del navegador, VALIDACION-PESO) y «Guardar en PDF».
  *   · (52) Con «Generar y entregar al recibir»: mientras se genera solo,
- *     «Estoy preparando tu plan…» (y se vuelve a pedir sola cada poco) con los
+ *     el banner de carga (6-dic, `CargandoElPlan`: «suele tardar menos de un
+ *     minuto»), «Estoy preparando tu plan…» (y se vuelve a pedir sola cada poco) con los
  *     RECORDATORIOS arriba (4-dic: dentro de Instagram, cerrar la historia es
  *     perder el plan); ya lista, arriba solo «Listo» y la fecha: nada de la IA
  *     ni de la revisión (4-dic, VALIDACION-DATOS §14); lo de la IA lo dice UNA
@@ -192,13 +194,14 @@ export function PaginaDelEnlacePersonal({
   const entradilla = espera
     ? "Aparecerá aquí, en esta página. Para no perderlo:"
     : preparando
-      ? "Aparecerá aquí en unos minutos. Para no perderlo:"
+      ? "Aparecerá aquí, en esta página. Para no perderlo:"
       : nuevo
         ? `${entrenador ?? "Tu entrenador"} prepara tu plan con tus datos, para ${carrera}. Aparecerá aquí, en esta página.`
         : null;
   return (
     <MarcoDeEntrada ancho="doble">
       {espera ? <RecargarMientrasSePrepara hasta={espera} /> : preparando ? <RecargarMientrasSePrepara /> : null}
+      {preparando ? <CargandoElPlan pedidaAt={t.pedidaAt} /> : null}
       <TituloDeEntrada titulo={titulo}>{entradilla}</TituloDeEntrada>
       {espera || preparando ? <RecordatoriosDelPlan listoHacia={espera} carrera={t.carrera?.nombre ?? null} enlace={enlace} /> : null}
       {t.avisoListo && t.estado === "pendiente" ? (
@@ -256,7 +259,7 @@ function EstadoDeLaPeticion({ t, entrenador }: { t: LoQueTenemos; entrenador: st
                 : t.listoHacia
                   ? "Se prepara con tus respuestas y llega aquí a esa hora."
                   : t.preparando
-                  ? "Se prepara con tus respuestas y llega aquí en unos minutos."
+                  ? "Se prepara con tus respuestas y llega aquí; suele tardar menos de un minuto."
                   : "Prepara tu plan con tus respuestas, para tu carrera. Vuelve a esta página en unos días."}
             </p>
           </div>

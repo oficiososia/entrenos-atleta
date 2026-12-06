@@ -25,16 +25,26 @@ import { cn } from "@/lib/utils";
  * elección que no es `<Casilla>` usa `casillaClassName`, no se copia la forma.
  * Una etiqueta larga (la prioridad «C · Test / preparación» a 320) parte en
  * dos líneas dentro de la píldora antes que salirse de ella.
+ *
+ * LA SEGUNDA LÍNEA (6-dic, el dueño en su móvil: «más de 60 gramos…» en gris
+ * oscuro sobre el chip negro, ilegible): el chip fija su color secundario en
+ * `--casilla-detalle` (en la libre, el gris de siempre; en la marcada, el Papel
+ * al 80 % sobre la Noche, ~10:1, y al revés en oscuro) y quien pinte un detalle
+ * dentro usa `CASILLA_DETALLE`, nunca `--color-fg-muted` a mano: ese gris es
+ * para el fondo claro y sobre el oscuro no llega a AA.
  */
 export function casillaClassName(activa: boolean, forma: "ficha" | "cuadrada" = "ficha") {
   return cn(
     "diana inline-flex min-h-[var(--control-chip)] min-w-[var(--control-chip)] cursor-pointer items-center justify-center gap-2 rounded-[var(--radio-pildora)] border py-1 text-center text-[length:var(--fs-4)] leading-tight font-semibold pulsable",
     forma === "cuadrada" ? "h-[var(--control-chip)] w-full px-1" : "px-4",
     activa
-      ? "border-[color:var(--color-brand-solid)] bg-[color:var(--color-brand-solid)] text-[color:var(--color-brand-fg)]"
-      : "border-[color:var(--color-border)] bg-[color:var(--color-surface)] text-[color:var(--color-fg)] hover:border-[color:var(--color-fg-subtle)]",
+      ? "border-[color:var(--color-brand-solid)] bg-[color:var(--color-brand-solid)] text-[color:var(--color-brand-fg)] [--casilla-detalle:color-mix(in_srgb,var(--color-brand-fg)_80%,var(--color-brand-solid))]"
+      : "border-[color:var(--color-border)] bg-[color:var(--color-surface)] text-[color:var(--color-fg)] hover:border-[color:var(--color-fg-subtle)] [--casilla-detalle:var(--color-fg-muted)]",
   );
 }
+
+/** La segunda línea (el detalle) DENTRO de un chip: legible en la libre y en la marcada (`--casilla-detalle`). */
+export const CASILLA_DETALLE = "text-[length:var(--fs-3)] font-normal text-[color:var(--casilla-detalle)]";
 
 export function Casilla({
   activa,

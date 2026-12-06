@@ -7,6 +7,7 @@ import { Icon } from "@/components/ui/icon";
 import { etiquetaClassName, inputClassName } from "@/components/ui/input";
 import { DibujoDelProducto } from "@/components/preparacion-carrera/dibujo-del-producto";
 import { CAMPO_PRODUCTOS, ETIQUETAS } from "@/lib/preparacion-carrera/formulario";
+import { gamaDeLaMarca, productosDeLaGama, type GamaDeLaMarca } from "@/lib/preparacion-carrera/gama-de-la-marca";
 import { fmtFecha } from "@/lib/preparacion-carrera/informe";
 import {
   esDelCatalogo,
@@ -54,6 +55,10 @@ import { cn } from "@/lib/utils";
  *   · «Uno que no está»: tipo, nombre (≤ 40, opcional), hidratos (obligatorio),
  *     cafeína y sodio, POR UNIDAD;
  *   · la cafeína en carrera (sí / no) y, solo con «sí», si ya la ha probado.
+ * Dentro de una marca, lo primero es «Me da igual: cuádramelo con productos de
+ * <marca>» (6-dic, el dueño; `gama-de-la-marca.ts`): no es un campo nuevo, se
+ * traduce a la MISMA lista de `{ ref }` que lee el motor (un gel sin cafeína y,
+ * solo con la cafeína en «sí» y probada, uno con cafeína), y la lista enseña cuáles.
  * Hasta 6. La lista viaja en el campo oculto `productos` (JSON) y se valida
  * con `validarProductosElegidos`, la MISMA regla que el servidor y la base: lo
  * que esa función no acepta no entra en la lista. Va dentro del `<form>` de
@@ -153,11 +158,14 @@ export function ElegirDelCatalogo({
   catalogo,
   elegidos,
   elegir,
+  cuadrar,
   inicial,
 }: {
   catalogo: readonly ProductoDeNutricion[];
   elegidos: ReadonlySet<string>;
   elegir: (p: ProductoDeNutricion) => void;
+  /** «Me da igual: cuádramelo con productos de <marca>»: sin ella, la opción no sale. */
+  cuadrar?: (g: GamaDeLaMarca) => void;
   /** Dónde empieza (las pruebas pintan cada paso sin tocar). */
   inicial?: { busca?: string; marca?: string; producto?: string };
 }) {
@@ -177,6 +185,7 @@ export function ElegirDelCatalogo({
   };
   const tocarProducto = (p: ProductoDeLaMarca) => (p.preguntarSabor ? setProducto(p.clave) : tomar(p.unica));
   const casan = busca.trim() ? variantesQueCasan(catalogo, busca).filter(libre) : [];
+  const gama = cuadrar && deLaMarca ? gamaDeLaMarca(catalogo, deLaMarca.marca) : null;
 
   return (
     <div className="grid gap-2">
@@ -250,6 +259,25 @@ export function ElegirDelCatalogo({
             </ul>
           ) : !elProducto ? (
             <ul className="grid gap-1.5" aria-label={`Productos de ${deLaMarca.marca}`}>
+              {gama && cuadrar ? (
+                <li>
+                  <button
+                    type="button"
+                    className={cn(FILA, "border-[color:var(--color-fg-subtle)]")}
+                    onClick={() => {
+                      cuadrar(gama);
+                      setMarca(null);
+                      setProducto(null);
+                    }}
+                  >
+                    <DibujoDelProducto tipo="gel" color={colorDeLaVariante(gama.sinCafeina)} marca={deLaMarca.marca} tamano={32} />
+                    <span className="grid min-w-0 flex-1">
+                      <span className="text-[length:var(--fs-4-5)] leading-snug font-semibold break-words text-[color:var(--color-fg)]">Me da igual: cuádramelo con productos de {deLaMarca.marca}</span>
+                      <span className={PEQUENO}>Elijo yo sus geles para tu plan.</span>
+                    </span>
+                  </button>
+                </li>
+              ) : null}
               {deLaMarca.productos.map((p) => (
                 <li key={p.clave}>
                   <button type="button" className={FILA} disabled={!p.variantes.some(libre)} onClick={() => tocarProducto(p)}>
@@ -315,10 +343,16 @@ export function ElegirProductos({
   const [errores, setErrores] = useState<ErroresDelBorrador>({});
   const [quiere, setQuiere] = useState<string | null>(null);
   const [probada, setProbada] = useState<string | null>(null);
+  /** «Cuádramelo con <marca>»: la gama elegida; sus productos se añaden a la lista al enviar (`productosDeLaGama`). */
+  const [gama, setGama] = useState<GamaDeLaMarca | null>(null);
 
   const porId = useMemo(() => new Map((catalogo ?? []).map((p) => [p.id.toLowerCase(), p])), [catalogo]);
   const elegidos = new Set(lista.filter(esDelCatalogo).map((e) => e.ref.toLowerCase()));
-  const lleno = lista.length >= MAX_PRODUCTOS_ELEGIDOS;
+  // Lo que va al motor: la lista y, detrás, la gama de la marca (sin repetir y hasta 6), validado con la regla de la base.
+  const deLaGama = gama ? productosDeLaGama(gama, { quiere, probada }).filter((p) => !elegidos.has(p.id.toLowerCase())) : [];
+  const conLaGama = [...lista, ...deLaGama.map((p) => ({ ref: p.id }))].slice(0, MAX_PRODUCTOS_ELEGIDOS);
+  const alMotor = validarProductosElegidos(conLaGama) ? conLaGama : lista;
+  const lleno = alMotor.length >= MAX_PRODUCTOS_ELEGIDOS;
   const fechas = (catalogo ?? []).map((p) => p.verificado_at).sort();
   const hayDerivado = lista.some((e) => esDelCatalogo(e) && porId.get(e.ref.toLowerCase())?.sodio_origen === "derivado_de_sal");
 
@@ -346,15 +380,33 @@ export function ElegirProductos({
 
   return (
     <section aria-labelledby="pc-productos" className="grid gap-3">
-      <input type="hidden" name={CAMPO_PRODUCTOS} value={lista.length > 0 ? JSON.stringify(lista) : ""} />
+      <input type="hidden" name={CAMPO_PRODUCTOS} value={alMotor.length > 0 ? JSON.stringify(alMotor) : ""} />
       <div className="flex items-baseline justify-between gap-3">
         <h2 id="pc-productos" className={conTitulo ? etiquetaClassName : "sr-only"}>
           Lo que vas a tomar en carrera (opcional)
         </h2>
         <span className="text-[length:var(--fs-4)] text-[color:var(--color-fg-muted)] tabular-nums">
-          {lista.length}/{MAX_PRODUCTOS_ELEGIDOS}
+          {alMotor.length}/{MAX_PRODUCTOS_ELEGIDOS}
         </span>
       </div>
+
+      {gama ? (
+        <div className="flex items-start gap-2 rounded-[var(--radio-control)] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] py-2 pr-1 pl-3" data-gama={gama.marca}>
+          <DibujoDelProducto tipo="gel" color={colorDeLaVariante(gama.sinCafeina)} tamano={32} className="mt-0.5" />
+          <div className="grid min-w-0 flex-1 gap-0.5">
+            <span className="text-[length:var(--fs-4-5)] leading-snug font-semibold break-words text-[color:var(--color-fg)]">Productos de {gama.marca}: te los cuadro yo</span>
+            {productosDeLaGama(gama, { quiere, probada }).map((p) => (
+              <span key={p.id} className={cn(PEQUENO, "block")}>
+                {`${nombreDeLaVariante({ ...p, marca: null })}: ${cifrasCortas(p)}`}
+              </span>
+            ))}
+            {gama.conCafeina && !(quiere === "si" && probada === "si") ? <span className={cn(PEQUENO, "block")}>Con cafeína, solo si me dices abajo que sí y que ya la has probado.</span> : null}
+          </div>
+          <button type="button" onClick={() => setGama(null)} aria-label={`Quitar los productos de ${gama.marca}`} className="inline-flex size-11 shrink-0 items-center justify-center rounded-full pulsable">
+            <Icon name="cerrar" className="size-5" aria-hidden />
+          </button>
+        </div>
+      ) : null}
 
       {lista.length > 0 ? (
         <ul className="grid gap-2" aria-label="Tus productos">
@@ -399,7 +451,7 @@ export function ElegirProductos({
         </ul>
       ) : null}
 
-      {catalogo && catalogo.length > 0 && !lleno && !borrador ? <ElegirDelCatalogo catalogo={catalogo} elegidos={elegidos} elegir={(x) => anadirDelCatalogo(x.id)} /> : null}
+      {catalogo && catalogo.length > 0 && !lleno && !borrador ? <ElegirDelCatalogo catalogo={catalogo} elegidos={elegidos} elegir={(x) => anadirDelCatalogo(x.id)} cuadrar={gama ? undefined : setGama} /> : null}
 
       {borrador ? (
         <fieldset

@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 
-import { casillaClassName } from "@/components/ui/casilla";
+import { CASILLA_DETALLE, casillaClassName } from "@/components/ui/casilla";
 import { etiquetaClassName, inputClassName } from "@/components/ui/input";
 import { CIFRA_DE_HIDRATOS_ENTRENO, ETIQUETAS } from "@/lib/preparacion-carrera/formulario";
 import type { ProductoDeNutricion } from "@/lib/preparacion-carrera/productos";
@@ -79,7 +79,7 @@ function Chips<K extends keyof typeof ETIQUETAS>({ nombre, titulo, ayuda, detall
             {detalle?.[valor] ? (
               <span className="grid text-left leading-tight">
                 <span>{etiqueta}</span>
-                <span className="text-[length:var(--fs-3)] font-normal text-[color:var(--color-fg-muted)]">{detalle[valor]}</span>
+                <span className={CASILLA_DETALLE}>{detalle[valor]}</span>
               </span>
             ) : (
               etiqueta

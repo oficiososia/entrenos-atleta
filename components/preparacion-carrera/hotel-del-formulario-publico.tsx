@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { Info } from "lucide-react";
+import { useId, useRef, useState, useTransition } from "react";
 
 import { Button } from "@/components/ui/button";
 import { etiquetaClassName, inputClassName } from "@/components/ui/input";
@@ -19,6 +20,41 @@ const CAMPO_BUSCAR_HOTEL = "buscar_hotel";
 
 /** Lo que se avisa JUNTO al botón, en el momento de buscar (VALIDACION-DATOS.md §13.8; texto del dueño, 1-dic). */
 export const AVISO_JUNTO_A_BUSCAR = "Se busca en OpenStreetMap desde nuestro servidor, sin nada tuyo; no guardo lo que escribas.";
+
+/** Lo que se guarda del alojamiento (art. 13 RGPD: transparencia en el momento de recogerlo), plegado tras la «i». */
+export const QUE_GUARDO_DEL_HOTEL = "Guardo solo este punto, aproximado (unos 100 m), con el resto de tu petición: ni el nombre ni la dirección.";
+
+/**
+ * (6-dic, el dueño) El aviso de privacidad del punto, COMPACTO: una línea con la «i»
+ * («Qué guardo») y «Quitarlo»; el texto, plegado debajo. No se borra: es la
+ * información en el momento de recoger el dato (art. 13 RGPD); se pliega.
+ */
+export function QueGuardoDelHotel({ onQuitar }: { onQuitar: () => void }) {
+  const [abierto, setAbierto] = useState(false);
+  const id = useId();
+  return (
+    <div className="grid gap-1">
+      <div className="flex flex-wrap items-center gap-x-4">
+        <button
+          type="button"
+          aria-expanded={abierto}
+          aria-controls={id}
+          onClick={() => setAbierto((a) => !a)}
+          className="inline-flex min-h-11 items-center gap-1.5 text-[length:var(--fs-4)] text-[color:var(--color-fg-muted)] underline-offset-4 hover:underline"
+        >
+          <Info aria-hidden="true" className="size-4 flex-none" />
+          Qué guardo de tu alojamiento
+        </button>
+        <button type="button" className="min-h-11 text-[length:var(--fs-4)] font-semibold underline underline-offset-4" onClick={onQuitar}>
+          Quitarlo
+        </button>
+      </div>
+      <p id={id} hidden={!abierto} className={s.nota}>
+        {QUE_GUARDO_DEL_HOTEL}
+      </p>
+    </div>
+  );
+}
 
 /**
  * «DÓNDE DUERMES LA NOCHE ANTES», INTERACTIVO (1-dic-2026, nota del dueño), dentro del
@@ -195,12 +231,7 @@ export function HotelDelFormularioPublico({
               {referencia ? `: ${textoDeLaDistancia(distanciaDesde(referencia, punto) ?? 0, referencia.de)}.` : "."}
             </p>
           )}
-          <p className={s.nota}>
-            Guardo solo este punto, aproximado (unos 100 m), con el resto de tu petición: ni el nombre ni la dirección. No va a la IA.{" "}
-            <button type="button" className="font-semibold underline underline-offset-4" onClick={() => setPunto(null)}>
-              Quitarlo
-            </button>
-          </p>
+          <QueGuardoDelHotel onQuitar={() => setPunto(null)} />
         </div>
       ) : null}
 

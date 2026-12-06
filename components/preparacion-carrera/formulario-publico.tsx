@@ -297,8 +297,9 @@ export function FormularioPublico({
             ) : null}
             <AbreloFuera motivo="formulario" className={s.dentroDeApp} />
             <div className="grid gap-2">
-              <Button type="submit" variant="oro" size="grande" disabled={enviando}>
-                {enviando ? "Enviando…" : "Pedir mi plan"}
+              {/* (6-dic) El envío (barrera, BotID, la base) tarda unos segundos: el giro en el botón lo dice. */}
+              <Button type="submit" variant="oro" size="grande" loading={enviando}>
+                {enviando ? "Enviando tu petición…" : "Pedir mi plan"}
               </Button>
               <p className={s.nota}>Al enviarlo pasas a tu página personal (tu enlace): ahí ves cómo va y, cuando esté listo, tu plan. Sin correo y sin cuenta.</p>
               <p className={s.letraPequena}>
