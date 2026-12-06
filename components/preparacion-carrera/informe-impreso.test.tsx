@@ -98,9 +98,10 @@ describe("InformeImpreso · Tus tomas", () => {
     expect(html).toContain(TEXTOS_DE_LAS_TOMAS.titulo);
     for (const c of cabeceraDeLasTomas(PLAN.tomas)) expect(html).toContain(c);
     for (const f of filasDeLasTomas(PLAN.tomas)) expect(html).toContain(f.que);
-    // pc-reglas-1.2: la primera va al puesto de agua del km 5 (0:25), y cada fila dice si va con agua.
-    expect(html).toMatch(/<td class="[^"]*num[^"]*">0:25<\/td>/);
-    expect(html).toContain(textoJuntoAlAgua("5"));
+    // 6-dic: la toma de antes de la salida (−0:10) y la primera en carrera, al puesto de agua del km 7,5 (0:40).
+    expect(html).toMatch(/<td class="[^"]*num[^"]*">−0:10<\/td>/);
+    expect(html).toMatch(/<td class="[^"]*num[^"]*">0:40<\/td>/);
+    expect(html).toContain(textoJuntoAlAgua("7,5"));
     for (const f of filasDeLasTomas(PLAN.tomas)) if (f.agua) expect(html).toContain(f.agua);
     expect(html).toContain("50 mg");
     expect(html).toContain(TEXTOS_DE_LAS_TOMAS.cafeina);

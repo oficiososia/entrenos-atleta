@@ -305,7 +305,8 @@ describe("las tomas, sin IA", () => {
     const tabla = r.tablas[0]!;
     expect(tabla.titulo).toMatch(/^Tus tomas · llevas /);
     expect(tabla.columnas).toEqual(["Km", "Tiempo", "Qué", "Hidr.", "Cafeína"]);
-    expect(tabla.filas.length).toBe((DT.cifras!.plan as PlanDelInforme).tomas.tramos[0]!.tomas.length);
+    // Con la toma de antes de la salida (6-dic), la primera fila.
+    expect(tabla.filas.length).toBe((DT.cifras!.plan as PlanDelInforme).tomas.tramos[0]!.tomas.length + 1);
     expect(tabla.filas[0]![2]).toContain("Gel de muestra Naranja");
     expect(tabla.filas.some((f) => f[2]!.includes("del puesto"))).toBe(true);
     expect(r.herramientas[0]).toMatchObject({ nombre: "cifra_del_informe", entrada: { clave: "tomas" } });

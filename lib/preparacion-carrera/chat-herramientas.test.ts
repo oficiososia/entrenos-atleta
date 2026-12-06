@@ -269,14 +269,15 @@ describe("cifra_del_informe · tomas", () => {
     expect(r.paraElModelo).toMatchObject({ hay: true, del_informe: true, estado: "hay tomas" });
     const [tramo] = r.paraElModelo.tramos as Array<{ tomas: Array<Record<string, string>>; banda: string; con_lo_que_llevas: string }>;
     expect(tramo!.tomas).toHaveLength(t.tramos[0]!.tomas.length);
-    // pc-reglas-1.2: la primera, al puesto de agua del km 5 (sin perder hidratos).
-    expect(tramo!.tomas[0]).toMatchObject({ km: "5", tiempo: "0:25 de carrera", que: "gel", de: "lo llevas tú", hidratos: "25 g" });
+    // 6-dic: tras la toma de antes de la salida (cuenta en la banda), la primera, al puesto de agua del km 7,5.
+    expect(t.previa).toMatchObject({ min_antes: 10, g: 25, cafeina_mg: 0 });
+    expect(tramo!.tomas[0]).toMatchObject({ km: "7,5", tiempo: "0:40 de carrera", que: "gel", de: "lo llevas tú", hidratos: "25 g" });
     expect(tramo!.tomas.find((x) => x.cafeina)).toMatchObject({ que: "gel con cafeína", cafeina: "50 mg" });
     // P13 (dueño, 29-nov): en la segunda mitad su gel con cafeína va antes que el del puesto (aunque sea el suyo):
-    // el puesto entra en la primera mitad (km 20) y del 25 al 35 van los de cafeína, 3 × 50 mg (el 4.º caería en los últimos 15 min).
-    expect(tramo!.tomas.filter((x) => x.de === "del puesto (es el tuyo)").map((x) => x.km)).toEqual(["20"]);
-    expect(tramo!.tomas.filter((x) => x.cafeina).map((x) => x.km)).toEqual(["25", "30", "35"]);
-    expect(r.paraElModelo.cafeina).toEqual({ en_tus_tomas: "150 mg", desde_el_km: "20,5" });
+    // desde el 45 % del tiempo (6-dic, km 19) van los de cafeína en el 20, 25 y 30, 3 × 50 mg, y el puesto en el 35.
+    expect(tramo!.tomas.filter((x) => x.de === "del puesto (es el tuyo)").map((x) => x.km)).toEqual(["35"]);
+    expect(tramo!.tomas.filter((x) => x.cafeina).map((x) => x.km)).toEqual(["20", "25", "30"]);
+    expect(r.paraElModelo.cafeina).toEqual({ en_tus_tomas: "150 mg", desde_el_km: "19" });
     expect(r.citas.map((c) => c.texto)).toEqual([expect.stringContaining("Regla TM"), expect.stringContaining("Regla R11")]);
   });
 
