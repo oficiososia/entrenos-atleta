@@ -12,8 +12,8 @@ describe("las capas del informe en pantalla", () => {
   it("arriba se queda lo del día D: ni el resumen, ni la nota, ni «Tu día D» se pliegan", () => {
     const secciones = CAPAS.map((c) => c.seccion);
     for (const k of ["resumen", "nota", "dia_d"]) expect(secciones).not.toContain(k);
-    // Del ritmo se queda la gráfica; de los hidratos, todo menos la carga (comida a comida).
-    expect(CAPAS.find((c) => c.seccion === "gestion")?.desde).toBe('[data-bloque="plan-de-ritmo"]');
+    // «Tu plan de ritmo» se queda entero (cifras, pasos, pautas y gráfica; 6-dic); de los hidratos, todo menos la carga (comida a comida).
+    expect(CAPAS.map((c) => c.seccion)).not.toContain("gestion");
     expect(CAPAS.find((c) => c.seccion === "nutricion")?.solo).toBe('[data-bloque="carga"]');
   });
 
@@ -34,8 +34,7 @@ describe("las capas del informe en pantalla", () => {
 
   it("las de dentro de una sección llevan su etiqueta: lo que hay plegado", () => {
     const r = resumenesDeLasCapas(conPlanDeRitmo(fila));
-    expect(r.gestion?.etiqueta).toBe("Tus pasos");
-    expect(r.gestion?.resumen).toMatch(/^meta hacia las \d\d:\d\d$/);
+    expect(r.gestion).toBeUndefined();
     expect(r.nutricion?.etiqueta).toBe("Carga de hidratos, desayuno y cafeína");
   });
 
@@ -49,7 +48,7 @@ describe("las capas del informe en pantalla", () => {
     for (const { seccion } of CAPAS) expect(css).toContain(`section[data-seccion="${seccion}"]:not([data-capa-abierta]) > .cuerpo`);
     expect(css).not.toContain('"dia_d"');
     expect(css).toContain('section[data-seccion="nutricion"]:not([data-capa-abierta]) > .cuerpo > [data-bloque="carga"],');
-    expect(css).toContain('[data-bloque="plan-de-ritmo"] ~ :not([data-capa-fila])');
+    expect(css).not.toContain("plan-de-ritmo");
   });
 
   it("los formatos cortos", () => {

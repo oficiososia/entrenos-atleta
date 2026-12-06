@@ -1,11 +1,10 @@
 /**
  * LAS CAPAS DEL INFORME EN PANTALLA (decisión del dueño, 3-dic): arriba, lo que se
- * mira el día antes y el día D (las tres cifras grandes, «Tu día D», «Tus tomas» y la
- * gráfica del ritmo); todo lo demás, PLEGADO en una línea con un resumen sacado de sus
+ * mira el día antes y el día D (las tres cifras grandes, «Tu día D», «Tus tomas» y «Tu
+ * plan de ritmo» entero: sus cifras, sus pasos, sus pautas y la gráfica; 6-dic); todo lo demás, PLEGADO en una línea con un resumen sacado de sus
  * datos, que se abre con un toque o con el teclado. Las reglas puras:
  *   · `CAPAS`: qué se pliega. Una sección entera (su cabecera queda a la vista) o, dentro
- *     de una sección, lo que va DESPUÉS de su ancla (`desde`: el ritmo deja la gráfica
- *     arriba y pliega pasos y plan B) o UNA pieza (`solo`: los hidratos pliegan la carga y
+ *     de una sección, lo que va DESPUÉS de su ancla (`desde`) o UNA pieza (`solo`: los hidratos pliegan la carga y
  *     dejan «Tus tomas» a la vista).
  *   · `resumenesDeLasCapas`: la línea de cada una, de los datos de la fila (nada de IA,
  *     nada de prosa explicativa: cifras, sitios y fechas).
@@ -37,7 +36,6 @@ export const CAPAS: readonly Capa[] = [
   { seccion: "prueba" },
   { seccion: "tiempo" },
   { seccion: "recorrido" },
-  { seccion: "gestion", desde: '[data-bloque="plan-de-ritmo"]' },
   { seccion: "avituallamientos" },
   { seccion: "nutricion", solo: '[data-bloque="carga"]' },
   { seccion: "dias_previos" },
@@ -146,12 +144,6 @@ export function resumenesDeLasCapas(informe: InformeDeCarrera, mapas = 0): Resum
   const afinar = fechaCorta(dia("afinamiento_empieza"));
   const cargar = fechaCorta(dia("carga_empieza"));
   poner("dias_previos", unir([afinar ? `afinamiento desde el ${afinar}` : null, cargar ? `carga desde el ${cargar}` : null]));
-
-  // Lo que se pliega del ritmo: los pasos, el plan B y la bici.
-  const pasos = plan.pasos ?? [];
-  const meta = pasos.find((p) => p.tipo === "meta")?.hora?.desde;
-  const enRitmo = [pasos.length > 0 ? "tus pasos" : null, plan.plan_b && plan.plan_b.claves.length > 0 ? "plan B" : null, plan.bici.aplica ? "bici" : null].filter((p): p is string => !!p);
-  if (enRitmo.length > 0) poner("gestion", meta ? `meta hacia las ${meta}` : "", conMayuscula(enumerar(enRitmo)));
 
   // Material: cuánto hay que llevar.
   const cosas = c.material?.grupos.reduce((n, g) => n + g.items.length, 0) ?? 0;
