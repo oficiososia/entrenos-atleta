@@ -20,9 +20,14 @@
  *      AQUÍ (`COPIAS_EN_EL_ENTRENADOR`; allí llevan en su primera línea
  *      `// ESPEJO de entrenos-atleta/<ruta> — idéntico`), con la misma
  *      normalización (un CSS: sin comentarios y con los espacios juntos). Si
- *      una difiere o falta, también sale con código 1.
+ *      una difiere o falta, también sale con código 1. Hoy la lista está
+ *      vacía: desde el pintor único (6-dic) el informe personal y sus piezas
+ *      nacen allí y se copian aquí por 1 y 1d.
  *   1c. Los DATOS copiados de allí (`DATOS_COPIADOS`, un JSON): iguales una
  *      vez leídos; si no, también sale con código 1.
+ *   1d. Los CSS copiados de allí (`CSS_COPIADOS`, sin cabecera posible): sin
+ *      comentarios y con los espacios juntos, iguales; si faltan aquí o allí
+ *      o difieren, también sale con código 1.
  *   2. Las funciones exportadas con el MISMO NOMBRE en `lib/` de los dos repos,
  *      con la misma normalización. Lista las que difieren, separando las que
  *      viven en ficheros ESPEJO (copias) de las homónimas (mismo nombre, otra
@@ -55,27 +60,16 @@ const CARPETAS = ["lib", "components", "app"];
 const CABECERA = /^\/\/ ESPEJO de entrenos-online\/(\S+) — (idéntico|adaptado)/;
 
 /**
- * Lo que nace aquí y el entrenador copia (la misma ruta en los dos repos): el
- * pintor del informe de Nexo, para que la pestaña «Nexo» de su revisión
- * enseñe EXACTAMENTE lo que le llega al atleta (QA 29-nov), y lo que necesita.
+ * Lo que nace aquí y el entrenador copia (la misma ruta en los dos repos). Hoy
+ * vacía: el pintor del informe personal pasó a nacer en entrenos-online (el
+ * pintor único, 6-dic) y Nexo lo copia en sentido normal (cabecera ESPEJO de
+ * entrenos-online). Salieron de aquí `informe-impreso*` (se retira de los dos
+ * repos) y las piezas que ahora nacen allí: `antes-de-usar.tsx`,
+ * `manana-del-dia-d.*`, `material-para-tachar.*`, `idea-de-hidratos.tsx`,
+ * `lib/legal/titular.ts` y `lib/preparacion-carrera/datos-clave-del-informe.ts`.
+ * Se queda la comprobación por si vuelve a nacer algo aquí.
  */
-const COPIAS_EN_EL_ENTRENADOR = [
-  "components/preparacion-carrera/informe-impreso.tsx",
-  "components/preparacion-carrera/informe-impreso-bloques.tsx",
-  "components/preparacion-carrera/informe-impreso.module.css",
-  "components/preparacion-carrera/antes-de-usar.tsx",
-  // «Mañana» arriba del día D (4-dic): la pinta `BloqueDiaD`.
-  "components/preparacion-carrera/manana-del-dia-d.tsx",
-  "components/preparacion-carrera/manana-del-dia-d.module.css",
-  // La lista de material para tachar (mejora 9, 4-dic): la pinta `BloqueMaterial`.
-  "components/preparacion-carrera/material-para-tachar.tsx",
-  "components/preparacion-carrera/material-para-tachar.module.css",
-  // Una idea de la carga con su «≈ g de hidratos» sin partirse (mejora 5): la pinta el plan.
-  "components/preparacion-carrera/idea-de-hidratos.tsx",
-  "lib/legal/titular.ts",
-  // Las cifras grandes del resumen (rediseño 2-dic): las mismas que la columna fija de Nexo.
-  "lib/preparacion-carrera/datos-clave-del-informe.ts",
-];
+const COPIAS_EN_EL_ENTRENADOR: string[] = [];
 
 /**
  * DATOS copiados de entrenos-online (la misma ruta en los dos repos). Un JSON
@@ -88,6 +82,15 @@ const DATOS_COPIADOS = [
   // Las raciones de USDA de la carga de hidratos (pc-reglas-1.4): las lee `reglas.ts`.
   "lib/preparacion-carrera/raciones-de-hidratos.json",
 ];
+
+/**
+ * CSS copiados de entrenos-online (la misma ruta en los dos repos). Un CSS no
+ * puede llevar la cabecera en su primera línea (la comparación quita los
+ * comentarios), así que va en esta lista y se compara normalizado
+ * (`cssNormalizado`). El CSS del pintor del informe personal, acotado con
+ * `@scope (.informe)` (el pintor único, 6-dic).
+ */
+const CSS_COPIADOS = ["components/preparacion-carrera/informe-carrera.css"];
 
 /** Un JSON comparable: con las claves ordenadas. */
 function jsonOrdenado(v: unknown): unknown {
@@ -287,6 +290,25 @@ function main(): number {
     }
   }
 
+  // 1d. Los CSS copiados de allí.
+  console.log(`
+== CSS copiados de entrenos-online (${CSS_COPIADOS.length})
+`);
+  for (const ruta of CSS_COPIADOS) {
+    const original = join(hermano, ruta);
+    const copia = join(RAIZ, ruta);
+    if (!existsSync(original) || !existsSync(copia)) {
+      rotos++;
+      console.log(`  ✗ ${ruta}: falta ${existsSync(copia) ? "allí" : "aquí"}: cópialo de entrenos-online`);
+      continue;
+    }
+    if (cssNormalizado(copia) === cssNormalizado(original)) console.log(`  ✓ ${ruta} = ${ruta}`);
+    else {
+      rotos++;
+      console.log(`  ✗ ${ruta} DIFIERE de su original: cópialo otra vez`);
+    }
+  }
+
   // 2. Funciones exportadas con el mismo nombre.
   const espejoDe = new Map(marcados.map((f) => [f.ruta, f.original]));
   const aqui = listarTs(join(RAIZ, "lib")).flatMap((r) => funcionesExportadas(r, posix(relative(RAIZ, r)), true));
@@ -325,7 +347,7 @@ function main(): number {
 
   console.log(
     rotos
-      ? `\n[espejo] ${rotos} fichero(s) marcados «idéntico» han divergido. Un arreglo en un repo debe llevarse al otro.`
+      ? `\n[espejo] ${rotos} fichero(s) copiados han divergido o faltan. Un arreglo en un repo debe llevarse al otro.`
       : "\n[espejo] Los ficheros marcados «idéntico» siguen iguales.",
   );
   return rotos ? 1 : 0;
