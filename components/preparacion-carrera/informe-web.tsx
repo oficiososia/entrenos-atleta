@@ -8,8 +8,9 @@ import { CapasDelInforme } from "./capas-del-informe";
 import c from "./capas-del-informe.module.css";
 import { IndiceDelInforme, ResumenALaVista } from "./indice-del-informe";
 import { InfoDelPapel } from "./info-del-papel";
-// El CSS del pintor único (espejo idéntico de entrenos-online): todo dentro de `@scope (.informe)`
-// y lo estrecho con `@container informe`, así que no toca nada de la app fuera del informe.
+// El CSS del pintor único (espejo idéntico de entrenos-online): todo dentro de `@scope (.informe)`,
+// sin entrar en lo que va en sus huecos `data-hueco` (las acciones y el índice, con el CSS de la
+// app), y lo estrecho con `@container informe`: no toca nada de la app fuera del informe.
 import "./informe-carrera.css";
 import { MapasVivosEnElPapel } from "./mapas-vivos-en-el-papel";
 import s from "./informe-web.module.css";
@@ -28,7 +29,6 @@ import s from "./informe-web.module.css";
  *     pintado) y, debajo, la tarjeta de los datos clave (`datosClaveDelInforme`),
  *     que no sale mientras la portada o las cifras grandes del resumen están a
  *     la vista (`ResumenALaVista`: dicen lo mismo);
- *   · `indice` (`IndiceDelPlan`, el enlace personal): el índice visual, sobre el informe;
  *   · con `capas` (decisión del dueño, 3-dic): arriba lo del día D y lo demás plegado
  *     en una línea con su resumen; las cifras y la gráfica del ritmo se dibujan una vez
  *     al verlas (`CapasDelInforme`). El guion de arriba marca el marco ANTES de pintar
@@ -50,7 +50,6 @@ export function InformeWeb({
   nombre,
   encima,
   capas,
-  indice,
   mapasVivos,
   children,
 }: {
@@ -59,8 +58,6 @@ export function InformeWeb({
   nombre: string;
   encima?: ReactNode;
   capas?: ResumenesDeLasCapas;
-  /** El índice visual (`IndiceDelPlan`), sobre el informe. */
-  indice?: ReactNode;
   /** Los mapas interactivos (`MapaVivoDelRecorrido`), uno por mapa del informe y en su orden: en pantalla, en su sitio. */
   mapasVivos?: readonly ReactNode[];
   children: ReactNode;
@@ -107,7 +104,6 @@ export function InformeWeb({
         <ResumenALaVista papel={papel} columna={columna} />
       </aside>
       <div className={s.principal}>
-        {indice}
         <div id={papel} className={s.papel} tabIndex={-1}>
           {children}
         </div>

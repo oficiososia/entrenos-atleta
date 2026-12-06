@@ -1,7 +1,8 @@
 /**
  * El banner de carga del enlace personal (`cargando-el-plan.tsx`): una banda
- * clara con el giro y una barra indeterminada en latón. Móvil primero; sin
- * movimiento con «reducir movimiento».
+ * clara con el giro (el `animate-spin` común: con «reducir movimiento» sigue
+ * girando porque dice que algo pasa, `app/globals.css`) y una barra
+ * indeterminada en latón, quieta con «reducir movimiento». Móvil primero.
  */
 .banda {
   display: flex;
@@ -20,7 +21,6 @@
   height: 22px;
   margin-top: 2px;
   color: var(--color-fg);
-  animation: girar 1s linear infinite;
 }
 
 .texto {
@@ -64,23 +64,19 @@
   animation: avanzar 1.6s ease-in-out infinite;
 }
 
-@keyframes girar {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
+/* El recorrido pasa por `--mov-brillo` (el del brillo de los esqueletos: de fuera por la izquierda
+ * a fuera por la derecha, en anchos de la propia banda), que vale 0 con «reducir movimiento»
+ * (`app/globals.css`; lo vigila `lib/ui/movimiento.test.ts`). */
 @keyframes avanzar {
   from {
-    transform: translateX(-100%);
+    transform: translateX(calc(var(--mov-brillo) * -1));
   }
   to {
-    transform: translateX(250%);
+    transform: translateX(calc(var(--mov-brillo) * 2.5));
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .icono,
   .barra > span {
     animation: none;
   }

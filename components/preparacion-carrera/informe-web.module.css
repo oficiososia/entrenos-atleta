@@ -18,24 +18,6 @@
   min-width: 0;
 }
 
-/* Lo de Nexo que va en el hueco `acciones` del pintor («Para llevar» con su diálogo, «Guardar en PDF»)
- * se pinta con utilidades de Tailwind, que viven en capas (`@layer`); el reinicio del pintor
- * (`* { margin: 0; padding: 0 }`, sin capa) les gana siempre. `revert-layer` devuelve esas
- * propiedades a lo que digan las capas, solo dentro del hueco. */
-.papel :global(.informe [data-bloque="acciones"] *) {
-  margin: revert-layer;
-  padding: revert-layer;
-  text-decoration: revert-layer;
-}
-
-/* En pantalla, la hoja nunca más ancha que su columna: el pintor pasa a una columna por debajo de
- * 720 px y entre 721 y 793 (el iPad en vertical, ~776) se saldría con sus 210 mm fijos. Al imprimir, A4. */
-@media screen {
-  .papel :global(.informe.a4) {
-    --W: min(210mm, 100%);
-  }
-}
-
 @media print {
   .papel :global([data-capa-fila]),
   .encima {

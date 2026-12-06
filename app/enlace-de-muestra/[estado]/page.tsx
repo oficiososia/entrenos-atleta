@@ -4,6 +4,7 @@ import { connection } from "next/server";
 
 import { PaginaDelEnlacePersonal } from "@/components/preparacion-carrera/pagina-del-enlace-personal";
 import { formularioDeMuestra } from "@/lib/preparacion-carrera/formulario-de-muestra";
+import { metadatosDeIa } from "@/lib/preparacion-carrera/marca-de-ia";
 import { ESTADOS, peticionDeMuestra } from "@/lib/preparacion-carrera/peticion-de-muestra";
 
 /** Bloquea a propósito, como la de verdad. */
@@ -25,7 +26,28 @@ export const instant = false;
  * HH:MM» (dentro de 2 h) con los recordatorios y el aviso por correo pedido.
  */
 
-export const metadata: Metadata = { title: "Tu plan de carrera (muestra)", robots: { index: false, follow: false } };
+const METADATOS: Metadata = { title: "Tu plan de carrera (muestra)", robots: { index: false, follow: false } };
+
+type Params = { params: Promise<{ estado: string }>; searchParams: Promise<{ "listo-en"?: string | string[] }> };
+
+/** El estado pedido (y si «preparando» ya pasó su hora): `null`, 404. */
+async function estadoDeLaMuestra({ params, searchParams }: Params) {
+  const { estado } = await params;
+  if (!(ESTADOS as readonly string[]).includes(estado)) return null;
+  const e = estado as (typeof ESTADOS)[number];
+  const listoEn = Number((await searchParams)["listo-en"]);
+  const yaListo = (e === "preparando" || e === "nuevo-preparando") && yaHaPasado(listoEn);
+  return { e, yaListo };
+}
+
+/** La marca de la IA, como en el enlace de verdad (`metadatosDeIa`). */
+export async function generateMetadata(props: Params): Promise<Metadata> {
+  await connection();
+  const m = formularioDeMuestra() ? await estadoDeLaMuestra(props) : null;
+  const t = m ? peticionDeMuestra(m.yaListo ? "listo" : m.e) : null;
+  const ia = t?.estado === "listo" && t.informe ? metadatosDeIa(t.informe.secciones) : null;
+  return ia ? { ...METADATOS, other: ia } : METADATOS;
+}
 
 /** Las acciones de «Tus datos» de la muestra: no hacen nada (sin parámetros; `bind` les pasa la ficha y la ignoran). */
 async function nada(): Promise<void> {
@@ -35,15 +57,13 @@ async function nada(): Promise<void> {
 /** ¿Ya es (o pasó) la hora `ms`? Fuera del componente: la hora no es parte del pintado. */
 const yaHaPasado = (ms: number, ahora: number = Date.now()) => Number.isFinite(ms) && ahora >= ms;
 
-export default async function EnlaceDeMuestraPage({ params, searchParams }: { params: Promise<{ estado: string }>; searchParams: Promise<{ "listo-en"?: string | string[] }> }) {
+export default async function EnlaceDeMuestraPage(props: Params) {
   await connection();
   const config = formularioDeMuestra();
   if (!config) notFound();
-  const { estado } = await params;
-  if (!(ESTADOS as readonly string[]).includes(estado)) notFound();
-  const e = estado as (typeof ESTADOS)[number];
-  const listoEn = Number((await searchParams)["listo-en"]);
-  const yaListo = (e === "preparando" || e === "nuevo-preparando") && yaHaPasado(listoEn);
+  const m = await estadoDeLaMuestra(props);
+  if (!m) notFound();
+  const { e, yaListo } = m;
   return (
     <PaginaDelEnlacePersonal
       t={peticionDeMuestra(yaListo ? "listo" : e)}

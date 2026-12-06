@@ -3,7 +3,8 @@ import type { EntradaDelIndice } from "@/lib/preparacion-carrera/indice-del-plan
 import s from "./indice-del-plan.module.css";
 
 /**
- * EL ÍNDICE VISUAL DEL PLAN, bajo la portada de la vista web (encargo del dueño, 4-dic): qué trae
+ * EL ÍNDICE VISUAL DEL PLAN, bajo la portada de la vista web (encargo del dueño, 4-dic; va en el hueco
+ * `indice` del pintor, `InformeCarrera`, justo detrás de su portada): qué trae
  * el plan, de un vistazo, y un toque lleva a cada parte. Cada entrada, con el número de su sección
  * (el mismo que su título en pantalla) y su cifra (`indiceDelPlan`, `lib/preparacion-carrera/
  * indice-del-plan.ts`). En el móvil, tarjetas compactas en dos columnas que caben en una pantalla.

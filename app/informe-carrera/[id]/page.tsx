@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 
 import { AccesoParaAnimar } from "@/components/preparacion-carrera/acceso-para-animar";
 import { BotonImprimir } from "@/components/preparacion-carrera/boton-imprimir";
@@ -27,6 +28,7 @@ import { chatConIa } from "@/lib/preparacion-carrera/chat-turno";
 import { leerEntradaDelCatalogo } from "@/lib/preparacion-carrera/catalogo-queries";
 import { planParaLlevar } from "@/lib/preparacion-carrera/exportar/plan-para-llevar";
 import { estadoParaElAtleta, leerMiInforme } from "@/lib/preparacion-carrera/del-atleta";
+import { metadatosDeIa } from "@/lib/preparacion-carrera/marca-de-ia";
 import { bandasDeLaCalculadora, constaQueEsAdulto, fmtFecha } from "@/lib/preparacion-carrera/informe";
 import type { PlanDelInforme } from "@/lib/preparacion-carrera/plan";
 import { secretoDePrepararCarrera } from "@/lib/preparacion-carrera/solicitud-publica";
@@ -51,18 +53,40 @@ import { createClient } from "@/lib/supabase/server";
  * entrenos-online), con los datos de la fila leídos de la base en CADA petición (RLS, sin caché:
  * `requireAthlete` lee la sesión) por `entradaDelPintorDeLaFila` + `datosDelInformePersonal`.
  * Lo de la pantalla entra por sus huecos: `acciones`, `calculadora` y `dondeEntrenar`.
+ *
+ * LA MARCA DE LA IA (RIA art. 50.2), legible por máquina como en el PDF del entrenador: si alguna
+ * sección visible es de la IA, la página lleva `<meta name="ai-generated">` y sus palabras clave
+ * (`metadatosDeIa`, espejo de `marca-de-ia.ts`), con la fila leída una sola vez por petición.
  */
 
-export const metadata: Metadata = { title: "Informe de carrera", robots: { index: false, follow: false } };
+const METADATOS: Metadata = { title: "Informe de carrera", robots: { index: false, follow: false } };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export default async function InformeDeCarreraPage({ params }: { params: Promise<{ id: string }> }) {
+/** La sesión y la fila, UNA vez por petición (la página y sus metadatos; la RLS solo deja ver las suyas). */
+const leerLaFila = cache(async (id: string) => {
   const atleta = await requireAthlete();
-  const { id } = await params;
-  if (!UUID.test(id)) notFound();
   const cliente = await createClient();
   const r = await leerMiInforme(cliente, id);
+  return { atleta, cliente, r };
+});
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const { id } = await params;
+  if (!UUID.test(id)) return METADATOS;
+  const { r } = await leerLaFila(id);
+  const pintada = r.ok && r.datos?.estado === "listo" && r.datos.cifras?.plan ? r.datos : null;
+  const ia = pintada ? metadatosDeIa(pintada.secciones) : null;
+  return ia ? { ...METADATOS, other: ia } : METADATOS;
+}
+
+export default async function InformeDeCarreraPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  if (!UUID.test(id)) {
+    await requireAthlete();
+    notFound();
+  }
+  const { atleta, cliente, r } = await leerLaFila(id);
   if (r.ok && !r.datos) notFound();
 
   const volver = (

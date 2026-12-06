@@ -121,7 +121,8 @@ export function ParaLlevar({ plan, imagenes, destacado = false }: { plan: PlanPa
       if (!r.ok) throw new Error(String(r.status));
       await compartirODescargar(await r.blob(), nombreDelFondo(plan, pantalla, modo));
     } catch {
-      window.location.href = url;
+      // `assign` y no `href =`: lo mismo (navegar a la imagen), sin mutar un global dentro del componente (react-hooks/immutability).
+      window.location.assign(url);
     } finally {
       setHaciendo(null);
     }

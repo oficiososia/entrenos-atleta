@@ -172,7 +172,6 @@ export function PaginaDelEnlacePersonal({
           datos={datosClaveDelInforme(t.informe)}
           nombre={entrada.version.entradas.carrera.nombre}
           capas={resumenesDeLasCapas(t.informe, nMapas)}
-          indice={<IndiceDelPlan entradas={indiceDelPlan(t.informe, { mapas: nMapas, conLogistica })} />}
           mapasVivos={(mapas ?? []).map((m) => (
             <MapaVivoDelRecorrido key={m.clave} plano={m} titulo={tituloDelPlano(m)} ritmo={m.clave === "carrera" ? (plan.ritmo_por_tramos ?? null) : null} />
           ))}
@@ -191,6 +190,7 @@ export function PaginaDelEnlacePersonal({
             privacidadHref={`${origen}/privacidad#preparar-carrera`}
             calculadora={calculadora}
             acciones={acciones}
+            indice={<IndiceDelPlan entradas={indiceDelPlan(t.informe, { mapas: nMapas, conLogistica })} />}
           />
           <section className={e.datosSobrePapel} aria-label="Tus datos">
             <div>

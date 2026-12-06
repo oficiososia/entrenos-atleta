@@ -15,7 +15,7 @@ export const TARDA_MAS_DE_LO_NORMAL_S = 180;
  * (`RecargarMientrasSePrepara`). Pasados `TARDA_MAS_DE_LO_NORMAL_S` desde la
  * petición, lo dice y recuerda que el enlace sirve para volver. Ningún texto
  * habla de revisión (regla de la casa, VALIDACION-DATOS §14). La barra no se
- * mueve con «reducir movimiento». Lo pinta `pagina-del-enlace-personal.tsx`.
+ * mueve con «reducir movimiento»; el giro es el `animate-spin` común. Lo pinta `pagina-del-enlace-personal.tsx`.
  */
 export function CargandoElPlan({ pedidaAt }: { pedidaAt: string | null }) {
   const desde = pedidaAt ? Date.parse(pedidaAt) : NaN;
@@ -28,7 +28,7 @@ export function CargandoElPlan({ pedidaAt }: { pedidaAt: string | null }) {
   }, [desde]);
   return (
     <div className={s.banda} role="status" aria-live="polite" data-cargando-el-plan>
-      <Loader2 aria-hidden="true" className={s.icono} />
+      <Loader2 aria-hidden="true" className={`animate-spin ${s.icono}`} />
       <div className={s.texto}>
         <p className={s.titulo}>{tarda ? "Está tardando más de lo normal" : "Suele tardar menos de un minuto"}</p>
         <p className={s.detalle}>
