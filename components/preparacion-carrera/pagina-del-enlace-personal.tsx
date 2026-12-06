@@ -27,7 +27,7 @@ import e from "./enlace-personal.module.css";
 import { GuardaEstaPagina } from "./guarda-esta-pagina";
 import { IndiceDelPlan } from "./indice-del-plan";
 import { MapaVivoDelRecorrido } from "./mapa-vivo-del-recorrido";
-import { InformeCarrera } from "./informe-carrera";
+import { InformeCarrera, type HuecoDeLaCalculadora } from "./informe-carrera";
 import { hayLogisticaQuePintar } from "./logistica-del-informe";
 import { ParaLlevar } from "./para-llevar";
 import { AbreloFuera, RecordatoriosDelPlan } from "./recordatorios-del-plan";
@@ -146,7 +146,15 @@ export function PaginaDelEnlacePersonal({
     const plan = entrada.version.cifras.plan as PlanDelInforme;
     const bandas = bandasDeLaCalculadora(plan, t.informe.entradas?.parametros);
     const adulto = t.tramoEdad === "18_o_mas" && constaQueEsAdulto(plan);
-    const calculadora = bandas && adulto ? <CalculadoraDeCarga bandas={bandas} adulto={adulto} fecha={t.informe.entradas?.carrera?.fecha ?? null} /> : null;
+    const fechaDeLaCarrera = t.informe.entradas?.carrera?.fecha ?? null;
+    const calculadora: HuecoDeLaCalculadora | null =
+      bandas && adulto
+        ? (sinPeso) => (
+            <CalculadoraDeCarga bandas={bandas} adulto={adulto} fecha={fechaDeLaCarrera} sinPeso={{ filas: sinPeso.filas, dia: sinPeso.dia }}>
+              {sinPeso.decision}
+            </CalculadoraDeCarga>
+          )
+        : null;
     const nMapas = mapas?.length ?? 0;
     const conLogistica = hayLogisticaQuePintar(entrada.version.entradas.carrera, t.informe.entradas?.entorno);
     // (4-dic) «Para llevar» a la vista, arriba del informe: la ficha del día, el fondo, la pulsera y el reloj.

@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
-import { act, type ReactNode } from "react";
+import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { cargaDeHidratos, comidaPrevia, type BandasDeLaCalculadora } from "@/lib/preparacion-carrera/carga-de-hidratos";
 import { datosDelInformePersonal } from "@/lib/preparacion-carrera/datos-del-informe-personal";
-import { bandasDeLaCalculadora, TEXTOS_DE_LA_CALCULADORA, TEXTOS_DE_LA_CARGA } from "@/lib/preparacion-carrera/informe";
+import { bandasDeLaCalculadora, filasSinTuPeso, TEXTOS_DE_LA_CALCULADORA, TEXTOS_DE_LA_CARGA } from "@/lib/preparacion-carrera/informe";
 import { entradaDelPintorDeLaFila } from "@/lib/preparacion-carrera/informe-personal-de-la-fila";
 import type { InformeDeCarrera } from "@/lib/preparacion-carrera/modelo";
 import type { PlanDelInforme } from "@/lib/preparacion-carrera/plan";
@@ -14,10 +14,10 @@ import { PARAMETROS_POR_DEFECTO, type EntradaDeLasReglas } from "@/lib/preparaci
 
 import FILA from "@/lib/preparacion-carrera/fila-de-muestra.json";
 import { CalculadoraDeCarga, pesoEscrito } from "./calculadora-de-carga";
-import { InformeCarrera } from "./informe-carrera";
+import { InformeCarrera, type HuecoDeLaCalculadora } from "./informe-carrera";
 
 /** La fila pintada con el pintor único, como la monta la página (sin mapas). */
-function pintarLaFila(informe: InformeDeCarrera, huecos: { calculadora?: ReactNode } = {}): string {
+function pintarLaFila(informe: InformeDeCarrera, huecos: { calculadora?: HuecoDeLaCalculadora } = {}): string {
   const e = entradaDelPintorDeLaFila(informe, { hoy: "2026-12-06", entrenador: null });
   if (!e) return "";
   return renderToStaticMarkup(<InformeCarrera datos={datosDelInformePersonal(e.version, e.contexto)} marcaDePrueba={null} {...huecos} />);
@@ -57,6 +57,15 @@ function informeConGramos(): InformeDeCarrera {
 }
 
 const BANDAS: BandasDeLaCalculadora = bandasDeLaCalculadora(informeConGramos().cifras!.plan as PlanDelInforme)!;
+/** Lo que el pintor le da sin peso: las filas de la versión aprobada y los gramos de un día de carga. */
+const SIN_PESO = filasSinTuPeso(informeConGramos().cifras!.plan as PlanDelInforme, "2027-02-21");
+/** El hueco, como lo monta la página: el peso arriba, la decisión del pintor y UNA tabla. */
+const HUECO: HuecoDeLaCalculadora = (sinPeso) => (
+  <CalculadoraDeCarga bandas={BANDAS} adulto sinPeso={{ filas: sinPeso.filas, dia: sinPeso.dia }}>
+    {sinPeso.decision}
+  </CalculadoraDeCarga>
+);
+const sinEspacioDuro = (t: string | null | undefined) => (t ?? "").replace(/\u00a0/g, " ");
 
 /** Escribe como una persona: el valor y el evento `input` (el que escucha el `onChange` de React). */
 function escribir(input: HTMLInputElement, valor: string) {
@@ -126,7 +135,7 @@ describe("la calculadora: el peso no sale del componente", () => {
   });
 
   it("escribe 70: sale su cifra y NADA se manda ni se guarda", () => {
-    act(() => raiz.render(<CalculadoraDeCarga bandas={BANDAS} adulto />));
+    act(() => raiz.render(<CalculadoraDeCarga bandas={BANDAS} adulto sinPeso={SIN_PESO} />));
     const input = caja.querySelector("input")!;
     expect(input).not.toBeNull();
 
@@ -137,14 +146,18 @@ describe("la calculadora: el peso no sale del componente", () => {
       input.dispatchEvent(new FocusEvent("blur"));
     });
 
-    // Su tabla entera, en su pantalla: un día de carga (8–9 g/kg), cada comida y el desayuno del día D.
-    expect(caja.textContent).toContain("un día de carga, unos 560–630 g de hidratos, repartidos así");
-    // Y lo que son esos gramos en la cocina: «Equivale, por ejemplo, a» y cada ración con su peso (mejora 5).
-    expect(caja.textContent).toContain(TEXTOS_DE_LA_CARGA.columna_ejemplos);
-    expect(caja.textContent).toMatch(/un plátano mediano \(115 g\)/);
-    expect(caja.textContent).toContain("140–160 g");
-    expect(caja.textContent).toContain("140–175 g");
-    expect(caja.querySelectorAll("tbody tr")).toHaveLength(10);
+    // Su tabla entera, en su sitio y UNA sola: un día de carga (8–9 g/kg), cada comida y el desayuno del día D.
+    const texto = sinEspacioDuro(caja.textContent);
+    expect(texto).toContain("560–630 g al día");
+    expect(texto).toContain("Con tus 70 kg");
+    expect(texto).not.toContain(TEXTOS_DE_LA_CALCULADORA.sin_peso);
+    expect(caja.querySelectorAll("table")).toHaveLength(1);
+    // Y lo que son esos gramos en la cocina: sus opciones A, B… y cada ración con su peso (mejora 5).
+    expect(caja.querySelector(`ul[aria-label="${TEXTOS_DE_LA_CARGA.columna_ejemplos}"]`)).not.toBeNull();
+    expect(texto).toMatch(/un plátano mediano \(115 g\)/);
+    expect(texto).toContain("140–160 g");
+    expect(texto).toContain("140–175 g");
+    expect(caja.querySelectorAll('tbody th[scope="row"]')).toHaveLength(SIN_PESO.filas.length);
 
     // Ni red, ni almacenamiento, ni formulario, ni URL.
     for (const [que, espia] of Object.entries(espias)) expect(espia, que).not.toHaveBeenCalled();
@@ -156,7 +169,7 @@ describe("la calculadora: el peso no sale del componente", () => {
   });
 
   it("el campo: fuera de todo formulario, sin `name` y sin autocompletar", () => {
-    act(() => raiz.render(<CalculadoraDeCarga bandas={BANDAS} adulto />));
+    act(() => raiz.render(<CalculadoraDeCarga bandas={BANDAS} adulto sinPeso={SIN_PESO} />));
     const input = caja.querySelector("input")!;
     expect(input.closest("form")).toBeNull();
     expect(input.hasAttribute("name")).toBe(false);
@@ -164,15 +177,26 @@ describe("la calculadora: el peso no sale del componente", () => {
     expect(input.value).toBe(""); // nada precargado
   });
 
-  it("fuera de 35–150 kg, sin cifra", () => {
-    act(() => raiz.render(<CalculadoraDeCarga bandas={BANDAS} adulto />));
+  it("sin peso, la tabla de la versión aprobada con su marca «Para 50–75 kg»", () => {
+    act(() => raiz.render(<CalculadoraDeCarga bandas={BANDAS} adulto sinPeso={SIN_PESO} />));
+    const texto = sinEspacioDuro(caja.textContent);
+    expect(texto).toContain(TEXTOS_DE_LA_CALCULADORA.sin_peso);
+    expect(texto).toContain(`${sinEspacioDuro(SIN_PESO.dia)} al día`);
+    for (const f of SIN_PESO.filas) expect(texto).toContain(sinEspacioDuro(f.g));
+    expect(caja.querySelectorAll("table")).toHaveLength(1);
+  });
+
+  it("fuera de 35–150 kg, el aviso y la tabla de la versión aprobada, sin cifras con su peso", () => {
+    act(() => raiz.render(<CalculadoraDeCarga bandas={BANDAS} adulto sinPeso={SIN_PESO} />));
     escribir(caja.querySelector("input")!, "20");
     expect(caja.textContent).toContain(TEXTOS_DE_LA_CALCULADORA.fuera);
-    expect(caja.textContent).not.toMatch(/g de hidratos/);
+    expect(caja.textContent).not.toContain("Con tus");
+    expect(caja.querySelectorAll("table")).toHaveLength(1);
+    expect(sinEspacioDuro(caja.textContent)).toContain(sinEspacioDuro(SIN_PESO.filas[0]!.g));
   });
 
   it("sin kcal, sin peso objetivo y sin «dieta», «plan nutricional» ni «nutricionista» suelto", () => {
-    act(() => raiz.render(<CalculadoraDeCarga bandas={BANDAS} adulto />));
+    act(() => raiz.render(<CalculadoraDeCarga bandas={BANDAS} adulto sinPeso={SIN_PESO} />));
     escribir(caja.querySelector("input")!, "70");
     const t = caja.textContent!;
     expect(t).toContain("Tu peso no sale de este dispositivo.");
@@ -182,9 +206,9 @@ describe("la calculadora: el peso no sale del componente", () => {
 
 describe("a quién no se le pinta", () => {
   it("con `adulto` falso o desconocido, o sin bandas, nada", () => {
-    expect(renderToStaticMarkup(<CalculadoraDeCarga bandas={BANDAS} adulto={false} />)).toBe("");
-    expect(renderToStaticMarkup(<CalculadoraDeCarga bandas={BANDAS} adulto={undefined as unknown as boolean} />)).toBe("");
-    expect(renderToStaticMarkup(<CalculadoraDeCarga bandas={null} adulto />)).toBe("");
+    expect(renderToStaticMarkup(<CalculadoraDeCarga bandas={BANDAS} adulto={false} sinPeso={SIN_PESO} />)).toBe("");
+    expect(renderToStaticMarkup(<CalculadoraDeCarga bandas={BANDAS} adulto={undefined as unknown as boolean} sinPeso={SIN_PESO} />)).toBe("");
+    expect(renderToStaticMarkup(<CalculadoraDeCarga bandas={null} adulto sinPeso={SIN_PESO} />)).toBe("");
   });
 
   it("un menor (R11 «menor» en el plan) o quien no consta: sin bandas, y sin la tabla por kilos en el A4", () => {
@@ -201,9 +225,10 @@ describe("a quién no se le pinta", () => {
 });
 
 describe("en el informe", () => {
-  it("la tabla general por kilos y, debajo, la calculadora, sin ningún `<form>` por encima", () => {
-    const html = pintarLaFila(informeConGramos(), { calculadora: <CalculadoraDeCarga bandas={BANDAS} adulto /> }).replace(/\u00a0/g, " "); // el pintor pega cada cifra a su unidad con un espacio duro
+  it("el peso lo primero, UNA tabla en el sitio de la del pintor, la tabla por kilos solo en el papel, sin ningún `<form>`", () => {
+    const html = pintarLaFila(informeConGramos(), { calculadora: HUECO }).replace(/\u00a0/g, " "); // el pintor pega cada cifra a su unidad con un espacio duro
     expect(html).toContain('data-bloque="por-kilos"');
+    expect(html).toMatch(/class="tomas-tabla por-kilos-tabla solo-papel"/);
     for (const peso of ["50 kg", "60 kg", "70 kg", "80 kg", "90 kg"]) expect(html).toContain(peso);
     expect(html).toContain("DGE 2020");
     expect(html).toContain('data-bloque="carga"');
@@ -213,14 +238,24 @@ describe("en el informe", () => {
     expect(input).not.toBeNull();
     expect(input.closest("form")).toBeNull();
     expect(doc.querySelectorAll("form")).toHaveLength(0);
-    // La regla y la derivación van DEBAJO de la calculadora.
-    const bloque = doc.querySelector('[data-bloque="calculadora"]')!;
-    expect(bloque.nextElementSibling?.textContent).toContain(TEXTOS_DE_LA_CALCULADORA.derivacion);
+    // El peso, lo primero de la sección (detrás del título); la decisión, debajo del peso; y la tabla del pintor no sale.
+    const carga = doc.querySelector('[data-bloque="carga"]')!;
+    const bloque = carga.querySelector('[data-bloque="calculadora"]')!;
+    expect(bloque.previousElementSibling?.tagName).toBe("H3");
+    expect(bloque.firstElementChild?.querySelector("input")).not.toBeNull();
+    expect(bloque.textContent).toContain("Tu carrera dura");
+    expect(carga.querySelector("table.carga-comidas")).toBeNull();
+    expect(carga.querySelectorAll("table:not(.por-kilos-tabla)")).toHaveLength(1);
+    // La línea del desayuno no repite sus gramos (van en su fila, que se ajusta con su peso).
+    const desayuno = [...carga.querySelectorAll(".carga-lineas li")].find((li) => /^Desayuna/.test(li.textContent ?? ""));
+    expect(desayuno?.textContent).not.toMatch(/\d g/);
   });
 
   it("sin calculadora (el entrenador, la página de un menor), la tabla general igual y ningún campo", () => {
     const html = pintarLaFila(informeConGramos()).replace(/\u00a0/g, " "); // el pintor pega cada cifra a su unidad con un espacio duro
     expect(html).toContain('data-bloque="por-kilos"');
+    expect(html).not.toContain("solo-papel");
+    expect(html).toContain('class="tomas-tabla carga-comidas"');
     // Ningún campo para escribir (las casillas del material, mejora 9, no son un campo: no reciben nada).
     expect(html).not.toMatch(/<input(?![^>]*type="checkbox")/);
   });

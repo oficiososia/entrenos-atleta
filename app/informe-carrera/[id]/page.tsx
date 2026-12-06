@@ -7,7 +7,7 @@ import { AccesoParaAnimar } from "@/components/preparacion-carrera/acceso-para-a
 import { BotonImprimir } from "@/components/preparacion-carrera/boton-imprimir";
 import { CalculadoraDeCarga } from "@/components/preparacion-carrera/calculadora-de-carga";
 import { ChatDeLaCarrera } from "@/components/preparacion-carrera/chat-de-la-carrera";
-import { InformeCarrera } from "@/components/preparacion-carrera/informe-carrera";
+import { InformeCarrera, type HuecoDeLaCalculadora } from "@/components/preparacion-carrera/informe-carrera";
 import { InformeWeb } from "@/components/preparacion-carrera/informe-web";
 import { ParaLlevar } from "@/components/preparacion-carrera/para-llevar";
 import s from "@/components/preparacion-carrera/preparar-carrera.module.css";
@@ -153,7 +153,15 @@ export default async function InformeDeCarreraPage({ params }: { params: Promise
   const plan = r.datos.cifras.plan as PlanDelInforme;
   const bandas = bandasDeLaCalculadora(plan, r.datos.entradas?.parametros);
   const adulto = constaQueEsAdulto(plan) && r.datos.entradas?.atleta?.adulto === true && (!chat.ok || chat.adulto);
-  const calculadora = bandas && adulto ? <CalculadoraDeCarga bandas={bandas} adulto={adulto} fecha={r.datos.entradas?.carrera?.fecha ?? null} /> : null;
+  const fechaDeLaCarrera = r.datos.entradas?.carrera?.fecha ?? null;
+  const calculadora: HuecoDeLaCalculadora | null =
+    bandas && adulto
+      ? (sinPeso) => (
+          <CalculadoraDeCarga bandas={bandas} adulto={adulto} fecha={fechaDeLaCarrera} sinPeso={{ filas: sinPeso.filas, dia: sinPeso.dia }}>
+            {sinPeso.decision}
+          </CalculadoraDeCarga>
+        )
+      : null;
 
   return (
     <main className={s.fondoDelInforme}>
