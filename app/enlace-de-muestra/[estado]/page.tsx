@@ -4,8 +4,10 @@ import { connection } from "next/server";
 
 import { PaginaDelEnlacePersonal } from "@/components/preparacion-carrera/pagina-del-enlace-personal";
 import { formularioDeMuestra } from "@/lib/preparacion-carrera/formulario-de-muestra";
+import { entradaDeLosMapasDeLaFila, leerMapasDelInforme } from "@/lib/preparacion-carrera/mapa/mapa-base-queries";
 import { metadatosDeIa } from "@/lib/preparacion-carrera/marca-de-ia";
 import { ESTADOS, peticionDeMuestra } from "@/lib/preparacion-carrera/peticion-de-muestra";
+import { createClient } from "@/lib/supabase/server";
 
 /** Bloquea a propósito, como la de verdad. */
 export const instant = false;
@@ -24,11 +26,14 @@ export const instant = false;
  * pasada esa hora, «listo»; la recarga sola de la página lo trae en su sitio.
  * (55) «en-espera»: la entrega con retraso, «Tu plan estará listo hacia las
  * HH:MM» (dentro de 2 h) con los recordatorios y el aviso por correo pedido.
+ * Los mapas, los de la carrera de la fila en el catálogo (solo lectura, como el enlace de verdad):
+ * sin base a mano, ninguno. `?mapa=<clave>:<edicion>` pinta los de otra carrera del catálogo (la
+ * del maratón aún no tiene línea: `?mapa=media-sevilla:2026`), con los puestos a escala de su distancia.
  */
 
 const METADATOS: Metadata = { title: "Tu plan de carrera (muestra)", robots: { index: false, follow: false } };
 
-type Params = { params: Promise<{ estado: string }>; searchParams: Promise<{ "listo-en"?: string | string[] }> };
+type Params = { params: Promise<{ estado: string }>; searchParams: Promise<{ "listo-en"?: string | string[]; mapa?: string | string[] }> };
 
 /** El estado pedido (y si «preparando» ya pasó su hora): `null`, 404. */
 async function estadoDeLaMuestra({ params, searchParams }: Params) {
@@ -54,6 +59,23 @@ async function nada(): Promise<void> {
   "use server";
 }
 
+/** Los mapas de la fila de muestra o, con `?mapa=<clave>:<edicion>`, los de esa carrera del catálogo. */
+async function mapasDeLaMuestra(informe: Parameters<typeof entradaDeLosMapasDeLaFila>[0], mapa: string | string[] | undefined) {
+  const o = entradaDeLosMapasDeLaFila(informe);
+  if (!o) return null;
+  const [clave, edicion] = (typeof mapa === "string" ? mapa : "").split(":");
+  if (!clave || !Number(edicion)) return leerMapasDelInforme(await createClient(), o);
+  const cliente = await createClient();
+  const otra = { ...o, clave, edicion: Number(edicion), recorrido: null, logistica: null };
+  // Su distancia, la de su línea: un primer pintado sin puestos.
+  const km = (await leerMapasDelInforme(cliente, { ...otra, avituallamientos: null })).find((m) => m.clave === "carrera")?.geo?.distancia_km ?? null;
+  const avituallamientos = (o.avituallamientos ?? []).map((a) => {
+    const f = km && a.distancia_km ? km / a.distancia_km : 1;
+    return { ...a, distancia_km: km ?? a.distancia_km, puestos: a.puestos.map((q) => ({ ...q, km: Math.round(q.km * f * 10) / 10 })) };
+  });
+  return leerMapasDelInforme(cliente, { ...otra, avituallamientos });
+}
+
 /** ¿Ya es (o pasó) la hora `ms`? Fuera del componente: la hora no es parte del pintado. */
 const yaHaPasado = (ms: number, ahora: number = Date.now()) => Number.isFinite(ms) && ahora >= ms;
 
@@ -64,16 +86,18 @@ export default async function EnlaceDeMuestraPage(props: Params) {
   const m = await estadoDeLaMuestra(props);
   if (!m) notFound();
   const { e, yaListo } = m;
+  const t = peticionDeMuestra(yaListo ? "listo" : e);
+  const mapas = t.estado === "listo" && t.informe?.cifras?.plan ? await mapasDeLaMuestra(t.informe, (await props.searchParams).mapa) : null;
   return (
     <PaginaDelEnlacePersonal
-      t={peticionDeMuestra(yaListo ? "listo" : e)}
+      t={t}
       ficha="muestra"
       enlace="http://localhost/preparar/mis-datos/muestra"
       entrenador={config.responsable}
       contacto={config.contacto}
       borrar={false}
       nuevo={e === "nuevo" || e === "nuevo-preparando" || e === "en-espera"}
-      mapas={null}
+      mapas={mapas}
       acciones={{ quitarD7: nada, quitarAviso: nada, bajaComercial: nada, borrarTodo: nada }}
       imagenesDelDia={`/enlace-de-muestra/${yaListo ? "listo" : e}/dia.png`}
     />

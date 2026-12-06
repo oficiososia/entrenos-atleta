@@ -11,19 +11,85 @@
   min-width: 0;
 }
 
+/*
+ * `--u`: lo que mide en pantalla una unidad del lienzo del plano en el encuadre inicial (la vista entera,
+ * menos el aire de `AIRE`). Las etiquetas miden lo que en el SVG: caben donde el plano las dejó sin pisarse.
+ */
 .mapa {
+  container-type: size;
+  --u: min(calc((100cqw - 64px) / var(--vista-ancho, 1000)), calc((100cqh - 46px) / var(--vista-alto, 1000)));
   position: relative;
-  aspect-ratio: 4 / 3.4;
+  /* La forma, la de la vista del plano dentro de unos límites (`--forma-*`, de la vista): el recorrido llena la caja. */
+  aspect-ratio: var(--forma-estrecha, 1.18);
   overflow: hidden;
   border-radius: 16px;
   background: #e8e4da;
   box-shadow: 0 1px 2px rgb(18 26 38 / 0.05), 0 10px 28px -18px rgb(18 26 38 / 0.38);
 }
 
-/* Los botones + y −: 44 px, para el dedo (el iPad sin ratón). */
+/* Los botones + y −: pequeños y a la derecha, fuera del recorrido (el encuadre les deja su sitio). */
 .mapa :global(.maplibregl-ctrl-group button) {
-  width: 44px;
-  height: 44px;
+  width: 34px;
+  height: 34px;
+}
+
+/* Las etiquetas del mapa, las del SVG de la guía: no se tocan (el toque va al tramo de debajo). */
+.hito,
+.puesto,
+.extremo {
+  pointer-events: none;
+  font-family: inherit;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* El número del hito: sin caja (que no parezca un puesto), con su halo blanco. */
+.hito {
+  font-size: clamp(9px, calc(var(--u) * 25), 12px);
+  color: #121a26;
+  text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 3px #fff, 0 0 3px #fff;
+}
+
+/* El puesto: la gota y su km, en una píldora blanca con el borde de su clase. */
+.puesto {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2em;
+  padding: 0.2em 0.45em 0.2em 0.35em;
+  border: 1.5px solid var(--color-del-puesto);
+  border-radius: 999px;
+  background: #fff;
+  font-size: clamp(8.5px, calc(var(--u) * 24), 11.5px);
+  color: #121a26;
+  box-shadow: 0 1px 2px rgb(18 26 38 / 0.12);
+}
+
+.puesto svg {
+  width: 0.6em;
+  height: 0.8em;
+  flex: none;
+}
+
+/* SALIDA y META: la chincheta del SVG (tinta con letra clara; latón con letra de tinta, 5,5:1). */
+.extremo {
+  padding: 0.3em 0.65em;
+  border: 1.5px solid #fff;
+  border-radius: 999px;
+  background: #121a26;
+  font-size: clamp(8.5px, calc(var(--u) * 24), 11px);
+  letter-spacing: 0.06em;
+  color: #f7f5f0;
+  box-shadow: 0 1px 3px rgb(18 26 38 / 0.2);
+}
+
+.extremo[data-tono="meta"] {
+  background: #b08a4a;
+  color: #121a26;
+}
+
+.extremo[data-tono="juntos"] {
+  border-color: #b08a4a;
 }
 
 .pie {
@@ -34,8 +100,13 @@
   color: #3a4250;
 }
 
+/* Cada fila con su letra (la del pie del A4, más pequeña, va al figcaption: aquí no manda). */
+.pie > *,
 .pie [data-parte="leyenda"] {
   font-size: 12.5px !important;
+}
+
+.pie [data-parte="leyenda"] {
   color: #3a4250 !important;
 }
 
@@ -44,8 +115,8 @@
   color: #121a26;
 }
 
-.credito {
-  font-size: 11px;
+.pie > .credito {
+  font-size: 11px !important;
   color: #4a5260;
 }
 
@@ -92,7 +163,7 @@
 
 @media (min-width: 768px) {
   .mapa {
-    aspect-ratio: 16 / 10;
+    aspect-ratio: var(--forma-ancha, 1.6);
   }
 }
 
