@@ -34,8 +34,14 @@ describe("las cabeceras de seguridad de Nexo (SEGURIDAD-FORMULARIO.md S-10)", ()
     expect((await deLaRuta("/api/preparar/:path*"))["referrer-policy"]).toBe("no-referrer");
   });
 
+  it("la página pública, su API y la de quien anima: fuera de buscadores y de su caché (también las imágenes)", async () => {
+    for (const ruta of ["/preparar/:path*", "/api/preparar/:path*", "/animar/:path*"]) {
+      expect((await deLaRuta(ruta))["x-robots-tag"], ruta).toBe("noindex, nofollow, noarchive");
+    }
+  });
+
   it("las listas de lib/seguridad/cabeceras.ts son las que se sirven", async () => {
     expect(Object.keys(await deLaRuta("/:path*"))).toEqual(CABECERAS_DE_SEGURIDAD.map((c) => c.key.toLowerCase()));
-    expect(CABECERAS_DE_LA_PAGINA_PUBLICA).toEqual([{ key: "Referrer-Policy", value: "no-referrer" }]);
+    expect(CABECERAS_DE_LA_PAGINA_PUBLICA.map((c) => c.key)).toEqual(["Referrer-Policy", "X-Robots-Tag"]);
   });
 });

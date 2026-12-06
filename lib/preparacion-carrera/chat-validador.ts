@@ -27,6 +27,8 @@
  * Puro. Lo llama `chat-ia.ts`.
  */
 
+import "server-only";
+
 import { NO_LO_TENGO, type DatosDelChat } from "./chat-modelo";
 import { buscarFrasesProhibidas, type ContextoDelValidador } from "./frases-prohibidas";
 import { cifraSinFuente, numeroEnLetras, numerosDe, textoAplanado } from "./motor/numeros";

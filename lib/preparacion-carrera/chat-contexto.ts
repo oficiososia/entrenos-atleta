@@ -17,6 +17,8 @@
  * Puro. Lo usan `chat-ia.ts` y la ruta (las sugeridas van a la hoja).
  */
 
+import "server-only";
+
 import type Anthropic from "@anthropic-ai/sdk";
 
 import { cercaDe, cifraDelInforme, datoDeLaPrueba, logisticaDeLaCarrera } from "./chat-herramientas";

@@ -19,8 +19,14 @@
  * da: solo lo que el entrenador aprobó). Sin nada que llevar, no se pinta. El diálogo es un
  * `<dialog>` nativo. Lo montan `app/informe-carrera/[id]/page.tsx` y, en la portada del plan
  * del enlace personal, `pagina-del-enlace-personal.tsx` (`destacado`: en oro).
+ *
+ * EL RECORDATORIO (6-dic, el dueño): con `destacado`, al bajar por el plan y perder de vista
+ * el botón, una burbuja abajo recuerda lo que se guarda aquí, con su botón y una ✕. Cerrada o
+ * usada «Para llevar», no vuelve en ese navegador (`CLAVE_DEL_RECORDATORIO`: solo un «ya
+ * visto», nada de la persona). No sale al imprimir.
  */
 import { useEffect, useId, useRef, useState, type MouseEvent } from "react";
+import { X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { buttonClassName } from "@/components/ui/button-clases";
@@ -39,6 +45,29 @@ const IMAGENES: Array<{ modo: ModoDelFondo; titulo: string; nota: string }> = [
   { modo: "ficha", titulo: "Ficha del día", nota: "La mañana, el ritmo de salida y los km de geles y puestos. Guárdala en Fotos: se abre sin cobertura." },
   { modo: "bloqueo", titulo: "Fondo de pantalla", nota: "Ritmo por tramos, geles y puestos, para la pantalla de bloqueo." },
 ];
+
+/** «Ya visto» del recordatorio, en este navegador. Solo esa marca: nada de la persona ni del plan. */
+export const CLAVE_DEL_RECORDATORIO = "nexo:para-llevar:recordado";
+
+const yaRecordado = () => {
+  try {
+    return window.localStorage.getItem(CLAVE_DEL_RECORDATORIO) === "1";
+  } catch {
+    return false;
+  }
+};
+const marcarRecordado = () => {
+  try {
+    window.localStorage.setItem(CLAVE_DEL_RECORDATORIO, "1");
+  } catch {
+    // Sin almacenamiento (modo privado): vuelve a salir otro día; no pasa nada.
+  }
+};
+
+/** Lo que dice la burbuja: lo que de verdad hay para llevar en ESTE plan. */
+export function textoDelRecordatorio(alReloj: boolean): string {
+  return `Para el día de la carrera: guarda en el móvil la ficha del día y el fondo de pantalla, imprime la pulsera${alReloj ? " y pasa el entreno al reloj" : ""}.`;
+}
 
 /** Comparte el fichero (en el móvil: «Guardar imagen» va a Fotos) o, si no se puede, lo descarga. */
 async function compartirODescargar(datos: Blob, nombre: string): Promise<void> {
@@ -68,6 +97,24 @@ export function ParaLlevar({ plan, imagenes, destacado = false }: { plan: PlanPa
   // El tamaño de ESTA pantalla y si es el navegador de una app: solo se saben en el aparato (al abrir).
   const [pantalla, setPantalla] = useState<{ ancho: number; alto: number }>(() => tamanoDelFondo(PANTALLAS[0].ancho, PANTALLAS[0].alto));
   const [enApp, setEnApp] = useState(false);
+  // El recordatorio (solo `destacado`): el botón se ha quedado ARRIBA, fuera de la vista, y aún no se ha visto.
+  const ancla = useRef<HTMLSpanElement>(null);
+  const [botonArriba, setBotonArriba] = useState(false);
+  const [recordado, setRecordado] = useState(true);
+
+  useEffect(() => {
+    if (!destacado || yaRecordado()) return;
+    const el = ancla.current;
+    if (!el || typeof IntersectionObserver !== "function") return;
+    setRecordado(false);
+    const o = new IntersectionObserver(([e]) => setBotonArriba(!e!.isIntersecting && e!.boundingClientRect.top < 0));
+    o.observe(el);
+    return () => o.disconnect();
+  }, [destacado]);
+  const olvidarRecordatorio = () => {
+    marcarRecordado();
+    setRecordado(true);
+  };
 
   useEffect(() => {
     const d = dialogo.current;
@@ -91,6 +138,7 @@ export function ParaLlevar({ plan, imagenes, destacado = false }: { plan: PlanPa
     setPantalla(tamanoDelFondo(p.ancho, p.alto));
     setEnApp(!!navegadorDeApp(navigator.userAgent));
     setAbierto(true);
+    if (destacado) olvidarRecordatorio();
   };
   const pulsera = () => {
     setAviso(abrirParaImprimir(hojaDeLaPulsera(plan, talla, { imprimir: true })) ? null : "El navegador no dejó abrir la hoja: permite las ventanas emergentes y vuelve a probar.");
@@ -139,9 +187,28 @@ export function ParaLlevar({ plan, imagenes, destacado = false }: { plan: PlanPa
 
   return (
     <>
-      <Button type="button" variant={destacado ? "oro" : "outline"} size="sm" aria-haspopup="dialog" onClick={abrir}>
-        Para llevar
-      </Button>
+      <span ref={ancla} className="inline-flex">
+        <Button type="button" variant={destacado ? "oro" : "outline"} size="sm" aria-haspopup="dialog" onClick={abrir}>
+          Para llevar
+        </Button>
+      </span>
+      {destacado && botonArriba && !recordado && !abierto ? (
+        <aside
+          aria-label="Recordatorio: Para llevar"
+          data-recordatorio-para-llevar
+          className="fixed inset-x-3 bottom-[calc(12px+env(safe-area-inset-bottom))] z-[60] mx-auto flex max-w-[380px] items-start gap-3 rounded-[16px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-3 text-[color:var(--color-fg)] shadow-[0_12px_32px_-12px_rgb(0_0_0/0.45)] print:hidden sm:left-auto sm:right-5"
+        >
+          <div className="flex min-w-0 flex-1 flex-col gap-2">
+            <p className="m-0 text-[length:var(--fs-3)] leading-snug">{textoDelRecordatorio(alReloj)}</p>
+            <Button type="button" variant="oro" size="sm" className="self-start" aria-haspopup="dialog" onClick={abrir}>
+              Para llevar
+            </Button>
+          </div>
+          <button type="button" onClick={olvidarRecordatorio} aria-label="Cerrar el recordatorio" className="-m-1 grid size-9 shrink-0 place-items-center rounded-full text-[color:var(--color-fg-muted)] hover:bg-[color:var(--color-surface-2,transparent)]">
+            <X className="size-4" aria-hidden />
+          </button>
+        </aside>
+      ) : null}
       <dialog
         ref={dialogo}
         aria-labelledby={`${id}-titulo`}

@@ -24,4 +24,17 @@ describe("destinoSeguro", () => {
     expect(destinoSeguro("/\\malo.test")).toBe("/poner-contrasena");
     expect(destinoSeguro(null)).toBe("/poner-contrasena");
   });
+  it("lo que el navegador resuelve fuera, tampoco (M4: tabuladores, saltos, barras invertidas)", () => {
+    const tab = String.fromCharCode(9);
+    const salto = String.fromCharCode(10);
+    const retorno = String.fromCharCode(13);
+    const barra = String.fromCharCode(92);
+    for (const malo of [`/${tab}/malo.test`, `/${salto}/malo.test`, `/${retorno}/malo.test`, `/${tab}${barra}malo.test`, `/${barra}${tab}malo.test`, "/%09/malo.test"]) {
+      const d = destinoSeguro(malo);
+      expect(new URL(d, "https://nexo.test").origin, malo).toBe("https://nexo.test");
+    }
+  });
+  it("conserva la query y el fragmento de una ruta interna", () => {
+    expect(destinoSeguro("/ajustes?x=1#y")).toBe("/ajustes?x=1#y");
+  });
 });

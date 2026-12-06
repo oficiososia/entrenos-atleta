@@ -10,6 +10,7 @@ import { metrosEnZona } from "@/lib/rutas/exigencia";
 import type { DistanciaObjetivo } from "@/lib/rutas/distancia-sesion";
 import { describirBusqueda, interpretarBusqueda, type Busqueda } from "@/lib/rutas/interpretar-busqueda";
 import { interpretarConIa } from "@/lib/rutas/interpretar-con-ia";
+import { limiteEnMemoria } from "@/lib/seguridad/limite-en-memoria";
 import type { ZoneRange } from "@/lib/zones";
 
 /**
@@ -42,13 +43,22 @@ export type ResultadoBusqueda =
 
 const Entrada = z.object({ texto: z.string().trim().min(1).max(300) });
 
+/**
+ * Las llamadas a la IA por atleta y hora (auditoría 31-oct, bajos: el buscador no
+ * tenía tope). Las reglas siguen sin tope: pasado este, solo se pierde la IA y la
+ * frase sale como «no entendida». Holgado para una persona que prueba frases.
+ */
+const IA_POR_ATLETA_Y_HORA = 30;
+const LIMITE_DE_LA_IA = limiteEnMemoria(IA_POR_ATLETA_Y_HORA, 60 * 60_000);
+
 export async function interpretarLaBusqueda(entrada: unknown): Promise<ResultadoBusqueda> {
   const athlete = await requireAthlete();
   const parseada = Entrada.safeParse(entrada);
   if (!parseada.success) return { estado: "no-entendida" };
 
   const { texto } = parseada.data;
-  const busqueda: Busqueda | null = interpretarBusqueda(texto) ?? (await interpretarConIa(texto));
+  const busqueda: Busqueda | null =
+    interpretarBusqueda(texto) ?? (LIMITE_DE_LA_IA.permitir(athlete.id, Date.now()) ? await interpretarConIa(texto) : null);
   if (!busqueda) return { estado: "no-entendida" };
 
   let exigencia: Exigencia | null = null;

@@ -46,6 +46,8 @@
  * Puro. Lo llama `chat-ia.ts`.
  */
 
+import "server-only";
+
 import { z } from "zod";
 
 import { distanciaHaversineM, type Punto } from "@/lib/geo";

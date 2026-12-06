@@ -28,5 +28,14 @@ export const CABECERAS_DE_SEGURIDAD: readonly Cabecera[] = [
   { key: "Permissions-Policy", value: "camera=(), microphone=(self), geolocation=(self), payment=(), usb=(), browsing-topics=()" },
 ];
 
-/** Además, en la página pública y su API: la ficha va en la URL y no debe salir en ningún Referer (S-09). */
-export const CABECERAS_DE_LA_PAGINA_PUBLICA: readonly Cabecera[] = [{ key: "Referrer-Policy", value: "no-referrer" }];
+/**
+ * Además, en la página pública y su API: la ficha va en la URL y no debe salir en ningún Referer (S-09).
+ * Y NADA de ahí entra en un buscador ni en su caché (6-dic, copia y rastreo): cada página ya
+ * llevaba su `noindex` en los metadatos, pero las imágenes (`dia.png`, la historia, el carrusel)
+ * y las respuestas de la API no tienen dónde ponerlo; la cabecera vale para todo. No toca a las
+ * vistas previas al compartir (WhatsApp, Instagram): esas no indexan.
+ */
+export const CABECERAS_DE_LA_PAGINA_PUBLICA: readonly Cabecera[] = [
+  { key: "Referrer-Policy", value: "no-referrer" },
+  { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },
+];

@@ -17,6 +17,8 @@
  */
 import "server-only";
 
+import { limiteEnMemoria } from "@/lib/seguridad/limite-en-memoria";
+
 import type { ClienteDelCatalogo } from "./catalogo-queries";
 import { buscarCandidatos, conUnaPorSegundo, filaLlena, MENSAJE_DE_FILA_LLENA, type CandidatosDelHotel } from "./hotel/geocodificar";
 import { planosParaElHotel } from "./hotel/mapa-del-hotel";
@@ -49,28 +51,11 @@ export async function planosDelHotelDeLaCarrera(cliente: ClienteDelCatalogo, e: 
 /** Búsquedas por huella de IP en la ventana (una persona prueba dos o tres formas de escribirlo). */
 export const BUSQUEDAS_POR_IP = 10;
 export const VENTANA_DE_BUSQUEDAS_MS = 10 * 60_000;
-/** Huellas que se recuerdan como mucho (las más viejas se olvidan antes). */
-const HUELLAS_MAXIMAS = 5_000;
-
 /**
  * El tope de búsquedas por huella de IP, en memoria (por instancia: en Vercel cada
  * instancia lleva el suyo; lo que pase de aquí lo para BotID y la fila de 1/s).
- * `permitir` cuenta la búsqueda si cabe.
+ * `permitir` cuenta la búsqueda si cabe. El mecanismo, en `lib/seguridad/limite-en-memoria.ts`.
  */
 export function limiteDeBusquedasPorIp(maximo = BUSQUEDAS_POR_IP, ventanaMs = VENTANA_DE_BUSQUEDAS_MS) {
-  const vistas = new Map<string, number[]>();
-  return {
-    permitir(huella: string, ahoraMs: number): boolean {
-      const recientes = (vistas.get(huella) ?? []).filter((t) => ahoraMs - t < ventanaMs);
-      if (recientes.length >= maximo) {
-        vistas.set(huella, recientes);
-        return false;
-      }
-      recientes.push(ahoraMs);
-      vistas.delete(huella);
-      vistas.set(huella, recientes);
-      if (vistas.size > HUELLAS_MAXIMAS) vistas.delete(vistas.keys().next().value!);
-      return true;
-    },
-  };
+  return limiteEnMemoria(maximo, ventanaMs);
 }
