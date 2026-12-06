@@ -1,5 +1,5 @@
 /**
- * LO QUE DICE EL CARRUSEL DE INSTAGRAM (4 diapositivas de 1080 × 1350,
+ * LO QUE DICE EL CARRUSEL DE INSTAGRAM (3 diapositivas de 1080 × 1350,
  * `components/preparacion-carrera/carrusel.tsx`): en la voz del entrenador,
  * en primera persona y tuteando al corredor, como la portada del formulario.
  * Las cifras salen de la guía publicada (`guia-para-el-carrusel.ts`); sin el
@@ -20,14 +20,45 @@
 import { fmtFecha } from "../informe";
 import { ritmoDeLaGuia, type GuiaParaElCarrusel, type RitmoDeLaGuia } from "./guia-para-el-carrusel";
 
-export const DIAPOSITIVAS = [1, 2, 3, 4] as const;
+export const DIAPOSITIVAS = [1, 2, 3] as const;
 export type Diapositiva = (typeof DIAPOSITIVAS)[number];
 
 /** «1.png» → 1; lo demás, null (404). */
 export function diapositivaDe(segmento: string): Diapositiva | null {
-  const m = /^([1-4])\.png$/.exec(segmento);
+  const m = /^([1-3])\.png$/.exec(segmento);
   return m ? (Number(m[1]) as Diapositiva) : null;
 }
+
+/**
+ * El gancho de la apertura por carrera (`clave` del catálogo), cuando hay campaña: el dueño, 6-dic,
+ * «Después de Valencia, toca Sevilla» (el maratón de Valencia fue el domingo antes). Sin entrada, el genérico.
+ */
+export const GANCHO_DE_CAMPANA: Readonly<Record<string, string>> = {
+  "media-sevilla": "Después de Valencia, toca Sevilla",
+};
+
+/** Una cifra con su fuente (revisada por pares): lo que estresa prepararlo todo. */
+export interface DatoDelEstres {
+  cifra: string;
+  texto: string;
+  fuente: string;
+}
+
+/**
+ * Las cifras de la apertura (el dueño, 6-dic: «datos clave del estrés que supone prepararlo todo»,
+ * con fuente). Solo estudios revisados por pares, la frase sin estirar lo que dice cada uno.
+ */
+export const DATOS_DEL_ESTRES: readonly DatoDelEstres[] = [
+  // Nikolaidis, Ćuk, Knechtle (2019) Medicina 55(1):14, doi:10.3390/medicina55010014: 7.258 que acabaron la
+  // media de Liubliana 2017; frenada progresiva, cada tramo más lento que el anterior y sin acelerón final.
+  { cifra: "7.258", texto: "corredores de media maratón: de media, cada tramo más lento que el anterior", fuente: "Nikolaidis y cols., 2019" },
+  // Pugh y cols. (2018) Nutrients 10(7):811, doi:10.3390/nu10070811: 96 populares de Liverpool y Dublín 2017,
+  // el 27 % con síntomas digestivos moderados en carrera. MARATÓN: se dice.
+  { cifra: "27 %", texto: "de maratonianos populares, con molestias de estómago en carrera", fuente: "Pugh y cols., 2018" },
+  // Smyth (2021) PLoS One 16(5):e0251513, doi:10.1371/journal.pone.0251513: >4 millones de registros; «muro»
+  // definido por el ritmo (hundimiento al final), 28 % de hombres y 17 % de mujeres. MARATÓN: se dice.
+  { cifra: "28 %", texto: "de los hombres se hunden al final del maratón (el 17 % de ellas)", fuente: "Smyth, 2021" },
+];
 
 /** «Borja Langarica Gines» → «Borja». */
 export const nombreDePila = (nombre: string) => nombre.trim().split(/\s+/)[0] || nombre;
@@ -65,20 +96,13 @@ export interface TextosDelCarrusel {
   tiempo: { cifras: CifraDelTiempo[]; consulta: string | null } | null;
   /** El crédito de la previsión (Open-Meteo, CC BY 4.0), si la franja sale. */
   creditoDelTiempo: string | null;
-  guia: { titulo: string; filas: Array<{ cifra: string; texto: string }>; pie: string };
-  plan: { titulo: string; subtitulo: string; filas: string[] };
-  cierre: { comenta: string; palabra: string; resto: string; detalle: string };
+  /** La 1: el gancho, lo que estresa prepararlo todo (con fuente) y el remate. */
+  apertura: { gancho: string; entradilla: string; datos: readonly DatoDelEstres[]; remate: string };
+  /** La 3: el enlace, en la bio; lo que hay detrás (la guía y el plan). */
+  enlace: { titulo: string; filas: Array<{ rotulo: string; texto: string }>; pie: string };
 }
 
-/** La primera fila de la diapositiva 2 (el ritmo), según cómo sale en la guía. */
-function filaDelRitmo(ritmo: RitmoDeLaGuia | null, tramos: number): { cifra: string; texto: string } {
-  if (ritmo === "parejo") return { cifra: "Parejo", texto: "ritmo parejo, y si el tiempo cambia te lo actualizo" };
-  if (ritmo === "viento" && tramos > 1) return { cifra: String(tramos), texto: "tramos según el viento y el desnivel" };
-  if (ritmo === "desnivel" && tramos > 1) return { cifra: String(tramos), texto: "tramos según el desnivel" };
-  return { cifra: "", texto: "tu ritmo por tramos, y si el tiempo cambia te lo actualizo" };
-}
-
-export function textosDelCarrusel(d: { carrera: string; ciudad: string | null; fecha: string | null; entrenador: string }, g: GuiaParaElCarrusel | null): TextosDelCarrusel {
+export function textosDelCarrusel(d: { clave: string; carrera: string; ciudad: string | null; fecha: string | null; entrenador: string }, g: GuiaParaElCarrusel | null): TextosDelCarrusel {
   const lugar = lugarCorto(d);
   const tramos = g?.tramos.length ?? 0;
   const ritmo = ritmoDeLaGuia(g?.tramos ?? []);
@@ -96,30 +120,27 @@ export function textosDelCarrusel(d: { carrera: string; ciudad: string | null; f
     sinViento: ritmo === "parejo" ? "Poco viento: ritmo parejo de principio a fin" : ritmo === "desnivel" ? "Poco viento: el ritmo solo cambia con el desnivel" : null,
     tiempo: cifras.length > 0 ? { cifras, consulta: g?.consultada ? `Previsión del ${g.consultada}: la actualizo antes de la carrera` : null } : null,
     creditoDelTiempo: cifras.length > 0 && t?.openMeteo ? "Tiempo: Open-Meteo.com (CC BY 4.0)." : null,
-    guia: {
-      titulo: `Mi guía de ${lugar}, gratis`,
-      filas: [
-        filaDelRitmo(ritmo, tramos),
-        { cifra: g?.puestosDeAgua ? String(g.puestosDeAgua) : "", texto: "puestos de agua: en qué kilómetro y qué dan" },
-        { cifra: g?.salida ?? "", texto: g?.salida ? "la salida, y antes tu mañana hora a hora" : "tu mañana de carrera hora a hora hasta la salida" },
-        { cifra: "PDF", texto: "para el móvil o para imprimir, con el tiempo y qué llevar" },
-      ],
-      pie: "Sin registrarte y sin dar tu correo",
+    apertura: {
+      gancho: GANCHO_DE_CAMPANA[d.clave] ?? `${lugar}: que no se te escape nada`,
+      entradilla: "Prepararlo todo estresa. Y es fácil fallar en algo:",
+      datos: DATOS_DEL_ESTRES,
+      remate: "Mi guía te lo deja hecho",
     },
-    plan: {
-      titulo: "Y si me das tus datos, te preparo tu plan",
-      subtitulo: "Gratis y sin cuenta",
+    enlace: {
+      titulo: "El enlace, en mi bio",
       filas: [
-        "Tu ritmo de cada tramo en minutos por kilómetro, a partir de tu tiempo objetivo o de tu última marca",
-        "Cuántos hidratos tomar y en qué kilómetro, según lo que ya tomas cuando entrenas",
-        "Con los geles y la bebida que tú usas, si me dices cuáles",
+        {
+          rotulo: "La guía, gratis",
+          texto: [
+            cifras.length > 0 ? "el tiempo del día" : "el tiempo",
+            g?.puestosDeAgua ? `los ${g.puestosDeAgua} puestos de agua` : "los puestos de agua",
+            "tu mañana hora a hora",
+            "en PDF",
+          ].join(", ").replace(/, en PDF$/, " y en PDF"),
+        },
+        { rotulo: "Tu plan, gratis", texto: "tu ritmo por kilómetro, tus hidratos y tus geles" },
       ],
-    },
-    cierre: {
-      comenta: "Comenta",
-      palabra: (lugar.split(/\s+/)[0] ?? lugar).toLocaleUpperCase("es-ES"),
-      resto: "y te paso la guía",
-      detalle: "Te la mando por mensaje privado",
+      pie: "Sin registrarte y sin cuenta",
     },
   };
 }

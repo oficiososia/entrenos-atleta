@@ -123,11 +123,11 @@ describe("lo que el carrusel lee de la guía publicada", () => {
 });
 
 describe("los textos del carrusel", () => {
-  const d = { carrera: "Medio Maratón de Sevilla", ciudad: "Sevilla", fecha: "2026-12-13", entrenador: "Borja Langarica Gines" };
+  const d = { clave: "media-sevilla", carrera: "Medio Maratón de Sevilla", ciudad: "Sevilla", fecha: "2026-12-13", entrenador: "Borja Langarica Gines" };
 
-  it("la diapositiva de la ruta: 1.png…4.png; lo demás, null", () => {
-    expect([1, 2, 3, 4].map((n) => diapositivaDe(`${n}.png`))).toEqual([1, 2, 3, 4]);
-    for (const s of ["0.png", "5.png", "1.jpg", "1", "01.png", "1.png.png"]) expect(diapositivaDe(s), s).toBeNull();
+  it("la diapositiva de la ruta: 1.png…3.png; lo demás (también la 4, que ya no existe), null", () => {
+    expect([1, 2, 3].map((n) => diapositivaDe(`${n}.png`))).toEqual([1, 2, 3]);
+    for (const s of ["0.png", "4.png", "5.png", "1.jpg", "1", "01.png", "1.png.png"]) expect(diapositivaDe(s), s).toBeNull();
   });
 
   it("con viento que marca: el gancho del tiempo, la franja, la leyenda (no la línea) y «N tramos»", () => {
@@ -144,9 +144,8 @@ describe("los textos del carrusel", () => {
       consulta: "Previsión del 3 de diciembre: la actualizo antes de la carrera",
     });
     expect(t.creditoDelTiempo).toBe("Tiempo: Open-Meteo.com (CC BY 4.0).");
-    expect(t.guia.filas.map((f) => f.cifra)).toEqual(["4", "4", "09:00", "PDF"]);
-    expect(t.guia.filas[0]!.texto).toBe("tramos según el viento y el desnivel");
-    expect(`${t.cierre.comenta} ${t.cierre.palabra} ${t.cierre.resto}`).toBe("Comenta SEVILLA y te paso la guía");
+    expect(t.enlace.titulo).toBe("El enlace, en mi bio");
+    expect(t.enlace.filas[0]!.texto).toBe("el tiempo del día, los 4 puestos de agua, tu mañana hora a hora y en PDF");
   });
 
   it("en calma (un tramo flojo ±0 %): «Poco viento: ritmo parejo…», y nada de «1 tramos»", () => {
@@ -155,15 +154,22 @@ describe("los textos del carrusel", () => {
     expect(t.ritmo).toBe("parejo");
     expect(t.sinViento).toBe("Poco viento: ritmo parejo de principio a fin");
     expect(t.tiempo?.consulta).toBe("Previsión del 6 de diciembre: la actualizo antes de la carrera");
-    expect(t.guia.filas[0]).toEqual({ cifra: "Parejo", texto: "ritmo parejo, y si el tiempo cambia te lo actualizo" });
-    expect(t.guia.filas.map((f) => `${f.cifra} ${f.texto}`).join("\n")).not.toMatch(/\b1 tramos|viento/);
   });
 
   it("todo flojo pero con cuestas: «N tramos según el desnivel»", () => {
     const html = HTML.replace(/<tbody>[\s\S]*<\/tbody>/, `<tbody>${fila("0–10", "+1 %", "flojo", "+2 %")}${fila("10–21,1", "-1 %", "flojo", "−2 %")}</tbody>`);
     const t = textosDelCarrusel(d, guiaParaElCarrusel(html, 1.25));
     expect(t.sinViento).toBe("Poco viento: el ritmo solo cambia con el desnivel");
-    expect(t.guia.filas[0]).toEqual({ cifra: "2", texto: "tramos según el desnivel" });
+  });
+
+  it("la apertura: el gancho de la campaña, tres cifras con fuente; sin campaña, el genérico", () => {
+    const t = textosDelCarrusel(d, null).apertura;
+    expect(t.gancho).toBe("Después de Valencia, toca Sevilla");
+    expect(t.datos).toHaveLength(3);
+    for (const x of t.datos) expect(x.fuente).toMatch(/\d{4}$/);
+    // Las de maratón lo dicen: no se venden como de media.
+    expect(t.datos.filter((x) => !/media maratón/.test(x.texto)).every((x) => /maraton|maratón/i.test(x.texto))).toBe(true);
+    expect(textosDelCarrusel({ ...d, clave: "otra" }, null).apertura.gancho).toBe("Sevilla: que no se te escape nada");
   });
 
   it("sin guía: sin cifras inventadas, sin franja del tiempo ni línea del viento", () => {
@@ -172,13 +178,14 @@ describe("los textos del carrusel", () => {
     expect(t.tiempo).toBeNull();
     expect(t.creditoDelTiempo).toBeNull();
     expect(t.sinViento).toBeNull();
-    expect(t.guia.filas.slice(0, 3).map((f) => f.cifra)).toEqual(["", "", ""]);
+    expect(t.enlace.filas[0]!.texto).toBe("el tiempo, los puestos de agua, tu mañana hora a hora y en PDF");
   });
 
   it("nada de revisión, ni de títulos sanitarios, ni frases prohibidas del informe", () => {
     for (const g of [guiaParaElCarrusel(HTML, 1.25), guiaParaElCarrusel(HTML_PAREJO, 1.25), null]) {
       const t = textosDelCarrusel(d, g);
-      const todo = [t.gancho, t.sinViento ?? "", ...(t.tiempo?.cifras ?? []).map((c) => `${c.cifra} ${c.rotulo}`), t.tiempo?.consulta ?? "", t.creditoDelTiempo ?? "", t.guia.titulo, ...t.guia.filas.map((f) => `${f.cifra} ${f.texto}`), t.guia.pie, t.plan.titulo, t.plan.subtitulo, ...t.plan.filas, t.cierre.comenta, t.cierre.palabra, t.cierre.resto, t.cierre.detalle].join("\n");
+      const todo = [t.gancho, t.sinViento ?? "", ...(t.tiempo?.cifras ?? []).map((c) => `${c.cifra} ${c.rotulo}`), t.tiempo?.consulta ?? "", t.creditoDelTiempo ?? "", t.apertura.gancho, t.apertura.entradilla, ...t.apertura.datos.map((x) => `${x.cifra} ${x.texto} ${x.fuente}`), t.apertura.remate, t.enlace.titulo, ...t.enlace.filas.map((f) => `${f.rotulo} ${f.texto}`), t.enlace.pie].join("\n");
+      expect(todo).not.toMatch(/comenta/i);
       expect(todo).not.toMatch(/(^|[^p])revis|supervis|validad|aprobad|nutricionista|dietista|médic|doctor/i);
       expect(todo).not.toMatch(/cajón|cajones|oleada/i);
       expect(buscarFrasesProhibidas(todo, { hayCarga: false, hayPrevision: true })).toEqual([]);

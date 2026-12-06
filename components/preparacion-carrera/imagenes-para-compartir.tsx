@@ -5,7 +5,7 @@
  *   · `TarjetaDelEnlace`, 1200 × 630: la vista previa del enlace (Open Graph)
  *     en WhatsApp, Instagram y compañía (`opengraph-image.tsx`).
  *   · `HistoriaDeLaCarrera`, 1080 × 1920: la historia de Instagram que sube el
- *     entrenador, con una ZONA LIBRE marcada para el sticker del enlace y nada
+ *     entrenador (6-dic, el dueño: lleva a la GUÍA gratis, con el sticker a la guía), con una ZONA LIBRE marcada para el sticker del enlace y nada
  *     encima (`historia.png/route.tsx`). Lo de arriba y lo de abajo, fuera de
  *     lo que tapan la barra del perfil y la de responder.
  * La portada de la guía en pequeño: la foto del sitio con el velo Noche y el
@@ -107,7 +107,7 @@ export function Fecha({ d, cuerpo }: { d: DatosParaCompartir; cuerpo: number }) 
   );
 }
 
-function Sello({ cuerpo }: { cuerpo: number }) {
+function Sello({ cuerpo, texto = "Plan de carrera" }: { cuerpo: number; texto?: string }) {
   return (
     <div
       style={{
@@ -123,7 +123,7 @@ function Sello({ cuerpo }: { cuerpo: number }) {
         lineHeight: 1,
       }}
     >
-      Plan de carrera
+      {texto}
     </div>
   );
 }
@@ -192,7 +192,7 @@ export function HistoriaDeLaCarrera({ d, foto }: { d: DatosParaCompartir; foto: 
       {foto ? <Fondo foto={foto} ancho={width} alto={ALTO_DE_LA_FOTO} velo={veloLargo} /> : <Fondo foto={null} ancho={width} alto={height} velo={veloLargo} />}
 
       <div style={{ position: "absolute", top: 250, left: 80, right: 80, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-        <Sello cuerpo={28} />
+        <Sello cuerpo={28} texto="Guía de carrera" />
         <Distancia d={d} cuerpo={30} />
       </div>
 
@@ -203,8 +203,8 @@ export function HistoriaDeLaCarrera({ d, foto }: { d: DatosParaCompartir; foto: 
       </div>
 
       <div style={{ position: "absolute", top: 1180, left: 80, right: 80, display: "flex", flexDirection: "column", alignItems: "center" }}>
-        <div style={{ display: "flex", fontSize: 68, fontWeight: 900, letterSpacing: -0.025 * 68, lineHeight: 1, color: PAPEL }}>Pide tu plan de carrera</div>
-        <div style={{ display: "flex", marginTop: 18, fontSize: 32, fontWeight: 600, color: LATON_CLARO, lineHeight: 1 }}>Gratis y sin cuenta</div>
+        <div style={{ display: "flex", fontSize: 68, fontWeight: 900, letterSpacing: -0.025 * 68, lineHeight: 1, color: PAPEL }}>Mi guía, gratis</div>
+        <div style={{ display: "flex", marginTop: 18, fontSize: 32, fontWeight: 600, color: LATON_CLARO, lineHeight: 1 }}>El tiempo, el agua y tu mañana de carrera</div>
       </div>
 
       <div

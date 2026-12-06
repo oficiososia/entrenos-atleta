@@ -1,17 +1,18 @@
 /**
- * EL CARRUSEL DE INSTAGRAM de una carrera (4 diapositivas de 1080 × 1350, 4:5),
+ * EL CARRUSEL DE INSTAGRAM de una carrera (3 diapositivas de 1080 × 1350, 4:5),
  * dibujado con `ImageResponse` de `next/og` como la historia
  * (`imagenes-para-compartir.tsx`: su paleta Noche y latón, su letra y su
  * wordmark). Lo sirve `app/preparar/[entrenador]/[carrera]/carrusel/[n]/route.tsx`.
- *   1. El gancho (el tiempo del día), el mapa del recorrido con la línea
+ * (6-dic, el dueño: sin ManyChat no hay «Comenta SEVILLA»; abre con el gancho y lo que estresa
+ * prepararlo todo, con fuente, y cierra con «el enlace, en mi bio».)
+ *   1. La apertura: el gancho de la campaña y tres cifras con fuente, sobre la foto del sitio.
+ *   2. El tiempo del día, el mapa del recorrido con la línea
  *      coloreada por el viento de cada tramo (el de la guía publicada,
  *      `guia-para-el-carrusel.ts`) y la franja con las cifras de la previsión.
  *      Con viento que marca, la leyenda de colores; sin él, una línea («Poco
  *      viento: ritmo parejo…») y el mapa sin píldoras. Sin mapa, el esquema de
  *      los tramos de la guía; sin tramos, solo el gancho.
- *   2. Lo que trae la guía gratis.
- *   3. Lo que cambia con el plan personal.
- *   4. El cierre: «Comenta SEVILLA y te paso la guía», sobre la foto del sitio.
+ *   3. El enlace, en la bio: lo que hay detrás (la guía y el plan, gratis).
  * Los textos, en `textos-del-carrusel.ts`. Satori: solo flexbox, todo en `style`.
  * El SVG del mapa va como imagen SIN textos (resvg no tiene letra para él): sus
  * textos se pintan encima, en su sitio, con la letra de Nexo.
@@ -287,91 +288,69 @@ export function DiapositivaDelMapa({ datos }: { datos: DatosDelCarrusel }) {
   );
 }
 
-/* ── 2 · La guía gratis ──────────────────────────────────────────────────── */
+/* ── 1 · La apertura ─────────────────────────────────────────────────────── */
 
-function Titulo({ children, cuerpo = 76 }: { children: ReactNode; cuerpo?: number }) {
-  return <div style={{ display: "flex", marginTop: 44, fontSize: cuerpo, fontWeight: 900, lineHeight: 1.02, letterSpacing: -0.03 * cuerpo, textWrap: "balance" }}>{children}</div>;
-}
+const VELO_DE_LA_FOTO =
+  "linear-gradient(180deg, rgba(18, 26, 38, 0.78) 0%, rgba(18, 26, 38, 0.45) 28%, rgba(18, 26, 38, 0.82) 52%, rgba(18, 26, 38, 0.97) 78%), linear-gradient(115deg, rgba(201, 154, 85, 0.35), rgba(201, 154, 85, 0) 45%)";
 
-export function DiapositivaDeLaGuia({ datos }: { datos: DatosDelCarrusel }) {
-  const { d, guia } = datos;
-  const t = textosDelCarrusel(d, guia).guia;
-  return (
-    <Marco d={d}>
-      <Titulo cuerpo={88}>{t.titulo}</Titulo>
-      <div style={{ display: "flex", flexDirection: "column", marginTop: 52 }}>
-        {t.filas.map((f, i) => (
-          <div key={i} style={{ display: "flex", alignItems: "center", paddingTop: 36, paddingBottom: 36, ...(i === 0 ? {} : { borderTop: "2px solid rgba(217, 173, 102, 0.28)" }) }}>
-            <div style={{ display: "flex", width: 236, flexShrink: 0, fontSize: f.cifra.length > 5 ? 62 : f.cifra.length > 3 ? 70 : 92, fontWeight: 900, letterSpacing: -2, color: LATON_CLARO, lineHeight: 1 }}>{f.cifra || "·"}</div>
-            <div style={{ display: "flex", flex: 1, fontSize: 46, fontWeight: 600, lineHeight: 1.2, color: PAPEL }}>{f.texto}</div>
-          </div>
-        ))}
-      </div>
-      <div style={{ display: "flex", alignSelf: "flex-start", marginTop: 26, padding: "14px 26px", borderRadius: 999, backgroundImage: ORO, color: NOCHE, fontSize: 30, fontWeight: 900, lineHeight: 1 }}>{t.pie}</div>
-      <Pie d={d} />
-    </Marco>
-  );
-}
-
-/* ── 3 · El plan personal ────────────────────────────────────────────────── */
-
-export function DiapositivaDelPlan({ datos }: { datos: DatosDelCarrusel }) {
-  const { d } = datos;
-  const t = textosDelCarrusel(d, datos.guia).plan;
-  return (
-    <Marco d={d}>
-      <Titulo cuerpo={88}>{t.titulo}</Titulo>
-      <div style={{ display: "flex", alignSelf: "flex-start", marginTop: 34, padding: "14px 26px", borderRadius: 999, backgroundImage: ORO, color: NOCHE, fontSize: 30, fontWeight: 900, lineHeight: 1 }}>{t.subtitulo}</div>
-      <div style={{ display: "flex", flexDirection: "column", marginTop: 64 }}>
-        {t.filas.map((f, i) => (
-          <div key={i} style={{ display: "flex", alignItems: "flex-start", marginBottom: 54 }}>
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 76, height: 76, flexShrink: 0, borderRadius: 999, border: `4px solid ${LATON_CLARO}`, color: LATON_CLARO, fontSize: 40, fontWeight: 900, lineHeight: 1, marginRight: 32 }}>{i + 1}</div>
-            <div style={{ display: "flex", flex: 1, fontSize: 48, fontWeight: 600, lineHeight: 1.2, color: PAPEL, marginTop: 2 }}>{f}</div>
-          </div>
-        ))}
-      </div>
-      <Pie d={d} />
-    </Marco>
-  );
-}
-
-/* ── 4 · El cierre ───────────────────────────────────────────────────────── */
-
-export function DiapositivaDelCierre({ datos, foto }: { datos: DatosDelCarrusel; foto: string | null }) {
+export function DiapositivaDeApertura({ datos, foto }: { datos: DatosDelCarrusel; foto: string | null }) {
   const { d } = datos;
   const { width, height } = TAMANO_DEL_CARRUSEL;
-  const t = textosDelCarrusel(d, datos.guia).cierre;
-  const velo =
-    "linear-gradient(180deg, rgba(18, 26, 38, 0.72) 0%, rgba(18, 26, 38, 0.35) 30%, rgba(18, 26, 38, 0.55) 55%, rgba(18, 26, 38, 0.96) 85%), linear-gradient(115deg, rgba(201, 154, 85, 0.35), rgba(201, 154, 85, 0) 45%)";
-  const nombre = cuerpoDelNombre(d.carrera, 86);
+  const t = textosDelCarrusel(d, datos.guia).apertura;
   return (
-    <Marco d={d} cabecera={false} fondo={<Fondo foto={foto} ancho={width} alto={height} velo={velo} />}>
-      <div style={{ display: "flex", flexDirection: "column", marginTop: 170 }}>
-        <div style={{ display: "flex", fontSize: 120, fontWeight: 900, lineHeight: 1, letterSpacing: -3.6, textShadow: SOMBRA }}>{t.comenta}</div>
-        <div style={{ display: "flex", alignSelf: "flex-start", marginTop: 20, padding: "16px 40px 20px", borderRadius: 30, backgroundImage: ORO, color: NOCHE, fontSize: 150, fontWeight: 900, lineHeight: 1, letterSpacing: -2 }}>{t.palabra}</div>
-        <div style={{ display: "flex", marginTop: 26, fontSize: 96, fontWeight: 900, lineHeight: 1.02, letterSpacing: -2.9, textShadow: SOMBRA }}>{t.resto}</div>
-        <div style={{ display: "flex", marginTop: 34, fontSize: 40, fontWeight: 600, color: PAPEL_92, lineHeight: 1.2, textShadow: SOMBRA }}>{t.detalle}</div>
+    <Marco d={d} fondo={<Fondo foto={foto} ancho={width} alto={height} velo={VELO_DE_LA_FOTO} />}>
+      <div style={{ display: "flex", marginTop: 40, fontSize: 104, fontWeight: 900, lineHeight: 0.98, letterSpacing: -3.2, textWrap: "balance", textShadow: SOMBRA }}>{t.gancho}</div>
+      <div style={{ display: "flex", marginTop: 34, fontSize: 40, fontWeight: 700, color: PAPEL_92, lineHeight: 1.2, textWrap: "balance", textShadow: SOMBRA }}>{t.entradilla}</div>
+      <div style={{ display: "flex", flexDirection: "column", marginTop: 26 }}>
+        {t.datos.map((x, i) => (
+          <div key={i} style={{ display: "flex", alignItems: "center", paddingTop: 24, paddingBottom: 24, ...(i === 0 ? {} : { borderTop: "2px solid rgba(217, 173, 102, 0.3)" }) }}>
+            <div style={{ display: "flex", width: 250, flexShrink: 0, fontSize: x.cifra.length > 4 ? 70 : 84, fontWeight: 900, letterSpacing: -2, color: LATON_CLARO, lineHeight: 1 }}>{x.cifra}</div>
+            <div style={{ display: "flex", flexDirection: "column", flex: 1 }}>
+              <div style={{ display: "flex", fontSize: 36, fontWeight: 600, lineHeight: 1.2, color: PAPEL }}>{x.texto}</div>
+              <div style={{ display: "flex", marginTop: 8, fontSize: 22, fontWeight: 600, color: PAPEL_60, lineHeight: 1 }}>{x.fuente}</div>
+            </div>
+          </div>
+        ))}
       </div>
-      <div style={{ display: "flex", flexDirection: "column", marginTop: "auto", marginBottom: 40 }}>
-        <Fecha d={d} cuerpo={30} />
-        <div style={{ display: "flex", marginTop: 18, fontSize: nombre, fontWeight: 900, lineHeight: 0.98, letterSpacing: -0.035 * nombre, textShadow: SOMBRA }}>{d.carrera}</div>
-      </div>
+      <div style={{ display: "flex", alignSelf: "flex-start", marginTop: 26, padding: "16px 30px", borderRadius: 999, backgroundImage: ORO, color: NOCHE, fontSize: 38, fontWeight: 900, lineHeight: 1 }}>{t.remate} →</div>
       <Pie d={d} credito={foto && d.foto ? d.foto.credito : null} />
+    </Marco>
+  );
+}
+
+/* ── 3 · El enlace, en la bio ────────────────────────────────────────────── */
+
+export function DiapositivaDelEnlace({ datos }: { datos: DatosDelCarrusel }) {
+  const { d } = datos;
+  const t = textosDelCarrusel(d, datos.guia).enlace;
+  return (
+    <Marco d={d}>
+      <div style={{ display: "flex", marginTop: 120, fontSize: 124, fontWeight: 900, lineHeight: 0.98, letterSpacing: -3.8, textWrap: "balance" }}>{t.titulo}</div>
+      <div style={{ display: "flex", alignSelf: "flex-start", marginTop: 30, fontSize: 120, lineHeight: 1, color: LATON_CLARO }}>↑</div>
+      <div style={{ display: "flex", flexDirection: "column", marginTop: 40 }}>
+        {t.filas.map((f, i) => (
+          <div key={i} style={{ display: "flex", flexDirection: "column", paddingTop: 30, paddingBottom: 30, ...(i === 0 ? {} : { borderTop: "2px solid rgba(217, 173, 102, 0.28)" }) }}>
+            <div style={{ display: "flex", fontSize: 50, fontWeight: 900, color: LATON_CLARO, lineHeight: 1 }}>{f.rotulo}</div>
+            <div style={{ display: "flex", marginTop: 14, fontSize: 42, fontWeight: 600, lineHeight: 1.22, color: PAPEL }}>{f.texto}</div>
+          </div>
+        ))}
+      </div>
+      <div style={{ display: "flex", alignSelf: "flex-start", marginTop: 24, padding: "14px 26px", borderRadius: 999, backgroundImage: ORO, color: NOCHE, fontSize: 30, fontWeight: 900, lineHeight: 1 }}>{t.pie}</div>
+      <Pie d={d} />
     </Marco>
   );
 }
 
 /* ── La respuesta ────────────────────────────────────────────────────────── */
 
-/** Cinco minutos: la diapositiva 1 sigue a la guía publicada (que se puede volver a publicar con otra previsión). */
+/** Cinco minutos: las diapositivas 2 y 3 siguen a la guía publicada (que se puede volver a publicar con otra previsión). */
 const CACHE_DEL_CARRUSEL = "public, max-age=300, s-maxage=300, stale-while-revalidate=3600";
 
 /** La diapositiva `n` (1080 × 1350), o el 404. Se guarda como `carrusel-<carrera>-<n>.png`. */
 export async function respuestaDelCarrusel(datos: DatosDelCarrusel | null, n: Diapositiva | null): Promise<Response> {
   if (!datos || !n) return imagenNoEncontrada();
-  const [fonts, foto] = await Promise.all([fuentesDeLaImagen(), n === 4 && datos.d.foto ? fotoComoDato(datos.d.foto.src) : null]);
-  const dibujo =
-    n === 1 ? <DiapositivaDelMapa datos={datos} /> : n === 2 ? <DiapositivaDeLaGuia datos={datos} /> : n === 3 ? <DiapositivaDelPlan datos={datos} /> : <DiapositivaDelCierre datos={datos} foto={foto} />;
+  const [fonts, foto] = await Promise.all([fuentesDeLaImagen(), n === 1 && datos.d.foto ? fotoComoDato(datos.d.foto.src) : null]);
+  const dibujo = n === 1 ? <DiapositivaDeApertura datos={datos} foto={foto} /> : n === 2 ? <DiapositivaDelMapa datos={datos} /> : <DiapositivaDelEnlace datos={datos} />;
   return new ImageResponse(dibujo, {
     ...TAMANO_DEL_CARRUSEL,
     fonts,
