@@ -299,11 +299,11 @@ export function DiapositivaDeApertura({ datos, foto }: { datos: DatosDelCarrusel
   const t = textosDelCarrusel(d, datos.guia).apertura;
   return (
     <Marco d={d} fondo={<Fondo foto={foto} ancho={width} alto={height} velo={VELO_DE_LA_FOTO} />}>
-      <div style={{ display: "flex", marginTop: 40, fontSize: 104, fontWeight: 900, lineHeight: 0.98, letterSpacing: -3.2, textWrap: "balance", textShadow: SOMBRA }}>{t.gancho}</div>
-      <div style={{ display: "flex", marginTop: 34, fontSize: 40, fontWeight: 700, color: PAPEL_92, lineHeight: 1.2, textWrap: "balance", textShadow: SOMBRA }}>{t.entradilla}</div>
+      <div style={{ display: "flex", marginTop: 30, fontSize: 96, fontWeight: 900, lineHeight: 0.98, letterSpacing: -2.9, textWrap: "balance", textShadow: SOMBRA }}>{t.gancho}</div>
+      <div style={{ display: "flex", marginTop: 28, fontSize: 40, fontWeight: 700, color: PAPEL_92, lineHeight: 1.2, textWrap: "balance", textShadow: SOMBRA }}>{t.entradilla}</div>
       <div style={{ display: "flex", flexDirection: "column", marginTop: 26 }}>
         {t.datos.map((x, i) => (
-          <div key={i} style={{ display: "flex", alignItems: "center", paddingTop: 24, paddingBottom: 24, ...(i === 0 ? {} : { borderTop: "2px solid rgba(217, 173, 102, 0.3)" }) }}>
+          <div key={i} style={{ display: "flex", alignItems: "center", paddingTop: 20, paddingBottom: 20, ...(i === 0 ? {} : { borderTop: "2px solid rgba(217, 173, 102, 0.3)" }) }}>
             <div style={{ display: "flex", width: 250, flexShrink: 0, fontSize: x.cifra.length > 4 ? 70 : 84, fontWeight: 900, letterSpacing: -2, color: LATON_CLARO, lineHeight: 1 }}>{x.cifra}</div>
             <div style={{ display: "flex", flexDirection: "column", flex: 1 }}>
               <div style={{ display: "flex", fontSize: 36, fontWeight: 600, lineHeight: 1.2, color: PAPEL }}>{x.texto}</div>
@@ -312,7 +312,7 @@ export function DiapositivaDeApertura({ datos, foto }: { datos: DatosDelCarrusel
           </div>
         ))}
       </div>
-      <div style={{ display: "flex", alignSelf: "flex-start", marginTop: 26, padding: "16px 30px", borderRadius: 999, backgroundImage: ORO, color: NOCHE, fontSize: 38, fontWeight: 900, lineHeight: 1 }}>{t.remate} →</div>
+      <div style={{ display: "flex", alignSelf: "flex-start", marginTop: 22, marginBottom: 28, padding: "16px 30px", borderRadius: 999, backgroundImage: ORO, color: NOCHE, fontSize: 38, fontWeight: 900, lineHeight: 1 }}>{t.remate} →</div>
       <Pie d={d} credito={foto && d.foto ? d.foto.credito : null} />
     </Marco>
   );
