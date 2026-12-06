@@ -84,7 +84,7 @@ export async function puertaAbierta(ruta: string, secreto: string | null, pregun
 function conFormaDePagina(ruta: string): boolean {
   const r = ruta.length > 1 ? ruta.replace(/\/$/, "") : ruta;
   if (r === "/preparar/condiciones" || r === "/preparar/borrado") return true;
-  const m = /^\/preparar\/mis-datos\/([^/]+)(?:\/descargar|\/dia\.png)?$/.exec(r) ?? /^\/preparar\/(?:informe|baja)\/([^/]+)$/.exec(r) ?? /^\/api\/preparar\/baja\/([^/]+)$/.exec(r);
+  const m = /^\/preparar\/mis-datos\/([^/]+)(?:\/descargar|\/dia\.png|\/datos)?$/.exec(r) ?? /^\/preparar\/(?:informe|baja)\/([^/]+)$/.exec(r) ?? /^\/api\/preparar\/baja\/([^/]+)$/.exec(r);
   return m !== null && FICHA.test(m[1]!);
 }
 

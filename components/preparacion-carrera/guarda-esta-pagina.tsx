@@ -21,8 +21,8 @@ import { useNavegadorDeApp } from "./recordatorios-del-plan";
  * recuperar es un hecho (solo se guarda su huella cifrada): no se quita.
  * La pinta `pagina-del-enlace-personal.tsx`: pendiente, entera bajo «Cómo va»;
  * con el plan listo (el plan va PRIMERO), `compacta` (una línea: título,
- * Copiar y Compartir) sobre el plan y entera después del plan, antes de
- * «Tus datos». Dentro del navegador de una app (Instagram & cía.) no hay
+ * Copiar y Compartir) sobre el plan y entera en la página de «Tus datos»
+ * (`/datos`, 6-dic). Dentro del navegador de una app (Instagram & cía.) no hay
  * favoritos ni pantalla de inicio: la pista dice qué hacer allí (4-dic).
  */
 const nada = () => () => {};

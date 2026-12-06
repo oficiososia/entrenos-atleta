@@ -134,7 +134,7 @@ export async function quitarD7Accion(entrada: string): Promise<void> {
   const c = await exigirPaginaPublica();
   const ficha = exigirFicha(entrada);
   await quitarLaD7(await createClient(), c.secreto, ficha);
-  redirect(`/preparar/mis-datos/${ficha}?hecho=sin_d7#tus-datos`);
+  redirect(`/preparar/mis-datos/${ficha}/datos?hecho=sin_d7`);
 }
 
 /** (55) «Quitar» el aviso por correo: se borra ya (la base). */
@@ -149,7 +149,7 @@ export async function bajaComercialAccion(entrada: string): Promise<void> {
   const c = await exigirPaginaPublica();
   const ficha = exigirFicha(entrada);
   await bajaComercialDesdeElEnlace(await createClient(), c.secreto, ficha);
-  redirect(`/preparar/mis-datos/${ficha}?hecho=baja#tus-datos`);
+  redirect(`/preparar/mis-datos/${ficha}/datos?hecho=baja`);
 }
 
 /** «Borrar todo»: la petición, el plan y su alta SIN VERIFICAR en «Avisos de Nexo» (la base, migración 41). */
@@ -157,5 +157,5 @@ export async function borrarTodoAccion(entrada: string): Promise<void> {
   const c = await exigirPaginaPublica();
   const ficha = exigirFicha(entrada);
   const ok = await borrarTodo(await createClient(), c.secreto, ficha);
-  redirect(ok ? "/preparar/borrado" : `/preparar/mis-datos/${ficha}?hecho=error#tus-datos`);
+  redirect(ok ? "/preparar/borrado" : `/preparar/mis-datos/${ficha}/datos?hecho=error`);
 }

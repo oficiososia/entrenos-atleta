@@ -93,7 +93,7 @@ const nada = async () => undefined;
 describe("la página de la espera", () => {
   it("«Pedido. Tu plan estará listo hacia las…», WhatsApp y «Recuérdamelo»; el correo enmascarado con «Quitar»", () => {
     const html = renderToStaticMarkup(
-      <PaginaDelEnlacePersonal t={T} ficha={"a".repeat(64)} enlace={ENLACE} entrenador="Borja" contacto="datos@ejemplo.es" borrar={false} nuevo mapas={null} acciones={{ quitarD7: nada, quitarAviso: nada, bajaComercial: nada, borrarTodo: nada }} />,
+      <PaginaDelEnlacePersonal t={T} ficha={"a".repeat(64)} enlace={ENLACE} entrenador="Borja" nuevo mapas={null} acciones={{ quitarD7: nada, quitarAviso: nada, bajaComercial: nada, borrarTodo: nada }} />,
     );
     expect(html).toMatch(/Pedido\. Tu plan estará listo (el \d+ \w+ )?hacia las \d\d:\d\d/);
     expect(html).toContain("Envíatelo por WhatsApp");
@@ -109,7 +109,7 @@ describe("la página de la espera", () => {
 
   it("sin hora (la 52, al momento): «Estoy preparando…» y los recordatorios ARRIBA (4-dic: en Instagram, cerrar es perderlo)", () => {
     const html = renderToStaticMarkup(
-      <PaginaDelEnlacePersonal t={{ ...T, listoHacia: null, avisoListo: null, preparando: true }} ficha={"a".repeat(64)} enlace={ENLACE} entrenador="Borja" contacto="datos@ejemplo.es" borrar={false} nuevo={false} mapas={null} acciones={{ quitarD7: nada, quitarAviso: nada, bajaComercial: nada, borrarTodo: nada }} />,
+      <PaginaDelEnlacePersonal t={{ ...T, listoHacia: null, avisoListo: null, preparando: true }} ficha={"a".repeat(64)} enlace={ENLACE} entrenador="Borja" nuevo={false} mapas={null} acciones={{ quitarD7: nada, quitarAviso: nada, bajaComercial: nada, borrarTodo: nada }} />,
     );
     expect(html).toContain("Estoy preparando tu plan…");
     expect(html).toContain("Envíatelo por WhatsApp");

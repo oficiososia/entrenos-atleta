@@ -28,8 +28,9 @@ export const instant = false;
  *   · Lista (el entrenador la entregó «en su enlace»): EL PLAN con el mismo
  *     pintor que el PDF del entrenador (`InformeCarrera`), la calculadora con su peso si es
  *     adulto (el peso no sale del navegador, VALIDACION-PESO) y «Guardar en PDF».
- *   · Siempre, «Tus datos»: lo que tenemos, descargarlo (JSON), quitar la D-7,
- *     darse de baja de «Avisos de Nexo» y borrarlo todo (con confirmación).
+ *   · «Tus datos», en su página (`./datos`, 6-dic) con el botón «Tus datos»: lo que
+ *     tenemos, descargarlo (JSON), quitar la D-7, darse de baja de «Avisos de Nexo»
+ *     y borrarlo todo (con confirmación).
  * Para lo demás, el correo de contacto. Lo pinta `PaginaDelEnlacePersonal`;
  * aquí, si el enlace vale, los datos y los mapas.
  *
@@ -52,10 +53,10 @@ export async function generateMetadata({ params }: { params: Promise<{ ficha: st
   return ia ? { ...METADATOS, other: ia } : METADATOS;
 }
 
-export default async function MisDatosPage({ params, searchParams }: { params: Promise<{ ficha: string }>; searchParams: Promise<{ hecho?: string; borrar?: string }> }) {
+export default async function MisDatosPage({ params, searchParams }: { params: Promise<{ ficha: string }>; searchParams: Promise<{ hecho?: string }> }) {
   const c = await exigirPaginaPublica();
   const { ficha } = await params;
-  const { hecho, borrar } = await searchParams;
+  const { hecho } = await searchParams;
   const cliente = await createClient();
   // El nombre de SU entrenador, de la base (la 50); sin él, «tu entrenador» (nunca una constante).
   const [t, entrenador] = await Promise.all([leerLaFicha(c.secreto, ficha), entrenadorDeLaFicha(cliente, c.secreto, ficha)]);
@@ -77,9 +78,7 @@ export default async function MisDatosPage({ params, searchParams }: { params: P
       ficha={ficha}
       enlace={enlace}
       entrenador={entrenador}
-      contacto={c.contacto}
       hecho={hecho}
-      borrar={borrar === "1"}
       nuevo={recienPedida(t.pedidaAt)}
       mapas={mapas}
       acciones={{ quitarD7: quitarD7Accion, quitarAviso: quitarAvisoListoAccion, bajaComercial: bajaComercialAccion, borrarTodo: borrarTodoAccion }}

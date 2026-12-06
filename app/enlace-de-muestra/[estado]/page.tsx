@@ -94,8 +94,6 @@ export default async function EnlaceDeMuestraPage(props: Params) {
       ficha="muestra"
       enlace="http://localhost/preparar/mis-datos/muestra"
       entrenador={config.responsable}
-      contacto={config.contacto}
-      borrar={false}
       nuevo={e === "nuevo" || e === "nuevo-preparando" || e === "en-espera"}
       mapas={mapas}
       acciones={{ quitarD7: nada, quitarAviso: nada, bajaComercial: nada, borrarTodo: nada }}

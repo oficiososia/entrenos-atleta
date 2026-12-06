@@ -46,7 +46,8 @@ import s from "./preparar-carrera.module.css";
  *     página», `guarda-esta-pagina.tsx`). Recién pedida (`nuevo`, por la
  *     hora): «Pedido.» delante del estado. Con el plan listo, el PLAN primero:
  *     encima solo la tira de una línea (Guarda esta página · Copiar ·
- *     Compartir) y el bloque entero después del plan, antes de «Tus datos».
+ *     Compartir); el bloque entero y «Tus datos», en SU página
+ *     (`/datos`, 6-dic: el plan no carga con ellos), con el botón «Tus datos».
  *   · Pendiente o rechazada: el estado en tres pasos (Pedido → Se prepara →
  *     Listo, o el motivo corto del entrenador) y, debajo, «Guarda esta página».
  *     NINGÚN texto habla de la revisión del entrenador, ni para decir que la
@@ -68,8 +69,8 @@ import s from "./preparar-carrera.module.css";
  *     dentro de Instagram & cía., «Ábrelo en Safari/Chrome»); si pidió el aviso
  *     por correo, a qué correo va (enmascarado) y «Quitar». La página se vuelve
  *     a pedir sola a esa hora (la base lo entrega al mirarla).
- *   · Siempre, «Tus datos»: lo que tenemos, descargarlo (JSON), quitar la D-7,
- *     darse de baja de «Avisos de Nexo» y borrarlo todo (con confirmación).
+ *   · «Tus datos», aparte (`PaginaDeTusDatos`): lo que tenemos, descargarlo (JSON),
+ *     quitar la D-7, darse de baja de «Avisos de Nexo» y borrarlo todo (con confirmación).
  */
 
 export interface AccionesDelEnlacePersonal {
@@ -94,9 +95,7 @@ export function PaginaDelEnlacePersonal({
   ficha,
   enlace,
   entrenador,
-  contacto,
   hecho,
-  borrar,
   nuevo,
   mapas,
   acciones,
@@ -108,9 +107,7 @@ export function PaginaDelEnlacePersonal({
   enlace: string;
   /** El nombre de SU entrenador, de la base (la 50); sin él, «tu entrenador» (nunca una constante). */
   entrenador: string | null;
-  contacto: string;
   hecho?: string;
-  borrar: boolean;
   nuevo: boolean;
   /** Los mapas del recorrido (solo con el plan listo). */
   mapas: readonly PlanoParaPintar[] | null;
@@ -127,9 +124,8 @@ export function PaginaDelEnlacePersonal({
         {HECHO[hecho]}
       </p>
     ) : null;
-  const datos = <TusDatos t={t} ficha={ficha} contacto={contacto} borrar={borrar} acciones={acciones} />;
 
-  // LISTO: el plan, sobre su papel, con la banda de arriba y «Tus datos» debajo.
+  // LISTO: el plan, sobre su papel, con la banda de arriba; «Tus datos», en su página (`PaginaDeTusDatos`).
   // La dirección de la app, la de este enlace: la privacidad va entera (sale también en el PDF).
   const origen = new URL(enlace).origin;
   const entrada =
@@ -161,9 +157,9 @@ export function PaginaDelEnlacePersonal({
     const acciones = (
       <>
         <ParaLlevar plan={planParaLlevar(t.informe)} imagenes={imagenesDelDia ?? `/preparar/mis-datos/${ficha}/dia.png`} destacado />
-        <a href="#tus-datos" className={buttonClassName({ variant: "outline", size: "sm" })}>
+        <Link href={paginaDeTusDatos(ficha)} className={buttonClassName({ variant: "outline", size: "sm" })}>
           Tus datos
-        </a>
+        </Link>
         <BotonImprimir enlace={enlace} />
       </>
     );
@@ -200,18 +196,12 @@ export function PaginaDelEnlacePersonal({
             acciones={acciones}
             indice={<IndiceDelPlan entradas={indiceDelPlan(t.informe, { mapas: nMapas, conLogistica })} />}
           />
-          <section className={e.datosSobrePapel} aria-label="Tus datos">
-            <div>
-              <GuardaEstaPagina enlace={enlace} />
-              {datos}
-            </div>
-          </section>
         </InformeWeb>
       </main>
     );
   }
 
-  // PENDIENTE (o rechazada): el estado, «Guarda esta página» debajo y «Tus datos». (52) Si se está generando solo, «Estoy preparando tu plan…».
+  // PENDIENTE (o rechazada): el estado, «Guarda esta página» debajo y el botón a «Tus datos». (52) Si se está generando solo, «Estoy preparando tu plan…».
   // (55) Con retraso: la hora a la que estará, y los recordatorios para no perderlo.
   const espera = t.estado === "pendiente" && t.listoHacia ? t.listoHacia : null;
   const preparando = t.preparando && t.estado === "pendiente" && !espera;
@@ -232,7 +222,7 @@ export function PaginaDelEnlacePersonal({
         ? `${entrenador ?? "Tu entrenador"} prepara tu plan con tus datos, para ${carrera}. Aparecerá aquí, en esta página.`
         : null;
   return (
-    <MarcoDeEntrada ancho="doble">
+    <MarcoDeEntrada ancho="ancho">
       {espera ? <RecargarMientrasSePrepara hasta={espera} /> : preparando ? <RecargarMientrasSePrepara /> : null}
       {preparando ? <CargandoElPlan pedidaAt={t.pedidaAt} /> : null}
       <TituloDeEntrada titulo={titulo}>{entradilla}</TituloDeEntrada>
@@ -248,15 +238,63 @@ export function PaginaDelEnlacePersonal({
         </form>
       ) : null}
       {aviso}
-      <div className={e.rejilla}>
-        <TarjetaDeEntrada>
-          <div className="grid gap-6">
-            <EstadoDeLaPeticion t={t} entrenador={entrenador ?? "Tu entrenador"} />
-            <GuardaEstaPagina enlace={enlace} conAvisoPorCorreo={!!t.avisoListo} />
-          </div>
-        </TarjetaDeEntrada>
-        <TarjetaDeEntrada>{datos}</TarjetaDeEntrada>
-      </div>
+      <TarjetaDeEntrada>
+        <div className="grid gap-6">
+          <EstadoDeLaPeticion t={t} entrenador={entrenador ?? "Tu entrenador"} />
+          <GuardaEstaPagina enlace={enlace} conAvisoPorCorreo={!!t.avisoListo} />
+        </div>
+      </TarjetaDeEntrada>
+      <Link href={paginaDeTusDatos(ficha)} className={buttonClassName({ variant: "ghost", size: "md", className: "justify-self-start" })}>
+        Tus datos
+      </Link>
+    </MarcoDeEntrada>
+  );
+}
+
+/** La página aparte de «Tus datos» (6-dic: fuera del plan, para que el plan no cargue con ella). */
+export const paginaDeTusDatos = (ficha: string) => `/preparar/mis-datos/${ficha}/datos`;
+
+/**
+ * `/preparar/mis-datos/<ficha>/datos` (6-dic, el dueño: «que no se vea tanto»):
+ * «Guarda esta página» entera (copiar, compartir y el aviso de que no se puede
+ * recuperar) y «Tus datos» con sus acciones del RGPD (arts. 15, 17, 20 y 7.3).
+ * En el plan queda la tira de una línea arriba y el botón «Tus datos».
+ */
+export function PaginaDeTusDatos({
+  t,
+  ficha,
+  enlace,
+  contacto,
+  hecho,
+  borrar,
+  acciones,
+}: {
+  t: LoQueTenemos;
+  ficha: string;
+  /** El enlace personal (el del plan), para copiarlo o compartirlo. */
+  enlace: string;
+  contacto: string;
+  hecho?: string;
+  borrar: boolean;
+  acciones: AccionesDelEnlacePersonal;
+}) {
+  return (
+    <MarcoDeEntrada ancho="ancho">
+      <Link href={`/preparar/mis-datos/${ficha}`} className={buttonClassName({ variant: "ghost", size: "sm", className: "justify-self-start" })}>
+        ← Volver a tu plan
+      </Link>
+      <TituloDeEntrada titulo="Tus datos" />
+      {hecho && HECHO[hecho] ? (
+        <p role="status" className="vidrio rounded-[var(--radio-control)] px-4 py-3 text-[length:var(--fs-4-5)] font-semibold text-[color:var(--color-fg)]">
+          {HECHO[hecho]}
+        </p>
+      ) : null}
+      <TarjetaDeEntrada>
+        <GuardaEstaPagina enlace={enlace} conAvisoPorCorreo={t.estado === "pendiente" && !!t.avisoListo} />
+      </TarjetaDeEntrada>
+      <TarjetaDeEntrada>
+        <TusDatos t={t} ficha={ficha} contacto={contacto} borrar={borrar} acciones={acciones} />
+      </TarjetaDeEntrada>
     </MarcoDeEntrada>
   );
 }
@@ -339,7 +377,6 @@ function TusDatos({ t, ficha, contacto, borrar, acciones }: { t: LoQueTenemos; f
   ];
   return (
     <div id="tus-datos" data-indice="Tus datos" className="grid gap-4">
-      <h2 className={e.subtitulo}>Tus datos</h2>
       <dl className={e.tenemos}>
         {filas.map(([k, v]) => (
           <div key={k} className="contents">
@@ -385,12 +422,12 @@ function TusDatos({ t, ficha, contacto, borrar, acciones }: { t: LoQueTenemos; f
             <Button type="submit" variant="danger" size="lg">
               Sí, borrar todo ahora
             </Button>
-            <Link href={`/preparar/mis-datos/${ficha}#tus-datos`} className={buttonClassName({ variant: "ghost", size: "lg" })}>
+            <Link href={paginaDeTusDatos(ficha)} className={buttonClassName({ variant: "ghost", size: "lg" })}>
               No, volver
             </Link>
           </form>
         ) : (
-          <Link href={`/preparar/mis-datos/${ficha}?borrar=1#tus-datos`} className={buttonClassName({ variant: "outline", size: "lg", className: e.borrar })}>
+          <Link href={`${paginaDeTusDatos(ficha)}?borrar=1`} className={buttonClassName({ variant: "outline", size: "lg", className: e.borrar })}>
             Borrar todo
           </Link>
         )}
