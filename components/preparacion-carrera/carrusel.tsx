@@ -22,7 +22,7 @@ import type { ReactNode } from "react";
 import type { DatosDelCarrusel } from "@/lib/preparacion-carrera/compartir/carrusel-datos";
 import { fotoComoDato } from "@/lib/preparacion-carrera/compartir/foto";
 import { FAMILIA, fuentesDeLaImagen } from "@/lib/preparacion-carrera/compartir/fuentes";
-import { esquinaLibre, sinTextosBajoElCartel, type Esquina, type MapaDelCarrusel, type TramoDeLaGuia, type VientoDeLaGuia } from "@/lib/preparacion-carrera/compartir/guia-para-el-carrusel";
+import type { MapaDelCarrusel, TramoDeLaGuia, VientoDeLaGuia } from "@/lib/preparacion-carrera/compartir/guia-para-el-carrusel";
 import { cuerpoDelNombre, type DatosParaCompartir } from "@/lib/preparacion-carrera/compartir/textos";
 import { diaDeLaCarrera, textosDelCarrusel, type Diapositiva } from "@/lib/preparacion-carrera/compartir/textos-del-carrusel";
 import { ATRIBUCION_DEL_MAPA } from "@/lib/preparacion-carrera/mapa/plano";
@@ -36,8 +36,13 @@ export const TAMANO_DEL_CARRUSEL = { width: 1080, height: 1350 } as const;
 const MARGEN = 76;
 const ANCHO_UTIL = TAMANO_DEL_CARRUSEL.width - 2 * MARGEN;
 
-/** El hueco del mapa en la diapositiva 1 (su forma la usa el recorte: `ASPECTO_DEL_MAPA`). */
-const HUECO_DEL_MAPA = { ancho: ANCHO_UTIL, alto: 736 } as const;
+/**
+ * El hueco del mapa en la diapositiva 1 (su forma la usa el recorte: `ASPECTO_DEL_MAPA`): a la izquierda, más
+ * alto que ancho, porque un recorrido de ciudad suele ser así y el recorte lo coge ENTERO (SALIDA, META y los
+ * puestos) sin alejarse; a la derecha, la columna de la leyenda y el tiempo.
+ */
+const HUECO_DEL_MAPA = { ancho: 612, alto: 880 } as const;
+const HUECO_DE_LA_COLUMNA = ANCHO_UTIL - HUECO_DEL_MAPA.ancho - 28;
 export const ASPECTO_DEL_MAPA = HUECO_DEL_MAPA.ancho / HUECO_DEL_MAPA.alto;
 
 const TINTA = "#121a26";
@@ -179,44 +184,64 @@ function EsquemaDeTramos({ tramos }: { tramos: TramoDeLaGuia[] }) {
   );
 }
 
-/** La leyenda, DENTRO del mapa (arriba a la izquierda, sobre la base): cada color con su flecha, como las píldoras. */
+/** Una tarjeta blanca de la columna (la leyenda o «Poco viento»), con su rótulo en versalitas. */
+function Tarjeta({ rotulo, children }: { rotulo: string; children: ReactNode }) {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", width: HUECO_DE_LA_COLUMNA, padding: "20px 22px 10px", borderRadius: 22, backgroundColor: PAPEL, color: TINTA }}>
+      <div style={{ display: "flex", fontSize: 22, fontWeight: 900, letterSpacing: 1.5, textTransform: "uppercase", color: TINTA_2, lineHeight: 1, marginBottom: 14 }}>{rotulo}</div>
+      {children}
+    </div>
+  );
+}
+
+/** La leyenda del viento (solo los colores que salen), cada uno con su flecha, como las píldoras. */
 function LeyendaDelViento({ tramos }: { tramos: TramoDeLaGuia[] }) {
   const hay = (["cara", "favor", "lado", "flojo"] as const).filter((v) => tramos.some((t) => t.viento === v));
   const texto: Record<VientoDeLaGuia, string> = { cara: "↓ de cara", favor: "↑ a favor", lado: "↔ de lado", flojo: "flojo" };
   return (
-    <div style={{ position: "absolute", top: 22, left: 22, display: "flex", flexDirection: "column", padding: "18px 22px 8px", borderRadius: 20, backgroundColor: "rgba(255, 255, 255, 0.94)", color: TINTA, boxShadow: "0 2px 12px rgba(18, 26, 38, 0.18)" }}>
-      <div style={{ display: "flex", fontSize: 22, fontWeight: 900, letterSpacing: 1.5, textTransform: "uppercase", color: TINTA_2, lineHeight: 1, marginBottom: 12 }}>Viento</div>
+    <Tarjeta rotulo="Viento">
       {hay.map((v) => (
-        <div key={v} style={{ display: "flex", alignItems: "center", fontSize: 28, fontWeight: 900, lineHeight: 1, marginBottom: 12, color: v === "flojo" ? TINTA : COLOR[v] }}>
-          <div style={{ display: "flex", width: 34, height: 12, borderRadius: 6, backgroundColor: COLOR[v], marginRight: 12 }} />
+        <div key={v} style={{ display: "flex", alignItems: "center", fontSize: 30, fontWeight: 900, lineHeight: 1, marginBottom: 14, color: v === "flojo" ? TINTA : COLOR[v] }}>
+          <div style={{ display: "flex", width: 36, height: 12, borderRadius: 6, backgroundColor: COLOR[v], marginRight: 14 }} />
           <span>{texto[v]}</span>
         </div>
       ))}
-      <div style={{ display: "flex", fontSize: 20, fontWeight: 700, color: TINTA_2, lineHeight: 1, marginTop: 2, marginBottom: 8 }}>el número: km/h</div>
-    </div>
+      <div style={{ display: "flex", fontSize: 21, fontWeight: 700, color: TINTA_2, lineHeight: 1, marginTop: 2, marginBottom: 10 }}>el número: km/h</div>
+    </Tarjeta>
   );
 }
 
-/** El cartel «Poco viento» (ancho y alto en px, con su margen al borde del mapa): para elegir la esquina libre. */
-const CARTEL_SIN_VIENTO = { ancho: 340, alto: 175, margen: 22 } as const;
-
-function SinViento({ texto, esquina }: { texto: string; esquina: Esquina }) {
-  // «Poco viento: ritmo parejo…» → «Poco viento» encima y el resto debajo (la caja crece con las dos líneas).
+/** Sin viento que marque: «Poco viento» de rótulo y el resto («ritmo parejo de principio a fin») debajo. */
+function SinViento({ texto }: { texto: string }) {
   const [cabeza, ...resto] = texto.split(": ");
-  const m = CARTEL_SIN_VIENTO.margen;
-  const sitio = { ...(esquina.startsWith("arriba") ? { top: m } : { bottom: m }), ...(esquina.endsWith("izquierda") ? { left: m } : { right: m }) };
   return (
-    <div style={{ position: "absolute", ...sitio, display: "flex", flexDirection: "column", padding: "18px 24px", borderRadius: 20, backgroundColor: "rgba(255, 255, 255, 0.94)", color: TINTA, boxShadow: "0 2px 12px rgba(18, 26, 38, 0.18)" }}>
-      <div style={{ display: "flex", fontSize: 22, fontWeight: 900, letterSpacing: 1.5, textTransform: "uppercase", color: TINTA_2, lineHeight: 1 }}>{resto.length > 0 ? cabeza : "Viento"}</div>
-      <div style={{ display: "flex", width: 262, marginTop: 12, fontSize: 31, fontWeight: 900, lineHeight: 1.12 }}>{resto.length > 0 ? resto.join(": ") : texto}</div>
+    <Tarjeta rotulo={resto.length > 0 ? cabeza! : "Viento"}>
+      <div style={{ display: "flex", fontSize: 30, fontWeight: 900, lineHeight: 1.12, marginBottom: 12, letterSpacing: -0.4, textWrap: "balance" }}>{resto.length > 0 ? resto.join(": ") : texto}</div>
+    </Tarjeta>
+  );
+}
+
+type TiempoDelCarrusel = NonNullable<ReturnType<typeof textosDelCarrusel>["tiempo"]>;
+
+/** Las cifras del tiempo que trae la guía, una debajo de otra, y cuándo se consultó (abajo del todo). */
+function TiempoEnColumna({ tiempo }: { tiempo: TiempoDelCarrusel }) {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", flex: 1, marginTop: 30 }}>
+      {tiempo.cifras.map((c, i) => (
+        <div key={c.rotulo} style={{ display: "flex", flexDirection: "column", paddingTop: i === 0 ? 0 : 20, marginTop: i === 0 ? 0 : 20, ...(i === 0 ? {} : { borderTop: "2px solid rgba(217, 173, 102, 0.3)" }) }}>
+          <div style={{ display: "flex", fontSize: c.cifra.length > 9 ? 42 : 48, fontWeight: 900, letterSpacing: -1, color: LATON_CLARO, lineHeight: 1 }}>{c.cifra}</div>
+          <div style={{ display: "flex", marginTop: 8, fontSize: 26, fontWeight: 600, color: PAPEL_70, lineHeight: 1 }}>{c.rotulo}</div>
+        </div>
+      ))}
+      {tiempo.consulta ? <div style={{ display: "flex", marginTop: "auto", fontSize: 26, fontWeight: 700, color: PAPEL_92, lineHeight: 1.25 }}>{tiempo.consulta}</div> : null}
     </div>
   );
 }
 
-/** La franja del tiempo bajo el mapa: las cifras que trae la guía, en columnas, y cuándo se consultó. */
-function FranjaDelTiempo({ tiempo }: { tiempo: NonNullable<ReturnType<typeof textosDelCarrusel>["tiempo"]> }) {
+/** Sin mapa: el tiempo en una franja de lado a lado, bajo el esquema de tramos. */
+function FranjaDelTiempo({ tiempo }: { tiempo: TiempoDelCarrusel }) {
   return (
-    <div style={{ display: "flex", flexDirection: "column", marginTop: 26 }}>
+    <div style={{ display: "flex", flexDirection: "column", marginTop: 30 }}>
       <div style={{ display: "flex", width: ANCHO_UTIL }}>
         {tiempo.cifras.map((c, i) => (
           <div key={c.rotulo} style={{ display: "flex", flexDirection: "column", flex: 1, ...(i === 0 ? {} : { paddingLeft: 26, borderLeft: "2px solid rgba(217, 173, 102, 0.35)" }) }}>
@@ -235,25 +260,28 @@ export function DiapositivaDelMapa({ datos }: { datos: DatosDelCarrusel }) {
   const t = textosDelCarrusel(d, guia);
   const tramos = guia?.tramos ?? [];
   const cuerpo = guia?.mapa ? 64 : 78;
-  // Sin viento que marque, el cartel «Poco viento» va en la esquina que no pisa el recorrido (y fuera el barrio que tape).
-  const cartel = { ancho: (CARTEL_SIN_VIENTO.ancho + CARTEL_SIN_VIENTO.margen) / HUECO_DEL_MAPA.ancho, alto: (CARTEL_SIN_VIENTO.alto + CARTEL_SIN_VIENTO.margen) / HUECO_DEL_MAPA.alto };
-  const esquina = guia?.mapa && t.ritmo !== "viento" && t.sinViento ? esquinaLibre(guia.mapa, cartel) : null;
-  const mapa = guia?.mapa && esquina ? sinTextosBajoElCartel(guia.mapa, esquina, cartel) : (guia?.mapa ?? null);
   return (
     <Marco d={d}>
       <div style={{ display: "flex", marginTop: 26, fontSize: cuerpo, fontWeight: 900, lineHeight: 1.02, letterSpacing: -0.03 * cuerpo, textWrap: "balance" }}>{t.gancho}</div>
-      {mapa ? (
-        <div style={{ position: "relative", display: "flex", marginTop: 26 }}>
-          <MapaConTextos mapa={mapa} />
-          {t.ritmo === "viento" ? <LeyendaDelViento tramos={tramos} /> : t.sinViento && esquina ? <SinViento texto={t.sinViento} esquina={esquina} /> : null}
+      {guia?.mapa ? (
+        <div style={{ display: "flex", marginTop: 28 }}>
+          <MapaConTextos mapa={guia.mapa} />
+          <div style={{ display: "flex", flexDirection: "column", width: HUECO_DE_LA_COLUMNA, height: HUECO_DEL_MAPA.alto, marginLeft: 28 }}>
+            {t.ritmo === "viento" ? <LeyendaDelViento tramos={tramos} /> : t.sinViento ? <SinViento texto={t.sinViento} /> : null}
+            {t.tiempo ? <TiempoEnColumna tiempo={t.tiempo} /> : null}
+          </div>
         </div>
-      ) : tramos.length > 0 ? (
-        <div style={{ display: "flex", flexDirection: "column", marginTop: 36 }}>
-          {t.sinViento ? <div style={{ display: "flex", marginBottom: 20, fontSize: 34, fontWeight: 900, color: PAPEL, lineHeight: 1.15 }}>{t.sinViento}</div> : null}
-          <EsquemaDeTramos tramos={tramos} />
-        </div>
-      ) : null}
-      {t.tiempo ? <FranjaDelTiempo tiempo={t.tiempo} /> : null}
+      ) : (
+        <>
+          {tramos.length > 0 ? (
+            <div style={{ display: "flex", flexDirection: "column", marginTop: 36 }}>
+              {t.sinViento ? <div style={{ display: "flex", marginBottom: 20, fontSize: 34, fontWeight: 900, color: PAPEL, lineHeight: 1.15 }}>{t.sinViento}</div> : null}
+              <EsquemaDeTramos tramos={tramos} />
+            </div>
+          ) : null}
+          {t.tiempo ? <FranjaDelTiempo tiempo={t.tiempo} /> : null}
+        </>
+      )}
       <Pie d={d} credito={[t.creditoDelTiempo, guia?.mapa ? CREDITO_DEL_MAPA : null].filter(Boolean).join(" ") || null} />
     </Marco>
   );
@@ -274,7 +302,7 @@ export function DiapositivaDeLaGuia({ datos }: { datos: DatosDelCarrusel }) {
       <div style={{ display: "flex", flexDirection: "column", marginTop: 52 }}>
         {t.filas.map((f, i) => (
           <div key={i} style={{ display: "flex", alignItems: "center", paddingTop: 36, paddingBottom: 36, ...(i === 0 ? {} : { borderTop: "2px solid rgba(217, 173, 102, 0.28)" }) }}>
-            <div style={{ display: "flex", width: 236, flexShrink: 0, fontSize: f.cifra.length > 3 ? 70 : 92, fontWeight: 900, letterSpacing: -2, color: LATON_CLARO, lineHeight: 1 }}>{f.cifra || "·"}</div>
+            <div style={{ display: "flex", width: 236, flexShrink: 0, fontSize: f.cifra.length > 5 ? 62 : f.cifra.length > 3 ? 70 : 92, fontWeight: 900, letterSpacing: -2, color: LATON_CLARO, lineHeight: 1 }}>{f.cifra || "·"}</div>
             <div style={{ display: "flex", flex: 1, fontSize: 46, fontWeight: 600, lineHeight: 1.2, color: PAPEL }}>{f.texto}</div>
           </div>
         ))}

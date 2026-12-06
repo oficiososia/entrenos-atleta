@@ -72,7 +72,7 @@ export interface TextosDelCarrusel {
 
 /** La primera fila de la diapositiva 2 (el ritmo), según cómo sale en la guía. */
 function filaDelRitmo(ritmo: RitmoDeLaGuia | null, tramos: number): { cifra: string; texto: string } {
-  if (ritmo === "parejo") return { cifra: "±0 %", texto: "ritmo parejo, y si el tiempo cambia te lo actualizo" };
+  if (ritmo === "parejo") return { cifra: "Parejo", texto: "ritmo parejo, y si el tiempo cambia te lo actualizo" };
   if (ritmo === "viento" && tramos > 1) return { cifra: String(tramos), texto: "tramos según el viento y el desnivel" };
   if (ritmo === "desnivel" && tramos > 1) return { cifra: String(tramos), texto: "tramos según el desnivel" };
   return { cifra: "", texto: "tu ritmo por tramos, y si el tiempo cambia te lo actualizo" };

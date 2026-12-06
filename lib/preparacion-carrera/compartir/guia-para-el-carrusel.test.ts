@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { buscarFrasesProhibidas } from "../frases-prohibidas";
-import { consultadaDe, esquinaLibre, guiaParaElCarrusel, mapaDelCarrusel, puestosDeAguaDe, ritmoDeLaGuia, salidaDe, sinTextosBajoElCartel, svgDelMapa, textoPlano, tiempoDe, tramosDeLaGuia } from "./guia-para-el-carrusel";
+import { consultadaDe, guiaParaElCarrusel, mapaDelCarrusel, puestosDeAguaDe, ritmoDeLaGuia, salidaDe, svgDelMapa, textoPlano, tiempoDe, tramosDeLaGuia } from "./guia-para-el-carrusel";
 import { diapositivaDe, textosDelCarrusel } from "./textos-del-carrusel";
 
 const celda = (t: string) => `<td style="padding:3px 6px"><span style="display:inline-block"></span>${t}</td>`;
@@ -69,24 +69,6 @@ describe("lo que el carrusel lee de la guía publicada", () => {
     expect(guiaParaElCarrusel(HTML, 1.25).mapa!.textos.some((x) => x.pildora)).toBe(true);
   });
 
-  it("el cartel va a una esquina que no pisa el recorrido, y fuera el barrio que tape", () => {
-    const m = mapaDelCarrusel(svgDelMapa(HTML)!, 1.25)!;
-    const tamano = { ancho: 0.3, alto: 0.25 };
-    const esquina = esquinaLibre(m, tamano);
-    // La línea va de (400,300) a (500,500): la esquina elegida no la toca.
-    const { x, y, ancho, alto } = m.caja;
-    const x0 = esquina.endsWith("izquierda") ? x : x + ancho * (1 - tamano.ancho);
-    const y0 = esquina.startsWith("arriba") ? y : y + alto * (1 - tamano.alto);
-    for (const [px, py] of [[400, 300], [450, 300], [500, 300], [500, 400], [500, 500]] as const) {
-      expect(px >= x0 && px <= x0 + ancho * tamano.ancho && py >= y0 && py <= y0 + alto * tamano.alto, `${esquina} pisa ${px},${py}`).toBe(false);
-    }
-    // Un barrio entero en la esquina: se quita; lo que no es barrio, se queda.
-    const barrio = { x: x + 10, y: y + 30, letra: 20, peso: 600, color: "#5b6270", halo: true, espaciado: 0, texto: "TRIANA", pildora: null };
-    const conBarrio = { ...m, textos: [...m.textos, barrio] };
-    expect(sinTextosBajoElCartel(conBarrio, "arriba-izquierda", tamano).textos).not.toContain(barrio);
-    expect(sinTextosBajoElCartel(conBarrio, "abajo-derecha", tamano).textos).toContain(barrio);
-  });
-
   it("el mapa: sin textos, recortado a la forma pedida, con sus textos aparte (y la píldora del viento)", () => {
     const svg = svgDelMapa(HTML);
     expect(svg).not.toBeNull();
@@ -104,6 +86,21 @@ describe("lo que el carrusel lee de la guía publicada", () => {
     expect(textos["NERVIÓN"]).toMatchObject({ halo: true, letra: 20, pildora: null });
     expect(textos["5"]).toMatchObject({ x: 450, y: 287, halo: false, peso: 800 });
     expect(textos["↓7"]).toMatchObject({ x: 595.5, y: 428, pildora: { color: "#b4532a" } });
+  });
+
+  it("el recorte coge SIEMPRE el recorrido entero (línea y marcas), aunque a esa forma no quepa en el lienzo", () => {
+    // Un recorrido alto (de 50 a 950) con SALIDA abajo, en un hueco apaisado: el lienzo (1000 × 1000) no da.
+    const alto = `<svg viewBox="0 0 1000 1000" aria-label="Mapa del recorrido a pie"><rect x="0" y="0" width="1000" height="1000" fill="#eee"></rect><path data-pieza="tramo" d="M500 50L500 950" stroke="#121a26"></path><circle cx="520" cy="960" r="12" fill="#121a26"></circle><g><rect x="440" y="900" width="134" height="48" rx="24"></rect><text x="507" y="933" text-anchor="middle" font-size="26" font-weight="800">SALIDA</text></g></svg>`;
+    for (const aspecto of [0.7, 1, 1.26, 2]) {
+      const m = mapaDelCarrusel(alto, aspecto)!;
+      const { x, y, ancho, alto: a } = m.caja;
+      expect(ancho / a).toBeCloseTo(aspecto, 2);
+      expect(y, `arriba, ${aspecto}`).toBeLessThanOrEqual(50 - 30);
+      // La marca más baja (el punto, 972) dentro y con aire (el margen solo se recorta en el borde del lienzo).
+      expect(y + a, `abajo, ${aspecto}`).toBeGreaterThanOrEqual(972 + 20);
+      expect(x).toBeLessThanOrEqual(440 - 30);
+      expect(x + ancho).toBeGreaterThanOrEqual(574 + 30 - 0.1);
+    }
   });
 
   it("una guía sin esas piezas: todo vacío o null, nunca inventado", () => {
@@ -145,7 +142,7 @@ describe("los textos del carrusel", () => {
     expect(t.ritmo).toBe("parejo");
     expect(t.sinViento).toBe("Poco viento: ritmo parejo de principio a fin");
     expect(t.tiempo?.consulta).toBe("Previsión del 6 de diciembre: la actualizo antes de la carrera");
-    expect(t.guia.filas[0]).toEqual({ cifra: "±0 %", texto: "ritmo parejo, y si el tiempo cambia te lo actualizo" });
+    expect(t.guia.filas[0]).toEqual({ cifra: "Parejo", texto: "ritmo parejo, y si el tiempo cambia te lo actualizo" });
     expect(t.guia.filas.map((f) => `${f.cifra} ${f.texto}`).join("\n")).not.toMatch(/\b1 tramos|viento/);
   });
 

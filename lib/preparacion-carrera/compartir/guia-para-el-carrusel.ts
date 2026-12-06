@@ -262,16 +262,33 @@ export function mapaDelCarrusel(svgEntero: string, aspecto: number, margen = 30,
   for (const m of svgEntero.matchAll(/<g data-pieza="(?:corte)">[\s\S]*?<\/g>/g)) {
     for (const l of m[0].matchAll(/x1="(-?[\d.]+)" y1="(-?[\d.]+)"/g)) punto(Number(l[1]), Number(l[2]));
   }
-  // SALIDA y META (sus cajas) también caben.
-  for (const t of textos) if (!t.pildora && !t.halo) punto(t.x, t.y);
+  // Las marcas también caben ENTERAS: los círculos (hitos de km, puestos de agua, el punto de SALIDA y META)
+  // y las cajas (SALIDA, META, las píldoras), salvo la base, que llena el lienzo.
+  for (const m of svg.matchAll(/<circle([^>]*)>/g)) {
+    const [x, y, radio] = [numero(m[1]!, "cx"), numero(m[1]!, "cy"), numero(m[1]!, "r", 0)];
+    punto(x - radio, y - radio);
+    punto(x + radio, y + radio);
+  }
+  for (const m of svg.matchAll(/<rect([^>]*)>/g)) {
+    const [x, y, w, h] = [numero(m[1]!, "x", 0), numero(m[1]!, "y", 0), numero(m[1]!, "width"), numero(m[1]!, "height")];
+    if (w >= W * 0.9 && h >= H * 0.9) continue;
+    punto(x, y);
+    punto(x + w, y + h);
+  }
+  // Los textos de las marcas (no los barrios: si uno queda fuera, se corta y no pasa nada), con su caja aproximada.
+  for (const t of textos) {
+    if (t.halo) continue;
+    const medio = t.pildora ? 0 : (t.letra * (0.62 * t.texto.length + 0.4)) / 2;
+    punto(t.x - medio, t.y - t.letra);
+    punto(t.x + medio, t.y + t.letra * 0.3);
+  }
 
-  // El recorte: lo que manda + el margen, a la forma del hueco y dentro del lienzo.
+  // El recorte: lo que manda + el margen, a la forma del hueco. NUNCA más pequeño que el recorrido: si a esa
+  // forma no cabe en el lienzo de la guía, se sale de él (queda fondo liso) antes que cortar la línea.
   let x0 = Math.min(...xs) - margen;
-  let x1 = Math.max(...xs) + margen;
   let y0 = Math.min(...ys) - margen;
-  let y1 = Math.max(...ys) + margen;
-  let ancho = x1 - x0;
-  let alto = y1 - y0;
+  let ancho = Math.max(...xs) + margen - x0;
+  let alto = Math.max(...ys) + margen - y0;
   if (ancho / alto < aspecto) {
     const nuevo = alto * aspecto;
     x0 -= (nuevo - ancho) / 2;
@@ -281,19 +298,11 @@ export function mapaDelCarrusel(svgEntero: string, aspecto: number, margen = 30,
     y0 -= (nuevo - alto) / 2;
     alto = nuevo;
   }
-  // Más grande que el lienzo: el lienzo entero a esa forma (queda franja; no pasa con un mapa de la guía).
-  if (ancho > W) {
-    ancho = W;
-    alto = W / aspecto;
-  }
-  if (alto > H) {
-    alto = H;
-    ancho = H * aspecto;
-  }
-  x0 = Math.min(Math.max(0, x0), W - ancho);
-  y0 = Math.min(Math.max(0, y0), H - alto);
-  x1 = x0 + ancho;
-  y1 = y0 + alto;
+  // Dentro del lienzo si cabe (sin franjas); si no, centrado en lo que manda.
+  x0 = ancho <= W ? Math.min(Math.max(0, x0), W - ancho) : x0;
+  y0 = alto <= H ? Math.min(Math.max(0, y0), H - alto) : y0;
+  const x1 = x0 + ancho;
+  const y1 = y0 + alto;
   const r = (v: number) => Math.round(v * 10) / 10;
   const caja = { x: r(x0), y: r(y0), ancho: r(x1 - x0), alto: r(y1 - y0) };
 
@@ -329,65 +338,4 @@ export function ritmoDeLaGuia(tramos: TramoDeLaGuia[]): RitmoDeLaGuia | null {
   if (tramos.length === 0) return null;
   if (tramos.some((t) => t.viento !== "flojo")) return "viento";
   return tramos.every((t) => t.ritmo === "±0 %") ? "parejo" : "desnivel";
-}
-
-/* ── Dónde cabe un cartel dentro del mapa ────────────────────────────────── */
-
-export type Esquina = "arriba-izquierda" | "arriba-derecha" | "abajo-izquierda" | "abajo-derecha";
-
-/** El rectángulo de un cartel de `tamano` (fracción del hueco, 0–1) en esa esquina, en fracciones. */
-function rectanguloDe(esquina: Esquina, tamano: { ancho: number; alto: number }) {
-  const x0 = esquina.endsWith("izquierda") ? 0 : 1 - tamano.ancho;
-  const y0 = esquina.startsWith("arriba") ? 0 : 1 - tamano.alto;
-  return { x0, y0, x1: x0 + tamano.ancho, y1: y0 + tamano.alto };
-}
-
-/** La caja aproximada de un texto del mapa, en fracciones del recorte (centrado en x, `y` su línea base). */
-function cajaDelTexto(mapa: MapaDelCarrusel, t: TextoDelMapa) {
-  const medio = (t.letra * (0.62 * t.texto.length + 0.4)) / 2;
-  const { x, y, ancho, alto } = mapa.caja;
-  return { x0: (t.x - medio - x) / ancho, x1: (t.x + medio - x) / ancho, y0: (t.y - t.letra - y) / alto, y1: (t.y + t.letra * 0.3 - y) / alto };
-}
-
-const seTocan = (a: { x0: number; y0: number; x1: number; y1: number }, b: { x0: number; y0: number; x1: number; y1: number }) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
-
-/**
- * La esquina del mapa recortado donde un cartel de `tamano` (en fracción del
- * hueco: 0–1 de ancho y de alto) no pisa la línea del recorrido (sus tramos,
- * muestreados) ni sus marcas (hitos de km, META, SALIDA, píldoras). Los nombres
- * de barrio no cuentan: el que quede debajo se quita (`sinTextosBajoElCartel`).
- * La primera libre en orden de lectura; si ninguna lo está, la que menos pisa.
- * Así la línea «Poco viento…» no tapa el recorrido aunque cambie el recorte.
- */
-export function esquinaLibre(mapa: MapaDelCarrusel, tamano: { ancho: number; alto: number }): Esquina {
-  const { x: cx, y: cy, ancho, alto } = mapa.caja;
-  const puntos: Array<[number, number]> = [];
-  for (const m of mapa.svg.matchAll(/<path data-pieza="tramo" d="([^"]+)"/g)) {
-    let previo: [number, number] | null = null;
-    for (const p of m[1]!.matchAll(/([ML])(-?[\d.]+) (-?[\d.]+)/g)) {
-      const actual: [number, number] = [Number(p[2]), Number(p[3])];
-      if (p[1] === "L" && previo) {
-        const pasos = Math.max(1, Math.ceil(Math.hypot(actual[0] - previo[0], actual[1] - previo[1]) / 4));
-        for (let k = 1; k <= pasos; k++) puntos.push([previo[0] + ((actual[0] - previo[0]) * k) / pasos, previo[1] + ((actual[1] - previo[1]) * k) / pasos]);
-      } else puntos.push(actual);
-      previo = actual;
-    }
-  }
-  const fracciones = puntos.map(([x, y]) => ({ x0: (x - cx) / ancho, x1: (x - cx) / ancho, y0: (y - cy) / alto, y1: (y - cy) / alto }));
-  const marcas = mapa.textos.filter((t) => !t.halo).map((t) => cajaDelTexto(mapa, t));
-  let mejor: Esquina = "arriba-izquierda";
-  let menos = Infinity;
-  for (const esquina of ["arriba-izquierda", "arriba-derecha", "abajo-izquierda", "abajo-derecha"] as const) {
-    const r = rectanguloDe(esquina, tamano);
-    const pisa = [...fracciones, ...marcas].filter((c) => seTocan(c, { ...r, x1: r.x1 + 1e-9, y1: r.y1 + 1e-9 })).length;
-    if (pisa === 0) return esquina;
-    if (pisa < menos) [mejor, menos] = [esquina, pisa];
-  }
-  return mejor;
-}
-
-/** El mapa sin los nombres de barrio que quedarían debajo del cartel (a medias se leerían mal). */
-export function sinTextosBajoElCartel(mapa: MapaDelCarrusel, esquina: Esquina, tamano: { ancho: number; alto: number }): MapaDelCarrusel {
-  const r = rectanguloDe(esquina, tamano);
-  return { ...mapa, textos: mapa.textos.filter((t) => !t.halo || !seTocan(cajaDelTexto(mapa, t), r)) };
 }
