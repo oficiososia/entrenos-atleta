@@ -154,7 +154,10 @@ describe("los textos del carrusel", () => {
       consulta: "Previsión del 3 de diciembre: la actualizo antes de la carrera",
     });
     expect(t.creditoDelTiempo).toBe("Tiempo: Open-Meteo.com (CC BY 4.0).");
-    expect(t.enlace.titulo).toBe("El enlace, en mi bio");
+    expect(t.enlace.titulo).toBe("Comenta SEVILLA y te paso la guía");
+    expect(t.enlace.palabra).toBe("SEVILLA");
+    // Sin campaña, sin palabra: al enlace de la bio.
+    expect(textosDelCarrusel({ ...d, clave: "otra" }, null).enlace).toMatchObject({ titulo: "El enlace, en mi bio", palabra: null });
     expect(t.enlace.filas[0]!.texto).toBe("el tiempo del día, los 4 puestos de agua, tu mañana hora a hora y en PDF");
   });
 
@@ -195,7 +198,8 @@ describe("los textos del carrusel", () => {
     for (const g of [guiaParaElCarrusel(HTML, 1.25), guiaParaElCarrusel(HTML_PAREJO, 1.25), null]) {
       const t = textosDelCarrusel(d, g);
       const todo = [t.portada.titulo, t.portada.paraQuien, t.portada.sello, t.gancho, t.sinViento ?? "", ...(t.tiempo?.cifras ?? []).map((c) => `${c.cifra} ${c.rotulo}`), t.tiempo?.consulta ?? "", t.creditoDelTiempo ?? "", t.apertura.gancho, t.apertura.entradilla, ...t.apertura.datos.map((x) => `${x.cifra} ${x.texto} ${x.fuente}`), t.apertura.remate, t.enlace.titulo, ...t.enlace.filas.map((f) => `${f.rotulo} ${f.texto}`), t.enlace.pie].join("\n");
-      expect(todo).not.toMatch(/comenta/i);
+      // «Comenta» solo en el título de la 4 (7-dic, el dueño: «Comenta SEVILLA y te paso la guía»).
+      expect(todo.replace(t.enlace.titulo, "")).not.toMatch(/comenta/i);
       expect(todo).not.toMatch(/(^|[^p])revis|supervis|validad|aprobad|nutricionista|dietista|médic|doctor/i);
       expect(todo).not.toMatch(/cajón|cajones|oleada/i);
       expect(buscarFrasesProhibidas(todo, { hayCarga: false, hayPrevision: true })).toEqual([]);

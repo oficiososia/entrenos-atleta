@@ -15,6 +15,8 @@
  * revisado (4-dic, VALIDACION-DATOS §14); ningún consejo de comer o beber
  * atribuido a nadie con título; nada que la app no haga (Sevilla no publica
  * cajones ni oleadas: el plan no da un cajón, así que no se promete).
+ * La 4 (7-dic, el dueño): con campaña, «Comenta SEVILLA y te paso la guía»
+ * (`PALABRA_DE_CAMPANA`); sin ella, «El enlace, en mi bio».
  * La PORTADA (7-dic, el dueño: «que en una frase lo veas y coja el gancho»): solo
  * «la guía definitiva» y para quién es; Valencia y las cifras, a la 2.
  * Puro. Test al lado.
@@ -45,6 +47,14 @@ export const GANCHO_DE_CAMPANA: Readonly<Record<string, string>> = {
  */
 export const PORTADA_DE_CAMPANA: Readonly<Record<string, string>> = {
   "media-sevilla": "La guía definitiva de la Media de Sevilla",
+};
+
+/**
+ * La palabra que se comenta para recibir la guía, por carrera (7-dic, el dueño: «Comenta SEVILLA y te
+ * paso la guía»). Sin entrada, la 4 manda al enlace de la bio.
+ */
+export const PALABRA_DE_CAMPANA: Readonly<Record<string, string>> = {
+  "media-sevilla": "SEVILLA",
 };
 
 /** Una cifra con su fuente (revisada por pares): lo que estresa prepararlo todo. */
@@ -114,8 +124,8 @@ export interface TextosDelCarrusel {
   portada: { titulo: string; paraQuien: string; sello: string };
   /** La 2: el gancho de la campaña, lo que estresa prepararlo todo (con fuente) y el remate. */
   apertura: { gancho: string; entradilla: string; datos: readonly DatoDelEstres[]; remate: string };
-  /** La 4: el enlace, en la bio; lo que hay detrás (la guía y el plan). */
-  enlace: { titulo: string; filas: Array<{ rotulo: string; texto: string }>; pie: string };
+  /** La 4: cómo pedir la guía (comentar `palabra`, o el enlace de la bio sin campaña) y lo que hay detrás. */
+  enlace: { titulo: string; palabra: string | null; filas: Array<{ rotulo: string; texto: string }>; pie: string };
 }
 
 export function textosDelCarrusel(d: { clave: string; carrera: string; ciudad: string | null; fecha: string | null; entrenador: string }, g: GuiaParaElCarrusel | null): TextosDelCarrusel {
@@ -123,6 +133,7 @@ export function textosDelCarrusel(d: { clave: string; carrera: string; ciudad: s
   const tramos = g?.tramos.length ?? 0;
   const ritmo = ritmoDeLaGuia(g?.tramos ?? []);
   const t = g?.tiempo ?? null;
+  const palabra = PALABRA_DE_CAMPANA[d.clave] ?? null;
   const cifras: CifraDelTiempo[] = t
     ? [
         ...(t.aire ? [{ cifra: t.aire, rotulo: "aire" }] : []),
@@ -148,7 +159,8 @@ export function textosDelCarrusel(d: { clave: string; carrera: string; ciudad: s
       remate: "Mi guía te lo deja hecho",
     },
     enlace: {
-      titulo: "El enlace, en mi bio",
+      titulo: palabra ? `Comenta ${palabra} y te paso la guía` : "El enlace, en mi bio",
+      palabra,
       filas: [
         {
           rotulo: "La guía, gratis",

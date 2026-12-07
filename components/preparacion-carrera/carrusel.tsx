@@ -344,15 +344,22 @@ export function DiapositivaDeApertura({ datos }: { datos: DatosDelCarrusel }) {
   );
 }
 
-/* ── 4 · El enlace, en la bio ────────────────────────────────────────────── */
+/* ── 4 · Comenta la palabra (o el enlace de la bio) ────────────────────────────────────────────── */
 
 export function DiapositivaDelEnlace({ datos }: { datos: DatosDelCarrusel }) {
   const { d } = datos;
   const t = textosDelCarrusel(d, datos.guia).enlace;
   return (
     <Marco d={d}>
-      <div style={{ display: "flex", marginTop: 120, fontSize: 124, fontWeight: 900, lineHeight: 0.98, letterSpacing: -3.8, textWrap: "balance" }}>{t.titulo}</div>
-      <div style={{ display: "flex", alignSelf: "flex-start", marginTop: 30, fontSize: 120, lineHeight: 1, color: LATON_CLARO }}>↑</div>
+      <div style={{ display: "flex", flexWrap: "wrap", marginTop: 120, fontSize: 124, fontWeight: 900, lineHeight: 0.98, letterSpacing: -3.8 }}>
+        {t.titulo.split(" ").map((w, i) => (
+          <span key={i} style={{ marginRight: 30, ...(w === t.palabra ? { color: LATON_CLARO } : {}) }}>
+            {w}
+          </span>
+        ))}
+      </div>
+      {/* Con palabra se comenta (debajo del post); sin ella, el enlace de la bio (arriba). */}
+      <div style={{ display: "flex", alignSelf: "flex-start", marginTop: 30, fontSize: 120, lineHeight: 1, color: LATON_CLARO }}>{t.palabra ? "↓" : "↑"}</div>
       <div style={{ display: "flex", flexDirection: "column", marginTop: 40 }}>
         {t.filas.map((f, i) => (
           <div key={i} style={{ display: "flex", flexDirection: "column", paddingTop: 30, paddingBottom: 30, ...(i === 0 ? {} : { borderTop: "2px solid rgba(217, 173, 102, 0.28)" }) }}>
