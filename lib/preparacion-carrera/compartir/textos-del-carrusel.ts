@@ -1,5 +1,5 @@
 /**
- * LO QUE DICE EL CARRUSEL DE INSTAGRAM (3 diapositivas de 1080 × 1350,
+ * LO QUE DICE EL CARRUSEL DE INSTAGRAM (4 diapositivas de 1080 × 1350,
  * `components/preparacion-carrera/carrusel.tsx`): en la voz del entrenador,
  * en primera persona y tuteando al corredor, como la portada del formulario.
  * Las cifras salen de la guía publicada (`guia-para-el-carrusel.ts`); sin el
@@ -15,17 +15,19 @@
  * revisado (4-dic, VALIDACION-DATOS §14); ningún consejo de comer o beber
  * atribuido a nadie con título; nada que la app no haga (Sevilla no publica
  * cajones ni oleadas: el plan no da un cajón, así que no se promete).
+ * La PORTADA (7-dic, el dueño: «que en una frase lo veas y coja el gancho»): solo
+ * «la guía definitiva» y para quién es; Valencia y las cifras, a la 2.
  * Puro. Test al lado.
  */
 import { fmtFecha } from "../informe";
 import { ritmoDeLaGuia, type GuiaParaElCarrusel, type RitmoDeLaGuia } from "./guia-para-el-carrusel";
 
-export const DIAPOSITIVAS = [1, 2, 3] as const;
+export const DIAPOSITIVAS = [1, 2, 3, 4] as const;
 export type Diapositiva = (typeof DIAPOSITIVAS)[number];
 
 /** «1.png» → 1; lo demás, null (404). */
 export function diapositivaDe(segmento: string): Diapositiva | null {
-  const m = /^([1-3])\.png$/.exec(segmento);
+  const m = /^([1-4])\.png$/.exec(segmento);
   return m ? (Number(m[1]) as Diapositiva) : null;
 }
 
@@ -35,6 +37,14 @@ export function diapositivaDe(segmento: string): Diapositiva | null {
  */
 export const GANCHO_DE_CAMPANA: Readonly<Record<string, string>> = {
   "media-sevilla": "Después de Valencia, toca Sevilla",
+};
+
+/**
+ * El titular de la PORTADA por carrera, cuando hay campaña (7-dic, el dueño: «la guía definitiva»).
+ * Sin entrada, «La guía definitiva de <la carrera>».
+ */
+export const PORTADA_DE_CAMPANA: Readonly<Record<string, string>> = {
+  "media-sevilla": "La guía definitiva de la Media de Sevilla",
 };
 
 /** Una cifra con su fuente (revisada por pares): lo que estresa prepararlo todo. */
@@ -73,6 +83,11 @@ export function diaDeLaCarrera(fecha: string | null): string | null {
   return fmtFecha(fecha).replace(/ de \d{4}$/, "");
 }
 
+/** «domingo 13» (el día y su número): para «Si corres el domingo 13». */
+export function diaCorto(fecha: string | null): string | null {
+  return diaDeLaCarrera(fecha)?.split(" ").slice(0, 2).join(" ") ?? null;
+}
+
 /** «del domingo», «del sábado»… para el gancho; sin fecha, «del día de la carrera». */
 export function delDia(fecha: string | null): string {
   const dia = diaDeLaCarrera(fecha)?.split(" ")[0];
@@ -95,9 +110,11 @@ export interface TextosDelCarrusel {
   tiempo: { cifras: CifraDelTiempo[]; consulta: string | null } | null;
   /** El crédito de la previsión (Open-Meteo, CC BY 4.0), si la franja sale. */
   creditoDelTiempo: string | null;
-  /** La 1: el gancho, lo que estresa prepararlo todo (con fuente) y el remate. */
+  /** La 1, la portada: una frase que se lee de un vistazo y para quién es. */
+  portada: { titulo: string; paraQuien: string; sello: string };
+  /** La 2: el gancho de la campaña, lo que estresa prepararlo todo (con fuente) y el remate. */
   apertura: { gancho: string; entradilla: string; datos: readonly DatoDelEstres[]; remate: string };
-  /** La 3: el enlace, en la bio; lo que hay detrás (la guía y el plan). */
+  /** La 4: el enlace, en la bio; lo que hay detrás (la guía y el plan). */
   enlace: { titulo: string; filas: Array<{ rotulo: string; texto: string }>; pie: string };
 }
 
@@ -119,6 +136,11 @@ export function textosDelCarrusel(d: { clave: string; carrera: string; ciudad: s
     sinViento: ritmo === "parejo" ? "Poco viento: ritmo parejo de principio a fin" : ritmo === "desnivel" ? "Poco viento: el ritmo solo cambia con el desnivel" : null,
     tiempo: cifras.length > 0 ? { cifras, consulta: g?.consultada ? `Previsión del ${g.consultada}: la actualizo antes de la carrera` : null } : null,
     creditoDelTiempo: cifras.length > 0 && t?.openMeteo ? "Tiempo: Open-Meteo.com (CC BY 4.0)." : null,
+    portada: {
+      titulo: PORTADA_DE_CAMPANA[d.clave] ?? `La guía definitiva de ${d.carrera}`,
+      paraQuien: `Si corres ${diaCorto(d.fecha) ? `el ${diaCorto(d.fecha)}` : "esta carrera"}, necesitas esto`,
+      sello: "Gratis",
+    },
     apertura: {
       gancho: GANCHO_DE_CAMPANA[d.clave] ?? `${lugar}: que no se te escape nada`,
       entradilla: "Ya vas con el estrés del día a día. Prepararlo todo no debería sumar más:",

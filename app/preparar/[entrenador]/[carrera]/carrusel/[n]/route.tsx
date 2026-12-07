@@ -4,7 +4,7 @@ import { leerDatosDelCarrusel } from "@/lib/preparacion-carrera/compartir/carrus
 import { diapositivaDe } from "@/lib/preparacion-carrera/compartir/textos-del-carrusel";
 
 /**
- * `/preparar/<entrenador>/<carrera>/carrusel/<n>.png` (n = 1…3) — EL CARRUSEL
+ * `/preparar/<entrenador>/<carrera>/carrusel/<n>.png` (n = 1…4) — EL CARRUSEL
  * DE INSTAGRAM (1080 × 1350, 4:5) para el post del entrenador, con los datos de
  * su guía publicada. La misma puerta que la historia (el proxy,
  * `interruptor.ts`, y otra vez aquí): apagado, dirección o carrera
@@ -15,5 +15,5 @@ export async function GET(_req: Request, ctx: { params: Promise<{ entrenador: st
   const { entrenador, carrera, n } = await ctx.params;
   const diapositiva = diapositivaDe(n);
   if (!diapositiva) return imagenNoEncontrada();
-  return respuestaDelCarrusel(await leerDatosDelCarrusel(entrenador, carrera, ASPECTO_DEL_MAPA, diapositiva >= 2), diapositiva);
+  return respuestaDelCarrusel(await leerDatosDelCarrusel(entrenador, carrera, ASPECTO_DEL_MAPA, diapositiva >= 3), diapositiva);
 }

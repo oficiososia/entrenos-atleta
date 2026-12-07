@@ -125,9 +125,19 @@ describe("lo que el carrusel lee de la guía publicada", () => {
 describe("los textos del carrusel", () => {
   const d = { clave: "media-sevilla", carrera: "Medio Maratón de Sevilla", ciudad: "Sevilla", fecha: "2026-12-13", entrenador: "Borja Langarica Gines" };
 
-  it("la diapositiva de la ruta: 1.png…3.png; lo demás (también la 4, que ya no existe), null", () => {
-    expect([1, 2, 3].map((n) => diapositivaDe(`${n}.png`))).toEqual([1, 2, 3]);
-    for (const s of ["0.png", "4.png", "5.png", "1.jpg", "1", "01.png", "1.png.png"]) expect(diapositivaDe(s), s).toBeNull();
+  it("la diapositiva de la ruta: 1.png…4.png; lo demás, null", () => {
+    expect([1, 2, 3, 4].map((n) => diapositivaDe(`${n}.png`))).toEqual([1, 2, 3, 4]);
+    for (const s of ["0.png", "5.png", "1.jpg", "1", "01.png", "1.png.png"]) expect(diapositivaDe(s), s).toBeNull();
+  });
+
+  it("la portada (7-dic): «la guía definitiva», para quién y «Gratis»; sin Valencia ni cifras", () => {
+    const t = textosDelCarrusel(d, null).portada;
+    expect(t).toEqual({ titulo: "La guía definitiva de la Media de Sevilla", paraQuien: "Si corres el domingo 13, necesitas esto", sello: "Gratis" });
+    expect(textosDelCarrusel({ ...d, clave: "otra", fecha: null }, null).portada).toEqual({
+      titulo: "La guía definitiva de Medio Maratón de Sevilla",
+      paraQuien: "Si corres esta carrera, necesitas esto",
+      sello: "Gratis",
+    });
   });
 
   it("con viento que marca: el gancho del tiempo, la franja, la leyenda (no la línea) y «N tramos»", () => {
@@ -184,7 +194,7 @@ describe("los textos del carrusel", () => {
   it("nada de revisión, ni de títulos sanitarios, ni frases prohibidas del informe", () => {
     for (const g of [guiaParaElCarrusel(HTML, 1.25), guiaParaElCarrusel(HTML_PAREJO, 1.25), null]) {
       const t = textosDelCarrusel(d, g);
-      const todo = [t.gancho, t.sinViento ?? "", ...(t.tiempo?.cifras ?? []).map((c) => `${c.cifra} ${c.rotulo}`), t.tiempo?.consulta ?? "", t.creditoDelTiempo ?? "", t.apertura.gancho, t.apertura.entradilla, ...t.apertura.datos.map((x) => `${x.cifra} ${x.texto} ${x.fuente}`), t.apertura.remate, t.enlace.titulo, ...t.enlace.filas.map((f) => `${f.rotulo} ${f.texto}`), t.enlace.pie].join("\n");
+      const todo = [t.portada.titulo, t.portada.paraQuien, t.portada.sello, t.gancho, t.sinViento ?? "", ...(t.tiempo?.cifras ?? []).map((c) => `${c.cifra} ${c.rotulo}`), t.tiempo?.consulta ?? "", t.creditoDelTiempo ?? "", t.apertura.gancho, t.apertura.entradilla, ...t.apertura.datos.map((x) => `${x.cifra} ${x.texto} ${x.fuente}`), t.apertura.remate, t.enlace.titulo, ...t.enlace.filas.map((f) => `${f.rotulo} ${f.texto}`), t.enlace.pie].join("\n");
       expect(todo).not.toMatch(/comenta/i);
       expect(todo).not.toMatch(/(^|[^p])revis|supervis|validad|aprobad|nutricionista|dietista|médic|doctor/i);
       expect(todo).not.toMatch(/cajón|cajones|oleada/i);

@@ -49,7 +49,7 @@ export interface DatosDelCarrusel {
 
 /**
  * null = 404 (la misma puerta que la historia). `aspecto`, la forma del hueco
- * del mapa; `conGuia`, si esta diapositiva lee la guía (la 1, no).
+ * del mapa; `conGuia`, si esta diapositiva lee la guía (la 1 y la 2, no).
  */
 export async function leerDatosDelCarrusel(entrenador: string, carrera: string, aspecto: number, conGuia = true): Promise<DatosDelCarrusel | null> {
   const d = await leerDatosParaCompartir(entrenador, carrera);

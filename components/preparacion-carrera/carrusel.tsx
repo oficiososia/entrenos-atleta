@@ -1,18 +1,20 @@
 /**
- * EL CARRUSEL DE INSTAGRAM de una carrera (3 diapositivas de 1080 × 1350, 4:5),
+ * EL CARRUSEL DE INSTAGRAM de una carrera (4 diapositivas de 1080 × 1350, 4:5),
  * dibujado con `ImageResponse` de `next/og` como la historia
  * (`imagenes-para-compartir.tsx`: su paleta Noche y latón, su letra y su
  * wordmark). Lo sirve `app/preparar/[entrenador]/[carrera]/carrusel/[n]/route.tsx`.
  * (6-dic, el dueño: sin ManyChat no hay «Comenta SEVILLA»; abre con el gancho y lo que estresa
  * prepararlo todo, con fuente, y cierra con «el enlace, en mi bio».)
- *   1. La apertura: el gancho de la campaña y tres cifras del estrés del día a día, con fuente, sobre la foto.
- *   2. El tiempo del día, el mapa del recorrido con la línea
+ *   1. La portada (7-dic, el dueño: una frase que se lea de un vistazo): «La guía definitiva…»,
+ *      para quién es y «Gratis», sobre la foto.
+ *   2. La apertura: el gancho de la campaña y tres cifras del estrés del día a día, con fuente.
+ *   3. El tiempo del día, el mapa del recorrido con la línea
  *      coloreada por el viento de cada tramo (el de la guía publicada,
  *      `guia-para-el-carrusel.ts`) y la franja con las cifras de la previsión.
  *      Con viento que marca, la leyenda de colores; sin él, una línea («Poco
  *      viento: ritmo parejo…») y el mapa sin píldoras. Sin mapa, el esquema de
  *      los tramos de la guía; sin tramos, solo el gancho.
- *   3. El enlace, en la bio: lo que hay detrás (la guía y el plan, gratis).
+ *   4. El enlace, en la bio: lo que hay detrás (la guía y el plan, gratis).
  * Los textos, en `textos-del-carrusel.ts`. Satori: solo flexbox, todo en `style`.
  * El SVG del mapa va como imagen SIN textos (resvg no tiene letra para él): sus
  * textos se pintan encima, en su sitio, con la letra de Nexo.
@@ -38,7 +40,7 @@ const MARGEN = 76;
 const ANCHO_UTIL = TAMANO_DEL_CARRUSEL.width - 2 * MARGEN;
 
 /**
- * El hueco del mapa en la diapositiva 1 (su forma la usa el recorte: `ASPECTO_DEL_MAPA`): a la izquierda, más
+ * El hueco del mapa en la diapositiva 3 (su forma la usa el recorte: `ASPECTO_DEL_MAPA`): a la izquierda, más
  * alto que ancho, porque un recorrido de ciudad suele ser así y el recorte lo coge ENTERO (SALIDA, META y los
  * puestos) sin alejarse; a la derecha, la columna de la leyenda y el tiempo.
  */
@@ -87,7 +89,7 @@ function Pie({ d, credito }: { d: DatosParaCompartir; credito?: string | null })
   );
 }
 
-/* ── 1 · El mapa y el gancho ─────────────────────────────────────────────── */
+/* ── 3 · El mapa y el gancho ─────────────────────────────────────────────── */
 
 /** El mapa de la guía (sin textos) con sus textos encima, en su sitio, a la escala del hueco. */
 function MapaConTextos({ mapa }: { mapa: MapaDelCarrusel }) {
@@ -288,17 +290,41 @@ export function DiapositivaDelMapa({ datos }: { datos: DatosDelCarrusel }) {
   );
 }
 
-/* ── 1 · La apertura ─────────────────────────────────────────────────────── */
+/* ── 1 · La portada ──────────────────────────────────────────────────────── */
 
-const VELO_DE_LA_FOTO =
-  "linear-gradient(180deg, rgba(18, 26, 38, 0.78) 0%, rgba(18, 26, 38, 0.45) 28%, rgba(18, 26, 38, 0.82) 52%, rgba(18, 26, 38, 0.97) 78%), linear-gradient(115deg, rgba(201, 154, 85, 0.35), rgba(201, 154, 85, 0) 45%)";
+/** Más oscuro abajo, donde va el titular; la foto se ve arriba. */
+const VELO_DE_LA_PORTADA =
+  "linear-gradient(180deg, rgba(18, 26, 38, 0.7) 0%, rgba(18, 26, 38, 0.25) 26%, rgba(18, 26, 38, 0.55) 48%, rgba(18, 26, 38, 0.95) 72%, rgba(18, 26, 38, 0.98) 100%), linear-gradient(115deg, rgba(201, 154, 85, 0.3), rgba(201, 154, 85, 0) 45%)";
 
-export function DiapositivaDeApertura({ datos, foto }: { datos: DatosDelCarrusel; foto: string | null }) {
+export function DiapositivaDePortada({ datos, foto }: { datos: DatosDelCarrusel; foto: string | null }) {
   const { d } = datos;
   const { width, height } = TAMANO_DEL_CARRUSEL;
+  const t = textosDelCarrusel(d, datos.guia).portada;
+  return (
+    <Marco d={d} fondo={<Fondo foto={foto} ancho={width} alto={height} velo={VELO_DE_LA_PORTADA} />}>
+      <div style={{ display: "flex", flexDirection: "column", marginTop: "auto", marginBottom: 56 }}>
+        <div style={{ display: "flex", alignSelf: "flex-start", padding: "12px 26px", borderRadius: 999, backgroundImage: ORO, color: NOCHE, fontSize: 34, fontWeight: 900, lineHeight: 1, letterSpacing: 0.5 }}>{t.sello}</div>
+        <div style={{ display: "flex", marginTop: 30, fontSize: 132, fontWeight: 900, lineHeight: 0.95, letterSpacing: -4.2, textWrap: "balance", textShadow: SOMBRA }}>{t.titulo}</div>
+        {/* «Si corres el domingo 13,» / «necesitas esto →»: el corte, en la coma (no entre «domingo» y «13»). */}
+        <div style={{ display: "flex", flexDirection: "column", marginTop: 34, fontSize: 50, fontWeight: 700, color: LATON_CLARO, lineHeight: 1.15, textShadow: SOMBRA }}>
+          {`${t.paraQuien} →`.split(/(?<=,) /).map((linea, i) => (
+            <span key={i}>{linea}</span>
+          ))}
+        </div>
+      </div>
+      <Pie d={d} credito={foto && d.foto ? d.foto.credito : null} />
+    </Marco>
+  );
+}
+
+/* ── 2 · La apertura ─────────────────────────────────────────────────────── */
+
+
+export function DiapositivaDeApertura({ datos }: { datos: DatosDelCarrusel }) {
+  const { d } = datos;
   const t = textosDelCarrusel(d, datos.guia).apertura;
   return (
-    <Marco d={d} fondo={<Fondo foto={foto} ancho={width} alto={height} velo={VELO_DE_LA_FOTO} />}>
+    <Marco d={d}>
       <div style={{ display: "flex", marginTop: 30, fontSize: 96, fontWeight: 900, lineHeight: 0.98, letterSpacing: -2.9, textWrap: "balance", textShadow: SOMBRA }}>{t.gancho}</div>
       <div style={{ display: "flex", marginTop: 28, fontSize: 40, fontWeight: 700, color: PAPEL_92, lineHeight: 1.2, textWrap: "balance", textShadow: SOMBRA }}>{t.entradilla}</div>
       <div style={{ display: "flex", flexDirection: "column", marginTop: 26 }}>
@@ -313,12 +339,12 @@ export function DiapositivaDeApertura({ datos, foto }: { datos: DatosDelCarrusel
         ))}
       </div>
       <div style={{ display: "flex", alignSelf: "flex-start", marginTop: 22, marginBottom: 28, padding: "16px 30px", borderRadius: 999, backgroundImage: ORO, color: NOCHE, fontSize: 38, fontWeight: 900, lineHeight: 1 }}>{t.remate} →</div>
-      <Pie d={d} credito={foto && d.foto ? d.foto.credito : null} />
+      <Pie d={d} />
     </Marco>
   );
 }
 
-/* ── 3 · El enlace, en la bio ────────────────────────────────────────────── */
+/* ── 4 · El enlace, en la bio ────────────────────────────────────────────── */
 
 export function DiapositivaDelEnlace({ datos }: { datos: DatosDelCarrusel }) {
   const { d } = datos;
@@ -343,14 +369,15 @@ export function DiapositivaDelEnlace({ datos }: { datos: DatosDelCarrusel }) {
 
 /* ── La respuesta ────────────────────────────────────────────────────────── */
 
-/** Cinco minutos: las diapositivas 2 y 3 siguen a la guía publicada (que se puede volver a publicar con otra previsión). */
+/** Cinco minutos: las diapositivas 3 y 4 siguen a la guía publicada (que se puede volver a publicar con otra previsión). */
 const CACHE_DEL_CARRUSEL = "public, max-age=300, s-maxage=300, stale-while-revalidate=3600";
 
 /** La diapositiva `n` (1080 × 1350), o el 404. Se guarda como `carrusel-<carrera>-<n>.png`. */
 export async function respuestaDelCarrusel(datos: DatosDelCarrusel | null, n: Diapositiva | null): Promise<Response> {
   if (!datos || !n) return imagenNoEncontrada();
   const [fonts, foto] = await Promise.all([fuentesDeLaImagen(), n === 1 && datos.d.foto ? fotoComoDato(datos.d.foto.src) : null]);
-  const dibujo = n === 1 ? <DiapositivaDeApertura datos={datos} foto={foto} /> : n === 2 ? <DiapositivaDelMapa datos={datos} /> : <DiapositivaDelEnlace datos={datos} />;
+  const dibujo =
+    n === 1 ? <DiapositivaDePortada datos={datos} foto={foto} /> : n === 2 ? <DiapositivaDeApertura datos={datos} /> : n === 3 ? <DiapositivaDelMapa datos={datos} /> : <DiapositivaDelEnlace datos={datos} />;
   return new ImageResponse(dibujo, {
     ...TAMANO_DEL_CARRUSEL,
     fonts,
