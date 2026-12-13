@@ -3,6 +3,13 @@ import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server
 import { encendidoEnLaBase, puertaAbierta, rutaDeMuestraAbierta, secretoDePrepararCarrera } from "@/lib/preparacion-carrera/interruptor";
 import { contarVisita, visitaQueCuenta } from "@/lib/preparacion-carrera/visitas";
 import { updateSession } from "@/lib/supabase/middleware";
+import {
+  CABECERA_NONCE,
+  modoCspScripts,
+  nombreDeLaCabeceraCsp,
+  nonceNuevo,
+  politicaDeScripts,
+} from "@/lib/seguridad/csp-scripts";
 
 export async function proxy(request: NextRequest, event: NextFetchEvent) {
   // «Preparar carrera» APAGADA (sin secreto, o el formulario de un entrenador
@@ -18,7 +25,15 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
   // (58) La guía o el formulario abiertos con `?o=ig|wa|dm`: +1 en segundo plano, solo totales (`visitas.ts`).
   const visita = secreto ? visitaQueCuenta(request.method, request.nextUrl, request.headers.get("user-agent")) : null;
   if (visita && secreto) event.waitUntil(contarVisita(visita, secreto));
-  return await updateSession(request);
+  // CSP de scripts con nonce (lib/seguridad/csp-scripts.ts): en la PETICIÓN para
+  // que Next ponga el nonce a sus scripts, y en la respuesta para el navegador.
+  // Report-Only salvo `CSP_SCRIPTS=estricta` (ver la cabecera de ese módulo).
+  const nonce = nonceNuevo();
+  const cabecera = nombreDeLaCabeceraCsp(modoCspScripts());
+  const politica = politicaDeScripts(nonce, { dev: process.env.NODE_ENV === "development" });
+  const respuesta = await updateSession(request, { [CABECERA_NONCE]: nonce, [cabecera]: politica });
+  respuesta.headers.set(cabecera, politica);
+  return respuesta;
 }
 
 export const config = {

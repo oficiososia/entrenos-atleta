@@ -5,8 +5,8 @@
  * se podía meter en un iframe ajeno y hacer marcar la casilla comercial con
  * engaño (clickjacking). Puro.
  *
- * Lo que NO lleva todavía: una CSP de scripts (`script-src` con nonce): pide
- * renderizar todo en dinámico y probar cada pantalla; va en un paso aparte.
+ * La CSP de scripts (`script-src` con nonce) la pone `proxy.ts` con
+ * `lib/seguridad/csp-scripts.ts` (13-dic), en Report-Only hasta comprobarla.
  * `form-action 'self'`: los formularios solo envían a Nexo (las server actions
  * son del mismo origen; ninguna acción de Nexo redirige fuera).
  */
