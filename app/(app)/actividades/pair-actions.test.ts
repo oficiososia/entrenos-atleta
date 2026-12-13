@@ -165,3 +165,36 @@ describe("manuallyPairActivity — descasar a mano se queda descasada", () => {
     expect(rpc).not.toHaveBeenCalled();
   });
 });
+
+describe("manuallyPairActivity — la sesión es un uuid y el error no filtra Postgres (auditoría 13-dic)", () => {
+  function cliente(resultado: { data: unknown; error: unknown }) {
+    const parches: unknown[] = [];
+    const b: Record<string, unknown> = {
+      update: (p: unknown) => {
+        parches.push(p);
+        return b;
+      },
+      eq: () => b,
+      select: () => Promise.resolve(resultado),
+    };
+    vi.mocked(createClient).mockResolvedValue({ from: () => b } as unknown as Awaited<ReturnType<typeof createClient>>);
+    return parches;
+  }
+
+  it("una sesión que no es uuid se rechaza sin tocar la base", async () => {
+    const parches = cliente({ data: [{ id: "i1" }], error: null });
+    for (const malo of ["asig-1", "' or 1=1 --", "00000000-0000-0000-0000-00000000000Z", 42 as unknown as string]) {
+      await expect(manuallyPairActivity("i201822434", malo)).resolves.toEqual({
+        ok: false,
+        error: "No se pudo guardar el emparejamiento de esta actividad.",
+      });
+    }
+    expect(parches).toEqual([]);
+  });
+
+  it("un rechazo de la base no devuelve su mensaje", async () => {
+    cliente({ data: null, error: { code: "42501", message: 'new row violates row-level security policy for table "intervals_activities"' } });
+    const r = await manuallyPairActivity("i201822434", "11111111-1111-4111-8111-111111111111");
+    expect(r).toEqual({ ok: false, error: "No se pudo guardar el emparejamiento de esta actividad." });
+  });
+});

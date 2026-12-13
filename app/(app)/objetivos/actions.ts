@@ -17,6 +17,13 @@ import { esDeporteValido, esDistanciaValida } from "@/lib/athlete/goal-distances
 
 const PRIORITIES = new Set(["A", "B", "C"]);
 
+/**
+ * Lo que ve el atleta si la base rechaza: texto fijo, nunca el `error.message`
+ * de Postgres (nombres de tablas, políticas y restricciones; auditoría 13-dic).
+ */
+const NO_SE_GUARDO = "No se ha podido guardar el evento. Inténtalo de nuevo.";
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export type GoalEventActionResult =
   | { ok: true }
   | { ok: false; error: string };
@@ -94,7 +101,7 @@ export async function createGoalEvent(
 
   if (error) {
     console.error("[createGoalEvent]", error);
-    return { ok: false, error: error.message };
+    return { ok: false, error: NO_SE_GUARDO };
   }
 
   revalidatePath("/objetivos");
@@ -109,7 +116,7 @@ export async function updateGoalEvent(
   await requireAthlete();
   const supabase = await createClient();
 
-  if (!id) return { ok: false, error: "Falta id del evento." };
+  if (typeof id !== "string" || !UUID.test(id)) return { ok: false, error: "Falta id del evento." };
 
   const input = readForm(formData);
   const err = validate(input);
@@ -130,7 +137,7 @@ export async function updateGoalEvent(
 
   if (error) {
     console.error("[updateGoalEvent]", error);
-    return { ok: false, error: error.message };
+    return { ok: false, error: NO_SE_GUARDO };
   }
 
   revalidatePath("/objetivos");
@@ -144,7 +151,7 @@ export async function deleteGoalEvent(
   await requireAthlete();
   const supabase = await createClient();
 
-  if (!id) return { ok: false, error: "Falta id del evento." };
+  if (typeof id !== "string" || !UUID.test(id)) return { ok: false, error: "Falta id del evento." };
 
   const { error } = await supabase
     .from("athlete_goal_events")
@@ -153,7 +160,7 @@ export async function deleteGoalEvent(
 
   if (error) {
     console.error("[deleteGoalEvent]", error);
-    return { ok: false, error: error.message };
+    return { ok: false, error: "No se ha podido borrar el evento. Inténtalo de nuevo." };
   }
 
   revalidatePath("/objetivos");

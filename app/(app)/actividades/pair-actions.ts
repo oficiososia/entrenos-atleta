@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
 
 import { requireAthlete } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -11,6 +12,10 @@ import {
 } from "@/lib/actividades/leer";
 
 export type PairResult = { ok: true } | { ok: false; error: string };
+
+/** El texto de un fallo al guardar: fijo, sin el `error.message` de Postgres (auditoría 13-dic). */
+const NO_SE_GUARDO = "No se pudo guardar el emparejamiento de esta actividad.";
+const idDeSesion = z.string().uuid();
 
 /**
  * Empareja (o desempareja) A MANO una actividad de intervals.icu, por su id
@@ -47,8 +52,13 @@ export async function manuallyPairActivity(
   // Solo `i…` (intervals.icu). Una sesión de TrainingPeaks (`tp-…`) es
   // anterior al plan y nunca marca «hecho»; la tarjeta ni ofrece el botón, y
   // aquí se rechaza por si llega un id a mano.
-  if (!esIdIntervals(activityId)) {
-    return { ok: false, error: "No se pudo guardar el emparejamiento de esta actividad." };
+  if (typeof activityId !== "string" || !esIdIntervals(activityId)) {
+    return { ok: false, error: NO_SE_GUARDO };
+  }
+  // La sesión llega del cliente: un uuid o nada (auditoría 13-dic). La base ya
+  // comprueba que sea del atleta (M3); esto corta la basura antes de la consulta.
+  if (assignmentId != null && !idDeSesion.safeParse(assignmentId).success) {
+    return { ok: false, error: NO_SE_GUARDO };
   }
 
   const patch =
@@ -72,7 +82,7 @@ export async function manuallyPairActivity(
   }
   if (error) {
     console.error("[manuallyPairActivity]", activityId, assignmentId, error);
-    return { ok: false, error: error.message };
+    return { ok: false, error: NO_SE_GUARDO };
   }
 
   if ((touched?.length ?? 0) === 0) {
@@ -80,10 +90,7 @@ export async function manuallyPairActivity(
       `[manuallyPairActivity] el UPDATE no tocó ninguna fila (actividad ${activityId}, atleta ${athlete.id}). ` +
         "Sin error de PostgREST: o la actividad no es de este atleta, o falta el permiso de UPDATE.",
     );
-    return {
-      ok: false,
-      error: "No se pudo guardar el emparejamiento de esta actividad.",
-    };
+    return { ok: false, error: NO_SE_GUARDO };
   }
 
   revalidatePath("/actividades");
