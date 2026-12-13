@@ -1,0 +1,122 @@
+# CI DE NEXO — build, tests y espejo, en cada empuje a `main` y en cada PR.
+#
+# ── Por qué existe (auditoría 2026-12, 02 M1 y 05) ───────────────────────────
+# Nexo no tenía NINGÚN CI. Mantiene 251 ficheros `// ESPEJO de entrenos-online/`
+# (61.472 líneas) copiados a mano del entrenador, y `espejo:check` —lo único
+# que ve si un arreglo cruzó o no— solo corría en el portátil de quien tuviera
+# los dos repos. Y aun así salía 0 si faltaba el hermano: ahora falla (código
+# 2), y aquí se clona el hermano para que compare de verdad.
+#
+# ── Tres trabajos, independientes ────────────────────────────────────────────
+#   · build  — lo mismo que hace Vercel (`npm run build` = `next build`, que
+#              también comprueba los tipos, + el guardián del CSS).
+#   · tests  — `vitest run`. Los tests de espejo que leen
+#              `../../../entrenos-online/…` se saltan solos si no está el
+#              hermano; aquí SÍ está (se clona al lado), así que corren.
+#   · espejo — `espejo:check` contra `main` de entrenos-online.
+#
+# ── El secreto que hace falta (lo pone el dueño) ─────────────────────────────
+# entrenos-online es un repo PRIVADO, y el `GITHUB_TOKEN` de un workflow solo
+# lee SU propio repo aunque los dos estén en `oficiososia`. Hace falta un secreto del repo
+# `ENTRENOS_ONLINE_LECTURA`: un token de grano fino con SOLO «Contents: read»
+# sobre `oficiososia/entrenos-online`. Sin él, `tests` y `espejo` FALLAN en el
+# paso de clonar — a propósito: sin hermano no hay comparación, y un verde que
+# no ha comparado nada es justo lo que había antes.
+#
+# ── El lockfile ──────────────────────────────────────────────────────────────
+# `npm install` y NO `npm ci`, por la misma razón que en entrenos-online
+# (`salud.yml`, explicada allí entera): el lockfile se escribe en Windows y
+# sale incompleto para Linux (los fallbacks wasm32-wasi de Tailwind y
+# compañía), y `npm ci` valida el lockfile ENTERO antes de instalar nada.
+
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # La deriva también nace al OTRO lado: un arreglo en entrenos-online que no
+  # cruza no empuja nada aquí. Una pasada diaria lo caza sin esperar al
+  # próximo empuje de Nexo.
+  schedule:
+    - cron: "30 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: next build (sin variables de entorno)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          # Nexo no tiene `.nvmrc`; la misma mayor que entrenos-online (`.nvmrc` = 24).
+          node-version: 24
+          cache: npm
+      - run: npm install --no-audit --no-fund
+      # Sin secretos: los clientes de Supabase se crean dentro de funciones, no
+      # al cargar el módulo. El tope de montón, por lo mismo que en
+      # entrenos-online (`arbol.yml`): el chequeo de tipos de `next build`
+      # revienta los ~2 GB por defecto del runner.
+      - name: npm run build
+        env:
+          NODE_OPTIONS: --max-old-space-size=5120
+        run: npm run build
+
+  tests:
+    name: vitest
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: entrenos-atleta
+      # El hermano al lado, para los tests que comparan con él.
+      - uses: actions/checkout@v4
+        with:
+          repository: oficiososia/entrenos-online
+          ref: main
+          path: entrenos-online
+          token: ${{ secrets.ENTRENOS_ONLINE_LECTURA }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: entrenos-atleta/package-lock.json
+      - run: npm install --no-audit --no-fund
+        working-directory: entrenos-atleta
+      - run: npx vitest run
+        working-directory: entrenos-atleta
+
+  espejo:
+    name: espejo:check contra entrenos-online
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: entrenos-atleta
+      - uses: actions/checkout@v4
+        with:
+          repository: oficiososia/entrenos-online
+          ref: main
+          path: entrenos-online
+          token: ${{ secrets.ENTRENOS_ONLINE_LECTURA }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: entrenos-atleta/package-lock.json
+      # `espejo-check.ts` importa `typescript` para trocear en tokens.
+      - run: npm install --no-audit --no-fund
+        working-directory: entrenos-atleta
+      # Busca el hermano en ../entrenos-online por defecto; se pasa explícito
+      # para que el log diga contra qué compara. Sale ≠ 0 si un «idéntico»
+      # difiere o si falta el hermano.
+      - run: npm run espejo:check -- --hermano "$GITHUB_WORKSPACE/entrenos-online"
+        working-directory: entrenos-atleta
