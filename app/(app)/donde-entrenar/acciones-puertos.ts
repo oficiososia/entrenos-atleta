@@ -3,6 +3,7 @@
 import { z } from "zod";
 
 import { requireAthlete } from "@/lib/auth";
+import { MOTIVO_TOPE_SERVICIOS_EXTERNOS, permitirServicioExterno } from "@/lib/seguridad/limite-servicios-externos";
 import { BUCLE_MAX_M, BUCLE_MIN_M, PERFIL } from "@/lib/rutas/bucles";
 import { consultarBrouter } from "@/lib/rutas/brouter-consulta";
 import {
@@ -41,10 +42,12 @@ export type ResultadoRutasAPuertos =
   | { estado: "error"; motivo: string };
 
 export async function buscarRutasAPuertosCerca(entrada: unknown): Promise<ResultadoRutasAPuertos> {
-  await requireAthlete();
+  const athlete = await requireAthlete();
 
   const parseada = Entrada.safeParse(entrada);
   if (!parseada.success) return { estado: "error", motivo: "La búsqueda recibida no es válida." };
+  // Tope por atleta al proxy de un servicio gratuito (auditoría 13-dic).
+  if (!permitirServicioExterno("puertos", athlete.id)) return { estado: "error", motivo: MOTIVO_TOPE_SERVICIOS_EXTERNOS };
   const { lat, lon, objetivoM, nombre, max } = parseada.data;
   const origen = { lat, lon };
 

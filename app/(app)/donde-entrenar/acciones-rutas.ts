@@ -3,6 +3,7 @@
 import { z } from "zod";
 
 import { requireAthlete } from "@/lib/auth";
+import { MOTIVO_TOPE_SERVICIOS_EXTERNOS, permitirServicioExterno } from "@/lib/seguridad/limite-servicios-externos";
 import { obtenerCondicionEn } from "@/lib/meteo/open-meteo";
 import { BUCLE_MAX_M, BUCLE_MIN_M, buscarBucles, FACTOR_RODEO, PERFIL, type Bucle } from "@/lib/rutas/bucles";
 import { consultarBrouter } from "@/lib/rutas/brouter-consulta";
@@ -82,12 +83,14 @@ async function obtenerVientoActual(lat: number, lon: number): Promise<VientoEnRu
 }
 
 export async function buscarRutasCerca(entrada: unknown): Promise<ResultadoBusquedaRutas> {
-  await requireAthlete();
+  const athlete = await requireAthlete();
 
   const parseada = Entrada.safeParse(entrada);
   if (!parseada.success) {
     return { estado: "error", motivo: "La búsqueda recibida no es válida." };
   }
+  // Tope por atleta al proxy de un servicio gratuito (auditoría 13-dic).
+  if (!permitirServicioExterno("rutas", athlete.id)) return { estado: "error", motivo: MOTIVO_TOPE_SERVICIOS_EXTERNOS };
 
   const { lat, lon, objetivoM, tipo } = parseada.data;
 

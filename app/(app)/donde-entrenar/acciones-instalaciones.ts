@@ -3,6 +3,7 @@
 import { z } from "zod";
 
 import { requireAthlete } from "@/lib/auth";
+import { MOTIVO_TOPE_SERVICIOS_EXTERNOS, permitirServicioExterno } from "@/lib/seguridad/limite-servicios-externos";
 import {
   buscarInstalaciones,
   necesitanOverpass,
@@ -33,12 +34,14 @@ const Entrada = z.object({
 
 export async function buscarCerca(entrada: unknown): Promise<ResultadoBusqueda> {
   // La pantalla es del atleta autenticado: sin sesión no se consulta nada.
-  await requireAthlete();
+  const athlete = await requireAthlete();
 
   const parseada = Entrada.safeParse(entrada);
   if (!parseada.success) {
     return { estado: "error", motivo: "La ubicación recibida no es válida." };
   }
+  // Tope por atleta al proxy de un servicio gratuito (auditoría 13-dic).
+  if (!permitirServicioExterno("instalaciones", athlete.id)) return { estado: "error", motivo: MOTIVO_TOPE_SERVICIOS_EXTERNOS };
 
   const { lat, lon, radioM, tipos } = parseada.data;
 

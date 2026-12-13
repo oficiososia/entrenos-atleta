@@ -3,6 +3,7 @@
 import { z } from "zod";
 
 import { requireAthlete } from "@/lib/auth";
+import { MOTIVO_TOPE_SERVICIOS_EXTERNOS, permitirServicioExterno } from "@/lib/seguridad/limite-servicios-externos";
 import { createClient } from "@/lib/supabase/server";
 import { tramosDeLaZona, type ResultadoTramos } from "@/lib/rutas/osm/zonas-queries";
 
@@ -29,12 +30,14 @@ const Entrada = z.object({
 });
 
 export async function buscarTramosCerca(entrada: unknown): Promise<ResultadoTramos> {
-  await requireAthlete();
+  const athlete = await requireAthlete();
 
   const parseada = Entrada.safeParse(entrada);
   if (!parseada.success) {
     return { estado: "error", motivo: "La búsqueda recibida no es válida." };
   }
+  // Tope por atleta al proxy de un servicio gratuito (auditoría 13-dic).
+  if (!permitirServicioExterno("tramos", athlete.id)) return { estado: "error", motivo: MOTIVO_TOPE_SERVICIOS_EXTERNOS };
 
   const { lat, lon, exigencia } = parseada.data;
   return tramosDeLaZona(await createClient(), { lat, lon }, exigencia);
