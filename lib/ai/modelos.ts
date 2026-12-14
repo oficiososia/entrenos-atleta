@@ -1,25 +1,37 @@
 import "server-only";
 
-import { openai } from "@ai-sdk/openai";
+import { anthropic } from "@ai-sdk/anthropic";
+import { wrapLanguageModel } from "ai";
+
+import { middlewareDeClaude, type AjustesDeClaude, type ClaudeModelId } from "@/lib/ai/ajustes-de-claude";
 
 /**
  * El modelo de IA de cada tarea de la app del atleta, en UN sitio.
  *
- * Regla del dueño (26-oct-2026): la mejor IA por calidad/precio en cada caso,
- * del proveedor que sea, comparando modelos de la misma gama y no por marca.
- * Dos proveedores:
- *   · OpenAI, con el AI SDK y la misma `OPENAI_API_KEY` que la app del
- *     entrenador: «Dónde entrenar»;
- *   · Claude, con el SDK OFICIAL `@anthropic-ai/sdk` (`lib/ai/claude.ts`,
- *     `ANTHROPIC_API_KEY`): el chat de «Preparar carrera». Decisión del
- *     dueño del 28-nov-2026: la prueba del sistema va con Claude, no con
- *     OpenAI. El informe ya no se redacta aquí: lo prepara el motor de la app
- *     del entrenador (MOTOR-UNICO §6).
+ * DESDE EL 14-DIC-2026 TODO VA CON CLAUDE (decisión del dueño, la misma que en
+ * la app del entrenador, `entrenos-online/lib/ai/model-config.ts`), con UNA
+ * sola clave, `ANTHROPIC_API_KEY`. Modelo por GAMA, sin medir, con el de antes
+ * en cada entrada para poder volver. Dos caminos:
+ *   · el AI SDK con `@ai-sdk/anthropic` y los ajustes de la tarea
+ *     (`claudeConAjustes`, `lib/ai/ajustes-de-claude.ts`): «Dónde entrenar»;
+ *   · el SDK OFICIAL `@anthropic-ai/sdk` (`lib/ai/claude.ts`): el chat de
+ *     «Preparar carrera» (decisión del dueño del 28-nov-2026). El informe ya no
+ *     se redacta aquí: lo prepara el motor de la app del entrenador
+ *     (MOTOR-UNICO §6).
  * Cambiar el modelo de una tarea es cambiar una línea de aquí.
  */
 
 /** Los modelos de Claude que esta app sabe pagar (`PRECIO_POR_MILLON`, abajo). */
-export type ModeloDeClaude = "claude-opus-5-5" | "claude-sonnet-5-5" | "claude-haiku-5-5";
+export type ModeloDeClaude = ClaudeModelId;
+
+/**
+ * Un modelo de Claude para el AI SDK, envuelto en los ajustes de su tarea
+ * (esfuerzo, `fallbacks`, pensamiento preservado; `lib/ai/ajustes-de-claude.ts`).
+ * `proveedor` solo lo cambian los tests (un `createAnthropic` con `fetch` falso).
+ */
+export function claudeConAjustes(ajustes: AjustesDeClaude, proveedor = anthropic) {
+  return wrapLanguageModel({ model: proveedor(ajustes.modelId), middleware: middlewareDeClaude(ajustes) });
+}
 
 /**
  * EL MODELO DEL CHAT DE «PREPARAR CARRERA»: cambiarlo es ESTA línea. `claude-opus-5-5` es el de partida (el dueño no ha pedido
@@ -34,14 +46,20 @@ const CLAUDE_DE_PREPARAR_CARRERA: ModeloDeClaude = "claude-opus-5-5";
 export const MODELO_POR_TAREA = {
   /**
    * Buscador libre de «Dónde entrenar»: una frase corta a un JSON pequeño,
-   * solo cuando las reglas no la entienden, con el atleta esperando. GPT-6
-   * Luna frente a Claude Haiku 5.5, misma gama y mismo precio (0,10 $ / 0,50 $
-   * por millón de tokens): Haiku gana en tareas largas de agente, pero aquí
-   * mandan la latencia y los tokens por llamada, y Luna gasta ~3× menos tokens
-   * por tarea y respondió en 2,9 s de mediana frente a 6,8 s en una prueba
-   * independiente de 160 respuestas. Lo llama `lib/rutas/interpretar-con-ia.ts`.
+   * solo cuando las reglas no la entienden, con el atleta esperando. Lo llama
+   * `lib/rutas/interpretar-con-ia.ts`.
+   *
+   * Antes (26-oct a 14-dic-2026): `openai("gpt-6-luna")` con `reasoning: "low"`,
+   * por el AI SDK y `@ai-sdk/openai` (retirado; volver es reinstalarlo y poner
+   * esa línea, con `OPENAI_API_KEY` en `interpretar-con-ia.ts`). Se eligió
+   * frente a Haiku 5.5 por latencia (2,9 s de mediana frente a 6,8 s en una
+   * prueba independiente de 160 respuestas). Ahora Sonnet 5.5 por decisión
+   * del dueño (gpt-6-luna era la gama media calidad-precio → Sonnet), SIN
+   * MEDIR aquí: Sonnet cuesta 20× la entrada de Luna (2 $ / 10 $ por millón)
+   * y su latencia en esta tarea está por ver contra el tope de 15 s.
+   * Esfuerzo `low`, el más cercano al `reasoning: "low"` de antes.
    */
-  busquedaDondeEntrenar: openai("gpt-6-luna"),
+  busquedaDondeEntrenar: claudeConAjustes({ modelId: "claude-sonnet-5-5", esfuerzo: "low" }),
   /**
    * «Pregúntale a tu carrera» (`lib/preparacion-carrera/chat-ia.ts`): una
    * pregunta corta, 1-3 llamadas a herramientas de lista blanca y una o tres
@@ -66,7 +84,6 @@ export const MODELO_POR_TAREA = {
  * pide caché (`cache_control`), así que la escritura de caché no se modela.
  */
 export const PRECIO_POR_MILLON: Record<string, { entrada: number; salida: number; cache: number }> = {
-  "openai/gpt-6-luna": { entrada: 0.1, salida: 0.5, cache: 0.01 },
   "anthropic/claude-opus-5-5": { entrada: 4, salida: 20, cache: 0.2 },
   "anthropic/claude-sonnet-5-5": { entrada: 2, salida: 10, cache: 0.1 },
   "anthropic/claude-haiku-5-5": { entrada: 0.1, salida: 0.5, cache: 0.01 },

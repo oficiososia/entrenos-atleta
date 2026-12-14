@@ -12,7 +12,7 @@
     "espejo:check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/espejo-check.ts"
   },
   "dependencies": {
-    "@ai-sdk/openai": "^4.0.102",
+    "@ai-sdk/anthropic": "4.0.88",
     "@anthropic-ai/sdk": "^1.14.0",
     "@supabase/ssr": "^0.10.3",
     "@supabase/supabase-js": "^2.106.2",
