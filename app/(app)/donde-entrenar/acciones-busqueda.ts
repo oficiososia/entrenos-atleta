@@ -80,6 +80,8 @@ export async function interpretarLaBusqueda(entrada: unknown): Promise<Resultado
         avisos.push(
           "En bici tus zonas van en vatios: una serie en minutos no se puede pasar a metros. Para buscar tramos, escribe cuánto mide cada una («4x2 km en subida»).",
         );
+      } else if (!s.zona) {
+        avisos.push("Para pasar los minutos a metros hace falta la zona («8x3' en Z4»). O escribe la serie en metros.");
       } else {
         const zonas = await zonasDeRitmo();
         largoM = zonas ? metrosEnZona(s.segundos, s.zona, zonas) : null;

@@ -71,6 +71,10 @@ function evaluar(tramo: TramoGuardado, exigencia: Exigencia): { sirve: boolean; 
     return { sirve: false, motivo: `Se queda corto: faltan ${exigencia.largoM - tramo.largoM} m` };
   }
 
+  // Sin terreno pedido (el buscador libre cuando la frase no lo dice), vale
+  // cualquiera que mida lo que toca.
+  if (exigencia.pendiente == null) return { sirve: true, motivo: null };
+
   // Llano se juzga por desnivel ACUMULADO, no por la pendiente entre las
   // puntas: 19 de los 94 tramos largos de Madrid pasaban ese filtro siendo
   // sube-y-baja con los extremos a la misma cota.
@@ -148,7 +152,7 @@ export function tramosParaLaSesion(
         superficie: t.superficie,
         coords,
         ...evaluar(t, exigencia),
-        subeHacia: exigencia.pendiente.min >= 0 ? haciaDondeSube(coords, t.pendienteMediaPct) : null,
+        subeHacia: exigencia.pendiente && exigencia.pendiente.min >= 0 ? haciaDondeSube(coords, t.pendienteMediaPct) : null,
       };
     })
     .sort((a, b) => Number(b.sirve) - Number(a.sirve) || a.distanciaM - b.distanciaM)
