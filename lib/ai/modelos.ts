@@ -58,6 +58,16 @@ export const MODELO_POR_TAREA = {
    * MEDIR aquí: Sonnet cuesta 20× la entrada de Luna (2 $ / 10 $ por millón)
    * y su latencia en esta tarea está por ver contra el tope de 15 s.
    * Esfuerzo `low`, el más cercano al `reasoning: "low"` de antes.
+   *
+   * MEDIDO el 14-dic-2026 (23 frases, respuesta cruda puntuada contra lo
+   * esperado, `scripts/humo-claude/buscador-ab.ts`): Sonnet 5.5 `low` 23 de
+   * 23, p50 1,5 s, 0,0044 $ por frase; Haiku 5.5 `low` 21 y 20 de 23 en dos
+   * pasadas (inventa Z1 en «rodaje … por sitio tranquilo», no entiende
+   * «series de 600, seis o siete» ni, una vez, «ir a Navacerrada»), p50
+   * 1,2-1,3 s, 0,0002 $. Se queda Sonnet: Haiku baja la calidad de forma
+   * apreciable y el ahorro absoluto es mínimo (la IA solo entra cuando fallan
+   * las reglas, con tope por atleta y hora). Para probar Haiku:
+   *   claudeConAjustes({ modelId: "claude-haiku-5-5", esfuerzo: "low" })
    */
   busquedaDondeEntrenar: claudeConAjustes({ modelId: "claude-sonnet-5-5", esfuerzo: "low" }),
   /**
