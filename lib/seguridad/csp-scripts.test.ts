@@ -1,8 +1,8 @@
 /**
  * La CSP de scripts con nonce (auditoría 13-dic-2026): la política, el modo
- * (Report-Only por defecto) y que el proxy la pasa a Next en la PETICIÓN.
+ * (apagada por defecto; Report-Only con CSP_SCRIPTS=report-only) y que el proxy la pasa a Next en la PETICIÓN.
  */
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi, afterEach } from "vitest";
 import { NextRequest, type NextFetchEvent } from "next/server";
 
 vi.mock("@supabase/ssr", () => ({
@@ -29,17 +29,28 @@ describe("politicaDeScripts", () => {
     expect(() => politicaDeScripts("a'; script-src *")).toThrow();
   });
 
-  it("nonces nuevos y distintos; Report-Only salvo CSP_SCRIPTS=estricta", () => {
+  it("nonces nuevos y distintos; apagada por defecto, Report-Only o estricta por variable", () => {
     expect(nonceNuevo()).toMatch(/^[A-Za-z0-9+/]{22}==$/);
     expect(nonceNuevo()).not.toBe(nonceNuevo());
-    expect(modoCspScripts({})).toBe("report-only");
+    expect(modoCspScripts({})).toBe("apagada");
+    expect(modoCspScripts({ CSP_SCRIPTS: "report-only" })).toBe("report-only");
     expect(modoCspScripts({ CSP_SCRIPTS: "estricta" })).toBe("estricta");
     expect(nombreDeLaCabeceraCsp("estricta")).toBe("Content-Security-Policy");
   });
 });
 
 describe("proxy", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("apagada por defecto: ni política ni nonce", async () => {
+    vi.stubEnv("CSP_SCRIPTS", "");
+    const r = await proxy(new NextRequest("https://nexo.test/calendario"), { waitUntil: vi.fn() } as unknown as NextFetchEvent);
+    expect(r.headers.get("Content-Security-Policy-Report-Only")).toBeNull();
+    expect(r.headers.get("x-middleware-request-x-nonce")).toBeNull();
+  });
+
   it("pone la política en la respuesta y el MISMO nonce en la petición que ve Next", async () => {
+    vi.stubEnv("CSP_SCRIPTS", "report-only");
     const r = await proxy(new NextRequest("https://nexo.test/calendario"), { waitUntil: vi.fn() } as unknown as NextFetchEvent);
     const politica = r.headers.get("Content-Security-Policy-Report-Only")!;
     const nonce = /'nonce-([^']+)'/.exec(politica)?.[1];
