@@ -12,13 +12,22 @@ dice dónde está el código y qué falta. Se actualiza al cerrar cada cosa.
   dice «aún no disponible». Antes de producción, lo legal de
   `entrenos-online/docs/legal/preparar-carrera/CHECKLIST.md` (DU-14, J-09).
 
-## Para mañana (27-oct)
+## Toda la IA de Nexo con Claude (14-dic)
 
-- **`OPENAI_API_KEY` en el proyecto de Vercel del atleta** (la misma que la del
-  entrenador). La necesita el buscador libre de «Dónde entrenar»
-  (`lib/ai/modelos.ts`, GPT-6 Luna); sin ella, lo que las reglas no entienden
-  responde «no lo he entendido». Ponerla, volver a desplegar y probar en
-  producción una frase sin números («ocho de tres minutos en subida»).
+- **Nexo ya no usa OpenAI**: el buscador libre de «Dónde entrenar» pasó de
+  GPT-6 Luna a Claude Sonnet 5.5 (`lib/ai/modelos.ts`, AI SDK con
+  `@ai-sdk/anthropic` y `lib/ai/ajustes-de-claude.ts`). Necesita la MISMA
+  `ANTHROPIC_API_KEY` del punto de arriba; sin ella, lo que las reglas no
+  entienden responde «no lo he entendido». `OPENAI_API_KEY` sobra en el
+  proyecto de Vercel del atleta (quitarla cuando esto llegue a producción).
+  Tras desplegar, probar una frase sin números («ocho de tres minutos en
+  subida») y mirar la latencia contra el tope de 15 s: Sonnet NO se ha medido
+  en esta tarea (Luna daba 2,9 s de mediana).
+- **Lo legal, por decidir el dueño**: la política de privacidad
+  (`app/privacidad/page.tsx`, puntos 5 y la lista de encargados) y el texto de
+  consentimiento (`lib/consentimientos/textos.ts`) siguen diciendo que el
+  buscador, el copiloto y los borradores van con OpenAI. OpenAI sigue siendo
+  encargado (embeddings y voz del entrenador), pero esas tareas ya no.
 
 ## Tutorial: encendido el 26-oct como recorrido
 
