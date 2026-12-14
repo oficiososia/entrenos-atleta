@@ -19,6 +19,7 @@ import { esUuid, type FotoDelChat } from "@/lib/grupo-chat/validar";
 import { enMadrid } from "@/lib/meteo/prevision-del-dia";
 import { obtenerPrevisionDelDia, type FranjaHoraria } from "@/lib/meteo/prevision-del-dia";
 import { createClient } from "@/lib/supabase/server";
+import { permitirServicioExterno } from "@/lib/seguridad/limite-servicios-externos";
 
 export interface PaginaDelChat {
   mensajes: MensajeDelChat[];
@@ -75,9 +76,11 @@ export async function tiempoDeLaCita(entrada: {
   hora: string;
   duracionMin: number;
 }): Promise<{ ok: true; franjas: FranjaHoraria[] } | { ok: false }> {
-  await requireAthlete();
+  const athlete = await requireAthlete();
   const { lat, lon, fecha, hora, duracionMin } = entrada;
   if (![lat, lon, duracionMin].every(Number.isFinite) || !/^\d{4}-\d{2}-\d{2}$/.test(fecha) || !/^\d{2}:\d{2}$/.test(hora)) return { ok: false };
+  // Tope por atleta al proxy de Open-Meteo (auditoría 13-dic).
+  if (!permitirServicioExterno("tiempoCita", athlete.id)) return { ok: false };
   const r = await obtenerPrevisionDelDia(lat, lon, fecha, enMadrid(new Date()).fecha);
   if (!r.ok) return { ok: false };
   const desde = Number(hora.slice(0, 2));

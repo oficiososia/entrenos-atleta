@@ -1,6 +1,6 @@
 "use server";
 
-import { direccionPublica } from "@/lib/direccion-publica";
+import { direccionParaCorreos } from "@/lib/direccion-publica";
 import { redirect } from "next/navigation";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 
@@ -42,7 +42,13 @@ export async function loginAction(_: unknown, formData: FormData) {
 export async function recuperarAction(_: unknown, formData: FormData): Promise<{ error?: string; enviado?: boolean }> {
   const email = String(formData.get("email") ?? "").trim();
   if (email.length > LIMITE_EMAIL || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "Escribe tu email." };
-  const base = await direccionPublica();
+  // El enlace del correo NUNCA sale de `Host`/`X-Forwarded-Host` (auditoría
+  // 13-dic): sin dirección configurada, no se manda.
+  const base = direccionParaCorreos();
+  if (!base) {
+    console.error("[recuperar] falta NEXT_PUBLIC_APP_URL: no se manda el correo");
+    return { error: "Ahora mismo no podemos enviar el correo. Avisa a tu entrenador." };
+  }
   const supabase = createSupabaseClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
     auth: { flowType: "implicit", persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
   });

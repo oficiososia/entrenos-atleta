@@ -6,7 +6,7 @@
  * lo que tiene que ser exacto (gasto de IA del chat, envíos del formulario) lo
  * cuenta la BASE.
  *
- * Puro. Lo usan `lib/preparacion-carrera/hotel-del-formulario.ts`
+ * Puro. Lo usan `lib/preparacion-carrera/hotel-del-formulario.ts`, `limite-servicios-externos.ts`
  * (`limiteDeBusquedasPorIp`) y el buscador con IA de «Dónde entrenar»
  * (`app/(app)/donde-entrenar/acciones-busqueda.ts`).
  */
