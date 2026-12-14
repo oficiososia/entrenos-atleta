@@ -10,6 +10,7 @@ import {
   rutaAdmiteTutorial,
   suscribirTutorial,
   tutorialAbierto,
+  tutorialSalioEnEstaCarga,
   tutorialVisto,
 } from "./tutorial-estado";
 
@@ -77,6 +78,17 @@ describe("abierto", () => {
     quitar();
     abrirTutorial();
     expect(f).toHaveBeenCalledTimes(2);
+  });
+
+  it("recuerda que ha salido en esta carga aunque ya esté cerrado (los avisos de «Hoy» esperan a la siguiente, QA 14-dic)", () => {
+    expect(tutorialSalioEnEstaCarga()).toBe(false);
+    abrirTutorial();
+    cerrarTutorial();
+    expect(tutorialAbierto()).toBe(false);
+    expect(tutorialSalioEnEstaCarga()).toBe(true);
+    // Una carga nueva (la siguiente apertura) empieza sin la marca.
+    reiniciarTutorialParaTests();
+    expect(tutorialSalioEnEstaCarga()).toBe(false);
   });
 });
 

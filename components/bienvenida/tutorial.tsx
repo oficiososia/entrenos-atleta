@@ -20,7 +20,7 @@
  * Accesibilidad: es un `<dialog>` nativo a pantalla completa abierto con
  * `showModal()`: la página de debajo queda inerte (no se toca nada por error),
  * el foco no sale y Escape lo cierra. El globo se anuncia con su título y
- * «3 de 10»; las flechas del teclado avanzan y retroceden.
+ * «2 de 4»; las flechas del teclado avanzan y retroceden.
  *
  * Movimiento (fase 5): al cambiar de paso dentro de la MISMA pantalla, el foco
  * se desliza hasta el elemento nuevo animando solo `translate` (su tamaño se
@@ -29,6 +29,9 @@
  * deslizarse: velo mientras busca y el foco aparece en su sitio. El globo
  * entra con un fundido corto en cada paso. Con `prefers-reduced-motion`, el
  * foco salta sin desplazarse, el globo solo funde y el scroll no es suave.
+ *
+ * El globo NUNCA tapa la barra inferior (QA 14-dic, hallazgo 1): se coloca
+ * por encima de ella (`sueloDelGlobo`), también cuando sale sin foco.
  *
  * Aspecto (Amanecer, 2-nov): el globo es vidrio, «Siguiente» va en oro y una
  * barra en `--meta` cuenta el avance; el hueco lleva el filo en latón.
@@ -78,6 +81,22 @@ function buscar(ancla: string): HTMLElement | null {
     if (el.getClientRects().length > 0) return el;
   }
   return null;
+}
+
+/**
+ * Hasta dónde puede bajar el globo: el borde de arriba de la barra inferior
+ * del móvil (con el botón de «Hoy», que sobresale) si se ve; si no (escritorio,
+ * con la barra lateral), el pie de la ventana.
+ */
+function sueloDelGlobo(): number {
+  const barra = document.querySelector<HTMLElement>("[data-barra-inferior]");
+  if (!barra || barra.getClientRects().length === 0) return window.innerHeight;
+  let arriba = barra.getBoundingClientRect().top;
+  for (const el of barra.querySelectorAll<HTMLElement>("*")) {
+    const r = el.getBoundingClientRect();
+    if (r.height > 0) arriba = Math.min(arriba, r.top);
+  }
+  return Math.min(arriba, window.innerHeight);
 }
 
 function cajaDe(el: HTMLElement): Caja {
@@ -199,21 +218,27 @@ export function Tutorial() {
     };
   }, [abierto]);
 
-  // El globo, debajo del elemento si cabe; si no, encima; sin elemento, abajo del todo.
+  // El globo, debajo del elemento si cabe; si no, encima; sin elemento, abajo
+  // del todo. «Abajo» es encima de la barra inferior: nunca la tapa.
   useLayoutEffect(() => {
     const g = globo.current;
-    if (!g || !caja) {
+    if (!g || !abierto) {
       setTopGlobo(null);
       return;
     }
     const alto = g.offsetHeight;
-    const vh = window.innerHeight;
+    const suelo = sueloDelGlobo();
+    const abajo = Math.max(MARGEN, suelo - alto - MARGEN);
+    if (!caja) {
+      setTopGlobo(abajo);
+      return;
+    }
     const debajo = caja.top + caja.height + MARGEN;
-    const encima = caja.top - MARGEN - alto;
-    setTopGlobo(
-      debajo + alto <= vh - MARGEN ? debajo : encima >= MARGEN ? encima : Math.max(MARGEN, vh - alto - MARGEN),
-    );
-  }, [caja, paso]);
+    // Encima, pero nunca más abajo que el suelo: el elemento puede estar en la
+    // misma barra (la pestaña «Calendario»), por debajo del botón de «Hoy», que sobresale.
+    const encima = Math.min(caja.top - MARGEN - alto, abajo);
+    setTopGlobo(debajo + alto <= suelo - MARGEN ? debajo : encima >= MARGEN ? encima : abajo);
+  }, [abierto, caja, paso, buscando]);
 
   // El foco, en «Siguiente» en cuanto el paso está listo.
   useEffect(() => {

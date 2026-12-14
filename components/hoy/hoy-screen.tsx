@@ -565,6 +565,7 @@ function FocusBlock({
                   type="button"
                   className={buttonClassName({ variant: "outline", size: "grande" })}
                   onClick={abrirFeedback}
+                  data-tour="hoy-como-fue"
                 >
                   <Icon name="hecho" className="size-5" aria-hidden strokeWidth={2.25} />
                   Editar cómo fue
@@ -581,7 +582,7 @@ function FocusBlock({
           >
             <input type="hidden" name="id" value={hero.id} />
             {!hero.done && (
-              <button type="button" className={`pulsable ${styles.minorBtn}`} onClick={abrirFeedback}>
+              <button type="button" className={`pulsable ${styles.minorBtn}`} onClick={abrirFeedback} data-tour="hoy-como-fue">
                 <PencilLine className="size-5" aria-hidden />
                 {hasFeedback ? "Editar cómo fue" : "Añadir cómo fue"}
               </button>

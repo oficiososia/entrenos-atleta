@@ -30,4 +30,8 @@ describe("el recorrido del tutorial", () => {
     expect(new Set(anclas).size).toBe(anclas.length);
     for (const p of RECORRIDO) expect(p.texto.length, p.ancla).toBeLessThanOrEqual(110);
   });
+
+  it("es corto: cuatro pasos como mucho (QA 14-dic, hallazgo 1)", () => {
+    expect(RECORRIDO.length).toBeLessThanOrEqual(4);
+  });
 });

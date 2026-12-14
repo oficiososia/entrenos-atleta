@@ -463,7 +463,7 @@ async function ZonasSection({
   }
 
   return (
-    <section className={`vidrio relleno-tarjeta`} data-tour="analitica-zonas">
+    <section className={`vidrio relleno-tarjeta`}>
       {/* El margen del rótulo pasa a la fila: dentro, descentraba el «?» 6 px (B-17). */}
       <div className="mb-3 flex items-center gap-1">
         <h2 className="rotulo mb-0">Tiempo en zonas</h2>

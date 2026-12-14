@@ -17,7 +17,7 @@ function paginaDe(href: string): string {
 }
 
 const textoDe = (s: (typeof GUIA)[number]) =>
-  [s.titulo, ...s.puntos, RECORRIDO.find((p) => p.ancla === s.recorrido)?.texto ?? ""].join("\n");
+  [s.titulo, s.entrada ?? "", ...s.puntos, RECORRIDO.find((p) => p.ancla === s.recorrido)?.texto ?? ""].join("\n");
 
 describe("la guía", () => {
   it("cada sección tiene id único y algo que decir", () => {
@@ -36,6 +36,10 @@ describe("la guía", () => {
   it("cada `recorrido` es un paso del tutorial (su frase no se copia aquí)", () => {
     const anclas = new Set(RECORRIDO.map((p) => p.ancla));
     for (const s of GUIA) if (s.recorrido) expect(anclas.has(s.recorrido), s.id).toBe(true);
+  });
+
+  it("la frase de entrada sale de un sitio: el paso del tutorial o `entrada`, nunca de los dos", () => {
+    for (const s of GUIA) expect(Boolean(s.recorrido && s.entrada), s.id).toBe(false);
   });
 
   it("cada término existe en el glosario", () => {

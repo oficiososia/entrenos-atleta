@@ -25,7 +25,8 @@ export const metadata: Metadata = {
  * tutorial (`components/bienvenida/recorrido.ts`, `enlace`).
  *
  * Solo PINTA. Las secciones son `lib/ayuda/guia.ts`; la frase con que abre
- * cada una es la del paso del tutorial de esa pantalla (no se copia), y las
+ * cada una es la del paso del tutorial de esa pantalla (no se copia) o, si no
+ * es un paso, su `entrada`; y las
  * siglas, `lib/ayuda/glosario.ts` entero (el mismo texto que el «?»).
  *
  * Sin datos del atleta: no lee nada de la base, así que no espera a nadie.
@@ -62,7 +63,7 @@ export default function AyudaPage() {
             </nav>
 
             {GUIA.map((s) => {
-              const entrada = s.recorrido ? delTutorial.get(s.recorrido) : undefined;
+              const entrada = s.entrada ?? (s.recorrido ? delTutorial.get(s.recorrido) : undefined);
               return (
                 <section
                   key={s.id}

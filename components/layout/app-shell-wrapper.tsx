@@ -118,6 +118,8 @@ export function AppShellWrapper({
             transitionTypes={CAMBIAR_DE_PESTANA}
             className={className}
             aria-current={active ? "page" : undefined}
+            // El paso «Calendario» del recorrido (`components/bienvenida/recorrido.ts`).
+            data-tour={tab.id === "calendario" ? "nav-calendario" : undefined}
           >
             {children}
           </Link>

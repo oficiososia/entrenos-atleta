@@ -223,13 +223,11 @@ export function VistaSemana({
   /** El tiempo de los días que caen en la previsión (`components/meteo/tiempo-de-la-semana.tsx`). */
   tiempo?: Readonly<Record<string, ResumenDelDia>>;
 }) {
-  const enCurso = dias[0] <= todayIso && todayIso <= dias[6];
   return (
     <section
       className={styles.vistaSemana}
       aria-label={`Semana del ${fechaCorta(dias[0])} al ${fechaCorta(dias[6])}`}
       data-lunes={dias[0]}
-      data-tour={enCurso ? "calendario-semana-actual" : undefined}
     >
       <TiraDeDias dias={diasDeLaTira(dias, days, todayIso)} className={styles.tira} />
       <ol className={`vidrio ${styles.listaDias}`}>

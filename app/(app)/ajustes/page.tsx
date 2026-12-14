@@ -251,7 +251,7 @@ export default async function AjustesPage() {
 
             <GruposDeAjustes>
               {/* TU PLAN — las tres fichas con estado que eran «Mi perfil». */}
-              <GrupoDeAjustes id="ajustes-tu-plan" titulo="Tu plan" tour="ajustes-plan" className={A_DOS_TERCIOS}>
+              <GrupoDeAjustes id="ajustes-tu-plan" titulo="Tu plan" className={A_DOS_TERCIOS}>
                 <FilaDeAjustes
                   href="/ajustes/disponibilidad"
                   icono={iconoNexo("calendario")}
@@ -305,7 +305,6 @@ export default async function AjustesPage() {
                   ) : null}
                   <FilaDeAjustes
                     href="/donde-entrenar"
-                    tour="ajustes-donde-entrenar"
                     icono={MapPin}
                     titulo="Dónde entrenar"
                     detalle="Rutas, tramos, piscinas y pistas"
@@ -321,7 +320,6 @@ export default async function AjustesPage() {
                   />
                   <FilaDeAjustes
                     href="/integraciones"
-                    tour="ajustes-integraciones"
                     icono={Plug}
                     titulo="Integraciones"
                     // Las marcas que conoce, no la del puente (plan de intuitividad, P8).

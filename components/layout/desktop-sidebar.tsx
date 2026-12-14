@@ -79,6 +79,8 @@ function NavLink({ item, pathname }: { item: NavItem; pathname: string }) {
       transitionTypes={CAMBIAR_DE_PESTANA}
       aria-current={activa ? "page" : undefined}
       className={cn("pulsable", styles.link, activa && styles.linkOn)}
+      // El paso «Calendario» del recorrido, como la pestaña del móvil (`app-shell-wrapper.tsx`).
+      data-tour={item.id === "calendario" ? "nav-calendario" : undefined}
     >
       <IconoEntrada
         className={styles.linkIcon}
