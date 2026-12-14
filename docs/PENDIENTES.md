@@ -23,11 +23,13 @@ dice dónde está el código y qué falta. Se actualiza al cerrar cada cosa.
   Tras desplegar, probar una frase sin números («ocho de tres minutos en
   subida») y mirar la latencia contra el tope de 15 s: Sonnet NO se ha medido
   en esta tarea (Luna daba 2,9 s de mediana).
-- **Lo legal, por decidir el dueño**: la política de privacidad
-  (`app/privacidad/page.tsx`, puntos 5 y la lista de encargados) y el texto de
-  consentimiento (`lib/consentimientos/textos.ts`) siguen diciendo que el
-  buscador, el copiloto y los borradores van con OpenAI. OpenAI sigue siendo
-  encargado (embeddings y voz del entrenador), pero esas tareas ya no.
+- **Lo legal (14-dic, rama `legal-claude`)**: la política (`app/privacidad/page.tsx`,
+  puntos 5 y 6, versión `privacidad-2026-12-14.1`) ya dice que el copiloto, los
+  borradores y el buscador van con Claude y que OpenAI solo hace el dictado y la
+  búsqueda en la metodología del entrenador. El consentimiento `ia_salud` NO cambia
+  (nombra a los dos y sigue siendo verdad). **Decide el dueño** si se avisa en la
+  app subiendo `VERSIONES.terminos` (vuelve a pedir los términos al entrar):
+  `entrenos-online/docs/legal/cambio-encargado-ia-2026-12.md`.
 
 ## Tutorial: encendido el 26-oct como recorrido
 
