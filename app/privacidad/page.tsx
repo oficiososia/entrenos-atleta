@@ -88,6 +88,13 @@ import { enviadorDelEntorno } from "@/lib/preparacion-carrera/correo";
  * `VERSIONES.terminos` (`terminos-2026-12-01.1`) y Nexo la vuelve a pedir con
  * su novedad (el aviso en la app del punto 15).
  *
+ * REVISIÓN DEL 14-DIC-2026 (la IA de las dos apps pasa a Claude; validado SIN
+ * abogado en `entrenos-online/docs/legal/cambio-encargado-ia-2026-12.md`): el
+ * punto 5 dice que el copiloto, los borradores y el buscador de Dónde entrenar
+ * los hace Claude (Anthropic: no entrena con los datos, los borra a los 30 días)
+ * y que OpenAI solo pasa a texto el dictado del entrenador y busca en la
+ * biblioteca de metodología; el punto 6 reparte las tareas entre los dos.
+ *
  * Si cambia una cookie o una clave de `localStorage`/`sessionStorage` en
  * CUALQUIERA de las dos apps, cambia §12. Strava salió del producto el
  * 24-oct-2026: aquí no se nombra como fuente.
@@ -100,7 +107,7 @@ export const metadata: Metadata = {
 };
 
 /** Fecha de la última revisión del texto. */
-const ACTUALIZADA = "4 de diciembre de 2026";
+const ACTUALIZADA = "14 de diciembre de 2026";
 
 /**
  * Versión del texto: cambiar una coma es una versión nueva. La 30-nov aclaró en el
@@ -126,8 +133,15 @@ const ACTUALIZADA = "4 de diciembre de 2026";
  * que recibe; la entrega automática sigue informada (cuándo llega, con reglas y
  * una IA). Sube esta versión; NO `VERSIONES.terminos`: a quien tiene cuenta no le
  * cambia ningún uso de sus datos (art. 13.3).
+ * La 14-dic (la IA pasa de OpenAI a Claude; `entrenos-online/docs/legal/
+ * cambio-encargado-ia-2026-12.md`): el copiloto, los borradores y el buscador de
+ * Dónde entrenar los hace Anthropic (ya encargado y ya nombrado en el
+ * consentimiento `ia_salud`); OpenAI queda solo para el dictado por voz y la
+ * búsqueda en la biblioteca de metodología. Mismos fines, mismos datos, ningún
+ * destinatario nuevo: sube esta versión; `VERSIONES.terminos` NO se ha subido
+ * (el aviso en la app es decisión del dueño, ver ese documento).
  */
-const VERSION_PRIVACIDAD = "privacidad-2026-12-04.1";
+const VERSION_PRIVACIDAD = "privacidad-2026-12-14.1";
 
 /** Los apartados, en orden: el índice de `<MarcoLegal>` y los `<Seccion>` salen de aquí. */
 const APARTADOS = [
@@ -393,9 +407,9 @@ export default function PrivacidadPage() {
         </p>
         <p>
           En esta app, el buscador de <strong>Dónde entrenar</strong> usa la
-          inteligencia artificial solo cuando no entiende tu frase con sus reglas: le
-          pasa la frase (hasta 300 caracteres), sin tu nombre ni tu ubicación, para
-          traducirla a una búsqueda.
+          inteligencia artificial (Claude, de Anthropic) solo cuando no entiende tu
+          frase con sus reglas: le pasa la frase (hasta 300 caracteres), sin tu nombre
+          ni tu ubicación, para traducirla a una búsqueda.
         </p>
         <p>
           En <strong>Preparar la carrera</strong>, el texto de tu informe y las
@@ -407,13 +421,23 @@ export default function PrivacidadPage() {
           .
         </p>
         <p>
-          Lo demás lo hace el modelo de lenguaje de <strong>OpenAI</strong> (en EE.
-          UU.), a través de su API, que según sus condiciones no usa esos datos para
-          entrenar sus modelos. Nosotros tampoco entrenamos ningún modelo con tus
-          datos. Además, los titulares usan <strong>Claude</strong>, de Anthropic,
-          para desarrollar y mantener la plataforma, y tu entrenador puede conectarlo
-          a la plataforma para consultar los datos de sus atletas y proponer sesiones
-          (punto 6).
+          El copiloto y los borradores de respuesta también los hace{" "}
+          <strong>Claude</strong>, de Anthropic (punto 6), a través de su API. Según
+          sus condiciones comerciales, no entrena sus modelos con esos datos y los
+          borra a los 30 días (más tiempo solo lo que marque por incumplir su
+          política de uso). Nosotros tampoco entrenamos ningún modelo con tus datos.
+        </p>
+        <p>
+          Dos tareas de la app de tu entrenador siguen con <strong>OpenAI</strong>{" "}
+          (EE. UU.), también por su API, que según sus condiciones no usa esos datos
+          para entrenar sus modelos: pasar a texto lo que tu entrenador dicta por voz,
+          y la búsqueda del copiloto en su biblioteca de metodología, que solo recibe
+          el texto de esa búsqueda (lo escribe el copiloto; no tu ficha ni tu nombre).
+        </p>
+        <p>
+          Además, los titulares usan Claude para desarrollar y mantener la
+          plataforma, y tu entrenador puede conectarlo a la plataforma para consultar
+          los datos de sus atletas y proponer sesiones (punto 6).
         </p>
         <p>
           <strong>
@@ -464,20 +488,22 @@ export default function PrivacidadPage() {
             poco tiempo las peticiones a la app.
           </li>
           <li>
-            <strong>OpenAI</strong> (EE. UU.) — el copiloto, los borradores de
-            respuesta, el dictado por voz de tu entrenador y el buscador de Dónde
-            entrenar. Recibe lo descrito en el punto 5.
-          </li>
-          <li>
             <strong>Anthropic Ireland, Limited</strong> (Irlanda), que se apoya en{" "}
-            <strong>Anthropic, PBC</strong> (EE. UU.) — el modelo Claude, que redacta
-            el texto de los informes de Preparar la carrera y las respuestas de su chat
-            (punto 14). El envío a EE. UU. va con las{" "}
+            <strong>Anthropic, PBC</strong> (EE. UU.) — el modelo Claude: el copiloto
+            y los borradores de respuesta de tu entrenador y el buscador de Dónde
+            entrenar (punto 5), y el texto de los informes de Preparar la carrera y las
+            respuestas de su chat (punto 14). El envío a EE. UU. va con las{" "}
             <strong>cláusulas contractuales tipo</strong> de la Comisión Europea
             (Decisión 2021/914, de encargado a encargado) que incorpora su acuerdo de
             tratamiento de datos. También es el asistente Claude, que los titulares
             usan para desarrollar y mantener la plataforma y que tu entrenador puede
             conectar a ella; puede ver los datos que haga falta para esa tarea.
+          </li>
+          <li>
+            <strong>OpenAI</strong> (EE. UU.) — dos tareas de la app de tu entrenador:
+            pasar a texto su dictado por voz y la búsqueda del copiloto en la
+            biblioteca de metodología, de la que solo recibe el texto de la búsqueda
+            (punto 5).
           </li>
           {conCorreo ? (
             <li>

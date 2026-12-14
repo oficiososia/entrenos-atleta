@@ -27,8 +27,8 @@ const marcado = renderToStaticMarkup(<PrivacidadPage />);
 describe("la política: Preparar la carrera", () => {
   it("versión nueva y el apartado con su ancla, antes de «Cambios en esta política»", () => {
     // 2-dic (migración 52): la entrega automática del formulario público sube la versión del texto; 3-dic (55), con retraso.
-    expect(html).toContain("privacidad-2026-12-04.1");
-    expect(html).toContain("4 de diciembre de 2026");
+    expect(html).toContain("privacidad-2026-12-14.1");
+    expect(html).toContain("14 de diciembre de 2026");
     expect(html).not.toMatch(/sin que él lo haya revisado|lo revisa|revisarlo/);
     // VALIDACION-PESO §6: el peso no se recibe; la calculadora cuenta en su dispositivo.
     expect(html).toContain("No recibimos tu peso. Si lo escribes en la calculadora del plan, la cuenta se hace en tu dispositivo y no se envía ni se guarda.");
@@ -80,7 +80,7 @@ describe("la política: Preparar la carrera", () => {
     expect(html.indexOf("Los enlaces a Google Maps.")).toBeGreaterThan(html.indexOf("Dónde te alojas (opcional)."));
     // Informativo, sin destinatario nuevo de nuestros datos: no subió la versión (la del 2-dic es por la entrega automática, migración 52; la del 3-dic, por su retraso, la 55).
     expect(VERSIONES.terminos).toBe("terminos-2026-12-01.1");
-    expect(html).toContain("privacidad-2026-12-04.1");
+    expect(html).toContain("privacidad-2026-12-14.1");
   });
 
   it("la versión de términos (la que se pide al entrar) es de la misma fecha o posterior", () => {
@@ -88,6 +88,22 @@ describe("la política: Preparar la carrera", () => {
     expect(VERSIONES.terminos >= "terminos-2026-12-01.1").toBe(true);
     // La RLS del chat compara con `>=`: la nueva sigue dejando leer el chat (migración 20261129130000).
     expect(VERSIONES.terminos >= "terminos-2026-11-29.1").toBe(true);
+  });
+});
+
+describe("(14-dic) la IA va con Claude; OpenAI solo dictado y búsqueda en la metodología", () => {
+  it("el copiloto, los borradores y Dónde entrenar los hace Claude; OpenAI ya no hace el copiloto", () => {
+    expect(html).toContain("El copiloto y los borradores de respuesta también los hace Claude , de Anthropic");
+    expect(html).toContain("inteligencia artificial (Claude, de Anthropic) solo cuando no entiende tu frase");
+    expect(html).toContain("el copiloto y los borradores de respuesta de tu entrenador y el buscador de Dónde entrenar");
+    expect(html).toContain("pasar a texto su dictado por voz y la búsqueda del copiloto en la biblioteca de metodología");
+    expect(html).not.toMatch(/OpenAI \(EE\. UU\.\) — el copiloto/);
+    expect(html).not.toContain("Lo demás lo hace el modelo de lenguaje de OpenAI");
+  });
+
+  it("no sube la versión de términos (el aviso en la app lo decide el dueño)", () => {
+    expect(VERSIONES.terminos).toBe("terminos-2026-12-01.1");
+    expect(VERSIONES.ia_salud).toBe("ia-salud-2026-11-10.1");
   });
 });
 
@@ -101,6 +117,6 @@ describe("(55) el aviso por correo en la política: solo con Resend configurado"
     vi.unstubAllEnvs();
     expect(con).toContain("El aviso por correo (opcional, 18 años o más).");
     expect(con).toContain("Resend (EE. UU.)");
-    expect(con).toContain("privacidad-2026-12-04.1-c");
+    expect(con).toContain("privacidad-2026-12-14.1-c");
   });
 });
