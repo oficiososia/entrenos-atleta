@@ -6,8 +6,8 @@ import { abrirTutorial } from "./tutorial-estado";
 
 /**
  * «Ver el tutorial» — la fila de Ajustes que vuelve a abrir el recorrido
- * (`tutorial.tsx`, montado en el shell). Es también el último paso del
- * recorrido (`data-tour="ajustes-tutorial"`). Mismas medidas que `FilaDeAjustes`
+ * (`tutorial.tsx`, montado en el shell); el último paso del recorrido lo
+ * cuenta. Mismas medidas que `FilaDeAjustes`
  * de `app/(app)/ajustes/page.tsx`, pero es un botón: no navega, abre.
  */
 export function VerTutorial() {
@@ -16,7 +16,6 @@ export function VerTutorial() {
       type="button"
       onClick={abrirTutorial}
       aria-haspopup="dialog"
-      data-tour="ajustes-tutorial"
       className="flex min-h-12 w-full cursor-pointer items-center gap-3 px-4 py-3 text-left pulsable pulsable-fila hover:bg-[color:var(--color-surface-2)]"
     >
       <span className="shrink-0 text-[color:var(--color-fg-subtle)]">

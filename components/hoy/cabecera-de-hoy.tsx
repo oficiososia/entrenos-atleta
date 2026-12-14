@@ -11,9 +11,11 @@
  *    los últimos 3 días. Con su acción y «Ahora no». Escape y tocar fuera
  *    también son «Ahora no». Si en el retardo de entrada el atleta ya tocó o
  *    tecleó algo, en esta visita no sale.
- *  · Nunca encima del tutorial: si no lo ha visto todavía (o está abierto),
- *    en esta visita no sale ningún aviso. Dos ventanas seguidas el primer día
- *    son justo la molestia que esto quita; ya saldrá la próxima vez.
+ *  · Nunca encima del tutorial NI DESPUÉS en la misma visita: si no lo ha
+ *    visto todavía, si está abierto o si ha salido en esta carga (aunque ya
+ *    lo haya cerrado o saltado), no sale ningún aviso. Dos ventanas seguidas
+ *    son justo la molestia que esto quita (QA 14-dic, hallazgo 1); ya saldrá
+ *    en la siguiente apertura.
  *  · La CAMPANA abre una hoja con TODO lo pendiente (o «nada pendiente»), sin
  *    tocar la marca de «cerrado»: mirar no es descartar. Con algo pendiente
  *    lleva un punto. Es el ÚNICO sitio donde queda lo pendiente para quien
@@ -39,7 +41,13 @@ import { NexoLogo } from "@/components/brand/nexo-logo";
 import { Cielo } from "@/components/layout/cielo";
 
 import { hayHojaAbierta, Sheet, SheetDescripcion, SheetTitulo } from "@/components/ui/sheet";
-import { almacenLocal, TUTORIAL_ACTIVO, tutorialAbierto, tutorialVisto } from "@/components/bienvenida/tutorial-estado";
+import {
+  almacenLocal,
+  TUTORIAL_ACTIVO,
+  tutorialAbierto,
+  tutorialSalioEnEstaCarga,
+  tutorialVisto,
+} from "@/components/bienvenida/tutorial-estado";
 
 import {
   avisoQueToca,
@@ -134,6 +142,11 @@ function queTocaAhora(pendientes: readonly AvisoId[], visitas: number): AvisoId 
   return avisoQueToca(pendientes, leer(), Date.now(), visitas);
 }
 
+/** ¿El tutorial está, está por salir o ya ha salido en esta visita? Entonces no hay aviso. */
+function tutorialAhoraOHoy(): boolean {
+  return (TUTORIAL_ACTIVO && !tutorialVisto()) || tutorialAbierto() || tutorialSalioEnEstaCarga();
+}
+
 /** Lo justo para que primero se vea «Hoy» y luego llegue la ventana, no a la vez. */
 const RETARDO_MS = 600;
 
@@ -173,8 +186,9 @@ export function CabeceraDeHoy({
     // este dispositivo, no de este aviso.
     const visitas = contarVisita();
     if (!clave) return;
-    // Nunca encima del tutorial (ni el día que aún no lo ha visto), mientras esté encendido.
-    if ((TUTORIAL_ACTIVO && !tutorialVisto()) || tutorialAbierto()) return;
+    // Nunca encima del tutorial (ni el día que aún no lo ha visto) ni en la
+    // misma visita en que ha salido, mientras esté encendido.
+    if (tutorialAhoraOHoy()) return;
     const toca = queTocaAhora(clave.split(",") as AvisoId[], visitas);
     if (!toca) return;
     // Si en el retardo el atleta ya ha tocado o tecleado algo, está a lo suyo:
@@ -190,7 +204,7 @@ export function CabeceraDeHoy({
     window.addEventListener("keydown", marcar, true);
     const t = window.setTimeout(() => {
       // Por si el tutorial (u otra hoja) se ha abierto mientras tanto.
-      if (!ocupado && !tutorialAbierto() && !hayHojaAbierta()) setEnVentana(toca);
+      if (!ocupado && !tutorialAhoraOHoy() && !hayHojaAbierta()) setEnVentana(toca);
     }, RETARDO_MS);
     return () => {
       window.clearTimeout(t);
@@ -227,6 +241,7 @@ export function CabeceraDeHoy({
               <Link
                 href="/coach"
                 className={`pulsable ${styles.campana}`}
+                data-tour="hoy-chat"
                 aria-label={
                   mensajes.sinLeer > 0
                     ? `Mensajes de tu entrenador: ${mensajes.sinLeer} sin leer`

@@ -265,7 +265,7 @@ export function Composer({ athleteId, onSent, textoInicial = "" }: ComposerProps
           </button>
         </div>
       ) : (
-        <form onSubmit={handleSubmit} className={styles.form} data-tour="coach-escribir">
+        <form onSubmit={handleSubmit} className={styles.form}>
           <input
             ref={archivoRef}
             type="file"

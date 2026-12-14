@@ -193,7 +193,7 @@ export function AppShell({
           La `central` (Hoy, Amanecer 2-nov-2026) es la excepción: su icono va
           dentro de un botón redondo de 64 px que sobresale por arriba, con la
           etiqueta debajo, a la altura de las demás. */}
-      <nav className={styles.tabs} style={ANCLA_PESTANAS} aria-label="Navegación principal">
+      <nav className={styles.tabs} style={ANCLA_PESTANAS} aria-label="Navegación principal" data-barra-inferior>
         {tabs.map((t) => {
           const IconoTab = t.icon;
           const on = t.id === activeTab;

@@ -12,7 +12,9 @@
  *    `lib/ayuda/glosario.ts`. Aquí no se define ninguna sigla.
  *  · La frase de cada pantalla que ya dice el tutorial: `recorrido` es el
  *    `data-tour` de su paso en `components/bienvenida/recorrido.ts`, y la
- *    página pinta ESE texto como entrada de la sección.
+ *    página pinta ESE texto como entrada de la sección. Las pantallas que no
+ *    son un paso (el tutorial bajó de diez a cuatro el 14-dic) llevan su
+ *    frase aquí, en `entrada`: una de las dos, nunca las dos.
  *
  * `guia.test.ts` comprueba que cada ruta existe, que cada `recorrido` es un
  * paso del tutorial y que ninguna sección nombra una sigla (CTL, TSS, Z2…) sin
@@ -31,6 +33,8 @@ export interface SeccionDeLaGuia {
   ruta?: { href: string; texto: string };
   /** El `ancla` del paso del tutorial cuya frase abre la sección. */
   recorrido?: string;
+  /** La frase que abre la sección, si su pantalla no es un paso del tutorial. */
+  entrada?: string;
   /** Qué puedes hacer ahí, una cosa por línea. */
   puntos: readonly string[];
   /** Las siglas que salen en esta sección, enlazadas al glosario. */
@@ -58,7 +62,7 @@ export const GUIA: readonly SeccionDeLaGuia[] = [
     id: "calendario",
     titulo: "Calendario",
     ruta: { href: "/calendario", texto: "Ir al Calendario" },
-    recorrido: "calendario-semana-actual",
+    recorrido: "nav-calendario",
     puntos: [
       "Cada entreno dice si está «Pendiente», «Hecho» o «No realizado».",
       "Toca un día para ver sus sesiones enteras: cada bloque, su ritmo y su zona (Z1, Z2…).",
@@ -82,7 +86,7 @@ export const GUIA: readonly SeccionDeLaGuia[] = [
     id: "entrenador",
     titulo: "Tu entrenador",
     ruta: { href: "/coach", texto: "Escribir a tu entrenador" },
-    recorrido: "coach-escribir",
+    entrada: "Escríbele aquí: dudas, molestias o cómo te ha ido.",
     puntos: [
       "Puedes mandarle texto, fotos y notas de voz.",
       "Llegas desde el globo de arriba en Hoy, o desde la pestaña Grupo → «Entrenador».",
@@ -104,7 +108,7 @@ export const GUIA: readonly SeccionDeLaGuia[] = [
     id: "analitica",
     titulo: "Analítica",
     ruta: { href: "/analitica", texto: "Ir a Analítica" },
-    recorrido: "analitica-zonas",
+    entrada: "Tu forma, tu carga, el tiempo en cada zona y tus mejores marcas.",
     puntos: [
       "«Tu carga» dibuja tu forma de fondo (CTL), tu fatiga (ATL) y lo fresco que estás (TSB) día a día, con lo que viene por delante.",
       "Cada entreno suma a la carga según lo que te cuesta: su TSS.",
@@ -128,7 +132,7 @@ export const GUIA: readonly SeccionDeLaGuia[] = [
     id: "tu-plan",
     titulo: "Lo que tu entrenador necesita saber",
     ruta: { href: "/ajustes", texto: "Ir a Ajustes" },
-    recorrido: "ajustes-plan",
+    entrada: "Tu disponibilidad, tus zonas y tus objetivos. Lo que falte sale en ámbar.",
     puntos: [
       "«Disponibilidad»: qué días entrenas, cuántas horas a la semana, si vas al gimnasio o a la piscina y qué material tienes.",
       "«Zonas y umbrales»: tus ritmos y vatios de referencia (FTP en bici, CSS en natación). Los fija tu entrenador; tú puedes proponer un cambio.",
@@ -140,7 +144,7 @@ export const GUIA: readonly SeccionDeLaGuia[] = [
     id: "reloj",
     titulo: "Tu reloj",
     ruta: { href: "/integraciones", texto: "Conectar tu reloj" },
-    recorrido: "ajustes-integraciones",
+    entrada: "Se hace una vez, paso a paso: tus entrenos llegan al reloj y lo que hagas vuelve aquí.",
     puntos: [
       "Funciona con Garmin, COROS, Wahoo y Suunto.",
       "El reloj se conecta a través de intervals.icu, un servicio gratuito que hace de puente: te creas una cuenta allí una vez y no tienes que volver.",
@@ -152,7 +156,7 @@ export const GUIA: readonly SeccionDeLaGuia[] = [
     id: "donde-entrenar",
     titulo: "Dónde entrenar",
     ruta: { href: "/donde-entrenar", texto: "Ir a Dónde entrenar" },
-    recorrido: "ajustes-donde-entrenar",
+    entrada: "Rutas y tramos para tus series, y piscinas, pistas y gimnasios cerca.",
     puntos: [
       "Si tu sesión de hoy es al aire libre, Hoy también te sugiere dónde hacerla.",
     ],

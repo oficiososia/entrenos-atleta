@@ -121,7 +121,7 @@ export function EstaSemana({ semana, rango }: { semana: SemanaDelPanel; rango: s
 
   if (sinNada) {
     return (
-      <section aria-labelledby="hoy-semana-titulo" data-tour="hoy-semana" className={cn("vidrio", styles.semana)}>
+      <section aria-labelledby="hoy-semana-titulo" className={cn("vidrio", styles.semana)}>
         {cabeza}
         <p className={styles.semanaVacia}>Sin sesiones esta semana</p>
       </section>
@@ -133,7 +133,7 @@ export function EstaSemana({ semana, rango }: { semana: SemanaDelPanel; rango: s
   const proporcion = hecho == null || tssSinDato || plan === 0 ? null : hecho / plan;
 
   return (
-    <section aria-labelledby="hoy-semana-titulo" data-tour="hoy-semana" className={cn("vidrio", styles.semana)}>
+    <section aria-labelledby="hoy-semana-titulo" className={cn("vidrio", styles.semana)}>
       {cabeza}
       <SelectorSegmentado
         opciones={OPCIONES}

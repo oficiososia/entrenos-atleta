@@ -289,7 +289,6 @@ export function Mes({
                 aria-label={`Semana del ${fechaCorta(row[0])} al ${fechaCorta(row[6])}`}
                 data-lunes={row[0]}
                 data-en-curso={enCurso || undefined}
-                data-tour={enCurso ? "calendario-semana-actual" : undefined}
               >
                 <span className={styles.semanaCol}>
                   <span className={styles.semanaNumero}>S{r.numero}</span>

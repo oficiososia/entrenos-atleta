@@ -3,7 +3,7 @@
  * en qué rutas puede salir. Lo usan `tutorial.tsx` (montado en el shell de
  * `(app)`), `ver-tutorial.tsx` (la fila «Ver el tutorial» de Ajustes) y los
  * avisos de «Hoy» (`components/hoy/cabecera-de-hoy.tsx`), que nunca salen
- * encima de él. Lo puro lo prueba `tutorial-estado.test.ts`.
+ * encima de él ni en la misma visita. Lo puro lo prueba `tutorial-estado.test.ts`.
  *
  * «Ya lo vio» vive en `localStorage` de ESTE dispositivo. Si el navegador no
  * deja leerlo ni escribirlo (modo privado de Safari, almacenamiento
@@ -83,14 +83,29 @@ export function almacenLocal(): Storage | null {
 /* ─────────────────────────────────────────────────  Abierto (en vivo) */
 
 let abierto = false;
+/**
+ * Si el tutorial ya ha salido en ESTA carga de la app. La hoja de avisos de
+ * «Hoy» («Conecta tu reloj»…) no sale en la misma visita que el tutorial, ni
+ * después de cerrarlo: espera a la siguiente apertura (QA 14-dic, hallazgo 1:
+ * dos interrupciones seguidas antes de ver la sesión). En memoria a propósito:
+ * la siguiente apertura es una carga nueva, que empieza en `false`, y para
+ * entonces «ya lo vio» está en `localStorage`.
+ */
+let salioEnEstaCarga = false;
 const oyentes = new Set<() => void>();
 
 export function tutorialAbierto(): boolean {
   return abierto;
 }
 
+/** ¿Ha salido el tutorial en esta carga (abierto ahora o ya cerrado)? */
+export function tutorialSalioEnEstaCarga(): boolean {
+  return salioEnEstaCarga;
+}
+
 export function abrirTutorial(): void {
   abierto = true;
+  salioEnEstaCarga = true;
   oyentes.forEach((f) => f());
 }
 
@@ -111,5 +126,6 @@ export function suscribirTutorial(f: () => void): () => void {
 export function reiniciarTutorialParaTests(): void {
   abierto = false;
   vistoEnMemoria = false;
+  salioEnEstaCarga = false;
   oyentes.clear();
 }

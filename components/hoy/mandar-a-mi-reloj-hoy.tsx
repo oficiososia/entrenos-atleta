@@ -41,7 +41,6 @@ export function MandarAMiRelojHoy({ opciones }: { opciones: readonly OpcionManda
         className={CLASE_ACCESO}
         onClick={() => setAbierta(true)}
         aria-haspopup="dialog"
-        data-tour="hoy-reloj"
       >
         <ContenidoDeAcceso
           icono={<Watch />}
