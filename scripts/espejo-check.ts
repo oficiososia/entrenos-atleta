@@ -33,8 +33,11 @@
  *      viven en ficheros ESPEJO (copias) de las homónimas (mismo nombre, otra
  *      cosa). Es informativo: no cambia el código de salida.
  *
- * Si el repo hermano no está en ../entrenos-online (CI, Vercel), avisa y sale
- * con 0: es una comprobación de quien tiene los dos repos, no una puerta.
+ * Si el repo hermano no está en ../entrenos-online, FALLA (código 2). Antes
+ * avisaba y salía con 0, y eso la hacía inútil como puerta: en CI nunca había
+ * hermano, así que siempre salía verde sin comparar nada (auditoría 2026-12,
+ * 02 M1 / 05). Ahora el CI (`.github/workflows/ci.yml`) clona entrenos-online
+ * al lado y la ejecuta de verdad. Vercel no la ejecuta: no está en `build`.
  *
  * USO:
  *   npm run espejo:check
@@ -199,8 +202,12 @@ function funcionesExportadas(ruta: string, relativa: string, traducir: boolean):
 function main(): number {
   const hermano = hermanoDeArgs();
   if (!existsSync(join(hermano, "package.json"))) {
-    console.warn(`[espejo] No está el repo hermano en ${hermano}: no hay nada con qué comparar. Se omite.`);
-    return 0;
+    console.error(
+      `[espejo] ✗ No está el repo hermano en ${hermano}: no hay nada con qué comparar.\n` +
+        `  Clónalo al lado (../entrenos-online) o pásalo con --hermano <ruta>. ` +
+        `Sin hermano no se puede decir que los espejos sigan iguales, así que esto es un fallo, no un «se omite».`,
+    );
+    return 2;
   }
 
   // 1. Ficheros marcados ESPEJO.
