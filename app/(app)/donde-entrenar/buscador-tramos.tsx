@@ -121,9 +121,11 @@ export function BuscadorTramos({
           <p className="text-sm text-[color:var(--color-fg)]">
             <b>{exigencia.etiqueta}</b> {exigencia.repeticiones > 1 ? "necesitan" : "necesita"} un tramo de{" "}
             <b className="text-[color:var(--color-brand-text)]">{formatDistance(exigencia.largoM)}</b>{" "}
-            {exigencia.pendiente.min < 0
-              ? "llano y sin cruces"
-              : `en cuesta del ${exigencia.pendiente.min} al ${exigencia.pendiente.max}%`}
+            {exigencia.pendiente == null
+              ? "sin cruces, en cualquier terreno"
+              : exigencia.pendiente.min < 0
+                ? "llano y sin cruces"
+                : `en cuesta del ${exigencia.pendiente.min} al ${exigencia.pendiente.max}%`}
             .
           </p>
           {deporte === "bici" && (

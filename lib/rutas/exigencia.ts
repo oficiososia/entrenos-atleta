@@ -17,15 +17,20 @@ import type { ZoneRange } from "@/lib/zones";
 export type Exigencia = {
   /** «6×3' en Z4» — lo que el atleta reconoce de su sesión. */
   etiqueta: string;
-  zona: string;
+  /**
+   * `null` = no se sabe (el buscador libre con IA cuando la frase no la dice;
+   * mejoras IA 14-dic-2026). Solo hace falta para pasar minutos a metros.
+   */
+  zona: string | null;
   repeticiones: number;
   /** Metros que hay que poder rodar del tirón, sin parar ni girar. */
   largoM: number;
   /**
    * Ventana de pendiente media aceptable, en %. Un tramo fuera de aquí no
-   * sirve, por mucho que mida lo que toca.
+   * sirve, por mucho que mida lo que toca. `null` = cualquier terreno: la
+   * frase del buscador libre no lo dice (mejoras IA 14-dic-2026).
    */
-  pendiente: { min: number; max: number };
+  pendiente: { min: number; max: number } | null;
   /** De dónde sale `largoM`: prescrito en metros o calculado desde el tiempo. */
   origen: "distancia" | "tiempo";
 };

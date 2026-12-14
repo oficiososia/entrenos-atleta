@@ -36,8 +36,14 @@ export type Busqueda = {
     /** Exactamente uno de los dos: metros o segundos. */
     metros: number | null;
     segundos: number | null;
-    zona: string;
-    pendiente: Pendiente;
+    /**
+     * Las reglas ponen Z4 si la frase no dice zona (`ZONA_POR_DEFECTO`); el
+     * respaldo con IA deja `null` (mejoras IA 14-dic-2026: no rellenar lo que
+     * la frase no dice).
+     */
+    zona: string | null;
+    /** Igual: las reglas suponen llano; la IA deja `null` = cualquier terreno. */
+    pendiente: Pendiente | null;
   } | null;
   /** La distancia total de la ruta, si la frase la dice («12 km»). */
   distanciaTotalM: number | null;
@@ -281,12 +287,17 @@ export function describirBusqueda(b: Busqueda): string {
         : s.segundos! % 60 === 0
           ? `${s.segundos! / 60}'`
           : `${Math.floor(s.segundos! / 60)}'${String(s.segundos! % 60).padStart(2, "0")}"`;
-    if (s.repeticiones === 1 && s.metros != null && s.pendiente.min >= 0) {
+    if (s.repeticiones === 1 && s.metros != null && s.pendiente && s.pendiente.min >= 0) {
       // Una subida suelta: «subida de 6 km · del 3 al 12%».
       partes.push(`subida de ${cuanto} · del ${s.pendiente.min} al ${s.pendiente.max}%`);
     } else {
-      const terreno = s.pendiente.min < 0 ? "llano" : `cuesta del ${s.pendiente.min} al ${s.pendiente.max}%`;
-      partes.push(`${s.repeticiones}×${cuanto} en ${s.zona} · ${terreno}`);
+      const terreno =
+        s.pendiente == null
+          ? null
+          : s.pendiente.min < 0
+            ? "llano"
+            : `cuesta del ${s.pendiente.min} al ${s.pendiente.max}%`;
+      partes.push(`${s.repeticiones}×${cuanto}${s.zona ? ` en ${s.zona}` : ""}${terreno ? ` · ${terreno}` : ""}`);
     }
   }
   if (b.puerto) {

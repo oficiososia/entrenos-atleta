@@ -35,7 +35,7 @@ describe("tramosParaLaSesion", () => {
       [NORTE.lat, NORTE.lon],
     ],
   };
-  const exigencia = (pendiente: { min: number; max: number }): Exigencia => ({
+  const exigencia = (pendiente: { min: number; max: number } | null): Exigencia => ({
     etiqueta: "subida de 1 km",
     zona: "Z4",
     repeticiones: 1,
@@ -54,5 +54,13 @@ describe("tramosParaLaSesion", () => {
     const [t] = tramosParaLaSesion([tramo], SUR, exigencia({ min: -2, max: 2 }));
     expect(t.sirve).toBe(false);
     expect(t.subeHacia).toBeNull();
+  });
+
+  it("sin terreno pedido (la frase no lo dice) sirve cualquiera que mida lo que toca", () => {
+    const [t] = tramosParaLaSesion([tramo], SUR, exigencia(null));
+    expect(t.sirve).toBe(true);
+    expect(t.subeHacia).toBeNull();
+    const [corto] = tramosParaLaSesion([{ ...tramo, largoM: 500 }], SUR, exigencia(null));
+    expect(corto.sirve).toBe(false);
   });
 });

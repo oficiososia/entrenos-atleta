@@ -98,8 +98,26 @@ describe("interpretarConIa con Claude", () => {
     expect(b).toMatchObject({
       deporte: "carrera",
       puerto: null,
-      serie: { repeticiones: 8, metros: null, segundos: 180, zona: "Z4" },
+      serie: { repeticiones: 8, metros: null, segundos: 180, zona: null, pendiente: { min: 3, max: 12 } },
     });
+  });
+
+  it("lo que la frase no dice se queda vacío: ni Z4 ni llano por su cuenta", async () => {
+    red.respuesta = JSON.stringify({ ...SIN_NADA, repeticiones: 10, metrosPorRepeticion: 1000 });
+    const b = await interpretarConIa("quiero hacer diez series de un kilómetro");
+    expect(b?.serie).toEqual({ repeticiones: 10, metros: 1000, segundos: null, zona: null, pendiente: null });
+  });
+
+  it("una pendiente exacta («al 6%») se abre un punto arriba y abajo, como en las reglas", async () => {
+    red.respuesta = JSON.stringify({ ...SIN_NADA, repeticiones: 8, metrosPorRepeticion: 200, terreno: "cuesta", pendienteMinPct: 6, pendienteMaxPct: 6 });
+    const b = await interpretarConIa("cuestas de 200 metros al 6% para hacer 8");
+    expect(b?.serie?.pendiente).toEqual({ min: 5, max: 7 });
+  });
+
+  it("la zona y el terreno dichos sí pasan", async () => {
+    red.respuesta = JSON.stringify({ ...SIN_NADA, repeticiones: 6, metrosPorRepeticion: 1000, zona: "z4", terreno: "llano" });
+    const b = await interpretarConIa("quiero hacer 6x1000 a umbral en llano");
+    expect(b?.serie).toMatchObject({ zona: "Z4", pendiente: { min: -2, max: 2 } });
   });
 
   it("lo que se manda: Sonnet 5.5, esfuerzo low, salida estructurada nativa, fallbacks; sin temperature ni tool_choice", async () => {

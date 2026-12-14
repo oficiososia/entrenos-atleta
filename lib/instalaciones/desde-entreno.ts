@@ -65,9 +65,11 @@ const PISTA: Destino = {
 
 function tramos(exigencia: Exigencia): Destino {
   const terreno =
-    exigencia.pendiente.min < 0
-      ? "en llano"
-      : `en cuesta del ${exigencia.pendiente.min} al ${exigencia.pendiente.max}%`;
+    exigencia.pendiente == null
+      ? "en cualquier terreno"
+      : exigencia.pendiente.min < 0
+        ? "en llano"
+        : `en cuesta del ${exigencia.pendiente.min} al ${exigencia.pendiente.max}%`;
 
   return {
     clave: "tramos",
