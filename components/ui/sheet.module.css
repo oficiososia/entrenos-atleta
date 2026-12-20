@@ -275,3 +275,16 @@
     transform: scale(1);
   }
 }
+
+/* ═══════════════════════════════════════════════════ MATERIAL (20-dic-2026)
+ * Estilo iPhone: la hoja («Cómo fue», filtros) en material translúcido. El 88 %
+ * de superficie deja ver la página debajo y mantiene AA hasta en la tinta
+ * terciaria (≥ 4,6:1 en claro con la capa oscura detrás). Sin
+ * `backdrop-filter`, la hoja opaca de arriba. */
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .sheet {
+    background: color-mix(in srgb, var(--color-surface) 88%, transparent);
+    -webkit-backdrop-filter: blur(24px) saturate(1.6);
+    backdrop-filter: blur(24px) saturate(1.6);
+  }
+}

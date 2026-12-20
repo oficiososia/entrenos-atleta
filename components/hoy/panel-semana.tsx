@@ -15,6 +15,7 @@ import { formatNumber } from "@/lib/format";
 import { COMPLIANCE_SWATCH } from "@/components/calendario/compliance";
 import { DIA_LARGO, INICIALES } from "@/components/calendario/labels";
 import { SelectorSegmentado } from "@/components/ui/selector-segmentado";
+import { CambioDeContenido } from "@/components/layout/transiciones";
 import { CifraAnimada } from "@/components/ui/cifra-animada";
 import { cn } from "@/lib/utils";
 
@@ -144,6 +145,8 @@ export function EstaSemana({ semana, rango }: { semana: SemanaDelPanel; rango: s
         className={styles.semanaSelector}
       />
 
+      {/* Estilo iPhone (20-dic-2026): fundido cruzado al cambiar de segmento. */}
+      <CambioDeContenido clave={medida} nombre="hoy-semana-panel">
       <div
         role="tabpanel"
         id={`hoy-semana-${medida}`}
@@ -226,6 +229,7 @@ export function EstaSemana({ semana, rango }: { semana: SemanaDelPanel; rango: s
             })}
         </ol>
       </div>
+      </CambioDeContenido>
 
       <ul className={styles.cumplimiento} aria-label="Cumplimiento de la semana">
           {ESTADOS_CONTADOS.filter((k) => SIEMPRE.includes(k) || semana.cumplimiento[k] > 0).map((k) => (

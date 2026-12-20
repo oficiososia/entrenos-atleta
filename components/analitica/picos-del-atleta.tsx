@@ -5,6 +5,7 @@ import * as React from "react";
 import { formatNumber, formatPaceValue } from "@/lib/format";
 import { SportIcon } from "@/components/icons/sport";
 import { SelectorSegmentado } from "@/components/ui/selector-segmentado";
+import { CambioDeContenido } from "@/components/layout/transiciones";
 import { GraficaDePicos, type SerieDePicos } from "@/components/analitica/grafica-de-picos";
 import s from "@/components/analitica/analitica.module.css";
 import { mejoresMarcas, type MarcaDelAtleta } from "@/lib/actividades/marcas-del-atleta";
@@ -312,12 +313,13 @@ export function PicosDelAtleta({
         onCambio={elegir}
       />
 
+      {/* Estilo iPhone (20-dic-2026): fundido cruzado al cambiar de segmento. */}
+      <CambioDeContenido clave={periodo} nombre="picos-panel">
       <div
-        key={periodo}
         id={`picos-${periodo}`}
         role="tabpanel"
         aria-labelledby={`picos-tab-${periodo}`}
-        className={`aparecer ${s.curvas}`}
+        className={s.curvas}
       >
         {biciConDatos ? (
           <div className="min-w-0">
@@ -349,6 +351,7 @@ export function PicosDelAtleta({
           </p>
         )}
       </div>
+      </CambioDeContenido>
     </section>
   );
 }

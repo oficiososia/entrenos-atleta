@@ -751,3 +751,55 @@
   outline-offset: -3px;
   border-radius: var(--radio-control);
 }
+
+/* ═══════════════════════════════════════ MOVIMIENTO Y MATERIAL (20-dic-2026)
+ * Estilo iPhone, fase 6.
+ * · Blur: la barra de pestañas sube al 92 % de superficie (con contenido
+ *   oscuro debajo, los rótulos de 13 px en tinta terciaria seguían en 3,8:1;
+ *   así pasan de 4,5). La franja de arriba, al desplazar, también es material.
+ * · Magnification: como el Dock, la pestaña bajo el ratón o el foco crece y
+ *   sus vecinas un poco menos; en táctil queda el leve aumento al pulsar.
+ *   Solo `transform` (la propiedad `scale`), y nada con reduced-motion. */
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .tabs {
+    background: color-mix(in srgb, var(--color-surface) 92%, transparent);
+  }
+
+  .shell:has([data-cielo]) .topInset {
+    -webkit-backdrop-filter: blur(20px) saturate(1.6);
+    backdrop-filter: blur(20px) saturate(1.6);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tabIcon {
+    transform-origin: 50% 100%;
+  }
+
+  @media (hover: hover) {
+    .tab:hover .tabIcon,
+    .tab:focus-visible .tabIcon {
+      scale: 1.18;
+    }
+
+    .tab:has(+ .tab:hover) .tabIcon,
+    .tab:hover + .tab .tabIcon {
+      scale: 1.07;
+    }
+  }
+
+  .tabBoton {
+    transition: scale var(--dur-slow) var(--ease-spring);
+  }
+
+  @media (hover: hover) {
+    .tabCentral:hover .tabBoton,
+    .tabCentral:focus-visible .tabBoton {
+      scale: 1.08;
+    }
+  }
+
+  .tab:active .tabIcon {
+    scale: 1.1;
+  }
+}

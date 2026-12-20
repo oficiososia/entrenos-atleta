@@ -347,3 +347,29 @@
     transition: none;
   }
 }
+
+/* ═══════════════════════════════════════ MAGNIFICATION (20-dic-2026)
+ * Como el Dock de macOS: el icono bajo el ratón o el foco crece y sus vecinos
+ * de arriba y abajo un poco menos. Solo `scale`, y nada con reduced-motion.
+ * Los enlaces son hermanos dentro del <nav>. */
+@media (prefers-reduced-motion: no-preference) {
+  .linkIcon {
+    transition: scale var(--dur-slow) var(--ease-spring);
+  }
+
+  @media (hover: hover) {
+    .link:hover .linkIcon,
+    .link:focus-visible .linkIcon {
+      scale: 1.2;
+    }
+
+    .link:has(+ .link:hover) .linkIcon,
+    .link:hover + .link .linkIcon {
+      scale: 1.08;
+    }
+  }
+
+  .link:active .linkIcon {
+    scale: 1.1;
+  }
+}
