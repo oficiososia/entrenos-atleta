@@ -33,12 +33,17 @@
  *      viven en ficheros ESPEJO (copias) de las homónimas (mismo nombre, otra
  *      cosa). Es informativo: no cambia el código de salida.
  *
- * Si el repo hermano no está en ../entrenos-online (CI, Vercel), avisa y sale
- * con 0: es una comprobación de quien tiene los dos repos, no una puerta.
+ * Si el repo hermano no está en ../entrenos-online (Vercel, un clon suelto),
+ * avisa y sale con 0: en local es una comprobación de quien tiene los dos
+ * repos, no una puerta. Con `ESPEJO_EXIGIR_HERMANO=1` (así lo corre
+ * `.github/workflows/espejo.yml`) la falta del hermano es un ERROR y sale con
+ * 2: en CI un checkout del hermano que falla en silencio daría verde sin
+ * haber comparado nada.
  *
  * USO:
  *   npm run espejo:check
  *   npm run espejo:check -- --hermano C:/ruta/a/entrenos-online
+ *   ESPEJO_EXIGIR_HERMANO=1 npm run espejo:check   # en CI
  */
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
@@ -199,6 +204,10 @@ function funcionesExportadas(ruta: string, relativa: string, traducir: boolean):
 function main(): number {
   const hermano = hermanoDeArgs();
   if (!existsSync(join(hermano, "package.json"))) {
+    if (process.env.ESPEJO_EXIGIR_HERMANO === "1") {
+      console.error(`[espejo] No está el repo hermano en ${hermano} y ESPEJO_EXIGIR_HERMANO=1: sin él no se ha comparado nada.`);
+      return 2;
+    }
     console.warn(`[espejo] No está el repo hermano en ${hermano}: no hay nada con qué comparar. Se omite.`);
     return 0;
   }

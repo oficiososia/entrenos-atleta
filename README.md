@@ -60,8 +60,13 @@ Hay que tener presente lo siguiente:
   coma final) y las rutas de import que se llaman distinto
   (`lib/intervals-icu/` ↔ `lib/intervals/`), y lista las funciones exportadas
   con el mismo nombre que difieren. Sale con 1 si un «idéntico» ha divergido.
-  Sin el repo hermano (CI, Vercel) avisa y sale con 0. Los «adaptado» no se
+  Sin el repo hermano (Vercel, un clon suelto) avisa y sale con 0; con
+  `ESPEJO_EXIGIR_HERMANO=1` sale con 2. Los «adaptado» no se
   comparan enteros: su diferencia es a propósito y la cabecera dice cuál.
+  En GitHub lo corre `.github/workflows/espejo.yml` en cada push y PR a `main`,
+  con el hermano clonado al lado y `ESPEJO_EXIGIR_HERMANO=1`. Necesita el secreto
+  de Actions `ESPEJO_TOKEN`: un PAT fine-grained con sólo «Contents: read» sobre
+  `oficiososia/entrenos-online` (el repo es privado y el `GITHUB_TOKEN` no lo ve).
   `components/ui/*` NO es copia: comparte nombres con el del entrenador, pero
   allí es shadcn y aquí es propio.
 - `lib/database.types.ts` se genera; se regenera contra la base compartida.

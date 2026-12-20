@@ -1,0 +1,85 @@
+# LAS COPIAS ENTRE LOS DOS REPOS — `npm run espejo:check` en cada empujón.
+#
+# Este repo y entrenos-online comparten ~250 ficheros copiados a mano, cada uno
+# con su cabecera `// ESPEJO de … — idéntico|adaptado`. Un arreglo en un lado
+# no cruza solo al otro, y ya pasó: el CTL del atleta salió a la mitad durante
+# un mes porque el arreglo del entrenador nunca llegó aquí. El guion
+# (`scripts/espejo-check.ts`) lo detecta, pero sólo si alguien lo corre con los
+# dos repos al lado. Esto lo corre siempre.
+#
+# ── Por qué dos checkouts en carpetas hermanas ──────────────────────────────
+# El guion busca el hermano en `../entrenos-online` respecto a la raíz de este
+# repo. Actions no deja sacar un checkout fuera de `$GITHUB_WORKSPACE`, así que
+# los dos van DENTRO, uno al lado del otro:
+#     $GITHUB_WORKSPACE/entrenos-atleta   ← este repo
+#     $GITHUB_WORKSPACE/entrenos-online   ← el hermano
+# y la ruta por defecto del guion vale tal cual, sin `--hermano`.
+#
+# ── Por qué ESPEJO_TOKEN ────────────────────────────────────────────────────
+# entrenos-online es PRIVADO y el GITHUB_TOKEN de este workflow sólo ve este
+# repo. Hace falta un PAT fine-grained con «Contents: read» sobre
+# oficiososia/entrenos-online y nada más (ver README).
+#
+# ── Por qué ESPEJO_EXIGIR_HERMANO=1 ─────────────────────────────────────────
+# En local, sin el hermano al lado, el guion avisa y sale con 0. Aquí eso sería
+# un verde falso: si el checkout del hermano no deja nada, sale con 2.
+
+name: espejo
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: espejo-${{ github.ref }}
+  # Igual que `arbol.yml` del entrenador: en un PR sólo importa el último
+  # empujón; en `main` queremos el veredicto de cada commit.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  espejo:
+    name: copias ESPEJO iguales a entrenos-online
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: entrenos-atleta
+
+      - name: checkout del hermano (entrenos-online, privado)
+        uses: actions/checkout@v4
+        with:
+          repository: oficiososia/entrenos-online
+          path: entrenos-online
+          token: ${{ secrets.ESPEJO_TOKEN }}
+          # Siempre la `main` del entrenador: es contra lo que está desplegado
+          # allí contra lo que tienen que cuadrar las copias de aquí.
+          ref: main
+
+      - uses: actions/setup-node@v4
+        with:
+          # Este repo no tiene `.nvmrc` ni `engines`; se usa la misma versión
+          # que fija el `.nvmrc` del entrenador (24). El guion necesita Node
+          # que ejecute TypeScript sin compilar (>= 22.18).
+          node-version: 24
+          cache: npm
+          cache-dependency-path: entrenos-atleta/package-lock.json
+
+      # `npm install` y NO `npm ci`: el lockfile se escribe en Windows y sale
+      # incompleto para Linux (`Missing: @emnapi/runtime … from lock file`,
+      # comprobado aquí también), y `npm ci` lo rechaza entero. El guion sólo
+      # necesita `typescript`, pero se instala todo para no ir con otra versión.
+      - name: instalar dependencias
+        working-directory: entrenos-atleta
+        run: npm install --no-audit --no-fund
+
+      - name: npm run espejo:check
+        working-directory: entrenos-atleta
+        env:
+          ESPEJO_EXIGIR_HERMANO: "1"
+        run: npm run espejo:check
