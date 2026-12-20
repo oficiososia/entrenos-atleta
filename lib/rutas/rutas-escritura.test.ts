@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const brouter = vi.fn();
-vi.mock("./brouter-consulta", () => ({ consultarBrouter: (url: string) => brouter(url) }));
+vi.mock("./brouter-consulta", () => ({ consultarBrouter: (url: string, opciones?: unknown) => brouter(url, opciones) }));
 
 /** Lo último que se mandó a la tabla y lo que responde. */
 const base = {
@@ -162,6 +162,15 @@ describe("trazarRecorrido", () => {
     const r = await trazarRecorrido(PUNTOS, "carrera");
     expect(r).toEqual({ ok: true, datos: [{ lat: 42.46, lon: -2.44, ele: 380 }, { lat: 42.4, lon: -2.43, ele: 450 }] });
     expect(brouter.mock.calls[0][0]).toContain("profile=hiking-beta");
+  });
+  it("si el vigilante de BRouter corta la ruta, UN reintento sin caché", async () => {
+    brouter.mockRejectedValueOnce(new Error("brouter: operation killed by thread-priority-watchdog after 0 seconds"));
+    brouter.mockResolvedValueOnce({
+      features: [{ properties: { "track-length": "7000" }, geometry: { coordinates: [[-2.44, 42.46, 380], [-2.43, 42.4, 450]] } }],
+    });
+    expect((await trazarRecorrido(PUNTOS, "bici")).ok).toBe(true);
+    expect(brouter).toHaveBeenCalledTimes(2);
+    expect(brouter.mock.calls[1][1]).toEqual({ sinCache: true });
   });
   it("si BRouter falla, se dice (y por qué, si un punto cae lejos)", async () => {
     brouter.mockRejectedValue(new Error("brouter: target island detected for section 0"));

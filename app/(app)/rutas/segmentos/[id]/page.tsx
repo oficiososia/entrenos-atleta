@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { GitCompareArrows, Route } from "lucide-react";
 
 import { requireAthlete } from "@/lib/auth";
 import { enMadrid } from "@/lib/meteo/prevision-del-dia";
@@ -10,6 +11,7 @@ import { leerSegmento } from "@/lib/segmentos/segmentos-queries";
 import { Cielo } from "@/components/layout/cielo";
 import { Page } from "@/components/layout/layouts";
 import { Pantalla, VOLVER } from "@/components/layout/transiciones";
+import { buttonClassName } from "@/components/ui/button-clases";
 import { CifraClave, CifrasClave } from "@/components/ui/cifra-clave";
 import { Icon } from "@/components/ui/icon";
 import { CabeceraDelSegmento } from "@/components/segmentos/cabecera-del-segmento";
@@ -111,6 +113,18 @@ async function ElSegmento({ id, anoActual }: { id: string; anoActual: number }) 
           <section className={`vidrio concentrica ${styles.tarjetaMapa}`} aria-label="Mapa">
             <MapaDelSegmento puntos={segmento.puntos} deporte={segmento.deporte} nombre={segmento.nombre} />
           </section>
+          <div className={rutas.acciones}>
+            <Link href={`/rutas/trazar?segmento=${segmento.id}`} className={buttonClassName({ variant: "outline", size: "md" })}>
+              <Route className="size-5" aria-hidden />
+              Trazar un recorrido
+            </Link>
+            {pasos.length >= 2 && (
+              <Link href={`/rutas/segmentos/${segmento.id}/comparar`} className={buttonClassName({ variant: "outline", size: "md" })}>
+                <GitCompareArrows className="size-5" aria-hidden />
+                Comparar dos pasos
+              </Link>
+            )}
+          </div>
           {segmento.alturas && (
             <section className={`vidrio concentrica ${styles.tarjeta}`}>
               <h2 className="rotulo">Perfil</h2>

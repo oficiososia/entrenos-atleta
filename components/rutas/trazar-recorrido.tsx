@@ -21,6 +21,7 @@ import { SelectorSegmentado } from "@/components/ui/selector-segmentado";
 
 import { descargarGpx } from "./descargar-gpx";
 import estilosDelMapa from "./mapa-de-rutas.module.css";
+import pie from "./mis-rutas.module.css";
 import styles from "./trazar-recorrido.module.css";
 
 /**
@@ -275,6 +276,16 @@ export function TrazarRecorrido({
           {errorAlGuardar}
         </p>
       )}
+      <p className={pie.pie}>
+        {"Rutas: "}
+        <a href="https://brouter.de/" target="_blank" rel="noopener noreferrer">
+          BRouter
+        </a>
+        {", "}
+        <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">
+          © OpenStreetMap
+        </a>
+      </p>
     </div>
   );
 }

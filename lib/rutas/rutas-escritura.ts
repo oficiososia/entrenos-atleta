@@ -51,9 +51,21 @@ export async function trazarPorPueblos(
  * línea recta de reserva: el atleta está dibujando y un trazado inventado se mandaría al reloj. Si BRouter no responde
  * o no encuentra camino, se dice.
  */
+const REINTENTO_MS = 800;
+
 export async function trazarRecorrido(puntos: readonly PuntoDePaso[], deporte: DeporteDeRuta): Promise<Escritura<PuntoDeRuta[]>> {
+  const url = urlDelTrazado(puntos, deporte);
   try {
-    const trazado = puntosDeBrouter(await consultarBrouter(urlDelTrazado(puntos, deporte)));
+    let respuesta;
+    try {
+      respuesta = await consultarBrouter(url);
+    } catch (e) {
+      // La instancia pública corta a veces una ruta con su vigilante o pide esperar: UN reintento, sin caché.
+      if (!/watchdog|retry later/i.test(e instanceof Error ? e.message : String(e))) throw e;
+      await new Promise((r) => setTimeout(r, REINTENTO_MS));
+      respuesta = await consultarBrouter(url, { sinCache: true });
+    }
+    const trazado = puntosDeBrouter(respuesta);
     if (trazado) return { ok: true, datos: trazado };
     return { ok: false, motivo: "No hay camino entre esos puntos. Prueba a mover el último." };
   } catch (e) {

@@ -40,4 +40,43 @@ Base (Nexo, solo lectura, 20-dic): 251 trazas de 4 atletas, 0 de TrainingPeaks, 
 
 ## Lo hecho el 20-dic (rama `feat/mis-rutas-completa`)
 
-Ver el final de este fichero (se completa al cerrar).
+| Qué | Dónde |
+|---|---|
+| **Trazar un recorrido** tocando puntos en el mapa: por carretera en bici (`fastbike-lowtraffic`), por caminos y aceras a pie (`hiking-beta`); se vuelve a trazar sola tras cada toque; deshacer, volver a la salida, ver todo, dónde estoy, borrar; distancia, desnivel y perfil; guardar en Mis rutas y GPX para el reloj | `/rutas/trazar`, `components/rutas/trazar-recorrido.tsx`, `lib/rutas/trazar.ts`, actions `trazarRecorrido` y `guardarRecorrido` |
+| Partir de un **segmento** (`?segmento=`) o de una **ruta guardada** (`?ruta=`): su línea debajo y sus puntos de paso ya puestos | botón «Trazar un recorrido» en la ficha del segmento; «Trazar de nuevo» en el detalle de la ruta |
+| «En el mapa», tercera forma de añadir una ruta (junto a GPX y Pueblos) | `components/rutas/modos-de-nueva-ruta.tsx` |
+| **GPX para el reloj** de cualquier ruta guardada (en el navegador, sin petición) | detalle de la ruta, `components/rutas/descargar-gpx.tsx` |
+| **Mapa**: capa de segmentos con su chip; tocar una salida abre su actividad, un segmento su ficha, una ruta su detalle (resaltados) | `components/rutas/mapa-de-mis-entrenos.tsx`, `leerSegmentosDelMapa` |
+| **Comparar dos pasos** de un segmento, tramo a tramo, con lo acumulado | `/rutas/segmentos/[id]/comparar`, `lib/segmentos/comparar.ts` |
+| BRouter: un reintento sin caché cuando su vigilante corta la ruta | `lib/rutas/brouter-consulta.ts`, `trazarRecorrido` |
+| `MapaBase` avisa del toque en el suelo (`alTocarElSuelo`); ESPEJO llevado a entrenos-online | `components/mapa/mapa-base.tsx` en las dos apps |
+
+### Motor de rutas: BRouter (se queda)
+
+Mirados BRouter, OSRM, GraphHopper, Valhalla y OpenRouteService:
+
+- **BRouter**: gratis, sin clave, MIT, perfiles de bici de carretera con poco tráfico y de a pie, altitud en cada punto.
+  Ya lo usaban los pueblos de paso, los bucles y los puertos. Su instancia pública corta a veces («watchdog», «retry
+  later»): hay un reintento. Para mucho uso, autoalojarlo (8 GB, 8 núcleos dan más de 100.000 rutas al día).
+- OSRM: la demo pública es solo para coche y no es para producción.
+- GraphHopper y OpenRouteService: piden clave (cupos gratis de 500 y 2.000 al día) y no aportan nada que falte.
+- Valhalla (instancia de FOSSGIS): sin clave, buena alternativa si BRouter fallara mucho.
+
+**No hace falta ninguna variable en Vercel.**
+
+Privacidad: a BRouter solo van las coordenadas tocadas y el perfil, desde el servidor (BRouter ve la IP de Vercel, no
+la del atleta). «Dónde estoy» solo centra el mapa en el navegador. En la URL no va ninguna coordenada.
+
+### Migración (sin aplicar)
+
+`entrenos-online/supabase/migrations/20261220300000_rutas_trazadas.sql` (rama `feat/rutas-trazadas` de
+entrenos-online) y su `REVERTIR_NO_APLICADA_rutas_trazadas.sql`: `origen` admite `trazada` y la columna
+`puntos_de_paso`. Lleva `drop constraint`, así que se pega en el editor SQL. **Sin ella también funciona**: la ruta
+trazada se guarda como `gpx` y solo se pierde volver a trazarla desde sus puntos exactos (desde su línea, sí).
+
+### Sin verificar
+
+- En un iPhone real (los toques en el mapa, el 3D). Las capturas son de Chromium sin pantalla, con la cuenta de
+  prueba (Carla), sin salidas con GPS ni segmentos.
+- La comparación de pasos con datos reales: en la base no hay ningún paso aún; probada con trazas inventadas.
+- Guardar contra la base: no se ha guardado nada (regla de no escribir en producción). Probado con la base simulada.

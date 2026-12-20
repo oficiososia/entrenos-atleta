@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { Route } from "lucide-react";
 
 import { sumarDias } from "@/lib/athlete/vista-del-calendario";
 import { requireAthlete } from "@/lib/auth";
@@ -14,7 +15,9 @@ import { leerRuta, leerVelocidadesHabituales } from "@/lib/rutas/rutas-queries";
 import { Cielo } from "@/components/layout/cielo";
 import { Page } from "@/components/layout/layouts";
 import { Pantalla, VOLVER } from "@/components/layout/transiciones";
+import { buttonClassName } from "@/components/ui/button-clases";
 import { Icon } from "@/components/ui/icon";
+import { DescargarGpx } from "@/components/rutas/descargar-gpx";
 import { RutaDelDia } from "@/components/rutas/ruta-del-dia";
 import styles from "@/components/rutas/mis-rutas.module.css";
 
@@ -116,6 +119,15 @@ async function LaRuta({ id, fecha, hoy, ahoraMs }: { id: string; fecha: string; 
           {ruta.enLineaRecta ? " · en línea recta" : ""}
         </p>
       </header>
+      <div className={styles.acciones}>
+        <DescargarGpx nombre={ruta.nombre} puntos={ruta.puntos} size="sm" />
+        {!ruta.enLineaRecta && (
+          <Link href={`/rutas/trazar?ruta=${ruta.id}`} className={buttonClassName({ variant: "outline", size: "sm" })}>
+            <Route className="size-4" aria-hidden />
+            Trazar de nuevo
+          </Link>
+        )}
+      </div>
       <RutaDelDia
         ruta={ruta}
         fecha={fecha}
