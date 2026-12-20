@@ -17,6 +17,7 @@ import {
   SesionConEstado,
 } from "@/components/agenda/estado-de-la-sesion";
 import { StrengthList } from "@/components/strength-list";
+import { buttonClassName } from "@/components/ui/button-clases";
 import { SPORT_COLOR, SportIcon } from "@/components/icons/sport";
 import { PerfilDeZonas } from "@/components/hoy/perfil-de-zonas-vista";
 import { NotaDelEntrenadorVista } from "@/components/hoy/nota-del-entrenador";
@@ -285,6 +286,12 @@ export function AssignmentCard({
                 {/* La fuerza no tiene `structure` (ese modelo es de zonas y
                     distancias), así que sus ejercicios van aparte. */}
                 <StrengthList items={a.strength} />
+                {/* Fuerza guiada: serie a serie, con descanso y lo hecho guardado. */}
+                {a.strength.length > 0 && a.status === "planned" ? (
+                  <Link href={`/fuerza/${a.id}`} className={buttonClassName({ className: "mt-3 w-full" })}>
+                    Empezar la fuerza guiada
+                  </Link>
+                ) : null}
               </section>
             )}
             {/* Sin pasos escritos, «Ver la sesión» no puede abrir un hueco
