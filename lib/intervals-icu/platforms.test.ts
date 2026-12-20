@@ -2,7 +2,9 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  COMO_ACTIVAR_GARMIN_ENTRENOS,
   ICU_PLATFORMS,
+  esGarminSinEntrenos,
   avisoDeCadena,
   flagsFromStored,
   frasePorCadena,
@@ -185,5 +187,17 @@ describe("relojDelAtleta — ¿le llega el entreno a su reloj?", () => {
   it("solo Strava o nada → sin reloj", () => {
     expect(relojDelAtleta({ strava: true })).toBe("sin-reloj");
     expect(relojDelAtleta({})).toBe("sin-reloj");
+  });
+});
+
+describe("esGarminSinEntrenos (revisión del 20-dic-2026)", () => {
+  const de = (...claves: string[]) => ICU_PLATFORMS.filter((p) => claves.includes(p.key));
+  it("Garmin de salud sin el de entrenos: sí", () => {
+    expect(esGarminSinEntrenos(de("garmin_health", "strava"))).toBe(true);
+    expect(COMO_ACTIVAR_GARMIN_ENTRENOS).toContain("Upload planned workouts");
+  });
+  it("con el de entrenos, o sin Garmin: no", () => {
+    expect(esGarminSinEntrenos(de("garmin_health", "garmin_training"))).toBe(false);
+    expect(esGarminSinEntrenos(de("strava"))).toBe(false);
   });
 });
