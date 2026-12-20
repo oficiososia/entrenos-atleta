@@ -6,6 +6,7 @@
  * por cada uno (`lib/consentimientos/mis-consentimientos.ts`). La IA es
  * opcional: si se le preguntó, se guarda lo que eligió (sí o no).
  */
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { getCurrentAthlete } from "@/lib/auth";
@@ -40,5 +41,8 @@ export async function aceptarAlEntrarAction(_previo: EstadoAlEntrar, formData: F
       conTutor: tutor,
     });
   }
+  // Sin esto el navegador reutiliza la «/» que tenía guardada, la que le
+  // mandaba aquí, y vuelve a ver esta pantalla aunque ya haya aceptado.
+  revalidatePath("/", "layout");
   redirect("/");
 }
