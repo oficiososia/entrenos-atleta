@@ -36,7 +36,6 @@ import Link from "next/link";
 import { ChevronRight, Watch } from "lucide-react";
 import { Icon, iconoNexo, type ComponenteIcono } from "@/components/ui/icon";
 import { LogoDeMarca } from "@/components/brand/logo-de-marca";
-import { MARCA_POR_DEFECTO, marca } from "@/marcas";
 import { Cielo } from "@/components/layout/cielo";
 
 import { hayHojaAbierta, Sheet, SheetDescripcion, SheetTitulo } from "@/components/ui/sheet";
@@ -219,8 +218,6 @@ export function CabeceraDeHoy({
         <div className={styles.cabeceraFila}>
           <span className={styles.cabeceraMarca}>
             <LogoDeMarca size={22} tone="cielo" />
-            {/* Estilo iPhone (20-dic-2026): la marca del club «by Nexo». */}
-            {marca.id !== MARCA_POR_DEFECTO ? <span className={styles.byNexo}>by Nexo</span> : null}
           </span>
           <span className={styles.botonesCabecera}>
             {/* El chat con tu entrenador a UN toque (plan de intuitividad,

@@ -45,9 +45,10 @@
   overflow: hidden;
 }
 
+/* «by Nexo», pie discreto al final de la barra (#9cc9c4 sobre Abismo: 8:1). */
 .byNexo {
-  padding-bottom: 4px;
-  font-size: 0.8125rem;
+  margin: 8px 4px 0;
+  font-size: 0.75rem;
   color: var(--lateral-texto-suave);
   white-space: nowrap;
 }

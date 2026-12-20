@@ -107,7 +107,6 @@ export function DesktopSidebar({
       <div className={styles.brand}>
         <span className={styles.logo}>
           <LogoDeMarca size={26} tone="light" />
-          {marca.id !== MARCA_POR_DEFECTO ? <span className={styles.byNexo}>by Nexo</span> : null}
         </span>
         <button
           type="button"
@@ -142,6 +141,11 @@ export function DesktopSidebar({
           {entrenador}
         </span>
       </div>
+      {/* «by Nexo», abajo y discreto, debajo del atleta y su entrenador (el
+          usuario, 20-dic-2026: arriba solo el logo del club). */}
+      {marca.id !== MARCA_POR_DEFECTO ? (
+        <p className={cn(styles.byNexo, styles.soloAbierta)}>by Nexo</p>
+      ) : null}
     </div>
   );
 }

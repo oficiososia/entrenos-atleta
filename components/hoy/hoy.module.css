@@ -1900,15 +1900,9 @@
   }
 }
 
-/* «by Nexo» junto al logo del club (13 px, gris terciario: 5,7:1). */
+/* El logo del club, solo (el «by Nexo» va al final de Ajustes). */
 .cabeceraMarca {
   align-items: flex-end;
   gap: 6px;
 }
 
-.byNexo {
-  padding-bottom: 2px;
-  font-size: 0.8125rem;
-  color: var(--color-fg-subtle);
-  white-space: nowrap;
-}
