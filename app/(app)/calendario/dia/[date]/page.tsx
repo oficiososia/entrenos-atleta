@@ -6,6 +6,8 @@ import { CalendarX2 } from "lucide-react";
 import { fetchMyAssignments } from "@/lib/athlete/queries";
 import { AcordeonDelDia } from "@/components/agenda/acordeon-del-dia";
 import { AssignmentCard } from "@/components/assignment-card";
+import { PrevisualizacionDeTransicion } from "@/components/previsualizacion/previsualizacion";
+import { tramosDeTransicion } from "@/lib/previsualizacion/previsualizacion";
 import { leerIntegraciones } from "@/lib/integraciones/leer";
 import { sinNingunaConexion } from "@/lib/integraciones/pasos";
 import { ActivityCard } from "@/components/actividades/activity-card";
@@ -173,6 +175,12 @@ export default async function DayPage({
                 <section className="flex flex-col gap-8">
                   {/* El título del día ya lo dice: el rótulo, solo para el lector de pantalla. */}
                   <h2 className="sr-only">Entrenos del día</h2>
+                  {/* Bici seguida de carrera: el encadenado del día, en tramos. */}
+                  {tramosDeTransicion(dayAssignments) ? (
+                    <div className="vidrio relleno-tarjeta">
+                      <PrevisualizacionDeTransicion sesiones={dayAssignments} />
+                    </div>
+                  ) : null}
                   {/* Con lesión abierta, «Marcar hecho» pregunta el dolor (12-nov). */}
                   <PreguntaDeDolor lesiones={dolor !== null ? lesionesDelDolor : []} yaApuntado={dolor}>
                   <AcordeonDelDia

@@ -16,10 +16,9 @@ import {
   MarcarHechoDeLaTarjeta,
   SesionConEstado,
 } from "@/components/agenda/estado-de-la-sesion";
-import { StrengthList } from "@/components/strength-list";
-import { buttonClassName } from "@/components/ui/button-clases";
 import { SPORT_COLOR, SportIcon } from "@/components/icons/sport";
-import { PerfilDeZonas } from "@/components/hoy/perfil-de-zonas-vista";
+import { PrevisualizacionDeSesion } from "@/components/previsualizacion/previsualizacion";
+import { tipoDePrevisualizacion } from "@/lib/previsualizacion/previsualizacion";
 import { NotaDelEntrenadorVista } from "@/components/hoy/nota-del-entrenador";
 import { FeedbackSheet } from "@/components/hoy/feedback-sheet";
 import { EntrenoPorBloquesVista } from "@/components/entreno-por-bloques";
@@ -214,6 +213,7 @@ export function AssignmentCard({
     (a.description.trim() !== "" && a.description.trim() !== a.title.trim()) ||
     a.strength.length > 0;
   const idTitulo = `sesion-${a.id}-titulo`;
+  const tipoPrev = tipoDePrevisualizacion(a);
   // Las piezas de la columna izquierda en el iPad (ver `.pasos` en el CSS):
   // héroe, nota, feedback, el «Hecho» grande (hoy y pendiente) y la fila de acciones.
   const filas = 2 + (nota ? 1 : 0) + (pideFeedback ? 1 : 0) + (esHoy && a.status === "planned" ? 1 : 0);
@@ -259,7 +259,17 @@ export function AssignmentCard({
                 <p className="mt-1 text-[length:var(--fs-2)] text-[color:var(--color-fg-muted)]">{fuente}</p>
               )}
 
-              {a.structure && <PerfilDeZonas structure={a.structure} className={styles.perfil} />}
+              {/* La previsualización según su disciplina (`components/previsualizacion/`).
+                  Aquí arriba, bici y carrera enteras (perfil y minutos por zona);
+                  natación y fuerza en resumen, porque sus series y ejercicios
+                  van en «La sesión, paso a paso». */}
+              <div className={styles.perfil}>
+                <PrevisualizacionDeSesion
+                  sesion={a}
+                  compacta={tipoPrev === "natacion" || tipoPrev === "fuerza"}
+                  enlaceFuerza={false}
+                />
+              </div>
 
               {primary && <ActualLink match={primary} expectedDiscipline={discipline} />}
 
@@ -285,12 +295,12 @@ export function AssignmentCard({
                 ) : null}
                 {/* La fuerza no tiene `structure` (ese modelo es de zonas y
                     distancias), así que sus ejercicios van aparte. */}
-                <StrengthList items={a.strength} />
-                {/* Fuerza guiada: serie a serie, con descanso y lo hecho guardado. */}
-                {a.strength.length > 0 && a.status === "planned" ? (
-                  <Link href={`/fuerza/${a.id}`} className={buttonClassName({ className: "mt-3 w-full" })}>
-                    Empezar la fuerza guiada
-                  </Link>
+                {/* Sus ejercicios con series × reps y carga, y «Empezar la fuerza
+                    guiada» si sigue pendiente (`PrevisualizacionDeFuerza`). */}
+                {tipoPrev === "fuerza" ? (
+                  <div className="mt-2">
+                    <PrevisualizacionDeSesion sesion={a} />
+                  </div>
                 ) : null}
               </section>
             )}

@@ -76,6 +76,8 @@ export interface HeroView {
   sinDatosDelReloj: boolean;
   /** «Según tu reloj» · «De tu reloj, sin cifras», o `null` (`fuenteDeLoHecho`). */
   fuente: string | null;
+  /** La asignación entera, para `PrevisualizacionDeSesion` (vista por disciplina). */
+  sesion: AthleteAssignment;
 }
 
 export interface HoyView {
@@ -99,4 +101,6 @@ export interface HoyView {
    * cerrado (`lib/athlete/marcar-hecho.ts`).
    */
   pendientesDelFoco: number;
+  /** Las sesiones del día en foco, para `PrevisualizacionDeTransicion` (bici → carrera). */
+  sesionesDelFoco: AthleteAssignment[];
 }

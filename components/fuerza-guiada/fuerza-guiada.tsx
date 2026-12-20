@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, useTransition } from "react";
 
 import { terminarFuerzaGuiada } from "@/app/(app)/fuerza/[id]/actions";
+import { Compartido, nombreCompartido } from "@/components/layout/transiciones";
 import type { StrengthItem } from "@/lib/athlete/strength";
 import { formatoKg, planDeLaSesion, seriesEnOrden, type EjercicioDelPlan } from "@/lib/fuerza-guiada/plan";
 import {
@@ -267,7 +268,15 @@ function Serie({
         <p className={styles.etiqueta}>
           Ejercicio {estado.ejercicio + 1} de {plan.length} · Serie {estado.numero} de {e.series}
         </p>
-        <h1 className={styles.titulo}>{e.nombre}</h1>
+        {/* Punta del elemento compartido `ejercicio-<id>`: llega desde el
+            ejercicio de la lista (`components/previsualizacion/`). */}
+        {e.itemId != null ? (
+          <Compartido nombre={nombreCompartido.ejercicio(String(e.itemId))}>
+            <h1 className={styles.titulo}>{e.nombre}</h1>
+          </Compartido>
+        ) : (
+          <h1 className={styles.titulo}>{e.nombre}</h1>
+        )}
         <p className={styles.meta}>
           {e.dosis}
           {e.carga ? ` · ${e.carga}` : ""}

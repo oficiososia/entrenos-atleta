@@ -66,6 +66,8 @@ export interface CalendarAssignment {
   primary_match: CalendarActivity | null;
   compliance: CalendarComplianceKind;
   compliance_pct: number | null;
+  /** Hora prevista (`workout_assignments.scheduled_time`); ordena un encadenado bici → carrera. */
+  scheduled_time?: string | null;
 }
 
 export interface CalendarDay {
@@ -135,6 +137,7 @@ export function buildMonthGrid(year: number, month: number): {
 interface RawAssignment {
   id: string;
   scheduled_date: string;
+  scheduled_time?: string | null;
   status: string;
   custom_description: string | null;
   planned_duration_s: number | null;
@@ -275,7 +278,7 @@ export async function fetchCalendarMonthOrThrow(
   const assignmentsQuery = supabase
     .from("workout_assignments")
     .select(
-      `id, scheduled_date, status, custom_description, planned_duration_s, planned_distance_m,
+      `id, scheduled_date, scheduled_time, status, custom_description, planned_duration_s, planned_distance_m,
          ${SELECT_DEL_TIPO_DEL_HUECO},
          workouts ( structure, description, workout_blocks ( disciplines ( code ) ) ),
          workout_sessions!workout_assignments_session_id_fkey ( name, disciplines ( code ) )`,
@@ -445,6 +448,7 @@ export async function fetchCalendarMonthOrThrow(
       primary_match,
       compliance: compl.kind,
       compliance_pct: compl.pct,
+      scheduled_time: raw.scheduled_time ?? null,
     });
   }
 

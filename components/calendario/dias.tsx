@@ -17,6 +17,11 @@ import { CheckDibujado } from "@/components/ui/check-dibujado";
 import { TiempoEnLaFila } from "@/components/meteo/tiempo-en-la-fila";
 import { etiquetaDelResumen, type ResumenDelDia } from "@/lib/meteo/resumen-del-dia";
 
+import {
+  PrevisualizacionDeSesion,
+  PrevisualizacionDeTransicion,
+} from "@/components/previsualizacion/previsualizacion";
+
 import { COMPLIANCE_SWATCH, type ComplianceSwatch } from "./compliance";
 import { MONTH_NAMES } from "./labels";
 import styles from "./semanas.module.css";
@@ -257,6 +262,20 @@ function FichaDeEntreno({ a, hoy }: { a: CalendarAssignment; hoy: boolean }) {
   );
 }
 
+/**
+ * La previsualización compacta de la sesión (`components/previsualizacion/`),
+ * bajo su ficha: una línea de resumen y el perfil de zonas. Sin enlace a la
+ * fuerza guiada, porque la fila entera ya es un enlace al día.
+ */
+function FichaConPrevisualizacion({ a, hoy }: { a: CalendarAssignment; hoy: boolean }) {
+  return (
+    <span className={styles.fichaConPrevisualizacion}>
+      <FichaDeEntreno a={a} hoy={hoy} />
+      <PrevisualizacionDeSesion sesion={a} compacta enlaceFuerza={false} />
+    </span>
+  );
+}
+
 function FichaSuelta({ act }: { act: CalendarActivity }) {
   const v = volumen(act.moving_time_s, act.distance_m, act.discipline_code);
   const nombre =
@@ -328,8 +347,12 @@ export function Dia({
         <span className={styles.fichas} aria-hidden>
           {tiempo ? <TiempoEnLaFila r={tiempo} /> : null}
           {entrenos.map((a) => (
-            <FichaDeEntreno key={a.id} a={a} hoy={isToday} />
+            <FichaConPrevisualizacion key={a.id} a={a} hoy={isToday} />
           ))}
+          {/* Bici seguida de carrera el mismo día: sus tramos, como encadenado. */}
+          <PrevisualizacionDeTransicion
+            sesiones={entrenos.map((a) => ({ ...a, scheduled_time: a.scheduled_time ?? null }))}
+          />
           {sueltas.map((act) => (
             <FichaSuelta key={`s${act.id}`} act={act} />
           ))}

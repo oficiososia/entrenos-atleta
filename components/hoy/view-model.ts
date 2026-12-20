@@ -174,6 +174,7 @@ export function buildHoyView({
         feedback: heroA.athlete_feedback,
         sinDatosDelReloj: heroA.sin_datos_del_reloj,
         fuente: fuenteDeLaAsignacion(heroA),
+        sesion: heroA,
       }
     : null;
 
@@ -196,5 +197,6 @@ export function buildHoyView({
     focusLabel,
     focusIsToday: focus === todayIso,
     pendientesDelFoco: focusItems.filter((a) => a.status === "planned").length,
+    sesionesDelFoco: focusItems,
   };
 }

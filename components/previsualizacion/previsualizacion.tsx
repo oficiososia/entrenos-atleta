@@ -1,7 +1,9 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 
 import { EntrenoPorBloquesVista } from "@/components/entreno-por-bloques";
 import { PerfilDeZonas } from "@/components/hoy/perfil-de-zonas-vista";
+import { Compartido, IR_AL_DETALLE, nombreCompartido } from "@/components/layout/transiciones";
 import type { AthleteAssignment } from "@/lib/athlete/queries";
 import { disciplineColor, zoneColor } from "@/lib/design/tokens";
 import { planDeLaSesion } from "@/lib/fuerza-guiada/plan";
@@ -29,25 +31,37 @@ import styles from "./previsualizacion.module.css";
  *
  * Transición va aparte (`PrevisualizacionDeTransicion`): son VARIAS sesiones del día.
  */
+/** Lo que la previsualización lee de una sesión: vale una `AthleteAssignment`
+ * entera o la ficha más corta del calendario (`CalendarAssignment`, sin fuerza
+ * ni bloques). */
+export type SesionPrevisualizable = Pick<AthleteAssignment, "id" | "status" | "discipline_code" | "structure" | "planned"> &
+  Partial<Pick<AthleteAssignment, "strength" | "bloques">>;
+
+type SesionCompleta = Pick<
+  AthleteAssignment,
+  "id" | "status" | "discipline_code" | "structure" | "planned" | "strength" | "bloques"
+>;
+
 export function PrevisualizacionDeSesion({
   sesion,
   compacta = false,
   enlaceFuerza = true,
 }: {
-  sesion: AthleteAssignment;
+  sesion: SesionPrevisualizable;
   /** Para filas de calendario: una línea de resumen y el perfil, sin listas. */
   compacta?: boolean;
   /** En fuerza, el botón «Empezar» a `/fuerza/[id]` (no en una sesión ya hecha). */
   enlaceFuerza?: boolean;
 }) {
-  const tipo = tipoDePrevisualizacion(sesion);
-  if (tipo === "fuerza") return <PrevisualizacionDeFuerza sesion={sesion} compacta={compacta} enlace={enlaceFuerza} />;
-  if (tipo === "natacion") return <PrevisualizacionDeNatacion sesion={sesion} compacta={compacta} />;
-  if (tipo === "bici" || tipo === "carrera") return <PrevisualizacionPorZonas sesion={sesion} tipo={tipo} compacta={compacta} />;
+  const completa: SesionCompleta = { ...sesion, strength: sesion.strength ?? [], bloques: sesion.bloques ?? null };
+  const tipo = tipoDePrevisualizacion(completa);
+  if (tipo === "fuerza") return <PrevisualizacionDeFuerza sesion={completa} compacta={compacta} enlace={enlaceFuerza} />;
+  if (tipo === "natacion") return <PrevisualizacionDeNatacion sesion={completa} compacta={compacta} />;
+  if (tipo === "bici" || tipo === "carrera") return <PrevisualizacionPorZonas sesion={completa} tipo={tipo} compacta={compacta} />;
   return null;
 }
 
-function TablaDeZonas({ sesion, metrica }: { sesion: AthleteAssignment; metrica: string | null }) {
+function TablaDeZonas({ sesion, metrica }: { sesion: SesionCompleta; metrica: string | null }) {
   const t = totalesPorZona(sesion.structure);
   if (t.zonas.length === 0) return null;
   return (
@@ -72,7 +86,7 @@ function TablaDeZonas({ sesion, metrica }: { sesion: AthleteAssignment; metrica:
   );
 }
 
-export function PrevisualizacionDeNatacion({ sesion, compacta = false }: { sesion: AthleteAssignment; compacta?: boolean }) {
+export function PrevisualizacionDeNatacion({ sesion, compacta = false }: { sesion: SesionCompleta; compacta?: boolean }) {
   const t = totalesPorZona(sesion.structure);
   const piscina = sesion.structure?.pool_length_m ?? null;
   const total = t.unidad === "m" && t.total > 0 ? t.total : (sesion.planned?.distance_m ?? 0);
@@ -97,7 +111,7 @@ export function PrevisualizacionPorZonas({
   tipo,
   compacta = false,
 }: {
-  sesion: AthleteAssignment;
+  sesion: SesionCompleta;
   tipo: "bici" | "carrera";
   compacta?: boolean;
 }) {
@@ -121,7 +135,7 @@ export function PrevisualizacionDeFuerza({
   compacta = false,
   enlace = true,
 }: {
-  sesion: AthleteAssignment;
+  sesion: SesionCompleta;
   compacta?: boolean;
   enlace?: boolean;
 }) {
@@ -137,10 +151,12 @@ export function PrevisualizacionDeFuerza({
         <ol className={styles.ejercicios}>
           {plan.ejercicios.map((e) => (
             <li key={e.indice} className={styles.ejercicio}>
-              <span className={styles.ejercicioNombre}>
-                {e.nombre}
-                {e.principal ? <span className={styles.principal}>Principal</span> : null}
-              </span>
+              <NombreDelEjercicio itemId={e.itemId}>
+                <span className={styles.ejercicioNombre}>
+                  {e.nombre}
+                  {e.principal ? <span className={styles.principal}>Principal</span> : null}
+                </span>
+              </NombreDelEjercicio>
               <span className={styles.ejercicioDosis}>
                 {e.dosis}
                 {e.carga ? ` · ${e.carga}` : ""}
@@ -151,12 +167,22 @@ export function PrevisualizacionDeFuerza({
         </ol>
       )}
       {enlace && !hecha ? (
-        <Link href={`/fuerza/${sesion.id}`} className={styles.empezar}>
+        <Link href={`/fuerza/${sesion.id}`} transitionTypes={IR_AL_DETALLE} className={styles.empezar}>
           Empezar la fuerza guiada
         </Link>
       ) : null}
     </div>
   );
+}
+
+/**
+ * El ejercicio de la lista, como punta del elemento compartido `ejercicio-<id>`:
+ * al «Empezar», viaja hasta la serie en curso de `/fuerza/[id]` (la otra punta,
+ * en `fuerza-guiada.tsx`). Sin `itemId` no hay pareja posible.
+ */
+function NombreDelEjercicio({ itemId, children }: { itemId: number | null; children: ReactNode }) {
+  if (itemId == null) return <>{children}</>;
+  return <Compartido nombre={nombreCompartido.ejercicio(String(itemId))}>{children}</Compartido>;
 }
 
 const NOMBRE: Record<"natacion" | "ciclismo" | "carrera", string> = {

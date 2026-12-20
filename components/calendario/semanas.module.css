@@ -334,6 +334,19 @@
   min-width: 0;
 }
 
+/* La ficha con su previsualización compacta debajo (`dias.tsx`), alineada
+   con el nombre: 6px de raya + 12px de hueco. */
+.fichaConPrevisualizacion {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.fichaConPrevisualizacion > :last-child:not(:first-child) {
+  padding-left: 18px;
+}
+
 /* ──────────────────────────────────────────────────────────  La ficha */
 /*
  * La raya del color de la disciplina a la izquierda, a todo el alto; el

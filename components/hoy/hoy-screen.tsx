@@ -46,7 +46,10 @@ import { esSesionContinua } from "./ajuste-calor";
 import { FeedbackSheet, type FeedbackTarget } from "./feedback-sheet";
 import { PreguntaDeDolor } from "@/components/lesiones/pregunta-de-dolor";
 import { MandarAMiRelojHoy } from "./mandar-a-mi-reloj-hoy";
-import { PerfilDeZonas } from "./perfil-de-zonas-vista";
+import {
+  PrevisualizacionDeSesion,
+  PrevisualizacionDeTransicion,
+} from "@/components/previsualizacion/previsualizacion";
 import { opcionesParaMandar } from "./mandar-a-mi-reloj";
 import type { HeroView, HoyView } from "./types";
 import styles from "./hoy.module.css";
@@ -510,10 +513,13 @@ function FocusBlock({
               arriba ya lo dice (`fuenteDeLoHecho`). */}
           {hero.done && hero.fuente && <p className={styles.fuenteDeLoHecho}>{hero.fuente}</p>}
 
-          {/* El perfil de zonas sale de la MISMA estructura que el resto de
-              pantallas (`flattenStructure`); ver `perfil-de-zonas.ts`. Sus
-              barras crecen al llegar. */}
-          <PerfilDeZonas structure={hero.structure} />
+          {/* La previsualización SEGÚN SU DISCIPLINA (`components/previsualizacion/`):
+              natación con piscina, metros y largos; bici y carrera con el perfil
+              de zonas (la MISMA estructura que el resto de pantallas) y los
+              minutos por zona; fuerza con sus ejercicios y «Empezar». Si el día
+              encadena bici y carrera, debajo van sus tramos. */}
+          <PrevisualizacionDeSesion sesion={hero.sesion} />
+          <PrevisualizacionDeTransicion sesiones={view.sesionesDelFoco} />
 
           {/* El texto del entrenador, recortado a dos líneas: los bloques y
               los ejercicios enteros viven en «Ver la sesión». */}
