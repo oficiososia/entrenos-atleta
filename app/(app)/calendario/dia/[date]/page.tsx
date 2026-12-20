@@ -6,7 +6,7 @@ import { CalendarX2 } from "lucide-react";
 import { fetchMyAssignments } from "@/lib/athlete/queries";
 import { AcordeonDelDia } from "@/components/agenda/acordeon-del-dia";
 import { AssignmentCard } from "@/components/assignment-card";
-import { PrevisualizacionDeTransicion } from "@/components/previsualizacion/previsualizacion";
+import { PrevisualizacionDeSesion, PrevisualizacionDeTransicion } from "@/components/previsualizacion/previsualizacion";
 import { tramosDeTransicion } from "@/lib/previsualizacion/previsualizacion";
 import { leerIntegraciones } from "@/lib/integraciones/leer";
 import { sinNingunaConexion } from "@/lib/integraciones/pasos";
@@ -203,6 +203,9 @@ export default async function DayPage({
                       pideFeedback={a.status !== "planned" || date <= hoy}
                       pendientesDelDia={pendientesDelDia}
                       rangosDeZona={rangosDeZona}
+                      // Cómo es la sesión según su disciplina, bajo la cabecera. Sin
+                      // su «Empezar»: la fuerza guiada ya tiene el suyo en los pasos.
+                      previsualizacion={<PrevisualizacionDeSesion sesion={a} enlaceFuerza={false} />}
                     />
                   ))}
                   </AcordeonDelDia>
