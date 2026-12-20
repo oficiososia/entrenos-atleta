@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { MARCAS, MARCA_POR_DEFECTO, cssDeMarca, marcaDelEntorno, variablesDeMarca } from "./index";
+import { MARCAS, MARCA_POR_DEFECTO, cssDeMarca, marcaDelEntorno, variablesDeEstilo, variablesDeMarca } from "./index";
 import { LOGOS } from "./logos";
 
 const raiz = join(__dirname, "..");
@@ -37,5 +37,15 @@ describe("kits de marca", () => {
     expect(marcaDelEntorno("  ").id).toBe("nexo");
     expect(marcaDelEntorno("tritones-rioja").id).toBe("tritones-rioja");
     expect(() => marcaDelEntorno("no-existe")).toThrow(/no es una marca registrada/);
+  });
+
+  it("Nexo no trae estilo propio; el de otra marca solo pisa tokens que existen en globals.css", () => {
+    expect(variablesDeEstilo(MARCAS[MARCA_POR_DEFECTO])).toEqual({});
+    for (const kit of Object.values(MARCAS)) {
+      for (const variable of Object.keys(variablesDeEstilo(kit))) {
+        expect(globals, `${kit.id}: ${variable}`).toMatch(new RegExp(`${variable}:`));
+      }
+    }
+    expect(cssDeMarca(MARCAS["tritones-rioja"])).toContain("--color-bg:light-dark(#f2f2f7, #000000)");
   });
 });

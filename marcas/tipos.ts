@@ -121,4 +121,112 @@ export type KitDeMarca = {
    */
   arranque: string | null;
   fuente: FuenteDeMarca;
+  /**
+   * El ESTILO de la marca, cuando no es el de Nexo (20-dic-2026). Opcional:
+   * sin él, la app sale con el estilo de serie de `app/globals.css` (el de
+   * Nexo, hueso y latón). Con él, el layout pisa los tokens de PAPEL
+   * (`--color-bg`, `--color-surface`, `--color-fg*`, `--color-brand*`…) y
+   * fija los del estilo iPhone (sombras en capas, cabecera con degradado,
+   * letra de títulos y cifras, barra lateral). Ver `variablesDeEstilo`.
+   */
+  estilo?: EstiloDeMarca;
+};
+
+/**
+ * El estilo «iPhone» de una marca (Tritones Rioja, 20-dic-2026; canvas
+ * «Nexo estilo iPhone», página Tokens). Todos los colores de texto están
+ * medidos (WCAG 2.1 AA ≥ 4,5:1) sobre la superficie donde se usan; el
+ * comentario de cada campo dice sobre cuál.
+ */
+export type EstiloDeMarca = {
+  superficies: {
+    /** El fondo de la app (iOS: #f2f2f7 / negro). */
+    fondo: Par;
+    /** Las tarjetas (blanco / #1c1c1e). */
+    tarjeta: Par;
+    /** Segunda superficie: campos, chips, pistas. */
+    tarjeta2: Par;
+    /** Filete de 1 px. */
+    borde: Par;
+    /** El separador de filas de una lista agrupada. */
+    bordeSutil: Par;
+    /** La fila de hoy en una lista. */
+    filaHoy: Par;
+  };
+  texto: {
+    /** Tinta principal. */
+    tinta: Par;
+    /** Secundario: ≥ 4,5:1 sobre fondo, tarjeta y tarjeta2. */
+    suave: Par;
+    /** Terciario: pies y etiquetas, ≥ 4,5:1 sobre tarjeta y fondo. */
+    tenue: Par;
+  };
+  acento: {
+    /** El botón principal y su texto encima (≥ 4,5:1). */
+    boton: Par;
+    botonHover: Par;
+    botonTexto: Par;
+    /** El acento como TEXTO (enlaces, la pestaña activa). */
+    texto: Par;
+    /** El tinte de las tarjetas destacadas (tinta encima ≥ 4,5:1). */
+    tinte: Par;
+    /** El relleno de marca (gráficos, puntos). No es texto: 3:1. */
+    relleno: Par;
+    /** El anillo de foco. */
+    foco: Par;
+  };
+  /** El segundo acento (Meta, el naranja): hoy, carreras, lo que pide atención. */
+  meta: {
+    /** Relleno con texto blanco encima (≥ 4,5:1). */
+    relleno: string;
+    /** Tinte de chips y su tinta (≥ 4,5:1 sobre el tinte). */
+    tinte: Par;
+    tinta: Par;
+    /** Meta como texto sobre la barra lateral (Abismo). */
+    sobreOscuro: string;
+  };
+  /** La cabecera de marca: un degradado con SOLO texto blanco encima. */
+  cabecera: {
+    fondo: string;
+    sombra: string;
+    /** Botón translúcido sobre la cabecera (texto blanco). */
+    boton: string;
+  };
+  forma: {
+    /** Sombra de las tarjetas (en capas, sin filete). */
+    sombraTarjeta: Par;
+    /** Sombra de los botones destacados. */
+    sombraBoton: string;
+    radioTarjeta: string;
+    radioCabecera: string;
+  };
+  letra: {
+    /** La de la interfaz (la del sistema; Inter de respaldo). */
+    cuerpo: string;
+    /** Títulos de pantalla y de cabecera. */
+    titulos: string;
+    /** Las cifras grandes (CTL, cuentas atrás). */
+    cifras: string;
+    /** La notación de los entrenos (10x500Z4). */
+    mono: string;
+  };
+  /** La barra lateral de escritorio. */
+  lateral: {
+    fondo: string;
+    texto: string;
+    textoSuave: string;
+    icono: string;
+    /** La entrada elegida: relleno y su texto. */
+    elegida: string;
+    elegidaTexto: string;
+    /** Las tarjetas de dentro (la sesión de hoy, la carrera). */
+    tarjeta: string;
+  };
+  /**
+   * Las ZONAS de esta marca: relleno para barras y puntos (siempre con su
+   * nombre al lado) y tinta para el texto. Normalmente las zonas no son de la
+   * marca; aquí sí, porque el Z3 y el Z4 de serie se confundían con el verde
+   * azulado de Tritones (canvas, Tokens: Z3 pasa a 200° y Z4 a 128°).
+   */
+  zonas?: Record<"z1" | "z2" | "z3" | "z4" | "z5" | "z6" | "z7" | "z8", { relleno: string; tinta: Par }>;
 };

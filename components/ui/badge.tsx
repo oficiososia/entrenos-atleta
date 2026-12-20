@@ -1,6 +1,6 @@
 import type { HTMLAttributes } from "react";
 
-import { zoneColor, zoneFgColor } from "@/lib/design/tokens";
+import { zoneTextColor, zoneTintColor } from "@/lib/design/tokens";
 import { cn } from "@/lib/utils";
 
 type Tone =
@@ -98,9 +98,9 @@ export function Badge({ tone = "default", punto, className, children, ...rest }:
 }
 
 /**
- * Chip de ZONA del handoff: relleno sólido `--zone-zN`, tinta `--zone-zN-fg`
- * (la medida para que se lea encima, ver `lib/design/tokens.ts`), radio 4 y
- * 13/700. Los colores de zona son DATO y no se tocan con la marca.
+ * Chip de ZONA: el tinte de la zona (su relleno al 16 %) con su TINTA encima
+ * (estilo iPhone, 20-dic-2026: con relleno sólido, Z2 no pasaba AA con
+ * ningún texto). Radio pequeño y 13/700. Ver `lib/design/tokens.ts`.
  */
 export function ChipZona({
   zona,
@@ -114,10 +114,10 @@ export function ChipZona({
   return (
     <span
       className={cn(
-        "inline-flex min-w-8 items-center justify-center rounded-[var(--radius-sm)] px-1.5 py-0.5 text-[length:var(--fs-3)] font-bold leading-tight",
+        "inline-flex min-w-8 items-center justify-center rounded-[var(--radio-pequeno)] px-1.5 py-0.5 text-[length:var(--fs-3)] font-bold leading-tight",
         className,
       )}
-      style={{ backgroundColor: zoneColor(zona), color: zoneFgColor(zona) }}
+      style={{ backgroundColor: zoneTintColor(zona), color: zoneTextColor(zona) }}
       {...rest}
     >
       {children ?? zona.toUpperCase()}

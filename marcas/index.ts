@@ -11,7 +11,7 @@
  */
 import { nexo } from "./nexo/kit";
 import { tritonesRioja } from "./tritones-rioja/kit";
-import type { KitDeMarca } from "./tipos";
+import type { KitDeMarca, Par } from "./tipos";
 
 export type { KitDeMarca } from "./tipos";
 
@@ -92,9 +92,93 @@ export function variablesDeMarca(kit: KitDeMarca): Record<string, string> {
   };
 }
 
-/** La hoja de la marca: `:root[data-marca="<id>"] { --marca-…: … }`. */
+const ld = (p: Par) => `light-dark(${p.claro}, ${p.oscuro})`;
+
+/**
+ * Los tokens que pisa el ESTILO de una marca (`KitDeMarca.estilo`), o nada si
+ * no trae (Nexo). No son primitivas `--marca-*`: son los tokens de papel de
+ * `app/globals.css` (`--color-bg`, `--color-brand*`, `--vidrio*`…) y los del
+ * estilo iPhone (`--sombra-tarjeta`, `--cabecera-fondo`, `--lateral-*`…),
+ * cuyos valores de serie, los de Nexo, están en globals.css.
+ */
+export function variablesDeEstilo(kit: KitDeMarca): Record<string, string> {
+  const e = kit.estilo;
+  if (!e) return {};
+  const { superficies: sup, texto, acento, meta, cabecera, forma, letra, lateral } = e;
+  const v: Record<string, string> = {
+    "--color-bg": ld(sup.fondo),
+    "--color-surface": ld(sup.tarjeta),
+    "--color-surface-2": ld(sup.tarjeta2),
+    "--color-border": ld(sup.borde),
+    "--color-border-subtle": ld(sup.bordeSutil),
+    "--color-hoy-fila": ld(sup.filaHoy),
+    "--color-fg": ld(texto.tinta),
+    "--color-fg-muted": ld(texto.suave),
+    "--color-fg-subtle": ld(texto.tenue),
+    "--color-brand": ld(acento.texto),
+    "--color-brand-hover": ld(acento.botonHover),
+    "--color-brand-soft": ld(acento.tinte),
+    "--color-brand-fg": ld(acento.botonTexto),
+    "--color-brand-solid": ld(acento.boton),
+    "--color-brand-solid-hover": ld(acento.botonHover),
+    "--color-brand-text": ld(acento.texto),
+    "--color-laton": ld(acento.relleno),
+    "--color-laton-ink": acento.texto.claro,
+    "--color-focus": ld(acento.foco),
+    "--color-acento-texto": ld(acento.texto),
+    "--color-acento-tinte": ld(acento.tinte),
+    "--color-acento-relleno": ld(acento.relleno),
+    "--color-meta": meta.relleno,
+    "--color-meta-tinte": ld(meta.tinte),
+    "--color-meta-tinta": ld(meta.tinta),
+    "--color-meta-sobre-oscuro": meta.sobreOscuro,
+    // El vidrio de Amanecer pasa a tarjeta opaca con sombra en capas.
+    "--vidrio": ld(sup.tarjeta),
+    "--vidrio-solido": ld(sup.tarjeta),
+    "--vidrio-borde": "transparent",
+    "--sombra-vidrio": ld(forma.sombraTarjeta),
+    "--sombra-tarjeta": ld(forma.sombraTarjeta),
+    "--tarjeta-borde": "transparent",
+    "--sombra-boton": forma.sombraBoton,
+    "--radius-tarjeta": forma.radioTarjeta,
+    "--radio-cabecera": forma.radioCabecera,
+    // El cielo de Hoy se apaga: la marca va en la cabecera, no en el fondo.
+    "--cielo": "linear-gradient(var(--color-bg), var(--color-bg))",
+    "--cielo-sol": "none",
+    "--cielo-tx": ld(texto.tinta),
+    // El «oro» (botón principal de Amanecer) es el botón de la marca.
+    "--oro": `linear-gradient(${ld(acento.boton)}, ${ld(acento.boton)})`,
+    "--oro-tx": ld(acento.botonTexto),
+    "--cabecera-fondo": cabecera.fondo,
+    "--cabecera-sombra": cabecera.sombra,
+    "--cabecera-boton": cabecera.boton,
+    "--font-titulos": letra.titulos,
+    "--font-cifras": letra.cifras,
+    "--font-notacion": letra.mono,
+    "--lateral-fondo": lateral.fondo,
+    "--lateral-texto": lateral.texto,
+    "--lateral-texto-suave": lateral.textoSuave,
+    "--lateral-icono": lateral.icono,
+    "--lateral-elegida": lateral.elegida,
+    "--lateral-elegida-texto": lateral.elegidaTexto,
+    "--lateral-tarjeta": lateral.tarjeta,
+    "--lateral-meta": meta.relleno,
+  };
+  if (e.zonas) {
+    for (const [z, { relleno, tinta }] of Object.entries(e.zonas)) {
+      v[`--zone-${z}`] = relleno;
+      v[`--zone-${z}-text`] = ld(tinta);
+    }
+  }
+  return v;
+}
+
+/**
+ * La hoja de la marca: `:root[data-marca="<id>"] { --marca-…: …; <estilo> }`.
+ * Gana al `:root` de globals.css por especificidad.
+ */
 export function cssDeMarca(kit: KitDeMarca): string {
-  const cuerpo = Object.entries(variablesDeMarca(kit))
+  const cuerpo = Object.entries({ ...variablesDeMarca(kit), ...variablesDeEstilo(kit) })
     .map(([k, v]) => `${k}:${v.replace(/[<>{};]/g, "")}`)
     .join(";");
   return `:root[data-marca="${kit.id}"]{${cuerpo}}`;
