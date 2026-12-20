@@ -155,6 +155,13 @@ export function variablesDeEstilo(kit: KitDeMarca): Record<string, string> {
     "--font-titulos": letra.titulos,
     "--font-cifras": letra.cifras,
     "--font-notacion": letra.mono,
+    // El rótulo de sección, como el título de sección de iOS.
+    "--rotulo-letra": letra.titulos,
+    "--rotulo-tamano": "1.25rem",
+    "--rotulo-peso": "700",
+    "--rotulo-espaciado": "-0.005em",
+    "--rotulo-mayusculas": "none",
+    "--rotulo-color": ld(texto.tinta),
     "--lateral-fondo": lateral.fondo,
     "--lateral-texto": lateral.texto,
     "--lateral-texto-suave": lateral.textoSuave,

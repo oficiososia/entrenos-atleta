@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { LogoDeMarca } from "@/components/brand/logo-de-marca";
+import { MARCA_POR_DEFECTO, marca } from "@/marcas";
 import { TRAZO_ICONO, TRAZO_ICONO_ACTIVO } from "@/components/ui/icon";
 import { cn } from "@/lib/utils";
 
@@ -106,7 +107,7 @@ export function DesktopSidebar({
       <div className={styles.brand}>
         <span className={styles.logo}>
           <LogoDeMarca size={26} tone="light" />
-          <span className={styles.byNexo}>by Nexo</span>
+          {marca.id !== MARCA_POR_DEFECTO ? <span className={styles.byNexo}>by Nexo</span> : null}
         </span>
         <button
           type="button"

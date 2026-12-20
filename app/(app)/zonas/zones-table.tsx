@@ -152,15 +152,94 @@ export function ZonesTables({
       <h2 id="tus-zonas" className={CLASE_SECCION}>
         Tus zonas
       </h2>
-      <ZonasPorDeporte
-        inicial={inicial}
-        deportes={disciplines.map((d) => ({
-          id: d.disciplineKind,
-          nombre: UI[d.disciplineKind].name,
-          contenido: <DisciplineZones discipline={d} conSelector={disciplines.length > 1} />,
-        }))}
-      />
+      {/* Móvil y tablet: un deporte cada vez, con el selector. */}
+      <div className={disciplines.length > 1 ? "lg:hidden" : undefined}>
+        <ZonasPorDeporte
+          inicial={inicial}
+          deportes={disciplines.map((d) => ({
+            id: d.disciplineKind,
+            nombre: UI[d.disciplineKind].name,
+            contenido: <DisciplineZones discipline={d} conSelector={disciplines.length > 1} />,
+          }))}
+        />
+      </div>
+      {/* Ordenador (estilo iPhone, 20-dic-2026, canvas «Zonas y umbrales ·
+          1280»): UNA tabla, una columna por deporte con su umbral arriba. */}
+      {disciplines.length > 1 ? <TablaPorDeporte disciplines={disciplines} /> : null}
     </section>
+  );
+}
+
+/** La tabla de ordenador: filas = zonas, columnas = deportes. */
+function TablaPorDeporte({ disciplines }: { disciplines: AthleteDisciplineZones[] }) {
+  const filas = disciplines.map((d) => new Map(rowsOf(d).map((r) => [r.code, r])));
+  const codigos: string[] = [];
+  for (const d of disciplines) for (const z of d.zones) if (!codigos.includes(z.zoneCode)) codigos.push(z.zoneCode);
+  return (
+    <div className="tarjeta overflow-hidden max-lg:hidden">
+      <table className="w-full table-fixed border-collapse text-[length:var(--fs-5)]">
+        <caption className="sr-only">Tus zonas por deporte, con su rango</caption>
+        <thead>
+          <tr className="border-b border-[color:var(--color-border)]">
+            <th scope="col" className="w-24 p-4 text-left align-bottom text-[length:var(--fs-3)] font-normal text-[color:var(--color-fg-subtle)]">
+              Zona
+            </th>
+            {disciplines.map((d) => {
+              const kind = d.disciplineKind;
+              const umbral = thresholdSummary(d);
+              return (
+                <th
+                  key={kind}
+                  scope="col"
+                  className="border-l border-[color:var(--color-border-subtle)] p-4 text-left align-top font-normal"
+                >
+                  <span className="flex items-center gap-2.5 text-[length:var(--fs-4-5)] font-bold text-[color:var(--color-fg)]">
+                    <span className="grid size-[30px] place-items-center rounded-[9px] bg-[color:var(--color-surface-2)]" aria-hidden>
+                      <SportIcon discipline={kind} className={cn("size-[17px]", SPORT_COLOR[kind])} aria-hidden />
+                    </span>
+                    {UI[kind].name}
+                  </span>
+                  <span className="cifra mt-1 block text-[1.5rem] leading-tight text-[color:var(--color-fg)]">
+                    {umbral ?? "—"}
+                  </span>
+                  {!umbral ? (
+                    <a href={`#${UI[kind].fieldId}`} className="text-[length:var(--fs-3)] text-[color:var(--color-acento-texto)] underline underline-offset-4">
+                      {UI[kind].cta}
+                    </a>
+                  ) : null}
+                </th>
+              );
+            })}
+          </tr>
+        </thead>
+        <tbody>
+          {codigos.map((code) => (
+            <tr key={code} className="border-b border-[color:var(--color-border-subtle)] last:border-b-0">
+              <th scope="row" className="px-4 py-3 text-left font-normal">
+                <ChipZona zona={code} />
+              </th>
+              {filas.map((mapa, i) => {
+                const r = mapa.get(code);
+                return (
+                  <td key={disciplines[i].disciplineKind} className="border-l border-[color:var(--color-border-subtle)] px-4 py-3 text-[color:var(--color-fg)]">
+                    {r ? (
+                      <>
+                        {r.value}
+                        {r.aside ? (
+                          <span className="block text-[length:var(--fs-3)] text-[color:var(--color-fg-subtle)]">{r.aside}</span>
+                        ) : null}
+                      </>
+                    ) : (
+                      <span className="text-[color:var(--color-fg-subtle)]">—</span>
+                    )}
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
@@ -178,7 +257,7 @@ function DisciplineZones({
   const summary = thresholdSummary(discipline);
 
   return (
-    <div className="vidrio">
+    <div className="tarjeta">
       {/* El nombre del deporte solo cuando no lo dice ya el selector de
           encima (desde 1024 van las tres en fila y el selector se va). El
           umbral se queda siempre: es el dato del que salen las zonas. */}

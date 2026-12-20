@@ -847,6 +847,13 @@
   --lateral-elegida-texto: var(--marca-tinta);
   --lateral-tarjeta: var(--marca-tinta-hover);
   --lateral-meta: var(--marca-acento-texto);
+  /* El rótulo de sección (`.rotulo`). */
+  --rotulo-letra: inherit;
+  --rotulo-tamano: var(--fs-2);
+  --rotulo-peso: 800;
+  --rotulo-espaciado: 0.08em;
+  --rotulo-mayusculas: uppercase;
+  --rotulo-color: var(--color-fg-muted);
   /* TINTA de cada zona: el texto con color de zona (≥ 4,5:1 sobre blanco,
    * el fondo y el tinte de la zona al 16 %). El RELLENO es `--zone-zN`. */
   --zone-z1-text: light-dark(#5f5f66, #aeaeb2);
@@ -1047,14 +1054,18 @@ body {
     font-family: var(--font-notacion);
   }
 
+  /* El rótulo de una sección. Sus cinco rasgos son tokens (`--rotulo-*`,
+   * más abajo): Nexo, versalitas pequeñas; el estilo iPhone, el título de
+   * sección de iOS (20 px, 700, en la letra de títulos y en tinta). */
   .rotulo {
     margin-bottom: 12px;
-    font-size: var(--fs-2);
-    font-weight: 800;
+    font-family: var(--rotulo-letra);
+    font-size: var(--rotulo-tamano);
+    font-weight: var(--rotulo-peso);
     line-height: 1.2;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--color-fg-muted);
+    letter-spacing: var(--rotulo-espaciado);
+    text-transform: var(--rotulo-mayusculas);
+    color: var(--rotulo-color);
   }
 
   @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {

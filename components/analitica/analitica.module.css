@@ -12,16 +12,125 @@
 /* ═══════════════════════════════════════════════════════════ La cabecera */
 
 /* El cielo es `<Cielo>` (`components/layout/cielo.tsx`). */
+/* ESTILO iPHONE (20-dic-2026): la cabecera de marca (`.cabecera-marca`,
+ * globals.css) con el título, su lema y las tres cifras de la carga. Solo
+ * texto blanco encima (4,87:1 en el punto más claro del degradado); las
+ * cajas de las cifras oscurecen (rgb(15 46 44 / .32): blanco 6,90:1). */
 .cabecera {
-  padding: 4px 4px 8px;
-  color: var(--cielo-tx);
+  --cifra-ctl: #7fe3d8;
+  --cifra-atl: #ffc27a;
+  --cifra-tsb: #ffffff;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 20px 18px 18px;
 }
 
 .titulo {
-  font-size: var(--fs-display-xl);
-  font-weight: 900;
-  line-height: 1.02;
-  letter-spacing: -0.03em;
+  font-family: var(--font-titulos);
+  font-size: 2.25rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.01em;
+}
+
+.lema {
+  margin: 6px 0 0;
+  font-size: 0.9375rem;
+}
+
+.cifrasCabecera {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+
+.cifraCabecera {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 12px;
+  border-radius: 16px;
+  background: var(--cabecera-boton);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14);
+}
+
+.cifraEtiqueta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.cifraMuestra {
+  flex: none;
+  width: 14px;
+  height: 4px;
+  border-radius: 2px;
+}
+
+.cifraValor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin: 0;
+  font-size: 2.25rem;
+  line-height: 1;
+}
+
+.cifraTendencia {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 12px;
+  background: rgb(255 255 255 / 0.95);
+  color: var(--color-laton-ink);
+  font-family: inherit;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.cifraDetalle {
+  margin: 0;
+  font-size: 0.8125rem;
+}
+
+@media (max-width: 479.98px) {
+  .cifraDetalle {
+    display: none;
+  }
+
+  .cifraValor {
+    font-size: 1.875rem;
+  }
+}
+
+@media (min-width: 640px) {
+  .cabecera {
+    padding: 26px 30px 24px;
+  }
+
+  .titulo {
+    font-size: 2.75rem;
+  }
+
+  .cifrasCabecera {
+    gap: 14px;
+  }
+
+  .cifraCabecera {
+    padding: 14px 18px;
+  }
+
+  .cifraValor {
+    font-size: 3.25rem;
+  }
 }
 
 /* ═══════════════════════════════════════════════════════════ La rejilla */
