@@ -151,7 +151,8 @@ export function EstaSemana({ semana, rango }: { semana: SemanaDelPanel; rango: s
         className={styles.semanaPanel}
       >
         <div className={styles.semanaResumen}>
-          <AnilloDeLaSemana proporcion={vacia ? null : proporcion} />
+          {/* Sin plan con el que comparar, el anillo no dice nada: solo la cifra. */}
+          {plan > 0 || vacia ? <AnilloDeLaSemana proporcion={vacia ? null : proporcion} /> : null}
           <p className={styles.semanaCifra}>
             {vacia ? (
               <span className={styles.semanaDe}>{f.sinPlan}</span>
