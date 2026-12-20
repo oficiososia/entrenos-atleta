@@ -207,3 +207,23 @@
   font-size: 0.9em;
   white-space: nowrap;
 }
+
+/* ═══════════════════════════════════════════════════ ESTILO iPHONE (20-dic-2026)
+ * Los pasos como lista agrupada de iOS: cada sección con su rótulo pequeño
+ * encima y aire entre secciones en vez de filete; las filas, separadas por el
+ * filete sutil; las dosis en la letra de cifras. Por tokens: en Nexo cambia
+ * solo la letra (la de siempre) y el aire entre secciones. */
+.seccion + .seccion {
+  border-top: 0;
+  padding-top: 14px;
+}
+
+.cabecera {
+  color: var(--color-fg-muted);
+}
+
+.num,
+.veces {
+  font-family: var(--font-cifras);
+  font-variant-numeric: tabular-nums;
+}

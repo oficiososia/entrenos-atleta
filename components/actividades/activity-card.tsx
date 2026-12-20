@@ -140,9 +140,16 @@ const SIN_DATO = "—";
 export function ActivityCard({
   activity,
   href,
+  compartido = true,
 }: {
   activity: ActivityForCard;
   href?: string;
+  /**
+   * ¿Viaja a la cabecera de su detalle (elemento compartido)? Sí de uno a uno
+   * (el detalle del día); no en la lista larga de /actividades
+   * (`docs/rediseno-efectos.md`).
+   */
+  compartido?: boolean;
 }) {
   const discipline = sportToDiscipline(activity.sport_type);
   const showPower = discipline === "ciclismo" && activity.average_watts != null;
@@ -195,8 +202,7 @@ export function ActivityCard({
   // (`app/(app)/actividades/[id]/page.tsx`), y viaja hasta allí al abrirla.
   // Amanecer (2-nov-2026): vidrio con la raya de su disciplina a la izquierda
   // (`pantalla.module.css`), como las fichas del calendario.
-  const card = (
-    <Compartido nombre={`actividad-${activity.id}`}>
+  const ficha = (
       <article className={cn("vidrio", s.ficha)} data-disciplina={discipline ?? undefined}>
         {/* Cabecera: el nombre y, debajo, la hora y el tipo si aporta algo, con
             el icono en el color de la disciplina. La disciplina NO se repite en
@@ -262,8 +268,8 @@ export function ActivityCard({
           </footer>
         )}
       </article>
-    </Compartido>
   );
+  const card = compartido ? <Compartido nombre={`actividad-${activity.id}`}>{ficha}</Compartido> : ficha;
 
   if (href) {
     return (

@@ -231,7 +231,7 @@ export default async function ActividadesPage({
                       <ul className="flex flex-col gap-3">
                         {items.map((a) => (
                           <li key={a.id}>
-                            <ActivityCard activity={a} href={`/actividades/${a.id}`} />
+                            <ActivityCard activity={a} href={`/actividades/${a.id}`} compartido={false} />
                           </li>
                         ))}
                       </ul>
