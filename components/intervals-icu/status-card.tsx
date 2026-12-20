@@ -28,8 +28,10 @@ import {
 } from "@/app/(app)/integraciones/intervals-icu-actions";
 import type { AvisoDeAlta } from "@/lib/intervals-icu/desenlace-alta";
 import {
+  COMO_ACTIVAR_GARMIN_ENTRENOS,
   ICU_CONNECTIONS_URL,
   ICU_PLATFORMS,
+  esGarminSinEntrenos,
   type IcuPlatform,
 } from "@/lib/intervals-icu/platforms";
 
@@ -101,7 +103,11 @@ export function IntervalsIcuStatusCard({
   }
 
   const tone = llegaAlDispositivo ? "success" : "warning";
-  const etiqueta = llegaAlDispositivo ? "Llega a tu reloj" : "Sin reloj enlazado";
+  const etiqueta = llegaAlDispositivo
+    ? "Llega a tu reloj"
+    : conectadas && esGarminSinEntrenos(conectadas)
+      ? "Falta activar Garmin"
+      : "Sin reloj enlazado";
 
   return (
     // Tarjeta de vidrio (Amanecer, 2-nov-2026); el relleno, el de `CardHeader`/`CardContent`.
@@ -257,12 +263,19 @@ function ConectadoState({
         <div className="flex flex-col gap-2 rounded-md border border-[color:var(--color-warning)]/30 bg-[color:var(--color-warning)]/10 px-3 py-2">
           <p className="flex items-start gap-2 text-sm text-[color:var(--color-warning-text)]">
             <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
-            <span>
-              No tienes ningún reloj enlazado en intervals.icu: el entreno llega a
-              tu calendario de allí, pero no baja al dispositivo. Enlaza{" "}
-              {DESTINOS.map((p) => p.label).join(", ")} y activa «Upload planned
-              workouts».
-            </span>
+            {esGarminSinEntrenos(conectadas) ? (
+              <span>
+                Tu Garmin solo está enlazado para salud y actividades, así que los
+                entrenos no te llegan al reloj. {COMO_ACTIVAR_GARMIN_ENTRENOS}
+              </span>
+            ) : (
+              <span>
+                No tienes ningún reloj enlazado en intervals.icu: el entreno llega a
+                tu calendario de allí, pero no baja al dispositivo. Enlaza{" "}
+                {DESTINOS.map((p) => p.label).join(", ")} y activa «Upload planned
+                workouts».
+              </span>
+            )}
           </p>
           <a
             href={ICU_CONNECTIONS_URL}
@@ -271,7 +284,9 @@ function ConectadoState({
             className={buttonClassName({ variant: "outline", size: "sm" })}
           >
             <ExternalLink className="size-4" aria-hidden />
-            Enlazar mi reloj en intervals.icu
+            {esGarminSinEntrenos(conectadas)
+              ? "Activar los entrenos en intervals.icu"
+              : "Enlazar mi reloj en intervals.icu"}
           </a>
         </div>
       )}

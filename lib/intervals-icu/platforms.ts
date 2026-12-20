@@ -303,5 +303,20 @@ export function avisoDeCadena(estado: EstadoCadena | null): string {
 /** Ajustes de intervals.icu, pestaña Conexiones — donde el atleta enchufa su reloj. */
 export const ICU_CONNECTIONS_URL = "https://intervals.icu/settings";
 
+/**
+ * Garmin enlazado solo para salud y actividades, sin el permiso de entrenos:
+ * el caso más común de «mi entrenador publica y no me llega» (2 de los 4
+ * atletas con intervals.icu el 20-dic-2026). Se mira sobre la lista de
+ * plataformas enlazadas, que es lo que tiene la tarjeta.
+ */
+export function esGarminSinEntrenos(conectadas: readonly IcuPlatform[]): boolean {
+  const claves = new Set(conectadas.map((p) => p.key));
+  return claves.has("garmin_health") && !claves.has("garmin_training");
+}
+
+/** Qué tiene que hacer el atleta, en tú. La misma casilla que le dice la app del entrenador. */
+export const COMO_ACTIVAR_GARMIN_ENTRENOS =
+  "En los ajustes de intervals.icu, apartado Garmin, marca «Upload planned workouts» y acepta en Garmin Connect el permiso de entrenos (Training).";
+
 /** Alta de cuenta, para el atleta que todavía no la tiene. */
 export const ICU_SIGNUP_URL = "https://intervals.icu/signup";
