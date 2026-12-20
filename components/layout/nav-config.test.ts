@@ -35,3 +35,17 @@ describe("Hoy en el centro de la barra del móvil (Amanecer, 2-nov-2026)", () =>
     expect(NAV_PRINCIPAL.map((i) => i.id)).toEqual(["hoy", "calendario", "grupo", "analitica"]);
   });
 });
+
+describe("la barra lateral del estilo iPhone (20-dic-2026)", () => {
+  it("lleva todas las secciones, con Mis rutas y Dónde entrenar propias y Ajustes al final", async () => {
+    const { NAV_LATERAL } = await import("@/components/layout/nav-config");
+    expect(NAV_LATERAL.map((i) => i.id)).toEqual([
+      "hoy", "calendario", "analitica", "actividades", "zonas", "objetivos",
+      "grupo", "chat", "rutas", "donde-entrenar", "ajustes",
+    ]);
+    const grupo = NAV_LATERAL.find((i) => i.id === "grupo")!;
+    const chat = NAV_LATERAL.find((i) => i.id === "chat")!;
+    expect(esEntradaActiva(grupo, "/coach")).toBe(false);
+    expect(esEntradaActiva(chat, "/coach")).toBe(true);
+  });
+});

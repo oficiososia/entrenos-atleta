@@ -133,6 +133,34 @@ export const NAV_MAS: NavItem[] = [
 ];
 
 /**
+ * La BARRA LATERAL de escritorio (estilo iPhone, 20-dic-2026): una sola lista
+ * con todas las secciones, cada una con su icono, en el orden del canvas
+ * («Barra lateral del atleta»): Hoy, Calendario, Analítica, Zonas, Grupo,
+ * Chat y Ajustes, con Actividades, Objetivos, Mis rutas y Dónde entrenar
+ * como secciones propias (decisión del 20-dic: no van dentro de Ajustes).
+ * «Chat» es el chat con el entrenador, que vive en `/coach`; por eso aquí
+ * «Grupo» ya no se enciende en `/coach`.
+ */
+export const NAV_LATERAL: NavItem[] = (() => {
+  const por = (id: string) => [...NAV_PRINCIPAL, NAV_AJUSTES, ...NAV_MAS].find((i) => i.id === id)!;
+  const grupo = { ...por("grupo"), tambien: undefined };
+  const chat: NavItem = { id: "chat", href: "/coach", label: "Chat", icon: iconoNexo("coach") };
+  return [
+    por("hoy"),
+    por("calendario"),
+    por("analitica"),
+    por("actividades"),
+    por("zonas"),
+    por("objetivos"),
+    grupo,
+    chat,
+    por("rutas"),
+    por("donde-entrenar"),
+    NAV_AJUSTES,
+  ];
+})();
+
+/**
  * Pone la entrada `central` en medio y deja las demás en su orden. No hay una
  * segunda lista con el orden del móvil escrito a mano: lo decide la marca.
  */

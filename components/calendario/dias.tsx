@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { IR_AL_DETALLE } from "@/components/layout/transiciones";
+import { Compartido, IR_AL_DETALLE, nombreCompartido } from "@/components/layout/transiciones";
 import type { CSSProperties, ReactNode } from "react";
 
 import type {
@@ -236,7 +236,10 @@ function FichaDeEntreno({ a, hoy }: { a: CalendarAssignment; hoy: boolean }) {
         }
       : null,
   );
+  // Elemento compartido (estilo iPhone, 20-dic-2026): la ficha del día viaja
+  // hasta su tarjeta en el detalle del día (`assignment-card.tsx`, mismo nombre).
   return (
+    <Compartido nombre={nombreCompartido.sesion(a.id)}>
     <Ficha
       disciplina={a.discipline_code}
       titulo={tituloConTipo(a.title, a.tipo)}
@@ -250,6 +253,7 @@ function FichaDeEntreno({ a, hoy }: { a: CalendarAssignment; hoy: boolean }) {
         />
       }
     />
+    </Compartido>
   );
 }
 

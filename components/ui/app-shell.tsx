@@ -8,7 +8,6 @@ import {
   type ComponenteIcono,
 } from "@/components/ui/icon";
 
-import { SimboloDeMarca } from "@/components/brand/logo-de-marca";
 import { cn } from "@/lib/utils";
 
 import styles from "./shell.module.css";
@@ -206,11 +205,15 @@ export function AppShell({
           );
           const content = t.central ? (
             <>
-              {/* La N de Nexo, no el icono de la pestaña: Hoy ES la marca. En
-                  latón (tono `brass`) cuando estás en Hoy; si no, en contraste
-                  con el relleno `--color-fg`. */}
+              {/* Estilo iPhone (20-dic-2026): el icono de la pestaña, en blanco
+                  dentro del círculo de la marca (antes, la N de Nexo; con otro
+                  kit su símbolo es un PNG de color que no se lee ahí). */}
               <span className={styles.tabBoton} aria-hidden>
-                <SimboloDeMarca size={30} tone={on ? "brass" : "invertido"} etiqueta="" className={styles.tabBotonIcono} />
+                <IconoTab
+                  className={styles.tabBotonIcono}
+                  aria-hidden
+                  strokeWidth={on ? TRAZO_ICONO_ACTIVO : TRAZO_ICONO}
+                />
               </span>
               <span>{t.label}</span>
             </>

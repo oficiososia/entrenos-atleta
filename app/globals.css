@@ -802,6 +802,70 @@
   --ease-spring: var(--ease-spring);
 }
 
+/* ---------------------------------------------------------------------------
+ * ESTILO iPHONE (20-dic-2026, canvas «Nexo estilo iPhone», página Tokens)
+ *
+ * Tokens nuevos de FORMA y de MARCA que usan la barra de pestañas, la barra
+ * lateral, la cabecera de Hoy, las tarjetas y las cifras. Los valores de
+ * aquí son los de NEXO (de serie, derivados de sus primitivas); un kit con
+ * `estilo` (Tritones Rioja) los pisa todos desde `marcas/index.ts`
+ * (`variablesDeEstilo`), junto con los de papel (`--color-bg`, `--color-fg*`,
+ * `--color-brand*`, `--vidrio*`). Ninguno es una primitiva `--marca-*`.
+ * ------------------------------------------------------------------------ */
+:root {
+  /* Tarjetas: la sombra en capas y su filete (Nexo: filete, sin sombra). */
+  --sombra-tarjeta: none;
+  --tarjeta-borde: var(--color-border);
+  --sombra-boton: none;
+  --radio-cabecera: var(--radius-tarjeta);
+  /* La CABECERA DE MARCA: un degradado con solo texto blanco encima. */
+  --cabecera-fondo: linear-gradient(135deg, var(--marca-tinta) 0%, var(--marca-tinta-hover) 100%);
+  --cabecera-sombra: 0 18px 40px -24px color-mix(in srgb, var(--marca-tinta) 60%, transparent);
+  --cabecera-boton: rgb(255 255 255 / 0.12);
+  /* Letra de títulos y cifras (Nexo: la suya) y de la notación de entrenos. */
+  --font-titulos: var(--font-nexo);
+  --font-cifras: var(--font-nexo);
+  --font-notacion: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  /* El acento como texto, su tinte y su relleno (Nexo: el latón). */
+  --color-acento-texto: light-dark(var(--marca-acento-texto), var(--marca-acento-oscuro));
+  --color-acento-tinte: light-dark(
+    color-mix(in srgb, var(--marca-acento-claro) 14%, #ffffff),
+    color-mix(in srgb, var(--marca-acento-oscuro) 22%, var(--marca-tinta))
+  );
+  --color-acento-relleno: light-dark(var(--marca-acento-claro), var(--marca-acento-oscuro));
+  /* META: el segundo acento (hoy, carreras, lo que pide atención). */
+  --color-meta: var(--marca-acento-texto);
+  --color-meta-tinte: var(--color-acento-tinte);
+  --color-meta-tinta: var(--color-acento-texto);
+  --color-meta-sobre-oscuro: var(--marca-acento-vivo-oscuro);
+  /* La BARRA LATERAL de escritorio (Nexo: Noche y latón). */
+  --lateral-fondo: var(--marca-tinta);
+  --lateral-texto: var(--marca-papel-texto);
+  --lateral-texto-suave: #aab3c0;
+  --lateral-icono: var(--marca-acento-oscuro);
+  --lateral-elegida: var(--marca-acento-claro);
+  --lateral-elegida-texto: var(--marca-tinta);
+  --lateral-tarjeta: var(--marca-tinta-hover);
+  --lateral-meta: var(--marca-acento-texto);
+  /* El rótulo de sección (`.rotulo`). */
+  --rotulo-letra: inherit;
+  --rotulo-tamano: var(--fs-2);
+  --rotulo-peso: 800;
+  --rotulo-espaciado: 0.08em;
+  --rotulo-mayusculas: uppercase;
+  --rotulo-color: var(--color-fg-muted);
+  /* TINTA de cada zona: el texto con color de zona (≥ 4,5:1 sobre blanco,
+   * el fondo y el tinte de la zona al 16 %). El RELLENO es `--zone-zN`. */
+  --zone-z1-text: light-dark(#5f5f66, #aeaeb2);
+  --zone-z2-text: light-dark(#1d5fc9, #7aa9ff);
+  --zone-z3-text: light-dark(#0b6699, #5cc0f0);
+  --zone-z4-text: light-dark(#2a7a35, #74cf80);
+  --zone-z5-text: light-dark(#8a6100, #f2c14e);
+  --zone-z6-text: light-dark(#a84a08, #ff9a52);
+  --zone-z7-text: light-dark(#b52a2f, #ff8086);
+  --zone-z8-text: light-dark(#a31239, #ff6f97);
+}
+
 /* `--font-nexo`: los dos subconjuntos locales de Schibsted Grotesk en cadena
  * (latin y luego latin-ext, con su reserva), que pone `app/layout.tsx` en el
  * `<html>`. Ver allí por qué son dos. Es la letra de la MARCA: otro kit la
@@ -861,6 +925,7 @@ body {
   h1,
   h2 {
     font-weight: 700;
+    font-family: var(--font-titulos);
   }
 }
 
@@ -957,14 +1022,50 @@ body {
     }
   }
 
+  /* ESTILO iPHONE (20-dic): la tarjeta blanca con sombra en capas, la
+   * cabecera de marca con su degradado y las cifras en la letra de cifras. */
+  .tarjeta {
+    border: 1px solid var(--tarjeta-borde);
+    border-radius: var(--radius-tarjeta);
+    background: var(--color-surface);
+    box-shadow: var(--sombra-tarjeta);
+  }
+
+  .tarjeta-destacada {
+    border-radius: var(--radius-tarjeta);
+    background: var(--color-acento-tinte);
+    box-shadow: var(--sombra-tarjeta);
+  }
+
+  .cabecera-marca {
+    border-radius: var(--radio-cabecera);
+    background: var(--cabecera-fondo);
+    box-shadow: var(--cabecera-sombra);
+    color: #ffffff;
+  }
+
+  .cifra {
+    font-family: var(--font-cifras);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+
+  .notacion {
+    font-family: var(--font-notacion);
+  }
+
+  /* El rótulo de una sección. Sus cinco rasgos son tokens (`--rotulo-*`,
+   * más abajo): Nexo, versalitas pequeñas; el estilo iPhone, el título de
+   * sección de iOS (20 px, 700, en la letra de títulos y en tinta). */
   .rotulo {
     margin-bottom: 12px;
-    font-size: var(--fs-2);
-    font-weight: 800;
+    font-family: var(--rotulo-letra);
+    font-size: var(--rotulo-tamano);
+    font-weight: var(--rotulo-peso);
     line-height: 1.2;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--color-fg-muted);
+    letter-spacing: var(--rotulo-espaciado);
+    text-transform: var(--rotulo-mayusculas);
+    color: var(--rotulo-color);
   }
 
   @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {

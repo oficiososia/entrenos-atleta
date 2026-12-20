@@ -471,6 +471,119 @@
   height: 36px;
 }
 
+/* ═══════════════════════════════════════════════════════════════════════════
+ * ESTILO iPHONE (20-dic-2026, canvas «Nexo estilo iPhone», página Atleta)
+ * ═══════════════════════════════════════════════════════════════════════════
+ *
+ * La barra de pestañas de iOS: translúcida con desenfoque y su filete arriba,
+ * cinco columnas iguales (Calendario, Grupo, Hoy, Analítica, Ajustes) y la
+ * etiqueta a 13 px, el mínimo de la marca. La activa en el acento como texto
+ * (Profundo en Tritones, 5,7:1) y en negrita; las demás en el gris terciario.
+ * Hoy, en el centro, es un círculo de 44 px DENTRO de la barra (ya no
+ * sobresale): en el relleno de la marca, y en el botón de la marca si es la
+ * activa, con el icono en blanco (es un gráfico: 3:1 basta).
+ *
+ * Pisa las reglas de arriba (mismo peso, más abajo en el fichero).
+ */
+.shell {
+  --saliente: 0px;
+}
+
+.tabs {
+  margin-top: 0;
+  padding-top: 4px;
+  background: color-mix(in srgb, var(--color-surface) 94%, transparent);
+  border-top: 1px solid var(--color-border);
+}
+
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .tabs {
+    background: color-mix(in srgb, var(--color-surface) 82%, transparent);
+    -webkit-backdrop-filter: blur(20px) saturate(1.6);
+    backdrop-filter: blur(20px) saturate(1.6);
+  }
+}
+
+.tab {
+  justify-content: flex-start;
+  gap: 2px;
+  padding: 4px 0 6px;
+  font-size: min(0.8125rem, 3.4vw);
+  color: var(--color-fg-subtle);
+}
+
+.tabIcon {
+  width: 28px;
+  height: 28px;
+  padding: 2px;
+}
+
+.tabOn {
+  color: var(--color-acento-texto);
+  font-weight: 700;
+}
+
+.tabCentral {
+  justify-content: flex-start;
+  color: var(--color-fg-subtle);
+  font-weight: 500;
+}
+
+.tabCentral.tabOn {
+  color: var(--color-acento-texto);
+  font-weight: 700;
+}
+
+.tabBoton,
+.tabCentral .tabBoton {
+  position: relative;
+  top: auto;
+  left: auto;
+  width: 44px;
+  height: 44px;
+  margin: -8px 0 0;
+  background: var(--color-acento-relleno);
+  color: #ffffff;
+  box-shadow: var(--sombra-boton);
+}
+
+.tabCentral.tabOn .tabBoton {
+  background: var(--color-brand-solid);
+  color: var(--color-brand-fg);
+}
+
+.tabBotonIcono {
+  width: 26px;
+  height: 26px;
+}
+
+.tabCentral.tabOn .tabBoton::after {
+  display: none;
+}
+
+/* Sin botón que asome, el contenido no necesita el aire de 36 px del final. */
+.shell:has(.tabCentral) .scroll > :last-child::after {
+  height: 0;
+}
+
+@media (max-height: 700px) {
+  .tabBoton,
+  .tabCentral .tabBoton {
+    width: 40px;
+    height: 40px;
+    margin-top: -6px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 1023px) {
+  .tabBoton,
+  .tabCentral .tabBoton {
+    width: 36px;
+    height: 36px;
+    margin-top: 0;
+  }
+}
+
 /* La hoja inferior (`.sheetLayer` / `.scrim` / `.sheet` / `.grabber`) se mudó
  * a `sheet.module.css`: la usan pantallas de contenido, y tenerla aquí soldaba
  * su CSS al del shell, que va en todas las rutas. Ver la cabecera de ese
@@ -520,14 +633,15 @@
    * quien lo monte (`components/layout/desktop-sidebar.tsx`): así el shell
    * sigue sin saber nada de rutas ni de entrenos, que es lo que le permite
    * servir también a un banco de pruebas. */
+  /* El ancho lo pone la barra (abierta 260, plegada 76; estilo iPhone,
+   * 20-dic-2026): el hueco se ajusta a ella. */
   .sidebarSlot {
     flex-shrink: 0;
-    width: var(--layout-sidebar);
+    width: max-content;
     height: 100%;
     display: flex;
     flex-direction: column;
-    border-right: 1px solid var(--color-border);
-    background: var(--color-surface);
+    background: var(--lateral-fondo);
   }
 
   .scroll {
@@ -636,4 +750,56 @@
 .tab:focus-visible {
   outline-offset: -3px;
   border-radius: var(--radio-control);
+}
+
+/* ═══════════════════════════════════════ MOVIMIENTO Y MATERIAL (20-dic-2026)
+ * Estilo iPhone, fase 6.
+ * · Blur: la barra de pestañas sube al 92 % de superficie (con contenido
+ *   oscuro debajo, los rótulos de 13 px en tinta terciaria seguían en 3,8:1;
+ *   así pasan de 4,5). La franja de arriba, al desplazar, también es material.
+ * · Magnification: como el Dock, la pestaña bajo el ratón o el foco crece y
+ *   sus vecinas un poco menos; en táctil queda el leve aumento al pulsar.
+ *   Solo `transform` (la propiedad `scale`), y nada con reduced-motion. */
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .tabs {
+    background: color-mix(in srgb, var(--color-surface) 92%, transparent);
+  }
+
+  .shell:has([data-cielo]) .topInset {
+    -webkit-backdrop-filter: blur(20px) saturate(1.6);
+    backdrop-filter: blur(20px) saturate(1.6);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tabIcon {
+    transform-origin: 50% 100%;
+  }
+
+  @media (hover: hover) {
+    .tab:hover .tabIcon,
+    .tab:focus-visible .tabIcon {
+      scale: 1.18;
+    }
+
+    .tab:has(+ .tab:hover) .tabIcon,
+    .tab:hover + .tab .tabIcon {
+      scale: 1.07;
+    }
+  }
+
+  .tabBoton {
+    transition: scale var(--dur-slow) var(--ease-spring);
+  }
+
+  @media (hover: hover) {
+    .tabCentral:hover .tabBoton,
+    .tabCentral:focus-visible .tabBoton {
+      scale: 1.08;
+    }
+  }
+
+  .tab:active .tabIcon {
+    scale: 1.1;
+  }
 }

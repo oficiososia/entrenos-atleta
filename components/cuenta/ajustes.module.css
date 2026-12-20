@@ -149,3 +149,46 @@
     background: var(--vidrio-solido);
   }
 }
+
+/* ═══════════════════════════════════════════════════ ESTILO iPHONE (20-dic-2026)
+ * Canvas fd3b10eb («Atleta» · Ajustes): las listas agrupadas de iOS. Solo
+ * aspecto, y todo con tokens: en Nexo los tokens nuevos valen lo de siempre.
+ * - El título, en la letra de títulos de la marca (Barlow 700 en Tritones).
+ * - El icono de cada fila, en un cuadradito de 30 con el tinte del acento
+ *   (el icono es el propio <svg>: el relleno lo hace cuadrado sin tocar JSX).
+ * - El filete entre filas empieza donde el texto, como en iOS. */
+.titulo {
+  font-family: var(--font-titulos);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.lista {
+  border-radius: var(--radius-tarjeta);
+}
+
+.lista > * + * {
+  border-top: 0;
+  background-image: linear-gradient(var(--color-border-subtle), var(--color-border-subtle));
+  background-size: calc(100% - 58px) 1px;
+  background-position: right top;
+  background-repeat: no-repeat;
+}
+
+.fila .icono {
+  box-sizing: content-box;
+  padding: 5px;
+  border-radius: 8px;
+  background: var(--color-acento-tinte);
+  color: var(--color-acento-texto);
+}
+
+.fila.peligro .icono {
+  background: color-mix(in srgb, var(--color-danger-text) 12%, var(--color-surface));
+  color: var(--color-danger-text);
+}
+
+.seccion {
+  font-family: var(--font-titulos);
+  font-weight: 700;
+}

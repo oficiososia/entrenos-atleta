@@ -1173,3 +1173,18 @@
     padding-block: 14px 20px;
   }
 }
+
+/* ═══════════════════════════════════════════════════ ESTILO iPHONE (20-dic-2026)
+ * Canvas fd3b10eb («Atleta» · Chat). Tu burbuja ya toma el color de la marca
+ * por `--color-mia` (`marcas/index.ts`); aquí, la del entrenador en tarjeta
+ * blanca sin borde de vidrio y el nombre en la letra de títulos. */
+.bubbleTheirs {
+  background: var(--color-surface);
+  border-color: transparent;
+  box-shadow: var(--sombra-tarjeta);
+}
+
+.name {
+  font-family: var(--font-titulos);
+  font-weight: 700;
+}

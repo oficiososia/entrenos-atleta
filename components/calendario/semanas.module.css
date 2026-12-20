@@ -707,3 +707,24 @@
     padding: 16px 20px 16px 22px;
   }
 }
+
+/* ═══════════════════════════════════════════════════ ESTILO iPHONE (20-dic-2026)
+ * Canvas fd3b10eb («Atleta» · Calendario). Solo aspecto y por tokens: en Nexo
+ * `--font-titulos`/`--font-cifras` valen la letra de siempre. Barlow solo
+ * trae hasta 700, así que títulos y cifras van a 700. */
+.volumenHecho,
+.diaNumero {
+  font-family: var(--font-cifras);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Hoy: el número en el texto del acento (AA sobre la fila de hoy). */
+.diaHoy .diaNumero {
+  font-weight: 700;
+  color: var(--color-acento-texto);
+}
+
+.diaHoy .diaSemana {
+  color: var(--color-acento-texto);
+}

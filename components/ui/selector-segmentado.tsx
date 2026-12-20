@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { startTransition, useState } from "react";
 
 import { cn } from "@/lib/utils";
 
@@ -120,7 +120,10 @@ export function SelectorSegmentado<T extends string>({
           id={idPanel ? `${idPanel}-tab-${o.id}` : undefined}
           aria-selected={valor === o.id}
           aria-controls={idPanel ? `${idPanel}-${o.id}` : undefined}
-          onClick={() => onCambio(o.id)}
+          // En una transición: así el panel que cambia con un
+          // `<CambioDeContenido>` alrededor funde lo viejo con lo nuevo
+          // (estilo iPhone, 20-dic-2026). Sin él, el cambio es igual de seco.
+          onClick={() => startTransition(() => onCambio(o.id))}
           className={opcion(valor === o.id)}
         >
           <span className="min-w-0 truncate">{o.etiqueta}</span>

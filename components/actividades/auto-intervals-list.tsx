@@ -19,7 +19,7 @@ import {
   formatPower,
   formatTimePrecise,
 } from "@/lib/actividades/format";
-import { zoneColor, zoneFgColor } from "@/lib/design/tokens";
+import { zoneTextColor, zoneTintColor } from "@/lib/design/tokens";
 import { PlegadoEnMovil } from "@/components/ui/plegado-en-movil";
 import type { AutoInterval } from "@/lib/actividades/intervals-detect";
 import type { DisciplineCode } from "@/lib/workouts/stringify";
@@ -110,10 +110,10 @@ export function AutoIntervalsList({
             // entrenador Z1–Z7 son tonos claros y el blanco de antes quedaba
             // ilegible encima (Z6 daba 2.26:1).
             const badgeBg = zoneCode
-              ? zoneColor(zoneCode)
+              ? zoneTintColor(zoneCode)
               : "var(--color-fg-subtle)";
             const badgeFg = zoneCode
-              ? zoneFgColor(zoneCode)
+              ? zoneTextColor(zoneCode)
               : "var(--color-brand-fg)";
             const showHrSecondary =
               iv.basis !== "hr" && iv.mean_hr != null && iv.mean_hr > 0;

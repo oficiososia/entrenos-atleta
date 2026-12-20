@@ -27,6 +27,7 @@ import { leerIntegraciones } from "@/lib/integraciones/leer";
 import { ETIQUETA_ESTADO, estadoDeServicios } from "@/lib/integraciones/pasos";
 import { VERSION_APP } from "@/lib/pwa/version";
 import { cn } from "@/lib/utils";
+import { MARCA_POR_DEFECTO, marca } from "@/marcas";
 import { leerMisSitios } from "@/lib/meteo/sitios-queries";
 import { leerMisConsentimientosDeLaPeticion, type LecturaDeConsentimientos } from "@/lib/consentimientos/mis-consentimientos";
 import { Pantalla } from "@/components/layout/transiciones";
@@ -380,6 +381,14 @@ export default async function AjustesPage() {
                 </form>
               </GrupoDeAjustes>
             </GruposDeAjustes>
+
+            {/* «by Nexo» al final de Ajustes en el móvil (el usuario, 20-dic-2026);
+                en ordenador va al pie de la barra lateral. */}
+            {marca.id !== MARCA_POR_DEFECTO ? (
+              <p className="mt-8 text-center text-[length:var(--fs-2)] font-semibold text-[color:var(--color-fg-subtle)] lg:hidden">
+                {marca.nombre} · by Nexo
+              </p>
+            ) : null}
 
             {/* La versión desplegada (sha corto), para comprobar que se ha actualizado sola. */}
             <p className="mt-8 text-center text-[length:var(--fs-1)] text-[color:var(--color-fg-subtle)]">

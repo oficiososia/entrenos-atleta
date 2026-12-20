@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import Link from "next/link";
 
 import { requireAthlete } from "@/lib/auth";
@@ -8,6 +9,7 @@ import { Page } from "@/components/layout/layouts";
 import s from "@/components/analitica/analitica.module.css";
 import { Cielo } from "@/components/layout/cielo";
 import { TituloDeAnalitica } from "@/components/analitica/titulo";
+import { CifrasDeCarga } from "@/components/analitica/cifras-de-carga";
 import chartStyles from "@/components/actividades/actividades.module.css";
 import { AyudaDeTermino } from "@/components/ayuda/ayuda-de-termino";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -347,7 +349,12 @@ export default async function AnaliticaPage({
         <Page>
           <EntradaEscalonada className={s.rejilla}>
             <div className={s.ancha}>
-              <TituloDeAnalitica />
+              {/* Estilo iPhone (20-dic): CTL, ATL y TSB de hoy en la cabecera. */}
+              <TituloDeAnalitica>
+                <Suspense fallback={null}>
+                  <CifrasDeCarga athleteId={athlete.id} />
+                </Suspense>
+              </TituloDeAnalitica>
             </div>
 
             {/* Tu carga, lo primero (plan de intuitividad, P3), en su Suspense. */}

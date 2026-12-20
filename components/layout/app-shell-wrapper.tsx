@@ -87,10 +87,17 @@ function activeTabFromPath(pathname: string): ShellTabId | null {
 export function AppShellWrapper({
   children,
   fullName,
+  resumenLateral,
+  entrenadorLateral,
+  sinLeerLateral,
 }: {
   children: React.ReactNode;
   /** Nombre del atleta, para el pie de la barra lateral de escritorio. */
   fullName: string;
+  /** Huecos de la barra lateral con datos (Server Components, `resumen-lateral.tsx`). */
+  resumenLateral?: React.ReactNode;
+  entrenadorLateral?: React.ReactNode;
+  sinLeerLateral?: React.ReactNode;
 }) {
   const pathname = usePathname();
   const activeTab = activeTabFromPath(pathname);
@@ -122,7 +129,14 @@ export function AppShellWrapper({
             {children}
           </Link>
         )}
-        sidebar={<DesktopSidebar fullName={fullName} />}
+        sidebar={
+          <DesktopSidebar
+            fullName={fullName}
+            resumen={resumenLateral}
+            entrenador={entrenadorLateral}
+            sinLeer={sinLeerLateral}
+          />
+        }
       >
         {children}
       </AppShell>

@@ -160,6 +160,21 @@ export function Compartido({ nombre, children }: { nombre: string; children: Rea
   );
 }
 
+/**
+ * Los nombres de los elementos compartidos, en UN sitio (estilo iPhone,
+ * 20-dic-2026), para que las dos puntas de cada pareja no se desalineen:
+ *  · `sesion`: la sesión de «Hoy» y la ficha del día en el Calendario → su
+ *    tarjeta en el detalle del día (`assignment-card.tsx`).
+ *  · `ejercicio`: preparado para la fuerza guiada (sesión `fuerza-movil`, otra
+ *    rama): el ejercicio de la lista → la serie en curso. Basta envolver las dos
+ *    puntas en `<Compartido nombre={nombreCompartido.ejercicio(itemId)}>`.
+ */
+export const nombreCompartido = {
+  sesion: (id: string) => `sesion-${id}`,
+  actividad: (id: string | number) => `actividad-${id}`,
+  ejercicio: (itemId: string) => `ejercicio-${itemId}`,
+};
+
 /* Tipo → clase de `<CambioDeContenido>`. Las clases viven en globals.css. */
 const CAMBIO = {
   "dia-siguiente": "contenido-siguiente",

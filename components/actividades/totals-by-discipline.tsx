@@ -4,6 +4,7 @@ import { useState } from "react";
 import { SPORT_COLOR, SportIcon } from "@/components/icons/sport";
 import { DesplazableHorizontal } from "@/components/ui/desplazable-horizontal";
 import { SelectorSegmentado } from "@/components/ui/selector-segmentado";
+import { CambioDeContenido } from "@/components/layout/transiciones";
 import { DISCIPLINE_META } from "@/lib/actividades/discipline";
 import {
   PERIOD_LABELS,
@@ -101,12 +102,12 @@ export function TotalsByDiscipline({ result }: { result: AthleteTotalsResult }) 
         onCambio={setPeriodo}
       />
 
+      {/* Estilo iPhone (20-dic-2026): fundido cruzado al cambiar de segmento. */}
+      <CambioDeContenido clave={periodo} nombre="totales-panel">
       <div
-        key={periodo}
         id={`totales-${periodo}`}
         role="tabpanel"
         aria-labelledby={`totales-tab-${periodo}`}
-        className="aparecer"
       >
         {/* Si aun así no cabe (cifras de «Siempre», texto grande), se desliza
             con su flecha y su desvanecido: nunca una columna cortada sin
@@ -178,6 +179,7 @@ export function TotalsByDiscipline({ result }: { result: AthleteTotalsResult }) 
         </table>
         </DesplazableHorizontal>
       </div>
+      </CambioDeContenido>
 
       {periodo === "all" && (
         <p className="px-1 text-xs text-[color:var(--color-fg-subtle)]">Desde el {fechaLarga(totals.desde)}.</p>

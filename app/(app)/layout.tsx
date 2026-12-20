@@ -1,9 +1,11 @@
 import { redirect } from "next/navigation";
+import { Suspense } from "react";
 
 import { requireAthlete } from "@/lib/auth";
 import { hayQuePedirAlEntrar, leerMisConsentimientosDeLaPeticion } from "@/lib/consentimientos/mis-consentimientos";
 import { AppShellWrapper } from "@/components/layout/app-shell-wrapper";
 import { VigiaDeLaUbicacion } from "@/components/meteo/vigia-de-la-ubicacion";
+import { EntrenadorLateral, ResumenLateral, SinLeerLateral } from "@/components/layout/resumen-lateral";
 
 /**
  * Layout del grupo (app) — monta el AppShell con la barra de 5 pestañas.
@@ -36,7 +38,27 @@ export default async function AppLayout({
   }
   const fullName = `${athlete.first_name ?? ""} ${athlete.last_name ?? ""}`.trim();
   return (
-    <AppShellWrapper fullName={fullName}>
+    <AppShellWrapper
+      fullName={fullName}
+      // La barra lateral de escritorio (estilo iPhone, 20-dic-2026): la sesión
+      // de hoy, la próxima carrera, el entrenador y los sin leer del chat.
+      // Cada uno en su Suspense: la navegación no espera a ninguno.
+      resumenLateral={
+        <Suspense fallback={null}>
+          <ResumenLateral athleteId={athlete.id} />
+        </Suspense>
+      }
+      entrenadorLateral={
+        <Suspense fallback={null}>
+          <EntrenadorLateral coachId={athlete.coach_id} />
+        </Suspense>
+      }
+      sinLeerLateral={
+        <Suspense fallback={null}>
+          <SinLeerLateral athleteId={athlete.id} />
+        </Suspense>
+      }
+    >
       {children}
       {/* «Usar mi ubicación» (concedido una vez): decide en el cliente si el
           tiempo es el de donde estás. No pinta nada (components/meteo). */}

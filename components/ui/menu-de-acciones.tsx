@@ -139,7 +139,7 @@ export function MenuDeAcciones({
           role="menu"
           aria-label={etiqueta}
           className={cn(
-            "aparecer absolute right-0 z-20 flex min-w-44 flex-col rounded-[var(--radio-control)] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-1",
+            "aparecer absolute right-0 z-20 flex min-w-44 flex-col rounded-[var(--radio-control)] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-1 supports-[backdrop-filter:blur(1px)]:bg-[color:color-mix(in_srgb,var(--color-surface)_88%,transparent)] supports-[backdrop-filter:blur(1px)]:backdrop-blur-xl supports-[backdrop-filter:blur(1px)]:backdrop-saturate-150",
             abre === "abajo" ? "top-full mt-1" : "bottom-full mb-1",
           )}
         >

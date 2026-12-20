@@ -58,6 +58,21 @@ export function zoneFgColor(zone: string | null | undefined): string {
   return isZoneCode(code) ? `var(--zone-${code.toLowerCase()}-fg)` : "var(--zone-z1-fg)";
 }
 
+/**
+ * TINTA de una zona: su color cuando es TEXTO (≥ 4,5:1 sobre blanco, el
+ * fondo y su propio tinte). Estilo iPhone (20-dic-2026).
+ */
+export function zoneTextColor(zone: string | null | undefined): string {
+  if (!zone) return "var(--zone-z1-text)";
+  const code = zone.toUpperCase();
+  return isZoneCode(code) ? `var(--zone-${code.toLowerCase()}-text)` : "var(--zone-z1-text)";
+}
+
+/** TINTE de una zona: su relleno al 16 % sobre la tarjeta (fondo de chips). */
+export function zoneTintColor(zone: string | null | undefined): string {
+  return `color-mix(in srgb, ${zoneColor(zone)} 16%, var(--color-surface))`;
+}
+
 /** Color de disciplina como variable CSS (tiene par claro/oscuro). */
 export function disciplineColor(d: DisciplineCode | null | undefined): string {
   if (!d) return "var(--color-fg-muted)";
