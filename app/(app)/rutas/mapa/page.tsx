@@ -20,7 +20,8 @@ export const metadata: Metadata = { title: "Mapa de mis rutas" };
 /**
  * EL MAPA DE «MIS RUTAS» (fase 2, 18-nov-2026;
  * `docs/specs/mis-rutas/FASE2-MAPA-3D.md` en entrenos-online): todas las
- * salidas del atleta con GPS a la vez y, encima, sus rutas guardadas. Es la
+ * salidas del atleta con GPS a la vez y, encima, sus rutas guardadas y sus
+ * segmentos. Es la
  * segunda sección de «Mis rutas» (`SeccionesDeMisRutas`: Rutas · Mapa ·
  * Segmentos). Va en su propia ruta, y no encima de la lista, para que `/rutas`
  * —a la que se entra a mirar el tiempo de una ruta— no cargue el mapa ni lea
@@ -64,8 +65,8 @@ async function ElMapa({ hoy }: { hoy: string }) {
   if (lectura.estado !== "ok") {
     return <p className={`vidrio ${styles.aviso}`}>No se han podido leer tus salidas.</p>;
   }
-  if (lectura.salidas.length === 0 && lectura.rutas.length === 0) {
+  if (lectura.salidas.length === 0 && lectura.rutas.length === 0 && lectura.segmentos.length === 0) {
     return <EmptyState icon={<MapPinned className="size-6" aria-hidden />} title="Aún no hay salidas con GPS" />;
   }
-  return <MapaDeMisEntrenos salidas={lectura.salidas} rutas={lectura.rutas} hoy={hoy} />;
+  return <MapaDeMisEntrenos salidas={lectura.salidas} rutas={lectura.rutas} segmentos={lectura.segmentos} hoy={hoy} />;
 }

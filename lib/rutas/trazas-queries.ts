@@ -4,14 +4,16 @@ import { cache } from "react";
 
 import { esFaltaDeEsquema, leerActividades, leerTodas } from "@/lib/actividades/leer";
 import { currentAthleteIdOrNull } from "@/lib/auth";
+import type { CajaDelMapa } from "@/lib/mapa/geometria";
+import { leerSegmentosDelMapa } from "@/lib/segmentos/segmentos-queries";
 import { createClient } from "@/lib/supabase/server";
 
-import { aligerar, DEPORTE_DE_LA_RUTA, lineasPorFuente, salidasDelMapa, type LineaDeUnaFuente, type RutaEnElMapa, type SalidaEnElMapa } from "./mapa-de-trazas";
+import { aligerar, DEPORTE_DE_LA_RUTA, encuadreHabitual, lineasPorFuente, salidasDelMapa, type LineaDeUnaFuente, type RutaEnElMapa, type SalidaEnElMapa, type SegmentoEnElMapa } from "./mapa-de-trazas";
 import { resumenDeFila, type FilaDeRuta } from "./mis-rutas";
 
 /**
  * LO QUE PINTA EL MAPA DE «MIS RUTAS» (`/rutas/mapa`) del atleta que ha
- * entrado: sus salidas con GPS y sus rutas guardadas, ya aligeradas
+ * entrado: sus salidas con GPS, sus rutas guardadas y sus segmentos, ya aligerados
  * (`mapa-de-trazas.ts`). SOLO LEE: la traza de cada actividad se guarda al
  * traer su detalle (`lib/intervals-icu/detalle.ts`), nunca al abrir el mapa.
  *
@@ -40,7 +42,7 @@ import { resumenDeFila, type FilaDeRuta } from "./mis-rutas";
  * PRIVACIDAD: estas líneas dicen dónde vive. Solo las lee esta pantalla, para
  * el propio atleta; nada de aquí va al grupo.
  */
-export type LecturaDelMapa = { estado: "ok"; salidas: SalidaEnElMapa[]; rutas: RutaEnElMapa[] } | { estado: "error" };
+export type LecturaDelMapa = { estado: "ok"; salidas: SalidaEnElMapa[]; rutas: RutaEnElMapa[]; segmentos: SegmentoEnElMapa[] } | { estado: "error" };
 
 type FilaDeTraza = LineaDeUnaFuente;
 
@@ -57,10 +59,10 @@ function rutasDelMapa(filas: ReadonlyArray<FilaDeRuta>): RutaEnElMapa[] {
 
 export const leerElMapaDeMisRutas = cache(async (): Promise<LecturaDelMapa> => {
   const athleteId = await currentAthleteIdOrNull();
-  if (!athleteId) return { estado: "ok", salidas: [], rutas: [] };
+  if (!athleteId) return { estado: "ok", salidas: [], rutas: [], segmentos: [] };
   const supabase = await createClient();
 
-  const [actividades, resumidas, tp, rutas] = await Promise.all([
+  const [actividades, resumidas, tp, rutas, segmentos] = await Promise.all([
     leerActividades(supabase, { athleteIds: [athleteId], soloCarga: true }),
     leerTodas<FilaDeTraza>((desde, hasta) =>
       supabase.from("actividad_trazas").select("actividad_id, polilinea").eq("athlete_id", athleteId).order("actividad_id").range(desde, hasta),
@@ -74,6 +76,13 @@ export const leerElMapaDeMisRutas = cache(async (): Promise<LecturaDelMapa> => {
         .range(desde, hasta),
     ),
     supabase.from("athlete_routes").select("id, nombre, deporte, origen, largo_m, subida_m, en_linea_recta, puntos").eq("athlete_id", athleteId).order("created_at", { ascending: false }),
+    leerSegmentosDelMapa().then(
+      (lista) => lista.flatMap((s) => {
+        const p = aligerar(s.p, 5, 400);
+        return p ? [{ ...s, p }] : [];
+      }),
+      () => [] as SegmentoEnElMapa[],
+    ),
   ]);
 
   if (!actividades.ok) return { estado: "error" };
@@ -90,5 +99,30 @@ export const leerElMapaDeMisRutas = cache(async (): Promise<LecturaDelMapa> => {
     estado: "ok",
     salidas: salidasDelMapa(actividades.actividades, trazas),
     rutas: rutasDelMapa(rutas.error ? [] : ((rutas.data ?? []) as FilaDeRuta[])),
+    segmentos,
   };
 });
+
+/**
+ * Dónde abrir el mapa de trazar un recorrido (`/rutas/trazar`) sin nada de partida: su zona de siempre, con las cajas
+ * de sus últimas salidas con GPS (solo las cajas, sin bajar ninguna traza). `null` sin salidas.
+ */
+export async function leerZonaHabitual(): Promise<CajaDelMapa | null> {
+  const athleteId = await currentAthleteIdOrNull();
+  if (!athleteId) return null;
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("actividad_trazas")
+    .select("min_lat, min_lon, max_lat, max_lon")
+    .eq("athlete_id", athleteId)
+    .order("actividad_id", { ascending: false })
+    .limit(60);
+  if (error || !data) return null;
+  const cajas: CajaDelMapa[] = data
+    .filter((c) => [c.min_lat, c.min_lon, c.max_lat, c.max_lon].every((x) => Number.isFinite(x)))
+    .map((c) => [
+      [c.min_lon, c.min_lat],
+      [c.max_lon, c.max_lat],
+    ]);
+  return encuadreHabitual(cajas);
+}

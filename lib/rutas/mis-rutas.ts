@@ -27,7 +27,8 @@ export const GPX_MAX_BYTES = 5 * 1024 * 1024;
 export const MIN_COMPARADAS = 2;
 export const MAX_COMPARADAS = 4;
 
-export type OrigenDeRuta = "gpx" | "pueblos";
+/** `trazada`: tocando puntos en el mapa (`/rutas/trazar`, 20-dic-2026; necesita la migración 20261220100000). */
+export type OrigenDeRuta = "gpx" | "pueblos" | "trazada";
 
 export const DEPORTES_DE_RUTA: readonly DeporteDeRuta[] = ["bici", "carrera"];
 export const NOMBRE_DEL_DEPORTE: Record<DeporteDeRuta, string> = { bici: "Bici", carrera: "Carrera" };
@@ -64,7 +65,7 @@ export interface FilaDeRuta {
 }
 
 const esDeporte = (x: string): x is DeporteDeRuta => x === "bici" || x === "carrera";
-const esOrigen = (x: string): x is OrigenDeRuta => x === "gpx" || x === "pueblos";
+const esOrigen = (x: string): x is OrigenDeRuta => x === "gpx" || x === "pueblos" || x === "trazada";
 
 export function resumenDeFila(f: FilaDeRuta): RutaResumen | null {
   if (!esDeporte(f.deporte) || !esOrigen(f.origen)) return null;

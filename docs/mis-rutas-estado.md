@@ -1,0 +1,43 @@
+# «Mis rutas»: estado (20-dic-2026)
+
+Inventario hecho antes de cerrarla. Diseño de origen en `entrenos-online/docs/specs/mis-rutas/`
+(`DISENO.md` fase 1, `FASE2-MAPA-3D.md`, `MIS-SEGMENTOS.md`, `RELEVO.md` del 27-nov).
+
+## De dónde salen los datos
+
+- **Salidas con GPS**: `actividad_trazas` (traza resumida: polilínea + tiempo, distancia, altitud y acumulados de
+  potencia, pulso y cadencia por vértice), escrita al traer el detalle de **intervals.icu**
+  (`lib/intervals-icu/detalle.ts`) y, para lo reimportado, de los .FIT de **TrainingPeaks** (`tp-…`). Lo que no tiene
+  traza resumida se dibuja con la línea de `trainingpeaks_detalle.detalle->>'traza'` (sin tiempos). Strava no: se
+  retiró el 24-oct por la licencia.
+- **Rutas guardadas**: `athlete_routes` (GPX leído en el navegador o pueblos de paso trazados con BRouter).
+- **Segmentos**: `segmentos` y `segmento_pasos`; los pasos se miden al llegar cada actividad y al crear el segmento.
+- **Motor de rutas**: BRouter público (brouter.de), en el servidor (`lib/rutas/brouter-consulta.ts`), sin clave, con
+  una semana de caché. Lo usan los pueblos de paso, los bucles y los puertos de «Dónde entrenar».
+
+Base (Nexo, solo lectura, 20-dic): 251 trazas de 4 atletas, 0 de TrainingPeaks, **0 rutas guardadas, 0 segmentos,
+0 pasos**. Nadie lo ha usado aún con datos propios: por eso parece a medias aunque casi todo está construido.
+
+## Qué funcionaba ya
+
+| Pestaña | Funciona |
+|---|---|
+| **Rutas** (`/rutas`) | Lista con renombrar y borrar; añadir por GPX o pueblos; detalle con el tiempo por el camino a la hora a la que pasa, sentido, mejor hora de salida y flechas de viento; comparar 2-4 rutas; crear un segmento desde una ruta |
+| **Mapa** (`/rutas/mapa`) | Todas las salidas como mapa de calor por deporte, chips Bici/Carrera/Otros y 3 meses/12 meses/Todo, rutas guardadas encima (tocar una abre su detalle), botón 3D (relieve Mapterhorn + inclinación) |
+| **Segmentos** (`/rutas/segmentos`) | Lista; crear desde una actividad o una ruta; subidas propuestas; ficha con mapa (3D), perfil, mejor/último, tendencia y tabla de pasos; renombrar, ancho, buscar otra vez, el de vuelta, archivar, borrar; los del entrenador |
+
+## Qué estaba a medias o faltaba
+
+| Qué | Dónde estaba dicho | Estado al empezar |
+|---|---|---|
+| Capa de segmentos en el mapa (tocar uno abre su ficha) | `MIS-SEGMENTOS.md` §5.1 | No hecho |
+| Tocar una salida en el mapa → su actividad | `FASE2-MAPA-3D.md` §9.3 «No hecho» | No hecho |
+| Comparar dos pasos de un segmento (dónde se gana y se pierde) | encargo del 20-dic | Solo la columna Δ contra el mejor |
+| Exportar una ruta a GPX (para el reloj) | encargo del 20-dic | No había ninguna exportación |
+| Crear un recorrido tocando puntos en el mapa, o desde un segmento | encargo del 20-dic; `OrigenDeSegmento` ya preveía `dibujado` | No hecho |
+| «Sobrevolar» una ruta en 3D | `FASE2-MAPA-3D.md` F3 | No hecho (extra; sigue sin hacer) |
+| Filtro por año en el mapa | `FASE2-MAPA-3D.md` §9.3 | Se quedó en tres periodos (decisión de entonces; sigue así) |
+
+## Lo hecho el 20-dic (rama `feat/mis-rutas-completa`)
+
+Ver el final de este fichero (se completa al cerrar).

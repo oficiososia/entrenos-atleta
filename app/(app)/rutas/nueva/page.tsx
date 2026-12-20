@@ -6,7 +6,7 @@ import { Cielo } from "@/components/layout/cielo";
 import { Page } from "@/components/layout/layouts";
 import { Pantalla, VOLVER } from "@/components/layout/transiciones";
 import { Icon } from "@/components/ui/icon";
-import { SelectorSegmentadoDeEnlaces } from "@/components/ui/selector-segmentado";
+import { ModosDeNuevaRuta } from "@/components/rutas/modos-de-nueva-ruta";
 import { NuevaRuta } from "@/components/rutas/nueva-ruta";
 import styles from "@/components/rutas/mis-rutas.module.css";
 
@@ -33,14 +33,7 @@ export default async function NuevaRutaPage({ searchParams }: { searchParams: Pr
               </Link>
               <h1 className={styles.titular}>Nueva ruta</h1>
             </header>
-            <SelectorSegmentadoDeEnlaces
-              etiqueta="Cómo"
-              valor={modo}
-              opciones={[
-                { id: "gpx", etiqueta: "GPX", href: "/rutas/nueva" },
-                { id: "pueblos", etiqueta: "Pueblos de paso", href: "/rutas/nueva?con=pueblos" },
-              ]}
-            />
+            <ModosDeNuevaRuta actual={modo} />
             <NuevaRuta key={modo} modo={modo} />
           </div>
         </Page>

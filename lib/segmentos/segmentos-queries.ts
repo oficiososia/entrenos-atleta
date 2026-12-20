@@ -5,6 +5,7 @@ import { cache } from "react";
 import { leerTodas } from "@/lib/actividades/leer";
 import { trazaDeLaFila, type FilaDeTraza } from "@/lib/actividades/traza-resumida";
 import { currentAthleteIdOrNull, getCurrentAthlete } from "@/lib/auth";
+import type { SegmentoEnElMapa } from "@/lib/rutas/mapa-de-trazas";
 import { createClient } from "@/lib/supabase/server";
 
 import { leerActividadesParaMedir, leerSalidasConRecorrido, type SalidaConRecorrido } from "./al-llegar";
@@ -387,4 +388,34 @@ export async function leerSegmentosDeLaSesion(sesion: {
     if (r) return r;
   }
   return null;
+}
+
+export type { SegmentoEnElMapa };
+
+/**
+ * Las líneas de los segmentos de la lista (los suyos y los de su entrenador por los que ha pasado), sin archivados,
+ * para su capa en `/rutas/mapa` (`MIS-SEGMENTOS.md` §5.1). Sin la tabla, ninguno: el mapa sale igual.
+ */
+export async function leerSegmentosDelMapa(): Promise<SegmentoEnElMapa[]> {
+  const lista = await leerMisSegmentos();
+  if (lista.estado !== "ok") return [];
+  const vivos = lista.datos.filter((s) => !s.archivadoAt);
+  if (vivos.length === 0) return [];
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("segmentos")
+    .select("id, puntos")
+    .in(
+      "id",
+      vivos.map((s) => s.id),
+    );
+  if (error) {
+    console.error("[segmentos] mapa", error.message);
+    return [];
+  }
+  const lineas = new Map((data ?? []).map((f) => [f.id as string, f.puntos as string | null]));
+  return vivos.flatMap((s) => {
+    const p = lineas.get(s.id);
+    return p ? [{ id: s.id, nombre: s.nombre, deporte: s.deporte, largoM: s.largoM, p }] : [];
+  });
 }

@@ -10,12 +10,14 @@ import {
   desdeDelPeriodo,
   encuadreHabitual,
   entraEnElMapa,
+  fechaCortaDelMapa,
   filtroDelMapa,
   opacidadDelCalor,
   PERIODOS_DEL_MAPA,
   type DeporteEnElMapa,
   type PeriodoDelMapa,
   type RutaEnElMapa,
+  type SegmentoEnElMapa,
   type SalidaEnElMapa,
 } from "@/lib/rutas/mapa-de-trazas";
 import { kmDe } from "@/lib/rutas/mis-rutas";
@@ -31,9 +33,13 @@ import styles from "./mapa-de-rutas.module.css";
  * en UNA capa de líneas finas y medio transparentes, del color de su deporte
  * (donde pasa mucho, se satura), y encima sus rutas guardadas, en tinta. Cada
  * chip de deporte enciende y apaga el suyo (y su punto dice de qué color va);
- * los de periodo eligen desde cuándo. Filtran en el propio mapa, sin volver a
- * pedir nada. Tocar una ruta guardada la elige y pone su nombre, con el enlace
- * a su detalle, donde estaba la cuenta de salidas. «3D» enciende el relieve.
+ * los de periodo eligen desde cuándo; «Segmentos» enciende la capa de sus
+ * segmentos (`MIS-SEGMENTOS.md` §5.1). Filtran en el propio mapa, sin volver a
+ * pedir nada. Tocar una ruta guardada, un segmento o una salida la elige
+ * (resaltada) y pone su nombre, con el enlace a su detalle, su ficha o su
+ * actividad, donde estaba la cuenta de salidas. Con cientos de líneas
+ * superpuestas el toque se queda con la de más arriba: por eso las rutas y los
+ * segmentos, que son pocos, van encima. «3D» enciende el relieve.
  *
  * Los datos llegan ya aligerados del servidor (`leerElMapaDeMisRutas`); las
  * cuentas son de `lib/rutas/mapa-de-trazas.ts`.
@@ -52,10 +58,23 @@ const ORDEN: readonly DeporteEnElMapa[] = ["ciclismo", "carrera", "otro"];
 /** El mapa lleva arriba el «3D» y la cuenta (o la ruta elegida): más aire por arriba. */
 const MARGEN = { top: 64, right: 28, bottom: 20, left: 28 };
 
-export function MapaDeMisEntrenos({ salidas, rutas, hoy }: { salidas: readonly SalidaEnElMapa[]; rutas: readonly RutaEnElMapa[]; hoy: string }) {
+type Elegida = { capa: "rutas" | "segmentos" | "salidas"; id: string };
+
+export function MapaDeMisEntrenos({
+  salidas,
+  rutas,
+  segmentos = [],
+  hoy,
+}: {
+  salidas: readonly SalidaEnElMapa[];
+  rutas: readonly RutaEnElMapa[];
+  segmentos?: readonly SegmentoEnElMapa[];
+  hoy: string;
+}) {
   const [apagados, setApagados] = useState<readonly DeporteEnElMapa[]>([]);
   const [periodo, setPeriodo] = useState<PeriodoDelMapa>("12m");
-  const [elegida, setElegida] = useState<string | null>(null);
+  const [conSegmentos, setConSegmentos] = useState(true);
+  const [elegida, setElegida] = useState<Elegida | null>(null);
 
   // El GeoJSON y dónde se abre el mapa: una vez, con todo lo que llegó.
   const base = useMemo(() => {
@@ -64,7 +83,7 @@ export function MapaDeMisEntrenos({ salidas, rutas, hoy }: { salidas: readonly S
       const puntos = decodificarPolilinea(s.p);
       const caja = cajaDe(puntos);
       if (caja) cajasDeSalidas.push(caja);
-      return lineaDelMapa(puntos, { d: s.d, f: s.f });
+      return lineaDelMapa(puntos, { id: s.id, d: s.d, f: s.f });
     });
     const cajasDeRutas: CajaDelMapa[] = [];
     const lineasDeRutas = rutas.map((r) => {
@@ -73,13 +92,21 @@ export function MapaDeMisEntrenos({ salidas, rutas, hoy }: { salidas: readonly S
       if (caja) cajasDeRutas.push(caja);
       return lineaDelMapa(puntos, { id: r.id, d: r.d });
     });
+    const cajasDeSegmentos: CajaDelMapa[] = [];
+    const lineasDeSegmentos = segmentos.map((s) => {
+      const puntos = decodificarPolilinea(s.p);
+      const caja = cajaDe(puntos);
+      if (caja) cajasDeSegmentos.push(caja);
+      return lineaDelMapa(puntos, { id: s.id, d: s.deporte === "bici" ? "ciclismo" : "carrera" });
+    });
     return {
       salidas: coleccionDelMapa(lineasDeSalidas),
       rutas: coleccionDelMapa(lineasDeRutas),
+      segmentos: coleccionDelMapa(lineasDeSegmentos),
       // Las salidas dicen dónde entrena; sin ellas, sus rutas.
-      encuadre: encuadreHabitual(cajasDeSalidas) ?? unirCajas(cajasDeRutas),
+      encuadre: encuadreHabitual(cajasDeSalidas) ?? unirCajas([...cajasDeRutas, ...cajasDeSegmentos]),
     };
-  }, [salidas, rutas]);
+  }, [salidas, rutas, segmentos]);
 
   const desde = desdeDelPeriodo(hoy, periodo);
   const deportes = useMemo(() => ORDEN.filter((d) => salidas.some((s) => s.d === d) || rutas.some((r) => r.d === d)), [salidas, rutas]);
@@ -87,13 +114,38 @@ export function MapaDeMisEntrenos({ salidas, rutas, hoy }: { salidas: readonly S
   const encendidos = useMemo(() => (apagados.length === 0 ? null : deportes.filter((d) => !apagados.includes(d))), [apagados, deportes]);
   const cuantas = useMemo(() => salidas.filter((s) => entraEnElMapa(s, encendidos, desde)).length, [salidas, encendidos, desde]);
   const rutasALaVista = useMemo(() => rutas.filter((r) => encendidos == null || encendidos.includes(r.d)), [rutas, encendidos]);
-  // La elegida deja de estarlo si su deporte se apaga.
-  const laElegida = useMemo(() => rutasALaVista.find((r) => r.id === elegida) ?? null, [rutasALaVista, elegida]);
-  const idElegida = laElegida ? laElegida.id : null;
+  const segmentosALaVista = useMemo(
+    () => (conSegmentos ? segmentos.filter((s) => encendidos == null || encendidos.includes(s.deporte === "bici" ? "ciclismo" : "carrera")) : []),
+    [segmentos, encendidos, conSegmentos],
+  );
+  // Lo elegido deja de estarlo si su capa se apaga o queda fuera del filtro.
+  const laElegida = useMemo(() => {
+    if (!elegida) return null;
+    if (elegida.capa === "rutas") {
+      const r = rutasALaVista.find((x) => x.id === elegida.id);
+      return r ? { ...elegida, href: `/rutas/${r.id}`, nombre: r.nombre, dato: kmDe(r.largoM) } : null;
+    }
+    if (elegida.capa === "segmentos") {
+      const x = segmentosALaVista.find((y) => y.id === elegida.id);
+      return x ? { ...elegida, href: `/rutas/segmentos/${x.id}`, nombre: x.nombre, dato: kmDe(x.largoM) } : null;
+    }
+    const x = salidas.find((y) => y.id === elegida.id);
+    return x && entraEnElMapa(x, encendidos, desde) ? { ...elegida, href: `/actividades/${x.id}`, nombre: `${NOMBRE_DEL_DEPORTE[x.d]} · ${fechaCortaDelMapa(x.f)}`, dato: null } : null;
+  }, [elegida, rutasALaVista, segmentosALaVista, salidas, encendidos, desde]);
 
   const capas = useMemo<CapaDelMapa[]>(() => {
-    const resaltada: CapaDelMapa[] = idElegida
-      ? [{ tipo: "linea", id: "elegida", datos: base.rutas, color: "var(--color-brand)", ancho: 4, funda: "var(--color-laton)", filtro: ["==", ["get", "id"], idElegida] }]
+    const resaltada: CapaDelMapa[] = laElegida
+      ? [
+          {
+            tipo: "linea",
+            id: "elegida",
+            datos: base[laElegida.capa],
+            color: laElegida.capa === "segmentos" ? "var(--color-laton)" : "var(--color-brand)",
+            ancho: 4,
+            funda: laElegida.capa === "segmentos" ? "var(--color-brand)" : "var(--color-laton)",
+            filtro: ["==", ["get", "id"], laElegida.id],
+          },
+        ]
       : [];
     return [
       {
@@ -103,6 +155,7 @@ export function MapaDeMisEntrenos({ salidas, rutas, hoy }: { salidas: readonly S
         color: { segun: "d", valores: { ciclismo: COLOR_DEL_DEPORTE.ciclismo, carrera: COLOR_DEL_DEPORTE.carrera }, resto: COLOR_DEL_DEPORTE.otro },
         ancho: 3,
         opacidad: opacidadDelCalor(cuantas),
+        tocable: true,
         filtro: filtroDelMapa(encendidos, desde),
       },
       {
@@ -115,11 +168,25 @@ export function MapaDeMisEntrenos({ salidas, rutas, hoy }: { salidas: readonly S
         tocable: true,
         filtro: filtroDelMapa(encendidos, null),
       },
+      {
+        tipo: "linea",
+        id: "segmentos",
+        datos: base.segmentos,
+        color: "var(--color-laton)",
+        ancho: 3,
+        funda: "var(--color-surface)",
+        tocable: true,
+        filtro: conSegmentos ? filtroDelMapa(encendidos, null) : ["==", ["get", "id"], ""],
+      },
       ...resaltada,
     ];
-  }, [base, cuantas, encendidos, desde, idElegida]);
+  }, [base, cuantas, encendidos, desde, laElegida, conSegmentos]);
 
-  const alTocar = (toque: ToqueEnElMapa | null) => setElegida(typeof toque?.propiedades.id === "string" ? toque.propiedades.id : null);
+  const alTocar = (toque: ToqueEnElMapa | null) => {
+    const id = toque?.propiedades.id;
+    const capa = toque?.capa === "elegida" ? laElegida?.capa : toque?.capa;
+    setElegida(typeof id === "string" && (capa === "rutas" || capa === "segmentos" || capa === "salidas") ? { capa, id } : null);
+  };
 
   if (!base.encuadre) return null;
   return (
@@ -137,6 +204,14 @@ export function MapaDeMisEntrenos({ salidas, rutas, hoy }: { salidas: readonly S
                 {NOMBRE_DEL_DEPORTE[d]}
               </Casilla>
             ))}
+          </div>
+        )}
+        {segmentos.length > 0 && (
+          <div role="group" aria-label="Capas" className={styles.chips}>
+            <Casilla activa={conSegmentos} onClick={() => setConSegmentos((x) => !x)}>
+              <span className={styles.punto} style={{ background: "var(--color-laton)" }} aria-hidden />
+              Segmentos
+            </Casilla>
           </div>
         )}
         {salidas.length > 0 && (
@@ -164,15 +239,16 @@ export function MapaDeMisEntrenos({ salidas, rutas, hoy }: { salidas: readonly S
         />
         {/* Un solo hueco, a la derecha del «3D»: la cuenta o, si se ha tocado una ruta, su enlace. */}
         {laElegida ? (
-          <Link href={`/rutas/${laElegida.id}`} transitionTypes={IR_AL_DETALLE} className={`vidrio-pastilla pulsable ${styles.elegida}`}>
+          <Link href={laElegida.href} transitionTypes={IR_AL_DETALLE} className={`vidrio-pastilla pulsable ${styles.elegida}`}>
             <span className={styles.elegidaNombre}>{laElegida.nombre}</span>
-            <span className={styles.elegidaDato}>{kmDe(laElegida.largoM)}</span>
+            {laElegida.dato && <span className={styles.elegidaDato}>{laElegida.dato}</span>}
             <ChevronRight className="size-4 shrink-0" aria-hidden />
           </Link>
         ) : (
           <p className={`vidrio-pastilla ${styles.cuenta}`} aria-live="polite">
             {cuantas === 1 ? "1 salida" : `${cuantas.toLocaleString("es-ES")} salidas`}
             {rutasALaVista.length > 0 ? ` · ${rutasALaVista.length === 1 ? "1 ruta" : `${rutasALaVista.length} rutas`}` : ""}
+            {segmentosALaVista.length > 0 ? ` · ${segmentosALaVista.length === 1 ? "1 segmento" : `${segmentosALaVista.length} segmentos`}` : ""}
           </p>
         )}
       </div>

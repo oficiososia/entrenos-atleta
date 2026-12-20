@@ -163,3 +163,12 @@ describe("los chips", () => {
     expect(opacidadDelCalor(300)).toBeGreaterThan(opacidadDelCalor(2_000));
   });
 });
+
+describe("fechaCortaDelMapa", () => {
+  it("día-mes-año corto, como la tabla de tiempos", async () => {
+    const { fechaCortaDelMapa } = await import("./mapa-de-trazas");
+    expect(fechaCortaDelMapa("2026-10-12")).toBe("12-oct-26");
+    expect(fechaCortaDelMapa("2025-01-03")).toBe("3-ene-25");
+    expect(fechaCortaDelMapa("raro")).toBe("raro");
+  });
+});

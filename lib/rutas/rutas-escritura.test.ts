@@ -4,13 +4,19 @@ const brouter = vi.fn();
 vi.mock("./brouter-consulta", () => ({ consultarBrouter: (url: string) => brouter(url) }));
 
 /** Lo último que se mandó a la tabla y lo que responde. */
-const base = { insertado: null as Record<string, unknown> | null, respuesta: {} as { data?: unknown; error?: unknown } };
+const base = {
+  insertado: null as Record<string, unknown> | null,
+  insertados: [] as Record<string, unknown>[],
+  respuesta: {} as { data?: unknown; error?: unknown },
+  respuestas: [] as { data?: unknown; error?: unknown }[],
+};
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({
     from: () => ({
       insert: (fila: Record<string, unknown>) => {
         base.insertado = fila;
-        return { select: () => ({ single: async () => base.respuesta }) };
+        base.insertados.push(fila);
+        return { select: () => ({ single: async () => base.respuestas.shift() ?? base.respuesta }) };
       },
       update: () => ({ eq: () => ({ select: async () => base.respuesta }) }),
       delete: () => ({ eq: () => ({ select: async () => base.respuesta }) }),
@@ -19,7 +25,7 @@ vi.mock("@/lib/supabase/server", () => ({
 }));
 
 import { decodificarRuta } from "./forma-de-la-ruta";
-import { borrarRuta, insertarRuta, renombrarRuta, trazarPorPueblos } from "./rutas-escritura";
+import { borrarRuta, insertarRuta, renombrarRuta, trazarPorPueblos, trazarRecorrido } from "./rutas-escritura";
 
 const GRADO = 111_195;
 const PUEBLOS = [
@@ -30,7 +36,9 @@ const PUEBLOS = [
 beforeEach(() => {
   brouter.mockReset();
   base.insertado = null;
+  base.insertados = [];
   base.respuesta = {};
+  base.respuestas = [];
   vi.spyOn(console, "warn").mockImplementation(() => {});
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
@@ -139,5 +147,57 @@ describe("renombrar y borrar", () => {
     base.respuesta = { data: [{ id: "r1" }], error: null };
     expect(await renombrarRuta("r1", "Nueva")).toEqual({ ok: true, datos: undefined });
     expect(await borrarRuta("r1")).toEqual({ ok: true, datos: undefined });
+  });
+});
+
+describe("trazarRecorrido", () => {
+  const PUNTOS = [
+    { lat: 42.46, lon: -2.44 },
+    { lat: 42.4, lon: -2.43 },
+  ];
+  it("por carretera, sin línea recta de reserva", async () => {
+    brouter.mockResolvedValue({
+      features: [{ properties: { "track-length": "7000" }, geometry: { coordinates: [[-2.44, 42.46, 380], [-2.43, 42.4, 450]] } }],
+    });
+    const r = await trazarRecorrido(PUNTOS, "carrera");
+    expect(r).toEqual({ ok: true, datos: [{ lat: 42.46, lon: -2.44, ele: 380 }, { lat: 42.4, lon: -2.43, ele: 450 }] });
+    expect(brouter.mock.calls[0][0]).toContain("profile=hiking-beta");
+  });
+  it("si BRouter falla, se dice (y por qué, si un punto cae lejos)", async () => {
+    brouter.mockRejectedValue(new Error("brouter: target island detected for section 0"));
+    expect(await trazarRecorrido(PUNTOS, "bici")).toEqual({ ok: false, motivo: expect.stringMatching(/lejos de una carretera/) });
+    brouter.mockRejectedValue(new Error("brouter 503"));
+    expect(await trazarRecorrido(PUNTOS, "bici")).toEqual({ ok: false, motivo: expect.stringMatching(/no responde/) });
+    brouter.mockResolvedValue({ features: [] });
+    expect((await trazarRecorrido(PUNTOS, "bici")).ok).toBe(false);
+  });
+});
+
+describe("insertarRuta de una trazada", () => {
+  const puntos = Array.from({ length: 101 }, (_, i) => ({ lat: 40 + (i * 100) / GRADO, lon: -3.7, ele: 600 + i }));
+  const ruta = {
+    athleteId: "a1",
+    nombre: "Trazada",
+    deporte: "bici" as const,
+    origen: "trazada" as const,
+    puntos,
+    pueblos: null,
+    enLineaRecta: false,
+    puntosDePaso: [
+      { lat: 40, lon: -3.7 },
+      { lat: 40.09, lon: -3.7 },
+    ],
+  };
+  it("guarda sus puntos de paso", async () => {
+    base.respuesta = { data: { id: "r1" }, error: null };
+    expect(await insertarRuta(ruta)).toEqual({ ok: true, datos: { id: "r1" } });
+    expect(base.insertado).toMatchObject({ origen: "trazada", puntos_de_paso: ruta.puntosDePaso });
+  });
+  it("sin la migración, se guarda como la línea que es (gpx) y sin puntos de paso", async () => {
+    base.respuestas = [{ data: null, error: { code: "23514", message: "violates check constraint" } }, { data: { id: "r2" }, error: null }];
+    expect(await insertarRuta(ruta)).toEqual({ ok: true, datos: { id: "r2" } });
+    expect(base.insertados).toHaveLength(2);
+    expect(base.insertados[1].origen).toBe("gpx");
+    expect(base.insertados[1]).not.toHaveProperty("puntos_de_paso");
   });
 });
