@@ -1,0 +1,105 @@
+import Link from "next/link";
+
+import { fetchMyAssignments } from "@/lib/athlete/queries";
+import { fetchMyGoalEvents } from "@/lib/athlete/goal-events";
+import { fetchUnreadCount } from "@/lib/athlete/messages";
+import { leerNombreDelEntrenador } from "@/lib/athlete/nota-del-entrenador-queries";
+import { carreraDelHero, diasHasta } from "@/lib/athlete/carrera-objetivo";
+import { todayIso } from "@/lib/athlete/agenda";
+import { createClient } from "@/lib/supabase/server";
+import { Icon } from "@/components/ui/icon";
+
+import styles from "./desktop-sidebar.module.css";
+
+/**
+ * Lo que la barra lateral de escritorio enseña además de la navegación
+ * (estilo iPhone, 20-dic-2026; canvas «Barra lateral del atleta»): la sesión
+ * de hoy en pequeño, la próxima carrera con su cuenta atrás, el nombre del
+ * entrenador al pie y los mensajes sin leer del chat.
+ *
+ * Son Server Components que el layout pasa a la barra (Client Component) como
+ * huecos, cada uno en su `<Suspense>`: la navegación no espera a ninguno.
+ * Solo LEEN, con las mismas consultas que ya usan Hoy y el chat.
+ */
+
+const DISCIPLINA: Record<string, string> = {
+  natacion: "Natación",
+  ciclismo: "Bici",
+  carrera: "Carrera",
+};
+
+const ESTADO: Record<string, string> = {
+  planned: "Pendiente",
+  completed: "Hecho",
+  skipped: "No hecho",
+};
+
+/** La sesión de hoy (la primera, si hay varias) y la próxima carrera. */
+export async function ResumenLateral({ athleteId }: { athleteId: string }) {
+  const hoy = todayIso();
+  const supabase = await createClient();
+  const [sesiones, eventos] = await Promise.all([
+    fetchMyAssignments({ from: hoy, to: hoy }),
+    fetchMyGoalEvents(supabase, athleteId),
+  ]);
+  const sesion = sesiones[0] ?? null;
+  const hero = eventos ? carreraDelHero(eventos, hoy) : null;
+  const dias = hero ? diasHasta(hero.carrera.event_date, hoy) : null;
+  const notacion = sesion?.description?.split("\n").find((l) => l.trim())?.trim() ?? "";
+  const icono = sesion?.discipline_code ?? (sesion?.strength.length ? "fuerza" : null);
+
+  return (
+    <div className={styles.resumen}>
+      {sesion ? (
+        <Link href={`/?day=${hoy}`} className={styles.tarjeta}>
+          <span className={styles.tarjetaCabeza}>
+            {icono ? (
+              <span className={styles.tarjetaIcono} aria-hidden>
+                <Icon name={icono} size={14} />
+              </span>
+            ) : null}
+            Hoy{sesion.discipline_code ? ` · ${DISCIPLINA[sesion.discipline_code]}` : ""}
+            <span className={styles.tarjetaEstado}>{ESTADO[sesion.status] ?? ""}</span>
+          </span>
+          <span className={styles.tarjetaTitulo}>{sesion.title}</span>
+          {notacion ? <span className={styles.tarjetaNotacion}>{notacion}</span> : null}
+        </Link>
+      ) : null}
+      {hero && dias !== null && dias >= 0 ? (
+        <Link href="/objetivos" className={styles.tarjeta} data-fila>
+          <span className={styles.cuentaAtras}>
+            <span className={styles.cuentaAtrasCifra}>{dias}</span>
+            <span>{dias === 1 ? "día" : "días"}</span>
+          </span>
+          <span className={styles.carrera}>
+            <span className={styles.carreraRotulo}>{hero.objetivo ? "Carrera objetivo" : "Próxima carrera"}</span>
+            <span className={styles.tarjetaTitulo}>{hero.carrera.name}</span>
+            <span className={styles.carreraFecha}>
+              {new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "long", timeZone: "UTC" }).format(
+                new Date(`${hero.carrera.event_date}T00:00:00Z`),
+              )}{" "}
+              · prioridad {hero.carrera.priority}
+            </span>
+          </span>
+        </Link>
+      ) : null}
+    </div>
+  );
+}
+
+/** «Entrenador: …» bajo el nombre del atleta. Nada si no se sabe. */
+export async function EntrenadorLateral({ coachId }: { coachId: string | null }) {
+  const nombre = await leerNombreDelEntrenador(coachId);
+  return nombre ? <span className={styles.pieSub}>Entrenador: {nombre}</span> : null;
+}
+
+/** La cuenta de mensajes del entrenador sin leer, en la entrada «Chat». */
+export async function SinLeerLateral({ athleteId }: { athleteId: string }) {
+  const n = await fetchUnreadCount(athleteId);
+  if (n <= 0) return null;
+  return (
+    <span className={styles.insignia} aria-label={`${n} sin leer`}>
+      {n > 99 ? "99+" : n}
+    </span>
+  );
+}

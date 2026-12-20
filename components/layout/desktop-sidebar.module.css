@@ -1,198 +1,348 @@
 /**
- * Barra lateral de escritorio. Sustituye —no reactiva— al `sidebar.tsx` que
- * llevaba muerto desde que entró el AppShell.
+ * Barra lateral de escritorio — ESTILO iPHONE (20-dic-2026, canvas «Barra
+ * lateral del atleta»). Colores del kit de marca (`--lateral-*`): en Tritones
+ * Rioja, Abismo con un brillo de Tritón arriba; en Nexo, Noche y latón.
  *
- * NO HAY UNA SOLA MEDIA QUERY EN ESTE FICHERO, y es a propósito. Quien decide
- * si esto se ve o no es el HUECO que le da el shell (`.sidebarSlot` en
- * `shell.module.css`), que está en `display: none` y solo se enciende dentro
- * de `@media (min-width: 1024px)`. Con el hueco apagado, nada de aquí dentro
- * pinta un píxel, no entra en el orden de tabulación y no existe para un
- * lector de pantalla. Dicho de otro modo: la invariante de que por debajo de
- * 640px la app queda como está se cumple sola, sin condicionar cada regla.
+ * Contraste (Tokens del canvas): texto #d7efec 12,05:1 y secundario #9cc9c4
+ * 7,99:1 sobre Abismo; la elegida, Abismo sobre Tritón 4,64:1; en las
+ * tarjetas (#203d3b), blanco 11,72:1 y secundario 6,45:1.
  *
- * El reparto vertical es el de siempre en un panel: marca arriba, navegación
- * en medio (y es la parte que scrollea si hiciera falta), identidad y Ajustes
- * anclados al pie.
+ * Quién decide si se ve es el hueco del shell (`.sidebarSlot`), encendido
+ * solo de 1024px para arriba. Aquí la única media query es la del plegado
+ * automático (`data-plegado="auto"` por debajo de 1200px).
  */
 .sidebar {
+  --ancho-abierta: 260px;
+  --ancho-plegada: 76px;
   display: flex;
   flex-direction: column;
+  gap: 12px;
+  width: var(--ancho-abierta);
   height: 100%;
   min-height: 0;
+  padding: 16px 12px 14px;
+  background: var(--lateral-fondo);
+  color: var(--lateral-texto);
+  transition: width var(--dur-base) var(--ease-out);
 }
 
-/* ─────────────────────────────────────────────────────────────────── marca */
-/**
- * La marca vive AQUÍ y ya no en la cabecera pegada. Es el cambio que más se
- * nota: en móvil el logo tiene que ir arriba porque no hay otro sitio, pero en
- * escritorio una cabecera que repite la marca en cada pantalla desperdicia la
- * fila más valiosa de la página — la que debería decirte dónde estás.
- *
- * 57px de alto (56 + el borde): el alto de una fila de cabecera cómoda. En
- * escritorio la cabecera pegada está apagada, así que no hay otra línea con
- * la que tenga que casar.
- */
+/* ─────────────────────────────────────────────────────── marca y plegado */
 .brand {
   flex-shrink: 0;
   display: flex;
   align-items: center;
-  gap: 8px;
-  min-height: 57px;
-  padding: 8px 16px;
-  border-bottom: 1px solid var(--color-border-subtle);
+  gap: 6px;
+  min-height: 48px;
+  padding: 0 4px;
 }
 
-/* El wordmark de Nexo (`components/brand/nexo-logo.tsx`): cuerpo, peso y
- * color los pone el componente; aquí solo su sitio. */
-.brandName {
-  padding-left: 10px;
-}
-
-/* ────────────────────────────────────────────────────────────── navegación */
-.nav {
+.logo {
   flex: 1;
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.byNexo {
+  padding-bottom: 4px;
+  font-size: 0.8125rem;
+  color: var(--lateral-texto-suave);
+  white-space: nowrap;
+}
+
+.plegar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: var(--radio-control);
+  background: transparent;
+  color: var(--lateral-texto-suave);
+  cursor: pointer;
+}
+
+.plegar:hover {
+  background: rgb(255 255 255 / 0.06);
+  color: var(--lateral-texto);
+}
+
+/* ─────────────────────────────────────────────────────────── navegación */
+.nav {
+  flex: 0 1 auto;
   min-height: 0;
   overflow-y: auto;
-  padding: 12px 10px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-/**
- * El rótulo del grupo («Principal», «Más»). Va en versalitas pequeñas, que es
- * la convención que la propia app ya usa para las etiquetas de sección
- * (`.targetL`, `.timelineLabel`, `.dayWd` en agenda.module.css (ya borrado; está en `git show ba64871:components/agenda/agenda.module.css`)): mayúsculas,
- * 11px, mucho espaciado entre letras y la tinta más apagada de las tres.
- * Es un rótulo, no un enlace: no compite con lo que hay debajo.
- */
-.groupLabel {
-  padding: 0 10px;
-  margin-bottom: 4px;
-  font-size: var(--fs-1);
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--color-fg-subtle);
-}
-
-.group {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  scrollbar-width: thin;
 }
 
-/**
- * Una entrada de navegación.
- *
- * 40px de alto y no los 44 de `--touch`, y esta vez la excepción está
- * justificada: `--touch` es el suelo TÁCTIL, y esta barra solo existe a partir
- * de 1024px, donde hay ratón y la precisión es de un píxel. Es la misma
- * decisión que ya tomaban la etiqueta de origen y `.feeling` en agenda.module.css, que
- * recuperan la altura compacta en cuanto hay sitio, y la que `button.tsx`
- * tomaba con su `lg:h-9` hasta el 9-nov. En móvil esta barra no se ve, así que no hay ningún
- * control por debajo de 44px que se pueda tocar con el dedo.
- */
 .link {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-height: 40px;
-  padding: 0 10px;
-  border-radius: var(--radio-control);
-  font-size: var(--fs-4);
+  gap: 12px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 12px;
+  font-size: 1rem;
   font-weight: 500;
-  color: var(--color-fg-subtle);
+  color: var(--lateral-texto);
   text-decoration: none;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
 }
 
-@media (hover: hover) {
-  .link:hover {
-    color: var(--color-fg);
-  }
+.link:hover {
+  background: rgb(255 255 255 / 0.06);
 }
 
-/**
- * La entrada ACTIVA, con las señales de la barra de pestañas de Nexo
- * (`docs/marca/HANDOFF.md`): tinta plena, peso 600 y trazo 2 en el icono
- * (`TRAZO_ICONO_ACTIVO`, en el componente); la inactiva, `fg-subtle`. Sin
- * color de marca y SIN pastilla: el lavado de tinta al 6 % que llevaba se
- * quitó el 28-oct por el criterio «sin pastillas» del handoff.
- */
-.linkOn {
-  color: var(--color-brand-text);
-  font-weight: 600;
-}
-@media (hover: hover) {
-  .linkOn:hover {
-    color: var(--color-brand-text);
-    font-weight: 600;
-  }
+.linkOn,
+.linkOn:hover {
+  background: var(--lateral-elegida);
+  color: var(--lateral-elegida-texto);
+  font-weight: 700;
 }
 
 .linkIcon {
-  width: 18px;
-  height: 18px;
-  flex-shrink: 0;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  color: var(--lateral-icono);
 }
 
-/* ──────────────────────────────────────────────────────────────────── pie */
-/**
- * Pie de la barra: el nombre del atleta (14/600, tinta) con «Ajustes» debajo
- * (13, `fg-subtle`), un solo enlace a `/ajustes`, anclado abajo. Discreto: sin
- * el avatar de iniciales que hubo hasta el 28-oct, y con las mismas señales de
- * activa que el resto (tinta, 600, trazo 2).
- */
-.foot {
-  flex-shrink: 0;
-  padding: 10px;
-  border-top: 1px solid var(--color-border-subtle);
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+.linkOn .linkIcon {
+  color: var(--lateral-elegida-texto);
 }
 
-.cuenta {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: var(--touch);
-  padding: 4px 10px;
-  border-radius: var(--radio-control);
-  color: var(--color-fg-subtle);
-  text-decoration: none;
-}
-
-.cuentaTexto {
-  display: flex;
-  flex-direction: column;
+.linkTexto {
+  flex: 1;
   min-width: 0;
-  line-height: 1.25;
-}
-
-.cuentaNombre {
   overflow: hidden;
-  font-size: var(--fs-4);
-  font-weight: 600;
-  color: var(--color-fg);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.cuentaAjustes {
-  font-size: var(--fs-3);
-  font-weight: 500;
+/* Los sin leer de «Chat»: Meta con blanco (4,61:1); sobre la elegida, Abismo. */
+.insignia {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 11px;
+  background: var(--lateral-meta);
+  color: #ffffff;
+  font-size: 0.8125rem;
+  font-weight: 700;
 }
 
-.cuentaOn {
-  color: var(--color-brand-text);
+.linkOn .insignia {
+  background: var(--lateral-elegida-texto);
 }
-@media (hover: hover) {
-  .cuenta:hover {
-    color: var(--color-brand-text);
+
+/* ─────────────────────────────────────────── la sesión de hoy y la carrera */
+.resumen {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px;
+  border-radius: 16px;
+  background: var(--lateral-tarjeta);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
+  color: #ffffff;
+  text-decoration: none;
+}
+
+.tarjeta[data-fila] {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+}
+
+.tarjeta:hover {
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.18);
+}
+
+.tarjetaCabeza {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8125rem;
+  color: var(--lateral-texto-suave);
+}
+
+.tarjetaIcono {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  background: #e7f4ea;
+  color: #126c34;
+}
+
+.tarjetaEstado {
+  margin-left: auto;
+  font-weight: 700;
+  color: var(--lateral-icono);
+}
+
+.tarjetaTitulo {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.tarjetaNotacion {
+  overflow: hidden;
+  font-family: var(--font-notacion);
+  font-size: 0.8125rem;
+  color: var(--lateral-texto-suave);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cuentaAtras {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 13px;
+  background: var(--lateral-meta);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--lateral-meta) 35%, transparent);
+  color: #ffffff;
+  font-size: 0.8125rem;
+  line-height: 1;
+}
+
+.cuentaAtrasCifra {
+  font-family: var(--font-cifras);
+  font-size: 1.375rem;
+  font-weight: 700;
+}
+
+.carrera {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.carreraRotulo {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--color-meta-sobre-oscuro);
+}
+
+.carreraFecha {
+  font-size: 0.8125rem;
+  color: var(--lateral-texto-suave);
+}
+
+/* ──────────────────────────────────────────────── el atleta y su entrenador */
+.pie {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 4px 0;
+  border-top: 1px solid rgb(255 255 255 / 0.1);
+}
+
+.avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--lateral-icono), var(--lateral-elegida));
+  color: var(--lateral-elegida-texto);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.pieTexto {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.pieNombre {
+  overflow: hidden;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: #ffffff;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pieSub {
+  font-size: 0.8125rem;
+  color: var(--lateral-texto-suave);
+}
+
+/* ──────────────────────────────────────────────────────────────── plegada */
+.sidebar[data-plegado="plegada"] {
+  width: var(--ancho-plegada);
+}
+
+@media (max-width: 1199px) {
+  .sidebar[data-plegado="auto"] {
+    width: var(--ancho-plegada);
   }
 }
 
-.cuentaOn .cuentaAjustes {
-  font-weight: 600;
+/* Lo que desaparece al plegar: el logo, los textos y las tarjetas. */
+.sidebar[data-plegado="plegada"] :is(.logo, .linkTexto, .soloAbierta) {
+  display: none;
+}
+
+.sidebar[data-plegado="plegada"] :is(.brand, .link, .pie) {
+  justify-content: center;
+}
+
+.sidebar[data-plegado="plegada"] .insignia {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+}
+
+@media (max-width: 1199px) {
+  .sidebar[data-plegado="auto"] :is(.logo, .linkTexto, .soloAbierta) {
+    display: none;
+  }
+
+  .sidebar[data-plegado="auto"] :is(.brand, .link, .pie) {
+    justify-content: center;
+  }
+
+  .sidebar[data-plegado="auto"] .insignia {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar {
+    transition: none;
+  }
 }
