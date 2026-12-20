@@ -20,6 +20,10 @@ export type StrengthRegimen = "carga" | "reps" | "tiempo" | "contactos";
 
 /** Una línea de la sesión, ya lista para pintar. */
 export interface StrengthItem {
+  /** `strength_session_items.id`: a esta línea se cuelgan sus series hechas (`strength_set_logs`). `null` si la consulta no lo trajo. */
+  id: number | null;
+  /** `strength_exercises.id`: para buscar «la última vez» del mismo ejercicio. */
+  exercise_id: number | null;
   ord: number;
   name: string;
   regimen: StrengthRegimen;
@@ -43,6 +47,8 @@ export interface StrengthItem {
 
 /** Fila cruda tal y como vuelve del join de Supabase. */
 export interface RawStrengthItem {
+  id?: number | null;
+  exercise_id?: number | null;
   ord: number;
   sets: number;
   reps: number | null;
@@ -78,6 +84,8 @@ export function toStrengthItems(raw: RawStrengthItem[] | null | undefined): Stre
   return [...raw]
     .sort((a, b) => a.ord - b.ord)
     .map((r) => ({
+      id: r.id ?? null,
+      exercise_id: r.exercise_id ?? null,
       ord: r.ord,
       name: r.strength_exercises?.name ?? "Ejercicio",
       regimen: asRegimen(r.strength_exercises?.regimen),

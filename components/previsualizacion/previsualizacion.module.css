@@ -1,0 +1,141 @@
+.prev {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.datos {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-fg-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.zonas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.zona {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--color-fg);
+}
+
+.punto {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  flex: none;
+}
+
+.zonaNombre {
+  font-weight: 700;
+  min-width: 2.2em;
+}
+
+.zonaRango {
+  color: var(--color-fg-muted);
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.zonaCantidad {
+  margin-left: auto;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.ejercicios {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.ejercicio {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--color-border, rgba(60, 60, 67, 0.12));
+}
+
+.ejercicio:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.ejercicioNombre {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-fg);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.principal {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: var(--color-brand-soft);
+  color: var(--color-brand-text);
+}
+
+.ejercicioDosis {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-fg);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.ejercicioDescanso {
+  grid-column: 1 / -1;
+  font-size: 12px;
+  color: var(--color-fg-muted);
+}
+
+.empezar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  border-radius: 14px;
+  background: var(--color-brand);
+  color: var(--color-brand-fg);
+  font-size: 16px;
+  font-weight: 700;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.empezar:active {
+  transform: scale(0.98);
+}
+
+.tramos {
+  display: flex;
+  gap: 2px;
+  height: 14px;
+  border-radius: 7px;
+  overflow: hidden;
+}
+
+.tramo {
+  min-width: 12px;
+}
