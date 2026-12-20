@@ -324,7 +324,7 @@ async function loadAssignments(
           disciplines ( code )
         ),
         strength_session_items (
-          ord, sets, reps, duration_s, pct_1rm, rest_s, principal, note,
+          id, exercise_id, ord, sets, reps, duration_s, pct_1rm, rest_s, principal, note,
           strength_exercises ( name, regimen, note )
         )
       `,
