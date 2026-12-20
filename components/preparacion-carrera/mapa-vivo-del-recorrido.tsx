@@ -31,14 +31,17 @@ import { COLORES_DEL_PUESTO, type ColorDelPuesto } from "@/lib/preparacion-carre
 import { capasDelMapaVivo } from "@/lib/preparacion-carrera/mapa/mapa-vivo";
 import type { PlanoParaPintar } from "@/lib/preparacion-carrera/mapa/plano";
 import { RAMPA } from "@/lib/preparacion-carrera/mapa/recorrido-en-el-lienzo";
+import { conAlfa } from "@/lib/ui/con-alfa";
+import { marca } from "@/marcas";
 
 import { COLOR_DEL_TRAZO, COLOR_DEL_VIENTO, etiquetaDelTramo, LeyendaDelRitmo, trazoDelRecorrido, vientoDelTramo, type PlanParaLaGrafica } from "./grafica-del-ritmo";
 import { LeyendaDelPlano, trazoDeLaFlecha, trazoDeLaGota } from "./mapa-de-la-carrera";
 import s from "./mapa-vivo-del-recorrido.module.css";
 
-const TINTA = "#121a26";
-const LATON = "#b08a4a";
-const CLARO = "#f7f5f0";
+// Del kit de marca (`marca.colores`): las capas de MapLibre no leen `var()`.
+const TINTA = marca.colores.tinta;
+const LATON = marca.colores.acento.claro;
+const CLARO = marca.colores.papel;
 const NOMBRE_DEL_TIPO = { subida: "sube", bajada: "baja", llano: "llano" } as const;
 const NOMBRE_DEL_VIENTO = { cara: "de cara", favor: "a favor", lado: "de lado" } as const;
 const km = (v: number) => (Math.round(v * 10) / 10).toLocaleString("es-ES", { maximumFractionDigits: 1 });
@@ -100,7 +103,7 @@ export function MapaVivoDelRecorrido({ plano, titulo, ritmo = null }: { plano: P
     // Los tramos del ritmo: una banda de su color bajo la línea (la del PDF); se toca para ver su ritmo.
     if (conTramos) {
       const viento = por === "viento";
-      const valores = viento ? { ...COLOR_DEL_TRAZO.viento, flojo: "rgb(18 26 38 / 0.35)" } : COLOR_DEL_TRAZO.pendiente;
+      const valores = viento ? { ...COLOR_DEL_TRAZO.viento, flojo: conAlfa(TINTA, 0.35) } : COLOR_DEL_TRAZO.pendiente;
       fuera.push({ id: "tramos", tipo: "linea", datos: datos.tramos, color: { segun: viento ? "viento" : "tipo", valores, resto: TINTA }, ancho: 17, opacidad: 0.45, tocable: true });
     }
     fuera.push(

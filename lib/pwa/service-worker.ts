@@ -1,3 +1,6 @@
+import { marca } from "@/marcas";
+import type { IconosDeMarca } from "@/marcas/tipos";
+
 /**
  * El SERVICE WORKER de la app, como texto con la VERSIÓN dentro. Lo sirve
  * `app/sw.js/route.ts` en `/sw.js` (prerenderizado en el build). Antes era un
@@ -25,12 +28,12 @@
  *     "grupo-aplauso" / "grupo-comentario"; el tablón y las insignias los emite
  *     el entrenador. Pulsar cualquiera abre SU `url`, sin casos especiales.
  */
-export function fuenteDelServiceWorker(version: string): string {
+export function fuenteDelServiceWorker(version: string, iconos: IconosDeMarca = marca.iconos): string {
   return `// Nexo — service worker, versión ${version.replace(/[^\w.-]/g, "")}
 const VERSION = ${JSON.stringify(version)};
 const CACHE = "entrenos-atleta-" + VERSION;
 const OFFLINE_URL = "/offline.html";
-const STATIC_ASSETS = [OFFLINE_URL, "/icon.svg", "/icon-nexo-192.png"];
+const STATIC_ASSETS = [OFFLINE_URL, ${JSON.stringify(iconos.svg)}, ${JSON.stringify(iconos.png192)}];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -72,6 +75,7 @@ function isCacheableAsset(url) {
   return (
     url.pathname.startsWith("/_next/static/") ||
     url.pathname.startsWith("/icon") ||
+    url.pathname.startsWith("/marcas/") ||
     url.pathname === "/apple-touch-icon.png" ||
     url.pathname === OFFLINE_URL
   );
@@ -140,10 +144,10 @@ self.addEventListener("push", (event) => {
   const title = payload.title || "Nexo";
   const options = {
     body: payload.body || "",
-    icon: payload.icon || "/icon-nexo-192.png",
+    icon: payload.icon || ${JSON.stringify(iconos.png192)},
     // El badge de Android es una SILUETA: solo usa el canal alfa. Con el icono a
     // color salía un cuadrado blanco en la barra de notificaciones.
-    badge: payload.badge || "/badge-nexo-96.png",
+    badge: payload.badge || ${JSON.stringify(iconos.badge96)},
     tag: payload.tag,
     // Con un \`tag\` repetido el aviso nuevo REEMPLAZA al anterior; sin renotify
     // lo haría en silencio y el segundo mensaje del entrenador no sonaría ni

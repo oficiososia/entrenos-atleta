@@ -12,12 +12,12 @@
   gap: 12px;
   min-height: 44px;
   padding: 10px 14px;
-  border: 1px solid color-mix(in srgb, #b08a4a 55%, #e2ded5);
+  border: 1px solid color-mix(in srgb, var(--marca-acento-claro) 55%, var(--marca-borde));
   border-radius: var(--radio-control);
   font-size: var(--fs-4);
   line-height: 1.35;
-  color: #121a26;
-  background: #fffdf9;
+  color: var(--marca-tinta);
+  background: var(--marca-vidrio-solido);
   text-decoration: none;
 }
 
@@ -32,7 +32,7 @@
 .flecha {
   flex: none;
   font-weight: 800;
-  color: #7d5f2c;
+  color: var(--marca-acento-texto);
 }
 
 @media print {

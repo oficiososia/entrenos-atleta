@@ -48,7 +48,7 @@ const variantClasses: Record<Variant, string> = {
   // allí la tinta es Noche. El desactivado deja el contorno rojo: un «Borrar»
   // gris sobre una tarjeta gris no decía que era peligroso.
   danger:
-    "border border-[color:var(--color-danger-text)] bg-[color:var(--color-danger-text)] text-[color:light-dark(#fff,#121a26)] hover:bg-[color:light-dark(#a30000,#f58a8a)] [&:disabled:not([aria-busy=true])]:border-[color:color-mix(in_srgb,var(--color-danger-text)_45%,transparent)] [&:disabled:not([aria-busy=true])]:bg-[color:var(--color-surface)] [&:disabled:not([aria-busy=true])]:text-[color:color-mix(in_srgb,var(--color-danger-text)_70%,transparent)]",
+    "border border-[color:var(--color-danger-text)] bg-[color:var(--color-danger-text)] text-[color:light-dark(#fff,var(--marca-tinta))] hover:bg-[color:light-dark(#a30000,#f58a8a)] [&:disabled:not([aria-busy=true])]:border-[color:color-mix(in_srgb,var(--color-danger-text)_45%,transparent)] [&:disabled:not([aria-busy=true])]:bg-[color:var(--color-surface)] [&:disabled:not([aria-busy=true])]:text-[color:color-mix(in_srgb,var(--color-danger-text)_70%,transparent)]",
   ghost:
     "bg-transparent text-[color:var(--color-fg-muted)] hover:bg-[color:var(--color-surface-2)] hover:text-[color:var(--color-fg)]",
   tertiary:

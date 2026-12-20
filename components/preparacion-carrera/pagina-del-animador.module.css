@@ -11,8 +11,8 @@
   padding: 16px 18px 18px;
   overflow: hidden;
   border-radius: var(--radio-tarjeta);
-  color: #f7f5f0;
-  background: #121a26 center / cover no-repeat;
+  color: var(--marca-papel);
+  background: var(--marca-tinta) center / cover no-repeat;
   box-shadow: var(--sombra-vidrio);
   isolation: isolate;
 }
@@ -20,7 +20,7 @@
 .sinFoto {
   background-image:
     radial-gradient(120% 80% at 85% 0%, rgb(217 173 102 / 0.55), transparent 60%),
-    linear-gradient(160deg, #1c2a3f 0%, #121a26 70%);
+    linear-gradient(160deg, #1c2a3f 0%, var(--marca-tinta) 70%);
 }
 
 .velo {
@@ -28,7 +28,7 @@
   inset: 0;
   z-index: -1;
   background:
-    linear-gradient(180deg, rgb(18 26 38 / 0.5) 0%, rgb(18 26 38 / 0.1) 26%, rgb(18 26 38 / 0.6) 55%, rgb(18 26 38 / 0.95) 90%),
+    linear-gradient(180deg, color-mix(in srgb, var(--marca-tinta) 50%, transparent) 0%, color-mix(in srgb, var(--marca-tinta) 10%, transparent) 26%, color-mix(in srgb, var(--marca-tinta) 60%, transparent) 55%, color-mix(in srgb, var(--marca-tinta) 95%, transparent) 90%),
     linear-gradient(115deg, rgb(201 154 85 / 0.35), transparent 45%);
 }
 
@@ -50,7 +50,7 @@
   font-weight: 800;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  background: rgb(18 26 38 / 0.35);
+  background: color-mix(in srgb, var(--marca-tinta) 35%, transparent);
   backdrop-filter: blur(6px);
 }
 
@@ -208,11 +208,11 @@
   width: 26px;
   height: 26px;
   flex: none;
-  border: 1.5px solid #121a26;
+  border: 1.5px solid var(--marca-tinta);
   border-radius: 999px;
   font-size: 0.75rem;
   font-weight: 800;
-  color: #121a26;
+  color: var(--marca-tinta);
   background: #fff;
 }
 

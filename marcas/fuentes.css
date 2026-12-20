@@ -1,0 +1,36 @@
+/**
+ * Las LETRAS de los kits de marca que no son Nexo (Nexo usa `next/font` en
+ * `app/layout.tsx`). Declarar aquí una familia no la descarga: el navegador
+ * solo pide un `@font-face` cuando algo lo usa, y solo lo usa el despliegue
+ * cuya `KitDeMarca.fuente.pila` la nombra.
+ */
+
+/* Tritones Rioja — Barlow (OFL), de @fontsource, subconjunto latin. */
+@font-face {
+  font-family: "Barlow";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./tritones-rioja/fuentes/barlow-latin-400-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Barlow";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("./tritones-rioja/fuentes/barlow-latin-500-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Barlow";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("./tritones-rioja/fuentes/barlow-latin-600-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Barlow";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("./tritones-rioja/fuentes/barlow-latin-700-normal.woff2") format("woff2");
+}

@@ -1,0 +1,27 @@
+/* El logotipo de Tritones: una caja en línea, sin hueco debajo de la imagen. */
+.logo {
+  display: inline-flex;
+  align-items: center;
+  line-height: 0;
+}
+.logo img {
+  display: block;
+  height: auto;
+  max-width: 100%;
+}
+
+/* Las dos versiones según el tema: la app es clara por defecto y oscura con
+ * `<html data-theme="dark">` (ver la cabecera de app/globals.css). */
+.enOscuro {
+  display: none !important;
+}
+:global(:root[data-theme="dark"]) .enClaro {
+  display: none !important;
+}
+:global(:root[data-theme="dark"]) .enOscuro {
+  display: block !important;
+}
+
+.simbolo {
+  object-fit: contain;
+}

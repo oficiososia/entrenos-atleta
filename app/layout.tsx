@@ -3,10 +3,13 @@ import localFont from "next/font/local";
 import { Suspense } from "react";
 import { LucideProvider } from "lucide-react";
 import "./globals.css";
+import "@/marcas/fuentes.css";
 import { ActivarPulsado } from "@/components/layout/activar-pulsado";
 import { Actualizador } from "@/components/pwa/actualizador";
 import { Avisos } from "@/components/ui/avisos";
 import { TRAZO_ICONO } from "@/components/ui/icon";
+import { arranqueDe } from "@/marcas/arranque";
+import { cssDeMarca, marca } from "@/marcas";
 
 // Tipografía de Nexo (`docs/marca/HANDOFF.md`, 28-oct-2026): familia ÚNICA,
 // Schibsted Grotesk 400/500/600/700. Sustituye a Geist y a Geist Mono: ya no
@@ -80,86 +83,31 @@ export const metadata: Metadata = {
   description: "Tus entrenos asignados por tu entrenador, en tu reloj.",
   applicationName: "Nexo",
   manifest: "/manifest.webmanifest",
+  // Los iconos son del KIT DE MARCA (`marcas/<id>/kit.ts`). Los PNG se
+  // sirven `immutable` un año (next.config.ts): un logo nuevo exige un nombre
+  // de fichero nuevo.
   icons: {
     icon: [
       // PNG primero: es lo que entienden todos los navegadores y Android.
-      { url: "/icon-nexo-192.png", sizes: "192x192", type: "image/png" },
-      { url: "/icon-nexo-512.png", sizes: "512x512", type: "image/png" },
-      // El SVG y el .ico se quedan como extras (escritorio, navegadores modernos).
-      { url: "/icon.svg", type: "image/svg+xml" },
-      { url: "/favicon.ico", sizes: "any" },
+      { url: marca.iconos.png192, sizes: "192x192", type: "image/png" },
+      { url: marca.iconos.png512, sizes: "512x512", type: "image/png" },
+      // El SVG y el favicon se quedan como extras (escritorio, navegadores modernos).
+      { url: marca.iconos.svg, type: "image/svg+xml" },
+      { url: marca.iconos.favicon, sizes: "any" },
     ],
     // iOS NO usa SVG para el icono de la pantalla de inicio: sin este PNG de
-    // 180x180 acabaria poniendo una captura de la pagina como icono.
-    // Con nombre de la marca: los PNG se sirven `immutable` un año
-    // (next.config.ts), así que un logo nuevo exige un nombre nuevo. El
-    // `/apple-touch-icon.png` de nombre fijo sigue en public/ (ya con el logo
-    // de Nexo) para iOS cuando lo pide sin mirar el HTML.
-    apple: [{ url: "/icon-nexo-180.png", sizes: "180x180", type: "image/png" }],
+    // 180x180 acabaria poniendo una captura de la pagina como icono. El
+    // `/apple-touch-icon.png` de nombre fijo lo reescribe next.config.ts al
+    // de la marca.
+    apple: [{ url: marca.iconos.apple180, sizes: "180x180", type: "image/png" }],
   },
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
     title: "Nexo",
     // Pantallas de arranque de iOS: sin ellas, al abrir la app instalada se ve
-    // un blanco hasta que hidrata. Cada media query apunta a un tamano de iPhone.
-    startupImage: [
-      {
-        url: "/splash/nexo-splash-1206x2622.png",
-        media:
-          "(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)",
-      },
-      {
-        url: "/splash/nexo-splash-1320x2868.png",
-        media:
-          "(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)",
-      },
-      {
-        url: "/splash/nexo-splash-1179x2556.png",
-        media:
-          "(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)",
-      },
-      {
-        url: "/splash/nexo-splash-1290x2796.png",
-        media:
-          "(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)",
-      },
-      {
-        url: "/splash/nexo-splash-1170x2532.png",
-        media:
-          "(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)",
-      },
-      {
-        url: "/splash/nexo-splash-1284x2778.png",
-        media:
-          "(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)",
-      },
-      {
-        url: "/splash/nexo-splash-1125x2436.png",
-        media:
-          "(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)",
-      },
-      {
-        url: "/splash/nexo-splash-1242x2688.png",
-        media:
-          "(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)",
-      },
-      {
-        url: "/splash/nexo-splash-828x1792.png",
-        media:
-          "(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)",
-      },
-      {
-        url: "/splash/nexo-splash-750x1334.png",
-        media:
-          "(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)",
-      },
-      {
-        url: "/splash/nexo-splash-1242x2208.png",
-        media:
-          "(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)",
-      },
-    ],
+    // un blanco hasta que hidrata. Los tamaños de iPhone, en `marcas/arranque.ts`.
+    startupImage: arranqueDe(marca.arranque),
   },
   formatDetection: {
     telephone: false,
@@ -167,9 +115,9 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  // La barra del sistema lleva el color de la marca (Noche), el mismo que el
-  // `theme_color` del manifiesto y el fondo del icono (Nexo, 28-oct).
-  themeColor: "#121A26",
+  // La barra del sistema lleva la tinta de la marca (en Nexo, Noche), la misma
+  // que el `theme_color` del manifiesto y el fondo del icono.
+  themeColor: marca.colores.tinta,
   width: "device-width",
   initialScale: 1,
   // Permite al usuario hacer zoom (accesibilidad)
@@ -191,9 +139,15 @@ export default function RootLayout({
   return (
     <html
       lang="es"
+      // La marca de este despliegue (`NEXT_PUBLIC_MARCA`): el `<style>` de
+      // abajo pisa las `--marca-*` de globals.css bajo este atributo.
+      data-marca={marca.id}
       className={`${nexoLatin.variable} ${nexoLatinExt.variable} h-full antialiased`}
     >
       <head>
+        {/* Las primitivas del KIT DE MARCA (`marcas/index.ts`). En Nexo repiten
+            los valores de serie de globals.css; en otra marca, los suyos. */}
+        <style id="kit-de-marca">{cssDeMarca(marca)}</style>
         {SUPABASE_HOST && (
           <>
             <link rel="preconnect" href={SUPABASE_HOST} crossOrigin="anonymous" />

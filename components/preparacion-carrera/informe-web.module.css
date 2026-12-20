@@ -39,14 +39,14 @@
   padding: 10px 14px;
   border-radius: 6px;
   font-weight: 700;
-  color: #f7f5f0;
-  background: #121a26;
+  color: var(--marca-papel);
+  background: var(--marca-tinta);
   transform: translateY(-200%);
 }
 
 .saltar:focus-visible {
   transform: none;
-  outline: 2px solid #b08a4a;
+  outline: 2px solid var(--marca-acento-claro);
   outline-offset: 2px;
 }
 
@@ -160,9 +160,9 @@
     gap: 2px;
     padding: 16px 16px 14px;
     border-radius: 6px;
-    color: #f7f5f0;
-    background: #121a26;
-    box-shadow: 0 10px 30px -18px rgb(18 26 38 / 0.45);
+    color: var(--marca-papel);
+    background: var(--marca-tinta);
+    box-shadow: 0 10px 30px -18px color-mix(in srgb, var(--marca-tinta) 45%, transparent);
   }
 
   .claveCarrera {
@@ -222,7 +222,7 @@
     font-size: 12px;
     font-weight: 700;
     letter-spacing: 0;
-    color: #d9ad66;
+    color: var(--marca-acento-vivo-claro);
   }
 
   /* ── El índice ───────────────────────────────────────────────────── */
@@ -256,11 +256,11 @@
   }
 
   .entrada:hover {
-    color: #121a26;
+    color: var(--marca-tinta);
   }
 
   .entrada:focus-visible {
-    outline: 2px solid #b08a4a;
+    outline: 2px solid var(--marca-acento-claro);
     outline-offset: 1px;
     border-radius: 2px;
   }
@@ -281,9 +281,9 @@
   }
 
   .entradaActiva {
-    border-left-color: #b08a4a;
+    border-left-color: var(--marca-acento-claro);
     font-weight: 800;
-    color: #121a26;
+    color: var(--marca-tinta);
   }
 }
 

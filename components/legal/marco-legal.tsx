@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 
-import { NexoLogo } from "@/components/brand/nexo-logo";
+import { LogoDeMarca } from "@/components/brand/logo-de-marca";
 import { Cielo } from "@/components/layout/cielo";
 import { Page, Prose } from "@/components/layout/layouts";
 import { cn } from "@/lib/utils";
@@ -55,7 +55,7 @@ export function MarcoLegal({
             <div className={s.columna}>
               <header className={s.cabecera}>
                 <VolverDeLegal />
-                <NexoLogo size={28} tone="cielo" className={s.logo} />
+                <LogoDeMarca size={28} tone="cielo" className={s.logo} />
                 <h1 className={s.titulo}>{titulo}</h1>
                 <p className={s.fecha}>
                   Última actualización: {actualizada} · Versión {version}

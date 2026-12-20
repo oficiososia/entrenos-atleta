@@ -24,6 +24,7 @@
  * se encuentra, ese dato sale null o vacío y la diapositiva se pinta sin él:
  * nunca un dato inventado. Puro (sin red): la lectura, en `carrusel-datos.ts`.
  */
+import { marca } from "@/marcas";
 
 export type VientoDeLaGuia = "cara" | "favor" | "lado" | "flojo";
 
@@ -234,7 +235,7 @@ export function mapaDelCarrusel(svgEntero: string, aspecto: number, margen = 30,
     if (!rect || !texto) return todo;
     const r = rect[1]!;
     const [rx, ry, rw, rh] = [numero(r, "x"), numero(r, "y"), numero(r, "width"), numero(r, "height")];
-    const color = atributo(r, "stroke") ?? "#121a26";
+    const color = atributo(r, "stroke") ?? marca.colores.tinta;
     const contenido = sinEntidades(texto[2]!.replace(/<[^>]+>/g, "")).trim();
     if (!contenido || ![rx, ry, rw, rh].every(Number.isFinite)) return todo;
     punto(rx, ry);
@@ -252,7 +253,7 @@ export function mapaDelCarrusel(svgEntero: string, aspecto: number, margen = 30,
         y: numero(a, "y"),
         letra: numero(a, "font-size", 20),
         peso: numero(a, "font-weight", 600),
-        color: conColor?.[1] ?? atributo(a, "fill") ?? "#121a26",
+        color: conColor?.[1] ?? atributo(a, "fill") ?? marca.colores.tinta,
         halo: (atributo(a, "stroke") ?? "").toLowerCase() === "#fff",
         espaciado: numero(a, "letter-spacing", 0),
         texto,

@@ -29,6 +29,8 @@ import type { MapaDelCarrusel, TramoDeLaGuia, VientoDeLaGuia } from "@/lib/prepa
 import { cuerpoDelNombre, type DatosParaCompartir } from "@/lib/preparacion-carrera/compartir/textos";
 import { diaDeLaCarrera, textosDelCarrusel, type Diapositiva } from "@/lib/preparacion-carrera/compartir/textos-del-carrusel";
 import { ATRIBUCION_DEL_MAPA } from "@/lib/preparacion-carrera/mapa/plano";
+import { conAlfa } from "@/lib/ui/con-alfa";
+import { marca } from "@/marcas";
 
 import { COLOR_DEL_VIENTO } from "./grafica-del-ritmo";
 import { CIELO, Fecha, Fondo, imagenNoEncontrada, LATON_CLARO, NOCHE, ORO, PAPEL, PAPEL_92, SOMBRA, Wordmark } from "./imagenes-para-compartir";
@@ -48,10 +50,11 @@ const HUECO_DEL_MAPA = { ancho: 612, alto: 880 } as const;
 const HUECO_DE_LA_COLUMNA = ANCHO_UTIL - HUECO_DEL_MAPA.ancho - 28;
 export const ASPECTO_DEL_MAPA = HUECO_DEL_MAPA.ancho / HUECO_DEL_MAPA.alto;
 
-const TINTA = "#121a26";
-const TINTA_2 = "#5b6270";
-const PAPEL_60 = "rgba(247, 245, 240, 0.6)";
-const PAPEL_70 = "rgba(247, 245, 240, 0.72)";
+/** La tinta y el papel, del kit de marca (`imagenes-para-compartir.tsx`). El gris de `TINTA_2` no es de la marca. */
+const TINTA = NOCHE;
+const TINTA_2 = marca.colores.neutros.textoTenue.claro;
+const PAPEL_60 = conAlfa(PAPEL, 0.6);
+const PAPEL_70 = conAlfa(PAPEL, 0.72);
 /** Los colores del viento de la guía (`grafica-del-ritmo.tsx`); flojo, en tinta como en su leyenda. */
 const COLOR: Record<VientoDeLaGuia, string> = { ...COLOR_DEL_VIENTO, flojo: TINTA };
 const NOMBRE_DEL_VIENTO: Record<VientoDeLaGuia, string> = { cara: "de cara", favor: "a favor", lado: "de lado", flojo: "flojo" };
@@ -231,7 +234,7 @@ function TiempoEnColumna({ tiempo }: { tiempo: TiempoDelCarrusel }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", flex: 1, marginTop: 30 }}>
       {tiempo.cifras.map((c, i) => (
-        <div key={c.rotulo} style={{ display: "flex", flexDirection: "column", paddingTop: i === 0 ? 0 : 20, marginTop: i === 0 ? 0 : 20, ...(i === 0 ? {} : { borderTop: "2px solid rgba(217, 173, 102, 0.3)" }) }}>
+        <div key={c.rotulo} style={{ display: "flex", flexDirection: "column", paddingTop: i === 0 ? 0 : 20, marginTop: i === 0 ? 0 : 20, ...(i === 0 ? {} : { borderTop: `2px solid ${conAlfa(LATON_CLARO, 0.3)}` }) }}>
           <div style={{ display: "flex", fontSize: c.cifra.length > 9 ? 42 : 48, fontWeight: 900, letterSpacing: -1, color: LATON_CLARO, lineHeight: 1 }}>{c.cifra}</div>
           <div style={{ display: "flex", marginTop: 8, fontSize: 26, fontWeight: 600, color: PAPEL_70, lineHeight: 1 }}>{c.rotulo}</div>
         </div>
@@ -247,7 +250,7 @@ function FranjaDelTiempo({ tiempo }: { tiempo: TiempoDelCarrusel }) {
     <div style={{ display: "flex", flexDirection: "column", marginTop: 30 }}>
       <div style={{ display: "flex", width: ANCHO_UTIL }}>
         {tiempo.cifras.map((c, i) => (
-          <div key={c.rotulo} style={{ display: "flex", flexDirection: "column", flex: 1, ...(i === 0 ? {} : { paddingLeft: 26, borderLeft: "2px solid rgba(217, 173, 102, 0.35)" }) }}>
+          <div key={c.rotulo} style={{ display: "flex", flexDirection: "column", flex: 1, ...(i === 0 ? {} : { paddingLeft: 26, borderLeft: `2px solid ${conAlfa(LATON_CLARO, 0.35)}` }) }}>
             <div style={{ display: "flex", fontSize: 48, fontWeight: 900, letterSpacing: -1, color: LATON_CLARO, lineHeight: 1 }}>{c.cifra}</div>
             <div style={{ display: "flex", marginTop: 8, fontSize: 26, fontWeight: 600, color: PAPEL_70, lineHeight: 1 }}>{c.rotulo}</div>
           </div>
@@ -294,7 +297,7 @@ export function DiapositivaDelMapa({ datos }: { datos: DatosDelCarrusel }) {
 
 /** Más oscuro abajo, donde va el titular; la foto se ve arriba. */
 const VELO_DE_LA_PORTADA =
-  "linear-gradient(180deg, rgba(18, 26, 38, 0.7) 0%, rgba(18, 26, 38, 0.25) 26%, rgba(18, 26, 38, 0.55) 48%, rgba(18, 26, 38, 0.95) 72%, rgba(18, 26, 38, 0.98) 100%), linear-gradient(115deg, rgba(201, 154, 85, 0.3), rgba(201, 154, 85, 0) 45%)";
+  `linear-gradient(180deg, ${conAlfa(NOCHE, 0.7)} 0%, ${conAlfa(NOCHE, 0.25)} 26%, ${conAlfa(NOCHE, 0.55)} 48%, ${conAlfa(NOCHE, 0.95)} 72%, ${conAlfa(NOCHE, 0.98)} 100%), linear-gradient(115deg, ${conAlfa(marca.colores.cielo.claro[0], 0.3)}, ${conAlfa(marca.colores.cielo.claro[0], 0)} 45%)`;
 
 export function DiapositivaDePortada({ datos, foto }: { datos: DatosDelCarrusel; foto: string | null }) {
   const { d } = datos;
@@ -329,7 +332,7 @@ export function DiapositivaDeApertura({ datos }: { datos: DatosDelCarrusel }) {
       <div style={{ display: "flex", marginTop: 28, fontSize: 40, fontWeight: 700, color: PAPEL_92, lineHeight: 1.2, textWrap: "balance", textShadow: SOMBRA }}>{t.entradilla}</div>
       <div style={{ display: "flex", flexDirection: "column", marginTop: 26 }}>
         {t.datos.map((x, i) => (
-          <div key={i} style={{ display: "flex", alignItems: "center", paddingTop: 20, paddingBottom: 20, ...(i === 0 ? {} : { borderTop: "2px solid rgba(217, 173, 102, 0.3)" }) }}>
+          <div key={i} style={{ display: "flex", alignItems: "center", paddingTop: 20, paddingBottom: 20, ...(i === 0 ? {} : { borderTop: `2px solid ${conAlfa(LATON_CLARO, 0.3)}` }) }}>
             <div style={{ display: "flex", width: 250, flexShrink: 0, fontSize: x.cifra.length > 5 ? 66 : x.cifra.length > 4 ? 70 : 84, fontWeight: 900, letterSpacing: -2, color: LATON_CLARO, lineHeight: 1 }}>{x.cifra}</div>
             <div style={{ display: "flex", flexDirection: "column", flex: 1 }}>
               <div style={{ display: "flex", fontSize: 36, fontWeight: 600, lineHeight: 1.2, color: PAPEL }}>{x.texto}</div>
@@ -362,7 +365,7 @@ export function DiapositivaDelEnlace({ datos }: { datos: DatosDelCarrusel }) {
       <div style={{ display: "flex", alignSelf: "flex-start", marginTop: 30, fontSize: 120, lineHeight: 1, color: LATON_CLARO }}>{t.palabra ? "↓" : "↑"}</div>
       <div style={{ display: "flex", flexDirection: "column", marginTop: 40 }}>
         {t.filas.map((f, i) => (
-          <div key={i} style={{ display: "flex", flexDirection: "column", paddingTop: 30, paddingBottom: 30, ...(i === 0 ? {} : { borderTop: "2px solid rgba(217, 173, 102, 0.28)" }) }}>
+          <div key={i} style={{ display: "flex", flexDirection: "column", paddingTop: 30, paddingBottom: 30, ...(i === 0 ? {} : { borderTop: `2px solid ${conAlfa(LATON_CLARO, 0.28)}` }) }}>
             <div style={{ display: "flex", fontSize: 50, fontWeight: 900, color: LATON_CLARO, lineHeight: 1 }}>{f.rotulo}</div>
             <div style={{ display: "flex", marginTop: 14, fontSize: 42, fontWeight: 600, lineHeight: 1.22, color: PAPEL }}>{f.texto}</div>
           </div>

@@ -135,7 +135,7 @@
 /* El papel crema de la guía (4-dic): la página entera, como las hojas del PDF. */
 .fondoDelInforme {
   min-height: 100dvh;
-  background: #f7f5f0;
+  background: var(--marca-papel);
 }
 
 @media print {
@@ -150,5 +150,5 @@
   max-width: 34rem;
   margin: 0 auto;
   padding: 48px 20px;
-  color: #121a26;
+  color: var(--marca-tinta);
 }

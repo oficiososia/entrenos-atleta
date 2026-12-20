@@ -19,29 +19,41 @@ import type { CSSProperties } from "react";
 import { fotoComoDato } from "@/lib/preparacion-carrera/compartir/foto";
 import { FAMILIA, fuentesDeLaImagen } from "@/lib/preparacion-carrera/compartir/fuentes";
 import { cuerpoDelNombre, fechaParaCompartir, type DatosParaCompartir } from "@/lib/preparacion-carrera/compartir/textos";
+import { conAlfa } from "@/lib/ui/con-alfa";
+import { marca } from "@/marcas";
 
 export const TAMANO_DEL_ENLACE = { width: 1200, height: 630 } as const;
 export const TAMANO_DE_LA_HISTORIA = { width: 1080, height: 1920 } as const;
 
-export const NOCHE = "#121a26";
-export const PAPEL = "#f7f5f0";
-export const LATON_CLARO = "#d9ad66";
-export const ORO = "linear-gradient(100deg, #b08a4a, #d9ad66)";
-export const PAPEL_92 = "rgba(247, 245, 240, 0.92)";
+/**
+ * Los colores salen del KIT DE MARCA (`marcas/`, `marca.colores`): Satori no
+ * lee `globals.css` ni sabe de `var()`, así que van los valores. Con Nexo, los
+ * de siempre (Noche, Papel, latón).
+ */
+const K = marca.colores;
+
+export const NOCHE = K.tinta;
+export const PAPEL = K.papel;
+export const LATON_CLARO = K.acentoVivo.claro;
+export const ORO = `linear-gradient(100deg, ${K.acento.claro}, ${K.acentoVivo.claro})`;
+export const PAPEL_92 = conAlfa(K.papel, 0.92);
 /** Sobre la foto, no sobre un bloque oscuro: una sombra corta lo lee en cualquier cielo (la de la portada). */
-export const SOMBRA = "0 1px 14px rgba(18, 26, 38, 0.55)";
+export const SOMBRA = `0 1px 14px ${conAlfa(K.tinta, 0.55)}`;
 
 /** El velo de la portada de la guía (`guia-carrera.css`, `.portada-velo`). */
 export const VELO =
-  "linear-gradient(180deg, rgba(18, 26, 38, 0.55) 0%, rgba(18, 26, 38, 0.08) 28%, rgba(18, 26, 38, 0.4) 55%, rgba(18, 26, 38, 0.95) 82%), linear-gradient(115deg, rgba(201, 154, 85, 0.35), rgba(201, 154, 85, 0) 45%)";
-/** Sin foto, el cielo de la portada pública (`portada-publica.module.css`, `.sinFoto`). */
-export const CIELO = "radial-gradient(circle at 85% 0%, rgba(217, 173, 102, 0.55), rgba(217, 173, 102, 0) 60%), linear-gradient(160deg, #1c2a3f 0%, #121a26 70%)";
+  `linear-gradient(180deg, ${conAlfa(K.tinta, 0.55)} 0%, ${conAlfa(K.tinta, 0.08)} 28%, ${conAlfa(K.tinta, 0.4)} 55%, ${conAlfa(K.tinta, 0.95)} 82%), linear-gradient(115deg, ${conAlfa(K.cielo.claro[0], 0.35)}, ${conAlfa(K.cielo.claro[0], 0)} 45%)`;
+/**
+ * Sin foto, el cielo de la portada pública (`portada-publica.module.css`, `.sinFoto`).
+ * El `#1c2a3f` del arranque del degradado no es primitiva del kit: queda el de Nexo.
+ */
+export const CIELO = `radial-gradient(circle at 85% 0%, ${conAlfa(K.acentoVivo.claro, 0.55)}, ${conAlfa(K.acentoVivo.claro, 0)} 60%), linear-gradient(160deg, #1c2a3f 0%, ${K.tinta} 70%)`;
 
 /** El símbolo de Nexo, tono light (sobre Noche): el mismo SVG que `public/icon.svg`, con trazo 9 y corte 15. */
 const SIMBOLO =
   "data:image/svg+xml;base64," +
   Buffer.from(
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="12 9.5 40 45"><defs><mask id="c" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64"><rect width="64" height="64" fill="#fff"/><path d="M17 14L47 50" stroke="#000" stroke-width="15" stroke-linecap="round" fill="none"/></mask></defs><g fill="none" stroke-linecap="round"><path d="M17 50V14M47 50V14" stroke="${PAPEL}" stroke-width="9" mask="url(#c)"/><path d="M17 14L47 50" stroke="#c9a468" stroke-width="9"/></g></svg>`,
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="12 9.5 40 45"><defs><mask id="c" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64"><rect width="64" height="64" fill="#fff"/><path d="M17 14L47 50" stroke="#000" stroke-width="15" stroke-linecap="round" fill="none"/></mask></defs><g fill="none" stroke-linecap="round"><path d="M17 50V14M47 50V14" stroke="${PAPEL}" stroke-width="9" mask="url(#c)"/><path d="M17 14L47 50" stroke="${K.acento.oscuro}" stroke-width="9"/></g></svg>`,
   ).toString("base64");
 
 /** El wordmark: símbolo + «exo», 700, -0.04em (HANDOFF.md). `cuerpo` = font-size en px. */
@@ -87,7 +99,7 @@ export function Fecha({ d, cuerpo }: { d: DatosParaCompartir; cuerpo: number }) 
         gap: Math.round(cuerpo * 0.4),
         padding: `${Math.round(cuerpo * 0.36)}px ${Math.round(cuerpo * 0.7)}px`,
         borderRadius: 999,
-        backgroundColor: "rgba(18, 26, 38, 0.72)",
+        backgroundColor: conAlfa(K.tinta, 0.72),
         color: LATON_CLARO,
         fontSize: cuerpo,
         fontWeight: 600,
@@ -98,7 +110,7 @@ export function Fecha({ d, cuerpo }: { d: DatosParaCompartir; cuerpo: number }) 
       <span>{fechaParaCompartir(d.fecha)}</span>
       {d.ciudad ? (
         <div style={{ display: "flex", alignItems: "center", gap: Math.round(cuerpo * 0.4) }}>
-          <span style={{ color: "rgba(217, 173, 102, 0.6)" }}>·</span>
+          <span style={{ color: conAlfa(K.acentoVivo.claro, 0.6) }}>·</span>
           <Chincheta lado={icono} color={LATON_CLARO} />
           <span>{d.ciudad}</span>
         </div>
@@ -166,7 +178,7 @@ export function TarjetaDelEnlace({ d, foto }: { d: DatosParaCompartir; foto: str
           <div style={{ display: "flex", fontSize: 32, fontWeight: 600, color: PAPEL_92, lineHeight: 1.15, textShadow: SOMBRA }}>con {d.entrenador}</div>
           <Wordmark cuerpo={36} />
         </div>
-        {foto && d.foto ? <div style={{ display: "flex", marginTop: 14, fontSize: 14, fontWeight: 600, color: "rgba(247, 245, 240, 0.62)" }}>{d.foto.credito}</div> : null}
+        {foto && d.foto ? <div style={{ display: "flex", marginTop: 14, fontSize: 14, fontWeight: 600, color: conAlfa(K.papel, 0.62) }}>{d.foto.credito}</div> : null}
       </div>
     </div>
   );
@@ -186,7 +198,7 @@ export function HistoriaDeLaCarrera({ d, foto }: { d: DatosParaCompartir; foto: 
   const { width, height } = TAMANO_DE_LA_HISTORIA;
   const nombre = cuerpoDelNombre(d.carrera, 132);
   const veloLargo =
-    "linear-gradient(180deg, rgba(18, 26, 38, 0.6) 0%, rgba(18, 26, 38, 0.1) 22%, rgba(18, 26, 38, 0.3) 48%, rgba(18, 26, 38, 0.85) 75%, rgba(18, 26, 38, 1) 100%), linear-gradient(115deg, rgba(201, 154, 85, 0.35), rgba(201, 154, 85, 0) 45%)";
+    `linear-gradient(180deg, ${conAlfa(K.tinta, 0.6)} 0%, ${conAlfa(K.tinta, 0.1)} 22%, ${conAlfa(K.tinta, 0.3)} 48%, ${conAlfa(K.tinta, 0.85)} 75%, ${conAlfa(K.tinta, 1)} 100%), linear-gradient(115deg, ${conAlfa(K.cielo.claro[0], 0.35)}, ${conAlfa(K.cielo.claro[0], 0)} 45%)`;
   return (
     <div style={{ position: "relative", display: "flex", flexDirection: "column", width, height, backgroundColor: NOCHE, color: PAPEL, fontFamily: FAMILIA }}>
       {foto ? <Fondo foto={foto} ancho={width} alto={ALTO_DE_LA_FOTO} velo={veloLargo} /> : <Fondo foto={null} ancho={width} alto={height} velo={veloLargo} />}
@@ -212,15 +224,15 @@ export function HistoriaDeLaCarrera({ d, foto }: { d: DatosParaCompartir; foto: 
           position: "absolute",
           ...ZONA_DEL_STICKER,
           display: "flex",
-          border: "4px dashed rgba(217, 173, 102, 0.75)",
+          border: `4px dashed ${conAlfa(K.acentoVivo.claro, 0.75)}`,
           borderRadius: 44,
-          backgroundColor: "rgba(247, 245, 240, 0.04)",
+          backgroundColor: conAlfa(K.papel, 0.04),
         }}
       />
 
       <div style={{ position: "absolute", top: 1620, left: 0, right: 0, display: "flex", flexDirection: "column", alignItems: "center" }}>
         <Wordmark cuerpo={44} />
-        {foto && d.foto ? <div style={{ display: "flex", marginTop: 18, fontSize: 18, fontWeight: 600, color: "rgba(247, 245, 240, 0.55)" }}>{d.foto.credito}</div> : null}
+        {foto && d.foto ? <div style={{ display: "flex", marginTop: 18, fontSize: 18, fontWeight: 600, color: conAlfa(K.papel, 0.55) }}>{d.foto.credito}</div> : null}
       </div>
     </div>
   );

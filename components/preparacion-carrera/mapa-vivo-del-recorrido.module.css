@@ -24,7 +24,7 @@
   overflow: hidden;
   border-radius: 16px;
   background: #e8e4da;
-  box-shadow: 0 1px 2px rgb(18 26 38 / 0.05), 0 10px 28px -18px rgb(18 26 38 / 0.38);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--marca-tinta) 5%, transparent), 0 10px 28px -18px color-mix(in srgb, var(--marca-tinta) 38%, transparent);
 }
 
 /* Los botones + y −: pequeños y a la derecha, fuera del recorrido (el encuadre les deja su sitio). */
@@ -47,7 +47,7 @@
 /* El número del hito: sin caja (que no parezca un puesto), con su halo blanco. */
 .hito {
   font-size: clamp(9px, calc(var(--u) * 25), 12px);
-  color: #121a26;
+  color: var(--marca-tinta);
   text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 3px #fff, 0 0 3px #fff;
 }
 
@@ -61,8 +61,8 @@
   border-radius: 999px;
   background: #fff;
   font-size: clamp(8.5px, calc(var(--u) * 24), 11.5px);
-  color: #121a26;
-  box-shadow: 0 1px 2px rgb(18 26 38 / 0.12);
+  color: var(--marca-tinta);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--marca-tinta) 12%, transparent);
 }
 
 .puesto svg {
@@ -76,20 +76,20 @@
   padding: 0.3em 0.65em;
   border: 1.5px solid #fff;
   border-radius: 999px;
-  background: #121a26;
+  background: var(--marca-tinta);
   font-size: clamp(8.5px, calc(var(--u) * 24), 11px);
   letter-spacing: 0.06em;
-  color: #f7f5f0;
-  box-shadow: 0 1px 3px rgb(18 26 38 / 0.2);
+  color: var(--marca-papel);
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--marca-tinta) 20%, transparent);
 }
 
 .extremo[data-tono="meta"] {
-  background: #b08a4a;
-  color: #121a26;
+  background: var(--marca-acento-claro);
+  color: var(--marca-tinta);
 }
 
 .extremo[data-tono="juntos"] {
-  border-color: #b08a4a;
+  border-color: var(--marca-acento-claro);
 }
 
 .pie {
@@ -97,7 +97,7 @@
   gap: 6px;
   font-size: 12.5px;
   line-height: 1.45;
-  color: #3a4250;
+  color: var(--marca-texto-suave-claro);
 }
 
 /* Cada fila con su letra (la del pie del A4, más pequeña, va al figcaption: aquí no manda). */
@@ -107,12 +107,12 @@
 }
 
 .pie [data-parte="leyenda"] {
-  color: #3a4250 !important;
+  color: var(--marca-texto-suave-claro) !important;
 }
 
 .pista {
   font-weight: 700;
-  color: #121a26;
+  color: var(--marca-tinta);
 }
 
 .pie > .credito {
@@ -146,7 +146,7 @@
   font-size: 20px;
   font-weight: 900;
   letter-spacing: -0.015em;
-  color: #121a26;
+  color: var(--marca-tinta);
 }
 
 .tramo dd span:not(.chip) {

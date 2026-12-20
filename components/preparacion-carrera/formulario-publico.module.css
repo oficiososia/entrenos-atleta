@@ -105,7 +105,7 @@
 /* Dentro del navegador de una app: el aviso de abrirlo fuera, discreto, antes del botón. */
 .dentroDeApp {
   padding: 10px 12px;
-  border-left: 3px solid var(--color-laton, #b08a4a);
+  border-left: 3px solid var(--color-laton, var(--marca-acento-claro));
   font-weight: 600;
 }
 

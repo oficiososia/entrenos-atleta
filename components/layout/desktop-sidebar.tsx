@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-import { NexoLogo } from "@/components/brand/nexo-logo";
+import { LogoDeMarca } from "@/components/brand/logo-de-marca";
 import { TRAZO_ICONO, TRAZO_ICONO_ACTIVO } from "@/components/ui/icon";
 import { cn } from "@/lib/utils";
 
@@ -120,7 +120,7 @@ export function DesktopSidebar({ fullName }: { fullName: string }) {
   return (
     <div className={styles.sidebar}>
       <div className={styles.brand}>
-        <NexoLogo size={22} className={styles.brandName} />
+        <LogoDeMarca size={22} className={styles.brandName} />
       </div>
 
       {/* `aria-label` y no solo `<nav>`: la app ya tiene otra navegación con el

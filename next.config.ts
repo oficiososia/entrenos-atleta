@@ -4,6 +4,13 @@ import { join } from "node:path";
 import type { NextConfig } from "next";
 
 import { CABECERAS_DE_LA_PAGINA_PUBLICA, CABECERAS_DE_SEGURIDAD } from "./lib/seguridad/cabeceras";
+import { MARCA_POR_DEFECTO, marcaDelEntorno } from "./marcas";
+
+/**
+ * La MARCA de este despliegue (`marcas/`): `NEXT_PUBLIC_MARCA` o Nexo. Un id
+ * que no existe LANZA aquí y tumba el build, antes de compilar nada.
+ */
+const MARCA = marcaDelEntorno(process.env.NEXT_PUBLIC_MARCA);
 
 /**
  * La versión que viaja dentro del service worker y se enseña en /ajustes
@@ -48,6 +55,8 @@ const nextConfig: NextConfig = {
   env: {
     NEXT_PUBLIC_APP_VERSION: versionDeLaApp(),
     NEXT_PUBLIC_TUTORIAL_CAPTURAS: capturasDelTutorial(),
+    // Normalizada (vacía = Nexo), para que servidor y cliente lean el mismo kit.
+    NEXT_PUBLIC_MARCA: MARCA.id,
   },
 
   // Bundle JS más pequeño: tree-shaking agresivo de paquetes con muchos
@@ -103,6 +112,18 @@ const nextConfig: NextConfig = {
     ];
   },
 
+  // Los iconos que el navegador pide por NOMBRE FIJO, sin mirar el HTML, van
+  // a los de la marca. En Nexo no hace falta: los de `public/` ya son suyos.
+  async rewrites() {
+    if (MARCA.id === MARCA_POR_DEFECTO) return [];
+    return {
+      beforeFiles: [
+        { source: "/apple-touch-icon.png", destination: MARCA.iconos.apple180 },
+        { source: "/favicon.ico", destination: MARCA.iconos.favicon },
+      ],
+    };
+  },
+
   // Cabeceras de seguridad y de caché de los assets estáticos del PWA.
   async headers() {
     return [
@@ -133,6 +154,13 @@ const nextConfig: NextConfig = {
         // Son inmutables: si cambia el logo, cambia el nombre del fichero.
         source: "/:icon(icon-.*\\.png)",
         headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
+      {
+        // Los iconos de las marcas que no son Nexo (`public/marcas/<id>/`):
+        // un día, sin `immutable`, porque mientras un kit es provisional sus
+        // iconos cambian sin cambiar de nombre.
+        source: "/marcas/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=86400" }],
       },
       {
         // iOS lo pide por su nombre fijo; cachear un año.

@@ -538,7 +538,7 @@
   color: var(--color-brand-fg);
   font-size: var(--fs-1);
   font-weight: 800;
-  box-shadow: 0 2px 8px rgb(18 26 38 / 0.14);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--marca-tinta) 14%, transparent);
 }
 
 .bajoLaPista {

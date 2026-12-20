@@ -56,7 +56,7 @@
   /* La «capa» del handoff de Nexo (hojas y menús): sombra corta y anillo de
    * 1 px en el color del borde. Es lo único de la app con sombra en reposo. */
   box-shadow:
-    0 8px 24px rgb(18 26 38 / 0.12),
+    0 8px 24px color-mix(in srgb, var(--marca-tinta) 12%, transparent),
     0 0 0 1px var(--color-border);
   animation: sheetUp var(--dur-slow) var(--ease-out);
   /* La vuelta a su sitio si se reabre a mitad de la salida. El arrastre con el

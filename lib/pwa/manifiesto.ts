@@ -4,7 +4,10 @@
  *
  * El `id` es `/`: es la identidad de la app instalada; no se cambia, o las
  * instalaciones que ya existen pasarían a ser otra app.
+ *
+ * Colores e iconos: del KIT DE MARCA de este despliegue (`marcas/`).
  */
+import { marca } from "@/marcas";
 
 export function manifiesto(startUrl = "/") {
   return {
@@ -16,17 +19,17 @@ export function manifiesto(startUrl = "/") {
     scope: "/",
     display: "standalone",
     orientation: "portrait",
-    // Noche: el splash de la PWA es el fondo de la marca (Nexo, 28-oct).
-    background_color: "#121A26",
-    theme_color: "#121A26",
+    // La tinta de la marca (en Nexo, Noche): el splash de la PWA es su fondo.
+    background_color: marca.colores.tinta,
+    theme_color: marca.colores.tinta,
     lang: "es",
     categories: ["fitness", "health", "sports"],
     icons: [
-      { src: "/icon-nexo-192.png", type: "image/png", sizes: "192x192", purpose: "any" },
-      { src: "/icon-nexo-512.png", type: "image/png", sizes: "512x512", purpose: "any" },
-      { src: "/icon-nexo-maskable-512.png", type: "image/png", sizes: "512x512", purpose: "maskable" },
-      { src: "/icon.svg", type: "image/svg+xml", sizes: "any", purpose: "any" },
-      { src: "/icon-maskable.svg", type: "image/svg+xml", sizes: "any", purpose: "maskable" },
+      { src: marca.iconos.png192, type: "image/png", sizes: "192x192", purpose: "any" },
+      { src: marca.iconos.png512, type: "image/png", sizes: "512x512", purpose: "any" },
+      { src: marca.iconos.maskable512, type: "image/png", sizes: "512x512", purpose: "maskable" },
+      { src: marca.iconos.svg, type: "image/svg+xml", sizes: "any", purpose: "any" },
+      { src: marca.iconos.svgMaskable, type: "image/svg+xml", sizes: "any", purpose: "maskable" },
     ],
   };
 }

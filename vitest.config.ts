@@ -26,6 +26,7 @@ export default defineConfig({
       "app/**/*.test.tsx",
       "components/**/*.test.ts",
       "components/**/*.test.tsx",
+      "marcas/**/*.test.ts",
     ],
     exclude: ["node_modules", ".next"],
     css: false,

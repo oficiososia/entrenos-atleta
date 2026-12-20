@@ -18,7 +18,7 @@ import type { CSSProperties, ReactNode } from "react";
 
 import { FAMILIA, fuentesDeLaImagen } from "@/lib/preparacion-carrera/compartir/fuentes";
 import {
-  COLOR_DEL_FONDO as C,
+  COLOR_DEL_FONDO,
   contenidoDelFondo,
   enLineas,
   filasDelContenido,
@@ -33,9 +33,18 @@ import {
 } from "@/lib/preparacion-carrera/exportar/fondo";
 import type { PlanParaLlevar } from "@/lib/preparacion-carrera/exportar/plan-para-llevar";
 import { tamanoQueCabe } from "@/lib/preparacion-carrera/exportar/pulsera";
+import { conAlfa } from "@/lib/ui/con-alfa";
+import { marca } from "@/marcas";
 
-const CIELO = `radial-gradient(circle at 90% 0%, rgba(217, 173, 102, 0.30), rgba(217, 173, 102, 0) 55%), linear-gradient(165deg, #1c2a3f 0%, ${C.fondo} 70%)`;
-const ORO = "linear-gradient(100deg, #b08a4a, #d9ad66)";
+import { ORO } from "./imagenes-para-compartir";
+
+/**
+ * La paleta del fondo (`COLOR_DEL_FONDO`, espejo del entrenador) con lo de la
+ * marca sacado del KIT (`marca.colores`): Satori no lee `var()`. Con Nexo, los
+ * mismos valores. `suave` y `raya` son grises de Noche que el kit no trae.
+ */
+const C = { ...COLOR_DEL_FONDO, fondo: marca.colores.tinta, texto: marca.colores.papel, laton: marca.colores.acentoVivo.claro };
+const CIELO = `radial-gradient(circle at 90% 0%, ${conAlfa(marca.colores.acentoVivo.claro, 0.3)}, ${conAlfa(marca.colores.acentoVivo.claro, 0)} 55%), linear-gradient(165deg, #1c2a3f 0%, ${C.fondo} 70%)`;
 const COLUMNA: CSSProperties = { display: "flex", flexDirection: "column" };
 const UNA_LINEA: CSSProperties = { display: "flex", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" };
 const CIFRAS: CSSProperties = { fontWeight: 900, fontVariantNumeric: "tabular-nums" };

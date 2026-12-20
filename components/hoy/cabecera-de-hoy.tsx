@@ -35,7 +35,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ChevronRight, Watch } from "lucide-react";
 import { Icon, iconoNexo, type ComponenteIcono } from "@/components/ui/icon";
-import { NexoLogo } from "@/components/brand/nexo-logo";
+import { LogoDeMarca } from "@/components/brand/logo-de-marca";
 import { Cielo } from "@/components/layout/cielo";
 
 import { hayHojaAbierta, Sheet, SheetDescripcion, SheetTitulo } from "@/components/ui/sheet";
@@ -217,7 +217,7 @@ export function CabeceraDeHoy({
       <header className={styles.cabecera}>
         <div className={styles.cabeceraFila}>
           <span className={styles.cabeceraMarca}>
-            <NexoLogo size={22} tone="cielo" />
+            <LogoDeMarca size={22} tone="cielo" />
           </span>
           <span className={styles.botonesCabecera}>
             {/* El chat con tu entrenador a UN toque (plan de intuitividad,

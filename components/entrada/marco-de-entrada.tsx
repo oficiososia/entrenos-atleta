@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { NexoLogo } from "@/components/brand/nexo-logo";
+import { LogoDeMarca } from "@/components/brand/logo-de-marca";
 import { EnlacesLegales } from "@/components/legal/enlaces-legales";
 import { Cielo } from "@/components/layout/cielo";
 import { EntradaEscalonada } from "@/components/layout/entrada-escalonada";
@@ -45,7 +45,7 @@ export function MarcoDeEntrada({
     <Raiz className={cn(styles.marco, !enLaApp && styles.pantalla)}>
       <Cielo alto={enLaApp ? "medio" : "pantalla"}>
         <EntradaEscalonada className={cn(styles.columna, styles[ancho])}>
-          {enLaApp ? null : <NexoLogo size={32} tone="cielo" className={styles.logo} />}
+          {enLaApp ? null : <LogoDeMarca size={32} tone="cielo" className={styles.logo} />}
           {children}
           {/* Privacidad · Términos · Aviso legal, al pie de toda pantalla de
               entrada (auditoría 10-nov, R-08). Dentro de la app, no: allí

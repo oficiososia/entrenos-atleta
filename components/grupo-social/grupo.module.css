@@ -768,7 +768,7 @@
   height: 20px;
   border-radius: 999px;
   background: var(--color-surface);
-  box-shadow: 0 1px 2px rgb(18 26 38 / 0.2);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--marca-tinta) 20%, transparent);
   transition: translate var(--dur-fast) var(--ease-spring);
 }
 

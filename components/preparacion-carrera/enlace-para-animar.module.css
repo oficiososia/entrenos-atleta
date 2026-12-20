@@ -30,9 +30,9 @@
   display: grid;
   gap: 10px;
   padding: 14px;
-  border: 1px solid color-mix(in srgb, #b08a4a 55%, var(--color-border));
+  border: 1px solid color-mix(in srgb, var(--marca-acento-claro) 55%, var(--color-border));
   border-radius: var(--radio-tarjeta);
-  background: color-mix(in srgb, #d9ad66 10%, var(--color-surface));
+  background: color-mix(in srgb, var(--marca-acento-vivo-claro) 10%, var(--color-surface));
 }
 
 .titular {

@@ -196,7 +196,7 @@ export function cssDeLasCapas(raiz: string): string {
   return [
     `@media screen{`,
     `${reglas.join(",")}{display:none!important}`,
-    `${plegada}{margin:14px var(--m,18px) 0;min-height:var(--capa-alto);border-radius:16px;background:#fff;box-shadow:0 1px 2px rgb(18 26 38/.05),0 10px 28px -18px rgb(18 26 38/.38);overflow:hidden}`,
+    `${plegada}{margin:14px var(--m,18px) 0;min-height:var(--capa-alto);border-radius:16px;background:#fff;box-shadow:0 1px 2px color-mix(in srgb, var(--marca-tinta) 5%, transparent),0 10px 28px -18px color-mix(in srgb, var(--marca-tinta) 38%, transparent);overflow:hidden}`,
     `${plegada}+${plegada}{margin-top:10px}`,
     `${plegada}>[data-capa-fila]{padding:0 16px 6px}`,
     `}`,

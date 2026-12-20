@@ -8,7 +8,7 @@ import {
   type ComponenteIcono,
 } from "@/components/ui/icon";
 
-import { NexoSimbolo } from "@/components/brand/nexo-logo";
+import { SimboloDeMarca } from "@/components/brand/logo-de-marca";
 import { cn } from "@/lib/utils";
 
 import styles from "./shell.module.css";
@@ -210,7 +210,7 @@ export function AppShell({
                   latón (tono `brass`) cuando estás en Hoy; si no, en contraste
                   con el relleno `--color-fg`. */}
               <span className={styles.tabBoton} aria-hidden>
-                <NexoSimbolo size={30} tone={on ? "brass" : "invertido"} etiqueta="" className={styles.tabBotonIcono} />
+                <SimboloDeMarca size={30} tone={on ? "brass" : "invertido"} etiqueta="" className={styles.tabBotonIcono} />
               </span>
               <span>{t.label}</span>
             </>

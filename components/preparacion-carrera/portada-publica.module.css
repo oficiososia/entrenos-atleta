@@ -12,8 +12,8 @@
   padding: 16px 18px 18px;
   overflow: hidden;
   border-radius: var(--radio-tarjeta);
-  color: #f7f5f0;
-  background: #121a26 center / cover no-repeat;
+  color: var(--marca-papel);
+  background: var(--marca-tinta) center / cover no-repeat;
   box-shadow: var(--sombra-vidrio);
   isolation: isolate;
   /* El nombre de la carrera se mide contra el ancho de la portada, no de la ventana. */
@@ -23,7 +23,7 @@
 .sinFoto {
   background-image:
     radial-gradient(120% 80% at 85% 0%, rgb(217 173 102 / 0.55), transparent 60%),
-    linear-gradient(160deg, #1c2a3f 0%, #121a26 70%);
+    linear-gradient(160deg, #1c2a3f 0%, var(--marca-tinta) 70%);
 }
 
 .velo {
@@ -31,7 +31,7 @@
   inset: 0;
   z-index: -1;
   background:
-    linear-gradient(180deg, rgb(18 26 38 / 0.6) 0%, rgb(18 26 38 / 0.22) 20%, rgb(18 26 38 / 0.05) 30%, rgb(18 26 38 / 0.2) 42%, rgb(18 26 38 / 0.72) 68%, rgb(18 26 38 / 0.86) 100%),
+    linear-gradient(180deg, color-mix(in srgb, var(--marca-tinta) 60%, transparent) 0%, color-mix(in srgb, var(--marca-tinta) 22%, transparent) 20%, color-mix(in srgb, var(--marca-tinta) 5%, transparent) 30%, color-mix(in srgb, var(--marca-tinta) 20%, transparent) 42%, color-mix(in srgb, var(--marca-tinta) 72%, transparent) 68%, color-mix(in srgb, var(--marca-tinta) 86%, transparent) 100%),
     linear-gradient(115deg, rgb(201 154 85 / 0.3), transparent 45%);
 }
 
@@ -54,12 +54,12 @@
   font-weight: 800;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  background: rgb(18 26 38 / 0.35);
+  background: color-mix(in srgb, var(--marca-tinta) 35%, transparent);
   backdrop-filter: blur(6px);
 }
 
 .distancia {
-  text-shadow: 0 1px 8px rgb(18 26 38 / 0.6);
+  text-shadow: 0 1px 8px color-mix(in srgb, var(--marca-tinta) 60%, transparent);
   font-size: var(--fs-2);
   font-weight: 700;
   letter-spacing: 0.14em;
@@ -75,7 +75,7 @@
   letter-spacing: -0.03em;
   text-wrap: balance;
   /* Sobre la foto, no sobre un bloque oscuro: una sombra corta lo lee en cualquier cielo. */
-  text-shadow: 0 1px 18px rgb(18 26 38 / 0.45);
+  text-shadow: 0 1px 18px color-mix(in srgb, var(--marca-tinta) 45%, transparent);
 }
 
 .meta {
@@ -88,7 +88,7 @@
 .meta,
 .entradilla,
 .claves {
-  text-shadow: 0 1px 10px rgb(18 26 38 / 0.5);
+  text-shadow: 0 1px 10px color-mix(in srgb, var(--marca-tinta) 50%, transparent);
 }
 
 .entradilla {
@@ -124,7 +124,7 @@
 .claves li:not(:last-child)::after {
   content: "·";
   margin-inline: 8px;
-  color: #d9ad66;
+  color: var(--marca-acento-vivo-claro);
 }
 
 .credito {

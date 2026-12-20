@@ -3,6 +3,7 @@
 import { useId, type ReactNode } from "react";
 
 import type { ClaveInsignia } from "@/lib/grupo-social/insignias";
+import { marca } from "@/marcas";
 
 import { desnivelDe, dorsalDe, emblemaDe, FICHAS, metalDeInsignia, nombreDeInsignia, type DetalleDeInsignia } from "./catalogo";
 import { ESCENAS, type NivelDeDetalle, type Pincel } from "./escenas";
@@ -181,7 +182,7 @@ export function Insignia({
               <feGaussianBlur stdDeviation={2.4} />
             </filter>
             <filter id={`${id}-relieve`} x="-20%" y="-20%" width="140%" height="150%">
-              <feDropShadow dx={0} dy={2.2} stdDeviation={2.2} floodColor="#0B1018" floodOpacity={0.26} />
+              <feDropShadow dx={0} dy={2.2} stdDeviation={2.2} floodColor={marca.colores.fondoOscuro} floodOpacity={0.26} />
             </filter>
             <filter id={`${id}-grano`} x="0" y="0" width="100%" height="100%">
               <feTurbulence type="fractalNoise" baseFrequency={1.6} numOctaves={2} seed={7} />

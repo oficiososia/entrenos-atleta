@@ -62,7 +62,7 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radio-pildora);
   background: var(--color-surface);
-  box-shadow: 0 2px 8px rgb(18 26 38 / 0.14);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--marca-tinta) 14%, transparent);
   color: var(--color-fg);
   cursor: pointer;
   translate: 0 -50%;

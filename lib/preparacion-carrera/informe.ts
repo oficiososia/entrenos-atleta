@@ -616,7 +616,7 @@ export function bandasDeLaCalculadora(plan: Pick<PlanDelInforme, "carga" | "comi
 /**
  * SIN SU PESO, las cifras de la tabla son las de la versión aprobada: `R3.g_dia_por_nivel` y
  * `R4.g_por_margen`, que el motor fija en gramos «para 50–75 kg» (su `fuente` en `reglas.ts`; lo
- * vigila `carga-con-mi-peso.test.ts`). No hay UN peso de referencia: es esa franja. La calculadora la dice.
+ * vigila `informe.test.ts`). No hay UN peso de referencia: es esa franja. La calculadora la dice.
  */
 export const PESOS_SIN_TU_PESO: Rango = { min: 50, max: 75 };
 

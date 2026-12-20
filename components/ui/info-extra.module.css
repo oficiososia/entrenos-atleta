@@ -39,13 +39,13 @@
 }
 
 .boton:focus-visible {
-  outline: 2px solid #121a26;
+  outline: 2px solid var(--marca-tinta);
   outline-offset: 2px;
 }
 
 .boton[aria-expanded="true"] {
-  color: #f7f5f0;
-  background: #121a26;
+  color: var(--marca-papel);
+  background: var(--marca-tinta);
 }
 
 /* La capa de la hoja: fija a la pantalla, sin tapar nada mientras está vacía. */
@@ -62,8 +62,8 @@
 
 .hoja {
   color-scheme: light;
-  color: #121a26;
-  background: #fbfaf7;
+  color: var(--marca-tinta);
+  background: var(--marca-fila-hoy-claro);
 }
 
 .contenido {
@@ -99,7 +99,7 @@
 }
 
 .cerrar:focus-visible {
-  outline: 2px solid #121a26;
+  outline: 2px solid var(--marca-tinta);
   outline-offset: -4px;
 }
 
