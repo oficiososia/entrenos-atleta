@@ -273,3 +273,13 @@
     padding: 12px 16px 8px;
   }
 }
+
+/* ═══════════════════════════════════════════════════ ESTILO iPHONE (20-dic-2026)
+ * Canvas fd3b10eb («Atleta» · Calendario). Solo aspecto y por tokens: en Nexo
+ * `--font-titulos`/`--font-cifras` valen la letra de siempre. Barlow solo
+ * trae hasta 700, así que títulos y cifras van a 700. */
+.h1 {
+  font-family: var(--font-titulos);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}

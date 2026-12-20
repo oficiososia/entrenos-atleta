@@ -175,3 +175,18 @@
 .quitar {
   margin: -6px 0 12px;
 }
+
+/* ═══════════════════════════════════════════════════ ESTILO iPHONE (20-dic-2026)
+ * Canvas fd3b10eb («Atleta» · Cómo fue). Las sensaciones, en el gris de
+ * control de iOS (`--color-surface-2`; en Nexo, su segundo papel) con el radio
+ * de tarjeta; la elegida sigue en el botón de la marca (`--oro`). Los rótulos,
+ * en la letra de títulos. */
+.feeling {
+  background: var(--color-surface-2);
+  border-radius: 14px;
+}
+
+.fieldLabel {
+  font-family: var(--font-titulos);
+  font-weight: 700;
+}

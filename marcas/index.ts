@@ -149,6 +149,9 @@ export function variablesDeEstilo(kit: KitDeMarca): Record<string, string> {
     // El «oro» (botón principal de Amanecer) es el botón de la marca.
     "--oro": `linear-gradient(${ld(acento.boton)}, ${ld(acento.boton)})`,
     "--oro-tx": ld(acento.botonTexto),
+    // Tu burbuja del chat (canvas «Chat»): el color del botón de la marca.
+    "--color-mia": ld(acento.boton),
+    "--color-mia-fg": ld(acento.botonTexto),
     "--cabecera-fondo": cabecera.fondo,
     "--cabecera-sombra": cabecera.sombra,
     "--cabecera-boton": cabecera.boton,
