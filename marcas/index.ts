@@ -136,6 +136,9 @@ export function variablesDeEstilo(kit: KitDeMarca): Record<string, string> {
     "--vidrio": ld(sup.tarjeta),
     "--vidrio-solido": ld(sup.tarjeta),
     "--vidrio-borde": "transparent",
+    // Tarjetas opacas: sin desenfoque detrás (no se vería y cuesta en el
+    // iPhone). El blur queda para barras, hojas y menús.
+    "--vidrio-desenfoque": "none",
     "--sombra-vidrio": ld(forma.sombraTarjeta),
     "--sombra-tarjeta": ld(forma.sombraTarjeta),
     "--tarjeta-borde": "transparent",

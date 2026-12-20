@@ -40,7 +40,7 @@ import {
   type RangeKey,
   type SportFilterKey,
 } from "@/components/actividades/zones-aggregate-controls";
-import { Pantalla, Revelado } from "@/components/layout/transiciones";
+import { CambioDeContenido, Pantalla, Revelado } from "@/components/layout/transiciones";
 import { EntradaEscalonada } from "@/components/layout/entrada-escalonada";
 
 /** Solo reconoce valores EXPLÍCITOS; `null` = ausente o irreconocible. */
@@ -481,6 +481,11 @@ async function ZonasSection({
         <ZonesAggregateControls current={{ range, metric, sport }} />
       </div>
 
+      {/* Estilo iPhone (20-dic-2026): al cambiar de periodo, métrica o deporte
+          (navegación a la misma ruta), lo viejo y lo nuevo se funden. Con la
+          misma clave (un refresco), nada se mueve. */}
+      <CambioDeContenido clave={`${range}-${metric}-${sport}`} nombre="zonas-resultado">
+      <div>
       {/* Los vacíos, en una línea gris sin caja ni icono. */}
       {notice ? (
         <p className="text-sm text-[color:var(--color-fg-muted)]">{notice}</p>
@@ -515,6 +520,8 @@ async function ZonasSection({
           </p>
         </>
       )}
+      </div>
+      </CambioDeContenido>
     </section>
   );
 }

@@ -115,3 +115,105 @@
 .acciones:empty {
   display: none;
 }
+
+/* ═══════════════════════════════════════════════════ ESTILO iPHONE (20-dic-2026)
+ * Canvas fd3b10eb («Atleta» · Detalle de la sesión).
+ * 1. La cabecera es la de la marca (`--cabecera-fondo`), como la sesión de
+ *    «Hoy» (`components/hoy/hoy.module.css`, `.hero`): solo texto blanco
+ *    (≥ 4,87:1 en el punto más claro) y los tokens de papel redefinidos dentro
+ *    para que el chip, el perfil, «Lo que hiciste» y el acordeón se lean sin
+ *    tocar sus componentes.
+ * 2. El hueco de la previsualización, como una tarjeta más.
+ * 3. «¿Cómo te ha ido?» fijo abajo (solo móvil), una pastilla de la marca. */
+.heroe {
+  --color-fg: #ffffff;
+  --color-fg-muted: #ffffff;
+  --color-fg-subtle: #ffffff;
+  --color-border: rgb(255 255 255 / 0.28);
+  --color-border-subtle: rgb(255 255 255 / 0.18);
+  --color-surface: var(--cabecera-boton);
+  --color-surface-2: var(--cabecera-boton);
+  --color-focus: #ffffff;
+  --oro: linear-gradient(#ffffff, #ffffff);
+  --oro-tx: var(--color-laton-ink);
+  --color-laton: #ffffff;
+  border: 0;
+  border-radius: var(--radio-cabecera);
+  background: var(--cabecera-fondo);
+  box-shadow: var(--cabecera-sombra);
+  color: #ffffff;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* La disciplina en blanco (su color de deporte no da AA sobre el degradado)
+ * y su icono en el cuadradito blanco, como en «Hoy». */
+.heroe .disciplina {
+  color: #ffffff;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.heroe .disciplina svg {
+  box-sizing: content-box;
+  padding: 7px;
+  border-radius: 10px;
+  background: #ffffff;
+  color: var(--color-laton-ink);
+}
+
+/* El chip de estado: blanco con el acento como texto (6,36:1); el punto de
+ * color (aria-hidden) conserva el suyo. */
+.heroeFila > span:last-child,
+.heroeFila > span:last-child span:not([aria-hidden]) {
+  background: #ffffff;
+  color: var(--color-laton-ink);
+}
+
+.heroe .titulo {
+  font-family: var(--font-titulos);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: #ffffff;
+}
+
+.heroe .cifras b,
+.heroe .cifras dd {
+  font-family: var(--font-cifras);
+  font-weight: 700;
+}
+
+.previsualizacion {
+  min-width: 0;
+  padding: 16px;
+  border-radius: var(--radius-tarjeta);
+  background: var(--color-surface);
+  box-shadow: var(--sombra-tarjeta);
+}
+
+.previsualizacion:empty {
+  display: none;
+}
+
+.comoFue {
+  position: sticky;
+  bottom: 12px;
+  z-index: 10;
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--color-brand-solid);
+  box-shadow: var(--sombra-boton);
+  color: var(--color-brand-fg);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+/* Al saltar a la tarjeta, que no quede debajo de la franja de arriba. */
+.sesion [id$="-fb"] {
+  scroll-margin-top: 96px;
+}

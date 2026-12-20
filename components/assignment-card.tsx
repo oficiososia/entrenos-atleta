@@ -172,8 +172,16 @@ export function AssignmentCard({
   pideFeedback = true,
   pendientesDelDia = 0,
   rangosDeZona,
+  previsualizacion = null,
 }: {
   a: AthleteAssignment;
+  /**
+   * HUECO de la previsualización por disciplina (estilo iPhone, 20-dic-2026):
+   * va justo debajo de la cabecera. Lo enchufa el integrador con
+   * `<PrevisualizacionDeSesion sesion={a} />` (`components/previsualizacion/`);
+   * aquí no se reimplementa. Sin ella, no se pinta nada.
+   */
+  previsualizacion?: ReactNode;
   /** Lo que escribió su entrenador sobre ESTA sesión, o `null`. */
   nota?: NotaDelEntrenador | null;
   /** Su nombre de pila, para el sello de «hecho». */
@@ -227,8 +235,9 @@ export function AssignmentCard({
             {/* Las tarjetas entran una detrás de otra al abrir el día. */}
             <EntradaEscalonada className={styles.sesion}>
             {/* 1 · El héroe. */}
+            {/* Estilo iPhone: la cabecera de marca (`.heroe` en su CSS). */}
             <section className={cn("vidrio relleno-tarjeta", styles.heroe)}>
-              <div className="flex items-center justify-between gap-3">
+              <div className={cn("flex items-center justify-between gap-3", styles.heroeFila)}>
                 <span className={cn(styles.disciplina, sportFg)}>
                   <SportIcon discipline={discipline} className="size-[18px] shrink-0" aria-hidden />
                   {expectedMeta && !tituloEsLaDisciplina ? (
@@ -279,6 +288,13 @@ export function AssignmentCard({
             </section>
 
             <CuerpoDelAcordeon id={a.id}>
+            {/* 1b · HUECO · la previsualización por disciplina (ver la prop). */}
+            {previsualizacion ? (
+              <section className={styles.previsualizacion} aria-label="Cómo es la sesión">
+                {previsualizacion}
+              </section>
+            ) : null}
+
             {/* 2 · Lo que le dijo su entrenador de esta sesión. */}
             <NotaDelEntrenadorVista nota={nota} />
 
@@ -358,6 +374,16 @@ export function AssignmentCard({
                 <EnviarAlReloj desde={a.scheduled_date} ariaLabel={`Enviar «${a.title}» al reloj`} />
               )}
             </div>
+
+            {/* 6 · Estilo iPhone: «¿Cómo te ha ido?» fijo abajo en el móvil, en
+                una sesión ya hecha (u omitida) que aún no lo tiene contado. Es
+                un enlace a la tarjeta de arriba: no cambia nada de lo que se
+                guarda. Pendiente, el que va fijo es «Marcar hecho». */}
+            {pideFeedback && a.status !== "planned" && a.athlete_rpe == null ? (
+              <a href={`#${idTitulo}-fb`} className={cn("pulsable lg:hidden", styles.comoFue)}>
+                ¿Cómo te ha ido?
+              </a>
+            ) : null}
             </CuerpoDelAcordeon>
             </EntradaEscalonada>
           </article>
