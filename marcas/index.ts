@@ -23,6 +23,13 @@ export const MARCAS: Record<string, KitDeMarca> = {
 
 export const MARCA_POR_DEFECTO = nexo.id;
 
+/**
+ * La marca que sale de este repo cuando el despliegue no fija `NEXT_PUBLIC_MARCA`.
+ * De momento este repo es el de Tritones Rioja (decisión del 20-dic-2026). Para
+ * volver a Nexo, pon aquí `nexo.id` o fija `NEXT_PUBLIC_MARCA=nexo` en Vercel.
+ */
+export const MARCA_DE_ESTE_REPO = tritonesRioja.id;
+
 /** El kit de un id; vacío o ausente = Nexo. Lanza si el id no está registrado. */
 export function marcaDelEntorno(id: string | undefined): KitDeMarca {
   const limpio = (id ?? "").trim();
@@ -37,7 +44,7 @@ export function marcaDelEntorno(id: string | undefined): KitDeMarca {
 }
 
 /** La marca de ESTE despliegue. `NEXT_PUBLIC_*` se fija al compilar, en servidor y en cliente. */
-export const marca: KitDeMarca = marcaDelEntorno(process.env.NEXT_PUBLIC_MARCA);
+export const marca: KitDeMarca = marcaDelEntorno(process.env.NEXT_PUBLIC_MARCA || MARCA_DE_ESTE_REPO);
 
 /**
  * Las variables `--marca-*` de un kit, como el cuerpo de una regla CSS. Las

@@ -4,13 +4,13 @@ import { join } from "node:path";
 import type { NextConfig } from "next";
 
 import { CABECERAS_DE_LA_PAGINA_PUBLICA, CABECERAS_DE_SEGURIDAD } from "./lib/seguridad/cabeceras";
-import { MARCA_POR_DEFECTO, marcaDelEntorno } from "./marcas";
+import { MARCA_DE_ESTE_REPO, MARCA_POR_DEFECTO, marcaDelEntorno } from "./marcas";
 
 /**
- * La MARCA de este despliegue (`marcas/`): `NEXT_PUBLIC_MARCA` o Nexo. Un id
+ * La MARCA de este despliegue (`marcas/`): `NEXT_PUBLIC_MARCA` o la de este repo. Un id
  * que no existe LANZA aquí y tumba el build, antes de compilar nada.
  */
-const MARCA = marcaDelEntorno(process.env.NEXT_PUBLIC_MARCA);
+const MARCA = marcaDelEntorno(process.env.NEXT_PUBLIC_MARCA || MARCA_DE_ESTE_REPO);
 
 /**
  * La versión que viaja dentro del service worker y se enseña en /ajustes
