@@ -219,7 +219,7 @@ function anadirCapa(gl: ModuloGl, map: MapaGl, lienzo: HTMLElement, c: CapaDelMa
   const filtro = c.filtro ? { filter: c.filtro } : {};
   if (c.tipo === "linea") {
     // Las líneas, por debajo de los rótulos del dibujo base: los nombres se siguen leyendo.
-    const antes = map.getStyle().layers.find((l) => l.type === "symbol")?.id;
+    const antes = primerRotuloFinal(map);
     const forma = { "line-join": "round", "line-cap": "round" } as const;
     if (c.funda) {
       map.addLayer(
@@ -306,6 +306,21 @@ function sincronizarCapas(gl: ModuloGl, map: MapaGl, lienzo: HTMLElement, previa
     quitarCapa(map, c, marcas);
     previas.delete(id);
   }
+}
+
+/**
+ * El primer rótulo del tramo final de rótulos del dibujo base. No vale el primer
+ * `symbol` a secas: hay estilos (el de calles) con flechas de sentido a media pila
+ * y puentes después, que taparían la línea.
+ */
+function primerRotuloFinal(map: MapaGl): string | undefined {
+  const capas = map.getStyle().layers;
+  let ultimaBase = -1;
+  capas.forEach((l, i) => {
+    const deLaApp = "source" in l && typeof l.source === "string" && l.source.startsWith("datos-");
+    if (l.type !== "symbol" && !deLaApp) ultimaBase = i;
+  });
+  return capas.slice(ultimaBase + 1).find((l) => l.type === "symbol")?.id;
 }
 
 const anchoDeLaFunda = (c: { ancho: number; bordeDeLaFunda?: number }) => c.ancho + 2 * (c.bordeDeLaFunda ?? 1.5);

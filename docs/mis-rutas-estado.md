@@ -74,6 +74,15 @@ entrenos-online) y su `REVERTIR_NO_APLICADA_rutas_trazadas.sql`: `origen` admite
 `puntos_de_paso`. Lleva `drop constraint`, así que se pega en el editor SQL. **Sin ella también funciona**: la ruta
 trazada se guarda como `gpx` y solo se pierde volver a trazarla desde sus puntos exactos (desde su línea, sí).
 
+### Comprobado en pantalla (Playwright, 20-dic)
+
+- Móvil (390 px) y escritorio: tres toques en Logroño trazan por carretera (46–54 km), la línea se ve, el cambio a
+  «Carrera · caminos» vuelve a trazar y «GPX para el reloj» descarga un `.gpx`. «Mis rutas», «Nueva ruta», el mapa y
+  «Segmentos» cargan.
+- Arreglado en el camino: con el dibujo «calles» las líneas quedaban debajo de los puentes del mapa base (se metían
+  antes del primer rótulo, que en ese estilo va a media pila). `MapaBase` las mete ahora antes del tramo final de
+  rótulos (`primerRotuloFinal`); con el dibujo «claro» no cambia nada.
+
 ### Sin verificar
 
 - En un iPhone real (los toques en el mapa, el 3D). Las capturas son de Chromium sin pantalla, con la cuenta de
