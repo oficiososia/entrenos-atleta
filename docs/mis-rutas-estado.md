@@ -89,3 +89,49 @@ trazada se guarda como `gpx` y solo se pierde volver a trazarla desde sus puntos
   prueba (Carla), sin salidas con GPS ni segmentos.
 - La comparación de pasos con datos reales: en la base no hay ningún paso aún; probada con trazas inventadas.
 - Guardar contra la base: no se ha guardado nada (regla de no escribir en producción). Probado con la base simulada.
+
+## ¿Están cargadas todas las salidas? (20-dic)
+
+**Antes (base Nexo, 20-dic, solo lectura):** 268 actividades de intervals.icu de 4 atletas → **251 trazas**. El
+mapa del atleta con más («172 salidas») tiene 176 actividades: las 4 sin traza son rodillo, mundo virtual y
+natación, que no tienen recorrido. En los otros tres pasa igual: **toda actividad guardada con GPS tiene su traza.**
+
+| Atleta | Actividades | Con traza | Sin traza (todas sin recorrido) | La más antigua |
+|---|---|---|---|---|
+| 7a2f… | 176 | 172 | 4 (2 virtuales, 1 rodillo, 1 aguas abiertas) | 27-jul-2026 |
+| 7cb8… | 56 | 48 | 8 virtuales | 26-oct-2026 |
+| 328f… | 36 | 29 | 7 virtuales | 27-oct-2026 |
+| 3169… (prueba) | 3 | 2 | 1 natación | 20-oct-2026 |
+| f9c8… | 0 | 0 | — (vinculado desde el 25-may y sin ninguna actividad) | — |
+
+**Lo que falta es lo de ANTES de la primera traída de cada atleta.** La traída de `entrenos-online` mira 7 días
+(cron) o 90 (botón «Traer», tope 400) desde hoy; nada pide lo anterior. No es paginación (su API devuelve la
+lista entera de la ventana), ni tipos de deporte (se guardan todos y la traza se decide por GPS), ni descargas a
+medias (todas tienen detalle). Además, lo que llega a intervals.icu **desde Strava no se guarda nunca** (condiciones
+de Strava; `esDeStrava`): esas salidas no saldrán en el mapa, se cuentan aparte.
+
+**Lo que hay en intervals.icu (pasada en seco del 20-dic, solo GET y lecturas, 61 listas, ningún 429):**
+
+| Atleta | Anteriores a su primera traída | Al aire libre | De Strava (no se guardan) |
+|---|---|---|---|
+| 7a2f… («172 salidas») | **323** (oct-2025 → 26-jul-2026) | **303** | 0 |
+| 7cb8… | 50 | — | **50** |
+| 328f… | 0 | 0 | 0 |
+| f9c8… | 0 (intervals.icu no tiene nada suyo en el último año) | 0 | 0 |
+
+Para traerlas está **`scripts/traer-historico-icu.ts`** en `entrenos-online` (rama `feat/rutas-trazadas`): hacia
+atrás por ventanas de 30 días desde la más antigua de cada atleta, en serie, con pausa de 1,5 s y espera en los 429,
+reanudable con `--estado`, con deshacer. Solo crea filas nuevas (las que ya hay no se tocan), su detalle, su traza y
+su carga (sin recalcular la de las existentes). Lo de Strava sigue sin guardarse. Se lanza desde
+`entrenos-online` (donde está `.env.local`):
+
+```
+npm run icu:historico -- --estado=historico-seco.json             # en seco: cuenta, no escribe
+npm run icu:historico -- --apply --estado=historico.json          # escribe (~20 min); relanzar igual para seguir
+npm run icu:historico -- --deshacer=historico.json                # borra solo lo que creó
+```
+
+**Después:** sin lanzar (escribe en producción: decide el dueño). Con `--apply`, 7a2f… pasaría de **172 a hasta
+475 salidas** en el mapa (las 303 al aire libre que traigan GPS; las que no, se cuentan «sin streams») y el total de
+trazas de **251 a hasta 554**. Apuntar aquí la cifra real tras lanzarlo. Prisa: intervals.icu avisó de que dejará de
+servir lo que le llega de Garmin (ver `rellenar-gps-icu.ts`), así que conviene traerlo pronto.
