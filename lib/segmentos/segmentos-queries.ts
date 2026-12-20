@@ -5,8 +5,10 @@ import { cache } from "react";
 import { leerTodas } from "@/lib/actividades/leer";
 import { trazaDeLaFila, type FilaDeTraza } from "@/lib/actividades/traza-resumida";
 import { currentAthleteIdOrNull, getCurrentAthlete } from "@/lib/auth";
+import type { SegmentoEnElMapa } from "@/lib/rutas/mapa-de-trazas";
 import { createClient } from "@/lib/supabase/server";
 
+import { compararPasos, type TramoComparado } from "./comparar";
 import { leerActividadesParaMedir, leerSalidasConRecorrido, type SalidaConRecorrido } from "./al-llegar";
 import { deporteDeLaActividad } from "./detectar";
 import { pasosEnLaActividad, subidasPropuestas, type PasoEnLaActividad, type SegmentoDelPaso, type SubidaPropuesta } from "./en-la-actividad";
@@ -387,4 +389,84 @@ export async function leerSegmentosDeLaSesion(sesion: {
     if (r) return r;
   }
   return null;
+}
+
+export type { SegmentoEnElMapa };
+
+/**
+ * Las líneas de los segmentos de la lista (los suyos y los de su entrenador por los que ha pasado), sin archivados,
+ * para su capa en `/rutas/mapa` (`MIS-SEGMENTOS.md` §5.1). Sin la tabla, ninguno: el mapa sale igual.
+ */
+export async function leerSegmentosDelMapa(): Promise<SegmentoEnElMapa[]> {
+  const lista = await leerMisSegmentos();
+  if (lista.estado !== "ok") return [];
+  const vivos = lista.datos.filter((s) => !s.archivadoAt);
+  if (vivos.length === 0) return [];
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("segmentos")
+    .select("id, puntos")
+    .in(
+      "id",
+      vivos.map((s) => s.id),
+    );
+  if (error) {
+    console.error("[segmentos] mapa", error.message);
+    return [];
+  }
+  const lineas = new Map((data ?? []).map((f) => [f.id as string, f.puntos as string | null]));
+  return vivos.flatMap((s) => {
+    const p = lineas.get(s.id);
+    return p ? [{ id: s.id, nombre: s.nombre, deporte: s.deporte, largoM: s.largoM, p }] : [];
+  });
+}
+
+/** Dos pasos por un segmento, tramo a tramo (`lib/segmentos/comparar.ts`). */
+export interface ComparacionDePasos {
+  segmento: SegmentoConForma;
+  /** Todos sus pasos, para elegir (del más reciente al más antiguo). */
+  pasos: PasoPorSegmento[];
+  a: PasoPorSegmento;
+  b: PasoPorSegmento;
+  /** `null` si alguna de las dos trazas no está o no se puede partir. */
+  tramos: TramoComparado[] | null;
+}
+
+/**
+ * La comparación de dos pasos suyos por un segmento. Sin `a` o `b` válidos: A, su mejor paso limpio, y B, el último
+ * que no sea A. `datos: null` si el segmento no le toca o tiene menos de dos pasos. SOLO LEE.
+ */
+export async function leerComparacion(segmentoId: string, pedidoA: string | null, pedidoB: string | null): Promise<Lectura<ComparacionDePasos | null>> {
+  const ficha = await leerSegmento(segmentoId);
+  if (ficha.estado !== "ok") return ficha;
+  if (!ficha.datos || ficha.datos.pasos.length < 2) return { estado: "ok", datos: null };
+  const { segmento, pasos } = ficha.datos;
+  const mejor = pasos.filter((p) => p.calidad === "ok").reduce<PasoPorSegmento | null>((m, p) => (!m || p.duracionS < m.duracionS ? p : m), null) ?? pasos[0];
+  let a = pasos.find((p) => p.id === pedidoA) ?? mejor;
+  let b = pasos.find((p) => p.id === pedidoB && p.id !== a.id) ?? pasos.find((p) => p.id !== a.id)!;
+  if (a.id === b.id) [a, b] = [pasos[0], pasos[1]];
+
+  const supabase = await createClient();
+  const [inicios, trazas] = await Promise.all([
+    supabase.from("segmento_pasos").select("id, t_inicio_s").in("id", [a.id, b.id]),
+    supabase
+      .from("actividad_trazas")
+      .select("actividad_id, version, polilinea, canales, min_lat, min_lon, max_lat, max_lon")
+      .in("actividad_id", [...new Set([a.actividadId, b.actividadId])]),
+  ]);
+  if (inicios.error) console.error("[segmentos] comparar: inicios", inicios.error.message);
+  if (trazas.error) console.error("[segmentos] comparar: trazas", trazas.error.message);
+  const inicio = new Map((inicios.data ?? []).map((f) => [f.id as string, Number(f.t_inicio_s)]));
+  const traza = new Map(
+    ((trazas.data ?? []) as unknown as Array<FilaDeTraza & { actividad_id: string }>).map((f) => [f.actividad_id, trazaDeLaFila(f)] as const),
+  );
+  const ta = traza.get(a.actividadId);
+  const tb = traza.get(b.actividadId);
+  const ia = inicio.get(a.id);
+  const ib = inicio.get(b.id);
+  const tramos =
+    ta && tb && Number.isFinite(ia) && Number.isFinite(ib)
+      ? compararPasos(ta, { t_inicio_s: ia!, distancia_m: a.distanciaM }, tb, { t_inicio_s: ib!, distancia_m: b.distanciaM }, segmento.largoM)
+      : null;
+  return { estado: "ok", datos: { segmento, pasos, a, b, tramos } };
 }

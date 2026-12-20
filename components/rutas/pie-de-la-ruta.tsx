@@ -5,7 +5,7 @@ import styles from "./mis-rutas.module.css";
 /**
  * EL PIE DE «MIS RUTAS» donde se enseñan datos de otros: la previsión
  * (Open-Meteo, CC BY 4.0, la atribución que llega por prop porque su módulo
- * es `server-only`) y, en una ruta trazada por pueblos, el trazado (BRouter
+ * es `server-only`) y, en una ruta trazada por pueblos o en el mapa, el trazado (BRouter
  * sobre datos de © OpenStreetMap, ODbL). Una ruta de pueblos que BRouter no
  * pudo trazar va en línea recta y lo dice aquí también. Sin hooks.
  */
@@ -16,7 +16,7 @@ export function PieDeLaRuta({
   ruta: Pick<RutaResumen, "origen" | "enLineaRecta"> | null;
   atribucion: string;
 }) {
-  const trazada = ruta?.origen === "pueblos" && !ruta.enLineaRecta;
+  const trazada = (ruta?.origen === "pueblos" && !ruta.enLineaRecta) || ruta?.origen === "trazada";
   return (
     <p className={styles.pie}>
       <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">

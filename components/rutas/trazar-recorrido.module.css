@@ -1,0 +1,61 @@
+/*
+ * Trazar un recorrido (`/rutas/trazar`, `trazar-recorrido.tsx`). La caja del
+ * mapa y la tarjeta son las del mapa de «Mis rutas» (`mapa-de-rutas.module.css`);
+ * aquí, solo lo propio.
+ */
+
+/* Encima del mapa va el selector de deporte (una fila más que los chips del mapa de salidas): algo menos alto. */
+.lienzo {
+  height: clamp(300px, calc(100dvh - 430px), 860px);
+  cursor: crosshair;
+}
+
+@media (min-width: 1024px) {
+  .lienzo {
+    height: clamp(420px, calc(100dvh - 330px), 1100px);
+  }
+}
+
+/* La cifra (km · m+) o lo que toca hacer, en la píldora de arriba: en negrita y en tinta cuando es la cifra. */
+.aviso {
+  color: var(--color-fg);
+  font-variant-numeric: tabular-nums;
+}
+
+.herramientas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.nota {
+  margin: 0;
+  font-size: var(--fs-2);
+  color: var(--color-fg-muted);
+}
+
+.error {
+  margin: 0;
+  font-size: var(--fs-4);
+  color: var(--color-danger-text);
+}
+
+.resultado {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 4px 8px 8px;
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* En el teléfono, los dos botones a todo lo ancho, uno encima del otro. */
+@media (max-width: 639px) {
+  .acciones > * {
+    flex: 1 1 100%;
+  }
+}

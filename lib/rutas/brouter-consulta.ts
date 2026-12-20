@@ -16,7 +16,12 @@ import type { RespuestaBrouter } from "./bucles";
 
 const TIMEOUT_MS = 25_000;
 
-export async function consultarBrouter(url: string): Promise<RespuestaBrouter> {
+/**
+ * `sinCache`: para REINTENTAR. BRouter devuelve algunos fallos con 200 («operation killed by
+ * thread-priority-watchdog»), y la caché de Next guarda ese 200 como cualquier otro: el reintento tiene que ir a
+ * BRouter, no a la copia del fallo.
+ */
+export async function consultarBrouter(url: string, opciones: { sinCache?: boolean } = {}): Promise<RespuestaBrouter> {
   const respuesta = await fetch(url, {
     headers: {
       // Misma cortesía que con Overpass: identificar la aplicación ante un
@@ -28,7 +33,7 @@ export async function consultarBrouter(url: string): Promise<RespuestaBrouter> {
     // puede reutilizar: una semana de caché quita casi toda la carga. Un bucle
     // de 200 km con su tabla de vías son ~800 KB, dentro del tope de 2 MB de
     // la caché de Next.
-    next: { revalidate: 604_800 },
+    ...(opciones.sinCache ? { cache: "no-store" as const } : { next: { revalidate: 604_800 } }),
   });
 
   // BRouter devuelve sus errores como TEXTO («target island detected…»,

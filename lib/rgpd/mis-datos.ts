@@ -133,7 +133,7 @@ export const SECCIONES_DE_MIS_DATOS: readonly SeccionDeMisDatos[] = [
     orden: "actividad_id",
     pagina: 50,
   },
-  { clave: "rutas_guardadas", tabla: "athlete_routes", que: "Las rutas que guardaste en «Mis rutas» (un GPX o tus pueblos de paso).", filtro: "athlete_id", orden: "id", pagina: 25 },
+  { clave: "rutas_guardadas", tabla: "athlete_routes", que: "Las rutas que guardaste en «Mis rutas» (un GPX, tus pueblos de paso o trazadas en el mapa).", filtro: "athlete_id", orden: "id", pagina: 25 },
   { clave: "segmentos", tabla: "segmentos", que: "Tus segmentos de «Mis segmentos»: los trozos de tus salidas que guardaste para cronometrarlos (su nombre, su recorrido y sus medidas).", filtro: "athlete_id", orden: "id", pagina: 50 },
   {
     clave: "tiempos_en_segmentos",

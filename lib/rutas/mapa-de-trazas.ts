@@ -192,3 +192,21 @@ export function opacidadDelCalor(salidas: number): number {
   if (salidas <= 400) return 0.28;
   return 0.2;
 }
+
+const MESES_CORTOS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+
+/** «2026-10-12» → «12-oct-26»: la fecha de una salida tocada en el mapa (como en la tabla de tiempos). */
+export function fechaCortaDelMapa(f: string): string {
+  const [a, m, d] = f.split("-").map(Number);
+  if (!a || !m || !d) return f;
+  return `${d}-${MESES_CORTOS[m - 1]}-${String(a).slice(2)}`;
+}
+
+/** Un segmento en el mapa de «Mis rutas»: su línea (polilínea, precisión 5). */
+export interface SegmentoEnElMapa {
+  id: string;
+  nombre: string;
+  deporte: "bici" | "carrera";
+  largoM: number;
+  p: string;
+}
