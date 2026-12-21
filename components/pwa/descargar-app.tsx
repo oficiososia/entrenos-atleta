@@ -6,6 +6,7 @@ import { ChevronRight, Download, EllipsisVertical, Share, SquarePlus } from "luc
 import { Button } from "@/components/ui/button";
 import { buttonClassName } from "@/components/ui/button-clases";
 import { Sheet, SheetAcciones, SheetTitulo } from "@/components/ui/sheet";
+import { CLASE_FILA, piezasDeFila as f } from "@/components/cuenta/lista-de-ajustes";
 import { cn } from "@/lib/utils";
 import {
   detectarPlataforma,
@@ -136,21 +137,17 @@ export function DescargarApp({
         <button
           type="button"
           onClick={tocar}
-          className={cn(
-            styles.soloEnNavegador,
-            // Fila de la lista agrupada de Ajustes: sin borde propio (lo pone la
-            // lista) y con las mismas medidas que `FilaDeAjustes`.
-            "flex min-h-12 w-full cursor-pointer items-center gap-3 px-4 py-3 text-left pulsable pulsable-fila hover:bg-[color:var(--color-surface-2)]",
-          )}
+          // La fila de las listas de Ajustes, con sus mismas piezas (21-dic-2026):
+          // el icono en su cuadradito de acento como las demás filas. Antes
+          // llevaba su copia a mano y el icono salía suelto, en gris.
+          className={cn(styles.soloEnNavegador, CLASE_FILA, "cursor-pointer")}
         >
-          <span className="shrink-0 text-[color:var(--color-fg-subtle)]">
-            <Download className="size-[18px]" aria-hidden />
+          <Download className={cn(f.icono, "size-5")} aria-hidden />
+          <span className={f.texto}>
+            <span className={f.titulo}>Descargar app</span>
+            <span className={f.detalle}>A pantalla completa y con avisos de entrenos y mensajes</span>
           </span>
-          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span className="text-[length:var(--fs-4)] font-medium text-[color:var(--color-fg)]">Descargar app</span>
-            <span className="text-[length:var(--fs-2)] text-[color:var(--color-fg-muted)]">A pantalla completa y con avisos de entrenos y mensajes</span>
-          </span>
-          <ChevronRight className="size-4 shrink-0 text-[color:var(--color-fg-subtle)]" aria-hidden />
+          <ChevronRight className={cn(f.chevron, "size-4")} aria-hidden />
         </button>
       )}
 

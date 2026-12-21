@@ -2,6 +2,9 @@
 
 import { BookOpen, ChevronRight } from "lucide-react";
 
+import { CLASE_FILA, piezasDeFila as f } from "@/components/cuenta/lista-de-ajustes";
+import { cn } from "@/lib/utils";
+
 import { abrirTutorial } from "./tutorial-estado";
 
 /**
@@ -17,16 +20,14 @@ export function VerTutorial() {
       onClick={abrirTutorial}
       aria-haspopup="dialog"
       data-tour="ajustes-tutorial"
-      className="flex min-h-12 w-full cursor-pointer items-center gap-3 px-4 py-3 text-left pulsable pulsable-fila hover:bg-[color:var(--color-surface-2)]"
+      className={cn(CLASE_FILA, "cursor-pointer")}
     >
-      <span className="shrink-0 text-[color:var(--color-fg-subtle)]">
-        <BookOpen className="size-[18px]" aria-hidden />
+      <BookOpen className={cn(f.icono, "size-5")} aria-hidden />
+      <span className={f.texto}>
+        <span className={f.titulo}>Ver el tutorial</span>
+        <span className={f.detalle}>Un recorrido por todas las pantallas</span>
       </span>
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="text-[length:var(--fs-4)] font-medium text-[color:var(--color-fg)]">Ver el tutorial</span>
-        <span className="text-[length:var(--fs-2)] text-[color:var(--color-fg-muted)]">Un recorrido por todas las pantallas</span>
-      </span>
-      <ChevronRight className="size-4 shrink-0 text-[color:var(--color-fg-subtle)]" aria-hidden />
+      <ChevronRight className={cn(f.chevron, "size-4")} aria-hidden />
     </button>
   );
 }

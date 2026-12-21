@@ -233,6 +233,7 @@ export default async function AjustesPage() {
   const huecos = [semana, umbrales, objetivos].filter(
     (e) => !e.completo && e !== NO_COMPROBADO,
   ).length;
+  const comprobadoTodo = [semana, umbrales, objetivos].every((e) => e !== NO_COMPROBADO);
 
   return (
     <Pantalla entrada="escalonada">
@@ -241,9 +242,14 @@ export default async function AjustesPage() {
           <EntradaEscalonada className="contents">
             <CabeceraDeAjustes
               titulo="Ajustes"
+              /* Sin huecos, qué tiene ya tu entrenador, dicho con todas las
+                 letras (21-dic-2026: «Tu entrenador lo tiene todo» no se
+                 entendía). Si algo no se pudo comprobar, no se afirma nada. */
               descripcion={
                 huecos === 0
-                  ? "Tu entrenador lo tiene todo."
+                  ? comprobadoTodo
+                    ? "Tu entrenador ya tiene tu disponibilidad, tus zonas y tus objetivos."
+                    : undefined
                   : huecos === 1
                     ? "Falta una cosa por decirle a tu entrenador."
                     : `Faltan ${huecos} cosas por decirle a tu entrenador.`
