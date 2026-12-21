@@ -38,8 +38,9 @@ export function RepairButton() {
         toast.success("Actividades emparejadas", { description: `${repaired} vuelven a estar con su sesión.` });
       }
     } catch (e) {
-      const msg = e instanceof Error ? e.message : String(e);
-      toast.error("No se han podido emparejar", { description: msg });
+      // El mensaje crudo no le dice nada al atleta: a la consola, y un texto propio.
+      console.error("[RepairButton]", e);
+      toast.error("No se han podido emparejar", { description: "Vuelve a probar en un momento." });
     } finally {
       setLoading(false);
     }
@@ -54,7 +55,10 @@ export function RepairButton() {
       onClick={onClick}
       // Sin relleno lateral: es un enlace y su texto alinea con el titular
       // (B-22; a 320 quedaba sangrado 12 px). La diana de 44 sigue (`sm`).
-      className="px-0 text-[color:var(--color-fg-muted)]"
+      // Va en la cabecera de marca (degradado verde oscuro): en la tinta de la
+      // cabecera, blanco, como «‹ Actividades». El gris de antes daba ~1,5:1
+      // (revisión 21-dic, P1-11). Subrayado: se lee como enlace.
+      className="px-0 text-[color:var(--cielo-tx)] underline decoration-[color:color-mix(in_srgb,var(--cielo-tx)_55%,transparent)] underline-offset-4 hover:decoration-[color:var(--cielo-tx)]"
     >
       Volver a emparejar
     </Button>
