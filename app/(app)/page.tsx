@@ -36,6 +36,7 @@ import type { AvisoId } from "@/components/hoy/avisos";
 import { DescargarApp } from "@/components/pwa/descargar-app";
 import { leerIntegraciones } from "@/lib/integraciones/leer";
 import { sinNingunaConexion } from "@/lib/integraciones/pasos";
+import { RELOJ_APAGADO } from "@/lib/intervals-icu/reloj-automatico";
 import { BannerDondeEntrenar } from "@/components/hoy/banner-donde-entrenar";
 import { hayTiempoDeLaSesion, TiempoDeLaSesion } from "@/components/meteo/tiempo-de-la-sesion";
 import { leerMisSitios } from "@/lib/meteo/sitios-queries";
@@ -185,6 +186,11 @@ async function HoyContent({ filterDate }: { filterDate: string | null }) {
   const focusIso =
     filterDate && weekSet.has(filterDate) ? filterDate : todayIso;
 
+  // El interruptor del reloj automático (lib/intervals-icu/reloj-automatico.ts):
+  // apagado, ni «Mandar al reloj» ni sus promesas. Sin lectura, apagado.
+  const reloj = (await integraciones)?.reloj ?? RELOJ_APAGADO;
+  const relojAutomatico = reloj.automatico;
+
   const view = buildHoyView({
     assignments,
     micro,
@@ -248,6 +254,7 @@ async function HoyContent({ filterDate }: { filterDate: string | null }) {
           // qué hora conviene, el chip sobra.
           tiempo={conTarjetaDelTiempo ? null : <TiempoDeLaCabecera />}
           mensajes={{ sinLeer: await sinLeer }}
+          conectable={reloj.conectable}
           pendientes={avisosPendientes(
             await faltanHoras,
             await mostrarAvisoIntegraciones(integraciones),
@@ -293,6 +300,7 @@ async function HoyContent({ filterDate }: { filterDate: string | null }) {
             }
             dolor={lesion.estado === "ok" && pideDolor(lesion.tarjetas) ? dolorPorSesion(lesion.reportes) : null}
             lesionesDelDolor={lesion.estado === "ok" ? lesionesParaElDolor(lesion.tarjetas) : []}
+            relojAutomatico={relojAutomatico}
           />
         )}
       </EntradaEscalonada>
@@ -344,7 +352,9 @@ async function conIntervals(
   p: Promise<Awaited<ReturnType<typeof leerIntegraciones>> | null>,
 ): Promise<boolean> {
   const r = await p;
-  return r ? !sinNingunaConexion(r.entrada) : false;
+  // El id en la ficha sin token ya no trae nada: sin reloj automático, no hay
+  // «Cómo grabarlo» que valga (lib/intervals-icu/reloj-automatico.ts).
+  return r ? r.reloj.automatico && !sinNingunaConexion(r.entrada) : false;
 }
 
 function avisosPendientes(faltanHoras: boolean, sinReloj: boolean): AvisoId[] {
@@ -358,7 +368,11 @@ async function mostrarAvisoIntegraciones(
   p: Promise<Awaited<ReturnType<typeof leerIntegraciones>> | null>,
 ): Promise<boolean> {
   const r = await p;
-  return r ? sinNingunaConexion(r.entrada) : false;
+  if (!r) return false;
+  // Sin alta de OAuth nadie recibe nada solo, tampoco quien se enlazó a mano
+  // antes del 20-dic: a todos se les dice cómo hacerlo mientras (descargar y
+  // subir). Con alta, como siempre: a quien no tiene ninguna conexión.
+  return r.reloj.conectable ? sinNingunaConexion(r.entrada) : true;
 }
 
 /**

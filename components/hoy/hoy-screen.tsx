@@ -5,7 +5,7 @@ import { IconoDeSensacion } from "@/components/hoy/icono-de-sensacion";
 import { useCallback, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Moon, PencilLine, RotateCcw, SkipForward } from "lucide-react";
+import { Download, Moon, PencilLine, RotateCcw, SkipForward } from "lucide-react";
 import { Icon } from "@/components/ui/icon";
 import { toast } from "sonner";
 
@@ -152,8 +152,15 @@ export function HoyScreen({
   dolor = null,
   lesionesDelDolor = [],
   tiempo = null,
+  relojAutomatico = false,
 }: {
   view: HoyView;
+  /**
+   * El interruptor del reloj automático (`lib/intervals-icu/reloj-automatico.ts`).
+   * Apagado (hoy, todos): ni «Mandar al reloj» ni su hoja; en su sitio,
+   * «Descargar para mi reloj» de la sesión en foco.
+   */
+  relojAutomatico?: boolean;
   /** Su nombre de pila, para el sello de «hecho» («¡Bien, Carla!»). */
   nombre?: string | null;
   /**
@@ -236,7 +243,7 @@ export function HoyScreen({
           {view.hero ? (
             // `key` por sesión: su estado optimista (y el check recién dibujado)
             // es de ESA sesión; si al marcarla el foco pasa a otra, empieza limpio.
-            <FocusBlock key={view.hero.id} view={view} hero={view.hero} nombre={nombre} onFeedback={setSheetFor} />
+            <FocusBlock key={view.hero.id} view={view} hero={view.hero} nombre={nombre} onFeedback={setSheetFor} relojAutomatico={relojAutomatico} />
           ) : (
             <RestDay view={view} />
           )}
@@ -300,7 +307,23 @@ export function HoyScreen({
         )}
         {/* UN «Mandar a mi reloj»: abre una hoja con el día en foco y lo que
             queda de semana (ver mandar-a-mi-reloj.ts). */}
-        <MandarAMiRelojHoy opciones={paraMandar} />
+        {relojAutomatico ? (
+          <MandarAMiRelojHoy opciones={paraMandar} />
+        ) : view.hero && view.hero.status === "planned" ? (
+          // Sin reloj automático, el mismo sitio (y el mismo paso del
+          // tutorial) para lo que sí funciona: el fichero de la sesión.
+          <DescargarParaMiReloj
+            id={view.hero.id}
+            titulo={view.hero.title}
+            disponibilidad={formatosParaElReloj(view.hero.sesion)}
+            conMotivo={false}
+            disparador={(p) => (
+              <button type="button" className={CLASE_ACCESO} data-tour="hoy-reloj" {...p}>
+                <ContenidoDeAcceso icono={<Download />} etiqueta="Descargar para mi reloj" detalle=".FIT o .ZWO, con tus zonas" />
+              </button>
+            )}
+          />
+        ) : null}
         {/* Primero QUÉ toca, después DÓNDE; y solo si está por hacer. Llega
             hecho del servidor: decidir si ofrecer tramos necesita las zonas. */}
         {view.hero && !view.hero.done && accesos.dondeEntrenar}
@@ -420,11 +443,13 @@ function FocusBlock({
   hero,
   nombre,
   onFeedback,
+  relojAutomatico,
 }: {
   view: HoyView;
   hero: HeroView;
   nombre: string | null;
   onFeedback: (t: FeedbackTarget) => void;
+  relojAutomatico: boolean;
 }) {
   const hasFeedback =
     hero.rpe != null || hero.feeling != null || !!hero.feedback;
@@ -620,7 +645,8 @@ function FocusBlock({
                 accesos) hace lo mismo para hoy y la semana — UN sitio (QA 9-nov). */}
             {/* El fichero de ESTA sesión para importarlo a mano (.FIT/.ZWO), con
                 la forma de los menores de la fila: `components/descargar-al-reloj/`. */}
-            {hero.status === "planned" && (
+            {/* Sin reloj automático, la descarga ya ocupa el acceso de arriba: una vez. */}
+            {relojAutomatico && hero.status === "planned" && (
               <DescargarParaMiReloj
                 id={hero.id}
                 titulo={hero.title}

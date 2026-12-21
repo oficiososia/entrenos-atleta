@@ -1,3 +1,4 @@
+import { leerEstadoDelReloj } from "@/lib/intervals-icu/reloj-automatico-servidor";
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
@@ -188,7 +189,7 @@ async function PlanVacio({
         texto={
           nextIso
             ? `Tu plan continúa el ${nd} de ${MONTH_NAMES[nm - 1]}${ny !== year ? ` de ${ny}` : ""}.`
-            : "Tu coach aún no ha programado entrenos y no hay actividades sincronizadas."
+            : "Tu coach aún no ha programado entrenos y no hay actividades."
         }
         accion={
           <Link href={nextIso ? hrefSemana(nextIso) : "/coach"} className={`pulsable ${styles.secondary}`}>
@@ -203,7 +204,7 @@ async function PlanVacio({
       <EmptyState
         icon={<CalendarX2 className="size-6" aria-hidden />}
         title={titulo}
-        description={`Tu coach aún no ha programado entrenos para ${periodo} y no hay actividades sincronizadas.`}
+        description={`Tu coach aún no ha programado entrenos para ${periodo} y no hay actividades.`}
         // Algo que hacer, como en el vacío de «Hoy» (21-dic-2026).
         action={
           <Link href="/coach" className={`pulsable ${styles.secondary}`}>
@@ -312,9 +313,11 @@ async function PantallaSemana({ lunes, todayIso }: { lunes: string; todayIso: st
   const desde = enCurso ? anterior : lunes;
   // El tiempo, en paralelo con la semana: Open-Meteo no frena el calendario y
   // su fallo no lo rompe (`leerTiempoDeLaSemana` nunca lanza).
-  const [{ data, failure, forma }, tiempo] = await Promise.all([
+  const [{ data, failure, forma }, tiempo, reloj] = await Promise.all([
     leerRango(Number(lunes.slice(0, 4)), Number(lunes.slice(5, 7)), { first: desde, last: domingo }, todayIso),
     leerTiempoDeLaSemana(dias),
+    // El interruptor del reloj automático: sin alta de OAuth no lee nada.
+    leerEstadoDelReloj(),
   ]);
   const resumen = data ? resumenDeLaSemana(dias, data.days, todayIso, forma) : null;
   const semanaPasada =
@@ -366,6 +369,7 @@ async function PantallaSemana({ lunes, todayIso }: { lunes: string; todayIso: st
                 dias={dias}
                 days={data.days}
                 todayIso={todayIso}
+                relojAutomatico={reloj.automatico}
                 resumen={resumen}
                 semanaPasada={semanaPasada}
                 tiempo={tiempo.estado === "ok" ? tiempo.porDia : undefined}

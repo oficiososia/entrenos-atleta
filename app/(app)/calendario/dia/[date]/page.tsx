@@ -83,7 +83,7 @@ export default async function DayPage({
   const rangosDeZonaP = athlete
     ? rangosDeZonaPorDeporte(supabase, athlete.id, athlete.body_weight_kg ?? null).catch(() => ({}))
     : Promise.resolve({});
-  const [dayAssignments, lectura, lesion, conIntervals, grupo] = await Promise.all([
+  const [dayAssignments, lectura, lesion, conexion, grupo] = await Promise.all([
     fetchMyAssignments({ from: date, to: date }),
     athleteId
       ? leerActividades(supabase, {
@@ -100,12 +100,14 @@ export default async function DayPage({
           return { estado: "error", error: String(e) };
         })
       : Promise.resolve<MiLesionLeida>({ estado: "sin-migracion" }),
-    // ¿Tiene intervals.icu? Solo decide el «Cómo grabarlo» de lo marcado sin datos.
+    // ¿Tiene intervals.icu, y le llega algo solo? Decide el «Cómo grabarlo» de
+    // lo marcado sin datos y, con el interruptor del reloj automático
+    // (lib/intervals-icu/reloj-automatico.ts), «Enviar al reloj».
     leerIntegraciones()
-      .then((r) => !sinNingunaConexion(r.entrada))
+      .then((r) => ({ conIntervals: r.reloj.automatico && !sinNingunaConexion(r.entrada), relojAutomatico: r.reloj.automatico }))
       .catch((e: unknown) => {
         console.error("[calendario.dia] integraciones", e);
-        return false;
+        return { conIntervals: false, relojAutomatico: false };
       }),
     // Quién del grupo entrenó ese día. Nunca tumba la pantalla: un fallo se dice en su sitio.
     athleteId
@@ -200,9 +202,11 @@ export default async function DayPage({
                       nombre={nombre}
                       dolor={dolor ? (dolor[a.id] ?? null) : undefined}
                       lesionesDelDolor={lesionesDelDolor}
-                      conIntervals={conIntervals}
-                      // Al reloj solo lo que está por venir: un día pasado no se entrena.
-                      alReloj={date >= hoy}
+                      conIntervals={conexion.conIntervals}
+                      // Al reloj solo lo que está por venir: un día pasado no se
+                      // entrena. Sin reloj automático, nada: ya está «Descargar
+                      // para mi reloj» al lado.
+                      alReloj={conexion.relojAutomatico && date >= hoy}
                       esHoy={esHoy}
                       // «¿Cómo te ha ido?» no se pregunta antes de que llegue el día.
                       pideFeedback={a.status !== "planned" || date <= hoy}

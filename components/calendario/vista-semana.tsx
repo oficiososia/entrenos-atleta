@@ -7,7 +7,11 @@ import {
   type ResumenDeLaSemana,
 } from "@/lib/athlete/semana-del-calendario";
 
+import Link from "next/link";
+import { Download } from "lucide-react";
+
 import { EnviarAlReloj } from "@/components/intervals-icu/enviar-al-reloj";
+import { buttonClassName } from "@/components/ui/button-clases";
 import type { ResumenDelDia } from "@/lib/meteo/resumen-del-dia";
 
 import { disciplineColor } from "@/lib/design/tokens";
@@ -84,17 +88,26 @@ function rangoParaElReloj(
   dias: string[],
   days: ReadonlyMap<string, CalendarDay>,
   hoy: string,
-): { desde: string; hasta: string } | null {
+): { desde: string; hasta: string; primero: string } | null {
   const domingo = dias[6];
   if (domingo < hoy) return null;
   const desde = dias[0] > hoy ? dias[0] : hoy;
-  const quedan = dias.some(
+  // El primer día con algo por hacer: ahí lleva «Descargar para mi reloj».
+  const primero = dias.find(
     (d) => d >= desde && (days.get(d)?.assignments ?? []).some((a) => a.status === "planned"),
   );
-  return quedan ? { desde, hasta: domingo } : null;
+  return primero ? { desde, hasta: domingo, primero } : null;
 }
 
-function Volumen({ r, alReloj }: { r: ResumenDeLaSemana; alReloj: { desde: string; hasta: string } | null }) {
+function Volumen({
+  r,
+  alReloj,
+  relojAutomatico,
+}: {
+  r: ResumenDeLaSemana;
+  alReloj: { desde: string; hasta: string; primero: string } | null;
+  relojAutomatico: boolean;
+}) {
   const { plan, hecho, deportes, hechoSinDeporte } = r.volumen;
   const empezada = hecho != null;
   const hechoS = hecho ?? 0;
@@ -192,7 +205,20 @@ function Volumen({ r, alReloj }: { r: ResumenDeLaSemana; alReloj: { desde: strin
         </div>
       ) : null}
       {/* La semana entera al reloj (lo de un día va en la tarjeta de su entreno). */}
-      {alReloj ? (
+      {/* Sin reloj automático (lib/intervals-icu/reloj-automatico.ts) no se
+          manda nada: en su sitio, al día del siguiente entreno, que tiene su
+          «Descargar para mi reloj» (el fichero es de una sesión, no de la semana). */}
+      {alReloj && !relojAutomatico ? (
+        <Link
+          href={`/calendario/dia/${alReloj.primero}`}
+          className={buttonClassName({ variant: "tertiary", size: "sm", className: styles.volumenReloj })}
+          aria-label={`Descargar para mi reloj: abre el ${fechaCorta(alReloj.primero)}, el siguiente entreno`}
+        >
+          <Download className="size-4" aria-hidden />
+          Descargar para mi reloj
+        </Link>
+      ) : null}
+      {alReloj && relojAutomatico ? (
         <EnviarAlReloj
           desde={alReloj.desde}
           hasta={alReloj.hasta}
@@ -213,7 +239,10 @@ export function VistaSemana({
   semanaPasada = null,
   tiempo = {},
   vacio = null,
+  relojAutomatico = false,
 }: {
+  /** El interruptor del reloj automático: «Enviar la semana al reloj» o, apagado, «Descargar para mi reloj». */
+  relojAutomatico?: boolean;
   /** Las siete fechas ISO de la semana, de lunes a domingo. */
   dias: string[];
   days: ReadonlyMap<string, CalendarDay>;
@@ -258,7 +287,7 @@ export function VistaSemana({
         {vacio ? (
           <div className={styles.vacio}>{vacio}</div>
         ) : (
-          <Volumen r={resumen} alReloj={rangoParaElReloj(dias, days, todayIso)} />
+          <Volumen r={resumen} alReloj={rangoParaElReloj(dias, days, todayIso)} relojAutomatico={relojAutomatico} />
         )}
         {semanaPasada ? <SemanaPasada deportes={semanaPasada} /> : null}
       </div>

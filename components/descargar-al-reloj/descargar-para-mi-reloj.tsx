@@ -17,7 +17,7 @@
  * usa la ruta). Sin pasos (texto libre) no hay botón y se dice en una línea;
  * en la fuerza, nada: ya tiene su fuerza guiada.
  */
-import { useCallback, useState } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Bike, ChevronRight, Download, Watch } from "lucide-react";
 
@@ -35,6 +35,7 @@ export function DescargarParaMiReloj({
   className,
   claseDelBoton,
   conMotivo = true,
+  disparador: pintarDisparador,
 }: {
   /** `workout_assignments.id`. */
   id: string;
@@ -49,6 +50,15 @@ export function DescargarParaMiReloj({
   claseDelBoton?: string;
   /** ¿Se dice en una línea por qué no hay fichero? En «Hoy» no: lo dice el detalle. */
   conMotivo?: boolean;
+  /**
+   * Un disparador con otra forma (el acceso de «Hoy», en el sitio de «Mandar
+   * al reloj» con el interruptor apagado): recibe lo que abre la hoja.
+   */
+  disparador?: (props: {
+    onClick: () => void;
+    "aria-haspopup": "dialog";
+    "aria-label": string;
+  }) => ReactNode;
 }) {
   const [abierta, setAbierta] = useState(false);
   const [bajando, setBajando] = useState<FormatoDelReloj | null>(null);
@@ -72,7 +82,9 @@ export function DescargarParaMiReloj({
 
   return (
     <>
-      {claseDelBoton ? (
+      {pintarDisparador ? (
+        pintarDisparador(disparador)
+      ) : claseDelBoton ? (
         <button type="button" className={cn("pulsable", claseDelBoton, className)} {...disparador}>
           <Download className="size-5" aria-hidden />
           Descargar para mi reloj
