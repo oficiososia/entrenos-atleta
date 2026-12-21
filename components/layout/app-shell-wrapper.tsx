@@ -81,6 +81,11 @@ function activeTabFromPath(pathname: string): ShellTabId | null {
   if (esRutaActiva("/actividades", pathname)) {
     return "analitica";
   }
+  // El tiempo se abre desde la tarjeta del tiempo de Hoy y la fuerza guiada
+  // desde el entreno de Hoy (decisión del 21-dic): encienden Hoy.
+  if (esRutaActiva("/tiempo", pathname) || esRutaActiva("/fuerza", pathname)) {
+    return "hoy";
+  }
   if (RUTAS_DE_AJUSTES.some((href) => esRutaActiva(href, pathname))) {
     return NAV_AJUSTES.id;
   }
