@@ -24,6 +24,8 @@ import {
 import { useDeslizarParaCambiar } from "@/components/ui/use-deslizar-para-cambiar";
 import { SportIcon } from "@/components/icons/sport";
 import { AssignmentActionForm } from "@/components/agenda/assignment-action-form";
+import { DescargarParaMiReloj } from "@/components/descargar-al-reloj/descargar-para-mi-reloj";
+import { formatosParaElReloj } from "@/lib/descargar-al-reloj/disponible";
 import {
   BotonDeEstado,
   BotonMarcarHecho,
@@ -616,6 +618,17 @@ function FocusBlock({
             )}
             {/* «Enviar al reloj» ya no va aquí: «Mandar a mi reloj» (arriba, en los
                 accesos) hace lo mismo para hoy y la semana — UN sitio (QA 9-nov). */}
+            {/* El fichero de ESTA sesión para importarlo a mano (.FIT/.ZWO), con
+                la forma de los menores de la fila: `components/descargar-al-reloj/`. */}
+            {hero.status === "planned" && (
+              <DescargarParaMiReloj
+                id={hero.id}
+                titulo={hero.title}
+                disponibilidad={formatosParaElReloj(hero.sesion)}
+                claseDelBoton={styles.minorBtn}
+                conMotivo={false}
+              />
+            )}
           </AssignmentActionForm>
 
           {fiesta}

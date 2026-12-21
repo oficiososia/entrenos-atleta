@@ -24,16 +24,19 @@ export function CabeceraDeAjustes({
   titulo,
   descripcion,
   volver = false,
+  vuelta,
   extra,
 }: {
   titulo: string;
   descripcion?: ReactNode;
   volver?: boolean;
+  /** Otra vuelta en lugar de «‹ Ajustes» (la ayuda del reloj vuelve a su sesión). */
+  vuelta?: ReactNode;
   extra?: ReactNode;
 }) {
   return (
     <header className={`cabecera-marca ${s.cabecera}`}>
-      {volver ? <VolverAAjustes /> : null}
+      {vuelta ?? (volver ? <VolverAAjustes /> : null)}
       <h1 className={s.titulo}>{titulo}</h1>
       {descripcion ? <p className={s.descripcion}>{descripcion}</p> : null}
       {extra}
