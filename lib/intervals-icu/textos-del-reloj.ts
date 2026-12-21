@@ -39,6 +39,8 @@ export interface TextosDelReloj {
   integraciones: string;
   /** Los puntos de «Tu reloj» en la guía (`lib/ayuda/guia.ts`). */
   guia: { ruta: { href: string; texto: string }; puntos: readonly string[] };
+  /** Los puntos de «Actividades» en la guía: cómo llega lo hecho. */
+  guiaActividades: readonly string[];
   /** La fila de Integraciones en Ajustes (con el reloj automático, seguida de su estado). */
   filaDeAjustes: string;
 }
@@ -70,6 +72,11 @@ export const TEXTOS_DEL_RELOJ: { automatico: TextosDelReloj; aMano: TextosDelRel
         "Sin reloj puedes usar Nexo igual: marca tus entrenos a mano.",
       ],
     },
+    guiaActividades: [
+      "Lo que has hecho de verdad, tal como llega de tu reloj, ordenado por días.",
+      "«Traer ahora» pide lo último que has grabado sin esperar a mañana.",
+      "Se llega desde Ajustes → «Actividades».",
+    ],
     filaDeAjustes: "Garmin, COROS, Wahoo o Suunto",
   },
   aMano: {
@@ -98,6 +105,11 @@ export const TEXTOS_DEL_RELOJ: { automatico: TextosDelReloj; aMano: TextosDelRel
         "Sin reloj puedes usar Nexo igual: marca tus entrenos a mano.",
       ],
     },
+    guiaActividades: [
+      "Lo que has hecho de verdad, ordenado por días.",
+      "«Subir actividad» añade el .FIT de tu reloj o de Garmin Connect y lo casa con su sesión.",
+      "Se llega desde Ajustes → «Actividades».",
+    ],
     filaDeAjustes: "Descarga entrenos y sube actividades",
   },
 };

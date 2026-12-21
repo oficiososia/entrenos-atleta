@@ -120,11 +120,8 @@ export const GUIA: readonly SeccionDeLaGuia[] = [
     id: "actividades",
     titulo: "Actividades",
     ruta: { href: "/actividades", texto: "Ir a Actividades" },
-    puntos: [
-      "Lo que has hecho de verdad, tal como llega de tu reloj, ordenado por días.",
-      "«Traer ahora» pide lo último que has grabado sin esperar a mañana.",
-      "Se llega desde Ajustes → «Actividades».",
-    ],
+    // Los de siempre; sin reloj automático, `guiaSegun` pone los de hoy.
+    puntos: TEXTOS_DEL_RELOJ.automatico.guiaActividades,
   },
   {
     id: "tu-plan",
@@ -220,11 +217,16 @@ export const GUIA: readonly SeccionDeLaGuia[] = [
  */
 /**
  * La guía según el reloj (`lib/intervals-icu/reloj-automatico.ts`): sin alta
- * de OAuth, «Tu reloj» cuenta lo que sí funciona (descargar y subir).
+ * de OAuth, «Tu reloj» cuenta lo que sí funciona (descargar y subir); sin
+ * reloj automático, «Actividades» no habla de «Traer ahora».
  */
 export function guiaSegun(reloj: EstadoDelReloj): readonly SeccionDeLaGuia[] {
   const t = textosDelReloj(reloj.conectable).guia;
-  return GUIA.map((s) => (s.id === "reloj" ? { ...s, ruta: t.ruta, puntos: t.puntos } : s));
+  // «Traer ahora» solo existe con el reloj automático (app/(app)/actividades/page.tsx).
+  const actividades = textosDelReloj(reloj.automatico).guiaActividades;
+  return GUIA.map((s) =>
+    s.id === "reloj" ? { ...s, ruta: t.ruta, puntos: t.puntos } : s.id === "actividades" ? { ...s, puntos: actividades } : s,
+  );
 }
 
 export const SIGLAS_CON_TERMINO: readonly { patron: RegExp; termino: ClaveDeTermino }[] = [

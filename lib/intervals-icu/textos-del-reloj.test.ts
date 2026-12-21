@@ -90,4 +90,10 @@ describe("guiaSegun", () => {
     expect(reloj.puntos.join(" ")).toMatch(/Subir actividad/);
     for (const p of PROMESAS) expect(todo(reloj)).not.toMatch(p);
   });
+
+  it("apagado: «Actividades» no habla de «Traer ahora», que no está", () => {
+    const actividades = guiaSegun(RELOJ_APAGADO).find((s) => s.id === "actividades")!;
+    expect(actividades.puntos.join(" ")).not.toMatch(/Traer ahora/);
+    expect(actividades.puntos.join(" ")).toMatch(/Subir actividad/);
+  });
 });

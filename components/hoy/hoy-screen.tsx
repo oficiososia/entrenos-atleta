@@ -319,7 +319,12 @@ export function HoyScreen({
             conMotivo={false}
             disparador={(p) => (
               <button type="button" className={CLASE_ACCESO} data-tour="hoy-reloj" {...p}>
-                <ContenidoDeAcceso icono={<Download />} etiqueta="Descargar para mi reloj" detalle=".FIT o .ZWO, con tus zonas" />
+                <ContenidoDeAcceso
+                  icono={<Download />}
+                  etiqueta="Descargar para mi reloj"
+                  // El .ZWO solo para la bici (`formatosParaElReloj`).
+                  detalle={view.hero!.sesion.discipline_code === "ciclismo" ? ".FIT o .ZWO, con tus zonas" : "En .FIT, con tus zonas"}
+                />
               </button>
             )}
           />
