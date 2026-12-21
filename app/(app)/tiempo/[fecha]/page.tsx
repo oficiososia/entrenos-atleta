@@ -68,17 +68,22 @@ async function ElTiempo({ fecha, sitio }: { fecha: string; sitio: string | null 
   if (vista.estado === "sin-sitios") {
     return (
       <Page>
-        <Link
-          href="/"
-          transitionTypes={VOLVER}
-          className="-mt-3 -ml-2 mb-1 inline-flex min-h-11 items-center gap-0.5 rounded-[var(--radius-md)] pr-3 pl-1 text-[length:var(--fs-4)] font-medium text-[color:var(--color-fg-muted)] pulsable hover:text-[color:var(--color-fg)]"
-        >
-          <Icon name="atras" className="size-5" aria-hidden />
-          Hoy
-        </Link>
-        <h1 className="mb-4 text-[length:var(--fs-8)] leading-tight font-bold tracking-[-0.025em] text-[color:var(--color-fg)]">
-          El tiempo
-        </h1>
+        {/* La cabecera de marca (barrido del 21-dic). Con sitios, la pantalla
+            es el cielo del tiempo (`VistaDelTiempo`), que ya hace de cabecera
+            como el Tiempo de iOS: esa no se toca. */}
+        <header className="cabecera-marca mb-5 px-[18px] pt-5 pb-[18px]">
+          <Link
+            href="/"
+            transitionTypes={VOLVER}
+            className="-mt-3 -ml-2 mb-1 inline-flex min-h-11 items-center gap-0.5 rounded-[var(--radio-pildora)] pr-3 pl-1 text-[length:var(--fs-4)] font-medium text-[color:var(--cielo-tx)] pulsable"
+          >
+            <Icon name="atras" className="size-5" aria-hidden />
+            Hoy
+          </Link>
+          <h1 className="font-[family-name:var(--font-titulos)] text-[length:var(--fs-display-xl)] leading-[1.02] font-extrabold tracking-[-0.02em]">
+            El tiempo
+          </h1>
+        </header>
         <InvitacionAlTiempo />
       </Page>
     );

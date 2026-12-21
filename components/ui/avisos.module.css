@@ -1,0 +1,256 @@
+/**
+ * Los avisos (`avisos.tsx`): sonner en `unstyled`, con el aspecto de la marca.
+ *
+ * Sonner inyecta su CSS sin capa, como este módulo: donde choca, se gana por
+ * especificidad (`[data-sonner-toast].aviso`), nunca con `!important`.
+ *
+ * CONTRASTES (calculados con los tokens, claro y oscuro): el texto es
+ * `--color-fg` / `--color-fg-muted` sobre la superficie al 92 % (≥ 7:1 y
+ * ≥ 4,6:1 aun con contenido oscuro debajo, como la barra de pestañas); el
+ * icono es el «-text» de cada estado (AA como texto: 4,5:1 o más) sobre su
+ * tinte al 14 %, que pasa de sobra los 3:1 de un gráfico.
+ */
+
+.pila {
+  --aviso-tinta: var(--color-fg-muted);
+}
+
+/* ──────────────────────────────────────────────────────────── El aviso */
+
+[data-sonner-toast].aviso {
+  --aviso-tinta: var(--color-fg-muted);
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 10px;
+  width: var(--width);
+  padding: 12px 44px 14px 12px;
+  overflow: hidden;
+  border: 1px solid var(--tarjeta-borde, var(--color-border));
+  border-radius: var(--radius-tarjeta);
+  background: var(--color-surface);
+  color: var(--color-fg);
+  font-family: inherit;
+  font-size: var(--fs-4);
+  line-height: 1.35;
+  /* Sombra en capas, tintada con la tinta de la marca (no negro puro). */
+  box-shadow:
+    0 1px 2px color-mix(in srgb, var(--marca-tinta) 8%, transparent),
+    0 8px 20px -6px color-mix(in srgb, var(--marca-tinta) 18%, transparent),
+    0 22px 44px -18px color-mix(in srgb, var(--marca-tinta) 24%, transparent);
+}
+
+/* El material: el aviso es FIJO (abajo de la pantalla), el único sitio donde
+ * el desenfoque cabe (`docs/rediseno-efectos.md`). Al 92 % de superficie,
+ * como la barra de pestañas: con menos, el detalle bajaba de 4,5:1 con una
+ * foto oscura debajo. Sin `backdrop-filter`, la superficie opaca de arriba. */
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  [data-sonner-toast].aviso {
+    background: color-mix(in srgb, var(--color-surface) 92%, transparent);
+    -webkit-backdrop-filter: blur(20px) saturate(1.6);
+    backdrop-filter: blur(20px) saturate(1.6);
+  }
+}
+
+[data-sonner-toast].aviso:focus-visible {
+  outline: 2px solid var(--color-focus, var(--color-acento-relleno));
+  outline-offset: 2px;
+}
+
+/* Cada estado: la tinta del icono y de la barra de tiempo. */
+.exito {
+  --aviso-tinta: var(--color-success-text);
+}
+
+.dato {
+  --aviso-tinta: var(--color-info-text);
+}
+
+.advertencia {
+  --aviso-tinta: var(--color-warning-text);
+}
+
+.error {
+  --aviso-tinta: var(--color-danger-text);
+}
+
+/* ───────────────────────────────────────────── El icono en su círculo */
+
+.icono {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--aviso-tinta) 14%, var(--color-surface));
+  color: var(--aviso-tinta);
+}
+
+.icono svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* ───────────────────────────────────────────── Título y detalle */
+
+.contenido {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* Sin icono (un `toast()` neutro), el contenido ocupa toda la fila. */
+[data-sonner-toast].aviso:not(:has(.icono)) .contenido {
+  grid-column: 1 / -1;
+}
+
+.titulo {
+  font-weight: 700;
+  color: var(--color-fg);
+  text-wrap: pretty;
+}
+
+.detalle {
+  font-size: var(--fs-3);
+  color: var(--color-fg-muted);
+  text-wrap: pretty;
+}
+
+/* ───────────────────────────────────────────── La acción */
+
+/* Debajo del texto, alineada con él (no con el icono), en píldora. */
+.accion,
+.cancelar {
+  grid-column: 2;
+  justify-self: start;
+  min-height: 36px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--radio-pildora);
+  font: inherit;
+  font-size: var(--fs-3);
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    scale var(--dur-base) var(--ease-spring);
+}
+
+.accion {
+  background: var(--color-acento-tinte);
+  color: var(--color-acento-texto);
+}
+
+.accion:hover {
+  background: color-mix(in srgb, var(--color-acento-texto) 18%, var(--color-surface));
+}
+
+.cancelar {
+  background: var(--color-surface-2);
+  color: var(--color-fg);
+}
+
+.accion:active,
+.cancelar:active {
+  scale: var(--press-scale);
+}
+
+.accion:focus-visible,
+.cancelar:focus-visible,
+[data-sonner-toast] .cerrar:focus-visible {
+  outline: 2px solid var(--color-acento-relleno);
+  outline-offset: 2px;
+}
+
+/* ───────────────────────────────────────────── Cerrar */
+
+/* Arriba a la derecha DENTRO del aviso (no medio fuera, como sonner), 28 px
+ * de círculo con 44 de diana táctil (`::after`). */
+[data-sonner-toaster] [data-sonner-toast] .cerrar {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  left: auto;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-surface-2);
+  color: var(--color-fg-muted);
+  transform: none;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+[data-sonner-toaster] [data-sonner-toast] .cerrar::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+}
+
+[data-sonner-toaster] [data-sonner-toast] .cerrar:hover {
+  background: color-mix(in srgb, var(--color-fg) 12%, var(--color-surface));
+  color: var(--color-fg);
+}
+
+[data-sonner-toaster] [data-sonner-toast] .cerrar svg {
+  width: 12px;
+  height: 12px;
+}
+
+/* ───────────────────────────────────────────── La barra de tiempo */
+
+/* Se vacía en lo que dura el aviso; se para con el ratón encima, igual que el
+ * temporizador de sonner. Con `clip-path` y no con `scale`: es un reloj, no un
+ * desplazamiento (los `--mov-*` de `lib/ui/movimiento.test.ts` no aplican), y
+ * con reduced-motion ni se pinta. */
+@keyframes aviso-tiempo {
+  from {
+    clip-path: inset(0 0 0 0);
+  }
+  to {
+    clip-path: inset(0 100% 0 0);
+  }
+}
+
+[data-sonner-toast].aviso::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  background: var(--aviso-tinta);
+  opacity: 0.55;
+  animation: aviso-tiempo var(--aviso-duracion, 5s) linear forwards;
+  pointer-events: none;
+}
+
+[data-sonner-toaster]:hover [data-sonner-toast].aviso::after,
+[data-sonner-toast].aviso[data-swiping="true"]::after {
+  animation-play-state: paused;
+}
+
+/* Lo que no se cierra solo (cargando) no lleva barra. */
+[data-sonner-toast].aviso[data-type="loading"]::after {
+  display: none;
+}
+
+/* ───────────────────────────────────────────── Movimiento reducido */
+
+/* Sonner desliza (`transform`) y funde: aquí, solo funde, y sin barra que
+ * corra. El gesto de deslizar para cerrar sigue funcionando. */
+@media (prefers-reduced-motion: reduce) {
+  [data-sonner-toaster] [data-sonner-toast].aviso:not([data-swiping="true"]) {
+    transition: opacity var(--dur-base) var(--ease-out);
+  }
+
+  [data-sonner-toast].aviso::after {
+    display: none;
+  }
+}

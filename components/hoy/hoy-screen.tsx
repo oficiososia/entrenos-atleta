@@ -208,7 +208,7 @@ export function HoyScreen({
   const close = useCallback(() => setSheetFor(null), []);
   const saved = useCallback(() => {
     setSheetFor(null);
-    toast.success("Feedback enviado a tu entrenador");
+    toast.success("Enviado a tu entrenador");
   }, []);
 
   /**

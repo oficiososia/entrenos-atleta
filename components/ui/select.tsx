@@ -1,28 +1,46 @@
 import type { ComponentPropsWithRef } from "react";
-import { ChevronDown } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
-import { inputClassName } from "./input";
+import styles from "./select.module.css";
 
 /**
- * El desplegable de la app: el mismo «Campo» del handoff que `<Input>` (alto
- * 48, radio de control 10, borde 1 px, 16 px) con un chevron propio. Sin `appearance-none`
- * el navegador pinta el suyo —en Chrome un relleno gris con un triángulo
- * negro— y el `<select>` dejaba de parecer de la misma familia que el campo
- * de texto de al lado. El chevron no recibe clics: el `<select>` ocupa toda la
- * caja y se abre igual que siempre (en el móvil, la ruleta nativa).
+ * El desplegable de la app, UNO para todas las pantallas (21-dic-2026, «estilo
+ * iOS»): relleno suave sin marco, el chevron doble de iOS, foco con el halo
+ * latón del campo de texto y la letra de la fila.
+ *
+ * Por dentro es un `<select>` de verdad —el formulario lo lee, el teclado y el
+ * lector de pantalla lo entienden (`combobox`), y en el móvil abre la ruleta
+ * nativa, que ahí es mejor que cualquier lista pintada—. Con ratón, donde el
+ * navegador lo deja (`appearance: base-select`), el menú es nuestro: material
+ * con desenfoque y un check en la opción elegida (`select.module.css`).
+ *
+ * `tamano="compacto"` (36 de caja) para filas y barras de filtros; el normal
+ * mide lo que el campo de texto (`--control-alto`, 48) para ir a su lado.
  */
-export function Select({ className, children, ...rest }: ComponentPropsWithRef<"select">) {
+export function Select({
+  className,
+  children,
+  tamano = "normal",
+  ...rest
+}: ComponentPropsWithRef<"select"> & { tamano?: "normal" | "compacto" }) {
   return (
-    <span className="relative block w-full">
-      <select className={cn(inputClassName, "cursor-pointer appearance-none pr-10", className)} {...rest}>
+    <span className={styles.caja}>
+      <select className={cn(styles.select, tamano === "compacto" && styles.compacto, className)} {...rest}>
         {children}
       </select>
-      <ChevronDown
+      <svg
         aria-hidden
-        className="pointer-events-none absolute top-1/2 right-3.5 size-4 -translate-y-1/2 text-[color:var(--color-fg-subtle)]"
-      />
+        className={styles.chevron}
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d="M7 9.5l5-5 5 5M7 14.5l5 5 5-5" />
+      </svg>
     </span>
   );
 }

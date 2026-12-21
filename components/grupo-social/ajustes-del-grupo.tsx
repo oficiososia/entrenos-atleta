@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { guardarAjustesDelGrupo } from "@/app/(app)/grupo/actions";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
+import { Interruptor } from "@/components/ui/interruptor";
 import { Sheet, SheetTitulo } from "@/components/ui/sheet";
 import { PARAMETROS_GRUPO_SOCIAL } from "@/lib/grupo-social/parametros";
 import { haptic } from "@/lib/ui/haptic";
@@ -84,7 +85,7 @@ export function AjustesDelGrupo({
         return;
       }
       haptic("success");
-      toast.success(v.comparteEntrenos || v.comparteInsignias || v.enRankings ? "Guardado. Gracias por compartir." : "Guardado. No compartes nada con tu grupo.");
+      toast.success("Guardado", { description: v.comparteEntrenos || v.comparteInsignias || v.enRankings ? "Gracias por compartir con tu grupo." : "No compartes nada con tu grupo." });
       cerrar();
       router.refresh();
     });
@@ -142,9 +143,7 @@ export function AjustesDelGrupo({
                   <span className={styles.interruptorTitulo}>{f.titulo}</span>
                   <span className={styles.interruptorDetalle}>{f.detalle}</span>
                 </span>
-                <span className={styles.carril} data-on={on} aria-hidden>
-                  <span className={styles.boton} />
-                </span>
+                <Interruptor encendido={on} />
               </button>
             );
           })}

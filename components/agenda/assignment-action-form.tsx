@@ -50,7 +50,7 @@ export function AssignmentActionForm({
         // Red caída o server action que revienta: sin esto la promesa quedaría
         // rechazada en silencio y volveríamos al fallo mudo del principio.
         console.error("[AssignmentActionForm]", e);
-        toast.error("No se ha podido guardar. Comprueba tu conexión.");
+        toast.error("No se ha podido guardar", { description: "Comprueba tu conexión e inténtalo otra vez." });
         return;
       }
 

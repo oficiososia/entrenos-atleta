@@ -25,6 +25,7 @@ import {
   type TipoDeEntreno,
 } from "@/lib/workouts/tipo-de-entreno";
 import { leerActividades } from "@/lib/actividades/leer";
+import { toStrengthItems, type RawStrengthItem, type StrengthItem } from "@/lib/athlete/strength";
 import {
   estimatePlannedTss,
   type PhysiologyThresholds,
@@ -68,6 +69,12 @@ export interface CalendarAssignment {
   compliance_pct: number | null;
   /** Hora prevista (`workout_assignments.scheduled_time`); ordena un encadenado bici → carrera. */
   scheduled_time?: string | null;
+  /**
+   * Los ejercicios de una sesión de fuerza (`strength_session_items`), para su
+   * previsualización compacta en la fila (21-dic-2026). Vacío si no es fuerza.
+   * Opcional: quien construye la ficha a mano (tests) no tiene por qué darlos.
+   */
+  strength?: StrengthItem[];
 }
 
 export interface CalendarDay {
@@ -153,6 +160,7 @@ interface RawAssignment {
     name: string;
     disciplines: { code: string } | null;
   } | null;
+  strength_session_items?: RawStrengthItem[] | null;
 }
 
 
@@ -281,7 +289,11 @@ export async function fetchCalendarMonthOrThrow(
       `id, scheduled_date, scheduled_time, status, custom_description, planned_duration_s, planned_distance_m,
          ${SELECT_DEL_TIPO_DEL_HUECO},
          workouts ( structure, description, workout_blocks ( disciplines ( code ) ) ),
-         workout_sessions!workout_assignments_session_id_fkey ( name, disciplines ( code ) )`,
+         workout_sessions!workout_assignments_session_id_fkey ( name, disciplines ( code ) ),
+         strength_session_items (
+           id, exercise_id, ord, sets, reps, duration_s, pct_1rm, rest_s, principal, note,
+           strength_exercises ( name, regimen, note )
+         )`,
     )
     // Semanas ENTERAS, aunque el rango sea un mes: el «Rodaje largo» es el más
     // largo de su semana (`rodajesLargosDeLaSemana`) y una semana a caballo
@@ -449,6 +461,9 @@ export async function fetchCalendarMonthOrThrow(
       compliance: compl.kind,
       compliance_pct: compl.pct,
       scheduled_time: raw.scheduled_time ?? null,
+      // Los ejercicios vienen en la MISMA lectura (embed de PostgREST), no uno
+      // por sesión: la fila de fuerza enseña su previsualización compacta.
+      strength: toStrengthItems(raw.strength_session_items),
     });
   }
 

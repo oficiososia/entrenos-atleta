@@ -1,0 +1,49 @@
+/* El interruptor iOS de la app (`interruptor.tsx`). */
+
+.carril {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  width: 46px;
+  height: 28px;
+  border-radius: 999px;
+  /* Apagado: un gris con 3:1 sobre la tarjeta (WCAG 1.4.11; al 22 % daba
+   * ~1,7:1), no el borde, que era casi invisible. */
+  background: color-mix(in srgb, var(--color-fg) 45%, var(--color-surface));
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+.carril[data-on="true"] {
+  background: var(--color-success);
+}
+
+.boton {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow:
+    0 1px 1px color-mix(in srgb, var(--marca-tinta, #000) 12%, transparent),
+    0 3px 8px color-mix(in srgb, var(--marca-tinta, #000) 18%, transparent);
+  transition: translate var(--dur-base) var(--ease-spring);
+}
+
+.carril[data-on="true"] .boton {
+  translate: 18px 0;
+}
+
+/* Deshabilitado: lo dice el botón que lo lleva; aquí solo se apaga. */
+:disabled > .carril,
+:disabled .carril {
+  opacity: 0.5;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .carril,
+  .boton {
+    transition: none;
+  }
+}

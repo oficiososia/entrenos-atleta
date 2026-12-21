@@ -1038,6 +1038,9 @@ body {
   }
 
   .cabecera-marca {
+    /* Lo que dentro pinta con la tinta del cielo (el «‹ Ajustes», el
+     * «‹ Objetivos»…) pasa a blanco sobre el degradado (barrido, 21-dic). */
+    --cielo-tx: #ffffff;
     border-radius: var(--radio-cabecera);
     background: var(--cabecera-fondo);
     box-shadow: var(--cabecera-sombra);
@@ -1048,6 +1051,8 @@ body {
     font-family: var(--font-cifras);
     font-weight: 700;
     letter-spacing: -0.01em;
+    /* Cifras de ancho fijo: no bailan al cambiar ni en columnas (21-dic). */
+    font-variant-numeric: tabular-nums;
   }
 
   .notacion {

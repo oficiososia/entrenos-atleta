@@ -181,6 +181,36 @@ export async function getAthleteZones(
 }
 
 /**
+ * Cuándo fijó el entrenador el umbral de cada disciplina
+ * (`athlete_thresholds.umbral_fijado_at`), por `discipline_id`; solo las que
+ * tienen fecha. Ver `lib/athlete/umbral-fijado-el.ts`.
+ *
+ * La columna llega con una migración que aún NO está aplicada: hasta entonces
+ * la lectura falla (columna desconocida) y esto devuelve `{}` sin ruido, y
+ * Zonas se ve como siempre. Por lo mismo va con el cliente SIN tipos: los
+ * tipos generados (`lib/database.types.ts`) no la conocen todavía.
+ */
+export async function leerUmbralesFijadosEl(
+  supabase: SC,
+  athleteId: string,
+): Promise<Record<number, string>> {
+  const { data, error } = await (supabase as unknown as SupabaseClient)
+    .from("athlete_thresholds")
+    .select("discipline_id, umbral_fijado_at")
+    .eq("athlete_id", athleteId);
+  if (error) {
+    // 42703: la columna aún no existe (migración sin aplicar). Lo esperado.
+    if (error.code !== "42703") console.error("[zones-queries.leerUmbralesFijadosEl]", error);
+    return {};
+  }
+  const out: Record<number, string> = {};
+  for (const r of (data ?? []) as { discipline_id: number; umbral_fijado_at: string | null }[]) {
+    if (r.umbral_fijado_at) out[r.discipline_id] = r.umbral_fijado_at;
+  }
+  return out;
+}
+
+/**
  * Cada zona de cada deporte en SU ritmo o vatios («Z2» → «4:30–4:50 /km»), para
  * que «Ver la sesión» no diga solo «Z2» (QA 8-nov, N-06). Vacío por deporte si
  * no hay umbral; `{}` si no se pudo leer (la sesión se ve igual, sin rangos).

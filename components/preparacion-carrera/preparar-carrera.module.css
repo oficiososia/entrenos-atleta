@@ -14,11 +14,18 @@
   color: var(--cielo-tx);
 }
 
+/* La de la lista es la cabecera de marca (barrido del 21-dic); la de «nuevo»
+ * solo lleva el «‹ Preparar carrera» y se queda sobre el cielo. */
+.cabecera:global(.cabecera-marca) {
+  padding: 20px 18px 18px;
+}
+
 .titulo {
+  font-family: var(--font-titulos);
   font-size: var(--fs-display-xl);
-  font-weight: 900;
+  font-weight: 800;
   line-height: 1.02;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.02em;
   text-wrap: balance;
 }
 
@@ -123,8 +130,9 @@
 }
 
 .carreraNombre {
+  font-family: var(--font-titulos);
   font-size: var(--fs-display);
-  font-weight: 900;
+  font-weight: 800;
   line-height: 1.05;
   letter-spacing: -0.02em;
   text-wrap: balance;

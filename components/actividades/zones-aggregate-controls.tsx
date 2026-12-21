@@ -91,7 +91,7 @@ export function ZonesAggregateControls({ current }: { current: ZonesControlsStat
   );
 }
 
-/** El desplegable del sistema (`<Select>`: campo de 48, radio de control; B-16). */
+/** El desplegable del sistema (`<Select>` compacto, el de las barras de filtros; B-16). */
 function Desplegable({
   etiqueta,
   valor,
@@ -104,7 +104,7 @@ function Desplegable({
   onCambio: (valor: string) => void;
 }) {
   return (
-    <Select aria-label={etiqueta} value={valor} onChange={(e) => onCambio(e.target.value)}>
+    <Select tamano="compacto" aria-label={etiqueta} value={valor} onChange={(e) => onCambio(e.target.value)}>
       {opciones.map((o) => (
         <option key={o.key} value={o.key}>
           {o.label}

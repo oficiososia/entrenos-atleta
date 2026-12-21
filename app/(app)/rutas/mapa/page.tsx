@@ -43,7 +43,7 @@ export default async function MapaDeMisRutasPage() {
       <Cielo>
         <Page>
           <div className={styles.columna}>
-            <header className={styles.cabecera}>
+            <header className={`cabecera-marca ${styles.cabecera}`}>
               <div>
                 <VolverAAjustes />
                 <h1 className={styles.titular}>Mis rutas</h1>

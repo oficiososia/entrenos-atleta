@@ -17,7 +17,7 @@ export default function Loading() {
       <Cielo>
         <Page>
           <div className="flex max-w-[calc(var(--layout-chart-max)+40px)] flex-col gap-6">
-            <header className={s.cabecera}>
+            <header className={`cabecera-marca ${s.cabecera}`}>
               <h1 className={s.titular}>Actividades</h1>
             </header>
             <Skeleton className="h-52 w-full rounded-[var(--radius-tarjeta)]" />

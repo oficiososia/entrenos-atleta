@@ -21,12 +21,13 @@
 }
 
 /* Sobre el cielo: el nombre del grupo, «Tu grupo» en display y lo que compartes. */
+/* La cabecera de marca (`.cabecera-marca`, barrido del 21-dic). */
 .cabecera {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
-  padding: 4px 4px 8px;
+  padding: 20px 18px 18px;
   color: var(--cielo-tx);
 }
 
@@ -40,10 +41,11 @@
 
 .titulo {
   margin: 0;
+  font-family: var(--font-titulos);
   font-size: var(--fs-display-xl);
-  font-weight: 900;
+  font-weight: 800;
   line-height: 1.02;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.02em;
 }
 
 .subtitulo {
@@ -743,37 +745,6 @@
   font-size: var(--fs-2);
   line-height: 1.4;
   color: var(--color-fg-muted);
-}
-
-.carril {
-  position: relative;
-  display: inline-flex;
-  flex-shrink: 0;
-  width: 40px;
-  height: 24px;
-  border-radius: 999px;
-  background: var(--color-border);
-  transition: background-color var(--dur-fast) var(--ease-out);
-}
-
-.carril[data-on="true"] {
-  background: var(--color-success);
-}
-
-.boton {
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 20px;
-  height: 20px;
-  border-radius: 999px;
-  background: var(--color-surface);
-  box-shadow: 0 1px 2px color-mix(in srgb, var(--marca-tinta) 20%, transparent);
-  transition: translate var(--dur-fast) var(--ease-spring);
-}
-
-.carril[data-on="true"] .boton {
-  translate: 16px 0;
 }
 
 .avisoMenor {

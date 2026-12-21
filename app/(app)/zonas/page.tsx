@@ -5,6 +5,7 @@ import { requireAthlete, type Athlete } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import {
   getAthleteZones,
+  leerUmbralesFijadosEl,
   umbralesEnPantalla,
 } from "@/lib/athlete/zones-queries";
 import { Page, Prose } from "@/components/layout/layouts";
@@ -99,12 +100,17 @@ export default async function ZonasPage() {
   // de physiology solo se toma el FTP en vatios del TSS para los vatios de la
   // bici. Ver `lib/athlete/zones-queries.ts`.
   const supabase = await createClient();
-  const disciplines = physiology
-    ? await getAthleteZones(supabase, athlete.id, {
-        ftpWattsEspejo: physiology.ftp_watts,
-        bodyWeightKg,
-      })
-    : null;
+  // La fecha de cada umbral va aparte y nunca tumba la pantalla: sin la
+  // columna (migración sin aplicar) vuelve vacía y no se enseña.
+  const [disciplines, fijadoEl] = await Promise.all([
+    physiology
+      ? getAthleteZones(supabase, athlete.id, {
+          ftpWattsEspejo: physiology.ftp_watts,
+          bodyWeightKg,
+        })
+      : Promise.resolve(null),
+    leerUmbralesFijadosEl(supabase, athlete.id),
+  ]);
 
   if (!physiology || !disciplines) {
     return (
@@ -139,7 +145,8 @@ export default async function ZonasPage() {
             extra={
               // Estilo iPhone (20-dic-2026): la pastilla del canvas «Zonas y
               // umbrales». Solo dice de quién son; los cambios siguen abajo.
-              <span className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[color:var(--color-acento-tinte)] px-3 py-1 text-[length:var(--fs-2)] font-semibold text-[color:var(--color-acento-texto)]">
+              // Translúcida sobre la cabecera de marca desde el 21-dic.
+              <span className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[var(--cabecera-boton)] px-3 py-1 text-[length:var(--fs-2)] font-semibold text-white">
                 <svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                   <rect x="5" y="11" width="14" height="9" rx="2" />
                   <path d="M8 11V8a4 4 0 0 1 8 0v3" />
@@ -161,7 +168,7 @@ export default async function ZonasPage() {
           {/* PRIMERO las zonas: es lo que se viene a mirar («¿a cuánto va mi
               Z4?»). Los umbrales van DEBAJO, como de dónde salen (26-oct-2026:
               antes el formulario ocupaba más de una pantalla de móvil delante). */}
-          <ZonesTables disciplines={disciplines} />
+          <ZonesTables disciplines={disciplines} fijadoEl={fijadoEl} />
 
           <section className="mt-8" aria-labelledby="tus-umbrales">
             <h2 id="tus-umbrales" className={CLASE_SECCION}>

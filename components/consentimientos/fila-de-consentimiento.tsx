@@ -51,7 +51,7 @@ export function FilaDeConsentimiento({
     empezar(async () => {
       const r = await cambiarConsentimientoAction(tipo, otorgado);
       setConfirmando(false);
-      if (r.ok) toast.success(otorgado === "si" ? "Permiso dado" : "Permiso retirado");
+      if (r.ok) toast.success(otorgado === "si" ? "Permiso dado" : "Permiso retirado", { description: "Puedes cambiarlo cuando quieras." });
       else toast.error(r.error);
     });
   }

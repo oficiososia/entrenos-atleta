@@ -30,7 +30,8 @@ import { Icon } from "@/components/ui/icon";
 import { enviarAltaAction } from "@/app/alta/actions";
 import { TarjetaDeEntrada, TituloDeEntrada } from "@/components/entrada/marco-de-entrada";
 import { Button } from "@/components/ui/button";
-import { Campo, Input, inputClassName, textareaClassName } from "@/components/ui/input";
+import { Campo, Input, textareaClassName } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import { borrarBorrador, guardarBorrador, leerBorrador, marcarEnviado, mezclarConVacio, yaEnviado } from "@/lib/altas/borrador-local";
 import type { PrecargaParaCompletar } from "@/lib/altas/enviar";
 import {
@@ -90,8 +91,6 @@ const texto = (s: string | null): string | null => (s && s.trim() !== "" ? s.tri
 function alternar<T>(xs: readonly T[], x: T): T[] {
   return xs.includes(x) ? xs.filter((y) => y !== x) : [...xs, x];
 }
-
-const selectClassName = cn(inputClassName, "appearance-auto");
 
 /* ── Piezas ───────────────────────────────────────────────────────────────── */
 
@@ -479,17 +478,16 @@ function Formulario({ codigo, precarga, deGrupo }: { codigo: string; precarga: P
               </Button>
             </div>
             <Campo etiqueta="Zona" error={e[`lesiones.${i}.body_zone`]} id={`campo-lesiones.${i}.body_zone`}>
-              <select
+              <Select
                 value={l.body_zone}
                 onChange={(x) => ponerLesion(i, { body_zone: x.target.value as LesionDelCuestionario["body_zone"] })}
-                className={selectClassName}
               >
                 {ZONAS_LESION.map((z) => (
                   <option key={z} value={z}>
                     {ZONA_LESION_ETIQUETA[z]}
                   </option>
                 ))}
-              </select>
+              </Select>
             </Campo>
             <Grupo etiqueta="Lado">
               {LADOS_LESION.map((s) => (

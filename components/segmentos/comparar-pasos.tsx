@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 
+import { Select } from "@/components/ui/select";
 import { fechaDeTabla, largoCorto, masQueElMejor, reloj } from "@/lib/segmentos/resumen";
 import type { TramoComparado } from "@/lib/segmentos/comparar";
 import type { PasoPorSegmento } from "@/lib/segmentos/segmento";
@@ -30,8 +31,8 @@ export function ElegirPasos({ segmentoId, pasos, a, b, anoActual }: { segmentoId
           <span className={styles.letraPaso} data-lado={lado}>
             {lado.toUpperCase()}
           </span>
-          <select
-            className={styles.selectPaso}
+          <Select
+            tamano="compacto"
             value={lado === "a" ? a : b}
             onChange={(e) => (lado === "a" ? ir(e.target.value, e.target.value === b ? a : b) : ir(e.target.value === a ? b : a, e.target.value))}
           >
@@ -40,7 +41,7 @@ export function ElegirPasos({ segmentoId, pasos, a, b, anoActual }: { segmentoId
                 {etiqueta(p, anoActual)}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
       ))}
     </div>

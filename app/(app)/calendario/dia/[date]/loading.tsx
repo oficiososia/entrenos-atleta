@@ -22,8 +22,12 @@ export default function Loading() {
     <Pantalla>
       <Cielo>
         <Page>
-          <Skeleton className="-mt-3 mb-1 h-11 w-32 rounded-[var(--radius-md)]" />
-          <Skeleton className="mb-5 h-9 w-64 sm:h-10" />
+          {/* El mismo marco que la página (cabecera de marca, 21-dic): al
+              resolverse no salta nada. */}
+          <div className="cabecera-marca mb-5 px-[18px] pt-5 pb-[18px]" aria-hidden>
+            <Skeleton className="-mt-3 mb-1 h-11 w-32 rounded-[var(--radius-md)] opacity-40" />
+            <Skeleton className="h-9 w-64 opacity-40 sm:h-10" />
+          </div>
           <div className={styles.sesion} style={{ "--filas": 2 } as CSSProperties}>
             <Skeleton className="h-[300px] rounded-[var(--radius-tarjeta)]" />
             <Skeleton className={`h-[240px] rounded-[var(--radius-tarjeta)] ${styles.pasos}`} />

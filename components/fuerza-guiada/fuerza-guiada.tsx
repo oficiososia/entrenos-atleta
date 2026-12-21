@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState, useTrans
 
 import { terminarFuerzaGuiada } from "@/app/(app)/fuerza/[id]/actions";
 import { Compartido, nombreCompartido } from "@/components/layout/transiciones";
+import { AvisoEnLinea } from "@/components/ui/aviso-en-linea";
 import type { StrengthItem } from "@/lib/athlete/strength";
 import { formatoKg, planDeLaSesion, seriesEnOrden, type EjercicioDelPlan } from "@/lib/fuerza-guiada/plan";
 import {
@@ -143,9 +144,9 @@ export function FuerzaGuiada({
 
 function AvisoSinSeries() {
   return (
-    <p className={styles.aviso} role="note">
-      Las series todavía no se guardan una a una: al terminar, tu entrenador verá el resumen en el comentario, con el RPE.
-    </p>
+    <AvisoEnLinea tono="dato" role="note" titulo="Las series aún no se guardan una a una">
+      Al terminar, tu entrenador verá el resumen en el comentario, con el RPE.
+    </AvisoEnLinea>
   );
 }
 
@@ -189,7 +190,11 @@ function Empezar({
         ))}
       </ol>
       {seriesDisponibles ? null : <AvisoSinSeries />}
-      {yaHecha ? <p className={styles.aviso}>Ya la marcaste hecha. Si la repites, se guardará encima.</p> : null}
+      {yaHecha ? (
+        <AvisoEnLinea tono="dato" role="note" titulo="Ya la marcaste hecha">
+          Si la repites, se guardará encima.
+        </AvisoEnLinea>
+      ) : null}
       <button type="button" className={styles.principal} onClick={onEmpezar}>
         Empezar
       </button>
@@ -468,9 +473,9 @@ function Resumen({
       </label>
       {seriesDisponibles ? null : <AvisoSinSeries />}
       {resultado && !resultado.ok ? (
-        <p className={styles.error} role="alert">
+        <AvisoEnLinea tono="error" titulo="No se ha podido guardar">
           {resultado.error}
-        </p>
+        </AvisoEnLinea>
       ) : null}
       <button type="button" className={styles.principal} onClick={guardar} disabled={pendiente || r.seriesHechas === 0}>
         {pendiente ? "Guardando…" : "Guardar y marcar hecha"}

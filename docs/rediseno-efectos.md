@@ -40,6 +40,7 @@ Reglas comunes a los cuatro:
 | **Ajustes** | Pantalla → subpantalla: el deslizamiento de detalle de siempre. | No. | No: son filas de lista. | No. |
 | **Hojas («Cómo fue», filtros)** | — | — | No. | **Sí**: material al 88 % de superficie. La tinta terciaria da ≥ 4,6:1 incluso con la capa oscura detrás. |
 | **Menús (`MenuDeAcciones`)** | — | — | No. | **Sí**: el mismo material que las hojas. |
+| **Entrada (login, recuperar, alta, enlace, poner contraseña, consentimientos)** | **Sí**: el texto de la cabecera funde al cambiar de pantalla. | **Sí**: la cabecera de marca (`entrada-cabecera`) viaja de una pantalla de entrada a la siguiente. | **Sí**: el botón principal de la tarjeta (1,02) bajo el ratón; no con reduced-motion. | **No**: la tarjeta es opaca, como el resto de la marca. Se probó un desenfoque sobre la cabecera (21-dic) y se quitó: los tokens mandan. Los halos del fondo son degradados radiales, sin `filter`. |
 
 ## Lo que se ha quitado
 

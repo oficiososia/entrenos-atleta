@@ -1,0 +1,78 @@
+/* El aviso dentro de la pantalla (`aviso-en-linea.tsx`). Misma gramática que
+ * los avisos pasajeros (`avisos.module.css`), opaco y teñido de su estado. */
+
+.aviso {
+  --tinta: var(--color-fg-muted);
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: start;
+  gap: 12px;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--tinta) 22%, transparent);
+  border-radius: var(--radius-tarjeta);
+  background: color-mix(in srgb, var(--tinta) 9%, var(--color-surface));
+  color: var(--color-fg);
+}
+
+.exito {
+  --tinta: var(--color-success-text);
+}
+
+.dato {
+  --tinta: var(--color-info-text);
+}
+
+.advertencia {
+  --tinta: var(--color-warning-text);
+}
+
+.error {
+  --tinta: var(--color-danger-text);
+}
+
+.icono {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--tinta) 16%, var(--color-surface));
+  color: var(--tinta);
+}
+
+.icono svg {
+  width: 16px;
+  height: 16px;
+}
+
+.contenido {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+  /* El título casa con el centro del círculo de 30. */
+  padding-top: 4px;
+}
+
+.titulo {
+  margin: 0;
+  font-size: var(--fs-4);
+  font-weight: 700;
+  line-height: 1.3;
+  text-wrap: pretty;
+}
+
+.detalle {
+  font-size: var(--fs-3);
+  line-height: 1.4;
+  color: var(--color-fg-muted);
+  text-wrap: pretty;
+}
+
+.accion {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}

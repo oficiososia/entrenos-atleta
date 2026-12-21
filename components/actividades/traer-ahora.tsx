@@ -35,7 +35,10 @@ export function TraerAhora() {
         else toast(frase);
         if (hayNuevas(r)) router.refresh();
       } catch {
-        toast.error("No se ha podido conectar. Inténtalo de nuevo.");
+        toast.error("No se ha podido conectar", {
+          description: "Comprueba tu conexión.",
+          action: { label: "Reintentar", onClick: traer },
+        });
       }
     });
   }

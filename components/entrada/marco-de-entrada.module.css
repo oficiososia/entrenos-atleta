@@ -4,7 +4,7 @@
  * El `<body>` del layout raíz es `min-h-full flex flex-col`: el marco ocupa lo
  * que sobra (`flex: 1`) y no vuelve a pedir el alto de la ventana (pedirlo dos
  * veces, `svh` y `%`, daba scroll en un aviso de cuatro líneas; ver la historia
- * en git de `app/not-found.tsx`). El lienzo de `<Cielo>` lo llena igual.
+ * en git de `app/not-found.tsx`).
  */
 .marco {
   display: flex;
@@ -19,6 +19,53 @@
   flex-direction: column;
 }
 
+/* ─────────────────────────────── Fuera de la app: el papel y sus dos halos */
+
+.pantalla {
+  background: var(--color-bg);
+}
+
+.lienzo {
+  position: relative;
+  isolation: isolate;
+  overflow-x: clip;
+}
+
+/* Dos halos de la tinta de marca, arriba a la izquierda y a media altura a la
+ * derecha. Son degradados radiales y no `filter: blur()`: el mismo aspecto sin
+ * repintar un desenfoque al desplazar (revisión con high-end-visual-design,
+ * «blur solo en lo fijo»). Decorativos: no hay texto encima que dependa de
+ * ellos (la cabecera y la tarjeta son opacas). */
+.halos {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.halo {
+  position: absolute;
+  width: min(70vw, 520px);
+  aspect-ratio: 1;
+  background: radial-gradient(closest-side, var(--color-acento-relleno), transparent);
+  opacity: 0.18;
+}
+
+.halo:first-child {
+  top: -18%;
+  left: -22%;
+}
+
+.halo:last-child {
+  top: 34%;
+  right: -26%;
+  background: radial-gradient(closest-side, var(--marca-tinta), transparent);
+  opacity: 0.1;
+}
+
+/* ──────────────────────────────────────────────────────────── La columna */
+
 .columna {
   display: flex;
   flex: 1;
@@ -27,7 +74,7 @@
   gap: 20px;
   width: 100%;
   margin-inline: auto;
-  padding: calc(env(safe-area-inset-top, 0px) + 40px) 16px calc(env(safe-area-inset-bottom, 0px) + 40px);
+  padding: calc(env(safe-area-inset-top, 0px) + 40px) 16px calc(env(safe-area-inset-bottom, 0px) + 24px);
 }
 
 .estrecho {
@@ -51,13 +98,12 @@
 }
 
 /* Fuera de la app, la columna se ANCLA ARRIBA con un aire fijo (pulido 9-nov,
- * C-31): centrada en vertical, el logo y el título bajaban o subían hasta 55 px
- * al pasar de «Inicia sesión» a «He olvidado mi contraseña» o del alta a «Este
- * enlace no vale», porque el centro dependía del alto de la tarjeta. Con el
- * mismo `padding-top` en todas, el logo está siempre en el mismo sitio. */
+ * C-31): centrada en vertical, la cabecera bajaba o subía al pasar de «Inicia
+ * sesión» a «He olvidado mi contraseña», porque el centro dependía del alto de
+ * la tarjeta. Con el mismo `padding-top` en todas, está siempre en su sitio. */
 .pantalla .columna {
   justify-content: flex-start;
-  padding-top: calc(env(safe-area-inset-top, 0px) + clamp(48px, 14svh, 140px));
+  padding-top: calc(env(safe-area-inset-top, 0px) + clamp(24px, 10svh, 112px));
 }
 
 /* Dentro de la app: arriba, como cualquier pantalla, y sin el aire de la ventana. */
@@ -72,23 +118,75 @@
   }
 }
 
-.logo {
-  margin-bottom: 4px;
-  color: var(--cielo-tx);
+/* El logo suelto, para las pantallas sin cabecera de marca (la que la lleva ya
+ * tiene el logo dentro). */
+.logoSuelto {
+  align-self: flex-start;
+  margin: 0 4px 4px;
+  color: var(--color-fg);
 }
 
+.columna:has(.cabecera) > .logoSuelto {
+  display: none;
+}
+
+/* ──────────────────────────────────────────── La cabecera de marca */
+
+/* El fondo, la sombra y el blanco los pone `.cabecera-marca` (globals.css). */
 .cabecera {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding-inline: 4px;
-  color: var(--cielo-tx);
+  padding: 22px 20px 24px;
+  overflow: hidden;
+}
+
+/* Un aro fino de luz arriba a la derecha: el brillo del degradado. */
+.cabecera::after {
+  content: "";
+  position: absolute;
+  top: -40%;
+  right: -18%;
+  width: 62%;
+  aspect-ratio: 1;
+  border: 1px solid rgb(255 255 255 / 0.14);
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 18px rgb(255 255 255 / 0.03);
+  pointer-events: none;
+}
+
+/* Con la tarjeta justo debajo, la cabecera deja sitio para que monte encima. */
+.cabecera:has(+ .tarjeta) {
+  padding-bottom: 52px;
+}
+
+@media (min-width: 640px) {
+  .cabecera {
+    padding: 26px 28px 28px;
+  }
+
+  .cabecera:has(+ .tarjeta) {
+    padding-bottom: 60px;
+  }
+}
+
+.logoCabecera {
+  margin-bottom: 10px;
+  color: #ffffff;
+}
+
+/* Dentro de la app ya está la barra con el logo. */
+.marco:not(.pantalla) .logoCabecera {
+  display: none;
 }
 
 .titulo {
+  position: relative;
   margin: 0;
+  font-family: var(--font-titulos);
   font-size: var(--fs-display);
-  font-weight: 900;
+  font-weight: 800;
   line-height: 1.05;
   letter-spacing: -0.03em;
   text-wrap: balance;
@@ -101,18 +199,31 @@
 }
 
 .entradilla {
+  position: relative;
   margin: 0;
   font-size: var(--fs-5);
   font-weight: 600;
   line-height: 1.4;
-  opacity: 0.85;
+  /* Blanco al 90 % sobre el punto más claro del degradado: sigue en AA. */
+  color: rgb(255 255 255 / 0.9);
 }
 
+/* ──────────────────────────────────────────────────────────── La tarjeta */
+
 .tarjeta {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   gap: 18px;
   padding: 22px 20px 20px;
+  border-color: var(--tarjeta-borde);
+  background: var(--color-surface);
+  /* La sombra en capas del kit y, debajo, una larga y suave de la tinta. */
+  box-shadow:
+    var(--sombra-tarjeta),
+    0 2px 4px color-mix(in srgb, var(--marca-tinta) 4%, transparent),
+    0 24px 48px -20px color-mix(in srgb, var(--marca-tinta) 26%, transparent);
 }
 
 @media (min-width: 640px) {
@@ -121,8 +232,47 @@
   }
 }
 
-/* Los enlaces legales, al fondo de la columna (empujados por `margin-top: auto`). */
+/* Monta sobre la cabecera: la profundidad la dan el solape y la sombra. */
+.cabecera + .tarjeta {
+  margin-top: -56px;
+  margin-inline: 8px;
+}
+
+@media (min-width: 640px) {
+  .cabecera + .tarjeta {
+    margin-top: -64px;
+    margin-inline: 12px;
+  }
+}
+
+/* Sin desenfoque detrás de la tarjeta, a propósito: en la marca las tarjetas
+ * son opacas (`docs/rediseno-efectos.md`, «Lo que se ha quitado»). */
+
+/* La ampliación: el botón principal crece un poco bajo el ratón. La
+ * transición del `scale` es la de `.pulsable` (dueña de `transition`), que
+ * sigue mandando al apretar. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .tarjeta :global(.pulsable.boton-oro):hover:not(:disabled, :active) {
+    scale: 1.02;
+  }
+}
+
+/* ─────────────────────────────────────────────────────────────── El pie */
+
+/* «by Nexo» y los enlaces legales, al fondo de la columna (`margin-top: auto`). */
 .pie {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
   margin-top: auto;
-  padding-top: 8px;
+  padding-top: 16px;
+}
+
+.byNexo {
+  margin: 0;
+  font-size: var(--fs-3);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--color-fg-subtle);
 }

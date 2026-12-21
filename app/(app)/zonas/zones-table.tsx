@@ -4,6 +4,7 @@ import { ChipZona } from "@/components/ui/badge";
 import { formatCyclingPower, formatPace } from "@/lib/format";
 import { formatZoneRange, type DisciplineKind } from "@/lib/zones";
 import { cn } from "@/lib/utils";
+import { textoFijadoEl } from "@/lib/athlete/umbral-fijado-el";
 import { CLASE_CELDA_FIJA, CLASE_SECCION } from "@/components/cuenta/lista-de-ajustes";
 
 import { ZonasPorDeporte } from "./zonas-por-deporte";
@@ -117,6 +118,16 @@ function thresholdSummary(d: AthleteDisciplineZones): string | null {
   return d.thresholdSource === "level" ? `${resumen} · de tu nivel` : resumen;
 }
 
+/**
+ * «Fijado el 3 dic por tu entrenador», solo si el umbral es SUYO (fila en
+ * `athlete_thresholds`, no el de su nivel) y hay fecha (`fijadoEl`, por
+ * `discipline_id`: vacío mientras la migración no esté aplicada).
+ */
+function lineaFijadoEl(d: AthleteDisciplineZones, fijadoEl: Readonly<Record<number, string>>): string | null {
+  if (d.thresholdSource !== "athlete") return null;
+  return textoFijadoEl(fijadoEl[d.disciplineId]);
+}
+
 function thresholdValue(d: AthleteDisciplineZones): string | null {
   switch (d.disciplineKind) {
     case "natacion":
@@ -138,8 +149,11 @@ function thresholdValue(d: AthleteDisciplineZones): string | null {
 
 export function ZonesTables({
   disciplines,
+  fijadoEl = {},
 }: {
   disciplines: AthleteDisciplineZones[];
+  /** Cuándo fijó el entrenador cada umbral, por `discipline_id` (`leerUmbralesFijadosEl`). */
+  fijadoEl?: Readonly<Record<number, string>>;
 }) {
   if (disciplines.length === 0) return null;
 
@@ -159,19 +173,25 @@ export function ZonesTables({
           deportes={disciplines.map((d) => ({
             id: d.disciplineKind,
             nombre: UI[d.disciplineKind].name,
-            contenido: <DisciplineZones discipline={d} conSelector={disciplines.length > 1} />,
+            contenido: <DisciplineZones discipline={d} conSelector={disciplines.length > 1} fijadoEl={lineaFijadoEl(d, fijadoEl)} />,
           }))}
         />
       </div>
       {/* Ordenador (estilo iPhone, 20-dic-2026, canvas «Zonas y umbrales ·
           1280»): UNA tabla, una columna por deporte con su umbral arriba. */}
-      {disciplines.length > 1 ? <TablaPorDeporte disciplines={disciplines} /> : null}
+      {disciplines.length > 1 ? <TablaPorDeporte disciplines={disciplines} fijadoEl={fijadoEl} /> : null}
     </section>
   );
 }
 
 /** La tabla de ordenador: filas = zonas, columnas = deportes. */
-function TablaPorDeporte({ disciplines }: { disciplines: AthleteDisciplineZones[] }) {
+function TablaPorDeporte({
+  disciplines,
+  fijadoEl,
+}: {
+  disciplines: AthleteDisciplineZones[];
+  fijadoEl: Readonly<Record<number, string>>;
+}) {
   const filas = disciplines.map((d) => new Map(rowsOf(d).map((r) => [r.code, r])));
   const codigos: string[] = [];
   for (const d of disciplines) for (const z of d.zones) if (!codigos.includes(z.zoneCode)) codigos.push(z.zoneCode);
@@ -187,6 +207,7 @@ function TablaPorDeporte({ disciplines }: { disciplines: AthleteDisciplineZones[
             {disciplines.map((d) => {
               const kind = d.disciplineKind;
               const umbral = thresholdSummary(d);
+              const fijado = lineaFijadoEl(d, fijadoEl);
               return (
                 <th
                   key={kind}
@@ -202,6 +223,9 @@ function TablaPorDeporte({ disciplines }: { disciplines: AthleteDisciplineZones[
                   <span className="cifra mt-1 block text-[1.5rem] leading-tight text-[color:var(--color-fg)]">
                     {umbral ?? "—"}
                   </span>
+                  {fijado ? (
+                    <span className="mt-0.5 block text-[length:var(--fs-2)] text-[color:var(--color-fg-subtle)]">{fijado}</span>
+                  ) : null}
                   {!umbral ? (
                     <a href={`#${UI[kind].fieldId}`} className="text-[length:var(--fs-3)] text-[color:var(--color-acento-texto)] underline underline-offset-4">
                       {UI[kind].cta}
@@ -246,8 +270,11 @@ function TablaPorDeporte({ disciplines }: { disciplines: AthleteDisciplineZones[
 function DisciplineZones({
   discipline,
   conSelector,
+  fijadoEl,
 }: {
   discipline: AthleteDisciplineZones;
+  /** «Fijado el 3 dic por tu entrenador», o `null`. */
+  fijadoEl: string | null;
   /** Hay selector de deporte encima (móvil y tablet): el nombre no se repite. */
   conSelector: boolean;
 }) {
@@ -279,8 +306,11 @@ function DisciplineZones({
           </h3>
         </div>
         {summary && (
-          <span className="shrink-0 text-[length:var(--fs-3)] text-[color:var(--color-fg-muted)]">
-            {summary}
+          <span className="flex shrink-0 flex-col items-end text-right">
+            <span className="text-[length:var(--fs-3)] text-[color:var(--color-fg-muted)]">{summary}</span>
+            {fijadoEl ? (
+              <span className="text-[length:var(--fs-2)] text-[color:var(--color-fg-subtle)]">{fijadoEl}</span>
+            ) : null}
           </span>
         )}
       </div>

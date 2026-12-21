@@ -86,7 +86,7 @@ export function Composer({ athleteId, onSent, textoInicial = "" }: ComposerProps
 
   const grabador = useGrabadorAudio({
     onLimite: () => {
-      toast.info("Has llegado a los 5 minutos: se envía el audio.");
+      toast.info("Audio enviado", { description: "Has llegado al máximo de 5 minutos." });
       void terminarYEnviar();
     },
   });
@@ -170,9 +170,9 @@ export function Composer({ athleteId, onSent, textoInicial = "" }: ComposerProps
     setError(null);
     const r = await grabador.empezar();
     if (r === "permiso-denegado") {
-      toast.error("Permite el micrófono en los ajustes del móvil para enviar audios.");
+      toast.error("Sin permiso para el micrófono", { description: "Actívalo en los ajustes del móvil para enviar audios." });
     } else if (r === "no-disponible") {
-      toast.error("Este dispositivo no puede grabar audio.");
+      toast.error("No se puede grabar audio", { description: "Este dispositivo no tiene micrófono disponible." });
     }
   }
 
@@ -184,7 +184,7 @@ export function Composer({ athleteId, onSent, textoInicial = "" }: ComposerProps
       const audio = await grabador.terminar();
       if (!audio) {
         setIsPending(false);
-        toast.error("No se grabó nada. Mantén la grabación más de un segundo.");
+        toast.error("No se ha grabado nada", { description: "Mantén pulsado más de un segundo." });
         return;
       }
       const p: Pendiente = {

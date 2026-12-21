@@ -178,7 +178,7 @@ function DesdePueblos({ deporte }: { deporte: DeporteDeRuta }) {
         setError(r.motivo);
         return;
       }
-      if (r.datos.enLineaRecta) toast.warning("No se ha podido trazar por carretera: va en línea recta entre pueblos.");
+      if (r.datos.enLineaRecta) toast.warning("Ruta en línea recta", { description: "No se ha podido trazar por carretera: va en línea recta entre pueblos." });
       irALaRuta(r.datos.id);
     });
 

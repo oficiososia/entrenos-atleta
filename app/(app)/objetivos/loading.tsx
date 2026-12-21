@@ -17,7 +17,7 @@ export default function Loading() {
       <Cielo>
         <Page>
           <div className={s.pantalla}>
-            <header className={s.cabecera}>
+            <header className={`cabecera-marca ${s.cabecera}`}>
               <VolverAAjustes />
               <h1 className={s.titulo}>Objetivos</h1>
             </header>
