@@ -66,6 +66,121 @@
 /* El rótulo de una tarjeta («VOLUMEN», «LA SEMANA PASADA») es la pieza
  * global `.rotulo` (`app/globals.css`), aquí sin margen: lo da el `gap`. */
 
+/* ─────────────────────────────────────────────  Semana vacía (21-dic-2026) */
+/* El aviso de la semana sin nada (`aviso-de-semana.tsx`): tarjeta de vidrio
+ * compacta, hermana de «La semana pasada». Icono en su cuadradito de acento
+ * (el de las filas de Ajustes), título y una línea; la acción, debajo y
+ * alineada con el texto. */
+.aviso {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  column-gap: 12px;
+  row-gap: 12px;
+  align-items: start;
+  min-width: 0;
+  padding: 16px 18px;
+  border-radius: var(--radius-tarjeta);
+  container-type: inline-size;
+}
+
+.avisoIcono {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--color-acento-tinte);
+  color: var(--color-acento-texto);
+}
+
+.avisoIcono > svg {
+  width: 20px;
+  height: 20px;
+}
+
+.avisoTexto {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.avisoTitulo {
+  margin: 0;
+  font-family: var(--font-titulos);
+  font-size: var(--fs-5);
+  font-weight: 700;
+  line-height: 1.3;
+  text-wrap: balance;
+  color: var(--color-fg);
+}
+
+.avisoDescripcion {
+  margin: 0;
+  font-size: var(--fs-3);
+  line-height: 1.45;
+  color: var(--color-fg-muted);
+  text-wrap: pretty;
+}
+
+.avisoAccion {
+  grid-column: 2;
+  display: flex;
+}
+
+/* La acción (`.secondary` de `calendario.module.css`), con su respuesta al ratón. */
+@media (hover: hover) {
+  .avisoAccion > :hover {
+    background: var(--color-surface-2);
+  }
+}
+
+/* Tarjeta estrecha (móviles de 320): la acción, a todo el ancho y en una
+ * línea, en vez de partirse en dos debajo del texto. */
+@container (max-width: 300px) {
+  .avisoAccion {
+    grid-column: 1 / -1;
+  }
+
+  .avisoAccion > * {
+    flex: 1;
+  }
+}
+
+/* El hueco del aviso (o de su fallo de lectura) en `.lateral`. */
+.vacio {
+  min-width: 0;
+}
+
+/*
+ * Dónde va. En el móvil y la tablet, el aviso sube a justo debajo de la tira:
+ * antes quedaba debajo de siete días vacíos (y del tiempo de cada uno), fuera
+ * de la pantalla, y parecía que la semana no decía nada. `.lateral` se
+ * deshace (`display: contents`) para ordenar sus piezas una a una; «La semana
+ * pasada» sigue debajo de la lista. En escritorio, todo en su columna.
+ */
+@media (max-width: 1199.98px) {
+  .vistaSemana[data-vacia] > .lateral {
+    display: contents;
+  }
+
+  .vistaSemana[data-vacia] > .tira {
+    order: 0;
+  }
+
+  .vistaSemana[data-vacia] .vacio {
+    order: 1;
+  }
+
+  .vistaSemana[data-vacia] > .listaDias {
+    order: 2;
+  }
+
+  .vistaSemana[data-vacia] > .lateral > :not(.vacio) {
+    order: 3;
+  }
+}
+
 /* ─────────────────────────────────────────────  La tarjeta de volumen */
 .volumen {
   display: flex;

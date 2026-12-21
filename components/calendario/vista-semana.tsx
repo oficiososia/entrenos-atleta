@@ -227,7 +227,8 @@ export function VistaSemana({
    * Semana sin nada (21-dic-2026): el aviso del vacío («Sin entrenos esta
    * semana», con cuándo sigue el plan) va EN EL SITIO del volumen. Antes
    * salían los dos —«Sin sesiones esta semana» a la derecha y el aviso debajo
-   * de la lista—, que decían lo mismo.
+   * de la lista—, que decían lo mismo. En el móvil y la tablet sube a debajo
+   * de la tira, antes de la lista (`semanas.module.css`, «Semana vacía»).
    */
   vacio?: ReactNode;
 }) {
@@ -238,6 +239,7 @@ export function VistaSemana({
       aria-label={`Semana del ${fechaCorta(dias[0])} al ${fechaCorta(dias[6])}`}
       data-lunes={dias[0]}
       data-tour={enCurso ? "calendario-semana-actual" : undefined}
+      data-vacia={vacio ? "" : undefined}
     >
       <TiraDeDias dias={diasDeLaTira(dias, days, todayIso)} className={styles.tira} />
       <ol className={`vidrio ${styles.listaDias}`}>
@@ -253,7 +255,11 @@ export function VistaSemana({
         ))}
       </ol>
       <div className={styles.lateral}>
-        {vacio ?? <Volumen r={resumen} alReloj={rangoParaElReloj(dias, days, todayIso)} />}
+        {vacio ? (
+          <div className={styles.vacio}>{vacio}</div>
+        ) : (
+          <Volumen r={resumen} alReloj={rangoParaElReloj(dias, days, todayIso)} />
+        )}
         {semanaPasada ? <SemanaPasada deportes={semanaPasada} /> : null}
       </div>
     </section>

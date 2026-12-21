@@ -37,6 +37,7 @@ import { CalendarLoadError } from "@/components/calendario/calendar-load-error";
 import { fechaCorta, rangoCorto } from "@/components/calendario/dias";
 import { Mes } from "@/components/calendario/mes";
 import { VistaSemana } from "@/components/calendario/vista-semana";
+import { AvisoDeSemana } from "@/components/calendario/aviso-de-semana";
 import { leerTiempoDeLaSemana, PieDelTiempoDeLaSemana } from "@/components/meteo/tiempo-de-la-semana";
 import { MONTH_NAMES, pad2 } from "@/components/calendario/labels";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -176,6 +177,27 @@ async function PlanVacio({
 
   const titulo = saltoA === "mes" ? `Sin entrenos en ${periodo}` : `Sin entrenos ${periodo}`;
   const nextIso = next.iso;
+  // En la semana, la tarjeta compacta de la vista (21-dic-2026): hermana de
+  // «La semana pasada» y, en el móvil, debajo de la tira (`AvisoDeSemana`).
+  if (saltoA === "semana") {
+    const [ny, nm, nd] = nextIso ? nextIso.split("-").map(Number) : [];
+    return (
+      <AvisoDeSemana
+        icono={nextIso ? <CalendarCheck2 aria-hidden /> : <CalendarX2 aria-hidden />}
+        titulo={titulo}
+        texto={
+          nextIso
+            ? `Tu plan continúa el ${nd} de ${MONTH_NAMES[nm - 1]}${ny !== year ? ` de ${ny}` : ""}.`
+            : "Tu coach aún no ha programado entrenos y no hay actividades sincronizadas."
+        }
+        accion={
+          <Link href={nextIso ? hrefSemana(nextIso) : "/coach"} className={`pulsable ${styles.secondary}`}>
+            {nextIso ? `Ir a la semana del ${fechaCorta(nextIso)}` : "Habla con tu entrenador"}
+          </Link>
+        }
+      />
+    );
+  }
   if (!nextIso) {
     return (
       <EmptyState
