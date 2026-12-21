@@ -55,7 +55,7 @@ const SUBIDA = { min: 3, max: 12 };
 /** Si el modificador trae «5-7%», esa es la ventana y no una inventada. */
 const RE_PORCENTAJE = /(\d+(?:[.,]\d+)?)\s*[-–a]\s*(\d+(?:[.,]\d+)?)\s*%/;
 
-function ventanaDePendiente(modifier: string | undefined): { min: number; max: number } {
+export function ventanaDePendiente(modifier: string | undefined): { min: number; max: number } {
   if (!modifier) return LLANO;
 
   const explicito = RE_PORCENTAJE.exec(modifier);

@@ -1,0 +1,180 @@
+/*
+ * «Dónde hacerlo» (`donde-hacerlo.tsx`): el botón y su hoja. La hoja es la de
+ * siempre (`Sheet`: material con blur al 88 %); aquí, solo lo de dentro, con
+ * la tipografía y los radios de la previsualización (`components/previsualizacion/`).
+ * Solo se anima `transform` y `opacity`; el fundido del resumen lo da
+ * `CambioDeContenido`.
+ */
+
+.boton {
+  align-self: flex-start;
+  margin-top: 10px;
+}
+
+.hoja {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.salida {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.nota {
+  margin: 0;
+  color: var(--color-fg-muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+/* El mapa sangra al ancho de la hoja. */
+.lienzo {
+  position: relative;
+  isolation: isolate;
+  height: clamp(240px, 42dvh, 460px);
+  margin-inline: calc(-1 * var(--relleno-hoja, 16px));
+  overflow: hidden;
+  background: var(--color-surface-2);
+  cursor: crosshair;
+}
+
+.mapa {
+  position: absolute;
+  inset: 0;
+}
+
+.pastilla {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 4px 12px;
+  color: var(--color-fg);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.vacio,
+.error {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.error {
+  color: var(--color-danger-text, var(--color-danger));
+}
+
+.sitios {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.sitio {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 140px;
+  max-width: 220px;
+  padding: 8px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-fg);
+  text-align: left;
+  transition: opacity var(--dur-base) var(--ease-out);
+}
+
+.sitio[data-elegido] {
+  border-color: var(--color-brand);
+  box-shadow: inset 0 0 0 1px var(--color-brand);
+}
+
+.sitioNombre {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sitioDato {
+  color: var(--color-fg-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.resumen {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.partes {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.parte {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 12px;
+  padding-left: 12px;
+  border-left: 4px solid var(--color-fg-muted);
+}
+
+.parte[data-parte="calentamiento"] {
+  border-left-color: var(--color-laton);
+}
+
+.parte[data-parte="serie"] {
+  border-left-color: var(--color-brand);
+}
+
+.parteNombre {
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.parteTexto {
+  grid-column: 1;
+  color: var(--color-fg-muted);
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.parteCifra {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  align-self: center;
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.gpx {
+  width: 100%;
+}
+
+.pie {
+  margin: 0;
+  color: var(--color-fg-muted);
+  font-size: 11px;
+}
+
+.pie a {
+  color: inherit;
+}
