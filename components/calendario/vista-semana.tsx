@@ -42,8 +42,8 @@ import styles from "./semanas.module.css";
  * texto. Aquí no se suma nada.
  *
  * De 1200px para arriba el volumen y la semana pasada se van a una columna a
- * la derecha y la tira y la lista se quedan a la izquierda; es el mismo
- * marcado (`semanas.module.css`).
+ * la derecha y la lista se queda a la izquierda, sin la tira (la lista ya
+ * enseña la semana entera); es el mismo marcado (`semanas.module.css`).
  */
 
 type Deporte = keyof typeof DISCIPLINE_LABEL;

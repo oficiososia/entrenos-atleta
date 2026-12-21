@@ -618,6 +618,14 @@
   color: var(--color-fg);
 }
 
+/* «Sin plan» de una actividad suelta (21-dic-2026): texto discreto al final
+ * de su meta, no un chip azul. Ya lo dice la raya hueca; el texto queda para
+ * quien no conoce esa convención. */
+.sinPlan {
+  font-weight: 500;
+  color: var(--color-fg-subtle);
+}
+
 /* En la ficha, lo hecho en tinta y lo planificado (`.plan`) en gris. */
 .fichaMeta .hecho {
   font-weight: 500;
@@ -807,18 +815,18 @@
     /* Las columnas las fija `.screen` (`calendario.module.css`): el
        segmentado de arriba mide lo mismo que la lista. */
     grid-template-columns: minmax(0, var(--col-lista)) var(--col-volumen);
-    grid-template-rows: auto 1fr;
-    grid-template-areas:
-      "tira  lateral"
-      "lista lateral";
+    grid-template-areas: "lista lateral";
     justify-content: start;
     align-items: start;
     gap: 14px var(--col-hueco);
   }
 
-  /* La tira es `<TiraDeDias>` (`tira-de-dias.tsx`); aquí, solo su sitio. */
+  /* Sin la tira (21-dic-2026): aquí la lista enseña la semana entera de un
+   * vistazo, y cada renglón ya es el enlace a su día, así que la tira solo la
+   * repetía justo encima. En el móvil se queda: la lista no cabe en la
+   * pantalla y la tira es el resumen de un golpe de vista. */
   .vistaSemana > .tira {
-    grid-area: tira;
+    display: none;
   }
 
   .vistaSemana > .lateral {

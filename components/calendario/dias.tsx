@@ -280,13 +280,26 @@ function FichaSuelta({ act }: { act: CalendarActivity }) {
   const v = volumen(act.moving_time_s, act.distance_m, act.discipline_code);
   const nombre =
     act.name ?? (act.discipline_code ? DISCIPLINE_LABEL[act.discipline_code] : "Actividad");
+  // «Sin plan», texto discreto al final de la meta (21-dic-2026): el chip azul
+  // en cada actividad suelta no añadía nada a la raya hueca y competía con los
+  // estados que sí piden atención. El lector de pantalla lo oye en la etiqueta
+  // del día («1 actividad sin plan»).
   return (
     <Ficha
       suelta
       disciplina={act.discipline_code}
       titulo={nombre}
-      meta={v ? <span className={styles.hecho}>{v}</span> : null}
-      estado={<EstadoDeCumplido swatch={COMPLIANCE_SWATCH.unplanned} tipo="unplanned" suelto />}
+      meta={
+        <>
+          {v ? (
+            <span className={styles.medida}>
+              <span className={styles.hecho}>{v}</span>
+            </span>
+          ) : null}
+          <span className={`${styles.medida} ${styles.sinPlan}`}>Sin plan</span>
+        </>
+      }
+      estado={null}
     />
   );
 }
