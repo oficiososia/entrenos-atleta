@@ -55,7 +55,10 @@ const TAB_HREF: Record<string, string> = Object.fromEntries(
  * Rutas que cuelgan de la pestaña de Ajustes en el móvil: lo que se abre DESDE
  * su lista (Disponibilidad va por prefijo de `/ajustes`).
  */
-const RUTAS_DE_AJUSTES: string[] = ["/zonas", "/objetivos", "/integraciones", "/donde-entrenar"];
+// `/rutas` (se abre desde Ajustes) y `/preparar-carrera` (desde Objetivos)
+// desde el barrido de estilo del 21-dic: hasta entonces en el móvil no
+// encendían ninguna pestaña y la barra parecía no saber dónde estabas.
+const RUTAS_DE_AJUSTES: string[] = ["/zonas", "/objetivos", "/integraciones", "/donde-entrenar", "/rutas", "/preparar-carrera"];
 
 /**
  * Determina qué pestaña está activa según la ruta actual.
