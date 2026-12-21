@@ -1,0 +1,213 @@
+/* El desplegable de la app al estilo iOS (21-dic-2026). Ver `select.tsx`. */
+
+.caja {
+  position: relative;
+  display: block;
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+}
+
+.select {
+  display: block;
+  width: 100%;
+  height: var(--control-alto);
+  padding: 0 40px 0 14px;
+  border: 1px solid transparent;
+  border-radius: var(--radio-control);
+  /* Relleno suave en lugar de marco: el «campo agrupado» de iOS. */
+  background: var(--color-surface-2);
+  color: var(--color-fg);
+  /* 16 px: por debajo iOS Safari hace zoom al enfocar. */
+  font: inherit;
+  font-size: 16px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  appearance: none;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out);
+}
+
+@media (hover: hover) {
+  .select:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--color-fg) 6%, var(--color-surface-2));
+  }
+}
+
+/* Foco visible: el mismo halo latón que el campo de texto (`input.tsx`). */
+.select:focus-visible {
+  outline: none;
+  border-color: var(--color-fg);
+  box-shadow: 0 0 0 3px rgb(176 138 74 / 0.35);
+}
+
+.select[aria-invalid="true"] {
+  border-color: var(--color-danger-text);
+}
+
+.select:disabled {
+  cursor: not-allowed;
+  color: var(--color-fg-subtle);
+}
+
+/* Compacto: el de una fila o una barra de filtros. 36 de caja y la letra de
+ * la fila (15) con ratón; con el dedo, 44 (el suelo táctil) y 16 de letra,
+ * que por debajo iOS hace zoom al enfocar. */
+.compacto {
+  height: 36px;
+  padding-inline: 12px 34px;
+}
+
+@media (pointer: fine) {
+  .compacto {
+    font-size: var(--fs-3, 15px);
+  }
+}
+
+@media (pointer: coarse) {
+  .compacto {
+    height: 44px;
+  }
+}
+
+.compacto + .chevron {
+  right: 11px;
+}
+
+.chevron {
+  right: 11px;
+}
+
+.caja:has(.compacto)::before {
+  content: "";
+  position: absolute;
+  inset: -4px 0;
+  pointer-events: none;
+}
+
+.chevron {
+  position: absolute;
+  top: 50%;
+  right: 13px;
+  width: 14px;
+  height: 14px;
+  translate: 0 -50%;
+  color: var(--color-fg-muted);
+  pointer-events: none;
+}
+
+/* ── El menú propio, donde el navegador lo deja (Chrome 135+) ──────────────
+ * `appearance: base-select` mantiene el `<select>` de verdad (teclado,
+ * formulario, lector de pantalla, la ruleta nativa en el móvil) y deja pintar
+ * su lista: material con desenfoque —es una capa que flota, así que sí lleva
+ * blur (`docs/rediseno-efectos.md`)—, sombra en capas y un check en la opción
+ * elegida. Safari y Firefox se quedan con su menú nativo, que ya es bueno. */
+@supports (appearance: base-select) {
+  @media (pointer: fine) {
+    .select,
+    .select::picker(select) {
+      appearance: base-select;
+    }
+
+    .select {
+      display: flex;
+      align-items: center;
+    }
+
+    /* El chevron lo ponemos nosotros: fuera la flecha del navegador. */
+    .select::picker-icon {
+      display: none;
+    }
+
+    .select::picker(select) {
+      margin-block: 6px;
+      padding: 6px;
+      border: 1px solid color-mix(in srgb, var(--color-fg) 10%, transparent);
+      border-radius: var(--radius-tarjeta, 16px);
+      background: color-mix(in srgb, var(--color-surface) 82%, transparent);
+      backdrop-filter: blur(24px) saturate(1.6);
+      -webkit-backdrop-filter: blur(24px) saturate(1.6);
+      box-shadow:
+        0 1px 2px color-mix(in srgb, var(--marca-tinta, #000) 10%, transparent),
+        0 18px 40px -12px color-mix(in srgb, var(--marca-tinta, #000) 30%, transparent);
+      opacity: 0;
+      translate: 0 -4px;
+      transition:
+        opacity var(--dur-fast) var(--ease-out),
+        translate var(--dur-fast) var(--ease-out),
+        display var(--dur-fast) allow-discrete,
+        overlay var(--dur-fast) allow-discrete;
+    }
+
+    .select:open::picker(select) {
+      opacity: 1;
+      translate: 0 0;
+    }
+
+    @starting-style {
+      .select:open::picker(select) {
+        opacity: 0;
+        translate: 0 -4px;
+      }
+    }
+
+    .select option {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 40px;
+      padding: 0 12px;
+      border-radius: calc(var(--radius-tarjeta, 16px) - 6px);
+      font-size: var(--fs-3, 15px);
+      font-weight: 500;
+      color: var(--color-fg);
+    }
+
+    .select option:hover,
+    .select option:focus-visible {
+      outline: none;
+      background: color-mix(in srgb, var(--color-fg) 8%, transparent);
+    }
+
+    .select option:checked {
+      font-weight: 700;
+    }
+
+    /* El check, a la derecha como en iOS, solo en la elegida. */
+    .select option::checkmark {
+      order: 1;
+      margin-left: auto;
+      content: "";
+      width: 14px;
+      height: 14px;
+      background: var(--color-fg);
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E")
+        center / contain no-repeat;
+    }
+
+    .select option:disabled {
+      color: var(--color-fg-subtle);
+    }
+  }
+}
+
+/* Por separado: un selector que el navegador no conoce (`::picker`) anularía
+ * la regla entera. */
+@media (prefers-reduced-motion: reduce) {
+  .select {
+    transition: none;
+  }
+}
+
+@supports (appearance: base-select) {
+  @media (prefers-reduced-motion: reduce) {
+    .select::picker(select) {
+      transition: none;
+      translate: none;
+    }
+  }
+}

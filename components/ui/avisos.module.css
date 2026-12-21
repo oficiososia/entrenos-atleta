@@ -205,14 +205,16 @@
 
 /* ───────────────────────────────────────────── La barra de tiempo */
 
-/* Se llena en lo que dura el aviso; se para con el ratón encima, igual que el
- * temporizador de sonner. Solo `transform` (`scale`), en el compositor. */
+/* Se vacía en lo que dura el aviso; se para con el ratón encima, igual que el
+ * temporizador de sonner. Con `clip-path` y no con `scale`: es un reloj, no un
+ * desplazamiento (los `--mov-*` de `lib/ui/movimiento.test.ts` no aplican), y
+ * con reduced-motion ni se pinta. */
 @keyframes aviso-tiempo {
   from {
-    scale: 1 1;
+    clip-path: inset(0 0 0 0);
   }
   to {
-    scale: 0 1;
+    clip-path: inset(0 100% 0 0);
   }
 }
 
@@ -225,7 +227,6 @@
   height: 3px;
   background: var(--aviso-tinta);
   opacity: 0.55;
-  transform-origin: left center;
   animation: aviso-tiempo var(--aviso-duracion, 5s) linear forwards;
   pointer-events: none;
 }

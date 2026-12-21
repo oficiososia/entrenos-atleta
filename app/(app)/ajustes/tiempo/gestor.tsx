@@ -7,6 +7,7 @@ import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Interruptor } from "@/components/ui/interruptor";
 import { BuscadorDeSitios } from "@/components/meteo/buscador-de-sitios";
 import { CLASE_FILA, CLASE_LISTA, piezasDeFila as f } from "@/components/cuenta/lista-de-ajustes";
 import {
@@ -192,19 +193,7 @@ export function GestorDeSitios({ sitios, fallo }: { sitios: readonly SitioGuarda
             >
               <LocateFixed className={`${f.icono} size-5`} aria-hidden />
               <span className={`${f.texto} ${f.titulo}`}>Usar mi ubicación en este dispositivo</span>
-              {/* El interruptor: carril y botón, con los tokens de la app. */}
-              <span
-                aria-hidden
-                className={`relative inline-flex h-6 w-10 shrink-0 rounded-full transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out)] ${
-                  usarUbicacion ? "bg-[color:var(--color-brand-solid)]" : "bg-[color:var(--color-border)]"
-                }`}
-              >
-                <span
-                  className={`absolute top-0.5 left-0.5 size-5 rounded-full bg-[color:var(--color-surface)] shadow-sm transition-transform duration-[var(--dur-fast)] ease-[var(--ease-out)] ${
-                    usarUbicacion ? "translate-x-4" : ""
-                  }`}
-                />
-              </span>
+              <Interruptor encendido={usarUbicacion} />
             </button>
           </div>
         </section>
