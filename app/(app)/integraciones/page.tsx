@@ -5,6 +5,8 @@ import { requireAthlete } from "@/lib/auth";
 import { leerIntegraciones } from "@/lib/integraciones/leer";
 import { avisoDeAlta } from "@/lib/intervals-icu/desenlace-alta";
 import { AsistenteIntegraciones } from "@/components/integraciones/asistente";
+import { RelojAMano } from "@/components/integraciones/reloj-a-mano";
+import { textosDelReloj } from "@/lib/intervals-icu/textos-del-reloj";
 import { esPasoId } from "@/lib/integraciones/pasos";
 import {
   AvisoDelAlta,
@@ -29,6 +31,10 @@ export const metadata: Metadata = {
  *
  * Con permiso de intervals.icu (`hasToken`) se pinta además la tarjeta de lo
  * que se puede hacer con él (comprobar reloj, desconectar).
+ *
+ * SIN ALTA DE OAUTH (21-dic-2026, `EstadoDelReloj.conectable`), ni asistente
+ * ni estado: `RelojAMano`, que dice que la conexión automática llegará pronto
+ * y ofrece descargar el entreno y subir la actividad.
  */
 export default async function IntegracionesPage({
   searchParams,
@@ -37,7 +43,7 @@ export default async function IntegracionesPage({
 }) {
   const athlete = await requireAthlete();
   const params = await searchParams;
-  const { entrada, icu } = await leerIntegraciones();
+  const { entrada, icu, reloj } = await leerIntegraciones();
 
   const desenlaceIcu = avisoDeAlta(params.icu);
 
@@ -59,8 +65,15 @@ export default async function IntegracionesPage({
               titulo="Integraciones"
               // Quién es intervals.icu, en una línea (plan de intuitividad, P8):
               // el asistente lo nombraba sin presentarlo.
-              descripcion="Tu reloj (Garmin, COROS, Wahoo o Suunto) se conecta a través de intervals.icu, un servicio gratuito que hace de puente: tus entrenos llegan al reloj y lo que haces vuelve aquí."
+              // Sin alta de OAuth, sin prometer que nada llegue solo
+              // (lib/intervals-icu/textos-del-reloj.ts).
+              descripcion={textosDelReloj(reloj.conectable).integraciones}
             />
+            {!reloj.conectable ? (
+              // Sin alta de OAuth el asistente no se puede terminar: la tarjeta
+              // que dice la verdad y lo que sí funciona (components/integraciones/reloj-a-mano.tsx).
+              <RelojAMano enlazadoAntes={entrada.icu.configured} />
+            ) : (
             <div className="flex flex-col gap-6">
               <AsistenteIntegraciones
                 athleteId={athlete.id}
@@ -80,6 +93,7 @@ export default async function IntegracionesPage({
                 />
               ) : null}
             </div>
+            )}
           </div>
         </Page>
       </Cielo>

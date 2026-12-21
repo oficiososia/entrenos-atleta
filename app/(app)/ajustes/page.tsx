@@ -24,6 +24,7 @@ import { mandaElGrupo, leerPertenenciaAGrupo, type PertenenciaAGrupo } from "@/l
 import { getUmbralesVigentes } from "@/lib/athlete/zones-queries";
 import { todayIso } from "@/lib/athlete/agenda";
 import { leerIntegraciones } from "@/lib/integraciones/leer";
+import { TEXTOS_DEL_RELOJ } from "@/lib/intervals-icu/textos-del-reloj";
 import { ETIQUETA_ESTADO, estadoDeServicios } from "@/lib/integraciones/pasos";
 import { VERSION_APP } from "@/lib/pwa/version";
 import { cn } from "@/lib/utils";
@@ -197,7 +198,7 @@ export default async function AjustesPage() {
   // Los umbrales VIGENTES (los de sus zonas, los de su entrenador) y su FC:
   // el resumen tiene que decir lo mismo que /zonas.
   // Todo a la vez (sus sitios también: antes se esperaban DESPUÉS, en medio del JSX).
-  const [vigentes, eventos, pertenencia, { entrada }, permisos, sitios] = await Promise.all([
+  const [vigentes, eventos, pertenencia, { entrada, reloj }, permisos, sitios] = await Promise.all([
     getUmbralesVigentes(
       supabase,
       athlete.id,
@@ -332,7 +333,15 @@ export default async function AjustesPage() {
                     icono={Plug}
                     titulo="Integraciones"
                     // Las marcas que conoce, no la del puente (plan de intuitividad, P8).
-                    detalle={`Garmin, COROS, Wahoo o Suunto · ${ETIQUETA_ESTADO[estados.intervals].toLowerCase()}`}
+                    // Sin reloj automático, nunca «conectado»: un enlace de antes
+                    // del 20-dic sin token no trae nada (lib/intervals-icu/reloj-automatico.ts).
+                    detalle={
+                      reloj.automatico
+                        ? `${TEXTOS_DEL_RELOJ.automatico.filaDeAjustes} · ${ETIQUETA_ESTADO[estados.intervals].toLowerCase()}`
+                        : reloj.conectable
+                          ? `${TEXTOS_DEL_RELOJ.automatico.filaDeAjustes} · ${ETIQUETA_ESTADO.no.toLowerCase()}`
+                          : TEXTOS_DEL_RELOJ.aMano.filaDeAjustes
+                    }
                   />
                 </GrupoDeAjustes>
               </MainAside>
