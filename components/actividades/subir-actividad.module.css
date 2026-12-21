@@ -1,0 +1,382 @@
+/**
+ * «Subir actividad» (.FIT): la hoja con su zona de soltar, la vista previa y
+ * el hecho. Tokens de Tritones (los de globals.css); nada de colores sueltos.
+ *
+ * Material: la hoja ya es vidrio (`sheet.module.css`, blur en la capa
+ * flotante). Aquí no hay más blur: el contenido que desplaza no lo lleva.
+ *
+ * Movimiento (solo `transform` y `opacity`, y nada con reduced-motion):
+ *  · crossfade entre pasos (elegir → leyendo → vista → hecho), 200 ms;
+ *  · magnification: la zona de soltar crece un 2 % al arrastrar encima o al
+ *    enfocarla, y se hunde un poco al pulsar;
+ *  · el check del hecho se dibuja (`CheckDibujado`).
+ */
+
+.paso {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  animation: entra var(--dur-base) var(--ease-out);
+}
+
+@keyframes entra {
+  from {
+    opacity: 0;
+    transform: translateY(var(--mov-sm));
+  }
+}
+
+/* ---------------------------------------------------- La zona de soltar --- */
+
+/* Doble bisel: la bandeja (borde discontinuo) y el núcleo con su luz. */
+.bandeja {
+  padding: 6px;
+  border-radius: 24px;
+  background: color-mix(in srgb, var(--color-fg) 4%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-fg) 8%, transparent);
+  transition: transform var(--dur-base) var(--ease-out), background-color var(--dur-base) var(--ease-out);
+}
+
+.zona {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 176px;
+  padding: 24px 16px;
+  border-radius: 18px;
+  border: 1.5px dashed var(--color-border);
+  background: var(--color-surface);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 40%, transparent);
+  text-align: center;
+  cursor: pointer;
+  transition: border-color var(--dur-base) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+}
+
+.zona:hover {
+  border-color: var(--color-fg-subtle);
+}
+
+.zona:active {
+  transform: scale(0.985);
+}
+
+/* El input va dentro de la etiqueta, oculto pero enfocable: el foco se ve en la zona. */
+.input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.bandeja:has(.input:focus-visible) .zona {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.bandeja[data-encima],
+.bandeja:has(.input:focus-visible) {
+  transform: scale(1.02);
+  background: color-mix(in srgb, var(--color-brand) 10%, transparent);
+}
+
+.bandeja[data-encima] .zona {
+  border-color: var(--color-brand);
+  border-style: solid;
+}
+
+.icono {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 999px;
+  background: var(--color-brand-soft);
+  color: var(--color-brand-text);
+}
+
+.zonaTitulo {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--color-fg);
+}
+
+.zonaDetalle {
+  font-size: 14px;
+  color: var(--color-fg-muted);
+}
+
+/* En el móvil no se arrastra: se dice «Elegir archivo». */
+.soloEscritorio {
+  display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .soloEscritorio {
+    display: inline;
+  }
+  .soloMovil {
+    display: none;
+  }
+}
+
+/* --------------------------------------------------------- La vista previa --- */
+
+.ficha {
+  padding: 6px;
+  border-radius: 24px;
+  background: color-mix(in srgb, var(--color-fg) 4%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-fg) 8%, transparent);
+}
+
+.fichaNucleo {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  border-radius: 18px;
+  background: var(--color-surface);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 40%, transparent);
+}
+
+.cabeza {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.deporte {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--color-brand-soft);
+  color: var(--color-brand-text);
+}
+
+.cabezaTexto {
+  min-width: 0;
+}
+
+.nombre {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--color-fg);
+}
+
+.cuando {
+  font-size: 14px;
+  color: var(--color-fg-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.cifras {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px 8px;
+  margin: 0;
+}
+
+.cifra {
+  min-width: 0;
+}
+
+.cifra dt {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-fg-muted);
+}
+
+.cifra dd {
+  margin: 2px 0 0;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--color-fg);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.series {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.serie {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  background: var(--color-surface-2);
+  color: var(--color-fg);
+}
+
+.serie[data-falta] {
+  color: var(--color-fg-subtle);
+  text-decoration: line-through;
+}
+
+.sesion {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--color-success) 12%, transparent);
+  color: var(--color-fg);
+  font-size: 14px;
+}
+
+.sesion strong {
+  font-weight: 700;
+}
+
+.sinSesion {
+  font-size: 14px;
+  color: var(--color-fg-muted);
+}
+
+/* ---------------------------------------------------------- Leyendo / hecho --- */
+
+.leyendo {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.barra {
+  height: 14px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--color-fg) 8%, transparent);
+  animation: late 1.2s var(--ease-out) infinite alternate;
+}
+
+@keyframes late {
+  to {
+    opacity: 0.45;
+  }
+}
+
+.hecho {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 0 4px;
+  text-align: center;
+}
+
+.hechoIcono {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 999px;
+  background: var(--color-success);
+  color: var(--color-success-fg);
+}
+
+.hechoTitulo {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--color-fg);
+}
+
+.hechoDetalle {
+  font-size: 15px;
+  color: var(--color-fg-muted);
+}
+
+/* ------------------------------------------------------------------ Ayuda --- */
+
+.ayuda {
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--color-fg) 4%, transparent);
+}
+
+.ayuda summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-fg);
+  cursor: pointer;
+  list-style: none;
+  border-radius: 14px;
+}
+
+.ayuda summary::-webkit-details-marker {
+  display: none;
+}
+
+.ayuda summary:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.flecha {
+  margin-left: auto;
+  transition: transform var(--dur-base) var(--ease-out);
+}
+
+.ayuda[open] .flecha {
+  transform: rotate(180deg);
+}
+
+.ayudaCuerpo {
+  padding: 0 14px 14px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--color-fg-muted);
+}
+
+.ayudaCuerpo ol {
+  margin: 0 0 8px;
+  padding-left: 20px;
+  list-style: decimal;
+}
+
+.ayudaCuerpo li::marker {
+  font-weight: 700;
+  color: var(--color-fg);
+}
+
+.ayudaCuerpo li + li {
+  margin-top: 4px;
+}
+
+.ayudaCuerpo strong {
+  color: var(--color-fg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .paso,
+  .barra {
+    animation: none;
+  }
+  .bandeja,
+  .zona,
+  .flecha {
+    transition: none;
+  }
+  .bandeja[data-encima],
+  .bandeja:has(.input:focus-visible),
+  .zona:active {
+    transform: none;
+  }
+}

@@ -35,6 +35,7 @@ import { EnviarAlReloj } from "@/components/intervals-icu/enviar-al-reloj";
 import { DescargarParaMiReloj } from "@/components/descargar-al-reloj/descargar-para-mi-reloj";
 import { formatosParaElReloj } from "@/lib/descargar-al-reloj/disponible";
 import { SinDatosDelReloj } from "@/components/agenda/sin-datos-del-reloj";
+import { SubirActividad } from "@/components/actividades/subir-actividad";
 import type { LesionParaElDolor } from "@/lib/lesiones/dolor-del-atleta";
 import styles from "./assignment-card.module.css";
 
@@ -176,8 +177,14 @@ export function AssignmentCard({
   pendientesDelDia = 0,
   rangosDeZona,
   previsualizacion = null,
+  subirActividad = false,
 }: {
   a: AthleteAssignment;
+  /**
+   * ¿Se ofrece «Subir actividad» (el .FIT a mano, 21-dic-2026) cuando la sesión
+   * no tiene actividad? Lo decide quien la pinta: no en un día que aún no ha llegado.
+   */
+  subirActividad?: boolean;
   /**
    * HUECO de la previsualización por disciplina (estilo iPhone, 20-dic-2026):
    * va justo debajo de la cabecera. Lo enchufa el integrador con
@@ -273,6 +280,9 @@ export function AssignmentCard({
               {a.structure && <PerfilDeZonas structure={a.structure} className={styles.perfil} />}
 
               {primary && <ActualLink match={primary} expectedDiscipline={discipline} />}
+              {!primary && subirActividad && a.status !== "skipped" && (
+                <SubirActividad asignacionId={a.id} dia={a.scheduled_date} variante="outline" className="mt-3 self-start" />
+              )}
 
               {/* Con varias sesiones en el día, una desplegada a la vez (QA 9-nov,
                   X-09): `acordeon-del-dia.tsx`. Con una, no sale. */}

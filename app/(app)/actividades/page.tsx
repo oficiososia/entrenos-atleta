@@ -10,6 +10,7 @@ import type { DisciplineCode } from "@/lib/workouts/stringify";
 import { ActivityCard, type ActivityForCard } from "@/components/actividades/activity-card";
 import { RepairButton } from "@/components/actividades/repair-button";
 import { TraerAhora } from "@/components/actividades/traer-ahora";
+import { SubirActividad } from "@/components/actividades/subir-actividad";
 import { TirarParaRecargar } from "@/components/ui/tirar-para-recargar";
 import { deriveIntervalsIcuStatus } from "@/lib/intervals-icu/status";
 import { WeeklySummary } from "@/components/actividades/weekly-summary";
@@ -164,6 +165,8 @@ export default async function ActividadesPage({
               <div className="flex flex-wrap items-center gap-2">
                 {/* Lo entrenado, ya, sin esperar al cron de la mañana. */}
                 {conIcu && <TraerAhora />}
+                {/* Mientras no se traiga de intervals.icu (21-dic-2026), el .FIT a mano. */}
+                {athlete && <SubirActividad />}
                 {activities.length > 0 && <RepairButton />}
               </div>
             </header>
@@ -215,13 +218,14 @@ export default async function ActividadesPage({
               {grouped.length === 0 ? (
                 activities.length === 0 ? (
                   <p className="text-[length:var(--fs-4)] text-[color:var(--color-fg-muted)]">
-                    Sin actividades todavía.{" "}
+                    Sin actividades todavía. Súbela con «Subir actividad» o{" "}
                     <Link
                       href="/integraciones"
                       className="inline-flex min-h-11 items-center font-semibold text-[color:var(--color-fg)] underline underline-offset-4"
                     >
-                      Conectar mi reloj
+                      conecta tu reloj
                     </Link>
+                    .
                   </p>
                 ) : (
                   <p className="text-[length:var(--fs-4)] text-[color:var(--color-fg-muted)]">

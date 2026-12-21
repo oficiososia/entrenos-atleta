@@ -208,6 +208,8 @@ export default async function DayPage({
                       pideFeedback={a.status !== "planned" || date <= hoy}
                       pendientesDelDia={pendientesDelDia}
                       rangosDeZona={rangosDeZona}
+                      // Sin actividad, su .FIT a mano (21-dic): solo hoy y antes.
+                      subirActividad={date <= hoy}
                       // Cómo es la sesión según su disciplina, bajo la cabecera. Sin
                       // su «Empezar»: la fuerza guiada ya tiene el suyo en los pasos.
                       // En `resumen`: los ejercicios y las series van solo en los pasos.
