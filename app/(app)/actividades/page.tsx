@@ -168,7 +168,12 @@ export default async function ActividadesPage({
               </div>
             </header>
 
-            <WeeklySummary activities={activities} marcadasComoHechas={marcadasComoHechas} />
+            {/* Sin ninguna actividad (ni sesiones marcadas), «Esta semana, 0
+                actividades» solo repetía el vacío de abajo («Sin actividades
+                todavía · Conectar mi reloj»), que es el que dice qué hacer. */}
+            {(activities.length > 0 || marcadasComoHechas > 0) && (
+              <WeeklySummary activities={activities} marcadasComoHechas={marcadasComoHechas} />
+            )}
 
             <section>
               <h2 className="rotulo">Actividades recientes</h2>
