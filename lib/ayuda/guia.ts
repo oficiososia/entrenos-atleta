@@ -21,6 +21,8 @@
  * La voz: tuteando al atleta, frases cortas, sin siglas sueltas.
  */
 
+import type { EstadoDelReloj } from "@/lib/intervals-icu/reloj-automatico";
+import { TEXTOS_DEL_RELOJ, textosDelReloj } from "@/lib/intervals-icu/textos-del-reloj";
 import type { ClaveDeTermino } from "./glosario";
 
 export interface SeccionDeLaGuia {
@@ -139,14 +141,9 @@ export const GUIA: readonly SeccionDeLaGuia[] = [
   {
     id: "reloj",
     titulo: "Tu reloj",
-    ruta: { href: "/integraciones", texto: "Conectar tu reloj" },
+    // Los de siempre; sin alta de OAuth, `guiaSegun` pone los de hoy.
+    ...TEXTOS_DEL_RELOJ.automatico.guia,
     recorrido: "ajustes-integraciones",
-    puntos: [
-      "Funciona con Garmin, COROS, Wahoo y Suunto.",
-      "El reloj se conecta a través de intervals.icu, un servicio gratuito que hace de puente: te creas una cuenta allí una vez y no tienes que volver.",
-      "Cada paso dice qué vas a ver y qué pulsar, y «Paso 2 de 4» te dice por dónde vas.",
-      "Sin reloj puedes usar Nexo igual: marca tus entrenos a mano.",
-    ],
   },
   {
     id: "donde-entrenar",
@@ -221,6 +218,15 @@ export const GUIA: readonly SeccionDeLaGuia[] = [
  * Las siglas que una sección no puede nombrar sin llevarlas en `terminos`:
  * la regla de «sin jerga sin explicar», la usa `guia.test.ts`.
  */
+/**
+ * La guía según el reloj (`lib/intervals-icu/reloj-automatico.ts`): sin alta
+ * de OAuth, «Tu reloj» cuenta lo que sí funciona (descargar y subir).
+ */
+export function guiaSegun(reloj: EstadoDelReloj): readonly SeccionDeLaGuia[] {
+  const t = textosDelReloj(reloj.conectable).guia;
+  return GUIA.map((s) => (s.id === "reloj" ? { ...s, ruta: t.ruta, puntos: t.puntos } : s));
+}
+
 export const SIGLAS_CON_TERMINO: readonly { patron: RegExp; termino: ClaveDeTermino }[] = [
   { patron: /\bCTL\b/, termino: "ctl" },
   { patron: /\bATL\b/, termino: "atl" },

@@ -34,13 +34,15 @@
  * barra en `--meta` cuenta el avance; el hueco lleva el filo en latón.
  */
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 
 import { buttonClassName } from "@/components/ui/button-clases";
 import { GLOSARIO } from "@/lib/ayuda/glosario";
-import { RECORRIDO, selectorDe } from "./recorrido";
+import { RELOJ_APAGADO, type EstadoDelReloj } from "@/lib/intervals-icu/reloj-automatico";
+
+import { RECORRIDO, recorridoSegun, selectorDe } from "./recorrido";
 import {
   abrirTutorial,
   cerrarTutorial,
@@ -85,7 +87,12 @@ function cajaDe(el: HTMLElement): Caja {
   return { top: r.top - AIRE, left: r.left - AIRE, width: r.width + 2 * AIRE, height: r.height + 2 * AIRE };
 }
 
-export function Tutorial() {
+/**
+ * `reloj`: el interruptor del reloj automático (lo lee el layout de la app).
+ * Solo cambia los textos de dos pasos (`recorridoSegun`); los pasos y su
+ * número, nunca.
+ */
+export function Tutorial({ reloj = RELOJ_APAGADO }: { reloj?: EstadoDelReloj }) {
   const pathname = usePathname();
   const router = useRouter();
   const abierto = useSyncExternalStore(suscribirTutorial, tutorialAbierto, () => false);
@@ -109,7 +116,8 @@ export function Tutorial() {
   // pantalla. Al cambiar de pantalla, velo hasta encontrar el nuevo.
   const cajaFoco = medida.ruta === pathname ? medida.caja : null;
 
-  const p = RECORRIDO[paso];
+  const pasos = useMemo(() => recorridoSegun(reloj), [reloj]);
+  const p = pasos[paso];
   const ultimo = paso === TOTAL - 1;
 
   // La primera vez, en «Hoy» (`rutaAbreElTutorial`): si se entra por un enlace

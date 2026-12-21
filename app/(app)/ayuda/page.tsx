@@ -10,9 +10,10 @@ import { CabeceraDeAjustes } from "@/components/cuenta/cabecera-de-ajustes";
 import { DesplazableHorizontal } from "@/components/ui/desplazable-horizontal";
 import { casillaClassName } from "@/components/ui/casilla";
 import { buttonClassName } from "@/components/ui/button-clases";
-import { RECORRIDO } from "@/components/bienvenida/recorrido";
+import { recorridoSegun } from "@/components/bienvenida/recorrido";
+import { leerEstadoDelReloj } from "@/lib/intervals-icu/reloj-automatico-servidor";
 import { GLOSARIO, type ClaveDeTermino } from "@/lib/ayuda/glosario";
-import { anclaDeTermino, GUIA } from "@/lib/ayuda/guia";
+import { anclaDeTermino, guiaSegun } from "@/lib/ayuda/guia";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
@@ -28,10 +29,13 @@ export const metadata: Metadata = {
  * cada una es la del paso del tutorial de esa pantalla (no se copia), y las
  * siglas, `lib/ayuda/glosario.ts` entero (el mismo texto que el «?»).
  *
- * Sin datos del atleta: no lee nada de la base, así que no espera a nadie.
+ * Sin datos del atleta salvo el interruptor del reloj automático
+ * (`leerEstadoDelReloj`), que sin alta de OAuth no lee nada de la base.
  */
-export default function AyudaPage() {
-  const delTutorial = new Map(RECORRIDO.map((p) => [p.ancla, p.texto]));
+export default async function AyudaPage() {
+  const reloj = await leerEstadoDelReloj();
+  const GUIA = guiaSegun(reloj);
+  const delTutorial = new Map(recorridoSegun(reloj).map((p) => [p.ancla, p.texto]));
   const terminos = Object.keys(GLOSARIO) as ClaveDeTermino[];
 
   return (

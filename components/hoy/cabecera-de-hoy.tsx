@@ -52,6 +52,7 @@ import {
   type AvisoId,
   type Cerrados,
 } from "./avisos";
+import { TEXTOS_DEL_RELOJ, textosDelReloj } from "@/lib/intervals-icu/textos-del-reloj";
 import styles from "./hoy.module.css";
 
 interface Contenido {
@@ -72,14 +73,15 @@ const CONTENIDO: Record<AvisoId, Contenido> = {
     resumen: "Qué días y cuántas horas puedes entrenar.",
     accion: { href: "/ajustes/disponibilidad", texto: "Poner mi disponibilidad" },
   },
-  reloj: {
-    icono: Watch,
-    titulo: "Conecta tu reloj",
-    texto: "Con intervals.icu tus entrenos llegan solos al reloj y lo que haces vuelve aquí.",
-    resumen: "Tus entrenos llegan solos al reloj y lo hecho vuelve aquí.",
-    accion: { href: "/integraciones", texto: "Conectar mi reloj" },
-  },
+  // Sin alta de OAuth, lo que sí funciona (descargar y subir); con ella,
+  // «Conecta tu reloj» de siempre. Ver `contenidoDe`.
+  reloj: { icono: Watch, ...TEXTOS_DEL_RELOJ.automatico.avisoDeHoy },
 };
+
+/** El contenido de un aviso según el estado del reloj (`lib/intervals-icu/reloj-automatico.ts`). */
+function contenidoDe(id: AvisoId, conectable: boolean): Contenido {
+  return id === "reloj" ? { icono: Watch, ...textosDelReloj(conectable).avisoDeHoy } : CONTENIDO[id];
+}
 
 /** Lo que este dispositivo recuerda si no hay `localStorage`. */
 let cerradosEnMemoria: Cerrados = {};
@@ -143,8 +145,14 @@ export function CabeceraDeHoy({
   saludo,
   tiempo = null,
   mensajes = null,
+  conectable = false,
 }: {
   pendientes: readonly AvisoId[];
+  /**
+   * ¿Hay alta de OAuth con intervals.icu? (`EstadoDelReloj.conectable`). Sin
+   * ella, el aviso «reloj» dice lo que sí funciona; con ella, «Conecta tu reloj».
+   */
+  conectable?: boolean;
   /**
    * El chat con tu entrenador, con los suyos sin leer (`fetchUnreadCount`).
    * `null`: sin el icono (la pantalla de error, que no lee nada más).
@@ -206,7 +214,7 @@ export function CabeceraDeHoy({
     setEnVentana(null);
   };
 
-  const c = enVentana ? CONTENIDO[enVentana] : null;
+  const c = enVentana ? contenidoDe(enVentana, conectable) : null;
   const n = orden.length;
 
   return (
@@ -301,7 +309,7 @@ export function CabeceraDeHoy({
         ) : (
           <ul className={styles.avisosLista}>
             {orden.map((id) => {
-              const a = CONTENIDO[id];
+              const a = contenidoDe(id, conectable);
               return (
                 <li key={id}>
                   <Link href={a.accion.href} className={`pulsable pulsable-fila ${styles.avisosFila}`} onClick={() => setLista(false)}>

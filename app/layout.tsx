@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { DESCRIPCION_DE_LA_APP } from "@/lib/intervals-icu/textos-del-reloj";
 import localFont from "next/font/local";
 import { Suspense } from "react";
 import { LucideProvider } from "lucide-react";
@@ -80,7 +81,7 @@ export const metadata: Metadata = {
     default: "Nexo",
     template: "%s · Nexo",
   },
-  description: "Tus entrenos asignados por tu entrenador, en tu reloj.",
+  description: DESCRIPCION_DE_LA_APP,
   applicationName: "Nexo",
   manifest: "/manifest.webmanifest",
   // Los iconos son del KIT DE MARCA (`marcas/<id>/kit.ts`). Los PNG se

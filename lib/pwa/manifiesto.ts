@@ -8,13 +8,15 @@
  * Colores e iconos: del KIT DE MARCA de este despliegue (`marcas/`).
  */
 import { marca } from "@/marcas";
+import { DESCRIPCION_DE_LA_APP } from "@/lib/intervals-icu/textos-del-reloj";
 
 export function manifiesto(startUrl = "/") {
   return {
     id: "/",
     name: "Nexo",
     short_name: "Nexo",
-    description: "Tus entrenos asignados por tu entrenador, en tu reloj.",
+    // Cierta con el reloj automático y sin él (lib/intervals-icu/textos-del-reloj.ts).
+    description: DESCRIPCION_DE_LA_APP,
     start_url: startUrl,
     scope: "/",
     display: "standalone",

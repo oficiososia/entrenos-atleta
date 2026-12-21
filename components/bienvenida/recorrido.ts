@@ -23,6 +23,8 @@
  */
 
 import type { ClaveDeTermino } from "@/lib/ayuda/glosario";
+import type { EstadoDelReloj } from "@/lib/intervals-icu/reloj-automatico";
+import { textosDelReloj } from "@/lib/intervals-icu/textos-del-reloj";
 
 export interface PasoDelRecorrido {
   /** La pantalla a la que lleva. */
@@ -54,8 +56,7 @@ export const RECORRIDO: readonly PasoDelRecorrido[] = [
     ruta: "/",
     ancla: "hoy-reloj",
     siNoEsta: "saltar",
-    titulo: "Mándalo a tu reloj",
-    texto: "Con tu reloj conectado, desde aquí le mandas el entreno de hoy o lo que queda de semana.",
+    ...textosDelReloj(true).tutorialHoy,
   },
   {
     ruta: "/",
@@ -99,8 +100,7 @@ export const RECORRIDO: readonly PasoDelRecorrido[] = [
   {
     ruta: "/ajustes",
     ancla: "ajustes-integraciones",
-    titulo: "Conecta tu reloj",
-    texto: "Se hace una vez, paso a paso: tus entrenos llegan al reloj y lo que hagas vuelve aquí.",
+    ...textosDelReloj(true).tutorialAjustes,
   },
   {
     ruta: "/ajustes",
@@ -111,6 +111,22 @@ export const RECORRIDO: readonly PasoDelRecorrido[] = [
     enlace: { href: "/ayuda", texto: "Abrir la guía" },
   },
 ];
+
+/**
+ * El recorrido según el reloj (`lib/intervals-icu/reloj-automatico.ts`).
+ * `RECORRIDO` es el de siempre, con el reloj automático; sin él, el paso de
+ * «Hoy» señala «Descargar para mi reloj» (el mismo ancla, `hoy-reloj`) y el
+ * de Integraciones no promete que nada llegue solo.
+ */
+export function recorridoSegun(reloj: EstadoDelReloj): readonly PasoDelRecorrido[] {
+  return RECORRIDO.map((p) =>
+    p.ancla === "hoy-reloj"
+      ? { ...p, ...textosDelReloj(reloj.automatico).tutorialHoy }
+      : p.ancla === "ajustes-integraciones"
+        ? { ...p, ...textosDelReloj(reloj.conectable).tutorialAjustes }
+        : p,
+  );
+}
 
 /** El selector de un ancla. */
 export const selectorDe = (ancla: string) => `[data-tour="${ancla}"]`;

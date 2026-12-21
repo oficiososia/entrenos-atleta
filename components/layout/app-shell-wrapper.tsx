@@ -23,6 +23,7 @@
  * pinte debajo de la barra de estado.
  */
 
+import type { EstadoDelReloj } from "@/lib/intervals-icu/reloj-automatico";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -98,8 +99,11 @@ export function AppShellWrapper({
   resumenLateral,
   entrenadorLateral,
   sinLeerLateral,
+  reloj,
 }: {
   children: React.ReactNode;
+  /** El interruptor del reloj automático, para los textos del tutorial. */
+  reloj?: EstadoDelReloj;
   /** Nombre del atleta, para el pie de la barra lateral de escritorio. */
   fullName: string;
   /** Huecos de la barra lateral con datos (Server Components, `resumen-lateral.tsx`). */
@@ -152,7 +156,7 @@ export function AppShellWrapper({
           Aquí, en el shell de (app), para que no exista en el alta, la
           contraseña ni el acceso. Es un <dialog> modal: va a la capa
           superior del navegador, da igual dónde se monte. */}
-      {TUTORIAL_ACTIVO ? <Tutorial /> : null}
+      {TUTORIAL_ACTIVO ? <Tutorial reloj={reloj} /> : null}
       {/* Al volver a la app, datos frescos (como mucho uno por pantalla cada 5 min). */}
       <RefrescarAlVolver />
     </div>

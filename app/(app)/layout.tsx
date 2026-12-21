@@ -3,6 +3,7 @@ import { Suspense } from "react";
 
 import { requireAthlete } from "@/lib/auth";
 import { hayQuePedirAlEntrar, leerMisConsentimientosDeLaPeticion } from "@/lib/consentimientos/mis-consentimientos";
+import { leerEstadoDelReloj } from "@/lib/intervals-icu/reloj-automatico-servidor";
 import { AppShellWrapper } from "@/components/layout/app-shell-wrapper";
 import { VigiaDeLaUbicacion } from "@/components/meteo/vigia-de-la-ubicacion";
 import { EntrenadorLateral, ResumenLateral, SinLeerLateral } from "@/components/layout/resumen-lateral";
@@ -37,9 +38,13 @@ export default async function AppLayout({
     redirect("/consentimientos");
   }
   const fullName = `${athlete.first_name ?? ""} ${athlete.last_name ?? ""}`.trim();
+  // El interruptor del reloj automático, para el tutorial. Sin alta de OAuth
+  // (hoy) no lee nada.
+  const reloj = await leerEstadoDelReloj();
   return (
     <AppShellWrapper
       fullName={fullName}
+      reloj={reloj}
       // La barra lateral de escritorio (estilo iPhone, 20-dic-2026): la sesión
       // de hoy, la próxima carrera, el entrenador y los sin leer del chat.
       // Cada uno en su Suspense: la navegación no espera a ninguno.
