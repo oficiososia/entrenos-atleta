@@ -15,16 +15,19 @@
   gap: 16px;
 }
 
+/* La cabecera de marca (`.cabecera-marca`, barrido del 21-dic). */
 .cabecera {
-  padding: 0 4px 4px;
+  padding: 20px 18px 18px;
   color: var(--cielo-tx);
 }
 
 .titulo {
+  font-family: var(--font-titulos);
   font-size: var(--fs-display-xl);
-  font-weight: 900;
+  font-weight: 800;
   line-height: 1.02;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
 }
 
 /* Debajo del hero, una columna; de 1280 para arriba (el iPad apaisado), dos:

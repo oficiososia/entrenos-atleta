@@ -90,7 +90,7 @@ export default async function ObjetivosPage({
       <Cielo>
         <Page>
           <EntradaEscalonada className={s.pantalla}>
-            <header className={s.cabecera}>
+            <header className={`cabecera-marca ${s.cabecera}`}>
               <VolverAAjustes />
               <h1 className={s.titulo}>Objetivos</h1>
               {/* Una línea bajo el título, como sus hermanas de Ajustes
