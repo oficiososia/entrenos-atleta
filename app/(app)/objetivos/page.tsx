@@ -134,27 +134,34 @@ export default async function ObjetivosPage({
               </Link>
             ) : null}
 
-            <div className={s.columnas}>
-              {future.length > 0 && (
-                <section className={s.columna} aria-labelledby="objetivos-proximas">
-                  <h2 id="objetivos-proximas" className="rotulo mb-1">
-                    Próximas
-                  </h2>
-                  {lista(future)}
-                </section>
-              )}
-              <div className={s.columna}>
-                {delHero || lecturaFallida ? <NuevoObjetivo abiertoAlEntrar={abrirAlta} /> : null}
-                {past.length > 0 && (
-                  <section className={s.columna} aria-labelledby="objetivos-pasadas">
-                    <h2 id="objetivos-pasadas" className="rotulo mb-1">
-                      Pasadas
+            {/* Solo con algo dentro (21-dic-2026): sin próximas, el alta y las
+                pasadas iban a la columna izquierda y la derecha quedaba en
+                blanco; sin nada, la rejilla vacía sumaba otro hueco al final. */}
+            {future.length > 0 || delHero || lecturaFallida || past.length > 0 ? (
+              <div className={s.columnas}>
+                {future.length > 0 && (
+                  <section className={s.columna} aria-labelledby="objetivos-proximas">
+                    <h2 id="objetivos-proximas" className="rotulo mb-1">
+                      Próximas
                     </h2>
-                    {lista(past, true)}
+                    {lista(future)}
                   </section>
                 )}
+                {delHero || lecturaFallida || past.length > 0 ? (
+                  <div className={s.columna}>
+                    {delHero || lecturaFallida ? <NuevoObjetivo abiertoAlEntrar={abrirAlta} /> : null}
+                    {past.length > 0 && (
+                      <section className={s.columna} aria-labelledby="objetivos-pasadas">
+                        <h2 id="objetivos-pasadas" className="rotulo mb-1">
+                          Pasadas
+                        </h2>
+                        {lista(past, true)}
+                      </section>
+                    )}
+                  </div>
+                ) : null}
               </div>
-            </div>
+            ) : null}
           </EntradaEscalonada>
         </Page>
       </Cielo>
