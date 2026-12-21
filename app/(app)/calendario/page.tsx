@@ -149,9 +149,10 @@ function hayAlgo(data: CalendarMonth, cuenta: (fecha: string) => boolean): boole
  * CUÁNDO y se ofrece el salto a ese mes (o a esa semana), que además le ahorra
  * ir pinchando la flecha a ciegas.
  *
- * Va DEBAJO de los días, no en su lugar: el periodo se sigue viendo entero,
- * con el día de hoy marcado. Sustituirlo por una tarjeta dejaba al atleta sin
- * la pantalla a la que había entrado.
+ * No va en lugar de los días: el periodo se sigue viendo entero, con el día
+ * de hoy marcado. Sustituirlo por una tarjeta dejaba al atleta sin la
+ * pantalla a la que había entrado. En la semana va en el sitio del volumen
+ * (que vacío solo repetía «Sin sesiones»); en el mes, debajo de la rejilla.
  */
 async function PlanVacio({
   periodo,
@@ -181,6 +182,12 @@ async function PlanVacio({
         icon={<CalendarX2 className="size-6" aria-hidden />}
         title={titulo}
         description={`Tu coach aún no ha programado entrenos para ${periodo} y no hay actividades sincronizadas.`}
+        // Algo que hacer, como en el vacío de «Hoy» (21-dic-2026).
+        action={
+          <Link href="/coach" className={`pulsable ${styles.secondary}`}>
+            Habla con tu entrenador
+          </Link>
+        }
       />
     );
   }
@@ -340,13 +347,13 @@ async function PantallaSemana({ lunes, todayIso }: { lunes: string; todayIso: st
                 resumen={resumen}
                 semanaPasada={semanaPasada}
                 tiempo={tiempo.estado === "ok" ? tiempo.porDia : undefined}
+                vacio={
+                  hayAlgo(data, (d) => d >= lunes && d <= domingo) ? null : (
+                    <PlanVacio periodo="esta semana" ultimoDia={domingo} year={mes.year} saltoA="semana" />
+                  )
+                }
               />
               <PieDelTiempoDeLaSemana t={tiempo} />
-              {!hayAlgo(data, (d) => d >= lunes && d <= domingo) && (
-                <div className={styles.note}>
-                  <PlanVacio periodo="esta semana" ultimoDia={domingo} year={mes.year} saltoA="semana" />
-                </div>
-              )}
             </>
           )}
         </DeslizarPeriodo>

@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 import type { CalendarDay } from "@/lib/athlete/calendar";
 import {
@@ -212,6 +212,7 @@ export function VistaSemana({
   resumen,
   semanaPasada = null,
   tiempo = {},
+  vacio = null,
 }: {
   /** Las siete fechas ISO de la semana, de lunes a domingo. */
   dias: string[];
@@ -222,6 +223,13 @@ export function VistaSemana({
   semanaPasada?: CumplidoDelDeporte[] | null;
   /** El tiempo de los días que caen en la previsión (`components/meteo/tiempo-de-la-semana.tsx`). */
   tiempo?: Readonly<Record<string, ResumenDelDia>>;
+  /**
+   * Semana sin nada (21-dic-2026): el aviso del vacío («Sin entrenos esta
+   * semana», con cuándo sigue el plan) va EN EL SITIO del volumen. Antes
+   * salían los dos —«Sin sesiones esta semana» a la derecha y el aviso debajo
+   * de la lista—, que decían lo mismo.
+   */
+  vacio?: ReactNode;
 }) {
   const enCurso = dias[0] <= todayIso && todayIso <= dias[6];
   return (
@@ -245,7 +253,7 @@ export function VistaSemana({
         ))}
       </ol>
       <div className={styles.lateral}>
-        <Volumen r={resumen} alReloj={rangoParaElReloj(dias, days, todayIso)} />
+        {vacio ?? <Volumen r={resumen} alReloj={rangoParaElReloj(dias, days, todayIso)} />}
         {semanaPasada ? <SemanaPasada deportes={semanaPasada} /> : null}
       </div>
     </section>
