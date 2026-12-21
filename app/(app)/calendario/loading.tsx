@@ -48,7 +48,7 @@ export default function Loading() {
     <Pantalla>
       <Cielo>
         <Page className={styles.screen}>
-          <div className={styles.head}>
+          <div className={`cabecera-marca ${styles.head}`}>
             <div className={styles.headText}>
               <Skeleton className="h-4 w-32" />
               <Skeleton className="mt-2 h-9 w-44" />

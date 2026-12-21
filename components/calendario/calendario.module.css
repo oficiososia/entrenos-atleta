@@ -62,6 +62,14 @@
   color: var(--cielo-tx);
 }
 
+/* La cabecera de marca (barrido del 21-dic): mismo titular y flechas, sobre
+ * el degradado de la marca, con su relleno y aire antes del selector. */
+.head:global(.cabecera-marca) {
+  align-items: center;
+  margin-bottom: 12px;
+  padding: 18px;
+}
+
 .headText {
   display: flex;
   flex-direction: column;

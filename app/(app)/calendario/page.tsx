@@ -304,7 +304,7 @@ async function PantallaSemana({ lunes, todayIso }: { lunes: string; todayIso: st
 
   return (
     <>
-      <header className={styles.head}>
+      <header className={`cabecera-marca ${styles.head}`}>
         {/* El título y el contenido del periodo, cada uno su pareja (ver
             `<CambioDeContenido>`): con el mismo nombre en Semana y Mes, el
             cambio de vista también se funde en vez de saltar. */}
@@ -376,7 +376,7 @@ async function PantallaMes({
 
   return (
     <>
-      <header className={styles.head}>
+      <header className={`cabecera-marca ${styles.head}`}>
         <CambioDeContenido clave={`mes-${monthPrefix}`} nombre="periodo-titulo">
           <div className={styles.headText}>
             {/* El año arriba y el mes de titular, con mayúscula. */}
