@@ -70,7 +70,7 @@ export default async function PrepararCarreraPage() {
       <Cielo>
         <Page>
           <EntradaEscalonada className={s.pantalla}>
-            <header className={s.cabecera}>
+            <header className={`cabecera-marca ${s.cabecera}`}>
               <Link
                 href="/objetivos"
                 transitionTypes={VOLVER}

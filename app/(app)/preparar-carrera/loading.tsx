@@ -11,7 +11,7 @@ export default function Loading() {
       <Cielo>
         <Page>
           <div className={s.pantalla}>
-            <header className={s.cabecera}>
+            <header className={`cabecera-marca ${s.cabecera}`}>
               <h1 className={s.titulo}>Preparar carrera</h1>
             </header>
             <div className={s.columnas}>
