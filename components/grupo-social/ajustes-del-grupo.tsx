@@ -84,7 +84,7 @@ export function AjustesDelGrupo({
         return;
       }
       haptic("success");
-      toast.success(v.comparteEntrenos || v.comparteInsignias || v.enRankings ? "Guardado. Gracias por compartir." : "Guardado. No compartes nada con tu grupo.");
+      toast.success("Guardado", { description: v.comparteEntrenos || v.comparteInsignias || v.enRankings ? "Gracias por compartir con tu grupo." : "No compartes nada con tu grupo." });
       cerrar();
       router.refresh();
     });

@@ -116,7 +116,7 @@ export function usePushOptIn() {
       const result = await savePushSubscription(payload);
       if (result.ok) {
         setStatus("active");
-        toast.success("Avisos activados.");
+        toast.success("Avisos activados", { description: "Te llegarán a este dispositivo." });
         return;
       }
 
@@ -165,7 +165,7 @@ export function usePushOptIn() {
         if (!r.ok) console.warn("[push] baja en el servidor", r.message);
       }
       setStatus("idle");
-      toast.success("Avisos desactivados.");
+      toast.success("Avisos desactivados", { description: "Ya no te llegarán a este dispositivo." });
     } catch {
       setStatus("error");
       setDetail("No se pudieron desactivar los avisos.");

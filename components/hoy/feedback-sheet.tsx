@@ -123,7 +123,7 @@ export function FeedbackSheet({
   useEffect(() => {
     if (!state?.ok) return;
     if (onSaved) onSaved();
-    else toast.success("Guardado");
+    else toast.success("Guardado", { description: "Tu entrenador lo verá en la sesión." });
   }, [state, onSaved]);
 
   // Los `id` de los rótulos, únicos por sesión: en el detalle del día puede

@@ -25,21 +25,21 @@ export function RepairButton() {
         | { ok?: boolean; repaired?: number; failed?: number; error?: string }
         | null;
       if (!res.ok || !payload?.ok) {
-        toast.error(payload?.error ?? "No se pudo emparejar.");
+        toast.error("No se han podido emparejar", { description: payload?.error ?? "Inténtalo otra vez en un momento." });
         return;
       }
       const repaired = payload.repaired ?? 0;
       const failed = payload.failed ?? 0;
       if (failed > 0) {
-        toast.warning(
-          `Re-emparejadas ${repaired} actividades · ${failed} con error.`,
-        );
+        toast.warning("Emparejadas en parte", {
+          description: `${repaired} vuelven a estar con su sesión; ${failed} no se han podido emparejar.`,
+        });
       } else {
-        toast.success(`Re-emparejadas ${repaired} actividades.`);
+        toast.success("Actividades emparejadas", { description: `${repaired} vuelven a estar con su sesión.` });
       }
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
-      toast.error(msg);
+      toast.error("No se han podido emparejar", { description: msg });
     } finally {
       setLoading(false);
     }

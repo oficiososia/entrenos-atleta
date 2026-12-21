@@ -8,6 +8,7 @@
 import { useActionState, useState } from "react";
 
 import { CasillaDeConsentimiento, EnlacesLegales } from "@/components/consentimientos/casilla-de-consentimiento";
+import { AvisoEnLinea } from "@/components/ui/aviso-en-linea";
 import { Button } from "@/components/ui/button";
 import { NOMBRE_CONSENTIMIENTO, type TipoDeConsentimiento } from "@/lib/consentimientos/textos";
 
@@ -56,9 +57,9 @@ export function FormularioAlEntrar({
         </>
       ) : null}
       {estado?.error ? (
-        <p role="alert" className="text-[length:var(--fs-4)] text-[color:var(--color-danger-text)]">
+        <AvisoEnLinea tono="error" titulo="No se han podido guardar tus permisos">
           {estado.error}
-        </p>
+        </AvisoEnLinea>
       ) : null}
       <Button type="submit" variant="oro" size="grande" disabled={!listo || enviando} loading={enviando}>
         Seguir

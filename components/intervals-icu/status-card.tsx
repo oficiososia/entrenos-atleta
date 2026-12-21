@@ -17,6 +17,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { AlertDialog } from "@/components/ui/alert-dialog";
+import { AvisoEnLinea } from "@/components/ui/aviso-en-linea";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { buttonClassName } from "@/components/ui/button-clases";
@@ -260,35 +261,43 @@ function ConectadoState({
             ))}
         </div>
       ) : (
-        <div className="flex flex-col gap-2 rounded-md border border-[color:var(--color-warning)]/30 bg-[color:var(--color-warning)]/10 px-3 py-2">
-          <p className="flex items-start gap-2 text-sm text-[color:var(--color-warning-text)]">
-            <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
-            {esGarminSinEntrenos(conectadas) ? (
-              <span>
-                Tu Garmin solo está enlazado para salud y actividades, así que los
-                entrenos no te llegan al reloj. {COMO_ACTIVAR_GARMIN_ENTRENOS}
-              </span>
-            ) : (
-              <span>
-                No tienes ningún reloj enlazado en intervals.icu: el entreno llega a
-                tu calendario de allí, pero no baja al dispositivo. Enlaza{" "}
-                {DESTINOS.map((p) => p.label).join(", ")} y activa «Upload planned
-                workouts».
-              </span>
-            )}
-          </p>
-          <a
-            href={ICU_CONNECTIONS_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={buttonClassName({ variant: "outline", size: "sm" })}
-          >
-            <ExternalLink className="size-4" aria-hidden />
-            {esGarminSinEntrenos(conectadas)
-              ? "Activar los entrenos en intervals.icu"
-              : "Enlazar mi reloj en intervals.icu"}
-          </a>
-        </div>
+        // El aviso con la gramática común (`AvisoEnLinea`, 21-dic-2026):
+        // título, detalle y el botón que el texto pide.
+        <AvisoEnLinea
+          tono="advertencia"
+          role="note"
+          titulo={
+            esGarminSinEntrenos(conectadas)
+              ? "Los entrenos no llegan a tu Garmin"
+              : "No tienes ningún reloj enlazado"
+          }
+          accion={
+            <a
+              href={ICU_CONNECTIONS_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={buttonClassName({ variant: "outline", size: "sm" })}
+            >
+              <ExternalLink className="size-4" aria-hidden />
+              {esGarminSinEntrenos(conectadas)
+                ? "Activar los entrenos en intervals.icu"
+                : "Enlazar mi reloj en intervals.icu"}
+            </a>
+          }
+        >
+          {esGarminSinEntrenos(conectadas) ? (
+            <>
+              Tu Garmin solo está enlazado para salud y actividades.{" "}
+              {COMO_ACTIVAR_GARMIN_ENTRENOS}
+            </>
+          ) : (
+            <>
+              El entreno llega a tu calendario de intervals.icu, pero no baja al
+              dispositivo. Enlaza {DESTINOS.map((p) => p.label).join(", ")} y activa
+              «Upload planned workouts».
+            </>
+          )}
+        </AvisoEnLinea>
       )}
 
       <div className="flex flex-wrap items-center gap-2">

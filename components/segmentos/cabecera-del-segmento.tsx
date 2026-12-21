@@ -110,7 +110,7 @@ export function CabeceraDelSegmento({
         }
         encontrados += r.datos.encontrados;
         if (r.datos.siguiente === null) {
-          toast.success(encontrados === 1 ? "1 vez" : `${encontrados} veces`);
+          toast.success(encontrados === 1 ? "Encontrado 1 vez" : `Encontrado ${encontrados} veces`, { description: "En tus salidas guardadas." });
           return;
         }
         cursor = r.datos.siguiente;
