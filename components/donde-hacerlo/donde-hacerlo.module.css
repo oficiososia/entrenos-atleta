@@ -1,0 +1,499 @@
+/*
+ * «Dónde hacerlo» (`donde-hacerlo.tsx`): el botón y su hoja.
+ *
+ * Con los tokens de la marca y las reglas de `docs/rediseno-efectos.md`:
+ *  · La hoja es la de siempre (`Sheet`: el material con blur al 88 %). Dentro
+ *    no hay más blur que la pastilla de la cifra sobre el mapa
+ *    (`.vidrio-pastilla`), que no se desplaza.
+ *  · Se anima solo `transform` y `opacity`, con `--ease-out`; el resumen cambia
+ *    con el fundido cruzado de `CambioDeContenido`. Con `prefers-reduced-motion`,
+ *    nada se desplaza ni crece.
+ *  · Radios de la escala: el mapa va en una bandeja `.concentrica` (su radio
+ *    interior sale de la regla, no a mano), píldoras con `--radio-pildora`.
+ *  · Cada parte tiene su color en el mapa, la leyenda, la barra y la lista, y
+ *    además su NÚMERO: el color no es lo único que la distingue.
+ */
+
+/* ───────────────────────────── El botón de la tarjeta */
+
+.boton {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 8px;
+  min-height: 44px;
+  margin-top: 10px;
+  padding: 4px 12px 4px 4px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radio-pildora);
+  background: var(--color-surface);
+  color: var(--color-fg);
+  font-size: var(--fs-4);
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color var(--dur-base) var(--ease-out), border-color var(--dur-base) var(--ease-out);
+}
+
+@media (hover: hover) {
+  .boton:hover {
+    border-color: color-mix(in srgb, var(--color-brand) 40%, var(--color-border));
+    background: color-mix(in srgb, var(--color-brand) 5%, var(--color-surface));
+  }
+  .sitio:not([data-elegido]):hover {
+    border-color: color-mix(in srgb, var(--color-brand) 40%, var(--color-border));
+  }
+}
+
+.boton:focus-visible,
+.sitio:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+}
+
+/* El icono en su propio círculo, a ras del borde de dentro de la píldora. */
+.botonIcono {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radio-pildora);
+  background: color-mix(in srgb, var(--color-brand) 12%, transparent);
+  color: var(--color-brand);
+}
+
+.botonFlecha {
+  width: 16px;
+  height: 16px;
+  color: var(--color-fg-muted);
+  transition: transform var(--dur-base) var(--ease-out);
+}
+
+@media (hover: hover) {
+  .boton:hover .botonFlecha {
+    transform: translateX(2px);
+  }
+}
+
+/* ───────────────────────────── La hoja */
+
+.hoja {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.cabecera {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* La serie, como ceja sobre el título: lo que el atleta reconoce de su sesión. */
+.ceja {
+  align-self: flex-start;
+  padding: 3px 10px;
+  border-radius: var(--radio-pildora);
+  background: color-mix(in srgb, var(--color-brand) 10%, transparent);
+  color: var(--color-brand);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.nota {
+  margin: 0;
+  color: var(--color-fg-muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.rotulo {
+  margin: 0 0 8px;
+  color: var(--color-fg-muted);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* ───────────────────────────── El mapa en su bandeja */
+
+.bandeja {
+  --radio-exterior: var(--radio-tarjeta);
+  --relleno: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-2);
+}
+
+.lienzo {
+  position: relative;
+  isolation: isolate;
+  height: clamp(240px, 40dvh, 440px);
+  overflow: hidden;
+  border-radius: var(--radio-interior);
+  background: var(--color-surface);
+  cursor: crosshair;
+}
+
+.mapa {
+  position: absolute;
+  inset: 0;
+}
+
+.pastilla {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  z-index: 1;
+  margin: 0;
+  padding: 5px 14px;
+  transform: translateX(-50%);
+  color: var(--color-fg);
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.lienzo[data-cargando] .pastilla {
+  opacity: 0.85;
+}
+
+.leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0;
+  padding: 2px 8px 4px;
+  list-style: none;
+  color: var(--color-fg-muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.leyenda li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.trazo {
+  width: 18px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--parte);
+}
+
+/* El color de cada parte, en un sitio: mapa, leyenda, barra y lista. */
+.hoja [data-parte="calentamiento"] {
+  --parte: var(--color-laton);
+}
+
+.hoja [data-parte="serie"] {
+  --parte: var(--color-brand);
+}
+
+.hoja [data-parte="vuelta"] {
+  --parte: var(--color-fg-muted);
+}
+
+.lineaDeSalida {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.lineaDeSalida .nota {
+  flex: 1 1 220px;
+}
+
+/* ───────────────────────────── Los sitios */
+
+.sitios {
+  display: flex;
+  gap: 8px;
+  margin-inline: calc(-1 * var(--relleno-hoja, 16px));
+  padding-inline: var(--relleno-hoja, 16px);
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: var(--relleno-hoja, 16px);
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+
+.sitio {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 2px;
+  width: min(220px, 70%);
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radio-control);
+  background: var(--color-surface);
+  color: var(--color-fg);
+  text-align: left;
+  scroll-snap-align: start;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: border-color var(--dur-base) var(--ease-out), background-color var(--dur-base) var(--ease-out);
+}
+
+.sitio[data-elegido] {
+  border-color: var(--color-brand);
+  background: color-mix(in srgb, var(--color-brand) 6%, var(--color-surface));
+}
+
+.sitioCabeza {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sitioNombre {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* La marca del elegido: la forma (el check), no solo el color del borde. */
+.marca {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radio-pildora);
+}
+
+.sitio[data-elegido] .marca {
+  border-color: var(--color-brand);
+  background: var(--color-brand);
+  color: var(--color-brand-fg);
+}
+
+.sitioTerreno {
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.sitioDato {
+  color: var(--color-fg-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ───────────────────────────── Las tres partes */
+
+.resumen {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.reparto {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+  overflow: hidden;
+  border-radius: var(--radio-pildora);
+}
+
+.reparto span {
+  min-width: 8px;
+  background: var(--parte);
+}
+
+.partes {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Una línea de tiempo: número en su círculo, el hilo que los une, la cifra a la derecha. */
+.parte {
+  position: relative;
+  display: grid;
+  grid-template-columns: 28px 1fr auto;
+  column-gap: 12px;
+  row-gap: 2px;
+  padding-bottom: 14px;
+}
+
+.parte:last-child {
+  padding-bottom: 0;
+}
+
+.parte:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  top: 30px;
+  bottom: 2px;
+  left: 13px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--color-border);
+}
+
+/* El número en un aro del color de la parte: la tinta va sobre la superficie, con su contraste de siempre. */
+.numero {
+  display: grid;
+  grid-row: 1 / span 2;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--parte);
+  border-radius: var(--radio-pildora);
+  background: var(--color-surface);
+  color: var(--color-fg);
+  font-size: 13px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.parteNombre {
+  min-width: 0;
+  align-self: center;
+  text-wrap: balance;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.parteCifra {
+  align-self: center;
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.parteCifra small {
+  color: var(--color-fg-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.parteTexto {
+  grid-column: 2 / span 2;
+  color: var(--color-fg-muted);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.perfil {
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radio-control);
+  background: var(--color-surface);
+}
+
+/* ───────────────────────────── Exportar */
+
+.exportar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.gpx {
+  width: 100%;
+  justify-content: space-between;
+  border-radius: var(--radio-pildora);
+  padding-inline: 22px 6px;
+}
+
+/* El icono en su círculo, a ras del borde derecho de la píldora. */
+.gpxIcono {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radio-pildora);
+  background: color-mix(in srgb, currentColor 14%, transparent);
+  transition: transform var(--dur-base) var(--ease-out);
+}
+
+@media (hover: hover) {
+  .gpx:not(:disabled):hover .gpxIcono {
+    transform: translateY(2px);
+  }
+}
+
+.pie {
+  margin: 0;
+  color: var(--color-fg-muted);
+  font-size: 11px;
+}
+
+.pie a {
+  color: inherit;
+}
+
+/* ───────────────────────────── Mientras traza */
+
+.esqueleto {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.esqueletoBarra,
+.esqueletoFila {
+  display: block;
+  border-radius: var(--radio-pequeno);
+  background: var(--color-surface-2);
+  animation: latido 1.4s var(--ease-out) infinite alternate;
+}
+
+.esqueletoBarra {
+  height: 8px;
+  border-radius: var(--radio-pildora);
+}
+
+.esqueletoFila {
+  height: 44px;
+}
+
+@keyframes latido {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .botonFlecha,
+  .gpxIcono {
+    transition: none;
+  }
+  .boton:hover .botonFlecha,
+  .gpx:hover .gpxIcono {
+    transform: none;
+  }
+  .esqueletoBarra,
+  .esqueletoFila {
+    animation: none;
+  }
+}

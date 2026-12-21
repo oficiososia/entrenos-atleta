@@ -7,6 +7,7 @@ import { fetchMyAssignments } from "@/lib/athlete/queries";
 import { AcordeonDelDia } from "@/components/agenda/acordeon-del-dia";
 import { AssignmentCard } from "@/components/assignment-card";
 import { PrevisualizacionDeSesion, PrevisualizacionDeTransicion } from "@/components/previsualizacion/previsualizacion";
+import { BotonDondeHacerlo } from "@/components/donde-hacerlo/donde-hacerlo";
 import { tramosDeTransicion } from "@/lib/previsualizacion/previsualizacion";
 import { leerIntegraciones } from "@/lib/integraciones/leer";
 import { sinNingunaConexion } from "@/lib/integraciones/pasos";
@@ -210,7 +211,13 @@ export default async function DayPage({
                       // Cómo es la sesión según su disciplina, bajo la cabecera. Sin
                       // su «Empezar»: la fuerza guiada ya tiene el suyo en los pasos.
                       // En `resumen`: los ejercicios y las series van solo en los pasos.
-                      previsualizacion={<PrevisualizacionDeSesion sesion={a} resumen enlaceFuerza={false} />}
+                      previsualizacion={
+                        <>
+                          <PrevisualizacionDeSesion sesion={a} resumen enlaceFuerza={false} />
+                          {/* Series en la calle: el sitio y la ruta (`components/donde-hacerlo/`). */}
+                          <BotonDondeHacerlo sesion={a} />
+                        </>
+                      }
                     />
                   ))}
                   </AcordeonDelDia>

@@ -50,6 +50,7 @@ import {
   PrevisualizacionDeSesion,
   PrevisualizacionDeTransicion,
 } from "@/components/previsualizacion/previsualizacion";
+import { BotonDondeHacerlo } from "@/components/donde-hacerlo/donde-hacerlo";
 import { opcionesParaMandar } from "./mandar-a-mi-reloj";
 import type { HeroView, HoyView } from "./types";
 import styles from "./hoy.module.css";
@@ -519,6 +520,7 @@ function FocusBlock({
               minutos por zona; fuerza con sus ejercicios y «Empezar». Si el día
               encadena bici y carrera, debajo van sus tramos. */}
           <PrevisualizacionDeSesion sesion={hero.sesion} />
+          <BotonDondeHacerlo sesion={hero.sesion} />
           <PrevisualizacionDeTransicion sesiones={view.sesionesDelFoco} />
 
           {/* El texto del entrenador, recortado a dos líneas: los bloques y
