@@ -205,7 +205,8 @@ export default async function DayPage({
                       rangosDeZona={rangosDeZona}
                       // Cómo es la sesión según su disciplina, bajo la cabecera. Sin
                       // su «Empezar»: la fuerza guiada ya tiene el suyo en los pasos.
-                      previsualizacion={<PrevisualizacionDeSesion sesion={a} enlaceFuerza={false} />}
+                      // En `resumen`: los ejercicios y las series van solo en los pasos.
+                      previsualizacion={<PrevisualizacionDeSesion sesion={a} resumen enlaceFuerza={false} />}
                     />
                   ))}
                   </AcordeonDelDia>

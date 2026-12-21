@@ -45,18 +45,29 @@ type SesionCompleta = Pick<
 export function PrevisualizacionDeSesion({
   sesion,
   compacta = false,
+  resumen = false,
   enlaceFuerza = true,
 }: {
   sesion: SesionPrevisualizable;
   /** Para filas de calendario: una línea de resumen y el perfil, sin listas. */
   compacta?: boolean;
+  /**
+   * Para el detalle de la sesión, donde debajo van «La sesión, paso a paso»
+   * con la lista de ejercicios (`StrengthList`) y las series
+   * (`EntrenoPorBloquesVista`): la previsualización se queda en el RESUMEN
+   * visual —la línea de datos, el perfil y lo que suma cada zona— y no repite
+   * esas listas (21-dic-2026). Los pasos tienen todo lo que ellas decían, y
+   * más (notas, rangos de zona).
+   */
+  resumen?: boolean;
   /** En fuerza, el botón «Empezar» a `/fuerza/[id]` (no en una sesión ya hecha). */
   enlaceFuerza?: boolean;
 }) {
   const completa: SesionCompleta = { ...sesion, strength: sesion.strength ?? [], bloques: sesion.bloques ?? null };
   const tipo = tipoDePrevisualizacion(completa);
-  if (tipo === "fuerza") return <PrevisualizacionDeFuerza sesion={completa} compacta={compacta} enlace={enlaceFuerza} />;
-  if (tipo === "natacion") return <PrevisualizacionDeNatacion sesion={completa} compacta={compacta} />;
+  if (tipo === "fuerza")
+    return <PrevisualizacionDeFuerza sesion={completa} compacta={compacta || resumen} enlace={enlaceFuerza} />;
+  if (tipo === "natacion") return <PrevisualizacionDeNatacion sesion={completa} compacta={compacta} sinSeries={resumen} />;
   if (tipo === "bici" || tipo === "carrera") return <PrevisualizacionPorZonas sesion={completa} tipo={tipo} compacta={compacta} />;
   return null;
 }
@@ -86,7 +97,16 @@ function TablaDeZonas({ sesion, metrica }: { sesion: SesionCompleta; metrica: st
   );
 }
 
-export function PrevisualizacionDeNatacion({ sesion, compacta = false }: { sesion: SesionCompleta; compacta?: boolean }) {
+export function PrevisualizacionDeNatacion({
+  sesion,
+  compacta = false,
+  sinSeries = false,
+}: {
+  sesion: SesionCompleta;
+  compacta?: boolean;
+  /** Sin las series (`resumen` en `PrevisualizacionDeSesion`): ya van en los pasos. */
+  sinSeries?: boolean;
+}) {
   const t = totalesPorZona(sesion.structure);
   const piscina = sesion.structure?.pool_length_m ?? null;
   const total = t.unidad === "m" && t.total > 0 ? t.total : (sesion.planned?.distance_m ?? 0);
@@ -99,7 +119,7 @@ export function PrevisualizacionDeNatacion({ sesion, compacta = false }: { sesio
       {compacta ? null : (
         <>
           <TablaDeZonas sesion={sesion} metrica={null} />
-          {sesion.bloques ? <EntrenoPorBloquesVista entreno={sesion.bloques} /> : null}
+          {sesion.bloques && !sinSeries ? <EntrenoPorBloquesVista entreno={sesion.bloques} /> : null}
         </>
       )}
     </div>
