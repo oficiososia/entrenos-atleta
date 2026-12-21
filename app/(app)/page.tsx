@@ -268,7 +268,7 @@ async function HoyContent({ filterDate }: { filterDate: string | null }) {
             }
           >
             <EntradaEscalonada className={styles.col}>
-              <HoyEmpty todayIso={todayIso} />
+              <HoyEmpty todayIso={todayIso} rango={weekRangeLabel(weekIsos)} />
               <Accesos>{accesos.lesion}</Accesos>
               {panel.semana}
               {panel.sinCarrera}

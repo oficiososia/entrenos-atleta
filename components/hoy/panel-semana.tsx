@@ -120,14 +120,10 @@ export function EstaSemana({ semana, rango }: { semana: SemanaDelPanel; rango: s
     />
   );
 
-  if (sinNada) {
-    return (
-      <section aria-labelledby="hoy-semana-titulo" data-tour="hoy-semana" className={cn("vidrio", styles.semana)}>
-        {cabeza}
-        <p className={styles.semanaVacia}>Sin sesiones esta semana</p>
-      </section>
-    );
-  }
+  // Semana vacía del todo: nada que contar. El vacío de «Hoy» ya lo dice,
+  // con su rango y algo que hacer (`hoy-empty.tsx`); una segunda tarjeta
+  // «Sin sesiones esta semana» debajo solo repetía el mismo vacío.
+  if (sinNada) return null;
 
   // El anillo: lo hecho de lo previsto en la medida elegida. Sin dato de lo
   // hecho (o sin plan con el que compararlo), vacío.

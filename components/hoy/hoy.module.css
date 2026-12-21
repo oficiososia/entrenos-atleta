@@ -200,8 +200,19 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 6px;
-  padding: 20px 18px;
+  gap: 14px;
+  padding: 18px;
+}
+
+.vacioTexto {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.vacio .vacioRotulo {
+  margin: 0 0 4px;
 }
 
 .vacioTitulo {
@@ -218,20 +229,59 @@
   font-size: var(--fs-4-5);
   font-weight: 600;
   color: var(--color-fg-muted);
+  text-wrap: pretty;
+}
+
+/* En escritorio, una franja: el texto a la izquierda y la acción a la
+ * derecha (sin el hueco de una tarjeta alta con un botón debajo). */
+@media (min-width: 768px) {
+  .vacio {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 18px 20px;
+  }
+
+  .vacioEnlace {
+    flex: none;
+  }
 }
 
 .vacioEnlace {
   display: inline-flex;
   align-items: center;
+  gap: 10px;
   min-height: 48px;
-  margin-top: 8px;
-  padding: 0 22px;
+  padding: 0 8px 0 20px;
   border-radius: 999px;
   background: var(--color-fg);
   color: var(--color-bg);
   font-size: var(--fs-5);
   font-weight: 700;
   text-decoration: none;
+}
+
+/* La flecha en su propio círculo, pegada al borde de la píldora. */
+.vacioEnlaceIcono {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--color-bg) 16%, transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .vacioEnlaceIcono {
+    transition: translate var(--dur-fast) var(--ease-out);
+  }
+
+  @media (hover: hover) {
+    .vacioEnlace:hover .vacioEnlaceIcono {
+      translate: 2px 0;
+    }
+  }
 }
 
 /* ──────────────────────────────────────────────────  Cabecera de sección */
@@ -1040,6 +1090,12 @@
 
 /* ──────────────────────────────────────────────────────  Accesos (accesos.tsx) */
 /** La rejilla bajo la sesión: dos columnas en el móvil, las que quepan después. */
+/* Sin ningún acceso (vacío sin lesión), la rejilla no existe: si no, el
+ * `gap` de la columna se duplica alrededor de un hueco de 0 px. */
+.accesos:empty {
+  display: none;
+}
+
 .accesos {
   display: grid;
   /* Dos columnas en el móvil; a 320 o con el texto del sistema grande (la
@@ -1578,15 +1634,39 @@
 .insigniaNueva {
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 14px 18px;
+  gap: 14px;
+  min-height: 64px;
+  padding: 10px 14px 10px 12px;
+  color: inherit;
   text-decoration: none;
+}
+
+/* El pin con el detalle de la vitrina (120) a 64 px: `zoom` encoge también
+ * su caja, así que no queda hueco alrededor. */
+.insigniaNuevaPin {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+}
+
+.insigniaNuevaPin > * {
+  zoom: 0.5334;
+}
+
+.insigniaNuevaFlecha {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-left: auto;
+  color: var(--color-fg-subtle);
 }
 
 .insigniaNuevaTexto {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 2px;
   min-width: 0;
 }
 
