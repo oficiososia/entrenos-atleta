@@ -7,6 +7,8 @@ import { Pantalla } from "@/components/layout/transiciones";
 import { EntradaEscalonada } from "@/components/layout/entrada-escalonada";
 import { CabeceraDeAjustes } from "@/components/cuenta/cabecera-de-ajustes";
 
+import { VolverALaSesion } from "./volver";
+
 export const metadata: Metadata = {
   title: "Cómo importar el entreno en tu reloj",
 };
@@ -52,7 +54,7 @@ function Tarjeta({ id, titulo, children }: { id: string; titulo: string; childre
   );
 }
 
-const CARPETA = "rounded-md bg-[color:var(--color-surface-2)] px-1.5 py-0.5 font-mono text-[0.9em]";
+const CARPETA = "whitespace-nowrap rounded-md bg-[color:var(--color-surface-2)] px-1.5 py-0.5 font-mono text-[0.9em]";
 
 export default function AyudaDelRelojPage() {
   return (
@@ -61,7 +63,7 @@ export default function AyudaDelRelojPage() {
         <Page>
           <EntradaEscalonada className="flex flex-col gap-6 lg:max-w-[calc((100%-16px)*2/3)]">
             <CabeceraDeAjustes
-              volver
+              vuelta={<VolverALaSesion />}
               titulo="Cómo importar el entreno"
               descripcion="El fichero que bajas en «Descargar para mi reloj», paso a paso."
             />
