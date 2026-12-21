@@ -42,8 +42,22 @@ export async function ResumenLateral({ athleteId }: { athleteId: string }) {
     fetchMyAssignments({ from: hoy, to: hoy }),
     fetchMyGoalEvents(supabase, athleteId),
   ]);
-  const sesion = sesiones[0] ?? null;
   const hero = eventos ? carreraDelHero(eventos, hoy) : null;
+  return <ResumenLateralVista hoy={hoy} sesion={sesiones[0] ?? null} hero={hero} />;
+}
+
+type SesionDelResumen = Awaited<ReturnType<typeof fetchMyAssignments>>[number];
+
+/** La vista del resumen, sin lecturas (la usan `ResumenLateral` y las pruebas). */
+export function ResumenLateralVista({
+  hoy,
+  sesion,
+  hero,
+}: {
+  hoy: string;
+  sesion: SesionDelResumen | null;
+  hero: ReturnType<typeof carreraDelHero>;
+}) {
   const dias = hero ? diasHasta(hero.carrera.event_date, hoy) : null;
   const notacion = sesion?.description?.split("\n").find((l) => l.trim())?.trim() ?? "";
   const icono = sesion?.discipline_code ?? (sesion?.strength.length ? "fuerza" : null);
@@ -51,7 +65,7 @@ export async function ResumenLateral({ athleteId }: { athleteId: string }) {
   return (
     <div className={styles.resumen}>
       {sesion ? (
-        <Link href={`/?day=${hoy}`} className={styles.tarjeta}>
+        <Link href={`/?day=${hoy}`} className={styles.tarjeta} data-sesion>
           <span className={styles.tarjetaCabeza}>
             {icono ? (
               <span className={styles.tarjetaIcono} aria-hidden>
@@ -73,7 +87,10 @@ export async function ResumenLateral({ athleteId }: { athleteId: string }) {
           </span>
           <span className={styles.carrera}>
             <span className={styles.carreraRotulo}>{hero.objetivo ? "Carrera objetivo" : "Próxima carrera"}</span>
-            <span className={styles.tarjetaTitulo}>{hero.carrera.name}</span>
+            {/* Dos líneas como mucho (con «…»); el nombre entero, al pasar el ratón. */}
+            <span className={`${styles.tarjetaTitulo} ${styles.carreraNombre}`} title={hero.carrera.name}>
+              {hero.carrera.name}
+            </span>
             <span className={styles.carreraFecha}>
               {new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "long", timeZone: "UTC" }).format(
                 new Date(`${hero.carrera.event_date}T00:00:00Z`),
