@@ -20,7 +20,7 @@ export function CabeceraDelGrupo({
   accion?: ReactNode;
 }) {
   return (
-    <header className={styles.cabecera}>
+    <header className={`cabecera-marca ${styles.cabecera}`}>
       <div className="min-w-0">
         {nombre ? <p className={styles.antetitulo}>{nombre}</p> : null}
         <h1 className={styles.titulo}>Tu grupo</h1>
