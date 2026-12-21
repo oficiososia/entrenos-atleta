@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type CSSProperties } from "react";
+import type { CSSProperties } from "react";
 import Link from "next/link";
 
 import { Skeleton } from "@/components/ui/skeleton";
@@ -22,8 +22,10 @@ import styles from "./tira-de-dias.module.css";
  * Con hoy en foco, el aro se esconde detrás de su tinta. Sin `elegido`, no hay
  * aro (el Calendario no pone ningún día en foco).
  *
- * Por debajo de 360px los siete días con su suelo táctil de 44px no caben: la
- * tira scrollea con `scroll-snap` y se centra en el día en foco (o en hoy).
+ * Los siete días caben SIEMPRE, sin scroll (21-dic-2026): por debajo de 344px
+ * de caja se reparten el ancho y una diana invisible ensancha el toque
+ * (`tira-de-dias.module.css`). Antes era un carrusel que, a 375, dejaba el
+ * domingo cortado.
  */
 
 export interface DiaDeLaTira {
@@ -59,24 +61,8 @@ export function TiraDeDias({
   className?: string;
 }) {
   const indiceElegido = elegido ? dias.findIndex((d) => d.iso === elegido) : -1;
-  const iEnFoco = indiceElegido >= 0 ? indiceElegido : dias.findIndex((d) => d.hoy);
-  const tiraRef = useRef<HTMLElement | null>(null);
-
-  // Centra la celda en foco SOLO si la tira scrollea de verdad (por debajo de
-  // 360px): un `scrollIntoView` sobre algo que no scrollea sube por los
-  // ancestros buscando qué desplazar y movería la pantalla entera al cargar.
-  // Se le pregunta al navegador (`scrollWidth > clientWidth`) en vez de
-  // deducirlo de un ancho.
-  const claveDias = dias.map((d) => d.iso).join();
-  useEffect(() => {
-    const tira = tiraRef.current;
-    if (!tira || iEnFoco < 0 || tira.scrollWidth <= tira.clientWidth) return;
-    const celda = tira.querySelectorAll("a")[iEnFoco];
-    celda?.scrollIntoView({ behavior: "instant", block: "nearest", inline: "center" });
-  }, [claveDias, iEnFoco]);
-
   return (
-    <nav ref={tiraRef} className={cn(styles.tira, className)} aria-label="Días de la semana">
+    <nav className={cn(styles.tira, className)} aria-label="Días de la semana">
       {indiceElegido >= 0 && (
         <span
           aria-hidden

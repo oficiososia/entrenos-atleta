@@ -7,6 +7,11 @@
  * se invierte solo). Ningún color a mano: los puntos llevan el color de su
  * deporte en línea (`disciplineColor`).
  */
+/* Los siete días SIEMPRE caben: se reparten el ancho a partes iguales y nunca
+ * scrollean (21-dic-2026). Antes, por debajo de 344 px de caja era un carrusel
+ * con `scroll-snap`, y la diana del domingo (su `::after`, que asoma 3 px por
+ * fuera) bastaba para que la tira desbordara 2 px a 375 de ventana: se volvía
+ * deslizable y el «D 27» quedaba cortado contra el borde. */
 .tira {
   --hueco-tira: 6px;
   position: relative;
@@ -14,33 +19,25 @@
   display: flex;
   gap: var(--hueco-tira);
   min-width: 0;
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
-  -ms-overflow-style: none;
-  scrollbar-width: none;
-}
-
-.tira::-webkit-scrollbar {
-  display: none;
 }
 
 .dia {
   position: relative;
   display: flex;
-  flex: 1;
-  flex-shrink: 0;
+  flex: 1 1 0;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 1px;
-  min-width: var(--touch);
+  /* 44 de ancho mientras quepan (≥ 344 px de caja); por debajo, lo que toque,
+   * con la diana de abajo ensanchando el toque. El alto (64) ya pasa de 44. */
+  min-width: 0;
   min-height: 64px;
   padding: 8px 0 7px;
   border-radius: var(--radio-pildora);
   font-size: var(--fs-2);
   font-weight: 700;
   text-decoration: none;
-  scroll-snap-align: start;
 }
 
 .dia[data-hoy] {
@@ -108,7 +105,7 @@
 
 /* El aro del día en foco: un solo elemento que se desliza de celda en celda. */
 .aro {
-  --ancho-dia: max(var(--touch), calc((100cqw - 6 * var(--hueco-tira)) / 7));
+  --ancho-dia: calc((100cqw - 6 * var(--hueco-tira)) / 7);
   --paso-dia: calc(var(--ancho-dia) + var(--hueco-tira));
   position: absolute;
   z-index: 1;
@@ -135,34 +132,24 @@
   }
 }
 
-/* Con sitio de sobra deja de ser un carrusel: un `scroll-snap` sobre algo que
- * no scrollea secuestra la rueda del ratón. Las celdas siguen repartiéndose el
- * ancho, como la lista o la tarjeta que llevan debajo. */
-@media (min-width: 640px) {
-  .tira {
-    overflow-x: visible;
-    scroll-snap-type: none;
-  }
-}
-
-/* Móviles de 320 (iPhone SE 1.ª gen, Galaxy S9+): 7 × 44 + 6 × 6 no caben en 288 y
- * el domingo quedaba cortado (QA 9-nov, D-02). Aquí los siete días se reparten el
- * ancho (≥ 38 px; el alto sigue en 64) y no hace falta deslizar. */
+/* Cajas estrechas (móviles de 320–375: 288–343 px): cada día mide menos de 44
+ * de ancho. La diana, con la mitad del hueco de cada lado (guía §3): los
+ * vecinos no se pisan y el dedo no cae en tierra de nadie (QA 9-nov, A-08).
+ * En los extremos no asoma hacia fuera: ahí no hay vecino, y asomar es lo que
+ * hacía desbordar la tira. */
 @container (max-width: 343px) {
-  .dia {
-    min-width: 0;
-  }
-
-  /* La diana, con la mitad del hueco de cada lado (guía §3): los vecinos no
-   * se pisan y el dedo no cae en tierra de nadie (QA 9-nov, A-08). */
   .dia::after {
     content: "";
     position: absolute;
     inset: 0 calc(var(--hueco-tira) / -2);
   }
 
-  .aro {
-    --ancho-dia: calc((100cqw - 6 * var(--hueco-tira)) / 7);
+  .dia:first-of-type::after {
+    left: 0;
+  }
+
+  .dia:last-of-type::after {
+    right: 0;
   }
 }
 
