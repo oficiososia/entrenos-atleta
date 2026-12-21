@@ -3,7 +3,6 @@
 import { useState, useTransition } from "react";
 
 import { CampoDeBusqueda } from "@/components/ui/campo-de-busqueda";
-import { Prose } from "@/components/layout/layouts";
 import type { Exigencia } from "@/lib/rutas/exigencia";
 import type { DistanciaObjetivo } from "@/lib/rutas/distancia-sesion";
 
@@ -99,7 +98,11 @@ export function AlAireLibre({
             ? busca.origen === "hoy"
               ? "Tu sesión de hoy"
               : `Buscando: ${busca.entendido}`
-            : "Por ejemplo, «6x1000 en llano» o «60 km en bici»."}
+            : aviso
+              ? "Por ejemplo, «6x1000 en llano» o «60 km en bici»."
+              : // Una sola pista (21-dic-2026): antes iban el ejemplo aquí y,
+                // más abajo, «Hoy no tienes carrera ni bici…» en otro párrafo.
+                "Hoy no tienes carrera ni bici. Escribe lo que vas a hacer, por ejemplo «6x1000 en llano» o «60 km en bici»."}
         </p>
         {aviso && (
           <p className="text-sm text-[color:var(--color-warning-text)]" role="status">
@@ -132,14 +135,6 @@ export function AlAireLibre({
         </section>
       )}
 
-      {!busca && !aviso && (
-        <Prose>
-          <p className="text-sm text-[color:var(--color-fg-muted)]">
-            Hoy no tienes carrera ni bici. Escribe arriba lo que vas a hacer y te buscamos la ruta y los
-            tramos.
-          </p>
-        </Prose>
-      )}
     </div>
   );
 }
