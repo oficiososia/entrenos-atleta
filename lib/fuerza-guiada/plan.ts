@@ -16,6 +16,7 @@
  */
 
 import { formatRest, type StrengthItem, type StrengthRegimen } from "@/lib/athlete/strength";
+import type { MediaDelEjercicio } from "@/lib/ejercicios/media";
 
 export interface SerieDelPlan {
   /** Índice del ejercicio en el plan (0-based). */
@@ -50,6 +51,8 @@ export interface EjercicioDelPlan {
   descanso: string;
   /** ¿Lleva kg? Solo si hay % o la última vez apuntó kg: una plancha no. */
   llevaKg: boolean;
+  /** Cómo se hace (vídeo o imagen); null si el catálogo no tiene. */
+  media: MediaDelEjercicio | null;
 }
 
 export interface PlanDeFuerza {
@@ -93,6 +96,7 @@ export function planDeLaSesion(
       carga: it.regimen === "carga" && it.pct_1rm != null ? `${it.pct_1rm} % 1RM` : null,
       descanso: formatRest(it.rest_s),
       llevaKg: !tiempo && (it.regimen === "carga" || ultimaKg != null),
+      media: it.media ?? null,
     };
   });
   return { ejercicios, totalSeries: ejercicios.reduce((s, e) => s + e.series, 0) };

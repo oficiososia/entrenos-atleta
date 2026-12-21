@@ -1,0 +1,205 @@
+/* La demostración de un ejercicio (`demostracion.tsx`). */
+
+.figura {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* El hueco se reserva antes de cargar (16:9, el de los vídeos). Los dibujos
+   (4:3, fondo blanco) se ven enteros: las bandas laterales son del mismo blanco. */
+.marco {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: var(--radius-tarjeta, 16px);
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--color-border-subtle);
+  isolation: isolate;
+}
+
+.medio {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+/* Crossfade: el vídeo está encima del póster, transparente, y aparece cuando
+   ya está en marcha. Al pausar se queda donde está (no vuelve al póster). */
+video.medio {
+  opacity: 0;
+  transition: opacity var(--dur-base, 240ms) var(--ease-out, ease-out);
+}
+
+video.medio[data-en-marcha] {
+  opacity: 1;
+}
+
+/* Sin póster no hay nada debajo: el vídeo se ve desde el primer fotograma. */
+.marco > video.medio:first-child {
+  opacity: 1;
+}
+
+/* El único elemento flotante: aquí sí, desenfoque. 44 × 44 de objetivo. */
+.control {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 999px;
+  background: light-dark(rgb(255 255 255 / 0.9), rgb(28 28 30 / 0.88));
+  color: var(--color-fg);
+  box-shadow:
+    0 1px 0 var(--vidrio-borde, transparent) inset,
+    0 4px 14px -6px rgb(0 0 0 / 0.35);
+  cursor: pointer;
+  transition: transform var(--dur-fast, 140ms) var(--ease-out, ease-out);
+}
+
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .control {
+    background: var(--vidrio, rgb(255 255 255 / 0.68));
+    -webkit-backdrop-filter: var(--vidrio-desenfoque, blur(20px) saturate(1.4));
+    backdrop-filter: var(--vidrio-desenfoque, blur(20px) saturate(1.4));
+  }
+}
+
+.control:active {
+  transform: scale(0.92);
+}
+
+.control:focus-visible,
+.miniatura:focus-visible,
+.credito a:focus-visible {
+  outline: 2px solid var(--color-brand-text);
+  outline-offset: 2px;
+}
+
+.controlIcono {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 2.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* El crédito que pide la licencia: presente, pero en segundo plano. */
+.credito {
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--color-fg-muted);
+}
+
+.credito a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  text-underline-offset: 2px;
+}
+
+/* Sin demostración: una línea, no un hueco gris de 16:9. */
+.sin {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md, 12px);
+  background: var(--color-surface-2);
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--color-fg-muted);
+}
+
+.sinIcono {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+
+/* Miniatura de la lista: el póster en 44 × 44 con un triángulo si es vídeo. */
+.miniatura {
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--color-border-subtle);
+  cursor: pointer;
+  transition: transform var(--dur-fast, 140ms) var(--ease-out, ease-out);
+}
+
+.miniatura:active {
+  transform: scale(0.94);
+}
+
+.miniatura img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.miniaturaIcono {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 20px;
+  height: 20px;
+  color: var(--color-fg-muted);
+}
+
+.miniatura:has(.miniaturaIcono) {
+  background: var(--color-surface-2);
+}
+
+.miniaturaPlay {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  width: 16px;
+  height: 16px;
+  padding: 2px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.55);
+  fill: #fff;
+}
+
+/* Magnificación: al abrir la hoja, la demostración crece desde la miniatura. */
+.enHoja {
+  margin-top: 12px;
+  animation: crecer var(--dur-slow, 360ms)
+    var(--ease-spring, cubic-bezier(0.2, 0.9, 0.3, 1.2)) both;
+}
+
+@keyframes crecer {
+  from {
+    opacity: 0;
+    transform: scale(var(--mov-escala));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  video.medio,
+  .control,
+  .miniatura {
+    transition: none;
+  }
+  .enHoja {
+    animation: none;
+  }
+}

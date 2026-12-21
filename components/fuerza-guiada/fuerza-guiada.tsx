@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, useTransition } from "react";
 
 import { terminarFuerzaGuiada } from "@/app/(app)/fuerza/[id]/actions";
+import { Demostracion, MiniaturaDeDemostracion } from "@/components/ejercicios/demostracion";
 import { Compartido, nombreCompartido } from "@/components/layout/transiciones";
 import { AvisoEnLinea } from "@/components/ui/aviso-en-linea";
 import type { StrengthItem } from "@/lib/athlete/strength";
@@ -179,7 +180,8 @@ function Empezar({
       </header>
       <ol className={styles.lista}>
         {ejercicios.map((e) => (
-          <li key={e.indice} className={styles.fila}>
+          <li key={e.indice} className={e.media ? `${styles.fila} ${styles.filaConMedia}` : styles.fila}>
+            {e.media ? <MiniaturaDeDemostracion media={e.media} nombre={e.nombre} /> : null}
             <span className={styles.filaNombre}>{e.nombre}</span>
             <span className={styles.filaDosis}>
               {e.dosis}
@@ -291,6 +293,8 @@ function Serie({
         {e.nota ? <p className={styles.nota}>{e.nota}</p> : null}
         {restaurado && Object.keys(estado.hechas).length > 0 ? <p className={styles.nota}>Sigues donde lo dejaste.</p> : null}
       </header>
+      {/* Cómo se hace. `key`: al cambiar de ejercicio, vídeo nuevo desde el principio. */}
+      <Demostracion key={e.indice} media={e.media} nombre={e.nombre} />
       <div className={styles.pasos} key={`${estado.ejercicio}:${estado.numero}`}>
         {porTiempo ? (
           <Paso etiqueta="Segundos" valor={estado.borrador.segundos} unidad="s" campo="segundos" accion={accion} />
@@ -361,6 +365,8 @@ function DescansoVista({
       <p className={styles.siguiente}>
         Ahora: {siguiente.nombre} · serie {estado.numero} de {siguiente.series}
       </p>
+      {/* Si lo siguiente es un ejercicio nuevo, el descanso es el momento de ver cómo se hace. */}
+      {estado.numero === 1 && siguiente.media ? <Demostracion key={siguiente.indice} media={siguiente.media} nombre={siguiente.nombre} /> : null}
       <button type="button" className={styles.principal} onClick={() => accion({ tipo: "terminarDescanso" })}>
         Saltar descanso
       </button>

@@ -1,3 +1,4 @@
+import { MiniaturaDeDemostracion } from "@/components/ejercicios/demostracion";
 import { Icon } from "@/components/ui/icon";
 
 import {
@@ -21,6 +22,8 @@ import {
  *    escribir «0%» sería prescribirle algo que nadie le dijo.
  *  · El aviso de ejecución se pinta debajo, en pequeño: es lo que evita que
  *    haga el movimiento mal, así que no puede quedar escondido tras un tap.
+ *  · Si el catálogo tiene cómo se hace, una miniatura a la izquierda que abre
+ *    la demostración en una hoja. Sin media, la fila queda como antes.
  */
 export function StrengthList({ items }: { items: StrengthItem[] }) {
   if (items.length === 0) return null;
@@ -36,35 +39,38 @@ export function StrengthList({ items }: { items: StrengthItem[] }) {
         {items.map((item) => (
           <li
             key={item.ord}
-            className="rounded-md border border-[color:var(--color-border-subtle)] bg-[color:var(--color-surface)] px-2.5 py-2"
+            className="flex items-start gap-2.5 rounded-md border border-[color:var(--color-border-subtle)] bg-[color:var(--color-surface)] px-2.5 py-2"
           >
-            <div className="flex items-baseline justify-between gap-3">
-              <span className="text-sm text-[color:var(--color-fg)]">
-                <span className="text-[color:var(--color-fg-subtle)]">
-                  {item.ord}.
-                </span>{" "}
-                {item.name}
-                {item.principal && (
-                  <span className="ml-1.5 rounded-sm bg-[color:var(--color-brand-soft)] px-1 py-0.5 align-middle text-[length:var(--fs-1)] font-medium uppercase tracking-wide text-[color:var(--color-brand-text)]">
-                    Principal
-                  </span>
-                )}
-              </span>
+            <MiniaturaDeDemostracion media={item.media} nombre={item.name} />
+            <div className="min-w-0 flex-1">
+              <div className="flex items-baseline justify-between gap-3">
+                <span className="text-sm text-[color:var(--color-fg)]">
+                  <span className="text-[color:var(--color-fg-subtle)]">
+                    {item.ord}.
+                  </span>{" "}
+                  {item.name}
+                  {item.principal && (
+                    <span className="ml-1.5 rounded-sm bg-[color:var(--color-brand-soft)] px-1 py-0.5 align-middle text-[length:var(--fs-1)] font-medium uppercase tracking-wide text-[color:var(--color-brand-text)]">
+                      Principal
+                    </span>
+                  )}
+                </span>
 
-              <span className="shrink-0 text-right text-sm font-medium text-[color:var(--color-fg)]">
-                {formatStrengthDose(item)}
-              </span>
+                <span className="shrink-0 text-right text-sm font-medium text-[color:var(--color-fg)]">
+                  {formatStrengthDose(item)}
+                </span>
+              </div>
+
+              <div className="mt-0.5 text-xs text-[color:var(--color-fg-muted)]">
+                Descanso {formatRest(item.rest_s)}
+              </div>
+
+              {item.note && (
+                <p className="mt-1 text-xs leading-snug text-[color:var(--color-fg-subtle)]">
+                  {item.note}
+                </p>
+              )}
             </div>
-
-            <div className="mt-0.5 text-xs text-[color:var(--color-fg-muted)]">
-              Descanso {formatRest(item.rest_s)}
-            </div>
-
-            {item.note && (
-              <p className="mt-1 text-xs leading-snug text-[color:var(--color-fg-subtle)]">
-                {item.note}
-              </p>
-            )}
           </li>
         ))}
       </ol>

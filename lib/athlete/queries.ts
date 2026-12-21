@@ -325,7 +325,7 @@ async function loadAssignments(
         ),
         strength_session_items (
           id, exercise_id, ord, sets, reps, duration_s, pct_1rm, rest_s, principal, note,
-          strength_exercises ( name, regimen, note )
+          strength_exercises ( name, regimen, note, code, media_url )
         )
       `,
     )

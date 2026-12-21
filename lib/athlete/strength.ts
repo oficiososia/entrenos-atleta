@@ -15,6 +15,8 @@
  * Ver: entrenos-online/docs/specs/gym-fuerza/spec-v2-catalogo.md
  */
 
+import { mediaDelEjercicio, type MediaDelEjercicio } from "@/lib/ejercicios/media";
+
 /** Régimen de prescripción — decide qué campos tienen sentido en la línea. */
 export type StrengthRegimen = "carga" | "reps" | "tiempo" | "contactos";
 
@@ -43,6 +45,8 @@ export interface StrengthItem {
   principal: boolean;
   /** Aviso de ejecución del entrenador. */
   note: string | null;
+  /** Cómo se hace: vídeo o imagen del catálogo. `null` (o ausente) = sin demostración. */
+  media?: MediaDelEjercicio | null;
 }
 
 /** Fila cruda tal y como vuelve del join de Supabase. */
@@ -61,6 +65,8 @@ export interface RawStrengthItem {
     name: string;
     regimen: string;
     note: string | null;
+    code?: string | null;
+    media_url?: string | null;
   } | null;
 }
 
@@ -96,6 +102,7 @@ export function toStrengthItems(raw: RawStrengthItem[] | null | undefined): Stre
       rest_s: r.rest_s,
       principal: r.principal,
       note: r.note ?? r.strength_exercises?.note ?? null,
+      media: mediaDelEjercicio(r.strength_exercises),
     }));
 }
 

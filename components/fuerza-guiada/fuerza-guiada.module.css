@@ -98,6 +98,20 @@
   border-top: 1px solid var(--color-border);
 }
 
+/* Con miniatura: la miniatura ocupa su columna en todas las filas de la línea. */
+.filaConMedia {
+  grid-template-columns: 44px 1fr auto;
+  align-items: center;
+}
+
+.filaConMedia > :first-child {
+  grid-row: span 2;
+}
+
+.filaConMedia > .filaUltima {
+  grid-column: 2 / -1;
+}
+
 .fila:first-child {
   border-top: 0;
 }
