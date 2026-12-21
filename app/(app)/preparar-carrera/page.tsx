@@ -89,53 +89,58 @@ export default async function PrepararCarreraPage() {
               <LecturaFallida titulo="No hemos podido cargar las carreras" />
             ) : (
               <div className={s.columnas}>
-                <div className={s.bloque}>
-                  {vivos.length > 0 ? (
-                    <section className={s.bloque} aria-labelledby="pc-informes">
-                      <h2 id="pc-informes" className="rotulo mb-1">
-                        Tus informes
-                      </h2>
-                      <ul className={cn("vidrio", s.lista)}>
-                        {vivos.map((i) => {
-                          const e = estadoParaElAtleta(i);
-                          const motivo = "motivo" in e ? e.motivo : null;
-                          return (
-                            <li key={i.id}>
-                              <Link href={`/informe-carrera/${i.id}`} transitionTypes={IR_AL_DETALLE} className={cn(s.fila, "pulsable")}>
-                                <span className={s.filaNombre}>{i.entradas.carrera?.nombre ?? (i.catalogo_id ? nombres.get(i.catalogo_id) : null) ?? "Carrera"}</span>
-                                <span className={s.meta}>{fmtFecha(i.fecha_carrera, true, false)}</span>
-                                {motivo ? <span className={s.meta}>{motivo}</span> : null}
+                {/* Sin informes ni objetivos (atleta nuevo), la columna de la
+                    izquierda no existe: antes quedaba en blanco y «Del
+                    catálogo» caía en la mitad derecha. */}
+                {vivos.length > 0 || carreras.datos.objetivos.length > 0 ? (
+                  <div className={s.bloque}>
+                    {vivos.length > 0 ? (
+                      <section className={s.bloque} aria-labelledby="pc-informes">
+                        <h2 id="pc-informes" className="rotulo mb-1">
+                          Tus informes
+                        </h2>
+                        <ul className={cn("vidrio", s.lista)}>
+                          {vivos.map((i) => {
+                            const e = estadoParaElAtleta(i);
+                            const motivo = "motivo" in e ? e.motivo : null;
+                            return (
+                              <li key={i.id}>
+                                <Link href={`/informe-carrera/${i.id}`} transitionTypes={IR_AL_DETALLE} className={cn(s.fila, "pulsable")}>
+                                  <span className={s.filaNombre}>{i.entradas.carrera?.nombre ?? (i.catalogo_id ? nombres.get(i.catalogo_id) : null) ?? "Carrera"}</span>
+                                  <span className={s.meta}>{fmtFecha(i.fecha_carrera, true, false)}</span>
+                                  {motivo ? <span className={s.meta}>{motivo}</span> : null}
+                                  <span className={s.estado}>
+                                    <EstadoDelInforme e={e} />
+                                  </span>
+                                </Link>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      </section>
+                    ) : null}
+                    {carreras.datos.objetivos.length > 0 ? (
+                      <section className={s.bloque} aria-labelledby="pc-objetivos">
+                        <h2 id="pc-objetivos" className="rotulo mb-1">
+                          De tus objetivos
+                        </h2>
+                        <ul className={cn("vidrio", s.lista)}>
+                          {carreras.datos.objetivos.map((o) => (
+                            <li key={o.carreraId}>
+                              <Link href={`/preparar-carrera/nuevo?catalogo=${o.catalogoId}&carrera=${o.carreraId}`} transitionTypes={IR_AL_DETALLE} className={cn(s.fila, "pulsable")}>
+                                <span className={s.filaNombre}>{o.nombre}</span>
+                                <span className={s.meta}>{fmtFecha(o.fecha, true, false)}</span>
                                 <span className={s.estado}>
-                                  <EstadoDelInforme e={e} />
+                                  <Badge tone="brand">{o.prioridad}</Badge>
                                 </span>
                               </Link>
                             </li>
-                          );
-                        })}
-                      </ul>
-                    </section>
-                  ) : null}
-                  {carreras.datos.objetivos.length > 0 ? (
-                    <section className={s.bloque} aria-labelledby="pc-objetivos">
-                      <h2 id="pc-objetivos" className="rotulo mb-1">
-                        De tus objetivos
-                      </h2>
-                      <ul className={cn("vidrio", s.lista)}>
-                        {carreras.datos.objetivos.map((o) => (
-                          <li key={o.carreraId}>
-                            <Link href={`/preparar-carrera/nuevo?catalogo=${o.catalogoId}&carrera=${o.carreraId}`} transitionTypes={IR_AL_DETALLE} className={cn(s.fila, "pulsable")}>
-                              <span className={s.filaNombre}>{o.nombre}</span>
-                              <span className={s.meta}>{fmtFecha(o.fecha, true, false)}</span>
-                              <span className={s.estado}>
-                                <Badge tone="brand">{o.prioridad}</Badge>
-                              </span>
-                            </Link>
-                          </li>
-                        ))}
-                      </ul>
-                    </section>
-                  ) : null}
-                </div>
+                          ))}
+                        </ul>
+                      </section>
+                    ) : null}
+                  </div>
+                ) : null}
                 <section className={s.bloque} aria-labelledby="pc-catalogo">
                   <h2 id="pc-catalogo" className="rotulo mb-1">
                     Del catálogo
