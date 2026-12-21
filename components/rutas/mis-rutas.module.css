@@ -11,29 +11,32 @@
 
 /* ───────────────────────────── Cabecera de pantalla (sobre el cielo) */
 
+/* La cabecera de marca (`.cabecera-marca`, barrido del 21-dic). */
 .cabecera {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 0 4px;
+  padding: 20px 18px 18px;
   color: var(--cielo-tx);
 }
 
 .titular {
   margin: 0;
+  font-family: var(--font-titulos);
   font-size: var(--fs-display-xl);
   line-height: 1.02;
-  font-weight: 900;
-  letter-spacing: -0.03em;
+  font-weight: 800;
+  letter-spacing: -0.02em;
   text-wrap: balance;
 }
 
 .titularRuta {
   margin: 0;
+  font-family: var(--font-titulos);
   font-size: var(--fs-display);
   line-height: 1.05;
   font-weight: 800;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.02em;
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
@@ -42,6 +45,8 @@
   margin: 0;
   font-size: var(--fs-4);
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.9;
 }
 
 .volver {

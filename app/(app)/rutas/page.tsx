@@ -45,7 +45,7 @@ export default async function MisRutasPage({ searchParams }: { searchParams: Pro
       <Cielo>
         <Page>
           <EntradaEscalonada className={styles.columna}>
-            <header className={styles.cabecera}>
+            <header className={`cabecera-marca ${styles.cabecera}`}>
               <div>
                 <VolverAAjustes />
                 <h1 className={styles.titular}>Mis rutas</h1>

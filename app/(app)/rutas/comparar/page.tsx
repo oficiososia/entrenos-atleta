@@ -46,7 +46,7 @@ export default async function CompararRutasPage({
       <Cielo>
         <Page>
           <div className={styles.columna}>
-            <header className={styles.cabecera}>
+            <header className={`cabecera-marca ${styles.cabecera}`}>
               <Link href="/rutas" transitionTypes={VOLVER} className={`pulsable ${styles.volver}`}>
                 <Icon name="atras" className="size-5" aria-hidden />
                 Mis rutas

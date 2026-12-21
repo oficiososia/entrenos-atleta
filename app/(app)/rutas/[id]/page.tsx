@@ -75,7 +75,7 @@ function Volver() {
 function Esperando() {
   return (
     <div className={styles.columna}>
-      <header className={styles.cabecera}>
+      <header className={`cabecera-marca ${styles.cabecera}`}>
         <Volver />
         <div className="esqueleto h-10 w-3/4 rounded-[var(--radio-pequeno)]" aria-hidden />
       </header>
@@ -91,7 +91,7 @@ async function LaRuta({ id, fecha, hoy, ahoraMs }: { id: string; fecha: string; 
   if (lectura.estado !== "ok") {
     return (
       <div className={styles.columna}>
-        <header className={styles.cabecera}>
+        <header className={`cabecera-marca ${styles.cabecera}`}>
           <Volver />
         </header>
         <p className={`vidrio ${styles.aviso}`}>
@@ -110,7 +110,7 @@ async function LaRuta({ id, fecha, hoy, ahoraMs }: { id: string; fecha: string; 
 
   return (
     <div className={styles.columna}>
-      <header className={styles.cabecera}>
+      <header className={`cabecera-marca ${styles.cabecera}`}>
         <Volver />
         <h1 className={styles.titularRuta}>{ruta.nombre}</h1>
         <p className={styles.meta}>
