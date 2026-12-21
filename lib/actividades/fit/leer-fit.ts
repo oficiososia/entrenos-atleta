@@ -25,8 +25,11 @@ import FitParser from "fit-file-parser";
 import { compactarStreams, type StreamsCompactos } from "../streams";
 import { tipoDeDeporteDelFit } from "./deporte";
 
-/** Tope del fichero: por debajo del límite de cuerpo de una función de Vercel (4,5 MB). */
-export const TAMANO_MAXIMO_FIT = 4 * 1024 * 1024;
+/** Tope de lo que se sube: por debajo del límite de cuerpo de una función de Vercel (4,5 MB). */
+export const TAMANO_MAXIMO_SUBIDA = 4 * 1024 * 1024;
+
+/** Tope del .FIT ya descomprimido (de un .zip o .fit.gz): un ZIP bomba se para aquí. */
+export const TAMANO_MAXIMO_FIT = 16 * 1024 * 1024;
 
 export type ErrorDeLectura =
   | "vacio"
