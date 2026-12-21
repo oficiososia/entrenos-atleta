@@ -22,18 +22,19 @@ import styles from "./marco-de-entrada.module.css";
  *
  * ESTILO iPHONE (21-dic-2026, «login premium»; la app del entrenador hace lo
  * mismo en su marco, para que se parezcan):
- *  · Fuera de la app, el fondo es el papel con dos halos de marca muy
- *    desenfocados (decorativos) en vez del cielo de Amanecer.
+ *  · Fuera de la app, el fondo es el papel con dos halos de marca
+ *    (degradados radiales, decorativos) en vez del cielo de Amanecer.
  *  · El titular es la CABECERA DE MARCA (`.cabecera-marca`, el degradado de
  *    Hoy y Analítica) con el logo de la marca en blanco dentro.
- *  · El contenido va en la tarjeta blanca con sombra en capas, que monta un
- *    poco sobre la cabecera con el fondo desenfocado (`backdrop-filter`).
+ *  · El contenido va en la tarjeta blanca, opaca, con sombra en capas, que
+ *    monta un poco sobre la cabecera.
  *  · Abajo, «by Nexo» (si la marca no es Nexo) y los enlaces legales.
- *  · Los cuatro efectos: la entrada escalonada y el fundido cruzado de la
+ *  · Los efectos: la entrada escalonada, el fundido cruzado de la
  *    cabecera al pasar de una pantalla a otra (`<Compartido>`: «Inicia sesión»
- *    → «He olvidado mi contraseña» viaja y funde, no salta), la ampliación del
- *    botón principal al pasar el ratón y el desenfoque de la tarjeta sobre la
- *    cabecera. Con `prefers-reduced-motion`, sin viaje ni ampliación.
+ *    → «He olvidado mi contraseña» viaja y funde, no salta) y la ampliación del
+ *    botón principal al pasar el ratón. Sin desenfoque: en la marca las
+ *    tarjetas son opacas (`docs/rediseno-efectos.md`). Con
+ *    `prefers-reduced-motion`, sin viaje ni ampliación.
  *
  * Dentro de la app (`enLaApp`, el error de `(app)`) no hay logo —ya está la
  * barra— ni pie, y el cielo es el de siempre.

@@ -93,6 +93,9 @@ function Field({ label, name, type, required, autoComplete, defaultValue, maxLen
         autoComplete={autoComplete}
         defaultValue={defaultValue}
         maxLength={maxLength}
+        // Ni corrector ni mayúscula inicial en el email (revisión web-design-guidelines).
+        spellCheck={type === "email" ? false : undefined}
+        autoCapitalize={type === "email" ? "none" : undefined}
         className={inputClassName}
       />
     </label>

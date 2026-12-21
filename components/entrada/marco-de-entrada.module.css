@@ -31,9 +31,11 @@
   overflow-x: clip;
 }
 
-/* Dos manchas de la tinta de marca, muy desenfocadas, arriba a la izquierda y
- * a media altura a la derecha. Decorativas: sin texto encima que dependa de
- * ellas (la cabecera y la tarjeta son opacas o casi). */
+/* Dos halos de la tinta de marca, arriba a la izquierda y a media altura a la
+ * derecha. Son degradados radiales y no `filter: blur()`: el mismo aspecto sin
+ * repintar un desenfoque al desplazar (revisión con high-end-visual-design,
+ * «blur solo en lo fijo»). Decorativos: no hay texto encima que dependa de
+ * ellos (la cabecera y la tarjeta son opacas). */
 .halos {
   position: absolute;
   inset: 0;
@@ -46,10 +48,8 @@
   position: absolute;
   width: min(70vw, 520px);
   aspect-ratio: 1;
-  border-radius: 50%;
-  background: var(--color-acento-relleno);
-  opacity: 0.16;
-  filter: blur(72px);
+  background: radial-gradient(closest-side, var(--color-acento-relleno), transparent);
+  opacity: 0.18;
 }
 
 .halo:first-child {
@@ -60,7 +60,7 @@
 .halo:last-child {
   top: 34%;
   right: -26%;
-  background: var(--marca-tinta);
+  background: radial-gradient(closest-side, var(--marca-tinta), transparent);
   opacity: 0.1;
 }
 
@@ -232,7 +232,7 @@
   }
 }
 
-/* Monta sobre la cabecera: lo que asoma por detrás se ve desenfocado. */
+/* Monta sobre la cabecera: la profundidad la dan el solape y la sombra. */
 .cabecera + .tarjeta {
   margin-top: -56px;
   margin-inline: 8px;
@@ -245,13 +245,8 @@
   }
 }
 
-@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-  .pantalla .tarjeta {
-    background: color-mix(in srgb, var(--color-surface) 88%, transparent);
-    -webkit-backdrop-filter: blur(24px) saturate(1.5);
-    backdrop-filter: blur(24px) saturate(1.5);
-  }
-}
+/* Sin desenfoque detrás de la tarjeta, a propósito: en la marca las tarjetas
+ * son opacas (`docs/rediseno-efectos.md`, «Lo que se ha quitado»). */
 
 /* La ampliación: el botón principal crece un poco bajo el ratón. La
  * transición del `scale` es la de `.pulsable` (dueña de `transition`), que
