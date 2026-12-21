@@ -5,6 +5,7 @@ import { requireAthlete, type Athlete } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import {
   getAthleteZones,
+  leerUmbralesFijadosEl,
   umbralesEnPantalla,
 } from "@/lib/athlete/zones-queries";
 import { Page, Prose } from "@/components/layout/layouts";
@@ -99,12 +100,17 @@ export default async function ZonasPage() {
   // de physiology solo se toma el FTP en vatios del TSS para los vatios de la
   // bici. Ver `lib/athlete/zones-queries.ts`.
   const supabase = await createClient();
-  const disciplines = physiology
-    ? await getAthleteZones(supabase, athlete.id, {
-        ftpWattsEspejo: physiology.ftp_watts,
-        bodyWeightKg,
-      })
-    : null;
+  // La fecha de cada umbral va aparte y nunca tumba la pantalla: sin la
+  // columna (migración sin aplicar) vuelve vacía y no se enseña.
+  const [disciplines, fijadoEl] = await Promise.all([
+    physiology
+      ? getAthleteZones(supabase, athlete.id, {
+          ftpWattsEspejo: physiology.ftp_watts,
+          bodyWeightKg,
+        })
+      : Promise.resolve(null),
+    leerUmbralesFijadosEl(supabase, athlete.id),
+  ]);
 
   if (!physiology || !disciplines) {
     return (
@@ -161,7 +167,7 @@ export default async function ZonasPage() {
           {/* PRIMERO las zonas: es lo que se viene a mirar («¿a cuánto va mi
               Z4?»). Los umbrales van DEBAJO, como de dónde salen (26-oct-2026:
               antes el formulario ocupaba más de una pantalla de móvil delante). */}
-          <ZonesTables disciplines={disciplines} />
+          <ZonesTables disciplines={disciplines} fijadoEl={fijadoEl} />
 
           <section className="mt-8" aria-labelledby="tus-umbrales">
             <h2 id="tus-umbrales" className={CLASE_SECCION}>
