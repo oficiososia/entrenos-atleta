@@ -65,6 +65,8 @@ export interface SitioEnLaHoja {
   largoM: number;
   caminoEstimadoM: number;
   cerrado: boolean;
+  /** Pendiente media (%), sin signo: la del sentido en que se hace. */
+  pendientePct: number;
 }
 
 export type RespuestaDondeHacerlo =
@@ -176,7 +178,7 @@ export async function prepararDondeHacerlo(entrada: unknown): Promise<RespuestaD
       salida,
       calculando: posibles.calculando,
       estimado: partes.serie.estimado || !!partes.calentamiento?.estimado || !!partes.vueltaALaCalma?.estimado,
-      sitios: propuestos.map((s) => ({ id: s.id, nombre: s.nombre, fuente: s.fuente, linea: s.orientada, largoM: s.largoM, caminoEstimadoM: s.caminoEstimadoM, cerrado: s.cerrado })),
+      sitios: propuestos.map((s) => ({ id: s.id, nombre: s.nombre, fuente: s.fuente, linea: s.orientada, largoM: s.largoM, caminoEstimadoM: s.caminoEstimadoM, cerrado: s.cerrado, pendientePct: Math.abs(s.pendientePct) })),
       elegido: sitio.id,
       serieTexto: como.texto,
       calentamiento,

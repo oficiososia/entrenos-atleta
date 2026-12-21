@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Download, House, LocateFixed, MapPin } from "lucide-react";
+import { Check, ChevronRight, Download, House, MapPin } from "lucide-react";
 
 import { prepararDondeHacerlo, type RespuestaDondeHacerlo } from "@/app/(app)/donde-hacerlo/acciones";
 import { CambioDeContenido } from "@/components/layout/transiciones";
@@ -9,6 +9,7 @@ import { Boton3d } from "@/components/mapa/boton-3d";
 import { MapaBase, type CapaDelMapa } from "@/components/mapa/mapa-base";
 import { PerfilDelSegmento } from "@/components/segmentos/perfil-y-tendencia";
 import { Button } from "@/components/ui/button";
+import { SelectorSegmentado } from "@/components/ui/selector-segmentado";
 import { Sheet, SheetDescripcion, SheetTitulo } from "@/components/ui/sheet";
 import type { Punto as Tupla } from "@/lib/actividades/traza";
 import type { AthleteAssignment } from "@/lib/athlete/queries";
@@ -45,10 +46,13 @@ export function BotonDondeHacerlo({ sesion, className }: { sesion: SesionConDond
   if (!tieneSeries(sesion)) return null;
   return (
     <>
-      <Button type="button" variant="outline" size="sm" className={className ?? styles.boton} onClick={() => setAbierta(true)}>
-        <MapPin className="size-4" aria-hidden />
+      <button type="button" className={`pulsable ${className ?? styles.boton}`} onClick={() => setAbierta(true)} aria-haspopup="dialog">
+        <span className={styles.botonIcono} aria-hidden>
+          <MapPin className="size-4" strokeWidth={1.75} />
+        </span>
         Dónde hacerlo
-      </Button>
+        <ChevronRight className={styles.botonFlecha} strokeWidth={1.75} aria-hidden />
+      </button>
       <Sheet open={abierta} onClose={() => setAbierta(false)} label="Dónde hacerlo">
         {abierta ? <HojaDondeHacerlo sesion={sesion} /> : null}
       </Sheet>
@@ -68,7 +72,7 @@ const ESPERA_CALCULANDO_MS = 6_000;
 const INTENTOS_CALCULANDO = 10;
 
 const tupla = (p: Punto): Tupla => [p.lat, p.lon];
-const km = (m: number) => `${(Math.round(m / 100) / 10).toLocaleString("es-ES")} km`;
+const km = (m: number) => `${(Math.round(m / 100) / 10).toLocaleString("es-ES")}\u00a0km`;
 
 function leerCasa(): Punto | null {
   try {
@@ -212,59 +216,78 @@ function HojaDondeHacerlo({ sesion }: { sesion: SesionConDonde }) {
   };
 
   const etiqueta = respuesta && "etiqueta" in respuesta ? respuesta.etiqueta : null;
+  const elegirModo = (m: Modo) => {
+    if (m === "casa") volverACasa();
+    else if (m === "aqui") dondeEstoy();
+    else {
+      setModo("mapa");
+      setAviso("Toca el mapa donde sales.");
+    }
+  };
 
   return (
     <div className={styles.hoja}>
-      <SheetTitulo>Dónde hacerlo</SheetTitulo>
-      <SheetDescripcion>{etiqueta ? `${etiqueta}: el sitio y la ruta desde tu salida.` : "El sitio para tus series y la ruta desde tu salida."}</SheetDescripcion>
+      <header className={styles.cabecera}>
+        {etiqueta ? <span className={styles.ceja}>{etiqueta}</span> : null}
+        <SheetTitulo>Dónde hacerlo</SheetTitulo>
+        <SheetDescripcion>El sitio para tus series y la ruta entera: calientas hasta allí, haces la serie y vuelves a casa.</SheetDescripcion>
+      </header>
 
-      <div className={styles.salida} role="toolbar" aria-label="Desde dónde sales">
-        <Button type="button" size="sm" variant={modo === "casa" ? "oro" : "outline"} onClick={volverACasa} aria-pressed={modo === "casa"}>
-          <House className="size-4" aria-hidden />
-          Casa
-        </Button>
-        <Button type="button" size="sm" variant={modo === "aqui" ? "oro" : "outline"} onClick={dondeEstoy} aria-pressed={modo === "aqui"}>
-          <LocateFixed className="size-4" aria-hidden />
-          Dónde estoy
-        </Button>
+      <SelectorSegmentado
+        etiqueta="Desde dónde sales"
+        valor={modo}
+        onCambio={elegirModo}
+        opciones={[
+          { id: "casa", etiqueta: "Casa" },
+          { id: "aqui", etiqueta: "Dónde estoy" },
+          { id: "mapa", etiqueta: "En el mapa" },
+        ]}
+      />
+
+      {/* El mapa en su bandeja (regla concéntrica): la bandeja es la caja, el mapa su interior. */}
+      <div className={`concentrica ${styles.bandeja}`}>
+        <div className={styles.lienzo} data-cargando={cargando || undefined}>
+          <MapaBase
+            encuadre={encuadre}
+            capas={capas}
+            estilo="calles"
+            llenaLaPantalla
+            conZoom
+            con3d
+            controles={Boton3d}
+            margen={{ top: 52, right: 24, bottom: 24, left: 24 }}
+            alTocarElSuelo={(p) => cambiarSalida(p, "mapa")}
+            etiqueta="Mapa de la ruta: toca para salir desde otro sitio"
+            className={styles.mapa}
+          />
+          <p className={`vidrio-pastilla ${styles.pastilla}`} aria-live="polite">
+            {cargando ? "Trazando…" : ok ? `${km(ok.largoM)}${ok.subidaM > 0 ? ` · ${ok.subidaM.toLocaleString("es-ES")} m+` : ""}` : "Toca donde sales"}
+          </p>
+        </div>
+        <ul className={styles.leyenda} aria-label="Leyenda del mapa">
+          <li data-parte="calentamiento">
+            <span className={styles.trazo} aria-hidden />1 · Calentamiento
+          </li>
+          <li data-parte="serie">
+            <span className={styles.trazo} aria-hidden />2 · Serie
+          </li>
+          <li data-parte="vuelta">
+            <span className={styles.trazo} aria-hidden />3 · Vuelta
+          </li>
+        </ul>
+      </div>
+
+      <div className={styles.lineaDeSalida}>
+        <p className={styles.nota}>
+          {aviso ?? "Toca el mapa para salir de otro sitio. La salida se redondea a unos 100 m y no se guarda fuera de este teléfono."}
+        </p>
         {modo !== "casa" && salidaVista ? (
           <Button type="button" size="sm" variant="ghost" onClick={guardarCasa}>
+            <House className="size-4" strokeWidth={1.75} aria-hidden />
             Guardar como casa
           </Button>
         ) : null}
       </div>
-      <p className={styles.nota}>Toca el mapa para salir de otro sitio. La salida se redondea a unos 100 m y no se guarda fuera de este teléfono.</p>
-
-      <div className={styles.lienzo}>
-        <MapaBase
-          encuadre={encuadre}
-          capas={capas}
-          estilo="calles"
-          llenaLaPantalla
-          conZoom
-          con3d
-          controles={Boton3d}
-          margen={{ top: 28, right: 24, bottom: 24, left: 24 }}
-          alTocarElSuelo={(p) => cambiarSalida(p, "mapa")}
-          etiqueta="Mapa de la ruta: toca para salir desde otro sitio"
-          className={styles.mapa}
-        />
-        {cargando ? (
-          <p className={`vidrio-pastilla ${styles.pastilla}`} aria-live="polite">
-            Trazando…
-          </p>
-        ) : ok ? (
-          <p className={`vidrio-pastilla ${styles.pastilla}`}>
-            {km(ok.largoM)}
-            {ok.subidaM > 0 ? ` · ${ok.subidaM.toLocaleString("es-ES")} m+` : ""}
-          </p>
-        ) : null}
-      </div>
-      {aviso ? (
-        <p className={styles.nota} role="status">
-          {aviso}
-        </p>
-      ) : null}
 
       {respuesta?.estado === "sin-salida" ? (
         <p className={styles.vacio}>¿Desde dónde sales? Toca el mapa o usa «Dónde estoy».</p>
@@ -278,59 +301,95 @@ function HojaDondeHacerlo({ sesion }: { sesion: SesionConDonde }) {
         </p>
       ) : null}
 
+      {!ok && cargando ? <EsqueletoDelResumen /> : null}
+
       {ok ? (
         <>
           {ok.sitios.length > 1 ? (
-            <div className={styles.sitios} role="radiogroup" aria-label="Sitio">
-              {ok.sitios.map((s) => (
-                <button
-                  key={s.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={s.id === ok.elegido}
-                  className={`pulsable ${styles.sitio}`}
-                  data-elegido={s.id === ok.elegido || undefined}
-                  onClick={() => setSitioId(s.id)}
-                >
-                  <span className={styles.sitioNombre}>{s.nombre ?? (s.fuente === "segmento" ? "Tu segmento" : "Tramo sin nombre")}</span>
-                  <span className={styles.sitioDato}>
-                    {s.fuente === "segmento" ? "Tu segmento · " : ""}
-                    {km(s.largoM)}
-                    {s.cerrado ? " de vuelta" : ""} · a ≈{km(s.caminoEstimadoM)}
-                  </span>
-                </button>
-              ))}
-            </div>
+            <section aria-labelledby="donde-sitios">
+              <h3 id="donde-sitios" className={styles.rotulo}>
+                Sitios que encajan
+              </h3>
+              <div className={styles.sitios} role="group" aria-labelledby="donde-sitios">
+                {ok.sitios.map((s) => {
+                  const elegido = s.id === ok.elegido;
+                  return (
+                    <button
+                      key={s.id}
+                      type="button"
+                      aria-pressed={elegido}
+                      className={`pulsable ${styles.sitio}`}
+                      data-elegido={elegido || undefined}
+                      onClick={() => setSitioId(s.id)}
+                    >
+                      <span className={styles.sitioCabeza}>
+                        <span className={styles.sitioNombre}>{s.nombre ?? (s.fuente === "segmento" ? "Tu segmento" : "Tramo sin nombre")}</span>
+                        <span className={styles.marca} aria-hidden>
+                          {elegido ? <Check className="size-3.5" strokeWidth={2.25} /> : null}
+                        </span>
+                      </span>
+                      <span className={styles.sitioTerreno}>{terrenoDe(s)}</span>
+                      <span className={styles.sitioDato}>
+                        {s.fuente === "segmento" ? "Tu segmento · " : ""}a ≈{km(s.caminoEstimadoM)}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
           ) : null}
 
           <CambioDeContenido clave={ok.elegido} nombre="donde-hacerlo-resumen">
-            <div className={styles.resumen}>
+            <section className={styles.resumen} aria-label="La ruta">
+              {/* Lo que pesa cada parte en la ruta, en una barra: la misma forma que los tramos de un encadenado. */}
+              <div className={styles.reparto} aria-hidden>
+                <span data-parte="calentamiento" style={{ flexGrow: Math.max(ok.calentamiento.largoM, 1) }} />
+                <span data-parte="serie" style={{ flexGrow: Math.max(ok.serie.largoM, 1) }} />
+                <span data-parte="vuelta" style={{ flexGrow: Math.max(ok.vuelta.largoM, 1) }} />
+              </div>
               <ol className={styles.partes}>
-                <li className={styles.parte} data-parte="calentamiento">
-                  <span className={styles.parteNombre}>Calentamiento</span>
-                  <span className={styles.parteTexto}>{ok.calentamiento.texto}</span>
-                  <span className={styles.parteCifra}>{km(ok.calentamiento.largoM)}</span>
-                </li>
-                <li className={styles.parte} data-parte="serie">
-                  <span className={styles.parteNombre}>La serie · {ok.etiqueta}</span>
-                  <span className={styles.parteTexto}>{ok.serieTexto}</span>
-                  <span className={styles.parteCifra}>{km(ok.serie.largoM)}</span>
-                </li>
-                <li className={styles.parte} data-parte="vuelta">
-                  <span className={styles.parteNombre}>Vuelta a la calma</span>
-                  <span className={styles.parteTexto}>{ok.vuelta.texto}</span>
-                  <span className={styles.parteCifra}>{km(ok.vuelta.largoM)}</span>
-                </li>
+                {(
+                  [
+                    ["calentamiento", "Calentamiento", ok.calentamiento],
+                    ["serie", `La serie · ${ok.etiqueta}`, ok.serie],
+                    ["vuelta", "Vuelta a la calma", ok.vuelta],
+                  ] as const
+                ).map(([clave, nombre, p], i) => (
+                  <li key={clave} className={styles.parte} data-parte={clave}>
+                    <span className={styles.numero} aria-hidden>
+                      {i + 1}
+                    </span>
+                    <span className={styles.parteNombre}>{nombre}</span>
+                    <span className={styles.parteCifra}>
+                      {km(p.largoM)}
+                      {p.subidaM > 0 ? <small> · {p.subidaM.toLocaleString("es-ES")}{"\u00a0"}m+</small> : null}
+                    </span>
+                    <span className={styles.parteTexto}>{clave === "serie" ? ok.serieTexto : p.texto}</span>
+                  </li>
+                ))}
               </ol>
-              {conAltura ? <PerfilDelSegmento segmento={{ puntos: todo.map(tupla), alturas: todo.map((p) => p.ele as number) }} /> : null}
+              {conAltura ? (
+                <figure className={styles.perfil}>
+                  <figcaption className={styles.rotulo}>
+                    Perfil · {km(ok.largoM)}
+                    {ok.subidaM > 0 ? ` · ${ok.subidaM.toLocaleString("es-ES")} m+` : ""}
+                  </figcaption>
+                  <PerfilDelSegmento segmento={{ puntos: todo.map(tupla), alturas: todo.map((p) => p.ele as number) }} />
+                </figure>
+              ) : null}
               {ok.estimado ? <p className={styles.nota}>≈ Distancias estimadas con un ritmo o una velocidad típicos de la zona.</p> : null}
-            </div>
+            </section>
           </CambioDeContenido>
 
-          <Button type="button" variant="oro" size="lg" className={styles.gpx} disabled={cargando} onClick={bajarGpx}>
-            <Download className="size-5" aria-hidden />
-            GPX para el reloj
-          </Button>
+          <div className={styles.exportar}>
+            <Button type="button" variant="oro" size="lg" className={styles.gpx} disabled={cargando} onClick={bajarGpx}>
+              GPX para el reloj
+              <span className={styles.gpxIcono} aria-hidden>
+                <Download className="size-4" strokeWidth={2} />
+              </span>
+            </Button>
+            <p className={styles.nota}>Impórtalo en Garmin Connect, Coros, Suunto, Polar o Wahoo como recorrido. Lleva marcados el principio y el final de la serie.</p>
+          </div>
         </>
       ) : null}
 
@@ -344,6 +403,26 @@ function HojaDondeHacerlo({ sesion }: { sesion: SesionConDonde }) {
           © OpenStreetMap
         </a>
       </p>
+    </div>
+  );
+}
+
+/** «Llano · 1,4 km», «Cuesta del 6 % · 600 m», «Circuito de 400 m». */
+function terrenoDe(s: { largoM: number; cerrado: boolean; pendientePct: number }): string {
+  const largo = s.largoM >= 1000 ? km(s.largoM) : `${Math.round(s.largoM / 10) * 10}\u00a0m`;
+  if (s.cerrado) return `Circuito de ${largo}`;
+  if (s.pendientePct >= 3) return `Cuesta del ${Math.round(s.pendientePct)} % · ${largo}`;
+  return `Llano · ${largo}`;
+}
+
+/** Mientras se traza la primera vez: el hueco de los sitios y de las tres partes, para que nada salte al llegar. */
+function EsqueletoDelResumen() {
+  return (
+    <div className={styles.esqueleto} aria-hidden>
+      <span className={styles.esqueletoBarra} />
+      {[0, 1, 2].map((i) => (
+        <span key={i} className={styles.esqueletoFila} />
+      ))}
     </div>
   );
 }
