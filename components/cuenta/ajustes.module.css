@@ -12,17 +12,24 @@
 
 /* ═══════════════════════════════════════════════════════════ La cabecera */
 
+/* Barrido de estilo (21-dic-2026): la cabecera de marca (`.cabecera-marca`,
+ * el degradado con solo texto blanco), la misma que Analítica y la entrada.
+ * `--cielo-tx` se pone en blanco DENTRO de ella para que el «‹ Ajustes» del
+ * móvil (`VolverAAjustes`, que pinta con esa tinta) siga leyéndose. */
 .cabecera {
+  --cielo-tx: #ffffff;
   margin-bottom: 20px;
-  padding: 4px 4px 0;
-  color: var(--cielo-tx);
+  padding: 20px 18px 18px;
+  color: #ffffff;
 }
 
 .titulo {
+  font-family: var(--font-titulos);
   font-size: var(--fs-display);
-  font-weight: 900;
+  font-weight: 800;
   line-height: 1.05;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
 }
 
 @media (min-width: 640px) {
@@ -37,6 +44,8 @@
   font-size: var(--fs-4);
   font-weight: 500;
   line-height: 1.4;
+  opacity: 0.9;
+  text-wrap: pretty;
 }
 
 /* ═══════════════════════════════════════════════════════════ Los grupos */
