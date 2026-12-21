@@ -32,6 +32,8 @@ import { AssignmentActionForm } from "@/components/agenda/assignment-action-form
 import { BotonDelAcordeon, CuerpoDelAcordeon } from "@/components/agenda/acordeon-del-dia";
 import { DeslizarLaSesion } from "@/components/agenda/deslizar-la-sesion";
 import { EnviarAlReloj } from "@/components/intervals-icu/enviar-al-reloj";
+import { DescargarParaMiReloj } from "@/components/descargar-al-reloj/descargar-para-mi-reloj";
+import { formatosParaElReloj } from "@/lib/descargar-al-reloj/disponible";
 import { SinDatosDelReloj } from "@/components/agenda/sin-datos-del-reloj";
 import type { LesionParaElDolor } from "@/lib/lesiones/dolor-del-atleta";
 import styles from "./assignment-card.module.css";
@@ -362,6 +364,16 @@ export function AssignmentCard({
               </AssignmentActionForm>
               {alReloj && a.status === "planned" && (
                 <EnviarAlReloj desde={a.scheduled_date} ariaLabel={`Enviar «${a.title}» al reloj`} />
+              )}
+              {/* El fichero para importarlo a mano (.FIT/.ZWO): `components/descargar-al-reloj/`.
+                  Sin pasos, una línea que dice por qué; en la fuerza, nada. */}
+              {a.status === "planned" && (
+                <DescargarParaMiReloj
+                  id={a.id}
+                  titulo={a.title}
+                  disponibilidad={formatosParaElReloj(a)}
+                  className="basis-auto [&:is(p)]:basis-full"
+                />
               )}
             </div>
 
