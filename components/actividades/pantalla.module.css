@@ -41,15 +41,17 @@
   flex-wrap: wrap;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 8px 16px;
-  padding: 4px 4px 8px;
+  gap: 12px 16px;
+  /* La cabecera de marca (`.cabecera-marca`, barrido del 21-dic). */
+  padding: 20px 18px 18px;
 }
 
 .titular {
+  font-family: var(--font-titulos);
   font-size: var(--fs-display-xl);
-  font-weight: 900;
+  font-weight: 800;
   line-height: 1.02;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.02em;
   color: var(--cielo-tx);
 }
 

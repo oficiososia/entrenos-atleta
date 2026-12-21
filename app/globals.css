@@ -1038,6 +1038,9 @@ body {
   }
 
   .cabecera-marca {
+    /* Lo que dentro pinta con la tinta del cielo (el «‹ Ajustes», el
+     * «‹ Objetivos»…) pasa a blanco sobre el degradado (barrido, 21-dic). */
+    --cielo-tx: #ffffff;
     border-radius: var(--radio-cabecera);
     background: var(--cabecera-fondo);
     box-shadow: var(--cabecera-sombra);

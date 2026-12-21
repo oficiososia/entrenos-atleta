@@ -156,7 +156,7 @@ export default async function ActividadesPage({
               datos: lo del reloj lo trae «Traer ahora»). Fijo: no ocupa sitio. */}
           <TirarParaRecargar />
           <EntradaEscalonada className="flex max-w-[calc(var(--layout-chart-max)+40px)] flex-col gap-6">
-            <header className={s.cabecera}>
+            <header className={`cabecera-marca ${s.cabecera}`}>
               <h1 className={s.titular}>Actividades</h1>
               {/* «Volver a emparejar» vuelve a pedir el emparejado con tus
                   sesiones (la actividad llegó antes que la sesión, o se movió
