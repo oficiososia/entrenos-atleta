@@ -11,6 +11,7 @@ import { ActivityCard, type ActivityForCard } from "@/components/actividades/act
 import { RepairButton } from "@/components/actividades/repair-button";
 import { TraerAhora } from "@/components/actividades/traer-ahora";
 import { SubirActividad } from "@/components/actividades/subir-actividad";
+import { leerEstadoDelReloj } from "@/lib/intervals-icu/reloj-automatico-servidor";
 import { TirarParaRecargar } from "@/components/ui/tirar-para-recargar";
 import { deriveIntervalsIcuStatus } from "@/lib/intervals-icu/status";
 import { WeeklySummary } from "@/components/actividades/weekly-summary";
@@ -102,9 +103,12 @@ function countByFilter(
 export default async function ActividadesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ sport?: string }>;
+  searchParams: Promise<{ sport?: string; subir?: string }>;
 }) {
   const params = await searchParams;
+  // El interruptor del reloj automático (lib/intervals-icu/reloj-automatico.ts):
+  // sin él, ni «Traer ahora» (no hay de dónde) ni «conecta tu reloj».
+  const reloj = await leerEstadoDelReloj();
   const athlete = await getCurrentAthlete();
   const hoy = todayIso();
   // Sesiones marcadas como hechas esta semana (con o sin actividad del reloj):
@@ -134,9 +138,9 @@ export default async function ActividadesPage({
   const grouped = groupByDay(filteredActivities);
   const sportCounts = countByFilter(activities);
   const activeFilterMeta = SPORT_FILTERS.find((f) => f.key === sportFilter);
-  // Sin intervals.icu no hay de dónde traer: el vacío de abajo ya lleva a
-  // Integraciones.
-  const conIcu = deriveIntervalsIcuStatus(athlete?.intervals_icu_athlete_id).configured;
+  // Sin intervals.icu no hay de dónde traer. Y sin reloj automático tampoco:
+  // el id en la ficha de antes del 20-dic ya no trae nada.
+  const conIcu = reloj.automatico && deriveIntervalsIcuStatus(athlete?.intervals_icu_athlete_id).configured;
 
   return (
     /* `<Page>` pone la medida y la pantalla entera es UNA columna con la de la
@@ -166,7 +170,7 @@ export default async function ActividadesPage({
                 {/* Lo entrenado, ya, sin esperar al cron de la mañana. */}
                 {conIcu && <TraerAhora />}
                 {/* Mientras no se traiga de intervals.icu (21-dic-2026), el .FIT a mano. */}
-                {athlete && <SubirActividad />}
+                {athlete && <SubirActividad abrirAlEntrar={params.subir === "1"} />}
                 {activities.length > 0 && <RepairButton />}
               </div>
             </header>
@@ -217,16 +221,26 @@ export default async function ActividadesPage({
               {/* Vacíos en una línea, sin caja ni icono. */}
               {grouped.length === 0 ? (
                 activities.length === 0 ? (
-                  <p className="text-[length:var(--fs-4)] text-[color:var(--color-fg-muted)]">
-                    Sin actividades todavía. Súbela con «Subir actividad» o{" "}
-                    <Link
-                      href="/integraciones"
-                      className="inline-flex min-h-11 items-center font-semibold text-[color:var(--color-fg)] underline underline-offset-4"
-                    >
-                      conecta tu reloj
-                    </Link>
-                    .
-                  </p>
+                  reloj.automatico ? (
+                    <p className="text-[length:var(--fs-4)] text-[color:var(--color-fg-muted)]">
+                      Sin actividades todavía. Súbela con «Subir actividad» o{" "}
+                      <Link
+                        href="/integraciones"
+                        className="inline-flex min-h-11 items-center font-semibold text-[color:var(--color-fg)] underline underline-offset-4"
+                      >
+                        conecta tu reloj
+                      </Link>
+                      .
+                    </p>
+                  ) : (
+                    // Sin reloj automático no llega nada solo: el único camino es subirla.
+                    <div className="flex flex-col items-start gap-3">
+                      <p className="text-[length:var(--fs-4)] text-[color:var(--color-fg-muted)]">
+                        Sin actividades todavía. Sube el .FIT de tu reloj o de Garmin Connect y se casa con su sesión.
+                      </p>
+                      {athlete && <SubirActividad />}
+                    </div>
+                  )
                 ) : (
                   <p className="text-[length:var(--fs-4)] text-[color:var(--color-fg-muted)]">
                     Sin actividades de {activeFilterMeta?.label.toLowerCase() ?? "este deporte"}.

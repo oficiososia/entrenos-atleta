@@ -63,7 +63,7 @@ function fmtDuration(s: number): string {
 export function MmpCurveChart({
   current,
   previous,
-  emptyDescription = "Sincroniza salidas de ciclismo con potencia para ver tu curva MMP.",
+  emptyDescription = "Cuando tengas salidas en bici con potencia, aquí verás tu curva MMP.",
 }: {
   current: MmpPoint[];
   previous?: MmpPoint[];

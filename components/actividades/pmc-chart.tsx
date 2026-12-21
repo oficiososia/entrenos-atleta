@@ -369,7 +369,7 @@ export function PmcChart({
       typeof windowDays === "number" ? `en los últimos ${windowDays} días` : "en este periodo";
     let message: string;
     if (lastActivityDate === null) {
-      message = "Sin datos de carga todavía. Sincroniza tu primera actividad para ver la curva.";
+      message = "Sin datos de carga todavía. Sube tu primera actividad para ver la curva.";
     } else if (lastActivityDate) {
       message = `Sin datos de carga ${scope}. Última actividad registrada el ${formatPmcDate(lastActivityDate, true)}.`;
     } else {

@@ -260,7 +260,7 @@ async function RunPowerSection({ athleteId }: { athleteId: string }) {
           <div className={chartStyles.partidoNota}>
             <MmpCurveChart
               current={data.mmp}
-              emptyDescription="Sincroniza carreras con potencia (Stryd) para ver tu curva."
+              emptyDescription="Cuando tengas carreras con potencia (Stryd), aquí verás tu curva."
             />
             <p className="text-[0.75rem] text-[color:var(--color-fg-subtle)]">
               Últimos 90 días. Solo carreras con potencia —{" "}
@@ -496,18 +496,19 @@ async function ZonasSection({
       ) : data.activitiesIncluded === 0 ? (
         neverSynced ? (
           <p className="text-sm text-[color:var(--color-fg-muted)]">
-            Todavía no ha llegado ninguna actividad.{" "}
-            <Link href="/integraciones" className="text-[color:var(--color-fg)] underline underline-offset-4">
-              Conectar mi reloj
+            {/* Sin reloj automático no llega nada solo (21-dic): a la subida del .FIT. */}
+            Todavía no tienes ninguna actividad.{" "}
+            <Link href="/actividades?subir=1" className="inline-flex min-h-11 items-center text-[color:var(--color-fg)] underline underline-offset-4">
+              Subir actividad
             </Link>
           </p>
         ) : (
           // Una línea, como los demás vacíos de la tarjeta (B-19): los tres
           // párrafos que explicaban el porqué eran texto de relleno.
           <p className="text-sm text-[color:var(--color-fg-muted)]">
-            Sin zonas en estas fechas.{" "}
-            <Link href="/integraciones" className="text-[color:var(--color-fg)] underline underline-offset-4">
-              Conectar mi reloj
+            Sin zonas en estas fechas. ¿Te falta alguna?{" "}
+            <Link href="/actividades?subir=1" className="inline-flex min-h-11 items-center text-[color:var(--color-fg)] underline underline-offset-4">
+              Subir actividad
             </Link>
           </p>
         )

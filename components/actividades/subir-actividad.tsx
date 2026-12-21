@@ -179,7 +179,14 @@ export function SubirActividad({
   dia,
   variante = "outline",
   className,
+  abrirAlEntrar = false,
 }: {
+  /**
+   * La hoja abierta nada más llegar: los vacíos de Actividades, Analítica e
+   * Integraciones llevan a `/actividades?subir=1` (la subida es una hoja, no
+   * una pantalla).
+   */
+  abrirAlEntrar?: boolean;
   /** La sesión planificada desde la que se sube (detalle del día). */
   asignacionId?: string;
   /** El día de esa sesión, para avisar si el fichero es de otro día. */
@@ -188,7 +195,7 @@ export function SubirActividad({
   className?: string;
 }) {
   const router = useRouter();
-  const [abierta, setAbierta] = useState(false);
+  const [abierta, setAbierta] = useState(abrirAlEntrar);
   const [estado, setEstado] = useState<Estado>({ paso: "elegir" });
   const [encima, setEncima] = useState(false);
   const input = useRef<HTMLInputElement>(null);
