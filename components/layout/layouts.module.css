@@ -223,6 +223,12 @@
   min-width: 0;
 }
 
+/* Una de las dos mitades sin nada (p. ej. un aside que no pinta): fuera, para
+ * que en el móvil no sume otro `gap` al final (21-dic-2026). */
+.mainAside > :empty {
+  display: none;
+}
+
 @media (min-width: 640px) {
   .mainAside {
     /* Sigue apilado —el contrato solo abre las dos columnas a partir de

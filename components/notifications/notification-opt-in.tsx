@@ -1,5 +1,7 @@
 "use client";
 
+import { cn } from "@/lib/utils";
+
 import type { ReactNode } from "react";
 import { Icon } from "@/components/ui/icon";
 
@@ -20,7 +22,7 @@ import {
  * Amanecer, 2-nov-2026): se puede soltar en cualquier página.
  */
 
-export function NotificationOptIn() {
+export function NotificationOptIn({ className }: { className?: string } = {}) {
   const { status, detail, activar, desactivar } = usePushOptIn();
 
   // Sin servidor de avisos configurado (sin la clave VAPID) no hay nada que el
@@ -29,7 +31,7 @@ export function NotificationOptIn() {
   if (status === "unconfigured") return null;
 
   return (
-    <section aria-labelledby="avisos-push" className="vidrio flex flex-col gap-3 p-4 sm:p-5">
+    <section aria-labelledby="avisos-push" className={cn("vidrio flex flex-col gap-3 p-4 sm:p-5", className)}>
       {/* Con su campana de 20, como las filas de Ajustes (pulido 9-nov,
           C-08): sin ella el título iba suelto y rompía la columna de iconos. */}
       <h3 id="avisos-push" className="flex items-center gap-3 text-[length:var(--fs-4)] font-semibold text-[color:var(--color-fg)]">

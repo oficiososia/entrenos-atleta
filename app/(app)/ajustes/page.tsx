@@ -282,10 +282,10 @@ export default async function AjustesPage() {
                   /* Los avisos push. En móvil y tablet, debajo de la cuenta (el
                      `mt` completa los 24 px de entre grupos: `<MainAside>`
                      separa 12/16); en escritorio, la segunda columna, bajada lo
-                     que mide el rótulo de «Cuenta» para alinear las tarjetas. */
-                  <div className="mt-3 sm:mt-2 lg:mt-[22px]">
-                    <NotificationOptIn />
-                  </div>
+                     que mide el rótulo de «Cuenta» para alinear las tarjetas.
+                     El margen va EN la tarjeta: sin avisos configurados no
+                     sale nada, y la columna vacía no deja hueco. */
+                  <NotificationOptIn className="mt-3 sm:mt-2 lg:mt-[22px]" />
                 }
               >
                 {/* La fila de «Descargar app» desaparece con la app instalada:
