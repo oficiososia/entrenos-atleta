@@ -26,33 +26,32 @@ Si una skill propone otra cosa, ganan los tokens y se apunta aquí.
 
 La barra de pestañas (iPhone) y la barra lateral (escritorio) las monta `app/(app)/layout.tsx` → `AppShellWrapper` para TODAS las rutas del grupo. Ninguna ruta las quita.
 
-Lo que fallaba era el resalte en el móvil: `/rutas` y `/preparar-carrera` no encendían ninguna pestaña. Desde el commit 0b22707 cuelgan de Ajustes, igual que Zonas u Objetivos.
+Resalte en el móvil:
 
-Aún sin pestaña encendida en el móvil (decisión de producto, sin tocar):
-
-- `/tiempo` (se abre desde Hoy);
-- `/fuerza/[id]` (desde Hoy o el calendario).
+- `/rutas` y `/preparar-carrera` encienden Ajustes (0b22707);
+- `/tiempo` y `/fuerza` encienden Hoy (1287fba, decidido el 21-dic).
 
 ## Estado por ruta
 
-| Ruta | Estado | Qué tiene / qué falta |
-|---|---|---|
-| `/` (Hoy) | A medias | Cabecera propia (`cabecera-de-hoy`), tarjetas, cifras. **No se toca aquí**: otra sesión trabaja en Hoy («Dónde hacerlo»). |
-| `/analitica` | Hecha | Cabecera de marca con las cifras de carga, segmentados, tarjetas, Barlow. |
-| `/ajustes` y sus subpantallas (`disponibilidad`, `tiempo`, `privacidad`, `mejora`, `borrar-cuenta`) | Hecha | Cabecera de marca desde 6bc00f3 (`CabeceraDeAjustes`), listas agrupadas en vidrio, Interruptor iOS (d0e4dab). |
-| `/zonas` | Hecha | Cabecera de marca (6bc00f3), la pastilla «Los fija tu entrenador» translúcida, «Fijado el … por tu entrenador» (88b3a72). |
-| `/integraciones` | Hecha | Cabecera de marca (6bc00f3); el aviso de Garmin con `AvisoEnLinea` (afc14c4). |
-| `/ayuda` | Hecha | Cabecera de marca (6bc00f3). |
-| `/calendario` | A medias | Segmentado de vista, tarjetas, previsualización de fuerza en las filas (c308af7). Falta: cabecera de marca y cifras en Barlow (totales de la semana). |
-| `/calendario/dia/[date]` | A medias | Tarjetas, sin duplicados (8475edd). Falta: cabecera de marca. Pendiente aparte: el perfil de zonas sale dos veces (en el héroe y en la previsualización). |
-| `/actividades`, `/actividades/[id]` | A medias | Tarjetas, segmentado, cifras clave. Falta: cabecera de marca. |
-| `/objetivos` | A medias | Tarjetas, cifras. Falta: cabecera de marca. El `Select` nuevo ya está en su formulario. |
-| `/donde-entrenar` | A medias | Segmentado, tarjetas. Falta: cabecera de marca. |
-| `/grupo`, `/grupo/chat`, `/coach` | A medias | Cabecera propia del grupo y tarjetas. Falta: cifras en Barlow y cabecera de marca en el chat. |
-| `/rutas` y subrutas (`[id]`, `nueva`, `trazar`, `comparar`, `segmentos…`) | A medias | Tarjetas, cifras. `Select` compacto en «Comparar pasos» (d0e4dab). Falta: cabecera de marca. |
-| `/tiempo/[fecha]`, `/tiempo/comparar/[fecha]` | Pendiente | Su propio cielo meteorológico (`meteo/cielo`). Hay que decidir si lleva cabecera de marca o se queda con el cielo, que ya es su «marca». |
-| `/preparar-carrera`, `/preparar-carrera/nuevo` | Pendiente | Tarjetas. Falta: cabecera de marca, chips y cifras. |
-| `/fuerza/[id]` | A medias | Pantalla completa de entreno guiado. Avisos con `AvisoEnLinea` (afc14c4). No lleva cabecera de marca a propósito: es un modo de foco. |
+Todas pasan a la cabecera de marca. El marco es el mismo, pero cada pantalla conserva sus piezas (titular, flechas, «‹ volver»).
+
+| Ruta | Estado | Commit | Notas |
+|---|---|---|---|
+| `/` (Hoy) | A medias | — | **No se toca aquí**: otra sesión trabaja en Hoy. |
+| `/analitica` | Hecha | — | Ya la tenía (estilo iPhone, 20-dic). |
+| `/ajustes` y subpantallas, `/zonas`, `/integraciones`, `/ayuda` | Hecha | 6bc00f3 | Vía `CabeceraDeAjustes`. |
+| `/actividades` | Hecha | 65f637e | Los botones Traer ahora / Volver a emparejar van dentro. |
+| `/objetivos` | Hecha | 835dc3c | Con su esqueleto. |
+| `/donde-entrenar` | Hecha | 0728d24 | El segmentado, debajo de la cabecera. |
+| `/grupo` | Hecha | 735e678 | `CabeceraDelGrupo`, también en su esqueleto. |
+| `/rutas` y subrutas | Hecha | c8d6b51 | Siete cabeceras con una clase común. |
+| `/preparar-carrera` | Hecha | c34d56f | En `nuevo` el título va en la tarjeta: allí no hay cabecera. |
+| `/tiempo/[fecha]` | Hecha | fbbeb4e | Sin sitios guardados, cabecera de marca. Con sitios, el cielo del tiempo hace de cabecera (como el Tiempo de iOS). |
+| `/calendario` | Hecha (mínimo) | 4d88ae7 | Solo el marco: el titular y las flechas no cambian (la rama donde-hacerlo toca el calendario). |
+| `/calendario/dia/[date]` | Hecha (mínimo) | bbde83b, a0d1d97 | Solo el marco del titular, también en su esqueleto. |
+| `/actividades/[id]` | A medias | — | Héroe en tarjeta, sin cabecera de marca a propósito: el titular es la actividad. |
+| `/fuerza/[id]` | A medias | afc14c4 | Modo de foco, sin cabecera. |
+| `/coach`, `/grupo/chat` | A medias | — | Pantallas de chat a toda altura: la cabecera de marca les quitaría sitio al hilo. |
 
 ## Piezas comunes nuevas de esta ronda
 
