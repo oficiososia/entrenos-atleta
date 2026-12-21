@@ -180,35 +180,56 @@ export default async function GrupoPage({
                   />
                 </Revelado>
 
-                {rankings.estado === "ok" ? (
-                  <Rankings filas={rankings.datos} />
-                ) : rankings.estado === "fallo" ? (
-                  <LecturaFallida titulo="No se pudieron cargar los rankings" />
-                ) : (
+                {/* Ni rankings ni entrenos (no comparte, o es menor): UNA
+                    invitación para los dos (21-dic-2026). Antes eran dos
+                    tarjetas seguidas que pedían lo mismo. */}
+                {rankings.estado !== "ok" &&
+                rankings.estado !== "fallo" &&
+                feed.estado !== "ok" &&
+                feed.estado !== "fallo" ? (
                   <section className="vidrio relleno-tarjeta" aria-labelledby="grupo-rankings">
                     <h2 id="grupo-rankings" className="rotulo">
-                      Rankings de la semana
+                      Rankings y entrenos del grupo
                     </h2>
                     <InvitacionACompartir
-                      titulo="Los rankings son para quien aparece en ellos"
-                      texto="Constancia, racha, mejora, el que más anima y horas. Para verlos, actívalo: tú también apareces."
-                      esMenor={rankings.estado === "menor"}
+                      titulo="Quien comparte, ve"
+                      texto="Los rankings de la semana (constancia, racha, mejora, ánimos y horas) y los entrenos de tus compañeros, para aplaudir y comentar. Actívalo: tú también apareces."
+                      esMenor={rankings.estado === "menor" && feed.estado === "menor"}
                     />
                   </section>
-                )}
-
-                {feed.estado === "ok" ? (
-                  <Feed inicial={feed.datos} hoy={hoy} pagina={PAGINA_DEL_FEED} />
-                ) : feed.estado === "fallo" ? (
-                  <LecturaFallida titulo="No se pudieron cargar los entrenos del grupo" />
                 ) : (
-                  <BloqueDelFeed>
-                    <InvitacionACompartir
-                      titulo="Quien comparte, ve"
-                      texto="Para ver los entrenos de tus compañeros, aplaudir y comentar, comparte también los tuyos."
-                      esMenor={feed.estado === "menor"}
-                    />
-                  </BloqueDelFeed>
+                  <>
+                    {rankings.estado === "ok" ? (
+                      <Rankings filas={rankings.datos} />
+                    ) : rankings.estado === "fallo" ? (
+                      <LecturaFallida titulo="No se pudieron cargar los rankings" />
+                    ) : (
+                      <section className="vidrio relleno-tarjeta" aria-labelledby="grupo-rankings">
+                        <h2 id="grupo-rankings" className="rotulo">
+                          Rankings de la semana
+                        </h2>
+                        <InvitacionACompartir
+                          titulo="Los rankings son para quien aparece en ellos"
+                          texto="Constancia, racha, mejora, el que más anima y horas. Para verlos, actívalo: tú también apareces."
+                          esMenor={rankings.estado === "menor"}
+                        />
+                      </section>
+                    )}
+
+                    {feed.estado === "ok" ? (
+                      <Feed inicial={feed.datos} hoy={hoy} pagina={PAGINA_DEL_FEED} />
+                    ) : feed.estado === "fallo" ? (
+                      <LecturaFallida titulo="No se pudieron cargar los entrenos del grupo" />
+                    ) : (
+                      <BloqueDelFeed>
+                        <InvitacionACompartir
+                          titulo="Quien comparte, ve"
+                          texto="Para ver los entrenos de tus compañeros, aplaudir y comentar, comparte también los tuyos."
+                          esMenor={feed.estado === "menor"}
+                        />
+                      </BloqueDelFeed>
+                    )}
+                  </>
                 )}
 
                 <Revelado fallback={<div className="vidrio esqueleto h-64" aria-hidden="true" />}>

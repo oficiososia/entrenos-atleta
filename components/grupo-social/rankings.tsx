@@ -32,6 +32,18 @@ function Puesto({ p }: { p: PuestoEnTarjeta }) {
 
 export function Rankings({ filas }: { filas: FilaRanking[] }) {
   const tarjetas = tarjetasDeRanking(filas);
+  // Nadie puntúa aún en ninguno (lunes, o un grupo sin entrenos): una línea en
+  // vez de un carrusel de tarjetas que repiten «Aún nadie esta semana».
+  if (tarjetas.every((t) => t.podio.length === 0)) {
+    return (
+      <section className="vidrio relleno-tarjeta" aria-labelledby="grupo-rankings">
+        <h2 id="grupo-rankings" className="rotulo">
+          Rankings de la semana
+        </h2>
+        <p className={styles.vacio}>Aún nadie puntúa esta semana.</p>
+      </section>
+    );
+  }
   return (
     <section className={styles.seccion} aria-labelledby="grupo-rankings">
       <h2 id="grupo-rankings" className={`rotulo ${styles.rotuloSuelto}`}>
