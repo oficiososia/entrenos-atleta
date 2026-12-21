@@ -126,25 +126,24 @@ export default async function DondeEntrenarPage({
       <Cielo>
         <Page>
           <EntradaEscalonada className="flex flex-col gap-5">
-            {/* El título sobre el cielo y, debajo, la pestaña en la pastilla de
-                vidrio del selector común. */}
-            <header className="flex flex-col gap-4 px-1 text-[color:var(--cielo-tx)]">
-              <div>
-                <VolverAAjustes />
-                <h1 className="text-[length:var(--fs-display-xl)] leading-[1.02] font-black tracking-[-0.03em]">
-                  Dónde entrenar
-                </h1>
-              </div>
-              <SelectorSegmentadoDeEnlaces
-                etiqueta="Dónde"
-                valor={pestana}
-                opciones={[
-                  { id: "aire-libre", etiqueta: "Al aire libre", href: "/donde-entrenar?en=aire-libre" },
-                  { id: "interior", etiqueta: "Interior", href: "/donde-entrenar?en=interior" },
-                ]}
-                className="w-full sm:max-w-sm"
-              />
+            {/* La cabecera de marca (barrido del 21-dic) con el título y,
+                debajo y fuera de ella, la pestaña en la pastilla de vidrio
+                del selector común: sobre el degradado no se leía igual. */}
+            <header className="cabecera-marca px-[18px] pt-5 pb-[18px]">
+              <VolverAAjustes />
+              <h1 className="font-[family-name:var(--font-titulos)] text-[length:var(--fs-display-xl)] leading-[1.02] font-extrabold tracking-[-0.02em] text-balance">
+                Dónde entrenar
+              </h1>
             </header>
+            <SelectorSegmentadoDeEnlaces
+              etiqueta="Dónde"
+              valor={pestana}
+              opciones={[
+                { id: "aire-libre", etiqueta: "Al aire libre", href: "/donde-entrenar?en=aire-libre" },
+                { id: "interior", etiqueta: "Interior", href: "/donde-entrenar?en=interior" },
+              ]}
+              className="w-full sm:max-w-sm"
+            />
 
             {/* `key`: al cambiar de pestaña lo de debajo se monta de nuevo y entra con
                 `.aparecer` (opacidad y 4 px, que `prefers-reduced-motion` anula). */}
