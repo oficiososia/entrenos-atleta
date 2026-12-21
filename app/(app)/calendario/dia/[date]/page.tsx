@@ -152,17 +152,21 @@ export default async function DayPage({
         <Page>
           {/* «‹ Calendario», como las demás subpantallas («‹ Ajustes»): vuelve a
               la semana de este día. Sobre el cielo, en su tinta. */}
-          <Link
-            href={hrefSemana(date)}
-            transitionTypes={VOLVER}
-            className="-mt-3 -ml-2 mb-1 inline-flex min-h-11 items-center gap-0.5 rounded-[var(--radius-md)] pr-3 pl-1 text-[length:var(--fs-4)] font-bold text-[color:var(--cielo-tx)] opacity-85 pulsable"
-          >
-            <Icon name="atras" className="size-5" aria-hidden />
-            Calendario
-          </Link>
-          <h1 className="mb-5 text-[length:var(--fs-display)] leading-[1.02] font-extrabold tracking-[-0.03em] text-[color:var(--cielo-tx)] sm:text-[length:var(--fs-display-xl)]">
-            {tituloDelDia(date, hoy)}
-          </h1>
+          {/* La cabecera de marca (barrido del 21-dic): la misma vuelta y el
+              mismo titular, ahora sobre el degradado de la marca. */}
+          <header className="cabecera-marca mb-5 px-[18px] pt-5 pb-[18px]">
+            <Link
+              href={hrefSemana(date)}
+              transitionTypes={VOLVER}
+              className="-mt-3 -ml-2 mb-1 inline-flex min-h-11 items-center gap-0.5 rounded-[var(--radius-md)] pr-3 pl-1 text-[length:var(--fs-4)] font-bold text-[color:var(--cielo-tx)] opacity-85 pulsable"
+            >
+              <Icon name="atras" className="size-5" aria-hidden />
+              Calendario
+            </Link>
+            <h1 className="font-[family-name:var(--font-titulos)] text-[length:var(--fs-display)] leading-[1.02] font-extrabold tracking-[-0.02em] text-[color:var(--cielo-tx)] sm:text-[length:var(--fs-display-xl)]">
+              {tituloDelDia(date, hoy)}
+            </h1>
+          </header>
 
           {dayAssignments.length === 0 && loose.length === 0 ? (
             <EmptyState
