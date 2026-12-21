@@ -13,7 +13,9 @@
   width: 100%;
   height: var(--control-alto);
   padding: 0 40px 0 14px;
-  border: 1px solid transparent;
+  /* Filete fino: sobre una hoja que ya es surface-2 el relleno solo no
+   * dibujaba el control (revisión final del 21-dic). */
+  border: 1px solid color-mix(in srgb, var(--color-fg) 12%, transparent);
   border-radius: var(--radio-control);
   /* Relleno suave en lugar de marco: el «campo agrupado» de iOS. */
   background: var(--color-surface-2);
