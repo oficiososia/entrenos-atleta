@@ -44,8 +44,10 @@
 /* El título grande de la casa, el mismo que «Hoy» (`components/hoy/titulo-grande.tsx`
  * en hoy-nuevo): título a 34/41 en la letra del sistema, el subtítulo DEBAJO en
  * gris y las acciones a la derecha, solo iconos, con 44 px de toque. */
+/* La cabecera es la compartida (`components/layout/cabecera-grande`); la
+ * agenda va sin el relleno de `<Page>`, así que aquí pone sus 16 a los lados. */
 .cabecera {
-  padding: 6px 16px 0;
+  padding: 0 16px;
   scroll-margin-top: 0;
 }
 
@@ -87,72 +89,29 @@
   color: var(--color-acento-texto);
 }
 
-.titular {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 8px;
-  min-height: 44px;
-  container-type: inline-size;
-}
-
-.titulo {
-  margin: 0;
-  min-width: 0;
-  font-family: var(--font-titulos);
-  font-size: 34px;
-  line-height: 41px;
-  font-weight: 700;
-  letter-spacing: 0.01em;
-  color: var(--color-fg);
-  white-space: nowrap;
-}
-
-/* Con «Hoy» las acciones se aprietan (el toque sigue en 44). Y solo si el mes
- * es largo y no cabe (medido: «Septiembre» 187 px, «Noviembre» 181,
- * «Diciembre» 166 a 34 px), el título baja a 28: nunca se parte ni se pisa. */
-.titular[data-con-hoy] {
-  gap: 4px;
-}
-
-.titular[data-con-hoy] .acciones {
-  margin-right: -14px;
-}
-
-.titular[data-con-hoy] .acciones .botonTexto {
-  padding: 0 4px;
-}
-
-@container (max-width: 350px) {
-  .titular[data-con-hoy][data-largo="2"] .titulo {
-    font-size: 28px;
-  }
-}
-
-@container (max-width: 335px) {
-  .titular[data-con-hoy][data-largo] .titulo {
-    font-size: 28px;
-  }
-}
-
+/* Las acciones del título: «Hoy», las flechas y «+». Con «Hoy» se aprietan
+ * (el toque sigue en 44); el título largo baja a 28 en la cabecera compartida
+ * (`largoDelTitulo`: medido, «Septiembre» 187 px, «Noviembre» 181, «Diciembre»
+ * 166 a 34 px). */
 .acciones {
   display: flex;
   align-items: center;
-  flex: none;
-  margin: 0 -10px -2px 0;
+}
+
+.acciones[data-con-hoy] {
+  margin-right: -4px;
+}
+
+.acciones[data-con-hoy] .botonTexto {
+  padding: 0 4px;
+}
+
+.cifras {
+  font-variant-numeric: tabular-nums;
 }
 
 .flechas {
   display: flex;
-}
-
-.subtitulo {
-  margin: 0;
-  min-height: 20px;
-  font-size: 15px;
-  line-height: 20px;
-  color: var(--color-fg-muted);
-  font-variant-numeric: tabular-nums;
 }
 
 .objetivo {
@@ -1067,7 +1026,7 @@
 
 .esqTitulo {
   display: block;
-  width: 52%;
+  width: 180px;
   height: 34px;
   margin-bottom: 4px;
   border-radius: 8px;

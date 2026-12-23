@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { AnillosDelMes, EsqueletoDeAnillos } from "@/components/grupo/anillos-del-mes";
-import { CabeceraGrande } from "@/components/grupo/cabecera-grande";
+import { CabeceraDelGrupo } from "@/components/grupo/cabecera-del-grupo";
 import { MensajeFijado } from "@/components/grupo/mensaje-fijado";
 import { Pulso, type FeedDelGrupo } from "@/components/grupo/pulso";
 import { AjustesDelGrupo, InvitacionACompartir } from "@/components/grupo-social/ajustes-del-grupo";
@@ -60,7 +60,7 @@ export default async function GrupoPage({
       <Pantalla>
         <Page>
           <div className={styles.pantalla}>
-            <CabeceraGrande conBotones={false} />
+            <CabeceraDelGrupo conBotones={false} />
             <LecturaFallida titulo="No se pudo cargar tu grupo" />
             <Link href="/coach" className={styles.enlaceTexto}>
               Ir al chat con tu entrenador
@@ -115,7 +115,7 @@ export default async function GrupoPage({
               hoy={hoy}
               feed={feedDelGrupo}
               cabecera={
-                <CabeceraGrande
+                <CabeceraDelGrupo
                   nombre={a.group_nombre}
                   noLeidos={noLeidos.estado === "ok" ? (noLeidos.datos.get(a.group_id) ?? 0) : 0}
                   selector={<SelectorDeVista vista="grupo" />}

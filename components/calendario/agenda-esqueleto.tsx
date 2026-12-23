@@ -1,3 +1,5 @@
+import { CabeceraGrande } from "@/components/layout/cabecera-grande";
+
 import { INICIALES } from "./labels";
 import { TarjetaDeFormaEsqueleto } from "./tarjeta-de-forma";
 import styles from "./agenda.module.css";
@@ -21,15 +23,16 @@ export function AgendaEsqueleto({ filas = 5 }: { filas?: number }) {
     </span>
     <div className={styles.agenda} aria-hidden>
       <div className={styles.cabecera}>
-        <div className={styles.titular}>
-          <span className={`esqueleto ${styles.esqTitulo}`} />
-        </div>
-        <p className={styles.subtitulo}>
-          <span className={`esqueleto ${styles.esqSubtitulo}`} />
-        </p>
-        {/* La fila de la carrera está siempre (con carrera o con «Añade tu carrera objetivo»). */}
-        <span className={`esqueleto ${styles.esqChip}`} />
-        <div className={styles.centinela} />
+        {/* La cabecera compartida, con huesos en el título y el subtítulo. */}
+        <CabeceraGrande
+          titulo={<span className={`esqueleto ${styles.esqTitulo}`} />}
+          subtitulo={<span className={`esqueleto ${styles.esqSubtitulo}`} />}
+          conBarra={false}
+        >
+          {/* La fila de la carrera está siempre (con carrera o con «Añade tu carrera objetivo»). */}
+          <span className={`esqueleto ${styles.esqChip}`} />
+          <div className={styles.centinela} />
+        </CabeceraGrande>
       </div>
       <div className={styles.pegajosa}>
         <div className={styles.semhdr}>

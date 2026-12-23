@@ -1,12 +1,7 @@
 /*
- * La cabecera grande de iOS (ver cabecera-grande.tsx). Solo tokens de marca;
- * el aire a los lados lo pone `<Page>` (16 en el móvil, 24 desde 640): la
- * barra plegada lo recupera con márgenes negativos para ir de borde a borde.
+ * La cabecera grande de iOS (ver cabecera-grande.tsx), la misma en Hoy,
+ * Calendario y Grupo. Solo tokens de marca.
  */
-
-.cabecera {
-  --curva: cubic-bezier(0.32, 0.72, 0, 1);
-}
 
 /* Fija bajo la muesca, con el título en 17. Opaca: lo que pasa por debajo no
  * se ve ni se lee (con un 78 % y blur, los títulos de sección asomaban). */
@@ -16,14 +11,16 @@
   z-index: 19;
   flex: none;
   height: 44px;
-  margin: 0 -16px -44px;
+  /* De borde a borde (sea cual sea el relleno de la página) y sin ocupar
+   * sitio: descuenta el aire de arriba y el hueco de la columna. */
+  margin: calc(var(--cabecera-arriba, 0px) * -1) calc(50% - 50vw) calc(-44px - var(--cabecera-hueco, 0px));
   display: grid;
   place-items: center;
   background: var(--color-bg);
   border-bottom: 0.5px solid var(--color-border);
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.25s var(--curva);
+  transition: opacity 0.25s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 .barra span {
@@ -46,12 +43,6 @@
   }
 }
 
-@media (min-width: 640px) {
-  .barra {
-    margin-inline: -24px;
-  }
-}
-
 /* En escritorio la barra lateral ya dice dónde estás. */
 @media (min-width: 1024px) {
   .barra {
@@ -68,17 +59,40 @@
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px;
+  min-height: 44px;
+  container-type: inline-size;
 }
 
 .cabecera h1 {
   min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-family: var(--font-titulos);
   font-size: 34px;
   font-weight: 700;
   line-height: 41px;
   letter-spacing: 0.01em;
   color: var(--color-fg);
+}
+
+.fila[data-largo] {
+  gap: 4px;
+}
+
+/* Un título largo baja a 28 cuando no cabe con las acciones (el Calendario
+ * con «Hoy» y «Septiembre»): medido a 360 y 375. */
+@container (max-width: 350px) {
+  .fila[data-largo="2"] h1 {
+    font-size: 28px;
+  }
+}
+
+@container (max-width: 335px) {
+  .fila[data-largo] h1 {
+    font-size: 28px;
+  }
 }
 
 /* Los botones redondos de 44 llegan hasta el borde óptico. */

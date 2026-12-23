@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+
+import { CabeceraGrande } from "@/components/layout/cabecera-grande";
 import {
   startTransition,
   useEffect,
@@ -369,9 +371,8 @@ export function AgendaDelMes({
   const [compacta, setCompacta] = useState(false);
 
   const rejillaRef = useRef<HTMLDivElement>(null);
-  const centinelaRef = useRef<HTMLDivElement>(null);
   const cuerpoRef = useRef<HTMLDivElement>(null);
-  const cabeceraRef = useRef<HTMLElement>(null);
+  const cabeceraRef = useRef<HTMLDivElement>(null);
   const flip = useRef<{ lunes: string; top: number; hacia: ModoDeLaAgenda } | null>(null);
   const enfocar = useRef(false);
   /** Hacia dónde entra la fila al cambiar de semana en el modo semana. */
@@ -418,17 +419,8 @@ export function AgendaDelMes({
     rejillaRef.current?.querySelector<HTMLElement>(`[data-f="${dia}"]`)?.focus();
   }, [dia]);
 
-  /* ── La barra compacta: aparece cuando el título grande sale por arriba. */
-  useEffect(() => {
-    const el = centinelaRef.current;
-    if (!el) return;
-    const io = new IntersectionObserver(
-      ([e]) => setCompacta(!e.isIntersecting && e.boundingClientRect.top < (e.rootBounds?.top ?? 0) + 60),
-      { rootMargin: "-44px 0px 0px 0px", threshold: 0 },
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
+  /* ── La barra compacta (la de la agenda, pegada a la fila L–D) aparece cuando
+   * la cabecera entera sale por arriba: lo dice la cabecera compartida. */
 
   /* ── Cambiar de periodo: el mes navega; la semana, dentro del mes, no. */
   function irAPeriodo(dir: 1 | -1) {
@@ -686,51 +678,61 @@ export function AgendaDelMes({
 
   return (
     <div className={styles.agenda} data-modo={modo}>
-      <header ref={cabeceraRef} className={styles.cabecera}>
-        <div className={styles.titular} data-con-hoy={verHoy || undefined} data-largo={month === 9 || month === 11 ? 2 : month === 12 ? 1 : undefined}>
-          <h1 className={styles.titulo}>{mesTitulo}</h1>
-          <div className={styles.acciones}>
-            {botonHoy}
-            <div className={styles.flechas} role="group" aria-label={modo === "semana" ? "Cambiar de semana" : "Cambiar de mes"}>
-              <button type="button" className={styles.botonIcono} aria-label={etiquetaPeriodo.anterior} onClick={() => irAPeriodo(-1)}>
-                <ChevronLeft aria-hidden />
-              </button>
-              <button type="button" className={styles.botonIcono} aria-label={etiquetaPeriodo.siguiente} onClick={() => irAPeriodo(1)}>
-                <ChevronRight aria-hidden />
-              </button>
+      <div ref={cabeceraRef} className={styles.cabecera}>
+        <CabeceraGrande
+          titulo={mesTitulo}
+          // «Hoy» junto a las flechas aprieta la fila: un mes largo baja a 28.
+          largoDelTitulo={verHoy ? (month === 9 || month === 11 ? 2 : month === 12 ? 1 : undefined) : undefined}
+          plegarCon="cabecera"
+          conBarra={false}
+          alPlegarse={setCompacta}
+          subtitulo={
+            <span className={styles.cifras}>
+              {year}
+              {sesionesDelMes > 0 ? ` · ${sesionesDelMes} ${sesionesDelMes === 1 ? "sesión" : "sesiones"}` : ""}
+            </span>
+          }
+          acciones={
+            <div className={styles.acciones} data-con-hoy={verHoy || undefined}>
+              {botonHoy}
+              <div className={styles.flechas} role="group" aria-label={modo === "semana" ? "Cambiar de semana" : "Cambiar de mes"}>
+                <button type="button" className={styles.botonIcono} aria-label={etiquetaPeriodo.anterior} onClick={() => irAPeriodo(-1)}>
+                  <ChevronLeft aria-hidden />
+                </button>
+                <button type="button" className={styles.botonIcono} aria-label={etiquetaPeriodo.siguiente} onClick={() => irAPeriodo(1)}>
+                  <ChevronRight aria-hidden />
+                </button>
+              </div>
+              {botonMas}
             </div>
-            {botonMas}
-          </div>
-        </div>
-        <p className={styles.subtitulo}>
-          {year}
-          {sesionesDelMes > 0 ? ` · ${sesionesDelMes} ${sesionesDelMes === 1 ? "sesión" : "sesiones"}` : ""}
-        </p>
-        {objetivo ? (
-          objetivoEnRejilla ? (
-            <button type="button" className={styles.objetivo} onClick={() => elegir(objetivo.fecha)}>
-              <Flag className={styles.objetivoIcono} aria-hidden />
-              <TextoDelObjetivo o={objetivo} />
-              <ChevronRight className={styles.objetivoFlecha} aria-hidden />
-            </button>
+          }
+        >
+          {objetivo ? (
+            objetivoEnRejilla ? (
+              <button type="button" className={styles.objetivo} onClick={() => elegir(objetivo.fecha)}>
+                <Flag className={styles.objetivoIcono} aria-hidden />
+                <TextoDelObjetivo o={objetivo} />
+                <ChevronRight className={styles.objetivoFlecha} aria-hidden />
+              </button>
+            ) : (
+              <Link href={`/calendario?ym=${objetivo.fecha.slice(0, 7)}&dia=${objetivo.fecha}`} className={styles.objetivo}>
+                <Flag className={styles.objetivoIcono} aria-hidden />
+                <TextoDelObjetivo o={objetivo} />
+                <ChevronRight className={styles.objetivoFlecha} aria-hidden />
+              </Link>
+            )
           ) : (
-            <Link href={`/calendario?ym=${objetivo.fecha.slice(0, 7)}&dia=${objetivo.fecha}`} className={styles.objetivo}>
+            // Sin carrera objetivo, la misma fila: dónde ponerla. Así el esqueleto
+            // (que no sabe si la hay) siempre acierta el alto y nada salta.
+            <Link href="/objetivos" className={styles.objetivo} data-tono="neutro">
               <Flag className={styles.objetivoIcono} aria-hidden />
-              <TextoDelObjetivo o={objetivo} />
+              <span>Añade tu carrera objetivo</span>
               <ChevronRight className={styles.objetivoFlecha} aria-hidden />
             </Link>
-          )
-        ) : (
-          // Sin carrera objetivo, la misma fila: dónde ponerla. Así el esqueleto
-          // (que no sabe si la hay) siempre acierta el alto y nada salta.
-          <Link href="/objetivos" className={styles.objetivo} data-tono="neutro">
-            <Flag className={styles.objetivoIcono} aria-hidden />
-            <span>Añade tu carrera objetivo</span>
-            <ChevronRight className={styles.objetivoFlecha} aria-hidden />
-          </Link>
-        )}
-        <div ref={centinelaRef} className={styles.centinela} aria-hidden />
-      </header>
+          )}
+          <div className={styles.centinela} aria-hidden />
+        </CabeceraGrande>
+      </div>
 
       <div className={styles.pegajosa}>
         <div className={styles.compacta} data-ver={compacta || undefined} inert={!compacta} aria-hidden={!compacta}>

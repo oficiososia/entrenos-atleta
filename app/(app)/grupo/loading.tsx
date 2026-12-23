@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 
 import { EsqueletoDeAnillos } from "@/components/grupo/anillos-del-mes";
-import { CabeceraGrande } from "@/components/grupo/cabecera-grande";
+import { CabeceraDelGrupo } from "@/components/grupo/cabecera-del-grupo";
 import { Page } from "@/components/layout/layouts";
 import { Pantalla } from "@/components/layout/transiciones";
 
@@ -19,7 +19,7 @@ export default function GrupoLoading() {
     <Pantalla>
       <Page>
         <div className={styles.pantalla} aria-busy="true" aria-label="Cargando tu grupo">
-          <CabeceraGrande nombre={<span className={`esqueleto ${styles.hueso} inline-block h-4 w-32 align-middle`} />} conBotones={false} />
+          <CabeceraDelGrupo nombre={<span className={`esqueleto ${styles.hueso} inline-block h-4 w-32 align-middle`} />} conBotones={false} />
           <div className={`esqueleto ${styles.hueso} ${styles.selector} h-[60px]`} />
 
           <div className={styles.bloque}>
