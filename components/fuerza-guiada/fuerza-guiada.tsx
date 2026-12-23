@@ -312,7 +312,11 @@ function Empezar({
   );
 }
 
-/** Una cifra grande con su «−» y su «+» (56 de diana) y el número editable. */
+/**
+ * Una cifra grande con su «−» y su «+» (56 de diana) y el número editable: al
+ * tocarla sale el teclado numérico (con coma para los kg). Sin valor enseña la
+ * raya de «sin dato» («— kg»), nunca un 0 que parezca un peso apuntado.
+ */
 function Paso({
   etiqueta,
   valor,
@@ -337,13 +341,13 @@ function Paso({
         <label className={styles.pasoValor}>
           <input
             className={styles.pasoInput}
-            style={{ width: `${Math.max(1, mostrado.length)}ch` }}
+            style={{ width: `${Math.max(mostrado === "" ? 2 : 1, mostrado.length)}ch` }}
             name={campo}
             inputMode={decimal ? "decimal" : "numeric"}
             autoComplete="off"
             enterKeyHint="done"
             aria-label={etiqueta}
-            placeholder="0"
+            placeholder="—"
             value={mostrado}
             onFocus={(ev) => ev.currentTarget.select()}
             onChange={(ev) => setTexto(ev.currentTarget.value)}
@@ -358,7 +362,7 @@ function Paso({
           />
           {unidad ? <span className={styles.pasoUnidad}>{unidad}</span> : null}
         </label>
-        <button type="button" className={styles.pasoBoton} aria-label={`Menos ${etiqueta.toLowerCase()}`} onClick={() => accion({ tipo: "ajustar", campo, delta: -PASO[campo] })}>
+        <button type="button" className={styles.pasoBoton} aria-label={`Menos ${etiqueta.toLowerCase()}`} disabled={valor == null} onClick={() => accion({ tipo: "ajustar", campo, delta: -PASO[campo] })}>
           <Minus aria-hidden />
         </button>
         <button type="button" className={styles.pasoBoton} aria-label={`Más ${etiqueta.toLowerCase()}`} onClick={() => accion({ tipo: "ajustar", campo, delta: PASO[campo] })}>
