@@ -195,7 +195,7 @@
   /* Chip de elección (guía §3): píldora de 40 con la diana a 44. */
   min-height: var(--control-chip);
   padding: 0 14px;
-  border-radius: var(--radio-pildora);
+  border-radius: var(--radio-chip);
   background: color-mix(in oklab, var(--color-fg) 7%, transparent);
   color: var(--color-fg);
   font-size: var(--fs-3);

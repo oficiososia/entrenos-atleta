@@ -42,7 +42,7 @@ import styles from "./trazar-recorrido.module.css";
  * teléfono. En la URL no va ninguna coordenada.
  */
 
-/** La Rioja: donde se abre sin salidas ni partida (la app sale con Tritones Rioja). */
+/** La Rioja: donde se abre sin salidas ni partida (donde entrenan los atletas de hoy). */
 const LA_RIOJA: CajaDelMapa = [
   [-2.75, 42.25],
   [-2.15, 42.52],

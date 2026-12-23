@@ -47,7 +47,9 @@ const TONOS: Record<NexoTone, { tinta: string; diagonal: string }> = {
   // Sobre el cielo de Amanecer (`--cielo`), que en claro ES latón: la diagonal
   // latón se perdía en él, así que en claro va como `brass` (Papel) y en
   // oscuro, sobre Noche, como `auto`.
-  cielo: { tinta: `light-dark(${NOCHE}, ${PAPEL})`, diagonal: `light-dark(${PAPEL}, var(--color-laton))` },
+  // La diagonal es un token (`--logo-diagonal-cielo`): un kit con `estilo`
+  // apaga el cielo y la devuelve al latón.
+  cielo: { tinta: `light-dark(${NOCHE}, ${PAPEL})`, diagonal: "var(--logo-diagonal-cielo)" },
   // Sobre un relleno `--color-fg` (el botón de Hoy de la barra): el contrario
   // de `auto`, Papel sobre Noche en claro y Noche sobre Papel en oscuro.
   invertido: { tinta: `light-dark(${PAPEL}, ${NOCHE})`, diagonal: "var(--color-laton)" },

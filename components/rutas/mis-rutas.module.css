@@ -57,7 +57,7 @@
   min-height: var(--touch);
   align-self: flex-start;
   padding: 0 12px 0 4px;
-  border-radius: var(--radio-pildora);
+  border-radius: var(--radio-boton);
   font-size: var(--fs-4);
   font-weight: 500;
   color: var(--cielo-tx);

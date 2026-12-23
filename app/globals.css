@@ -178,6 +178,9 @@
     transparent 68%
   );
   --cielo-tx: light-dark(var(--marca-tinta), var(--marca-papel));
+  /* La diagonal del logo sobre el cielo (tono `cielo`): Papel sobre el oro de
+   * Amanecer; con un `estilo` el cielo se apaga y vuelve al latón. */
+  --logo-diagonal-cielo: light-dark(#f7f5f0, var(--color-laton));
   --vidrio: light-dark(rgb(255 255 255 / 0.68), color-mix(in srgb, var(--marca-superficie-oscura) 62%, transparent));
   --vidrio-solido: light-dark(var(--marca-vidrio-solido), var(--marca-superficie-oscura));
   --vidrio-borde: light-dark(rgb(255 255 255 / 0.85), rgb(255 255 255 / 0.09));
@@ -452,6 +455,12 @@
   --radio-control: 10px;
   --radio-pequeno: 6px;
   --radio-minimo: 6px;
+  /* Botones con texto y chips con texto (23-dic-2026): de serie, píldora; un
+   * kit con `estilo` los cierra (Nexo: 10 y 8, los de iOS). Las píldoras de
+   * verdad (segmentados, insignias, puntos, círculos) siguen en
+   * `--radio-pildora`. */
+  --radio-boton: var(--radio-pildora);
+  --radio-chip: var(--radio-pildora);
 
   /* ALTURAS DE CONTROL: una fila campo + botón casa siempre porque los dos
    * salen de aquí. `--control-alto` es el campo del handoff (48); el botón de
@@ -807,8 +816,8 @@
  *
  * Tokens nuevos de FORMA y de MARCA que usan la barra de pestañas, la barra
  * lateral, la cabecera de Hoy, las tarjetas y las cifras. Los valores de
- * aquí son los de NEXO (de serie, derivados de sus primitivas); un kit con
- * `estilo` (Tritones Rioja) los pisa todos desde `marcas/index.ts`
+ * aquí son los de serie (derivados de las primitivas); un kit con `estilo`
+ * (Nexo desde el 23-dic, y cualquier club) los pisa todos desde `marcas/index.ts`
  * (`variablesDeEstilo`), junto con los de papel (`--color-bg`, `--color-fg*`,
  * `--color-brand*`, `--vidrio*`). Ninguno es una primitiva `--marca-*`.
  * ------------------------------------------------------------------------ */
@@ -976,7 +985,7 @@ body {
   }
 
   .vidrio-pastilla {
-    border-radius: 999px;
+    border-radius: var(--radio-boton);
   }
 
   /* La caja de la REGLA CONCÉNTRICA (ver «ESCALA DE RADIOS» arriba): pone su
@@ -1111,7 +1120,7 @@ body {
      * medía 55 junto a una de 48). Nunca baja de 16/16: nada diminuto. Con
      * el texto del sistema grande sigue partiendo en líneas (abajo). */
     padding: 0 clamp(16px, 6.5vw, 24px);
-    border-radius: var(--radio-pildora);
+    border-radius: var(--radio-boton);
     font-family: inherit;
     font-size: clamp(var(--fs-5), 5vw, var(--fs-5-5)); /* 16 → 18 */
     /* Parte en líneas con el texto del sistema grande en vez de salirse de la

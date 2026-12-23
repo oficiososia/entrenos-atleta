@@ -25,10 +25,11 @@ export const MARCA_POR_DEFECTO = nexo.id;
 
 /**
  * La marca que sale de este repo cuando el despliegue no fija `NEXT_PUBLIC_MARCA`.
- * De momento este repo es el de Tritones Rioja (decisión del 20-dic-2026). Para
- * volver a Nexo, pon aquí `nexo.id` o fija `NEXT_PUBLIC_MARCA=nexo` en Vercel.
+ * Este repo vuelve a ser Nexo (decisión del 23-dic-2026; del 20 al 23 fue
+ * Tritones Rioja, cuyo kit sigue registrado). Ojo: `NEXT_PUBLIC_MARCA` en
+ * Vercel gana a esto; si allí pone `tritones-rioja`, sale Tritones.
  */
-export const MARCA_DE_ESTE_REPO = tritonesRioja.id;
+export const MARCA_DE_ESTE_REPO = nexo.id;
 
 /** El kit de un id; vacío o ausente = Nexo. Lanza si el id no está registrado. */
 export function marcaDelEntorno(id: string | undefined): KitDeMarca {
@@ -145,10 +146,16 @@ export function variablesDeEstilo(kit: KitDeMarca): Record<string, string> {
     "--sombra-boton": forma.sombraBoton,
     "--radius-tarjeta": forma.radioTarjeta,
     "--radio-cabecera": forma.radioCabecera,
+    ...(forma.radioBoton ? { "--radio-boton": forma.radioBoton } : {}),
+    ...(forma.radioChip ? { "--radio-chip": forma.radioChip } : {}),
+    ...(forma.radioControl ? { "--radio-control": forma.radioControl } : {}),
+    ...(forma.radioHoja ? { "--radius-sheet": forma.radioHoja } : {}),
     // El cielo de Hoy se apaga: la marca va en la cabecera, no en el fondo.
     "--cielo": "linear-gradient(var(--color-bg), var(--color-bg))",
     "--cielo-sol": "none",
     "--cielo-tx": ld(texto.tinta),
+    // Sin el oro detrás, la diagonal del logo vuelve a ser latón.
+    "--logo-diagonal-cielo": "var(--color-laton)",
     // El «oro» (botón principal de Amanecer) es el botón de la marca.
     "--oro": `linear-gradient(${ld(acento.boton)}, ${ld(acento.boton)})`,
     "--oro-tx": ld(acento.botonTexto),
