@@ -1,18 +1,19 @@
 /*
  * La tarjeta de la forma (`tarjeta-de-forma.tsx`). Radios de iOS de Nexo
- * (`--radius-tarjeta` 12, iconos `--radio-chip` 8) y solo colores que ya existen:
- *   · fondo (CTL): el secundario de la marca, más claro en oscuro para leerse
- *     sobre #1c1c1e (#9fb8e6, 8,6:1);
- *   · fatiga (ATL): el naranja de la Z6;
- *   · frescura (TSB): éxito si es positiva o en equilibrio, aviso si hay carga
- *     (las variantes `-text`, que llegan a 4,5:1 sobre blanco).
+ * (`--radius-tarjeta` 12, iconos `--radio-chip` 8) y los colores de la forma
+ * del kit (`--pmc-*` en `app/globals.css`, validados con `dataviz` sobre la
+ * tarjeta clara y la oscura): los mismos en Hoy, en el Calendario y en
+ * Analítica.
+ *   · fondo (CTL) y fatiga (ATL): la pareja `--pmc-ctl` / `--pmc-atl`;
+ *   · frescura (TSB): `--pmc-tsb-pos` si es positiva o en equilibrio y
+ *     `--pmc-tsb-neg` si hay carga (texto a 4,5:1 o más sobre la tarjeta).
  */
 .tarjeta {
-  --forma-ctl: light-dark(var(--marca-secundario-claro), var(--marca-secundario-texto-oscuro));
-  --forma-ctl-icono: light-dark(var(--marca-secundario-claro), var(--marca-secundario-oscuro));
-  --forma-atl: var(--zone-z6-text);
-  --forma-atl-icono: var(--zone-z6);
-  --forma-tsb: var(--color-success-text);
+  --forma-ctl: var(--pmc-ctl);
+  --forma-ctl-icono: var(--pmc-ctl);
+  --forma-atl: var(--pmc-atl);
+  --forma-atl-icono: var(--pmc-atl);
+  --forma-tsb: var(--pmc-tsb-pos);
   --forma-tsb-icono: var(--color-success);
   --curva: cubic-bezier(0.32, 0.72, 0, 1);
 
@@ -24,7 +25,7 @@
 }
 
 .tarjeta[data-frescura="negativa"] {
-  --forma-tsb: var(--color-warning-text);
+  --forma-tsb: var(--pmc-tsb-neg);
   --forma-tsb-icono: var(--color-warning);
 }
 
@@ -58,6 +59,20 @@
   color: var(--forma-tsb);
 }
 
+/* La cifra con su pie («hoy», «12 dic»): solo con `pie` (la gráfica con rango). */
+.cifra {
+  display: grid;
+  justify-items: end;
+  gap: 3px;
+}
+
+.cifra small {
+  font-size: 12px;
+  line-height: 14px;
+  color: var(--color-fg-muted);
+  white-space: nowrap;
+}
+
 .grafica {
   display: block;
   width: 100%;
@@ -75,9 +90,7 @@
   stroke-width: 2.5;
   stroke-linecap: round;
   stroke-linejoin: round;
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  animation: dibuja 1.2s var(--curva) 0.15s forwards;
+  animation: descubre 1.2s var(--curva) 0.15s both;
 }
 
 .lineaCtl {
@@ -219,9 +232,17 @@
   text-align: right;
 }
 
-@keyframes dibuja {
+/* La línea se dibuja destapándola de izquierda a derecha. Con rayas
+ * (`pathLength` + `stroke-dasharray`) se quedaba a medias cuando la tarjeta
+ * mide más que su viewBox (escritorio): Chrome mide las rayas de un trazo
+ * `non-scaling-stroke` en píxeles de pantalla. */
+@keyframes descubre {
+  from {
+    clip-path: inset(-8px 100% -8px 0);
+  }
+
   to {
-    stroke-dashoffset: 0;
+    clip-path: inset(-8px);
   }
 }
 
@@ -236,7 +257,7 @@
   .relleno,
   .punto {
     animation: none;
-    stroke-dashoffset: 0;
+    clip-path: none;
     opacity: 1;
   }
 }

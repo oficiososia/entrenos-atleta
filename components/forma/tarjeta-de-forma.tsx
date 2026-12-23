@@ -1,7 +1,7 @@
 import { BatteryFull, BatteryLow, BatteryMedium, TrendingUp, Zap } from "lucide-react";
-import { useId, type CSSProperties } from "react";
+import { useId, type CSSProperties, type HTMLAttributes, type ReactNode, type Ref } from "react";
 
-import { conSigno, estadoDeFrescura, fraseDeFrescura, graficaDeForma, type PuntoDeLaPmc } from "./forma";
+import { conSigno, estadoDeFrescura, fraseDeFrescura, graficaDeForma, type GraficaDeForma, type PuntoDeLaPmc } from "./forma";
 import s from "./forma.module.css";
 
 /**
@@ -13,12 +13,12 @@ import s from "./forma.module.css";
  * punto de hoy; y debajo las tres métricas, cada una con su icono en un
  * cuadrado de 28 px (como Ajustes de iOS) y una frase que dice qué es.
  *
- * Las líneas se dibujan solas (`stroke-dashoffset` sobre `pathLength=1`) y los
+ * Las líneas se dibujan solas (se destapan con `clip-path`, de izquierda a derecha) y los
  * puntos de hoy aparecen al final; con `prefers-reduced-motion`, ya dibujadas.
  *
- * Colores: solo tokens que ya existen. Fondo = el secundario de la marca
- * (`--marca-secundario-*`), fatiga = el naranja de la Z6 (`--zone-z6*`),
- * frescura = éxito o aviso (`--color-success*` / `--color-warning*`).
+ * Colores: los de la forma del kit (`--pmc-*`, validados con `dataviz` en
+ * claro y en oscuro). Fondo = `--pmc-ctl`, fatiga = `--pmc-atl`, frescura =
+ * `--pmc-tsb-pos` o `--pmc-tsb-neg`. Los mismos en Hoy, Calendario y Analítica.
  *
  * Sin servidor ni cliente propio: lo pinta quien tenga la serie. No hereda
  * nada de la pantalla que la usa (ni márgenes ni estilos de «Hoy»): es una
@@ -34,6 +34,19 @@ import s from "./forma.module.css";
  *   · `subtitulo`  el periodo («Últimas 6 semanas»).
  *   · `className`  para colocarla (márgenes del contenedor), no para cambiarla.
  *
+ * Lo que añade la gráfica CON RANGO de Analítica (`forma-interactiva.tsx`,
+ * 23-dic-2026). Todo opcional: sin ello, la tarjeta es la de siempre.
+ *   · `grafica`    la gráfica ya calculada (otro rango, un tope de puntos),
+ *                  para quien necesita sus puntos; manda sobre `serie`/`dias`.
+ *   · `lectura`    las cifras de OTRO día (el que hay bajo el dedo): la
+ *                  frescura grande, la leyenda y las tres filas pasan a ser
+ *                  las suyas, con su color.
+ *   · `pie`        una línea bajo la cifra grande («hoy», «12 dic»).
+ *   · `lienzo`     atributos del lienzo (el deslizador: eventos, rol, foco).
+ *                  Con `role`, el SVG deja de anunciarse: lo lee el lienzo.
+ *   · `capa`       lo que va ENCIMA de la gráfica (el cursor del día).
+ *   · `eje`        otro eje en lugar de las cuatro fechas (los meses, en su sitio).
+ *
  * Uso: `<TarjetaDeForma serie={pmc.serie} />` (Hoy, el Calendario…). Su
  * esqueleto, con la forma exacta, es `<TarjetaDeFormaEsqueleto />`.
  */
@@ -44,6 +57,12 @@ export function TarjetaDeForma({
   subtitulo = "Últimas 6 semanas",
   hasta,
   className,
+  grafica,
+  lectura,
+  pie,
+  lienzo,
+  capa,
+  eje,
 }: {
   serie: readonly PuntoDeLaPmc[];
   dias?: number;
@@ -52,14 +71,22 @@ export function TarjetaDeForma({
   /** La serie acaba en un día pasado (`AAAA-MM-DD`): el eje y la frase lo dicen. Sin él, hoy. */
   hasta?: string;
   className?: string;
+  grafica?: GraficaDeForma | null;
+  lectura?: { ctl: number; atl: number; tsb: number } | null;
+  pie?: string;
+  lienzo?: HTMLAttributes<HTMLDivElement> & { ref?: Ref<HTMLDivElement> };
+  capa?: ReactNode;
+  eje?: ReactNode;
 }) {
   const id = `forma${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
-  const g = graficaDeForma(serie, { dias, hasta });
+  const g = grafica ?? graficaDeForma(serie, { dias, hasta });
   if (!g) return null;
-  const estado = estadoDeFrescura(g.hoy.tsb);
+  // Las cifras que se leen: las de hoy o, recorriendo la gráfica, las del día elegido.
+  const dia = lectura ?? g.hoy;
+  const estado = estadoDeFrescura(dia.tsb);
   // El color sigue la regla de la casa (Analítica y Calendario): por debajo
   // de cero, naranja de aviso; de cero arriba, verde. La batería, el matiz.
-  const positiva = g.hoy.tsb >= 0;
+  const positiva = dia.tsb >= 0;
   const Bateria = estado === "fresco" ? BatteryFull : estado === "equilibrio" ? BatteryMedium : BatteryLow;
 
   return (
@@ -69,10 +96,20 @@ export function TarjetaDeForma({
           <b>{titulo}</b>
           <small>{subtitulo}</small>
         </p>
-        <span className={s.grande}>
-          <span className="sr-only">{hasta ? "Frescura de ese día: " : "Frescura de hoy: "}</span>
-          {conSigno(g.hoy.tsb)}
-        </span>
+        {pie ? (
+          <span className={s.cifra}>
+            <span className={s.grande}>
+              <span className="sr-only">{lectura ? "Frescura: " : hasta ? "Frescura de ese día: " : "Frescura de hoy: "}</span>
+              {conSigno(dia.tsb)}
+            </span>
+            <small>{pie}</small>
+          </span>
+        ) : (
+          <span className={s.grande}>
+            <span className="sr-only">{hasta ? "Frescura de ese día: " : "Frescura de hoy: "}</span>
+            {conSigno(dia.tsb)}
+          </span>
+        )}
       </div>
 
       {/* Qué es cada línea, con su cifra de hoy (como en Analítica). Las cifras
@@ -80,21 +117,22 @@ export function TarjetaDeForma({
       <p className={s.leyenda} aria-hidden>
         <span style={{ "--c": "var(--forma-ctl)" } as CSSProperties}>
           <i />
-          Fondo <b>{g.hoy.ctl}</b>
+          Fondo <b>{dia.ctl}</b>
         </span>
         <span style={{ "--c": "var(--forma-atl)" } as CSSProperties}>
           <i />
-          Fatiga <b>{g.hoy.atl}</b>
+          Fatiga <b>{dia.atl}</b>
         </span>
       </p>
 
-      <div className={s.lienzo}>
+      <div {...lienzo} className={lienzo?.className ? `${s.lienzo} ${lienzo.className}` : s.lienzo}>
       <svg
         className={s.grafica}
         viewBox={`0 0 ${g.ancho} ${g.alto}`}
         preserveAspectRatio="none"
-        role="img"
-        aria-label={`Forma de fondo ${g.hoy.ctl} y fatiga ${g.hoy.atl} en las últimas seis semanas`}
+        {...(lienzo?.role
+          ? { "aria-hidden": true }
+          : { role: "img", "aria-label": `Forma de fondo ${g.hoy.ctl} y fatiga ${g.hoy.atl} en las últimas seis semanas` })}
       >
         <defs>
           <linearGradient id={`${id}-relleno`} x1="0" y1="0" x2="0" y2="1">
@@ -106,20 +144,23 @@ export function TarjetaDeForma({
           <line key={y} x1="0" x2={g.ancho} y1={y} y2={y} className={s.guia} vectorEffect="non-scaling-stroke" />
         ))}
         <path d={g.ctlRelleno} fill={`url(#${id}-relleno)`} className={s.relleno} />
-        <path d={g.ctl} pathLength={1} className={`${s.linea} ${s.lineaCtl}`} vectorEffect="non-scaling-stroke" />
-        <path d={g.atl} pathLength={1} className={`${s.linea} ${s.lineaAtl}`} vectorEffect="non-scaling-stroke" />
+        <path d={g.ctl} className={`${s.linea} ${s.lineaCtl}`} vectorEffect="non-scaling-stroke" />
+        <path d={g.atl} className={`${s.linea} ${s.lineaAtl}`} vectorEffect="non-scaling-stroke" />
       </svg>
       {/* Los puntos de hoy van fuera del SVG estirado: así son círculos, no óvalos. */}
       <div className={s.puntos} aria-hidden>
         <span className={s.punto} style={{ "--y": `${(g.finAtl.y / g.alto) * 100}%`, "--c": "var(--forma-atl)" } as CSSProperties} />
         <span className={s.punto} style={{ "--y": `${(g.finCtl.y / g.alto) * 100}%`, "--c": "var(--forma-ctl)" } as CSSProperties} />
       </div>
+      {capa}
       </div>
-      <div className={s.eje} aria-hidden>
-        {g.eje.map((e) => (
-          <span key={e.texto}>{e.texto}</span>
-        ))}
-      </div>
+      {eje ?? (
+        <div className={s.eje} aria-hidden>
+          {g.eje.map((e) => (
+            <span key={e.texto}>{e.texto}</span>
+          ))}
+        </div>
+      )}
 
       <ul className={s.metricas}>
         <Metrica
@@ -127,7 +168,7 @@ export function TarjetaDeForma({
           fondo="var(--forma-ctl-icono)"
           nombre="Forma de fondo · CTL"
           frase="Lo entrenado en las últimas 6 semanas"
-          valor={String(g.hoy.ctl)}
+          valor={String(dia.ctl)}
           color="var(--forma-ctl)"
         />
         <Metrica
@@ -135,7 +176,7 @@ export function TarjetaDeForma({
           fondo="var(--forma-atl-icono)"
           nombre="Fatiga · ATL"
           frase="Lo que llevas en los últimos 7 días"
-          valor={String(g.hoy.atl)}
+          valor={String(dia.atl)}
           color="var(--forma-atl)"
         />
         <Metrica
@@ -143,7 +184,7 @@ export function TarjetaDeForma({
           fondo="var(--forma-tsb-icono)"
           nombre="Frescura · TSB"
           frase={fraseDeFrescura(g.hoy.tsb, { pasado: hasta != null })}
-          valor={conSigno(g.hoy.tsb)}
+          valor={conSigno(dia.tsb)}
           color="var(--forma-tsb)"
         />
       </ul>

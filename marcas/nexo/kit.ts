@@ -157,5 +157,15 @@ export const nexo: KitDeMarca = {
       tarjeta: "#1f2a3a",
     },
     zonas: ZONAS_IPHONE,
+    // La forma (CTL, ATL y TSB): azul y naranja rojizo que se separan también
+    // con daltonismo (dataviz: ΔE 25,9 en claro y 27,1 en oscuro, protanopía)
+    // y pasan de 3:1 sobre la tarjeta; la frescura, verde o ámbar de texto.
+    pmc: {
+      ctl: { claro: "#2f62c4", oscuro: "#5a8ff0" },
+      atl: { claro: "#d9480f", oscuro: "#f2672a" },
+      tsbPositiva: { claro: "#147a3a", oscuro: "#4ade80" },
+      tsbNegativa: { claro: "#ad5008", oscuro: "#fbbf24" },
+      contexto: { claro: "#8e8e93", oscuro: "#8e8e93" },
+    },
   },
 };

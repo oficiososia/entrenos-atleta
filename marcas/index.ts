@@ -206,6 +206,13 @@ export function variablesDeEstilo(kit: KitDeMarca): Record<string, string> {
       v[`--zone-${z}-text`] = ld(tinta);
     }
   }
+  if (e.pmc) {
+    v["--pmc-ctl"] = ld(e.pmc.ctl);
+    v["--pmc-atl"] = ld(e.pmc.atl);
+    v["--pmc-tsb-pos"] = ld(e.pmc.tsbPositiva);
+    v["--pmc-tsb-neg"] = ld(e.pmc.tsbNegativa);
+    v["--pmc-contexto"] = ld(e.pmc.contexto);
+  }
   return v;
 }
 
