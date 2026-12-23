@@ -1,20 +1,23 @@
 import type { Metadata } from "next";
-import { Activity, CircleHelp, CloudSun, Download, FileText, Lightbulb, LogOut, MapPin, Plug, Route, ShieldCheck, Target, Trash2 } from "lucide-react";
+import { Clock, CloudSun, Download, Flag, MapPin, Route, Watch } from "lucide-react";
 
 import { logoutAction } from "@/app/(auth)/actions";
+import { SimboloDeMarca } from "@/components/brand/logo-de-marca";
 import { iconoNexo } from "@/components/ui/icon";
-import { MainAside, Page } from "@/components/layout/layouts";
+import { Page } from "@/components/layout/layouts";
 import { Cielo } from "@/components/layout/cielo";
 import { CabeceraGrande } from "@/components/layout/cabecera-grande";
 import s from "@/components/cuenta/ajustes.module.css";
+import { AvisosYAspecto } from "@/components/cuenta/avisos-y-aspecto";
 import {
   CLASE_FILA,
+  COMPARTIDO_DE_AJUSTES,
+  ContenidoDeFila,
   FilaDeAjustes,
   GrupoDeAjustes,
   GruposDeAjustes,
   piezasDeFila as f,
 } from "@/components/cuenta/lista-de-ajustes";
-import { NotificationOptIn } from "@/components/notifications/notification-opt-in";
 import { DescargarApp } from "@/components/pwa/descargar-app";
 import { VerTutorial } from "@/components/bienvenida/ver-tutorial";
 import { TUTORIAL_ACTIVO } from "@/components/bienvenida/tutorial-estado";
@@ -22,12 +25,16 @@ import { requireAthlete, type Athlete } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { fetchMyGoalEvents } from "@/lib/athlete/goal-events";
 import { mandaElGrupo, leerPertenenciaAGrupo, type PertenenciaAGrupo } from "@/lib/athlete/dias-horas-del-grupo";
+import { inicialesDe } from "@/lib/athlete/nota-del-entrenador";
+import { leerNombreDelEntrenador } from "@/lib/athlete/nota-del-entrenador-queries";
 import { getUmbralesVigentes } from "@/lib/athlete/zones-queries";
 import { todayIso } from "@/lib/athlete/agenda";
 import { leerIntegraciones } from "@/lib/integraciones/leer";
 import { TEXTOS_DEL_RELOJ } from "@/lib/intervals-icu/textos-del-reloj";
 import { ETIQUETA_ESTADO, estadoDeServicios } from "@/lib/integraciones/pasos";
 import { VERSION_APP } from "@/lib/pwa/version";
+import { BARRAS_DEL_TEMA } from "@/lib/tema/barras";
+import { leerTemaDeLaPeticion } from "@/lib/tema/servidor";
 import { cn } from "@/lib/utils";
 import { MARCA_POR_DEFECTO, marca } from "@/marcas";
 import { leerMisSitios } from "@/lib/meteo/sitios-queries";
@@ -60,15 +67,16 @@ export const metadata: Metadata = {
  * `/perfil` redirige aquí (`next.config.ts`) y las subpantallas que volvían a
  * «‹ Mi perfil» vuelven a «‹ Ajustes» (`components/layout/volver-a-ajustes.tsx`).
  *
- * El reparto en columnas de escritorio (`<MainAside>`, los avisos en la
- * estrecha y «Más opciones» de ancho completo debajo) es el que ya tenía
- * Ajustes y se razonó, medido, el 27-ago: la columna que acompaña no puede
- * pesar más que la principal, y en móvil el orden del DOM es el de lectura.
- * Las listas agrupadas se quedan a 2/3 del lienzo en escritorio para no
- * estirar una fila de una línea a 1136px.
+ * Con la base de iPhone (23-dic-2026, maqueta aprobada): la fila de la cuenta
+ * arriba (quién eres, tu club, tu grupo y tu entrenador) y debajo listas
+ * agrupadas de iOS, en este orden: «Tu plan», «Avisos y aspecto» (los avisos
+ * son ahora un interruptor en su fila, y «Apariencia» es nueva: Sistema, Claro
+ * u Oscuro), «Cuenta», «Ayuda», «Tus datos», «Legal», «Más» y «Cerrar sesión»
+ * sola al final. Cada fila dice a la derecha lo que ya hay, o en ámbar lo que
+ * falta. Las piezas, en `components/cuenta/lista-de-ajustes.tsx`.
  *
- * Con Amanecer (2-nov-2026): el cielo corto con «Ajustes» en grande, y cada
- * grupo en una tarjeta de vidrio (`components/cuenta/lista-de-ajustes.tsx`).
+ * En ordenador es la misma columna, con tope de ancho: una fila de una línea
+ * estirada a 1100 px no se lee.
  */
 
 /** Lee una columna de `athletes`; `campo` es una clave real de la fila. */
@@ -78,26 +86,25 @@ function leer<T>(athlete: Athlete, campo: keyof Athlete, porDefecto: T): T {
 }
 
 /**
- * `resumen` es el DATO, siempre en gris; `falta`, el chip ámbar corto que dice
- * lo que le queda por decir. Sin `falta`, la ficha está completa (no lleva
- * marca de «hecho»: como en Integraciones, lo completo no se celebra).
+ * `resumen` es el DATO en corto, en gris a la derecha de la fila; `falta`, el
+ * aviso ámbar que dice lo que le queda por decir, y que va EN LUGAR del dato.
+ * Sin `falta`, la ficha está completa (no lleva marca de «hecho»: como en
+ * Integraciones, lo completo no se celebra).
  */
 type Estado = { completo: boolean; resumen: string; falta?: string };
 
 /** Lo que dice una tarjeta cuando su consulta falla. */
 const NO_COMPROBADO: Estado = {
   completo: false,
-  resumen: "No se ha podido comprobar. Recarga la página.",
+  resumen: "Sin comprobar",
 };
 
 /* ── Los tres estados ────────────────────────────────────────────────────── */
 
-const DIA_CORTO = ["", "lun", "mar", "mié", "jue", "vie", "sáb", "dom"];
-
 function estadoSemana(athlete: Athlete, pertenencia: PertenenciaAGrupo): Estado {
   // De grupo: sus días y horas los marca el grupo; no es un hueco suyo.
   if (mandaElGrupo(pertenencia)) {
-    return { completo: true, resumen: `Días y horas de tu grupo «${pertenencia.grupo}»` };
+    return { completo: true, resumen: "Los de tu grupo" };
   }
   const horas = leer<number | null>(athlete, "weekly_hours_target", null);
   const dias = leer<number[]>(athlete, "available_days", []);
@@ -107,14 +114,11 @@ function estadoSemana(athlete: Athlete, pertenencia: PertenenciaAGrupo): Estado 
     return { completo: false, resumen: "Sin horas ni días", falta: "Faltan tus horas" };
   }
 
-  const listaDias =
-    dias.length === 0 || dias.length === 7
-      ? "todos los días"
-      : dias.map((d) => DIA_CORTO[d]).join(", ");
-
+  // Sin días marcados cuenta como todos (así lo lee el plan).
+  const cuantos = dias.length === 0 ? 7 : dias.length;
   // Coma decimal: «9.5 h» se lee a inglés en una app que habla español.
   const horasTexto = String(horas).replace(".", ",");
-  return { completo: true, resumen: `${horasTexto} h · ${listaDias}` };
+  return { completo: true, resumen: `${horasTexto} h · ${cuantos} ${cuantos === 1 ? "día" : "días"}` };
 }
 
 function estadoUmbrales(f: Record<string, number | null> | null): Estado {
@@ -128,26 +132,27 @@ function estadoUmbrales(f: Record<string, number | null> | null): Estado {
     else faltan.push(texto);
   };
 
+  marcar(f.ftp_watts, "FTP", `FTP ${f.ftp_watts} W`);
   const ritmo = f.threshold_pace_s_per_km;
   marcar(
     ritmo,
     "ritmo de carrera",
-    ritmo ? `carrera ${Math.floor(ritmo / 60)}'${String(ritmo % 60).padStart(2, "0")}"` : "",
+    ritmo ? `Carrera ${Math.floor(ritmo / 60)}:${String(ritmo % 60).padStart(2, "0")} /km` : "",
   );
-  marcar(f.ftp_watts, "FTP", `FTP ${f.ftp_watts} W`);
   const css = f.css_swim_s_per_100m;
   marcar(
     css,
     "ritmo de nado",
-    css ? `nado ${Math.floor(css / 60)}'${String(css % 60).padStart(2, "0")}"` : "",
+    css ? `Nado ${Math.floor(css / 60)}:${String(css % 60).padStart(2, "0")} /100 m` : "",
   );
-  marcar(f.threshold_hr, "pulso de umbral", `umbral ${f.threshold_hr} ppm`);
+  marcar(f.threshold_hr, "pulso de umbral", `Umbral ${f.threshold_hr} lpm`);
 
-  if (faltan.length === 0) return { completo: true, resumen: puestos.join(" · ") };
+  // A la derecha de la fila cabe UN dato: el primero que haya (los demás, en /zonas).
+  if (faltan.length === 0) return { completo: true, resumen: puestos[0] };
 
   return {
     completo: false,
-    resumen: puestos.length > 0 ? puestos.join(" · ") : "Sin umbrales",
+    resumen: puestos.length > 0 ? puestos[0] : "Sin umbrales",
     falta: faltan.length === 1 ? `Falta ${faltan[0]}` : `Faltan ${faltan.length} umbrales`,
   };
 }
@@ -171,26 +176,23 @@ function estadoObjetivos(
     };
   }
 
-  return { completo: true, resumen: `${cuantas}, con su distancia` };
+  return { completo: true, resumen: cuantas };
 }
 
 /** «Alcobendas · 3 sitios» · «Sin guardar»: lo que dice la fila del tiempo. */
 function detalleDeSitios({ sitios, fallo }: Awaited<ReturnType<typeof leerMisSitios>>): string {
-  if (fallo) return "No se ha podido comprobar";
+  if (fallo) return "Sin comprobar";
   if (sitios.length === 0) return "Sin guardar";
-  return sitios.length === 1 ? sitios[0].nombre : `${sitios[0].nombre} · ${sitios.length} sitios`;
+  return sitios.length === 1 ? sitios[0].nombre : `${sitios[0].nombre} y ${sitios.length - 1} más`;
 }
 
 /** «IA: no» · «Todo dado» · lo que dice la fila de Privacidad y consentimientos. */
 function detalleDePermisos(l: LecturaDeConsentimientos): string {
-  if (!l.ok) return "Términos, salud e IA";
+  if (!l.ok) return "Sin comprobar";
   const salud = l.estado.salud?.otorgado ? "Salud: sí" : "Salud: no";
   const ia = l.estado.ia_salud?.otorgado ? "IA: sí" : "IA: no";
   return `${salud} · ${ia}`;
 }
-
-/** En escritorio, a 2/3 del lienzo (menos medio hueco), alineada con la columna principal de `<MainAside>`. */
-const A_DOS_TERCIOS = "lg:max-w-[calc((100%-16px)*2/3)]";
 
 export default async function AjustesPage() {
   const athlete = await requireAthlete();
@@ -199,7 +201,7 @@ export default async function AjustesPage() {
   // Los umbrales VIGENTES (los de sus zonas, los de su entrenador) y su FC:
   // el resumen tiene que decir lo mismo que /zonas.
   // Todo a la vez (sus sitios también: antes se esperaban DESPUÉS, en medio del JSX).
-  const [vigentes, eventos, pertenencia, { entrada, reloj }, permisos, sitios] = await Promise.all([
+  const [vigentes, eventos, pertenencia, { entrada, reloj }, permisos, sitios, entrenador, tema] = await Promise.all([
     getUmbralesVigentes(
       supabase,
       athlete.id,
@@ -213,6 +215,10 @@ export default async function AjustesPage() {
     // La misma lectura que ya hizo el layout (`React.cache`): no se repite.
     leerMisConsentimientosDeLaPeticion(athlete.id),
     leerMisSitios(),
+    // Quién le entrena, para la fila de la cuenta y el pie de los avisos.
+    leerNombreDelEntrenador(athlete.coach_id),
+    // El tema de la cookie: la fila «Apariencia» lo dice desde el primer HTML.
+    leerTemaDeLaPeticion(),
   ]);
   // Sin los «Ya lo he hecho» del navegador: aquí solo cuenta lo detectado.
   const estados = estadoDeServicios({ ...entrada, marcados: new Set() });
@@ -236,6 +242,13 @@ export default async function AjustesPage() {
     (e) => !e.completo && e !== NO_COMPROBADO,
   ).length;
   const comprobadoTodo = [semana, umbrales, objetivos].every((e) => e !== NO_COMPROBADO);
+
+  // La fila de la cuenta: su nombre, y de dónde es (el club de este despliegue,
+  // si lo tiene, y su grupo). No hay tabla de clubes: el club es la marca.
+  const nombre = [athlete.first_name, athlete.last_name].filter(Boolean).join(" ").trim() || "Tu cuenta";
+  const deDonde = [marca.id !== MARCA_POR_DEFECTO ? marca.nombre : null, pertenencia.grupo]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
     <Pantalla entrada="escalonada">
@@ -262,157 +275,169 @@ export default async function AjustesPage() {
             />
 
             <GruposDeAjustes>
+              {/* LA CUENTA — quién eres y con quién entrenas. No lleva a ninguna
+                  parte: no hay pantalla de perfil que editar. */}
+              <GrupoDeAjustes id="ajustes-cuenta-tuya" className="pt-2!">
+                <div className={s.perfil}>
+                  <span className={s.avatar} aria-hidden>
+                    {inicialesDe(nombre)}
+                  </span>
+                  <div className={s.perfilTexto}>
+                    <p className={s.perfilNombre}>{nombre}</p>
+                    {deDonde ? <p className={s.perfilSub}>{deDonde}</p> : null}
+                    {entrenador ? <p className={s.perfilSub}>Te entrena {entrenador}</p> : null}
+                  </div>
+                </div>
+              </GrupoDeAjustes>
+
               {/* TU PLAN — las tres fichas con estado que eran «Mi perfil». */}
-              <GrupoDeAjustes id="ajustes-tu-plan" titulo="Tu plan" tour="ajustes-plan" className={A_DOS_TERCIOS}>
+              <GrupoDeAjustes id="ajustes-tu-plan" titulo="Tu plan" tour="ajustes-plan">
                 <FilaDeAjustes
                   href="/ajustes/disponibilidad"
-                  icono={iconoNexo("calendario")}
+                  icono={Clock}
+                  color="laton"
                   titulo="Disponibilidad"
-                  detalle={semana.resumen}
+                  valor={semana.falta ? undefined : semana.resumen}
                   falta={semana.falta}
                 />
                 <FilaDeAjustes
                   href="/zonas"
-                  icono={Activity}
+                  icono={iconoNexo("pulso")}
+                  color="rojo"
                   titulo="Zonas y umbrales"
-                  detalle={umbrales.resumen}
+                  valor={umbrales.falta ? undefined : umbrales.resumen}
                   falta={umbrales.falta}
+                  compartido={COMPARTIDO_DE_AJUSTES.zonas}
                 />
                 {/* Sin carrera apuntada, el alta ya abierta (plan de intuitividad, P4). */}
                 <FilaDeAjustes
                   href={eventos !== null && eventos.length === 0 ? "/objetivos?nuevo=1" : "/objetivos"}
-                  icono={Target}
+                  icono={Flag}
+                  color="azul"
                   titulo="Objetivos"
-                  detalle={objetivos.resumen}
+                  valor={objetivos.falta ? undefined : objetivos.resumen}
                   falta={objetivos.falta}
                 />
               </GrupoDeAjustes>
 
-              <MainAside
-                aside={
-                  /* Los avisos push. En móvil y tablet, debajo de la cuenta (el
-                     `mt` completa los 24 px de entre grupos: `<MainAside>`
-                     separa 12/16); en escritorio, la segunda columna, bajada lo
-                     que mide el rótulo de «Cuenta» para alinear las tarjetas.
-                     El margen va EN la tarjeta: sin avisos configurados no
-                     sale nada, y la columna vacía no deja hueco. */
-                  <NotificationOptIn className="mt-3 sm:mt-2 lg:mt-[22px]" />
-                }
-              >
-                {/* La fila de «Descargar app» desaparece con la app instalada:
-                    el filete entre filas lo pone la lista con `* + *`. */}
-                <GrupoDeAjustes id="ajustes-cuenta" titulo="Cuenta">
-                  {/* Primera (plan de intuitividad, P9): en iOS los avisos push
-                      SOLO funcionan con la app instalada. Si ya lo está, no se
-                      renderiza. */}
-                  <DescargarApp variante="fila" />
-                  {/* Qué comparte con su grupo (la hoja de consentimiento de /grupo). */}
-                  {pertenencia.grupo ? (
-                    <FilaDeAjustes
-                      href="/grupo?ajustes=1"
-                      icono={iconoNexo("grupo")}
-                      titulo="Tu grupo"
-                      detalle={`Qué compartes con ${pertenencia.grupo}`}
-                    />
-                  ) : null}
+              {/* AVISOS Y ASPECTO — el interruptor de los avisos push de este
+                  dispositivo y el tema de la app (components/cuenta/avisos-y-aspecto). */}
+              <AvisosYAspecto temaInicial={tema} barras={BARRAS_DEL_TEMA} entrenador={entrenador} />
+
+              {/* La fila de «Descargar app» desaparece con la app instalada:
+                  el filete entre filas lo pone la lista con `* + *`. */}
+              <GrupoDeAjustes id="ajustes-cuenta" titulo="Cuenta">
+                {/* Primera (plan de intuitividad, P9): en iOS los avisos push
+                    SOLO funcionan con la app instalada. Si ya lo está, no se
+                    renderiza. */}
+                <DescargarApp variante="fila" />
+                {/* Qué comparte con su grupo (la hoja de consentimiento de /grupo). */}
+                {pertenencia.grupo ? (
                   <FilaDeAjustes
-                    href="/donde-entrenar"
-                    tour="ajustes-donde-entrenar"
-                    icono={MapPin}
-                    titulo="Dónde entrenar"
-                    detalle="Rutas, tramos, piscinas y pistas"
+                    href="/grupo?ajustes=1"
+                    icono={iconoNexo("grupo")}
+                    color="azul"
+                    titulo="Tu grupo"
+                    valor={pertenencia.grupo}
                   />
-                  {/* Sus rutas guardadas y el tiempo por el camino (18-nov-2026). */}
-                  <FilaDeAjustes href="/rutas" icono={Route} titulo="Mis rutas" detalle="Con el tiempo por el camino" />
-                  {/* La localidad del tiempo de sus sesiones (components/meteo). */}
-                  <FilaDeAjustes
-                    href="/ajustes/tiempo"
-                    icono={CloudSun}
-                    titulo="Tus sitios para el tiempo"
-                    detalle={detalleDeSitios(sitios)}
-                  />
-                  <FilaDeAjustes
-                    href="/integraciones"
-                    tour="ajustes-integraciones"
-                    icono={Plug}
-                    titulo="Integraciones"
-                    // Las marcas que conoce, no la del puente (plan de intuitividad, P8).
-                    // Sin reloj automático, nunca «conectado»: un enlace de antes
-                    // del 20-dic sin token no trae nada (lib/intervals-icu/reloj-automatico.ts).
-                    detalle={
-                      reloj.automatico
-                        ? `${TEXTOS_DEL_RELOJ.automatico.filaDeAjustes} · ${ETIQUETA_ESTADO[estados.intervals].toLowerCase()}`
-                        : reloj.conectable
-                          ? `${TEXTOS_DEL_RELOJ.automatico.filaDeAjustes} · ${ETIQUETA_ESTADO.no.toLowerCase()}`
-                          : TEXTOS_DEL_RELOJ.aMano.filaDeAjustes
-                    }
-                  />
-                </GrupoDeAjustes>
-              </MainAside>
+                ) : null}
+                <FilaDeAjustes
+                  href="/donde-entrenar"
+                  tour="ajustes-donde-entrenar"
+                  icono={MapPin}
+                  color="verde"
+                  titulo="Dónde entrenar"
+                  detalle="Rutas, tramos, piscinas y pistas"
+                />
+                {/* Sus rutas guardadas y el tiempo por el camino (18-nov-2026). */}
+                <FilaDeAjustes href="/rutas" icono={Route} color="verde" titulo="Mis rutas" />
+                {/* La localidad del tiempo de sus sesiones (components/meteo). */}
+                <FilaDeAjustes
+                  href="/ajustes/tiempo"
+                  icono={CloudSun}
+                  color="azul"
+                  titulo="Tus sitios para el tiempo"
+                  valor={detalleDeSitios(sitios)}
+                />
+                <FilaDeAjustes
+                  href="/integraciones"
+                  tour="ajustes-integraciones"
+                  icono={Watch}
+                  color="noche"
+                  titulo="Integraciones"
+                  // Las marcas que conoce, no la del puente (plan de intuitividad, P8).
+                  // Sin reloj automático, nunca «conectado»: un enlace de antes
+                  // del 20-dic sin token no trae nada (lib/intervals-icu/reloj-automatico.ts).
+                  detalle={
+                    reloj.automatico
+                      ? `${TEXTOS_DEL_RELOJ.automatico.filaDeAjustes}, ${ETIQUETA_ESTADO[estados.intervals].toLowerCase()}`
+                      : reloj.conectable
+                        ? `${TEXTOS_DEL_RELOJ.automatico.filaDeAjustes}, ${ETIQUETA_ESTADO.no.toLowerCase()}`
+                        : TEXTOS_DEL_RELOJ.aMano.filaDeAjustes
+                  }
+                />
+              </GrupoDeAjustes>
 
               {/* AYUDA — la guía de cada pantalla (`/ayuda`) y el recorrido de
                   bienvenida, juntos y antes de los datos: es lo que busca quien
                   empieza (plan de intuitividad, P1). */}
-              <GrupoDeAjustes id="ajustes-ayuda" titulo="Ayuda" className={A_DOS_TERCIOS}>
-                <FilaDeAjustes
-                  href="/ayuda"
-                  icono={CircleHelp}
-                  titulo="Guía de Nexo"
-                  detalle="Cada pantalla y cada palabra, en llano"
-                />
+              <GrupoDeAjustes id="ajustes-ayuda" titulo="Ayuda">
+                <FilaDeAjustes href="/ayuda" titulo="Guía de Nexo" detalle="Cada pantalla y cada palabra, en llano" />
                 {/* Vuelve a abrir la bienvenida del primer día (components/bienvenida). */}
                 {TUTORIAL_ACTIVO ? <VerTutorial /> : null}
               </GrupoDeAjustes>
 
               {/* TUS DATOS — sus derechos RGPD: llevárselos (`app/api/mis-datos`)
                   y borrarse (`/ajustes/borrar-cuenta`, con la confirmación fuerte). */}
-              <GrupoDeAjustes id="ajustes-datos" titulo="Tus datos" className={A_DOS_TERCIOS}>
+              <GrupoDeAjustes id="ajustes-datos" titulo="Tus datos">
                 {/* Sus permisos: ver, dar y retirar (auditoría 10-nov, R-01/R-08). */}
                 <FilaDeAjustes
                   href="/ajustes/privacidad"
-                  icono={ShieldCheck}
                   titulo="Privacidad y consentimientos"
                   detalle={detalleDePermisos(permisos)}
                 />
                 {/* Descarga de fichero, no navegación: `<a download>` y no `<Link>`. */}
                 <a href="/api/mis-datos" download className={CLASE_FILA}>
-                  <Download className={cn(f.icono, "size-5")} aria-hidden />
-                  <span className={cn(f.texto, f.titulo)}>Descargar mis datos</span>
+                  <ContenidoDeFila
+                    titulo="Descargar mis datos"
+                    chevron={false}
+                    derecha={<Download className={cn(f.accion, "size-5")} aria-hidden />}
+                  />
                 </a>
-                <FilaDeAjustes href="/ajustes/borrar-cuenta" icono={Trash2} titulo="Borrar mi cuenta" peligro />
+                <FilaDeAjustes href="/ajustes/borrar-cuenta" titulo="Borrar mi cuenta" peligro />
               </GrupoDeAjustes>
 
               {/* Los textos legales, siempre a mano (R-08). Páginas públicas. */}
-              <GrupoDeAjustes id="ajustes-legal" titulo="Legal" className={A_DOS_TERCIOS}>
-                <FilaDeAjustes href="/privacidad" icono={ShieldCheck} titulo="Política de privacidad" />
-                <FilaDeAjustes href="/terminos" icono={FileText} titulo="Términos de uso" />
+              <GrupoDeAjustes id="ajustes-legal" titulo="Legal">
+                <FilaDeAjustes href="/privacidad" titulo="Política de privacidad" />
+                <FilaDeAjustes href="/terminos" titulo="Términos de uso" />
               </GrupoDeAjustes>
 
-              <GrupoDeAjustes id="ajustes-mas" titulo="Más opciones" className={A_DOS_TERCIOS}>
-                <FilaDeAjustes href="/actividades" icono={Activity} titulo="Actividades" />
+              <GrupoDeAjustes id="ajustes-mas" titulo="Más">
+                <FilaDeAjustes href="/actividades" titulo="Actividades" />
                 {/* TEMPORAL («Mandar una mejora»): se quita con QUITAR-SUGERENCIAS.md. */}
-                <FilaDeAjustes href="/ajustes/mejora" icono={Lightbulb} titulo="Mandar una mejora" detalle="Un fallo o una idea" />
+                <FilaDeAjustes href="/ajustes/mejora" titulo="Mandar una mejora" detalle="Un fallo o una idea" />
+              </GrupoDeAjustes>
+
+              {/* Sola en su tarjeta y centrada, como en iOS: lo último de la pantalla. */}
+              <GrupoDeAjustes id="ajustes-salir">
                 <form action={logoutAction}>
-                  <button type="submit" className={cn(CLASE_FILA, f.peligro, "cursor-pointer")}>
-                    <LogOut className={cn(f.icono, "size-5")} aria-hidden />
-                    <span className={cn(f.texto, f.titulo)}>Cerrar sesión</span>
+                  <button type="submit" className={cn(CLASE_FILA, f.peligro, f.centrada, "cursor-pointer")}>
+                    <ContenidoDeFila titulo="Cerrar sesión" chevron={false} />
                   </button>
                 </form>
               </GrupoDeAjustes>
             </GruposDeAjustes>
 
-            {/* «by Nexo» al final de Ajustes en el móvil (el usuario, 20-dic-2026);
-                en ordenador va al pie de la barra lateral. */}
-            {marca.id !== MARCA_POR_DEFECTO ? (
-              <p className="mt-8 text-center text-[length:var(--fs-2)] font-semibold text-[color:var(--color-fg-subtle)] lg:hidden">
-                {marca.nombre} · by Nexo
+            {/* El pie de la app: su símbolo, la versión desplegada (sha corto,
+                para comprobar que se ha actualizado sola) y de quién es. */}
+            <footer className={s.pieApp}>
+              <SimboloDeMarca size={28} />
+              <p>
+                Versión {VERSION_APP}
+                {marca.id !== MARCA_POR_DEFECTO ? ` · ${marca.nombre}` : null} · by Nexo
               </p>
-            ) : null}
-
-            {/* La versión desplegada (sha corto), para comprobar que se ha actualizado sola. */}
-            <p className="mt-8 text-center text-[length:var(--fs-1)] text-[color:var(--color-fg-subtle)]">
-              Versión {VERSION_APP}
-            </p>
+            </footer>
           </EntradaEscalonada>
         </Page>
       </Cielo>
