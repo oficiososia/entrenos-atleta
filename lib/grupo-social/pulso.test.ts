@@ -123,7 +123,7 @@ describe("los anillos del mes", () => {
       HOY,
     )!;
     expect(a.anillos.map((x) => x.clave)).toEqual(["ciclismo", "carrera", "natacion"]);
-    expect(a.anillos[0]).toMatchObject({ tipo: "cifras", hecho: "240", pie: "/ 230 h", fraccion: 1, alcanzada: true });
+    expect(a.anillos[0]).toMatchObject({ tipo: "cifras", hecho: "240", pie: "h / 230 h", fraccion: 1, alcanzada: true });
     expect(a.anillos[2]!.fraccion).toBeCloseTo(58 / 70);
     expect(a.titular).toBe("Bici, ya conseguida");
     expect(a).toMatchObject({ mes: "diciembre", dia: 23, dias: 31 });
@@ -145,7 +145,7 @@ describe("los anillos del mes", () => {
       meta({ mes: "2026-12", hecho: 999, objetivo: null }), // el mes en curso no cuenta
     ];
     const a = anillosDelMes([meta({ clave: "carrera", hecho: 312.4, objetivo: null, modo: "sin_meta" })], HOY, historial)!;
-    expect(a.anillos[0]).toMatchObject({ tipo: "referencia", hecho: "312", pie: "km", nota: "mejor mes 410", vara: "meses", alcanzada: false });
+    expect(a.anillos[0]).toMatchObject({ tipo: "referencia", hecho: "312", pie: "km", nota: "mejor mes 410 km", vara: "meses", alcanzada: false });
     expect(a.anillos[0]!.fraccion).toBeCloseTo(312.4 / 410.2);
     expect(a.anillos[0]!.texto).toBe("Carrera: 312 km este mes, sin meta; su mejor mes de los 3 anteriores fue 410 km");
     expect(a.referencia).toBe("Sin meta, el anillo se mide con el mejor de los 3 meses anteriores.");
@@ -153,7 +153,7 @@ describe("los anillos del mes", () => {
 
   it("sin historial, la referencia es el récord del grupo; pasarla llena el anillo", () => {
     const a = anillosDelMes([meta({ clave: "carrera", hecho: 600, objetivo: null, record: 560 })], HOY)!;
-    expect(a.anillos[0]).toMatchObject({ tipo: "referencia", pie: "km", nota: "récord 560", fraccion: 1 });
+    expect(a.anillos[0]).toMatchObject({ tipo: "referencia", pie: "km", nota: "récord 560 km", fraccion: 1 });
     expect(a.titular).toBe("Carrera, por encima de su récord");
     expect(a.referencia).toBe("Sin meta, el anillo se mide con el récord del grupo.");
   });

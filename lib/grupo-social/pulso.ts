@@ -204,14 +204,14 @@ function anilloDe(fila: FilaMetaMes, clave: ClaveAnillo, historial: readonly Fil
   if (fila.objetivo == null || !(fila.objetivo > 0)) {
     const ref = referenciaDe(fila, historial);
     if (ref) {
-      const vara = sinUnidad(fila.unidad, ref.valor);
       return {
         clave,
         nombre,
         tipo: "referencia",
         hecho: sinUnidad(fila.unidad, fila.hecho),
         pie: u,
-        nota: `${ref.de === "meses" ? "mejor mes" : "récord"} ${vara}`,
+        // Con su unidad: «mejor mes 142 h» (cada cifra lleva la suya).
+        nota: `${ref.de === "meses" ? "mejor mes" : "récord"} ${formatearMeta(fila.unidad, ref.valor)}`,
         vara: ref.de,
         fraccion: Math.min(1, Math.max(0, fila.hecho / ref.valor)),
         alcanzada: false,
@@ -240,7 +240,8 @@ function anilloDe(fila: FilaMetaMes, clave: ClaveAnillo, historial: readonly Fil
     nombre,
     tipo: "cifras",
     hecho,
-    pie: `/ ${objetivo}`,
+    // La unidad junto a cada cifra: «96 h / 150 h», no «96 / 150 h».
+    pie: `${u} / ${objetivo}`,
     nota: null,
     vara: null,
     fraccion: Math.min(1, Math.max(0, fila.hecho / fila.objetivo)),

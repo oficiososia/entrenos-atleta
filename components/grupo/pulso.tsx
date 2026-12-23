@@ -85,12 +85,22 @@ type HojaAbierta = { athleteId: string; nombre: string };
  */
 const NombreEnLaHoja = createContext<string | null>(null);
 
+/** El `<Compartido>` de la casa más la clase `sobre-la-hoja`: el avatar viaja por ENCIMA de la hoja (globals.css). */
+function CompartidoSobreLaHoja({ nombre, children }: { nombre: string; children: ReactNode }) {
+  if (!VTDeReact) return <>{children}</>;
+  return (
+    <VTDeReact name={nombre} share="compartido sobre-la-hoja" default="none">
+      {children}
+    </VTDeReact>
+  );
+}
+
 function Viaja({ nombre, children }: { nombre: string; children: ReactNode }) {
-  return useContext(NombreEnLaHoja) === nombre ? <>{children}</> : <Compartido nombre={nombre}>{children}</Compartido>;
+  return useContext(NombreEnLaHoja) === nombre ? <>{children}</> : <CompartidoSobreLaHoja nombre={nombre}>{children}</CompartidoSobreLaHoja>;
 }
 
 function ViajaALaHoja({ nombre, children }: { nombre: string; children: ReactNode }) {
-  return useContext(NombreEnLaHoja) === nombre ? <Compartido nombre={nombre}>{children}</Compartido> : <>{children}</>;
+  return useContext(NombreEnLaHoja) === nombre ? <CompartidoSobreLaHoja nombre={nombre}>{children}</CompartidoSobreLaHoja> : <>{children}</>;
 }
 
 type Entrada = { vista: Vista; scroll: number };
@@ -107,7 +117,7 @@ const addTransitionType = (React as { addTransitionType?: (tipo: string) => void
  * `-fundido`): paso corto en la dirección y fundido. Los `<Compartido>` de
  * dentro (avatar, título) se emparejan igual y viajan por encima.
  */
-type PropsDeVT = { children: ReactNode; enter?: unknown; exit?: unknown; default?: unknown };
+type PropsDeVT = { children: ReactNode; name?: string; share?: unknown; enter?: unknown; exit?: unknown; default?: unknown };
 const VTDeReact = (React as { ViewTransition?: (p: PropsDeVT) => ReactNode }).ViewTransition;
 const CAMBIO_DE_VISTA = {
   "dia-siguiente": "contenido-siguiente", // los tipos de DIA_SIGUIENTE / DIA_ANTERIOR

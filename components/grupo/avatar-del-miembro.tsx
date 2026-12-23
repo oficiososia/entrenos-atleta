@@ -49,7 +49,7 @@ export function AvatarDelMiembro({
       {inicialesDe(nombre)}
       {conInsignia && color && icono ? (
         <span className={styles.insigniaDeporte}>
-          <Icon name={icono} size={20} />
+          <Icon name={icono} size={20} strokeWidth={2.25} />
         </span>
       ) : null}
     </span>

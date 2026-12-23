@@ -78,17 +78,20 @@
 
 .cabecera {
   display: flex;
-  align-items: flex-end;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
   padding-top: 4px;
 }
 
-.antetitulo {
-  margin: 0 0 2px;
+/* El subtítulo va DEBAJO del título, en gris (el patrón de cabecera de todas
+ * las pantallas). */
+.subtitulo {
+  margin: 2px 0 0;
   color: var(--color-fg-muted);
-  font-size: 15px;
-  font-weight: 500;
+  font-size: 17px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
 }
 
 .tituloGrande {
@@ -102,10 +105,15 @@
 
 .botonesCabecera {
   display: flex;
-  gap: 10px;
-  padding-bottom: 4px;
+  gap: 0;
+  /* Como en Hoy: el icono de la derecha se alinea con el borde de la página,
+   * y los dos quedan centrados con la línea del título (37 px). */
+  margin-top: -4px;
+  margin-right: -10px;
 }
 
+/* Acción de cabecera: solo el icono, sin relleno, con su diana de 44 (la
+ * campana de Hoy). El fondo sale solo al pasar el ratón. */
 .botonIcono {
   position: relative;
   display: grid;
@@ -113,10 +121,16 @@
   width: 44px;
   height: 44px;
   border: 0;
-  border-radius: var(--radio-boton);
-  background: var(--pista);
-  color: var(--color-acento-texto);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-fg);
   cursor: pointer;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .botonIcono:hover {
+    background: var(--pista);
+  }
 }
 
 .botonIcono:focus-visible {
@@ -126,8 +140,9 @@
 
 .noLeidos {
   position: absolute;
-  top: -6px;
-  right: -6px;
+  /* Sobre la esquina del icono (22 px centrado en la diana de 44). */
+  top: 3px;
+  right: 2px;
   min-width: 20px;
   height: 20px;
   padding: 0 5px;
@@ -218,10 +233,13 @@
   bottom: calc(var(--tam) * -0.06);
   display: grid;
   place-items: center;
-  width: calc(var(--tam) * 0.38);
-  height: calc(var(--tam) * 0.38);
-  min-width: 18px;
-  min-height: 18px;
+  /* 0,44 del avatar (28 en el de 64) y el icono al 72 %: a 0,38 y 62 % el
+   * de carrera (la zapatilla sobre el suelo) quedaba en 12 px y se leía como
+   * una ola de natación. */
+  width: calc(var(--tam) * 0.44);
+  height: calc(var(--tam) * 0.44);
+  min-width: 20px;
+  min-height: 20px;
   border: 2px solid var(--color-bg);
   border-radius: 999px;
   background: var(--aro-color);
@@ -233,8 +251,8 @@
 }
 
 .insigniaDeporte svg {
-  width: 62%;
-  height: 62%;
+  width: 72%;
+  height: 72%;
 }
 
 /* ─────────────────────────── «Hoy» ─────────────────────────── */
@@ -363,33 +381,46 @@
 
 /* ─────────────────────────── Anillos (la tarjeta Noche de la B) ─────────────────────────── */
 
-/* Doble bisel: la bandeja exterior y el núcleo Noche dentro, con radios
- * concéntricos (12 fuera, el de tarjeta de la casa; 9 dentro).
+/* LOS ANILLOS: UNA superficie Noche, radio de tarjeta (12), sin marco fuera.
  *
- * SIEMPRE NOCHE, en claro y en oscuro, a propósito: es la única pieza
- * protagonista de la pestaña (como la tarjeta de anillos de B), Noche es un
- * token de Nexo (el de los botones principales) y los colores de deporte se
- * leen mejor y con más contraste sobre oscuro. Para no inventar colores, el
- * núcleo declara `color-scheme: dark`: los tokens `light-dark()` de texto
- * resuelven aquí a su valor oscuro también en el tema claro.
- * Los de deporte, no: `--discipline-*` lleva hex literales y lightningcss los
- * reescribe con sus variables de reserva, que se resuelven UNA vez en `:root`
- * (con el tema de la página). Por eso el núcleo repite aquí los mismos pares
- * de globals.css: declarados en él, resuelven con su `color-scheme`. */
+ * SIEMPRE NOCHE, en claro y en oscuro, a propósito: es la pieza protagonista
+ * de la pestaña (como la tarjeta de anillos de B) y Noche es un token de Nexo
+ * (el de los botones principales). Sus textos son los tokens de siempre con
+ * `color-scheme: dark` en la tarjeta: resuelven a su valor oscuro.
+ *
+ * LOS COLORES DE DEPORTE son EXACTAMENTE los de los avatares y el feed, en el
+ * tema de la página: la bici, naranja en las caras, es naranja en su anillo.
+ * Se fijan en `.anillosBandeja` (fuera del `color-scheme: dark`) como colores
+ * registrados (`@property … <color>`), que se resuelven donde se declaran: la
+ * tarjeta los hereda ya resueltos con el tema de la página. Sobre Noche dan
+ * ≥ 4,3:1 los de claro (natación 4,29, carrera 4,79, bici 4,95) y ≥ 8,7:1 los
+ * de oscuro: más del 3:1 de un gráfico. Las cifras van en blanco. */
+@property --nado {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+@property --bici {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+@property --carrera {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+
 .anillosBandeja {
-  padding: 3px;
-  border: 1px solid light-dark(rgb(18 26 38 / 0.08), rgb(255 255 255 / 0.08));
-  border-radius: var(--radius-tarjeta);
-  background: light-dark(rgb(18 26 38 / 0.04), rgb(255 255 255 / 0.03));
+  --nado: var(--color-discipline-natacion);
+  --bici: var(--color-discipline-ciclismo);
+  --carrera: var(--color-discipline-carrera);
 }
 
 .anillosNucleo {
   color-scheme: dark;
-  --nado: light-dark(#0891b2, #22d3ee); /* = --discipline-natacion */
-  --bici: light-dark(#d97706, #fbbf24); /* = --discipline-ciclismo */
-  --carrera: light-dark(#16a34a, #4ade80); /* = --discipline-carrera */
   padding: 18px 18px 14px;
-  border-radius: calc(var(--radius-tarjeta) - 3px);
+  border-radius: var(--radius-tarjeta);
   background:
     radial-gradient(120% 80% at 100% 0%, rgb(201 164 104 / 0.14), transparent 55%),
     linear-gradient(180deg, #1a2332, #121a26);
@@ -553,9 +584,9 @@
 }
 
 .anillosEsqueleto {
-  /* El alto de la tarjeta con sus tres filas y el pie (341 − 2 × 3 de la bandeja − 2 del borde): sin salto al llegar. */
+  /* El alto de la tarjeta con sus tres filas y el pie: sin salto al llegar. */
   height: 333px;
-  border-radius: calc(var(--radius-tarjeta) - 3px);
+  border-radius: var(--radius-tarjeta);
   background: linear-gradient(180deg, #1a2332, #121a26);
 }
 /* La banda del `.esqueleto` de la casa es blanca al 55 % en claro: sobre Noche
