@@ -26,6 +26,7 @@ import { todayIso } from "@/lib/athlete/agenda";
 import { fitPowerDurationModel } from "@/lib/actividades/power-duration";
 import { leerPeriodoDePicos, type PeriodoDePicos } from "@/lib/actividades/periodos-de-picos";
 import { PicosDelAtleta } from "@/components/analitica/picos-del-atleta";
+import { EstadoDePicos } from "@/components/analitica/estado-de-picos";
 import { getUmbralesVigentes } from "@/lib/athlete/zones-queries";
 import type { DisciplineCode } from "@/lib/workouts/stringify";
 import { pickDefaultTimeframe, type ZoneMetric } from "@/lib/actividades/zones-aggregate";
@@ -110,6 +111,13 @@ function incompatibilityNotice(
     return "No hay zonas de potencia en natación.";
   }
   return null;
+}
+
+/** `2026-11-27` → «27 nov». */
+function fechaCorta(dia: string): string {
+  return new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "short", timeZone: "UTC" })
+    .format(new Date(`${dia}T00:00:00Z`))
+    .replace(".", "");
 }
 
 const chartSkeleton = <Skeleton className={`rounded-[var(--radius-tarjeta)] ${s.ancha} h-64`} />;
@@ -204,18 +212,23 @@ async function PicosSection({
     ),
   ]);
 
+  // Nunca un esqueleto para siempre (23-dic): la primera vez, «Calculando…» (y
+  // se refresca sola cuando está); si falla, el aviso con «Reintentar».
   if (!lectura.ok) {
-    return (
-      <p role="alert" className={`${s.ancha} text-sm text-[color:var(--color-danger-text)]`}>
-        No se pudieron leer tus curvas. Prueba a recargar.
-      </p>
-    );
+    return <EstadoDePicos modo={lectura.calculando ? "calculando" : "error"} className={s.ancha} />;
   }
 
   const modelo = lectura.modelo.conPotencia > 0 ? lectura.modelo : null;
 
   return (
     <>
+      {/* Las de la última vez mientras se ponen al día en segundo plano. */}
+      {lectura.actualizadoEl ? (
+        <p className={`${s.ancha} text-[0.75rem] text-[color:var(--color-fg-subtle)]`}>
+          Curvas actualizadas el {fechaCorta(lectura.actualizadoEl)} · poniéndose al día
+          <EstadoDePicos modo="al-dia" />
+        </p>
+      ) : null}
       <PicosDelAtleta
         hoy={lectura.hoy}
         inicial={periodo}
