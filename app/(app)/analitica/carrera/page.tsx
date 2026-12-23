@@ -6,16 +6,18 @@ import { Detalle } from "@/components/analitica/portada";
 import { AvisoDeCurvas, CurvasAlDia } from "@/components/analitica/aviso-de-curvas";
 import { GraficaDeCurva, type PuntoPintado } from "@/components/analitica/grafica-de-curva";
 import { CurvaEsqueleto } from "@/components/analitica/esqueletos-de-detalle";
-import { curvaDeRitmo, type PuntoDeCurva } from "@/components/analitica/curvas";
+import { CifrasTecnicas, type CifraTecnica } from "@/components/analitica/cifras-tecnicas";
+import { curvaDeRitmo, nombreDeZona, type PuntoDeCurva } from "@/components/analitica/curvas";
 import { fechaConAno, fmtDistancia, fmtTiempo } from "@/components/analitica/formatos";
 import { leerCurvas, leerPotenciaDeCarrera } from "@/components/analitica/lecturas";
+import { formatNumber } from "@/lib/format";
 import s from "@/components/analitica/analitica.module.css";
 
 export const metadata: Metadata = { title: "Carrera" };
 
 /** Las distancias de la tira de cifras y las del eje (21 km no cabe junto a 42). */
 const DISTANCIAS = [1000, 5000, 10000, 21097, 42195];
-const EJE = [400, 1000, 5000, 10000, 42195];
+const EJE = [400, 1000, 5000, 10000, 21097, 42195];
 const corta = (m: number) => (m === 21097 ? "21 km" : m === 42195 ? "42 km" : fmtDistancia(m));
 
 export default function CarreraPage() {
@@ -46,13 +48,13 @@ async function Carrera() {
   if (historico.length === 0) {
     return (
       <div className={s.detalle}>
+        <CurvasAlDia lectura={lectura} />
         <div className={s.tarjeta}>
           <p className={s.vacio}>
             <b>Aún sin ritmos</b>
             Aparecerán con tu primera carrera registrada con GPS.
           </p>
         </div>
-        <CurvasAlDia lectura={lectura} />
       </div>
     );
   }
@@ -66,8 +68,20 @@ async function Carrera() {
   });
   const cp = potencia.hasPower && potencia.model ? Math.round(potencia.model.cp) : null;
 
+  const zonas = potencia.hasPower ? (potencia.powerZoneBuckets ?? []) : [];
+  const m = potencia.hasPower ? potencia.model : null;
+  const tecnicas: CifraTecnica[] = m
+    ? [
+        { nombre: "Potencia crítica · CP", valor: `${Math.round(m.cp)} W`, que: "El esfuerzo más alto que aguantas corriendo sin vaciarte deprisa." },
+        { nombre: "Reserva · W′", valor: `${formatNumber(m.wPrime / 1000, 1)} kJ`, que: "Lo que gastas cada vez que vas por encima de tu potencia crítica, y recuperas al bajar." },
+        { nombre: "FTP del modelo · mFTP", valor: `${Math.round(m.mFtp)} W`, que: "El umbral que estima el modelo. De él salen las zonas de potencia de arriba." },
+        { nombre: "Ajuste · R²", valor: formatNumber(m.r2, 2), que: `Lo bien que el modelo sigue tus esfuerzos, de 0 a 1. Calculado con ${m.pointsUsed} puntos de tu curva.` },
+      ]
+    : [];
+
   return (
     <div className={s.detalle}>
+      <CurvasAlDia lectura={lectura} />
       <div className={s.tarjeta}>
         <p className={s.cifra}>
           <b>{fmtTiempo((clave.segundos as number) / (clave.distancia_m / 1000))}</b>
@@ -113,22 +127,36 @@ async function Carrera() {
       ) : null}
 
       {potencia.hasPower ? (
-        <div className={s.tarjeta}>
-          <h2 className={s.subtitulo}>Potencia de carrera</h2>
-          {cp ? (
-            <p className={s.cifra}>
-              <b>{cp} W</b>
-              <span>potencia crítica</span>
+        <>
+          <h2 className={s.rotuloDeGrupo}>Potencia corriendo</h2>
+          <div className={s.tarjeta}>
+            {cp ? (
+              <p className={s.cifra}>
+                <b>{cp} W</b>
+                <span>potencia crítica</span>
+              </p>
+            ) : null}
+            <p className={s.frase}>
+              {cp ? "Corriendo, lo que puedes sostener unos 40-60 min. " : "Aún sin modelo de potencia. "}
+              {potencia.activitiesWithPower} {potencia.activitiesWithPower === 1 ? "carrera" : "carreras"} con
+              potenciómetro en los últimos 90 días.
             </p>
-          ) : null}
-          <p className={s.frase}>
-            {cp ? "Lo que puedes sostener corriendo unos 40–60 min. " : "Aún sin modelo de potencia. "}
-            {potencia.activitiesWithPower} {potencia.activitiesWithPower === 1 ? "carrera" : "carreras"} con
-            potenciómetro en los últimos 90 días.
-          </p>
-        </div>
+            {zonas.length > 0 ? (
+              <ul className={s.rangos}>
+                {zonas.map((z, i) => (
+                  <li key={i}>
+                    <i style={{ "--c": `var(--zone-z${i + 1})` } as CSSProperties} aria-hidden />
+                    <b>Z{i + 1}</b>
+                    <small>{nombreDeZona(i + 1)}</small>
+                    <span>{z.max < 0 ? `más de ${z.min} W` : z.min <= 0 ? `hasta ${z.max} W` : `${z.min}-${z.max} W`}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            {tecnicas.length > 0 ? <CifrasTecnicas cifras={tecnicas} /> : null}
+          </div>
+        </>
       ) : null}
-      <CurvasAlDia lectura={lectura} />
     </div>
   );
 }

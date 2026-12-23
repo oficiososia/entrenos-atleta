@@ -63,7 +63,7 @@ export function BarrasDeVolumen({
 
   return (
     <div>
-      <ul className={s.leyenda} data-filas="2">
+      <ul className={s.leyenda} data-filas="hasta-2">
         {deportes.map((d) => {
           const t = semana.tramos.find((x) => x.deporte === d.deporte)!;
           return (
@@ -115,7 +115,7 @@ export function BarrasDeVolumen({
           ) : null}
           <i
             className={s.marca}
-            style={{ "--x": `calc(${elegida} * (100% + 6px) / ${n})`, "--w": `calc((100% + 6px) / ${n} - 6px)` } as CSSProperties}
+            style={{ "--i": elegida, "--w": `calc((100% + 6px) / ${n} - 6px)` } as CSSProperties}
           />
         </div>
       </div>

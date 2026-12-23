@@ -42,15 +42,15 @@ async function Potencia() {
   if (reciente.length === 0 && historico.length === 0) {
     return (
       <div className={s.detalle}>
+        <CurvasAlDia lectura={lectura} />
         <div className={s.tarjeta}>
           <p className={s.vacio}>
-            <b>Sin potenciómetro</b>
+            <b>Sin potenciómetro en la bici</b>
             {lectura.porPeriodo.todo.potencia.salidas > 0
               ? "Tus salidas en bici no traen vatios. Cuando registres alguna con potenciómetro, aquí verás tu curva de potencia y tu potencia crítica."
               : "Aún no hay salidas en bici con vatios. Cuando registres alguna con potenciómetro, aquí verás tu curva de potencia y tu potencia crítica."}
           </p>
         </div>
-        <CurvasAlDia lectura={lectura} />
       </div>
     );
   }
@@ -100,6 +100,7 @@ async function Potencia() {
 
   return (
     <div className={s.detalle}>
+      <CurvasAlDia lectura={lectura} />
       <div className={s.tarjeta}>
         {modelo ? (
           <>
@@ -107,7 +108,7 @@ async function Potencia() {
               <b>{Math.round(modelo.cp)} W</b>
               <span>potencia crítica</span>
             </p>
-            <p className={s.frase}>Lo que puedes sostener unos 40–60 min.</p>
+            <p className={s.frase}>Lo que puedes sostener unos 40-60 min.</p>
             <CifrasTecnicas cifras={cifras} />
           </>
         ) : (
@@ -162,7 +163,6 @@ async function Potencia() {
           </p>
         </div>
       ) : null}
-      <CurvasAlDia lectura={lectura} />
     </div>
   );
 }

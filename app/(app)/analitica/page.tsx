@@ -22,6 +22,7 @@ import {
 import { curvaDePotencia, curvaDeRitmo, pctSuave } from "@/components/analitica/curvas";
 import { horasYMinutos } from "@/lib/actividades/volumen-semanal";
 import { mejoresMarcas } from "@/lib/actividades/marcas-del-atleta";
+import type { LecturaDePicos } from "@/lib/actividades/cached-queries";
 import { fitPowerDurationModel } from "@/lib/actividades/power-duration";
 import s from "@/components/analitica/analitica.module.css";
 
@@ -96,27 +97,31 @@ async function Forma() {
       </div>
     );
   }
-  return <FormaInteractiva serie={f.serie} claseDeTarjeta={s.forma} />;
+  return (
+    <>
+      <FormaInteractiva serie={f.serie} claseDeTarjeta={s.forma} />
+      {esFormaOrientativa(diasConForma(f.serie)) ? (
+        <p className={s.notas}>
+          La forma necesita unas 6 semanas de entrenos para ser fiable. Lo que ves es el arranque.
+        </p>
+      ) : null}
+    </>
+  );
 }
 
-/** Lo que matiza la portada, al final: la forma de quien empieza y las curvas viejas. */
+/** Al final de la portada: el sondeo de las curvas y, si son de otro día, su fecha. Nada de arriba se mueve. */
 async function Notas() {
-  const [f, { lectura }] = await Promise.all([leerForma(), leerCurvas()]);
-  const dias = f.ok ? diasConForma(f.serie) : 0;
-  const orientativa = dias > 0 && esFormaOrientativa(dias);
+  const { lectura } = await leerCurvas();
   const vieja = lectura.ok ? lectura.actualizadoEl : null;
   return (
     <>
       {/* El sondeo de las curvas: uno para toda la portada. */}
       {!lectura.ok && lectura.calculando ? <EstadoDePicos modo="calculando" callado /> : null}
-      {vieja ? <EstadoDePicos modo="al-dia" /> : null}
-      {orientativa || vieja ? (
-        <div className={s.notas}>
-          {orientativa ? (
-            <p>La forma necesita unas 6 semanas de entrenos para ser fiable. Lo que ves es el arranque.</p>
-          ) : null}
-          {vieja ? <p>Curvas actualizadas el {fechaCorta(vieja)} · poniéndose al día</p> : null}
-        </div>
+      {vieja ? (
+        <>
+          <EstadoDePicos modo="al-dia" />
+          <p className={s.notas}>Curvas actualizadas el {fechaCorta(vieja)} · poniéndose al día</p>
+        </>
       ) : null}
     </>
   );
@@ -130,7 +135,7 @@ async function CifraDeVolumen() {
   const v = await leerVolumen();
   if (!v.ok) return <Texto>No se pudo leer</Texto>;
   const esta = v.volumen.semanas.at(-1)!;
-  return <Texto>{esta.total > 0 ? `${horasYMinutos(esta.total)} esta semana` : "Nada todavía esta semana"}</Texto>;
+  return <Texto>{esta.total > 0 ? `${horasYMinutos(esta.total)} esta semana` : "Nada esta semana"}</Texto>;
 }
 
 async function MiniDeVolumen() {
@@ -145,7 +150,7 @@ async function CifraDeZonas() {
   if (z.zonas.totalSeconds <= 0) return <Texto>Sin pulso en {DIAS_DE_ZONAS} días</Texto>;
   return (
     <Texto>
-      {pctSuave(z.zonas.perZone)}&nbsp;% en suave, últimos {DIAS_DE_ZONAS} días
+      {pctSuave(z.zonas.perZone)}&nbsp;% en suave, {DIAS_DE_ZONAS} días
     </Texto>
   );
 }
@@ -156,15 +161,15 @@ async function MiniDeZonas() {
   return <MiniZonas zonas={z.zonas.perZone} />;
 }
 
-/** Lo que dice una fila de curvas mientras no hay curvas. */
+/** Lo que dice una fila de curvas mientras no hay curvas. Corto: cabe en una línea a 360 px. */
 function SinCurvas({ calculando }: { calculando: boolean }) {
   return calculando ? (
     <>
       <Loader2 className={`animate-spin motion-reduce:animate-none ${s.giro}`} aria-hidden />
-      <Texto>Calculando tus curvas…</Texto>
+      <Texto>Calculando…</Texto>
     </>
   ) : (
-    <Texto>No se pudieron leer tus curvas</Texto>
+    <Texto>No se pudieron leer</Texto>
   );
 }
 
@@ -178,7 +183,7 @@ async function CifraDeMarcas() {
     m.disciplina === "carrera"
       ? `${fmtDistancia(m.distanciaM)} en ${fmtTiempo(m.segundos)}`
       : `${fmtDuracion(m.duracionS)} a ${Math.round(m.vatios)} W`;
-  return <Texto>{m.nueva ? `Nuevo récord: ${cual}` : `Tu mejor ${cual}`}</Texto>;
+  return <Texto>{m.nueva ? `Récord: ${cual}` : `Tu mejor ${cual}`}</Texto>;
 }
 
 async function MiniDeMarcas() {
@@ -202,15 +207,23 @@ async function MiniDePotencia() {
   return <MiniCurva puntos={curvaDePotencia(lectura.modelo)} color="var(--ico-potencia)" />;
 }
 
+/** La curva de ritmo que enseña Carrera: la de los últimos 90 días, o la de siempre si no llega a dos puntos. */
+function ritmoVigente(lectura: Extract<LecturaDePicos, { ok: true }>) {
+  const de90 = lectura.porPeriodo["90d"].ritmo;
+  return curvaDeRitmo(de90).length >= 2 ? de90 : lectura.porPeriodo.todo.ritmo;
+}
+
 async function CifraDeCarrera() {
   const [{ lectura }, potencia] = await Promise.all([leerCurvas(), leerPotenciaDeCarrera()]);
   if (!lectura.ok) return <SinCurvas calculando={lectura.calculando === true} />;
-  const p = lectura.porPeriodo.todo.ritmo.puntos.find((x) => x.distancia_m === 5000 && x.segundos != null && x.segundos > 0);
+  // La misma curva que su pantalla: la de 90 días, o la de siempre si no hay.
+  const con = ritmoVigente(lectura).puntos.filter((x) => x.segundos != null && x.segundos > 0);
+  const p = con.find((x) => x.distancia_m === 5000) ?? con.at(-1);
   const w = potencia.hasPower && potencia.model ? Math.round(potencia.model.cp) : null;
   if (!p?.segundos) return <Texto>{w ? `Potencia crítica ${w} W` : "Aún sin ritmos"}</Texto>;
   return (
     <Texto>
-      Ritmo {fmtRitmo(p.segundos, 5000)}/km en 5 km{w ? `, potencia ${w} W` : ""}
+      {fmtRitmo(p.segundos, p.distancia_m)}/km en {fmtDistancia(p.distancia_m)}
     </Texto>
   );
 }
@@ -218,5 +231,5 @@ async function CifraDeCarrera() {
 async function MiniDeCarrera() {
   const { lectura } = await leerCurvas();
   if (!lectura.ok) return null;
-  return <MiniCurva puntos={curvaDeRitmo(lectura.porPeriodo.todo.ritmo)} color="var(--ico-carrera)" invertir />;
+  return <MiniCurva puntos={curvaDeRitmo(ritmoVigente(lectura))} color="var(--ico-carrera)" invertir />;
 }

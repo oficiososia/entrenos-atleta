@@ -25,14 +25,18 @@ export const ANALISIS: readonly {
   titulo: string;
   /** En la barra de su pantalla (corto: cabe centrado junto a «Analítica»). */
   corto: string;
+  /** El título grande de su pantalla. */
+  largo: string;
+  /** De cuándo son sus datos, junto al título grande. */
+  alcance: string;
   icono: NombreIcono;
   color: string;
 }[] = [
-  { id: "volumen", titulo: "Volumen", corto: "Volumen", icono: "analitica", color: "var(--ico-volumen)" },
-  { id: "zonas", titulo: "Tiempo en zonas", corto: "Zonas", icono: "pulso", color: "var(--ico-zonas)" },
-  { id: "marcas", titulo: "Mejores marcas", corto: "Marcas", icono: "tiempo", color: "var(--ico-marcas)" },
-  { id: "potencia", titulo: "Potencia en bici", corto: "Potencia", icono: "potencia", color: "var(--ico-potencia)" },
-  { id: "carrera", titulo: "Carrera", corto: "Carrera", icono: "carrera", color: "var(--ico-carrera)" },
+  { id: "volumen", titulo: "Volumen", corto: "Volumen", largo: "Volumen", alcance: "Últimas 12 semanas", icono: "analitica", color: "var(--ico-volumen)" },
+  { id: "zonas", titulo: "Tiempo en zonas", corto: "Zonas", largo: "Tiempo en zonas", alcance: "Últimos 28 días", icono: "pulso", color: "var(--ico-zonas)" },
+  { id: "marcas", titulo: "Mejores marcas", corto: "Marcas", largo: "Mejores marcas", alcance: "De siempre", icono: "tiempo", color: "var(--ico-marcas)" },
+  { id: "potencia", titulo: "Potencia en bici", corto: "Potencia", largo: "Potencia en bici", alcance: "Últimos 90 días", icono: "potencia", color: "var(--ico-potencia)" },
+  { id: "carrera", titulo: "Carrera", corto: "Carrera", largo: "Ritmo en carrera", alcance: "Últimos 90 días", icono: "carrera", color: "var(--ico-carrera)" },
 ];
 
 /** El nombre del elemento compartido entre la fila y el título de su pantalla. */
@@ -97,7 +101,10 @@ export function Portada({
   );
 }
 
-/** El armazón de una pantalla de detalle: volver, el título centrado y el contenido. */
+/**
+ * El armazón de una pantalla de detalle: la barra (volver y el nombre corto,
+ * centrado), el título grande con de cuándo son los datos, y el contenido.
+ */
 export function Detalle({ id, children }: { id: IdDeAnalisis; children: ReactNode }) {
   const a = ANALISIS.find((x) => x.id === id)!;
   return (
@@ -108,10 +115,17 @@ export function Detalle({ id, children }: { id: IdDeAnalisis; children: ReactNod
             <Icon name="atras" />
             Analítica
           </Link>
+          {/* El nombre de la barra repite el título de abajo: el lector lee solo el h1. */}
           <Compartido nombre={compartido(id)}>
-            <h1 className={s.barraTitulo}>{a.corto}</h1>
+            <p className={s.barraTitulo} aria-hidden>
+              {a.corto}
+            </p>
           </Compartido>
         </header>
+        <div className={s.titular}>
+          <h1>{a.largo}</h1>
+          <span>{a.alcance}</span>
+        </div>
         {children}
       </Page>
     </Pantalla>

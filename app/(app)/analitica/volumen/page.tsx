@@ -90,7 +90,11 @@ async function Volumen() {
             ? "Es tu primera semana con entrenos registrados."
             : semanasDeLaMedia === 1
               ? `La semana anterior hiciste ${horasYMinutos(media)}.`
-              : `Tu media de las ${semanasDeLaMedia} semanas anteriores es ${horasYMinutos(media)}.`}
+              : `Tu media de las ${semanasDeLaMedia} semanas anteriores es ${horasYMinutos(media)}.${
+                  Math.abs(esta.total - media) < 300
+                    ? " Esta vas igual."
+                    : ` Esta llevas ${horasYMinutos(Math.abs(esta.total - media))} ${esta.total > media ? "más" : "menos"}.`
+                }`}
         </p>
       </div>
 

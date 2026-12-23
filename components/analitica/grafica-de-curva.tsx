@@ -61,7 +61,8 @@ export function GraficaDeCurva({
   );
   const inicial = Math.max(0, puntos.findIndex((p) => p.x === porDefecto));
   const [elegido, setElegido] = useState(inicial);
-  const lienzo = useRef<HTMLDivElement>(null);
+  // El plano: la gráfica sin el margen de los rótulos del eje.
+  const plano = useRef<HTMLDivElement>(null);
   if (!g) return null;
 
   const n = puntos.length;
@@ -70,7 +71,7 @@ export function GraficaDeCurva({
   const deContexto = contexto?.find((c) => c.x === p.x) ?? null;
 
   const elegirEn = (e: PointerEvent<HTMLDivElement>) => {
-    const caja = lienzo.current?.getBoundingClientRect();
+    const caja = plano.current?.getBoundingClientRect();
     if (!caja || caja.width === 0) return;
     const x = ((e.clientX - caja.left) / caja.width) * g.ancho;
     let mejor = 0;
@@ -90,7 +91,8 @@ export function GraficaDeCurva({
     e.preventDefault();
     setElegido(Math.min(n - 1, Math.max(0, a[e.key])));
   };
-  const textoDeGuia = (valor: number) => (unidad === "vatios" ? `${valor} W` : fmtTiempo(valor));
+  // El eje va en cifras; la unidad la dicen la leyenda y la tira de abajo.
+  const textoDeGuia = (valor: number) => (unidad === "vatios" ? String(valor) : fmtTiempo(valor));
   const yCtx = g.contextoEn[p.x];
 
   return (
@@ -109,8 +111,7 @@ export function GraficaDeCurva({
       </ul>
 
       <div
-        ref={lienzo}
-        className={s.lienzo}
+        className={`${s.lienzo} ${s.conEje}`}
         role="slider"
         tabIndex={0}
         aria-label={queEsX}
@@ -127,13 +128,6 @@ export function GraficaDeCurva({
         }}
         onKeyDown={tecla}
       >
-        <svg className={s.grafica} viewBox={`0 0 ${g.ancho} ${g.alto}`} preserveAspectRatio="none" aria-hidden>
-          {g.guias.map((x) => (
-            <line key={x.valor} x1="0" x2={g.ancho} y1={x.py} y2={x.py} className={s.guia} vectorEffect="non-scaling-stroke" />
-          ))}
-          {g.contexto ? <path d={g.contexto} className={s.lineaContexto} vectorEffect="non-scaling-stroke" /> : null}
-          <path d={g.linea} pathLength={1} className={s.linea} vectorEffect="non-scaling-stroke" />
-        </svg>
         <div className={s.rotulosY} aria-hidden>
           {g.guias.map((x) => (
             <span key={x.valor} style={{ "--y": `${(x.py / g.alto) * 100}%` } as CSSProperties}>
@@ -141,12 +135,21 @@ export function GraficaDeCurva({
             </span>
           ))}
         </div>
-        <div className={s.cursor} style={{ "--x": `${(g.puntos[i].px / g.ancho) * 100}%` } as CSSProperties} aria-hidden>
-          {yCtx != null ? <i style={{ "--y": `${(yCtx / g.alto) * 100}%`, "--c": "var(--pmc-contexto)" } as CSSProperties} /> : null}
-          <i style={{ "--y": `${(g.puntos[i].py / g.alto) * 100}%` } as CSSProperties} />
+        <div ref={plano} className={s.plano}>
+          <svg className={s.grafica} viewBox={`0 0 ${g.ancho} ${g.alto}`} preserveAspectRatio="none" aria-hidden>
+            {g.guias.map((x) => (
+              <line key={x.valor} x1="0" x2={g.ancho} y1={x.py} y2={x.py} className={s.guia} vectorEffect="non-scaling-stroke" />
+            ))}
+            {g.contexto ? <path d={g.contexto} className={s.lineaContexto} vectorEffect="non-scaling-stroke" /> : null}
+            <path d={g.linea} pathLength={1} className={s.linea} vectorEffect="non-scaling-stroke" />
+          </svg>
+          <div className={s.cursor} style={{ "--x": `${(g.puntos[i].px / g.ancho) * 100}%` } as CSSProperties} aria-hidden>
+            {yCtx != null ? <i style={{ "--y": `${(yCtx / g.alto) * 100}%`, "--c": "var(--pmc-contexto)" } as CSSProperties} /> : null}
+            <i style={{ "--y": `${(g.puntos[i].py / g.alto) * 100}%` } as CSSProperties} />
+          </div>
         </div>
       </div>
-      <div className={s.ejeX} aria-hidden>
+      <div className={`${s.ejeX} ${s.conEje}`} aria-hidden>
         {g.marcas.map((m, k) => (
           <span
             key={m.x}

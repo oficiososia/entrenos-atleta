@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import type { CSSProperties } from "react";
 
 import { Revelado } from "@/components/layout/transiciones";
+import { Icon } from "@/components/ui/icon";
 import { Detalle } from "@/components/analitica/portada";
 import { AvisoDeCurvas, CurvasAlDia } from "@/components/analitica/aviso-de-curvas";
 import { MarcasEsqueleto } from "@/components/analitica/esqueletos-de-detalle";
@@ -31,7 +33,10 @@ function Lista({ titulo, marcas }: { titulo: string; marcas: MarcaDelAtleta[] })
       <h2 className={s.rotuloDeGrupo}>{titulo}</h2>
       <ul className={s.grupo}>
         {marcas.map((m) => (
-          <li key={pruebaDe(m)} className={s.dato}>
+          <li key={pruebaDe(m)} className={s.dato} data-con-icono>
+            <span className={s.icono} style={{ "--c": `var(--vol-${m.disciplina})` } as CSSProperties} aria-hidden>
+              <Icon name={m.disciplina} />
+            </span>
             <span className={s.datoTexto}>
               <b>
                 {pruebaDe(m)}
@@ -58,13 +63,13 @@ async function Marcas() {
   if (marcas.length === 0) {
     return (
       <div className={s.detalle}>
+        <CurvasAlDia lectura={lectura} />
         <div className={s.tarjeta}>
           <p className={s.vacio}>
             <b>Aún sin marcas</b>
             Aparecerán con tu primera carrera de 5 km o tu primera salida en bici con potencia.
           </p>
         </div>
-        <CurvasAlDia lectura={lectura} />
       </div>
     );
   }
@@ -73,6 +78,7 @@ async function Marcas() {
 
   return (
     <div className={s.detalle}>
+      <CurvasAlDia lectura={lectura} />
       <div className={s.tarjeta}>
         <p className={s.cifra}>
           <b>{valorDe(ultima)}</b>
@@ -88,7 +94,6 @@ async function Marcas() {
       </div>
       <Lista titulo="Carrera" marcas={marcas.filter((m) => m.disciplina === "carrera")} />
       <Lista titulo="Bici" marcas={marcas.filter((m) => m.disciplina === "ciclismo")} />
-      <CurvasAlDia lectura={lectura} />
     </div>
   );
 }

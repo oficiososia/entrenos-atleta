@@ -26,7 +26,21 @@
 
   display: flex;
   flex-direction: column;
-  padding-bottom: 24px;
+  padding-bottom: 0;
+}
+
+/* `<Page>` mide lo que la pista del shell (alto fijo) y el contenido la
+ * desborda: la columna no encoge a nadie (si encogiera, las tarjetas con
+ * `overflow: hidden` se recortarían) y el aire del final lo pone un hijo,
+ * porque el relleno de una caja desbordada queda por dentro. */
+.pagina > * {
+  flex: none;
+}
+
+.pagina::after {
+  content: "";
+  flex: none;
+  height: 24px;
 }
 
 /* ───────────────────────────────────────────── La portada: forma + lista */
@@ -279,11 +293,39 @@
   pointer-events: none;
 }
 
+/* El título grande de la pantalla y, a su derecha, de cuándo son los datos. */
+.titular {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 12px 4px 0;
+}
+
+.titular h1 {
+  min-width: 0;
+  margin: 0;
+  text-wrap: balance;
+  font-family: var(--font-titulos);
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 28px;
+  letter-spacing: -0.01em;
+  color: var(--color-fg);
+}
+
+.titular span {
+  flex: none;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-fg-muted);
+}
+
 .detalle {
   display: grid;
   gap: 16px;
   min-width: 0;
-  margin-top: 8px;
+  margin-top: 12px;
 }
 
 .detalle > * {
@@ -389,6 +431,11 @@
   background: var(--color-border);
 }
 
+/* El icono de la portada va en su área con nombre; aquí, en la primera columna. */
+.dato > .icono {
+  grid-area: auto;
+}
+
 .dato[data-con-icono] + .dato[data-con-icono]::before {
   left: 56px;
 }
@@ -437,7 +484,7 @@
   align-items: center;
   height: 20px;
   padding: 0 6px;
-  border-radius: 6px;
+  border-radius: var(--radio-chip);
   background: var(--color-acento-tinte);
   font-size: 12px;
   font-weight: 600;
@@ -446,11 +493,12 @@
 }
 
 .rotuloDeGrupo {
-  margin: 4px 4px -8px;
-  font-size: 13px;
+  margin: 8px 4px -6px;
+  font-family: var(--font-titulos);
+  font-size: 17px;
   font-weight: 600;
-  line-height: 18px;
-  color: var(--color-fg-muted);
+  line-height: 22px;
+  color: var(--color-fg);
 }
 
 /* ───────────────────────────────────────────── Avisos de las curvas */
@@ -522,7 +570,7 @@
 
 /* Dos renglones siempre (uno por línea de la gráfica, o los deportes
  * partidos en dos): el esqueleto guarda ese alto. */
-.leyenda[data-filas="2"] {
+.leyenda[data-filas] {
   align-content: flex-start;
   min-height: 40px;
 }
@@ -639,12 +687,14 @@
 .marca {
   position: absolute;
   bottom: -5px;
-  left: var(--x);
+  left: 0;
   width: var(--w);
   height: 3px;
   border-radius: 2px;
   background: var(--color-fg);
-  transition: left 0.25s var(--curva);
+  /* Un paso es su ancho más el hueco entre columnas: se mueve en el compositor. */
+  translate: calc(var(--i) * (100% + 6px)) 0;
+  transition: translate 0.25s var(--curva);
   pointer-events: none;
 }
 
@@ -776,12 +826,35 @@
   animation: aparece 0.5s var(--curva) 0.5s forwards;
 }
 
+/* Los rótulos del eje van en su margen, a la izquierda del plano: la curva
+ * nunca pasa por encima de una cifra. */
+.conEje {
+  --eje: 34px;
+}
+
+.lienzo.conEje {
+  padding-left: var(--eje);
+}
+
+.ejeX.conEje {
+  margin-left: var(--eje);
+}
+
+.plano {
+  position: relative;
+}
+
 .rotulosY {
   position: absolute;
-  inset: 0;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: var(--eje);
   pointer-events: none;
+  font-family: var(--font-cifras);
   font-size: 11px;
   font-weight: 500;
+  font-variant-numeric: tabular-nums;
   line-height: 13px;
   color: var(--color-fg-subtle);
 }
@@ -790,8 +863,6 @@
   position: absolute;
   left: 0;
   top: var(--y);
-  padding-right: 4px;
-  background: var(--color-surface);
   translate: 0 -50%;
 }
 
@@ -858,6 +929,51 @@
 }
 
 /* ───────────────────────────────────────────── La hoja de cifras técnicas */
+/* Los vatios de cada zona de potencia: el color, su nombre y el rango. */
+.rangos {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rangos li {
+  display: grid;
+  grid-template-columns: 12px auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+}
+
+.rangos li + li {
+  border-top: 0.5px solid var(--color-border);
+}
+
+.rangos i {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: var(--c);
+}
+
+.rangos b {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-fg);
+}
+
+.rangos small {
+  font-size: 15px;
+  color: var(--color-fg-muted);
+}
+
+.rangos span {
+  font-family: var(--font-cifras);
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-fg);
+}
+
 .tecnicas {
   margin: 0;
   padding: 0;
