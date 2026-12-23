@@ -7,8 +7,11 @@ import "./globals.css";
 import "@/marcas/fuentes.css";
 import { ActivarPulsado } from "@/components/layout/activar-pulsado";
 import { Actualizador } from "@/components/pwa/actualizador";
+import { TemaVivo } from "@/components/tema/tema-vivo";
 import { Avisos } from "@/components/ui/avisos";
 import { TRAZO_ICONO } from "@/components/ui/icon";
+import { BARRAS_DEL_TEMA } from "@/lib/tema/barras";
+import { guionDelTema } from "@/lib/tema/tema";
 import { arranqueDe } from "@/marcas/arranque";
 import { cssDeMarca, marca } from "@/marcas";
 
@@ -119,9 +122,13 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  // La barra del sistema lleva la tinta de la marca (en Nexo, Noche), la misma
-  // que el `theme_color` del manifiesto y el fondo del icono.
-  themeColor: marca.colores.tinta,
+  // La barra del sistema lleva el FONDO de la app en el tema que se esté
+  // viendo (23-dic, `lib/tema/tema.ts`). Estas dos siguen al sistema; con el
+  // tema elegido a mano, el guion del `<head>` pone delante la suya.
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: BARRAS_DEL_TEMA.light },
+    { media: "(prefers-color-scheme: dark)", color: BARRAS_DEL_TEMA.dark },
+  ],
   width: "device-width",
   initialScale: 1,
   // Permite al usuario hacer zoom (accesibilidad)
@@ -147,8 +154,15 @@ export default function RootLayout({
       // abajo pisa las `--marca-*` de globals.css bajo este atributo.
       data-marca={marca.id}
       className={`${nexoLatin.variable} ${nexoLatinExt.variable} h-full antialiased`}
+      // El tema (`data-theme`, `data-tema`) lo pone el guion de abajo antes de
+      // que React hidrate: que no lo tome por un desajuste.
+      suppressHydrationWarning
     >
       <head>
+        {/* EL TEMA (`lib/tema/tema.ts`): lee la cookie y pone `data-theme` en
+            `<html>` antes del primer pintado, sin destello. En línea y lo
+            primero del `<head>`: nada se pinta hasta que corre. */}
+        <script dangerouslySetInnerHTML={{ __html: guionDelTema(BARRAS_DEL_TEMA) }} />
         {/* Las primitivas del KIT DE MARCA (`marcas/index.ts`). En Nexo repiten
             los valores de serie de globals.css; en otra marca, los suyos. */}
         <style id="kit-de-marca">{cssDeMarca(marca)}</style>
@@ -173,6 +187,8 @@ export default function RootLayout({
         {/* Los avisos (sonner): dónde se posan y cómo se cierran, en `components/ui/avisos.tsx`. */}
         <Avisos />
         <Suspense>
+          {/* Sigue al sistema en vivo cuando el tema es «Sistema». */}
+          <TemaVivo barras={BARRAS_DEL_TEMA} />
           <Actualizador />
           <ActivarPulsado />
         </Suspense>
