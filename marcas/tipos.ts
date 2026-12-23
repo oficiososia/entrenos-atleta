@@ -212,6 +212,21 @@ export type EstiloDeMarca = {
     radioControl?: string;
     /** Las esquinas de arriba de las hojas inferiores. */
     radioHoja?: string;
+    /**
+     * El control segmentado (23-dic-2026). Opcional: sin él, el de serie de
+     * globals.css (pista de vidrio en píldora, elegida rellena en tinta).
+     */
+    segmentado?: {
+      /** La pista (el carril gris de iOS). */
+      pista: Par;
+      /** El pulgar que marca la elegida. */
+      pulgar: Par;
+      /** Su sombra suave. */
+      sombraPulgar: string;
+      /** Radio de la pista y del pulgar (concéntricos: pista − relleno de 2). */
+      radioPista: string;
+      radioPulgar: string;
+    };
   };
   letra: {
     /** La de la interfaz (la del sistema; Inter de respaldo). */

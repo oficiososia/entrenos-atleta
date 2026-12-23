@@ -56,8 +56,10 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: var(--control-chip);
-  height: var(--control-chip);
+  /* 44 de caja (23-dic): con 40 y la diana en un ::after, la caja medía 40 y
+   * la revisión la daba por pequeña. Ahora el círculo es la diana. */
+  width: var(--touch);
+  height: var(--touch);
   padding: 0;
   border: 1px solid var(--color-border);
   border-radius: var(--radio-pildora);
@@ -70,13 +72,6 @@
 
 .flecha[hidden] {
   display: none;
-}
-
-/* Diana de 44 sin agrandar el círculo. */
-.flecha::after {
-  content: "";
-  position: absolute;
-  inset: -2px;
 }
 
 .marco[data-tono="cielo"] .flecha {
