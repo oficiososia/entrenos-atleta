@@ -79,3 +79,59 @@
     padding: 16px var(--relleno-hoja) 20px;
   }
 }
+
+/* ── La ficha de la actividad (23-dic-2026): 200 de alto en el móvil, sin
+ * borde y con el radio de tarjeta; pastillas de resumen arriba a la izquierda. */
+.lienzoDeFicha {
+  height: 200px;
+  border: 0;
+  border-radius: var(--radius-tarjeta);
+}
+
+@media (min-width: 640px) {
+  .lienzoDeFicha {
+    height: 280px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .lienzoDeFicha {
+    height: 360px;
+  }
+}
+
+.etiquetas {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 2;
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  pointer-events: none;
+}
+
+.etiquetas li {
+  padding: 3px 8px;
+  border-radius: var(--radio-chip);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+  color: var(--color-fg);
+}
+
+/* En la ficha (escritorio): el crédito del mapa aparece cuando carga el
+   estilo. Va fuera del flujo, con su hueco reservado, para que al llegar no
+   empuje los botones de zoom (era un salto de 44 px). */
+.lienzoDeFicha :global(.maplibregl-ctrl-bottom-right) {
+  padding-bottom: 44px;
+}
+
+.lienzoDeFicha :global(.maplibregl-ctrl-bottom-right > .maplibregl-ctrl-attrib) {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  white-space: nowrap;
+}
