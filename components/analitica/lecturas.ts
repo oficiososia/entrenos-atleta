@@ -29,13 +29,15 @@ import {
 import { getUmbralesVigentes } from "@/lib/athlete/zones-queries";
 import { primerLunes, volumenSemanal, type VolumenSemanal } from "@/lib/actividades/volumen-semanal";
 import type { PuntoDeLaPmc } from "@/components/forma/forma";
+import { serieDelPmc } from "@/components/forma/serie";
 
 /** La forma del último año, día a día, solo con lo que se pinta. */
 export const leerForma = cache(async (): Promise<{ ok: true; serie: PuntoDeLaPmc[] } | { ok: false }> => {
   const athlete = await requireAthlete();
   const pmc = await getPmcForecastForAthlete(athlete.id, 365, 0);
   if (pmc.estado === "error") return { ok: false };
-  return { ok: true, serie: pmc.historical.map(({ date, ctl, atl, tsb }) => ({ date, ctl, atl, tsb })) };
+  // Lo medido, por el mismo camino que Hoy y el Calendario (`components/forma/serie`).
+  return { ok: true, serie: serieDelPmc({ historical: pmc.historical }) };
 });
 
 export const SEMANAS_DE_VOLUMEN = 12;

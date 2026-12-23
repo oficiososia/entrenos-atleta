@@ -123,6 +123,20 @@ export interface OpcionesDeGrafica {
   hasta?: string;
 }
 
+/** Los rangos de la gráfica de Analítica (`forma-interactiva.tsx`). */
+export type RangoDeForma = "6s" | "3m" | "ano";
+
+/**
+ * Qué ventana y qué eje pinta cada rango. Aquí, y no en el componente, para
+ * que el test de la serie compartida (`serie.test.ts`) recorra el mismo
+ * camino que la pantalla.
+ */
+export const OPCIONES_DE_RANGO: Record<RangoDeForma, OpcionesDeGrafica> = {
+  "6s": { dias: 42, arranque: true },
+  "3m": { dias: 90, eje: "meses", arranque: true },
+  ano: { dias: 365, maxPuntos: 96, eje: "trimestres", arranque: true },
+};
+
 const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 
 /** `2026-12-09` → «9 dic». */

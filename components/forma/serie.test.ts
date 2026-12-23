@@ -15,7 +15,7 @@ import type { Database } from "@/lib/database.types";
 import { computePMC } from "@/lib/actividades/metrics";
 import { getAthletePmcForecast, type PmcCompleto } from "@/lib/actividades/metrics-sql";
 
-import { graficaDeForma } from "./forma";
+import { graficaDeForma, OPCIONES_DE_RANGO, type RangoDeForma } from "./forma";
 import { hastaElDia, serieDelPmc } from "./serie";
 
 const HOY = "2026-12-23";
@@ -93,5 +93,44 @@ describe("la forma de un día es la misma en Hoy y en el Calendario", () => {
       atl: Math.round(punto.atl),
       tsb: Math.round(punto.tsb),
     });
+  });
+});
+
+/**
+ * Analítica: un año de historia sin previsión (`leerForma` en
+ * `components/analitica/lecturas.ts`), la misma `serieDelPmc`, y la gráfica
+ * del rango elegido (`OPCIONES_DE_RANGO`, lo que usa `FormaInteractiva`).
+ */
+async function graficaDeAnalitica(pmc: PmcCompleto, rango: RangoDeForma) {
+  const p = await getAthletePmcForecast(sinBase, AID, 365, 0, { pmc, cargaPorDia: puesto, hoy: HOY });
+  const g = graficaDeForma(serieDelPmc({ historical: p.historical }), OPCIONES_DE_RANGO[rango]);
+  if (!g) throw new Error("sin gráfica");
+  return g;
+}
+
+describe("Analítica dice la misma forma que Hoy y que el Calendario", () => {
+  const pmc = pmcDePrueba();
+
+  it("hoy: las tres cifras coinciden en la ventana de 6 semanas, en la de 3 meses y en la del año", async () => {
+    const enHoy = await cifrasDeHoy(pmc);
+    for (const rango of ["6s", "3m", "ano"] as const) {
+      expect((await graficaDeAnalitica(pmc, rango)).hoy).toEqual(enHoy);
+    }
+  });
+
+  it("6 semanas: pinta los mismos 42 días que la tarjeta de Hoy, y acaba hoy", async () => {
+    const g = await graficaDeAnalitica(pmc, "6s");
+    expect(g.puntos).toHaveLength(42);
+    expect(g.puntos[0].date).toBe(sumar(HOY, -41));
+    expect(g.puntos.at(-1)!.date).toBe(HOY);
+  });
+
+  it("un día pasado bajo el dedo: sus cifras son las que el Calendario da para ese día", async () => {
+    const g = await graficaDeAnalitica(pmc, "6s");
+    for (const atras of [1, 10, 41]) {
+      const dia = sumar(HOY, -atras);
+      const punto = g.puntos.find((x) => x.date === dia)!;
+      expect({ ctl: punto.ctl, atl: punto.atl, tsb: punto.tsb }).toEqual(await cifrasDelCalendario(pmc, dia, 65, 22));
+    }
   });
 });

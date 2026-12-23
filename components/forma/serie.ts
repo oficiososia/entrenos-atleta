@@ -6,6 +6,8 @@
  * luego la recorta): un día dado tiene un CTL, un ATL y un TSB, y las tres
  * pantallas lo dicen igual. Este módulo es el paso de ese PMC a lo que recibe
  * `<TarjetaDeForma>`, para que ninguna pantalla lo rehaga a su manera.
+ * Analítica pide un año de historia sin previsión y lo pasa por aquí igual
+ * (`components/analitica/lecturas.ts`); su rango solo decide cuánto se ve.
  *
  *   · `serieDelPmc`: lo medido y lo previsto, en orden, sin la carga (`tss`)
  *     que la tarjeta no usa (menos datos al cliente).

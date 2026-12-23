@@ -12,9 +12,10 @@ import {
   esFormaOrientativa,
   fechaCorta,
   graficaDeForma,
+  OPCIONES_DE_RANGO,
   puntoMasCercano,
-  type OpcionesDeGrafica,
   type PuntoDeLaPmc,
+  type RangoDeForma,
 } from "./forma";
 import { TarjetaDeForma } from "./tarjeta-de-forma";
 import s from "./forma-interactiva.module.css";
@@ -41,19 +42,13 @@ import s from "./forma-interactiva.module.css";
  * Sin dos días de datos no pinta nada (`null`): la pantalla decide qué decir.
  */
 
-export type RangoDeForma = "6s" | "3m" | "ano";
+export type { RangoDeForma };
 
 export const RANGOS: readonly { id: RangoDeForma; etiqueta: string }[] = [
   { id: "6s", etiqueta: "6 semanas" },
   { id: "3m", etiqueta: "3 meses" },
   { id: "ano", etiqueta: "Año" },
 ];
-
-const OPCIONES: Record<RangoDeForma, OpcionesDeGrafica> = {
-  "6s": { dias: 42, arranque: true },
-  "3m": { dias: 90, eje: "meses", arranque: true },
-  ano: { dias: 365, maxPuntos: 96, eje: "trimestres", arranque: true },
-};
 
 export function FormaInteractiva({
   serie,
@@ -71,7 +66,7 @@ export function FormaInteractiva({
   const [elegido, setElegido] = useState<number | null>(null);
   const apretado = useRef(false);
 
-  const g = useMemo(() => graficaDeForma(serie, OPCIONES[rango]), [serie, rango]);
+  const g = useMemo(() => graficaDeForma(serie, OPCIONES_DE_RANGO[rango]), [serie, rango]);
   const orientativa = useMemo(() => esFormaOrientativa(diasConForma(serie)), [serie]);
 
   if (!g) return null;
