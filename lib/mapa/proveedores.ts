@@ -20,6 +20,12 @@ export const ESTILOS_DEL_MAPA = {
   calles: "https://tiles.openfreemap.org/styles/liberty",
   /** Gris claro, casi sin color: debajo de muchas trazas a la vez. */
   claro: "https://tiles.openfreemap.org/styles/positron",
+  /**
+   * El mismo dibujo, en oscuro: para el tema oscuro de la app (la ficha de la
+   * actividad, 23-dic-2026). Mismas teselas, mismos iconos y mismas letras que
+   * los otros dos: no pide nada que no pidieran ya.
+   */
+  oscuro: "https://tiles.openfreemap.org/styles/dark",
 } as const;
 
 export type EstiloDelMapa = keyof typeof ESTILOS_DEL_MAPA;

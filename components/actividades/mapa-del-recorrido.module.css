@@ -135,3 +135,83 @@
   bottom: 0;
   white-space: nowrap;
 }
+
+/* ── El crédito del mapa, legible en claro y en oscuro (23-dic-2026). MapLibre
+ * lo pinta sobre un blanco al 50 % y hereda la tinta de la página: en oscuro
+ * era letra clara sobre blanco (2,97:1). Aquí lleva su fondo casi opaco y su
+ * tinta, dichos a mano: el lienzo del mapa es de esquema claro y `light-dark()`
+ * no vale dentro. Los `!important` ganan al tamaño que `MapaBase` pone en línea. */
+.lienzoDeFicha :global(.maplibregl-ctrl-attrib),
+.lienzoAmpliado :global(.maplibregl-ctrl-attrib) {
+  font-size: 11px !important;
+  line-height: 18px !important;
+  color: #3a3a3c;
+  background-color: rgb(255 255 255 / 0.92);
+}
+
+.lienzoDeFicha :global(.maplibregl-ctrl-attrib a),
+.lienzoAmpliado :global(.maplibregl-ctrl-attrib a) {
+  color: #1c1c1e;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.lienzoDeFicha[data-oscuro] :global(.maplibregl-ctrl-attrib),
+.lienzoAmpliado[data-oscuro] :global(.maplibregl-ctrl-attrib) {
+  color: #d1d1d6;
+  background-color: rgb(28 28 30 / 0.92);
+}
+
+.lienzoDeFicha[data-oscuro] :global(.maplibregl-ctrl-attrib a),
+.lienzoAmpliado[data-oscuro] :global(.maplibregl-ctrl-attrib a) {
+  color: #f2f2f7;
+}
+
+/* Los enlaces del crédito. Con el dedo (crédito a la vista, mapa quieto) cada
+ * uno se toca en 44 de alto: el relleno crece hacia arriba, sobre el mapa, y
+ * el margen negativo deja la línea donde estaba. Con ratón (crédito plegable),
+ * 24 de alto. */
+.lienzoDeFicha :global(.maplibregl-ctrl-attrib:not(.maplibregl-compact) a) {
+  display: inline-block;
+  margin-top: -26px;
+  padding-top: 26px;
+}
+
+.lienzoDeFicha :global(.maplibregl-ctrl-attrib.maplibregl-compact a) {
+  display: inline-block;
+  line-height: 24px;
+}
+
+/* Los botones de zoom (solo con ratón): de 29 a 36. */
+.lienzoDeFicha :global(.maplibregl-ctrl-group button) {
+  width: 36px;
+  height: 36px;
+}
+
+/* En oscuro, los controles del mapa dejan de ser blancos. */
+.lienzoDeFicha[data-oscuro] :global(.maplibregl-ctrl-group),
+.lienzoAmpliado[data-oscuro] :global(.maplibregl-ctrl-group) {
+  background: #2c2c2e;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.14);
+}
+
+.lienzoDeFicha[data-oscuro] :global(.maplibregl-ctrl-group button + button),
+.lienzoAmpliado[data-oscuro] :global(.maplibregl-ctrl-group button + button) {
+  border-top-color: rgb(255 255 255 / 0.14);
+}
+
+.lienzoDeFicha[data-oscuro] :global(.maplibregl-ctrl-group button:not(:disabled):hover),
+.lienzoAmpliado[data-oscuro] :global(.maplibregl-ctrl-group button:not(:disabled):hover) {
+  background-color: rgb(255 255 255 / 0.08);
+}
+
+.lienzoDeFicha[data-oscuro] :global(.maplibregl-ctrl-icon),
+.lienzoAmpliado[data-oscuro] :global(.maplibregl-ctrl-icon) {
+  filter: invert(1);
+}
+
+.lienzoDeFicha[data-oscuro] :global(.maplibregl-ctrl-attrib.maplibregl-compact .maplibregl-ctrl-attrib-button),
+.lienzoAmpliado[data-oscuro] :global(.maplibregl-ctrl-attrib.maplibregl-compact .maplibregl-ctrl-attrib-button) {
+  filter: invert(1);
+  background-color: transparent;
+}
