@@ -712,13 +712,13 @@ export function AgendaDelMes({
         >
           {objetivo ? (
             objetivoEnRejilla ? (
-              <button type="button" className={styles.objetivo} onClick={() => elegir(objetivo.fecha)}>
+              <button type="button" className={`diana ${styles.objetivo}`} onClick={() => elegir(objetivo.fecha)}>
                 <Flag className={styles.objetivoIcono} aria-hidden />
                 <TextoDelObjetivo o={objetivo} />
                 <ChevronRight className={styles.objetivoFlecha} aria-hidden />
               </button>
             ) : (
-              <Link href={`/calendario?ym=${objetivo.fecha.slice(0, 7)}&dia=${objetivo.fecha}`} className={styles.objetivo}>
+              <Link href={`/calendario?ym=${objetivo.fecha.slice(0, 7)}&dia=${objetivo.fecha}`} className={`diana ${styles.objetivo}`}>
                 <Flag className={styles.objetivoIcono} aria-hidden />
                 <TextoDelObjetivo o={objetivo} />
                 <ChevronRight className={styles.objetivoFlecha} aria-hidden />
@@ -727,7 +727,7 @@ export function AgendaDelMes({
           ) : (
             // Sin carrera objetivo, la misma fila: dónde ponerla. Así el esqueleto
             // (que no sabe si la hay) siempre acierta el alto y nada salta.
-            <Link href="/objetivos" className={styles.objetivo} data-tono="neutro">
+            <Link href="/objetivos" className={`diana ${styles.objetivo}`} data-tono="neutro">
               <Flag className={styles.objetivoIcono} aria-hidden />
               <span>Añade tu carrera objetivo</span>
               <ChevronRight className={styles.objetivoFlecha} aria-hidden />

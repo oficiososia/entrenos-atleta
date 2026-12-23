@@ -120,6 +120,7 @@
   width: fit-content;
   align-items: center;
   gap: 6px;
+  /* 36 de alto, con la diana de 44 (`.diana`, globals.css) para el dedo. */
   min-height: 36px;
   max-width: 100%;
   padding: 0 10px;
