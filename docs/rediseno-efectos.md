@@ -34,19 +34,35 @@ Reglas comunes a los cuatro:
 | **Detalle del día / sesión** | No: las cifras se actualizan al marcar hecho, y `default="none"` evita que eso se anime. | **Sí**, como destino: de Hoy y de la ficha del calendario. Reservado `ejercicio-<id>` para la lista de fuerza → serie en curso (rama de fuerza). | No. | No en la cabecera ni sobre las cifras. Sí en la hoja «Cómo fue» si se abre como hoja. |
 | **Analítica** | **Sí**: el periodo 7 d/30 d/90 d/Todo, la métrica y el deporte del tiempo en zonas (`zonas-resultado`), los Totales (`totales-panel`: 28 días/este año/siempre) y el periodo de los Picos (`picos-panel`: histórico/temporada/90 días). **No** en las cifras CTL/ATL/TSB, que se refrescan solas. | No: no hay pareja de uno a uno. | **No**: son gráficas y tablas. | **No** sobre gráficas ni cifras: las tarjetas son opacas. |
 | **Zonas y umbrales** | En el móvil, el deporte entra con `.aparecer` (tarjetas que se ocultan o se muestran, no un cambio de clave). | No. | **No**: es una tabla. | No. |
-| **Actividades · lista** | No. | **No**: es una lista larga. `ActivityCard compartido={false}`, quitado el 20-dic. | No. | No. |
-| **Actividades · detalle** | No. | **Sí**, como destino desde el detalle del día (`actividad-<id>`), que es de uno a uno. | No. | No. |
+| **Actividades · lista** | No. | **Sí** desde el 23-dic: la ficha tocada viaja al héroe del detalle (`actividad-<id>`). React solo nombra la pareja que se forma, no las treinta fichas. | No. | No. |
+| **Actividades · detalle** | No. | **Sí**, como destino desde la lista y desde el detalle del día (`actividad-<id>`). Su esqueleto lleva el mismo nombre (sacado de la URL), así que el viaje empieza al tocar aunque los datos tarden. | No. | No. |
 | **Chat** | No: los mensajes nuevos entran con su propia entrada, no con un fundido cruzado. | No. | No. | No en las burbujas. El menú de acciones de un mensaje, si lo hay, sí. |
 | **Ajustes** | Pantalla → subpantalla: el deslizamiento de detalle de siempre. | No. | No: son filas de lista. | No. |
 | **Hojas («Cómo fue», filtros)** | — | — | No. | **Sí**: material al 88 % de superficie. La tinta terciaria da ≥ 4,6:1 incluso con la capa oscura detrás. |
 | **Menús (`MenuDeAcciones`)** | — | — | No. | **Sí**: el mismo material que las hojas. |
 | **Entrada (login, recuperar, alta, enlace, poner contraseña, consentimientos)** | **Sí**: el texto de la cabecera funde al cambiar de pantalla. | **Sí**: la cabecera de marca (`entrada-cabecera`) viaja de una pantalla de entrada a la siguiente. | **Sí**: el botón principal de la tarjeta (1,02) bajo el ratón; no con reduced-motion. | **No**: la tarjeta es opaca, como el resto de la marca. Se probó un desenfoque sobre la cabecera (21-dic) y se quitó: los tokens mandan. Los halos del fondo son degradados radiales, sin `filter`. |
 
+## Entrar en una pantalla (23-dic-2026)
+
+Medido en el móvil (375 px, CPU ×4, 3G lenta) contra una Supabase falsa con datos de prueba. Capturas, vídeos y medidas: `Desktop/entrenos-archivo/2026-12-23-transiciones/`.
+
+- **Empuje estilo iPhone** al entrar en un detalle (`IR_AL_DETALLE`): la pantalla nueva llega desde el borde derecho, opaca y con sombra; la vieja se aparta un 30 % y se vela. Al volver (`VOLVER`), al revés. 300 ms (`--dur-empuje`) con la curva de UIKit (`--ease-ios`). Entre pestañas, fundido cruzado. Con reduced-motion, todo es fundido.
+- **La pestaña se enciende al tocarla**, no cuando llega la ruta (`app-shell-wrapper.tsx`).
+- **Esqueletos que son la pantalla sin datos**: misma maqueta, mismas alturas medidas y mismo orden en el `loading.tsx` y en los `<Suspense>` de la página.
+  - Analítica: las baldosas CTL · ATL · TSB de la cabecera con su hueco (`CifrasDeCargaEsqueleto`) y las tarjetas en `components/analitica/esqueletos.tsx`. Antes la cabecera crecía ~190 px al llegar.
+  - Ajustes: su propia silueta (`components/cuenta/ajustes-esqueleto.tsx`), con la cabecera verde y las filas de verdad. Antes salían cajas grises sin cabecera.
+  - Calendario y Hoy: la tira de días con las mismas tres líneas que la de verdad.
+  - Zonas: el aviso de pulso máximo se espera con la pantalla (CLS 0,15 → 0).
+- **Revelado**: lo que llega a su hueco se funde y sube `--mov-y` (`.revela`), justo después de que se vaya el esqueleto. Una gráfica aparece entera, nunca vacía primero.
+- **Hoy → la sesión**: «Ver la sesión» precarga el día entero (`prefetch`), y la tarjeta viaja a su sitio en el detalle.
+- **Toque háptico** ligero al pulsar (`activar-pulsado.tsx`), donde el navegador tiene `navigator.vibrate` (Android). Safari en iOS no lo tiene.
+- **Grupo**: no hay perfil de miembro al que viajar; solo lleva el fundido entre pestañas.
+
 ## Lo que se ha quitado
 
-- El elemento compartido de las tarjetas en la lista larga de `/actividades`.
+- El elemento compartido de las tarjetas en la lista larga de `/actividades` (20-dic). Vuelve el 23-dic: React solo nombra la pareja.
 - El desenfoque detrás de las tarjetas (`.vidrio`) en la marca: con tarjetas opacas no se veía, y gastaba GPU en el iPhone.
 
 ## Sin comprobar
 
-Nada se ha visto en un navegador: la app va contra producción y no hay credenciales de prueba. Los contrastes están calculados con los colores de los tokens, no medidos en pantalla.
+Las entradas en pantalla del 23-dic sí se han visto, en Chromium sin ventana contra una Supabase falsa (sin sesión real ni producción). Falta verlas en Safari de un iPhone de verdad, que anima las transiciones de vista a su manera. Los contrastes están calculados con los colores de los tokens, no medidos en pantalla.
