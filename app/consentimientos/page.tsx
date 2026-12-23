@@ -3,8 +3,15 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { logoutAction } from "../(auth)/actions";
-import { MarcoDeEntrada, TarjetaDeEntrada, TituloDeEntrada } from "@/components/entrada/marco-de-entrada";
-import { Button } from "@/components/ui/button";
+import { BotonSecundarioDeEntrar } from "@/components/entrar/campo-de-entrar";
+import {
+  AvisoDeEntrar,
+  BotoneraDeEntrar,
+  MarcaDeEntrar,
+  PantallaDeEntrar,
+  TituloDeEntrar,
+  estilosDeEntrar as styles,
+} from "@/components/entrar/pantalla-de-entrar";
 import { requireAthlete } from "@/lib/auth";
 import { todayIso } from "@/lib/athlete/agenda";
 import { conTutor, leerMisConsentimientos } from "@/lib/consentimientos/mis-consentimientos";
@@ -30,7 +37,8 @@ export const metadata: Metadata = { title: "Tus permisos" };
  * a propósito: sin barra de pestañas no hay forma de saltársela; lo único
  * que se puede hacer sin aceptar es salir. La de la IA va aparte y opcional.
  *
- * Con el marco de entrada (cielo y vidrio), como el acceso y `/sin-vincular`.
+ * Con la pantalla de Entrar (23-dic-2026), como el acceso y `/sin-vincular`.
+ * Los textos de los permisos, sus enlaces y lo que se guarda no han cambiado.
  */
 export default async function ConsentimientosPage() {
   const athlete = await requireAthlete();
@@ -49,31 +57,30 @@ export default async function ConsentimientosPage() {
   const novedades = faltan.filter((t) => lectura.estado[t] !== null && NOVEDAD_DE_LA_VERSION[t]);
 
   return (
-    <MarcoDeEntrada>
-      <TituloDeEntrada titulo="Antes de seguir">
+    <PantallaDeEntrar>
+      <MarcaDeEntrar />
+      <TituloDeEntrar titulo="Antes de seguir">
         {cambio
           ? "Hemos cambiado el texto de tus permisos. Léelo y acéptalo para seguir."
           : "Necesitamos tu permiso para que tu entrenador te entrene con Nexo."}
-      </TituloDeEntrada>
-      <TarjetaDeEntrada>
-        {novedades.map((t) => (
-          <p key={t} className="text-[length:var(--fs-4)]">
-            {NOVEDAD_DE_LA_VERSION[t]}{" "}
-            <Link href="/privacidad#preparar-carrera" className="font-semibold underline underline-offset-2">
-              Leer la política
-            </Link>
-          </p>
-        ))}
-        <FormularioAlEntrar faltan={faltan} textos={textos} preguntaIa={lectura.estado.ia_salud === null} />
-        <p className="text-[length:var(--fs-3)] text-[color:var(--color-fg-subtle)]">
+      </TituloDeEntrar>
+      {novedades.map((t) => (
+        <AvisoDeEntrar key={t} tono="dato">
+          {NOVEDAD_DE_LA_VERSION[t]}{" "}
+          <Link href="/privacidad#preparar-carrera" className="font-semibold underline underline-offset-2">
+            Leer la política
+          </Link>
+        </AvisoDeEntrar>
+      ))}
+      <FormularioAlEntrar faltan={faltan} textos={textos} preguntaIa={lectura.estado.ia_salud === null} />
+      <BotoneraDeEntrar>
+        <p className={styles.nota}>
           ¿Dudas o no estás de acuerdo? Escribe a {CONTACTO_CONSENTIMIENTOS} o habla con tu entrenador.
         </p>
         <form action={logoutAction}>
-          <Button type="submit" variant="outline" size="grande" formAware>
-            Salir
-          </Button>
+          <BotonSecundarioDeEntrar>Salir</BotonSecundarioDeEntrar>
         </form>
-      </TarjetaDeEntrada>
-    </MarcoDeEntrada>
+      </BotoneraDeEntrar>
+    </PantallaDeEntrar>
   );
 }
