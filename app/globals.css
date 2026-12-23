@@ -1311,6 +1311,33 @@ body {
   animation: none;
 }
 
+/* LAS HOJAS van encima de los anclados. Cada capa de hoja (`[data-capa-hoja]`,
+ * `components/ui/sheet.tsx`) es su propio grupo, vivo y sin animación, SOLO
+ * mientras corre la transición (con nombre, la capa es raíz de fondo y la hoja
+ * perdería el vidrio). Va aquí y no en `sheet.module.css` porque los CSS
+ * modules ponen hash también a `view-transition-name` y `-class`.
+ * `match-element`: un nombre por capa. Así, si una transición coincide
+ * con una hoja que sube o baja (el avatar que viaja a la hoja de Grupo), la
+ * barra de pestañas no se pinta por encima de ella durante la transición.
+ * Lo que viaja A una hoja lleva además la clase `sobre-la-hoja`: encima. */
+html:active-view-transition [data-capa-hoja] {
+  view-transition-name: match-element;
+  view-transition-class: hoja;
+}
+::view-transition-group(.hoja) {
+  animation: none;
+  z-index: 102;
+}
+::view-transition-old(.hoja) {
+  display: none;
+}
+::view-transition-new(.hoja) {
+  animation: none;
+}
+::view-transition-group(.sobre-la-hoja) {
+  z-index: 103;
+}
+
 @keyframes vt-desvanece {
   to {
     opacity: 0;
