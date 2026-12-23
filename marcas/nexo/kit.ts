@@ -126,6 +126,16 @@ export const nexo: KitDeMarca = {
       radioChip: "8px",
       radioControl: "10px",
       radioHoja: "14px",
+      // El control segmentado de iOS (23-dic: la píldora oscura era «demasiado
+      // IA»): pista gris (el relleno terciario de iOS), pulgar blanco con su
+      // sombra suave; en oscuro, pista oscura y pulgar más claro (#636366).
+      segmentado: {
+        pista: { claro: "rgb(118 118 128 / 0.12)", oscuro: "rgb(118 118 128 / 0.24)" },
+        pulgar: { claro: "#ffffff", oscuro: "#636366" },
+        sombraPulgar: "0 3px 8px rgb(0 0 0 / 0.12), 0 3px 1px rgb(0 0 0 / 0.04)",
+        radioPista: "9px",
+        radioPulgar: "7px",
+      },
     },
     // Todo en la letra del sistema: SF Pro Display en títulos y cifras.
     letra: {

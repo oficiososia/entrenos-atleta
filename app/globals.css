@@ -471,6 +471,19 @@
   --control-chip: 40px;
   --control-relleno: 4px;
 
+  /* EL CONTROL SEGMENTADO (`components/ui/selector-segmentado.tsx`). De serie,
+   * la forma de Amanecer: pista de vidrio en píldora y la elegida rellena en
+   * tinta. Un kit con `forma.segmentado` (Nexo: el de iOS, pista gris de radio
+   * 9 y pulgar blanco con sombra de radio 7) los pisa todos. */
+  --segmentado-pista: var(--vidrio-solido);
+  --segmentado-pista-borde: var(--vidrio-borde);
+  --segmentado-pulgar: var(--color-brand-solid);
+  --segmentado-pulgar-sombra: none;
+  --segmentado-texto: var(--color-fg-muted);
+  --segmentado-activo-texto: var(--color-brand-fg);
+  --radio-segmentado: 9999px;
+  --radio-segmentado-pulgar: 9999px;
+
   /* ---------------------------------------------------------------------
    * RAMPA TIPOGRÁFICA — 8 escalones
    *
