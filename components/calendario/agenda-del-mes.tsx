@@ -23,7 +23,6 @@ import {
   Download,
   Flag,
   Plus,
-  Rows3,
   TriangleAlert,
   Wind,
   X,
@@ -300,7 +299,7 @@ function DiaElegido({
                   </span>
                   <span className={styles.sesTexto}>
                     <span className={styles.sesTitulo}>{c.nombre}</span>
-                    <span className={styles.sesMeta}>Carrera {c.prioridad}</span>
+                    {c.detalle ? <span className={styles.sesMeta}>{c.detalle}</span> : null}
                   </span>
                 </span>
                 <span className={styles.chip} data-tono="laton">
@@ -661,7 +660,9 @@ export function AgendaDelMes({
   const mesTitulo = nombreDelMes(month);
   const objetivoEnRejilla = objetivo ? enRejilla(objetivo.fecha) : false;
 
-  const botonHoy = enRejilla(hoy) ? (
+  // «Hoy» solo cuando hace falta: otro mes a la vista u otro día elegido.
+  const verHoy = dia !== hoy || !hoy.startsWith(ym);
+  const botonHoy = !verHoy ? null : enRejilla(hoy) ? (
     <button type="button" className={styles.botonTexto} onClick={irAHoy}>
       Hoy
     </button>
@@ -670,18 +671,14 @@ export function AgendaDelMes({
       Hoy
     </Link>
   );
-  const botonModo = (
-    <button
-      type="button"
-      className={styles.botonIcono}
-      aria-pressed={modo === "semana"}
-      aria-label="Ver solo la semana"
-      title={modo === "semana" ? "Ver el mes" : "Ver la semana"}
-      onClick={() => cambiarModo()}
-    >
-      <Rows3 aria-hidden />
-    </button>
+  // «+»: lo que se puede añadir hoy desde aquí, subir una actividad (.FIT).
+  const botonMas = (
+    <Link href="/actividades?subir=1" className={styles.botonIcono} aria-label="Subir actividad" title="Subir actividad">
+      <Plus aria-hidden />
+    </Link>
   );
+  let sesionesDelMes = 0;
+  for (const [f, d] of Object.entries(dias)) if (f.startsWith(ym)) sesionesDelMes += d.sesiones.length;
   const etiquetaPeriodo =
     modo === "semana"
       ? { anterior: "Semana anterior", siguiente: "Semana siguiente" }
@@ -690,23 +687,25 @@ export function AgendaDelMes({
   return (
     <div className={styles.agenda} data-modo={modo}>
       <header ref={cabeceraRef} className={styles.cabecera}>
-        <div className={styles.barra}>
-          {botonHoy}
-          <div className={styles.barraDerecha}>{botonModo}</div>
-        </div>
-        <div className={styles.titular}>
-          <h1 className={styles.titulo}>
-            {mesTitulo} <span className={styles.tituloAno}>{year}</span>
-          </h1>
-          <div className={styles.flechas} role="group" aria-label={modo === "semana" ? "Cambiar de semana" : "Cambiar de mes"}>
-            <button type="button" className={styles.botonIcono} aria-label={etiquetaPeriodo.anterior} onClick={() => irAPeriodo(-1)}>
-              <ChevronLeft aria-hidden />
-            </button>
-            <button type="button" className={styles.botonIcono} aria-label={etiquetaPeriodo.siguiente} onClick={() => irAPeriodo(1)}>
-              <ChevronRight aria-hidden />
-            </button>
+        <div className={styles.titular} data-con-hoy={verHoy || undefined} data-largo={month === 9 || month === 11 ? 2 : month === 12 ? 1 : undefined}>
+          <h1 className={styles.titulo}>{mesTitulo}</h1>
+          <div className={styles.acciones}>
+            {botonHoy}
+            <div className={styles.flechas} role="group" aria-label={modo === "semana" ? "Cambiar de semana" : "Cambiar de mes"}>
+              <button type="button" className={styles.botonIcono} aria-label={etiquetaPeriodo.anterior} onClick={() => irAPeriodo(-1)}>
+                <ChevronLeft aria-hidden />
+              </button>
+              <button type="button" className={styles.botonIcono} aria-label={etiquetaPeriodo.siguiente} onClick={() => irAPeriodo(1)}>
+                <ChevronRight aria-hidden />
+              </button>
+            </div>
+            {botonMas}
           </div>
         </div>
+        <p className={styles.subtitulo}>
+          {year}
+          {sesionesDelMes > 0 ? ` · ${sesionesDelMes} ${sesionesDelMes === 1 ? "sesión" : "sesiones"}` : ""}
+        </p>
         {objetivo ? (
           objetivoEnRejilla ? (
             <button type="button" className={styles.objetivo} onClick={() => elegir(objetivo.fecha)}>
@@ -721,17 +720,25 @@ export function AgendaDelMes({
               <ChevronRight className={styles.objetivoFlecha} aria-hidden />
             </Link>
           )
-        ) : null}
+        ) : (
+          // Sin carrera objetivo, la misma fila: dónde ponerla. Así el esqueleto
+          // (que no sabe si la hay) siempre acierta el alto y nada salta.
+          <Link href="/objetivos" className={styles.objetivo} data-tono="neutro">
+            <Flag className={styles.objetivoIcono} aria-hidden />
+            <span>Añade tu carrera objetivo</span>
+            <ChevronRight className={styles.objetivoFlecha} aria-hidden />
+          </Link>
+        )}
         <div ref={centinelaRef} className={styles.centinela} aria-hidden />
       </header>
 
       <div className={styles.pegajosa}>
         <div className={styles.compacta} data-ver={compacta || undefined} inert={!compacta} aria-hidden={!compacta}>
-          {botonHoy}
+          <span className={styles.compactaLado}>{botonHoy}</span>
           <span className={styles.compactaTitulo}>
             {mesTitulo} {year}
           </span>
-          {botonModo}
+          {botonMas}
         </div>
         <div className={styles.semhdr} aria-hidden>
           {INICIALES.map((l, i) => (

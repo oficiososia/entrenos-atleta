@@ -9,6 +9,7 @@ import {
 import { lecturaDeFormaDelPmc, type LecturaDeForma } from "@/lib/athlete/semana-del-calendario";
 import { sumarDias } from "@/lib/athlete/vista-del-calendario";
 import { fetchMyGoalEvents, type GoalEvent } from "@/lib/athlete/goal-events";
+import { etiquetaDistancia } from "@/lib/athlete/goal-distances";
 import { carreraDelHero, diasHasta } from "@/lib/athlete/carrera-objetivo";
 import { getPmcForecastForAthlete } from "@/lib/actividades/cached-queries";
 import { currentAthleteIdOrNull } from "@/lib/auth";
@@ -94,6 +95,13 @@ async function leerCarreras(): Promise<GoalEvent[] | null> {
   }
 }
 
+/** «10K · Logroño»: lo que la fila de la carrera dice debajo de su nombre (la prioridad ya va en su chip). */
+function detalleDeLaCarrera(c: GoalEvent): string | null {
+  const distancia = c.carrera?.distancia_oficial?.trim() || (c.distance && c.distance !== "custom" ? etiquetaDistancia(c.distance) : null);
+  const partes = [distancia, c.carrera?.lugar?.trim() || null].filter((x): x is string => !!x);
+  return partes.length > 0 ? partes.join(" · ") : null;
+}
+
 function tiempoDeLaAgenda(r: ResumenDelDia): TiempoDeLaAgenda {
   return {
     icono: r.icono,
@@ -157,7 +165,7 @@ async function Agenda({
   const carrerasPorDia = new Map<string, CarreraDelDia[]>();
   for (const c of carreras ?? []) {
     const lista = carrerasPorDia.get(c.event_date) ?? [];
-    lista.push({ nombre: c.name, prioridad: c.priority });
+    lista.push({ nombre: c.name, prioridad: c.priority, detalle: detalleDeLaCarrera(c) });
     carrerasPorDia.set(c.event_date, lista);
   }
   const dias: Record<string, DiaDeLaAgenda> = {};

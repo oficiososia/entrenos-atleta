@@ -41,22 +41,12 @@
 
 /* ───────────────────────────────────────── Cabecera y título grande */
 
+/* El título grande de la casa, el mismo que «Hoy» (`components/hoy/titulo-grande.tsx`
+ * en hoy-nuevo): título a 34/41 en la letra del sistema, el subtítulo DEBAJO en
+ * gris y las acciones a la derecha, solo iconos, con 44 px de toque. */
 .cabecera {
-  padding: 4px 16px 0;
+  padding: 6px 16px 0;
   scroll-margin-top: 0;
-}
-
-.barra {
-  height: var(--alto-barra);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-inline: -8px;
-}
-
-.barraDerecha {
-  display: flex;
-  gap: 4px;
 }
 
 .botonTexto {
@@ -102,32 +92,73 @@
   align-items: flex-end;
   justify-content: space-between;
   gap: 8px;
+  min-height: 44px;
+  container-type: inline-size;
 }
 
 .titulo {
   margin: 0;
+  min-width: 0;
   font-family: var(--font-titulos);
   font-size: 34px;
-  line-height: 1.08;
+  line-height: 41px;
   font-weight: 700;
-  letter-spacing: -0.02em;
+  letter-spacing: 0.01em;
   color: var(--color-fg);
-  text-wrap: balance;
+  white-space: nowrap;
 }
 
-.tituloAno {
-  font-weight: 500;
-  color: var(--color-fg-subtle);
+/* Con «Hoy» las acciones se aprietan (el toque sigue en 44). Y solo si el mes
+ * es largo y no cabe (medido: «Septiembre» 187 px, «Noviembre» 181,
+ * «Diciembre» 166 a 34 px), el título baja a 28: nunca se parte ni se pisa. */
+.titular[data-con-hoy] {
+  gap: 4px;
+}
+
+.titular[data-con-hoy] .acciones {
+  margin-right: -14px;
+}
+
+.titular[data-con-hoy] .acciones .botonTexto {
+  padding: 0 4px;
+}
+
+@container (max-width: 350px) {
+  .titular[data-con-hoy][data-largo="2"] .titulo {
+    font-size: 28px;
+  }
+}
+
+@container (max-width: 335px) {
+  .titular[data-con-hoy][data-largo] .titulo {
+    font-size: 28px;
+  }
+}
+
+.acciones {
+  display: flex;
+  align-items: center;
+  flex: none;
+  margin: 0 -10px -2px 0;
 }
 
 .flechas {
   display: flex;
-  margin: 0 -10px -4px 0;
+}
+
+.subtitulo {
+  margin: 0;
+  min-height: 20px;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--color-fg-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .objetivo {
   margin-top: 10px;
-  display: inline-flex;
+  display: flex;
+  width: fit-content;
   align-items: center;
   gap: 6px;
   min-height: 36px;
@@ -147,6 +178,12 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.objetivo[data-tono="neutro"] {
+  background: color-mix(in srgb, var(--color-fg) 6%, transparent);
+  color: var(--color-fg-muted);
+  font-weight: 500;
 }
 
 .objetivo:active {
@@ -226,6 +263,11 @@
   pointer-events: auto;
 }
 
+.compactaLado {
+  min-width: 44px;
+  display: flex;
+}
+
 .compactaTitulo {
   position: absolute;
   left: 50%;
@@ -250,9 +292,6 @@
   color: var(--color-fg-muted);
 }
 
-.semhdr [data-finde] {
-  color: var(--color-fg-subtle);
-}
 
 /* ───────────────────────────────────────── Rejilla */
 
@@ -343,10 +382,6 @@
   letter-spacing: 0.02em;
 }
 
-.celda[data-finde] .numero {
-  color: var(--color-fg-muted);
-}
-
 .celda[data-fuera] .numero {
   color: var(--color-fg-subtle);
   font-weight: 400;
@@ -427,12 +462,15 @@
 
 /* ───────────────────────────────────────── Asa mes ↔ semana */
 
+/* El asa se toca en 44 px de alto, pero su raya está a 24 px del título del
+ * día: el botón se mete en el aire del cuerpo (margen negativo). */
 .asa {
+  position: relative;
+  z-index: 1;
   display: flex;
   justify-content: center;
-  padding: 2px 0 4px;
   border-top: 0.5px solid var(--sep);
-  margin: 0 4px;
+  margin: 0 4px -14px;
 }
 
 .asa button,
@@ -1029,10 +1067,18 @@
 
 .esqTitulo {
   display: block;
-  width: 62%;
+  width: 52%;
   height: 34px;
-  margin-block: 3px;
+  margin-bottom: 4px;
   border-radius: 8px;
+}
+
+.esqSubtitulo {
+  display: block;
+  width: 28%;
+  height: 14px;
+  translate: 0 3px; /* un margen se saldría del <p> y lo bajaría */
+  border-radius: 6px;
 }
 
 .esqChip {
@@ -1188,6 +1234,10 @@
   .agenda {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(340px, 400px);
+    /* La última fila, flexible, se queda lo que la columna de la derecha mida
+     * de más: si no, se repartiría entre la cabecera y la rejilla, y la
+     * cabecera de verdad bajaría respecto a su esqueleto. */
+    grid-template-rows: auto auto auto auto 1fr;
     column-gap: 32px;
     align-items: start;
   }
@@ -1201,13 +1251,10 @@
 
   .cuerpo {
     grid-column: 2;
-    grid-row: 1 / span 4;
+    grid-row: 1 / span 5;
     padding: 12px 0 0;
   }
 
-  .titulo {
-    font-size: 40px;
-  }
 }
 
 /* ───────────────────────────────────────── Preferencias */

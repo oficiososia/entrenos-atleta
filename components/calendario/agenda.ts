@@ -63,6 +63,8 @@ export interface SesionDeLaAgenda {
 export interface CarreraDelDia {
   nombre: string;
   prioridad: "A" | "B" | "C";
+  /** La segunda línea de su fila: distancia y lugar («10K · Logroño»), o `null`. */
+  detalle?: string | null;
 }
 
 export interface DiaDeLaAgenda {
