@@ -3,8 +3,10 @@
  * reloj propio (la hora entra como argumento).
  *
  * Cada fuente trae su hora, y con eso basta para hacer un aviso:
- *   · mensajes de tu entrenador (`coach_athlete_messages`): los del chat, uno
- *     por día; los anclados a una sesión, uno por sesión;
+ *   · comentarios de tu entrenador en una sesión tuya
+ *     (`coach_athlete_messages` con `assignment_id`): uno por sesión. Los
+ *     mensajes sueltos del chat NO son avisos: son del globo del chat, y así
+ *     un mismo mensaje no cuenta dos veces;
  *   · sesiones nuevas (`workout_assignments.created_at`): las de cada día en
  *     que tu entrenador te las puso, juntas;
  *   · insignias ganadas (`grupo_insignias_de`);
@@ -191,37 +193,19 @@ function dentroDeLaVentana(instante: string, ahora: Date): boolean {
   return Number.isFinite(t) && ahora.getTime() - t <= VENTANA_DIAS * 86_400_000;
 }
 
-/* ── Mensajes ───────────────────────────────────────────────────────────── */
+/* ── Comentarios de tu entrenador ───────────────────────────────────────── */
 
-function deMensajes(f: Fuentes, ahora: Date, hoy: string): Aviso[] {
+/**
+ * Solo los mensajes anclados a una sesión: uno por sesión, con lo último que
+ * dijo. Un mensaje suelto del chat no es un aviso (lo cuenta el globo del
+ * chat), aunque llegue en `f.mensajes`.
+ */
+function deComentarios(f: Fuentes, ahora: Date, hoy: string): Aviso[] {
   const out: Aviso[] = [];
   const vivos = f.mensajes
     .filter((m) => dentroDeLaVentana(m.created_at, ahora))
     .sort((a, b) => b.created_at.localeCompare(a.created_at));
 
-  // Los del chat: los de cada día, juntos.
-  const porDia = new Map<string, FilaMensaje[]>();
-  for (const m of vivos) {
-    if (m.assignment_id) continue;
-    const dia = diaEnMadrid(new Date(m.created_at));
-    porDia.set(dia, [...(porDia.get(dia) ?? []), m]);
-  }
-  for (const tanda of porDia.values()) {
-    const ultimo = tanda[0];
-    const n = tanda.length;
-    out.push({
-      id: `m${trozo(ultimo.id)}`,
-      tipo: "mensaje",
-      titulo: n === 1 ? `${f.entrenador} te ha escrito` : `${f.entrenador} te ha escrito ${n} mensajes`,
-      detalle: resumen(ultimo.body),
-      cuando: ultimo.created_at,
-      href: HREF_DEL_CHAT,
-      accion: "Abrir el chat",
-      leidoEnOrigen: tanda.every((m) => m.read_at != null),
-    });
-  }
-
-  // Los anclados a una sesión: uno por sesión, con lo último que dijo.
   const sesiones = new Map(f.sesiones.map((s) => [s.id, s]));
   const porSesion = new Map<string, FilaMensaje[]>();
   for (const m of vivos) {
@@ -356,7 +340,7 @@ function deCarreras(f: Fuentes, ahora: Date, hoy: string): Aviso[] {
 /** Los avisos de hoy hacia atrás, lo último primero, sin pasar del tope. */
 export function componerAvisos(f: Fuentes, ahora: Date): Aviso[] {
   const hoy = diaEnMadrid(ahora);
-  const todos = [...deMensajes(f, ahora, hoy), ...deSesionesNuevas(f, ahora, hoy), ...deInsignias(f, ahora), ...deCarreras(f, ahora, hoy)];
+  const todos = [...deComentarios(f, ahora, hoy), ...deSesionesNuevas(f, ahora, hoy), ...deInsignias(f, ahora), ...deCarreras(f, ahora, hoy)];
   const vistos = new Set<string>();
   return todos
     .filter((a) => Number.isFinite(Date.parse(a.cuando)) && !vistos.has(a.id) && vistos.add(a.id))

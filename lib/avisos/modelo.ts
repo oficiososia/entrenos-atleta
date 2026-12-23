@@ -12,9 +12,7 @@
 
 /** De qué va el aviso: decide su icono, su color y a dónde lleva. */
 export type TipoDeAviso =
-  /** Un mensaje de tu entrenador en el chat. */
-  | "mensaje"
-  /** Un comentario de tu entrenador en una sesión tuya. */
+  /** Un comentario de tu entrenador en una sesión tuya. (Los mensajes sueltos del chat no son avisos.) */
   | "comentario"
   /** Sesiones nuevas en tu plan. */
   | "plan"
@@ -40,9 +38,9 @@ export interface Aviso {
   cuando: string;
   /** A dónde lleva tocarlo. */
   href: string;
-  /** Lo que abre, dicho: «Abrir el chat». */
+  /** Lo que abre, dicho: «Ver la sesión». */
   accion: string;
-  /** Ya leído donde vive (un mensaje abierto en el chat). */
+  /** Ya leído donde vive (un comentario abierto en el chat o en su sesión). */
   leidoEnOrigen: boolean;
   /** La disciplina de la sesión comentada: da su icono y su color. */
   disciplina?: DisciplinaDeAviso | null;

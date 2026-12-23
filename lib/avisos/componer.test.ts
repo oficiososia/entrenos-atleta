@@ -63,29 +63,35 @@ describe("piezas", () => {
   });
 });
 
-describe("mensajes de tu entrenador", () => {
-  it("los del chat de un mismo día son un solo aviso, con el último", () => {
+describe("comentarios de tu entrenador", () => {
+  it("un mensaje suelto del chat no es un aviso: lo cuenta el globo del chat", () => {
     const avisos = componerAvisos(
       fuentes({
         mensajes: [
           { id: "11111111-aaaa", body: "Primero", created_at: "2026-12-23T08:00:00Z", read_at: "2026-12-23T08:05:00Z", assignment_id: null },
           { id: "22222222-bbbb", body: "Segundo", created_at: "2026-12-23T17:00:00Z", read_at: null, assignment_id: null },
-          { id: "33333333-cccc", body: "El de ayer", created_at: "2026-12-22T10:00:00Z", read_at: "2026-12-22T11:00:00Z", assignment_id: null },
+          { id: "33333333-cccc", body: "En tu sesión", created_at: "2026-12-22T10:00:00Z", read_at: null, assignment_id: SESION },
         ],
+        sesiones: [{ id: SESION, scheduled_date: "2026-12-22", disciplina: "ciclismo" }],
       }),
       AHORA,
     );
-    expect(avisos).toHaveLength(2);
-    expect(avisos[0]).toMatchObject({
-      id: "m22222222",
-      tipo: "mensaje",
-      titulo: "Borja te ha escrito 2 mensajes",
-      detalle: "Segundo",
-      href: "/coach?desde=avisos",
-      accion: "Abrir el chat",
-      leidoEnOrigen: false,
-    });
-    expect(avisos[1]).toMatchObject({ id: "m33333333", titulo: "Borja te ha escrito", leidoEnOrigen: true });
+    expect(avisos.map((a) => [a.id, a.tipo])).toEqual([["c33333333", "comentario"]]);
+  });
+
+  it("varios comentarios en la misma sesión son un aviso, con el último; leído si lo están todos", () => {
+    const avisos = componerAvisos(
+      fuentes({
+        mensajes: [
+          { id: "77777777", body: "El primero", created_at: "2026-12-23T08:00:00Z", read_at: "2026-12-23T08:05:00Z", assignment_id: SESION },
+          { id: "88888888", body: "El último", created_at: "2026-12-23T17:00:00Z", read_at: null, assignment_id: SESION },
+        ],
+        sesiones: [{ id: SESION, scheduled_date: "2026-12-22", disciplina: "ciclismo" }],
+      }),
+      AHORA,
+    );
+    expect(avisos).toHaveLength(1);
+    expect(avisos[0]).toMatchObject({ id: "c88888888", detalle: "El último", leidoEnOrigen: false });
   });
 
   it("un comentario en una sesión dice cuál y lleva a su ficha", () => {
@@ -117,7 +123,7 @@ describe("mensajes de tu entrenador", () => {
 
   it("lo de hace más de 14 días ya no es un aviso", () => {
     const avisos = componerAvisos(
-      fuentes({ mensajes: [{ id: "66666666", body: "Viejo", created_at: "2026-12-01T12:00:00Z", read_at: null, assignment_id: null }] }),
+      fuentes({ mensajes: [{ id: "66666666", body: "Viejo", created_at: "2026-12-01T12:00:00Z", read_at: null, assignment_id: SESION }] }),
       AHORA,
     );
     expect(avisos).toEqual([]);
@@ -221,7 +227,7 @@ describe("todo junto", () => {
       body: `Mensaje ${i}`,
       created_at: new Date(AHORA.getTime() - i * 86_400_000 - 3_600_000).toISOString(),
       read_at: null,
-      assignment_id: null,
+      assignment_id: `s${String(i).padStart(7, "0")}`,
     }));
     const nuevas = Array.from({ length: 40 }, (_, i) => ({
       id: `n${String(i).padStart(7, "0")}`,
@@ -240,7 +246,7 @@ describe("todo junto", () => {
   it("ninguna frase lleva rayas", () => {
     const avisos = componerAvisos(
       fuentes({
-        mensajes: [{ id: "1", body: "Hola", created_at: "2026-12-23T12:00:00Z", read_at: null, assignment_id: null }],
+        mensajes: [{ id: "1", body: "Hola", created_at: "2026-12-23T12:00:00Z", read_at: null, assignment_id: SESION }],
         nuevas: [{ id: "2", scheduled_date: "2026-12-26", created_at: "2026-12-23T09:00:00Z" }],
         insignias: [{ id: "3", titulo: "Mes récord", ganada_en: "2026-12-21T07:00:00Z" }],
         carreras: [{ id: "4", name: "Media de Logroño", event_date: "2026-12-30" }],
@@ -257,10 +263,10 @@ describe("agrupar", () => {
     const avisos = componerAvisos(
       fuentes({
         mensajes: [
-          { id: "1", body: "Hoy", created_at: "2026-12-23T08:05:00Z", read_at: null, assignment_id: null },
-          { id: "2", body: "Ayer", created_at: "2026-12-22T08:05:00Z", read_at: null, assignment_id: null },
-          { id: "3", body: "Sábado", created_at: "2026-12-19T08:05:00Z", read_at: null, assignment_id: null },
-          { id: "4", body: "Hace nueve días", created_at: "2026-12-14T08:05:00Z", read_at: null, assignment_id: null },
+          { id: "1", body: "Hoy", created_at: "2026-12-23T08:05:00Z", read_at: null, assignment_id: "s1" },
+          { id: "2", body: "Ayer", created_at: "2026-12-22T08:05:00Z", read_at: null, assignment_id: "s2" },
+          { id: "3", body: "Sábado", created_at: "2026-12-19T08:05:00Z", read_at: null, assignment_id: "s3" },
+          { id: "4", body: "Hace nueve días", created_at: "2026-12-14T08:05:00Z", read_at: null, assignment_id: "s4" },
         ],
       }),
       AHORA,

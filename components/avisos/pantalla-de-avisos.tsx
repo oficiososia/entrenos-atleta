@@ -35,7 +35,6 @@ import s from "./avisos.module.css";
 /* ── El icono y el color de cada aviso ──────────────────────────────────── */
 
 const ICONO_DE_TIPO: Record<TipoDeAviso, ComponenteIcono> = {
-  mensaje: iconoNexo("coach"),
   comentario: iconoNexo("coach"),
   plan: iconoNexo("calendario"),
   insignia: Award,
@@ -43,7 +42,6 @@ const ICONO_DE_TIPO: Record<TipoDeAviso, ComponenteIcono> = {
 };
 
 const COLOR_DE_TIPO: Record<TipoDeAviso, string> = {
-  mensaje: "var(--av-azul)",
   comentario: "var(--av-azul)",
   plan: "var(--av-laton)",
   insignia: "var(--av-laton)",

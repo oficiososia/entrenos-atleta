@@ -6,9 +6,15 @@
  * insignias, tu carrera. Las pantallas que tienen «volver» reciben
  * `?desde=avisos` para que su vuelta diga «Avisos» y traiga aquí. Es la misma
  * convención que la ficha de la sesión usa con «Hoy»
- * (`lib/detalle-sesion/enlace.ts`: `?sesion=<id>&desde=hoy`); el destino solo
- * tiene que preguntar `vuelveAAvisos(desde)` y, si es que sí, pintar
- * `VUELTA_A_AVISOS`.
+ * (`lib/detalle-sesion/enlace.ts`: `?sesion=<id>&desde=hoy`).
+ *
+ * `vueltaDesde(desde)` es EL sitio que traduce un `?desde=` a lo que pinta el
+ * botón de volver (a dónde va y qué dice). El destino hace:
+ *
+ *   const vuelta = vueltaDesde(searchParams.desde) ?? laDeSiempre;
+ *
+ * Hoy conoce «avisos». Cuando la ficha de la sesión llegue a main con su
+ * `OrigenDeLaFicha` («hoy»), se junta aquí o allí, pero en uno solo.
  */
 
 /** El valor de `?desde=` que dice «vengo de Avisos». */
@@ -17,9 +23,32 @@ export const DESDE_AVISOS = "avisos";
 /** La vuelta que pinta un destino abierto desde un aviso. */
 export const VUELTA_A_AVISOS = { href: "/avisos", texto: "Avisos" } as const;
 
-/** `?desde=` tal cual llega de la dirección: ¿se vino de Avisos? */
-export function vuelveAAvisos(desde: string | readonly string[] | null | undefined): boolean {
-  return desde === DESDE_AVISOS;
+/** Lo que pinta un botón de volver: a dónde lleva y qué dice. */
+export interface Vuelta {
+  readonly href: string;
+  readonly texto: string;
+}
+
+/** `?desde=` tal cual llega de la dirección (Next lo da suelto, repetido o no lo da). */
+export type Desde = string | readonly string[] | null | undefined;
+
+/** Cada origen conocido y su vuelta. Un origen nuevo se añade AQUÍ. */
+const VUELTAS: Readonly<Record<string, Vuelta>> = {
+  [DESDE_AVISOS]: VUELTA_A_AVISOS,
+};
+
+/**
+ * La vuelta que corresponde a `?desde=`, o `null` si no dice nada conocido (el
+ * destino pinta entonces la suya de siempre). Un valor repetido o inventado
+ * es `null`: de la dirección no sale nunca un `href`.
+ */
+export function vueltaDesde(desde: Desde): Vuelta | null {
+  return typeof desde === "string" && Object.hasOwn(VUELTAS, desde) ? VUELTAS[desde] : null;
+}
+
+/** ¿Se vino de Avisos? */
+export function vuelveAAvisos(desde: Desde): boolean {
+  return vueltaDesde(desde) === VUELTA_A_AVISOS;
 }
 
 /** `href` con `desde=avisos`, respetando lo que ya lleve (consulta y ancla). */
@@ -41,6 +70,7 @@ export function hrefDelCalendario(fecha: string): string {
   return `/calendario?ym=${fecha.slice(0, 7)}&dia=${fecha}`;
 }
 
+/** El chat: solo para un comentario cuya sesión ya no está en el plan. */
 export const HREF_DEL_CHAT = conOrigen("/coach");
 /** La vitrina de insignias, dentro de la pestaña Grupo. */
 export const HREF_DE_LAS_INSIGNIAS = "/grupo#grupo-insignias";

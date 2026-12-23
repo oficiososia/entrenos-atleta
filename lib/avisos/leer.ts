@@ -31,7 +31,8 @@ import { aNovedad, VENTANA_DIAS, type Aviso, type Novedad } from "./modelo";
  * avisos de cuatro lecturas pequeñas, cada una con su tope y su ventana de 14
  * días (ninguna recorre el historial):
  *
- *   1. `coach_athlete_messages`: los 20 últimos de tu entrenador;
+ *   1. `coach_athlete_messages`: los 20 últimos comentarios de tu entrenador
+ *      en una sesión (los mensajes sueltos del chat no: son del chat);
  *   2. `workout_assignments`: las 40 últimas sesiones creadas, de hoy a cuatro semanas;
  *   3. `grupo_insignias_de(tú)`: tus insignias;
  *   4. `athlete_goal_events`: tus carreras de hoy en adelante (y las de tu grupo).
@@ -100,6 +101,8 @@ async function leerMensajes(supabase: Supa, atleta: AtletaDeAvisos, desde: strin
     .select(conTexto ? "id, body, created_at, read_at, assignment_id" : "id, created_at, read_at, assignment_id")
     .eq("athlete_id", atleta.id)
     .eq("sender_role", "coach")
+    // Solo lo anclado a una sesión: un mensaje suelto es del globo del chat.
+    .not("assignment_id", "is", null)
     .gte("created_at", desde)
     .order("created_at", { ascending: false })
     .limit(TOPE_DE_MENSAJES);
