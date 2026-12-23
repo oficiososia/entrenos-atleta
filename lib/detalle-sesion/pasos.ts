@@ -268,6 +268,13 @@ function bloquesDe(
   });
 }
 
+/** ¿Algún paso va por zona? Sin umbral, esos pasos no pueden decir sus vatios o su ritmo. */
+export function vaPorZonas(steps: readonly Step[] | null | undefined): boolean {
+  return (steps ?? []).some((s) =>
+    s.type === "repeat" ? vaPorZonas(s.children) : Boolean(s.target?.zone ?? s.ramp_from?.zone ?? s.ramp_to?.zone),
+  );
+}
+
 /** ¿En qué se miden las hojas del árbol? `null` si mezcla o no se mide. */
 function unidadDe(steps: readonly Step[]): "s" | "m" | "mezcla" | null {
   let unidad: "s" | "m" | "mezcla" | null = null;

@@ -644,6 +644,13 @@
 .filaEnlace:focus-visible,
 .accion:focus-visible {
   outline: 2px solid var(--color-fg);
+/* La fila que cierra los pasos cuando falta el umbral: dentro de la tarjeta,
+   separada de la lista por una línea, con las esquinas de abajo de la tarjeta. */
+.filaDelUmbral {
+  border-top: 0.5px solid var(--color-border);
+  border-radius: 0 0 var(--radius-tarjeta) var(--radius-tarjeta);
+}
+
   outline-offset: -2px;
 }
 

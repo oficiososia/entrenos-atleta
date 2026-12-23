@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
-import { ArrowRightLeft, FileX2, Repeat } from "lucide-react";
+import Link from "next/link";
+import { ArrowRightLeft, ChevronRight, FileX2, Repeat } from "lucide-react";
 
 import { TarjetaDeFicha } from "@/components/detalle/piezas";
 import { MiniaturaDeDemostracion } from "@/components/ejercicios/demostracion";
@@ -62,7 +63,6 @@ function Zona({ zona, hasta, rangos }: { zona: string | null; hasta: string | nu
 
 const pieza = (p: PiezaDeSerie) => [p.dosis, p.zona, ...p.etiquetas, p.nota].filter(Boolean).join(" ");
 
-function Serie({ fila, rangos }: { fila: FilaSerie; rangos: Rangos }) {
 /**
  * Lo que se nada en una serie. Lo escrito manda (material, técnica, nota); una
  * serie que no trae nada escrito dice su intensidad con palabras («Suave»), que
@@ -75,6 +75,7 @@ function queSeNada(fila: FilaSerie): string {
   return fila.zona ? palabraDeIntensidad(fila.zonaHasta ?? fila.zona) : "Nado";
 }
 
+function Serie({ fila, rangos }: { fila: FilaSerie; rangos: Rangos }) {
   const que = queSeNada(fila);
   const dosis = fila.veces != null && fila.dosis ? `${fila.veces} × ${fila.dosis}` : (fila.dosis ?? (fila.veces != null ? `${fila.veces} ×` : ""));
   return (
@@ -138,8 +139,40 @@ export function HojaDePiscina({ entreno, rangos, pie }: { entreno: EntrenoPorBlo
           </ol>
         </section>
       ))}
-    </TarjetaDeFicha>
       {pie}
+    </TarjetaDeFicha>
+  );
+}
+
+/** ¿Alguna serie de la hoja va por zona? */
+export function hojaConZonas(entreno: EntrenoPorBloques): boolean {
+  const mirar = (filas: readonly Fila[]): boolean =>
+    filas.some((f) => (f.tipo === "serie" ? Boolean(f.zona) || f.piezas.some((p) => p.zona) : f.tipo === "grupo" ? mirar(f.filas) : false));
+  return entreno.secciones.some((sec) => mirar(sec.filas));
+}
+
+/* ──────────────────────────────────────────────────  Sin umbral todavía */
+
+const QUE_FALTA = {
+  ciclismo: "Añade tu FTP para ver los vatios",
+  carrera: "Añade tu ritmo de umbral para ver los ritmos",
+  natacion: "Añade tu CSS para ver los ritmos",
+} as const;
+
+/**
+ * La última fila de los pasos cuando el atleta no tiene umbral en ese deporte:
+ * los pasos dicen solo su zona y esta fila lleva a «Zonas y umbrales», donde se
+ * pone. Con umbral no sale: cada paso ya dice sus vatios o su ritmo.
+ */
+export function FilaDelUmbral({ deporte }: { deporte: keyof typeof QUE_FALTA }) {
+  return (
+    <Link href="/zonas" className={`${s.filaEnlace} ${s.filaDelUmbral}`}>
+      <span>
+        <b>{QUE_FALTA[deporte]}</b>
+        <span>Zonas y umbrales</span>
+      </span>
+      <ChevronRight aria-hidden />
+    </Link>
   );
 }
 

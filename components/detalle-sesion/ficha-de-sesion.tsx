@@ -54,13 +54,22 @@ import {
   type EntradaDelDia,
 } from "@/lib/detalle-sesion/ficha";
 import { hojaPorBloques } from "@/lib/detalle-sesion/hoja";
-import { duracionAlMinuto, pasosDeLaFicha } from "@/lib/detalle-sesion/pasos";
+import { duracionAlMinuto, pasosDeLaFicha, vaPorZonas } from "@/lib/detalle-sesion/pasos";
 import { tieneSeries } from "@/lib/donde-hacerlo/sesion";
 import type { LesionParaElDolor } from "@/lib/lesiones/dolor-del-atleta";
 import { materialDeSesion } from "@/lib/workouts/material-de-sesion";
 
 import { AccionesDeLaFicha, MarcarHechaDeLaFicha, type FilaDeAccion } from "./acciones-de-la-ficha";
-import { CabezaDeTramo, EjerciciosDeFuerza, HojaDePiscina, MaterialDeLaSesion, TextoDelEntrenador, Transicion } from "./disciplinas";
+import {
+  CabezaDeTramo,
+  EjerciciosDeFuerza,
+  FilaDelUmbral,
+  HojaDePiscina,
+  hojaConZonas,
+  MaterialDeLaSesion,
+  TextoDelEntrenador,
+  Transicion,
+} from "./disciplinas";
 import { FueraORodillo } from "./fuera-o-rodillo";
 import { PerfilConPasos } from "./perfil-con-pasos";
 import { EnRodillo } from "./rodillo";
@@ -252,6 +261,9 @@ function Principal({ a, c, principal }: { a: AthleteAssignment; c: ContextoDeLaF
 function CuerpoDeLaSesion({ a, c, compacto = false }: { a: AthleteAssignment; c: ContextoDeLaFicha; compacto?: boolean }) {
   const clase = claseDeFicha(a);
   const rangos = a.discipline_code ? c.rangosDeZona[a.discipline_code] : undefined;
+  // Sin umbral en ese deporte los pasos solo pueden decir su zona: la última
+  // fila lleva a ponerlo. (Una lectura fallida de las zonas se ve igual.)
+  const sinUmbral = !rangos || Object.keys(rangos).length === 0;
 
   if (clase === "fuerza") {
     return compacto ? (
@@ -268,11 +280,14 @@ function CuerpoDeLaSesion({ a, c, compacto = false }: { a: AthleteAssignment; c:
     // Un entreno del catálogo llega en una lista: se agrupa por bloques si
     // el segmentador los reconoce (`lib/detalle-sesion/hoja.ts`).
     const entreno = (a.structure ? hojaPorBloques(a.structure, "natacion") : null) ?? a.bloques;
+    const conZonas = entreno ? hojaConZonas(entreno) : vaPorZonas(a.structure?.steps);
+    const umbral = sinUmbral && conZonas ? <FilaDelUmbral deporte="natacion" /> : null;
     const hoja = entreno ? (
-      <HojaDePiscina entreno={entreno} rangos={rangos} />
+      <HojaDePiscina entreno={entreno} rangos={rangos} pie={umbral} />
     ) : (
       <TarjetaDeFicha>
         <PerfilConPasos pasos={pasosDeLaFicha(a.structure, { rangos, enMetros: true })} conPerfil={false} />
+        {umbral}
       </TarjetaDeFicha>
     );
     if (compacto) return hoja;
@@ -295,6 +310,7 @@ function CuerpoDeLaSesion({ a, c, compacto = false }: { a: AthleteAssignment; c:
     const fuera = (
       <TarjetaDeFicha>
         <PerfilConPasos pasos={pasos} etiqueta={`Perfil de «${a.title}»`} />
+        {sinUmbral && vaPorZonas(a.structure?.steps) ? <FilaDelUmbral deporte={clase === "bici" ? "ciclismo" : "carrera"} /> : null}
       </TarjetaDeFicha>
     );
     if (compacto) return fuera;
