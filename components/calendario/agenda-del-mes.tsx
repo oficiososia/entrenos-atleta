@@ -224,7 +224,10 @@ function FilaDeSesion({ s, fecha }: { s: SesionDeLaAgenda; fecha: string }) {
   );
   return (
     <li>
-      <Link href={`/calendario/dia/${fecha}`} transitionTypes={IR_AL_DETALLE} className={styles.ses}>
+      {/* El día ENTERO precargado, como en «Hoy»: con el destino ya en caché se
+       * pinta en el mismo commit y la sesión viaja a su tarjeta (`<Compartido>`);
+       * sin precarga sale antes el esqueleto del detalle y no hay pareja. */}
+      <Link href={`/calendario/dia/${fecha}`} transitionTypes={IR_AL_DETALLE} prefetch className={styles.ses}>
         {s.compartido ? <Compartido nombre={nombreCompartido.sesion(s.compartido)}>{cuerpo}</Compartido> : cuerpo}
         <ChipDeEstado estado={s.estado} />
       </Link>
