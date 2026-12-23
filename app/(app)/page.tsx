@@ -57,6 +57,7 @@ import { TraerAlAbrir } from "@/components/hoy/traer-al-abrir";
 import { TiempoDeHoyServidor } from "@/components/hoy/tiempo-de-hoy-servidor";
 import { TiempoConRespaldo } from "@/components/hoy/tiempo-de-hoy-vista";
 import { LoUltimo } from "@/components/hoy/lo-ultimo";
+import { serieDelPmc } from "@/components/forma/serie";
 import { TarjetaDeForma, TarjetaDeFormaEsqueleto } from "@/components/forma/tarjeta-de-forma";
 import { TuLesion } from "@/components/lesiones/tu-lesion";
 import { leerMiLesion, type MiLesionLeida } from "@/lib/lesiones/mi-lesion-queries";
@@ -341,7 +342,8 @@ async function FormaDeHoy({ pmc }: { pmc: Promise<Awaited<ReturnType<typeof getP
       </p>
     );
   }
-  return <TarjetaDeForma serie={p.historical} />;
+  // Lo medido, la misma serie que el Calendario y Analítica (`components/forma/serie`).
+  return <TarjetaDeForma serie={serieDelPmc({ historical: p.historical })} />;
 }
 
 function enFoco(c: CargaOk, todayIso: string, focusIso: string, conIntervalsIcu = false) {

@@ -88,7 +88,7 @@
   background: var(--color-surface-2);
   color: var(--color-fg);
   font-size: var(--fs-3);
-  font-weight: 800;
+  font-weight: 600;
 }
 
 /* El entrenador fuera del chat, en su azul. */
@@ -134,7 +134,7 @@
 
 .notaNombre {
   font-size: var(--fs-4);
-  font-weight: 800;
+  font-weight: 600;
   color: var(--color-fg);
 }
 
@@ -258,7 +258,10 @@
 /* La pista de `<DesplazableHorizontal>` (la pieza pone el deslizar, el
  * encaje, el desvanecido y las flechas): aquí, solo el hueco y el aire de
  * abajo para la sombra del vidrio. */
+/* Cada tarjeta, de su alto: si una lleva «Tu puesto» debajo del podio, las
+ * demás no se estiran con un hueco vacío bajo su tercera fila. */
 .carrusel {
+  align-items: flex-start;
   gap: 12px;
   padding-block: 2px 12px;
 }
@@ -274,6 +277,7 @@
   .seccion .carrusel {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    align-items: start;
     overflow-x: visible;
   }
 
@@ -291,7 +295,7 @@
 .rankingNombre {
   margin: 0;
   font-size: var(--fs-5-5);
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: -0.01em;
   color: var(--color-fg);
 }
@@ -339,7 +343,7 @@
   border-radius: 999px;
   background: var(--color-surface-2);
   font-size: var(--fs-2);
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .puesto[data-puesto="1"] .puestoNumero {
@@ -354,11 +358,11 @@
 }
 
 .puesto[data-mio="true"] .puestoNombre {
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .puestoValor {
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .tuPuesto {
@@ -384,7 +388,7 @@
 .invitacionTitulo {
   margin: 0;
   font-size: var(--fs-5);
-  font-weight: 800;
+  font-weight: 600;
   color: var(--color-fg);
 }
 
@@ -418,7 +422,7 @@
 
 .comentarioAutor {
   font-size: var(--fs-3);
-  font-weight: 800;
+  font-weight: 600;
   color: var(--color-fg);
 }
 
@@ -565,13 +569,16 @@
 
 /* ── Mis insignias ─────────────────────────────────────────────────────── */
 
+/* Lo ganado, en UNA fila que se desliza (`<DesplazableHorizontal>`): la
+ * tarjeta sale hasta el borde para que la fila no quede cortada a su relleno. */
+.filaDeInsignias {
+  margin-inline: calc(var(--relleno, 16px) * -1);
+}
+
 .vitrina {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  gap: 4px;
+  padding: 0 var(--relleno, 16px) 4px;
+  scroll-padding-inline: var(--relleno, 16px);
 }
 
 /* Cada pieza es un botón que abre su hoja: el pin de 120 y su nombre. */
@@ -580,7 +587,8 @@
   flex-direction: column;
   align-items: center;
   gap: 6px;
-  width: 100%;
+  width: 128px;
+  scroll-snap-align: start;
   min-height: 44px;
   padding: 8px 4px 10px;
   border: 0;
@@ -593,7 +601,7 @@
 
 .piezaTitulo {
   font-size: var(--fs-3);
-  font-weight: 800;
+  font-weight: 600;
   line-height: 1.25;
 }
 
@@ -602,6 +610,111 @@
   font-weight: 600;
   line-height: 1.3;
   color: var(--color-fg-muted);
+}
+
+/* Las próximas: filas compactas (pin de 36, nombre, barra fina y lo que
+ * falta), como una lista agrupada de iOS dentro de la tarjeta. */
+.proximas {
+  display: flex;
+  flex-direction: column;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.proximas > li + li {
+  border-top: 0.5px solid var(--color-border);
+}
+
+.proxima,
+.verTodas {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-fg);
+  text-align: left;
+  cursor: pointer;
+}
+
+.proximaPin {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+}
+
+.proximaCuerpo {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.proximaNombre {
+  overflow: hidden;
+  font-size: var(--fs-4);
+  font-weight: 600;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.proximaBarra {
+  position: relative;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--color-surface-2);
+}
+
+.proximaBarra > span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: inherit;
+  background: var(--meta);
+}
+
+.proximaFalta {
+  font-size: var(--fs-2);
+  line-height: 1.3;
+  color: var(--color-fg-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.proximaFlecha {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--color-fg-subtle, var(--color-fg-muted));
+}
+
+.verTodas {
+  min-height: 44px;
+  font-size: var(--fs-4);
+  font-weight: 600;
+  color: var(--color-acento-texto);
+}
+
+.verTodas > span:first-child {
+  flex: 1;
+}
+
+.verTodasCuenta {
+  font-weight: 400;
+  color: var(--color-fg-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* En la hoja de «Ver todas», la misma lista, a todo el ancho. */
+.proximasEnHoja {
+  margin-top: 8px;
 }
 
 /* «Esta noche»: conseguida, el cron se la da de madrugada. */
@@ -632,7 +745,7 @@
 .hojaTitulo {
   margin: 8px 0 0;
   font-size: var(--fs-display);
-  font-weight: 900;
+  font-weight: 700;
   line-height: 1.05;
   letter-spacing: -0.02em;
   color: var(--color-fg);
@@ -655,7 +768,7 @@
 .escaleraRotulo {
   margin: 0 0 10px;
   font-size: var(--fs-3);
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: 0.02em;
   color: var(--color-fg);
 }

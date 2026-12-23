@@ -26,14 +26,24 @@ export function estadoDeFrescura(tsb: number): EstadoDeFrescura {
   return "mucha-carga";
 }
 
-/** «Fondo menos fatiga: hoy vas con mucha carga». Sin género. */
-export function fraseDeFrescura(tsb: number): string {
-  const que: Record<EstadoDeFrescura, string> = {
-    fresco: "hoy llegas con frescura",
-    equilibrio: "hoy vas en equilibrio",
-    carga: "hoy vas con carga",
-    "mucha-carga": "hoy vas con mucha carga",
-  };
+/**
+ * «Fondo menos fatiga: hoy vas con mucha carga». Sin género. Para un día
+ * pasado (el Calendario con otro día elegido), en pasado: «ibas con carga».
+ */
+export function fraseDeFrescura(tsb: number, opciones: { pasado?: boolean } = {}): string {
+  const que: Record<EstadoDeFrescura, string> = opciones.pasado
+    ? {
+        fresco: "llegabas con frescura",
+        equilibrio: "ibas en equilibrio",
+        carga: "ibas con carga",
+        "mucha-carga": "ibas con mucha carga",
+      }
+    : {
+        fresco: "hoy llegas con frescura",
+        equilibrio: "hoy vas en equilibrio",
+        carga: "hoy vas con carga",
+        "mucha-carga": "hoy vas con mucha carga",
+      };
   return `Fondo menos fatiga: ${que[estadoDeFrescura(tsb)]}`;
 }
 
@@ -78,7 +88,8 @@ function ruta(puntos: readonly { x: number; y: number }[]): string {
  */
 export function graficaDeForma(
   serie: readonly PuntoDeLaPmc[],
-  opciones: { dias?: number; ancho?: number; alto?: number } = {},
+  /** `hasta`: la serie acaba en un día pasado; el eje lo nombra en vez de «Hoy». */
+  opciones: { dias?: number; ancho?: number; alto?: number; hasta?: string } = {},
 ): GraficaDeForma | null {
   const dias = opciones.dias ?? 42;
   const ancho = opciones.ancho ?? 320;
@@ -99,7 +110,7 @@ export function graficaDeForma(
   const ultimo = puntos[puntos.length - 1];
   const n = puntos.length - 1;
   const eje = [0, Math.round(n / 3), Math.round((2 * n) / 3)].map((i) => ({ x: x(i), texto: fechaCorta(puntos[i].date) }));
-  eje.push({ x: ancho, texto: "Hoy" });
+  eje.push({ x: ancho, texto: opciones.hasta ? fechaCorta(opciones.hasta) : "Hoy" });
 
   return {
     ancho,

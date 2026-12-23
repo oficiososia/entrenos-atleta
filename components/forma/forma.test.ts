@@ -24,6 +24,7 @@ describe("estadoDeFrescura", () => {
   it("la frase dice el estado sin rayas", () => {
     expect(fraseDeFrescura(-12)).toBe("Fondo menos fatiga: hoy vas con carga");
     expect(fraseDeFrescura(-12)).not.toMatch(/[\u2013\u2014]/);
+    expect(fraseDeFrescura(-12, { pasado: true })).toBe("Fondo menos fatiga: ibas con carga");
   });
 });
 
@@ -45,6 +46,9 @@ describe("graficaDeForma", () => {
     const g = graficaDeForma(serie(60))!;
     expect(g.ctl.split(" L")).toHaveLength(42);
     expect(g.eje.map((e) => e.texto).at(-1)).toBe("Hoy");
+    // Un día pasado (el Calendario): el eje lo nombra, no dice «Hoy».
+    const pasada = graficaDeForma(serie(60), { hasta: "2026-12-13" })!;
+    expect(pasada.eje.map((e) => e.texto).at(-1)).not.toBe("Hoy");
     expect(g.eje).toHaveLength(4);
     expect(g.finCtl.x).toBe(320);
   });

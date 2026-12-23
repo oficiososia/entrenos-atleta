@@ -109,7 +109,7 @@
   box-shadow: 0 16px 40px -16px var(--color-laton);
   color: var(--oro-tx);
   font-size: var(--fs-8);
-  font-weight: 900;
+  font-weight: 600;
   line-height: 1;
   letter-spacing: -0.02em;
   opacity: 0;
@@ -208,7 +208,7 @@
 
 .loadErrorTitle {
   font-size: var(--fs-6);
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: -0.015em;
 }
 
@@ -481,7 +481,7 @@
   background: var(--color-coach);
   color: var(--color-coach-fg);
   font-size: var(--fs-4);
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .notaCuerpo {
@@ -493,7 +493,7 @@
 
 .notaQuien {
   font-size: var(--fs-3);
-  font-weight: 800;
+  font-weight: 600;
   color: var(--color-coach-text);
 }
 
@@ -573,7 +573,7 @@
   box-shadow: inset 0 0 0 2px var(--aro, var(--color-fg-subtle));
   color: var(--color-fg);
   font-size: var(--fs-2);
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: 0.02em;
 }
 
@@ -603,7 +603,7 @@
 }
 
 .grupoTexto b {
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .grupoTexto small {

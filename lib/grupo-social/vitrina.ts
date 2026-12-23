@@ -122,6 +122,18 @@ export interface ProximaInsignia {
   fraccion: number;
 }
 
+/** Cuántas próximas se ven en la tarjeta de «Mis insignias»; el resto, en «Ver todas». */
+export const PROXIMAS_A_LA_VISTA = 3;
+
+/** Las próximas más cerca de ganarse: más progreso primero; a igualdad, el orden de siempre. */
+export function proximasMasCerca(proximas: readonly ProximaInsignia[], n = PROXIMAS_A_LA_VISTA): ProximaInsignia[] {
+  return proximas
+    .map((p, i) => ({ p, i }))
+    .sort((a, b) => b.p.fraccion - a.p.fraccion || a.i - b.i)
+    .slice(0, n)
+    .map(({ p }) => p);
+}
+
 export interface Vitrina {
   ganadas: InsigniaEnVitrina[];
   /** Conseguidas según su serie y que el cron de la noche aún no ha otorgado. */
