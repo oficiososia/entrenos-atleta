@@ -807,8 +807,8 @@
  *
  * Tokens nuevos de FORMA y de MARCA que usan la barra de pestañas, la barra
  * lateral, la cabecera de Hoy, las tarjetas y las cifras. Los valores de
- * aquí son los de NEXO (de serie, derivados de sus primitivas); un kit con
- * `estilo` (Tritones Rioja) los pisa todos desde `marcas/index.ts`
+ * aquí son los de serie (derivados de las primitivas); un kit con `estilo`
+ * (Nexo desde el 23-dic, y cualquier club) los pisa todos desde `marcas/index.ts`
  * (`variablesDeEstilo`), junto con los de papel (`--color-bg`, `--color-fg*`,
  * `--color-brand*`, `--vidrio*`). Ninguno es una primitiva `--marca-*`.
  * ------------------------------------------------------------------------ */

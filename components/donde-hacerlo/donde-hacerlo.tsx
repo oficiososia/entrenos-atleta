@@ -65,7 +65,7 @@ export function BotonDondeHacerlo({ sesion, className }: { sesion: SesionConDond
 type Modo = "casa" | "aqui" | "mapa";
 type Ok = Extract<RespuestaDondeHacerlo, { estado: "ok" }>;
 
-/** Logroño y alrededores: donde se abre el mapa sin salida (la app sale con Tritones Rioja). */
+/** Logroño y alrededores: donde se abre el mapa sin salida (donde entrenan los atletas de hoy). */
 const LA_RIOJA: CajaDelMapa = [
   [-2.75, 42.25],
   [-2.15, 42.52],

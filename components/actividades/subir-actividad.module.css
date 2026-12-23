@@ -1,6 +1,6 @@
 /**
  * «Subir actividad» (.FIT): la hoja con su zona de soltar, la vista previa y
- * el hecho. Tokens de Tritones (los de globals.css); nada de colores sueltos.
+ * el hecho. Tokens de la marca (los de globals.css); nada de colores sueltos.
  *
  * Material: la hoja ya es vidrio (`sheet.module.css`, blur en la capa
  * flotante). Aquí no hay más blur: el contenido que desplaza no lo lleva.

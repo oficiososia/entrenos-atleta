@@ -18,7 +18,7 @@ import "server-only";
  *  · duración por tiempo en ms; por distancia en cm;
  *  · ritmo como velocidad en mm/s (`customTargetValueLow` = el lento);
  *  · potencia en W + 1000, pulso en lpm + 100 (por debajo serían % o zonas
- *    del propio reloj, que no son las de Tritones);
+ *    del propio reloj, que no son las de la app);
  *  · OJO, el largo de piscina SÍ va en metros: es un campo principal CON escala
  *    y ese el codificador la deshace él solo.
  */

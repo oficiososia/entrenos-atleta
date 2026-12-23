@@ -4,14 +4,14 @@
  *
  * El árbol de pasos (`lib/workouts/structure.ts`) dice «Z4», a veces «Z4 de
  * potencia» (`metric`) y rara vez un % del umbral (`pct_low/high`, en tanto por
- * ciento: 95 = 95 %). Un reloj no sabe qué es la Z4 de Tritones —sus zonas son
+ * ciento: 95 = 95 %). Un reloj no sabe qué es la Z4 de la app —sus zonas son
  * otras—, así que el fichero lleva el RANGO ABSOLUTO que esa zona es para este
  * atleta, el mismo que ve en «Ver la sesión» (`rangosDeZonaPorDeporte`):
  *
  *  · carrera y natación → ritmo: sus zonas en s/km o s/100 m, pasadas a m/s;
  *  · bici → potencia: sus zonas en vatios (la cascada ya las da en W);
  *  · pulso → solo cuando el paso lo pide (`metric: "hr"`) con un % y hay pulso
- *    de umbral. Tritones no tiene tabla de zonas de pulso: una «Z3 de pulso»
+ *    de umbral. La app no tiene tabla de zonas de pulso: una «Z3 de pulso»
  *    sin % no se traduce a lpm inventando una.
  *
  * Lo que no se puede traducir sin inventar (sin umbral, zona que no existe)

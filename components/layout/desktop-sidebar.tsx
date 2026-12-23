@@ -17,8 +17,8 @@ import styles from "./desktop-sidebar.module.css";
  * DesktopSidebar — la navegación de la app a partir de 1024px.
  *
  * ESTILO iPHONE (20-dic-2026, canvas «Barra lateral del atleta»): una barra
- * en Abismo (`--lateral-*`, del kit de marca) con el logo «by Nexo» arriba,
- * las secciones con su icono (la elegida en Tritón), la sesión de hoy en
+ * oscura (`--lateral-*`, del kit de marca: en Nexo, Noche) con el logo del
+ * club arriba, las secciones con su icono (la elegida en el acento), la sesión de hoy en
  * pequeño, la próxima carrera con su cuenta atrás y, al pie, el atleta y su
  * entrenador. Se PLIEGA a iconos con el botón de arriba; sin elección del
  * atleta, se pliega sola por debajo de 1200px (la ventana de 1056 del canvas).
