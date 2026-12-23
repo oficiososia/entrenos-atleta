@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { CalendarActivity, CalendarAssignment, CalendarDay } from "@/lib/athlete/calendar";
 
-import { diaDeLaAgenda, marcaDelEntreno, piezasDelDia } from "./agenda";
+import { diaDeLaAgenda, marcaDelEntreno, piezasDelDia, textoDelDiaVacio } from "./agenda";
 
 const HOY = "2026-12-23";
 
@@ -139,5 +139,13 @@ describe("la lista del día", () => {
     const d = diaDeLaAgenda("2026-12-25", undefined, HOY);
     expect(d.sesiones).toEqual([]);
     expect(d.etiqueta).toBe("Viernes 25 de diciembre: sin entrenos");
+  });
+});
+
+describe("textoDelDiaVacio", () => {
+  it("hoy no va en pasado y ofrece subir; ayer sí va en pasado; mañana, «aún»", () => {
+    expect(textoDelDiaVacio(HOY, HOY)).toEqual({ titulo: "Sin plan para hoy", texto: "Si entrenas por tu cuenta, súbelo y contará.", subir: true });
+    expect(textoDelDiaVacio("2026-12-22", HOY)).toEqual({ titulo: "Sin entrenos", texto: "No hubo plan ni actividad.", subir: false });
+    expect(textoDelDiaVacio("2026-12-24", HOY)).toMatchObject({ titulo: "Aún sin plan", subir: false });
   });
 });

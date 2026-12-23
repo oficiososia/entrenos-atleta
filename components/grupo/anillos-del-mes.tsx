@@ -20,7 +20,15 @@ import styles from "./pulso.module.css";
  * `grupo_meta_semana`. Sin objetivo, el anillo se mide con el mejor de los 3
  * meses anteriores (o el récord del grupo) y la tarjeta lo dice; sin nada de
  * eso, no se llena (no se inventa una meta). En un grupo pequeño solo se dice
- * si se llegó. Tocar un deporte abre su hoja de seis meses con «Tu parte»
+ * si se llegó.
+ *
+ * Con los datos de un grupo de verdad (23-dic-2026) la tarjeta Noche salía
+ * hueca: tres anillos grises y «En marcha» en vez de cifras (grupo pequeño:
+ * la RPC da las cifras a NULL). Ahora la forma la decide `anillosDelMes`:
+ * `anillos` (la Noche), `cifras` (las cifras solas, en una tarjeta clara y
+ * compacta, si alguna no tiene con qué medirse) o `fila` (una línea, sin
+ * Noche, si no hay nada sumado). Sin metas pero con la semana, también una
+ * línea. Tocar un deporte abre su hoja de seis meses con «Tu parte»
  * (`HojaDeHistorial`). Los anillos se dibujan desde 0 al aparecer (quietos
  * con reduced-motion), con los extremos redondeados.
  */
@@ -50,6 +58,66 @@ export function AnillosDelMes({
   const datos = anillosDelMes(actual, hoy, historial);
   const pie = pieDeSemana(semana);
   if (!datos && !pie) return null;
+
+  const hoja = <HojaDeHistorial clave={abierta} historial={historial} actual={actual} hoy={hoy} onClose={() => setAbierta(null)} />;
+  const lineaDeSemana = pie ? (
+    <p className={styles.compactoPie} aria-label={pie.texto}>
+      <span aria-hidden>Semana del grupo</span>
+      <span aria-hidden>
+        {pie.valor ? <strong>{pie.valor}</strong> : null}
+        {pie.valor ? " · " : ""}
+        {pie.detalle}
+      </span>
+    </p>
+  ) : null;
+
+  // Nada que contar (o solo la semana): una línea, y «Ahora en el grupo» sube.
+  if (!datos || datos.forma === "fila") {
+    return (
+      <section className={`vidrio relleno-tarjeta ${styles.compacto}`} aria-labelledby="grupo-anillos">
+        <h2 id="grupo-anillos" className={styles.compactoFrase}>
+          {datos ? datos.titular : "Semana del grupo"}
+        </h2>
+        {datos ? lineaDeSemana : pie ? <p className={styles.compactoPie}>{pie.valor ? <strong>{pie.valor}</strong> : null}{pie.valor ? " · " : ""}{pie.detalle}</p> : null}
+      </section>
+    );
+  }
+
+  // Cifras sin con qué medirlas: las tres, sin anillos.
+  if (datos.forma === "cifras") {
+    const mes = datos.mes.charAt(0).toUpperCase() + datos.mes.slice(1);
+    return (
+      <section className={`vidrio relleno-tarjeta ${styles.anillosBandeja} ${styles.compacto}`} aria-labelledby="grupo-anillos">
+        <h2 id="grupo-anillos" className={styles.compactoRotulo}>
+          {mes} en el grupo · día {datos.dia} de {datos.dias}
+        </h2>
+        <ul className={styles.cifrasDelMes}>
+          {datos.anillos.map((a) => (
+            <li key={a.clave}>
+              <button
+                type="button"
+                className={`pulsable ${styles.cifraDelMes}`}
+                onClick={() => setAbierta(a.clave)}
+                aria-label={`${a.texto}. Ver los últimos meses`}
+              >
+                <span className={styles.anilloNombre}>
+                  <span className={styles.punto} style={{ "--punto": COLOR[a.clave] } as CSSProperties} />
+                  {a.nombre}
+                </span>
+                <span className={styles.anilloCifra}>
+                  <span className={styles.anilloHecho}>{a.hecho}</span>
+                  <span className={styles.anilloPie}>{a.unidad}</span>
+                </span>
+                {a.nota ? <span className={styles.anilloVara}>{a.nota}</span> : null}
+              </button>
+            </li>
+          ))}
+        </ul>
+        {lineaDeSemana}
+        {hoja}
+      </section>
+    );
+  }
 
   return (
     <section className={styles.anillosBandeja} aria-labelledby="grupo-anillos">
@@ -132,7 +200,7 @@ export function AnillosDelMes({
         ) : null}
       </div>
 
-      <HojaDeHistorial clave={abierta} historial={historial} actual={actual} hoy={hoy} onClose={() => setAbierta(null)} />
+      {hoja}
     </section>
   );
 }
