@@ -31,7 +31,7 @@ import styles from "./vista-del-tiempo.module.css";
  * DENTRO de la tarjeta de un grupo de `/ajustes/tiempo`. No pinta caja propia:
  * devuelve filas sueltas (el campo como fila, con su lupa y «Buscar» en la
  * tinta del acento; cada resultado, una fila; el aviso, otra), que la tarjeta
- * separa con sus filetes. La lógica es la misma. Las otras tres pantallas que
+ * separa con sus filetes. La lógica es la misma. Las otras dos pantallas que
  * lo usan (El tiempo y el comparador) siguen con la cápsula; «Nueva ruta» usa ya las filas.
  */
 export function BuscadorDeSitios({

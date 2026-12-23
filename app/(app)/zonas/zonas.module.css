@@ -21,14 +21,6 @@
 .barra span {
   min-width: 6px;
   border-radius: 3px;
-  transform-origin: left;
-  animation: crece 0.6s var(--ease-spring, cubic-bezier(0.32, 0.72, 0, 1)) both;
-}
-
-@keyframes crece {
-  from {
-    transform: scaleX(0);
-  }
 }
 
 /* Una zona: su chip, su nombre y su rango con la unidad en gris. */
@@ -47,7 +39,7 @@
   place-items: center;
   width: 34px;
   height: 24px;
-  border-radius: 6px;
+  border-radius: var(--radio-chip);
   font-family: var(--font-cifras, inherit);
   font-size: 13px;
   font-weight: 700;
