@@ -1,0 +1,759 @@
+/*
+ * LA FICHA DE LA SESIÓN PLANIFICADA (23-dic-2026, dirección A · Ficha). El
+ * lienzo, la cabecera, las cifras y la barra de acción son de
+ * `components/detalle/`; aquí va lo propio de cada disciplina: el perfil con
+ * sus pasos, la hoja de la piscina, los ejercicios, el encadenado, el texto del
+ * entrenador, el descanso, la hoja de acciones y el esqueleto.
+ *
+ * Solo tokens. La paleta de zonas no se toca: cada marca de zona lleva además
+ * su «Z4» escrito. Radios de Nexo (12 tarjeta, 10 botón, 8 chip, 14 hoja).
+ */
+
+.selector {
+  margin-top: 12px;
+}
+
+.aviso {
+  margin-top: 12px;
+}
+
+/* ─────────────────────────────────────────────────  Paso a paso: el perfil */
+
+.pasoAPaso {
+  --curva: var(--ease-ios, cubic-bezier(0.32, 0.72, 0, 1));
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.perfil {
+  padding: 14px 16px 12px;
+  border-bottom: 0.5px solid var(--color-border);
+}
+
+/* Dos renglones reservados: al tocar un bloque no se mueve nada. */
+.lectura {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 44px;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--color-fg-muted);
+}
+
+.lectura b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 22px;
+  color: var(--color-fg);
+}
+
+.lectura b span {
+  font-weight: 400;
+  color: var(--color-fg-muted);
+}
+
+.lectura strong {
+  font-weight: 600;
+}
+
+/* Un solo control: se toca o se arrastra. 104 de alto (la diana, de sobra). */
+.barras {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  height: 122px;
+  margin-top: 6px;
+  border-radius: var(--radio-chip);
+  cursor: pointer;
+  touch-action: pan-y;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+.barras:focus-visible {
+  outline: 2px solid var(--color-fg);
+  outline-offset: 4px;
+}
+
+/* Cada bloque ocupa toda la altura (para el dedo) y dibuja su marca desde la
+ * línea de base. Debajo, su zona escrita («Z4») en tinta de texto, nunca en el
+ * color de la zona: el color no es la única pista y el contraste no depende
+ * de la paleta. Es contenedor: la etiqueta solo sale si cabe. */
+.barra {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 2px;
+  display: flex;
+  align-items: flex-end;
+  padding-bottom: 18px;
+  container-type: inline-size;
+  transition: opacity 0.2s var(--curva);
+}
+
+.barra i {
+  width: 100%;
+  height: var(--alto);
+  min-height: 6px;
+  border-radius: 4px 4px 0 0;
+  background: var(--z);
+  transform-origin: bottom;
+  transition: transform 0.25s var(--ease-spring, var(--curva));
+}
+
+.barra em {
+  display: none;
+  position: absolute;
+  inset: auto 0 0;
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 14px;
+  letter-spacing: 0.02em;
+  text-align: center;
+  color: var(--color-fg-muted);
+}
+
+@container (min-width: 20px) {
+  .barra em {
+    display: block;
+  }
+}
+
+.barra[data-apagado] {
+  opacity: 0.42;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .barra[data-activo] i {
+    transform: scaleY(1.06);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .barra,
+  .barra i {
+    transition: none;
+  }
+}
+
+.eje {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 0.5px solid var(--color-border);
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--color-fg-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ───────────────────────────────────────────────  Paso a paso: la lista */
+
+.pasos,
+.repeticion ol {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pasos {
+  padding: 6px 0;
+}
+
+.paso {
+  display: grid;
+  grid-template-columns: 4px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 16px;
+  transition: background-color 0.2s var(--curva);
+}
+
+.paso[data-activo] {
+  background: var(--color-surface-2);
+}
+
+.pasoMarca {
+  align-self: stretch;
+  border-radius: 2px;
+  background: var(--z);
+}
+
+.paso[data-descanso] .pasoMarca {
+  opacity: 0.55;
+}
+
+.pasoTexto {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.pasoTexto b {
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 22px;
+  color: var(--color-fg);
+  overflow-wrap: anywhere;
+}
+
+.pasoTexto span,
+.pasoTexto small {
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--color-fg-muted);
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.pasoTexto strong {
+  font-weight: 600;
+}
+
+.pasoCantidad {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 22px;
+  color: var(--color-fg);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.veces {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 16px 2px;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--color-fg-muted);
+}
+
+.veces svg {
+  width: 16px;
+  height: 16px;
+}
+
+.repeticion + .paso,
+.repeticion + .repeticion {
+  margin-top: 6px;
+}
+
+/* ─────────────────────────────────────────────────────────────  Material */
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 16px;
+  list-style: none;
+  margin: 0;
+}
+
+.chipDeMaterial {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: var(--radio-chip);
+  background: var(--color-surface-2);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--color-fg);
+}
+
+.chipDeMaterial small {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--color-fg-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ───────────────────────────────────────────────────  La hoja de la piscina */
+
+.hoja {
+  display: flex;
+  flex-direction: column;
+}
+
+.hojaSeccion + .hojaSeccion {
+  border-top: 0.5px solid var(--color-border);
+}
+
+.hojaSeccion {
+  padding: 12px 0 6px;
+}
+
+.hojaCabeza {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 16px 4px;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--color-fg-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.hojaFilas,
+.hojaGrupo ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.serie {
+  display: grid;
+  grid-template-columns: minmax(64px, 28%) minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 4px 10px;
+  min-height: 48px;
+  padding: 8px 16px;
+}
+
+.serieDosis {
+  font-family: var(--font-cifras);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 26px;
+  color: var(--color-fg);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.serieTexto {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 17px;
+  line-height: 22px;
+  color: var(--color-fg);
+  overflow-wrap: anywhere;
+}
+
+.serieTexto span {
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--color-fg-muted);
+}
+
+.serieTexto strong {
+  font-weight: 600;
+}
+
+.serieSalida {
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--color-fg-muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.hojaTexto {
+  padding: 8px 16px;
+  font-size: 15px;
+  line-height: 21px;
+  color: var(--color-fg-muted);
+  overflow-wrap: anywhere;
+}
+
+.hojaGrupo .veces {
+  padding-top: 8px;
+}
+
+/* ────────────────────────────────────────────────────────────  Ejercicios */
+
+.ejercicios {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ejercicio {
+  position: relative;
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+  padding: 14px 16px;
+}
+
+.ejercicio + .ejercicio::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 100px;
+  border-top: 0.5px solid var(--color-border);
+}
+
+/* La miniatura de `components/ejercicios/demostracion` (44), aquí a 72 × 54. */
+.mini {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 54px;
+  border-radius: var(--radio-chip);
+  background: var(--color-surface-2);
+  color: var(--color-fg-muted);
+  overflow: hidden;
+}
+
+.mini > button {
+  width: 72px;
+  height: 54px;
+  border-radius: var(--radio-chip);
+}
+
+.mini > svg {
+  width: 24px;
+  height: 24px;
+}
+
+.ejercicioTexto {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.ejercicioNombre {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 22px;
+  color: var(--color-fg);
+  overflow-wrap: anywhere;
+}
+
+.principal {
+  padding: 1px 7px;
+  border-radius: var(--radio-chip);
+  background: var(--color-acento-tinte);
+  color: var(--color-acento-texto);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+}
+
+.ejercicioDosis {
+  font-size: 17px;
+  line-height: 22px;
+  color: var(--color-fg-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.ejercicioDosis b {
+  font-weight: 600;
+  color: var(--color-fg);
+}
+
+.ejercicioPie {
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--color-fg-muted);
+  overflow-wrap: anywhere;
+}
+
+/* ───────────────────────────────────────────────────────────  Encadenado */
+
+.tramoCabeza {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px 6px;
+}
+
+.tramoIcono {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radio-chip);
+  background: color-mix(in srgb, var(--tinte, var(--color-fg-muted)) 16%, var(--color-surface));
+  color: var(--tinte-texto, var(--color-fg-muted));
+}
+
+.tramoIcono svg {
+  width: 18px;
+  height: 18px;
+}
+
+.tramoTitulo {
+  flex: 1;
+  min-width: 0;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 22px;
+  color: var(--color-fg);
+  overflow-wrap: anywhere;
+}
+
+.tramoCifra {
+  font-size: 15px;
+  color: var(--color-fg-muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* La transición entre los dos tramos: una línea de puntos y su rótulo. */
+.transicion {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 4px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+  color: var(--color-fg-muted);
+}
+
+.transicion::before,
+.transicion::after {
+  content: "";
+  flex: 1;
+  border-top: 1.5px dashed var(--color-border);
+}
+
+.transicion svg {
+  width: 15px;
+  height: 15px;
+}
+
+/* ─────────────────────────────────────────────  Texto, descanso y filas */
+
+.texto {
+  padding: 14px 16px;
+  font-size: 17px;
+  line-height: 24px;
+  color: var(--color-fg);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.textoApagado {
+  color: var(--color-fg-muted);
+}
+
+.sinArchivo {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 12px;
+  margin-top: 12px;
+  padding: 14px 16px;
+}
+
+.sinArchivo > svg {
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  color: var(--color-fg-muted);
+}
+
+.sinArchivo b {
+  display: block;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 22px;
+  color: var(--color-fg);
+}
+
+.sinArchivo span {
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--color-fg-muted);
+}
+
+.descanso {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 16px;
+  padding: 16px;
+}
+
+.descanso b {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 22px;
+  color: var(--color-fg);
+}
+
+.descanso span {
+  font-size: 15px;
+  line-height: 21px;
+  color: var(--color-fg-muted);
+}
+
+/* Una fila que lleva a otro sitio («Ver la actividad»). */
+.filaEnlace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 8px 12px 8px 16px;
+  border-radius: var(--radius-tarjeta);
+  color: var(--color-fg);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.filaEnlace b {
+  display: block;
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 22px;
+}
+
+.filaEnlace span {
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--color-fg-muted);
+}
+
+.filaEnlace svg {
+  width: 18px;
+  height: 18px;
+  color: var(--color-fg-subtle);
+}
+
+.filaEnlace:focus-visible,
+.accion:focus-visible {
+  outline: 2px solid var(--color-fg);
+  outline-offset: -2px;
+}
+
+.bloque {
+  margin-top: 12px;
+}
+
+.relleno {
+  padding: 14px 16px;
+}
+
+.lista {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* ──────────────────────────────────────────────────  La hoja de acciones */
+
+.acciones {
+  display: flex;
+  flex-direction: column;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  border-radius: var(--radius-tarjeta);
+  background: var(--color-surface-2);
+  overflow: hidden;
+}
+
+.acciones li + li {
+  border-top: 0.5px solid var(--color-border);
+}
+
+.accion {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  padding: 9px 16px;
+  text-align: left;
+  color: var(--color-fg);
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: background-color 0.2s var(--ease-ios, ease);
+}
+
+.accion:active {
+  background: color-mix(in srgb, var(--color-fg) 8%, transparent);
+}
+
+.accion > svg {
+  width: 22px;
+  height: 22px;
+  color: var(--color-fg-muted);
+}
+
+.accion b {
+  display: block;
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 22px;
+}
+
+.accion span {
+  display: block;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-fg-muted);
+}
+
+.accion[data-peligro],
+.accion[data-peligro] > svg {
+  color: var(--color-danger-text);
+}
+
+.cancelar {
+  margin-top: 10px;
+}
+
+/* Los controles de verdad (cada uno con su hoja): montados, pero sin pintar. */
+.ocultos {
+  display: none;
+}
+
+/* ───────────────────────────────────────────────────────────  Esqueleto */
+
+.esqNav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 44px;
+  padding: 0 var(--margen);
+}
+
+.esqTitular {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.esqFilas {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 18px 16px;
+}
+
+.esqFila {
+  display: grid;
+  grid-template-columns: 4px minmax(0, 1fr) 56px;
+  align-items: center;
+  gap: 12px;
+}
