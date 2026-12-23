@@ -7,6 +7,7 @@ import {
   claseDeFicha,
   entradaElegida,
   entradasDelDia,
+  fechaLarga,
   ifDelPlan,
   type SesionDeFicha,
 } from "./ficha";
@@ -35,6 +36,13 @@ const carrera = sesion({ id: "c", discipline_code: "carrera", structure: PASOS, 
 const agua = sesion({ id: "n", discipline_code: "natacion", structure: { ...PASOS, pool_length_m: 25 }, planned: { duration_s: 3000, distance_m: 2400 } });
 const fuerza = sesion({ id: "f", strength: [{ sets: 3 }, { sets: 3 }, { sets: 4 }], planned: { duration_s: 2700 } });
 const texto = sesion({ id: "t", discipline_code: "carrera", description: "Rodaje suave por sensaciones.", planned: { duration_s: 2400 } });
+
+describe("fechaLarga", () => {
+  it("dice el día de la semana, el día y el mes", () => {
+    expect(fechaLarga("2026-12-24")).toBe("Jueves 24 de diciembre");
+    expect(fechaLarga("2026-03-01")).toBe("Domingo 1 de marzo");
+  });
+});
 
 describe("ifDelPlan", () => {
   it("sale de las dos cifras que sí se guardan", () => {

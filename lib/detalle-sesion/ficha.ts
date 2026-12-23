@@ -45,6 +45,15 @@ export interface CifraDeFicha {
   texto?: boolean;
 }
 
+/** «Jueves 24 de diciembre», de un día en ISO. */
+export function fechaLarga(iso: string): string {
+  const [a, m, d] = iso.split("-").map(Number);
+  const texto = new Intl.DateTimeFormat("es-ES", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" })
+    .format(new Date(Date.UTC(a!, m! - 1, d!)))
+    .replace(",", "");
+  return texto.charAt(0).toLocaleUpperCase("es") + texto.slice(1);
+}
+
 /* ───────────────────────────────────────────────────────────── Clases */
 
 export type ClaseDeFicha = "bici" | "carrera" | "natacion" | "fuerza" | "texto";
