@@ -16,6 +16,7 @@ import { dolorPorSesion, lesionesParaElDolor, pideDolor } from "@/lib/lesiones/d
 import { Pantalla } from "@/components/layout/transiciones";
 import { FichaDeDescanso, FichaDeSesion } from "@/components/detalle-sesion/ficha-de-sesion";
 import { SeccionDeFicha } from "@/components/detalle/piezas";
+import { origenDeLaFicha, volverAHoy } from "@/lib/detalle-sesion/enlace";
 import { entradaElegida, entradasDelDia } from "@/lib/detalle-sesion/ficha";
 import { TiempoDeLaSesion } from "@/components/meteo/tiempo-de-la-sesion";
 import { rangosDeZonaPorDeporte } from "@/lib/athlete/zones-queries";
@@ -141,9 +142,13 @@ export default async function DayPage({
   // seguidas) como una sola. Se enseña la pedida (`?sesion=`) o la primera
   // con algo pendiente (`lib/detalle-sesion/ficha.ts`).
   const entradas = entradasDelDia(dayAssignments);
-  const entrada = entradaElegida(entradas, typeof sesion === "string" ? sesion : null);
-  // La vuelta lleva el nombre del origen: «Hoy» si se vino de allí (`?desde=hoy`).
-  const volver = desde === "hoy" ? { href: "/", texto: "Hoy" } : { href: hrefDia(date), texto: "Calendario" };
+  const pedida = typeof sesion === "string" ? sesion : null;
+  const entrada = entradaElegida(entradas, pedida);
+  // La vuelta lleva el nombre del origen y va a él: «Hoy» (y el día que se
+  // miraba allí) si se vino de allí (`?desde=hoy`); si no, el Calendario.
+  const origen = origenDeLaFicha(desde);
+  const volver =
+    origen === "hoy" ? { href: volverAHoy(date, hoy), texto: "Hoy" } : { href: hrefDia(date), texto: "Calendario" };
 
   // Lo que es del DÍA y no de la sesión: el tiempo, el grupo y lo hecho sin plan.
   const pie = (
@@ -183,6 +188,8 @@ export default async function DayPage({
             contexto={{
               fecha: date,
               hoy,
+              origen,
+              pedida,
               nombre,
               notas,
               rangosDeZona,

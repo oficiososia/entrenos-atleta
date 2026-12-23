@@ -36,6 +36,7 @@ import { NotaDelEntrenadorVista } from "@/components/hoy/nota-del-entrenador";
 import { SportIcon } from "@/components/icons/sport";
 import { EnviarAlReloj } from "@/components/intervals-icu/enviar-al-reloj";
 import { IR_AL_DETALLE, nombreCompartido } from "@/components/layout/transiciones";
+import { hrefDeLaFicha, hrefDeLaFuerzaGuiada, idCompartido, type OrigenDeLaFicha } from "@/lib/detalle-sesion/enlace";
 import { buttonClassName } from "@/components/ui/button-clases";
 import { Icon } from "@/components/ui/icon";
 import { SelectorSegmentadoDeEnlaces } from "@/components/ui/selector-segmentado";
@@ -98,6 +99,10 @@ type Rangos = Partial<Record<"natacion" | "ciclismo" | "carrera", Record<string,
 export interface ContextoDeLaFicha {
   fecha: string;
   hoy: string;
+  /** De dónde se abrió (`?desde=`): viaja al selector de sesiones y a la fuerza guiada. */
+  origen: OrigenDeLaFicha | null;
+  /** La sesión que se pulsó (`?sesion=`): la que lleva el elemento compartido. */
+  pedida: string | null;
   /** Su nombre de pila, para el sello al marcar hecha. */
   nombre: string | null;
   notas: ReadonlyMap<string, NotaDelEntrenador>;
@@ -212,7 +217,11 @@ function Principal({ a, c, principal }: { a: AthleteAssignment; c: ContextoDeLaF
   switch (principal) {
     case "empezar-fuerza":
       return (
-        <Link href={`/fuerza/${a.id}?empezar=1`} transitionTypes={IR_AL_DETALLE} className={`pulsable ${GRANDE}`}>
+        <Link
+          href={hrefDeLaFuerzaGuiada(a.id, { empezar: true, desde: c.origen })}
+          transitionTypes={IR_AL_DETALLE}
+          className={`pulsable ${GRANDE}`}
+        >
           <Play className="size-5" aria-hidden />
           Empezar
         </Link>
@@ -389,7 +398,8 @@ export function FichaDeSesion({
         volver={volver}
         titulo={titulo}
         idDelTitulo={idTitulo}
-        compartido={nombreCompartido.sesion(primera.id)}
+        // La pareja se forma con la sesión que se pulsó, sea la primera del día o no.
+        compartido={nombreCompartido.sesion(idCompartido(sesiones, c.pedida) ?? primera.id)}
         iconoDoble={entrada.encadenado}
         tinte={primera.strength.length > 0 ? undefined : disciplineColor(primera.discipline_code)}
         tinteDelTexto={primera.strength.length > 0 ? undefined : disciplineColor(primera.discipline_code)}
@@ -434,7 +444,11 @@ export function FichaDeSesion({
             className={s.selector}
             etiqueta="Sesiones del día"
             valor={entrada.id}
-            opciones={entradas.map((e) => ({ id: e.id, etiqueta: e.etiqueta, href: `/calendario/dia/${c.fecha}?sesion=${e.id}` }))}
+            opciones={entradas.map((e) => ({
+              id: e.id,
+              etiqueta: e.etiqueta,
+              href: hrefDeLaFicha(c.fecha, { sesion: e.id, desde: c.origen }),
+            }))}
           />
         ) : null}
 

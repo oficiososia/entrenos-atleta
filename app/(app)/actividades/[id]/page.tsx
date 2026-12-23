@@ -66,6 +66,7 @@ import { Cielo } from "@/components/layout/cielo";
 import { EntradaEscalonada } from "@/components/layout/entrada-escalonada";
 import { todayIso } from "@/lib/athlete/agenda";
 import { tituloDelDia } from "@/lib/athlete/vista-del-calendario";
+import { hrefDeLaFicha } from "@/lib/detalle-sesion/enlace";
 
 import styles from "@/components/actividades/actividades.module.css";
 import s from "@/components/actividades/pantalla.module.css";
@@ -531,7 +532,7 @@ export default async function ActivityDetailPage({
                       <div className={s.rotuloFila}>
                         <h2 className="rotulo">Lo que tocaba</h2>
                         <Link
-                          href={`/calendario/dia/${plan.scheduled_date}`}
+                          href={hrefDeLaFicha(plan.scheduled_date, { sesion: plan.id })}
                           transitionTypes={IR_AL_DETALLE}
                           className={buttonClassName({ variant: "tertiary", size: "sm", className: "-my-3 gap-0.5 px-0" })}
                         >
