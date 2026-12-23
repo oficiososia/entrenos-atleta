@@ -210,11 +210,15 @@ export function PhysiologyForm({
       {/* El pie: el botón y lo que ha pasado. En el móvil el botón solo sale
           al tocar un campo o al llegar una respuesta (`zonas.module.css`). */}
       <div className={cn(c.acciones, z.pie)} data-quieto={tocado || guardando || hayRespuesta ? undefined : ""}>
-        {(tocado || guardando) && (
-          <Button type="submit" variant="brand" size="lg" loading={guardando} className="w-full lg:w-auto">
-            {guardando ? "Guardando…" : "Guardar"}
-          </Button>
-        )}
+        <Button
+          type="submit"
+          variant="brand"
+          size="lg"
+          loading={guardando}
+          className={cn("w-full lg:w-auto", !tocado && !guardando && "max-lg:hidden")}
+        >
+          {guardando ? "Guardando…" : "Guardar"}
+        </Button>
         <div className={z.avisos} aria-live="polite">
           {state?.ok === true && state.blocked === 0 && (
             <p role="status" className={c.estado} data-tono="hecho">
