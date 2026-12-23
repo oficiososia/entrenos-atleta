@@ -5,7 +5,7 @@
  *
  * Lo llaman `app/(app)/integraciones/page.tsx` (el asistente) y la página de
  * inicio (`app/(app)/page.tsx`, el aviso «conecta tu reloj» cuando no tiene
- * nada), y `app/(app)/ajustes/page.tsx` para el resumen de la fila.
+ * nada), y `app/(app)/ajustes/(inicio)/page.tsx` para el resumen de la fila.
  *
  * DOS CAMINOS PARA INTERVALS.ICU, el mismo que ya decidía la tarjeta de ajustes:
  *  - Sin alta de OAuth (hoy: no hay `INTERVALS_ICU_CLIENT_ID`), cuatro pasos

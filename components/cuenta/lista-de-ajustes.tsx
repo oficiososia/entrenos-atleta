@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
 import type { ComponenteIcono } from "@/components/ui/icon";
 import { IR_AL_DETALLE } from "@/components/layout/transiciones";
 import { cn } from "@/lib/utils";
@@ -124,5 +125,36 @@ export function FilaDeAjustes({
       </span>
       <ChevronRight className={cn(s.chevron, "size-4")} aria-hidden />
     </Link>
+  );
+}
+
+/**
+ * La silueta de una fila (transiciones, 23-dic-2026), para `ajustes/loading.tsx`:
+ * la MISMA caja que `<FilaDeAjustes>` (`.fila`, su icono en su cuadradito y el
+ * chevron) con el título de verdad —el de cada fila no depende de los datos— y
+ * el hueco de la línea de detalle, que sí. Así, al llegar Ajustes, solo cambia
+ * el texto gris: ni el alto de la fila ni nada de alrededor.
+ */
+export function FilaDeAjustesEsqueleto({
+  icono: Icono,
+  titulo,
+  ancho = "w-40",
+}: {
+  icono: ComponenteIcono;
+  titulo: string;
+  /** El ancho del hueco del detalle (una clase de Tailwind). */
+  ancho?: string;
+}) {
+  return (
+    <div className={s.fila} aria-hidden>
+      <Icono className={cn(s.icono, "size-5")} aria-hidden />
+      <span className={s.texto}>
+        <span className={s.tituloFila}>{titulo}</span>
+        <span className={s.detalle}>
+          <Skeleton className={cn("inline-block h-[0.85em] max-w-full align-middle", ancho)} />
+        </span>
+      </span>
+      <ChevronRight className={cn(s.chevron, "size-4")} aria-hidden />
+    </div>
   );
 }

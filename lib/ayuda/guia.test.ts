@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -10,10 +10,20 @@ import { GUIA, SIGLAS_CON_TERMINO } from "./guia";
 
 const APP = path.resolve(__dirname, "../../app/(app)");
 
-/** `/ajustes/tiempo?x=1` → `app/(app)/ajustes/tiempo/page.tsx`. */
+/**
+ * `/ajustes/tiempo?x=1` → `app/(app)/ajustes/tiempo/page.tsx`. Los grupos de
+ * rutas (`(inicio)`) no salen en la URL, así que la página puede estar dentro
+ * de uno: `/ajustes` vive en `ajustes/(inicio)/page.tsx`.
+ */
 function paginaDe(href: string): string {
   const ruta = href.split(/[?#]/)[0].replace(/^\//, "");
-  return path.join(APP, ruta, "page.tsx");
+  const carpeta = path.join(APP, ruta);
+  const directa = path.join(carpeta, "page.tsx");
+  if (existsSync(directa) || !existsSync(carpeta)) return directa;
+  const grupo = readdirSync(carpeta).find(
+    (n) => /^\(.+\)$/.test(n) && existsSync(path.join(carpeta, n, "page.tsx")),
+  );
+  return grupo ? path.join(carpeta, grupo, "page.tsx") : directa;
 }
 
 const textoDe = (s: (typeof GUIA)[number]) =>

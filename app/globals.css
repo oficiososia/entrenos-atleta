@@ -556,6 +556,7 @@
   --dur-fast: 120ms;
   --dur-base: 200ms;
   --dur-slow: 320ms;
+  --dur-empuje: 300ms; /* empuje de pantalla estilo iPhone (entrar en un detalle y volver) */
 
   /* Curvas. `out` para lo que ENTRA (arranca rápido, frena largo); `in` para
    * lo que SALE; `spring` para soltar un pulsado: muelle subamortiguado
@@ -564,6 +565,7 @@
    * cae a una curva cúbica parecida (ver el `@supports` más abajo). */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in: cubic-bezier(0.64, 0, 0.78, 0);
+  --ease-ios: cubic-bezier(0.32, 0.72, 0, 1); /* la curva de las transiciones de UIKit */
   --ease-spring: linear(
     0, 0.105, 0.32, 0.545, 0.732, 0.867, 0.953, 1.001, 1.023, 1.028, 1.026,
     1.02, 1.013, 1.008, 1.004, 1.001, 1, 0.999, 0.999, 0.999, 1
@@ -579,6 +581,7 @@
    * valen 0 y la entrada queda en un fundido. */
   --mov-sm: 4px; /* ascenso leve de lo que aparece en su sitio */
   --mov-y: 8px; /* entrada de un bloque o un globo */
+  --mov-empuje: 100%; /* empuje de pantalla: la nueva entra desde el borde */
   --mov-x: 28px; /* paso lateral: el del asistente y el de una pantalla al entrar en un detalle */
   --mov-contenido: 16px; /* paso lateral corto: otro día u otra semana DENTRO de la misma pantalla */
   --mov-sheet: 102%; /* la hoja viene de debajo de la pantalla */
@@ -1305,52 +1308,85 @@ body {
     opacity: 0;
   }
 }
-@keyframes vt-entra-por-la-derecha {
-  from {
-    translate: var(--mov-x) 0;
-  }
-}
-@keyframes vt-entra-por-la-izquierda {
-  from {
-    translate: calc(var(--mov-x) * -1) 0;
-  }
-}
-@keyframes vt-se-aparta-a-la-izquierda {
-  to {
-    translate: calc(var(--mov-x) / -3) 0;
-  }
-}
-@keyframes vt-se-aparta-a-la-derecha {
-  to {
-    translate: calc(var(--mov-x) / 3) 0;
-  }
-}
 
-::view-transition-old(.adelante) {
+/* EMPUJE estilo iPhone (transiciones, 23-dic-2026): al entrar en un detalle
+ * la pantalla nueva llega desde el borde derecho, opaca y con su sombra, y la
+ * vieja se aparta un 30 % hacia la izquierda y se vela (el paralaje de UIKit);
+ * al volver, la de encima se va por la derecha y la de debajo vuelve del 30 %.
+ * `--dur-empuje` (300 ms) y `--ease-ios`, la curva de iOS. Cada lado lleva
+ * su clase (`-sale` / `-entra`, `<Pantalla>`) para poner encima la que toca.
+ * Con reduced-motion `--mov-empuje` vale 0 y queda un fundido cruzado (abajo). */
+@keyframes vt-empuje-entra {
+  from {
+    translate: var(--mov-empuje) 0;
+  }
+}
+@keyframes vt-empuje-sale {
+  to {
+    translate: var(--mov-empuje) 0;
+  }
+}
+@keyframes vt-paralaje-sale {
+  to {
+    translate: calc(var(--mov-empuje) * -0.3) 0;
+    opacity: 0.6;
+  }
+}
+@keyframes vt-paralaje-entra {
+  from {
+    translate: calc(var(--mov-empuje) * -0.3) 0;
+    opacity: 0.6;
+  }
+}
+::view-transition-group(.adelante-entra),
+::view-transition-group(.atras-sale) {
+  z-index: 2;
+}
+::view-transition-group(.adelante-sale),
+::view-transition-group(.atras-entra) {
+  z-index: 1;
+}
+/* La de encima tapa a la de debajo: fondo de la app y la sombra del borde. */
+::view-transition-new(.adelante-entra),
+::view-transition-old(.atras-sale) {
+  background: var(--color-bg);
+  box-shadow: -8px 0 24px color-mix(in srgb, var(--marca-tinta) 10%, transparent);
+}
+::view-transition-new(.adelante-entra) {
+  animation: var(--dur-empuje) var(--ease-ios) both vt-empuje-entra;
+}
+::view-transition-old(.adelante-sale) {
+  animation: var(--dur-empuje) var(--ease-ios) both vt-paralaje-sale;
+}
+::view-transition-old(.atras-sale) {
+  animation: var(--dur-empuje) var(--ease-ios) both vt-empuje-sale;
+}
+::view-transition-new(.atras-entra) {
+  animation: var(--dur-empuje) var(--ease-ios) both vt-paralaje-entra;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(.adelante-sale),
+  ::view-transition-old(.atras-sale) {
+    animation: var(--dur-fast) var(--ease-in) both vt-desvanece;
+    box-shadow: none;
+  }
+  ::view-transition-new(.adelante-entra),
+  ::view-transition-new(.atras-entra) {
+    animation: var(--dur-base) var(--ease-out) both vt-aparece;
+    box-shadow: none;
+  }
+}
+/* Lo que llega a su hueco (`<Revelado>`): sale el esqueleto (`.fundido`, rápido)
+ * y el contenido entra detrás, fundiéndose y subiendo `--mov-y`. */
+@keyframes vt-sube {
+  from {
+    translate: 0 var(--mov-y);
+  }
+}
+::view-transition-new(.revela) {
   animation:
-    var(--dur-fast) var(--ease-in) both vt-desvanece,
-    var(--dur-base) var(--ease-in) both vt-se-aparta-a-la-izquierda;
-}
-::view-transition-new(.adelante) {
-  animation:
-    var(--dur-slow) var(--ease-out) both vt-entra-por-la-derecha,
-    var(--dur-base) var(--ease-out) calc(var(--dur-fast) / 2) both vt-aparece;
-}
-::view-transition-old(.atras) {
-  animation:
-    var(--dur-fast) var(--ease-in) both vt-desvanece,
-    var(--dur-base) var(--ease-in) both vt-se-aparta-a-la-derecha;
-}
-::view-transition-new(.atras) {
-  animation:
-    var(--dur-slow) var(--ease-out) both vt-entra-por-la-izquierda,
-    var(--dur-base) var(--ease-out) calc(var(--dur-fast) / 2) both vt-aparece;
-}
-::view-transition-new(.desliza-adelante) {
-  animation: var(--dur-slow) var(--ease-out) both vt-entra-por-la-derecha;
-}
-::view-transition-new(.desliza-atras) {
-  animation: var(--dur-slow) var(--ease-out) both vt-entra-por-la-izquierda;
+    var(--dur-base) var(--ease-out) calc(var(--dur-fast) / 2) both vt-aparece,
+    var(--dur-slow) var(--ease-ios) calc(var(--dur-fast) / 2) both vt-sube;
 }
 ::view-transition-old(.fundido) {
   animation: var(--dur-fast) var(--ease-in) both vt-desvanece;
@@ -1360,14 +1396,26 @@ body {
 }
 
 /* El compartido: el grupo viaja de una caja a la otra y las dos imágenes se
- * funden (el fundido de serie del navegador, con esta duración). */
+ * funden (el fundido de serie del navegador), con la duración y la curva del
+ * empuje. Va ENCIMA de las dos pantallas (z-index 3): la que entra es opaca
+ * (arriba) y, sin esto, taparía la tarjeta a medio viaje. */
 ::view-transition-group(.compartido) {
-  animation-duration: var(--dur-slow);
-  animation-timing-function: var(--ease-out);
+  z-index: 3;
+  animation-duration: var(--dur-empuje);
+  animation-timing-function: var(--ease-ios);
 }
+/* Con reduced-motion la caja no viaja: el grupo está ya en su sitio nuevo, y
+ * la imagen vieja (la ficha de la lista) se vería allí de golpe. Se quita y
+ * la nueva aparece fundiéndose, como el resto de la pantalla. */
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(.compartido) {
     animation-name: none;
+  }
+  ::view-transition-old(.compartido) {
+    display: none;
+  }
+  ::view-transition-new(.compartido) {
+    animation: var(--dur-base) var(--ease-out) both vt-aparece;
   }
 }
 
@@ -1609,6 +1657,7 @@ body {
     --mov-sm: 0px;
     --mov-y: 0px;
     --mov-x: 0px;
+    --mov-empuje: 0%;
     --mov-contenido: 0px;
     --mov-sheet: 0%;
     --mov-escala: 1;

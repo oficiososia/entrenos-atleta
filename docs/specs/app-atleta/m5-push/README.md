@@ -15,7 +15,7 @@ Todo lo que **no** necesita claves VAPID, base de datos ni cron:
 | Helpers de navegador (soporte, alta/baja, permiso) | `lib/push/browser.ts` |
 | Server actions de persistencia (fallo suave) | `lib/push/actions.ts` |
 | Componente opt-in "Activar avisos de entrenos" | `components/notifications/notification-opt-in.tsx` |
-| Página que lo alberga | `app/(app)/ajustes/page.tsx` (`/ajustes`) |
+| Página que lo alberga | `app/(app)/ajustes/(inicio)/page.tsx` (`/ajustes`) |
 | Borrador de migración | `docs/specs/app-atleta/m5-push/push_subscriptions.draft.sql` |
 
 Sin configurar nada, el opt-in muestra **"Avisos no disponibles todavía"** y las
