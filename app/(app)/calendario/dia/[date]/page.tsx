@@ -20,7 +20,8 @@ import { getCurrentAthlete } from "@/lib/auth";
 import { leerActividades } from "@/lib/actividades/leer";
 import { aTarjetaDeActividad } from "@/lib/actividades/cached-queries";
 import { todayIso } from "@/lib/athlete/agenda";
-import { hrefSemana, tituloDelDia } from "@/lib/athlete/vista-del-calendario";
+import { tituloDelDia } from "@/lib/athlete/vista-del-calendario";
+import { hrefDia } from "@/components/calendario/agenda-url";
 import { leerMiLesion, type MiLesionLeida } from "@/lib/lesiones/mi-lesion-queries";
 import { dolorPorSesion, lesionesParaElDolor, pideDolor } from "@/lib/lesiones/dolor-del-atleta";
 import { Pantalla, VOLVER } from "@/components/layout/transiciones";
@@ -159,7 +160,7 @@ export default async function DayPage({
               mismo titular, ahora sobre el degradado de la marca. */}
           <header className="cabecera-marca mb-5 px-[18px] pt-5 pb-[18px]">
             <Link
-              href={hrefSemana(date)}
+              href={hrefDia(date)}
               transitionTypes={VOLVER}
               className="-mt-3 -ml-2 mb-1 inline-flex min-h-11 items-center gap-0.5 rounded-[var(--radius-md)] pr-3 pl-1 text-[length:var(--fs-4)] font-bold text-[color:var(--cielo-tx)] opacity-85 pulsable"
             >
