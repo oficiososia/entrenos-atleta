@@ -1,19 +1,25 @@
 import { Page } from "@/components/layout/layouts";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Pantalla } from "@/components/layout/transiciones";
 import s from "@/components/analitica/analitica.module.css";
 import { Cielo } from "@/components/layout/cielo";
 import { TituloDeAnalitica } from "@/components/analitica/titulo";
+import { CifrasDeCargaEsqueleto } from "@/components/analitica/cifras-de-carga";
+import { esqueletoDeCarga, esqueletoDeTotales, esqueletoDeZonas } from "@/components/analitica/esqueletos";
 
 /**
  * Silueta de /analitica.
  *
  * Va envuelta en `<Page>` por el mismo motivo por el que la página lo usa: si
  * el esqueleto y la página no comparten la MISMA medida, al resolverse la
- * carga el contenido salta (la auditoría lo encontró en el esqueleto global:
- * 96px de brinco). Por eso tampoco repite el cielo ni el título: pinta el
- * mismo `<Cielo>` y el mismo `<TituloDeAnalitica>` que la página, y la rejilla es la suya
- * (`s.rejilla`): una columna, dos de 1280 para arriba.
+ * carga el contenido salta. Por eso tampoco repite el cielo ni el título:
+ * pinta el mismo `<Cielo>` y el mismo `<TituloDeAnalitica>` que la página, y
+ * la rejilla es la suya (`s.rejilla`).
+ *
+ * Transiciones (23-dic-2026): la cabecera lleva ya sus tres baldosas (CTL ·
+ * ATL · TSB) con el hueco de la cifra, y debajo van las MISMAS siluetas, en
+ * el MISMO orden, que los `<Revelado>` de la página (`esqueletos.tsx`). Antes
+ * la cabecera crecía ~190 px al llegar las cifras y las cajas cambiaban de
+ * orden al pasar de este esqueleto al de la página.
  */
 export default function Loading() {
   return (
@@ -22,11 +28,13 @@ export default function Loading() {
         <Page>
           <div className={s.rejilla}>
             <div className={s.ancha}>
-              <TituloDeAnalitica />
+              <TituloDeAnalitica>
+                <CifrasDeCargaEsqueleto />
+              </TituloDeAnalitica>
             </div>
-            <Skeleton className="rounded-[var(--radius-tarjeta)] h-[350px] w-full sm:h-[358px]" />
-            <Skeleton className="rounded-[var(--radius-tarjeta)] h-[202px] w-full sm:h-[210px]" />
-            <Skeleton className={`rounded-[var(--radius-tarjeta)] ${s.ancha} h-64 w-full`} />
+            {esqueletoDeCarga}
+            {esqueletoDeTotales}
+            {esqueletoDeZonas}
           </div>
         </Page>
       </Cielo>

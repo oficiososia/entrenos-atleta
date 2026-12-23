@@ -26,6 +26,7 @@
 import type { EstadoDelReloj } from "@/lib/intervals-icu/reloj-automatico";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useState } from "react";
 
 import { AppShell } from "@/components/ui/app-shell";
 import { Tutorial } from "@/components/bienvenida/tutorial";
@@ -112,7 +113,13 @@ export function AppShellWrapper({
   sinLeerLateral?: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const activeTab = activeTabFromPath(pathname);
+  // LA PESTAÑA SE ENCIENDE AL TOCARLA (transiciones, 23-dic-2026), como en iOS,
+  // y no cuando llega la ruta: con la red lenta pasaban 300–500 ms con la
+  // pestaña de antes encendida y parecía que el toque no había entrado. Se
+  // guarda cuál se tocó y DESDE qué ruta; en cuanto la ruta cambia, manda la
+  // ruta otra vez (se deriva al pintar, sin efecto que la limpie).
+  const [tocada, setTocada] = useState<{ tab: ShellTabId; desde: string } | null>(null);
+  const activeTab = tocada && tocada.desde === pathname ? tocada.tab : activeTabFromPath(pathname);
 
   return (
     // h-dvh asegura que el shell llene el viewport en móvil incluso cuando el
@@ -135,6 +142,7 @@ export function AppShellWrapper({
             href={TAB_HREF[tab.id]}
             // Entre pestañas, solo un fundido (`transiciones.tsx`).
             transitionTypes={CAMBIAR_DE_PESTANA}
+            onNavigate={() => setTocada({ tab: tab.id as ShellTabId, desde: pathname })}
             className={className}
             aria-current={active ? "page" : undefined}
           >

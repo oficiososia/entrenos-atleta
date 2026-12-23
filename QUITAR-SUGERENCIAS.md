@@ -9,7 +9,7 @@ Todo lo de la sección vive aislado. Para quitarla, en UN commit:
 - este fichero (`QUITAR-SUGERENCIAS.md`)
 
 ## Quitar líneas (marcadas «TEMPORAL»)
-- `app/(app)/ajustes/page.tsx`: la fila `<FilaDeAjustes href="/ajustes/mejora" …>` (y su comentario) y `Lightbulb` del import de lucide.
+- `app/(app)/ajustes/(inicio)/page.tsx`: la fila `<FilaDeAjustes href="/ajustes/mejora" …>` (y su comentario) y `Lightbulb` del import de lucide.
 - `app/(app)/error.tsx`: el `<Link>` «Contar qué ha pasado», `const ruta = usePathname()` (y su comentario) y los imports de `Link` y `usePathname`.
 - `lib/rgpd/mis-datos.ts`: la sección `mejoras_enviadas` (`nexo_sugerencias`) de `SECCIONES_DE_MIS_DATOS` (y su comentario).
 

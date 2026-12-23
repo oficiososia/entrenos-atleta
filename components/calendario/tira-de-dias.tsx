@@ -108,14 +108,23 @@ export function TiraDeDias({
   );
 }
 
+/** Las iniciales de la semana, de lunes a domingo: no dependen de los datos. */
+const INICIALES = ["L", "M", "X", "J", "V", "S", "D"];
+
 /** La silueta de la tira para los esqueletos de Hoy y del Calendario: las mismas siete celdas. */
 export function TiraDeDiasEsqueleto({ className }: { className?: string }) {
   return (
     <div className={cn(styles.tira, className)} aria-hidden>
-      {Array.from({ length: 7 }, (_, i) => (
+      {INICIALES.map((inicial, i) => (
         <div key={i} className={cn("vidrio-pastilla", styles.dia)}>
-          <Skeleton className="h-3 w-3" />
-          <Skeleton className="h-5 w-5" />
+          {/* Las MISMAS tres líneas que la celda de verdad (inicial, número y
+              la fila de puntos), con su alto de línea: antes eran dos cajas
+              sueltas y la tira crecía 4 px al llegar (transiciones, 23-dic). */}
+          <span className={styles.inicial}>{inicial}</span>
+          <span className={styles.numero}>
+            <Skeleton className="inline-block h-[0.9em] w-[1.1em] align-middle" />
+          </span>
+          <span className={styles.puntos} />
         </div>
       ))}
     </div>

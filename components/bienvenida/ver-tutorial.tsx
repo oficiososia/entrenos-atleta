@@ -11,7 +11,7 @@ import { abrirTutorial } from "./tutorial-estado";
  * «Ver el tutorial» — la fila de Ajustes que vuelve a abrir el recorrido
  * (`tutorial.tsx`, montado en el shell). Es también el último paso del
  * recorrido (`data-tour="ajustes-tutorial"`). Mismas medidas que `FilaDeAjustes`
- * de `app/(app)/ajustes/page.tsx`, pero es un botón: no navega, abre.
+ * de `app/(app)/ajustes/(inicio)/page.tsx`, pero es un botón: no navega, abre.
  */
 export function VerTutorial() {
   return (

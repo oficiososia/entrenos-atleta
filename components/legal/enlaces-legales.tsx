@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
  * acceso, recuperar, alta, poner contraseña, sin vincular, cuenta borrada, 404
  * y errores) y el pie de los propios textos legales (`marco-legal.tsx`), para
  * saltar de uno a otro. Dentro de la app, la fila de Ajustes la pone el agente
- * de consentimientos en `app/(app)/ajustes/page.tsx`.
+ * de consentimientos en `app/(app)/ajustes/(inicio)/page.tsx`.
  *
  * `tono="cielo"`: sobre el cielo de las pantallas de entrada (color del cielo);
  * `tono="texto"`: sobre una tarjeta (color de texto suave). Enlaces de verdad,

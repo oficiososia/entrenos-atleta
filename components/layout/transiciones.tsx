@@ -91,15 +91,15 @@ export const PERIODO_ANTERIOR: string[] = ["periodo-anterior"];
 
 /* Tipo de navegación → clase de transición. Las clases viven en globals.css. */
 const SALIDA = {
-  "nav-adelante": "adelante",
-  "nav-atras": "atras",
+  "nav-adelante": "adelante-sale",
+  "nav-atras": "atras-sale",
   "nav-pestana": "fundido",
   default: "fundido",
 };
 
 const ENTRADA = {
-  "nav-adelante": "adelante",
-  "nav-atras": "atras",
+  "nav-adelante": "adelante-entra",
+  "nav-atras": "atras-entra",
   "nav-pestana": "fundido",
   default: "fundido",
 };
@@ -111,8 +111,8 @@ const ENTRADA = {
  * fundieran a la vez, la entrada se vería doble.
  */
 const ENTRADA_ESCALONADA = {
-  "nav-adelante": "desliza-adelante",
-  "nav-atras": "desliza-atras",
+  "nav-adelante": "adelante-entra",
+  "nav-atras": "atras-entra",
   default: "none",
 };
 
@@ -231,8 +231,10 @@ export function EsqueletoSaliente({ children }: { children: ReactNode }) {
 }
 
 /**
- * Un bloque que llega después que la pantalla: el esqueleto se va y el
- * contenido aparece, los dos con un fundido.
+ * Un bloque que llega después que la pantalla: el esqueleto se va con un
+ * fundido rápido y el contenido llega justo detrás, fundiéndose y subiendo un
+ * poco (`revela`, `--mov-y`; con reduced-motion, solo el fundido). Así una
+ * gráfica aparece entera cuando ya tiene sus datos, nunca vacía primero.
  *
  * Los dos van dentro de un `display: contents`: no cambia la maqueta, y saca
  * al bloque de `<EntradaEscalonada>` (un elemento sin caja no se anima), que
@@ -248,7 +250,7 @@ export function Revelado({ fallback, children }: { fallback: ReactNode; children
       }
     >
       <div className="contents">
-        <VT enter="fundido" default="none">
+        <VT enter="revela" default="none">
           {children}
         </VT>
       </div>
