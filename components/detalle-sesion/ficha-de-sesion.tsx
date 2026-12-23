@@ -53,10 +53,9 @@ import {
   type AccionPrincipal,
   type EntradaDelDia,
 } from "@/lib/detalle-sesion/ficha";
-import { pasosDeLaFicha } from "@/lib/detalle-sesion/pasos";
+import { duracionAlMinuto, pasosDeLaFicha } from "@/lib/detalle-sesion/pasos";
 import { tieneSeries } from "@/lib/donde-hacerlo/sesion";
 import type { LesionParaElDolor } from "@/lib/lesiones/dolor-del-atleta";
-import { cifraDeDuracion } from "@/lib/workouts/cifras-de-la-sesion";
 import { materialDeSesion } from "@/lib/workouts/material-de-sesion";
 
 import { AccionesDeLaFicha, MarcarHechaDeLaFicha, type FilaDeAccion } from "./acciones-de-la-ficha";
@@ -107,11 +106,9 @@ const GRANDE = buttonClassName({ variant: "oro", size: "grande" });
 const GRANDE_BORDE = buttonClassName({ variant: "outline", size: "grande" });
 const DEPORTE = { natacion: "Natación", ciclismo: "Bici", carrera: "Carrera" } as const;
 
-/** «1:30 h», «25 min»: como la cifra de cabecera, para que las dos digan lo mismo. */
+/** «1:30 h», «25 min»: la regla de toda la ficha (`partesDeDuracion`). */
 function duracionEscrita(segundos: number | null | undefined): string | null {
-  if (!segundos) return null;
-  const c = cifraDeDuracion(segundos);
-  return `${c.valor} ${c.unidad}`;
+  return segundos ? duracionAlMinuto(segundos) : null;
 }
 
 function nombreDelTramo(a: AthleteAssignment): string {

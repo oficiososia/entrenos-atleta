@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import type { WorkoutStructure } from "@/lib/workouts/structure";
 
-import { conGuion, distanciaDelPaso, duracionDelPaso, pasoPorClave, pasosDeLaFicha } from "./pasos";
+import { conGuion, distanciaDelPaso, duracionAlMinuto,
+  duracionDelPaso, pasoPorClave, pasosDeLaFicha } from "./pasos";
 
 const UMBRAL: WorkoutStructure = {
   version: 1,
@@ -33,9 +34,13 @@ describe("formato", () => {
     expect(duracionDelPaso(45)).toBe("45 s");
     expect(duracionDelPaso(600)).toBe("10 min");
     expect(duracionDelPaso(90)).toBe("1:30 min");
-    expect(duracionDelPaso(3600)).toBe("60 min");
+    expect(duracionDelPaso(3540)).toBe("59 min");
+    expect(duracionDelPaso(3600)).toBe("1:00 h");
+    expect(duracionDelPaso(4200)).toBe("1:10 h");
     expect(duracionDelPaso(5400)).toBe("1:30 h");
-    expect(duracionDelPaso(7200)).toBe("2 h");
+    expect(duracionDelPaso(7200)).toBe("2:00 h");
+    expect(duracionAlMinuto(2710)).toBe("45 min");
+    expect(duracionAlMinuto(4200)).toBe("1:10 h");
   });
 
   it("la distancia va en metros o en kilómetros", () => {
@@ -84,7 +89,7 @@ describe("pasosDeLaFicha", () => {
   });
 
   it("el eje dice el principio, la mitad y el total", () => {
-    expect(r.perfil.eje).toEqual(["0", "35 min", "70 min"]);
+    expect(r.perfil.eje).toEqual(["0", "35 min", "1:10 h"]);
   });
 
   it("sin umbral no hay rango, pero la zona sigue escrita", () => {

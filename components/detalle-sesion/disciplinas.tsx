@@ -8,9 +8,9 @@ import { SportIcon } from "@/components/icons/sport";
 import { Icon } from "@/components/ui/icon";
 import type { StrengthItem } from "@/lib/athlete/strength";
 import { disciplineColor, zoneTextColor } from "@/lib/design/tokens";
-import { conGuion } from "@/lib/detalle-sesion/pasos";
+import { conGuion, duracionAlMinuto } from "@/lib/detalle-sesion/pasos";
 import { planDeLaSesion } from "@/lib/fuerza-guiada/plan";
-import { metros, minutos } from "@/lib/previsualizacion/previsualizacion";
+import { metros } from "@/lib/previsualizacion/previsualizacion";
 import type { EntrenoPorBloques, Fila, FilaSerie, PiezaDeSerie } from "@/lib/workouts/entreno-por-bloques";
 import type { MaterialDeSesion } from "@/lib/workouts/material-de-sesion";
 
@@ -38,7 +38,7 @@ export function MaterialDeLaSesion({ material }: { material: readonly MaterialDe
         {material.map((m) => (
           <li key={m.material} className={s.chipDeMaterial}>
             {mayuscula(m.etiqueta)}
-            {m.metros ? <small>{metros(m.metros)}</small> : m.segundos ? <small>{minutos(m.segundos)}</small> : null}
+            {m.metros ? <small>{metros(m.metros)}</small> : m.segundos ? <small>{duracionAlMinuto(m.segundos)}</small> : null}
           </li>
         ))}
       </ul>

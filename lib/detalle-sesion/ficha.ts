@@ -15,8 +15,9 @@
  */
 import { formatosParaElReloj } from "@/lib/descargar-al-reloj/disponible";
 import { tramosDeTransicion } from "@/lib/previsualizacion/previsualizacion";
-import { cifraDeDuracion } from "@/lib/workouts/cifras-de-la-sesion";
 import type { Step } from "@/lib/workouts/structure";
+
+import { partesDeDuracion } from "./pasos";
 
 type Disciplina = "natacion" | "ciclismo" | "carrera";
 
@@ -82,7 +83,7 @@ export function ifDelPlan(tss: number | null | undefined, duracionS: number | nu
 
 function duracion(s: number | null | undefined): CifraDeFicha | null {
   if (!s || s <= 0) return null;
-  const c = cifraDeDuracion(s);
+  const c = partesDeDuracion(s, true);
   return { etiqueta: "Duración", valor: c.valor, unidad: c.unidad };
 }
 

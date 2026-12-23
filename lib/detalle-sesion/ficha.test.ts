@@ -70,7 +70,7 @@ describe("cifrasDeLaFicha", () => {
   const etiquetas = (s: SesionDeFicha) => cifrasDeLaFicha(s).map((c) => `${c.etiqueta} ${c.valor}${c.unidad ? ` ${c.unidad}` : ""}`);
 
   it("bici: duración, TSS e IF", () => {
-    expect(etiquetas(bici)).toEqual(["Duración 75 min", "TSS 88", "IF 0,84"]);
+    expect(etiquetas(bici)).toEqual(["Duración 1:15 h", "TSS 88", "IF 0,84"]);
   });
   it("carrera: duración, distancia y TSS", () => {
     expect(etiquetas(carrera)).toEqual(["Duración 50 min", "Distancia 10 km", "TSS 62"]);
@@ -97,7 +97,7 @@ describe("el día", () => {
     expect(entradas[0]!.sesiones.map((s) => s.id)).toEqual(["b", "c"]);
     expect(cifrasDelEncadenado(entradas[0]!.sesiones).map((c) => `${c.etiqueta} ${c.valor} ${c.unidad}`)).toEqual([
       "Duración 2:05 h",
-      "Bici 75 min",
+      "Bici 1:15 h",
       "Carrera 50 min",
     ]);
   });
