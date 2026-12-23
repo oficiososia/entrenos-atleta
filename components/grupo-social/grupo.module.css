@@ -88,7 +88,7 @@
   background: var(--color-surface-2);
   color: var(--color-fg);
   font-size: var(--fs-3);
-  font-weight: 800;
+  font-weight: 600;
 }
 
 /* El entrenador fuera del chat, en su azul. */
@@ -134,7 +134,7 @@
 
 .notaNombre {
   font-size: var(--fs-4);
-  font-weight: 800;
+  font-weight: 600;
   color: var(--color-fg);
 }
 
@@ -291,7 +291,7 @@
 .rankingNombre {
   margin: 0;
   font-size: var(--fs-5-5);
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: -0.01em;
   color: var(--color-fg);
 }
@@ -339,7 +339,7 @@
   border-radius: 999px;
   background: var(--color-surface-2);
   font-size: var(--fs-2);
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .puesto[data-puesto="1"] .puestoNumero {
@@ -354,11 +354,11 @@
 }
 
 .puesto[data-mio="true"] .puestoNombre {
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .puestoValor {
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .tuPuesto {
@@ -384,7 +384,7 @@
 .invitacionTitulo {
   margin: 0;
   font-size: var(--fs-5);
-  font-weight: 800;
+  font-weight: 600;
   color: var(--color-fg);
 }
 
@@ -418,7 +418,7 @@
 
 .comentarioAutor {
   font-size: var(--fs-3);
-  font-weight: 800;
+  font-weight: 600;
   color: var(--color-fg);
 }
 
@@ -593,7 +593,7 @@
 
 .piezaTitulo {
   font-size: var(--fs-3);
-  font-weight: 800;
+  font-weight: 600;
   line-height: 1.25;
 }
 
@@ -632,7 +632,7 @@
 .hojaTitulo {
   margin: 8px 0 0;
   font-size: var(--fs-display);
-  font-weight: 900;
+  font-weight: 700;
   line-height: 1.05;
   letter-spacing: -0.02em;
   color: var(--color-fg);
@@ -655,7 +655,7 @@
 .escaleraRotulo {
   margin: 0 0 10px;
   font-size: var(--fs-3);
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: 0.02em;
   color: var(--color-fg);
 }

@@ -12,7 +12,7 @@
 
 .cifra {
   font-size: var(--fs-display-xl);
-  font-weight: 900;
+  font-weight: 700;
   line-height: 1;
   letter-spacing: -0.03em;
   color: var(--color-fg);
@@ -34,7 +34,7 @@
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   font-size: var(--fs-3);
-  font-weight: 800;
+  font-weight: 600;
   color: var(--color-fg);
 }
 
@@ -125,7 +125,7 @@
 
 .parte strong {
   font-size: var(--fs-6);
-  font-weight: 900;
+  font-weight: 600;
   color: var(--color-fg);
 }
 
@@ -149,7 +149,7 @@
   align-items: center;
   gap: 8px;
   font-size: var(--fs-5);
-  font-weight: 800;
+  font-weight: 600;
   color: var(--color-fg);
 }
 
@@ -164,7 +164,7 @@
 .depValor {
   text-align: right;
   font-size: var(--fs-5);
-  font-weight: 800;
+  font-weight: 600;
   color: var(--color-fg);
 }
 
@@ -217,7 +217,7 @@
 .titulo {
   margin: 0 0 4px;
   font-size: var(--fs-7);
-  font-weight: 900;
+  font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1.15;
   color: var(--color-fg);
@@ -358,7 +358,7 @@
 
 .hNombre {
   font-size: var(--fs-5);
-  font-weight: 800;
+  font-weight: 600;
   color: var(--color-fg);
 }
 
@@ -372,7 +372,7 @@
 .hValor {
   text-align: right;
   font-size: var(--fs-5);
-  font-weight: 800;
+  font-weight: 600;
   color: var(--color-fg);
   white-space: nowrap;
 }
