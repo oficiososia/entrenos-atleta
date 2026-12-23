@@ -572,11 +572,6 @@
 
 /* ═════════════════════════════════════════════ El peligro en la barra */
 
-/* «Borrar», a la derecha de la barra de arriba: en el token de peligro, no en
- * el acento. Triple clase: gana a `.accionDeBarra` del kit. */
-.peligroEnBarra.peligroEnBarra.peligroEnBarra:not(:disabled) {
-  color: var(--color-danger-text);
-}
 
 @media (prefers-reduced-motion: reduce) {
   .carril,

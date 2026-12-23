@@ -38,12 +38,18 @@ export function GuardarEnLaBarra({
   guardando = false,
   desactivado = false,
   children = "Guardar",
+  ocupado = "Guardando…",
+  peligro = false,
   className,
 }: {
   form: string;
   guardando?: boolean;
   desactivado?: boolean;
   children?: string;
+  /** Lo que dice mientras `guardando` («Enviando…», «Borrando…»). */
+  ocupado?: string;
+  /** Una acción que destruye («Borrar»): en rojo cuando está lista. */
+  peligro?: boolean;
   className?: string;
 }) {
   return (
@@ -53,9 +59,10 @@ export function GuardarEnLaBarra({
         form={form}
         disabled={guardando || desactivado}
         aria-busy={guardando || undefined}
+        data-peligro={peligro || undefined}
         className={cn(s.accionDeBarra, "pulsable", className)}
       >
-        {guardando ? "Guardando…" : children}
+        {guardando ? ocupado : children}
       </button>
     </AccionDeBarra>
   );

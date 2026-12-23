@@ -734,6 +734,10 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+.accionDeBarra[data-peligro] {
+  color: var(--color-danger-text);
+}
+
 .accionDeBarra:disabled,
 .accionDeBarra[aria-disabled="true"] {
   color: var(--color-fg-subtle);

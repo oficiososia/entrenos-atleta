@@ -17,7 +17,6 @@ import { useActionState, useState } from "react";
 import { borrarMiCuentaAction, type EstadoDelBorrado } from "@/app/(app)/ajustes/borrar-cuenta/actions";
 import { GuardarEnLaBarra } from "@/components/cuenta/accion-de-barra";
 import k from "@/components/cuenta/ajustes.module.css";
-import v from "@/components/cuenta/subpantallas.module.css";
 import { GrupoDeAjustes, piezasDeFila as f, piezasDeFormulario as pf } from "@/components/cuenta/lista-de-ajustes";
 import { Button } from "@/components/ui/button";
 import { PALABRA_DE_CONFIRMACION, confirmacionValida } from "@/lib/rgpd/borrar-mi-cuenta";
@@ -82,8 +81,8 @@ export function BorrarCuenta() {
         </p>
       </div>
 
-      <GuardarEnLaBarra form={ID_FORM} desactivado={!listo || pendiente} className={v.peligroEnBarra}>
-        {pendiente ? "Borrando…" : "Borrar"}
+      <GuardarEnLaBarra form={ID_FORM} guardando={pendiente} desactivado={!listo} ocupado="Borrando…" peligro>
+        Borrar
       </GuardarEnLaBarra>
     </form>
   );

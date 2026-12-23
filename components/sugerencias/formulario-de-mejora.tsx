@@ -145,8 +145,8 @@ export function FormularioDeMejora({
         )}
       </div>
 
-      <GuardarEnLaBarra form={ID_FORM} desactivado={largo === 0 || pendiente}>
-        {pendiente ? "Enviando…" : "Enviar"}
+      <GuardarEnLaBarra form={ID_FORM} guardando={pendiente} desactivado={largo === 0} ocupado="Enviando…">
+        Enviar
       </GuardarEnLaBarra>
     </form>
   );
