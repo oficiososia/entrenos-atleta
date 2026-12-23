@@ -1205,3 +1205,79 @@ li + li > .filaLista {
 .fijadoTexto {
   text-wrap: pretty;
 }
+
+/* ─────────────── Las metas del mes, compactas (23-dic-2026) ─────────────── */
+
+/* Sin nada que contar, o con cifras sin con qué medirlas: una tarjeta clara
+ * de las de siempre (`.vidrio`), no la Noche, para que lo de debajo suba. */
+.compacto {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.compactoFrase {
+  margin: 0;
+  color: var(--color-fg);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-wrap: pretty;
+}
+
+.compactoRotulo {
+  margin: 0;
+  color: var(--color-fg-muted);
+  font-size: 14px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.compactoPie {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  color: var(--color-fg-muted);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.compactoPie strong {
+  color: var(--color-fg);
+  font-weight: 600;
+}
+
+/* Las tres cifras en fila; a 360 siguen cabiendo («610 km»). */
+.cifrasDelMes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cifraDelMes {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  min-height: 44px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: var(--radio-chip);
+  background: none;
+  color: var(--color-fg);
+  text-align: left;
+  cursor: pointer;
+}
+
+.cifraDelMes:focus-visible {
+  outline: 2px solid var(--color-acento, currentColor);
+  outline-offset: 1px;
+}
+
+.cifraDelMes .anilloHecho {
+  font-size: 24px;
+}

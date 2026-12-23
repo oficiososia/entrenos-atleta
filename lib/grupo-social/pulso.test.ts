@@ -158,15 +158,67 @@ describe("los anillos del mes", () => {
     expect(a.referencia).toBe("Sin meta, el anillo se mide con el récord del grupo.");
   });
 
-  it("en un grupo pequeño solo dice si se llegó", () => {
-    const a = anillosDelMes(
+  it("en un grupo pequeño (cifras a NULL) no hay anillos ni «En marcha»: una línea", () => {
+    const vacio = anillosDelMes(
+      [meta({ clave: "ciclismo", unidad: "h", hecho: null, objetivo: null }), meta({ hecho: null, objetivo: null }), meta({ clave: "natacion", hecho: null, objetivo: null })],
+      HOY,
+    )!;
+    expect(vacio).toMatchObject({ forma: "fila", anillos: [], titular: "Las cifras de diciembre se verán cuando más compañeros compartan sus entrenos." });
+    expect(JSON.stringify(vacio)).not.toContain("En marcha");
+    // Si alguna se alcanzó, la línea lo dice.
+    const una = anillosDelMes(
       [meta({ clave: "natacion", hecho: null, objetivo: null, alcanzada: true }), meta({ hecho: null, objetivo: null })],
       HOY,
     )!;
-    expect(a.anillos.map((x) => [x.tipo, x.fraccion, x.pie])).toEqual([
-      ["sin_cifras", 0, "En marcha"],
-      ["sin_cifras", 1, "Conseguida"],
+    expect(una).toMatchObject({ forma: "fila", titular: "Natación, ya conseguida" });
+  });
+
+  it("sin nada sumado todavía: una línea según el día", () => {
+    const ceros = [meta({ clave: "ciclismo", unidad: "h", hecho: 0 }), meta({ hecho: 0 }), meta({ clave: "natacion", hecho: 0 })];
+    expect(anillosDelMes(ceros, "2026-12-02")).toMatchObject({ forma: "fila", titular: "Diciembre acaba de empezar para el grupo." });
+    expect(anillosDelMes(ceros, HOY)).toMatchObject({ forma: "fila", titular: "El grupo aún no ha sumado nada en diciembre." });
+  });
+
+  it("un deporte sin cifra no sale; los demás sí", () => {
+    const a = anillosDelMes([meta({ clave: "natacion", hecho: null, objetivo: null }), meta({ hecho: 90 })], HOY)!;
+    expect(a.forma).toBe("anillos");
+    expect(a.anillos.map((x) => x.clave)).toEqual(["carrera"]);
+  });
+
+  it("con totales y sin meta ni mejor mes: las cifras solas, sin anillos", () => {
+    const a = anillosDelMes(
+      [
+        meta({ clave: "ciclismo", unidad: "h", hecho: 96, objetivo: null, modo: "sin_meta" }),
+        meta({ hecho: 610, objetivo: null, modo: "sin_meta" }),
+        meta({ clave: "natacion", hecho: 58, objetivo: null, modo: "sin_meta" }),
+      ],
+      HOY,
+    )!;
+    expect(a.forma).toBe("cifras");
+    expect(a.anillos.map((x) => [x.hecho, x.pie])).toEqual([
+      ["96", "h este mes"],
+      ["610", "km este mes"],
+      ["58", "km este mes"],
     ]);
+  });
+
+  it("con totales y sin meta pero con mejor mes: anillos medidos con él", () => {
+    const historial = [
+      meta({ clave: "ciclismo", unidad: "h", mes: "2026-11", hecho: 120 }),
+      meta({ mes: "2026-10", hecho: 700 }),
+      meta({ clave: "natacion", mes: "2026-11", hecho: 70 }),
+    ];
+    const a = anillosDelMes(
+      [
+        meta({ clave: "ciclismo", unidad: "h", hecho: 96, objetivo: null, modo: "sin_meta" }),
+        meta({ hecho: 610, objetivo: null, modo: "sin_meta" }),
+        meta({ clave: "natacion", hecho: 58, objetivo: null, modo: "sin_meta" }),
+      ],
+      HOY,
+      historial,
+    )!;
+    expect(a.forma).toBe("anillos");
+    expect(a.anillos.map((x) => x.nota)).toEqual(["mejor mes 120 h", "mejor mes 700 km", "mejor mes 70 km"]);
   });
 
   it("el titular habla en positivo del ritmo, y si no, del día", () => {
