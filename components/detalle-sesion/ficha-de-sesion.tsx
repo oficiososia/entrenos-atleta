@@ -53,6 +53,7 @@ import {
   type AccionPrincipal,
   type EntradaDelDia,
 } from "@/lib/detalle-sesion/ficha";
+import { hojaPorBloques } from "@/lib/detalle-sesion/hoja";
 import { duracionAlMinuto, pasosDeLaFicha } from "@/lib/detalle-sesion/pasos";
 import { tieneSeries } from "@/lib/donde-hacerlo/sesion";
 import type { LesionParaElDolor } from "@/lib/lesiones/dolor-del-atleta";
@@ -264,8 +265,11 @@ function CuerpoDeLaSesion({ a, c, compacto = false }: { a: AthleteAssignment; c:
 
   if (clase === "natacion") {
     const material = a.bloques?.material ?? materialDeSesion(a.structure?.steps ?? []);
-    const hoja = a.bloques ? (
-      <HojaDePiscina entreno={a.bloques} rangos={rangos} />
+    // Un entreno del catálogo llega en una lista: se agrupa por bloques si
+    // el segmentador los reconoce (`lib/detalle-sesion/hoja.ts`).
+    const entreno = (a.structure ? hojaPorBloques(a.structure, "natacion") : null) ?? a.bloques;
+    const hoja = entreno ? (
+      <HojaDePiscina entreno={entreno} rangos={rangos} />
     ) : (
       <TarjetaDeFicha>
         <PerfilConPasos pasos={pasosDeLaFicha(a.structure, { rangos, enMetros: true })} conPerfil={false} />

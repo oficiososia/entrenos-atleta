@@ -126,7 +126,7 @@ function numeroDeZona(zona: string | null | undefined): number | null {
 }
 
 /** La intensidad en llano. La zona exacta va escrita a su lado. */
-function palabraDeIntensidad(zona: string | null): string {
+export function palabraDeIntensidad(zona: string | null): string {
   const n = numeroDeZona(zona);
   if (n == null) return "Tramo";
   if (n <= 1) return "Muy suave";

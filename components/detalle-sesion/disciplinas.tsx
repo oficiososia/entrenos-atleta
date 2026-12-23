@@ -8,7 +8,7 @@ import { SportIcon } from "@/components/icons/sport";
 import { Icon } from "@/components/ui/icon";
 import type { StrengthItem } from "@/lib/athlete/strength";
 import { disciplineColor, zoneTextColor } from "@/lib/design/tokens";
-import { conGuion, duracionAlMinuto } from "@/lib/detalle-sesion/pasos";
+import { conGuion, duracionAlMinuto, palabraDeIntensidad } from "@/lib/detalle-sesion/pasos";
 import { planDeLaSesion } from "@/lib/fuerza-guiada/plan";
 import { metros } from "@/lib/previsualizacion/previsualizacion";
 import type { EntrenoPorBloques, Fila, FilaSerie, PiezaDeSerie } from "@/lib/workouts/entreno-por-bloques";
@@ -63,13 +63,25 @@ function Zona({ zona, hasta, rangos }: { zona: string | null; hasta: string | nu
 const pieza = (p: PiezaDeSerie) => [p.dosis, p.zona, ...p.etiquetas, p.nota].filter(Boolean).join(" ");
 
 function Serie({ fila, rangos }: { fila: FilaSerie; rangos: Rangos }) {
-  const que = [...fila.etiquetas, fila.nota].filter(Boolean).join(", ");
+/**
+ * Lo que se nada en una serie. Lo escrito manda (material, técnica, nota); una
+ * serie que no trae nada escrito dice su intensidad con palabras («Suave»), que
+ * sale de su zona: la columna de en medio nunca se queda vacía.
+ */
+function queSeNada(fila: FilaSerie): string {
+  const escrito = [...fila.etiquetas, fila.nota].filter(Boolean).join(", ");
+  if (escrito) return mayuscula(escrito);
+  if (fila.piezas.length > 1 || fila.alternas) return "";
+  return fila.zona ? palabraDeIntensidad(fila.zonaHasta ?? fila.zona) : "Nado";
+}
+
+  const que = queSeNada(fila);
   const dosis = fila.veces != null && fila.dosis ? `${fila.veces} × ${fila.dosis}` : (fila.dosis ?? (fila.veces != null ? `${fila.veces} ×` : ""));
   return (
     <li className={s.serie}>
       <span className={s.serieDosis}>{dosis}</span>
       <span className={s.serieTexto}>
-        {que ? mayuscula(que) : null}
+        {que || null}
         {fila.zona ? (
           <span>
             <Zona zona={fila.zona} hasta={fila.zonaHasta} rangos={rangos} />
@@ -101,26 +113,33 @@ function FilaDeHoja({ fila, rangos }: { fila: Fila; rangos: Rangos }) {
   );
 }
 
-/** «La hoja de la piscina»: las series por bloques, como en el borde de la calle. */
-export function HojaDePiscina({ entreno, rangos }: { entreno: EntrenoPorBloques; rangos?: Rangos }) {
+const conMiles = (total: string) => total.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+
+/**
+ * «La hoja de la piscina»: las series por bloques, como en el borde de la
+ * calle. Cada bloque con nombre lleva su subtotal al lado («Calentamiento ·
+ * 400 m»); el total de la sesión ya está en las cifras de cabecera.
+ */
+export function HojaDePiscina({ entreno, rangos, pie }: { entreno: EntrenoPorBloques; rangos?: Rangos; pie?: ReactNode }) {
   return (
     <TarjetaDeFicha className={s.hoja}>
       {entreno.secciones.map((sec, i) => (
-        <div key={i} className={s.hojaSeccion}>
+        <section key={i} className={s.hojaSeccion}>
           {sec.titulo || sec.total ? (
-            <p className={s.hojaCabeza}>
+            <h3 className={s.hojaCabeza}>
               <span>{sec.titulo ?? "Series"}</span>
-              {sec.total ? <span>{sec.total}</span> : null}
-            </p>
+              {sec.total ? <span>{conMiles(sec.total)}</span> : null}
+            </h3>
           ) : null}
           <ol className={s.hojaFilas}>
             {sec.filas.map((f, j) => (
               <FilaDeHoja key={j} fila={f} rangos={rangos} />
             ))}
           </ol>
-        </div>
+        </section>
       ))}
     </TarjetaDeFicha>
+      {pie}
   );
 }
 

@@ -300,12 +300,19 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
+  margin: 0;
   padding: 0 16px 4px;
   font-size: 15px;
-  font-weight: 500;
+  font-weight: 400;
   line-height: 20px;
   color: var(--color-fg-muted);
   font-variant-numeric: tabular-nums;
+}
+
+/* El nombre del bloque manda; su subtotal lo acompaña en gris. */
+.hojaCabeza span:first-child {
+  font-weight: 600;
+  color: var(--color-fg);
 }
 
 .hojaFilas,
