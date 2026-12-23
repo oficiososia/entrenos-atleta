@@ -1,0 +1,1032 @@
+/*
+ * LA FICHA DE UNA ACTIVIDAD HECHA (dirección A · Ficha, 23-dic-2026): una
+ * pantalla empujada de iOS. Atrás con el nombre del origen, el icono del
+ * deporte y el título grande (que se pliega en la barra con blur), la fecha
+ * y las cifras; después, en el orden de la maqueta: mapa, lo que tocaba,
+ * gráficas, zonas, vueltas, cómo te ha ido, el entrenador y los aplausos.
+ *
+ * Solo tokens de Nexo: tarjetas a 12 (`--radius-tarjeta`), botones a 10
+ * (`--radio-boton`), chips a 8 (`--radio-chip`), sin píldoras. El color solo
+ * donde significa algo: el deporte, la zona, el estado y la serie.
+ * Movimiento: transform y opacidad; con reduced-motion, quieto.
+ */
+
+/*
+ * El lienzo, la barra de arriba, el titular, la fila de cifras, las secciones
+ * y la barra de acción son las piezas compartidas de `components/detalle`
+ * (las mismas del detalle de la sesión planificada). Aquí va solo lo propio
+ * de la actividad hecha.
+ */
+.ficha {
+  /* Ancla de lo que va en `position: absolute` sin padre posicionado (los
+   * textos `sr-only`, sobre todo). Sin ella cuelgan del shell, que no se
+   * desplaza con la página: le dejan un desbordamiento fantasma y, al abrir
+   * una hoja y enfocarla, el shell entero se va hacia arriba con la hoja. */
+  position: relative;
+  /* Los colores de las series, validados con el validador de `dataviz`
+   * contra la tarjeta (blanco en claro, #1c1c1e en oscuro). En oscuro van un
+   * paso por debajo de `--metric-*`, que quedaban demasiado claros para una
+   * línea. La altitud es gris a propósito: es contexto, no una medida más. */
+  --g-potencia: light-dark(#c026d3, #d946ef);
+  --g-pulso: light-dark(#dc2626, #ef4444);
+  --g-velocidad: light-dark(#059669, #10b981);
+  --g-altitud: light-dark(#64748b, #8493a8);
+}
+
+/* ───────────────────────────────────────────────────────────  Cifras */
+
+/*
+ * Seis cifras: dos filas de tres (la pieza compartida reparte en una sola
+ * fila). El filo de la izquierda no sale en la primera de cada fila, y la
+ * letra baja a 22 para que «1:16:40» quepa en su tercio a 360.
+ */
+.seisCifras.seisCifras {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  row-gap: 14px;
+}
+
+.seisCifras > div {
+  padding-inline: 12px;
+}
+
+.seisCifras > div:nth-child(3n + 1)::before {
+  display: none;
+}
+
+.seisCifras > div b {
+  font-size: clamp(19px, 5.7vw, 22px);
+}
+
+.seisCifras > div em {
+  font-size: 13px;
+}
+
+/* «No realizado»: el rojo del estado, con su icono y su palabra. */
+.chipMal {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: var(--radio-chip);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 20px;
+  white-space: nowrap;
+  color: var(--color-danger-text);
+  background: color-mix(in srgb, var(--color-danger-text) 12%, var(--color-surface));
+}
+
+.chipMal svg {
+  width: 13px;
+  height: 13px;
+}
+
+.mapa {
+  margin-top: 16px;
+}
+
+/* Una tarjeta con tabla dentro: el botón del pie no se sale del radio. */
+.tarjetaDeTabla {
+  overflow: hidden;
+}
+
+/* ─────────────────────────────────────────────────────  Sin recorrido */
+
+.sinRecorrido {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 120px;
+  margin-top: 16px;
+  padding: 16px 20px;
+  border-radius: var(--radius-tarjeta);
+  background:
+    repeating-linear-gradient(135deg, transparent 0 9px, color-mix(in srgb, var(--color-fg) 4%, transparent) 9px 10px),
+    var(--color-surface);
+  text-align: center;
+}
+
+.sinRecorrido svg {
+  width: 22px;
+  height: 22px;
+  margin-bottom: 4px;
+  color: var(--color-fg-muted);
+}
+
+.sinRecorrido b {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--color-fg);
+}
+
+.sinRecorrido p {
+  max-width: 34ch;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-fg-muted);
+  text-wrap: pretty;
+}
+
+/* Hecha por su cuenta: una nota neutra donde iría «Lo que tocaba». */
+.nota {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 16px;
+  padding: 12px 14px;
+  border-radius: var(--radius-tarjeta);
+  background: var(--color-surface);
+  font-size: 15px;
+  line-height: 21px;
+  color: var(--color-fg-muted);
+  text-wrap: pretty;
+}
+
+.nota svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+}
+
+.nota b {
+  display: block;
+  font-weight: 600;
+  color: var(--color-fg);
+}
+
+/* ─────────────────────────────────────────────────────  Lo que tocaba */
+
+.plan {
+  padding: 4px 0 0;
+  overflow: hidden;
+}
+
+.tablaDelPlan {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+  line-height: 20px;
+}
+
+.tablaDelPlan th,
+.tablaDelPlan td {
+  padding: 11px 16px;
+  text-align: right;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+/* El concepto puede partirse en dos líneas en un móvil estrecho; las cifras, nunca. */
+.tablaDelPlan tbody th {
+  white-space: normal;
+}
+
+@media (max-width: 374px) {
+  .tablaDelPlan th,
+  .tablaDelPlan td {
+    padding-inline: 12px;
+  }
+}
+
+.tablaDelPlan th:first-child {
+  text-align: left;
+}
+
+.tablaDelPlan thead th {
+  padding-block: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-fg-muted);
+}
+
+.tablaDelPlan tbody tr {
+  border-top: 0.5px solid var(--color-border);
+}
+
+.tablaDelPlan tbody th {
+  color: var(--color-fg-muted);
+}
+
+.tablaDelPlan tbody td {
+  color: var(--color-fg);
+}
+
+.hecho {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  font-weight: 600;
+}
+
+.hecho svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+}
+
+.hecho[data-estado="bien"] {
+  color: var(--color-success-text);
+}
+.hecho[data-estado="aviso"] {
+  color: var(--color-warning-text);
+}
+
+/* Las series contra la banda del plan: una barra por serie, numerada. */
+.repeticiones {
+  padding: 14px 16px 14px;
+  border-top: 0.5px solid var(--color-border);
+}
+
+.repeticiones[data-sin-tabla] {
+  border-top: 0;
+}
+
+.tira {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: clamp(4px, 2.2vw, 9px);
+  height: 62px;
+  padding-inline: 4px;
+}
+
+.tira[data-muchas] {
+  gap: 2px;
+  padding-inline: 0;
+}
+
+.tira i {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 0;
+  min-width: 2px;
+  border-radius: 4px 4px 0 0;
+  /* El color de la zona que pedía el plan (va escrita en el pie); sin zona, el de la marca. */
+  background: var(--barra, var(--color-laton));
+}
+
+.tira[data-muchas] i {
+  border-radius: 2px 2px 0 0;
+}
+
+/* Fuera de la banda: otro tono Y rayado, para que no dependa del color. */
+.tira i[data-fuera] {
+  background: repeating-linear-gradient(135deg, var(--color-warning-text) 0 3px, color-mix(in srgb, var(--color-warning-text) 55%, var(--color-surface)) 3px 5px);
+}
+
+.banda {
+  position: absolute;
+  inset-inline: 0;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--barra, var(--color-laton)) 20%, transparent);
+}
+
+.numerosDeTira {
+  display: flex;
+  gap: clamp(4px, 2.2vw, 9px);
+  margin-top: 4px;
+  padding-inline: 4px;
+  font-size: 11px;
+  line-height: 14px;
+  color: var(--color-fg-muted);
+}
+
+.numerosDeTira span {
+  flex: 1 1 0;
+  min-width: 0;
+  text-align: center;
+}
+
+.pieDeTira {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 12px;
+  margin-top: 6px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-fg-muted);
+}
+
+/* La pista de la sección de las gráficas: solo donde se usa el dedo. */
+.pista {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-fg-muted);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .pista {
+    display: none;
+  }
+}
+
+/* ─────────────────────────────────────────────────────────  Gráficas */
+
+.graficas {
+  padding: 12px 16px 12px;
+}
+
+/* La lectura: el minuto y, al lado, cada serie con su raya. En el móvil,
+   dos columnas fijas (dos filas): al mover el cursor cambian las cifras, no
+   la caja. */
+.lectura {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 14px;
+  margin: 0 -16px 10px;
+  padding: 0 16px 12px;
+  border-bottom: 0.5px solid var(--color-border);
+}
+
+.tiempoDeLectura,
+.valorDeLectura {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  min-height: 24px;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: 13px;
+  line-height: 24px;
+  color: var(--color-fg-muted);
+}
+
+.tiempoDeLectura svg {
+  flex: none;
+  align-self: center;
+  width: 15px;
+  height: 15px;
+}
+
+.lectura b {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--color-fg);
+}
+
+.valorDeLectura .raya {
+  align-self: center;
+}
+
+@media (min-width: 640px) {
+  .lectura {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* La raya de la serie: la única pieza de la lectura que lleva su color. */
+.raya {
+  flex: none;
+  width: 12px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--serie);
+}
+
+.raya[data-serie="potencia"],
+.grafica[data-serie="potencia"] {
+  --serie: var(--g-potencia);
+}
+.raya[data-serie="pulso"],
+.grafica[data-serie="pulso"] {
+  --serie: var(--g-pulso);
+}
+.raya[data-serie="velocidad"],
+.grafica[data-serie="velocidad"] {
+  --serie: var(--g-velocidad);
+}
+.raya[data-serie="altitud"],
+.grafica[data-serie="altitud"] {
+  --serie: var(--g-altitud);
+}
+
+.lienzoDeGraficas {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border-radius: 4px;
+  cursor: crosshair;
+  /* El dedo en vertical desplaza la página; en horizontal mueve el cursor. */
+  touch-action: pan-y;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.lienzoDeGraficas:focus-visible {
+  outline: 2px solid var(--color-acento-texto);
+  outline-offset: 4px;
+}
+
+.grafica {
+  min-width: 0;
+}
+
+.rotuloDeGrafica {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--color-fg-muted);
+}
+
+.rotuloDeGrafica span:first-child {
+  font-weight: 600;
+}
+
+.trazo {
+  position: relative;
+  height: 64px;
+  border-bottom: 0.5px solid var(--color-border);
+}
+
+.trazo svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.linea {
+  fill: none;
+  stroke: var(--serie);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.area {
+  fill: var(--serie);
+  opacity: 0.12;
+  stroke: none;
+}
+
+.cursor {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  margin-left: -0.5px;
+  background: var(--color-fg);
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.punto {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  margin: -4.5px 0 0 -4.5px;
+  border-radius: 50%;
+  background: var(--serie);
+  box-shadow: 0 0 0 2px var(--color-surface);
+  pointer-events: none;
+}
+
+.ejeDelTiempo {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+  font-size: 11px;
+  line-height: 14px;
+  color: var(--color-fg-muted);
+}
+
+/* ────────────────────────────────────────────────────────────  Zonas */
+
+.zonas {
+  padding: 12px 16px 14px;
+}
+
+.selectorDeZonas {
+  margin-bottom: 12px;
+}
+
+/* Una sola rejilla para todas las filas: las barras empiezan y acaban en el
+   mismo sitio aunque un tiempo sea más largo («1 h 27 min»). */
+.filasDeZona {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  gap: 10px 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.filaDeZona {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  min-height: 20px;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.filaDeZona b {
+  font-weight: 700;
+}
+
+.barraDeZona {
+  display: block;
+  height: 14px;
+}
+
+.barraDeZona i {
+  display: block;
+  height: 100%;
+  min-width: 2px;
+  border-radius: 0 4px 4px 0;
+}
+
+.tiempoDeZona {
+  min-width: 48px;
+  text-align: right;
+  color: var(--color-fg-muted);
+}
+
+/* ──────────────────────────────────────────────────────────  Vueltas */
+
+.vueltas {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.vueltas th,
+.vueltas td {
+  padding: 8px 8px;
+  text-align: right;
+  font-weight: 400;
+  white-space: nowrap;
+  color: var(--color-fg);
+}
+
+.vueltas th:first-child {
+  padding-left: 16px;
+  text-align: left;
+}
+
+.vueltas th:last-child,
+.vueltas td:last-child {
+  padding-right: 16px;
+}
+
+.vueltas thead th {
+  padding-block: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-fg-muted);
+}
+
+.vueltas tbody tr {
+  border-top: 0.5px solid var(--color-border);
+}
+
+.verTodas {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 16px;
+  border-top: 0.5px solid var(--color-border);
+  border-radius: 0 0 var(--radius-tarjeta) var(--radius-tarjeta);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--color-acento-texto);
+  text-align: center;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: background-color 0.2s var(--ease-ios);
+}
+
+.verTodas:active {
+  background: var(--color-surface-2);
+}
+
+@media (hover: hover) {
+  .verTodas:hover {
+    background: var(--color-surface-2);
+  }
+
+  .enlaceDeSeccion:hover {
+    opacity: 0.75;
+  }
+
+  .opcionDelMenu:hover {
+    background: color-mix(in srgb, var(--color-fg) 4%, transparent);
+  }
+}
+
+.verTodas:focus-visible,
+.enlaceDeSeccion:focus-visible,
+.opcionDelMenu:focus-visible {
+  outline: 2px solid var(--color-acento-texto);
+  outline-offset: -2px;
+}
+
+/* ───────────────────────────────────────────────────  Cómo te ha ido */
+
+.sensaciones {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 16px;
+}
+
+.rpe {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: var(--radius-tarjeta);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--color-acento-texto);
+  background: color-mix(in srgb, var(--color-acento-texto) 12%, var(--color-surface));
+}
+
+.sensaciones div {
+  min-width: 0;
+  align-self: center;
+}
+
+.sensaciones b {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--color-fg);
+}
+
+.sensaciones p {
+  font-size: 15px;
+  line-height: 21px;
+  color: var(--color-fg-muted);
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+.deDonde {
+  margin-top: 2px;
+  font-size: 13px !important;
+  line-height: 18px !important;
+}
+
+/* El botón de texto a la derecha del título de sección («Editar»). */
+.enlaceDeSeccion {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin: -8px -8px -8px 0;
+  padding: 0 8px;
+  border-radius: var(--radio-boton);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--color-acento-texto);
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: opacity 0.2s var(--ease-ios);
+}
+
+.enlaceDeSeccion:active {
+  opacity: 0.55;
+}
+
+/* ─────────────────────────────────────────────────────  El entrenador */
+
+.comentario {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 16px 14px;
+}
+
+.avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--color-coach-text);
+  background: color-mix(in srgb, var(--color-coach) 14%, var(--color-surface));
+}
+
+.globo {
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 4px var(--radius-tarjeta) var(--radius-tarjeta) var(--radius-tarjeta);
+  background: color-mix(in srgb, var(--color-coach) 10%, var(--color-surface));
+  font-size: 15px;
+  line-height: 21px;
+  color: var(--color-fg);
+  overflow-wrap: anywhere;
+}
+
+.globo small {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-fg-muted);
+}
+
+.globo small b {
+  font-weight: 700;
+  color: var(--color-coach-text);
+}
+
+/* ─────────────────────────────────────────────────────────  Aplausos */
+
+.aplausos {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 62px;
+  padding: 12px 16px;
+}
+
+.caras {
+  flex: none;
+  display: flex;
+}
+
+.caras span {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin-left: -8px;
+  border: 2px solid var(--color-surface);
+  border-radius: 50%;
+  box-sizing: content-box;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--color-fg-muted);
+  background: var(--color-surface-2);
+}
+
+.caras span:first-child {
+  margin-left: -2px;
+}
+
+.aplausos p {
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--color-fg-muted);
+}
+
+.aplausos p b {
+  font-weight: 600;
+  color: var(--color-fg);
+}
+
+.aplausos > svg {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  color: var(--color-fg);
+}
+
+/* ─────────────────────────────────────────────────────────────  Menú */
+
+.origenDelMenu {
+  margin-top: 4px;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--color-fg-muted);
+}
+
+.menu {
+  margin: 14px 0 4px;
+  padding: 0;
+  list-style: none;
+  border-radius: var(--radius-tarjeta);
+  background: var(--color-surface-2);
+  overflow: hidden;
+}
+
+.menu li + li {
+  border-top: 0.5px solid var(--color-border);
+}
+
+.opcionDelMenu {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  padding: 0 14px;
+  font-size: 17px;
+  line-height: 22px;
+  color: var(--color-fg);
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.opcionDelMenu svg {
+  flex: none;
+  color: var(--color-fg-muted);
+}
+
+.opcionDelMenu:active {
+  background: color-mix(in srgb, var(--color-fg) 6%, transparent);
+}
+
+/* ─────────────────────────────────────────────  Sesión que no se hizo */
+
+.aviso {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 16px;
+  padding: 12px 14px;
+  border-radius: var(--radius-tarjeta);
+  background: color-mix(in srgb, var(--color-danger-text) 9%, var(--color-surface));
+  font-size: 15px;
+  line-height: 21px;
+  color: var(--color-fg);
+  text-wrap: pretty;
+}
+
+.aviso svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  color: var(--color-danger-text);
+}
+
+.aviso b {
+  display: block;
+  font-weight: 600;
+}
+
+.loQueTocaba {
+  padding: 14px 16px;
+  font-size: 15px;
+  line-height: 21px;
+  color: var(--color-fg);
+}
+
+.loQueTocaba > p {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.masDatos {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.descripcion {
+  padding: 14px 16px;
+  border-radius: var(--radius-tarjeta);
+  background: var(--color-surface);
+  font-size: 15px;
+  line-height: 21px;
+  color: var(--color-fg);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.errorDeAccion {
+  margin-bottom: 8px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-danger-text);
+  text-align: center;
+}
+
+/* ──────────────────────────────────────────────  Actividad de otra persona */
+
+.ajena {
+  margin-top: 16px;
+  padding: 14px 16px;
+  border-radius: var(--radius-tarjeta);
+  background: var(--color-surface);
+  font-size: 15px;
+  line-height: 21px;
+  color: var(--color-fg-muted);
+  text-wrap: pretty;
+}
+
+/* ─────────────────────────────────────────────────────────  Esqueleto */
+
+/* Las mismas cajas que la ficha, en el mismo sitio y con el mismo alto, para
+ * que al llegar los datos no se mueva nada. */
+.huesoDeTarjeta {
+  display: block;
+  border-radius: var(--radius-tarjeta);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .verTodas,
+  .enlaceDeSeccion {
+    transition: none;
+  }
+}
+
+/* Los huecos del esqueleto, con las medidas de `components/detalle`. */
+.esqNav {
+  display: flex;
+  align-items: center;
+  height: 44px;
+  padding: 0 var(--margen);
+}
+
+.esqCabecera {
+  padding: 4px var(--margen) 0;
+}
+
+.esqTitular {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.esqIcono {
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-tarjeta);
+}
+
+/* El alto de una línea del título: el mismo `clamp` × su interlínea. */
+.esqTitulo {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: calc(clamp(28px, 8.6vw, 34px) * 1.18);
+}
+
+.esqLinea {
+  display: flex;
+  align-items: center;
+  min-height: 24px;
+  margin-top: 4px;
+}
+
+/* La tarjeta de cifras: 14 de relleno arriba y abajo y, por fila, la etiqueta
+ * (13 × 1,5) + 2 + la cifra; con seis, dos filas y 14 entre ellas. */
+.esqCifras {
+  --fila-seis: calc(19.5px + 2px + clamp(19px, 5.7vw, 22px) * 1.15);
+  --fila-tres: calc(19.5px + 2px + clamp(22px, 6.9vw, 28px) * 1.15);
+  --alto-seis: calc(28px + var(--fila-seis) * 2 + 14px);
+  --alto-tres: calc(28px + var(--fila-tres));
+  margin-top: 16px;
+}
+
+.esqMapa {
+  height: 200px;
+  margin-top: 16px;
+}
+
+@media (min-width: 640px) {
+  .esqMapa {
+    height: 280px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .esqMapa {
+    height: 360px;
+  }
+
+  .esqNav,
+  .esqCabecera {
+    width: 100%;
+    max-width: calc(760px + var(--margen) * 2);
+    margin-inline: auto;
+  }
+}
+
+.esqSeccion {
+  display: flex;
+  align-items: center;
+  height: 26.4px;
+  margin: 26px 4px 10px;
+}
