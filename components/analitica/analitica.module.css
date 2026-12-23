@@ -237,15 +237,6 @@
   color: var(--color-fg);
 }
 
-.enlace {
-  display: inline-flex;
-  min-height: 44px;
-  align-items: center;
-  color: var(--color-acento-texto);
-  font-weight: 600;
-  text-decoration: none;
-}
-
 /* ───────────────────────────────────────────── El detalle */
 .barra {
   position: relative;
