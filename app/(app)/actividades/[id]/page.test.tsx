@@ -11,8 +11,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  * Una de intervals.icu (`i…`) enlaza a intervals.icu y, si no tiene detalle
  * guardado, se lo pide a intervals.icu (y a nadie más).
  *
- * Y LA PRIVACIDAD: antes de leer nada se mira de quién es. De otra persona
- * solo sale lo que Grupo comparte, y su detalle no se llega a pedir.
+ * Y LA PRIVACIDAD: antes de leer nada se mira de quién es. De otra persona es
+ * un 404 y no se lee nada (la vista con lo que Grupo comparte tiene su prueba
+ * en `components/actividades/ficha/ajena.test.tsx`).
  *
  * La actividad que se pinta sale del fundidor REAL (`resolverActividades`), no
  * de un objeto a mano: lo que la pantalla recibe es lo que la fusión produce.
@@ -192,27 +193,14 @@ describe("de quién es la actividad", () => {
     expect(leerActividad).toHaveBeenCalledWith(expect.anything(), ID_ICU, expect.objectContaining({ completa: true, detalle: expect.arrayContaining(["streams", "laps"]) }));
   });
 
-  it("la de otra persona NO pide el detalle y solo enseña deporte, día, distancia y tiempo", async () => {
+  it("la de otra persona es un 404 y de ella no se lee nada, aunque la base la deje ver (un entrenador que también es atleta)", async () => {
     leerDuenoDeLaActividad.mockResolvedValue({ ok: true, athleteId: "otro" });
     devolver([filaIcu({ athlete_id: "otro", name: "Vuelta por mi barrio", average_heartrate: 141, average_watts: 198 } as never)], [], ID_ICU);
 
-    const out = await pintar(ID_ICU);
+    await expect(pintar(ID_ICU)).rejects.toThrow("NEXT_NOT_FOUND");
 
-    // Ni series ni vueltas: la lectura va sin `detalle`.
-    expect(leerActividad).toHaveBeenCalledTimes(1);
-    expect(leerActividad).toHaveBeenCalledWith(expect.anything(), ID_ICU, {});
-    expect(out).toContain("data-ficha-ajena");
-    expect(out).toContain("Distancia");
-    expect(out).toContain("Tiempo");
-    expect(out).toContain("14 de marzo");
-    // Nada de lo que Grupo no comparte: nombre, hora, pulso, potencia, mapa, notas, plan.
-    expect(out).not.toContain("Vuelta por mi barrio");
-    expect(out).not.toMatch(/9:30/);
-    expect(out).not.toMatch(/141|198|ppm|Pulso|Potencia/);
-    for (const pieza of ["mapa", "graficas", "menu", "recorrido", "segmentos", "hoja"]) {
-      expect(out).not.toContain(`data-pieza="${pieza}"`);
-    }
-    // Y nada más se lee de esa persona.
+    // Ni el resumen ni el detalle: después de saber de quién es, nada.
+    expect(leerActividad).not.toHaveBeenCalled();
     expect(fetchMyAssignments).not.toHaveBeenCalled();
     expect(leerDetalleCompleto).not.toHaveBeenCalled();
     expect(leerSegmentosDeLaSesion).not.toHaveBeenCalled();

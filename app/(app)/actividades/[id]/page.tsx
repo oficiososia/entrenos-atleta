@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 
-import { FichaAjena } from "@/components/actividades/ficha/ajena";
 import { FichaDeLaActividad, Seccion, type ChipDeEstado, type DatosDeLaFicha } from "@/components/actividades/ficha/ficha";
 import type { FilaDeVuelta } from "@/components/actividades/ficha/vueltas";
 import type { FilaDeZona } from "@/components/actividades/ficha/zonas";
@@ -28,7 +27,6 @@ import {
 } from "@/lib/actividades/ficha";
 import {
   formatDistance,
-  formatDuration,
   formatIntensity,
   formatTimePrecise,
   formatTimeShort,
@@ -65,9 +63,8 @@ import { tituloConTipo } from "@/lib/workouts/tipo-de-entreno";
  *
  * Esta página LEE y da forma; pinta `components/actividades/ficha`.
  *
- *  · PRIMERO, de quién es (`leerDuenoDeLaActividad`). El detalle (series,
- *    vueltas, traza) solo se carga si es de quien la abre. De otra persona
- *    sale lo que Grupo ya comparte: distancia y tiempo.
+ *  · PRIMERO, de quién es (`leerDuenoDeLaActividad`). Solo se carga si es de
+ *    quien la abre. De otra persona es un 404 y no se lee nada más.
  *  · Después, lo mismo que leía la página anterior y ni una lectura más de
  *    series: la actividad con su detalle, la sesión del plan de ese día, los
  *    umbrales y lo reconstruido. Nada del histórico del atleta.
@@ -87,9 +84,9 @@ interface DetalleGuardado {
  * actividad no existe»: lanzar lleva al `error.tsx` de (app), que ofrece
  * reintentar, en vez de a un 404.
  */
-async function leer(id: string, conDetalle: boolean): Promise<Actividad | null> {
+async function leer(id: string): Promise<Actividad | null> {
   const supabase = await createClient();
-  const r = await leerActividad(supabase, id, conDetalle ? { completa: true, detalle: TODO_EL_DETALLE } : {});
+  const r = await leerActividad(supabase, id, { completa: true, detalle: TODO_EL_DETALLE });
   if (!r.ok) {
     console.error("[actividad] lectura", r.error);
     throw new Error("No hemos podido cargar esta actividad.");
@@ -212,35 +209,16 @@ export default async function ActivityDetailPage({ params }: { params: Promise<{
   if (!dueno.ok) throw new Error("No hemos podido cargar esta actividad.");
   if (!dueno.athleteId) notFound();
 
-  if (dueno.athleteId !== athlete.id) {
-    // De otra persona: el resumen SIN detalle, y de él solo lo que Grupo comparte.
-    const ajena = await leer(id, false);
-    if (!ajena) notFound();
-    const cfgAjena = getSportConfig(ajena.sport_type);
-    const cifras = [
-      { etiqueta: "Distancia", texto: formatDistance(ajena.distance_m, cfgAjena.discipline) },
-      { etiqueta: "Tiempo", texto: formatDuration(ajena.moving_time_s) },
-    ]
-      .filter((c) => c.texto !== SIN_DATO)
-      .map((c) => {
-        const m = /^([\d.,:\u00a0\u202f]+)(.*)$/.exec(c.texto);
-        return { etiqueta: c.etiqueta, valor: m ? m[1].trim() : c.texto, unidad: m ? m[2].trim() : "" };
-      });
-    return (
-      <Pantalla>
-        <FichaAjena
-          titulo={sportLabel(ajena.sport_type)}
-          disciplina={cfgAjena.discipline}
-          dia={tituloDelDia(ajena.start_date_local.slice(0, 10), hoy)}
-          cifras={cifras}
-          volver={volver}
-        />
-      </Pantalla>
-    );
-  }
+  // De otra persona: un 404, como el que ya da la base a quien no puede verla.
+  // Quien además de atleta es entrenador SÍ pasa las políticas de la base con
+  // las actividades de sus atletas: aquí tampoco las ve (las ve en la app del
+  // entrenador), y de ellas no se lee nada más. La vista con lo que Grupo
+  // comparte (`components/actividades/ficha/ajena.tsx`) queda sin ruta hasta
+  // que haya una lectura pensada para compañeros de grupo.
+  if (dueno.athleteId !== athlete.id) notFound();
 
   // ── Es suya: lo mismo que leía la página anterior. ──
-  const primera = await leer(id, true);
+  const primera = await leer(id);
   if (!primera) notFound();
   // Pedida por el id de TrainingPeaks de una sesión que también está en
   // intervals.icu: la actividad es UNA, con el id de intervals.icu.
@@ -250,7 +228,7 @@ export default async function ActivityDetailPage({ params }: { params: Promise<{
   let detail = detalleDe(primera);
   // Sin detalle guardado: se pide a su fuente (camino excepcional) y se relee.
   if (!detail && (await traerDetalleQueFalta(activity, athlete.id))) {
-    activity = (await leer(id, true)) ?? activity;
+    activity = (await leer(id)) ?? activity;
     detail = detalleDe(activity);
   }
 
