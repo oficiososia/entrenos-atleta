@@ -392,7 +392,7 @@
 .ejercicio {
   position: relative;
   display: grid;
-  grid-template-columns: 72px minmax(0, 1fr);
+  grid-template-columns: 64px minmax(0, 1fr);
   align-items: start;
   gap: 12px;
   padding: 14px 16px;
@@ -408,11 +408,13 @@
 }
 
 /* La miniatura de `components/ejercicios/demostracion` (44), aquí a 72 × 54. */
+/* La miniatura del ejercicio: una caja de 64 con el radio del chip, lleve su
+   foto, el póster de su vídeo o solo el dibujo. */
 .mini {
   display: grid;
   place-items: center;
-  width: 72px;
-  height: 54px;
+  width: 64px;
+  height: 64px;
   border-radius: var(--radio-chip);
   background: var(--color-surface-2);
   color: var(--color-fg-muted);
@@ -420,14 +422,15 @@
 }
 
 .mini > button {
-  width: 72px;
-  height: 54px;
+  width: 64px;
+  height: 64px;
   border-radius: var(--radio-chip);
+  box-shadow: none;
 }
 
 .mini > svg {
-  width: 24px;
-  height: 24px;
+  width: 26px;
+  height: 26px;
 }
 
 .ejercicioTexto {
@@ -641,9 +644,6 @@
   color: var(--color-fg-subtle);
 }
 
-.filaEnlace:focus-visible,
-.accion:focus-visible {
-  outline: 2px solid var(--color-fg);
 /* La fila que cierra los pasos cuando falta el umbral: dentro de la tarjeta,
    separada de la lista por una línea, con las esquinas de abajo de la tarjeta. */
 .filaDelUmbral {
@@ -651,6 +651,9 @@
   border-radius: 0 0 var(--radius-tarjeta) var(--radius-tarjeta);
 }
 
+.filaEnlace:focus-visible,
+.accion:focus-visible {
+  outline: 2px solid var(--color-fg);
   outline-offset: -2px;
 }
 

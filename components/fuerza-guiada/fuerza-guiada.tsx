@@ -285,8 +285,11 @@ function Empezar({
       </header>
       <ol className={styles.lista}>
         {ejercicios.map((e) => (
-          <li key={e.indice} className={e.media ? `${styles.fila} ${styles.filaConMedia}` : styles.fila}>
-            {e.media ? <MiniaturaDeDemostracion media={e.media} nombre={e.nombre} /> : null}
+          <li key={e.indice} className={`${styles.fila} ${styles.filaConMedia}`}>
+            {/* La misma caja con miniatura o sin ella: las filas no bailan. */}
+            <span className={styles.filaMedia}>
+              {e.media ? <MiniaturaDeDemostracion media={e.media} nombre={e.nombre} /> : <Icon name="fuerza" aria-hidden />}
+            </span>
             <span className={styles.filaNombre}>{e.nombre}</span>
             <span className={styles.filaDosis}>
               {e.dosis}

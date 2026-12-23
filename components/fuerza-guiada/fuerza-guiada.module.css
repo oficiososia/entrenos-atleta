@@ -131,10 +131,63 @@
 
 /* ───────────────────────────────────────────────────────────  El ejercicio */
 
+/* EL ÁREA DE MEDIOS: una sola medida (16:10, el ancho de la tarjeta y su
+   radio) lleve un vídeo, una foto o nada. El medio la llena entero (se recorta
+   por los bordes, sin bandas) y el crédito va dentro, abajo: la pantalla no
+   cambia de alto de un ejercicio a otro. */
 .demo {
+  position: relative;
   margin: 0;
-  overflow: hidden;
+}
+
+.demo > div:first-child {
+  aspect-ratio: 16 / 10;
   border-radius: var(--radius-tarjeta);
+  background: var(--color-surface-2);
+  box-shadow: none;
+}
+
+.demo img,
+.demo video {
+  object-fit: cover;
+}
+
+.demo > figcaption {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  max-width: calc(100% - 72px);
+  padding: 3px 8px;
+  border-radius: var(--radio-chip);
+  background: rgb(0 0 0 / 0.7);
+  font-size: 12px;
+  line-height: 16px;
+  color: #fff;
+}
+
+/* Sin vídeo ni foto (o si el del Storage no carga): la misma caja, con el
+   dibujo y el aviso centrados. */
+p.demo,
+.demo > p {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  aspect-ratio: 16 / 10;
+  padding: 16px 32px;
+  border-radius: var(--radius-tarjeta);
+  background: var(--color-surface-2);
+  font-size: 15px;
+  line-height: 20px;
+  text-align: center;
+  text-wrap: balance;
+}
+
+p.demo > svg,
+.demo > p > svg {
+  width: 40px;
+  height: 40px;
 }
 
 .cabecera {
@@ -254,7 +307,9 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* La raya de «sin dato», fina: que no pese como una cifra apuntada. */
 .pasoInput::placeholder {
+  font-weight: 400;
   color: var(--color-fg-muted);
 }
 
@@ -285,6 +340,11 @@
     background-color 0.2s var(--curva);
 }
 
+.pasoBoton:disabled {
+  color: var(--color-fg-subtle);
+  cursor: default;
+}
+
 .pasoBoton svg {
   width: 24px;
   height: 24px;
@@ -307,9 +367,7 @@
   touch-action: manipulation;
 }
 
-/* La raya de «sin dato», fina: que no pese como una cifra apuntada. */
 .enlace svg {
-  font-weight: 400;
   width: 22px;
   height: 22px;
 }
@@ -340,11 +398,6 @@
   line-height: 22px;
   color: var(--color-fg);
 }
-.pasoBoton:disabled {
-  color: var(--color-fg-subtle);
-  cursor: default;
-}
-
 
 /* ─────────────────────────────────────────────  Abajo: al alcance del pulgar */
 
@@ -579,16 +632,34 @@
   border-top: 0.5px solid var(--color-border);
 }
 
-/* Con miniatura: la miniatura ocupa su columna en todas las filas de la línea. */
+/* La miniatura ocupa su columna en todas las filas de la línea: una caja de
+   64 con el radio del chip, lleve la foto del ejercicio o solo el dibujo. */
 .filaConMedia {
-  grid-template-columns: 56px minmax(0, 1fr) auto;
+  grid-template-columns: 64px minmax(0, 1fr) auto;
   align-items: center;
 }
 
-/* La miniatura, a 56 como el resto de las dianas de la guiada. */
-.filaConMedia > button {
-  width: 56px;
-  height: 56px;
+.filaMedia {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  overflow: hidden;
+  border-radius: var(--radio-chip);
+  background: var(--color-surface-2);
+  color: var(--color-fg-muted);
+}
+
+.filaMedia > button {
+  width: 64px;
+  height: 64px;
+  border-radius: var(--radio-chip);
+  box-shadow: none;
+}
+
+.filaMedia > svg {
+  width: 26px;
+  height: 26px;
 }
 
 .filaConMedia > :first-child {
