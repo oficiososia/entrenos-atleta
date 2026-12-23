@@ -1,7 +1,7 @@
 "use client";
 
 import type { LesionParaElDolor } from "@/lib/lesiones/dolor-del-atleta";
-import { useCallback, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useId, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Download, Moon, PencilLine, Play, RotateCcw, SkipForward } from "lucide-react";
 import { toast } from "sonner";
@@ -13,6 +13,7 @@ import { CambioDeContenido, Compartido, IR_AL_DETALLE, nombreCompartido } from "
 import { SportIcon } from "@/components/icons/sport";
 import { AssignmentActionForm } from "@/components/agenda/assignment-action-form";
 import { DescargarParaMiReloj } from "@/components/descargar-al-reloj/descargar-para-mi-reloj";
+import { useMandarAMiReloj } from "@/components/intervals-icu/boton-mandar-a-mi-reloj";
 import { formatosParaElReloj } from "@/lib/descargar-al-reloj/disponible";
 import {
   BotonDeEstado,
@@ -234,6 +235,23 @@ function BloqueDeSesion({
   const pendiente = hero.status === "planned";
   const esFuerza = hero.strength.length > 0 && !hero.discipline;
 
+  // La tarjeta entera es un enlace: su nombre es el título y el horario; su
+  // descripción, las cifras y el estado (no todo el texto de dentro seguido).
+  const idBase = useId();
+  const ids: IdsDeLaTarjeta = {
+    titulo: `${idBase}-titulo`,
+    horario: `${idBase}-horario`,
+    cifras: `${idBase}-cifras`,
+    estado: `${idBase}-estado`,
+  };
+  const idDelReloj = `${idBase}-reloj`;
+  // El envío al reloj vive aquí para escribir su último resultado bajo los
+  // botones (y no en un `title`); la hoja lo sigue anunciando dentro.
+  const envio = useMandarAMiReloj();
+  const resultadoDelReloj = relojAutomatico && pendiente && !esFuerza ? envio.aviso : null;
+  const tramosDeHoy = tramosDe(encadenado);
+  const conCifras = (tramosDeHoy && !hero.done ? cifrasDelEncadenado(tramosDeHoy) : hero.cifras).length > 0;
+
   // El gesto principal: el reloj (o el fichero) mientras esté por hacer; la
   // fuerza, empezarla guiada.
   const principal = !pendiente ? null : esFuerza ? (
@@ -242,7 +260,12 @@ function BloqueDeSesion({
       Empezar
     </Link>
   ) : relojAutomatico ? (
-    <MandarAMiRelojHoy opciones={opcionesParaMandar(view)} claseDelBoton={buttonClassName({ variant: "oro", size: "grande" })} />
+    <MandarAMiRelojHoy
+      opciones={opcionesParaMandar(view)}
+      claseDelBoton={buttonClassName({ variant: "oro", size: "grande" })}
+      envio={envio}
+      idDelResultado={idDelReloj}
+    />
   ) : (
     <DescargarParaMiReloj
       id={hero.id}
@@ -266,8 +289,10 @@ function BloqueDeSesion({
           transitionTypes={IR_AL_DETALLE}
           data-tour="hoy-entreno"
           className={cn(s.tarjeta, s.sesion, s.pulsable)}
+          aria-labelledby={`${ids.titulo} ${ids.horario}`}
+          aria-describedby={conCifras ? `${ids.cifras} ${ids.estado}` : ids.estado}
         >
-          <TarjetaDeSesion view={view} hero={hero} encadenado={encadenado} sesion={sesion} />
+          <TarjetaDeSesion view={view} hero={hero} encadenado={encadenado} sesion={sesion} ids={ids} />
         </Link>
       </Compartido>
 
@@ -304,6 +329,11 @@ function BloqueDeSesion({
           </button>
         )}
       </div>
+      {resultadoDelReloj ? (
+        <p className={s.resultadoDelReloj} id={idDelReloj}>
+          {resultadoDelReloj.texto}
+        </p>
+      ) : null}
 
       {/* Lo de corregirse: existe desde antes y quitarlo dejaría al atleta sin forma de deshacer. */}
       <AssignmentActionForm action={updateAssignmentStatus} className={s.menores}>
@@ -340,18 +370,15 @@ function BloqueDeSesion({
   );
 }
 
-function TarjetaDeSesion({
-  view,
-  hero,
-  encadenado,
-  sesion,
-}: {
-  view: HoyView;
-  hero: HeroView;
-  encadenado: AthleteAssignment[] | null;
-  sesion: ReturnType<typeof useEstadoDeLaSesion>;
-}) {
-  const tramos: TramoDelEncadenado[] | null = encadenado
+interface IdsDeLaTarjeta {
+  titulo: string;
+  horario: string;
+  cifras: string;
+  estado: string;
+}
+
+function tramosDe(encadenado: AthleteAssignment[] | null): TramoDelEncadenado[] | null {
+  return encadenado
     ? encadenado.map((a) => ({
         disciplina: a.discipline_code!,
         duracionS: a.planned?.duration_s ?? null,
@@ -359,6 +386,22 @@ function TarjetaDeSesion({
         hora: a.scheduled_time,
       }))
     : null;
+}
+
+function TarjetaDeSesion({
+  view,
+  hero,
+  encadenado,
+  sesion,
+  ids,
+}: {
+  view: HoyView;
+  hero: HeroView;
+  encadenado: AthleteAssignment[] | null;
+  sesion: ReturnType<typeof useEstadoDeLaSesion>;
+  ids: IdsDeLaTarjeta;
+}) {
+  const tramos = tramosDe(encadenado);
 
   const horario = tramos
     ? horarioDelEncadenado(tramos)
@@ -409,17 +452,34 @@ function TarjetaDeSesion({
             )}
           </span>
         )}
-        <span>
-          {rotulo}
-          {horario ? <span className={s.horario}> · {horario}</span> : null}
+        {/* El encadenado ya se nombra en el título («Bici y carrera»): aquí solo
+         * su horario, para que la línea quepa en una a 375 px. */}
+        <span className={s.rotulo} id={ids.horario}>
+          {tramos ? (
+            horario ? (
+              <>
+                <span className="sr-only">{rotulo}, </span>
+                {horario}
+              </>
+            ) : (
+              rotulo
+            )
+          ) : (
+            <>
+              {rotulo}
+              {horario ? <span className={s.horario}> · {horario}</span> : null}
+            </>
+          )}
         </span>
-        <EstadoDeLaTarjeta hero={hero} sesion={sesion} dureza={dureza} />
+        <EstadoDeLaTarjeta hero={hero} sesion={sesion} dureza={dureza} id={ids.estado} />
       </div>
 
-      <h3 className={s.tituloSesion}>{titulo}</h3>
+      <h3 className={s.tituloSesion} id={ids.titulo}>
+        {titulo}
+      </h3>
 
       {cifras.length > 0 && (
-        <dl className={s.cifras}>
+        <dl className={s.cifras} id={ids.cifras}>
           {cifras.slice(0, 3).map((c) => (
             <div key={c.etiqueta + c.unidad}>
               <dt>
@@ -427,9 +487,10 @@ function TarjetaDeSesion({
               </dt>
               <dd>
                 <b>
-                  {c.segunPlan ? "≈" : null}
+                  {c.segunPlan ? <span aria-hidden>≈</span> : null}
                   {c.valor}
                   {c.unidad ? <em>{c.unidad}</em> : null}
+                  {c.segunPlan ? <span className="sr-only">, según el plan</span> : null}
                 </b>
               </dd>
             </div>
@@ -481,10 +542,12 @@ function EstadoDeLaTarjeta({
   hero,
   sesion,
   dureza,
+  id,
 }: {
   hero: HeroView;
   sesion: ReturnType<typeof useEstadoDeLaSesion>;
   dureza: ReturnType<typeof durezaDeLaSesion>;
+  id?: string;
 }) {
   const chipDureza = dureza ? (
     <span className={cn(s.chip, s.chipZona)} style={{ "--zc": zoneColor(`Z${CHIP_DE_DUREZA[dureza].zona}`) } as CSSProperties}>
@@ -505,7 +568,7 @@ function EstadoDeLaTarjeta({
       chipDureza
     );
   return (
-    <span className={s.chipSitio}>
+    <span className={s.chipSitio} id={id}>
       <RelevoDeEstado
         sesion={sesion}
         servidor={servidor}

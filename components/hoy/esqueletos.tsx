@@ -43,7 +43,7 @@ function Esq({
 
 export function EsqueletoDelTiempo() {
   return (
-    <div className={s.cielo} aria-hidden>
+    <div className={s.cielo} aria-hidden data-esqueleto-tiempo="">
       <Esq w={90} h={13} />
       <div className={s.ahora} style={{ marginTop: 8 }}>
         <div style={{ display: "grid", gap: 8 }}>
@@ -178,7 +178,8 @@ export function CabezaDeSeccion({
 export function EsqueletoDeHoy() {
   return (
     <Page className={s.pagina}>
-      <div aria-busy="true" aria-label="Cargando hoy">
+      <div role="status" aria-busy="true">
+        <span className="sr-only">Cargando hoy…</span>
         <header className={s.titulo}>
           <div className={s.tituloFila}>
             <h1>Hoy</h1>

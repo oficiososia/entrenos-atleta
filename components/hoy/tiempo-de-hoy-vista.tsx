@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useSyncExternalStore, type CSSProperties } from "react";
+import { useEffect, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { ArrowUp, CloudRain, MapPin, Thermometer, Wind } from "lucide-react";
 
 import { IconoDelTiempoColor } from "@/components/meteo/icono-del-tiempo";
@@ -8,7 +8,6 @@ import { disciplineColor } from "@/lib/design/tokens";
 import { cn } from "@/lib/utils";
 
 import type { TiempoDeHoy } from "./tiempo-de-hoy";
-import { EsqueletoDelTiempo } from "./esqueletos";
 import s from "./pantalla.module.css";
 
 /**
@@ -20,8 +19,8 @@ import s from "./pantalla.module.css";
  *
  * Lo que llega se GUARDA en el dispositivo: la próxima vez que abras «Hoy»,
  * mientras el servidor pregunta a Open-Meteo, se ve el último tiempo guardado
- * con su hora («guardado a las 8:12») en vez de un esqueleto, y al llegar el
- * nuevo, `<Revelado>` funde uno en otro. Sin red, lo mismo con «Sin conexión».
+ * con su hora («guardado a las 8:12») en vez de un esqueleto. Sin red, lo
+ * mismo con «Sin conexión».
  */
 export function TiempoDeHoyVista({ vista, fecha }: { vista: TiempoDeHoy; fecha: string }) {
   useEffect(() => {
@@ -30,11 +29,27 @@ export function TiempoDeHoyVista({ vista, fecha }: { vista: TiempoDeHoy; fecha: 
   return <Cielo vista={vista} />;
 }
 
-/** El último tiempo guardado de hoy, mientras llega el nuevo; si no hay, el esqueleto. */
-export function TiempoGuardado({ fecha }: { fecha: string }) {
+/**
+ * El último tiempo guardado de hoy, delante del esqueleto mientras llega el
+ * nuevo. Va FUERA del `<Suspense>`: React no hidrata un límite que el
+ * servidor aún no ha resuelto, así que un fallback con estado del cliente se
+ * quedaría en el esqueleto del HTML. Este envoltorio sí se hidrata con la
+ * página, lee la copia y la pone en la misma celda; el CSS esconde el
+ * esqueleto bajo ella y la quita en cuanto el esqueleto deja de estar (ha
+ * llegado el tiempo nuevo, o «Sin conexión», o la invitación).
+ */
+export function TiempoConRespaldo({ fecha, children }: { fecha: string; children: ReactNode }) {
   const copia = useCopia(fecha);
-  if (!copia) return <EsqueletoDelTiempo />;
-  return <Cielo vista={copia.vista} nota={`guardado a las ${horaDe(copia.guardadoEn)}`} />;
+  return (
+    <div className={s.respaldo} data-con-copia={copia ? "" : undefined}>
+      {copia ? (
+        <div className={s.capaCopia}>
+          <Cielo vista={copia.vista} nota={`guardado a las ${horaDe(copia.guardadoEn)}`} />
+        </div>
+      ) : null}
+      <div className={s.capaReal}>{children}</div>
+    </div>
+  );
 }
 
 /** Open-Meteo no contesta: la copia de hoy con «Sin conexión», o un aviso corto. */
@@ -93,6 +108,7 @@ function Cielo({ vista, nota }: { vista: TiempoDeHoy; nota?: string }) {
           <li
             className={s.banda}
             aria-hidden
+            data-al-final={vista.banda.desde > 0.5 ? "" : undefined}
             style={
               {
                 "--desde": vista.banda.desde,
@@ -105,15 +121,13 @@ function Cielo({ vista, nota }: { vista: TiempoDeHoy; nota?: string }) {
           </li>
         ) : null}
         {vista.puesta ? (
-          <li
-            className={s.puesta}
-            aria-hidden
-            title={`Se pone el sol a las ${vista.puesta.hora}`}
-            style={{ "--en": vista.puesta.posicion } as CSSProperties}
-          />
+          <li className={s.puesta} style={{ "--en": vista.puesta.posicion } as CSSProperties}>
+            <span className="sr-only">Puesta de sol a las {vista.puesta.hora}</span>
+          </li>
         ) : null}
         {vista.horas.map((h) => (
-          <li key={h.clave} className={s.hora} aria-label={h.etiqueta}>
+          <li key={h.clave} className={s.hora}>
+            <span className="sr-only">{h.etiqueta}</span>
             <small aria-hidden>{h.hora}</small>
             <IconoDelTiempoColor icono={h.icono} className={s.iconoHora} />
             <b aria-hidden>{conMenos(Math.round(h.temperatura))}°</b>
@@ -186,13 +200,28 @@ function leerTexto(): string | null {
   }
 }
 
+/**
+ * El texto guardado si aún vale (menos de `VIGENCIA_MS`). La hora se mira
+ * aquí, al leer del almacén, y no al pintar: el render queda puro.
+ */
+function leerVigente(): string | null {
+  const texto = leerTexto();
+  if (!texto) return null;
+  try {
+    const { guardadoEn } = JSON.parse(texto) as Pick<Copia, "guardadoEn">;
+    return Date.now() - guardadoEn > VIGENCIA_MS ? null : texto;
+  } catch {
+    return null;
+  }
+}
+
 function useCopia(fecha: string): Copia | null {
   // El texto, no el objeto: `useSyncExternalStore` compara por identidad.
-  const texto = useSyncExternalStore(suscribir, leerTexto, () => null);
+  const texto = useSyncExternalStore(suscribir, leerVigente, () => null);
   if (!texto) return null;
   try {
     const c = JSON.parse(texto) as Copia;
-    if (c.fecha !== fecha || Date.now() - c.guardadoEn > VIGENCIA_MS || !c.vista?.horas) return null;
+    if (c.fecha !== fecha || !c.vista?.horas) return null;
     return c;
   } catch {
     return null;

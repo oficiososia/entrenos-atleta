@@ -29,6 +29,8 @@ import type { OpcionMandar } from "./mandar-a-mi-reloj";
 export function MandarAMiRelojHoy({
   opciones,
   claseDelBoton,
+  envio,
+  idDelResultado,
 }: {
   opciones: readonly OpcionMandar[];
   /**
@@ -36,10 +38,19 @@ export function MandarAMiRelojHoy({
    * reloj» con su icono y esta clase. Sin ella, la fila de la lista de antes.
    */
   claseDelBoton?: string;
+  /**
+   * El envío, si lo lleva quien pinta el botón: así puede escribir el último
+   * resultado a la vista bajo los botones (con `idDelResultado`), no en un
+   * `title` que nadie lee. Sin él, el envío es de este componente.
+   */
+  envio?: ReturnType<typeof useMandarAMiReloj>;
+  /** El `id` de esa línea visible: el botón la cita con `aria-describedby`. */
+  idDelResultado?: string;
 }) {
   const [abierta, setAbierta] = useState(false);
   const [elegida, setElegida] = useState<OpcionMandar["id"] | null>(null);
-  const { pendiente, aviso, mandar } = useMandarAMiReloj();
+  const propio = useMandarAMiReloj();
+  const { pendiente, aviso, mandar } = envio ?? propio;
   const cerrar = useCallback(() => setAbierta(false), []);
 
   if (opciones.length === 0) return null;
@@ -53,7 +64,7 @@ export function MandarAMiRelojHoy({
           onClick={() => setAbierta(true)}
           aria-haspopup="dialog"
           data-tour="hoy-reloj"
-          title={aviso ? aviso.texto : undefined}
+          aria-describedby={aviso && idDelResultado ? idDelResultado : undefined}
         >
           <Watch className="size-5" aria-hidden />
           Mandar al reloj
@@ -103,7 +114,7 @@ export function MandarAMiRelojHoy({
                     <span className="line-clamp-2 text-[length:var(--fs-3)] wrap-anywhere text-[color:var(--color-fg-muted)]">{o.detalle}</span>
                   </span>
                   {enviando ? (
-                    <Loader2 className="size-5 shrink-0 animate-spin text-[color:var(--color-fg-muted)]" aria-label="Mandando" />
+                    <Loader2 className="size-5 shrink-0 animate-spin text-[color:var(--color-fg-muted)]" role="img" aria-label="Mandando…" />
                   ) : (
                     <Icon name="enviar" className="size-5 shrink-0 text-[color:var(--color-fg-subtle)]" aria-hidden />
                   )}

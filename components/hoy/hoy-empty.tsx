@@ -4,7 +4,6 @@ import Link from "next/link";
 import { CalendarDays } from "lucide-react";
 
 import { fetchNextScheduledDate } from "@/lib/athlete/queries";
-import { dayNum, monthName, weekdayLongFromIso } from "@/lib/athlete/agenda";
 import { INICIALES } from "@/components/calendario/labels";
 import { buttonClassName } from "@/components/ui/button-clases";
 import { LecturaFallida } from "@/components/ui/lectura-fallida";
@@ -50,9 +49,7 @@ export function VacioDeHoy({
       {nextIso ? (
         <p>
           Tu plan empieza el{" "}
-          <b>
-            {weekdayLongFromIso(nextIso)} {dayNum(nextIso)} de {monthName(nextIso)}
-          </b>
+          <b>{fechaLarga(nextIso)}</b>
           . Hasta entonces, muévete a tu aire.
         </p>
       ) : (
@@ -77,4 +74,20 @@ export function VacioDeHoy({
       </div>
     </section>
   );
+}
+
+const FECHA_LARGA = new Intl.DateTimeFormat("es-ES", {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+  timeZone: "UTC",
+});
+
+/**
+ * «lunes, 5 de enero»: el mes entero (con el abreviado, «ene.», la frase
+ * acababa en dos puntos seguidos). La fecha ISO se lee a mediodía UTC y se
+ * escribe en UTC: así ningún huso la mueve de día.
+ */
+function fechaLarga(iso: string): string {
+  return FECHA_LARGA.format(new Date(`${iso.slice(0, 10)}T12:00:00Z`));
 }

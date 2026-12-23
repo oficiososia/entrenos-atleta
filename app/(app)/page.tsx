@@ -47,13 +47,14 @@ import {
   EsqueletoDeForma,
   EsqueletoDeHoy,
   EsqueletoDeSesion,
+  EsqueletoDelTiempo,
 } from "@/components/hoy/esqueletos";
 import { EsqueletoSaliente, Pantalla, Revelado } from "@/components/layout/transiciones";
 import { HoyEmpty } from "@/components/hoy/hoy-empty";
 import { HoyLoadError } from "@/components/hoy/hoy-load-error";
 import { TraerAlAbrir } from "@/components/hoy/traer-al-abrir";
 import { TiempoDeHoyServidor } from "@/components/hoy/tiempo-de-hoy-servidor";
-import { TiempoGuardado } from "@/components/hoy/tiempo-de-hoy-vista";
+import { TiempoConRespaldo } from "@/components/hoy/tiempo-de-hoy-vista";
 import { LoUltimo } from "@/components/hoy/lo-ultimo";
 import { TarjetaDeForma } from "@/components/forma/tarjeta-de-forma";
 import { TuLesion } from "@/components/lesiones/tu-lesion";
@@ -183,9 +184,11 @@ async function HoyContent({ filterDate }: { filterDate: string | null }) {
 
       <div className={s.primera}>
         {/* Mientras Open-Meteo contesta, el último tiempo guardado de hoy. */}
-        <Revelado fallback={<TiempoGuardado fecha={todayIso} />}>
-          <TiempoDeHoyServidor fecha={todayIso} sesiones={sesionesDeHoy} />
-        </Revelado>
+        <TiempoConRespaldo fecha={todayIso}>
+          <Revelado fallback={<EsqueletoDelTiempo />}>
+            <TiempoDeHoyServidor fecha={todayIso} sesiones={sesionesDeHoy} />
+          </Revelado>
+        </TiempoConRespaldo>
       </div>
 
       <section aria-labelledby="hoy-sesion" className={s.seccion}>
@@ -320,7 +323,7 @@ async function FormaDeHoy({ pmc }: { pmc: Promise<Awaited<ReturnType<typeof getP
   const p = await pmc;
   if (!p || (p.estado === "error" && p.historical.length === 0)) {
     return (
-      <p role="alert" className={`${s.tarjeta} ${s.fallo}`}>
+      <p role="status" className={`${s.tarjeta} ${s.fallo}`}>
         No se ha podido leer tu forma. Vuelve a abrir «Hoy» en un rato.
       </p>
     );

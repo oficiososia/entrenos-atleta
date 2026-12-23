@@ -13,7 +13,7 @@
  * `ContenidoDeAcceso`, `CLASE_ACCESO`): quien los usa no cambia.
  */
 
-import { useCallback, useState, type ReactNode } from "react";
+import { Children, useCallback, useState, type ReactNode } from "react";
 import Link from "next/link";
 
 import { Sheet } from "@/components/ui/sheet";
@@ -33,12 +33,16 @@ export const CLASE_ACCESO = s.fila;
  */
 export const CLASE_ACCESO_ANCHO = "";
 
-/** La rejilla. */
+/**
+ * La lista: cada acceso, en su `<li>`. Los huecos (`null`, `false`) no llegan
+ * a ser filas; un acceso que se pinta vacío deja un `<li>` vacío que el CSS
+ * esconde y que no cuenta para los separadores.
+ */
 export function Accesos({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <nav aria-label="Más de hoy" className={cn(s.filas, className)}>
-      {children}
-    </nav>
+    <ul role="list" aria-label="Más de hoy" className={cn(s.filas, className)}>
+      {Children.map(children, (hijo) => (hijo == null || typeof hijo === "boolean" ? null : <li>{hijo}</li>))}
+    </ul>
   );
 }
 

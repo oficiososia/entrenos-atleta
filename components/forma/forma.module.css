@@ -1,6 +1,6 @@
 /*
  * La tarjeta de la forma (`tarjeta-de-forma.tsx`). Radios de iOS de Nexo
- * (`--radius-tarjeta` 12, iconos de 7) y solo colores que ya existen:
+ * (`--radius-tarjeta` 12, iconos `--radio-chip` 8) y solo colores que ya existen:
  *   · fondo (CTL): el secundario de la marca, más claro en oscuro para leerse
  *     sobre #1c1c1e (#9fb8e6, 8,6:1);
  *   · fatiga (ATL): el naranja de la Z6;
@@ -151,7 +151,7 @@
   place-items: center;
   width: 28px;
   height: 28px;
-  border-radius: 7px;
+  border-radius: var(--radio-chip);
   color: #fff;
 }
 

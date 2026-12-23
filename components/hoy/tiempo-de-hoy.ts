@@ -160,6 +160,17 @@ export function ropaPara(temperatura: number, disciplina: DisciplineCode | null)
   return "manga corta, gorra y agua de sobra";
 }
 
+/**
+ * ¿Moja esta franja? Por su probabilidad o porque el propio cielo es de
+ * llovizna, lluvia o tormenta: Open-Meteo puede dar «llovizna débil» con un
+ * 10 % de probabilidad, y decir «sin lluvia» bajo un icono de lluvia engaña.
+ */
+export function franjaQueMoja(f: Pick<FranjaHoraria, "probLluviaPct" | "codigoTiempo">): boolean {
+  const c = f.codigoTiempo;
+  const deLluvia = c != null && ((c >= 51 && c <= 67) || (c >= 80 && c <= 82) || c >= 95);
+  return deLluvia || (f.probLluviaPct ?? 0) >= LLUVIA_RELEVANTE_PCT;
+}
+
 function redondo(n: number): number {
   return Math.round(n);
 }
@@ -177,7 +188,7 @@ export function consejoDelDia(opciones: {
   const { franjas, horaAhora, sesion, puesta } = opciones;
   const porHora = (h: number) => franjas.find((f) => f.horaLocal === Math.floor(h)) ?? null;
   const proximaLluvia = (desde: number) =>
-    franjas.find((f) => f.horaLocal >= Math.floor(desde) && (f.probLluviaPct ?? 0) >= LLUVIA_RELEVANTE_PCT) ?? null;
+    franjas.find((f) => f.horaLocal >= Math.floor(desde) && franjaQueMoja(f)) ?? null;
 
   if (sesion && sesion.fin > horaAhora) {
     const f = porHora(Math.max(sesion.inicio, horaAhora)) ?? porHora(horaAhora);
@@ -194,8 +205,7 @@ export function consejoDelDia(opciones: {
     const durante = franjas.filter(
       (x) => x.horaLocal >= Math.floor(sesion.inicio) && x.horaLocal < Math.ceil(sesion.fin),
     );
-    const lluviaDurante = Math.max(0, ...durante.map((x) => x.probLluviaPct ?? 0));
-    if (lluviaDurante >= LLUVIA_RELEVANTE_PCT) {
+    if (durante.some(franjaQueMoja)) {
       trozos.push({ texto: " Puede llover mientras entrenas: " }, { texto: "chubasquero", fuerte: true }, { texto: "." });
     } else {
       const luego = proximaLluvia(Math.ceil(sesion.fin));
@@ -288,8 +298,9 @@ export function tiempoDeHoy(opciones: {
     (mejor, f) => ((f.probLluviaPct ?? 0) > (mejor?.probLluviaPct ?? 0) ? f : mejor),
     null,
   );
-  const lluvia =
-    masProbable && (masProbable.probLluviaPct ?? 0) >= LLUVIA_MINIMA_PCT
+  const lluvia = franjaQueMoja(actual)
+    ? "Lloviendo ahora"
+    : masProbable && (masProbable.probLluviaPct ?? 0) >= LLUVIA_MINIMA_PCT
       ? `${masProbable.probLluviaPct} % a las ${masProbable.horaLocal}:00`
       : "Sin lluvia";
   const rumbo = cardinalDe(actual.vientoDirGrados);

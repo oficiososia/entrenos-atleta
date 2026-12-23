@@ -75,6 +75,13 @@ describe("tiempoDeHoy", () => {
     expect(v.banda).toBeNull();
   });
 
+  it("un cielo de llovizna cuenta como lluvia aunque la probabilidad sea baja", () => {
+    const franjas = dia().map((f) => (f.horaLocal === 9 ? { ...f, codigoTiempo: 51, probLluviaPct: 10 } : f));
+    const v = tiempoDeHoy({ franjas, luz, ahora, lugar: "x", sesiones: [] })!;
+    expect(v.lluvia).toBe("Lloviendo ahora");
+    expect(v.consejo.map((t) => t.texto).join("")).toMatch(/^Llueve ahora/);
+  });
+
   it("sin franjas no hay vista; nada visible lleva rayas", () => {
     expect(tiempoDeHoy({ franjas: [], luz, ahora, lugar: "x", sesiones: [] })).toBeNull();
     const v = tiempoDeHoy({ franjas: dia(), luz, ahora, lugar: "x", sesiones: [] })!;

@@ -19,32 +19,51 @@ import s from "./forma.module.css";
  * (`--marca-secundario-*`), fatiga = el naranja de la Z6 (`--zone-z6*`),
  * frescura = éxito o aviso (`--color-success*` / `--color-warning*`).
  *
- * Sin servidor ni cliente propio: lo pinta quien tenga la serie.
+ * Sin servidor ni cliente propio: lo pinta quien tenga la serie. No hereda
+ * nada de la pantalla que la usa (ni márgenes ni estilos de «Hoy»): es una
+ * tarjeta completa que se coloca donde haga falta.
+ *
+ * API:
+ *   · `serie`      puntos diarios de la PMC ({ fecha, ctl, atl, tsb }), en
+ *                  orden; se usan los últimos `dias`. Con menos de 2 puntos
+ *                  no pinta nada (devuelve null): quien la usa decide qué
+ *                  decir sin datos.
+ *   · `dias`       cuántos días dibujar (42 = 6 semanas por defecto).
+ *   · `titulo`     el rótulo de arriba («Frescura»).
+ *   · `subtitulo`  el periodo («Últimas 6 semanas»).
+ *   · `className`  para colocarla (márgenes del contenedor), no para cambiarla.
+ *
+ * Uso: `<TarjetaDeForma serie={pmc.serie} />` (Hoy, el calendario…).
  */
 export function TarjetaDeForma({
   serie,
+  dias = 42,
   titulo = "Frescura",
   subtitulo = "Últimas 6 semanas",
+  className,
 }: {
   serie: readonly PuntoDeLaPmc[];
+  dias?: number;
   titulo?: string;
   subtitulo?: string;
+  className?: string;
 }) {
   const id = `forma${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
-  const g = graficaDeForma(serie);
+  const g = graficaDeForma(serie, { dias });
   if (!g) return null;
   const estado = estadoDeFrescura(g.hoy.tsb);
   const positiva = estado === "fresco" || estado === "equilibrio";
   const Bateria = estado === "fresco" ? BatteryFull : estado === "equilibrio" ? BatteryMedium : BatteryLow;
 
   return (
-    <div className={s.tarjeta} data-frescura={positiva ? "positiva" : "negativa"}>
+    <div className={className ? `${s.tarjeta} ${className}` : s.tarjeta} data-frescura={positiva ? "positiva" : "negativa"}>
       <div className={s.cabeza}>
         <p>
           <b>{titulo}</b>
           <small>{subtitulo}</small>
         </p>
-        <span className={s.grande} aria-label={`Frescura de hoy: ${g.hoy.tsb}`}>
+        <span className={s.grande}>
+          <span className="sr-only">Frescura de hoy: </span>
           {conSigno(g.hoy.tsb)}
         </span>
       </div>

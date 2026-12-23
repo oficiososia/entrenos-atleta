@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { CSSProperties } from "react";
+import { Children, type CSSProperties } from "react";
 import { ChevronRight, Flag, Plus } from "lucide-react";
 
 import { Insignia } from "@/components/insignias/insignia";
@@ -64,7 +64,7 @@ export async function LoUltimo({
     );
   } else if (g.estado === "ok" && g.insigniaFallo) {
     filas.push(
-      <p key="insignia" role="alert" className={s.fallo}>
+      <p key="insignia" role="status" className={s.fallo}>
         No se han podido leer tus insignias.
       </p>,
     );
@@ -72,7 +72,7 @@ export async function LoUltimo({
 
   if (g.estado === "fallo" || (g.estado === "ok" && g.grupo?.feedFallo)) {
     filas.push(
-      <p key="grupo" role="alert" className={s.fallo}>
+      <p key="grupo" role="status" className={s.fallo}>
         No se ha podido leer tu grupo.
       </p>,
     );
@@ -136,7 +136,11 @@ export async function LoUltimo({
   return (
     <section aria-labelledby="hoy-lo-ultimo" className={s.seccion}>
       <CabezaDeSeccion titulo="Lo último" id="hoy-lo-ultimo" />
-      <div className={s.filas}>{filas}</div>
+      <ul role="list" className={s.filas}>
+        {Children.map(filas, (fila) => (
+          <li>{fila}</li>
+        ))}
+      </ul>
     </section>
   );
 }

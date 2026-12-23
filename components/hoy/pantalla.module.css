@@ -20,6 +20,12 @@
   min-width: 0;
 }
 
+/* La columna no encoge a nadie: la barra plegable mide 44 aunque `<Page>`
+ * tenga alto fijo (si encogiera, su margen de −44 subiría el título). */
+.pagina > * {
+  flex: none;
+}
+
 /* `<Page>` trae 24 px arriba; aquí el título grande pone su aire. */
 .pagina.pagina {
   padding-top: 0;
@@ -117,14 +123,27 @@
   height: 44px;
   border-radius: 50%;
   color: var(--color-fg);
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
   transition:
     transform 0.3s var(--ease-spring, var(--curva)),
     background-color 0.2s var(--curva);
 }
 
 .redondo:active {
-  transform: scale(0.86);
   background: var(--color-surface-2);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .redondo:active {
+    transform: scale(0.86);
+  }
+}
+
+@media (hover: hover) {
+  .redondo:hover {
+    background: color-mix(in srgb, var(--color-fg) 6%, transparent);
+  }
 }
 
 .redondo:focus-visible {
@@ -187,13 +206,23 @@
   color: var(--color-fg);
 }
 
+/* 44 de alto para el dedo; los márgenes negativos devuelven los 12 de más
+   para que la cabecera mida lo mismo que con 32. */
 .cabezaEnlace {
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  min-height: 32px;
+  min-height: 44px;
+  margin-block: -6px;
   font-size: 15px;
   color: var(--color-fg-muted);
+  transition: color 0.2s var(--curva);
+}
+
+@media (hover: hover) {
+  .cabezaEnlace:hover {
+    color: var(--color-fg);
+  }
 }
 
 .cabezaEnlace svg {
@@ -213,11 +242,15 @@
 }
 
 .pulsable {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
   transition: transform 0.4s var(--ease-spring, var(--curva));
 }
 
-.pulsable:active {
-  transform: scale(0.97);
+@media (prefers-reduced-motion: no-preference) {
+  .pulsable:active {
+    transform: scale(0.97);
+  }
 }
 
 /* ─────────────────────────────────────────────────────────  Tiempo */
@@ -385,7 +418,18 @@
   font-size: 11px;
   font-weight: 600;
   white-space: nowrap;
+  /* Nunca más ancho que la tira entera (la banda mide `--ancho` de ella). */
+  max-width: calc(100% / var(--ancho));
+  overflow: hidden;
+  text-overflow: ellipsis;
   color: var(--color-fg);
+}
+
+/* Si la sesión empieza pasada la mitad de la tira, el rótulo se apoya en el
+   borde derecho de la banda y crece hacia la izquierda: no se sale de la tira. */
+.banda[data-al-final] .bandaTexto {
+  left: auto;
+  right: 0;
 }
 
 /* La puesta de sol: una raya fina de latón en su hora. */
@@ -399,8 +443,26 @@
   z-index: 1;
 }
 
+/* El tiempo guardado y el que llega comparten celda (ver TiempoConRespaldo). */
+.respaldo {
+  display: grid;
+}
+
+.respaldo > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+
+.respaldo[data-con-copia] .capaReal:has([data-esqueleto-tiempo]) {
+  visibility: hidden;
+}
+
+.respaldo:not(:has(.capaReal [data-esqueleto-tiempo])) .capaCopia {
+  display: none;
+}
+
 .consejo {
-  margin-top: 18px;
+  margin-top: 26px;
   font-size: 13.5px;
   line-height: 1.4;
   color: var(--color-fg);
@@ -438,13 +500,20 @@
   color: var(--color-fg);
 }
 
+.rotulo {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
 .deporte {
   display: grid;
   place-items: center;
   flex: none;
   width: 28px;
   height: 28px;
-  border-radius: 7px;
+  border-radius: var(--radio-chip);
   background: var(--c);
   color: #fff;
 }
@@ -534,9 +603,19 @@
   color: var(--color-fg-subtle);
 }
 
+/* Cada cifra cabe en su tercio: a 360 px la letra baja un poco y, si aun así
+   no cupiera, se recorta con «…» en vez de salirse de la tarjeta. */
+.cifras > div {
+  min-width: 0;
+}
+
 .cifras b {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-family: var(--font-cifras);
-  font-size: 22px;
+  font-size: clamp(19px, 5.6vw, 22px);
   font-weight: 600;
   white-space: nowrap;
   color: var(--color-fg);
@@ -662,12 +741,16 @@
  * variante. Van como hijos directos aunque los envuelva un formulario con
  * `display: contents` («Hecho»): por eso la regla es para el botón. */
 .acciones :is(a, button) {
-  flex: 1 1 0;
+  /* Cada uno su ancho natural y el resto a partes iguales: «Hecho según el
+   * plan» es más largo que «Al reloj» y así nunca se parte en dos líneas. */
+  flex: 1 1 auto;
   min-width: 0;
   width: auto;
   min-height: 50px;
+  padding-inline: 14px;
   border-radius: var(--radio-boton);
-  font-size: 17px;
+  font-size: 16px;
+  white-space: nowrap;
 }
 
 .menores {
@@ -694,6 +777,12 @@
   background: var(--color-surface-2);
 }
 
+@media (hover: hover) {
+  .menor:hover {
+    background: color-mix(in srgb, var(--color-fg) 6%, transparent);
+  }
+}
+
 .menor svg {
   width: 17px;
   height: 17px;
@@ -701,6 +790,19 @@
 
 .otras {
   margin-top: 10px;
+}
+
+/* El último envío al reloj, escrito bajo los botones (el botón lo cita). */
+.resultadoDelReloj {
+  margin: 8px 4px 0;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--color-fg-muted);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
 }
 
 /* El día de descanso y el de sin plan: calma. */
@@ -758,7 +860,7 @@
 .semana i {
   width: 100%;
   height: 40px;
-  border-radius: var(--radio-pequeno, 6px);
+  border-radius: var(--radio-chip);
   border: 1.5px dashed color-mix(in srgb, var(--color-fg) 18%, transparent);
 }
 
@@ -783,12 +885,14 @@
 }
 
 .calmaAcciones :is(a, button) {
-  flex: 1 1 0;
+  flex: 1 1 auto;
   min-width: 0;
   width: auto;
   min-height: 50px;
+  padding-inline: 14px;
   border-radius: var(--radio-boton);
-  font-size: 17px;
+  font-size: 16px;
+  white-space: nowrap;
 }
 
 /* «Ese día» (con `?day=`): dónde estás y la vuelta a hoy. */
@@ -809,6 +913,13 @@
   min-height: 44px;
   font-weight: 600;
   color: var(--color-acento-texto);
+  transition: opacity 0.2s var(--curva);
+}
+
+@media (hover: hover) {
+  .enFoco a:hover {
+    opacity: 0.75;
+  }
 }
 
 /* ────────────────────────────────────────────  Lista agrupada de iOS */
@@ -821,7 +932,13 @@
   list-style: none;
 }
 
-.filas > li + li .fila::before,
+/* Un `<li>` que se ha quedado vacío (un acceso que hoy no se pinta) no es una
+   fila: ni ocupa sitio ni cuenta para el separador de la siguiente. */
+.filas > li:empty {
+  display: none;
+}
+
+.filas > li:not(:empty) ~ li .fila::before,
 .filas > * + .fila::before {
   content: "";
   position: absolute;
@@ -842,6 +959,8 @@
   text-align: left;
   color: var(--color-fg);
   text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
   transition: background-color 0.2s var(--curva);
 }
 
@@ -851,7 +970,7 @@
 
 @media (hover: hover) {
   .fila:hover {
-    background: color-mix(in srgb, var(--color-fg) 3%, transparent);
+    background: color-mix(in srgb, var(--color-fg) 6%, transparent);
   }
 }
 
@@ -866,7 +985,7 @@
   flex: none;
   width: 28px;
   height: 28px;
-  border-radius: 7px;
+  border-radius: var(--radio-chip);
   background: var(--c, var(--color-fg-subtle));
   color: #fff;
 }
@@ -983,37 +1102,42 @@
 /* ──────────────────────────────────────────────────────  Esqueletos */
 
 .esq {
+  position: relative;
+  overflow: hidden;
   display: block;
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   background: var(--color-surface-2);
 }
 
+/* El brillo es una capa encima que se desliza con `transform` (va en el
+   compositor), no un fondo que se repinta. Con movimiento reducido, quieto. */
 @media (prefers-reduced-motion: no-preference) {
-  .esq {
+  .esq::after {
+    content: "";
+    position: absolute;
+    inset: 0;
     background: linear-gradient(
       90deg,
-      var(--color-surface-2) 0%,
+      transparent 0%,
       color-mix(in srgb, var(--color-surface-2) 55%, var(--color-surface)) 50%,
-      var(--color-surface-2) 100%
+      transparent 100%
     );
-    background-size: 200% 100%;
+    transform: translateX(calc(var(--mov-brillo) * -1));
     animation: brillo 1.4s linear infinite;
+    will-change: transform;
   }
 }
 
 @keyframes brillo {
-  from {
-    background-position: 100% 0;
-  }
   to {
-    background-position: -100% 0;
+    transform: translateX(var(--mov-brillo));
   }
 }
 
 .esqCuadro {
   width: 28px;
   height: 28px;
-  border-radius: 7px;
+  border-radius: var(--radio-chip);
 }
 
 .esqFila {
