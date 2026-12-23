@@ -1,293 +1,967 @@
 /*
- * ANALÍTICA CON «AMANECER» (2-nov-2026, `docs/marca/AMANECER.md`, fase 6): el
- * cielo arriba con «Tu progreso» en grande, y cada bloque en una tarjeta de
- * vidrio. Todos los colores son tokens de `app/globals.css` (bloque AMANECER);
- * aquí solo se compone.
+ * ANALÍTICA (dirección A · Resumen, 23-dic-2026): «Tu forma» arriba, la lista
+ * «Más análisis» y las cinco pantallas de detalle. Base iPhone de Nexo: radios
+ * de los tokens (tarjeta 12, botón 10, chip 8), letra del sistema, tarjetas
+ * opacas con su sombra y sin desenfoque (el blur es de las capas que flotan).
  *
- * Lo usan `app/(app)/analitica/page.tsx` y su `loading.tsx` (por `titulo.tsx`),
- * `components/analitica/*` y las piezas de `components/actividades/` que solo
- * pinta esta pantalla (totales, tiempo en zonas).
+ * Los iconos de la lista van en un cuadrado de color con el dibujo en blanco,
+ * como Ajustes de iOS: el mismo color en claro y en oscuro (todos pasan de
+ * 3:1 con el blanco).
  */
+.pagina {
+  --ico-volumen: #8e8e93;
+  --ico-zonas: #3478f6;
+  --ico-marcas: #b8860b;
+  --ico-potencia: #d97706;
+  --ico-carrera: #16a34a;
+  --ico-natacion: #0891b2;
+  /* Los deportes en las barras de volumen: los tonos de serie del claro, que
+   * pasan también sobre la tarjeta oscura (dataviz: banda de luminosidad,
+   * croma, ΔE ≥ 16 entre vecinos con la natación en medio, contraste ≥ 3:1). */
+  --vol-ciclismo: #d97706;
+  --vol-natacion: #0891b2;
+  --vol-carrera: #16a34a;
+  --vol-otros: var(--pmc-contexto);
+  --curva: cubic-bezier(0.32, 0.72, 0, 1);
 
-/* ═══════════════════════════════════════════════════════════ La cabecera */
-
-/* El cielo es `<Cielo>` (`components/layout/cielo.tsx`). */
-/* ESTILO iPHONE (20-dic-2026): la cabecera de marca (`.cabecera-marca`,
- * globals.css) con el título, su lema y las tres cifras de la carga. Solo
- * texto blanco encima (4,87:1 en el punto más claro del degradado); las
- * cajas de las cifras oscurecen (rgb(15 46 44 / .32): blanco 6,90:1). */
-.cabecera {
-  --cifra-ctl: #7fe3d8;
-  --cifra-atl: #ffc27a;
-  --cifra-tsb: #ffffff;
   display: flex;
   flex-direction: column;
-  gap: 18px;
-  padding: 20px 18px 18px;
+  padding-bottom: 24px;
 }
 
-.titulo {
-  font-family: var(--font-titulos);
-  font-size: 2.25rem;
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: -0.01em;
-}
-
-.lema {
-  margin: 6px 0 0;
-  font-size: 0.9375rem;
-}
-
-.cifrasCabecera {
+/* ───────────────────────────────────────────── La portada: forma + lista */
+.portada {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-  margin: 0;
+  gap: 28px;
+  margin-top: 20px;
 }
 
-.cifraCabecera {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+.seccion {
   min-width: 0;
-  padding: 12px;
-  border-radius: var(--radio-control);
-  background: var(--cabecera-boton);
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14);
 }
 
-.cifraEtiqueta {
+.seccion > h2 {
+  margin: 0 0 12px;
+  font-family: var(--font-titulos);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 25px;
+  letter-spacing: -0.01em;
+  color: var(--color-fg);
+}
+
+/* La tarjeta de la forma, con los colores de la forma (`--pmc-*`). Dos clases
+ * para ganar a las de la tarjeta, que declara los suyos en el mismo elemento. */
+.forma.forma {
+  --forma-ctl: var(--pmc-ctl);
+  --forma-ctl-icono: var(--pmc-ctl);
+  --forma-atl: var(--pmc-atl);
+  --forma-atl-icono: var(--pmc-atl);
+  --forma-tsb: var(--pmc-tsb-pos);
+}
+
+.forma.forma[data-frescura="negativa"] {
+  --forma-tsb: var(--pmc-tsb-neg);
+}
+
+.tarjeta {
+  padding: 16px;
+  border-radius: var(--radius-tarjeta);
+  background: var(--color-surface);
+  box-shadow: var(--sombra-tarjeta);
+}
+
+.tarjeta + .tarjeta,
+.tarjeta + .grupo,
+.grupo + .tarjeta {
+  margin-top: 16px;
+}
+
+/* La lista agrupada de iOS: una caja, filas con separador desde el texto. */
+.lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow: hidden;
+  border-radius: var(--radius-tarjeta);
+  background: var(--color-surface);
+  box-shadow: var(--sombra-tarjeta);
+}
+
+.fila {
+  position: relative;
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) 64px 16px;
+  grid-template-areas:
+    "icono titulo mini flecha"
+    "icono sub mini flecha";
+  column-gap: 12px;
+  align-items: center;
+  height: 60px;
+  padding: 0 12px 0 16px;
+  color: var(--color-fg);
+  text-decoration: none;
+}
+
+.lista > li + li .fila::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 56px;
+  height: 0.5px;
+  background: var(--color-border);
+}
+
+.icono {
+  grid-area: icono;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radio-chip);
+  background: var(--c);
+  color: #fff;
+}
+
+.icono svg {
+  width: 17px;
+  height: 17px;
+  stroke-width: 2.25;
+}
+
+.filaTitulo {
+  grid-area: titulo;
+  align-self: end;
+  overflow: hidden;
+  font-size: 17px;
+  line-height: 22px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.filaSub {
+  grid-area: sub;
+  align-self: start;
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.8125rem;
-  font-weight: 600;
+  min-width: 0;
+  height: 18px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-fg-muted);
 }
 
-.cifraMuestra {
+.filaSub span {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.filaMini {
+  grid-area: mini;
+  display: block;
+  width: 64px;
+  height: 28px;
+}
+
+.filaMini svg {
+  display: block;
+  width: 64px;
+  height: 28px;
+  overflow: visible;
+}
+
+/* El icono de «atrás», mirando adelante. */
+.flecha {
+  grid-area: flecha;
+  width: 16px;
+  height: 16px;
+  color: var(--color-fg-subtle);
+  scale: -1 1;
+}
+
+.giro {
   flex: none;
   width: 14px;
-  height: 4px;
-  border-radius: 2px;
+  height: 14px;
 }
 
-.cifraValor {
+.miniCifra {
+  display: block;
+  font-family: var(--font-cifras);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 28px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--color-fg-muted);
+}
+
+/* Las notas del final: lo que matiza la forma sin mover nada de arriba. */
+.notas {
+  margin: 12px 4px 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--color-fg-muted);
+}
+
+.notas p + p {
+  margin-top: 6px;
+}
+
+.vacio {
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--color-fg-muted);
+}
+
+.vacio b {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--color-fg);
+}
+
+.enlace {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  color: var(--color-acento-texto);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* ───────────────────────────────────────────── El detalle */
+.barra {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  margin: -8px -8px 0;
+}
+
+.volver {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 2px;
+  padding: 0 10px 0 2px;
+  border-radius: var(--radio-control);
+  font-size: 17px;
+  color: var(--color-acento-texto);
+  text-decoration: none;
+}
+
+.volver svg {
+  width: 22px;
+  height: 22px;
+}
+
+/* El título de la pantalla, centrado como en la barra de iOS. No recibe
+ * toques: el enlace de volver queda siempre debajo del dedo. */
+.barraTitulo {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  margin: 0;
+  font-family: var(--font-titulos);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 44px;
+  white-space: nowrap;
+  color: var(--color-fg);
+  translate: -50% 0;
+  pointer-events: none;
+}
+
+.detalle {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  margin-top: 8px;
+}
+
+.detalle > * {
+  min-width: 0;
+  margin-top: 0 !important;
+}
+
+.selector {
+  margin-bottom: 0;
+}
+
+/* La cifra que se lee sin tocar nada, con su unidad y su frase. */
+.cifra {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 4px 10px;
+  gap: 2px 8px;
   margin: 0;
-  font-size: 2.25rem;
-  line-height: 1;
 }
 
-.cifraTendencia {
-  display: inline-flex;
-  align-items: center;
-  height: 24px;
-  padding: 0 8px;
-  border-radius: 12px;
-  background: rgb(255 255 255 / 0.95);
-  color: var(--color-laton-ink);
-  font-family: inherit;
-  font-size: 0.8125rem;
+.cifra b {
+  font-family: var(--font-cifras);
+  font-size: 44px;
   font-weight: 700;
-  white-space: nowrap;
+  line-height: 48px;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-fg);
 }
 
-.cifraDetalle {
-  margin: 0;
-  font-size: 0.8125rem;
+/* Sin cifra que enseñar: el estado, en letra de título. */
+.cifra .cifraCorta {
+  font-size: 22px;
+  line-height: 48px;
+  letter-spacing: -0.01em;
 }
 
-@media (max-width: 479.98px) {
-  .cifraDetalle {
-    display: none;
-  }
-
-  .cifraValor {
-    font-size: 1.875rem;
-  }
+.cifra span {
+  font-size: 17px;
+  line-height: 22px;
+  color: var(--color-fg-muted);
 }
 
-@media (min-width: 640px) {
-  .cabecera {
-    padding: 26px 30px 24px;
-  }
-
-  .titulo {
-    font-size: 2.75rem;
-  }
-
-  .cifrasCabecera {
-    gap: 14px;
-  }
-
-  .cifraCabecera {
-    padding: 14px 18px;
-  }
-
-  .cifraValor {
-    font-size: 3.25rem;
-  }
+.frase {
+  margin: 6px 0 0;
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--color-fg-muted);
 }
 
-/* ═══════════════════════════════════════════════════════════ La rejilla */
-
-/* Una columna; de 1280 para arriba (el iPad apaisado), dos (totales | zonas)
- * y lo ancho a lo ancho (las curvas, los modelos). En el iPad vertical (1024)
- * media fila dejaba ~350 px a la tabla de totales, que a ese ancho ya enseña
- * la columna de desnivel y no cabía. */
-.rejilla {
-  display: grid;
-  gap: 16px;
-  align-items: start;
+.frase + .boton,
+.cifra + .boton {
+  margin-top: 12px;
 }
 
-@media (min-width: 1280px) {
-  .rejilla {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 20px;
-  }
-}
-
-.ancha {
-  grid-column: 1 / -1;
-}
-
-/* ═══════════════════════════════════════════════════ La tarjeta de vidrio */
-
-/* La tarjeta es `.vidrio` con `.relleno-tarjeta`, y su rótulo, `.rotulo`: las
- * tres, piezas globales de `app/globals.css`. */
-
-/* El subtítulo de un trozo dentro de la tarjeta («Potencia en bici»). */
 .subtitulo {
-  margin-bottom: 8px;
-  font-size: var(--fs-5);
-  font-weight: 800;
+  margin: 0 0 12px;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 22px;
   color: var(--color-fg);
 }
 
 .pie {
-  margin-top: 12px;
-  font-size: var(--fs-2);
-  color: var(--color-fg-subtle);
+  margin: 12px 0 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--color-fg-muted);
 }
 
-/* ═══════════════════════════════════════════════════ Tus mejores marcas */
-
-.marcas {
-  display: grid;
+/* Lista de cifras dentro del detalle (marcas, deportes de la semana, zonas). */
+.grupo {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow: hidden;
+  border-radius: var(--radius-tarjeta);
+  background: var(--color-surface);
+  box-shadow: var(--sombra-tarjeta);
 }
 
-.marca {
+.dato {
+  position: relative;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: 12px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 12px;
   align-items: center;
   min-height: 56px;
-  padding-block: 8px;
-  border-top: 1px solid var(--color-border-subtle);
+  padding: 8px 16px;
 }
 
-.marca:first-child {
-  border-top: 0;
-  padding-top: 0;
+.dato[data-con-icono] {
+  grid-template-columns: 28px minmax(0, 1fr) auto;
 }
 
-/* El disco de la disciplina, con su icono en el color de la superficie (3:1
- * o más sobre los tres colores de disciplina, en claro y en oscuro). */
-.disco {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: var(--radio-control);
-  background: var(--d);
-  color: var(--color-surface);
+.dato + .dato::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 16px;
+  height: 0.5px;
+  background: var(--color-border);
 }
 
-.que {
+.dato[data-con-icono] + .dato[data-con-icono]::before {
+  left: 56px;
+}
+
+.datoTexto {
+  min-width: 0;
+}
+
+.datoTexto b {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 2px 8px;
-  font-size: var(--fs-4-5);
-  font-weight: 700;
+  gap: 4px 8px;
+  font-size: 17px;
+  font-weight: 400;
+  line-height: 22px;
   color: var(--color-fg);
 }
 
-.cuando {
-  flex-basis: 100%;
-  font-size: var(--fs-3);
+.datoTexto small {
+  display: block;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-fg-muted);
+}
+
+.datoValor {
+  font-family: var(--font-cifras);
+  font-size: 20px;
   font-weight: 600;
-  color: var(--color-fg-subtle);
-}
-
-.nueva {
-  padding: 3px 8px;
-  border-radius: 999px;
-  background: var(--oro);
-  color: var(--oro-tx);
-  font-size: var(--fs-1);
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.valor {
-  font-size: var(--fs-6);
-  font-weight: 800;
-  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
   color: var(--color-fg);
 }
 
-/* De 640 para arriba, las marcas en dos columnas (carrera | bici a lo ancho). */
-@media (min-width: 640px) {
-  .marcas {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 32px;
-  }
-
-  .marca:nth-child(2) {
-    border-top: 0;
-    padding-top: 0;
-  }
+.datoValor small {
+  margin-left: 3px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--color-fg-muted);
 }
 
-/* Las dos curvas, una al lado de la otra en el iPad apaisado y más. */
-.curvas {
+.chip {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: var(--color-acento-tinte);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--color-fg);
+}
+
+.rotuloDeGrupo {
+  margin: 4px 4px -8px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+  color: var(--color-fg-muted);
+}
+
+/* ───────────────────────────────────────────── Avisos de las curvas */
+.aviso {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: var(--radius-tarjeta);
+  background: var(--color-surface);
+  box-shadow: var(--sombra-tarjeta);
+  font-size: 15px;
+  line-height: 1.35;
+  color: var(--color-fg-muted);
+}
+
+.aviso b {
+  font-weight: 600;
+  color: var(--color-fg);
+}
+
+.aviso[data-tono="error"] {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  color: var(--color-fg);
+}
+
+.calculando {
   display: grid;
-  gap: 24px;
+  gap: 12px;
 }
 
-@media (min-width: 1280px) {
-  .curvas {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+.avisoEnLinea {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.35;
+  color: var(--color-fg-muted);
+}
+
+.avisoEnLinea b {
+  font-weight: 600;
+  color: var(--color-fg);
+}
+
+.silueta {
+  display: block;
+  width: 100%;
+  height: 150px;
+  color: var(--color-surface-2);
+}
+
+/* ───────────────────────────────────────────── Volumen: barras apiladas */
+.leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-fg-muted);
+}
+
+/* Dos renglones siempre (uno por línea de la gráfica, o los deportes
+ * partidos en dos): el esqueleto guarda ese alto. */
+.leyenda[data-filas="2"] {
+  align-content: flex-start;
+  min-height: 40px;
+}
+
+.leyenda[data-filas="2"] li {
+  flex: 1 0 100%;
+}
+
+.leyenda li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.leyenda i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--c);
+}
+
+.leyenda i[data-linea] {
+  width: 14px;
+  height: 0;
+  border-radius: 0;
+  background: none;
+  border-top: 2.5px solid var(--c);
+}
+
+.leyenda i[data-linea="rayas"] {
+  border-top-style: dashed;
+  border-top-width: 2px;
+}
+
+.leyenda b {
+  font-family: var(--font-cifras);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-fg);
+}
+
+.lienzo {
+  position: relative;
+  touch-action: pan-y;
+  cursor: crosshair;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+  border-radius: 4px;
+  outline: none;
+}
+
+.lienzo:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 4px;
+}
+
+.barras {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  column-gap: 6px;
+  align-items: end;
+  height: 150px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.columna {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 2px;
+  height: 100%;
+  justify-content: flex-start;
+  transform-origin: bottom;
+  transition: scale 0.25s var(--curva);
+}
+
+.columna[data-elegida] {
+  scale: 1.12 1;
+}
+
+.tramo {
+  flex: none;
+  min-height: 2px;
+  background: var(--c);
+}
+
+.tramo:last-child {
+  border-radius: 4px 4px 0 0;
+}
+
+.media {
+  position: absolute;
+  right: 0;
+  left: 0;
+  bottom: var(--y);
+  height: 0;
+  border-top: 1.5px dashed var(--color-fg-muted);
+  pointer-events: none;
+}
+
+.media span {
+  position: absolute;
+  left: 0;
+  bottom: 3px;
+  padding: 0 4px 0 0;
+  background: var(--color-surface);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 13px;
+  color: var(--color-fg-muted);
+}
+
+.marca {
+  position: absolute;
+  bottom: -5px;
+  left: var(--x);
+  width: var(--w);
+  height: 3px;
+  border-radius: 2px;
+  background: var(--color-fg);
+  transition: left 0.25s var(--curva);
+  pointer-events: none;
+}
+
+.ejeX {
+  position: relative;
+  height: 13px;
+  margin-top: 9px;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 13px;
+  color: var(--color-fg-subtle);
+}
+
+.ejeX span {
+  position: absolute;
+  left: var(--x);
+  white-space: nowrap;
+  translate: -50% 0;
+}
+
+.ejeX span[data-borde="inicio"] {
+  translate: none;
+}
+
+.ejeX span[data-borde="fin"] {
+  left: auto;
+  right: 0;
+  translate: none;
+}
+
+.lectura {
+  min-height: 58px;
+  margin: 12px 0 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-fg-muted);
+}
+
+.lectura b {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 22px;
+  color: var(--color-fg);
+}
+
+/* ───────────────────────────────────────────── Zonas: barras horizontales */
+.zonas {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.zona {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 12px;
+  align-items: baseline;
+}
+
+.zona b {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-fg);
+}
+
+.zona b small {
+  margin-left: 6px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--color-fg-muted);
+}
+
+.zona span {
+  font-family: var(--font-cifras);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-fg);
+}
+
+.zona span small {
+  margin-left: 6px;
+  font-size: 13px;
+  color: var(--color-fg-muted);
+}
+
+.zona i {
+  grid-column: 1 / -1;
+  display: block;
+  width: max(var(--w), 4px);
+  height: 10px;
+  border-radius: 0 4px 4px 0;
+  background: var(--c);
+}
+
+/* ───────────────────────────────────────────── Curvas (potencia y ritmo) */
+.grafica {
+  display: block;
+  width: 100%;
+  height: 160px;
+  overflow: visible;
+}
+
+.guia {
+  stroke: var(--color-border);
+  stroke-width: 1;
+}
+
+.linea {
+  fill: none;
+  stroke: var(--c);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: dibuja 1.1s var(--curva) 0.1s forwards;
+}
+
+.lineaContexto {
+  fill: none;
+  stroke: var(--pmc-contexto);
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+  stroke-linecap: round;
+  opacity: 0;
+  animation: aparece 0.5s var(--curva) 0.5s forwards;
+}
+
+.rotulosY {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 13px;
+  color: var(--color-fg-subtle);
+}
+
+.rotulosY span {
+  position: absolute;
+  left: 0;
+  top: var(--y);
+  padding-right: 4px;
+  background: var(--color-surface);
+  translate: 0 -50%;
+}
+
+.cursor {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--x);
+  width: 0;
+  pointer-events: none;
+}
+
+.cursor::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -0.5px;
+  width: 1px;
+  background: var(--color-fg-muted);
+}
+
+.cursor i {
+  position: absolute;
+  top: var(--y);
+  left: -6px;
+  width: 12px;
+  height: 12px;
+  margin-top: -6px;
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow: 0 0 0 2px var(--color-surface);
+}
+
+.tira {
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  margin: 14px 0 0;
+  padding: 12px 0 0;
+  border-top: 0.5px solid var(--color-border);
+  list-style: none;
+  text-align: center;
+}
+
+.tira li + li {
+  border-left: 0.5px solid var(--color-border);
+}
+
+.tira b {
+  display: block;
+  font-family: var(--font-cifras);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 22px;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-fg);
+}
+
+.tira small {
+  display: block;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--color-fg-muted);
+}
+
+/* ───────────────────────────────────────────── La hoja de cifras técnicas */
+.tecnicas {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tecnicas li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 12px;
+  padding: 12px 0;
+}
+
+.tecnicas li + li {
+  border-top: 0.5px solid var(--color-border);
+}
+
+.tecnicas b {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--color-fg);
+}
+
+.tecnicas span {
+  font-family: var(--font-cifras);
+  font-size: 17px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-fg);
+}
+
+.tecnicas small {
+  grid-column: 1 / -1;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--color-fg-muted);
+}
+
+/* ───────────────────────────────────────────── Esqueletos (misma caja) */
+.hueso {
+  display: block;
+  border-radius: 6px;
+  background: var(--color-surface-2);
+}
+
+/* Un texto de verdad tapado por su hueso: ocupa lo mismo que el que llega. */
+.huesoTexto {
+  border-radius: 4px;
+  background: var(--color-surface-2);
+  color: transparent;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  user-select: none;
+}
+
+.filaSub .hueso {
+  flex: none;
+}
+
+.lineaHueso {
+  fill: none;
+  stroke: var(--color-surface-2);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+@keyframes dibuja {
+  to {
+    stroke-dashoffset: 0;
   }
 }
 
-/* El hueco de una cifra que aún no ha llegado (`CifrasDeCargaEsqueleto`):
- * mismo tamaño que el texto de verdad (va dentro, transparente) y un velo
- * blanco sobre el verde de la cabecera, con el brillo de `.esqueleto`
- * (quieto con reduced-motion). */
-.cifraHueco {
-  border-radius: 8px;
-  background: rgb(255 255 255 / 0.18);
-  color: transparent;
-  animation: hueco-late 1.4s cubic-bezier(0.45, 0, 0.55, 1) infinite;
-}
-
-@keyframes hueco-late {
-  50% {
-    opacity: 0.55;
+@keyframes aparece {
+  to {
+    opacity: 1;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cifraHueco {
+  .linea,
+  .lineaContexto {
     animation: none;
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+
+  .columna,
+  .marca {
+    transition: none;
+  }
+}
+
+/* De tablet para arriba la lista baja un poco de ancho; en escritorio, la
+ * forma y la lista comparten fila y el detalle no pasa de 760 px (un SVG sin
+ * tope se estira entero, letra incluida). */
+@media (min-width: 1024px) {
+  .portada {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 32px;
+    align-items: start;
+  }
+
+  .detalle,
+  .barra {
+    max-width: 760px;
   }
 }
