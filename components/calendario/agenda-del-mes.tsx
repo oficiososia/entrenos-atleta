@@ -26,6 +26,7 @@ import {
   Flag,
   Plus,
   TriangleAlert,
+  Upload,
   Wind,
   X,
 } from "lucide-react";
@@ -42,7 +43,7 @@ import { Icon } from "@/components/ui/icon";
 import { IconoDelTiempoVista } from "@/components/meteo/icono-del-tiempo";
 import { lunesDe, sumarDias } from "@/lib/athlete/vista-del-calendario";
 
-import type { Deporte, DiaDeLaAgenda, Marca, PuntoDelDia, SesionDeLaAgenda, TiempoDeLaAgenda } from "./agenda";
+import { textoDelDiaVacio, type Deporte, type DiaDeLaAgenda, type Marca, type PuntoDelDia, type SesionDeLaAgenda, type TiempoDeLaAgenda } from "./agenda";
 import {
   hrefMesDeLaAgenda,
   hrefSemanaDeLaAgenda,
@@ -261,6 +262,29 @@ function TiempoDelDia({ t }: { t: TiempoDeLaAgenda }) {
   );
 }
 
+/** Un día sin nada: hoy, «Sin plan para hoy» y subir lo que entrenes; si pasó, en pasado; si viene, «Aún sin plan». */
+function DiaVacio({ fecha, hoy }: { fecha: string; hoy: string }) {
+  const v = textoDelDiaVacio(fecha, hoy);
+  return (
+    <div className={`${styles.tarjeta} ${styles.vacioDia}`}>
+      <span className={styles.sesIcono} data-hueco="" style={{ "--c": "var(--color-fg-subtle)" } as CSSProperties} aria-hidden>
+        <Icon name="calendario" size={20} />
+      </span>
+      <p>
+        <b>{v.titulo}</b>
+        {v.texto}
+      </p>
+      {v.subir ? (
+        // El mismo destino que el «+» de la cabecera.
+        <Link href="/actividades?subir=1" className={styles.vacioSubir}>
+          <Upload aria-hidden />
+          Subir
+        </Link>
+      ) : null}
+    </div>
+  );
+}
+
 function DiaElegido({
   d,
   hoy,
@@ -291,15 +315,7 @@ function DiaElegido({
         {tiempo ? <TiempoDelDia t={tiempo} /> : null}
       </div>
       {vacio ? (
-        <div className={`${styles.tarjeta} ${styles.vacioDia}`}>
-          <span className={styles.sesIcono} data-hueco="" style={{ "--c": "var(--color-fg-subtle)" } as CSSProperties} aria-hidden>
-            <Icon name="calendario" size={20} />
-          </span>
-          <p>
-            <b>Sin entrenos</b>
-            {d.fecha > hoy ? "Tu entrenador aún no ha puesto nada este día." : "No hubo plan ni actividad."}
-          </p>
-        </div>
+        <DiaVacio fecha={d.fecha} hoy={hoy} />
       ) : (
         <ul className={`${styles.tarjeta} ${styles.lista}`}>
           {d.carreras.map((c) => (

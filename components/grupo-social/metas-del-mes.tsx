@@ -214,8 +214,9 @@ export function HojaDeHistorial({
                 ) : m.tipo === "sin_meta" ? (
                   <small>Sin meta</small>
                 ) : (
-                  // Un guion no decía nada (B-07): el mes en curso sigue, el cerrado se cerró sin llegar.
-                  <small>{m.actual ? "En marcha" : "Cerrado"}</small>
+                  // Un guion no decía nada (B-07); «En marcha» tampoco, en el sitio de una cifra
+                  // (23-dic-2026): grupo pequeño, la base no da cifras de este mes.
+                  <small>{m.actual ? "Sin cifras" : "Cerrado"}</small>
                 )}
               </span>
             </span>

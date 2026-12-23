@@ -125,6 +125,8 @@ export const ORDEN_DE_ANILLOS: readonly ClaveAnillo[] = ["ciclismo", "carrera", 
 export interface Anillo {
   clave: ClaveAnillo;
   nombre: string;
+  /** «km», «h», «ses.»: la de la cifra, para las cifras sin anillo. */
+  unidad: string;
   /**
    * `cifras`: hay hecho y objetivo; `referencia`: no hay meta y el anillo
    * se mide con el mejor de los 3 meses anteriores (o el récord del grupo),
@@ -158,6 +160,16 @@ export interface Anillos {
   anillos: Anillo[];
   /** La nota de la tarjeta si algún anillo se mide con una referencia y no con una meta. */
   referencia: string | null;
+  /**
+   * Cómo se pinta (23-dic-2026, con los datos de un grupo de verdad):
+   *  · `anillos`: cada deporte con cifra Y con qué medirla (meta, mejor mes o
+   *    récord): la tarjeta Noche con sus anillos;
+   *  · `cifras`: hay cifras, pero alguna no tiene con qué medirse: las cifras
+   *    solas, sin anillos (un anillo vacío se lee como un cero);
+   *  · `fila`: nada que contar todavía (nadie ha sumado, o el grupo es tan
+   *    pequeño que la base no da cifras): una línea, sin tarjeta Noche.
+   */
+  forma: "anillos" | "cifras" | "fila";
 }
 
 /** El mes anterior a «YYYY-MM». */
@@ -184,7 +196,7 @@ function referenciaDe(fila: FilaMetaMes, historial: readonly FilaMetaMes[]): { v
 const sinUnidad = (unidad: UnidadMeta, v: number) => formatearMeta(unidad, v).replace(/\s+(km|h|ses\.)$/, "");
 const nombreDeUnidad = (unidad: UnidadMeta) => (unidad === "sesiones" ? "ses." : unidad);
 
-function anilloDe(fila: FilaMetaMes, clave: ClaveAnillo, historial: readonly FilaMetaMes[]): Anillo {
+function anilloDe(fila: FilaMetaMes, clave: ClaveAnillo, historial: readonly FilaMetaMes[]): Omit<Anillo, "unidad"> {
   const nombre = NOMBRE_DE_META[clave];
   const u = nombreDeUnidad(fila.unidad);
   if (fila.hecho == null) {
@@ -193,12 +205,12 @@ function anilloDe(fila: FilaMetaMes, clave: ClaveAnillo, historial: readonly Fil
       nombre,
       tipo: "sin_cifras",
       hecho: null,
-      pie: fila.alcanzada ? "Conseguida" : "En marcha",
+      pie: fila.alcanzada ? "Conseguida" : "Sin cifras",
       nota: null,
       vara: null,
       fraccion: fila.alcanzada ? 1 : 0,
       alcanzada: fila.alcanzada,
-      texto: `${nombre}: ${fila.alcanzada ? "meta conseguida" : "en marcha"}`,
+      texto: `${nombre}: ${fila.alcanzada ? "meta conseguida" : "sin cifras del grupo"}`,
     };
   }
   if (fila.objetivo == null || !(fila.objetivo > 0)) {
@@ -265,13 +277,36 @@ function listaAlEmpezar(nombres: string[]): string {
  * Los tres anillos del mes (nado, bici y carrera) de `grupo_metas_mes`, o
  * `null` si no llega ninguno de los tres. El Total y la fuerza no tienen
  * anillo: siguen en la hoja de cada meta.
+ *
+ * Un deporte sin cifra no sale (con menos de `meta_minimo_participantes`
+ * OTROS con referencia, la RPC da `hecho`, `objetivo` y `récord` a NULL): en
+ * su sitio no se pone una palabra. Si no queda nada sumado, la forma es
+ * `fila` y el titular es la frase de esa línea.
  */
 export function anillosDelMes(filas: readonly FilaMetaMes[], hoy: string, historial: readonly FilaMetaMes[] = []): Anillos | null {
-  const anillos = ORDEN_DE_ANILLOS.map((c) => {
+  const todos = ORDEN_DE_ANILLOS.map((c) => {
     const f = filas.find((x) => x.clave === c);
-    return f ? anilloDe(f, c, historial) : null;
+    return f ? { ...anilloDe(f, c, historial), unidad: nombreDeUnidad(f.unidad) } : null;
   }).filter((a): a is Anillo => a !== null);
-  if (anillos.length === 0) return null;
+  if (todos.length === 0) return null;
+
+  const mes = nombreDelMes(hoy.slice(0, 7));
+  const anillos = todos.filter((a) => a.tipo !== "sin_cifras");
+  const sumado = anillos.some((a) => (filas.find((x) => x.clave === a.clave)?.hecho ?? 0) > 0);
+  if (!sumado) {
+    const { dia, dias } = diaDelMes(hoy);
+    const conseguidas = todos.filter((a) => a.alcanzada).map((a) => a.nombre);
+    const frase =
+      conseguidas.length > 0
+        ? `${listaAlEmpezar(conseguidas)}, ${conseguidas.length === 1 ? "ya conseguida" : "ya conseguidas"}`
+        : anillos.length === 0
+          ? `Las cifras de ${mes} se verán cuando más compañeros compartan sus entrenos.`
+          : dia <= 7
+            ? `${mes.charAt(0).toUpperCase() + mes.slice(1)} acaba de empezar para el grupo.`
+            : `El grupo aún no ha sumado nada en ${mes}.`;
+    return { mes, dia, dias, titular: frase, anillos: [], referencia: null, forma: "fila" };
+  }
+  const forma = anillos.every((a) => a.tipo === "cifras" || a.tipo === "referencia") ? "anillos" : "cifras";
   const conVara = anillos.filter((a) => a.tipo === "referencia");
   const referencia =
     conVara.length === 0
@@ -300,7 +335,7 @@ export function anillosDelMes(filas: readonly FilaMetaMes[], hoy: string, histor
     else if (alRitmo.length > 0) titular = `Al ritmo en ${lista(alRitmo)}`;
     else if (encima.length > 0) titular = `${listaAlEmpezar(encima)}, por encima de ${conVara.every((a) => a.vara === "record") ? "su récord" : "su mejor mes"}`;
   }
-  return { mes: nombreDelMes(hoy.slice(0, 7)), dia, dias, titular, anillos, referencia };
+  return { mes, dia, dias, titular, anillos, referencia, forma };
 }
 
 /** El pie de la tarjeta: la semana del grupo («64 %», «meta 80 %»), o `null` si no hay. */

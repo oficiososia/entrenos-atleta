@@ -730,6 +730,29 @@
   color: var(--color-fg);
 }
 
+/* Hoy sin plan: subir lo entrenado por libre (el destino del «+»). */
+.vacioDia p {
+  flex: 1;
+  min-width: 0;
+}
+
+.vacioSubir {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 4px 0 8px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-acento-texto);
+}
+
+.vacioSubir svg {
+  width: 18px;
+  height: 18px;
+}
+
 .reloj {
   margin: 10px 4px 0;
   display: inline-flex;
