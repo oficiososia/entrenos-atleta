@@ -67,20 +67,6 @@
   color: var(--color-fg);
 }
 
-/* La tarjeta de la forma, con los colores de la forma (`--pmc-*`). Dos clases
- * para ganar a las de la tarjeta, que declara los suyos en el mismo elemento. */
-.forma.forma {
-  --forma-ctl: var(--pmc-ctl);
-  --forma-ctl-icono: var(--pmc-ctl);
-  --forma-atl: var(--pmc-atl);
-  --forma-atl-icono: var(--pmc-atl);
-  --forma-tsb: var(--pmc-tsb-pos);
-}
-
-.forma.forma[data-frescura="negativa"] {
-  --forma-tsb: var(--pmc-tsb-neg);
-}
-
 .tarjeta {
   padding: 16px;
   border-radius: var(--radius-tarjeta);

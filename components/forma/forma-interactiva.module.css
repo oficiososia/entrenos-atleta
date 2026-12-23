@@ -24,33 +24,6 @@
   outline-offset: 4px;
 }
 
-/* Las dos líneas se destapan de izquierda a derecha en vez de dibujarse con
- * rayas: aquí la tarjeta llega a medir el doble que su viewBox (escritorio) y
- * Chrome mide las rayas de un trazo `non-scaling-stroke` en píxeles de
- * pantalla, así que la línea se quedaba a medias. */
-.lienzo path[vector-effect] {
-  stroke-dasharray: none;
-  stroke-dashoffset: 0;
-  animation: descubre 1.2s var(--curva) 0.15s both;
-}
-
-@keyframes descubre {
-  from {
-    clip-path: inset(-8px 100% -8px 0);
-  }
-
-  to {
-    clip-path: inset(-8px);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .lienzo path[vector-effect] {
-    animation: none;
-    clip-path: none;
-  }
-}
-
 /* El cursor: una raya de arriba abajo y un punto en cada línea, más grande
  * que el de hoy (se lee bajo el dedo). */
 .cursor {

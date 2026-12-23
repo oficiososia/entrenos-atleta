@@ -99,7 +99,7 @@ async function Forma() {
   }
   return (
     <>
-      <FormaInteractiva serie={f.serie} claseDeTarjeta={s.forma} />
+      <FormaInteractiva serie={f.serie} />
       {esFormaOrientativa(diasConForma(f.serie)) ? (
         <p className={s.notas}>
           La forma necesita unas 6 semanas de entrenos para ser fiable. Lo que ves es el arranque.

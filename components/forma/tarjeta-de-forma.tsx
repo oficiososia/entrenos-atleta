@@ -13,12 +13,12 @@ import s from "./forma.module.css";
  * punto de hoy; y debajo las tres métricas, cada una con su icono en un
  * cuadrado de 28 px (como Ajustes de iOS) y una frase que dice qué es.
  *
- * Las líneas se dibujan solas (`stroke-dashoffset` sobre `pathLength=1`) y los
+ * Las líneas se dibujan solas (se destapan con `clip-path`, de izquierda a derecha) y los
  * puntos de hoy aparecen al final; con `prefers-reduced-motion`, ya dibujadas.
  *
- * Colores: solo tokens que ya existen. Fondo = el secundario de la marca
- * (`--marca-secundario-*`), fatiga = el naranja de la Z6 (`--zone-z6*`),
- * frescura = éxito o aviso (`--color-success*` / `--color-warning*`).
+ * Colores: los de la forma del kit (`--pmc-*`, validados con `dataviz` en
+ * claro y en oscuro). Fondo = `--pmc-ctl`, fatiga = `--pmc-atl`, frescura =
+ * `--pmc-tsb-pos` o `--pmc-tsb-neg`. Los mismos en Hoy, Calendario y Analítica.
  *
  * Sin servidor ni cliente propio: lo pinta quien tenga la serie. No hereda
  * nada de la pantalla que la usa (ni márgenes ni estilos de «Hoy»): es una
@@ -144,8 +144,8 @@ export function TarjetaDeForma({
           <line key={y} x1="0" x2={g.ancho} y1={y} y2={y} className={s.guia} vectorEffect="non-scaling-stroke" />
         ))}
         <path d={g.ctlRelleno} fill={`url(#${id}-relleno)`} className={s.relleno} />
-        <path d={g.ctl} pathLength={1} className={`${s.linea} ${s.lineaCtl}`} vectorEffect="non-scaling-stroke" />
-        <path d={g.atl} pathLength={1} className={`${s.linea} ${s.lineaAtl}`} vectorEffect="non-scaling-stroke" />
+        <path d={g.ctl} className={`${s.linea} ${s.lineaCtl}`} vectorEffect="non-scaling-stroke" />
+        <path d={g.atl} className={`${s.linea} ${s.lineaAtl}`} vectorEffect="non-scaling-stroke" />
       </svg>
       {/* Los puntos de hoy van fuera del SVG estirado: así son círculos, no óvalos. */}
       <div className={s.puntos} aria-hidden>

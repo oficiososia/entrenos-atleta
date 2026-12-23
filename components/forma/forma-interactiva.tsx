@@ -52,13 +52,10 @@ export const RANGOS: readonly { id: RangoDeForma; etiqueta: string }[] = [
 
 export function FormaInteractiva({
   serie,
-  claseDeTarjeta,
   className,
 }: {
   /** La PMC diaria, en orden y hasta hoy; el año entero si se quiere el rango «Año». */
   serie: readonly PuntoDeLaPmc[];
-  /** Para la tarjeta (los colores de quien la pinta), no para moverla. */
-  claseDeTarjeta?: string;
   className?: string;
 }) {
   const idPanel = `forma${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
@@ -127,7 +124,6 @@ export function FormaInteractiva({
             key={rango}
             serie={serie}
             grafica={g}
-            className={claseDeTarjeta}
             subtitulo={`${cuando}, ${orientativa && !punto ? "aún orientativa" : comoVaLaFrescura(leido.tsb)}`}
             lectura={punto}
             pie={punto ? fechaCorta(punto.date) : "hoy"}
