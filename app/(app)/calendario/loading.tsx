@@ -51,14 +51,14 @@ export default function Loading() {
           <div className={`cabecera-marca ${styles.head}`}>
             <div className={styles.headText}>
               <Skeleton className="h-4 w-32" />
-              <Skeleton className="mt-2 h-9 w-44" />
+              <Skeleton className="mt-1.5 h-9 w-44" />
             </div>
             <div className={styles.monthNav}>
               <Skeleton className="size-11 rounded-full" />
               <Skeleton className="size-11 rounded-full" />
             </div>
           </div>
-          <Skeleton className={`h-[50px] rounded-full ${styles.selectorVista}`} />
+          <Skeleton className={`h-12 rounded-full ${styles.selectorVista}`} />
           <VistaSemanaSkeleton />
           <span className="sr-only" role="status">
             Cargando el calendario…

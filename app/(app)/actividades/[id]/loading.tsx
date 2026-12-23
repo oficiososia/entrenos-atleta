@@ -1,6 +1,10 @@
+"use client";
+
+import { useParams } from "next/navigation";
+
 import { Page } from "@/components/layout/layouts";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Pantalla } from "@/components/layout/transiciones";
+import { Compartido, Pantalla, nombreCompartido } from "@/components/layout/transiciones";
 import { Cielo } from "@/components/layout/cielo";
 
 import styles from "@/components/actividades/actividades.module.css";
@@ -17,8 +21,16 @@ import s from "@/components/actividades/pantalla.module.css";
  * clases-gancho (`.volver`, `.acciones`, la de acciones última en el DOM): es
  * la MISMA regla de rejilla la que coloca el botón de intervals.icu arriba a
  * la derecha en escritorio en los dos sitios.
+ *
+ * ELEMENTO COMPARTIDO (transiciones, 23-dic-2026): la silueta del héroe lleva
+ * el MISMO nombre que la ficha de la lista y que el héroe de la página
+ * (`actividad-<id>`, sacado de la URL: por eso es de cliente). Así la ficha
+ * tocada viaja a su sitio en cuanto se toca, aunque los datos tarden, y al
+ * llegar la página la silueta se convierte en el héroe de verdad (la misma
+ * pareja). El alto, el del héroe en el móvil (251 px medidos a 375 y 430).
  */
 export default function Loading() {
+  const { id } = useParams<{ id: string }>();
   return (
     <Pantalla>
       <Cielo>
@@ -28,7 +40,9 @@ export default function Loading() {
             <Skeleton className="mb-3 h-4 w-44" />
             <div className="flex flex-col gap-4">
               <div className={s.cabeza}>
-                <Skeleton className="h-[300px] w-full rounded-[var(--radius-tarjeta)] sm:h-[250px]" />
+                <Compartido nombre={nombreCompartido.actividad(id)}>
+                  <Skeleton className="h-[251px] w-full rounded-[var(--radius-tarjeta)] sm:h-[250px]" />
+                </Compartido>
                 <div className={s.lado}>
                   <Skeleton className="h-[120px] w-full rounded-[var(--radius-tarjeta)]" />
                 </div>

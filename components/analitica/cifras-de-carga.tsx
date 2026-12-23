@@ -50,3 +50,31 @@ export async function CifrasDeCarga({ athleteId }: { athleteId: string }) {
     </dl>
   );
 }
+
+/**
+ * La silueta de las tres cifras (transiciones, 23-dic-2026): las MISMAS
+ * baldosas, con sus rótulos de verdad, y en el sitio de la cifra y de la
+ * pastilla de tendencia un hueco translúcido del mismo tamaño (el texto va
+ * dentro, transparente, para que mida lo mismo). Sin ella, la cabecera crecía
+ * ~190 px al llegar el PMC y empujaba la pantalla entera hacia abajo. La usan
+ * el `loading.tsx` de Analítica y el `<Suspense>` de la cabecera.
+ */
+export function CifrasDeCargaEsqueleto() {
+  return (
+    <dl className={s.cifrasCabecera} aria-hidden>
+      {CIFRAS.map(({ k, etiqueta, detalle, muestra }) => (
+        <div key={k} className={s.cifraCabecera}>
+          <dt className={s.cifraEtiqueta}>
+            <span className={s.cifraMuestra} style={{ background: muestra }} />
+            {etiqueta}
+          </dt>
+          <dd className={s.cifraValor}>
+            <span className={`cifra ${s.cifraHueco}`}>00</span>
+            <span className={`${s.cifraTendencia} ${s.cifraHueco}`}>+0 en 7 días</span>
+          </dd>
+          <dd className={s.cifraDetalle}>{detalle}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}

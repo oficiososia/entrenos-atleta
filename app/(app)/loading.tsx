@@ -6,6 +6,7 @@ import { Page } from "@/components/layout/layouts";
 import { CardSkeleton, Skeleton } from "@/components/ui/skeleton";
 import { EsqueletoDeHoy } from "@/components/hoy/esqueletos";
 import { Pantalla } from "@/components/layout/transiciones";
+import { AjustesEsqueleto } from "@/components/cuenta/ajustes-esqueleto";
 
 /**
  * Esqueleto del grupo (app).
@@ -37,6 +38,11 @@ import { Pantalla } from "@/components/layout/transiciones";
  */
 export default function Loading() {
   const pathname = usePathname();
+
+  // /ajustes tiene su silueta (`ajustes/(inicio)/loading.tsx`), pero si se
+  // toca antes de que Next la haya precargado sale ESTE esqueleto: que sea la
+  // misma, y no cajas grises sin cabecera (transiciones, 23-dic-2026).
+  if (pathname === "/ajustes") return <AjustesEsqueleto />;
 
   if (pathname === "/") {
     return (

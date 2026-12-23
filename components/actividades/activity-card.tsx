@@ -145,9 +145,11 @@ export function ActivityCard({
   activity: ActivityForCard;
   href?: string;
   /**
-   * ¿Viaja a la cabecera de su detalle (elemento compartido)? Sí de uno a uno
-   * (el detalle del día); no en la lista larga de /actividades
-   * (`docs/rediseno-efectos.md`).
+   * ¿Viaja a la cabecera de su detalle (elemento compartido)? Sí por defecto,
+   * también en la lista de /actividades (transiciones, 23-dic-2026): React solo
+   * pone el nombre a la PAREJA que se forma (la ficha tocada y la silueta del
+   * héroe de `actividades/[id]/loading.tsx`), no a las treinta fichas, así que
+   * la lista larga no paga nada. `false` para una ficha que no deba viajar.
    */
   compartido?: boolean;
 }) {

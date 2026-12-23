@@ -288,6 +288,10 @@ function BloqueDeSesion({
           href={`/calendario/dia/${hero.iso}`}
           transitionTypes={IR_AL_DETALLE}
           data-tour="hoy-entreno"
+          // El día ENTERO precargado (transiciones, 23-dic): con el destino ya
+          // en caché se pinta en el mismo commit que la navegación y la tarjeta
+          // viaja a su sitio (`<Compartido>` `sesion-<id>`).
+          prefetch
           className={cn(s.tarjeta, s.sesion, s.pulsable)}
           aria-labelledby={`${ids.titulo} ${ids.horario}`}
           aria-describedby={conCifras ? `${ids.cifras} ${ids.estado}` : ids.estado}
