@@ -1,14 +1,26 @@
 import type { Metadata } from "next";
 
-import { MarcoDeEntrada, TarjetaDeEntrada, TituloDeEntrada } from "@/components/entrada/marco-de-entrada";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import {
+  BotoneraDeEntrar,
+  EnlaceDeTexto,
+  PantallaDeEntrar,
+  PasosDeEntrar,
+  TituloDeEntrar,
+  VolverDeEntrar,
+  estilosDeEntrar as styles,
+} from "@/components/entrar/pantalla-de-entrar";
 
 import { irAlCodigo } from "./actions";
+import { FormularioDelCodigo } from "./formulario-del-codigo";
 
 /**
  * `/alta` — para quien tiene el CÓDIGO y no el enlace: lo teclea y va a
  * `/alta/<código>`. Pública, sin sesión.
+ *
+ * Del boceto de Entrar (23-dic-2026): el paso 1 de 3 del alta. La acción
+ * (`irAlCodigo`) y lo que recibe (`codigo`) no han cambiado. El boceto enseña
+ * además el nombre del club al comprobar el código: hoy la comprobación solo
+ * devuelve si el código vale, así que esa tarjeta no está.
  */
 
 export const metadata: Metadata = { title: "Alta", robots: { index: false, follow: false } };
@@ -21,36 +33,27 @@ export default async function AltaPage({
   const { codigo, error } = await searchParams;
   const noExiste = error === "no_existe";
   return (
-    <MarcoDeEntrada>
-      <TituloDeEntrada titulo="Alta" />
-      <TarjetaDeEntrada>
-        <form action={irAlCodigo} className="flex flex-col gap-5">
-          <label className="flex flex-col gap-1.5">
-            <span className="text-[length:var(--fs-4)] font-semibold">Código</span>
-            <Input
-              defaultValue={noExiste ? (codigo ?? "").slice(0, 40) : undefined}
-              aria-invalid={noExiste || undefined}
-              aria-describedby={noExiste ? "codigo-error" : undefined}
-              name="codigo"
-              required
-              autoComplete="off"
-              autoCapitalize="none"
-              spellCheck={false}
-              inputMode="text"
-              maxLength={40}
-              className="font-mono tracking-widest"
-            />
-            {noExiste ? (
-              <span id="codigo-error" role="alert" className="text-[length:var(--fs-4)] text-[color:var(--color-danger-text)]">
-                Ese código no existe. Revísalo con cuidado o pídele otro a tu entrenador.
-              </span>
-            ) : null}
-          </label>
-          <Button type="submit" variant="oro" size="lg" formAware className="w-full">
-            Seguir
-          </Button>
-        </form>
-      </TarjetaDeEntrada>
-    </MarcoDeEntrada>
+    <PantallaDeEntrar>
+      <VolverDeEntrar href="/bienvenida" />
+      <PasosDeEntrar paso={1} />
+      <TituloDeEntrar titulo="El código de tu club">
+        Te lo da tu entrenador o tu club. Son letras y números.
+      </TituloDeEntrar>
+
+      <FormularioDelCodigo
+        accion={irAlCodigo}
+        codigo={noExiste ? (codigo ?? "").slice(0, 40) : undefined}
+        errorDelCodigo={
+          noExiste ? "Ese código no existe. Revísalo letra a letra o pídele otro a tu entrenador." : undefined
+        }
+      />
+
+      <BotoneraDeEntrar centrada>
+        <p className={styles.nota}>¿Ya tienes contraseña?</p>
+        <EnlaceDeTexto href="/login" sentido="adelante">
+          Iniciar sesión
+        </EnlaceDeTexto>
+      </BotoneraDeEntrar>
+    </PantallaDeEntrar>
   );
 }
