@@ -9,10 +9,10 @@ import { Page } from "@/components/layout/layouts";
 import s from "@/components/analitica/analitica.module.css";
 import { Cielo } from "@/components/layout/cielo";
 import { TituloDeAnalitica } from "@/components/analitica/titulo";
-import { CifrasDeCarga } from "@/components/analitica/cifras-de-carga";
+import { CifrasDeCarga, CifrasDeCargaEsqueleto } from "@/components/analitica/cifras-de-carga";
+import { esqueletoDeCarga, esqueletoDeGrafica, esqueletoDeTotales, esqueletoDeZonas } from "@/components/analitica/esqueletos";
 import chartStyles from "@/components/actividades/actividades.module.css";
 import { AyudaDeTermino } from "@/components/ayuda/ayuda-de-termino";
-import { Skeleton } from "@/components/ui/skeleton";
 import {
   getZonesAggregateForAthlete,
   getPicosForAthlete,
@@ -111,19 +111,6 @@ function incompatibilityNotice(
   }
   return null;
 }
-
-const chartSkeleton = <Skeleton className={`rounded-[var(--radius-tarjeta)] ${s.ancha} h-64`} />;
-
-/**
- * Silueta de «Totales por disciplina».
- *
- * Mide LO MISMO que la tarjeta que va a llegar (rótulo, selector y tabla de
- * tres disciplinas) porque la versión de antes era una caja de 176 px y la
- * sección real medía 492: al resolverse, empujaba 316 px hacia abajo todo lo
- * que venía después (CLS 0,2175 en 390×844). Un esqueleto que miente sobre su
- * tamaño se percibe peor que no poner ninguno.
- */
-const totalsSkeleton = <Skeleton aria-hidden className="rounded-[var(--radius-tarjeta)] h-[350px] w-full sm:h-[358px]" />;
 
 /**
  * «Tu carga» (CTL · ATL · TSB con la previsión): vivía en Actividades, donde el
@@ -358,12 +345,12 @@ export default async function AnaliticaPage({
             </div>
 
             {/* Tu carga, lo primero (plan de intuitividad, P3), en su Suspense. */}
-            <Revelado fallback={chartSkeleton}>
+            <Revelado fallback={esqueletoDeGrafica}>
               <CargaSection athleteId={athlete.id} />
             </Revelado>
 
             {/* Totales — todo el histórico, así que difiere en Suspense */}
-            <Revelado fallback={totalsSkeleton}>
+            <Revelado fallback={esqueletoDeTotales}>
               <TotalsSection athleteId={athlete.id} />
             </Revelado>
 
@@ -371,7 +358,7 @@ export default async function AnaliticaPage({
                 lectura —y la de la última actividad, sin `?range=`— frenaba la
                 pantalla entera, y las otras tres secciones no ARRANCABAN hasta
                 que acabase. Ahora salen las cuatro a la vez. */}
-            <Revelado fallback={zonasSkeleton}>
+            <Revelado fallback={esqueletoDeZonas}>
               <ZonasSection
                 athleteId={athlete.id}
                 rangeParam={params.range}
@@ -383,7 +370,7 @@ export default async function AnaliticaPage({
 
             {/* Curvas de picos + modelo: el histórico entero, diferido en Suspense */}
             {(showCycling || showRunning) && (
-              <Revelado fallback={chartSkeleton}>
+              <Revelado fallback={esqueletoDeGrafica}>
                 <PicosSection
                   athleteId={athlete.id}
                   periodo={periodoPicos}
@@ -395,7 +382,7 @@ export default async function AnaliticaPage({
 
             {/* Potencia de carrera (Stryd) — se auto-oculta si no hay datos. */}
             {showRunning && (
-              <Revelado fallback={chartSkeleton}>
+              <Revelado fallback={esqueletoDeGrafica}>
                 <RunPowerSection athleteId={athlete.id} />
               </Revelado>
             )}
@@ -526,13 +513,5 @@ async function ZonasSection({
     </section>
   );
 }
-
-/**
- * Silueta de «Tiempo en zonas»: rótulo, controles y la barra con su leyenda.
- * Medida en el build de producción (14-nov-2026, 390/834/1440): la tarjeta
- * con el vacío de una línea mide 206-214 px; con la barra y su leyenda, más.
- * 300 px queda entre las dos para que ninguna empuje mucho al llegar.
- */
-const zonasSkeleton = <Skeleton aria-hidden className="rounded-[var(--radius-tarjeta)] h-[300px] w-full" />;
 
 export const metadata: Metadata = { title: "Analítica" };

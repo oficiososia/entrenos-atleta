@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 
 import { requireAthlete, type Athlete } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -92,6 +91,13 @@ function extractBodyWeightKg(athlete: Athlete): number | null {
 export default async function ZonasPage() {
   const athlete = await requireAthlete();
   const bodyWeightKg = extractBodyWeightKg(athlete);
+  // El aviso de pulso máximo arranca YA, a la vez que todo lo demás, y se
+  // espera con la pantalla (transiciones, 23-dic-2026). En su `<Suspense>`
+  // llegaba ~30 ms después que las zonas y, cuando había aviso, empujaba
+  // la pantalla entera hacia abajo (CLS 0,15 medido a 375 px). Son dos
+  // lecturas pequeñas que van en paralelo: no alargan la espera.
+  // Un fallo suyo no tumba Zonas: sin aviso, como cuando no hay nada que decir.
+  const avisoDePulso = MaxHrSuggestion().catch(() => null);
   const [physiology, pendientes] = await Promise.all([
     getPhysiology(athlete.id),
     getPropuestasPendientes(athlete.id),
@@ -156,14 +162,11 @@ export default async function ZonasPage() {
             }
           />
 
-          {/* El aviso de pulso máximo, a medida de lectura. Sin esqueleto, a
-              propósito: casi siempre resuelve a `null`, y un hueco reservado se
-              desplomaba al llegar (CLS 0,0735 medido en 390×844). */}
-          <Prose>
-            <Suspense fallback={null}>
-              <MaxHrSuggestion />
-            </Suspense>
-          </Prose>
+          {/* El aviso de pulso máximo, a medida de lectura. Sin esqueleto ni
+              Suspense: se espera con la pantalla (ver `avisoDePulso`). Un hueco
+              reservado se desplomaba al llegar (CLS 0,0735 en 390×844) y, en su
+              Suspense, el aviso empujaba todo al llegar (CLS 0,15 a 375). */}
+          <Prose>{await avisoDePulso}</Prose>
 
           {/* PRIMERO las zonas: es lo que se viene a mirar («¿a cuánto va mi
               Z4?»). Los umbrales van DEBAJO, como de dónde salen (26-oct-2026:

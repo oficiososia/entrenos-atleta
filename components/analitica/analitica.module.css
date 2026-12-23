@@ -268,3 +268,26 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* El hueco de una cifra que aún no ha llegado (`CifrasDeCargaEsqueleto`):
+ * mismo tamaño que el texto de verdad (va dentro, transparente) y un velo
+ * blanco sobre el verde de la cabecera, con el brillo de `.esqueleto`
+ * (quieto con reduced-motion). */
+.cifraHueco {
+  border-radius: 8px;
+  background: rgb(255 255 255 / 0.18);
+  color: transparent;
+  animation: hueco-late 1.4s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+@keyframes hueco-late {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cifraHueco {
+    animation: none;
+  }
+}
