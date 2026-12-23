@@ -1,0 +1,1571 @@
+/**
+ * EL CHAT (23-dic-2026) — la pantalla de una conversación y la lista de
+ * conversaciones, con la base del iPhone y la marca de la casa. Sale de la
+ * maqueta aprobada (`entrenos-archivo/2026-12-23-mockup-ajustes-chat-entrar`).
+ *
+ * Una conversación es una pantalla EMPUJADA: en el móvil tapa la barra de
+ * pestañas (se apaga desde aquí con `:has()`, sin tocar el armazón) y lleva
+ * arriba su barra de vidrio con «volver». El hilo ocupa toda la pantalla y
+ * pasa POR DEBAJO de la barra y del campo de escribir, que son las dos únicas
+ * capas con desenfoque (y la tarjeta de lo fijado, que flota con ellas).
+ *
+ * El hilo va en una caja `column-reverse`: su origen de scroll es el final, así
+ * que abre con el último mensaje a la vista sin una línea de JavaScript, sin
+ * salto al hidratar, y cargar mensajes antiguos por arriba no mueve lo que se
+ * está leyendo.
+ *
+ * Formas: tokens de la casa (`--radio-*`). La píldora, solo donde la usa iOS:
+ * las burbujas, el campo y las insignias. Letra del sistema. El movimiento con
+ * `--dur-*`, `--ease-*` y `--mov-*` (que valen 0 con «reducir movimiento»).
+ */
+
+/* ── La pantalla ────────────────────────────────────────────────────────── */
+
+.pantalla {
+  /* Los dos colores que solo existen aquí. La burbuja ajena es la superficie
+   * secundaria de la casa; la propia, la tinta de la marca (Noche) en claro y
+   * su azul pizarra en oscuro, como la maqueta. Blanco sobre #34445c da 9,9:1. */
+  --chat-suyo: var(--color-surface-2);
+  --chat-suyo-fg: var(--color-fg);
+  --chat-mio: light-dark(var(--marca-tinta), #34445c);
+  --chat-mio-fg: light-dark(#f7f5f0, #ffffff);
+  /* La esquina de una burbuja y del campo: el radio de hoja de la casa (20 px),
+   * el de la escala más cercano a los 18 de la maqueta. Encadenadas, el pequeño. */
+  --chat-burbuja: var(--radio-hoja);
+  /* Lo que miden la barra y el campo si aún no se han medido (sin salto). */
+  --alto-cabeza: calc(var(--safe-top, 0px) + 72px);
+  --alto-pie: calc(var(--safe-bottom, 0px) + 60px);
+  --teclado: 0px;
+  --vv-arriba: 0px;
+  --columna: 720px;
+
+  position: relative;
+  /* Por encima de la franja de la zona segura del armazón (z 20): la barra de
+   * vidrio llega hasta arriba del todo en el iPhone instalado. */
+  z-index: 21;
+  isolation: isolate;
+  box-sizing: border-box;
+  display: block;
+  height: calc(100% + var(--safe-top, 0px));
+  min-height: 0;
+  margin-top: calc(var(--safe-top, 0px) * -1);
+  /* Con el teclado del iPhone arriba, la pantalla se encoge a lo que se ve. */
+  padding: var(--vv-arriba) 0 var(--teclado);
+  overflow: hidden;
+  background: var(--color-bg);
+  color: var(--color-fg);
+}
+
+/* En el móvil la conversación tapa las pestañas: es una pantalla empujada. */
+@media (max-width: 1023.98px) {
+  :global([data-capa-de-hojas]):has(.pantalla) > :global(nav[aria-label="Navegación principal"]) {
+    display: none;
+  }
+}
+
+.marco {
+  position: relative;
+  height: 100%;
+  min-height: 0;
+}
+
+/* ── La barra de arriba ─────────────────────────────────────────────────── */
+
+.cabeza {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.cabeza > * {
+  pointer-events: auto;
+}
+
+.vidrio {
+  background: var(--vidrio);
+  -webkit-backdrop-filter: var(--vidrio-desenfoque);
+  backdrop-filter: var(--vidrio-desenfoque);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .vidrio {
+    background: var(--vidrio-solido);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .vidrio {
+    background: var(--vidrio-solido);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+.barra {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 4px;
+  min-height: 72px;
+  padding: calc(var(--safe-top, 0px) + 4px) 8px 4px;
+  box-shadow: 0 0.5px 0 var(--color-border);
+}
+
+.volver {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  min-width: var(--touch);
+  min-height: var(--touch);
+  max-width: 100%;
+  padding-inline: 2px 8px;
+  border-radius: var(--radio-boton);
+  color: var(--color-acento-texto);
+  font-size: 1.0625rem;
+  line-height: 1.2;
+  text-decoration: none;
+}
+
+.volver > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.volver svg {
+  flex: none;
+  margin-inline-start: -4px;
+}
+
+.quien {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-width: var(--touch);
+  min-height: var(--touch);
+  max-width: min(56vw, 320px);
+  padding: 2px 6px;
+  border: 0;
+  border-radius: var(--radio-boton);
+  background: none;
+  color: var(--color-fg);
+  font: inherit;
+  text-align: center;
+}
+
+button.quien {
+  cursor: pointer;
+}
+
+.nombre {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  max-width: 100%;
+  margin: 0;
+  font-size: var(--fs-1);
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+.nombre > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nombre svg {
+  flex: none;
+  color: var(--color-fg-subtle);
+}
+
+.barraFin {
+  justify-self: end;
+  display: flex;
+  align-items: center;
+}
+
+.botonDeBarra {
+  display: grid;
+  place-items: center;
+  width: var(--touch);
+  height: var(--touch);
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--color-acento-texto);
+  cursor: pointer;
+}
+
+.volver:focus-visible,
+.quien:focus-visible,
+.botonDeBarra:focus-visible,
+.idea:focus-visible,
+.chip:focus-visible,
+.reintentar:focus-visible,
+.enlace:focus-visible,
+.mas:focus-visible,
+.enviar:focus-visible,
+.accionDeBurbuja:focus-visible,
+.verAcciones:focus-visible,
+.anteriores:focus-visible,
+.quitar:focus-visible,
+.tarjeta:focus-visible,
+.fila:focus-visible,
+.opcion:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* En escritorio hay barra lateral: no hay a dónde «volver». */
+@media (min-width: 1024px) {
+  .pantalla {
+    z-index: auto;
+    height: 100%;
+    margin-top: 0;
+  }
+
+  .volver {
+    visibility: hidden;
+  }
+}
+
+/* ── Avatares ───────────────────────────────────────────────────────────── */
+
+.avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--lado, 40px);
+  height: var(--lado, 40px);
+  border-radius: 50%;
+  background: var(--color-surface-2);
+  color: var(--color-fg-muted);
+  font-size: calc(var(--lado, 40px) * 0.38);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  user-select: none;
+}
+
+.avatar[data-quien="entrenador"] {
+  background: var(--color-coach);
+  color: var(--color-coach-fg);
+}
+
+.avatar[data-quien="grupo"] {
+  background: var(--chat-mio, light-dark(var(--marca-tinta), #34445c));
+  color: var(--chat-mio-fg, #ffffff);
+}
+
+.pila {
+  display: flex;
+  align-items: center;
+  height: 40px;
+}
+
+.pila > .avatar {
+  --lado: 30px;
+  box-shadow: 0 0 0 2px var(--color-bg);
+}
+
+.pila > .avatar + .avatar {
+  margin-inline-start: -9px;
+}
+
+/* ── Lo que flota bajo la barra (lo fijado, el aviso de avisos) ─────────── */
+
+.flotante {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  max-width: var(--columna);
+  margin-inline: auto;
+  padding: 8px 12px 0;
+}
+
+.flotante:empty {
+  display: none;
+}
+
+/* Lo que flota trae sus márgenes de cuando vivía en otra maqueta. */
+.cabeza .flotante > * {
+  margin: 0;
+}
+
+/* Lo fijado del grupo: una tarjeta de vidrio que flota bajo la barra. Plegada,
+ * dos renglones como mucho; abierta, las próximas quedadas y el anuncio. */
+.fijado {
+  --radio-interior: var(--radio-pequeno);
+  border: 0.5px solid var(--vidrio-borde, var(--color-border));
+  border-radius: var(--radio-control);
+  box-shadow: 0 8px 22px -16px color-mix(in srgb, var(--marca-tinta) 60%, transparent);
+  overflow: hidden;
+}
+
+.fijadoCabecera {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: var(--touch);
+  padding: 6px 10px 6px 12px;
+  border: 0;
+  background: none;
+  color: var(--color-fg);
+  font: inherit;
+  font-size: var(--fs-3);
+  line-height: 1.3;
+  text-align: start;
+  cursor: pointer;
+}
+
+.fijadoCabecera:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+.fijadoCabecera > svg:first-child {
+  color: var(--color-acento-texto);
+}
+
+.fijadoCabecera > svg:last-child {
+  color: var(--color-fg-subtle);
+}
+
+.fijadoResumen {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.fijadoDentro {
+  max-height: min(46vh, 320px);
+  padding: 0 8px 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* ── El hilo ────────────────────────────────────────────────────────────── */
+
+.hilo {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column-reverse;
+  overflow: hidden auto;
+  overflow-anchor: none;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+
+.hiloDentro {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: var(--columna);
+  min-height: 100%;
+  margin-inline: auto;
+  padding: calc(var(--alto-cabeza) + 8px) 12px calc(var(--alto-pie) + 8px);
+}
+
+/* Empuja lo poco que haya hacia abajo, como en Mensajes. */
+.tope {
+  flex: 1 1 0;
+}
+
+.fin {
+  flex: none;
+  height: 1px;
+}
+
+.lista {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.anterioresFila {
+  display: flex;
+  justify-content: center;
+  padding: 4px 0 8px;
+}
+
+.anteriores {
+  min-height: var(--touch);
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--color-acento-texto);
+  font: inherit;
+  font-size: var(--fs-3);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.anteriores:disabled {
+  color: var(--color-fg-subtle);
+  cursor: default;
+}
+
+/* El separador de día: la única hora a la vista. */
+.dia {
+  margin: 14px 0 8px;
+  color: var(--color-fg-subtle);
+  font-size: var(--fs-1);
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.dia > time {
+  font-weight: 400;
+}
+
+.lista > .dia:first-child {
+  margin-top: 4px;
+}
+
+/* «2 mensajes nuevos», con una raya a cada lado. */
+.nuevos {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 0 8px;
+  color: var(--color-acento-texto);
+  font-size: var(--fs-1);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.nuevos::before,
+.nuevos::after {
+  content: "";
+  flex: 1;
+  height: 0.5px;
+  min-height: 0.5px;
+  background: currentcolor;
+  opacity: 0.45;
+}
+
+/* Un aviso del sistema (grupo): centrado, sin burbuja. */
+.sistema {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 6px;
+  max-width: 84%;
+  margin: 8px auto;
+  color: var(--color-fg-subtle);
+  font-size: var(--fs-3);
+  line-height: 1.35;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.sistema svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+.sistema[data-clave="cita_cancelada"] svg,
+.sistema[data-clave="tiempo_adverso"] svg {
+  color: var(--color-danger-text);
+}
+
+.sistema[data-clave^="logro"] svg {
+  color: var(--color-acento-texto);
+}
+
+.sistema time {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Una fila con su burbuja ────────────────────────────────────────────── */
+
+.m {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  margin-top: 2px;
+  min-width: 0;
+}
+
+.m[data-primero] {
+  margin-top: 8px;
+}
+
+.m[data-mio] {
+  justify-content: flex-end;
+}
+
+/* El hueco del avatar se guarda siempre (grupo): la tanda queda alineada. */
+.hueco {
+  flex: none;
+  width: 28px;
+  height: 28px;
+}
+
+.hueco > .avatar {
+  --lado: 28px;
+}
+
+.col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  max-width: 76%;
+}
+
+.m[data-mio] > .col {
+  align-items: flex-end;
+}
+
+@media (min-width: 640px) {
+  .col {
+    max-width: min(76%, 520px);
+  }
+}
+
+.autor {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  margin: 0 0 3px 12px;
+  color: var(--color-fg-subtle);
+  font-size: var(--fs-1);
+  line-height: 1.3;
+}
+
+.autor > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.etiqueta {
+  flex: none;
+  padding: 1px 6px;
+  border-radius: var(--radio-pequeno);
+  background: color-mix(in srgb, var(--color-coach) 14%, transparent);
+  color: var(--color-coach-text);
+  font-size: var(--fs-1);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.b {
+  position: relative;
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  padding: 8px 12px;
+  border-radius: var(--chat-burbuja);
+  background: var(--chat-suyo);
+  color: var(--chat-suyo-fg);
+  font-size: 1rem;
+  line-height: 1.32;
+  /* Una palabra de 300 letras o una dirección larga se parten: nada desborda. */
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.m[data-mio] .b {
+  background: var(--chat-mio);
+  color: var(--chat-mio-fg);
+}
+
+/* Las burbujas de una tanda se encadenan: esquina corta del lado del autor. */
+.m:not([data-mio]):not([data-primero]) .b {
+  border-start-start-radius: var(--radio-pequeno);
+}
+.m:not([data-mio]):not([data-ultimo]) .b {
+  border-end-start-radius: var(--radio-pequeno);
+}
+.m[data-mio]:not([data-primero]) .b {
+  border-start-end-radius: var(--radio-pequeno);
+}
+.m[data-mio]:not([data-ultimo]) .b {
+  border-end-end-radius: var(--radio-pequeno);
+}
+
+.b[data-estado="enviando"] {
+  opacity: 0.62;
+}
+.b[data-estado="fallo"] {
+  opacity: 0.85;
+}
+
+/* Solo emojis (1 a 3): sin burbuja y grandes. */
+.b[data-emojis] {
+  padding: 0 2px;
+  background: none !important;
+  color: var(--color-fg);
+  line-height: 1.15;
+}
+.b[data-emojis="1"] {
+  font-size: 3rem;
+}
+.b[data-emojis="2"] {
+  font-size: 2.5rem;
+}
+.b[data-emojis="3"] {
+  font-size: 2.125rem;
+}
+
+/* Una foto: la burbuja es su marco. */
+.b[data-foto] {
+  padding: 3px;
+  overflow: hidden;
+}
+
+.texto {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.b[data-foto] > .texto {
+  padding: 6px 9px 5px;
+}
+
+.borrado {
+  font-style: italic;
+  opacity: 0.8;
+}
+
+/* Lo que estoy mandando, visto ya en su burbuja: la foto local y el audio. */
+.fotoLocal,
+.fotoDelGrupo {
+  display: block;
+  width: min(240px, 100%);
+  aspect-ratio: 4 / 3;
+  border-radius: calc(var(--chat-burbuja) - 3px);
+  object-fit: cover;
+  background: color-mix(in srgb, currentcolor 10%, transparent);
+}
+
+.audioLocal {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.nota {
+  margin: 0;
+  font-size: var(--fs-3);
+  font-style: italic;
+  opacity: 0.85;
+}
+
+/* Un enlace: el color de la burbuja, subrayado. El relleno vertical no mueve
+ * el renglón y le da 44 px al dedo. */
+.enlace {
+  padding-block: 12px;
+  border-radius: var(--radio-pequeno);
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}
+
+/* La cita de «responder». */
+.cita {
+  display: block;
+  margin: 0 0 6px;
+  padding: 2px 0 2px 8px;
+  border-inline-start: 2px solid currentcolor;
+  font-size: var(--fs-3);
+  line-height: 1.3;
+  opacity: 0.92;
+}
+
+.cita > b,
+.cita > span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* La tarjeta de un adjunto con datos (una sesión, una quedada). */
+.tarjeta {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: min(232px, 60vw);
+  min-height: var(--touch);
+  margin: 0 0 6px;
+  padding: 8px 8px 8px 9px;
+  border: 0;
+  border-radius: var(--radio-control);
+  background: color-mix(in srgb, currentcolor 9%, transparent);
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.tarjeta:last-child {
+  margin-bottom: 0;
+}
+
+.tarjetaIcono {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radio-pequeno);
+  background: color-mix(in srgb, currentcolor 12%, transparent);
+}
+
+.tarjetaTitulo {
+  display: block;
+  overflow: hidden;
+  font-size: 0.90625rem;
+  font-weight: 600;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tarjetaSub {
+  display: block;
+  overflow: hidden;
+  font-size: var(--fs-1);
+  line-height: 1.3;
+  opacity: 0.86;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.tarjeta > svg {
+  opacity: 0.6;
+}
+
+/* El estado bajo mi último mensaje. */
+.estado {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 3px 4px 0;
+  color: var(--color-fg-subtle);
+  font-size: var(--fs-1);
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
+
+/* «No se ha enviado · Reintentar»: en la burbuja que falló. */
+.reintentar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--touch);
+  margin: 0;
+  padding: 0 4px;
+  border: 0;
+  border-radius: var(--radio-boton);
+  background: none;
+  color: var(--color-danger-text);
+  font: inherit;
+  font-size: var(--fs-3);
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: end;
+  cursor: pointer;
+}
+
+.bola {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--color-danger-text);
+  color: var(--color-bg);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* Lo que se puede hacer con un mensaje (grupo): responder, borrar. */
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.accionDeBurbuja {
+  min-width: var(--touch);
+  min-height: var(--touch);
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--color-acento-texto);
+  font: inherit;
+  font-size: var(--fs-3);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.accionDeBurbuja[data-peligro] {
+  color: var(--color-danger-text);
+}
+
+/* Para teclado y lector: el botón que abre esas acciones. Con ratón o dedo
+ * basta tocar la burbuja; este solo se ve cuando recibe el foco. */
+.verAcciones {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-end: calc(100% + 2px);
+  display: grid;
+  place-items: center;
+  width: var(--touch);
+  height: var(--touch);
+  translate: 0 -50%;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-surface);
+  color: var(--color-fg-muted);
+  opacity: 0;
+  pointer-events: none;
+  cursor: pointer;
+}
+
+.m:not([data-mio]) .verAcciones {
+  inset-inline: calc(100% + 2px) auto;
+}
+
+.verAcciones:focus-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* La burbuja que acaba de llegar o de salir, con el salto de la maqueta. */
+@media (prefers-reduced-motion: no-preference) {
+  .m[data-recien] .b {
+    transform-origin: 0% 100%;
+    animation: sale 0.45s var(--ease-spring) both;
+  }
+  .m[data-recien][data-mio] .b {
+    transform-origin: 100% 100%;
+  }
+}
+
+@keyframes sale {
+  from {
+    opacity: 0;
+    transform: translateY(var(--mov-y)) scale(var(--mov-escala));
+  }
+}
+
+/* ── «Mensajes nuevos» ──────────────────────────────────────────────────── */
+
+.chipCaja {
+  position: absolute;
+  inset: auto 0 calc(var(--alto-pie) + 8px);
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--touch);
+  padding: 0 14px 0 16px;
+  border: 0.5px solid var(--color-border);
+  border-radius: 999px;
+  box-shadow: 0 6px 18px -10px color-mix(in srgb, var(--marca-tinta) 55%, transparent);
+  color: var(--color-acento-texto);
+  font: inherit;
+  font-size: var(--fs-3);
+  font-weight: 600;
+  pointer-events: auto;
+  cursor: pointer;
+  animation: aparece var(--dur-base) var(--ease-out) both;
+}
+
+@keyframes aparece {
+  from {
+    opacity: 0;
+    transform: translateY(var(--mov-y));
+  }
+}
+
+/* ── El campo de escribir ───────────────────────────────────────────────── */
+
+.pie {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 3;
+  box-shadow: 0 -0.5px 0 var(--color-border);
+}
+
+.pieDentro {
+  width: 100%;
+  max-width: var(--columna);
+  margin-inline: auto;
+  padding: 8px 6px calc(8px + var(--safe-bottom, 0px));
+}
+
+/* Con el teclado arriba no hay indicador de inicio que salvar. */
+.pantalla[data-teclado] .pieDentro {
+  padding-bottom: 8px;
+}
+
+.aviso {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 0 6px 8px;
+  color: var(--color-fg-muted);
+  font-size: var(--fs-3);
+  line-height: 1.35;
+  text-align: center;
+}
+
+.aviso[data-tono="peligro"] {
+  color: var(--color-danger-text);
+}
+
+.aviso svg {
+  flex: none;
+}
+
+.escribir {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+/* 44 al dedo; el redondel que se ve mide 36. */
+.mas {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--touch);
+  height: var(--touch);
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--color-fg-muted);
+  cursor: pointer;
+}
+
+.mas > span {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--color-fg) 9%, transparent);
+}
+
+.mas:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.campo {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  min-width: 0;
+  min-height: 38px;
+  margin-block: 3px;
+  border-radius: var(--radio-hoja);
+  background: var(--color-surface);
+  box-shadow: inset 0 0 0 0.5px var(--color-border);
+}
+
+.campo:focus-within {
+  box-shadow: inset 0 0 0 1px var(--color-focus);
+}
+
+.entrada {
+  flex: 1;
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  /* Cinco renglones y, a partir de ahí, se desplaza por dentro. */
+  max-height: calc(1.32em * 5 + 17px);
+  margin: 0;
+  padding: 8.5px 4px 8.5px 14px;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--color-fg);
+  /* 16 px: por debajo, el iPhone amplía la página al enfocar. */
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1.32;
+  resize: none;
+  overflow-wrap: anywhere;
+  field-sizing: content;
+}
+
+.entrada::placeholder {
+  color: var(--color-fg-subtle);
+  opacity: 1;
+}
+
+/* Enviar: 44 al dedo dentro del campo; el redondel que se ve mide 30. */
+.enviar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--touch);
+  height: var(--touch);
+  margin: -3px -3px -3px 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+
+.enviar > span {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--color-acento-relleno);
+  color: light-dark(#ffffff, var(--marca-tinta));
+  transition:
+    transform var(--dur-base) var(--ease-spring),
+    opacity var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out);
+}
+
+.enviar:disabled {
+  cursor: default;
+}
+
+.enviar:disabled > span {
+  background: color-mix(in srgb, var(--color-fg) 14%, transparent);
+  color: var(--color-fg-subtle);
+  transform: scale(0.86);
+}
+
+.enviar:not(:disabled):active > span,
+.mas:not(:disabled):active > span {
+  transform: scale(0.9);
+}
+
+/* Lo que se va a mandar con el mensaje: la respuesta citada, la foto, el audio. */
+.adjuntos {
+  display: grid;
+  gap: 6px;
+  margin: 0 6px 8px;
+}
+
+.adjuntos:empty {
+  display: none;
+}
+
+.pendiente {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 6px 4px 6px 10px;
+  border-radius: var(--radio-control);
+  background: var(--color-surface);
+  box-shadow: inset 0 0 0 0.5px var(--color-border);
+  font-size: var(--fs-3);
+  line-height: 1.3;
+}
+
+.pendiente > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.pendiente b,
+.pendiente span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pendiente b {
+  color: var(--color-acento-texto);
+  font-weight: 600;
+}
+
+.pendiente img {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radio-pequeno);
+  object-fit: cover;
+}
+
+.quitar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--touch);
+  height: var(--touch);
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--color-fg-muted);
+  cursor: pointer;
+}
+
+/* Grabando un audio. */
+.grabando {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.grabandoEstado {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: var(--radio-hoja);
+  background: var(--color-surface);
+  box-shadow: inset 0 0 0 0.5px var(--color-border);
+  font-variant-numeric: tabular-nums;
+}
+
+.punto {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--color-danger-text);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .punto {
+    animation: late 1.2s ease-in-out infinite;
+  }
+}
+
+@keyframes late {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* Solo lectura (un menor, alguien en pausa). */
+.soloLee {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--touch);
+  margin: 0;
+  padding: 2px 10px;
+  color: var(--color-fg-muted);
+  font-size: var(--fs-3);
+  line-height: 1.35;
+  text-align: center;
+}
+
+.soloLee svg {
+  flex: none;
+}
+
+/* Las opciones de «+», dentro de la hoja de la casa. */
+.opciones {
+  display: grid;
+  gap: 0;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  border-radius: var(--radio-control);
+  background: var(--color-surface-2);
+  overflow: hidden;
+}
+
+.opcion {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 14px;
+  border: 0;
+  background: none;
+  color: var(--color-fg);
+  font: inherit;
+  font-size: 1rem;
+  text-align: start;
+  cursor: pointer;
+}
+
+.opciones > li + li > .opcion {
+  box-shadow: inset 0 0.5px 0 var(--color-border);
+}
+
+.opcion svg {
+  color: var(--color-acento-texto);
+}
+
+.opcion small {
+  display: block;
+  color: var(--color-fg-muted);
+  font-size: var(--fs-3);
+}
+
+/* ── Vacío ──────────────────────────────────────────────────────────────── */
+
+.vacio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin: auto 0;
+  padding: 24px 12px;
+  text-align: center;
+}
+
+.vacio > .avatar {
+  --lado: 76px;
+  margin-bottom: 10px;
+}
+
+.vacio h2 {
+  margin: 0;
+  font-size: var(--fs-6);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.vacio p {
+  max-width: 30ch;
+  margin: 0;
+  color: var(--color-fg-muted);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
+.ideas {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  max-width: 340px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.idea {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 10px 8px 14px;
+  border: 0;
+  border-radius: var(--radio-control);
+  background: var(--color-surface);
+  box-shadow: inset 0 0 0 0.5px var(--color-border);
+  color: var(--color-fg);
+  font: inherit;
+  font-size: 0.9375rem;
+  text-align: start;
+  cursor: pointer;
+}
+
+.idea svg {
+  flex: none;
+  color: var(--color-fg-subtle);
+}
+
+/* ── Error al cargar ────────────────────────────────────────────────────── */
+
+.fallo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin: auto 0;
+  padding: 24px 16px;
+  text-align: center;
+}
+
+.fallo h2 {
+  margin: 0;
+  font-size: var(--fs-6);
+  font-weight: 600;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.fallo p {
+  max-width: 32ch;
+  margin: 0 0 12px;
+  color: var(--color-fg-muted);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+
+.botonLleno {
+  display: inline-grid;
+  place-items: center;
+  min-width: 160px;
+  min-height: var(--touch);
+  padding: 0 20px;
+  border: 0;
+  border-radius: var(--radio-boton);
+  background: var(--chat-mio, var(--marca-tinta));
+  color: var(--chat-mio-fg, #ffffff);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.botonLleno:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* ── Cargando: el esqueleto con la forma exacta del hilo ────────────────── */
+
+.esqDia {
+  width: 70px;
+  height: 11px;
+  margin: 14px auto 10px;
+  border-radius: var(--radio-pequeno);
+  background: var(--color-surface-2);
+}
+
+.esqFila {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.esqFila[data-mio] {
+  justify-content: flex-end;
+}
+
+.esqAvatar {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--color-surface-2);
+}
+
+.esqBurbuja {
+  height: 37px;
+  border-radius: var(--chat-burbuja);
+  background: var(--color-surface-2);
+}
+
+.esqRedondo {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--color-surface-2);
+}
+
+.esqNombre {
+  width: 74px;
+  height: 11px;
+  border-radius: var(--radio-pequeno);
+  background: var(--color-surface-2);
+}
+
+.esqCampo {
+  flex: 1;
+  height: 38px;
+  margin-block: 3px;
+  border-radius: var(--radio-hoja);
+  background: var(--color-surface);
+  box-shadow: inset 0 0 0 0.5px var(--color-border);
+}
+
+.esqMas {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--touch);
+  height: var(--touch);
+}
+
+.esqMas::before {
+  content: "";
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--color-surface-2);
+}
+
+/* ── La lista de conversaciones ─────────────────────────────────────────── */
+
+.conversaciones {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-radius: var(--radio-tarjeta);
+  background: var(--color-surface);
+  overflow: hidden;
+}
+
+.fila {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  min-height: 76px;
+  padding: 10px 14px 10px 12px;
+  color: var(--color-fg);
+  text-decoration: none;
+}
+
+.fila > .avatar,
+.fila > .pila > .avatar {
+  --lado: 52px;
+}
+
+.fila > .pila {
+  width: 52px;
+  height: 52px;
+}
+
+.fila > .pila > .avatar {
+  --lado: 34px;
+  box-shadow: 0 0 0 2px var(--color-surface);
+}
+
+.fila > .pila > .avatar + .avatar {
+  margin-inline-start: -16px;
+  margin-block-start: 16px;
+}
+
+.filaTexto {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.filaArriba,
+.filaAbajo {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.filaNombre {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.filaHora {
+  flex: none;
+  color: var(--color-fg-subtle);
+  font-size: var(--fs-3);
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
+
+.fila[data-sin-leer] .filaHora {
+  color: var(--color-acento-texto);
+  font-weight: 600;
+}
+
+.filaAbajo {
+  align-items: center;
+}
+
+.filaUltimo {
+  flex: 1;
+  display: -webkit-box;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--color-fg-muted);
+  font-size: 0.9375rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.fila[data-sin-leer] .filaUltimo {
+  color: var(--color-fg);
+}
+
+/* La misma insignia de sin leer que la cabecera de Grupo. */
+.insignia {
+  flex: none;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: light-dark(#d70015, #e0262d);
+  color: #ffffff;
+  font-size: var(--fs-1);
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.conversaciones > li + li > .fila {
+  box-shadow: inset 0 0.5px 0 var(--color-border);
+  /* La raya empieza donde el texto, como en una lista del iPhone. */
+  background: linear-gradient(to right, var(--color-surface) 76px, transparent 76px) top left / 100% 1px no-repeat;
+}
+
+.esqLinea {
+  height: 12px;
+  border-radius: var(--radio-pequeno);
+  background: var(--color-surface-2);
+}
