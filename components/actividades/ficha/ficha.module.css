@@ -913,6 +913,164 @@
   overflow-wrap: anywhere;
 }
 
+/* ──────────────────────────  El tiempo que hizo · Tus mejores de esta salida */
+
+/* Filas llanas: el nombre a un lado y el valor al otro, con un filo entre
+ * ellas. El mismo tamaño que las filas de «Lo que tocaba». */
+.tarjetaDeFilas,
+.tiempo {
+  overflow: hidden;
+}
+
+.filasSimples {
+  margin: 0;
+}
+
+.filasSimples > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  padding: 8px 16px;
+  font-size: 15px;
+  line-height: 20px;
+}
+
+.filasSimples > div + div {
+  border-top: 0.5px solid var(--color-border);
+}
+
+.filasSimples dt {
+  min-width: 0;
+  color: var(--color-fg-muted);
+}
+
+.filasSimples dd {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin: 0;
+  color: var(--color-fg);
+  white-space: nowrap;
+}
+
+.filasSimples dd b {
+  font-weight: 600;
+}
+
+.filasSimples dd > span:not([data-tono]) {
+  font-size: 13px;
+  color: var(--color-fg-muted);
+}
+
+/* Dos grupos (potencia y distancia): cada uno con su nombre, en minúsculas. */
+.grupoDeFilas + .grupoDeFilas {
+  border-top: 0.5px solid var(--color-border);
+}
+
+.grupoDeFilas h3 {
+  padding: 12px 16px 0;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+  color: var(--color-fg-muted);
+}
+
+/* Las tres cifras del tiempo: como las de la cabecera de la ficha, dentro de
+ * su tarjeta. Las columnas se reparten según lo que ocupa cada una («Viento
+ * del NO» es más ancha que «Humedad») y así caben a 360. */
+.cifrasDelTiempo {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  margin: 0;
+  /* 2 + 14 de cada columna: el texto empieza en 16, como las filas de debajo. */
+  padding: 14px 2px;
+}
+
+.cifrasDelTiempo > div {
+  position: relative;
+  min-width: 0;
+  padding: 0 14px;
+}
+
+.cifrasDelTiempo > div + div::before {
+  content: "";
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: 0;
+  border-left: 0.5px solid var(--color-border);
+}
+
+.cifrasDelTiempo dt {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-fg-muted);
+}
+
+.cifrasDelTiempo abbr {
+  text-decoration: none;
+}
+
+.cifrasDelTiempo dd {
+  display: flex;
+  align-items: baseline;
+  gap: 3px;
+  margin: 2px 0 0;
+  white-space: nowrap;
+}
+
+.cifrasDelTiempo b {
+  font-family: var(--font-cifras);
+  font-size: clamp(22px, 6.9vw, 28px);
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--color-fg);
+}
+
+.cifrasDelTiempo em {
+  font-style: normal;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-fg-muted);
+}
+
+.tiempo .filasSimples {
+  border-top: 0.5px solid var(--color-border);
+}
+
+/* El crédito de los datos: una línea pequeña al pie. Su enlace se toca en 44. */
+.creditoDelTiempo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
+  margin: 0 4px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-fg-muted);
+}
+
+.creditoDelTiempo a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.creditoDelTiempo a:focus-visible {
+  outline: 2px solid var(--color-acento-texto);
+  outline-offset: -2px;
+  border-radius: 4px;
+}
+
 .masDatos {
   display: flex;
   flex-direction: column;

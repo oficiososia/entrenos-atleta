@@ -86,9 +86,6 @@ vi.mock("@/components/actividades/ficha/sensaciones", () => ({
     createElement("div", { "data-pieza": "hoja", "data-sesion": sesion?.id ?? "" }, children),
   BotonDeSensaciones: ({ children }: { children: React.ReactNode }) => createElement("button", { "data-pieza": "abrir-hoja" }, children),
 }));
-vi.mock("@/components/actividades/detalle-del-recorrido", () => ({
-  DetalleDelRecorrido: () => createElement("div", { "data-pieza": "recorrido" }),
-}));
 // Lo reconstruido de la serie: aquí se finge (sus cuentas tienen sus propios tests).
 const { leerDetalleCompleto } = vi.hoisted(() => ({
   leerDetalleCompleto: vi.fn(async () => ({ detalle: null, marcas: { distancia: [], potencia: [] }, clima: null })),
@@ -442,19 +439,91 @@ describe("el mapa del recorrido", () => {
     expect(out).toContain("Ver las 40 (28 más)");
   });
 
-  it("lo que la maqueta no dibuja (marcas, clima, largos) sigue al final, sin repetir vueltas ni altitud", async () => {
+  it("sin marcas, clima ni largos, no hay ni «Tus mejores» ni «El tiempo que hizo» ni «Más de esta salida»", async () => {
     devolver([filaIcu()], [], ID_ICU);
     leerDetalleCompleto.mockResolvedValueOnce({ detalle: detalle(), marcas: { distancia: [], potencia: [] }, clima: null } as never);
-    expect(await pintar(ID_ICU)).not.toContain('data-pieza="recorrido"');
 
+    const out = await pintar(ID_ICU);
+
+    expect(out).not.toContain("Tus mejores de esta salida");
+    expect(out).not.toContain("El tiempo que hizo");
+    expect(out).not.toContain("Más de esta salida");
+  });
+
+  it("las mejores marcas y el clima van al final en el idioma de la ficha: filas, títulos en minúsculas y ninguna tabla vieja", async () => {
+    devolver([filaIcu()], [], ID_ICU);
     leerDetalleCompleto.mockResolvedValueOnce({
       detalle: detalle(),
-      marcas: { distancia: [{ etiqueta: "5 km" }], potencia: [] },
+      marcas: {
+        distancia: [],
+        potencia: [
+          { clave: 5, valor: 356 },
+          { clave: 300, valor: 234 },
+        ],
+      },
+      clima: {
+        v: 1,
+        hora: "2026-03-14T06:00",
+        lat: 42.46,
+        lng: -2.45,
+        temperaturaC: 6.2,
+        humedadPct: 78.4,
+        puntoRocioC: 2,
+        vientoKmh: 9.3,
+        vientoDirGrados: 315,
+        rachaKmh: 18,
+        nubosidadPct: 40,
+        wbgtC: 5.1,
+        wbgtConfianza: "alta",
+        api: "archive",
+        capturadoEn: "2026-03-15T00:00:00Z",
+      },
+    } as never);
+
+    const out = await pintar(ID_ICU);
+
+    // Las marcas: «5 s» y «356 W» en una fila, sin cabecera de tabla.
+    expect(out).toContain("Tus mejores de esta salida");
+    expect(out).toMatch(/<dt>5 s<\/dt><dd><b>356\sW<\/b><\/dd>/);
+    expect(out).toMatch(/<dt>5 min<\/dt><dd><b>234\sW<\/b><\/dd>/);
+    expect(out).not.toMatch(/Duración<|MEJORES MARCAS|Mejores marcas/);
+    // Sin copia de los picos que leer (el cliente de la prueba no la tiene), nadie es récord.
+    expect(out).not.toContain("Récord");
+
+    // El clima: tres cifras, lo demás en filas y el crédito al pie.
+    expect(out).toContain("El tiempo que hizo");
+    expect(out).toMatch(/Temperatura<\/dt><dd><b>6<\/b><em>°C<\/em>/);
+    expect(out).toMatch(/Viento del <abbr title="noroeste">NO<\/abbr><\/dt><dd><b>9<\/b><em>km\/h<\/em>/);
+    expect(out).toMatch(/Humedad<\/dt><dd><b>78<\/b><em>%<\/em>/);
+    expect(out).toMatch(/Índice de calor \(WBGT\)<\/dt><dd><b>5,1 °C<\/b>/);
+    expect(out).toMatch(/Rachas de viento<\/dt><dd><b>18 km\/h<\/b>/);
+    expect(out).toMatch(/Nubes<\/dt><dd><b>40 %<\/b>/);
+    expect(out).toContain("Dato de las 06:00 UTC.");
+    expect(out).toContain('href="https://open-meteo.com/"');
+    expect(out).not.toMatch(/>Clima<|WBGT<\/dt>|uppercase/);
+
+    // Y van después de lo de la maqueta.
+    expect(out.indexOf("Tus mejores de esta salida")).toBeGreaterThan(out.indexOf("Cómo te ha ido"));
+    expect(out.indexOf("El tiempo que hizo")).toBeGreaterThan(out.indexOf("Tus mejores de esta salida"));
+  });
+
+  it("los largos de la piscina salen con la tabla de la ficha, con sus descansos y sus brazadas", async () => {
+    devolver([filaIcu({ type: "Swim" })], [], ID_ICU);
+    const largo = (n: number | null, over: Record<string, unknown> = {}) => ({ n, descanso: n == null, tiempo_s: 28, distancia_m: n == null ? null : 25, brazadas: n == null ? null : 18, estilo: n == null ? null : "Libre", ritmo_100m_s: n == null ? null : 112, swolf: null, ...over });
+    leerDetalleCompleto.mockResolvedValueOnce({
+      detalle: detalle({ traza: null, largos: [largo(1), largo(2), largo(null, { tiempo_s: 20 }), largo(3)], piscina_m: 25 }),
+      marcas: { distancia: [], potencia: [] },
       clima: null,
     } as never);
+
     const out = await pintar(ID_ICU);
-    expect(out).toContain("Más de esta salida");
-    expect(out).toContain('data-pieza="recorrido"');
+
+    expect(out).toContain("Largos");
+    expect(out).toContain("3 × 25 m");
+    expect(out).toContain("Largo 1, libre");
+    expect(out).toContain("Descanso");
+    expect(out).toContain("Brazadas");
+    expect(out).toContain("1:52");
   });
 
   it("«Crear segmento» sale en los «…» solo si la salida tiene un recorrido del que crearlo, y lleva su id", async () => {

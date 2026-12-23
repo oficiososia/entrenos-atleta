@@ -3,10 +3,11 @@ import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 
 import { FichaDeLaActividad, Seccion, type ChipDeEstado, type DatosDeLaFicha } from "@/components/actividades/ficha/ficha";
-import type { FilaDeVuelta } from "@/components/actividades/ficha/vueltas";
+import { TusMejores } from "@/components/actividades/ficha/mejores";
+import { ElTiempoQueHizo } from "@/components/actividades/ficha/tiempo";
+import { VueltasDeLaFicha, type FilaDeVuelta } from "@/components/actividades/ficha/vueltas";
 import type { FilaDeZona } from "@/components/actividades/ficha/zonas";
 import fichaCss from "@/components/actividades/ficha/ficha.module.css";
-import { DetalleDelRecorrido } from "@/components/actividades/detalle-del-recorrido";
 import { Pantalla } from "@/components/layout/transiciones";
 import { SegmentosDeLaActividad } from "@/components/segmentos/segmentos-de-la-actividad";
 import { leerAplausosDeLaFicha } from "@/lib/actividades/aplausos-de-la-ficha";
@@ -36,6 +37,7 @@ import {
 import { esIdIntervals, esIdTp, etiquetaOrigen, type Actividad } from "@/lib/actividades/fusion";
 import { detectIntervals } from "@/lib/actividades/intervals-detect";
 import { largosTotales } from "@/lib/actividades/largos";
+import { leerRecordsGuardados, marcasDeLaFicha } from "@/lib/actividades/marcas-de-la-ficha";
 import { leerActividad } from "@/lib/actividades/leer";
 import { buildOverlay } from "@/lib/actividades/overlay";
 import type { Tramo } from "@/lib/actividades/parciales";
@@ -48,6 +50,7 @@ import { requireAthlete } from "@/lib/auth";
 import { leerUmbralesDeLaFicha } from "@/lib/actividades/umbrales-de-la-ficha";
 import { objetivoDe, SIN_UMBRALES } from "@/lib/descargar-al-reloj/objetivos";
 import { bucketToZone, zoneColor, zoneTextColor, type DisciplineCode } from "@/lib/design/tokens";
+import { formatPaceValue } from "@/lib/format";
 import { traerDetalleIcu } from "@/lib/intervals-icu/detalle";
 import { getIcuToken } from "@/lib/intervals-icu/rpc";
 import { detectarAlLlegar } from "@/lib/segmentos/al-llegar";
@@ -401,24 +404,56 @@ export default async function ActivityDetailPage({ params }: { params: Promise<{
     },
   };
 
-  // Lo que la maqueta no dibuja y la pantalla ya enseñaba: los segmentos de la
-  // salida, los largos de la piscina, las mejores marcas y el clima. Altitud,
+  // ── Lo que la maqueta no dibuja y la pantalla ya enseñaba, en el idioma de
+  // la ficha: los largos de la piscina, las mejores marcas, el clima y, al
+  // final, lo que el atleta escribió y los segmentos de la salida. Altitud,
   // vueltas y parciales ya van arriba, en las gráficas y en su tabla.
-  const resto = {
-    ...datos,
-    detalle: reconstruido ? { ...reconstruido, altitud: null, vueltas: null, parciales: null } : null,
-  };
-  const hayResto = !!(resto.detalle?.largos || datos.marcas.distancia.length || datos.marcas.potencia.length || datos.clima);
-  const extra =
-    haySegmentos || hayResto || activity.description ? (
-      <Seccion id="mas" titulo="Más de esta salida" tarjeta={false}>
-        <div className={fichaCss.masDatos}>
-          {activity.description ? <p className={fichaCss.descripcion}>{activity.description}</p> : null}
-          {haySegmentos && origenDeSegmento ? <SegmentosDeLaActividad actividadId={origenDeSegmento} datos={deSegmentos} /> : null}
-          {hayResto ? <DetalleDelRecorrido datos={resto} disciplina={disciplina} /> : null}
-        </div>
-      </Seccion>
-    ) : null;
+  const largosNadados = reconstruido?.largos && reconstruido.largos.length > 0 ? reconstruido.largos : null;
+  const filasDeLargos: FilaDeVuelta[] | null = largosNadados
+    ? largosNadados.map((l, i) => ({
+        n: i,
+        nombre: l.descanso ? "Descanso" : `Largo ${l.n ?? ""}${l.estilo ? `, ${l.estilo.toLowerCase()}` : ""}`.trim(),
+        tiempo: formatTimePrecise(l.tiempo_s),
+        esfuerzo: l.ritmo_100m_s ? formatPaceValue(l.ritmo_100m_s) : null,
+        pulso: l.brazadas != null ? String(l.brazadas) : null,
+      }))
+    : null;
+  const nadados = largosNadados?.filter((l) => !l.descanso).length ?? 0;
+
+  // El récord sale de la copia guardada de los picos (una fila, por su clave):
+  // solo se pide si hay marcas del deporte de esa curva. Nada del histórico.
+  const conRecord = (disciplina === "ciclismo" && datos.marcas.potencia.length > 0) || (disciplina === "carrera" && datos.marcas.distancia.length > 0);
+  const records = conRecord ? await leerRecordsGuardados(supabase, athlete.id) : null;
+  const mejores = marcasDeLaFicha(datos.marcas, {
+    disciplina,
+    ids: [activity.id, activity.intervals_id, activity.trainingpeaks_id, activity.trainingpeaks_id ? `tp-${activity.trainingpeaks_id}` : null],
+    records,
+  });
+
+  const extra = (
+    <>
+      {filasDeLargos ? (
+        <Seccion id="largos" titulo="Largos" alLado={`${nadados} × ${reconstruido?.piscina_m ?? "?"} m`} className={fichaCss.tarjetaDeTabla}>
+          <VueltasDeLaFicha
+            filas={filasDeLargos}
+            columnaDeEsfuerzo="Ritmo /100 m"
+            conPulso={filasDeLargos.some((f) => f.pulso != null)}
+            columnaDePulso="Brazadas"
+          />
+        </Seccion>
+      ) : null}
+      <TusMejores grupos={mejores} />
+      {datos.clima ? <ElTiempoQueHizo clima={datos.clima} /> : null}
+      {haySegmentos || activity.description ? (
+        <Seccion id="mas" titulo="Más de esta salida" tarjeta={false}>
+          <div className={fichaCss.masDatos}>
+            {activity.description ? <p className={fichaCss.descripcion}>{activity.description}</p> : null}
+            {haySegmentos && origenDeSegmento ? <SegmentosDeLaActividad actividadId={origenDeSegmento} datos={deSegmentos} /> : null}
+          </div>
+        </Seccion>
+      ) : null}
+    </>
+  );
 
   return (
     <Pantalla>

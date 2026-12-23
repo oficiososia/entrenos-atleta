@@ -11,6 +11,7 @@ export interface FilaDeVuelta {
   /** Potencia («312 W») o ritmo («4:12/km»), según la actividad. */
   /** `null`: esa vuelta no lo trae. */
   esfuerzo: string | null;
+  /** El pulso («148 ppm») o, en los largos, las brazadas. */
   pulso: string | null;
 }
 
@@ -21,7 +22,18 @@ const A_LA_VISTA = 12;
  * de doce (una sesión de 40 vueltas) salen las doce primeras y un botón que
  * enseña el resto: la ficha no se convierte en una tabla interminable.
  */
-export function VueltasDeLaFicha({ filas, columnaDeEsfuerzo, conPulso }: { filas: FilaDeVuelta[]; columnaDeEsfuerzo: string; conPulso: boolean }) {
+export function VueltasDeLaFicha({
+  filas,
+  columnaDeEsfuerzo,
+  conPulso,
+  columnaDePulso = "Pulso",
+}: {
+  filas: FilaDeVuelta[];
+  columnaDeEsfuerzo: string;
+  conPulso: boolean;
+  /** El nombre de la última columna: en los largos de la piscina son las brazadas. */
+  columnaDePulso?: string;
+}) {
   const [todas, setTodas] = useState(false);
   const visibles = todas ? filas : filas.slice(0, A_LA_VISTA);
   const ocultas = filas.length - visibles.length;
@@ -35,7 +47,7 @@ export function VueltasDeLaFicha({ filas, columnaDeEsfuerzo, conPulso }: { filas
             </th>
             <th scope="col">Tiempo</th>
             <th scope="col">{columnaDeEsfuerzo}</th>
-            {conPulso ? <th scope="col">Pulso</th> : null}
+            {conPulso ? <th scope="col">{columnaDePulso}</th> : null}
           </tr>
         </thead>
         <tbody>
