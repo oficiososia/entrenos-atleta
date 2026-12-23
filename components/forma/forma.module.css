@@ -240,3 +240,10 @@
     opacity: 1;
   }
 }
+
+/* El hueso del esqueleto (`TarjetaDeFormaEsqueleto`); el brillo es el global `.esqueleto`. */
+.hueso {
+  display: block;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-2);
+}

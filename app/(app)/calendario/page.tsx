@@ -22,7 +22,7 @@ import { AgendaEsqueleto } from "@/components/calendario/agenda-esqueleto";
 import { diaDeLaAgenda, type CarreraDelDia, type DiaDeLaAgenda, type TiempoDeLaAgenda } from "@/components/calendario/agenda";
 import { vistaDeLaAgenda } from "@/components/calendario/agenda-url";
 import { diaDeLaSemana } from "@/components/calendario/fecha";
-import type { PuntoDeLaForma } from "@/components/calendario/forma";
+import type { PuntoDeLaForma } from "@/components/calendario/forma-del-dia";
 import { DIA_LARGO, MONTH_NAMES, pad2 } from "@/components/calendario/labels";
 import { PlanVacio } from "@/components/calendario/plan-vacio";
 import { SemanaDeLaAgenda } from "@/components/calendario/semana-de-la-agenda";

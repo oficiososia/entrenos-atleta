@@ -1,23 +1,27 @@
 "use client";
 
-import type { PuntoDeLaForma } from "./forma";
-import { TarjetaDeForma } from "./tarjeta-de-forma";
+import { TarjetaDeForma } from "@/components/forma/tarjeta-de-forma";
+
+import { fechaCorta } from "./fecha";
+import styles from "./agenda.module.css";
+
+/** Un día del PMC tal como lo pasa la página del Calendario. */
+export interface PuntoDeLaForma {
+  /** `AAAA-MM-DD`. */
+  f: string;
+  ctl: number;
+  atl: number;
+  tsb: number;
+}
 
 /**
- * «Tu forma» del Calendario: la ENVOLTURA por la que entra la gráfica de la
- * forma. La gráfica COMPARTIDA es la de `components/forma/` (la estrena «Hoy»,
- * rama `claude/hoy-nuevo-9cad11`); mientras esa rama no esté en esta, la
- * agenda pinta su tarjeta provisional (`tarjeta-de-forma.tsx`).
+ * «Tu forma» del Calendario: la tarjeta COMPARTIDA (`components/forma/`, la
+ * misma que Hoy) con las seis semanas que acaban en el día elegido. Si el día
+ * es futuro, acaba hoy: la tarjeta pinta lo medido, no la previsión.
  *
- * Al integrar, solo cambia este fichero (y se borran `tarjeta-de-forma.tsx`,
- * `forma.ts` y sus clases `forma*` de `agenda.module.css`):
- *
- *   import { TarjetaDeForma } from "@/components/forma/tarjeta-de-forma";
- *   const hasta = serie.filter((p) => p.f <= dia).map((p) => ({ date: p.f, ctl: p.ctl, atl: p.atl, tsb: p.tsb }));
- *   return <TarjetaDeForma serie={hasta} titulo="Tu forma" subtitulo={…«6 semanas hasta el 26 dic»…} />;
- *
- * Quien la llama no cambia: le da el PMC del rango (`null` = no se pudo leer),
- * el día elegido y hoy.
+ * Quien la llama le da el PMC del rango (`null` = no se pudo leer, que se
+ * dice; no es lo mismo que «sin datos», que no pinta nada), el día elegido y
+ * hoy.
  */
 export function FormaDelDia({
   serie,
@@ -28,5 +32,20 @@ export function FormaDelDia({
   dia: string;
   hoy: string;
 }) {
-  return <TarjetaDeForma serie={serie} dia={dia} hoy={hoy} />;
+  if (serie == null) {
+    return (
+      <section className={`${styles.tarjeta} ${styles.forma}`} aria-label="Tu forma">
+        <p className={styles.formaNota}>No hemos podido leer tu carga ahora. Vuelve a intentarlo en un rato.</p>
+      </section>
+    );
+  }
+  const fin = dia <= hoy ? dia : hoy;
+  const hasta = serie.filter((p) => p.f <= fin).map((p) => ({ date: p.f, ctl: p.ctl, atl: p.atl, tsb: p.tsb }));
+  return (
+    <TarjetaDeForma
+      serie={hasta}
+      titulo="Tu forma"
+      subtitulo={fin === hoy ? "6 semanas hasta hoy" : `6 semanas hasta el ${fechaCorta(fin)}`}
+    />
+  );
 }

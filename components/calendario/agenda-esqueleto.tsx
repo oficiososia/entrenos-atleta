@@ -1,7 +1,7 @@
 import { CabeceraGrande } from "@/components/layout/cabecera-grande";
 
 import { INICIALES } from "./labels";
-import { TarjetaDeFormaEsqueleto } from "./tarjeta-de-forma";
+import { TarjetaDeFormaEsqueleto } from "@/components/forma/tarjeta-de-forma";
 import styles from "./agenda.module.css";
 
 /**

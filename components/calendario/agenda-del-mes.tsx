@@ -51,7 +51,7 @@ import {
   type ModoDeLaAgenda,
 } from "./agenda-url";
 import { diaDeLaSemana, diaDelMes, fechaCorta, nombreDelMes, titularDelDia } from "./fecha";
-import type { PuntoDeLaForma } from "./forma";
+import type { PuntoDeLaForma } from "./forma-del-dia";
 import { INICIALES, MONTH_NAMES } from "./labels";
 import { FormaDelDia } from "./forma-del-dia";
 import styles from "./agenda.module.css";
