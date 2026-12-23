@@ -53,6 +53,7 @@ export function BannerDondeEntrenar({ sesion }: { sesion: SesionDelDia | null })
       <AccesoEnlace
         href={destinos[0].href}
         icono={<MapPin />}
+        color={color}
         etiqueta="Dónde entrenar"
         detalle={destinos[0].titulo}
       />
@@ -63,6 +64,7 @@ export function BannerDondeEntrenar({ sesion }: { sesion: SesionDelDia | null })
     <AccesoConHoja
       titulo="Dónde entrenar hoy"
       icono={<MapPin />}
+      color={color}
       etiqueta="Dónde entrenar"
       detalle={destinos.map((d) => d.titulo).join(" o ")}
     >

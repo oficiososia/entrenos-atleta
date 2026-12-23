@@ -1,27 +1,15 @@
 "use client";
 
 import type { LesionParaElDolor } from "@/lib/lesiones/dolor-del-atleta";
-import { IconoDeSensacion } from "@/components/hoy/icono-de-sensacion";
-import { useCallback, useState } from "react";
+import { useCallback, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { Download, Moon, PencilLine, RotateCcw, SkipForward } from "lucide-react";
-import { Icon } from "@/components/ui/icon";
+import { ChevronLeft, ChevronRight, Download, Moon, PencilLine, Play, RotateCcw, SkipForward } from "lucide-react";
 import { toast } from "sonner";
 
+import { Icon } from "@/components/ui/icon";
 import { Sheet } from "@/components/ui/sheet";
-import { Badge } from "@/components/ui/badge";
 import { buttonClassName } from "@/components/ui/button-clases";
-import { MainAside } from "@/components/layout/layouts";
-import { EntradaEscalonada } from "@/components/layout/entrada-escalonada";
-import {
-  CambioDeContenido,
-  Compartido,
-  DIA_ANTERIOR,
-  DIA_SIGUIENTE,
-  IR_AL_DETALLE,
-} from "@/components/layout/transiciones";
-import { useDeslizarParaCambiar } from "@/components/ui/use-deslizar-para-cambiar";
+import { CambioDeContenido, Compartido, IR_AL_DETALLE, nombreCompartido } from "@/components/layout/transiciones";
 import { SportIcon } from "@/components/icons/sport";
 import { AssignmentActionForm } from "@/components/agenda/assignment-action-form";
 import { DescargarParaMiReloj } from "@/components/descargar-al-reloj/descargar-para-mi-reloj";
@@ -34,65 +22,66 @@ import {
 } from "@/components/agenda/estado-de-la-sesion";
 import { SinDatosDelReloj } from "@/components/agenda/sin-datos-del-reloj";
 import { updateAssignmentStatus } from "@/app/(app)/actions";
-import { disciplineColor } from "@/lib/design/tokens";
+import { disciplineColor, zoneColor } from "@/lib/design/tokens";
 import { cn } from "@/lib/utils";
 import { tituloConTipo } from "@/lib/workouts/tipo-de-entreno";
+import { tramosDeTransicion } from "@/lib/previsualizacion/previsualizacion";
+import type { AthleteAssignment } from "@/lib/athlete/queries";
+import { PreguntaDeDolor } from "@/components/lesiones/pregunta-de-dolor";
 
-import { TiraDeDias, type DiaDeLaTira } from "@/components/calendario/tira-de-dias";
-import { INICIALES } from "@/components/calendario/labels";
-
-import { AccesoEnlace, Accesos, CLASE_ACCESO, ContenidoDeAcceso } from "./accesos";
+import { Accesos, AccesoEnlace, CLASE_ACCESO, ContenidoDeAcceso } from "./accesos";
 import { useCelebracion } from "./celebracion";
 import { AjusteCalorBanner } from "./ajuste-calor-banner";
 import { esSesionContinua } from "./ajuste-calor";
 import { FeedbackSheet, type FeedbackTarget } from "./feedback-sheet";
-import { PreguntaDeDolor } from "@/components/lesiones/pregunta-de-dolor";
+import { IconoDeSensacion } from "./icono-de-sensacion";
 import { MandarAMiRelojHoy } from "./mandar-a-mi-reloj-hoy";
-import {
-  PrevisualizacionDeSesion,
-  PrevisualizacionDeTransicion,
-} from "@/components/previsualizacion/previsualizacion";
-import { BotonDondeHacerlo } from "@/components/donde-hacerlo/donde-hacerlo";
 import { opcionesParaMandar } from "./mandar-a-mi-reloj";
+import { barrasDelPerfil, type BarraDePerfil } from "./perfil-de-zonas";
+import {
+  CHIP_DE_DUREZA,
+  cifrasDelEncadenado,
+  conMayuscula,
+  durezaDeLaSesion,
+  horarioDeLaSesion,
+  horarioDelEncadenado,
+  nombreDelEncadenado,
+  type TramoDelEncadenado,
+} from "./sesion-de-hoy";
 import type { HeroView, HoyView } from "./types";
-import styles from "./hoy.module.css";
+import s from "./pantalla.module.css";
+import perfil from "./hoy.module.css";
 
 /**
- * Pantalla «Hoy» — promovida desde `app/preview-diseno/full/full-app.tsx`.
+ * «TU SESIÓN» EN «HOY» (dirección A · Sesión, 23-dic-2026).
  *
- * Diferencias con el banco de pruebas, todas por la misma razón (esto ya no es
- * una maqueta, es la app):
+ * Una tarjeta que se lee en dos segundos: el deporte en su cuadrado de color
+ * con el horario, la dureza en un chip (el color de su zona), el título, tres
+ * cifras y la estructura por zonas; abajo, lo que te dejó escrito tu
+ * entrenador y «Ver pasos». Toda la tarjeta lleva al detalle del día con el
+ * elemento compartido (`<Compartido>` y `IR_AL_DETALLE`): la misma tarjeta
+ * viaja hasta allí.
  *
- *  · **No monta el `AppShell`.** La cabecera y la barra de pestañas las pone
- *    `app/(app)/layout.tsx`, y los avisos, el `<Avisos>` de sonner del layout
- *    raíz. Aquí solo va el cuerpo.
- *  · **La tira de días son enlaces `?day=`,** no estado de React. Ese filtro ya
- *    existía en la pantalla anterior: es navegable, compartible y funciona sin
- *    JS. El botón con `useState` del prototipo perdía las tres cosas.
- *  · **Los botones de estado son formularios nativos** contra
- *    `updateAssignmentStatus`, la misma action que ya usaba la agenda.
- *    «Marcar hecho» es optimista y con «Deshacer»
- *    (`components/agenda/estado-de-la-sesion.tsx`); siendo hoy y pendiente,
- *    es el principal («Hecho según el plan», `lib/athlete/marcar-hecho.ts`).
+ * Debajo, los dos gestos del día a 50 de alto: mandarla al reloj (o
+ * descargarla, con el reloj automático apagado) y marcarla hecha; y en una
+ * fila tranquila «Añadir cómo fue» y «Saltar» (o «Reabrir»). Después, la lista
+ * de iOS con lo que acompaña: tu lesión, «Me duele algo» y dónde entrenar.
  *
- * Este fichero PINTA. Todo número viene ya masticado por `view-model.ts`, que
- * a su vez solo llama a funciones que ya existían en `lib/athlete/*`.
+ * Estados: pendiente, hecha (chip «Hecho» en verde, cifras de lo hecho, cómo
+ * fue), omitida, encadenado (una tarjeta, los dos deportes, los dos perfiles
+ * con un separador de puntos), descanso, y otro día con `?day=` («Volver a
+ * hoy»). Sin plan en la semana lo pinta `hoy-empty.tsx`.
+ *
+ * Este fichero PINTA: lo que dice cada número sale de `view-model.ts` y de
+ * `sesion-de-hoy.ts`.
  */
 
-/**
- * El tipo de transición de ir de un día de la tira a otro: hacia delante o
- * hacia atrás en la semana (`<CambioDeContenido>` mueve la sesión en esa
- * dirección). Al mismo día, ninguno.
- */
-function tiposHacia(desde: string, hasta: string): string[] | undefined {
-  if (hasta > desde) return DIA_SIGUIENTE;
-  if (hasta < desde) return DIA_ANTERIOR;
-  return undefined;
-}
-
-/** El día de hoy (siempre está en la tira: es la semana en curso). */
-function hoyDe(view: HoyView): string {
-  return view.days.find((d) => d.isToday)?.iso ?? view.focusIso;
+/** Lo que llega hecho del servidor (necesita datos que no viajan al cliente). */
+export interface AccesosDelServidor {
+  /** «Tu lesión», en su hoja. Primero: es lo que restringe hoy. */
+  lesion?: ReactNode;
+  /** «Dónde entrenar hoy». Solo si la sesión en foco está por hacer. */
+  dondeEntrenar?: ReactNode;
 }
 
 const FEELING_LABEL: Record<string, string> = {
@@ -103,272 +92,104 @@ const FEELING_LABEL: Record<string, string> = {
   very_good: "Muy bien",
 };
 
-/**
- * EL PANEL (29-oct-2026, «compárala con TrainingPeaks»): las secciones que se
- * leen debajo de la sesión. Llegan hechas del servidor, cada una en su
- * `<Suspense>` (leen el calendario y el PMC: que tarden no frena la sesión).
- */
-export interface PanelDelServidor {
-  /** «Esta semana»: hecho de planificado, barras por día y cumplimiento. */
-  semana?: React.ReactNode;
-  /** «Tu forma»: CTL · ATL · TSB con su tendencia de 7 días. */
-  forma?: React.ReactNode;
-  /** «Tu próxima carrera». */
-  carrera?: React.ReactNode;
-  /** «Sin carrera apuntada · Añadir»: en la columna principal, bajo la semana. */
-  sinCarrera?: React.ReactNode;
-  /** «Próximos días»: el tiempo de hoy y los seis siguientes (`components/meteo/proximos-dias.tsx`). */
-  proximos?: React.ReactNode;
-  /** La nota de tu entrenador, a la vista (`nota-del-entrenador.tsx`). */
-  nota?: React.ReactNode;
-  /**
-   * EL HUECO DEL GRUPO (Amanecer): la insignia recién ganada
-   * (`insignia-reciente.tsx`) y «Tu grupo» (`grupo-en-hoy.tsx`: lo último de
-   * los compañeros y la meta común). Los rellena `app/(app)/page.tsx` con
-   * `leerElGrupoEnHoy`; sin grupo o sin consentimiento, no se pinta nada.
-   */
-  insignia?: React.ReactNode;
-  grupo?: React.ReactNode;
-}
-
-/**
- * Los accesos que se construyen en el SERVIDOR (necesitan datos que no viajan
- * al cliente) y que `HoyScreen` coloca en su rejilla, en este orden.
- */
-export interface AccesosDelServidor {
-  /** «Tu lesión»: la tarjeta de la lesión, en su hoja. Primero: es lo que restringe hoy. */
-  lesion?: React.ReactNode;
-  /** «Dónde entrenar hoy». Solo si la sesión en foco está por hacer. */
-  dondeEntrenar?: React.ReactNode;
-  /** «Descargar app», mientras no esté instalada: un enlace al pie, fuera de la rejilla. */
-  descargar?: React.ReactNode;
-}
-
 export function HoyScreen({
   view,
   nombre = null,
   accesos = {},
-  panel = {},
   dolor = null,
   lesionesDelDolor = [],
-  tiempo = null,
   relojAutomatico = false,
 }: {
   view: HoyView;
-  /**
-   * El interruptor del reloj automático (`lib/intervals-icu/reloj-automatico.ts`).
-   * Apagado (hoy, todos): ni «Mandar al reloj» ni su hoja; en su sitio,
-   * «Descargar para mi reloj» de la sesión en foco.
-   */
-  relojAutomatico?: boolean;
   /** Su nombre de pila, para el sello de «hecho» («¡Bien, Carla!»). */
   nombre?: string | null;
-  /**
-   * El tiempo del día en foco (`components/meteo/tiempo-de-la-sesion.tsx`),
-   * hecho en el servidor: la clave de Open-Meteo no sale de allí. `null` o
-   * nada cuando el día no tiene nada al aire libre.
-   */
-  tiempo?: React.ReactNode;
-  /** Los accesos de la rejilla que llegan hechos del servidor. */
   accesos?: AccesosDelServidor;
-  /** Las secciones del panel, hechas en el servidor. */
-  panel?: PanelDelServidor;
   /**
    * Con una lesión abierta, la hoja pide el «Dolor 0-10»: el ya apuntado por
-   * sesión. `null` = sin lesión (o sin la migración): la hoja no lo pide.
+   * sesión. `null` = sin lesión: la hoja no lo pide.
    */
   dolor?: Readonly<Record<string, number>> | null;
-  /** Con más de una lesión abierta, entre cuáles elige a cuál va el dolor. */
   lesionesDelDolor?: readonly LesionParaElDolor[];
+  /** El interruptor del reloj automático (`lib/intervals-icu/reloj-automatico.ts`). */
+  relojAutomatico?: boolean;
 }) {
   const [sheetFor, setSheetFor] = useState<FeedbackTarget | null>(null);
-  // Lo que se puede mandar al reloj: el día en foco y/o lo que queda de semana.
-  const paraMandar = opcionesParaMandar(view);
-
-  /**
-   * EL DÍA ELEGIDO, antes de que conteste el servidor. Cambiar de día es una
-   * navegación (`?day=`) y la sesión nueva tarda lo que tarde la red; la
-   * pastilla de la tira se mueve AL TOCAR (o al deslizar). Se apunta contra
-   * qué día en foco se eligió: cuando el servidor trae otro, manda el suyo.
-   */
-  const router = useRouter();
-  const [pulsado, setPulsado] = useState<{ desde: string; iso: string } | null>(null);
-  const elegido = pulsado && pulsado.desde === view.focusIso ? pulsado.iso : view.focusIso;
-  const elegir = (iso: string) => setPulsado({ desde: view.focusIso, iso });
-
-  /**
-   * EL GESTO: deslizar la sesión a la izquierda lleva al día siguiente y a la
-   * derecha al anterior (`components/ui/use-deslizar-para-cambiar.ts`). Sin
-   * salir de la semana de la tira, que es la única que pinta «Hoy» (un
-   * `?day=` de fuera se ignora en el servidor). No es la única forma: la tira
-   * sigue ahí, con teclado y sin JS.
-   */
-  const i = view.days.findIndex((d) => d.iso === elegido);
-  const diaSiguiente = i >= 0 ? view.days[i + 1] : undefined;
-  const diaAnterior = i > 0 ? view.days[i - 1] : undefined;
-  const irAlDia = (iso: string) => {
-    elegir(iso);
-    router.push(`/?day=${iso}`, { scroll: false, transitionTypes: tiposHacia(view.focusIso, iso) });
-  };
-  const gesto = useDeslizarParaCambiar({
-    alSiguiente: diaSiguiente ? () => irAlDia(diaSiguiente.iso) : null,
-    alAnterior: diaAnterior ? () => irAlDia(diaAnterior.iso) : null,
-  });
-
   const close = useCallback(() => setSheetFor(null), []);
   const saved = useCallback(() => {
     setSheetFor(null);
     toast.success("Enviado a tu entrenador");
   }, []);
 
-  /**
-   * LA MITAD QUE MANDA. La tira de siete días —que es el selector—, el entreno
-   * del día, los accesos que NO son contenido del panel (la lesión, el reloj,
-   * dónde entrenar), «Esta semana» con su anillo y la nota del entrenador (el
-   * orden del boceto de Amanecer: sesión, semana, entrenador, grupo). El 28-oct «Hoy» era solo botones
-   * para caber sin bajar; el 29-oct el atleta pidió lo contrario en contenido
-   * («súper pobre, compárala con TrainingPeaks»): ahora es su PANEL y se baja.
-   * Lo que antes eran los accesos «Tu semana» y «Carga» está a la vista.
-   */
-  const principal = (
-    <EntradaEscalonada className={styles.col}>
-      <DayStrip view={view} elegido={elegido} onElegir={elegir} />
+  const hero = view.hero;
+  const tramos = tramosDeTransicion(view.sesionesDelFoco);
+  const enElEncadenado = new Set(tramos?.map((t) => t.sesion.id) ?? []);
+  const encadenado = hero && tramos && enElEncadenado.has(hero.id) ? tramos.map((t) => t.sesion) : null;
+  // El resto de sesiones del día, en filas cortas que llevan al día.
+  const otras = view.sesionesDelFoco.filter((a) => a.id !== hero?.id && !(encadenado && enElEncadenado.has(a.id)));
 
-      {/* Por día: al cambiar de día, la sesión vieja se va y la nueva llega
-          con un fundido cruzado y un paso corto en la dirección del cambio
-          (`<CambioDeContenido>`, tipos `DIA_*`). El bloque es el que se
-          desliza con el dedo. */}
+  const abrirFeedback = (h: HeroView) =>
+    setSheetFor({ id: h.id, title: h.title, when: h.whenLabel, rpe: h.rpe, feeling: h.feeling, feedback: h.feedback });
+
+  return (
+    <PreguntaDeDolor lesiones={dolor !== null ? lesionesDelDolor : []} yaApuntado={dolor}>
+      {!view.focusIsToday && <EnFoco view={view} />}
+
+      {/* Por día: al cambiar con `?day=`, la sesión vieja se funde en la nueva. */}
       <CambioDeContenido clave={view.focusIso} nombre="dia-en-foco">
-        <div {...gesto}>
-          {view.hero ? (
-            // `key` por sesión: su estado optimista (y el check recién dibujado)
-            // es de ESA sesión; si al marcarla el foco pasa a otra, empieza limpio.
-            <FocusBlock key={view.hero.id} view={view} hero={view.hero} nombre={nombre} onFeedback={setSheetFor} relojAutomatico={relojAutomatico} />
-          ) : (
-            <RestDay view={view} />
-          )}
-        </div>
+        {hero ? (
+          // `key` por sesión: su estado optimista es de ESA sesión.
+          <BloqueDeSesion
+            key={hero.id}
+            view={view}
+            hero={hero}
+            encadenado={encadenado}
+            nombre={nombre}
+            onFeedback={() => abrirFeedback(hero)}
+            relojAutomatico={relojAutomatico}
+          />
+        ) : (
+          <Descanso view={view} />
+        )}
       </CambioDeContenido>
 
-      {/* Ajuste de ritmo por calor — solo carrera, solo HOY (la ubicación y el
-          WBGT son de "ahora mismo", no tienen sentido para un `?day=` que no
-          sea hoy) y solo si queda por hacer. Se queda EN LÍNEA y no como
-          acceso: sale solo los días de calor y cambia el ritmo de la sesión
-          de hoy. `paceTargetSKm` ya viene `null` si la disciplina no es
-          carrera o si la sesión no tiene distancia planificada. El sitio es
-          el mismo del tiempo de «Hoy» (nunca pide el permiso de ubicación);
-          no pinta nada sin sitio, si el día está fresco o si algo falla. */}
-      {view.hero &&
-        !view.hero.done &&
-        view.focusIsToday &&
-        view.hero.discipline === "carrera" && (
-          <AjusteCalorBanner
-            ritmoObjetivoSKm={view.hero.paceTargetSKm}
-            esContinua={esSesionContinua(view.hero.structure)}
-          />
-        )}
+      {otras.length > 0 && (
+        <ul className={cn(s.filas, s.otras)} aria-label="Más sesiones este día">
+          {otras.map((a) => (
+            <li key={a.id}>
+              <OtraSesion sesion={a} />
+            </li>
+          ))}
+        </ul>
+      )}
 
-      {/* El tiempo del día en foco: justo debajo de la sesión, porque decide a
-          qué hora sale. */}
-      {tiempo}
+      {/* Ajuste de ritmo por calor: solo carrera, solo hoy y por hacer. */}
+      {hero && !hero.done && view.focusIsToday && hero.discipline === "carrera" && (
+        <div className={s.otras}>
+          <AjusteCalorBanner ritmoObjetivoSKm={hero.paceTargetSKm} esContinua={esSesionContinua(hero.structure)} />
+        </div>
+      )}
 
-      <Accesos>
-        {/* La lesión primero y a todo el ancho: es lo que no puede hacer hoy. */}
+      <Accesos className={s.otras}>
         {accesos.lesion}
-        {/* «Me duele algo» A UN TOQUE (QA 9-nov, Juan): con una lesión abierta y
-            una sesión, abre la MISMA hoja de «cómo te ha ido» con su campo de
-            Dolor; si no, el chat con tu entrenador con el campo ya empezado.
-            Nada nuevo: son la hoja y el chat que ya hay. */}
-        {dolor !== null && view.hero ? (
-          <button
-            type="button"
-            className={cn(CLASE_ACCESO)}
-            onClick={() =>
-              setSheetFor({
-                id: view.hero!.id,
-                title: view.hero!.title,
-                when: view.hero!.whenLabel,
-                rpe: view.hero!.rpe,
-                feeling: view.hero!.feeling,
-                feedback: view.hero!.feedback,
-              })
-            }
-            aria-haspopup="dialog"
-          >
-            <ContenidoDeAcceso icono={<Icon name="coach" size={20} />} etiqueta="Me duele algo" detalle="Apunta tu dolor" />
+        {/* «Me duele algo» A UN TOQUE (QA 9-nov): con lesión y sesión, la hoja
+            de «cómo fue» con su campo de dolor; si no, el chat ya empezado. */}
+        {dolor !== null && hero ? (
+          <button type="button" className={CLASE_ACCESO} onClick={() => abrirFeedback(hero)} aria-haspopup="dialog">
+            <ContenidoDeAcceso icono={<Icon name="coach" size={17} />} etiqueta="Me duele algo" detalle="Apunta tu dolor" />
           </button>
         ) : (
           <AccesoEnlace
             href="/coach?me-duele=1"
-            icono={<Icon name="coach" size={20} />}
+            icono={<Icon name="coach" size={17} />}
             etiqueta="Me duele algo"
             detalle="Avisa a tu entrenador"
           />
         )}
-        {/* UN «Mandar a mi reloj»: abre una hoja con el día en foco y lo que
-            queda de semana (ver mandar-a-mi-reloj.ts). */}
-        {relojAutomatico ? (
-          <MandarAMiRelojHoy opciones={paraMandar} />
-        ) : view.hero && view.hero.status === "planned" ? (
-          // Sin reloj automático, el mismo sitio (y el mismo paso del
-          // tutorial) para lo que sí funciona: el fichero de la sesión.
-          <DescargarParaMiReloj
-            id={view.hero.id}
-            titulo={view.hero.title}
-            disponibilidad={formatosParaElReloj(view.hero.sesion)}
-            conMotivo={false}
-            disparador={(p) => (
-              <button type="button" className={CLASE_ACCESO} data-tour="hoy-reloj" {...p}>
-                <ContenidoDeAcceso
-                  icono={<Download />}
-                  etiqueta="Descargar para mi reloj"
-                  // El .ZWO solo para la bici (`formatosParaElReloj`).
-                  detalle={view.hero!.sesion.discipline_code === "ciclismo" ? ".FIT o .ZWO, con tus zonas" : "En .FIT, con tus zonas"}
-                />
-              </button>
-            )}
-          />
-        ) : null}
-        {/* Primero QUÉ toca, después DÓNDE; y solo si está por hacer. Llega
-            hecho del servidor: decidir si ofrecer tramos necesita las zonas. */}
-        {view.hero && !view.hero.done && accesos.dondeEntrenar}
+        {hero && !hero.done && accesos.dondeEntrenar}
       </Accesos>
-
-      {panel.semana}
-      {panel.sinCarrera}
-      {panel.insignia}
-      {panel.nota}
-      {panel.grupo}
-      {panel.proximos}
-    </EntradaEscalonada>
-  );
-
-  /**
-   * LA MITAD QUE ACOMPAÑA: tu forma y tu próxima carrera. En escritorio, la
-   * columna de la derecha; por debajo de 1024, `<MainAside>` la pone debajo,
-   * y «Descargar app» cierra la pantalla.
-   */
-  const acompanante = (
-    <EntradaEscalonada className={styles.col}>
-      {panel.forma}
-      {panel.carrera}
-      {accesos.descargar}
-    </EntradaEscalonada>
-  );
-
-  return (
-    // Con lesión abierta, «Marcar hecho» pregunta el dolor (12-nov).
-    <PreguntaDeDolor lesiones={dolor !== null ? lesionesDelDolor : []} yaApuntado={dolor}>
-      {/* Dos columnas en escritorio (2fr la sesión y la semana, 1fr la forma y
-          la carrera); una en móvil, en ese orden. */}
-      <MainAside className={styles.split} aside={acompanante}>
-        {principal}
-      </MainAside>
 
       <Sheet open={sheetFor != null} onClose={close} label="Cómo fue el entreno">
         {sheetFor ? (
-          // `key` por entreno: abrir la hoja de OTRA sesión no debe heredar ni
-          // el RPE ni el error de la anterior.
           <FeedbackSheet
             key={sheetFor.id}
             target={sheetFor}
@@ -383,336 +204,417 @@ export function HoyScreen({
   );
 }
 
-/* ──────────────────────────────────────────────────────────  Tira de días */
+/* ──────────────────────────────────────────────────────────  La sesión */
 
-/**
- * La tira de la semana (`<TiraDeDias>`, la misma del Calendario) con lo que es
- * de «Hoy»: cada día lo pone en foco (`?day=`, sin subir la página y con la
- * transición hacia su lado) y se marca al tocar, sin esperar al servidor
- * (`elegido`). Un segundo toque sobre el día ya en foco quita el filtro.
- */
-function DayStrip({
-  view,
-  elegido,
-  onElegir,
-}: {
-  view: HoyView;
-  /** El día en foco, o el recién tocado mientras contesta el servidor. */
-  elegido: string;
-  onElegir: (iso: string) => void;
-}) {
-  const hoy = hoyDe(view);
-  const dias: DiaDeLaTira[] = view.days.map((d, i) => {
-    const destino = d.isFocused ? hoy : d.iso;
-    // La duración no se dibuja (un punto por disciplina), pero se sigue
-    // DICIENDO: en el nombre accesible y en el `title`, junto al evento.
-    const detalle = [d.durationLabel && `${d.durationLabel} h de entreno`, d.eventLabel]
-      .filter(Boolean)
-      .join(" · ");
-    return {
-      iso: d.iso,
-      inicial: INICIALES[i],
-      numero: d.day,
-      hoy: d.isToday,
-      colores: d.dots,
-      evento: Boolean(d.eventLabel),
-      etiqueta: `${d.weekday} ${d.day}${d.isToday ? ", hoy" : ""}${detalle ? `, ${detalle}` : ", sin sesión"}`,
-      title: detalle || undefined,
-      href: d.isFocused ? "/" : `/?day=${d.iso}`,
-      scroll: false,
-      transitionTypes: tiposHacia(view.focusIso, destino),
-      onNavigate: () => onElegir(destino),
-      actual: d.isFocused,
-    };
-  });
-  return <TiraDeDias dias={dias} elegido={elegido} />;
-}
-
-/* ────────────────────────────────────────────────────────────────  Hero */
-
-/** ¿Dicen lo mismo? Sin mayúsculas, tildes ni espacios de más. */
-function mismoTexto(a: string | null | undefined, b: string | null | undefined): boolean {
-  const n = (x: string) => x.normalize("NFD").replace(/\p{M}/gu, "").trim().toLowerCase();
-  return !!a && !!b && n(a) === n(b);
-}
-
-/** El tono del estado de la tarjeta («Pendiente», «Hecho», «Omitido»). */
-const STATUS_TONE: Record<HeroView["status"], "default" | "success" | "warning"> = {
-  planned: "default",
-  completed: "success",
-  skipped: "warning",
-};
-
-function FocusBlock({
+function BloqueDeSesion({
   view,
   hero,
+  encadenado,
   nombre,
   onFeedback,
   relojAutomatico,
 }: {
   view: HoyView;
   hero: HeroView;
+  /** Las sesiones del encadenado, en orden, si la de hoy es parte de uno. */
+  encadenado: AthleteAssignment[] | null;
   nombre: string | null;
-  onFeedback: (t: FeedbackTarget) => void;
+  onFeedback: () => void;
   relojAutomatico: boolean;
 }) {
-  const hasFeedback =
-    hero.rpe != null || hero.feeling != null || !!hero.feedback;
-  // Una sesión sin título propio se titula como su disciplina («Natación»):
-  // entonces el rótulo de arriba diría lo mismo que el título, y se queda solo
-  // el icono en su color.
-  const tituloEsLaDisciplina = mismoTexto(hero.title, hero.disciplineLabel);
-  // «Marcar hecho» optimista: lo leen el botón y el chip. Siendo hoy y
-  // pendiente es el principal (aquí «fija» cuenta como principal: la tarjeta
-  // de «Hoy» es corta y el botón ya está a mano).
   const sesion = useEstadoDeLaSesion({
     id: hero.id,
     status: hero.status,
     esHoy: view.focusIsToday,
     pendientesDelDia: view.pendientesDelFoco,
   });
-  const hechoPrincipal = sesion.presentacion !== "normal";
-
   // LA CELEBRACIÓN (sello y confeti): una por cada «hecho» que confirma el servidor.
   const fiesta = useCelebracion(sesion.recien, nombre);
+  const hasFeedback = hero.rpe != null || hero.feeling != null || !!hero.feedback;
+  const pendiente = hero.status === "planned";
+  const esFuerza = hero.strength.length > 0 && !hero.discipline;
 
-  const abrirFeedback = () =>
-    onFeedback({
-      id: hero.id,
-      title: hero.title,
-      when: hero.whenLabel,
-      rpe: hero.rpe,
-      feeling: hero.feeling,
-      feedback: hero.feedback,
-    });
+  // El gesto principal: el reloj (o el fichero) mientras esté por hacer; la
+  // fuerza, empezarla guiada.
+  const principal = !pendiente ? null : esFuerza ? (
+    <Link href={`/fuerza/${hero.id}`} transitionTypes={IR_AL_DETALLE} className={buttonClassName({ variant: "oro", size: "grande" })}>
+      <Play className="size-5" aria-hidden />
+      Empezar
+    </Link>
+  ) : relojAutomatico ? (
+    <MandarAMiRelojHoy opciones={opcionesParaMandar(view)} claseDelBoton={buttonClassName({ variant: "oro", size: "grande" })} />
+  ) : (
+    <DescargarParaMiReloj
+      id={hero.id}
+      titulo={hero.title}
+      disponibilidad={formatosParaElReloj(hero.sesion)}
+      conMotivo={false}
+      disparador={(p) => (
+        <button type="button" className={buttonClassName({ variant: "oro", size: "grande" })} data-tour="hoy-reloj" {...p}>
+          <Download className="size-5" aria-hidden />
+          Al reloj
+        </button>
+      )}
+    />
+  );
 
   return (
     <div>
-      {/* «En foco · …» solo cuando el día en foco NO es hoy, que es cuando
-          hace falta decirlo (y ofrecer la vuelta). */}
-      {!view.focusIsToday && <EnFoco view={view} />}
-
-      {/* La misma sesión que la tarjeta de su día (`assignment-card.tsx`): al
-          abrir «Ver la sesión», viaja hasta allí si el día ya está pintado. */}
-      <Compartido nombre={`sesion-${hero.id}`}>
-        <article
+      <Compartido nombre={nombreCompartido.sesion(hero.id)}>
+        <Link
+          href={`/calendario/dia/${hero.iso}`}
+          transitionTypes={IR_AL_DETALLE}
           data-tour="hoy-entreno"
-          className={cn("vidrio", styles.hero)}
-          style={
-            { "--disc": disciplineColor(hero.discipline) } as React.CSSProperties
-          }
+          className={cn(s.tarjeta, s.sesion, s.pulsable)}
         >
-          <div className={styles.heroTop}>
-            <span className={styles.heroDisc}>
-              {hero.discipline ? (
-                <SportIcon discipline={hero.discipline} size={18} />
-              ) : (
-                <Icon name={hero.strength.length > 0 ? "fuerza" : "hoy"} size={18} />
-              )}
-              {!tituloEsLaDisciplina && hero.disciplineLabel}
+          <TarjetaDeSesion view={view} hero={hero} encadenado={encadenado} sesion={sesion} />
+        </Link>
+      </Compartido>
+
+      {hero.sinDatosDelReloj && (
+        <div className={s.otras}>
+          <SinDatosDelReloj conIntervals={view.conIntervals} />
+        </div>
+      )}
+
+      {hasFeedback && (
+        <div className={s.notaHecha}>
+          {hero.rpe != null && <span className={cn(s.chip, s.chipSuelto)}>RPE {hero.rpe}/10</span>}
+          {hero.feeling && (
+            <span className={cn(s.chip, s.chipSuelto)}>
+              <IconoDeSensacion sensacion={hero.feeling} className="size-3.5" />
+              {FEELING_LABEL[hero.feeling]}
             </span>
-            <span className={styles.heroStatus}>
-              <RelevoDeEstado
-                sesion={sesion}
-                servidor={<Badge tone={STATUS_TONE[hero.status]}>{hero.statusLabel}</Badge>}
-                hecho={<Badge tone={STATUS_TONE.completed}>Hecho</Badge>}
-                pendiente={<Badge tone={STATUS_TONE.planned}>Pendiente</Badge>}
-              />
-            </span>
+          )}
+        </div>
+      )}
+
+      <div className={s.acciones}>
+        {principal}
+        {sesion.conBoton ? (
+          <BotonMarcarHecho
+            sesion={sesion}
+            className={buttonClassName({ variant: pendiente && principal ? "outline" : "oro", size: "grande" })}
+            iconoClassName="size-5"
+          />
+        ) : (
+          <button type="button" className={buttonClassName({ variant: "outline", size: "grande" })} onClick={onFeedback}>
+            <PencilLine className="size-5" aria-hidden />
+            {hasFeedback ? "Editar cómo fue" : "Añadir cómo fue"}
+          </button>
+        )}
+      </div>
+
+      {/* Lo de corregirse: existe desde antes y quitarlo dejaría al atleta sin forma de deshacer. */}
+      <AssignmentActionForm action={updateAssignmentStatus} className={s.menores}>
+        <input type="hidden" name="id" value={hero.id} />
+        {pendiente && (
+          <button type="button" className={cn("pulsable", s.menor)} onClick={onFeedback}>
+            <PencilLine aria-hidden />
+            {hasFeedback ? "Editar cómo fue" : "Añadir cómo fue"}
+          </button>
+        )}
+        {hero.status !== "skipped" && (
+          <BotonDeEstado valor="skipped" icono={<SkipForward aria-hidden />} iconoClassName="size-[17px]" className={s.menor}>
+            Saltar
+          </BotonDeEstado>
+        )}
+        {hero.status !== "planned" && (
+          <BotonDeEstado valor="planned" icono={<RotateCcw aria-hidden />} iconoClassName="size-[17px]" className={s.menor}>
+            Reabrir
+          </BotonDeEstado>
+        )}
+        {relojAutomatico && pendiente && !esFuerza && (
+          <DescargarParaMiReloj
+            id={hero.id}
+            titulo={hero.title}
+            disponibilidad={formatosParaElReloj(hero.sesion)}
+            claseDelBoton={s.menor}
+            conMotivo={false}
+          />
+        )}
+      </AssignmentActionForm>
+
+      {fiesta}
+    </div>
+  );
+}
+
+function TarjetaDeSesion({
+  view,
+  hero,
+  encadenado,
+  sesion,
+}: {
+  view: HoyView;
+  hero: HeroView;
+  encadenado: AthleteAssignment[] | null;
+  sesion: ReturnType<typeof useEstadoDeLaSesion>;
+}) {
+  const tramos: TramoDelEncadenado[] | null = encadenado
+    ? encadenado.map((a) => ({
+        disciplina: a.discipline_code!,
+        duracionS: a.planned?.duration_s ?? null,
+        tss: a.planned_tss,
+        hora: a.scheduled_time,
+      }))
+    : null;
+
+  const horario = tramos
+    ? horarioDelEncadenado(tramos)
+    : horarioDeLaSesion(hero.sesion.scheduled_time, hero.sesion.planned?.duration_s ?? null);
+  const dureza = hero.done
+    ? null
+    : durezaDeLaSesion({
+        tss: tramos ? tramos.reduce((t, x) => t + (x.tss ?? 0), 0) : hero.sesion.planned_tss,
+        duracionS: tramos ? tramos.reduce((t, x) => t + (x.duracionS ?? 0), 0) : (hero.sesion.planned?.duration_s ?? null),
+      });
+
+  const rotulo = tramos
+    ? "Encadenado"
+    : hero.disciplineLabel;
+  const cifras = tramos && !hero.done ? cifrasDelEncadenado(tramos) : hero.cifras;
+  const titulo = tramos ? nombreDelEncadenado(tramos) : tituloConTipo(hero.title, hero.tipo);
+
+  // Las barras: un perfil, o los del encadenado con su separador.
+  const perfiles = (encadenado ?? [hero.sesion]).map((a) => ({
+    id: a.id,
+    barras: barrasDelPerfil(a.structure),
+    peso: a.planned?.duration_s ?? 1,
+  }));
+  const conBarras = perfiles.some((p) => p.barras.length > 0);
+  const zonas = [...new Set(perfiles.flatMap((p) => p.barras.flatMap((b) => (b.zona == null ? [] : [b.zona]))))].sort();
+
+  return (
+    <>
+      <div className={s.cabezaSesion}>
+        {tramos ? (
+          <span className={s.deportes} aria-hidden>
+            {tramos.map((t, i) => (
+              <span key={i} className={s.deporte} style={{ "--c": disciplineColor(t.disciplina) } as CSSProperties}>
+                <SportIcon discipline={t.disciplina} size={17} />
+              </span>
+            ))}
+          </span>
+        ) : (
+          <span
+            className={s.deporte}
+            style={{ "--c": hero.discipline ? disciplineColor(hero.discipline) : "var(--color-fg-muted)" } as CSSProperties}
+            aria-hidden
+          >
+            {hero.discipline ? (
+              <SportIcon discipline={hero.discipline} size={17} />
+            ) : (
+              <Icon name={hero.strength.length > 0 ? "fuerza" : "hoy"} size={17} />
+            )}
+          </span>
+        )}
+        <span>
+          {rotulo}
+          {horario ? <span className={s.horario}> · {horario}</span> : null}
+        </span>
+        <EstadoDeLaTarjeta hero={hero} sesion={sesion} dureza={dureza} />
+      </div>
+
+      <h3 className={s.tituloSesion}>{titulo}</h3>
+
+      {cifras.length > 0 && (
+        <dl className={s.cifras}>
+          {cifras.slice(0, 3).map((c) => (
+            <div key={c.etiqueta + c.unidad}>
+              <dt>
+                <small>{conMayuscula(c.etiqueta)}</small>
+              </dt>
+              <dd>
+                <b>
+                  {c.segunPlan ? "≈" : null}
+                  {c.valor}
+                  {c.unidad ? <em>{c.unidad}</em> : null}
+                </b>
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {hero.done && hero.fuente && <p className={s.fuente}>{hero.fuente}</p>}
+
+      {conBarras && (
+        <>
+          <div
+            className={cn(perfil.perfil, s.estructura, encadenado && s.tramos)}
+            role="img"
+            aria-label={`Estructura por zonas: ${zonas.map((z) => `Z${z}`).join(", ")}`}
+          >
+            {encadenado ? (
+              perfiles.map((p, i) => (
+                <TramoDeBarras key={p.id} barras={p.barras} peso={p.peso} conSeparador={i > 0} desde={i * 40} />
+              ))
+            ) : (
+              <Barras barras={perfiles[0].barras} desde={0} />
+            )}
           </div>
-          {hero.sinDatosDelReloj && <SinDatosDelReloj conIntervals={view.conIntervals} />}
-
-          {/* Con su tipo en la misma línea: «Carrera · Series» (`lib/workouts/tipo-de-entreno.ts`). */}
-          <h2 className={styles.heroTitle}>{tituloConTipo(hero.title, hero.tipo)}</h2>
-
-          {/* En grande, las MISMAS cifras que el detalle del día
-              (`lib/workouts/cifras-de-la-sesion.ts`): «60 min · 11,2 km · 74
-              TSS»; hecha, lo hecho. Lo que no tiene dato no sale. */}
-          {hero.cifras.length > 0 && (
-            <p className={styles.cifras}>
-              {hero.cifras.map((c) => (
-                <span key={c.etiqueta + c.unidad} className={styles.cifra} title={c.etiqueta}>
-                  <b>
-                    {c.segunPlan ? "≈" : null}
-                    {c.valor}
-                  </b>{" "}
-                  {c.unidad}
+          {zonas.length > 1 && (
+            <p className={s.leyenda} aria-hidden>
+              {zonas.map((z) => (
+                <span key={z} style={{ "--zc": zoneColor(`Z${z}`) } as CSSProperties}>
+                  <i />Z{z}
                 </span>
               ))}
             </p>
           )}
-          {/* De dónde salen las cifras de lo hecho (QA 9-nov): el reloj, o el
-              reloj sin cifras; marcada sin actividad, «Sin datos del reloj»
-              arriba ya lo dice (`fuenteDeLoHecho`). */}
-          {hero.done && hero.fuente && <p className={styles.fuenteDeLoHecho}>{hero.fuente}</p>}
+        </>
+      )}
 
-          {/* La previsualización SEGÚN SU DISCIPLINA (`components/previsualizacion/`):
-              natación con piscina, metros y largos; bici y carrera con el perfil
-              de zonas (la MISMA estructura que el resto de pantallas) y los
-              minutos por zona; fuerza con sus ejercicios y «Empezar». Si el día
-              encadena bici y carrera, debajo van sus tramos. */}
-          <PrevisualizacionDeSesion sesion={hero.sesion} />
-          <BotonDondeHacerlo sesion={hero.sesion} />
-          <PrevisualizacionDeTransicion sesiones={view.sesionesDelFoco} />
-
-          {/* El texto del entrenador, recortado a dos líneas: los bloques y
-              los ejercicios enteros viven en «Ver la sesión». */}
-          {hero.description && <p className={styles.heroDesc}>{hero.description}</p>}
-
-          {hasFeedback && (
-            <div className={styles.fbTags}>
-              {hero.rpe != null && <span className={styles.chip}>RPE {hero.rpe}/10</span>}
-              {hero.feeling && (
-                <span className={styles.chip}>
-                  <IconoDeSensacion sensacion={hero.feeling} className="size-3.5" />
-                  {FEELING_LABEL[hero.feeling]}
-                </span>
-              )}
-              {hero.feedback && <p className={styles.fbNote}>{hero.feedback}</p>}
-            </div>
-          )}
-
-          <div className={styles.heroActions} data-principal={hechoPrincipal || undefined}>
-            {/* Hoy y pendiente, EL gesto es marcarla: en oro, grande y
-                primero; «Ver la sesión» baja a secundario. */}
-            {hechoPrincipal && (
-              <BotonMarcarHecho
-                sesion={sesion}
-                className={buttonClassName({ variant: "oro", size: "grande" })}
-                iconoClassName="size-5"
-              />
-            )}
-            {/* Los dos de la fila son la píldora `grande` (guía §6, QA 9-nov
-                A-04): con «Hecho» en oro, «Ver la sesión» es su `outline`; sin
-                él, «Ver la sesión» es el principal (Noche, `brand`) y su vecino
-                el `outline`. Misma altura y, de 640 arriba, mismo ancho. */}
-            <Link
-              href={`/calendario/dia/${hero.iso}`}
-              transitionTypes={IR_AL_DETALLE}
-              className={buttonClassName({ variant: hechoPrincipal ? "outline" : "brand", size: "grande" })}
-            >
-              Ver la sesión
-            </Link>
-            {!hechoPrincipal &&
-              (sesion.conBoton ? (
-                <BotonMarcarHecho
-                  sesion={sesion}
-                  className={buttonClassName({ variant: "outline", size: "grande" })}
-                  iconoClassName="size-5"
-                />
-              ) : (
-                <button
-                  type="button"
-                  className={buttonClassName({ variant: "outline", size: "grande" })}
-                  onClick={abrirFeedback}
-                >
-                  <Icon name="hecho" className="size-5" aria-hidden strokeWidth={2.25} />
-                  Editar cómo fue
-                </button>
-              ))}
-          </div>
-
-          {/* Acciones secundarias de estado + la hoja de feedback. «Saltar» y
-              «Reabrir» existen desde antes y quitarlos dejaría al atleta sin
-              forma de corregirse. */}
-          <AssignmentActionForm
-            action={updateAssignmentStatus}
-            className={styles.heroMinor}
-          >
-            <input type="hidden" name="id" value={hero.id} />
-            {!hero.done && (
-              <button type="button" className={`pulsable ${styles.minorBtn}`} onClick={abrirFeedback}>
-                <PencilLine className="size-5" aria-hidden />
-                {hasFeedback ? "Editar cómo fue" : "Añadir cómo fue"}
-              </button>
-            )}
-            {hero.status !== "skipped" && (
-              <BotonDeEstado
-                valor="skipped"
-                icono={<SkipForward className="size-5" aria-hidden />}
-                iconoClassName="size-5"
-                className={styles.minorBtn}
-              >
-                Saltar
-              </BotonDeEstado>
-            )}
-            {hero.status !== "planned" && (
-              <BotonDeEstado
-                valor="planned"
-                icono={<RotateCcw className="size-5" aria-hidden />}
-                iconoClassName="size-5"
-                className={styles.minorBtn}
-              >
-                Reabrir
-              </BotonDeEstado>
-            )}
-            {/* «Enviar al reloj» ya no va aquí: «Mandar a mi reloj» (arriba, en los
-                accesos) hace lo mismo para hoy y la semana — UN sitio (QA 9-nov). */}
-            {/* El fichero de ESTA sesión para importarlo a mano (.FIT/.ZWO), con
-                la forma de los menores de la fila: `components/descargar-al-reloj/`. */}
-            {/* Sin reloj automático, la descarga ya ocupa el acceso de arriba: una vez. */}
-            {relojAutomatico && hero.status === "planned" && (
-              <DescargarParaMiReloj
-                id={hero.id}
-                titulo={hero.title}
-                disponibilidad={formatosParaElReloj(hero.sesion)}
-                claseDelBoton={styles.minorBtn}
-                conMotivo={false}
-              />
-            )}
-          </AssignmentActionForm>
-
-          {fiesta}
-        </article>
-      </Compartido>
-    </div>
+      <div className={s.pie}>
+        <span className={s.pieTexto}>{hero.description || (view.focusIsToday ? "La sesión, paso a paso" : view.focusLabel)}</span>
+        <span className={s.ver} aria-hidden>
+          Ver pasos
+          <ChevronRight />
+        </span>
+      </div>
+    </>
   );
 }
 
-/** «En foco · jueves 5» y la vuelta a hoy: solo cuando el día en foco no es hoy. */
-function EnFoco({ view }: { view: HoyView }) {
+/** El chip de la derecha: la dureza mientras está por hacer; «Hecho» u «Omitido» si no. */
+function EstadoDeLaTarjeta({
+  hero,
+  sesion,
+  dureza,
+}: {
+  hero: HeroView;
+  sesion: ReturnType<typeof useEstadoDeLaSesion>;
+  dureza: ReturnType<typeof durezaDeLaSesion>;
+}) {
+  const chipDureza = dureza ? (
+    <span className={cn(s.chip, s.chipZona)} style={{ "--zc": zoneColor(`Z${CHIP_DE_DUREZA[dureza].zona}`) } as CSSProperties}>
+      {CHIP_DE_DUREZA[dureza].texto}
+    </span>
+  ) : (
+    <span className={s.chip}>Pendiente</span>
+  );
+  const servidor =
+    hero.status === "completed" ? (
+      <span className={cn(s.chip, s.chipHecho)}>
+        <Icon name="hecho" size={13} />
+        Hecho
+      </span>
+    ) : hero.status === "skipped" ? (
+      <span className={cn(s.chip, s.chipOmitido)}>Omitido</span>
+    ) : (
+      chipDureza
+    );
   return (
-    <div className={styles.focusRow}>
-      <span className={styles.focusLabel}>En foco · {view.focusLabel}</span>
-      <Link
-        href="/"
-        scroll={false}
-        transitionTypes={tiposHacia(view.focusIso, hoyDe(view))}
-        className={`pulsable vidrio-pastilla ${styles.backToToday}`}
-      >
-        <Icon name="atras" className="size-3.5" aria-hidden />
-        Volver a hoy
-      </Link>
-    </div>
+    <span className={s.chipSitio}>
+      <RelevoDeEstado
+        sesion={sesion}
+        servidor={servidor}
+        hecho={
+          <span className={cn(s.chip, s.chipHecho)}>
+            <Icon name="hecho" size={13} />
+            Hecho
+          </span>
+        }
+        pendiente={chipDureza}
+      />
+    </span>
   );
 }
 
-/* ──────────────────────────────────────────────────────  Día de descanso */
+function Barras({ barras, desde }: { barras: BarraDePerfil[]; desde: number }) {
+  return (
+    <>
+      {barras.map((b, i) => (
+        <span
+          key={i}
+          className={perfil.perfilBarra}
+          style={{ flexGrow: b.peso, height: `${Math.round(b.alto * 100)}%`, background: b.color, "--k": desde + i } as CSSProperties}
+        />
+      ))}
+    </>
+  );
+}
+
+function TramoDeBarras({
+  barras,
+  peso,
+  conSeparador,
+  desde,
+}: {
+  barras: BarraDePerfil[];
+  peso: number;
+  conSeparador: boolean;
+  desde: number;
+}) {
+  return (
+    <>
+      {conSeparador && <span className={s.separador} aria-hidden />}
+      <span className={cn(perfil.perfil, s.estructura, s.tramo)} style={{ "--w": peso } as CSSProperties}>
+        <Barras barras={barras} desde={desde} />
+      </span>
+    </>
+  );
+}
+
+/* ──────────────────────────────────────────────────  Otras del día */
+
+function OtraSesion({ sesion }: { sesion: AthleteAssignment }) {
+  const horario = horarioDeLaSesion(sesion.scheduled_time, sesion.planned?.duration_s ?? null);
+  const color = sesion.discipline_code ? disciplineColor(sesion.discipline_code) : undefined;
+  return (
+    <Link href={`/calendario/dia/${sesion.scheduled_date}`} transitionTypes={IR_AL_DETALLE} className={s.fila}>
+      <span className={s.icono} style={color ? ({ "--c": color } as CSSProperties) : undefined} aria-hidden>
+        {sesion.discipline_code ? <SportIcon discipline={sesion.discipline_code} size={17} /> : <Icon name="fuerza" size={17} />}
+      </span>
+      <span className={s.filaTexto}>
+        <b>{tituloConTipo(sesion.title, sesion.tipo)}</b>
+        {horario || sesion.status !== "planned" ? (
+          <small>
+            {[horario, sesion.status === "completed" ? "Hecha" : sesion.status === "skipped" ? "Omitida" : null]
+              .filter(Boolean)
+              .join(" · ")}
+          </small>
+        ) : null}
+      </span>
+      <ChevronRight className={s.chevron} aria-hidden />
+    </Link>
+  );
+}
+
+/* ──────────────────────────────────────────────────────────  Descanso */
 
 /**
- * El día en foco no tiene entreno. El diseño lo modela como «hero vacío»; aquí
- * se DICE, porque un hueco mudo se lee como pantalla rota. Y se distingue el
- * día de descanso de hoy del día vacío al que has navegado con `?day=`.
+ * El día en foco no tiene entreno: se DICE, porque un hueco mudo se lee como
+ * pantalla rota; y se distingue el descanso de hoy del día vacío de `?day=`.
  */
-function RestDay({ view }: { view: HoyView }) {
+function Descanso({ view }: { view: HoyView }) {
   return (
-    <div>
-      {!view.focusIsToday && <EnFoco view={view} />}
-
-      <section className={cn("vidrio", styles.restDay)} data-tour="hoy-entreno">
-        <span className={styles.restWhen}>
-          <Moon className="size-[18px]" aria-hidden />
-          {view.focusIsToday ? "Hoy" : view.focusLabel}
+    <section className={cn(s.tarjeta, s.calma)} data-tour="hoy-entreno" aria-labelledby="hoy-descanso">
+      <p className={s.calmaCabeza}>
+        <span className={s.deporte} style={{ "--c": "var(--marca-secundario-claro)" } as CSSProperties} aria-hidden>
+          <Moon />
         </span>
-        <h2 className={styles.restTitle}>
-          {view.focusIsToday ? "Descanso" : "Sin entrenos"}
-        </h2>
-        <p className={styles.restText}>
-          {view.focusIsToday
-            ? "No tienes nada programado para hoy."
-            : "Ese día no tienes nada programado."}
-        </p>
-      </section>
+        {view.focusIsToday ? "Hoy" : view.focusLabel}
+      </p>
+      <h3 id="hoy-descanso">{view.focusIsToday ? "Descanso" : "Sin entrenos"}</h3>
+      <p>
+        {view.focusIsToday
+          ? "No tienes nada programado para hoy. Descansar también cuenta: es cuando el cuerpo asimila la semana."
+          : "Ese día no tienes nada programado."}
+      </p>
+    </section>
+  );
+}
+
+/** «Viernes 26» y la vuelta a hoy: solo cuando el día en foco no es hoy. */
+function EnFoco({ view }: { view: HoyView }) {
+  return (
+    <div className={s.enFoco}>
+      <span>En foco · {view.focusLabel}</span>
+      <Link href="/" scroll={false}>
+        <ChevronLeft className="size-4" aria-hidden />
+        Volver a hoy
+      </Link>
     </div>
   );
 }

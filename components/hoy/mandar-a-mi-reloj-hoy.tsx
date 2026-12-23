@@ -26,7 +26,17 @@ import { cn } from "@/lib/utils";
 import { CLASE_ACCESO, ContenidoDeAcceso } from "./accesos";
 import type { OpcionMandar } from "./mandar-a-mi-reloj";
 
-export function MandarAMiRelojHoy({ opciones }: { opciones: readonly OpcionMandar[] }) {
+export function MandarAMiRelojHoy({
+  opciones,
+  claseDelBoton,
+}: {
+  opciones: readonly OpcionMandar[];
+  /**
+   * El botón principal bajo la sesión (dirección A, 23-dic-2026): «Mandar al
+   * reloj» con su icono y esta clase. Sin ella, la fila de la lista de antes.
+   */
+  claseDelBoton?: string;
+}) {
   const [abierta, setAbierta] = useState(false);
   const [elegida, setElegida] = useState<OpcionMandar["id"] | null>(null);
   const { pendiente, aviso, mandar } = useMandarAMiReloj();
@@ -36,20 +46,34 @@ export function MandarAMiRelojHoy({ opciones }: { opciones: readonly OpcionManda
 
   return (
     <>
-      <button
-        type="button"
-        className={CLASE_ACCESO}
-        onClick={() => setAbierta(true)}
-        aria-haspopup="dialog"
-        data-tour="hoy-reloj"
-      >
-        <ContenidoDeAcceso
-          icono={<Watch />}
-          etiqueta="Mandar al reloj"
-          // Con la hoja cerrada, el último resultado se queda aquí (sin volver a anunciarse).
-          detalle={aviso ? aviso.texto : "Hoy o la semana"}
-        />
-      </button>
+      {claseDelBoton ? (
+        <button
+          type="button"
+          className={claseDelBoton}
+          onClick={() => setAbierta(true)}
+          aria-haspopup="dialog"
+          data-tour="hoy-reloj"
+          title={aviso ? aviso.texto : undefined}
+        >
+          <Watch className="size-5" aria-hidden />
+          Mandar al reloj
+        </button>
+      ) : (
+        <button
+          type="button"
+          className={CLASE_ACCESO}
+          onClick={() => setAbierta(true)}
+          aria-haspopup="dialog"
+          data-tour="hoy-reloj"
+        >
+          <ContenidoDeAcceso
+            icono={<Watch />}
+            etiqueta="Mandar al reloj"
+            // Con la hoja cerrada, el último resultado se queda aquí (sin volver a anunciarse).
+            detalle={aviso ? aviso.texto : "Hoy o la semana"}
+          />
+        </button>
+      )}
 
       <Sheet open={abierta} onClose={cerrar} label="Mandar a mi reloj">
         <SheetTitulo>Mandar a mi reloj</SheetTitulo>
