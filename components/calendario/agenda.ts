@@ -346,3 +346,14 @@ export function diaDeLaAgenda(
       ),
   };
 }
+
+/**
+ * Lo que dice un día sin nada (23-dic-2026): hoy aún se puede entrenar, así
+ * que no va en pasado; un día que ya pasó, sí; uno que viene, «aún».
+ * `subir`: hoy, el mismo «subir actividad» del «+» de la cabecera.
+ */
+export function textoDelDiaVacio(fecha: string, hoy: string): { titulo: string; texto: string; subir: boolean } {
+  if (fecha === hoy) return { titulo: "Sin plan para hoy", texto: "Si entrenas por tu cuenta, súbelo y contará.", subir: true };
+  if (fecha > hoy) return { titulo: "Aún sin plan", texto: "Tu entrenador aún no ha puesto nada este día.", subir: false };
+  return { titulo: "Sin entrenos", texto: "No hubo plan ni actividad.", subir: false };
+}
