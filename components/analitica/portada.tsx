@@ -59,7 +59,7 @@ export function Portada({
 }) {
   return (
     <Pantalla>
-      <Page className={s.pagina}>
+      <Page className={`${s.pagina} ${s.conCabecera}`}>
         <CabeceraGrande titulo="Analítica" subtitulo="Tu forma y tus números, de un vistazo" />
         <div className={s.portada}>
           {/* `#carga`: adonde lleva «Ver tu forma» desde Hoy. */}

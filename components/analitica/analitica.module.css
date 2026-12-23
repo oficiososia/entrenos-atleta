@@ -29,6 +29,13 @@
   padding-bottom: 0;
 }
 
+/* La portada lleva la cabecera grande compartida, que trae su propio aire:
+ * sin el relleno de arriba de `<Page>`, «Analítica» cae donde «Hoy»,
+ * «Diciembre», «Grupo» y «Ajustes» (a 9 px de arriba y 16 de la izquierda). */
+.pagina.conCabecera {
+  padding-top: 0;
+}
+
 /* `<Page>` mide lo que la pista del shell (alto fijo) y el contenido la
  * desborda: la columna no encoge a nadie (si encogiera, las tarjetas con
  * `overflow: hidden` se recortarían) y el aire del final lo pone un hijo,
