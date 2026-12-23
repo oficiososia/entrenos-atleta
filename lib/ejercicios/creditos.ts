@@ -6,8 +6,9 @@
  * Everkinetic) obligan a citar autor y licencia JUNTO a la media e indicar que se
  * ha modificado: por eso el crédito se pinta debajo de cada demostración.
  *
- * Solo vale para nuestros ficheros `strength-media/<code>/loop.mp4`: si el
- * entrenador sube su propio vídeo, la URL cambia y el crédito no se aplica.
+ * Solo vale para nuestros bucles, que el entrenador sube con su nombre
+ * `<carpeta>.cc-by-sa.mp4` (la clave de aquí): si sube su propio vídeo, la app
+ * lo guarda como `media.<ext>` y el crédito no se aplica.
  */
 
 export interface CreditoDeMedia {

@@ -5,12 +5,16 @@
  * (columna nullable desde el catálogo v2). No pide columnas nuevas: funciona
  * igual antes y después de cambiar la media del catálogo.
  *
- * Convención de nuestra media (ver `entrenos-archivo/2026-12-21-videos-ejercicios`):
- *   strength-media/<code>/loop.mp4    bucle sin audio, ≤ 1 MB
- *   strength-media/<code>/poster.webp primer fotograma, para pintar al instante
- * Con esa forma, el póster se deduce del vídeo y el crédito (`CREDITOS`) se
- * aplica. Cualquier otra URL (una foto suelta, un vídeo que suba el
- * entrenador) se pinta tal cual, sin póster deducido ni crédito inventado.
+ * La media la sube el ENTRENADOR desde su app (`uploadGymExerciseMedia`), que
+ * la guarda en `strength-media/<code>/…` con el nombre que toque: sirve
+ * CUALQUIER ruta pública http(s), sea vídeo (mp4, webm, mov, m4v) o foto (jpg,
+ * png, webp, avif…). Una foto se pinta fija.
+ *
+ * El crédito solo se pinta para los bucles que le dejamos preparados (wger y
+ * Everkinetic, CC BY-SA, ver `entrenos-archivo/2026-12-21-videos-ejercicios`).
+ * Se llaman `<carpeta>.cc-by-sa.mp4` y la app del entrenador conserva ESE
+ * nombre al subirlos (lo demás lo renombra a `media.<ext>`), así que el nombre
+ * del fichero dice de quién es. Lo que grabe el entrenador va sin crédito.
  *
  * PURO: lo prueba `media.test.ts`.
  */
@@ -28,7 +32,9 @@ export interface MediaDelEjercicio {
 }
 
 const VIDEO = /\.(mp4|webm|mov|m4v)$/i;
-const NUESTRO_BUCLE = /\/strength-media\/([a-z0-9_]+)\/loop\.(mp4|webm)$/i;
+/** `…/strength-media/<code>/<carpeta>.cc-by-sa.mp4`: uno de nuestros bucles. */
+const NUESTRO_BUCLE =
+  /\/strength-media\/[^/]+\/([a-z0-9_]+)\.cc-by-sa\.(mp4|webm)$/i;
 
 function rutaDe(url: string): string | null {
   try {
@@ -50,17 +56,14 @@ export function mediaDelEjercicio(
   if (!VIDEO.test(ruta))
     return { tipo: "imagen", src: url, poster: null, credito: null };
 
-  const nuestro = NUESTRO_BUCLE.exec(ruta);
-  // El crédito solo si el bucle es el del MISMO ejercicio: un `code` que apunte
-  // a la carpeta de otro (p. ej. press_banca_velocidad → press_banca) cita al
-  // dueño de esa carpeta.
-  const carpeta = nuestro?.[1] ?? null;
+  // El crédito es el de la carpeta que nombra el FICHERO, no el del ejercicio:
+  // si el entrenador pone el bucle de press_banca en press_banca_velocidad,
+  // se cita al autor de ese bucle.
+  const carpeta = NUESTRO_BUCLE.exec(ruta)?.[1]?.toLowerCase() ?? null;
   return {
     tipo: "video",
     src: url,
-    poster: carpeta
-      ? url.replace(/loop\.(mp4|webm)(\?.*)?$/i, "poster.webp")
-      : null,
+    poster: null,
     credito: carpeta ? (CREDITOS[carpeta] ?? null) : null,
   };
 }

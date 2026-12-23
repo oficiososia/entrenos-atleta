@@ -35,30 +35,56 @@ describe("mediaDelEjercicio", () => {
     });
   });
 
-  it("nuestro bucle deduce el póster y trae su crédito", () => {
+  it("cualquier foto que suba el entrenador (png, webp, avif) se pinta fija", () => {
+    for (const ext of ["png", "webp", "avif", "JPG"]) {
+      const url = `${BASE}/sentadilla_goblet/media.${ext}`;
+      expect(
+        mediaDelEjercicio({ code: "sentadilla_goblet", media_url: url }),
+      ).toEqual({ tipo: "imagen", src: url, poster: null, credito: null });
+    }
+  });
+
+  it("cualquier vídeo del entrenador (mp4, webm, mov) se pinta sin póster ni crédito", () => {
+    for (const ext of ["mp4", "webm", "mov", "MOV"]) {
+      const url = `${BASE}/sentadilla_trasera/media.${ext}`;
+      expect(
+        mediaDelEjercicio({ code: "sentadilla_trasera", media_url: url }),
+      ).toEqual({ tipo: "video", src: url, poster: null, credito: null });
+    }
+  });
+
+  it("una ruta cualquiera del bucket también vale", () => {
+    const url = `${BASE}/otra/carpeta/clip-final.mp4?v=3`;
+    expect(mediaDelEjercicio({ code: "x", media_url: url })?.tipo).toBe(
+      "video",
+    );
+  });
+
+  it("nuestro bucle, subido con su nombre, trae su crédito", () => {
     const m = mediaDelEjercicio({
       code: "sentadilla_trasera",
-      media_url: `${BASE}/sentadilla_trasera/loop.mp4`,
+      media_url: `${BASE}/sentadilla_trasera/sentadilla_trasera.cc-by-sa.mp4`,
     });
     expect(m?.tipo).toBe("video");
-    expect(m?.poster).toBe(`${BASE}/sentadilla_trasera/poster.webp`);
+    expect(m?.poster).toBeNull();
     expect(m?.credito).toEqual(CREDITOS.sentadilla_trasera);
     expect(m?.credito?.licencia).toBe("CC BY-SA 4.0");
   });
 
-  it("si un ejercicio reutiliza la carpeta de otro, cita al dueño de esa carpeta", () => {
+  it("el crédito es el del fichero, aunque esté en la carpeta de otro ejercicio", () => {
     const m = mediaDelEjercicio({
       code: "press_banca_velocidad",
-      media_url: `${BASE}/press_banca/loop.mp4`,
+      media_url: `${BASE}/press_banca_velocidad/press_banca.cc-by-sa.mp4`,
     });
     expect(m?.credito).toEqual(CREDITOS.press_banca);
   });
 
-  it("un vídeo subido por el entrenador se pinta sin póster ni crédito", () => {
-    const url = `${BASE}/sentadilla_trasera/mi-video-1734.mp4`;
-    expect(
-      mediaDelEjercicio({ code: "sentadilla_trasera", media_url: url }),
-    ).toEqual({ tipo: "video", src: url, poster: null, credito: null });
+  it("un nombre con la marca pero de una carpeta que no es nuestra no inventa crédito", () => {
+    const m = mediaDelEjercicio({
+      code: "x",
+      media_url: `${BASE}/x/no_existe.cc-by-sa.mp4`,
+    });
+    expect(m?.credito).toBeNull();
   });
 
   it("todos los créditos citan autor y licencia CC BY-SA", () => {
