@@ -150,6 +150,8 @@ export function variablesDeEstilo(kit: KitDeMarca): Record<string, string> {
     "--cielo": "linear-gradient(var(--color-bg), var(--color-bg))",
     "--cielo-sol": "none",
     "--cielo-tx": ld(texto.tinta),
+    // Sin el oro detrás, la diagonal del logo vuelve a ser latón.
+    "--logo-diagonal-cielo": "var(--color-laton)",
     // El «oro» (botón principal de Amanecer) es el botón de la marca.
     "--oro": `linear-gradient(${ld(acento.boton)}, ${ld(acento.boton)})`,
     "--oro-tx": ld(acento.botonTexto),

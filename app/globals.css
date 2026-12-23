@@ -178,6 +178,9 @@
     transparent 68%
   );
   --cielo-tx: light-dark(var(--marca-tinta), var(--marca-papel));
+  /* La diagonal del logo sobre el cielo (tono `cielo`): Papel sobre el oro de
+   * Amanecer; con un `estilo` el cielo se apaga y vuelve al latón. */
+  --logo-diagonal-cielo: light-dark(#f7f5f0, var(--color-laton));
   --vidrio: light-dark(rgb(255 255 255 / 0.68), color-mix(in srgb, var(--marca-superficie-oscura) 62%, transparent));
   --vidrio-solido: light-dark(var(--marca-vidrio-solido), var(--marca-superficie-oscura));
   --vidrio-borde: light-dark(rgb(255 255 255 / 0.85), rgb(255 255 255 / 0.09));
