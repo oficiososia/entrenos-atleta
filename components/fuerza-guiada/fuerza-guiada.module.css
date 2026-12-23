@@ -71,7 +71,9 @@
   text-decoration: none;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
-  transition: opacity 0.2s var(--curva);
+  transition:
+    opacity 0.2s var(--curva),
+    background-color 0.2s var(--curva);
 }
 
 .atras {
@@ -278,7 +280,9 @@
   color: var(--color-fg);
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
-  transition: transform 0.2s var(--curva);
+  transition:
+    transform 0.2s var(--curva),
+    background-color 0.2s var(--curva);
 }
 
 .pasoBoton svg {
@@ -402,7 +406,8 @@
   -webkit-tap-highlight-color: transparent;
   transition:
     transform 0.2s var(--curva),
-    opacity 0.2s var(--curva);
+    opacity 0.2s var(--curva),
+    background-color 0.2s var(--curva);
 }
 
 .secundario:disabled {
@@ -416,6 +421,27 @@
   .pasoBoton:active,
   .enlace:active {
     transform: scale(0.97);
+  }
+}
+
+/* Con ratón (escritorio): la superficie responde al pasar. En táctil no hay
+ * «hover» que se quede pegado tras tocar. */
+@media (hover: hover) {
+  .secundario:hover:not(:disabled),
+  .pasoBoton:hover,
+  .enlace:hover,
+  .rpeBoton:hover {
+    background: var(--color-border);
+  }
+
+  .cerrar:hover,
+  .atras:hover,
+  .salidaFila:hover {
+    background: var(--color-surface-2);
+  }
+
+  .principal:hover:not(:disabled) {
+    opacity: 0.9;
   }
 }
 

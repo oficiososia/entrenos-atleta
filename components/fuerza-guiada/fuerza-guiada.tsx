@@ -338,7 +338,10 @@ function Paso({
           <input
             className={styles.pasoInput}
             style={{ width: `${Math.max(1, mostrado.length)}ch` }}
+            name={campo}
             inputMode={decimal ? "decimal" : "numeric"}
+            autoComplete="off"
+            enterKeyHint="done"
             aria-label={etiqueta}
             placeholder="0"
             value={mostrado}
@@ -611,8 +614,8 @@ function Resumen({
         </div>
       </fieldset>
       <label className={styles.comentario}>
-        <span className={styles.pasoEtiqueta}>Comentario para tu entrenador</span>
-        <textarea value={nota} onChange={(ev) => setNota(ev.currentTarget.value)} rows={3} maxLength={800} placeholder="Opcional" />
+        <span className={styles.pasoEtiqueta}>Comentario para tu entrenador (opcional)</span>
+        <textarea name="comentario" autoComplete="off" value={nota} onChange={(ev) => setNota(ev.currentTarget.value)} rows={3} maxLength={800} placeholder="Sensaciones, molestias, cambios de peso…" />
       </label>
       {seriesDisponibles ? null : <AvisoSinSeries />}
       {resultado && !resultado.ok ? (

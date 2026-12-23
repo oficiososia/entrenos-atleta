@@ -693,6 +693,13 @@
   background: color-mix(in srgb, var(--color-fg) 8%, transparent);
 }
 
+@media (hover: hover) {
+  .accion:hover,
+  .filaEnlace:hover {
+    background: color-mix(in srgb, var(--color-fg) 5%, transparent);
+  }
+}
+
 .accion > svg {
   width: 22px;
   height: 22px;
@@ -706,7 +713,14 @@
   line-height: 22px;
 }
 
-.accion span {
+.accion > span {
+  display: block;
+  min-width: 0;
+}
+
+/* El detalle, y solo él, va apagado: el título lleva la tinta de la fila
+ * (la del texto, o la de peligro en «Saltar esta sesión»). */
+.accion > span > span {
   display: block;
   font-size: 13px;
   line-height: 18px;
