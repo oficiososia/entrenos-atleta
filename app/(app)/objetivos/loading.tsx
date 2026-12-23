@@ -1,37 +1,91 @@
 import { Page } from "@/components/layout/layouts";
 import { Cielo } from "@/components/layout/cielo";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Pantalla } from "@/components/layout/transiciones";
-import { VolverAAjustes } from "@/components/layout/volver-a-ajustes";
+import ajustes from "@/components/cuenta/ajustes.module.css";
+import { CabeceraDeAjustes } from "@/components/cuenta/cabecera-de-ajustes";
+import {
+  CLASE_LISTA,
+  CLASE_ROTULO,
+  GruposDeAjustes,
+  piezasDeFila as p,
+  piezasDeFormulario as f,
+} from "@/components/cuenta/lista-de-ajustes";
+import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
 
-import s from "./objetivos.module.css";
+import o from "./objetivos.module.css";
 
 /**
- * Esqueleto de `/objetivos`: el MISMO arriba que la página (el cielo y el
- * título, con las clases de `objetivos.module.css`) y la silueta del hero y de
- * la lista, en sus mismas cajas, para que nada salte al llegar los datos.
+ * Silueta de `/objetivos`: la pantalla de verdad sin sus datos, con la MISMA
+ * forma (base de iPhone, 23-dic-2026). La cabecera, que no se carga, va de
+ * verdad; debajo, el grupo de la carrera objetivo (nombre, dos líneas y la
+ * cuenta atrás), el de «Próximas» con una fila y los dos botones del pie. Las
+ * filas usan las cajas del kit, así que al llegar la pantalla el gris se cambia
+ * por el texto y nada se mueve de sitio.
  */
 export default function Loading() {
   return (
     <Pantalla>
-      <Cielo>
+      <Cielo alto="corto">
         <Page>
-          <div className={s.pantalla}>
-            <header className={`cabecera-marca ${s.cabecera}`}>
-              <VolverAAjustes />
-              <h1 className={s.titulo}>Objetivos</h1>
-            </header>
-            <Skeleton className="h-[210px] w-full rounded-[var(--radius-tarjeta)] md:h-[170px]" />
-            <div className={s.columnas}>
-              <div className={s.columna}>
-                <Skeleton className="h-3 w-20" />
-                <Skeleton className="h-40 w-full rounded-[var(--radius-tarjeta)]" />
-              </div>
-              <Skeleton className="h-11 w-40 rounded-lg" />
+          <CabeceraDeAjustes
+            volver
+            titulo="Objetivos"
+            descripcion="Las carreras hacia las que se ordena tu plan."
+          />
+          <GruposDeAjustes>
+            <section className={ajustes.grupo} aria-hidden>
+              <h2 className={CLASE_ROTULO}>Tu carrera objetivo</h2>
+              <ul className={cn(CLASE_LISTA, o.listaAbierta)}>
+                <FilaDeCarreraEsqueleto destacada />
+              </ul>
+            </section>
+            <section className={ajustes.grupo} aria-hidden>
+              <h2 className={CLASE_ROTULO}>Próximas</h2>
+              <ul className={cn(CLASE_LISTA, o.listaAbierta)}>
+                <FilaDeCarreraEsqueleto ancho="64%" />
+              </ul>
+            </section>
+            <div className={f.acciones} aria-hidden>
+              <Skeleton className="h-[var(--control-alto)] w-full rounded-[var(--radio-boton)]" />
+              <Skeleton className="h-[var(--control-alto)] w-full rounded-[var(--radio-boton)]" />
+              <p className={f.estado} />
             </div>
-          </div>
+          </GruposDeAjustes>
+          <span className="sr-only" role="status">
+            Cargando tus objetivos…
+          </span>
         </Page>
       </Cielo>
     </Pantalla>
+  );
+}
+
+/**
+ * La silueta de una carrera, en la caja de `<EventRow>`: el cuadrado de la
+ * prioridad (la destacada no lo lleva), el nombre, la fecha y una línea más
+ * (lo que es, o el aviso de que falta la distancia), y a la derecha la cuenta
+ * atrás (solo la destacada) y el «⋯».
+ */
+function FilaDeCarreraEsqueleto({ destacada = false, ancho = "72%" }: { destacada?: boolean; ancho?: string }) {
+  return (
+    <li className={cn(ajustes.fila, o.carrera)} data-con-prioridad={destacada ? undefined : ""}>
+      {destacada ? null : <Skeleton className="size-[29px] flex-none rounded-[7px]" />}
+      <div className={p.texto}>
+        <span className={cn(p.titulo, "flex h-[22px] basis-full items-center")}>
+          <Skeleton className="h-[13px]" style={{ width: ancho }} />
+        </span>
+        <span className={cn(p.detalle, "flex h-[18px] items-center")}>
+          <Skeleton className="h-[11px] w-2/5" />
+        </span>
+        <span className={cn(p.detalle, "flex h-[18px] items-center")}>
+          <Skeleton className="h-[11px] w-1/2" />
+        </span>
+      </div>
+      {destacada ? <Skeleton className="h-3 w-[66px] flex-none" /> : null}
+      <span className={cn(o.menu, "grid size-[var(--control-chip)] place-items-center")}>
+        <Skeleton className="h-1.5 w-5" />
+      </span>
+    </li>
   );
 }

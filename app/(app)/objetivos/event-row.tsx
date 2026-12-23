@@ -1,20 +1,21 @@
 "use client";
 
-import { useState, useTransition, type ReactNode } from "react";
+import { useCallback, useState, useTransition, type ReactNode } from "react";
 import { ExternalLink, Pencil, Trash2, Users } from "lucide-react";
 
+import ajustes from "@/components/cuenta/ajustes.module.css";
+import { piezasDeFila as p, piezasDeFormulario as f } from "@/components/cuenta/lista-de-ajustes";
 import { AlertDialog } from "@/components/ui/alert-dialog";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Icon } from "@/components/ui/icon";
 import { MenuDeAcciones } from "@/components/ui/menu-de-acciones";
+import { Sheet } from "@/components/ui/sheet";
 import type { GoalEvent } from "@/lib/athlete/goal-events";
 import { ETIQUETA_DEPORTE, etiquetaDistancia } from "@/lib/athlete/goal-distances";
 import { cn } from "@/lib/utils";
 
 import { deleteGoalEvent } from "./actions";
+import { useAnunciar } from "./aviso-de-objetivos";
 import { EventForm } from "./event-form";
-import s from "./objetivos.module.css";
+import o from "./objetivos.module.css";
 
 interface EventRowProps {
   event: GoalEvent;
@@ -23,9 +24,9 @@ interface EventRowProps {
   /** Fecha legible formateada server-side. */
   dateLabel: string;
   /**
-   * La carrera del hero (Amanecer): su nombre en display y la cuenta atrás en
-   * grande. `objetivo` dice si es la A (si no, es solo la que viene) y `dias`,
-   * los que faltan (`lib/athlete/carrera-objetivo.ts`).
+   * La carrera destacada (la de «Tu carrera objetivo»): su nombre en negrita y
+   * la cuenta atrás a la derecha. `objetivo` dice si es la A (si no, es solo
+   * la que viene) y `dias`, los que faltan (`lib/athlete/carrera-objetivo.ts`).
    */
   hero?: { objetivo: boolean; dias: number };
   /** Ya corrida: un paso por detrás y sin la cuenta relativa. */
@@ -33,140 +34,119 @@ interface EventRowProps {
 }
 
 /**
- * Una carrera de `/objetivos`: el hero de vidrio (la carrera objetivo) o una
- * fila de la lista de vidrio (las demás). Las dos se editan en el sitio y se
- * borran con confirmación; las de su grupo no, las gestiona su entrenador.
- * La monta `page.tsx`.
+ * Una carrera de `/objetivos`: una fila de su lista agrupada (base de iPhone,
+ * 23-dic-2026). La destacada lleva el nombre en negrita y los días que faltan
+ * a la derecha; las demás, el cuadrado de su prioridad. Las suyas se editan en
+ * una hoja y se borran con confirmación, las dos cosas desde el «⋯»; las de su
+ * grupo no, las gestiona su entrenador. La monta `page.tsx`.
  */
 export function EventRow({ event, relative, dateLabel, hero, pasada = false }: EventRowProps) {
   const [editing, setEditing] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const anunciar = useAnunciar();
+  const cerrarEdicion = useCallback(() => setEditing(false), []);
 
   function confirmDelete() {
     setError(null);
     startTransition(async () => {
       const r = await deleteGoalEvent(event.id);
       if (!r.ok) setError(r.error);
+      else anunciar("Carrera eliminada.");
     });
   }
 
-  // «Editar» y «Eliminar» en el ⋯ (Eliminar ya vivía ahí desde el 31-oct):
-  // un solo botón por carrera deja el nombre a todo lo ancho.
-  const menu =
-    event.origen === "propia" ? (
-      <MenuDeAcciones
-        etiqueta={`Acciones de ${event.name}`}
-        disabled={isPending}
-        className={hero ? undefined : s.filaMenu}
-        acciones={[
-          {
-            etiqueta: "Editar",
-            icono: <Pencil className="size-4" aria-hidden />,
-            alElegir: () => setEditing(true),
-          },
-          {
-            etiqueta: "Eliminar",
-            icono: <Trash2 className="size-4" aria-hidden />,
-            peligro: true,
-            alElegir: () => setConfirmingDelete(true),
-          },
-        ]}
-      />
-    ) : null;
-
-  const confirmacion = (
-    <AlertDialog
-      open={confirmingDelete}
-      onOpenChange={setConfirmingDelete}
-      title={`Eliminar "${event.name}"`}
-      description="Esta acción no se puede deshacer."
-      confirmLabel="Eliminar"
-      cancelLabel="Cancelar"
-      confirmTone="danger"
-      onConfirm={confirmDelete}
-    />
-  );
-
-  if (editing) {
-    const editor = (
-      <>
-        <div className="flex items-center justify-between">
-          <h3 className="text-[length:var(--fs-5)] font-extrabold text-[color:var(--color-fg)]">
-            Editar carrera
-          </h3>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            onClick={() => setEditing(false)}
-            aria-label="Cerrar edición"
-          >
-            <Icon name="cerrar" className="size-4" aria-hidden />
-          </Button>
-        </div>
-        <EventForm initial={event} onDone={() => setEditing(false)} />
-      </>
-    );
-    return hero ? (
-      <section aria-label="Editar carrera" className={cn("vidrio", s.hero)}>
-        {/* A lo ancho del hero, el formulario a medida de lectura. */}
-        <div className="flex w-full max-w-[var(--layout-measure-desc)] flex-col gap-3">{editor}</div>
-      </section>
-    ) : (
-      <li className={cn(s.fila, s.editando)}>{editor}</li>
-    );
-  }
-
-  if (hero) {
-    const { dias, objetivo } = hero;
-    return (
-      <section aria-labelledby={`carrera-${event.id}`} className={cn("vidrio", s.hero)}>
-        <div className={s.heroCabeza}>
-          <p className="rotulo mb-1">{objetivo ? "Tu carrera objetivo" : "Tu próxima carrera"}</p>
-          {menu}
-        </div>
-        <div className={s.cuerpo}>
-          <h2 id={`carrera-${event.id}`} className={s.heroNombre}>
-            {/* La prioridad, solo si no es la A: «objetivo» ya lo dice. */}
-            {!objetivo && <Badge className={s.prioridad}>{event.priority}</Badge>}
-            {event.name}
-          </h2>
-          <p className={s.cuenta}>
-            {dias === 0 ? (
-              <span className={s.cifra}>Hoy</span>
-            ) : (
-              <>
-                <span className={s.cifra}>{dias}</span>
-                <span className={s.unidad}>{dias === 1 ? "día" : "días"}</span>
-              </>
-            )}
-          </p>
-        </div>
-        <Datos event={event} fecha={dateLabel} error={error} destacada />
-        {confirmacion}
-      </section>
-    );
-  }
+  // La prioridad, solo si no es la destacada A: «objetivo» ya lo dice su rótulo.
+  const conPrioridad = !hero?.objetivo;
 
   return (
-    <li className={cn(s.fila, pasada && s.pasada)}>
-      <h3 className={s.filaNombre}>
-        {/* La prioridad es una etiqueta, no un estado: sin rojo ni ámbar. */}
-        <Badge className={s.prioridad}>{event.priority}</Badge>
-        {event.name}
-      </h3>
-      {menu ?? <span />}
-      <div className="col-span-2 min-w-0">
-        <Datos event={event} fecha={pasada ? dateLabel : `${dateLabel} · ${relative}`} error={error} />
+    <li
+      className={cn(ajustes.fila, o.carrera, hero && o.destacada, pasada && o.pasada)}
+      data-con-prioridad={conPrioridad ? "" : undefined}
+      aria-busy={isPending || undefined}
+    >
+      {conPrioridad ? (
+        // La prioridad es una etiqueta, no un estado: sin rojo ni ámbar.
+        <span className={o.prioridad}>
+          <span className="sr-only">Prioridad </span>
+          {event.priority}
+        </span>
+      ) : null}
+
+      <div className={p.texto}>
+        <h3 id={hero ? `carrera-${event.id}` : undefined} className={cn(p.titulo, o.nombre)}>
+          {event.name}
+        </h3>
+        <Datos
+          event={event}
+          fecha={hero || pasada ? dateLabel : `${dateLabel} · ${relative}`}
+          error={error}
+          destacada={Boolean(hero)}
+        />
       </div>
-      {confirmacion}
+
+      {hero ? (
+        <p className={o.cuenta}>
+          {hero.dias === 0 ? (
+            <span className={f.cifra}>Hoy</span>
+          ) : (
+            <>
+              <span className={f.cifra}>{hero.dias}</span>
+              <span className={o.cuentaUnidad}>{hero.dias === 1 ? "día" : "días"}</span>
+            </>
+          )}
+        </p>
+      ) : null}
+
+      {/* «Editar» y «Eliminar» en el ⋯ (Eliminar ya vivía ahí desde el 31-oct):
+          un solo botón por carrera deja el nombre a todo lo ancho. */}
+      {event.origen === "propia" ? (
+        <>
+          <MenuDeAcciones
+            etiqueta={`Acciones de ${event.name}`}
+            disabled={isPending}
+            // La destacada va arriba del todo: hacia arriba taparía el título.
+            abre={hero ? "abajo" : "arriba"}
+            className={o.menu}
+            acciones={[
+              {
+                etiqueta: "Editar",
+                icono: <Pencil className="size-4" aria-hidden />,
+                alElegir: () => setEditing(true),
+              },
+              {
+                etiqueta: "Eliminar",
+                icono: <Trash2 className="size-4" aria-hidden />,
+                peligro: true,
+                alElegir: () => setConfirmingDelete(true),
+              },
+            ]}
+          />
+          <AlertDialog
+            open={confirmingDelete}
+            onOpenChange={setConfirmingDelete}
+            title={`Eliminar "${event.name}"`}
+            description="Esta acción no se puede deshacer."
+            confirmLabel="Eliminar"
+            cancelLabel="Cancelar"
+            confirmTone="danger"
+            onConfirm={confirmDelete}
+          />
+          <Sheet open={editing} onClose={cerrarEdicion} label="Editar carrera" className={o.hoja}>
+            <EventForm initial={event} onDone={cerrarEdicion} onSaved={() => anunciar("Cambios guardados.")} />
+          </Sheet>
+        </>
+      ) : null}
     </li>
   );
 }
 
-/** Fecha, deporte, distancia, carrera compartida y notas: lo mismo en las dos formas. */
+/**
+ * Lo de debajo del nombre, lo mismo en las dos formas: cuándo es (y dónde, en
+ * la destacada), qué es (deporte, distancia…), el aviso de que falta la
+ * distancia, de quién es, su web y sus notas.
+ */
 function Datos({
   event,
   fecha,
@@ -179,62 +159,55 @@ function Datos({
   destacada?: boolean;
 }) {
   const lugar = event.carrera?.lugar ?? null;
-  const extra = [
-    // En el hero el lugar va con la fecha; en la fila, con los datos de la carrera.
+  const datos: ReactNode[] = [
+    event.sport ? ETIQUETA_DEPORTE[event.sport] : null,
+    event.distance ? etiquetaDistancia(event.distance) : null,
+    // En la destacada el lugar va con la fecha; en las demás, con los datos de la carrera.
     destacada ? null : lugar,
     event.carrera?.distancia_oficial,
     event.carrera?.por_equipos ? "por equipos" : null,
   ].filter(Boolean);
 
-  const datos: ReactNode[] = [
-    destacada ? null : fecha,
-    event.sport ? ETIQUETA_DEPORTE[event.sport] : null,
-    event.distance ? (
-      etiquetaDistancia(event.distance)
-    ) : (
-      // Sin distancia, el plan se siembra con la plantilla de zonas genérica.
-      // Se dice AQUÍ porque es el único sitio donde el atleta puede arreglarlo.
-      <span className="text-[color:var(--color-warning-text)]">Falta la distancia</span>
-    ),
-    ...extra,
-  ].filter(Boolean);
-
   return (
-    <div className="flex min-w-0 flex-col gap-1.5">
-      {destacada && <p className={s.fecha}>{[fecha, lugar].filter(Boolean).join(" · ")}</p>}
-      <p className={s.meta}>
-        {datos.map((d, i) => (
-          // El punto va DETRÁS de cada dato: si la línea se parte, no empieza por «·».
-          <span key={i}>
-            {d}
-            {i < datos.length - 1 && <span aria-hidden> ·</span>}
-          </span>
-        ))}
-      </p>
+    <>
+      <span className={p.detalle}>{destacada ? [fecha, lugar].filter(Boolean).join(" · ") : fecha}</span>
+      {datos.length > 0 ? (
+        <span className={p.detalle}>
+          {datos.map((d, i) => (
+            // El punto va DETRÁS de cada dato: si la línea se parte, no empieza por «·».
+            <span key={i}>
+              {d}
+              {i < datos.length - 1 && <span aria-hidden> · </span>}
+            </span>
+          ))}
+        </span>
+      ) : null}
+      {/* Sin distancia, el plan se siembra con la plantilla de zonas genérica.
+          Se dice AQUÍ porque es el único sitio donde el atleta puede arreglarlo. */}
+      {event.distance ? null : <span className={p.falta}>Falta la distancia</span>}
       {event.origen === "grupo" ? (
         // La carrera es de su GRUPO: cuenta para su plan y no la edita aquí.
-        <p className={cn(s.meta, "items-center gap-1.5")}>
-          <Users className="size-3.5" aria-hidden />
-          De tu grupo{event.grupo ? ` ${event.grupo}` : ""} · la gestiona tu entrenador
-        </p>
+        <span className={cn(p.detalle, o.conIcono)}>
+          <Users aria-hidden />
+          <span>
+            De tu grupo{event.grupo ? ` ${event.grupo}` : ""} · la gestiona tu entrenador
+          </span>
+        </span>
       ) : null}
       {event.carrera?.enlace ? (
-        <a
-          href={event.carrera.enlace}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="-my-2 inline-flex min-h-11 items-center gap-1.5 self-start text-[length:var(--fs-4)] font-semibold text-[color:var(--color-brand-text)] underline-offset-2 pulsable"
-        >
-          <ExternalLink className="size-3.5" aria-hidden />
-          Web de la carrera
-        </a>
+        <span className={o.enlaceLinea}>
+          <a href={event.carrera.enlace} target="_blank" rel="noopener noreferrer" className={cn(o.enlace, "pulsable")}>
+            <ExternalLink aria-hidden />
+            Web de la carrera
+          </a>
+        </span>
       ) : null}
-      {event.notes && <p className={s.nota}>{event.notes}</p>}
-      {error && (
-        <p role="alert" className="text-[length:var(--fs-3)] text-[color:var(--color-danger-text)]">
-          {error}
-        </p>
-      )}
-    </div>
+      {event.notes ? <span className={o.nota}>{event.notes}</span> : null}
+      {error ? (
+        <span role="alert" className={o.errorDeFila}>
+          No se ha podido eliminar. Vuelve a intentarlo. Detalle: {error}
+        </span>
+      ) : null}
+    </>
   );
 }
