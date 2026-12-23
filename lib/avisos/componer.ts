@@ -108,7 +108,7 @@ export function diasEntre(a: string, b: string): number {
   return Math.round((utc(b) - utc(a)) / 86_400_000);
 }
 
-function sumarDias(dia: string, n: number): string {
+export function sumarDias(dia: string, n: number): string {
   return new Date(utc(dia) + n * 86_400_000).toISOString().slice(0, 10);
 }
 

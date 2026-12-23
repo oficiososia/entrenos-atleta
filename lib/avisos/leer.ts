@@ -14,6 +14,7 @@ import {
   diaEnMadrid,
   nombreEnFrase,
   SIN_FUENTES,
+  sumarDias,
   type FilaCarrera,
   type FilaInsigniaGanada,
   type FilaMensaje,
@@ -31,7 +32,7 @@ import { aNovedad, VENTANA_DIAS, type Aviso, type Novedad } from "./modelo";
  * días (ninguna recorre el historial):
  *
  *   1. `coach_athlete_messages`: los 20 últimos de tu entrenador;
- *   2. `workout_assignments`: las 40 últimas sesiones creadas, de hoy en adelante;
+ *   2. `workout_assignments`: las 40 últimas sesiones creadas, de hoy a cuatro semanas;
  *   3. `grupo_insignias_de(tú)`: tus insignias;
  *   4. `athlete_goal_events`: tus carreras de hoy en adelante (y las de tu grupo).
  *
@@ -72,6 +73,13 @@ interface Opciones {
 
 const TOPE_DE_MENSAJES = 20;
 const TOPE_DE_SESIONES_NUEVAS = 40;
+/**
+ * Hasta cuándo se miran las sesiones nuevas. La tabla no lleva el atleta (lo
+ * decide la RLS, fila a fila): acotar los días acota las filas que la RLS
+ * tiene que mirar. Cuatro semanas es MENOS de lo que ya lee el mes del
+ * Calendario con esa misma regla, y lo nuevo que importa es lo que viene.
+ */
+const DIAS_DE_PLAN_A_LA_VISTA = 28;
 const TOPE_DE_SESIONES_COMENTADAS = 10;
 
 type Resultado<T> = { ok: true; datos: T } | { ok: false };
@@ -108,12 +116,13 @@ async function leerMensajes(supabase: Supa, atleta: AtletaDeAvisos, desde: strin
   }));
 }
 
-/** Las sesiones creadas en la ventana, de hoy en adelante. La RLS deja ver solo las suyas. */
+/** Las sesiones creadas en la ventana, de hoy a cuatro semanas. La RLS deja ver solo las suyas. */
 async function leerSesionesNuevas(supabase: Supa, desde: string, hoy: string): Promise<FilaSesionNueva[] | null> {
   const { data, error } = await supabase
     .from("workout_assignments")
     .select("id, scheduled_date, created_at")
     .gte("scheduled_date", hoy)
+    .lte("scheduled_date", sumarDias(hoy, DIAS_DE_PLAN_A_LA_VISTA))
     .gte("created_at", desde)
     .order("created_at", { ascending: false })
     .limit(TOPE_DE_SESIONES_NUEVAS);
