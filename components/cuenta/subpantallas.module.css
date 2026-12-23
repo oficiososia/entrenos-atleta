@@ -1,0 +1,588 @@
+/*
+ * LAS PIEZAS QUE LES FALTABAN A SEIS SUBPANTALLAS DE AJUSTES (23-dic-2026):
+ * Tus sitios para el tiempo, Integraciones, Privacidad, Borrar mi cuenta,
+ * Mandar una mejora y la Guía de Nexo (con la ayuda del reloj).
+ *
+ * El kit (`ajustes.module.css`) pone las listas, las filas y los formularios;
+ * aquí va solo lo que esas seis necesitan de más y el kit no trae: la fila de
+ * acción en la tinta del acento, el chip de estado, el interruptor de iOS (el
+ * de `avisos-y-aspecto.module.css`, copiado: aquel es de su pantalla), los
+ * botones de icono de una fila, el campo de búsqueda como fila, el
+ * desplegable sin caja, el texto seguido dentro de la tarjeta y los chips de
+ * la guía. Todo con tokens; las medidas en px son las del kit.
+ *
+ * Los filetes usan `--filete`, que el kit define en `.lista`: estas piezas
+ * viven siempre dentro de una.
+ */
+
+/* ═════════════════════════════════════════════════════ La fila de acción */
+
+/* La fila que HACE algo (añadir, dar un permiso, ir a una pantalla desde un
+ * texto): en la tinta del acento. Doble clase para ganar a `.fila` del kit sin
+ * depender del orden en que carguen los dos módulos. */
+.accion.accion {
+  color: var(--color-acento-texto);
+}
+
+.accion.accion:disabled,
+.peligroQuieto:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* El giro de «estoy en ello», a la derecha de la fila. */
+.giro {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  color: var(--color-fg-subtle);
+}
+
+/* El valor de una fila cuando es un «sí»: en el verde de texto. */
+.si.si {
+  color: var(--color-success-text);
+}
+
+/* ═══════════════════════════════════════════════════════ El chip de estado */
+
+/* «Pronto», «Conectado», «Sin conectar», «Fallo», «Idea»: radio 8, 13/600. */
+.chip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: var(--radio-chip);
+  background: var(--color-surface-2);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+  color: var(--color-fg-muted);
+  white-space: nowrap;
+}
+
+.chip[data-tono="hecho"] {
+  background: color-mix(in srgb, var(--color-success-text) 12%, transparent);
+  color: var(--color-success-text);
+}
+
+.chip[data-tono="aviso"] {
+  background: color-mix(in srgb, var(--color-warning-text) 12%, transparent);
+  color: var(--color-warning-text);
+}
+
+.chip[data-tono="peligro"] {
+  background: color-mix(in srgb, var(--color-danger-text) 10%, transparent);
+  color: var(--color-danger-text);
+}
+
+/* ═══════════════════════════════════════════════════════ El interruptor */
+
+/* El de iOS, 51 × 31, el mismo dibujo que el de los avisos de la raíz. Aquí
+ * es solo el dibujo (`aria-hidden`): el control es la fila entera, un botón
+ * con `role="switch"`, así que la diana es la fila. */
+.carril {
+  position: relative;
+  display: block;
+  width: 51px;
+  height: 31px;
+  flex: none;
+  border-radius: 16px;
+  background: light-dark(#e9e9ea, #39393d);
+  transition: background-color 0.25s var(--ease-ios, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.carril[data-on="true"] {
+  background: #34c759;
+}
+
+.pomo {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 27px;
+  height: 27px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow:
+    0 3px 8px rgb(0 0 0 / 0.15),
+    0 1px 1px rgb(0 0 0 / 0.16);
+  transition:
+    translate 0.35s var(--ease-spring, cubic-bezier(0.32, 0.72, 0, 1)),
+    width 0.2s var(--ease-ios, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.carril[data-on="true"] .pomo {
+  translate: 20px 0;
+}
+
+/* Al apretar, el pomo se estira hacia donde va (el gesto de iOS). */
+.conInterruptor:not(:disabled):active .pomo {
+  width: 33px;
+}
+
+.conInterruptor:not(:disabled):active .carril[data-on="true"] .pomo {
+  translate: 14px 0;
+}
+
+.conInterruptor {
+  cursor: pointer;
+}
+
+.conInterruptor:disabled {
+  cursor: progress;
+}
+
+.conInterruptor:disabled .carril {
+  opacity: 0.5;
+}
+
+/* ═════════════════════════════════════════════ Filas con botones de icono */
+
+/* La fila de un sitio guardado: la estrella, el nombre y sus botones. Cada
+ * botón mide 44 × 44; el filete de encima empieza donde el nombre. */
+.filaDeSitio {
+  --sepx: 50px;
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  padding: 0 2px 0 4px;
+  font-size: 17px;
+  color: var(--color-fg);
+}
+
+.botonDeFila {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: var(--radio-chip);
+  color: var(--color-fg-subtle);
+  cursor: pointer;
+}
+
+.botonDeFila svg {
+  width: 20px;
+  height: 20px;
+}
+
+.botonDeFila:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* La estrella del sitio principal, rellena en el acento. */
+.botonDeFila[aria-pressed="true"] {
+  color: var(--color-acento-relleno, var(--color-acento-texto));
+}
+
+.botonDeFila[aria-pressed="true"] svg {
+  fill: currentColor;
+}
+
+/* ═══════════════════════════════════════════════ La búsqueda como fila */
+
+.lupa {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  color: var(--color-fg-subtle);
+}
+
+/* El campo es de búsqueda: sin la equis ni la lupa del navegador. */
+.busqueda::-webkit-search-cancel-button,
+.busqueda::-webkit-search-decoration {
+  display: none;
+  appearance: none;
+}
+
+/* «Buscar», a la derecha del campo, en la tinta del acento. Apagado (menos de
+ * dos letras) sigue pulsándose: quien busca así recibe el porqué. */
+.buscar {
+  display: inline-flex;
+  min-width: 44px;
+  min-height: 44px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  margin-right: -6px;
+  padding: 0 6px;
+  border-radius: var(--radio-chip);
+  font-size: 17px;
+  color: var(--color-acento-texto);
+  cursor: pointer;
+}
+
+.buscar[aria-disabled="true"],
+.buscar:disabled {
+  color: var(--color-fg-subtle);
+}
+
+/* Una fila que solo dice algo («Ningún municipio con ese nombre»). */
+.nota {
+  padding: 11px 16px;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--color-fg-muted);
+  text-wrap: pretty;
+}
+
+.nota[data-tono="error"] {
+  color: var(--color-danger-text);
+}
+
+/* ══════════════════════════════════════════ El desplegable sin caja (fila) */
+
+/* A la derecha de su etiqueta, como el valor de una fila de iOS: gris, sin
+ * caja, con el chevron doble. Es un `<select>` de verdad. */
+.cajaDeSelector {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  /* Se queda con lo que deja la etiqueta (que no parte): el valor, a la
+   * derecha, se corta con puntos si no cabe. */
+  flex: 1 1 0;
+  justify-content: flex-end;
+}
+
+.selectorDeFila {
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  padding: 0 20px 0 0;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  background: none;
+  font: inherit;
+  font-size: 17px;
+  color: var(--color-fg-subtle);
+  text-align: right;
+  text-align-last: right;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  appearance: none;
+}
+
+.cajaDeSelector > svg {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  width: 14px;
+  height: 14px;
+  translate: 0 -50%;
+  color: var(--color-fg-subtle);
+  pointer-events: none;
+}
+
+/* El foco lo enseña la fila entera, como con los campos del kit. */
+.conSelector:has(.selectorDeFila:focus-visible) {
+  box-shadow: inset 0 0 0 2px var(--color-acento-relleno, var(--color-acento-texto));
+}
+
+/* ══════════════════════════════════════════ Bajo un texto largo: el contador */
+
+.bajoElArea {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 18px;
+}
+
+.errorDeCampo {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-danger-text);
+  text-wrap: pretty;
+}
+
+.contador {
+  margin-left: auto;
+  flex: none;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  line-height: 18px;
+  color: var(--color-fg-subtle);
+}
+
+.contador[data-lleno] {
+  color: var(--color-danger-text);
+}
+
+/* ═══════════════════════════════════════════ Texto seguido en la tarjeta */
+
+/* Un párrafo dentro de la tarjeta lisa: 15/22. */
+.cuerpo {
+  padding: 11px 16px;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--color-fg);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+
+.cuerpo[data-tono="apagado"] {
+  color: var(--color-fg-muted);
+}
+
+/* Varias filas dentro de UNA casilla de la lista (una `<ul>`, un grupo de
+ * confirmación): sus propios filetes, iguales que los de la tarjeta. */
+.subfilas {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.subfilas > * {
+  position: relative;
+}
+
+.subfilas > * + *::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: var(--sepx, 16px);
+  border-top: 0.5px solid var(--filete);
+  pointer-events: none;
+}
+
+/* La fila que se despliega (`<details>`): sin el triángulo del navegador, y el
+ * chevron gira al abrirla. */
+.desplegable > summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.desplegable > summary::-webkit-details-marker {
+  display: none;
+}
+
+.desplegable > summary svg {
+  transition: rotate 0.2s var(--ease-ios, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.desplegable[open] > summary svg {
+  rotate: 90deg;
+}
+
+.desplegable > .cuerpo {
+  padding-top: 0;
+}
+
+/* El número de un paso, en el sitio del cuadrado de una fila. */
+.conNumero {
+  --sepx: 57px;
+}
+
+.numero {
+  display: grid;
+  place-items: center;
+  width: 29px;
+  height: 29px;
+  flex: none;
+  border-radius: var(--radio-chip);
+  background: var(--color-surface-2);
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: var(--color-fg-muted);
+}
+
+.numero svg {
+  width: 17px;
+  height: 17px;
+}
+
+.numero[data-estado="ahora"] {
+  background: var(--color-fg);
+  color: var(--color-surface);
+}
+
+.numero[data-estado="hecho"] {
+  background: color-mix(in srgb, var(--color-success-text) 14%, transparent);
+  color: var(--color-success-text);
+}
+
+/* Un paso que solo se lee (la ayuda del reloj): el número arriba, con la
+ * primera línea, y el texto en 15/22. */
+.pasoLeido {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 9px 16px;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--color-fg);
+}
+
+.pasoLeido > :last-child {
+  min-width: 0;
+  flex: 1;
+  padding-top: 3.5px;
+  text-wrap: pretty;
+}
+
+/* Una carpeta o un nombre de fichero dentro de un texto. */
+.codigo {
+  padding: 2px 6px;
+  border-radius: var(--radio-pequeno, 6px);
+  background: var(--color-surface-2);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.9em;
+  white-space: nowrap;
+}
+
+/* ════════════════════════════════════════════════════ La tarjeta vacía */
+
+/* Qué es, por qué está vacía y cómo empezar. */
+.vacio {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 14px 16px;
+}
+
+.vacioTitulo {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 22px;
+  color: var(--color-fg);
+}
+
+.vacioTexto {
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--color-fg-muted);
+  text-wrap: pretty;
+}
+
+/* La línea de estado bajo los grupos (lo que ha pasado al tocar algo). */
+.zonaDeEstado {
+  display: grid;
+  gap: 4px;
+  padding-top: 14px;
+}
+
+/* El estado de un grupo, dentro de su pie. */
+.estadoDelPie {
+  display: block;
+  margin-top: 4px;
+}
+
+.estadoDelPie[data-tono="hecho"] {
+  color: var(--color-success-text);
+}
+
+.estadoDelPie[data-tono="error"] {
+  color: var(--color-danger-text);
+}
+
+/* ═══════════════════════════════════════════════════ Los chips de la guía */
+
+/* Un ancla de la guía: el enlace mide 44 (la diana) y lo que se ve es la caja
+ * de dentro, de radio 8. `tira` es la de arriba (sobre el fondo de la
+ * página); `palabra`, la de dentro de una tarjeta. */
+.ancla {
+  display: inline-flex;
+  min-height: 44px;
+  flex: none;
+  align-items: center;
+  border-radius: var(--radio-chip);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ancla > span {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  padding: 0 12px;
+  border-radius: var(--radio-chip);
+  background: var(--color-surface);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--color-fg);
+  white-space: nowrap;
+  transition: background-color 0.2s var(--ease-ios, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.ancla[data-clase="palabra"] > span {
+  min-height: 32px;
+  padding: 0 10px;
+  background: var(--color-surface-2);
+}
+
+.ancla:active > span {
+  background: color-mix(in srgb, var(--color-fg) 12%, var(--color-surface));
+}
+
+/* Las palabras de una sección: «Palabras» y sus chips. */
+.palabras {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
+  padding: 3px 16px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-fg-subtle);
+}
+
+/* Una sección de la guía: el título (el de sección del kit) y su tarjeta. El
+ * ancla no queda bajo la barra de arriba. */
+.apartado {
+  min-width: 0;
+  scroll-margin-top: calc(var(--safe-top, 0px) + 44px);
+}
+
+.apartado > :first-child {
+  padding-bottom: 8px;
+}
+
+.termino {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 11px 16px;
+  scroll-margin-top: calc(var(--safe-top, 0px) + 52px);
+}
+
+.termino dt {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 22px;
+  color: var(--color-fg);
+}
+
+.termino dd {
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--color-fg);
+  text-wrap: pretty;
+}
+
+.termino dd + dd {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-fg-subtle);
+}
+
+/* ═════════════════════════════════════════════ El peligro en la barra */
+
+/* «Borrar», a la derecha de la barra de arriba: en el token de peligro, no en
+ * el acento. Triple clase: gana a `.accionDeBarra` del kit. */
+.peligroEnBarra.peligroEnBarra.peligroEnBarra:not(:disabled) {
+  color: var(--color-danger-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .carril,
+  .pomo,
+  .ancla > span,
+  .desplegable > summary svg {
+    transition: none;
+  }
+}
