@@ -17,6 +17,7 @@ import { updateAssignmentStatus } from "@/app/(app)/actions";
 import { SubirActividad } from "@/components/actividades/subir-actividad";
 import { AssignmentActionForm } from "@/components/agenda/assignment-action-form";
 import { BotonDeEstado, SesionConEstado } from "@/components/agenda/estado-de-la-sesion";
+import { AvisoEnLinea } from "@/components/ui/aviso-en-linea";
 import { SinDatosDelReloj } from "@/components/agenda/sin-datos-del-reloj";
 import { DescargarParaMiReloj } from "@/components/descargar-al-reloj/descargar-para-mi-reloj";
 import { CabeceraDeFicha } from "@/components/detalle/cabecera-de-ficha";
@@ -360,6 +361,9 @@ export function FichaDeSesion({
   );
   const todas = sesiones.every((x) => x.status === "completed");
   const omitida = sesiones.every((x) => x.status === "skipped");
+  // Pasó el día y sigue pendiente, sin actividad que la acompañe: no se da
+  // por hecha ni por perdida, se dice que no consta.
+  const sinHacer = c.fecha < c.hoy && sesiones.some((x) => x.status === "planned" && x.actividades_emparejadas.length === 0);
   const barra = <Principal a={activa} c={c} principal={principal} />;
 
   return (
@@ -387,6 +391,8 @@ export function FichaDeSesion({
               <ChipDeFicha tono="aviso">Omitida</ChipDeFicha>
             ) : c.fecha === c.hoy ? (
               <ChipDeFicha tono="acento">Hoy</ChipDeFicha>
+            ) : sinHacer ? (
+              <ChipDeFicha tono="aviso">Sin hacer</ChipDeFicha>
             ) : null}
             {!entrada.encadenado && primera.tipo ? <ChipDeFicha>{primera.tipo}</ChipDeFicha> : null}
           </>
@@ -400,6 +406,11 @@ export function FichaDeSesion({
 
       <CuerpoDeFicha>
         <CifrasDeCabecera cifras={entrada.encadenado ? cifrasDelEncadenado(sesiones) : cifrasDeLaFicha(primera)} />
+        {sinHacer ? (
+          <AvisoEnLinea tono="advertencia" role="note" titulo="No consta que la hicieras" className={s.aviso}>
+            Si la hiciste, márcala como hecha o sube la actividad.
+          </AvisoEnLinea>
+        ) : null}
         {sesiones.some((x) => x.sin_datos_del_reloj) ? <SinDatosDelReloj conIntervals={c.conIntervals} className={s.aviso} /> : null}
         {entradas.length > 1 ? (
           <SelectorSegmentadoDeEnlaces
