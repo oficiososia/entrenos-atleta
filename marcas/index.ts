@@ -150,6 +150,9 @@ export function variablesDeEstilo(kit: KitDeMarca): Record<string, string> {
     ...(forma.radioChip ? { "--radio-chip": forma.radioChip } : {}),
     ...(forma.radioControl ? { "--radio-control": forma.radioControl } : {}),
     ...(forma.radioHoja ? { "--radius-sheet": forma.radioHoja } : {}),
+    ...(forma.botonPrincipal
+      ? { "--boton-oro-peso": forma.botonPrincipal.peso, "--boton-oro-halo": forma.botonPrincipal.halo }
+      : {}),
     // El segmentado de iOS: las etiquetas, en tinta (la elegida la marca el pulgar, no el color).
     ...(forma.segmentado
       ? {

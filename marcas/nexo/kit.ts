@@ -126,6 +126,9 @@ export const nexo: KitDeMarca = {
       radioChip: "8px",
       radioControl: "10px",
       radioHoja: "14px",
+      // El botón principal de iOS: relleno plano, letra a 600 y sin halo
+      // (el 800 con sombra de latón era de Tritones).
+      botonPrincipal: { peso: "600", halo: "none" },
       // El control segmentado de iOS (23-dic: la píldora oscura era «demasiado
       // IA»): pista gris (el relleno terciario de iOS), pulgar blanco con su
       // sombra suave; en oscuro, pista oscura y pulgar más claro (#636366).

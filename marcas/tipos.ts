@@ -213,6 +213,16 @@ export type EstiloDeMarca = {
     /** Las esquinas de arriba de las hojas inferiores. */
     radioHoja?: string;
     /**
+     * El botón principal (`.boton-oro`, 23-dic-2026). Opcional: sin él, el de
+     * serie de globals.css (peso 800 y halo de latón).
+     */
+    botonPrincipal?: {
+      /** Peso de la letra («600»). */
+      peso: string;
+      /** Su sombra («none» para el relleno plano de iOS). */
+      halo: string;
+    };
+    /**
      * El control segmentado (23-dic-2026). Opcional: sin él, el de serie de
      * globals.css (pista de vidrio en píldora, elegida rellena en tinta).
      */

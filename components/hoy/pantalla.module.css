@@ -725,12 +725,6 @@
   border-radius: var(--radio-boton);
   font-size: 16px;
   white-space: nowrap;
-  /* La misma letra y peso en el principal y el secundario, y sin halo: el
-   * `oro` compartido trae 800 y una sombra de latón (globals.css, para toda
-   * la app); en Hoy manda el sistema a 600. */
-  font-family: inherit;
-  font-weight: 600;
-  box-shadow: none;
 }
 
 .menores {
@@ -873,12 +867,6 @@
   border-radius: var(--radio-boton);
   font-size: 16px;
   white-space: nowrap;
-  /* La misma letra y peso en el principal y el secundario, y sin halo: el
-   * `oro` compartido trae 800 y una sombra de latón (globals.css, para toda
-   * la app); en Hoy manda el sistema a 600. */
-  font-family: inherit;
-  font-weight: 600;
-  box-shadow: none;
 }
 
 /* «Ese día» (con `?day=`): dónde estás y la vuelta a hoy. */
