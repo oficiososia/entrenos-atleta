@@ -11,49 +11,8 @@
 
 /* ── Página ─────────────────────────────────────────────────────────────── */
 
-.columna {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  width: 100%;
-  max-width: 720px;
-  margin-inline: auto;
-}
-
 /* Sobre el cielo: el nombre del grupo, «Tu grupo» en display y lo que compartes. */
 /* La cabecera de marca (`.cabecera-marca`, barrido del 21-dic). */
-.cabecera {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 20px 18px 18px;
-  color: var(--cielo-tx);
-}
-
-.antetitulo {
-  margin: 0 0 4px;
-  font-size: var(--fs-4);
-  font-weight: 700;
-  opacity: 0.85;
-  overflow-wrap: anywhere;
-}
-
-.titulo {
-  margin: 0;
-  font-family: var(--font-titulos);
-  font-size: var(--fs-display-xl);
-  font-weight: 800;
-  line-height: 1.02;
-  letter-spacing: -0.02em;
-}
-
-.subtitulo {
-  margin: 8px 0 0;
-  font-size: var(--fs-3);
-  font-weight: 600;
-  opacity: 0.85;
-}
 
 .textoSuave {
   margin: 0;
@@ -257,43 +216,6 @@
 
 /* ── Meta común ─────────────────────────────────────────────────────────── */
 
-.metaFila {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-}
-
-.metaCifra {
-  font-size: var(--fs-display-xl);
-  font-weight: 900;
-  line-height: 1;
-  letter-spacing: -0.03em;
-  color: var(--color-fg);
-}
-
-.metaDe {
-  margin-left: 6px;
-  font-size: var(--fs-4);
-  font-weight: 700;
-  letter-spacing: 0;
-  color: var(--color-fg-muted);
-}
-
-.metaObjetivo {
-  font-size: var(--fs-4);
-  font-weight: 800;
-  color: var(--color-fg);
-}
-
-.metaTexto {
-  margin: 10px 0 0;
-  font-size: var(--fs-4);
-  line-height: 1.45;
-  color: var(--color-fg-muted);
-}
-
 /* La barra que se llena: `--meta` sobre el hueco, con la marca de la meta. */
 .barra {
   position: relative;
@@ -312,40 +234,12 @@
   animation: llenar calc(var(--dur-slow) * 4) var(--ease-out) 120ms both;
 }
 
-.barraMarca {
-  position: absolute;
-  top: -5px;
-  bottom: -5px;
-  width: 3px;
-  margin-left: -1.5px;
-  border-radius: 2px;
-  background: var(--color-fg);
-}
-
 /* Se llena de izquierda a derecha recortando, no escalando: un `scaleX`
  * suelto se saltaría el reduced-motion de `--mov-*` (lib/ui/movimiento.test.ts). */
 @keyframes llenar {
   from {
     clip-path: inset(0 100% 0 0);
   }
-}
-
-.sello {
-  display: inline-flex;
-  align-self: flex-start;
-  align-items: center;
-  gap: 6px;
-  margin-top: 12px;
-  padding: 6px 12px;
-  border-radius: var(--radio-chip);
-  background: color-mix(in srgb, var(--color-success) 14%, transparent);
-  color: var(--color-success-text);
-  font-size: var(--fs-3);
-  font-weight: 700;
-}
-
-.metaFila .sello {
-  margin-top: 0;
 }
 
 /* ── Rankings (carrusel) ───────────────────────────────────────────────── */
@@ -492,94 +386,6 @@
   font-size: var(--fs-5);
   font-weight: 800;
   color: var(--color-fg);
-}
-
-/* ── Feed ───────────────────────────────────────────────────────────────── */
-
-/* Cada fila: quién (avatar con el deporte, o la insignia), qué, y el aplauso y
- * los comentarios. En móvil, las acciones bajo el texto; desde 640, a la
- * derecha, como en el boceto. */
-.fila {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  grid-template-areas:
-    "quien texto"
-    ". acciones";
-  align-items: center;
-  column-gap: 12px;
-  row-gap: 8px;
-  padding-block: 12px;
-}
-
-.lista > li.fila + li.fila {
-  margin-top: 0;
-  padding-top: 12px;
-}
-
-.fila:first-child {
-  padding-top: 0;
-}
-
-.fila:last-child {
-  padding-bottom: 0;
-}
-
-@media (min-width: 640px) {
-  .fila {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    grid-template-areas: "quien texto acciones";
-  }
-}
-
-.quien {
-  grid-area: quien;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-}
-
-.filaTexto {
-  grid-area: texto;
-  min-width: 0;
-}
-
-.frase {
-  margin: 0;
-  font-size: var(--fs-4);
-  line-height: 1.35;
-  overflow-wrap: anywhere;
-  color: var(--color-fg);
-}
-
-.frase b {
-  font-weight: 800;
-}
-
-.detalle {
-  margin: 2px 0 0;
-  font-size: var(--fs-2);
-  font-weight: 600;
-  line-height: 1.4;
-  color: var(--color-fg-muted);
-}
-
-.acciones {
-  grid-area: acciones;
-  display: flex;
-  gap: 6px;
-}
-
-/* Las pastillas (aplauso y comentarios) son de `boton-de-aplauso.module.css`. */
-
-.cargarMas {
-  align-self: center;
-  margin-top: 14px;
-}
-
-.pieDeLista {
-  display: flex;
-  flex-direction: column;
 }
 
 /* ── Comentarios (hoja) ────────────────────────────────────────────────── */
@@ -913,8 +719,6 @@
   .barraRelleno {
     animation: none;
   }
-  .carril,
-  .boton,
   .comentario {
     transition: none;
   }

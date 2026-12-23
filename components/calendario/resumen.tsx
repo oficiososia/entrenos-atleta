@@ -9,7 +9,7 @@ import styles from "./semanas.module.css";
  * del domingo (CTL · ATL · TSB) y las filas «hecho / planificado» con su
  * barra. Las cifras, en texto, salen de `resumenDeLaSemana` (puro); aquí solo
  * se pintan. Las usan la tarjeta de volumen de la vista Semana
- * (`vista-semana.tsx`) y el total del mes de la vista Mes (`mes.tsx`).
+ * (`vista-semana.tsx`) y el resumen de la agenda.
  *
  * Las filas comparten columnas (`subgrid`): van SIEMPRE dentro de
  * `FilasDeResumen`, que pone la rejilla.

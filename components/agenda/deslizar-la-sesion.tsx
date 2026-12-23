@@ -35,7 +35,7 @@
  *
  * CONVIVENCIA CON OTROS GESTOS. Mientras hay gesto, el envoltorio lleva
  * `data-sin-gesto`: un deslizar de periodo o de día que la envolviera
- * (`useDeslizarParaCambiar`) lo respeta y no arranca aquí — empezado SOBRE
+ * (la rejilla de la agenda) lo respeta y no arranca aquí — empezado SOBRE
  * una sesión pendiente, el gesto es de la tarjeta; fuera, del bloque. Hoy el
  * detalle del día no tiene ninguno, y en «Hoy» (donde deslizar la sesión
  * cambia de día) esta pieza no se usa: decisión del dueño, 31-oct.

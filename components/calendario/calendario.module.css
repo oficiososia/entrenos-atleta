@@ -9,7 +9,7 @@
  *  3. Ningún color a mano: todo sale de los tokens de `globals.css`.
  *
  * ── Regla 3: el color de estado es un GRÁFICO, no un adorno ───────────────
- * El color del punto de estado (fichas de `dias.tsx` y de `mes.tsx`) dice en qué
+ * El color del punto de estado (fichas de `dias.tsx`) dice en qué
  * estado está el entreno: WCAG 1.4.11 le exige 3:1 contra el fondo. Medido con aritmética
  * sRGB (el canvas devuelve 21:1 falso cuando Chromium rechaza el color), los
  * tokens que usa el prototipo NO pasan en tema claro:
@@ -21,145 +21,6 @@
  * en claro, 5.06–8.25 en oscuro) y el de «pendiente» de `--color-fg-subtle`.
  * Ver `compliance.ts`, que es donde vive el mapa.
  */
-
-/* ───────────────────────────────────────────────────────────────  Cuerpo */
-/**
- * El cuerpo de la pantalla. Desde el rediseño por anchos esta clase va SOBRE
- * el elemento que pinta `<Page>` (`<Page className={styles.screen}>`), no
- * dentro de él: la primitiva aporta el tope de 1440px, el centrado y el
- * relleno lateral que crece 16 → 24 → 32, y esta clase aporta lo que es del
- * calendario, que es la columna y nada más.
- *
- * El relleno ya NO vive aquí: `<Page>` pone 24px arriba y abajo y 16 a los
- * lados. En el móvil el calendario lleva menos aire vertical (`12px 16px
- * 8px`, con el margen lateral de toda la app desde el 9-nov), así que ese
- * relleno se CLAVA más abajo, en el bloque `@media (max-width: 639.98px)` del
- * final, y de 640 para arriba manda `<Page>` sin que aquí se repita ni uno de
- * sus números — que es justo lo que evita la desincronización que ya costó el
- * salto de 96px del esqueleto de carga. Mismo patrón que en `hoy.module.css`.
- */
-.screen {
-  display: flex;
-  flex-direction: column;
-  /* Las columnas de la vista Semana en escritorio, que el segmentado copia. */
-  --col-lista: 44rem;
-  --col-volumen: 22rem;
-  --col-hueco: 16px;
-}
-
-/* ─────────────────────────────────────────────────────────────  Cabecera */
-/* Sobre el cielo: «Semana 45 · 2–8 nov» (antetítulo) y el titular en display
- * a la izquierda; las flechas de vidrio a la derecha; debajo, el control
- * Semana / Mes. Todo en `--cielo-tx`. */
-.head {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 10px;
-  /* Sin sangría lateral propia: el titular cae en el mismo margen que las
-   * tarjetas de debajo (QA 9-nov, A-15). */
-  padding: 8px 0 16px;
-  color: var(--cielo-tx);
-}
-
-/* La cabecera de marca (barrido del 21-dic): mismo titular y flechas, sobre
- * el degradado de la marca, con su relleno y aire antes del selector. */
-.head:global(.cabecera-marca) {
-  align-items: center;
-  margin-bottom: 12px;
-  padding: 18px;
-}
-
-.headText {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.antetitulo {
-  margin: 0;
-  font-size: var(--fs-4-5);
-  font-weight: 700;
-  opacity: 0.8;
-}
-
-.h1 {
-  margin: 0;
-  font-size: var(--fs-display);
-  font-weight: 900;
-  line-height: 1.05;
-  letter-spacing: -0.03em;
-}
-
-@media (min-width: 640px) {
-  .h1 {
-    font-size: var(--fs-display-xl);
-  }
-}
-
-/*
- * El segmentado Semana / Mes: a todo el ancho en el móvil y, en escritorio, del
- * MISMO ancho que la columna de la lista de días de la vista Semana (la tarjeta
- * de volumen es la otra columna, `--col-volumen`, `semanas.module.css`). En la
- * vista Mes mide lo mismo, para que no cambie de tamaño al pasar de una a otra.
- */
-.selectorVista {
-  margin: 0 0 14px;
-}
-
-@media (min-width: 640px) and (max-width: 1199.98px) {
-  .selectorVista {
-    width: 100%;
-    max-width: 20rem;
-  }
-}
-
-@media (min-width: 1200px) {
-  .selectorVista {
-    width: min(var(--col-lista), 100% - var(--col-volumen) - var(--col-hueco));
-  }
-}
-
-/**
- * Las flechas (semana o mes anterior / siguiente): enlaces reales —navegación
- * de verdad, con teclado, con menú contextual y sin depender de JS— de
- * `--touch` (44px), en pastilla de vidrio (`.vidrio-pastilla`) sobre el cielo.
- */
-.monthNav {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-shrink: 0;
-}
-
-.navBtn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--touch);
-  height: var(--touch);
-  flex-shrink: 0;
-  text-decoration: none;
-  cursor: pointer;
-}
-
-/**
- * La caja del contenido del periodo (`<DeslizarPeriodo>`): la que se desliza
- * con el dedo y la que se anima al cambiar de semana o de mes. Columna flex,
- * como `.screen`, para que lo de dentro quede igual que cuando colgaba
- * directamente de ella (los márgenes no se funden).
- */
-.periodo {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-/* ───────────────────────────────────────────────────────────  Nota vacía */
-.note {
-  margin-top: 12px;
-}
 
 /* ──────────────────────────────────────────────────────  Error de carga */
 /**
@@ -259,35 +120,4 @@
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
-}
-
-/* ══════════════════════════════════════════  El relleno de móvil, clavado */
-/**
- * Por debajo de 640, arriba y abajo el aire de siempre del calendario (12 y
- * 8) y a los lados el MISMO margen que «Hoy» y el resto de pantallas, 16: el
- * 12 de antes dejaba la cabecera y las tarjetas a 4 px una de otra y el
- * calendario a otro margen que «Hoy» (QA 9-nov, A-15). De 640 arriba manda
- * `<Page>` sin repetir aquí ninguno de sus números.
- */
-@media (max-width: 639.98px) {
-  /**
-   * Doble clase a propósito. `.page` (de `layouts.module.css`) y `.screen`
-   * caen en el MISMO elemento y las dos valen (0,1,0), así que quién gana lo
-   * decidiría el orden en que Turbopack concatene los dos módulos CSS — que no
-   * está garantizado y que cambia entre `dev` y `build`. `.screen.screen` vale
-   * (0,2,0) y gana siempre.
-   */
-  .screen.screen {
-    padding: 12px 16px 8px;
-  }
-}
-
-/* ═══════════════════════════════════════════════════ ESTILO iPHONE (20-dic-2026)
- * Canvas fd3b10eb («Atleta» · Calendario). Solo aspecto y por tokens: en Nexo
- * `--font-titulos`/`--font-cifras` valen la letra de siempre. Barlow solo
- * trae hasta 700, así que títulos y cifras van a 700. */
-.h1 {
-  font-family: var(--font-titulos);
-  font-weight: 700;
-  letter-spacing: -0.02em;
 }

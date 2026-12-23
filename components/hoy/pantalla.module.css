@@ -1143,18 +1143,3 @@
   color: transparent !important;
 }
 
-/* ─────────────────────────────────────────────────────  Entrada */
-
-@media (prefers-reduced-motion: no-preference) {
-  .entra {
-    animation: entra 0.5s var(--curva) both;
-    animation-delay: calc(var(--k, 0) * 60ms);
-  }
-}
-
-@keyframes entra {
-  from {
-    opacity: 0;
-    transform: translateY(var(--mov-y));
-  }
-}

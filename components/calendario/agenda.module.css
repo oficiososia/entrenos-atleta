@@ -41,7 +41,7 @@
 
 /* ───────────────────────────────────────── Cabecera y título grande */
 
-/* El título grande de la casa, el mismo que «Hoy» (`components/hoy/titulo-grande.tsx`
+/* El título grande de la casa, el mismo que «Hoy» (`components/layout/cabecera-grande.tsx`
  * en hoy-nuevo): título a 34/41 en la letra del sistema, el subtítulo DEBAJO en
  * gris y las acciones a la derecha, solo iconos, con 44 px de toque. */
 /* La cabecera es la compartida (`components/layout/cabecera-grande`); la
@@ -842,8 +842,7 @@
     background: color-mix(in srgb, var(--color-fg) 5%, transparent);
   }
 
-  .reloj:hover,
-  .formaGlosa summary:hover {
+  .reloj:hover {
     text-decoration: underline;
     text-underline-offset: 3px;
   }

@@ -5,8 +5,8 @@
  * Lo usa SOLO `<Sheet>` (`components/ui/sheet.tsx`), así que todas las hojas de
  * la app lo tienen. Las reglas y los números (zonas, 30 % del alto, velocidad,
  * resistencia hacia arriba) viven en `lib/ui/gesto-hoja.ts`, sin DOM y con su
- * test; es el gemelo vertical de `useDeslizarParaCambiar`
- * (`components/ui/use-deslizar-para-cambiar.ts`) y sigue su patrón:
+ * test; es el gemelo vertical del deslizar en horizontal
+ * (`lib/ui/gesto-horizontal.ts`) y sigue su patrón:
  *
  *  · Solo con el DEDO y solo en móvil: a partir de 1024 px la hoja es un
  *    diálogo centrado y no se arrastra (ni con una pantalla táctil). Cerrar

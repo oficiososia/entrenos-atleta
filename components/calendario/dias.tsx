@@ -29,10 +29,8 @@ import styles from "./semanas.module.css";
 
 /**
  * dias.tsx — el renglón de UN día del calendario y las fichas de lo que hay en
- * él, en la vista Semana (`vista-semana.tsx`, la lista de siete días del
- * handoff de Nexo). La vista Mes (`mes.tsx`) pinta su propia casilla, más
- * pequeña, pero comparte de aquí las fechas y el nombre accesible del día
- * (`etiquetaDelDia`).
+ * él, en la semana de la agenda (`semana-de-la-agenda.tsx`); de aquí salen
+ * también las fechas y el nombre accesible del día (`etiquetaDelDia`).
  *
  * Cada día es UN enlace a `/calendario/dia/AAAA-MM-DD`, donde vive el detalle
  * y las acciones; las fichas de dentro no son enlaces (nada de enlaces
@@ -56,12 +54,6 @@ export function diaDelMes(iso: string): number {
 /** «28 sep»: día y mes abreviado. */
 export function fechaCorta(iso: string): string {
   return `${diaDelMes(iso)} ${MONTH_NAMES[Number(iso.slice(5, 7)) - 1].slice(0, 3)}`;
-}
-
-/** «5–11 oct» si la semana no cambia de mes; «28 sep – 4 oct» si cambia. */
-export function rangoCorto(lunes: string, domingo: string): string {
-  if (lunes.slice(0, 7) === domingo.slice(0, 7)) return `${diaDelMes(lunes)}–${fechaCorta(domingo)}`;
-  return `${fechaCorta(lunes)} – ${fechaCorta(domingo)}`;
 }
 
 function Comparacion({ medidas }: { medidas: Comparada[] }) {

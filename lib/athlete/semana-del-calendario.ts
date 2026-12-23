@@ -20,7 +20,7 @@
  * solo algunos, «≥» delante. Una semana que aún no ha empezado no tiene hecho
  * (ni barra). Si el PMC no se pudo leer, el TSS hecho y la forma dicen «—».
  *
- * PURO. Lo pintan `components/calendario/vista-semana.tsx` y `mes.tsx`; lo prueba
+ * PURO. Lo pintan `components/calendario/vista-semana.tsx` y la agenda; lo prueba
  * `semana-del-calendario.test.ts`.
  */
 
