@@ -1,5 +1,5 @@
 
-import { Page, Prose } from "@/components/layout/layouts";
+import { Page } from "@/components/layout/layouts";
 import { Cielo } from "@/components/layout/cielo";
 import { CabeceraDeAjustes } from "@/components/cuenta/cabecera-de-ajustes";
 import { requireAthlete, type Athlete } from "@/lib/auth";
@@ -81,11 +81,9 @@ export default async function MiSemanaPage() {
         <Page>
           <CabeceraDeAjustes volver titulo="Disponibilidad" descripcion="Cuánto y cuándo puedes entrenar." />
 
-          {/* El formulario va en `<Prose>`. El porqué largo está en el propio
-              `formulario.tsx`, junto a las medidas de sus controles. */}
-          <Prose>
-            <FormularioMiSemana iniciales={iniciales} grupoQueManda={grupoQueManda} />
-          </Prose>
+          {/* Listas agrupadas del kit de Ajustes (23-dic-2026): el formulario
+              trae sus grupos y su tope de ancho. El porqué, en `formulario.tsx`. */}
+          <FormularioMiSemana iniciales={iniciales} grupoQueManda={grupoQueManda} />
         </Page>
       </Cielo>
     </Pantalla>

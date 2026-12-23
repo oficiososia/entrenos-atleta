@@ -1,0 +1,179 @@
+/*
+ * Disponibilidad, con la base de iPhone (23-dic-2026). Lo que le falta al kit
+ * (`components/cuenta/ajustes.module.css`) para este formulario y solo usa él:
+ * el interruptor de «Hago fuerza», la fila con campo y la diana de los días.
+ *
+ * Los selectores van con dos clases donde corrigen una del kit: entre dos
+ * módulos el orden no está garantizado y con una sola clase ganaría cualquiera.
+ */
+
+/* El formulario ocupa la misma columna que los grupos (`.grupos` del kit). */
+.formulario {
+  min-width: 0;
+}
+
+@media (min-width: 1024px) {
+  .formulario {
+    max-width: 720px;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════ El interruptor */
+
+/* El de iOS, 51 × 31, calcado del de Avisos
+ * (`components/cuenta/avisos-y-aspecto.module.css`). El botón mide 44 de alto
+ * para que la diana llegue al suelo táctil; lo que se ve es el carril. */
+.interruptor {
+  display: grid;
+  place-items: center;
+  width: 51px;
+  height: 44px;
+  flex: none;
+  border-radius: 16px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.carril {
+  position: relative;
+  display: block;
+  width: 51px;
+  height: 31px;
+  border-radius: 16px;
+  background: light-dark(#e9e9ea, #39393d);
+  transition: background-color 0.25s var(--ease-ios, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.carril[data-on="true"] {
+  background: #34c759;
+}
+
+.boton {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 27px;
+  height: 27px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow:
+    0 3px 8px rgb(0 0 0 / 0.15),
+    0 1px 1px rgb(0 0 0 / 0.16);
+  transition:
+    translate 0.35s var(--ease-spring, cubic-bezier(0.32, 0.72, 0, 1)),
+    width 0.2s var(--ease-ios, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.carril[data-on="true"] .boton {
+  translate: 20px 0;
+}
+
+/* Al apretar, el botón se estira hacia donde va (el gesto de iOS). */
+.interruptor:active .boton {
+  width: 33px;
+}
+
+.interruptor:active .carril[data-on="true"] .boton {
+  translate: 14px 0;
+}
+
+/* ═══════════════════════════════════════════════════ La fila con campo */
+
+/* La etiqueta mide lo que su texto y el campo se queda con el resto: con el
+ * `flex: 1` de `.texto` del kit se repartían el hueco y «Semana más dura»
+ * partía en dos líneas. */
+.filaCampo > .etiquetaCampo {
+  flex: 0 1 auto;
+}
+
+/* Sin las flechas del número: en el móvil se escribe con el teclado decimal y
+ * en escritorio eran un control de 8 px que nadie usa. */
+.filaCampo > .numero {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+.filaCampo > .numero::-webkit-inner-spin-button,
+.filaCampo > .numero::-webkit-outer-spin-button {
+  margin: 0;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+/* La unidad, pegada al borde: aquí detrás no va candado ni chevron, y con el
+ * ancho mínimo del kit (pensado para alinear «W», «/km» y «lpm») quedaba un
+ * hueco a la derecha de la «h». */
+.filaCampo > .unidadCampo {
+  min-width: 0;
+}
+
+/* ═══════════════════════════════════════════════════════════ Los días */
+
+/* Siete en una fila (`.opciones[data-siete]` del kit): a 390 cada día mide
+ * ~41 de ancho por 44 de alto. La diana se estira sobre el hueco de 6 px que
+ * hay entre dos días, 3 a cada lado, para que el dedo tenga los 44. */
+.dias > button {
+  position: relative;
+}
+
+.dias > button::after {
+  content: "";
+  position: absolute;
+  inset: 0 -3px;
+}
+
+/* A 360 la tarjeta mide 328 y siete dianas de 44 no caben en sus 296 de
+ * dentro: la fila gana 3 px por lado y cada día vuelve a tener su 44. */
+@media (max-width: 374px) {
+  .dias {
+    margin-inline: -3px;
+  }
+}
+
+/* Lo marcado, en palabras. Vacía no ocupa: se come el hueco del bloque. */
+.palabras:empty {
+  margin-top: -8px;
+}
+
+/* «Marca al menos un día»: la línea de ayuda, en el token de peligro. */
+.aviso {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-danger-text);
+  text-wrap: pretty;
+}
+
+/* ═══════════════════════════════════════════════════════════ El pie */
+
+/* El botón y su línea de estado, con las medidas de `.acciones` del kit (24
+ * de aire arriba, 10 entre los dos). */
+.guardar {
+  margin-top: 24px;
+}
+
+.estado {
+  margin-top: 10px;
+}
+
+/* Con cambios sin guardar, «Guardar» se queda pegado abajo (plan de
+ * intuitividad, P5). */
+.pegado {
+  position: sticky;
+  bottom: 12px;
+  z-index: 10;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .carril,
+  .boton {
+    transition: none;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════ La silueta */
+
+/* Una opción en hueso (`loading.tsx`): la caja de la de verdad, sin mano. */
+span.hueso {
+  cursor: default;
+}
