@@ -1,42 +1,31 @@
 "use client";
 
 /**
- * La cabecera de «Hoy» (handoff de Nexo, «Pantallas → Hoy»): el wordmark y la
- * campana en una fila, la fecha y el saludo debajo, y lo PENDIENTE (los
- * avisos) detrás de la campana. Los avisos viven aquí y no aparte porque la campana es su puerta:
- * comparten la misma hoja. Qué toca y cuándo, en `avisos.ts`; aquí, cómo se ve
- * y lo que recuerda el dispositivo.
+ * Los botones del título grande de «Hoy» (dirección A, 23-dic-2026): el chat
+ * con tu entrenador, con los sin leer en un contador rojo como Mensajes, y la
+ * campana de los avisos. Era la cabecera de Amanecer (marca, saludo y cielo);
+ * la marca y el saludo se fueron con el rediseño y aquí queda lo que hace.
+ *
+ * Los avisos viven aquí porque la campana es su puerta: comparten la misma
+ * hoja. Qué toca y cuándo, en `avisos.ts`; aquí, cómo se ve y lo que recuerda
+ * el dispositivo.
  *
  *  · Sale al entrar, UNO cada vez, el más importante que no haya cerrado en
  *    los últimos 3 días. Con su acción y «Ahora no». Escape y tocar fuera
  *    también son «Ahora no». Si en el retardo de entrada el atleta ya tocó o
  *    tecleó algo, en esta visita no sale.
- *  · Nunca encima del tutorial: si no lo ha visto todavía (o está abierto),
- *    en esta visita no sale ningún aviso. Dos ventanas seguidas el primer día
- *    son justo la molestia que esto quita; ya saldrá la próxima vez.
+ *  · Nunca encima del tutorial.
  *  · La CAMPANA abre una hoja con TODO lo pendiente (o «nada pendiente»), sin
  *    tocar la marca de «cerrado»: mirar no es descartar. Con algo pendiente
- *    lleva un punto. Es el ÚNICO sitio donde queda lo pendiente para quien
- *    cerró la ventana: las líneas finas que había bajo el saludo se quitaron
- *    el 28-oct-2026 porque decían lo mismo que la campana.
+ *    lleva un punto.
  *  · Lo cerrado vive en `localStorage`; si el navegador no deja (modo
  *    privado), se recuerda en memoria mientras dure la carga.
- *
- * Amanecer (2-nov-2026): la cabecera va SOBRE el cielo, que pinta ella misma
- * (así lo llevan los tres estados de la pantalla: con datos, vacía y con error;
- * el esqueleto pinta el suyo), con el saludo grande (`--fs-display-xl`, 900)
- * y el tiempo en un chip de vidrio.
- *
- * El wordmark se pinta solo por debajo de 1024px: desde ahí la marca ya está
- * en la barra lateral y repetirla sería decir «Nexo» dos veces.
  */
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ChevronRight, Watch } from "lucide-react";
 import { Icon, iconoNexo, type ComponenteIcono } from "@/components/ui/icon";
-import { LogoDeMarca } from "@/components/brand/logo-de-marca";
-import { Cielo } from "@/components/layout/cielo";
 
 import { hayHojaAbierta, Sheet, SheetDescripcion, SheetTitulo } from "@/components/ui/sheet";
 import { almacenLocal, TUTORIAL_ACTIVO, tutorialAbierto, tutorialVisto } from "@/components/bienvenida/tutorial-estado";
@@ -54,6 +43,7 @@ import {
 } from "./avisos";
 import { TEXTOS_DEL_RELOJ, textosDelReloj } from "@/lib/intervals-icu/textos-del-reloj";
 import styles from "./hoy.module.css";
+import s from "./pantalla.module.css";
 
 interface Contenido {
   icono: ComponenteIcono;
@@ -139,11 +129,8 @@ function queTocaAhora(pendientes: readonly AvisoId[], visitas: number): AvisoId 
 /** Lo justo para que primero se vea «Hoy» y luego llegue la ventana, no a la vez. */
 const RETARDO_MS = 600;
 
-export function CabeceraDeHoy({
+export function BotonesDeHoy({
   pendientes,
-  fecha,
-  saludo,
-  tiempo = null,
   mensajes = null,
   conectable = false,
 }: {
@@ -153,20 +140,8 @@ export function CabeceraDeHoy({
    * ella, el aviso «reloj» dice lo que sí funciona; con ella, «Conecta tu reloj».
    */
   conectable?: boolean;
-  /**
-   * El chat con tu entrenador, con los suyos sin leer (`fetchUnreadCount`).
-   * `null`: sin el icono (la pantalla de error, que no lee nada más).
-   */
+  /** El chat con tu entrenador, con los suyos sin leer (`fetchUnreadCount`). `null`: sin el icono. */
   mensajes?: { sinLeer: number } | null;
-  /** «Martes, 28 de octubre» (y la fase, si la hay). */
-  fecha: string;
-  /** «Hola, Marta». */
-  saludo: string;
-  /**
-   * El tiempo de ahora, junto al saludo (`components/meteo/tiempo-de-la-cabecera.tsx`):
-   * llega hecho del servidor; a la derecha en ancho, debajo en el móvil.
-   */
-  tiempo?: React.ReactNode;
 }) {
   const orden = ordenarAvisos(pendientes);
   const [enVentana, setEnVentana] = useState<AvisoId | null>(null);
@@ -219,54 +194,37 @@ export function CabeceraDeHoy({
 
   return (
     <>
-      {/* El cielo de Amanecer, detrás de la cabecera y de lo primero que
-          viene (el contexto es `.body`, la columna de Hoy). */}
-      <Cielo alto="largo" />
-      <header className={styles.cabecera}>
-        <div className={styles.cabeceraFila}>
-          <span className={styles.cabeceraMarca}>
-            <LogoDeMarca size={22} tone="cielo" />
-          </span>
-          <span className={styles.botonesCabecera}>
-            {/* El chat con tu entrenador a UN toque (plan de intuitividad,
-                P2): antes había que adivinar Grupo → «Entrenador». Con algo
-                sin leer, el mismo punto que la campana. */}
-            {mensajes ? (
-              <Link
-                href="/coach"
-                className={`pulsable ${styles.campana}`}
-                aria-label={
-                  mensajes.sinLeer > 0
-                    ? `Mensajes de tu entrenador: ${mensajes.sinLeer} sin leer`
-                    : "Mensajes de tu entrenador"
-                }
-              >
-                <Icon name="coach" size={24} />
-                {mensajes.sinLeer > 0 && <span className={styles.campanaPunto} aria-hidden />}
-              </Link>
-            ) : null}
-            <button
-              ref={campana}
-              type="button"
-              className={`pulsable ${styles.campana}`}
-              onClick={() => setLista(true)}
-              aria-haspopup="dialog"
-              aria-label={n > 0 ? `Avisos: ${n} pendiente${n === 1 ? "" : "s"}` : "Avisos"}
-            >
-              <Icon name="avisos" size={24} />
-              {n > 0 && <span className={styles.campanaPunto} aria-hidden />}
-            </button>
-          </span>
-        </div>
-        <div className={styles.cabeceraSaludo}>
-          <div>
-            <p className={styles.fecha}>{fecha}</p>
-            <h1 className={styles.saludo}>{saludo}</h1>
-          </div>
-          {/* El tiempo de ahora, en un chip de vidrio sobre el cielo. */}
-          {tiempo && <div className={`vidrio-pastilla ${styles.chipTiempo}`}>{tiempo}</div>}
-        </div>
-      </header>
+      <span className={s.botones}>
+        {mensajes ? (
+          <Link
+            href="/coach"
+            className={s.redondo}
+            aria-label={
+              mensajes.sinLeer > 0
+                ? `Mensajes de tu entrenador: ${mensajes.sinLeer} sin leer`
+                : "Mensajes de tu entrenador"
+            }
+          >
+            <Icon name="coach" size={23} />
+            {mensajes.sinLeer > 0 && (
+              <span className={s.contador} aria-hidden>
+                {mensajes.sinLeer > 9 ? "9+" : mensajes.sinLeer}
+              </span>
+            )}
+          </Link>
+        ) : null}
+        <button
+          ref={campana}
+          type="button"
+          className={s.redondo}
+          onClick={() => setLista(true)}
+          aria-haspopup="dialog"
+          aria-label={n > 0 ? `Avisos: ${n} pendiente${n === 1 ? "" : "s"}` : "Avisos"}
+        >
+          <Icon name="avisos" size={23} />
+          {n > 0 && <span className={s.puntoAviso} aria-hidden />}
+        </button>
+      </span>
 
       {/* La que sale sola al entrar: UN aviso, con «Ahora no». */}
       <Sheet
