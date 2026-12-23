@@ -589,6 +589,13 @@ function FocusBlock({
             <Link
               href={`/calendario/dia/${hero.iso}`}
               transitionTypes={IR_AL_DETALLE}
+              // El día ENTERO precargado (transiciones, 23-dic-2026): es el
+              // único enlace de detalle de la pantalla y el más tocado. Con el
+              // día ya en caché, el destino se pinta en el mismo commit que la
+              // navegación y la tarjeta viaja a su sitio (`<Compartido>`
+              // `sesion-<id>`); con el prefetch de siempre salía antes su
+              // esqueleto y la pareja no se formaba.
+              prefetch
               className={buttonClassName({ variant: hechoPrincipal ? "outline" : "brand", size: "grande" })}
             >
               Ver la sesión
