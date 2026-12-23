@@ -7,6 +7,164 @@
    como siempre, y el sello del final es un disco de oro (`.boton-oro`) que
    salta. El material lo ponen las piezas comunes; aquí solo el movimiento. */
 
+/* ── La tarjeta del paso, con la base de iPhone (23-dic-2026) ──────────────
+   Es la tarjeta lisa del kit (`CLASE_LISTA`); aquí, lo de dentro: letra de
+   sistema, 20/700 el título y 15/22 el texto, sin la fuente gruesa de antes. */
+.cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px 16px;
+}
+
+.servicio {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-fg-subtle);
+}
+
+.servicio svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+
+.titulo {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 25px;
+  color: var(--color-fg);
+  text-wrap: balance;
+}
+
+.frase {
+  max-width: var(--layout-measure-desc);
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--color-fg-muted);
+  text-wrap: pretty;
+}
+
+/* La ayuda del paso (`tutorial.tsx`): la captura y su línea. */
+.ayuda {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ayuda img {
+  width: 100%;
+  border: 0.5px solid var(--color-border);
+  border-radius: var(--radio-control);
+}
+
+.ayuda figure {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ayuda p,
+.ayuda figcaption {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-fg-subtle);
+  text-wrap: pretty;
+}
+
+/* Lo que ha pasado: hecho, comprobado, o lo que dijo intervals.icu. */
+.linea {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--color-fg);
+  text-wrap: pretty;
+}
+
+.linea svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  margin-top: 1px;
+}
+
+.linea[data-tono="ok"] {
+  color: var(--color-success-text);
+}
+
+.linea[data-tono="error"] {
+  color: var(--color-danger-text);
+}
+
+.botones {
+  display: grid;
+  gap: 8px;
+}
+
+.botones:empty {
+  display: none;
+}
+
+/* Las acciones menores al pie de la tarjeta: texto en la tinta del acento,
+   con diana de 44. */
+.menores {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 8px;
+  min-height: 44px;
+  padding: 0 8px;
+}
+
+.textoBoton {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 2px;
+  padding: 0 8px;
+  border-radius: var(--radio-chip);
+  font-size: 17px;
+  color: var(--color-acento-texto);
+  cursor: pointer;
+}
+
+.textoBoton:disabled {
+  color: var(--color-fg-subtle);
+  cursor: default;
+}
+
+/* Todos los pasos hechos. */
+.listo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 20px 16px 16px;
+  text-align: center;
+}
+
+.sello {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: 4px;
+  border-radius: var(--radio-hoja);
+  background: color-mix(in srgb, var(--color-success-text) 14%, transparent);
+  color: var(--color-success-text);
+}
+
+.sello svg {
+  width: 28px;
+  height: 28px;
+}
+
 /* Cada paso entra deslizándose desde el lado hacia el que se avanza. */
 .paso {
   animation: entrar-adelante var(--dur-slow) var(--ease-out) both;

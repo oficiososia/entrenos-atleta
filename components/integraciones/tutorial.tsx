@@ -5,6 +5,8 @@ import {
   parsearCapturas,
 } from "@/lib/integraciones/tutorial";
 
+import styles from "./asistente.module.css";
+
 /**
  * La ayuda de cada paso del asistente de Integraciones, bajo su frase
  * (`asistente.tsx`): la CAPTURA REAL de la pantalla de fuera si el entrenador
@@ -23,25 +25,19 @@ export function TutorialDelPaso({ paso }: { paso: PasoId }) {
   const pantallas = pantallasDelPaso(paso);
   if (pantallas.length === 0) return null;
   return (
-    <div className="flex flex-col gap-3">
+    // La forma (radio de control en la captura, la línea en 13/18), en
+    // `asistente.module.css`, `.ayuda`.
+    <div className={styles.ayuda}>
       {pantallas.map((p) => {
         const real = capturaReal(p.id, CAPTURAS);
         return real ? (
-          <figure key={p.id} className="flex flex-col gap-1.5">
+          <figure key={p.id}>
             {/* eslint-disable-next-line @next/next/no-img-element -- captura opcional de tamaño desconocido; next/image pide medidas */}
-            <img
-              src={real}
-              alt={p.alt}
-              loading="lazy"
-              decoding="async"
-              className="w-full rounded-xl border border-[color:var(--color-border)]"
-            />
-            <figcaption className="text-sm text-[color:var(--color-fg-muted)]">{p.pie}</figcaption>
+            <img src={real} alt={p.alt} loading="lazy" decoding="async" />
+            <figcaption>{p.pie}</figcaption>
           </figure>
         ) : (
-          <p key={p.id} className="text-sm text-[color:var(--color-fg-muted)]">
-            {p.pie}
-          </p>
+          <p key={p.id}>{p.pie}</p>
         );
       })}
     </div>

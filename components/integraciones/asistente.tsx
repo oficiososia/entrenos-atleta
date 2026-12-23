@@ -12,8 +12,8 @@ import { useRouter } from "next/navigation";
 import { CheckCircle2, PartyPopper, Watch } from "lucide-react";
 import { Icon } from "@/components/ui/icon";
 
-import { Badge } from "@/components/ui/badge";
 import { buttonClassName } from "@/components/ui/button-clases";
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import {
   ETIQUETA_ESTADO,
@@ -32,7 +32,18 @@ import { comprobarMiReloj } from "@/lib/intervals-icu/reloj-del-atleta-actions";
 import { avisoDeEmparejar, type AvisoEmparejar } from "@/lib/intervals-icu/emparejar-con-entrenador";
 import { emparejarConMiEntrenador } from "@/lib/intervals-icu/emparejar-con-entrenador-actions";
 
-import { CLASE_ROTULO } from "@/components/cuenta/lista-de-ajustes";
+import k from "@/components/cuenta/ajustes.module.css";
+import v from "@/components/cuenta/subpantallas.module.css";
+import {
+  CLASE_FILA,
+  CLASE_LISTA,
+  CLASE_ROTULO,
+  ContenidoDeFila,
+  FilaDeAjustesEsqueleto,
+  GrupoDeAjustes,
+  GruposDeAjustes,
+  piezasDeFila as f,
+} from "@/components/cuenta/lista-de-ajustes";
 
 import styles from "./asistente.module.css";
 import { TutorialDelPaso } from "./tutorial";
@@ -68,15 +79,24 @@ import { TutorialDelPaso } from "./tutorial";
  *
  * CADA PASO LLEVA SU AYUDA (`tutorial.tsx`): la captura real de la pantalla
  * de fuera si la hay, y si no, una línea de texto.
+ *
+ * CON LA BASE DE iPHONE (23-dic-2026) son tres grupos lisos, como el resto de
+ * Ajustes (`components/cuenta/lista-de-ajustes.tsx`):
+ *  · «Paso 2 de 4»: la tarjeta del paso de ahora (su título en letra de
+ *    sistema, la frase, la ayuda, el botón principal compartido y, al pie,
+ *    las acciones menores como texto en la tinta del acento).
+ *  · «Todos los pasos»: una fila por paso, con su número (o su marca si está
+ *    hecho) y «Ahora» o «Hecho» a la derecha; tocarla lleva a ese paso. Eran
+ *    cuatro círculos sueltos encima de la tarjeta.
+ *  · «Tus conexiones»: la fila de intervals.icu con su estado en un chip de
+ *    radio 8, «Ver pasos» como fila de acción y el detalle en el pie.
  */
 
-/** iPad táctil (≥1024px, sin hover): el `sm` del botón baja a 32px en `lg:`; aquí no. */
-const DIANA = "lg:h-11 lg:min-w-11 lg:text-sm";
-
 /**
- * Los dos botones grandes de cada paso. El principal es LA acción principal en
- * oro (`<Button variant="oro" size="lg">`, por su clase); el secundario,
- * perfilado con la misma píldora (`size: "grande"`) para que la pareja case.
+ * Los dos botones grandes de cada paso, los compartidos (`button-clases.ts`).
+ * El principal es LA acción principal (`<Button variant="oro" size="lg">`, por
+ * su clase); el secundario, perfilado con la misma forma (`size: "grande"`)
+ * para que la pareja case.
  */
 const PRINCIPAL = buttonClassName({ variant: "oro", size: "lg" });
 const SECUNDARIO = buttonClassName({ variant: "outline", size: "grande" });
@@ -143,11 +163,35 @@ export function AsistenteIntegraciones(props: AsistenteIntegracionesProps) {
     () => false,
   );
   if (!enCliente) {
+    // La misma forma que lo que llega: el paso, la lista de pasos (cuántos son
+    // no depende de lo marcado) y las conexiones.
+    const cuantos = pasosDeIntegraciones({ ...props.entrada, marcados: new Set() }).length;
     return (
-      <div className="flex flex-col gap-6" aria-busy="true">
-        {props.avisos}
-        <div className="vidrio h-72" />
-      </div>
+      <GruposDeAjustes>
+        <div aria-busy="true" className="contents">
+          {props.avisos ? <div className="pt-4 empty:hidden">{props.avisos}</div> : null}
+          <section className="min-w-0">
+            <div className={cn(CLASE_ROTULO, "flex h-[43px] items-center")} aria-hidden>
+              <Skeleton className="h-[11px] w-24" />
+            </div>
+            <div className={cn(CLASE_LISTA, "h-72 p-4")} aria-hidden>
+              <Skeleton className="h-3 w-24" />
+              <Skeleton className="mt-4 h-5 w-3/5" />
+              <Skeleton className="mt-4 h-3 w-full" />
+              <Skeleton className="mt-2 h-3 w-4/5" />
+              <Skeleton className="mt-6 h-12 w-full rounded-[var(--radio-boton)]" />
+            </div>
+          </section>
+          <GrupoDeAjustes id="asistente-pasos-cargando" titulo="Todos los pasos">
+            {Array.from({ length: cuantos }, (_, i) => (
+              <FilaDeAjustesEsqueleto key={i} ancho={i % 2 ? "62%" : "48%"} conValor={false} />
+            ))}
+          </GrupoDeAjustes>
+          <GrupoDeAjustes id="asistente-conexiones-cargando" titulo="Tus conexiones">
+            <FilaDeAjustesEsqueleto ancho="34%" />
+          </GrupoDeAjustes>
+        </div>
+      </GruposDeAjustes>
     );
   }
   return <Asistente {...props} />;
@@ -254,144 +298,110 @@ function Asistente({
     persistir(marcados, new Set(abiertos).add(id));
   }
 
-  return (
-    <div className="flex flex-col gap-6">
-      {avisos}
+  const estado = estados.intervals;
+  const primerPasoDeIntervals = Math.max(
+    0,
+    pasos.findIndex((p) => p.servicio === "intervals"),
+  );
 
-      {/* PROGRESO: un círculo por paso (cada uno lleva a su paso; el hecho,
-          con su marca) y, al lado, en palabras, en cuál está. Pulido 9-nov
-          (C-26): eran cuatro círculos de vidrio crema sobre el cielo crema,
-          casi invisibles a 320 y sin decir qué paso era cada uno. Ahora los
-          pendientes van en superficie con borde de 3:1, el de ahora en tinta,
-          y la línea «Paso 2 de 4» nombra el actual (su título está en la
-          tarjeta de debajo). */}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <ol className="flex gap-2" aria-label="Pasos">
+  return (
+    <GruposDeAjustes>
+      {avisos ? <div className="pt-4 empty:hidden">{avisos}</div> : null}
+
+      {/* EL PASO. `key` fuerza el montaje y con él la animación de entrada. El
+          `overflow-x-clip` es para que el deslizamiento (28px) no abra un
+          scroll horizontal en el móvil mientras entra. */}
+      <section aria-labelledby="asistente-paso" className="min-w-0">
+        <h2 id="asistente-paso" className={cn(CLASE_ROTULO, "tabular-nums")}>
+          {paso ? `Paso ${indice + 1} de ${pasos.length}` : "Pasos terminados"}
+        </h2>
+        <div className="overflow-x-clip">
+          <div key={paso?.id ?? "listo"} className={cn(CLASE_LISTA, styles.paso)} data-dir={dir} aria-live="polite">
+            {paso ? (
+              <PasoActual
+                paso={paso}
+                abierto={abiertos.has(paso.id)}
+                onAbrir={() => abrir(paso.id)}
+                comprobando={(paso.id === "icu-subir" || paso.id === "icu-entrenador") && comprobando}
+                aviso={paso.id === "icu-subir" ? avisoReloj : paso.id === "icu-entrenador" ? avisoEntrenador : null}
+                onMarcar={() => marcar(paso.id)}
+                onDesmarcar={() => desmarcar(paso.id)}
+                onSiguiente={() => irA(Math.min(indice + 1, pasos.length))}
+                onAtras={indice > 0 ? () => irA(indice - 1) : null}
+              />
+            ) : (
+              <Listo
+                // Lo que dijo «Añade a tu entrenador» al cerrarse el último paso.
+                aviso={avisoEntrenador?.marcar ? avisoEntrenador : null}
+                onAtras={() => irA(pasos.length - 1)}
+              />
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* PROGRESO: una fila por paso (cada una lleva a su paso; el hecho, con
+          su marca). Pulido 9-nov (C-26): eran círculos de vidrio casi
+          invisibles que no decían qué paso era cada uno. Desde el 23-dic son
+          filas con el título de cada paso a la vista. */}
+      <section aria-labelledby="asistente-pasos" className="min-w-0">
+        <h2 id="asistente-pasos" className={CLASE_ROTULO}>
+          Todos los pasos
+        </h2>
+        <ol className={CLASE_LISTA} aria-label="Pasos">
           {pasos.map((p, i) => (
-            <li key={p.id}>
+            <li key={p.id} className={v.conNumero}>
               <button
                 type="button"
                 onClick={() => irA(i)}
                 aria-current={i === indice ? "step" : undefined}
                 aria-label={`Paso ${i + 1}: ${p.titulo}${p.hecho ? " (hecho)" : ""}`}
-                className={cn(
-                  "flex size-11 cursor-pointer items-center justify-center rounded-[var(--radio-pildora)] border text-[length:var(--fs-4)] font-extrabold pulsable",
-                  i === indice
-                    ? "border-transparent bg-[color:var(--color-brand-solid)] text-[color:var(--color-brand-fg)]"
-                    : p.hecho
-                      ? "border-[color:var(--color-success-text)] bg-[color:var(--color-surface)] text-[color:var(--color-success-text)]"
-                      : "border-[color:var(--color-fg-subtle)] bg-[color:var(--color-surface)] text-[color:var(--color-fg)]",
-                )}
+                className={cn(CLASE_FILA, "cursor-pointer")}
               >
-                {p.hecho && i !== indice ? (
-                  <Icon name="hecho" className="size-5" aria-hidden />
-                ) : (
-                  i + 1
-                )}
+                <span className={v.numero} data-estado={i === indice ? "ahora" : p.hecho ? "hecho" : undefined} aria-hidden>
+                  {p.hecho && i !== indice ? <Icon name="hecho" aria-hidden /> : i + 1}
+                </span>
+                <span className={f.texto}>
+                  <span className={f.titulo}>{p.titulo}</span>
+                </span>
+                {i === indice ? <span className={f.valor}>Ahora</span> : p.hecho ? <span className={cn(f.valor, v.si)}>Hecho</span> : null}
               </button>
             </li>
           ))}
         </ol>
-        {indice < pasos.length ? (
-          <p className="text-[length:var(--fs-4)] font-bold text-[color:var(--cielo-tx)]" aria-hidden>
-            Paso {indice + 1} de {pasos.length}
-          </p>
-        ) : null}
-      </div>
-
-      {/* EL PASO. `key` fuerza el montaje y con él la animación de entrada. El
-          `overflow-x-clip` es para que el deslizamiento (28px) no abra un
-          scroll horizontal en el móvil mientras entra. */}
-      <div className="overflow-x-clip">
-        <section
-          key={paso?.id ?? "listo"}
-          className={cn("vidrio p-5 sm:p-6", styles.paso)}
-          data-dir={dir}
-          aria-live="polite"
-        >
-          {paso ? (
-            <PasoActual
-              paso={paso}
-              abierto={abiertos.has(paso.id)}
-              onAbrir={() => abrir(paso.id)}
-              comprobando={(paso.id === "icu-subir" || paso.id === "icu-entrenador") && comprobando}
-              aviso={paso.id === "icu-subir" ? avisoReloj : paso.id === "icu-entrenador" ? avisoEntrenador : null}
-              onMarcar={() => marcar(paso.id)}
-              onDesmarcar={() => desmarcar(paso.id)}
-              onSiguiente={() => irA(Math.min(indice + 1, pasos.length))}
-              onAtras={indice > 0 ? () => irA(indice - 1) : null}
-            />
-          ) : (
-            <>
-              {/* Lo que dijo «Añade a tu entrenador» al cerrarse el último paso. */}
-              {avisoEntrenador?.marcar ? (
-                <p
-                  role="status"
-                  className={cn(
-                    "mb-2 text-center text-sm",
-                    avisoEntrenador.tono === "ok"
-                      ? "text-[color:var(--color-success-text)]"
-                      : "text-[color:var(--color-fg)]",
-                  )}
-                >
-                  {avisoEntrenador.texto}
-                </p>
-              ) : null}
-              <Listo onAtras={() => irA(pasos.length - 1)} />
-            </>
-          )}
-        </section>
-      </div>
+      </section>
 
       {/* EL ESTADO, una fila por servicio: lo detectado, nunca lo marcado. */}
-      <section className="flex flex-col gap-2">
-        <h2 className={CLASE_ROTULO}>Tus conexiones</h2>
-        <FilaServicio
-          servicio="intervals"
-          estado={estados.intervals}
-          detalle={
-            estados.intervals === "conectado"
-              ? entrada.icu.reloj === "recibe"
-                ? "Tu entrenador te publica la semana y te baja al reloj."
-                : entrada.icu.reloj === "garmin-sin-entrenos"
-                  ? "Tu Garmin solo trae actividades: falta activar el envío de entrenos."
-                  : `Tu entrenador ya te tiene enlazado${icuAthleteId ? ` (${icuAthleteId})` : ""}.`
-              : estados.intervals === "pendiente"
-                ? "Lo has hecho tú; falta que tu entrenador te enlace."
-                : "Así te llegan los entrenos al reloj."
-          }
-          accion={
-            estados.intervals === "conectado" ? null : (
-              <button
-                type="button"
-                onClick={() =>
-                  irA(
-                    Math.max(
-                      0,
-                      pasos.findIndex((p) => p.servicio === "intervals"),
-                    ),
-                  )
-                }
-                className={buttonClassName({ variant: "outline", size: "sm", className: DIANA })}
-              >
-                Ver pasos
-              </button>
-            )
-          }
-        />
-      </section>
-    </div>
+      <GrupoDeAjustes
+        id="asistente-conexiones"
+        titulo="Tus conexiones"
+        pie={
+          estado === "conectado"
+            ? entrada.icu.reloj === "recibe"
+              ? "Tu entrenador te publica la semana y te baja al reloj."
+              : entrada.icu.reloj === "garmin-sin-entrenos"
+                ? "Tu Garmin solo trae actividades: falta activar el envío de entrenos."
+                : `Tu entrenador ya te tiene enlazado${icuAthleteId ? ` (${icuAthleteId})` : ""}.`
+            : estado === "pendiente"
+              ? "Lo has hecho tú; falta que tu entrenador te enlace."
+              : "Así te llegan los entrenos al reloj."
+        }
+      >
+        <FilaServicio servicio="intervals" estado={estado} />
+        {estado === "conectado" ? null : (
+          <button type="button" onClick={() => irA(primerPasoDeIntervals)} className={cn(CLASE_FILA, v.accion, "cursor-pointer")}>
+            <ContenidoDeFila titulo="Ver pasos" chevron={false} />
+          </button>
+        )}
+      </GrupoDeAjustes>
+    </GruposDeAjustes>
   );
 }
 
-const SERVICIO: Record<
-  Servicio,
-  { nombre: string; Icono: typeof Watch; color: string }
-> = {
+const SERVICIO: Record<Servicio, { nombre: string; Icono: typeof Watch }> = {
   intervals: {
     nombre: "intervals.icu",
     Icono: Watch,
-    color: "var(--color-brand)",
   },
 };
 
@@ -418,7 +428,7 @@ function PasoActual({
   onSiguiente: () => void;
   onAtras: (() => void) | null;
 }) {
-  const { nombre, Icono, color } = SERVICIO[paso.servicio];
+  const { nombre, Icono } = SERVICIO[paso.servicio];
   // Ya abrió la página de fuera y no podemos detectarlo: lo grande es «Ya lo he hecho».
   const tocaConfirmar = abierto && !paso.hecho && paso.boton.externo;
   // Tras un «aún no te ha aceptado», el «Ya lo he hecho» pasa a «Comprobar de nuevo».
@@ -429,8 +439,8 @@ function PasoActual({
       ? paso.secundario
       : "Ya lo he hecho";
 
-  // Lo principal del paso, en oro (Amanecer): el enlace mientras no lo ha
-  // hecho; si no, «Ya lo he hecho» o «Siguiente». Nunca dos a la vez.
+  // Lo principal del paso: el enlace mientras no lo ha hecho; si no, «Ya lo
+  // he hecho» o «Siguiente». Nunca dos principales a la vez.
   const enlace = (
     <a
       href={paso.boton.href}
@@ -443,182 +453,137 @@ function PasoActual({
     </a>
   );
 
+  const conMenores = Boolean(onAtras) || (!paso.hecho && !tocaConfirmar) || (paso.marcado && !paso.detectado);
+
   return (
-    <div className="flex flex-col gap-4">
-      <p
-        className="flex items-center gap-2 text-sm font-medium"
-        style={{ color }}
-      >
-        <Icono className="size-4" aria-hidden />
-        {nombre}
-      </p>
-      <div className="flex flex-col gap-2">
-        <h2 className="text-[length:var(--fs-6)] font-extrabold leading-tight tracking-[-0.01em] text-[color:var(--color-fg)]">
-          {paso.titulo}
-        </h2>
-        <p className="text-base text-[color:var(--color-fg-muted)] sm:max-w-[var(--layout-measure-desc)]">
-          {paso.frase}
+    <>
+      <div className={styles.cuerpo}>
+        <p className={styles.servicio}>
+          <Icono aria-hidden />
+          {nombre}
         </p>
-      </div>
+        <div className="flex flex-col gap-1.5">
+          <h3 className={styles.titulo}>{paso.titulo}</h3>
+          <p className={styles.frase}>{paso.frase}</p>
+        </div>
 
-      <TutorialDelPaso paso={paso.id} />
+        <TutorialDelPaso paso={paso.id} />
 
-      {paso.hecho ? (
-        <p
-          className={cn(
-            "flex items-center gap-2 text-sm text-[color:var(--color-success-text)]",
-            styles.hecho,
-          )}
-        >
-          <CheckCircle2 className="size-5 shrink-0" aria-hidden />
-          {paso.detectado
-            ? "Hecho: lo hemos comprobado."
-            : "Lo has marcado como hecho."}
-        </p>
-      ) : null}
-
-      <div className="flex flex-col gap-2">
-        {tocaConfirmar ? (
-          <button
-            type="button"
-            onClick={onMarcar}
-            disabled={comprobando}
-            aria-busy={comprobando || undefined}
-            className={PRINCIPAL}
-          >
-            <Icon name="hecho" className="size-5" aria-hidden />
-            {comprobando ? "Comprobando…" : etiquetaConfirmar}
-          </button>
-        ) : null}
-        {enlace}
         {paso.hecho ? (
-          <button
-            type="button"
-            onClick={onSiguiente}
-            className={PRINCIPAL}
-          >
-            Siguiente
-          </button>
+          <p className={cn(styles.linea, styles.hecho)} data-tono="ok">
+            <CheckCircle2 aria-hidden />
+            {paso.detectado
+              ? "Hecho: lo hemos comprobado."
+              : "Lo has marcado como hecho."}
+          </p>
+        ) : null}
+
+        <div className={styles.botones}>
+          {tocaConfirmar ? (
+            <button
+              type="button"
+              onClick={onMarcar}
+              disabled={comprobando}
+              aria-busy={comprobando || undefined}
+              className={PRINCIPAL}
+            >
+              <Icon name="hecho" className="size-5" aria-hidden />
+              {comprobando ? "Comprobando…" : etiquetaConfirmar}
+            </button>
+          ) : null}
+          {enlace}
+          {paso.hecho ? (
+            <button
+              type="button"
+              onClick={onSiguiente}
+              className={PRINCIPAL}
+            >
+              Siguiente
+            </button>
+          ) : null}
+        </div>
+
+        {aviso && !paso.hecho ? (
+          <p role="status" className={styles.linea} data-tono={aviso.tono === "error" ? "error" : aviso.tono === "ok" ? "ok" : undefined}>
+            {aviso.texto}
+          </p>
         ) : null}
       </div>
 
-      {aviso && !paso.hecho ? (
-        <p
-          role="status"
-          className={cn(
-            "text-sm",
-            aviso.tono === "error"
-              ? "text-[color:var(--color-danger-text)]"
-              : aviso.tono === "ok"
-                ? "text-[color:var(--color-success-text)]"
-                : "text-[color:var(--color-fg)]",
+      {/* Las acciones menores, como texto en la tinta del acento. */}
+      {conMenores ? (
+        <div className={styles.menores}>
+          {onAtras ? (
+            <button type="button" onClick={onAtras} className={cn(styles.textoBoton, "pulsable")}>
+              <Icon name="atras" className="size-5" aria-hidden />
+              Atrás
+            </button>
+          ) : (
+            <span />
           )}
-        >
-          {aviso.texto}
-        </p>
+          {!paso.hecho && !tocaConfirmar ? (
+            <button type="button" onClick={onMarcar} disabled={comprobando} className={cn(styles.textoBoton, "pulsable")}>
+              {comprobando ? "Comprobando…" : reintentar ? "Comprobar de nuevo" : paso.secundario}
+            </button>
+          ) : null}
+          {paso.marcado && !paso.detectado ? (
+            <button type="button" onClick={onDesmarcar} className={cn(styles.textoBoton, "pulsable")}>
+              Aún no lo he hecho
+            </button>
+          ) : null}
+        </div>
       ) : null}
+    </>
+  );
+}
 
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        {onAtras ? (
-          <button
-            type="button"
-            onClick={onAtras}
-            className={buttonClassName({ variant: "ghost", size: "sm", className: DIANA })}
-          >
-            <Icon name="atras" className="size-4" aria-hidden />
-            Atrás
-          </button>
-        ) : (
-          <span />
-        )}
-        {!paso.hecho && !tocaConfirmar ? (
-          <button
-            type="button"
-            onClick={onMarcar}
-            disabled={comprobando}
-            className={buttonClassName({ variant: "tertiary", size: "sm", className: DIANA })}
-          >
-            {comprobando ? "Comprobando…" : reintentar ? "Comprobar de nuevo" : paso.secundario}
-          </button>
-        ) : null}
-        {paso.marcado && !paso.detectado ? (
-          <button
-            type="button"
-            onClick={onDesmarcar}
-            className={buttonClassName({ variant: "tertiary", size: "sm", className: DIANA })}
-          >
-            Aún no lo he hecho
-          </button>
+function Listo({ aviso, onAtras }: { aviso: AvisoEmparejar | null; onAtras: () => void }) {
+  return (
+    <>
+      <div className={styles.listo}>
+        <span className={cn(styles.sello, styles.pop)}>
+          <PartyPopper aria-hidden />
+        </span>
+        <h3 className={styles.titulo}>Has terminado los pasos</h3>
+        <p className={styles.frase}>Abajo ves qué está ya conectado.</p>
+        {aviso ? (
+          <p role="status" className={styles.linea} data-tono={aviso.tono === "ok" ? "ok" : undefined}>
+            {aviso.texto}
+          </p>
         ) : null}
       </div>
-    </div>
+      <div className={styles.menores}>
+        <button type="button" onClick={onAtras} className={cn(styles.textoBoton, "pulsable")}>
+          <Icon name="atras" className="size-5" aria-hidden />
+          Repasar los pasos
+        </button>
+      </div>
+    </>
   );
 }
 
-function Listo({ onAtras }: { onAtras: () => void }) {
-  return (
-    <div className="flex flex-col items-center gap-3 py-2 text-center">
-      <span
-        className={cn(
-          "boton-oro flex size-14 items-center justify-center rounded-full",
-          styles.pop,
-        )}
-      >
-        <PartyPopper className="size-7" aria-hidden />
-      </span>
-      <h2 className="text-[length:var(--fs-6)] font-extrabold leading-tight tracking-[-0.01em] text-[color:var(--color-fg)]">
-        Has terminado los pasos
-      </h2>
-      <p className="text-base text-[color:var(--color-fg-muted)]">
-        Abajo ves qué está ya conectado.
-      </p>
-      <button
-        type="button"
-        onClick={onAtras}
-        className={buttonClassName({ variant: "ghost", size: "sm", className: DIANA })}
-      >
-        <Icon name="atras" className="size-4" aria-hidden />
-        Repasar los pasos
-      </button>
-    </div>
-  );
-}
-
-const TONO: Record<EstadoServicio, "success" | "warning" | "neutral"> = {
-  conectado: "success",
-  pendiente: "warning",
-  no: "neutral",
+/** El tono del chip de estado de un servicio (`subpantallas.module.css`). */
+const TONO: Record<EstadoServicio, "hecho" | "aviso" | undefined> = {
+  conectado: "hecho",
+  pendiente: "aviso",
+  no: undefined,
 };
 
-function FilaServicio({
-  servicio,
-  estado,
-  detalle,
-  accion,
-}: {
-  servicio: Servicio;
-  estado: EstadoServicio;
-  detalle: string;
-  accion: React.ReactNode;
-}) {
-  const { nombre, Icono, color } = SERVICIO[servicio];
+/** La fila de un servicio: su cuadrado, su nombre y, a la derecha, su estado. */
+function FilaServicio({ servicio, estado }: { servicio: Servicio; estado: EstadoServicio }) {
+  const { nombre, Icono } = SERVICIO[servicio];
   return (
-    <div className="vidrio flex flex-wrap items-center gap-3 p-4">
-      <span className="flex shrink-0" style={{ color }}>
-        <Icono className="size-5" aria-hidden />
-      </span>
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="flex flex-wrap items-center gap-2">
-          <span className="text-sm font-medium text-[color:var(--color-fg)]">
-            {nombre}
+    <div className={k.fila} data-color="noche">
+      <ContenidoDeFila
+        icono={Icono}
+        titulo={nombre}
+        chevron={false}
+        derecha={
+          <span className={v.chip} data-tono={TONO[estado]}>
+            {ETIQUETA_ESTADO[estado]}
           </span>
-          <Badge tone={TONO[estado]}>{ETIQUETA_ESTADO[estado]}</Badge>
-        </span>
-        <span className="text-xs text-[color:var(--color-fg-muted)]">
-          {detalle}
-        </span>
-      </span>
-      {accion}
+        }
+      />
     </div>
   );
 }
