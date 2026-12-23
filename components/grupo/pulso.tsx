@@ -1,7 +1,19 @@
 "use client";
 
 import * as React from "react";
-import { startTransition, useCallback, useEffect, useLayoutEffect, useRef, useState, useTransition, type CSSProperties, type ReactNode } from "react";
+import {
+  createContext,
+  startTransition,
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useTransition,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 import Link from "next/link";
 
 import { cargarMasFeed } from "@/app/(app)/grupo/actions";
@@ -12,6 +24,7 @@ import { Insignia } from "@/components/insignias/insignia";
 import { Compartido, DIA_ANTERIOR, DIA_SIGUIENTE } from "@/components/layout/transiciones";
 import { Icon } from "@/components/ui/icon";
 import { LecturaFallida } from "@/components/ui/lectura-fallida";
+import { Sheet, SheetTitulo } from "@/components/ui/sheet";
 import type { FilaFeed } from "@/lib/grupo-social/contrato";
 import { deporteDe, diaYFranja, tituloDeItemInsignia } from "@/lib/grupo-social/pantalla";
 import {
@@ -38,15 +51,16 @@ import styles from "./pulso.module.css";
  * el mensaje fijado del entrenador y «Ahora en el grupo», el feed con cifras
  * grandes y aplausos; debajo, lo de siempre (rankings e insignias).
  *
- * Dos subpantallas DENTRO de la pestaña, sin ruta propia (no hay RPC de perfil
- * ni de entreno ajeno; se pintan con el feed ya cargado):
- *  · el PERFIL de un compañero (tocar su cara): su avatar viaja de la fila o
- *    de la tarjeta a la cabecera del perfil;
- *  · el ENTRENO (tocar la tarjeta): viajan el avatar y el título.
- * Los viajes son `<Compartido>` y el resto funde con `<CambioDeVista>`
- * (paso corto hacia dentro al entrar y hacia fuera al volver), todo dentro de
- * un `startTransition`. Cada subpantalla entra en el historial: el atrás del
- * navegador (o el gesto de Android) vuelve a la anterior.
+ * Sin rutas nuevas (no hay ruta de perfil, ni RPC de perfil o de entreno
+ * ajeno): todo se pinta con el feed ya cargado.
+ *  · La SEMANA de un compañero (tocar su cara) es una HOJA de la casa, con su
+ *    material y su blur: su avatar viaja de la fila o de la tarjeta a la
+ *    cabecera de la hoja, y vuelve al cerrarla (`<Viaja>` / `<ViajaALaHoja>`).
+ *  · El ENTRENO (tocar la tarjeta) es una subpantalla: viajan el avatar y el
+ *    título, el resto funde con `<CambioDeVista>` (paso corto hacia dentro al
+ *    entrar y hacia fuera al volver). Entra en el historial: el atrás del
+ *    navegador (o el gesto de Android) vuelve.
+ * Todo dentro de un `startTransition`, para que lo pinte la View Transition.
  *
  * Lo que llega del servidor ya pintado (cabecera, anillos en su `<Revelado>`,
  * el fijado y lo de abajo) entra por props: este componente solo decide dónde.
@@ -57,10 +71,27 @@ export type FeedDelGrupo =
   | { estado: "reciprocidad" | "menor" }
   | { estado: "fallo" };
 
-type Vista =
-  | { tipo: "inicio" }
-  | { tipo: "perfil"; athleteId: string; nombre: string }
-  | { tipo: "detalle"; clave: string };
+type Vista = { tipo: "inicio" } | { tipo: "detalle"; clave: string };
+
+/** La hoja abierta: de quién es y el nombre compartido de la cara que se tocó. */
+type HojaAbierta = { athleteId: string; nombre: string };
+
+/**
+ * EL AVATAR QUE VIAJA A LA HOJA. Un nombre compartido solo puede estar montado
+ * una vez: mientras la hoja de alguien está abierta, su cara de origen (en la
+ * fila o en la tarjeta) suelta el nombre y lo toma la de la hoja. Al abrir y
+ * al cerrar, dentro de una transición, el nombre cambia de sitio y React pinta
+ * el viaje. El contexto dice qué nombre tiene la hoja ahora mismo.
+ */
+const NombreEnLaHoja = createContext<string | null>(null);
+
+function Viaja({ nombre, children }: { nombre: string; children: ReactNode }) {
+  return useContext(NombreEnLaHoja) === nombre ? <>{children}</> : <Compartido nombre={nombre}>{children}</Compartido>;
+}
+
+function ViajaALaHoja({ nombre, children }: { nombre: string; children: ReactNode }) {
+  return useContext(NombreEnLaHoja) === nombre ? <Compartido nombre={nombre}>{children}</Compartido> : <>{children}</>;
+}
 
 type Entrada = { vista: Vista; scroll: number };
 
@@ -132,6 +163,7 @@ export function Pulso({
   const [falloAlCargar, setFalloAlCargar] = useState(false);
   const [cargando, empezarCarga] = useTransition();
   const [pila, setPila] = useState<Entrada[]>([{ vista: { tipo: "inicio" }, scroll: 0 }]);
+  const [hoja, setHoja] = useState<HojaAbierta | null>(null);
   const raiz = useRef<HTMLDivElement>(null);
   const scrollPendiente = useRef<number | null>(null);
   const { comentarios } = useHojasDelGrupo();
@@ -147,14 +179,18 @@ export function Pulso({
     const scroll = scroller.scrollTop;
     window.history.pushState({ grupoVista: pila.length }, "");
     scrollPendiente.current = 0;
-    conTipo(DIA_SIGUIENTE, () =>
+    conTipo(DIA_SIGUIENTE, () => {
+      setHoja(null); // desde la hoja se puede abrir un entreno: se cierra en la misma transición
       setPila((p) => {
         const copia = p.slice();
         copia[copia.length - 1] = { ...copia[copia.length - 1]!, scroll };
         return [...copia, { vista: v, scroll: 0 }];
-      }),
-    );
+      });
+    });
   }
+
+  const abrirHoja = (athleteId: string, nombre: string) => conTipo([], () => setHoja({ athleteId, nombre }));
+  const cerrarHoja = () => conTipo([], () => setHoja(null));
 
   function volver() {
     window.history.back();
@@ -170,7 +206,10 @@ export function Pulso({
       const p = pilaActual.current;
       if (p.length <= 1) return;
       scrollPendiente.current = p[p.length - 2]!.scroll;
-      conTipo(DIA_ANTERIOR, () => setPila((x) => (x.length > 1 ? x.slice(0, -1) : x)));
+      conTipo(DIA_ANTERIOR, () => {
+        setHoja(null);
+        setPila((x) => (x.length > 1 ? x.slice(0, -1) : x));
+      });
     }
     window.addEventListener("popstate", alVolver);
     return () => window.removeEventListener("popstate", alVolver);
@@ -206,19 +245,7 @@ export function Pulso({
   const aplaudir = (f: FilaFeed) => (yo: boolean, n: number) => actualizar(claveDeItem(f), { yo_aplaudi: yo, n_aplausos: n });
 
   let contenido: ReactNode;
-  if (vista.tipo === "perfil") {
-    contenido = (
-      <PerfilDelMiembro
-        athleteId={vista.athleteId}
-        nombreCompartido={vista.nombre}
-        items={items}
-        hoy={hoy}
-        hayMas={hayMas}
-        onVolver={volver}
-        onAbrir={(f) => ir({ tipo: "detalle", clave: claveDeItem(f) })}
-      />
-    );
-  } else if (vista.tipo === "detalle") {
+  if (vista.tipo === "detalle") {
     const f = items.find((x) => claveDeItem(x) === vista.clave);
     contenido = f ? (
       <DetalleDelEntreno
@@ -227,14 +254,14 @@ export function Pulso({
         onVolver={volver}
         onAplauso={aplaudir(f)}
         onComentarios={() => abrirComentarios(f)}
-        onPerfil={() => ir({ tipo: "perfil", athleteId: f.athlete_id, nombre: nc.autor(claveDeItem(f)) })}
+        onPerfil={() => abrirHoja(f.athlete_id, nc.autor(claveDeItem(f)))}
       />
     ) : null;
   } else {
     contenido = (
       <div className={styles.pantalla}>
         {cabecera}
-        <Hoy feed={feed} items={items} hoy={hoy} onPerfil={(id) => ir({ tipo: "perfil", athleteId: id, nombre: nc.miembro(id) })} />
+        <Hoy feed={feed} items={items} hoy={hoy} onPerfil={(id) => abrirHoja(id, nc.miembro(id))} />
         {anillos}
         {fijado}
         <AhoraEnElGrupo
@@ -246,7 +273,7 @@ export function Pulso({
           falloAlCargar={falloAlCargar}
           onCargarMas={cargarMas}
           onAbrir={(f) => ir({ tipo: "detalle", clave: claveDeItem(f) })}
-          onPerfil={(f) => ir({ tipo: "perfil", athleteId: f.athlete_id, nombre: nc.autor(claveDeItem(f)) })}
+          onPerfil={(f) => abrirHoja(f.athlete_id, nc.autor(claveDeItem(f)))}
           onAplauso={aplaudir}
           onComentarios={abrirComentarios}
         />
@@ -255,13 +282,26 @@ export function Pulso({
     );
   }
 
-  const claveVista = vista.tipo === "inicio" ? "inicio" : vista.tipo === "perfil" ? `perfil-${vista.athleteId}` : `detalle-${vista.clave}`;
+  const claveVista = vista.tipo === "inicio" ? "inicio" : `detalle-${vista.clave}`;
+  const perfil = hoja ? perfilDesdeFeed(items, hoja.athleteId, hoy, hayMas) : null;
   return (
-    <div ref={raiz} className={styles.raiz}>
-      <CambioDeVista key={claveVista}>
-        <div>{contenido}</div>
-      </CambioDeVista>
-    </div>
+    <NombreEnLaHoja.Provider value={perfil ? hoja!.nombre : null}>
+      <div ref={raiz} className={styles.raiz}>
+        <CambioDeVista key={claveVista}>
+          <div>{contenido}</div>
+        </CambioDeVista>
+      </div>
+      <Sheet
+        open={perfil != null}
+        onClose={cerrarHoja}
+        label={perfil ? `La semana de ${perfil.esMio ? "ti" : perfil.nombre}` : "La semana"}
+        className={styles.hojaPerfil}
+      >
+        {perfil && hoja ? (
+          <HojaDelMiembro perfil={perfil} nombreCompartido={hoja.nombre} hoy={hoy} onAbrir={(f) => ir({ tipo: "detalle", clave: claveDeItem(f) })} />
+        ) : null}
+      </Sheet>
+    </NombreEnLaHoja.Provider>
   );
 }
 
@@ -305,11 +345,12 @@ function Hoy({ feed, items, hoy, onPerfil }: { feed: FeedDelGrupo; items: FilaFe
                 type="button"
                 className={`pulsable ${styles.botonPersona}`}
                 onClick={() => onPerfil(p.athleteId)}
-                aria-label={`${p.esMio ? "Tú" : p.nombre}: ${deporteDe(p.deporte)?.etiqueta ?? "entreno"} hoy. Ver su perfil`}
+                aria-label={`${p.esMio ? "Tú" : p.nombre}: ${deporteDe(p.deporte)?.etiqueta ?? "entreno"} hoy. ${p.esMio ? "Ver tu semana" : "Ver su semana"}`}
+                aria-haspopup="dialog"
               >
-                <Compartido nombre={nc.miembro(p.athleteId)}>
+                <Viaja nombre={nc.miembro(p.athleteId)}>
                   <AvatarDelMiembro nombre={p.nombre} deporte={p.deporte} tam={64} />
-                </Compartido>
+                </Viaja>
                 <span className={styles.nombrePersona}>{p.esMio ? "Tú" : p.nombre}</span>
               </button>
             </li>
@@ -464,10 +505,10 @@ function TarjetaDeEntreno({
       <button type="button" className={styles.abrir} onClick={onAbrir} aria-label={`Abrir «${titulo}» de ${quien}. ${textoDeCifras(cifras)}`} />
       <div className={styles.tarjetaCuerpo}>
         <div className={styles.autor}>
-          <button type="button" className={styles.botonAvatar} onClick={onPerfil} aria-label={`Ver el perfil de ${quien}`}>
-            <Compartido nombre={nc.autor(k)}>
+          <button type="button" className={styles.botonAvatar} onClick={onPerfil} aria-label={f.es_mio ? "Ver tu semana" : `Ver la semana de ${quien}`} aria-haspopup="dialog">
+            <Viaja nombre={nc.autor(k)}>
               <AvatarDelMiembro nombre={f.nombre} deporte={f.deporte} sobre="tarjeta" />
-            </Compartido>
+            </Viaja>
           </button>
           <div className={styles.autorTexto}>
             <p className={styles.autorNombre}>{quien}</p>
@@ -561,10 +602,10 @@ function DetalleDelEntreno({
         ) : null}
       </div>
       <div className={styles.autor}>
-        <button type="button" className={styles.botonAvatar} onClick={onPerfil} aria-label={`Ver el perfil de ${quien}`}>
-          <Compartido nombre={nc.autor(k)}>
+        <button type="button" className={styles.botonAvatar} onClick={onPerfil} aria-label={f.es_mio ? "Ver tu semana" : `Ver la semana de ${quien}`} aria-haspopup="dialog">
+          <Viaja nombre={nc.autor(k)}>
             <AvatarDelMiembro nombre={f.nombre} deporte={f.deporte} tam={52} />
-          </Compartido>
+          </Viaja>
         </button>
         <div className={styles.autorTexto}>
           <p className={styles.autorNombre}>{quien}</p>
@@ -588,43 +629,36 @@ function DetalleDelEntreno({
   );
 }
 
-/* ───────────────────────────── El perfil ───────────────────────────── */
+/* ──────────────────────── La semana de un compañero ──────────────────────── */
 
-function PerfilDelMiembro({
-  athleteId,
+/**
+ * Lo que va DENTRO de la hoja: la semana de esa persona con lo que ya trae el
+ * feed (sus entrenos, sus horas, sus días y sus insignias). Nada más: ni ruta
+ * de perfil ni datos que el grupo no enseñara ya.
+ */
+function HojaDelMiembro({
+  perfil: p,
   nombreCompartido,
-  items,
   hoy,
-  hayMas,
-  onVolver,
   onAbrir,
 }: {
-  athleteId: string;
+  perfil: NonNullable<ReturnType<typeof perfilDesdeFeed>>;
   nombreCompartido: string;
-  items: FilaFeed[];
   hoy: string;
-  hayMas: boolean;
-  onVolver: () => void;
   onAbrir: (f: FilaFeed) => void;
 }) {
-  const p = perfilDesdeFeed(items, athleteId, hoy, hayMas);
-  if (!p) return null;
   const maximo = Math.max(1, ...p.semana.dias.map((x) => x.segundos));
   const alMenos = p.semana.completa ? "" : "al menos ";
   return (
-    <article className={styles.sub} aria-labelledby="grupo-perfil-nombre">
-      <button type="button" className={`pulsable ${styles.volver}`} onClick={onVolver}>
-        <Icon name="atras" size={24} />
-        Grupo
-      </button>
-      <header className={styles.perfilCabecera}>
-        <Compartido nombre={nombreCompartido}>
-          <AvatarDelMiembro nombre={p.nombre} deporte={p.deporte} tam={104} />
-        </Compartido>
-        <h2 id="grupo-perfil-nombre" className={styles.perfilNombre}>
-          {p.esMio ? "Tú" : p.nombre}
-        </h2>
-        <p className={styles.perfilDeporte}>{deporteDe(p.deporte)?.etiqueta ?? "Triatlón"}</p>
+    <>
+      <header className={styles.hojaCabecera}>
+        <ViajaALaHoja nombre={nombreCompartido}>
+          <AvatarDelMiembro nombre={p.nombre} deporte={p.deporte} tam={64} />
+        </ViajaALaHoja>
+        <div>
+          <SheetTitulo className={styles.hojaNombre}>{p.esMio ? "Tú" : p.nombre}</SheetTitulo>
+          <p className={styles.perfilDeporte}>{deporteDe(p.deporte)?.etiqueta ?? "Triatlón"}</p>
+        </div>
       </header>
 
       <dl className={styles.datos}>
@@ -727,6 +761,6 @@ function PerfilDelMiembro({
       ) : null}
 
       {p.esMio ? null : <p className={styles.nota}>{nombreCorto(p.nombre)} ve lo mismo de ti: en el grupo, quien comparte, ve.</p>}
-    </article>
+    </>
   );
 }

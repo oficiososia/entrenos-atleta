@@ -17,9 +17,12 @@ import styles from "./pulso.module.css";
  * UNA sola tarjeta de meta, debajo de las personas.
  *
  * Los datos son los de `grupo_metas_mes` (hecho y objetivo por deporte) y
- * `grupo_meta_semana`: sin objetivo, el anillo no se llena (no se inventa
- * una meta); en un grupo pequeño solo se dice si se llegó. Tocar un deporte
- * abre su hoja de seis meses con «Tu parte» (`HojaDeHistorial`).
+ * `grupo_meta_semana`. Sin objetivo, el anillo se mide con el mejor de los 3
+ * meses anteriores (o el récord del grupo) y la tarjeta lo dice; sin nada de
+ * eso, no se llena (no se inventa una meta). En un grupo pequeño solo se dice
+ * si se llegó. Tocar un deporte abre su hoja de seis meses con «Tu parte»
+ * (`HojaDeHistorial`). Los anillos se dibujan desde 0 al aparecer (quietos
+ * con reduced-motion), con los extremos redondeados.
  */
 
 const COLOR: Record<ClaveAnillo, string> = {
@@ -44,7 +47,7 @@ export function AnillosDelMes({
   hoy: string;
 }) {
   const [abierta, setAbierta] = useState<ClaveMeta | null>(null);
-  const datos = anillosDelMes(actual, hoy);
+  const datos = anillosDelMes(actual, hoy, historial);
   const pie = pieDeSemana(semana);
   if (!datos && !pie) return null;
 
@@ -103,11 +106,13 @@ export function AnillosDelMes({
                       ) : (
                         <span className={styles.anilloEstado}>{a.pie}</span>
                       )}
+                      {a.nota ? <span className={styles.anilloVara}>{a.nota}</span> : null}
                     </button>
                   </li>
                 ))}
               </ul>
             </div>
+            {datos.referencia ? <p className={styles.anillosNota}>{datos.referencia}</p> : null}
           </>
         ) : (
           <h2 id="grupo-anillos" className={styles.anillosRotulo}>
