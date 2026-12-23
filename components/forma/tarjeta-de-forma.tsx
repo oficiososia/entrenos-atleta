@@ -42,16 +42,19 @@ export function TarjetaDeForma({
   dias = 42,
   titulo = "Frescura",
   subtitulo = "Últimas 6 semanas",
+  hasta,
   className,
 }: {
   serie: readonly PuntoDeLaPmc[];
   dias?: number;
   titulo?: string;
   subtitulo?: string;
+  /** La serie acaba en un día pasado (`AAAA-MM-DD`): el eje y la frase lo dicen. Sin él, hoy. */
+  hasta?: string;
   className?: string;
 }) {
   const id = `forma${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
-  const g = graficaDeForma(serie, { dias });
+  const g = graficaDeForma(serie, { dias, hasta });
   if (!g) return null;
   const estado = estadoDeFrescura(g.hoy.tsb);
   // El color sigue la regla de la casa (Analítica y Calendario): por debajo
@@ -67,7 +70,7 @@ export function TarjetaDeForma({
           <small>{subtitulo}</small>
         </p>
         <span className={s.grande}>
-          <span className="sr-only">Frescura de hoy: </span>
+          <span className="sr-only">{hasta ? "Frescura de ese día: " : "Frescura de hoy: "}</span>
           {conSigno(g.hoy.tsb)}
         </span>
       </div>
@@ -139,7 +142,7 @@ export function TarjetaDeForma({
           icono={<Bateria aria-hidden />}
           fondo="var(--forma-tsb-icono)"
           nombre="Frescura · TSB"
-          frase={fraseDeFrescura(g.hoy.tsb)}
+          frase={fraseDeFrescura(g.hoy.tsb, { pasado: hasta != null })}
           valor={conSigno(g.hoy.tsb)}
           color="var(--forma-tsb)"
         />

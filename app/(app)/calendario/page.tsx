@@ -22,7 +22,8 @@ import { AgendaEsqueleto } from "@/components/calendario/agenda-esqueleto";
 import { diaDeLaAgenda, type CarreraDelDia, type DiaDeLaAgenda, type TiempoDeLaAgenda } from "@/components/calendario/agenda";
 import { vistaDeLaAgenda } from "@/components/calendario/agenda-url";
 import { diaDeLaSemana } from "@/components/calendario/fecha";
-import type { PuntoDeLaForma } from "@/components/calendario/forma-del-dia";
+import { serieDelPmc } from "@/components/forma/serie";
+import type { PuntoDeLaPmc } from "@/components/forma/forma";
 import { DIA_LARGO, MONTH_NAMES, pad2 } from "@/components/calendario/labels";
 import { PlanVacio } from "@/components/calendario/plan-vacio";
 import { SemanaDeLaAgenda } from "@/components/calendario/semana-de-la-agenda";
@@ -65,7 +66,7 @@ async function leerForma(
   primero: string,
   ultimo: string,
   hoy: string,
-): Promise<{ lectura: LecturaDeForma; serie: PuntoDeLaForma[] | null }> {
+): Promise<{ lectura: LecturaDeForma; serie: PuntoDeLaPmc[] | null }> {
   const athleteId = await currentAthleteIdOrNull();
   if (!athleteId) return { lectura: { estado: "error" }, serie: null };
   try {
@@ -75,8 +76,8 @@ async function leerForma(
     const pmc = await getPmcForecastForAthlete(athleteId, historico, futuro);
     const lectura = lecturaDeFormaDelPmc(pmc);
     if (lectura.estado === "error") return { lectura, serie: null };
-    const serie = [...pmc.historical, ...pmc.forecast].map((p) => ({ f: p.date, ctl: p.ctl, atl: p.atl, tsb: p.tsb }));
-    return { lectura, serie };
+    // La MISMA serie que Hoy (`components/forma/serie`): un día, unas cifras.
+    return { lectura, serie: serieDelPmc(pmc) };
   } catch (e) {
     console.error("[calendario] PMC", e);
     return { lectura: { estado: "error" }, serie: null };

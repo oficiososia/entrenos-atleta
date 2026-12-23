@@ -51,7 +51,7 @@ import {
   type ModoDeLaAgenda,
 } from "./agenda-url";
 import { diaDeLaSemana, diaDelMes, fechaCorta, nombreDelMes, titularDelDia } from "./fecha";
-import type { PuntoDeLaForma } from "./forma-del-dia";
+import type { PuntoDeLaPmc } from "@/components/forma/forma";
 import { INICIALES, MONTH_NAMES } from "./labels";
 import { FormaDelDia } from "./forma-del-dia";
 import styles from "./agenda.module.css";
@@ -361,7 +361,7 @@ export function AgendaDelMes({
   /** El tiempo de los días que caen en la previsión. */
   tiempo: Record<string, TiempoDeLaAgenda>;
   /** El PMC del rango; `null` = no se pudo leer. */
-  forma: PuntoDeLaForma[] | null;
+  forma: PuntoDeLaPmc[] | null;
   objetivo: ObjetivoDeLaAgenda | null;
   /** La semana de cada lunes (volumen, días y reloj), pintada en el servidor. */
   bloquesDeSemana: Record<string, ReactNode>;
