@@ -663,6 +663,21 @@ describe("los aplausos del grupo", () => {
     expect(out).toContain("Lucía, Íñigo");
     expect(out).toContain("y 5 más han aplaudido");
   });
+
+  it("un número sin nombres: la sección sin caras, con el número; el rechazo de la base (sin respuesta) no deja ni rastro", async () => {
+    devolver([filaIcu()], [], ID_ICU);
+    leerAplausosDeLaFicha.mockResolvedValue({ n: 3, nombres: [] });
+    const out = await pintar(ID_ICU);
+    expect(out).toContain("Aplausos del grupo");
+    expect(out).toContain("3 personas del grupo han aplaudido");
+    expect(out).not.toMatch(/class="[^"]*caras/);
+
+    // El 42501 llega aquí como «sin aplausos»: ni sección ni mensaje de error.
+    leerAplausosDeLaFicha.mockResolvedValue(null);
+    const sin = await pintar(ID_ICU);
+    expect(sin).not.toContain("Aplausos del grupo");
+    expect(sin).not.toMatch(/han? aplaudido|42501|permission denied/i);
+  });
 });
 
 describe("la vuelta", () => {
