@@ -9,7 +9,7 @@ import { Pantalla } from "@/components/layout/transiciones";
 export default function ChatDelGrupoLoading() {
   return (
     <Pantalla>
-      <EsqueletoDelChat conAvatares />
+      <EsqueletoDelChat />
     </Pantalla>
   );
 }

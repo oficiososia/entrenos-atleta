@@ -63,6 +63,7 @@ export function CampoDeMensaje({ valor, onCambio, onEnviar, puedeEnviar, placeho
           onKeyDown={(e) => {
             if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) enviar(e);
           }}
+          name="mensaje"
           placeholder={placeholder}
           aria-label={etiqueta}
           enterKeyHint="send"

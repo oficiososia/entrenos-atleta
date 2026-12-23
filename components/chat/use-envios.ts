@@ -19,20 +19,23 @@ function nuevaClave(): string {
   return `local-${contador}-${azar}`;
 }
 
-export function useEnvios<C>(enviar: (contenido: C, clave: string) => Promise<ResultadoDeEnviar>) {
+export function useEnvios<C>(enviar: (contenido: C, clave: string) => Promise<ResultadoDeEnviar>, alFallar?: () => void) {
   const [envios, despachar] = React.useReducer(
     (estado: Envio<C>[], accion: AccionDeEnvio<C>) => reducirEnvios(estado, accion),
     [] as Envio<C>[],
   );
   const enviarRef = React.useRef(enviar);
+  const alFallarRef = React.useRef(alFallar);
   React.useEffect(() => {
     enviarRef.current = enviar;
-  }, [enviar]);
+    alFallarRef.current = alFallar;
+  }, [enviar, alFallar]);
 
   const intentar = React.useCallback(async (clave: string, contenido: C) => {
     // Sin conexión no se llama a nada: falla a la vista, con su «Reintentar».
     if (typeof navigator !== "undefined" && navigator.onLine === false) {
       despachar({ tipo: "fallo", clave, error: SIN_CONEXION });
+      alFallarRef.current?.();
       return;
     }
     let r: ResultadoDeEnviar;
@@ -42,6 +45,7 @@ export function useEnvios<C>(enviar: (contenido: C, clave: string) => Promise<Re
       r = { ok: false, error: "No se ha podido enviar." };
     }
     despachar(r.ok ? { tipo: "enviado", clave, id: r.id } : { tipo: "fallo", clave, error: r.error });
+    if (!r.ok) alFallarRef.current?.();
   }, []);
 
   const encolar = React.useCallback(

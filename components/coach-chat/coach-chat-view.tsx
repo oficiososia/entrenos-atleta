@@ -35,7 +35,7 @@ import { formatearDuracion, tieneAdjunto, type AdjuntoSubido } from "@/lib/athle
 import { ErrorDeAdjunto, subirAdjunto } from "@/lib/athlete/chat-adjuntos-cliente";
 import type { ChannelMessage } from "@/lib/athlete/messages";
 import { enviosALaVista, type Envio } from "@/lib/chat/envios";
-import { construirHilo, etiquetaDelDia, fechaEnMadrid, horaEnMadrid } from "@/lib/chat/hilo";
+import { construirHilo, fechaEnMadrid, horaEnMadrid } from "@/lib/chat/hilo";
 import type { SesionCitada } from "@/lib/chat/sesiones-citadas";
 
 import chat from "@/components/chat/chat.module.css";
@@ -74,6 +74,18 @@ function minutos(segundos: number): string {
   if (m < 60) return `${m} min`;
   const h = Math.floor(m / 60);
   return m % 60 ? `${h} h ${m % 60} min` : `${h} h`;
+}
+
+const DIA_DE_SESION = new Intl.DateTimeFormat("es-ES", { weekday: "long", day: "numeric", timeZone: "UTC" });
+
+/** «Hoy», «Mañana», «Ayer» o «Jueves 24» (la fecha de la sesión es un día, sin hora). */
+function diaDeLaSesion(fecha: string, hoy: string): string {
+  const dias = Math.round((Date.parse(`${fecha}T12:00:00Z`) - Date.parse(`${hoy}T12:00:00Z`)) / 86_400_000);
+  if (dias === 0) return "Hoy";
+  if (dias === 1) return "Mañana";
+  if (dias === -1) return "Ayer";
+  const t = DIA_DE_SESION.format(new Date(`${fecha}T12:00:00Z`)).replace(",", "");
+  return t.charAt(0).toUpperCase() + t.slice(1);
 }
 
 const IDEAS = [
@@ -171,7 +183,9 @@ export function CoachChatView({
     },
     [athleteId],
   );
-  const { envios, encolar, reintentar } = useEnvios<ContenidoParaElEntrenador>(enviar);
+  // El hilo no se lee solo (`aria-live="off"`): un envío que falla se anuncia.
+  const decirQueFallo = React.useCallback(() => setAnuncio("No se ha enviado el mensaje. Puedes reintentarlo."), []);
+  const { envios, encolar, reintentar } = useEnvios<ContenidoParaElEntrenador>(enviar, decirQueFallo);
 
   /* ── En vivo ── */
 
@@ -246,6 +260,10 @@ export function CoachChatView({
   const ultimoEsMio = ultimoItem ? (ultimoItem.tipo === "envio" ? true : ultimoItem.m.sender_role === "athlete") : false;
   const claveDelUltimo = ultimoItem ? (ultimoItem.tipo === "envio" ? ultimoItem.e.clave : (claveDe.get(ultimoItem.m.id) ?? ultimoItem.m.id)) : null;
   const vacio = filas.length === 0;
+  // «Leído 21:05» va bajo MI último mensaje aunque el entrenador haya escrito
+  // después (como en la maqueta); «Enviado» solo si además cierra el hilo.
+  const miUltimoId = ordenados.findLast((m) => m.sender_role === "athlete")?.id ?? null;
+  const caraDelEntrenador = <Avatar nombre={sinNombre ? null : coachDisplayName} quien="entrenador" lado={28} />;
 
   function proponer(t: string) {
     setTexto(t);
@@ -355,7 +373,12 @@ export function CoachChatView({
                   paraLector={`${mio ? "Tú" : coachDisplayName}, ${f.hora}.`}
                   texto={m.body}
                   foto={conAdjunto && m.attachment_kind === "image"}
-                  debajo={mio && esUltima ? <EstadoDelMensaje estado="enviado" leido={m.read_at ? horaEnMadrid(m.read_at) : null} /> : null}
+                  avatar={caraDelEntrenador}
+                  debajo={
+                    mio && m.id === miUltimoId && (m.read_at || esUltima) ? (
+                      <EstadoDelMensaje estado="enviado" leido={m.read_at ? horaEnMadrid(m.read_at) : null} />
+                    ) : null
+                  }
                 >
                   {sesion ? (
                     <Link href={`/calendario/dia/${sesion.fecha}?sesion=${sesion.id}`} transitionTypes={IR_AL_DETALLE} className={`pulsable ${chat.tarjeta}`}>
@@ -363,11 +386,11 @@ export function CoachChatView({
                         <CalendarDays size={18} />
                       </span>
                       <span>
-                        <span className={chat.tarjetaTitulo}>{sesion.titulo ?? "Sesión de tu plan"}</span>
-                        <span className={chat.tarjetaSub}>
-                          {etiquetaDelDia(`${sesion.fecha}T12:00:00Z`, hoy)}
+                        <span className={chat.tarjetaTitulo}>
+                          {sesion.titulo ?? "Sesión"}
                           {sesion.duracionS ? ` · ${minutos(sesion.duracionS)}` : ""}
                         </span>
+                        <span className={chat.tarjetaSub}>{diaDeLaSesion(sesion.fecha, hoy)} · Sesión de tu plan</span>
                       </span>
                       <ChevronRight size={16} aria-hidden />
                     </Link>

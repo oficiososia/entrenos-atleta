@@ -20,7 +20,7 @@ export function ListaDeConversaciones({ conversaciones, hoy }: { conversaciones:
         const cuando = c.cuando ? cuandoEnLaLista(c.cuando, hoy) : "";
         return (
           <li key={c.id}>
-            <Link href={c.href} transitionTypes={IR_AL_DETALLE} prefetch className={`pulsable-fila ${styles.fila}`} data-sin-leer={c.sinLeer > 0 || undefined}>
+            <Link href={c.href} transitionTypes={IR_AL_DETALLE} className={`pulsable-fila ${styles.fila}`} data-sin-leer={c.sinLeer > 0 || undefined}>
               <Avatar nombre={c.nombreParaAvatar} quien={c.id === "grupo" ? "grupo" : "entrenador"} lado={52} />
               <span className={styles.filaTexto}>
                 <span className={styles.filaArriba}>

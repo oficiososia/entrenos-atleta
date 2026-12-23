@@ -301,7 +301,8 @@ export function VistaDelChat({
     },
     [contexto.groupId, refrescar],
   );
-  const { envios, encolar, reintentar } = useEnvios<Contenido>(enviar);
+  const decirQueFallo = React.useCallback(() => setAnuncio("No se ha enviado el mensaje. Puedes reintentarlo."), []);
+  const { envios, encolar, reintentar } = useEnvios<Contenido>(enviar, decirQueFallo);
 
   function mandar() {
     const cuerpo = texto.trim();
@@ -374,7 +375,7 @@ export function VistaDelChat({
     return [...vistas.values()];
   }, [pagina.mensajes]);
 
-  const linea = `${contexto.miembros} miembros · ${lineaDelEntrenador(contexto.entrenadorNombre)}`;
+  const linea = `${contexto.miembros === 1 ? "1 miembro" : `${contexto.miembros} miembros`} · ${lineaDelEntrenador(contexto.entrenadorNombre)}`;
   const proximasCitas = React.useMemo(() => proximas(citas, ahora, 12), [citas, ahora]);
 
   return (

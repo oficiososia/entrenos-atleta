@@ -167,7 +167,7 @@ export function MarcoDelChat({ barra, flotante, etiqueta, children, pie, ultimo,
             {!conectado ? (
               <p className={styles.aviso} role="status">
                 <WifiOff size={16} aria-hidden />
-                Sin conexión. Lo que escribas no saldrá hasta que vuelva.
+                Sin conexión. Lo que envíes habrá que reintentarlo.
               </p>
             ) : null}
             {pie}

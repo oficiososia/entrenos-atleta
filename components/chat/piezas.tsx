@@ -23,7 +23,7 @@ export function TextoDelMensaje({ texto, className }: { texto: string; className
     <p className={className ? `${styles.texto} ${className}` : styles.texto}>
       {trozos.map((t, i) =>
         t.tipo === "enlace" ? (
-          <a key={i} href={t.href} target="_blank" rel="noopener noreferrer" className={styles.enlace}>
+          <a key={i} href={t.href} target="_blank" rel="noopener noreferrer" className={styles.enlace} onClick={(e) => e.stopPropagation()}>
             {t.texto}
           </a>
         ) : (
@@ -111,6 +111,9 @@ export function EstadoDelMensaje({ estado, leido }: { estado: "enviando" | "envi
 
 /** En la burbuja que falló: lo dice y deja reintentar. El texto no se pierde. */
 export function Reintentar({ onReintentar, motivo }: { onReintentar: () => void; motivo?: string | null }) {
+  // El motivo solo se lee en voz alta si añade algo («Sin conexión», «La foto
+  // pesa demasiado»): «no se pudo enviar» ya lo dice el botón.
+  const dice = motivo && !/^no se (ha )?(podido|pudo) enviar/i.test(motivo.trim()) ? motivo.trim().replace(/\.$/, "") : null;
   return (
     <button type="button" className={`pulsable ${styles.reintentar}`} onClick={onReintentar}>
       <span className={styles.bola} aria-hidden>
@@ -118,7 +121,7 @@ export function Reintentar({ onReintentar, motivo }: { onReintentar: () => void;
       </span>
       <span>
         No se ha enviado
-        {motivo ? <span className="sr-only">: {motivo}</span> : null} · Reintentar
+        {dice ? <span className="sr-only">: {dice}</span> : null} · Reintentar
       </span>
     </button>
   );

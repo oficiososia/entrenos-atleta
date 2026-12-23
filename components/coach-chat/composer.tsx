@@ -64,7 +64,7 @@ export function Composer({ texto, onTexto, onEnviar, nombreCorto, campoRef }: Co
 
   const grabador = useGrabadorAudio({
     onLimite: () => {
-      toast.info("Audio enviado", { description: "Has llegado al máximo de 5 minutos." });
+      toast.info("Audio enviado", { description: "Has llegado al máximo de 5\u00a0minutos." });
       void terminarYEnviar();
     },
   });

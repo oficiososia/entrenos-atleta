@@ -14,7 +14,7 @@ export default function MensajesLoading() {
   return (
     <Pantalla>
       <Page>
-        <div className={styles.pantalla} aria-busy="true" aria-label="Cargando tus mensajes">
+        <div className={styles.pantalla} aria-busy="true" aria-label="Cargando tus mensajes…">
           <CabeceraDelGrupo nombre={<span className={`esqueleto ${styles.hueso} inline-block h-4 w-32 align-middle`} />} conBotones={false} selector={<SelectorDeVista vista="mensajes" />} />
           <EsqueletoDeConversaciones />
         </div>
