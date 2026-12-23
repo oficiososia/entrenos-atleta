@@ -1,6 +1,6 @@
 /**
  * EL TIEMPO DE UN DÍA EN UNA LÍNEA — lo que pintan «Próximos días» en «Hoy»
- * (`components/meteo/proximos-dias.tsx`) y la cabecera de cada día en la semana
+ * (`components/meteo/dias-de-la-semana.tsx`) y la cabecera de cada día en la semana
  * del calendario (`components/meteo/tiempo-en-la-fila.tsx`): icono, máxima y
  * mínima, % de lluvia y el viento si es fuerte. La tira por horas del detalle
  * (`tiempo-de-la-sesion.ts`) es el detalle; esto, el resumen.

@@ -235,7 +235,7 @@
   background: var(--color-surface);
 }
 
-/* ─────────────────────────────────────────────  Próximos días (proximos-dias.tsx) */
+/* ─────────────────────────────────────────────  Los días de la semana (dias-de-la-semana.tsx) */
 
 /**
  * Siete columnas que caben SIEMPRE, sin desplazarse: a 390 px son ~49 px cada
@@ -251,47 +251,8 @@
   list-style: none;
 }
 
-.diaItem {
-  min-width: 0;
-}
-
-.diaDelTiempo {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 3px;
-  min-height: var(--touch);
-  height: 100%;
-  padding: 7px 0 8px;
-  /* Toca la esquina de la caja (`.caja`, concéntrica): su radio interior. */
-  border-radius: var(--radio-interior);
-  color: inherit;
-  text-decoration: none;
-  transition: background-color var(--dur-fast) var(--ease-out);
-}
-
 /* El día con sesión al aire libre: un velo de latón, el de la paleta cálida de
  * Nexo (A-02: la tinta al 9 % salía gris frío, #e8e8e8, sobre el crema). */
-.diaDelTiempo[data-sesion] {
-  background: color-mix(in oklab, var(--color-laton) 16%, transparent);
-}
-
-@media (hover: hover) {
-  .diaDelTiempo:hover {
-    background: var(--color-surface-2);
-  }
-}
-
-.diaEtiqueta {
-  font-size: var(--fs-1);
-  font-weight: 600;
-  white-space: nowrap;
-  color: var(--color-fg-subtle);
-}
-
-.diaDelTiempo[data-sesion] .diaEtiqueta {
-  color: var(--color-fg);
-}
 
 .diaIcono {
   width: 20px;
@@ -316,35 +277,6 @@
   font-size: var(--fs-1);
   white-space: nowrap;
   color: var(--color-fg-subtle);
-}
-
-/* Desde el umbral de «no seco», el color de la lluvia: el mismo azul de la tira. */
-.diaDelTiempo[data-llueve] .diaLluvia,
-.diaDelTiempo[data-llueve] .diaIcono {
-  font-weight: 600;
-  color: var(--color-info-text);
-}
-
-.diaViento {
-  display: inline-flex;
-  align-items: center;
-  gap: 1px;
-  font-size: var(--fs-1);
-  white-space: nowrap;
-  color: var(--color-fg-muted);
-}
-
-.diaVientoIcono {
-  width: 11px;
-  height: 11px;
-  flex: none;
-}
-
-.esperandoDias {
-  height: 152px;
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radio-tarjeta);
-  background: var(--color-surface);
 }
 
 /* ─────────────────────────────────────  La fila del calendario (tiempo-en-la-fila.tsx) */
@@ -407,7 +339,7 @@
   text-underline-offset: 2px;
 }
 
-/* ─────────────────────────────────────  La cabecera de «Hoy» (tiempo-de-la-cabecera.tsx) */
+/* ─────────────────────────────────────  La cabecera del tiempo */
 
 /** Icono · «12°» · «20°/7°» sobre el sitio · chevron. Un enlace compacto de 44 px de alto como mínimo. */
 .cabecera {
@@ -427,59 +359,6 @@
   .cabecera:hover {
     background: var(--color-surface-2);
   }
-}
-
-.cabeceraIcono {
-  width: 26px;
-  height: 26px;
-  flex: none;
-  color: var(--color-fg-muted);
-}
-
-.cabecera[data-llueve] .cabeceraIcono,
-.cabecera[data-llueve] .cabeceraLluvia {
-  color: var(--color-info-text);
-}
-
-.cabeceraAhora {
-  font-size: var(--fs-7);
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: -0.02em;
-  color: var(--color-fg);
-}
-
-.cabeceraDatos {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  font-size: var(--fs-2);
-  line-height: 1.2;
-  white-space: nowrap;
-}
-
-.cabeceraMax {
-  font-weight: 700;
-  color: var(--color-fg);
-}
-
-.cabeceraMin {
-  color: var(--color-fg-subtle);
-}
-
-.cabeceraLluvia {
-  font-weight: 600;
-}
-
-.cabeceraSitio {
-  color: var(--color-fg-subtle);
-}
-
-.cabeceraChevron {
-  width: 16px;
-  height: 16px;
-  flex: none;
-  color: var(--color-fg-subtle);
 }
 
 /* ─────────────────────────  Los estados que no son el tiempo (aviso-del-tiempo.tsx) */

@@ -276,6 +276,17 @@
   }
 }
 
+/* Mientras corre una View Transition la capa es su propio grupo (lo pone
+ * globals.css, «LAS HOJAS»: aquí el nombre saldría con hash) y un elemento con
+ * `view-transition-name` es raíz de fondo («backdrop root»): el
+ * `backdrop-filter` no vería la página. Esos ~300 ms la hoja va opaca, que es
+ * su forma sin `backdrop-filter`. */
+:global(html:active-view-transition) .sheet {
+  background: var(--color-surface);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
 /* ═══════════════════════════════════════════════════ MATERIAL (20-dic-2026)
  * Estilo iPhone: la hoja («Cómo fue», filtros) en material translúcido. El 88 %
  * de superficie deja ver la página debajo y mantiene AA hasta en la tinta

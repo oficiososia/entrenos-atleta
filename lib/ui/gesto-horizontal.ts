@@ -1,7 +1,7 @@
 /**
  * El gesto de deslizar en horizontal para cambiar de día (Hoy) o de periodo
- * (Calendario): las decisiones, sin DOM. Lo usa `useDeslizarParaCambiar`
- * (`components/ui/use-deslizar-para-cambiar.ts`), que pone los eventos.
+ * (Calendario): las decisiones, sin DOM. Lo usan el deslizar de la sesión
+ * (`lib/ui/deslizar-la-sesion.ts`), la hoja y el tirar para recargar.
  *
  * Las reglas, en números:
  *  · Un gesto que empieza a menos de `BORDE` px del borde de la pantalla no es

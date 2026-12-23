@@ -171,7 +171,7 @@ function FilaDeDeporte({ v, mes, abrir }: { v: VistaDeMetaMensual; mes: string; 
 }
 
 /** La hoja de detalle de una meta: los últimos meses, del más reciente al más antiguo. */
-function HojaDeHistorial({
+export function HojaDeHistorial({
   clave,
   historial,
   actual,

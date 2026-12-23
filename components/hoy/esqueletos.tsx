@@ -2,6 +2,7 @@ import { ArrowUp } from "lucide-react";
 import type { CSSProperties } from "react";
 
 import { Page } from "@/components/layout/layouts";
+import { TarjetaDeFormaEsqueleto } from "@/components/forma/tarjeta-de-forma";
 import { CabeceraGrande } from "@/components/layout/cabecera-grande";
 import { cn } from "@/lib/utils";
 
@@ -126,39 +127,6 @@ export function EsqueletoDeSesion() {
   );
 }
 
-export function EsqueletoDeForma() {
-  return (
-    <div className={s.tarjeta} style={{ padding: "14px 16px 4px" }} aria-hidden>
-      <div style={{ display: "flex", justifyContent: "space-between" }}>
-        <div style={{ display: "grid", gap: 6 }}>
-          <Esq w={80} h={15} />
-          <Esq w={120} h={13} />
-        </div>
-        <Esq w={52} h={30} />
-      </div>
-      {/* La leyenda «Fondo · Fatiga»: 18 de alto y 10 de aire. */}
-      <div style={{ height: 18, marginTop: 10, display: "flex", alignItems: "center" }}>
-        <Esq w={150} h={13} />
-      </div>
-      <Esq h={120} r={8} style={{ marginTop: 8 }} />
-      {[0, 1, 2].map((i) => (
-        <div
-          key={i}
-          className={s.esqFila}
-          style={{ padding: "10px 0", gap: 12 }}
-        >
-          <Esq w={28} h={28} r={7} />
-          <div style={{ flex: 1, display: "grid", gap: 6 }}>
-            <Esq w="48%" h={15} />
-            <Esq w="72%" h={13} />
-          </div>
-          <Esq w={36} h={24} />
-        </div>
-      ))}
-    </div>
-  );
-}
-
 /** Cabecera de sección como la de verdad, para que el esqueleto ocupe lo mismo. */
 export function CabezaDeSeccion({
   titulo,
@@ -201,7 +169,7 @@ export function EsqueletoDeHoy() {
         <CabezaDeSeccion titulo="Tu sesión" />
         <EsqueletoDeSesion />
         <CabezaDeSeccion titulo="Tu forma" />
-        <EsqueletoDeForma />
+        <TarjetaDeFormaEsqueleto />
       </div>
     </Page>
   );
