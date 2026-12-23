@@ -58,6 +58,20 @@
   color: var(--forma-tsb);
 }
 
+/* La cifra con su pie («hoy», «12 dic»): solo con `pie` (la gráfica con rango). */
+.cifra {
+  display: grid;
+  justify-items: end;
+  gap: 3px;
+}
+
+.cifra small {
+  font-size: 12px;
+  line-height: 14px;
+  color: var(--color-fg-muted);
+  white-space: nowrap;
+}
+
 .grafica {
   display: block;
   width: 100%;

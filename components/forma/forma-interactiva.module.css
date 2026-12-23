@@ -1,0 +1,116 @@
+/*
+ * Lo que la gráfica con rango pone ENCIMA de la tarjeta de la forma
+ * (`forma-interactiva.tsx`): el segmentado, el lienzo como deslizador, el
+ * cursor del día, el eje de meses en su sitio y la zona sin datos de quien
+ * acaba de empezar. Los colores son los de la tarjeta (`--forma-*`).
+ */
+.rango {
+  margin-bottom: 12px;
+}
+
+/* El lienzo recorre la gráfica en horizontal; en vertical, la página sigue. */
+.lienzo {
+  touch-action: pan-y;
+  cursor: crosshair;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+  border-radius: 4px;
+  outline: none;
+}
+
+.lienzo:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 4px;
+}
+
+/* El cursor: una raya de arriba abajo y un punto en cada línea, más grande
+ * que el de hoy (se lee bajo el dedo). */
+.cursor {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--x);
+  width: 0;
+  pointer-events: none;
+}
+
+.cursor::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -0.5px;
+  width: 1px;
+  background: var(--color-fg-muted);
+}
+
+.cursor i {
+  position: absolute;
+  top: var(--y);
+  left: -6px;
+  width: 12px;
+  height: 12px;
+  margin-top: -6px;
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow: 0 0 0 2px var(--color-surface);
+}
+
+/* Los meses, cada uno donde empieza; «Hoy», al borde derecho. La caja mide lo
+ * mismo que el eje de fechas de la tarjeta (11 px de letra, 6 de aire). */
+.eje {
+  position: relative;
+  height: 13px;
+  margin-top: 6px;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 13px;
+  color: var(--color-fg-subtle);
+}
+
+.eje span {
+  position: absolute;
+  left: var(--x);
+  white-space: nowrap;
+}
+
+.eje span[data-fin] {
+  left: auto;
+  right: 0;
+}
+
+/* Las fechas de en medio (6 semanas), centradas en su día. */
+.eje span[data-centro] {
+  translate: -50% 0;
+}
+
+/* Quien acaba de empezar: lo que queda a la izquierda de su primer día. */
+.vacio {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: var(--hueco);
+  display: grid;
+  place-items: center;
+  border-right: 1px dashed var(--color-fg-subtle);
+  pointer-events: none;
+}
+
+.vacio span {
+  padding: 0 8px;
+  font-size: 12px;
+  line-height: 1.3;
+  text-align: center;
+  color: var(--color-fg-muted);
+}
+
+.nota {
+  margin: 2px 0 10px;
+  padding-top: 10px;
+  border-top: 0.5px solid var(--color-border);
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--color-fg-muted);
+}
