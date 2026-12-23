@@ -8,6 +8,8 @@ import { SelectorSegmentado } from "@/components/ui/selector-segmentado";
 import {
   comoVaLaFrescura,
   conSigno,
+  diasConForma,
+  esFormaOrientativa,
   fechaCorta,
   graficaDeForma,
   puntoMasCercano,
@@ -33,14 +35,15 @@ import s from "./forma-interactiva.module.css";
  *    siendo de la página (`touch-action: pan-y`).
  *
  * Quien acaba de empezar ve la línea solo en sus días, a la derecha, y el
- * aviso de que con menos de 6 semanas la forma es orientativa.
+ * subtítulo «aún orientativa» (`esFormaOrientativa`; el porqué lo explica la
+ * pantalla, al final, para no mover nada al llegar).
  *
  * Sin dos días de datos no pinta nada (`null`): la pantalla decide qué decir.
  */
 
 export type RangoDeForma = "6s" | "3m" | "ano";
 
-const RANGOS: readonly { id: RangoDeForma; etiqueta: string }[] = [
+export const RANGOS: readonly { id: RangoDeForma; etiqueta: string }[] = [
   { id: "6s", etiqueta: "6 semanas" },
   { id: "3m", etiqueta: "3 meses" },
   { id: "ano", etiqueta: "Año" },
@@ -51,9 +54,6 @@ const OPCIONES: Record<RangoDeForma, OpcionesDeGrafica> = {
   "3m": { dias: 90, eje: "meses", arranque: true },
   ano: { dias: 365, maxPuntos: 96, eje: "trimestres", arranque: true },
 };
-
-/** Días de datos por debajo de los cuales la forma se avisa como orientativa. */
-const DIAS_FIABLES = 42;
 
 export function FormaInteractiva({
   serie,
@@ -72,18 +72,13 @@ export function FormaInteractiva({
   const apretado = useRef(false);
 
   const g = useMemo(() => graficaDeForma(serie, OPCIONES[rango]), [serie, rango]);
-  // Cuántos días lleva con carga: del primero con algo a hoy.
-  const diasConDatos = useMemo(() => {
-    const primero = serie.findIndex((p) => p.ctl !== 0 || p.atl !== 0);
-    return primero < 0 ? 0 : serie.length - primero;
-  }, [serie]);
+  const orientativa = useMemo(() => esFormaOrientativa(diasConForma(serie)), [serie]);
 
   if (!g) return null;
 
   const ultimo = g.puntos.length - 1;
   const indice = elegido == null ? null : Math.min(elegido, ultimo);
   const punto = indice == null ? null : g.puntos[indice];
-  const orientativa = diasConDatos < DIAS_FIABLES;
   const hueco = g.inicio / g.ancho;
 
   const elegir = (i: number | null) => setElegido((antes) => (antes === i ? antes : i));
@@ -206,13 +201,6 @@ export function FormaInteractiva({
                   );
                 })}
               </div>
-            }
-            nota={
-              orientativa ? (
-                <p className={s.nota}>
-                  La forma necesita unas 6 semanas de entrenos para ser fiable. Lo que ves es el arranque.
-                </p>
-              ) : undefined
             }
           />
         </div>

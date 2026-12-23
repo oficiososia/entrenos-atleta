@@ -213,3 +213,17 @@ export function puntoMasCercano(puntos: readonly PuntoDibujado[], x: number): nu
   }
   return mejor;
 }
+
+/** Cuántos días lleva con carga: del primero con algo (fondo o fatiga) a hoy. */
+export function diasConForma(serie: readonly PuntoDeLaPmc[]): number {
+  const primero = serie.findIndex((p) => p.ctl !== 0 || p.atl !== 0);
+  return primero < 0 ? 0 : serie.length - primero;
+}
+
+/**
+ * Con menos de 6 semanas de carga la forma es orientativa: el fondo (CTL)
+ * tiene una constante de 42 días y aún va cogiendo altura.
+ */
+export function esFormaOrientativa(diasConCarga: number): boolean {
+  return diasConCarga < 42;
+}

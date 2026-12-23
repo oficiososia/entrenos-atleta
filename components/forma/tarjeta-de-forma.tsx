@@ -46,7 +46,6 @@ import s from "./forma.module.css";
  *                  Con `role`, el SVG deja de anunciarse: lo lee el lienzo.
  *   · `capa`       lo que va ENCIMA de la gráfica (el cursor del día).
  *   · `eje`        otro eje en lugar de las cuatro fechas (los meses, en su sitio).
- *   · `nota`       una línea al pie de la tarjeta.
  *
  * Uso: `<TarjetaDeForma serie={pmc.serie} />` (Hoy, el calendario…).
  */
@@ -62,7 +61,6 @@ export function TarjetaDeForma({
   lienzo,
   capa,
   eje,
-  nota,
 }: {
   serie: readonly PuntoDeLaPmc[];
   dias?: number;
@@ -75,7 +73,6 @@ export function TarjetaDeForma({
   lienzo?: HTMLAttributes<HTMLDivElement> & { ref?: Ref<HTMLDivElement> };
   capa?: ReactNode;
   eje?: ReactNode;
-  nota?: ReactNode;
 }) {
   const id = `forma${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const g = grafica ?? graficaDeForma(serie, { dias });
@@ -187,7 +184,6 @@ export function TarjetaDeForma({
           color="var(--forma-tsb)"
         />
       </ul>
-      {nota}
     </div>
   );
 }
