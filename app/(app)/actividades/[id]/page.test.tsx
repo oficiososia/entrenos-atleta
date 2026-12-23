@@ -3,36 +3,51 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
- * El detalle de una actividad, de las dos fuentes que quedan. Una sesión que
- * solo llega por TrainingPeaks (`tp-<uuid>`) trae el resumen y lo que el
- * atleta anotó, y NADA más: ni hora, ni streams, ni enlace a otra plataforma.
- * La pantalla tiene que abrirla, decir por qué no hay gráficas y no ofrecer lo
- * que no puede hacer. Una de intervals.icu (`i…`) enlaza a intervals.icu y, si
- * no tiene detalle guardado, se lo pide a intervals.icu (y a nadie más).
+ * La ficha de una actividad hecha (dirección A · Ficha, 23-dic-2026), de las
+ * dos fuentes que quedan. Una sesión que solo llega por TrainingPeaks
+ * (`tp-<uuid>`) trae el resumen y lo que el atleta anotó, y NADA más: ni hora,
+ * ni streams, ni enlace a otra plataforma. La pantalla tiene que abrirla,
+ * decir por qué no hay mapa ni gráficas y no ofrecer lo que no puede hacer.
+ * Una de intervals.icu (`i…`) enlaza a intervals.icu y, si no tiene detalle
+ * guardado, se lo pide a intervals.icu (y a nadie más).
+ *
+ * Y LA PRIVACIDAD: antes de leer nada se mira de quién es. De otra persona
+ * solo sale lo que Grupo comparte, y su detalle no se llega a pedir.
  *
  * La actividad que se pinta sale del fundidor REAL (`resolverActividades`), no
  * de un objeto a mano: lo que la pantalla recibe es lo que la fusión produce.
  */
 
-const { leerActividad, getIcuToken, traerDetalleIcu, notFound, redirect } = vi.hoisted(() => ({
-  leerActividad: vi.fn(),
-  getIcuToken: vi.fn(),
-  traerDetalleIcu: vi.fn(),
-  notFound: vi.fn(() => {
-    throw new Error("NEXT_NOT_FOUND");
-  }),
-  redirect: vi.fn((to: string) => {
-    throw new Error(`NEXT_REDIRECT ${to}`);
-  }),
-}));
+const { leerActividad, getIcuToken, traerDetalleIcu, notFound, redirect, leerDuenoDeLaActividad, leerAplausosDeLaFicha, leerNotasDeLasSesiones, cabeceras } =
+  vi.hoisted(() => ({
+    leerActividad: vi.fn(),
+    getIcuToken: vi.fn(),
+    traerDetalleIcu: vi.fn(),
+    notFound: vi.fn(() => {
+      throw new Error("NEXT_NOT_FOUND");
+    }),
+    redirect: vi.fn((to: string) => {
+      throw new Error(`NEXT_REDIRECT ${to}`);
+    }),
+    leerDuenoDeLaActividad: vi.fn(),
+    leerAplausosDeLaFicha: vi.fn(),
+    leerNotasDeLasSesiones: vi.fn(),
+    cabeceras: { referer: null as string | null },
+  }));
 
-vi.mock("next/navigation", () => ({ notFound, redirect }));
+vi.mock("next/navigation", () => ({ notFound, redirect, useRouter: () => ({ refresh() {}, replace() {} }) }));
+vi.mock("next/headers", () => ({
+  headers: async () => new Headers(cabeceras.referer ? { referer: cabeceras.referer, host: "nexo.test" } : { host: "nexo.test" }),
+}));
 vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn(async () => ({})) }));
-vi.mock("@/lib/auth", () => ({ requireAthlete: vi.fn(async () => ({ id: "a1", body_weight_kg: 70 })) }));
-vi.mock("@/lib/athlete/zones-queries", () => ({ getUmbralesVigentes: vi.fn(async () => null) }));
+vi.mock("@/lib/auth", () => ({ requireAthlete: vi.fn(async () => ({ id: "a1", body_weight_kg: 70, coach_id: "c1" })) }));
+vi.mock("@/lib/actividades/umbrales-de-la-ficha", () => ({ leerUmbralesDeLaFicha: vi.fn(async () => null) }));
 vi.mock("@/lib/intervals-icu/rpc", () => ({ getIcuToken }));
 vi.mock("@/lib/intervals-icu/detalle", () => ({ traerDetalleIcu }));
 vi.mock("@/lib/actividades/leer", () => ({ leerActividad }));
+vi.mock("@/lib/actividades/dueno", () => ({ leerDuenoDeLaActividad }));
+vi.mock("@/lib/actividades/aplausos-de-la-ficha", () => ({ leerAplausosDeLaFicha }));
+vi.mock("@/lib/athlete/nota-del-entrenador-queries", () => ({ leerNotasDeLasSesiones }));
 // «Mis segmentos»: lo que la actividad tiene de ellos (por defecto, `null`: de ella no se crea ninguno) y la medición
 // al traer su traza. Las tablas se sustituyen por una marca, como las demás piezas.
 const { leerSegmentosDeLaSesion, detectarAlLlegar } = vi.hoisted(() => ({
@@ -48,25 +63,30 @@ vi.mock("@/components/segmentos/segmentos-de-la-actividad", () => ({
 const { fetchMyAssignments } = vi.hoisted(() => ({ fetchMyAssignments: vi.fn(async (): Promise<unknown[]> => []) }));
 vi.mock("@/lib/athlete/queries", () => ({ fetchMyAssignments }));
 
-// Las piezas gráficas se sustituyen por una marca con su nombre: aquí se
-// comprueba SI la pantalla las pone, no cómo se dibujan.
-vi.mock("@/components/actividades/zone-bars", () => ({ ZoneBars: () => createElement("div", { "data-pieza": "zonas" }) }));
-vi.mock("@/components/actividades/streams-chart", () => ({
-  StreamsChart: () => createElement("div", { "data-pieza": "grafica" }),
+// Las piezas con mapa, gráfica u hoja se sustituyen por una marca con su
+// nombre: aquí se comprueba SI la pantalla las pone y con qué, no cómo se
+// dibujan (eso lo miran las capturas).
+vi.mock("@/components/actividades/ficha/mapa-con-cursor", () => ({
+  MapaConCursor: ({ etiquetas }: { etiquetas: string[] }) => createElement("div", { "data-pieza": "mapa" }, etiquetas.join(" | ")),
 }));
-vi.mock("@/components/actividades/compliance-ribbon", () => ({
-  ComplianceRibbon: () => createElement("div", { "data-pieza": "cinta" }),
+vi.mock("@/components/actividades/ficha/graficas", () => ({
+  GraficasDeLaFicha: ({ conPotencia }: { conPotencia: boolean }) => createElement("div", { "data-pieza": "graficas", "data-potencia": String(conPotencia) }),
 }));
-vi.mock("@/components/actividades/auto-intervals-list", () => ({
-  AutoIntervalsList: () => createElement("div", { "data-pieza": "intervalos" }),
+vi.mock("@/components/actividades/ficha/menu", () => ({
+  MenuDeLaFicha: ({ opciones, origen }: { opciones: { etiqueta: string; href: string }[]; origen: string | null }) =>
+    createElement(
+      "div",
+      { "data-pieza": "menu", "data-origen": origen ?? "" },
+      opciones.map((o) => createElement("a", { key: o.href, href: o.href }, o.etiqueta)),
+    ),
 }));
-// `hayDetalleDelRecorrido` es la de verdad: decide si existe la pestaña.
-vi.mock("@/components/actividades/detalle-del-recorrido", async (original) => ({
-  ...(await original<typeof import("@/components/actividades/detalle-del-recorrido")>()),
+vi.mock("@/components/actividades/ficha/sensaciones", () => ({
+  HojaDeSensaciones: ({ sesion, children }: { sesion: { id: string } | null; children: React.ReactNode }) =>
+    createElement("div", { "data-pieza": "hoja", "data-sesion": sesion?.id ?? "" }, children),
+  BotonDeSensaciones: ({ children }: { children: React.ReactNode }) => createElement("button", { "data-pieza": "abrir-hoja" }, children),
+}));
+vi.mock("@/components/actividades/detalle-del-recorrido", () => ({
   DetalleDelRecorrido: () => createElement("div", { "data-pieza": "recorrido" }),
-}));
-vi.mock("@/components/actividades/mapa-del-recorrido", () => ({
-  MapaDelRecorrido: () => createElement("div", { "data-pieza": "mapa" }),
 }));
 // Lo reconstruido de la serie: aquí se finge (sus cuentas tienen sus propios tests).
 const { leerDetalleCompleto } = vi.hoisted(() => ({
@@ -113,10 +133,7 @@ const filaIcu = (over: Partial<FilaIntervals> = {}): FilaIntervals => ({
 });
 
 async function pintar(id: string) {
-  const el = await ActivityDetailPage({
-    params: Promise.resolve({ id }),
-    searchParams: Promise.resolve({}),
-  });
+  const el = await ActivityDetailPage({ params: Promise.resolve({ id }) });
   return renderToStaticMarkup(el);
 }
 
@@ -127,14 +144,99 @@ function devolver(icu: FilaIntervals[], tp: FilaTp[], id: string) {
   return actividad;
 }
 
-beforeEach(() => {
-  vi.clearAllMocks();
-  // Sin permiso de intervals.icu: no hay de dónde traer el detalle que falta.
-  getIcuToken.mockResolvedValue(null);
+/** Una serie corta con potencia, pulso y altitud (un punto por segundo). */
+const serie = (n = 120) => ({
+  bucket_s: 1,
+  sampled_at_s: Array.from({ length: n }, (_, i) => i),
+  watts: Array.from({ length: n }, (_, i) => 180 + (i % 30)),
+  heartrate: Array.from({ length: n }, (_, i) => 130 + (i % 20)),
+  altitude: Array.from({ length: n }, (_, i) => 400 + i / 10),
+  velocity_smooth: Array.from({ length: n }, () => 8),
 });
 
-describe("detalle de una actividad que solo llega por TrainingPeaks", () => {
-  it("abre y pide la actividad por ese id", async () => {
+const sesion = (over: Record<string, unknown> = {}) => ({
+  id: "s1",
+  scheduled_date: "2026-03-14",
+  status: "completed",
+  title: "Fondo largo",
+  tipo: null,
+  structure: null,
+  planned: { duration_s: 12000, distance_m: 0 },
+  planned_tss: null,
+  athlete_rpe: null,
+  athlete_feeling: null,
+  athlete_feedback: null,
+  actividades_emparejadas: [{ activity: { id: ID_TP } }],
+  compliance: { kind: "ok", pct: 90, basis: "duration" },
+  ...over,
+});
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  cabeceras.referer = null;
+  // Sin permiso de intervals.icu: no hay de dónde traer el detalle que falta.
+  getIcuToken.mockResolvedValue(null);
+  // Por defecto, la actividad es de quien la abre.
+  leerDuenoDeLaActividad.mockResolvedValue({ ok: true, athleteId: "a1" });
+  leerAplausosDeLaFicha.mockResolvedValue(null);
+  leerNotasDeLasSesiones.mockResolvedValue(new Map());
+});
+
+describe("de quién es la actividad", () => {
+  it("la propia se lee con su detalle", async () => {
+    devolver([filaIcu()], [], ID_ICU);
+
+    await pintar(ID_ICU);
+
+    expect(leerDuenoDeLaActividad).toHaveBeenCalledWith(expect.anything(), ID_ICU);
+    expect(leerActividad).toHaveBeenCalledWith(expect.anything(), ID_ICU, expect.objectContaining({ completa: true, detalle: expect.arrayContaining(["streams", "laps"]) }));
+  });
+
+  it("la de otra persona NO pide el detalle y solo enseña deporte, día, distancia y tiempo", async () => {
+    leerDuenoDeLaActividad.mockResolvedValue({ ok: true, athleteId: "otro" });
+    devolver([filaIcu({ athlete_id: "otro", name: "Vuelta por mi barrio", average_heartrate: 141, average_watts: 198 } as never)], [], ID_ICU);
+
+    const out = await pintar(ID_ICU);
+
+    // Ni series ni vueltas: la lectura va sin `detalle`.
+    expect(leerActividad).toHaveBeenCalledTimes(1);
+    expect(leerActividad).toHaveBeenCalledWith(expect.anything(), ID_ICU, {});
+    expect(out).toContain("data-ficha-ajena");
+    expect(out).toContain("Distancia");
+    expect(out).toContain("Tiempo");
+    expect(out).toContain("14 de marzo");
+    // Nada de lo que Grupo no comparte: nombre, hora, pulso, potencia, mapa, notas, plan.
+    expect(out).not.toContain("Vuelta por mi barrio");
+    expect(out).not.toMatch(/9:30/);
+    expect(out).not.toMatch(/141|198|ppm|Pulso|Potencia/);
+    for (const pieza of ["mapa", "graficas", "menu", "recorrido", "segmentos", "hoja"]) {
+      expect(out).not.toContain(`data-pieza="${pieza}"`);
+    }
+    // Y nada más se lee de esa persona.
+    expect(fetchMyAssignments).not.toHaveBeenCalled();
+    expect(leerDetalleCompleto).not.toHaveBeenCalled();
+    expect(leerSegmentosDeLaSesion).not.toHaveBeenCalled();
+    expect(getIcuToken).not.toHaveBeenCalled();
+    expect(leerAplausosDeLaFicha).not.toHaveBeenCalled();
+  });
+
+  it("si la base no deja verla (o no existe), es un 404 y no se lee nada más", async () => {
+    leerDuenoDeLaActividad.mockResolvedValue({ ok: true, athleteId: null });
+
+    await expect(pintar(ID_ICU)).rejects.toThrow("NEXT_NOT_FOUND");
+    expect(leerActividad).not.toHaveBeenCalled();
+  });
+
+  it("si no se puede saber de quién es, falla (error.tsx) en vez de enseñarla", async () => {
+    leerDuenoDeLaActividad.mockResolvedValue({ ok: false, error: "boom" });
+
+    await expect(pintar(ID_ICU)).rejects.toThrow("No hemos podido cargar esta actividad.");
+    expect(leerActividad).not.toHaveBeenCalled();
+  });
+});
+
+describe("ficha de una actividad que solo llega por TrainingPeaks", () => {
+  it("abre, pide la actividad por ese id y dice de dónde vino", async () => {
     devolver([], [filaTp()], ID_TP);
 
     const out = await pintar(ID_TP);
@@ -142,7 +244,7 @@ describe("detalle de una actividad que solo llega por TrainingPeaks", () => {
     expect(notFound).not.toHaveBeenCalled();
     expect(leerActividad).toHaveBeenCalledWith(expect.anything(), ID_TP, expect.anything());
     expect(out).toContain("Fondo con rampas");
-    expect(out).toContain("Vía TrainingPeaks");
+    expect(out).toContain('data-origen="TrainingPeaks"');
   });
 
   it("enseña el día y NO una hora (la medianoche del día no es una hora)", async () => {
@@ -150,34 +252,34 @@ describe("detalle de una actividad que solo llega por TrainingPeaks", () => {
 
     const out = await pintar(ID_TP);
 
-    // El día es el título, como en el detalle del día (`tituloDelDia`).
-    expect(out).toContain("14 de marzo");
-    expect(out).not.toMatch(/\d{1,2}:\d{2}/);
+    expect(out).toContain("Sábado 14 de marzo<");
+    expect(out).not.toMatch(/14 de marzo, \d/);
   });
 
-  it("enseña el RPE, la sensación y los dos comentarios", async () => {
+  it("enseña el RPE y los dos comentarios, y dice que vienen de TrainingPeaks", async () => {
     devolver([], [filaTp()], ID_TP);
 
     const out = await pintar(ID_TP);
 
-    expect(out).toContain("Notas de TrainingPeaks");
-    expect(out).toContain("Esfuerzo percibido (RPE)");
-    expect(out).toContain(">7<");
-    expect(out).toContain(">4<");
+    expect(out).toContain("Cómo te ha ido");
+    expect(out).toContain("7 de 10");
     expect(out).toContain("Las piernas respondieron hasta el final.");
-    expect(out).toContain("Lo que te escribió tu entrenador");
+    expect(out).toContain("Apuntado en TrainingPeaks");
     expect(out).toContain("Bien. Mañana descanso total.");
+    expect(out).toContain("Responder a tu entrenador");
   });
 
-  it("dice por qué no hay gráfica en vez de dejar el hueco, y no pone ninguna pieza gráfica", async () => {
+  it("dice por qué no hay mapa ni gráficas en vez de dejar el hueco, y no pone ninguna pieza gráfica", async () => {
     devolver([], [filaTp()], ID_TP);
 
     const out = await pintar(ID_TP);
 
-    expect(out).toContain("Sin gráfica ni mapa: TrainingPeaks solo envía el resumen.");
-    for (const pieza of ["grafica", "zonas", "recorrido", "intervalos", "mapa"]) {
+    expect(out).toContain("Sin recorrido");
+    expect(out).toContain("TrainingPeaks solo envía el resumen");
+    for (const pieza of ["graficas", "recorrido", "mapa"]) {
       expect(out).not.toContain(`data-pieza="${pieza}"`);
     }
+    expect(out).not.toContain("Tiempo en zonas");
   });
 
   it("no enlaza a otra plataforma ni intenta traer el detalle: no hay de dónde", async () => {
@@ -190,32 +292,41 @@ describe("detalle de una actividad que solo llega por TrainingPeaks", () => {
     expect(traerDetalleIcu).not.toHaveBeenCalled();
   });
 
-  it("sin RPE, sensación ni comentarios no pinta la tarjeta de notas (pero sí el aviso)", async () => {
-    devolver(
-      [],
-      [filaTp({ rpe: null, sensacion: null, comentario_atleta: null, comentario_entrenador: null })],
-      ID_TP,
-    );
+  it("sin RPE, sensación ni comentarios no pinta esas secciones ni la barra de acción", async () => {
+    devolver([], [filaTp({ rpe: null, sensacion: null, comentario_atleta: null, comentario_entrenador: null })], ID_TP);
 
     const out = await pintar(ID_TP);
 
-    expect(out).not.toContain("Notas de TrainingPeaks");
-    expect(out).toContain("Sin gráfica ni mapa: TrainingPeaks solo envía el resumen.");
+    expect(out).not.toContain("Cómo te ha ido");
+    expect(out).not.toContain("Responder a");
+    expect(out).not.toContain("data-barra-de-accion");
+    expect(out).toContain("Sin recorrido");
   });
 });
 
-describe("detalle de una actividad de intervals.icu", () => {
+describe("ficha de una actividad de intervals.icu", () => {
   it("con su hora, el enlace a intervals.icu y ningún botón de otra plataforma", async () => {
     devolver([filaIcu()], [], ID_ICU);
 
     const out = await pintar(ID_ICU);
 
-    expect(out).toContain("Vía intervals.icu (Garmin)");
-    expect(out).toMatch(/\d{1,2}:\d{2}/);
+    expect(out).toContain('data-origen="intervals.icu (Garmin)"');
+    expect(out).toContain("14 de marzo, 9:30");
     expect(out).toContain("Ver en intervals.icu");
     expect(out).toContain(`https://intervals.icu/activities/${ID_ICU}`);
     expect(out).not.toContain("Re-sincronizar");
     expect(out).not.toMatch(/strava/i);
+  });
+
+  it("subida a mano (.FIT): lo dice, no hay mapa y no enlaza a intervals.icu", async () => {
+    devolver([filaIcu({ source: "NEXO_FIT" })], [], ID_ICU);
+
+    const out = await pintar(ID_ICU);
+
+    expect(out).toContain("Sin recorrido");
+    expect(out).toContain("La subiste a mano");
+    expect(out).not.toContain('data-pieza="mapa"');
+    expect(out).not.toContain("Ver en intervals.icu");
   });
 
   it("sin detalle guardado se lo pide a intervals.icu con el permiso del atleta", async () => {
@@ -241,27 +352,66 @@ describe("detalle de una actividad de intervals.icu", () => {
 
     // Con el detalle ya guardado, abrir la actividad solo lee.
     vi.clearAllMocks();
+    leerDuenoDeLaActividad.mockResolvedValue({ ok: true, athleteId: "a1" });
     devolver([filaIcu({ detalle: { streams: { sampled_at_s: [0, 1], bucket_s: 1 } } } as never)], [], ID_ICU);
     await pintar(ID_ICU);
     expect(traerDetalleIcu).not.toHaveBeenCalled();
     expect(detectarAlLlegar).not.toHaveBeenCalled();
   });
 
-  it("con TrainingPeaks del mismo día: los comentarios de allí, la hora de intervals.icu; sin aviso", async () => {
+  it("con TrainingPeaks del mismo día: los comentarios de allí, la hora de intervals.icu; sin aviso de TrainingPeaks", async () => {
     devolver([filaIcu()], [filaTp()], ID_ICU);
 
     const out = await pintar(ID_ICU);
 
-    expect(out).toContain("Vía intervals.icu (Garmin) + TrainingPeaks");
+    expect(out).toContain('data-origen="intervals.icu (Garmin) + TrainingPeaks"');
     expect(out).toContain("Las piernas respondieron hasta el final.");
-    expect(out).toMatch(/\d{1,2}:\d{2}/);
-    expect(out).not.toContain("Sin gráfica ni mapa: TrainingPeaks solo envía el resumen.");
+    expect(out).toContain("14 de marzo, 9:30");
+    expect(out).not.toContain("TrainingPeaks solo envía el resumen");
   });
 
   it("pedida por el id de TrainingPeaks, redirige al id de intervals.icu: la actividad es una", async () => {
     devolver([filaIcu()], [filaTp()], ID_TP);
 
     await expect(pintar(ID_TP)).rejects.toThrow(`NEXT_REDIRECT /actividades/${ID_ICU}`);
+  });
+});
+
+describe("las gráficas y las zonas", () => {
+  it("con potencia: las gráficas la llevan, y las zonas escriben su «Z4» (el color no va solo)", async () => {
+    const zonas = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `Z${i + 1}`, min: i * 10, max: i * 10 + 9, time: 60 * (i + 1) }));
+    devolver(
+      [filaIcu({ average_watts: 198, detalle: { streams: serie(), hr_zone_buckets: zonas(5), power_zone_buckets: zonas(7) } } as never)],
+      [],
+      ID_ICU,
+    );
+
+    const out = await pintar(ID_ICU);
+
+    expect(out).toContain('data-pieza="graficas" data-potencia="true"');
+    expect(out).toContain("Tiempo en zonas");
+    expect(out).toMatch(/<b[^>]*>Z4<\/b>/);
+    // Con las dos medidas, el selector de cuál se ve.
+    expect(out).toContain("Potencia");
+    expect(out).toContain("Pulso");
+  });
+
+  it("sin potencia: las gráficas van sin ella y no hay selector de zonas", async () => {
+    const zonas = Array.from({ length: 5 }, (_, i) => ({ id: `Z${i + 1}`, min: i, max: i + 1, time: 120 }));
+    const s = serie();
+    devolver([filaIcu({ type: "Run", detalle: { streams: { ...s, watts: undefined }, hr_zone_buckets: zonas } } as never)], [], ID_ICU);
+
+    const out = await pintar(ID_ICU);
+
+    expect(out).toContain('data-pieza="graficas" data-potencia="false"');
+    expect(out).toContain("Tiempo en zonas");
+    expect(out).not.toContain('role="tablist"');
+  });
+
+  it("una salida de 5 horas no manda al navegador más de 360 puntos por serie", async () => {
+    const { reducirSeries } = await import("@/lib/actividades/ficha");
+    const larga = reducirSeries(serie(5 * 3600) as never);
+    expect(larga?.t.length).toBeLessThanOrEqual(360);
   });
 });
 
@@ -277,44 +427,49 @@ describe("el mapa del recorrido", () => {
     piscina_m: null,
     ...over,
   });
+  const tramo = (n: number) => ({ n, desde_m: null, distancia_m: 1000, tiempo_s: 240 + n, velocidad_ms: 4, fc: 150, vatios: null, cadencia: null, desnivel_m: null, subida_m: null });
 
-  it("con GPS va en el héroe, al pie de las cifras principales y fuera de las pestañas", async () => {
+  it("con GPS va tras las cifras, con la distancia en su chip, y antes de las secciones", async () => {
     devolver([filaIcu()], [], ID_ICU);
     leerDetalleCompleto.mockResolvedValueOnce({ detalle: detalle(), marcas: { distancia: [], potencia: [] }, clima: null } as never);
 
     const out = await pintar(ID_ICU);
 
     expect(out).toContain('data-pieza="mapa"');
+    expect(out).not.toContain("Sin recorrido");
     expect(out.indexOf('data-pieza="mapa"')).toBeGreaterThan(out.indexOf("Fondo con rampas"));
     expect(out.indexOf('data-pieza="mapa"')).toBeGreaterThan(out.indexOf("Distancia"));
-    // Antes que cualquier pestaña: lo que hay detrás de «Secciones de la actividad».
-    const pestanas = out.indexOf("Secciones de la actividad");
-    if (pestanas >= 0) expect(out.indexOf('data-pieza="mapa"')).toBeLessThan(pestanas);
+    expect(out).toMatch(/data-pieza="mapa">82[,.]/);
   });
 
-  it("si la traza es lo único, no hay pestaña «Recorrido» vacía", async () => {
+  it("40 vueltas: salen las 12 primeras y un botón que enseña el resto", async () => {
+    devolver([filaIcu({ type: "Run" })], [], ID_ICU);
+    const vueltas = Array.from({ length: 40 }, (_, i) => tramo(i + 1));
+    leerDetalleCompleto.mockResolvedValueOnce({ detalle: detalle({ vueltas }), marcas: { distancia: [], potencia: [] }, clima: null } as never);
+
+    const out = await pintar(ID_ICU);
+
+    expect(out).toContain("Vuelta 12");
+    expect(out).not.toContain("Vuelta 13<");
+    expect(out).toContain("Ver las 40 (28 más)");
+  });
+
+  it("lo que la maqueta no dibuja (marcas, clima, largos) sigue al final, sin repetir vueltas ni altitud", async () => {
     devolver([filaIcu()], [], ID_ICU);
     leerDetalleCompleto.mockResolvedValueOnce({ detalle: detalle(), marcas: { distancia: [], potencia: [] }, clima: null } as never);
+    expect(await pintar(ID_ICU)).not.toContain('data-pieza="recorrido"');
 
+    leerDetalleCompleto.mockResolvedValueOnce({
+      detalle: detalle(),
+      marcas: { distancia: [{ etiqueta: "5 km" }], potencia: [] },
+      clima: null,
+    } as never);
     const out = await pintar(ID_ICU);
-
-    expect(out).not.toContain("?tab=recorrido");
-    expect(out).not.toContain('data-pieza="recorrido"');
-  });
-
-  it("con parciales, la pestaña «Recorrido» sigue con ellos", async () => {
-    devolver([filaIcu()], [], ID_ICU);
-    const parciales = { cada_m: 5000, tramos: [] };
-    leerDetalleCompleto.mockResolvedValueOnce({ detalle: detalle({ parciales }), marcas: { distancia: [], potencia: [] }, clima: null } as never);
-
-    const out = await pintar(ID_ICU);
-
-    expect(out).toContain("?tab=recorrido");
+    expect(out).toContain("Más de esta salida");
     expect(out).toContain('data-pieza="recorrido"');
-    expect(out).toContain('data-pieza="mapa"');
   });
 
-  it("«Crear segmento» sale bajo el mapa solo si la salida tiene un recorrido del que crearlo, y lleva su id", async () => {
+  it("«Crear segmento» sale en los «…» solo si la salida tiene un recorrido del que crearlo, y lleva su id", async () => {
     devolver([filaIcu()], [], ID_ICU);
     leerDetalleCompleto.mockResolvedValue({ detalle: detalle(), marcas: { distancia: [], potencia: [] }, clima: null } as never);
     expect(await pintar(ID_ICU)).not.toContain("Crear segmento");
@@ -324,21 +479,18 @@ describe("el mapa del recorrido", () => {
     const out = await pintar(ID_ICU);
     expect(out).toContain("Crear segmento");
     expect(out).toContain(`href="/rutas/segmentos/nuevo?actividad=${ID_ICU}"`);
-    expect(out.indexOf("Crear segmento")).toBeGreaterThan(out.indexOf('data-pieza="mapa"'));
-    // Sin segmentos por los que pasara ni subidas que proponer, no hay tablas (ni pestaña por ellas).
+    // Sin segmentos por los que pasara ni subidas que proponer, no hay tablas.
     expect(out).not.toContain('data-pieza="segmentos"');
-    expect(out).not.toContain("?tab=recorrido");
     leerDetalleCompleto.mockResolvedValue({ detalle: null, marcas: { distancia: [], potencia: [] }, clima: null });
   });
 
-  it("los segmentos por los que pasó y las subidas que se proponen van en «Recorrido», y bastan para que exista la pestaña", async () => {
+  it("los segmentos por los que pasó y las subidas que se proponen van al final", async () => {
     devolver([filaIcu()], [], ID_ICU);
     leerDetalleCompleto.mockResolvedValue({ detalle: detalle(), marcas: { distancia: [], potencia: [] }, clima: null } as never);
     const subida = { desdeM: 2000, hastaM: 3800, largoM: 1800, pendientePct: 6.5, subidaM: 117, duracionS: 462, potenciaW: 262, velocidadMs: 3.9 };
 
     leerSegmentosDeLaSesion.mockResolvedValueOnce({ actividadId: ID_ICU, deporte: "bici", pasos: [], subidas: [subida] });
     let out = await pintar(ID_ICU);
-    expect(out).toContain("?tab=recorrido");
     expect(out).toContain(`data-pieza="segmentos" data-actividad="${ID_ICU}"`);
 
     // Si los pasos no se pudieron leer, la pieza sale igual (es ella la que lo dice).
@@ -348,65 +500,140 @@ describe("el mapa del recorrido", () => {
     leerDetalleCompleto.mockResolvedValue({ detalle: null, marcas: { distancia: [], potencia: [] }, clima: null });
   });
 
-  it("sin GPS no hay mapa (ni hueco)", async () => {
+  it("sin GPS no hay mapa: lo dice, y no busca segmentos", async () => {
     devolver([filaIcu()], [], ID_ICU);
-    const parciales = { cada_m: 5000, tramos: [] };
-    leerDetalleCompleto.mockResolvedValueOnce({ detalle: detalle({ traza: null, parciales }), marcas: { distancia: [], potencia: [] }, clima: null } as never);
+    leerDetalleCompleto.mockResolvedValueOnce({ detalle: detalle({ traza: null }), marcas: { distancia: [], potencia: [] }, clima: null } as never);
 
     const out = await pintar(ID_ICU);
 
     expect(out).not.toContain('data-pieza="mapa"');
+    expect(out).toContain("Sin recorrido");
+    expect(leerSegmentosDeLaSesion).not.toHaveBeenCalled();
   });
 });
 
 describe("lo que tocaba", () => {
   it("si casó con una sesión del día, la nombra, compara con lo prescrito y lleva a ese día", async () => {
     devolver([], [filaTp()], ID_TP);
-    fetchMyAssignments.mockResolvedValueOnce([
-      {
-        id: "s1",
-        scheduled_date: "2026-03-14",
-        title: "Fondo largo",
-        tipo: null,
-        structure: null,
-        planned: { duration_s: 12000, distance_m: 0 },
-        actividades_emparejadas: [{ activity: { id: ID_TP } }],
-      },
-    ]);
+    fetchMyAssignments.mockResolvedValueOnce([sesion()]);
 
     const out = await pintar(ID_TP);
 
     expect(fetchMyAssignments).toHaveBeenCalledWith({ from: "2026-03-14", to: "2026-03-14" });
     expect(out).toContain("Lo que tocaba");
     expect(out).toContain("Fondo largo");
-    // 10 800 s hechos de 12 000 prescritos; sin distancia en el plan, no se compara.
-    expect(out).toContain("90 % del plan");
-    expect(out).not.toContain("Distancia del plan");
+    // 10 800 s hechos de 12 000 prescritos: dentro del ±10 %. Sin distancia en el plan, no se compara.
+    expect(out).toContain("3:20:00");
+    expect(out).toContain("3:00:00");
+    expect(out).toContain("dentro del plan");
+    expect(out).not.toContain(">Distancia</th>");
     expect(out).toContain('href="/calendario/dia/2026-03-14"');
+    // El estado, con su palabra.
+    expect(out).toContain("Cumplido");
   });
 
-  it("sin sesión con la que casar, no hay tarjeta", async () => {
+  it("sin sesión con la que casar, no hay tarjeta ni dónde apuntar cómo fue", async () => {
+    devolver([], [filaTp({ rpe: null, sensacion: null, comentario_atleta: null, comentario_entrenador: null })], ID_TP);
+    const out = await pintar(ID_TP);
+    expect(out).not.toContain("Lo que tocaba");
+    expect(out).toContain('data-pieza="hoja" data-sesion=""');
+    expect(out).not.toContain('data-pieza="abrir-hoja"');
+    // Y lo dice: ese día no había plan (la misma lectura lo sabe).
+    expect(out).toContain("Sin plan");
+    expect(out).toContain("Sin plan para este día.");
+  });
+
+  it("si ese día había plan pero no casó con él, no dice que no había", async () => {
     devolver([], [filaTp()], ID_TP);
-    expect(await pintar(ID_TP)).not.toContain("Lo que tocaba");
+    fetchMyAssignments.mockResolvedValueOnce([sesion({ actividades_emparejadas: [] })]);
+    const out = await pintar(ID_TP);
+    expect(out).not.toContain("Lo que tocaba");
+    expect(out).not.toContain("Sin plan para este día.");
+    expect(out).toContain("No está unida a ninguna sesión.");
+  });
+
+  it("casada y sin contar cómo fue: la acción es contarlo, y se guarda en esa sesión", async () => {
+    devolver([], [filaTp({ rpe: null, sensacion: null, comentario_atleta: null, comentario_entrenador: null })], ID_TP);
+    fetchMyAssignments.mockResolvedValueOnce([sesion()]);
+
+    const out = await pintar(ID_TP);
+
+    expect(out).toContain('data-pieza="hoja" data-sesion="s1"');
+    expect(out).toContain("Contar cómo te ha ido");
+    expect(out).toContain("data-barra-de-accion");
+  });
+
+  it("lo que el atleta apuntó en Nexo gana a lo de TrainingPeaks, y el comentario del entrenador lleva su nombre", async () => {
+    devolver([], [filaTp()], ID_TP);
+    fetchMyAssignments.mockResolvedValueOnce([sesion({ athlete_rpe: 6, athlete_feeling: "good", athlete_feedback: "Bien de piernas." })]);
+    leerNotasDeLasSesiones.mockResolvedValue(new Map([["s1", { nombre: "Borja Ruiz", iniciales: "BR", texto: "Muy bien llevadas.", cuando: "hace 2 h" }]]));
+
+    const out = await pintar(ID_TP);
+
+    expect(leerNotasDeLasSesiones).toHaveBeenCalledWith("a1", "c1", ["s1"]);
+    expect(out).toContain("6 de 10");
+    expect(out).toContain("Bien de piernas.");
+    expect(out).not.toContain("Apuntado en TrainingPeaks");
+    expect(out).toContain("Muy bien llevadas.");
+    expect(out).toContain("Responder a Borja");
+    expect(out).toContain("Editar");
+  });
+});
+
+describe("los aplausos del grupo", () => {
+  it("se piden por el ítem del feed: la sesión si casó, la actividad de intervals.icu si no, y nada si solo es de TrainingPeaks", async () => {
+    devolver([], [filaTp()], ID_TP);
+    await pintar(ID_TP);
+    expect(leerAplausosDeLaFicha).toHaveBeenLastCalledWith(expect.anything(), null);
+
+    devolver([filaIcu()], [], ID_ICU);
+    await pintar(ID_ICU);
+    expect(leerAplausosDeLaFicha).toHaveBeenLastCalledWith(expect.anything(), { tipo: "actividad", id: ID_ICU });
+
+    devolver([], [filaTp()], ID_TP);
+    fetchMyAssignments.mockResolvedValueOnce([sesion()]);
+    await pintar(ID_TP);
+    expect(leerAplausosDeLaFicha).toHaveBeenLastCalledWith(expect.anything(), { tipo: "sesion", id: "s1" });
+  });
+
+  it("sin respuesta de la base no hay sección; con ella, los nombres y cuántos más", async () => {
+    devolver([filaIcu()], [], ID_ICU);
+    expect(await pintar(ID_ICU)).not.toContain("Aplausos del grupo");
+
+    leerAplausosDeLaFicha.mockResolvedValue({ n: 7, nombres: ["Lucía", "Íñigo"] });
+    const out = await pintar(ID_ICU);
+    expect(out).toContain("Aplausos del grupo");
+    expect(out).toContain("Lucía, Íñigo");
+    expect(out).toContain("y 5 más han aplaudido");
+  });
+});
+
+describe("la vuelta", () => {
+  it("lleva el nombre de donde se vino; sin saberlo, a Actividades", async () => {
+    devolver([filaIcu()], [], ID_ICU);
+    expect(await pintar(ID_ICU)).toContain('href="/actividades"');
+
+    cabeceras.referer = "https://nexo.test/calendario?semana=2026-03-09";
+    const out = await pintar(ID_ICU);
+    expect(out).toContain("Calendario");
+    expect(out).toContain('href="/calendario?semana=2026-03-09"');
   });
 });
 
 describe("ids que no son de ninguna fuente", () => {
   it("un id inventado es un 404 y no llega a leer nada", async () => {
-    await expect(pintar("tp-no-es-un-uuid")).rejects.toThrow("NEXT_NOT_FOUND");
-
+    await expect(pintar("mi-entreno")).rejects.toThrow("NEXT_NOT_FOUND");
+    expect(leerDuenoDeLaActividad).not.toHaveBeenCalled();
     expect(leerActividad).not.toHaveBeenCalled();
   });
 
   it("un id de solo dígitos (de la fuente retirada) es un 404 y no llega a leer nada", async () => {
-    await expect(pintar("16034977123")).rejects.toThrow("NEXT_NOT_FOUND");
-
+    await expect(pintar("14000000001")).rejects.toThrow("NEXT_NOT_FOUND");
     expect(leerActividad).not.toHaveBeenCalled();
   });
 
   it("un tp-… que no existe en la base es un 404", async () => {
-    leerActividad.mockResolvedValue({ ok: true, actividad: null });
-
+    leerDuenoDeLaActividad.mockResolvedValue({ ok: true, athleteId: null });
     await expect(pintar(ID_TP)).rejects.toThrow("NEXT_NOT_FOUND");
   });
 });
