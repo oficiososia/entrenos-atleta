@@ -1,6 +1,5 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import Link from "next/link";
 
 import { requireAthlete } from "@/lib/auth";
 import { decodificarRuta } from "@/lib/rutas/forma-de-la-ruta";
@@ -8,14 +7,11 @@ import type { DeporteDeRuta } from "@/lib/rutas/paso-por-la-ruta";
 import { leerZonaHabitual } from "@/lib/rutas/trazas-queries";
 import { puntosDePasoDeUnaLinea } from "@/lib/rutas/trazar";
 import { leerOrigenDeRuta, leerSegmento } from "@/lib/segmentos/segmentos-queries";
-import { Cielo } from "@/components/layout/cielo";
-import { Page } from "@/components/layout/layouts";
-import { Pantalla, VOLVER } from "@/components/layout/transiciones";
-import { Icon } from "@/components/ui/icon";
+import { TrazarEsqueleto } from "@/components/rutas/esqueletos";
+import { MarcoDeRuta } from "@/components/rutas/marco";
 import { ModosDeNuevaRuta } from "@/components/rutas/modos-de-nueva-ruta";
+import { NotaDeRutas } from "@/components/rutas/seccion";
 import { TrazarRecorrido, type PartidaDelTrazado } from "@/components/rutas/trazar-recorrido";
-import estilosDelMapa from "@/components/rutas/mapa-de-rutas.module.css";
-import styles from "@/components/rutas/mis-rutas.module.css";
 
 export const metadata: Metadata = { title: "Trazar un recorrido" };
 
@@ -32,6 +28,9 @@ export const metadata: Metadata = { title: "Trazar un recorrido" };
  *   · `?ruta=<id>`: una ruta guardada — para volver a trazarla o alargarla.
  * Su línea se ve debajo y sus puntos de paso ya están puestos para que BRouter
  * la siga.
+ *
+ * Con la base de iPhone de Ajustes (23-dic-2026): la cabecera de las
+ * subpantallas, con «‹ Mis rutas» (`MarcoDeRuta`).
  */
 export default async function TrazarPage({ searchParams }: { searchParams: Promise<{ segmento?: string | string[]; ruta?: string | string[] }> }) {
   const sp = await searchParams;
@@ -41,25 +40,19 @@ export default async function TrazarPage({ searchParams }: { searchParams: Promi
   const desdeAlgo = segmentoId != null || rutaId != null;
 
   return (
-    <Pantalla>
-      <Cielo>
-        <Page>
-          <div className={styles.columna}>
-            <header className={`cabecera-marca ${styles.cabecera}`}>
-              <Link href="/rutas" transitionTypes={VOLVER} className={`pulsable ${styles.volver}`}>
-                <Icon name="atras" className="size-5" aria-hidden />
-                Mis rutas
-              </Link>
-              <h1 className={styles.titular}>{desdeAlgo ? "Trazar un recorrido" : "Nueva ruta"}</h1>
-            </header>
-            {!desdeAlgo && <ModosDeNuevaRuta actual="mapa" />}
-            <Suspense fallback={<div className={`esqueleto ${estilosDelMapa.esqueleto}`} aria-hidden />}>
-              <ElTrazado segmentoId={segmentoId} rutaId={rutaId} />
-            </Suspense>
-          </div>
-        </Page>
-      </Cielo>
-    </Pantalla>
+    <MarcoDeRuta
+      titulo={desdeAlgo ? "Trazar un recorrido" : "Nueva ruta"}
+      descripcion={
+        desdeAlgo
+          ? "Toca puntos en el mapa para seguirlo o alargarlo."
+          : "Con un GPX, con sus pueblos de paso o tocando puntos en el mapa."
+      }
+      extra={desdeAlgo ? undefined : <ModosDeNuevaRuta actual="mapa" />}
+    >
+      <Suspense fallback={<TrazarEsqueleto />}>
+        <ElTrazado segmentoId={segmentoId} rutaId={rutaId} />
+      </Suspense>
+    </MarcoDeRuta>
   );
 }
 
@@ -87,7 +80,7 @@ async function laPartida(segmentoId: string | null, rutaId: string | null): Prom
 async function ElTrazado({ segmentoId, rutaId }: { segmentoId: string | null; rutaId: string | null }) {
   const [deLaPartida, zona] = await Promise.all([laPartida(segmentoId, rutaId), leerZonaHabitual()]);
   if ((segmentoId || rutaId) && !deLaPartida) {
-    return <p className={`vidrio ${styles.aviso}`}>{segmentoId ? "Ese segmento ya no está." : "Esa ruta ya no está."}</p>;
+    return <NotaDeRutas>{segmentoId ? "Ese segmento ya no está. Vuelve a «Mis rutas» y elige otro." : "Esa ruta ya no está. Vuelve a «Mis rutas» y elige otra."}</NotaDeRutas>;
   }
   return <TrazarRecorrido deporteInicial={deLaPartida?.deporte ?? "bici"} partida={deLaPartida?.partida ?? null} zona={zona} />;
 }

@@ -1,19 +1,16 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { MapPinned } from "lucide-react";
+import Link from "next/link";
+import { MapPinned, Plus } from "lucide-react";
 
 import { requireAthlete } from "@/lib/auth";
 import { enMadrid } from "@/lib/meteo/prevision-del-dia";
 import { leerElMapaDeMisRutas } from "@/lib/rutas/trazas-queries";
-import { Cielo } from "@/components/layout/cielo";
-import { Page } from "@/components/layout/layouts";
-import { Pantalla } from "@/components/layout/transiciones";
-import { VolverAAjustes } from "@/components/layout/volver-a-ajustes";
-import { EmptyState } from "@/components/ui/empty-state";
+import { buttonClassName } from "@/components/ui/button-clases";
+import { MapaGrandeEsqueleto } from "@/components/rutas/esqueletos";
 import { MapaDeMisEntrenos } from "@/components/rutas/mapa-de-mis-entrenos";
-import { SeccionesDeMisRutas } from "@/components/rutas/secciones-de-mis-rutas";
-import estilosDelMapa from "@/components/rutas/mapa-de-rutas.module.css";
-import styles from "@/components/rutas/mis-rutas.module.css";
+import { MarcoDeMisRutas } from "@/components/rutas/marco";
+import { CLASE_ICONO_DEL_VACIO, NotaDeRutas, VacioDeRutas } from "@/components/rutas/seccion";
 
 export const metadata: Metadata = { title: "Mapa de mis rutas" };
 
@@ -30,6 +27,9 @@ export const metadata: Metadata = { title: "Mapa de mis rutas" };
  * Aquí solo se lee (`leerElMapaDeMisRutas`); lo que se ve y se toca es
  * `MapaDeMisEntrenos`. En la URL no va nada: ni coordenadas ni filtros.
  *
+ * Con la base de iPhone de Ajustes (23-dic-2026): la cabecera de las
+ * subpantallas (`MarcoDeMisRutas`); el mapa, en su marco liso.
+ *
  * PRIVACIDAD: el mapa dice dónde vive. Es del propio atleta; no hay forma de
  * compartirlo y nada de aquí va al grupo.
  */
@@ -39,34 +39,35 @@ export default async function MapaDeMisRutasPage() {
   const hoy = enMadrid(new Date()).fecha;
 
   return (
-    <Pantalla>
-      <Cielo>
-        <Page>
-          <div className={styles.columna}>
-            <header className={`cabecera-marca ${styles.cabecera}`}>
-              <div>
-                <VolverAAjustes />
-                <h1 className={styles.titular}>Mis rutas</h1>
-              </div>
-            </header>
-            <SeccionesDeMisRutas actual="mapa" />
-            <Suspense fallback={<div className={`esqueleto ${estilosDelMapa.esqueleto}`} aria-hidden />}>
-              <ElMapa hoy={hoy} />
-            </Suspense>
-          </div>
-        </Page>
-      </Cielo>
-    </Pantalla>
+    <MarcoDeMisRutas seccion="mapa">
+      <Suspense fallback={<MapaGrandeEsqueleto etiqueta="Cargando el mapa…" />}>
+        <ElMapa hoy={hoy} />
+      </Suspense>
+    </MarcoDeMisRutas>
   );
 }
 
 async function ElMapa({ hoy }: { hoy: string }) {
   const lectura = await leerElMapaDeMisRutas();
   if (lectura.estado !== "ok") {
-    return <p className={`vidrio ${styles.aviso}`}>No se han podido leer tus salidas.</p>;
+    return <NotaDeRutas>No se han podido leer tus salidas. Recarga la página.</NotaDeRutas>;
   }
   if (lectura.salidas.length === 0 && lectura.rutas.length === 0 && lectura.segmentos.length === 0) {
-    return <EmptyState icon={<MapPinned className="size-6" aria-hidden />} title="Aún no hay salidas con GPS" />;
+    return (
+      <VacioDeRutas
+        icono={<MapPinned className={CLASE_ICONO_DEL_VACIO} aria-hidden />}
+        titulo="Aún no hay salidas con GPS"
+        accion={
+          <Link href="/rutas/nueva" className={buttonClassName({ variant: "oro", size: "lg" })}>
+            <Plus className="size-5" aria-hidden />
+            Añadir una ruta
+          </Link>
+        }
+      >
+        Aquí verás en un mapa todas tus salidas con recorrido, tus rutas guardadas y tus segmentos. Saldrán solas cuando
+        llegue tu primera salida con GPS, o al guardar una ruta.
+      </VacioDeRutas>
+    );
   }
   return <MapaDeMisEntrenos salidas={lectura.salidas} rutas={lectura.rutas} segmentos={lectura.segmentos} hoy={hoy} />;
 }

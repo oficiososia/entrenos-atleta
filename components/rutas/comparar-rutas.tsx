@@ -10,13 +10,16 @@ import { instanteDeMadrid } from "@/lib/meteo/tiempo-en-ruta";
 import { MAX_COMPARADAS, MIN_COMPARADAS, type RutaGuardada, type RutaResumen } from "@/lib/rutas/mis-rutas";
 import type { DeporteDeRuta } from "@/lib/rutas/paso-por-la-ruta";
 import { cn } from "@/lib/utils";
+import k from "@/components/cuenta/ajustes.module.css";
+import { GrupoDeAjustes, GruposDeAjustes, piezasDeFormulario as pf } from "@/components/cuenta/lista-de-ajustes";
 import { TiempoSinCargar } from "@/components/meteo/aviso-del-tiempo";
 import { Casilla } from "@/components/ui/casilla";
-import { Campo, inputClassName } from "@/components/ui/input";
 
 import { DiasDeLaRuta } from "./dias-de-la-ruta";
 import { PieDeLaRuta } from "./pie-de-la-ruta";
+import { NotaDeRutas, SeccionDeRutas } from "./seccion";
 import styles from "./mis-rutas.module.css";
+import r from "./rutas-ajustes.module.css";
 
 export interface RutaComparada {
   ruta: RutaGuardada;
@@ -35,6 +38,10 @@ export interface RutaComparada {
  * Elegir rutas cambia la URL (`?r=`, solo ids) y el servidor trae sus
  * previsiones (una petición por ruta, en caché); cambiar la hora se recalcula
  * aquí.
+ *
+ * Con la base de iPhone de Ajustes (23-dic-2026): el día y las rutas bajo sus
+ * rótulos, la salida en una fila de 44 con su campo a la derecha y la tabla en
+ * su marco liso.
  */
 export function CompararRutas({
   todas,
@@ -85,46 +92,63 @@ export function CompararRutas({
   const trazadas = comparadas.some((c) => c.ruta.origen === "pueblos" && !c.ruta.enLineaRecta);
 
   return (
-    <div className={styles.columna}>
-      <div className={`vidrio concentrica ${styles.tarjeta}`}>
+    <GruposDeAjustes>
+      <SeccionDeRutas id="comparar-dia" titulo="Día">
         <DiasDeLaRuta dias={dias} fecha={fecha} />
-        <div className={styles.acciones} role="group" aria-label="Rutas que se comparan">
-          {todas.map((r) => {
-            const dentro = elegidas.includes(r.id);
+      </SeccionDeRutas>
+
+      {todas.length > 0 && (
+      <SeccionDeRutas id="comparar-rutas" titulo="Rutas" pie={`De ${MIN_COMPARADAS} a ${MAX_COMPARADAS} a la vez.`}>
+        <div className={r.chips} role="group" aria-label="Rutas que se comparan">
+          {todas.map((ruta) => {
+            const dentro = elegidas.includes(ruta.id);
             return (
               <Casilla
-                key={r.id}
+                key={ruta.id}
                 activa={dentro}
                 disabled={cargando || (!dentro && elegidas.length >= MAX_COMPARADAS)}
-                onClick={() => alternar(r.id)}
+                onClick={() => alternar(ruta.id)}
+                className={r.nombre}
               >
-                {r.nombre}
+                {ruta.nombre}
               </Casilla>
             );
           })}
         </div>
-        <div className={styles.controles}>
-          <Campo etiqueta="Salida">
-            <input
-              type="time"
-              step={900}
-              value={salida}
-              onChange={(e) => e.target.value && setSalida(e.target.value)}
-              className={inputClassName}
-            />
-          </Campo>
+      </SeccionDeRutas>
+      )}
+
+      <GrupoDeAjustes id="comparar-salida">
+        <div className={k.fila}>
+          <label htmlFor="comparar-salida-hora" className={cn(pf.etiqueta, "flex-1")}>
+            Salida
+          </label>
+          <input
+            id="comparar-salida-hora"
+            type="time"
+            step={900}
+            value={salida}
+            onChange={(e) => e.target.value && setSalida(e.target.value)}
+            className={cn(pf.campo, r.campoDeHora)}
+          />
         </div>
-      </div>
+      </GrupoDeAjustes>
 
       {comparadas.length < MIN_COMPARADAS ? (
-        <p className={`vidrio ${styles.aviso}`}>Elige al menos {MIN_COMPARADAS} rutas</p>
+        <NotaDeRutas>
+          {todas.length < MIN_COMPARADAS
+            ? `Para comparar hacen falta al menos ${MIN_COMPARADAS} rutas guardadas. Añade alguna en «Mis rutas».`
+            : `Elige al menos ${MIN_COMPARADAS} rutas para compararlas.`}
+        </NotaDeRutas>
       ) : (
         <>
-          {comparadas.some((c) => !c.prevision) && <TiempoSinCargar />}
-          <div
-            className={cn(`vidrio concentrica ${styles.marco}`, cargando && styles.cargando)}
-            aria-busy={cargando || undefined}
-          >
+          {comparadas.some((c) => !c.prevision) && (
+            <div className={r.aviso}>
+              <TiempoSinCargar />
+            </div>
+          )}
+          <SeccionDeRutas id="comparar-tabla" titulo={`Saliendo a las ${salida}`}>
+          <div className={cn(styles.marco, cargando && styles.cargando)} aria-busy={cargando || undefined}>
             <table className={styles.tabla}>
               <caption className="sr-only">Rutas saliendo a las {salida}</caption>
               <thead>
@@ -184,9 +208,10 @@ export function CompararRutas({
               </tbody>
             </table>
           </div>
+          </SeccionDeRutas>
         </>
       )}
       <PieDeLaRuta ruta={trazadas ? { origen: "pueblos", enLineaRecta: false } : null} atribucion={atribucion} />
-    </div>
+    </GruposDeAjustes>
   );
 }

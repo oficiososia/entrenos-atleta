@@ -1,18 +1,19 @@
 /*
  * Trazar un recorrido (`/rutas/trazar`, `trazar-recorrido.tsx`). La caja del
- * mapa y la tarjeta son las del mapa de «Mis rutas» (`mapa-de-rutas.module.css`);
- * aquí, solo lo propio.
+ * mapa es la del mapa de «Mis rutas» (`mapa-de-rutas.module.css`) y lo demás,
+ * del kit de Ajustes y de `rutas-ajustes.module.css`; aquí, solo lo propio.
  */
 
-/* Encima del mapa va el selector de deporte (una fila más que los chips del mapa de salidas): algo menos alto. */
+/* Encima del mapa van la cabecera de la pantalla y el selector de deporte;
+ * debajo, las herramientas: el alto deja ver las herramientas sin desplazar. */
 .lienzo {
-  height: clamp(300px, calc(100dvh - 430px), 860px);
+  height: clamp(300px, calc(100dvh - 536px), 860px);
   cursor: crosshair;
 }
 
 @media (min-width: 1024px) {
   .lienzo {
-    height: clamp(420px, calc(100dvh - 330px), 1100px);
+    height: clamp(420px, calc(100dvh - 400px), 1100px);
   }
 }
 
@@ -20,42 +21,4 @@
 .aviso {
   color: var(--color-fg);
   font-variant-numeric: tabular-nums;
-}
-
-.herramientas {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.nota {
-  margin: 0;
-  font-size: var(--fs-2);
-  color: var(--color-fg-muted);
-}
-
-.error {
-  margin: 0;
-  font-size: var(--fs-4);
-  color: var(--color-danger-text);
-}
-
-.resultado {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  padding: 4px 8px 8px;
-}
-
-.acciones {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-/* En el teléfono, los dos botones a todo lo ancho, uno encima del otro. */
-@media (max-width: 639px) {
-  .acciones > * {
-    flex: 1 1 100%;
-  }
 }

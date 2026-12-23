@@ -32,7 +32,7 @@ import styles from "./vista-del-tiempo.module.css";
  * devuelve filas sueltas (el campo como fila, con su lupa y «Buscar» en la
  * tinta del acento; cada resultado, una fila; el aviso, otra), que la tarjeta
  * separa con sus filetes. La lógica es la misma. Las otras tres pantallas que
- * lo usan (El tiempo, el comparador y «Nueva ruta») siguen con la cápsula.
+ * lo usan (El tiempo y el comparador) siguen con la cápsula; «Nueva ruta» usa ya las filas.
  */
 export function BuscadorDeSitios({
   alElegir,

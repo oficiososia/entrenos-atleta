@@ -1,5 +1,8 @@
 import type { RutaResumen } from "@/lib/rutas/mis-rutas";
 
+import { CLASE_PIE } from "@/components/cuenta/lista-de-ajustes";
+import { cn } from "@/lib/utils";
+
 import styles from "./mis-rutas.module.css";
 
 /**
@@ -18,7 +21,7 @@ export function PieDeLaRuta({
 }) {
   const trazada = (ruta?.origen === "pueblos" && !ruta.enLineaRecta) || ruta?.origen === "trazada";
   return (
-    <p className={styles.pie}>
+    <p className={cn(CLASE_PIE, styles.pie)}>
       <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">
         {atribucion}
       </a>
