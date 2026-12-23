@@ -48,22 +48,23 @@ export function FuerzaGuiada({
 }) {
   const plan = useMemo(() => planDeLaSesion(items, new Map(ultimas)), [items, ultimas]);
   const clave = `fuerza-guiada:${assignmentId}`;
-  const [estado, despachar] = useReducer(
-    (e: EstadoDeFuerza, a: Accion | { tipo: "restaurar"; estado: EstadoDeFuerza }) =>
-      a.tipo === "restaurar" ? a.estado : registrar(plan, e, a),
+  // Lo restaurado de `localStorage` va en el mismo estado: restaurar es UNA
+  // acción (sin un `setState` aparte dentro del efecto de abajo).
+  const [{ e: estado, restaurado }, despachar] = useReducer(
+    (s: { e: EstadoDeFuerza; restaurado: boolean }, a: Accion | { tipo: "restaurar"; estado: EstadoDeFuerza }) => {
+      if (a.tipo === "restaurar") return { e: a.estado, restaurado: true };
+      const e = registrar(plan, s.e, a);
+      return e === s.e ? s : { e, restaurado: s.restaurado };
+    },
     plan,
-    estadoInicial,
+    (p) => ({ e: estadoInicial(p), restaurado: false }),
   );
-  const [restaurado, setRestaurado] = useState(false);
   const [now, setNow] = useState(() => Date.now());
 
   // Restaurar lo que hubiera a medias (después de montar: localStorage no existe en el servidor).
   useEffect(() => {
     const previo = deserializar(plan, window.localStorage.getItem(clave));
-    if (previo && previo.fase !== "empezar") {
-      despachar({ tipo: "restaurar", estado: previo });
-      setRestaurado(true);
-    }
+    if (previo && previo.fase !== "empezar") despachar({ tipo: "restaurar", estado: previo });
   }, [clave, plan]);
 
   useEffect(() => {
