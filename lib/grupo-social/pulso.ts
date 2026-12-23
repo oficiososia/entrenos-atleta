@@ -255,6 +255,12 @@ function lista(nombres: string[]): string {
   return `${nombres.slice(0, -1).join(", ")} y ${nombres[nombres.length - 1]}`;
 }
 
+/** La lista al principio de una frase: solo la primera en mayúscula («Carrera y natación»). */
+function listaAlEmpezar(nombres: string[]): string {
+  const l = lista(nombres.map((n) => n.toLowerCase()));
+  return l.charAt(0).toUpperCase() + l.slice(1);
+}
+
 /**
  * Los tres anillos del mes (nado, bici y carrera) de `grupo_metas_mes`, o
  * `null` si no llega ninguno de los tres. El Total y la fuerza no tienen
@@ -281,7 +287,7 @@ export function anillosDelMes(filas: readonly FilaMetaMes[], hoy: string, histor
   // El rótulo ya dice el día («Metas de diciembre · día 23 de 31»): el titular no lo repite.
   let titular = "Así va el mes";
   if (conseguidas.length === anillos.length) titular = "Todas conseguidas";
-  else if (conseguidas.length > 0) titular = `${lista(conseguidas)}, ${conseguidas.length === 1 ? "ya conseguida" : "ya conseguidas"}`;
+  else if (conseguidas.length > 0) titular = `${listaAlEmpezar(conseguidas)}, ${conseguidas.length === 1 ? "ya conseguida" : "ya conseguidas"}`;
   else {
     const ritmos = ORDEN_DE_ANILLOS.map((c) => {
       const f = filas.find((x) => x.clave === c);
@@ -290,9 +296,9 @@ export function anillosDelMes(filas: readonly FilaMetaMes[], hoy: string, histor
     const delante = ritmos.filter((x) => x!.r === "por_delante").map((x) => x!.nombre);
     const alRitmo = ritmos.filter((x) => x!.r === "al_ritmo").map((x) => x!.nombre.toLowerCase());
     const encima = conVara.filter((a) => a.fraccion >= 1).map((a) => a.nombre);
-    if (delante.length > 0) titular = `${lista(delante)}, por delante del mes`;
+    if (delante.length > 0) titular = `${listaAlEmpezar(delante)}, por delante del mes`;
     else if (alRitmo.length > 0) titular = `Al ritmo en ${lista(alRitmo)}`;
-    else if (encima.length > 0) titular = `${lista(encima)}, por encima de ${conVara.every((a) => a.vara === "record") ? "su récord" : "su mejor mes"}`;
+    else if (encima.length > 0) titular = `${listaAlEmpezar(encima)}, por encima de ${conVara.every((a) => a.vara === "record") ? "su récord" : "su mejor mes"}`;
   }
   return { mes: nombreDelMes(hoy.slice(0, 7)), dia, dias, titular, anillos, referencia };
 }

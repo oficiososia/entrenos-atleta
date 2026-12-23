@@ -172,6 +172,10 @@ describe("los anillos del mes", () => {
   it("el titular habla en positivo del ritmo, y si no, del día", () => {
     // Día 23 de 31: el ritmo lineal de 100 es ~74.
     expect(anillosDelMes([meta({ hecho: 90 })], HOY)!.titular).toBe("Carrera, por delante del mes");
+    // Varias: la primera en mayúscula y las demás en minúscula, a media frase.
+    expect(
+      anillosDelMes([meta({ hecho: 90 }), meta({ clave: "natacion", hecho: 90 })], HOY)!.titular,
+    ).toBe("Carrera y natación, por delante del mes");
     expect(anillosDelMes([meta({ hecho: 74 })], HOY)!.titular).toBe("Al ritmo en carrera");
     expect(anillosDelMes([meta({ hecho: 20 })], HOY)!.titular).toBe("Así va el mes");
   });
