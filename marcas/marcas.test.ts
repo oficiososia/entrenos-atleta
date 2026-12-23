@@ -39,6 +39,22 @@ describe("kits de marca", () => {
     expect(() => marcaDelEntorno("no-existe")).toThrow(/no es una marca registrada/);
   });
 
+  it("Nexo trae los colores de la forma (PMC), en claro y oscuro", () => {
+    const nexo = cssDeMarca(MARCAS.nexo);
+    for (const v of [
+      "--pmc-ctl:light-dark(#2f62c4, #5a8ff0)",
+      "--pmc-atl:light-dark(#d9480f, #f2672a)",
+      "--pmc-tsb-pos:light-dark(#147a3a, #4ade80)",
+      "--pmc-tsb-neg:light-dark(#ad5008, #fbbf24)",
+      "--pmc-contexto:",
+    ]) {
+      expect(nexo).toContain(v);
+      // Y de serie en globals.css, para las marcas que no los traen.
+      expect(globals).toContain(`${v.split(":")[0]}:`);
+    }
+    expect(cssDeMarca(MARCAS["tritones-rioja"])).not.toContain("--pmc-");
+  });
+
   it("este repo sale con Nexo", () => {
     expect(MARCA_DE_ESTE_REPO).toBe("nexo");
     expect(MARCA_POR_DEFECTO).toBe("nexo");

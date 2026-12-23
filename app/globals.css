@@ -378,6 +378,21 @@
   --discipline-ciclismo: light-dark(#d97706, #fbbf24);
   --discipline-carrera: light-dark(#16a34a, #4ade80);
 
+  /* ---------------------------------------------------------------------
+   * LA FORMA (PMC; 23-dic-2026) — fondo (CTL), fatiga (ATL) y frescura (TSB).
+   * Fondo y fatiga son una pareja categórica validada con `dataviz` sobre la
+   * tarjeta (#fff y #1c1c1e): banda de luminosidad, croma, ΔE con protanopía
+   * 25,9 / 27,1 y contraste 5,7 y 4,3 (claro), 5,4 y 5,5 (oscuro). La
+   * frescura es un estado y se escribe: 5,3:1 o más sobre la tarjeta y 4,7
+   * sobre el fondo. El contexto (otro periodo, la media) es gris a 3,3:1.
+   * El kit de la marca puede pisarlos (`EstiloDeMarca.pmc`).
+   * ------------------------------------------------------------------ */
+  --pmc-ctl: light-dark(#2f62c4, #5a8ff0);
+  --pmc-atl: light-dark(#d9480f, #f2672a);
+  --pmc-tsb-pos: light-dark(#147a3a, #4ade80);
+  --pmc-tsb-neg: light-dark(#ad5008, #fbbf24);
+  --pmc-contexto: light-dark(#8e8e93, #8e8e93);
+
   /* Barras de MAGNITUD (volumen, duración, distancia). Deliberadamente
    * neutro: una barra que mide «cuánto» no debe teñirse de color de zona,
    * que significa «a qué intensidad». Mezclar las dos escalas fue una de
