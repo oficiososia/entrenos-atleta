@@ -34,6 +34,11 @@
   min-width: 0;
 }
 
+/* Lo que recibe el foco no se queda debajo de la barra compacta y la fila L–D. */
+.agenda :is(a, button, summary) {
+  scroll-margin-top: 120px;
+}
+
 /* ───────────────────────────────────────── Cabecera y título grande */
 
 .cabecera {
@@ -88,8 +93,8 @@
 }
 
 .botonIcono[aria-pressed="true"] {
-  background: var(--color-acento-relleno);
-  color: var(--color-brand-solid);
+  background: var(--color-acento-tinte);
+  color: var(--color-acento-texto);
 }
 
 .titular {
@@ -313,7 +318,7 @@
 }
 
 .numero {
-  --z: 1;
+  /* `--z` (la lupa) lo pone la casilla; aquí solo se lee. */
   position: relative;
   width: 34px;
   height: 34px;
@@ -325,7 +330,7 @@
   font-weight: 500;
   letter-spacing: -0.01em;
   line-height: 1;
-  transform: scale(var(--z));
+  transform: scale(var(--z, 1));
   transition: transform 0.28s var(--curva), background-color 0.25s var(--salida), color 0.25s var(--salida);
 }
 
@@ -352,13 +357,13 @@
   font-weight: 700;
 }
 
-.celda[aria-pressed="true"] .numero {
+.celda[data-elegido] .numero {
   background: var(--color-brand-solid);
   color: var(--color-brand-fg);
   font-weight: 600;
 }
 
-.celda[data-hoy][aria-pressed="true"] .numero {
+.celda[data-hoy][data-elegido] .numero {
   background: var(--color-meta);
   color: #fffdf9;
 }
@@ -375,11 +380,11 @@
   background: color-mix(in srgb, var(--color-fg) 9%, transparent);
 }
 
-.celda[aria-pressed="true"]:active .numero {
+.celda[data-elegido]:active .numero {
   background: var(--color-brand-solid);
 }
 
-.celda[data-hoy][aria-pressed="true"]:active .numero {
+.celda[data-hoy][data-elegido]:active .numero {
   background: var(--color-meta);
 }
 
@@ -430,9 +435,10 @@
   margin: 0 4px;
 }
 
-.asa button {
+.asa button,
+.asaFalsa {
   min-width: 88px;
-  min-height: 32px;
+  min-height: 44px;
   display: grid;
   place-items: center;
   border-radius: var(--radio-boton);
@@ -452,9 +458,6 @@
   background: color-mix(in srgb, var(--color-fg) 22%, transparent);
 }
 
-.asa button:focus-visible {
-  outline: 2px solid var(--color-focus);
-}
 
 /* ───────────────────────────────────────── Cuerpo: día, semana y forma */
 
@@ -818,7 +821,6 @@
   color: var(--color-fg);
 }
 
-.formaCifra[data-momento="cargando"] dd,
 .formaCifra[data-momento="mucha-carga"] dd {
   color: var(--color-warning-text);
 }
@@ -839,9 +841,9 @@
   opacity: 0.55;
 }
 
-.formaBarra[data-momento="cargando"],
 .formaBarra[data-momento="mucha-carga"] {
   fill: var(--color-warning-text);
+  opacity: 0.7;
 }
 
 .formaBarra[data-momento="fresco"] {
@@ -891,11 +893,21 @@
   vector-effect: non-scaling-stroke;
 }
 
-.formaMarca {
-  fill: var(--color-surface);
-  stroke: var(--color-acento-relleno);
-  stroke-width: 2.4;
+.formaMarca,
+.formaMarcaCentro {
+  fill: none;
+  stroke-linecap: round;
   vector-effect: non-scaling-stroke;
+}
+
+.formaMarca {
+  stroke: var(--color-acento-relleno);
+  stroke-width: 10;
+}
+
+.formaMarcaCentro {
+  stroke: var(--color-surface);
+  stroke-width: 5;
 }
 
 .formaLeyenda {
@@ -927,8 +939,11 @@
   --c: var(--color-acento-relleno);
 }
 
-.formaLeyenda [data-serie="tsb"] {
-  --c: var(--color-warning-text);
+.formaLeyenda [data-serie="tsb"]::before {
+  width: 8px;
+  height: 10px;
+  border-radius: 2px;
+  opacity: 0.55;
 }
 
 .formaLeyenda [data-serie="prevision"]::before {
@@ -968,6 +983,21 @@
   display: none;
 }
 
+.formaGlosa summary::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  margin-left: 8px;
+  border-right: 1.6px solid currentColor;
+  border-bottom: 1.6px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform 0.25s var(--curva);
+}
+
+.formaGlosa[open] summary::after {
+  transform: translateY(2px) rotate(-135deg);
+}
+
 .formaGlosa dl {
   margin: 0 0 10px;
   display: flex;
@@ -1001,14 +1031,14 @@
   display: block;
   width: 62%;
   height: 34px;
-  margin-top: 6px;
+  margin-block: 3px;
   border-radius: 8px;
 }
 
 .esqChip {
   display: block;
   width: 58%;
-  height: 32px;
+  height: 36px;
   margin-top: 10px;
   border-radius: var(--radio-chip);
 }
@@ -1047,7 +1077,7 @@
 /* ───────────────────────────────────────── Ratón */
 
 @media (hover: hover) {
-  .celda:not([aria-pressed="true"]):hover .numero {
+  .celda:not([data-elegido]):hover .numero {
     background: color-mix(in srgb, var(--color-fg) 6%, transparent);
   }
 
@@ -1057,9 +1087,18 @@
     background: color-mix(in srgb, var(--color-fg) 5%, transparent);
   }
 
-  .objetivo:hover,
-  .asa button:hover {
+  .objetivo:hover {
     filter: brightness(0.96);
+  }
+
+  .asa button:hover {
+    background: color-mix(in srgb, var(--color-fg) 5%, transparent);
+  }
+
+  .reloj:hover,
+  .formaGlosa summary:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
 }
 

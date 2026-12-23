@@ -8,10 +8,17 @@ import styles from "./agenda.module.css";
  * del día y «Tu forma»—, para que al llegar los datos nada salte. El paso a lo
  * de verdad es un fundido (`<Revelado>`, `components/layout/transiciones.tsx`).
  *
- * Neutro a propósito: no dice ni «no tienes nada» ni «ha fallado algo».
+ * Neutro a propósito: no dice ni «no tienes nada» ni «ha fallado algo». Lleva
+ * su «Cargando el calendario…» para el lector: también cuando es el relevo de
+ * un cambio de mes, no solo en `loading.tsx`. `filas` = las semanas del mes
+ * que llega (4, 5 o 6; 1 en el modo semana), para que nada salte.
  */
-export function AgendaEsqueleto() {
+export function AgendaEsqueleto({ filas = 5 }: { filas?: number }) {
   return (
+    <>
+    <span className="sr-only" role="status">
+      Cargando el calendario…
+    </span>
     <div className={styles.agenda} aria-hidden>
       <div className={styles.cabecera}>
         <div className={styles.barra} />
@@ -27,7 +34,7 @@ export function AgendaEsqueleto() {
         </div>
       </div>
       <div className={styles.rejillaWrap}>
-        {Array.from({ length: 5 }, (_, fila) => (
+        {Array.from({ length: filas }, (_, fila) => (
           <div key={fila} className={styles.fila}>
             {Array.from({ length: 7 }, (_, i) => (
               <div key={i} className={styles.celda}>
@@ -39,9 +46,9 @@ export function AgendaEsqueleto() {
         ))}
       </div>
       <div className={styles.asa}>
-        <button type="button" tabIndex={-1} disabled>
+        <div className={styles.asaFalsa}>
           <i />
-        </button>
+        </div>
       </div>
       <div className={styles.cuerpo}>
         <div>
@@ -53,5 +60,6 @@ export function AgendaEsqueleto() {
         <TarjetaDeFormaEsqueleto />
       </div>
     </div>
+    </>
   );
 }

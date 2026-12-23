@@ -14,10 +14,9 @@ export default function Loading() {
   return (
     <Pantalla>
       <Page className={styles.pagina}>
+        {/* Sin saber el mes (no hay `searchParams` aquí): las cinco semanas
+            más comunes. El relevo de cada cambio de mes lleva las suyas. */}
         <AgendaEsqueleto />
-        <span className="sr-only" role="status">
-          Cargando el calendario…
-        </span>
       </Page>
     </Pantalla>
   );

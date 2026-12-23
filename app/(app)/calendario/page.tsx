@@ -236,6 +236,11 @@ export default async function CalendarPage({
   const hoy = `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
   const vista = vistaDeLaAgenda(params, hoy);
   const clave = `${vista.year}-${pad2(vista.month)}`;
+  const prefijo = `${vista.year}-${pad2(vista.month)}`;
+  const filas =
+    vista.modo === "semana"
+      ? 1
+      : buildMonthGrid(vista.year, vista.month).rows.filter((row) => row.some((d) => d.startsWith(prefijo))).length;
 
   return (
     <Pantalla>
@@ -243,7 +248,7 @@ export default async function CalendarPage({
         {/* Cambiar de mes funde el viejo con el nuevo; elegir un día o pasar
             a la semana no cambia la clave (lo hace el cliente). */}
         <CambioDeContenido clave={clave} nombre="agenda-mes">
-          <Revelado key={clave} fallback={<AgendaEsqueleto />}>
+          <Revelado key={clave} fallback={<AgendaEsqueleto filas={filas} />}>
             <Agenda year={vista.year} month={vista.month} modo={vista.modo} dia={vista.dia} hoy={hoy} />
           </Revelado>
         </CambioDeContenido>

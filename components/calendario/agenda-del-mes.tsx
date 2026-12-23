@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import {
   startTransition,
   useEffect,
+  useId,
   useLayoutEffect,
   useRef,
   useState,
@@ -48,10 +49,10 @@ import {
   mesSiguiente,
   type ModoDeLaAgenda,
 } from "./agenda-url";
-import { diaDeLaSemana, diaDelMes, nombreDelMes, titularDelDia } from "./fecha";
+import { diaDeLaSemana, diaDelMes, fechaCorta, nombreDelMes, titularDelDia } from "./fecha";
 import type { PuntoDeLaForma } from "./forma";
 import { INICIALES, MONTH_NAMES } from "./labels";
-import { TarjetaDeForma } from "./tarjeta-de-forma";
+import { FormaDelDia } from "./forma-del-dia";
 import styles from "./agenda.module.css";
 
 /**
@@ -263,10 +264,11 @@ function DiaElegido({
   const t = titularDelDia(d.fecha, month);
   const esHoy = d.fecha === hoy;
   const vacio = d.sesiones.length === 0 && d.carreras.length === 0;
+  const idTitulo = useId();
   return (
-    <section className={styles.dia} aria-labelledby="agenda-dia-titulo">
+    <section className={styles.dia} aria-labelledby={idTitulo}>
       <div className={styles.secCabecera}>
-        <h2 id="agenda-dia-titulo" className={styles.secTitulo}>
+        <h2 id={idTitulo} className={styles.secTitulo}>
           {esHoy ? (
             <>
               <em>Hoy</em>, {t.texto.charAt(0).toLowerCase() + t.texto.slice(1)}
@@ -379,6 +381,8 @@ export function AgendaDelMes({
   const ym = `${year}-${String(month).padStart(2, "0")}`;
   const lunesElegido = lunesDe(dia);
   const filas = modo === "semana" ? [lunesElegido] : semanas;
+  // La casilla a la que llega el tabulador: la elegida o, si no se ve, el día 1.
+  const enfocable = filas.some((l) => dia >= l && dia <= sumarDias(l, 6)) ? dia : `${year}-${String(month).padStart(2, "0")}-01`;
   const ultimoDia = sumarDias(semanas[semanas.length - 1], 6);
   const enRejilla = (f: string) => f >= semanas[0] && f <= ultimoDia;
   const prev = mesAnterior(year, month);
@@ -494,8 +498,13 @@ export function AgendaDelMes({
     id: number;
     modo: "toque" | "lupa" | "barrido" | "nada";
     timer: number;
+    /** Empezó pegado al borde: ese gesto es del navegador (atrás), no del barrido. */
+    borde: boolean;
     sobre: HTMLElement | null;
   } | null>(null);
+
+  /** Cuándo se soltó el último gesto: el `click` que lo sigue no vuelve a elegir. */
+  const soltadoEn = useRef(-Infinity);
 
   const celdas = () => Array.from(rejillaRef.current?.querySelectorAll<HTMLElement>("[data-f]") ?? []);
 
@@ -530,6 +539,7 @@ export function AgendaDelMes({
       id,
       modo: "toque" as const,
       timer: 0,
+      borde: e.pointerType !== "mouse" && (e.clientX < 24 || e.clientX > window.innerWidth - 24),
       sobre: null,
     };
     gesto.current = g;
@@ -555,7 +565,11 @@ export function AgendaDelMes({
     if (!g) return;
     const dx = e.clientX - g.x;
     const dy = e.clientY - g.y;
-    if (g.modo === "toque" && Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy) * 1.2 && e.timeStamp - g.t < 170) {
+    if (g.modo === "toque" && g.borde && Math.abs(dx) > 10) {
+      window.clearTimeout(g.timer);
+      g.modo = "nada";
+      soltarLupa();
+    } else if (g.modo === "toque" && Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy) * 1.2 && e.timeStamp - g.t < 170) {
       g.modo = "barrido";
       window.clearTimeout(g.timer);
       soltarLupa();
@@ -576,6 +590,8 @@ export function AgendaDelMes({
     if (!g) return;
     gesto.current = null;
     window.clearTimeout(g.timer);
+    // El clic que sigue a este soltar ya está atendido (o era un barrido).
+    soltadoEn.current = e.timeStamp;
     const dx = e.clientX - g.x;
     if (g.modo === "barrido") {
       if (rejillaRef.current) {
@@ -616,7 +632,15 @@ export function AgendaDelMes({
   }, []);
 
   function alTeclear(e: KeyboardEventDeReact<HTMLButtonElement>, f: string) {
-    const paso = ({ ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 } as Record<string, number>)[e.key];
+    if (e.key === "PageUp" || e.key === "PageDown") {
+      e.preventDefault();
+      irAPeriodo(e.key === "PageDown" ? 1 : -1);
+      return;
+    }
+    const enLaSemana = diaDeLaSemana(f);
+    const paso = (
+      { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7, Home: -enLaSemana, End: 6 - enLaSemana } as Record<string, number>
+    )[e.key];
     if (paso == null) return;
     e.preventDefault();
     const destino = sumarDias(f, paso);
@@ -651,7 +675,7 @@ export function AgendaDelMes({
       type="button"
       className={styles.botonIcono}
       aria-pressed={modo === "semana"}
-      aria-label={modo === "semana" ? "Ver el mes entero" : "Ver solo la semana"}
+      aria-label="Ver solo la semana"
       title={modo === "semana" ? "Ver el mes" : "Ver la semana"}
       onClick={() => cambiarModo()}
     >
@@ -674,14 +698,14 @@ export function AgendaDelMes({
           <h1 className={styles.titulo}>
             {mesTitulo} <span className={styles.tituloAno}>{year}</span>
           </h1>
-          <nav className={styles.flechas} aria-label={modo === "semana" ? "Cambiar de semana" : "Cambiar de mes"}>
+          <div className={styles.flechas} role="group" aria-label={modo === "semana" ? "Cambiar de semana" : "Cambiar de mes"}>
             <button type="button" className={styles.botonIcono} aria-label={etiquetaPeriodo.anterior} onClick={() => irAPeriodo(-1)}>
               <ChevronLeft aria-hidden />
             </button>
             <button type="button" className={styles.botonIcono} aria-label={etiquetaPeriodo.siguiente} onClick={() => irAPeriodo(1)}>
               <ChevronRight aria-hidden />
             </button>
-          </nav>
+          </div>
         </div>
         {objetivo ? (
           objetivoEnRejilla ? (
@@ -729,7 +753,7 @@ export function AgendaDelMes({
           ref={rejillaRef}
           className={styles.rejilla}
           role="group"
-          aria-label={modo === "semana" ? `Semana del ${diaDelMes(lunesElegido)}` : `${mesTitulo} de ${year}`}
+          aria-label={modo === "semana" ? `Semana del ${fechaCorta(lunesElegido)}` : `${mesTitulo} de ${year}`}
         >
           {filas.map((lunes) => (
             <div
@@ -754,13 +778,15 @@ export function AgendaDelMes({
                     data-hoy={f === hoy || undefined}
                     data-finde={diaDeLaSemana(f) > 4 || undefined}
                     data-carrera={(d?.carreras.length ?? 0) > 0 || undefined}
-                    aria-pressed={f === dia}
-                    aria-label={d?.etiqueta ?? f}
+                    data-elegido={f === dia || undefined}
+                    aria-label={`${d?.etiqueta ?? fechaCorta(f)}${f === dia ? ", elegido" : ""}`}
                     aria-current={f === hoy ? "date" : undefined}
-                    tabIndex={f === dia ? 0 : -1}
+                    tabIndex={f === enfocable ? 0 : -1}
                     onClick={(e) => {
-                      // El ratón y el dedo eligen al soltar (`alSoltar`); aquí, el teclado y el lector.
-                      if (e.detail === 0) elegir(f);
+                      // El dedo y el ratón ya eligieron al soltar (`alSoltar`, con la lupa);
+                      // cualquier otro clic (teclado, lector, acceso por botones) elige aquí.
+                      if (e.timeStamp - soltadoEn.current < 600) return;
+                      elegir(f);
                     }}
                     onKeyDown={(e) => alTeclear(e, f)}
                   >
@@ -808,22 +834,32 @@ export function AgendaDelMes({
       <div className={styles.asa}>
         <button
           type="button"
-          aria-label={modo === "semana" ? "Ver el mes entero" : "Ver solo la semana"}
+          aria-label="Ver solo la semana"
           aria-pressed={modo === "semana"}
           onPointerDown={(e) => {
             asa.current = { y: e.clientY };
+            try {
+              e.currentTarget.setPointerCapture(e.pointerId);
+            } catch {
+              /* el puntero ya se fue */
+            }
+          }}
+          onPointerCancel={() => {
+            asa.current = null;
           }}
           onPointerUp={(e) => {
             const a = asa.current;
             asa.current = null;
             if (!a) return;
+            soltadoEn.current = e.timeStamp;
             const dy = e.clientY - a.y;
             if (dy < -24) cambiarModo("semana");
             else if (dy > 24) cambiarModo("mes");
             else cambiarModo();
           }}
           onClick={(e) => {
-            if (e.detail === 0) cambiarModo();
+            if (e.timeStamp - soltadoEn.current < 600) return;
+            cambiarModo();
           }}
           onKeyDown={(e) => {
             if (e.key === "ArrowUp") {
@@ -851,7 +887,7 @@ export function AgendaDelMes({
           </CambioDeContenido>
         ) : null}
         {modo === "mes" && avisoDelMes ? <div className={styles.aviso}>{avisoDelMes}</div> : null}
-        <TarjetaDeForma serie={forma} dia={dia} hoy={hoy} />
+        <FormaDelDia serie={forma} dia={dia} hoy={hoy} />
       </div>
     </div>
   );

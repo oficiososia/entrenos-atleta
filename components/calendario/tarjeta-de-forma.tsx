@@ -18,8 +18,9 @@ import styles from "./agenda.module.css";
  * Frescura del día elegido, cinco semanas hacia atrás y dos de previsión con
  * el plan, una frase que explica el momento y «Qué es cada número».
  *
- * La gráfica: barras de frescura (TSB) sobre la raya del cero —ámbar cuando
- * cargas, verde cuando estás fresco— y las líneas de forma (CTL, latón) y
+ * La gráfica: barras de frescura (TSB) sobre la raya del cero —neutras;
+ * ámbar solo con mucha carga y verde cuando estás fresco (en Nexo el ámbar y
+ * el latón se parecen: pintarlas todas de ámbar las confundía con la forma)— y las líneas de forma (CTL, latón) y
  * fatiga (ATL, gris). Lo posterior a hoy es previsión: discontinuo y más claro.
  * Las cifras y la marca siguen al día que se elige en la rejilla.
  *
@@ -56,7 +57,7 @@ function Grafica({ serie, dia, hoy }: { serie: readonly PuntoDeLaForma[]; dia: s
       viewBox={`0 0 ${ANCHO} ${ALTO}`}
       className={styles.formaGrafica}
       role="img"
-      aria-label="Forma, fatiga y frescura de las cinco últimas semanas y las dos próximas con tu plan"
+      aria-label={`Forma, fatiga y frescura de las cinco semanas anteriores y las dos siguientes; marcado el ${fechaCorta(dia)}`}
       preserveAspectRatio="none"
     >
       {puntos.map((p, i) => {
@@ -69,7 +70,6 @@ function Grafica({ serie, dia, hoy }: { serie: readonly PuntoDeLaForma[]; dia: s
             y={Math.min(y, cero).toFixed(1)}
             width={barra.toFixed(1)}
             height={Math.max(0.5, Math.abs(cero - y)).toFixed(1)}
-            rx={1}
             className={styles.formaBarra}
             data-momento={m}
             data-prevision={i > corte || undefined}
@@ -84,7 +84,10 @@ function Grafica({ serie, dia, hoy }: { serie: readonly PuntoDeLaForma[]; dia: s
       {elegido >= 0 ? (
         <>
           <path d={`M${X(elegido).toFixed(1)} 2V${ALTO}`} className={styles.formaMarcaLinea} />
-          <circle cx={X(elegido)} cy={Y(puntos[elegido].ctl)} r={4} className={styles.formaMarca} />
+          {/* Un trazo de largo cero con punta redonda: con el SVG estirado
+              (`preserveAspectRatio="none"`) un <circle> sería un óvalo. */}
+          <path d={`M${X(elegido).toFixed(1)} ${Y(puntos[elegido].ctl).toFixed(1)}h0`} className={styles.formaMarca} />
+          <path d={`M${X(elegido).toFixed(1)} ${Y(puntos[elegido].ctl).toFixed(1)}h0`} className={styles.formaMarcaCentro} />
         </>
       ) : null}
     </svg>
