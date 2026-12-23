@@ -1,0 +1,229 @@
+/*
+ * «DÓNDE ENTRENAR» CON LA BASE DE iPHONE (23-dic-2026).
+ *
+ * La pantalla se compone con el kit de Ajustes (`components/cuenta/
+ * ajustes.module.css`: grupos, filas de 44, rótulos y pies). Aquí solo va lo
+ * que el kit no trae y esta pantalla necesita: la fila de acción («Buscar
+ * rutas desde aquí»), el «Buscar» de texto dentro de la fila del campo, las
+ * tres opciones de Interior a partes iguales, la ficha con mapa y las líneas
+ * de un resultado. Todo con tokens; nada de hex sueltos.
+ *
+ * Los selectores van doblados (`.x.x`) donde pisan una regla del kit de la
+ * misma fuerza: el orden entre dos módulos de CSS no está garantizado.
+ *
+ * Lo usan `piezas.tsx`, `al-aire-libre.tsx` y los tres buscadores.
+ */
+
+/* ── El campo de «¿Qué vas a hacer?» ─────────────────────────────────────── */
+
+/* La «x» de borrar que Chrome y Safari le ponen a un `type="search"`: fuera,
+ * que la fila ya lleva su «Buscar» a la derecha. */
+.campoDeBusqueda::-webkit-search-cancel-button,
+.campoDeBusqueda::-webkit-search-decoration {
+  appearance: none;
+  display: none;
+}
+
+/* La fila del campo va sola en su tarjeta: con el radio de la tarjeta, el aro
+ * del foco (del kit, por dentro de la fila) sigue sus esquinas y no se corta. */
+.filaDelCampo {
+  border-radius: inherit;
+}
+
+/* «Buscar»: el botón compartido (`ghost`, `sm`) como botón de TEXTO en la
+ * tinta del acento, a 17 como la fila. Su relleno se come con el margen para
+ * que la palabra acabe donde acaban los valores de las demás filas. */
+.botonDeTexto.botonDeTexto {
+  flex: none;
+  margin-right: -8px;
+  padding-inline: 8px;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--color-acento-texto);
+}
+
+.botonDeTexto.botonDeTexto:hover {
+  color: var(--color-acento-texto);
+}
+
+/* El aviso ámbar de debajo de un grupo («No lo he entendido…»). */
+.aviso.aviso {
+  color: var(--color-warning-text);
+}
+
+/* ── La fila de acción ───────────────────────────────────────────────────── */
+
+/* Una fila que HACE algo (buscar, reintentar, ver más): en la tinta del
+ * acento, como las acciones de una lista de iOS. Apagada, en gris. */
+.accion.accion {
+  color: var(--color-acento-texto);
+  cursor: pointer;
+}
+
+.accion.accion:disabled {
+  color: var(--color-fg-subtle);
+  cursor: default;
+}
+
+.accionIcono {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+
+/* ── Las opciones de Interior ────────────────────────────────────────────── */
+
+/* Piscinas · Gimnasios · Pistas: tres a partes iguales, en una línea también
+ * a 360 (sueltas, «Pistas» se caía a la segunda). */
+.tres.tres {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.tres.tres > * {
+  min-width: 0;
+  padding-inline: 4px;
+}
+
+/* La fila de bloque sin etiqueta propia (la pone el rótulo del grupo). */
+.soloOpciones.soloOpciones {
+  padding-block: 12px;
+}
+
+/* ── Un resultado ────────────────────────────────────────────────────────── */
+
+/* El nombre ocupa lo que deja la distancia y parte en dos líneas si hace
+ * falta; la distancia se queda arriba a la derecha, en la línea del nombre. */
+.nombre {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.distancia.distancia {
+  align-self: flex-start;
+  max-width: none;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Lo que se sabe seguro dentro de una línea gris (el largo del vaso). */
+.dato {
+  font-weight: 600;
+  color: var(--color-fg);
+}
+
+.bien {
+  color: var(--color-success-text);
+}
+
+.ojo {
+  color: var(--color-warning-text);
+}
+
+/* «Aguanta la serie», con su marca. */
+.conMarca {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.conMarca svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+
+/* «Ver horarios y tarifas»: la pista de que la fila entera es un enlace. */
+.enlace {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 500;
+  color: var(--color-acento-texto);
+}
+
+.enlace svg {
+  width: 12px;
+  height: 12px;
+  flex: none;
+}
+
+/* El enlace que cubre la fila entera (la diana es la fila, no la línea). */
+.cubre {
+  position: absolute;
+  inset: 0;
+}
+
+/* El cuadrado de una instalación, en el color de su disciplina. */
+.filaDeInstalacion {
+  position: relative;
+}
+
+/* Una frase larga dentro de una fila (un fallo, una explicación): a 15, que a
+ * 17 son tres líneas en un móvil. */
+.frase {
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+  line-height: 20px;
+  text-wrap: pretty;
+}
+
+.iconoDeFallo {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  color: var(--color-danger-text);
+}
+
+.iconoDeEspera {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  color: var(--color-fg-subtle);
+}
+
+/* ── La ficha con mapa (rutas, puertos y tramos) ─────────────────────────── */
+
+/* El marco del mapa es la tarjeta: la lista del kit (radio de tarjeta, sin
+ * sombra, recorta lo que lleva dentro). El mapa va a sangre, sin radio suyo. */
+.ficha {
+  height: 100%;
+}
+
+.mapa.mapa {
+  border-radius: 0;
+}
+
+/* El enlace de una nota al pie: 44 de diana sin mover el renglón (el relleno
+ * vertical de un elemento en línea no cambia el alto de su línea). */
+.enlaceDePie {
+  padding-block: 14px;
+  text-decoration: underline dotted;
+  text-underline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .enlaceDePie:hover {
+    color: var(--color-fg-muted);
+  }
+}
+
+/* El giro de «buscando»: quieto si el sistema pide menos movimiento. */
+@media (prefers-reduced-motion: reduce) {
+  .giro {
+    animation: none;
+  }
+}
+
+/* La fila de debajo del mapa: el filete que la separa de él va de lado a
+ * lado, como el mapa. */
+.bajoElMapa {
+  --sepx: 0px;
+}
+
+/* La fila de acción apagada no contesta al ratón. */
+.accion.accion:disabled {
+  background: none;
+}

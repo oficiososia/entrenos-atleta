@@ -1,15 +1,20 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { MapPin, Mountain, Wind } from "lucide-react";
-import { Icon } from "@/components/ui/icon";
+import { MapPin, Wind } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { EmptyState } from "@/components/ui/empty-state";
-import { Deck, Prose } from "@/components/layout/layouts";
+import {
+  CLASE_LISTA,
+  CLASE_PIE,
+  CLASE_ROTULO,
+  GrupoDeAjustes,
+  piezasDeFila as f,
+  piezasDeFormulario as pf,
+} from "@/components/cuenta/lista-de-ajustes";
+import { Deck } from "@/components/layout/layouts";
 import { MapaBucle } from "@/components/rutas/mapa-bucle";
 import { EsqueletoFichaMapa } from "@/components/rutas/esqueleto-ficha-mapa";
+import { cn } from "@/lib/utils";
 import type { Bucle } from "@/lib/rutas/bucles";
 import type { DistanciaObjetivo } from "@/lib/rutas/distancia-sesion";
 import { BUCLE_MAX_M, BUCLE_MIN_M, type TipoActividad } from "@/lib/rutas/bucles";
@@ -19,6 +24,8 @@ import { formatDistance } from "@/lib/actividades/format";
 
 import { buscarRutasAPuertosCerca } from "./acciones-puertos";
 import { buscarRutasCerca } from "./acciones-rutas";
+import e from "./donde-entrenar.module.css";
+import { FILA_QUIETA, FilaDeAccion, TarjetaDeAviso, TarjetaDeFallo, TarjetaDeFrase } from "./piezas";
 import { describirViento } from "./viento-texto";
 
 type Estado =
@@ -147,114 +154,105 @@ export function BuscadorRutas({
 
   const ocupado = estado.fase === "ubicando" || estado.fase === "buscando" || puertos.fase === "buscando";
 
+  // Lo que pide, en una fila: de dónde sale la cifra, la cifra y qué se va a
+  // trazar con ella. La distancia va a la derecha, fuerte, como un dato.
+  const pide =
+    soloPuertos && puerto?.nombre
+      ? {
+          titulo: `Subir ${puerto.nombre}`,
+          cifra: null,
+          detalle:
+            metros != null
+              ? `En unos ${formatDistance(metros)}, saliendo y volviendo a donde estés.`
+              : "Saliendo y volviendo a donde estés.",
+        }
+      : metros != null
+        ? {
+            titulo: deHoy ? "Tu sesión de hoy" : "Lo que buscas",
+            cifra: formatDistance(metros),
+            detalle: demasiadoCorta
+              ? "Es muy poco para trazar una ruta en bucle."
+              : demasiadoLarga
+                ? `Las rutas en bucle llegan hasta ${formatDistance(BUCLE_MAX_M[tipo])}.`
+                : soloPuertos
+                  ? "Puertos en carretera a esa distancia, saliendo y volviendo a donde estés."
+                  : "Estas rutas salen y terminan donde estés.",
+          }
+        : null;
+
+  const conNotas = objetivo?.origen === "tiempo" || (objetivo != null && objetivo.segundosSinConvertir > 0);
+
   return (
-    <div className="flex flex-col gap-4">
-      {/* Todo lo que es TEXTO va en `<Prose>`: el contrato no admite una línea
-          por encima de 90 caracteres, y sin tope este párrafo mediría 1136px a
-          1440 de ventana, o sea ~167 caracteres a `text-sm`. `<Prose>` no
-          acota nada por debajo de 1024px, así que en el móvil y en la tablet
-          esta caja sigue midiendo exactamente lo que medía. Y no se centra a sí
-          mismo a propósito: deja libre lo que queda a su derecha. */}
-      <Prose>
-        <section className="vidrio p-4 sm:p-5">
-          <p className="text-sm text-[color:var(--color-fg)]">
-            {soloPuertos && puerto?.nombre ? (
-              <>
-                Subir <b className="text-[color:var(--color-brand-text)]">{puerto.nombre}</b>
-                {metros != null && <> en unos {formatDistance(metros)}</>}, saliendo y volviendo a donde estés.
-              </>
-            ) : metros != null ? (
-              <>
-                {deHoy ? "Tu sesión de hoy son" : "Son"}{" "}
-                <b className="text-[color:var(--color-brand-text)]">{formatDistance(metros)}</b>.{" "}
-                {demasiadoCorta
-                  ? "Es muy poco para trazar una ruta en bucle."
-                  : demasiadoLarga
-                    ? `Las rutas en bucle llegan hasta ${formatDistance(BUCLE_MAX_M[tipo])}.`
-                    : soloPuertos
-                      ? "Puertos en carretera a esa distancia, saliendo y volviendo a donde estés."
-                      : "Estas rutas salen y terminan donde estés."}
-              </>
-            ) : null}
-          </p>
-          {objetivo?.origen === "tiempo" && (
-            <p className="mt-1 text-xs text-[color:var(--color-fg-muted)]">
-              Calculado con tus ritmos por zona, descansos incluidos.
-            </p>
-          )}
-          {objetivo != null && objetivo.segundosSinConvertir > 0 && (
-            // Callar esto haría creer que la cifra es la sesión entera.
-            <p className="mt-1 text-xs text-[color:var(--color-fg-subtle)]">
-              Faltan {Math.round(objetivo.segundosSinConvertir / 60)} min de la sesión que no
-              se han podido pasar a metros, así que la ruta se queda algo corta.
-            </p>
-          )}
-        </section>
-      </Prose>
-
-      {/* Fuera el `min-h-11`. `Button` ya mide 44px de alto por debajo de 640
-          (`h-11` en los cuatro tamaños) y baja a 36 a partir de ahí con su
-          `lg:h-9`; el `min-h-11` de encima anulaba justo esa segunda mitad y
-          dejaba en escritorio un botón de 44px de alto y 1136 de ancho. El
-          `sm:self-start` es la otra mitad del mismo problema: en una columna
-          flex el botón se estira a todo lo ancho, que en el móvil es lo que se
-          quiere y en un monitor es una diana absurda. */}
-      {sePuede && (
-        <Button variant="outline" size="grande" onClick={buscar} disabled={ocupado} className="sm:w-auto sm:self-start">
-          <MapPin className="size-5" aria-hidden />
-          {estado.fase === "ubicando"
-            ? "Localizándote…"
-            : ocupado
-              ? "Trazando rutas…"
-              : "Buscar rutas desde aquí"}
-        </Button>
-      )}
-
-      {/* El hueco reservado tiene ahora la forma de la ficha —mapa incluido— y
-          va en la MISMA rejilla que los resultados. Ver `esqueleto-ficha-mapa.tsx`. */}
-      {(estado.fase === "ubicando" || estado.fase === "buscando") && <Esqueletos />}
-
-      <div aria-live="polite" className="flex flex-col gap-3">
-        {estado.fase === "error" && (
-          <Prose>
-            <div className="flex flex-col items-start gap-3 rounded-[var(--radius-tarjeta)] border border-[color:var(--color-danger)]/30 bg-[color:var(--color-danger)]/10 p-4">
-              <p className="text-sm text-[color:var(--color-fg)]">{estado.motivo}</p>
-              {estado.reintentable && (
-                <Button variant="outline" size="sm" onClick={buscar}>
-                  Reintentar
-                </Button>
-              )}
+    <>
+      <GrupoDeAjustes
+        id="la-ruta-pide"
+        className="pt-2!"
+        pie={
+          conNotas ? (
+            <>
+              {objetivo?.origen === "tiempo" && "Calculado con tus ritmos por zona, descansos incluidos. "}
+              {objetivo != null &&
+                objetivo.segundosSinConvertir > 0 &&
+                // Callar esto haría creer que la cifra es la sesión entera.
+                `Faltan ${Math.round(objetivo.segundosSinConvertir / 60)} min de la sesión que no se han podido pasar a metros, así que la ruta se queda algo corta.`}
+            </>
+          ) : undefined
+        }
+      >
+        {pide && (
+          <div className={FILA_QUIETA}>
+            <div className={f.texto}>
+              <p className={cn(f.titulo, e.nombre)}>{pide.titulo}</p>
+              {pide.cifra && <span className={cn(pf.cifra, e.distancia)}>{pide.cifra}</span>}
+              <p className={f.detalle}>{pide.detalle}</p>
             </div>
-          </Prose>
+          </div>
+        )}
+        {sePuede && (
+          <FilaDeAccion icono={MapPin} onClick={buscar} ocupado={ocupado}>
+            {estado.fase === "ubicando"
+              ? "Localizándote…"
+              : ocupado
+                ? "Trazando rutas…"
+                : "Buscar rutas desde aquí"}
+          </FilaDeAccion>
+        )}
+      </GrupoDeAjustes>
+
+      {/* El hueco reservado tiene la forma de la ficha —mapa incluido— y va en
+          la MISMA rejilla que los resultados. Ver `esqueleto-ficha-mapa.tsx`. */}
+      {(estado.fase === "ubicando" || estado.fase === "buscando") && <Esqueletos className="pt-7" />}
+
+      <div aria-live="polite" className="min-w-0">
+        {estado.fase === "error" && (
+          <TarjetaDeFallo
+            id="la-ruta-fallo"
+            motivo={estado.motivo}
+            alReintentar={estado.reintentable ? buscar : undefined}
+          />
         )}
 
         {estado.fase === "ok" &&
           !soloPuertos &&
           metros != null &&
           (estado.bucles.length === 0 ? (
-            <EmptyState
-              className="vidrio rounded-[var(--radius-tarjeta)] border-[color:var(--vidrio-borde)]"
-              icon={<Icon name="distancia" className="size-6" aria-hidden />}
-              title="No se ha podido trazar ninguna"
-              description="Puede que no haya suficientes calles o caminos alrededor. Prueba desde otro sitio."
+            <TarjetaDeAviso
+              id="la-ruta-ninguna"
+              titulo="No se ha podido trazar ninguna"
+              descripcion="Puede que no haya suficientes calles o caminos alrededor. Prueba desde otro sitio."
             />
           ) : (
             <>
               <ResumenVientoBanner viento={estado.viento} rumboSalida={estado.bucles[0].rumbo} />
-              {/* Las rutas son tarjetas IGUALES —mapa, distancia, dos
-                  insignias—, que es la definición literal de lo que `<Deck>`
-                  reparte: 1 columna en el móvil, 2 desde 640 y hasta 3 en un
-                  monitor.
+              {/* Las rutas son fichas IGUALES —mapa y una fila—, que es lo que
+                  `<Deck>` reparte: 1 columna en el móvil y 2 desde 640 (la
+                  columna de Ajustes no pasa de 720).
 
                   EL `contents` DEL `<ul>` no es un truco de estilo: hace
                   desaparecer la CAJA de la lista sin desaparecer la lista, así
                   que los `<li>` pasan a ser casillas de la rejilla y un lector
-                  de pantalla sigue anunciando «lista de N elementos».
-
-                  Y EL `mb-1 last:mb-0` ES LA INVARIANTE DEL MÓVIL: el hueco
-                  base de `<Deck>` son 12px y la lista iba con 16; los 4 que
-                  faltan se ponen aquí y solo por debajo de 640. */}
-              <Deck>
+                  de pantalla sigue anunciando «lista de N elementos». */}
+              <Deck className="pt-7">
                 <ul className="contents">
                   {estado.bucles.map((bucle) => (
                     <li key={bucle.id} className="mb-1 last:mb-0 sm:mb-0">
@@ -267,9 +265,9 @@ export function BuscadorRutas({
           ))}
 
         {puertos.fase !== "nada" && (
-          <section className="flex flex-col gap-3" aria-labelledby="con-puerto">
+          <section className={cn("min-w-0", soloPuertos && "pt-7")} aria-labelledby="con-puerto">
             {!soloPuertos && (
-              <h3 id="con-puerto" className="text-sm font-semibold text-[color:var(--color-fg)]">
+              <h3 id="con-puerto" className={CLASE_ROTULO}>
                 Con puerto
               </h3>
             )}
@@ -279,11 +277,7 @@ export function BuscadorRutas({
               </h3>
             )}
             {puertos.fase === "buscando" && <Esqueletos />}
-            {(puertos.fase === "ninguno" || puertos.fase === "error") && (
-              <Prose>
-                <p className="text-sm text-[color:var(--color-fg-muted)]">{puertos.motivo}</p>
-              </Prose>
-            )}
+            {(puertos.fase === "ninguno" || puertos.fase === "error") && <TarjetaDeFrase>{puertos.motivo}</TarjetaDeFrase>}
             {puertos.fase === "ok" && (
               <Deck>
                 <ul className="contents">
@@ -299,27 +293,25 @@ export function BuscadorRutas({
         )}
       </div>
 
-      <Prose>
-        <p className="text-xs leading-relaxed text-[color:var(--color-fg-subtle)]">
-          Rutas trazadas con BRouter sobre datos de{" "}
-          <a
-            className="underline decoration-dotted underline-offset-2"
-            href="https://www.openstreetmap.org/copyright"
-            target="_blank"
-            rel="noreferrer"
-          >
-            OpenStreetMap
-          </a>
-          . Tu ubicación no se guarda.
-        </p>
-      </Prose>
-    </div>
+      <p className={CLASE_PIE}>
+        Rutas trazadas con BRouter sobre datos de{" "}
+        <a
+          className={e.enlaceDePie}
+          href="https://www.openstreetmap.org/copyright"
+          target="_blank"
+          rel="noreferrer"
+        >
+          OpenStreetMap
+        </a>
+        . Tu ubicación no se guarda.
+      </p>
+    </>
   );
 }
 
-function Esqueletos() {
+function Esqueletos({ className }: { className?: string }) {
   return (
-    <div aria-hidden>
+    <div aria-hidden className={className}>
       <Deck>
         {Array.from({ length: 2 }, (_, i) => (
           <div key={i} className="mb-1 last:mb-0 sm:mb-0">
@@ -350,22 +342,17 @@ function ResumenVientoBanner({
   const resumen = describirViento(viento, rumboSalida);
   if (!resumen) return null;
 
-  // `<Prose>` por lo mismo que el resto del texto de la pantalla: la frase del
-  // viento pasa de los 90 caracteres en cuanto se suelta a ancho de `<Page>`.
+  // Una fila con su cuadrado, como cualquier dato de Ajustes.
   return (
-    <Prose>
-      <div className="vidrio flex items-start gap-2.5 p-4">
-        <Wind className="mt-0.5 size-4 shrink-0 text-[color:var(--color-fg-muted)]" aria-hidden />
-        <div>
-          <p className="text-sm text-[color:var(--color-fg)]">{resumen.frase}</p>
-          {resumen.explicacionSalida && (
-            <p className="mt-0.5 text-xs text-[color:var(--color-fg-muted)]">
-              {resumen.explicacionSalida}
-            </p>
-          )}
+    <GrupoDeAjustes id="la-ruta-viento">
+      <div className={FILA_QUIETA} data-color="azul">
+        <Wind className={f.icono} aria-hidden />
+        <div className={f.texto}>
+          <p className={f.titulo}>{resumen.frase}</p>
+          {resumen.explicacionSalida && <p className={f.detalle}>{resumen.explicacionSalida}</p>}
         </div>
       </div>
-    </Prose>
+    </GrupoDeAjustes>
   );
 }
 
@@ -377,46 +364,41 @@ function ResumenVientoBanner({
  */
 function LineaPrincipal({ metros, siempre }: { metros: number; siempre: boolean }) {
   if (metros >= 100) {
-    return (
-      <p className="text-xs text-[color:var(--color-warning-text)]">{formatDistance(metros)} por carretera principal</p>
-    );
+    return <p className={cn(f.detalle, e.ojo)}>{formatDistance(metros)} por carretera principal</p>;
   }
   if (!siempre) return null;
-  return <p className="text-xs text-[color:var(--color-fg-muted)]">Sin carreteras principales</p>;
+  return <p className={f.detalle}>Sin carreteras principales</p>;
 }
 
+/**
+ * La ficha de una ruta: el mapa a sangre y, debajo, UNA fila (lo que mide, hacia
+ * dónde sale y, en gris, lo que se desvía de lo pedido y el desnivel). El marco
+ * del mapa es la tarjeta lisa del kit: radio de tarjeta y sin sombra.
+ */
 function FichaBucle({ bucle, objetivoM, bici }: { bucle: Bucle; objetivoM: number; bici: boolean }) {
   const desvioM = bucle.largoM - objetivoM;
   // ±5% es margen de andar por casa: nadie corre 8 km exactos.
   const ajusta = Math.abs(bucle.desvioPct) <= 5;
 
   return (
-    <article className="vidrio h-full overflow-hidden">
-      <MapaBucle coords={bucle.coords} />
+    <article className={cn(CLASE_LISTA, e.ficha)}>
+      <MapaBucle coords={bucle.coords} className={e.mapa} />
 
-      <div className="flex flex-col gap-2 p-4">
-        <div className="flex items-baseline justify-between gap-3">
-          <p className="text-lg font-semibold text-[color:var(--color-fg)]">
-            {formatDistance(bucle.largoM)}
-          </p>
-          <span className="text-xs text-[color:var(--color-fg-muted)]">
-            {haciaDonde(bucle.rumbo)}
-          </span>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-1.5">
-          <Badge tone={ajusta ? "success" : "neutral"}>
-            {desvioM === 0
-              ? "Justo lo que pide"
-              : `${desvioM > 0 ? "+" : "−"}${desvioEnTexto(Math.abs(desvioM))}`}
-          </Badge>
-          <Badge tone="neutral">
-            <Mountain className="mr-1 inline size-3" aria-hidden />
+      <div className={cn(FILA_QUIETA, e.bajoElMapa)}>
+        <div className={f.texto}>
+          <p className={cn(f.titulo, e.nombre, "tabular-nums")}>{formatDistance(bucle.largoM)}</p>
+          <span className={cn(f.valor, e.distancia)}>{haciaDonde(bucle.rumbo)}</span>
+          <p className={f.detalle}>
+            <span className={ajusta ? e.bien : undefined}>
+              {desvioM === 0
+                ? "Justo lo que pide"
+                : `${desvioM > 0 ? "+" : "−"}${desvioEnTexto(Math.abs(desvioM))}`}
+            </span>
+            {" · "}
             {bucle.desnivelM} m de desnivel
-          </Badge>
+          </p>
+          <LineaPrincipal metros={bucle.principalM} siempre={bici} />
         </div>
-
-        <LineaPrincipal metros={bucle.principalM} siempre={bici} />
       </div>
     </article>
   );
@@ -432,43 +414,33 @@ function FichaPuerto({ ruta }: { ruta: RutaAlPuerto }) {
   const ajusta = ruta.desvioPct != null && Math.abs(ruta.desvioPct) <= 5;
 
   return (
-    <article className="vidrio h-full overflow-hidden">
-      <MapaBucle coords={ruta.coords} cima={[puerto.punto.lat, puerto.punto.lon]} />
+    <article className={cn(CLASE_LISTA, e.ficha)}>
+      <MapaBucle coords={ruta.coords} cima={[puerto.punto.lat, puerto.punto.lon]} className={e.mapa} />
 
-      <div className="flex flex-col gap-2 p-4">
-        <div className="flex items-baseline justify-between gap-3">
-          {/* Dos líneas y no una: «Alto de…» se cortaba justo donde el nombre empieza a decir cuál. */}
-          <p className="line-clamp-2 min-w-0 text-sm font-semibold wrap-anywhere text-[color:var(--color-fg)]">{puerto.nombre}</p>
-          {puerto.altitudM != null && (
-            <span className="shrink-0 text-xs text-[color:var(--color-fg-muted)]">
-              {puerto.altitudM.toLocaleString("es-ES")} m
-            </span>
-          )}
+      <div className={cn(FILA_QUIETA, e.bajoElMapa)}>
+        <div className={f.texto}>
+          {/* El nombre parte en dos líneas si hace falta: «Alto de…» se cortaba justo donde empieza a decir cuál. */}
+          <p className={cn(f.titulo, e.nombre)}>{puerto.nombre}</p>
+          <span className={cn(f.valor, e.distancia)}>{formatDistance(ruta.largoM)}</span>
+          <p className={f.detalle}>
+            {puerto.altitudM != null && <>Cima a {puerto.altitudM.toLocaleString("es-ES")} m · </>}
+            {ruta.circular ? "Circular" : "Ida y vuelta"} · {ruta.desnivelM} m de desnivel
+            {ruta.desvioPct != null && (
+              <>
+                {" · "}
+                <span className={ajusta ? e.bien : undefined}>
+                  {ruta.desvioPct === 0 ? "Justo lo que pides" : `${ruta.desvioPct > 0 ? "+" : "−"}${Math.abs(ruta.desvioPct)} %`}
+                </span>
+              </>
+            )}
+          </p>
+          <p className={f.detalle}>
+            {ruta.circular
+              ? "Subes por un lado y bajas por otro."
+              : "Subes y bajas por la misma carretera: no hay otra de poco tráfico."}
+          </p>
+          <LineaPrincipal metros={ruta.principalM} siempre />
         </div>
-
-        <p className="text-lg font-semibold text-[color:var(--color-fg)]">
-          {formatDistance(ruta.largoM)}
-        </p>
-
-        <div className="flex flex-wrap items-center gap-1.5">
-          <Badge tone="neutral">{ruta.circular ? "Circular" : "Ida y vuelta"}</Badge>
-          <Badge tone="neutral">
-            <Mountain className="mr-1 inline size-3" aria-hidden />
-            {ruta.desnivelM} m de desnivel
-          </Badge>
-          {ruta.desvioPct != null && (
-            <Badge tone={ajusta ? "success" : "neutral"}>
-              {ruta.desvioPct === 0 ? "Justo lo que pides" : `${ruta.desvioPct > 0 ? "+" : "−"}${Math.abs(ruta.desvioPct)} %`}
-            </Badge>
-          )}
-        </div>
-
-        <p className="text-xs text-[color:var(--color-fg-muted)]">
-          {ruta.circular
-            ? "Subes por un lado y bajas por otro."
-            : "Subes y bajas por la misma carretera: no hay otra de poco tráfico."}
-        </p>
-        <LineaPrincipal metros={ruta.principalM} siempre />
       </div>
     </article>
   );
