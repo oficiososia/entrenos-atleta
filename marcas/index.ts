@@ -25,10 +25,11 @@ export const MARCA_POR_DEFECTO = nexo.id;
 
 /**
  * La marca que sale de este repo cuando el despliegue no fija `NEXT_PUBLIC_MARCA`.
- * De momento este repo es el de Tritones Rioja (decisión del 20-dic-2026). Para
- * volver a Nexo, pon aquí `nexo.id` o fija `NEXT_PUBLIC_MARCA=nexo` en Vercel.
+ * Este repo vuelve a ser Nexo (decisión del 23-dic-2026; del 20 al 23 fue
+ * Tritones Rioja, cuyo kit sigue registrado). Ojo: `NEXT_PUBLIC_MARCA` en
+ * Vercel gana a esto; si allí pone `tritones-rioja`, sale Tritones.
  */
-export const MARCA_DE_ESTE_REPO = tritonesRioja.id;
+export const MARCA_DE_ESTE_REPO = nexo.id;
 
 /** El kit de un id; vacío o ausente = Nexo. Lanza si el id no está registrado. */
 export function marcaDelEntorno(id: string | undefined): KitDeMarca {
