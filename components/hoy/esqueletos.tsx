@@ -1,6 +1,8 @@
+import { ArrowUp } from "lucide-react";
 import type { CSSProperties } from "react";
 
 import { Page } from "@/components/layout/layouts";
+import { CabeceraGrande } from "@/components/layout/cabecera-grande";
 import { cn } from "@/lib/utils";
 
 import s from "./pantalla.module.css";
@@ -44,39 +46,41 @@ function Esq({
 export function EsqueletoDelTiempo() {
   return (
     <div className={s.cielo} aria-hidden data-esqueleto-tiempo="">
-      <Esq w={90} h={13} />
-      <div className={s.ahora} style={{ marginTop: 8 }}>
-        <div style={{ display: "grid", gap: 8 }}>
+      {/* El lugar: una línea de 20, como `.lugar`. */}
+      <div style={{ height: 20, display: "flex", alignItems: "center" }}>
+        <Esq w={90} h={13} />
+      </div>
+      <div className={s.ahora} style={{ marginTop: 2, minHeight: 81 }}>
+        <div style={{ display: "grid", gap: 8, alignContent: "start", paddingTop: 4 }}>
           <Esq w={84} h={50} r={8} />
           <Esq w={120} h={15} />
         </div>
-        <div
-          style={{ display: "grid", gap: 8, justifyItems: "end", marginTop: 6 }}
-        >
+        <div style={{ display: "grid", gap: 8, justifyItems: "end", alignContent: "start", marginTop: 6 }}>
           <Esq w={118} h={13} />
           <Esq w={96} h={13} />
           <Esq w={110} h={13} />
         </div>
       </div>
-      <div className={s.esqHoras}>
+      {/* Las ocho horas con las MISMAS piezas que las de verdad (`.horas`,
+          `.hora`, la hora, el icono, la cifra y el viento), con el texto
+          transparente: miden exactamente lo mismo, con o sin puesta de sol. */}
+      <ol className={s.horas}>
         {Array.from({ length: 8 }, (_, i) => (
-          <div
-            key={i}
-            style={{
-              display: "grid",
-              gap: 6,
-              justifyItems: "center",
-              paddingBottom: 6,
-            }}
-          >
-            <Esq w={16} h={11} />
-            <Esq w={20} h={20} r={10} />
-            <Esq w={22} h={15} />
-          </div>
+          <li key={i} className={s.hora}>
+            <small className={cn(s.esq, s.esqTexto)}>00</small>
+            <span className={cn(s.esq, s.iconoHora)} />
+            <b className={cn(s.esq, s.esqTexto)}>10°</b>
+            <em className={cn(s.viento, s.esqTexto)}>
+              <ArrowUp className={s.flecha} />
+              12
+            </em>
+          </li>
         ))}
+      </ol>
+      {/* El consejo: 26 de aire (lo que deja el rótulo de la banda) y una línea. */}
+      <div style={{ marginTop: 26, height: 19, display: "flex", alignItems: "center" }}>
+        <Esq w="72%" h={13} />
       </div>
-      <Esq h={13} style={{ marginTop: 14 }} />
-      <Esq w="62%" h={13} style={{ marginTop: 6 }} />
     </div>
   );
 }
@@ -132,7 +136,11 @@ export function EsqueletoDeForma() {
         </div>
         <Esq w={52} h={30} />
       </div>
-      <Esq h={120} r={8} style={{ marginTop: 10 }} />
+      {/* La leyenda «Fondo · Fatiga»: 18 de alto y 10 de aire. */}
+      <div style={{ height: 18, marginTop: 10, display: "flex", alignItems: "center" }}>
+        <Esq w={150} h={13} />
+      </div>
+      <Esq h={120} r={8} style={{ marginTop: 8 }} />
       {[0, 1, 2].map((i) => (
         <div
           key={i}
@@ -154,18 +162,24 @@ export function EsqueletoDeForma() {
 /** Cabecera de sección como la de verdad, para que el esqueleto ocupe lo mismo. */
 export function CabezaDeSeccion({
   titulo,
+  detalle,
   enlace,
   primera = false,
   id,
 }: {
   titulo: string;
+  /** Al lado del título, en gris («Semana 2 de 3»). En la misma línea: no mueve nada al llegar. */
+  detalle?: React.ReactNode;
   enlace?: React.ReactNode;
   primera?: boolean;
   id?: string;
 }) {
   return (
     <div className={cn(s.cabeza, primera && s.primera)}>
-      <h2 id={id}>{titulo}</h2>
+      <div className={s.cabezaTitulo}>
+        <h2 id={id}>{titulo}</h2>
+        {detalle ? <span className={s.cabezaDetalle}>{detalle}</span> : null}
+      </div>
       {enlace}
     </div>
   );
@@ -180,12 +194,7 @@ export function EsqueletoDeHoy() {
     <Page className={s.pagina}>
       <div role="status" aria-busy="true">
         <span className="sr-only">Cargando hoy…</span>
-        <header className={s.titulo}>
-          <div className={s.tituloFila}>
-            <h1>Hoy</h1>
-          </div>
-          <Esq w={210} h={15} style={{ marginTop: 3 }} />
-        </header>
+        <CabeceraGrande titulo="Hoy" subtitulo={<Esq w={210} h={15} style={{ marginTop: 3 }} />} />
         <div className={s.primera}>
           <EsqueletoDelTiempo />
         </div>

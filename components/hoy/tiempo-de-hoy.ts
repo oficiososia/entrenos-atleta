@@ -59,10 +59,19 @@ export interface HoraDeLaTira {
 }
 
 export interface BandaDeLaSesion {
-  /** 0..1 desde el borde izquierdo de la tira. */
+  /**
+   * 0..1 desde el borde izquierdo de la tira, siempre en el borde de una hora:
+   * la banda pinta columnas enteras, nunca corta un icono ni una cifra.
+   */
   desde: number;
-  /** 0..1 del ancho. */
+  /** 0..1 del ancho, en horas enteras. */
   ancho: number;
+  /**
+   * Cuánto de cada hora pintada ocupa la sesión (0..1], de izquierda a
+   * derecha. Una hora a medias (14:00 a 15:30 → la de las 15 al 0,5) va con
+   * un tinte más claro.
+   */
+  cubre: number[];
   disciplina: DisciplineCode;
   /** «Tu bici, 10:00». */
   texto: string;
@@ -277,9 +286,17 @@ export function tiempoDeHoy(opciones: {
     const hasta = Math.min(sesion.fin, inicio + horas.length);
     if (hasta > desde) {
       const que = sesion.encadenado ? "encadenado" : NOMBRE_DE_DEPORTE[sesion.disciplina];
+      // Columnas enteras: de la hora en que empieza a la hora en que acaba.
+      const primera = Math.floor(desde);
+      const ultima = Math.ceil(hasta);
+      const cubre: number[] = [];
+      for (let h = primera; h < ultima; h++) {
+        cubre.push(Math.round((Math.min(h + 1, hasta) - Math.max(h, desde)) * 100) / 100);
+      }
       banda = {
-        desde: (desde - inicio) / horas.length,
-        ancho: (hasta - desde) / horas.length,
+        desde: (primera - inicio) / horas.length,
+        ancho: (ultima - primera) / horas.length,
+        cubre,
         disciplina: sesion.disciplina,
         texto: `Tu ${que}, ${textoDeHora(sesion.inicio)}`,
       };

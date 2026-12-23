@@ -5,6 +5,7 @@
  * sale de la asignación que ya trae `loadHoy`.
  */
 import { cifraDeDuracion, type CifraDeSesion } from "@/lib/workouts/cifras-de-la-sesion";
+import type { Step, WorkoutStructure } from "@/lib/workouts/structure";
 
 /* ───────────────────────────────────────────────────────────────  Dureza */
 
@@ -121,4 +122,117 @@ export function horarioDelEncadenado(tramos: readonly TramoDelEncadenado[]): str
 /** «duración» → «Duración»: debajo de cada cifra, con mayúscula como en iOS. */
 export function conMayuscula(texto: string): string {
   return texto ? texto[0].toLocaleUpperCase("es") + texto.slice(1) : texto;
+}
+
+/* ─────────────────────────────────────────────────────  La serie principal */
+
+/** «8 min», «45 s», «1 min 30 s», «1 h 15 min», «400 m», «1,5 km». */
+export function medidaDelPaso(p: Pick<Step, "duration_s" | "distance_m">): string | null {
+  if (p.distance_m != null && p.distance_m > 0) {
+    return p.distance_m >= 1000
+      ? `${(p.distance_m / 1000).toLocaleString("es-ES", { maximumFractionDigits: 2 })} km`
+      : `${Math.round(p.distance_m)} m`;
+  }
+  const s = p.duration_s;
+  if (s == null || s <= 0) return null;
+  if (s < 60) return `${Math.round(s)} s`;
+  if (s < 3600) {
+    const m = Math.floor(s / 60);
+    const r = Math.round(s % 60);
+    return r ? `${m} min ${r} s` : `${m} min`;
+  }
+  const h = Math.floor(s / 3600);
+  const m = Math.round((s % 3600) / 60);
+  return m ? `${h} h ${m} min` : `${h} h`;
+}
+
+function zonaDe(p: Step): number | null {
+  const z = p.target?.zone;
+  const n = z ? Number(/^Z(\d)/i.exec(z)?.[1]) : NaN;
+  return Number.isFinite(n) ? n : null;
+}
+
+function esTrabajo(p: Step): boolean {
+  return p.type === "interval" && zonaDe(p) != null;
+}
+
+function mismoPaso(a: Step, b: Step): boolean {
+  return a.type === b.type && a.duration_s === b.duration_s && a.distance_m === b.distance_m && a.target?.zone === b.target?.zone;
+}
+
+interface Serie {
+  reps: number;
+  trabajo: Step;
+  recuperacion: Step | null;
+}
+
+function texto({ reps, trabajo, recuperacion }: Serie): string | null {
+  const medida = medidaDelPaso(trabajo);
+  if (!medida) return null;
+  const rec = recuperacion ? medidaDelPaso(recuperacion) : null;
+  return `${reps} × ${medida} en Z${zonaDe(trabajo)}${rec ? ` · rec. ${rec}` : ""}`;
+}
+
+/** Tiempo (o distancia, como desempate) que pesa una serie: para elegir la principal. */
+function peso({ reps, trabajo }: Serie): number {
+  return reps * ((trabajo.duration_s ?? 0) + (trabajo.distance_m ?? 0) / 1000);
+}
+
+/**
+ * Las series de una lista de pasos: los `repeat` del entrenador y también las
+ * repeticiones escritas en plano (trabajo, recuperación, trabajo… con el
+ * mismo trabajo y la misma recuperación), que es como llegan muchas.
+ */
+function seriesDe(pasos: readonly Step[]): Serie[] {
+  const out: Serie[] = [];
+  for (const p of pasos) {
+    if (p.type === "repeat" && (p.reps ?? 0) >= 2 && p.children?.length) {
+      const trabajo = p.children.find(esTrabajo);
+      if (!trabajo) continue;
+      const i = p.children.indexOf(trabajo);
+      const siguiente = p.children[i + 1] ?? null;
+      const recuperacion =
+        siguiente && (siguiente.type === "rest" || (esTrabajo(siguiente) && (zonaDe(siguiente) ?? 9) < (zonaDe(trabajo) ?? 0)))
+          ? siguiente
+          : null;
+      out.push({ reps: p.reps!, trabajo, recuperacion });
+    }
+  }
+  // En plano: A B A B … A (la última recuperación puede faltar).
+  for (let i = 0; i < pasos.length; i++) {
+    const a = pasos[i];
+    const b = pasos[i + 1];
+    if (!esTrabajo(a) || !b || b.type === "repeat") continue;
+    if (!(b.type === "rest" || (esTrabajo(b) && (zonaDe(b) ?? 9) < (zonaDe(a) ?? 0)))) continue;
+    let reps = 1;
+    let j = i + 2;
+    while (pasos[j] && mismoPaso(pasos[j], a)) {
+      reps += 1;
+      if (pasos[j + 1] && mismoPaso(pasos[j + 1], b)) j += 2;
+      else {
+        j += 1;
+        break;
+      }
+    }
+    if (reps >= 2) {
+      out.push({ reps, trabajo: a, recuperacion: b });
+      i = j - 1;
+    }
+  }
+  return out;
+}
+
+/**
+ * La serie principal en una línea, como la diría el entrenador: «4 × 8 min en
+ * Z4 · rec. 4 min». La de más trabajo si hay varias. `null` si la sesión no
+ * tiene ninguna serie repetida (un rodaje continuo): entonces la tarjeta pone
+ * la lista de pasos tal cual.
+ */
+export function resumenDeLaSerie(estructura: WorkoutStructure | null | undefined): string | null {
+  const pasos = estructura?.steps;
+  if (!pasos?.length) return null;
+  const series = seriesDe(pasos);
+  if (series.length === 0) return null;
+  const principal = series.reduce((a, b) => (peso(b) > peso(a) ? b : a));
+  return texto(principal);
 }

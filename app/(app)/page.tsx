@@ -10,6 +10,8 @@ import {
 } from "@/lib/athlete/queries";
 import { requireAthlete, type Athlete } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { rotuloDelBloque, rotuloDeLaSemana, type BloqueDeHoy } from "@/components/hoy/bloque-de-hoy";
+import { leerBloqueDeHoy } from "@/components/hoy/bloque-de-hoy-servidor";
 import { hayQuePedirleDiasYHoras, leerPertenenciaAGrupo } from "@/lib/athlete/dias-horas-del-grupo";
 import { getPmcForecastForAthlete } from "@/lib/actividades/cached-queries";
 import { proximaCarrera } from "@/lib/athlete/panel-de-hoy";
@@ -28,7 +30,7 @@ import { getAthleteZones } from "@/lib/athlete/zones-queries";
 import { exigenciaPrincipal, type Exigencia } from "@/lib/rutas/exigencia";
 import { Page } from "@/components/layout/layouts";
 import { BotonesDeHoy } from "@/components/hoy/botones-de-hoy";
-import { TituloGrande } from "@/components/hoy/titulo-grande";
+import { CabeceraGrande } from "@/components/layout/cabecera-grande";
 import { leerNotaDelEntrenador } from "@/lib/athlete/nota-del-entrenador-queries";
 import { fetchUnreadCount } from "@/lib/athlete/messages";
 import type { AvisoId } from "@/components/hoy/avisos";
@@ -71,7 +73,7 @@ import s from "@/components/hoy/pantalla.module.css";
  * salir, en este orden:
  *
  *   1. El título grande de iOS, «Hoy», con la fecha y el bloque; al bajar se
- *      pliega en una barra con desenfoque (`TituloGrande`).
+ *      pliega en una barra con desenfoque (`CabeceraGrande`, compartida).
  *   2. El tiempo a todo el ancho: ocho horas con tu sesión marcada y qué
  *      ponerte (`TiempoDeHoyServidor`).
  *   3. «Tu sesión»: la tarjeta con su estructura por zonas, que lleva al
@@ -137,6 +139,7 @@ async function HoyContent({ filterDate }: { filterDate: string | null }) {
   // TODO sale ya, a la vez. Ninguna lanza: cada una se atrapa aquí y su
   // bloque dice su fallo.
   const carga = cargaDeHoy(athlete.id, weekIsos, todayIso);
+  const bloque = createClient().then((sb) => leerBloqueDeHoy(sb, athlete.id, weekIsos[0]));
   const grupo = leerGrupo();
   const integraciones = leerIntegraciones().catch((e: unknown) => {
     unstable_rethrow(e);
@@ -164,13 +167,13 @@ async function HoyContent({ filterDate }: { filterDate: string | null }) {
       {/* Tirar hacia abajo, arriba del todo, vuelve a pedir la pantalla. */}
       <TirarParaRecargar />
 
-      <TituloGrande
+      <CabeceraGrande
         titulo="Hoy"
         subtitulo={
           <>
             {fechaLarga(todayIso)}
             <Suspense fallback={null}>
-              <Bloque carga={carga} />
+              <Bloque bloque={bloque} carga={carga} />
             </Suspense>
           </>
         }
@@ -195,6 +198,11 @@ async function HoyContent({ filterDate }: { filterDate: string | null }) {
         <CabezaDeSeccion
           id="hoy-sesion"
           titulo="Tu sesión"
+          detalle={
+            <Suspense fallback={null}>
+              <SemanaDelBloque bloque={bloque} />
+            </Suspense>
+          }
           enlace={
             <Link href="/calendario" className={s.cabezaEnlace}>
               Calendario
@@ -244,10 +252,16 @@ async function HoyContent({ filterDate }: { filterDate: string | null }) {
 /* ───────────────────────────────────────────────────────────  Bloques */
 
 /** «· Bloque base» tras la fecha, cuando la carga lo sabe. */
-async function Bloque({ carga }: { carga: Promise<Carga> }) {
-  const c = await carga;
-  const bloque = c.estado === "ok" ? c.micro?.mesocycleLabel : null;
-  return bloque ? <> · {bloque}</> : null;
+/** «· Bloque 4 · Específico» tras la fecha; sin bloque leído, la fase de siempre. */
+async function Bloque({ bloque, carga }: { bloque: Promise<BloqueDeHoy | null>; carga: Promise<Carga> }) {
+  const [b, c] = await Promise.all([bloque, carga]);
+  const rotulo = rotuloDelBloque(b) ?? (c.estado === "ok" ? c.micro?.mesocycleLabel : null);
+  return rotulo ? <> · {rotulo}</> : null;
+}
+
+/** «Semana 2 de 3» junto a «Tu sesión». */
+async function SemanaDelBloque({ bloque }: { bloque: Promise<BloqueDeHoy | null> }) {
+  return rotuloDeLaSemana(await bloque);
 }
 
 async function Botones({

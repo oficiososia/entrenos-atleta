@@ -58,7 +58,21 @@ describe("tiempoDeHoy", () => {
     expect(v.banda).toMatchObject({ disciplina: "ciclismo", texto: "Tu bici, 10:00" });
     expect(v.banda!.desde).toBeCloseTo(1 / 8);
     expect(v.banda!.ancho).toBeCloseTo(2 / 8);
+    expect(v.banda!.cubre).toEqual([1, 1]);
     expect(v.consejo.map((t) => t.texto).join("")).toMatch(/^Sales con \d+°: /);
+  });
+
+  it("la banda pinta horas enteras; la hora a medias, con su parte", () => {
+    const v = tiempoDeHoy({
+      franjas: dia(),
+      luz,
+      ahora,
+      lugar: "x",
+      sesiones: [{ hora: "10:00:00", duracionS: 5400, disciplina: "ciclismo", encadenado: false }],
+    })!;
+    expect(v.banda!.desde).toBeCloseTo(1 / 8);
+    expect(v.banda!.ancho).toBeCloseTo(2 / 8);
+    expect(v.banda!.cubre).toEqual([1, 0.5]);
   });
 
   it("la puesta de sol solo si cae dentro de la tira", () => {

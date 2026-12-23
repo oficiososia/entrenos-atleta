@@ -7,7 +7,8 @@ import s from "./forma.module.css";
 /**
  * LA TARJETA DE LA FORMA (compartida, 23-dic-2026; la estrena «Hoy» con la
  * dirección A del mockup, «como Fitness»): arriba la frescura de hoy en
- * grande con el color de su estado; la gráfica de 6 semanas con el fondo
+ * grande con el color de su estado (negativa en naranja, como en Analítica);
+ * la leyenda «Fondo 62 · Fatiga 79»; la gráfica de 6 semanas con el fondo
  * (CTL, azul de Nexo con relleno) y la fatiga (ATL, naranja), cada una con el
  * punto de hoy; y debajo las tres métricas, cada una con su icono en un
  * cuadrado de 28 px (como Ajustes de iOS) y una frase que dice qué es.
@@ -52,7 +53,9 @@ export function TarjetaDeForma({
   const g = graficaDeForma(serie, { dias });
   if (!g) return null;
   const estado = estadoDeFrescura(g.hoy.tsb);
-  const positiva = estado === "fresco" || estado === "equilibrio";
+  // El color sigue la regla de la casa (Analítica y Calendario): por debajo
+  // de cero, naranja de aviso; de cero arriba, verde. La batería, el matiz.
+  const positiva = g.hoy.tsb >= 0;
   const Bateria = estado === "fresco" ? BatteryFull : estado === "equilibrio" ? BatteryMedium : BatteryLow;
 
   return (
@@ -67,6 +70,19 @@ export function TarjetaDeForma({
           {conSigno(g.hoy.tsb)}
         </span>
       </div>
+
+      {/* Qué es cada línea, con su cifra de hoy (como en Analítica). Las cifras
+          ya las lee el lector en las métricas de abajo. */}
+      <p className={s.leyenda} aria-hidden>
+        <span style={{ "--c": "var(--forma-ctl)" } as CSSProperties}>
+          <i />
+          Fondo <b>{g.hoy.ctl}</b>
+        </span>
+        <span style={{ "--c": "var(--forma-atl)" } as CSSProperties}>
+          <i />
+          Fatiga <b>{g.hoy.atl}</b>
+        </span>
+      </p>
 
       <div className={s.lienzo}>
       <svg

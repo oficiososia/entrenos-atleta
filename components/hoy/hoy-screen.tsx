@@ -42,6 +42,7 @@ import { barrasDelPerfil, type BarraDePerfil } from "./perfil-de-zonas";
 import {
   CHIP_DE_DUREZA,
   cifrasDelEncadenado,
+  resumenDeLaSerie,
   conMayuscula,
   durezaDeLaSesion,
   horarioDeLaSesion,
@@ -531,7 +532,11 @@ function TarjetaDeSesion({
       )}
 
       <div className={s.pie}>
-        <span className={s.pieTexto}>{hero.description || (view.focusIsToday ? "La sesión, paso a paso" : view.focusLabel)}</span>
+        {/* La serie principal resumida («4 × 8 min en Z4 · rec. 4 min»); sin
+            serie repetida, la lista de pasos tal cual. */}
+        <span className={s.pieTexto}>
+          {resumenDeLaSerie(hero.structure) || hero.description || (view.focusIsToday ? "La sesión, paso a paso" : view.focusLabel)}
+        </span>
         <span className={s.ver} aria-hidden>
           Ver pasos
           <ChevronRight />

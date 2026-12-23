@@ -71,6 +71,19 @@ export function TiempoSinConexion({ fecha }: { fecha: string }) {
 
 /* ───────────────────────────────────────────────────────────────  Vista */
 
+/**
+ * El fondo de la banda, hora a hora: entera al 16 % del color del deporte, a
+ * medias al 7 %. Un degradado de cortes duros, una columna por hora.
+ */
+function rellenoDeLaBanda(cubre: readonly number[]): string {
+  const n = cubre.length;
+  const tramos = cubre.map((c, i) => {
+    const tinte = `color-mix(in srgb, var(--c) ${c >= 0.99 ? 16 : 7}%, transparent)`;
+    return `${tinte} ${(i / n) * 100}% ${((i + 1) / n) * 100}%`;
+  });
+  return `linear-gradient(to right, ${tramos.join(", ")})`;
+}
+
 function Cielo({ vista, nota }: { vista: TiempoDeHoy; nota?: string }) {
   const temperatura = Math.round(vista.temperatura);
   return (
@@ -114,6 +127,7 @@ function Cielo({ vista, nota }: { vista: TiempoDeHoy; nota?: string }) {
                 "--desde": vista.banda.desde,
                 "--ancho": vista.banda.ancho,
                 "--c": disciplineColor(vista.banda.disciplina),
+                "--relleno": rellenoDeLaBanda(vista.banda.cubre),
               } as CSSProperties
             }
           >
@@ -121,8 +135,14 @@ function Cielo({ vista, nota }: { vista: TiempoDeHoy; nota?: string }) {
           </li>
         ) : null}
         {vista.puesta ? (
-          <li className={s.puesta} style={{ "--en": vista.puesta.posicion } as CSSProperties}>
-            <span className="sr-only">Puesta de sol a las {vista.puesta.hora}</span>
+          <li
+            className={s.puesta}
+            data-borde={vista.puesta.posicion < 0.15 ? "inicio" : vista.puesta.posicion > 0.85 ? "fin" : undefined}
+            style={{ "--en": vista.puesta.posicion } as CSSProperties}
+          >
+            <span className={s.puestaTexto}>
+              <span className="sr-only">Puesta de sol: </span>Se pone {vista.puesta.hora}
+            </span>
           </li>
         ) : null}
         {vista.horas.map((h) => (

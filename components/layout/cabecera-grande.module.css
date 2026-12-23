@@ -1,0 +1,100 @@
+/*
+ * La cabecera grande de iOS (ver cabecera-grande.tsx). Solo tokens de marca;
+ * el aire a los lados lo pone `<Page>` (16 en el móvil, 24 desde 640): la
+ * barra plegada lo recupera con márgenes negativos para ir de borde a borde.
+ */
+
+.cabecera {
+  --curva: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* Fija bajo la muesca, con el título en 17. Opaca: lo que pasa por debajo no
+ * se ve ni se lee (con un 78 % y blur, los títulos de sección asomaban). */
+.barra {
+  position: sticky;
+  top: var(--safe-top);
+  z-index: 19;
+  flex: none;
+  height: 44px;
+  margin: 0 -16px -44px;
+  display: grid;
+  place-items: center;
+  background: var(--color-bg);
+  border-bottom: 0.5px solid var(--color-border);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s var(--curva);
+}
+
+.barra span {
+  max-width: calc(100% - 32px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--color-fg);
+}
+
+.barra[data-plegado] {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .barra {
+    transition: none;
+  }
+}
+
+@media (min-width: 640px) {
+  .barra {
+    margin-inline: -24px;
+  }
+}
+
+/* En escritorio la barra lateral ya dice dónde estás. */
+@media (min-width: 1024px) {
+  .barra {
+    display: none;
+  }
+}
+
+.cabecera {
+  flex: none;
+  padding: 6px 0 2px;
+}
+
+.fila {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cabecera h1 {
+  min-width: 0;
+  font-family: var(--font-titulos);
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 41px;
+  letter-spacing: 0.01em;
+  color: var(--color-fg);
+}
+
+/* Los botones redondos de 44 llegan hasta el borde óptico. */
+.acciones {
+  display: flex;
+  flex: none;
+  margin: 0 -10px -2px 0;
+}
+
+/* Una línea siempre: lo que llega tarde (el bloque) no mueve nada. */
+.subtitulo {
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--color-fg-muted);
+  min-height: 20px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

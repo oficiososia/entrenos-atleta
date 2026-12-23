@@ -8,6 +8,7 @@ import {
   horarioDelEncadenado,
   nombreDelEncadenado,
 } from "./sesion-de-hoy";
+import { medidaDelPaso, resumenDeLaSerie } from "./sesion-de-hoy";
 
 describe("durezaDeLaSesion", () => {
   it("sale del TSS por hora", () => {
@@ -63,4 +64,31 @@ describe("encadenado", () => {
 it("conMayuscula", () => {
   expect(conMayuscula("distancia")).toBe("Distancia");
   expect(conMayuscula("")).toBe("");
+});
+
+describe("resumenDeLaSerie", () => {
+  const Z = (zone: string, duration_s: number) => ({ type: "interval" as const, duration_s, target: { zone } });
+  const R = (duration_s: number) => ({ type: "rest" as const, duration_s });
+
+  it("series escritas en plano", () => {
+    const steps = [Z("Z1", 600), Z("Z2", 900), Z("Z4", 480), Z("Z1", 240), Z("Z4", 480), Z("Z1", 240), Z("Z4", 480), Z("Z1", 240), Z("Z4", 480), Z("Z2", 900), Z("Z1", 360)];
+    expect(resumenDeLaSerie({ version: 1, steps } as never)).toBe("4 × 8 min en Z4 · rec. 4 min");
+  });
+
+  it("un bloque repeat del entrenador", () => {
+    const steps = [Z("Z1", 600), { type: "repeat" as const, reps: 6, children: [Z("Z5", 180), R(90)] }, Z("Z1", 300)];
+    expect(resumenDeLaSerie({ version: 1, steps } as never)).toBe("6 × 3 min en Z5 · rec. 1 min 30 s");
+  });
+
+  it("sin serie repetida, null", () => {
+    expect(resumenDeLaSerie({ version: 1, steps: [Z("Z1", 600), Z("Z2", 3000), Z("Z1", 600)] } as never)).toBeNull();
+    expect(resumenDeLaSerie(null)).toBeNull();
+  });
+
+  it("medidas", () => {
+    expect(medidaDelPaso({ duration_s: 45 })).toBe("45 s");
+    expect(medidaDelPaso({ duration_s: 4500 })).toBe("1 h 15 min");
+    expect(medidaDelPaso({ distance_m: 400 })).toBe("400 m");
+    expect(medidaDelPaso({ distance_m: 1500 })).toBe("1,5 km");
+  });
 });

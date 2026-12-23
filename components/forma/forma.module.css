@@ -98,6 +98,38 @@
   position: relative;
 }
 
+/* La leyenda: 18 de alto siempre (el esqueleto guarda ese hueco). */
+.leyenda {
+  display: flex;
+  gap: 16px;
+  height: 18px;
+  margin: 10px 0 8px; /* el 10 de arriba se junta con el 8 de la cabeza */
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-fg-muted);
+  white-space: nowrap;
+}
+
+.leyenda span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.leyenda i {
+  width: 12px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--c);
+}
+
+.leyenda b {
+  font-family: var(--font-cifras);
+  font-weight: 600;
+  color: var(--color-fg);
+  font-variant-numeric: tabular-nums;
+}
+
 .puntos {
   position: absolute;
   inset: 0;

@@ -4,13 +4,13 @@
  * ancho, la sesión, la forma y «Lo último» como lista agrupada.
  *
  * Solo tokens de Nexo (`marcas/nexo/kit.ts`): tarjetas a `--radius-tarjeta`
- * (12), botones a `--radio-boton` (10), chips a `--radio-chip` (8) y los
- * cuadrados de icono a 7 (el de los iconos de Ajustes de iOS, que es lo que
- * imitan: se queda aquí y en la forma). Color solo donde significa algo: el
+ * (12), botones a `--radio-boton` (10) y chips y cuadrados de icono a
+ * `--radio-chip` (8). Color solo donde significa algo: el
  * deporte, la zona, la frescura y el aviso.
  *
  * Movimiento: transform y opacidad, con la curva de iOS; con
- * `prefers-reduced-motion`, quieto. El blur, solo en la barra plegada.
+ * `prefers-reduced-motion`, quieto. La barra plegada es
+ * `components/layout/cabecera-grande` (opaca, sin blur).
  */
 
 .pagina {
@@ -33,83 +33,8 @@
 
 /* ───────────────────────────────────────────────────  Título grande */
 
-.barra {
-  position: sticky;
-  top: var(--safe-top);
-  z-index: 19;
-  height: 44px;
-  margin: 0 -16px -44px;
-  display: grid;
-  place-items: center;
-  background: color-mix(in srgb, var(--color-bg) 78%, transparent);
-  -webkit-backdrop-filter: saturate(180%) blur(20px);
-  backdrop-filter: saturate(180%) blur(20px);
-  border-bottom: 0.5px solid var(--color-border);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.25s var(--curva);
-}
-
-.barra span {
-  font-size: 17px;
-  font-weight: 600;
-  color: var(--color-fg);
-}
-
-.barra[data-plegado] {
-  opacity: 1;
-}
-
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .barra {
-    background: var(--color-bg);
-  }
-}
-
-@media (min-width: 640px) {
-  .barra {
-    margin-inline: -24px;
-  }
-}
-
-/* En escritorio la barra lateral ya dice dónde estás. */
-@media (min-width: 1024px) {
-  .barra {
-    display: none;
-  }
-}
-
-.titulo {
-  padding: 6px 0 2px;
-}
-
-.tituloFila {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.titulo h1 {
-  font-family: var(--font-titulos);
-  font-size: 34px;
-  font-weight: 700;
-  line-height: 41px;
-  letter-spacing: 0.01em;
-  color: var(--color-fg);
-}
-
-.tituloAcciones {
-  display: flex;
-  margin: 0 -10px -2px 0;
-}
-
-.subtitulo {
-  font-size: 15px;
-  line-height: 20px;
-  color: var(--color-fg-muted);
-  min-height: 20px;
-}
+/* La cabecera es `components/layout/cabecera-grande` (compartida); aquí,
+ * solo los botones redondos de Hoy que van en sus acciones. */
 
 .botones {
   display: flex;
@@ -198,7 +123,24 @@
   margin: 22px 4px 8px;
 }
 
+.cabezaTitulo {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.cabezaDetalle {
+  font-size: 15px;
+  color: var(--color-fg-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
 .cabeza h2 {
+  flex: none;
   font-family: var(--font-titulos);
   font-size: 20px;
   font-weight: 700;
@@ -273,7 +215,10 @@
   box-shadow: var(--sombra-tarjeta);
 }
 
+/* Alturas redondas en el lugar, el «ahora» y el consejo: las mismas que el
+ * esqueleto (`EsqueletoDelTiempo`), sea cual sea la letra del dispositivo. */
 .lugar {
+  min-height: 20px;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -293,6 +238,7 @@
 }
 
 .ahora {
+  min-height: 81px;
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
@@ -343,12 +289,14 @@
   height: 15px;
 }
 
+/* Arriba de las horas queda siempre una franja de 24 para el rótulo de la
+ * puesta de sol: esté o no, la tira mide lo mismo (y el esqueleto también). */
 .horas {
   position: relative;
   display: grid;
   grid-template-columns: repeat(8, minmax(0, 1fr));
   margin: 12px -6px 0;
-  padding-top: 10px;
+  padding-top: 24px;
   border-top: 0.5px solid var(--color-border);
   list-style: none;
 }
@@ -402,13 +350,13 @@
 /* La sesión sobre la tira: su deporte al 16 %, con su raya debajo. */
 .banda {
   position: absolute;
-  top: 8px;
+  top: 22px;
   bottom: 0;
   left: calc(var(--desde) * 100%);
   width: calc(var(--ancho) * 100%);
   border-radius: var(--radio-chip);
   border-bottom: 3px solid var(--c);
-  background: color-mix(in srgb, var(--c) 16%, transparent);
+  background: var(--relleno, color-mix(in srgb, var(--c) 16%, transparent));
 }
 
 .bandaTexto {
@@ -432,15 +380,40 @@
   right: 0;
 }
 
-/* La puesta de sol: una raya fina de latón en su hora. */
+/* La puesta de sol: una marca corta que cuelga de la línea de arriba en su
+ * hora, con su rótulo al lado, por encima de las horas: no cruza ninguna. */
 .puesta {
   position: absolute;
-  top: 6px;
-  bottom: 2px;
+  top: 0;
   left: calc(var(--en) * 100%);
   width: 0;
-  border-left: 1.5px dashed var(--color-acento-texto);
-  z-index: 1;
+  height: 5px;
+  border-left: 1.5px solid var(--color-acento-texto);
+}
+
+/* Debajo de la marca, sin tocarla (5 + 1), y por encima de las horas (6 + 14 < 24). */
+.puestaTexto {
+  position: absolute;
+  top: 6px;
+  left: 0;
+  transform: translateX(-50%);
+  padding-inline: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 14px;
+  white-space: nowrap;
+  color: var(--color-acento-texto);
+}
+
+/* Junto a los bordes, el rótulo se apoya hacia dentro. */
+.puesta[data-borde="inicio"] .puestaTexto {
+  transform: none;
+}
+
+.puesta[data-borde="fin"] .puestaTexto {
+  left: auto;
+  right: 0;
+  transform: none;
 }
 
 /* El tiempo guardado y el que llega comparten celda (ver TiempoConRespaldo). */
@@ -462,6 +435,7 @@
 }
 
 .consejo {
+  min-height: 19px;
   margin-top: 26px;
   font-size: 13.5px;
   line-height: 1.4;
@@ -751,6 +725,12 @@
   border-radius: var(--radio-boton);
   font-size: 16px;
   white-space: nowrap;
+  /* La misma letra y peso en el principal y el secundario, y sin halo: el
+   * `oro` compartido trae 800 y una sombra de latón (globals.css, para toda
+   * la app); en Hoy manda el sistema a 600. */
+  font-family: inherit;
+  font-weight: 600;
+  box-shadow: none;
 }
 
 .menores {
@@ -893,6 +873,12 @@
   border-radius: var(--radio-boton);
   font-size: 16px;
   white-space: nowrap;
+  /* La misma letra y peso en el principal y el secundario, y sin halo: el
+   * `oro` compartido trae 800 y una sombra de latón (globals.css, para toda
+   * la app); en Hoy manda el sistema a 600. */
+  font-family: inherit;
+  font-weight: 600;
+  box-shadow: none;
 }
 
 /* «Ese día» (con `?day=`): dónde estás y la vuelta a hoy. */
@@ -1158,13 +1144,15 @@
   border-radius: 2px 2px 1px 1px;
 }
 
-.esqHoras {
-  display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
-  gap: 10px;
-  margin-top: 12px;
-  padding-top: 10px;
-  border-top: 0.5px solid var(--color-border);
+/* El texto del esqueleto ocupa su sitio pero no se ve: solo el bloque gris. */
+.esqTexto {
+  border-radius: var(--radius-md);
+  background: var(--color-surface-2);
+}
+
+.esqTexto,
+.esqTexto * {
+  color: transparent !important;
 }
 
 /* ─────────────────────────────────────────────────────  Entrada */
