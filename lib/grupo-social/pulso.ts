@@ -87,14 +87,12 @@ export function reloj(segundos: number): string {
 }
 
 /** Ritmo en «m:ss» (ritmos de carrera y de nado). */
-function ritmo(segundos: number): string {
-  const t = Math.round(segundos);
-  return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`;
-}
 
 /**
- * Las (hasta) tres cifras de la tarjeta: distancia, tiempo y ritmo o
- * velocidad. Solo lo que se puede calcular con lo que llega: sin distancia,
+ * Las cifras de la tarjeta: distancia y tiempo, LAS MISMAS que el feed de
+ * siempre (`metaDeEntreno`) y las que promete la hoja «Qué compartes». Sin
+ * ritmo ni velocidad: se podrían calcular, pero el grupo nunca los ha
+ * enseñado y no se añade nada que un miembro no viera ya. Sin distancia,
  * solo el tiempo; sin nada, ninguna (la tarjeta enseña solo el título).
  */
 export function cifrasDeEntreno(f: Pick<FilaFeed, "duracion_s" | "distancia_m" | "deporte">): Cifra[] {
@@ -109,11 +107,6 @@ export function cifrasDeEntreno(f: Pick<FilaFeed, "duracion_s" | "distancia_m" |
     );
   }
   if (dur != null) out.push({ etiqueta: "Tiempo", valor: reloj(dur), unidad: null });
-  if (dur != null && dist != null) {
-    if (f.deporte === "natacion") out.push({ etiqueta: "Ritmo", valor: ritmo((dur / dist) * 100), unidad: "/100 m" });
-    else if (f.deporte === "carrera") out.push({ etiqueta: "Ritmo", valor: ritmo(dur / (dist / 1000)), unidad: "/km" });
-    else if (f.deporte === "ciclismo") out.push({ etiqueta: "Velocidad", valor: ES1.format(dist / 1000 / (dur / 3600)), unidad: "km/h" });
-  }
   return out;
 }
 
@@ -133,15 +126,21 @@ export interface Anillo {
   clave: ClaveAnillo;
   nombre: string;
   /**
-   * `cifras`: hay hecho y objetivo; `sin_objetivo`: hay volumen pero el
-   * entrenador no puso meta (el anillo no se llena: no se inventa una);
-   * `sin_cifras`: grupo pequeño, la base solo dice si se llegó.
+   * `cifras`: hay hecho y objetivo; `referencia`: no hay meta y el anillo
+   * se mide con el mejor de los 3 meses anteriores (o el récord del grupo),
+   * dicho en su pie; `sin_objetivo`: ni meta ni referencia (el anillo no se
+   * llena: no se inventa nada); `sin_cifras`: grupo pequeño, la base solo
+   * dice si se llegó.
    */
-  tipo: "cifras" | "sin_objetivo" | "sin_cifras";
+  tipo: "cifras" | "referencia" | "sin_objetivo" | "sin_cifras";
   /** La cifra grande, sin unidad («58»). */
   hecho: string | null;
-  /** «/ 70 km», o la unidad sola si no hay objetivo («km este mes»). */
+  /** «/ 70 km»; sin objetivo, la unidad («km», o «km este mes» si no hay con qué medirlo). */
   pie: string;
+  /** Sin meta, con qué se mide el anillo: «mejor mes 410» o «récord 560»; si no, `null`. */
+  nota: string | null;
+  /** De dónde sale esa medida, para la nota de la tarjeta. */
+  vara: "meses" | "record" | null;
   /** 0-1: lo que se pinta del anillo. */
   fraccion: number;
   alcanzada: boolean;
@@ -154,15 +153,38 @@ export interface Anillos {
   mes: string;
   dia: number;
   dias: number;
-  /** «Bici, ya conseguida», «Carrera, por delante del mes», «Día 23 de 31». */
+  /** «Bici, ya conseguida», «Carrera, por delante del mes», «Así va el mes». */
   titular: string;
   anillos: Anillo[];
+  /** La nota de la tarjeta si algún anillo se mide con una referencia y no con una meta. */
+  referencia: string | null;
+}
+
+/** El mes anterior a «YYYY-MM». */
+function mesAnterior(mes: string): string {
+  const [a, m] = mes.split("-").map(Number) as [number, number];
+  return m === 1 ? `${a - 1}-12` : `${a}-${String(m - 1).padStart(2, "0")}`;
+}
+
+/**
+ * La vara de un anillo sin meta: el mejor «hecho» de ese deporte en los 3
+ * meses ANTERIORES (el que va no cuenta), del historial que ya se lee; si no
+ * hay, el récord del grupo que trae la propia fila. Nada inventado.
+ */
+function referenciaDe(fila: FilaMetaMes, historial: readonly FilaMetaMes[]): { valor: number; de: "meses" | "record" } | null {
+  const tres = new Set<string>();
+  let m = fila.mes.slice(0, 7);
+  for (let i = 0; i < 3; i++) tres.add((m = mesAnterior(m)));
+  const mejor = Math.max(0, ...historial.filter((h) => h.clave === fila.clave && tres.has(h.mes.slice(0, 7)) && h.hecho != null).map((h) => h.hecho!));
+  if (mejor > 0) return { valor: mejor, de: "meses" };
+  if (fila.record != null && fila.record > 0) return { valor: fila.record, de: "record" };
+  return null;
 }
 
 const sinUnidad = (unidad: UnidadMeta, v: number) => formatearMeta(unidad, v).replace(/\s+(km|h|ses\.)$/, "");
 const nombreDeUnidad = (unidad: UnidadMeta) => (unidad === "sesiones" ? "ses." : unidad);
 
-function anilloDe(fila: FilaMetaMes, clave: ClaveAnillo): Anillo {
+function anilloDe(fila: FilaMetaMes, clave: ClaveAnillo, historial: readonly FilaMetaMes[]): Anillo {
   const nombre = NOMBRE_DE_META[clave];
   const u = nombreDeUnidad(fila.unidad);
   if (fila.hecho == null) {
@@ -172,18 +194,40 @@ function anilloDe(fila: FilaMetaMes, clave: ClaveAnillo): Anillo {
       tipo: "sin_cifras",
       hecho: null,
       pie: fila.alcanzada ? "Conseguida" : "En marcha",
+      nota: null,
+      vara: null,
       fraccion: fila.alcanzada ? 1 : 0,
       alcanzada: fila.alcanzada,
       texto: `${nombre}: ${fila.alcanzada ? "meta conseguida" : "en marcha"}`,
     };
   }
   if (fila.objetivo == null || !(fila.objetivo > 0)) {
+    const ref = referenciaDe(fila, historial);
+    if (ref) {
+      const vara = sinUnidad(fila.unidad, ref.valor);
+      return {
+        clave,
+        nombre,
+        tipo: "referencia",
+        hecho: sinUnidad(fila.unidad, fila.hecho),
+        pie: u,
+        nota: `${ref.de === "meses" ? "mejor mes" : "récord"} ${vara}`,
+        vara: ref.de,
+        fraccion: Math.min(1, Math.max(0, fila.hecho / ref.valor)),
+        alcanzada: false,
+        texto: `${nombre}: ${formatearMeta(fila.unidad, fila.hecho)} este mes, sin meta; ${
+          ref.de === "meses" ? "su mejor mes de los 3 anteriores fue" : "el récord del grupo es"
+        } ${formatearMeta(fila.unidad, ref.valor)}`,
+      };
+    }
     return {
       clave,
       nombre,
       tipo: "sin_objetivo",
       hecho: sinUnidad(fila.unidad, fila.hecho),
       pie: `${u} este mes`,
+      nota: null,
+      vara: null,
       fraccion: 0,
       alcanzada: false,
       texto: `${nombre}: ${formatearMeta(fila.unidad, fila.hecho)} este mes, sin meta`,
@@ -197,6 +241,8 @@ function anilloDe(fila: FilaMetaMes, clave: ClaveAnillo): Anillo {
     tipo: "cifras",
     hecho,
     pie: `/ ${objetivo}`,
+    nota: null,
+    vara: null,
     fraccion: Math.min(1, Math.max(0, fila.hecho / fila.objetivo)),
     alcanzada: fila.alcanzada || fila.hecho >= fila.objetivo,
     texto: `${nombre}: ${formatearMeta(fila.unidad, fila.hecho)} de ${objetivo}${fila.alcanzada ? ", meta conseguida" : ""}`,
@@ -213,16 +259,26 @@ function lista(nombres: string[]): string {
  * `null` si no llega ninguno de los tres. El Total y la fuerza no tienen
  * anillo: siguen en la hoja de cada meta.
  */
-export function anillosDelMes(filas: readonly FilaMetaMes[], hoy: string): Anillos | null {
+export function anillosDelMes(filas: readonly FilaMetaMes[], hoy: string, historial: readonly FilaMetaMes[] = []): Anillos | null {
   const anillos = ORDEN_DE_ANILLOS.map((c) => {
     const f = filas.find((x) => x.clave === c);
-    return f ? anilloDe(f, c) : null;
+    return f ? anilloDe(f, c, historial) : null;
   }).filter((a): a is Anillo => a !== null);
   if (anillos.length === 0) return null;
+  const conVara = anillos.filter((a) => a.tipo === "referencia");
+  const referencia =
+    conVara.length === 0
+      ? null
+      : conVara.every((a) => a.vara === "record")
+        ? "Sin meta, el anillo se mide con el récord del grupo."
+        : conVara.every((a) => a.vara === "meses")
+          ? "Sin meta, el anillo se mide con el mejor de los 3 meses anteriores."
+          : "Sin meta, el anillo se mide con el mejor de los 3 meses anteriores o, si no lo hay, con el récord del grupo.";
 
   const { dia, dias } = diaDelMes(hoy);
   const conseguidas = anillos.filter((a) => a.alcanzada).map((a) => a.nombre);
-  let titular = `Día ${dia} de ${dias}`;
+  // El rótulo ya dice el día («Metas de diciembre · día 23 de 31»): el titular no lo repite.
+  let titular = "Así va el mes";
   if (conseguidas.length === anillos.length) titular = "Todas conseguidas";
   else if (conseguidas.length > 0) titular = `${lista(conseguidas)}, ${conseguidas.length === 1 ? "ya conseguida" : "ya conseguidas"}`;
   else {
@@ -232,10 +288,12 @@ export function anillosDelMes(filas: readonly FilaMetaMes[], hoy: string): Anill
     }).filter((x) => x?.r);
     const delante = ritmos.filter((x) => x!.r === "por_delante").map((x) => x!.nombre);
     const alRitmo = ritmos.filter((x) => x!.r === "al_ritmo").map((x) => x!.nombre.toLowerCase());
+    const encima = conVara.filter((a) => a.fraccion >= 1).map((a) => a.nombre);
     if (delante.length > 0) titular = `${lista(delante)}, por delante del mes`;
     else if (alRitmo.length > 0) titular = `Al ritmo en ${lista(alRitmo)}`;
+    else if (encima.length > 0) titular = `${lista(encima)}, por encima de ${conVara.every((a) => a.vara === "record") ? "su récord" : "su mejor mes"}`;
   }
-  return { mes: nombreDelMes(hoy.slice(0, 7)), dia, dias, titular, anillos };
+  return { mes: nombreDelMes(hoy.slice(0, 7)), dia, dias, titular, anillos, referencia };
 }
 
 /** El pie de la tarjeta: la semana del grupo («64 %», «meta 80 %»), o `null` si no hay. */

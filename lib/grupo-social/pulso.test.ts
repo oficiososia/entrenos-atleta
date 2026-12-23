@@ -78,23 +78,20 @@ describe("la fila «Hoy»", () => {
 });
 
 describe("las cifras de una tarjeta", () => {
-  it("bici: distancia, tiempo y velocidad", () => {
+  it("bici: distancia y tiempo, como el feed de siempre (sin velocidad)", () => {
     expect(cifrasDeEntreno({ deporte: "ciclismo", distancia_m: 96400, duracion_s: 12612 })).toEqual([
       { etiqueta: "Distancia", valor: "96,4", unidad: "km" },
       { etiqueta: "Tiempo", valor: "3:30:12", unidad: null },
-      { etiqueta: "Velocidad", valor: "27,5", unidad: "km/h" },
     ]);
   });
 
-  it("carrera: ritmo por km; natación: metros y ritmo por 100 m", () => {
-    expect(cifrasDeEntreno({ deporte: "carrera", distancia_m: 10000, duracion_s: 2950 })[2]).toEqual({
-      etiqueta: "Ritmo",
-      valor: "4:55",
-      unidad: "/km",
-    });
+  it("carrera y natación: sin ritmo; la natación en metros", () => {
+    expect(cifrasDeEntreno({ deporte: "carrera", distancia_m: 10000, duracion_s: 2950 })).toHaveLength(2);
     const nado = cifrasDeEntreno({ deporte: "natacion", distancia_m: 2400, duracion_s: 2520 });
-    expect(nado[0]).toEqual({ etiqueta: "Distancia", valor: "2.400", unidad: "m" });
-    expect(nado[2]).toEqual({ etiqueta: "Ritmo", valor: "1:45", unidad: "/100 m" });
+    expect(nado).toEqual([
+      { etiqueta: "Distancia", valor: "2.400", unidad: "m" },
+      { etiqueta: "Tiempo", valor: "42:00", unidad: null },
+    ]);
   });
 
   it("sin distancia, solo el tiempo; sin nada, nada", () => {
@@ -132,9 +129,33 @@ describe("los anillos del mes", () => {
     expect(a).toMatchObject({ mes: "diciembre", dia: 23, dias: 31 });
   });
 
-  it("sin objetivo no inventa una meta: el anillo queda vacío y se ve el volumen", () => {
+  it("sin objetivo ni referencia no inventa nada: el anillo queda vacío y se ve el volumen", () => {
     const a = anillosDelMes([meta({ clave: "carrera", hecho: 312.4, objetivo: null, modo: "sin_meta" })], HOY)!;
     expect(a.anillos[0]).toMatchObject({ tipo: "sin_objetivo", hecho: "312", pie: "km este mes", fraccion: 0 });
+    expect(a.referencia).toBeNull();
+  });
+
+  it("sin objetivo, el anillo se mide con el mejor de los 3 meses anteriores, y lo dice", () => {
+    const historial = [
+      meta({ mes: "2026-08", hecho: 900, objetivo: null }), // fuera de los 3 meses
+      meta({ mes: "2026-09", hecho: 380, objetivo: null }),
+      meta({ mes: "2026-10", hecho: 410.2, objetivo: null }),
+      meta({ mes: "2026-11", hecho: 350, objetivo: null }),
+      meta({ mes: "2026-11", clave: "natacion", hecho: 999, objetivo: null }), // otro deporte
+      meta({ mes: "2026-12", hecho: 999, objetivo: null }), // el mes en curso no cuenta
+    ];
+    const a = anillosDelMes([meta({ clave: "carrera", hecho: 312.4, objetivo: null, modo: "sin_meta" })], HOY, historial)!;
+    expect(a.anillos[0]).toMatchObject({ tipo: "referencia", hecho: "312", pie: "km", nota: "mejor mes 410", vara: "meses", alcanzada: false });
+    expect(a.anillos[0]!.fraccion).toBeCloseTo(312.4 / 410.2);
+    expect(a.anillos[0]!.texto).toBe("Carrera: 312 km este mes, sin meta; su mejor mes de los 3 anteriores fue 410 km");
+    expect(a.referencia).toBe("Sin meta, el anillo se mide con el mejor de los 3 meses anteriores.");
+  });
+
+  it("sin historial, la referencia es el récord del grupo; pasarla llena el anillo", () => {
+    const a = anillosDelMes([meta({ clave: "carrera", hecho: 600, objetivo: null, record: 560 })], HOY)!;
+    expect(a.anillos[0]).toMatchObject({ tipo: "referencia", pie: "km", nota: "récord 560", fraccion: 1 });
+    expect(a.titular).toBe("Carrera, por encima de su récord");
+    expect(a.referencia).toBe("Sin meta, el anillo se mide con el récord del grupo.");
   });
 
   it("en un grupo pequeño solo dice si se llegó", () => {
@@ -152,7 +173,7 @@ describe("los anillos del mes", () => {
     // Día 23 de 31: el ritmo lineal de 100 es ~74.
     expect(anillosDelMes([meta({ hecho: 90 })], HOY)!.titular).toBe("Carrera, por delante del mes");
     expect(anillosDelMes([meta({ hecho: 74 })], HOY)!.titular).toBe("Al ritmo en carrera");
-    expect(anillosDelMes([meta({ hecho: 20 })], HOY)!.titular).toBe("Día 23 de 31");
+    expect(anillosDelMes([meta({ hecho: 20 })], HOY)!.titular).toBe("Así va el mes");
   });
 
   it("sin ninguno de los tres, no hay tarjeta de anillos", () => {
