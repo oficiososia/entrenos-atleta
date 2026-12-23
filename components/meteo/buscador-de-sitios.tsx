@@ -1,9 +1,12 @@
 "use client";
 
 import { LIMITE_BUSQUEDA_MUNICIPIO } from "@/lib/athlete/limites";
-import { useState, useTransition } from "react";
+import { useId, useState, useTransition } from "react";
+import { Loader2, Search } from "lucide-react";
 
-import { CLASE_FILA, CLASE_LISTA, piezasDeFila as f } from "@/components/cuenta/lista-de-ajustes";
+import k from "@/components/cuenta/ajustes.module.css";
+import v from "@/components/cuenta/subpantallas.module.css";
+import { CLASE_FILA, CLASE_LISTA, piezasDeFila as f, piezasDeFormulario as pf } from "@/components/cuenta/lista-de-ajustes";
 import { CampoDeBusqueda } from "@/components/ui/campo-de-busqueda";
 import { cn } from "@/lib/utils";
 import type { Localidad } from "@/lib/meteo/localidad";
@@ -23,6 +26,13 @@ import styles from "./vista-del-tiempo.module.css";
  * tal cual (en el panel de sitios, `interior`; sobre el cielo, `vidrio`).
  * Sobre el cielo, el error va en la pastilla roja de la vista (`.error`): el
  * rojo de texto directo sobre el azul no se leía (T-11).
+ *
+ * `variante="filas"` (23-dic-2026, Ajustes con la base de iPhone): para ir
+ * DENTRO de la tarjeta de un grupo de `/ajustes/tiempo`. No pinta caja propia:
+ * devuelve filas sueltas (el campo como fila, con su lupa y «Buscar» en la
+ * tinta del acento; cada resultado, una fila; el aviso, otra), que la tarjeta
+ * separa con sus filetes. La lógica es la misma. Las otras tres pantallas que
+ * lo usan (El tiempo, el comparador y «Nueva ruta») siguen con la cápsula.
  */
 export function BuscadorDeSitios({
   alElegir,
@@ -32,7 +42,13 @@ export function BuscadorDeSitios({
   forma,
   material,
   enfocar = false,
+  variante = "capsula",
+  idDelCampo,
 }: {
+  /** `filas`: sin caja propia, para ir dentro de la tarjeta de un grupo de Ajustes. */
+  variante?: "capsula" | "filas";
+  /** El `id` del campo (solo `filas`): quien lo pinta puede llevarle el foco. */
+  idDelCampo?: string;
   forma?: "pildora" | "interior";
   material?: "superficie" | "vidrio";
   /** Enfoca el campo al aparecer (cuando se abre con un botón). */
@@ -62,6 +78,100 @@ export function BuscadorDeSitios({
       else setError(r.motivo);
     });
   };
+
+  const idPropio = useId();
+
+  if (variante === "filas") {
+    const id = idDelCampo ?? `${idPropio}-campo`;
+    const apagado = ocupado || texto.trim().length < 2;
+    return (
+      <>
+        <form
+          role="search"
+          className={k.fila}
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!buscando) buscar();
+          }}
+        >
+          <Search className={v.lupa} aria-hidden />
+          <label htmlFor={id} className="sr-only">
+            Buscar un municipio
+          </label>
+          <input
+            id={id}
+            type="search"
+            enterKeyHint="search"
+            inputMode="search"
+            autoComplete="address-level2"
+            autoCorrect="off"
+            spellCheck={false}
+            maxLength={LIMITE_BUSQUEDA_MUNICIPIO}
+            autoFocus={enfocar}
+            value={texto}
+            onChange={(e) => {
+              setTexto(e.target.value);
+              setError(null);
+              alEscribir?.();
+            }}
+            placeholder={placeholder}
+            aria-invalid={error != null || undefined}
+            aria-describedby={error ? `${id}-error` : undefined}
+            data-izquierda=""
+            className={cn(pf.campo, v.busqueda)}
+          />
+          {/* Apagado no es desactivado: Enter y el toque siguen llegando a
+              `buscar`, que explica lo de las dos letras (como la cápsula). */}
+          <button
+            type="submit"
+            className={cn(v.buscar, "pulsable")}
+            aria-label={buscando ? "Buscando" : undefined}
+            aria-busy={buscando || undefined}
+            disabled={buscando}
+            aria-disabled={(!buscando && apagado) || undefined}
+          >
+            {buscando ? <Loader2 className={cn(v.giro, "animate-spin")} aria-hidden /> : "Buscar"}
+          </button>
+          <span role="status" className="sr-only">
+            {buscando
+              ? "Buscando…"
+              : resultados
+                ? resultados.length === 0
+                  ? "Ningún municipio con ese nombre"
+                  : `${resultados.length} ${resultados.length === 1 ? "municipio" : "municipios"}`
+                : ""}
+          </span>
+        </form>
+
+        {error ? (
+          <p id={`${id}-error`} role="alert" className={v.nota} data-tono="error">
+            {error}
+          </p>
+        ) : null}
+
+        {resultados?.length === 0 ? <p className={v.nota}>Ningún municipio con ese nombre. Prueba con otro o con el de al lado.</p> : null}
+
+        {resultados?.map((l) => (
+          <button
+            key={`${l.nombre}|${l.lat}|${l.lon}`}
+            type="button"
+            className={cn(CLASE_FILA, "cursor-pointer disabled:cursor-default disabled:opacity-50")}
+            disabled={ocupado}
+            onClick={() => {
+              setResultados(null);
+              setTexto("");
+              alElegir(l);
+            }}
+          >
+            <span className={f.texto}>
+              <span className={f.titulo}>{l.nombre}</span>
+              {l.zona && <span className={f.detalle}>{l.zona}</span>}
+            </span>
+          </button>
+        ))}
+      </>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-3">
