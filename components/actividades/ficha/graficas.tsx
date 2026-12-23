@@ -1,7 +1,7 @@
 "use client";
 
 import { Clock } from "lucide-react";
-import { useCallback, useMemo, useRef, type KeyboardEvent, type PointerEvent } from "react";
+import { useCallback, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 
 import { formatPace, formatSpeed, formatSwimPace, formatTimePrecise } from "@/lib/actividades/format";
 import { SIN_DATO_EN_LA_FICHA, type SeriesDeLaFicha } from "@/lib/actividades/ficha";
@@ -21,6 +21,9 @@ import s from "./ficha.module.css";
  *  · Con el teclado: es un `slider`; ← → mueven un punto, con Mayús diez,
  *    Inicio y Fin van a los extremos y Escape lo devuelve a su sitio.
  *  · El mismo cursor mueve el punto del mapa (`cursor.tsx`).
+ *  · El marco de foco solo sale con el teclado: tras tocar o pulsar con el
+ *    ratón no se pinta (`data-puntero`), aunque el navegador dé el foco por
+ *    visible.
  *
  * El color solo identifica la serie en su raya de la lectura; cada gráfica
  * lleva además su nombre escrito, y los valores van en la tinta del texto.
@@ -118,6 +121,8 @@ export function GraficasDeLaFicha({ series, disciplina, conPotencia }: { series:
   const inicio = useInicioDelCursor();
   const poner = usePonerCursor();
   const lienzo = useRef<HTMLDivElement>(null);
+  // ¿Lo último fue un dedo o el ratón? Entonces el foco no lleva marco.
+  const [conPuntero, setConPuntero] = useState(false);
   const n = series.t.length;
 
   const graficas = useMemo(() => {
@@ -146,6 +151,7 @@ export function GraficasDeLaFicha({ series, disciplina, conPotencia }: { series:
   };
 
   const alTeclear = (e: KeyboardEvent<HTMLDivElement>) => {
+    setConPuntero(false);
     const paso = e.shiftKey ? 10 : 1;
     const ahora = indice ?? 0;
     let nuevo: number | null | undefined;
@@ -201,9 +207,14 @@ export function GraficasDeLaFicha({ series, disciplina, conPotencia }: { series:
         aria-valuemax={Math.round(total)}
         aria-valuenow={Math.round(indice == null ? 0 : series.t[indice])}
         aria-valuetext={lecturaHablada}
-        onPointerDown={alMover}
+        onPointerDown={(e) => {
+          setConPuntero(true);
+          alMover(e);
+        }}
         onPointerMove={alMover}
         onKeyDown={alTeclear}
+        onBlur={() => setConPuntero(false)}
+        data-puntero={conPuntero || undefined}
         data-graficas-enlazadas
       >
         {graficas.map((g) => {

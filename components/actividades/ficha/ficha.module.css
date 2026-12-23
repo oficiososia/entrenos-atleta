@@ -427,6 +427,13 @@
   outline-offset: 4px;
 }
 
+/* El marco es para quien llega con el teclado. Tras un toque o una pulsación
+ * del ratón no se pinta, aunque el navegador dé el foco por visible. */
+.lienzoDeGraficas[data-puntero],
+.lienzoDeGraficas:focus:not(:focus-visible) {
+  outline: none;
+}
+
 .grafica {
   min-width: 0;
 }
