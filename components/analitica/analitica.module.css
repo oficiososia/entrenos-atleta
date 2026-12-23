@@ -37,9 +37,12 @@
   flex: none;
 }
 
-/* El último hijo es siempre la pila del detalle o la portada: su relleno es el
- * aire del final (una caja aparte se movería cuando llega contenido). */
-.pagina > :last-child {
+/* Lo último de cada pantalla es la portada o la pila del detalle: su relleno
+ * es el aire del final. No vale `:last-child` (el detalle llega dentro de un
+ * envoltorio `display: contents`) ni una caja aparte (se movería al llegar
+ * contenido). */
+.portada,
+.detalle {
   padding-bottom: 24px;
 }
 
