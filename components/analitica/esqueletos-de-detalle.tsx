@@ -45,13 +45,29 @@ export function MarcasEsqueleto() {
   );
 }
 
-/** Potencia y Carrera: la cifra con su frase y la curva con su tira de cifras. */
-export function CurvaEsqueleto() {
+/**
+ * Potencia y Carrera: la cifra con su frase y la curva con su tira de cifras
+ * y su pie. Los textos tapados miden lo que los que llegan (misma frase, con
+ * ceros por cifras), así que parten en las mismas líneas a cualquier ancho.
+ */
+export function CurvaEsqueleto({ de }: { de: "potencia" | "carrera" }) {
   return (
     <div className={s.detalle}>
       <Cargando que="tus curvas" />
-      <CifraEsqueleto />
-      <GraficaEsqueleto alto={160} tira={5} />
+      {de === "potencia" ? (
+        <CifraEsqueleto frase="Lo que puedes sostener unos 40-60 min." boton />
+      ) : (
+        <CifraEsqueleto frase="Tu mejor 5 km de los últimos 90 días: 00:00, el 00 nov 2026." />
+      )}
+      <GraficaEsqueleto
+        alto={160}
+        tira={5}
+        pie={
+          de === "potencia"
+            ? "Vatios máximos sostenidos en cada duración. 00 salidas con potencia en los últimos 90 días."
+            : "Tu mejor ritmo en cada distancia; arriba, lo más rápido. 00 carreras con ritmo en los últimos 90 días."
+        }
+      />
     </div>
   );
 }

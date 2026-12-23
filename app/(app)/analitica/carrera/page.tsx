@@ -23,7 +23,7 @@ const corta = (m: number) => (m === 21097 ? "21 km" : m === 42195 ? "42 km" : fm
 export default function CarreraPage() {
   return (
     <Detalle id="carrera">
-      <Revelado fallback={<CurvaEsqueleto />}>
+      <Revelado fallback={<CurvaEsqueleto de="carrera" />}>
         <Carrera />
       </Revelado>
     </Detalle>

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import type { CSSProperties } from "react";
 
 import { Revelado } from "@/components/layout/transiciones";
+import { Icon } from "@/components/ui/icon";
 import { Detalle } from "@/components/analitica/portada";
 import { AvisoDeCurvas, CurvasAlDia } from "@/components/analitica/aviso-de-curvas";
 import { CifrasTecnicas, type CifraTecnica } from "@/components/analitica/cifras-tecnicas";
@@ -22,7 +23,7 @@ const DURACIONES = [5, 60, 300, 1200, 3600];
 export default function PotenciaPage() {
   return (
     <Detalle id="potencia">
-      <Revelado fallback={<CurvaEsqueleto />}>
+      <Revelado fallback={<CurvaEsqueleto de="potencia" />}>
         <Potencia />
       </Revelado>
     </Detalle>
@@ -44,6 +45,9 @@ async function Potencia() {
       <div className={s.detalle}>
         <CurvasAlDia lectura={lectura} />
         <div className={s.tarjeta}>
+          <span className={s.icono} style={{ "--c": "var(--ico-potencia)" } as CSSProperties} aria-hidden>
+            <Icon name="potencia" />
+          </span>
           <p className={s.vacio}>
             <b>Sin potenciómetro en la bici</b>
             {lectura.porPeriodo.todo.potencia.salidas > 0

@@ -16,22 +16,48 @@ const hueso = (ancho: number | string, alto: number, extra?: CSSProperties) => (
   <span className={s.hueso} style={{ width: ancho, height: alto, ...extra }} />
 );
 
-/** La tarjeta de la cifra grande: 48 de cifra y una frase. */
-export function CifraEsqueleto({ frases = 1 }: { frases?: number }) {
+/**
+ * La tarjeta de la cifra grande: 48 de cifra y una frase. `frase` es un texto
+ * del largo de la que llega (parte en las mismas líneas) y `boton` reserva el
+ * de «Cifras técnicas».
+ */
+export function CifraEsqueleto({
+  frases = 1,
+  frase = "Una frase que dice en llano lo que significa",
+  boton = false,
+}: {
+  frases?: number;
+  frase?: string;
+  boton?: boolean;
+}) {
   return (
     <div className={s.tarjeta} aria-hidden>
       <p className={s.cifra}>{hueso(132, 48)}</p>
       {Array.from({ length: frases }, (_, i) => (
         <p key={i} className={s.frase}>
-          <span className={s.huesoTexto}>Una frase que dice en llano lo que significa</span>
+          <span className={s.huesoTexto}>{frase}</span>
         </p>
       ))}
+      {boton ? <span className={`${s.hueso} ${s.boton} ${s.huesoDeBoton}`} /> : null}
     </div>
   );
 }
 
-/** Una tarjeta con gráfica: el título, la leyenda y el lienzo de `alto`. */
-export function GraficaEsqueleto({ alto = 160, tira = 0, lectura = false }: { alto?: number; tira?: number; lectura?: boolean }) {
+/**
+ * Una tarjeta con gráfica: el título, la leyenda y el lienzo de `alto`. `pie`
+ * es un texto del largo del pie que llega, para que parta en las mismas líneas.
+ */
+export function GraficaEsqueleto({
+  alto = 160,
+  tira = 0,
+  lectura = false,
+  pie,
+}: {
+  alto?: number;
+  tira?: number;
+  lectura?: boolean;
+  pie?: string;
+}) {
   return (
     <div className={s.tarjeta} aria-hidden>
       <h2 className={s.subtitulo}>
@@ -62,6 +88,11 @@ export function GraficaEsqueleto({ alto = 160, tira = 0, lectura = false }: { al
             </li>
           ))}
         </ul>
+      ) : null}
+      {pie ? (
+        <p className={s.pie}>
+          <span className={s.huesoTexto}>{pie}</span>
+        </p>
       ) : null}
     </div>
   );

@@ -5,7 +5,7 @@ import { CurvaEsqueleto } from "@/components/analitica/esqueletos-de-detalle";
 export default function Loading() {
   return (
     <Detalle id="carrera">
-      <CurvaEsqueleto />
+      <CurvaEsqueleto de="carrera" />
     </Detalle>
   );
 }

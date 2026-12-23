@@ -141,7 +141,7 @@ export function GraficaDeCurva({
               <line key={x.valor} x1="0" x2={g.ancho} y1={x.py} y2={x.py} className={s.guia} vectorEffect="non-scaling-stroke" />
             ))}
             {g.contexto ? <path d={g.contexto} className={s.lineaContexto} vectorEffect="non-scaling-stroke" /> : null}
-            <path d={g.linea} pathLength={1} className={s.linea} vectorEffect="non-scaling-stroke" />
+            <path d={g.linea} className={s.linea} vectorEffect="non-scaling-stroke" />
           </svg>
           <div className={s.cursor} style={{ "--x": `${(g.puntos[i].px / g.ancho) * 100}%` } as CSSProperties} aria-hidden>
             {yCtx != null ? <i style={{ "--y": `${(yCtx / g.alto) * 100}%`, "--c": "var(--pmc-contexto)" } as CSSProperties} /> : null}
