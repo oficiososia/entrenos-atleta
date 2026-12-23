@@ -110,7 +110,8 @@ export function FormaInteractiva({
   };
 
   const leido = punto ?? g.puntos[ultimo];
-  const cuando = punto ? fechaCorta(punto.date) : "Hoy";
+  // El último día de la serie es hoy: se llama igual lo elija el dedo o nadie.
+  const cuando = punto && indice !== ultimo ? fechaCorta(punto.date) : "Hoy";
 
   return (
     <div className={className}>
