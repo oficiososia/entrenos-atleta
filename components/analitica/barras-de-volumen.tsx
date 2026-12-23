@@ -103,6 +103,7 @@ export function BarrasDeVolumen({
                   <span
                     key={t.deporte}
                     className={s.tramo}
+                    data-trazo="barra"
                     style={{ "--c": t.color, height: `${(t.segundos / max) * 100}%` } as CSSProperties}
                   />
                 ))}
