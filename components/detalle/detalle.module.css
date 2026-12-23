@@ -1,0 +1,569 @@
+/*
+ * LA PANTALLA DE DETALLE (23-dic-2026, dirección A · Ficha). Piezas comunes al
+ * detalle de la sesión planificada y al de la actividad hecha (ver
+ * `components/detalle/LEEME.md`): el lienzo, la barra de arriba con su vuelta,
+ * el titular con el icono, la fila de cifras y la barra de acción de abajo.
+ *
+ * Solo tokens de Nexo: tarjetas a `--radius-tarjeta` (12), botones a
+ * `--radio-boton` (10), chips y cuadros de icono a `--radio-chip` (8). El
+ * desenfoque, solo en las dos capas que flotan (la barra de arriba plegada y
+ * la de acción). Movimiento: opacidad y transform, con la curva de iOS; con
+ * `prefers-reduced-motion`, quieto.
+ */
+
+/* ───────────────────────────────────────────────────────────  El lienzo */
+
+/*
+ * Va sobre `<Page>`. Le quita su relleno para que las dos barras lleguen de
+ * borde a borde: el margen lateral lo pone cada pieza con `--margen`, que
+ * sigue los mismos escalones que `<Page>` (16 · 24 · centrado en tableta · 32).
+ *
+ * `align-self: start` + `min-height: 100%`: el lienzo mide lo que su
+ * contenido y, como poco, la pantalla. Así las barras `sticky` se sostienen
+ * durante todo el desplazamiento (si midiera solo su fila de la rejilla del
+ * shell, se soltarían al pasar de una pantalla de alto) y, en una ficha corta,
+ * la barra de acción cae abajo del todo.
+ */
+.lienzo {
+  --curva: var(--ease-ios, cubic-bezier(0.32, 0.72, 0, 1));
+  --margen: 16px;
+  --vidrio-de-barra: color-mix(in srgb, var(--color-bg) 78%, transparent);
+}
+
+.lienzo.lienzo {
+  display: flex;
+  flex-direction: column;
+  align-self: start;
+  min-width: 0;
+  min-height: 100%;
+  padding: 0;
+}
+
+.lienzo > * {
+  flex: none;
+}
+
+@media (min-width: 640px) {
+  .lienzo {
+    --margen: 24px;
+  }
+}
+
+@media (min-width: 640px) and (max-width: 1023.98px) {
+  .lienzo {
+    --margen: max(24px, calc((100% - 592px) / 2));
+  }
+}
+
+@media (min-width: 1024px) {
+  .lienzo {
+    --margen: 32px;
+  }
+}
+
+/*
+ * Es una pantalla EMPUJADA: en el móvil no lleva la barra de pestañas (se
+ * vuelve con «‹»), y en su sitio va la barra de acción. No se toca el shell:
+ * esta regla la esconde solo mientras hay un lienzo de detalle en pantalla, y
+ * quita el hueco que el shell reserva al fondo para el botón central.
+ */
+@media (max-width: 1023.98px) {
+  :global([data-capa-de-hojas]):has(.lienzo) > :global(nav[aria-label="Navegación principal"]) {
+    display: none;
+  }
+
+  :global(main):has(.lienzo)::after {
+    display: none !important;
+  }
+}
+
+.cuerpo {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 0 var(--margen) 24px;
+}
+
+@media (min-width: 1024px) {
+  .cuerpo,
+  .nav,
+  .cabecera,
+  .barra {
+    width: 100%;
+    max-width: calc(760px + var(--margen) * 2);
+    margin-inline: auto;
+  }
+}
+
+/* ───────────────────────────────────────────────  La barra de arriba */
+
+/* Siempre a la vista: la vuelta a la izquierda y «⋯» a la derecha. El fondo
+ * con desenfoque y el título a 17 solo aparecen al plegarse el titular. */
+.nav {
+  position: sticky;
+  top: var(--safe-top);
+  z-index: 19;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(0, 1fr);
+  align-items: center;
+  gap: 4px;
+  height: 44px;
+  padding: 0 calc(var(--margen) - 10px);
+}
+
+.nav::before {
+  content: "";
+  position: absolute;
+  inset: calc(var(--safe-top) * -1) 0 0;
+  z-index: -1;
+  background: var(--vidrio-de-barra);
+  -webkit-backdrop-filter: var(--vidrio-desenfoque);
+  backdrop-filter: var(--vidrio-desenfoque);
+  border-bottom: 0.5px solid var(--color-border);
+  opacity: 0;
+  transition: opacity 0.25s var(--curva);
+}
+
+/* En escritorio la barra va centrada y estrecha: el fondo, también. */
+@media (min-width: 1024px) {
+  .nav::before {
+    border-radius: 0 0 var(--radius-tarjeta) var(--radius-tarjeta);
+  }
+}
+
+.nav[data-plegado]::before {
+  opacity: 1;
+}
+
+.volver {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 0 8px 0 2px;
+  border-radius: var(--radio-boton);
+  font-size: 17px;
+  color: var(--color-acento-texto);
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition:
+    opacity 0.2s var(--curva),
+    transform 0.4s var(--ease-spring, var(--curva));
+}
+
+.volver svg {
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+
+.volver span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.volver:active {
+  opacity: 0.55;
+}
+
+.volver:focus-visible,
+.redondo:focus-visible {
+  outline: 2px solid var(--color-fg);
+  outline-offset: -2px;
+}
+
+.navTitulo {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--color-fg);
+  opacity: 0;
+  transform: translateY(var(--mov-sm, 4px));
+  transition:
+    opacity 0.25s var(--curva),
+    transform 0.25s var(--curva);
+}
+
+.nav[data-plegado] .navTitulo {
+  opacity: 1;
+  transform: none;
+}
+
+.navAcciones {
+  justify-self: end;
+  display: flex;
+}
+
+/* El botón redondo de la barra («⋯»): 44 para el dedo. */
+.redondo {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: var(--color-acento-texto);
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition:
+    transform 0.3s var(--ease-spring, var(--curva)),
+    background-color 0.2s var(--curva);
+}
+
+.redondo svg {
+  width: 24px;
+  height: 24px;
+}
+
+.redondo:active {
+  background: var(--color-surface-2);
+}
+
+@media (hover: hover) {
+  .redondo:hover {
+    background: color-mix(in srgb, var(--color-fg) 6%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .redondo:active {
+    transform: scale(0.86);
+  }
+
+  .volver:active {
+    transform: scale(0.97);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav::before,
+  .navTitulo {
+    transition: none;
+  }
+
+  .navTitulo {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .lienzo {
+    --vidrio-de-barra: var(--color-bg);
+  }
+
+  .nav::before,
+  .barra {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* ─────────────────────────────────────────────────────────  El titular */
+
+.cabecera {
+  padding: 4px var(--margen) 0;
+}
+
+/* El icono y el título: la pareja del elemento compartido con la tarjeta. */
+.titular {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+}
+
+.icono {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-tarjeta);
+  background: color-mix(in srgb, var(--tinte, var(--color-fg-muted)) 16%, var(--color-surface));
+  color: var(--tinte-texto, var(--color-fg-muted));
+}
+
+.icono svg {
+  width: 30px;
+  height: 30px;
+}
+
+/* Dos deportes (el encadenado): los dos iconos, uno junto a otro. */
+.icono[data-doble] {
+  width: auto;
+  padding: 0 14px;
+  grid-auto-flow: column;
+  gap: 10px;
+}
+
+.icono[data-doble] svg {
+  width: 26px;
+  height: 26px;
+}
+
+.titular h1 {
+  max-width: 100%;
+  font-family: var(--font-titulos);
+  font-size: clamp(28px, 8.6vw, 34px);
+  font-weight: 700;
+  line-height: 1.18;
+  letter-spacing: 0.005em;
+  color: var(--color-fg);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.linea {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-height: 24px;
+  margin-top: 4px;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--color-fg-muted);
+}
+
+/* El chip de la línea («Hoy», «Hecha», «Omitida»). */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: var(--radio-chip);
+  background: var(--color-surface-2);
+  color: var(--color-fg-muted);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+.chip svg {
+  width: 13px;
+  height: 13px;
+}
+
+.chip[data-tono="acento"] {
+  background: var(--color-acento-tinte);
+  color: var(--color-acento-texto);
+}
+
+.chip[data-tono="hecho"] {
+  background: color-mix(in srgb, var(--color-success) 18%, transparent);
+  color: var(--color-success-text);
+}
+
+.chip[data-tono="aviso"] {
+  background: color-mix(in srgb, var(--color-warning) 18%, transparent);
+  color: var(--color-warning-text);
+}
+
+/* ─────────────────────────────────────────────────────  Secciones y tarjetas */
+
+.seccion {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.seccionCabeza {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 26px 4px 10px;
+}
+
+.seccionCabeza h2 {
+  min-width: 0;
+  font-family: var(--font-titulos);
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.005em;
+  color: var(--color-fg);
+}
+
+.seccionCabeza span {
+  flex: none;
+  font-size: 15px;
+  color: var(--color-fg-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.tarjeta {
+  position: relative;
+  min-width: 0;
+  border-radius: var(--radius-tarjeta);
+  background: var(--color-surface);
+  box-shadow: var(--sombra-tarjeta);
+}
+
+/* ────────────────────────────────────────────────────────  Las cifras */
+
+.cifras {
+  display: grid;
+  grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr));
+  margin-top: 16px;
+  padding: 14px 0;
+}
+
+.cifra {
+  position: relative;
+  min-width: 0;
+  padding: 0 14px;
+}
+
+.cifra + .cifra::before {
+  content: "";
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: 0;
+  border-left: 0.5px solid var(--color-border);
+}
+
+.cifra dt {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-fg-muted);
+}
+
+.cifra dd {
+  display: flex;
+  align-items: baseline;
+  gap: 3px;
+  min-width: 0;
+  margin-top: 2px;
+  white-space: nowrap;
+}
+
+/* Cada cifra cabe en su tercio: a 360 la letra cede un poco y, si aun así no
+ * cupiera, se recorta con «…» en vez de salirse de la tarjeta. */
+.cifra b {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-family: var(--font-cifras);
+  font-size: clamp(22px, 6.9vw, 28px);
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--color-fg);
+  font-variant-numeric: tabular-nums;
+}
+
+.cifra em {
+  flex: none;
+  font-style: normal;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-fg-muted);
+}
+
+/* Una cifra que es una frase («Sin detallar»). */
+.cifra[data-texto] b {
+  font-family: inherit;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 32px;
+}
+
+/* ───────────────────────────────────────────────  La barra de acción */
+
+/*
+ * Pegada abajo mientras se desplaza la ficha. Es el ÚLTIMO hijo del lienzo y
+ * está en el flujo: al llegar al final ocupa su sitio debajo de la última
+ * fila, así que nunca la tapa. `margin-top: auto` la baja al fondo en una
+ * ficha corta.
+ */
+.barra {
+  position: sticky;
+  bottom: 0;
+  z-index: 18;
+  margin-top: auto;
+  padding: 10px var(--margen) max(10px, var(--safe-bottom));
+  background: var(--vidrio-de-barra);
+  -webkit-backdrop-filter: var(--vidrio-desenfoque);
+  backdrop-filter: var(--vidrio-desenfoque);
+  border-top: 0.5px solid var(--color-border);
+}
+
+.barraDentro {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .lienzo {
+    --vidrio-de-barra: var(--color-bg);
+  }
+}
+
+/* En escritorio no hay pulgar que alcanzar: la acción va al pie, sin pegarse. */
+@media (min-width: 1024px) {
+  .barra {
+    position: static;
+    padding: 0 var(--margen) 32px;
+    background: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border-top: 0;
+  }
+
+  .barraDentro {
+    align-items: flex-start;
+  }
+
+  .barraDentro > * {
+    max-width: 360px;
+  }
+}
+
+/* ────────────────────────────────────────────────────────  Esqueleto */
+
+.esq {
+  position: relative;
+  overflow: hidden;
+  display: block;
+  border-radius: var(--radio-chip);
+  background: var(--color-surface-2);
+}
+
+/* El brillo es una capa que se desliza con `transform` (va en el compositor).
+ * Con movimiento reducido, quieto. */
+@media (prefers-reduced-motion: no-preference) {
+  .esq::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      color-mix(in srgb, var(--color-surface) 70%, transparent),
+      transparent
+    );
+    transform: translateX(calc(var(--mov-brillo) * -1));
+    animation: detalle-brillo 1.4s linear infinite;
+    will-change: transform;
+  }
+}
+
+@keyframes detalle-brillo {
+  to {
+    transform: translateX(var(--mov-brillo));
+  }
+}
