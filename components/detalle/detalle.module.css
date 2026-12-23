@@ -104,7 +104,9 @@
   top: var(--safe-top);
   z-index: 19;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(0, 1fr);
+  /* Los lados nunca ceden por debajo de lo suyo (la vuelta y el «⋯» siempre
+   * enteros): un título largo es el que se corta, con puntos suspensivos. */
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr);
   align-items: center;
   gap: 4px;
   height: 44px;
