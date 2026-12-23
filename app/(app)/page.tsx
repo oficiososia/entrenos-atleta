@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { unstable_rethrow } from "next/navigation";
+import { ChevronRight } from "lucide-react";
 
 import {
   fetchMyAssignments,
@@ -10,15 +12,12 @@ import { requireAthlete, type Athlete } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { hayQuePedirleDiasYHoras, leerPertenenciaAGrupo } from "@/lib/athlete/dias-horas-del-grupo";
 import { getPmcForecastForAthlete } from "@/lib/actividades/cached-queries";
-import { fetchCalendarMonthOrThrow } from "@/lib/athlete/calendar";
-import { lecturaDeFormaDelPmc } from "@/lib/athlete/semana-del-calendario";
-import { formaConTendencia, proximaCarrera, semanaDelPanel } from "@/lib/athlete/panel-de-hoy";
+import { proximaCarrera } from "@/lib/athlete/panel-de-hoy";
 import {
   isoOfUtc,
   parseIso,
   todayIso as computeTodayIso,
   weekIsosOf,
-  weekRangeLabel,
 } from "@/lib/athlete/agenda";
 import { fetchCurrentMicrocycleTarget } from "@/lib/athlete/microcycle";
 import {
@@ -27,9 +26,9 @@ import {
 } from "@/lib/athlete/goal-events";
 import { getAthleteZones } from "@/lib/athlete/zones-queries";
 import { exigenciaPrincipal, type Exigencia } from "@/lib/rutas/exigencia";
-import { MainAside, Page } from "@/components/layout/layouts";
-import { CabeceraDeHoy } from "@/components/hoy/cabecera-de-hoy";
-import { NotaDelEntrenadorVista } from "@/components/hoy/nota-del-entrenador";
+import { Page } from "@/components/layout/layouts";
+import { BotonesDeHoy } from "@/components/hoy/botones-de-hoy";
+import { TituloGrande } from "@/components/hoy/titulo-grande";
 import { leerNotaDelEntrenador } from "@/lib/athlete/nota-del-entrenador-queries";
 import { fetchUnreadCount } from "@/lib/athlete/messages";
 import type { AvisoId } from "@/components/hoy/avisos";
@@ -38,59 +37,64 @@ import { leerIntegraciones } from "@/lib/integraciones/leer";
 import { sinNingunaConexion } from "@/lib/integraciones/pasos";
 import { RELOJ_APAGADO } from "@/lib/intervals-icu/reloj-automatico";
 import { BannerDondeEntrenar } from "@/components/hoy/banner-donde-entrenar";
-import { hayTiempoDeLaSesion, TiempoDeLaSesion } from "@/components/meteo/tiempo-de-la-sesion";
-import { leerMisSitios } from "@/lib/meteo/sitios-queries";
-import { ProximosDias } from "@/components/meteo/proximos-dias";
-import { TiempoDeLaCabecera } from "@/components/meteo/tiempo-de-la-cabecera";
 import { buildHoyView, fechaLarga } from "@/components/hoy/view-model";
-import { HoyScreen, type PanelDelServidor } from "@/components/hoy/hoy-screen";
-import { TuForma, TuProximaCarrera } from "@/components/hoy/panel";
-import { EstaSemana } from "@/components/hoy/panel-semana";
-import { AccesoConHoja, Accesos, CLASE_ACCESO_ANCHO } from "@/components/hoy/accesos";
+import { HoyScreen } from "@/components/hoy/hoy-screen";
+import { AccesoConHoja } from "@/components/hoy/accesos";
 import { Icon } from "@/components/ui/icon";
 import { TirarParaRecargar } from "@/components/ui/tirar-para-recargar";
-import { HoySkeleton } from "@/components/hoy/hoy-skeleton";
+import {
+  CabezaDeSeccion,
+  EsqueletoDeForma,
+  EsqueletoDeHoy,
+  EsqueletoDeSesion,
+} from "@/components/hoy/esqueletos";
 import { EsqueletoSaliente, Pantalla, Revelado } from "@/components/layout/transiciones";
-import { EntradaEscalonada } from "@/components/layout/entrada-escalonada";
 import { HoyEmpty } from "@/components/hoy/hoy-empty";
 import { HoyLoadError } from "@/components/hoy/hoy-load-error";
 import { TraerAlAbrir } from "@/components/hoy/traer-al-abrir";
+import { TiempoDeHoyServidor } from "@/components/hoy/tiempo-de-hoy-servidor";
+import { TiempoGuardado } from "@/components/hoy/tiempo-de-hoy-vista";
+import { LoUltimo } from "@/components/hoy/lo-ultimo";
+import { TarjetaDeForma } from "@/components/forma/tarjeta-de-forma";
 import { TuLesion } from "@/components/lesiones/tu-lesion";
 import { leerMiLesion, type MiLesionLeida } from "@/lib/lesiones/mi-lesion-queries";
 import { dolorPorSesion, lesionesParaElDolor, pideDolor } from "@/lib/lesiones/dolor-del-atleta";
 import { sesionesParaLaMananaSiguiente } from "@/lib/lesiones/para-el-atleta";
 import { leerElGrupoEnHoy, type ElGrupoEnHoy } from "@/lib/grupo-social/en-hoy-queries";
 import { hoyEnMadrid } from "@/lib/grupo-social/semana";
-import { InsigniaRecienteVista } from "@/components/hoy/insignia-reciente";
-import { GrupoEnHoy } from "@/components/hoy/grupo-en-hoy";
 
-import styles from "@/components/hoy/hoy.module.css";
+import s from "@/components/hoy/pantalla.module.css";
 
 /**
- * «Hoy» — la pantalla de inicio del atleta, con el diseño aprobado por el
- * entrenador (promovido desde `app/preview-diseno/full`).
+ * «HOY», dirección A · Sesión (23-dic-2026). Lo que hay que saber antes de
+ * salir, en este orden:
  *
- * Es una PROMOCIÓN, no una reescritura: `buildHoyView()` ya recibía justo lo
- * que produce la app real, así que lo único que cambia respecto al banco de
- * pruebas es de dónde vienen los datos —`loadAssignmentsWindow`,
- * `fetchCurrentMicrocycleTarget`, `requireAthlete`— y ni una fórmula.
+ *   1. El título grande de iOS, «Hoy», con la fecha y el bloque; al bajar se
+ *      pliega en una barra con desenfoque (`TituloGrande`).
+ *   2. El tiempo a todo el ancho: ocho horas con tu sesión marcada y qué
+ *      ponerte (`TiempoDeHoyServidor`).
+ *   3. «Tu sesión»: la tarjeta con su estructura por zonas, que lleva al
+ *      detalle con el elemento compartido (`HoyScreen`).
+ *   4. «Tu forma»: seis semanas de forma y fatiga y las tres cifras
+ *      (`components/forma/`, compartido con otras pantallas).
+ *   5. «Lo último»: la insignia, tu grupo, tu entrenador y tu carrera.
  *
- * Los cuatro estados que el diseño no dibuja, y que un atleta se encuentra el
- * primer día, se resuelven aquí:
+ * CARGA: la página solo espera a saber quién eres; cada bloque lanza su
+ * lectura a la vez que los demás y se revela por su cuenta (`<Revelado>`,
+ * fundido del esqueleto al dato). El tiempo enseña mientras tanto el último
+ * guardado en el dispositivo, con su hora. Las lecturas son las de antes,
+ * menos dos (el calendario del mes y la previsión de siete días ya no se
+ * piden aquí): ni una consulta nueva a la base de datos.
  *
- *   cargando   → `<Suspense fallback={<HoySkeleton/>}>`, con la silueta de
- *                ESTA pantalla (ver `hoy-skeleton.tsx`).
- *   sin plan   → `HoyEmpty`, que distingue «no tienes nada» de «tu plan
- *                arranca el día X» — la distinción que costó 179cc00/7fc3d7f.
- *   descanso   → `RestDay` dentro de `HoyScreen`: el día vacío se DICE, no se
- *                deja en blanco.
- *   error      → `HoyLoadError`, con borde rojo y botón de reintento. No se
- *                parece en nada al vacío, que es exactamente el punto.
+ * ESTADOS: sin plan esta semana, «Semana en blanco» (`HoyEmpty`, que
+ * distingue «no tienes nada» de «tu plan arranca el día X», la distinción
+ * que costó 179cc00/7fc3d7f); descanso, dicho; hecha, con su chip y lo que
+ * contaste; fallo de carga, `HoyLoadError`, que no se parece en nada al
+ * vacío.
  *
- * El filtro de día sigue viviendo en `?day=YYYY-MM-DD`, como antes: navegable,
- * compartible y sin JS.
+ * El filtro de día sigue en `?day=YYYY-MM-DD` (lo usa el resumen lateral),
+ * dentro de la semana en curso, con «Volver a hoy».
  */
-
 export default async function HoyPage({
   searchParams,
 }: {
@@ -102,15 +106,13 @@ export default async function HoyPage({
     rawDay && /^\d{4}-\d{2}-\d{2}$/.test(rawDay) ? rawDay : null;
 
   return (
-    // Escalonada: los bloques de `HoyContent` entran uno detrás de otro, y su
-    // esqueleto se va fundiéndose (`EsqueletoSaliente`) al llegar el dato.
     <Pantalla entrada="escalonada">
       {/* Lo entrenado desde el cron, al abrir: si llega, «Hoy» se refresca solo. */}
       <TraerAlAbrir />
       <Suspense
         fallback={
           <EsqueletoSaliente>
-            <HoySkeleton />
+            <EsqueletoDeHoy />
           </EsqueletoSaliente>
         }
       >
@@ -121,191 +123,220 @@ export default async function HoyPage({
 }
 
 async function HoyContent({ filterDate }: { filterDate: string | null }) {
-  // FUERA del try: `requireAthlete` redirige (a /login o /sin-vincular) y un
-  // redirect de Next viaja como excepción. Atraparlo aquí convertiría "tu
-  // sesión ha caducado" en "no hemos podido cargar tus entrenos".
+  // FUERA de todo try: `requireAthlete` redirige (a /login o /sin-vincular) y
+  // un redirect de Next viaja como excepción.
   const athlete = await requireAthlete();
 
   const todayIso = computeTodayIso();
   const weekIsos = weekIsosOf(todayIso);
-  // El grupo (insignia nueva y «Tu grupo»): sale ya, en paralelo con todo, y
-  // se pinta en su <Suspense> sin frenar la sesión. Nunca lanza.
+  // Un `?day=` fuera de la semana en curso se ignora y manda hoy. Para mirar
+  // un día cualquiera está /calendario/dia/…
+  const focusIso = filterDate && weekIsos.includes(filterDate) ? filterDate : todayIso;
+
+  // TODO sale ya, a la vez. Ninguna lanza: cada una se atrapa aquí y su
+  // bloque dice su fallo.
+  const carga = cargaDeHoy(athlete.id, weekIsos, todayIso);
   const grupo = leerGrupo();
-  // En paralelo con la carga del día. Si falla, no hay aviso: no se le insiste
-  // a nadie por un fallo de lectura.
   const integraciones = leerIntegraciones().catch((e: unknown) => {
     unstable_rethrow(e);
     console.error("[HoyPage] integraciones", e);
     return null;
   });
-  // TODO lo que no depende de la carga del día sale YA, a la vez que ella
-  // (14-nov-2026, carga): antes cada una esperaba a la anterior, y el panel
-  // —PMC y semana, lo más pesado— no arrancaba hasta pintar la sesión.
-  // Ninguna lectura nueva: son las mismas, antes.
-  const sitios = leerMisSitios();
-  const faltanHoras = faltanHorasObjetivo(athlete);
-  // Si la carga del día falla y se sale antes, que no queden sin atrapar
-  // (cuando se esperan más abajo, su fallo llega igual que antes).
-  sitios.catch(() => {});
-  faltanHoras.catch(() => {});
-  const pmc = pmcDeLaSemana(athlete.id, weekIsos, todayIso);
-  const calendarioDeLaSemana = leerCalendarioDeLaSemana(weekIsos);
-  const foco = promesaPendiente<string | null>();
-  const sesionEnFoco = foco.resolver;
-  const nota = leerNotaDelEntrenador(athlete.id, athlete.coach_id, foco.promesa);
-  // Los mensajes del entrenador sin leer, para el icono del chat de la
-  // cabecera (plan de intuitividad, P2). Un recuento sin filas; si falla, 0.
+  const faltanHoras = faltanHorasObjetivo(athlete).catch(() => false);
   const sinLeer = fetchUnreadCount(athlete.id).catch(() => 0);
-
-  let loaded: Loaded;
-  try {
-    loaded = await loadHoy(athlete.id, weekIsos, todayIso);
-  } catch (e) {
-    sesionEnFoco(null);
-    // `unstable_rethrow` deja pasar redirect/notFound y cualquier señal interna
-    // de Next; solo se queda con los fallos de verdad.
+  // Seis semanas y un día: la gráfica de forma (`components/forma`).
+  const pmc = getPmcForecastForAthlete(athlete.id, 43, 0).catch((e: unknown) => {
     unstable_rethrow(e);
-    console.error("[HoyPage] carga fallida", e);
-    return (
-      <Page className={styles.body}>
-        <TirarParaRecargar />
-        <CabeceraDeHoy pendientes={[]} fecha={fechaLarga(todayIso)} saludo={saludoDe(athlete)} />
-        <HoyLoadError
-          detail={e instanceof Error ? e.message : undefined}
-        />
-      </Page>
-    );
-  }
-
-  const { assignments, previousWeek, micro, goalEvents, lesion } = loaded;
-  const panel = { ...panelDeHoy(weekIsos, todayIso, goalEvents, pmc, calendarioDeLaSemana), ...panelDelGrupo(grupo) };
-
-  // Un `?day=` fuera de la semana en curso no tiene celda en la tira: se
-  // ignora y manda hoy. Para mirar un día cualquiera está /calendario/dia/…
-  const weekSet = new Set(weekIsos);
-  const focusIso =
-    filterDate && weekSet.has(filterDate) ? filterDate : todayIso;
-
-  // El interruptor del reloj automático (lib/intervals-icu/reloj-automatico.ts):
-  // apagado, ni «Mandar al reloj» ni sus promesas. Sin lectura, apagado.
-  const reloj = (await integraciones)?.reloj ?? RELOJ_APAGADO;
-  const relojAutomatico = reloj.automatico;
-
-  const view = buildHoyView({
-    assignments,
-    micro,
-    todayIso,
-    focusIso,
-    eventsByDate: eventsByDateSet(goalEvents),
-    conIntervals: await conIntervals(integraciones),
+    console.error("[HoyPage] forma", e);
+    return null;
   });
-
-  // EL TIEMPO (components/meteo): la tarjeta del día en foco va con la sesión
-  // y «Próximos días», debajo de «Esta semana». Sin localidad guardada, UNA
-  // sola invitación en toda la pantalla: en el sitio de la tarjeta si ese día
-  // la hay; si no, en el de «Próximos días».
-  const sesionesDelFoco = assignments.filter((a) => a.scheduled_date === view.focusIso);
-  const conTarjetaDelTiempo = assignments.length > 0 && hayTiempoDeLaSesion(view.focusIso, sesionesDelFoco);
-  panel.proximos = (
-    <ProximosDias conLocalidad={(await sitios).sitios.length > 0} invitar={!conTarjetaDelTiempo} />
-  );
-
-  // La nota del entrenador: su último mensaje (prefiere el de la sesión en
-  // foco, que ya se sabe). Leída desde el principio; si falla, no hay nota.
-  sesionEnFoco(view.hero?.id ?? null);
-
-  // La nota, a la vista y no tras un acceso (Amanecer, 2-nov-2026): el
-  // entrenador también está en «Hoy».
-  panel.nota = <NotaDelEntrenadorVista nota={await nota} />;
-
-  // Los accesos que salen del servidor (la rejilla bajo la sesión, ver
-  // components/hoy/accesos.tsx): solo lo que NO es contenido del panel. La
-  // semana y la carga, que fueron accesos el 28-oct, están a la vista.
-  const accesos = {
-    lesion: (
-      <AccesoLesion
-        lectura={lesion}
-        mananas={mananasDeAyer(lesion, [...previousWeek, ...assignments], todayIso)}
-        hoy={todayIso}
-      />
-    ),
-    descargar: <DescargarApp variante="enlace" className={styles.descargar} />,
-  };
+  // La nota del entrenador prefiere el mensaje de la sesión en foco, que se
+  // sabe cuando llega la carga.
+  const foco = promesaPendiente<string | null>();
+  carga.then((c) => foco.resolver(c.estado === "ok" ? enFoco(c, todayIso, focusIso).hero?.id ?? null : null));
+  const nota = leerNotaDelEntrenador(athlete.id, athlete.coach_id, foco.promesa).catch(() => null);
+  const sesionesDeHoy = carga.then((c) => (c.estado === "ok" ? c.assignments : []));
+  const carrera = carga.then((c) => (c.estado === "ok" ? proximaCarrera(c.goalEvents, todayIso).siguiente : undefined));
 
   return (
-    // `<Page>` es la primitiva que envuelve las catorce rutas: aporta el tope
-    // de 1440px, el centrado y el relleno lateral que crece con la pantalla.
-    // `styles.body` viaja como `className` porque lo que sigue siendo de
-    // «Hoy» —la columna y su aire de 14px— no es asunto de la primitiva. El
-    // porqué del relleno, en la cabecera de `.body` en hoy.module.css.
-    <Page className={styles.body}>
-      {/* Tirar hacia abajo, arriba del todo, vuelve a pedir la pantalla (solo
-          datos: «Traer ya» sigue siendo un botón). Fijo: no ocupa sitio. */}
+    <Page className={s.pagina}>
+      {/* Tirar hacia abajo, arriba del todo, vuelve a pedir la pantalla. */}
       <TirarParaRecargar />
-      <EntradaEscalonada className="contents">
-        {/* Marca y campana, fecha y saludo. Lo PENDIENTE (disponibilidad,
-            reloj) sale de uno en uno en una ventana al entrar y está siempre
-            tras la campana. Ver components/hoy/avisos.ts. */}
-        <CabeceraDeHoy
-          fecha={view.phaseLabel ? `${view.fechaLarga} · ${view.phaseLabel}` : view.fechaLarga}
-          saludo={saludoDe(athlete)}
-          // El tiempo de ahora junto al saludo; se suspende solo. UNA vez (QA
-          // 9-nov): con la tarjeta del tiempo de la sesión debajo, que ya dice
-          // qué hora conviene, el chip sobra.
-          tiempo={conTarjetaDelTiempo ? null : <TiempoDeLaCabecera />}
-          mensajes={{ sinLeer: await sinLeer }}
-          conectable={reloj.conectable}
-          pendientes={avisosPendientes(
-            await faltanHoras,
-            await mostrarAvisoIntegraciones(integraciones),
-          )}
-        />
 
-        {assignments.length === 0 ? (
-          // Sin entrenos esta semana, el mismo panel con el vacío en el sitio
-          // de la sesión: la forma y la carrera siguen siendo suyas.
-          <MainAside
-            className={styles.split}
-            aside={
-              <EntradaEscalonada className={styles.col}>
-                {panel.forma}
-                {panel.carrera}
-                {accesos.descargar}
-              </EntradaEscalonada>
-            }
-          >
-            <EntradaEscalonada className={styles.col}>
-              <HoyEmpty todayIso={todayIso} rango={weekRangeLabel(weekIsos)} />
-              <Accesos>{accesos.lesion}</Accesos>
-              {panel.semana}
-              {panel.sinCarrera}
-              {panel.insignia}
-              {panel.nota}
-              {panel.grupo}
-              {panel.proximos}
-            </EntradaEscalonada>
-          </MainAside>
-        ) : (
-          <HoyScreen
-            view={view}
-            // Para el sello al marcarla hecha: «¡Bien, Carla!».
-            nombre={athlete.first_name?.trim() || null}
-            panel={panel}
-            accesos={{ ...accesos, dondeEntrenar: await bannerDondeEntrenar(athlete.id, view, assignments) }}
-            // El tiempo del día en foco, si tiene algo por hacer al aire libre
-            // (components/meteo/tiempo-de-la-sesion.tsx). Se suspende solo:
-            // Open-Meteo no frena la sesión.
-            tiempo={
-              <TiempoDeLaSesion fecha={view.focusIso} sesiones={sesionesDelFoco} />
-            }
-            dolor={lesion.estado === "ok" && pideDolor(lesion.tarjetas) ? dolorPorSesion(lesion.reportes) : null}
-            lesionesDelDolor={lesion.estado === "ok" ? lesionesParaElDolor(lesion.tarjetas) : []}
-            relojAutomatico={relojAutomatico}
+      <TituloGrande
+        titulo="Hoy"
+        subtitulo={
+          <>
+            {fechaLarga(todayIso)}
+            <Suspense fallback={null}>
+              <Bloque carga={carga} />
+            </Suspense>
+          </>
+        }
+        acciones={
+          // Los mismos botones, quietos, mientras se sabe qué avisos hay.
+          <Suspense fallback={<BotonesDeHoy pendientes={[]} />}>
+            <Botones faltanHoras={faltanHoras} integraciones={integraciones} sinLeer={sinLeer} />
+          </Suspense>
+        }
+      />
+
+      <div className={s.primera}>
+        {/* Mientras Open-Meteo contesta, el último tiempo guardado de hoy. */}
+        <Revelado fallback={<TiempoGuardado fecha={todayIso} />}>
+          <TiempoDeHoyServidor fecha={todayIso} sesiones={sesionesDeHoy} />
+        </Revelado>
+      </div>
+
+      <section aria-labelledby="hoy-sesion" className={s.seccion}>
+        <CabezaDeSeccion
+          id="hoy-sesion"
+          titulo="Tu sesión"
+          enlace={
+            <Link href="/calendario" className={s.cabezaEnlace}>
+              Calendario
+              <ChevronRight className="size-4" aria-hidden />
+            </Link>
+          }
+        />
+        <Revelado fallback={<EsqueletoDeSesion />}>
+          <SesionDeHoy
+            athlete={athlete}
+            carga={carga}
+            todayIso={todayIso}
+            focusIso={focusIso}
+            weekIsos={weekIsos}
+            integraciones={integraciones}
           />
-        )}
-      </EntradaEscalonada>
+        </Revelado>
+      </section>
+
+      <section aria-labelledby="hoy-forma" className={s.seccion} data-tour="hoy-forma">
+        <CabezaDeSeccion
+          id="hoy-forma"
+          titulo="Tu forma"
+          enlace={
+            <Link href="/analitica" className={s.cabezaEnlace}>
+              Analítica
+              <ChevronRight className="size-4" aria-hidden />
+            </Link>
+          }
+        />
+        <Revelado fallback={<EsqueletoDeForma />}>
+          <FormaDeHoy pmc={pmc} />
+        </Revelado>
+      </section>
+
+      <Revelado fallback={null}>
+        <LoUltimo grupo={grupo} nota={nota} carrera={carrera} hoy={todayIso} />
+      </Revelado>
+
+      <div className={s.pieDePagina}>
+        <DescargarApp variante="enlace" />
+      </div>
     </Page>
   );
+}
+
+/* ───────────────────────────────────────────────────────────  Bloques */
+
+/** «· Bloque base» tras la fecha, cuando la carga lo sabe. */
+async function Bloque({ carga }: { carga: Promise<Carga> }) {
+  const c = await carga;
+  const bloque = c.estado === "ok" ? c.micro?.mesocycleLabel : null;
+  return bloque ? <> · {bloque}</> : null;
+}
+
+async function Botones({
+  faltanHoras,
+  integraciones,
+  sinLeer,
+}: {
+  faltanHoras: Promise<boolean>;
+  integraciones: Promise<Integraciones>;
+  sinLeer: Promise<number>;
+}) {
+  const [horas, i, n] = await Promise.all([faltanHoras, integraciones, sinLeer]);
+  return (
+    <BotonesDeHoy
+      pendientes={avisosPendientes(horas, mostrarAvisoIntegraciones(i))}
+      mensajes={{ sinLeer: n }}
+      conectable={i?.reloj.conectable ?? false}
+    />
+  );
+}
+
+/** «Tu sesión»: la tarjeta, el descanso, la semana en blanco o el fallo. */
+async function SesionDeHoy({
+  athlete,
+  carga,
+  todayIso,
+  focusIso,
+  weekIsos,
+  integraciones,
+}: {
+  athlete: Athlete;
+  carga: Promise<Carga>;
+  todayIso: string;
+  focusIso: string;
+  weekIsos: string[];
+  integraciones: Promise<Integraciones>;
+}) {
+  const c = await carga;
+  if (c.estado === "error") return <HoyLoadError detail={c.detalle} />;
+  if (c.assignments.length === 0) return <HoyEmpty todayIso={todayIso} semana={weekIsos} />;
+
+  const i = await integraciones;
+  // El interruptor del reloj automático (lib/intervals-icu/reloj-automatico.ts):
+  // apagado, ni «Mandar al reloj» ni sus promesas. Sin lectura, apagado.
+  const reloj = i?.reloj ?? RELOJ_APAGADO;
+  const view = enFoco(c, todayIso, focusIso, conIntervals(i));
+  const { lesion } = c;
+
+  return (
+    <HoyScreen
+      view={view}
+      // Para el sello al marcarla hecha: «¡Bien, Carla!».
+      nombre={athlete.first_name?.trim() || null}
+      accesos={{
+        lesion: (
+          <AccesoLesion
+            lectura={lesion}
+            mananas={mananasDeAyer(lesion, [...c.previousWeek, ...c.assignments], todayIso)}
+            hoy={todayIso}
+          />
+        ),
+        dondeEntrenar: await bannerDondeEntrenar(athlete.id, view, c.assignments),
+      }}
+      dolor={lesion.estado === "ok" && pideDolor(lesion.tarjetas) ? dolorPorSesion(lesion.reportes) : null}
+      lesionesDelDolor={lesion.estado === "ok" ? lesionesParaElDolor(lesion.tarjetas) : []}
+      relojAutomatico={reloj.automatico}
+    />
+  );
+}
+
+/** «Tu forma»: la gráfica de seis semanas. Un fallo se dice; sin carga todavía, no sale. */
+async function FormaDeHoy({ pmc }: { pmc: Promise<Awaited<ReturnType<typeof getPmcForecastForAthlete>> | null> }) {
+  const p = await pmc;
+  if (!p || (p.estado === "error" && p.historical.length === 0)) {
+    return (
+      <p role="alert" className={`${s.tarjeta} ${s.fallo}`}>
+        No se ha podido leer tu forma. Vuelve a abrir «Hoy» en un rato.
+      </p>
+    );
+  }
+  return <TarjetaDeForma serie={p.historical} />;
+}
+
+function enFoco(c: CargaOk, todayIso: string, focusIso: string, conIntervalsIcu = false) {
+  return buildHoyView({
+    assignments: c.assignments,
+    micro: c.micro,
+    todayIso,
+    focusIso,
+    eventsByDate: eventsByDateSet(c.goalEvents),
+    conIntervals: conIntervalsIcu,
+  });
 }
 
 /**
@@ -336,7 +367,6 @@ function AccesoLesion({
   return (
     <AccesoConHoja
       titulo="Tu lesión"
-      className={CLASE_ACCESO_ANCHO}
       icono={<Icon name="pulso" />}
       etiqueta={lectura.estado === "ok" && lectura.tarjetas.length > 1 ? "Tus lesiones" : "Tu lesión"}
       detalle={t ? [t.zona, restriccion].filter(Boolean).join(" · ") : alta ? `${alta.zona} · ${alta.texto}` : "No se ha podido leer"}
@@ -348,10 +378,7 @@ function AccesoLesion({
 }
 
 /** ¿Tiene intervals.icu conectado? (para el «Cómo grabarlo» de lo marcado sin datos). */
-async function conIntervals(
-  p: Promise<Awaited<ReturnType<typeof leerIntegraciones>> | null>,
-): Promise<boolean> {
-  const r = await p;
+function conIntervals(r: Integraciones): boolean {
   // El id en la ficha sin token ya no trae nada: sin reloj automático, no hay
   // «Cómo grabarlo» que valga (lib/intervals-icu/reloj-automatico.ts).
   return r ? r.reloj.automatico && !sinNingunaConexion(r.entrada) : false;
@@ -364,10 +391,7 @@ function avisosPendientes(faltanHoras: boolean, sinReloj: boolean): AvisoId[] {
   return out;
 }
 
-async function mostrarAvisoIntegraciones(
-  p: Promise<Awaited<ReturnType<typeof leerIntegraciones>> | null>,
-): Promise<boolean> {
-  const r = await p;
+function mostrarAvisoIntegraciones(r: Integraciones): boolean {
   if (!r) return false;
   // Sin alta de OAuth nadie recibe nada solo, tampoco quien se enlazó a mano
   // antes del 20-dic: a todos se les dice cómo hacerlo mientras (descargar y
@@ -453,15 +477,6 @@ async function exigenciaDeSesion(
 }
 
 /**
- * El saludo de la cabecera. Con su nombre de pila; sin él (una ficha a medio
- * hacer), un «Hola» a secas antes que un «Hola, » colgando.
- */
-function saludoDe(athlete: Athlete): string {
-  const nombre = athlete.first_name?.trim();
-  return nombre ? `Hola, ${nombre}` : "Hola";
-}
-
-/**
  * Las sesiones de AYER en las que apuntó dolor y aún no ha dicho cómo se ha
  * levantado, con su título (ayer cae siempre en la ventana de dos semanas).
  */
@@ -476,6 +491,26 @@ function mananasDeAyer(lesion: MiLesionLeida, sesiones: Assignments, hoy: string
 /* ─────────────────────────────────────────────────────────────────  Datos */
 
 type Assignments = Awaited<ReturnType<typeof fetchMyAssignments>>;
+type Integraciones = Awaited<ReturnType<typeof leerIntegraciones>> | null;
+
+type CargaOk = Loaded & { estado: "ok" };
+type Carga = CargaOk | { estado: "error"; detalle?: string };
+
+/**
+ * La carga del día como promesa que NO lanza: la esperan la tarjeta, el
+ * bloque del título, la banda del tiempo y la carrera, y un fallo lo pinta la
+ * tarjeta (`HoyLoadError`), no se cae la pantalla.
+ */
+function cargaDeHoy(athleteId: string, weekIsos: string[], hoy: string): Promise<Carga> {
+  return loadHoy(athleteId, weekIsos, hoy).then(
+    (l): Carga => ({ estado: "ok", ...l }),
+    (e: unknown): Carga => {
+      unstable_rethrow(e);
+      console.error("[HoyPage] carga fallida", e);
+      return { estado: "error", detalle: e instanceof Error ? e.message : undefined };
+    },
+  );
+}
 
 interface Loaded {
   assignments: Assignments;
@@ -589,78 +624,13 @@ async function loadHoy(athleteId: string, weekIsos: string[], hoy: string): Prom
   };
 }
 
-/* ─────────────────────────────────────────────────────────────────  Panel */
-
-/**
- * El panel de «Hoy» (29-oct-2026): «Esta semana», «Tu forma» y «Tu próxima
- * carrera». La semana y la forma leen el calendario y el PMC, cada una en su
- * `<Suspense>`: que tarden no frena la sesión de hoy. Las dos piden el MISMO
- * PMC (`getPmcForecastForAthlete` va con `React.cache`: un solo viaje), desde
- * el día que haga falta —el lunes o hace siete días, lo que caiga antes, para
- * la tendencia— hasta el domingo (la previsión de lo que queda).
- */
-function panelDeHoy(
-  semana: string[],
-  hoy: string,
-  eventos: Loaded["goalEvents"],
-  pmc: ReturnType<typeof getPmcForecastForAthlete>,
-  calendario: Promise<CalendarioDeLaSemana | null>,
-): PanelDelServidor {
-  const { siguiente, proximas } = proximaCarrera(eventos, hoy);
-  return {
-    semana: (
-      <Revelado fallback={<div className={`vidrio ${styles.panelEsperando}`} aria-hidden />}>
-        <SemanaDelPanel semana={semana} hoy={hoy} pmc={pmc} calendario={calendario} />
-      </Revelado>
-    ),
-    forma: (
-      <Revelado fallback={<div className={`vidrio ${styles.panelEsperando}`} aria-hidden />}>
-        <FormaDelPanel pmc={pmc} />
-      </Revelado>
-    ),
-    // Sin carrera, la invitación a apuntarla sube a la columna principal,
-    // bajo la semana (plan de intuitividad, P4): al pie quedaba a tres
-    // pantallas. Con carrera, la tarjeta sigue en la columna que acompaña.
-    ...(siguiente
-      ? { carrera: <TuProximaCarrera siguiente={siguiente} proximas={proximas} hoy={hoy} /> }
-      : { sinCarrera: <TuProximaCarrera siguiente={null} proximas={0} hoy={hoy} /> }),
-  };
-}
-
-/**
- * El PMC del panel, desde el día que haga falta —el lunes o hace siete días,
- * lo que caiga antes, para la tendencia— hasta el domingo (la previsión de lo
- * que queda). Se lanza al empezar `HoyContent` (ver allí); `React.cache` hace
- * que «Tu forma» y «Esta semana» compartan el mismo viaje. Una promesa que ya
- * se ha atrapado: un fallo lo pinta cada sección, no tumba nada.
- */
-function pmcDeLaSemana(athleteId: string, semana: string[], hoy: string): ReturnType<typeof getPmcForecastForAthlete> {
-  const historico = Math.max(7, diasEntre(semana[0], hoy)) + 1;
-  const futuro = Math.max(0, diasEntre(hoy, semana[6]));
-  const p = getPmcForecastForAthlete(athleteId, historico, futuro);
-  p.catch(() => {});
-  return p;
-}
-
-type CalendarioDeLaSemana = Awaited<ReturnType<typeof fetchCalendarMonthOrThrow>>;
-
-/** Las cuentas del calendario de la semana (lunes-domingo), para «Esta semana». `null` si falla. */
-function leerCalendarioDeLaSemana(semana: string[]): Promise<CalendarioDeLaSemana | null> {
-  const [y, m] = semana[0].split("-").map(Number);
-  return fetchCalendarMonthOrThrow(y, m, { first: semana[0], last: semana[6] }).catch((e: unknown) => {
-    unstable_rethrow(e);
-    console.error("[HoyPage] semana", e);
-    return null;
-  });
-}
-
 /* ─────────────────────────────────────────────────────────────────  Grupo */
 
 /**
  * El grupo en «Hoy» (Amanecer, «Borja y el grupo en Hoy»): UNA lectura
  * (`leerElGrupoEnHoy`: ficha, insignias, feed y meta en paralelo) que pintan
- * dos huecos del panel: la insignia nueva, tras «Esta semana», y «Tu grupo»,
- * tras la nota del entrenador. Sin grupo o sin consentimiento, ninguno pinta
+ * dos filas de «Lo último» (`components/hoy/lo-ultimo.tsx`): la insignia
+ * nueva y quién del grupo ha entrenado hoy. Sin grupo o sin consentimiento, ninguno pinta
  * nada; si la lectura falla, se dice en el hueco del grupo.
  */
 function leerGrupo(): Promise<ElGrupoEnHoy> {
@@ -673,45 +643,6 @@ function leerGrupo(): Promise<ElGrupoEnHoy> {
     });
 }
 
-function panelDelGrupo(grupo: Promise<ElGrupoEnHoy>): Pick<PanelDelServidor, "insignia" | "grupo"> {
-  return {
-    insignia: (
-      <Revelado fallback={null}>
-        <InsigniaDelPanel grupo={grupo} />
-      </Revelado>
-    ),
-    grupo: (
-      <Revelado fallback={null}>
-        <GrupoDelPanel grupo={grupo} />
-      </Revelado>
-    ),
-  };
-}
-
-async function InsigniaDelPanel({ grupo }: { grupo: Promise<ElGrupoEnHoy> }) {
-  const g = await grupo;
-  if (g.estado !== "ok") return null;
-  if (g.insignia) return <InsigniaRecienteVista insignia={g.insignia} />;
-  return g.insigniaFallo ? (
-    <p role="alert" className={`vidrio ${styles.panelFallo}`}>
-      No se han podido leer tus insignias.
-    </p>
-  ) : null;
-}
-
-async function GrupoDelPanel({ grupo }: { grupo: Promise<ElGrupoEnHoy> }) {
-  const g = await grupo;
-  if (g.estado === "fallo") {
-    return (
-      <p role="alert" className={`vidrio ${styles.panelFallo}`}>
-        No se ha podido leer tu grupo.
-      </p>
-    );
-  }
-  if (g.estado !== "ok" || !g.grupo) return null;
-  return <GrupoEnHoy {...g.grupo} hoy={hoyEnMadrid()} />;
-}
-
 /** Una promesa y su `resolve`, para dar un valor que aún no se sabe (la sesión en foco de la nota). */
 function promesaPendiente<T>(): { promesa: Promise<T>; resolver: (v: T) => void } {
   let resolver: (v: T) => void = () => {};
@@ -721,56 +652,5 @@ function promesaPendiente<T>(): { promesa: Promise<T>; resolver: (v: T) => void 
   return { promesa, resolver };
 }
 
-function diasEntre(desde: string, hasta: string): number {
-  return Math.round((Date.parse(`${hasta}T00:00:00Z`) - Date.parse(`${desde}T00:00:00Z`)) / 86_400_000);
-}
-
-type LeerPmc = ReturnType<typeof getPmcForecastForAthlete>;
-
-/** «Tu forma». Un fallo de lectura se dice; sin carga todavía, la sección no sale. */
-async function FormaDelPanel({ pmc }: { pmc: LeerPmc }) {
-  const p = await pmc.catch((e: unknown) => {
-    unstable_rethrow(e);
-    console.error("[HoyPage] forma", e);
-    return null;
-  });
-  if (!p || (p.estado === "error" && p.historical.length === 0)) return <TuForma lectura={{ estado: "error" }} />;
-  return <TuForma lectura={{ estado: "ok", forma: formaConTendencia(p.historical) }} />;
-}
-
-/**
- * «Esta semana», con las cuentas del calendario: su lectura de la semana
- * (`fetchCalendarMonthOrThrow` con el rango lunes-domingo) y el PMC para el
- * TSS hecho. Si el calendario no se puede leer, se dice; sin PMC solo el TSS
- * hecho queda en «—».
- */
-async function SemanaDelPanel({
-  semana,
-  hoy,
-  pmc,
-  calendario,
-}: {
-  semana: string[];
-  hoy: string;
-  pmc: LeerPmc;
-  calendario: Promise<CalendarioDeLaSemana | null>;
-}) {
-  const [cal, forma] = await Promise.all([
-    calendario,
-    pmc.then(lecturaDeFormaDelPmc, (e: unknown) => {
-      unstable_rethrow(e);
-      console.error("[HoyPage] PMC de la semana", e);
-      return { estado: "error" as const };
-    }),
-  ]);
-  if (!cal) {
-    return (
-      <p role="alert" className={`vidrio ${styles.panelFallo}`}>
-        No se ha podido leer tu semana.
-      </p>
-    );
-  }
-  return <EstaSemana semana={semanaDelPanel(semana, cal.days, hoy, forma)} rango={weekRangeLabel(semana)} />;
-}
 
 export const metadata: Metadata = { title: "Hoy" };

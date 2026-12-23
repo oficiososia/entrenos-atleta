@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 
 import { Page } from "@/components/layout/layouts";
 import { CardSkeleton, Skeleton } from "@/components/ui/skeleton";
-import { HoySkeleton } from "@/components/hoy/hoy-skeleton";
+import { EsqueletoDeHoy } from "@/components/hoy/esqueletos";
 import { Pantalla } from "@/components/layout/transiciones";
 
 /**
@@ -12,12 +12,12 @@ import { Pantalla } from "@/components/layout/transiciones";
  *
  * Este fichero cubre la página «Hoy» Y las rutas del grupo que no traen su
  * propio `loading.tsx` (/ajustes, /zonas). Por eso mira la ruta: la silueta de
- * «Hoy» es muy específica —tarjeta de semana, tira de siete días, hero— y
+ * «Hoy» es muy específica (título grande, el tiempo, la sesión y la forma) y
  * enseñarla en /ajustes sería peor que no enseñar nada. Es un componente de
  * cliente solo por `usePathname()`; no carga datos ni tiene estado.
  *
  * El grueso del tiempo de espera de «Hoy» lo cubre el `<Suspense>` de
- * `page.tsx`, que pinta el MISMO `HoySkeleton`: así el salto entre el
+ * `page.tsx`, que pinta el MISMO `EsqueletoDeHoy`: así el salto entre el
  * esqueleto de navegación y el de datos es invisible.
  *
  * ─────────────────────────────────────────────────────────────────────────
@@ -41,7 +41,7 @@ export default function Loading() {
   if (pathname === "/") {
     return (
       <Pantalla>
-        <HoySkeleton />
+        <EsqueletoDeHoy />
       </Pantalla>
     );
   }

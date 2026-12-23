@@ -60,11 +60,13 @@ export const RECORRIDO: readonly PasoDelRecorrido[] = [
   },
   {
     ruta: "/",
-    ancla: "hoy-semana",
+    // «Hoy» nuevo (23-dic-2026): la tira de la semana dejó la pantalla; el
+    // paso enseña «Tu forma», que es lo que ahora cuenta cómo vas.
+    ancla: "hoy-forma",
     siNoEsta: "saltar",
-    titulo: "Cómo va tu semana",
-    texto: "Lo hecho frente a lo planificado, día a día, en tiempo, distancia o TSS, y cuántos entrenos llevas cumplidos.",
-    termino: "tss",
+    titulo: "Cómo vas",
+    texto: "Seis semanas de lo entrenado frente a la fatiga, y si hoy llegas fresco o con carga.",
+    termino: "ctl",
   },
   {
     ruta: "/calendario",
