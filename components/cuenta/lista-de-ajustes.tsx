@@ -103,7 +103,7 @@ export function GrupoDeAjustes({
       <div data-tour={tour} className={s.lista}>
         {children}
       </div>
-      {pie ? <p className={s.pie}>{pie}</p> : null}
+      {pie ? typeof pie === "string" ? <p className={s.pie}>{pie}</p> : <div className={s.pie}>{pie}</div> : null}
     </section>
   );
 }

@@ -89,7 +89,7 @@ export function CabeceraDeAjustes({
         <h1 ref={h1} className={s.titulo} data-largo={titulo.length > 20 ? "" : undefined}>
           {titulo}
         </h1>
-        {descripcion ? <p className={s.descripcion}>{descripcion}</p> : null}
+        {descripcion ? typeof descripcion === "string" ? <p className={s.descripcion}>{descripcion}</p> : <div className={s.descripcion}>{descripcion}</div> : null}
         {extra ? <div className={s.extra}>{extra}</div> : null}
       </header>
     </>
