@@ -262,11 +262,13 @@ setup("authenticate", async ({ page }) => {
   await page.goto("/login");
 
   // Esperar a que el formulario de login esté disponible.
-  const emailInput = page.getByLabel(/email/i);
+  // La etiqueta es «Correo» desde el 23-dic-2026 (antes «Email»).
+  const emailInput = page.getByLabel(/correo|email/i);
   await emailInput.waitFor({ state: "visible", timeout: 15_000 });
 
   await emailInput.fill(creds.email);
-  await page.getByLabel(/contrase[ñn]a|password/i).fill(creds.password);
+  // Entera: el botón del ojo se llama «Mostrar contraseña» y también casaría.
+  await page.getByLabel(/^(contrase[ñn]a|password)$/i).fill(creds.password);
   await page.getByRole("button", { name: /entrar|iniciar|login|acceder/i }).click();
 
   let reloginOk = false;
