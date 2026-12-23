@@ -48,7 +48,7 @@ export function EnlacesLegales({
             ) : null}
             <Link
               href={t.href}
-              className="pulsable inline-flex min-h-11 items-center rounded-[var(--radio-pildora)] px-2 underline-offset-2 hover:underline"
+              className="pulsable inline-flex min-h-11 items-center rounded-[var(--radio-boton)] px-2 underline-offset-2 hover:underline"
             >
               {t.texto}
             </Link>

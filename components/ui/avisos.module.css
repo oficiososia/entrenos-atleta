@@ -128,7 +128,7 @@
   min-height: 36px;
   padding: 0 16px;
   border: 0;
-  border-radius: var(--radio-pildora);
+  border-radius: var(--radio-boton);
   font: inherit;
   font-size: var(--fs-3);
   font-weight: 700;

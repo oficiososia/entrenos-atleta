@@ -199,6 +199,19 @@ export type EstiloDeMarca = {
     sombraBoton: string;
     radioTarjeta: string;
     radioCabecera: string;
+    /**
+     * Los radios de los controles (23-dic-2026). Opcionales: sin ellos, los
+     * de serie de globals.css (todo botón y chip en píldora). Las píldoras de
+     * verdad (segmentados, insignias, puntos, círculos) no cambian nunca.
+     */
+    /** Botones con texto (principal, secundario, enlaces con forma). */
+    radioBoton?: string;
+    /** Chips con texto (filtros, sugerencias, etiquetas elegibles). */
+    radioChip?: string;
+    /** Campos, selects y botones rectangulares sueltos. */
+    radioControl?: string;
+    /** Las esquinas de arriba de las hojas inferiores. */
+    radioHoja?: string;
   };
   letra: {
     /** La de la interfaz (la del sistema; Inter de respaldo). */

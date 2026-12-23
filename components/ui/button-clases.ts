@@ -98,7 +98,7 @@ const sizeClasses: Record<Size, string> = {
  * viendo.
  */
 const baseClasses =
-  "inline-flex cursor-pointer items-center justify-center gap-2 rounded-[var(--radio-pildora)] font-semibold pulsable disabled:cursor-not-allowed [&:disabled:not([aria-busy=true])]:border-[color:var(--color-border)] [&:disabled:not([aria-busy=true])]:bg-[color:var(--color-surface-2)] [&:disabled:not([aria-busy=true])]:text-[color:var(--color-fg-subtle)] [&:disabled:not([aria-busy=true])]:no-underline";
+  "inline-flex cursor-pointer items-center justify-center gap-2 rounded-[var(--radio-boton)] font-semibold pulsable disabled:cursor-not-allowed [&:disabled:not([aria-busy=true])]:border-[color:var(--color-border)] [&:disabled:not([aria-busy=true])]:bg-[color:var(--color-surface-2)] [&:disabled:not([aria-busy=true])]:text-[color:var(--color-fg-subtle)] [&:disabled:not([aria-busy=true])]:no-underline";
 
 /**
  * Las mismas clases del botón, para elementos que NO son `<button>` y no

@@ -730,7 +730,7 @@
   left: 8px;
   z-index: 90;
   padding: 10px 16px;
-  border-radius: 999px;
+  border-radius: var(--radio-boton);
   background: var(--color-fg);
   color: var(--color-bg);
   font-size: var(--fs-4);

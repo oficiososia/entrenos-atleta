@@ -116,8 +116,16 @@ export const nexo: KitDeMarca = {
         oscuro: "0 0 0 1px rgb(255 255 255 / 0.06)",
       },
       sombraBoton: "0 4px 12px rgb(18 26 38 / 0.22)",
-      radioTarjeta: "18px",
-      radioCabecera: "20px",
+      // Los radios de iOS (23-dic: «quítame redondez, me siento demasiado
+      // IA»): tarjeta y lista agrupada a 12, botón y campo a 10, chip a 8,
+      // hoja a 14. Píldora solo lo que en iOS lo es: segmentados, insignias,
+      // puntos y el indicador de la barra de pestañas.
+      radioTarjeta: "12px",
+      radioCabecera: "12px",
+      radioBoton: "10px",
+      radioChip: "8px",
+      radioControl: "10px",
+      radioHoja: "14px",
     },
     // Todo en la letra del sistema: SF Pro Display en títulos y cifras.
     letra: {

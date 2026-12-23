@@ -146,6 +146,10 @@ export function variablesDeEstilo(kit: KitDeMarca): Record<string, string> {
     "--sombra-boton": forma.sombraBoton,
     "--radius-tarjeta": forma.radioTarjeta,
     "--radio-cabecera": forma.radioCabecera,
+    ...(forma.radioBoton ? { "--radio-boton": forma.radioBoton } : {}),
+    ...(forma.radioChip ? { "--radio-chip": forma.radioChip } : {}),
+    ...(forma.radioControl ? { "--radio-control": forma.radioControl } : {}),
+    ...(forma.radioHoja ? { "--radius-sheet": forma.radioHoja } : {}),
     // El cielo de Hoy se apaga: la marca va en la cabecera, no en el fondo.
     "--cielo": "linear-gradient(var(--color-bg), var(--color-bg))",
     "--cielo-sol": "none",
