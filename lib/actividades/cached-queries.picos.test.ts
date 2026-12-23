@@ -11,10 +11,20 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
  *
  * La lectura de actividades y la base se sustituyen; las cuentas son las reales.
  */
-const { leerActividades, cliente } = vi.hoisted(() => ({ leerActividades: vi.fn(), cliente: { tablas: {} as Record<string, unknown[]> } }));
+const { leerActividades, cliente, despues } = vi.hoisted(() => ({
+  leerActividades: vi.fn(),
+  cliente: { tablas: {} as Record<string, unknown[]>, rpc: null as null | ((fn: string, args: Record<string, unknown>) => Promise<unknown>) },
+  despues: [] as Array<() => Promise<unknown>>,
+}));
+
+vi.mock("next/server", async (original) => ({
+  ...(await original<typeof import("next/server")>()),
+  after: (t: () => Promise<unknown>) => void despues.push(t),
+}));
 
 vi.mock("@/lib/supabase/server", () => ({
   createClient: vi.fn(async () => ({
+    ...(cliente.rpc ? { rpc: cliente.rpc } : {}),
     from: (tabla: string) => ({
       select: () => ({
         in: async (col: string, ids: string[]) => ({
@@ -49,6 +59,8 @@ beforeEach(() => {
   leerActividades.mockReset();
   vaciarCacheDePicos();
   cliente.tablas = {};
+  cliente.rpc = null;
+  despues.length = 0;
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -78,8 +90,8 @@ describe("getPicosForAthlete — las curvas con los ficheros de TrainingPeaks", 
     expect(r.porPeriodo.todo.potencia.puntos.at(-1)?.duration_s).toBe(10800);
     expect(r.porPeriodo.todo.ritmo.puntos.find((p) => p.distancia_m === 5000)?.segundos).toBe(1150);
     expect(r.porPeriodo["90d"].ritmo.conRitmo).toBe(1);
-    // La lectura es del histórico entero.
-    expect(leerActividades.mock.calls[0][1]).toMatchObject({ desde: undefined, detalle: ["streams"] });
+    // La lectura es del histórico entero, SIN los streams embebidos (van en trozos, `lectura-ligera-de-picos.ts`).
+    expect(leerActividades.mock.calls[0][1]).toEqual({ athleteIds: ["a1"] });
   });
 
   it("un fallo de lectura es ok:false, no unas curvas vacías", async () => {
@@ -128,5 +140,56 @@ describe("getPicosForAthlete — la caché corta", () => {
     await Promise.resolve();
     leerActividades.mockResolvedValue({ ok: true, actividades: [] });
     expect((await getPicosForAthlete("a2")).ok).toBe(true);
+  });
+});
+
+describe("getPicosForAthlete — la petición nunca calcula (23-dic: 499 actividades, 59 MB de streams)", () => {
+  const payload = (hoy: string) => {
+    const curva = { puntos: [{ duration_s: 5, max_watts: 700, achieved_in_activity_id: null, achieved_at: null, degraded: false }], salidas: 1, conPotencia: 1, primera: hoy };
+    const ritmo = { puntos: [], carreras: 0, conRitmo: 0, primera: null };
+    return {
+      v: 1,
+      hoy,
+      porPeriodo: { todo: { potencia: curva, ritmo }, temporada: { potencia: curva, ritmo }, "90d": { potencia: curva, ritmo } },
+      modelo: curva,
+      potenciaCarrera: { hasPower: false, activitiesWithPower: 0, mmp: [], model: null, powerZoneBuckets: null },
+    };
+  };
+  const rpcCon = (estado: unknown) => {
+    const llamadas: string[] = [];
+    cliente.rpc = async (fn: string) => {
+      llamadas.push(fn);
+      if (fn === "fn_picos_estado") return { data: estado, error: null };
+      return { data: true, error: null };
+    };
+    return llamadas;
+  };
+
+  it("copia VIEJA: se pinta ya, con su fecha, y el recálculo queda para después de responder", async () => {
+    rpcCon({ clave: "nueva", guardada: "vieja", payload: payload("2026-11-27"), calculando: false });
+    leerActividades.mockResolvedValue({ ok: true, actividades: [] });
+    const r = await getPicosForAthlete("gonzalo");
+    if (!r.ok) throw new Error("debía servir la copia");
+    expect(r.actualizadoEl).toBe("2026-11-27");
+    expect(r.porPeriodo.todo.potencia.puntos[0].max_watts).toBe(700);
+    expect(leerActividades).not.toHaveBeenCalled();
+    expect(despues).toHaveLength(1);
+    await despues[0]();
+    expect(leerActividades).toHaveBeenCalledTimes(1);
+  });
+
+  it("SIN copia: «calculando» (y no se guarda en la caché corta: la siguiente visita vuelve a preguntar)", async () => {
+    const llamadas = rpcCon({ clave: "k", guardada: null, payload: null, calculando: false });
+    expect(await getPicosForAthlete("ivan")).toEqual({ ok: false, calculando: true });
+    expect(leerActividades).not.toHaveBeenCalled();
+    await getPicosForAthlete("ivan");
+    expect(llamadas.filter((f) => f === "fn_picos_estado")).toHaveLength(2);
+  });
+
+  it("copia AL DÍA: sin fecha que avisar y sin recálculo", async () => {
+    rpcCon({ clave: "k", guardada: "k", payload: payload("2026-10-24"), calculando: false });
+    const r = await getPicosForAthlete("a1");
+    expect(r.ok && r.actualizadoEl).toBeNull();
+    expect(despues).toHaveLength(0);
   });
 });
