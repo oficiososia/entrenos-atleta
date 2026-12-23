@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
 import { Icon } from "@/components/ui/icon";
 
 import { Button } from "@/components/ui/button";
@@ -9,6 +8,7 @@ import { DISCIPLINE_META } from "@/lib/actividades/discipline";
 import type { EstimacionMaxHr } from "@/lib/athlete/max-hr";
 import type { UmbralHrEstimado } from "@/lib/athlete/threshold-hr";
 import { applyEstimatedMaxHr, type SaveResult } from "./actions";
+import z from "./zonas.module.css";
 
 interface Props {
   estimacion: EstimacionMaxHr;
@@ -52,185 +52,110 @@ export function MaxHrBanner({ estimacion, maxHrActual, umbral }: Props) {
 
   if (resultado?.ok === true) {
     return (
-      <div className="mb-4 flex items-start gap-2 rounded-[var(--radius-xl)] bg-[color:var(--color-success)]/10 px-3 py-2 text-sm text-[color:var(--color-success-text)]">
-        <CheckCircle2 className="mt-0.5 size-4 shrink-0" aria-hidden />
-        {/* 60ch. Con el umbral incluido este aviso ronda los 95 caracteres, ya
-            por encima del techo de 90 del contrato. Ver la nota larga del
-            cuerpo del banner, más abajo. */}
-        <span className="sm:max-w-[var(--layout-measure-desc)]">
-          Guardado: pulso máximo {estimacion.lpm} ppm
-          {umbral ? ` y umbral ${umbral.lpm} ppm` : ""}.{" "}
+      <div className={z.aviso} role="status">
+        <Icon name="hecho" className={z.avisoIcono} style={{ background: "var(--sq-verde)" }} aria-hidden />
+        <p className={z.avisoTexto} style={{ marginTop: 5 }}>
+          Guardado: pulso máximo {estimacion.lpm} lpm
+          {umbral ? ` y umbral ${umbral.lpm} lpm` : ""}.{" "}
           {resultado.tssUpdated > 0
             ? `Se ha recalculado la carga de ${resultado.tssUpdated} actividades.`
             : "Sin cambios en la carga."}
-        </span>
+        </p>
       </div>
     );
   }
 
   const disciplina = DISCIPLINE_META[estimacion.disciplina].label.toLowerCase();
 
+  // Con la base de iPhone (23-dic-2026): una tarjeta lisa del kit de Ajustes,
+  // con el cuadrado rojo del pulso (el mismo de la fila «Zonas y umbrales»).
+  // Sin fondo tintado: el icono dice de qué métrica se habla.
   return (
-    // En tarjeta de vidrio, como el resto de la pantalla (Amanecer, 2-nov-2026).
-    <div className="vidrio mb-4 p-4">
-      <div className="flex items-start gap-3">
-        {/* Rojo de PULSO (`--metric-hr`), no de marca: el icono dice de qué
-            métrica se habla. El aviso ya no lleva fondo tintado — hasta el
-            25-oct era una caja violeta translúcida, el patrón que más
-            delataba la app como «generada». */}
-        <Icon name="pulso"
-          className="mt-0.5 size-5 shrink-0 text-[color:var(--color-metric-hr)]"
-          aria-hidden
-        />
-        {/* ── LA ÚNICA VARIANTE POR ANCHO DE ESTE BANNER ───────────────────
-            Este es el banner más largo de la app: título, la frase de dónde
-            sale el número, la lista de sesiones que lo respaldan, la nota del
-            pico descartado, la sub-tarjeta del umbral con su párrafo de
-            procedencia —«el 90,8 % de tu máximo, según un estudio de 165
-            corredores populares…», solo ese pasa de 250 caracteres— y tres
-            botones. Con `max-w-2xl` (672px) nada de eso se notaba; con
-            `<Page>` el lienzo llega a 975px en tablet y a 1136px a 1440, y
-            todos esos párrafos se sueltan de borde a borde.
+    <div className={z.aviso}>
+      <Icon name="pulso" className={z.avisoIcono} aria-hidden />
+      <div className="min-w-0 flex-1">
+        <p className={z.avisoTitulo}>Tus entrenos dicen que tu pulso máximo es {estimacion.lpm} lpm</p>
 
-            El tope va sobre CADA TEXTO y no sobre esta columna, aunque poner
-            una sola clase arriba sería más limpio: sería limpio y falso.
-            `--layout-measure-desc` está en `ch`, y el `ch` se resuelve contra
-            el tamaño de letra del elemento que LLEVA el tope. Puesto en esta
-            columna, con los 16px que hereda del cuerpo, saldrían ~624px, que a
-            un párrafo de 12px le caben ~106 caracteres — por encima del techo
-            de 90 del contrato. Puesto sobre cada párrafo, los mismos 60ch
-            valen ~468px y siguen siendo ~60 caracteres: la medida en `ch` solo
-            se corrige sola si vive donde vive el texto.
+        <p className={z.avisoTexto}>
+          {maxHrActual && maxHrActual > 0 ? `Tienes guardado ${maxHrActual} lpm. ` : ""}
+          Sale de tus sesiones de {disciplina} del último año, no de una fórmula por edad.
+        </p>
 
-            No es teoría: el `<Prose>` que la página pone alrededor mide 708px
-            reales —no los ~605 que estima `PRIMITIVAS.md`— por exactamente
-            esta razón, y ahí dentro un `text-xs` daba 128 caracteres. Es la
-            trampa de este rediseño para cualquier ruta con letra pequeña.
+        {/* El respaldo, siempre a la vista: son SUS sesiones, con fecha. */}
+        <ul className={z.avisoLecturas}>
+          {estimacion.respaldo.map((r, i) => (
+            <li key={`${r.fecha}-${i}`}>
+              <b>{r.lpm}</b> el {diaCorto(r.fecha)}
+            </li>
+          ))}
+        </ul>
 
-            La sub-tarjeta del umbral se queda a ancho de la columna y es su
-            párrafo el que lleva el tope: la caja es una caja, y acotar la caja
-            en `ch` heredaría el mismo error de escala. */}
-        <div className="flex-1">
-          <p className="text-sm font-medium text-[color:var(--color-fg)]">
-            Tus entrenos dicen que tu pulso máximo es {estimacion.lpm} ppm
+        {/* Se dice que se ha descartado el pico y por qué. Esconder la
+            decisión sería presentar un número más limpio de lo que es. */}
+        {estimacion.saltoDescartado >= 5 && (
+          <p className={z.avisoTexto} style={{ marginTop: 6 }}>
+            Hemos dejado fuera una lectura {estimacion.saltoDescartado} lpm más alta: una sola medición suelta
+            suele ser la correa, no tu corazón.
           </p>
+        )}
 
-          <p className="mt-0.5 text-xs text-[color:var(--color-fg-muted)] sm:max-w-[var(--layout-measure-desc)]">
-            {maxHrActual && maxHrActual > 0
-              ? `Tienes guardado ${maxHrActual} ppm. `
-              : ""}
-            Sale de tus sesiones de {disciplina} del último año, no de una
-            fórmula por edad.
-          </p>
-
-          {/* El respaldo, siempre a la vista: son SUS sesiones, con fecha. */}
-          <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-[color:var(--color-fg-subtle)]">
-            {estimacion.respaldo.map((r, i) => (
-              <li key={`${r.fecha}-${i}`}>
-                <span className="font-medium text-[color:var(--color-fg-muted)]">
-                  {r.lpm}
-                </span>{" "}
-                el {diaCorto(r.fecha)}
-              </li>
-            ))}
-          </ul>
-
-          {/* Se dice que se ha descartado el pico y por qué. Esconder la
-              decisión sería presentar un número más limpio de lo que es. */}
-          {estimacion.saltoDescartado >= 5 && (
-            <p className="mt-1.5 text-xs text-[color:var(--color-fg-subtle)] sm:max-w-[var(--layout-measure-desc)]">
-              Hemos dejado fuera una lectura {estimacion.saltoDescartado} ppm más
-              alta: una sola medición suelta suele ser la correa, no tu corazón.
+        {umbral && (
+          <div className={z.avisoUmbral}>
+            <p className={z.avisoTitulo}>
+              Y tu pulso de umbral rondaría {umbral.lpm} lpm
+              <span className="font-normal text-[color:var(--color-fg-subtle)]"> (± {umbral.margenLpm})</span>
             </p>
-          )}
+            <p className={z.avisoTexto}>
+              Es una <strong>estimación</strong>, no una medida: el {porcentajeEs(umbral.porcentajeLt2)} de tu
+              máximo, según un estudio de 165 corredores populares. Tu entrenador lo afinará viéndote entrenar.
+              {umbral.sexoUsado === "desconocido" && <> Y afinaría más si nos dices tu sexo: en mujeres cae más alto.</>}
+            </p>
+          </div>
+        )}
 
+        {resultado?.ok === false && (
+          <p role="alert" className={z.avisoTexto} style={{ marginTop: 8, color: "var(--color-danger-text)" }}>
+            {resultado.error}
+          </p>
+        )}
+
+        <div className={z.avisoBotones}>
+          <Button
+            type="button"
+            variant="brand"
+            size="sm"
+            disabled={pendiente}
+            loading={pendiente}
+            onClick={() => {
+              startTransition(async () => {
+                setResultado(await applyEstimatedMaxHr(estimacion.lpm, umbral?.lpm ?? null));
+              });
+            }}
+          >
+            {umbral ? "Guardar los dos" : `Guardar ${estimacion.lpm} lpm`}
+          </Button>
+
+          {/* Guardar solo el máximo tiene sentido: es un dato MEDIDO. El
+              umbral es una media de población y el atleta puede no quererla. */}
           {umbral && (
-            <div className="mt-3 rounded-[var(--radius-xl)] border border-[color:var(--color-border)] p-3">
-              <p className="text-sm font-medium text-[color:var(--color-fg)]">
-                Y tu pulso de umbral rondaría {umbral.lpm} ppm
-                <span className="font-normal text-[color:var(--color-fg-muted)]">
-                  {" "}
-                  (± {umbral.margenLpm})
-                </span>
-              </p>
-              <p className="mt-0.5 text-xs text-[color:var(--color-fg-muted)] sm:max-w-[var(--layout-measure-desc)]">
-                Es una <strong>estimación</strong>, no una medida: el{" "}
-                {porcentajeEs(umbral.porcentajeLt2)} de tu máximo, según un
-                estudio de 165 corredores populares. Tu entrenador lo afinará
-                viéndote entrenar.
-                {umbral.sexoUsado === "desconocido" && (
-                  <>
-                    {" "}
-                    Y afinaría más si nos dices tu sexo: en mujeres cae más alto.
-                  </>
-                )}
-              </p>
-            </div>
-          )}
-
-          {resultado?.ok === false && (
-            /* Tinta de peligro de la casa (`--color-danger-text`), la misma que
-               los avisos de `physiology-form.tsx`. Hasta el rediseño premium
-               aquí había paleta cruda («red-700 dark:red-400»). */
-            <p className="mt-2 flex items-center gap-1.5 text-xs text-[color:var(--color-danger-text)] sm:max-w-[var(--layout-measure-desc)]">
-              <AlertCircle className="size-3.5" aria-hidden />
-              {resultado.error}
-            </p>
-          )}
-
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            <Button
-              type="button"
-              variant="brand"
-              size="sm"
-              disabled={pendiente}
-              onClick={() => {
-                startTransition(async () => {
-                  setResultado(
-                    await applyEstimatedMaxHr(
-                      estimacion.lpm,
-                      umbral?.lpm ?? null,
-                    ),
-                  );
-                });
-              }}
-            >
-              {pendiente ? (
-                <Loader2 className="size-3.5 animate-spin" aria-hidden />
-              ) : null}
-              {umbral ? "Guardar los dos" : `Guardar ${estimacion.lpm} ppm`}
-            </Button>
-
-            {/* Guardar solo el máximo tiene sentido: es un dato MEDIDO. El
-                umbral es una media de población y el atleta puede no quererla. */}
-            {umbral && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                disabled={pendiente}
-                onClick={() => {
-                  startTransition(async () => {
-                    setResultado(
-                      await applyEstimatedMaxHr(estimacion.lpm, null),
-                    );
-                  });
-                }}
-              >
-                Solo el máximo
-              </Button>
-            )}
-
             <Button
               type="button"
               variant="ghost"
               size="sm"
-              onClick={() => setDescartado(true)}
               disabled={pendiente}
+              onClick={() => {
+                startTransition(async () => {
+                  setResultado(await applyEstimatedMaxHr(estimacion.lpm, null));
+                });
+              }}
             >
-              Ahora no
+              Solo el máximo
             </Button>
-          </div>
+          )}
+
+          <Button type="button" variant="ghost" size="sm" onClick={() => setDescartado(true)} disabled={pendiente}>
+            Ahora no
+          </Button>
         </div>
       </div>
     </div>

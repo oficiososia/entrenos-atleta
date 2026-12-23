@@ -1,0 +1,256 @@
+/*
+ * Zonas y umbrales con la base de iPhone (23-dic-2026): la barra de zonas y
+ * las filas de cada zona, las de la maqueta aprobada. Lo demás (grupos, filas,
+ * campos) es el kit de Ajustes (`components/cuenta/ajustes.module.css`).
+ */
+
+/* El segmentado de deporte, al ancho de la tarjeta de debajo. */
+.selector {
+  margin-bottom: 14px;
+}
+
+/* La barra: un tramo por zona, tan ancho como su parte del rango. Es un
+ * dibujo de lo que dicen las filas de debajo (`aria-hidden`). */
+.barra {
+  display: flex;
+  gap: 3px;
+  height: 10px;
+  margin: 0 0 12px;
+}
+
+.barra span {
+  min-width: 6px;
+  border-radius: 3px;
+  transform-origin: left;
+  animation: crece 0.6s var(--ease-spring, cubic-bezier(0.32, 0.72, 0, 1)) both;
+}
+
+@keyframes crece {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* Una zona: su chip, su nombre y su rango con la unidad en gris. */
+.zona {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 6px 16px;
+  --sepx: 60px;
+}
+
+.chip {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 24px;
+  border-radius: 6px;
+  font-family: var(--font-cifras, inherit);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.nombre {
+  min-width: 0;
+  font-size: 17px;
+  line-height: 22px;
+  color: var(--color-fg);
+}
+
+.rango {
+  font-family: var(--font-cifras, inherit);
+  font-size: 17px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 22px;
+  color: var(--color-fg);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.rango i {
+  margin-left: 3px;
+  font-family: var(--font-sans, inherit);
+  font-size: 13px;
+  font-style: normal;
+  font-weight: 400;
+  color: var(--color-fg-subtle);
+}
+
+.rango small {
+  display: block;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 18px;
+  color: var(--color-fg-subtle);
+}
+
+/* A 360 el nombre largo («Umbral anaeróbico») y el rango no caben a 17. */
+@media (max-width: 374px) {
+  .nombre,
+  .rango {
+    font-size: 16px;
+  }
+}
+
+/* Lo que falta para pintar las zonas de un deporte. */
+.falta {
+  padding: 14px 16px;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--color-fg-muted);
+  text-wrap: pretty;
+}
+
+.falta a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 600;
+  color: var(--color-acento-texto);
+}
+
+/* El campo de un umbral: corto, a la derecha, con su unidad detrás. */
+.campoCorto {
+  flex: 0 0 5.25rem;
+  font-weight: 600;
+  scroll-margin-top: 96px;
+  -moz-appearance: textfield;
+}
+
+.campoCorto::-webkit-inner-spin-button,
+.campoCorto::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+
+.campoCorto::placeholder {
+  font-weight: 400;
+}
+
+/* La unidad, pegada a su cifra: cada una mide lo suyo, como en la maqueta. */
+.unidadCorta {
+  min-width: 0;
+}
+
+/* Una propuesta que espera al entrenador, con su «Retirar». */
+.retirar {
+  flex: none;
+  min-height: 44px;
+  margin-right: -6px;
+  padding: 0 6px;
+  border-radius: var(--radio-chip);
+  font-size: 17px;
+  color: var(--color-danger-text);
+  cursor: pointer;
+}
+
+.retirar:disabled {
+  color: var(--color-fg-subtle);
+  cursor: default;
+}
+
+/* Los avisos tras guardar, bajo el botón: cada uno en su línea. */
+.avisos {
+  display: grid;
+  gap: 6px;
+}
+
+.avisos [data-tono="aviso"] {
+  color: var(--color-warning-text);
+}
+
+/* En el móvil el «Guardar» del pie solo sale al tocar un campo: en reposo la
+ * pantalla es la de la maqueta y el de la barra de arriba ya está a mano. En
+ * ordenador no hay barra: siempre a la vista. */
+.pie[data-quieto] {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .pie[data-quieto] {
+    display: grid;
+  }
+
+  .pie {
+    justify-items: end;
+  }
+}
+
+/* El aviso de pulso máximo: una tarjeta lisa con su cuadrado, como una fila
+ * que se despliega. */
+.aviso {
+  display: flex;
+  gap: 12px;
+  margin-top: 8px;
+  padding: 14px 16px;
+  border-radius: var(--radio-tarjeta);
+  background: var(--color-surface);
+}
+
+.avisoIcono {
+  flex: none;
+  box-sizing: border-box;
+  width: 29px;
+  height: 29px;
+  padding: 5.5px;
+  border-radius: 7px;
+  background: var(--sq-rojo, #e5484d);
+  color: #fff;
+}
+
+.avisoTitulo {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 22px;
+  color: var(--color-fg);
+  text-wrap: balance;
+}
+
+.avisoTexto {
+  margin-top: 2px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-fg-subtle);
+  text-wrap: pretty;
+}
+
+.avisoLecturas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin-top: 6px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-fg-subtle);
+  font-variant-numeric: tabular-nums;
+}
+
+.avisoLecturas b {
+  font-weight: 600;
+  color: var(--color-fg-muted);
+}
+
+.avisoUmbral {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 0.5px solid var(--filete, var(--color-border));
+}
+
+.avisoBotones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .barra span {
+    animation: none;
+  }
+}

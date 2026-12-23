@@ -6,6 +6,8 @@ import { Deck } from "@/components/layout/layouts";
 import { SelectorSegmentado } from "@/components/ui/selector-segmentado";
 import { cn } from "@/lib/utils";
 
+import z from "./zonas.module.css";
+
 /**
  * Las tablas de zonas, una por deporte. En móvil y tablet, UNA a la vista con
  * un selector arriba (Natación · Ciclismo · Carrera): apiladas eran más de
@@ -32,12 +34,12 @@ export function ZonasPorDeporte({
   const [activo, setActivo] = useState(inicial);
 
   return (
-    <div className="flex flex-col gap-3">
+    <div>
       {deportes.length > 1 && (
         <SelectorSegmentado
           etiqueta="Deporte"
           idPanel="zonas"
-          className="lg:hidden"
+          className={cn(z.selector, "lg:hidden")}
           opciones={deportes.map((d) => ({ id: d.id, etiqueta: d.nombre }))}
           valor={activo}
           onCambio={setActivo}
