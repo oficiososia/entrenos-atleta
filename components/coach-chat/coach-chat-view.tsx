@@ -1,77 +1,86 @@
 "use client";
 
 /**
- * coach-chat-view.tsx — vista completa del canal coach↔atleta.
+ * coach-chat-view.tsx — LA CONVERSACIÓN CON EL ENTRENADOR (`/coach`), sobre el
+ * chat nuevo (`components/chat`, 23-dic-2026): pantalla empujada con su barra
+ * de vidrio, burbujas con los colores de la casa, separadores de día con la
+ * hora, y el campo de escribir sobre el teclado.
  *
- * Es un Client Component porque necesita Realtime (useCoachChannelRealtime) y
- * estado de mensajes en vivo. El Server Component (`app/(app)/coach/page.tsx`)
- * carga el historial inicial y el nombre del coach; este componente solo
- * suscribe al socket y acumula mensajes nuevos encima.
+ * El servidor (`app/(app)/coach/page.tsx`) trae la última página del hilo; aquí
+ * se le suman, sin duplicar (se casa por `id`):
+ *   · lo que llega EN VIVO (Realtime, INSERT y UPDATE: también el «leído»);
+ *   · las páginas ANTERIORES, a demanda, de 40 en 40;
+ *   · lo que MANDO: sale al momento como «Enviando», pasa a «Enviado» cuando
+ *     el servidor lo acepta, y si falla se queda con su texto y «Reintentar».
  *
- * Patrón de Realtime:
- *   - Los mensajes iniciales llegan por props (carga del servidor).
- *   - Los nuevos mensajes del canal llegan por el hook y se añaden al estado.
- *   - NO hay deduplicación compleja: el hook escucha INSERT y UPDATE, y se
- *     hace `upsert` por `id` — si llega el mismo id dos veces (INSERT + UPDATE
- *     de read_at), la segunda reemplaza a la primera sin duplicar.
- *
- * Los estilos viven en `coach-chat.module.css`, compartido con `channel-thread`
- * y `composer`. Estaban en `style={{}}` en línea y por eso `/coach` no podía
- * tener breakpoints; el porqué completo está en la cabecera de ese fichero.
+ * «Leído 21:05» es dato de verdad: el entrenador marca `read_at` al abrir el
+ * canal. No hay «escribiendo…» ni presencia: el canal no los guarda.
  */
 
 import * as React from "react";
+import Link from "next/link";
+import { CalendarDays, ChevronRight, Mic } from "lucide-react";
 
-import type { ChannelMessage } from "@/lib/athlete/messages";
-import { Icon } from "@/components/ui/icon";
-import { ChannelThread } from "@/components/coach-chat/channel-thread";
-import { Composer } from "@/components/coach-chat/composer";
+import { cargarMensajesAnteriores, markCoachMessagesRead, sendMessage } from "@/app/(app)/coach/actions";
+import { Avatar, BarraDelChat } from "@/components/chat/barra-del-chat";
+import { MarcoDelChat } from "@/components/chat/marco-del-chat";
+import { EstadoDelMensaje, FilaDeMensaje, RayaDeNuevos, Reintentar, SeparadorDeDia, TextoDelMensaje } from "@/components/chat/piezas";
+import { useEnvios, type ResultadoDeEnviar } from "@/components/chat/use-envios";
+import { AdjuntoMensaje } from "@/components/coach-chat/adjunto-mensaje";
 import { AvisosDelChat } from "@/components/coach-chat/avisos-del-chat";
-import { Cielo } from "@/components/layout/cielo";
-import { EntradaEscalonada } from "@/components/layout/entrada-escalonada";
+import { Composer, type ContenidoParaElEntrenador } from "@/components/coach-chat/composer";
 import { useCoachChannelRealtime } from "@/components/coach-chat/use-coach-channel-realtime";
-import { cargarMensajesAnteriores } from "@/app/(app)/coach/actions";
+import { IR_AL_DETALLE } from "@/components/layout/transiciones";
+import { formatearDuracion, tieneAdjunto, type AdjuntoSubido } from "@/lib/athlete/chat-adjuntos";
+import { ErrorDeAdjunto, subirAdjunto } from "@/lib/athlete/chat-adjuntos-cliente";
+import type { ChannelMessage } from "@/lib/athlete/messages";
+import { enviosALaVista, type Envio } from "@/lib/chat/envios";
+import { construirHilo, etiquetaDelDia, fechaEnMadrid, horaEnMadrid } from "@/lib/chat/hilo";
+import type { SesionCitada } from "@/lib/chat/sesiones-citadas";
 
-import styles from "./coach-chat.module.css";
+import chat from "@/components/chat/chat.module.css";
 
 interface CoachChatViewProps {
-  /** Historial inicial cargado en el servidor (la última página del hilo). */
+  /** La última página del hilo, cargada en el servidor. */
   initialMessages: ChannelMessage[];
   /** Hay mensajes más antiguos que el primero de `initialMessages`. */
   hayAnteriores?: boolean;
-  /** Nombre del entrenador para la cabecera. */
+  /** Nombre del entrenador («Tu entrenador» si no se puede leer). */
   coachDisplayName: string;
-  /** Iniciales del entrenador para el avatar (máx. 2 caracteres). */
+  /** Iniciales del entrenador; «?» si no hay nombre legible. */
   coachInitials: string;
-  /** ID del atleta (para el discriminador de burbuja). */
   athleteId: string;
-  /**
-   * Lo que va encima de la cabecera, sobre el mismo cielo: el selector
-   * Grupo · Entrenador cuando el atleta tiene grupo (`app/(app)/coach/page.tsx`).
-   */
-  arriba?: React.ReactNode;
-  /** El campo de escribir arranca con esto (`/coach?me-duele=1`). */
+  /** A dónde vuelve la barra. */
+  volver: { href: string; etiqueta: string };
+  /** Las sesiones que citan los mensajes de la primera página. */
+  sesiones?: Record<string, SesionCitada>;
+  /** El campo arranca con esto (`/coach?me-duele=1`). */
   textoInicial?: string;
 }
 
-/**
- * Fusiona una lista existente con un mensaje nuevo o actualizado.
- * Hace `upsert` por `id`: si el id ya existe, reemplaza; si no, añade al final.
- * Orden final: por `created_at` ascendente (la lista viene ya ordenada del
- * servidor; los nuevos van al final porque son los más recientes).
- */
-function upsertMessage(
-  list: ChannelMessage[],
-  message: ChannelMessage,
-): ChannelMessage[] {
-  const idx = list.findIndex((m) => m.id === message.id);
-  if (idx === -1) {
-    return [...list, message];
-  }
-  const next = [...list];
-  next[idx] = message;
-  return next;
+type Item = { tipo: "real"; m: ChannelMessage } | { tipo: "envio"; e: Envio<ContenidoParaElEntrenador> };
+
+function upsert(lista: ChannelMessage[], mensaje: ChannelMessage): ChannelMessage[] {
+  const i = lista.findIndex((m) => m.id === mensaje.id);
+  if (i === -1) return [...lista, mensaje];
+  const siguiente = [...lista];
+  // Lo que llega en vivo no trae la URL firmada: se conserva la que ya había.
+  siguiente[i] = { ...mensaje, attachment_url: mensaje.attachment_url ?? lista[i].attachment_url };
+  return siguiente;
 }
+
+function minutos(segundos: number): string {
+  const m = Math.round(segundos / 60);
+  if (m < 60) return `${m} min`;
+  const h = Math.floor(m / 60);
+  return m % 60 ? `${h} h ${m % 60} min` : `${h} h`;
+}
+
+const IDEAS = [
+  { etiqueta: "Contarle cómo fue hoy", texto: "Te cuento cómo fue hoy: " },
+  { etiqueta: "Preguntar por la sesión de mañana", texto: "Una duda sobre la sesión de mañana: " },
+  { etiqueta: "Decirle que algo me duele", texto: "Me duele " },
+];
 
 export function CoachChatView({
   initialMessages,
@@ -79,52 +88,120 @@ export function CoachChatView({
   coachDisplayName,
   coachInitials,
   athleteId,
-  arriba,
-  textoInicial,
+  volver,
+  sesiones: sesionesIniciales,
+  textoInicial = "",
 }: CoachChatViewProps) {
-  const [messages, setMessages] = React.useState<ChannelMessage[]>(initialMessages);
+  const sinNombre = coachInitials === "?";
+  const nombreCorto = sinNombre ? null : (coachDisplayName.trim().split(/\s+/)[0] ?? null);
 
-  /**
-   * Resincronizar cuando el padre re-renderiza con otro historial inicial.
-   * (Pasa si el Server Component revalida — raro, pero hay que sostenerlo: sin
-   * esto el hilo se quedaría congelado en la lista con la que se montó.)
-   *
-   * Esto ERA un `useEffect` que llamaba a `setMessages` en su cuerpo, y
-   * `react-hooks/set-state-in-effect` lo marcaba con razón: un `setState`
-   * síncrono dentro de un efecto encadena un segundo render DESPUÉS de haber
-   * pintado, así que el atleta llega a ver un fotograma con el hilo viejo antes
-   * del bueno. El patrón de abajo es el que documenta React para «ajustar
-   * estado cuando cambian las props»: se compara la prop con la copia anterior
-   * durante el render y, si difieren, se corrige ahí mismo. React descarta el
-   * render a medias y reintenta con el valor nuevo sin llegar a pintar nada, de
-   * modo que no hay fotograma intermedio ni efecto que ejecutar.
-   *
-   * La comparación es por IDENTIDAD del array, que es justo lo que se quiere:
-   * mientras el servidor no mande una lista nueva, los mensajes que va
-   * acumulando Realtime no se tocan.
-   */
-  const [historialPrevio, setHistorialPrevio] = React.useState(initialMessages);
+  const [messages, setMessages] = React.useState<ChannelMessage[]>(initialMessages);
   const [hayAnteriores, setHayAnteriores] = React.useState(hayAnterioresInicial);
+  const [sesiones, setSesiones] = React.useState<Record<string, SesionCitada>>(sesionesIniciales ?? {});
+  // Si el servidor manda otro historial (revalidación), se parte de él. Se
+  // compara al pintar, no en un efecto: no hay fotograma con el hilo viejo.
+  const [historialPrevio, setHistorialPrevio] = React.useState(initialMessages);
   if (historialPrevio !== initialMessages) {
     setHistorialPrevio(initialMessages);
     setMessages(initialMessages);
     setHayAnteriores(hayAnterioresInicial);
+    setSesiones(sesionesIniciales ?? {});
   }
 
-  /*
-   * «Ver mensajes anteriores»: la pantalla abre con la última página del hilo
-   * (`MENSAJES_POR_PAGINA`, `lib/athlete/messages.ts`) y esto trae la de antes
-   * del más antiguo que se ve. Al meterlos por arriba se conserva lo que el
-   * atleta tenía delante: se guarda la distancia al final del scroll y se
-   * repone en cuanto React pinta las filas nuevas.
-   */
-  const deslizaRef = React.useRef<HTMLDivElement>(null);
-  const distanciaAlFinal = React.useRef<number | null>(null);
+  const [texto, setTexto] = React.useState(textoInicial);
+  const campoRef = React.useRef<HTMLTextAreaElement>(null);
+  const [anuncio, setAnuncio] = React.useState("");
+  const [ahora] = React.useState(() => new Date());
+  const hoy = fechaEnMadrid(ahora);
+
+  // Foto fija de cómo estaba al abrir: lo que no se había leído (la raya de
+  // nuevos) y hasta dónde llegaba el hilo (lo posterior entra con su salto).
+  const [alAbrir] = React.useState(() => {
+    const sinLeer = initialMessages.filter((m) => m.sender_role === "coach" && !m.read_at);
+    return { primerNoLeido: sinLeer[0]?.id ?? null, cuantos: sinLeer.length, ultimo: initialMessages.at(-1)?.created_at ?? "" };
+  });
+
+  /* ── Mandar ── */
+
+  const subidos = React.useRef(new Map<string, AdjuntoSubido>());
+  const enviar = React.useCallback(
+    async (c: ContenidoParaElEntrenador, clave: string): Promise<ResultadoDeEnviar> => {
+      try {
+        const formData = new FormData();
+        formData.set("body", c.texto);
+        let subido: AdjuntoSubido | null = null;
+        if (c.adjunto) {
+          // Si la subida ya salió bien en un intento anterior, no se repite.
+          subido = subidos.current.get(clave) ?? (await subirAdjunto(athleteId, c.adjunto.blob, c.adjunto.mime, c.adjunto.tipo, c.adjunto.durationS));
+          subidos.current.set(clave, subido);
+          formData.set("adjunto", JSON.stringify(subido));
+        }
+        const r = await sendMessage(formData);
+        if (!r.ok) return r;
+        if (!r.id) return { ok: false, error: "No se ha podido confirmar el envío." };
+        // El mensaje de verdad, ya: Realtime lo traerá igual y se casa por id.
+        const id = r.id;
+        setMessages((prev) =>
+          prev.some((m) => m.id === id)
+            ? prev
+            : [
+                ...prev,
+                {
+                  id,
+                  athlete_id: athleteId,
+                  assignment_id: null,
+                  sender_user_id: null,
+                  sender_role: "athlete",
+                  body: c.texto,
+                  created_at: new Date().toISOString(),
+                  read_at: null,
+                  broadcast_id: null,
+                  attachment_path: subido?.path ?? null,
+                  attachment_kind: subido ? (c.adjunto?.tipo ?? null) : null,
+                  attachment_mime: subido?.mime ?? null,
+                  attachment_bytes: subido?.bytes ?? null,
+                  attachment_duration_s: subido?.durationS ?? null,
+                } as ChannelMessage,
+              ],
+        );
+        return { ok: true, id };
+      } catch (e) {
+        return { ok: false, error: e instanceof ErrorDeAdjunto ? e.message : "No se ha podido enviar." };
+      }
+    },
+    [athleteId],
+  );
+  const { envios, encolar, reintentar } = useEnvios<ContenidoParaElEntrenador>(enviar);
+
+  /* ── En vivo ── */
+
+  const conocidos = React.useRef(new Set(initialMessages.map((m) => m.id)));
+  const alLlegar = React.useCallback(
+    (m: ChannelMessage) => {
+      if (m.athlete_id !== athleteId) return;
+      const nuevo = !conocidos.current.has(m.id);
+      conocidos.current.add(m.id);
+      setMessages((prev) => upsert(prev, m));
+      if (nuevo && m.sender_role === "coach") {
+        setAnuncio(`${coachDisplayName}: ${m.body || (m.attachment_kind === "audio" ? "Audio" : m.attachment_kind === "image" ? "Foto" : "Mensaje nuevo")}`);
+        // Con la conversación delante, lo que llega se da por leído: la
+        // insignia de Hoy y la de la barra lateral no se quedan encendidas.
+        if (document.visibilityState === "visible") void markCoachMessagesRead();
+      }
+    },
+    [athleteId, coachDisplayName],
+  );
+  useCoachChannelRealtime({ onMessage: alLlegar, enabled: true });
+
+  // Del más antiguo al más reciente (lo que llega en vivo puede venir desordenado).
+  const ordenados = [...messages].sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id));
+
+  /* ── Anteriores ── */
+
   const [cargandoAnteriores, setCargandoAnteriores] = React.useState(false);
   const [falloAnteriores, setFalloAnteriores] = React.useState(false);
-
   async function verAnteriores() {
-    const primero = messages[0];
+    const primero = ordenados[0];
     if (!primero || cargandoAnteriores) return;
     setCargandoAnteriores(true);
     setFalloAnteriores(false);
@@ -134,105 +211,179 @@ export function CoachChatView({
       setFalloAnteriores(true);
       return;
     }
-    const el = deslizaRef.current;
-    distanciaAlFinal.current = el ? el.scrollHeight - el.scrollTop : null;
+    r.messages.forEach((m) => conocidos.current.add(m.id));
     setHayAnteriores(r.hayAnteriores);
+    if (r.sesiones) setSesiones((s) => ({ ...r.sesiones, ...s }));
+    // Entran por arriba: el hilo (origen de scroll abajo) no se mueve.
     setMessages((prev) => {
       const ya = new Set(prev.map((m) => m.id));
       return [...r.messages.filter((m) => !ya.has(m.id)), ...prev];
     });
   }
 
-  React.useLayoutEffect(() => {
-    const el = deslizaRef.current;
-    if (el && distanciaAlFinal.current != null) {
-      el.scrollTop = el.scrollHeight - distanciaAlFinal.current;
-      distanciaAlFinal.current = null;
-    }
-  }, [messages]);
+  /* ── El hilo ── */
 
-  const handleMessage = React.useCallback((message: ChannelMessage) => {
-    // Solo mensajes del canal de ESTE atleta.
-    if (message.athlete_id !== athleteId) return;
-    setMessages((prev) => upsertMessage(prev, message));
-  }, [athleteId]);
+  const { filas, claveDe } = React.useMemo(() => {
+    const ids = new Set(ordenados.map((m) => m.id));
+    // Un mensaje que salió de aquí conserva la clave de su burbuja local: al
+    // confirmarse no se vuelve a montar (ni repite su entrada).
+    const claveDe = new Map<string, string>();
+    for (const e of envios) if (e.idServidor) claveDe.set(e.idServidor, e.clave);
+    const items: Item[] = [...ordenados.map((m): Item => ({ tipo: "real", m })), ...enviosALaVista(envios, ids).map((e): Item => ({ tipo: "envio", e }))];
+    const filas = construirHilo(
+      items,
+      (i) =>
+        i.tipo === "real"
+          ? { id: i.m.id, cuando: i.m.created_at, autor: i.m.sender_role }
+          : { id: i.e.clave, cuando: i.e.creadoEn, autor: "athlete" },
+      { hoy, primerNoLeido: alAbrir.primerNoLeido, cuantosNuevos: alAbrir.cuantos },
+    );
+    return { filas, claveDe };
+  }, [ordenados, envios, hoy, alAbrir]);
 
-  const sinNombre = coachInitials === "?";
+  const ultimaFila = filas.at(-1);
+  const ultimoItem = ultimaFila?.tipo === "mensaje" ? ultimaFila.mensaje : null;
+  const ultimoEsMio = ultimoItem ? (ultimoItem.tipo === "envio" ? true : ultimoItem.m.sender_role === "athlete") : false;
+  const claveDelUltimo = ultimoItem ? (ultimoItem.tipo === "envio" ? ultimoItem.e.clave : (claveDe.get(ultimoItem.m.id) ?? ultimoItem.m.id)) : null;
+  const vacio = filas.length === 0;
 
-  // El estado del canal (en vivo o no) ya no se pinta: el punto verde de «en
-  // línea» contradecía «responde en el día» (revisión del 28-oct). El canal se
-  // sigue escuchando igual.
-  useCoachChannelRealtime({
-    onMessage: handleMessage,
-    enabled: true,
-  });
+  function proponer(t: string) {
+    setTexto(t);
+    requestAnimationFrame(() => {
+      const el = campoRef.current;
+      if (!el) return;
+      el.focus();
+      el.setSelectionRange(t.length, t.length);
+    });
+  }
 
   return (
-    <div className={styles.view}>
-      {/* Amanecer (2-nov-2026): el cielo corto de arriba, detrás de la
-          cabecera. Decorado: no se anuncia. */}
-      <Cielo alto="corto" />
-
-      {arriba ? <div className={styles.arriba}>{arriba}</div> : null}
-
-      {/* Cabecera sobre el cielo: avatar grande en el azul del entrenador con
-          un anillo de vidrio, el nombre en display y «Tu entrenador · responde
-          en el día». «Tu entrenador» y no «entrenador/a»: la barra se lee mal y
-          la BD no guarda el género del coach (solo `athletes.gender`).
-          Sin nombre legible (RLS no deja leer el perfil del coach, ver
-          `page.tsx`) el avatar lleva el icono «coach» en vez de un «?», y la
-          línea de abajo no repite «Tu entrenador» debajo de «Tu entrenador».
-          Del boceto queda fuera «Activo ahora»: no hay dato de presencia. */}
-      <EntradaEscalonada className={styles.head}>
-        <div aria-hidden="true" className={styles.avatar}>
-          {sinNombre ? <Icon name="coach" size={26} /> : coachInitials}
+    <MarcoDelChat
+      barra={
+        <BarraDelChat
+          volver={volver}
+          avatar={<Avatar nombre={sinNombre ? null : coachDisplayName} quien="entrenador" />}
+          nombre={coachDisplayName}
+          titulo={sinNombre ? "Conversación con tu entrenador" : `${coachDisplayName}, tu entrenador`}
+        />
+      }
+      flotante={<AvisosDelChat />}
+      etiqueta={sinNombre ? "Conversación con tu entrenador" : `Conversación con ${coachDisplayName}`}
+      ultimo={claveDelUltimo}
+      ultimoEsMio={ultimoEsMio}
+      anuncio={anuncio}
+      pie={<Composer texto={texto} onTexto={setTexto} onEnviar={encolar} nombreCorto={nombreCorto} campoRef={campoRef} />}
+    >
+      {vacio ? (
+        <div className={chat.vacio}>
+          <Avatar nombre={sinNombre ? null : coachDisplayName} quien="entrenador" lado={76} />
+          <h2>{nombreCorto ? `Escribe a ${nombreCorto}` : "Escribe a tu entrenador"}</h2>
+          <p>Responde en el día. Cuéntale cómo te fue o pregúntale por tu plan.</p>
+          <ul className={chat.ideas}>
+            {IDEAS.map((i) => (
+              <li key={i.etiqueta}>
+                <button type="button" className={`pulsable ${chat.idea}`} onClick={() => proponer(i.texto)}>
+                  {i.etiqueta}
+                  <ChevronRight size={16} aria-hidden />
+                </button>
+              </li>
+            ))}
+          </ul>
         </div>
-        <div className={styles.identity}>
-          <h1 className={styles.name}>{coachDisplayName}</h1>
-          <span className={styles.status}>
-            {sinNombre ? "Responde en el día" : "Tu entrenador · responde en el día"}
-          </span>
-        </div>
-      </EntradaEscalonada>
+      ) : (
+        <>
+          {hayAnteriores ? (
+            <div className={chat.anterioresFila}>
+              <button type="button" className={`pulsable ${chat.anteriores}`} onClick={() => void verAnteriores()} disabled={cargandoAnteriores} aria-busy={cargandoAnteriores || undefined}>
+                {cargandoAnteriores ? "Cargando…" : falloAnteriores ? "No se han podido cargar · Reintentar" : "Ver mensajes anteriores"}
+              </button>
+            </div>
+          ) : null}
+          <ol className={chat.lista}>
+            {filas.map((f) => {
+              if (f.tipo === "dia") return <SeparadorDeDia key={f.clave} dia={f.dia} hora={f.hora} cuando={f.cuando} />;
+              if (f.tipo === "nuevos") return <RayaDeNuevos key={f.clave} cuantos={f.cuantos} />;
+              const esUltima = f === ultimaFila;
 
-      {/* Franja para activar los avisos de mensajes (Web Push); casi siempre
-          vacía: solo sale si hay algo que ofrecer o explicar. */}
-      <AvisosDelChat />
+              if (f.mensaje.tipo === "envio") {
+                const e = f.mensaje.e;
+                const adj = e.contenido.adjunto;
+                return (
+                  <FilaDeMensaje
+                    key={e.clave}
+                    mio
+                    primero={f.primero}
+                    ultimo={f.ultimo}
+                    recien
+                    paraLector={`Tú, ${f.hora}.`}
+                    texto={e.contenido.texto}
+                    estado={e.estado}
+                    foto={adj?.tipo === "image"}
+                    debajo={
+                      e.estado === "fallo" ? (
+                        <Reintentar onReintentar={() => reintentar(e)} motivo={e.error} />
+                      ) : esUltima ? (
+                        <EstadoDelMensaje estado={e.estado === "enviado" ? "enviado" : "enviando"} />
+                      ) : null
+                    }
+                  >
+                    {adj?.tipo === "image" && adj.previewUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element -- la foto local (blob:) mientras sube
+                      <img src={adj.previewUrl} alt="Foto que estás enviando" className={chat.fotoLocal} />
+                    ) : adj?.tipo === "audio" ? (
+                      <span className={chat.audioLocal}>
+                        <Mic size={16} aria-hidden />
+                        Audio · {formatearDuracion(adj.durationS ?? 0)}
+                      </span>
+                    ) : null}
+                    {e.contenido.texto ? <TextoDelMensaje texto={e.contenido.texto} /> : null}
+                  </FilaDeMensaje>
+                );
+              }
 
-      {/* Lo que scrollea: el hilo y, pegado abajo, el compositor flotante. El
-          compositor va DENTRO del scroll (`position: sticky`) para que los
-          mensajes pasen por debajo de su vidrio, y FUERA del `role="log"` para
-          que lo que cambia en él (un error, el contador de la grabación) no se
-          anuncie como si fuera un mensaje. */}
-      <div ref={deslizaRef} className={styles.desliza}>
-        {hayAnteriores ? (
-          <div className={styles.anteriores}>
-            <button
-              type="button"
-              className={`pulsable vidrio-pastilla ${styles.anterioresBoton}`}
-              onClick={() => void verAnteriores()}
-              disabled={cargandoAnteriores}
-              aria-busy={cargandoAnteriores || undefined}
-            >
-              {cargandoAnteriores
-                ? "Cargando…"
-                : falloAnteriores
-                  ? "No se pudieron cargar · Reintentar"
-                  : "Ver mensajes anteriores"}
-            </button>
-          </div>
-        ) : null}
-        <div
-          role="log"
-          aria-label="Canal con tu entrenador"
-          aria-live="polite"
-          className={styles.log}
-        >
-          <ChannelThread messages={messages} viewerRole="athlete" />
-        </div>
-
-        <Composer athleteId={athleteId} textoInicial={textoInicial} />
-      </div>
-    </div>
+              const m = f.mensaje.m;
+              const mio = m.sender_role === "athlete";
+              const sesion = m.assignment_id ? sesiones[m.assignment_id] : undefined;
+              const conAdjunto = tieneAdjunto(m);
+              return (
+                <FilaDeMensaje
+                  key={claveDe.get(m.id) ?? m.id}
+                  mio={mio}
+                  primero={f.primero}
+                  ultimo={f.ultimo}
+                  recien={alAbrir.ultimo !== "" ? m.created_at > alAbrir.ultimo : true}
+                  paraLector={`${mio ? "Tú" : coachDisplayName}, ${f.hora}.`}
+                  texto={m.body}
+                  foto={conAdjunto && m.attachment_kind === "image"}
+                  debajo={mio && esUltima ? <EstadoDelMensaje estado="enviado" leido={m.read_at ? horaEnMadrid(m.read_at) : null} /> : null}
+                >
+                  {sesion ? (
+                    <Link href={`/calendario/dia/${sesion.fecha}?sesion=${sesion.id}`} transitionTypes={IR_AL_DETALLE} className={`pulsable ${chat.tarjeta}`}>
+                      <span className={chat.tarjetaIcono} aria-hidden>
+                        <CalendarDays size={18} />
+                      </span>
+                      <span>
+                        <span className={chat.tarjetaTitulo}>{sesion.titulo ?? "Sesión de tu plan"}</span>
+                        <span className={chat.tarjetaSub}>
+                          {etiquetaDelDia(`${sesion.fecha}T12:00:00Z`, hoy)}
+                          {sesion.duracionS ? ` · ${minutos(sesion.duracionS)}` : ""}
+                        </span>
+                      </span>
+                      <ChevronRight size={16} aria-hidden />
+                    </Link>
+                  ) : m.assignment_id ? (
+                    <span className={chat.cita}>
+                      <b>Sesión de tu plan</b>
+                    </span>
+                  ) : null}
+                  {conAdjunto ? <AdjuntoMensaje mensaje={m} autor={mio ? "Tú" : coachDisplayName} /> : null}
+                  {m.body ? <TextoDelMensaje texto={m.body} /> : null}
+                </FilaDeMensaje>
+              );
+            })}
+          </ol>
+        </>
+      )}
+    </MarcoDelChat>
   );
 }

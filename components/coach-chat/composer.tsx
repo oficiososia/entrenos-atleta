@@ -1,88 +1,66 @@
 "use client";
 
 /**
- * composer.tsx — campo de escritura + botones del canal coach↔atleta: texto,
- * foto y audio.
+ * composer.tsx — el campo de escribir del canal con el entrenador: texto, una
+ * foto y un audio (lo que el canal admite hoy; nada más).
  *
- * Reglas de accesibilidad y tamaño táctil:
- *   - Input a 16px mínimo (evita zoom automático en iOS con viewport <320px).
- *   - Todos los botones a 44px × 44px mínimo (--touch del design system).
- *   - `<form>` nativo con `onSubmit`: Enter envía, y el botón hace submit
- *     semántico.
- *   - El error de envío se pinta DENTRO del compositor y no se traga en silencio.
+ * No envía: PREPARA lo que se va a mandar y se lo da a la vista (`onEnviar`),
+ * que lo pone al momento en el hilo como «Enviando» y lo manda
+ * (`coach-chat-view.tsx`, bandeja de salida). Por eso aquí no hay ni «enviando»
+ * ni error de envío: si falla, lo dice la burbuja, con su «Reintentar».
  *
- * Qué puede llevar un mensaje:
- *   · texto (hasta 2000);
- *   · una FOTO (cámara): se reduce a ~1600 px al elegirla, queda como miniatura
- *     «pendiente» (se puede quitar) y se sube al enviar;
- *   · un AUDIO (micrófono, que sustituye al enviar cuando no hay nada escrito):
- *     la barra pasa a «cancelar · ● 0:12 · enviar», con tope de 5 min (al llegar
- *     se envía solo). Si el envío falla, el audio se queda como pendiente para
- *     reintentar sin volver a grabar.
- * La subida va DIRECTA del navegador al bucket privado (`chat-adjuntos-cliente`)
- * y `sendMessage` recibe solo la ruta y los metadatos, que revalida en servidor.
+ *   · FOTO («+»): se reduce a ~1600 px al elegirla y queda como pendiente (se
+ *     puede quitar) hasta que se envía, con texto o sin él.
+ *   · AUDIO (el micrófono ocupa el sitio de enviar mientras no hay nada
+ *     escrito): la barra pasa a «descartar · ● 0:12 · enviar», con tope de
+ *     5 min (al llegar, sale solo).
  *
- * Manejo de estados:
- *   1. Enviando: `isPending` bloquea los controles; el botón de enviar lleva
- *      `aria-busy` y su icono funde a un spinner.
- *   2. Error: bajo el input con `role="alert"`.
- *   3. Éxito: se limpia el campo y el adjunto. El mensaje aparece por Realtime,
- *      no por optimismo — evita duplicados si Realtime llega rápido.
- *
- * Los estilos viven en `coach-chat.module.css`. Desde Amanecer (2-nov-2026)
- * flota: vidrio, el enviar en oro y pegado al fondo del scroll del hilo.
+ * La subida va DIRECTA del navegador al bucket privado y `sendMessage` recibe
+ * solo la ruta y los metadatos, que revalida en servidor.
  */
 
 import * as React from "react";
-import { Camera, Loader2, Mic, Trash2, X } from "lucide-react";
+import { ArrowUp, Loader2, Mic, Plus, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 
-import { Icon } from "@/components/ui/icon";
-import { sendMessage, type CoachMessageActionResult } from "@/app/(app)/coach/actions";
-import { formatearDuracion, type TipoAdjunto } from "@/lib/athlete/chat-adjuntos";
-import { ErrorDeAdjunto, comprimirFoto, subirAdjunto } from "@/lib/athlete/chat-adjuntos-cliente";
+import { CampoDeMensaje } from "@/components/chat/campo-de-mensaje";
 import { useGrabadorAudio } from "@/components/coach-chat/use-grabador-audio";
+import { formatearDuracion, type TipoAdjunto } from "@/lib/athlete/chat-adjuntos";
+import { ErrorDeAdjunto, comprimirFoto } from "@/lib/athlete/chat-adjuntos-cliente";
 
-import styles from "./coach-chat.module.css";
+import chat from "@/components/chat/chat.module.css";
 
-interface ComposerProps {
-  /** El atleta: la carpeta de Storage donde sube sus fotos y audios. */
-  athleteId: string;
-  /** Se llama tras un envío exitoso, para que el padre limpie UI si hace falta. */
-  onSent?: () => void;
-  /** Texto con el que arranca el campo («Me duele …», del acceso de Hoy). */
-  textoInicial?: string;
-}
-
-/** Un adjunto elegido o grabado que aún no se ha enviado. */
-interface Pendiente {
+/** Un adjunto elegido o grabado, todavía en el móvil. */
+export interface AdjuntoLocal {
   tipo: TipoAdjunto;
   blob: Blob;
   mime: string;
   durationS: number | null;
-  /** Solo foto: URL local para la miniatura. */
+  /** Solo foto: URL local para verla antes de que suba. */
   previewUrl: string | null;
 }
 
-export function Composer({ athleteId, onSent, textoInicial = "" }: ComposerProps) {
-  const [isPending, setIsPending] = React.useState(false);
+/** Lo que se manda de una vez. */
+export interface ContenidoParaElEntrenador {
+  texto: string;
+  adjunto: AdjuntoLocal | null;
+}
+
+interface ComposerProps {
+  texto: string;
+  onTexto: (texto: string) => void;
+  onEnviar: (contenido: ContenidoParaElEntrenador) => void;
+  /** «Mensaje para Dani…»: el nombre de pila, o nada si no se sabe. */
+  nombreCorto: string | null;
+  campoRef: React.RefObject<HTMLTextAreaElement | null>;
+}
+
+export function Composer({ texto, onTexto, onEnviar, nombreCorto, campoRef }: ComposerProps) {
   const [preparando, setPreparando] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
-  const [texto, setTexto] = React.useState(textoInicial);
-  const [pendiente, setPendiente] = React.useState<Pendiente | null>(null);
-  const inputRef = React.useRef<HTMLInputElement>(null);
+  const [pendiente, setPendiente] = React.useState<AdjuntoLocal | null>(null);
   const archivoRef = React.useRef<HTMLInputElement>(null);
-  const terminandoRef = React.useRef(false);
-  const barraRef = React.useRef<HTMLDivElement>(null);
-
-  // El compositor flota pegado al fondo del scroll del hilo (`.bar`, sticky):
-  // si crece —la miniatura de lo pendiente, un error— taparía el último
-  // mensaje. Al crecer, el scroll baja al final para hacerle sitio.
-  React.useEffect(() => {
-    if (!pendiente && !error) return;
-    const desliza = barraRef.current?.parentElement;
-    if (desliza) desliza.scrollTop = desliza.scrollHeight;
-  }, [pendiente, error]);
+  const terminando = React.useRef(false);
 
   const grabador = useGrabadorAudio({
     onLimite: () => {
@@ -91,58 +69,16 @@ export function Composer({ athleteId, onSent, textoInicial = "" }: ComposerProps
     },
   });
 
-  // La miniatura es una URL local: se libera al quitarla o cambiarla.
-  React.useEffect(() => {
-    const url = pendiente?.previewUrl;
-    return () => {
-      if (url) URL.revokeObjectURL(url);
-    };
-  }, [pendiente]);
-
-  const ocupado = isPending || preparando;
   const hayContenido = texto.trim().length > 0 || pendiente !== null;
 
-  async function enviar(adj: Pendiente | null) {
+  function enviar() {
     const cuerpo = texto.trim();
-    if (!cuerpo && !adj) return;
-
-    setIsPending(true);
-    setError(null);
-
-    let result: CoachMessageActionResult;
-    try {
-      const formData = new FormData();
-      formData.set("body", cuerpo);
-      if (adj) {
-        const subido = await subirAdjunto(athleteId, adj.blob, adj.mime, adj.tipo, adj.durationS);
-        formData.set("adjunto", JSON.stringify(subido));
-      }
-      result = await sendMessage(formData);
-    } catch (e) {
-      result = {
-        ok: false,
-        error: e instanceof ErrorDeAdjunto ? e.message : "Error inesperado. Inténtalo de nuevo.",
-      };
-    } finally {
-      setIsPending(false);
-    }
-
-    if (!result.ok) {
-      setError(result.error);
-      return;
-    }
-
-    // Éxito: limpiar el campo y notificar al padre.
-    setTexto("");
+    if (!cuerpo && !pendiente) return;
+    onEnviar({ texto: cuerpo, adjunto: pendiente });
+    onTexto("");
     setPendiente(null);
-    inputRef.current?.focus();
-    onSent?.();
-  }
-
-  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    if (ocupado) return;
-    void enviar(pendiente);
+    setError(null);
+    campoRef.current?.focus();
   }
 
   /* ── Foto ── */
@@ -151,17 +87,21 @@ export function Composer({ athleteId, onSent, textoInicial = "" }: ComposerProps
     const archivo = e.target.files?.[0];
     e.target.value = ""; // para poder elegir la misma otra vez
     if (!archivo) return;
-
     setPreparando(true);
     setError(null);
     try {
       const { blob, mime } = await comprimirFoto(archivo);
       setPendiente({ tipo: "image", blob, mime, durationS: null, previewUrl: URL.createObjectURL(blob) });
     } catch (err) {
-      setError(err instanceof ErrorDeAdjunto ? err.message : "No se pudo preparar la foto.");
+      setError(err instanceof ErrorDeAdjunto ? err.message : "No se ha podido preparar la foto.");
     } finally {
       setPreparando(false);
     }
+  }
+
+  function quitarPendiente() {
+    if (pendiente?.previewUrl) URL.revokeObjectURL(pendiente.previewUrl);
+    setPendiente(null);
   }
 
   /* ── Audio ── */
@@ -177,155 +117,90 @@ export function Composer({ athleteId, onSent, textoInicial = "" }: ComposerProps
   }
 
   async function terminarYEnviar() {
-    if (terminandoRef.current) return;
-    terminandoRef.current = true;
-    setIsPending(true);
+    if (terminando.current) return;
+    terminando.current = true;
     try {
       const audio = await grabador.terminar();
       if (!audio) {
-        setIsPending(false);
-        toast.error("No se ha grabado nada", { description: "Mantén pulsado más de un segundo." });
+        toast.error("No se ha grabado nada", { description: "Graba más de un segundo." });
         return;
       }
-      const p: Pendiente = {
-        tipo: "audio",
-        blob: audio.blob,
-        mime: audio.mime,
-        durationS: audio.durationS,
-        previewUrl: null,
-      };
-      // Queda como pendiente: si el envío falla, se reintenta sin grabar otra vez.
-      setPendiente(p);
-      await enviar(p);
+      onEnviar({ texto: "", adjunto: { tipo: "audio", blob: audio.blob, mime: audio.mime, durationS: audio.durationS, previewUrl: null } });
     } finally {
-      terminandoRef.current = false;
+      terminando.current = false;
     }
   }
 
   /* ── Pintado ── */
 
+  if (grabador.grabando) {
+    return (
+      <div className={chat.grabando} role="group" aria-label="Grabando un audio">
+        <button type="button" onClick={() => grabador.cancelar()} aria-label="Descartar la grabación" className={`pulsable ${chat.quitar}`}>
+          <Trash2 size={20} aria-hidden />
+        </button>
+        <div className={chat.grabandoEstado}>
+          <span className={chat.punto} aria-hidden />
+          <span role="timer">{formatearDuracion(grabador.segundos)}</span>
+        </div>
+        <button type="button" onClick={() => void terminarYEnviar()} aria-label="Enviar el audio" className={chat.enviar}>
+          <span>
+            <ArrowUp size={18} strokeWidth={2.6} aria-hidden />
+          </span>
+        </button>
+      </div>
+    );
+  }
+
   return (
-    <div ref={barraRef} className={styles.bar}>
+    <>
       {error ? (
-        <p role="alert" className={styles.error}>
+        <p role="alert" className={chat.aviso} data-tono="peligro">
           {error}
         </p>
       ) : null}
 
-      {pendiente && !grabador.grabando ? (
-        <div className={styles.pendiente}>
-          {pendiente.tipo === "image" && pendiente.previewUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element -- miniatura local (blob:) de la foto elegida
-            <img src={pendiente.previewUrl} alt="Foto que vas a enviar" className={styles.pendienteFoto} />
-          ) : (
-            <span className={`vidrio-pastilla ${styles.pendienteAudio}`}>
-              <Mic size={18} aria-hidden />
-              Audio · {formatearDuracion(pendiente.durationS ?? 0)}
-            </span>
-          )}
-          <button
-            type="button"
-            onClick={() => setPendiente(null)}
-            disabled={isPending}
-            aria-label={pendiente.tipo === "image" ? "Quitar la foto" : "Descartar el audio"}
-            className={`pulsable ${styles.pendienteQuitar}`}
-          >
-            <X size={18} aria-hidden />
-          </button>
-        </div>
-      ) : null}
-
-      {grabador.grabando ? (
-        <div className={styles.grabando} role="group" aria-label="Grabando un audio">
-          <button
-            type="button"
-            onClick={() => grabador.cancelar()}
-            disabled={isPending}
-            aria-label="Cancelar la grabación"
-            className={`pulsable vidrio-pastilla ${styles.accion}`}
-          >
-            <Trash2 size={20} aria-hidden />
-          </button>
-          <div className={`vidrio-pastilla ${styles.grabandoEstado}`}>
-            <span className={styles.grabandoPunto} aria-hidden="true" />
-            <span role="timer" className={styles.grabandoTiempo}>
-              {formatearDuracion(grabador.segundos)}
-            </span>
+      <div className={chat.adjuntos}>
+        {pendiente?.tipo === "image" && pendiente.previewUrl ? (
+          <div className={chat.pendiente}>
+            {/* eslint-disable-next-line @next/next/no-img-element -- miniatura local (blob:) de la foto elegida */}
+            <img src={pendiente.previewUrl} alt="" />
+            <div>
+              <b>Foto</b>
+              <span>Sale con tu mensaje</span>
+            </div>
+            <button type="button" onClick={quitarPendiente} aria-label="Quitar la foto" className={`pulsable ${chat.quitar}`}>
+              <X size={18} aria-hidden />
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={() => void terminarYEnviar()}
-            disabled={isPending}
-            aria-busy={isPending || undefined}
-            aria-label="Enviar el audio"
-            className={`pulsable boton-oro ${styles.send}`}
-          >
-            <Icon name="enviar" aria-hidden className={styles.sendIcon} />
-            <Loader2 aria-hidden className={`animate-spin ${styles.sendSpinner}`} />
+        ) : null}
+      </div>
+
+      <input ref={archivoRef} type="file" accept="image/*" onChange={(e) => void elegirFoto(e)} className="sr-only" tabIndex={-1} aria-hidden="true" />
+      <CampoDeMensaje
+        valor={texto}
+        onCambio={onTexto}
+        onEnviar={enviar}
+        puedeEnviar={hayContenido && !preparando}
+        placeholder={nombreCorto ? `Mensaje para ${nombreCorto}…` : "Mensaje…"}
+        etiqueta={nombreCorto ? `Mensaje para ${nombreCorto}` : "Mensaje para tu entrenador"}
+        campoRef={campoRef}
+        tour="coach-escribir"
+        mas={
+          <button type="button" onClick={() => archivoRef.current?.click()} disabled={preparando || pendiente !== null} aria-label="Adjuntar una foto" className={chat.mas}>
+            <span>{preparando ? <Loader2 size={20} aria-hidden className="animate-spin" /> : <Plus size={22} aria-hidden />}</span>
           </button>
-        </div>
-      ) : (
-        <form onSubmit={handleSubmit} className={styles.form} data-tour="coach-escribir">
-          <input
-            ref={archivoRef}
-            type="file"
-            accept="image/*"
-            onChange={(e) => void elegirFoto(e)}
-            className="sr-only"
-            tabIndex={-1}
-            aria-hidden="true"
-          />
-          <button
-            type="button"
-            onClick={() => archivoRef.current?.click()}
-            disabled={ocupado || pendiente !== null}
-            aria-label="Adjuntar una foto"
-            className={`pulsable vidrio-pastilla ${styles.accion}`}
-          >
-            {preparando ? <Loader2 size={20} aria-hidden className="animate-spin" /> : <Camera size={20} aria-hidden />}
-          </button>
-          <input
-            ref={inputRef}
-            name="body"
-            type="text"
-            value={texto}
-            onChange={(e) => setTexto(e.target.value)}
-            // Corto: a 320 «Escribe un mensaje» salía cortado (B-10); un placeholder no se corta.
-            placeholder="Mensaje"
-            disabled={isPending}
-            maxLength={2000}
-            autoComplete="off"
-            aria-label="Mensaje para tu entrenador"
-            className={`vidrio-pastilla ${styles.input}`}
-          />
-          {hayContenido || !grabador.soportado ? (
-            <button
-              type="submit"
-              disabled={ocupado || !hayContenido}
-              aria-busy={isPending || undefined}
-              aria-label="Enviar mensaje"
-              className={`pulsable boton-oro ${styles.send}`}
-            >
-              {/* El «enviar» de Nexo, con el trazo de la casa (1.75). Mientras se
-                  envía, funde a un spinner en la MISMA celda (los dos montados,
-                  superpuestos): el botón no cambia de tamaño y la vuelta también
-                  es un fundido. Lo decide `aria-busy` en el CSS. */}
-              <Icon name="enviar" aria-hidden className={styles.sendIcon} />
-              <Loader2 aria-hidden className={`animate-spin ${styles.sendSpinner}`} />
+        }
+        enVacio={
+          grabador.soportado && !preparando ? (
+            <button type="button" onClick={() => void empezarGrabacion()} aria-label="Grabar un audio" className={chat.enviar}>
+              <span>
+                <Mic size={17} aria-hidden />
+              </span>
             </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => void empezarGrabacion()}
-              disabled={ocupado}
-              aria-label="Grabar un audio"
-              className={`pulsable boton-oro ${styles.send}`}
-            >
-              <Mic size={20} aria-hidden />
-            </button>
-          )}
-        </form>
-      )}
-    </div>
+          ) : undefined
+        }
+      />
+    </>
   );
 }
