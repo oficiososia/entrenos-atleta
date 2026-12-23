@@ -27,8 +27,10 @@ import type {
   CalendarDay,
 } from "@/lib/athlete/calendar";
 import { esDeporteDeFuerza } from "@/lib/actividades/discipline";
+import { formatosParaElReloj } from "@/lib/descargar-al-reloj/disponible";
 import { tituloConTipo } from "@/lib/workouts/tipo-de-entreno";
 import type { DisciplineCode } from "@/lib/workouts/stringify";
+import type { IconoDelTiempo } from "@/lib/meteo/tiempo-de-la-sesion";
 
 import { DIA_LARGO, MONTH_NAMES } from "./labels";
 import { comparar, volumen, type Comparada } from "./medidas";
@@ -72,6 +74,25 @@ export interface DiaDeLaAgenda {
   sesiones: SesionDeLaAgenda[];
   /** Nombre accesible de la casilla: la fecha y lo que hay. */
   etiqueta: string;
+  /**
+   * Hoy o más adelante queda un entreno con pasos que el reloj puede seguir
+   * (`formatosParaElReloj`): la lista del día ofrece «Descargar para mi reloj»,
+   * que lleva al detalle, donde están el .FIT y el .ZWO.
+   */
+  reloj: boolean;
+}
+
+/** El tiempo de un día para la cabecera de su lista, ya redondeado (de `ResumenDelDia`). */
+export interface TiempoDeLaAgenda {
+  icono: IconoDelTiempo | null;
+  max: number;
+  min: number;
+  /** Km/h ya escritos (`vientoCorto`), o `null` si no hay dato. */
+  viento: string | null;
+  lluvia: number | null;
+  llueve: boolean;
+  /** Cómo lo dice el lector de pantalla (`etiquetaDelResumen`). */
+  dicho: string;
 }
 
 export const NOMBRE_DEL_DEPORTE: Record<Deporte, string> = {
@@ -310,5 +331,16 @@ export function diaDeLaAgenda(
     carreras: [...carreras],
     sesiones,
     etiqueta: etiquetaDeLaCasilla(fecha, hoy, sesiones, carreras),
+    reloj:
+      fecha >= hoy &&
+      (day?.assignments ?? []).some(
+        (a) =>
+          a.status === "planned" &&
+          formatosParaElReloj({
+            discipline_code: a.discipline_code,
+            structure: a.structure,
+            strength: a.strength ?? [],
+          }).ok,
+      ),
   };
 }

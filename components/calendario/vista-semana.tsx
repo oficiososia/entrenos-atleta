@@ -84,7 +84,7 @@ function diasDeLaTira(dias: string[], days: ReadonlyMap<string, CalendarDay>, to
  * empezado) al domingo, si en esos días queda algún entreno por hacer. Lo
  * pasado no se manda. `null` = no hay nada que ofrecer.
  */
-function rangoParaElReloj(
+export function rangoParaElReloj(
   dias: string[],
   days: ReadonlyMap<string, CalendarDay>,
   hoy: string,
@@ -99,7 +99,7 @@ function rangoParaElReloj(
   return primero ? { desde, hasta: domingo, primero } : null;
 }
 
-function Volumen({
+export function Volumen({
   r,
   alReloj,
   relojAutomatico,
