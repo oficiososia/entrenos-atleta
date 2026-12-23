@@ -475,10 +475,20 @@
   vector-effect: non-scaling-stroke;
 }
 
+/* El relleno: un degradado del color de la serie que se apaga hacia la base
+ * (como la gráfica de forma). No compite con la línea. */
 .area {
-  fill: var(--serie);
-  opacity: 0.12;
   stroke: none;
+}
+
+.rellenoArriba {
+  stop-color: var(--serie);
+  stop-opacity: 0.2;
+}
+
+.rellenoAbajo {
+  stop-color: var(--serie);
+  stop-opacity: 0;
 }
 
 .cursor {

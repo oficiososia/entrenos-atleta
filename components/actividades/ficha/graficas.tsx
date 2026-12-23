@@ -1,7 +1,7 @@
 "use client";
 
 import { Clock } from "lucide-react";
-import { useCallback, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useCallback, useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 
 import { formatPace, formatSpeed, formatSwimPace, formatTimePrecise } from "@/lib/actividades/format";
 import { SIN_DATO_EN_LA_FICHA, type SeriesDeLaFicha } from "@/lib/actividades/ficha";
@@ -24,6 +24,9 @@ import s from "./ficha.module.css";
  *  · El marco de foco solo sale con el teclado: tras tocar o pulsar con el
  *    ratón no se pinta (`data-puntero`), aunque el navegador dé el foco por
  *    visible.
+ *  · Debajo de cada línea, un degradado tenue que se apaga hacia la base (el
+ *    mismo trato que la gráfica de forma): la línea manda y el relleno solo
+ *    dice hacia dónde queda el cero.
  *
  * El color solo identifica la serie en su raya de la lectura; cada gráfica
  * lleva además su nombre escrito, y los valores van en la tinta del texto.
@@ -121,6 +124,7 @@ export function GraficasDeLaFicha({ series, disciplina, conPotencia }: { series:
   const inicio = useInicioDelCursor();
   const poner = usePonerCursor();
   const lienzo = useRef<HTMLDivElement>(null);
+  const id = useId();
   // ¿Lo último fue un dedo o el ratón? Entonces el foco no lleva marco.
   const [conPuntero, setConPuntero] = useState(false);
   const n = series.t.length;
@@ -228,7 +232,13 @@ export function GraficasDeLaFicha({ series, disciplina, conPotencia }: { series:
               </div>
               <div className={s.trazo}>
                 <svg viewBox={`0 0 ${ANCHO} ${ALTO}`} preserveAspectRatio="none" aria-hidden focusable="false">
-                  <path d={g.area} className={s.area} />
+                  <defs>
+                    <linearGradient id={`${id}-${g.clave}`} x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" className={s.rellenoArriba} />
+                      <stop offset="100%" className={s.rellenoAbajo} />
+                    </linearGradient>
+                  </defs>
+                  <path d={g.area} className={s.area} fill={`url(#${id}-${g.clave})`} />
                   <path d={g.linea} className={s.linea} />
                 </svg>
                 {xPct != null && yPct != null ? <i className={s.punto} style={{ left: `${xPct}%`, top: `${yPct}%` }} /> : null}
