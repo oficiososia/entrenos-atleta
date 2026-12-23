@@ -35,7 +35,7 @@ import { cn } from "@/lib/utils";
  */
 export function casillaClassName(activa: boolean, forma: "ficha" | "cuadrada" = "ficha") {
   return cn(
-    "diana inline-flex min-h-[var(--control-chip)] min-w-[var(--control-chip)] cursor-pointer items-center justify-center gap-2 rounded-[var(--radio-pildora)] border py-1 text-center text-[length:var(--fs-4)] leading-tight font-semibold pulsable",
+    "diana inline-flex min-h-[var(--control-chip)] min-w-[var(--control-chip)] cursor-pointer items-center justify-center gap-2 rounded-[var(--radio-chip)] border py-1 text-center text-[length:var(--fs-4)] leading-tight font-semibold pulsable",
     forma === "cuadrada" ? "h-[var(--control-chip)] w-full px-1" : "px-4",
     activa
       ? "border-[color:var(--color-brand-solid)] bg-[color:var(--color-brand-solid)] text-[color:var(--color-brand-fg)] [--casilla-detalle:color-mix(in_srgb,var(--color-brand-fg)_80%,var(--color-brand-solid))]"

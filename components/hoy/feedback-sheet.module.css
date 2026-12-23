@@ -183,7 +183,7 @@
  * en la letra de títulos. */
 .feeling {
   background: var(--color-surface-2);
-  border-radius: 14px;
+  border-radius: var(--radio-tarjeta);
 }
 
 .fieldLabel {

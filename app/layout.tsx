@@ -35,6 +35,9 @@ const nexoLatin = localFont({
   style: "normal",
   variable: "--font-nexo-latin",
   display: "swap",
+  // Nexo va en la letra del sistema desde el 23-dic (`marcas/nexo/kit.ts`):
+  // que no se precargue una fuente que nadie pinta.
+  preload: false,
   adjustFontFallback: false,
   fallback: [],
   declarations: [

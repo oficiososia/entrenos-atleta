@@ -199,6 +199,19 @@ export type EstiloDeMarca = {
     sombraBoton: string;
     radioTarjeta: string;
     radioCabecera: string;
+    /**
+     * Los radios de los controles (23-dic-2026). Opcionales: sin ellos, los
+     * de serie de globals.css (todo botón y chip en píldora). Las píldoras de
+     * verdad (segmentados, insignias, puntos, círculos) no cambian nunca.
+     */
+    /** Botones con texto (principal, secundario, enlaces con forma). */
+    radioBoton?: string;
+    /** Chips con texto (filtros, sugerencias, etiquetas elegibles). */
+    radioChip?: string;
+    /** Campos, selects y botones rectangulares sueltos. */
+    radioControl?: string;
+    /** Las esquinas de arriba de las hojas inferiores. */
+    radioHoja?: string;
   };
   letra: {
     /** La de la interfaz (la del sistema; Inter de respaldo). */
@@ -224,9 +237,9 @@ export type EstiloDeMarca = {
   };
   /**
    * Las ZONAS de esta marca: relleno para barras y puntos (siempre con su
-   * nombre al lado) y tinta para el texto. Normalmente las zonas no son de la
-   * marca; aquí sí, porque el Z3 y el Z4 de serie se confundían con el verde
-   * azulado de Tritones (canvas, Tokens: Z3 pasa a 200° y Z4 a 128°).
+   * nombre al lado) y tinta para el texto. Las zonas no son de la marca: es
+   * el juego del estilo iPhone (`marcas/zonas-iphone.ts`), con los tonos de
+   * serie pasados a los colores de iOS. Sin él, las de globals.css.
    */
   zonas?: Record<"z1" | "z2" | "z3" | "z4" | "z5" | "z6" | "z7" | "z8", { relleno: string; tinta: Par }>;
 };

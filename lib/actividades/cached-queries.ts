@@ -45,6 +45,7 @@ import { sportToDiscipline } from "@/lib/actividades/discipline";
 import type { Actividad } from "@/lib/actividades/fusion";
 import { leerActividades } from "@/lib/actividades/leer";
 import { picosPersistidos } from "@/lib/actividades/picos-persistidos";
+import { leerParaPicosPorTrozos } from "@/lib/actividades/lectura-ligera-de-picos";
 import { miniaturasDeActividades } from "@/lib/actividades/sparklines-persistidos";
 
 /**
@@ -327,9 +328,10 @@ export type LecturaCurvaDePotencia =
  * LOS PICOS: la curva de potencia de bici (5 s a 3 h) y la de ritmo de
  * carrera (400 m a maratón) del atleta, en cada periodo de /analitica
  * (`periodos-de-picos.ts`: mejor histórico, temporada, 90 días), y la curva
- * de 90 días del modelo de potencia. UNA lectura del histórico entero
- * (`leerParaPicos`, la misma que la pestaña «Carga» del entrenador) y las
- * curvas de cada periodo en memoria: cambiar de periodo no vuelve al servidor.
+ * de 90 días del modelo de potencia. Se calculan en segundo plano, del
+ * histórico leído en trozos (`lectura-ligera-de-picos.ts`), y se guardan
+ * (`picos-persistidos.ts`); la petición solo lee lo guardado. Las curvas de
+ * cada periodo van juntas: cambiar de periodo no vuelve al servidor.
  * -------------------------------------------------------------------------- */
 
 export interface PicosDeUnPeriodo {
@@ -338,8 +340,17 @@ export interface PicosDeUnPeriodo {
 }
 
 export type LecturaDePicos =
-  | { ok: true; hoy: string; porPeriodo: Record<PeriodoDePicos, PicosDeUnPeriodo>; modelo: CurvaDePotencia }
-  | { ok: false; error: string };
+  | {
+      ok: true;
+      hoy: string;
+      porPeriodo: Record<PeriodoDePicos, PicosDeUnPeriodo>;
+      modelo: CurvaDePotencia;
+      /** Día (`AAAA-MM-DD`) de lo guardado si es de antes y se está poniendo al día; `null` = al día. */
+      actualizadoEl: string | null;
+    }
+  /** La primera vez: aún no hay nada guardado y se calcula en segundo plano. */
+  | { ok: false; calculando: true }
+  | { ok: false; calculando?: false; error: string };
 
 /**
  * CACHÉ CORTA de los picos, por atleta, en la memoria de la instancia. La
@@ -366,7 +377,8 @@ export function getPicosForAthlete(athleteId: string): Promise<LecturaDePicos> {
   const lectura = leerPicos(athleteId);
   picosEnCache.set(athleteId, { hasta: ahora + TTL_PICOS_MS, lectura });
   void lectura.then(
-    (l) => { if (!l.ok && picosEnCache.get(athleteId)?.lectura === lectura) picosEnCache.delete(athleteId); },
+    // Solo se guarda lo que está AL DÍA: «calculando», lo viejo y los fallos se vuelven a preguntar.
+    (l) => { if ((!l.ok || l.actualizadoEl != null) && picosEnCache.get(athleteId)?.lectura === lectura) picosEnCache.delete(athleteId); },
     () => { if (picosEnCache.get(athleteId)?.lectura === lectura) picosEnCache.delete(athleteId); },
   );
   return lectura;
@@ -405,10 +417,18 @@ function esPicosCalculados(x: unknown): x is PicosCalculados {
   );
 }
 
-/** El cálculo pesado: UNA lectura del histórico con streams y todo lo que de ahí sale. */
-async function calcularPicos(athleteId: string, hoy: string): Promise<PicosCalculados | { error: string }> {
-  const supabase = await createClient();
-  const l = await leerParaPicos(supabase, athleteId, undefined, undefined);
+/**
+ * El cálculo: el histórico con las series de las curvas, en trozos pequeños
+ * (`lectura-ligera-de-picos.ts`: con 499 actividades, la lectura de una vez se
+ * cancelaba por `statement_timeout`), y todo lo que de ahí sale. Recibe el
+ * cliente: se llama desde `after`, donde ya no se pueden leer las cookies.
+ */
+async function calcularPicos(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  athleteId: string,
+  hoy: string,
+): Promise<PicosCalculados | { error: string }> {
+  const l = await leerParaPicosPorTrozos(supabase, athleteId);
   if (!l.ok) {
     console.error("[getPicosForAthlete]", l.error);
     return { error: l.error };
@@ -441,40 +461,60 @@ async function calcularPicos(athleteId: string, hoy: string): Promise<PicosCalcu
   };
 }
 
+/** Lo que da la fila guardada (o el cálculo, sin la migración) a las dos secciones de /analitica. */
+type PicosDelAtletaLeidos =
+  | { ok: true; picos: PicosCalculados; vigente: boolean }
+  | { ok: false; calculando: true }
+  | { ok: false; calculando?: false; error: string };
+
 /**
- * Los picos y la potencia de carrera, de la fila guardada si sigue vigente
- * (`picos-persistidos.ts`) o recalculados UNA vez. Deduplicada dentro del mismo
- * request con React.cache(): `getPicosForAthlete` y `getRunPowerForAthlete`
- * comparten una sola lectura.
+ * Los picos y la potencia de carrera, de la fila guardada (`picos-persistidos.ts`):
+ * la petición NUNCA lee el histórico (23-dic). Si lo guardado está caducado se
+ * sirve igual y se recalcula en segundo plano (`after`); sin nada guardado,
+ * «calculando». Deduplicada dentro del mismo request con React.cache():
+ * `getPicosForAthlete` y `getRunPowerForAthlete` comparten una sola lectura.
  */
-const leerPicosCalculados = cache(
-  async (athleteId: string): Promise<{ ok: true; picos: PicosCalculados } | { ok: false; error: string }> => {
-    const hoy = new Date().toISOString().slice(0, 10);
-    const supabase = await createClient();
-    let fallo = "No se pudieron leer los picos";
-    const picos = await picosPersistidos<PicosCalculados>(supabase, athleteId, {
-      extra: `v${VERSION_DE_PICOS}|${hoy}`,
-      calcular: async () => {
-        const r = await calcularPicos(athleteId, hoy);
-        if ("error" in r) {
-          fallo = r.error;
-          return null;
-        }
-        return r;
-      },
-      esValido: esPicosCalculados,
-      // El guardado, DESPUÉS de responder: pintar Analítica solo lee.
-      diferir: after,
-    });
-    return picos ? { ok: true, picos } : { ok: false, error: fallo };
-  },
-);
+const leerPicosCalculados = cache(async (athleteId: string): Promise<PicosDelAtletaLeidos> => {
+  const hoy = new Date().toISOString().slice(0, 10);
+  // El cliente se crea AQUÍ, durante el render: dentro de `after` ya no se pueden leer las cookies.
+  const supabase = await createClient();
+  // El motivo de un cálculo fallido, cuando se calcula aquí (sin la migración).
+  let fallo: string | null = null;
+  const r = await picosPersistidos<PicosCalculados>(supabase, athleteId, {
+    extra: `v${VERSION_DE_PICOS}|${hoy}`,
+    calcular: async () => {
+      const c = await calcularPicos(supabase, athleteId, hoy);
+      if ("error" in c) {
+        fallo = c.error;
+        return null;
+      }
+      return c;
+    },
+    esValido: esPicosCalculados,
+    // El recálculo, DESPUÉS de responder: pintar Analítica solo lee.
+    diferir: after,
+  });
+  if (r.estado === "listo") return { ok: true, picos: r.valor, vigente: r.vigente };
+  if (r.estado === "calculando") return { ok: false, calculando: true };
+  return { ok: false, error: fallo ?? r.error };
+});
+
+/**
+ * Cómo van los picos del atleta, sin las curvas: lo que pregunta la pantalla
+ * mientras dice «Calculando tus curvas…» (`/api/picos/estado`). Si hace falta
+ * (nada en marcha y lo guardado caducado), relanza el recálculo.
+ */
+export async function estadoDePicos(athleteId: string): Promise<"listo" | "calculando" | "error"> {
+  const r = await leerPicosCalculados(athleteId);
+  if (r.ok) return r.vigente ? "listo" : "calculando";
+  return r.calculando ? "calculando" : "error";
+}
 
 const leerPicos = async (athleteId: string): Promise<LecturaDePicos> => {
   const r = await leerPicosCalculados(athleteId);
-  if (!r.ok) return r;
+  if (!r.ok) return r.calculando ? { ok: false, calculando: true } : { ok: false, error: r.error };
   const { hoy, porPeriodo, modelo } = r.picos;
-  return { ok: true, hoy, porPeriodo, modelo };
+  return { ok: true, hoy, porPeriodo, modelo, actualizadoEl: r.vigente ? null : hoy };
 };
 
 /* --------------------------------------------------------------------------
@@ -532,7 +572,8 @@ export const getRunPowerForAthlete = cache(async (
   if (days === DIAS_DE_POTENCIA_DE_CARRERA) {
     const r = await leerPicosCalculados(athleteId);
     if (!r.ok) {
-      console.error("[getRunPowerForAthlete] lectura de picos", r.error);
+      // «Calculando» o un fallo: lo dice la tarjeta de los picos; esta no se pinta.
+      if (!r.calculando) console.error("[getRunPowerForAthlete] lectura de picos", r.error);
       return emptyRunPower();
     }
     return r.picos.potenciaCarrera;

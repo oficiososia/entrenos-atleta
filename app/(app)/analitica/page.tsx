@@ -10,7 +10,13 @@ import s from "@/components/analitica/analitica.module.css";
 import { Cielo } from "@/components/layout/cielo";
 import { TituloDeAnalitica } from "@/components/analitica/titulo";
 import { CifrasDeCarga, CifrasDeCargaEsqueleto } from "@/components/analitica/cifras-de-carga";
-import { esqueletoDeCarga, esqueletoDeGrafica, esqueletoDeTotales, esqueletoDeZonas } from "@/components/analitica/esqueletos";
+import {
+  esqueletoDeCarga,
+  esqueletoDeGrafica,
+  esqueletoDePicos,
+  esqueletoDeTotales,
+  esqueletoDeZonas,
+} from "@/components/analitica/esqueletos";
 import chartStyles from "@/components/actividades/actividades.module.css";
 import { AyudaDeTermino } from "@/components/ayuda/ayuda-de-termino";
 import {
@@ -26,6 +32,7 @@ import { todayIso } from "@/lib/athlete/agenda";
 import { fitPowerDurationModel } from "@/lib/actividades/power-duration";
 import { leerPeriodoDePicos, type PeriodoDePicos } from "@/lib/actividades/periodos-de-picos";
 import { PicosDelAtleta } from "@/components/analitica/picos-del-atleta";
+import { EstadoDePicos } from "@/components/analitica/estado-de-picos";
 import { getUmbralesVigentes } from "@/lib/athlete/zones-queries";
 import type { DisciplineCode } from "@/lib/workouts/stringify";
 import { pickDefaultTimeframe, type ZoneMetric } from "@/lib/actividades/zones-aggregate";
@@ -112,6 +119,13 @@ function incompatibilityNotice(
   return null;
 }
 
+/** `2026-11-27` → «27 nov». */
+function fechaCorta(dia: string): string {
+  return new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "short", timeZone: "UTC" })
+    .format(new Date(`${dia}T00:00:00Z`))
+    .replace(".", "");
+}
+
 /**
  * «Tu carga» (CTL · ATL · TSB con la previsión): vivía en Actividades, donde el
  * tutorial no la prometía y nadie la buscaba (QA 9-nov, flujo 2). Desde el
@@ -191,18 +205,23 @@ async function PicosSection({
     ),
   ]);
 
+  // Nunca un esqueleto para siempre (23-dic): la primera vez, «Calculando…» (y
+  // se refresca sola cuando está); si falla, el aviso con «Reintentar».
   if (!lectura.ok) {
-    return (
-      <p role="alert" className={`${s.ancha} text-sm text-[color:var(--color-danger-text)]`}>
-        No se pudieron leer tus curvas. Prueba a recargar.
-      </p>
-    );
+    return <EstadoDePicos modo={lectura.calculando ? "calculando" : "error"} className={s.ancha} />;
   }
 
   const modelo = lectura.modelo.conPotencia > 0 ? lectura.modelo : null;
 
   return (
     <>
+      {/* Las de la última vez mientras se ponen al día en segundo plano. */}
+      {lectura.actualizadoEl ? (
+        <p className={`${s.ancha} text-[0.75rem] text-[color:var(--color-fg-subtle)]`}>
+          Curvas actualizadas el {fechaCorta(lectura.actualizadoEl)} · poniéndose al día
+          <EstadoDePicos modo="al-dia" />
+        </p>
+      ) : null}
       <PicosDelAtleta
         hoy={lectura.hoy}
         inicial={periodo}
@@ -338,14 +357,14 @@ export default async function AnaliticaPage({
             <div className={s.ancha}>
               {/* Estilo iPhone (20-dic): CTL, ATL y TSB de hoy en la cabecera. */}
               <TituloDeAnalitica>
-                <Suspense fallback={null}>
+                <Suspense fallback={<CifrasDeCargaEsqueleto />}>
                   <CifrasDeCarga athleteId={athlete.id} />
                 </Suspense>
               </TituloDeAnalitica>
             </div>
 
             {/* Tu carga, lo primero (plan de intuitividad, P3), en su Suspense. */}
-            <Revelado fallback={esqueletoDeGrafica}>
+            <Revelado fallback={esqueletoDeCarga}>
               <CargaSection athleteId={athlete.id} />
             </Revelado>
 
@@ -370,7 +389,7 @@ export default async function AnaliticaPage({
 
             {/* Curvas de picos + modelo: el histórico entero, diferido en Suspense */}
             {(showCycling || showRunning) && (
-              <Revelado fallback={esqueletoDeGrafica}>
+              <Revelado fallback={esqueletoDePicos}>
                 <PicosSection
                   athleteId={athlete.id}
                   periodo={periodoPicos}

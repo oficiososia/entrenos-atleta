@@ -193,7 +193,7 @@ export function BuscadorInstalaciones({ tipoInicial }: { tipoInicial?: TipoInsta
                   // 44px de alto mínimo mientras haya dedo —móvil Y tablet—, y
                   // 36 solo de 1024 para arriba, donde el ratón da precisión
                   // (el mismo corte que `button.tsx` e `input.tsx`).
-                  "relative inline-flex h-[var(--control-chip)] cursor-pointer items-center gap-1.5 rounded-[var(--radio-pildora)] border px-3.5 after:absolute after:-inset-y-0.5 after:inset-x-0 after:content-['']",
+                  "relative inline-flex h-[var(--control-chip)] cursor-pointer items-center gap-1.5 rounded-[var(--radio-chip)] border px-3.5 after:absolute after:-inset-y-0.5 after:inset-x-0 after:content-['']",
                   "text-[length:var(--fs-4)] font-bold pulsable",
                   activo
                     ? "border-transparent bg-[color:var(--color-brand-solid)] text-[color:var(--color-brand-fg)]"
