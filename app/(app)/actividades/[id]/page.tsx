@@ -78,7 +78,7 @@ import { Compartido, IR_AL_DETALLE, Pantalla, VOLVER } from "@/components/layout
  * pero ni hora ni streams.
  *
  * Amanecer (2-nov-2026): hermana del detalle de la sesión planificada
- * (`components/assignment-card.tsx`). El cielo arriba con el día en grande; el
+ * (`components/detalle-sesion/ficha-de-sesion.tsx`). El cielo arriba con el día en grande; el
  * héroe de vidrio con la disciplina, el título, las cifras grandes y la ruta;
  * lo que tocaba, si casó con una sesión; y el resto —cifras, zonas, la
  * gráfica, el recorrido— en tarjetas de vidrio.

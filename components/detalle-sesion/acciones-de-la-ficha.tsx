@@ -23,7 +23,7 @@ import s from "./ficha.module.css";
  * el reloj, la subida del .FIT, «Dónde hacerlo», saltar, reabrir…), con su
  * propia hoja y su propio guardado. Van montados en `children`, sin pintar,
  * cada uno en un `<div data-accion="clave">`; la fila cierra esta hoja y pulsa
- * el suyo (como `components/agenda/deslizar-la-sesion`).
+ * el suyo.
  *
  * `MarcarHechaDeLaFicha` es «Marcar como hecha»: el formulario de
  * `SesionConEstado` (optimista, con «Deshacer» y la pregunta del dolor), con

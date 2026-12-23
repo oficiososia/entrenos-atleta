@@ -74,8 +74,8 @@ import styles from "./agenda.module.css";
  *    de la semana viaja a su sitio y las demás se funden; debajo sale la
  *    semana (volumen, los siete días con el tiempo y «Descargar para mi
  *    reloj»), que pinta el servidor (`semana-de-la-agenda.tsx`).
- *  · ELEMENTO COMPARTIDO: cada sesión del día viaja a su tarjeta en el detalle
- *    (`assignment-card.tsx`, mismo nombre).
+ *  · ELEMENTO COMPARTIDO: cada sesión del día viaja a la cabecera de su ficha
+ *    (`components/detalle-sesion/ficha-de-sesion.tsx`, mismo nombre).
  *
  * Elegir día o modo no pide nada al servidor: todo el mes llega de una vez y
  * la dirección se reescribe en el sitio (`?ym&dia`, `?vista=semana&sem`), así

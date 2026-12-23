@@ -1629,7 +1629,8 @@ html:active-view-transition [data-capa-hoja] {
  *
  * `.desplegable` en el `<details>`: al abrir, su contenido crece de 0 a su alto
  * en `--dur-base` con `--ease-out` y entra con un fundido; al cerrar, al revés.
- * Lo usa «Añadir / Editar RPE y nota» (`components/assignment-card.tsx`).
+ * Lo usaba «Añadir / Editar RPE y nota» de la tarjeta del día antigua; queda
+ * como utilidad para cualquier `<details>`.
  *
  *  · La altura se anima con `::details-content` (el contenido del `<details>`
  *    como pseudo-elemento) + `interpolate-size: allow-keywords`, que deja
