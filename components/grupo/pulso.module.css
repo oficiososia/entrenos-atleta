@@ -1,0 +1,1182 @@
+/*
+ * LA PESTAÑA GRUPO · «PULSO» (23-dic-2026): base iPhone pura con la marca
+ * Nexo (`marcas/nexo/kit.ts`). Fondo agrupado, tarjetas inset de 12 sin
+ * sombra, título grande, color solo donde significa algo (deporte en los aros,
+ * entrenador en su azul, latón en lo mío y en los enlaces).
+ *
+ * Radios (tokens del kit, nunca a mano): tarjetas `--radius-tarjeta` (12),
+ * botones `--radio-boton` (10), chips `--radio-chip` (8). Círculo solo en
+ * avatares, puntos, anillos e insignia de no leídos.
+ *
+ * Movimiento: `transform`/`opacity` con la curva de iOS; el pulsado es el
+ * `.pulsable` común (`app/globals.css`) y los viajes son `<Compartido>`. Con
+ * reduced-motion, todo queda en fundido o quieto.
+ */
+
+.raiz,
+.pantalla {
+  --curva-ios: cubic-bezier(0.32, 0.72, 0, 1);
+  --hueco: 28px;
+  --avatar-gris: light-dark(linear-gradient(180deg, #a9aeb8, #868b96), linear-gradient(180deg, #6e7179, #4d5057));
+  --pista: light-dark(rgb(120 120 128 / 0.16), rgb(120 120 128 / 0.32));
+  --pista-encima: light-dark(rgb(120 120 128 / 0.24), rgb(120 120 128 / 0.42));
+  --velo-encima: light-dark(rgb(120 120 128 / 0.08), rgb(255 255 255 / 0.05));
+  /* Movimientos propios, a la manera de los `--mov-*` de globals.css: con
+   * reduced-motion valen la identidad (ver el final de la hoja). */
+  --mov-aplauso: 1.35; /* el icono del aplauso salta… */
+  --mov-aplauso-giro: -12deg; /* …y gira un poco */
+  --mov-barra: 0; /* la barra del día crece desde abajo */
+}
+
+/* `.raiz` envuelve TODAS las vistas de `Pulso` (inicio, perfil, entreno): las
+ * subpantallas no están dentro de `.pantalla` y necesitan las mismas
+ * variables. `.pantalla` las repite para el esqueleto y el fallo de la página. */
+.pantalla {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hueco);
+  padding-bottom: 24px;
+}
+
+/* ─────────────────────────── Barra compacta y título grande ─────────────────────────── */
+
+.barraCompacta {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  height: 44px;
+  margin: -24px -16px calc(-44px - var(--hueco)) -16px;
+  border-bottom: 0.5px solid transparent;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 200ms var(--curva-ios),
+    border-color 200ms var(--curva-ios);
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.barraCompacta[data-visible="true"] {
+  border-color: var(--color-border-subtle);
+  background: color-mix(in srgb, var(--color-bg) 78%, transparent);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  opacity: 1;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .barraCompacta[data-visible="true"] {
+    background: var(--color-bg);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+.cabecera {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 4px;
+}
+
+.antetitulo {
+  margin: 0 0 2px;
+  color: var(--color-fg-muted);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.tituloGrande {
+  margin: 0;
+  font-family: var(--font-titulos);
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.botonesCabecera {
+  display: flex;
+  gap: 10px;
+  padding-bottom: 4px;
+}
+
+.botonIcono {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: var(--radio-boton);
+  background: var(--pista);
+  color: var(--color-acento-texto);
+  cursor: pointer;
+}
+
+.botonIcono:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.noLeidos {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border: 2px solid var(--color-bg);
+  border-radius: 999px;
+  background: light-dark(#ff3b30, #ff453a);
+  color: #fff;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+}
+
+.selector {
+  margin-top: calc(var(--hueco) * -0.5);
+}
+
+/* ─────────────────────────── Títulos de bloque ─────────────────────────── */
+
+.bloque {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.bloqueCabecera {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding-inline: 4px;
+}
+
+.bloqueTitulo {
+  margin: 0;
+  font-family: var(--font-titulos);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.bloqueDato {
+  color: var(--color-fg-muted);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ─────────────────────────── Avatares ─────────────────────────── */
+
+.avatar {
+  --tam: 40px;
+  --aro-color: transparent;
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--tam);
+  height: var(--tam);
+  border-radius: 999px;
+  background: var(--avatar-gris);
+  box-shadow:
+    0 0 0 calc(var(--tam) * 0.04) var(--color-bg),
+    0 0 0 calc(var(--tam) * 0.08) var(--aro-color);
+  color: #fff;
+  font-size: calc(var(--tam) * 0.36);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  user-select: none;
+}
+
+.avatar[data-sobre="tarjeta"] {
+  box-shadow:
+    0 0 0 calc(var(--tam) * 0.04) var(--color-surface),
+    0 0 0 calc(var(--tam) * 0.08) var(--aro-color);
+}
+
+.avatar[data-apagado="true"] {
+  opacity: 0.45;
+}
+
+.insigniaDeporte {
+  position: absolute;
+  right: calc(var(--tam) * -0.06);
+  bottom: calc(var(--tam) * -0.06);
+  display: grid;
+  place-items: center;
+  width: calc(var(--tam) * 0.38);
+  height: calc(var(--tam) * 0.38);
+  min-width: 18px;
+  min-height: 18px;
+  border: 2px solid var(--color-bg);
+  border-radius: 999px;
+  background: var(--aro-color);
+  color: #fff;
+}
+
+.avatar[data-sobre="tarjeta"] .insigniaDeporte {
+  border-color: var(--color-surface);
+}
+
+.insigniaDeporte svg {
+  width: 62%;
+  height: 62%;
+}
+
+/* ─────────────────────────── «Hoy» ─────────────────────────── */
+
+.filaHoy {
+  display: flex;
+  gap: 14px;
+  margin-inline: -16px;
+  padding: 6px 16px 4px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  list-style: none;
+}
+
+.filaHoy::-webkit-scrollbar {
+  display: none;
+}
+
+.persona {
+  scroll-snap-align: start;
+}
+
+.botonPersona {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 72px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radio-chip);
+  background: none;
+  color: var(--color-fg);
+  cursor: pointer;
+}
+
+.botonPersona:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 4px;
+}
+
+.nombrePersona {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.huecoVacio {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border: 1.5px dashed light-dark(rgb(60 60 67 / 0.3), rgb(235 235 245 / 0.3));
+  border-radius: 999px;
+}
+
+.descanso {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px;
+  border-radius: var(--radius-tarjeta);
+  background: var(--color-surface);
+}
+
+.descansoFila {
+  display: flex;
+  gap: 10px;
+}
+
+.descansoTexto {
+  margin: 0;
+  color: var(--color-fg-muted);
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.descansoTitulo {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.botonPrincipal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: var(--radio-boton);
+  background: var(--color-brand-solid);
+  color: var(--color-brand-fg);
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.botonSecundario {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--radio-boton);
+  background: var(--pista);
+  color: var(--color-fg);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.botonPrincipal:focus-visible,
+.botonSecundario:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* ─────────────────────────── Anillos (la tarjeta Noche de la B) ─────────────────────────── */
+
+/* Doble bisel: la bandeja exterior y el núcleo Noche dentro, con radios
+ * concéntricos (16 fuera, 12 dentro). Siempre Noche, en claro y en oscuro. */
+.anillosBandeja {
+  padding: 4px;
+  border: 1px solid light-dark(rgb(18 26 38 / 0.08), rgb(255 255 255 / 0.08));
+  border-radius: 16px;
+  background: light-dark(rgb(18 26 38 / 0.04), rgb(255 255 255 / 0.03));
+}
+
+.anillosNucleo {
+  --nado: #22d3ee;
+  --bici: #fbbf24;
+  --carrera: #4ade80;
+  padding: 18px 18px 14px;
+  border-radius: 12px;
+  background:
+    radial-gradient(120% 80% at 100% 0%, rgb(201 164 104 / 0.14), transparent 55%),
+    linear-gradient(180deg, #1a2332, #121a26);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08);
+  color: #eef0f3;
+}
+
+.anillosRotulo {
+  margin: 0;
+  color: #aab3c0;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.anillosTitular {
+  margin: 2px 0 14px;
+  font-family: var(--font-titulos);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+.anillosCuerpo {
+  display: grid;
+  grid-template-columns: 136px 1fr;
+  align-items: center;
+  gap: 18px;
+}
+
+.anillosSvg {
+  width: 136px;
+  height: 136px;
+  rotate: -90deg;
+}
+
+.anilloPista {
+  fill: none;
+  stroke: rgb(255 255 255 / 0.1);
+}
+
+.anilloTrazo {
+  fill: none;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 900ms var(--curva-ios);
+}
+
+@starting-style {
+  .anilloTrazo {
+    stroke-dashoffset: var(--longitud);
+  }
+}
+
+.anillosLista {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.anilloFila {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  width: 100%;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: var(--radio-chip);
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  --press-tinte: rgb(255 255 255 / 0.08);
+}
+
+.anilloFila:focus-visible {
+  outline: 2px solid #e6c58a;
+  outline-offset: 1px;
+}
+
+.anilloNombre {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #d4d9e0;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.punto {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: var(--punto);
+}
+
+.anilloCifra {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-family: var(--font-cifras);
+  font-variant-numeric: tabular-nums;
+}
+
+.anilloHecho {
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+}
+
+.anilloPie {
+  color: #aab3c0;
+  font-size: 15px;
+}
+
+.anilloEstado {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.anillosPie {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid rgb(255 255 255 / 0.1);
+  color: #aab3c0;
+  font-size: 15px;
+}
+
+.anillosPie strong {
+  color: #eef0f3;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.anillosEsqueleto {
+  /* El alto de la tarjeta con sus tres filas y el pie (341 − 2 × 4 de la bandeja): sin salto al llegar. */
+  height: 333px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #1a2332, #121a26);
+}
+/* La banda del `.esqueleto` de la casa es blanca al 55 % en claro: sobre Noche
+ * se ve como un foco. Aquí, siempre la del modo oscuro (dos clases: gana a
+ * `.esqueleto` sin depender del orden de las hojas). */
+.anillosBandeja .anillosEsqueleto {
+  --brillo: rgb(255 255 255 / 0.06);
+}
+
+/* ─────────────────────────── El mensaje fijado ─────────────────────────── */
+
+.fijado {
+  display: grid;
+  grid-template-columns: 32px 1fr;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: var(--radius-tarjeta);
+  background: var(--color-surface);
+  color: inherit;
+  text-decoration: none;
+}
+.fijado:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.fijadoIcono {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radio-chip);
+  background: color-mix(in srgb, var(--color-coach) 14%, transparent);
+  color: var(--color-coach-text);
+}
+
+.fijadoQuien {
+  display: block;
+  margin: 0 0 2px;
+  color: var(--color-coach-text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.fijadoTexto {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  font-size: 16px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+/* ─────────────────────────── El feed ─────────────────────────── */
+
+.enlaceTexto {
+  border: 0;
+  background: none;
+  color: var(--color-acento-texto);
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.feed {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tarjeta {
+  position: relative;
+  border-radius: var(--radius-tarjeta);
+  background: var(--color-surface);
+}
+
+/* La tarjeta entera abre el entreno con un botón estirado por encima (sin
+ * anidar interactivos): el avatar y las acciones van por encima de él. */
+.abrir {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+
+.abrir:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.tarjetaCuerpo {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px 12px;
+  pointer-events: none;
+}
+
+.tarjetaCuerpo :is(button, a) {
+  pointer-events: auto;
+}
+
+.autor {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.botonAvatar {
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  cursor: pointer;
+}
+
+.botonAvatar:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+.autorTexto {
+  min-width: 0;
+}
+
+.autorNombre {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.autorCuando {
+  margin: 0;
+  color: var(--color-fg-muted);
+  font-size: 14px;
+}
+
+.tituloEntreno {
+  margin: 0;
+  font-family: var(--font-titulos);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.cifras {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+
+.cifra {
+  min-width: 0;
+}
+
+.cifra dt {
+  color: var(--color-fg-muted);
+  font-size: 13px;
+}
+
+.cifra dd {
+  margin: 0;
+  font-family: var(--font-cifras);
+  font-size: 24px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.unidad {
+  margin-left: 2px;
+  color: var(--color-fg-muted);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.acciones {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 0.5px solid var(--color-border-subtle);
+}
+
+.accion {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radio-chip);
+  background: var(--pista);
+  color: var(--color-fg);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.accion:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.accion[aria-pressed="true"] {
+  background: var(--color-acento-tinte);
+  color: var(--color-acento-texto);
+}
+
+.accion:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.accionIcono {
+  width: 20px;
+  height: 20px;
+}
+
+.accion[data-salto="true"] .accionIcono {
+  animation: salto 420ms var(--curva-ios);
+}
+
+@keyframes salto {
+  40% {
+    scale: var(--mov-aplauso);
+    rotate: var(--mov-aplauso-giro);
+  }
+}
+
+.cuenta {
+  display: inline-block;
+  min-width: 1ch;
+}
+
+.cuenta[data-sube="true"] {
+  animation: sube 320ms var(--curva-ios);
+}
+
+@keyframes sube {
+  from {
+    opacity: 0;
+    translate: 0 var(--mov-sm);
+  }
+}
+
+.insigniaFila {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.pieDeFeed {
+  display: flex;
+  justify-content: center;
+  padding-top: 4px;
+}
+
+.textoSuave {
+  margin: 0;
+  color: var(--color-fg-muted);
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.vacioFeed {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 20px 16px;
+  border-radius: var(--radius-tarjeta);
+  background: var(--color-surface);
+}
+
+/* ─────────────────────────── Subpantallas (perfil y entreno) ─────────────────────────── */
+
+.sub {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding-bottom: 24px;
+}
+
+.volver {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 2px;
+  min-height: 44px;
+  margin-left: -8px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--radio-chip);
+  background: none;
+  color: var(--color-acento-texto);
+  font-size: 17px;
+  cursor: pointer;
+}
+
+.volver:focus-visible {
+  outline: 2px solid var(--color-focus);
+}
+
+.perfilCabecera {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+}
+
+.perfilNombre {
+  margin: 6px 0 0;
+  font-family: var(--font-titulos);
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.perfilDeporte {
+  margin: 0;
+  color: var(--color-fg-muted);
+  font-size: 15px;
+}
+
+.datos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+  border-radius: var(--radius-tarjeta);
+  background: var(--color-surface);
+}
+
+.dato {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  gap: 2px;
+  padding: 14px 8px;
+  text-align: center;
+}
+
+.dato + .dato {
+  border-left: 0.5px solid var(--color-border-subtle);
+}
+
+.dato dt {
+  color: var(--color-fg-muted);
+  font-size: 13px;
+}
+
+.dato dd {
+  margin: 0;
+  font-family: var(--font-cifras);
+  font-size: 24px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.semana {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  align-items: end;
+  gap: 8px;
+  height: 140px;
+  padding: 16px 16px 12px;
+  border-radius: var(--radius-tarjeta);
+  background: var(--color-surface);
+}
+
+.diaSemana {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  height: 100%;
+}
+
+.barraDia {
+  width: 100%;
+  max-width: 28px;
+  min-height: 4px;
+  border-radius: 6px;
+  background: var(--barra, var(--pista));
+  transform-origin: bottom;
+  animation: crece 600ms var(--curva-ios) backwards;
+}
+
+@keyframes crece {
+  from {
+    scale: 1 var(--mov-barra);
+  }
+}
+
+.letraDia {
+  color: var(--color-fg-muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.lista {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  border-radius: var(--radius-tarjeta);
+  background: var(--color-surface);
+  list-style: none;
+  overflow: hidden;
+}
+
+.filaLista {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 10px 16px;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.filaLista:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+li + li > .filaLista {
+  border-top: 0.5px solid var(--color-border-subtle);
+}
+
+.filaListaTexto {
+  flex: 1;
+  min-width: 0;
+}
+
+.filaListaTitulo {
+  display: block;
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.filaListaDetalle {
+  display: block;
+  color: var(--color-fg-muted);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.puntoDeporte {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--barra, var(--pista));
+}
+
+.nota {
+  margin: -12px 4px 0;
+  color: var(--color-fg-subtle);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.detalleArriba {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.chipDeporte {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 10px;
+  border-radius: var(--radio-chip);
+  background: var(--pista);
+  color: var(--color-fg-muted);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.tituloDetalle {
+  margin: -8px 0 0;
+  font-family: var(--font-titulos);
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.cifrasDetalle {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+  border-radius: var(--radius-tarjeta);
+  background: var(--color-surface);
+  overflow: hidden;
+}
+
+.cifraDetalle {
+  padding: 14px 16px;
+  box-shadow:
+    0.5px 0 0 var(--color-border-subtle),
+    0 0.5px 0 var(--color-border-subtle);
+}
+
+.cifraDetalle dt {
+  color: var(--color-fg-muted);
+  font-size: 14px;
+}
+
+.cifraDetalle dd {
+  margin: 2px 0 0;
+  font-family: var(--font-cifras);
+  font-size: 30px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.cifraDetalle:only-child,
+.cifraDetalle:nth-child(3):last-child {
+  grid-column: 1 / -1;
+}
+
+.accionesDetalle {
+  display: flex;
+  gap: 10px;
+}
+
+/* ─────────────────────────── Esqueletos ─────────────────────────── */
+
+.hueso {
+  border-radius: var(--radio-chip);
+  background: var(--pista);
+}
+
+.huesoCirculo {
+  border-radius: 999px;
+  background: var(--pista);
+}
+
+.huesoTarjeta {
+  border-radius: var(--radius-tarjeta);
+  background: var(--color-surface);
+}
+
+/* ─────────────────────────── Lo de abajo (rankings, insignias) ─────────────────────────── */
+
+.resto {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .raiz,
+  .pantalla {
+    --mov-aplauso: 1;
+    --mov-aplauso-giro: 0deg;
+    --mov-barra: 1;
+  }
+  .anilloTrazo,
+  .barraDia,
+  .accion[data-salto="true"] .accionIcono,
+  .cuenta[data-sube="true"] {
+    transition: none;
+    animation: none;
+  }
+}
+
+/* La lupa al pulsar la tarjeta (su botón estirado), no al pulsar sus acciones. */
+.tarjeta[data-abrible] {
+  transition: scale var(--dur-slow) var(--ease-spring);
+}
+
+.tarjeta[data-abrible]:has(> .abrir:active) {
+  scale: 0.98;
+  transition-duration: var(--dur-fast);
+  transition-timing-function: var(--ease-out);
+}
+
+/* ─────────────────────────── Ratón (escritorio) ───────────────────────────
+ * En el móvil manda la pulsación (`.pulsable`, la lupa de la tarjeta). Con
+ * ratón, cada cosa que se toca avisa al pasar por encima: la pista se oscurece
+ * un punto, o aparece un velo en lo que no tiene fondo. Solo color: el
+ * `transition` es el de `.pulsable` (no se declara otro aquí). */
+@media (hover: hover) and (pointer: fine) {
+  .botonIcono:hover,
+  .botonSecundario:hover,
+  .accion:not(:disabled):hover {
+    background: var(--pista-encima);
+  }
+  .botonPrincipal:hover {
+    filter: brightness(1.12);
+  }
+  .botonPersona:hover .avatar {
+    filter: brightness(1.06);
+  }
+  .anilloFila:hover {
+    /* Sobre Noche, en los dos modos. */
+    background: rgb(255 255 255 / 0.06);
+  }
+  .filaLista:hover {
+    background: var(--velo-encima);
+  }
+  .volver:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .fijado:hover,
+  .tarjeta[data-abrible]:has(> .abrir:hover) {
+    background: color-mix(in oklab, var(--color-surface), var(--color-fg) 3%);
+  }
+}
+
+/* Títulos de varias líneas, repartidos; párrafos sin viudas. */
+.anillosTitular,
+.tituloEntreno,
+.tituloDetalle,
+.perfilNombre {
+  text-wrap: balance;
+}
+.perfilNombre {
+  overflow-wrap: anywhere;
+}
+.nota,
+.fijadoTexto {
+  text-wrap: pretty;
+}
