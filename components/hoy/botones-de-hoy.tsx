@@ -6,94 +6,40 @@
  * campana de los avisos. Era la cabecera de Amanecer (marca, saludo y cielo);
  * la marca y el saludo se fueron con el rediseño y aquí queda lo que hace.
  *
- * Los avisos viven aquí porque la campana es su puerta: comparten la misma
- * hoja. Qué toca y cuándo, en `avisos.ts`; aquí, cómo se ve y lo que recuerda
- * el dispositivo.
- *
- *  · Sale al entrar, UNO cada vez, el más importante que no haya cerrado en
- *    los últimos 3 días. Con su acción y «Ahora no». Escape y tocar fuera
- *    también son «Ahora no». Si en el retardo de entrada el atleta ya tocó o
- *    tecleó algo, en esta visita no sale.
+ *  · La CAMPANA lleva a la pantalla «Avisos» (`app/(app)/avisos`). Su punto se
+ *    enciende cuando allí hay algo: un aviso sin leer o algo por hacer que no
+ *    se haya callado. Sale de lo mismo que pinta esa pantalla (los avisos de
+ *    `lib/avisos/leer.ts`, lo leído de `lib/avisos/leidos.ts` y los pendientes
+ *    de `components/avisos/pendientes.tsx`): el punto y la lista coinciden.
+ *  · Al entrar sale solo UN pendiente, el más importante que no se haya
+ *    callado en los últimos 3 días, con su acción y «Ahora no». Escape y tocar
+ *    fuera también son «Ahora no». Si en el retardo de entrada el atleta ya
+ *    tocó o tecleó algo, en esta visita no sale. Qué toca y cuándo, en
+ *    `avisos.ts`.
  *  · Nunca encima del tutorial.
- *  · La CAMPANA abre una hoja con TODO lo pendiente (o «nada pendiente»), sin
- *    tocar la marca de «cerrado»: mirar no es descartar. Con algo pendiente
- *    lleva un punto.
- *  · Lo cerrado vive en `localStorage`; si el navegador no deja (modo
- *    privado), se recuerda en memoria mientras dure la carga.
  */
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ChevronRight, Watch } from "lucide-react";
-import { Icon, iconoNexo, type ComponenteIcono } from "@/components/ui/icon";
+import { Icon } from "@/components/ui/icon";
 
 import { hayHojaAbierta, Sheet, SheetDescripcion, SheetTitulo } from "@/components/ui/sheet";
 import { almacenLocal, TUTORIAL_ACTIVO, tutorialAbierto, tutorialVisto } from "@/components/bienvenida/tutorial-estado";
 
 import {
-  avisoQueToca,
-  CLAVE_AVISOS_CERRADOS,
-  CLAVE_VISITAS_HOY,
-  conCerrado,
-  leerCerrados,
-  leerVisitas,
-  ordenarAvisos,
-  type AvisoId,
-  type Cerrados,
-} from "./avisos";
-import { TEXTOS_DEL_RELOJ, textosDelReloj } from "@/lib/intervals-icu/textos-del-reloj";
+  contenidoDe,
+  guardarCerrado,
+  leerCerradosDelDispositivo,
+  usePendientesVisibles,
+} from "@/components/avisos/pendientes";
+import { useLeidos } from "@/components/avisos/leidos-del-dispositivo";
+import { IR_AL_DETALLE } from "@/components/layout/transiciones";
+import { cuantosSinLeer } from "@/lib/avisos/leidos";
+import type { Novedad } from "@/lib/avisos/modelo";
+
+import { avisoQueToca, CLAVE_VISITAS_HOY, leerVisitas, ordenarAvisos, type AvisoId } from "./avisos";
 import styles from "./hoy.module.css";
 import s from "./pantalla.module.css";
-
-interface Contenido {
-  icono: ComponenteIcono;
-  titulo: string;
-  /** El texto de la ventana que sale sola. */
-  texto: string;
-  /** El de la fila en la hoja de la campana: cabe en dos líneas a 390. */
-  resumen: string;
-  accion: { href: string; texto: string };
-}
-
-const CONTENIDO: Record<AvisoId, Contenido> = {
-  disponibilidad: {
-    icono: iconoNexo("calendario"),
-    titulo: "Tu plan no sabe de cuánto dispones",
-    texto: "Dinos qué días y cuántas horas puedes entrenar. Sin eso, tu plan se reparte con una cifra inventada.",
-    resumen: "Qué días y cuántas horas puedes entrenar.",
-    accion: { href: "/ajustes/disponibilidad", texto: "Poner mi disponibilidad" },
-  },
-  // Sin alta de OAuth, lo que sí funciona (descargar y subir); con ella,
-  // «Conecta tu reloj» de siempre. Ver `contenidoDe`.
-  reloj: { icono: Watch, ...TEXTOS_DEL_RELOJ.automatico.avisoDeHoy },
-};
-
-/** El contenido de un aviso según el estado del reloj (`lib/intervals-icu/reloj-automatico.ts`). */
-function contenidoDe(id: AvisoId, conectable: boolean): Contenido {
-  return id === "reloj" ? { icono: Watch, ...textosDelReloj(conectable).avisoDeHoy } : CONTENIDO[id];
-}
-
-/** Lo que este dispositivo recuerda si no hay `localStorage`. */
-let cerradosEnMemoria: Cerrados = {};
-
-function leer(): Cerrados {
-  try {
-    const guardado = almacenLocal()?.getItem(CLAVE_AVISOS_CERRADOS) ?? null;
-    return { ...cerradosEnMemoria, ...leerCerrados(guardado) };
-  } catch {
-    return cerradosEnMemoria;
-  }
-}
-
-function guardarCerrado(id: AvisoId) {
-  const nuevos = conCerrado(leer(), id, Date.now());
-  cerradosEnMemoria = nuevos;
-  try {
-    almacenLocal()?.setItem(CLAVE_AVISOS_CERRADOS, JSON.stringify(nuevos));
-  } catch {
-    /* modo privado: queda en memoria */
-  }
-}
 
 let visitasEnMemoria = 0;
 let visitaContada = false;
@@ -123,18 +69,39 @@ function contarVisita(): number {
 
 /** Qué toca enseñar con la hora de ahora, lo que recuerda el dispositivo y cuántas veces ha abierto Hoy. */
 function queTocaAhora(pendientes: readonly AvisoId[], visitas: number): AvisoId | null {
-  return avisoQueToca(pendientes, leer(), Date.now(), visitas);
+  return avisoQueToca(pendientes, leerCerradosDelDispositivo(), Date.now(), visitas);
 }
 
 /** Lo justo para que primero se vea «Hoy» y luego llegue la ventana, no a la vez. */
 const RETARDO_MS = 600;
 
+/** Lo que dice la campana a quien no la ve. */
+export function rotuloDeLaCampana(sinLeer: number, porHacer: number): string {
+  const partes: string[] = [];
+  if (sinLeer > 0) partes.push(`${sinLeer} sin leer`);
+  if (porHacer > 0) partes.push(`${porHacer} por hacer`);
+  return partes.length > 0 ? `Avisos: ${partes.join(" y ")}` : "Avisos";
+}
+
+const SIN_NOVEDADES: readonly Novedad[] = [];
+
 export function BotonesDeHoy({
   pendientes,
   mensajes = null,
   conectable = false,
+  novedades = SIN_NOVEDADES,
+  atleta = "",
+  leidosDelServidor = "",
+  calladosDelServidor = "",
 }: {
   pendientes: readonly AvisoId[];
+  /** Los avisos con hora (`leerNovedades`): los que no estén leídos encienden el punto. */
+  novedades?: readonly Novedad[];
+  /** De quién es lo leído (`atletaCorto`) y la cookie tal como llegó al servidor. */
+  atleta?: string;
+  leidosDelServidor?: string;
+  /** Los pendientes callados según la cookie que llegó al servidor (`calladosDelServidor`). */
+  calladosDelServidor?: string;
   /**
    * ¿Hay alta de OAuth con intervals.icu? (`EstadoDelReloj.conectable`). Sin
    * ella, el aviso «reloj» dice lo que sí funciona; con ella, «Conecta tu reloj».
@@ -145,11 +112,14 @@ export function BotonesDeHoy({
 }) {
   const orden = ordenarAvisos(pendientes);
   const [enVentana, setEnVentana] = useState<AvisoId | null>(null);
-  const [lista, setLista] = useState(false);
   const clave = orden.join(",");
   // Al cerrar la ventana que salió sola, el foco va a la campana (que es donde
   // se queda el aviso), no al principio de la página.
-  const campana = useRef<HTMLButtonElement>(null);
+  const campana = useRef<HTMLAnchorElement>(null);
+  // El punto: lo mismo que enseña «Avisos» (sin leer + por hacer sin callar).
+  const { leidos } = useLeidos(atleta, leidosDelServidor);
+  const sinLeer = cuantosSinLeer(novedades, leidos);
+  const porHacer = usePendientesVisibles(pendientes, calladosDelServidor).length;
 
   useEffect(() => {
     // Cuenta la visita aunque no haya nada pendiente: «la primera vez» es de
@@ -190,7 +160,6 @@ export function BotonesDeHoy({
   };
 
   const c = enVentana ? contenidoDe(enVentana, conectable) : null;
-  const n = orden.length;
 
   return (
     <>
@@ -213,17 +182,16 @@ export function BotonesDeHoy({
             )}
           </Link>
         ) : null}
-        <button
+        <Link
           ref={campana}
-          type="button"
+          href="/avisos"
+          transitionTypes={IR_AL_DETALLE}
           className={s.redondo}
-          onClick={() => setLista(true)}
-          aria-haspopup="dialog"
-          aria-label={n > 0 ? `Avisos: ${n} pendiente${n === 1 ? "" : "s"}` : "Avisos"}
+          aria-label={rotuloDeLaCampana(sinLeer, porHacer)}
         >
           <Icon name="avisos" size={23} />
-          {n > 0 && <span className={s.puntoAviso} aria-hidden />}
-        </button>
+          {sinLeer + porHacer > 0 && <span className={s.puntoAviso} aria-hidden />}
+        </Link>
       </span>
 
       {/* La que sale sola al entrar: UN aviso, con «Ahora no». */}
@@ -259,31 +227,6 @@ export function BotonesDeHoy({
         )}
       </Sheet>
 
-      {/* La de la campana: todo lo pendiente, sin marcar nada como cerrado. */}
-      <Sheet open={lista} onClose={() => setLista(false)} label="Avisos">
-        <SheetTitulo>Avisos</SheetTitulo>
-        {n === 0 ? (
-          <SheetDescripcion>No tienes nada pendiente.</SheetDescripcion>
-        ) : (
-          <ul className={styles.avisosLista}>
-            {orden.map((id) => {
-              const a = contenidoDe(id, conectable);
-              return (
-                <li key={id}>
-                  <Link href={a.accion.href} className={`pulsable pulsable-fila ${styles.avisosFila}`} onClick={() => setLista(false)}>
-                    <a.icono className={styles.avisosFilaIcono} aria-hidden strokeWidth={1.75} />
-                    <span className={styles.avisosFilaTexto}>
-                      <span className={styles.avisosFilaTitulo}>{a.titulo}</span>
-                      <span className={styles.avisosFilaDetalle}>{a.resumen}</span>
-                    </span>
-                    <ChevronRight className="size-4 shrink-0" aria-hidden />
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </Sheet>
     </>
   );
 }
