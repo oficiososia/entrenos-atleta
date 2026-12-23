@@ -28,12 +28,6 @@ import s from "./pantalla.module.css";
 export const CLASE_ACCESO = s.fila;
 
 /**
- * Se queda por compatibilidad: en la lista todas las filas van a todo el
- * ancho y el dato nunca se recorta (la lesión dice entera su restricción).
- */
-export const CLASE_ACCESO_ANCHO = "";
-
-/**
  * La lista: cada acceso, en su `<li>`. Los huecos (`null`, `false`) no llegan
  * a ser filas; un acceso que se pinta vacío deja un `<li>` vacío que el CSS
  * esconde y que no cuenta para los separadores.

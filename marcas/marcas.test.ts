@@ -70,6 +70,15 @@ describe("kits de marca", () => {
       expect(nexo).toContain(r);
     }
     expect(nexo).not.toContain("--radio-pildora");
+    // El segmentado de iOS en Nexo; Tritones no trae el suyo y sigue con el de serie.
+    for (const v of ["--radio-segmentado:9px", "--radio-segmentado-pulgar:7px", "--segmentado-pulgar:light-dark(#ffffff, #636366)"]) {
+      expect(nexo).toContain(v);
+    }
+    expect(cssDeMarca(MARCAS["tritones-rioja"])).not.toContain("--segmentado-");
+    // El botón principal: en Nexo a 600 y sin halo; Tritones conserva el de serie (800 y latón).
+    expect(nexo).toContain("--boton-oro-peso:600");
+    expect(nexo).toContain("--boton-oro-halo:none");
+    expect(cssDeMarca(MARCAS["tritones-rioja"])).not.toContain("--boton-oro-");
     for (const kit of Object.values(MARCAS)) {
       for (const variable of Object.keys(variablesDeEstilo(kit))) {
         expect(globals, `${kit.id}: ${variable}`).toMatch(new RegExp(`${variable}:`));

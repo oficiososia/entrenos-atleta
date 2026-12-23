@@ -38,9 +38,10 @@ const secundario =
   "border border-[color:var(--color-border)] bg-[color:var(--color-surface)] text-[color:var(--color-fg)] hover:border-[color:var(--color-fg-subtle)] hover:bg-[color:var(--color-bg)]";
 
 const variantClasses: Record<Variant, string> = {
-  // Fondo, tinta, sombra y apagado: `.boton-oro` (globals.css). Aquí, el peso.
-  oro: "boton-oro font-extrabold",
-  brand: "boton-oro font-extrabold",
+  // Fondo, tinta, sombra y apagado: `.boton-oro` (globals.css). Aquí, el peso
+  // (una utilidad, para ganar al 600 común): el del kit, `--boton-oro-peso`.
+  oro: "boton-oro [font-weight:var(--boton-oro-peso)]",
+  brand: "boton-oro [font-weight:var(--boton-oro-peso)]",
   outline: secundario,
   default: secundario,
   // Rojo de texto (#c30000 en claro, AA 7:1 con blanco) como relleno. En oscuro

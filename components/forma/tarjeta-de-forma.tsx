@@ -47,13 +47,15 @@ import s from "./forma.module.css";
  *   · `capa`       lo que va ENCIMA de la gráfica (el cursor del día).
  *   · `eje`        otro eje en lugar de las cuatro fechas (los meses, en su sitio).
  *
- * Uso: `<TarjetaDeForma serie={pmc.serie} />` (Hoy, el calendario…).
+ * Uso: `<TarjetaDeForma serie={pmc.serie} />` (Hoy, el Calendario…). Su
+ * esqueleto, con la forma exacta, es `<TarjetaDeFormaEsqueleto />`.
  */
 export function TarjetaDeForma({
   serie,
   dias = 42,
   titulo = "Frescura",
   subtitulo = "Últimas 6 semanas",
+  hasta,
   className,
   grafica,
   lectura,
@@ -66,6 +68,8 @@ export function TarjetaDeForma({
   dias?: number;
   titulo?: string;
   subtitulo?: string;
+  /** La serie acaba en un día pasado (`AAAA-MM-DD`): el eje y la frase lo dicen. Sin él, hoy. */
+  hasta?: string;
   className?: string;
   grafica?: GraficaDeForma | null;
   lectura?: { ctl: number; atl: number; tsb: number } | null;
@@ -75,7 +79,7 @@ export function TarjetaDeForma({
   eje?: ReactNode;
 }) {
   const id = `forma${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
-  const g = grafica ?? graficaDeForma(serie, { dias });
+  const g = grafica ?? graficaDeForma(serie, { dias, hasta });
   if (!g) return null;
   // Las cifras que se leen: las de hoy o, recorriendo la gráfica, las del día elegido.
   const dia = lectura ?? g.hoy;
@@ -95,14 +99,14 @@ export function TarjetaDeForma({
         {pie ? (
           <span className={s.cifra}>
             <span className={s.grande}>
-              <span className="sr-only">{lectura ? "Frescura: " : "Frescura de hoy: "}</span>
+              <span className="sr-only">{lectura ? "Frescura: " : hasta ? "Frescura de ese día: " : "Frescura de hoy: "}</span>
               {conSigno(dia.tsb)}
             </span>
             <small>{pie}</small>
           </span>
         ) : (
           <span className={s.grande}>
-            <span className="sr-only">Frescura de hoy: </span>
+            <span className="sr-only">{hasta ? "Frescura de ese día: " : "Frescura de hoy: "}</span>
             {conSigno(dia.tsb)}
           </span>
         )}
@@ -179,7 +183,7 @@ export function TarjetaDeForma({
           icono={<Bateria aria-hidden />}
           fondo="var(--forma-tsb-icono)"
           nombre="Frescura · TSB"
-          frase={fraseDeFrescura(g.hoy.tsb)}
+          frase={fraseDeFrescura(g.hoy.tsb, { pasado: hasta != null })}
           valor={conSigno(dia.tsb)}
           color="var(--forma-tsb)"
         />
@@ -216,5 +220,49 @@ function Metrica({
         {valor}
       </span>
     </li>
+  );
+}
+
+/** Un hueso del esqueleto: bloque gris con el brillo de la casa (`.esqueleto`). */
+function Hueso({ w, h, r, style }: { w?: number | string; h: number; r?: number; style?: CSSProperties }) {
+  return (
+    <span
+      className={`esqueleto ${s.hueso}`}
+      style={{ width: typeof w === "number" ? `${w}px` : (w ?? "100%"), height: `${h}px`, ...(r != null ? { borderRadius: `${r}px` } : {}), ...style }}
+    />
+  );
+}
+
+/**
+ * La tarjeta mientras llega la serie, con su forma EXACTA (medida contra la de
+ * verdad: CLS 0): cabecera con la cifra, la leyenda, la gráfica de 120 y las
+ * tres métricas. Para el `fallback` de un `<Suspense>` o `<Revelado>`.
+ */
+export function TarjetaDeFormaEsqueleto({ className }: { className?: string }) {
+  return (
+    <div className={className ? `${s.tarjeta} ${className}` : s.tarjeta} aria-hidden>
+      <div style={{ display: "flex", justifyContent: "space-between" }}>
+        <div style={{ display: "grid", gap: 6 }}>
+          <Hueso w={80} h={15} />
+          <Hueso w={120} h={13} />
+        </div>
+        <Hueso w={52} h={30} />
+      </div>
+      {/* La leyenda «Fondo · Fatiga»: 18 de alto y 10 de aire. */}
+      <div style={{ height: 18, marginTop: 10, display: "flex", alignItems: "center" }}>
+        <Hueso w={150} h={13} />
+      </div>
+      <Hueso h={120} r={8} style={{ marginTop: 8 }} />
+      {[0, 1, 2].map((i) => (
+        <div key={i} style={{ display: "flex", alignItems: "center", padding: "10px 0", gap: 12 }}>
+          <Hueso w={28} h={28} r={8} />
+          <div style={{ flex: 1, display: "grid", gap: 6 }}>
+            <Hueso w="48%" h={15} />
+            <Hueso w="72%" h={13} />
+          </div>
+          <Hueso w={36} h={24} />
+        </div>
+      ))}
+    </div>
   );
 }

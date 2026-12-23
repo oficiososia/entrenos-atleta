@@ -4,8 +4,6 @@
  * Lo llaman «Marcar hecho» / «Deshacer», «Saltar» y «Reabrir»
  * (`components/agenda/estado-de-la-sesion.tsx`) y el envío al reloj
  * (`useMandarAMiReloj`, `components/intervals-icu/boton-mandar-a-mi-reloj.tsx`).
- * Y el cambio de día o de periodo deslizando el dedo
- * (`useDeslizarParaCambiar`, `components/ui/use-deslizar-para-cambiar.ts`).
  *
  * Limitación: se apoya en `navigator.vibrate`, que Safari en iOS NO implementa
  * (ni en la PWA instalada). Allí no hace nada y no hay alternativa web; el

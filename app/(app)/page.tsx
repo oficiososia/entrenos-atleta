@@ -46,7 +46,6 @@ import { Icon } from "@/components/ui/icon";
 import { TirarParaRecargar } from "@/components/ui/tirar-para-recargar";
 import {
   CabezaDeSeccion,
-  EsqueletoDeForma,
   EsqueletoDeHoy,
   EsqueletoDeSesion,
   EsqueletoDelTiempo,
@@ -58,7 +57,8 @@ import { TraerAlAbrir } from "@/components/hoy/traer-al-abrir";
 import { TiempoDeHoyServidor } from "@/components/hoy/tiempo-de-hoy-servidor";
 import { TiempoConRespaldo } from "@/components/hoy/tiempo-de-hoy-vista";
 import { LoUltimo } from "@/components/hoy/lo-ultimo";
-import { TarjetaDeForma } from "@/components/forma/tarjeta-de-forma";
+import { serieDelPmc } from "@/components/forma/serie";
+import { TarjetaDeForma, TarjetaDeFormaEsqueleto } from "@/components/forma/tarjeta-de-forma";
 import { TuLesion } from "@/components/lesiones/tu-lesion";
 import { leerMiLesion, type MiLesionLeida } from "@/lib/lesiones/mi-lesion-queries";
 import { dolorPorSesion, lesionesParaElDolor, pideDolor } from "@/lib/lesiones/dolor-del-atleta";
@@ -233,7 +233,7 @@ async function HoyContent({ filterDate }: { filterDate: string | null }) {
             </Link>
           }
         />
-        <Revelado fallback={<EsqueletoDeForma />}>
+        <Revelado fallback={<TarjetaDeFormaEsqueleto />}>
           <FormaDeHoy pmc={pmc} />
         </Revelado>
       </section>
@@ -342,7 +342,8 @@ async function FormaDeHoy({ pmc }: { pmc: Promise<Awaited<ReturnType<typeof getP
       </p>
     );
   }
-  return <TarjetaDeForma serie={p.historical} />;
+  // Lo medido, la misma serie que el Calendario y Analítica (`components/forma/serie`).
+  return <TarjetaDeForma serie={serieDelPmc({ historical: p.historical })} />;
 }
 
 function enFoco(c: CargaOk, todayIso: string, focusIso: string, conIntervalsIcu = false) {

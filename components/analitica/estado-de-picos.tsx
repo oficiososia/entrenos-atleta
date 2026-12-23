@@ -34,9 +34,10 @@ const enlace =
 function useEsperarPicos(activo: boolean, alRendirse: () => void) {
   const router = useRouter();
   const rendirse = useRef(alRendirse);
+  // La última `alRendirse`, fuera del render (el reloj la lee segundos después).
   useEffect(() => {
     rendirse.current = alRendirse;
-  });
+  }, [alRendirse]);
 
   useEffect(() => {
     if (!activo) return;

@@ -27,9 +27,8 @@ export const WEEKDAYS = [
 
 /**
  * Iniciales de los días, de lunes a domingo (la X es el miércoles, como en los
- * calendarios de aquí). Las usan el mes en el móvil (`mes.tsx`), «Esta semana»
- * (`components/hoy/panel-semana.tsx`) y «Próximos días»
- * (`components/meteo/proximos-dias.tsx`).
+ * calendarios de aquí). Las usan la agenda del Calendario (`agenda-del-mes.tsx`
+ * y su esqueleto) y la semana vacía de «Hoy» (`hoy-empty.tsx`).
  */
 export const INICIALES = ["L", "M", "X", "J", "V", "S", "D"] as const;
 

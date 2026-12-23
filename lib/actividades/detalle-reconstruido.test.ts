@@ -74,7 +74,10 @@ describe("traza", () => {
   it("Douglas-Peucker quita los puntos alineados y respeta el tope", () => {
     const recta = Array.from({ length: 50 }, (_, i) => [40 + i * 1e-4, -3] as [number, number]);
     expect(simplificar(recta, 1)).toHaveLength(2);
-    const pts = bucle(3600).lat!.map((la, i) => [la as number, bucle(3600).lng![i] as number] as [number, number]).slice(0, 1200);
+    // La serie se hace UNA vez: dentro del `map` se rehacía por cada punto
+    // (3600 × 3600) y la prueba pasaba de los 5 s con la suite entera.
+    const serie = bucle(3600);
+    const pts = serie.lat!.map((la, i) => [la as number, serie.lng![i] as number] as [number, number]).slice(0, 1200);
     expect(simplificarHasta(pts, 100).length).toBeLessThanOrEqual(100);
   });
 

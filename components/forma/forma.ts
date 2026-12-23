@@ -26,14 +26,24 @@ export function estadoDeFrescura(tsb: number): EstadoDeFrescura {
   return "mucha-carga";
 }
 
-/** «Fondo menos fatiga: hoy vas con mucha carga». Sin género. */
-export function fraseDeFrescura(tsb: number): string {
-  const que: Record<EstadoDeFrescura, string> = {
-    fresco: "hoy llegas con frescura",
-    equilibrio: "hoy vas en equilibrio",
-    carga: "hoy vas con carga",
-    "mucha-carga": "hoy vas con mucha carga",
-  };
+/**
+ * «Fondo menos fatiga: hoy vas con mucha carga». Sin género. Para un día
+ * pasado (el Calendario con otro día elegido), en pasado: «ibas con carga».
+ */
+export function fraseDeFrescura(tsb: number, opciones: { pasado?: boolean } = {}): string {
+  const que: Record<EstadoDeFrescura, string> = opciones.pasado
+    ? {
+        fresco: "llegabas con frescura",
+        equilibrio: "ibas en equilibrio",
+        carga: "ibas con carga",
+        "mucha-carga": "ibas con mucha carga",
+      }
+    : {
+        fresco: "hoy llegas con frescura",
+        equilibrio: "hoy vas en equilibrio",
+        carga: "hoy vas con carga",
+        "mucha-carga": "hoy vas con mucha carga",
+      };
   return `Fondo menos fatiga: ${que[estadoDeFrescura(tsb)]}`;
 }
 
@@ -109,6 +119,8 @@ export interface OpcionesDeGrafica {
    * a cero) no se dibujan y la línea ocupa solo sus días, a la derecha.
    */
   arranque?: boolean;
+  /** La serie acaba en un día pasado (`AAAA-MM-DD`): el eje lo nombra en vez de «Hoy». */
+  hasta?: string;
 }
 
 const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
@@ -179,7 +191,7 @@ export function graficaDeForma(
   } else {
     eje = [0, Math.round(n / 3), Math.round((2 * n) / 3)].map((i) => ({ x: x(i), texto: fechaCorta(ventana[i].date) }));
   }
-  eje.push({ x: ancho, texto: "Hoy" });
+  eje.push({ x: ancho, texto: opciones.hasta ? fechaCorta(opciones.hasta) : "Hoy" });
 
   return {
     ancho,

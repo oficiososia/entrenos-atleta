@@ -486,6 +486,19 @@
   --control-chip: 40px;
   --control-relleno: 4px;
 
+  /* EL CONTROL SEGMENTADO (`components/ui/selector-segmentado.tsx`). De serie,
+   * la forma de Amanecer: pista de vidrio en píldora y la elegida rellena en
+   * tinta. Un kit con `forma.segmentado` (Nexo: el de iOS, pista gris de radio
+   * 9 y pulgar blanco con sombra de radio 7) los pisa todos. */
+  --segmentado-pista: var(--vidrio-solido);
+  --segmentado-pista-borde: var(--vidrio-borde);
+  --segmentado-pulgar: var(--color-brand-solid);
+  --segmentado-pulgar-sombra: none;
+  --segmentado-texto: var(--color-fg-muted);
+  --segmentado-activo-texto: var(--color-brand-fg);
+  --radio-segmentado: 9999px;
+  --radio-segmentado-pulgar: 9999px;
+
   /* ---------------------------------------------------------------------
    * RAMPA TIPOGRÁFICA — 8 escalones
    *
@@ -844,6 +857,11 @@
   --sombra-tarjeta: none;
   --tarjeta-borde: var(--color-border);
   --sombra-boton: none;
+  /* El botón principal (`.boton-oro`): peso y halo. De serie, 800 y la sombra
+   * de latón; un kit con `forma.botonPrincipal` los pisa (Nexo: 600, sin halo,
+   * el botón relleno de iOS). */
+  --boton-oro-peso: 800;
+  --boton-oro-halo: 0 10px 24px -12px var(--color-laton);
   --radio-cabecera: var(--radius-tarjeta);
   /* La CABECERA DE MARCA: un degradado con solo texto blanco encima. */
   --cabecera-fondo: linear-gradient(135deg, var(--marca-tinta) 0%, var(--marca-tinta-hover) 100%);
@@ -1112,9 +1130,9 @@ body {
   .boton-oro {
     border: 0;
     background: var(--oro);
-    box-shadow: 0 10px 24px -12px var(--color-laton);
+    box-shadow: var(--boton-oro-halo);
     color: var(--oro-tx);
-    font-weight: 800;
+    font-weight: var(--boton-oro-peso);
   }
 
   .boton-oro:disabled:not([aria-busy="true"]) {
@@ -1311,6 +1329,33 @@ body {
 ::view-transition-new(franja-superior),
 ::view-transition-new(tutorial) {
   animation: none;
+}
+
+/* LAS HOJAS van encima de los anclados. Cada capa de hoja (`[data-capa-hoja]`,
+ * `components/ui/sheet.tsx`) es su propio grupo, vivo y sin animación, SOLO
+ * mientras corre la transición (con nombre, la capa es raíz de fondo y la hoja
+ * perdería el vidrio). Va aquí y no en `sheet.module.css` porque los CSS
+ * modules ponen hash también a `view-transition-name` y `-class`.
+ * `match-element`: un nombre por capa. Así, si una transición coincide
+ * con una hoja que sube o baja (el avatar que viaja a la hoja de Grupo), la
+ * barra de pestañas no se pinta por encima de ella durante la transición.
+ * Lo que viaja A una hoja lleva además la clase `sobre-la-hoja`: encima. */
+html:active-view-transition [data-capa-hoja] {
+  view-transition-name: match-element;
+  view-transition-class: hoja;
+}
+::view-transition-group(.hoja) {
+  animation: none;
+  z-index: 102;
+}
+::view-transition-old(.hoja) {
+  display: none;
+}
+::view-transition-new(.hoja) {
+  animation: none;
+}
+::view-transition-group(.sobre-la-hoja) {
+  z-index: 103;
 }
 
 @keyframes vt-desvanece {

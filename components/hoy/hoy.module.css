@@ -14,49 +14,14 @@
  *     reduced-motion vale 0); lo que crece o se llena con `transition` solo se
  *     anima con `prefers-reduced-motion: no-preference`.
  *
- * La cabecera de la PÁGINA (marca, campana, fecha y saludo) es de «Hoy» y la
- * pinta `cabecera-de-hoy.tsx`: el shell no tiene barra superior en el móvil.
+ * La cabecera de la PÁGINA es la compartida (`components/layout/cabecera-grande`)
+ * y el resto de la pantalla, `pantalla.module.css`: aquí quedan las piezas de
+ * «Hoy» que aún usan otras (avisos, accesos, el grupo, la celebración…).
  *
  * La hoja «Cómo fue el entreno» tiene sus estilos en `feedback-sheet.module.css`.
  */
 
-/* ────────────────────────────────────────────────────────────────  Cuerpo */
-/**
- * El cuerpo va SOBRE el elemento que pinta `<Page>` (`<Page
- * className={styles.body}>`): la primitiva aporta el tope de ancho, el
- * centrado y el relleno lateral; esta clase, la columna y su aire. Es el
- * contexto del cielo (`position` + `isolation`): `<Cielo alto="largo">` se
- * pinta detrás de todo lo de «Hoy» y delante de nada.
- */
-.body {
-  position: relative;
-  isolation: isolate;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-/** Columna interior de cada mitad del `<MainAside>` (que no trae `gap`). */
-.col {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-/**
- * Gancho para el `<MainAside>` que parte la pantalla en escritorio. Una regla
- * inocua para que el nombre de clase no se lo coma un minificador; el `gap` de
- * móvil vive en su media query con doble clase (ver abajo).
- */
-.split {
-  min-width: 0;
-}
-
 /* ─────────────────────────────────────────────────────────────────  Vidrio */
-/**
- * Las tarjetas de «Hoy» son la pieza común `.vidrio` (`app/globals.css`,
- * «AMANECER — piezas»); cada una pone aquí su relleno y su rejilla.
- */
 
 /** La tarjeta con su rótulo dentro: «Tu forma», «Tu próxima carrera». */
 .tarjeta {
@@ -66,415 +31,7 @@
   padding: 14px 18px 16px;
 }
 
-/* «Tu forma» (`panel.tsx`): tres cifras con su tendencia («↓ 1 en 7 días»,
- * ~100 px por celda). Cuando la tarjeta no da para tres columnas así —la
- * columna de al lado de 232-290 entre 1024 y 1200, o el móvil de 320— cada
- * cifra pasa a ser una FILA: etiqueta, número y tendencia a la derecha, en vez
- * de apretar la tendencia hasta pisar la celda vecina (pulido 10-nov). */
-.forma {
-  container-type: inline-size;
-}
-
-@container (max-width: 300px) {
-  .forma dl {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .forma dl > div {
-    display: grid;
-    grid-template-columns: 2.75em auto minmax(0, 1fr);
-    align-items: baseline;
-    column-gap: 12px;
-    padding: 8px 0;
-  }
-
-  .forma dl > div > dd {
-    margin: 0;
-  }
-
-  .forma dl > div > dd:last-child:not(:nth-child(2)) {
-    justify-self: end;
-    text-align: right;
-  }
-}
-
-/* ─────────────────────────────────────────────────────────────  Cabecera */
-/**
- * Sobre el cielo: el wordmark y la campana en una fila; la fecha y el saludo
- * grande (40/900, `--fs-display-xl`) debajo, y el tiempo de ahora en un chip
- * de vidrio. Todo en `--cielo-tx`, la tinta medida sobre el cielo.
- */
-.cabecera {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  color: var(--cielo-tx);
-}
-
-.cabeceraFila {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 8px;
-}
-
-.cabeceraMarca {
-  display: inline-flex;
-  color: var(--cielo-tx);
-}
-
-/* El chat con tu entrenador y la campana, juntos a la derecha (plan de
- * intuitividad, P2): el borde del icono de la derecha se alinea con la página. */
-.botonesCabecera {
-  display: inline-flex;
-  align-items: center;
-  margin-right: -10px;
-}
-
-.campana {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--touch);
-  height: var(--touch);
-  border: none;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--cielo-tx);
-  cursor: pointer;
-}
-
-@media (hover: hover) {
-  .campana:hover {
-    background: var(--vidrio);
-  }
-}
-
-.campanaPunto {
-  position: absolute;
-  top: 9px;
-  right: 10px;
-  width: 9px;
-  height: 9px;
-  border-radius: 999px;
-  background: var(--color-laton);
-  box-shadow: 0 0 0 2px var(--cielo-tx);
-}
-
-.cabeceraSaludo {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 12px;
-}
-
-.fecha {
-  margin: 0;
-  font-size: var(--fs-4-5);
-  font-weight: 600;
-}
-
-.saludo {
-  margin: 2px 0 0;
-  font-size: var(--fs-display-xl);
-  font-weight: 900;
-  line-height: 1.02;
-  letter-spacing: -0.03em;
-  text-wrap: balance;
-}
-
-/* El tiempo de ahora en un chip de vidrio (lo de dentro es de `components/meteo`). */
-.chipTiempo {
-  display: inline-flex;
-  padding: 0 4px 0 12px;
-}
-
-/* Sin localidad o sin previsión, el tiempo no pinta nada: tampoco el chip. */
-.chipTiempo:empty {
-  display: none;
-}
-
-/* ─────────────────────────────────────────  Semana sin entrenos (hoy-empty) */
-.vacio {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 14px;
-  padding: 18px;
-}
-
-.vacioTexto {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-
-.vacio .vacioRotulo {
-  margin: 0 0 4px;
-}
-
-.vacioTitulo {
-  margin: 0;
-  font-size: var(--fs-7);
-  font-weight: 800;
-  line-height: 1.15;
-  letter-spacing: -0.02em;
-  text-wrap: balance;
-}
-
-.vacioCuando {
-  margin: 0;
-  font-size: var(--fs-4-5);
-  font-weight: 600;
-  color: var(--color-fg-muted);
-  text-wrap: pretty;
-}
-
-/* En escritorio, una franja: el texto a la izquierda y la acción a la
- * derecha (sin el hueco de una tarjeta alta con un botón debajo). */
-@media (min-width: 768px) {
-  .vacio {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-    gap: 20px;
-    padding: 18px 20px;
-  }
-
-  .vacioEnlace {
-    flex: none;
-  }
-}
-
-.vacioEnlace {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 48px;
-  padding: 0 8px 0 20px;
-  border-radius: var(--radio-boton);
-  background: var(--color-fg);
-  color: var(--color-bg);
-  font-size: var(--fs-5);
-  font-weight: 700;
-  text-decoration: none;
-}
-
-/* La flecha en su propio círculo, pegada al borde de la píldora. */
-.vacioEnlaceIcono {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--color-bg) 16%, transparent);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .vacioEnlaceIcono {
-    transition: translate var(--dur-fast) var(--ease-out);
-  }
-
-  @media (hover: hover) {
-    .vacioEnlace:hover .vacioEnlaceIcono {
-      translate: 2px 0;
-    }
-  }
-}
-
-/* ──────────────────────────────────────────────────  Cabecera de sección */
-/**
- * El rótulo de una sección: corto, en versalitas y apagado, como en el
- * boceto; a la derecha, su enlace. Va DENTRO de la tarjeta («Esta semana»,
- * «Tu forma»…) y también encabeza «Próximos días» (`components/meteo`).
- */
-.sectionHead {
-  display: flex;
-  /* Con el texto del sistema grande (200 % a 320 px) el enlace baja a otra
-   * línea en vez de comerse el título (QA 9-nov). */
-  flex-wrap: wrap;
-  row-gap: 0;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-width: 0;
-  min-height: 28px;
-}
-
-.sectionTitle {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  min-width: 0;
-  margin: 0;
-  font-size: var(--fs-2);
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  /* Parte en líneas, no se recorta: «ES…» no se lee (QA 9-nov, 200 %). */
-  overflow-wrap: break-word;
-  color: var(--color-fg-muted);
-}
-
-.sectionSub {
-  margin-left: 8px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  text-transform: none;
-  color: var(--color-fg-subtle);
-}
-
-.sectionLink {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 2px;
-  min-height: var(--touch);
-  margin: -8px -8px -8px 0;
-  padding: 0 8px;
-  border-radius: var(--radio-boton);
-  font-size: var(--fs-3);
-  font-weight: 700;
-  text-decoration: none;
-  white-space: nowrap;
-  color: var(--color-fg-muted);
-}
-
-@media (hover: hover) {
-  .sectionLink:hover {
-    color: var(--color-fg);
-  }
-}
-
 /* ─────────────────────────────────────────────────────  La sesión del día */
-.focusRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 6px;
-}
-
-.focusLabel {
-  min-width: 0;
-  overflow: hidden;
-  font-size: var(--fs-2);
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--color-fg-muted);
-}
-
-.backToToday {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 4px;
-  min-height: var(--touch);
-  padding: 0 14px;
-  font-size: var(--fs-3);
-  font-weight: 700;
-  text-decoration: none;
-  color: var(--color-fg);
-}
-
-/**
- * La tarjeta de la sesión: disciplina y estado, el título (24/800), las
- * cifras grandes, el perfil de zonas que crece y el gesto. Es la caja de la
- * celebración (`position`).
- */
-.hero {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 18px;
-}
-
-.heroTop {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 24px;
-}
-
-.heroDisc {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-width: 0;
-  font-size: var(--fs-3);
-  font-weight: 800;
-  color: var(--color-fg);
-}
-
-/* El icono en el color de su deporte; el nombre, en tinta (AA sobre el vidrio). */
-.heroDisc svg {
-  flex: none;
-  color: var(--disc, var(--color-fg-muted));
-}
-
-.heroStatus {
-  display: flex;
-  margin-left: auto;
-}
-
-.heroTitle {
-  margin: -2px 0 0;
-  font-size: var(--fs-7);
-  font-weight: 800;
-  line-height: 1.1;
-  letter-spacing: -0.02em;
-  text-wrap: pretty;
-}
-
-/* «60 min · 11,2 km · 74 TSS», con la cifra a 32/900. */
-.fuenteDeLoHecho {
-  margin: 2px 0 0;
-  font-size: var(--fs-2);
-  color: var(--color-fg-muted);
-}
-
-.cifras {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 18px;
-  margin: 0;
-}
-
-.cifra {
-  font-size: var(--fs-4);
-  font-weight: 700;
-  white-space: nowrap;
-  color: var(--color-fg-muted);
-}
-
-.cifra b {
-  font-size: var(--fs-display);
-  font-weight: 900;
-  line-height: 1;
-  letter-spacing: -0.03em;
-  color: var(--color-fg);
-}
-
-.heroDesc {
-  margin: 0;
-  font-size: var(--fs-4);
-  line-height: 1.45;
-  color: var(--color-fg-muted);
-  text-wrap: pretty;
-  /* El texto de un Libre trae sus líneas («10' Z1 / 3x(8' Z3…)»): que se vean,
-   * pero en «Hoy» solo las dos primeras: el resto, en «Ver la sesión». */
-  white-space: pre-line;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
-}
 
 /**
  * El perfil de zonas: barras flex que CRECEN desde abajo al llegar, una
@@ -509,61 +66,6 @@
   }
 }
 
-/* Lo que el atleta ya contó: RPE, sensación y nota. */
-.fbTags {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-}
-
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 5px 10px;
-  border-radius: var(--radio-chip);
-  background: color-mix(in srgb, var(--color-fg) 7%, transparent);
-  font-size: var(--fs-2);
-  font-weight: 700;
-  color: var(--color-fg-muted);
-}
-
-.fbNote {
-  flex-basis: 100%;
-  margin: 2px 0 0;
-  font-size: var(--fs-3);
-  line-height: 1.45;
-  color: var(--color-fg-muted);
-}
-
-/* ── Los botones de la tarjeta */
-.heroActions {
-  display: flex;
-  gap: 8px;
-  margin-top: 2px;
-}
-
-.heroActions[data-principal] {
-  flex-direction: column;
-}
-
-/** Los botones de la fila son `buttonClassName({ size: "grande" })`: la
- * píldora de `.boton-grande` (oro, Noche o `outline`). Aquí solo el reparto:
- * en fila, los dos a partes iguales. «Marcar hecho» llega dentro de su
- * `<form>` (`display: contents`): el que entra en la fila es su botón. */
-.heroActions > :not(form),
-.heroActions > form > button {
-  flex: 1 1 0;
-  min-width: 0;
-}
-
-/* En columna (con «Hecho» de principal, en el móvil), cada uno a su alto. */
-.heroActions[data-principal] > :not(form),
-.heroActions[data-principal] > form > button {
-  flex: none;
-}
-
 /** El de al lado: el material es la pastilla de vidrio común
  * (`.vidrio-pastilla`, `app/globals.css`); aquí solo la forma. */
 .secondary {
@@ -580,47 +82,6 @@
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
-}
-
-.heroMinor {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 14px;
-  margin: -6px 0 -8px;
-}
-
-.minorBtn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  min-width: var(--touch);
-  min-height: var(--touch);
-  padding: 0 2px;
-  border: none;
-  background: none;
-  font-family: inherit;
-  font-size: var(--fs-3);
-  font-weight: 700;
-  color: var(--color-fg-muted);
-  cursor: pointer;
-}
-
-@media (hover: hover) {
-  .minorBtn:hover {
-    color: var(--color-fg);
-  }
-}
-
-.relojEnLaSesion button {
-  height: auto;
-  min-height: var(--touch);
-  padding: 0 2px;
-  font-size: var(--fs-3);
-  font-weight: 700;
-  color: var(--color-fg-muted);
-  text-decoration: none;
 }
 
 /* ──────────────────────────────────────────  La celebración (celebracion.tsx) */
@@ -648,7 +109,7 @@
   box-shadow: 0 16px 40px -16px var(--color-laton);
   color: var(--oro-tx);
   font-size: var(--fs-8);
-  font-weight: 900;
+  font-weight: 600;
   line-height: 1;
   letter-spacing: -0.02em;
   opacity: 0;
@@ -726,38 +187,6 @@
   }
 }
 
-/* ────────────────────────────────────────────────────  Día de descanso */
-.restDay {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-  padding: 20px 18px;
-}
-
-.restWhen {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: var(--fs-3);
-  font-weight: 800;
-  color: var(--color-fg-muted);
-}
-
-.restTitle {
-  margin: 2px 0 0;
-  font-size: var(--fs-display);
-  font-weight: 900;
-  line-height: 1.05;
-  letter-spacing: -0.03em;
-}
-
-.restText {
-  margin: 0;
-  font-size: var(--fs-4-5);
-  color: var(--color-fg-muted);
-}
-
 /* ────────────────────────────────────────────────────────  Carga fallida */
 /**
  * Un fallo de carga NO se parece al vacío: borde en rojo sobre el vidrio y
@@ -779,7 +208,7 @@
 
 .loadErrorTitle {
   font-size: var(--fs-6);
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: -0.015em;
 }
 
@@ -822,11 +251,6 @@
 .retry:disabled {
   opacity: 0.6;
   cursor: progress;
-}
-
-/* ──────────────────────────────────────────────────────────────  Esqueleto */
-.skelAcceso {
-  border-radius: var(--radius-tarjeta);
 }
 
 /* ─────────────────────────────  Calor y «dónde entrenar» (banner y su hoja) */
@@ -913,7 +337,7 @@
   }
 }
 
-/* ─────────────────────────────────────────────  Avisos (cabecera-de-hoy) */
+/* ─────────────────────────────────────────────  Avisos (botones-de-hoy) */
 /** La ventana de UN aviso que sale sola al entrar (dentro de su hoja). El
  * título y la frase son los comunes de la hoja (`SheetTitulo`,
  * `SheetDescripcion`), con sus márgenes: aquí no hay hueco propio. */
@@ -1057,7 +481,7 @@
   background: var(--color-coach);
   color: var(--color-coach-fg);
   font-size: var(--fs-4);
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .notaCuerpo {
@@ -1069,7 +493,7 @@
 
 .notaQuien {
   font-size: var(--fs-3);
-  font-weight: 800;
+  font-weight: 600;
   color: var(--color-coach-text);
 }
 
@@ -1090,95 +514,8 @@
 
 /* ──────────────────────────────────────────────────────  Accesos (accesos.tsx) */
 /** La rejilla bajo la sesión: dos columnas en el móvil, las que quepan después. */
-/* Sin ningún acceso (vacío sin lesión), la rejilla no existe: si no, el
- * `gap` de la columna se duplica alrededor de un hueco de 0 px. */
-.accesos:empty {
-  display: none;
-}
-
-.accesos {
-  display: grid;
-  /* Dos columnas en el móvil; a 320 o con el texto del sistema grande (la
-   * columna mínima va en rem), una: así las etiquetas se leen enteras, sin
-   * «Me duele / algo» en dos renglones (QA 9-nov, A-03). */
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
-  /* Todas las filas a la altura de la más alta: un dato que parte en dos
-   * líneas no deja a su vecino más bajo (QA 9-nov, A-03). */
-  grid-auto-rows: 1fr;
-  gap: 8px;
-}
-
-/* El último que se queda SOLO en su fila (impar entre los de media fila; la
- * lesión ya va entera) ocupa el ancho: sin medio hueco vacío al lado. Solo
- * con dos columnas, que es el móvil. */
-@media (max-width: 639.98px) {
-  .accesos > :last-child:nth-child(odd of :not(.accesoAncho)) {
-    grid-column: 1 / -1;
-  }
-}
-
-.acceso {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-  min-height: 56px;
-  padding: 8px 14px;
-  font: inherit;
-  text-align: left;
-  text-decoration: none;
-  cursor: pointer;
-}
-
-.accesoIcono {
-  display: flex;
-  flex: none;
-  color: var(--color-fg-muted);
-}
-
-.accesoIcono svg {
-  width: 20px;
-  height: 20px;
-}
-
-.accesoTexto {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-width: 0;
-  line-height: 1.25;
-}
-
-.accesoEtiqueta {
-  font-size: var(--fs-4);
-  font-weight: 700;
-  /* Parte en dos líneas antes que cortarse con «…» (QA 9-nov, 200 %). */
-  overflow-wrap: break-word;
-}
-
-/* El dato, en dos líneas como mucho: un tercer renglón descuadraría la rejilla. */
-.accesoDetalle {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  overflow-wrap: anywhere;
-  font-size: var(--fs-2);
-  color: var(--color-fg-subtle);
-}
 
 /* Algo pendiente: el punto latón, como la campana. */
-.accesoPunto {
-  position: absolute;
-  top: 10px;
-  right: 12px;
-  width: 8px;
-  height: 8px;
-  border-radius: 999px;
-  background: var(--color-laton);
-}
 
 .accesoHoja {
   display: flex;
@@ -1186,28 +523,8 @@
   gap: 14px;
 }
 
-.descargar {
-  align-self: flex-start;
-  margin-left: -12px;
-}
-
-/* A todo el ancho y con el dato ENTERO, sin tope de líneas (la lesión). */
-.accesoAncho {
-  grid-column: 1 / -1;
-}
-
-.accesoAncho .accesoDetalle {
-  display: block;
-  -webkit-line-clamp: none;
-  line-clamp: none;
-}
-
 /* ────────────────────────────────────────────────────────────────  Panel */
 /* Mientras llega la semana o la forma: el hueco con su alto, sin saltos. */
-/* Con `.vidrio` (el hueco del <Suspense> y del esqueleto). */
-.panelEsperando {
-  height: 340px;
-}
 
 /* Suelto lleva `.vidrio`; dentro de una tarjeta, es una línea, no otra tarjeta. */
 .panelFallo {
@@ -1219,59 +536,6 @@
 
 .tarjeta .panelFallo {
   padding: 0;
-}
-
-/* «↑ 5 en 7 días»: sin color, subir no es bueno ni malo en las tres cifras. */
-.tendencia {
-  white-space: nowrap;
-  color: var(--color-fg-subtle);
-}
-
-/* ── Esta semana */
-.semana {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  padding: 14px 18px 16px;
-}
-
-.semanaPanel {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-/* Semana sin nada: una línea, sin selector ni barras vacías. */
-.semanaVacia {
-  margin: 0;
-  font-size: var(--fs-4);
-  color: var(--color-fg-subtle);
-}
-
-/* El anillo y, a su lado, «2:50 de 6:10 h». */
-.semanaResumen {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-
-.semanaCifra {
-  margin: 0;
-  min-width: 0;
-  line-height: 1.1;
-}
-
-.semanaHecho {
-  font-size: var(--fs-display);
-  font-weight: 900;
-  letter-spacing: -0.03em;
-  color: var(--color-fg);
-}
-
-.semanaDe {
-  font-size: var(--fs-4-5);
-  font-weight: 600;
-  color: var(--color-fg-subtle);
 }
 
 /**
@@ -1287,400 +551,13 @@
   initial-value: 0;
 }
 
-.anillo {
-  position: relative;
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 96px;
-  height: 96px;
-  border-radius: 999px;
-  border: 10px solid color-mix(in srgb, var(--color-fg) 10%, transparent);
-}
-
-.anilloLleno {
-  --lleno: var(--valor, 0);
-  position: absolute;
-  inset: -10px;
-  border-radius: 999px;
-  background: var(--meta);
-  -webkit-mask:
-    conic-gradient(black calc(var(--lleno) * 1turn), transparent 0),
-    radial-gradient(farthest-side, transparent calc(100% - 10px), black calc(100% - 9.5px));
-  -webkit-mask-composite: source-in;
-  mask:
-    conic-gradient(black calc(var(--lleno) * 1turn), transparent 0),
-    radial-gradient(farthest-side, transparent calc(100% - 10px), black calc(100% - 9.5px));
-  mask-composite: intersect;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .anilloLleno {
-    transition: --lleno calc(var(--dur-slow) * 3.75) var(--ease-out) var(--dur-base);
-  }
-
-  @starting-style {
-    .anilloLleno {
-      --lleno: 0;
-    }
-  }
-}
-
-.anilloPorcentaje {
-  position: relative;
-  font-size: var(--fs-4);
-  font-weight: 800;
-  color: var(--color-fg);
-}
-
-/* Con sitio (≥640), la gráfica y el segmentado no se estiran a todo el
- * ancho: siete columnas de 145 px dejaban la gráfica más vacía que ancha y la
- * pastilla activa lejos de las otras dos (QA 9-nov, A-06, A-09, A-25). */
-@media (min-width: 640px) {
-  .barras,
-  .semanaSelector {
-    width: 100%;
-    max-width: 28rem;
-  }
-}
-
-/* Una barra por día: planificado de fondo, hecho encima en tinta. */
-.barras {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 4px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.barraDia {
-  min-width: 0;
-}
-
-.barraEnlace {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  min-height: var(--touch);
-  padding: 4px 0 2px;
-  /* Control suelto dentro de la tarjeta (guía §1; QA 9-nov, A-06). */
-  border-radius: var(--radio-control);
-  text-decoration: none;
-  color: var(--color-fg-subtle);
-}
-
-.barraCarril {
-  position: relative;
-  display: block;
-  width: 60%;
-  max-width: 28px;
-  height: 72px;
-}
-
-/* Semana sin nada que dibujar en la medida elegida: solo las letras. */
-.barras[data-sin-barras] .barraCarril {
-  display: none;
-}
-
-/*
- * Cada barra mide el carril entero y se ESCALA en vertical desde abajo
- * (`--alto`, de 0 a 1, lo pone `panel-semana.tsx`): animar `scale` no recoloca
- * nada. Al cambiar el valor (otra medida, o lo hecho que llega al revalidar)
- * crece con el muelle; una barra que aparece por primera vez sube desde 0
- * (`@starting-style`). Con reduced-motion, sin animación.
- */
-.barraPlan,
-.barraHecho {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  height: 100%;
-  /* Arriba el radio pequeño de la escala; abajo apoya en la base, recta. */
-  border-radius: var(--radio-pequeno) var(--radio-pequeno) 0 0;
-  transform-origin: bottom;
-  scale: 1 max(var(--alto, 0), 0.028);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .barraPlan,
-  .barraHecho {
-    transition: scale var(--dur-slow) var(--ease-spring);
-  }
-
-  @starting-style {
-    .barraPlan,
-    .barraHecho {
-      scale: 1 0;
-    }
-  }
-}
-
-.barraPlan {
-  background: color-mix(in srgb, var(--color-fg) 12%, transparent);
-}
-
-.barraHecho {
-  right: 18%;
-  left: 18%;
-  background: var(--color-fg);
-}
-
-.barraLetra {
-  font-size: var(--fs-2);
-  font-weight: 600;
-}
-
-.barraEnlace[data-hoy] .barraLetra {
-  font-weight: 800;
-  color: var(--color-fg);
-}
-
-/* La fila del cumplimiento: punto de estado + cifra + rótulo. */
-.cumplimiento {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 14px;
-  margin: 0;
-  padding: 12px 0 0;
-  border-top: 1px solid color-mix(in srgb, var(--color-fg) 8%, transparent);
-  list-style: none;
-  font-size: var(--fs-3);
-  color: var(--color-fg-subtle);
-}
-
-.cumplimientoItem {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  white-space: nowrap;
-}
-
-.cumplimientoItem b {
-  font-weight: 800;
-  color: var(--color-fg);
-}
-
-.cumplimientoPunto {
-  width: 6px;
-  height: 6px;
-  border-radius: 999px;
-}
-
-/* ── Tu próxima carrera */
-.carrera {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  border-radius: var(--radio-control);
-  text-decoration: none;
-  color: var(--color-fg);
-}
-
-.carreraCuenta {
-  font-size: var(--fs-display);
-  font-weight: 900;
-  line-height: 1.05;
-  letter-spacing: -0.03em;
-}
-
-.carreraFila {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-
-/* Dos líneas (31-oct): en una, «Liga · Cto. España Duatlón SuperS…». */
-.carreraNombre {
-  display: -webkit-box;
-  min-width: 0;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  overflow-wrap: anywhere;
-  font-size: var(--fs-5);
-  font-weight: 700;
-}
-
-.carreraMeta {
-  font-size: var(--fs-3);
-  color: var(--color-fg-subtle);
-}
-
-/* Sin carrera: una línea, no una tarjeta vacía. En escritorio la columna de
- * la derecha empieza arriba y esta línea cae SOBRE el cielo: va en la tinta
- * del cielo (`--cielo-tx`, AA sobre el degradado en los dos temas y, como
- * casi es `--color-fg`, también sobre el fondo, que es donde cae en el móvil).
- * Los grises de siempre no pasaban sobre el latón. */
-.sinCarrera {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0;
-  /* Al margen de las tarjetas (16), sin sangría propia (QA 9-nov, A-05). */
-  padding: 0;
-  font-size: var(--fs-4);
-  font-weight: 500;
-  color: var(--cielo-tx);
-}
-
-.sinCarreraEnlace {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--touch);
-  font-weight: 800;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-  color: var(--cielo-tx);
-}
-
-/* ═══════════════════════════════════════════════  El eje de anchos de «Hoy» */
-/**
- * Las dos fronteras del rediseño (640 y 1024). Por debajo de 640 se CLAVA el
- * aire de «Hoy» (14px arriba, 8 abajo) sobre el de `<Page>`, con doble clase
- * porque `.page` y `.body` caen en el mismo elemento con la misma
- * especificidad y el orden de los módulos no está garantizado.
- */
-@media (max-width: 639.98px) {
-  .body.body {
-    padding: 14px 16px 8px;
-  }
-
-  .split.split {
-    gap: 14px;
-  }
-}
-
-@media (min-width: 640px) {
-  /* El saludo a la izquierda y el chip del tiempo a la derecha. */
-  .cabeceraSaludo {
-    flex-direction: row;
-    align-items: flex-end;
-    justify-content: space-between;
-  }
-
-  /* La descripción a medida de lectura (60ch, `--layout-measure-desc`). */
-  .heroDesc {
-    max-width: var(--layout-measure-desc);
-  }
-
-  /* Con ratón, los botones miden su texto: uno de 700px no es más fácil.
-   * `wrap`: si la columna no da para dos de 16rem (el héroe de 464 entre 1024
-   * y ~1180, con la barra lateral), el segundo baja de fila en vez de partir
-   * «Hecho según el plan» en dos líneas (pulido 10-nov). */
-  .heroActions,
-  .heroActions[data-principal] {
-    flex-direction: row;
-    flex-wrap: wrap;
-    justify-content: flex-start;
-  }
-
-  /* Con ratón no hace falta un botón de 700 px: los dos al MISMO ancho. */
-  .heroActions > :not(form),
-  .heroActions > form > button,
-  .heroActions[data-principal] > :not(form),
-  .heroActions[data-principal] > form > button {
-    flex: 0 1 16rem;
-  }
-
-  /* `auto-fit`: con dos accesos (sin lesión ni «Dónde entrenar») se reparten
-   * el ancho en vez de dejar una columna vacía. */
-  .accesos {
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  }
-}
-
-@media (min-width: 1024px) {
-  /* La marca ya está en la barra lateral: aquí sería decir «Nexo» dos veces. */
-  .cabeceraMarca {
-    display: none;
-  }
-
-  /* La campana, sola arriba a la derecha; el chip del tiempo le deja sitio. */
-  .cabecera {
-    position: relative;
-  }
-
-  .cabeceraFila {
-    position: absolute;
-    top: -6px;
-    right: 0;
-    margin: 0;
-  }
-
-  .cabeceraSaludo {
-    /* Dos iconos de 44 arriba a la derecha (el chat y la campana). */
-    padding-right: 100px;
-  }
-
-  .col {
-    gap: 16px;
-  }
-}
-
 /* ──────────────────────────────────────────────────────────────────  Grupo */
-/**
- * El grupo fuera de `/grupo` (4.ª tanda de Amanecer, «Borja y el grupo en Hoy
- * y en el detalle»): la insignia nueva (`insignia-reciente.tsx`), «Tu grupo»
- * (`grupo-en-hoy.tsx`) y «El grupo hoy» del detalle del día
- * (`el-grupo-ese-dia.tsx`). Los avatares, `avatares-del-grupo.tsx`.
- */
-
-/* La insignia a 120 a la izquierda y su nombre al lado. */
-.insigniaNueva {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-height: 64px;
-  padding: 10px 14px 10px 12px;
-  color: inherit;
-  text-decoration: none;
-}
 
 /* El pin con el detalle de la vitrina (120) a 64 px: `zoom` encoge también
  * su caja, así que no queda hueco alrededor. */
-.insigniaNuevaPin {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 64px;
-  height: 64px;
-}
 
-.insigniaNuevaPin > * {
-  zoom: 0.5334;
-}
-
-.insigniaNuevaFlecha {
-  flex: none;
-  width: 18px;
-  height: 18px;
-  margin-left: auto;
-  color: var(--color-fg-subtle);
-}
-
-.insigniaNuevaTexto {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.insigniaNuevaTexto :global(.rotulo),
 .grupoDelDia :global(.rotulo) {
   margin: 0;
-}
-
-.insigniaNuevaTitulo {
-  font-size: var(--fs-5-5);
-  font-weight: 800;
-  line-height: 1.15;
-  letter-spacing: -0.01em;
-  overflow-wrap: anywhere;
 }
 
 /* Las iniciales sobre el papel, con un aro en el color de la disciplina. */
@@ -1696,7 +573,7 @@
   box-shadow: inset 0 0 0 2px var(--aro, var(--color-fg-subtle));
   color: var(--color-fg);
   font-size: var(--fs-2);
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: 0.02em;
 }
 
@@ -1717,28 +594,6 @@
   margin-left: 0;
 }
 
-.grupoLineas {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.grupoLinea {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 12px;
-  padding: 8px 0;
-  border-top: 1px solid var(--color-border);
-}
-
-.grupoLinea:first-child {
-  padding-top: 0;
-  border-top: 0;
-}
-
 .grupoTexto {
   margin: 0;
   min-width: 0;
@@ -1748,7 +603,7 @@
 }
 
 .grupoTexto b {
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .grupoTexto small {
@@ -1757,78 +612,6 @@
   font-size: var(--fs-3);
   font-weight: 600;
   color: var(--color-fg-subtle);
-}
-
-.grupoMeta {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding-top: 10px;
-  border-top: 1px solid var(--color-border);
-}
-
-.grupoLineas + .grupoMeta,
-.grupoFallo + .grupoMeta {
-  margin-top: 2px;
-}
-
-.sectionHead + .grupoMeta {
-  padding-top: 0;
-  border-top: 0;
-}
-
-.grupoMetaTexto {
-  margin: 0;
-  font-size: var(--fs-4);
-  font-weight: 700;
-  line-height: 1.3;
-}
-
-/* La barra de la meta común: se llena en `--meta` y una marca dice dónde está la meta. */
-.grupoBarra {
-  position: relative;
-  height: 10px;
-  border-radius: 999px;
-  background: var(--color-surface-2);
-}
-
-.grupoBarraRelleno {
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: var(--pct);
-  border-radius: 999px;
-  background: var(--meta);
-  animation: llenarMeta var(--dur-slow) var(--ease-out) both;
-}
-
-.grupoBarraMarca {
-  position: absolute;
-  top: -4px;
-  bottom: -4px;
-  left: var(--marca);
-  width: 2px;
-  margin-left: -1px;
-  border-radius: 1px;
-  background: var(--color-fg);
-}
-
-/* Recortando, no escalando (un `scaleX` suelto se saltaría el reduced-motion). */
-@keyframes llenarMeta {
-  from {
-    clip-path: inset(0 100% 0 0);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .grupoBarraRelleno {
-    animation: none;
-  }
-}
-
-.grupoFallo {
-  margin: 0;
-  font-size: var(--fs-4);
-  color: var(--color-fg-muted);
 }
 
 /* «El grupo hoy» del detalle: avatares apilados y una línea. */
@@ -1841,148 +624,5 @@
   align-items: center;
   gap: 12px;
   min-width: 0;
-}
-
-/* ═══════════════════════════════════════════════════════════════════════════
- * ESTILO iPHONE (20-dic-2026, canvas «Nexo estilo iPhone»: Hoy, Hoy · 1280 y
- * Hoy · ventana de 1056)
- * ═══════════════════════════════════════════════════════════════════════════
- *
- * 1. El título de la pantalla en la letra de títulos (la del sistema en Nexo).
- * 2. LA SESIÓN DE HOY ES LA CABECERA DE MARCA: el degradado de la marca
- *    (`--cabecera-fondo`) con SOLO texto blanco encima (4,87:1 en el punto
- *    más claro). Los tokens de papel se redefinen DENTRO de la tarjeta para
- *    que lo que lleva dentro (chips, botones, perfil, «Saltar») se lea sin
- *    tocar sus componentes: los botones de contorno pasan al botón
- *    translúcido de la cabecera (blanco 6,90:1) y el principal, a blanco con
- *    el acento como texto (6,36:1).
- * 3. «Esta semana»: lo hecho en el relleno de la marca y lo planificado en su
- *    tinte; la cifra en la letra de cifras.
- * 4. Entre 1024 y 1199 (la ventana de 1056 con la barra plegada) Hoy va en
- *    UNA columna: con dos, la del lado se quedaba en 300 px y se salía.
- */
-.saludo {
-  font-family: var(--font-titulos);
-  font-weight: 700;
-  letter-spacing: -0.01em;
-}
-
-.hero {
-  --color-fg: #ffffff;
-  --color-fg-muted: #ffffff;
-  --color-fg-subtle: #ffffff;
-  --color-border: rgb(255 255 255 / 0.28);
-  --color-border-subtle: rgb(255 255 255 / 0.18);
-  --color-surface: var(--cabecera-boton);
-  --color-surface-2: var(--cabecera-boton);
-  --color-bg: rgb(15 46 44 / 0.5);
-  --color-focus: #ffffff;
-  --oro: linear-gradient(#ffffff, #ffffff);
-  --oro-tx: var(--color-laton-ink);
-  --color-laton: #ffffff;
-  --disc: #ffffff;
-  gap: 10px;
-  padding: 18px 18px 16px;
-  border: 0;
-  border-radius: var(--radio-cabecera);
-  background: var(--cabecera-fondo);
-  box-shadow: var(--cabecera-sombra);
-  color: #ffffff;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-}
-
-/* El icono de la disciplina en su cuadradito blanco, como en el canvas. */
-.hero .heroDisc {
-  font-size: 0.8125rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-}
-
-.hero .heroDisc svg {
-  box-sizing: content-box;
-  padding: 8px;
-  border-radius: 10px;
-  background: #ffffff;
-  color: var(--color-laton-ink);
-}
-
-/* Los chips de estado: blancos con el acento como texto (6,36:1). El punto
- * de color (aria-hidden) conserva el suyo. */
-.hero .heroStatus span:not([aria-hidden]) {
-  background: #ffffff;
-  color: var(--color-laton-ink);
-}
-
-.hero .heroTitle {
-  font-family: var(--font-titulos);
-  font-size: 1.875rem;
-  font-weight: 700;
-  line-height: 1.05;
-  letter-spacing: -0.01em;
-}
-
-.hero .cifra b {
-  font-family: var(--font-cifras);
-  font-weight: 700;
-  letter-spacing: -0.01em;
-}
-
-.hero .heroDesc {
-  font-family: var(--font-notacion);
-  font-size: 0.9375rem;
-}
-
-/* El de contorno sobre la cabecera: el botón translúcido con su filete. */
-.hero .heroActions a,
-.hero .heroActions button {
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.22);
-}
-
-.hero .heroActions :is(a, button):is([class*="boton-oro"]) {
-  box-shadow: 0 4px 12px rgb(15 46 44 / 0.2);
-}
-
-/* «Esta semana» */
-.semanaHecho {
-  font-family: var(--font-cifras);
-  font-weight: 700;
-  letter-spacing: -0.01em;
-}
-
-.barraPlan {
-  background: var(--color-acento-tinte);
-}
-
-.barraHecho {
-  background: var(--color-acento-relleno);
-}
-
-.barraEnlace[data-hoy] .barraLetra {
-  color: var(--color-acento-texto);
-}
-
-@media (min-width: 640px) {
-  .hero {
-    padding: 24px 28px;
-  }
-
-  .hero .heroTitle {
-    font-size: 2.625rem;
-    line-height: 1;
-  }
-}
-
-@media (min-width: 1024px) and (max-width: 1199.98px) {
-  .split.split {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-/* El logo del club, solo (el «by Nexo» va al final de Ajustes). */
-.cabeceraMarca {
-  align-items: flex-end;
-  gap: 6px;
 }
 

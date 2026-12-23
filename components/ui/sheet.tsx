@@ -137,6 +137,9 @@ export function Sheet({
   const hoja = (
     <div
       className={cn(styles.sheetLayer, saliendo && styles.saliendo)}
+      // Su grupo en las View Transitions lo pone globals.css («LAS HOJAS»):
+      // en un CSS module el nombre y la clase saldrían con hash.
+      data-capa-hoja=""
       inert={saliendo}
       aria-hidden={saliendo || undefined}
     >
