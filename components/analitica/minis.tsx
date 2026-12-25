@@ -26,6 +26,7 @@ export function MiniBarras({ valores }: { valores: readonly number[] }) {
             height={h}
             rx={1}
             fill={i === valores.length - 1 ? "var(--color-fg)" : "var(--pmc-contexto)"}
+            data-trazo={v > 0 ? "barra" : undefined}
           />
         );
       })}
@@ -41,7 +42,7 @@ export function MiniZonas({ zonas }: { zonas: readonly { z: number; pct: number 
     <svg viewBox={`0 0 ${W} ${H}`} aria-hidden>
       {zonas.map((z, i) => {
         const h = Math.max(2, (z.pct / max) * H);
-        return <rect key={z.z} x={i * paso + 1} y={H - h} width={paso - 3} height={h} rx={1.5} fill={`var(--zone-z${z.z})`} />;
+        return <rect key={z.z} x={i * paso + 1} y={H - h} width={paso - 3} height={h} rx={1.5} fill={`var(--zone-z${z.z})`} data-trazo={z.pct > 0 ? "barra" : undefined} />;
       })}
     </svg>
   );
@@ -73,7 +74,7 @@ export function MiniCurva({
     .join(" ");
   return (
     <svg viewBox={`0 0 ${W} ${H}`} aria-hidden style={{ "--c": color } as CSSProperties}>
-      <path d={d} fill="none" stroke="var(--c)" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+      <path d={d} fill="none" stroke="var(--c)" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" data-trazo="linea" />
     </svg>
   );
 }

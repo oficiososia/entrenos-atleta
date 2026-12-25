@@ -34,11 +34,9 @@ import styles from "./estado-de-la-sesion.module.css";
 
 /**
  * «Marcar hecho» OPTIMISTA, con «Deshacer» — lo comparten «Hoy»
- * (`components/hoy/hoy-screen.tsx`, que usa el hook directamente) y la tarjeta
- * del día (`components/assignment-card.tsx`, que es de servidor y lo recibe
- * por contexto con `SesionConEstado`). En la tarjeta del día también se marca
- * (o se salta) deslizándola: `components/agenda/deslizar-la-sesion.tsx`, que
- * pulsa estos mismos botones.
+ * (`components/hoy/hoy-screen.tsx`, que usa el hook directamente) y la ficha
+ * de la sesión (`components/detalle-sesion/ficha-de-sesion.tsx`, que es de
+ * servidor y lo recibe por contexto con `SesionConEstado`).
  *
  * El estado optimista es UNO por sesión (`useOptimistic` sobre su `status`) y
  * lo leen las dos piezas que cambian al pulsar: el botón, que se vuelve un
@@ -398,7 +396,7 @@ function useSesion(): EstadoDeLaSesion {
   return sesion;
 }
 
-/** El estado de la sesión de la tarjeta, para quien va dentro de `<SesionConEstado>` (`DeslizarLaSesion`). */
+/** El estado de la sesión de la tarjeta, para quien va dentro de `<SesionConEstado>` (`components/detalle-sesion/acciones-de-la-ficha.tsx`). */
 export const useSesionDeLaTarjeta = useSesion;
 
 export function ChipDeLaSesion(props: RelevoProps) {

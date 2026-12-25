@@ -127,6 +127,21 @@ describe("registro de series", () => {
     expect(e.borrador.reps).toBe(0);
   });
 
+  it("un peso de 0 es «sin apuntar»: ni el «−» ni un 0 escrito guardan 0 kg", () => {
+    const sinUltima = planDeLaSesion(ITEMS);
+    let e = correr(sinUltima, [{ tipo: "empezar", now: T0 }]);
+    e = registrar(sinUltima, e, { tipo: "ajustar", campo: "kg", delta: 2.5 });
+    e = registrar(sinUltima, e, { tipo: "ajustar", campo: "kg", delta: -2.5 });
+    expect(e.borrador.kg).toBeNull();
+    e = registrar(sinUltima, e, { tipo: "fijar", campo: "kg", valor: 0 });
+    expect(e.borrador.kg).toBeNull();
+    e = registrar(sinUltima, e, { tipo: "serieHecha", now: T0 + 1000 });
+    expect(e.hechas["0:1"]).toMatchObject({ reps: 5, kg: null });
+    // Un 0 que venga de un estado guardado antes de esta regla tampoco se escribe.
+    const viejo = { ...e, hechas: { "0:1": { ...e.hechas["0:1"]!, kg: 0 } } };
+    expect(filasParaGuardar(sinUltima, viejo)[0]).toMatchObject({ load_kg: null });
+  });
+
   it("una línea sin descanso pasa directamente a la siguiente serie", () => {
     const e = correr(plan, [
       { tipo: "empezar", now: T0 },

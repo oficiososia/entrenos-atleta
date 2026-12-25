@@ -360,7 +360,7 @@ describe("el mapa del recorrido", () => {
 });
 
 describe("lo que tocaba", () => {
-  it("si casó con una sesión del día, la nombra, compara con lo prescrito y lleva a ese día", async () => {
+  it("si casó con una sesión del día, la nombra, compara con lo prescrito y lleva a esa sesión", async () => {
     devolver([], [filaTp()], ID_TP);
     fetchMyAssignments.mockResolvedValueOnce([
       {
@@ -382,7 +382,8 @@ describe("lo que tocaba", () => {
     // 10 800 s hechos de 12 000 prescritos; sin distancia en el plan, no se compara.
     expect(out).toContain("90 % del plan");
     expect(out).not.toContain("Distancia del plan");
-    expect(out).toContain('href="/calendario/dia/2026-03-14"');
+    // A ESA sesión del día, no a la primera (`lib/detalle-sesion/enlace.ts`).
+    expect(out).toContain('href="/calendario/dia/2026-03-14?sesion=s1"');
   });
 
   it("sin sesión con la que casar, no hay tarjeta", async () => {
