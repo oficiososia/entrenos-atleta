@@ -26,7 +26,10 @@ export function AjustesEsqueleto() {
           <CabeceraGrande
             titulo="Ajustes"
             className={s.cabeceraGrande}
-            subtitulo={<Skeleton className="inline-block h-[11px] w-64 max-w-full align-middle" />}
+            /* Un `<span>`, no `Skeleton` (que es un `<div>`): el subtítulo de la
+               cabecera es un `<p>`, y un `<div>` dentro se sale de él al pintarse
+               en el servidor y baja la silueta entera 24 px. */
+            subtitulo={<span aria-hidden className="esqueleto inline-block h-[11px] w-64 max-w-full rounded-md bg-[color:var(--color-surface-2)] align-middle" />}
           />
           <GruposDeAjustes>
             <GrupoDeAjustes id="ajustes-cuenta-tuya-cargando" className="pt-2!">
