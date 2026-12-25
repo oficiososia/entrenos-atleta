@@ -10,15 +10,15 @@ import { enMadrid } from "@/lib/meteo/prevision-del-dia";
 import { NOMBRE_DEL_DEPORTE } from "@/lib/rutas/mis-rutas";
 import { fechaDeTabla, kmSolos } from "@/lib/segmentos/resumen";
 import { leerActividadesConRecorrido, leerOrigenDeActividad, leerOrigenDeRuta } from "@/lib/segmentos/segmentos-queries";
-import { Cielo } from "@/components/layout/cielo";
-import { Page } from "@/components/layout/layouts";
-import { Pantalla, VOLVER } from "@/components/layout/transiciones";
-import { EmptyState } from "@/components/ui/empty-state";
-import { Icon } from "@/components/ui/icon";
+import { CLASE_FILA, ContenidoDeFila, GrupoDeAjustes, GruposDeAjustes } from "@/components/cuenta/lista-de-ajustes";
+import { IR_AL_DETALLE } from "@/components/layout/transiciones";
+import { LienzoDeRutas } from "@/components/rutas/marco";
+import { CLASE_ICONO_DEL_VACIO, NotaDeRutas, VacioDeRutas } from "@/components/rutas/seccion";
+import r from "@/components/rutas/rutas-ajustes.module.css";
+import { buttonClassName } from "@/components/ui/button-clases";
 import { CrearSegmento } from "@/components/segmentos/crear-segmento";
-import rutas from "@/components/rutas/mis-rutas.module.css";
-import styles from "@/components/segmentos/segmentos.module.css";
-import { cn } from "@/lib/utils";
+import { CrearSegmentoEsqueleto, ElegirSalidaEsqueleto } from "@/components/segmentos/esqueletos";
+import { A_SEGMENTOS, CabeceraDeSegmentos, type VueltaDeSegmentos } from "@/components/segmentos/marco";
 
 export const metadata: Metadata = { title: "Crear segmento" };
 
@@ -35,6 +35,10 @@ export const metadata: Metadata = { title: "Crear segmento" };
  * En la URL va solo el id de la actividad o de la ruta (y `de=lista` si la
  * actividad se eligió aquí, para saber adónde vuelve): ni coordenadas ni
  * distancias. Aquí solo se lee; guardar es una action.
+ *
+ * Con la base de iPhone de Ajustes (23-dic-2026): la cabecera de las
+ * subpantallas con su vuelta (`CabeceraDeSegmentos`) y las salidas, en filas
+ * de un grupo.
  */
 export default async function NuevoSegmentoPage({
   searchParams,
@@ -49,59 +53,53 @@ export default async function NuevoSegmentoPage({
   // FUERA del Suspense: `requireAthlete` redirige si la sesión ha caducado.
   await requireAthlete();
   const anoActual = Number(enMadrid(new Date()).fecha.slice(0, 4));
+  const deLaLista = de === "lista";
 
   return (
-    <Pantalla>
-      <Cielo>
-        <Page>
-          <Suspense fallback={<Esperando />}>
-            {actividad ? (
-              <DeLaActividad id={actividad} anoActual={anoActual} deLaLista={de === "lista"} />
-            ) : ruta ? (
-              <DeLaRuta id={ruta} />
-            ) : (
-              <ElegirActividad anoActual={anoActual} />
-            )}
-          </Suspense>
-        </Page>
-      </Cielo>
-    </Pantalla>
+    <LienzoDeRutas>
+      {actividad ? (
+        <Suspense fallback={<Esperando vuelta={deLaLista ? A_ELEGIR : aLaActividad(actividad)} />}>
+          <DeLaActividad id={actividad} anoActual={anoActual} deLaLista={deLaLista} />
+        </Suspense>
+      ) : ruta ? (
+        <Suspense fallback={<Esperando vuelta={aLaRuta(ruta)} deRuta />}>
+          <DeLaRuta id={ruta} />
+        </Suspense>
+      ) : (
+        <Suspense fallback={<EsperandoLaLista />}>
+          <ElegirActividad anoActual={anoActual} />
+        </Suspense>
+      )}
+    </LienzoDeRutas>
   );
 }
 
 /** Adónde vuelve: a la lista de segmentos, a elegir otra salida, o a la actividad o la ruta desde la que se entró. */
-type Vuelta = { a: "segmentos" } | { a: "elegir" } | { a: "actividad"; id: string } | { a: "ruta"; id: string };
+const A_ELEGIR: VueltaDeSegmentos = { href: "/rutas/segmentos/nuevo", texto: "Actividades" };
+const aLaRuta = (id: string): VueltaDeSegmentos => ({ href: `/rutas/${id}`, texto: "Ruta" });
+const aLaActividad = (id: string): VueltaDeSegmentos => ({ href: `/actividades/${id}`, texto: "Actividad" });
 
-function Cabecera({ meta, vuelta }: { meta?: string; vuelta: Vuelta }) {
-  const [href, texto] =
-    vuelta.a === "segmentos"
-      ? ["/rutas/segmentos", "Segmentos"]
-      : vuelta.a === "elegir"
-        ? ["/rutas/segmentos/nuevo", "Actividades"]
-        : vuelta.a === "ruta"
-          ? [`/rutas/${vuelta.id}`, "Ruta"]
-          : [`/actividades/${vuelta.id}`, "Actividad"];
+const TITULO = "Crear segmento";
+/** Lo que dice la pantalla de elegir (la misma línea en su `loading.tsx`). */
+const ELIGE = "Elige la salida de la que quieres sacar el trozo.";
+
+/** Con una salida o una ruta: la cabecera con su línea en hueso y la silueta de crear. */
+function Esperando({ vuelta, deRuta = false }: { vuelta: VueltaDeSegmentos; deRuta?: boolean }) {
   return (
-    <header className={rutas.cabecera}>
-      <Link href={href} transitionTypes={VOLVER} className={`pulsable ${rutas.volver}`}>
-        <Icon name="atras" className="size-5" aria-hidden />
-        {texto}
-      </Link>
-      <h1 className={rutas.titularRuta}>Crear segmento</h1>
-      {meta && <p className={rutas.meta}>{meta}</p>}
-    </header>
+    <>
+      <CabeceraDeSegmentos vuelta={vuelta} titulo={TITULO} descripcion={null} />
+      <CrearSegmentoEsqueleto deRuta={deRuta} />
+    </>
   );
 }
 
-function Esperando() {
+/** Sin elegir: lo mismo que pinta `loading.tsx`. */
+function EsperandoLaLista() {
   return (
-    <div className={rutas.columna}>
-      <header className={rutas.cabecera}>
-        <div className="esqueleto h-10 w-3/4 rounded-[var(--radio-pequeno)]" aria-hidden />
-      </header>
-      <div className="esqueleto h-64 rounded-[var(--radio-tarjeta)]" aria-hidden />
-      <div className="esqueleto h-72 rounded-[var(--radio-tarjeta)]" aria-hidden />
-    </div>
+    <>
+      <CabeceraDeSegmentos titulo={TITULO} descripcion={ELIGE} />
+      <ElegirSalidaEsqueleto />
+    </>
   );
 }
 
@@ -109,46 +107,45 @@ function Esperando() {
 const mediodia = (dia: string) => `${dia}T12:00:00Z`;
 
 async function DeLaActividad({ id, anoActual, deLaLista }: { id: string; anoActual: number; deLaLista: boolean }) {
-  const vuelta: Vuelta = deLaLista ? { a: "elegir" } : { a: "actividad", id };
+  const vuelta = deLaLista ? A_ELEGIR : aLaActividad(id);
   const lectura = await leerOrigenDeActividad(id);
   if (lectura.estado !== "ok" || !lectura.datos) {
     return (
-      <div className={rutas.columna}>
-        <Cabecera vuelta={vuelta} />
-        <p className={`vidrio ${rutas.aviso}`}>
-          {lectura.estado === "ok" ? "Esta actividad no tiene un recorrido del que sacar un segmento." : "No se ha podido leer la actividad."}
-        </p>
-      </div>
+      <>
+        <CabeceraDeSegmentos vuelta={vuelta} titulo={TITULO} />
+        <NotaDeRutas>
+          {lectura.estado === "ok" ? "Esta actividad no tiene un recorrido del que sacar un segmento." : "No se ha podido leer la actividad. Recarga la página."}
+        </NotaDeRutas>
+      </>
     );
   }
   const origen = lectura.datos;
   return (
-    <div className={rutas.columna}>
-      <Cabecera meta={`${origen.nombre} · ${fechaDeTabla(mediodia(origen.dia), anoActual)}`} vuelta={vuelta} />
+    <>
+      <CabeceraDeSegmentos vuelta={vuelta} titulo={TITULO} descripcion={`${origen.nombre} · ${fechaDeTabla(mediodia(origen.dia), anoActual)}`} />
       <CrearSegmento origen={origen} />
-    </div>
+    </>
   );
 }
 
 async function DeLaRuta({ id }: { id: string }) {
-  const vuelta: Vuelta = { a: "ruta", id };
   const lectura = await leerOrigenDeRuta(id);
   if (lectura.estado !== "ok" || !lectura.datos) {
     return (
-      <div className={rutas.columna}>
-        <Cabecera vuelta={lectura.estado === "ok" ? { a: "segmentos" } : vuelta} />
-        <p className={`vidrio ${rutas.aviso}`}>
-          {lectura.estado === "ok" ? "Esta ruta no tiene un recorrido del que sacar un segmento." : "No se ha podido leer la ruta."}
-        </p>
-      </div>
+      <>
+        <CabeceraDeSegmentos vuelta={lectura.estado === "ok" ? A_SEGMENTOS : aLaRuta(id)} titulo={TITULO} />
+        <NotaDeRutas>
+          {lectura.estado === "ok" ? "Esta ruta no tiene un recorrido del que sacar un segmento." : "No se ha podido leer la ruta. Recarga la página."}
+        </NotaDeRutas>
+      </>
     );
   }
   const origen = lectura.datos;
   return (
-    <div className={rutas.columna}>
-      <Cabecera meta={`${origen.nombre} · ${NOMBRE_DEL_DEPORTE[origen.deporte]}`} vuelta={vuelta} />
+    <>
+      <CabeceraDeSegmentos vuelta={aLaRuta(id)} titulo={TITULO} descripcion={`${origen.nombre} · ${NOMBRE_DEL_DEPORTE[origen.deporte]}`} />
       <CrearSegmento origen={origen} />
-    </div>
+    </>
   );
 }
 
@@ -156,51 +153,48 @@ async function ElegirActividad({ anoActual }: { anoActual: number }) {
   const lectura = await leerActividadesConRecorrido();
   if (lectura.estado !== "ok") {
     return (
-      <div className={rutas.columna}>
-        <Cabecera vuelta={{ a: "segmentos" }} />
-        <p className={`vidrio ${rutas.aviso}`}>No se han podido leer tus actividades.</p>
-      </div>
+      <>
+        <CabeceraDeSegmentos titulo={TITULO} />
+        <NotaDeRutas>No se han podido leer tus actividades. Recarga la página.</NotaDeRutas>
+      </>
     );
   }
   const salidas = lectura.datos;
+  if (salidas.length === 0) {
+    return (
+      <>
+        <CabeceraDeSegmentos titulo={TITULO} />
+        <VacioDeRutas
+          icono={<Flag className={CLASE_ICONO_DEL_VACIO} aria-hidden />}
+          titulo="Aún no hay salidas con GPS"
+          accion={
+            <Link href="/rutas" className={buttonClassName({ variant: "outline", size: "lg", className: "w-full" })}>
+              Ir a Mis rutas
+            </Link>
+          }
+        >
+          Un segmento sale de una salida tuya de bici o de carrera con recorrido. Cuando llegue una, la verás aquí. También
+          puedes sacarlo de una ruta guardada: ábrela y toca «Crear segmento».
+        </VacioDeRutas>
+      </>
+    );
+  }
   return (
-    <div className={rutas.columna}>
-      <Cabecera vuelta={{ a: "segmentos" }} />
-      {salidas.length === 0 ? (
-        <EmptyState icon={<Flag className="size-6" aria-hidden />} title="Aún no hay salidas con GPS" />
-      ) : (
-        <div className={cn("vidrio concentrica", styles.tarjetaTabla)}>
-          <table className={styles.tabla} aria-label="Tus salidas con recorrido">
-            <thead>
-              <tr>
-                <th scope="col" className={styles.th}>
-                  Actividad
-                </th>
-                <th scope="col" className={styles.th}>
-                  Fecha
-                </th>
-                <th scope="col" className={styles.th}>
-                  km
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {salidas.map((s) => (
-                <tr key={s.id} className={styles.fila}>
-                  <td className={cn(styles.td, styles.celdaNombre)}>
-                    <Link href={`/rutas/segmentos/nuevo?actividad=${s.id}&de=lista`} className={cn(styles.enlaceDeFila, styles.nombre)}>
-                      {s.nombre}
-                    </Link>
-                    <span className={styles.medidas}>{NOMBRE_DEL_DEPORTE[s.deporte]}</span>
-                  </td>
-                  <td className={styles.td}>{fechaDeTabla(mediodia(s.dia), anoActual)}</td>
-                  <td className={styles.td}>{s.distanciaM != null ? kmSolos(s.distanciaM) : "—"}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </div>
+    <>
+      <CabeceraDeSegmentos titulo={TITULO} descripcion={ELIGE} />
+      <GruposDeAjustes>
+        <GrupoDeAjustes id="segmento-salidas" titulo="Tus salidas con recorrido">
+          {salidas.map((s) => (
+            <Link key={s.id} href={`/rutas/segmentos/nuevo?actividad=${s.id}&de=lista`} transitionTypes={IR_AL_DETALLE} className={CLASE_FILA}>
+              <ContenidoDeFila
+                titulo={<span className={r.nombre}>{s.nombre}</span>}
+                detalle={`${NOMBRE_DEL_DEPORTE[s.deporte]} · ${fechaDeTabla(mediodia(s.dia), anoActual)}`}
+                valor={s.distanciaM != null ? <span className="tabular-nums">{kmSolos(s.distanciaM)} km</span> : undefined}
+              />
+            </Link>
+          ))}
+        </GrupoDeAjustes>
+      </GruposDeAjustes>
+    </>
   );
 }

@@ -14,13 +14,17 @@ import { kmSolos, medidasDelSegmento, reloj } from "@/lib/segmentos/resumen";
 import { LIMITES_DE_SEGMENTO, type DeporteDeSegmento } from "@/lib/segmentos/segmento";
 import type { OrigenDeSegmentoNuevo } from "@/lib/segmentos/segmentos-queries";
 import { buscarEnMisSalidas, crearSegmento } from "@/app/(app)/rutas/segmentos/actions";
+import { GuardarEnLaBarra } from "@/components/cuenta/accion-de-barra";
+import k from "@/components/cuenta/ajustes.module.css";
+import { aLaVista, CLASE_FILA, GrupoDeAjustes, GruposDeAjustes, piezasDeFila as f, piezasDeFormulario as pf } from "@/components/cuenta/lista-de-ajustes";
 import { Boton3d } from "@/components/mapa/boton-3d";
 import { MapaBase, type CapaDelMapa, type ToqueEnElMapa } from "@/components/mapa/mapa-base";
+import r from "@/components/rutas/rutas-ajustes.module.css";
+import { NotaDeRutas, SeccionDeRutas } from "@/components/rutas/seccion";
 import { Button } from "@/components/ui/button";
-import { Campo, Input } from "@/components/ui/input";
-import rutas from "@/components/rutas/mis-rutas.module.css";
 import { cn } from "@/lib/utils";
 
+import z from "./segmentos-ajustes.module.css";
 import styles from "./segmentos.module.css";
 
 /**
@@ -51,7 +55,18 @@ import styles from "./segmentos.module.css";
  *
  * Tras guardar, la búsqueda en sus salidas sigue aquí (por tandas) y al acabar
  * abre la ficha. Si se va antes, la ficha deja seguirla.
+ *
+ * Con la base de iPhone de Ajustes (23-dic-2026): el mapa en su caja lisa; el
+ * perfil en su tarjeta bajo un rótulo; el ajuste fino, el atajo, las medidas y
+ * el nombre, en filas de 44 de sus grupos; «Guardar» al pie (el botón
+ * compartido) y arriba, en la barra (`GuardarEnLaBarra`), para cuando el
+ * teclado tapa el pie. En una pantalla ancha, el mapa a un lado y lo demás al
+ * otro (`segmentos-ajustes.module.css`).
  */
+
+/** El `id` del `<form>`: lo necesita el «Guardar» de la barra. */
+const FORMULARIO = "crear-segmento";
+
 const COLOR_DEL_DEPORTE: Record<DeporteDeSegmento, string> = { bici: "var(--discipline-ciclismo)", carrera: "var(--discipline-carrera)" };
 
 /** El aire del encuadre: más arriba, para que el principio del trozo no quede debajo del chip «3D». */
@@ -135,7 +150,7 @@ export function CrearSegmento({ origen }: { origen: OrigenDeSegmentoNuevo }) {
   const perfil = useMemo(() => (linea && alturas ? trazoDelPerfil(linea.d_m, alturas, ventana, ANCHO, ALTO) : null), [linea, alturas, ventana]);
 
   if (!linea || !todo || total < LIMITES_DE_SEGMENTO.largoMinM) {
-    return <p className={`vidrio ${rutas.aviso}`}>{origen.de === "ruta" ? "Esta ruta" : "Esta actividad"} no tiene un recorrido del que sacar un segmento.</p>;
+    return <NotaDeRutas>{origen.de === "ruta" ? "Esta ruta" : "Esta actividad"} no tiene un recorrido del que sacar un segmento.</NotaDeRutas>;
   }
 
   /** Al soltar: el perfil se acerca si hace falta y el mapa encuadra el trozo. */
@@ -212,20 +227,20 @@ export function CrearSegmento({ origen }: { origen: OrigenDeSegmentoNuevo }) {
     if (!alSoltar) setVentana((v) => ventanaTrasSoltar(v, ahora.current, total));
   }
   function alMantener(extremo: Extremo, sentido: 1 | -1) {
-    const r = repeticion.current;
-    r.salto = false;
-    clearTimeout(r.espera);
-    clearInterval(r.cada);
-    r.espera = setTimeout(() => {
-      r.salto = true;
-      r.cada = setInterval(() => paso(extremo, sentido, true, false), 140);
+    const rep = repeticion.current;
+    rep.salto = false;
+    clearTimeout(rep.espera);
+    clearInterval(rep.cada);
+    rep.espera = setTimeout(() => {
+      rep.salto = true;
+      rep.cada = setInterval(() => paso(extremo, sentido, true, false), 140);
     }, 450);
   }
   function alDejar() {
-    const r = repeticion.current;
-    clearTimeout(r.espera);
-    clearInterval(r.cada);
-    if (r.salto) soltar(ahora.current);
+    const rep = repeticion.current;
+    clearTimeout(rep.espera);
+    clearInterval(rep.cada);
+    if (rep.salto) soltar(ahora.current);
   }
   function alPulsar(extremo: Extremo, sentido: 1 | -1) {
     // Si se mantuvo, ya saltó: este toque no cuenta.
@@ -240,20 +255,20 @@ export function CrearSegmento({ origen }: { origen: OrigenDeSegmentoNuevo }) {
     if (fase !== "quieto") return;
     setError(null);
     setFase("guardando");
-    const r = await crearSegmento({ ...(origen.de === "ruta" ? { rutaId: origen.rutaId } : { actividadId: origen.actividadId }), desdeM: desde, hastaM: hasta, nombre });
-    if (!r.ok) {
-      setError(r.motivo);
+    const res = await crearSegmento({ ...(origen.de === "ruta" ? { rutaId: origen.rutaId } : { actividadId: origen.actividadId }), desdeM: desde, hastaM: hasta, nombre });
+    if (!res.ok) {
+      setError(res.motivo);
       setFase("quieto");
       return;
     }
     // Lo que quede por mirar de sus salidas, aquí mismo; si algo falla, la ficha deja seguir.
-    let cursor = r.datos.busqueda?.siguiente ?? null;
+    let cursor = res.datos.busqueda?.siguiente ?? null;
     if (cursor !== null) setFase("buscando");
     for (let tanda = 0; cursor !== null && tanda < TANDAS_MAXIMAS; tanda++) {
-      const b = await buscarEnMisSalidas({ id: r.datos.id, cursor });
+      const b = await buscarEnMisSalidas({ id: res.datos.id, cursor });
       cursor = b.ok ? b.datos.siguiente : null;
     }
-    router.push(`/rutas/segmentos/${r.datos.id}`);
+    router.push(`/rutas/segmentos/${res.datos.id}`);
   }
 
   const ancho = ventana[1] - ventana[0];
@@ -268,7 +283,7 @@ export function CrearSegmento({ origen }: { origen: OrigenDeSegmentoNuevo }) {
       <button
         type="button"
         role="slider"
-        className={styles.tirador}
+        className={z.tirador}
         style={{ left: pct(d) }}
         aria-label={extremo === "inicio" ? "Inicio del segmento" : "Fin del segmento"}
         aria-valuemin={extremo === "inicio" ? 0 : desde + PASO_M}
@@ -282,7 +297,7 @@ export function CrearSegmento({ origen }: { origen: OrigenDeSegmentoNuevo }) {
         onClick={(e) => e.stopPropagation()}
         onKeyDown={(e) => alTeclear(e, extremo)}
       >
-        <span className={styles.asa} aria-hidden>
+        <span className={z.asa} aria-hidden>
           {extremo === "inicio" ? "I" : "F"}
         </span>
       </button>
@@ -295,8 +310,9 @@ export function CrearSegmento({ origen }: { origen: OrigenDeSegmentoNuevo }) {
     const flecha = (sentido: 1 | -1) => (
       <Button
         type="button"
-        variant="outline"
+        variant="ghost"
         size="icon"
+        className={z.flecha}
         aria-label={`${rotulo}: ${sentido < 0 ? "antes" : "después"}`}
         onClick={() => alPulsar(extremo, sentido)}
         onPointerDown={() => alMantener(extremo, sentido)}
@@ -308,21 +324,24 @@ export function CrearSegmento({ origen }: { origen: OrigenDeSegmentoNuevo }) {
       </Button>
     );
     return (
-      <div className={styles.ajuste}>
-        <span className="rotulo">{rotulo}</span>
-        <div className={styles.ajusteControles}>
+      <div className={k.fila}>
+        <span className={cn(pf.etiqueta, "flex-1")}>{rotulo}</span>
+        <div className={z.paso}>
           {flecha(-1)}
-          <span className={styles.ajusteValor}>{kmDe(d)}</span>
+          <span className={z.pasoValor}>{kmDe(d)}</span>
           {flecha(1)}
         </div>
       </div>
     );
   };
 
+  const ocupado = fase !== "quieto";
+  const aviso = error ?? (corto ? `Como poco ${LIMITES_DE_SEGMENTO.largoMinM} m.` : largo ? `Como mucho ${LIMITES_DE_SEGMENTO.largoMaxM / 1000} km.` : null);
+
   return (
-    <div className={styles.crear}>
-      <section className={cn("vidrio concentrica", styles.tarjetaMapa)} aria-label="Mapa">
-        <div className={styles.lienzoCrear}>
+    <div className={z.crear}>
+      <SeccionDeRutas id="crear-segmento-mapa" ancha>
+        <div className={z.lienzoCrear}>
           <MapaBase
             encuadre={encuadreDelTrozo ?? todo}
             capas={capas}
@@ -330,84 +349,114 @@ export function CrearSegmento({ origen }: { origen: OrigenDeSegmentoNuevo }) {
             con3d
             alTocar={alTocarElMapa}
             etiqueta={origen.de === "ruta" ? "Mapa de la ruta, con el trozo elegido" : "Mapa de la actividad, con el trozo elegido"}
-            className={styles.mapa}
+            className={z.mapa}
             controles={Boton3d}
           />
         </div>
-      </section>
+      </SeccionDeRutas>
 
-      <div className={styles.columna}>
-        <section className={cn("vidrio concentrica", styles.tarjeta)}>
-          <div
-            ref={pista}
-            className={cn(styles.pista, !perfil && styles.pistaLlana)}
-            // Con `click` y no al posar el dedo: quien pasa por encima bajando la página no mueve nada.
-            onClick={(e) => {
-              const d = distanciaEn(e.clientX);
-              mover(masCercano(d), d, true);
-            }}
-          >
-            {perfil ? (
-              <svg viewBox={`0 0 ${ANCHO} ${ALTO}`} preserveAspectRatio="none" aria-hidden>
-                <path d={perfil.area} className={styles.perfilArea} />
-                <path d={perfil.linea} className={styles.perfilLinea} vectorEffect="non-scaling-stroke" />
-              </svg>
-            ) : (
-              <div className={styles.barraLlana} aria-hidden />
-            )}
-            <div className={styles.elegido} style={{ left: pct(desde), right: `calc(100% - ${pct(hasta)})` }} aria-hidden />
-            {tirador("inicio")}
-            {tirador("fin")}
-          </div>
-          <div className={styles.bajoLaPista}>
-            <span>{kmDe(ventana[0])}</span>
-            <div className={styles.zoom}>
-              <Button type="button" variant="ghost" size="icon" aria-label="Alejar el perfil" disabled={estaEntero(ventana, total)} onClick={() => setVentana((v) => alejar(v, trozo, total))}>
-                <ZoomOut className="size-5" aria-hidden />
-              </Button>
-              <Button type="button" variant="ghost" size="icon" aria-label="Acercar el perfil" disabled={estaAlMinimo(ventana, total)} onClick={() => setVentana((v) => acercar(v, trozo, total))}>
-                <ZoomIn className="size-5" aria-hidden />
-              </Button>
-            </div>
-            <span>{kmDe(ventana[1])}</span>
-          </div>
-          <div className={styles.ajustes}>
-            {ajuste("inicio")}
-            {ajuste("fin")}
-          </div>
-          {origen.de === "ruta" && total <= LIMITES_DE_SEGMENTO.largoMaxM && (
-            <div className={styles.atajos}>
-              <Button type="button" variant="outline" size="sm" disabled={desde === 0 && hasta === total} onClick={elegirTodo}>
-                La ruta entera
-              </Button>
-            </div>
-          )}
-        </section>
-
-        <section className={cn("vidrio concentrica", styles.tarjeta)}>
-          <p className={styles.cifras} aria-live="polite">
-            {forma.ok ? medidasDelSegmento(forma.forma) : kmDe(hasta - desde)}
-            {tiempo != null && ` · ${reloj(tiempo)}`}
-          </p>
-          <form
-            className={styles.guardar}
-            onSubmit={(e) => {
-              e.preventDefault();
-              void guardar();
-            }}
-          >
-            <Campo
-              etiqueta="Nombre"
-              error={error ?? (corto ? `Como poco ${LIMITES_DE_SEGMENTO.largoMinM} m.` : largo ? `Como mucho ${LIMITES_DE_SEGMENTO.largoMaxM / 1000} km.` : undefined)}
+      <GruposDeAjustes>
+        <SeccionDeRutas id="crear-segmento-perfil" titulo={perfil ? "Perfil" : "Recorrido"}>
+          <div className={z.marcoDelPerfil}>
+            <div
+              ref={pista}
+              className={cn(z.pista, !perfil && z.pistaLlana)}
+              // Con `click` y no al posar el dedo: quien pasa por encima bajando la página no mueve nada.
+              onClick={(e) => {
+                const d = distanciaEn(e.clientX);
+                mover(masCercano(d), d, true);
+              }}
             >
-              <Input value={nombre} maxLength={LIMITES_DE_SEGMENTO.nombreMax} onChange={(e) => setNombre(e.target.value)} autoComplete="off" enterKeyHint="done" />
-            </Campo>
-            <Button type="submit" variant="oro" size="grande" disabled={!puedeGuardar} loading={fase !== "quieto"}>
+              {perfil ? (
+                <svg viewBox={`0 0 ${ANCHO} ${ALTO}`} preserveAspectRatio="none" aria-hidden>
+                  <path d={perfil.area} className={styles.perfilArea} />
+                  <path d={perfil.linea} className={styles.perfilLinea} vectorEffect="non-scaling-stroke" />
+                </svg>
+              ) : (
+                <div className={z.barraLlana} aria-hidden />
+              )}
+              <div className={z.elegido} style={{ left: pct(desde), right: `calc(100% - ${pct(hasta)})` }} aria-hidden />
+              {tirador("inicio")}
+              {tirador("fin")}
+            </div>
+            <div className={z.bajoLaPista}>
+              <span>{kmDe(ventana[0])}</span>
+              <div className={z.zoom}>
+                <Button type="button" variant="ghost" size="icon" aria-label="Alejar el perfil" disabled={estaEntero(ventana, total)} onClick={() => setVentana((v) => alejar(v, trozo, total))}>
+                  <ZoomOut className="size-5" aria-hidden />
+                </Button>
+                <Button type="button" variant="ghost" size="icon" aria-label="Acercar el perfil" disabled={estaAlMinimo(ventana, total)} onClick={() => setVentana((v) => acercar(v, trozo, total))}>
+                  <ZoomIn className="size-5" aria-hidden />
+                </Button>
+              </div>
+              <span>{kmDe(ventana[1])}</span>
+            </div>
+          </div>
+        </SeccionDeRutas>
+
+        <GrupoDeAjustes id="crear-segmento-extremos" titulo="Principio y final" pie="Cada toque mueve 10 m. Si mantienes, 100 m.">
+          {ajuste("inicio")}
+          {ajuste("fin")}
+          {origen.de === "ruta" && total <= LIMITES_DE_SEGMENTO.largoMaxM && (
+            <button type="button" className={cn(CLASE_FILA, r.filaBoton)} disabled={desde === 0 && hasta === total} onClick={elegirTodo}>
+              <span className={f.texto}>
+                <span className={cn(f.titulo, !(desde === 0 && hasta === total) && r.acento)}>La ruta entera</span>
+              </span>
+            </button>
+          )}
+        </GrupoDeAjustes>
+
+        <form
+          id={FORMULARIO}
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (puedeGuardar) void guardar();
+          }}
+        >
+          <GrupoDeAjustes id="crear-segmento-guardar" titulo="Tu segmento">
+            <p className={cn(k.fila, z.medidas)} aria-live="polite">
+              {forma.ok ? medidasDelSegmento(forma.forma) : kmDe(hasta - desde)}
+              {tiempo != null && ` · ${reloj(tiempo)}`}
+            </p>
+            <div className={k.fila}>
+              <label htmlFor={`${FORMULARIO}-nombre`} className={cn(pf.etiqueta, "flex-none")}>
+                Nombre
+              </label>
+              <input
+                id={`${FORMULARIO}-nombre`}
+                type="text"
+                value={nombre}
+                maxLength={LIMITES_DE_SEGMENTO.nombreMax}
+                onChange={(e) => setNombre(e.target.value)}
+                placeholder="Subida al puerto"
+                autoComplete="off"
+                autoCapitalize="sentences"
+                enterKeyHint="done"
+                aria-invalid={aviso ? true : undefined}
+                aria-describedby={aviso ? `${FORMULARIO}-estado` : undefined}
+                className={pf.campo}
+              />
+            </div>
+          </GrupoDeAjustes>
+          <div className={pf.acciones}>
+            <Button type="submit" variant="oro" size="lg" disabled={!puedeGuardar} loading={ocupado}>
               {fase === "buscando" ? "Buscando en tus salidas" : "Guardar"}
             </Button>
-          </form>
-        </section>
-      </div>
+            {error ? (
+              // Con su `key`: se monta al fallar el guardado, y al montarse se trae a la vista.
+              <p key="error" ref={aLaVista} id={`${FORMULARIO}-estado`} className={pf.estado} data-tono="error" role="alert">
+                {error}
+              </p>
+            ) : (
+              <p key="aviso" id={`${FORMULARIO}-estado`} className={pf.estado} data-tono={aviso ? "error" : undefined}>
+                {aviso}
+              </p>
+            )}
+          </div>
+        </form>
+        <GuardarEnLaBarra form={FORMULARIO} guardando={ocupado} desactivado={!puedeGuardar} ocupado={fase === "buscando" ? "Buscando…" : "Guardando…"} />
+      </GruposDeAjustes>
     </div>
   );
 }

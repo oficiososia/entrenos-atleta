@@ -1,25 +1,23 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { GitCompareArrows, Route } from "lucide-react";
+import { GitCompareArrows, Route, Timer } from "lucide-react";
 
 import { requireAthlete } from "@/lib/auth";
 import { enMadrid } from "@/lib/meteo/prevision-del-dia";
 import { fechaDeTabla, masQueElMejor, medidasDelSegmento, reloj, resumenDePasos } from "@/lib/segmentos/resumen";
 import { leerSegmento } from "@/lib/segmentos/segmentos-queries";
-import { Cielo } from "@/components/layout/cielo";
-import { Page } from "@/components/layout/layouts";
-import { Pantalla, VOLVER } from "@/components/layout/transiciones";
-import { buttonClassName } from "@/components/ui/button-clases";
-import { CifraClave, CifrasClave } from "@/components/ui/cifra-clave";
-import { Icon } from "@/components/ui/icon";
+import k from "@/components/cuenta/ajustes.module.css";
+import { ContenidoDeFila, FilaDeAjustes, GrupoDeAjustes, GruposDeAjustes, piezasDeFormulario as pf } from "@/components/cuenta/lista-de-ajustes";
+import { LienzoDeRutas } from "@/components/rutas/marco";
+import r from "@/components/rutas/rutas-ajustes.module.css";
+import { CLASE_ICONO_DEL_VACIO, NotaDeRutas, SeccionDeRutas, VacioDeRutas } from "@/components/rutas/seccion";
 import { CabeceraDelSegmento } from "@/components/segmentos/cabecera-del-segmento";
+import { SegmentoEsqueleto } from "@/components/segmentos/esqueletos";
 import { MapaDelSegmento } from "@/components/segmentos/mapa-del-segmento";
+import { CabeceraDeSegmentos } from "@/components/segmentos/marco";
 import { PerfilDelSegmento, TendenciaDeTiempos } from "@/components/segmentos/perfil-y-tendencia";
 import { TablaDeTiempos } from "@/components/segmentos/tabla-de-tiempos";
-import rutas from "@/components/rutas/mis-rutas.module.css";
-import styles from "@/components/segmentos/segmentos.module.css";
 
 export const metadata: Metadata = { title: "Mis segmentos" };
 
@@ -35,6 +33,13 @@ export const metadata: Metadata = { title: "Mis segmentos" };
  * entrenador se ve igual, con SUS tiempos, y no se puede cambiar.
  *
  * En la URL, solo el id del segmento.
+ *
+ * Con la base de iPhone de Ajustes (23-dic-2026), como la ficha de una ruta
+ * (`app/(app)/rutas/[id]/page.tsx`): la cabecera de las subpantallas con
+ * «‹ Segmentos» y el nombre de título (dentro del `<Suspense>`, porque llega
+ * con los datos), el mapa en su caja lisa y, debajo, sus acciones, el mejor y
+ * el último en filas de sus grupos, y el perfil, la tendencia y la tabla bajo
+ * sus rótulos.
  */
 export default async function SegmentoPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -44,37 +49,21 @@ export default async function SegmentoPage({ params }: { params: Promise<{ id: s
   const anoActual = Number(enMadrid(new Date()).fecha.slice(0, 4));
 
   return (
-    <Pantalla>
-      <Cielo>
-        <Page>
-          <Suspense fallback={<Esperando />}>
-            <ElSegmento id={id} anoActual={anoActual} />
-          </Suspense>
-        </Page>
-      </Cielo>
-    </Pantalla>
+    <LienzoDeRutas>
+      <Suspense fallback={<Esperando />}>
+        <ElSegmento id={id} anoActual={anoActual} />
+      </Suspense>
+    </LienzoDeRutas>
   );
 }
 
-function Volver() {
-  return (
-    <Link href="/rutas/segmentos" transitionTypes={VOLVER} className={`pulsable ${rutas.volver}`}>
-      <Icon name="atras" className="size-5" aria-hidden />
-      Segmentos
-    </Link>
-  );
-}
-
+/** La cabecera sin el nombre (su hueco, en hueso) y la silueta de la ficha: lo mismo que pinta `loading.tsx`. */
 function Esperando() {
   return (
-    <div className={rutas.columna}>
-      <header className={rutas.cabecera}>
-        <Volver />
-        <div className="esqueleto h-10 w-3/4 rounded-[var(--radio-pequeno)]" aria-hidden />
-      </header>
-      <div className="esqueleto h-64 rounded-[var(--radio-tarjeta)]" aria-hidden />
-      <div className="esqueleto h-96 rounded-[var(--radio-tarjeta)]" aria-hidden />
-    </div>
+    <>
+      <CabeceraDeSegmentos titulo={null} />
+      <SegmentoEsqueleto />
+    </>
   );
 }
 
@@ -83,14 +72,12 @@ async function ElSegmento({ id, anoActual }: { id: string; anoActual: number }) 
   if (lectura.estado === "ok" && !lectura.datos) notFound();
   if (lectura.estado !== "ok") {
     return (
-      <div className={rutas.columna}>
-        <header className={rutas.cabecera}>
-          <Volver />
-        </header>
-        <p className={`vidrio ${rutas.aviso}`}>
-          {lectura.estado === "sin-tabla" ? "Aún no se pueden guardar segmentos." : "No se ha podido leer el segmento."}
-        </p>
-      </div>
+      <>
+        <CabeceraDeSegmentos titulo="Segmento" />
+        <NotaDeRutas>
+          {lectura.estado === "sin-tabla" ? "Aún no se pueden guardar segmentos." : "No se ha podido leer el segmento. Recarga la página."}
+        </NotaDeRutas>
+      </>
     );
   }
   const { segmento, pasos } = lectura.datos!;
@@ -99,7 +86,7 @@ async function ElSegmento({ id, anoActual }: { id: string; anoActual: number }) 
   const ultimoEsElMejor = !!mejor && !!ultimo && mejor.actividadId === ultimo.actividadId && mejor.inicioAt === ultimo.inicioAt;
 
   return (
-    <div className={rutas.columna}>
+    <>
       <CabeceraDelSegmento
         id={segmento.id}
         nombre={segmento.nombre}
@@ -108,60 +95,65 @@ async function ElSegmento({ id, anoActual }: { id: string; anoActual: number }) 
         archivado={segmento.archivadoAt != null}
         delEntrenador={segmento.delEntrenador}
       />
-      <div className={styles.rejillaFicha}>
-        <div className={styles.columna}>
-          <section className={`vidrio concentrica ${styles.tarjetaMapa}`} aria-label="Mapa">
-            <MapaDelSegmento puntos={segmento.puntos} deporte={segmento.deporte} nombre={segmento.nombre} />
-          </section>
-          <div className={rutas.acciones}>
-            <Link href={`/rutas/trazar?segmento=${segmento.id}`} className={buttonClassName({ variant: "outline", size: "md" })}>
-              <Route className="size-5" aria-hidden />
-              Trazar un recorrido
-            </Link>
-            {pasos.length >= 2 && (
-              <Link href={`/rutas/segmentos/${segmento.id}/comparar`} className={buttonClassName({ variant: "outline", size: "md" })}>
-                <GitCompareArrows className="size-5" aria-hidden />
-                Comparar dos pasos
-              </Link>
-            )}
-          </div>
-          {segmento.alturas && (
-            <section className={`vidrio concentrica ${styles.tarjeta}`}>
-              <h2 className="rotulo">Perfil</h2>
+      <SeccionDeRutas id="segmento-mapa" ancha>
+        <MapaDelSegmento puntos={segmento.puntos} deporte={segmento.deporte} nombre={segmento.nombre} />
+      </SeccionDeRutas>
+
+      <GruposDeAjustes>
+        <GrupoDeAjustes id="segmento-acciones">
+          <FilaDeAjustes href={`/rutas/trazar?segmento=${segmento.id}`} icono={Route} color="laton" titulo="Trazar un recorrido" />
+          {pasos.length >= 2 && (
+            <FilaDeAjustes href={`/rutas/segmentos/${segmento.id}/comparar`} icono={GitCompareArrows} color="azul" titulo="Comparar dos pasos" />
+          )}
+        </GrupoDeAjustes>
+
+        {segmento.alturas && (
+          <SeccionDeRutas id="segmento-perfil" titulo="Perfil">
+            <div className={r.marco}>
               <PerfilDelSegmento segmento={segmento} />
-            </section>
-          )}
-        </div>
-        <div className={styles.columna}>
-          {pasos.length === 0 ? (
-            <p className={`vidrio ${rutas.aviso}`}>{segmento.buscadoAt ? "Ninguna de tus salidas guardadas pasa por aquí." : "Aún sin tiempos."}</p>
-          ) : (
-            <>
-              <section className="vidrio relleno-tarjeta">
-                <CifrasClave sinMarco aria-label="Mejor y último" className="-mx-2.5 -my-2">
-                  <CifraClave etiqueta="Mejor" valor={mejor ? reloj(mejor.duracionS) : "—"} detalle={mejor ? fechaDeTabla(mejor.inicioAt) : undefined} cuenta={false} />
-                  <CifraClave
-                    etiqueta="Último"
-                    valor={ultimo ? reloj(ultimo.duracionS) : "—"}
-                    detalle={ultimo ? `${fechaDeTabla(ultimo.inicioAt, anoActual)}${ultimoEsElMejor || !deltaS ? "" : ` · ${masQueElMejor(deltaS)}`}` : undefined}
-                    cuenta={false}
-                  />
-                </CifrasClave>
-              </section>
-              {pasos.length >= 3 && (
-                <section className={`vidrio concentrica ${styles.tarjeta}`}>
-                  <h2 className="rotulo">Tendencia</h2>
+            </div>
+          </SeccionDeRutas>
+        )}
+
+        {pasos.length === 0 ? (
+          <VacioDeRutas icono={<Timer className={CLASE_ICONO_DEL_VACIO} aria-hidden />} titulo="Aún sin tiempos">
+            {segmento.buscadoAt
+              ? "Ninguna de tus salidas guardadas pasa por aquí. Cuando una pase, su tiempo saldrá en esta ficha."
+              : "Aún no se ha terminado de buscar en tus salidas guardadas."}
+          </VacioDeRutas>
+        ) : (
+          <>
+            <GrupoDeAjustes id="segmento-cifras" titulo="Mejor y último">
+              <div className={k.fila}>
+                <ContenidoDeFila
+                  titulo="Mejor"
+                  detalle={mejor ? fechaDeTabla(mejor.inicioAt) : undefined}
+                  derecha={<span className={pf.cifra}>{mejor ? reloj(mejor.duracionS) : "—"}</span>}
+                  chevron={false}
+                />
+              </div>
+              <div className={k.fila}>
+                <ContenidoDeFila
+                  titulo="Último"
+                  detalle={ultimo ? `${fechaDeTabla(ultimo.inicioAt, anoActual)}${ultimoEsElMejor || !deltaS ? "" : ` · ${masQueElMejor(deltaS)}`}` : undefined}
+                  derecha={<span className={pf.cifra}>{ultimo ? reloj(ultimo.duracionS) : "—"}</span>}
+                  chevron={false}
+                />
+              </div>
+            </GrupoDeAjustes>
+            {pasos.length >= 3 && (
+              <SeccionDeRutas id="segmento-tendencia" titulo="Tendencia">
+                <div className={r.marco}>
                   <TendenciaDeTiempos pasos={pasos} mejorId={mejorId} />
-                </section>
-              )}
-              <section className={`vidrio concentrica ${styles.tarjetaTabla}`}>
-                <h2 className="rotulo px-3.5 pt-3.5 pb-2">Tiempos · {pasos.length}</h2>
-                <TablaDeTiempos pasos={pasos} deporte={segmento.deporte} mejorId={mejorId} />
-              </section>
-            </>
-          )}
-        </div>
-      </div>
-    </div>
+                </div>
+              </SeccionDeRutas>
+            )}
+            <SeccionDeRutas id="segmento-tiempos" titulo={`Tiempos · ${pasos.length}`}>
+              <TablaDeTiempos pasos={pasos} deporte={segmento.deporte} mejorId={mejorId} />
+            </SeccionDeRutas>
+          </>
+        )}
+      </GruposDeAjustes>
+    </>
   );
 }

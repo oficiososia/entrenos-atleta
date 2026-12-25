@@ -1,20 +1,19 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { requireAthlete } from "@/lib/auth";
 import { enMadrid } from "@/lib/meteo/prevision-del-dia";
 import { masQueElMejor, medidasDelSegmento, reloj } from "@/lib/segmentos/resumen";
 import { leerComparacion } from "@/lib/segmentos/segmentos-queries";
-import { Cielo } from "@/components/layout/cielo";
-import { Page } from "@/components/layout/layouts";
-import { Pantalla, VOLVER } from "@/components/layout/transiciones";
-import { CifraClave, CifrasClave } from "@/components/ui/cifra-clave";
-import { Icon } from "@/components/ui/icon";
-import { ElegirPasos, TablaDeTramos } from "@/components/segmentos/comparar-pasos";
-import rutas from "@/components/rutas/mis-rutas.module.css";
-import styles from "@/components/segmentos/segmentos.module.css";
+import k from "@/components/cuenta/ajustes.module.css";
+import { ContenidoDeFila, GrupoDeAjustes, GruposDeAjustes, piezasDeFila as f, piezasDeFormulario as pf } from "@/components/cuenta/lista-de-ajustes";
+import { LienzoDeRutas } from "@/components/rutas/marco";
+import { NotaDeRutas, SeccionDeRutas } from "@/components/rutas/seccion";
+import { ElegirPasos, LetraDelPaso, TablaDeTramos } from "@/components/segmentos/comparar-pasos";
+import { CompararPasosEsqueleto } from "@/components/segmentos/esqueletos";
+import { CabeceraDeSegmentos, type VueltaDeSegmentos } from "@/components/segmentos/marco";
+import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Comparar pasos" };
 
@@ -23,6 +22,10 @@ export const metadata: Metadata = { title: "Comparar pasos" };
  * id en la URL (`?a=&b=`; sin ellos, el mejor y el último), las dos cifras y,
  * tramo a tramo, dónde se ganó o se perdió (`lib/segmentos/comparar.ts`, con
  * las trazas resumidas de las dos salidas). SOLO LEE.
+ *
+ * Con la base de iPhone de Ajustes (23-dic-2026): la cabecera de las
+ * subpantallas con «‹ El segmento» (`CabeceraDeSegmentos`), los dos pasos y
+ * sus tiempos en filas de sus grupos y la tabla en su tarjeta lisa.
  */
 export default async function CompararPasosPage({
   params,
@@ -37,61 +40,90 @@ export default async function CompararPasosPage({
   const a = typeof sp.a === "string" ? sp.a : null;
   const b = typeof sp.b === "string" ? sp.b : null;
   return (
-    <Pantalla>
-      <Cielo>
-        <Page>
-          <Suspense fallback={<div className="esqueleto h-64 rounded-[var(--radio-tarjeta)]" aria-hidden />}>
-            <LaComparacion id={id} a={a} b={b} anoActual={anoActual} />
-          </Suspense>
-        </Page>
-      </Cielo>
-    </Pantalla>
+    <LienzoDeRutas>
+      <Suspense fallback={<Esperando id={id} />}>
+        <LaComparacion id={id} a={a} b={b} anoActual={anoActual} />
+      </Suspense>
+    </LienzoDeRutas>
   );
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+const TITULO = "Comparar pasos";
+
+/** «‹ El segmento»: la ficha de la que se viene. */
+const alSegmento = (id: string): VueltaDeSegmentos => ({ href: `/rutas/segmentos/${id}`, texto: "El segmento" });
+
+/** La cabecera con su línea en hueso y la silueta de la comparación. */
+function Esperando({ id }: { id: string }) {
+  return (
+    <>
+      <CabeceraDeSegmentos vuelta={alSegmento(id)} titulo={TITULO} descripcion={null} />
+      <CompararPasosEsqueleto />
+    </>
+  );
+}
+
 async function LaComparacion({ id, a, b, anoActual }: { id: string; a: string | null; b: string | null; anoActual: number }) {
   if (!UUID.test(id)) notFound();
   const lectura = await leerComparacion(id, a, b);
-  const volver = (
-    <Link href={`/rutas/segmentos/${id}`} transitionTypes={VOLVER} className={`pulsable ${rutas.volver}`}>
-      <Icon name="atras" className="size-5" aria-hidden />
-      El segmento
-    </Link>
-  );
-  if (lectura.estado !== "ok") return <div className={rutas.columna}>{volver}<p className={`vidrio ${rutas.aviso}`}>No se ha podido leer el segmento.</p></div>;
-  if (!lectura.datos) return <div className={rutas.columna}>{volver}<p className={`vidrio ${rutas.aviso}`}>Hacen falta dos pasos para comparar.</p></div>;
+  const vuelta = alSegmento(id);
+  if (lectura.estado !== "ok") {
+    return (
+      <>
+        <CabeceraDeSegmentos vuelta={vuelta} titulo={TITULO} />
+        <NotaDeRutas>No se ha podido leer el segmento. Recarga la página.</NotaDeRutas>
+      </>
+    );
+  }
+  if (!lectura.datos) {
+    return (
+      <>
+        <CabeceraDeSegmentos vuelta={vuelta} titulo={TITULO} />
+        <NotaDeRutas>Hacen falta dos pasos para comparar.</NotaDeRutas>
+      </>
+    );
+  }
   const { segmento, pasos, a: pa, b: pb, tramos } = lectura.datos;
   const diferencia = Math.round(pb.duracionS) - Math.round(pa.duracionS);
 
   return (
-    <div className={rutas.columna}>
-      <header className={rutas.cabecera}>
-        <div>
-          {volver}
-          <h1 className={rutas.titularRuta}>{segmento.nombre}</h1>
-          <p className={rutas.meta}>{medidasDelSegmento(segmento)}</p>
-        </div>
-      </header>
-      <section className={`vidrio concentrica ${styles.tarjeta}`} aria-label="Pasos que se comparan">
-        <ElegirPasos segmentoId={segmento.id} pasos={pasos} a={pa.id} b={pb.id} anoActual={anoActual} />
-      </section>
-      <section className="vidrio relleno-tarjeta">
-        <CifrasClave sinMarco aria-label="A, B y la diferencia" className="-mx-2.5 -my-2">
-          <CifraClave etiqueta="A" valor={reloj(pa.duracionS)} cuenta={false} />
-          <CifraClave etiqueta="B" valor={reloj(pb.duracionS)} cuenta={false} />
-          <CifraClave etiqueta="B − A" valor={diferencia === 0 ? "=" : masQueElMejor(diferencia)} cuenta={false} />
-        </CifrasClave>
-      </section>
-      {tramos ? (
-        <section className={`vidrio concentrica ${styles.tarjetaTabla}`}>
-          <h2 className="rotulo px-3.5 pt-3.5 pb-2">Tramo a tramo</h2>
-          <TablaDeTramos tramos={tramos} />
-        </section>
-      ) : (
-        <p className={`vidrio ${rutas.aviso}`}>Falta el recorrido de alguna de las dos salidas: solo se comparan los tiempos.</p>
-      )}
-    </div>
+    <>
+      <CabeceraDeSegmentos vuelta={vuelta} titulo={TITULO} descripcion={`${segmento.nombre} · ${medidasDelSegmento(segmento)}`} />
+      <GruposDeAjustes>
+        <GrupoDeAjustes id="comparar-pasos-elegir" titulo="Pasos que se comparan">
+          <ElegirPasos segmentoId={segmento.id} pasos={pasos} a={pa.id} b={pb.id} anoActual={anoActual} />
+        </GrupoDeAjustes>
+
+        <GrupoDeAjustes id="comparar-pasos-tiempos" titulo="Tiempos">
+          <div className={cn(k.fila, k.conCuadrado)}>
+            <LetraDelPaso lado="a" />
+            <span className={f.texto}>
+              <span className={f.titulo}>A</span>
+            </span>
+            <span className={pf.cifra}>{reloj(pa.duracionS)}</span>
+          </div>
+          <div className={cn(k.fila, k.conCuadrado)}>
+            <LetraDelPaso lado="b" />
+            <span className={f.texto}>
+              <span className={f.titulo}>B</span>
+            </span>
+            <span className={pf.cifra}>{reloj(pb.duracionS)}</span>
+          </div>
+          <div className={k.fila}>
+            <ContenidoDeFila titulo="B − A" derecha={<span className={pf.cifra}>{diferencia === 0 ? "=" : masQueElMejor(diferencia)}</span>} chevron={false} />
+          </div>
+        </GrupoDeAjustes>
+
+        {tramos ? (
+          <SeccionDeRutas id="comparar-pasos-tramos" titulo="Tramo a tramo">
+            <TablaDeTramos tramos={tramos} />
+          </SeccionDeRutas>
+        ) : (
+          <NotaDeRutas>Falta el recorrido de alguna de las dos salidas: solo se comparan los tiempos.</NotaDeRutas>
+        )}
+      </GruposDeAjustes>
+    </>
   );
 }

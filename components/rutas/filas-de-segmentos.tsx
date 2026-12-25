@@ -22,8 +22,8 @@ import r from "./rutas-ajustes.module.css";
  * medidas y las veces, y el último tiempo con lo que lo separa del mejor y su
  * fecha; a la derecha, el mejor tiempo. La fila entera abre la ficha.
  *
- * Es la misma lista que la tabla de `components/segmentos/lista-de-segmentos.tsx`
- * (los mismos datos y los mismos filtros), con otra forma:
+ * Sustituye a la tabla que había (los mismos datos y los mismos filtros), con
+ * otra forma:
  *  · si hay segmentos de bici y de carrera, dos chips los filtran (y cada fila
  *    lleva su icono);
  *  · los ARCHIVADOS (ya no se miden) van plegados: no salen hasta que se toca

@@ -1,85 +1,13 @@
 /*
  * «MIS RUTAS»: lo que queda de su hoja de antes de la base de iPhone
- * (23-dic-2026).
- *
- *  · La cabecera sobre el cielo (`cabecera`, `titularRuta`, `meta`, `volver`),
- *    `acciones`, `columna` y `aviso`: las siguen usando las pantallas de UN
- *    segmento (`/rutas/segmentos/nuevo`, `/rutas/segmentos/[id]` y su
- *    comparativa, con `components/segmentos/`), que aún no han pasado a la
- *    base nueva. NO se tocan aquí: allí se ven como siempre.
- *  · La tira de horas y las tablas densas de `/rutas/[id]` y
- *    `/rutas/comparar`, ya con la base nueva: marco liso, cifras
- *    `tabular-nums`, solo tokens. La lluvia en `--color-info-text`, lo seco
- *    con la raya verde.
+ * (23-dic-2026): la tira de horas y las tablas densas de `/rutas/[id]` y
+ * `/rutas/comparar`, ya con la base nueva (marco liso, cifras `tabular-nums`,
+ * solo tokens; la lluvia en `--color-info-text`, lo seco con la raya verde).
  *
  * Lo demás de «Mis rutas» está en el kit de Ajustes y en
- * `rutas-ajustes.module.css`.
+ * `rutas-ajustes.module.css`. Las pantallas de un segmento tienen lo suyo en
+ * `components/segmentos/segmentos-ajustes.module.css`.
  */
-
-/* ───────────────────────────── Cabecera de pantalla (sobre el cielo) */
-
-/* La cabecera de marca (`.cabecera-marca`, barrido del 21-dic). */
-.cabecera {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 20px 18px 18px;
-  color: var(--cielo-tx);
-}
-
-.titularRuta {
-  margin: 0;
-  font-family: var(--font-titulos);
-  font-size: var(--fs-display);
-  line-height: 1.05;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  text-wrap: balance;
-  overflow-wrap: anywhere;
-}
-
-.meta {
-  margin: 0;
-  font-size: var(--fs-4);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  opacity: 0.9;
-}
-
-.volver {
-  margin: -12px 0 4px -8px;
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  min-height: var(--touch);
-  align-self: flex-start;
-  padding: 0 12px 0 4px;
-  border-radius: var(--radio-boton);
-  font-size: var(--fs-4);
-  font-weight: 500;
-  color: var(--cielo-tx);
-  text-decoration: none;
-}
-
-.acciones {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.columna {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  min-width: 0;
-}
-
-.aviso {
-  margin: 0;
-  padding: 14px 16px;
-  font-size: var(--fs-4);
-  color: var(--color-fg-muted);
-}
 
 /* ───────────────────────────── Los días y la tira de la hora de salida */
 
