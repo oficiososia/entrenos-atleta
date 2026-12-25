@@ -201,3 +201,24 @@
   font-family: var(--font-titulos);
   font-weight: 700;
 }
+
+/* ═════════════════════════════════════ La cabecera grande (raíz de Ajustes) */
+
+/* Ajustes (la raíz) lleva la cabecera grande compartida
+ * (`components/layout/cabecera-grande`, 23-dic-2026); las subpantallas siguen
+ * con `.cabecera`. La barra plegada descuenta los 24 px de `<Page>`. */
+.paginaConCabecera {
+  --cabecera-arriba: 24px;
+}
+
+.cabeceraGrande {
+  margin-bottom: 20px;
+}
+
+/* El subtítulo de la pieza es de una línea (lo que llega tarde no mueve
+ * nada); el de Ajustes llega con la página y puede ocupar dos. */
+.cabeceraGrande > p {
+  overflow: visible;
+  white-space: normal;
+  text-wrap: pretty;
+}

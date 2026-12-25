@@ -1,0 +1,1041 @@
+/*
+ * agenda.module.css — la agenda del Calendario (dirección A del mockup del
+ * 23-dic-2026): título grande, barra compacta con blur, rejilla del mes con
+ * puntos, asa, el día elegido y «Tu forma».
+ *
+ * Todo con los tokens de la marca (Nexo con los radios de iOS): tarjeta 12,
+ * botón 10, chip 8; la píldora solo en el número del día. Un acento: el latón
+ * (`--color-acento-*` / `--color-meta`). Hoy va en latón y el día elegido en
+ * Noche (`--color-brand-solid`), como el rojo y el negro del Calendario de iOS.
+ *
+ * Blur SOLO en la capa flotante (la barra compacta con la fila L–D), y opaca
+ * con `prefers-reduced-transparency`. Se anima `transform` y `opacity`, con la
+ * curva de iOS; sin movimiento, nada se desplaza.
+ */
+
+.pagina {
+  --curva: cubic-bezier(0.32, 0.72, 0, 1);
+  --salida: cubic-bezier(0.22, 1, 0.36, 1);
+  --sep: var(--color-border);
+  --alto-barra: 44px;
+}
+
+/* En el móvil la rejilla va casi de borde a borde (como iOS); las secciones
+ * llevan su margen. Doble clase: gana a `.page` venga en el orden que venga. */
+@media (max-width: 639.98px) {
+  .pagina.pagina {
+    padding: 0 0 28px;
+  }
+}
+
+.agenda {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* Lo que recibe el foco no se queda debajo de la barra compacta y la fila L–D. */
+.agenda :is(a, button, summary) {
+  scroll-margin-top: 120px;
+}
+
+/* ───────────────────────────────────────── Cabecera y título grande */
+
+/* El título grande de la casa, el mismo que «Hoy» (`components/layout/cabecera-grande.tsx`
+ * en hoy-nuevo): título a 34/41 en la letra del sistema, el subtítulo DEBAJO en
+ * gris y las acciones a la derecha, solo iconos, con 44 px de toque. */
+/* La cabecera es la compartida (`components/layout/cabecera-grande`); la
+ * agenda va sin el relleno de `<Page>`, así que aquí pone sus 16 a los lados. */
+.cabecera {
+  padding: 0 16px;
+  scroll-margin-top: 0;
+}
+
+.botonTexto {
+  min-width: 44px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 8px;
+  border-radius: var(--radio-boton);
+  font-size: 17px;
+  color: var(--color-acento-texto);
+  transition: transform 0.3s var(--curva), background-color 0.2s var(--salida);
+}
+
+.botonIcono {
+  width: 44px;
+  height: 44px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: var(--radio-boton);
+  color: var(--color-acento-texto);
+  transition: transform 0.3s var(--curva), background-color 0.2s var(--salida), color 0.2s var(--salida);
+}
+
+.botonIcono svg {
+  width: 22px;
+  height: 22px;
+}
+
+.botonTexto:active,
+.botonIcono:active {
+  transform: scale(0.9);
+  background: color-mix(in srgb, var(--color-fg) 6%, transparent);
+}
+
+.botonIcono[aria-pressed="true"] {
+  background: var(--color-acento-tinte);
+  color: var(--color-acento-texto);
+}
+
+/* Las acciones del título: «Hoy», las flechas y «+». Con «Hoy» se aprietan
+ * (el toque sigue en 44); el título largo baja a 28 en la cabecera compartida
+ * (`largoDelTitulo`: medido, «Septiembre» 187 px, «Noviembre» 181, «Diciembre»
+ * 166 a 34 px). */
+.acciones {
+  display: flex;
+  align-items: center;
+}
+
+.acciones[data-con-hoy] {
+  margin-right: -4px;
+}
+
+.acciones[data-con-hoy] .botonTexto {
+  padding: 0 4px;
+}
+
+.cifras {
+  font-variant-numeric: tabular-nums;
+}
+
+.flechas {
+  display: flex;
+}
+
+.objetivo {
+  margin-top: 10px;
+  display: flex;
+  width: fit-content;
+  align-items: center;
+  gap: 6px;
+  /* 36 de alto, con la diana de 44 (`.diana`, globals.css) para el dedo. */
+  min-height: 36px;
+  max-width: 100%;
+  padding: 0 10px;
+  border-radius: var(--radio-chip);
+  background: var(--color-acento-tinte);
+  color: var(--color-acento-texto);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+  transition: transform 0.3s var(--curva);
+}
+
+.objetivo > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.objetivo[data-tono="neutro"] {
+  background: color-mix(in srgb, var(--color-fg) 6%, transparent);
+  color: var(--color-fg-muted);
+  font-weight: 500;
+}
+
+.objetivo:active {
+  transform: scale(0.96);
+}
+
+.objetivoIcono {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.objetivoFlecha {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  opacity: 0.7;
+}
+
+/* El punto que, al salir por arriba, enciende la barra compacta. */
+.centinela {
+  height: 12px;
+}
+
+/* ───────────────────────────────────────── Barra compacta + fila L–D */
+
+.pegajosa {
+  position: sticky;
+  top: var(--alto-barra);
+  z-index: 3;
+  padding: 0 4px;
+}
+
+/* La capa con blur: la barra compacta y, debajo, la fila de los días. */
+.pegajosa::before {
+  content: "";
+  position: absolute;
+  inset: calc(var(--alto-barra) * -1) 0 0;
+  background: var(--vidrio-solido);
+  border-bottom: 0.5px solid var(--sep);
+  opacity: 0;
+  transition: opacity 0.3s var(--salida);
+  pointer-events: none;
+}
+
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  .pegajosa::before {
+    background: color-mix(in srgb, var(--color-bg) 78%, transparent);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    backdrop-filter: saturate(180%) blur(20px);
+  }
+}
+
+.pegajosa:has(.compacta[data-ver])::before {
+  opacity: 1;
+}
+
+.compacta {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  bottom: 100%;
+  height: var(--alto-barra);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4px;
+  opacity: 0;
+  transform: translateY(-6px);
+  transition: opacity 0.3s var(--salida), transform 0.3s var(--salida);
+  pointer-events: none;
+}
+
+.compacta[data-ver] {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+
+.compactaLado {
+  min-width: 44px;
+  display: flex;
+}
+
+.compactaTitulo {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  font-family: var(--font-titulos);
+  font-weight: 600;
+  font-size: 17px;
+  color: var(--color-fg);
+  white-space: nowrap;
+}
+
+.semhdr {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  height: 28px;
+  align-items: center;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--color-fg-muted);
+}
+
+
+/* ───────────────────────────────────────── Rejilla */
+
+.rejillaWrap {
+  position: relative;
+  padding: 0 4px;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.rejilla {
+  will-change: auto;
+}
+
+.fila {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border-top: 0.5px solid var(--sep);
+}
+
+.fila[data-entra="1"] {
+  animation: filaDesdeDerecha 0.36s var(--curva);
+}
+
+.fila[data-entra="-1"] {
+  animation: filaDesdeIzquierda 0.36s var(--curva);
+}
+
+@keyframes filaDesdeDerecha {
+  from {
+    opacity: 0;
+    transform: translateX(var(--mov-contenido, 16px));
+  }
+}
+
+@keyframes filaDesdeIzquierda {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--mov-contenido, 16px) * -1));
+  }
+}
+
+.celda {
+  /* La barra compacta y la fila L–D no tapan el día enfocado. */
+  scroll-margin-top: 120px;
+  position: relative;
+  min-height: 58px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 5px 0 6px;
+  border-radius: 8px;
+  color: var(--color-fg);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.celda:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+.numero {
+  /* `--z` (la lupa) lo pone la casilla; aquí solo se lee. */
+  position: relative;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radio-pildora);
+  display: grid;
+  place-items: center;
+  font-family: var(--font-cifras);
+  font-size: 19px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1;
+  transform: scale(var(--z, 1));
+  transition: transform 0.28s var(--curva), background-color 0.25s var(--salida), color 0.25s var(--salida);
+}
+
+.numero small {
+  position: absolute;
+  top: -3px;
+  font-size: 9px;
+  font-weight: 600;
+  color: var(--color-fg-subtle);
+  letter-spacing: 0.02em;
+}
+
+.celda[data-fuera] .numero {
+  color: var(--color-fg-subtle);
+  font-weight: 400;
+}
+
+.celda[data-hoy] .numero {
+  color: var(--color-acento-texto);
+  font-weight: 700;
+}
+
+.celda[data-elegido] .numero {
+  background: var(--color-brand-solid);
+  color: var(--color-brand-fg);
+  font-weight: 600;
+}
+
+.celda[data-hoy][data-elegido] .numero {
+  background: var(--color-meta);
+  color: #fffdf9;
+}
+
+.celda[data-carrera] .numero::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: inherit;
+  border: 1.5px solid var(--color-acento-relleno);
+}
+
+.celda:active .numero {
+  background: color-mix(in srgb, var(--color-fg) 9%, transparent);
+}
+
+.celda[data-elegido]:active .numero {
+  background: var(--color-brand-solid);
+}
+
+.celda[data-hoy][data-elegido]:active .numero {
+  background: var(--color-meta);
+}
+
+.puntos {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: 10px;
+  /* La lupa crece también los puntos, algo menos que el número. */
+  transform: scale(calc(1 + (var(--z, 1) - 1) * 0.6));
+  transition: transform 0.28s var(--curva);
+}
+
+.celda[data-fuera] .puntos {
+  opacity: 0.45;
+}
+
+.punto {
+  display: block;
+  flex: none;
+}
+
+.bandera {
+  width: 11px;
+  height: 11px;
+  color: var(--color-acento-relleno);
+}
+
+.mas {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--color-fg-muted);
+  line-height: 1;
+  margin-left: -1px;
+}
+
+.fichas {
+  display: none;
+}
+
+/* ───────────────────────────────────────── Asa mes ↔ semana */
+
+/* El asa se toca en 44 px de alto, pero su raya está a 24 px del título del
+ * día: el botón se mete en el aire del cuerpo (margen negativo). */
+.asa {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+  border-top: 0.5px solid var(--sep);
+  margin: 0 4px -14px;
+}
+
+.asa button,
+.asaFalsa {
+  min-width: 88px;
+  min-height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radio-boton);
+  touch-action: none;
+  transition: transform 0.3s var(--curva);
+}
+
+.asa button:active {
+  transform: scale(0.94);
+}
+
+.asa i {
+  display: block;
+  width: 36px;
+  height: 5px;
+  border-radius: var(--radio-pildora);
+  background: color-mix(in srgb, var(--color-fg) 22%, transparent);
+}
+
+
+/* ───────────────────────────────────────── Cuerpo: día, semana y forma */
+
+.cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 14px 16px 0;
+  min-width: 0;
+}
+
+.secCabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 4px 10px;
+  min-height: 28px;
+}
+
+.secTitulo {
+  margin: 0;
+  font-family: var(--font-titulos);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--color-fg);
+}
+
+.secTitulo em {
+  font-style: normal;
+  color: var(--color-acento-texto);
+}
+
+.tiempo {
+  flex: none;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-fg-muted);
+  white-space: nowrap;
+}
+
+.tiempoVisible {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.tiempoIcono {
+  width: 18px;
+  height: 18px;
+  color: var(--color-acento-relleno);
+}
+
+.tiempo[data-llueve] .tiempoIcono {
+  color: var(--color-discipline-natacion);
+}
+
+.tiempoSuave {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--color-fg-subtle);
+}
+
+.tiempoViento {
+  width: 13px;
+  height: 13px;
+  margin-left: 4px;
+}
+
+.tarjeta {
+  background: var(--color-surface);
+  border-radius: var(--radio-tarjeta);
+  box-shadow: var(--sombra-tarjeta);
+}
+
+.lista {
+  list-style: none;
+  margin: 0;
+  padding: 4px 0;
+}
+
+.lista li {
+  position: relative;
+}
+
+.lista li + li::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 66px;
+  border-top: 0.5px solid var(--sep);
+}
+
+.ses {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 64px;
+  padding: 10px 12px 10px 14px;
+  border-radius: 10px;
+  color: inherit;
+  text-decoration: none;
+  transition: transform 0.35s var(--curva), background-color 0.2s var(--salida);
+}
+
+.ses:active {
+  transform: scale(0.97);
+  background: color-mix(in srgb, var(--color-fg) 5%, transparent);
+}
+
+.ses:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+.sesCuerpo {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.sesIcono {
+  --c: var(--color-discipline-carrera);
+  position: relative;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  color: var(--c);
+  background: color-mix(in srgb, var(--c) 14%, transparent);
+}
+
+.sesIcono[data-hueco] {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--c) 55%, transparent);
+}
+
+.sesIcono[data-encadenado] {
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--color-discipline-ciclismo) 16%, transparent) 50%,
+    color-mix(in srgb, var(--color-discipline-carrera) 16%, transparent) 50%
+  );
+}
+
+.sesIcono[data-encadenado][data-hueco] {
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--color-fg) 18%, transparent);
+}
+
+.sesIcono[data-encadenado] > span {
+  position: absolute;
+  display: grid;
+}
+
+.sesIcono[data-encadenado] > span:first-child {
+  left: 4px;
+  top: 4px;
+}
+
+.sesIcono[data-encadenado] > span:last-child {
+  right: 4px;
+  bottom: 4px;
+}
+
+.sesIcono[data-carrera] {
+  --c: var(--color-acento-relleno);
+  color: var(--color-acento-texto);
+}
+
+.sesTexto {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sesTitulo {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--color-fg);
+  text-wrap: balance;
+}
+
+.sesMeta {
+  font-size: 13px;
+  line-height: 1.3;
+  color: var(--color-fg-subtle);
+}
+
+.medida {
+  white-space: nowrap;
+}
+
+.medidaHecha {
+  color: var(--color-fg-muted);
+  font-weight: 600;
+}
+
+.chip {
+  --t: var(--color-fg-muted);
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 28px;
+  padding: 0 8px;
+  border-radius: var(--radio-chip);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--t);
+  background: color-mix(in srgb, var(--t) 11%, transparent);
+  white-space: nowrap;
+}
+
+.chipIcono {
+  width: 14px;
+  height: 14px;
+}
+
+.chip[data-tono="ok"] {
+  --t: var(--color-success-text);
+}
+
+.chip[data-tono="parcial"] {
+  --t: var(--color-warning-text);
+}
+
+.chip[data-tono="fuera"] {
+  --t: var(--color-offrange-text);
+}
+
+.chip[data-tono="mal"] {
+  --t: var(--color-danger-text);
+}
+
+.chip[data-tono="sin-plan"] {
+  --t: var(--color-info-text);
+}
+
+.chip[data-tono="laton"] {
+  --t: var(--color-acento-texto);
+  background: var(--color-acento-tinte);
+}
+
+.vacioDia {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+}
+
+.vacioDia p {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 14px;
+  color: var(--color-fg-subtle);
+}
+
+.vacioDia b {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--color-fg);
+}
+
+/* Hoy sin plan: subir lo entrenado por libre (el destino del «+»). */
+.vacioDia p {
+  flex: 1;
+  min-width: 0;
+}
+
+.vacioSubir {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 4px 0 8px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-acento-texto);
+}
+
+.vacioSubir svg {
+  width: 18px;
+  height: 18px;
+}
+
+.reloj {
+  margin: 10px 4px 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--color-acento-texto);
+}
+
+.relojIcono {
+  width: 18px;
+  height: 18px;
+}
+
+.aviso {
+  margin-top: -4px;
+}
+
+.bloqueSemana {
+  min-width: 0;
+}
+
+/* ───────────────────────────────────────── Tu forma */
+
+/* La tarjeta es la compartida (`components/forma/`); aquí, solo el aviso de
+ * «no se pudo leer». */
+.forma {
+  padding: 16px 16px 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.formaNota {
+  margin: 0;
+  font-size: 15px;
+  color: var(--color-fg-subtle);
+}
+
+/* ───────────────────────────────────────── Esqueleto (misma forma) */
+
+.esqLinea {
+  display: block;
+  height: 14px;
+  border-radius: 6px;
+}
+
+.esqTitulo {
+  display: block;
+  width: 180px;
+  height: 34px;
+  margin-bottom: 4px;
+  border-radius: 8px;
+}
+
+.esqSubtitulo {
+  display: block;
+  width: 28%;
+  height: 14px;
+  translate: 0 3px; /* un margen se saldría del <p> y lo bajaría */
+  border-radius: 6px;
+}
+
+.esqChip {
+  display: block;
+  width: 58%;
+  height: 36px;
+  margin-top: 10px;
+  border-radius: var(--radio-chip);
+}
+
+.esqNumero {
+  width: 26px;
+  height: 26px;
+  margin-top: 4px;
+  border-radius: var(--radio-pildora);
+}
+
+.esqPuntos {
+  width: 18px;
+  height: 7px;
+  border-radius: 4px;
+}
+
+.esqLista {
+  display: block;
+  height: 136px;
+  border-radius: var(--radio-tarjeta);
+}
+
+/* ───────────────────────────────────────── Ratón */
+
+@media (hover: hover) {
+  .celda:not([data-elegido]):hover .numero {
+    background: color-mix(in srgb, var(--color-fg) 6%, transparent);
+  }
+
+  .ses:hover,
+  .botonTexto:hover,
+  .botonIcono:not([aria-pressed="true"]):hover {
+    background: color-mix(in srgb, var(--color-fg) 5%, transparent);
+  }
+
+  .objetivo:hover {
+    filter: brightness(0.96);
+  }
+
+  .asa button:hover {
+    background: color-mix(in srgb, var(--color-fg) 5%, transparent);
+  }
+
+  .reloj:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+/* ───────────────────────────────────────── Tableta: fichas en la casilla */
+
+@media (min-width: 768px) {
+  .celda {
+    min-height: 104px;
+    align-items: stretch;
+    padding: 6px 4px 8px;
+    gap: 4px;
+    border-radius: 10px;
+  }
+
+  .numero {
+    align-self: flex-start;
+    width: 30px;
+    height: 30px;
+    font-size: 16px;
+  }
+
+  .puntos {
+    display: none;
+  }
+
+  .fichas {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+  }
+
+  .ficha {
+    --c: var(--color-fg-muted);
+    display: block;
+    min-width: 0;
+    padding: 2px 6px;
+    border-radius: 5px;
+    font-size: 11.5px;
+    font-weight: 600;
+    line-height: 1.35;
+    text-align: left;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--color-fg);
+    background: color-mix(in srgb, var(--c) 14%, transparent);
+    box-shadow: inset 2px 0 0 var(--c);
+  }
+
+  .ficha[data-hueco] {
+    background: transparent;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 45%, transparent);
+    color: var(--color-fg-muted);
+  }
+
+  .ficha[data-carrera] {
+    --c: var(--color-acento-relleno);
+    background: var(--color-acento-tinte);
+    color: var(--color-acento-texto);
+  }
+
+  .celda[data-fuera] .fichas {
+    opacity: 0.5;
+  }
+
+  .fichaMas {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--color-fg-muted);
+    text-align: left;
+    padding-left: 6px;
+  }
+
+  .cuerpo {
+    padding-inline: 4px;
+  }
+
+  .cabecera {
+    padding-inline: 4px;
+  }
+}
+
+/* ───────────────────────────────────────── Escritorio: dos columnas */
+
+@media (min-width: 1200px) {
+  .agenda {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(340px, 400px);
+    /* La última fila, flexible, se queda lo que la columna de la derecha mida
+     * de más: si no, se repartiría entre la cabecera y la rejilla, y la
+     * cabecera de verdad bajaría respecto a su esqueleto. */
+    grid-template-rows: auto auto auto auto 1fr;
+    column-gap: 32px;
+    align-items: start;
+  }
+
+  .cabecera,
+  .pegajosa,
+  .rejillaWrap,
+  .asa {
+    grid-column: 1;
+  }
+
+  .cuerpo {
+    grid-column: 2;
+    grid-row: 1 / span 5;
+    padding: 12px 0 0;
+  }
+
+}
+
+/* ───────────────────────────────────────── Preferencias */
+
+@media (prefers-reduced-motion: reduce) {
+  .numero,
+  .puntos,
+  .compacta,
+  .pegajosa::before,
+  .ses,
+  .botonTexto,
+  .botonIcono,
+  .objetivo,
+  .asa button {
+    transition-duration: 0.01ms;
+  }
+
+  .fila[data-entra] {
+    animation: none;
+  }
+
+  .compacta {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .pegajosa::before {
+    background: var(--vidrio-solido);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* ───────────────────────────────────────── La semana (modo semana) */
+
+.semana {
+  min-width: 0;
+}
+
+.secRango {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--color-fg-muted);
+  white-space: nowrap;
+}
+
+.semanaPila {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.pie {
+  padding: 12px 20px 0;
+}
+
+.pie:empty {
+  display: none;
+}

@@ -584,7 +584,8 @@ describe("lo que tocaba", () => {
     expect(out).toContain("3:00:00");
     expect(out).toContain("dentro del plan");
     expect(out).not.toContain(">Distancia</th>");
-    expect(out).toContain('href="/calendario/dia/2026-03-14"');
+    // A ESA sesión del día, no a la primera (`lib/detalle-sesion/enlace.ts`).
+    expect(out).toContain('href="/calendario/dia/2026-03-14?sesion=s1"');
     // El estado, con su palabra.
     expect(out).toContain("Cumplido");
   });

@@ -15,7 +15,7 @@ import styles from "./vista-del-tiempo.module.css";
  * llevan un punto. Tocar uno cambia la vista a ese día en el cliente
  * (`alElegir`, sin navegar); con modificadores, el enlace de siempre.
  *
- * Sin hooks. «Próximos días» de «Hoy» sigue con su rejilla (`dias-del-tiempo.tsx`).
+ * Sin hooks.
  */
 
 /** La escala de color de la temperatura (°C → color), de frío a calor. */

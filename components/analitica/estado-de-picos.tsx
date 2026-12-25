@@ -2,6 +2,10 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { Loader2 } from "lucide-react";
+
+import { buttonClassName } from "@/components/ui/button-clases";
+import s from "./analitica.module.css";
 
 /**
  * LOS ESTADOS DE LAS CURVAS DE PICOS que no son las curvas (23-dic-2026): hasta
@@ -30,7 +34,10 @@ const enlace =
 function useEsperarPicos(activo: boolean, alRendirse: () => void) {
   const router = useRouter();
   const rendirse = useRef(alRendirse);
-  rendirse.current = alRendirse;
+  // La última `alRendirse`, fuera del render (el reloj la lee segundos después).
+  useEffect(() => {
+    rendirse.current = alRendirse;
+  }, [alRendirse]);
 
   useEffect(() => {
     if (!activo) return;
@@ -66,21 +73,74 @@ function useEsperarPicos(activo: boolean, alRendirse: () => void) {
   }, [activo, router]);
 }
 
-function Reintentar({ etiqueta = "Reintentar" }: { etiqueta?: string }) {
+function Reintentar({ etiqueta = "Reintentar", boton = false }: { etiqueta?: string; boton?: boolean }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   return (
-    <button type="button" className={enlace} onClick={() => start(() => router.refresh())} disabled={pending}>
+    <button
+      type="button"
+      className={boton ? buttonClassName({ variant: "outline", size: "sm", className: "mt-2" }) : enlace}
+      onClick={() => start(() => router.refresh())}
+      disabled={pending}
+    >
       {pending ? "Reintentando…" : etiqueta}
     </button>
   );
 }
 
-export function EstadoDePicos({ modo, className = "" }: { modo: "calculando" | "al-dia" | "error"; className?: string }) {
+/**
+ * `tarjeta` (Analítica nueva, 23-dic): el mismo estado con la caja de una
+ * tarjeta, un giro mientras calcula y «Reintentar» como botón. `callado`: solo
+ * pregunta (y refresca al acabar) sin pintar nada; lo usa la portada, donde
+ * cada fila ya dice su estado y basta UN sondeo para todas.
+ */
+export function EstadoDePicos({
+  modo,
+  className = "",
+  tarjeta = false,
+  callado = false,
+}: {
+  modo: "calculando" | "al-dia" | "error";
+  className?: string;
+  tarjeta?: boolean;
+  callado?: boolean;
+}) {
   const [rendido, setRendido] = useState(false);
   useEsperarPicos(modo !== "error" && !rendido, () => setRendido(true));
 
-  if (modo === "al-dia") return null;
+  if (modo === "al-dia" || callado) return null;
+
+  if (tarjeta) {
+    if (modo === "error") {
+      return (
+        <div role="alert" className={`${className} ${s.aviso}`} data-tono="error">
+          <b>No se pudieron leer tus curvas.</b>
+          <Reintentar boton />
+        </div>
+      );
+    }
+    return (
+      <div className={`${className} ${s.tarjeta} ${s.calculando}`}>
+        <svg className={s.silueta} viewBox="0 0 320 150" preserveAspectRatio="none" aria-hidden>
+          <path d="M0 22 C 50 40, 90 78, 150 98 S 260 124, 320 130" className={s.lineaHueso} vectorEffect="non-scaling-stroke" />
+        </svg>
+        <p role="status" aria-live="polite" className={s.avisoEnLinea}>
+          {rendido ? (
+            <>
+              Tus curvas están tardando más de lo normal. <Reintentar boton />
+            </>
+          ) : (
+            <>
+              <Loader2 className={`animate-spin motion-reduce:animate-none ${s.giro}`} aria-hidden />
+              <span>
+                <b>Calculando tus curvas…</b> Tarda un momento la primera vez.
+              </span>
+            </>
+          )}
+        </p>
+      </div>
+    );
+  }
 
   if (modo === "error") {
     return (

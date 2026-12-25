@@ -126,6 +126,14 @@ function limitar(campo: Campo, v: number): number {
   return Math.min(MAXIMO[campo], Math.max(0, redondo));
 }
 
+/**
+ * Un peso de 0 no es un peso: es el campo sin tocar (o vaciado con el «−»).
+ * Se guarda como «sin apuntar» (`null`), nunca como 0 kg levantados.
+ */
+function sinCero(campo: Campo, valor: number | null): number | null {
+  return campo === "kg" && valor != null && valor <= 0 ? null : valor;
+}
+
 export function registrar(plan: PlanDeFuerza, estado: EstadoDeFuerza, accion: Accion): EstadoDeFuerza {
   switch (accion.tipo) {
     case "empezar":
@@ -136,19 +144,20 @@ export function registrar(plan: PlanDeFuerza, estado: EstadoDeFuerza, accion: Ac
       const actual = estado.borrador[accion.campo];
       const base = actual ?? (accion.delta > 0 ? 0 : null);
       if (base == null) return estado;
-      const valor = limitar(accion.campo, base + accion.delta);
+      const valor = sinCero(accion.campo, limitar(accion.campo, base + accion.delta));
       return { ...estado, borrador: { ...estado.borrador, [accion.campo]: valor } };
     }
 
     case "fijar": {
       const v = accion.valor;
-      const valor = v == null || !Number.isFinite(v) ? null : limitar(accion.campo, v);
+      const valor = v == null || !Number.isFinite(v) ? null : sinCero(accion.campo, limitar(accion.campo, v));
       return { ...estado, borrador: { ...estado.borrador, [accion.campo]: valor } };
     }
 
     case "serieHecha": {
       if (estado.fase !== "serie") return estado;
-      const { reps, kg, segundos } = estado.borrador;
+      const { reps, segundos } = estado.borrador;
+      const kg = sinCero("kg", estado.borrador.kg);
       if (reps == null && kg == null && segundos == null) return estado;
       const hechas = {
         ...estado.hechas,

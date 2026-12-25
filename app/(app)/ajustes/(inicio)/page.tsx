@@ -5,7 +5,8 @@ import { logoutAction } from "@/app/(auth)/actions";
 import { iconoNexo } from "@/components/ui/icon";
 import { MainAside, Page } from "@/components/layout/layouts";
 import { Cielo } from "@/components/layout/cielo";
-import { CabeceraDeAjustes } from "@/components/cuenta/cabecera-de-ajustes";
+import { CabeceraGrande } from "@/components/layout/cabecera-grande";
+import s from "@/components/cuenta/ajustes.module.css";
 import {
   CLASE_FILA,
   FilaDeAjustes,
@@ -239,14 +240,17 @@ export default async function AjustesPage() {
   return (
     <Pantalla entrada="escalonada">
       <Cielo alto="corto">
-        <Page>
+        <Page className={s.paginaConCabecera}>
           <EntradaEscalonada className="contents">
-            <CabeceraDeAjustes
+            {/* La cabecera grande de iOS, la de Hoy, Calendario y Grupo
+                (23-dic-2026), con el mismo título y la misma línea debajo. */}
+            <CabeceraGrande
               titulo="Ajustes"
+              className={s.cabeceraGrande}
               /* Sin huecos, qué tiene ya tu entrenador, dicho con todas las
                  letras (21-dic-2026: «Tu entrenador lo tiene todo» no se
                  entendía). Si algo no se pudo comprobar, no se afirma nada. */
-              descripcion={
+              subtitulo={
                 huecos === 0
                   ? comprobadoTodo
                     ? "Tu entrenador ya tiene tu disponibilidad, tus zonas y tus objetivos."

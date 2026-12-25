@@ -150,6 +150,22 @@ export function variablesDeEstilo(kit: KitDeMarca): Record<string, string> {
     ...(forma.radioChip ? { "--radio-chip": forma.radioChip } : {}),
     ...(forma.radioControl ? { "--radio-control": forma.radioControl } : {}),
     ...(forma.radioHoja ? { "--radius-sheet": forma.radioHoja } : {}),
+    ...(forma.botonPrincipal
+      ? { "--boton-oro-peso": forma.botonPrincipal.peso, "--boton-oro-halo": forma.botonPrincipal.halo }
+      : {}),
+    // El segmentado de iOS: las etiquetas, en tinta (la elegida la marca el pulgar, no el color).
+    ...(forma.segmentado
+      ? {
+          "--segmentado-pista": ld(forma.segmentado.pista),
+          "--segmentado-pista-borde": "transparent",
+          "--segmentado-pulgar": ld(forma.segmentado.pulgar),
+          "--segmentado-pulgar-sombra": forma.segmentado.sombraPulgar,
+          "--segmentado-texto": "var(--color-fg)",
+          "--segmentado-activo-texto": "var(--color-fg)",
+          "--radio-segmentado": forma.segmentado.radioPista,
+          "--radio-segmentado-pulgar": forma.segmentado.radioPulgar,
+        }
+      : {}),
     // El cielo de Hoy se apaga: la marca va en la cabecera, no en el fondo.
     "--cielo": "linear-gradient(var(--color-bg), var(--color-bg))",
     "--cielo-sol": "none",
@@ -189,6 +205,13 @@ export function variablesDeEstilo(kit: KitDeMarca): Record<string, string> {
       v[`--zone-${z}`] = relleno;
       v[`--zone-${z}-text`] = ld(tinta);
     }
+  }
+  if (e.pmc) {
+    v["--pmc-ctl"] = ld(e.pmc.ctl);
+    v["--pmc-atl"] = ld(e.pmc.atl);
+    v["--pmc-tsb-pos"] = ld(e.pmc.tsbPositiva);
+    v["--pmc-tsb-neg"] = ld(e.pmc.tsbNegativa);
+    v["--pmc-contexto"] = ld(e.pmc.contexto);
   }
   return v;
 }

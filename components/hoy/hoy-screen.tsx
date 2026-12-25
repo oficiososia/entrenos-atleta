@@ -26,6 +26,7 @@ import { updateAssignmentStatus } from "@/app/(app)/actions";
 import { disciplineColor, zoneColor } from "@/lib/design/tokens";
 import { cn } from "@/lib/utils";
 import { tituloConTipo } from "@/lib/workouts/tipo-de-entreno";
+import { hrefDeLaFicha, hrefDeLaFuerzaGuiada } from "@/lib/detalle-sesion/enlace";
 import { tramosDeTransicion } from "@/lib/previsualizacion/previsualizacion";
 import type { AthleteAssignment } from "@/lib/athlete/queries";
 import { PreguntaDeDolor } from "@/components/lesiones/pregunta-de-dolor";
@@ -256,7 +257,11 @@ function BloqueDeSesion({
   // El gesto principal: el reloj (o el fichero) mientras esté por hacer; la
   // fuerza, empezarla guiada.
   const principal = !pendiente ? null : esFuerza ? (
-    <Link href={`/fuerza/${hero.id}`} transitionTypes={IR_AL_DETALLE} className={buttonClassName({ variant: "oro", size: "grande" })}>
+    <Link
+      href={hrefDeLaFuerzaGuiada(hero.id, { desde: "hoy" })}
+      transitionTypes={IR_AL_DETALLE}
+      className={buttonClassName({ variant: "oro", size: "grande" })}
+    >
       <Play className="size-5" aria-hidden />
       Empezar
     </Link>
@@ -286,7 +291,9 @@ function BloqueDeSesion({
     <div>
       <Compartido nombre={nombreCompartido.sesion(hero.id)}>
         <Link
-          href={`/calendario/dia/${hero.iso}`}
+          // La sesión pulsada y el origen viajan en la dirección: la ficha abre
+          // ESTA sesión y su «volver» dice «Hoy» (`lib/detalle-sesion/enlace.ts`).
+          href={hrefDeLaFicha(hero.iso, { sesion: hero.id, desde: "hoy" })}
           transitionTypes={IR_AL_DETALLE}
           data-tour="hoy-entreno"
           // El día ENTERO precargado (transiciones, 23-dic): con el destino ya
@@ -634,7 +641,15 @@ function OtraSesion({ sesion }: { sesion: AthleteAssignment }) {
   const horario = horarioDeLaSesion(sesion.scheduled_time, sesion.planned?.duration_s ?? null);
   const color = sesion.discipline_code ? disciplineColor(sesion.discipline_code) : undefined;
   return (
-    <Link href={`/calendario/dia/${sesion.scheduled_date}`} transitionTypes={IR_AL_DETALLE} className={s.fila}>
+    // Igual que la tarjeta grande: la fila abre SU sesión, precargada, y viaja
+    // a la cabecera de su ficha (`<Compartido>` `sesion-<id>`).
+    <Compartido nombre={nombreCompartido.sesion(sesion.id)}>
+    <Link
+      href={hrefDeLaFicha(sesion.scheduled_date, { sesion: sesion.id, desde: "hoy" })}
+      transitionTypes={IR_AL_DETALLE}
+      prefetch
+      className={s.fila}
+    >
       <span className={s.icono} style={color ? ({ "--c": color } as CSSProperties) : undefined} aria-hidden>
         {sesion.discipline_code ? <SportIcon discipline={sesion.discipline_code} size={17} /> : <Icon name="fuerza" size={17} />}
       </span>
@@ -650,6 +665,7 @@ function OtraSesion({ sesion }: { sesion: AthleteAssignment }) {
       </span>
       <ChevronRight className={s.chevron} aria-hidden />
     </Link>
+    </Compartido>
   );
 }
 

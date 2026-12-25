@@ -126,6 +126,19 @@ export const nexo: KitDeMarca = {
       radioChip: "8px",
       radioControl: "10px",
       radioHoja: "14px",
+      // El botón principal de iOS: relleno plano, letra a 600 y sin halo
+      // (el 800 con sombra de latón era de Tritones).
+      botonPrincipal: { peso: "600", halo: "none" },
+      // El control segmentado de iOS (23-dic: la píldora oscura era «demasiado
+      // IA»): pista gris (el relleno terciario de iOS), pulgar blanco con su
+      // sombra suave; en oscuro, pista oscura y pulgar más claro (#636366).
+      segmentado: {
+        pista: { claro: "rgb(118 118 128 / 0.12)", oscuro: "rgb(118 118 128 / 0.24)" },
+        pulgar: { claro: "#ffffff", oscuro: "#636366" },
+        sombraPulgar: "0 3px 8px rgb(0 0 0 / 0.12), 0 3px 1px rgb(0 0 0 / 0.04)",
+        radioPista: "9px",
+        radioPulgar: "7px",
+      },
     },
     // Todo en la letra del sistema: SF Pro Display en títulos y cifras.
     letra: {
@@ -144,5 +157,15 @@ export const nexo: KitDeMarca = {
       tarjeta: "#1f2a3a",
     },
     zonas: ZONAS_IPHONE,
+    // La forma (CTL, ATL y TSB): azul y naranja rojizo que se separan también
+    // con daltonismo (dataviz: ΔE 25,9 en claro y 27,1 en oscuro, protanopía)
+    // y pasan de 3:1 sobre la tarjeta; la frescura, verde o ámbar de texto.
+    pmc: {
+      ctl: { claro: "#2f62c4", oscuro: "#5a8ff0" },
+      atl: { claro: "#d9480f", oscuro: "#f2672a" },
+      tsbPositiva: { claro: "#147a3a", oscuro: "#4ade80" },
+      tsbNegativa: { claro: "#ad5008", oscuro: "#fbbf24" },
+      contexto: { claro: "#8e8e93", oscuro: "#8e8e93" },
+    },
   },
 };

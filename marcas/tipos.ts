@@ -212,6 +212,31 @@ export type EstiloDeMarca = {
     radioControl?: string;
     /** Las esquinas de arriba de las hojas inferiores. */
     radioHoja?: string;
+    /**
+     * El botón principal (`.boton-oro`, 23-dic-2026). Opcional: sin él, el de
+     * serie de globals.css (peso 800 y halo de latón).
+     */
+    botonPrincipal?: {
+      /** Peso de la letra («600»). */
+      peso: string;
+      /** Su sombra («none» para el relleno plano de iOS). */
+      halo: string;
+    };
+    /**
+     * El control segmentado (23-dic-2026). Opcional: sin él, el de serie de
+     * globals.css (pista de vidrio en píldora, elegida rellena en tinta).
+     */
+    segmentado?: {
+      /** La pista (el carril gris de iOS). */
+      pista: Par;
+      /** El pulgar que marca la elegida. */
+      pulgar: Par;
+      /** Su sombra suave. */
+      sombraPulgar: string;
+      /** Radio de la pista y del pulgar (concéntricos: pista − relleno de 2). */
+      radioPista: string;
+      radioPulgar: string;
+    };
   };
   letra: {
     /** La de la interfaz (la del sistema; Inter de respaldo). */
@@ -242,4 +267,24 @@ export type EstiloDeMarca = {
    * serie pasados a los colores de iOS. Sin él, las de globals.css.
    */
   zonas?: Record<"z1" | "z2" | "z3" | "z4" | "z5" | "z6" | "z7" | "z8", { relleno: string; tinta: Par }>;
+  /**
+   * Los colores de la FORMA (la gráfica de CTL, ATL y TSB; 23-dic-2026).
+   * Opcional: sin él, los de serie de globals.css (`--pmc-*`). Fondo y fatiga
+   * son una pareja categórica validada con el método de `dataviz` (banda de
+   * luminosidad, croma, separación con daltonismo ≥ 25 y contraste ≥ 3:1
+   * sobre la tarjeta); la frescura es un ESTADO y va como texto (≥ 4,5:1
+   * sobre la tarjeta y sobre el fondo de la app).
+   */
+  pmc?: {
+    /** Forma de fondo (CTL): la línea con relleno. */
+    ctl: Par;
+    /** Fatiga (ATL): la segunda línea. */
+    atl: Par;
+    /** Frescura (TSB) de cero para arriba, como texto. */
+    tsbPositiva: Par;
+    /** Frescura por debajo de cero, como texto. */
+    tsbNegativa: Par;
+    /** Lo que acompaña sin ser el dato (otro periodo, la media): gris a 3:1. */
+    contexto: Par;
+  };
 };

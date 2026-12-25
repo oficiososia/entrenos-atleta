@@ -2,7 +2,7 @@
  * El estado del tutorial de bienvenida: si ya lo vio, si está abierto ahora, y
  * en qué rutas puede salir. Lo usan `tutorial.tsx` (montado en el shell de
  * `(app)`), `ver-tutorial.tsx` (la fila «Ver el tutorial» de Ajustes) y los
- * avisos de «Hoy» (`components/hoy/cabecera-de-hoy.tsx`), que nunca salen
+ * avisos de «Hoy» (`components/hoy/botones-de-hoy.tsx`), que nunca salen
  * encima de él. Lo puro lo prueba `tutorial-estado.test.ts`.
  *
  * «Ya lo vio» vive en `localStorage` de ESTE dispositivo. Si el navegador no

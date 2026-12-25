@@ -53,7 +53,7 @@ export function PrevisualizacionDeSesion({
   compacta?: boolean;
   /**
    * Para el detalle de la sesión, donde debajo van «La sesión, paso a paso»
-   * con la lista de ejercicios (`StrengthList`) y las series
+   * con la lista de ejercicios y las series
    * (`EntrenoPorBloquesVista`): la previsualización se queda en el RESUMEN
    * visual —la línea de datos, el perfil y lo que suma cada zona— y no repite
    * esas listas (21-dic-2026). Los pasos tienen todo lo que ellas decían, y

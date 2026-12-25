@@ -22,7 +22,7 @@ import styles from "./feedback-sheet.module.css";
  * Hoja «Cómo fue el entreno» — el formulario del diseño, ya conectado. Es el
  * ÚNICO formulario de feedback de la app: «Hoy» lo abre en una hoja
  * (`hoy-screen.tsx`) y el detalle del día lo pinta EN LÍNEA, dentro de su
- * tarjeta «¿Cómo te ha ido?» (`components/assignment-card.tsx`, `enLinea`:
+ * tarjeta «¿Cómo te ha ido?» (la tarjeta del día de antes del 23-dic-2026, `enLinea`:
  * sin cabecera ni «Cancelar», y al guardar avisa con un toast). Sus estilos,
  * con la dirección «Amanecer» (el valor elegido en oro), en
  * `feedback-sheet.module.css`.

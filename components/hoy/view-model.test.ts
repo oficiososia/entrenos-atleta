@@ -165,7 +165,7 @@ describe("buildHoyView · tira de días", () => {
     });
     expect(view.fechaLarga).toBe("Miércoles, 5 de agosto");
     expect(view.hero?.disciplineLabel).toBe("Carrera");
-    expect(enLinea(view.hero?.cifras)).toBe("60 min · 11,2 km · 74 TSS");
+    expect(enLinea(view.hero?.cifras)).toBe("1:00 h · 11,2 km · 74 TSS");
     const hoy = view.days.find((d) => d.iso === TODAY);
     expect(hoy?.dots).toEqual(["var(--discipline-carrera)", "var(--discipline-natacion)"]);
     expect(view.days.filter((d) => d.iso !== TODAY).every((d) => d.dots.length === 0)).toBe(true);

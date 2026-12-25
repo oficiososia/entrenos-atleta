@@ -39,6 +39,22 @@ describe("kits de marca", () => {
     expect(() => marcaDelEntorno("no-existe")).toThrow(/no es una marca registrada/);
   });
 
+  it("Nexo trae los colores de la forma (PMC), en claro y oscuro", () => {
+    const nexo = cssDeMarca(MARCAS.nexo);
+    for (const v of [
+      "--pmc-ctl:light-dark(#2f62c4, #5a8ff0)",
+      "--pmc-atl:light-dark(#d9480f, #f2672a)",
+      "--pmc-tsb-pos:light-dark(#147a3a, #4ade80)",
+      "--pmc-tsb-neg:light-dark(#ad5008, #fbbf24)",
+      "--pmc-contexto:",
+    ]) {
+      expect(nexo).toContain(v);
+      // Y de serie en globals.css, para las marcas que no los traen.
+      expect(globals).toContain(`${v.split(":")[0]}:`);
+    }
+    expect(cssDeMarca(MARCAS["tritones-rioja"])).not.toContain("--pmc-");
+  });
+
   it("este repo sale con Nexo", () => {
     expect(MARCA_DE_ESTE_REPO).toBe("nexo");
     expect(MARCA_POR_DEFECTO).toBe("nexo");
@@ -54,6 +70,15 @@ describe("kits de marca", () => {
       expect(nexo).toContain(r);
     }
     expect(nexo).not.toContain("--radio-pildora");
+    // El segmentado de iOS en Nexo; Tritones no trae el suyo y sigue con el de serie.
+    for (const v of ["--radio-segmentado:9px", "--radio-segmentado-pulgar:7px", "--segmentado-pulgar:light-dark(#ffffff, #636366)"]) {
+      expect(nexo).toContain(v);
+    }
+    expect(cssDeMarca(MARCAS["tritones-rioja"])).not.toContain("--segmentado-");
+    // El botón principal: en Nexo a 600 y sin halo; Tritones conserva el de serie (800 y latón).
+    expect(nexo).toContain("--boton-oro-peso:600");
+    expect(nexo).toContain("--boton-oro-halo:none");
+    expect(cssDeMarca(MARCAS["tritones-rioja"])).not.toContain("--boton-oro-");
     for (const kit of Object.values(MARCAS)) {
       for (const variable of Object.keys(variablesDeEstilo(kit))) {
         expect(globals, `${kit.id}: ${variable}`).toMatch(new RegExp(`${variable}:`));

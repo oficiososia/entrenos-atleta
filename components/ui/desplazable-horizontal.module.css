@@ -56,8 +56,10 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: var(--control-chip);
-  height: var(--control-chip);
+  /* 44 de caja (23-dic): con 40 y la diana en un ::after, la caja medía 40 y
+   * la revisión la daba por pequeña. Ahora el círculo es la diana. */
+  width: var(--touch);
+  height: var(--touch);
   padding: 0;
   border: 1px solid var(--color-border);
   border-radius: var(--radio-pildora);
@@ -70,13 +72,6 @@
 
 .flecha[hidden] {
   display: none;
-}
-
-/* Diana de 44 sin agrandar el círculo. */
-.flecha::after {
-  content: "";
-  position: absolute;
-  inset: -2px;
 }
 
 .marco[data-tono="cielo"] .flecha {
@@ -97,14 +92,8 @@
   height: 20px;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .flecha:not([hidden]) {
-    animation: aparece var(--dur-fast) var(--ease-out);
-  }
-}
-
-@keyframes aparece {
-  from {
-    opacity: 0;
-  }
-}
+/* La flecha no lleva entrada animada: está dibujada en cuanto hay más que ver.
+ * Entraba con un fundido CSS desde opacidad 0 y, con las animaciones paradas
+ * (o en un navegador que no pinta cuadros, donde su reloj no avanza), se
+ * quedaba invisible: un botón que está pero no se ve. Misma regla que
+ * `components/forma/entrada.ts`: lo que hay se dibuja por defecto. */

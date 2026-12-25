@@ -18,7 +18,7 @@ import type { IconoDelTiempo } from "@/lib/meteo/tiempo-de-la-sesion";
 /**
  * El dibujo de cada icono del tiempo (`IconoDelTiempo`, que sale del código
  * WMO en `lib/meteo/tiempo-de-la-sesion.ts`). UN sitio para la tira por horas
- * (`tarjeta-del-tiempo.tsx`), «Próximos días» (`proximos-dias.tsx`) y la fila
+ * (`tarjeta-del-tiempo.tsx`), los días de la semana (`dias-de-la-semana.tsx`) y la fila
  * del calendario (`tiempo-en-la-fila.tsx`). Sin hooks: vale en servidor y en
  * cliente. Siempre `aria-hidden`: lo dice el nombre accesible de quien lo pinta.
  */

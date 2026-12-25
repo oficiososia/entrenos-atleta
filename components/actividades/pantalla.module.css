@@ -3,7 +3,7 @@
  * `docs/marca/AMANECER.md`): la lista (`app/(app)/actividades/page.tsx`), su
  * ficha (`activity-card.tsx`) y el detalle de una actividad hecha
  * (`app/(app)/actividades/[id]/page.tsx`), hermano del detalle de la sesión
- * planificada (`components/assignment-card.module.css`).
+ * planificada (`components/detalle-sesion/ficha.module.css`).
  *
  * El cielo es `<Cielo>` y la tarjeta, la pieza común `.vidrio`
  * (`app/globals.css`), con su relleno y su rótulo (`.relleno-tarjeta`,

@@ -584,6 +584,74 @@
   }
 }
 
+/* ═══════════════════════════════════════════════════════════════════════════
+ * BARRA PLANA DE iOS, SOLO EN NEXO (23-dic-2026, maquetas aprobadas de Hoy y
+ * Ajustes): cinco pestañas iguales en la misma línea, icono + etiqueta, la
+ * activa en el acento (`--color-acento-texto`) y las demás en la tinta
+ * secundaria (`--color-fg-muted`, el secondaryLabel de iOS). Hoy deja de ser
+ * un círculo: su botón se queda en una caja de icono como la de las demás
+ * (28 px con 2 de aire), sin relleno, sin sombra y sin aro. Antes el círculo
+ * iba en latón inactivo y oscuro activo: la activa era la que menos se veía.
+ *
+ * Se queda lo de arriba: el desenfoque, la zona segura, los 44 px de toque, el
+ * pulsado del icono y la pestaña que se enciende al tocarla
+ * (`app-shell-wrapper.tsx`). Solo con `data-marca="nexo"`: otro kit sigue
+ * con su círculo. Para quitarla basta con borrar este bloque.
+ * ═══════════════════════════════════════════════════════════════════════════ */
+:global(:root[data-marca="nexo"]) .tab,
+:global(:root[data-marca="nexo"]) .tabCentral {
+  justify-content: flex-start;
+  color: var(--color-fg-muted);
+  font-weight: 500;
+}
+
+:global(:root[data-marca="nexo"]) .tabOn,
+:global(:root[data-marca="nexo"]) .tabCentral.tabOn {
+  color: var(--color-acento-texto);
+  font-weight: 600;
+}
+
+:global(:root[data-marca="nexo"]) .tabBoton,
+:global(:root[data-marca="nexo"]) .tabCentral .tabBoton,
+:global(:root[data-marca="nexo"]) .tabCentral.tabOn .tabBoton {
+  position: static;
+  width: 28px;
+  height: 28px;
+  margin: 0;
+  padding: 2px;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  box-shadow: none;
+}
+
+:global(:root[data-marca="nexo"]) .tabBotonIcono {
+  width: 24px;
+  height: 24px;
+}
+
+:global(:root[data-marca="nexo"]) .tabCentral:active .tabBoton {
+  scale: calc(1 - (1 - var(--press-scale)) * 2);
+}
+
+:global(:root[data-marca="nexo"]) .tabCentral.tabOn .tabBoton::after {
+  display: none;
+}
+
+/* Apaisado: la etiqueta de Hoy vuelve a verse, como la de las demás. */
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 1023px) {
+  :global(:root[data-marca="nexo"]) .tabCentral {
+    justify-content: center;
+  }
+
+  :global(:root[data-marca="nexo"]) .tabCentral > span:last-child {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+  }
+}
+
 /* La hoja inferior (`.sheetLayer` / `.scrim` / `.sheet` / `.grabber`) se mudó
  * a `sheet.module.css`: la usan pantallas de contenido, y tenerla aquí soldaba
  * su CSS al del shell, que va en todas las rutas. Ver la cabecera de ese

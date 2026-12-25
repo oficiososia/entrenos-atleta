@@ -38,6 +38,7 @@ import { esIdIntervals, esIdTp, etiquetaOrigen, type Actividad } from "@/lib/act
 import { detectIntervals } from "@/lib/actividades/intervals-detect";
 import { largosTotales } from "@/lib/actividades/largos";
 import { leerRecordsGuardados, marcasDeLaFicha } from "@/lib/actividades/marcas-de-la-ficha";
+import { hrefDeLaFicha } from "@/lib/detalle-sesion/enlace";
 import { leerActividad } from "@/lib/actividades/leer";
 import { buildOverlay } from "@/lib/actividades/overlay";
 import type { Tramo } from "@/lib/actividades/parciales";
@@ -383,7 +384,8 @@ export default async function ActivityDetailPage({ params }: { params: Promise<{
     plan: plan
       ? {
           titulo: tituloConTipo(plan.title, plan.tipo),
-          href: `/calendario/dia/${dia}`,
+          // A ESA sesión del día, no a la primera (`lib/detalle-sesion/enlace.ts`).
+          href: hrefDeLaFicha(dia, { sesion: plan.id }),
           filas: filasDelPlan(
             { duration_s: plan.planned?.duration_s ?? null, distance_m: plan.planned?.distance_m ?? null, tss: plan.planned_tss ?? null },
             { moving_time_s: activity.moving_time_s, distance_m: activity.distance_m, tss: activity.tss },

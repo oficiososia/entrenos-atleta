@@ -8,8 +8,6 @@ import type {
   CalendarComplianceKind,
   CalendarDay,
 } from "@/lib/athlete/calendar";
-import { horasMinutos } from "@/lib/athlete/semana-del-calendario";
-import { formatNumber } from "@/lib/format";
 import type { DisciplineCode } from "@/lib/workouts/stringify";
 import { tituloConTipo } from "@/lib/workouts/tipo-de-entreno";
 import { Badge } from "@/components/ui/badge";
@@ -24,14 +22,15 @@ import {
 
 import { COMPLIANCE_SWATCH, type ComplianceSwatch } from "./compliance";
 import { MONTH_NAMES } from "./labels";
+import { comparar, volumen, type Comparada } from "./medidas";
+
+export { comparar };
 import styles from "./semanas.module.css";
 
 /**
  * dias.tsx — el renglón de UN día del calendario y las fichas de lo que hay en
- * él, en la vista Semana (`vista-semana.tsx`, la lista de siete días del
- * handoff de Nexo). La vista Mes (`mes.tsx`) pinta su propia casilla, más
- * pequeña, pero comparte de aquí las fechas y el nombre accesible del día
- * (`etiquetaDelDia`).
+ * él, en la semana de la agenda (`semana-de-la-agenda.tsx`); de aquí salen
+ * también las fechas y el nombre accesible del día (`etiquetaDelDia`).
  *
  * Cada día es UN enlace a `/calendario/dia/AAAA-MM-DD`, donde vive el detalle
  * y las acciones; las fichas de dentro no son enlaces (nada de enlaces
@@ -55,78 +54,6 @@ export function diaDelMes(iso: string): number {
 /** «28 sep»: día y mes abreviado. */
 export function fechaCorta(iso: string): string {
   return `${diaDelMes(iso)} ${MONTH_NAMES[Number(iso.slice(5, 7)) - 1].slice(0, 3)}`;
-}
-
-/** «5–11 oct» si la semana no cambia de mes; «28 sep – 4 oct» si cambia. */
-export function rangoCorto(lunes: string, domingo: string): string {
-  if (lunes.slice(0, 7) === domingo.slice(0, 7)) return `${diaDelMes(lunes)}–${fechaCorta(domingo)}`;
-  return `${fechaCorta(lunes)} – ${fechaCorta(domingo)}`;
-}
-
-/** La natación se cuenta SIEMPRE en metros («3200 m», no «3,2 km»), como en la piscina. */
-function distancia(m: number, disciplina: DisciplineCode | null = null): string {
-  if (m < 1000 || disciplina === "natacion") return `${formatNumber(Math.round(m))} m`;
-  const k = m / 1000;
-  return `${formatNumber(k, k >= 100 ? 0 : 1)} km`;
-}
-
-/** «1:30 · 10 km» (o «0:52 · 3200 m» nadando): lo que se puede decir de un volumen, o `null`. */
-function volumen(
-  segundos: number | null | undefined,
-  metros: number | null | undefined,
-  disciplina: DisciplineCode | null,
-): string | null {
-  const partes: string[] = [];
-  if (segundos && segundos > 0) partes.push(horasMinutos(segundos));
-  if (metros && metros > 0) partes.push(distancia(metros, disciplina));
-  return partes.length > 0 ? partes.join(" · ") : null;
-}
-
-/** Una medida comparada: lo hecho en tinta y, detrás y en gris, lo planificado. */
-interface Comparada {
-  hecho: string | null;
-  plan: string | null;
-}
-
-/**
- * Lo hecho frente a lo puesto, MEDIDA A MEDIDA y con la forma de la tarjeta de
- * volumen: «0:44 / 0:45 · 7,4 / 7,5 km». Lo hecho delante y en tinta, lo
- * planificado detrás de la barra y en gris; la unidad, una vez al final si es
- * la misma. Si las dos cifras se escriben igual se dice una vez (es hecho y
- * plan a la vez): «0:40 · 2020 / 2000 m», no «0:40 / 0:40».
- *
- * Antes eran dos volúmenes enteros —«0:40 · 2000 m» y debajo «→ 0:40 · 2020
- * m»— y no se sabía cuál era cuál sin leer la flecha.
- */
-export function comparar(
-  plan: { segundos?: number | null; metros?: number | null; disciplina: DisciplineCode | null },
-  hecho: { segundos?: number | null; metros?: number | null; disciplina: DisciplineCode | null } | null,
-): Comparada[] {
-  const medidas: Comparada[] = [];
-  const t = (s: number | null | undefined) => (s && s > 0 ? horasMinutos(s) : null);
-  const d = (m: number | null | undefined, disc: DisciplineCode | null) =>
-    m && m > 0 ? distancia(m, disc) : null;
-  const tiempo = { plan: t(plan.segundos), hecho: hecho ? t(hecho.segundos) : null };
-  const metros = {
-    plan: d(plan.metros, plan.disciplina),
-    hecho: hecho ? d(hecho.metros, hecho.disciplina) : null,
-  };
-  for (const m of [tiempo, metros]) {
-    if (!m.plan && !m.hecho) continue;
-    if (m.plan && m.hecho) {
-      if (m.plan === m.hecho) {
-        medidas.push({ hecho: m.hecho, plan: null });
-        continue;
-      }
-      // «7,4 km / 7,5 km» → «7,4 / 7,5 km»: la unidad, una vez.
-      const unidad = / (m|km)$/.exec(m.plan)?.[0];
-      const hechoSinUnidad = unidad && m.hecho.endsWith(unidad) ? m.hecho.slice(0, -unidad.length) : m.hecho;
-      medidas.push({ hecho: hechoSinUnidad, plan: m.plan });
-    } else {
-      medidas.push(m);
-    }
-  }
-  return medidas;
 }
 
 function Comparacion({ medidas }: { medidas: Comparada[] }) {
@@ -242,7 +169,7 @@ function FichaDeEntreno({ a, hoy }: { a: CalendarAssignment; hoy: boolean }) {
       : null,
   );
   // Elemento compartido (estilo iPhone, 20-dic-2026): la ficha del día viaja
-  // hasta su tarjeta en el detalle del día (`assignment-card.tsx`, mismo nombre).
+  // hasta la cabecera de su ficha (`components/detalle-sesion/ficha-de-sesion.tsx`, mismo nombre).
   return (
     <Compartido nombre={nombreCompartido.sesion(a.id)}>
     <Ficha

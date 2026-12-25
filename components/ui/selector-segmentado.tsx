@@ -53,7 +53,17 @@ import { cn } from "@/lib/utils";
  * una deja ~73 px de texto: «Temporada» (los picos de Analítica) pedía 73 a
  * 13,4 y se cortaba en «Tempora…». Desde 375 no cambia nada (15 px y 8 px).
  */
-const carril = "vidrio-pastilla relative grid gap-[var(--hueco)] p-[3px] [--hueco:2px]";
+/*
+ * LOS TOKENS (23-dic-2026): pista, pulgar, su sombra, las etiquetas y los dos
+ * radios salen de `--segmentado-*` y `--radio-segmentado*` (globals.css). De
+ * serie siguen siendo la forma de Amanecer de arriba; el kit de Nexo pone el
+ * de iOS: pista gris de radio 9, pulgar blanco con sombra de radio 7 (en
+ * oscuro, pista oscura y pulgar más claro) y las etiquetas en tinta. El
+ * relleno de la pista baja a 2 px, para que los radios sean concéntricos.
+ * La caja sigue en 40 con su diana de 44.
+ */
+const carril =
+  "relative grid gap-[var(--hueco)] border border-[color:var(--segmentado-pista-borde)] bg-[color:var(--segmentado-pista)] p-[2px] [--hueco:2px] rounded-[var(--radio-segmentado)]";
 const columnas = (n: number) => ({ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` });
 const opcion = (activa: boolean) =>
   cn(
@@ -61,10 +71,10 @@ const opcion = (activa: boolean) =>
     // Letra con tope por ancho (QA 9-nov, texto del sistema al 200 % a 320 px: las
     // etiquetas se salían de su columna) y el texto en su propio `truncate`: en un
     // flex el recorte con puntos solo funciona en un hijo.
-    "diana inline-flex h-[var(--control-chip)] min-w-0 items-center justify-center rounded-full px-2 text-[length:min(var(--fs-4-5),4vw)] font-semibold pulsable max-[359px]:px-1",
+    "diana inline-flex h-[var(--control-chip)] min-w-0 items-center justify-center rounded-[var(--radio-segmentado-pulgar)] px-2 text-[length:min(var(--fs-4-5),4vw)] font-semibold pulsable max-[359px]:px-1",
     activa
-      ? "text-[color:var(--color-brand-fg)]"
-      : "text-[color:var(--color-fg-muted)] hover:text-[color:var(--color-fg)]",
+      ? "text-[color:var(--segmentado-activo-texto)]"
+      : "text-[color:var(--segmentado-texto)] hover:text-[color:var(--color-fg)]",
   );
 
 /** El fondo del activo: uno, detrás de las opciones, en la columna `indice`. */
@@ -73,9 +83,9 @@ function Pastilla({ indice, total }: { indice: number; total: number }) {
   return (
     <span
       aria-hidden
-      className="pointer-events-none absolute inset-y-[3px] left-[3px] rounded-full bg-[color:var(--color-brand-solid)] [transition:translate_var(--dur-base)_var(--ease-spring)] motion-reduce:[transition:none]"
+      className="pointer-events-none absolute inset-y-[2px] left-[2px] rounded-[var(--radio-segmentado-pulgar)] bg-[color:var(--segmentado-pulgar)] [box-shadow:var(--segmentado-pulgar-sombra)] [transition:translate_var(--dur-base)_var(--ease-spring)] motion-reduce:[transition:none]"
       style={{
-        width: `calc((100% - 6px - ${total - 1} * var(--hueco)) / ${total})`,
+        width: `calc((100% - 4px - ${total - 1} * var(--hueco)) / ${total})`,
         translate: `calc(${indice} * (100% + var(--hueco))) 0`,
       }}
     />

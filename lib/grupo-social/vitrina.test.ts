@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { entradaDeEstadisticas, esRecienGanada, vitrinaDe } from "@/lib/grupo-social/vitrina";
+import { entradaDeEstadisticas, esRecienGanada, proximasMasCerca, vitrinaDe, type ProximaInsignia } from "@/lib/grupo-social/vitrina";
 
 const semana = (lunes: string, planificadas: number, hechas: number, extra: Record<string, unknown> = {}) => ({
   semana: lunes,
@@ -250,5 +250,19 @@ describe("vitrinaDe · metas del mes del grupo (fase 2)", () => {
 
   it("una meta en «sin meta» no sale", () => {
     expect(vitrinaDe([], null, "2026-11-20", undefined, [meta({ modo: "sin_meta", alcanzada: true })]).enCamino).toEqual([]);
+  });
+});
+
+describe("proximasMasCerca (las tres de la tarjeta de «Mis insignias»)", () => {
+  const p = (titulo: string, fraccion: number): ProximaInsignia => ({ clave: "racha_4", periodo: "", titulo, progreso: "", fraccion });
+
+  it("se queda con las tres de más progreso, de más a menos", () => {
+    const lista = [p("a", 0.1), p("b", 0.79), p("c", 0), p("d", 0.5), p("e", 0.95)];
+    expect(proximasMasCerca(lista).map((x) => x.titulo)).toEqual(["e", "b", "d"]);
+  });
+
+  it("a igualdad de progreso, respeta el orden de siempre; con menos de tres, todas", () => {
+    expect(proximasMasCerca([p("x", 0), p("y", 0), p("z", 0), p("w", 0)]).map((x) => x.titulo)).toEqual(["x", "y", "z"]);
+    expect(proximasMasCerca([p("solo", 0.2)])).toHaveLength(1);
   });
 });
