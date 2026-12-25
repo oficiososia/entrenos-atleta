@@ -2,8 +2,8 @@
  * cifras-de-la-sesion.ts — LAS CIFRAS GRANDES de una sesión: «60 min · 11,2 km
  * · 74 TSS». PURO. Las piden las dos pantallas que enseñan una sesión en
  * grande, y por eso viven aquí y en ningún otro sitio: el héroe de «Hoy»
- * (`components/hoy/view-model.ts`) y el héroe del detalle del día
- * (`components/assignment-card.tsx`). Hasta el 2-nov cada una tenía su cuenta
+ * (`components/hoy/view-model.ts`) y, hasta el 23-dic-2026, el héroe del
+ * detalle del día (la tarjeta antigua; la ficha de hoy comparte la regla). Hasta el 2-nov cada una tenía su cuenta
  * y no coincidían («60 min» en Hoy y «1h» en el detalle; «2 min» y «≈1 min»,
  * porque una redondeaba y la otra truncaba).
  *
@@ -18,10 +18,13 @@
  *
  * Lo que no tiene dato no sale: nunca un «—» de relleno.
  *
- * La duración se REDONDEA al minuto: en minutos por debajo de hora y media
- * («45 min», «60 min», «89 min») y en horas a partir de ahí («1:30 h»,
- * «2:05 h»): la cifra va grande y su unidad aparte, así que «1 h 30 min» no
- * cabe como UNA cifra. `formatDuration` (`lib/actividades/format.ts`) no se
+ * La duración se REDONDEA al minuto: en minutos por debajo de la hora
+ * («45 min», «59 min») y en horas desde ella («1:00 h», «1:10 h», «2:05 h»):
+ * la cifra va grande y su unidad aparte, así que «1 h 10 min» no cabe como
+ * UNA cifra. Es la MISMA regla que la ficha de la sesión (`partesDeDuracion`,
+ * `lib/detalle-sesion/pasos.ts`), desde el 23-dic-2026: antes el corte estaba
+ * en hora y media y una sesión de 70 min decía «70 min» en Hoy y «1:10 h» en
+ * su ficha. `formatDuration` (`lib/actividades/format.ts`) no se
  * toca: trunca y su forma («1h 0min») tiene otros dueños.
  */
 import type { AthleteAssignment } from "@/lib/athlete/queries";
@@ -51,11 +54,11 @@ export interface SesionParaCifras {
   hecha: { tiempoS: number | null; distanciaM: number | null; pulsoMedio: number | null } | null;
 }
 
-/** Duración redondeada al minuto: «45 min» por debajo de hora y media, «1:30 h» desde ahí. */
+/** Duración redondeada al minuto: «45 min» por debajo de la hora, «1:10 h» desde ella. */
 export function cifraDeDuracion(segundos: number): { valor: string; unidad: string } {
   if (segundos < 30) return { valor: String(Math.round(segundos)), unidad: "s" };
   const minutos = Math.round(segundos / 60);
-  if (minutos < 90) return { valor: String(minutos), unidad: "min" };
+  if (minutos < 60) return { valor: String(minutos), unidad: "min" };
   const h = Math.floor(minutos / 60);
   return { valor: `${h}:${String(minutos % 60).padStart(2, "0")}`, unidad: "h" };
 }
@@ -115,8 +118,7 @@ export function cifrasDeLaSesion(s: SesionParaCifras): CifraDeSesion[] {
 /**
  * De dónde salen las cifras de lo HECHO, dicho en una línea bajo las cifras
  * («según plan / según reloj», QA 9-nov, el escéptico). UN sitio para el texto:
- * lo pintan «Hoy» (`components/hoy/hoy-screen.tsx`), la tarjeta del día
- * (`components/assignment-card.tsx`) y las fichas de Actividades
+ * lo pintan «Hoy» (`components/hoy/hoy-screen.tsx`) y las fichas de Actividades
  * (`components/actividades/activity-card.tsx`). «Sin datos del reloj» (marcada
  * hecha sin actividad) tiene su propia marca: `SinDatosDelReloj`.
  */

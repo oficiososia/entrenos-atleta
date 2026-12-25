@@ -18,7 +18,7 @@
  * tarjeta de un entreno se manda SU DÍA: si ese día hay dos entrenos, van los
  * dos (y lo que ya estaba se contesta «Ya estaba en tu reloj», no se duplica).
  *
- * Lo pintan la tarjeta del día (`components/assignment-card.tsx`) y la vista
+ * Lo pintan la ficha de la sesión (`components/detalle-sesion/ficha-de-sesion.tsx`) y la vista
  * Semana del calendario (la semana entera, `components/calendario/vista-semana.tsx`).
  * Quien lo pone decide si toca: lo pasado no se manda al reloj.
  */

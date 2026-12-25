@@ -111,7 +111,8 @@ export function filasParaGuardar(plan: PlanDeFuerza, estado: EstadoDeFuerza): Fi
         item_id: e.itemId,
         set_no: n,
         reps_done: h.reps,
-        load_kg: h.kg,
+        // Un 0 de un estado antiguo tampoco se guarda como peso levantado.
+        load_kg: h.kg != null && h.kg > 0 ? h.kg : null,
         duration_s: h.segundos,
         done_at: new Date(h.hechaEn).toISOString(),
       });

@@ -12,6 +12,8 @@
  */
 import { useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 
+import { EntradaDeTrazos } from "@/components/forma/entrada-de-trazos";
+
 import { dibujarCurva } from "./curvas";
 import { fmtTiempo } from "./formatos";
 import s from "./analitica.module.css";
@@ -140,8 +142,12 @@ export function GraficaDeCurva({
             {g.guias.map((x) => (
               <line key={x.valor} x1="0" x2={g.ancho} y1={x.py} y2={x.py} className={s.guia} vectorEffect="non-scaling-stroke" />
             ))}
-            {g.contexto ? <path d={g.contexto} className={s.lineaContexto} vectorEffect="non-scaling-stroke" /> : null}
-            <path d={g.linea} className={s.linea} vectorEffect="non-scaling-stroke" />
+            <EntradaDeTrazos>
+              {g.contexto ? (
+                <path d={g.contexto} className={s.lineaContexto} vectorEffect="non-scaling-stroke" data-trazo="rayas" data-entrada="rayas" />
+              ) : null}
+              <path d={g.linea} className={s.linea} vectorEffect="non-scaling-stroke" data-trazo="linea" data-entrada="linea" />
+            </EntradaDeTrazos>
           </svg>
           <div className={s.cursor} style={{ "--x": `${(g.puntos[i].px / g.ancho) * 100}%` } as CSSProperties} aria-hidden>
             {yCtx != null ? <i style={{ "--y": `${(yCtx / g.alto) * 100}%`, "--c": "var(--pmc-contexto)" } as CSSProperties} /> : null}
