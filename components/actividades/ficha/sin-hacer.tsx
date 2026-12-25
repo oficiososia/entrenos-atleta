@@ -1,14 +1,35 @@
 import { CircleAlert } from "lucide-react";
 
 import { CabeceraDeFicha } from "@/components/detalle/cabecera-de-ficha";
-import { BarraDeAccion, CifrasDeCabecera, CuerpoDeFicha, LienzoDeFicha } from "@/components/detalle/piezas";
-import { EntrenoPorBloquesVista } from "@/components/entreno-por-bloques";
+import {
+  BarraDeAccion,
+  CifrasDeCabecera,
+  CuerpoDeFicha,
+  LienzoDeFicha,
+  SeccionDeFicha,
+  TarjetaDeFicha,
+} from "@/components/detalle/piezas";
+import {
+  EjerciciosDeFuerza,
+  FilaDelUmbral,
+  HojaDePiscina,
+  hojaConZonas,
+  MaterialDeLaSesion,
+  TextoDelEntrenador,
+} from "@/components/detalle-sesion/disciplinas";
+import { PerfilConPasos } from "@/components/detalle-sesion/perfil-con-pasos";
 import { SportIcon } from "@/components/icons/sport";
-import type { CifraDeFicha, OrigenDeLaFicha } from "@/lib/actividades/ficha";
-import { disciplineColor, type DisciplineCode } from "@/lib/design/tokens";
-import type { EntrenoPorBloques } from "@/lib/workouts/entreno-por-bloques";
+import { Icon } from "@/components/ui/icon";
+import type { OrigenDeLaFicha } from "@/lib/actividades/ficha";
+import type { AthleteAssignment } from "@/lib/athlete/queries";
+import { disciplineColor } from "@/lib/design/tokens";
+import { cifrasDeLaFicha, claseDeFicha } from "@/lib/detalle-sesion/ficha";
+import { hojaPorBloques } from "@/lib/detalle-sesion/hoja";
+import { pasosDeLaFicha, vaPorZonas, type RangosDeZona } from "@/lib/detalle-sesion/pasos";
+import { materialDeSesion } from "@/lib/workouts/material-de-sesion";
+import { tituloConTipo } from "@/lib/workouts/tipo-de-entreno";
 
-import { Chip, ID_DEL_TITULO, Seccion } from "./ficha";
+import { Chip, ID_DEL_TITULO } from "./ficha";
 import s from "./ficha.module.css";
 import { MarcarComoHecha } from "./marcar-hecha";
 import { MenuDeLaFicha, type OpcionDelMenu } from "./menu";
@@ -18,48 +39,109 @@ import { MenuDeLaFicha, type OpcionDelMenu } from "./menu";
  * hay actividad. Lo dice llano, enseña lo que tocaba y deja marcarla como
  * hecha; los «…» llevan a subir el archivo del reloj, al día y al entrenador.
  *
- * Props pequeñas a propósito: la pinta la ruta
- * `app/(app)/actividades/sin-hacer/[fecha]/[asignacion]` y puede pintarla
- * cualquier otra pantalla que tenga la sesión leída.
+ * «Lo que tocaba» NO se dibuja aquí: son las piezas de la ficha de la sesión
+ * planificada (`components/detalle-sesion/`), con sus mismas reglas
+ * (`lib/detalle-sesion/`): las cifras de cabecera y su duración
+ * (`cifrasDeLaFicha`), el perfil con la lista de pasos, la hoja de la piscina
+ * por bloques con su material, los ejercicios de fuerza o el texto del
+ * entrenador. Lo único propio es el título de la sección, que es el de la
+ * maqueta, y que aquí no se ofrece nada del reloj (el día ya pasó).
  */
-export interface SesionSinHacer {
-  id: string;
-  titulo: string;
-  disciplina: DisciplineCode | null;
-  /** «Sábado 19 de diciembre» */
-  fecha: string;
-  /** Hasta tres: lo que el plan decía (distancia, duración, TSS). */
-  cifras: CifraDeFicha[];
-  bloques: EntrenoPorBloques | null;
-  /** El texto de la sesión, si no se pudo maquetar por bloques. */
-  descripcion: string | null;
+const LO_QUE_TOCABA = "Lo que tocaba";
+
+function LoQueTocaba({ a, rangos }: { a: AthleteAssignment; rangos: RangosDeZona }) {
+  const clase = claseDeFicha(a);
+  // Sin umbral en ese deporte los pasos solo dicen su zona: la última fila
+  // lleva a ponerlo, como en la ficha de la sesión.
+  const sinUmbral = !rangos || Object.keys(rangos).length === 0;
+
+  if (clase === "fuerza") {
+    return (
+      <SeccionDeFicha titulo={LO_QUE_TOCABA} detalle="Toca uno para verlo">
+        <EjerciciosDeFuerza items={a.strength} />
+      </SeccionDeFicha>
+    );
+  }
+
+  if (clase === "natacion") {
+    const material = a.bloques?.material ?? materialDeSesion(a.structure?.steps ?? []);
+    const entreno = (a.structure ? hojaPorBloques(a.structure, "natacion") : null) ?? a.bloques;
+    const conZonas = entreno ? hojaConZonas(entreno) : vaPorZonas(a.structure?.steps);
+    const umbral = sinUmbral && conZonas ? <FilaDelUmbral deporte="natacion" /> : null;
+    return (
+      <>
+        {material.length > 0 ? (
+          <SeccionDeFicha titulo="Material">
+            <MaterialDeLaSesion material={material} />
+          </SeccionDeFicha>
+        ) : null}
+        <SeccionDeFicha titulo={LO_QUE_TOCABA}>
+          {entreno ? (
+            <HojaDePiscina entreno={entreno} rangos={rangos} pie={umbral} />
+          ) : (
+            <TarjetaDeFicha>
+              <PerfilConPasos pasos={pasosDeLaFicha(a.structure, { rangos, enMetros: true })} conPerfil={false} />
+              {umbral}
+            </TarjetaDeFicha>
+          )}
+        </SeccionDeFicha>
+      </>
+    );
+  }
+
+  if (clase === "bici" || clase === "carrera") {
+    const pasos = pasosDeLaFicha(a.structure, { rangos });
+    return (
+      <SeccionDeFicha titulo={LO_QUE_TOCABA} detalle={pasos.cuantos > 1 ? `${pasos.cuantos} pasos` : undefined}>
+        <TarjetaDeFicha>
+          <PerfilConPasos pasos={pasos} etiqueta={`Perfil de «${a.title}»`} />
+          {sinUmbral && vaPorZonas(a.structure?.steps) ? <FilaDelUmbral deporte={clase === "bici" ? "ciclismo" : "carrera"} /> : null}
+        </TarjetaDeFicha>
+      </SeccionDeFicha>
+    );
+  }
+
+  const texto = a.description.trim() !== a.title.trim() ? a.description.trim() : "";
+  return (
+    <SeccionDeFicha titulo={LO_QUE_TOCABA}>
+      <TextoDelEntrenador texto={texto} />
+    </SeccionDeFicha>
+  );
 }
 
 export function FichaDeSesionSinHacer({
-  sesion,
+  sesion: a,
+  fecha,
+  rangos,
   volver,
   opciones,
   alMarcar,
 }: {
-  sesion: SesionSinHacer;
+  /** La asignación tal cual llega (`fetchMyAssignments`), como en la ficha de la sesión. */
+  sesion: AthleteAssignment;
+  /** «Sábado 19 de diciembre» */
+  fecha: string;
+  /** Cada zona de SU deporte en su ritmo o sus vatios; sin ellos los pasos dicen solo la zona. */
+  rangos?: RangosDeZona;
   volver: OrigenDeLaFicha;
   opciones: OpcionDelMenu[];
   /** Adónde ir al marcarla como hecha (el día). */
   alMarcar: string;
 }) {
-  const tinte = sesion.disciplina ? disciplineColor(sesion.disciplina) : undefined;
+  const deFuerza = a.strength.length > 0;
+  const tinte = deFuerza ? undefined : disciplineColor(a.discipline_code);
   return (
     <LienzoDeFicha className={s.ficha}>
       <CabeceraDeFicha
         volver={{ href: volver.href, texto: volver.etiqueta }}
-        titulo={sesion.titulo}
+        titulo={tituloConTipo(a.title, a.tipo)}
         idDelTitulo={ID_DEL_TITULO}
         tinte={tinte}
         tinteDelTexto={tinte}
-        icono={<SportIcon discipline={sesion.disciplina} />}
+        icono={deFuerza ? <Icon name="fuerza" /> : <SportIcon discipline={a.discipline_code} />}
         linea={
           <>
-            <span>{sesion.fecha}</span>
+            <span>{fecha}</span>
             <Chip chip={{ texto: "No realizado", estado: "mal" }} />
           </>
         }
@@ -72,15 +154,13 @@ export function FichaDeSesionSinHacer({
             <b>No consta que la hicieras.</b> Si la hiciste sin reloj, márcala como hecha; si llevabas reloj, sube el archivo .FIT.
           </span>
         </p>
-        <CifrasDeCabecera cifras={sesion.cifras} />
-        {sesion.bloques || sesion.descripcion ? (
-          <Seccion id="plan" titulo="Lo que tocaba" className={s.loQueTocaba}>
-            {sesion.bloques ? <EntrenoPorBloquesVista entreno={sesion.bloques} /> : <p>{sesion.descripcion}</p>}
-          </Seccion>
-        ) : null}
+        <CifrasDeCabecera cifras={cifrasDeLaFicha(a)} />
+        <div data-seccion="plan">
+          <LoQueTocaba a={a} rangos={rangos} />
+        </div>
       </CuerpoDeFicha>
       <BarraDeAccion etiqueta="Acción principal">
-        <MarcarComoHecha id={sesion.id} alTerminar={alMarcar} />
+        <MarcarComoHecha id={a.id} alTerminar={alMarcar} />
       </BarraDeAccion>
     </LienzoDeFicha>
   );

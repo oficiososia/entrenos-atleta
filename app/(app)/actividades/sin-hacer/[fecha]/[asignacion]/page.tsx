@@ -1,73 +1,78 @@
 import type { Metadata } from "next";
-import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 
 import { FichaDeSesionSinHacer } from "@/components/actividades/ficha/sin-hacer";
+import { hrefDia } from "@/components/calendario/agenda-url";
 import { Pantalla } from "@/components/layout/transiciones";
-import { origenDeLaFicha, partirCifra, type CifraDeFicha } from "@/lib/actividades/ficha";
-import { formatDistance, formatDuration, SIN_DATO } from "@/lib/actividades/format";
 import { todayIso } from "@/lib/athlete/agenda";
 import { fetchMyAssignments } from "@/lib/athlete/queries";
 import { tituloDelDia } from "@/lib/athlete/vista-del-calendario";
+import { rangosDeZonaPorDeporte } from "@/lib/athlete/zones-queries";
 import { requireAthlete } from "@/lib/auth";
-import { tituloConTipo } from "@/lib/workouts/tipo-de-entreno";
+import { hrefDeLaFicha, origenDeLaFicha, volverAHoy } from "@/lib/detalle-sesion/enlace";
+import { createClient } from "@/lib/supabase/server";
 
 /**
  * LA SESIÓN QUE NO SE HIZO (estado «fallo» de la ficha, 23-dic-2026): una
  * sesión del plan cuyo día ya pasó y que no tiene actividad. No hay actividad
  * que abrir, así que la ruta va por el día y la sesión.
  *
- * Lee lo mismo que el detalle del día (`fetchMyAssignments` de ESE día) y
- * nada más. Si la sesión sí tiene actividad, se va a su ficha; si ya está
- * hecha o aún no ha llegado su día, al día del calendario: esta pantalla es
- * solo para lo que no consta.
+ * Lee lo mismo que la ficha de la sesión (`fetchMyAssignments` de ESE día y
+ * los rangos de sus zonas) y nada más. Si la sesión sí tiene actividad, se va
+ * a su ficha; si está hecha, omitida o su día no ha pasado, a la ficha de la
+ * sesión: esta pantalla es solo para lo que no consta.
+ *
+ * La vuelta sigue la convención de la ficha de la sesión
+ * (`lib/detalle-sesion/enlace.ts`): «Hoy» si se vino de allí (`?desde=hoy`);
+ * si no, el Calendario, con su día elegido.
  */
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export default async function SesionSinHacerPage({ params }: { params: Promise<{ fecha: string; asignacion: string }> }) {
+export default async function SesionSinHacerPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ fecha: string; asignacion: string }>;
+  searchParams: Promise<{ desde?: string | string[] }>;
+}) {
   const { fecha, asignacion } = await params;
+  const { desde } = await searchParams;
   if (!FECHA.test(fecha) || !UUID.test(asignacion)) notFound();
 
-  await requireAthlete();
-  const sesion = (await fetchMyAssignments({ from: fecha, to: fecha })).find((a) => a.id === asignacion && a.scheduled_date === fecha);
+  const athlete = await requireAthlete();
+  const supabase = await createClient();
+  // Cada zona en su ritmo o sus vatios, a la vez que la sesión. Un fallo solo
+  // quita los rangos: los pasos dicen entonces su zona.
+  const [asignaciones, rangosDeZona] = await Promise.all([
+    fetchMyAssignments({ from: fecha, to: fecha }),
+    rangosDeZonaPorDeporte(supabase, athlete.id, athlete.body_weight_kg ?? null).catch(() => ({})),
+  ]);
+  const sesion = asignaciones.find((a) => a.id === asignacion && a.scheduled_date === fecha);
   if (!sesion) notFound();
 
-  const elDia = `/calendario/dia/${fecha}`;
+  const origen = origenDeLaFicha(desde);
+  const laFicha = hrefDeLaFicha(fecha, { sesion: sesion.id, desde: origen });
   const hecha = sesion.actividades_emparejadas[0]?.activity.id;
   if (hecha) redirect(`/actividades/${hecha}`);
   const hoy = todayIso();
-  if (sesion.status === "completed" || fecha > hoy) redirect(elDia);
+  if (sesion.status !== "planned" || fecha >= hoy) redirect(laFicha);
 
-  const cabeceras = await headers();
-  const volver = origenDeLaFicha(cabeceras.get("referer"), cabeceras.get("host"));
-
-  const cifras: CifraDeFicha[] = [];
-  const distancia = sesion.planned?.distance_m ? formatDistance(sesion.planned.distance_m, sesion.discipline_code) : SIN_DATO;
-  if (distancia !== SIN_DATO) cifras.push({ etiqueta: "Distancia", ...partirCifra(distancia) });
-  const duracion = sesion.planned?.duration_s ? formatDuration(sesion.planned.duration_s) : SIN_DATO;
-  if (duracion !== SIN_DATO) cifras.push({ etiqueta: "Duración", ...partirCifra(duracion) });
-  if (sesion.planned_tss != null && sesion.planned_tss > 0) cifras.push({ etiqueta: "TSS", valor: String(Math.round(sesion.planned_tss)), unidad: "" });
+  const rangos: Partial<Record<string, Record<string, string>>> = rangosDeZona;
 
   return (
     <Pantalla>
       <FichaDeSesionSinHacer
-        sesion={{
-          id: sesion.id,
-          titulo: tituloConTipo(sesion.title, sesion.tipo),
-          disciplina: sesion.discipline_code,
-          fecha: tituloDelDia(fecha, hoy),
-          cifras,
-          bloques: sesion.bloques,
-          descripcion: sesion.description?.trim() || null,
-        }}
-        volver={volver.href.startsWith("/actividades") ? { href: elDia, etiqueta: "Calendario" } : volver}
+        sesion={sesion}
+        fecha={tituloDelDia(fecha, hoy)}
+        rangos={sesion.discipline_code ? rangos[sesion.discipline_code] : undefined}
+        volver={origen === "hoy" ? { href: volverAHoy(fecha, hoy), etiqueta: "Hoy" } : { href: hrefDia(fecha), etiqueta: "Calendario" }}
         opciones={[
           { etiqueta: "Subir el archivo .FIT", href: "/actividades" },
-          { etiqueta: "Ver el día en el calendario", href: elDia },
+          { etiqueta: "Ver el día en el calendario", href: laFicha },
           { etiqueta: "Escribir a tu entrenador", href: "/coach" },
         ]}
-        alMarcar={elDia}
+        alMarcar={laFicha}
       />
     </Pantalla>
   );

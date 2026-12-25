@@ -901,22 +901,10 @@
   font-weight: 600;
 }
 
-.loQueTocaba {
-  padding: 14px 16px;
-  font-size: 15px;
-  line-height: 21px;
-  color: var(--color-fg);
-}
-
-.loQueTocaba > p {
-  white-space: pre-line;
-  overflow-wrap: anywhere;
-}
-
 /* ──────────────────────────  El tiempo que hizo · Tus mejores de esta salida */
 
 /* Filas llanas: el nombre a un lado y el valor al otro, con un filo entre
- * ellas. El mismo tamaño que las filas de «Lo que tocaba». */
+ * ellas. */
 .tarjetaDeFilas,
 .tiempo {
   overflow: hidden;
