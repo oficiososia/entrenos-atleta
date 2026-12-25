@@ -26,6 +26,7 @@ import { updateAssignmentStatus } from "@/app/(app)/actions";
 import { disciplineColor, zoneColor } from "@/lib/design/tokens";
 import { cn } from "@/lib/utils";
 import { tituloConTipo } from "@/lib/workouts/tipo-de-entreno";
+import { hrefDeLaSesionSinHacer, noConstaQueLaHiciera } from "@/lib/actividades/sin-hacer";
 import { hrefDeLaFicha, hrefDeLaFuerzaGuiada } from "@/lib/detalle-sesion/enlace";
 import { tramosDeTransicion } from "@/lib/previsualizacion/previsualizacion";
 import type { AthleteAssignment } from "@/lib/athlete/queries";
@@ -209,6 +210,9 @@ export function HoyScreen({
 
 /* ──────────────────────────────────────────────────────────  La sesión */
 
+/** ¿No consta que la hiciera? (`lib/actividades/sin-hacer.ts`): su enlace abre la sesión sin hacer. */
+const sinHacer = (a: AthleteAssignment) => noConstaQueLaHiciera({ status: a.status, cumplimiento: a.compliance.kind });
+
 function BloqueDeSesion({
   view,
   hero,
@@ -293,7 +297,13 @@ function BloqueDeSesion({
         <Link
           // La sesión pulsada y el origen viajan en la dirección: la ficha abre
           // ESTA sesión y su «volver» dice «Hoy» (`lib/detalle-sesion/enlace.ts`).
-          href={hrefDeLaFicha(hero.iso, { sesion: hero.id, desde: "hoy" })}
+          // La de un día pasado que no consta que hiciera abre su pantalla; un
+          // encadenado no: sus dos tramos se ven juntos en su ficha.
+          href={
+            !encadenado && sinHacer(hero.sesion)
+              ? hrefDeLaSesionSinHacer(hero.iso, hero.id, { desde: "hoy" })
+              : hrefDeLaFicha(hero.iso, { sesion: hero.id, desde: "hoy" })
+          }
           transitionTypes={IR_AL_DETALLE}
           data-tour="hoy-entreno"
           // El día ENTERO precargado (transiciones, 23-dic): con el destino ya
@@ -645,7 +655,11 @@ function OtraSesion({ sesion }: { sesion: AthleteAssignment }) {
     // a la cabecera de su ficha (`<Compartido>` `sesion-<id>`).
     <Compartido nombre={nombreCompartido.sesion(sesion.id)}>
     <Link
-      href={hrefDeLaFicha(sesion.scheduled_date, { sesion: sesion.id, desde: "hoy" })}
+      href={
+        sinHacer(sesion)
+          ? hrefDeLaSesionSinHacer(sesion.scheduled_date, sesion.id, { desde: "hoy" })
+          : hrefDeLaFicha(sesion.scheduled_date, { sesion: sesion.id, desde: "hoy" })
+      }
       transitionTypes={IR_AL_DETALLE}
       prefetch
       className={s.fila}

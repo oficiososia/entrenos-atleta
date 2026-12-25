@@ -19,6 +19,7 @@ import {
 } from "@/components/detalle-sesion/disciplinas";
 import { PerfilConPasos } from "@/components/detalle-sesion/perfil-con-pasos";
 import { SportIcon } from "@/components/icons/sport";
+import { nombreCompartido } from "@/components/layout/transiciones";
 import { Icon } from "@/components/ui/icon";
 import type { OrigenDeLaFicha } from "@/lib/actividades/ficha";
 import type { AthleteAssignment } from "@/lib/athlete/queries";
@@ -136,6 +137,8 @@ export function FichaDeSesionSinHacer({
         volver={{ href: volver.href, texto: volver.etiqueta }}
         titulo={tituloConTipo(a.title, a.tipo)}
         idDelTitulo={ID_DEL_TITULO}
+        // La otra punta es la fila del Calendario o la tarjeta de «Hoy» que se pulsó.
+        compartido={nombreCompartido.sesion(a.id)}
         tinte={tinte}
         tinteDelTexto={tinte}
         icono={deFuerza ? <Icon name="fuerza" /> : <SportIcon discipline={a.discipline_code} />}

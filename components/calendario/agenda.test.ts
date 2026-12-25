@@ -135,6 +135,34 @@ describe("la lista del día", () => {
     expect(d.puntos[0]).toMatchObject({ tipo: "uno", deporte: "fuerza" });
   });
 
+  it("la que no consta que hiciera abre la sesión sin hacer; la omitida y el encadenado, su ficha", () => {
+    const d = diaDeLaAgenda(
+      "2026-12-19",
+      dia("2026-12-19", [
+        entreno({ id: "perdida", discipline_code: "natacion", compliance: "missed" }),
+        entreno({ id: "omitida", discipline_code: "natacion", status: "skipped", compliance: "missed" }),
+        entreno({ id: "sin-dato", discipline_code: "natacion", compliance: "sin-dato" }),
+      ]),
+      HOY,
+    );
+    // Las tres dicen que no se hizo o que no se sabe; solo de una no consta nada.
+    expect(d.sesiones.map((s) => [s.clave, s.estado.texto, s.sinHacer])).toEqual([
+      ["perdida", "No realizado", true],
+      ["omitida", "No realizado", false],
+      ["sin-dato", "Sin datos", false],
+    ]);
+    const doble = diaDeLaAgenda(
+      "2026-12-20",
+      dia("2026-12-20", [
+        entreno({ id: "b", discipline_code: "ciclismo", scheduled_time: "09:00", compliance: "missed" }),
+        entreno({ id: "c", discipline_code: "carrera", scheduled_time: "11:00", compliance: "missed" }),
+      ]),
+      HOY,
+    );
+    // Los dos tramos se ven juntos en su ficha, que ya dice que no consta.
+    expect(doble.sesiones.map((s) => [s.tipo, s.estado.texto, s.sinHacer])).toEqual([["encadenado", "No realizado", false]]);
+  });
+
   it("un día vacío lo dice", () => {
     const d = diaDeLaAgenda("2026-12-25", undefined, HOY);
     expect(d.sesiones).toEqual([]);

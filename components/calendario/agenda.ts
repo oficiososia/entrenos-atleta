@@ -27,6 +27,7 @@ import type {
   CalendarDay,
 } from "@/lib/athlete/calendar";
 import { esDeporteDeFuerza } from "@/lib/actividades/discipline";
+import { noConstaQueLaHiciera } from "@/lib/actividades/sin-hacer";
 import { formatosParaElReloj } from "@/lib/descargar-al-reloj/disponible";
 import { tituloConTipo } from "@/lib/workouts/tipo-de-entreno";
 import type { DisciplineCode } from "@/lib/workouts/stringify";
@@ -58,6 +59,12 @@ export interface SesionDeLaAgenda {
   estado: { tono: TonoDelEstado; texto: string };
   /** Icono hueco: lo que aún no se ha hecho (o no se hizo). */
   hueco: boolean;
+  /**
+   * No consta que la hiciera (`lib/actividades/sin-hacer.ts`): su fila abre la
+   * sesión sin hacer y no la ficha de la sesión. Un encadenado no: sus dos
+   * tramos se ven juntos en su ficha.
+   */
+  sinHacer: boolean;
 }
 
 export interface CarreraDelDia {
@@ -227,6 +234,7 @@ function sesionDeEntreno(a: CalendarAssignment, fecha: string, hoy: string): Ses
     ),
     estado: estadoDelEntreno(a.compliance, fecha, hoy),
     hueco: marca !== "hecho",
+    sinHacer: noConstaQueLaHiciera({ status: a.status, cumplimiento: a.compliance }),
   };
 }
 
@@ -254,6 +262,7 @@ function sesionDeEncadenado(
     ),
     estado: estadoDelEncadenado(bici, carrera, fecha, hoy),
     hueco: marca !== "hecho",
+    sinHacer: false,
   };
 }
 
@@ -270,6 +279,7 @@ function sesionSuelta(act: CalendarActivity): SesionDeLaAgenda {
     medidas: v ? [{ hecho: v, plan: null }] : [],
     estado: { tono: "sin-plan", texto: "Sin plan" },
     hueco: false,
+    sinHacer: false,
   };
 }
 
