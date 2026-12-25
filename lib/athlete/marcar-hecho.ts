@@ -18,7 +18,7 @@ import type { AssignmentStatus } from "@/lib/athlete/queries";
  * Lo llaman `components/hoy/hoy-screen.tsx` (la sesión en foco de «Hoy», que
  * trata «fija» como «principal»: allí no hay tarjeta larga que recorrer) y
  * `components/agenda/estado-de-la-sesion.tsx` (el hook que comparten «Hoy» y
- * la tarjeta del día, `components/assignment-card.tsx`).
+ * la ficha de la sesión, `components/detalle-sesion/ficha-de-sesion.tsx`).
  */
 
 /** El texto de siempre, para los días que no son hoy. */

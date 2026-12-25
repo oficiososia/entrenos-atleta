@@ -23,7 +23,7 @@ import type { AssignmentActionResult } from "@/app/(app)/actions";
  * el servidor.
  *
  * `action` viaja como prop desde componentes de servidor: una server action es
- * una referencia serializable, así que ni `_shared.tsx` ni `assignment-card`
+ * una referencia serializable, así que ni `_shared.tsx` ni la ficha de la sesión
  * tienen que volverse cliente enteros.
  */
 export function AssignmentActionForm({

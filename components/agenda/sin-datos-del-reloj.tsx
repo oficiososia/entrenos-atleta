@@ -9,8 +9,8 @@ import { cn } from "@/lib/utils";
  * `lib/actividades/hecho-del-dia.ts`). Cuenta como hecha, con lo planificado;
  * esto solo dice que no hay medida. Con intervals.icu conectado, al lado, el
  * enlace al paso del asistente de «Integraciones» que enlaza el reloj (el
- * tutorial que ya existe, `?paso=icu-reloj`). Lo pintan la tarjeta del entreno
- * (`components/assignment-card.tsx`) y «Hoy» (`components/hoy/hoy-screen.tsx`).
+ * tutorial que ya existe, `?paso=icu-reloj`). Lo pintan la ficha de la sesión
+ * (`components/detalle-sesion/ficha-de-sesion.tsx`) y «Hoy» (`components/hoy/hoy-screen.tsx`).
  */
 export function SinDatosDelReloj({
   conIntervals,

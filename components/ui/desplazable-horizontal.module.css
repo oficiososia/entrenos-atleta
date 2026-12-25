@@ -92,14 +92,8 @@
   height: 20px;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .flecha:not([hidden]) {
-    animation: aparece var(--dur-fast) var(--ease-out);
-  }
-}
-
-@keyframes aparece {
-  from {
-    opacity: 0;
-  }
-}
+/* La flecha no lleva entrada animada: está dibujada en cuanto hay más que ver.
+ * Entraba con un fundido CSS desde opacidad 0 y, con las animaciones paradas
+ * (o en un navegador que no pinta cuadros, donde su reloj no avanza), se
+ * quedaba invisible: un botón que está pero no se ve. Misma regla que
+ * `components/forma/entrada.ts`: lo que hay se dibuja por defecto. */

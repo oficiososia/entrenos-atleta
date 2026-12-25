@@ -4,7 +4,7 @@ import { Annoyed, Frown, Laugh, Meh, Smile, type LucideIcon, type LucideProps } 
  * La sensación de un entreno («Cómo te ha ido»), en icono de línea en vez de
  * emoji: los emojis cambian de dibujo según el sistema y desentonaban con el
  * resto de la app (rediseño, 25-oct). La escala va de ceño a carcajada.
- * La usan la hoja de feedback, la tarjeta de Hoy y `assignment-card.tsx`.
+ * La usan la hoja de feedback, la tarjeta de Hoy y la ficha de la sesión.
  */
 const ICONO: Record<string, LucideIcon> = {
   very_bad: Frown,

@@ -247,7 +247,7 @@ describe("formatCadence", () => {
 
 /* ========================================================================== */
 /* formatPercent — función nueva: sustituye los `.toFixed(0)` de compliance   */
-/* en components/agenda/* y assignment-card.tsx                              */
+/* en components/agenda/* y la ficha de la sesión                            */
 /* ========================================================================== */
 
 describe("formatPercent", () => {

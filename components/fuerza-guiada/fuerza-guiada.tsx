@@ -1,12 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState, useTransition } from "react";
+import { Check, MessageCircle, Minus, Play, Plus, X } from "lucide-react";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState, useTransition, type CSSProperties } from "react";
 
 import { terminarFuerzaGuiada } from "@/app/(app)/fuerza/[id]/actions";
 import { Demostracion, MiniaturaDeDemostracion } from "@/components/ejercicios/demostracion";
-import { Compartido, nombreCompartido } from "@/components/layout/transiciones";
+import { Compartido, nombreCompartido, VOLVER } from "@/components/layout/transiciones";
 import { AvisoEnLinea } from "@/components/ui/aviso-en-linea";
+import { Icon } from "@/components/ui/icon";
+import { Sheet, SheetTitulo } from "@/components/ui/sheet";
 import type { StrengthItem } from "@/lib/athlete/strength";
 import { formatoKg, planDeLaSesion, seriesEnOrden, type EjercicioDelPlan } from "@/lib/fuerza-guiada/plan";
 import {
@@ -25,11 +28,29 @@ import { formatoReloj, fraccionRestante, haAcabado, restanteS } from "@/lib/fuer
 
 import styles from "./fuerza-guiada.module.css";
 
+/** A dónde se vuelve al cerrar: la ficha de la sesión (o «Hoy»). */
+export interface VueltaDeLaGuiada {
+  href: string;
+  texto: string;
+}
+
+const A_HOY: VueltaDeLaGuiada = { href: "/", texto: "Hoy" };
+
 /**
  * La fuerza guiada: cuatro pantallas (empezar → serie ⇄ descanso → resumen).
  * La lógica es pura y está en `lib/fuerza-guiada/` (con sus tests); aquí solo
  * se pinta, se cuenta el reloj y se guarda a medias en `localStorage` para que
  * cerrar Safari en mitad de la sesión no la pierda.
+ *
+ * La pantalla (23-dic-2026, dirección A · Ficha): UN ejercicio cada vez. Arriba
+ * la «✕» y el progreso por ejercicios; el vídeo o la foto; el nombre y la serie
+ * en curso; las cifras grandes con su «−» y su «+»; y abajo, al alcance del
+ * pulgar, «Serie hecha» (64 de alto) y los dos secundarios (56). El descanso
+ * es un anillo con el tiempo que queda. Es una pantalla empujada: en el móvil
+ * no lleva la barra de pestañas.
+ *
+ * `directo`: se viene de pulsar «Empezar» en la ficha de la sesión, así que no
+ * se enseña otra vez la pantalla de empezar (lo que hubiera a medias manda).
  */
 export function FuerzaGuiada({
   assignmentId,
@@ -38,6 +59,8 @@ export function FuerzaGuiada({
   ultimas,
   seriesDisponibles,
   yaHecha,
+  volver = A_HOY,
+  directo = false,
 }: {
   assignmentId: string;
   titulo: string;
@@ -45,27 +68,40 @@ export function FuerzaGuiada({
   ultimas: [number, number][];
   seriesDisponibles: boolean;
   yaHecha: boolean;
+  volver?: VueltaDeLaGuiada;
+  directo?: boolean;
 }) {
   const plan = useMemo(() => planDeLaSesion(items, new Map(ultimas)), [items, ultimas]);
   const clave = `fuerza-guiada:${assignmentId}`;
-  // Lo restaurado de `localStorage` va en el mismo estado: restaurar es UNA
-  // acción (sin un `setState` aparte dentro del efecto de abajo).
-  const [{ e: estado, restaurado }, despachar] = useReducer(
-    (s: { e: EstadoDeFuerza; restaurado: boolean }, a: Accion | { tipo: "restaurar"; estado: EstadoDeFuerza }) => {
-      if (a.tipo === "restaurar") return { e: a.estado, restaurado: true };
-      const e = registrar(plan, s.e, a);
-      return e === s.e ? s : { e, restaurado: s.restaurado };
+  // `restaurado` va en el mismo reductor: se sabe en el efecto de montar, y un
+  // `setState` aparte ahí sería un segundo pintado.
+  const [{ estado, restaurado }, despachar] = useReducer(
+    (s: { estado: EstadoDeFuerza; restaurado: boolean }, a: Accion | { tipo: "restaurar"; estado: EstadoDeFuerza }) => {
+      if (a.tipo === "restaurar") return { estado: a.estado, restaurado: true };
+      const siguiente = registrar(plan, s.estado, a);
+      return siguiente === s.estado ? s : { estado: siguiente, restaurado: s.restaurado };
     },
     plan,
-    (p) => ({ e: estadoInicial(p), restaurado: false }),
+    (p) => {
+      const inicial = estadoInicial(p);
+      return {
+        estado: directo && inicial.fase === "empezar" ? registrar(p, inicial, { tipo: "empezar", now: Date.now() }) : inicial,
+        restaurado: false,
+      };
+    },
   );
   const [now, setNow] = useState(() => Date.now());
+  const [cerrando, setCerrando] = useState(false);
 
-  // Restaurar lo que hubiera a medias (después de montar: localStorage no existe en el servidor).
+  // Restaurar lo que hubiera a medias (después de montar: localStorage no existe
+  // en el servidor). Viniendo de «Empezar», solo si ya había algo hecho o
+  // saltado: una sesión abierta y sin tocar no vale más que la recién empezada.
   useEffect(() => {
     const previo = deserializar(plan, window.localStorage.getItem(clave));
-    if (previo && previo.fase !== "empezar") despachar({ tipo: "restaurar", estado: previo });
-  }, [clave, plan]);
+    if (!previo || previo.fase === "empezar") return;
+    if (directo && Object.keys(previo.hechas).length === 0 && previo.saltados.length === 0) return;
+    despachar({ tipo: "restaurar", estado: previo });
+  }, [clave, plan, directo]);
 
   useEffect(() => {
     if (estado.fase === "empezar") return;
@@ -113,19 +149,30 @@ export function FuerzaGuiada({
 
   if (plan.ejercicios.length === 0) {
     return (
-      <main className={styles.pantalla}>
+      <div className={styles.pantalla}>
+        <div className={styles.barra}>
+          <Vuelta volver={volver} />
+        </div>
         <p className={styles.aviso}>Esta sesión no tiene ejercicios de fuerza.</p>
-        <Link href="/" className={styles.secundario}>
-          Volver a Hoy
-        </Link>
-      </main>
+      </div>
     );
   }
 
+  const enCurso = estado.fase === "serie" || estado.fase === "descanso";
+
   return (
-    <main className={styles.pantalla}>
+    <div className={styles.pantalla} data-fase={estado.fase}>
+      {enCurso ? <Barra plan={plan.ejercicios} estado={estado} onCerrar={() => setCerrando(true)} /> : null}
       {estado.fase === "empezar" ? (
-        <Empezar titulo={titulo} ejercicios={plan.ejercicios} totalSeries={plan.totalSeries} seriesDisponibles={seriesDisponibles} yaHecha={yaHecha} onEmpezar={() => accion({ tipo: "empezar", now: Date.now() })} />
+        <Empezar
+          titulo={titulo}
+          volver={volver}
+          ejercicios={plan.ejercicios}
+          totalSeries={plan.totalSeries}
+          seriesDisponibles={seriesDisponibles}
+          yaHecha={yaHecha}
+          onEmpezar={() => accion({ tipo: "empezar", now: Date.now() })}
+        />
       ) : estado.fase === "serie" ? (
         <Serie plan={plan.ejercicios} estado={estado} restaurado={restaurado} accion={accion} />
       ) : estado.fase === "descanso" ? (
@@ -135,12 +182,68 @@ export function FuerzaGuiada({
           assignmentId={assignmentId}
           plan={plan}
           estado={estado}
+          volver={volver}
           seriesDisponibles={seriesDisponibles}
           onGuardado={() => window.localStorage.removeItem(clave)}
           onVolver={(ejercicio, numero) => accion({ tipo: "irASerie", ejercicio, numero })}
         />
       )}
-    </main>
+
+      {/* La «✕»: terminar ya (al resumen) o salir y seguir luego. */}
+      <Sheet open={cerrando} onClose={() => setCerrando(false)} label="Cerrar la sesión guiada">
+        <SheetTitulo>¿Lo dejas aquí?</SheetTitulo>
+        <div className={styles.salida}>
+          <button
+            type="button"
+            className={styles.salidaFila}
+            onClick={() => {
+              setCerrando(false);
+              accion({ tipo: "terminar", now: Date.now() });
+            }}
+          >
+            <b>Terminar y ver el resumen</b>
+            <span>Guardas las series que llevas hechas</span>
+          </button>
+          <Link href={volver.href} transitionTypes={VOLVER} className={styles.salidaFila}>
+            <b>Salir y seguir luego</b>
+            <span>Se queda apuntado en este móvil</span>
+          </Link>
+          <button type="button" className={`${styles.secundario} ${styles.salidaSeguir}`} onClick={() => setCerrando(false)}>
+            Seguir entrenando
+          </button>
+        </div>
+      </Sheet>
+    </div>
+  );
+}
+
+function Vuelta({ volver }: { volver: VueltaDeLaGuiada }) {
+  return (
+    <Link href={volver.href} transitionTypes={VOLVER} className={styles.atras}>
+      <Icon name="atras" aria-hidden />
+      {volver.texto}
+    </Link>
+  );
+}
+
+/** La «✕» y el progreso: un tramo por ejercicio, relleno según sus series hechas. */
+function Barra({ plan, estado, onCerrar }: { plan: EjercicioDelPlan[]; estado: EstadoDeFuerza; onCerrar: () => void }) {
+  return (
+    <div className={styles.barra}>
+      <button type="button" className={styles.cerrar} aria-label="Cerrar la sesión guiada" onClick={onCerrar}>
+        <X aria-hidden />
+      </button>
+      <div className={styles.progreso} role="img" aria-label={`Ejercicio ${estado.ejercicio + 1} de ${plan.length}`}>
+        {plan.map((e, i) => {
+          let hechas = 0;
+          for (let n = 1; n <= e.series; n++) if (estado.hechas[claveDeSerie(i, n)]) hechas++;
+          return <span key={e.indice} style={{ "--hecho": e.series > 0 ? hechas / e.series : 0 } as CSSProperties} />;
+        })}
+      </div>
+      <span className={styles.cuenta} aria-hidden>
+        {estado.ejercicio + 1} de {plan.length}
+      </span>
+    </div>
   );
 }
 
@@ -154,6 +257,7 @@ function AvisoSinSeries() {
 
 function Empezar({
   titulo,
+  volver,
   ejercicios,
   totalSeries,
   seriesDisponibles,
@@ -161,6 +265,7 @@ function Empezar({
   onEmpezar,
 }: {
   titulo: string;
+  volver: VueltaDeLaGuiada;
   ejercicios: EjercicioDelPlan[];
   totalSeries: number;
   seriesDisponibles: boolean;
@@ -169,24 +274,26 @@ function Empezar({
 }) {
   return (
     <>
+      <div className={styles.barra}>
+        <Vuelta volver={volver} />
+      </div>
       <header className={styles.cabecera}>
-        <Link href="/" className={styles.atras} aria-label="Volver a Hoy">
-          ‹ Hoy
-        </Link>
-        <p className={styles.etiqueta}>Fuerza guiada</p>
         <h1 className={styles.titulo}>{titulo}</h1>
         <p className={styles.meta}>
-          {ejercicios.length} ejercicios · {totalSeries} series
+          {ejercicios.length} {ejercicios.length === 1 ? "ejercicio" : "ejercicios"}, {totalSeries} series
         </p>
       </header>
       <ol className={styles.lista}>
         {ejercicios.map((e) => (
-          <li key={e.indice} className={e.media ? `${styles.fila} ${styles.filaConMedia}` : styles.fila}>
-            {e.media ? <MiniaturaDeDemostracion media={e.media} nombre={e.nombre} /> : null}
+          <li key={e.indice} className={`${styles.fila} ${styles.filaConMedia}`}>
+            {/* La misma caja con miniatura o sin ella: las filas no bailan. */}
+            <span className={styles.filaMedia}>
+              {e.media ? <MiniaturaDeDemostracion media={e.media} nombre={e.nombre} /> : <Icon name="fuerza" aria-hidden />}
+            </span>
             <span className={styles.filaNombre}>{e.nombre}</span>
             <span className={styles.filaDosis}>
               {e.dosis}
-              {e.carga ? ` · ${e.carga}` : ""}
+              {e.carga ? `, ${e.carga}` : ""}
             </span>
             {e.ultimaKg != null ? <span className={styles.filaUltima}>La última vez: {formatoKg(e.ultimaKg)} kg</span> : null}
           </li>
@@ -198,13 +305,21 @@ function Empezar({
           Si la repites, se guardará encima.
         </AvisoEnLinea>
       ) : null}
-      <button type="button" className={styles.principal} onClick={onEmpezar}>
-        Empezar
-      </button>
+      <div className={styles.pie}>
+        <button type="button" className={`boton-oro ${styles.principal}`} onClick={onEmpezar}>
+          <Play aria-hidden />
+          Empezar
+        </button>
+      </div>
     </>
   );
 }
 
+/**
+ * Una cifra grande con su «−» y su «+» (56 de diana) y el número editable: al
+ * tocarla sale el teclado numérico (con coma para los kg). Sin valor enseña la
+ * raya de «sin dato» («— kg»), nunca un 0 que parezca un peso apuntado.
+ */
 function Paso({
   etiqueta,
   valor,
@@ -215,7 +330,7 @@ function Paso({
 }: {
   etiqueta: string;
   valor: number | null;
-  unidad: string;
+  unidad?: string;
   campo: Campo;
   decimal?: boolean;
   accion: (a: Accion) => void;
@@ -226,13 +341,14 @@ function Paso({
     <div className={styles.paso}>
       <span className={styles.pasoEtiqueta}>{etiqueta}</span>
       <div className={styles.pasoFila}>
-        <button type="button" className={styles.pasoBoton} aria-label={`Menos ${etiqueta.toLowerCase()}`} onClick={() => accion({ tipo: "ajustar", campo, delta: -PASO[campo] })}>
-          −
-        </button>
         <label className={styles.pasoValor}>
           <input
             className={styles.pasoInput}
+            style={{ width: `${Math.max(mostrado === "" ? 2 : 1, mostrado.length)}ch` }}
+            name={campo}
             inputMode={decimal ? "decimal" : "numeric"}
+            autoComplete="off"
+            enterKeyHint="done"
             aria-label={etiqueta}
             placeholder="—"
             value={mostrado}
@@ -247,10 +363,13 @@ function Paso({
               setTexto(null);
             }}
           />
-          <span className={styles.pasoUnidad}>{unidad}</span>
+          {unidad ? <span className={styles.pasoUnidad}>{unidad}</span> : null}
         </label>
+        <button type="button" className={styles.pasoBoton} aria-label={`Menos ${etiqueta.toLowerCase()}`} disabled={valor == null} onClick={() => accion({ tipo: "ajustar", campo, delta: -PASO[campo] })}>
+          <Minus aria-hidden />
+        </button>
         <button type="button" className={styles.pasoBoton} aria-label={`Más ${etiqueta.toLowerCase()}`} onClick={() => accion({ tipo: "ajustar", campo, delta: PASO[campo] })}>
-          +
+          <Plus aria-hidden />
         </button>
       </div>
     </div>
@@ -270,57 +389,73 @@ function Serie({
 }) {
   const e = plan[estado.ejercicio]!;
   const porTiempo = e.regimen === "tiempo";
+  // La serie de antes: la anterior de este ejercicio o la última del previo.
+  const anterior =
+    estado.numero > 1
+      ? { ejercicio: estado.ejercicio, numero: estado.numero - 1 }
+      : estado.ejercicio > 0
+        ? { ejercicio: estado.ejercicio - 1, numero: plan[estado.ejercicio - 1]!.series }
+        : null;
+  const pauta = [e.dosis, e.carga, e.descanso ? `descanso ${e.descanso}` : null].filter(Boolean).join(", ");
+  const apuntes = [
+    e.nota,
+    e.ultimaKg != null ? `La última vez: ${formatoKg(e.ultimaKg)} kg.` : null,
+    e.carga && estado.borrador.kg == null ? "Tu entrenador lo pauta en % de tu 1RM: apunta los kg que muevas." : null,
+    restaurado && Object.keys(estado.hechas).length > 0 ? "Sigues donde lo dejaste." : null,
+  ].filter(Boolean);
+  const titulo = <h1 className={styles.titulo}>{e.nombre}</h1>;
   return (
     <>
-      <header className={styles.cabecera}>
-        <p className={styles.etiqueta}>
-          Ejercicio {estado.ejercicio + 1} de {plan.length} · Serie {estado.numero} de {e.series}
-        </p>
-        {/* Punta del elemento compartido `ejercicio-<id>`: llega desde el
-            ejercicio de la lista (`components/previsualizacion/`). */}
-        {e.itemId != null ? (
-          <Compartido nombre={nombreCompartido.ejercicio(String(e.itemId))}>
-            <h1 className={styles.titulo}>{e.nombre}</h1>
-          </Compartido>
-        ) : (
-          <h1 className={styles.titulo}>{e.nombre}</h1>
-        )}
-        <p className={styles.meta}>
-          {e.dosis}
-          {e.carga ? ` · ${e.carga}` : ""}
-          {e.descanso ? ` · desc. ${e.descanso}` : ""}
-        </p>
-        {e.ultimaKg != null ? <p className={styles.ultima}>La última vez: {formatoKg(e.ultimaKg)} kg</p> : null}
-        {e.nota ? <p className={styles.nota}>{e.nota}</p> : null}
-        {restaurado && Object.keys(estado.hechas).length > 0 ? <p className={styles.nota}>Sigues donde lo dejaste.</p> : null}
-      </header>
       {/* Cómo se hace. `key`: al cambiar de ejercicio, vídeo nuevo desde el principio. */}
-      <Demostracion key={e.indice} media={e.media} nombre={e.nombre} />
-      <div className={styles.pasos} key={`${estado.ejercicio}:${estado.numero}`}>
+      <Demostracion key={e.indice} media={e.media} nombre={e.nombre} className={styles.demo} />
+      <header className={styles.cabecera}>
+        {/* Punta del elemento compartido `ejercicio-<id>`: llega desde el
+            ejercicio de la lista de la ficha. */}
+        {e.itemId != null ? <Compartido nombre={nombreCompartido.ejercicio(String(e.itemId))}>{titulo}</Compartido> : titulo}
+        <p className={styles.series}>
+          <span className={styles.puntos} aria-hidden>
+            {Array.from({ length: e.series }, (_, i) => (
+              <i key={i} data-hecha={Boolean(estado.hechas[claveDeSerie(estado.ejercicio, i + 1)]) || undefined} data-actual={i + 1 === estado.numero || undefined} />
+            ))}
+          </span>
+          Serie {estado.numero} de {e.series}
+        </p>
+        <p className={styles.meta}>Pauta: {pauta}</p>
+      </header>
+      <div className={styles.cifras} key={`${estado.ejercicio}:${estado.numero}`}>
         {porTiempo ? (
           <Paso etiqueta="Segundos" valor={estado.borrador.segundos} unidad="s" campo="segundos" accion={accion} />
         ) : (
-          <Paso etiqueta="Repeticiones" valor={estado.borrador.reps} unidad="reps" campo="reps" accion={accion} />
+          <Paso etiqueta="Repeticiones" valor={estado.borrador.reps} campo="reps" accion={accion} />
         )}
         {e.llevaKg || estado.borrador.kg != null ? (
           <Paso etiqueta="Peso" valor={estado.borrador.kg} unidad="kg" campo="kg" decimal accion={accion} />
         ) : (
           <button type="button" className={styles.enlace} onClick={() => accion({ tipo: "ajustar", campo: "kg", delta: PASO.kg })}>
-            + Añadir peso
+            <Plus aria-hidden />
+            Añadir peso
           </button>
         )}
-        {e.carga && estado.borrador.kg == null ? <p className={styles.nota}>Tu entrenador lo pauta en % de tu 1RM: apunta los kg que muevas.</p> : null}
       </div>
-      <button type="button" className={styles.principal} onClick={() => accion({ tipo: "serieHecha", now: Date.now() })}>
-        Serie hecha
-      </button>
-      <div className={styles.secundarias}>
-        <button type="button" className={styles.secundario} onClick={() => accion({ tipo: "saltarEjercicio", now: Date.now() })}>
-          Saltar ejercicio
+      {apuntes.length > 0 ? (
+        <p className={styles.nota}>
+          <MessageCircle aria-hidden />
+          <span>{apuntes.join(" ")}</span>
+        </p>
+      ) : null}
+      <div className={styles.pie}>
+        <button type="button" className={`boton-oro ${styles.principal}`} onClick={() => accion({ tipo: "serieHecha", now: Date.now() })}>
+          <Check aria-hidden />
+          Serie hecha
         </button>
-        <button type="button" className={styles.secundario} onClick={() => accion({ tipo: "terminar", now: Date.now() })}>
-          Terminar
-        </button>
+        <div className={styles.secundarias}>
+          <button type="button" className={styles.secundario} disabled={!anterior} onClick={() => anterior && accion({ tipo: "irASerie", ...anterior })}>
+            Anterior
+          </button>
+          <button type="button" className={styles.secundario} onClick={() => accion({ tipo: "saltarEjercicio", now: Date.now() })}>
+            Saltar ejercicio
+          </button>
+        </div>
       </div>
     </>
   );
@@ -345,32 +480,38 @@ function DescansoVista({
   const C = 2 * Math.PI * R;
   return (
     <>
-      <header className={styles.cabecera}>
-        <p className={styles.etiqueta}>Descanso</p>
-      </header>
-      <div className={styles.reloj} role="timer" aria-live="off" aria-label={`Quedan ${formatoReloj(resta)}`}>
-        <svg viewBox="0 0 200 200" className={styles.anillo} aria-hidden>
-          <circle cx="100" cy="100" r={R} className={styles.anilloFondo} />
-          <circle cx="100" cy="100" r={R} className={styles.anilloArco} strokeDasharray={C} strokeDashoffset={C * (1 - fraccion)} />
-        </svg>
-        <span className={styles.relojCifra}>{formatoReloj(resta)}</span>
+      <div className={styles.descanso}>
+        <h1 className={styles.descansoTitulo}>Descanso</h1>
+        <div className={styles.reloj} role="timer" aria-live="off" aria-label={`Quedan ${formatoReloj(resta)} de ${formatoReloj(d.totalS)}`}>
+          <svg viewBox="0 0 200 200" className={styles.anillo} aria-hidden>
+            <circle cx="100" cy="100" r={R} className={styles.anilloFondo} />
+            <circle cx="100" cy="100" r={R} className={styles.anilloArco} strokeDasharray={C} strokeDashoffset={C * (1 - fraccion)} />
+          </svg>
+          <span className={styles.relojCifra}>{formatoReloj(resta)}</span>
+          <span className={styles.relojTotal}>de {formatoReloj(d.totalS)}</span>
+        </div>
+        <p className={styles.siguiente}>
+          <span>Ahora</span>
+          <b>
+            {siguiente.nombre}, serie {estado.numero} de {siguiente.series}
+          </b>
+        </p>
+        {/* Si lo siguiente es un ejercicio nuevo, el descanso es el momento de ver cómo se hace. */}
+        {estado.numero === 1 && siguiente.media ? <Demostracion key={siguiente.indice} media={siguiente.media} nombre={siguiente.nombre} className={styles.demo} /> : null}
       </div>
-      <div className={styles.secundarias}>
-        <button type="button" className={styles.secundario} onClick={() => accion({ tipo: "sumarDescanso", deltaS: -15, now: Date.now() })}>
-          −15 s
-        </button>
-        <button type="button" className={styles.secundario} onClick={() => accion({ tipo: "sumarDescanso", deltaS: 15, now: Date.now() })}>
-          +15 s
+      <div className={styles.pie}>
+        <div className={styles.secundarias}>
+          <button type="button" className={styles.secundario} onClick={() => accion({ tipo: "sumarDescanso", deltaS: -15, now: Date.now() })}>
+            −15 s
+          </button>
+          <button type="button" className={styles.secundario} onClick={() => accion({ tipo: "sumarDescanso", deltaS: 15, now: Date.now() })}>
+            +15 s
+          </button>
+        </div>
+        <button type="button" className={`boton-oro ${styles.principal}`} onClick={() => accion({ tipo: "terminarDescanso" })}>
+          Terminar el descanso
         </button>
       </div>
-      <p className={styles.siguiente}>
-        Ahora: {siguiente.nombre} · serie {estado.numero} de {siguiente.series}
-      </p>
-      {/* Si lo siguiente es un ejercicio nuevo, el descanso es el momento de ver cómo se hace. */}
-      {estado.numero === 1 && siguiente.media ? <Demostracion key={siguiente.indice} media={siguiente.media} nombre={siguiente.nombre} /> : null}
-      <button type="button" className={styles.principal} onClick={() => accion({ tipo: "terminarDescanso" })}>
-        Saltar descanso
-      </button>
     </>
   );
 }
@@ -379,6 +520,7 @@ function Resumen({
   assignmentId,
   plan,
   estado,
+  volver,
   seriesDisponibles,
   onGuardado,
   onVolver,
@@ -386,6 +528,7 @@ function Resumen({
   assignmentId: string;
   plan: ReturnType<typeof planDeLaSesion>;
   estado: EstadoDeFuerza;
+  volver: VueltaDeLaGuiada;
   seriesDisponibles: boolean;
   onGuardado: () => void;
   onVolver: (ejercicio: number, numero: number) => void;
@@ -413,8 +556,7 @@ function Resumen({
   if (resultado?.ok) {
     return (
       <>
-        <header className={styles.cabecera}>
-          <p className={styles.etiqueta}>Guardado</p>
+        <header className={`${styles.cabecera} ${styles.cabeceraSola}`}>
           <h1 className={styles.titulo}>Sesión hecha</h1>
           <p className={styles.meta}>
             {resultado.seriesGuardadas
@@ -422,25 +564,29 @@ function Resumen({
               : "Tu entrenador ve el RPE y el resumen de las series en el comentario."}
           </p>
         </header>
-        <Link href="/" className={styles.principal}>
-          Volver a Hoy
-        </Link>
+        <div className={styles.pie}>
+          <Link href={volver.href} transitionTypes={VOLVER} className={`boton-oro ${styles.principal}`}>
+            Volver a {volver.texto === "Hoy" ? "Hoy" : "la sesión"}
+          </Link>
+        </div>
       </>
     );
   }
 
+  const cifras = [
+    r.minutos != null ? `${r.minutos} min` : null,
+    r.kgLevantados > 0 ? `${formatoKg(r.kgLevantados)} kg movidos` : null,
+    r.porDebajo > 0 ? `${r.porDebajo} por debajo de la pauta` : null,
+  ].filter(Boolean);
+
   return (
     <>
-      <header className={styles.cabecera}>
-        <p className={styles.etiqueta}>Resumen</p>
+      <header className={`${styles.cabecera} ${styles.cabeceraSola}`}>
+        <p className={styles.meta}>Resumen</p>
         <h1 className={styles.titulo}>
           {r.seriesHechas} de {r.seriesTotales} series
         </h1>
-        <p className={styles.meta}>
-          {[r.minutos != null ? `${r.minutos} min` : null, r.kgLevantados > 0 ? `${formatoKg(r.kgLevantados)} kg movidos` : null, r.porDebajo > 0 ? `${r.porDebajo} por debajo de la pauta` : null]
-            .filter(Boolean)
-            .join(" · ")}
-        </p>
+        {cifras.length > 0 ? <p className={styles.meta}>{cifras.join(", ")}</p> : null}
       </header>
       <ol className={styles.lista}>
         {r.ejercicios.map((e, i) => (
@@ -475,8 +621,8 @@ function Resumen({
         </div>
       </fieldset>
       <label className={styles.comentario}>
-        <span className={styles.pasoEtiqueta}>Comentario para tu entrenador</span>
-        <textarea value={nota} onChange={(ev) => setNota(ev.currentTarget.value)} rows={3} maxLength={800} placeholder="Opcional" />
+        <span className={styles.pasoEtiqueta}>Comentario para tu entrenador (opcional)</span>
+        <textarea name="comentario" autoComplete="off" value={nota} onChange={(ev) => setNota(ev.currentTarget.value)} rows={3} maxLength={800} placeholder="Sensaciones, molestias, cambios de peso…" />
       </label>
       {seriesDisponibles ? null : <AvisoSinSeries />}
       {resultado && !resultado.ok ? (
@@ -484,14 +630,16 @@ function Resumen({
           {resultado.error}
         </AvisoEnLinea>
       ) : null}
-      <button type="button" className={styles.principal} onClick={guardar} disabled={pendiente || r.seriesHechas === 0}>
-        {pendiente ? "Guardando…" : "Guardar y marcar hecha"}
-      </button>
-      {pendienteDeHacer ? (
-        <button type="button" className={styles.secundario} onClick={() => onVolver(pendienteDeHacer.ejercicio, pendienteDeHacer.numero)}>
-          Seguir entrenando
+      <div className={styles.pie}>
+        <button type="button" className={`boton-oro ${styles.principal}`} onClick={guardar} disabled={pendiente || r.seriesHechas === 0} aria-busy={pendiente || undefined}>
+          {pendiente ? "Guardando…" : "Guardar y marcar hecha"}
         </button>
-      ) : null}
+        {pendienteDeHacer ? (
+          <button type="button" className={styles.secundario} onClick={() => onVolver(pendienteDeHacer.ejercicio, pendienteDeHacer.numero)}>
+            Seguir entrenando
+          </button>
+        ) : null}
+      </div>
     </>
   );
 }
