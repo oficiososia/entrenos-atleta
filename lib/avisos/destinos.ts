@@ -13,8 +13,8 @@
  *
  *   const vuelta = vueltaDesde(searchParams.desde) ?? laDeSiempre;
  *
- * Hoy conoce «avisos». Cuando la ficha de la sesión llegue a main con su
- * `OrigenDeLaFicha` («hoy»), se junta aquí o allí, pero en uno solo.
+ * Conoce «avisos» y «hoy» (el origen que ya usaba la ficha de la sesión,
+ * `lib/detalle-sesion/enlace.ts`). Un origen nuevo se añade en `VUELTAS`.
  */
 
 /** El valor de `?desde=` que dice «vengo de Avisos». */
@@ -22,6 +22,15 @@ export const DESDE_AVISOS = "avisos";
 
 /** La vuelta que pinta un destino abierto desde un aviso. */
 export const VUELTA_A_AVISOS = { href: "/avisos", texto: "Avisos" } as const;
+
+/** El valor de `?desde=` que dice «vengo de Hoy» (la ficha de la sesión). */
+export const DESDE_HOY = "hoy";
+
+/**
+ * La vuelta a «Hoy». Su `href` es el de hoy mismo: la ficha de la sesión lo
+ * cambia por el día que se miraba allí (`volverAHoy`).
+ */
+export const VUELTA_A_HOY = { href: "/", texto: "Hoy" } as const;
 
 /** Lo que pinta un botón de volver: a dónde lleva y qué dice. */
 export interface Vuelta {
@@ -35,6 +44,7 @@ export type Desde = string | readonly string[] | null | undefined;
 /** Cada origen conocido y su vuelta. Un origen nuevo se añade AQUÍ. */
 const VUELTAS: Readonly<Record<string, Vuelta>> = {
   [DESDE_AVISOS]: VUELTA_A_AVISOS,
+  [DESDE_HOY]: VUELTA_A_HOY,
 };
 
 /**

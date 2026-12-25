@@ -3,11 +3,13 @@ import { describe, expect, it } from "vitest";
 import {
   conOrigen,
   DESDE_AVISOS,
+  DESDE_HOY,
   HREF_DE_LA_CARRERA,
   HREF_DE_LAS_INSIGNIAS,
   hrefDeLaSesion,
   hrefDelCalendario,
   VUELTA_A_AVISOS,
+  VUELTA_A_HOY,
   vueltaDesde,
   vuelveAAvisos,
 } from "./destinos";
@@ -19,8 +21,14 @@ describe("de dónde se vino (`?desde=`)", () => {
     expect(vuelveAAvisos("avisos")).toBe(true);
   });
 
+  it("«hoy» da la vuelta a Hoy (la ficha de la sesión le pone el día que se miraba)", () => {
+    expect(vueltaDesde("hoy")).toEqual({ href: "/", texto: "Hoy" });
+    expect(vueltaDesde(DESDE_HOY)).toBe(VUELTA_A_HOY);
+    expect(vuelveAAvisos("hoy")).toBe(false);
+  });
+
   it("sin `desde`, o con uno que no conoce, no dice nada: el destino pinta su vuelta de siempre", () => {
-    for (const valor of [undefined, null, "", "hoy", "Avisos", " avisos", "avisos/", "calendario"]) {
+    for (const valor of [undefined, null, "", "Hoy", "Avisos", " avisos", "avisos/", "calendario"]) {
       expect(vueltaDesde(valor)).toBeNull();
       expect(vuelveAAvisos(valor)).toBe(false);
     }
