@@ -126,7 +126,7 @@ export function EventRow({ event, relative, dateLabel, hero, pasada = false }: E
           <AlertDialog
             open={confirmingDelete}
             onOpenChange={setConfirmingDelete}
-            title={`Eliminar "${event.name}"`}
+            title={`Eliminar «${event.name}»`}
             description="Esta acción no se puede deshacer."
             confirmLabel="Eliminar"
             cancelLabel="Cancelar"

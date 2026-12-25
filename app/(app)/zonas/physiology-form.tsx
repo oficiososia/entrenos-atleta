@@ -3,6 +3,8 @@
 import { LIMITE_RITMO } from "@/lib/athlete/limites";
 import { useActionState, useState, useTransition } from "react";
 
+import { conDosPuntos } from "./ritmo";
+
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { GuardarEnLaBarra } from "@/components/cuenta/accion-de-barra";
@@ -10,6 +12,7 @@ import {
   GrupoDeAjustes,
   piezasDeFila as f,
   piezasDeFormulario as c,
+  aLaVista,
 } from "@/components/cuenta/lista-de-ajustes";
 import s from "@/components/cuenta/ajustes.module.css";
 import { RANGOS } from "@/lib/athlete/rangos-fisiologicos";
@@ -219,15 +222,15 @@ export function PhysiologyForm({
         >
           {guardando ? "Guardando…" : "Guardar"}
         </Button>
-        <div className={z.avisos} aria-live="polite">
+        <div className={z.avisos}>
           {state?.ok === true && state.blocked === 0 && (
-            <p role="status" className={c.estado} data-tono="hecho">
+            <p ref={aLaVista} role="status" className={c.estado} data-tono="hecho">
               {resumenGuardado(state)}
             </p>
           )}
           {state?.ok === true &&
             state.avisos.map((aviso) => (
-              <p key={aviso} className={c.estado} data-tono="aviso">
+              <p key={aviso} role="status" className={c.estado} data-tono="aviso">
                 {aviso}
               </p>
             ))}
@@ -236,14 +239,14 @@ export function PhysiologyForm({
               propio: lo primero sí funcionó, lo segundo no, y no es culpa de
               los datos del atleta. */}
           {state?.ok === true && state.blocked > 0 && (
-            <p className={c.estado} data-tono="aviso">
+            <p ref={aLaVista} role="status" className={c.estado} data-tono="aviso">
               Frecuencia cardiaca guardada, pero el TSS no se pudo escribir en {state.blocked}{" "}
               {state.blocked === 1 ? "actividad" : "actividades"}. Es un problema de permisos de la aplicación, no
               de tus datos: avisa a tu entrenador.
             </p>
           )}
           {state?.ok === false && (
-            <p role="alert" className={c.estado} data-tono="error">
+            <p ref={aLaVista} role="alert" className={c.estado} data-tono="error">
               {state.error}
             </p>
           )}
@@ -313,7 +316,18 @@ function FilaDeUmbral({
         enterKeyHint="done"
         {...(tipo === "numero"
           ? { type: "number", inputMode: "numeric" as const, step: "1", min: String(rango?.min ?? 0), ...(rango ? { max: String(rango.max) } : {}), placeholder }
-          : { type: "text", inputMode: "numeric" as const, pattern: "[0-9]{1,2}:[0-9]{2}", placeholder: "mm:ss", maxLength: LIMITE_RITMO })}
+          : {
+              type: "text",
+              inputMode: "numeric" as const,
+              pattern: "[0-9]{1,2}:[0-9]{2}",
+              placeholder: "mm:ss",
+              maxLength: LIMITE_RITMO,
+              onInput: (e: React.FormEvent<HTMLInputElement>) => {
+                const campo = e.currentTarget;
+                const puesto = conDosPuntos(campo.value);
+                if (puesto !== campo.value) campo.value = puesto;
+              },
+            })}
         className={cn(c.campo, c.cifra, z.campoCorto, "peer")}
       />
       <span className={cn(c.unidad, z.unidadCorta, tipo === "numero" && "peer-placeholder-shown:hidden")}>{unidad}</span>

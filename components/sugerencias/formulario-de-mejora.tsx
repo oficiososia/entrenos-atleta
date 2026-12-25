@@ -102,7 +102,7 @@ export function FormularioDeMejora({
                 {errorTexto}
               </span>
             ) : null}
-            <span id="mejora-contador" aria-live="polite" className={v.contador} data-lleno={largo >= MAX_TEXTO ? "" : undefined}>
+            <span id="mejora-contador" className={v.contador} data-lleno={largo >= MAX_TEXTO ? "" : undefined}>
               {largo}/{MAX_TEXTO}
             </span>
           </div>

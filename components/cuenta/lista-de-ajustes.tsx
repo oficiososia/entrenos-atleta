@@ -238,6 +238,16 @@ export function FilaDeAjustesEsqueleto({
  * «Formularios»): el campo sin caja dentro de una fila, la fila de bloque con
  * la etiqueta arriba, las opciones de marcar y el pie con el botón y el estado.
  */
+/**
+ * `ref` de un aviso que aparece tras guardar («Guardado», el error del
+ * servidor): lo trae a la vista si quedó fuera, bajo el teclado o más abajo del
+ * botón de la barra. Es una función estable, así que solo corre al montarse el
+ * aviso, no en cada pintado.
+ */
+export function aLaVista(el: HTMLElement | null): void {
+  el?.scrollIntoView({ block: "nearest" });
+}
+
 export const piezasDeFormulario = {
   /** `<input>` dentro de una fila: sin caja, a la derecha (o `data-izquierda`). */
   campo: s.campo,

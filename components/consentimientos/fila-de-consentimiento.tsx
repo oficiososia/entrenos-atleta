@@ -60,6 +60,7 @@ export function FilaDeConsentimiento({
   necesitaSalud?: boolean;
 }) {
   const [confirmando, setConfirmando] = useState(false);
+  const [vuelve, setVuelve] = useState(false);
   const [guardando, empezar] = useTransition();
   const [resultado, setResultado] = useState<{ tono: "hecho" | "error"; texto: string } | null>(null);
   const dado = estado.otorgado === true;
@@ -127,7 +128,18 @@ export function FilaDeConsentimiento({
           <button type="button" className={CLASE_PELIGRO} onClick={() => cambiar("no")} disabled={guardando} aria-busy={guardando || undefined}>
             <ContenidoDeFila titulo="Sí, retirar" chevron={false} derecha={giro} />
           </button>
-          <button type="button" className={CLASE_ACCION} onClick={() => setConfirmando(false)} disabled={guardando}>
+          <button
+            type="button"
+            className={CLASE_ACCION}
+            // El botón «Retirar» que tenía el foco se va al abrir esto: el foco
+            // pasa a «Cancelar», y al cancelar vuelve a «Retirar».
+            autoFocus
+            onClick={() => {
+              setConfirmando(false);
+              setVuelve(true);
+            }}
+            disabled={guardando}
+          >
             <ContenidoDeFila titulo="Cancelar" chevron={false} />
           </button>
         </div>
@@ -135,6 +147,7 @@ export function FilaDeConsentimiento({
         <button
           type="button"
           className={CLASE_PELIGRO}
+          autoFocus={vuelve}
           onClick={() => (tipo === "salud" ? setConfirmando(true) : cambiar("no"))}
           disabled={guardando}
           aria-busy={guardando || undefined}

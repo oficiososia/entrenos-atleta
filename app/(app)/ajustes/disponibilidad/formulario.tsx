@@ -11,6 +11,7 @@ import {
   GruposDeAjustes,
   piezasDeFila,
   piezasDeFormulario,
+  aLaVista,
 } from "@/components/cuenta/lista-de-ajustes";
 import { cn } from "@/lib/utils";
 import { diasEnPalabras } from "@/components/calendario/labels";
@@ -449,7 +450,7 @@ export function FormularioMiSemana({
                   className={piezasDeFormulario.opcion}
                   onClick={() => tocar(setVaso)(vaso === m ? null : m)}
                 >
-                  {m} m
+                  {m}&nbsp;m
                 </button>
               ))}
             </div>
@@ -508,6 +509,7 @@ export function FormularioMiSemana({
       {estado === "error" && motivo ? (
         <p
           key="error"
+          ref={aLaVista}
           id={ID_ERROR}
           role="alert"
           data-tono="error"
