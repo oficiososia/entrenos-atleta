@@ -1,0 +1,789 @@
+/*
+ * ENTRAR (23-dic-2026): bienvenida, iniciar sesión, recuperar, el código del
+ * club, el alta, poner la contraseña y los permisos al entrar.
+ *
+ * Base iPhone y marca Nexo, del boceto aprobado
+ * (`entrenos-archivo/2026-12-23-mockup-ajustes-chat-entrar`): fondo agrupado
+ * de iOS, letra del sistema, campos en caja blanca de radio 10, el botón
+ * principal de los tokens compartidos (`.boton-oro`: 600, radio 10, sin halo)
+ * y las acciones secundarias como enlaces de texto.
+ *
+ * Los colores, radios y tiempos salen de los tokens de `app/globals.css` y del
+ * kit de la marca; aquí no hay ningún color de marca escrito a mano. Las
+ * medidas van en rem para que sigan el tamaño de letra del sistema.
+ */
+
+.pantalla {
+  /* El relleno terciario de iOS (el mismo de la pista del selector segmentado
+   * del kit): el botón secundario y los tramos sin hacer de la barra de pasos. */
+  --entrar-relleno: light-dark(rgb(118 118 128 / 0.12), rgb(118 118 128 / 0.24));
+  --entrar-error-tinte: color-mix(in srgb, var(--color-danger-text) 10%, var(--color-surface));
+  --entrar-exito-tinte: color-mix(in srgb, var(--color-success-text) 14%, var(--color-surface));
+  /* Lo que tapa el teclado en iOS (lo mide `useBotonSobreElTeclado`). */
+  --entrar-teclado: 0px;
+
+  position: relative;
+  display: flex;
+  justify-content: center;
+  min-height: 100dvh;
+  background: var(--color-bg);
+  color: var(--color-fg);
+}
+
+/* El cielo de la bienvenida: del latón claro (Noche azulada en oscuro) al
+ * fondo, en la mitad de arriba. Decorativo y fijo: no se mueve al deslizar. */
+.cielo::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: min(46dvh, 420px);
+  background: linear-gradient(
+    180deg,
+    light-dark(var(--marca-cielo-3-claro), var(--marca-cielo-2-oscuro)) 0%,
+    var(--color-bg) 100%
+  );
+  pointer-events: none;
+}
+
+.columna {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 440px;
+  min-height: 100dvh;
+  padding: calc(env(safe-area-inset-top, 0px) + 8px) 24px
+    calc(env(safe-area-inset-bottom, 0px) + 12px + var(--entrar-teclado));
+}
+
+.ancha {
+  max-width: 560px;
+}
+
+/* Tableta y escritorio: la misma columna, centrada y sin pegarse arriba. */
+@media (min-width: 768px) {
+  .columna {
+    min-height: 0;
+    padding-top: clamp(40px, 10dvh, 96px);
+    padding-bottom: calc(40px + var(--entrar-teclado));
+  }
+  .pantalla {
+    align-items: flex-start;
+  }
+}
+
+/* Dentro de la app (el error de una pantalla): la región principal, el fondo
+ * y la barra son de la app. La columna no pide el alto de la ventana. */
+.dentro {
+  flex: 1;
+  min-height: 0;
+  background: transparent;
+}
+.dentro .columna {
+  min-height: 0;
+  padding-top: 8px;
+  padding-bottom: 24px;
+}
+.dentro .botonera {
+  margin-top: 32px;
+}
+
+/* ── Cabecera: volver, marca, título ── */
+
+.volver {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 2px;
+  min-height: var(--touch);
+  margin: 0 0 0 -10px;
+  padding: 0 10px 0 4px;
+  border-radius: var(--radio-chip);
+  color: var(--color-acento-texto);
+  font-size: 1.0625rem;
+}
+
+.marca {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  margin-top: 10px;
+  /* El icono de la app: Noche fija (no se invierte con el tema) y el radio
+   * del icono de iOS (22,5 % del lado). */
+  border-radius: 22.5%;
+  background: var(--marca-tinta);
+  box-shadow: 0 0 0 0.5px light-dark(transparent, rgb(255 255 255 / 0.18));
+}
+
+.marcaGrande {
+  width: 64px;
+  height: 64px;
+  margin-top: 40px;
+}
+
+.nombreDeMarca {
+  margin-top: 12px;
+  color: var(--color-fg-muted);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.titulo {
+  margin-top: 18px;
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+.tituloGrande {
+  margin-top: 22px;
+  font-size: 2.125rem;
+  line-height: 1.12;
+}
+
+.sub {
+  margin-top: 6px;
+  color: var(--color-fg-muted);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
+.subGrande {
+  max-width: 28ch;
+  margin-top: 12px;
+  font-size: 1.0625rem;
+}
+
+/* ── Los pasos del alta ── */
+
+.pasos {
+  display: flex;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.pasos > i {
+  flex: 1;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--entrar-relleno);
+}
+
+.pasos > i[data-hecho] {
+  background: var(--color-acento-relleno);
+}
+
+.pasoTexto {
+  margin-top: 8px;
+  color: var(--color-fg-subtle);
+  font-size: 0.8125rem;
+}
+
+/* ── Formulario ── */
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 22px;
+}
+
+.formJunto {
+  gap: 10px;
+}
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.etiqueta {
+  margin: 0 0 6px 2px;
+  color: var(--color-fg-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.caja {
+  display: flex;
+  align-items: center;
+  border-radius: var(--radio-control);
+  background: var(--color-surface);
+  box-shadow: inset 0 0 0 0.5px var(--color-border);
+  transition: box-shadow var(--dur-base) var(--ease-out);
+}
+
+/* El foco ES el marco latón de la caja (el campo coincide con
+ * `:focus-visible` también al tocarlo): se apaga el anillo global para no
+ * pintar dos marcos. En alto contraste forzado vuelve el contorno. */
+.caja:focus-within {
+  box-shadow: inset 0 0 0 1.5px var(--color-focus);
+}
+
+.caja[data-mal] {
+  box-shadow: inset 0 0 0 1.5px var(--color-danger-text);
+}
+
+.entrada {
+  flex: 1;
+  min-width: 0;
+  /* 50 de alto y 17 de letra (nunca menos de 16: iOS amplía al enfocar). */
+  height: 3.125rem;
+  min-height: var(--touch);
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radio-control);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 1.0625rem;
+}
+
+.entrada:focus-visible {
+  outline: none;
+}
+
+.entrada::placeholder {
+  color: var(--color-fg-subtle);
+  opacity: 1;
+}
+
+/* El relleno automático del navegador no tapa la caja ni cambia la letra. */
+.entrada:autofill {
+  -webkit-text-fill-color: var(--color-fg);
+  box-shadow: inset 0 0 0 100px var(--color-surface);
+  caret-color: var(--color-fg);
+}
+
+.codigo {
+  font-family: var(--font-notacion);
+  font-size: 1.25rem;
+  letter-spacing: 0.12em;
+  text-transform: lowercase;
+}
+
+.codigo::placeholder {
+  letter-spacing: 0.12em;
+}
+
+.ojo {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--touch);
+  height: var(--touch);
+  margin-right: 3px;
+  border-radius: var(--radio-chip);
+  color: var(--color-fg-subtle);
+}
+
+.ayuda {
+  margin: 7px 2px 0;
+  color: var(--color-fg-subtle);
+  font-size: 0.8125rem;
+  line-height: 1.35;
+}
+
+.error {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 7px 2px 0;
+  color: var(--color-danger-text);
+  font-size: 0.84375rem;
+  line-height: 1.35;
+}
+
+.error > svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+/* «No hay conexión», junto al botón. Vacío no ocupa ni deja su hueco en la
+ * columna, pero SIGUE en el árbol de accesibilidad (por eso no es
+ * `display: none`): una región viva que aparece ya llena no siempre se anuncia. */
+.sinRed {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0 2px;
+  color: var(--color-danger-text);
+  font-size: 0.84375rem;
+  line-height: 1.35;
+}
+.sinRed:empty {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.sinRed > svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+/* ── Aviso del formulario entero (credenciales) ── */
+
+.aviso {
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
+  padding: 12px 14px;
+  border-radius: var(--radio-tarjeta);
+  background: var(--entrar-error-tinte);
+  color: var(--color-danger-text);
+  font-size: 0.90625rem;
+  line-height: 1.35;
+}
+
+.aviso > svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+.aviso[data-tono="dato"] {
+  background: var(--entrar-relleno);
+  color: var(--color-fg);
+}
+
+/* ── Botones y enlaces ── */
+
+/* El principal es `<Button variant="oro" size="lg">` (`.boton-oro` +
+ * `.boton-grande`): aquí solo su alto de 50, el del campo de al lado. */
+.principal {
+  min-height: 3.125rem;
+  font-size: 1.0625rem;
+}
+
+.secundario {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 3.125rem;
+  padding: 0 16px;
+  border-radius: var(--radio-boton);
+  background: var(--entrar-relleno);
+  color: var(--color-fg);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.enlace {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--touch);
+  padding: 0 6px;
+  border-radius: var(--radio-chip);
+  color: var(--color-acento-texto);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  text-align: center;
+}
+
+.enlaceDerecha {
+  align-self: flex-end;
+  margin: -8px -6px -8px 0;
+}
+
+.enlaceIzquierda {
+  align-self: flex-start;
+  margin-left: -4px;
+}
+
+@media (hover: hover) {
+  .enlace:hover,
+  .volver:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  /* Con ratón, lo que se pulsa lo dice al pasar por encima: el mismo velo
+   * del pulsado, más suave. El pulsado en sí lo pone `.pulsable`. */
+  .secundario:hover:not(:disabled, :active),
+  .chip:hover:not([aria-pressed="true"], :active),
+  .anadir:hover:not(:active),
+  .ojo:hover:not(:active),
+  .quitar:hover:not(:active) {
+    background-image: linear-gradient(rgb(118 118 128 / 0.1), rgb(118 118 128 / 0.1));
+  }
+}
+
+.botonera {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 24px;
+}
+
+.botoneraCentrada {
+  align-items: center;
+  gap: 2px;
+}
+
+.nota {
+  color: var(--color-fg-subtle);
+  font-size: 0.78125rem;
+  line-height: 1.4;
+  text-align: center;
+  text-wrap: pretty;
+}
+
+/* Un dato para dar a soporte (la referencia de un fallo): pequeño, a la izquierda. */
+.referencia {
+  margin-top: 12px;
+  color: var(--color-fg-subtle);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+/* El cuerpo ocupa lo que haya: su botonera baja al fondo y el pie legal
+ * queda siempre debajo. */
+.cuerpo {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.pie {
+  margin-top: 8px;
+}
+
+/* Mientras el contenido aún no ha llegado (el alta espera al navegador para
+ * leer su borrador; el acceso por enlace llega en un segundo trozo), el pie
+ * no se pinta: si no, sale arriba y luego salta hacia abajo. */
+.cuerpo:has(> [aria-busy="true"]) + .pie {
+  display: none;
+}
+
+/* ── Bienvenida: lo que hay dentro ── */
+
+.valores {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 28px;
+}
+
+.valores > li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  color: var(--color-fg-muted);
+  font-size: 0.90625rem;
+  line-height: 1.35;
+}
+
+.valores b {
+  display: block;
+  color: var(--color-fg);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.cuadro {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  margin-top: 2px;
+  border-radius: 7px;
+  color: #fff;
+}
+
+.cuadro[data-color="laton"] {
+  background: var(--color-acento-relleno);
+  color: var(--oro-tx);
+}
+.cuadro[data-color="noche"] {
+  background: light-dark(var(--marca-texto-suave-claro), var(--marca-tinta-hover));
+}
+.cuadro[data-color="azul"] {
+  background: var(--color-coach);
+  color: var(--color-coach-fg);
+}
+
+/* ── Tarjeta de texto y de permiso ── */
+
+.tarjeta {
+  padding: 14px;
+  border-radius: var(--radio-tarjeta);
+  background: var(--color-surface);
+}
+
+.grupo {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.rotulo {
+  margin: 12px 2px -6px;
+  color: var(--color-fg);
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.rotuloNota {
+  margin: 0 2px -4px;
+  color: var(--color-fg-muted);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+/* ── Hecho: el círculo verde con su check ── */
+
+.hecho {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin-top: 48px;
+  border-radius: 50%;
+  background: var(--entrar-exito-tinte);
+  color: var(--color-success-text);
+}
+
+
+@media (prefers-reduced-motion: reduce) {
+  .caja {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .caja {
+    outline: 1px solid CanvasText;
+  }
+  .caja:focus-within {
+    outline: 2px solid Highlight;
+  }
+  .caja[data-mal] {
+    outline: 2px solid Mark;
+  }
+}
+
+/* ── El cuestionario del alta: secciones, áreas de texto, chips, lesiones ── */
+
+.seccion {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 12px;
+}
+
+.seccion > h2 {
+  margin: 0 2px -4px;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.area {
+  height: auto;
+  min-height: 5.5rem;
+  padding: 12px 14px;
+  line-height: 1.35;
+  resize: vertical;
+}
+
+/* La fecha nativa: que no se encoja en iOS ni cambie el alto de la caja. */
+.entrada[type="date"] {
+  min-width: 0;
+  appearance: none;
+  -webkit-appearance: none;
+  text-align: left;
+}
+
+.entrada[type="date"]::-webkit-date-and-time-value {
+  text-align: left;
+}
+
+.rejilla2,
+.rejilla3 {
+  display: grid;
+  gap: 12px;
+}
+
+.rejilla2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.rejilla3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  min-width: var(--touch);
+  min-height: var(--touch);
+  padding: 0 14px;
+  border-radius: var(--radio-chip);
+  background: var(--color-surface);
+  box-shadow: inset 0 0 0 0.5px var(--color-border);
+  color: var(--color-fg);
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+.chip[aria-pressed="true"] {
+  background: var(--color-brand-solid);
+  box-shadow: none;
+  color: var(--color-brand-fg);
+  font-weight: 600;
+}
+
+.lesion {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  padding: 14px;
+  border: 0;
+  border-radius: var(--radio-tarjeta);
+  background: var(--color-surface);
+}
+
+/* Dentro de la tarjeta blanca, las cajas van sobre el fondo agrupado. */
+.lesion .caja {
+  background: var(--color-bg);
+}
+
+.lesion .entrada:autofill {
+  box-shadow: inset 0 0 0 100px var(--color-bg);
+}
+
+.lesion .chip:not([aria-pressed="true"]) {
+  background: var(--color-bg);
+}
+
+.lesionCabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.quitar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--touch);
+  height: var(--touch);
+  margin: -8px -8px -8px 0;
+  border-radius: var(--radio-chip);
+  color: var(--color-danger-text);
+}
+
+.anadir {
+  justify-content: flex-start;
+  gap: 8px;
+  color: var(--color-acento-texto);
+}
+
+@media (forced-colors: active) {
+  .chip {
+    outline: 1px solid CanvasText;
+  }
+  .chip[aria-pressed="true"] {
+    outline: 3px solid Highlight;
+  }
+}
+
+/* Un aviso dentro del formulario ya tiene el hueco de la columna. */
+.form > .aviso {
+  margin-top: 0;
+}
+
+/* ── «Ya tienes acceso»: tarjetas con su título y su texto ── */
+
+.tarjeta > h2 {
+  margin: 0 0 4px;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.tarjeta p {
+  color: var(--color-fg-muted);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
+.tarjeta p > b {
+  color: var(--color-fg);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.tarjetaHueco {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* La fila de «Descargar app» dentro de la tarjeta: sobre el fondo agrupado. */
+.filaDentro {
+  overflow: hidden;
+  border-radius: var(--radio-control);
+  background: var(--color-bg);
+}
+
+.filaDentro:empty {
+  display: none;
+}
+
+.direccion {
+  padding: 12px 14px;
+  border-radius: var(--radio-control);
+  background: var(--color-bg);
+  color: var(--color-fg);
+  font-family: var(--font-notacion);
+  font-size: 0.875rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.pareja {
+  display: flex;
+  gap: 10px;
+}
+
+.pareja > * {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--touch);
+  padding: 0 12px;
+  font-size: 0.9375rem;
+}
+
+/* Un campo marcado y con el foco: el mismo rojo, más grueso, para que el foco
+ * siga viéndose. */
+.caja[data-mal]:focus-within {
+  box-shadow: inset 0 0 0 2.5px var(--color-danger-text);
+}

@@ -2,9 +2,17 @@
 
 import { useEffect } from "react";
 
-import { EnlaceDeEntrada } from "@/components/entrada/enlace-de-entrada";
-import { MarcoDeEntrada, TarjetaDeEntrada, TituloDeEntrada } from "@/components/entrada/marco-de-entrada";
+import {
+  BotoneraDeEntrar,
+  EnlaceDeTexto,
+  MarcaDeEntrar,
+  PantallaDeEntrar,
+  TituloDeEntrar,
+  botonPrincipalDeEntrar,
+  estilosDeEntrar,
+} from "@/components/entrar/pantalla-de-entrar";
 import { Button } from "@/components/ui/button";
+import { cssDeMarca, marca } from "@/marcas";
 // `global-error` SUSTITUYE al layout raíz: aquí no llega nada de lo que
 // importe `app/layout.tsx`, así que los tokens de color y Tailwind hay que
 // traerlos explícitamente o esta pantalla sale sin estilar.
@@ -23,14 +31,13 @@ export default function GlobalError({
   }, [error]);
 
   return (
-    // Al reemplazar el layout raíz, esta pantalla declara su propio documento.
-    <html lang="es">
-      {/* Aquí no hay layout raíz —`global-error` lo sustituye, de ahí el
-          `<html>` y el `<body>` propios— y este ES el body: el `min-h-svh` y la
-          columna son los que en la app pone `app/layout.tsx`, y el marco de
-          entrada ocupa lo que sobra (`flex: 1`). En `app/not-found.tsx` o
-          `/sin-vincular` pedirlo otra vez sumaría dos medidas; aquí es la
-          única. */}
+    // Al reemplazar el layout raíz, esta pantalla declara su propio documento
+    // (`<html>` y `<body>`). La marca y su kit, como en `app/layout.tsx`: sin
+    // ellos saldría con los valores de serie y no con los de la app.
+    <html lang="es" data-marca={marca.id}>
+      <head>
+        <style id="kit-de-marca">{cssDeMarca(marca)}</style>
+      </head>
       <body
         className="flex min-h-svh flex-col bg-[color:var(--color-bg)] text-[color:var(--color-fg)]"
         // La fuente de la app la inyecta `next/font` desde el layout raíz, que
@@ -41,29 +48,23 @@ export default function GlobalError({
         {/* `global-error` no admite `metadata`; React 19 sube este title al head. */}
         <title>Algo ha fallado · Nexo</title>
 
-        <MarcoDeEntrada>
-          <TituloDeEntrada titulo="La app no ha podido arrancar" />
-          <TarjetaDeEntrada>
-            <p className="text-[length:var(--fs-5)] text-[color:var(--color-fg-muted)]">
-              Reinténtalo; si sigue igual, ciérrala y vuelve a abrirla.
-            </p>
-            {error.digest && (
-              <p className="-mt-2 text-[length:var(--fs-2)] text-[color:var(--color-fg-subtle)]">
-                Referencia del fallo: {error.digest}
-              </p>
-            )}
-            <div className="flex flex-col gap-3">
-              <Button variant="oro" size="lg" className="w-full" onClick={() => unstable_retry()}>
-                Reintentar
-              </Button>
-              {/* Un documento nuevo y no una navegación de cliente: si el
-                  layout raíz ha petado, `<Link>` volvería al mismo árbol roto. */}
-              <EnlaceDeEntrada href="/" variante="outline" documento>
-                Ir a mis entrenos
-              </EnlaceDeEntrada>
-            </div>
-          </TarjetaDeEntrada>
-        </MarcoDeEntrada>
+        <PantallaDeEntrar>
+          <MarcaDeEntrar />
+          <TituloDeEntrar titulo="La app no ha podido arrancar">
+            Reinténtalo; si sigue igual, ciérrala y vuelve a abrirla.
+          </TituloDeEntrar>
+          {error.digest && <p className={estilosDeEntrar.referencia}>Referencia del fallo: {error.digest}</p>}
+          <BotoneraDeEntrar>
+            <Button variant="oro" size="lg" className={botonPrincipalDeEntrar} onClick={() => unstable_retry()}>
+              Reintentar
+            </Button>
+            {/* Un documento nuevo y no una navegación de cliente: si el
+                layout raíz ha petado, `<Link>` volvería al mismo árbol roto. */}
+            <EnlaceDeTexto href="/" documento>
+              Ir a mis entrenos
+            </EnlaceDeTexto>
+          </BotoneraDeEntrar>
+        </PantallaDeEntrar>
       </body>
     </html>
   );

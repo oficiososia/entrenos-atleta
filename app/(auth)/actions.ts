@@ -12,11 +12,11 @@ export async function loginAction(_: unknown, formData: FormData) {
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
   if (!email || !password) {
-    return { error: "Email y contraseña son obligatorios.", email };
+    return { error: "Escribe tu correo y tu contraseña.", email };
   }
   // Los topes del formulario, también aquí: el `maxLength` del cliente se salta.
   if (email.length > LIMITE_EMAIL || password.length > LIMITE_CONTRASENA) {
-    return { error: "Email o contraseña incorrectos.", email: email.slice(0, LIMITE_EMAIL) };
+    return { error: "El correo o la contraseña no coinciden. Revisa los dos o recupera la contraseña.", email: email.slice(0, LIMITE_EMAIL) };
   }
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
@@ -41,13 +41,13 @@ export async function loginAction(_: unknown, formData: FormData) {
  */
 export async function recuperarAction(_: unknown, formData: FormData): Promise<{ error?: string; enviado?: boolean }> {
   const email = String(formData.get("email") ?? "").trim();
-  if (email.length > LIMITE_EMAIL || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "Escribe tu email." };
+  if (email.length > LIMITE_EMAIL || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "Falta algo en el correo. Tiene que ser como nombre@correo.es." };
   const base = await direccionPublica();
   const supabase = createSupabaseClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
     auth: { flowType: "implicit", persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
   });
   const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${base}/auth/confirm` });
-  if (error && error.status === 429) return { error: "Espera un poco antes de pedir otro." };
+  if (error && error.status === 429) return { error: "Espera un poco antes de pedir otro enlace." };
   if (error) console.error("[recuperar]", error.code ?? error.message);
   return { enviado: true };
 }

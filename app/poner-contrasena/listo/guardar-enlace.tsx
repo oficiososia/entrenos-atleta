@@ -3,7 +3,7 @@
 import { Copy, Share2 } from "lucide-react";
 import { useState, useSyncExternalStore } from "react";
 
-import { buttonClassName } from "@/components/ui/button-clases";
+import { botonSecundarioDeEntrar, estilosDeEntrar as styles } from "@/components/entrar/pantalla-de-entrar";
 import { Icon } from "@/components/ui/icon";
 
 /**
@@ -11,9 +11,9 @@ import { Icon } from "@/components/ui/icon";
  * (la hoja de compartir del sistema: WhatsApp, notas, correo a uno mismo).
  * Lo pinta `page.tsx` para que el atleta, recién puesta su contraseña, se
  * quede con el sitio al que volver aunque cierre la pestaña. Los dos botones
- * son el `outline` común (`buttonClassName`), no una copia a mano.
+ * son el secundario de las pantallas de Entrar (relleno gris, sin borde).
  */
-const boton = buttonClassName({ variant: "outline", size: "md", className: "flex-1" });
+const boton = botonSecundarioDeEntrar;
 const nada = () => () => {};
 const puedeCompartir = () => typeof navigator !== "undefined" && typeof navigator.share === "function";
 
@@ -43,33 +43,23 @@ export function GuardarEnlace({ url }: { url: string }) {
   }
 
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex items-center gap-2 rounded-xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-3.5 py-3">
-        <span className="min-w-0 flex-1 select-all break-all font-mono text-sm">{url}</span>
-      </div>
-      <div className="flex gap-2">
-        <button
-          type="button"
-          onClick={copiar}
-          className={boton}
-        >
-          {copiado ? <Icon name="hecho" className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
+    <>
+      <p className={styles.direccion} translate="no">{url}</p>
+      <div className={styles.pareja}>
+        <button type="button" onClick={copiar} className={boton}>
+          {copiado ? <Icon name="hecho" size={18} aria-hidden /> : <Copy size={18} aria-hidden />}
           {copiado ? "Copiado" : "Copiar enlace"}
         </button>
         {compartir ? (
-          <button
-            type="button"
-            onClick={enviar}
-            className={boton}
-          >
-            <Share2 className="size-4" aria-hidden />
+          <button type="button" onClick={enviar} className={boton}>
+            <Share2 size={18} aria-hidden />
             Enviármelo
           </button>
         ) : null}
       </div>
-      <p role="status" className="text-[length:var(--fs-4)] text-[color:var(--color-fg-muted)]">
-        {fallo ? "No se ha podido copiar: mantén pulsado el enlace y cópialo a mano." : ""}
+      <p role="status" className={fallo ? undefined : "sr-only"}>
+        {fallo ? "No se ha podido copiar: mantén pulsado el enlace y cópialo a mano." : copiado ? "Enlace copiado." : ""}
       </p>
-    </div>
+    </>
   );
 }
