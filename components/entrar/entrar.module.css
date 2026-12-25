@@ -72,6 +72,22 @@
   }
 }
 
+/* Dentro de la app (el error de una pantalla): la región principal, el fondo
+ * y la barra son de la app. La columna no pide el alto de la ventana. */
+.dentro {
+  flex: 1;
+  min-height: 0;
+  background: transparent;
+}
+.dentro .columna {
+  min-height: 0;
+  padding-top: 8px;
+  padding-bottom: 24px;
+}
+.dentro .botonera {
+  margin-top: 32px;
+}
+
 /* ── Cabecera: volver, marca, título ── */
 
 .volver {
@@ -398,6 +414,15 @@
   line-height: 1.4;
   text-align: center;
   text-wrap: pretty;
+}
+
+/* Un dato para dar a soporte (la referencia de un fallo): pequeño, a la izquierda. */
+.referencia {
+  margin-top: 12px;
+  color: var(--color-fg-subtle);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
 }
 
 /* El cuerpo ocupa lo que haya: su botonera baja al fondo y el pie legal

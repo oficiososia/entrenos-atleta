@@ -35,20 +35,36 @@ import styles from "./entrar.module.css";
  *  · `<AvisoDeEntrar>`: lo que afecta al formulario entero (las credenciales
  *    no coinciden, no hay conexión). `role="alert"`: se anuncia al aparecer.
  *
- * Las pantallas que no son de entrar (404, errores, «Preparar carrera»,
- * `/cuenta-borrada`) siguen con `components/entrada/marco-de-entrada.tsx`.
+ * También la llevan el 404, los dos errores y `/cuenta-borrada`: la marca,
+ * un título, una frase y una acción. `dentro` es el error de una pantalla de
+ * la app (`app/(app)/error.tsx`): ahí la región principal y la barra ya las
+ * pone la app, así que no hay `<main>` propio, ni alto de ventana, ni pie.
+ *
+ * «Preparar carrera» sigue con `components/entrada/marco-de-entrada.tsx`.
  */
 export function PantallaDeEntrar({
   children,
   cielo = false,
   ancha = false,
+  dentro = false,
 }: {
   children: ReactNode;
   /** La bienvenida: el cielo de la marca en la mitad de arriba. */
   cielo?: boolean;
   /** El cuestionario del alta: columna de 560. */
   ancha?: boolean;
+  /** Dentro de la app (el error de una pantalla): sin `<main>`, sin pie. */
+  dentro?: boolean;
 }) {
+  if (dentro) {
+    return (
+      <div className={cn(styles.pantalla, styles.dentro)}>
+        <div className={styles.columna} data-columna-de-entrar>
+          <div className={styles.cuerpo}>{children}</div>
+        </div>
+      </div>
+    );
+  }
   return (
     <Pantalla>
       <main className={cn(styles.pantalla, cielo && styles.cielo)}>
@@ -165,14 +181,27 @@ export function EnlaceDeTexto({
   href,
   sentido,
   lado,
+  documento = false,
   children,
 }: {
   href: string;
   /** La transición: `adelante` entra desde la derecha, `atras` vuelve. Sin él, fundido. */
   sentido?: "adelante" | "atras";
   lado?: "derecha" | "izquierda";
+  /**
+   * Un `<a>` y no `<Link>`: pide un documento nuevo. Para el error global,
+   * donde una navegación de cliente volvería al mismo árbol roto.
+   */
+  documento?: boolean;
   children: ReactNode;
 }) {
+  if (documento) {
+    return (
+      <a href={href} className={cn("pulsable", styles.enlace)}>
+        {children}
+      </a>
+    );
+  }
   return (
     <Link
       href={href}

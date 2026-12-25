@@ -1,19 +1,24 @@
 "use client";
 
 import { useEffect } from "react";
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-import { MarcoDeEntrada, TarjetaDeEntrada, TituloDeEntrada } from "@/components/entrada/marco-de-entrada";
+import {
+  BotoneraDeEntrar,
+  EnlaceDeTexto,
+  MarcaDeEntrar,
+  PantallaDeEntrar,
+  TituloDeEntrar,
+  botonPrincipalDeEntrar,
+} from "@/components/entrar/pantalla-de-entrar";
 import { Button } from "@/components/ui/button";
 import { esFalloDeCarga, mensajeDeError } from "@/lib/errores/mensaje-de-error";
 
 /**
- * El error de una pantalla de la app. Con el marco de entrada en su forma de
- * dentro de la app (`enLaApp`: el cielo de siempre, sin logo, arriba como
- * cualquier pantalla), sin dramatismo: el titular sobre el cielo y, en vidrio,
- * qué ha pasado y «Reintentar» en oro. Hasta el 2-nov era un círculo rojo con
- * una cruz, centrado en la ventana.
+ * El error de una pantalla de la app. Con las piezas de Entrar (23-dic-2026),
+ * en su forma de dentro de la app (`dentro`: la barra y la región principal
+ * siguen siendo las de la app): la marca, qué ha pasado en una frase y
+ * «Reintentar». Lo que hace cada botón no ha cambiado.
  */
 export default function ErrorBoundary({
   error,
@@ -45,22 +50,22 @@ export default function ErrorBoundary({
   const ruta = usePathname();
 
   return (
-    <MarcoDeEntrada enLaApp>
-      <TituloDeEntrada titulo="Algo ha fallado" />
-      <TarjetaDeEntrada>
-        <p className="text-[length:var(--fs-5)] text-[color:var(--color-fg-muted)]">
-          {mensajeDeError(error)}
-        </p>
-        <Button variant="oro" size="lg" className="w-full" onClick={() => (cargaCortada ? window.location.reload() : unstable_retry())}>
+    <PantallaDeEntrar dentro>
+      <MarcaDeEntrar />
+      <TituloDeEntrar titulo="Algo ha fallado">{mensajeDeError(error)}</TituloDeEntrar>
+      <BotoneraDeEntrar>
+        <Button
+          variant="oro"
+          size="lg"
+          className={botonPrincipalDeEntrar}
+          onClick={() => (cargaCortada ? window.location.reload() : unstable_retry())}
+        >
           {cargaCortada ? "Recargar" : "Reintentar"}
         </Button>
-        <Link
-          href={`/ajustes/mejora?tipo=fallo&desde=${encodeURIComponent(ruta ?? "/")}`}
-          className="mx-auto inline-flex min-h-11 items-center px-2 text-[length:var(--fs-4)] text-[color:var(--color-fg-muted)] underline underline-offset-4 pulsable"
-        >
+        <EnlaceDeTexto href={`/ajustes/mejora?tipo=fallo&desde=${encodeURIComponent(ruta ?? "/")}`}>
           Contar qué ha pasado
-        </Link>
-      </TarjetaDeEntrada>
-    </MarcoDeEntrada>
+        </EnlaceDeTexto>
+      </BotoneraDeEntrar>
+    </PantallaDeEntrar>
   );
 }

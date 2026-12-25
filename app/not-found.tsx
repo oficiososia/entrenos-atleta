@@ -1,23 +1,34 @@
-import { EnlaceDeEntrada } from "@/components/entrada/enlace-de-entrada";
-import { MarcoDeEntrada, TarjetaDeEntrada, TituloDeEntrada } from "@/components/entrada/marco-de-entrada";
+import Link from "next/link";
+
+import {
+  BotoneraDeEntrar,
+  MarcaDeEntrar,
+  PantallaDeEntrar,
+  TituloDeEntrar,
+  botonPrincipalDeEntrar,
+} from "@/components/entrar/pantalla-de-entrar";
+import { buttonClassName } from "@/components/ui/button-clases";
 
 /**
  * 404 de toda la app: tanto las URLs que no casan con ninguna ruta como los
  * `notFound()` que suben hasta la raíz. Sin esto, una ruta caducada cae en el
  * 404 por defecto de Next: en inglés, en blanco y sin nada de la app.
  *
- * Con el marco de entrada (Amanecer, 2-nov): cielo, una frase y «Ir a Hoy» en
- * oro en su tarjeta de vidrio. Nada más (revisión del 28-oct: fuera la brújula
- * y la frase de relleno). El alto lo resuelve el marco (`flex: 1` dentro del
- * `<body>` en columna, sin volver a pedir `min-h-svh`).
+ * Con las piezas de Entrar (23-dic-2026): la marca, el título, una frase y
+ * «Ir a Hoy». Nada más.
  */
 export default function NotFound() {
   return (
-    <MarcoDeEntrada>
-      <TituloDeEntrada titulo="No encontramos esa pantalla" />
-      <TarjetaDeEntrada>
-        <EnlaceDeEntrada href="/">Ir a Hoy</EnlaceDeEntrada>
-      </TarjetaDeEntrada>
-    </MarcoDeEntrada>
+    <PantallaDeEntrar>
+      <MarcaDeEntrar />
+      <TituloDeEntrar titulo="No encontramos esa pantalla">
+        Puede que el enlace sea antiguo o que le falte algún carácter.
+      </TituloDeEntrar>
+      <BotoneraDeEntrar>
+        <Link href="/" className={buttonClassName({ variant: "oro", size: "lg", className: botonPrincipalDeEntrar })}>
+          Ir a Hoy
+        </Link>
+      </BotoneraDeEntrar>
+    </PantallaDeEntrar>
   );
 }
