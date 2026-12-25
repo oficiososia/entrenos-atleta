@@ -1,5 +1,6 @@
 "use client";
 
+import { EntradaDeTrazos } from "@/components/forma/entrada-de-trazos";
 import { detalleDeInsignia } from "@/components/insignias/catalogo";
 import { Insignia } from "@/components/insignias/insignia";
 import { METALES } from "@/components/insignias/materiales";
@@ -69,7 +70,7 @@ export function HojaDeInsignia({ elegida: e, onClose }: { elegida: InsigniaElegi
                 aria-valuemax={100}
                 aria-valuenow={Math.round(e.p.fraccion * 100)}
               >
-                <span className={styles.barraRelleno} style={{ width: `${Math.round(e.p.fraccion * 100)}%` }} />
+                <EntradaDeTrazos como="span" className={styles.barraRelleno} style={{ width: `${Math.round(e.p.fraccion * 100)}%` }} />
               </div>
               <Escalera clave={e.p.clave} periodo={e.p.periodo} modo="proxima" />
             </>

@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { aplaudir, quitarAplauso } from "@/app/(app)/grupo/actions";
 import type { FilaFeed } from "@/lib/grupo-social/contrato";
 import { cuantos } from "@/lib/grupo-social/pantalla";
+import { EntradaDeTrazos } from "@/components/forma/entrada-de-trazos";
 import { haptic } from "@/lib/ui/haptic";
 
 import styles from "./pulso.module.css";
@@ -70,9 +71,10 @@ export function Aplauso({
       }
     >
       <HandHeart key={salto} className={styles.accionIcono} aria-hidden />
-      <span key={`n${item.n_aplausos}`} className={styles.cuenta} data-sube={salto > 0}>
+      {/* La cifra está escrita; sube (entra desde abajo) solo tras un toque, y solo si la animación va a correr. */}
+      <EntradaDeTrazos como="span" key={`n${item.n_aplausos}`} className={styles.cuenta} activa={salto > 0}>
         {item.n_aplausos > 0 ? item.n_aplausos : null}
-      </span>
+      </EntradaDeTrazos>
     </button>
   );
 }

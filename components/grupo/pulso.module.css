@@ -398,13 +398,21 @@
   stroke: rgb(255 255 255 / 0.1);
 }
 
-/* Se dibuja desde 0 al aparecer: el `from` es el anillo vacío (toda su
- * longitud de hueco) y el final, el `stroke-dashoffset` de su atributo. Un
- * keyframe y no `@starting-style`: con el atributo de presentación, el
- * estilo de partida no siempre se aplicaba y el anillo salía ya lleno. */
+/* EL ANILLO ESTÁ DIBUJADO POR DEFECTO, con el `stroke-dashoffset` de su
+ * atributo. Dibujarse desde 0 es una entrada: solo corre mientras la raíz
+ * lleva `data-entrada-viva`, que pone `EntradaDeTrazos`
+ * (`components/forma/entrada.ts`) cuando sabe que la animación va a avanzar.
+ * Antes la animación colgaba de la clase y rellenaba hacia atrás: en un
+ * navegador que no pintaba cuadros los anillos se quedaban vacíos.
+ * El `from` es el anillo vacío (toda su longitud de hueco). Un keyframe y no
+ * `@starting-style`: con el atributo de presentación, el estilo de partida
+ * no siempre se aplicaba y el anillo salía ya lleno. */
 .anilloTrazo {
   fill: none;
   stroke-linecap: round;
+}
+
+[data-entrada-viva] .anilloTrazo {
   animation: anillo-dibuja 1100ms var(--curva-ios) 120ms both;
 }
 
@@ -779,7 +787,9 @@
   min-width: 1ch;
 }
 
-.cuenta[data-sube="true"] {
+/* La cifra está escrita; sube solo tras un toque y solo si la animación va a
+ * correr (`data-entrada-viva`, de `EntradaDeTrazos`). */
+.cuenta[data-entrada-viva] {
   animation: sube 320ms var(--curva-ios);
 }
 
@@ -914,7 +924,25 @@
   border-radius: 6px;
   background: var(--barra, var(--pista));
   transform-origin: bottom;
+}
+
+/* La barra tiene su altura desde el principio; crecer desde abajo es la
+ * entrada, y solo corre con `data-entrada-viva` en la semana. */
+[data-entrada-viva] .barraDia {
   animation: crece 600ms var(--curva-ios) backwards;
+}
+
+/* Una fila que llega al feed al pedir más: está entera, y entra con un
+ * fundido corto solo si la animación va a correr. */
+.filaDelFeed[data-entrada-viva] {
+  animation: fila-llega var(--dur-base) var(--ease-out);
+}
+
+@keyframes fila-llega {
+  from {
+    opacity: 0;
+    translate: 0 var(--mov-sm);
+  }
 }
 
 @keyframes crece {
@@ -1141,10 +1169,10 @@ li + li > .filaLista {
     --mov-aplauso-giro: 0deg;
     --mov-barra: 1;
   }
-  .anilloTrazo,
-  .barraDia,
+  [data-entrada-viva] .anilloTrazo,
+  [data-entrada-viva] .barraDia,
   .accion[data-salto="true"] .accionIcono,
-  .cuenta[data-sube="true"] {
+  .cuenta[data-entrada-viva] {
     transition: none;
     animation: none;
   }
