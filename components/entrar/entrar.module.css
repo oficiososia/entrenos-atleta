@@ -305,7 +305,32 @@
   margin-top: 1px;
 }
 
-/* ── Aviso del formulario entero (credenciales, sin conexión) ── */
+/* «No hay conexión», junto al botón. Vacío no ocupa ni deja su hueco en la
+ * columna, pero SIGUE en el árbol de accesibilidad (por eso no es
+ * `display: none`): una región viva que aparece ya llena no siempre se anuncia. */
+.sinRed {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0 2px;
+  color: var(--color-danger-text);
+  font-size: 0.84375rem;
+  line-height: 1.35;
+}
+.sinRed:empty {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.sinRed > svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+/* ── Aviso del formulario entero (credenciales) ── */
 
 .aviso {
   display: flex;

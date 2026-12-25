@@ -7,6 +7,7 @@ import { EnlacesLegales } from "@/components/legal/enlaces-legales";
 import { Compartido, IR_AL_DETALLE, Pantalla, VOLVER } from "@/components/layout/transiciones";
 import { CheckDibujado } from "@/components/ui/check-dibujado";
 import { Icon } from "@/components/ui/icon";
+import { SIN_CONEXION } from "@/lib/errores/corte-de-red";
 import { cn } from "@/lib/utils";
 import { marca } from "@/marcas";
 
@@ -33,7 +34,8 @@ import styles from "./entrar.module.css";
  *  · `<TituloDeEntrar>`: el `<h1>` y su frase.
  *  · `<PasosDeEntrar>`: la barra de pasos del alta.
  *  · `<AvisoDeEntrar>`: lo que afecta al formulario entero (las credenciales
- *    no coinciden, no hay conexión). `role="alert"`: se anuncia al aparecer.
+ *    no coinciden). `role="alert"`: se anuncia al aparecer.
+ *  · `<SinRedDeEntrar>`: «No hay conexión», junto al botón.
  *
  * También la llevan el 404, los dos errores y `/cuenta-borrada`: la marca,
  * un título, una frase y una acción. `dentro` es el error de una pantalla de
@@ -151,7 +153,7 @@ export function AvisoDeEntrar({
   ref,
 }: {
   children: ReactNode;
-  tono?: "error" | "sin-conexion" | "dato";
+  tono?: "error" | "dato";
   /** Para que un campo lo señale con `aria-describedby`. */
   id?: string;
   ref?: React.Ref<HTMLDivElement>;
@@ -165,9 +167,30 @@ export function AvisoDeEntrar({
       data-tono={tono === "dato" ? "dato" : undefined}
       className={styles.aviso}
     >
-      {tono === "sin-conexion" ? <WifiOff size={18} aria-hidden /> : <CircleAlert size={18} aria-hidden />}
+      <CircleAlert size={18} aria-hidden />
       <span>{children}</span>
     </div>
+  );
+}
+
+/**
+ * «No hay conexión. Vuelve a intentarlo.», junto al botón de enviar: sale
+ * tanto si no hay red al pulsar como si se cae a mitad del envío. Lo escrito
+ * sigue en el formulario y el botón, listo.
+ *
+ * El párrafo está siempre (vacío no ocupa): así un lector de pantalla lo
+ * anuncia al llenarse, sin cortar lo que esté diciendo (`role="status"`).
+ */
+export function SinRedDeEntrar({ activo }: { activo: boolean }) {
+  return (
+    <p role="status" className={styles.sinRed}>
+      {activo ? (
+        <>
+          <WifiOff size={16} aria-hidden />
+          <span>{SIN_CONEXION}</span>
+        </>
+      ) : null}
+    </p>
   );
 }
 

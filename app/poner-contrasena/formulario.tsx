@@ -1,14 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { BotonDeEntrar, CampoDeContrasena } from "@/components/entrar/campo-de-entrar";
-import { useBotonSobreElTeclado, useFormularioDeEntrar } from "@/components/entrar/formulario";
+import { useAccionDeEntrar, useBotonSobreElTeclado, useFormularioDeEntrar } from "@/components/entrar/formulario";
 import {
-  AvisoDeEntrar,
   BotoneraDeEntrar,
   MarcaDeEntrar,
+  SinRedDeEntrar,
   TituloDeEntrar,
   botonSecundarioDeEntrar,
   estilosDeEntrar as styles,
@@ -44,8 +44,17 @@ export function PonerContrasena({ caducado }: { caducado: boolean }) {
   const [fase, setFase] = useState<Fase>(caducado ? "caducado" : "comprobando");
   // El correo de la sesión, solo para que el gestor de contraseñas sepa de quién es la nueva.
   const [correo, setCorreo] = useState<string | null>(null);
-  const [state, action] = useActionState(ponerContrasenaAction, {});
+  // `ponerContrasenaAction`, la de siempre; el gancho solo añade qué hacer si la red se cae a mitad del envío.
+  const {
+    estado: state,
+    accionDelFormulario: action,
+    alEnviar,
+    pendiente,
+    corteDeRed,
+    quitarCorte,
+  } = useAccionDeEntrar(ponerContrasenaAction, {});
   const { form, errores, sinConexion, comprobar, alEscribir } = useFormularioDeEntrar(MENSAJES);
+  const sinRed = sinConexion || corteDeRed;
   useBotonSobreElTeclado(form);
   // Al corregir la contraseña, el error del servidor sobre la anterior se va.
   const [corregido, setCorregido] = useState<typeof state | null>(null);
@@ -102,16 +111,13 @@ export function PonerContrasena({ caducado }: { caducado: boolean }) {
       <MarcaDeEntrar />
       <TituloDeEntrar titulo="Pon tu contraseña">La usarás con tu correo cada vez que entres.</TituloDeEntrar>
 
-      {sinConexion ? (
-        <AvisoDeEntrar tono="sin-conexion">
-          No hay conexión. Cuando vuelva, pulsa «Guardar y entrar» otra vez.
-        </AvisoDeEntrar>
-      ) : null}
-
       <form
         ref={form}
         action={action}
-        onSubmit={comprobar}
+        onSubmit={(e) => {
+          if (comprobar(e)) alEnviar(e);
+          else quitarCorte();
+        }}
         onInput={(e) => {
           alEscribir(e);
           setCorregido(state);
@@ -142,9 +148,12 @@ export function PonerContrasena({ caducado }: { caducado: boolean }) {
           autoComplete="new-password"
           enterKeyHint="go"
           ayuda="Mínimo 8 caracteres"
-          error={errores.password ?? (sinConexion ? undefined : errorDelServidor)}
+          error={errores.password ?? (sinRed ? undefined : errorDelServidor)}
         />
-        <BotonDeEntrar enviando="Guardando…">Guardar y entrar</BotonDeEntrar>
+        <SinRedDeEntrar activo={sinRed} />
+        <BotonDeEntrar enviando="Guardando…" pendiente={pendiente}>
+          Guardar y entrar
+        </BotonDeEntrar>
       </form>
     </>
   );

@@ -1,6 +1,20 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type FormEvent, type RefObject } from "react";
+import {
+  startTransition,
+  useActionState,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useTransition,
+  type FormEvent,
+  type RefObject,
+} from "react";
+import { requestFormReset } from "react-dom";
+import { unstable_rethrow } from "next/navigation";
+
+import { esCorteDeRed } from "@/lib/errores/corte-de-red";
 
 /**
  * Lo que comparten los formularios de entrar en el NAVEGADOR. Nada de aquí
@@ -14,6 +28,10 @@ import { useCallback, useEffect, useRef, useState, type FormEvent, type RefObjec
  *    formulario conserva la validación nativa: `noValidate` se pone al
  *    hidratar, no en el HTML.
  *  · Sin conexión no se envía: se avisa en vez de dejar el botón girando.
+ *  · `useEnvioConRed` y `useAccionDeEntrar`: si la red se cae A MITAD del
+ *    envío, el formulario se queda como estaba (lo escrito, escrito), lo dice
+ *    junto al botón y el botón vuelve a estar listo. Antes, ese corte acababa
+ *    en la pantalla de error.
  *  · `useBotonSobreElTeclado`: con el teclado abierto, el botón principal se
  *    queda a la vista por encima.
  */
@@ -110,6 +128,93 @@ export function useFormularioDeEntrar(mensajes: Record<string, MensajesDeCampo>)
   }, []);
 
   return { form, errores, sinConexion, comprobar, alEscribir };
+}
+
+/**
+ * UN ENVÍO QUE AGUANTA UN CORTE DE RED.
+ *
+ * `enviar(llamada)` lanza la acción de servidor dentro de una transición.
+ * Si el `fetch` de la acción se rechaza porque no hay red, lo apunta
+ * (`corteDeRed`) y no pasa nada más: el formulario sigue montado. Todo lo
+ * demás se vuelve a lanzar tal cual:
+ *  · la redirección de la acción (así llega «has entrado»): `unstable_rethrow`
+ *    la devuelve a Next, que es quien navega;
+ *  · cualquier otro fallo: a la pantalla de error de siempre.
+ *
+ * Mientras hay un envío en camino, otro no sale (ni con Intro ni con el botón).
+ */
+export function useEnvioConRed() {
+  const [corteDeRed, setCorteDeRed] = useState(false);
+  const [pendiente, empezar] = useTransition();
+  const enCamino = useRef(false);
+
+  const enviar = useCallback((llamada: () => Promise<void>) => {
+    if (enCamino.current) return;
+    enCamino.current = true;
+    setCorteDeRed(false);
+    empezar(async () => {
+      try {
+        await llamada();
+      } catch (error) {
+        unstable_rethrow(error);
+        if (!esCorteDeRed(error, typeof navigator !== "undefined" && navigator.onLine === false)) throw error;
+        setCorteDeRed(true);
+      } finally {
+        enCamino.current = false;
+      }
+    });
+  }, []);
+
+  const quitarCorte = useCallback(() => setCorteDeRed(false), []);
+
+  return { corteDeRed, pendiente, enviar, quitarCorte };
+}
+
+/**
+ * `useActionState`, pero con el corte de red a mitad del envío resuelto.
+ *
+ * El `<form action>` sigue siendo la acción de servidor TAL CUAL
+ * (`accionDelFormulario`): sin JavaScript, o antes de hidratar, el
+ * formulario se envía como siempre. Con JavaScript, `alEnviar` (en el
+ * `onSubmit`, después de `comprobar`) llama a la MISMA acción con los mismos
+ * dos argumentos (el estado anterior y los datos del formulario) y:
+ *  · si responde, guarda su respuesta y vacía los campos sueltos, que es lo
+ *    que React hace al terminar una acción de formulario (`requestFormReset`);
+ *  · si la red se cae, no toca nada: lo escrito sigue ahí.
+ */
+export function useAccionDeEntrar<Estado>(
+  accion: (previo: Awaited<Estado>, datos: FormData) => Estado | Promise<Estado>,
+  inicial: Awaited<Estado>,
+) {
+  const [delFormulario, accionDelFormulario] = useActionState(accion, inicial);
+  const [respuesta, setRespuesta] = useState<{ valor: Awaited<Estado> } | null>(null);
+  const estado = respuesta ? respuesta.valor : delFormulario;
+  const { corteDeRed, pendiente, enviar, quitarCorte } = useEnvioConRed();
+
+  const ultimo = useRef(estado);
+  useEffect(() => {
+    ultimo.current = estado;
+  });
+
+  const alEnviar = useCallback(
+    (e: FormEvent<HTMLFormElement>) => {
+      // `comprobar` ya lo ha parado: falta un campo o no hay conexión.
+      if (e.defaultPrevented) return;
+      e.preventDefault();
+      const formulario = e.currentTarget;
+      const datos = new FormData(formulario);
+      enviar(async () => {
+        const valor = await accion(ultimo.current, datos);
+        startTransition(() => {
+          requestFormReset(formulario);
+          setRespuesta({ valor });
+        });
+      });
+    },
+    [accion, enviar],
+  );
+
+  return { estado, accionDelFormulario, alEnviar, pendiente, corteDeRed, quitarCorte };
 }
 
 /**

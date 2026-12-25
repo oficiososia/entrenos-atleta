@@ -1,16 +1,16 @@
 "use client";
 
 import { LIMITE_EMAIL } from "@/lib/athlete/limites";
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { recuperarAction } from "../actions";
 import { BotonDeEntrar, CampoDeEntrar } from "@/components/entrar/campo-de-entrar";
-import { useBotonSobreElTeclado, useFormularioDeEntrar } from "@/components/entrar/formulario";
+import { useAccionDeEntrar, useBotonSobreElTeclado, useFormularioDeEntrar } from "@/components/entrar/formulario";
 import {
-  AvisoDeEntrar,
   BotoneraDeEntrar,
   HechoDeEntrar,
   PantallaDeEntrar,
+  SinRedDeEntrar,
   TituloDeEntrar,
   VolverDeEntrar,
   botonSecundarioDeEntrar,
@@ -35,8 +35,17 @@ const MENSAJES = {
  * pantalla de después dice lo mismo haya o no una cuenta con ese correo.
  */
 export default function RecuperarPage() {
-  const [state, action] = useActionState(recuperarAction, {});
+  // `recuperarAction`, la de siempre; el gancho solo añade qué hacer si la red se cae a mitad del envío.
+  const {
+    estado: state,
+    accionDelFormulario: action,
+    alEnviar,
+    pendiente,
+    corteDeRed,
+    quitarCorte,
+  } = useAccionDeEntrar(recuperarAction, {});
   const { form, errores, sinConexion, comprobar, alEscribir } = useFormularioDeEntrar(MENSAJES);
+  const sinRed = sinConexion || corteDeRed;
   useBotonSobreElTeclado(form);
 
   // El correo, en estado: tras un error del servidor sigue escrito (React vacía
@@ -81,13 +90,16 @@ export default function RecuperarPage() {
         Escribe el correo con el que entras y te mandamos un enlace para poner una nueva.
       </TituloDeEntrar>
 
-      {sinConexion ? (
-        <AvisoDeEntrar tono="sin-conexion">
-          No hay conexión. Cuando vuelva, pulsa «Enviarme el enlace» otra vez.
-        </AvisoDeEntrar>
-      ) : null}
-
-      <form ref={form} action={action} onSubmit={comprobar} onInput={alEscribir} className={styles.form}>
+      <form
+        ref={form}
+        action={action}
+        onSubmit={(e) => {
+          if (comprobar(e)) alEnviar(e);
+          else quitarCorte();
+        }}
+        onInput={alEscribir}
+        className={styles.form}
+      >
         <CampoDeEntrar
           id="recuperar-correo"
           etiqueta="Correo"
@@ -109,9 +121,12 @@ export default function RecuperarPage() {
             setCorregido(state);
           }}
           // Lo que responde el servidor sobre el correo va junto al campo.
-          error={errores.email ?? (hayErrorDeCampo || sinConexion || corregido === state ? undefined : state?.error)}
+          error={errores.email ?? (hayErrorDeCampo || sinRed || corregido === state ? undefined : state?.error)}
         />
-        <BotonDeEntrar enviando="Enviando…">Enviarme el enlace</BotonDeEntrar>
+        <SinRedDeEntrar activo={sinRed} />
+        <BotonDeEntrar enviando="Enviando…" pendiente={pendiente}>
+          Enviarme el enlace
+        </BotonDeEntrar>
       </form>
     </PantallaDeEntrar>
   );

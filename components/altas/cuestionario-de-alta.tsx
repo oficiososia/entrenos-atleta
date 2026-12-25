@@ -31,7 +31,7 @@
  */
 
 import Link from "next/link";
-import { useEffect, useRef, useState, useSyncExternalStore, useTransition, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Trash2 } from "lucide-react";
 import { Icon } from "@/components/ui/icon";
 
@@ -42,10 +42,12 @@ import {
   BotoneraDeEntrar,
   HechoDeEntrar,
   PasosDeEntrar,
+  SinRedDeEntrar,
   VolverDeEntrar,
   botonSecundarioDeEntrar,
   estilosDeEntrar as styles,
 } from "@/components/entrar/pantalla-de-entrar";
+import { useEnvioConRed } from "@/components/entrar/formulario";
 import { VOLVER } from "@/components/layout/transiciones";
 import { Select } from "@/components/ui/select";
 import { borrarBorrador, guardarBorrador, leerBorrador, marcarEnviado, mezclarConVacio, yaEnviado } from "@/lib/altas/borrador-local";
@@ -224,7 +226,9 @@ function Formulario({ codigo, precarga, deGrupo }: { codigo: string; precarga: P
   const [errores, setErrores] = useState<Record<string, string>>({});
   const [errorGeneral, setErrorGeneral] = useState<string | null>(null);
   const [enviado, setEnviado] = useState(false);
-  const [enviando, startTransition] = useTransition();
+  // El envío aguanta un corte de red: lo escrito se queda y se avisa junto a «Enviar».
+  const { corteDeRed, pendiente: enviando, enviar: enviarConRed, quitarCorte } = useEnvioConRed();
+  const [sinConexion, setSinConexion] = useState(false);
   // El paso a la vista. Solo es presentación: nada se envía hasta «Enviar».
   const [paso, setPaso] = useState<"datos" | "permisos">("datos");
   const titulo = useRef<HTMLHeadingElement>(null);
@@ -318,6 +322,8 @@ function Formulario({ codigo, precarga, deGrupo }: { codigo: string; precarga: P
 
   function enviar() {
     setErrorGeneral(null);
+    setSinConexion(false);
+    quitarCorte();
     const d = datos();
     const nuevos = erroresDeLosDatos(d);
     if (!terminos) nuevos.terminos = "Acepta los términos y la privacidad para enviar";
@@ -330,10 +336,10 @@ function Formulario({ codigo, precarga, deGrupo }: { codigo: string; precarga: P
       return;
     }
     if (navigator.onLine === false) {
-      setErrorGeneral("No hay conexión. Cuando vuelva, pulsa «Enviar» otra vez.");
+      setSinConexion(true);
       return;
     }
-    startTransition(async () => {
+    enviarConRed(async () => {
       const r = await enviarAltaAction({
         codigo,
         datos: d,
@@ -438,6 +444,7 @@ function Formulario({ codigo, precarga, deGrupo }: { codigo: string; precarga: P
 
           {errorGeneral ? <AvisoDeEntrar>{errorGeneral}</AvisoDeEntrar> : null}
 
+          <SinRedDeEntrar activo={sinConexion || corteDeRed} />
           <BotonDeEntrar enviando="Enviando…" pendiente={enviando}>
             Enviar
           </BotonDeEntrar>

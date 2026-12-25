@@ -2,17 +2,18 @@
 
 import { LIMITE_CONTRASENA, LIMITE_EMAIL } from "@/lib/athlete/limites";
 import { NO_COINCIDEN } from "@/lib/supabase/mensaje-de-login";
-import { useActionState, useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 
 import { loginAction } from "../actions";
 import { BotonDeEntrar, CampoDeContrasena, CampoDeEntrar } from "@/components/entrar/campo-de-entrar";
-import { useBotonSobreElTeclado, useFormularioDeEntrar } from "@/components/entrar/formulario";
+import { useAccionDeEntrar, useBotonSobreElTeclado, useFormularioDeEntrar } from "@/components/entrar/formulario";
 import {
   AvisoDeEntrar,
   BotoneraDeEntrar,
   EnlaceDeTexto,
   MarcaDeEntrar,
   PantallaDeEntrar,
+  SinRedDeEntrar,
   TituloDeEntrar,
   VolverDeEntrar,
   estilosDeEntrar as styles,
@@ -46,8 +47,17 @@ const MENSAJES = {
  *  · Al entrar, la app llega con un fundido cruzado.
  */
 export default function LoginPage() {
-  const [state, action] = useActionState(loginAction, initial);
+  // `loginAction`, la de siempre; el gancho solo añade qué hacer si la red se cae a mitad del envío.
+  const {
+    estado: state,
+    accionDelFormulario: action,
+    alEnviar,
+    pendiente,
+    corteDeRed,
+    quitarCorte,
+  } = useAccionDeEntrar(loginAction, initial);
   const { form, errores, sinConexion, comprobar, alEscribir } = useFormularioDeEntrar(MENSAJES);
+  const sinRed = sinConexion || corteDeRed;
   useBotonSobreElTeclado(form);
 
   const aviso = useRef<HTMLDivElement>(null);
@@ -56,7 +66,7 @@ export default function LoginPage() {
   }, [state]);
 
   const hayErrorDeCampo = Object.keys(errores).length > 0;
-  const avisoDelServidor = !sinConexion && !hayErrorDeCampo ? state?.error : undefined;
+  const avisoDelServidor = !sinRed && !hayErrorDeCampo ? state?.error : undefined;
   // La contraseña marcada tras un «no coinciden», hasta que se vuelve a escribir.
   const [reescrita, setReescrita] = useState<typeof state | null>(null);
   const contrasenaMarcada = avisoDelServidor === NO_COINCIDEN && reescrita !== state;
@@ -77,9 +87,7 @@ export default function LoginPage() {
       <MarcaDeEntrar />
       <TituloDeEntrar titulo="Inicia sesión">Con el correo que diste a tu club.</TituloDeEntrar>
 
-      {sinConexion ? (
-        <AvisoDeEntrar tono="sin-conexion">No hay conexión. Cuando vuelva, pulsa «Entrar» otra vez.</AvisoDeEntrar>
-      ) : avisoDelServidor ? (
+      {avisoDelServidor ? (
         <AvisoDeEntrar ref={aviso} id="entrar-aviso">
           {avisoDelServidor}
         </AvisoDeEntrar>
@@ -88,7 +96,10 @@ export default function LoginPage() {
       <form
         ref={form}
         action={action}
-        onSubmit={comprobar}
+        onSubmit={(e) => {
+          if (comprobar(e)) alEnviar(e);
+          else quitarCorte();
+        }}
         onInput={(e) => {
           alEscribir(e);
           if ((e.target as HTMLInputElement).name === "password") setReescrita(state);
@@ -134,7 +145,10 @@ export default function LoginPage() {
           He olvidado mi contraseña
         </EnlaceDeTexto>
 
-        <BotonDeEntrar enviando="Entrando…">Entrar</BotonDeEntrar>
+        <SinRedDeEntrar activo={sinRed} />
+        <BotonDeEntrar enviando="Entrando…" pendiente={pendiente}>
+          Entrar
+        </BotonDeEntrar>
       </form>
 
       <BotoneraDeEntrar centrada>
