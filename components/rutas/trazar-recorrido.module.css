@@ -11,6 +11,26 @@
   cursor: crosshair;
 }
 
+/* El mapa pinta su atribución cuando llega el estilo, debajo de los botones de
+ * acercar, y los empujaba hacia arriba: un salto dentro del mapa nada más
+ * entrar. Aquí, que esos botones se ven siempre, se le guarda el sitio desde
+ * el principio (vacía ocupa lo mismo que plegada, sin verse). */
+/* Y la esquina ocupa el ancho entero desde el principio: al llegar el texto
+ * de la atribución crecía hacia la izquierda. No recoge toques (los controles
+ * de MapLibre sí; su caja, no). */
+.lienzo :global(.maplibregl-ctrl-bottom-right) {
+  left: 0;
+}
+
+.lienzo :global(.maplibregl-ctrl-attrib.maplibregl-attrib-empty) {
+  display: block;
+  visibility: hidden;
+  /* La caja de la atribución plegada: 24 de alto y 10 de margen. */
+  box-sizing: border-box;
+  min-height: 24px;
+  margin: 10px;
+}
+
 @media (min-width: 1024px) {
   .lienzo {
     height: clamp(420px, calc(100dvh - 400px), 1100px);
