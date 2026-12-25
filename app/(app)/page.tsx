@@ -37,7 +37,7 @@ import { DescargarApp } from "@/components/pwa/descargar-app";
 import { leerIntegraciones } from "@/lib/integraciones/leer";
 import { leerNovedades } from "@/lib/avisos/leer";
 import { calladosDelServidor, COOKIE_DE_CALLADOS } from "@/lib/avisos/callados";
-import { atletaCorto, COOKIE_DE_LEIDOS } from "@/lib/avisos/leidos";
+import { atletaCorto, COOKIE_DE_LEIDOS, leerLeidos } from "@/lib/avisos/leidos";
 import type { Novedad } from "@/lib/avisos/modelo";
 import { faltanHorasObjetivo, pendientesDe, type Integraciones } from "@/lib/avisos/pendientes";
 import { sinNingunaConexion } from "@/lib/integraciones/pasos";
@@ -165,9 +165,16 @@ async function HoyContent({ filterDate }: { filterDate: string | null }) {
   const nota = leerNotaDelEntrenador(athlete.id, athlete.coach_id, foco.promesa).catch(() => null);
   const sesionesDeHoy = carga.then((c) => (c.estado === "ok" ? c.assignments : []));
   const carrera = carga.then((c) => (c.estado === "ok" ? proximaCarrera(c.goalEvents, todayIso).siguiente : undefined));
-  // El punto de la campana: los mismos avisos que pinta «Avisos», sin textos.
-  // Las carreras ya vienen en la carga; son tres lecturas pequeñas más.
-  const novedades = leerNovedades(athlete, { carreras: carga.then((c) => (c.estado === "ok" ? c.goalEvents : null)) });
+  // El punto de la campana: lo que este dispositivo aún puede tener sin leer
+  // (lo llegado después de su último «todo leído», que está en la cookie).
+  // Dos lecturas con ese suelo, casi siempre vacías; las carreras ya vienen en
+  // la carga y los comentarios solo se miran si el chat tiene algo sin leer.
+  // Va dentro del `<Suspense>` de los botones y nunca lanza: sin punto.
+  const novedades = leerNovedades(athlete, {
+    carreras: carga.then((c) => (c.estado === "ok" ? c.goalEvents : null)),
+    leidos: cookies().then((g) => leerLeidos(g.get(COOKIE_DE_LEIDOS)?.value, atletaCorto(athlete.id))),
+    sinLeerEnElChat: sinLeer,
+  });
 
   return (
     <Page className={s.pagina}>

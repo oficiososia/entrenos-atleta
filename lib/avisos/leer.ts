@@ -5,7 +5,6 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { nombreDelEntrenador } from "@/lib/athlete/nombre-del-entrenador";
 import { fetchMyGoalEvents } from "@/lib/athlete/goal-events";
 import type { Database } from "@/lib/database.types";
-import { RPC_GRUPO } from "@/lib/grupo-social/contrato";
 import { esClaveInsignia, tituloDeInsignia } from "@/lib/grupo-social/insignias";
 import { createClient } from "@/lib/supabase/server";
 
@@ -22,7 +21,9 @@ import {
   type FilaSesionNueva,
   type Fuentes,
 } from "./componer";
-import { aNovedad, VENTANA_DIAS, type Aviso, type Novedad } from "./modelo";
+import { novedadesDeLaCampana, sueloDeLaCampana } from "./campana";
+import { NADA_LEIDO, type Leidos } from "./leidos";
+import { VENTANA_DIAS, type Aviso, type Novedad } from "./modelo";
 
 /**
  * leer.ts — LOS AVISOS DEL ATLETA, leídos y compuestos en el servidor.
@@ -34,11 +35,18 @@ import { aNovedad, VENTANA_DIAS, type Aviso, type Novedad } from "./modelo";
  *   1. `coach_athlete_messages`: los 20 últimos comentarios de tu entrenador
  *      en una sesión (los mensajes sueltos del chat no: son del chat);
  *   2. `workout_assignments`: las 40 últimas sesiones creadas, de hoy a cuatro semanas;
- *   3. `grupo_insignias_de(tú)`: tus insignias;
+ *   3. `grupo_insignias`: tus 10 últimas insignias de la ventana;
  *   4. `athlete_goal_events`: tus carreras de hoy en adelante (y las de tu grupo).
  *
  * Y dos de adorno, que la campana no hace: el nombre de tu entrenador y las
  * sesiones de sus comentarios (para decir «tu sesión de bici del martes»).
+ *
+ * LA CAMPANA DE «HOY» NO PAGA ESO (`leerNovedades`): solo pregunta por lo que
+ * todavía puede estar sin leer en este dispositivo, es decir, lo llegado
+ * después de su último «todo leído» (`hasta`, en la cookie de `leidos.ts`).
+ * Son dos lecturas con ese suelo, casi siempre vacías (sesiones nuevas e
+ * insignias), y una tercera (comentarios) solo si el chat tiene algo sin
+ * leer, que «Hoy» ya lo sabe. Las carreras salen de la carga de «Hoy».
  *
  * EL DÍA QUE EXISTA LA TABLA `avisos` (propuesta, sin aplicar, en
  * `entrenos-online/supabase/migrations/PROPUESTA_NO_APLICADA_avisos.sql`),
@@ -82,6 +90,8 @@ const TOPE_DE_SESIONES_NUEVAS = 40;
  */
 const DIAS_DE_PLAN_A_LA_VISTA = 28;
 const TOPE_DE_SESIONES_COMENTADAS = 10;
+const TOPE_DE_INSIGNIAS = 10;
+const UN_DIA_MS = 86_400_000;
 
 type Resultado<T> = { ok: true; datos: T } | { ok: false };
 
@@ -136,17 +146,27 @@ async function leerSesionesNuevas(supabase: Supa, desde: string, hoy: string): P
   return data ?? [];
 }
 
-async function leerInsignias(supabase: Supa, atleta: AtletaDeAvisos): Promise<FilaInsigniaGanada[] | null> {
-  const { data, error } = await supabase.rpc(RPC_GRUPO.insigniasDe, { p_athlete_id: atleta.id });
+/**
+ * Sus insignias ganadas desde `desde`. Lee la tabla (la RLS deja ver las
+ * propias) por su índice `(athlete_id, ganada_en desc)`: la vitrina
+ * (`grupo_insignias_de`) las trae TODAS, y aquí solo hacen falta las últimas.
+ */
+async function leerInsignias(supabase: Supa, atleta: AtletaDeAvisos, desde: string): Promise<FilaInsigniaGanada[] | null> {
+  const { data, error } = await supabase
+    .from("grupo_insignias")
+    .select("id, athlete_id, clave, periodo, ganada_en")
+    // Solo las suyas: nunca un aviso con lo de otro.
+    .eq("athlete_id", atleta.id)
+    .gte("ganada_en", desde)
+    .order("ganada_en", { ascending: false })
+    .limit(TOPE_DE_INSIGNIAS);
   if (error) {
-    // Sin grupo o sin permiso no hay insignias: no es un fallo de la pantalla.
     console.error("[avisos] insignias", error.message);
     return null;
   }
   const out: FilaInsigniaGanada[] = [];
-  for (const f of Array.isArray(data) ? data : []) {
-    // Solo las suyas: nunca un aviso con lo de otro.
-    if (!f || f.athlete_id !== atleta.id || !esClaveInsignia(f.clave) || typeof f.ganada_en !== "string") continue;
+  for (const f of data ?? []) {
+    if (f.athlete_id !== atleta.id || !esClaveInsignia(f.clave) || typeof f.ganada_en !== "string") continue;
     out.push({ id: String(f.id), titulo: tituloDeInsignia(f.clave, String(f.periodo ?? "")), ganada_en: f.ganada_en });
   }
   return out;
@@ -187,15 +207,28 @@ async function leerFuentes(
   supabase: Supa,
   atleta: AtletaDeAvisos,
   ahora: Date,
-  { adorno, carreras }: { adorno: boolean; carreras?: Opciones["carreras"] },
+  {
+    adorno,
+    carreras,
+    desdeMs,
+    conComentarios,
+  }: {
+    adorno: boolean;
+    carreras?: Opciones["carreras"];
+    /** El suelo de las lecturas, si es más reciente que la ventana (la campana). */
+    desdeMs?: number;
+    /** `false`: no hay comentario sin leer que buscar, y no se pregunta. */
+    conComentarios?: Promise<boolean>;
+  },
 ): Promise<{ fuentes: Fuentes; fallos: number; total: number }> {
-  const desde = new Date(ahora.getTime() - VENTANA_DIAS * 86_400_000).toISOString();
+  const ventana = ahora.getTime() - VENTANA_DIAS * UN_DIA_MS;
+  const desde = new Date(Math.max(ventana, desdeMs ?? 0)).toISOString();
   const hoy = diaEnMadrid(ahora);
 
   const [mensajes, nuevas, insignias, lasCarreras, entrenador] = await Promise.all([
-    intentar("mensajes", () => leerMensajes(supabase, atleta, desde, adorno)),
+    intentar("mensajes", async () => ((await (conComentarios ?? true)) ? leerMensajes(supabase, atleta, desde, adorno) : [])),
     intentar("sesiones nuevas", () => leerSesionesNuevas(supabase, desde, hoy)),
-    intentar("insignias", () => leerInsignias(supabase, atleta)),
+    intentar("insignias", () => leerInsignias(supabase, atleta, desde)),
     intentar("carreras", () => carreras ?? leerCarreras(supabase, atleta, hoy)),
     adorno ? leerEntrenador(supabase, atleta).catch(() => SIN_FUENTES.entrenador) : SIN_FUENTES.entrenador,
   ]);
@@ -234,16 +267,38 @@ export async function leerAvisos(atleta: AtletaDeAvisos, { ahora = new Date(), c
   }
 }
 
+interface OpcionesDeLaCampana extends Opciones {
+  /** Lo leído en este dispositivo (la cookie que llegó al servidor). */
+  leidos?: Promise<Leidos> | Leidos;
+  /** Los mensajes de tu entrenador sin leer en el chat, si quien llama ya lo sabe (Hoy). */
+  sinLeerEnElChat?: Promise<number>;
+}
+
 /**
- * Lo que la campana de «Hoy» necesita para su punto: los mismos avisos (mismos
- * ids, mismas horas), sin textos ni adorno. Si algo falla, lo que haya: un
- * punto de menos es mejor que una cabecera rota. NUNCA lanza.
+ * Lo que la campana de «Hoy» necesita para su punto: los avisos que este
+ * dispositivo AÚN PUEDE tener sin leer, con los mismos ids y las mismas horas
+ * que pinta «Avisos», sin textos ni adorno.
+ *
+ * No recompone la pantalla: lo anterior a `leidos.hasta` está leído por
+ * definición, así que las lecturas empiezan en `sueloDeLaCampana`
+ * (`campana.ts` cuenta por qué un día antes). Y los comentarios solo se miran
+ * si el chat tiene algo sin leer: sin eso, todos están leídos donde viven.
+ *
+ * Si algo falla, lo que haya: sin punto es mejor que una cabecera rota. NUNCA lanza.
  */
-export async function leerNovedades(atleta: AtletaDeAvisos, { ahora = new Date(), carreras }: Opciones = {}): Promise<Novedad[]> {
+export async function leerNovedades(
+  atleta: AtletaDeAvisos,
+  { ahora = new Date(), carreras, leidos, sinLeerEnElChat }: OpcionesDeLaCampana = {},
+): Promise<Novedad[]> {
   try {
-    const supabase = await createClient();
-    const { fuentes } = await leerFuentes(supabase, atleta, ahora, { adorno: false, carreras });
-    return componerAvisos(fuentes, ahora).map(aNovedad);
+    const [supabase, l] = await Promise.all([createClient(), Promise.resolve(leidos ?? NADA_LEIDO).catch(() => NADA_LEIDO)]);
+    const { fuentes } = await leerFuentes(supabase, atleta, ahora, {
+      adorno: false,
+      carreras,
+      desdeMs: sueloDeLaCampana(l, ahora),
+      conComentarios: sinLeerEnElChat?.then((n) => n > 0, () => true),
+    });
+    return novedadesDeLaCampana(fuentes, ahora, l);
   } catch (e) {
     console.error("[avisos] leerNovedades", e);
     return [];
