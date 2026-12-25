@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
+import { EntradaDeTrazos } from "@/components/forma/entrada-de-trazos";
 import { CabeceraGrande } from "@/components/layout/cabecera-grande";
 import {
   startTransition,
@@ -784,9 +785,11 @@ export function AgendaDelMes({
           aria-label={modo === "semana" ? `Semana del ${fechaCorta(lunesElegido)}` : `${mesTitulo} de ${year}`}
         >
           {filas.map((lunes) => (
-            <div
+            <EntradaDeTrazos
+              como="div"
               key={lunes}
               className={styles.fila}
+              activa={modo === "semana" && entra !== 0}
               data-lunes={lunes}
               data-tour={lunes === lunesDe(hoy) ? "calendario-semana-actual" : undefined}
               data-entra={modo === "semana" && entra !== 0 ? entra : undefined}
@@ -854,7 +857,7 @@ export function AgendaDelMes({
                   </button>
                 );
               })}
-            </div>
+            </EntradaDeTrazos>
           ))}
         </div>
       </div>

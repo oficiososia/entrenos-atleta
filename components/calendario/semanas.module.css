@@ -177,11 +177,15 @@
   background: var(--disc, var(--data-bar));
 }
 
-/* Las barras crecen al aparecer: se destapan de izquierda a derecha (sin
- * desplazar nada). Con reduced-motion, ya llenas. */
+/* LAS BARRAS ESTÁN LLENAS POR DEFECTO. Crecer al aparecer (destaparse de
+ * izquierda a derecha, sin desplazar nada) es una entrada: solo corre con
+ * `data-entrada-viva`, que pone `EntradaDeTrazos`
+ * (`components/forma/entrada.ts`) cuando la animación va a avanzar. Antes
+ * colgaba de la clase y, sin reloj de animaciones, las barras se quedaban
+ * tapadas. Con reduced-motion, sin entrada. */
 @media (prefers-reduced-motion: no-preference) {
-  .apilada,
-  .medidorRelleno {
+  .apilada[data-entrada-viva],
+  .medidorRelleno[data-entrada-viva] {
     animation: crece calc(var(--dur-slow) * 3) var(--ease-out) both;
     animation-delay: calc(var(--escalon) * 4);
   }
