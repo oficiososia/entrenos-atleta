@@ -1,30 +1,38 @@
 /**
- * La entrada animada de una gráfica: la línea se destapa de izquierda a
- * derecha y el relleno, las rayas y los puntos aparecen detrás.
+ * La entrada animada de una gráfica o de un trozo de pantalla: la línea que
+ * se destapa, el anillo que se dibuja, la barra que se llena, la fila que
+ * llega.
  *
- * LA REGLA: el dato se dibuja por defecto. En el CSS y en el HTML todo trazo
- * está entero y a la vista; esto es un añadido que se pone encima cuando se
+ * LA REGLA: el dato se dibuja por defecto. En el CSS y en el HTML todo está
+ * entero y a la vista; la entrada es un añadido que se pone encima cuando se
  * sabe que va a correr. El 23-dic-2026 era al revés (la línea nacía oculta
  * por una animación CSS que rellenaba hacia atrás) y en un navegador que no
  * pintaba cuadros las gráficas se quedaban vacías: el reloj de las
  * animaciones solo avanza cuando el navegador pinta, y una página puede decir
  * `visibilityState: "visible"` con ese reloj parado en 0.
  *
- * Por eso la entrada solo arranca si:
- *  · no se pide movimiento reducido;
+ * Dos maneras de declarar una entrada, que pueden convivir bajo la misma raíz:
+ *  · en la tabla `ENTRADAS`, para los trazos con `data-entrada="linea"`…: la
+ *    pone este módulo con la Web Animations API, sin relleno hacia delante;
+ *  · en el CSS de cada pantalla, bajo el atributo `data-entrada-viva` que este
+ *    módulo pone en la raíz mientras la entrada vive:
+ *    `[data-entrada-viva] .anilloTrazo { animation: … }`. Así la duración, la
+ *    curva y el movimiento reducido siguen siendo cosa del CSS.
+ *
+ * La entrada solo arranca si:
  *  · el reloj de las animaciones va al día (el navegador pintó hace un
- *    instante), y
+ *    instante);
+ *  · ninguna de las animaciones que arrancan está en pausa, y
  *  · quien llama la monta en el navegador, antes del primer pintado
  *    (`EntradaDeTrazos`): sobre un HTML que ya se ha visto entero, ocultar
  *    para volver a dibujar sería un parpadeo.
+ * Con movimiento reducido no se pone ninguna de la tabla; las del CSS las
+ * decide el CSS (casi todas se quitan; alguna deja un fundido).
  *
  * Y aun arrancada tiene vigía, con temporizadores (que no dependen de pintar):
  * si a los 400 ms las animaciones no han avanzado, se sueltan; y al acabar su
- * tiempo se sueltan siempre. Soltado, el trazo vuelve a su estado por defecto,
- * que es estar dibujado.
- *
- * Van por la Web Animations API y sin `fill` hacia delante: al terminar no
- * queda nada puesto en el trazo.
+ * tiempo se sueltan siempre. Soltar es cancelar las de la tabla y quitar el
+ * atributo: todo vuelve a su estado por defecto, que es estar dibujado.
  */
 
 export type Entrada = "linea" | "relleno" | "rayas" | "punto";
@@ -46,6 +54,9 @@ export const ENTRADAS: Record<Entrada, Paso> = {
   punto: { fotogramas: APARECE, retardo: 1100, duracion: 450 },
 };
 
+/** El atributo que lleva la raíz mientras su entrada vive. El CSS cuelga de él sus animaciones. */
+export const ENTRADA_VIVA = "data-entrada-viva";
+
 /** La curva de la casa, por si el trazo no hereda `--curva`. */
 const CURVA = "cubic-bezier(0.32, 0.72, 0, 1)";
 
@@ -54,6 +65,9 @@ export const RELOJ_AL_DIA_MS = 250;
 
 /** Cuándo mira el vigía si las animaciones avanzan. */
 export const VIGIA_MS = 400;
+
+/** Cuánto después del final se suelta todo. */
+const MARGEN_DEL_CIERRE_MS = 300;
 
 /** Lo que la entrada necesita del navegador; los tests lo sustituyen. */
 export type Entorno = {
@@ -78,44 +92,77 @@ const NAVEGADOR: Entorno = {
   olvidar: (cita) => clearTimeout(cita as ReturnType<typeof setTimeout>),
 };
 
+/** Cuándo acaba una animación, en ms desde que empezó; `null` si no acaba (un bucle) o no se sabe. */
+function finDe(a: Animation): number | null {
+  try {
+    const fin = Number(a.effect?.getComputedTiming().endTime);
+    return Number.isFinite(fin) ? fin : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Las animaciones (del CSS o de quien sea) que corren en la raíz y en lo de dentro. */
+function animacionesDe(raiz: Element): Animation[] {
+  if (typeof raiz.getAnimations !== "function") return [];
+  try {
+    return raiz.getAnimations({ subtree: true });
+  } catch {
+    return [];
+  }
+}
+
 /**
- * Anima la entrada de los trazos `[data-entrada]` de `raiz`. Devuelve cómo
- * deshacerla, o `undefined` si no arrancó (y entonces no ha tocado nada).
+ * Arranca la entrada de `raiz`: las animaciones de la tabla para sus trazos
+ * `[data-entrada]` y las que el CSS cuelga de `data-entrada-viva`. Devuelve
+ * cómo deshacerla, o `undefined` si no arrancó (y entonces no deja nada puesto).
  */
 export function animarEntrada(raiz: Element, entorno: Entorno = NAVEGADOR): (() => void) | undefined {
-  if (entorno.movimientoReducido()) return undefined;
   const reloj = entorno.reloj();
   if (reloj == null || entorno.ahora() - reloj > RELOJ_AL_DIA_MS) return undefined;
 
-  const curva = entorno.curva(raiz) || CURVA;
-  const animaciones: Animation[] = [];
+  const propias: Animation[] = [];
   const soltar = () => {
-    for (const a of animaciones) {
+    raiz.removeAttribute(ENTRADA_VIVA);
+    for (const a of propias) {
       try {
         a.cancel();
       } catch {}
     }
   };
 
+  raiz.setAttribute(ENTRADA_VIVA, "");
   let fin = 0;
-  try {
-    for (const trazo of raiz.querySelectorAll("[data-entrada]")) {
-      const paso = ENTRADAS[trazo.getAttribute("data-entrada") as Entrada];
-      if (!paso || typeof trazo.animate !== "function") continue;
-      animaciones.push(trazo.animate(paso.fotogramas, { delay: paso.retardo, duration: paso.duracion, easing: curva, fill: "backwards" }));
-      fin = Math.max(fin, paso.retardo + paso.duracion);
+  if (!entorno.movimientoReducido()) {
+    const curva = entorno.curva(raiz) || CURVA;
+    try {
+      for (const trazo of raiz.querySelectorAll("[data-entrada]")) {
+        const paso = ENTRADAS[trazo.getAttribute("data-entrada") as Entrada];
+        if (!paso || typeof trazo.animate !== "function") continue;
+        propias.push(trazo.animate(paso.fotogramas, { delay: paso.retardo, duration: paso.duracion, easing: curva, fill: "backwards" }));
+        fin = Math.max(fin, paso.retardo + paso.duracion);
+      }
+    } catch {
+      // Una curva que el navegador no entiende, por ejemplo: sin entrada, y el dato dibujado.
+      soltar();
+      return undefined;
     }
-  } catch {
-    // Una curva que el navegador no entiende, por ejemplo: sin entrada, y el dato dibujado.
+  }
+
+  // Las que ha puesto el CSS al ver el atributo. Los bucles (un esqueleto que brilla) no cuentan.
+  const delCss = animacionesDe(raiz).filter((a) => !propias.includes(a) && finDe(a) != null);
+  const todas = [...propias, ...delCss];
+  // Nada que animar, o algo en pausa (se quedaría en su primer fotograma): fuera, antes de pintar.
+  if (todas.length === 0 || todas.some((a) => a.playState === "paused")) {
     soltar();
     return undefined;
   }
-  if (animaciones.length === 0) return undefined;
+  for (const a of delCss) fin = Math.max(fin, finDe(a) ?? 0);
 
   const vigia = entorno.despues(() => {
-    if (animaciones.some((a) => a.playState !== "finished" && (Number(a.currentTime) || 0) < VIGIA_MS / 2)) soltar();
+    if (todas.some((a) => a.playState !== "finished" && (Number(a.currentTime) || 0) < VIGIA_MS / 2)) soltar();
   }, VIGIA_MS);
-  const cierre = entorno.despues(soltar, fin + 300);
+  const cierre = entorno.despues(soltar, fin + MARGEN_DEL_CIERRE_MS);
 
   return () => {
     entorno.olvidar(vigia);
