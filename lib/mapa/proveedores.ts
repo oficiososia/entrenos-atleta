@@ -21,14 +21,23 @@ export const ESTILOS_DEL_MAPA = {
   /** Gris claro, casi sin color: debajo de muchas trazas a la vez. */
   claro: "https://tiles.openfreemap.org/styles/positron",
   /**
-   * El mismo dibujo, en oscuro: para el tema oscuro de la app (la ficha de la
-   * actividad, 23-dic-2026). Mismas teselas, mismos iconos y mismas letras que
-   * los otros dos: no pide nada que no pidieran ya.
+   * El mismo dibujo, en oscuro: el de TODOS los mapas cuando la app está en
+   * oscuro (`estiloParaElTema`, 25-dic-2026). Mismas teselas, mismos iconos y
+   * mismas letras que los otros dos: no pide nada que no pidieran ya.
    */
   oscuro: "https://tiles.openfreemap.org/styles/dark",
 } as const;
 
 export type EstiloDelMapa = keyof typeof ESTILOS_DEL_MAPA;
+
+/**
+ * El dibujo que se pinta de verdad: el que pide la pantalla y, si el mapa va en
+ * oscuro (`lib/mapa/tema.ts`), el oscuro, se pidiera «calles» o el gris claro.
+ * Lo decide `MapaBase`, así que ninguna pantalla tiene que acordarse.
+ */
+export function estiloParaElTema(estilo: EstiloDelMapa, oscuro: boolean): EstiloDelMapa {
+  return oscuro ? "oscuro" : estilo;
+}
 
 /** El relieve (DEM en teselas WebP, codificación Terrarium): su TileJSON. */
 export const RELIEVE_TILEJSON = "https://tiles.mapterhorn.com/tilejson.json";

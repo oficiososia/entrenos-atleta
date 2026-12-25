@@ -17,7 +17,9 @@
  *    (es para bajar por la página): Ctrl + rueda o los botones.
  *
  * El color de la traza es el de la disciplina (`--discipline-*`), con una
- * funda clara para que se lea sobre las calles.
+ * funda del color de la superficie para que se lea sobre las calles. En
+ * oscuro el dibujo es el oscuro y los colores van con su rama oscura: lo hace
+ * `MapaBase` para todos los mapas, aquí no hay nada que decidir.
  *
  * OJO al maquetar: la hoja (`Sheet`) se ancla con `position: absolute` al
  * primer antecesor posicionado, que tiene que ser el shell. Por eso el
@@ -51,35 +53,6 @@ function suscribirPuntero(avisar: () => void) {
 }
 
 /** ¿Puntero táctil? En el servidor se supone que sí: el modo quieto es el seguro. */
-/** ¿La app está en oscuro? Lo decide `color-scheme` en `<html>` (`data-theme`, `globals.css`). */
-function suscribirTema(avisar: () => void) {
-  const observador = new MutationObserver(avisar);
-  observador.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "style", "class"] });
-  return () => observador.disconnect();
-}
-
-function useTemaOscuro(): boolean {
-  return useSyncExternalStore(
-    suscribirTema,
-    () => getComputedStyle(document.documentElement).colorScheme.trim() === "dark",
-    () => false,
-  );
-}
-
-/**
- * Un color de la app, resuelto con el tema de la PÁGINA. `MapaBase` resuelve
- * los suyos dentro del lienzo, que es siempre de esquema claro; sobre el
- * dibujo oscuro la traza y sus puntos tienen que ir con la rama oscura.
- */
-function colorDelTema(valor: string): string {
-  const sonda = document.createElement("span");
-  sonda.style.color = valor;
-  document.body.appendChild(sonda);
-  const calculado = getComputedStyle(sonda).color;
-  sonda.remove();
-  return calculado;
-}
-
 function useEsTactil(): boolean {
   return useSyncExternalStore(
     suscribirPuntero,
@@ -113,54 +86,48 @@ export function MapaDelRecorrido({
 }) {
   const puntos = useMemo(() => decodificarPolilinea(traza), [traza]);
   const encuadre = useMemo(() => cajaDe(puntos), [puntos]);
-  // En oscuro, el dibujo oscuro del mismo proveedor (mismas teselas): un mapa claro deslumbra en la ficha oscura.
-  const oscuro = useTemaOscuro();
-  const estilo = oscuro ? "oscuro" : "calles";
   const capas = useMemo<CapaDelMapa[]>(() => {
     if (puntos.length < 2) return [];
-    const c = (v: string) => (oscuro ? colorDelTema(v) : v);
-    const color = c((disciplina && COLOR_DE_DISCIPLINA[disciplina]) || "var(--color-brand)");
+    const color = (disciplina && COLOR_DE_DISCIPLINA[disciplina]) || "var(--color-brand)";
     return [
-      { tipo: "linea", id: "recorrido", datos: lineaDelMapa(puntos), color, ancho: 3.5, funda: c("var(--color-surface)") },
+      { tipo: "linea", id: "recorrido", datos: lineaDelMapa(puntos), color, ancho: 3.5, funda: "var(--color-surface)" },
       {
         tipo: "puntos",
         id: "llegada",
         datos: coleccionDelMapa([puntoDelMapa(puntos[puntos.length - 1])]),
-        color: c("var(--color-fg)"),
-        borde: c("var(--color-surface)"),
+        color: "var(--color-fg)",
+        borde: "var(--color-surface)",
         radio: 5,
       },
-      { tipo: "puntos", id: "salida", datos: coleccionDelMapa([puntoDelMapa(puntos[0])]), color: c("var(--color-surface)"), borde: color, radio: 5 },
+      { tipo: "puntos", id: "salida", datos: coleccionDelMapa([puntoDelMapa(puntos[0])]), color: "var(--color-surface)", borde: color, radio: 5 },
     ];
-  }, [puntos, disciplina, oscuro]);
+  }, [puntos, disciplina]);
   // El marcador va en su propia lista para que mover el cursor no rehaga la traza.
   const conMarcador = marcador !== undefined;
   const capasConMarcador = useMemo<CapaDelMapa[]>(() => {
     if (!conMarcador || capas.length === 0) return capas;
-    const c = (v: string) => (oscuro ? colorDelTema(v) : v);
     return [
       ...capas,
       {
         tipo: "puntos",
         id: "cursor",
         datos: coleccionDelMapa(marcador ? [puntoDelMapa(marcador)] : []),
-        color: c("var(--color-fg)"),
-        borde: c("var(--color-surface)"),
+        color: "var(--color-fg)",
+        borde: "var(--color-surface)",
         radio: 6,
         anchoBorde: 2,
       },
     ];
-  }, [capas, conMarcador, marcador, oscuro]);
+  }, [capas, conMarcador, marcador]);
   const tactil = useEsTactil();
   const [ampliado, setAmpliado] = useState(false);
   if (!encuadre || capas.length === 0) return null;
   return (
     <div className={className} data-testid="mapa-del-recorrido">
-      <div className={cn(styles.lienzo, alto === "ficha" && styles.lienzoDeFicha)} data-oscuro={oscuro || undefined}>
+      <div className={cn(styles.lienzo, alto === "ficha" && styles.lienzoDeFicha)}>
         <MapaBase
           encuadre={encuadre}
           capas={capasConMarcador}
-          estilo={estilo}
           interactivo={!tactil}
           con3d={!tactil}
           etiqueta="Mapa del recorrido"
@@ -198,12 +165,11 @@ export function MapaDelRecorrido({
             <Icon name="cerrar" className="size-5" aria-hidden />
           </button>
         </div>
-        <div className={styles.lienzoAmpliado} data-oscuro={oscuro || undefined}>
+        <div className={styles.lienzoAmpliado}>
           {ampliado && (
             <MapaBase
               encuadre={encuadre}
               capas={capas}
-              estilo={estilo}
               llenaLaPantalla
               con3d
               etiqueta="Mapa del recorrido, ampliado"

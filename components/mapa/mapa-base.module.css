@@ -1,0 +1,47 @@
+/**
+ * Lo que MapLibre pinta ENCIMA del mapa (el crédito y los botones), legible
+ * cuando el dibujo es el oscuro (`mapa-base.tsx`, 25-dic-2026). MapLibre los
+ * trae blancos y con la tinta de la página: sobre el dibujo oscuro el crédito
+ * quedaba en letra clara sobre un blanco al 50 % (2,97:1).
+ *
+ * En claro no se toca nada: se ven como siempre. Los colores van dichos a
+ * mano (los grises de sistema de iOS en oscuro) porque son de MapLibre, no de
+ * una pieza de la app.
+ */
+
+/* El crédito: fondo casi opaco y tinta clara (13,6:1); sus enlaces, subrayados
+ * para que no se distingan solo por el color. */
+.huesped[data-oscuro] :global(.maplibregl-ctrl-attrib) {
+  color: #d1d1d6;
+  background-color: rgb(28 28 30 / 0.92);
+}
+
+.huesped[data-oscuro] :global(.maplibregl-ctrl-attrib a) {
+  color: #f2f2f7;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* El botón que pliega el crédito (la «i»): su dibujo es negro. */
+.huesped[data-oscuro] :global(.maplibregl-ctrl-attrib.maplibregl-compact .maplibregl-ctrl-attrib-button) {
+  filter: invert(1);
+  background-color: transparent;
+}
+
+/* Los botones (zoom, brújula) dejan de ser blancos. */
+.huesped[data-oscuro] :global(.maplibregl-ctrl-group) {
+  background: #2c2c2e;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.14);
+}
+
+.huesped[data-oscuro] :global(.maplibregl-ctrl-group button + button) {
+  border-top-color: rgb(255 255 255 / 0.14);
+}
+
+.huesped[data-oscuro] :global(.maplibregl-ctrl-group button:not(:disabled):hover) {
+  background-color: rgb(255 255 255 / 0.08);
+}
+
+.huesped[data-oscuro] :global(.maplibregl-ctrl-icon) {
+  filter: invert(1);
+}
