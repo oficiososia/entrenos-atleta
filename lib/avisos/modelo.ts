@@ -44,6 +44,11 @@ export interface Aviso {
   leidoEnOrigen: boolean;
   /** La disciplina de la sesión comentada: da su icono y su color. */
   disciplina?: DisciplinaDeAviso | null;
+  /**
+   * La sesión comentada (id de la asignación): tocar el aviso marca leído su
+   * comentario donde vive (`read_at`), y el globo del chat deja de contarlo.
+   */
+  sesionId?: string | null;
 }
 
 /** Lo que la campana necesita de cada aviso para su punto: nada de texto. */

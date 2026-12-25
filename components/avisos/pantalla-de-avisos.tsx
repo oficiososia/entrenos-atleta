@@ -9,6 +9,9 @@
  *    exacto. «Leer todo» los lee todos. Entrar en la pantalla no lee nada.
  *  · Lo leído lo recuerda ESTE dispositivo (`lib/avisos/leidos.ts`); la
  *    campana de «Hoy» lee lo mismo, así que su punto y esta lista coinciden.
+ *  · El comentario de tu entrenador, además, se marca leído donde vive
+ *    (`marcar-leido.ts`): el globo del chat deja de contarlo. Y al revés:
+ *    leído en el chat, aquí llega leído (`leidoEnOrigen`).
  *  · «Ahora no» calla un pendiente 3 días (`pendientes.tsx`).
  *
  * Los grupos, las frases y las horas llegan hechos del servidor
@@ -28,6 +31,7 @@ import { conLeido, conTodoLeido, estaLeido, podar } from "@/lib/avisos/leidos";
 import type { DisciplinaDeAviso, TipoDeAviso } from "@/lib/avisos/modelo";
 
 import { useLeidos } from "./leidos-del-dispositivo";
+import { marcarComentariosLeidos } from "./marcar-leido";
 import { MarcoDeAvisos } from "./marco";
 import { contenidoDe, guardarCerrado, usePendientesVisibles } from "./pendientes";
 import s from "./avisos.module.css";
@@ -141,9 +145,14 @@ export function PantallaDeAvisos({
   const todos = grupos.flatMap((g) => g.avisos);
   const sinLeer = todos.filter((a) => !estaLeido(a, leidos)).length;
 
+  /** Las sesiones de los comentarios de `avisos` que el chat aún cuenta sin leer. */
+  const hilosSinLeer = (avisos: readonly AvisoPintado[]) =>
+    avisos.flatMap((a) => (a.sesionId && !a.leidoEnOrigen ? [a.sesionId] : []));
+
   const leerTodo = () => {
     if (sinLeer === 0) return;
     guardar(conTodoLeido(leidos, todos, Date.now()));
+    marcarComentariosLeidos(hilosSinLeer(todos));
     setDicho("Todos tus avisos están leídos.");
   };
 
@@ -239,6 +248,7 @@ export function PantallaDeAvisos({
                   leido={leido}
                   alTocar={() => {
                     if (!leido) guardar(podar(conLeido(leidos, a.id), todos));
+                    marcarComentariosLeidos(hilosSinLeer([a]));
                   }}
                 />
               );

@@ -229,6 +229,7 @@ function deComentarios(f: Fuentes, ahora: Date, hoy: string): Aviso[] {
       accion: sesion ? "Ver la sesión" : "Abrir el chat",
       leidoEnOrigen: suyos.every((m) => m.read_at != null),
       disciplina,
+      sesionId,
     });
   }
   return out;
