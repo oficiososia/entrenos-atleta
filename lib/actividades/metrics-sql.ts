@@ -540,12 +540,18 @@ export async function getAthletePmcForecast(
   const fromIso = addDaysIso(today, 1);
   const toIso = addDaysIso(today, futureDays);
   const traida = opts.cargaPorDia ?? null;
+  const conFuturo = Number.isFinite(futureDays) && futureDays > 0;
 
   // Las lecturas son independientes entre sí: se piden a la vez y se paga la
   // más lenta, no la suma.
   const [pmc, plannedByDate] = await Promise.all([
     opts.pmc !== undefined ? Promise.resolve(opts.pmc) : getAthletePmcCompleto(supabase, athleteId),
-    traida ? Promise.resolve(traida) : cargaDeLoPuesto(supabase, athleteId, fromIso, toIso),
+    // Sin días de futuro no hay nada que proyectar: lo puesto no se lee.
+    traida
+      ? Promise.resolve(traida)
+      : conFuturo
+        ? cargaDeLoPuesto(supabase, athleteId, fromIso, toIso)
+        : Promise.resolve(new Map<string, number>()),
   ]);
   if (!pmc) return { estado: "error", historical: [], forecast: [], mensaje: "No se pudo leer la carga del atleta." };
   const historical = pmc.global.some((p) => p.tss > 0) ? pmc.global.slice(-historicalDays) : [];
@@ -561,7 +567,7 @@ export async function getAthletePmcForecast(
   if (!plannedByDate) {
     return { estado: "error", historical, forecast: [], mensaje: "No se pudieron leer los entrenos puestos." };
   }
-  if (!Number.isFinite(futureDays) || futureDays <= 0) return { estado: "ok", historical, forecast: [] };
+  if (!conFuturo) return { estado: "ok", historical, forecast: [] };
 
   const forecast = formaPrevista(ancla, plannedByDate, fromIso, toIso).map((p) => ({
     date: p.fecha,
