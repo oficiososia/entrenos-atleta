@@ -327,9 +327,10 @@ test("la entrada animada, llegando a Potencia con un toque: hay trazo antes de 1
  * pantalla: la opacidad de toda su cadena, su tamaño frente al de su maqueta
  * (una entrada parada a medio `scale` la deja pequeña) y, en la captura, que
  * dentro de su caja haya TINTA (píxeles distintos del color que más se repite:
- * el texto, un icono) y, en la burbuja con fondo, su color de fondo. La burbuja
- * nacía con una animación CSS desde opacidad 0: con el reloj parado, el mensaje
- * no se veía. Ahora está dibujada y su entrada es un añadido
+ * el texto, un icono, el borde de la burbuja contra la página). El fondo de la
+ * burbuja no se exige: una foto, una tarjeta o un texto apretado lo tapan casi
+ * entero. La burbuja nacía con una animación CSS desde opacidad 0: con el
+ * reloj parado, el mensaje no se veía. Ahora está dibujada y su entrada es un añadido
  * (`components/chat/entrada.ts`).
  *
  * Mismas seis condiciones y mismo arnés. Una ruta a la que la cuenta no llega
@@ -355,17 +356,18 @@ type Pieza = {
   opacidad: number;
   /** Cuánto de su caja de maqueta ocupa en pantalla. */
   ocupa: number;
-  fondo: string;
+  /** Lo que dice el navegador: ni `visibility: hidden` ni `content-visibility`. */
+  visible: boolean;
 };
 
-type LecturaDePieza = Pieza & { tinta: number; delFondo: number | null };
+type LecturaDePieza = Pieza & { tinta: number };
 
 /** Las piezas que caben enteras en la vista (lo que queda por encima del hilo, sin scroll, no se puede contar). */
 async function piezas(page: Page): Promise<Pieza[]> {
   return page.evaluate(() => {
     const hilo = document.querySelector('[role="log"]')?.getBoundingClientRect();
     return [...document.querySelectorAll<HTMLElement>("[data-pieza]")]
-      .filter((el) => el.checkVisibility({ visibilityProperty: true }))
+      .filter((el) => el.getBoundingClientRect().width > 0)
       .map((el) => {
         const r = el.getBoundingClientRect();
         let opacidad = 1;
@@ -381,7 +383,7 @@ async function piezas(page: Page): Promise<Pieza[]> {
           h: r.height,
           opacidad,
           ocupa: maqueta > 0 ? (r.width * r.height) / maqueta : 1,
-          fondo: getComputedStyle(el).backgroundColor,
+          visible: el.checkVisibility({ visibilityProperty: true }),
         };
         return cabe ? [medida] : [];
       })
@@ -390,7 +392,7 @@ async function piezas(page: Page): Promise<Pieza[]> {
   });
 }
 
-/** Cuenta, en la captura, la tinta de cada pieza y cuánto de su caja es de su color de fondo. */
+/** Cuenta, en la captura, la tinta de cada pieza. */
 async function leerPiezas(page: Page, lector: Page, sinAnimaciones: boolean): Promise<LecturaDePieza[]> {
   const lista = await piezas(page);
   const png = await page.screenshot({ scale: "css", animations: sinAnimaciones ? "disabled" : "allow" });
@@ -409,7 +411,7 @@ async function leerPiezas(page: Page, lector: Page, sinAnimaciones: boolean): Pr
         const y0 = Math.max(0, Math.floor(m.y));
         const x1 = Math.min(img.width, Math.ceil(m.x + m.w));
         const y1 = Math.min(img.height, Math.ceil(m.y + m.h));
-        if (x1 <= x0 || y1 <= y0) return { tinta: 0, delFondo: null };
+        if (x1 <= x0 || y1 <= y0) return { tinta: 0 };
         const datos = ctx.getImageData(x0, y0, x1 - x0, y1 - y0).data;
         // El color que más se repite en la caja (a 5 bits por canal) es su fondo, sea el que sea.
         const veces = new Map<number, number>();
@@ -426,15 +428,11 @@ async function leerPiezas(page: Page, lector: Page, sinAnimaciones: boolean): Pr
           }
         }
         const base = [((comun >> 10) & 31) << 3, ((comun >> 5) & 31) << 3, (comun & 31) << 3];
-        const rgb = (m.fondo.match(/[\d.]+/g) ?? []).map(Number);
-        const opaco = rgb.length >= 3 && (rgb[3] ?? 1) > 0.9;
         let tinta = 0;
-        let delFondo = 0;
         for (let i = 0; i < datos.length; i += 4) {
           if ((datos[i] - base[0]) ** 2 + (datos[i + 1] - base[1]) ** 2 + (datos[i + 2] - base[2]) ** 2 > 48 * 48) tinta++;
-          if (opaco && (datos[i] - rgb[0]) ** 2 + (datos[i + 1] - rgb[1]) ** 2 + (datos[i + 2] - rgb[2]) ** 2 <= 48 * 48) delFondo++;
         }
-        return { tinta, delFondo: opaco ? delFondo / ((x1 - x0) * (y1 - y0)) : null };
+        return { tinta };
       });
     },
     { b64: png.toString("base64"), lista },
@@ -452,13 +450,10 @@ function conTinta(ruta: string, lecturas: LecturaDePieza[]) {
 /** En reposo: cada pieza está entera, a toda su opacidad y a su tamaño. */
 function piezasEnteras(ruta: string, lecturas: LecturaDePieza[]) {
   for (const m of lecturas) {
+    expect.soft(m.visible, `${nombreDePieza(ruta, m)}: oculta en reposo`).toBe(true);
     expect.soft(m.opacidad, `${nombreDePieza(ruta, m)}: opacidad en reposo`).toBeGreaterThan(0.99);
     expect.soft(m.ocupa, `${nombreDePieza(ruta, m)}: tamaño en reposo frente al de su maqueta`).toBeGreaterThan(0.9);
     expect.soft(m.tinta, `${nombreDePieza(ruta, m)}: sin nada dentro en reposo`).toBeGreaterThanOrEqual(TINTA_MINIMA_PX);
-    // La burbuja de solo emojis y la de foto no tienen fondo propio: para ellas vale la tinta.
-    if (m.pieza === "burbuja" && m.delFondo !== null) {
-      expect.soft(m.delFondo, `${nombreDePieza(ruta, m)}: fondo de la burbuja pintado en reposo`).toBeGreaterThanOrEqual(0.3);
-    }
   }
 }
 
