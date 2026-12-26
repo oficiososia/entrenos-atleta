@@ -159,7 +159,7 @@ export function FichaDeLoHecho({
       />
       <CuerpoDeFicha>
         <CifrasDeCabecera cifras={totales} />
-        <ActividadesDelDia filas={filas} etiqueta="Actividades del día" className={totales.length > 0 ? s.bloque : undefined} />
+        <ActividadesDelDia filas={filas} etiqueta="Actividades del día" className={totales.length > 0 ? s.bloque : s.trasLaCabecera} />
         <p className={s.sinPlan}>{lineaDeSinPlan(fecha, hoy)}</p>
         {pie}
       </CuerpoDeFicha>

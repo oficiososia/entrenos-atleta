@@ -924,6 +924,12 @@
   height: 16px;
 }
 
+/* Sin las cifras del día encima (una sola actividad), la lista deja con la
+   cabecera el mismo aire que dejan ellas. */
+.trasLaCabecera {
+  margin-top: 16px;
+}
+
 /* «No había entreno planificado este día»: una línea, no una tarjeta. */
 .sinPlan {
   margin: 12px 4px 0;
