@@ -12,6 +12,15 @@
  * gráfica queda como cualquier otra: cambiar de medida, de periodo o de datos
  * NO repite la entrada.
  *
+ * LA GRÁFICA ESTÁ DIBUJADA POR DEFECTO (25-dic-2026). Esconderla a la espera
+ * y hacerla entrar son añadidos que solo se ponen si van a correr, con la
+ * misma regla y el mismo vigía que `components/forma/entrada.ts`:
+ *  · con el reloj de las animaciones parado (una página que no pinta cuadros)
+ *    no se esconde: el observador llega con el pintado, y no llegaría;
+ *  · si se escondió y a los 400 ms el reloj se ha parado, se enseña sin más;
+ *  · al entrar, `animarEntrada` pone `data-entrada="entra"` solo con el reloj
+ *    al día y lo quita si las animaciones no avanzan o nacen en pausa.
+ *
  * El atributo lo pone el propio hook en el DOM, no React: así no hay ni un
  * render de más y el HTML del servidor sale tal cual, pintado. Cuándo se
  * esconde para entrar y cuándo no (lo que el servidor ya pintó a la vista no
@@ -32,6 +41,7 @@ import {
   type RefObject,
 } from "react";
 
+import { animarEntrada, relojAlDia, VIGIA_MS, type OpcionesDeEntrada } from "@/components/forma/entrada";
 import { cn } from "@/lib/utils";
 import {
   decidirAlMontar,
@@ -84,7 +94,9 @@ function reducirMovimiento(): boolean {
  * Vigila `el` hasta que entra en pantalla. `alEsperar` se llama YA (antes de
  * pintar) si hay que esconderlo para que entre; `alEntrar`, cuando entra. Si
  * no hay que animar nada (ver `decidirAlMontar`) no se llama a ninguno.
- * Devuelve con qué dejar de vigilar.
+ * `alRendirse`, si se da, deshace la espera sin entrada: se llama si a los
+ * 400 ms sigue esperando y el reloj de las animaciones se ha parado (el
+ * observador ya no va a avisar). Devuelve con qué dejar de vigilar.
  */
 export function observarEntrada(
   el: Element,
@@ -93,22 +105,40 @@ export function observarEntrada(
     clave,
     alEsperar,
     alEntrar,
-  }: { nacioHidratando: boolean; clave?: string; alEsperar: () => void; alEntrar: () => void },
+    alRendirse,
+  }: { nacioHidratando: boolean; clave?: string; alEsperar: () => void; alEntrar: () => void; alRendirse?: () => void },
 ): () => void {
   const decision = decidirAlMontar({
     hayObservador: typeof IntersectionObserver !== "undefined",
     reducirMovimiento: reducirMovimiento(),
+    relojAlDia: relojAlDia(),
     nacioHidratando,
     visibleYa: rectanguloVisible(el.getBoundingClientRect(), window.innerWidth, window.innerHeight),
     yaEntro: clave != null && yaEntraron.has(clave),
   });
   if (decision === "quieta") return () => {};
   alEsperar();
-  return vigilar(el, () => {
+  let vigia: ReturnType<typeof setTimeout> | undefined;
+  const dejar = vigilar(el, () => {
+    clearTimeout(vigia);
     if (clave != null) yaEntraron.add(clave);
     alEntrar();
   });
+  if (alRendirse) {
+    vigia = setTimeout(() => {
+      if (relojAlDia()) return;
+      dejar();
+      alRendirse();
+    }, VIGIA_MS);
+  }
+  return () => {
+    clearTimeout(vigia);
+    dejar();
+  };
 }
+
+/** La entrada de una gráfica: el atributo que mira `graficas.module.css` y lo que tarda en quitarse. */
+const DE_LA_GRAFICA: OpcionesDeEntrada = { atributo: "data-entrada", valor: "entra", dura: DURACION_DE_ENTRADA_MS };
 
 const sinSuscripcion = () => () => {};
 
@@ -143,19 +173,21 @@ export function useEntraEnPantalla<T extends HTMLElement | SVGElement>(
   useLayoutEffect(() => {
     const el = ref.current;
     if (!pintada || !el) return;
-    let reloj: ReturnType<typeof setTimeout> | undefined;
+    let deshacer: (() => void) | undefined;
     const soltar = observarEntrada(el, {
       nacioHidratando: nacio.current,
       clave,
       alEsperar: () => el.setAttribute("data-entrada", "espera"),
       alEntrar: () => {
-        el.setAttribute("data-entrada", "entra");
-        reloj = setTimeout(() => el.removeAttribute("data-entrada"), DURACION_DE_ENTRADA_MS);
+        // Fuera la espera, y la entrada solo si va a correr: si no, queda dibujada.
+        el.removeAttribute("data-entrada");
+        deshacer = animarEntrada(el, undefined, DE_LA_GRAFICA);
       },
+      alRendirse: () => el.removeAttribute("data-entrada"),
     });
     return () => {
       soltar();
-      clearTimeout(reloj);
+      deshacer?.();
       el.removeAttribute("data-entrada");
     };
   }, [ref, pintada, clave, nacio]);

@@ -1170,13 +1170,42 @@ body {
   }
 }
 
+/* ¿HA ECHADO A ANDAR EL RELOJ DE LAS ANIMACIONES? (25-dic-2026)
+   `--reloj-en-marcha` vale 0 hasta que ese reloj ha avanzado 250 ms en este
+   documento, y 1 desde entonces. Lo pone una animación del propio CSS en la
+   raíz, así que es el reloj quien la mueve: en una página que no pinta cuadros
+   (una pestaña tapada, un panel de previsualización) se queda en 0 para
+   siempre. Es para las entradas que son una CLASE suelta y no tienen a mano el
+   vigía de `components/forma/entrada.ts`: sus keyframes parten de un estado
+   multiplicado por este número, y con 0 parten de lo ya dibujado. Los 250 ms
+   son lo que dura `aparecer` y un margen: lo que llega con esa clase en el
+   HTML del servidor ya está pintado y se queda como está.
+   Registrada como número para poder usarla en `calc()`; donde `@property` no
+   existe, el `calc()` no vale, el fotograma se ignora y no hay entrada. */
+@property --reloj-en-marcha {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@keyframes reloj-en-marcha {
+  to {
+    --reloj-en-marcha: 1;
+  }
+}
+:root {
+  animation: reloj-en-marcha 1ms linear 250ms forwards;
+}
+
 /* La transición común: lo que cambia al elegir otra opción de un
    `SelectorSegmentado` entra con un fundido corto y un leve ascenso, para que
-   el cambio se note sin distraer. Se pone con `key` en lo que cambia. */
+   el cambio se note sin distraer. Se pone con `key` en lo que cambia.
+   DIBUJADO POR DEFECTO: parte de opacidad 0 solo si el reloj de las
+   animaciones corre (`--reloj-en-marcha`, arriba). Parado, su primer fotograma
+   es el contenido entero, y ahí se queda. */
 @keyframes aparecer {
   from {
-    opacity: 0;
-    transform: translateY(var(--mov-sm));
+    opacity: calc(1 - var(--reloj-en-marcha));
+    transform: translateY(calc(var(--mov-sm) * var(--reloj-en-marcha)));
   }
 }
 .aparecer {
@@ -1192,6 +1221,12 @@ body {
  * pone y QUITA `<EntradaEscalonada>` (`components/layout/entrada-escalonada.tsx`):
  * así anima al montar la pantalla y no en cada nodo que llega después.
  *
+ *  · A LA VISTA POR DEFECTO: el atributo no viene en el HTML del servidor; lo
+ *    pone el navegador al montar la pantalla y solo si la entrada va a correr
+ *    (`animarEntrada`, `components/forma/entrada.ts`). Sin JavaScript o con el
+ *    reloj de las animaciones parado, los bloques están donde y como deben.
+ *  · La anidada no lleva atributo propio: mira el del contenedor de arriba
+ *    (el segundo selector del `:is()`).
  *  · `backwards` y no `both`: acabada la entrada no se queda un `translate`
  *    puesto, que haría del bloque el contenedor de lo `fixed`/`absolute` de
  *    dentro (las hojas) para siempre.
@@ -1209,22 +1244,23 @@ body {
     translate: 0 var(--mov-y);
   }
 }
-.entrada-escalonada[data-entrando] > :nth-child(-n + 6):not(.aparecer, :has(.entrada-escalonada)) {
+:is(.entrada-escalonada[data-entrando], [data-entrando] .entrada-escalonada)
+  > :nth-child(-n + 6):not(.aparecer, :has(.entrada-escalonada)) {
   animation: entrada-escalonada var(--dur-slow) var(--ease-out) backwards;
 }
-.entrada-escalonada[data-entrando] > :nth-child(2) {
+:is(.entrada-escalonada[data-entrando], [data-entrando] .entrada-escalonada) > :nth-child(2) {
   animation-delay: var(--escalon);
 }
-.entrada-escalonada[data-entrando] > :nth-child(3) {
+:is(.entrada-escalonada[data-entrando], [data-entrando] .entrada-escalonada) > :nth-child(3) {
   animation-delay: calc(var(--escalon) * 2);
 }
-.entrada-escalonada[data-entrando] > :nth-child(4) {
+:is(.entrada-escalonada[data-entrando], [data-entrando] .entrada-escalonada) > :nth-child(4) {
   animation-delay: calc(var(--escalon) * 3);
 }
-.entrada-escalonada[data-entrando] > :nth-child(5) {
+:is(.entrada-escalonada[data-entrando], [data-entrando] .entrada-escalonada) > :nth-child(5) {
   animation-delay: calc(var(--escalon) * 4);
 }
-.entrada-escalonada[data-entrando] > :nth-child(6) {
+:is(.entrada-escalonada[data-entrando], [data-entrando] .entrada-escalonada) > :nth-child(6) {
   animation-delay: calc(var(--escalon) * 5);
 }
 

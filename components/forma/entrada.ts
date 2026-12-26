@@ -92,6 +92,29 @@ const NAVEGADOR: Entorno = {
   olvidar: (cita) => clearTimeout(cita as ReturnType<typeof setTimeout>),
 };
 
+/**
+ * Para quien no es una gráfica (la columna de una pantalla, una hoja): la misma
+ * entrada con otro atributo y con su propio tiempo.
+ */
+export type OpcionesDeEntrada = {
+  /** El atributo que lleva la raíz mientras la entrada vive. Por defecto, `data-entrada-viva`. */
+  atributo?: string;
+  /** El valor de ese atributo, si el CSS lo mira (`data-entrada="entra"`). Por defecto, vacío. */
+  valor?: string;
+  /** Cuánto vive el atributo, en ms. Por defecto, hasta que acaban las animaciones y un margen. */
+  dura?: number;
+};
+
+/**
+ * ¿Va al día el reloj de las animaciones? Si el navegador no está pintando
+ * cuadros se queda atrás, y lo que espere a una animación (o a un
+ * `IntersectionObserver`, que también llega con el pintado) esperaría siempre.
+ */
+export function relojAlDia(entorno: Pick<Entorno, "ahora" | "reloj"> = NAVEGADOR): boolean {
+  const reloj = entorno.reloj();
+  return reloj != null && entorno.ahora() - reloj <= RELOJ_AL_DIA_MS;
+}
+
 /** Cuándo acaba una animación, en ms desde que empezó; `null` si no acaba (un bucle) o no se sabe. */
 function finDe(a: Animation): number | null {
   try {
@@ -117,13 +140,19 @@ function animacionesDe(raiz: Element): Animation[] {
  * `[data-entrada]` y las que el CSS cuelga de `data-entrada-viva`. Devuelve
  * cómo deshacerla, o `undefined` si no arrancó (y entonces no deja nada puesto).
  */
-export function animarEntrada(raiz: Element, entorno: Entorno = NAVEGADOR): (() => void) | undefined {
-  const reloj = entorno.reloj();
-  if (reloj == null || entorno.ahora() - reloj > RELOJ_AL_DIA_MS) return undefined;
+export function animarEntrada(
+  raiz: Element,
+  entorno: Entorno = NAVEGADOR,
+  { atributo = ENTRADA_VIVA, valor = "", dura }: OpcionesDeEntrada = {},
+): (() => void) | undefined {
+  if (!relojAlDia(entorno)) return undefined;
 
+  // Lo que ya corría dentro antes de empezar (la entrada de una gráfica de la
+  // pantalla, un aviso en pausa) no es de esta entrada: ni la frena ni la alarga.
+  const deAntes = new Set(animacionesDe(raiz));
   const propias: Animation[] = [];
   const soltar = () => {
-    raiz.removeAttribute(ENTRADA_VIVA);
+    raiz.removeAttribute(atributo);
     for (const a of propias) {
       try {
         a.cancel();
@@ -131,7 +160,7 @@ export function animarEntrada(raiz: Element, entorno: Entorno = NAVEGADOR): (() 
     }
   };
 
-  raiz.setAttribute(ENTRADA_VIVA, "");
+  raiz.setAttribute(atributo, valor);
   let fin = 0;
   if (!entorno.movimientoReducido()) {
     const curva = entorno.curva(raiz) || CURVA;
@@ -150,7 +179,7 @@ export function animarEntrada(raiz: Element, entorno: Entorno = NAVEGADOR): (() 
   }
 
   // Las que ha puesto el CSS al ver el atributo. Los bucles (un esqueleto que brilla) no cuentan.
-  const delCss = animacionesDe(raiz).filter((a) => !propias.includes(a) && finDe(a) != null);
+  const delCss = animacionesDe(raiz).filter((a) => !deAntes.has(a) && !propias.includes(a) && finDe(a) != null);
   const todas = [...propias, ...delCss];
   // Nada que animar, o algo en pausa (se quedaría en su primer fotograma): fuera, antes de pintar.
   if (todas.length === 0 || todas.some((a) => a.playState === "paused")) {
@@ -159,10 +188,12 @@ export function animarEntrada(raiz: Element, entorno: Entorno = NAVEGADOR): (() 
   }
   for (const a of delCss) fin = Math.max(fin, finDe(a) ?? 0);
 
+  // Una animación cancelada (su bloque se desmontó) no tapa nada: no cuenta como parada.
+  const parada = (a: Animation) => a.playState !== "finished" && a.playState !== "idle" && (Number(a.currentTime) || 0) < VIGIA_MS / 2;
   const vigia = entorno.despues(() => {
-    if (todas.some((a) => a.playState !== "finished" && (Number(a.currentTime) || 0) < VIGIA_MS / 2)) soltar();
+    if (todas.some(parada)) soltar();
   }, VIGIA_MS);
-  const cierre = entorno.despues(soltar, fin + MARGEN_DEL_CIERRE_MS);
+  const cierre = entorno.despues(soltar, dura ?? fin + MARGEN_DEL_CIERRE_MS);
 
   return () => {
     entorno.olvidar(vigia);
