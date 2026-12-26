@@ -318,6 +318,9 @@
   color: var(--color-fg-muted);
 }
 
+/* Las dos acciones van EN FILA, como en la maqueta, mientras quepan; solo
+ * bajan una bajo otra cuando no caben (360 px con un rótulo largo): la fila
+ * parte antes de que ningún rótulo se corte. */
 .tareaAcciones {
   display: flex;
   flex-wrap: wrap;
@@ -342,6 +345,25 @@
   text-align: center;
   text-decoration: none;
   cursor: pointer;
+}
+
+/* Los dos de «Para hacer» son botones pequeños (los de la maqueta): 36 px a la
+ * vista y 44 al dedo, que es lo que alarga el `::after`. Con 14 px y 12 de
+ * margen, «Poner mi disponibilidad» y «Ahora no» caben juntos a 390 px. */
+.principal,
+.secundario {
+  position: relative;
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: 14px;
+  line-height: 18px;
+}
+
+.principal::after,
+.secundario::after {
+  content: "";
+  position: absolute;
+  inset: -4px 0;
 }
 
 .principal,
