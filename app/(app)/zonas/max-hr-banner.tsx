@@ -161,3 +161,75 @@ export function MaxHrBanner({ estimacion, maxHrActual, umbral }: Props) {
     </div>
   );
 }
+
+/**
+ * Solo el pulso de umbral, cuando el máximo guardado se queda como está
+ * (lo visto en los entrenos no lo supera) y falta el de umbral. Se estima
+ * desde el máximo GUARDADO y se guarda con él tal cual: la acción es la misma
+ * de arriba y el máximo no cambia.
+ */
+export function UmbralHrBanner({ maxHrGuardado, umbral }: { maxHrGuardado: number; umbral: UmbralHrEstimado }) {
+  const [descartado, setDescartado] = useState(false);
+  const [resultado, setResultado] = useState<SaveResult | null>(null);
+  const [pendiente, startTransition] = useTransition();
+
+  if (descartado) return null;
+
+  if (resultado?.ok === true) {
+    return (
+      <div className={z.aviso} role="status">
+        <Icon name="hecho" className={z.avisoIcono} style={{ background: "var(--sq-verde)" }} aria-hidden />
+        <p className={z.avisoTexto} style={{ marginTop: 5 }}>
+          Guardado: pulso de umbral {umbral.lpm}&nbsp;lpm.{" "}
+          {resultado.tssUpdated > 0
+            ? `Se ha recalculado la carga de ${resultado.tssUpdated} actividades.`
+            : "Sin cambios en la carga."}
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className={z.aviso}>
+      <Icon name="pulso" className={z.avisoIcono} aria-hidden />
+      <div className="min-w-0 flex-1">
+        <p className={z.avisoTitulo}>
+          Tu pulso de umbral rondaría {umbral.lpm}&nbsp;lpm
+          <span className="font-normal text-[color:var(--color-fg-subtle)]"> (± {umbral.margenLpm})</span>
+        </p>
+        <p className={z.avisoTexto}>
+          Es una <strong>estimación</strong>, no una medida: el {porcentajeEs(umbral.porcentajeLt2)} de tu pulso
+          máximo guardado ({maxHrGuardado}&nbsp;lpm), según un estudio de 165 corredores populares. Tu entrenador lo
+          afinará viéndote entrenar.
+          {umbral.sexoUsado === "desconocido" && <> Y afinaría más si nos dices tu sexo: en mujeres cae más alto.</>}
+        </p>
+
+        {resultado?.ok === false && (
+          <p role="alert" className={z.avisoTexto} style={{ marginTop: 8, color: "var(--color-danger-text)" }}>
+            {resultado.error}
+          </p>
+        )}
+
+        <div className={z.avisoBotones}>
+          <Button
+            type="button"
+            variant="brand"
+            size="sm"
+            disabled={pendiente}
+            loading={pendiente}
+            onClick={() => {
+              startTransition(async () => {
+                setResultado(await applyEstimatedMaxHr(maxHrGuardado, umbral.lpm));
+              });
+            }}
+          >
+            Guardar {umbral.lpm}&nbsp;lpm
+          </Button>
+          <Button type="button" variant="ghost" size="sm" onClick={() => setDescartado(true)} disabled={pendiente}>
+            Ahora no
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
