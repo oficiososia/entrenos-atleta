@@ -8,8 +8,9 @@
 import { useActionState, useState } from "react";
 
 import { CasillaDeConsentimiento, EnlacesLegales } from "@/components/consentimientos/casilla-de-consentimiento";
-import { AvisoEnLinea } from "@/components/ui/aviso-en-linea";
-import { Button } from "@/components/ui/button";
+import { BotonDeEntrar } from "@/components/entrar/campo-de-entrar";
+import { AvisoDeEntrar, estilosDeEntrar as styles } from "@/components/entrar/pantalla-de-entrar";
+import { cn } from "@/lib/utils";
 import { NOMBRE_CONSENTIMIENTO, type TipoDeConsentimiento } from "@/lib/consentimientos/textos";
 
 import { aceptarAlEntrarAction, type EstadoAlEntrar } from "./actions";
@@ -29,7 +30,7 @@ export function FormularioAlEntrar({
   const poner = (t: string) => (v: boolean) => setMarcadas((m) => ({ ...m, [t]: v }));
 
   return (
-    <form action={accion} className="flex flex-col gap-4">
+    <form action={accion} className={cn(styles.form, styles.formJunto)}>
       {faltan.map((t) => (
         <CasillaDeConsentimiento
           key={t}
@@ -57,13 +58,14 @@ export function FormularioAlEntrar({
         </>
       ) : null}
       {estado?.error ? (
-        <AvisoEnLinea tono="error" titulo="No se han podido guardar tus permisos">
-          {estado.error}
-        </AvisoEnLinea>
+        <AvisoDeEntrar>
+          <b>No se han podido guardar tus permisos.</b> {estado.error}
+        </AvisoDeEntrar>
       ) : null}
-      <Button type="submit" variant="oro" size="grande" disabled={!listo || enviando} loading={enviando}>
+      {/* Como antes: no se activa hasta marcar las necesarias. */}
+      <BotonDeEntrar enviando="Guardando…" pendiente={enviando} disabled={!listo || enviando}>
         Seguir
-      </Button>
+      </BotonDeEntrar>
     </form>
   );
 }

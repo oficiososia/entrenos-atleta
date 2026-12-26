@@ -54,19 +54,23 @@
   transform-origin: 50% 50%;
 }
 
-.desbloqueo .cuerpo {
+/* La insignia está dibujada desde el principio. La celebración del desbloqueo
+ * es una entrada: solo corre mientras el SVG lleva `data-entrada-viva`, que
+ * pone `useEntradaDeTrazos` (`components/forma/entrada.ts`) cuando la
+ * animación va a avanzar. Antes el cuerpo nacía a opacidad 0. */
+.desbloqueo[data-entrada-viva] .cuerpo {
   animation: sello 980ms var(--ease-out) both;
 }
 
-.desbloqueo .sombra {
+.desbloqueo[data-entrada-viva] .sombra {
   animation: sombra 980ms var(--ease-out) both;
 }
 
-.desbloqueo .destello {
+.desbloqueo[data-entrada-viva] .destello {
   animation: destello 900ms 760ms cubic-bezier(0.45, 0.05, 0.25, 1) both;
 }
 
-.desbloqueo .chispa {
+.desbloqueo[data-entrada-viva] .chispa {
   animation: chispa 700ms calc(1150ms + var(--retardo, 0ms)) var(--ease-out) both;
 }
 
@@ -155,8 +159,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .desbloqueo .cuerpo,
-  .desbloqueo .sombra {
+  .desbloqueo[data-entrada-viva] .cuerpo,
+  .desbloqueo[data-entrada-viva] .sombra {
     animation: aparece var(--dur-slow) var(--ease-out) both;
   }
 

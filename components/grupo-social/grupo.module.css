@@ -230,7 +230,12 @@
   inset: 0 auto 0 0;
   border-radius: 999px;
   background: var(--meta);
-  /* Despacio (≈1,3 s), como la barra del boceto: se ve crecer. */
+}
+
+/* La barra está llena hasta su cifra desde el principio. Verla crecer
+ * (despacio, ≈1,3 s, como la del boceto) es una entrada: solo corre con
+ * `data-entrada-viva`, que pone `EntradaDeTrazos` si la animación va a avanzar. */
+.barraRelleno[data-entrada-viva] {
   animation: llenar calc(var(--dur-slow) * 4) var(--ease-out) 120ms both;
 }
 
@@ -829,7 +834,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .barraRelleno {
+  .barraRelleno[data-entrada-viva] {
     animation: none;
   }
   .comentario {
