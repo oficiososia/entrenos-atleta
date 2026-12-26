@@ -4,7 +4,6 @@ import { notFound } from "next/navigation";
 import { fetchMyAssignments } from "@/lib/athlete/queries";
 import { leerIntegraciones } from "@/lib/integraciones/leer";
 import { sinNingunaConexion } from "@/lib/integraciones/pasos";
-import { ActivityCard } from "@/components/actividades/activity-card";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentAthlete } from "@/lib/auth";
 import { leerActividades } from "@/lib/actividades/leer";
@@ -14,9 +13,11 @@ import { hrefDia } from "@/components/calendario/agenda-url";
 import { leerMiLesion, type MiLesionLeida } from "@/lib/lesiones/mi-lesion-queries";
 import { dolorPorSesion, lesionesParaElDolor, pideDolor } from "@/lib/lesiones/dolor-del-atleta";
 import { Pantalla } from "@/components/layout/transiciones";
+import { ActividadesDelDia, FichaDeLoHecho } from "@/components/detalle-sesion/actividades-del-dia";
 import { FichaDeDescanso, FichaDeSesion } from "@/components/detalle-sesion/ficha-de-sesion";
 import { SeccionDeFicha } from "@/components/detalle/piezas";
 import { origenDeLaFicha, volverAHoy } from "@/lib/detalle-sesion/enlace";
+import { filaDeActividad } from "@/lib/detalle-sesion/actividades-del-dia";
 import { entradaElegida, entradasDelDia } from "@/lib/detalle-sesion/ficha";
 import { TiempoDeLaSesion } from "@/components/meteo/tiempo-de-la-sesion";
 import { rangosDeZonaPorDeporte } from "@/lib/athlete/zones-queries";
@@ -132,11 +133,15 @@ export default async function DayPage({
   const matchedIds = new Set<string>(
     dayAssignments.flatMap((a) => a.actividades_emparejadas.map((m) => m.activity.id)),
   );
-  // Las "loose" son las que no están emparejadas con ningún assignment del día.
+  // Las "loose" son las que no están emparejadas con ningún assignment del día:
+  // lo que hizo por su cuenta, en el orden en que lo hizo.
   const loose = [...lectura.actividades]
     .reverse()
     .map(aTarjetaDeActividad)
     .filter((a) => !matchedIds.has(a.id));
+  // «Emparejar» solo tiene sentido si ese día hay una sesión sin actividad con
+  // la que casar; sin ella el botón no sale (queda en el detalle de la actividad).
+  const haySesionSinActividad = dayAssignments.some((a) => a.actividades_emparejadas.length === 0);
 
   // Las fichas del día: una por sesión, y el encadenado (bici y carrera
   // seguidas) como una sola. Se enseña la pedida (`?sesion=`) o la primera
@@ -150,29 +155,28 @@ export default async function DayPage({
   const volver =
     origen === "hoy" ? { href: volverAHoy(date, hoy), texto: "Hoy" } : { href: hrefDia(date), texto: "Calendario" };
 
-  // Lo que es del DÍA y no de la sesión: el tiempo, el grupo y lo hecho sin plan.
-  const pie = (
+  // Lo que es del DÍA y no de la sesión. Con sesión: el tiempo, lo que además
+  // hizo por su cuenta (es suyo: va antes que lo del grupo) y el grupo. Sin
+  // sesión, lo que hizo ES la ficha (`FichaDeLoHecho`) y aquí queda el grupo.
+  const elGrupo = (
+    <div className="mt-6 empty:hidden">
+      <ElGrupoEseDiaVista lectura={grupo} dia={date} hoy={hoyDelGrupo} />
+    </div>
+  );
+  const pie = entrada ? (
     <>
-      {entrada ? (
-        <div className="mt-6 empty:hidden">
-          <TiempoDeLaSesion fecha={date} sesiones={entrada.sesiones} />
-        </div>
-      ) : null}
       <div className="mt-6 empty:hidden">
-        <ElGrupoEseDiaVista lectura={grupo} dia={date} hoy={hoyDelGrupo} />
+        <TiempoDeLaSesion fecha={date} sesiones={entrada.sesiones} />
       </div>
-      {loose.length > 0 && (
-        <SeccionDeFicha titulo="Actividades sin plan">
-          <ul className="flex flex-col gap-2">
-            {loose.map((a) => (
-              <li key={a.id}>
-                <ActivityCard activity={a} href={`/actividades/${a.id}`} />
-              </li>
-            ))}
-          </ul>
+      {loose.length > 0 ? (
+        <SeccionDeFicha titulo="Por tu cuenta" detalle={loose.length > 1 ? `${loose.length} actividades` : undefined}>
+          <ActividadesDelDia filas={loose.map(filaDeActividad)} emparejar={haySesionSinActividad} />
         </SeccionDeFicha>
-      )}
+      ) : null}
+      {elGrupo}
     </>
+  ) : (
+    elGrupo
   );
 
   return (
@@ -202,8 +206,10 @@ export default async function DayPage({
             }}
           />
         </PreguntaDeDolor>
+      ) : loose.length > 0 ? (
+        <FichaDeLoHecho fecha={date} hoy={hoy} volver={volver} actividades={loose} pie={pie} />
       ) : (
-        <FichaDeDescanso fecha={date} hoy={hoy} volver={volver} conActividades={loose.length > 0} pie={pie} />
+        <FichaDeDescanso fecha={date} hoy={hoy} volver={volver} pie={pie} />
       )}
     </Pantalla>
   );

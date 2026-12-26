@@ -514,26 +514,26 @@ export function FichaDeSesion({
 
 /* ─────────────────────────────────────────────────────────────  Descanso */
 
-/** Un día sin nada planificado: lo dice y deja lo del día debajo. */
+/**
+ * Un día de descanso de verdad: ni plan ni actividades. Si entrenó por su
+ * cuenta, el día es `FichaDeLoHecho` (`./actividades-del-dia.tsx`), no este.
+ */
 export function FichaDeDescanso({
   fecha,
   hoy,
   volver,
-  conActividades,
   pie,
 }: {
   fecha: string;
   hoy: string;
   volver: { href: string; texto: string };
-  /** Entrenó por su cuenta: hay actividades sin plan debajo. */
-  conActividades: boolean;
   pie?: ReactNode;
 }) {
   return (
     <LienzoDeFicha>
       <CabeceraDeFicha
         volver={volver}
-        titulo={conActividades ? "Sin plan" : "Descanso"}
+        titulo="Descanso"
         icono={<Moon />}
         linea={
           <>
@@ -545,11 +545,7 @@ export function FichaDeDescanso({
       <CuerpoDeFicha>
         <TarjetaDeFicha className={s.descanso}>
           <b>No hay entreno planificado este día</b>
-          <span>
-            {conActividades
-              ? "Lo que hiciste por tu cuenta está aquí debajo."
-              : "Si sales por tu cuenta, la actividad aparecerá aquí cuando la traiga tu reloj."}
-          </span>
+          <span>Si sales por tu cuenta, la actividad aparecerá aquí cuando la traiga tu reloj.</span>
         </TarjetaDeFicha>
         {pie}
       </CuerpoDeFicha>

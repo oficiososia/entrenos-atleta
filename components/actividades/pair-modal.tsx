@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useTransition, type ReactNode } from "react";
 import { Link as LinkIcon, CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
 import { Icon } from "@/components/ui/icon";
 
@@ -25,12 +25,21 @@ export function PairModal({
   activityDateIso,
   currentAssignmentId,
   isManual,
+  claseDelDisparador,
+  children,
 }: {
   activityId: string;
   /** start_date_local — used as anchor for ±3 days lookup. */
   activityDateIso: string;
   currentAssignmentId: string | null;
   isManual: boolean;
+  /**
+   * El botón que abre el diálogo, con otra forma: la ficha del día lo pinta
+   * como una fila de 44 bajo la actividad. Con `children` y su clase, sustituye
+   * a la píldora; el diálogo y lo que hace son los mismos.
+   */
+  claseDelDisparador?: string;
+  children?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -89,6 +98,11 @@ export function PairModal({
           borde de 1px se comía 1px por lado); confirmado con
           `elementFromPoint` a los tres anchos antes de subirlo a -12px, que
           sí da 22+11+11 = 44 real. */}
+      {children ? (
+        <button type="button" onClick={openModal} className={claseDelDisparador}>
+          {children}
+        </button>
+      ) : (
       <button
         type="button"
         onClick={openModal}
@@ -107,6 +121,7 @@ export function PairModal({
           </span>
         )}
       </button>
+      )}
 
       {open && (
         <div

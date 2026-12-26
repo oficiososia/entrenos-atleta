@@ -46,6 +46,16 @@ export function hrefDeLaFuerzaGuiada(
 }
 
 /**
+ * El detalle de una actividad abierto desde la ficha del día. `?desde=calendario`
+ * le dice de dónde se vino, para que su «volver» traiga de vuelta aquí y no a
+ * la lista de Actividades.
+ */
+export function hrefDeLaActividad(id: string, { desde }: { desde?: "calendario" | null } = {}): string {
+  const ruta = `/actividades/${encodeURIComponent(id)}`;
+  return desde ? `${ruta}?desde=${desde}` : ruta;
+}
+
+/**
  * A dónde vuelve la ficha cuando se vino de «Hoy»: a hoy, o al día que se
  * estaba mirando allí (`/?day=`; «Hoy» ignora un día fuera de su semana).
  */
