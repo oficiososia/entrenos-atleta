@@ -7,9 +7,10 @@
  * el secreto de la base solo viven allí. Lo que contesta, en
  * `traer-al-momento.ts`.
  *
- * La llaman `TraerAlAbrir` (al abrir «Hoy»), `updateAssignmentStatus` (al
- * pulsar «Marcar hecho», antes de marcar) y `TraerAhora` (el botón de
- * Actividades). Nunca lanza.
+ * La llaman `updateAssignmentStatus` (al pulsar «Marcar hecho», antes de
+ * marcar), `TraerAhora` (el botón de Actividades) y, al abrir «Hoy», la ruta
+ * `/api/actividades/traer` (`TraerAlAbrir`: fuera de la cola de acciones, para
+ * no retener las demás). Nunca lanza.
  */
 
 import { revalidatePath } from "next/cache";
