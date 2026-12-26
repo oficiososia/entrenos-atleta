@@ -16,8 +16,10 @@
  *    (barra que crece, línea que se dibuja, área que aparece). Las reglas CSS
  *    viven en `components/ui/entra-en-pantalla.module.css`.
  *
- * Sin `IntersectionObserver` (servidor, navegador viejo) o con
- * `prefers-reduced-motion`, la gráfica se pinta directa y no se esconde nunca.
+ * Sin `IntersectionObserver` (servidor, navegador viejo), con
+ * `prefers-reduced-motion` o con el reloj de las animaciones parado (una
+ * página que no pinta cuadros: ni el observador ni la animación llegarían),
+ * la gráfica se pinta directa y no se esconde nunca.
  */
 
 /** Fracción de la gráfica que tiene que verse para que entre. */
@@ -38,6 +40,8 @@ export type DecisionAlMontar = "quieta" | "espera";
  *
  * @param hayObservador  el navegador tiene `IntersectionObserver`.
  * @param reducirMovimiento  `prefers-reduced-motion: reduce`.
+ * @param relojAlDia  el reloj de las animaciones avanza (el navegador pinta
+ *   cuadros). Si no, esconderla sería dejarla vacía: nadie vendría a enseñarla.
  * @param nacioHidratando  la pintó el servidor (y React solo la hidrata).
  * @param visibleYa  algún trozo está ya dentro de la ventana.
  * @param yaEntro  esta misma gráfica (por su clave) ya entró antes y se ha
@@ -47,17 +51,19 @@ export type DecisionAlMontar = "quieta" | "espera";
 export function decidirAlMontar({
   hayObservador,
   reducirMovimiento,
+  relojAlDia,
   nacioHidratando,
   visibleYa,
   yaEntro,
 }: {
   hayObservador: boolean;
   reducirMovimiento: boolean;
+  relojAlDia: boolean;
   nacioHidratando: boolean;
   visibleYa: boolean;
   yaEntro: boolean;
 }): DecisionAlMontar {
-  if (!hayObservador || reducirMovimiento || yaEntro) return "quieta";
+  if (!hayObservador || reducirMovimiento || !relojAlDia || yaEntro) return "quieta";
   // El servidor ya la pintó y el atleta la está viendo: no se repinta.
   if (nacioHidratando && visibleYa) return "quieta";
   return "espera";

@@ -12,6 +12,11 @@
  * valor de reduced-motion al lado, como las `--mov-*` de `app/globals.css`
  * (lo vigila `lib/ui/movimiento.test.ts`). En la práctica, con reduced-motion
  * el hook ni esconde ni anima nada: la gráfica sale pintada.
+ *
+ * DIBUJADA POR DEFECTO: nada de aquí oculta ni mueve una pieza sin
+ * `data-entrada` en el contenedor, y ese atributo lo pone el navegador solo
+ * si la espera o la entrada van a correr (`entra-en-pantalla.tsx`). Sin
+ * JavaScript, o con el reloj de las animaciones parado, la gráfica está entera.
  */
 
 .grafica {
