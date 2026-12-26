@@ -18,13 +18,13 @@ describe("BiciEnRodillo", () => {
     const html = pintar("120' continuo Z2");
     expect(html).toContain("En la calle");
     expect(html).toContain("En rodillo");
-    expect(html).toContain("2 h en calle → 1 h 42 en rodillo, mismo trabajo en Z2.");
+    expect(html).toContain("2:00 h en calle → 1:42 h en rodillo, mismo trabajo en Z2.");
     expect(html.match(/role="img"/g)).toHaveLength(2);
     expect(html).toContain("Para hacerla bien");
   });
 
   it("las bajadas sin medida salen como «+ bajadas» en la calle", () => {
-    expect(pintar("4x2’ progresivo PZ5 a PZ6 cuesta 5-7% r= bajada")).toContain("8′ + bajadas");
+    expect(pintar("4x2’ progresivo PZ5 a PZ6 cuesta 5-7% r= bajada")).toContain("8 min + bajadas");
   });
 
   it("si no se convierte, solo la explicación", () => {

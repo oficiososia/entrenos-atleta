@@ -11,6 +11,7 @@
  *  · `filasDelPlan`: «Lo que tocaba», plan contra hecho.
  *  · `vueltaDeLaFicha`: a dónde vuelve el botón de atrás y cómo se llama.
  */
+import { duracionAlMinuto, duracionDelPaso } from "@/lib/duracion";
 import { formatPaceValue } from "@/lib/format";
 import { VUELTA_A_CALENDARIO, vueltaDesde, type Desde } from "@/lib/avisos/destinos";
 import type { DisciplineCode } from "@/lib/design/tokens";
@@ -421,13 +422,11 @@ export function indiceInicialDelCursor(series: SeriesDeLaFicha | null, conPotenc
   return mejor >= 0 ? mejor : Math.floor((series.t.length - 1) / 2);
 }
 
-/** El tiempo en una zona: «45 s», «24 min», «1 h 27 min». */
+/** El tiempo en una zona: «45 s», «24 min», «1:27 h». */
 export function tiempoEnZona(seg: number): string {
   if (!esNumero(seg) || seg <= 0) return "0 min";
-  if (seg < 60) return `${Math.round(seg)} s`;
-  const m = Math.round(seg / 60);
-  if (m < 60) return `${m} min`;
-  return m % 60 === 0 ? `${m / 60} h` : `${Math.floor(m / 60)} h ${m % 60} min`;
+  // Por debajo del minuto, los segundos: en una zona también cuentan.
+  return seg < 60 ? duracionDelPaso(seg) : duracionAlMinuto(seg);
 }
 
 /** La hora sin el cero de delante: «7:10», como la dice el reloj del móvil. */

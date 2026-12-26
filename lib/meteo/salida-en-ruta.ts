@@ -234,14 +234,6 @@ export function compararSentidos(
   return { ida, vuelta, mejor: c < 0 ? "ida" : c > 0 ? "vuelta" : null };
 }
 
-/** «2 h 35 min» · «45 min». */
-export function duracionTexto(s: number): string {
-  const min = Math.round(s / 60);
-  const h = Math.floor(min / 60);
-  const m = min % 60;
-  return h === 0 ? `${m} min` : m === 0 ? `${h} h` : `${h} h ${m} min`;
-}
-
 /**
  * La hora de salida con la que se abre una ruta: otro día, las `SALIDA.porDefecto`;
  * hoy, la próxima hora en punto (si ya pasó la de por defecto), sin bajar de

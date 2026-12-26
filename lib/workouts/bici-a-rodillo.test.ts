@@ -64,7 +64,7 @@ describe("rodaje Z2 de 2 a 4 h", () => {
     expect(r.rodillo.duracionS).toBe(102 * 60);
     expect(r.techo).toBe(false);
     expect(r.trabajoPct).toBe(100);
-    expect(r.resumen[0]).toBe("2 h en calle → 1 h 42 en rodillo, mismo trabajo en Z2.");
+    expect(r.resumen[0]).toBe("2:00 h en calle → 1:42 h en rodillo, mismo trabajo en Z2.");
     // kJ = P·t·(1−f): mismo TSS de pedaleo que la calle, con el 15 % a 0 W.
     expect(r.rodillo.tss!).toBeCloseTo(r.calle.tss! * 0.85, 0);
     expect(zonas(r.structure.steps)).toEqual(new Set(["Z2"]));
@@ -85,7 +85,7 @@ describe("rodaje Z2 de 2 a 4 h", () => {
     const r = convertida(biciARodillo(entrada("180' continuo Z2")));
     expect(r.rodillo.duracionS).toBe(REGLAS_DEL_RODILLO.TECHO_RODILLO_S);
     expect(r.techo).toBe(true);
-    expect(r.resumen[0]).toBe("3 h en calle → 2 h 30 en rodillo (el techo): mismo trabajo, con la Z2 en su parte alta.");
+    expect(r.resumen[0]).toBe("3:00 h en calle → 2:30 h en rodillo (el techo): mismo trabajo, con la Z2 en su parte alta.");
     for (const t of objetivos(r.structure.steps)) {
       expect(t.zone).toBe("Z2");
       expect(t.pct_low).toBe(75.5);
@@ -97,7 +97,7 @@ describe("rodaje Z2 de 2 a 4 h", () => {
     const r = convertida(biciARodillo(entrada("208' continuo Z2")));
     expect(r.rodillo.duracionS).toBe(150 * 60);
     expect(r.trabajoPct).toBe(88);
-    expect(r.resumen[0]).toBe("3 h 28 en calle → 2 h 30 en rodillo (el techo): el 88 % del trabajo, con la Z2 en su parte alta.");
+    expect(r.resumen[0]).toBe("3:28 h en calle → 2:30 h en rodillo (el techo): el 88 % del trabajo, con la Z2 en su parte alta.");
   });
 
   it("3 h 30 (210′) sin potencia: por pulso, «parte alta» como indicación y aviso de deriva", () => {
@@ -143,7 +143,7 @@ describe("series de tempo, umbral y VO2", () => {
     expect(r.rodillo.duracionS).toBe(r.calle.duracionS);
     expect(segundosDeTrabajo(r.structure.steps)).toEqual(segundosDeTrabajo(e.structure!.steps));
     expect(r.rodillo.tss).toBe(r.calle.tss);
-    expect(r.resumen[0]).toBe("1 h en calle → 1 h en rodillo: las mismas series.");
+    expect(r.resumen[0]).toBe("1:00 h en calle → 1:00 h en rodillo: las mismas series.");
   });
 
   it("umbral 10x4′ PZ4 r=2′ PZ1: el árbol sale idéntico con potencia", () => {
@@ -176,7 +176,7 @@ describe("series de tempo, umbral y VO2", () => {
   it("un rodaje largo detrás de las series sí se acorta, y se dice", () => {
     const r = convertida(biciARodillo(entrada("10x4’ PZ4 r=2’ PZ1 + 60' Z2")));
     expect(r.rodillo.duracionS).toBe(60 * 60 + 51 * 60);
-    expect(r.resumen[0]).toBe("2 h en calle → 1 h 51 en rodillo: las mismas series y el rodaje con el mismo trabajo.");
+    expect(r.resumen[0]).toBe("2:00 h en calle → 1:51 h en rodillo: las mismas series y el rodaje con el mismo trabajo.");
   });
 
   it("AJUSTE_POTENCIA_RODILLO cambia los % pero no la zona", () => {
@@ -228,7 +228,7 @@ describe("cuestas y puertos", () => {
     expect(subida!.note).toBe("progresivo PZ5 a PZ6 · cadencia 70-80 rpm (como en la cuesta)");
     expect(bajada).toEqual({ type: "rest", duration_s: 120, target: { zone: "Z1", metric: "power" }, note: "suave, en lugar de la bajada" });
     expect(r.calle.conBajadas).toBe(true);
-    expect(r.resumen[0]).toBe("8′ + bajadas en calle → 16′ en rodillo: las mismas series y 2′ suaves en lugar de cada bajada.");
+    expect(r.resumen[0]).toBe("8 min + bajadas en calle → 16 min en rodillo: las mismas series y 2 min suaves en lugar de cada bajada.");
   });
 
   it("6x5′ PZ5 cuesta 5 %, r′:la bajada: bajada de 5′ y la cuesta como cadencia en el modificador", () => {
@@ -244,7 +244,7 @@ describe("cuestas y puertos", () => {
     const hijos = r.structure.steps[0]!.children!;
     expect(hijos.map((h) => h.type)).toEqual(["interval", "rest"]);
     expect(hijos[1]!.duration_s).toBe(300);
-    expect(r.resumen[0]).toBe("48′ en calle → 1 h 18 en rodillo: las mismas series y 5′ suaves en lugar de cada bajada.");
+    expect(r.resumen[0]).toBe("48 min en calle → 1:18 h en rodillo: las mismas series y 5 min suaves en lugar de cada bajada.");
   });
 
   it("escalera 10′PZ4/bajada…1′ all out: cada bajada igual al esfuerzo, de 1′ a 5′", () => {
@@ -287,7 +287,7 @@ describe("texto libre", () => {
     expect(r.calle.duracionS).toBe(5400);
     expect(r.structure.steps[0]).toEqual({ type: "interval", duration_s: 600, target: { zone: "Z1" } });
     expect(segundosDeTrabajo(r.structure.steps).Z2).toBe(64 * 60); // 75′ × 0,85
-    expect(r.resumen[0]).toBe("1 h 30 en calle → 1 h 19 en rodillo, mismo trabajo en Z2.");
+    expect(r.resumen[0]).toBe("1:30 h en calle → 1:19 h en rodillo, mismo trabajo en Z2.");
     expect(r.resumen[1]).toBe("Va en texto: te proponemos un rodaje en Z2, con 10′ suaves al empezar y 5′ al acabar.");
   });
 

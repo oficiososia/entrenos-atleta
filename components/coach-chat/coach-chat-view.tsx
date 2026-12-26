@@ -38,6 +38,7 @@ import { enviosALaVista, type Envio } from "@/lib/chat/envios";
 import { construirHilo, fechaEnMadrid, horaEnMadrid } from "@/lib/chat/hilo";
 import type { SesionCitada } from "@/lib/chat/sesiones-citadas";
 import { hrefDeLaFicha } from "@/lib/detalle-sesion/enlace";
+import { duracionAlMinuto } from "@/lib/duracion";
 
 import chat from "@/components/chat/chat.module.css";
 
@@ -70,13 +71,6 @@ function upsert(lista: ChannelMessage[], mensaje: ChannelMessage): ChannelMessag
   // Lo que llega en vivo no trae la URL firmada: se conserva la que ya había.
   siguiente[i] = { ...mensaje, attachment_url: mensaje.attachment_url ?? lista[i].attachment_url };
   return siguiente;
-}
-
-function minutos(segundos: number): string {
-  const m = Math.round(segundos / 60);
-  if (m < 60) return `${m} min`;
-  const h = Math.floor(m / 60);
-  return m % 60 ? `${h} h ${m % 60} min` : `${h} h`;
 }
 
 const DIA_DE_SESION = new Intl.DateTimeFormat("es-ES", { weekday: "long", day: "numeric", timeZone: "UTC" });
@@ -410,7 +404,7 @@ export function CoachChatView({
                       <span>
                         <span className={chat.tarjetaTitulo}>
                           {sesion.titulo ?? "Sesión"}
-                          {sesion.duracionS ? ` · ${minutos(sesion.duracionS)}` : ""}
+                          {sesion.duracionS ? ` · ${duracionAlMinuto(sesion.duracionS)}` : ""}
                         </span>
                         <span className={chat.tarjetaSub}>{diaDeLaSesion(sesion.fecha, hoy)} · Sesión de tu plan</span>
                       </span>

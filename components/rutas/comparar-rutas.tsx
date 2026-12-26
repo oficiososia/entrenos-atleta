@@ -4,8 +4,9 @@ import { Fragment, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
+import { duracionAlMinuto } from "@/lib/duracion";
 import { indexar, type PrevisionDeLaRuta } from "@/lib/meteo/rejilla-de-la-ruta";
-import { analizarSalida, duracionTexto, mejorDe } from "@/lib/meteo/salida-en-ruta";
+import { analizarSalida, mejorDe } from "@/lib/meteo/salida-en-ruta";
 import { instanteDeMadrid } from "@/lib/meteo/tiempo-en-ruta";
 import { MAX_COMPARADAS, MIN_COMPARADAS, type RutaGuardada, type RutaResumen } from "@/lib/rutas/mis-rutas";
 import type { DeporteDeRuta } from "@/lib/rutas/paso-por-la-ruta";
@@ -179,16 +180,16 @@ export function CompararRutas({
                         {s ? (
                           <>
                             <td>
-                              {duracionTexto(s.duracionS)}
+                              {duracionAlMinuto(s.duracionS)}
                               <span className={styles.sub}>llegada {s.llegada}</span>
                             </td>
                             <td className={s.lluviaMin > 0 ? styles.lluvia : styles.seco}>
-                              {s.lluviaMin > 0 ? duracionTexto(s.lluviaMin * 60) : "Seco"}
+                              {s.lluviaMin > 0 ? duracionAlMinuto(s.lluviaMin * 60) : "Seco"}
                             </td>
                             <td>
                               {s.deCaraMin > 0 ? (
                                 <span className={styles.viento} data-tipo="de-cara">
-                                  {duracionTexto(s.deCaraMin * 60)}
+                                  {duracionAlMinuto(s.deCaraMin * 60)}
                                 </span>
                               ) : (
                                 <span className={styles.nada}>—</span>

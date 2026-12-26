@@ -14,6 +14,7 @@ import { Clock, MapPin, MessageSquareText } from "lucide-react";
 import { Sheet, SheetAcciones, SheetDescripcion, SheetTitulo } from "@/components/ui/sheet";
 import { buttonClassName } from "@/components/ui/button-clases";
 import { tiempoDeLaCita } from "@/app/(app)/grupo/chat/actions";
+import { duracionAlMinuto } from "@/lib/duracion";
 import { cuandoCorto, fechaLarga, horaCorta, proximas, type Ocurrencia } from "@/lib/grupo-chat/agenda";
 import type { Cita } from "@/lib/grupo-chat/contrato";
 import type { FranjaHoraria } from "@/lib/meteo/prevision-del-dia";
@@ -99,7 +100,7 @@ export function HojaDeLaCita({
           <div className={styles.datos}>
             <Clock size={20} aria-hidden />
             <div>
-              {horaCorta(o.hora)} · unas {Math.round(o.cita.duracionMin / 6) / 10} h<small>Hasta las {horaFin(o.hora, o.cita.duracionMin)}</small>
+              {horaCorta(o.hora)} · {o.cita.duracionMin < 60 ? "unos" : "unas"} {duracionAlMinuto(o.cita.duracionMin * 60)}<small>Hasta las {horaFin(o.hora, o.cita.duracionMin)}</small>
             </div>
             <MapPin size={20} aria-hidden />
             <div>{o.lugar || "Sin lugar"}</div>

@@ -3,11 +3,11 @@
 import { useDeferredValue, useMemo, useState, type ReactNode } from "react";
 import { CloudRain, Moon, Wind } from "lucide-react";
 
+import { duracionAlMinuto } from "@/lib/duracion";
 import { indexar, type PrevisionDeLaRuta } from "@/lib/meteo/rejilla-de-la-ruta";
 import {
   barridoDeSalidas,
   compararSentidos,
-  duracionTexto,
   enSentido,
   analizarSalida,
   type HoraDeSalida,
@@ -189,7 +189,7 @@ export function RutaDelDia({
         </SeccionDeRutas>
 
         {analisis ? (
-          <SeccionDeRutas id="ruta-tramos" titulo={`Tramo a tramo · ${duracionTexto(analisis.duracionS)} · llegada ${analisis.llegada}`}>
+          <SeccionDeRutas id="ruta-tramos" titulo={`Tramo a tramo · ${duracionAlMinuto(analisis.duracionS)} · llegada ${analisis.llegada}`}>
             <TablaDeLaRuta salida={analisis} titulo={`${ruta.nombre}, saliendo a las ${salida}`} />
           </SeccionDeRutas>
         ) : (
@@ -270,7 +270,7 @@ function TiraDeSalidas({
   );
 }
 
-const minutos = (m: number) => (m === 0 ? "—" : duracionTexto(m * 60));
+const minutos = (m: number) => (m === 0 ? "—" : duracionAlMinuto(m * 60));
 const temps = (s: SalidaPorLaRuta) => s.resumen.temperaturas ?? "—";
 
 /** Los dos sentidos a la misma hora, lado a lado. Tocar la cabeza de uno lo elige. */
@@ -288,7 +288,7 @@ function Sentidos({
   alElegir: (s: Sentido) => void;
 }) {
   const filas: { nombre: string; valor: (s: SalidaPorLaRuta) => string }[] = [
-    { nombre: "Tiempo", valor: (s) => duracionTexto(s.duracionS) },
+    { nombre: "Tiempo", valor: (s) => duracionAlMinuto(s.duracionS) },
     { nombre: "Llegada", valor: (s) => s.llegada },
     { nombre: "De cara", valor: (s) => minutos(s.deCaraMin) },
     { nombre: "Lluvia", valor: (s) => minutos(s.lluviaMin) },

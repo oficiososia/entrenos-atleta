@@ -6,7 +6,6 @@ import {
   cantidadDeZona,
   largos,
   metros,
-  minutos,
   tipoDePrevisualizacion,
   totalesPorZona,
   tramosDeTransicion,
@@ -75,7 +74,7 @@ describe("totales por zona", () => {
       { zona: "Z2", cantidad: 900, rango: "56–75 %" },
       { zona: "Z4", cantidad: 1920, rango: "95–100 %" },
     ]);
-    expect(cantidadDeZona(1920, "s")).toBe("32′");
+    expect(cantidadDeZona(1920, "s")).toBe("32 min");
   });
 
   it("si mezcla metros y tiempo no suma (no se inventa una conversión)", () => {
@@ -96,12 +95,10 @@ describe("totales por zona", () => {
 });
 
 describe("formato", () => {
-  it("metros con punto de millar y minutos cortos", () => {
+  it("metros con punto de millar y minutos", () => {
     expect(metros(2400)).toBe("2.400 m");
     expect(metros(800)).toBe("800 m");
-    expect(minutos(2160)).toBe("36′");
-    expect(minutos(3600)).toBe("1 h");
-    expect(minutos(4800)).toBe("1 h 20");
+    expect(cantidadDeZona(4800, "s")).toBe("1:20 h");
   });
 
   it("largos solo si salen enteros", () => {
@@ -123,8 +120,8 @@ describe("transición (encadenado)", () => {
   it("una bici seguida de una carrera el mismo día son tramos, en su orden", () => {
     const tramos = tramosDeTransicion([s("run", "carrera", "08:00", 1200), s("bike", "ciclismo", "07:00", 3600), s("gym", null, null, null)]);
     expect(tramos?.map((t) => [t.sesion.id, t.deporte, t.duracion])).toEqual([
-      ["bike", "ciclismo", "1 h"],
-      ["run", "carrera", "20′"],
+      ["bike", "ciclismo", "1:00 h"],
+      ["run", "carrera", "20 min"],
     ]);
   });
 

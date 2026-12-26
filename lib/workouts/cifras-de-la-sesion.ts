@@ -24,8 +24,7 @@
  * UNA cifra. Es la MISMA regla que la ficha de la sesión (`partesDeDuracion`,
  * `lib/duracion.ts`), desde el 23-dic-2026: antes el corte estaba
  * en hora y media y una sesión de 70 min decía «70 min» en Hoy y «1:10 h» en
- * su ficha. `formatDuration` (`lib/actividades/format.ts`) no se
- * toca: trunca y su forma («1h 0min») tiene otros dueños.
+ * su ficha.
  */
 import type { AthleteAssignment } from "@/lib/athlete/queries";
 import { formatDistance, formatHR } from "@/lib/actividades/format";

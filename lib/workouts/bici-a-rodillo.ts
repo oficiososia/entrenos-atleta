@@ -18,7 +18,7 @@
 
 import { estimatePlannedTss } from "@/lib/actividades/metrics";
 import { VELOCIDAD_BICI_KMH, VELOCIDAD_BICI_SUBIDA_KMH } from "@/lib/donde-hacerlo/sesion";
-import { minutos } from "@/lib/previsualizacion/previsualizacion";
+import { duracionAlMinuto } from "@/lib/duracion";
 import type { Step, Target, WorkoutStructure } from "@/lib/workouts/structure";
 import { ZONAS_POR_DEPORTE } from "@/lib/zones";
 
@@ -530,11 +530,11 @@ export function biciARodillo(entrada: EntradaRodillo, reglas: ReglasDelRodillo =
     techo && sinTecho.tss && rodillo.tss ? Math.min(100, Math.round((rodillo.tss / sinTecho.tss) * 100)) : 100;
 
   /* El resumen (§7). */
-  const antes = `${minutos(calle.duracionS)}${calle.conBajadas ? " + bajadas" : ""}`;
-  const despues = minutos(rodillo.duracionS);
+  const antes = `${duracionAlMinuto(calle.duracionS)}${calle.conBajadas ? " + bajadas" : ""}`;
+  const despues = duracionAlMinuto(rodillo.duracionS);
   const conSeries = hayTrabajoQueNoEsRodaje(structure.steps, new Set([...ctx.rodajes, ...ctx.piezas]));
   const zonas = zonasDeRodaje(ctx.rodajes);
-  const bajada = ctx.bajadas.length ? minutos(Math.max(...ctx.bajadas)) : null;
+  const bajada = ctx.bajadas.length ? duracionAlMinuto(Math.max(...ctx.bajadas)) : null;
   let linea1: string;
   if (techo) {
     const parteAlta = reglas.SUBIR_DENTRO_DE_LA_ZONA ? `, con la ${zonas} en su parte alta` : "";

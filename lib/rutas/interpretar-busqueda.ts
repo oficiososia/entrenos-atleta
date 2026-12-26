@@ -21,6 +21,7 @@
  *
  * Lo usan esa acción y sus tests.
  */
+import { duracionAlMinuto } from "@/lib/duracion";
 
 export type Pendiente = { min: number; max: number };
 
@@ -296,14 +297,7 @@ export function describirBusqueda(b: Busqueda): string {
     partes.push(`ruta de ${(b.distanciaTotalM / 1000).toString().replace(".", ",")} km`);
   } else if (b.duracionTotal != null) {
     const zona = b.duracionTotal.zona ? ` en ${b.duracionTotal.zona}` : "";
-    partes.push(`salida de ${duracionEnTexto(b.duracionTotal.segundos)}${zona}`);
+    partes.push(`salida de ${duracionAlMinuto(b.duracionTotal.segundos)}${zona}`);
   }
   return partes.join(" · ");
-}
-
-function duracionEnTexto(segundos: number): string {
-  const h = Math.floor(segundos / 3600);
-  const min = Math.round((segundos % 3600) / 60);
-  if (h === 0) return `${min} min`;
-  return min === 0 ? `${h} h` : `${h} h ${min} min`;
 }

@@ -195,7 +195,7 @@ describe("cumplidoPorDeporte (la semana pasada)", () => {
     const r = resumenDeLaSemana(DIAS, d, "2026-10-10", { estado: "error" });
     expect(cumplidoPorDeporte(r)).toEqual([
       { deporte: "natacion", hecho: "2020 m", pct: 101, estado: "ok" },
-      { deporte: "ciclismo", hecho: "0:00 h", pct: 0, estado: "missed" },
+      { deporte: "ciclismo", hecho: "0 min", pct: 0, estado: "missed" },
       { deporte: "carrera", hecho: "6 km", pct: 67, estado: "partial" },
     ]);
   });
