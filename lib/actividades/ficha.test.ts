@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { seDesplaza } from "./discipline-config";
 import {
   PUNTOS_DE_LA_FICHA,
   cifrasDeLaFicha,
@@ -9,6 +10,7 @@ import {
   formatIF,
   fraseDeAplausos,
   fraseDelRpe,
+  horaDelReloj,
   horaCorta,
   indiceInicialDelCursor,
   motivoSinRecorrido,
@@ -17,6 +19,7 @@ import {
   reducirSeries,
   repeticionesDeLaFicha,
   resumenDeLaBanda,
+  seriesSinDesplazarse,
   textoDeRepeticion,
   tiempoEnZona,
   vueltaDeLaFicha,
@@ -284,6 +287,38 @@ describe("origenDeLaFicha", () => {
     expect(origenDeLaFicha("https://nexo.test/ajustes", "nexo.test")).toEqual(d);
     expect(origenDeLaFicha("no es una url", "nexo.test")).toEqual(d);
     expect(origenDeLaFicha(null, "nexo.test")).toEqual(d);
+  });
+});
+
+describe("horaDelReloj", () => {
+  const a = (start_date: string | null, start_date_local: string, sin_hora = false) => ({ start_date, start_date_local, sin_hora });
+  it("en la zona del atleta, en invierno, en verano y de viaje", () => {
+    expect(horaDelReloj("2026-12-07T05:40", a("2026-12-07T05:40:00+00:00", "2026-12-07T06:40:00+00:00"))).toBe("6:40");
+    expect(horaDelReloj("2026-07-19T06:00", a("2026-07-19T06:12:00Z", "2026-07-19T08:12:00+00:00"))).toBe("8:00");
+    expect(horaDelReloj("2026-12-07T18:00", a("2026-12-07T17:50:00Z", "2026-12-08T06:50:00Z"))).toBe("7:00");
+    // Un desfase de media hora, y un reloj local escrito sin zona.
+    expect(horaDelReloj("2026-12-07T02:00", a("2026-12-07T02:10:00Z", "2026-12-07T07:40:00"))).toBe("7:30");
+  });
+  it("sin el instante, sin hora o con un desfase imposible, no la inventa", () => {
+    expect(horaDelReloj("2026-12-07T05:00", a(null, "2026-12-07T06:40:00Z"))).toBeNull();
+    expect(horaDelReloj("2026-12-07T05:00", a("2026-12-07T05:40:00Z", "2026-12-07T00:00:00Z", true))).toBeNull();
+    expect(horaDelReloj("2026-12-07T05:00", a("2026-12-05T05:40:00Z", "2026-12-07T06:40:00Z"))).toBeNull();
+    expect(horaDelReloj("no es una hora", a("2026-12-07T05:40:00Z", "2026-12-07T06:40:00Z"))).toBeNull();
+  });
+});
+
+describe("sin desplazarse (el gimnasio)", () => {
+  it("de las series solo queda lo que tiene sentido: el pulso", () => {
+    const s = reducirSeries({ bucket_s: 1, sampled_at_s: [0, 1, 2], heartrate: [100, 110, 120], velocity_smooth: [0.3, 0.3, 0.3], altitude: [380, 380, 381], lat: [42, 42, 42], lng: [-2, -2, -2] });
+    expect(seriesSinDesplazarse(s)).toEqual({ ...s, velocidad: null, altitud: null, lat: null, lng: null });
+    expect(seriesSinDesplazarse(reducirSeries({ bucket_s: 1, sampled_at_s: [0, 1], velocity_smooth: [0.3, 0.3] }))).toBeNull();
+    expect(seriesSinDesplazarse(null)).toBeNull();
+  });
+  it("qué deportes: la fuerza nunca; uno sin clasificar, si trae recorrido, sí", () => {
+    for (const t of ["WeightTraining", "Crossfit", "Yoga", "Workout", "Padel"]) expect(seDesplaza(t)).toBe(false);
+    for (const t of ["Run", "VirtualRide", "Swim", "Walk", "Hike", "Rowing", "NordicSki", null]) expect(seDesplaza(t)).toBe(true);
+    expect(seDesplaza("Workout", true)).toBe(true);
+    expect(seDesplaza("WeightTraining", true)).toBe(false);
   });
 });
 

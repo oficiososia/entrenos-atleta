@@ -5,8 +5,10 @@ import { Compartido, IR_AL_DETALLE } from "@/components/layout/transiciones";
 import { CifraClave, CifrasClave } from "@/components/ui/cifra-clave";
 
 import { SportIcon, SPORT_COLOR } from "@/components/icons/sport";
+import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/utils";
-import { sportLabel, sportToDiscipline } from "@/lib/actividades/discipline";
+import { esDeporteDeFuerza, sportLabel, sportToDiscipline } from "@/lib/actividades/discipline";
+import { seDesplaza } from "@/lib/actividades/discipline-config";
 import {
   formatCalories,
   formatDistance,
@@ -155,6 +157,8 @@ export function ActivityCard({
   compartido?: boolean;
 }) {
   const discipline = sportToDiscipline(activity.sport_type);
+  const desplazandose = seDesplaza(activity.sport_type);
+  const claseDelIcono = cn("size-4 shrink-0", discipline ? SPORT_COLOR[discipline] : "text-[color:var(--color-fg-muted)]");
   const showPower = discipline === "ciclismo" && activity.average_watts != null;
   const sparkline = activity.sparkline;
   // Sin streams reales (actividad sin detalle, o serie sin puntos válidos
@@ -176,13 +180,14 @@ export function ActivityCard({
 
   // Solo las cifras que hay: una fila de «—» en cada tarjeta era ruido.
   const cifras: Array<{ etiqueta: string; valor: string }> = [
-    { etiqueta: "Distancia", valor: formatDistance(activity.distance_m, discipline) },
+    // En el gimnasio no se va a ningún sitio: ni distancia, ni velocidad, ni desnivel.
+    { etiqueta: "Distancia", valor: desplazandose ? formatDistance(activity.distance_m, discipline) : SIN_DATO },
     { etiqueta: "Tiempo", valor: formatDuration(activity.moving_time_s) },
     {
       etiqueta: intensityLabel(discipline),
-      valor: formatIntensity(activity.average_speed_ms, discipline),
+      valor: desplazandose ? formatIntensity(activity.average_speed_ms, discipline) : SIN_DATO,
     },
-    { etiqueta: "Desnivel", valor: formatElevation(activity.total_elevation_gain) },
+    { etiqueta: "Desnivel", valor: desplazandose ? formatElevation(activity.total_elevation_gain) : SIN_DATO },
     ...(activity.has_heartrate
       ? [
           { etiqueta: "FC media", valor: formatHR(activity.average_heartrate) },
@@ -217,14 +222,11 @@ export function ActivityCard({
             <h3 className={s.fichaTitulo}>{activity.name ?? sportLabel(activity.sport_type)}</h3>
             {(hora || tipo) && (
               <p className="flex items-center gap-1.5 text-[length:var(--fs-3)] font-semibold text-[color:var(--color-fg-muted)]">
-                <SportIcon
-                  discipline={discipline}
-                  className={cn(
-                    "size-4 shrink-0",
-                    discipline ? SPORT_COLOR[discipline] : "text-[color:var(--color-fg-muted)]",
-                  )}
-                  aria-hidden
-                />
+                {esDeporteDeFuerza(activity.sport_type) ? (
+                  <Icon name="fuerza" className={claseDelIcono} aria-hidden />
+                ) : (
+                  <SportIcon discipline={discipline} className={claseDelIcono} aria-hidden />
+                )}
                 {hora && <time>{hora}</time>}
                 {hora && tipo && <span aria-hidden>·</span>}
                 {tipo}

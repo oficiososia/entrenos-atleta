@@ -107,6 +107,12 @@ export function reducirSeries(streams: StreamsCompactos | null | undefined, maxi
   return hayAlgo ? series : null;
 }
 
+/** Las series de quien no se ha movido del sitio: sin velocidad, altitud ni posición. `null` si no queda nada que dibujar. */
+export function seriesSinDesplazarse(series: SeriesDeLaFicha | null): SeriesDeLaFicha | null {
+  if (!series?.pulso && !series?.potencia) return null;
+  return { ...series, velocidad: null, altitud: null, lat: null, lng: null };
+}
+
 /* ────────────────────────────────────────────────────── Cifras de cabecera */
 
 export interface CifraDeFicha {
@@ -161,7 +167,16 @@ export function formatIF(v: number | null | undefined): string {
  * que tienen dato, y siempre FILAS COMPLETAS de tres: seis si hay seis, tres
  * si no llega (una rejilla con un hueco al final parece un fallo).
  */
-export function cifrasDeLaFicha(a: ActividadParaCifras, cfg: ConfigParaCifras, largos: number | null = null): CifraDeFicha[] {
+export function cifrasDeLaFicha(
+  { distance_m, average_speed_ms, total_elevation_gain, ...resto }: ActividadParaCifras,
+  cfg: ConfigParaCifras,
+  largos: number | null = null,
+  /** `false` en el gimnasio: ni distancia, ni velocidad, ni desnivel (`seDesplaza`). */
+  desplazandose = true,
+): CifraDeFicha[] {
+  const a: ActividadParaCifras = desplazandose
+    ? { ...resto, distance_m, average_speed_ms, total_elevation_gain }
+    : { ...resto, distance_m: null, average_speed_ms: null, total_elevation_gain: null };
   const conPotencia = cfg.showPower && a.average_watts != null;
   const candidatas: (CifraDeFicha | null)[] = [
     cifra("Distancia", formatDistance(a.distance_m, cfg.discipline)),
@@ -495,21 +510,6 @@ export function horaCorta(hhmm: string): string {
   return hhmm.replace(/^0(\d)/, "$1");
 }
 
-/* ───────────────────────────────────────────────────────────── El origen */
-
-export interface OrigenDeLaFicha {
-  href: string;
-  etiqueta: string;
-}
-
-const ORIGENES: { prefijo: string; etiqueta: string }[] = [
-  { prefijo: "/calendario", etiqueta: "Calendario" },
-  { prefijo: "/grupo", etiqueta: "Grupo" },
-  { prefijo: "/hoy", etiqueta: "Hoy" },
-  { prefijo: "/analitica", etiqueta: "Analítica" },
-  { prefijo: "/rutas", etiqueta: "Rutas" },
-  { prefijo: "/actividades", etiqueta: "Actividades" },
-];
 /**
  * La hora del reloj del atleta (en su zona, estuviera donde estuviera) a la que
  * corresponde un instante UTC, sin saber su zona: la actividad trae su salida
@@ -527,6 +527,21 @@ export function horaDelReloj(instanteUtc: string, a: { start_date: string | null
   return horaCorta(new Date(instante + desfase).toISOString().slice(11, 16));
 }
 
+/* ───────────────────────────────────────────────────────────── El origen */
+
+export interface OrigenDeLaFicha {
+  href: string;
+  etiqueta: string;
+}
+
+const ORIGENES: { prefijo: string; etiqueta: string }[] = [
+  { prefijo: "/calendario", etiqueta: "Calendario" },
+  { prefijo: "/grupo", etiqueta: "Grupo" },
+  { prefijo: "/hoy", etiqueta: "Hoy" },
+  { prefijo: "/analitica", etiqueta: "Analítica" },
+  { prefijo: "/rutas", etiqueta: "Rutas" },
+  { prefijo: "/actividades", etiqueta: "Actividades" },
+];
 
 const POR_DEFECTO: OrigenDeLaFicha = { href: "/actividades", etiqueta: "Actividades" };
 

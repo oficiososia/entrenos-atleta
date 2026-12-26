@@ -6,7 +6,37 @@
  */
 
 import type { DisciplineCode } from "@/lib/workouts/stringify";
-import { sportToDiscipline } from "./discipline";
+import { DEPORTES_DE_FUERZA, sportToDiscipline } from "./discipline";
+
+/**
+ * Deportes que se hacen sin ir a ningún sitio: ni recorrido, ni distancia, ni
+ * velocidad (la del reloj en un gimnasio es ruido: «1,1 km/h»). `Workout` es
+ * además lo que llega de un deporte que no conocemos, así que quien lo pinta
+ * mira también si la actividad trae recorrido (`seDesplaza`).
+ */
+const SIN_DESPLAZAMIENTO: ReadonlySet<string> = new Set([
+  ...DEPORTES_DE_FUERZA,
+  "Workout",
+  "HighIntensityIntervalTraining",
+  "Yoga",
+  "Pilates",
+  "Elliptical",
+  "StairStepper",
+  "RockClimbing",
+  "Tennis",
+  "TableTennis",
+  "Padel",
+  "Pickleball",
+  "Racquetball",
+  "Squash",
+  "Badminton",
+]);
+
+/** ¿Tiene sentido hablar de recorrido y de velocidad? En fuerza nunca, aunque el reloj diga algo. */
+export function seDesplaza(sport_type: string | null | undefined, conTraza = false): boolean {
+  if (!sport_type || !SIN_DESPLAZAMIENTO.has(sport_type)) return true;
+  return conTraza && !DEPORTES_DE_FUERZA.includes(sport_type);
+}
 
 export type CadenceKind = "ppm" | "rpm" | "strokes" | null;
 

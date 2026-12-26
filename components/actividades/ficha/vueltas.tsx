@@ -29,7 +29,8 @@ export function VueltasDeLaFicha({
   columnaDePulso = "Pulso",
 }: {
   filas: FilaDeVuelta[];
-  columnaDeEsfuerzo: string;
+  /** `null`: el deporte no tiene ni ritmo ni potencia (el gimnasio), y no hay columna. */
+  columnaDeEsfuerzo: string | null;
   conPulso: boolean;
   /** El nombre de la última columna: en los largos de la piscina son las brazadas. */
   columnaDePulso?: string;
@@ -46,7 +47,7 @@ export function VueltasDeLaFicha({
               <span className="sr-only">Tramo</span>
             </th>
             <th scope="col">Tiempo</th>
-            <th scope="col">{columnaDeEsfuerzo}</th>
+            {columnaDeEsfuerzo ? <th scope="col">{columnaDeEsfuerzo}</th> : null}
             {conPulso ? <th scope="col">{columnaDePulso}</th> : null}
           </tr>
         </thead>
@@ -55,7 +56,7 @@ export function VueltasDeLaFicha({
             <tr key={f.n}>
               <th scope="row">{f.nombre}</th>
               <td>{f.tiempo}</td>
-              <td>{f.esfuerzo ?? <span className="sr-only">sin dato</span>}</td>
+              {columnaDeEsfuerzo ? <td>{f.esfuerzo ?? <span className="sr-only">sin dato</span>}</td> : null}
               {conPulso ? <td>{f.pulso ?? <span className="sr-only">sin dato</span>}</td> : null}
             </tr>
           ))}

@@ -487,6 +487,11 @@ describe("las gráficas y las zonas", () => {
     expect(out).not.toContain('role="tablist"');
   });
 
+  it("sin nada que dibujar en el gimnasio, no hay sección de gráficas", async () => {
+    devolver([filaIcu({ type: "WeightTraining", detalle: { streams: { bucket_s: 1, sampled_at_s: [0, 1, 2], velocity_smooth: [0.3, 0.3, 0.3] } } } as never)], [], ID_ICU);
+    expect(await pintar(ID_ICU)).not.toContain('data-pieza="graficas"');
+  });
+
   it("una salida de 5 horas no manda al navegador más de 360 puntos por serie", async () => {
     const { reducirSeries } = await import("@/lib/actividades/ficha");
     const larga = reducirSeries(serie(5 * 3600) as never);
@@ -647,6 +652,21 @@ describe("el mapa del recorrido", () => {
     empezarSegmentosDeLaSesion.mockResolvedValueOnce({ acabado: true, actividadId: ID_ICU, datos: { actividadId: ID_ICU, deporte: "bici", pasos: null, subidas: [] } });
     out = await pintar(ID_ICU);
     expect(out).toContain('data-pieza="segmentos"');
+  });
+
+  it("fuerza: su icono, su pulso y nada de recorrido, distancia ni velocidad, aunque el reloj las traiga", async () => {
+    const fuerza = { type: "WeightTraining", name: "Fuerza de piernas", moving_time_s: 3000, distance_m: 900, average_speed_ms: 0.3, average_heartrate: 104, has_heartrate: true };
+    const vueltas = [1, 2].map((n) => ({ n, tiempo_s: 1500, distancia_m: 450, velocidad_ms: 0.3, vatios: null, fc: 104 }));
+    devolver([filaIcu({ ...fuerza, detalle: { streams: { ...serie(), watts: undefined } } } as never)], [], ID_ICU);
+    reconstruir({ detalle: detalle({ vueltas }), marcas: { distancia: [], potencia: [] }, clima: null });
+
+    const out = await pintar(ID_ICU);
+
+    expect(out).toContain('data-pieza="graficas"');
+    expect(out).toContain("Pulso");
+    expect(out).toContain("Vueltas");
+    for (const sobra of ["Sin recorrido", 'data-pieza="mapa"', "Distancia", "Velocidad", "Ritmo", "km/h"]) expect(out).not.toContain(sobra);
+    expect(out).not.toContain("lucide-activity");
   });
 
   it("sin GPS no hay mapa: lo dice, y no busca segmentos", async () => {

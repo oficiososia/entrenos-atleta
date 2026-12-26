@@ -14,8 +14,8 @@ import { HuecoDeSegmentos, SegmentosDeLaActividad } from "@/components/segmentos
 import { leerAplausosDeLaFicha } from "@/lib/actividades/aplausos-de-la-ficha";
 import { climaDeLaActividad, puedeHaberClima } from "@/lib/actividades/clima-queries";
 import { leerDetalleYMarcas } from "@/lib/actividades/detalle-queries";
-import { sportLabel } from "@/lib/actividades/discipline";
-import { getSportConfig } from "@/lib/actividades/discipline-config";
+import { esDeporteDeFuerza, sportLabel } from "@/lib/actividades/discipline";
+import { getSportConfig, seDesplaza } from "@/lib/actividades/discipline-config";
 import { leerDuenoDeLaActividad } from "@/lib/actividades/dueno";
 import {
   cifrasDeLaFicha,
@@ -26,6 +26,7 @@ import {
   motivoSinRecorrido,
   reducirSeries,
   repeticionesDeLaFicha,
+  seriesSinDesplazarse,
   tiempoEnZona,
   vueltaDeLaFicha,
 } from "@/lib/actividades/ficha";
@@ -394,13 +395,17 @@ export default async function ActivityDetailPage({
     return o.tipo === "potencia" ? { min: o.bajoW, max: o.altoW } : null;
   };
 
-  const traza = reconstruido?.traza ?? null;
+  // En el gimnasio no hay recorrido, ni distancia, ni ritmo: no se pintan ni se
+  // explica por qué faltan.
+  const desplazandose = seDesplaza(activity.sport_type, !!reconstruido?.traza);
+  const traza = desplazandose ? (reconstruido?.traza ?? null) : null;
   const largos = cfg.showSwimLengths ? largosTotales(activity.distance_m, activity.pool_length ?? reconstruido?.piscina_m) : null;
 
   const empezados = segmentos?.empezados ?? null;
 
   // ── Las series, reducidas. Sin ellas no hay gráficas (ni se inventan). ──
-  const series = reducirSeries(detail?.streams);
+  const leidas = reducirSeries(detail?.streams);
+  const series = desplazandose ? leidas : seriesSinDesplazarse(leidas);
   const conPotencia = cfg.showPower && !!series?.potencia;
 
   // ── Zonas ──
@@ -410,12 +415,12 @@ export default async function ActivityDetailPage({
   // ── Vueltas: las del reloj; si no las hay, los parciales. ──
   let vueltas: DatosDeLaFicha["vueltas"] = null;
   const tramosDeVuelta = reconstruido?.vueltas && reconstruido.vueltas.length > 1 ? reconstruido.vueltas : null;
-  const parciales = reconstruido?.parciales && reconstruido.parciales.tramos.length > 1 ? reconstruido.parciales : null;
+  const parciales = desplazandose && reconstruido?.parciales && reconstruido.parciales.tramos.length > 1 ? reconstruido.parciales : null;
   if (tramosDeVuelta) {
     vueltas = {
       titulo: "Vueltas",
       filas: filasDeVuelta(tramosDeVuelta, (t) => `Vuelta ${t.n}`, conPotencia, disciplina),
-      columna: conPotencia ? "Potencia" : intensityLabel(disciplina),
+      columna: conPotencia ? "Potencia" : desplazandose ? intensityLabel(disciplina) : null,
       conPulso: tramosDeVuelta.some((t) => t.fc != null),
     };
   } else if (parciales) {
@@ -474,6 +479,7 @@ export default async function ActivityDetailPage({
     id: activity.id,
     titulo,
     disciplina,
+    esFuerza: esDeporteDeFuerza(activity.sport_type),
     fecha: `${tituloDelDia(dia, hoy)}${activity.sin_hora ? "" : `, ${horaCorta(formatTimeShort(activity.start_date_local))}`}`,
     chip: chipDelPlan(plan) ?? (plan ? null : { texto: "Sin plan", estado: "neutro" }),
     sinPlan: plan
@@ -483,7 +489,7 @@ export default async function ActivityDetailPage({
         : { titulo: "No está unida a ninguna sesión.", texto: "Ese día tenías plan, pero esta actividad no casó con él: cuenta en tu carga, sin comparar con nada." },
     notas,
     volver,
-    cifras: cifrasDeLaFicha(activity, cfg, largos),
+    cifras: cifrasDeLaFicha(activity, cfg, largos, desplazandose),
     mapa: traza
       ? {
           traza,
@@ -493,7 +499,7 @@ export default async function ActivityDetailPage({
           ].filter((x) => x !== SIN_DATO),
         }
       : null,
-    sinRecorrido: traza ? null : motivoSinRecorrido({ origen: activity.origen, sin_hora: activity.sin_hora, enInterior, disciplina }),
+    sinRecorrido: traza || !desplazandose ? null : motivoSinRecorrido({ origen: activity.origen, sin_hora: activity.sin_hora, enInterior, disciplina }),
     series,
     conPotencia,
     plan: plan

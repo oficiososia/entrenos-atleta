@@ -14,6 +14,7 @@ import {
 } from "@/components/detalle/piezas";
 import type { FeedbackTarget } from "@/components/hoy/feedback-sheet";
 import { SportIcon } from "@/components/icons/sport";
+import { Icon } from "@/components/ui/icon";
 import { IR_AL_DETALLE, nombreCompartido } from "@/components/layout/transiciones";
 import { buttonClassName } from "@/components/ui/button-clases";
 import {
@@ -54,6 +55,8 @@ export interface DatosDeLaFicha {
   id: string;
   titulo: string;
   disciplina: DisciplineCode | null;
+  /** Una sesión de gimnasio: lleva su icono (la mancuerna), no el genérico. */
+  esFuerza?: boolean;
   /** «Martes 22 de diciembre, 7:10» */
   fecha: string;
   chip: ChipDeEstado | null;
@@ -65,12 +68,13 @@ export interface DatosDeLaFicha {
   cifras: CifraDeFicha[];
   mapa: { traza: string; etiquetas: string[] } | null;
   /** Sin mapa: por qué, dicho llano. */
+  /** Por qué no hay mapa. `null` si lo hay o si el deporte no tiene recorrido (el gimnasio). */
   sinRecorrido: string | null;
   series: SeriesDeLaFicha | null;
   conPotencia: boolean;
   plan: { titulo: string; href: string; filas: FilaDelPlan[]; repeticiones: RepeticionesDeLaFicha | null } | null;
   zonas: { potencia: FilaDeZona[] | null; pulso: FilaDeZona[] | null } | null;
-  vueltas: { titulo: string; filas: FilaDeVuelta[]; columna: string; conPulso: boolean } | null;
+  vueltas: { titulo: string; filas: FilaDeVuelta[]; columna: string | null; conPulso: boolean } | null;
   sensaciones: { rpe: number | null; frase: string | null; nota: string | null; deDonde: string | null } | null;
   /** La sesión del plan donde se guarda «cómo te ha ido»; `null` = no se puede apuntar aquí. */
   sesionParaLaHoja: FeedbackTarget | null;
@@ -295,7 +299,7 @@ export function FichaDeLaActividad({ d, extra }: { d: DatosDeLaFicha; extra?: Re
             compartido={nombreCompartido.actividad(d.id)}
             tinte={tinte}
             tinteDelTexto={tinte}
-            icono={<SportIcon discipline={d.disciplina} />}
+            icono={d.esFuerza ? <Icon name="fuerza" /> : <SportIcon discipline={d.disciplina} />}
             linea={
               <>
                 <span>{d.fecha}</span>

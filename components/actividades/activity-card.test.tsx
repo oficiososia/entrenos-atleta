@@ -44,6 +44,16 @@ function tarjeta(over: Partial<ActivityForCard> = {}): ActivityForCard {
 
 const html = (a: ActivityForCard) => renderToStaticMarkup(createElement(ActivityCard, { activity: a }));
 
+describe("ActivityCard — la fuerza", () => {
+  it("lleva su icono y no dice ni distancia ni velocidad", () => {
+    const de = (sport_type: string) => html(tarjeta({ sport_type, name: "Sesión", average_speed_ms: 0.3, distance_m: 900, has_heartrate: true, average_heartrate: 104 }));
+    const fuerza = de("WeightTraining");
+    expect(fuerza).toContain("FC media");
+    expect(fuerza).not.toMatch(/Velocidad|Distancia|lucide-activity/);
+    expect(de("Ride")).toMatch(/Velocidad/);
+  });
+});
+
 describe("ActivityCard — la hora", () => {
   it("una actividad con hora la pinta", () => {
     const out = html(tarjeta());
