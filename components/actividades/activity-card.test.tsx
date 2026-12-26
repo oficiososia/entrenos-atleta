@@ -70,6 +70,8 @@ describe("ActivityCard — la hora", () => {
         sin_hora: true,
         fuentes: ["trainingpeaks"],
         origen: "TRAININGPEAKS",
+        // Menos de una hora: «1:00 h» también lleva dos puntos y aquí se busca una hora del día.
+        moving_time_s: 2700,
       }),
     );
 

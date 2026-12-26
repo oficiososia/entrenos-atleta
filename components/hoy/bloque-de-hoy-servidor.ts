@@ -2,25 +2,15 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { leerFilaDelMicrociclo } from "@/lib/athlete/microcycle";
 import type { Database } from "@/lib/database.types";
 
 import { semanaDelBloque, TIPO_DE_SEMANA, type BloqueDeHoy } from "./bloque-de-hoy";
 
-interface FilaDelMicrociclo {
-  week_start: string;
-  microcycle_type: string | null;
-  mesocycles: {
-    start_date: string;
-    end_date: string;
-    periodization_id: string;
-    training_phases: { name: string } | null;
-    periodizations: { athlete_id: string | null } | null;
-  } | null;
-}
-
 /**
  * El bloque y la semana de hoy para el título y «Tu sesión». Dos lecturas
- * pequeñas: el microciclo de esta semana (con su mesociclo, una fila) y
+ * pequeñas: el microciclo de esta semana (con su mesociclo, una fila; la misma
+ * que lee `fetchCurrentMicrocycleTarget`, `lib/athlete/microcycle.ts`) y
  * cuántos mesociclos de la misma periodización empiezan antes (solo la
  * cuenta, `head`). Si algo falla, `null`: el título dice solo la fecha.
  */
@@ -30,22 +20,11 @@ export async function leerBloqueDeHoy(
   lunesIso: string,
 ): Promise<BloqueDeHoy | null> {
   try {
-    const { data, error } = await supabase
-      .from("microcycles")
-      .select(
-        `week_start, microcycle_type,
-         mesocycles!inner ( start_date, end_date, periodization_id,
-           training_phases ( name ),
-           periodizations!inner ( athlete_id ) )`,
-      )
-      .eq("week_start", lunesIso)
-      .eq("mesocycles.periodizations.athlete_id", athleteId)
-      .maybeSingle();
-    if (error || !data) {
+    const { data: fila, error } = await leerFilaDelMicrociclo(supabase, athleteId, lunesIso);
+    if (error || !fila) {
       if (error) console.error("[leerBloqueDeHoy]", error.message);
       return null;
     }
-    const fila = data as unknown as FilaDelMicrociclo;
     const meso = fila.mesocycles;
     if (!meso) return null;
 

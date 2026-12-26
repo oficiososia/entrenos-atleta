@@ -47,17 +47,28 @@ export const getCurrentUserId = cache(async (): Promise<string | null> => {
 });
 
 /**
- * Athlete row linked to the current user via `athletes.user_id`, or null if
- * there is no session or the user is not linked to an athlete.
- *
- * También memoizado para evitar consultas duplicadas a `athletes` cuando
- * tanto el layout como la página llaman a `requireAthlete`.
+ * La lectura de la fila del atleta, diciendo CUÁL de las cuatro cosas ha
+ * pasado. `getCurrentAthlete` las junta todas en `null` (así lo esperan sus
+ * llamadores); `requireAthlete` no puede: un corte de la base no es «tu cuenta
+ * no está vinculada» (26-dic-2026).
  */
-export const getCurrentAthlete = cache(async (): Promise<Athlete | null> => {
+type LecturaDelAtleta =
+  | { estado: "ok"; athlete: Athlete }
+  | { estado: "sin-sesion" }
+  /** Hay sesión y la base contesta que no tiene ficha. */
+  | { estado: "sin-ficha" }
+  /** La lectura falló: no se sabe si tiene ficha. */
+  | { estado: "fallo"; mensaje: string };
+
+/**
+ * La ÚNICA lectura de `athletes` de la petición, memoizada con `React.cache`:
+ * layout, página y componentes la comparten.
+ */
+const leerAtletaDeLaSesion = cache(async (): Promise<LecturaDelAtleta> => {
   // Solo hace falta el id: `getCurrentUserId` lo saca del JWT sin viaje al
   // servidor de Auth (y está memoizado: layout y página lo comparten).
   const userId = await getCurrentUserId();
-  if (!userId) return null;
+  if (!userId) return { estado: "sin-sesion" };
 
   const supabase = await createClient();
   const { data, error } = await supabase
@@ -68,10 +79,21 @@ export const getCurrentAthlete = cache(async (): Promise<Athlete | null> => {
 
   if (error) {
     console.error("[getCurrentAthlete]", error);
-    return null;
+    return { estado: "fallo", mensaje: error.message };
   }
-  return data;
+  return data ? { estado: "ok", athlete: data } : { estado: "sin-ficha" };
 });
+
+/**
+ * Athlete row linked to the current user via `athletes.user_id`, or null if
+ * there is no session or the user is not linked to an athlete. También `null`
+ * si la lectura FALLA (queda en el log): quien necesite distinguirlo usa
+ * `requireAthlete`.
+ */
+export async function getCurrentAthlete(): Promise<Athlete | null> {
+  const lectura = await leerAtletaDeLaSesion();
+  return lectura.estado === "ok" ? lectura.athlete : null;
+}
 
 /**
  * El id del atleta autenticado, o `null` si no se puede resolver.
@@ -106,14 +128,16 @@ export async function requireUser(): Promise<User> {
  * Requires an authenticated user linked to an athlete row.
  * Redirects to /login when unauthenticated, or /sin-vincular when the account
  * is not yet attached to an athlete managed by a coach.
+ *
+ * LANZA un error si la lectura de su ficha falla (26-dic-2026): antes un corte
+ * de la base acababa en /sin-vincular, que le dice que su cuenta no está
+ * vinculada y que escriba a su entrenador. Ahora sale la pantalla de error,
+ * con «Reintentar».
  */
 export async function requireAthlete(): Promise<Athlete> {
-  const athlete = await getCurrentAthlete();
-  if (!athlete) {
-    // Distingue entre "sin sesión" y "con sesión pero sin athlete vinculado".
-    const userId = await getCurrentUserId();
-    if (!userId) redirect("/login");
-    redirect("/sin-vincular");
-  }
-  return athlete;
+  const lectura = await leerAtletaDeLaSesion();
+  if (lectura.estado === "ok") return lectura.athlete;
+  if (lectura.estado === "sin-sesion") redirect("/login");
+  if (lectura.estado === "sin-ficha") redirect("/sin-vincular");
+  throw new Error(`No se ha podido leer la ficha del atleta: ${lectura.mensaje}`);
 }

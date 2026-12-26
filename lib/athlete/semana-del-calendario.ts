@@ -24,6 +24,7 @@
  * `semana-del-calendario.test.ts`.
  */
 
+import { duracionAlMinuto } from "@/lib/duracion";
 import { formatNumber } from "@/lib/format";
 import type { DisciplineCode } from "@/lib/workouts/stringify";
 import type { CalendarComplianceKind, CalendarDay } from "./calendar";
@@ -376,7 +377,7 @@ export function cumplidoPorDeporte(r: ResumenDeLaSemana): CumplidoDelDeporte[] {
     const hecho =
       dist?.hecho && dist.hecho !== "0" && dist.hecho !== "—"
         ? `${dist.hecho} ${dist.unidad}`
-        : `${dur.hecho} h`;
+        : `${dur.hecho.startsWith("≥") ? "≥" : ""}${duracionAlMinuto(vol.hecho)}`;
     if (medida.fraccion == null) {
       if (vol.hecho > 0) out.push({ deporte: d, hecho, pct: null, estado: "unplanned" });
       continue;

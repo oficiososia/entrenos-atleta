@@ -1,5 +1,7 @@
 import "server-only";
 
+import { todayIso } from "@/lib/athlete/agenda";
+import { sensacionValida, type AthleteFeeling } from "@/lib/athlete/sensacion";
 import { currentAthleteIdOrNull } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -20,10 +22,10 @@ import {
   domingoDeLaSemana,
   lunesDeLaSemana,
   rodajesLargosDeLaSemana,
-  tipoDeEntreno,
   tipoSesionDeLaFila,
   type TipoDeEntreno,
 } from "@/lib/workouts/tipo-de-entreno";
+import { tipoDeEntreno } from "@/lib/workouts/tipo-leido";
 import {
   bloquesDeEstructura,
   entrenoPorBloques,
@@ -40,12 +42,7 @@ import type { Fuente } from "@/lib/actividades/reglas";
 import { leerActividades } from "@/lib/actividades/leer";
 
 export type AssignmentStatus = "planned" | "completed" | "skipped";
-export type AthleteFeeling =
-  | "very_bad"
-  | "bad"
-  | "normal"
-  | "good"
-  | "very_good";
+export type { AthleteFeeling } from "@/lib/athlete/sensacion";
 
 /**
  * Una actividad (de intervals.icu o de TrainingPeaks, ya fundidas: `lib/actividades`)
@@ -242,10 +239,7 @@ function computeCompliance(args: {
     return { kind: "missed", pct: null, basis: null };
   }
   if (status === "planned" && !match) {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const due = new Date(args.scheduled_date);
-    if (due < today) {
+    if (args.scheduled_date < todayIso()) {
       return { kind: args.hayDato === false ? "sin-dato" : "missed", pct: null, basis: null };
     }
     return { kind: "pending", pct: null, basis: null };
@@ -297,10 +291,14 @@ function computeCompliance(args: {
  * emparejamientos, que es mucho mejor que ver la agenda vacía. La variante
  * `OrThrow` sí lanza ahí, porque su contrato es "cualquier fallo de BD es
  * visible".
+ *
+ * `sinActividades` se salta esa segunda lectura (7 consultas): el veredicto, el
+ * cumplimiento y «sin datos del reloj» salen entonces SIN saber qué se hizo, así
+ * que solo lo usa quien no los devuelve (`fetchMyAssignmentsSinActividades`).
  */
 async function loadAssignments(
   range: { from?: string; to?: string } | undefined,
-  opts: { strictActivities: boolean },
+  opts: { strictActivities: boolean; sinActividades?: boolean },
 ): Promise<AthleteAssignment[]> {
   const supabase = await createClient();
 
@@ -360,7 +358,7 @@ async function loadAssignments(
   let sueltas: ActividadLite[] = [];
   /** De qué días tenemos datos suyos (primera y última actividad); `undefined` = no se ha podido leer. */
   let tramo: TramoConDatos | null | undefined;
-  if (assignmentIds.length > 0) {
+  if (assignmentIds.length > 0 && !opts.sinActividades) {
     const athleteId = await currentAthleteIdOrNull();
     if (athleteId) {
       // Las tres lecturas a la vez (14-nov-2026, carga): lo emparejado no
@@ -536,7 +534,7 @@ async function loadAssignments(
         status,
         athlete_feedback: a.athlete_feedback,
         athlete_rpe: a.athlete_rpe,
-        athlete_feeling: (a.athlete_feeling as AthleteFeeling | null) ?? null,
+        athlete_feeling: sensacionValida(a.athlete_feeling),
         title,
         tipo,
         discipline_code: discipline,
@@ -566,6 +564,38 @@ export async function fetchMyAssignments(
     return await loadAssignments(range, { strictActivities: false });
   } catch (e) {
     console.error("[fetchMyAssignments]", e);
+    return [];
+  }
+}
+
+/** Lo de una asignación que NO depende de lo que se hizo: sale igual con las actividades o sin ellas. */
+export type AsignacionSinActividades = Pick<
+  AthleteAssignment,
+  "id" | "scheduled_date" | "status" | "title" | "description" | "discipline_code" | "strength"
+>;
+
+/**
+ * Igual de tolerante que `fetchMyAssignments`, sin leer las actividades: para
+ * quien solo pinta lo planificado (la barra lateral de escritorio). El tipo que
+ * devuelve deja fuera el cumplimiento y lo emparejado, que sin esa lectura
+ * serían mentira.
+ */
+export async function fetchMyAssignmentsSinActividades(
+  range?: { from?: string; to?: string },
+): Promise<AsignacionSinActividades[]> {
+  try {
+    const filas = await loadAssignments(range, { strictActivities: false, sinActividades: true });
+    return filas.map(({ id, scheduled_date, status, title, description, discipline_code, strength }) => ({
+      id,
+      scheduled_date,
+      status,
+      title,
+      description,
+      discipline_code,
+      strength,
+    }));
+  } catch (e) {
+    console.error("[fetchMyAssignmentsSinActividades]", e);
     return [];
   }
 }

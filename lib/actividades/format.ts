@@ -3,6 +3,7 @@
  * No tienen "server-only": valen para server y cliente.
  */
 
+import { duracionAlMinuto } from "@/lib/duracion";
 import type { DisciplineCode } from "@/lib/workouts/stringify";
 
 /**
@@ -67,15 +68,9 @@ export function formatDistance(m: number | null | undefined, disciplina?: Discip
   return `${localeNumber(km, 1)} km`;
 }
 
-/* Duración humana redondeada: "1h 23min" / "45 min" / "30 s" — para resúmenes */
+/* Duración para resúmenes: "1:23 h" / "45 min" (la regla de toda la app, `lib/duracion.ts`) */
 export function formatDuration(s: number | null | undefined): string {
-  if (s == null) return SIN_DATO;
-  const total = Math.round(s);
-  if (total < 60) return `${total}s`;
-  const h = Math.floor(total / 3600);
-  const m = Math.floor((total % 3600) / 60);
-  if (h > 0) return `${h}h ${m}min`;
-  return `${m} min`;
+  return s == null ? SIN_DATO : duracionAlMinuto(s);
 }
 
 /**

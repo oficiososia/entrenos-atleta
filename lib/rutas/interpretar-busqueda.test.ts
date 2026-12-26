@@ -219,7 +219,7 @@ describe("describirBusqueda", () => {
       "8×3' en Z4 · cuesta del 3 al 12% · ruta de 10 km",
     );
     expect(describirBusqueda(interpretarBusqueda("puerto de 6 km")!)).toBe("subida de 6 km · del 3 al 12%");
-    expect(describirBusqueda(interpretarBusqueda("salida de 2h30 en bici")!)).toBe("salida de 2 h 30 min");
-    expect(describirBusqueda(interpretarBusqueda("rodaje de 1 h en Z2")!)).toBe("salida de 1 h en Z2");
+    expect(describirBusqueda(interpretarBusqueda("salida de 2h30 en bici")!)).toBe("salida de 2:30 h");
+    expect(describirBusqueda(interpretarBusqueda("rodaje de 1 h en Z2")!)).toBe("salida de 1:00 h en Z2");
   });
 });

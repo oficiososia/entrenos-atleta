@@ -1,12 +1,13 @@
 import "server-only";
 
 import type { AthleteAssignment } from "@/lib/athlete/queries";
+import { hoyEnMadrid } from "@/lib/grupo-social/semana";
 
 /**
  * Helpers de "Agenda + Foco" para la pantalla "Mis entrenos".
  *
- * Calculan la semana actual (lun-dom) sobre la fecha del servidor (Europe/Madrid
- * lo aprox. via Date local) y agrupan los assignments por día.
+ * Calculan la semana actual (lun-dom) sobre el día de hoy en Europe/Madrid
+ * (`todayIso`) y agrupan los assignments por día.
  *
  * Portado fielmente del prototipo /tmp/design-h9yv/.../app/data.jsx pero
  * adaptado para que el ancla "hoy" se calcule en runtime (no harcodeado).
@@ -61,8 +62,14 @@ function pad2(n: number): string {
   return String(n).padStart(2, "0");
 }
 
+/**
+ * El «hoy» de la app («YYYY-MM-DD»): el día en Europe/Madrid, corra donde
+ * corra. El servidor de producción va en UTC, y con su fecha local, entre las
+ * 00:00 y la 01:00 (las 02:00 en verano) «hoy» era todavía ayer (26-dic-2026).
+ * Es el mismo que usa el grupo (`hoyEnMadrid`): un solo criterio.
+ */
 export function todayIso(now: Date = new Date()): string {
-  return `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
+  return hoyEnMadrid(now);
 }
 
 export function parseIso(iso: string): Date {

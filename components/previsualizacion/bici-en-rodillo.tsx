@@ -1,5 +1,5 @@
 import { PerfilDeZonas } from "@/components/hoy/perfil-de-zonas-vista";
-import { minutos } from "@/lib/previsualizacion/previsualizacion";
+import { duracionAlMinuto } from "@/lib/duracion";
 import { biciARodillo, type EntradaRodillo, type ReglasDelRodillo } from "@/lib/workouts/bici-a-rodillo";
 
 import styles from "./bici-en-rodillo.module.css";
@@ -32,7 +32,7 @@ export function BiciEnRodillo({ entrada, reglas }: { entrada: EntradaRodillo; re
           <figcaption className={styles.cabecera}>
             <span>En la calle</span>
             <span className={styles.duracion}>
-              {minutos(r.calle.duracionS)}
+              {duracionAlMinuto(r.calle.duracionS)}
               {r.calle.conBajadas ? " + bajadas" : ""}
             </span>
           </figcaption>
@@ -41,7 +41,7 @@ export function BiciEnRodillo({ entrada, reglas }: { entrada: EntradaRodillo; re
         <figure className={styles.version} data-rodillo>
           <figcaption className={styles.cabecera}>
             <span>En rodillo</span>
-            <span className={styles.duracion}>{minutos(r.rodillo.duracionS)}</span>
+            <span className={styles.duracion}>{duracionAlMinuto(r.rodillo.duracionS)}</span>
           </figcaption>
           <PerfilDeZonas structure={r.structure} />
         </figure>

@@ -8,7 +8,6 @@ import {
   analizarSalida,
   barridoDeSalidas,
   compararSentidos,
-  duracionTexto,
   enSentido,
   mejorDe,
   salidaPorDefecto,
@@ -125,11 +124,5 @@ describe("lo demás", () => {
     expect(salidaPorDefecto(FECHA, FECHA, instanteDeMadrid(FECHA, "07:10")!)).toBe("09:00");
     expect(salidaPorDefecto(FECHA, FECHA, instanteDeMadrid(FECHA, "12:40")!)).toBe("13:00");
     expect(salidaPorDefecto(FECHA, FECHA, instanteDeMadrid(FECHA, "22:15")!)).toBe("21:00");
-  });
-
-  it("duracionTexto", () => {
-    expect(duracionTexto(45 * 60)).toBe("45 min");
-    expect(duracionTexto(2 * 3600)).toBe("2 h");
-    expect(duracionTexto(2 * 3600 + 35 * 60)).toBe("2 h 35 min");
   });
 });

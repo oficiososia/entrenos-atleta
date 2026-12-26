@@ -2,6 +2,7 @@ import "server-only";
 
 import { cache } from "react";
 
+import { todayIso } from "@/lib/athlete/agenda";
 import { currentAthleteIdOrNull } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -20,10 +21,10 @@ import {
   domingoDeLaSemana,
   lunesDeLaSemana,
   rodajesLargosDeLaSemana,
-  tipoDeEntreno,
   tipoSesionDeLaFila,
   type TipoDeEntreno,
 } from "@/lib/workouts/tipo-de-entreno";
+import { tipoDeEntreno } from "@/lib/workouts/tipo-leido";
 import { leerActividades } from "@/lib/actividades/leer";
 import { toStrengthItems, type RawStrengthItem, type StrengthItem } from "@/lib/athlete/strength";
 import {
@@ -187,10 +188,7 @@ export function computeCompliance(
 ): { kind: CalendarComplianceKind; pct: number | null } {
   if (status === "skipped") return { kind: "missed", pct: null };
   if (status === "planned" && !match) {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const due = new Date(scheduled_date);
-    if (due >= today) return { kind: "pending", pct: null };
+    if (scheduled_date >= todayIso()) return { kind: "pending", pct: null };
     return { kind: hayDato === false ? "sin-dato" : "missed", pct: null };
   }
   if (!planned) {

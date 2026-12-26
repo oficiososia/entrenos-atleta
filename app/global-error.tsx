@@ -20,11 +20,11 @@ import "./globals.css";
 
 export default function GlobalError({
   error,
-  unstable_retry,
+  retry,
 }: {
   error: Error & { digest?: string };
-  /** Next 16.2+: reintenta re-renderizando el árbol. Sustituye a `reset()`. */
-  unstable_retry: () => void;
+  /** Vuelve a pedir y a pintar el árbol. Desde Next 16.3 se llama `retry` (en la 16.2, `unstable_retry`). */
+  retry: () => void;
 }) {
   useEffect(() => {
     console.error("[global-error]", error);
@@ -55,7 +55,7 @@ export default function GlobalError({
           </TituloDeEntrar>
           {error.digest && <p className={estilosDeEntrar.referencia}>Referencia del fallo: {error.digest}</p>}
           <BotoneraDeEntrar>
-            <Button variant="oro" size="lg" className={botonPrincipalDeEntrar} onClick={() => unstable_retry()}>
+            <Button variant="oro" size="lg" className={botonPrincipalDeEntrar} onClick={() => retry()}>
               Reintentar
             </Button>
             {/* Un documento nuevo y no una navegación de cliente: si el

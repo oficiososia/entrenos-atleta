@@ -16,8 +16,19 @@ import { resolveAthleteZones, type ZoneDefRow } from "./zones-cascade";
 import {
   getAthleteZones,
   getUmbralesVigentes,
+  rangosDeZonaPorDeporte,
   umbralesEnPantalla,
 } from "./zones-queries";
+
+/** Las seis tablas que hacen falta para los umbrales, y sus zonas. */
+const SEIS_TABLAS = [
+  "athlete_discipline_levels",
+  "athlete_physiology",
+  "athlete_thresholds",
+  "athlete_zone_overrides",
+  "level_thresholds",
+  "zone_definitions",
+];
 
 /**
  * Seed real de `zone_definitions`: desde el 21-oct-2026 las zonas de Cejuela,
@@ -208,6 +219,18 @@ describe("getUmbralesVigentes — lo que usan perfil, actividad y analítica", (
       thresholdPaceSPerKm: 200,
       cssSwimSPer100m: 70,
     });
+  });
+
+  it("las seis lecturas salen A LA VEZ: ninguna espera a la de physiology", async () => {
+    for (const leer of [getUmbralesVigentes, rangosDeZonaPorDeporte]) {
+      const cliente = fakeClient();
+      const from = vi.spyOn(cliente, "from");
+      const pendiente = leer(cliente, "f9c8", 72.5);
+      // Aún no ha contestado ninguna: lo pedido hasta aquí no depende de nada leído.
+      expect(from.mock.calls.map(([t]) => String(t)).sort()).toEqual(SEIS_TABLAS);
+      await pendiente;
+      expect(from).toHaveBeenCalledTimes(6);
+    }
   });
 
   it("si una lectura falla, null (no unos umbrales a medias)", async () => {

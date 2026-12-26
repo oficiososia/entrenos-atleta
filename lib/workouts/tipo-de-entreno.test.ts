@@ -4,18 +4,29 @@
  * (`carla.prueba@entrenos.test`). El texto es el de su fila tal cual (el
  * cuerpo del Libre, sin la cabecera «Carrera»), y la duración la planificada.
  */
+import { readFileSync } from "node:fs";
+
 import { describe, expect, it } from "vitest";
 
 import { parseWorkoutDescription } from "./parser";
 import {
   rodajesLargosDeLaSemana,
-  tipoDeEntreno,
   tipoDelEntrenador,
   tituloConTipo,
   type SesionDeLaSemana,
   type TipoDeEntreno,
 } from "./tipo-de-entreno";
+import { tipoDeEntreno } from "./tipo-leido";
 import type { DisciplineCode } from "./stringify";
+
+/**
+ * `tipo-de-entreno.ts` va al navegador en Hoy y en Calendario. Si importa algo
+ * que no sea un tipo, vuelve a arrastrar el lector y `zod` (31 kB en gzip).
+ */
+it("tipo-de-entreno.ts solo importa tipos: el lector y zod se quedan en el servidor", () => {
+  const codigo = readFileSync(new URL("./tipo-de-entreno.ts", import.meta.url), "utf8");
+  expect([...codigo.matchAll(/^import (?!type )[^\n]*/gm)].map((m) => m[0])).toEqual([]);
+});
 
 type Caso = [quien: string, disciplina: DisciplineCode, texto: string, duracionS: number | null, esperado: TipoDeEntreno | null];
 

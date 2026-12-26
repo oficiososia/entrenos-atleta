@@ -48,12 +48,15 @@ export default async function GrupoPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  await requireAthlete();
   const supabase = await createClient();
   const { ajustes: pideAjustes } = await searchParams;
 
-  // La ficha del grupo es la de la base (`grupo_contexto`), no la de la sesión.
-  const grupo = await leerMiGrupo(supabase);
+  // A la vez (26-dic-2026): la ficha del grupo es la de la base
+  // (`grupo_contexto`), no la de la sesión, así que no espera a la del atleta.
+  // `leerMiGrupo` no lanza: si no hay sesión o ficha, manda la redirección de
+  // `requireAthlete`. Lo demás espera a saber que tiene grupo: sin él, las RPC
+  // de las metas contestan `sin_grupo`, que se registraría como un fallo.
+  const [, grupo] = await Promise.all([requireAthlete(), leerMiGrupo(supabase)]);
   if (grupo.estado === "sin_grupo" || grupo.estado === "no_disponible") redirect("/coach");
   if (grupo.estado === "fallo") {
     return (

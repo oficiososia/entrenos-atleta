@@ -5,7 +5,9 @@ import { ENTRA } from "@/lib/ui/entrada-en-pantalla";
 import { SportIcon, SPORT_COLOR } from "@/components/icons/sport";
 import { cn } from "@/lib/utils";
 import { DISCIPLINE_META, sportToDiscipline } from "@/lib/actividades/discipline";
-import { formatDistance, formatDuration } from "@/lib/actividades/format";
+import { formatDistance } from "@/lib/actividades/format";
+import { duracionAlMinuto } from "@/lib/duracion";
+import { hoyEnMadrid } from "@/lib/grupo-social/semana";
 import type { DisciplineCode } from "@/lib/workouts/stringify";
 
 import s from "./pantalla.module.css";
@@ -46,7 +48,8 @@ export function WeeklySummary({
   /** Sesiones de la semana marcadas como hechas sin actividad del reloj (no son «0»). */
   marcadasComoHechas?: number;
 }) {
-  const ref = weekRef ?? new Date();
+  // El día de Madrid, a mediodía: el servidor va en UTC y de madrugada aún está en ayer.
+  const ref = weekRef ?? new Date(`${hoyEnMadrid()}T12:00:00`);
   const weekStart = startOfWeek(ref);
   const nextWeek = new Date(weekStart);
   nextWeek.setDate(weekStart.getDate() + 7);
@@ -110,7 +113,7 @@ export function WeeklySummary({
         {/* KPIs principales */}
         <CifrasClave sinMarco aria-label="La semana en cifras" className="-mx-3">
           <CifraClave etiqueta="Entrenos" valor={String(totalCount)} />
-          <CifraClave etiqueta="Tiempo" valor={formatDuration(totalTime)} />
+          <CifraClave etiqueta="Tiempo" valor={duracionAlMinuto(totalTime)} />
           <CifraClave etiqueta="Desnivel" valor={`${Math.round(totalElev)} m`} />
         </CifrasClave>
 
@@ -147,7 +150,7 @@ export function WeeklySummary({
                         {formatDistance(t.distance_m, disc)}
                       </span>
                       <span className="text-[color:var(--color-border)]">·</span>
-                      <span>{formatDuration(t.time_s)}</span>
+                      <span>{duracionAlMinuto(t.time_s)}</span>
                     </div>
                   </div>
                   {/* Barra horizontal proporcional. Mide CUÁNTA distancia, no a

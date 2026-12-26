@@ -3,6 +3,8 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Database } from "@/lib/database.types";
+import { todayIso } from "@/lib/athlete/agenda";
+import { leerFilaDePertenencia } from "@/lib/athlete/dias-horas-del-grupo";
 import { carrerasEfectivas } from "@/lib/carreras/carreras-efectivas";
 import {
   esDeporteValido,
@@ -77,32 +79,31 @@ function coerceSport(s: string | null): GoalSport | null {
 export interface FetchGoalEventsOpts {
   /** Si true, sólo devuelve eventos cuyo `event_date >= todayIso`. */
   futureOnly?: boolean;
-  /** ISO de hoy (YYYY-MM-DD). Si se omite usa la fecha actual del servidor. */
+  /** ISO de hoy (YYYY-MM-DD). Si se omite, el de la app (`todayIso()`, Madrid). */
   todayIso?: string;
 }
 
-function todayIsoLocal(): string {
-  const d = new Date();
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-}
-
 const COLUMNAS =
-  "id, athlete_id, event_date, name, priority, sport, distance, notes, created_by, created_at, updated_at, carrera_id, participa, carreras ( lugar, fecha_fin, enlace, distancia_oficial, por_equipos )";
+  "id, athlete_id, group_id, event_date, name, priority, sport, distance, notes, created_by, created_at, updated_at, carrera_id, participa, carreras ( lugar, fecha_fin, enlace, distancia_oficial, por_equipos )";
 
 type Cliente = SupabaseClient<Database>;
 
-async function leerFilas(
-  supabase: Cliente,
-  filtro: { columna: "athlete_id" | "group_id"; valor: string },
-  opts: FetchGoalEventsOpts,
-) {
-  let q = supabase
-    .from("athlete_goal_events")
-    .select(COLUMNAS)
-    .eq(filtro.columna, filtro.valor)
-    .order("event_date", { ascending: true });
-  if (opts.futureOnly) q = q.gte("event_date", opts.todayIso ?? todayIsoLocal());
+/**
+ * Las participaciones, por fecha: las SUYAS, o las de grupos (`"grupos"`).
+ *
+ * Las de grupos se piden sin saber aún cuál es el suyo, para que salgan a la
+ * vez que su pertenencia y no detrás (26-dic-2026): la RLS deja ver las de su
+ * grupo, y `fetchMyGoalEvents` se queda SOLO con las de ese grupo. Ese filtro
+ * hace falta: quien además entrena ve también las de los grupos que lleva.
+ * Son pocas filas (las carreras puestas a grupos, con índice propio); si algún
+ * día fueran miles, vuelve a compensar pedirlas por `group_id`.
+ */
+async function leerFilas(supabase: Cliente, de: { athleteId: string } | "grupos", opts: FetchGoalEventsOpts) {
+  const todas = supabase.from("athlete_goal_events").select(COLUMNAS);
+  let q = (de === "grupos" ? todas.not("group_id", "is", null) : todas.eq("athlete_id", de.athleteId)).order("event_date", {
+    ascending: true,
+  });
+  if (opts.futureOnly) q = q.gte("event_date", opts.todayIso ?? todayIso());
   return q;
 }
 
@@ -116,11 +117,7 @@ type Fila = NonNullable<Awaited<ReturnType<typeof leerFilas>>["data"]>[number];
  */
 async function leerSuGrupo(supabase: Cliente, athleteId: string): Promise<{ id: string; nombre: string } | null> {
   try {
-    const { data, error } = await supabase
-      .from("athlete_group_members")
-      .select("group_id, athlete_groups ( id, name )")
-      .eq("athlete_id", athleteId)
-      .maybeSingle();
+    const { data, error } = await leerFilaDePertenencia(supabase, athleteId);
     if (error || !data) return null;
     const g = data.athlete_groups;
     if (!g) return null;
@@ -144,9 +141,10 @@ export async function fetchMyGoalEvents(
   athleteId: string,
   opts: FetchGoalEventsOpts = {},
 ): Promise<GoalEvent[] | null> {
-  const [propiasRes, grupo] = await Promise.all([
-    leerFilas(supabase, { columna: "athlete_id", valor: athleteId }, opts),
+  const [propiasRes, grupo, deGruposRes] = await Promise.all([
+    leerFilas(supabase, { athleteId }, opts),
     leerSuGrupo(supabase, athleteId),
+    leerFilas(supabase, "grupos", opts),
   ]);
   if (propiasRes.error) {
     console.error("[fetchMyGoalEvents]", propiasRes.error);
@@ -154,9 +152,8 @@ export async function fetchMyGoalEvents(
   }
   let delGrupo: Fila[] = [];
   if (grupo) {
-    const g = await leerFilas(supabase, { columna: "group_id", valor: grupo.id }, opts);
-    if (g.error) console.error("[fetchMyGoalEvents] carreras del grupo", g.error);
-    else delGrupo = g.data ?? [];
+    if (deGruposRes.error) console.error("[fetchMyGoalEvents] carreras del grupo", deGruposRes.error);
+    else delGrupo = (deGruposRes.data ?? []).filter((f) => f.group_id === grupo.id);
   }
 
   const r = carrerasEfectivas({

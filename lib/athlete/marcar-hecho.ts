@@ -12,7 +12,7 @@ import type { AssignmentStatus } from "@/lib/athlete/queries";
  * o futuro, todo como siempre.
  *
  * «Hoy» lo decide quien llama, con el MISMO criterio que el resto de la app:
- * `todayIso()` de `lib/athlete/agenda.ts` (la fecha local del servidor). Aquí
+ * `todayIso()` de `lib/athlete/agenda.ts` (el día en Madrid). Aquí
  * solo llega el booleano.
  *
  * Lo llaman `components/hoy/hoy-screen.tsx` (la sesión en foco de «Hoy», que

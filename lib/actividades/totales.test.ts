@@ -4,7 +4,6 @@ import {
   disciplineShowsElevation,
   formatTotalCount,
   formatTotalDistance,
-  formatTotalDuration,
   formatTotalElevation,
   totalesDesdeActividades,
   type ActividadParaTotales,
@@ -122,28 +121,6 @@ describe("formatTotalDistance", () => {
 
   it("el 0 real sí se muestra", () => {
     expect(formatTotalDistance(0)).toBe("0 m");
-  });
-});
-
-describe("formatTotalDuration", () => {
-  it("menos de una hora, en minutos", () => {
-    expect(formatTotalDuration(1800)).toBe("30 min");
-    expect(formatTotalDuration(0)).toBe("0 min");
-  });
-
-  it("horas y minutos", () => {
-    expect(formatTotalDuration(13229)).toBe("3 h 40 min");
-  });
-
-  it("a partir de 100 h, solo horas", () => {
-    expect(formatTotalDuration(3450770)).toBe("958 h");
-    expect(formatTotalDuration(9000000)).toBe("2500 h");
-    expect(formatTotalDuration(90000000)).toBe("25.000 h");
-  });
-
-  it("null → guion", () => {
-    expect(formatTotalDuration(null)).toBe("—");
-    expect(formatTotalDuration(undefined)).toBe("—");
   });
 });
 

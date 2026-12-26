@@ -260,8 +260,9 @@ describe("el cursor, las zonas y la hora", () => {
     expect(tiempoEnZona(0)).toBe("0 min");
     expect(tiempoEnZona(45)).toBe("45 s");
     expect(tiempoEnZona(1440)).toBe("24 min");
-    expect(tiempoEnZona(3600)).toBe("1 h");
-    expect(tiempoEnZona(5220)).toBe("1 h 27 min");
+    expect(tiempoEnZona(59.7)).toBe("1 min");
+    expect(tiempoEnZona(3600)).toBe("1:00 h");
+    expect(tiempoEnZona(5220)).toBe("1:27 h");
   });
 
   it("la hora, sin el cero de delante", () => {

@@ -93,7 +93,7 @@ export async function getUmbralesVigentes(
   athleteId: string,
   bodyWeightKg: number | null,
 ): Promise<PhysiologyThresholds | null> {
-  // El FTP solo hace falta para la CUENTA: las seis lecturas van a la vez.
+  // A la vez: su FTP entra en la cuenta de las zonas, no en qué filas se leen.
   const [{ data: fc, error }, entradas] = await Promise.all([
     supabase
       .from("athlete_physiology")
@@ -107,7 +107,8 @@ export async function getUmbralesVigentes(
     return null;
   }
   if (!entradas) return null;
-  const v = umbralesEnPantalla(zonasDeLasEntradas(entradas, { ftpWattsEspejo: fc?.ftp_watts ?? null, bodyWeightKg }));
+  const zonas = zonasDeLasEntradas(entradas, { ftpWattsEspejo: fc?.ftp_watts ?? null, bodyWeightKg });
+  const v = umbralesEnPantalla(zonas);
   return {
     ftpWatts: v.ftpWatts,
     thresholdHr: fc?.threshold_hr ?? null,
@@ -117,20 +118,9 @@ export async function getUmbralesVigentes(
   };
 }
 
-/** Las cinco entradas de la cascada, tal como están en la base: todo menos el FTP y el peso. */
-export interface EntradasDeLasZonas {
-  thresholds: ThresholdRow[];
-  levels: LevelRow[];
-  levelThresholds: LevelThresholdRow[];
-  definitions: ZoneDefRow[];
-  overrides: OverrideRow[];
-}
-
 /**
- * Las zonas del atleta por disciplina: `leerEntradasDeLasZonas` (lo que se
- * lee) y `zonasDeLasEntradas` (la cuenta). Van sueltas también porque quien
- * además lee el FTP de `athlete_physiology` no tiene que esperarlo para
- * empezar a leer: solo hace falta en la cuenta.
+ * Lee las cinco entradas de la cascada con la sesión del atleta (RLS: solo
+ * lo suyo, y los catálogos) y devuelve sus zonas por disciplina.
  *
  * `null` = alguna lectura FALLÓ. No es lo mismo que «no tiene umbral» (eso
  * vuelve como disciplinas con `zones: []`): una tabla de zonas a medias, o
@@ -145,14 +135,24 @@ export async function getAthleteZones(
   return entradas ? zonasDeLasEntradas(entradas, vatios) : null;
 }
 
-/** La cuenta, sin leer nada. */
-export function zonasDeLasEntradas(entradas: EntradasDeLasZonas, vatios: VatiosDelAtleta): AthleteDisciplineZones[] {
-  return resolveAthleteZones({ ...entradas, ftpWatts: vatios.ftpWattsEspejo, bodyWeightKg: vatios.bodyWeightKg });
+/** Las cinco entradas de la cascada, tal como salen de la base. */
+export interface EntradasDeLasZonas {
+  thresholds: ThresholdRow[];
+  levels: LevelRow[];
+  levelThresholds: LevelThresholdRow[];
+  definitions: ZoneDefRow[];
+  overrides: OverrideRow[];
+}
+
+/** La cuenta, sin leer: las cinco entradas y los vatios → las zonas por disciplina. */
+export function zonasDeLasEntradas(e: EntradasDeLasZonas, vatios: VatiosDelAtleta): AthleteDisciplineZones[] {
+  return resolveAthleteZones({ ...e, ftpWatts: vatios.ftpWattsEspejo, bodyWeightKg: vatios.bodyWeightKg });
 }
 
 /**
- * Lee las cinco entradas de la cascada con la sesión del atleta (RLS: solo
- * lo suyo, y los catálogos), a la vez. `null` si falla CUALQUIERA.
+ * Las cinco lecturas, a la vez. No necesitan el FTP ni el peso: quien también
+ * lee `athlete_physiology` la pide junto a estas, no antes (26-dic-2026).
+ * `null` = alguna falló (ver `getAthleteZones`).
  */
 export async function leerEntradasDeLasZonas(supabase: SC, athleteId: string): Promise<EntradasDeLasZonas | null> {
   const [thresholds, levels, levelThresholds, defs, overrides] =
@@ -243,15 +243,11 @@ export async function rangosDeZonaPorDeporte(
   athleteId: string,
   bodyWeightKg: number | null,
 ): Promise<Partial<Record<"natacion" | "ciclismo" | "carrera", Record<string, string>>>> {
-  const { data: fc } = await supabase
-    .from("athlete_physiology")
-    .select("ftp_watts")
-    .eq("athlete_id", athleteId)
-    .maybeSingle();
-  const zonas = await getAthleteZones(supabase, athleteId, {
-    ftpWattsEspejo: fc?.ftp_watts ?? null,
-    bodyWeightKg,
-  });
+  const [{ data: fc }, entradas] = await Promise.all([
+    supabase.from("athlete_physiology").select("ftp_watts").eq("athlete_id", athleteId).maybeSingle(),
+    leerEntradasDeLasZonas(supabase, athleteId),
+  ]);
+  const zonas = entradas ? zonasDeLasEntradas(entradas, { ftpWattsEspejo: fc?.ftp_watts ?? null, bodyWeightKg }) : null;
   const out: Partial<Record<"natacion" | "ciclismo" | "carrera", Record<string, string>>> = {};
   for (const z of zonas ?? []) {
     const kind = z.disciplineKind;

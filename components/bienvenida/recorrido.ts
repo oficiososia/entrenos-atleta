@@ -17,9 +17,12 @@
  * La app tutea al atleta. Dos líneas por paso como mucho.
  *
  * Los tres pasos de «Ajustes» se llamaban `perfil-*` y abrían `/perfil` hasta
- * el 28-oct-2026, cuando Perfil y Ajustes se unieron en una sola pantalla. Ese
- * día también el calendario pasó a abrirse en la vista Semana, y en «Hoy» el
- * reloj y la semana pasaron a ser accesos (botones) bajo la sesión.
+ * el 28-oct-2026, cuando Perfil y Ajustes se unieron en una sola pantalla.
+ *
+ * Un botón se cita con su nombre entre «»: el test exige que ese nombre siga
+ * escrito en la pantalla del paso (26-dic-2026: el primero citaba «Ver la
+ * sesión» cuando ya decía «Ver pasos», y el del Calendario, una pestaña que no
+ * existe).
  */
 
 import type { ClaveDeTermino } from "@/lib/ayuda/glosario";
@@ -50,7 +53,7 @@ export const RECORRIDO: readonly PasoDelRecorrido[] = [
     ruta: "/",
     ancla: "hoy-entreno",
     titulo: "Tu entreno de hoy",
-    texto: "Lo que toca hoy, lo primero al abrir la app. «Ver la sesión» la abre entera; márcala hecha al acabar.",
+    texto: "Lo que toca hoy, lo primero al abrir la app. «Ver pasos» abre la sesión entera; al acabar, márcala hecha.",
   },
   {
     ruta: "/",
@@ -72,13 +75,14 @@ export const RECORRIDO: readonly PasoDelRecorrido[] = [
     ruta: "/calendario",
     ancla: "calendario-semana-actual",
     titulo: "Calendario",
-    texto: "Tu semana, día a día; en Mes, el mes entero. Los colores dicen cómo cumpliste cada entreno.",
+    // El color del punto es el DEPORTE; cómo fue lo dice su forma (`FormaDelPunto`, agenda-del-mes.tsx).
+    texto: "Tu mes: un punto por sesión, del color de su deporte y relleno si ya está hecha. Toca un día para verlo.",
   },
   {
     ruta: "/analitica",
     ancla: "analitica-zonas",
     titulo: "Analítica",
-    texto: "Tu forma, tu carga, el tiempo en cada zona y tus mejores marcas.",
+    texto: "Tu forma y, debajo, volumen, tiempo en zonas, mejores marcas, potencia en bici y ritmo en carrera.",
     termino: "forma",
   },
   {
@@ -117,7 +121,7 @@ export const RECORRIDO: readonly PasoDelRecorrido[] = [
 /**
  * El recorrido según el reloj (`lib/intervals-icu/reloj-automatico.ts`).
  * `RECORRIDO` es el de siempre, con el reloj automático; sin él, el paso de
- * «Hoy» señala «Descargar para mi reloj» (el mismo ancla, `hoy-reloj`) y el
+ * «Hoy» señala «Al reloj» (el mismo ancla, `hoy-reloj`) y el
  * de Integraciones no promete que nada llegue solo.
  */
 export function recorridoSegun(reloj: EstadoDelReloj): readonly PasoDelRecorrido[] {

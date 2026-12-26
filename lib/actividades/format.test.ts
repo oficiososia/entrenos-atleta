@@ -277,9 +277,13 @@ describe("formatPercent", () => {
 
 describe("funciones sin tocar (mm:ss propio, no decimal-locale)", () => {
   it("formatDuration", () => {
-    expect(formatDuration(45)).toBe("45s");
+    // La regla de toda la app (`lib/duracion.ts`), con raya si no hay dato.
+    expect(formatDuration(null)).toBe("—");
     expect(formatDuration(2700)).toBe("45 min");
-    expect(formatDuration(5000)).toBe("1h 23min");
+    expect(formatDuration(3600)).toBe("1:00 h");
+    expect(formatDuration(5000)).toBe("1:23 h");
+    // Redondea: antes truncaba y 87 min y medio eran «1h 27min».
+    expect(formatDuration(5250)).toBe("1:28 h");
   });
 
   it("formatTimePrecise", () => {

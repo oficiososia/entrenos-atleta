@@ -17,6 +17,7 @@
  *    carrera el mismo día: `tramosDeTransicion` los junta en tramos.
  */
 
+import { duracionAlMinuto } from "@/lib/duracion";
 import type { Step, Target, WorkoutStructure } from "@/lib/workouts/structure";
 
 export type TipoDePrevisualizacion = "natacion" | "bici" | "carrera" | "fuerza" | "ninguna";
@@ -120,18 +121,9 @@ export function metros(m: number): string {
   return `${Math.round(m).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".")} m`;
 }
 
-/** 2160 → «36′», 4800 → «1 h 20», 3600 → «1 h». */
-export function minutos(s: number): string {
-  const total = Math.round(s / 60);
-  if (total < 60) return `${total}′`;
-  const h = Math.floor(total / 60);
-  const m = total % 60;
-  return m === 0 ? `${h} h` : `${h} h ${String(m).padStart(2, "0")}`;
-}
-
 export function cantidadDeZona(cantidad: number, unidad: TotalesPorZona["unidad"]): string | null {
   if (unidad === "m") return metros(cantidad);
-  if (unidad === "s") return minutos(cantidad);
+  if (unidad === "s") return duracionAlMinuto(cantidad);
   return null;
 }
 
@@ -195,7 +187,7 @@ export function tramosDeTransicion<S extends SesionDelDia>(sesiones: readonly S[
       sesion,
       deporte: sesion.discipline_code!,
       peso: d && d > 0 ? d : 1,
-      duracion: d && d > 0 ? minutos(d) : null,
+      duracion: d && d > 0 ? duracionAlMinuto(d) : null,
     };
   });
 }

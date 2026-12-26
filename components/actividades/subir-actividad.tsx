@@ -29,9 +29,9 @@ import { AvisoEnLinea } from "@/components/ui/aviso-en-linea";
 import { CheckDibujado } from "@/components/ui/check-dibujado";
 import { SportIcon } from "@/components/icons/sport";
 import { sportLabel, sportToDiscipline } from "@/lib/actividades/discipline";
+import { duracionAlMinuto } from "@/lib/duracion";
 import {
   formatDistance,
-  formatDuration,
   formatElevation,
   formatHR,
   formatPace,
@@ -102,7 +102,7 @@ function Cifras({ vista }: { vista: VistaPrevia }) {
   const a = vista.actividad;
   const d = sportToDiscipline(a.sportType);
   const filas: Array<[string, string]> = [
-    ["Duración", formatDuration(a.movingTimeS)],
+    ["Duración", a.movingTimeS == null ? "—" : duracionAlMinuto(a.movingTimeS)],
     ["Distancia", formatDistance(a.distanceM, d)],
   ];
   if (d === "carrera") filas.push(["Ritmo", formatPace(a.averageSpeed)]);

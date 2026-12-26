@@ -46,20 +46,40 @@ export function hayQuePedirleDiasYHoras(
   return typeof horasObjetivo !== "number" || horasObjetivo <= 0;
 }
 
+/** La fila de `athlete_group_members` del atleta, con su grupo. */
+interface FilaDePertenencia {
+  dias_horas_propios: boolean | null;
+  athlete_groups: { id: string; name: string | null } | null;
+}
+
+/**
+ * La lectura ÚNICA de su pertenencia, con lo que necesitan los dos que la
+ * miran en «Hoy»: este fichero (días y horas) y `leerSuGrupo`
+ * (`goal-events.ts`, las carreras del grupo). Piden EXACTAMENTE lo mismo, así
+ * que dentro de una petición Next funde las dos en una sola consulta (las GET
+ * idénticas de un render se memoizan); con dos `select` distintos eran dos.
+ */
+export async function leerFilaDePertenencia(
+  supabase: Pick<SupabaseClient, "from">,
+  athleteId: string,
+): Promise<{ data: FilaDePertenencia | null; error: unknown }> {
+  const { data, error } = await supabase
+    .from("athlete_group_members")
+    .select("dias_horas_propios, athlete_groups ( id, name )")
+    .eq("athlete_id", athleteId)
+    .maybeSingle();
+  return { data: data as unknown as FilaDePertenencia | null, error };
+}
+
 /** Su grupo y si tiene días y horas propios. Nunca lanza. */
 export async function leerPertenenciaAGrupo(
   supabase: Pick<SupabaseClient, "from">,
   athleteId: string,
 ): Promise<PertenenciaAGrupo> {
   try {
-    const { data, error } = await supabase
-      .from("athlete_group_members")
-      .select("dias_horas_propios, athlete_groups ( name )")
-      .eq("athlete_id", athleteId)
-      .maybeSingle();
+    const { data: fila, error } = await leerFilaDePertenencia(supabase, athleteId);
     if (error) return { grupo: null, diasHorasPropios: false, desconocida: true };
-    if (!data) return { grupo: null, diasHorasPropios: false };
-    const fila = data as { dias_horas_propios?: boolean | null; athlete_groups?: { name?: string | null } | null };
+    if (!fila) return { grupo: null, diasHorasPropios: false };
     return {
       grupo: String(fila.athlete_groups?.name ?? "tu grupo"),
       diasHorasPropios: fila.dias_horas_propios === true,

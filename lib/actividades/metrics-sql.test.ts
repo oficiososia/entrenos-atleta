@@ -439,6 +439,25 @@ describe("getAthletePmcForecast — sin carga leída no hay previsión, y nunca 
     expect(r.forecast).toEqual([]);
   });
 
+  it("con 0 días de futuro (Hoy, Analítica) no se lee lo puesto, y lo real es lo mismo", async () => {
+    // La lectura de lo puesto es la única de `workout_assignments` sin `eq` de estado ni de origen.
+    const deLoPuesto = (ll: Llamada[]) =>
+      ll.filter((l) => l.tabla === "workout_assignments" && !l.eqs.some(([c]) => c === "status" || c === "actual_tss_source"));
+
+    const sin = clienteFalso();
+    const r = await getAthletePmcForecast(sin.supabase, ATLETA, 43, 0);
+    expect(deLoPuesto(sin.llamadas)).toEqual([]);
+
+    const con = clienteFalso();
+    const conFuturo = await getAthletePmcForecast(con.supabase, ATLETA, 43, 60);
+    expect(deLoPuesto(con.llamadas)).toHaveLength(1);
+
+    expect(r).toEqual({ estado: "ok", historical: conFuturo.historical, forecast: [] });
+    // Y una lectura menos de los umbrales de hoy, que solo servían a lo puesto.
+    const fisiologia = (ll: Llamada[]) => ll.filter((l) => l.tabla === "athlete_physiology").length;
+    expect(fisiologia(con.llamadas) - fisiologia(sin.llamadas)).toBe(1);
+  });
+
   it("el ancla del llamante manda: `null` (su compuerta dijo que no) = sin previsión", async () => {
     const r = await getAthletePmcForecast(clienteFalso().supabase, ATLETA, 90, 60, { ancla: null, cargaPorDia: new Map() });
     expect(r.estado).toBe("sin_ancla");
