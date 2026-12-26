@@ -44,9 +44,10 @@ function Esq({
   );
 }
 
-export function EsqueletoDelTiempo() {
+/** `soloHueco`: no se ve, solo reserva su sitio (`TiempoSinConexion`). */
+export function EsqueletoDelTiempo({ soloHueco = false }: { soloHueco?: boolean }) {
   return (
-    <div className={s.cielo} aria-hidden data-esqueleto-tiempo="">
+    <div className={cn(s.cielo, soloHueco && s.soloHueco)} aria-hidden data-esqueleto-tiempo={soloHueco ? undefined : ""}>
       {/* El lugar: una línea de 20, como `.lugar`. */}
       <div style={{ height: 20, display: "flex", alignItems: "center" }}>
         <Esq w={90} h={13} />

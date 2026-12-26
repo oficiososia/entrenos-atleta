@@ -52,19 +52,27 @@ export function TiempoConRespaldo({ fecha, children }: { fecha: string; children
   );
 }
 
-/** Open-Meteo no contesta: la copia de hoy con «Sin conexión», o un aviso corto. */
-export function TiempoSinConexion({ fecha }: { fecha: string }) {
+/**
+ * Open-Meteo no contesta: la copia de hoy con «Sin conexión», o un aviso corto
+ * del alto del esqueleto (`hueco`, que lo reserva sin verse): si midiera menos,
+ * lo de debajo daría un salto (CLS 0,17 medido el 26-dic-2026).
+ *
+ * El HTML del servidor no sabe si hay copia y trae el aviso; mientras se
+ * hidrata, `data-aviso-tiempo` deja delante la de `TiempoConRespaldo`.
+ */
+export function TiempoSinConexion({ fecha, hueco }: { fecha: string; hueco: ReactNode }) {
   const copia = useCopia(fecha);
   if (copia) return <Cielo vista={copia.vista} nota={`Sin conexión · datos de las ${horaDe(copia.guardadoEn)}`} />;
   return (
-    <div className={cn(s.cielo)} role="status">
-      <p className={s.lugar}>
-        <Thermometer aria-hidden />
-        El tiempo
-      </p>
-      <p className={s.consejo + " " + s.consejoSinBanda}>
-        Ahora no se puede leer el tiempo. Vuelve a abrir «Hoy» en un rato.
-      </p>
+    <div className={s.sinTiempo} data-aviso-tiempo="">
+      {hueco}
+      <div className={cn(s.cielo, s.avisoDelTiempo)} role="status">
+        <p className={s.lugar}>
+          <Thermometer aria-hidden />
+          El tiempo
+        </p>
+        <p className={s.consejo}>Ahora no se puede leer el tiempo. Vuelve a abrir «Hoy» en un rato.</p>
+      </div>
     </div>
   );
 }

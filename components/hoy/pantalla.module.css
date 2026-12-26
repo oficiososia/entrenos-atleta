@@ -426,12 +426,38 @@
   min-width: 0;
 }
 
-.respaldo[data-con-copia] .capaReal:has([data-esqueleto-tiempo]) {
+.respaldo[data-con-copia] .capaReal:has([data-esqueleto-tiempo], [data-aviso-tiempo]) {
   visibility: hidden;
 }
 
-.respaldo:not(:has(.capaReal [data-esqueleto-tiempo])) .capaCopia {
+.respaldo:not(:has(.capaReal :is([data-esqueleto-tiempo], [data-aviso-tiempo]))) .capaCopia {
   display: none;
+}
+
+/* Sin tiempo que enseñar: el aviso, en el alto exacto del esqueleto. */
+.sinTiempo {
+  display: grid;
+}
+
+.sinTiempo > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+
+.soloHueco {
+  visibility: hidden;
+}
+
+.avisoDelTiempo {
+  display: flex;
+  flex-direction: column;
+}
+
+.avisoDelTiempo .consejo {
+  max-width: 32ch;
+  margin: auto;
+  text-align: center;
+  text-wrap: balance;
 }
 
 .consejo {
