@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 
+import { hrefDeLaFicha } from "@/lib/detalle-sesion/enlace";
+
 import {
   conOrigen,
   DESDE_AVISOS,
+  DESDE_CHAT,
   DESDE_GRUPO,
   DESDE_HOY,
   DESDE_MENSAJES,
@@ -11,6 +14,7 @@ import {
   hrefDeLaSesion,
   hrefDelCalendario,
   VUELTA_A_AVISOS,
+  VUELTA_A_CHAT,
   VUELTA_A_GRUPO,
   VUELTA_A_HOY,
   VUELTA_A_MENSAJES,
@@ -43,6 +47,16 @@ describe("de dónde se vino (`?desde=`)", () => {
     expect(vuelveAAvisos("grupo")).toBe(false);
   });
 
+  it("«chat» da la vuelta a la conversación con el entrenador (lo pone la sesión citada)", () => {
+    expect(vueltaDesde("chat")).toEqual({ href: "/coach", texto: "Chat" });
+    expect(vueltaDesde(DESDE_CHAT)).toBe(VUELTA_A_CHAT);
+    expect(vuelveAAvisos("chat")).toBe(false);
+    // De punta a punta: el enlace de la tarjeta y lo que entiende la ficha al llegar.
+    const href = hrefDeLaFicha("2026-12-24", { sesion: "a-1", desde: DESDE_CHAT });
+    expect(href).toBe("/calendario/dia/2026-12-24?sesion=a-1&desde=chat");
+    expect(vueltaDesde(new URL(href, "https://nexo.test").searchParams.get("desde"))).toBe(VUELTA_A_CHAT);
+  });
+
   it("los chats vuelven a donde se vino, y sin `desde` a su sitio de siempre", () => {
     // `/coach`: `vueltaDesde(desde) ?? VUELTA_A_HOY`; `/grupo/chat`: `?? VUELTA_A_GRUPO`.
     for (const [desde, texto, href] of [
@@ -50,6 +64,7 @@ describe("de dónde se vino (`?desde=`)", () => {
       ["avisos", "Avisos", "/avisos"],
       ["hoy", "Hoy", "/"],
       ["grupo", "Grupo", "/grupo"],
+      ["chat", "Chat", "/coach"],
     ] as const) {
       expect(vueltaDesde(desde) ?? VUELTA_A_HOY).toEqual({ href, texto });
       expect(vueltaDesde(desde) ?? VUELTA_A_GRUPO).toEqual({ href, texto });

@@ -37,6 +37,7 @@ import type { ChannelMessage } from "@/lib/athlete/messages";
 import { enviosALaVista, type Envio } from "@/lib/chat/envios";
 import { construirHilo, fechaEnMadrid, horaEnMadrid } from "@/lib/chat/hilo";
 import type { SesionCitada } from "@/lib/chat/sesiones-citadas";
+import { hrefDeLaFicha } from "@/lib/detalle-sesion/enlace";
 
 import chat from "@/components/chat/chat.module.css";
 
@@ -402,7 +403,7 @@ export function CoachChatView({
                   }
                 >
                   {sesion ? (
-                    <Link href={`/calendario/dia/${sesion.fecha}?sesion=${sesion.id}`} transitionTypes={IR_AL_DETALLE} className={`pulsable ${chat.tarjeta}`}>
+                    <Link href={hrefDeLaFicha(sesion.fecha, { sesion: sesion.id, desde: "chat" })} transitionTypes={IR_AL_DETALLE} className={`pulsable ${chat.tarjeta}`}>
                       <span className={chat.tarjetaIcono} aria-hidden>
                         <CalendarDays size={18} />
                       </span>

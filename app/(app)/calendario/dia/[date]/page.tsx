@@ -151,8 +151,8 @@ export default async function DayPage({
   const pedida = typeof sesion === "string" ? sesion : null;
   const entrada = entradaElegida(entradas, pedida);
   // La vuelta lleva el nombre del origen y va a él (`vueltaDesde`): «Hoy» (y
-  // el día que se miraba allí) con `?desde=hoy`, «Avisos» con `?desde=avisos`;
-  // si no, el Calendario.
+  // el día que se miraba allí) con `?desde=hoy`, «Avisos» con `?desde=avisos`,
+  // «Chat» con `?desde=chat` (una sesión citada); si no, el Calendario.
   const origen = origenDeLaFicha(desde);
   const conocida = vueltaDesde(desde);
   const volver =

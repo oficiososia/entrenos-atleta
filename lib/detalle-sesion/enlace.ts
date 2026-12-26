@@ -1,13 +1,13 @@
 /**
  * enlace.ts — EL ENLACE A LA FICHA de una sesión (`/calendario/dia/FECHA`), en
  * UN sitio. PURO. Lo usan las pantallas que la abren («Hoy», la agenda del
- * Calendario, el detalle de una actividad, la fuerza guiada) y la propia ficha
+ * Calendario, el detalle de una actividad, la fuerza guiada, el chat) y la propia ficha
  * (su selector de sesiones y su «volver»).
  *
  * Dos cosas viajan en la dirección:
  *   · `?sesion=<id>`: QUÉ sesión del día se pulsó. Sin ella la ficha enseña la
  *     primera pendiente, y el elemento compartido solo casaba con esa.
- *   · `?desde=hoy` o `?desde=avisos`: DE DÓNDE se vino, para que «volver»
+ *   · `?desde=hoy`, `avisos` o `chat`: DE DÓNDE se vino, para que «volver»
  *     diga y lleve al sitio de verdad (`vueltaDesde`, en
  *     `lib/avisos/destinos.ts`, es quien lo traduce a un rótulo y un sitio).
  *     Sin ella se vino del Calendario, que es lo de siempre.
@@ -16,11 +16,11 @@
  */
 
 /** De dónde se abrió la ficha. El Calendario no se dice: es el origen por defecto. */
-export type OrigenDeLaFicha = "hoy" | "avisos";
+export type OrigenDeLaFicha = "hoy" | "avisos" | "chat";
 
 /** `?desde=` tal cual llega de la dirección → un origen conocido, o `null`. */
 export function origenDeLaFicha(valor: string | readonly string[] | null | undefined): OrigenDeLaFicha | null {
-  return valor === "hoy" || valor === "avisos" ? valor : null;
+  return valor === "hoy" || valor === "avisos" || valor === "chat" ? valor : null;
 }
 
 /** La dirección de la ficha de `sesion` el día `fecha`, viniendo de `desde`. */

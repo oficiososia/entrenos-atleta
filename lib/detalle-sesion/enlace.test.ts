@@ -29,6 +29,7 @@ describe("origenDeLaFicha", () => {
   it("solo reconoce lo que conoce: lo demás es el Calendario", () => {
     expect(origenDeLaFicha("hoy")).toBe("hoy");
     expect(origenDeLaFicha("avisos")).toBe("avisos");
+    expect(origenDeLaFicha("chat")).toBe("chat");
     expect(origenDeLaFicha("calendario")).toBeNull();
     expect(origenDeLaFicha("//otro.sitio")).toBeNull();
     expect(origenDeLaFicha(["hoy", "hoy"])).toBeNull();
