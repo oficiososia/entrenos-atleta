@@ -30,6 +30,9 @@
  * entra con un fundido corto en cada paso. Con `prefers-reduced-motion`, el
  * foco salta sin desplazarse, el globo solo funde y el scroll no es suave.
  *
+ * Al cerrarlo (Saltar, Escape o Terminar) la pantalla vuelve arriba
+ * (`volver-arriba.ts`): los pasos la bajaron para centrar cada elemento.
+ *
  * Aspecto (Amanecer, 2-nov): el globo es vidrio, «Siguiente» va en oro y una
  * barra en `--meta` cuenta el avance; el hueco lleva el filo en latón.
  */
@@ -51,6 +54,7 @@ import {
   tutorialAbierto,
   tutorialVisto,
 } from "./tutorial-estado";
+import { volverArriba } from "./volver-arriba";
 import styles from "./tutorial.module.css";
 
 const TOTAL = RECORRIDO.length;
@@ -102,6 +106,8 @@ export function Tutorial({ reloj = RELOJ_APAGADO }: { reloj?: EstadoDelReloj }) 
   const objetivo = useRef<HTMLElement | null>(null);
   /** Hacia dónde se va: un paso que se salta (`siNoEsta: "saltar"`) sigue en esa dirección. */
   const direccion = useRef<1 | -1>(1);
+  /** Se ha pulsado «Terminar» y aún no se ha llegado a «Hoy». */
+  const arribaEnHoy = useRef(false);
   const [paso, setPaso] = useState(0);
   // La medida lleva el paso al que pertenece: al cambiar de paso, la vieja deja
   // de valer sola (sin vaciarla a mano). También la pantalla donde se midió
@@ -150,11 +156,21 @@ export function Tutorial({ reloj = RELOJ_APAGADO }: { reloj?: EstadoDelReloj }) 
     const d = dialogo.current;
     if (!d) return;
     const alCerrar = () => {
-      if (tutorialAbierto()) cerrarTutorial();
+      if (!tutorialAbierto()) return; // ya lo cerró un botón, que hace lo suyo
+      cerrarTutorial();
+      volverArriba(!sinMovimiento());
     };
     d.addEventListener("close", alCerrar);
     return () => d.removeEventListener("close", alCerrar);
   }, []);
+
+  // «Terminar» lleva a «Hoy»: se sube al LLEGAR, de golpe y antes de pintar. Subir
+  // antes movería la pantalla de la que se sale.
+  useLayoutEffect(() => {
+    if (!arribaEnHoy.current || pathname !== "/") return;
+    arribaEnHoy.current = false;
+    volverArriba(false);
+  }, [pathname]);
 
   // Cada paso: a su pantalla, y a buscar su elemento.
   useEffect(() => {
@@ -231,12 +247,19 @@ export function Tutorial({ reloj = RELOJ_APAGADO }: { reloj?: EstadoDelReloj }) 
   const avanzar = useCallback(() => {
     if (ultimo) {
       cerrarTutorial();
+      if (pathname === "/") volverArriba(!sinMovimiento());
+      else arribaEnHoy.current = true;
       router.push("/");
     } else {
       direccion.current = 1;
       setPaso((n) => Math.min(n + 1, TOTAL - 1));
     }
-  }, [ultimo, router]);
+  }, [ultimo, pathname, router]);
+
+  const saltar = useCallback(() => {
+    cerrarTutorial();
+    volverArriba(!sinMovimiento()); // se queda en esta pantalla
+  }, []);
 
   const retroceder = useCallback(() => {
     direccion.current = -1;
@@ -303,7 +326,7 @@ export function Tutorial({ reloj = RELOJ_APAGADO }: { reloj?: EstadoDelReloj }) 
               <span className={styles.contador} aria-live="polite" aria-atomic="true">
                 {paso + 1} de {TOTAL}
               </span>
-              <button type="button" className={`pulsable ${styles.saltar}`} onClick={cerrarTutorial}>
+              <button type="button" className={`pulsable ${styles.saltar}`} onClick={saltar}>
                 Saltar
               </button>
             </div>
