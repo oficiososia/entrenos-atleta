@@ -902,22 +902,17 @@ button.quien {
   pointer-events: auto;
 }
 
-/* La burbuja que acaba de llegar o de salir, con el salto de la maqueta. */
-@media (prefers-reduced-motion: no-preference) {
-  .m[data-recien] .b {
-    transform-origin: 0% 100%;
-    animation: sale 0.45s var(--ease-spring) both;
-  }
-  .m[data-recien][data-mio] .b {
-    transform-origin: 100% 100%;
-  }
+/* La burbuja que acaba de llegar o de salir salta desde su esquina, como en
+ * la maqueta. El salto NO está aquí: la burbuja está dibujada por defecto y la
+ * entrada es un añadido que pone `entrada.ts` solo si va a correr (una
+ * animación CSS que naciera en opacidad 0 dejaba el mensaje invisible en un
+ * navegador que no pinta cuadros). Aquí solo se dice desde dónde crece. */
+.m[data-recien] .b {
+  transform-origin: 0% 100%;
 }
 
-@keyframes sale {
-  from {
-    opacity: 0;
-    transform: translateY(var(--mov-y)) scale(var(--mov-escala));
-  }
+.m[data-recien][data-mio] .b {
+  transform-origin: 100% 100%;
 }
 
 /* ── «Mensajes nuevos» ──────────────────────────────────────────────────── */
@@ -946,14 +941,7 @@ button.quien {
   font-weight: 600;
   pointer-events: auto;
   cursor: pointer;
-  animation: aparece var(--dur-base) var(--ease-out) both;
-}
-
-@keyframes aparece {
-  from {
-    opacity: 0;
-    transform: translateY(var(--mov-y));
-  }
+  /* Su entrada la pone `entrada.ts`, como la de la burbuja: aquí está dibujado. */
 }
 
 /* ── El campo de escribir ───────────────────────────────────────────────── */

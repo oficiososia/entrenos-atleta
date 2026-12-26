@@ -10,6 +10,8 @@ import { Clock3 } from "lucide-react";
 import type { EstadoDelEnvio } from "@/lib/chat/envios";
 import { soloEmojis, trocear } from "@/lib/chat/texto";
 
+import { llegaLaBurbuja } from "./entrada";
+
 import styles from "./chat.module.css";
 
 /**
@@ -36,7 +38,7 @@ export function TextoDelMensaje({ texto, className }: { texto: string; className
 
 export function SeparadorDeDia({ dia, hora, cuando }: { dia: string; hora: string; cuando: string }) {
   return (
-    <li className={styles.dia}>
+    <li className={styles.dia} data-pieza="dia">
       {dia} <time dateTime={cuando}>{hora}</time>
     </li>
   );
@@ -81,7 +83,16 @@ export function FilaDeMensaje({ mio, primero, ultimo, recien, avatar, autor, par
         <span className="sr-only">{paraLector}</span>
         {/* La burbuja no es un botón: dentro puede haber enlaces. Tocarla abre
             las acciones; con teclado se llega por `junto`. */}
-        <div className={styles.b} data-estado={estado} data-emojis={emojis || undefined} data-foto={foto || undefined} onClick={alTocar}>
+        <div
+          // La entrada es un añadido: la burbuja ya está dibujada (`./entrada.ts`).
+          ref={recien ? llegaLaBurbuja : undefined}
+          className={styles.b}
+          data-pieza="burbuja"
+          data-estado={estado}
+          data-emojis={emojis || undefined}
+          data-foto={foto || undefined}
+          onClick={alTocar}
+        >
           {children}
           {junto}
         </div>

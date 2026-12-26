@@ -18,6 +18,7 @@
 import * as React from "react";
 import { ArrowDown, WifiOff } from "lucide-react";
 
+import { llegaElAviso } from "./entrada";
 import { useConexion } from "./use-envios";
 import styles from "./chat.module.css";
 
@@ -139,7 +140,7 @@ export function MarcoDelChat({ barra, flotante, etiqueta, children, pie, ultimo,
   return (
     <div ref={pantallaRef} className={styles.pantalla} data-chat>
       <div className={styles.marco}>
-        <div ref={cabezaRef} className={styles.cabeza}>
+        <div ref={cabezaRef} className={styles.cabeza} data-pieza="barra">
           {barra}
           <div className={styles.flotante}>{flotante}</div>
         </div>
@@ -155,14 +156,14 @@ export function MarcoDelChat({ barra, flotante, etiqueta, children, pie, ultimo,
 
         {hayNuevos ? (
           <div className={styles.chipCaja}>
-            <button type="button" className={`pulsable ${styles.vidrio} ${styles.chip}`} onClick={bajar}>
+            <button ref={llegaElAviso} type="button" className={`pulsable ${styles.vidrio} ${styles.chip}`} data-pieza="aviso" onClick={bajar}>
               Mensajes nuevos
               <ArrowDown size={16} aria-hidden />
             </button>
           </div>
         ) : null}
 
-        <div ref={pieRef} className={`${styles.vidrio} ${styles.pie}`}>
+        <div ref={pieRef} className={`${styles.vidrio} ${styles.pie}`} data-pieza="campo">
           <div className={styles.pieDentro}>
             {!conectado ? (
               <p className={styles.aviso} role="status">
