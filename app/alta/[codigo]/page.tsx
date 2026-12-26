@@ -1,8 +1,18 @@
 import type { Metadata } from "next";
 
+import Link from "next/link";
+
 import { CuestionarioDeAlta } from "@/components/altas/cuestionario-de-alta";
-import { EnlaceDeEntrada } from "@/components/entrada/enlace-de-entrada";
-import { MarcoDeEntrada, TarjetaDeEntrada, TituloDeEntrada } from "@/components/entrada/marco-de-entrada";
+import {
+  BotoneraDeEntrar,
+  PantallaDeEntrar,
+  TituloDeEntrar,
+  VolverDeEntrar,
+  botonPrincipalDeEntrar,
+  botonSecundarioDeEntrar,
+} from "@/components/entrar/pantalla-de-entrar";
+import { IR_AL_DETALLE, VOLVER } from "@/components/layout/transiciones";
+import { buttonClassName } from "@/components/ui/button-clases";
 import { altaDisponible } from "@/lib/altas/cuestionario";
 import { esDeGrupo, estadoDelCodigo, precargaParaCompletar } from "@/lib/altas/enviar";
 import { createClient } from "@/lib/supabase/server";
@@ -14,6 +24,9 @@ import { createClient } from "@/lib/supabase/server";
  * no vale. Lo enviado lo verifica el entrenador en su lista de atletas antes
  * de crear la ficha. Al atleta de un grupo (`alta_es_de_grupo`) no se le
  * preguntan días, gimnasio ni piscina: los pone el grupo.
+ *
+ * Con las pantallas de Entrar (23-dic-2026): los pasos 2 y 3 del alta. Qué se
+ * comprueba y qué se enseña en cada estado del código no ha cambiado.
  */
 
 export const metadata: Metadata = {
@@ -32,9 +45,9 @@ export default async function AltaConCodigoPage({ params }: { params: Promise<{ 
   const { codigo } = await params;
   if (!altaDisponible()) {
     return (
-      <MarcoDeEntrada>
-        <TituloDeEntrada titulo="Este enlace aún no está disponible." />
-      </MarcoDeEntrada>
+      <PantallaDeEntrar>
+        <TituloDeEntrar titulo="Este enlace aún no está disponible." />
+      </PantallaDeEntrar>
     );
   }
   const supabase = await createClient();
@@ -48,37 +61,40 @@ export default async function AltaConCodigoPage({ params }: { params: Promise<{ 
       esDeGrupo(supabase, codigo),
     ]);
     return (
-      <MarcoDeEntrada ancho="ancho">
+      <PantallaDeEntrar ancha>
         <CuestionarioDeAlta codigo={codigo.toLowerCase()} precarga={precarga} deGrupo={deGrupo === true} />
-      </MarcoDeEntrada>
+      </PantallaDeEntrar>
     );
   }
 
   if (estado === "enviada") {
     return (
-      <MarcoDeEntrada>
-        <TituloDeEntrada titulo="Ya lo has enviado." />
-        <TarjetaDeEntrada>
-          <p className="text-[length:var(--fs-5)] text-[color:var(--color-fg-muted)]">
-            Si necesitas cambiar algo, díselo a tu entrenador.
-          </p>
-          <EnlaceDeEntrada href="/login">Entrar</EnlaceDeEntrada>
-        </TarjetaDeEntrada>
-      </MarcoDeEntrada>
+      <PantallaDeEntrar>
+        <TituloDeEntrar titulo="Ya lo has enviado.">Si necesitas cambiar algo, díselo a tu entrenador.</TituloDeEntrar>
+        <BotoneraDeEntrar>
+          <Link
+            href="/login"
+            transitionTypes={IR_AL_DETALLE}
+            className={buttonClassName({ variant: "oro", size: "lg", className: botonPrincipalDeEntrar })}
+          >
+            Iniciar sesión
+          </Link>
+        </BotoneraDeEntrar>
+      </PantallaDeEntrar>
     );
   }
 
   return (
-    <MarcoDeEntrada>
-      <TituloDeEntrada titulo={estado ? NO_VALE[estado] : "No se ha podido comprobar el enlace."} />
-      <TarjetaDeEntrada>
-        <p className="text-[length:var(--fs-5)] text-[color:var(--color-fg-muted)]">
-          {estado ? "Pide otro a tu entrenador." : "Vuelve a intentarlo en un rato."}
-        </p>
-        <EnlaceDeEntrada href="/alta" variante="outline">
+    <PantallaDeEntrar>
+      <VolverDeEntrar href="/bienvenida" />
+      <TituloDeEntrar titulo={estado ? NO_VALE[estado] : "No se ha podido comprobar el enlace."}>
+        {estado ? "Pide otro a tu entrenador." : "Vuelve a intentarlo en un rato."}
+      </TituloDeEntrar>
+      <BotoneraDeEntrar>
+        <Link href="/alta" transitionTypes={VOLVER} className={botonSecundarioDeEntrar}>
           Tengo un código
-        </EnlaceDeEntrada>
-      </TarjetaDeEntrada>
-    </MarcoDeEntrada>
+        </Link>
+      </BotoneraDeEntrar>
+    </PantallaDeEntrar>
   );
 }

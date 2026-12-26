@@ -6,6 +6,7 @@ import { horasMinutos, type ResumenDeLaSemana } from "@/lib/athlete/semana-del-c
 import Link from "next/link";
 import { Download } from "lucide-react";
 
+import { EntradaDeTrazos } from "@/components/forma/entrada-de-trazos";
 import { EnviarAlReloj } from "@/components/intervals-icu/enviar-al-reloj";
 import { buttonClassName } from "@/components/ui/button-clases";
 
@@ -96,7 +97,8 @@ export function Volumen({
         )}
       </p>
       {carril > 0 ? (
-        <div
+        <EntradaDeTrazos
+          como="div"
           className={styles.apilada}
           role="img"
           aria-label={
@@ -109,11 +111,12 @@ export function Volumen({
             <span
               key={t.clave}
               className={styles.apiladaTramo}
+              data-trazo="barra"
               data-disciplina={t.clave === "otro" ? undefined : t.clave}
               style={{ width: `${(t.segundos / carril) * 100}%` } as CSSProperties}
             />
           ))}
-        </div>
+        </EntradaDeTrazos>
       ) : null}
       {leyenda.length > 0 ? (
         /* Una fila por disciplina, en columnas: nombre · hecho · / plan. */

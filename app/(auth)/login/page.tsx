@@ -1,103 +1,162 @@
 "use client";
 
 import { LIMITE_CONTRASENA, LIMITE_EMAIL } from "@/lib/athlete/limites";
-import Link from "next/link";
-import { useActionState } from "react";
+import { NO_COINCIDEN } from "@/lib/supabase/mensaje-de-login";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 
 import { loginAction } from "../actions";
-import { TarjetaDeEntrada, TituloDeEntrada } from "@/components/entrada/marco-de-entrada";
-import { Button } from "@/components/ui/button";
-import { buttonClassName } from "@/components/ui/button-clases";
-import { inputClassName } from "@/components/ui/input";
+import { BotonDeEntrar, CampoDeContrasena, CampoDeEntrar } from "@/components/entrar/campo-de-entrar";
+import { useAccionDeEntrar, useBotonSobreElTeclado, useFormularioDeEntrar } from "@/components/entrar/formulario";
+import {
+  AvisoDeEntrar,
+  BotoneraDeEntrar,
+  EnlaceDeTexto,
+  MarcaDeEntrar,
+  PantallaDeEntrar,
+  SinRedDeEntrar,
+  TituloDeEntrar,
+  VolverDeEntrar,
+  estilosDeEntrar as styles,
+} from "@/components/entrar/pantalla-de-entrar";
 
 const initial: { error?: string; email?: string } = {};
 
+/** Lo que el navegador ya comprueba con `required` y `type="email"`, dicho junto al campo. */
+const MENSAJES = {
+  email: {
+    falta: "Escribe tu correo.",
+    formato: "Falta algo en el correo. Tiene que ser como nombre@correo.es.",
+  },
+  password: { falta: "Escribe tu contraseña." },
+};
+
 /**
- * `/login`. El titular sobre el cielo y el formulario en vidrio con «Entrar»
- * en oro (Amanecer, 2-nov; el marco, `app/(auth)/layout.tsx`). Del 28-oct se
- * queda: campos sin icono dentro, el error en una línea bajo los campos y
- * «He olvidado mi contraseña» como terciario.
+ * `/login` (23-dic-2026, el boceto de Entrar): el icono de la app, «Inicia
+ * sesión», los dos campos, «He olvidado mi contraseña» y «Entrar».
+ *
+ * La acción es la de siempre (`loginAction`) y recibe lo mismo: `email` y
+ * `password`. Lo nuevo es cómo se ve y cómo se dice:
+ *  · Cada campo dice lo suyo debajo («Escribe tu correo.»). Lo que responde
+ *    el servidor (las credenciales no coinciden, demasiados intentos) va
+ *    arriba, para el formulario entero: no dice cuál de los dos falla.
+ *  · Tras un intento fallido el correo sigue escrito, el foco va al aviso y
+ *    la contraseña, que hay que volver a escribir, queda marcada hasta que se
+ *    toca. Se marca igual exista o no la cuenta.
+ *  · Enviando: «Entrando…», el botón ocupado y los campos de solo lectura.
+ *  · Sin conexión no se envía: se avisa.
+ *  · Al entrar, la app llega con un fundido cruzado.
  */
 export default function LoginPage() {
-  const [state, action] = useActionState(loginAction, initial);
+  // `loginAction`, la de siempre; el gancho solo añade qué hacer si la red se cae a mitad del envío.
+  const {
+    estado: state,
+    accionDelFormulario: action,
+    alEnviar,
+    pendiente,
+    corteDeRed,
+    quitarCorte,
+  } = useAccionDeEntrar(loginAction, initial);
+  const { form, errores, sinConexion, comprobar, alEscribir } = useFormularioDeEntrar(MENSAJES);
+  const sinRed = sinConexion || corteDeRed;
+  useBotonSobreElTeclado(form);
+
+  const aviso = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (state?.error) aviso.current?.focus();
+  }, [state]);
+
+  const hayErrorDeCampo = Object.keys(errores).length > 0;
+  const avisoDelServidor = !sinRed && !hayErrorDeCampo ? state?.error : undefined;
+  // La contraseña marcada tras un «no coinciden», hasta que se vuelve a escribir.
+  const [reescrita, setReescrita] = useState<typeof state | null>(null);
+  const contrasenaMarcada = avisoDelServidor === NO_COINCIDEN && reescrita !== state;
+
+  /** «Siguiente» en el teclado del correo pasa a la contraseña en vez de enviar. */
+  function alPulsarEnElCorreo(e: KeyboardEvent<HTMLInputElement>) {
+    if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+    const clave = form.current?.elements.namedItem("password");
+    if (clave instanceof HTMLInputElement && !clave.value) {
+      e.preventDefault();
+      clave.focus();
+    }
+  }
 
   return (
-    <>
-      <TituloDeEntrada titulo="Inicia sesión" />
+    <PantallaDeEntrar>
+      <VolverDeEntrar href="/bienvenida" />
+      <MarcaDeEntrar />
+      <TituloDeEntrar titulo="Inicia sesión">Con el correo que diste a tu club.</TituloDeEntrar>
 
-      <TarjetaDeEntrada>
-        <form action={action} className="flex flex-col gap-5">
-          <Field
-            label="Email"
-            name="email"
-            type="email"
-            required
-            autoComplete="email"
-            maxLength={LIMITE_EMAIL}
-            // Tras un intento fallido, el email sigue escrito: solo hay que repetir la contraseña.
-            defaultValue={state?.email}
-            key={state?.email ?? "vacio"}
-          />
+      {avisoDelServidor ? (
+        <AvisoDeEntrar ref={aviso} id="entrar-aviso">
+          {avisoDelServidor}
+        </AvisoDeEntrar>
+      ) : null}
 
-          <Field
-            label="Contraseña"
-            name="password"
-            type="password"
-            required
-            autoComplete="current-password"
-            maxLength={LIMITE_CONTRASENA}
-          />
+      <form
+        ref={form}
+        action={action}
+        onSubmit={(e) => {
+          if (comprobar(e)) alEnviar(e);
+          else quitarCorte();
+        }}
+        onInput={(e) => {
+          alEscribir(e);
+          if ((e.target as HTMLInputElement).name === "password") setReescrita(state);
+        }}
+        className={styles.form}
+      >
+        <CampoDeEntrar
+          id="entrar-correo"
+          etiqueta="Correo"
+          name="email"
+          type="email"
+          required
+          // `username`: así el gestor de contraseñas lo empareja con la de debajo.
+          autoComplete="username"
+          inputMode="email"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          enterKeyHint="next"
+          placeholder="nombre@correo.es"
+          maxLength={LIMITE_EMAIL}
+          // Tras un intento fallido, el correo sigue escrito: solo hay que repetir la contraseña.
+          defaultValue={state?.email}
+          key={state?.email ?? "vacio"}
+          error={errores.email}
+          onKeyDown={alPulsarEnElCorreo}
+        />
 
-          {state?.error && (
-            <p role="alert" className="-mt-2 text-[length:var(--fs-4)] text-[color:var(--color-danger-text)]">
-              {state.error}
-            </p>
-          )}
+        <CampoDeContrasena
+          id="entrar-contrasena"
+          etiqueta="Contraseña"
+          name="password"
+          required
+          autoComplete="current-password"
+          enterKeyHint="go"
+          maxLength={LIMITE_CONTRASENA}
+          error={errores.password}
+          mal={contrasenaMarcada}
+          aria-describedby={contrasenaMarcada ? "entrar-aviso" : undefined}
+        />
 
-          <Button type="submit" variant="oro" size="lg" formAware className="w-full">
-            Entrar
-          </Button>
-        </form>
-
-        {/* El texto a ras de la columna: el relleno del terciario sale hacia fuera. */}
-        <Link
-          href="/recuperar"
-          className={buttonClassName({ variant: "tertiary", size: "sm", className: "-mx-3 -my-1 self-start" })}
-        >
+        <EnlaceDeTexto href="/recuperar" sentido="adelante" lado="derecha">
           He olvidado mi contraseña
-        </Link>
-      </TarjetaDeEntrada>
-    </>
-  );
-}
+        </EnlaceDeTexto>
 
-interface FieldProps {
-  label: string;
-  name: string;
-  type: string;
-  required?: boolean;
-  autoComplete?: string;
-  defaultValue?: string;
-  maxLength?: number;
-}
+        <SinRedDeEntrar activo={sinRed} />
+        <BotonDeEntrar enviando="Entrando…" pendiente={pendiente}>
+          Entrar
+        </BotonDeEntrar>
+      </form>
 
-/** Etiqueta encima (14/600, a 6 px) y el campo del handoff (`inputClassName`: 48 de alto, 16 px). */
-function Field({ label, name, type, required, autoComplete, defaultValue, maxLength }: FieldProps) {
-  return (
-    <label className="flex flex-col gap-1.5">
-      <span className="text-[length:var(--fs-4)] font-semibold text-[color:var(--color-fg)]">{label}</span>
-      <input
-        name={name}
-        type={type}
-        required={required}
-        autoComplete={autoComplete}
-        defaultValue={defaultValue}
-        maxLength={maxLength}
-        // Ni corrector ni mayúscula inicial en el email (revisión web-design-guidelines).
-        spellCheck={type === "email" ? false : undefined}
-        autoCapitalize={type === "email" ? "none" : undefined}
-        className={inputClassName}
-      />
-    </label>
+      <BotoneraDeEntrar centrada>
+        <p className={styles.nota}>¿Es tu primera vez?</p>
+        <EnlaceDeTexto href="/alta" sentido="adelante">
+          Tengo un código de mi club
+        </EnlaceDeTexto>
+      </BotoneraDeEntrar>
+    </PantallaDeEntrar>
   );
 }

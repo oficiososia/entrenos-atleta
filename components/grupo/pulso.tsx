@@ -18,6 +18,7 @@ import Link from "next/link";
 
 import { cargarMasFeed } from "@/app/(app)/grupo/actions";
 import { InvitacionACompartir } from "@/components/grupo-social/ajustes-del-grupo";
+import { EntradaDeTrazos } from "@/components/forma/entrada-de-trazos";
 import { useHojasDelGrupo } from "@/components/grupo-social/hojas-del-grupo";
 import { detalleDeInsignia } from "@/components/insignias/catalogo";
 import { Insignia } from "@/components/insignias/insignia";
@@ -434,7 +435,7 @@ function AhoraEnElGrupo({
         <>
           <ul className={styles.feed}>
             {items.map((f, i) => (
-              <li key={claveDeItem(f)} className={i >= deInicio ? "aparecer" : undefined}>
+              <EntradaDeTrazos como="li" key={claveDeItem(f)} className={styles.filaDelFeed} activa={i >= deInicio}>
                 {f.item_tipo === "insignia" ? (
                   <TarjetaDeInsignia f={f} hoy={hoy} onAplauso={onAplauso(f)} onComentarios={() => onComentarios(f)} />
                 ) : (
@@ -447,7 +448,7 @@ function AhoraEnElGrupo({
                     onComentarios={() => onComentarios(f)}
                   />
                 )}
-              </li>
+              </EntradaDeTrazos>
             ))}
           </ul>
           {falloAlCargar ? (
@@ -691,7 +692,7 @@ function HojaDelMiembro({
             {p.esMio ? "Tu semana" : "Su semana"}
           </h3>
         </div>
-        <div className={styles.semana} role="img" aria-label={p.semana.dias.map((x) => `${x.letra}: ${x.segundos > 0 ? horasYMinutos(x.segundos) : "nada"}`).join(", ")}>
+        <EntradaDeTrazos como="div" className={styles.semana} role="img" aria-label={p.semana.dias.map((x) => `${x.letra}: ${x.segundos > 0 ? horasYMinutos(x.segundos) : "nada"}`).join(", ")}>
           {p.semana.dias.map((x, i) => (
             <div key={x.dia} className={styles.diaSemana}>
               <span
@@ -709,7 +710,7 @@ function HojaDelMiembro({
               </span>
             </div>
           ))}
-        </div>
+        </EntradaDeTrazos>
       </section>
       <p className={styles.nota}>
         {p.semana.completa

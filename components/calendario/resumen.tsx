@@ -1,4 +1,5 @@
 import type { FilaDelResumen, FormaDeLaSemana } from "@/lib/athlete/semana-del-calendario";
+import { EntradaDeTrazos } from "@/components/forma/entrada-de-trazos";
 import { SportIcon } from "@/components/icons/sport";
 
 import { DISCIPLINE_LABEL } from "./dias";
@@ -85,8 +86,10 @@ export function FilaDeResumen({ fila }: { fila: FilaDelResumen }) {
           aria-valuenow={Math.round(Math.min(fraccion, 1) * 100)}
           className={styles.medidor}
         >
-          <div
+          <EntradaDeTrazos
+            como="div"
             className={styles.medidorRelleno}
+            data-trazo="barra"
             data-disciplina={fila.deporte}
             style={{ width: `${Math.min(fraccion, 1) * 100}%` }}
           />

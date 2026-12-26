@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { MarcoDeEntrada } from "@/components/entrada/marco-de-entrada";
+import { PantallaDeEntrar } from "@/components/entrar/pantalla-de-entrar";
 
 import { PonerContrasena } from "./formulario";
 
@@ -20,8 +20,8 @@ export default async function PonerContrasenaPage({
 }) {
   const { enlace } = await searchParams;
   return (
-    <MarcoDeEntrada>
+    <PantallaDeEntrar>
       <PonerContrasena caducado={enlace === "caducado"} />
-    </MarcoDeEntrada>
+    </PantallaDeEntrar>
   );
 }

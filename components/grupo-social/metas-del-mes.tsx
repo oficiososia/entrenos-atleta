@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { ChevronRight } from "lucide-react";
 
+import { EntradaDeTrazos, useEntradaDeTrazos } from "@/components/forma/entrada-de-trazos";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetTitulo } from "@/components/ui/sheet";
 import {
@@ -92,7 +93,7 @@ function Barra({ v, etiqueta }: { v: VistaDeMetaMensual; etiqueta: string }) {
       aria-valuenow={Math.round(v.relleno)}
       aria-valuetext={v.texto}
     >
-      <span className={styles.relleno} style={{ width: `${v.relleno}%` }} />
+      <EntradaDeTrazos como="span" className={styles.relleno} style={{ width: `${v.relleno}%` }} />
       {v.marcaMeta != null && <span className={styles.marcaMeta} style={{ left: `${v.marcaMeta}%` }} aria-hidden />}
       {v.marcaRecord != null && <span className={styles.marcaRecord} style={{ left: `${v.marcaRecord}%` }} aria-hidden />}
     </span>
@@ -104,6 +105,8 @@ function Estado({ v, mes, sinNeutro = false }: { v: VistaDeMetaMensual; mes: str
   const hito = v.recordBatido ? "record" : v.alcanzada ? "meta" : null;
   const estreno = useEstreno(hito ? `${mes}:${v.clave}:${hito}` : null);
   const sello = estreno ? ` ${styles.sello}` : "";
+  // La pastilla está escrita desde el principio; el sello se estampa encima solo si la animación va a correr.
+  const estampa = useEntradaDeTrazos(estreno);
   const nombre = v.clave === "total" ? "el total del grupo" : v.nombre.toLowerCase();
   const anuncio = estreno ? (
     <span className="sr-only" role="status">
@@ -112,13 +115,13 @@ function Estado({ v, mes, sinNeutro = false }: { v: VistaDeMetaMensual; mes: str
   ) : null;
   if (v.recordBatido)
     return (
-      <span className={`${styles.pastilla} ${styles.pastillaRecord}${sello}`} data-celebra={estreno || undefined}>
+      <span ref={estampa} className={`${styles.pastilla} ${styles.pastillaRecord}${sello}`} data-celebra={estreno || undefined}>
         Récord del grupo ★{anuncio}
       </span>
     );
   if (v.alcanzada)
     return (
-      <span className={`${styles.pastilla} ${styles.pastillaOk}${sello}`} data-celebra={estreno || undefined}>
+      <span ref={estampa} className={`${styles.pastilla} ${styles.pastillaOk}${sello}`} data-celebra={estreno || undefined}>
         Meta conseguida{anuncio}
       </span>
     );
@@ -222,7 +225,7 @@ export function HojaDeHistorial({
             </span>
             {m.tipo === "barra" && (
               <span className={`${styles.barra} ${styles.hBarra}`} aria-hidden>
-                <span className={`${styles.relleno} ${m.alcanzada ? styles.hRellenoOk : ""}`} style={{ width: `${m.relleno}%` }} />
+                <EntradaDeTrazos como="span" className={`${styles.relleno} ${m.alcanzada ? styles.hRellenoOk : ""}`} style={{ width: `${m.relleno}%` }} />
                 {m.marcaMeta != null && <span className={styles.marcaMeta} style={{ left: `${m.marcaMeta}%` }} />}
               </span>
             )}

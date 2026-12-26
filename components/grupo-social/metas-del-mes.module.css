@@ -63,6 +63,11 @@
   inset: 0 auto 0 0;
   border-radius: 999px;
   background: var(--meta);
+}
+
+/* Llena por defecto; crecer es una entrada que solo corre con `data-entrada-viva`
+ * (`components/forma/entrada.ts`). */
+.relleno[data-entrada-viva] {
   animation: llenar calc(var(--dur-slow) * 4) var(--ease-out) 120ms both;
 }
 
@@ -280,10 +285,15 @@
   margin-left: -4px;
 }
 
-/* El sello: se estampa (escala y giro leves) y un brillo cruza la pastilla. Una vez por hito y dispositivo. */
+/* El sello: se estampa (escala y giro leves) y un brillo cruza la pastilla. Una vez por hito y dispositivo.
+ * La pastilla está escrita desde el principio: estamparse es una entrada que solo corre con
+ * `data-entrada-viva`. Antes nacía a opacidad 0 y, sin reloj de animaciones, no llegaba a verse. */
 .sello {
   position: relative;
   overflow: hidden;
+}
+
+.sello[data-entrada-viva] {
   animation: estampar 520ms var(--ease-out, cubic-bezier(0.2, 0.8, 0.2, 1)) 300ms both;
 }
 
@@ -293,8 +303,11 @@
   inset: 0;
   background: linear-gradient(105deg, transparent 35%, color-mix(in srgb, white 70%, transparent) 50%, transparent 65%);
   transform: translateX(calc(-1.2 * var(--mov-brillo)));
-  animation: brillo 900ms ease-out 820ms both;
   pointer-events: none;
+}
+
+.sello[data-entrada-viva]::after {
+  animation: brillo 900ms ease-out 820ms both;
 }
 
 @keyframes estampar {
@@ -318,9 +331,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sello,
-  .sello::after,
-  .relleno {
+  .sello[data-entrada-viva],
+  .sello[data-entrada-viva]::after,
+  .relleno[data-entrada-viva] {
     animation: none;
   }
   .sello::after {

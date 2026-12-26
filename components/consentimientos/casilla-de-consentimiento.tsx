@@ -8,12 +8,19 @@
  * que los pide al entrar (`app/consentimientos/`). Es un `<input
  * type="checkbox">` de verdad (lo lee un formulario y el lector de pantalla),
  * a 24 con diana de 44 por toda la fila. Opcional: el rótulo lo dice.
+ *
+ * El aspecto es el del boceto de Entrar (23-dic-2026): tarjeta blanca de radio
+ * 12 y casilla de radio 7 que se rellena de latón (`.module.css`). Los textos,
+ * los enlaces y lo que se envía no han cambiado.
  */
 "use client";
 
 import type { ReactNode } from "react";
+import { CircleAlert } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+
+import styles from "./casilla-de-consentimiento.module.css";
 
 export function CasillaDeConsentimiento({
   id,
@@ -38,17 +45,8 @@ export function CasillaDeConsentimiento({
   enlaces?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-1.5" id={`campo-${id}`}>
-      <label
-        htmlFor={`casilla-${id}`}
-        className={cn(
-          "flex min-h-11 cursor-pointer items-start gap-3 rounded-[var(--radio-control)] border p-3 pulsable",
-          marcada
-            ? "border-[color:var(--color-brand-solid)] bg-[color:var(--color-surface)]"
-            : "border-[color:var(--color-border)] bg-[color:var(--color-surface)]",
-          error && "border-[color:var(--color-danger-text)]",
-        )}
-      >
+    <div className={styles.bloque} id={`campo-${id}`}>
+      <label htmlFor={`casilla-${id}`} className={cn("pulsable", styles.tarjeta)} data-mal={error ? "" : undefined}>
         <input
           id={`casilla-${id}`}
           name={nombre}
@@ -58,34 +56,30 @@ export function CasillaDeConsentimiento({
           onChange={(x) => alCambiar(x.target.checked)}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `error-${id}` : undefined}
-          className="mt-0.5 size-6 shrink-0 accent-[color:var(--color-brand-solid)]"
+          className={styles.casilla}
         />
-        <span className="flex min-w-0 flex-col gap-1">
-          <span className="flex flex-wrap items-baseline gap-x-2 text-[length:var(--fs-4)] font-semibold text-[color:var(--color-fg)]">
+        <span className={styles.textos}>
+          <span className={styles.titulo}>
             {titulo}
-            <span className="text-[length:var(--fs-2)] font-normal text-[color:var(--color-fg-subtle)]">
-              {opcional ? "Opcional" : "Necesario"}
-            </span>
+            <span className={styles.rotulo}>{opcional ? "Opcional" : "Necesario"}</span>
           </span>
-          <span className="text-[length:var(--fs-4)] leading-snug text-[color:var(--color-fg-muted)] [overflow-wrap:anywhere]">
-            {texto}
-          </span>
+          <span className={styles.texto}>{texto}</span>
         </span>
       </label>
-      {enlaces ? <div className="flex flex-wrap gap-x-4 px-1">{enlaces}</div> : null}
       {error ? (
-        <span id={`error-${id}`} role="alert" className="px-1 text-[length:var(--fs-4)] text-[color:var(--color-danger-text)]">
-          {error}
+        <span id={`error-${id}`} role="alert" className={styles.error}>
+          <CircleAlert size={16} aria-hidden />
+          <span>{error}</span>
         </span>
       ) : null}
+      {enlaces ? <div className={styles.enlaces}>{enlaces}</div> : null}
     </div>
   );
 }
 
 /** Los dos enlaces de la casilla de términos. */
 export function EnlacesLegales() {
-  const clase =
-    "inline-flex min-h-11 items-center text-[length:var(--fs-4)] font-semibold underline underline-offset-4 pulsable";
+  const clase = cn("pulsable", styles.enlace);
   return (
     <>
       <a href="/terminos" target="_blank" rel="noopener noreferrer" className={clase}>

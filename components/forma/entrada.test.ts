@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { animarEntrada, ENTRADAS, RELOJ_AL_DIA_MS, VIGIA_MS, type Entorno } from "./entrada";
+import { animarEntrada, ENTRADA_VIVA, ENTRADAS, RELOJ_AL_DIA_MS, VIGIA_MS, type Entorno } from "./entrada";
 
 /** Un trazo de mentira: apunta lo que se le pide y deja mover su reloj. */
 function trazo(entrada: string) {
@@ -9,8 +9,26 @@ function trazo(entrada: string) {
   return { animacion, animate, getAttribute: (n: string) => (n === "data-entrada" ? entrada : null) };
 }
 
-function raizCon(...trazos: ReturnType<typeof trazo>[]) {
-  return { querySelectorAll: () => trazos } as unknown as Element;
+/** Una animación del CSS de mentira (la que pone una regla bajo `[data-entrada-viva]`). */
+function delCss(fin: number, playState = "running") {
+  return { currentTime: 0 as number | null, playState, cancel: vi.fn(), effect: { getComputedTiming: () => ({ endTime: fin }) } };
+}
+
+/**
+ * Una raíz de mentira: apunta el atributo y, como el navegador, solo tiene
+ * animaciones del CSS mientras lo lleva puesto.
+ */
+function raizCon(...piezas: (ReturnType<typeof trazo> | ReturnType<typeof delCss>)[]) {
+  const trazos = piezas.filter((p): p is ReturnType<typeof trazo> => "animate" in p);
+  const css = piezas.filter((p): p is ReturnType<typeof delCss> => "effect" in p);
+  const atributos = new Set<string>();
+  return {
+    atributos,
+    querySelectorAll: () => trazos,
+    setAttribute: (n: string) => void atributos.add(n),
+    removeAttribute: (n: string) => void atributos.delete(n),
+    getAnimations: () => (atributos.has(ENTRADA_VIVA) ? css : []),
+  } as unknown as Element & { atributos: Set<string> };
 }
 
 /** Un navegador de mentira con el reloj al día y las citas guardadas para dispararlas a mano. */
@@ -55,8 +73,10 @@ describe("la entrada animada no deja nunca una gráfica vacía", () => {
   it("con movimiento reducido no toca nada", () => {
     const linea = trazo("linea");
     const { e } = entorno({ movimientoReducido: () => true });
-    expect(animarEntrada(raizCon(linea), e)).toBeUndefined();
+    const raiz = raizCon(linea);
+    expect(animarEntrada(raiz, e)).toBeUndefined();
     expect(linea.animate).not.toHaveBeenCalled();
+    expect(raiz.atributos.size).toBe(0);
   });
 
   it("si el navegador no está pintando (el reloj de las animaciones parado en 0), no toca nada", () => {
@@ -135,5 +155,89 @@ describe("la entrada animada no deja nunca una gráfica vacía", () => {
     const rara = trazo("otra");
     expect(animarEntrada(raizCon(rara), entorno().e)).toBeUndefined();
     expect(rara.animate).not.toHaveBeenCalled();
+  });
+});
+
+describe("las entradas que declara el CSS bajo data-entrada-viva", () => {
+  it("con el reloj al día pone el atributo, y lo quita cuando la animación ha tenido su tiempo", () => {
+    const anillo = delCss(1220);
+    const raiz = raizCon(anillo);
+    const { e, citas, disparar } = entorno();
+    expect(animarEntrada(raiz, e)).toBeTypeOf("function");
+    expect(raiz.atributos.has(ENTRADA_VIVA)).toBe(true);
+
+    anillo.currentTime = 390;
+    disparar(VIGIA_MS);
+    expect(raiz.atributos.has(ENTRADA_VIVA)).toBe(true);
+    const cierre = Math.max(...citas.map((c) => c.ms));
+    expect(cierre).toBe(1220 + 300);
+    disparar(cierre);
+    expect(raiz.atributos.has(ENTRADA_VIVA)).toBe(false);
+    // Las del CSS no se cancelan a mano: se van solas al quitar el atributo.
+    expect(anillo.cancel).not.toHaveBeenCalled();
+  });
+
+  it("con el reloj parado no llega a poner el atributo: el CSS deja el dato dibujado", () => {
+    const raiz = raizCon(delCss(1220));
+    expect(animarEntrada(raiz, entorno({ ahora: () => 7000, reloj: () => 0 }).e)).toBeUndefined();
+    expect(raiz.atributos.size).toBe(0);
+  });
+
+  it("si la animación del CSS nace en pausa, quita el atributo en el acto (antes de pintar)", () => {
+    const raiz = raizCon(delCss(1220, "paused"));
+    const { e, citas } = entorno();
+    expect(animarEntrada(raiz, e)).toBeUndefined();
+    expect(raiz.atributos.size).toBe(0);
+    expect(citas).toHaveLength(0);
+  });
+
+  it("si el CSS no anima nada bajo el atributo (o lo anula el movimiento reducido), no lo deja puesto", () => {
+    const raiz = raizCon();
+    const { e, citas } = entorno({ movimientoReducido: () => true });
+    expect(animarEntrada(raiz, e)).toBeUndefined();
+    expect(raiz.atributos.size).toBe(0);
+    expect(citas).toHaveLength(0);
+  });
+
+  it("con movimiento reducido deja correr lo que el CSS decida para ese caso (un fundido), sin las de la tabla", () => {
+    const linea = trazo("linea");
+    const fundido = delCss(320);
+    const raiz = raizCon(linea, fundido);
+    const { e } = entorno({ movimientoReducido: () => true });
+    expect(animarEntrada(raiz, e)).toBeTypeOf("function");
+    expect(linea.animate).not.toHaveBeenCalled();
+    expect(raiz.atributos.has(ENTRADA_VIVA)).toBe(true);
+  });
+
+  it("el vigía quita el atributo si a los 400 ms la animación no ha avanzado", () => {
+    const fila = delCss(360);
+    const raiz = raizCon(fila);
+    const { e, disparar } = entorno();
+    animarEntrada(raiz, e);
+    fila.currentTime = 0;
+    disparar(VIGIA_MS);
+    expect(raiz.atributos.has(ENTRADA_VIVA)).toBe(false);
+  });
+
+  it("una animación corta que ya ha acabado a los 400 ms no dispara al vigía", () => {
+    const cuenta = { ...delCss(320), playState: "finished", currentTime: 320 };
+    const raiz = raizCon(cuenta);
+    const { e, disparar } = entorno();
+    animarEntrada(raiz, e);
+    disparar(VIGIA_MS);
+    expect(raiz.atributos.has(ENTRADA_VIVA)).toBe(true);
+  });
+
+  it("un bucle (un esqueleto que brilla dentro de la raíz) no cuenta ni alarga la entrada", () => {
+    const bucle = delCss(Infinity);
+    const raiz = raizCon(bucle);
+    expect(animarEntrada(raiz, entorno().e)).toBeUndefined();
+    expect(raiz.atributos.size).toBe(0);
+  });
+
+  it("deshacerla quita el atributo", () => {
+    const raiz = raizCon(delCss(600));
+    animarEntrada(raiz, entorno().e)!();
+    expect(raiz.atributos.size).toBe(0);
   });
 });
