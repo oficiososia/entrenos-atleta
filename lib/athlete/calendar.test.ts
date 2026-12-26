@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 
 /**
  * Tests para `fetchCalendarMonthOrThrow`.
@@ -135,6 +135,32 @@ describe("fetchCalendarMonthOrThrow", () => {
     const dia6 = result.days.get("2026-08-06")!;
     expect(dia6.loose_activities.map((a) => a.id)).toEqual(["i2"]);
     expect(dia6.loose_activities[0].discipline_code).toBe("natacion");
+  });
+});
+
+/**
+ * «Pendiente» o «no hecha» con el MISMO hoy que el resto de la pantalla
+ * (`todayIso()`, Madrid): a las 00:30 la sesión de ayer ya es de ayer, aunque
+ * en el servidor (UTC) sigan siendo las 23:30.
+ */
+describe("computeCompliance: qué día es hoy", () => {
+  beforeEach(() => {
+    vi.stubEnv("TZ", "UTC"); // como en producción
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllEnvs();
+  });
+
+  it.each([
+    ["00:30 en invierno", "2026-12-26T23:30:00Z", "2026-12-26", "2026-12-27"],
+    ["00:30 en verano", "2026-07-15T22:30:00Z", "2026-07-15", "2026-07-16"],
+    ["01:30 en verano", "2026-07-15T23:30:00Z", "2026-07-15", "2026-07-16"],
+    ["mediodía", "2026-07-16T10:00:00Z", "2026-07-15", "2026-07-16"],
+  ])("a las %s, la de ayer no está hecha y la de hoy está pendiente", (_hora, instante, ayer, hoy) => {
+    vi.useFakeTimers({ now: new Date(instante) });
+    expect(computeCompliance("planned", ayer, null, null).kind).toBe("missed");
+    expect(computeCompliance("planned", hoy, null, null).kind).toBe("pending");
   });
 });
 

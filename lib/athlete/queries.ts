@@ -1,5 +1,6 @@
 import "server-only";
 
+import { todayIso } from "@/lib/athlete/agenda";
 import { currentAthleteIdOrNull } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -242,10 +243,7 @@ function computeCompliance(args: {
     return { kind: "missed", pct: null, basis: null };
   }
   if (status === "planned" && !match) {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const due = new Date(args.scheduled_date);
-    if (due < today) {
+    if (args.scheduled_date < todayIso()) {
       return { kind: args.hayDato === false ? "sin-dato" : "missed", pct: null, basis: null };
     }
     return { kind: "pending", pct: null, basis: null };

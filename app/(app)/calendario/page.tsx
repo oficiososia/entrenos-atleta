@@ -8,6 +8,7 @@ import {
 } from "@/lib/athlete/calendar";
 import { lecturaDeFormaDelPmc, type LecturaDeForma } from "@/lib/athlete/semana-del-calendario";
 import { sumarDias } from "@/lib/athlete/vista-del-calendario";
+import { todayIso } from "@/lib/athlete/agenda";
 import { fetchMyGoalEvents, type GoalEvent } from "@/lib/athlete/goal-events";
 import { etiquetaDistancia } from "@/lib/athlete/goal-distances";
 import { carreraDelHero, diasHasta } from "@/lib/athlete/carrera-objetivo";
@@ -241,8 +242,7 @@ export default async function CalendarPage({
   searchParams: Promise<{ vista?: string; sem?: string; ym?: string; dia?: string }>;
 }) {
   const params = await searchParams;
-  const now = new Date();
-  const hoy = `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
+  const hoy = todayIso();
   const vista = vistaDeLaAgenda(params, hoy);
   const clave = `${vista.year}-${pad2(vista.month)}`;
   const prefijo = `${vista.year}-${pad2(vista.month)}`;

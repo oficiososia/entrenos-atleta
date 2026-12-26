@@ -3,6 +3,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Database } from "@/lib/database.types";
+import { todayIso } from "@/lib/athlete/agenda";
 import { carrerasEfectivas } from "@/lib/carreras/carreras-efectivas";
 import {
   esDeporteValido,
@@ -77,14 +78,8 @@ function coerceSport(s: string | null): GoalSport | null {
 export interface FetchGoalEventsOpts {
   /** Si true, sólo devuelve eventos cuyo `event_date >= todayIso`. */
   futureOnly?: boolean;
-  /** ISO de hoy (YYYY-MM-DD). Si se omite usa la fecha actual del servidor. */
+  /** ISO de hoy (YYYY-MM-DD). Si se omite, el de la app (`todayIso()`, Madrid). */
   todayIso?: string;
-}
-
-function todayIsoLocal(): string {
-  const d = new Date();
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
 const COLUMNAS =
@@ -102,7 +97,7 @@ async function leerFilas(
     .select(COLUMNAS)
     .eq(filtro.columna, filtro.valor)
     .order("event_date", { ascending: true });
-  if (opts.futureOnly) q = q.gte("event_date", opts.todayIso ?? todayIsoLocal());
+  if (opts.futureOnly) q = q.gte("event_date", opts.todayIso ?? todayIso());
   return q;
 }
 
