@@ -1,9 +1,17 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 
-import { EnlaceDeEntrada } from "@/components/entrada/enlace-de-entrada";
-import { MarcoDeEntrada, TarjetaDeEntrada, TituloDeEntrada } from "@/components/entrada/marco-de-entrada";
-import { Button } from "@/components/ui/button";
+import { BotonDeEntrar } from "@/components/entrar/campo-de-entrar";
+import {
+  BotoneraDeEntrar,
+  MarcaDeEntrar,
+  PantallaDeEntrar,
+  TituloDeEntrar,
+  botonSecundarioDeEntrar,
+  estilosDeEntrar as styles,
+} from "@/components/entrar/pantalla-de-entrar";
+import { IR_AL_DETALLE } from "@/components/layout/transiciones";
 import { leerEnlace } from "@/lib/supabase/enlace-de-correo";
 
 import { entrarConElEnlaceAction } from "./actions";
@@ -15,8 +23,8 @@ import { entrarConElEnlaceAction } from "./actions";
  * el token se gasta AL PULSAR (`./actions.ts`), no al abrir, porque WhatsApp
  * y los escáneres abren el enlace para la vista previa y lo gastarían antes
  * que el atleta (por eso no va a `/auth/confirm`, que verifica al abrir).
- * Luego sigue a `/poner-contrasena`. Fuera de `(auth)` y de `(app)`, con el
- * marco de entrada (cielo, titular y el botón en oro sobre vidrio).
+ * Luego sigue a `/poner-contrasena`. Fuera de `(auth)` y de `(app)`, con la
+ * pantalla de Entrar (23-dic-2026): el icono, el titular y el botón.
  */
 
 export const metadata: Metadata = {
@@ -33,11 +41,11 @@ export default function EnlaceDeAccesoPage({
   searchParams: Busqueda;
 }) {
   return (
-    <MarcoDeEntrada>
+    <PantallaDeEntrar>
       <Suspense fallback={<div aria-busy="true" />}>
         <Contenido searchParams={searchParams} />
       </Suspense>
-    </MarcoDeEntrada>
+    </PantallaDeEntrar>
   );
 }
 
@@ -53,29 +61,28 @@ async function Contenido({ searchParams }: { searchParams: Busqueda }) {
   if (enlace.forma !== "token_hash") {
     return (
       <>
-        <TituloDeEntrada titulo="Este enlace no vale." />
-        <TarjetaDeEntrada>
-          <p className="text-[length:var(--fs-5)] text-[color:var(--color-fg-muted)]">Pídele otro a tu entrenador.</p>
-          <EnlaceDeEntrada href="/login" variante="outline">
+        <MarcaDeEntrar />
+        <TituloDeEntrar titulo="Este enlace no vale.">Pídele otro a tu entrenador.</TituloDeEntrar>
+        <BotoneraDeEntrar>
+          <Link href="/login" transitionTypes={IR_AL_DETALLE} className={botonSecundarioDeEntrar}>
             Ya tengo contraseña
-          </EnlaceDeEntrada>
-        </TarjetaDeEntrada>
+          </Link>
+        </BotoneraDeEntrar>
       </>
     );
   }
 
   return (
     <>
-      <TituloDeEntrada titulo="Tu acceso a Nexo" />
-      <TarjetaDeEntrada>
-        <form action={entrarConElEnlaceAction}>
-          <input type="hidden" name="token_hash" value={enlace.tokenHash} />
-          <input type="hidden" name="type" value={enlace.tipo} />
-          <Button type="submit" variant="oro" size="lg" formAware className="w-full">
-            Poner mi contraseña
-          </Button>
-        </form>
-      </TarjetaDeEntrada>
+      <MarcaDeEntrar />
+      <TituloDeEntrar titulo="Tu acceso a Nexo">
+        Tu entrenador ya te ha dado de alta. Solo falta que pongas tu contraseña.
+      </TituloDeEntrar>
+      <form action={entrarConElEnlaceAction} className={styles.form}>
+        <input type="hidden" name="token_hash" value={enlace.tokenHash} />
+        <input type="hidden" name="type" value={enlace.tipo} />
+        <BotonDeEntrar enviando="Abriendo…">Poner mi contraseña</BotonDeEntrar>
+      </form>
     </>
   );
 }

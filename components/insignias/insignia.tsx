@@ -2,6 +2,7 @@
 
 import { useId, type ReactNode } from "react";
 
+import { useEntradaDeTrazos } from "@/components/forma/entrada-de-trazos";
 import type { ClaveInsignia } from "@/lib/grupo-social/insignias";
 import { marca } from "@/marcas";
 
@@ -76,6 +77,8 @@ export function Insignia({
   className,
 }: InsigniaProps) {
   const id = `ins${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  // La insignia está dibujada; el sello y el destello del desbloqueo se ponen encima solo si van a correr.
+  const celebracion = useEntradaDeTrazos(desbloqueo);
   const ficha = FICHAS[clave];
   const escena = ESCENAS[clave];
   const lod = NIVEL[tamano];
@@ -133,6 +136,7 @@ export function Insignia({
 
   return (
     <svg
+      ref={celebracion}
       className={[styles.insignia, desbloqueo ? styles.desbloqueo : "", className ?? ""].filter(Boolean).join(" ")}
       width={px}
       height={px}

@@ -22,7 +22,8 @@ import { STORAGE_STATE } from "../helpers/cuenta";
  * gráfica está entera igualmente.
  *
  * Cómo lo mira: cada trazo de datos lleva `data-trazo` (`linea`, `rayas`,
- * `area`, `barra`, `punto`). El spec carga la pantalla SIN scroll y SIN ningún
+ * `area`, `barra`, `punto`, y desde que la regla llegó a Grupo y Calendario,
+ * `anillo` y `check`). El spec carga la pantalla SIN scroll y SIN ningún
  * evento de puntero, hace una captura y cuenta, dentro de la caja de cada
  * trazo, los píxeles de su color: es lo que hay en pantalla, sea cual sea la
  * técnica con la que alguien la oculte mañana. Dos lecturas por pantalla:
@@ -55,7 +56,8 @@ test.beforeEach(({}, testInfo) => {
   test.skip(testInfo.project.name !== "movil", "una pasada basta: el proyecto movil (Chromium)");
 });
 
-const PANTALLAS = ["/", "/calendario", "/analitica", "/analitica/volumen", "/analitica/zonas", "/analitica/potencia", "/analitica/carrera"];
+// La semana del Calendario (su barra de volumen y el check de cada día hecho) solo sale con `vista=semana`.
+const PANTALLAS = ["/", "/calendario", "/calendario?vista=semana", "/grupo", "/analitica", "/analitica/volumen", "/analitica/zonas", "/analitica/potencia", "/analitica/carrera"];
 
 type Condicion = "normal" | "movimiento reducido" | "animaciones CSS en pausa" | "captura sin animaciones" | "pausa y captura sin animaciones" | "reloj parado";
 
@@ -74,6 +76,10 @@ type Trazo = {
   h: number;
   opacidad: number;
   enPantalla: boolean;
+  /** Solo en `anillo`: los píxeles que ocupa el arco que dicen sus atributos (largo × grosor). */
+  esperado: number;
+  /** Cuánto de su caja de maqueta ocupa en pantalla: una barra aplastada por un `scale` da casi 0. */
+  ocupa: number;
 };
 
 type Lectura = Trazo & { columnas: number; pixeles: number };
@@ -120,18 +126,32 @@ async function trazos(page: Page): Promise<Trazo[]> {
         const r = el.getBoundingClientRect();
         const cs = getComputedStyle(el);
         const tipo = el.getAttribute("data-trazo") ?? "";
-        const color = tipo === "linea" || tipo === "rayas" ? cs.stroke : el instanceof SVGElement ? cs.fill : cs.backgroundColor;
+        const deTrazo = tipo === "linea" || tipo === "rayas" || tipo === "anillo" || tipo === "check";
+        const color = deTrazo ? cs.stroke : el instanceof SVGElement ? cs.fill : cs.backgroundColor;
+        // El anillo se cuenta en todo su SVG (la caja de un círculo no incluye el grosor del trazo) y
+        // se compara con el arco de sus ATRIBUTOS, que no cambian aunque una animación tape el trazo.
+        const svg = tipo === "anillo" && el instanceof SVGElement ? el.ownerSVGElement : null;
+        const caja = svg ? svg.getBoundingClientRect() : r;
+        let esperado = 0;
+        if (svg) {
+          const escala = caja.width / (svg.viewBox.baseVal.width || caja.width);
+          const arco = Number(el.getAttribute("stroke-dasharray")) - Number(el.getAttribute("stroke-dashoffset"));
+          esperado = Math.max(0, arco) * parseFloat(cs.strokeWidth) * escala * escala;
+        }
+        const maqueta = el instanceof HTMLElement ? el.offsetWidth * el.offsetHeight : 0;
         let opacidad = 1;
         for (let nodo: Element | null = el; nodo; nodo = nodo.parentElement) opacidad *= parseFloat(getComputedStyle(nodo).opacity);
         return {
           n,
           tipo,
           color,
-          x: r.x,
-          y: r.y,
-          w: r.width,
-          h: r.height,
+          x: caja.x,
+          y: caja.y,
+          w: caja.width,
+          h: caja.height,
           opacidad,
+          esperado,
+          ocupa: maqueta > 0 ? (r.width * r.height) / maqueta : 1,
           enPantalla: r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight && r.right <= innerWidth,
         };
       }),
@@ -195,6 +215,10 @@ function enteras(ruta: string, lecturas: Lectura[]) {
     if (m.tipo === "linea") expect.soft(m.columnas, `${nombre(ruta, m)}: largo dibujado en reposo`).toBeGreaterThanOrEqual(0.9 * m.w);
     // La línea de rayas pinta poco más de la mitad de su largo, y parte queda bajo la curva principal.
     if (m.tipo === "rayas") expect.soft(m.columnas, `${nombre(ruta, m)}: largo dibujado en reposo`).toBeGreaterThanOrEqual(0.15 * m.w);
+    if (m.tipo === "anillo") expect.soft(m.pixeles, `${nombre(ruta, m)}: arco pintado en reposo`).toBeGreaterThanOrEqual(0.6 * m.esperado);
+    // El check es un trazo en diagonal: en reposo cruza su caja de lado a lado.
+    if (m.tipo === "check") expect.soft(m.columnas, `${nombre(ruta, m)}: largo dibujado en reposo`).toBeGreaterThanOrEqual(0.6 * m.w);
+    if (m.tipo === "barra") expect.soft(m.ocupa, `${nombre(ruta, m)}: tamaño en reposo frente al de su maqueta`).toBeGreaterThan(0.9);
     // Barras y puntos de menos de 4 px se deshacen en el suavizado: para ellos vale la opacidad.
     if ((m.tipo === "barra" || m.tipo === "punto") && m.w >= 4 && m.h >= 4) {
       expect.soft(m.pixeles, `${nombre(ruta, m)}: superficie pintada en reposo`).toBeGreaterThanOrEqual(0.3 * m.w * m.h);
@@ -226,8 +250,8 @@ async function recorrer(browser: Browser, baseURL: string, condicion: Condicion)
           () => false,
         );
       const llego = new URL(page.url()).pathname;
-      if (!hay || llego !== ruta) {
-        test.info().annotations.push({ type: "sin gráficas", description: llego === ruta ? ruta : `${ruta} acaba en ${llego}` });
+      if (!hay || llego !== ruta.split("?")[0]) {
+        test.info().annotations.push({ type: "sin gráficas", description: llego === ruta.split("?")[0] ? ruta : `${ruta} acaba en ${llego}` });
         await page.close();
         continue;
       }
