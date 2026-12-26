@@ -1,72 +1,82 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
-import { Cielo } from "@/components/layout/cielo";
-import { Page } from "@/components/layout/layouts";
+import { Avatar } from "@/components/chat/barra-del-chat";
+import { FalloDelChat } from "@/components/chat/fallo-del-chat";
 import { Pantalla } from "@/components/layout/transiciones";
-import { LecturaFallida } from "@/components/ui/lectura-fallida";
-import { SelectorDeVista } from "@/components/grupo-social/selector-de-vista";
 import { VistaDelChat } from "@/components/grupo-chat/vista-del-chat";
 import { requireAthlete } from "@/lib/auth";
+import { vueltaAlChatDesde } from "@/lib/chat/vuelta";
 import { marcarChatLeido } from "@/lib/grupo-chat/escrituras";
 import {
   firmarFotos,
   leerAnunciosFijados,
   leerCitasDelGrupo,
   leerContextoDelChat,
+  leerNoLeidosDelChat,
   leerPaginaDelChat,
 } from "@/lib/grupo-chat/lecturas";
 import { createClient } from "@/lib/supabase/server";
-
-import chat from "@/components/coach-chat/coach-chat.module.css";
 
 export const metadata: Metadata = { title: "Chat del grupo" };
 
 /**
  * `/grupo/chat` — EL CHAT DEL GRUPO (spec
- * `entrenos-online/docs/specs/grupo-chat/DISENO.md`): la primera vista del
- * selector Chat · Grupo · Entrenador. Se lee en el servidor lo que pinta la
- * primera vez (contexto, la última página con sus fotos firmadas, las citas y
- * los anuncios fijados) y se marca leído; lo demás lo trae la vista en vivo.
+ * `entrenos-online/docs/specs/grupo-chat/DISENO.md`), una pantalla empujada
+ * desde Grupo. Se lee en el servidor lo que pinta la primera vez (contexto, la
+ * última página de 50 con sus fotos firmadas, las citas, los anuncios fijados
+ * y cuántos había sin leer, para la raya de nuevos) y se marca leído; lo demás
+ * lo trae la vista en vivo.
  *
  * Sin grupo, al chat del entrenador (como `/grupo`). Con la migración del
- * chat aún sin aplicar, se dice: nunca un chat vacío que parezca que nadie
- * escribe.
+ * chat aún sin aplicar, o si falla la lectura, se dice: nunca un chat vacío
+ * que parezca que nadie escribe.
  */
-export default async function ChatDelGrupoPage() {
+export default async function ChatDelGrupoPage({ searchParams }: { searchParams: Promise<{ desde?: string | string[] }> }) {
   await requireAthlete();
+  const { desde } = await searchParams;
   const supabase = await createClient();
   const contexto = await leerContextoDelChat(supabase, null);
   if (contexto.estado === "sin_grupo") redirect("/coach");
 
+  // Se llega desde Grupo (el botón de su cabecera, el mensaje fijado) o desde
+  // la lista «Mensajes», que lo dice en la URL: la barra vuelve a donde se vino.
+  const vuelta = vueltaAlChatDesde(desde) ?? { href: "/grupo", texto: "Grupo" };
+  const volver = { href: vuelta.href, etiqueta: vuelta.texto };
+
   if (contexto.estado !== "ok") {
+    const sinActivar = contexto.estado === "no_activado";
     return (
       <Pantalla>
-        <div className={chat.view}>
-          <Cielo alto="corto" />
-          <div className={chat.arriba}>
-            <SelectorDeVista vista="chat" />
-          </div>
-          <Page>
-            {contexto.estado === "no_activado" ? (
-              <LecturaFallida titulo="El chat del grupo aún no está activado" descripcion="Tu entrenador lo activará pronto." />
-            ) : (
-              <LecturaFallida titulo="No se pudo cargar el chat del grupo" />
-            )}
-          </Page>
-        </div>
+        <FalloDelChat
+          barra={{ volver, avatar: <Avatar quien="grupo" />, nombre: "Chat del grupo" }}
+          titulo={sinActivar ? "El chat del grupo aún no está activado" : "No se ha podido cargar el chat del grupo"}
+          descripcion={sinActivar ? "Tu entrenador lo activará pronto." : "Comprueba la conexión y vuelve a intentarlo."}
+          conReintento={!sinActivar}
+        />
       </Pantalla>
     );
   }
 
-  const [pagina, citas, anuncios] = await Promise.all([
+  // Los no leídos se leen ANTES de marcar leído: son los que dice la raya.
+  const [pagina, citas, anuncios, noLeidos] = await Promise.all([
     leerPaginaDelChat(supabase, null),
     leerCitasDelGrupo(supabase, null),
     leerAnunciosFijados(supabase, null),
+    leerNoLeidosDelChat(supabase),
   ]);
-  const mensajes = pagina.estado === "ok" ? pagina.datos : [];
+
+  if (pagina.estado !== "ok") {
+    return (
+      <Pantalla>
+        <FalloDelChat barra={{ volver, avatar: <Avatar nombre={contexto.datos.nombre} quien="grupo" />, nombre: contexto.datos.nombre }} titulo="No se ha podido cargar el chat del grupo" />
+      </Pantalla>
+    );
+  }
+
+  const mensajes = pagina.datos;
   const fotos = await firmarFotos(supabase, mensajes.map((m) => m.adjuntoPath ?? "").filter(Boolean));
-  if (pagina.estado === "ok") void marcarChatLeido(supabase, null);
+  void marcarChatLeido(supabase, null);
 
   return (
     <Pantalla>
@@ -75,7 +85,10 @@ export default async function ChatDelGrupoPage() {
         inicial={{ mensajes, fotos }}
         citas={citas.estado === "ok" ? citas.datos : []}
         anuncios={anuncios.estado === "ok" ? anuncios.datos : []}
-        arriba={<SelectorDeVista vista="chat" />}
+        volver={volver}
+        // El reloj del servidor: el cliente hidrata con el mismo «hoy».
+        ahora={new Date().toISOString()}
+        sinLeer={noLeidos.estado === "ok" ? (noLeidos.datos.get(contexto.datos.groupId) ?? 0) : 0}
       />
     </Pantalla>
   );

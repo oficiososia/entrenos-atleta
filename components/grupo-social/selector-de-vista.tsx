@@ -3,15 +3,20 @@ import { SelectorSegmentadoDeEnlaces } from "@/components/ui/selector-segmentado
 import styles from "./grupo.module.css";
 
 /**
- * Arriba de `/grupo`, `/grupo/chat` y `/coach`: **Grupo** · **Chat** ·
- * **Entrenador** (Grupo primero desde el rediseño «Pulso», 23-dic-2026) (1-nov-2026 la pestaña «Coach» pasó a «Grupo» con el chat
- * del entrenador dentro; 11-nov-2026 llega el chat DEL GRUPO, primera vista).
- * Son rutas y no un estado: los avisos push apuntan a `/grupo/chat` y `/coach`.
+ * Arriba de `/grupo` y `/grupo/mensajes`: **Grupo** · **Mensajes**.
+ *
+ * Hasta el chat nuevo (23-dic-2026) eran tres: Grupo · Chat · Entrenador, y
+ * cada chat se abría DENTRO de la pestaña, con el segmentado encima. Ahora una
+ * conversación es una pantalla empujada, con su barra y su «volver», y el
+ * segundo segmento es la lista de conversaciones (la del entrenador y la del
+ * grupo). Las rutas de los chats no cambian (`/coach`, `/grupo/chat`): los
+ * avisos push apuntan a ellas.
  *
  * Solo se pinta si el atleta tiene grupo; sin grupo, la pestaña lleva directo
- * al chat (`app/(app)/grupo/page.tsx` redirige) y no hay nada que elegir.
+ * al chat del entrenador (`app/(app)/grupo/page.tsx` redirige) y no hay nada
+ * que elegir.
  */
-export function SelectorDeVista({ vista }: { vista: "chat" | "grupo" | "entrenador" }) {
+export function SelectorDeVista({ vista }: { vista: "grupo" | "mensajes" }) {
   return (
     <div className={styles.selector}>
       <SelectorSegmentadoDeEnlaces
@@ -19,8 +24,7 @@ export function SelectorDeVista({ vista }: { vista: "chat" | "grupo" | "entrenad
         valor={vista}
         opciones={[
           { id: "grupo", etiqueta: "Grupo", href: "/grupo" },
-          { id: "chat", etiqueta: "Chat", href: "/grupo/chat" },
-          { id: "entrenador", etiqueta: "Entrenador", href: "/coach" },
+          { id: "mensajes", etiqueta: "Mensajes", href: "/grupo/mensajes" },
         ]}
       />
     </div>

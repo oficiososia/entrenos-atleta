@@ -362,3 +362,208 @@ test("la entrada animada, llegando a Potencia con un toque: hay trazo antes de 1
     await aparte.close();
   }
 });
+
+/* ── El chat ──────────────────────────────────────────────────────────────
+ *
+ * La misma regla en las tres pantallas del chat (25-dic-2026): la lista de
+ * conversaciones, la conversación con el entrenador y el chat del grupo. Aquí
+ * no hay trazos que contar: lo que no puede faltar es la barra, el campo de
+ * escribir, cada burbuja, cada separador de día y cada fila de la lista, y que
+ * el esqueleto de carga haya dejado su sitio al contenido.
+ *
+ * Cada una de esas piezas lleva `data-pieza` (`barra`, `campo`, `burbuja`,
+ * `dia`, `aviso`, `fila`). Se mira lo mismo que en las gráficas, lo que hay en
+ * pantalla: la opacidad de toda su cadena, su tamaño frente al de su maqueta
+ * (una entrada parada a medio `scale` la deja pequeña) y, en la captura, que
+ * dentro de su caja haya TINTA (píxeles distintos del color que más se repite:
+ * el texto, un icono, el borde de la burbuja contra la página). El fondo de la
+ * burbuja no se exige: una foto, una tarjeta o un texto apretado lo tapan casi
+ * entero. La burbuja nacía con una animación CSS desde opacidad 0: con el
+ * reloj parado, el mensaje no se veía. Ahora está dibujada y su entrada es un añadido
+ * (`components/chat/entrada.ts`).
+ *
+ * Mismas seis condiciones y mismo arnés. Una ruta a la que la cuenta no llega
+ * (sin grupo, sin entrenador) se anota y se salta.
+ */
+
+const CHAT = [
+  { ruta: "/grupo/mensajes", espera: '[data-pieza="fila"]' },
+  { ruta: "/coach", espera: '[data-pieza="campo"]' },
+  { ruta: "/grupo/chat", espera: '[data-pieza="campo"]' },
+];
+
+/** Lo mínimo para decir que dentro de una pieza hay algo escrito o dibujado. */
+const TINTA_MINIMA_PX = 10;
+
+type Pieza = {
+  n: number;
+  pieza: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  opacidad: number;
+  /** Cuánto de su caja de maqueta ocupa en pantalla. */
+  ocupa: number;
+  /** Lo que dice el navegador: ni `visibility: hidden` ni `content-visibility`. */
+  visible: boolean;
+};
+
+type LecturaDePieza = Pieza & { tinta: number };
+
+/** Las piezas que caben enteras en la vista (lo que queda por encima del hilo, sin scroll, no se puede contar). */
+async function piezas(page: Page): Promise<Pieza[]> {
+  return page.evaluate(() => {
+    const hilo = document.querySelector('[role="log"]')?.getBoundingClientRect();
+    return [...document.querySelectorAll<HTMLElement>("[data-pieza]")]
+      .filter((el) => el.getBoundingClientRect().width > 0)
+      .map((el) => {
+        const r = el.getBoundingClientRect();
+        let opacidad = 1;
+        for (let nodo: Element | null = el; nodo; nodo = nodo.parentElement) opacidad *= parseFloat(getComputedStyle(nodo).opacity);
+        const maqueta = el.offsetWidth * el.offsetHeight;
+        const enElHilo = hilo && el.closest('[role="log"]') ? r.top >= hilo.top - 1 && r.bottom <= hilo.bottom + 1 : true;
+        const cabe = enElHilo && r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight && r.right <= innerWidth;
+        const medida = {
+          pieza: el.getAttribute("data-pieza") ?? "",
+          x: r.x,
+          y: r.y,
+          w: r.width,
+          h: r.height,
+          opacidad,
+          ocupa: maqueta > 0 ? (r.width * r.height) / maqueta : 1,
+          visible: el.checkVisibility({ visibilityProperty: true }),
+        };
+        return cabe ? [medida] : [];
+      })
+      .flat()
+      .map((m, n) => ({ n, ...m }));
+  });
+}
+
+/** Cuenta, en la captura, la tinta de cada pieza. */
+async function leerPiezas(page: Page, lector: Page, sinAnimaciones: boolean): Promise<LecturaDePieza[]> {
+  const lista = await piezas(page);
+  const png = await page.screenshot({ scale: "css", animations: sinAnimaciones ? "disabled" : "allow" });
+  const cuentas = await lector.evaluate(
+    async ({ b64, lista }) => {
+      const img = new Image();
+      img.src = `data:image/png;base64,${b64}`;
+      await img.decode();
+      const lienzo = document.createElement("canvas");
+      lienzo.width = img.width;
+      lienzo.height = img.height;
+      const ctx = lienzo.getContext("2d", { willReadFrequently: true })!;
+      ctx.drawImage(img, 0, 0);
+      return lista.map((m) => {
+        const x0 = Math.max(0, Math.floor(m.x));
+        const y0 = Math.max(0, Math.floor(m.y));
+        const x1 = Math.min(img.width, Math.ceil(m.x + m.w));
+        const y1 = Math.min(img.height, Math.ceil(m.y + m.h));
+        if (x1 <= x0 || y1 <= y0) return { tinta: 0 };
+        const datos = ctx.getImageData(x0, y0, x1 - x0, y1 - y0).data;
+        // El color que más se repite en la caja (a 5 bits por canal) es su fondo, sea el que sea.
+        const veces = new Map<number, number>();
+        for (let i = 0; i < datos.length; i += 4) {
+          const k = ((datos[i] >> 3) << 10) | ((datos[i + 1] >> 3) << 5) | (datos[i + 2] >> 3);
+          veces.set(k, (veces.get(k) ?? 0) + 1);
+        }
+        let comun = 0;
+        let cuantas = 0;
+        for (const [k, v] of veces) {
+          if (v > cuantas) {
+            comun = k;
+            cuantas = v;
+          }
+        }
+        const base = [((comun >> 10) & 31) << 3, ((comun >> 5) & 31) << 3, (comun & 31) << 3];
+        let tinta = 0;
+        for (let i = 0; i < datos.length; i += 4) {
+          if ((datos[i] - base[0]) ** 2 + (datos[i + 1] - base[1]) ** 2 + (datos[i + 2] - base[2]) ** 2 > 48 * 48) tinta++;
+        }
+        return { tinta };
+      });
+    },
+    { b64: png.toString("base64"), lista },
+  );
+  return lista.map((m, i) => ({ ...m, ...cuentas[i] }));
+}
+
+const nombreDePieza = (ruta: string, m: Pieza) => `${ruta} · ${m.pieza} nº ${m.n} (${Math.round(m.w)}×${Math.round(m.h)} px en ${Math.round(m.x)},${Math.round(m.y)})`;
+
+/** Antes de 1 s: toda pieza tiene ya algo dentro. */
+function conTinta(ruta: string, lecturas: LecturaDePieza[]) {
+  for (const m of lecturas) expect.soft(m.tinta, `${nombreDePieza(ruta, m)}: vacía antes de 1 s`).toBeGreaterThanOrEqual(TINTA_MINIMA_PX);
+}
+
+/** En reposo: cada pieza está entera, a toda su opacidad y a su tamaño. */
+function piezasEnteras(ruta: string, lecturas: LecturaDePieza[]) {
+  for (const m of lecturas) {
+    expect.soft(m.visible, `${nombreDePieza(ruta, m)}: oculta en reposo`).toBe(true);
+    expect.soft(m.opacidad, `${nombreDePieza(ruta, m)}: opacidad en reposo`).toBeGreaterThan(0.99);
+    expect.soft(m.ocupa, `${nombreDePieza(ruta, m)}: tamaño en reposo frente al de su maqueta`).toBeGreaterThan(0.9);
+    expect.soft(m.tinta, `${nombreDePieza(ruta, m)}: sin nada dentro en reposo`).toBeGreaterThanOrEqual(TINTA_MINIMA_PX);
+  }
+}
+
+async function recorrerElChat(browser: Browser, baseURL: string, condicion: Condicion) {
+  const ctx = await contexto(browser, baseURL, condicion);
+  const aparte = await browser.newContext();
+  const lector = await aparte.newPage();
+  const sinAnimaciones = condicion === "captura sin animaciones" || condicion === "pausa y captura sin animaciones";
+  let medidas = 0;
+  try {
+    for (const { ruta, espera } of CHAT) {
+      const page = await ctx.newPage();
+      if (condicion === "reloj parado") {
+        const cdp = await ctx.newCDPSession(page);
+        await cdp.send("Animation.enable");
+        await cdp.send("Animation.setPlaybackRate", { playbackRate: 0 });
+      }
+      await page.goto(ruta, { waitUntil: "commit" });
+      // El contenido sustituye al esqueleto: la pieza que solo existe ya cargada.
+      const hay = await page
+        .locator(`${espera}:visible`)
+        .first()
+        .waitFor({ state: "visible", timeout: 15_000 })
+        .then(
+          () => true,
+          () => false,
+        );
+      const llego = new URL(page.url()).pathname;
+      if (!hay || llego !== ruta) {
+        test.info().annotations.push({ type: "sin chat", description: llego === ruta ? ruta : `${ruta} acaba en ${llego}` });
+        await page.close();
+        continue;
+      }
+      const t0 = Date.now();
+      await page.waitForTimeout(700);
+      const pronto = await leerPiezas(page, lector, sinAnimaciones);
+      expect.soft(Date.now() - t0, `${ruta}: la primera lectura cae dentro del primer segundo`).toBeLessThan(1000);
+      conTinta(ruta, pronto);
+      await page.waitForTimeout(REPOSO_MS - (Date.now() - t0));
+      const reposo = await leerPiezas(page, lector, sinAnimaciones);
+      piezasEnteras(ruta, reposo);
+      expect.soft(await page.locator('[aria-busy="true"]:visible').count(), `${ruta}: no queda esqueleto de carga en reposo`).toBe(0);
+      if (ruta !== "/grupo/mensajes") {
+        for (const fija of ["barra", "campo"]) {
+          expect.soft(reposo.filter((m) => m.pieza === fija).length, `${ruta}: la pieza «${fija}» está a la vista`).toBe(1);
+        }
+      }
+      test.info().annotations.push({ type: "piezas", description: `${ruta}: ${reposo.length} (${reposo.filter((m) => m.pieza === "burbuja").length} burbujas)` });
+      medidas += reposo.length;
+      await page.close();
+    }
+  } finally {
+    await ctx.close();
+    await aparte.close();
+  }
+  test.skip(medidas === 0, "la cuenta no llega a ninguna pantalla del chat");
+}
+
+for (const condicion of CONDICIONES) {
+  test(`el chat está dibujado al cargar, sin tocar nada: ${condicion}`, async ({ browser, baseURL }) => {
+    test.setTimeout(120_000);
+    await recorrerElChat(browser, baseURL!, condicion);
+  });
+}
