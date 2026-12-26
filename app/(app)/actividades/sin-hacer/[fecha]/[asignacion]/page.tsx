@@ -54,7 +54,7 @@ export default async function SesionSinHacerPage({
   const origen = origenDeLaFicha(desde);
   const laFicha = hrefDeLaFicha(fecha, { sesion: sesion.id, desde: origen });
   const hecha = sesion.actividades_emparejadas[0]?.activity.id;
-  if (hecha) redirect(`/actividades/${hecha}`);
+  if (hecha) redirect(`/actividades/${hecha}${origen ? `?desde=${origen}` : ""}`);
   const hoy = todayIso();
   if (sesion.status !== "planned" || fecha >= hoy) redirect(laFicha);
 

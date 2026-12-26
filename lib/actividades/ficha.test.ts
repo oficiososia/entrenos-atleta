@@ -18,6 +18,7 @@ import {
   repeticionesDeLaFicha,
   resumenDeLaBanda,
   tiempoEnZona,
+  vueltaDeLaFicha,
   type ActividadParaCifras,
 } from "./ficha";
 
@@ -280,6 +281,35 @@ describe("origenDeLaFicha", () => {
     expect(origenDeLaFicha("https://nexo.test/ajustes", "nexo.test")).toEqual(d);
     expect(origenDeLaFicha("no es una url", "nexo.test")).toEqual(d);
     expect(origenDeLaFicha(null, "nexo.test")).toEqual(d);
+  });
+});
+
+describe("vueltaDeLaFicha", () => {
+  const base = { desde: undefined, referer: null, host: "nexo.test", dia: "2026-12-22" };
+
+  it("`desde=calendario` vuelve al día exacto del que se vino, o al de la actividad si no se sabe", () => {
+    const desde = "calendario";
+    expect(vueltaDeLaFicha({ ...base, desde, referer: "https://nexo.test/calendario/dia/2026-12-22?sesion=a-1" })).toEqual({
+      href: "/calendario/dia/2026-12-22?sesion=a-1",
+      etiqueta: "Calendario",
+    });
+    for (const referer of [null, "https://nexo.test/actividades/i123?desde=calendario", "https://otra.test/calendario/dia/2026-01-01"]) {
+      expect(vueltaDeLaFicha({ ...base, desde, referer })).toEqual({ href: "/calendario/dia/2026-12-22", etiqueta: "Calendario" });
+    }
+  });
+
+  it("los demás orígenes conocidos, por el mapa único", () => {
+    expect(vueltaDeLaFicha({ ...base, desde: "avisos" })).toEqual({ href: "/avisos", etiqueta: "Avisos" });
+    expect(vueltaDeLaFicha({ ...base, desde: "hoy", referer: "https://nexo.test/" })).toEqual({ href: "/", etiqueta: "Hoy" });
+    expect(vueltaDeLaFicha({ ...base, desde: "chat", referer: "https://nexo.test/calendario" })).toEqual({ href: "/coach", etiqueta: "Chat" });
+  });
+
+  it("sin `desde`, o con uno inventado o repetido, la pantalla de la que se vino", () => {
+    const referer = "https://nexo.test/analitica";
+    for (const desde of [undefined, "//otra.web", ["calendario", "hoy"]]) {
+      expect(vueltaDeLaFicha({ ...base, desde, referer })).toEqual({ href: "/analitica", etiqueta: "Analítica" });
+    }
+    expect(vueltaDeLaFicha(base)).toEqual({ href: "/actividades", etiqueta: "Actividades" });
   });
 });
 

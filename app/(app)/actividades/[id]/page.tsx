@@ -23,10 +23,10 @@ import {
   horaCorta,
   fraseDelRpe,
   motivoSinRecorrido,
-  origenDeLaFicha,
   reducirSeries,
   repeticionesDeLaFicha,
   tiempoEnZona,
+  vueltaDeLaFicha,
 } from "@/lib/actividades/ficha";
 import {
   formatDistance,
@@ -40,6 +40,7 @@ import { esIdIntervals, esIdTp, etiquetaOrigen, type Actividad } from "@/lib/act
 import { detectIntervals } from "@/lib/actividades/intervals-detect";
 import { largosTotales } from "@/lib/actividades/largos";
 import { leerRecordsGuardados, marcasDeLaFicha } from "@/lib/actividades/marcas-de-la-ficha";
+import { vueltaDesde, type Desde } from "@/lib/avisos/destinos";
 import { hrefDeLaFicha } from "@/lib/detalle-sesion/enlace";
 import { leerActividad, type FilaConocida } from "@/lib/actividades/leer";
 import { buildOverlay } from "@/lib/actividades/overlay";
@@ -141,12 +142,13 @@ async function traerDetalleQueFalta(a: Actividad, athleteId: string): Promise<bo
 }
 
 /** La actividad y su detalle, con el id CANÓNICO: si no existe es un 404, y pedida por el de su gemela, una redirección. */
-async function leerConSuDetalle(id: string, conocida: FilaConocida, athleteId: string): Promise<{ activity: Actividad; detail: DetalleGuardado | null }> {
+async function leerConSuDetalle(id: string, conocida: FilaConocida, athleteId: string, desde: Desde): Promise<{ activity: Actividad; detail: DetalleGuardado | null }> {
   const primera = await leer(id, conocida);
   if (!primera) notFound();
   // Pedida por el id de TrainingPeaks de una sesión que también está en
   // intervals.icu: la actividad es UNA, con el id de intervals.icu.
-  if (primera.id !== id) redirect(`/actividades/${primera.id}`);
+  // La redirección conserva de dónde se vino.
+  if (primera.id !== id) redirect(`/actividades/${primera.id}${vueltaDesde(desde) ? `?desde=${desde}` : ""}`);
   const detail = detalleDe(primera);
   // Sin detalle guardado: se pide a su fuente (camino excepcional) y se relee.
   if (detail || !(await traerDetalleQueFalta(primera, athleteId))) return { activity: primera, detail };
@@ -297,8 +299,14 @@ async function MasCuandoLlegue({ descripcion, segmentos }: { descripcion: string
 
 const primerNombre = (nombre: string) => nombre.trim().split(/\s+/)[0] || nombre;
 
-export default async function ActivityDetailPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
+export default async function ActivityDetailPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ desde?: string | string[] }>;
+}) {
+  const [{ id }, { desde }] = await Promise.all([params, searchParams]);
   // Id canónico: el de intervals.icu (`i` + dígitos) o el de TrainingPeaks (`tp-<uuid>`).
   if (!esIdTp(id) && !esIdIntervals(id)) notFound();
 
@@ -308,7 +316,6 @@ export default async function ActivityDetailPage({ params }: { params: Promise<{
     headers(),
     createClient().then((sb) => leerDuenoDeLaActividad(sb, id)),
   ]);
-  const volver = origenDeLaFicha(cabeceras.get("referer"), cabeceras.get("host"));
   const hoy = todayIso();
 
   if (!dueno.ok) throw new Error("No hemos podido cargar esta actividad.");
@@ -329,8 +336,9 @@ export default async function ActivityDetailPage({ params }: { params: Promise<{
     athlete.coach_id ? (await leerNotasDeLasSesiones(athlete.id, athlete.coach_id, [sesionId])).get(sesionId) : undefined;
   const aplausosDe = (item: ItemConAplausos) => leerAplausosDeLaFicha(supabase, item);
 
-  const actividadPedida = yaPedida(leerConSuDetalle(id, fila, athlete.id));
+  const actividadPedida = yaPedida(leerConSuDetalle(id, fila, athlete.id, desde));
   const diaConocido = fila.start_date_local.slice(0, 10);
+  const volver = vueltaDeLaFicha({ desde, referer: cabeceras.get("referer"), host: cabeceras.get("host"), dia: diaConocido });
   const sesionesPedidas = yaPedida(leerSesionesDelDia(diaConocido));
   // Los umbrales VIGENTES (los de sus zonas): con ellos se reconocen las
   // series. Si no se pueden leer, no se reconoce ninguna.

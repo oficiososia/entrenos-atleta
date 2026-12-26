@@ -145,14 +145,14 @@ const filaIcu = (over: Partial<FilaIntervals> = {}): FilaIntervals => ({
   ...over,
 });
 
-const pagina = (id: string) => ActivityDetailPage({ params: Promise.resolve({ id }) });
+const pagina = (id: string, desde?: string) => ActivityDetailPage({ params: Promise.resolve({ id }), searchParams: Promise.resolve({ desde }) });
 
 /** El HTML, sin los comentarios con los que React marca los `<Suspense>`. */
 const enTexto = async (html: ReadableStream) => (await new Response(html).text()).replace(/<!--.*?-->/g, "");
 
 /** La ficha entera: espera a lo que llega después. Con el tope de tamaño quitado, cada cosa sale en su sitio. */
-async function pintar(id: string) {
-  const { prelude } = await prerender(await pagina(id), { progressiveChunkSize: Infinity });
+async function pintar(id: string, desde?: string) {
+  const { prelude } = await prerender(await pagina(id, desde), { progressiveChunkSize: Infinity });
   return enTexto(prelude);
 }
 
@@ -947,6 +947,17 @@ describe("la vuelta", () => {
     const out = await pintar(ID_ICU);
     expect(out).toContain("Calendario");
     expect(out).toContain('href="/calendario?semana=2026-03-09"');
+  });
+
+  it("con `?desde=calendario` vuelve al día, también tras una recarga y al redirigir a la gemela", async () => {
+    devolver([filaIcu()], [], ID_ICU);
+    const out = await pintar(ID_ICU, "calendario");
+    expect(out).toContain('href="/calendario/dia/2026-03-14"');
+    expect(out).toContain("Calendario");
+
+    devolver([filaIcu()], [filaTp()], ID_TP);
+    await expect(pintar(ID_TP, "calendario")).rejects.toThrow(`NEXT_REDIRECT /actividades/${ID_ICU}?desde=calendario`);
+    await expect(pintar(ID_TP, "//otra.web")).rejects.toThrow(new RegExp(`/actividades/${ID_ICU}$`));
   });
 });
 

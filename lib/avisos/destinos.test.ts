@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { hrefDeLaFicha } from "@/lib/detalle-sesion/enlace";
+import { hrefDeLaActividad, hrefDeLaFicha } from "@/lib/detalle-sesion/enlace";
 
 import {
   conOrigen,
   DESDE_AVISOS,
+  DESDE_CALENDARIO,
   DESDE_CHAT,
   DESDE_GRUPO,
   DESDE_HOY,
@@ -14,6 +15,7 @@ import {
   hrefDeLaSesion,
   hrefDelCalendario,
   VUELTA_A_AVISOS,
+  VUELTA_A_CALENDARIO,
   VUELTA_A_CHAT,
   VUELTA_A_GRUPO,
   VUELTA_A_HOY,
@@ -57,6 +59,12 @@ describe("de dónde se vino (`?desde=`)", () => {
     expect(vueltaDesde(new URL(href, "https://nexo.test").searchParams.get("desde"))).toBe(VUELTA_A_CHAT);
   });
 
+  it("«calendario» da la vuelta al Calendario (lo pone la actividad abierta desde el día)", () => {
+    expect(vueltaDesde("calendario")).toEqual({ href: "/calendario", texto: "Calendario" });
+    const href = hrefDeLaActividad("i123", { desde: DESDE_CALENDARIO });
+    expect(vueltaDesde(new URL(href, "https://nexo.test").searchParams.get("desde"))).toBe(VUELTA_A_CALENDARIO);
+  });
+
   it("los chats vuelven a donde se vino, y sin `desde` a su sitio de siempre", () => {
     // `/coach`: `vueltaDesde(desde) ?? VUELTA_A_HOY`; `/grupo/chat`: `?? VUELTA_A_GRUPO`.
     for (const [desde, texto, href] of [
@@ -74,7 +82,7 @@ describe("de dónde se vino (`?desde=`)", () => {
   });
 
   it("sin `desde`, o con uno que no conoce, no dice nada: el destino pinta su vuelta de siempre", () => {
-    for (const valor of [undefined, null, "", "Hoy", "Avisos", " avisos", "avisos/", "calendario", "Mensajes", "/avisos", "/grupo/mensajes"]) {
+    for (const valor of [undefined, null, "", "Hoy", "Avisos", " avisos", "avisos/", "Calendario", "Mensajes", "/avisos", "/grupo/mensajes"]) {
       expect(vueltaDesde(valor)).toBeNull();
       expect(vuelveAAvisos(valor)).toBe(false);
     }

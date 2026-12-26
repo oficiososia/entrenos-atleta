@@ -16,8 +16,9 @@
  * Es el ÚNICO mapa de `?desde=` de la app. Conoce «avisos», «hoy» (el origen
  * que ya usaba la ficha de la sesión, `lib/detalle-sesion/enlace.ts`),
  * «mensajes» (la lista de conversaciones de Grupo, `lib/chat/conversaciones.ts`),
- * «grupo» y «chat» (la tarjeta de una sesión citada en la conversación con el
- * entrenador). Lo usan la ficha de la sesión, los dos chats (`/coach`,
+ * «grupo», «chat» (la tarjeta de una sesión citada en la conversación con el
+ * entrenador) y «calendario» (una actividad abierta desde la ficha del día).
+ * Lo usan la ficha de la sesión, la de la actividad, los dos chats (`/coach`,
  * `/grupo/chat`) y «Preparar carrera». Un origen nuevo se añade en `VUELTAS`.
  */
 
@@ -54,6 +55,12 @@ export const DESDE_CHAT = "chat";
 /** La vuelta al chat con el entrenador: se llama como su entrada del menú. */
 export const VUELTA_A_CHAT = { href: "/coach", texto: "Chat" } as const;
 
+/** El valor de `?desde=` que dice «vengo del Calendario» (la ficha del día, `hrefDeLaActividad`). */
+export const DESDE_CALENDARIO = "calendario";
+
+/** La vuelta al Calendario. La ficha de la actividad le pone su día (`vueltaDeLaFicha`). */
+export const VUELTA_A_CALENDARIO = { href: "/calendario", texto: "Calendario" } as const;
+
 /** Lo que pinta un botón de volver: a dónde lleva y qué dice. */
 export interface Vuelta {
   readonly href: string;
@@ -70,6 +77,7 @@ const VUELTAS: Readonly<Record<string, Vuelta>> = {
   [DESDE_MENSAJES]: VUELTA_A_MENSAJES,
   [DESDE_GRUPO]: VUELTA_A_GRUPO,
   [DESDE_CHAT]: VUELTA_A_CHAT,
+  [DESDE_CALENDARIO]: VUELTA_A_CALENDARIO,
 };
 
 /**

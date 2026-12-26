@@ -9,8 +9,9 @@
  *    mucho menos de lo que llegaba.
  *  · `cifrasDeLaFicha`: las seis cifras de cabecera, solo las que tienen dato.
  *  · `filasDelPlan`: «Lo que tocaba», plan contra hecho.
- *  · `origenDeLaFicha`: a dónde vuelve el botón de atrás y cómo se llama.
+ *  · `vueltaDeLaFicha`: a dónde vuelve el botón de atrás y cómo se llama.
  */
+import { VUELTA_A_CALENDARIO, vueltaDesde, type Desde } from "@/lib/avisos/destinos";
 import type { DisciplineCode } from "@/lib/design/tokens";
 
 import {
@@ -466,6 +467,30 @@ export function origenDeLaFicha(referer: string | null | undefined, host: string
   const o = ORIGENES.find((x) => ruta === x.prefijo || ruta.startsWith(`${x.prefijo}/`));
   if (!o) return POR_DEFECTO;
   return { href: `${ruta}${consulta}`, etiqueta: o.etiqueta };
+}
+
+/**
+ * La vuelta de la ficha: manda el `?desde=` de la dirección (`vueltaDesde`, el
+ * mapa único); sin él, la pantalla de la que se vino (`origenDeLaFicha`). Si
+ * los dos dicen lo mismo gana la dirección exacta de la que se vino, con su
+ * sesión o su filtro. Si no se sabe cuál era (una recarga, un enlace
+ * guardado), «Calendario» lleva al día de la actividad.
+ */
+export function vueltaDeLaFicha({
+  desde,
+  referer,
+  host,
+  dia,
+}: {
+  desde: Desde;
+  referer: string | null | undefined;
+  host: string | null | undefined;
+  dia: string;
+}): OrigenDeLaFicha {
+  const deLaCabecera = origenDeLaFicha(referer, host);
+  const conocida = vueltaDesde(desde);
+  if (!conocida || conocida.texto === deLaCabecera.etiqueta) return deLaCabecera;
+  return { href: conocida === VUELTA_A_CALENDARIO ? `/calendario/dia/${dia}` : conocida.href, etiqueta: conocida.texto };
 }
 
 /* ─────────────────────────────────────────────────────────────── El RPE */
