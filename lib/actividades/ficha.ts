@@ -279,21 +279,79 @@ export interface RepeticionesDeLaFicha {
   nadando?: boolean;
 }
 
-/**
- * Las repeticiones que el reloj dejó ver (`detectIntervals`) contra la banda
- * que pedía el plan en sus series (`buildOverlay`). Sin al menos dos
- * repeticiones no hay nada que comparar.
- */
 /** Un tramo del plan, como lo da `buildOverlay`: su zona y, rara vez, sus límites ya en cifras. */
 export interface TramoDelPlan {
   kind: "interval" | "rest" | "ramp";
   zone?: string | null;
   targetMin: number | null;
   targetMax: number | null;
+  /** Su sitio en el tiempo, ya estirado a lo que duró la actividad. */
+  startS?: number;
+  endS?: number;
+}
+
+type Reconocida = { duration_s: number; mean_watts: number | null; mean_hr: number | null; mean_pace_s_per_km: number | null; basis: "power" | "pace" | "hr" };
+
+const medianaDe = (v: readonly number[]) => [...v].sort((a, b) => a - b)[Math.floor(v.length / 2)] ?? 0;
+
+/**
+ * Las series que pedía el plan: cuántas y cuánto dura cada una (`null` si no
+ * lo dice). Son los tramos de Z4 para arriba o, si no los hay, los de la zona
+ * más alta; dos seguidos sin nada en medio son uno. `"mezcla"` si pide a la vez
+ * dos intensidades fuertes. `null` sin pasos que contar.
+ */
+function seriesDelPlan(plan: readonly TramoDelPlan[], base: Reconocida["basis"]): { n: number; dura: number | null } | "mezcla" | null {
+  const conZona = plan.some((p) => p.kind === "interval" && /Z[1-8]/i.test(p.zone ?? ""));
+  const nivel = (p: TramoDelPlan): number | null => {
+    if (p.kind !== "interval") return null;
+    if (conZona) return Number(/Z([1-8])/i.exec(p.zone ?? "")?.[1] ?? NaN) || null;
+    return esNumero(p.targetMax) ? (base === "pace" ? -p.targetMax : p.targetMax) : null;
+  };
+  const niveles = plan.map(nivel);
+  const vistos = niveles.filter((x): x is number => x != null);
+  if (vistos.length === 0) return null;
+  const tope = Math.max(...vistos);
+  if (conZona && vistos.some((x) => x >= 4 && x !== tope)) return "mezcla";
+  let n = 0;
+  const duran: number[] = [];
+  plan.forEach((p, i) => {
+    if (niveles[i] !== tope) return;
+    const dura = esNumero(p.startS) && esNumero(p.endS) ? p.endS - p.startS : null;
+    if (i > 0 && niveles[i - 1] === tope) {
+      if (dura != null && duran.length > 0) duran[duran.length - 1] += dura;
+      return;
+    }
+    n += 1;
+    if (dura != null) duran.push(dura);
+  });
+  return { n, dura: duran.length > 0 ? medianaDe(duran) : null };
 }
 
 /**
- * Las series reconocidas contra la banda que pedía el plan.
+ * ¿Son estas las series de la sesión? Lo que el reloj deja ver no siempre lo
+ * es: una salida con cuestas también tiene esfuerzos y recuperaciones. Ante la
+ * duda no se enseñan, y «Lo que tocaba» se queda en el plan contra el total.
+ *
+ *  · Con pasos en el plan: tienen que ser más o menos las que pedía (de la
+ *    mitad a una de más por cada cinco) y durar más o menos lo mismo.
+ *  · Sin ellos (un plan de solo texto): tienen que ser claramente iguales.
+ */
+function sonLasSeries(hechas: readonly Reconocida[], valores: readonly number[], pedidas: ReturnType<typeof seriesDelPlan>): boolean {
+  if (pedidas === "mezcla") return false;
+  const n = hechas.length;
+  const dura = medianaDe(hechas.map((x) => x.duration_s));
+  if (pedidas) {
+    if (pedidas.n < 2 || n < pedidas.n / 2 || n > pedidas.n + Math.floor(pedidas.n / 5)) return false;
+    return pedidas.dura == null || (dura >= pedidas.dura * 0.5 && dura <= pedidas.dura * 2);
+  }
+  const valor = medianaDe(valores);
+  const parecidas = (v: readonly number[], centro: number, margen: number) => v.filter((x) => Math.abs(x - centro) <= centro * margen).length >= v.length * 0.75;
+  return parecidas(hechas.map((x) => x.duration_s), dura, 0.25) && parecidas(valores, valor, 0.12);
+}
+
+/**
+ * Las series reconocidas (`detectIntervals`) contra la banda que pedía el
+ * plan (`buildOverlay`). `null` con menos de dos o si no son las de la sesión.
  *
  * El árbol de pasos guarda la ZONA («Z5»), no los vatios. Con potencia, la
  * banda sale de las zonas del propio atleta (`vatiosDeLaZona`: la misma cuenta
@@ -301,14 +359,16 @@ export interface TramoDelPlan {
  * no tiene tabla de zonas de pulso, y el ritmo no se pinta en banda.
  */
 export function repeticionesDeLaFicha(
-  intervalos: readonly { duration_s: number; mean_watts: number | null; mean_hr: number | null; mean_pace_s_per_km: number | null; basis: "power" | "pace" | "hr" }[],
+  intervalos: readonly Reconocida[],
   plan: readonly TramoDelPlan[],
   vatiosDeLaZona?: (zona: string) => { min: number; max: number } | null,
   nadando = false,
 ): RepeticionesDeLaFicha | null {
   if (intervalos.length < 2) return null;
   const base = intervalos[0].basis;
-  const valorDe = (i: (typeof intervalos)[number]) => (base === "power" ? i.mean_watts : base === "hr" ? i.mean_hr : i.mean_pace_s_per_km);
+  const valorDe = (i: Reconocida) => (base === "power" ? i.mean_watts : base === "hr" ? i.mean_hr : i.mean_pace_s_per_km);
+  const pedidas = seriesDelPlan(plan, base);
+  if (!sonLasSeries(intervalos, intervalos.map((i) => valorDe(i) ?? 0), pedidas)) return null;
   // Los límites de cada serie del plan: los que traiga o, con potencia, los de su zona.
   const conLimites = plan.map((p) => {
     if (p.kind !== "interval" || (esNumero(p.targetMin) && esNumero(p.targetMax))) return p;
@@ -328,8 +388,8 @@ export function repeticionesDeLaFicha(
   // El objetivo del plan puede venir en otra unidad que la de las repeticiones
   // (pulso en el plan, vatios en el reloj): una banda que no se parece a lo
   // medido no se pinta.
-  const medidos = intervalos.map(valorDe).filter((v): v is number => esNumero(v) && v > 0).sort((a, b) => a - b);
-  const mediana = medidos.length ? medidos[Math.floor(medidos.length / 2)] : null;
+  const medidos = intervalos.map(valorDe).filter((v): v is number => esNumero(v) && v > 0);
+  const mediana = medidos.length ? medianaDe(medidos) : null;
   const bandaCreible = banda != null && mediana != null && mediana >= banda.min * 0.5 && mediana <= banda.max * 2 ? banda : null;
   for (const i of intervalos) {
     const v = valorDe(i);
@@ -342,7 +402,7 @@ export function repeticionesDeLaFicha(
     });
   }
   return repeticiones.length >= 2
-    ? { delPlan: bandaCreible ? fuertes.length : null, zona: bandaCreible ? zona : null, base, repeticiones, banda: bandaCreible, nadando }
+    ? { delPlan: bandaCreible && pedidas && pedidas !== "mezcla" ? pedidas.n : null, zona: bandaCreible ? zona : null, base, repeticiones, banda: bandaCreible, nadando }
     : null;
 }
 

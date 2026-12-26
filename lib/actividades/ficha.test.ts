@@ -165,6 +165,8 @@ describe("repeticionesDeLaFicha", () => {
         { kind: "interval", targetMin: 320, targetMax: 340 },
         { kind: "rest", targetMin: null, targetMax: null },
         { kind: "interval", targetMin: 320, targetMax: 340 },
+        { kind: "rest", targetMin: null, targetMax: null },
+        { kind: "interval", targetMin: 320, targetMax: 340 },
       ],
     );
     expect(r!.banda).toEqual({ min: 320, max: 340 });

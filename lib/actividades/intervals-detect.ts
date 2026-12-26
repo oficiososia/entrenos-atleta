@@ -1,26 +1,24 @@
 /**
- * Detección heurística de intervalos sostenidos a partir de streams reales.
+ * Las SERIES que hizo el atleta, reconocidas en lo que grabó el reloj. Puro:
+ * lo usa la ficha de la actividad, que además las contrasta con el plan
+ * (`repeticionesDeLaFicha`, `lib/actividades/ficha.ts`) antes de enseñarlas.
  *
- * Funciona sobre la representación compacta resampleada en cubos (típicamente
- * 30s, ver `lib/actividades/detail.ts`). No depende de Supabase, es función pura —
- * se usa en el server (página de detalle de actividad).
+ * El reloj guarda una muestra por segundo (`CUBO_STREAMS_S`) y a ese detalle
+ * ningún esfuerzo es liso: el pedaleo sube y baja, hay segundos sin dar
+ * pedales, el GPS tiembla. Mirar muestra a muestra si se pasa el umbral partía
+ * en trozos una serie de verdad y sacaba series de un rodaje que iba cerca del
+ * umbral (26-dic-2026). Por eso:
  *
- * Algoritmo (alto nivel):
- *  1. Elige la "señal primaria" según disciplina y disponibilidad
- *     (power > pace > hr; ver `decideBasis`).
- *  2. Calcula umbral = 0.90 × valor de referencia del atleta.
- *  3. Marca buckets sobre umbral, los agrupa en runs contiguos.
- *  4. Mergea micro-gaps (gap < bucket_s/2, es decir 0 buckets en el caso 30s).
- *  5. Descarta runs < 30s de duración (ruido).
- *  6. Calcula medias por intervalo y mapea a zona Z1..Z6 sobre fracción del
- *     umbral.
- *
- * Limitaciones conocidas:
- *  - Con bucket de 30s, intervalos de 1' partidos por una mala muestra pueden
- *    fragmentarse. Si pasa, sube el bucket o reduce la duración mínima.
- *  - El umbral relativo (0.90) puede generar falsos positivos en rodajes Z2
- *    de FC si el atleta tiene threshold_hr bajo. Para minimizarlo, exigimos
- *    además que la media del run supere el umbral (no solo "tocarlo").
+ *  1. Se elige la señal: potencia, velocidad o pulso (`decideBasis`). Siempre
+ *     «más es más fuerte»; el ritmo se vuelve a escribir al final.
+ *  2. Se pasa a pasos iguales de 5 s (`REJILLA_S`) y se alisa a 15 s. Donde el
+ *     reloj no grabó (autopausa) no hay esfuerzo.
+ *  3. Esfuerzo es lo que va por encima del 90 % del umbral.
+ *  4. DOS ESFUERZOS SOLO SON DOS SI ENTRE ELLOS HAY UNA RECUPERACIÓN: larga
+ *     para lo que duran (`MIN_RECUPERACION_S`) y claramente más floja que ellos
+ *     (`RECUPERACION`). Un semáforo, un tobogán o el vaivén no lo son, y el
+ *     esfuerzo sigue siendo uno.
+ *  5. Lo que dura menos de 30 s no cuenta.
  */
 
 import type { DisciplineCode } from "@/lib/workouts/stringify";
@@ -56,6 +54,24 @@ export interface AutoInterval {
 
 const THRESHOLD_FACTOR = 0.9;
 const MIN_DURATION_S = 30;
+/** El paso de la rejilla en que se mira la señal. */
+const REJILLA_S = 5;
+/** La ventana del alisado, centrada. */
+const ALISADO_S = 15;
+/** Un hueco sin muestras más largo que esto es una autopausa, no el reloj ahorrando muestras. */
+const HUECO_S = 10;
+/**
+ * Lo mínimo que dura una recuperación: la décima parte del esfuerzo más largo
+ * de los dos, entre 15 s (un 40/20) y un minuto. Quince segundos flojos dentro
+ * de veinte minutos son una rotonda.
+ */
+const MIN_RECUPERACION_S = 15;
+const MAX_RECUPERACION_EXIGIDA_S = 60;
+/**
+ * Una recuperación va como mucho a esta fracción del más flojo de los dos
+ * esfuerzos que separa. El pulso baja despacio y poco, así que se le pide menos.
+ */
+const RECUPERACION: Readonly<Record<IntervalBasis, number>> = { power: 0.8, pace: 0.88, hr: 0.92 };
 
 /* --------------------------------------------------------------------- helpers */
 
@@ -94,27 +110,12 @@ function zoneFromFraction(frac: number): number {
 
 interface Basis {
   kind: IntervalBasis;
-  /** Valores por bucket. Para pace, segundos por km (carrera) o por 100m (natación). */
+  /** La señal por muestra: vatios, m/s o ppm. */
   signal: number[];
-  /** Umbral absoluto en las mismas unidades que `signal`. */
-  threshold: number;
-  /** Comparator: true si el valor del bucket está "sobre umbral" (intenso). */
-  isOverThreshold: (value: number) => boolean;
-}
-
-/**
- * Convierte velocidad (m/s) a segundos por km — útil para carrera. Si v ≤ 0
- * devolvemos +Infinity para que nunca esté "sobre umbral".
- */
-function speedToSPerKm(vMs: number): number {
-  if (!Number.isFinite(vMs) || vMs <= 0) return Number.POSITIVE_INFINITY;
-  return 1000 / vMs;
-}
-
-/** Velocidad → segundos por 100m (natación). */
-function speedToSPer100m(vMs: number): number {
-  if (!Number.isFinite(vMs) || vMs <= 0) return Number.POSITIVE_INFINITY;
-  return 100 / vMs;
+  /** Umbral del atleta en las unidades de `signal`. */
+  umbral: number;
+  /** Metros a los que se da el ritmo (1000; nadando, 100). */
+  metros: number;
 }
 
 /**
@@ -126,148 +127,109 @@ function speedToSPer100m(vMs: number): number {
  *   - natación + velocity + cssSwimSPer100m → pace (s/100m)
  *   - fallback: heartrate + thresholdHr → hr
  */
-function decideBasis(
-  streams: CompactStreamsLike,
-  discipline: DisciplineCode | null,
-  thresholds: PhysiologyThresholds,
-): Basis | null {
-  if (
-    discipline === "ciclismo" &&
-    streams.watts &&
-    streams.watts.length > 0 &&
-    isFinitePositive(thresholds.ftpWatts)
-  ) {
-    const threshold = thresholds.ftpWatts * THRESHOLD_FACTOR;
-    return {
-      kind: "power",
-      signal: streams.watts.slice(),
-      threshold,
-      isOverThreshold: (v) => Number.isFinite(v) && v >= threshold,
-    };
+function decideBasis(streams: CompactStreamsLike, discipline: DisciplineCode | null, thresholds: PhysiologyThresholds): Basis | null {
+  if (discipline === "ciclismo" && streams.watts?.length && isFinitePositive(thresholds.ftpWatts)) {
+    return { kind: "power", signal: streams.watts, umbral: thresholds.ftpWatts, metros: 1000 };
   }
-
-  if (
-    discipline === "carrera" &&
-    streams.velocity_smooth &&
-    streams.velocity_smooth.length > 0 &&
-    isFinitePositive(thresholds.thresholdPaceSPerKm)
-  ) {
-    // Para pace, menor = más rápido = más intenso. El umbral en "s/km" se
-    // INVIERTE: estar sobre threshold ≡ ir más rápido que (threshold / 0.9).
-    const paceThreshold = thresholds.thresholdPaceSPerKm / THRESHOLD_FACTOR;
-    const signal = streams.velocity_smooth.map(speedToSPerKm);
-    return {
-      kind: "pace",
-      signal,
-      threshold: paceThreshold,
-      isOverThreshold: (v) => Number.isFinite(v) && v <= paceThreshold,
-    };
+  if (discipline === "carrera" && streams.velocity_smooth?.length && isFinitePositive(thresholds.thresholdPaceSPerKm)) {
+    return { kind: "pace", signal: streams.velocity_smooth, umbral: 1000 / thresholds.thresholdPaceSPerKm, metros: 1000 };
   }
-
-  if (
-    discipline === "natacion" &&
-    streams.velocity_smooth &&
-    streams.velocity_smooth.length > 0 &&
-    isFinitePositive(thresholds.cssSwimSPer100m)
-  ) {
-    const paceThreshold = thresholds.cssSwimSPer100m / THRESHOLD_FACTOR;
-    const signal = streams.velocity_smooth.map(speedToSPer100m);
-    return {
-      kind: "pace",
-      signal,
-      threshold: paceThreshold,
-      isOverThreshold: (v) => Number.isFinite(v) && v <= paceThreshold,
-    };
+  if (discipline === "natacion" && streams.velocity_smooth?.length && isFinitePositive(thresholds.cssSwimSPer100m)) {
+    return { kind: "pace", signal: streams.velocity_smooth, umbral: 100 / thresholds.cssSwimSPer100m, metros: 100 };
   }
-
-  // Fallback HR — cualquier disciplina.
-  if (
-    streams.heartrate &&
-    streams.heartrate.length > 0 &&
-    isFinitePositive(thresholds.thresholdHr)
-  ) {
-    const threshold = thresholds.thresholdHr * THRESHOLD_FACTOR;
-    return {
-      kind: "hr",
-      signal: streams.heartrate.slice(),
-      threshold,
-      isOverThreshold: (v) => Number.isFinite(v) && v >= threshold,
-    };
+  if (streams.heartrate?.length && isFinitePositive(thresholds.thresholdHr)) {
+    return { kind: "hr", signal: streams.heartrate, umbral: thresholds.thresholdHr, metros: 1000 };
   }
-
   return null;
 }
 
-/* ---------------------------------------------------------- run agrupación */
+/* ------------------------------------------------------- la señal, a pasos iguales */
 
-interface BucketRun {
-  /** Índices [from, to] inclusivos en el array de buckets. */
+/**
+ * La media de la señal en cada paso de la rejilla. Un paso sin muestras repite
+ * el anterior (el reloj ahorra muestras cuando nada cambia), salvo en una
+ * autopausa: ahí no hubo esfuerzo (0). El pulso no se para: siempre repite.
+ */
+function enRejilla(signal: readonly number[], t: readonly number[], bucketS: number, paso: number, esPulso: boolean): number[] {
+  const n = Math.min(signal.length, t.length);
+  const inicio = t[0];
+  const total = Math.ceil((t[n - 1] + bucketS - inicio) / paso);
+  const suma = new Array<number>(total).fill(0);
+  const cuenta = new Array<number>(total).fill(0);
+  for (let i = 0; i < n; i++) {
+    const k = Math.floor((t[i] - inicio) / paso);
+    if (!Number.isFinite(signal[i]) || k < 0 || k >= total) continue;
+    suma[k] += signal[i];
+    cuenta[k] += 1;
+  }
+  const out: number[] = [];
+  const maxVacios = Math.max(1, Math.floor(Math.max(HUECO_S, bucketS * 2) / paso));
+  for (let k = 0; k < total; ) {
+    if (cuenta[k] > 0) {
+      out.push(suma[k] / cuenta[k]);
+      k++;
+      continue;
+    }
+    let fin = k;
+    while (fin < total && cuenta[fin] === 0) fin++;
+    const relleno = esPulso || fin - k <= maxVacios ? (out[k - 1] ?? 0) : 0;
+    for (; k < fin; k++) out.push(relleno);
+  }
+  return out;
+}
+
+function alisar(v: readonly number[], paso: number): number[] {
+  const lado = Math.floor(ALISADO_S / paso / 2);
+  if (lado === 0) return v.slice();
+  return v.map((_, i) => mean(v.slice(Math.max(0, i - lado), i + lado + 1)) ?? 0);
+}
+
+/* ------------------------------------------------------------- los esfuerzos */
+
+/** Pasos [from, to] de la rejilla, los dos incluidos. */
+interface Esfuerzo {
   from: number;
   to: number;
 }
 
-function collectRuns(basis: Basis): BucketRun[] {
-  const runs: BucketRun[] = [];
-  let cur: BucketRun | null = null;
-  for (let i = 0; i < basis.signal.length; i++) {
-    const v = basis.signal[i];
-    if (basis.isOverThreshold(v)) {
-      if (cur) cur.to = i;
-      else cur = { from: i, to: i };
-    } else if (cur) {
-      runs.push(cur);
-      cur = null;
-    }
-  }
-  if (cur) runs.push(cur);
-  return runs;
-}
+const mediaEntre = (v: readonly number[], from: number, to: number) => mean(v.slice(from, to + 1)) ?? 0;
 
 /**
- * Mergea runs separados por un gap < bucket_s/2. Con bucket=30s eso es 0
- * buckets de gap (es decir, no mergea nada — los runs adyacentes ya están
- * pegados). Lo dejamos parametrizable para buckets más finos.
+ * Junta los esfuerzos entre los que no hubo una recuperación de verdad. Al
+ * crecer un esfuerzo se le exige más a la recuperación de al lado, así que se
+ * repite hasta que nada cambia.
  */
-function mergeShortGaps(
-  runs: BucketRun[],
-  sampledAtS: number[],
-  bucketS: number,
-): BucketRun[] {
-  if (runs.length <= 1) return runs;
-  const maxGapS = bucketS / 2;
-  const out: BucketRun[] = [runs[0]];
-  for (let i = 1; i < runs.length; i++) {
-    const prev = out[out.length - 1];
-    const next = runs[i];
-    const gapS = sampledAtS[next.from] - sampledAtS[prev.to] - bucketS;
-    if (gapS < maxGapS) {
-      prev.to = next.to;
-    } else {
-      out.push(next);
+function juntarSinRecuperacion(tramos: readonly Esfuerzo[], v: readonly number[], paso: number, kind: IntervalBasis): Esfuerzo[] {
+  const out: Esfuerzo[] = [];
+  for (const x of tramos) {
+    const previo = out[out.length - 1];
+    if (previo) {
+      const dura = (x.from - previo.to - 1) * paso;
+      const masLargo = Math.max(previo.to - previo.from, x.to - x.from) * paso;
+      const minima = Math.min(MAX_RECUPERACION_EXIGIDA_S, Math.max(MIN_RECUPERACION_S, masLargo / 10));
+      const floja = mediaEntre(v, previo.to + 1, x.from - 1);
+      const fuerte = Math.min(mediaEntre(v, previo.from, previo.to), mediaEntre(v, x.from, x.to));
+      if (dura < minima || floja > fuerte * RECUPERACION[kind]) {
+        previo.to = x.to;
+        continue;
+      }
     }
+    out.push({ ...x });
   }
-  return out;
-}
-
-/* ---------------------------------------------------------- means por intervalo */
-
-function sliceFinite(arr: number[] | undefined, from: number, to: number): number[] {
-  if (!arr) return [];
-  const out: number[] = [];
-  for (let i = from; i <= to; i++) {
-    const v = arr[i];
-    if (Number.isFinite(v)) out.push(v);
-  }
-  return out;
+  return out.length < tramos.length ? juntarSinRecuperacion(out, v, paso, kind) : out;
 }
 
 /* ---------------------------------------------------------------- entry point */
 
+/** La media de una serie de la actividad entre dos instantes. */
+function mediaEnTiempo(serie: readonly number[] | undefined, t: readonly number[], desde: number, hasta: number): number | null {
+  if (!serie) return null;
+  return mean(serie.filter((_, i) => t[i] >= desde && t[i] < hasta));
+}
+
 /**
- * Detecta segmentos sostenidos sobre umbral en los streams resampleados.
- *
- * @returns Lista ordenada por `start_s`. Vacía si no hay umbrales disponibles
- *   o no se cumplen mínimos.
+ * Los esfuerzos de la actividad, en orden. Vacío sin umbral del atleta o sin
+ * ninguno. Uno solo no son series: eso lo decide quien los enseña.
  */
 export function detectIntervals(
   streams: CompactStreamsLike | null | undefined,
@@ -280,70 +242,41 @@ export function detectIntervals(
   const basis = decideBasis(streams, discipline, thresholds);
   if (!basis) return [];
 
-  const rawRuns = collectRuns(basis);
-  if (rawRuns.length === 0) return [];
+  const t = streams.sampled_at_s;
+  const paso = Math.max(REJILLA_S, streams.bucket_s);
+  const v = enRejilla(basis.signal, t, streams.bucket_s, paso, basis.kind === "hr");
+  const lisa = alisar(v, paso);
+  const minimo = basis.umbral * THRESHOLD_FACTOR;
 
-  const runs = mergeShortGaps(rawRuns, streams.sampled_at_s, streams.bucket_s);
+  const tramos: Esfuerzo[] = [];
+  lisa.forEach((x, k) => {
+    if (x < minimo) return;
+    const ultimo = tramos[tramos.length - 1];
+    if (ultimo && ultimo.to === k - 1) ultimo.to = k;
+    else tramos.push({ from: k, to: k });
+  });
 
   const out: AutoInterval[] = [];
-  for (const run of runs) {
-    const startS = streams.sampled_at_s[run.from];
-    // end_s exclusivo (cierre del último bucket): start + bucket
-    const endS = streams.sampled_at_s[run.to] + streams.bucket_s;
-    const durationS = endS - startS;
-    if (durationS < MIN_DURATION_S) continue;
-
-    // Means sobre la señal primaria — confirma que la media (no solo picos)
-    // supera el umbral; descarta runs con buckets justos sobre umbral pero
-    // medias por debajo (rebote).
-    const primaryValues: number[] = [];
-    for (let i = run.from; i <= run.to; i++) {
-      const v = basis.signal[i];
-      if (Number.isFinite(v)) primaryValues.push(v);
-    }
-    const primaryMean = mean(primaryValues);
-    if (primaryMean == null) continue;
-
-    if (basis.kind === "pace") {
-      // pace: media debe ser ≤ umbral (más rápida).
-      if (primaryMean > basis.threshold) continue;
-    } else {
-      if (primaryMean < basis.threshold) continue;
-    }
-
-    const meanWatts = mean(sliceFinite(streams.watts, run.from, run.to));
-    const meanHr = mean(sliceFinite(streams.heartrate, run.from, run.to));
-
-    let meanPaceSPerKm: number | null = null;
-    if (basis.kind === "pace") {
-      meanPaceSPerKm = primaryMean;
-    }
-
-    // Zona: fracción del umbral relativo a la primary metric.
-    // Para pace, ratio = threshold / primaryMean (más rápido → ratio mayor).
-    let frac: number;
-    if (basis.kind === "pace") {
-      // basis.threshold = thresholdAbsoluto / 0.9 → recuperamos threshold real
-      const thresholdReal = basis.threshold * THRESHOLD_FACTOR;
-      frac = thresholdReal / primaryMean;
-    } else {
-      const thresholdReal = basis.threshold / THRESHOLD_FACTOR;
-      frac = primaryMean / thresholdReal;
-    }
-    const zone = Number.isFinite(frac) ? zoneFromFraction(frac) : null;
-
+  for (const x of juntarSinRecuperacion(tramos, v, paso, basis.kind)) {
+    // El alisado mete en cada extremo un paso de la recuperación, que en una
+    // serie de un minuto le baja la media: fuera si no llega al umbral.
+    const from = v[x.from] < minimo && x.from < x.to ? x.from + 1 : x.from;
+    const to = v[x.to] < minimo && from < x.to ? x.to - 1 : x.to;
+    const start = t[0] + from * paso;
+    const end = t[0] + (to + 1) * paso;
+    if (end - start < MIN_DURATION_S) continue;
+    const media = mediaEntre(v, from, to);
+    if (media <= 0) continue;
     out.push({
-      start_s: startS,
-      end_s: endS,
-      duration_s: durationS,
-      mean_watts: meanWatts,
-      mean_hr: meanHr,
-      mean_pace_s_per_km: meanPaceSPerKm,
-      zone,
+      start_s: start,
+      end_s: end,
+      duration_s: end - start,
+      mean_watts: basis.kind === "power" ? media : mediaEnTiempo(streams.watts, t, start, end),
+      mean_hr: mediaEnTiempo(streams.heartrate, t, start, end),
+      mean_pace_s_per_km: basis.kind === "pace" ? basis.metros / media : null,
+      zone: zoneFromFraction(media / basis.umbral),
       basis: basis.kind,
     });
   }
-
-  out.sort((a, b) => a.start_s - b.start_s);
   return out;
 }
