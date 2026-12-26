@@ -5,6 +5,7 @@ import { Cielo } from "@/components/layout/cielo";
 import { Pantalla } from "@/components/layout/transiciones";
 import k from "@/components/cuenta/ajustes.module.css";
 import { CabeceraDeAjustes } from "@/components/cuenta/cabecera-de-ajustes";
+import { VueltaDeLaDireccion } from "@/components/cuenta/vuelta-de-la-direccion";
 import {
   FilaDeAjustesEsqueleto,
   GrupoDeAjustes,
@@ -42,7 +43,7 @@ export default function Loading() {
     <Pantalla>
       <Cielo alto="corto">
         <Page>
-          <CabeceraDeAjustes volver titulo="Disponibilidad" descripcion="Cuánto y cuándo puedes entrenar." />
+          <CabeceraDeAjustes vuelta={<VueltaDeLaDireccion />} titulo="Disponibilidad" descripcion="Cuánto y cuándo puedes entrenar." />
 
           <div className={e.formulario}>
             <GruposDeAjustes>

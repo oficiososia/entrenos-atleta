@@ -1,4 +1,5 @@
 import { CabeceraDeAjustes } from "@/components/cuenta/cabecera-de-ajustes";
+import { VueltaDeLaDireccion } from "@/components/cuenta/vuelta-de-la-direccion";
 import { LineasEnHueso } from "@/components/cuenta/subpantallas-esqueleto";
 import { FilaDeAjustesEsqueleto, GrupoDeAjustes, GruposDeAjustes } from "@/components/cuenta/lista-de-ajustes";
 import { Cielo } from "@/components/layout/cielo";
@@ -19,7 +20,7 @@ export default function Loading() {
       <Cielo alto="corto">
         <Page>
           <CabeceraDeAjustes
-            volver
+            vuelta={<VueltaDeLaDireccion />}
             titulo="Integraciones"
             descripcion={<LineasEnHueso alto={20} anchos={["100%", "92%", "60%"]} />}
           />

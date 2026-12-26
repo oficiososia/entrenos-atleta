@@ -14,6 +14,7 @@ import {
 } from "@/components/intervals-icu/status-card";
 import { Cielo } from "@/components/layout/cielo";
 import { CabeceraDeAjustes } from "@/components/cuenta/cabecera-de-ajustes";
+import { VueltaDeAjustes } from "@/components/cuenta/vuelta-de-ajustes";
 import { Pantalla } from "@/components/layout/transiciones";
 
 export const metadata: Metadata = {
@@ -27,7 +28,8 @@ export const metadata: Metadata = {
  * inicio cuando no tiene nada conectado.
  *
  * Aquí vuelve también el OAuth de intervals.icu, con `?icu=…`. Con `?paso=…`
- * abre ese paso (el «Cómo grabarlo» de una sesión sin datos del reloj).
+ * abre ese paso (el «Cómo grabarlo» de una sesión sin datos del reloj). Con
+ * `?desde=…` la vuelta dice y lleva a donde se vino (Avisos).
  *
  * Con permiso de intervals.icu (`hasToken`) se pinta además la tarjeta de lo
  * que se puede hacer con él (comprobar reloj, desconectar).
@@ -43,7 +45,7 @@ export const metadata: Metadata = {
 export default async function IntegracionesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ icu?: string; paso?: string }>;
+  searchParams: Promise<{ icu?: string; paso?: string; desde?: string | string[] }>;
 }) {
   const athlete = await requireAthlete();
   const params = await searchParams;
@@ -64,7 +66,7 @@ export default async function IntegracionesPage({
       <Cielo alto="corto">
         <Page>
           <CabeceraDeAjustes
-            volver
+            vuelta={<VueltaDeAjustes desde={params.desde} />}
             titulo="Integraciones"
             // Quién es intervals.icu, en una línea (plan de intuitividad, P8):
             // el asistente lo nombraba sin presentarlo.

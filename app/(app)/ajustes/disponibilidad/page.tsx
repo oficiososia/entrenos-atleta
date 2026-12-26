@@ -2,6 +2,7 @@
 import { Page } from "@/components/layout/layouts";
 import { Cielo } from "@/components/layout/cielo";
 import { CabeceraDeAjustes } from "@/components/cuenta/cabecera-de-ajustes";
+import { VueltaDeAjustes } from "@/components/cuenta/vuelta-de-ajustes";
 import { requireAthlete, type Athlete } from "@/lib/auth";
 import { leerPertenenciaAGrupo, mandaElGrupo } from "@/lib/athlete/dias-horas-del-grupo";
 import { createClient } from "@/lib/supabase/server";
@@ -52,7 +53,9 @@ function vasoDe(equipo: Record<string, unknown> | null): 25 | 33 | 50 | null {
   return largo === 25 || largo === 33 || largo === 50 ? largo : null;
 }
 
-export default async function MiSemanaPage() {
+export default async function MiSemanaPage({ searchParams }: { searchParams: Promise<{ desde?: string | string[] }> }) {
+  // Desde «Para hacer» de Avisos (`?desde=avisos`), la vuelta es a Avisos.
+  const { desde } = await searchParams;
   const athlete = await requireAthlete();
 
   const equipo = leer<Record<string, unknown> | null>(athlete, "equipment_profile", null);
@@ -79,7 +82,7 @@ export default async function MiSemanaPage() {
     <Pantalla>
       <Cielo alto="corto">
         <Page>
-          <CabeceraDeAjustes volver titulo="Disponibilidad" descripcion="Cuánto y cuándo puedes entrenar." />
+          <CabeceraDeAjustes vuelta={<VueltaDeAjustes desde={desde} />} titulo="Disponibilidad" descripcion="Cuánto y cuándo puedes entrenar." />
 
           {/* Listas agrupadas del kit de Ajustes (23-dic-2026): el formulario
               trae sus grupos y su tope de ancho. El porqué, en `formulario.tsx`. */}
