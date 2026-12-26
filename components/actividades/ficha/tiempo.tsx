@@ -57,7 +57,8 @@ function CuerpoDelTiempo({
   nombreDelViento: ReactNode;
   humedad: string;
   filas: Array<[string, string]>;
-  hora: string;
+  /** En el reloj del atleta («6:40»). `null` si no se sabe: se dice sin hora. */
+  hora: string | null;
   porLlegar?: boolean;
 }) {
   const valor = porLlegar ? cn("esqueleto", s.valorPorLlegar) : undefined;
@@ -100,7 +101,7 @@ function CuerpoDelTiempo({
         </dl>
       </Seccion>
       <p className={cn(s.creditoDelTiempo, porLlegar && s.creditoPorLlegar)} aria-hidden={oculto}>
-        <span>Dato de las {hora} UTC.</span>
+        <span>{hora == null ? "Dato de la hora de salida." : `Dato de ${/^1:/.test(hora) ? "la" : "las"} ${hora}.`}</span>
         <a href={porLlegar ? undefined : "https://open-meteo.com/"} target="_blank" rel="noopener noreferrer">
           {ATRIBUCION_OPEN_METEO_ENLACE}
         </a>
@@ -130,7 +131,8 @@ export function HuecoDelTiempo() {
   );
 }
 
-export function ElTiempoQueHizo({ clima }: { clima: ClimaDeActividad }) {
+/** `hora`: la del clima en el reloj del atleta (`horaDelReloj`), que `clima.hora` va en UTC. */
+export function ElTiempoQueHizo({ clima, hora }: { clima: ClimaDeActividad; hora: string | null }) {
   const viento = Math.round(clima.vientoKmh);
   const de = viento > 0 ? rumbo(clima.vientoDirGrados) : null;
   const filas: Array<[string, string]> = [
@@ -154,7 +156,7 @@ export function ElTiempoQueHizo({ clima }: { clima: ClimaDeActividad }) {
         }
         humedad={String(Math.round(clima.humedadPct))}
         filas={filas}
-        hora={clima.hora.slice(11, 16)}
+        hora={hora}
       />
     </div>
   );

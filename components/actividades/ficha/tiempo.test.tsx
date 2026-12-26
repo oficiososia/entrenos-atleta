@@ -18,7 +18,7 @@ const cajas = (html: string) => [...html.matchAll(/<\/?([a-z0-9]+)/g)].map((m) =
 
 describe("el hueco del tiempo que hizo", () => {
   const hueco = renderToStaticMarkup(createElement(HuecoDelTiempo));
-  const lleno = renderToStaticMarkup(createElement(ElTiempoQueHizo, { clima: CLIMA }));
+  const lleno = renderToStaticMarkup(createElement(ElTiempoQueHizo, { clima: CLIMA, hora: "7:00" }));
 
   it("son las mismas cajas que la sección, una por una: al llegar no se mueve nada", () => {
     expect(cajas(hueco)).toEqual(cajas(lleno));
@@ -31,5 +31,14 @@ describe("el hueco del tiempo que hizo", () => {
     expect(hueco).not.toContain("href");
     expect(lleno).not.toContain("aria-hidden");
     expect(lleno).not.toContain("esqueleto");
+  });
+
+  it("la hora va en el reloj del atleta y sin «UTC»; si no se sabe, no se inventa", () => {
+    const con = (hora: string | null) => renderToStaticMarkup(createElement(ElTiempoQueHizo, { clima: CLIMA, hora }));
+    expect(con("6:40")).toContain("Dato de las 6:40.");
+    expect(con("1:00")).toContain("Dato de la 1:00.");
+    expect(con("13:00")).toContain("Dato de las 13:00.");
+    expect(con(null)).toContain("Dato de la hora de salida.");
+    expect(con("6:40") + hueco).not.toContain("UTC");
   });
 });

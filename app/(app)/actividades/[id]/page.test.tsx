@@ -592,7 +592,7 @@ describe("el mapa del recorrido", () => {
     expect(out).toMatch(/Índice de calor \(WBGT\)<\/dt><dd><b>5,1 °C<\/b>/);
     expect(out).toMatch(/Rachas de viento<\/dt><dd><b>18 km\/h<\/b>/);
     expect(out).toMatch(/Nubes<\/dt><dd><b>40 %<\/b>/);
-    expect(out).toContain("Dato de las 06:00 UTC.");
+    expect(out).toContain("Dato de las 7:00.");
     expect(out).toContain('href="https://open-meteo.com/"');
     expect(out).not.toMatch(/>Clima<|WBGT<\/dt>|uppercase/);
 

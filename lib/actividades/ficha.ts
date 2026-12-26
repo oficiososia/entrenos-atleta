@@ -510,6 +510,23 @@ const ORIGENES: { prefijo: string; etiqueta: string }[] = [
   { prefijo: "/rutas", etiqueta: "Rutas" },
   { prefijo: "/actividades", etiqueta: "Actividades" },
 ];
+/**
+ * La hora del reloj del atleta (en su zona, estuviera donde estuviera) a la que
+ * corresponde un instante UTC, sin saber su zona: la actividad trae su salida
+ * en las dos (`start_date`, el instante; `start_date_local`, su reloj escrito
+ * como UTC) y la diferencia es el desfase. `null` si falta alguna. Es una
+ * cuenta sobre texto en UTC: sale igual en el servidor y en el navegador.
+ */
+export function horaDelReloj(instanteUtc: string, a: { start_date: string | null; start_date_local: string; sin_hora: boolean }): string | null {
+  if (a.sin_hora || !a.start_date) return null;
+  const enUtc = (iso: string) => Date.parse(/(?:Z|[+-]\d{2}:?\d{2})$/i.test(iso) ? iso : `${iso}Z`);
+  const CUARTO = 900_000;
+  const desfase = Math.round((enUtc(a.start_date_local) - enUtc(a.start_date)) / CUARTO) * CUARTO;
+  const instante = enUtc(instanteUtc);
+  if (Number.isNaN(desfase) || Number.isNaN(instante) || Math.abs(desfase) > 14 * 3_600_000) return null;
+  return horaCorta(new Date(instante + desfase).toISOString().slice(11, 16));
+}
+
 
 const POR_DEFECTO: OrigenDeLaFicha = { href: "/actividades", etiqueta: "Actividades" };
 

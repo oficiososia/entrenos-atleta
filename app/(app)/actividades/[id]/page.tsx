@@ -22,6 +22,7 @@ import {
   filasDelPlan,
   horaCorta,
   fraseDelRpe,
+  horaDelReloj,
   motivoSinRecorrido,
   reducirSeries,
   repeticionesDeLaFicha,
@@ -270,9 +271,9 @@ function filasDeVuelta(tramos: Tramo[], nombre: (t: Tramo) => string, conPotenci
 }
 
 /** El clima, cuando llega. Si no lo hay (o Open-Meteo no responde), la sección no existe. */
-async function ElTiempoCuandoLlegue({ clima }: { clima: Promise<ClimaDeActividad | null> }) {
+async function ElTiempoCuandoLlegue({ clima, activity }: { clima: Promise<ClimaDeActividad | null>; activity: Actividad }) {
   const c = await clima;
-  return c ? <ElTiempoQueHizo clima={c} /> : null;
+  return c ? <ElTiempoQueHizo clima={c} hora={horaDelReloj(c.hora, activity)} /> : null;
 }
 
 /** «Más de esta salida»: lo que el atleta escribió y las tablas de sus segmentos. Sin nada de eso, no existe. */
@@ -557,7 +558,7 @@ export default async function ActivityDetailPage({
       <TusMejores grupos={mejores} />
       {clima ? (
         <Suspense fallback={<HuecoDelTiempo />}>
-          <ElTiempoCuandoLlegue clima={clima} />
+          <ElTiempoCuandoLlegue clima={clima} activity={activity} />
         </Suspense>
       ) : null}
       {empezados && !empezados.acabado && segmentos?.pendientes ? (
