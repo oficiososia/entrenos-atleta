@@ -177,6 +177,17 @@ describe("en la ficha, las series solo salen si son las del plan", () => {
     expect(enLaFicha(vatios([[min(75), 175]]), DOS_POR_VEINTE)).toBeNull();
   });
 
+  it("tocaban 5 × 4 min y salió con tres oleadas largas y lentas: no son tres de las cinco", () => {
+    // Una onda de 21 min: por encima del umbral unos 7, y sube y baja poco a poco.
+    const n = min(63);
+    const r = azarDe(3);
+    const watts = Array.from({ length: n }, (_, i) => Math.round(171 * (1 + 0.18 * Math.sin((i / n) * Math.PI * 6)) ** 2 * (1.12 + 0.1 * (r() - 0.5))));
+    const cinco = plan(paso(min(15), "Z2"), repite(5, paso(min(4), "Z5"), rec(min(3))), paso(min(15), "Z2"));
+    const olas = { bucket_s: 1, sampled_at_s: watts.map((_, i) => i), watts };
+    expect(series(olas)).toHaveLength(3);
+    expect(enLaFicha(olas, cinco)).toBeNull();
+  });
+
   it("tocaba un rodaje: aunque apretara en los repechos, no hay series que enseñar", () => {
     const cuestas = vatios([[min(10), 150], ...veces(7, [min(4), 250], [min(5), 110]), [min(8), 130]]);
     expect(enLaFicha(cuestas, plan(paso(min(80), "Z2")))).toBeNull();

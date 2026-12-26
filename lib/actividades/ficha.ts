@@ -357,7 +357,7 @@ function sonLasSeries(hechas: readonly Reconocida[], valores: readonly number[],
   const dura = medianaDe(hechas.map((x) => x.duration_s));
   if (pedidas) {
     if (pedidas.n < 2 || n < pedidas.n / 2 || n > pedidas.n + Math.floor(pedidas.n / 5)) return false;
-    return pedidas.dura == null || (dura >= pedidas.dura * 0.5 && dura <= pedidas.dura * 2);
+    return pedidas.dura == null || (dura >= pedidas.dura * 0.6 && dura <= pedidas.dura * 1.5);
   }
   const valor = medianaDe(valores);
   const parecidas = (v: readonly number[], centro: number, margen: number) => v.filter((x) => Math.abs(x - centro) <= centro * margen).length >= v.length * 0.75;
