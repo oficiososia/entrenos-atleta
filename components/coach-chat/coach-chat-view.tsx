@@ -296,7 +296,7 @@ export function CoachChatView({
         <div className={chat.vacio}>
           <Avatar nombre={sinNombre ? null : coachDisplayName} quien="entrenador" lado={76} />
           <h2>{nombreCorto ? `Escribe a ${nombreCorto}` : "Escribe a tu entrenador"}</h2>
-          <p>Responde en el día. Cuéntale cómo te fue o pregúntale por tu plan.</p>
+          <p>Cuéntale cómo te fue o pregúntale por tu plan.</p>
           <ul className={chat.ideas}>
             {IDEAS.map((i) => (
               <li key={i.etiqueta}>
