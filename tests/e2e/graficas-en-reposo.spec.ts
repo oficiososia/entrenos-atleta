@@ -308,6 +308,7 @@ async function contenido(page: Page): Promise<Trazo[]> {
         // El texto que manda: el título de la fila o del vacío, no la letra gris de debajo.
         const conTexto = tipo === "punto" ? el : (el.querySelector<HTMLElement>("h2, h3, [class*='titulo']") ?? el);
         const cs = getComputedStyle(conTexto);
+        const maqueta = el.offsetWidth * el.offsetHeight;
         let opacidad = 1;
         for (let nodo: Element | null = el; nodo; nodo = nodo.parentElement) opacidad *= parseFloat(getComputedStyle(nodo).opacity);
         return {
@@ -319,6 +320,8 @@ async function contenido(page: Page): Promise<Trazo[]> {
           w: r.width,
           h: r.height,
           opacidad,
+          esperado: 0,
+          ocupa: maqueta > 0 ? (r.width * r.height) / maqueta : 1,
           enPantalla: r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight && r.right <= innerWidth,
         };
       }),
@@ -334,6 +337,7 @@ function pintado(ruta: string, lecturas: Lectura[], cuando: string) {
     const que = `${ruta} · ${m.tipo} nº ${m.n} (${m.color}, ${Math.round(m.w)}×${Math.round(m.h)} px), ${cuando}`;
     expect.soft(m.enPantalla, `${que}: fuera de la vista, no se puede contar`).toBe(true);
     expect.soft(m.opacidad, `${que}: opacidad`).toBeGreaterThan(0.99);
+    expect.soft(m.ocupa, `${que}: a su tamaño, sin encoger`).toBeGreaterThan(0.9);
     if (m.tipo === "punto") expect.soft(m.pixeles, `${que}: el punto está pintado`).toBeGreaterThanOrEqual(0.3 * m.w * m.h);
     else expect.soft(m.pixeles, `${que}: su texto está pintado`).toBeGreaterThanOrEqual(TINTA_MINIMA_PX);
   }
