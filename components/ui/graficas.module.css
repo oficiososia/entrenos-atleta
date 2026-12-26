@@ -11,12 +11,12 @@
  * `stroke-dashoffset`. Las distancias de partida van en variables con su
  * valor de reduced-motion al lado, como las `--mov-*` de `app/globals.css`
  * (lo vigila `lib/ui/movimiento.test.ts`). En la práctica, con reduced-motion
- * el hook no anima nada: la gráfica sale pintada.
+ * el hook ni esconde ni anima nada: la gráfica sale pintada.
  *
- * LA REGLA (25-dic-2026): el dato se dibuja por defecto. Aquí no hay ningún
- * estado que esconda una pieza a la espera de algo: fuera de
- * `data-entrada="entra"` (que el hook pone solo cuando la animación va a
- * correr, y quita con un temporizador) todo está entero y a la vista.
+ * DIBUJADA POR DEFECTO: nada de aquí oculta ni mueve una pieza sin
+ * `data-entrada` en el contenedor, y ese atributo lo pone el navegador solo
+ * si la espera o la entrada van a correr (`entra-en-pantalla.tsx`). Sin
+ * JavaScript, o con el reloj de las animaciones parado, la gráfica está entera.
  */
 
 .grafica {
@@ -35,6 +35,11 @@
     --mov-crece: 1;
     --mov-traza: 0;
   }
+}
+
+/* En espera (montada pero aún sin ver): lo marcado no se pinta. */
+.grafica[data-entrada="espera"] [data-entra] {
+  opacity: 0;
 }
 
 /* El origen de cada barra: su base. `fill-box` lo mide sobre la propia barra

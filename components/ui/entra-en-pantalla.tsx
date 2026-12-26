@@ -3,31 +3,28 @@
 /**
  * LA ENTRADA DE UNA GRÁFICA, una sola vez (fase 4B del movimiento).
  *
- * LA REGLA (25-dic-2026): EL DATO SE DIBUJA POR DEFECTO. Aquí nada se
- * esconde a la espera de entrar. Hasta ese día la gráfica nacía con opacidad 0
- * (`data-entrada="espera"`) y la cifra en «0» hasta que un
- * `IntersectionObserver` avisaba; en un navegador que no pinta cuadros ese
- * aviso no llega y se quedaban así (el fallo de la Analítica del 23-dic,
- * `components/forma/entrada.ts`). Ahora la entrada es un añadido: se pone
- * encima cuando arranca, y solo arranca si va a correr.
+ * `useEntraEnPantalla` vigila el contenedor de la gráfica (su `ref`) y da la
+ * clase que lleva. La PRIMERA vez que el contenedor entra en pantalla (30 %, un único
+ * `IntersectionObserver` para toda la app) se pone `data-entrada="entra"` y
+ * las piezas marcadas con `ENTRA` (`lib/ui/entrada-en-pantalla.ts`) se
+ * animan: las barras crecen desde abajo, las líneas se dibujan y las áreas
+ * aparecen (`graficas.module.css`). A los 600 ms el atributo se quita y la
+ * gráfica queda como cualquier otra: cambiar de medida, de periodo o de datos
+ * NO repite la entrada.
  *
- * `useEntraEnPantalla` da la clase que lleva el contenedor de la gráfica (su
- * `ref`) y decide su entrada (`decidirAlMontar`):
- *  · la monta el cliente y está a la vista: entra YA, antes del primer pintado;
- *  · está fuera de la pantalla: sigue dibujada y entra cuando ASOMA (un único
- *    `IntersectionObserver` para toda la app);
- *  · el servidor ya la pintó a la vista, o se pide movimiento reducido: no entra.
- * Entrar es poner `data-entrada="entra"`: las piezas marcadas con `ENTRA`
- * (`lib/ui/entrada-en-pantalla.ts`) se animan (las barras crecen desde abajo,
- * las líneas se dibujan y las áreas aparecen, `graficas.module.css`). Solo si
- * el reloj de las animaciones va al día (el navegador está pintando) y ninguna
- * nace en pausa. A los 600 ms un temporizador quita el atributo, y a los
- * 400 ms un vigía lo quita antes si las animaciones no avanzan: sin el
- * atributo la gráfica está entera, que es su estado por defecto. Cambiar de
- * medida, de periodo o de datos NO repite la entrada.
+ * LA GRÁFICA ESTÁ DIBUJADA POR DEFECTO (25-dic-2026). Esconderla a la espera
+ * y hacerla entrar son añadidos que solo se ponen si van a correr, con la
+ * misma regla y el mismo vigía que `components/forma/entrada.ts`:
+ *  · con el reloj de las animaciones parado (una página que no pinta cuadros)
+ *    no se esconde: el observador llega con el pintado, y no llegaría;
+ *  · si se escondió y a los 400 ms el reloj se ha parado, se enseña sin más;
+ *  · al entrar, `animarEntrada` pone `data-entrada="entra"` solo con el reloj
+ *    al día y lo quita si las animaciones no avanzan o nacen en pausa.
  *
  * El atributo lo pone el propio hook en el DOM, no React: así no hay ni un
- * render de más y el HTML del servidor sale tal cual, pintado.
+ * render de más y el HTML del servidor sale tal cual, pintado. Cuándo se
+ * esconde para entrar y cuándo no (lo que el servidor ya pintó a la vista no
+ * se repinta), en `decidirAlMontar`.
  *
  * `EntradaDeGrafica` es lo mismo en forma de `<div>`, para las gráficas que son
  * componentes de servidor (`mmp-curve-chart.tsx`, `zone-bars.tsx`…).
@@ -44,9 +41,15 @@ import {
   type RefObject,
 } from "react";
 
-import { RELOJ_AL_DIA_MS, VIGIA_MS } from "@/components/forma/entrada";
+import { animarEntrada, relojAlDia, VIGIA_MS, type OpcionesDeEntrada } from "@/components/forma/entrada";
 import { cn } from "@/lib/utils";
-import { decidirAlMontar, DURACION_DE_ENTRADA_MS, rectanguloVisible, relojAlDia } from "@/lib/ui/entrada-en-pantalla";
+import {
+  decidirAlMontar,
+  DURACION_DE_ENTRADA_MS,
+  haEntrado,
+  rectanguloVisible,
+  UMBRAL_DE_ENTRADA,
+} from "@/lib/ui/entrada-en-pantalla";
 
 import styles from "./graficas.module.css";
 
@@ -57,17 +60,20 @@ let observador: IntersectionObserver | null = null;
 
 function vigilar(el: Element, alEntrar: () => void): () => void {
   if (!observador) {
-    // Avisa en cuanto ASOMA (el primer píxel): lo que se vigila está dibujado,
-    // así que la entrada tiene que arrancar antes de que se haya visto.
-    observador = new IntersectionObserver((entradas) => {
-      for (const e of entradas) {
-        if (!e.isIntersecting) continue;
-        const aviso = avisos.get(e.target);
-        avisos.delete(e.target);
-        observador?.unobserve(e.target);
-        aviso?.();
-      }
-    });
+    observador = new IntersectionObserver(
+      (entradas) => {
+        for (const e of entradas) {
+          if (!e.isIntersecting) continue;
+          const alto = e.rootBounds?.height ?? window.innerHeight;
+          if (!haEntrado(e.intersectionRatio, e.intersectionRect.height, alto)) continue;
+          const aviso = avisos.get(e.target);
+          avisos.delete(e.target);
+          observador?.unobserve(e.target);
+          aviso?.();
+        }
+      },
+      { threshold: [0, 0.15, UMBRAL_DE_ENTRADA, 0.5, 1] },
+    );
   }
   avisos.set(el, alEntrar);
   observador.observe(el);
@@ -84,27 +90,13 @@ function reducirMovimiento(): boolean {
   return typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-/** ¿El navegador está pintando? Si no, una animación se quedaría en su primer fotograma. */
-function vaACorrer(): boolean {
-  return relojAlDia(performance.now(), document.timeline?.currentTime as number | null | undefined, RELOJ_AL_DIA_MS);
-}
-
-/** Las animaciones de la entrada de `el`: las de sus piezas `[data-entra]`. */
-function animacionesDeEntrada(el: Element): Animation[] {
-  if (typeof el.getAnimations !== "function") return [];
-  return el.getAnimations({ subtree: true }).filter((a) => {
-    const pieza = (a.effect as KeyframeEffect | null)?.target;
-    return pieza instanceof Element && pieza.hasAttribute("data-entra");
-  });
-}
-
 /**
- * La entrada de `el`, cuando toque (ver `decidirAlMontar`). `alEntrar` se
- * llama al arrancar: YA si está a la vista, o cuando asome si está fuera de la
- * pantalla, y solo si la animación va a correr (`vaACorrer`). `alEsperar`
- * avisa de que se queda vigilando; quien la use NO debe esconder nada con
- * ella: mientras espera, lo suyo está dibujado. Si no hay entrada no se llama
- * a ninguno. Devuelve con qué dejar de vigilar.
+ * Vigila `el` hasta que entra en pantalla. `alEsperar` se llama YA (antes de
+ * pintar) si hay que esconderlo para que entre; `alEntrar`, cuando entra. Si
+ * no hay que animar nada (ver `decidirAlMontar`) no se llama a ninguno.
+ * `alRendirse`, si se da, deshace la espera sin entrada: se llama si a los
+ * 400 ms sigue esperando y el reloj de las animaciones se ha parado (el
+ * observador ya no va a avisar). Devuelve con qué dejar de vigilar.
  */
 export function observarEntrada(
   el: Element,
@@ -113,28 +105,40 @@ export function observarEntrada(
     clave,
     alEsperar,
     alEntrar,
-  }: { nacioHidratando: boolean; clave?: string; alEsperar?: () => void; alEntrar: () => void },
+    alRendirse,
+  }: { nacioHidratando: boolean; clave?: string; alEsperar: () => void; alEntrar: () => void; alRendirse?: () => void },
 ): () => void {
   const decision = decidirAlMontar({
     hayObservador: typeof IntersectionObserver !== "undefined",
     reducirMovimiento: reducirMovimiento(),
+    relojAlDia: relojAlDia(),
     nacioHidratando,
     visibleYa: rectanguloVisible(el.getBoundingClientRect(), window.innerWidth, window.innerHeight),
     yaEntro: clave != null && yaEntraron.has(clave),
   });
   if (decision === "quieta") return () => {};
-  const entrar = () => {
-    if (!vaACorrer()) return;
+  alEsperar();
+  let vigia: ReturnType<typeof setTimeout> | undefined;
+  const dejar = vigilar(el, () => {
+    clearTimeout(vigia);
     if (clave != null) yaEntraron.add(clave);
     alEntrar();
-  };
-  if (decision === "ya") {
-    entrar();
-    return () => {};
+  });
+  if (alRendirse) {
+    vigia = setTimeout(() => {
+      if (relojAlDia()) return;
+      dejar();
+      alRendirse();
+    }, VIGIA_MS);
   }
-  alEsperar?.();
-  return vigilar(el, entrar);
+  return () => {
+    clearTimeout(vigia);
+    dejar();
+  };
 }
+
+/** La entrada de una gráfica: el atributo que mira `graficas.module.css` y lo que tarda en quitarse. */
+const DE_LA_GRAFICA: OpcionesDeEntrada = { atributo: "data-entrada", valor: "entra", dura: DURACION_DE_ENTRADA_MS };
 
 const sinSuscripcion = () => () => {};
 
@@ -169,32 +173,22 @@ export function useEntraEnPantalla<T extends HTMLElement | SVGElement>(
   useLayoutEffect(() => {
     const el = ref.current;
     if (!pintada || !el) return;
-    let reloj: ReturnType<typeof setTimeout> | undefined;
-    let vigia: ReturnType<typeof setTimeout> | undefined;
-    // Sin el atributo, la gráfica está entera: es su estado por defecto.
-    const dejarDibujada = () => el.removeAttribute("data-entrada");
+    let deshacer: (() => void) | undefined;
     const soltar = observarEntrada(el, {
       nacioHidratando: nacio.current,
       clave,
+      alEsperar: () => el.setAttribute("data-entrada", "espera"),
       alEntrar: () => {
-        el.setAttribute("data-entrada", "entra");
-        // Una animación que nace en pausa no va a correr: fuera, antes de pintar.
-        if (animacionesDeEntrada(el).some((a) => a.playState === "paused")) {
-          dejarDibujada();
-          return;
-        }
-        // Los temporizadores no dependen de que el navegador pinte.
-        vigia = setTimeout(() => {
-          if (animacionesDeEntrada(el).some((a) => a.playState !== "finished" && (Number(a.currentTime) || 0) < VIGIA_MS / 2)) dejarDibujada();
-        }, VIGIA_MS);
-        reloj = setTimeout(dejarDibujada, DURACION_DE_ENTRADA_MS);
+        // Fuera la espera, y la entrada solo si va a correr: si no, queda dibujada.
+        el.removeAttribute("data-entrada");
+        deshacer = animarEntrada(el, undefined, DE_LA_GRAFICA);
       },
+      alRendirse: () => el.removeAttribute("data-entrada"),
     });
     return () => {
       soltar();
-      clearTimeout(reloj);
-      clearTimeout(vigia);
-      dejarDibujada();
+      deshacer?.();
+      el.removeAttribute("data-entrada");
     };
   }, [ref, pintada, clave, nacio]);
   return styles.grafica;

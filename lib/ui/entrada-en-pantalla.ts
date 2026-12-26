@@ -5,47 +5,43 @@
  * `components/actividades/` y `components/analitica/`, y `CifraAnimada`
  * (`components/ui/cifra-animada.tsx`).
  *
- * LA REGLA (25-dic-2026): EL DATO SE DIBUJA POR DEFECTO. Nada se esconde a
- * la espera de entrar: la entrada es un añadido que se pone encima cuando
- * arranca, y solo arranca si va a correr. Antes era al revés (la gráfica
- * nacía con opacidad 0 hasta que un `IntersectionObserver` avisaba, y la cifra
- * en «0») y en un navegador que no pinta cuadros, donde ese aviso no llega
- * nunca, se quedaban así. Es el fallo que dejó sin líneas la Analítica el
- * 23-dic (`components/forma/entrada.ts`).
- *
  * Qué decide este módulo:
- *  · `decidirAlMontar`: si la entrada arranca YA (lo monta el cliente, a la
- *    vista y antes del primer pintado), si arranca AL ASOMAR (está fuera de
- *    la pantalla: se anima cuando empieza a verse) o si no hay entrada. Lo
- *    que el servidor ya pintó y está a la vista NO se anima: el atleta ya lo
- *    ha visto, y borrarlo para volver a dibujarlo sería un parpadeo.
+ *  · `decidirAlMontar`: si al montar se ESCONDE para entrar luego o se queda
+ *    tal cual. Lo que el servidor ya pintó y está a la vista NO se anima: el
+ *    atleta ya lo ha visto, y borrarlo para volver a dibujarlo sería un
+ *    parpadeo. Sí se anima lo que monta el cliente (al navegar) y lo que el
+ *    servidor pintó fuera de la pantalla (nadie lo ha visto todavía).
+ *  · `haEntrado`: cuándo cuenta como «en pantalla» (umbral 0,3).
  *  · `ENTRA`: los atributos con que una gráfica marca QUÉ anima cada pieza
  *    (barra que crece, línea que se dibuja, área que aparece). Las reglas CSS
- *    viven en `components/ui/graficas.module.css`.
+ *    viven en `components/ui/entra-en-pantalla.module.css`.
  *
- * Con `prefers-reduced-motion` no hay entrada.
+ * Sin `IntersectionObserver` (servidor, navegador viejo), con
+ * `prefers-reduced-motion` o con el reloj de las animaciones parado (una
+ * página que no pinta cuadros: ni el observador ni la animación llegarían),
+ * la gráfica se pinta directa y no se esconde nunca.
  */
+
+/** Fracción de la gráfica que tiene que verse para que entre. */
+export const UMBRAL_DE_ENTRADA = 0.3;
 
 /**
  * Lo que dura la entrada entera, en ms. Es el MAYOR de los tiempos de
- * `graficas.module.css` (la línea, 560 ms): al pasar, se quita el
+ * `entra-en-pantalla.module.css` (la línea, 560 ms): al pasar, se quita el
  * atributo y la gráfica queda como si nunca se hubiera animado — lo que entre
  * después (otra serie, otra medida) ya no repite la entrada.
  */
 export const DURACION_DE_ENTRADA_MS = 600;
 
-/**
- * `quieta`: sin entrada. `ya`: arranca al montar. `al-asomar`: se vigila y
- * arranca cuando empieza a verse; mientras tanto está DIBUJADA, como siempre.
- */
-export type DecisionAlMontar = "quieta" | "ya" | "al-asomar";
+export type DecisionAlMontar = "quieta" | "espera";
 
 /**
- * ¿Hay entrada, y cuándo arranca?
+ * ¿Se esconde para entrar o se queda como está?
  *
- * @param hayObservador  el navegador tiene `IntersectionObserver` (solo hace
- *   falta para lo que está fuera de la pantalla).
+ * @param hayObservador  el navegador tiene `IntersectionObserver`.
  * @param reducirMovimiento  `prefers-reduced-motion: reduce`.
+ * @param relojAlDia  el reloj de las animaciones avanza (el navegador pinta
+ *   cuadros). Si no, esconderla sería dejarla vacía: nadie vendría a enseñarla.
  * @param nacioHidratando  la pintó el servidor (y React solo la hidrata).
  * @param visibleYa  algún trozo está ya dentro de la ventana.
  * @param yaEntro  esta misma gráfica (por su clave) ya entró antes y se ha
@@ -55,33 +51,22 @@ export type DecisionAlMontar = "quieta" | "ya" | "al-asomar";
 export function decidirAlMontar({
   hayObservador,
   reducirMovimiento,
+  relojAlDia,
   nacioHidratando,
   visibleYa,
   yaEntro,
 }: {
   hayObservador: boolean;
   reducirMovimiento: boolean;
+  relojAlDia: boolean;
   nacioHidratando: boolean;
   visibleYa: boolean;
   yaEntro: boolean;
 }): DecisionAlMontar {
-  if (reducirMovimiento || yaEntro) return "quieta";
-  // A la vista: si la pintó el servidor, el atleta ya la está viendo y no se
-  // repinta; si la monta el cliente, entra ahora, antes del primer pintado.
-  if (visibleYa) return nacioHidratando ? "quieta" : "ya";
-  // Fuera de la pantalla: nadie la ha visto. Entra cuando asome.
-  return hayObservador ? "al-asomar" : "quieta";
-}
-
-/**
- * ¿El reloj de las animaciones va al día? `reloj` es
- * `document.timeline.currentTime`, que solo avanza cuando el navegador pinta;
- * `ahora`, `performance.now()`. Si va por detrás más de `margen` ms, el
- * navegador no está pintando y una animación se quedaría en su primer
- * fotograma: no se arranca.
- */
-export function relojAlDia(ahora: number, reloj: number | null | undefined, margen: number): boolean {
-  return typeof reloj === "number" && ahora - reloj <= margen;
+  if (!hayObservador || reducirMovimiento || !relojAlDia || yaEntro) return "quieta";
+  // El servidor ya la pintó y el atleta la está viendo: no se repinta.
+  if (nacioHidratando && visibleYa) return "quieta";
+  return "espera";
 }
 
 /** ¿Algún trozo del rectángulo cae dentro de la ventana? */
@@ -93,15 +78,10 @@ export function rectanguloVisible(
   return r.bottom > 0 && r.top < alto && r.right > 0 && r.left < ancho;
 }
 
-/** Fracción de una pieza que tiene que verse para que cuente como «en pantalla» (`haEntrado`). */
-export const UMBRAL_DE_ENTRADA = 0.3;
-
 /**
- * ¿Ya está «en pantalla»? El 30 % a la vista, o media ventana si es más alta
- * que tres. Ya NO lo usa la entrada de las gráficas ni la de las cifras (que
- * arrancan al asomar, porque están dibujadas desde el principio): lo usa el
- * plan de carrera (`components/preparacion-carrera/capas-del-informe.tsx`),
- * que tiene su propio observador.
+ * ¿Ya está «en pantalla»? Lo normal es el 30 % de la gráfica a la vista. Una
+ * gráfica más alta que tres ventanas nunca llegaría a ese 30 %, así que basta
+ * también con que ocupe media ventana.
  */
 export function haEntrado(fraccionVisible: number, altoVisible: number, altoVentana: number): boolean {
   if (fraccionVisible >= UMBRAL_DE_ENTRADA) return true;

@@ -240,19 +240,40 @@ export function cadenceLabel(
   }
 }
 
-export function formatDateShort(iso: string): string {
-  // "lun 1 jun"
-  const d = new Date(iso);
-  return d.toLocaleDateString("es-ES", {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-  });
+/*
+ * LA HORA Y EL DÍA DE UNA ACTIVIDAD SON LOS DEL RELOJ DEL ATLETA.
+ *
+ * `start_date_local` guarda la hora local del atleta COMO SI fuera UTC: es un
+ * `timestamptz` y la base lo devuelve «2026-12-19T08:30:00+00:00» para una
+ * salida a las 8:30 de su reloj (por eso el SQL saca el día con
+ * `start_date_local at time zone 'UTC'`). Se lee siempre en UTC, nunca en el
+ * huso de quien pinta: formatearlo con el del proceso daba «08:30» en el
+ * servidor (UTC) y «09:30» en un navegador en Madrid, que es el error de
+ * hidratación #418 del día sin plan (25-dic-2026) y, ya hidratado, una hora
+ * falsa en pantalla. Así servidor y cliente escriben lo mismo, estén donde estén.
+ */
+
+/** ¿Trae el texto su desfase («Z», «+00:00», «+0100»)? */
+const CON_DESFASE = /(?:Z|[+-]\d{2}:?\d{2})$/i;
+
+/**
+ * El instante que hay que leer en UTC. Una hora escrita sin desfase («…T08:30:00»,
+ * una subida a mano) ya es la del reloj: se toma como UTC en vez de dejar que
+ * el motor la interprete en el huso del proceso.
+ */
+function relojDeLaActividad(iso: string): Date {
+  return new Date(iso.includes("T") && !CON_DESFASE.test(iso) ? `${iso}Z` : iso);
 }
 
+const DIA_CORTO = new Intl.DateTimeFormat("es-ES", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+const HORA_CORTA = new Intl.DateTimeFormat("es-ES", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "UTC" });
+
+/** «sáb, 19 dic»: el día del reloj del atleta (su `start_date_local`). */
+export function formatDateShort(iso: string): string {
+  return DIA_CORTO.format(relojDeLaActividad(iso));
+}
+
+/** «08:30»: la hora del reloj del atleta (su `start_date_local`), en 24 horas. */
 export function formatTimeShort(iso: string): string {
-  return new Date(iso).toLocaleTimeString("es-ES", {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  return HORA_CORTA.format(relojDeLaActividad(iso));
 }

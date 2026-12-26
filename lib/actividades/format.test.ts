@@ -20,7 +20,7 @@
  * decisión previa, y se corrigió el mismo día. Ver el comentario de
  * `localeNumber` en `./format.ts`.
  */
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
 import {
   cadenceLabel,
@@ -39,6 +39,7 @@ import {
   formatPower,
   formatSpeed,
   formatSwimPace,
+  formatTimeShort,
   formatTimePrecise,
   intensityLabel,
 } from "./format";
@@ -311,5 +312,55 @@ describe("funciones sin tocar (mm:ss propio, no decimal-locale)", () => {
   it("formatDateShort no toca números, solo fecha", () => {
     // Mediodía UTC: ningún huso horario real lo empuja a mayo o julio.
     expect(formatDateShort("2026-06-01T12:00:00Z")).toMatch(/jun/);
+  });
+});
+
+/**
+ * LA HORA DE UNA ACTIVIDAD ES LA DEL RELOJ DEL ATLETA, la pinte quien la pinte.
+ *
+ * `start_date_local` guarda la hora local del atleta COMO SI fuera UTC (un
+ * `timestamptz`: la base lo devuelve «2026-12-19T08:30:00+00:00» para una
+ * salida a las 8:30 de su reloj). Formatearla en el huso de quien pinta daba
+ * «08:30» en el servidor (UTC) y «09:30» en el navegador (Europe/Madrid): el
+ * error de hidratación #418 del día sin plan (25-dic-2026) y, una vez
+ * hidratado, una hora falsa en pantalla.
+ */
+describe("la hora y el día de una actividad no dependen del huso de quien pinta", () => {
+  // Node no vuelve a la zona del sistema al borrar `TZ`: se le dice cuál era.
+  const ZONA_AL_ENTRAR = new Intl.DateTimeFormat().resolvedOptions().timeZone;
+  afterEach(() => {
+    process.env.TZ = ZONA_AL_ENTRAR;
+  });
+
+  // El servidor (UTC), el navegador de casi todos (Madrid, en invierno y en
+  // verano), Canarias y los dos extremos del mapa.
+  const ZONAS = ["UTC", "Europe/Madrid", "Atlantic/Canary", "America/Los_Angeles", "Pacific/Auckland"];
+
+  for (const zona of ZONAS) {
+    it(`${zona}: las 08:30 del reloj son «08:30»`, () => {
+      process.env.TZ = zona;
+      expect(formatTimeShort("2026-12-19T08:30:00+00:00")).toBe("08:30");
+      expect(formatTimeShort("2026-07-19T08:30:00+00:00")).toBe("08:30");
+      expect(formatTimeShort("2026-12-19T08:30:00Z")).toBe("08:30");
+    });
+
+    it(`${zona}: una salida de madrugada o de última hora no cambia de día`, () => {
+      process.env.TZ = zona;
+      expect(formatTimeShort("2026-12-19T00:10:00+00:00")).toBe("00:10");
+      expect(formatTimeShort("2026-12-19T23:50:00+00:00")).toBe("23:50");
+      expect(formatDateShort("2026-12-19T00:10:00+00:00")).toBe("sáb, 19 dic");
+      expect(formatDateShort("2026-12-19T23:50:00+00:00")).toBe("sáb, 19 dic");
+    });
+
+    it(`${zona}: sin desfase escrito (una subida a mano) también es la hora del reloj`, () => {
+      process.env.TZ = zona;
+      expect(formatTimeShort("2026-12-19T08:30:00")).toBe("08:30");
+      expect(formatDateShort("2026-12-19T23:50:00")).toBe("sáb, 19 dic");
+    });
+  }
+
+  it("con el desfase de otra zona, sigue siendo el mismo instante", () => {
+    // Si la base contestara en otra zona, «09:30+01:00» es el mismo 08:30 del reloj.
+    expect(formatTimeShort("2026-12-19T09:30:00+01:00")).toBe("08:30");
   });
 });

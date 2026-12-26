@@ -612,6 +612,13 @@
   color: var(--color-fg-muted);
 }
 
+/* «Subir actividad», a todo el ancho de la tarjeta y con 44 de alto a la vista. */
+.descansoAccion {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 12px;
+}
+
 /* Una fila que lleva a otro sitio («Ver la actividad»). */
 .filaEnlace {
   display: grid;
@@ -787,4 +794,167 @@
   grid-template-columns: 4px minmax(0, 1fr) 56px;
   align-items: center;
   gap: 12px;
+}
+
+/* ─────────────────────────────────────────  Lo que hizo por su cuenta
+ *
+ * Cada actividad, una fila: el icono de su disciplina (el de los tramos del
+ * encadenado, `.tramoIcono`), su nombre, la hora a la derecha y, debajo, sus
+ * cifras. La fila entera abre el detalle. */
+
+.actividades {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-radius: inherit;
+  overflow: hidden;
+}
+
+.actividad {
+  position: relative;
+}
+
+/* La línea entre filas nace donde empieza el texto, como en una lista de iOS. */
+.actividad + .actividad::before,
+.actividadAccion::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 60px;
+  border-top: 0.5px solid var(--color-border);
+}
+
+.actividadFila {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) 16px;
+  align-items: center;
+  column-gap: 12px;
+  min-height: 68px;
+  padding: 12px 10px 12px 16px;
+  color: var(--color-fg);
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: background-color 0.2s var(--ease-ios, ease);
+}
+
+.actividadFila:active,
+.actividadAccion:active {
+  background: color-mix(in srgb, var(--color-fg) 8%, transparent);
+}
+
+.actividadFila:focus-visible,
+.actividadAccion:focus-visible {
+  outline: 2px solid var(--color-fg);
+  outline-offset: -2px;
+}
+
+.actividadFila > svg {
+  width: 16px;
+  height: 16px;
+  color: var(--color-fg-subtle);
+}
+
+.actividadTexto {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.actividadCabeza {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.actividadCabeza b {
+  min-width: 0;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 22px;
+  overflow-wrap: anywhere;
+}
+
+.actividadCabeza time {
+  flex: none;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--color-fg-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.actividadCifras {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 14px;
+  row-gap: 2px;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--color-fg-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.actividadCifras span {
+  white-space: nowrap;
+}
+
+.actividadCifras b {
+  font-weight: 600;
+  color: var(--color-fg);
+}
+
+/* «Emparejar con un entreno»: debajo de su actividad, alineado con su texto,
+   con 44 de alto. Abre el diálogo de siempre. */
+.actividadAccion {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 16px 0 60px;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 20px;
+  text-align: left;
+  color: var(--color-acento-texto);
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: background-color 0.2s var(--ease-ios, ease);
+}
+
+.actividadAccion svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+/* Sin las cifras del día encima (una sola actividad), la lista deja con la
+   cabecera el mismo aire que dejan ellas. */
+.trasLaCabecera {
+  margin-top: 16px;
+}
+
+/* «No había entreno planificado este día»: una línea, no una tarjeta. */
+.sinPlan {
+  margin: 12px 4px 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-fg-muted);
+}
+
+@media (hover: hover) {
+  .actividadFila:hover,
+  .actividadAccion:hover {
+    background: color-mix(in srgb, var(--color-fg) 5%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .actividadFila,
+  .actividadAccion {
+    transition: none;
+  }
 }
