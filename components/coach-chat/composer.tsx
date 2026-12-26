@@ -13,7 +13,11 @@
  *     puede quitar) hasta que se envía, con texto o sin él.
  *   · AUDIO (el micrófono ocupa el sitio de enviar mientras no hay nada
  *     escrito): la barra pasa a «descartar · ● 0:12 · enviar», con tope de
- *     5 min (al llegar, sale solo).
+ *     5 min (al llegar, sale solo). Descartar una grabación de más de cinco
+ *     segundos se pregunta una vez («¿Descartar la grabación?» · «Seguir» /
+ *     «Descartar»): un audio largo no se tira con un toque de más. Mientras
+ *     se pregunta se sigue grabando; si en ese rato se llega al tope, el
+ *     audio se para y espera la respuesta (no sale solo).
  *
  * La subida va DIRECTA del navegador al bucket privado y `sendMessage` recibe
  * solo la ruta y los metadatos, que revalida en servidor.
@@ -24,7 +28,7 @@ import { ArrowUp, Loader2, Mic, Plus, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { CampoDeMensaje } from "@/components/chat/campo-de-mensaje";
-import { useGrabadorAudio } from "@/components/coach-chat/use-grabador-audio";
+import { useGrabadorAudio, type AudioGrabado } from "@/components/coach-chat/use-grabador-audio";
 import { formatearDuracion, type TipoAdjunto } from "@/lib/athlete/chat-adjuntos";
 import { ErrorDeAdjunto, comprimirFoto } from "@/lib/athlete/chat-adjuntos-cliente";
 
@@ -46,6 +50,9 @@ export interface ContenidoParaElEntrenador {
   adjunto: AdjuntoLocal | null;
 }
 
+/** Hasta aquí, descartar es un toque: es un audio que se acaba de empezar. */
+export const SEGUNDOS_SIN_PREGUNTAR = 5;
+
 interface ComposerProps {
   texto: string;
   onTexto: (texto: string) => void;
@@ -62,8 +69,23 @@ export function Composer({ texto, onTexto, onEnviar, nombreCorto, campoRef }: Co
   const archivoRef = React.useRef<HTMLInputElement>(null);
   const terminando = React.useRef(false);
 
+  // «¿Descartar la grabación?»: abierta o no, y el audio que se paró solo (por
+  // llegar al tope) mientras se preguntaba.
+  const [confirmando, setConfirmando] = React.useState(false);
+  const [retenido, setRetenido] = React.useState<AudioGrabado | null>(null);
+  const confirmandoRef = React.useRef(false);
+  React.useEffect(() => {
+    confirmandoRef.current = confirmando;
+  }, [confirmando]);
+  const papeleraRef = React.useRef<HTMLButtonElement>(null);
+
   const grabador = useGrabadorAudio({
     onLimite: () => {
+      if (confirmandoRef.current) {
+        // Se está decidiendo si tirarlo: no sale solo. Se para y espera.
+        void grabador.terminar().then(setRetenido);
+        return;
+      }
       toast.info("Audio enviado", { description: "Has llegado al máximo de 5\u00a0minutos." });
       void terminarYEnviar();
     },
@@ -116,6 +138,10 @@ export function Composer({ texto, onTexto, onEnviar, nombreCorto, campoRef }: Co
     }
   }
 
+  function enviarAudio(audio: AudioGrabado) {
+    onEnviar({ texto: "", adjunto: { tipo: "audio", blob: audio.blob, mime: audio.mime, durationS: audio.durationS, previewUrl: null } });
+  }
+
   async function terminarYEnviar() {
     if (terminando.current) return;
     terminando.current = true;
@@ -125,18 +151,73 @@ export function Composer({ texto, onTexto, onEnviar, nombreCorto, campoRef }: Co
         toast.error("No se ha grabado nada", { description: "Graba más de un segundo." });
         return;
       }
-      onEnviar({ texto: "", adjunto: { tipo: "audio", blob: audio.blob, mime: audio.mime, durationS: audio.durationS, previewUrl: null } });
+      enviarAudio(audio);
     } finally {
       terminando.current = false;
     }
   }
 
+  function pedirDescartar() {
+    if (grabador.segundos > SEGUNDOS_SIN_PREGUNTAR) setConfirmando(true);
+    else grabador.cancelar();
+  }
+
+  function descartar() {
+    grabador.cancelar();
+    setRetenido(null);
+    setConfirmando(false);
+    requestAnimationFrame(() => campoRef.current?.focus());
+  }
+
+  function seguir() {
+    setConfirmando(false);
+    if (retenido) {
+      // Se paró solo en el tope mientras se preguntaba: seguir es mandarlo.
+      setRetenido(null);
+      toast.info("Audio enviado", { description: "Has llegado al máximo de 5\u00a0minutos." });
+      enviarAudio(retenido);
+      requestAnimationFrame(() => campoRef.current?.focus());
+      return;
+    }
+    requestAnimationFrame(() => papeleraRef.current?.focus());
+  }
+
   /* ── Pintado ── */
+
+  if (confirmando) {
+    return (
+      <div
+        className={chat.descartar}
+        role="group"
+        aria-labelledby="descartar-la-grabacion"
+        onKeyDown={(e) => {
+          if (e.key === "Escape") seguir();
+        }}
+      >
+        <p className={chat.descartarPregunta}>
+          <span id="descartar-la-grabacion">¿Descartar la grabación?</span>
+          <span className={chat.descartarTiempo}>
+            {retenido ? null : <span className={chat.punto} aria-hidden />}
+            <span role="timer">{formatearDuracion(retenido ? retenido.durationS : grabador.segundos)}</span>
+          </span>
+        </p>
+        <div className={chat.descartarBotones}>
+          {/* El foco cae en lo que no pierde nada. */}
+          <button type="button" autoFocus onClick={seguir} className={`pulsable ${chat.descartarBoton}`}>
+            Seguir
+          </button>
+          <button type="button" onClick={descartar} className={`pulsable ${chat.descartarBoton}`} data-peligro>
+            Descartar
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   if (grabador.grabando) {
     return (
       <div className={chat.grabando} role="group" aria-label="Grabando un audio">
-        <button type="button" onClick={() => grabador.cancelar()} aria-label="Descartar la grabación" className={`pulsable ${chat.quitar}`}>
+        <button ref={papeleraRef} type="button" onClick={pedirDescartar} aria-label="Descartar la grabación" className={`pulsable ${chat.quitar}`}>
           <Trash2 size={20} aria-hidden />
         </button>
         <div className={chat.grabandoEstado}>

@@ -210,6 +210,7 @@ button.quien {
 .mas:focus-visible,
 .enviar:focus-visible,
 .accionDeBurbuja:focus-visible,
+.descartarBoton:focus-visible,
 .verAcciones:focus-visible,
 .anteriores:focus-visible,
 .quitar:focus-visible,
@@ -1191,6 +1192,61 @@ button.quien {
   display: flex;
   align-items: center;
   gap: 2px;
+}
+
+/* «¿Descartar la grabación?»: la pregunta con el tiempo que lleva, y debajo
+ * las dos respuestas a todo el ancho (44 de alto, la que no pierde nada primero). */
+.descartar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 2px 4px 0;
+}
+
+.descartarPregunta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  padding: 0 6px;
+  font-size: var(--fs-3);
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.descartarTiempo {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-fg-muted);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.descartarBotones {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.descartarBoton {
+  min-height: var(--touch);
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radio-pildora);
+  background: var(--color-surface);
+  box-shadow: inset 0 0 0 0.5px var(--color-border);
+  color: var(--color-fg);
+  font: inherit;
+  font-size: var(--fs-3);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.descartarBoton[data-peligro] {
+  color: var(--color-danger-text);
 }
 
 .grabandoEstado {
