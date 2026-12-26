@@ -14,7 +14,8 @@
  *   4. Hecho: el check, con qué sesión se casó, y «Ver actividad».
  *
  * Lo usan Actividades (cabecera) y el detalle del día, en una sesión
- * planificada sin actividad (`asignacionId` + `dia`: se casa con esa sesión).
+ * planificada sin actividad (`asignacionId` + `dia`: se casa con esa sesión) y
+ * en un día sin plan (solo `dia`).
  */
 import { useCallback, useId, useRef, useState, useSyncExternalStore, type DragEvent } from "react";
 import Link from "next/link";
@@ -189,7 +190,7 @@ export function SubirActividad({
   abrirAlEntrar?: boolean;
   /** La sesión planificada desde la que se sube (detalle del día). */
   asignacionId?: string;
-  /** El día de esa sesión, para avisar si el fichero es de otro día. */
+  /** El día desde el que se sube (el de la sesión, o uno sin plan), para avisar si el fichero es de otro. */
   dia?: string;
   variante?: "outline" | "ghost";
   className?: string;
@@ -280,7 +281,9 @@ export function SubirActividad({
         {estado.paso === "elegir" && (
           <div className={s.paso} key="elegir">
             <SheetDescripcion>
-              Sube el .FIT de lo que has hecho: tu entrenador lo verá y la sesión quedará hecha.
+              {asignacionId
+                ? "Sube el .FIT de lo que has hecho: tu entrenador lo verá y la sesión quedará hecha."
+                : "Sube el .FIT de lo que has hecho: tu entrenador lo verá. Si ese día tenías una sesión, quedará hecha."}
             </SheetDescripcion>
             <div
               className={s.bandeja}
@@ -387,7 +390,7 @@ export function SubirActividad({
             )}
             {otroDia && !vista.duplicada && (
               <AvisoEnLinea tono="dato" titulo="El fichero es de otro día">
-                Se guardará en el {cuando(vista.actividad.startDateLocal).split(" · ")[0]}, no en esta sesión.
+                Se guardará en el {cuando(vista.actividad.startDateLocal).split(" · ")[0]}, no en {asignacionId ? "esta sesión" : "este día"}.
               </AvisoEnLinea>
             )}
             {estado.paso === "vista" && estado.error && <AvisoEnLinea tono="error" titulo={estado.error} />}

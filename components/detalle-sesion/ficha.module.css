@@ -612,6 +612,13 @@
   color: var(--color-fg-muted);
 }
 
+/* «Subir actividad», a todo el ancho de la tarjeta y con 44 de alto a la vista. */
+.descansoAccion {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 12px;
+}
+
 /* Una fila que lleva a otro sitio («Ver la actividad»). */
 .filaEnlace {
   display: grid;

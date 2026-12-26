@@ -177,6 +177,18 @@ export function totalesDelDia(actividades: readonly ActividadDelDia[]): TotalDel
   return totales;
 }
 
+/**
+ * Lo que dice un día sin plan y sin actividades (`FichaDeDescanso`). Nexo no
+ * trae solo lo del reloj (`lib/intervals-icu/reloj-automatico.ts`): hoy y
+ * antes dice lo que sí funciona, subir la actividad; de un día que no ha
+ * llegado solo se sabe que no hay nada planificado.
+ */
+export function textosDelDescanso(fecha: string, hoy: string): { titulo: string; detalle: string | null } {
+  if (fecha > hoy) return { titulo: "No hay nada planificado para este día", detalle: null };
+  if (fecha === hoy) return { titulo: "No hay entreno planificado hoy", detalle: "Si entrenas por tu cuenta, sube aquí la actividad." };
+  return { titulo: "No había entreno planificado este día", detalle: "Si entrenaste por tu cuenta, sube aquí la actividad." };
+}
+
 /** La línea discreta que dice que ese día no había plan. */
 export function lineaDeSinPlan(fecha: string, hoy: string): string {
   return fecha === hoy ? "No hay entreno planificado hoy." : "No había entreno planificado este día.";

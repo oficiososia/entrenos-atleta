@@ -44,6 +44,7 @@ import type { NotaDelEntrenador } from "@/lib/athlete/nota-del-entrenador";
 import type { AthleteAssignment } from "@/lib/athlete/queries";
 import { formatosParaElReloj, motivoEnPantalla } from "@/lib/descargar-al-reloj/disponible";
 import { disciplineColor } from "@/lib/design/tokens";
+import { textosDelDescanso } from "@/lib/detalle-sesion/actividades-del-dia";
 import { RODILLO_EN_LA_FICHA } from "@/lib/detalle-sesion/banderas";
 import {
   accionPrincipal,
@@ -517,6 +518,7 @@ export function FichaDeSesion({
 /**
  * Un día de descanso de verdad: ni plan ni actividades. Si entrenó por su
  * cuenta, el día es `FichaDeLoHecho` (`./actividades-del-dia.tsx`), no este.
+ * Hoy y antes ofrece «Subir actividad»; un día por llegar, no.
  */
 export function FichaDeDescanso({
   fecha,
@@ -529,6 +531,7 @@ export function FichaDeDescanso({
   volver: { href: string; texto: string };
   pie?: ReactNode;
 }) {
+  const { titulo, detalle } = textosDelDescanso(fecha, hoy);
   return (
     <LienzoDeFicha>
       <CabeceraDeFicha
@@ -544,8 +547,9 @@ export function FichaDeDescanso({
       />
       <CuerpoDeFicha>
         <TarjetaDeFicha className={s.descanso}>
-          <b>No hay entreno planificado este día</b>
-          <span>Si sales por tu cuenta, la actividad aparecerá aquí cuando la traiga tu reloj.</span>
+          <b>{titulo}</b>
+          {detalle ? <span>{detalle}</span> : null}
+          {detalle ? <SubirActividad dia={fecha} variante="outline" className={s.descansoAccion} /> : null}
         </TarjetaDeFicha>
         {pie}
       </CuerpoDeFicha>

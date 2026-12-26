@@ -4,6 +4,7 @@ import {
   cifrasDeLaActividad,
   filaDeActividad,
   lineaDeSinPlan,
+  textosDelDescanso,
   titularDelDia,
   totalesDelDia,
   type ActividadDelDia,
@@ -135,6 +136,32 @@ describe("totalesDelDia", () => {
     expect(totalesDelDia([fuerza, act({ id: "i7", sport_type: "Yoga", moving_time_s: 1800 })])).toEqual([
       { etiqueta: "Tiempo", valor: "1:20", unidad: "h" },
     ]);
+  });
+});
+
+describe("textosDelDescanso: solo lo que la app cumple", () => {
+  const HOY = "2026-12-26";
+
+  it("hoy y antes, que se puede subir la actividad", () => {
+    expect(textosDelDescanso(HOY, HOY)).toEqual({
+      titulo: "No hay entreno planificado hoy",
+      detalle: "Si entrenas por tu cuenta, sube aquí la actividad.",
+    });
+    expect(textosDelDescanso("2026-12-24", HOY)).toEqual({
+      titulo: "No había entreno planificado este día",
+      detalle: "Si entrenaste por tu cuenta, sube aquí la actividad.",
+    });
+  });
+
+  it("un día por llegar, solo que no hay nada planificado: sin detalle no hay botón de subir", () => {
+    expect(textosDelDescanso("2026-12-27", HOY)).toEqual({ titulo: "No hay nada planificado para este día", detalle: null });
+  });
+
+  it("ninguno promete que la actividad llegue sola del reloj, ni lleva raya", () => {
+    for (const fecha of ["2026-12-24", HOY, "2026-12-27"]) {
+      const { titulo, detalle } = textosDelDescanso(fecha, HOY);
+      expect(`${titulo} ${detalle ?? ""}`).not.toMatch(/reloj|aparecer|sol[ao]s?\b|[–—]/i);
+    }
   });
 });
 
