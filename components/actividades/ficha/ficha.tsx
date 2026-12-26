@@ -22,6 +22,7 @@ import {
   indiceInicialDelCursor,
   mediaDeLasRepeticiones,
   resumenDeLaBanda,
+  textoDeRepeticion,
   type CifraDeFicha,
   type FilaDelPlan,
   type OrigenDeLaFicha,
@@ -79,8 +80,6 @@ export interface DatosDeLaFicha {
   menu: { opciones: OpcionDelMenu[]; origen: string | null };
 }
 
-const UNIDAD_DE_REPETICION = { power: "W", hr: "ppm", pace: "s/km" } as const;
-
 /** El chip de estado, con su icono y su palabra: el color nunca va solo. */
 export function Chip({ chip }: { chip: ChipDeEstado }) {
   if (chip.estado === "mal") {
@@ -131,7 +130,6 @@ const BOTON_DE_ACCION = buttonClassName({ variant: "oro", size: "grande", classN
 
 function LoQueTocaba({ plan }: { plan: NonNullable<DatosDeLaFicha["plan"]> }) {
   const r = plan.repeticiones;
-  const unidad = r ? UNIDAD_DE_REPETICION[r.base] : "";
   const filas = [...plan.filas, ...filasDeLasRepeticiones(r)];
   // La tira va de un poco por debajo del mínimo a un poco por encima del máximo.
   const valores = r ? r.repeticiones.map((x) => x.valor).concat(r.banda ? [r.banda.min, r.banda.max] : []) : [];
@@ -186,7 +184,7 @@ function LoQueTocaba({ plan }: { plan: NonNullable<DatosDeLaFicha["plan"]> }) {
             style={r.zona ? ({ "--barra": zoneColor(r.zona) } as CSSProperties) : undefined}
             data-muchas={muchas || undefined}
             role="img"
-            aria-label={`Las ${r.repeticiones.length} series: ${r.repeticiones.map((x) => `${x.n}ª ${x.valor} ${unidad}`).join(", ")}.`}
+            aria-label={`Las ${r.repeticiones.length} series: ${r.repeticiones.map((x) => `${x.n}ª ${textoDeRepeticion(r, x.valor)}`).join(", ")}.`}
           >
             {r.banda ? <span className={s.banda} style={{ bottom: `${alto(r.banda.min)}%`, top: `${100 - alto(r.banda.max)}%` }} /> : null}
             {r.repeticiones.map((x) => (
@@ -201,7 +199,7 @@ function LoQueTocaba({ plan }: { plan: NonNullable<DatosDeLaFicha["plan"]> }) {
             </div>
           )}
           <p className={s.pieDeTira}>
-            <span>{r.banda ? `Banda del plan${r.zona ? ` (${r.zona})` : ""}: ${r.banda.min}-${r.banda.max}\u00a0${unidad}` : `${r.repeticiones.length} series, media ${mediaDeLasRepeticiones(r)}\u00a0${unidad}`}</span>
+            <span>{r.banda ? `Banda del plan${r.zona ? ` (${r.zona})` : ""}: ${r.banda.min}-${textoDeRepeticion(r, r.banda.max)}` : `${r.repeticiones.length} series, media ${textoDeRepeticion(r, mediaDeLasRepeticiones(r))}`}</span>
             {r.banda ? <span>{resumenDeLaBanda(r)}</span> : null}
           </p>
         </div>

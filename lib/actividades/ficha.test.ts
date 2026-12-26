@@ -17,6 +17,7 @@ import {
   reducirSeries,
   repeticionesDeLaFicha,
   resumenDeLaBanda,
+  textoDeRepeticion,
   tiempoEnZona,
   vueltaDeLaFicha,
   type ActividadParaCifras,
@@ -281,6 +282,15 @@ describe("origenDeLaFicha", () => {
     expect(origenDeLaFicha("https://nexo.test/ajustes", "nexo.test")).toEqual(d);
     expect(origenDeLaFicha("no es una url", "nexo.test")).toEqual(d);
     expect(origenDeLaFicha(null, "nexo.test")).toEqual(d);
+  });
+});
+
+describe("textoDeRepeticion", () => {
+  it("el ritmo en minutos por kilómetro; vatios y pulso con su unidad", () => {
+    expect(textoDeRepeticion({ base: "pace" }, 282)).toBe("4:42\u00a0/km");
+    expect(textoDeRepeticion({ base: "pace", nadando: true }, 95)).toBe("1:35\u00a0/100\u00a0m");
+    expect(textoDeRepeticion({ base: "power" }, 217)).toBe("217\u00a0W");
+    expect(textoDeRepeticion({ base: "hr" }, 162)).toBe("162\u00a0ppm");
   });
 });
 

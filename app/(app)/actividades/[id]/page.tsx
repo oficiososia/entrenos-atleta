@@ -505,7 +505,7 @@ export default async function ActivityDetailPage({
             { moving_time_s: activity.moving_time_s, distance_m: activity.distance_m, tss: activity.tss },
             disciplina,
           ),
-          repeticiones: repeticionesDeLaFicha(intervalos, overlay, vatiosDeLaZona),
+          repeticiones: repeticionesDeLaFicha(intervalos, overlay, vatiosDeLaZona, disciplina === "natacion"),
         }
       : null,
     zonas: zonasDePotencia || zonasDePulso ? { potencia: zonasDePotencia, pulso: zonasDePulso } : null,

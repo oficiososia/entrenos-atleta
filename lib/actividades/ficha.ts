@@ -11,6 +11,7 @@
  *  · `filasDelPlan`: «Lo que tocaba», plan contra hecho.
  *  · `vueltaDeLaFicha`: a dónde vuelve el botón de atrás y cómo se llama.
  */
+import { formatPaceValue } from "@/lib/format";
 import { VUELTA_A_CALENDARIO, vueltaDesde, type Desde } from "@/lib/avisos/destinos";
 import type { DisciplineCode } from "@/lib/design/tokens";
 
@@ -258,7 +259,7 @@ export function filasDelPlan(
 
 export interface Repeticion {
   n: number;
-  /** Vatios, ppm o s/km, según `base`. */
+  /** Vatios, ppm o segundos de ritmo (por km; nadando, por 100 m), según `base`. */
   valor: number;
   duracion_s: number;
   /** ¿Dentro de la banda del plan? `null` si el plan no da banda. */
@@ -274,6 +275,8 @@ export interface RepeticionesDeLaFicha {
   repeticiones: Repeticion[];
   /** La banda del plan (mismo valor que las repeticiones), si la da. */
   banda: { min: number; max: number } | null;
+  /** Nadando, el ritmo va por 100 m. */
+  nadando?: boolean;
 }
 
 /**
@@ -301,6 +304,7 @@ export function repeticionesDeLaFicha(
   intervalos: readonly { duration_s: number; mean_watts: number | null; mean_hr: number | null; mean_pace_s_per_km: number | null; basis: "power" | "pace" | "hr" }[],
   plan: readonly TramoDelPlan[],
   vatiosDeLaZona?: (zona: string) => { min: number; max: number } | null,
+  nadando = false,
 ): RepeticionesDeLaFicha | null {
   if (intervalos.length < 2) return null;
   const base = intervalos[0].basis;
@@ -338,11 +342,16 @@ export function repeticionesDeLaFicha(
     });
   }
   return repeticiones.length >= 2
-    ? { delPlan: bandaCreible ? fuertes.length : null, zona: bandaCreible ? zona : null, base, repeticiones, banda: bandaCreible }
+    ? { delPlan: bandaCreible ? fuertes.length : null, zona: bandaCreible ? zona : null, base, repeticiones, banda: bandaCreible, nadando }
     : null;
 }
 
 const UNIDAD_DE_BASE = { power: "W", hr: "ppm", pace: "s/km" } as const;
+
+/** Lo medido en una repetición, escrito: «217 W», «162 ppm», «4:42 /km» o, nadando, «1:35 /100 m» (un ritmo nunca en segundos sueltos). */
+export function textoDeRepeticion({ base, nadando }: Pick<RepeticionesDeLaFicha, "base" | "nadando">, valor: number): string {
+  return base === "pace" ? `${formatPaceValue(valor)}\u00a0${nadando ? "/100\u00a0m" : "/km"}` : `${valor}\u00a0${UNIDAD_DE_BASE[base]}`;
+}
 
 /** La media de las repeticiones, redondeada. */
 export function mediaDeLasRepeticiones(r: RepeticionesDeLaFicha): number {
