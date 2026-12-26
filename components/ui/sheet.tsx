@@ -3,6 +3,8 @@
 import { memo, useEffect, useRef, useState, useSyncExternalStore, type ReactNode, type TransitionEvent } from "react";
 import { createPortal } from "react-dom";
 
+import { useEntradaDeTrazos } from "@/components/forma/entrada-de-trazos";
+import type { OpcionesDeEntrada } from "@/components/forma/entrada";
 import { cn } from "@/lib/utils";
 
 import styles from "./sheet.module.css";
@@ -43,6 +45,11 @@ import { useBloquearScroll } from "./use-bloquear-scroll";
  *    de arriba de la hoja.
  *  · Mientras está abierta, la página de detrás no se desplaza ni rebota
  *    (`useBloquearScroll`).
+ *  · ABIERTA, ESTÁ A LA VISTA POR DEFECTO (25-dic-2026): la entrada (subir
+ *    desde abajo, el fundido del fondo) es un añadido que `useEntradaDeTrazos`
+ *    arranca al montarse la capa y solo si va a correr. En una página que no
+ *    pinta cuadros la hoja sale ya en su sitio. Reabrirla a mitad de su salida
+ *    no la repite: la capa ya estaba montada.
  *
  * Forma del handoff de Nexo («Hoja inferior»): radio 20 solo arriba
  * (`--radius-sheet`), asa 36×4 en el color del borde, título 20/700
@@ -91,6 +98,8 @@ export function Sheet({
     if (open) setMontada(true);
   }
   const saliendo = montada && !open;
+  // La entrada es de la capa al MONTARSE, no de cada vez que `open` vuelve a cierto.
+  const capaDeLaHoja = useEntradaDeTrazos(montada, DE_LA_HOJA);
 
   // Red de seguridad de la salida: si la transición no avisa (no había nada
   // que mover, o el navegador no la pinta), se desmonta igual.
@@ -136,6 +145,7 @@ export function Sheet({
 
   const hoja = (
     <div
+      ref={capaDeLaHoja}
       className={cn(styles.sheetLayer, saliendo && styles.saliendo)}
       // Su grupo en las View Transitions lo pone globals.css («LAS HOJAS»):
       // en un CSS module el nombre y la clase saldrían con hash.
@@ -178,6 +188,9 @@ function capaDelShell(): Element | null {
 }
 const sinCapa = () => null;
 const sinSuscripcion = () => () => {};
+
+/** El atributo que enciende la entrada en `sheet.module.css`; dura lo que sus animaciones y un margen. */
+const DE_LA_HOJA: OpcionesDeEntrada = { atributo: "data-hoja-entrando" };
 
 /** Lo que mueve la salida (móvil: `translate`; reduced-motion: `opacity`; escritorio: `opacity` y `scale`). */
 const PROPIEDADES_DE_SALIDA = new Set(["translate", "opacity", "scale"]);
