@@ -47,7 +47,11 @@ import {
  *     fichero de TrainingPeaks);
  *   · `leerSegmentosDeLaActividad`: lo que el detalle de una actividad enseña
  *     de esto — por qué segmentos suyos pasó y las subidas que se le proponen
- *     (se CALCULAN al pintar, de su traza; no se guarda nada).
+ *     (se CALCULAN al pintar, de su traza; no se guarda nada). Va en DOS
+ *     FASES, que la ficha usa sueltas para no esperar a la segunda:
+ *     `empezarSegmentosDeLaActividad` (o `…DeLaSesion`: su traza y sus pasos,
+ *     cada uno con su segmento: ya se sabe todo menos su puesto) y
+ *     `acabarSegmentos` (todas las veces de cada segmento, para el puesto).
  *
  * LOS DEL ENTRENADOR (decisión D2 del dueño, paso 3): el atleta ve también los
  * segmentos de SU entrenador en los que tiene algún tiempo, marcados
@@ -297,7 +301,49 @@ export interface SegmentosDeLaActividad {
   subidas: SubidaPropuesta[];
 }
 
-type FilaDePasoConInicio = FilaDePaso & { t_inicio_s: number };
+/** El segmento de un paso, embebido en su fila (la clave ajena `segmento_id`); `null` si la RLS no se lo deja ver. */
+type FilaDelSegmento = Omit<SegmentoDelPaso, "delEntrenador"> & { athlete_id: string | null; coach_id: string | null };
+type FilaDePasoConSegmento = FilaDePaso & { t_inicio_s: number; segmentos: FilaDelSegmento | null };
+
+/** Un paso de esta salida antes de saber las demás veces: falta su puesto y lo que le saca el mejor. */
+export type PasoPrevisto = Pick<PasoEnLaActividad, "paso" | "segmento" | "enEstaSalida"> & {
+  /** Tendrá puesto (es un paso limpio). */
+  conPuesto: boolean;
+};
+
+/**
+ * Lo que se sabe tras la primera fase. `acabado`: no hay nada más que leer (no
+ * pasó por ningún segmento que vea, o sus pasos no se han podido leer). Si no,
+ * falta la segunda: las demás veces que hizo esos segmentos.
+ */
+export type SegmentosEmpezados =
+  | { acabado: true; actividadId: string; datos: SegmentosDeLaActividad }
+  | {
+      acabado: false;
+      actividadId: string;
+      deporte: DeporteDeSegmento;
+      /** Lo que ya se sabe que saldrá: los pasos, en su orden, y las subidas (estas, definitivas). */
+      previsto: { pasos: PasoPrevisto[]; subidas: SubidaPropuesta[] };
+      /** Lo que necesita la segunda fase. */
+      falta: { athleteId: string; pasos: PasoPorSegmento[]; segmentos: ReadonlyMap<string, SegmentoDelPaso> };
+    };
+
+/**
+ * Los segmentos embebidos que puede ver AQUÍ: los suyos y los de su entrenador.
+ * Es la regla de `suyosYDeSuEntrenador`, que en un embebido no se puede pedir
+ * como filtro sin perder el paso: quien además entrena ve por la RLS los de
+ * otros, y esos no son de esta pantalla.
+ */
+function segmentosQueVe(filas: readonly FilaDePasoConSegmento[], yo: { athleteId: string; coachId: string | null }): Map<string, SegmentoDelPaso> {
+  const segmentos = new Map<string, SegmentoDelPaso>();
+  for (const { segmentos: f } of filas) {
+    if (!f || !(f.athlete_id === yo.athleteId || (yo.coachId !== null && f.coach_id === yo.coachId))) continue;
+    if ((f.deporte === "bici" || f.deporte === "carrera") && typeof f.nombre === "string") {
+      segmentos.set(f.id, { id: f.id, nombre: f.nombre, deporte: f.deporte, tipo: f.tipo, delEntrenador: f.coach_id != null });
+    }
+  }
+  return segmentos;
+}
 
 /**
  * Lo de los segmentos de UNA actividad suya (`actividadId` es el id de la
@@ -311,6 +357,12 @@ type FilaDePasoConInicio = FilaDePaso & { t_inicio_s: number };
  * guardan. Sin las tablas (migración sin aplicar) no hay pasos ni propuestas.
  */
 export async function leerSegmentosDeLaActividad(actividadId: string, tipo: string | null, rodillo: boolean | null): Promise<SegmentosDeLaActividad | null> {
+  const empezados = await empezarSegmentosDeLaActividad(actividadId, tipo, rodillo);
+  return empezados && acabarSegmentos(empezados);
+}
+
+/** PRIMERA FASE: su traza y los pasos de ESTA salida, cada uno con su segmento (dos lecturas a la vez). `null`, como arriba. */
+export async function empezarSegmentosDeLaActividad(actividadId: string, tipo: string | null, rodillo: boolean | null): Promise<SegmentosEmpezados | null> {
   const deporte = deporteDeLaActividad({ tipo, rodillo });
   if (!deporte) return null;
   const yo = await quienSoy();
@@ -324,52 +376,79 @@ export async function leerSegmentosDeLaActividad(actividadId: string, tipo: stri
       .eq("actividad_id", actividadId)
       .eq("athlete_id", athleteId)
       .maybeSingle(),
-    supabase.from("segmento_pasos").select(`${COLUMNAS_DE_PASO}, t_inicio_s`).eq("actividad_id", actividadId).eq("athlete_id", athleteId).order("inicio_at"),
+    supabase
+      .from("segmento_pasos")
+      .select(`${COLUMNAS_DE_PASO}, t_inicio_s, segmentos(id, nombre, deporte, tipo, athlete_id, coach_id)`)
+      .eq("actividad_id", actividadId)
+      .eq("athlete_id", athleteId)
+      .order("inicio_at"),
   ]);
   if (t.error) console.error("[segmentos] actividad: traza", t.error.message);
   const traza = t.data ? trazaDeLaFila(t.data as Pick<FilaDeTraza, "version" | "polilinea" | "canales" | "min_lat" | "min_lon" | "max_lat" | "max_lon">) : null;
   if (!traza) return null;
   if (p.error) {
     // Sin las tablas no hay nada que enseñar ni que guardar; otro fallo se dice.
-    return { actividadId, deporte, pasos: fallo("actividad: pasos", p.error).estado === "sin-tabla" ? [] : null, subidas: [] };
+    const pasos = fallo("actividad: pasos", p.error).estado === "sin-tabla" ? [] : null;
+    return { acabado: true, actividadId, datos: { actividadId, deporte, pasos, subidas: [] } };
   }
-  const filas = (p.data ?? []) as unknown as FilaDePasoConInicio[];
-  const ids = [...new Set(filas.map((f) => f.segmento_id))];
-  const segmentos = new Map<string, SegmentoDelPaso>();
+  const filas = (p.data ?? []) as unknown as FilaDePasoConSegmento[];
+  const segmentos = segmentosQueVe(filas, yo);
+  // Un paso por un segmento que no ve ni sale ni tapa una subida.
+  const queVe = filas.filter((f) => segmentos.has(f.segmento_id));
+  const subidas = subidasPropuestas(
+    traza,
+    deporte,
+    queVe.map((f) => ({ tInicioS: f.t_inicio_s, duracionS: f.duracion_s })),
+  );
+  const pasos = queVe.map(pasoDeFila).filter((x): x is PasoPorSegmento => x !== null);
+  if (pasos.length === 0) return { acabado: true, actividadId, datos: { actividadId, deporte, pasos: [], subidas } };
+  return {
+    acabado: false,
+    actividadId,
+    deporte,
+    previsto: {
+      // La misma cuenta que la segunda fase, aún sin las demás veces: así el orden es el que tendrán.
+      pasos: pasosEnLaActividad(pasos, segmentos, new Map()).map(({ paso, segmento, enEstaSalida, puesto }) => ({ paso, segmento, enEstaSalida, conPuesto: puesto != null })),
+      subidas,
+    },
+    falta: { athleteId, pasos, segmentos },
+  };
+}
+
+/** Lo que se enseña cuando los segmentos de una salida no se han podido leer: se dice, no se calla. */
+export const segmentosSinLeer = (e: { actividadId: string; deporte: DeporteDeSegmento }): SegmentosDeLaActividad => ({
+  actividadId: e.actividadId,
+  deporte: e.deporte,
+  pasos: null,
+  subidas: [],
+});
+
+/** SEGUNDA FASE: todas las veces que hizo esos segmentos (una lectura), para el puesto de cada paso. Sin nada que leer, lo que ya había. */
+export async function acabarSegmentos(empezados: SegmentosEmpezados): Promise<SegmentosDeLaActividad> {
+  if (empezados.acabado) return empezados.datos;
+  const { actividadId, deporte, previsto, falta } = empezados;
+  const supabase = await createClient();
+  const todos = await leerTodas<FilaBreve>((desde, hasta) =>
+    supabase
+      .from("segmento_pasos")
+      .select("segmento_id, actividad_id, inicio_at, duracion_s, pausa_s, calidad")
+      .in("segmento_id", [...falta.segmentos.keys()])
+      .eq("athlete_id", falta.athleteId)
+      .order("id")
+      .range(desde, hasta),
+  );
+  if (todos.error) {
+    console.error("[segmentos] actividad: todas las veces", todos.error.message);
+    return segmentosSinLeer(empezados);
+  }
   const deCadaSegmento = new Map<string, PasoBreve[]>();
-  if (ids.length > 0) {
-    const [s, todos] = await Promise.all([
-      supabase.from("segmentos").select("id, nombre, deporte, tipo, coach_id").in("id", ids).or(suyosYDeSuEntrenador(yo)),
-      leerTodas<FilaBreve>((desde, hasta) =>
-        supabase
-          .from("segmento_pasos")
-          .select("segmento_id, actividad_id, inicio_at, duracion_s, pausa_s, calidad")
-          .in("segmento_id", ids)
-          .eq("athlete_id", athleteId)
-          .order("id")
-          .range(desde, hasta),
-      ),
-    ]);
-    if (s.error || todos.error) {
-      console.error("[segmentos] actividad: segmentos", s.error?.message ?? todos.error?.message);
-      return { actividadId, deporte, pasos: null, subidas: [] };
-    }
-    for (const f of (s.data ?? []) as unknown as Array<Omit<SegmentoDelPaso, "delEntrenador"> & { coach_id: string | null }>) {
-      if ((f.deporte === "bici" || f.deporte === "carrera") && typeof f.nombre === "string") {
-        segmentos.set(f.id, { id: f.id, nombre: f.nombre, deporte: f.deporte, tipo: f.tipo, delEntrenador: f.coach_id != null });
-      }
-    }
-    for (const f of todos.filas) {
-      const paso: PasoBreve = { actividadId: f.actividad_id, inicioAt: f.inicio_at, duracionS: f.duracion_s, pausaS: f.pausa_s, calidad: f.calidad };
-      const lista = deCadaSegmento.get(f.segmento_id);
-      if (lista) lista.push(paso);
-      else deCadaSegmento.set(f.segmento_id, [paso]);
-    }
+  for (const f of todos.filas) {
+    const paso: PasoBreve = { actividadId: f.actividad_id, inicioAt: f.inicio_at, duracionS: f.duracion_s, pausaS: f.pausa_s, calidad: f.calidad };
+    const lista = deCadaSegmento.get(f.segmento_id);
+    if (lista) lista.push(paso);
+    else deCadaSegmento.set(f.segmento_id, [paso]);
   }
-  const deEsta = filas.map(pasoDeFila).filter((x): x is PasoPorSegmento => x !== null);
-  // Solo tapan una subida los pasos por los segmentos que la tabla «Segmentos» enseña (los suyos y los de su entrenador).
-  const yaMedidos = filas.filter((f) => segmentos.has(f.segmento_id)).map((f) => ({ tInicioS: f.t_inicio_s, duracionS: f.duracion_s }));
-  return { actividadId, deporte, pasos: pasosEnLaActividad(deEsta, segmentos, deCadaSegmento), subidas: subidasPropuestas(traza, deporte, yaMedidos) };
+  return { actividadId, deporte, pasos: pasosEnLaActividad(falta.pasos, falta.segmentos, deCadaSegmento), subidas: previsto.subidas };
 }
 
 /**
@@ -384,8 +463,14 @@ export async function leerSegmentosDeLaSesion(sesion: {
   sport_type: string | null;
   trainer: boolean | null;
 }): Promise<SegmentosDeLaActividad | null> {
+  const empezados = await empezarSegmentosDeLaSesion(sesion);
+  return empezados && acabarSegmentos(empezados);
+}
+
+/** La primera fase de `leerSegmentosDeLaSesion`: elige la traza y lee los pasos de esa salida. */
+export async function empezarSegmentosDeLaSesion(sesion: Parameters<typeof leerSegmentosDeLaSesion>[0]): Promise<SegmentosEmpezados | null> {
   for (const id of [sesion.intervals_id, sesion.trainingpeaks_id]) {
-    const r = id ? await leerSegmentosDeLaActividad(id, sesion.sport_type, sesion.trainer) : null;
+    const r = id ? await empezarSegmentosDeLaActividad(id, sesion.sport_type, sesion.trainer) : null;
     if (r) return r;
   }
   return null;

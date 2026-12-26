@@ -1,5 +1,5 @@
 import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
+import { prerender } from "react-dom/static";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
@@ -14,6 +14,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  * Y LA PRIVACIDAD: antes de leer nada se mira de quién es. De otra persona es
  * un 404 y no se lee nada (la vista con lo que Grupo comparte tiene su prueba
  * en `components/actividades/ficha/ajena.test.tsx`).
+ *
+ * Y EL ORDEN DE LAS LECTURAS (26-dic-2026): nada empieza antes de saber de quién
+ * es, lo que no depende de otra cosa empieza a la vez, y el clima y los
+ * segmentos se pintan cuando llegan sin parar (ni tumbar) lo demás.
  *
  * La actividad que se pinta sale del fundidor REAL (`resolverActividades`), no
  * de un objeto a mano: lo que la pantalla recibe es lo que la fusión produce.
@@ -42,7 +46,8 @@ vi.mock("next/headers", () => ({
 }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn(async () => ({})) }));
 vi.mock("@/lib/auth", () => ({ requireAthlete: vi.fn(async () => ({ id: "a1", body_weight_kg: 70, coach_id: "c1" })) }));
-vi.mock("@/lib/actividades/umbrales-de-la-ficha", () => ({ leerUmbralesDeLaFicha: vi.fn(async () => null) }));
+const { leerUmbralesDeLaFicha } = vi.hoisted(() => ({ leerUmbralesDeLaFicha: vi.fn(async (): Promise<unknown> => null) }));
+vi.mock("@/lib/actividades/umbrales-de-la-ficha", () => ({ leerUmbralesDeLaFicha }));
 vi.mock("@/lib/intervals-icu/rpc", () => ({ getIcuToken }));
 vi.mock("@/lib/intervals-icu/detalle", () => ({ traerDetalleIcu }));
 vi.mock("@/lib/actividades/leer", () => ({ leerActividad }));
@@ -51,14 +56,21 @@ vi.mock("@/lib/actividades/aplausos-de-la-ficha", () => ({ leerAplausosDeLaFicha
 vi.mock("@/lib/athlete/nota-del-entrenador-queries", () => ({ leerNotasDeLasSesiones }));
 // «Mis segmentos»: lo que la actividad tiene de ellos (por defecto, `null`: de ella no se crea ninguno) y la medición
 // al traer su traza. Las tablas se sustituyen por una marca, como las demás piezas.
-const { leerSegmentosDeLaSesion, detectarAlLlegar } = vi.hoisted(() => ({
-  leerSegmentosDeLaSesion: vi.fn(async (): Promise<unknown> => null),
+const { empezarSegmentosDeLaSesion, acabarSegmentos, detectarAlLlegar } = vi.hoisted(() => ({
+  empezarSegmentosDeLaSesion: vi.fn(async (): Promise<unknown> => null),
+  acabarSegmentos: vi.fn(async (): Promise<unknown> => null),
   detectarAlLlegar: vi.fn(async (): Promise<number> => 0),
 }));
-vi.mock("@/lib/segmentos/segmentos-queries", () => ({ leerSegmentosDeLaSesion }));
+vi.mock("@/lib/segmentos/segmentos-queries", () => ({
+  empezarSegmentosDeLaSesion,
+  acabarSegmentos,
+  segmentosSinLeer: (e: { actividadId: string; deporte: string }) => ({ actividadId: e.actividadId, deporte: e.deporte, pasos: null, subidas: [] }),
+}));
 vi.mock("@/lib/segmentos/al-llegar", () => ({ detectarAlLlegar }));
 vi.mock("@/components/segmentos/segmentos-de-la-actividad", () => ({
-  SegmentosDeLaActividad: ({ actividadId }: { actividadId: string }) => createElement("div", { "data-pieza": "segmentos", "data-actividad": actividadId }),
+  SegmentosDeLaActividad: ({ actividadId, datos }: { actividadId: string; datos: { pasos: unknown[] | null } }) =>
+    createElement("div", { "data-pieza": "segmentos", "data-actividad": actividadId, "data-sin-leer": datos.pasos === null ? "" : undefined }),
+  HuecoDeSegmentos: ({ previsto }: { previsto: { pasos: unknown[] } }) => createElement("div", { "data-hueco": "segmentos", "data-filas": previsto.pasos.length }),
 }));
 // Lo que tocaba (la sesión con la que casó): por defecto, ninguna.
 const { fetchMyAssignments } = vi.hoisted(() => ({ fetchMyAssignments: vi.fn(async (): Promise<unknown[]> => []) }));
@@ -87,10 +99,13 @@ vi.mock("@/components/actividades/ficha/sensaciones", () => ({
   BotonDeSensaciones: ({ children }: { children: React.ReactNode }) => createElement("button", { "data-pieza": "abrir-hoja" }, children),
 }));
 // Lo reconstruido de la serie: aquí se finge (sus cuentas tienen sus propios tests).
-const { leerDetalleCompleto } = vi.hoisted(() => ({
-  leerDetalleCompleto: vi.fn(async () => ({ detalle: null, marcas: { distancia: [], potencia: [] }, clima: null })),
+const { leerDetalleYMarcas, climaDeLaActividad } = vi.hoisted(() => ({
+  leerDetalleYMarcas: vi.fn(),
+  climaDeLaActividad: vi.fn(async (): Promise<unknown> => null),
 }));
-vi.mock("@/lib/actividades/detalle-queries", () => ({ leerDetalleCompleto }));
+vi.mock("@/lib/actividades/detalle-queries", () => ({ leerDetalleYMarcas }));
+// Del clima se finge la lectura; si puede haberlo o no lo decide la regla de verdad (`puedeHaberClima`).
+vi.mock("@/lib/actividades/clima-queries", async (original) => ({ ...(await original<typeof import("@/lib/actividades/clima-queries")>()), climaDeLaActividad }));
 
 import { resolverActividades, type FilaIntervals, type FilaTp } from "@/lib/actividades/fusion";
 
@@ -130,9 +145,58 @@ const filaIcu = (over: Partial<FilaIntervals> = {}): FilaIntervals => ({
   ...over,
 });
 
+const pagina = (id: string) => ActivityDetailPage({ params: Promise.resolve({ id }) });
+
+/** El HTML, sin los comentarios con los que React marca los `<Suspense>`. */
+const enTexto = async (html: ReadableStream) => (await new Response(html).text()).replace(/<!--.*?-->/g, "");
+
+/** La ficha entera: espera a lo que llega después. Con el tope de tamaño quitado, cada cosa sale en su sitio. */
 async function pintar(id: string) {
-  const el = await ActivityDetailPage({ params: Promise.resolve({ id }) });
-  return renderToStaticMarkup(el);
+  const { prelude } = await prerender(await pagina(id), { progressiveChunkSize: Infinity });
+  return enTexto(prelude);
+}
+
+/** Lo que se ve ANTES de que llegue lo que se espera aparte: los huecos en su sitio. */
+async function pintarSinEsperar(id: string) {
+  const el = await pagina(id);
+  const corte = new AbortController();
+  const pintado = prerender(el, { signal: corte.signal, progressiveChunkSize: Infinity, onError: () => {} });
+  await unRato();
+  corte.abort();
+  return enTexto((await pintado).prelude);
+}
+
+/** Deja correr todo lo que no esté esperando a otra cosa. */
+const unRato = () => new Promise((r) => setTimeout(r, 5));
+
+/** Una lectura que no contesta hasta que se le dice. */
+function enEspera<T>() {
+  let contestar!: (v: T) => void;
+  let fallar!: (e: Error) => void;
+  const promesa = new Promise<T>((si, no) => {
+    contestar = si;
+    fallar = no;
+  });
+  return { promesa, contestar, fallar };
+}
+
+/** La fila que da `leerDuenoDeLaActividad`. */
+const duenoCon = (over: Record<string, unknown> = {}, athleteId = "a1") => ({
+  ok: true,
+  athleteId,
+  fila: { athlete_id: athleteId, start_date_local: "2026-03-14T09:30:00", matched_assignment_id: null, ...over },
+});
+
+type Reconstruido = { detalle: unknown; marcas: unknown; clima: unknown };
+/** Lo que sale de la serie; con clima, la salida trae dónde y cuándo empezó (si no, no se pide). */
+const enDosPartes = ({ clima, ...resto }: Reconstruido) => ({
+  ...resto,
+  paraElClima: { actividadId: ID_ICU, athleteId: "a1", salida: clima ? { instante: "2026-03-14T08:30:00Z", lat: 42.46, lng: -2.45 } : null, enInterior: false },
+});
+const NADA: Reconstruido = { detalle: null, marcas: { distancia: [], potencia: [] }, clima: null };
+function reconstruir(r: Reconstruido) {
+  leerDetalleYMarcas.mockResolvedValue(enDosPartes(r));
+  climaDeLaActividad.mockResolvedValue(r.clima);
 }
 
 /** La actividad ya fundida por el fundidor real, tal como la entrega `leerActividad`. */
@@ -175,12 +239,47 @@ beforeEach(() => {
   // Sin permiso de intervals.icu: no hay de dónde traer el detalle que falta.
   getIcuToken.mockResolvedValue(null);
   // Por defecto, la actividad es de quien la abre.
-  leerDuenoDeLaActividad.mockResolvedValue({ ok: true, athleteId: "a1" });
+  leerDuenoDeLaActividad.mockResolvedValue(duenoCon());
   leerAplausosDeLaFicha.mockResolvedValue(null);
   leerNotasDeLasSesiones.mockResolvedValue(new Map());
+  leerUmbralesDeLaFicha.mockResolvedValue(null);
+  empezarSegmentosDeLaSesion.mockResolvedValue(null);
+  reconstruir(NADA);
 });
 
 describe("de quién es la actividad", () => {
+  /** Ni una lectura más: tampoco las que ahora empiezan a la vez que la actividad. */
+  const nadaMasLeido = () => {
+    for (const lectura of [
+      leerActividad,
+      fetchMyAssignments,
+      leerUmbralesDeLaFicha,
+      leerNotasDeLasSesiones,
+      leerAplausosDeLaFicha,
+      leerDetalleYMarcas,
+      climaDeLaActividad,
+      empezarSegmentosDeLaSesion,
+      acabarSegmentos,
+      getIcuToken,
+    ]) {
+      expect(lectura).not.toHaveBeenCalled();
+    }
+  };
+
+  it("mientras no se sabe de quién es, no empieza ninguna otra lectura", async () => {
+    const dueno = enEspera<unknown>();
+    leerDuenoDeLaActividad.mockReturnValue(dueno.promesa);
+    devolver([filaIcu()], [], ID_ICU);
+
+    const pintada = pintar(ID_ICU);
+    await unRato();
+    expect(leerDuenoDeLaActividad).toHaveBeenCalledTimes(1);
+    nadaMasLeido();
+
+    dueno.contestar(duenoCon());
+    expect(await pintada).toContain("Fondo con rampas");
+  });
+
   it("la propia se lee con su detalle", async () => {
     devolver([filaIcu()], [], ID_ICU);
 
@@ -191,32 +290,27 @@ describe("de quién es la actividad", () => {
   });
 
   it("la de otra persona es un 404 y de ella no se lee nada, aunque la base la deje ver (un entrenador que también es atleta)", async () => {
-    leerDuenoDeLaActividad.mockResolvedValue({ ok: true, athleteId: "otro" });
+    leerDuenoDeLaActividad.mockResolvedValue(duenoCon({ matched_assignment_id: "s-de-otro" }, "otro"));
     devolver([filaIcu({ athlete_id: "otro", name: "Vuelta por mi barrio", average_heartrate: 141, average_watts: 198 } as never)], [], ID_ICU);
 
     await expect(pintar(ID_ICU)).rejects.toThrow("NEXT_NOT_FOUND");
 
     // Ni el resumen ni el detalle: después de saber de quién es, nada.
-    expect(leerActividad).not.toHaveBeenCalled();
-    expect(fetchMyAssignments).not.toHaveBeenCalled();
-    expect(leerDetalleCompleto).not.toHaveBeenCalled();
-    expect(leerSegmentosDeLaSesion).not.toHaveBeenCalled();
-    expect(getIcuToken).not.toHaveBeenCalled();
-    expect(leerAplausosDeLaFicha).not.toHaveBeenCalled();
+    nadaMasLeido();
   });
 
   it("si la base no deja verla (o no existe), es un 404 y no se lee nada más", async () => {
     leerDuenoDeLaActividad.mockResolvedValue({ ok: true, athleteId: null });
 
     await expect(pintar(ID_ICU)).rejects.toThrow("NEXT_NOT_FOUND");
-    expect(leerActividad).not.toHaveBeenCalled();
+    nadaMasLeido();
   });
 
   it("si no se puede saber de quién es, falla (error.tsx) en vez de enseñarla", async () => {
     leerDuenoDeLaActividad.mockResolvedValue({ ok: false, error: "boom" });
 
     await expect(pintar(ID_ICU)).rejects.toThrow("No hemos podido cargar esta actividad.");
-    expect(leerActividad).not.toHaveBeenCalled();
+    nadaMasLeido();
   });
 });
 
@@ -337,7 +431,7 @@ describe("ficha de una actividad de intervals.icu", () => {
 
     // Con el detalle ya guardado, abrir la actividad solo lee.
     vi.clearAllMocks();
-    leerDuenoDeLaActividad.mockResolvedValue({ ok: true, athleteId: "a1" });
+    leerDuenoDeLaActividad.mockResolvedValue(duenoCon());
     devolver([filaIcu({ detalle: { streams: { sampled_at_s: [0, 1], bucket_s: 1 } } } as never)], [], ID_ICU);
     await pintar(ID_ICU);
     expect(traerDetalleIcu).not.toHaveBeenCalled();
@@ -416,7 +510,7 @@ describe("el mapa del recorrido", () => {
 
   it("con GPS va tras las cifras, con la distancia en su chip, y antes de las secciones", async () => {
     devolver([filaIcu()], [], ID_ICU);
-    leerDetalleCompleto.mockResolvedValueOnce({ detalle: detalle(), marcas: { distancia: [], potencia: [] }, clima: null } as never);
+    reconstruir({ detalle: detalle(), marcas: { distancia: [], potencia: [] }, clima: null });
 
     const out = await pintar(ID_ICU);
 
@@ -430,7 +524,7 @@ describe("el mapa del recorrido", () => {
   it("40 vueltas: salen las 12 primeras y un botón que enseña el resto", async () => {
     devolver([filaIcu({ type: "Run" })], [], ID_ICU);
     const vueltas = Array.from({ length: 40 }, (_, i) => tramo(i + 1));
-    leerDetalleCompleto.mockResolvedValueOnce({ detalle: detalle({ vueltas }), marcas: { distancia: [], potencia: [] }, clima: null } as never);
+    reconstruir({ detalle: detalle({ vueltas }), marcas: { distancia: [], potencia: [] }, clima: null });
 
     const out = await pintar(ID_ICU);
 
@@ -441,7 +535,7 @@ describe("el mapa del recorrido", () => {
 
   it("sin marcas, clima ni largos, no hay ni «Tus mejores» ni «El tiempo que hizo» ni «Más de esta salida»", async () => {
     devolver([filaIcu()], [], ID_ICU);
-    leerDetalleCompleto.mockResolvedValueOnce({ detalle: detalle(), marcas: { distancia: [], potencia: [] }, clima: null } as never);
+    reconstruir({ detalle: detalle(), marcas: { distancia: [], potencia: [] }, clima: null });
 
     const out = await pintar(ID_ICU);
 
@@ -452,7 +546,7 @@ describe("el mapa del recorrido", () => {
 
   it("las mejores marcas y el clima van al final en el idioma de la ficha: filas, títulos en minúsculas y ninguna tabla vieja", async () => {
     devolver([filaIcu()], [], ID_ICU);
-    leerDetalleCompleto.mockResolvedValueOnce({
+    reconstruir({
       detalle: detalle(),
       marcas: {
         distancia: [],
@@ -510,7 +604,7 @@ describe("el mapa del recorrido", () => {
   it("los largos de la piscina salen con la tabla de la ficha, con sus descansos y sus brazadas", async () => {
     devolver([filaIcu({ type: "Swim" })], [], ID_ICU);
     const largo = (n: number | null, over: Record<string, unknown> = {}) => ({ n, descanso: n == null, tiempo_s: 28, distancia_m: n == null ? null : 25, brazadas: n == null ? null : 18, estilo: n == null ? null : "Libre", ritmo_100m_s: n == null ? null : 112, swolf: null, ...over });
-    leerDetalleCompleto.mockResolvedValueOnce({
+    reconstruir({
       detalle: detalle({ traza: null, largos: [largo(1), largo(2), largo(null, { tiempo_s: 20 }), largo(3)], piscina_m: 25 }),
       marcas: { distancia: [], potencia: [] },
       clima: null,
@@ -528,44 +622,42 @@ describe("el mapa del recorrido", () => {
 
   it("«Crear segmento» sale en los «…» solo si la salida tiene un recorrido del que crearlo, y lleva su id", async () => {
     devolver([filaIcu()], [], ID_ICU);
-    leerDetalleCompleto.mockResolvedValue({ detalle: detalle(), marcas: { distancia: [], potencia: [] }, clima: null } as never);
+    reconstruir({ detalle: detalle(), marcas: { distancia: [], potencia: [] }, clima: null });
     expect(await pintar(ID_ICU)).not.toContain("Crear segmento");
-    expect(leerSegmentosDeLaSesion).toHaveBeenCalledWith(expect.objectContaining({ intervals_id: ID_ICU, trainingpeaks_id: null, sport_type: "Ride" }));
+    expect(empezarSegmentosDeLaSesion).toHaveBeenCalledWith(expect.objectContaining({ intervals_id: ID_ICU, trainingpeaks_id: null, sport_type: "Ride" }));
 
-    leerSegmentosDeLaSesion.mockResolvedValueOnce({ actividadId: ID_ICU, deporte: "bici", pasos: [], subidas: [] });
+    empezarSegmentosDeLaSesion.mockResolvedValueOnce({ acabado: true, actividadId: ID_ICU, datos: { actividadId: ID_ICU, deporte: "bici", pasos: [], subidas: [] } });
     const out = await pintar(ID_ICU);
     expect(out).toContain("Crear segmento");
     expect(out).toContain(`href="/rutas/segmentos/nuevo?actividad=${ID_ICU}"`);
     // Sin segmentos por los que pasara ni subidas que proponer, no hay tablas.
     expect(out).not.toContain('data-pieza="segmentos"');
-    leerDetalleCompleto.mockResolvedValue({ detalle: null, marcas: { distancia: [], potencia: [] }, clima: null });
   });
 
   it("los segmentos por los que pasó y las subidas que se proponen van al final", async () => {
     devolver([filaIcu()], [], ID_ICU);
-    leerDetalleCompleto.mockResolvedValue({ detalle: detalle(), marcas: { distancia: [], potencia: [] }, clima: null } as never);
+    reconstruir({ detalle: detalle(), marcas: { distancia: [], potencia: [] }, clima: null });
     const subida = { desdeM: 2000, hastaM: 3800, largoM: 1800, pendientePct: 6.5, subidaM: 117, duracionS: 462, potenciaW: 262, velocidadMs: 3.9 };
 
-    leerSegmentosDeLaSesion.mockResolvedValueOnce({ actividadId: ID_ICU, deporte: "bici", pasos: [], subidas: [subida] });
+    empezarSegmentosDeLaSesion.mockResolvedValueOnce({ acabado: true, actividadId: ID_ICU, datos: { actividadId: ID_ICU, deporte: "bici", pasos: [], subidas: [subida] } });
     let out = await pintar(ID_ICU);
     expect(out).toContain(`data-pieza="segmentos" data-actividad="${ID_ICU}"`);
 
     // Si los pasos no se pudieron leer, la pieza sale igual (es ella la que lo dice).
-    leerSegmentosDeLaSesion.mockResolvedValueOnce({ actividadId: ID_ICU, deporte: "bici", pasos: null, subidas: [] });
+    empezarSegmentosDeLaSesion.mockResolvedValueOnce({ acabado: true, actividadId: ID_ICU, datos: { actividadId: ID_ICU, deporte: "bici", pasos: null, subidas: [] } });
     out = await pintar(ID_ICU);
     expect(out).toContain('data-pieza="segmentos"');
-    leerDetalleCompleto.mockResolvedValue({ detalle: null, marcas: { distancia: [], potencia: [] }, clima: null });
   });
 
   it("sin GPS no hay mapa: lo dice, y no busca segmentos", async () => {
     devolver([filaIcu()], [], ID_ICU);
-    leerDetalleCompleto.mockResolvedValueOnce({ detalle: detalle({ traza: null }), marcas: { distancia: [], potencia: [] }, clima: null } as never);
+    reconstruir({ detalle: detalle({ traza: null }), marcas: { distancia: [], potencia: [] }, clima: null });
 
     const out = await pintar(ID_ICU);
 
     expect(out).not.toContain('data-pieza="mapa"');
     expect(out).toContain("Sin recorrido");
-    expect(leerSegmentosDeLaSesion).not.toHaveBeenCalled();
+    expect(empezarSegmentosDeLaSesion).not.toHaveBeenCalled();
   });
 });
 
@@ -678,6 +770,171 @@ describe("los aplausos del grupo", () => {
     const sin = await pintar(ID_ICU);
     expect(sin).not.toContain("Aplausos del grupo");
     expect(sin).not.toMatch(/han? aplaudido|42501|permission denied/i);
+  });
+});
+
+describe("el orden de las lecturas", () => {
+  const CLIMA = {
+    v: 1, hora: "2026-03-14T06:00", lat: 42.46, lng: -2.45, temperaturaC: 6.2, humedadPct: 78.4, puntoRocioC: 2, vientoKmh: 9.3,
+    vientoDirGrados: 315, rachaKmh: 18, nubosidadPct: 40, wbgtC: 5.1, wbgtConfianza: "alta", api: "archive", capturadoEn: "2026-03-15T00:00:00Z",
+  };
+  const CON_TRAZA = {
+    v: 1, salida: null, traza: "_p~iF~ps|U_ulLnnqC_mqNvxq`@", altitud: null, parciales: null, vueltas: null, largos: null, piscina_m: null,
+  };
+  const SIN_MARCAS = { distancia: [], potencia: [] };
+  const A_MEDIAS = {
+    acabado: false,
+    actividadId: ID_ICU,
+    deporte: "bici",
+    previsto: { pasos: [{ id: "p1" }, { id: "p2" }], subidas: [] },
+    falta: {},
+  };
+  const nota = (texto: string) => ({ nombre: "Borja Ruiz", iniciales: "BR", texto, cuando: "hace 2 h" });
+
+  it("la actividad, el plan, los umbrales, la nota y los aplausos empiezan sin esperarse", async () => {
+    leerDuenoDeLaActividad.mockResolvedValue(duenoCon({ matched_assignment_id: "s1" }));
+    const actividad = devolver([filaIcu()], [], ID_ICU);
+    const esperas = [leerActividad, fetchMyAssignments, leerUmbralesDeLaFicha, leerNotasDeLasSesiones, leerAplausosDeLaFicha].map((lectura) => {
+      const e = enEspera<unknown>();
+      lectura.mockReturnValueOnce(e.promesa as never);
+      return { lectura, ...e };
+    });
+
+    const pintada = pintar(ID_ICU);
+    await unRato();
+    // Ninguna ha contestado todavía y ya están todas pedidas.
+    for (const { lectura } of esperas) expect(lectura).toHaveBeenCalledTimes(1);
+
+    const [a, plan, umbrales, notas, aplausos] = esperas;
+    a.contestar({ ok: true, actividad });
+    plan.contestar([sesion({ actividades_emparejadas: [{ activity: { id: ID_ICU } }] })]);
+    umbrales.contestar(null);
+    notas.contestar(new Map([["s1", nota("Muy bien llevadas.")]]));
+    aplausos.contestar({ n: 2, nombres: ["Lucía", "Íñigo"] });
+
+    const out = await pintada;
+    expect(out).toContain("Fondo largo");
+    expect(out).toContain("Muy bien llevadas.");
+    expect(out).toContain("Lucía");
+    // Lo pedido por adelantado sirve: no se pide otra vez.
+    for (const { lectura } of esperas) expect(lectura).toHaveBeenCalledTimes(1);
+    expect(leerNotasDeLasSesiones).toHaveBeenCalledWith("a1", "c1", ["s1"]);
+    expect(leerAplausosDeLaFicha).toHaveBeenCalledWith(expect.anything(), { tipo: "sesion", id: "s1" });
+  });
+
+  it("si la sesión que decía la fila no es la del plan, su nota y sus aplausos no se enseñan: se piden los de la buena", async () => {
+    leerDuenoDeLaActividad.mockResolvedValue(duenoCon({ matched_assignment_id: "vieja" }));
+    devolver([filaIcu()], [], ID_ICU);
+    fetchMyAssignments.mockResolvedValueOnce([sesion({ id: "s2", actividades_emparejadas: [{ activity: { id: ID_ICU } }] })]);
+    leerNotasDeLasSesiones.mockImplementation(async (_a, _c, [sesionId]: string[]) => new Map([[sesionId, nota(`Nota de ${sesionId}.`)]]));
+    leerAplausosDeLaFicha.mockImplementation(async (_s, item: { id: string }) => ({ n: 1, nombres: [`De-${item.id}`] }));
+
+    const out = await pintar(ID_ICU);
+
+    expect(out).toContain("Nota de s2.");
+    expect(out).toContain("De-s2");
+    expect(out).not.toContain("Nota de vieja.");
+    expect(out).not.toContain("De-vieja");
+  });
+
+  it("si al final no casó con ninguna, tampoco: sin nota y con los aplausos de la actividad", async () => {
+    leerDuenoDeLaActividad.mockResolvedValue(duenoCon({ matched_assignment_id: "vieja" }));
+    devolver([filaIcu()], [], ID_ICU);
+    leerNotasDeLasSesiones.mockResolvedValue(new Map([["vieja", nota("Nota de vieja.")]]));
+    leerAplausosDeLaFicha.mockImplementation(async (_s, item: { id: string }) => ({ n: 1, nombres: [`De-${item.id}`] }));
+
+    const out = await pintar(ID_ICU);
+
+    expect(out).not.toContain("Nota de vieja.");
+    expect(out).toContain(`De-${ID_ICU}`);
+    expect(out).not.toContain("De-vieja");
+  });
+
+  it("con el detalle guardado la actividad se lee UNA vez, con la fila que ya se tenía; si hay que traerlo, dos", async () => {
+    devolver([filaIcu({ detalle: { streams: serie() } } as never)], [], ID_ICU);
+    await pintar(ID_ICU);
+    expect(leerActividad).toHaveBeenCalledTimes(1);
+    expect(leerActividad).toHaveBeenCalledWith(expect.anything(), ID_ICU, expect.objectContaining({ conocida: duenoCon().fila }));
+
+    leerActividad.mockClear();
+    devolver([filaIcu()], [], ID_ICU);
+    getIcuToken.mockResolvedValue("tok");
+    traerDetalleIcu.mockResolvedValue({ ok: true });
+    await pintar(ID_ICU);
+    expect(leerActividad).toHaveBeenCalledTimes(2);
+  });
+
+  it("la redirección a la gemela gana aunque otra lectura falle antes, y no se pide nada a intervals.icu", async () => {
+    devolver([filaIcu()], [filaTp()], ID_TP);
+    const lectura = await leerActividad();
+    leerActividad.mockImplementation(async () => {
+      await unRato();
+      return lectura;
+    });
+    fetchMyAssignments.mockRejectedValueOnce(new Error("plan"));
+    leerUmbralesDeLaFicha.mockRejectedValueOnce(new Error("umbrales"));
+
+    await expect(pintar(ID_TP)).rejects.toThrow(`NEXT_REDIRECT /actividades/${ID_ICU}`);
+    expect(getIcuToken).not.toHaveBeenCalled();
+  });
+
+  it("un clima lento no retiene la ficha: su sitio, sin datos, y lo demás ya pintado", async () => {
+    devolver([filaIcu({ description: "Con viento de cara." } as never)], [], ID_ICU);
+    reconstruir({ detalle: null, marcas: SIN_MARCAS, clima: CLIMA });
+    climaDeLaActividad.mockReturnValue(enEspera<unknown>().promesa);
+
+    const out = await pintarSinEsperar(ID_ICU);
+
+    expect(out).toContain("Fondo con rampas");
+    expect(out).toContain("Con viento de cara.");
+    expect(out).toContain('data-hueco="tiempo" aria-busy="true"');
+    expect(out).not.toContain('data-pieza="tiempo"');
+    expect(out).not.toContain('href="https://open-meteo.com/"');
+  });
+
+  it("sin dónde ni cuándo no hay clima que esperar: ni hueco ni lectura", async () => {
+    devolver([filaIcu()], [], ID_ICU);
+    const out = await pintarSinEsperar(ID_ICU);
+    expect(out).not.toContain("El tiempo que hizo");
+    expect(climaDeLaActividad).not.toHaveBeenCalled();
+  });
+
+  it("unos segmentos lentos tampoco: su sitio con tantas filas como pasos, y «Crear segmento» ya en los «…»", async () => {
+    devolver([filaIcu()], [], ID_ICU);
+    reconstruir({ detalle: CON_TRAZA, marcas: SIN_MARCAS, clima: null });
+    empezarSegmentosDeLaSesion.mockResolvedValue(A_MEDIAS);
+    acabarSegmentos.mockReturnValue(enEspera<unknown>().promesa);
+
+    const lento = await pintarSinEsperar(ID_ICU);
+    expect(lento).toContain('data-pieza="mapa"');
+    expect(lento).toContain("Más de esta salida");
+    expect(lento).toContain('data-hueco="segmentos" data-filas="2"');
+    expect(lento).toContain("Crear segmento");
+
+    // Al llegar ocupan ese sitio; si no hay ninguno que enseñar, la sección se va entera.
+    acabarSegmentos.mockResolvedValue({ actividadId: ID_ICU, deporte: "bici", pasos: [{}, {}], subidas: [] });
+    const llegado = await pintar(ID_ICU);
+    expect(llegado).toContain(`data-pieza="segmentos" data-actividad="${ID_ICU}"`);
+    expect(llegado).not.toContain("data-hueco");
+    acabarSegmentos.mockResolvedValue({ actividadId: ID_ICU, deporte: "bici", pasos: [], subidas: [] });
+    expect(await pintar(ID_ICU)).not.toContain("Más de esta salida");
+  });
+
+  it("si el clima o los segmentos fallan, la ficha sigue: sin clima, y diciendo que los segmentos no se han podido leer", async () => {
+    const consola = vi.spyOn(console, "error").mockImplementation(() => {});
+    devolver([filaIcu()], [], ID_ICU);
+    reconstruir({ detalle: CON_TRAZA, marcas: SIN_MARCAS, clima: CLIMA });
+    climaDeLaActividad.mockRejectedValue(new Error("open-meteo"));
+    empezarSegmentosDeLaSesion.mockResolvedValue(A_MEDIAS);
+    acabarSegmentos.mockRejectedValue(new Error("segmentos"));
+
+    const out = await pintar(ID_ICU);
+
+    expect(out).toContain("Fondo con rampas");
+    expect(out).not.toContain("El tiempo que hizo");
+    expect(out).toMatch(/data-pieza="segmentos"[^>]*data-sin-leer/);
+    expect(consola).toHaveBeenCalledTimes(2);
+    consola.mockRestore();
   });
 });
 

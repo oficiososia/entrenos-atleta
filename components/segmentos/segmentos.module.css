@@ -644,6 +644,26 @@
   color: var(--color-fg-muted);
 }
 
+/* El hueco de las tablas mientras llegan (`HuecoDeSegmentos`): lo que ya se sabe
+ * se ve; lo que falta va tapado, con un texto transparente que mide lo que
+ * medirá. El brillo es el de `.esqueleto`, quieto con movimiento reducido. */
+.porLlegar .tapado {
+  color: transparent;
+  background: var(--color-surface-2);
+}
+
+/* Arriba, y no en la línea base: así la línea no crece por ser una caja. */
+.valorTapado {
+  display: inline-block;
+  vertical-align: top;
+  border-radius: var(--radius-sm);
+}
+
+/* «Ver las N» aún no se pulsa: su sitio, sin el texto. */
+.porLlegar .verTodas {
+  visibility: hidden;
+}
+
 /* La celda de «Guardar»: lo que mide su botón, pegada al borde. */
 .celdaAccion {
   width: 1%;

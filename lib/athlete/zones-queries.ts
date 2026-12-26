@@ -93,21 +93,21 @@ export async function getUmbralesVigentes(
   athleteId: string,
   bodyWeightKg: number | null,
 ): Promise<PhysiologyThresholds | null> {
-  const { data: fc, error } = await supabase
-    .from("athlete_physiology")
-    .select("ftp_watts, threshold_hr, max_hr")
-    .eq("athlete_id", athleteId)
-    .maybeSingle();
+  // El FTP solo hace falta para la CUENTA: las seis lecturas van a la vez.
+  const [{ data: fc, error }, entradas] = await Promise.all([
+    supabase
+      .from("athlete_physiology")
+      .select("ftp_watts, threshold_hr, max_hr")
+      .eq("athlete_id", athleteId)
+      .maybeSingle(),
+    leerEntradasDeLasZonas(supabase, athleteId),
+  ]);
   if (error) {
     console.error("[zones-queries.getUmbralesVigentes] athlete_physiology", error);
     return null;
   }
-  const zonas = await getAthleteZones(supabase, athleteId, {
-    ftpWattsEspejo: fc?.ftp_watts ?? null,
-    bodyWeightKg,
-  });
-  if (!zonas) return null;
-  const v = umbralesEnPantalla(zonas);
+  if (!entradas) return null;
+  const v = umbralesEnPantalla(zonasDeLasEntradas(entradas, { ftpWattsEspejo: fc?.ftp_watts ?? null, bodyWeightKg }));
   return {
     ftpWatts: v.ftpWatts,
     thresholdHr: fc?.threshold_hr ?? null,
@@ -117,9 +117,20 @@ export async function getUmbralesVigentes(
   };
 }
 
+/** Las cinco entradas de la cascada, tal como están en la base: todo menos el FTP y el peso. */
+export interface EntradasDeLasZonas {
+  thresholds: ThresholdRow[];
+  levels: LevelRow[];
+  levelThresholds: LevelThresholdRow[];
+  definitions: ZoneDefRow[];
+  overrides: OverrideRow[];
+}
+
 /**
- * Lee las cinco entradas de la cascada con la sesión del atleta (RLS: solo
- * lo suyo, y los catálogos) y devuelve sus zonas por disciplina.
+ * Las zonas del atleta por disciplina: `leerEntradasDeLasZonas` (lo que se
+ * lee) y `zonasDeLasEntradas` (la cuenta). Van sueltas también porque quien
+ * además lee el FTP de `athlete_physiology` no tiene que esperarlo para
+ * empezar a leer: solo hace falta en la cuenta.
  *
  * `null` = alguna lectura FALLÓ. No es lo mismo que «no tiene umbral» (eso
  * vuelve como disciplinas con `zones: []`): una tabla de zonas a medias, o
@@ -130,6 +141,20 @@ export async function getAthleteZones(
   athleteId: string,
   vatios: VatiosDelAtleta,
 ): Promise<AthleteDisciplineZones[] | null> {
+  const entradas = await leerEntradasDeLasZonas(supabase, athleteId);
+  return entradas ? zonasDeLasEntradas(entradas, vatios) : null;
+}
+
+/** La cuenta, sin leer nada. */
+export function zonasDeLasEntradas(entradas: EntradasDeLasZonas, vatios: VatiosDelAtleta): AthleteDisciplineZones[] {
+  return resolveAthleteZones({ ...entradas, ftpWatts: vatios.ftpWattsEspejo, bodyWeightKg: vatios.bodyWeightKg });
+}
+
+/**
+ * Lee las cinco entradas de la cascada con la sesión del atleta (RLS: solo
+ * lo suyo, y los catálogos), a la vez. `null` si falla CUALQUIERA.
+ */
+export async function leerEntradasDeLasZonas(supabase: SC, athleteId: string): Promise<EntradasDeLasZonas | null> {
   const [thresholds, levels, levelThresholds, defs, overrides] =
     await Promise.all([
       supabase
@@ -169,15 +194,13 @@ export async function getAthleteZones(
     }
   }
 
-  return resolveAthleteZones({
+  return {
     thresholds: (thresholds.data ?? []) as ThresholdRow[],
     levels: (levels.data ?? []) as LevelRow[],
     levelThresholds: (levelThresholds.data ?? []) as LevelThresholdRow[],
     definitions: (defs.data ?? []) as ZoneDefRow[],
     overrides: (overrides.data ?? []) as OverrideRow[],
-    ftpWatts: vatios.ftpWattsEspejo,
-    bodyWeightKg: vatios.bodyWeightKg,
-  });
+  };
 }
 
 /**

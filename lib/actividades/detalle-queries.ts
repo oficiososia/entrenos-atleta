@@ -1,4 +1,6 @@
-// ESPEJO de entrenos-online/lib/actividades/detalle-queries.ts — idéntico. Un arreglo aquí debe llevarse allí (y al revés).
+// ESPEJO de entrenos-online/lib/actividades/detalle-queries.ts. Un arreglo aquí debe llevarse allí (y al revés).
+// Desde el 26-dic-2026 NO son idénticos: esta copia parte `leerDetalleCompleto` en `leerDetalleYMarcas` y el clima,
+// para que la ficha no espere al clima. `leerDetalleCompleto` las junta y da lo mismo que allí.
 import "server-only";
 
 /**
@@ -19,7 +21,8 @@ import "server-only";
  * pantalla sigue con el resto (es accesorio: lo principal de la actividad ya
  * está leído).
  *
- * ES EL MISMO FICHERO EN LAS DOS APPS.
+ * La ficha del atleta usa `leerDetalleYMarcas` y pide el clima aparte, con
+ * `paraElClima`: puede tardar (una llamada a Open-Meteo) y va al final.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -28,7 +31,7 @@ import type { Actividad } from "@/lib/actividades/fusion";
 import { esFaltaDeEsquema, type ClienteActividades } from "@/lib/actividades/leer";
 import { leerMmpGuardada, mmpDeVatios } from "@/lib/actividades/mmp-guardada";
 import type { ClimaDeActividad } from "@/lib/meteo/historico";
-import { climaDeLaActividad } from "./clima-queries";
+import { climaDeLaActividad, type EntradaDelClima } from "./clima-queries";
 import { detalleConAlgo, leerDetalleReconstruido, reconstruirDetalle, type DetalleReconstruido } from "./detalle-reconstruido";
 import { largosDeVueltas } from "./largos";
 import {
@@ -42,9 +45,14 @@ import {
 import { vueltasDeIntervals } from "./parciales";
 import { serieDeStreams } from "./serie";
 
-export interface DetalleCompleto {
+export interface DetalleYMarcas {
   detalle: DetalleReconstruido | null;
   marcas: { distancia: Marca[]; potencia: Marca[] };
+  /** Lo que hay que darle a `climaDeLaActividad` (sale del detalle aunque este no tenga nada que pintar). */
+  paraElClima: EntradaDelClima;
+}
+
+export interface DetalleCompleto extends Omit<DetalleYMarcas, "paraElClima"> {
   clima: ClimaDeActividad | null;
 }
 
@@ -76,7 +84,14 @@ async function loDelFicheroTp(
   };
 }
 
+/** Todo a la vez: el detalle, las marcas y, después, el clima. */
 export async function leerDetalleCompleto(supabase: ClienteActividades, a: Actividad): Promise<DetalleCompleto> {
+  const { paraElClima, ...resto } = await leerDetalleYMarcas(supabase, a);
+  return { ...resto, clima: await climaDeLaActividad(supabase, paraElClima) };
+}
+
+/** El detalle y las marcas, sin el clima. Con streams o vueltas no lee nada: es una cuenta. */
+export async function leerDetalleYMarcas(supabase: ClienteActividades, a: Actividad): Promise<DetalleYMarcas> {
   const disciplina = sportToDiscipline(a.sport_type);
   const enInterior = esEnInterior(a);
   const streams = a.detalle?.streams ?? null;
@@ -109,19 +124,17 @@ export async function leerDetalleCompleto(supabase: ClienteActividades, a: Activ
     mmp = tp.mmp;
   }
 
-  const clima = await climaDeLaActividad(supabase, {
-    actividadId: a.id,
-    athleteId: a.athlete_id,
-    salida: detalle?.salida ?? null,
-    enInterior: enInterior || detalle?.piscina_m != null,
-  });
-
   return {
     detalle: detalleConAlgo(detalle) ? detalle : null,
     marcas: {
       distancia: marcasEnOrden(ritmo, DISTANCIAS_DE_MARCAS_M),
       potencia: marcasEnOrden(mmp, DURACIONES_DE_MARCAS_S),
     },
-    clima,
+    paraElClima: {
+      actividadId: a.id,
+      athleteId: a.athlete_id,
+      salida: detalle?.salida ?? null,
+      enInterior: enInterior || detalle?.piscina_m != null,
+    },
   };
 }

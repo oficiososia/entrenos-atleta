@@ -1059,6 +1059,21 @@
   border-radius: 4px;
 }
 
+/* El hueco del clima: las mismas cajas con el valor tapado. El texto sigue ahí
+ * (transparente) para que mida lo mismo; el brillo es el de `.esqueleto`,
+ * quieto con movimiento reducido. */
+.cifrasDelTiempo b.valorPorLlegar,
+.filasSimples dd b.valorPorLlegar {
+  border-radius: var(--radius-sm);
+  color: transparent;
+  background: var(--color-surface-2);
+  user-select: none;
+}
+
+.creditoPorLlegar {
+  visibility: hidden;
+}
+
 .masDatos {
   display: flex;
   flex-direction: column;

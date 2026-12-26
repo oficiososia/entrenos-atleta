@@ -1,17 +1,19 @@
+import { Suspense, type ReactNode } from "react";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 
 import { FichaDeLaActividad, Seccion, type ChipDeEstado, type DatosDeLaFicha } from "@/components/actividades/ficha/ficha";
 import { TusMejores } from "@/components/actividades/ficha/mejores";
-import { ElTiempoQueHizo } from "@/components/actividades/ficha/tiempo";
+import { ElTiempoQueHizo, HuecoDelTiempo } from "@/components/actividades/ficha/tiempo";
 import { VueltasDeLaFicha, type FilaDeVuelta } from "@/components/actividades/ficha/vueltas";
 import type { FilaDeZona } from "@/components/actividades/ficha/zonas";
 import fichaCss from "@/components/actividades/ficha/ficha.module.css";
 import { Pantalla } from "@/components/layout/transiciones";
-import { SegmentosDeLaActividad } from "@/components/segmentos/segmentos-de-la-actividad";
+import { HuecoDeSegmentos, SegmentosDeLaActividad } from "@/components/segmentos/segmentos-de-la-actividad";
 import { leerAplausosDeLaFicha } from "@/lib/actividades/aplausos-de-la-ficha";
-import { leerDetalleCompleto } from "@/lib/actividades/detalle-queries";
+import { climaDeLaActividad, puedeHaberClima } from "@/lib/actividades/clima-queries";
+import { leerDetalleYMarcas } from "@/lib/actividades/detalle-queries";
 import { sportLabel } from "@/lib/actividades/discipline";
 import { getSportConfig } from "@/lib/actividades/discipline-config";
 import { leerDuenoDeLaActividad } from "@/lib/actividades/dueno";
@@ -39,7 +41,7 @@ import { detectIntervals } from "@/lib/actividades/intervals-detect";
 import { largosTotales } from "@/lib/actividades/largos";
 import { leerRecordsGuardados, marcasDeLaFicha } from "@/lib/actividades/marcas-de-la-ficha";
 import { hrefDeLaFicha } from "@/lib/detalle-sesion/enlace";
-import { leerActividad } from "@/lib/actividades/leer";
+import { leerActividad, type FilaConocida } from "@/lib/actividades/leer";
 import { buildOverlay } from "@/lib/actividades/overlay";
 import type { Tramo } from "@/lib/actividades/parciales";
 import type { ZoneBucket } from "@/lib/actividades/zones";
@@ -55,7 +57,8 @@ import { formatPaceValue } from "@/lib/format";
 import { traerDetalleIcu } from "@/lib/intervals-icu/detalle";
 import { getIcuToken } from "@/lib/intervals-icu/rpc";
 import { detectarAlLlegar } from "@/lib/segmentos/al-llegar";
-import { leerSegmentosDeLaSesion } from "@/lib/segmentos/segmentos-queries";
+import type { ClimaDeActividad } from "@/lib/meteo/historico";
+import { acabarSegmentos, empezarSegmentosDeLaSesion, segmentosSinLeer, type SegmentosDeLaActividad as DatosDeSegmentos } from "@/lib/segmentos/segmentos-queries";
 import { createClient } from "@/lib/supabase/server";
 import { tituloConTipo } from "@/lib/workouts/tipo-de-entreno";
 
@@ -67,11 +70,22 @@ import { tituloConTipo } from "@/lib/workouts/tipo-de-entreno";
  *
  * Esta página LEE y da forma; pinta `components/actividades/ficha`.
  *
- *  · PRIMERO, de quién es (`leerDuenoDeLaActividad`). Solo se carga si es de
- *    quien la abre. De otra persona es un 404 y no se lee nada más.
- *  · Después, lo mismo que leía la página anterior y ni una lectura más de
- *    series: la actividad con su detalle, la sesión del plan de ese día, los
- *    umbrales y lo reconstruido. Nada del histórico del atleta.
+ * EL ORDEN DE LAS LECTURAS (26-dic-2026): cada una empieza en cuanto se sabe lo
+ * que necesita, no cuando acaba la anterior.
+ *
+ *  1. PRIMERO, quién abre y de quién es (`leerDuenoDeLaActividad`). Solo se
+ *     carga si es de quien la abre. De otra persona es un 404 y no se lee nada
+ *     más: hasta aquí no empieza NINGUNA otra lectura.
+ *  2. A la vez: la actividad con su detalle, las sesiones de ese día, los
+ *     umbrales y, por la sesión con la que dice haber casado, su nota y sus
+ *     aplausos (si luego resulta ser otra, se piden los de esa).
+ *  3. Con la actividad: su traza y sus pasos por los segmentos, y su récord.
+ *  4. SIN ESPERARLO, en un `<Suspense>` con su hueco del mismo alto: el clima
+ *     (puede ser una llamada a Open-Meteo) y los nombres y las demás veces de
+ *     esos segmentos. Van al final de la ficha; si fallan, no la tumban.
+ *
+ *  · Es lo mismo que leía la página anterior y ni una lectura más de series.
+ *    Nada del histórico del atleta.
  *  · Las series viajan al navegador reducidas a 360 puntos (`reducirSeries`).
  */
 const TODO_EL_DETALLE = ["hr_zone_buckets", "power_zone_buckets", "pace_zone_times", "streams", "laps"] as const;
@@ -88,9 +102,9 @@ interface DetalleGuardado {
  * actividad no existe»: lanzar lleva al `error.tsx` de (app), que ofrece
  * reintentar, en vez de a un 404.
  */
-async function leer(id: string): Promise<Actividad | null> {
+async function leer(id: string, conocida: FilaConocida): Promise<Actividad | null> {
   const supabase = await createClient();
-  const r = await leerActividad(supabase, id, { completa: true, detalle: TODO_EL_DETALLE });
+  const r = await leerActividad(supabase, id, { completa: true, detalle: TODO_EL_DETALLE, conocida });
   if (!r.ok) {
     console.error("[actividad] lectura", r.error);
     throw new Error("No hemos podido cargar esta actividad.");
@@ -126,14 +140,71 @@ async function traerDetalleQueFalta(a: Actividad, athleteId: string): Promise<bo
   return r.ok;
 }
 
+/** La actividad y su detalle, con el id CANÓNICO: si no existe es un 404, y pedida por el de su gemela, una redirección. */
+async function leerConSuDetalle(id: string, conocida: FilaConocida, athleteId: string): Promise<{ activity: Actividad; detail: DetalleGuardado | null }> {
+  const primera = await leer(id, conocida);
+  if (!primera) notFound();
+  // Pedida por el id de TrainingPeaks de una sesión que también está en
+  // intervals.icu: la actividad es UNA, con el id de intervals.icu.
+  if (primera.id !== id) redirect(`/actividades/${primera.id}`);
+  const detail = detalleDe(primera);
+  // Sin detalle guardado: se pide a su fuente (camino excepcional) y se relee.
+  if (detail || !(await traerDetalleQueFalta(primera, athleteId))) return { activity: primera, detail };
+  const activity = (await leer(id, conocida)) ?? primera;
+  return { activity, detail: detalleDe(activity) };
+}
+
+/** Las sesiones del plan de un día, leídas como las lee el detalle del día. */
+async function leerSesionesDelDia(dia: string): Promise<AthleteAssignment[]> {
+  return (await fetchMyAssignments({ from: dia, to: dia })).filter((a) => a.scheduled_date === dia);
+}
+
 /**
- * LO QUE TOCABA: la sesión del plan con la que casó esta actividad, leída como
- * la lee el detalle del día. `plan: null` si no casó con ninguna; `sesionesDelDia`
- * dice si ese día había alguna (la misma lectura: no cuesta otra).
+ * Una lectura que ya ha empezado y se espera más tarde. Si falla mientras tanto,
+ * el fallo sale al esperarla (y entonces hace lo de siempre), no como un
+ * rechazo que nadie recoge.
  */
-async function leerLoQueTocaba(actividadId: string, dia: string): Promise<{ plan: AthleteAssignment | null; sesionesDelDia: number }> {
-  const delDia = (await fetchMyAssignments({ from: dia, to: dia })).filter((a) => a.scheduled_date === dia);
-  return { plan: delDia.find((a) => a.actividades_emparejadas.some((m) => m.activity.id === actividadId)) ?? null, sesionesDelDia: delDia.length };
+function yaPedida<T>(lectura: Promise<T>): Promise<T> {
+  lectura.catch(() => {});
+  return lectura;
+}
+
+/** Una lectura que se pinta cuando llega: si falla se registra y sale `siFalla`. Nunca tumba la ficha. */
+function sinTumbar<T>(que: string, lectura: Promise<T>, siFalla: T): Promise<T> {
+  return lectura.catch((e) => {
+    console.error(`[actividad] ${que}`, e);
+    return siFalla;
+  });
+}
+
+type ItemConAplausos = Parameters<typeof leerAplausosDeLaFicha>[1];
+const mismoItem = (a: ItemConAplausos, b: ItemConAplausos) => a?.tipo === b?.tipo && a?.id === b?.id;
+
+/** «Mis segmentos» de esta salida: lo primero, leído; lo demás (`pendientes`), empezado. SOLO SE LEE. */
+async function leerSusSegmentos(activity: Actividad) {
+  const empezados = await empezarSegmentosDeLaSesion(activity);
+  if (!empezados || empezados.acabado) return { empezados, pendientes: null };
+  return { empezados, pendientes: sinTumbar("segmentos", acabarSegmentos(empezados), segmentosSinLeer(empezados)) };
+}
+
+/**
+ * Lo que sale de la propia actividad: lo reconstruido de su serie (mapa,
+ * altitud, parciales, vueltas, largos, marcas), de sus streams o de lo guardado
+ * de su .FIT; con ello, sus segmentos (solo con traza) y su récord. El clima se
+ * queda empezado (`null` = no puede haberlo: bajo techo o sin saber dónde).
+ */
+async function leerLoDeLaSalida(supabase: Awaited<ReturnType<typeof createClient>>, activity: Actividad, athleteId: string) {
+  const { detalle, marcas, paraElClima } = await leerDetalleYMarcas(supabase, activity);
+  const clima = puedeHaberClima(paraElClima) ? sinTumbar("clima", climaDeLaActividad(supabase, paraElClima), null) : null;
+  // El récord sale de la copia guardada de los picos (una fila, por su clave):
+  // solo se pide si hay marcas del deporte de esa curva. Nada del histórico.
+  const disciplina = getSportConfig(activity.sport_type).discipline;
+  const conRecord = (disciplina === "ciclismo" && marcas.potencia.length > 0) || (disciplina === "carrera" && marcas.distancia.length > 0);
+  const [segmentos, records] = await Promise.all([
+    detalle?.traza ? leerSusSegmentos(activity) : null,
+    conRecord ? leerRecordsGuardados(supabase, athleteId) : null,
+  ]);
+  return { reconstruido: detalle, marcas, clima, segmentos, records };
 }
 
 const SENSACION: Record<AthleteFeeling, string> = {
@@ -196,6 +267,34 @@ function filasDeVuelta(tramos: Tramo[], nombre: (t: Tramo) => string, conPotenci
   }));
 }
 
+/** El clima, cuando llega. Si no lo hay (o Open-Meteo no responde), la sección no existe. */
+async function ElTiempoCuandoLlegue({ clima }: { clima: Promise<ClimaDeActividad | null> }) {
+  const c = await clima;
+  return c ? <ElTiempoQueHizo clima={c} /> : null;
+}
+
+/** «Más de esta salida»: lo que el atleta escribió y las tablas de sus segmentos. Sin nada de eso, no existe. */
+function MasDeEstaSalida({ descripcion, children }: { descripcion: string | null; children: ReactNode }) {
+  if (!descripcion && !children) return null;
+  return (
+    <Seccion id="mas" titulo="Más de esta salida" tarjeta={false}>
+      <div className={fichaCss.masDatos}>
+        {descripcion ? <p className={fichaCss.descripcion}>{descripcion}</p> : null}
+        {children}
+      </div>
+    </Seccion>
+  );
+}
+
+function tablasDeSegmentos(datos: DatosDeSegmentos | null): ReactNode {
+  if (!datos || (datos.pasos !== null && datos.pasos.length === 0 && datos.subidas.length === 0)) return null;
+  return <SegmentosDeLaActividad actividadId={datos.actividadId} datos={datos} />;
+}
+
+async function MasCuandoLlegue({ descripcion, segmentos }: { descripcion: string | null; segmentos: Promise<DatosDeSegmentos> }) {
+  return <MasDeEstaSalida descripcion={descripcion}>{tablasDeSegmentos(await segmentos)}</MasDeEstaSalida>;
+}
+
 const primerNombre = (nombre: string) => nombre.trim().split(/\s+/)[0] || nombre;
 
 export default async function ActivityDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -203,15 +302,17 @@ export default async function ActivityDetailPage({ params }: { params: Promise<{
   // Id canónico: el de intervals.icu (`i` + dígitos) o el de TrainingPeaks (`tp-<uuid>`).
   if (!esIdTp(id) && !esIdIntervals(id)) notFound();
 
-  const athlete = await requireAthlete();
-  const cabeceras = await headers();
+  // ── Quién abre y de quién es. Antes de empezar ninguna otra lectura. ──
+  const [athlete, cabeceras, dueno] = await Promise.all([
+    requireAthlete(),
+    headers(),
+    createClient().then((sb) => leerDuenoDeLaActividad(sb, id)),
+  ]);
   const volver = origenDeLaFicha(cabeceras.get("referer"), cabeceras.get("host"));
   const hoy = todayIso();
 
-  // ── De quién es. Antes de cargar ninguna serie. ──
-  const dueno = await leerDuenoDeLaActividad(await createClient(), id);
   if (!dueno.ok) throw new Error("No hemos podido cargar esta actividad.");
-  if (!dueno.athleteId) notFound();
+  if (!dueno.athleteId || !dueno.fila) notFound();
 
   // De otra persona: un 404, como el que ya da la base a quien no puede verla.
   // Quien además de atleta es entrenador SÍ pasa las políticas de la base con
@@ -221,20 +322,30 @@ export default async function ActivityDetailPage({ params }: { params: Promise<{
   // que haya una lectura pensada para compañeros de grupo.
   if (dueno.athleteId !== athlete.id) notFound();
 
-  // ── Es suya: lo mismo que leía la página anterior. ──
-  const primera = await leer(id);
-  if (!primera) notFound();
-  // Pedida por el id de TrainingPeaks de una sesión que también está en
-  // intervals.icu: la actividad es UNA, con el id de intervals.icu.
-  if (primera.id !== id) redirect(`/actividades/${primera.id}`);
+  // ── Es suya: todo lo que no depende de otra cosa empieza ya. ──
+  const supabase = await createClient();
+  const { fila } = dueno;
+  const notaDe = async (sesionId: string) =>
+    athlete.coach_id ? (await leerNotasDeLasSesiones(athlete.id, athlete.coach_id, [sesionId])).get(sesionId) : undefined;
+  const aplausosDe = (item: ItemConAplausos) => leerAplausosDeLaFicha(supabase, item);
 
-  let activity: Actividad = primera;
-  let detail = detalleDe(primera);
-  // Sin detalle guardado: se pide a su fuente (camino excepcional) y se relee.
-  if (!detail && (await traerDetalleQueFalta(activity, athlete.id))) {
-    activity = (await leer(id)) ?? activity;
-    detail = detalleDe(activity);
-  }
+  const actividadPedida = yaPedida(leerConSuDetalle(id, fila, athlete.id));
+  const diaConocido = fila.start_date_local.slice(0, 10);
+  const sesionesPedidas = yaPedida(leerSesionesDelDia(diaConocido));
+  // Los umbrales VIGENTES (los de sus zonas): con ellos se reconocen las
+  // series. Si no se pueden leer, no se reconoce ninguna.
+  const umbralesPedidos = yaPedida(
+    leerUmbralesDeLaFicha(supabase, athlete.id, typeof athlete.body_weight_kg === "number" && athlete.body_weight_kg > 0 ? athlete.body_weight_kg : null),
+  );
+  // La nota y los aplausos, por lo que ya dice la fila. Solo valen si el plan
+  // confirma que son de ESA sesión: los de otra no se enseñan nunca.
+  const casada = fila.matched_assignment_id ?? null;
+  const notaPedida = casada ? yaPedida(notaDe(casada)) : null;
+  const itemPedido: ItemConAplausos = casada ? { tipo: "sesion", id: casada } : esIdIntervals(id) ? { tipo: "actividad", id } : null;
+  const aplausosPedidos = yaPedida(aplausosDe(itemPedido));
+
+  // La actividad manda: si es un 404 o una redirección, gana a lo demás.
+  const { activity, detail } = await actividadPedida;
 
   const cfg = getSportConfig(activity.sport_type);
   const disciplina = cfg.discipline;
@@ -244,17 +355,26 @@ export default async function ActivityDetailPage({ params }: { params: Promise<{
   const dia = activity.start_date_local.slice(0, 10);
   const titulo = activity.name ?? sportLabel(activity.sport_type);
 
-  const { plan, sesionesDelDia } = await leerLoQueTocaba(activity.id, dia);
+  // LO QUE TOCABA: la sesión del plan con la que casó (`null` si con ninguna),
+  // con su nota del entrenador y los aplausos del grupo a ese ítem.
+  const leerLoQueTocaba = async () => {
+    const delDia = await (dia === diaConocido ? sesionesPedidas : leerSesionesDelDia(dia));
+    const plan = delDia.find((a) => a.actividades_emparejadas.some((m) => m.activity.id === activity.id)) ?? null;
+    const item: ItemConAplausos = plan ? { tipo: "sesion", id: plan.id } : activity.intervals_id ? { tipo: "actividad", id: activity.intervals_id } : null;
+    const [nota, aplausos] = await Promise.all([
+      plan ? (plan.id === casada ? notaPedida : notaDe(plan.id)) : undefined,
+      mismoItem(item, itemPedido) ? aplausosPedidos : aplausosDe(item),
+    ]);
+    return { plan, sesionesDelDia: delDia.length, nota, aplausos };
+  };
+  const [{ plan, sesionesDelDia, nota, aplausos }, { reconstruido, marcas, clima, segmentos, records }, deSusZonas] = await Promise.all([
+    leerLoQueTocaba(),
+    leerLoDeLaSalida(supabase, activity, athlete.id),
+    umbralesPedidos,
+  ]);
+
   const overlay = plan?.structure && disciplina && activity.moving_time_s ? buildOverlay(plan.structure, activity.moving_time_s, disciplina) : [];
 
-  // Los umbrales VIGENTES (los de sus zonas): con ellos se reconocen las
-  // series. Si no se pueden leer, no se reconoce ninguna.
-  const supabase = await createClient();
-  const deSusZonas = await leerUmbralesDeLaFicha(
-    supabase,
-    athlete.id,
-    typeof athlete.body_weight_kg === "number" && athlete.body_weight_kg > 0 ? athlete.body_weight_kg : null,
-  );
   const physiology = deSusZonas?.umbrales ?? null;
   const intervalos = detail?.streams && physiology ? detectIntervals(detail.streams as Parameters<typeof detectIntervals>[0], disciplina, physiology) : [];
 
@@ -265,17 +385,10 @@ export default async function ActivityDetailPage({ params }: { params: Promise<{
     return o.tipo === "potencia" ? { min: o.bajoW, max: o.altoW } : null;
   };
 
-  // Lo reconstruido de la serie (mapa, altitud, parciales, vueltas, largos,
-  // marcas y clima): de sus streams o de lo guardado de su .FIT.
-  const datos = await leerDetalleCompleto(supabase, activity);
-  const reconstruido = datos.detalle;
   const traza = reconstruido?.traza ?? null;
   const largos = cfg.showSwimLengths ? largosTotales(activity.distance_m, activity.pool_length ?? reconstruido?.piscina_m) : null;
 
-  // «Mis segmentos» de esta salida: solo con su traza guardada. SOLO SE LEE.
-  const deSegmentos = traza ? await leerSegmentosDeLaSesion(activity) : null;
-  const origenDeSegmento = deSegmentos?.actividadId ?? null;
-  const haySegmentos = !!deSegmentos && (deSegmentos.pasos === null || deSegmentos.pasos.length > 0 || deSegmentos.subidas.length > 0);
+  const empezados = segmentos?.empezados ?? null;
 
   // ── Las series, reducidas. Sin ellas no hay gráficas (ni se inventan). ──
   const series = reducirSeries(detail?.streams);
@@ -329,19 +442,12 @@ export default async function ActivityDetailPage({ params }: { params: Promise<{
 
   // ── El entrenador: su nota de Nexo anclada a la sesión, o la de TrainingPeaks. ──
   let comentario: DatosDeLaFicha["comentario"] = null;
-  const nota = plan && athlete.coach_id ? (await leerNotasDeLasSesiones(athlete.id, athlete.coach_id, [plan.id])).get(plan.id) : undefined;
   if (nota) {
     const nombre = primerNombre(nota.nombre);
     comentario = { nombre, responderA: nombre, iniciales: nota.iniciales, cuando: nota.cuando, texto: nota.texto };
   } else if (activity.comentario_entrenador) {
     comentario = { nombre: "Tu entrenador", responderA: "tu entrenador", iniciales: "", cuando: null, texto: activity.comentario_entrenador };
   }
-
-  // ── Aplausos del grupo (solo si la base ya tiene con qué responder). ──
-  const aplausos = await leerAplausosDeLaFicha(
-    supabase,
-    plan ? { tipo: "sesion", id: plan.id } : activity.intervals_id ? { tipo: "actividad", id: activity.intervals_id } : null,
-  );
 
   const enInterior = activity.trainer === true || /^Virtual/.test(activity.sport_type ?? "");
   const notas: string[] = [];
@@ -350,7 +456,7 @@ export default async function ActivityDetailPage({ params }: { params: Promise<{
   if (disciplina === "ciclismo" && activity.device_watts === false && activity.average_watts != null) notas.push("Potencia estimada");
 
   const opciones: DatosDeLaFicha["menu"]["opciones"] = [];
-  if (origenDeSegmento) opciones.push({ etiqueta: "Crear segmento", href: `/rutas/segmentos/nuevo?actividad=${origenDeSegmento}` });
+  if (empezados) opciones.push({ etiqueta: "Crear segmento", href: `/rutas/segmentos/nuevo?actividad=${empezados.actividadId}` });
   if (activity.intervals_id && activity.origen !== "NEXO_FIT") {
     opciones.push({ etiqueta: "Ver en intervals.icu", href: `https://intervals.icu/activities/${activity.intervals_id}`, externo: true });
   }
@@ -422,11 +528,7 @@ export default async function ActivityDetailPage({ params }: { params: Promise<{
     : null;
   const nadados = largosNadados?.filter((l) => !l.descanso).length ?? 0;
 
-  // El récord sale de la copia guardada de los picos (una fila, por su clave):
-  // solo se pide si hay marcas del deporte de esa curva. Nada del histórico.
-  const conRecord = (disciplina === "ciclismo" && datos.marcas.potencia.length > 0) || (disciplina === "carrera" && datos.marcas.distancia.length > 0);
-  const records = conRecord ? await leerRecordsGuardados(supabase, athlete.id) : null;
-  const mejores = marcasDeLaFicha(datos.marcas, {
+  const mejores = marcasDeLaFicha(marcas, {
     disciplina,
     ids: [activity.id, activity.intervals_id, activity.trainingpeaks_id, activity.trainingpeaks_id ? `tp-${activity.trainingpeaks_id}` : null],
     records,
@@ -445,15 +547,24 @@ export default async function ActivityDetailPage({ params }: { params: Promise<{
         </Seccion>
       ) : null}
       <TusMejores grupos={mejores} />
-      {datos.clima ? <ElTiempoQueHizo clima={datos.clima} /> : null}
-      {haySegmentos || activity.description ? (
-        <Seccion id="mas" titulo="Más de esta salida" tarjeta={false}>
-          <div className={fichaCss.masDatos}>
-            {activity.description ? <p className={fichaCss.descripcion}>{activity.description}</p> : null}
-            {haySegmentos && origenDeSegmento ? <SegmentosDeLaActividad actividadId={origenDeSegmento} datos={deSegmentos} /> : null}
-          </div>
-        </Seccion>
+      {clima ? (
+        <Suspense fallback={<HuecoDelTiempo />}>
+          <ElTiempoCuandoLlegue clima={clima} />
+        </Suspense>
       ) : null}
+      {empezados && !empezados.acabado && segmentos?.pendientes ? (
+        <Suspense
+          fallback={
+            <MasDeEstaSalida descripcion={activity.description}>
+              <HuecoDeSegmentos deporte={empezados.deporte} previsto={empezados.previsto} />
+            </MasDeEstaSalida>
+          }
+        >
+          <MasCuandoLlegue descripcion={activity.description} segmentos={segmentos.pendientes} />
+        </Suspense>
+      ) : (
+        <MasDeEstaSalida descripcion={activity.description}>{tablasDeSegmentos(empezados?.acabado ? empezados.datos : null)}</MasDeEstaSalida>
+      )}
     </>
   );
 
