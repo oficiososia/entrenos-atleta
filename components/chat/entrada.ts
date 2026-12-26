@@ -9,8 +9,8 @@
  * navegador que no pinta cuadros (o con las animaciones en pausa) el mensaje
  * que acababas de mandar se quedaba invisible.
  *
- * Arranca solo si no se pide movimiento reducido y el reloj de las animaciones
- * va al día; lleva vigía con temporizadores (que no dependen de pintar) y no
+ * Arranca solo si no se pide movimiento reducido, el reloj de las animaciones
+ * va al día y no nace en pausa; lleva vigía con temporizadores (que no dependen de pintar) y no
  * deja nada puesto al acabar: sin `fill`, la pieza vuelve a su estado por
  * defecto, que es estar dibujada. Las mismas medidas que la entrada de las
  * gráficas (`RELOJ_AL_DIA_MS`, `VIGIA_MS`).
@@ -89,6 +89,11 @@ export function animarLlegada(pieza: Element, cual: Llegada, entorno: EntornoDeL
       animacion.cancel();
     } catch {}
   };
+  // En pausa se quedaría en su primer fotograma, que es no verse: fuera, antes de pintar.
+  if (animacion.playState === "paused") {
+    soltar();
+    return undefined;
+  }
   const mitad = Math.min(VIGIA_MS, duracion) / 2;
   const vigia = entorno.despues(() => {
     if (animacion.playState !== "finished" && (Number(animacion.currentTime) || 0) < mitad) soltar();

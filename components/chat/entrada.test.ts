@@ -80,6 +80,15 @@ describe("la llegada animada no deja nunca un mensaje invisible", () => {
     expect(animarLlegada(el, "burbuja", entorno().e)).toBeUndefined();
   });
 
+  it("si nace en pausa, se suelta en el acto y no deja citas", () => {
+    const b = pieza();
+    b.animacion.playState = "paused";
+    const { e, citas } = entorno();
+    expect(animarLlegada(b.el, "burbuja", e)).toBeUndefined();
+    expect(b.animacion.cancel).toHaveBeenCalledTimes(1);
+    expect(citas).toHaveLength(0);
+  });
+
   it("el vigía la suelta si a los 400 ms no ha avanzado", () => {
     const b = pieza();
     const { e, disparar } = entorno();
