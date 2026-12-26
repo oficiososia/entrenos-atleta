@@ -24,7 +24,7 @@
  * línea discreta, el material de TODO el entreno con sus metros
  * (`lib/workouts/material-de-sesion.ts`, también espejo).
  *
- * Lo usan «Hoy» (`components/hoy/hoy-screen.tsx`) y el día (`assignment-card.tsx`).
+ * Lo usan «Hoy» (`components/hoy/hoy-screen.tsx`) y la ficha de la sesión (`components/detalle-sesion/disciplinas.tsx`).
  */
 
 import { Fragment, type ReactNode } from "react";

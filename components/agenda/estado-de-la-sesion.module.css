@@ -133,7 +133,7 @@
 /* La celebración (`components/hoy/celebracion.tsx`) se posiciona en el
  * bloque grande, que es de todo el ancho. En la fila, el botón es estrecho y
  * el sello no cabría: se posiciona en la fila entera, que quien la pinta deja
- * posicionada (`.acciones` de `assignment-card.module.css`). */
+ * posicionada (la barra de la ficha, `components/detalle-sesion/ficha.module.css`). */
 .conFiesta {
   display: contents;
 }

@@ -1,172 +1,262 @@
+/*
+ * LA FUERZA GUIADA (23-dic-2026, dirección A · Ficha): un ejercicio cada vez.
+ * Solo tokens de Nexo: tarjetas a `--radius-tarjeta` (12), botones a
+ * `--radio-boton` (10), chips a `--radio-chip` (8). Dianas de 56 como poco (se
+ * toca con la mano cansada) y 64 en la acción principal. Movimiento: opacidad
+ * y transform; con «reducir movimiento», quieto.
+ */
+
+/*
+ * El lienzo mide lo que su contenido y, como poco, la pantalla (`align-self:
+ * start` + `min-height: 100%`, como el de `components/detalle`): así el pie
+ * `sticky` se sostiene y, si la pantalla es corta, cae abajo del todo.
+ */
 .pantalla {
+  --curva: var(--ease-ios, cubic-bezier(0.32, 0.72, 0, 1));
   display: flex;
   flex-direction: column;
+  align-self: start;
   gap: 16px;
-  max-width: 520px;
+  width: 100%;
+  max-width: 560px;
+  min-width: 0;
+  min-height: 100%;
   margin: 0 auto;
-  padding: 16px 16px calc(24px + env(safe-area-inset-bottom));
-  min-height: 100dvh;
+  padding: var(--safe-top, 0px) 16px 0;
+}
+
+.pantalla > * {
+  flex: none;
+}
+
+/*
+ * Pantalla EMPUJADA: en el móvil no lleva la barra de pestañas (se sale con la
+ * «✕» o con «‹») y en su sitio van los botones. No se toca el shell: la regla
+ * solo actúa mientras la guiada está en pantalla.
+ */
+@media (max-width: 1023.98px) {
+  :global([data-capa-de-hojas]):has(.pantalla) > :global(nav[aria-label="Navegación principal"]) {
+    display: none;
+  }
+
+  :global(main):has(.pantalla)::after {
+    display: none !important;
+  }
+}
+
+/* ─────────────────────────────────────────────────  Arriba: «✕» y progreso */
+
+.barra {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 56px;
+  margin-inline: -12px 0;
+}
+
+.cerrar,
+.atras {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 56px;
+  min-height: 56px;
+  border: 0;
+  border-radius: var(--radio-boton);
+  background: none;
+  color: var(--color-acento-texto);
+  font: inherit;
+  font-size: 17px;
+  line-height: 22px;
+  text-decoration: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    opacity 0.2s var(--curva),
+    background-color 0.2s var(--curva);
+}
+
+.atras {
+  gap: 2px;
+  padding: 0 12px 0 8px;
+}
+
+.cerrar svg,
+.atras svg {
+  width: 26px;
+  height: 26px;
+  flex: none;
+}
+
+.cerrar:active,
+.atras:active {
+  opacity: 0.5;
+}
+
+.progreso {
+  display: flex;
+  flex: 1 1 0;
+  gap: 6px;
+  min-width: 0;
+}
+
+.progreso span {
+  position: relative;
+  flex: 1 1 0;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--color-surface-2);
+}
+
+.progreso span::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--color-fg);
+  transform: scaleX(var(--hecho, 0));
+  transform-origin: left;
+  transition: transform 0.35s var(--curva);
+}
+
+.cuenta {
+  flex: none;
+  padding-left: 12px;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--color-fg-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ───────────────────────────────────────────────────────────  El ejercicio */
+
+/* EL ÁREA DE MEDIOS: una sola medida (16:10, el ancho de la tarjeta y su
+   radio) lleve un vídeo, una foto o nada. El medio la llena entero (se recorta
+   por los bordes, sin bandas) y el crédito va dentro, abajo: la pantalla no
+   cambia de alto de un ejercicio a otro. */
+.demo {
+  position: relative;
+  margin: 0;
+}
+
+.demo > div:first-child {
+  aspect-ratio: 16 / 10;
+  border-radius: var(--radius-tarjeta);
+  background: var(--color-surface-2);
+  box-shadow: none;
+}
+
+.demo img,
+.demo video {
+  object-fit: cover;
+}
+
+.demo > figcaption {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  max-width: calc(100% - 72px);
+  padding: 3px 8px;
+  border-radius: var(--radio-chip);
+  background: rgb(0 0 0 / 0.7);
+  font-size: 12px;
+  line-height: 16px;
+  color: #fff;
+}
+
+/* Sin vídeo ni foto (o si el del Storage no carga): la misma caja, con el
+   dibujo y el aviso centrados. */
+p.demo,
+.demo > p {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  aspect-ratio: 16 / 10;
+  padding: 16px 32px;
+  border-radius: var(--radius-tarjeta);
+  background: var(--color-surface-2);
+  font-size: 15px;
+  line-height: 20px;
+  text-align: center;
+  text-wrap: balance;
+}
+
+p.demo > svg,
+.demo > p > svg {
+  width: 40px;
+  height: 40px;
 }
 
 .cabecera {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
+  min-width: 0;
 }
 
-.atras {
-  align-self: flex-start;
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--color-brand-text);
-  text-decoration: none;
-  padding: 6px 0;
-}
-
-.etiqueta {
-  margin: 0;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--color-fg-muted);
+.cabeceraSola {
+  padding-top: 24px;
 }
 
 .titulo {
   margin: 0;
-  font-family: var(--font-display, inherit);
-  font-size: 28px;
+  font-family: var(--font-titulos, inherit);
+  font-size: clamp(26px, 7.8vw, 30px);
   font-weight: 700;
-  line-height: 1.1;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
   color: var(--color-fg);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.series {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 17px;
+  line-height: 22px;
+  color: var(--color-fg-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Una marca por serie: hueca la que falta, llena la hecha. */
+.puntos {
+  display: inline-flex;
+  gap: 8px;
+}
+
+.puntos i {
+  width: 12px;
+  height: 12px;
+  border: 1.5px solid var(--color-fg-muted);
+  border-radius: 50%;
+}
+
+.puntos i[data-actual] {
+  border-color: var(--color-fg);
+}
+
+.puntos i[data-hecha] {
+  border-color: var(--color-fg);
+  background: var(--color-fg);
 }
 
 .meta {
   margin: 0;
   font-size: 15px;
+  line-height: 20px;
   color: var(--color-fg-muted);
   font-variant-numeric: tabular-nums;
 }
 
-.ultima {
-  margin: 4px 0 0;
-  align-self: flex-start;
-  font-size: 13px;
-  font-weight: 600;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: var(--color-brand-soft);
-  color: var(--color-brand-text);
-}
+/* ──────────────────────────────────────────────────────  Las cifras grandes */
 
-.nota {
-  margin: 0;
-  font-size: 13px;
-  color: var(--color-fg-muted);
-}
-
-.aviso {
-  margin: 0;
-  font-size: 14px;
-  padding: 12px 14px;
-  border-radius: 14px;
-  background: var(--color-surface-2);
-  color: var(--color-fg);
-}
-
-.error {
-  margin: 0;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--color-danger, #c62828);
-}
-
-.lista {
-  list-style: none;
-  margin: 0;
-  padding: 4px 16px;
-  border-radius: 18px;
-  background: var(--color-surface);
-}
-
-.fila {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  column-gap: 12px;
-  row-gap: 2px;
-  padding: 12px 0;
-  border-top: 1px solid var(--color-border);
-}
-
-/* Con miniatura: la miniatura ocupa su columna en todas las filas de la línea. */
-.filaConMedia {
-  grid-template-columns: 44px 1fr auto;
-  align-items: center;
-}
-
-.filaConMedia > :first-child {
-  grid-row: span 2;
-}
-
-.filaConMedia > .filaUltima {
-  grid-column: 2 / -1;
-}
-
-.fila:first-child {
-  border-top: 0;
-}
-
-.filaNombre {
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--color-fg);
-}
-
-.filaDosis {
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--color-fg);
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-
-.filaUltima {
-  grid-column: 1 / -1;
-  font-size: 12px;
-  color: var(--color-fg-muted);
-}
-
-.filaHechas {
-  grid-column: 1 / -1;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
-  color: var(--color-fg-muted);
-}
-
-.hecha,
-.hechaCorta {
-  min-width: 36px;
-  min-height: 32px;
-  padding: 0 8px;
-  border-radius: 8px;
-  border: 0;
-  font: inherit;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  background: var(--color-brand-soft);
-  color: var(--color-brand-text);
-}
-
-.hechaCorta {
-  background: var(--color-surface-2);
-  color: var(--color-fg);
-  box-shadow: inset 0 0 0 1.5px var(--color-border);
-}
-
-.pasos {
+.cifras {
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -175,100 +265,183 @@
 .paso {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 14px;
-  border-radius: 18px;
-  background: var(--color-surface);
+  gap: 2px;
 }
 
 .pasoEtiqueta {
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 20px;
   color: var(--color-fg-muted);
 }
 
 .pasoFila {
   display: grid;
-  grid-template-columns: 56px 1fr 56px;
+  grid-template-columns: minmax(0, 1fr) 56px 56px;
   align-items: center;
-  gap: 8px;
-}
-
-.pasoBoton {
-  height: 56px;
-  border-radius: var(--radio-control);
-  border: 0;
-  font-size: 28px;
-  font-weight: 600;
-  background: var(--color-surface-2);
-  color: var(--color-fg);
-  touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.pasoBoton:active {
-  transform: scale(0.95);
+  gap: 10px;
 }
 
 .pasoValor {
   display: flex;
   align-items: baseline;
-  justify-content: center;
-  gap: 6px;
+  gap: 4px;
+  min-width: 0;
+  min-height: 56px;
+  cursor: text;
 }
 
 .pasoInput {
-  width: 100%;
-  max-width: 6ch;
+  min-width: 1ch;
+  max-width: 100%;
+  padding: 0;
   border: 0;
+  border-radius: var(--radio-chip);
   background: transparent;
-  text-align: right;
-  font-family: var(--font-display, inherit);
-  font-size: 40px;
+  font-family: var(--font-cifras, inherit);
+  font-size: 48px;
   font-weight: 700;
+  line-height: 56px;
+  letter-spacing: -0.02em;
   color: var(--color-fg);
   font-variant-numeric: tabular-nums;
 }
 
-.pasoInput:focus {
-  outline: 2px solid var(--color-brand);
-  outline-offset: 2px;
-  border-radius: var(--radio-control);
+/* La raya de «sin dato», fina: que no pese como una cifra apuntada. */
+.pasoInput::placeholder {
+  font-weight: 400;
+  color: var(--color-fg-muted);
+}
+
+.pasoInput:focus-visible {
+  outline: 2px solid var(--color-fg);
+  outline-offset: 4px;
 }
 
 .pasoUnidad {
-  font-size: 15px;
+  font-size: 20px;
+  font-weight: 600;
   color: var(--color-fg-muted);
+}
+
+.pasoBoton {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border: 0;
+  border-radius: var(--radio-boton);
+  background: var(--color-surface-2);
+  color: var(--color-fg);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 0.2s var(--curva),
+    background-color 0.2s var(--curva);
+}
+
+.pasoBoton:disabled {
+  color: var(--color-fg-subtle);
+  cursor: default;
+}
+
+.pasoBoton svg {
+  width: 24px;
+  height: 24px;
+}
+
+.enlace {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 8px;
+  min-height: 56px;
+  padding: 0 16px 0 12px;
+  border: 0;
+  border-radius: var(--radio-boton);
+  background: var(--color-surface-2);
+  color: var(--color-fg);
+  font: inherit;
+  font-size: 17px;
+  font-weight: 500;
+  touch-action: manipulation;
+}
+
+.enlace svg {
+  width: 22px;
+  height: 22px;
+}
+
+.nota {
+  display: flex;
+  gap: 10px;
+  margin: 0;
+  font-size: 16px;
+  line-height: 22px;
+  color: var(--color-fg-muted);
+}
+
+.nota svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  color: var(--color-acento-texto);
+}
+
+.aviso {
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: var(--radius-tarjeta);
+  background: var(--color-surface);
+  font-size: 16px;
+  line-height: 22px;
+  color: var(--color-fg);
+}
+
+/* ─────────────────────────────────────────────  Abajo: al alcance del pulgar */
+
+.pie {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: auto -16px 0;
+  padding: 12px 16px max(12px, var(--safe-bottom, 0px));
+  background: var(--color-bg);
 }
 
 .principal {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 56px;
-  border-radius: 16px;
-  border: 0;
-  background: var(--color-brand);
-  color: var(--color-brand-fg);
-  font: inherit;
-  font-size: 17px;
-  font-weight: 700;
+  gap: 10px;
+  width: 100%;
+  min-height: 64px;
+  padding: 0 16px;
+  border-radius: var(--radio-boton);
+  font-family: inherit;
+  font-size: 19px;
+  line-height: 24px;
   text-decoration: none;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 0.2s var(--curva),
+    opacity 0.2s var(--curva);
 }
 
-.principal:disabled {
-  opacity: 0.5;
-}
-
-.principal:active:not(:disabled) {
-  transform: scale(0.98);
+.principal svg {
+  width: 22px;
+  height: 22px;
+  flex: none;
 }
 
 .secundarias {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 10px;
 }
 
@@ -276,36 +449,100 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 48px;
-  border-radius: 14px;
+  min-height: 56px;
+  padding: 0 12px;
   border: 0;
-  background: var(--color-surface);
+  border-radius: var(--radio-boton);
+  background: var(--color-surface-2);
   color: var(--color-fg);
   font: inherit;
-  font-size: 15px;
-  font-weight: 600;
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 22px;
+  text-align: center;
   text-decoration: none;
+  font-variant-numeric: tabular-nums;
   touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 0.2s var(--curva),
+    opacity 0.2s var(--curva),
+    background-color 0.2s var(--curva);
 }
 
-.enlace {
-  align-self: flex-start;
-  border: 0;
-  background: none;
-  padding: 8px 0;
-  font: inherit;
-  font-size: 15px;
+.secundario:disabled {
+  color: var(--color-fg-muted);
+  opacity: 0.55;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .principal:active:not(:disabled),
+  .secundario:active:not(:disabled),
+  .pasoBoton:active,
+  .enlace:active {
+    transform: scale(0.97);
+  }
+}
+
+/* Con ratón (escritorio): la superficie responde al pasar. En táctil no hay
+ * «hover» que se quede pegado tras tocar. */
+@media (hover: hover) {
+  .secundario:hover:not(:disabled),
+  .pasoBoton:hover,
+  .enlace:hover,
+  .rpeBoton:hover {
+    background: var(--color-border);
+  }
+
+  .cerrar:hover,
+  .atras:hover,
+  .salidaFila:hover {
+    background: var(--color-surface-2);
+  }
+
+  .principal:hover:not(:disabled) {
+    opacity: 0.9;
+  }
+}
+
+.principal:focus-visible,
+.secundario:focus-visible,
+.pasoBoton:focus-visible,
+.enlace:focus-visible,
+.cerrar:focus-visible,
+.atras:focus-visible,
+.salidaFila:focus-visible {
+  outline: 2px solid var(--color-fg);
+  outline-offset: 2px;
+}
+
+/* ─────────────────────────────────────────────────────────────  El descanso */
+
+.descanso {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  margin-block: auto;
+  padding-block: 8px;
+}
+
+.descansoTitulo {
+  margin: 0;
+  font-size: 20px;
   font-weight: 600;
-  color: var(--color-brand-text);
+  line-height: 25px;
+  color: var(--color-fg);
 }
 
 .reloj {
   position: relative;
-  width: min(72vw, 280px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: min(64vw, 260px);
   aspect-ratio: 1;
-  margin: 8px auto;
-  display: grid;
-  place-items: center;
 }
 
 .anillo {
@@ -317,7 +554,7 @@
 .anilloFondo,
 .anilloArco {
   fill: none;
-  stroke-width: 12;
+  stroke-width: 11;
 }
 
 .anilloFondo {
@@ -325,56 +562,201 @@
 }
 
 .anilloArco {
-  stroke: var(--color-brand);
+  stroke: var(--color-acento-texto);
   stroke-linecap: round;
   transition: stroke-dashoffset 0.25s linear;
 }
 
 .relojCifra {
-  font-family: var(--font-display, inherit);
+  font-family: var(--font-cifras, inherit);
   font-size: 56px;
   font-weight: 700;
+  line-height: 60px;
+  letter-spacing: -0.02em;
   color: var(--color-fg);
   font-variant-numeric: tabular-nums;
 }
 
+.relojTotal {
+  font-size: 16px;
+  line-height: 21px;
+  color: var(--color-fg-muted);
+  font-variant-numeric: tabular-nums;
+}
+
 .siguiente {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
   margin: 0;
   text-align: center;
+  font-size: 16px;
+  line-height: 21px;
+  color: var(--color-fg-muted);
+}
+
+.siguiente b {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 25px;
+  color: var(--color-fg);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.descanso .demo {
+  align-self: stretch;
+}
+
+/* ──────────────────────────────────────────  Las listas (empezar y resumen) */
+
+.lista {
+  margin: 0;
+  padding: 2px 16px;
+  list-style: none;
+  border-radius: var(--radius-tarjeta);
+  background: var(--color-surface);
+  box-shadow: var(--sombra-tarjeta, none);
+}
+
+.fila {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 12px;
+  row-gap: 2px;
+  padding: 14px 0;
+}
+
+.fila + .fila {
+  border-top: 0.5px solid var(--color-border);
+}
+
+/* La miniatura ocupa su columna en todas las filas de la línea: una caja de
+   64 con el radio del chip, lleve la foto del ejercicio o solo el dibujo. */
+.filaConMedia {
+  grid-template-columns: 64px minmax(0, 1fr) auto;
+  align-items: center;
+}
+
+.filaMedia {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  overflow: hidden;
+  border-radius: var(--radio-chip);
+  background: var(--color-surface-2);
+  color: var(--color-fg-muted);
+}
+
+.filaMedia > button {
+  width: 64px;
+  height: 64px;
+  border-radius: var(--radio-chip);
+  box-shadow: none;
+}
+
+.filaMedia > svg {
+  width: 26px;
+  height: 26px;
+}
+
+.filaConMedia > :first-child {
+  grid-row: span 2;
+}
+
+.filaConMedia > .filaUltima {
+  grid-column: 2 / -1;
+}
+
+.filaNombre {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 22px;
+  color: var(--color-fg);
+  overflow-wrap: anywhere;
+}
+
+.filaDosis {
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--color-fg-muted);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.filaUltima {
+  grid-column: 1 / -1;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-fg-muted);
+}
+
+.filaHechas {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-top: 4px;
   font-size: 15px;
   color: var(--color-fg-muted);
 }
 
-.rpe {
+.hecha,
+.hechaCorta {
+  min-width: 56px;
+  min-height: 44px;
+  padding: 0 10px;
   border: 0;
-  margin: 0;
-  padding: 0;
+  border-radius: var(--radio-chip);
+  background: var(--color-acento-tinte, var(--color-surface-2));
+  color: var(--color-acento-texto);
+  font: inherit;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  touch-action: manipulation;
+}
+
+.hechaCorta {
+  background: var(--color-surface-2);
+  color: var(--color-fg);
+  box-shadow: inset 0 0 0 1px var(--color-border);
+}
+
+.rpe {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
 
 .rpeFila {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 8px;
 }
 
 .rpeBoton,
 .rpeElegido {
-  min-height: 44px;
-  border-radius: var(--radio-control);
+  min-height: 56px;
   border: 0;
-  font: inherit;
-  font-size: 16px;
-  font-weight: 700;
+  border-radius: var(--radio-boton);
   background: var(--color-surface);
   color: var(--color-fg);
+  font: inherit;
+  font-size: 17px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  touch-action: manipulation;
 }
 
 .rpeElegido {
-  background: var(--color-brand);
-  color: var(--color-brand-fg);
+  background: var(--color-fg);
+  color: var(--color-bg);
 }
 
 .comentario {
@@ -384,18 +766,84 @@
 }
 
 .comentario textarea {
-  border-radius: 14px;
-  border: 1px solid var(--color-border);
+  padding: 12px;
+  border: 0.5px solid var(--color-border);
+  border-radius: var(--radio-boton);
   background: var(--color-surface);
   color: var(--color-fg);
-  padding: 12px;
   font: inherit;
-  font-size: 16px;
+  font-size: 17px;
+  line-height: 22px;
   resize: vertical;
 }
 
+.comentario textarea:focus-visible {
+  outline: 2px solid var(--color-fg);
+  outline-offset: 1px;
+}
+
+/* ─────────────────────────────────────────────────  La hoja de la «✕» */
+
+.salida {
+  display: flex;
+  flex-direction: column;
+  padding-top: 8px;
+}
+
+.salidaFila {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-height: 64px;
+  padding: 10px 4px;
+  border: 0;
+  border-bottom: 0.5px solid var(--color-border);
+  background: none;
+  color: var(--color-fg);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  touch-action: manipulation;
+}
+
+.salidaFila b {
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 22px;
+}
+
+.salidaFila span {
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--color-fg-muted);
+}
+
+.salidaSeguir {
+  margin-top: 16px;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .anilloArco {
+  .anilloArco,
+  .progreso span::after,
+  .principal,
+  .secundario,
+  .pasoBoton,
+  .cerrar,
+  .atras {
     transition: none;
+  }
+}
+
+/* En escritorio no hay pulgar que alcanzar: el pie va tras el contenido. */
+@media (min-width: 1024px) {
+  .pantalla {
+    padding-top: 24px;
+    padding-bottom: 32px;
+  }
+
+  .pie {
+    position: static;
+    margin-top: 8px;
   }
 }

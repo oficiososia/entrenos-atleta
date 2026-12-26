@@ -1,6 +1,7 @@
 import { BatteryFull, BatteryLow, BatteryMedium, TrendingUp, Zap } from "lucide-react";
 import { useId, type CSSProperties, type HTMLAttributes, type ReactNode, type Ref } from "react";
 
+import { EntradaDeTrazos } from "./entrada-de-trazos";
 import { conSigno, estadoDeFrescura, fraseDeFrescura, graficaDeForma, type GraficaDeForma, type PuntoDeLaPmc } from "./forma";
 import s from "./forma.module.css";
 
@@ -13,8 +14,10 @@ import s from "./forma.module.css";
  * punto de hoy; y debajo las tres métricas, cada una con su icono en un
  * cuadrado de 28 px (como Ajustes de iOS) y una frase que dice qué es.
  *
- * Las líneas se dibujan solas (se destapan con `clip-path`, de izquierda a derecha) y los
- * puntos de hoy aparecen al final; con `prefers-reduced-motion`, ya dibujadas.
+ * Líneas, relleno y puntos están dibujados por defecto. Al montarla en el
+ * navegador, `EntradaDeTrazos` destapa las líneas de izquierda a derecha y
+ * hace aparecer los puntos al final; si esa entrada no corre (movimiento
+ * reducido, un navegador que no pinta, sin JavaScript), la gráfica está entera.
  *
  * Colores: los de la forma del kit (`--pmc-*`, validados con `dataviz` en
  * claro y en oscuro). Fondo = `--pmc-ctl`, fatiga = `--pmc-atl`, frescura =
@@ -143,15 +146,17 @@ export function TarjetaDeForma({
         {g.guias.map((y) => (
           <line key={y} x1="0" x2={g.ancho} y1={y} y2={y} className={s.guia} vectorEffect="non-scaling-stroke" />
         ))}
-        <path d={g.ctlRelleno} fill={`url(#${id}-relleno)`} className={s.relleno} />
-        <path d={g.ctl} className={`${s.linea} ${s.lineaCtl}`} vectorEffect="non-scaling-stroke" />
-        <path d={g.atl} className={`${s.linea} ${s.lineaAtl}`} vectorEffect="non-scaling-stroke" />
+        <EntradaDeTrazos>
+          <path d={g.ctlRelleno} fill={`url(#${id}-relleno)`} data-trazo="area" data-entrada="relleno" />
+          <path d={g.ctl} className={`${s.linea} ${s.lineaCtl}`} vectorEffect="non-scaling-stroke" data-trazo="linea" data-entrada="linea" />
+          <path d={g.atl} className={`${s.linea} ${s.lineaAtl}`} vectorEffect="non-scaling-stroke" data-trazo="linea" data-entrada="linea" />
+        </EntradaDeTrazos>
       </svg>
       {/* Los puntos de hoy van fuera del SVG estirado: así son círculos, no óvalos. */}
-      <div className={s.puntos} aria-hidden>
-        <span className={s.punto} style={{ "--y": `${(g.finAtl.y / g.alto) * 100}%`, "--c": "var(--forma-atl)" } as CSSProperties} />
-        <span className={s.punto} style={{ "--y": `${(g.finCtl.y / g.alto) * 100}%`, "--c": "var(--forma-ctl)" } as CSSProperties} />
-      </div>
+      <EntradaDeTrazos como="div" className={s.puntos} aria-hidden>
+        <span className={s.punto} data-trazo="punto" data-entrada="punto" style={{ "--y": `${(g.finAtl.y / g.alto) * 100}%`, "--c": "var(--forma-atl)" } as CSSProperties} />
+        <span className={s.punto} data-trazo="punto" data-entrada="punto" style={{ "--y": `${(g.finCtl.y / g.alto) * 100}%`, "--c": "var(--forma-ctl)" } as CSSProperties} />
+      </EntradaDeTrazos>
       {capa}
       </div>
       {eje ?? (

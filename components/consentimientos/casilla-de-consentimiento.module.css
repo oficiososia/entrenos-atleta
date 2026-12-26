@@ -1,0 +1,148 @@
+/*
+ * La casilla de consentimiento (23-dic-2026, el boceto de Entrar): la tarjeta
+ * blanca de radio 12 con su casilla de 24 a la izquierda. La casilla sigue
+ * siendo un `<input type="checkbox">` de verdad, solo que pintado: cuadro de
+ * radio 7 y, marcada, relleno latón con el check en tinta (AA en claro y en
+ * oscuro; el blanco sobre el latón claro del tema oscuro no llegaba a 3:1).
+ */
+
+.bloque {
+  display: flex;
+  flex-direction: column;
+}
+
+.tarjeta {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: var(--touch);
+  padding: 14px;
+  border-radius: var(--radio-tarjeta);
+  background: var(--color-surface);
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .tarjeta:hover:not(:active) {
+    background-image: linear-gradient(rgb(118 118 128 / 0.06), rgb(118 118 128 / 0.06));
+  }
+}
+
+.tarjeta[data-mal] {
+  box-shadow: inset 0 0 0 1.5px var(--color-danger-text);
+}
+
+.casilla {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 1px 0 0;
+  border: 1.5px solid color-mix(in srgb, var(--color-fg-subtle) 70%, transparent);
+  border-radius: 7px;
+  background: transparent center / 15px 15px no-repeat;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-base) var(--ease-out),
+    border-color var(--dur-base) var(--ease-out);
+}
+
+.casilla:checked {
+  border-color: var(--color-acento-relleno);
+  background-color: var(--color-acento-relleno);
+  /* El check, en la tinta del botón principal (`--oro-tx`): Noche. */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23121a26' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");
+}
+
+.casilla[aria-invalid="true"]:not(:checked) {
+  border-color: var(--color-danger-text);
+}
+
+.textos {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 4px;
+}
+
+.titulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
+  color: var(--color-fg);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.rotulo {
+  color: var(--color-fg-subtle);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.texto {
+  color: var(--color-fg-muted);
+  font-size: 0.875rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+.enlaces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+  padding: 0 2px;
+}
+
+.enlace {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch);
+  border-radius: var(--radio-chip);
+  color: var(--color-acento-texto);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+@media (hover: hover) {
+  .enlace:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+.error {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 7px 2px 0;
+  color: var(--color-danger-text);
+  font-size: 0.84375rem;
+  line-height: 1.35;
+}
+
+.error > svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tarjeta,
+  .casilla {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .casilla {
+    appearance: auto;
+    -webkit-appearance: auto;
+  }
+  .tarjeta {
+    outline: 1px solid CanvasText;
+  }
+}

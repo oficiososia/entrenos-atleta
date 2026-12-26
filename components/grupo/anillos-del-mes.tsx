@@ -2,6 +2,7 @@
 
 import { useState, type CSSProperties } from "react";
 
+import { EntradaDeTrazos } from "@/components/forma/entrada-de-trazos";
 import { HojaDeHistorial } from "@/components/grupo-social/metas-del-mes";
 import type { ClaveMeta, FilaDeHistorial, FilaMetaMes } from "@/lib/grupo-social/metas-mes";
 import type { MetaLeida } from "@/lib/grupo-social/pantalla";
@@ -130,6 +131,8 @@ export function AnillosDelMes({
             <p className={styles.anillosTitular}>{datos.titular}</p>
             <div className={styles.anillosCuerpo}>
               <svg className={styles.anillosSvg} viewBox={`0 0 ${LADO} ${LADO}`} aria-hidden>
+                {/* El anillo está dibujado (su `stroke-dashoffset` de atributo); la entrada lo dibuja desde 0 solo si va a correr. */}
+                <EntradaDeTrazos>
                 {datos.anillos.map((a, i) => {
                   const r = LADO / 2 - GROSOR / 2 - i * (GROSOR + SEPARACION);
                   const c = 2 * Math.PI * r;
@@ -139,6 +142,7 @@ export function AnillosDelMes({
                       {a.fraccion > 0 ? (
                         <circle
                           className={styles.anilloTrazo}
+                          data-trazo="anillo"
                           cx={LADO / 2}
                           cy={LADO / 2}
                           r={r}
@@ -152,6 +156,7 @@ export function AnillosDelMes({
                     </g>
                   );
                 })}
+                </EntradaDeTrazos>
               </svg>
               <ul className={styles.anillosLista}>
                 {datos.anillos.map((a) => (

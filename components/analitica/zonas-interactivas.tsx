@@ -72,7 +72,7 @@ export function ZonasInteractivas({ vistas, dias }: { vistas: readonly VistaDeZo
                         {z.tiempo}
                         <small>{Math.round(z.pct)}&nbsp;%</small>
                       </span>
-                      <i style={{ "--w": `${(z.pct / max) * 100}%`, "--c": `var(--zone-z${z.z})` } as CSSProperties} />
+                      <i data-trazo="barra" style={{ "--w": `${(z.pct / max) * 100}%`, "--c": `var(--zone-z${z.z})` } as CSSProperties} />
                     </li>
                   ))}
                 </ul>

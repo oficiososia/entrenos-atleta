@@ -169,7 +169,7 @@ function FichaDeEntreno({ a, hoy }: { a: CalendarAssignment; hoy: boolean }) {
       : null,
   );
   // Elemento compartido (estilo iPhone, 20-dic-2026): la ficha del día viaja
-  // hasta su tarjeta en el detalle del día (`assignment-card.tsx`, mismo nombre).
+  // hasta la cabecera de su ficha (`components/detalle-sesion/ficha-de-sesion.tsx`, mismo nombre).
   return (
     <Compartido nombre={nombreCompartido.sesion(a.id)}>
     <Ficha

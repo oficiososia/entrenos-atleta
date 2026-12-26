@@ -1,24 +1,32 @@
 import type { Metadata } from "next";
 
-import { EnlaceDeEntrada } from "@/components/entrada/enlace-de-entrada";
-import { MarcoDeEntrada, TarjetaDeEntrada, TituloDeEntrada } from "@/components/entrada/marco-de-entrada";
+import Link from "next/link";
+
+import {
+  BotoneraDeEntrar,
+  MarcaDeEntrar,
+  PantallaDeEntrar,
+  TituloDeEntrar,
+  botonPrincipalDeEntrar,
+} from "@/components/entrar/pantalla-de-entrar";
+import { buttonClassName } from "@/components/ui/button-clases";
 
 export const metadata: Metadata = { title: "Cuenta borrada" };
 
 /**
  * La pantalla final de «Borrar mi cuenta»: fuera de `(app)` porque ya no hay
- * sesión ni atleta. El marco de entrada, como `/sin-vincular`.
+ * sesión ni atleta. Con las piezas de Entrar, como `/sin-vincular`.
  */
 export default function CuentaBorradaPage() {
   return (
-    <MarcoDeEntrada>
-      <TituloDeEntrada titulo="Cuenta borrada" />
-      <TarjetaDeEntrada>
-        <p className="text-[length:var(--fs-5)] text-[color:var(--color-fg-muted)]">Tus datos ya no están en Nexo.</p>
-        <EnlaceDeEntrada href="/login" variante="outline">
+    <PantallaDeEntrar>
+      <MarcaDeEntrar />
+      <TituloDeEntrar titulo="Cuenta borrada">Tus datos ya no están en Nexo.</TituloDeEntrar>
+      <BotoneraDeEntrar>
+        <Link href="/login" className={buttonClassName({ variant: "oro", size: "lg", className: botonPrincipalDeEntrar })}>
           Ir al inicio
-        </EnlaceDeEntrada>
-      </TarjetaDeEntrada>
-    </MarcoDeEntrada>
+        </Link>
+      </BotoneraDeEntrar>
+    </PantallaDeEntrar>
   );
 }
