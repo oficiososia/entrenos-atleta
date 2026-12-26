@@ -27,7 +27,37 @@
 .lienzo {
   --curva: var(--ease-ios, cubic-bezier(0.32, 0.72, 0, 1));
   --margen: 16px;
-  --vidrio-de-barra: color-mix(in srgb, var(--color-bg) 78%, transparent);
+  /* El fondo de las dos barras pegadas: la de arriba al plegarse el titular y
+   * la de acción. De serie es OPACO, el color del lienzo: nada de lo que pasa
+   * por detrás se puede leer. El vidrio es un añadido que se pone más abajo,
+   * solo donde el navegador desenfoca de verdad. */
+  --vidrio-de-barra: var(--color-bg);
+  --desenfoque-de-barra: none;
+}
+
+/*
+ * El vidrio de las barras, con SU desenfoque y no el de las tarjetas
+ * (`--vidrio-desenfoque`): el estilo de la marca apaga ese token porque sus
+ * tarjetas son opacas («el blur queda para barras, hojas y menús»,
+ * marcas/index.ts), y con él apagado la barra era un 78 % de fondo sin
+ * desenfocar: se leía entero lo de detrás (25-dic-2026). Tinte al 82 % más
+ * 20 px de desenfoque: detrás queda una mancha de color, nunca letras.
+ *
+ * El orden importa: primero lo opaco (arriba), luego el vidrio si hay
+ * `backdrop-filter`, y al final quien pide menos transparencia, que gana.
+ */
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  .lienzo {
+    --vidrio-de-barra: color-mix(in srgb, var(--color-bg) 82%, transparent);
+    --desenfoque-de-barra: saturate(180%) blur(20px);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .lienzo {
+    --vidrio-de-barra: var(--color-bg);
+    --desenfoque-de-barra: none;
+  }
 }
 
 .lienzo.lienzo {
@@ -119,8 +149,8 @@
   inset: calc(var(--safe-top) * -1) 0 0;
   z-index: -1;
   background: var(--vidrio-de-barra);
-  -webkit-backdrop-filter: var(--vidrio-desenfoque);
-  backdrop-filter: var(--vidrio-desenfoque);
+  -webkit-backdrop-filter: var(--desenfoque-de-barra);
+  backdrop-filter: var(--desenfoque-de-barra);
   border-bottom: 0.5px solid var(--color-border);
   opacity: 0;
   transition: opacity 0.25s var(--curva);
@@ -252,18 +282,6 @@
 
   .navTitulo {
     transform: none;
-  }
-}
-
-@media (prefers-reduced-transparency: reduce) {
-  .lienzo {
-    --vidrio-de-barra: var(--color-bg);
-  }
-
-  .nav::before,
-  .barra {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
   }
 }
 
@@ -498,8 +516,8 @@
   margin-top: auto;
   padding: 10px var(--margen) max(10px, var(--safe-bottom));
   background: var(--vidrio-de-barra);
-  -webkit-backdrop-filter: var(--vidrio-desenfoque);
-  backdrop-filter: var(--vidrio-desenfoque);
+  -webkit-backdrop-filter: var(--desenfoque-de-barra);
+  backdrop-filter: var(--desenfoque-de-barra);
   border-top: 0.5px solid var(--color-border);
 }
 
@@ -507,12 +525,6 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-}
-
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .lienzo {
-    --vidrio-de-barra: var(--color-bg);
-  }
 }
 
 /* En escritorio no hay pulgar que alcanzar: la acción va al pie, sin pegarse. */
