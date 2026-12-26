@@ -64,6 +64,7 @@ function pintar(entrenador: string): string {
   return (
     renderToStaticMarkup(
       createElement(VistaDelChat, {
+        ahora: new Date().toISOString(),
         contexto: contexto(entrenador),
         inicial: {
           mensajes: [
