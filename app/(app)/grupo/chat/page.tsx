@@ -6,6 +6,7 @@ import { FalloDelChat } from "@/components/chat/fallo-del-chat";
 import { Pantalla } from "@/components/layout/transiciones";
 import { VistaDelChat } from "@/components/grupo-chat/vista-del-chat";
 import { requireAthlete } from "@/lib/auth";
+import { vueltaAlChatDesde } from "@/lib/chat/vuelta";
 import { marcarChatLeido } from "@/lib/grupo-chat/escrituras";
 import {
   firmarFotos,
@@ -31,7 +32,7 @@ export const metadata: Metadata = { title: "Chat del grupo" };
  * chat aún sin aplicar, o si falla la lectura, se dice: nunca un chat vacío
  * que parezca que nadie escribe.
  */
-export default async function ChatDelGrupoPage({ searchParams }: { searchParams: Promise<{ desde?: string }> }) {
+export default async function ChatDelGrupoPage({ searchParams }: { searchParams: Promise<{ desde?: string | string[] }> }) {
   await requireAthlete();
   const { desde } = await searchParams;
   const supabase = await createClient();
@@ -40,7 +41,8 @@ export default async function ChatDelGrupoPage({ searchParams }: { searchParams:
 
   // Se llega desde Grupo (el botón de su cabecera, el mensaje fijado) o desde
   // la lista «Mensajes», que lo dice en la URL: la barra vuelve a donde se vino.
-  const volver = desde === "mensajes" ? { href: "/grupo/mensajes", etiqueta: "Mensajes" } : { href: "/grupo", etiqueta: "Grupo" };
+  const vuelta = vueltaAlChatDesde(desde) ?? { href: "/grupo", texto: "Grupo" };
+  const volver = { href: vuelta.href, etiqueta: vuelta.texto };
 
   if (contexto.estado !== "ok") {
     const sinActivar = contexto.estado === "no_activado";

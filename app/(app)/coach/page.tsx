@@ -8,6 +8,7 @@ import { FalloDelChat } from "@/components/chat/fallo-del-chat";
 import { CoachChatView } from "@/components/coach-chat/coach-chat-view";
 import { Pantalla } from "@/components/layout/transiciones";
 import { nombreLegibleDelEntrenador } from "@/lib/athlete/nombre-del-entrenador";
+import { vueltaAlChatDesde } from "@/lib/chat/vuelta";
 import { leerSesionesCitadas } from "@/lib/chat/sesiones-citadas";
 
 /**
@@ -74,7 +75,7 @@ async function fetchCoachName(coachId: string): Promise<{
 export default async function CoachPage({
   searchParams,
 }: {
-  searchParams: Promise<{ "me-duele"?: string; desde?: string }>;
+  searchParams: Promise<{ "me-duele"?: string; desde?: string | string[] }>;
 }) {
   const { "me-duele": meDuele, desde } = await searchParams;
   const athlete = await requireAthlete();
@@ -95,9 +96,11 @@ export default async function CoachPage({
     void markCoachMessagesRead();
   }
 
-  // Se llega desde Hoy (el botón de la cabecera) o desde la lista «Mensajes»
-  // de Grupo, que lo dice en la URL: la barra vuelve a donde se vino.
-  const volver = desde === "mensajes" ? { href: "/grupo/mensajes", etiqueta: "Mensajes" } : { href: "/", etiqueta: "Hoy" };
+  // Se llega desde Hoy (el botón de la cabecera), desde la lista «Mensajes» de
+  // Grupo o desde un aviso; los dos últimos lo dicen en la URL (`?desde=`) y
+  // la barra vuelve a donde se vino. Sin `desde`, o con uno que no se conoce, a Hoy.
+  const vuelta = vueltaAlChatDesde(desde) ?? { href: "/", texto: "Hoy" };
+  const volver = { href: vuelta.href, etiqueta: vuelta.texto };
   const sinNombre = coachInfo.initials === "?";
 
   if (!messagesResult.ok) {
