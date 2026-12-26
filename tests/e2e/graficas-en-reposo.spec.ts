@@ -52,6 +52,21 @@ test.beforeEach(({}, testInfo) => {
 // La semana del Calendario (su barra de volumen y el check de cada día hecho) solo sale con `vista=semana`.
 const PANTALLAS = ["/", "/calendario", "/calendario?vista=semana", "/grupo", "/analitica", "/analitica/volumen", "/analitica/zonas", "/analitica/potencia", "/analitica/carrera"];
 
+/**
+ * Las pantallas cuya dirección depende de la cuenta: la ficha de una actividad
+ * (sus gráficas enlazadas y sus barras de zona) y la sesión sin hacer. A cada
+ * una se llega leyendo el primer enlace que la abre en su lista; si la cuenta
+ * no tiene ninguno, se anota y se salta. No se toca nada: solo se lee el `href`.
+ */
+const PANTALLAS_POR_ENLACE = [
+  { que: "la ficha de una actividad", desde: "/actividades", enlace: 'a[href^="/actividades/"]:not([href^="/actividades/sin-hacer/"])' },
+  { que: "la sesión sin hacer", desde: "/calendario", enlace: 'a[href^="/actividades/sin-hacer/"]' },
+];
+
+/** Para mirar solo unas pantallas: `E2E_PANTALLAS=/actividades,/calendario` (por dónde empieza su dirección). */
+const SOLO = (process.env["E2E_PANTALLAS"] ?? "").split(",").map((x) => x.trim()).filter(Boolean);
+const entra = (ruta: string) => SOLO.length === 0 || SOLO.some((s) => ruta === s || ruta.startsWith(`${s}/`) || ruta.startsWith(`${s}?`));
+
 type Condicion = "normal" | "movimiento reducido" | "animaciones CSS en pausa" | "captura sin animaciones" | "pausa y captura sin animaciones" | "reloj parado";
 
 /** Lo mínimo para decir que una línea «tiene trazo»: motas de suavizado de otra cosa no cuentan. */
@@ -226,7 +241,21 @@ async function recorrer(browser: Browser, baseURL: string, condicion: Condicion)
   const sinAnimaciones = condicion === "captura sin animaciones" || condicion === "pausa y captura sin animaciones";
   let medidas = 0;
   try {
-    for (const ruta of PANTALLAS) {
+    const rutas = PANTALLAS.filter(entra);
+    for (const p of PANTALLAS_POR_ENLACE) {
+      if (SOLO.length > 0 && !entra(p.desde) && !SOLO.some((s) => p.enlace.includes(`"${s}/`))) continue;
+      const lista = await ctx.newPage();
+      await lista.goto(p.desde, { waitUntil: "domcontentloaded" });
+      const href = await lista
+        .locator(p.enlace)
+        .first()
+        .getAttribute("href", { timeout: 10_000 })
+        .catch(() => null);
+      await lista.close();
+      if (href) rutas.push(href);
+      else test.info().annotations.push({ type: "sin enlace", description: `${p.desde} no enlaza a ${p.que}` });
+    }
+    for (const ruta of rutas) {
       const page = await ctx.newPage();
       if (condicion === "reloj parado") {
         const cdp = await ctx.newCDPSession(page);
