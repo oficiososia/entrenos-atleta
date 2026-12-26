@@ -238,8 +238,10 @@ export function GraficasDeLaFicha({ series, disciplina, conPotencia }: { series:
                       <stop offset="100%" className={s.rellenoAbajo} />
                     </linearGradient>
                   </defs>
-                  <path d={g.area} className={s.area} fill={`url(#${id}-${g.clave})`} />
-                  <path d={g.linea} className={s.linea} />
+                  {/* `data-trazo`: lo cuenta `tests/e2e/graficas-en-reposo.spec.ts`. El dato va dibujado
+                      por defecto: estas gráficas no tienen entrada animada que pueda dejarlo oculto. */}
+                  <path d={g.area} className={s.area} fill={`url(#${id}-${g.clave})`} data-trazo="area" />
+                  <path d={g.linea} className={s.linea} data-trazo="linea" />
                 </svg>
                 {xPct != null && yPct != null ? <i className={s.punto} style={{ left: `${xPct}%`, top: `${yPct}%` }} /> : null}
               </div>

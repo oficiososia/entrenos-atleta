@@ -59,7 +59,7 @@ export function ZonasDeLaFicha({ potencia, pulso }: { potencia: FilaDeZona[] | n
           <li key={f.zona} className={s.filaDeZona}>
             <b style={{ color: f.tinta }}>{f.zona}</b>
             <span className={s.barraDeZona} aria-hidden>
-              <i style={{ width: `${f.ancho}%`, background: f.color }} />
+              <i style={{ width: `${f.ancho}%`, background: f.color }} data-trazo="barra" />
             </span>
             <span className={s.tiempoDeZona}>
               {f.tiempo}

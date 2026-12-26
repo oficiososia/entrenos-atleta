@@ -20,9 +20,14 @@
  *    tabulares: ver `cifra-animada.module.css`). Vacía fuera del conteo.
  *
  * El conteo lo escribe un `requestAnimationFrame` directamente en la capa
- * (`textContent`), sin pasar por React. Con `prefers-reduced-motion`, sin
- * `IntersectionObserver` o si el servidor ya la pintó a la vista, no cuenta
- * (ver `observarEntrada`).
+ * (`textContent`), sin pasar por React. Con `prefers-reduced-motion` o si el
+ * servidor ya la pintó a la vista, no cuenta (ver `observarEntrada`).
+ *
+ * LA CIFRA ESTÁ ESCRITA POR DEFECTO (25-dic-2026): mientras espera a asomar
+ * enseña su valor, no «0» (antes se quedaba en «0» hasta que un
+ * `IntersectionObserver` avisaba, y en un navegador que no pinta no avisa
+ * nunca). El conteo solo empieza si el navegador está pintando, y un
+ * temporizador lo cierra aunque los fotogramas dejen de llegar.
  */
 import { useLayoutEffect, useRef } from "react";
 
@@ -71,51 +76,63 @@ export function useCifraAnimada(texto: string, clave?: string) {
     }
 
     let marco = 0;
+    let cierre: ReturnType<typeof setTimeout> | undefined;
+    // Sin `data-contando` se ve el texto final: es el estado por defecto.
     const parar = () => {
       cancelAnimationFrame(marco);
+      clearTimeout(cierre);
       r.removeAttribute("data-contando");
       c.textContent = "";
     };
-    const contar = (desde: number[], hasta: TrozoDeTexto[]) => {
+    const contar = (desde: number[], hasta: TrozoDeTexto[], alAcabar?: () => void) => {
       const t0 = performance.now();
+      const acabar = () => {
+        parar();
+        enPantalla.current = valores;
+        alAcabar?.();
+      };
       r.setAttribute("data-contando", "");
       const paso = (ahora: number) => {
         const t = Math.min(1, (ahora - t0) / DURACION_DEL_CONTEO_MS);
         c.textContent = textoDelConteo(desde, hasta, texto, t);
         const k = suavizar(t);
         enPantalla.current = desde.map((d, i) => d + (valores[i] - d) * k);
-        if (t >= 1) parar();
+        if (t >= 1) acabar();
         else marco = requestAnimationFrame(paso);
       };
       c.textContent = textoDelConteo(desde, hasta, texto, 0);
       marco = requestAnimationFrame(paso);
+      // Si los fotogramas dejan de llegar (la página deja de pintar), la cifra
+      // no se queda a medias: un temporizador, que no depende de pintar, la cierra.
+      cierre = setTimeout(acabar, DURACION_DEL_CONTEO_MS + 300);
     };
     const ceros = valores.map(() => 0);
 
-    // Primera vez: cuenta desde cero cuando entra en pantalla.
+    // Primera vez: cuenta desde cero al montarse a la vista o cuando asoma.
+    // Mientras espera a asomar enseña su valor: no se esconde nada.
     if (anterior == null) {
-      let esperando = false;
-      let entro = false;
+      /** Espera a asomar o va a medio contar: su primera vez aún no ha acabado. */
+      let pendiente = false;
       enPantalla.current = valores;
       const soltar = observarEntrada(r, {
         nacioHidratando: nacio.current,
         alEsperar: () => {
-          esperando = true;
-          r.setAttribute("data-contando", "");
-          c.textContent = textoDelConteo(ceros, destino, texto, 0);
+          pendiente = true;
         },
         alEntrar: () => {
-          entro = true;
-          contar(ceros, destino);
+          pendiente = true;
+          contar(ceros, destino, () => {
+            pendiente = false;
+          });
         },
       });
       return () => {
         soltar();
         parar();
-        // Si cambia o se desmonta ANTES de haberse visto, la próxima vez sigue
-        // siendo «la primera» (y en desarrollo, el doble montaje de StrictMode
-        // no se come la entrada).
-        if (esperando && !entro) previo.current = null;
+        // Si cambia o se desmonta ANTES de acabar su primera vez, la próxima
+        // sigue siendo «la primera» (y en desarrollo, el doble montaje de
+        // StrictMode no se come la entrada).
+        if (pendiente) previo.current = null;
       };
     }
 
