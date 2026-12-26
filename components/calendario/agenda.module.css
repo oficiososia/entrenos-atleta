@@ -274,11 +274,14 @@
   border-top: 0.5px solid var(--sep);
 }
 
-.fila[data-entra="1"] {
+/* La semana a la que se pasa está entera desde el principio; llegar de lado
+ * es una entrada que solo corre con `data-entrada-viva`
+ * (`components/forma/entrada.ts`). */
+.fila[data-entra="1"][data-entrada-viva] {
   animation: filaDesdeDerecha 0.36s var(--curva);
 }
 
-.fila[data-entra="-1"] {
+.fila[data-entra="-1"][data-entrada-viva] {
   animation: filaDesdeIzquierda 0.36s var(--curva);
 }
 
@@ -996,7 +999,7 @@
     transition-duration: 0.01ms;
   }
 
-  .fila[data-entra] {
+  .fila[data-entra][data-entrada-viva] {
     animation: none;
   }
 

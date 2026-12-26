@@ -3,6 +3,10 @@
  * `stroke-dashoffset` sobre un `pathLength` de 1, en `--dur-slow` (320ms).
  * Con reduced-motion no se dibuja: aparece con un fundido.
  *
+ * POR DEFECTO ESTÁ DIBUJADO. Dibujarse (o fundirse) es una entrada: solo corre
+ * mientras el check lleva `data-entrada-viva`, que pone el componente cuando
+ * la animación va a avanzar (`components/forma/entrada.ts`).
+ *
  * El destello (`data-celebra`) es un aro latón que se abre y se apaga UNA vez,
  * alrededor del check. Solo con movimiento: con reduced-motion no hay nada.
  */
@@ -16,6 +20,9 @@
 .trazo {
   stroke-dasharray: 1;
   stroke-dashoffset: 0;
+}
+
+.check[data-entrada-viva] .trazo {
   animation: dibujar var(--dur-slow) var(--ease-out) both;
 }
 
@@ -32,7 +39,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .trazo {
+  .check[data-entrada-viva] .trazo {
     animation-name: fundido;
   }
 }
@@ -48,7 +55,7 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .check[data-celebra]::after {
+  .check[data-celebra][data-entrada-viva]::after {
     /* 560ms: por debajo del techo de 600 de una celebración, y una sola vez. */
     animation: destello calc(var(--dur-slow) * 1.75) var(--ease-out) both;
   }
