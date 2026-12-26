@@ -193,6 +193,7 @@ export function CabeceraDelSegmento({
         </GruposDeAjustes>
       )}
 
+      {/* Sin `autoFocus`: ver el mismo diálogo en `components/rutas/lista-de-rutas.tsx`. */}
       <Sheet open={renombrando} onClose={() => setRenombrando(false)} label={`Cambiar el nombre de ${nombre}`}>
         <form
           className="flex flex-col gap-4"
@@ -203,7 +204,7 @@ export function CabeceraDelSegmento({
         >
           <SheetTitulo>Cambiar el nombre</SheetTitulo>
           <Campo etiqueta="Nombre" error={error ?? undefined}>
-            <Input value={nuevo} maxLength={LIMITES_DE_SEGMENTO.nombreMax} onChange={(e) => setNuevo(e.target.value)} autoFocus />
+            <Input value={nuevo} maxLength={LIMITES_DE_SEGMENTO.nombreMax} onChange={(e) => setNuevo(e.target.value)} />
           </Campo>
           <SheetAcciones>
             <Button type="submit" variant="oro" size="lg" disabled={ocupado || nuevo.trim().length === 0}>

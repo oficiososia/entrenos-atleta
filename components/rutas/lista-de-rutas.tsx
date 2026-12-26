@@ -123,6 +123,8 @@ function FilaDeRuta({ ruta, fecha }: { ruta: RutaResumen; fecha: string | null }
         ]}
       />
 
+      {/* Sin `autoFocus` en el campo: se adelantaba a la hoja, que lo apuntaba como quien la
+          abrió, y al cerrar el foco no volvía al ⋯. La hoja ya se lleva el foco al abrirse. */}
       <Sheet open={renombrando} onClose={() => setRenombrando(false)} label={`Cambiar el nombre de ${ruta.nombre}`}>
         <form
           className="flex flex-col gap-4"
@@ -137,7 +139,6 @@ function FilaDeRuta({ ruta, fecha }: { ruta: RutaResumen; fecha: string | null }
               value={nombre}
               maxLength={NOMBRE_MAX}
               onChange={(e) => setNombre(e.target.value)}
-              autoFocus
               autoComplete="off"
               enterKeyHint="done"
             />
