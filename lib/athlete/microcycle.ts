@@ -22,14 +22,50 @@ export interface CurrentMicrocycleTarget {
   weekStart: string;
 }
 
-interface RawMicrocycleRow {
+/** El microciclo de una semana con su mesociclo, tal como sale de la base. */
+export interface FilaDelMicrociclo {
   id: string;
   week_start: string;
   target_tss: number | null;
+  microcycle_type: string | null;
   mesocycles: {
+    start_date: string;
+    end_date: string;
+    periodization_id: string;
     training_phases: { name: string } | null;
-    periodizations: { athlete_id: string } | null;
+    periodizations: { athlete_id: string | null } | null;
   } | null;
+}
+
+/**
+ * La lectura ÚNICA del microciclo de una semana, con lo que necesitan los dos
+ * que la miran en «Hoy»: el objetivo de la semana (aquí) y el bloque del
+ * título (`leerBloqueDeHoy`, `components/hoy/bloque-de-hoy-servidor.ts`).
+ * Piden EXACTAMENTE lo mismo, así que dentro de una petición Next funde las
+ * dos en una sola consulta (las GET idénticas de un render se memoizan); con
+ * dos `select` distintos eran dos.
+ */
+export async function leerFilaDelMicrociclo(
+  supabase: SupabaseClient<Database>,
+  athleteId: string,
+  weekStartIso: string,
+): Promise<{ data: FilaDelMicrociclo | null; error: { message: string } | null }> {
+  const { data, error } = await supabase
+    .from("microcycles")
+    .select(
+      `
+      id, week_start, target_tss, microcycle_type,
+      mesocycles!inner (
+        start_date, end_date, periodization_id,
+        training_phases ( name ),
+        periodizations!inner ( athlete_id )
+      )
+    `,
+    )
+    .eq("week_start", weekStartIso)
+    .eq("mesocycles.periodizations.athlete_id", athleteId)
+    .maybeSingle();
+  return { data: data as unknown as FilaDelMicrociclo | null, error };
 }
 
 /**
@@ -87,27 +123,13 @@ export async function fetchCurrentMicrocycleTargetResult(
   athleteId: string,
   weekStartIso: string,
 ): Promise<FetchMicrocycleResult> {
-  const { data, error } = await supabase
-    .from("microcycles")
-    .select(
-      `
-      id, week_start, target_tss,
-      mesocycles!inner (
-        training_phases ( name ),
-        periodizations!inner ( athlete_id )
-      )
-    `,
-    )
-    .eq("week_start", weekStartIso)
-    .eq("mesocycles.periodizations.athlete_id", athleteId)
-    .maybeSingle();
+  const { data: raw, error } = await leerFilaDelMicrociclo(supabase, athleteId, weekStartIso);
 
   if (error) {
     return { ok: false, error: error.message };
   }
-  if (!data) return { ok: true, data: null };
+  if (!raw) return { ok: true, data: null };
 
-  const raw = data as RawMicrocycleRow;
   if (!raw.mesocycles?.periodizations) return { ok: true, data: null };
 
   const phaseName = raw.mesocycles.training_phases?.name ?? null;

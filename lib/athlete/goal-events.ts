@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Database } from "@/lib/database.types";
 import { todayIso } from "@/lib/athlete/agenda";
+import { leerFilaDePertenencia } from "@/lib/athlete/dias-horas-del-grupo";
 import { carrerasEfectivas } from "@/lib/carreras/carreras-efectivas";
 import {
   esDeporteValido,
@@ -116,11 +117,7 @@ type Fila = NonNullable<Awaited<ReturnType<typeof leerFilas>>["data"]>[number];
  */
 async function leerSuGrupo(supabase: Cliente, athleteId: string): Promise<{ id: string; nombre: string } | null> {
   try {
-    const { data, error } = await supabase
-      .from("athlete_group_members")
-      .select("group_id, athlete_groups ( id, name )")
-      .eq("athlete_id", athleteId)
-      .maybeSingle();
+    const { data, error } = await leerFilaDePertenencia(supabase, athleteId);
     if (error || !data) return null;
     const g = data.athlete_groups;
     if (!g) return null;
