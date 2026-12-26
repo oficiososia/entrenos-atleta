@@ -1,9 +1,13 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { CLAVES_INSIGNIA, catalogoDeInsignias, tituloDeInsignia } from "@/lib/grupo-social/insignias";
 
+import { DibujoDeInsignia } from "./dibujo-de-insignia";
 import { detalleDeInsignia, desnivelDe, dorsalDe, metalDeInsignia, nombreDeInsignia } from "./catalogo";
 import { Insignia, type InsigniaProps, type TamanoDeInsignia } from "./insignia";
 
@@ -155,6 +159,23 @@ describe("<Insignia>", () => {
   it("el desbloqueo añade el destello y las chispas", () => {
     const svg = pintar({ clave: "racha_26", tamano: "200", desbloqueo: true });
     expect(svg.match(/<path[^>]+class="[^"]*chispa/g)?.length).toBe(3);
+  });
+
+  it("el dibujo a secas (el de «Hoy», en el servidor) es idéntico al de la envoltura de cliente, salvo el id", () => {
+    const sinId = (svg: string, id: string) => svg.replaceAll(id, "ID");
+    for (const clave of CLAVES_INSIGNIA) {
+      const detalle = clave === "primera_distancia" ? DORSALES[1] : clave === "desnivel" ? { deporte: "ciclismo", metros: 1000 } : undefined;
+      const props = { clave, detalle, tamano: "36", nombre: "Nueva" } as const;
+      const envuelta = pintar(props);
+      const suId = envuelta.match(/ id="([^"]+)-aro"/)![1];
+      expect(sinId(renderToStaticMarkup(createElement(DibujoDeInsignia, { ...props, id: "ins-hoy" })), "ins-hoy")).toBe(sinId(envuelta, suId));
+    }
+  });
+
+  it("«Hoy» no arrastra el catálogo al navegador: ni el dibujo ni quien lo pinta son de cliente", () => {
+    const codigo = (ruta: string) => readFileSync(join(process.cwd(), ruta), "utf8");
+    expect(codigo("components/insignias/dibujo-de-insignia.tsx")).not.toMatch(/^["']use client["']/m);
+    expect(codigo("components/hoy/lo-ultimo.tsx")).not.toMatch(/^["']use client["']|insignias\/insignia"/m);
   });
 
   it("dos insignias en la misma pantalla no comparten ids", () => {

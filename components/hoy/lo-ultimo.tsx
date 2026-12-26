@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Children, type CSSProperties } from "react";
 import { ChevronRight, Flag, Plus } from "lucide-react";
 
-import { Insignia } from "@/components/insignias/insignia";
+import { DibujoDeInsignia } from "@/components/insignias/dibujo-de-insignia";
 import { IR_AL_DETALLE } from "@/components/layout/transiciones";
 import { Icon } from "@/components/ui/icon";
 import { eventCountdownLabel } from "@/lib/athlete/agenda";
@@ -53,7 +53,14 @@ export async function LoUltimo({
         aria-label={`Nueva insignia: ${g.insignia.titulo}. Ver tus insignias`}
       >
         <span className={s.insigniaFila} aria-hidden>
-          <Insignia clave={g.insignia.clave} detalle={g.insignia.detalle} tamano="36" nombre={g.insignia.titulo} />
+          {/* El dibujo, en el servidor: el catálogo de insignias no se descarga para esto. */}
+          <DibujoDeInsignia
+            id={idDeDibujo()}
+            clave={g.insignia.clave}
+            detalle={g.insignia.detalle}
+            tamano="36"
+            nombre={g.insignia.titulo}
+          />
         </span>
         <span className={s.filaTexto}>
           <b>{g.insignia.titulo}</b>
@@ -144,6 +151,16 @@ export async function LoUltimo({
     </section>
   );
 }
+
+/**
+ * El `id` de los degradados de la medalla, distinto en cada petición. El de
+ * `useId` en el servidor se repite de una petición a otra, y Next guarda ocultas
+ * las últimas pantallas (`<Activity>`, `display: none`): con dos «Hoy» en el
+ * documento, la medalla visible tomaría los degradados de la oculta, que no se
+ * pintan. Se llama después de leer el grupo, ya en tiempo de petición, que es
+ * lo que pide `cacheComponents` para un valor al azar.
+ */
+const idDeDibujo = () => `ins-${crypto.randomUUID()}`;
 
 /**
  * «Ana y 3 más · han entrenado hoy». Las caras de los primeros tres, con el
