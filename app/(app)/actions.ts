@@ -7,10 +7,10 @@ import {
   estadoDeLaAsignacion,
   logAssignment,
   type AssignmentStatus,
-  type AthleteFeeling,
   type LogAssignmentResult,
 } from "@/lib/athlete/queries";
 import { todayIso } from "@/lib/athlete/agenda";
+import { sensacionValida, type AthleteFeeling } from "@/lib/athlete/sensacion";
 import { currentAthleteIdOrNull } from "@/lib/auth";
 import { leerComoSiempre, leerDolor, leerLesionElegida } from "@/lib/lesiones/dolor-del-atleta";
 import { guardarDolorDeSesion, guardarMananaSiguiente, marcarMeHeRecuperado } from "@/lib/lesiones/mi-lesion-escritura";
@@ -33,14 +33,6 @@ export type AssignmentActionResult =
 
 const VALID_STATUS: AssignmentStatus[] = ["planned", "completed", "skipped"];
 
-const VALID_FEELING: AthleteFeeling[] = [
-  "very_bad",
-  "bad",
-  "normal",
-  "good",
-  "very_good",
-];
-
 /**
  * Resultado de parsear un campo OPCIONAL del formulario.
  *
@@ -52,10 +44,8 @@ type Parsed<T> = { ok: true; value: T | null } | { ok: false };
 
 function parseFeeling(value: FormDataEntryValue | null): Parsed<AthleteFeeling> {
   if (value == null || value === "") return { ok: true, value: null };
-  if (typeof value !== "string") return { ok: false };
-  return VALID_FEELING.includes(value as AthleteFeeling)
-    ? { ok: true, value: value as AthleteFeeling }
-    : { ok: false };
+  const feeling = sensacionValida(value);
+  return feeling ? { ok: true, value: feeling } : { ok: false };
 }
 
 function parseRpe(value: FormDataEntryValue | null): Parsed<number> {

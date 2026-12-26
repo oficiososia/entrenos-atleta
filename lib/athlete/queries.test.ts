@@ -314,6 +314,41 @@ describe("fetchMyAssignmentsSinActividades", () => {
 /* fetchNextScheduledDateOrThrow                                        */
 /* ------------------------------------------------------------------ */
 
+describe("la sensación que se lee de la base", () => {
+  const leer = async (athlete_feeling: unknown) => {
+    installPorTabla({
+      workout_assignments: {
+        data: [{
+          id: "asg-1",
+          scheduled_date: "2026-01-10",
+          scheduled_time: null,
+          status: "completed",
+          athlete_feedback: null,
+          athlete_rpe: 5,
+          athlete_feeling,
+          custom_description: "Rodaje suave 45'",
+          workouts: null,
+          workout_sessions: null,
+          strength_session_items: null,
+        }],
+        error: null,
+      },
+      intervals_activities: { data: [], error: null },
+    });
+    const [a] = await fetchMyAssignments({ from: "2026-01-10", to: "2026-01-10" });
+    return a.athlete_feeling;
+  };
+
+  it("las cinco que admite la base pasan tal cual, y sin ella es `null`", async () => {
+    for (const s of ["very_bad", "bad", "normal", "good", "very_good"]) expect(await leer(s)).toBe(s);
+    expect(await leer(null)).toBeNull();
+  });
+
+  it("un valor desconocido es «sin sensación»: no llega a ninguna pantalla", async () => {
+    for (const s of ["great", "ok", "", "toString", 4]) expect(await leer(s)).toBeNull();
+  });
+});
+
 describe("fetchNextScheduledDateOrThrow", () => {
   it("lanza cuando la BD devuelve error", async () => {
     installChain({ data: null, error: { message: "connection refused" } });

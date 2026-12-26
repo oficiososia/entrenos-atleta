@@ -1,6 +1,7 @@
 import "server-only";
 
 import { todayIso } from "@/lib/athlete/agenda";
+import { sensacionValida, type AthleteFeeling } from "@/lib/athlete/sensacion";
 import { currentAthleteIdOrNull } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -41,12 +42,7 @@ import type { Fuente } from "@/lib/actividades/reglas";
 import { leerActividades } from "@/lib/actividades/leer";
 
 export type AssignmentStatus = "planned" | "completed" | "skipped";
-export type AthleteFeeling =
-  | "very_bad"
-  | "bad"
-  | "normal"
-  | "good"
-  | "very_good";
+export type { AthleteFeeling } from "@/lib/athlete/sensacion";
 
 /**
  * Una actividad (de intervals.icu o de TrainingPeaks, ya fundidas: `lib/actividades`)
@@ -538,7 +534,7 @@ async function loadAssignments(
         status,
         athlete_feedback: a.athlete_feedback,
         athlete_rpe: a.athlete_rpe,
-        athlete_feeling: (a.athlete_feeling as AthleteFeeling | null) ?? null,
+        athlete_feeling: sensacionValida(a.athlete_feeling),
         title,
         tipo,
         discipline_code: discipline,
