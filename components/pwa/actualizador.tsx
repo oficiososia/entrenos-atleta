@@ -4,7 +4,8 @@ import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 
 import { canUseServiceWorker, ensureServiceWorkerRegistration } from "@/lib/push/browser";
-import { decidirRecarga, INTERVALO_COMPROBACION_MS } from "@/lib/pwa/recarga";
+import { decidirRecarga, INTERVALO_COMPROBACION_MS, preguntarVersion } from "@/lib/pwa/recarga";
+import { VERSION_APP } from "@/lib/pwa/version";
 
 /**
  * Registra el service worker y mantiene la app AL DÍA sin que el atleta haga
@@ -14,9 +15,11 @@ import { decidirRecarga, INTERVALO_COMPROBACION_MS } from "@/lib/pwa/recarga";
  *    a primer plano y cada 30 min con ella delante. Cada despliegue cambia los
  *    bytes de `/sw.js` (`lib/pwa/service-worker.ts`), así que el navegador lo
  *    instala y entra solo (skipWaiting + clients.claim).
- * 2. Cuando el SW nuevo toma el control (`controllerchange`), recarga — salvo
- *    que haya un formulario a medias: entonces espera al siguiente cambio de
- *    ruta. La regla es pura, en `lib/pwa/recarga.ts`.
+ * 2. Cuando el SW nuevo toma el control (`controllerchange`), le pregunta su
+ *    versión. Si es la de esta página (la primera apertura tras un despliegue:
+ *    el HTML ya vino de la red), no hace nada; si es otra o no contesta,
+ *    recarga — salvo que haya un formulario a medias: entonces espera al
+ *    siguiente cambio de ruta. La regla es pura, en `lib/pwa/recarga.ts`.
  *
  * «A medias» = se ha escrito en un campo desde la última navegación o el
  * último envío. Se escucha en el documento (`input`/`change`), así que vale
@@ -54,9 +57,12 @@ export function Actualizador() {
     document.addEventListener("change", alEscribir, true);
     document.addEventListener("submit", alEnviar, true);
 
-    const alCambiarControlador = () => {
+    const alCambiarControlador = async () => {
+      if (recargando || !habiaControlador) return;
+      const versionNueva = await preguntarVersion(sw.controller);
       if (recargando) return;
-      const d = decidirRecarga({ habiaControlador, formularioAMedias });
+      // `formularioAMedias` se mira DESPUÉS de preguntar: pudo empezar a escribir mientras tanto.
+      const d = decidirRecarga({ habiaControlador, formularioAMedias, versionDeLaPagina: VERSION_APP, versionNueva });
       if (d === "recargar") {
         recargando = true;
         window.location.reload();

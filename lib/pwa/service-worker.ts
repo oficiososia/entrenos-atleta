@@ -8,7 +8,8 @@ import type { IconosDeMarca } from "@/marcas/tipos";
  * navegador nunca veía «uno nuevo» y la app instalada no se enteraba de nada.
  * Ahora cada despliegue cambia la versión → cambian los bytes → el navegador
  * instala el nuevo, que entra en el acto (skipWaiting + clients.claim) y
- * `components/pwa/actualizador.tsx` recarga la página.
+ * `components/pwa/actualizador.tsx` recarga la página si es de otra versión (se
+ * la pregunta a este archivo con el mensaje `{tipo: "version"}`).
  *
  * Reglas:
  *   - Navegaciones (HTML): SOLO red; nunca se cachean (es HTML del atleta con
