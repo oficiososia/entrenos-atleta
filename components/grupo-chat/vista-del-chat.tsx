@@ -42,7 +42,7 @@ import { Avatar, BarraDelChat, PilaDeAvatares } from "@/components/chat/barra-de
 import { CampoDeMensaje } from "@/components/chat/campo-de-mensaje";
 import { MarcoDelChat } from "@/components/chat/marco-del-chat";
 import { EstadoDelMensaje, FilaDeMensaje, RayaDeNuevos, Reintentar, SeparadorDeDia, TextoDelMensaje } from "@/components/chat/piezas";
-import { useEnvios, type ResultadoDeEnviar } from "@/components/chat/use-envios";
+import { useBorrador, useEnvios, type ResultadoDeEnviar } from "@/components/chat/use-envios";
 import { useTablaEnVivo } from "@/components/coach-chat/use-tabla-en-vivo";
 import { buttonClassName } from "@/components/ui/button-clases";
 import { Sheet, SheetAcciones, SheetDescripcion, SheetTitulo } from "@/components/ui/sheet";
@@ -80,6 +80,12 @@ interface Contenido {
 }
 
 type Item = { tipo: "real"; m: MensajeDelChat } | { tipo: "envio"; e: Envio<Contenido> };
+
+// Lo que la bandeja puede escribir en `sessionStorage`: solo el texto de un
+// envío que es solo texto (una foto se queda en memoria; una respuesta
+// también, que lleva dentro el mensaje de otra persona).
+const soloTexto = (c: Contenido) => (c.foto || c.respuesta ? null : c.texto);
+const deTexto = (texto: string): Contenido => ({ texto, foto: null, respuesta: null });
 
 function mezclar(a: PaginaDelChat, b: PaginaDelChat): PaginaDelChat {
   const porId = new Map<string, MensajeDelChat>();
@@ -223,7 +229,10 @@ export function VistaDelChat({
 }) {
   const [pagina, setPagina] = React.useState(inicial);
   const [hayMas, setHayMas] = React.useState(inicial.mensajes.length >= PAGINA_DEL_CHAT);
-  const [texto, setTexto] = React.useState("");
+  // El borrador y la bandeja de salida son de la conversación: siguen ahí al
+  // salir y volver durante la visita (`components/chat/use-envios.ts`).
+  const conversacion = `grupo:${contexto.groupId}:${contexto.athleteId ?? "yo"}`;
+  const [texto, setTexto] = useBorrador(conversacion);
   const [foto, setFoto] = React.useState<{ file: File; preview: string } | null>(null);
   const [respuesta, setRespuesta] = React.useState<MensajeDelChat | null>(null);
   const [abierto, setAbierto] = React.useState<string | null>(null);
@@ -307,7 +316,9 @@ export function VistaDelChat({
     [contexto.groupId, refrescar],
   );
   const decirQueFallo = React.useCallback(() => setAnuncio("No se ha enviado el mensaje. Puedes reintentarlo."), []);
-  const { envios, encolar, reintentar } = useEnvios<Contenido>(enviar, decirQueFallo);
+  const { envios, encolar, reintentar, esNuevo, soltarEntregados } = useEnvios<Contenido>(enviar, { conversacion, textoDe: soloTexto, deTexto, alFallar: decirQueFallo });
+  // Lo que mandé antes de salir y ya viene del servidor no hace falta en la bandeja.
+  React.useEffect(() => soltarEntregados(conocidos.current), [soltarEntregados]);
 
   function mandar() {
     const cuerpo = texto.trim();
@@ -509,7 +520,7 @@ export function VistaDelChat({
                       mio
                       primero={f.primero}
                       ultimo={f.ultimo}
-                      recien
+                      recien={esNuevo(e.clave)}
                       paraLector={`Tú, ${f.hora}.`}
                       texto={c.texto}
                       estado={e.estado}
@@ -556,13 +567,14 @@ export function VistaDelChat({
                 const ocurrencia = !borrado && m.citaId ? proximasCitas.find((o) => o.cita.id === m.citaId) : undefined;
                 const conAcciones = !borrado && (puedeEscribir || m.esMio);
                 const estaAbierto = abierto === m.id;
+                const claveLocal = claveDe.get(m.id);
                 return (
                   <FilaDeMensaje
-                    key={claveDe.get(m.id) ?? m.id}
+                    key={claveLocal ?? m.id}
                     mio={m.esMio}
                     primero={f.primero}
                     ultimo={f.ultimo}
-                    recien={alAbrir.ultimo !== "" ? m.creadoEn > alAbrir.ultimo : true}
+                    recien={claveLocal ? esNuevo(claveLocal) : alAbrir.ultimo !== "" ? m.creadoEn > alAbrir.ultimo : true}
                     avatar={<Cara m={m} lado={28} />}
                     autor={
                       <>

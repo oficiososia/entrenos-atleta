@@ -25,7 +25,7 @@ import { cargarMensajesAnteriores, markCoachMessagesRead, sendMessage } from "@/
 import { Avatar, BarraDelChat } from "@/components/chat/barra-del-chat";
 import { MarcoDelChat } from "@/components/chat/marco-del-chat";
 import { EstadoDelMensaje, FilaDeMensaje, RayaDeNuevos, Reintentar, SeparadorDeDia, TextoDelMensaje } from "@/components/chat/piezas";
-import { useEnvios, type ResultadoDeEnviar } from "@/components/chat/use-envios";
+import { useBorrador, useEnvios, type ResultadoDeEnviar } from "@/components/chat/use-envios";
 import { AdjuntoMensaje } from "@/components/coach-chat/adjunto-mensaje";
 import { AvisosDelChat } from "@/components/coach-chat/avisos-del-chat";
 import { Composer, type ContenidoParaElEntrenador } from "@/components/coach-chat/composer";
@@ -90,6 +90,11 @@ function diaDeLaSesion(fecha: string, hoy: string): string {
   return t.charAt(0).toUpperCase() + t.slice(1);
 }
 
+// Lo que la bandeja puede escribir en `sessionStorage`: solo el texto de un
+// envío que es solo texto (una foto o un audio se quedan en memoria).
+const soloTexto = (c: ContenidoParaElEntrenador) => (c.adjunto ? null : c.texto);
+const deTexto = (texto: string): ContenidoParaElEntrenador => ({ texto, adjunto: null });
+
 const IDEAS = [
   { etiqueta: "Contarle cómo fue hoy", texto: "Te cuento cómo fue hoy: " },
   { etiqueta: "Preguntar por la sesión de mañana", texto: "Una duda sobre la sesión de mañana: " },
@@ -123,7 +128,10 @@ export function CoachChatView({
     setSesiones(sesionesIniciales ?? {});
   }
 
-  const [texto, setTexto] = React.useState(textoInicial);
+  // El borrador y la bandeja de salida son de la conversación: siguen ahí al
+  // salir y volver durante la visita (`components/chat/use-envios.ts`).
+  const conversacion = `coach:${athleteId}`;
+  const [texto, setTexto] = useBorrador(conversacion, textoInicial);
   const campoRef = React.useRef<HTMLTextAreaElement>(null);
   const [anuncio, setAnuncio] = React.useState("");
   // «Hoy» sale del reloj del servidor, que es el que pintó el HTML: al
@@ -189,7 +197,12 @@ export function CoachChatView({
   );
   // El hilo no se lee solo (`aria-live="off"`): un envío que falla se anuncia.
   const decirQueFallo = React.useCallback(() => setAnuncio("No se ha enviado el mensaje. Puedes reintentarlo."), []);
-  const { envios, encolar, reintentar } = useEnvios<ContenidoParaElEntrenador>(enviar, decirQueFallo);
+  const { envios, encolar, reintentar, esNuevo, soltarEntregados } = useEnvios<ContenidoParaElEntrenador>(enviar, {
+    conversacion,
+    textoDe: soloTexto,
+    deTexto,
+    alFallar: decirQueFallo,
+  });
 
   /* ── En vivo ── */
 
@@ -210,6 +223,9 @@ export function CoachChatView({
     [athleteId, coachDisplayName],
   );
   useCoachChannelRealtime({ onMessage: alLlegar, enabled: true });
+
+  // Lo que mandé antes de salir y ya viene del servidor no hace falta en la bandeja.
+  React.useEffect(() => soltarEntregados(conocidos.current), [soltarEntregados]);
 
   // Del más antiguo al más reciente (lo que llega en vivo puede venir desordenado).
   const ordenados = [...messages].sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id));
@@ -336,7 +352,7 @@ export function CoachChatView({
                     mio
                     primero={f.primero}
                     ultimo={f.ultimo}
-                    recien
+                    recien={esNuevo(e.clave)}
                     paraLector={`Tú, ${f.hora}.`}
                     texto={e.contenido.texto}
                     estado={e.estado}
@@ -367,13 +383,14 @@ export function CoachChatView({
               const mio = m.sender_role === "athlete";
               const sesion = m.assignment_id ? sesiones[m.assignment_id] : undefined;
               const conAdjunto = tieneAdjunto(m);
+              const claveLocal = claveDe.get(m.id);
               return (
                 <FilaDeMensaje
-                  key={claveDe.get(m.id) ?? m.id}
+                  key={claveLocal ?? m.id}
                   mio={mio}
                   primero={f.primero}
                   ultimo={f.ultimo}
-                  recien={alAbrir.ultimo !== "" ? m.created_at > alAbrir.ultimo : true}
+                  recien={claveLocal ? esNuevo(claveLocal) : alAbrir.ultimo !== "" ? m.created_at > alAbrir.ultimo : true}
                   paraLector={`${mio ? "Tú" : coachDisplayName}, ${f.hora}.`}
                   texto={m.body}
                   foto={conAdjunto && m.attachment_kind === "image"}
